@@ -82,6 +82,32 @@ class NativeSelectionTest(unittest.TestCase):
             TEMPLATE, f"{PREFIX}/apps/one/argocd", f"{PREFIX}/apps/two/argocd",
         })
 
+    def test_generation_rejects_leftover_unit_without_removing_it(self):
+        shell = 'set -euo pipefail; source "$1"; terragrunt_generate_stack'
+        command = ("bash", "-c", shell, "fixture", str(HELPER.with_name("terragrunt-filter-base.sh")))
+        self.run_command(*command)
+        unit = self.root / PREFIX / "apps/one/argocd"
+        self.assertTrue((unit / "terragrunt.hcl").is_file())
+        self.run_command("git", "rm", "-r", f"{PREFIX}/apps/one")
+        self.commit()
+        result = subprocess.run(command, cwd=self.root, capture_output=True, text=True, timeout=60)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(f"Undeclared Terragrunt unit: {PREFIX}/apps/one/argocd", result.stderr)
+        self.assertTrue((unit / "terragrunt.hcl").is_file())
+        unit.rename(self.root / "isolated")
+        self.write(f"{PREFIX}/apps/two/argocd/.terragrunt-cache/module/terragrunt.hcl", "")
+        self.run_command(*command)
+
+    def test_generation_rejects_old_unit_when_stack_still_exists(self):
+        self.write(f"{PREFIX}/apps/one/old/terragrunt.hcl", "")
+        result = subprocess.run(
+            ["bash", "-euc", 'source "$1"; terragrunt_generate_stack', "fixture",
+             str(HELPER.with_name("terragrunt-filter-base.sh"))],
+            cwd=self.root, capture_output=True, text=True, timeout=60,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(f"Undeclared Terragrunt unit: {PREFIX}/apps/one/old", result.stderr)
+
     def test_native_filter_reports_deleted_unit(self):
         self.run_command("git", "rm", "-r", f"{PREFIX}/apps/one")
         self.commit()

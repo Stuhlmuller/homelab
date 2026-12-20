@@ -1,5 +1,8 @@
 # Homelab Bazel remote cache
 
+The Bazel cache is available to local operators using the Nix wrapper.
+GitHub Actions runs [offline validation](ci-cd.md) directly.
+
 Run the offline checks from the root of the Git checkout.
 
 ```sh
@@ -14,8 +17,8 @@ can substitute a signed output or run the original check in the Nix sandbox.
 The signature test builds its own small fixture so it can verify trusted,
 unknown-key, and unsigned imports on a fresh runner after a Bazel cache hit.
 
-To share your results with CI, use an x86-64 Linux Nix environment and an AWS
-session allowed to decrypt `/homelab/public-tunnel/bazel-cache-writer-password`.
+Publish from an x86-64 Linux Nix environment using an AWS session allowed
+to decrypt `/homelab/public-tunnel/bazel-cache-writer-password`.
 
 ```sh
 nix develop --command nix run .#bazel-offline -- --publish
@@ -23,9 +26,8 @@ nix develop --command nix run .#bazel-offline -- --publish
 
 Publication verifies that an independent read-only Bazel run hits the cache.
 The credential helper sends the password only to
-`https://bazel-cache.stinkyboi.com`. PR and main CI use anonymous read-only
-access. The HTTP server requires authentication for writes. The offline suites
-have no deployment credentials. Keep private or untracked inputs out of
+`https://bazel-cache.stinkyboi.com`. Reading is anonymous. Writing requires
+authentication. The offline suites have no deployment credentials. Keep private or untracked inputs out of
 published test runs. Successful test actions retain only Bazel's test results
 and logs from the wrapper.
 
@@ -49,8 +51,7 @@ those results. Live plans and network checks continue to run separately.
    PUT to a valid digest path returns 401. An authorized publisher can then
    run a test and an independent cache reader can run the same target from
    the same tree. A remote cache hit in the second Bazel invocation confirms
-   reuse. Check the Terragrunt static job or the main repository job for
-   subsequent CI hits.
+   reuse.
 
 The workload only accepts traffic from the Cloudflare Tunnel pods. The tunnel
 publishes the Bazel `/ac/<digest>` and `/cas/<digest>` paths. Cache entries
@@ -60,6 +61,5 @@ They can be recreated by a later trusted test run.
 To revoke a writer, rotate the generated credential through the protected
 SSM apply, trigger External Secrets refresh with the declared annotation,
 and roll out the cache Pod. If cached results may have been compromised, also
-replace the Pod so it starts with an empty cache. To roll back CI, restore
-the workflows' Nix check command. After removing the Cloudflare route,
-requests to the hostname stop reaching the cache.
+replace the Pod so it starts with an empty cache. Removing the Cloudflare
+route disconnects the public hostname from the cache.

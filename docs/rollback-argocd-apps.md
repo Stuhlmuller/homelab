@@ -46,6 +46,34 @@ ClusterIssuer, Order, Challenge, or generated TLS Secret resources. Verify all
 Issuers report Ready and existing Certificates remain Ready after either
 direction.
 
+### Webhook placement
+
+The two webhook replicas must run on distinct hosts, including during
+replacement. They prefer nodes labeled
+`homelab.stuhlmuller.dev/batch-memory=6gi-plus`. Allow a third eligible
+host for surge. Reserve 25m CPU and 48Mi memory per Pod alongside scheduled
+Jobs, Cilium and eviction headroom. Verify a full pull of the same digest from
+Harbor on each destination before moving the webhook.
+
+The rolling strategy permits one surge Pod and zero unavailable Pods. The
+disruption budget keeps one replica available during voluntary eviction.
+For the initial move from a singleton, check both replacement Pods reach
+readiness before the original retires. Watch EndpointSlices and exercise
+certificate-resource admission continuously using server dry runs. The old Pod
+has no preStop delay, so check for transient failures during endpoint removal.
+Stop other maintenance on admission errors, missing endpoints or TLS regression.
+Never relax webhook failure policies. Verify unchanged CA bundles, Ready
+Issuers and Certificates, two serving hosts and one allowed disruption.
+
+If placement stalls, retain the healthy endpoints. Correct capacity first.
+Revert the placement fields through protected GitOps if needed, preserving
+the working Harbor digest, admission policies and serving configuration.
+For an empty node during Harbor disaster recovery, use the
+[manual recovery procedure](harbor-image-mirroring.md#bootstrap-and-recovery).
+Only during that recovery, restore the equivalent upstream repository at
+the same digest. Mirror rollback alone cannot rewrite a literal Harbor image.
+Retain CRDs, all certificate resources and generated TLS Secrets throughout.
+
 ### CA injector placement
 
 The injector pulls the same digest through Harbor and prefers nodes labeled
@@ -130,10 +158,13 @@ subdirectory before writing.
    verify the rendered overlay fences PostgreSQL at zero replicas and suspends
    both backup and verification schedules before the restore Job. Confirm that
    no backup or restore Job is running.
-4. Require the selected restore Job to be `Complete`. Return to the writable
-   base in a separate reviewed revision by removing the source override from
-   the registration. Verify the media applications against the restored
-   database after resuming.
+4. Require the selected restore Job to be `Complete`. Keep the writer
+   fenced while verifying the restored data. Create a fresh
+   [transfer receipt and independent authorization](storage-nfs.md#media-postgresql-writer-transfer-receipt).
+   Confirm the target PVC UID, PostgreSQL system identifier and absence of
+   concurrent writers before returning to the writable base.
+5. Remove the source override from the registration in a separate reviewed
+   revision. Check the restored databases and each client after resuming.
 
 The Job retains the previous directory under `pgdata.pre-restore-op-<RESTORE_ID>`.
 Keep that directory until the restored data has been accepted. The completion

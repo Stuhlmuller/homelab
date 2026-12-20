@@ -19,7 +19,7 @@ spec:
       labels:
         app.kubernetes.io/name: mastodon-migrate
     spec:
-      serviceAccountName: mastodon
+      serviceAccountName: mastodon-migrate
       nodeSelector:
         kubernetes.io/hostname: acer
       automountServiceAccountToken: false

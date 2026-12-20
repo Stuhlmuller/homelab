@@ -1,0 +1,38 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: ai
+resources:
+  - ../openclaw
+  - serviceaccounts.yaml
+  - ciliumnetworkpolicy.yaml
+patches:
+  - target:
+      group: batch
+      version: v1
+      kind: CronJob
+      name: openclaw-runtime-backup
+    patch: |-
+      - op: add
+        path: /spec/jobTemplate/spec/template/metadata/labels/istio.io~1dataplane-mode
+        value: none
+      - op: add
+        path: /spec/jobTemplate/spec/template/spec/serviceAccountName
+        value: openclaw-runtime-backup
+      - op: replace
+        path: /spec/jobTemplate/spec/template/spec/automountServiceAccountToken
+        value: false
+  - target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: openclaw-retirement-reader
+    patch: |-
+      - op: add
+        path: /spec/template/metadata/labels/istio.io~1dataplane-mode
+        value: none
+      - op: add
+        path: /spec/template/spec/serviceAccountName
+        value: openclaw-retirement-reader
+      - op: replace
+        path: /spec/template/spec/automountServiceAccountToken
+        value: false

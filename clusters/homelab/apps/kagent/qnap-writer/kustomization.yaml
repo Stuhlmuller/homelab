@@ -1,0 +1,23 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - writer.yaml
+  - network-policy.yaml
+configMapGenerator:
+  - name: kagent-postgres-qnap-guard
+    namespace: kagent
+    files:
+      - writer.pl
+generatorOptions:
+  disableNameSuffixHash: true
+# Keep the general same-namespace ingress grant off the new database.
+patches:
+  - target:
+      group: networking.k8s.io
+      version: v1
+      kind: NetworkPolicy
+      name: kagent-private
+    patch: |-
+      - op: add
+        path: /spec/podSelector/matchExpressions/0/values/-
+        value: kagent-postgres-qnap

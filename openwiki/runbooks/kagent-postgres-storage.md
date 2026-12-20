@@ -1,28 +1,40 @@
 ---
 type: runbook
 title: "Kagent PostgreSQL retained storage preparation"
-description: "Inactive QNAP NFSv4.1 writer and isolated recovery claims, with worker containment and data-preserving activation gates."
+description: "Retained QNAP NFSv4.1 writer and isolated recovery claims, with worker containment and data-preserving activation gates."
 tags: [kagent, postgresql, storage, recovery]
 ---
 
 # Kagent PostgreSQL retained storage preparation
 
-The standalone [storage profile](../../clusters/homelab/platform/storage/kagent-postgres-nfs41/kustomization.yaml)
-remains outside all active Kustomizations and Applications. It declares
-storage and a recovery boundary, without a Pod, Job, Service, Secret, production
-Deployment change or local-storage fallback. Do not apply it as an ad hoc
-migration. Later activation must connect the maintained profile through reviewed
-GitOps and satisfy the gates below. Issue [#2467](https://github.com/Stuhlmuller/homelab/issues/2467)
-tracks the rollout. Keep private evidence outside Git.
+The [platform-storage root](../../clusters/homelab/platform/storage/kustomization.yaml)
+includes the [Kagent profile](../../clusters/homelab/platform/storage/kagent-postgres-nfs41/kustomization.yaml).
+Argo manages two retained claims and an isolated recovery namespace with its
+own quota, tokenless service account and default-deny policy. There is no
+consumer in this profile. The original database is held at zero replicas after
+the [offline handoff](../../docs/kagent.md#offline-source-handoff).
+Restoring its old replica count alone would start an empty database.
+Track the rollout in [#2467](https://github.com/Stuhlmuller/homelab/issues/2467)
+and keep volume identities, backup versions and database results private.
 
 The [homelab AppProject](../../clusters/homelab/argocd/self-management/appproject.yaml)
-permits the in-cluster destination `kagent-postgres-recovery` for this
-boundary. Before referencing the profile from `platform-storage`, verify
-`argocd-self-management` has synced the reviewed revision, that this single
-destination was added, and that there are no existing claims at either name.
-This permission creates no Namespace or volume on its own. To roll back before
-activation, revert the destination. After activation, preserve the destination
-until all retained resources have an independently verified management path.
+must allow the in-cluster destination `kagent-postgres-recovery` before first
+sync. Verify the reviewed `argocd-self-management` revision and check for
+conflicts at both claim names. After sync, verify `platform-storage` is Synced
+and Healthy at the intended revision. Compare the previous bindings and check
+the two new volumes below before mounting either claim.
+
+On a fresh installation, verify the [Kagent namespace](../../clusters/homelab/apps/kagent/identity.yaml)
+has reconciled from its own Application. Within `platform-storage`, the
+recovery namespace precedes wave 0. Wave 0 includes the quota, default-deny
+policy, StorageClass and provisioner Application. Both claims use wave 1 so
+they cannot block creation of their prerequisites. Check the provisioner
+leader and actual bindings even after the Application is Healthy.
+
+If provisioning fails, stop before mounting or starting any writer. Preserve
+the namespace, destination, both claims and all backing data. Correct the
+provisioning fault through Git. Do not prune or recreate the claims. The
+source needs no switchback while both claims have no consumers.
 
 ## Volume identities and isolation
 
@@ -74,7 +86,12 @@ The profile creates no credential or archive-transfer path.
    profile requires separate reviewed Talos delivery before use.
 3. A real-data restore must run in the recovery namespace, on one qualified
    worker at a time, with only its scratch claim and the selected verified
-   archive. Require tokenless execution as UID/GID 10001, dropped capabilities,
+   archive. Use UID/GID 65534 for the isolated probe and restore because the
+   [QNAP export](../../docs/storage-nfs.md) maps all writes to the guest account.
+   Verify a newly created private directory has that owner and mode 0700 on
+   both workers before initializing PostgreSQL. Stop if ownership differs.
+   Preserve the existing source Pod identity and NAS export rules.
+   Require tokenless execution, dropped capabilities,
    no privilege escalation, read-only root, no host namespaces/mounts, no
    production credentials or PVCs, and no inherited network descriptors.
    Bound requests/limits within the quota. Start PostgreSQL with
@@ -89,7 +106,8 @@ The profile creates no credential or archive-transfer path.
    outside the isolated restore. Prove exact S3 object/version retrieval, hash
    matches and full installed schema, migration, ownership and private
    relationship/checkpoint comparisons. Synthetic fixtures do not establish
-   a live backup or S3-prefix authorization. Keep the original database alive.
+   a live backup or S3-prefix authorization. Keep the original database alive
+   through verification of the final recovery point.
 5. Before activating the target writer, separately review safe ownership,
    persistent single-writer startup and locking, client fencing, capacity,
    credential projection and scoped network policies, backup schedule,
@@ -98,9 +116,62 @@ The profile creates no credential or archive-transfer path.
    publishers, controllers and agents before final capture; never stop the
    source PostgreSQL before a verified independent recovery copy exists.
 
+## Client maintenance during the network cutover
+
+Before merging the client hold, record the synced Application spec and
+revision privately. Check the existing source Pod UID, restart count and
+`emptyDir`. Verify the last independent backup and a tested recovery path.
+Pause automated sync for this Application only. Keep it held while
+reconciling one resource at a time from reviewed main. Stop on drift or
+if the source Pod changes.
+
+1. Wait for any publication in progress to complete. Stop the
+   [PR publisher](../../clusters/homelab/apps/kagent/pr-resolver.yaml)
+   in `automation`, then the [alert adapter](../../clusters/homelab/apps/kagent/alert-adapter.yaml)
+   and [UI](../../clusters/homelab/apps/kagent/values.yaml) in `kagent`.
+   Check zero replicas and no Pods after each selective sync. Leave
+   monitoring, routes, credentials and the rest of GitOps intact.
+2. With the controller running, reconcile the resolver Agent, then the
+   [assistant](../../clusters/homelab/apps/kagent/agent.yaml). For each,
+   verify the Agent accepts zero replicas, its owned Deployment has
+   converged and its Pods are absent. If the controller restores replicas,
+   stop and investigate. Never patch the generated Deployment.
+3. Keep PostgreSQL and the controller at one replica in this phase.
+   Verify all five clients remain stopped through a fresh comparison.
+   Restore the saved sync settings after validating the Application
+   identity, exact desired revision and absence of unrelated changes.
+   The client hold alone cannot establish a database writer fence.
+
+### Controller maintenance
+
+After all five clients have stopped, reconcile the separate
+[controller hold](../../clusters/homelab/apps/kagent/values.yaml) from reviewed
+main. Expect zero controller replicas and no remaining controller Pod. Stop if
+the original database Pod changes, restarts or gains another client. Leave
+its Deployment at one replica. Run this read-only check on that exact Pod
+before and after capturing the final backup. Expect zero on both checks.
+
+```sh
+kubectl -n kagent exec "$pod" -c postgres -- psql -X -w -U kagent -d kagent \
+  -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM pg_stat_activity
+    WHERE datname = current_database() AND pid <> pg_backend_pid()
+    AND backend_type = 'client backend';"
+```
+
+Repeat the [offsite and restore checks](../../docs/kagent.md#offline-backup-and-restore-support).
+Record the exact recovery point privately. Do not replace the database Pod
+before verifying the independent copy and isolated restore.
+
+For rollback before any target write, confirm the original Pod still
+owns the verified database. Restore the controller first if needed.
+Reverse the client hold through review, one resource at a time, and check
+agent readiness, private UI, adapter and publisher health. After target
+writes, use the [writer recovery procedure](kagent-qnap-writer.md).
+
 ## Source validation
 
 ```sh
+kubectl kustomize clusters/homelab/platform/storage
 kubectl kustomize clusters/homelab/platform/storage/kagent-postgres-nfs41
 python3 -I scripts/ci/openwiki-check.py
 python3 -I scripts/ci/application-backup-test.py

@@ -71,7 +71,7 @@ class RuntimeScopeTest(unittest.TestCase):
                 "image-policy": "false", "network-policy": "false", "harbor-core": "true",
             })
 
-            write("flake.lock")
+            write(".github/actions/setup-ci/mise.lock")
             commit()
             self.assertEqual(scope(harbor), {
                 "image-policy": "true", "network-policy": "true", "harbor-core": "true",

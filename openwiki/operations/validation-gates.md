@@ -345,24 +345,17 @@ unrestricted external source following is not enabled. Codespell ignores only
 complete JSON `integrity` lines containing SRI hashes. Other JSON text and all
 secret and saved-state scans remain checked.
 
-The static wrapper verifies source-bound offline fixture and manifest-policy
-Nix outputs, then runs remaining provider, network and security checks fresh.
-Fixture calls and source contracts live in `scripts/ci/offline-checks.sh`.
-One hosted runner builds the private DNS, n8n recovery, Harbor publication,
-and remaining groups concurrently. The offline result requires every group
-to pass. The n8n fixtures use the inputs listed in `flake.nix` and publish a
-separate signed result for reuse across unrelated changes. CI verifies signed
-results from the protected main cache and uses sandboxed builds. Live plans
-and runtime acceptance run separately.
-See [signed offline validation](../../docs/nix-cache.md).
-
-The offline Nix gate runs the pinned XERJ release against a Kubernetes YAML
-fixture on an authenticated loopback node. It requires a committed catalog and a
-searchable result sorted by the dotted Argo CD sync-wave annotation.
-It also checks that MCP can query the running node and leaves it stopped
-after the operator shuts it down.
-See [XERJ reference coding](../../docs/xerj-reference-coding.md) for the
-workstation index migration.
+GitHub Actions installs runner tools through the
+[shared setup action](../../.github/actions/setup-ci/action.yml) and runs
+[offline validation](../../scripts/ci/offline-validation.sh) directly.
+Keep the leading `v` in the mise release tag. Renovate looks up the exact
+GitHub tag to match the binary checksum. The setup action strips the prefix
+before installation.
+The offline fixtures and manifest policies must pass before their result can
+satisfy an eligible exact-main deployment check. Provider, network, security,
+live-plan, and runtime checks run separately as required by each workflow.
+The local flake provides the sandboxed checks and
+[signed offline cache](../../docs/nix-cache.md).
 
 The required Codex review status is published on a lightweight GitHub runner.
 A new publisher run for the same PR replaces the prior run and reads the
@@ -378,6 +371,24 @@ node-fit checks and excludes system-critical Pods. Only a Pod template
 labeled `homelab.stuhlmuller.dev/descheduler: portable` opts in. Use the
 [enrollment checks](../../clusters/homelab/apps/descheduler/README.md)
 before adding the label. Recheck the live policy and capacity before activation.
+
+The [Descheduler companion](../../clusters/homelab/apps/descheduler/networkpolicy.yaml)
+selects the chart's account and Pod labels. Check the rendered identity and
+the exact health and API ports. A successful cadence test still requires
+live verification of the next scheduled Job and its policy verdicts.
+
+After a [maintenance hold](../../clusters/homelab/apps/descheduler/README.md#temporary-enrollment-hold),
+compare the live CronJob with its pre-hold spec. The chart can omit the
+false suspension flag, leaving a temporary field owned by the operator.
+Check the actual flag, freshness monitor and scheduled Jobs even when
+Argo CD reports Synced.
+
+The [Compass template](../../clusters/homelab/apps/homepage/templates/deployment.yaml)
+opts the existing dashboard into balancing. Check the effective Image Updater
+override and compare the running image digest before and after rescheduling.
+Require a Ready `compass` Service endpoint and HTTP 200 on the private
+`/api/healthcheck` route. Suspend balancing and remove the template label
+through a reviewed change if recovery fails. Keep the runtime override intact.
 
 Before enabling the CronJob, the protected Terragrunt Apply runs the
 live-capacity check against fresh node, Pod, lease, Job and kubelet evidence. The check includes the rendered job
@@ -406,8 +417,8 @@ sandbox/signature checks, Pod RuntimeDefault and the dedicated container
 Localhost profile, the 1 GiB reservation/limit,
 serial substitutions and original-Pod/attempt-ID cancellation. Fresh node
 health, leases, metrics and at least 1.5 GiB measured headroom gate each attempt.
-A render or healthy rollout proves neither full-check memory sufficiency nor
-signed cache publication; verify actual substitution in fresh CI separately.
+Verify signed cache publication by substituting the output into an independent
+Nix store. Measure memory over a complete build.
 
 The bounded attempt on `af18e0e6` passed private loopback setup but failed at
 Nix sandbox `pivot_root` before either offline check ran. No signed outputs
@@ -519,7 +530,7 @@ For a stack refactor, also compare every affected generated unit's inputs,
 dependencies, backend configuration, provider generation, and module source
 against the pre-change revision. HCL validity alone does not prove equivalence.
 
-The static gate runs `scripts/ci/job-alert-recovery-check.py` with the Nix-pinned
+The static gate runs `scripts/ci/job-alert-recovery-check.py` with the pinned
 promtool against the actual Job recovery rules. Its synthetic histories cover
 failure/success ordering, false/unknown condition gauges and transitions to true,
 overlap, later failed runs, namespace isolation,
@@ -584,8 +595,9 @@ otherwise Terragrunt can initialize the real S3 backend before running them.
 Offline validation runs `traefik-routes-test.py` and
 `install-kubeconfig-test.py`. The first checks the fixed private inventory,
 callback/registry boundaries, Fleet setup denial, and the exact four LAN, four
-bridge, and four overlay `/32` sources for registry port 9443 in both ingress
-policies. Adjacent LAN addresses and ordinary Pod addresses remain outside that
+bridge, four Flannel and four Cilium host `/32` sources for registry port 9443
+in both ingress policies. [Recheck host addresses](../../clusters/homelab/apps/traefik/CUTOVER.md#node-pulls-during-cilium-migration)
+against Talos and CiliumNode after address changes. Adjacent LAN addresses and ordinary Pod addresses remain outside that
 source boundary. It also requires Renovate's dedicated no-token service identity
 and canonical Harbor host alias on the registry-only listener, while excluding
 the default identity and shared private listener. The second checks tokenless
@@ -653,6 +665,24 @@ missing persistent after a later active change, duplicate resources, read failur
 and missing active config. Those checks repeat before and after apply while
 preserving the node identity, configuration-scope and no-reboot gates.
 
+**Paused media reconciliation**
+
+Keep the Bazarr, Cleanuparr and Maintainerr PostSync Jobs and their
+`reconcile-access.yaml` files outside the active kustomizations. Run
+`python3 -I scripts/ci/network-policy-peers-test.py` to check the tokenless
+accounts, DNS and exact HBONE peers against the staged Jobs. The existing
+ingress deny remains active for the three Job selectors.
+
+Before an authorized restart, qualify one backend at a time. Verify ambient
+enrollment, strict mTLS, the existing clients' ALLOW rules, and remove legacy
+plaintext reconciliation grants. A first ALLOW policy can block other clients.
+Apply destination grants before the Job and test both the permitted port and
+a denied identity. Bazarr validates keys against Sonarr and Radarr. Cleanuparr
+also needs a read-only PostgreSQL query from an init container. Verify tunnel
+readiness during init before enabling that hook. Maintainerr only contacts
+its own API. On failure, stop the hook, wait for its Pod to exit, then revert
+its grants and account without changing shared policies or storage.
+
 The private DNS readiness checker accepts AFFiNE HTTP 500, 502, or 503 and
 legacy OpenClaw HTTP 500 or 502 only when each reviewed declaration and live
 Deployment specify zero replicas and no live replicas remain. The [routine
@@ -682,6 +712,19 @@ This proves routing only; fresh successful signed GitHub delivery proves the
 callback path after cutover. No webhook POST or redelivery is part of preflight.
 Keep raw CI auth keys out of arguments, temporary files and public logs.
 Credential-bearing command failures require private output handling.
+
+The [Tailscale proxy image checks](../../docs/networking-tailnet-ingress.md#tailscale-proxy-image-migration)
+cover both container images, the shared digest, cache use and scoped pull
+reader. The [n8n callback](../../docs/networking-tailnet-ingress.md#n8n-webhook-callback)
+and both GitHub callbacks select the class independently. The private
+Traefik Service uses the same class for its main and init containers.
+The signer retains its dedicated class. Verify
+device identity, image digest, private-route denial and the Cilium endpoint
+after adoption. Keep webhook registration unchanged.
+
+The [Connector](../../clusters/homelab/apps/tailscale/exit-node-connector.yaml)
+also uses the Harbor proxy class. Compare the subnet and exit routes with
+their approved values and keep the protected route checks in place.
 
 The earlier Phase 2a cutover retired the public DNS restoration workflow and
 helper, changed internal CoreDNS routing, and introduced n8n's Funnel URL.
@@ -737,6 +780,45 @@ sources. Generation and rendering do not apply either unit. Verify the
 private receipt and reader cleanup. Keep overlay sync on hold pending the
 remaining network checks.
 
+The [steady CNI preflight](../../scripts/cilium-route-preflight.py) checks the
+manual chart transition after all four nodes have switched. Confirm the
+previous coexistence sync, all four current CiliumNode owners and separate
+allocations, and the inspected network controllers. Require the exact kernel
+host and allocation routes on `cilium_host` plus the local loopback route in
+table 252. An unexpected route inside an assigned prefix fails the check.
+Keep the [protected receipt](../../docs/repo-rules.md#cilium-route-preflight)
+and verify reader cleanup before manual sync. Run the
+[final comparison](../../clusters/homelab/platform/cilium/README.md#final-comparison-and-rollback)
+against fresh Pod and endpoint snapshots. Track recovery points for stopped
+writers independently of endpoint coverage. Restart agents one at a time
+and verify each host and workload path before moving on.
+After the steady handoffs, follow the separate
+[override removal procedure](../../clusters/homelab/platform/cilium/README.md#remove-the-temporary-node-override).
+Verify the chart settings and all network controllers. Remove the exact
+NodeConfig before removing labels on one node at a time. Keep Multus,
+Flannel and kube-proxy in place.
+
+After retiring Flannel, the
+[service replacement gate](../../clusters/homelab/platform/cilium/README.md#stage-service-replacement)
+requires the manual four-file registration over the successful steady sync,
+no temporary labels or NodeConfigs and both Cilium DaemonSets on manual
+restart. The existing protected route job checks the new baseline with
+`--inspect-staged-replacement`. Keep kube-proxy, Multus and Istio running
+during qualification and verify the private receipt before activation.
+
+After proxy retirement the [policy audit gate](../../clusters/homelab/platform/cilium/README.md#stage-policy-audit)
+uses `--inspect-staged-audit`. It requires a successful replacement sync,
+the five-file candidate, both legacy DaemonSets absent, the five remaining
+network DaemonSets ready and the original route checks. A new protected
+receipt is required. Audit verdicts cannot prove effective denial.
+Check [each running agent](../../clusters/homelab/platform/cilium/README.md#verify-the-effective-agent-policy-mode)
+against its rollout position. Compare endpoint readiness and filtered
+verdicts with fresh traffic from the same workload identity.
+Use the [per-node Service comparison](../../clusters/homelab/platform/cilium/README.md#verify-the-service-backends-on-each-node)
+to check Cilium frontends and active backends against Kubernetes. Verify
+the private ingress NodePort independently of DNS and keep the normal
+DNS and TLS checks in the same acceptance window.
+
 The operator-local [first-worker check](../../scripts/cilium-evacuate-worker.py)
 uses `--check --expected-sha <current-main-sha>` to inspect `zimaboard-0` after
 the reviewed manual coexistence sync. It requires no NodeConfig or migration
@@ -759,6 +841,20 @@ relevant even after selector drift. Its only drain command uses `--dry-run=serve
 This does not prove capacity, PDB admission during actual eviction, traffic,
 backup integrity or independent LAN recovery. Accept those separately. The
 existing protected evacuation restrictions and target remain unchanged.
+
+The trial applies the reviewed [NodeConfig](../../clusters/homelab/platform/cilium/node-migration.yaml)
+and checks a fresh Pod's IPv4 route MTU and unfragmented UDP send.
+Confirm the [physical MTU](../../clusters/homelab/platform/cilium/README.md#verify-the-physical-mtu)
+and actual application traffic separately. A successful local send alone
+cannot prove delivery to a remote peer.
+
+For an [in-place CNI handoff](../../clusters/homelab/platform/cilium/README.md#in-place-handoff),
+add `--allow-downtime` to the local first-worker `--check`. This read-only
+mode reports application impact without requiring surviving endpoints or
+running a drain dry run. It retains source, overlay, node, DaemonSet and
+AgentBox checks. Inspect active Jobs, terminating Pods and claim bindings.
+Confirm QNAP writer ownership and backups independently. A Bound claim with
+Retain does not fence writers. The mode cannot initiate an evacuation.
 
 The read-only [NetworkPolicy inventory](../../scripts/network-policy-inventory.py)
 compares normalized ingress and egress rules with rendered source and hashes
@@ -885,6 +981,13 @@ tag, permits an empty server-side dry-run patch and requires the identical real
 empty patch to receive the specific admission denial. Its `apply` mode verifies
 the protected tag's administration permission without changing resources.
 
+The runner pins the authenticated `homelab-ci-api` service, including the
+maintenance DNS checks and the protected AdGuard recovery allowlist. The
+access check requires matching ProxyGroup URL, tag, class, authenticated mode
+and readiness before checking the scoped identity. There is no runtime
+fallback. Preserve the direct LAN recovery path. See the
+[rollback procedure](../../docs/ci-cd.md#dedicated-ci-api-proxygroup).
+
 ## Entra owner conversion and Octelium identity checks
 
 The staged `homelab-ci-plan` policy has offline fixtures for reads, dry-run
@@ -922,13 +1025,10 @@ child fixtures; it does not change infrastructure inputs. The artifact scanner
 still rejects saved plan/state files in ignored checkout paths. See the
 [validation runbook](../../docs/validation-runbook.md).
 
-The required `validate / repo` job verifies signed offline Nix outputs on
-every PR and push. The credentialed Terragrunt plan runs only on same-repository
-PRs targeting `main`. The repository job also runs static
-policy and security checks on PRs, including forks and changes that do not
-need a live plan. Bazel can reuse offline check results from the trusted
-writer to the [Homelab Bazel cache](../../docs/bazel-cache.md). On a miss, Nix
-uses the signed release cache or builds the check locally.
+The required `validate / repo` job runs offline validation on every PR and push
+to `main`. The repository job also runs static policy and security checks on
+PRs, including forks and changes outside the live plan scope. The credentialed
+Terragrunt plan runs only on eligible same-repository PRs targeting `main`.
 
 A September 26 protected squash was blocked by an unsigned ancestor despite a
 verified tip. Check GitHub's verification for every PR-introduced commit.
@@ -956,35 +1056,25 @@ for rechecks and ruleset ownership.
 ### Chainguard Actions
 
 GitHub workflows pin their Chainguard Actions references by full commit SHA.
-Checkout, artifact publication, Nix installation, AWS credential setup, CodeQL,
-and linting retain explicit reviewed versions. Semantic-release uses the
-flake-pinned Node/npm runtime and integrity-locked root `package-lock.json`.
+Checkout, artifact publication, AWS credential setup, CodeQL, and linting
+retain explicit reviewed versions. Semantic-release uses the Node runtime
+selected in its workflow and the integrity-locked root `package-lock.json`.
 The serialized publisher runs on pushes to `main` and receives the release
 token. The [release contract](../../docs/ci-cd.md#release-publication)
 includes a disposable Git-remote test for preview, intervening commits, and idempotence.
 
-This uses hardened **actions**, not replacement runner images. Super-Linter's
+GitHub hosts the Ubuntu runners. Super-Linter's
 [hardened manifest](https://github.com/chainguard-actions/super-linter-super-linter/blob/bf49e660c836f9c76777ae48293f937565e314d7/action.yml)
-still runs the upstream GHCR container, pinned by digest. Other
-actions use JavaScript or composite steps. Ubuntu hosted runners and Nix-managed
-tools remain; application images built or inspected by CI are separate workload
-contracts.
-
-`nix-community/cache-nix-action` remains pinned upstream: no corresponding
-Chainguard repository was available at the recorded review. Recheck the catalog
-before replacing it; do not remove caching or substitute a different cache
-implementation merely to change the publisher.
+runs the upstream GHCR container pinned by digest. Other actions use
+JavaScript or composite steps.
 
 Before enabling CI, confirm the repository owner's Chainguard Actions entitlement;
 its status has not been verified locally. GitHub's repository policy was checked:
 Actions are enabled, all publishers are allowed, and SHA pinning is required.
 See the
 [vendor prerequisites](https://edu.chainguard.dev/chainguard/actions/overview/).
-The selected Nix action includes vendor usage telemetry;
-the Nix action sends repository/action identity and uses an audience-specific
-OIDC token when the job already permits it. No new credentials or permissions
-are added. Review each pinned `source.json`, `action.yml`, and `HARDENING.md`
-when updating these dependencies.
+Review each pinned `source.json`, `action.yml`, and `HARDENING.md` when updating
+Chainguard Actions.
 
 Keep the artifact-upload prohibition effective for both upstream and Chainguard
 names in `policy/workflows.rego`. Refresh the exact workflow security hashes only
@@ -1019,15 +1109,6 @@ Harbor Core run on pushes. In PRs,
 the exact event diff, including removed paths, for each check's inputs. If the
 shallow checkout lacks the event base commit, the script fetches that commit.
 An unavailable diff runs the full runtime suite.
-
-The `validate` repository and runtime jobs share a GitHub Actions Nix store
-cache keyed by runner OS, architecture, and the two flake files. The cache
-publisher runs after successful repository validation in the main-only
-`homelab-production` environment. Check the `Publish Nix Store Cache On Miss`
-or `Restore Nix Store Cache` step on a later run with the same key to verify
-reuse. Revert the cache steps and their matching workflow
-hash to roll back.
-See [cache trust and freshness](../../docs/nix-cache.md#ci-trust-and-freshness).
 
 Standard targeted Argo CD Application applies can reuse offline validation from a trusted
 main push for the same SHA. Other apply modes run the full static suite. All modes
@@ -1173,6 +1254,11 @@ zero, with no migration Job in either render. Its
 [workload runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/n8n/README.md#inactive-paired-backup-maintenance-fence)
 requires exact Argo revision, zero-writer, and PostgreSQL readiness checks
 before a paired capture; source rendering alone is not a live backup.
+The [AFFiNE policy](../../clusters/homelab/apps/affine/networkpolicy.yaml)
+admits ambient kubelet checks from `169.254.7.127/32` on TCP 3010.
+Verify both HTTP probes and the Cilium ingress verdict after changes to the
+AFFiNE Pod or the mesh. Keep the existing client identities unchanged.
+
 The [AFFiNE checkpoint](../../docs/affine-checkpoint.md) checks the stopped writer,
 three PVC/PV bindings and restored workspace blobs. CI exercises negative cases
 for a live writer, jobs, writable reader mounts, unsafe archives and missing blobs.
@@ -1225,6 +1311,14 @@ and exact usage. Include the real authentication-failure logging path; a
 pre-call-hook-only fixture misses dynamic callback extraction. Confirm actual
 Langfuse generations after rollout; a Ready Secret may still contain a provider
 placeholder and direct Astra recovery is outside gateway-only accounting.
+
+The [Langfuse probe policies](../../clusters/homelab/apps/langfuse/networkpolicy.yaml)
+select web, worker, Valkey and ClickHouse separately. Match the ambient
+kubelet source `169.254.7.127/32` only on TCP 3000, 3030, 6379 and 8123
+respectively. Check live Pod labels and named probe ports after chart changes.
+Verify fresh probe verdicts at each endpoint and stable readiness before
+enforcing. An exec probe on PostgreSQL requires no network grant.
+
 The [Langfuse capture fixture](../../scripts/ci/langfuse-postgres-checkpoint-test.py)
 checks protected CI capture and local upload-only mode, including source UID,
 exact-main, S3 readback and no verified receipt on local capture. The separate
@@ -1260,20 +1354,6 @@ dig +short A iptorrents.com @1.1.1.1
 kubectl -n kube-system get configmap coredns -o yaml
 kubectl -n media exec deployment/prowlarr -c app -- getent ahostsv4 iptorrents.com
 ```
-
-### Multica Argo project boundary
-
-Multica uses `homelab-workloads`, whose cluster-resource allowlist is empty.
-The repository-owned overlay renders only resources in `ai`; LiteLLM owns
-that namespace. The project admits the exact Multica chart repository rather
-than a registry wildcard. The current live Argo resource tree also lists only
-`ai` resources. Offline checks validate the overlay and project; the hosted
-static gate anonymously pulls the pinned OCI chart, verifies its reviewed
-package SHA-256, and rejects rendered cluster-scoped objects. Before applying
-the project change, verify that its source has synced and the protected plan
-contains only the reviewed Application project update. After apply, require
-Multica Synced/Healthy; any new chart cluster object must fail under the empty
-cluster-resource allowlist.
 
 ## Dormant Octelium resource-store capture
 
@@ -1690,6 +1770,13 @@ Do not mutate live cluster, Talos, cloud, Argo CD, or secret-manager state until
 the relevant validation has passed or the unavailable validation is recorded
 with the risk. Desired state must be represented in the repo before applying it.
 
+For [Prometheus TSDB backups](../../docs/application-recovery.md#prometheus-tsdb-chunks),
+match the source Pod mount to the bound PVC before shutdown. Both capture
+commands require the exact claim name and UID. Verify that the retrieved
+receipt identifies the same claim. The source allowlist covers the original
+NFS and retained XFS claims. A valid receipt alone cannot prove writer
+shutdown or successful replay.
+
 For suspected QNAP stalls, run the
 [read-only NFS latency triage](../../docs/storage-nfs.md#read-only-nfs-latency-triage)
 on each affected Talos node and correlate its version-separated RPC RTT,
@@ -1699,10 +1786,38 @@ or physical disk. Its synthetic parser and reset/mount-change cases run through
 `python3 -I scripts/ci/nfs-latency-test.py`; those tests do not establish live
 storage health.
 
+The inactive Immich Valkey NFS writer guard has an isolated local regression
+suite at `scripts/ci/immich-valkey-qnap-writer-test.py`. Run it with `python3
+-I` after `perl -c` on the guard. Synthetic files and fake checker programs
+exercise mount parsing, ownership, the full AOF manifest, marker retention,
+writer-lock exclusion, signal forwarding and clean shutdown. This does not
+qualify the pinned image's native Valkey checkers or a live NFS mount.
+
 ## Source Files
 
 - `docs/validation-runbook.md`
 - `.agents/skills/terragrunt-workflows/SKILL.md`
+
+## Scheduled job egress
+
+The [hourly Renovate job](../../clusters/homelab/apps/renovate/cronjob.yaml)
+uses the primary job label and the tokenless Renovate service account.
+Its [egress policy](../../clusters/homelab/apps/renovate/egress-policy.yaml)
+allows CoreDNS, GitHub API and Git HTTPS, and Traefik over ambient HBONE
+on TCP 15008. The [receiver policy](../../clusters/homelab/apps/traefik/authorizationpolicy.yaml)
+checks the Renovate principal and Harbor-only listener on TCP 9443. Verify
+mutual TLS to the registry Service and positive transport counters. Package datasources, tool downloads, and lockfile
+regeneration can require additional destinations. Keep this job in policy
+audit until an hourly dry run proves complete discovery and identifies the
+remaining required paths. Record approved destinations by dependency and
+keep package names and credentials out of the evidence.
+
+The [Harbor scan backfill policy](../../clusters/homelab/apps/harbor/scan-backfill-policy.yaml)
+allows CoreDNS and the matching Harbor Core receiver on TCP 8080. Verify a
+scheduled job completes and missing scans are queued through Core. QNAP
+canaries and file-only backups use their mounted volumes. The Uptime Kuma
+backup has a separate workload label and closed network policy even though
+it shares the application service account.
 
 ## Deluge daemon health
 
@@ -1713,6 +1828,15 @@ Deluge/Twisted; they do not prove reactor behavior in the deployed image.
 Render app-template 4.4.0 and the Deluge Kustomization, verifying that app and
 daemon-metrics both mount `/scripts/daemon-status.py` and retain their existing
 timeouts and VPN gating.
+
+Gluetun must accept both the UI and exporter on its Pod interface. Cilium
+assigns a /32, so a same-node scrape cannot rely on a connected Pod subnet.
+Keep VPN input separate and leave outbound subnet exceptions unset. The
+[Deluge ingress policy](../../clusters/homelab/apps/deluge/networkpolicy.yaml)
+selects Prometheus by namespace and service account on TCP 9797. This identity
+check takes effect only after Cilium enforcement starts. During coexistence
+the port is reachable on the cluster network. Do not add a router-IP exception
+for traffic translated from Flannel.
 
 After reviewed Argo reconciliation, run
 `kubectl -n media exec deploy/deluge -c app -- timeout 25s python3 -B /scripts/daemon-status.py`.
@@ -2187,6 +2311,11 @@ disabled recovery-admin unit remain unchanged. Fleet console
 SAML still needs a real browser callback and independent recovery login; API
 readback, Argo health and source tests do not establish live acceptance.
 
+The [Fleet policy](../../clusters/homelab/apps/fleet/networkpolicy.yaml)
+admits ambient kubelet checks from `169.254.7.127/32` on TCP 8080.
+Verify both HTTP probes and the Cilium ingress verdict after changes to the
+Fleet Pod or the mesh. Keep the existing client identities unchanged.
+
 Fleet adds bootstrap API regression tests for closed first-admin setup,
 administrator identity validation, token revocation and credential redaction.
 Backup tests cover dump and checksum failures, atomic publication, collision
@@ -2281,15 +2410,18 @@ changed. If a device client receives 403, inspect edge events and capture any
 needed exception in desired state; this probe does not establish device
 enrollment compatibility.
 
-## Cordium workspace capacity gate
+## Langfuse web placement and capacity gate
 
 The pinned Langfuse chart render requires one web replica with no explicit
-strategy, a 1280 MiB request, unchanged 2 GiB limit, and required Acer node
-affinity. This checks the declared rolling replacement path. A live Workspace
-still requires the new web Pod Ready on Acer, the old web Pod gone from
-`zimaboard-1`, recovered SQL/web behavior, and fresh node headroom and pressure
-readback. The [capacity receipt](../../docs/evidence/acer-cordium-capacity-2026-10-17.json)
-is a projection, not rollout acceptance.
+strategy, unchanged `250m` CPU/`1280Mi` memory requests and `1` CPU/`2Gi`
+limits, required exclusion of `zimaboard-2`, and preferred placement on
+`zimaboard-0` and `zimaboard-1`. The former Cordium plan pinned the web Pod to acer. Before
+rollout, verify the candidate workers have allocatable CPU and memory for the
+requests and fresh memory-pressure headroom. If neither worker qualifies, hold
+the rollout without lowering the Langfuse request. The
+[capacity receipt](../../docs/evidence/acer-cordium-capacity-2026-10-17.json)
+records the earlier projection. Verify web readiness, SQL health,
+telemetry ingestion and destination headroom after reconciliation.
 
 ## Harbor OCI rollout
 
@@ -2566,7 +2698,7 @@ links its retained shared connector.
 
 ## Reviewed secret-scan findings
 
-The separately pinned Checkov hooks (3.2.495) and Nix static gate (3.2.529) share
+The separately pinned Checkov hooks (3.2.495) and CI static gate share
 [`checkov-reviewed-findings.py`](../../scripts/ci/checkov-reviewed-findings.py).
 Reviewed public identifiers and synthetic fixtures are bound to exact repository
 paths, check IDs, value fingerprints and occurrence limits in
@@ -2618,6 +2750,18 @@ live workload acceptance.
 
 ## Uptime Kuma validation
 
+The [Uptime Kuma policy](../../clusters/homelab/apps/uptime-kuma/networkpolicy.yaml)
+admits ambient kubelet checks from `169.254.7.127/32` on TCP 3001.
+Verify both HTTP probes and the Cilium ingress verdict after changes to the
+Uptime Kuma Pod or the mesh. Keep the existing client identities unchanged.
+
+The [scheduled backup](../../clusters/homelab/apps/uptime-kuma/backup-cronjob.yaml)
+uses its own tokenless account. Keep the existing deny-all backup policy.
+Sync the account before the schedule and verify the next Job retains the
+read-only source and backup destination. Leave the completed, immutable
+first-backup Job unchanged. To roll back, restore the previous CronJob
+template before retiring the unused account. Keep all backup files.
+
 Run from repository root in the pinned Nix environment (it supplies `promtool`):
 
 ```sh
@@ -2636,6 +2780,12 @@ compares the controller monitor with the rendered Deployment. Prometheus
 evaluation tests the 15-second source boundary at ages 30 and 31 seconds.
 Native adapter tests cover ownership, duplicate preflight, uncertain adds,
 settings retention and serialized repeatability.
+
+The dedicated CI API proxy catalog test binds its monitor to the exact native
+`StatefulSet/tailscale/homelab-ci-api` while preserving the separate operator
+Deployment monitor. Prometheus fixtures require a missing StatefulSet to fail
+health. Authenticated endpoint proof remains a
+separate protected plan/apply rollout gate.
 The backup test also renders the app overlay to verify the active CronJob's
 exclusive-batch affinity, preserved Acer source PVC and deadlines, and that the
 one-shot initial backup and staged restore Job remain outside the component.

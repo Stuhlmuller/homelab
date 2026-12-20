@@ -16,6 +16,28 @@ SPEC.loader.exec_module(CONTRACT)
 
 
 class ChartContractTest(unittest.TestCase):
+    def test_only_reviewed_harbor_chart_source_is_accepted(self):
+        expected = {"chart": "k8s-gateway", "repoURL": CONTRACT.MIRROR_REPOSITORY,
+                    "source": "IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl", "targetRevision": "4.0.0"}
+        with tempfile.TemporaryDirectory() as tmp:
+            inventory = Path(tmp) / "inventory.json"
+            with patch.object(CONTRACT, "CHART_INVENTORY", inventory):
+                inventory.write_text(json.dumps([expected]))
+                CONTRACT.chart_source_contract()
+                for entries in (
+                    [],
+                    [expected, expected],
+                    [{**expected, "repoURL": CONTRACT.CHART_REPOSITORY,
+                      "targetRevision": CONTRACT.CHART_OCI_DIGEST}],
+                    [{**expected, "targetRevision": "4.*"}],
+                    [{**expected, "repoURL": "other.example/mirror/helm"}],
+                    [{**expected, "chart": "other-chart"}],
+                ):
+                    with self.subTest(entries=entries):
+                        inventory.write_text(json.dumps(entries))
+                        with self.assertRaisesRegex(ValueError, "reviewed Harbor Helm chart"):
+                            CONTRACT.chart_source_contract()
+
     def test_wrong_package_hash_blocks_render(self):
         with tempfile.TemporaryDirectory() as tmp:
             wrong = Path(tmp) / "k8s-gateway-4.0.0.tgz"

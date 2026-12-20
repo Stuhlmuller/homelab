@@ -74,11 +74,13 @@ jobs:
       - name: Check Pinned Chainguard Signer Before Registry Credentials
         run: bash builds/harbor-core/signer-test.sh
 
-      - name: Install Nix
-        uses: chainguard-actions/cachix-install-nix-action@043d5ae37e81d3c6b1604becbdc6aefbdc9fa909 # v31.11.1
+      - name: Set Up CI Tools
+        uses: ./.github/actions/setup-ci
+        with:
+          tools: cosign grype regctl yq
 
       - name: Validate Publication Gates
-        run: nix develop --command python3 -I scripts/ci/harbor-publish-test.py
+        run: python3 -I scripts/ci/harbor-publish-test.py
 
       - name: Audit Exact Runtime Before Registry Credentials
         run: |
@@ -86,7 +88,7 @@ jobs:
           umask 077
           private_log="$(mktemp)"
           trap 'rm -f "$private_log"' EXIT
-          if ! nix develop --command bash builds/harbor-core/scan.sh --require-zero-matches >"$private_log" 2>&1; then
+          if ! bash builds/harbor-core/scan.sh --require-zero-matches >"$private_log" 2>&1; then
             echo "::error::Runtime audit failed; private output withheld."
             exit 1
           fi
@@ -141,7 +143,7 @@ jobs:
           umask 077
           private_log="$(mktemp)"
           trap 'rm -f "$private_log"' EXIT
-          if ! nix develop --command bash >"$private_log" 2>&1 <<'EOF'
+          if ! bash >"$private_log" 2>&1 <<'EOF'
           set -euo pipefail
           umask 077
           scratch="$(mktemp -d)"

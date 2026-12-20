@@ -13,8 +13,11 @@ resources:
   - acceptance-final-report-networkpolicy.yaml
   - cronjob.yaml
   - externalsecret.yaml
+  - harbor-ghcr-reader.yaml
   - local-cache-pvc.yaml
+  - nfs41-cache-pvc.yaml
   - networkpolicy.yaml
+  - egress-policy.yaml
   - pvc.yaml
   - serviceaccount.yaml
 configMapGenerator:

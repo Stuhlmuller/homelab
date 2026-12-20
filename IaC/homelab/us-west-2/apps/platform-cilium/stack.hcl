@@ -11,7 +11,7 @@ inputs = {
     }
     sources = [
       {
-        repoURL        = "https://helm.cilium.io"
+        repoURL        = "harbor.stinkyboi.com/mirror/helm"
         chart          = "cilium"
         targetRevision = "1.20.5"
         helm = {
@@ -19,7 +19,10 @@ inputs = {
           valueFiles = [
             "$values/clusters/homelab/platform/cilium/values-migration.yaml",
             "$values/clusters/homelab/platform/cilium/values-homelab.yaml",
-            "$values/clusters/homelab/platform/cilium/values-coexistence.yaml",
+            "$values/clusters/homelab/platform/cilium/values-steady.yaml",
+            "$values/clusters/homelab/platform/cilium/values-kube-proxy-replacement.yaml",
+            "$values/clusters/homelab/platform/cilium/values-policy-audit.yaml",
+            "$values/clusters/homelab/platform/cilium/values-policy-enforcement.yaml",
           ]
         }
       },
@@ -41,7 +44,7 @@ inputs = {
     info = [
       {
         name  = "activation"
-        value = "manual four-node coexistence only after AgentBox hold, restore, route and capacity acceptance; no primary CNI cutover"
+        value = "manual shared policy activation only after LAN recovery checks and enforcement verified on every node"
       }
     ]
   }

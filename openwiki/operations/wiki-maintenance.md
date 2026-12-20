@@ -138,9 +138,15 @@ rollback. No cluster deployment is required for this documentation workflow.
 [openwiki.stinkyboi.com](https://openwiki.stinkyboi.com/) serves the graph and
 Markdown reader from a static export. The [OpenWiki Application stack](../../IaC/homelab/us-west-2/apps/openwiki/stack.hcl)
 registers the [viewer](../../clusters/homelab/apps/openwiki/kustomization.yaml)
-with Argo CD. The public Cloudflare Tunnel forwards this exact hostname to the
-viewer Service. The namespace's network policy allows that connector and
-blocks pod egress. The app has no persistent state.
+with Argo CD. The Cloudflare Tunnel declares this exact hostname. Check
+public DNS separately. NetworkPolicy closes both directions. The
+[Cilium rules](../../clusters/homelab/apps/openwiki/cilium-policy.yaml)
+allow the labeled `public-tunnel/cloudflared` identity and local host probes
+on TCP 8080. No Pod egress is required for static content. The viewer uses
+a dedicated tokenless ServiceAccount without RBAC bindings. The connector
+and viewer are outside the ambient mesh. Verify the endpoint, probes and
+connector identity after sync. Revert both policy files and their
+Kustomize registration together if an expected client fails.
 
 The viewer softly prefers `homelab.stuhlmuller.dev/batch-memory=6gi-plus`
 nodes during Cilium staging. Its image, requests and read-only site stay

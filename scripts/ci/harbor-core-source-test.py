@@ -28,7 +28,10 @@ class PhotonRuntimeTests(unittest.TestCase):
         self.assertEqual(len(re.findall(r"'[0-9a-f]{64}  [\w.-]+\.ph5\.x86_64\.rpm'", downloads)), 11)
         self.assertIn("rpm_url=https://packages.broadcom.com/photon/5.0/photon_updates_5.0_x86_64/x86_64 ", downloads)
         self.assertIn("--proto '=https' --proto-redir '=https'", downloads)
-        self.assertIn(' --output "$rpm" "$rpm_url/$rpm"', downloads)
+        self.assertIn("curl --disable --fail --silent --show-error --location", downloads)
+        self.assertIn("--retry 8 --retry-all-errors --retry-max-time 270 --max-time 60", downloads)
+        self.assertEqual(downloads.count("curl "), 1)
+        self.assertIn(' --output "$rpm" "$rpm_url/$rpm" || exit 1', downloads)
         self.assertIn("&& sha256sum -c /tmp/photon-rpms.sha256", downloads)
 
         installer, = [line for line in runtime.splitlines() if "tdnf " in line]
@@ -62,11 +65,7 @@ case "$1" in
   *) exit 1 ;;
 esac
 ''')
-        self.stub("nix", '''
-mkdir -p "$3/bin"
-printf '#!/bin/sh\nprintf "grype %%s\\n" "$*" >>"$AUDIT_LOG"\n' >"$3/bin/grype"
-chmod +x "$3/bin/grype"
-''')
+        self.stub("grype", 'printf "grype %s\n" "$*" >>"$AUDIT_LOG"')
         self.stub("python3", 'printf "checker %s\n" "$*" >>"$AUDIT_LOG"')
 
     def stub(self, name, content):

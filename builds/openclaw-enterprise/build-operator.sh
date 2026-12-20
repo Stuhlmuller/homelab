@@ -16,29 +16,19 @@ context="$(mktemp -d "${TMPDIR:-/tmp}/oce-operator-build.XXXXXX")"
 trap 'rm -rf -- "$context"' EXIT
 mkdir -p "$context/bin" "$context/scripts" \
   "$context/clusters/homelab/apps/openclaw-enterprise"
-cp -L "$(command -v kubectl)" "$context/bin/kubectl"
-# The dev-shell yq uses a Nix ELF interpreter absent from the Debian image.
-# Rebuild the same locked nixpkgs source without cgo for a standalone binary.
-operator_tools="$(nix build --no-link --print-out-paths --impure --expr \
-  'let flake = builtins.getFlake (toString ./.);
-       pkgs = import flake.inputs.nixpkgs { system = "x86_64-linux"; };
-       staticYq = pkgs.yq-go.overrideAttrs (old: {
-         env = (old.env or {}) // { CGO_ENABLED = "0"; };
-       });
-   in pkgs.symlinkJoin {
-     name = "oce-operator-build-tools";
-     paths = [ staticYq pkgs.binutils-unwrapped ];
-   }')"
-[[ -x "$operator_tools/bin/yq" && -x "$operator_tools/bin/readelf" ]] || {
-  echo 'Static operator yq build tools are unavailable.' >&2
-  exit 1
-}
-elf_headers="$("$operator_tools/bin/readelf" -l "$operator_tools/bin/yq")"
-[[ "$elf_headers" != *INTERP* ]] || {
-  echo 'Operator yq still requires a dynamic ELF interpreter.' >&2
-  exit 1
-}
-cp -L "$operator_tools/bin/yq" "$context/bin/yq"
+# The Debian runtime needs standalone Linux binaries from the CI toolchain.
+for tool in kubectl yq; do
+  if ! tool_path="$(command -v "$tool")" ||
+    ! elf_headers="$(readelf -l "$tool_path")"; then
+    echo "Static operator tool unavailable: $tool" >&2
+    exit 1
+  fi
+  if [[ "$elf_headers" == *INTERP* ]]; then
+    echo "Operator tool requires a dynamic ELF interpreter: $tool" >&2
+    exit 1
+  fi
+  cp -L "$tool_path" "$context/bin/$tool"
+done
 cp projects/openclaw-enterprise/openclaw-enterprise.py "$context/scripts/openclaw-enterprise.py"
 cp clusters/homelab/apps/openclaw-enterprise/installation.yaml \
   clusters/homelab/apps/openclaw-enterprise/values.yaml \

@@ -5,17 +5,19 @@ unless an app-specific exception is documented here. The default class stays
 on NFSv3. The isolated cross-worker storage canary uses the nondefault,
 retained `qnap-nfs41-qualification` class with `nfsvers=4.1,hard`.
 
-`media-postgres` uses a retained NFSv4.1 claim as its desired writer and
-manual recovery target. The retained `media-postgres-local` volume on `acer`
-remains the source until an operator completes and verifies the stopped-writer data
-load described below. GitOps and CI do not copy, initialize, or migrate the
-database. A startup guard refuses to run PostgreSQL unless the QNAP mount is
-hard NFSv4.1 with remote locking and contains existing PostgreSQL 14 data.
+`media-postgres` stays local until cutover. The desired writer and manual
+recovery target use a retained NFSv4.1 claim. The retained
+`media-postgres-local` volume on `acer` remains the source until an operator
+completes and verifies the stopped-writer load described below. GitOps and CI
+do not copy, initialize, or migrate the database. The startup guard requires
+hard NFSv4.1 with remote locking,
+verified PostgreSQL 14 data, and a matching operator authorization and
+transfer receipt.
 The retained NFS claim stores verified nightly logical backups at 03:00
 `America/Los_Angeles` with 14-day retention. The nominal RPO is 24 hours, but
-the actual RPO is the age of the newest verified set and can exceed that. The Grafana backup-age alert covers
-Deluge, Radarr and Sonarr configuration backups and media PostgreSQL dumps
-after 30 hours without a successful run.
+the actual RPO is the age of the newest verified set and can exceed that.
+The Grafana backup-age alert covers Deluge, Radarr and Sonarr configuration
+backups and media PostgreSQL dumps after 30 hours without a successful run.
 
 The Octelium PostgreSQL backup schedule ended with the workload's retirement.
 Any retained QNAP archives still depend on the NAS. For approved recovery
@@ -144,7 +146,16 @@ mounts, `nolock`, missing `local_lock=none`, or local-only locking. It requires
 exactly one mount record for `/probe`. It then runs the existing cross-worker
 SQLite lock, interrupted-transaction recovery, integrity, and persistence
 checks. The default `nfs-default` class and retained v3 canary claim remain
-unchanged. The reader and writer each use a tokenless ServiceAccount without
+unchanged. The hourly writer stays on `zimaboard-0`; the scheduled reader
+returns to the already qualified `zimaboard-1`. This removes its recurring
+16Mi memory request and 32Mi limit from the smallest worker, `zimaboard-2`,
+without changing the minute-17 cadence, shared claim or verification logic.
+The earlier worker-2 qualification and independent four-node evidence remain
+valid historical evidence; the hourly pair does not continuously test every node.
+Before rollout, refresh worker-1 requested and actual headroom, including the
+[Cilium coexistence agent, Envoy and operator reservations](../clusters/homelab/platform/cilium/values-coexistence.yaml)
+and overlapping scheduled Jobs. Keep the protected capacity checks intact.
+The reader and writer each use a tokenless ServiceAccount without
 RBAC bindings and share a deny-all NetworkPolicy. See the
 [canary record](../openwiki/architecture/storage-and-state.md#qnap-pvc-canary)
 for current worker and claim details.
@@ -154,8 +165,8 @@ The nondefault retained `qnap-nfs41-retain` class applies
 `media-postgres-restore-nfs41` claim. The scheduled restore verifier checks
 that `/target` has exactly one effective NFS mount record with NFSv4.1, `hard`,
 and explicit `local_lock=none` before creating restore data or publishing a
-receipt. A mismatch fails the Job without writing to the target. The writer
-uses the separately retained `media-postgres-data-nfs41` claim. The pre-existing
+receipt. A mismatch fails the Job without writing to the target. The proposed
+writer uses the separately retained `media-postgres-data-nfs41` claim. The
 local source, NFSv3 claim, and nightly backup claim remain separate and
 unchanged. The verifier's private `.restore-verification` receipt belongs to
 `media-postgres-restore-nfs41`.
@@ -176,6 +187,8 @@ as storage. Older receipts named the combined times `commit_average_ms`
 and `commit_max_ms`. Compare those with scheduled latency. Missing samples
 or impossible timings fail the verifier before it replaces the last receipt.
 
+### Media PostgreSQL offline transfer
+
 The retained `media-postgres-data-nfs41` claim on `qnap-nfs41-retain` is the
 desired writer and manual recovery target. The daily isolated restore verifier
 continues to use the separate `media-postgres-restore-nfs41` claim. The existing
@@ -183,31 +196,73 @@ NFSv3 `media-postgres-qnap`, local `media-postgres-local`, and logical backup
 claims remain retained. The writer StatefulSet keeps its name, selector,
 service, probes, and client identity. It no longer mounts the local source.
 
-Before applying this desired writer state, an authorized operator must verify
-current NAS free capacity, effective NFSv4.1 mount options, write durability,
-and latency. Require a fresh complete six-database backup and a successful
-isolated restore of that exact backup. Prove PostgreSQL WAL recovery and
-exclusive writer fencing on isolated storage before touching the source.
+Keep cutover held until all safety checks pass. Verify physical QNAP pool
+headroom for the copy, snapshots, and rollback. Check the PVC UID and distinct
+backing paths, the effective hard NFSv4.1 mount with remote locking, and durable
+writes. Use current QNAP performance as the baseline. Require a fresh complete
+backup of globals and all six databases, independent backup protection, and
+successful isolated restore of that exact set with integrity checks. Prove
+PostgreSQL WAL replay and exclusive writer fencing on isolated storage. If a
+writer goes missing, require independent proof it cannot still write before
+starting a replacement.
 
-Stop the media clients first. Prevent GitOps and operator restarts on both
-sides of the transfer. After a clean PostgreSQL shutdown, verify the source
-reports `shut down` with `pg_controldata`. Stop on any checksum warning.
-Mount the original source read-only for the manual load. Transfer the full
-PostgreSQL 14 data directory into a new staging directory on the empty
-`media-postgres-data-nfs41` claim as UID and GID 65534. Compare file lists,
-checksums, permissions and the database system identifier. Flush the copy,
-then rename the verified directory to `pgdata` on that same filesystem.
-Stop on unexpected existing data, a mismatch or uncertain fencing. Preserve
-the local source and backup sets. Verify the copied directory with PostgreSQL
-14 control tools and the startup validation contract before allowing the
-StatefulSet to start. The normal PostgreSQL process handles WAL recovery after
-an unclean stop; the guard does not require a clean-shutdown state.
+Stop all media clients. Hold reconciliation and prevent either writer from
+starting during the load. Shut PostgreSQL down cleanly and verify independently
+that its Pod and process are gone. Mount the local source read-only.
+`pg_controldata` must report `shut down` with no warning. Generate and record a
+fresh 32-character lowercase hexadecimal transfer ID on the operator machine
+for this load, for example with `openssl rand -hex 16`.
 
-If validation fails before the QNAP writer accepts writes, keep clients stopped
-and restore desired state to the unchanged local source. If the QNAP writer has
-accepted writes, preserve that copy and reconcile its latest data before any
-rollback. Do not point at the stale local copy or run two writers. After
-acceptance, retain the local volume for rollback without a permanent node pin.
+Copy the complete PostgreSQL 14 directory into a new staging directory on the
+empty target claim as UID/GID 65534. Compare the source and staged file lists,
+checksums, ownership, permissions, database system identifier, and clean
+shutdown state. Stop on unexpected target data, a mismatch, or uncertain
+fencing. Keep the original local source, historical claims, and existing
+backups intact.
+
+#### Media PostgreSQL writer transfer receipt
+
+After verifying the staged copy, write a regular file named `.writer-transfer`
+inside that PostgreSQL directory. Use exactly these three lines in order, each
+ending in a newline, including the last.
+
+```text
+transfer_id=<fresh 32-character lowercase hexadecimal ID>
+pvc_uid=<actual PVC UID from the verified NFS export path>
+system_identifier=<decimal PostgreSQL database system identifier>
+```
+
+Use the UID from the independently verified PVC-to-PV binding and check it
+against the mounted export subdirectory. Take the system identifier from
+verified PostgreSQL control data. After a physical copy, flush the directory
+and receipt to durable storage, then rename the staging directory to
+`pgdata` on the same filesystem and verify the published copy. For a
+[logical restore](application-recovery.md#media-postgresql-logical-recovery),
+first verify restore completion and its new system identifier, generate a fresh
+transfer ID locally, then publish the receipt inside the verified restored
+`pgdata` while the writer remains fenced.
+
+After independent verification, the operator sets the `expected` key in
+ConfigMap `media-postgres-writer-transfer` in namespace `media` to the exact same
+record from the operator's local evidence. Publish the ConfigMap only after the
+receipt is durable and verified. GitOps, CI, startup, and the restore Job never
+generate these records from the target. Keep both records for normal restarts
+of the accepted copy. The startup guard checks the mounted export UID and
+actual PostgreSQL system identifier against both records. PostgreSQL handles
+WAL replay on restart. The records establish the authorized load identity.
+Independent fencing is required for takeover, and replaying both records
+together cannot establish data freshness.
+
+#### Media PostgreSQL cold rollback
+
+Keep clients fenced and prove the QNAP writer has stopped. If the target
+accepted no new data, restore the reviewed local writer state against the
+unchanged source, then verify the service and databases before reopening
+clients. If the target accepted writes or the state is uncertain, preserve
+that copy and reconcile its latest data under a verified fence before
+reopening the local writer. Preserve all source, data, historical, backup,
+and restore claims. After cutover acceptance, keep the original local volume
+as a recovery copy without pinning the new writer to its node.
 
 The pinned [NFS subdir provisioner](https://github.com/kubernetes-sigs/nfs-subdir-external-provisioner/blob/nfs-subdir-external-provisioner-4.0.18/README.md#nfs-provisioner-limitationspitfalls)
 does not enforce requested PVC sizes or support resize. A claim's requested
@@ -286,13 +341,37 @@ zero completions. Compare repeated windows across members. An outlier is a
 reason to investigate the bay. Confirm drive health separately. See the
 [Linux I/O counter definitions](https://docs.kernel.org/admin-guide/iostats.html).
 
-Hold new copies and writer changes while pool warnings, unexplained stalls
-or correlated probe failures persist. Preserve snapshots, active mounts and
-backups. Before resuming a single workload, verify physical space for the
-copy and rollback, stable latency through a normal backup window, healthy
-clients and an isolated restore from an independent backup. Repeat the
-workload's own locking, fencing and crash tests. A passing rollback-journal
-canary leaves WAL and node-loss recovery unverified.
+### Decide whether a workload can move
+
+Use the current QNAP latency and reliability as the operating baseline.
+Do not wait for a faster backup window. A slow sample or pool warning
+triggers investigation of the affected operation. Stop if free physical
+space cannot cover the copy and rollback, writes fail, a critical service
+loses coverage or data integrity is uncertain. Keep snapshots, original
+claims and backups intact.
+
+For [the cutover](https://github.com/Stuhlmuller/homelab/issues/2467), use
+existing hardware and retained NFSv4.1 targets. Exclude iSCSI. Move one
+workload at a time and record the evidence against the reviewed revision.
+
+1. Verify the source and target claim UIDs, separate backing paths, actual
+   NFSv4.1 mount options and available physical space. Check a fresh
+   independent backup by restoring it in isolation and validating the
+   application's data.
+2. Prove remote lock exclusion, a single writer across restarts, crash
+   recovery and safe handoff after loss of the original writer. Exercise
+   the workload's actual storage engine and journal format. The SQLite
+   rollback-journal canary cannot establish WAL or node-loss safety.
+3. Fence writers before the final copy. Verify consistency and rollback
+   before reopening writes. Check service health and retained state on each
+   eligible node, one placement at a time. Once the target accepts writes,
+   fence it and reconcile those writes before returning to an older copy.
+4. If a check fails before cutover, keep the source authoritative. After
+   cutover, preserve both copies and identify the latest committed state
+   before recovery. Record the workload, failed check, smallest necessary
+   local path, backup and recovery method, owner and retest condition.
+   Continue with the next independent workload. Keep paused applications
+   inactive.
 
 ## Static And Local Volume Exceptions
 
@@ -327,6 +406,15 @@ exceptions are:
   while retaining both restore targets and the last receipt.
 - `deluge-config-local`, a retained static `hostPath` PV on `zimaboard-0`
   for active Deluge configuration. Deluge writes archives to its NFS claim.
+- `deluge-config-nfs41` is a retained 5 GiB `ReadWriteOnce` target with no
+  workload consumer. `deluge-restore-scratch-nfs41` is a separate retained
+  1 GiB claim reserved for an operator-run isolated NFSv4.1 restore rehearsal.
+  The existing restore helper's `--require-nfs41` flag checks `/scratch` is
+  exactly one writable hard NFSv4.1 mount with `local_lock=none`. The
+  scheduled verifier continues to use its original NFSv3 scratch claim. The
+  active configuration remains local. The existing `deluge-config` archive
+  claim and `deluge-config-qnap` target remain on `nfs-default` (NFSv3). Keep
+  all source and target claims when revisiting #2287.
 - `radarr-config-local` and `sonarr-config-local` are retained static
   `hostPath` PVs on `zimaboard-0` from the previous configuration layout.
   The active Radarr and Sonarr configuration uses QNAP. See
@@ -352,6 +440,252 @@ directory setup Job separate ServiceAccounts with token automount disabled
 and no RBAC bindings. Each has a Kubernetes NetworkPolicy with no Pod ingress
 or egress allowances. NFS mounts use the node network. Restore verification
 still uses loopback inside its Pod.
+
+### Mastodon Redis recovery
+
+Keep the three Mastodon clients paused. The scheduled PostgreSQL backup
+does not cover Redis queues. Keep `mastodon-redis-local` authoritative until
+the separate Redis restore, locking and recovery checks pass.
+
+1. Compare the [storage declarations](../clusters/homelab/apps/mastodon/storage.yaml)
+   with `kubectl -n mastodon get pvc` and `kubectl get pv`. Require independent
+   retained backing paths for `mastodon-redis-restore-nfs41` and
+   `mastodon-redis-data-nfs41`. Provisioning must leave both unmounted and
+   the [Redis writer](../clusters/homelab/apps/mastodon/redis.yaml) unchanged.
+2. Before copying data, stop Redis cleanly and fence the original writer.
+   Keep an independent verified backup of the entire Redis data directory,
+   including the multipart append-only file manifest, base and incremental
+   files and any snapshots. Preserve the original local volume.
+3. Use only the restore claim for isolated replay. Verify the hard NFSv4.1
+   mount and remote locking, then use the same Redis image and UID 65534
+   with TCP disabled and a private Unix socket. Check the manifest and
+   snapshots without repair. Compare key counts, expirations and queue
+   contents against the stopped source. Verify AOF rewrite, crash recovery
+   and exclusive writer handoff after node loss before using the data claim.
+4. On rehearsal failure, keep both targets isolated and restart only the
+   original Redis writer. After any target writes, fence it and reconcile
+   newer data before rollback. Never run both writers or resume application
+   clients as part of a storage check.
+
+#### Redis verification and local storage exception
+
+Keep only the active Redis data directory on the retained 1 GiB local claim.
+The single StatefulSet replica does not hold a remote writer lease.
+[Kubernetes access modes](https://kubernetes.io/docs/concepts/storage/persistent-volumes/#access-modes)
+do not fence an old NFS client after a partition. The advisory lock test
+covers cooperating clients. Redis does not participate in that test lock.
+Before moving the writer, demonstrate that a disconnected node cannot
+resume writes after its replacement starts. Never force-delete a Pod to
+simulate fencing. Keep the data target unused until that test passes.
+
+Use a new private directory outside the database backup rotation on the
+retained Mastodon backup claim for every offline Redis archive. Check for
+a clean exit, AOF fsync and successful snapshot before mounting the source
+read-only. Hash every file and the complete archive. Verify both from a
+different node before replaying into an empty directory on the restore claim.
+The two QNAP claims share a failure domain. Keep the source and independent
+backups. The database schedule does not refresh this Redis archive.
+
+Run the checks below only from the isolated restore directory. Use the
+writer's image and UID, no credentials, no Service and a private socket.
+
+```sh
+redis-check-aof appendonlydir/appendonly.aof.manifest
+redis-check-rdb dump.rdb
+redis-server --dir "$PWD" --port 0 --unixsocket /tmp/redis.sock \
+  --unixsocketperm 700 --appendonly yes --aof-load-truncated no \
+  --appendfsync everysec --daemonize yes --logfile /tmp/redis-check.log
+redis-cli -s /tmp/redis.sock PING
+redis-cli -s /tmp/redis.sock INFO persistence
+```
+
+Expect PONG and successful persistence status. Compare all keys, types,
+values and absolute expirations with the independent shutdown snapshot.
+Stop the private server with `SHUTDOWN NOSAVE` between replays. For the
+snapshot pass, disable append-only loading and automatic saves and select
+`dump.rdb` explicitly. Sort hash fields and set members before comparing.
+Preserve list order and sorted-set scores. Binary `DUMP` output varied across
+identical logical replays. Keep hashes and key material private.
+
+The [cutover record](https://github.com/Stuhlmuller/homelab/issues/2467)
+tracks the isolated rewrite, fsynced marker, process crash recovery and
+sequential four-node replay. Verify the original Service and logical contents
+after restart. Remove only temporary verifier Pods and leave the three
+application clients paused.
+
+### Deluge isolated recovery on NFSv4.1
+
+Use a fresh `deluge-restore-scratch-nfs41` claim and a successful archive
+from today (UTC). Keep both configuration targets and the original scratch
+claim intact. Confirm the running CronJob matches the reviewed revision and
+both its archive mounts and volumes are read-only. Check bindings and jobs
+from the operator host before preparing the restore.
+
+```bash
+set -euo pipefail
+scratch=deluge-restore-scratch-nfs41
+claims=(deluge-config-local deluge-config deluge-config-qnap deluge-config-nfs41
+        deluge-downloads media-downloads deluge-restore-scratch "$scratch")
+kubectl -n media get pvc "${claims[@]}" -o json |
+  jq -se --arg target "$scratch" '
+    .[0].items as $claims | .[1].items as $pvs |
+    [$claims[] as $c | $pvs[] |
+      select(.metadata.name == $c.spec.volumeName and
+             .spec.claimRef.namespace == "media" and
+             .spec.claimRef.name == $c.metadata.name and
+             .spec.claimRef.uid == $c.metadata.uid and
+             .status.phase == "Bound" and $c.status.phase == "Bound" and
+             (.metadata.deletionTimestamp == null) and ($c.metadata.deletionTimestamp == null))
+    ] as $bound |
+    [$bound[] | select(.spec.claimRef.name == $target)] as $dest |
+    ($bound | length) == 8 and ([$bound[].metadata.uid] | unique | length) == 8 and
+    ([$bound[].spec.claimRef.uid] | unique | length) == 8 and ($dest | length) == 1 and
+    $dest[0].spec.storageClassName == "qnap-nfs41-retain" and
+    $dest[0].spec.persistentVolumeReclaimPolicy == "Retain" and
+    ($dest[0].spec.nfs.path | startswith("/homelab/")) and
+    all($bound[];
+      if .spec.claimRef.name == "deluge-config-local" then
+        .spec.hostPath.path == "/var/lib/deluge"
+      else
+        .spec.nfs.server == "10.1.0.2" and (.spec.nfs.path | startswith("/")) and
+        (.spec.claimRef.name == $target or
+          ((.spec.nfs.path + "/") as $a | ($dest[0].spec.nfs.path + "/") as $b |
+           (($a | startswith($b)) or ($b | startswith($a)) | not)))
+      end)' - <(kubectl get pv -o json)
+kubectl -n media get jobs,pods -o json |
+  jq -e --arg target "$scratch" '
+    all(.items[];
+      if .kind == "Job" then
+        ((.metadata.name | startswith("deluge-")) | not) or
+        any(.status.conditions[]?; (.type == "Failed" or .type == "Complete") and .status == "True")
+      else
+        all(.spec.volumes[]?; .persistentVolumeClaim.claimName != $target)
+      end)'
+```
+
+Stop on a failed check or an unverified binding. Preview a clone of the
+scheduled Job. Change only the scratch claim and the restore helper flag.
+Use a private directory for the generated file.
+
+```bash
+umask 077
+work=$(mktemp -d)
+kubectl -n media create job "deluge-nfs41-$(date -u +%Y%m%d%H%M%S)" \
+  --from=cronjob/deluge-config-restore-verification --dry-run=client -o json |
+  jq -e --arg target "$scratch" '
+    (.spec.template.spec.volumes[] | select(.name == "scratch").persistentVolumeClaim.claimName) = $target |
+    (.spec.template.spec.initContainers[] | select(.name == "restore-archive").command) += ["--require-nfs41"]
+  ' > "$work/restore.json"
+kubectl -n media create --dry-run=server -f "$work/restore.json" -o name
+```
+
+Verify the isolated network, retained scratch binding, absence of live config
+mounts and current batch capacity. Repeat the checks just before creating
+the reviewed Job with `kubectl -n media create -f "$work/restore.json"`.
+Require successful extraction, matching torrent count, loopback RPC and HTTP
+before accepting recovery. The helper rejects a nonempty mount and creates
+an exclusive `.rehearsal-started` directory before extraction. Preserve the
+claim and marker even after a failure. Stop only the test Job on error.
+The rehearsal leaves the real configuration and schedule unchanged.
+
+To compare torrent metadata from the selected private archive with the restored
+scratch config, run the repository helper on an authorized operator host with
+both inputs read-only and no active scratch writer.
+
+```sh
+python3 -IB clusters/homelab/apps/deluge/compare-torrent-catalog.py \
+  /private/path/to/verified-backup.tar.gz \
+  /private/path/to/restored-config
+```
+
+It compares the complete set of 40-character torrent identity filenames and
+SHA-256 of each `.torrent` file, then prints only the count and a stable
+aggregate digest. It never deserializes the catalog or extracts files. It
+rejects links, traversal, oversized archives and invalid identities. Keep the
+receipt private. Independently verify downloaded payloads, fast-resume state,
+crash recovery, locking and exclusive writer fencing.
+
+#### Verify completed v1 torrent payloads
+
+On an authorized operator host, use the verified private offline backup from
+the cutover checkpoint. Pick a known completed torrent ID from that backup.
+Use the torrent's verified save directory on a read-only snapshot, or stop
+writes to its files and mount the directory read-only. The save directory
+contains the top-level filename or directory named in the original torrent.
+Set a byte limit appropriate for the selected torrent.
+
+```sh
+python3 -IB clusters/homelab/apps/deluge/compare-torrent-catalog.py \
+  /private/verified-backup.tar.gz /readonly/downloads/complete \
+  --torrent-id "$torrent_id" --max-bytes "$approved_byte_limit"
+```
+
+The verifier checks the saved torrent's raw info hash against the selected
+ID. It streams the payload against the v1 piece hashes in file order,
+including pieces that cross file boundaries. It reports only piece, file and
+byte counts. Paths are confined to the chosen root. Run it for each selected
+torrent. Renamed, moved or missing files fail verification. This mode
+supports canonical v1 metainfo and original-layout payloads. It rejects v2,
+hybrid and padding files. It provides no findings about unselected torrents or fast-resume
+state. No daemon or network connection is required.
+
+### Deluge offline checkpoint and single-writer cutover
+
+Keep the app and backup on `deluge-config-local` during qualification. The
+conflicting [NFSv3 proposal](https://github.com/Stuhlmuller/homelab/pull/2287)
+uses `deluge-config-qnap`. The retained NFSv4.1 destination is
+`deluge-config-nfs41`. The isolated verifier mounts only its separate
+`deluge-restore-scratch-nfs41` claim.
+
+1. Capture the current source, destination and archive PVC/PV UIDs. Confirm
+   each NFS backing path is distinct and does not contain another. Verify
+   `Retain` and the effective hard NFSv4.1 mount with remote locking for
+   both new targets. Preserve all claims and the last independent backup.
+2. Hold Argo reconciliation for Deluge and suspend its backup and restore
+   CronJobs for the cutover window. Wait for any active jobs to finish.
+   Stop Deluge cleanly and verify it flushed session and fast-resume state
+   and the original Pod is gone. The [shutdown hook](../clusters/homelab/apps/deluge/values.yaml)
+   allows 15 seconds for the web service and 240 for the daemon inside a
+   300-second grace period. A measured clean daemon exit took 138 seconds.
+   Check both S6 exit codes and the saved records before scaling down for
+   migration. A failed hook reports an event but cannot prevent termination.
+   Treat a timeout or a forced stop as an unclean checkpoint. The two
+   Deluge sidecars run Python as PID 1 with an explicit SIGTERM handler.
+   The current image provides Python 3.6.9. Before a helper rollout, run
+   `python3 -IB projects/deluge-metrics/deluge-daemon-status-test.py SidecarSignalTests`
+   from a scratch copy of the source tree in that image. The tests use
+   synthetic configuration, child processes and a stub HTTP listener.
+   Require a clean exit, then verify the live port marker and RPC metrics.
+   Verify that both sidecars and their RPC children exit promptly and the
+   Pod is gone well before the grace period expires. Deluge's pinned
+   image leaves its stop signal unset, so the runtime sends SIGTERM.
+   If changing the image, check its stop signal before relying on this
+   shutdown behavior. To refresh the sidecar annotations, hash
+   `daemon-metrics.py` separately and concatenate `sidecar.py` then
+   `port-config.py` before hashing the sidecar control scripts.
+   If its node is unreachable, keep the destination
+   unused until storage-side or power fencing of that node is confirmed.
+   A replica count of one, Recreate and ReadWriteOnce are scheduling
+   settings. Verify an old client cannot write after a replacement starts.
+3. Clone the reviewed backup CronJob once after shutdown, keeping the
+   local config mount read-only. Exclude both retention deletions in the
+   temporary Job to preserve every existing archive during the cutover.
+   Compare its mount and UID with the stopped source before running it.
+   Keep the new archive and private checksum independently of QNAP. Use
+   `--require-nfs41 --archive-name <UTC archive filename> --archive-sha256
+   <reviewed SHA-256>` on the isolated restore clone so it rehearses the
+   exact offline backup. Keep the scratch evidence. Verify the catalog,
+   fast-resume and known downloaded files with Deluge's loopback checks,
+   then separately qualify locking, interrupted writes and recovery.
+4. Stage and verify the target from that same offline backup. Reconcile
+   the Deployment and backup reader to the validated target together.
+   Verify the QNAP guest UID can read private configuration and that the
+   backup writer still uses the existing archive claim. Resume the app
+   first and verify VPN, UI, RPC, catalog and payload integrity. Confirm
+   one writer and a fresh backup before restoring both schedules.
+   For a failed cutover, fence the destination first. If it accepted
+   writes, take and verify its final archive and reconcile newer data
+   before restarting the original. Keep both targets and all backups.
 
 ### Radarr and Sonarr configuration recovery
 
@@ -412,37 +746,40 @@ policy-capable CNI. Argo CD applies the accounts and policies before both
 schedules, including when the recovery overlay suspends them.
 
 The QNAP restore rehearsal uses a [Talos seccomp declaration](../clusters/homelab/talos/patches/media-postgres-seccomp.yaml)
-whose delivery is scoped to `zimaboard-0` and `zimaboard-1`. Both workers must
-report Talos 1.11.3, containerd 2.1.4, Linux kernel `6.12.52-talos` and `amd64`.
-A December 15, 2026 read-only comparison found that platform on both workers;
-the helper rechecks it before and after an apply. The profile permits Unix
-sockets for local PostgreSQL checks and blocks IP socket creation. Its content
-and pinned digest are unchanged. Other nodes and profiles are outside this
-scope. Matching platform versions permit delivery, not acceptance of a
-cross-worker PostgreSQL WAL recovery rehearsal.
+whose delivery is scoped to `acer`, `zimaboard-0`, `zimaboard-1` and
+`zimaboard-2` for isolated recovery testing. Every target must match its
+reviewed Kubernetes node name, InternalIP and role, report
+Talos 1.11.3, containerd 2.1.4, Linux kernel `6.12.52-talos`,
+`amd64`, and no node pressure. The helper rechecks those facts and boot
+identity before and after an apply. The profile permits Unix sockets for local
+PostgreSQL and Valkey checks and blocks IP socket creation. Its content and pinned digest
+are unchanged. The nix-builder profile remains restricted to `zimaboard-0` and
+`zimaboard-1`, and refuses `zimaboard-2`. Profile delivery does not install or
+start a workload and does not qualify PostgreSQL recovery.
 
-The scheduled restore remains on `zimaboard-1` at its existing time. Install
-and verify the same profile on `zimaboard-0` before a separately isolated
-cross-worker rehearsal. Do not change the production database, scheduled
+The scheduled restore remains on `zimaboard-1` at its existing time. Profile
+delivery to `zimaboard-0` and `zimaboard-2` only prepares separate isolated
+cross-worker recovery tests. Do not change the production database, scheduled
 restore destination, network settings or other profiles as part of delivery.
 Check destination capacity, backup freshness and the exclusive batch slot;
 serialize rehearsal writers and retain the original data and backups.
 
-Preview worker 0's machine configuration with authenticated access and a Talos
+Preview a target's machine configuration with authenticated access and a Talos
 1.11.3 client. Replace the executable path with the installed client path.
 
 ```sh
 nix develop --command python3 -I scripts/talos-nix-builder-seccomp.py \
-  --profile media-postgres --node 10.1.0.200 --talosconfig ~/.talos/config \
+  --profile media-postgres --node 10.1.0.202 --talosconfig ~/.talos/config \
   --talosctl /path/to/talosctl-1.11.3
 ```
 
-The preview validates the rendered machine configuration without applying it.
-After protected merge, use a clean checkout of exact current `main`:
+The preview validates `zimaboard-2`'s rendered machine configuration without
+applying it. After protected merge, use a clean checkout of exact current
+`main` and the same node argument:
 
 ```sh
 nix develop --command python3 -I scripts/talos-nix-builder-seccomp.py \
-  --profile media-postgres --node 10.1.0.200 --talosconfig ~/.talos/config \
+  --profile media-postgres --node 10.1.0.202 --talosconfig ~/.talos/config \
   --talosctl /path/to/talosctl-1.11.3 \
   --execute --expected-sha "$(git rev-parse HEAD)"
 ```
@@ -470,7 +807,7 @@ Independently read back only the public profile:
 
 ```sh
 /path/to/talosctl-1.11.3 --talosconfig ~/.talos/config \
-  --endpoints 10.1.0.199 --nodes 10.1.0.200 \
+  --endpoints 10.1.0.199 --nodes 10.1.0.202 \
   read /var/lib/kubelet/seccomp/profiles/media-postgres-unix-only.json |
   python3 -I -c '
 import json, sys
@@ -481,8 +818,8 @@ print("reviewed media PostgreSQL profile verified")
 '
 ```
 
-Require an isolated kernel check on worker 0 showing Unix sockets work and
-IPv4/IPv6 socket creation is denied before running PostgreSQL there. Then
+Require an isolated kernel check on the selected worker showing Unix sockets
+work and IPv4/IPv6 socket creation is denied before running PostgreSQL there. Then
 verify committed-row WAL recovery, integrity and exclusive writer handoff on
 the isolated NFSv4.1 copy. Installing a profile, process restart and node-loss
 recovery are separate acceptance steps.
@@ -504,6 +841,94 @@ nix develop --command python3 -I scripts/talos-nix-builder-seccomp.py \
 The helper requires exact file `NotFound` readback after removal; transport or
 authentication errors do not prove absence. Verify the same boot identity,
 Ready/pressure conditions, unrelated profiles and the retained data afterward.
+
+### Acer recovery containment preparation
+
+Eligibility for `acer` (`10.1.0.199`) stages the **same** Unix-only profile for
+future same-host, read-only Grafana SQLite backup containment. It installs no
+profile, starts no recovery Pod, reads no database and changes no Grafana,
+PostgreSQL or monitoring workload. The scheduled media restore stays on
+`zimaboard-1`. Profile installation and backup/restore acceptance are separate.
+
+Acer is the single control plane. Before any later operator preview/apply:
+
+1. Save and independently verify a fresh
+   [off-node etcd snapshot](talos-etcd-backup.md#save-a-backup), retain prior
+   copies and confirm the existing private recovery material remains available.
+   Keep snapshots outside Git and the cluster. Profile removal is not an etcd
+   restore operation; an etcd restore requires its separate recovery procedure.
+2. Verify direct authenticated LAN Kubernetes/Talos access, healthy etcd, Ready
+   control plane, no node pressure and adequate memory/disk headroom. Preserve
+   the current boot identity and the readiness of Grafana, Prometheus and
+   Alertmanager. Stop if any baseline is degraded or changes during delivery.
+   The profile helper enforces node/boot/pressure checks but does **not** create
+   the required snapshot or verify application/etcd service health for you.
+3. Use a clean checkout of the reviewed current `main`, Talos client 1.11.3 and
+   the supported private client configuration. Keep all other maintenance,
+   drains, reboots and control-plane configuration changes out of this step.
+
+Read-only operator health checks, to be run separately from this source change:
+
+```sh
+kubectl get --raw='/readyz?verbose'
+kubectl get node acer
+kubectl -n monitoring get deployment grafana
+kubectl -n monitoring get statefulsets
+/path/to/talosctl-1.11.3 --talosconfig ~/.talos/config \
+  --endpoints 10.1.0.199 --nodes 10.1.0.199 etcd status
+```
+
+Require API readiness success, a healthy etcd leader/member, unchanged boot and
+available monitoring replicas; readiness alone does not prove alert delivery.
+Follow the [control-plane runbook](talos-control-plane-maintenance.md#operator-talos-access)
+for authenticated health inspection and recovery access. Record only sanitized
+health evidence, never client credentials, raw machine config or snapshot data.
+
+Preview the exact Acer candidate, then apply only after protected delivery and
+completion of those operator gates:
+
+```sh
+nix develop --command python3 -I scripts/talos-nix-builder-seccomp.py \
+  --profile media-postgres --node 10.1.0.199 --talosconfig ~/.talos/config \
+  --talosctl /path/to/talosctl-1.11.3
+nix develop --command python3 -I scripts/talos-nix-builder-seccomp.py \
+  --profile media-postgres --node 10.1.0.199 --talosconfig ~/.talos/config \
+  --talosctl /path/to/talosctl-1.11.3 \
+  --execute --expected-sha "$(git rev-parse HEAD)"
+```
+
+Only the existing reviewed profile may be added. Strict metal validation,
+current-main checks, active/persistent agreement, profile hash, unchanged boot
+and bounded exact materialized readback remain mandatory. The helper uses
+`apply-config --mode no-reboot`; do not substitute another mode, drain Acer or
+restart etcd/Grafana to make delivery succeed. Re-run the health baseline and
+the independent profile readback command above with `--nodes 10.1.0.199`.
+Stop further work on any failed check; retain private evidence.
+
+Before any future backup, separately prove AF_UNIX works and IPv4/IPv6 TCP and
+UDP socket creation is denied in its exact contained process on Acer. A
+matching profile file alone is insufficient. Keep source PVC access read-only,
+exclude production credentials and inherited socket descriptors, bound the
+probe's CPU/memory/storage and keep private outputs out of logs/termination
+messages. The profile blocks process-created IP sockets; kernel NFS traffic
+and filesystem access need their own verified boundaries. It does not make
+SQLite-on-NFS safe, prove a consistent capture or authorize a database query.
+Grafana and alert evaluation remain running until an independently verified
+capture, isolated restore and monitoring-continuity handoff are accepted.
+
+Rollback keeps the same snapshot, health and no-reboot gates. First stop and
+remove profile selection from any separately authorized recovery workloads;
+retain all production claims, source data and backups. The existing guard
+blocks removal while **any** Pod or media Job/CronJob template references the
+profile, including worker 1's scheduled restore. Do not weaken that guard or
+remove unrelated workloads to bypass it. If future Grafana batch templates
+are introduced outside `media`, clear their references as well before removal.
+It is safe to leave an unused profile installed while those conditions hold.
+Once all references are clear, preview the same Acer command with `--rollback`,
+then add `--execute --expected-sha "$(git rev-parse HEAD)"` from current `main`.
+Require exact `NotFound` readback, unchanged boot, healthy etcd/API/monitoring
+and unchanged unrelated configuration afterward. A transport failure is not
+proof of removal; do not retry with a reboot.
 
 ## Validation
 
@@ -563,14 +988,13 @@ coverage and identifies retained recovery data for retired workloads.
 
 | App | Data classes | StorageClass | Backup expectation | Restore expectation | Rollback data behavior |
 | --- | --- | --- | --- | --- | --- |
-| Prometheus | TSDB blocks, WAL and head data | Existing `nfs-default` claim; [upstream excludes NFS for TSDB storage](https://prometheus.io/docs/prometheus/latest/storage/#operational-aspects) | Independently stored native snapshot with head data or a complete fenced copy | Restore into isolated storage and verify replay where applicable, historical queries, recent samples, and overlapping monitoring before cutover | Preserve all existing metrics, the original PVC, and the verified checkpoint through migration and rollback |
+| Prometheus | TSDB blocks, WAL and head data | Retained local XFS on `acer` with the original NFS claim offline. [Upstream excludes NFS for TSDB storage](https://prometheus.io/docs/prometheus/latest/storage/#operational-aspects) | Independently stored native snapshot with head data or a complete fenced copy | During approved downtime, use the [offline recovery procedure](application-recovery.md#prometheus-tsdb-chunks). Verify isolated replay, historical and recent samples, then scrapes and rules after restart | Preserve all existing metrics, the original PVC, and the verified checkpoint through migration and rollback |
 | grafana | dashboards, config | `nfs-default` | NFS backup plus repo-owned dashboard and alerting config in `clusters/homelab/apps/grafana` | Restore PVC and re-sync Grafana desired state | Preserve PVC |
 | affine | PostgreSQL/pgvector database, uploaded blobs, instance config; ephemeral Redis cache/jobs | `nfs-default` for durable state; node-local `emptyDir` for Redis; former Redis AOF claim retained but unmounted | Coordinated NFS backup plus `pg_dump` before upgrades; Redis is excluded | Restore PostgreSQL and blob/config claims from one recovery point; Redis rebuilds empty and queued work may be lost | Preserve durable claims and the ECDSA signing key; preserve the inactive former Redis AOF claim during the tuning rollback window |
 | deluge | active config on `deluge-config-local`, retained NFS config/archive claim, shared downloads on `media-downloads` backed by `/media` | static local config PV plus retained `nfs-default` and static `/media` PV | Nightly verified config archive to NFS with 14-day retention plus `/media/downloads` backup | Stop Deluge, restore one validated config archive into the local claim through a reviewed Job, then verify `/media/downloads` before app sync | Preserve the local PV, retained NFS claim, and `/media/downloads` |
 | dispatcharr | file-backed runtime data plus dedicated `dispatcharr-postgres` database | `nfs-default` | NFS backup for data PVC and `dispatcharr-postgres` PVC plus PostgreSQL logical dump | Restore data PVC and `dispatcharr-postgres` PVC or logical dump before app sync | Preserve PVCs and database unless intentionally resetting IPTV state |
-| media-postgres | Sonarr, Radarr, and Prowlarr PostgreSQL databases | desired retained `media-postgres-data-nfs41` writer; local Acer source retained until operator load; separate NFS backup claim | Nightly role globals without password hashes, six custom-format dumps, and checksums on retained NFS; 14-day retention; nominal 24-hour RPO, but actual RPO is the newest verified set; Grafana warns after 30 hours without a verified success | Fence the writer with the repository recovery overlay, restore globals plus all six matching dumps, then restart the media apps | Preserve the QNAP writer, local rollback source, NFSv3 historical claim, backup, and both restore claims |
-| multica backend | pgvector PostgreSQL database and backend uploads | `nfs-default` | NFS backup plus PostgreSQL logical dump before upgrades | Restore database and uploads PVCs from the same recovery point before app sync | Preserve PVCs unless intentionally rebuilding the Multica instance |
-| multica runtime | CLI identity, agent state and workspaces | Retained static `multica-runtime-local` on `acer`; staged QNAP workspace target | Capture local state independently with the runtime stopped | Restore runtime files and separately approve recovery or re-enrollment of private credentials. Follow the [runtime recovery contract](application-recovery.md#inventory-and-recovery-contracts) | Preserve local state and the retained workspace claim |
+| media-postgres | Sonarr, Radarr, and Prowlarr PostgreSQL databases | Local `media-postgres-local` on `acer` until cutover to retained `media-postgres-data-nfs41`; separate retained backup claim | Nightly role globals without password hashes, six custom-format dumps, and checksums; 14-day retention; 24-hour nominal RPO depends on the newest verified set; Grafana warns after 30 hours without a verified success | Fence the writer, restore matching globals and six dumps, independently verify the restore, and authorize a fresh load before starting the writer | Preserve all claims and backups. Reconcile target writes before reopening the local writer |
+| immich | Immich Valkey job queue | Retained 1Gi RWO claim `immich-valkey-data-nfs41` on `qnap-nfs41-retain`; currently unmounted | Manual private versioned S3 RDB capture and exact-version restore; a daily retained-NFS RDB smoke-backup component is staged but disconnected and suspended. No automatic offsite producer or measured recurring RPO | Verify isolated restore, seed the retained claim, then separately prove NFS-backed Valkey recovery before mounting it in the workload | Keep the original in-memory queue, S3 version, backup claim and unused data claim until the separate cutover succeeds |
 | Octelium (retired) | Former PostgreSQL, Redis AOF and Enterprise package state | Retained QNAP backing data | PostgreSQL capture has ended | Follow the [retained archive procedure](application-recovery.md#retained-octelium-archives) for an approved historical recovery | Preserve retained data and S3 archive versions |
 | prowlarr | config, indexer refs, PostgreSQL app/log databases | `nfs-default` | NFS backup for config plus PostgreSQL logical dump | Restore config PVC and PostgreSQL databases before app sync and re-test app integrations | Preserve PVCs |
 | bazarr | local SQLite/config, generated subtitles on `media-tv` and `media-movies` | retained local config PV on `zimaboard-0`, separate retained NFS backup claim, shared static `/media` claims | Verified config/database backup to NFS; caption sidecars need NAS media backup coverage | Stop Bazarr through GitOps, restore a verified config/database archive to its local claim, restore caption files from media backups if needed, then verify both libraries | Preserve config/backup/media claims; reverting the app image does not reverse a database migration |
@@ -583,13 +1007,72 @@ coverage and identifies retained recovery data for retired workloads.
 
 <!-- markdownlint-enable MD013 -->
 
-Prometheus still runs on its retained NFS claim with 15-day retention and no
-remote write. An independent backup and restore remain unverified. Preserve
-retention and keep the existing Prometheus collecting and evaluating until
-replacement monitoring is verified. Confirm uninterrupted collection and
-alert evaluation through the handoff. Keep the original data through
-[the storage move (#867)](https://github.com/Stuhlmuller/homelab/issues/867)
-and the [capacity rollout (#2467)](https://github.com/Stuhlmuller/homelab/issues/2467).
+### Prometheus local storage exception
+
+The [Prometheus values](../clusters/homelab/apps/prometheus/values.yaml)
+select one writer on the retained 50 GiB XFS claim on `acer`. Scale to zero
+during the claim switch. Preserve the original NFS claim, 15-day retention
+and off-node backup. [Prometheus excludes NFS](https://prometheus.io/docs/prometheus/latest/storage/#operational-aspects),
+including NFSv4.1, for its TSDB. This exception pins only the TSDB writer.
+Alertmanager keeps its separate claim.
+
+Before first use, check the health, free bytes and inodes of `/var` on `acer`,
+including compaction, other local workloads and recovery scratch. A static
+PV advertises capacity without enforcing a disk quota. Verify the exact
+path `/var/lib/kubelet/prometheus-tsdb` is unused. Prepare it manually on that node
+and confirm an empty directory, no symlinks and write access for UID 1000
+and GID 2000. Kubernetes cannot create this native local volume's directory.
+Stop if the path is missing, points elsewhere or contains unexpected data.
+On subsequent starts, verify the existing data directory and binding.
+Never repeat initial directory preparation on an occupied volume.
+
+The first reserved PV at `/var/lib/prometheus-tsdb` is unusable. Talos
+reported XFS under `/var`, but the kubelet mounted its container overlay
+into the probe Pod. Keep the empty `tsdb-local` claim bound and unused.
+The PV source is immutable. Never mount the kubelet parent into a Pod.
+
+For the replacement, check `/proc/1/mountinfo` and the kubelet process
+mount table using authenticated Talos access. The selected leaf must
+resolve to the same writable XFS device in both namespaces. Verify the
+Pod mount in `/proc/self/mountinfo` as well. Test directory and file
+sync, atomic rename, exclusive locking and memory-mapped writes with
+synthetic files under the Prometheus UID and GID. Compare a fresh read
+after remount with the original bytes before accepting the target.
+
+The replacement claim is
+`tsdb-acer-prometheus-prometheus-kube-prometheus-prometheus-0`.
+Verify its binding and node affinity with the original NFS claim still
+bound. During approved downtime, stop the writer cleanly, verify the
+fence, take a complete offline backup and test isolated replay before
+changing the claim template. After replay, stop the isolated process,
+release the mount and rename the validated directory to `prometheus-db`
+on the same filesystem. Require the destination to be absent and sync
+both parent directories. Keep the archive outside that data directory.
+
+For large restores, bound dirty pages. Flush destination files in 8 MiB
+batches and sync directories before promotion. On memory exhaustion,
+retain the incomplete directory separately, verify the archive again and
+extract into a fresh directory. Compare the entire restored capture to the
+source before starting an isolated replay.
+
+Resume one replica only after the backup is complete, isolated replay has
+passed integrity checks, the target directory is the validated replay on
+acer's XFS filesystem, both source and target PVCs still have their expected
+bindings, and the operator has reconciled `tsdb-acer` with
+`prometheus-tsdb-local`. Confirm there are no unexpected owners, mounts or
+writers before setting replicas to one. After restart, verify the Pod mounts
+the target PVC, historical and recent queries succeed, fresh targets scrape,
+and rules evaluate. If any check fails, stop the writer and
+preserve both claims and the archive.
+
+If the target fails before accepting new writes, stop it and restore the
+preserved source as the sole writer after confirming the target is fenced.
+Once the target has accepted writes, keep it authoritative. Stop the
+target, take and verify a complete offline backup of its data, then
+reconcile the divergent histories before restoring service. Never run both
+writers against the same data.
+See [the rollout](https://github.com/Stuhlmuller/homelab/issues/2467) and
+[the storage move](https://github.com/Stuhlmuller/homelab/issues/867).
 
 ## Validation Notes
 
@@ -661,3 +1144,25 @@ fresh filter download before filtering readiness can pass. This claim is not a
 configuration backup. See the [isolated recovery procedure](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/adguard/README.md#isolated-recovery-verification)
 for replacement and fresh-cache checks and their limits; independently preserve
 AWS administrator access and encrypted state recovery material.
+
+## Multica retirement
+
+<!-- uptime-kuma-retired: multica -->
+
+Multica is retired. Its failed restore no longer gates migrations. Preserve
+the independent backup archives and NAS snapshots. Do not restore the
+Application or sync the old chart during removal.
+
+Stop the frontend, runtime, backend and database in order. Confirm no
+consumers remain and compare each claim UID with its bound Retain volume.
+Only the dedicated uploads, PostgreSQL and workspace subdirectories on
+QNAP and the runtime directory on the local volume belong to this app.
+Never clean the export root, the shared provisioner, or any archive.
+Check for nested mounts, backup material and other owners before removing
+live files. Verify each directory independently before releasing its claim.
+An uncertain path stays untouched.
+
+Check the private HTTPS root and WebSocket route, both DNS replicas,
+the absence of Multica workloads and the disabled historical monitor.
+Reverting source cannot recover erased files. Any recovery would require
+separate authorization and an isolated restore from retained backups.

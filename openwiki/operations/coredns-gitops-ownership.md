@@ -25,7 +25,7 @@ verified:
 # CoreDNS GitOps Ownership
 
 The Talos-to-Argo ownership handoff completed on 2026-09-07. `platform-dns`
-owns all six CoreDNS resources while preserving DNS behavior and pinning the
+owns the six original resources and the CoreDNS policy while preserving DNS behavior and pinning the
 running image content. New clusters still require the ordered takeover below;
 the declaration alone does not complete it. Follow the [current DNS
 checks](#traefik-routing-change). The [archived platform DNS runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/platform/dns/README.md)
@@ -105,18 +105,34 @@ upstream fallback or a bootstrap job to CI.
 
 ## DNS policy peer dependency
 
-Nine [repository-owned DNS egress policies](../../docs/evidence/openclaw-enterprise-policy-review.json)
-allow TCP/UDP 53 only to `kube-system` Pods labeled `k8s-app=kube-dns`. Six
-were narrowed in this review; `harbor/harbor-vulnerability-exporter`,
-`harbor/harbor-image-signing`, and `nofx/nofx-frontend` already selected those
-Pods. The `kube-dns` Service selector and CoreDNS Deployment Pod label use that
-value. The static gate checks all nine policies, requires both selector maps to
-contain only `k8s-app=kube-dns`, and checks the matching Pod label. A CoreDNS
-selector or Pod-label change must update all nine policies in
-the same review, or DNS can fail when kube-router enforces NetworkPolicy.
-A read-only October 20 inventory matched the six narrowed policy specs to
-current live resources. Before enforcement, prove both TCP and UDP Service DNS
-on the isolated canary; render equality does not pass that traffic gate. See
+The [CoreDNS ingress allowlist](../../clusters/homelab/platform/dns/networkpolicy.yaml)
+pairs each client namespace with named service accounts. DNS uses UDP and TCP
+53. Only Prometheus scrapes TCP 9153. Local kubelet checks use TCP 8080 and
+8181. CoreDNS watches the API on TCP 6443 and forwards only to the two
+[configured resolvers](../../clusters/homelab/platform/dns/coredns-configmap.yaml)
+on UDP and TCP 53. DNS stays outside the mesh to support bootstrap and UDP.
+
+Home Assistant uses the dedicated account in its own namespace. Its
+[DNS-only egress](../../clusters/homelab/apps/home-assistant/egress-policy.yaml)
+requires the reciprocal query grant here. An HTTP 200 through the API
+port-forward can coexist with DNS drops at both CoreDNS replicas.
+
+When adding a DNS client, update both its egress policy and this list.
+Check the [rendered contract](../../scripts/ci/coredns-placement-test.py).
+A paused client's entry never starts a workload. Migrate clients that use
+a default service account before enforcing. Keep temporary probe identities
+out of the permanent list and grant their test access separately.
+
+Hold automatic sync before merging changes to multiple DNS Applications.
+Reconcile the private backends individually and the CoreDNS policy last.
+Check both Ready replicas on separate nodes, the API watch, both forwarders,
+Prometheus scrapes, service and external answers over UDP and TCP, and the
+Harbor rewrite. Compare policy counters on both nodes. During audit, an
+answer alone cannot prove an allowed flow. Stop on unexpected audit events.
+For rollback, restore the previous policy through GitOps. On initial
+adoption, revert the declaration and verify the exact policy UID before
+removing only that policy manually because automatic pruning is disabled.
+Repeat the same checks before restoring automatic sync. See
 [Runtime Isolation](../runbooks/runtime-isolation.md).
 
 ## Traefik Routing Change

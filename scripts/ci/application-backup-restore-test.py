@@ -119,8 +119,12 @@ def exercise(binary, environment, apps):
                 (source / 'SHA256SUMS').write_text(''.join(
                     f'{hashlib.sha256((source / name).read_bytes()).hexdigest()}  {name}\n' for name in APP.CONTRACTS[app]))
                 prepared = APP.prepare(source, workspace, app)
-                aws = FIXTURES.FakeAWS()
-                identifier = APP.publish(prepared, workspace, aws)
+                aws = FIXTURES.ConditionalAWS() if app == 'kagent' else FIXTURES.FakeAWS()
+                identifier = APP.publish(prepared, workspace, aws, create_only=app == 'kagent')
+                if app == 'kagent':
+                    # Real synthetic PostgreSQL archives survive an idempotent
+                    # conditional retry before exact-version retrieval/restore.
+                    APP.publish(prepared, workspace, aws, create_only=True)
                 restored = APP.retrieve(app, identifier, workspace, aws)
                 if app == source_owner:
                     run('psql', '-X', '-h', restore_socket, '-U', 'restore_fixture', '-d', 'postgres',

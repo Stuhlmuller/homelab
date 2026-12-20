@@ -1,0 +1,434 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: argocd-application-controller
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: argocd-application-controller
+      app.kubernetes.io/instance: argocd
+      io.cilium.k8s.policy.serviceaccount: argocd-application-controller
+  ingress:
+    - fromEntities: [host]
+      toPorts:
+        - ports:
+            - {port: "8082", protocol: TCP}
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: prometheus
+            io.cilium.k8s.policy.serviceaccount: prometheus-kube-prometheus-prometheus
+      toPorts:
+        - ports:
+            - {port: "8082", protocol: TCP}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+            io.cilium.k8s.policy.serviceaccount: coredns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+    - toEntities: [kube-apiserver]
+      toPorts:
+        - ports:
+            - {port: "6443", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: argocd
+            app.kubernetes.io/name: argocd-repo-server
+            app.kubernetes.io/instance: argocd
+            io.cilium.k8s.policy.serviceaccount: argocd-repo-server
+      toPorts:
+        - ports:
+            - {port: "8081", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: argocd
+            app.kubernetes.io/name: argocd-redis
+            app.kubernetes.io/instance: argocd
+            io.cilium.k8s.policy.serviceaccount: argocd-redis
+      toPorts:
+        - ports:
+            - {port: "6379", protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: argocd-redis
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: argocd-redis
+      app.kubernetes.io/instance: argocd
+      io.cilium.k8s.policy.serviceaccount: argocd-redis
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: argocd
+            app.kubernetes.io/name: argocd-application-controller
+            app.kubernetes.io/instance: argocd
+            io.cilium.k8s.policy.serviceaccount: argocd-application-controller
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: argocd
+            app.kubernetes.io/name: argocd-repo-server
+            app.kubernetes.io/instance: argocd
+            io.cilium.k8s.policy.serviceaccount: argocd-repo-server
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: argocd
+            app.kubernetes.io/name: argocd-server
+            app.kubernetes.io/instance: argocd
+            io.cilium.k8s.policy.serviceaccount: argocd-server
+      toPorts:
+        - ports:
+            - {port: "6379", protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: argocd-image-updater
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: argocd-image-updater
+      app.kubernetes.io/instance: argocd-image-updater
+      io.cilium.k8s.policy.serviceaccount: argocd-image-updater
+  ingress:
+    - fromEntities: [host]
+      toPorts:
+        - ports:
+            - {port: "8081", protocol: TCP}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+            io.cilium.k8s.policy.serviceaccount: coredns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+    - toEntities: [kube-apiserver]
+      toPorts:
+        - ports:
+            - {port: "6443", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: traefik
+            app.kubernetes.io/name: traefik
+            app.kubernetes.io/instance: traefik
+            io.cilium.k8s.policy.serviceaccount: traefik
+      toPorts:
+        - ports:
+            - {port: "8443", protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: argocd-redis-secret-init
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: argocd-redis-secret-init
+      app.kubernetes.io/instance: argocd
+      app.kubernetes.io/component: redis-secret-init
+      io.cilium.k8s.policy.serviceaccount: argocd-redis-secret-init
+  egress:
+    - toEntities: [kube-apiserver]
+      toPorts:
+        - ports:
+            - {port: "6443", protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: argocd-applicationset-controller
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: argocd-applicationset-controller
+      app.kubernetes.io/instance: argocd
+      io.cilium.k8s.policy.serviceaccount: argocd-applicationset-controller
+  egress:
+    - toEntities: [kube-apiserver]
+      toPorts:
+        - ports:
+            - {port: "6443", protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: argocd-notifications-controller
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: argocd-notifications-controller
+      app.kubernetes.io/instance: argocd
+      io.cilium.k8s.policy.serviceaccount: argocd-notifications-controller
+  egress:
+    - toEntities: [kube-apiserver]
+      toPorts:
+        - ports:
+            - {port: "6443", protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: argocd-server
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: argocd-server
+      app.kubernetes.io/instance: argocd
+      io.cilium.k8s.policy.serviceaccount: argocd-server
+  ingress:
+    - fromEntities: [host]
+      toPorts:
+        - ports:
+            - {port: "8080", protocol: TCP}
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: prometheus
+            io.cilium.k8s.policy.serviceaccount: prometheus-kube-prometheus-prometheus
+      toPorts:
+        - ports:
+            - {port: "8083", protocol: TCP}
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: traefik
+            app.kubernetes.io/name: traefik
+            app.kubernetes.io/instance: traefik
+            io.cilium.k8s.policy.serviceaccount: traefik
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: istio-system
+            app.kubernetes.io/name: istio-ingressgateway
+            app.kubernetes.io/instance: istio-ingressgateway
+            io.cilium.k8s.policy.serviceaccount: istio-ingressgateway
+      toPorts:
+        - ports:
+            - {port: "8080", protocol: TCP}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+            io.cilium.k8s.policy.serviceaccount: coredns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+    - toEntities: [kube-apiserver]
+      toPorts:
+        - ports:
+            - {port: "6443", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: argocd
+            app.kubernetes.io/name: argocd-repo-server
+            app.kubernetes.io/instance: argocd
+            io.cilium.k8s.policy.serviceaccount: argocd-repo-server
+      toPorts:
+        - ports:
+            - {port: "8081", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: argocd
+            app.kubernetes.io/name: argocd-redis
+            app.kubernetes.io/instance: argocd
+            io.cilium.k8s.policy.serviceaccount: argocd-redis
+      toPorts:
+        - ports:
+            - {port: "6379", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: argocd
+            app.kubernetes.io/name: argocd-dex-server
+            app.kubernetes.io/instance: argocd
+            io.cilium.k8s.policy.serviceaccount: argocd-dex-server
+      toPorts:
+        - ports:
+            - {port: "5556", protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: argocd-dex-server
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: argocd-dex-server
+      app.kubernetes.io/instance: argocd
+      io.cilium.k8s.policy.serviceaccount: argocd-dex-server
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: argocd
+            app.kubernetes.io/name: argocd-server
+            app.kubernetes.io/instance: argocd
+            io.cilium.k8s.policy.serviceaccount: argocd-server
+      toPorts:
+        - ports:
+            - {port: "5556", protocol: TCP}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+            io.cilium.k8s.policy.serviceaccount: coredns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toEntities: [kube-apiserver]
+      toPorts:
+        - ports:
+            - {port: "6443", protocol: TCP}
+    - toFQDNs:
+        - matchName: login.microsoftonline.com
+      toPorts:
+        - ports:
+            - {port: "443", protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: argocd-repo-server
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: argocd-repo-server
+      app.kubernetes.io/instance: argocd
+      io.cilium.k8s.policy.serviceaccount: argocd-repo-server
+  enableDefaultDeny:
+    egress: true
+  ingress:
+    - fromEntities: [host]
+      toPorts:
+        - ports:
+            - {port: "8084", protocol: TCP}
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: prometheus
+            io.cilium.k8s.policy.serviceaccount: prometheus-kube-prometheus-prometheus
+      toPorts:
+        - ports:
+            - {port: "8084", protocol: TCP}
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: argocd
+            app.kubernetes.io/name: argocd-application-controller
+            app.kubernetes.io/instance: argocd
+            io.cilium.k8s.policy.serviceaccount: argocd-application-controller
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: argocd
+            app.kubernetes.io/name: argocd-server
+            app.kubernetes.io/instance: argocd
+            io.cilium.k8s.policy.serviceaccount: argocd-server
+      toPorts:
+        - ports:
+            - {port: "8081", protocol: TCP}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+            io.cilium.k8s.policy.serviceaccount: coredns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: argocd
+            app.kubernetes.io/name: argocd-redis
+            app.kubernetes.io/instance: argocd
+            io.cilium.k8s.policy.serviceaccount: argocd-redis
+      toPorts:
+        - ports:
+            - {port: "6379", protocol: TCP}
+    # CoreDNS rewrites the Harbor hostname to the private Traefik Service.
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: traefik
+            app.kubernetes.io/name: traefik
+            app.kubernetes.io/instance: traefik
+            io.cilium.k8s.policy.serviceaccount: traefik
+      toPorts:
+        - ports:
+            - {port: "8443", protocol: TCP}
+    - toFQDNs:
+        - matchName: github.com
+      toPorts:
+        - ports:
+            - {port: "443", protocol: TCP}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: argocd-renderer-ingress
+  namespace: argocd
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: argocd-repo-server
+  policyTypes: [Ingress]
+  ingress: []
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: argocd-runtime
+  namespace: argocd
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values:
+          - argocd-application-controller
+          - argocd-redis
+          - argocd-image-updater
+          - argocd-applicationset-controller
+          - argocd-notifications-controller
+          - argocd-server
+          - argocd-dex-server
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress: []

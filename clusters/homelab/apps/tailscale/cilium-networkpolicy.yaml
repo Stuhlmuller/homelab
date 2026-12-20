@@ -1,0 +1,550 @@
+# One object per parent for independent Argo sync and rollback.
+# Keep Cilium policy audit on until relay, discovery and direct peer paths
+# are qualified. Static coordination and log ranges are documented in
+# https://tailscale.com/docs/reference/faq/firewall-ports.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: tailscale-operator-internal
+  namespace: tailscale
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: tailscale
+      io.cilium.k8s.policy.serviceaccount: operator
+      k8s:app: operator
+  enableDefaultDeny: {ingress: true, egress: true}
+  ingress:
+    - fromEntities: [none]
+  egress:
+    - toCIDR: [192.200.0.0/24]
+      toPorts:
+        - ports:
+            - {port: "80", protocol: TCP}
+            - {port: "443", protocol: TCP}
+    - toCIDR: [199.165.136.0/24]
+      toPorts:
+        - ports: [{port: "443", protocol: TCP}]
+    - toEntities: [kube-apiserver]
+      toPorts:
+        - ports: [{port: "6443", protocol: TCP}]
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            io.cilium.k8s.policy.serviceaccount: coredns
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: tailscale-ci-api-internal
+  namespace: tailscale
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: tailscale
+      io.cilium.k8s.policy.serviceaccount: kube-apiserver-auth-proxy
+      k8s:tailscale.com/managed: "true"
+      k8s:tailscale.com/parent-resource-type: proxygroup
+      k8s:tailscale.com/parent-resource: homelab-ci-api
+  enableDefaultDeny: {ingress: true, egress: true}
+  ingress:
+    - fromEntities: [none]
+  egress:
+    - toCIDR: [192.200.0.0/24]
+      toPorts:
+        - ports:
+            - {port: "80", protocol: TCP}
+            - {port: "443", protocol: TCP}
+    - toCIDR: [199.165.136.0/24]
+      toPorts:
+        - ports: [{port: "443", protocol: TCP}]
+    - toEntities: [kube-apiserver]
+      toPorts:
+        - ports: [{port: "6443", protocol: TCP}]
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            io.cilium.k8s.policy.serviceaccount: coredns
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: tailscale-private-ingress-internal
+  namespace: tailscale
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: tailscale
+      io.cilium.k8s.policy.serviceaccount: proxies
+      k8s:tailscale.com/managed: "true"
+      k8s:tailscale.com/parent-resource-type: svc
+      k8s:tailscale.com/parent-resource-ns: traefik
+      k8s:tailscale.com/parent-resource: traefik-private
+  enableDefaultDeny: {ingress: true, egress: true}
+  ingress:
+    - fromEntities: [none]
+  egress:
+    - toCIDR: [192.200.0.0/24]
+      toPorts:
+        - ports:
+            - {port: "80", protocol: TCP}
+            - {port: "443", protocol: TCP}
+    - toCIDR: [199.165.136.0/24]
+      toPorts:
+        - ports: [{port: "443", protocol: TCP}]
+    - toEntities: [kube-apiserver]
+      toPorts:
+        - ports: [{port: "6443", protocol: TCP}]
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            io.cilium.k8s.policy.serviceaccount: coredns
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: traefik
+            io.cilium.k8s.policy.serviceaccount: traefik
+            k8s:app.kubernetes.io/name: traefik
+      toPorts:
+        - ports:
+            - {port: "8000", protocol: TCP}
+            - {port: "8443", protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: tailscale-n8n-webhook-internal
+  namespace: tailscale
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: tailscale
+      io.cilium.k8s.policy.serviceaccount: proxies
+      k8s:tailscale.com/managed: "true"
+      k8s:tailscale.com/parent-resource-type: ingress
+      k8s:tailscale.com/parent-resource-ns: traefik
+      k8s:tailscale.com/parent-resource: n8n-webhook
+  enableDefaultDeny: {ingress: true, egress: true}
+  ingress:
+    - fromEntities: [none]
+  egress:
+    - toCIDR: [192.200.0.0/24]
+      toPorts:
+        - ports:
+            - {port: "80", protocol: TCP}
+            - {port: "443", protocol: TCP}
+    - toCIDR: [199.165.136.0/24]
+      toPorts:
+        - ports: [{port: "443", protocol: TCP}]
+    - toEntities: [kube-apiserver]
+      toPorts:
+        - ports: [{port: "6443", protocol: TCP}]
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            io.cilium.k8s.policy.serviceaccount: coredns
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: traefik
+            io.cilium.k8s.policy.serviceaccount: traefik
+            k8s:app.kubernetes.io/name: traefik
+      toPorts:
+        - ports:
+            - {port: "8080", protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: tailscale-policy-bot-hook-internal
+  namespace: tailscale
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: tailscale
+      io.cilium.k8s.policy.serviceaccount: proxies
+      k8s:tailscale.com/managed: "true"
+      k8s:tailscale.com/parent-resource-type: ingress
+      k8s:tailscale.com/parent-resource-ns: traefik
+      k8s:tailscale.com/parent-resource: policy-bot-hook
+  enableDefaultDeny: {ingress: true, egress: true}
+  ingress:
+    - fromEntities: [none]
+  egress:
+    - toCIDR: [192.200.0.0/24]
+      toPorts:
+        - ports:
+            - {port: "80", protocol: TCP}
+            - {port: "443", protocol: TCP}
+    - toCIDR: [199.165.136.0/24]
+      toPorts:
+        - ports: [{port: "443", protocol: TCP}]
+    - toEntities: [kube-apiserver]
+      toPorts:
+        - ports: [{port: "6443", protocol: TCP}]
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            io.cilium.k8s.policy.serviceaccount: coredns
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: traefik
+            io.cilium.k8s.policy.serviceaccount: traefik
+            k8s:app.kubernetes.io/name: traefik
+      toPorts:
+        - ports:
+            - {port: "8080", protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: tailscale-bulldozer-hook-internal
+  namespace: tailscale
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: tailscale
+      io.cilium.k8s.policy.serviceaccount: proxies
+      k8s:tailscale.com/managed: "true"
+      k8s:tailscale.com/parent-resource-type: ingress
+      k8s:tailscale.com/parent-resource-ns: traefik
+      k8s:tailscale.com/parent-resource: bulldozer-hook
+  enableDefaultDeny: {ingress: true, egress: true}
+  ingress:
+    - fromEntities: [none]
+  egress:
+    - toCIDR: [192.200.0.0/24]
+      toPorts:
+        - ports:
+            - {port: "80", protocol: TCP}
+            - {port: "443", protocol: TCP}
+    - toCIDR: [199.165.136.0/24]
+      toPorts:
+        - ports: [{port: "443", protocol: TCP}]
+    - toEntities: [kube-apiserver]
+      toPorts:
+        - ports: [{port: "6443", protocol: TCP}]
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            io.cilium.k8s.policy.serviceaccount: coredns
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: traefik
+            io.cilium.k8s.policy.serviceaccount: traefik
+            k8s:app.kubernetes.io/name: traefik
+      toPorts:
+        - ports:
+            - {port: "8080", protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: tailscale-codex-signer-internal
+  namespace: tailscale
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: tailscale
+      io.cilium.k8s.policy.serviceaccount: proxies
+      k8s:tailscale.com/managed: "true"
+      k8s:tailscale.com/parent-resource-type: ingress
+      k8s:tailscale.com/parent-resource-ns: traefik
+      k8s:tailscale.com/parent-resource: codex-signer
+  enableDefaultDeny: {ingress: true, egress: true}
+  ingress:
+    - fromEntities: [none]
+  egress:
+    - toCIDR: [192.200.0.0/24]
+      toPorts:
+        - ports:
+            - {port: "80", protocol: TCP}
+            - {port: "443", protocol: TCP}
+    - toCIDR: [199.165.136.0/24]
+      toPorts:
+        - ports: [{port: "443", protocol: TCP}]
+    - toEntities: [kube-apiserver]
+      toPorts:
+        - ports: [{port: "6443", protocol: TCP}]
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            io.cilium.k8s.policy.serviceaccount: coredns
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: traefik
+            io.cilium.k8s.policy.serviceaccount: traefik
+            k8s:app.kubernetes.io/name: traefik
+      toPorts:
+        - ports:
+            - {port: "8080", protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: tailscale-adguard-dns-internal
+  namespace: tailscale
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: tailscale
+      io.cilium.k8s.policy.serviceaccount: proxies
+      k8s:tailscale.com/managed: "true"
+      k8s:tailscale.com/parent-resource-type: svc
+      k8s:tailscale.com/parent-resource-ns: automation
+      k8s:tailscale.com/parent-resource: adguard-dns
+  enableDefaultDeny: {ingress: true, egress: true}
+  ingress:
+    - fromEntities: [none]
+  egress:
+    - toCIDR: [192.200.0.0/24]
+      toPorts:
+        - ports:
+            - {port: "80", protocol: TCP}
+            - {port: "443", protocol: TCP}
+    - toCIDR: [199.165.136.0/24]
+      toPorts:
+        - ports: [{port: "443", protocol: TCP}]
+    - toEntities: [kube-apiserver]
+      toPorts:
+        - ports: [{port: "6443", protocol: TCP}]
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            io.cilium.k8s.policy.serviceaccount: coredns
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: automation
+            io.cilium.k8s.policy.serviceaccount: adguard
+            k8s:app.kubernetes.io/name: adguard
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: tailscale-adguard-dns-secondary-internal
+  namespace: tailscale
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: tailscale
+      io.cilium.k8s.policy.serviceaccount: proxies
+      k8s:tailscale.com/managed: "true"
+      k8s:tailscale.com/parent-resource-type: svc
+      k8s:tailscale.com/parent-resource-ns: automation
+      k8s:tailscale.com/parent-resource: adguard-dns-secondary
+  enableDefaultDeny: {ingress: true, egress: true}
+  ingress:
+    - fromEntities: [none]
+  egress:
+    - toCIDR: [192.200.0.0/24]
+      toPorts:
+        - ports:
+            - {port: "80", protocol: TCP}
+            - {port: "443", protocol: TCP}
+    - toCIDR: [199.165.136.0/24]
+      toPorts:
+        - ports: [{port: "443", protocol: TCP}]
+    - toEntities: [kube-apiserver]
+      toPorts:
+        - ports: [{port: "6443", protocol: TCP}]
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            io.cilium.k8s.policy.serviceaccount: coredns
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: automation
+            io.cilium.k8s.policy.serviceaccount: adguard
+            k8s:app.kubernetes.io/name: adguard
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: tailscale-tailnet-dns-internal
+  namespace: tailscale
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: tailscale
+      io.cilium.k8s.policy.serviceaccount: proxies
+      k8s:tailscale.com/managed: "true"
+      k8s:tailscale.com/parent-resource-type: svc
+      k8s:tailscale.com/parent-resource-ns: tailnet-dns
+      k8s:tailscale.com/parent-resource: tailnet-dns
+  enableDefaultDeny: {ingress: true, egress: true}
+  ingress:
+    - fromEntities: [none]
+  egress:
+    - toCIDR: [192.200.0.0/24]
+      toPorts:
+        - ports:
+            - {port: "80", protocol: TCP}
+            - {port: "443", protocol: TCP}
+    - toCIDR: [199.165.136.0/24]
+      toPorts:
+        - ports: [{port: "443", protocol: TCP}]
+    - toEntities: [kube-apiserver]
+      toPorts:
+        - ports: [{port: "6443", protocol: TCP}]
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            io.cilium.k8s.policy.serviceaccount: coredns
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: tailnet-dns
+            io.cilium.k8s.policy.serviceaccount: tailnet-dns-k8s-gateway
+            k8s:app.kubernetes.io/instance: tailnet-dns
+            k8s:app.kubernetes.io/name: k8s-gateway
+      toPorts:
+        - ports:
+            - {port: "1053", protocol: UDP}
+            - {port: "1053", protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: tailscale-tailnet-dns-secondary-internal
+  namespace: tailscale
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: tailscale
+      io.cilium.k8s.policy.serviceaccount: proxies
+      k8s:tailscale.com/managed: "true"
+      k8s:tailscale.com/parent-resource-type: svc
+      k8s:tailscale.com/parent-resource-ns: tailnet-dns
+      k8s:tailscale.com/parent-resource: tailnet-dns-secondary
+  enableDefaultDeny: {ingress: true, egress: true}
+  ingress:
+    - fromEntities: [none]
+  egress:
+    - toCIDR: [192.200.0.0/24]
+      toPorts:
+        - ports:
+            - {port: "80", protocol: TCP}
+            - {port: "443", protocol: TCP}
+    - toCIDR: [199.165.136.0/24]
+      toPorts:
+        - ports: [{port: "443", protocol: TCP}]
+    - toEntities: [kube-apiserver]
+      toPorts:
+        - ports: [{port: "6443", protocol: TCP}]
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            io.cilium.k8s.policy.serviceaccount: coredns
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: tailnet-dns
+            io.cilium.k8s.policy.serviceaccount: tailnet-dns-k8s-gateway
+            k8s:app.kubernetes.io/instance: tailnet-dns
+            k8s:app.kubernetes.io/name: k8s-gateway
+      toPorts:
+        - ports:
+            - {port: "1053", protocol: UDP}
+            - {port: "1053", protocol: TCP}
+---
+# Connector management paths only. Keep in audit until the LAN and
+# internet transit obligations in the tailnet runbook are verified.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: tailscale-exit-node-internal
+  namespace: tailscale
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: tailscale
+      io.cilium.k8s.policy.serviceaccount: proxies
+      k8s:tailscale.com/managed: "true"
+      k8s:tailscale.com/parent-resource-type: connector
+      k8s:tailscale.com/parent-resource: homelab-exit-node
+  enableDefaultDeny: {ingress: true, egress: true}
+  ingress:
+    - fromEntities: [none]
+  egress:
+    - toCIDR: [192.200.0.0/24]
+      toPorts:
+        - ports:
+            - {port: "80", protocol: TCP}
+            - {port: "443", protocol: TCP}
+    - toCIDR: [199.165.136.0/24]
+      toPorts:
+        - ports: [{port: "443", protocol: TCP}]
+    - toEntities: [kube-apiserver]
+      toPorts:
+        - ports: [{port: "6443", protocol: TCP}]
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            io.cilium.k8s.policy.serviceaccount: coredns
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+    - toEntities: [host, remote-node, kube-apiserver]
+      toPorts:
+        - ports: [{port: "50000", protocol: TCP}]

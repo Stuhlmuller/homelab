@@ -6,7 +6,9 @@ resources:
   - namespace.yaml
   - externalsecret.yaml
   - authorizationpolicy.yaml
+  - server-networkpolicy.yaml
   - virtualservice.yaml
+  - postgres-serviceaccount.yaml
   - postgres-statefulset.yaml
   - postgres-service.yaml
   - postgres-initdb-configmap.yaml

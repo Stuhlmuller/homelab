@@ -7,6 +7,27 @@ instances serve this workload in the `sure` namespace.
 The startup script gives Ruby a private directory on the temporary volume for
 multipart form processing and other temporary files.
 
+## Temporary worker maintenance
+
+Rails and Sidekiq share one Deployment, currently scaled to zero to free
+640 MiB of requested memory. The private URL is unavailable. PostgreSQL,
+Redis, the nightly backup and all four retained claims stay in place.
+Kuma checks both data services throughout the pause.
+
+Before scaling down, verify the latest scheduled backup as described below.
+Check that Redis AOF writes are healthy and that Sidekiq has no active,
+queued, scheduled or retry jobs. Wait for a quiet web interval. Verify both
+containers exit cleanly, the Service has no ready addresses and the data
+services and claim bindings are unchanged. A scale-down alone does not
+fence other writers for a storage migration.
+
+To resume, check node capacity, backup freshness and the original image
+and claim identities. Restore one replica in `server.yaml` and the Sure
+Deployment in the `sure-workloads` query and signals in the same reviewed
+change. Require a healthy rollout, worker registration, healthy Redis AOF
+and the HTTPS checks below. If startup fails, restore the pause and
+investigate before retrying. Keep all volumes and backup sets.
+
 ## Access and first account
 
 Open <https://sure.stinkyboi.com> from the homelab tailnet. The canonical TLS
@@ -55,9 +76,13 @@ upload archive, then rotates backups older than 14 days. It schedules only on
 nodes labeled `homelab.stuhlmuller.dev/batch-memory=6gi-plus`. It shares the
 [exclusive placement rule](../../../../openwiki/architecture/cluster-topology.md#workload-scheduling)
 with Immich, whose backup runs at the same time. Check the two backup Pods
-for different hostnames if their execution overlaps. The backup account
-needs only DNS and the Sure PostgreSQL service. Istio checks the caller on
-port 5432. The network policy also allows ambient transport to that database.
+for different hostnames if their execution overlaps. The tokenless backup
+account needs only DNS and Sure PostgreSQL. Cilium allows its egress to CoreDNS
+on TCP/UDP 53 and the database over HBONE on TCP 15008.
+The database admits only `sure` and `sure-backup` identities over HBONE. STRICT
+mTLS and Istio authorization verify the client principal and inner PostgreSQL
+port 5432. PostgreSQL and backup probes are local or Job-driven, so they need no
+other network exception.
 The Job tries an authenticated query up to five times as networking starts.
 Each attempt has a four-second timeout and a one-second kill grace period.
 It checks the dump for table definitions and data entries for accounts,

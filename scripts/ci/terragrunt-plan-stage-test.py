@@ -12,7 +12,7 @@ HELPER = Path(__file__).with_name("terragrunt-plan-stage.sh")
 WORKFLOW = HELPER.parents[2] / ".github/workflows/terragrunt-plan.yml"
 PLAN_RUNNER = HELPER.with_name("terragrunt-plan.sh")
 MARKERS = {
-    "": "nix",
+    "": "startup",
     "::group::Kubeconfig setup": "kubeconfig",
     "::group::Kubernetes API check": "api",
     "::group::Argo CD bootstrap plan": "bootstrap",
@@ -63,7 +63,7 @@ class PrivatePlanStageTest(unittest.TestCase):
         for marker in list(MARKERS)[1:]:
             for forged in (marker + secret, secret + marker,
                            "\x1b[31m" + marker, marker + "$(echo " + secret + ")"):
-                self.assert_stage(forged, "nix")
+                self.assert_stage(forged, "startup")
         self.assert_stage("\n".join(MARKERS), "policy")
 
     def test_only_fixed_reasons_leave_private_output(self):
@@ -90,9 +90,9 @@ class PrivatePlanStageTest(unittest.TestCase):
                                   f"{secret} {fragment} {secret}\n", "app", reason)
         self.assert_stage(f"::group::Terraform plan Conftest policies\n"
                           f"::error file={secret},line=1::{secret}", "policy", "policy")
-        self.assert_stage(f"::error file={secret},line=1::{secret}", "nix")
+        self.assert_stage(f"::error file={secret},line=1::{secret}", "startup")
         # First recognized fragment wins; arbitrary text never becomes a label.
-        self.assert_stage(f"i/o timeout\nAccessDenied\n{secret}", "nix", "network")
+        self.assert_stage(f"i/o timeout\nAccessDenied\n{secret}", "startup", "network")
 
     def test_azuread_failure_categories_and_private_report_unit_are_allowlisted(self):
         secret = "SYNTHETIC_PRIVATE_VALUE_DO_NOT_EMIT"
@@ -219,7 +219,7 @@ class PrivatePlanStageTest(unittest.TestCase):
         workflow = WORKFLOW.read_text()
         run = workflow.split("      - name: Run Live Terragrunt Plan\n", 1)[1]
         run = run.split("\n  terragrunt-gate:", 1)[0]
-        self.assertIn("HOMELAB_AZUREAD_PLAN_REPORT_FILE=\"$azuread_report\" nix develop --command bash <<'EOF'", run)
+        self.assertIn("HOMELAB_AZUREAD_PLAN_REPORT_FILE=\"$azuread_report\" bash <<'EOF'", run)
         self.assertNotIn('private_log', run)
         self.assertNotIn('details withheld', run)
         self.assertIn("trap 'rm -rf -- \"$private_dir\"' EXIT", run)

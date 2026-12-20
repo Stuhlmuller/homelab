@@ -1,0 +1,16 @@
+# Hold automatic DaemonSet restarts during image selection and rollback.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../multus
+patches:
+  - target:
+      group: apps
+      version: v1
+      kind: DaemonSet
+      name: kube-multus-ds
+    patch: |-
+      - op: replace
+        path: /spec/updateStrategy
+        value:
+          type: OnDelete

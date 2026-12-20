@@ -12,6 +12,7 @@ resources:
   - local-storage.yaml
   - media-storage.yaml
   - networkpolicy.yaml
+  - wireguard-egress.yaml
   - serviceaccounts.yaml
   - virtualservice.yaml
 configMapGenerator:
@@ -19,6 +20,7 @@ configMapGenerator:
     files:
       - recover-torrent-catalog.py
       - reconcile-completed.py
+      - port-config.py
   - name: deluge-restore-verification
     files:
       - prepare-restore-rehearsal.py

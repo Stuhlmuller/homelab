@@ -27,7 +27,7 @@ sources:
   - id: openwiki-source-8547ae9691c6849e109e322b
     resource: repo://clusters/homelab/apps/mastodon/runtime-externalsecret.yaml
   - id: openwiki-source-846efb58b681f5ac619edfd7
-    resource: repo://clusters/homelab/apps/multica/runtime/bootstrap.py
+    resource: repo://docs/storage-nfs.md#multica-retirement
   - id: openwiki-source-584942349e9deaf323c58e09
     resource: repo://clusters/homelab/apps/openclaw-enterprise-foundation/externalsecret.yaml
   - id: openwiki-source-9cb199d7fd0a511b7c7d689f
@@ -162,6 +162,19 @@ memory, so only measured physical usage can be recovered on
 `zimaboard-2`, not scheduler reservations. Verify the replacement's actual node
 before counting any gain.
 
+The [External Secrets traffic rules](../../clusters/homelab/apps/external-secrets/networkpolicy.yaml)
+close both directions for the namespace. All three identities can reach the
+Kubernetes API. Only the reconciler gets CoreDNS and HTTPS to the regional
+[Parameter Store endpoint](../../clusters/homelab/apps/external-secrets/cluster-secret-store.yaml).
+Only the webhook receives API server calls on TCP 10250. Cross-node calls
+can arrive from the control plane tunnel address. The additional ingress
+rule requires the [control plane node identity](../../clusters/homelab/platform/cilium/README.md#identify-control-plane-webhook-traffic).
+Verify admission increases the corresponding policy counter and workers
+do not match. Keep the chart accounts distinct. Before enforcement, verify fresh
+ExternalSecret refresh times, a Ready shared store and Cilium DNS learning.
+If a required path fails, revert the policy change through Git and confirm
+that reconciliation resumes. Leave existing targets and credentials intact.
+
 Cold bootstrap and registry outages use the [manual ESO recovery path](../../docs/repo-rules.md#external-secrets-bootstrap-and-disaster-recovery):
 render the same verified chart and current tag/digest with all three repositories
 overridden upstream, using independent trusted transport or verified offline
@@ -225,9 +238,10 @@ device IDs are not owned by this module.
 Hosted Tailscale Action jobs use separate plan and production OIDC audiences,
 tags, and environment values of `TS_OIDC_CLIENT_ID`. The operator module
 declares their trust contract and retains the older plan, apply and Cordium
-auth-key resources. The current consumer of the signed production
-`TAILSCALE_AUTH_KEY` is [Harbor Mirror](../../docs/harbor-tailscale-production.md).
-The old plan and Cordium auth keys have no current hosted workflow consumer.
+auth-key resources. No current hosted workflow consumes the signed production
+`TAILSCALE_AUTH_KEY`. [Harbor Mirror](../../docs/harbor-tailscale-production.md)
+uses the production GitHub OIDC identity and shared apply tag. The old plan and
+Cordium auth keys also have no current hosted workflow consumer.
 Use the [CI access runbook](../../docs/ci-cd.md#kubernetes-ci-access) to verify
 enrollment and authenticated access on the intended job.
 
@@ -237,6 +251,22 @@ dry-run writes. A fail-closed admission policy rejects its non-dry-run writes.
 Apply retains cluster administration for bootstrap and RBAC ownership;
 Cordium has no Kubernetes binding. Verify authenticated plan/apply and denial
 checks over the declared operator proxy.
+
+The [prepared API Service policy](../../docs/networking-tailnet-ingress.md#prepared-ci-api-service-policy)
+adds plan/apply TCP 443 to `svc:homelab-ci-api`. The operator owns the
+dedicated `tag:homelab-ci-api`, which auto-approves hosts for that exact Service
+only. Explicit ProxyGroup tags must replace the general `tag:k8s` default.
+There is no raw-device CI grant, route/exit-node approval or new proxy outbound
+authority. Remove the three machine sources from the wildcard before
+enrollment. Explicit member destinations preserve the existing LAN, exit
+node, member devices and named tags while excluding the dedicated proxy
+devices and Service. Verify both paths with private owner-specific tests. The broader apply grants and hosted
+Renovate policy stay [inactive](../../scripts/config/tailscale-policy-staged.json).
+The policy creates no Service and changes no current endpoint or
+Kubernetes authorization. Protected policy acceptance precedes separately
+reviewed enrollment, signing, authentication/denial checks and endpoint cutover.
+Keep the old proxy online for rollback. Offline tests prove source boundaries,
+not live policy acceptance or availability.
 
 The tailnet resolver uses the declared `traefik-private` hostname annotation.
 Routine verification follows the [current ingress runbook](../../docs/networking-tailnet-ingress.md#direct-resolver-verification).
@@ -345,6 +375,12 @@ gate remains disabled; these permissions are source intent, not live access.
 
 ## Identity Notes
 
+- The public OpenWiki viewer uses its own `openwiki-viewer` ServiceAccount with
+  token automount disabled on both the account and Pod. It has no dedicated RBAC binding.
+  The public-tunnel Cloudflared connector serves its static content.
+  The viewer denies egress.
+  [Deployment identity](../../clusters/homelab/apps/openwiki/deployment.yaml)
+  and [ServiceAccount](../../clusters/homelab/apps/openwiki/serviceaccount.yaml).
 - Deluge uses separate tokenless ServiceAccounts without RBAC bindings for the
   configuration backup, restore verification, and downloads directory setup.
   [ServiceAccounts](../../clusters/homelab/apps/deluge/serviceaccounts.yaml).
@@ -430,6 +466,16 @@ gate remains disabled; these permissions are source intent, not live access.
   change refreshes the `OnChange` Secret and a subsequent chart Pod annotation
   change restarts Grafana. Verify a fresh Entra sign-in before credential
   retirement.
+  [Grafana egress](../../clusters/homelab/apps/grafana/egress-policy.yaml)
+  permits CoreDNS, HBONE to Prometheus and Alertmanager, and HTTPS to the
+  GitHub API, Entra token and signing-key endpoints, and Grafana's dashboard
+  and plugin download hosts. The pinned Infinity plugin redirects to
+  `storage.googleapis.com`, a shared hostname. Cilium resolves it to IP
+  addresses and cannot distinguish the plugin bucket or URL path. Dashboard,
+  data source, and alert provisioning are file-backed and the Grafana pod has
+  no Kubernetes API token. Verify a fresh Entra login, both data sources,
+  alert delivery, the GitHub dashboard, and a cold start with dashboard and
+  plugin downloads before enforcing the allowlist.
 - Entra provider identities are operator-owned Terraform resources under
   `IaC/homelab/us-west-2/operator/azuread-ci-identities`. Separate plan/apply applications trust
   only their exact protected GitHub environments; no client secret, paid license
@@ -509,43 +555,9 @@ gate remains disabled; these permissions are source intent, not live access.
   `/homelab/media-postgres/dispatcharr-app-password` and rendered by
   `dispatcharr-postgres-env`; IPTV provider credentials and playlist URLs
   remain operator-configured and must not be committed.
-- Multica uses generated `/homelab/multica/jwt-secret`,
-  `/homelab/multica/postgres-password`, and six-digit
-  `/homelab/multica/dev-verification-code` values. ExternalSecrets in `ai`
-  render the database credentials into `multica-secrets` and backend credentials
-  plus the fixed code into `multica-backend-secrets`, both with
-  `refreshPolicy: OnChange` and `deletionPolicy: Retain`. The new backend Secret
-  prevents starting before the fixed code is present; PostgreSQL retains its
-  original Secret. Rotate generated JWT and PostgreSQL values through
-  the committed `IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl`
-  catalog source and regenerated `IaC/homelab/us-west-2/shared/aws-ssm-parameters` OpenTofu stack;
-  do not hand-edit
-  `/homelab/multica/postgres-password`, because future applies restore the
-  repository-owned generated value. PostgreSQL password rotation also requires
-  the database-role procedure in [AWS SSM Secret References](../runbooks/secrets-aws-ssm.md) before rolling
-  consumers, since changing SSM alone does not update the retained PostgreSQL
-  role on an initialized PVC. Preserve the target Secret and PostgreSQL PVC
-  during rollback unless intentionally rebuilding the instance. The backend
-  uses `APP_ENV=development` to accept the private fixed code without email
-  delivery. The browser and desktop use the canonical HTTPS host through
-  [private Traefik](../../clusters/homelab/apps/traefik/route-config/routes.yaml).
-  Anyone with route access and the fixed code can impersonate existing Multica
-  users. Keep the route limited to trusted operators and restore production
-  authentication before regular multi-user use.
-  The server runtime uses only the fixed-code key in an init container to
-  bootstrap a 90-day Rodman PAT, then retains that PAT privately on its own
-  local PVC. The pinned daemon asks the backend to renew that token in place
-  when seven days or less remain; revoked or expired tokens fail startup rather
-  than silently creating a replacement. A Ready daemon starts the renewal loop
-  but does not prove a successful renewal; verify expiry metadata during the
-  eligible window without exposing token material. The main container retains
-  its own profile and mounts the dedicated `multica-litellm` token as a read-only
-  file for model access. The committed OpenCode configuration routes through
-  LiteLLM; no ChatGPT/Codex OAuth runtime is configured. It does not mount the
-  backend JWT, database password, fixed code, or upstream OpenRouter key.
-  This remains a trusted operator runtime because tasks can read that profile.
-  Its dedicated ServiceAccount has no Kubernetes token and receives explicit
-  Istio access only to the Multica backend.
+- The retired Multica runtime no longer has a LiteLLM mesh grant. Retain
+  external secret material with the backup recovery procedures. The shared
+  LiteLLM service and its other clients remain independent of this retirement.
 - NOFX uses generated `/homelab/nofx/jwt-secret`,
   `/homelab/nofx/data-encryption-key`, and
   `/homelab/nofx/rsa-private-key` values. The RSA key is a 2048-bit PEM key
@@ -719,7 +731,14 @@ gate remains disabled; these permissions are source intent, not live access.
   Its dedicated `/homelab/n8n/litellm-token` is rendered only as an OpenAI
   credential overwrite for the internal LiteLLM endpoint; it is never stored
   in workflow JSON or the n8n credential database.
-  `n8n-postgres` uses generated `/homelab/n8n/postgres-admin-password` and
+  The n8n database uses a dedicated tokenless
+  [ServiceAccount](../../clusters/homelab/apps/n8n-postgres/serviceaccount.yaml)
+  without application RBAC grants. Its
+  [policies](../../clusters/homelab/apps/n8n-postgres/networkpolicy.yaml)
+  admit the n8n identity on the ambient transport port and deny egress.
+  [Istio](../../clusters/homelab/apps/n8n-postgres/authorizationpolicy.yaml)
+  requires strict mTLS and the n8n principal on TCP 5432.
+  It uses generated `/homelab/n8n/postgres-admin-password` and
   `/homelab/n8n/postgres-app-password` values; n8n receives only the app
   password through `n8n-postgres-client` and
   `DB_POSTGRESDB_PASSWORD_FILE`.
@@ -938,13 +957,33 @@ credentials. Homepage separately uses only the GHCR project's password through
 its `monitoring/homepage-harbor-pull` ExternalSecret; Kubernetes uses that
 namespace-local Secret for the Pod image pull. The curl canary has a separate
 `automation/harbor-proxy-dockerhub-pull` kubelet reader. The hourly Renovate
-container also mounts this project reader for [private tag and digest
-lookups](../../docs/renovate.md#verify-harbor-lookups). Keep its
-[rotation and removal](../../docs/secrets-aws-ssm.md#renovate-harbor-reader)
-coordinated with the canary. The
+container mounts this project reader and its own GHCR proxy reader for
+[private tag and digest lookups](../../docs/renovate.md#verify-harbor-lookups).
+Coordinate Docker Hub reader
+[rotation and removal](../../docs/secrets-aws-ssm.md#renovate-harbor-readers)
+with the canary. The
 [SSM allowlist](../../policy/kubernetes.rego) binds this access to the exact
-ExternalSecret, target name, Docker config type and Docker Hub proxy key. See
+ExternalSecret, target name, Docker config type and project reader key. See
 [Harbor generated credentials](../../docs/secrets-aws-ssm.md).
+
+The planned authenticated Tailscale ProxyGroup has a separate namespace-local
+[Docker Hub reader projection](../../clusters/homelab/apps/tailscale/harbor-pull-secret.yaml):
+`tailscale/harbor-proxy-dockerhub-pull`. It reuses only the existing Docker Hub
+proxy robot password and the same exact scoped-reader policy as `automation`.
+The Docker config contains only the Harbor `proxy-dockerhub` auth path.
+Materialization does not configure a consumer or roll the operator; ProxyGroup
+adoption and authenticated pull verification remain separate. Include this
+`OnChange` projection in coordinated reader rotation; see the
+[secret contract](../../docs/secrets-aws-ssm.md#harbor-private-registry).
+
+The [public-tunnel projection](../../clusters/homelab/apps/public-tunnel/harbor-pull-secret.yaml)
+materializes the same exact Docker Hub reader from the existing SSM parameter.
+Its policy entry is bound to the `public-tunnel` namespace, ExternalSecret and
+target name, Docker config type, single `password` mapping, and exact parameter.
+It adds no connector or other workload consumer. Verify ExternalSecret
+readiness and target metadata without reading Secret data. Verify an
+authenticated pull with a short-lived Pod using `imagePullSecrets` and no Secret
+volume mount. Migrate any separate consumer only after that probe succeeds.
 
 The reviewed Stage A saved plan created and metadata-verified the generated
 `/homelab/harbor/mirror-robot-pull-password` without reading its value. The

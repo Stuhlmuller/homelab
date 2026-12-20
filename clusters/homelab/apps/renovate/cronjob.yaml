@@ -29,6 +29,7 @@ spec:
           labels:
             app.kubernetes.io/name: renovate
             app.kubernetes.io/part-of: homelab-automation
+            app.kubernetes.io/component: primary
         spec:
           automountServiceAccountToken: false
           serviceAccountName: renovate
@@ -108,6 +109,9 @@ spec:
                 - name: harbor-reader
                   mountPath: /var/run/secrets/renovate-harbor
                   readOnly: true
+                - name: harbor-ghcr-reader
+                  mountPath: /var/run/secrets/renovate-harbor-ghcr
+                  readOnly: true
                 - name: cache
                   mountPath: /cache/renovate
                 - name: tmp
@@ -119,6 +123,13 @@ spec:
             - name: harbor-reader
               secret:
                 secretName: harbor-proxy-dockerhub-pull
+                defaultMode: 0440
+                items:
+                  - key: .dockerconfigjson
+                    path: config.json
+            - name: harbor-ghcr-reader
+              secret:
+                secretName: harbor-proxy-ghcr-pull
                 defaultMode: 0440
                 items:
                   - key: .dockerconfigjson

@@ -1,5 +1,26 @@
 locals {
-  shared = read_terragrunt_config(find_in_parent_folders("stack-defaults.hcl")).locals
+  proxy_image = "docker.io/istio/proxyv2:1.27.3-distroless@sha256:0ff2299890e3e5b9fe0e38391b048c0788900f69af27306a7aef3036a59220e1"
+  shared      = read_terragrunt_config(find_in_parent_folders("stack-defaults.hcl")).locals
+
+  # Move one component at a time through upstream-on-delete and harbor-on-delete.
+  # Return to upstream-on-delete for rollback without starting a rolling update.
+  bootstrap_image_modes = {
+    cni     = "upstream"
+    ztunnel = "upstream"
+  }
+  bootstrap_image_options = {
+    upstream           = { prefix = "", on_delete = false }
+    upstream-on-delete = { prefix = "", on_delete = true }
+    harbor-on-delete   = { prefix = "harbor.stinkyboi.com/mirror/", on_delete = true }
+  }
+  cni_image     = local.bootstrap_image_options[local.bootstrap_image_modes.cni]
+  ztunnel_image = local.bootstrap_image_options[local.bootstrap_image_modes.ztunnel]
+  on_delete_values = yamlencode({
+    updateStrategy = {
+      type          = "OnDelete"
+      rollingUpdate = null
+    }
+  })
 }
 
 inputs = {
@@ -11,7 +32,7 @@ inputs = {
     }
     sources = [
       {
-        repoURL        = "https://blob.istio.io/istio-release/charts"
+        repoURL        = "harbor.stinkyboi.com/mirror/helm"
         chart          = "base"
         path           = "."
         targetRevision = "1.27.3"
@@ -22,7 +43,7 @@ inputs = {
         }
       },
       {
-        repoURL        = "https://blob.istio.io/istio-release/charts"
+        repoURL        = "harbor.stinkyboi.com/mirror/helm"
         chart          = "istiod"
         path           = "."
         targetRevision = "1.27.3"
@@ -32,15 +53,15 @@ inputs = {
           parameters = [
             {
               name  = "pilot.image"
-              value = "docker.io/istio/pilot:1.27.3-distroless@sha256:70f4f8ccf75ba51187f0920b3f40a6517ba98c068b1b88399a342cbd5e31b857"
+              value = "harbor.stinkyboi.com/mirror/docker.io/istio/pilot:1.27.3-distroless@sha256:70f4f8ccf75ba51187f0920b3f40a6517ba98c068b1b88399a342cbd5e31b857"
             },
             {
               name  = "global.proxy.image"
-              value = "docker.io/istio/proxyv2:1.27.3-distroless@sha256:0ff2299890e3e5b9fe0e38391b048c0788900f69af27306a7aef3036a59220e1"
+              value = local.proxy_image
             },
             {
               name  = "global.proxy_init.image"
-              value = "docker.io/istio/proxyv2:1.27.3-distroless@sha256:0ff2299890e3e5b9fe0e38391b048c0788900f69af27306a7aef3036a59220e1"
+              value = local.proxy_image
             },
             {
               name  = "pilot.resources.requests.memory"
@@ -51,35 +72,35 @@ inputs = {
         }
       },
       {
-        repoURL        = "https://blob.istio.io/istio-release/charts"
+        repoURL        = "harbor.stinkyboi.com/mirror/helm"
         chart          = "cni"
         path           = "."
         targetRevision = "1.27.3"
-        helm = {
+        helm = merge({
           releaseName = "istio-cni"
           valueFiles  = ["$values/clusters/homelab/apps/istio/values.yaml"]
           parameters = [
             {
               name  = "image"
-              value = "docker.io/istio/install-cni:1.27.3-distroless@sha256:cfe35258547be35aed2f3c94b56949d5460c0dd3810b94a16d3310c7e9337e62"
+              value = "${local.cni_image.prefix}docker.io/istio/install-cni:1.27.3-distroless@sha256:cfe35258547be35aed2f3c94b56949d5460c0dd3810b94a16d3310c7e9337e62"
             }
           ]
           skipSchemaValidation = true
-        }
+        }, local.cni_image.on_delete ? { values = local.on_delete_values } : {})
       },
       {
-        repoURL        = "https://blob.istio.io/istio-release/charts"
+        repoURL        = "harbor.stinkyboi.com/mirror/helm"
         chart          = "ztunnel"
         path           = "."
         targetRevision = "1.27.3"
-        helm = {
+        helm = merge({
           releaseName = "ztunnel"
           valueFiles  = ["$values/clusters/homelab/apps/istio/values.yaml"]
-          parameters = [
+          parameters = concat([
             # ztunnel must start before the Harbor listener's ambient destination works.
             {
               name  = "image"
-              value = "docker.io/istio/ztunnel:1.27.3-distroless@sha256:3837029816e78cb6fc88d928dc5c6c58522ab9346772a1409b7f7da00d9de4ce"
+              value = "${local.ztunnel_image.prefix}docker.io/istio/ztunnel:1.27.3-distroless@sha256:3837029816e78cb6fc88d928dc5c6c58522ab9346772a1409b7f7da00d9de4ce"
             },
             {
               name  = "resources.requests.memory"
@@ -93,6 +114,7 @@ inputs = {
               name  = "podLabels.homelab\\.rst\\.io/service-account-issuer-cutover"
               value = "10-1-0-199-v1"
             },
+            ], local.ztunnel_image.on_delete ? [] : [
             {
               name  = "updateStrategy.rollingUpdate.maxSurge"
               value = "0"
@@ -101,17 +123,23 @@ inputs = {
               name  = "updateStrategy.rollingUpdate.maxUnavailable"
               value = "1"
             }
-          ]
+          ])
           skipSchemaValidation = true
-        }
+        }, local.ztunnel_image.on_delete ? { values = local.on_delete_values } : {})
       },
       {
-        repoURL        = "https://blob.istio.io/istio-release/charts"
+        repoURL        = "harbor.stinkyboi.com/mirror/helm"
         chart          = "gateway"
         path           = "."
         targetRevision = "1.27.3"
         helm = {
-          releaseName          = "istio-ingressgateway"
+          releaseName = "istio-ingressgateway"
+          parameters = [
+            {
+              name  = "podAnnotations.sidecar\\.istio\\.io/proxyImage"
+              value = "harbor.stinkyboi.com/mirror/${local.proxy_image}"
+            }
+          ]
           valueFiles           = ["$values/clusters/homelab/apps/istio/values.yaml"]
           skipSchemaValidation = true
         }

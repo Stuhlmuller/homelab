@@ -1,0 +1,4 @@
+image:
+  repository: harbor.stinkyboi.com/proxy-dockerhub/cloudflare/cloudflared
+  tag: latest
+  ref: ""

@@ -20,6 +20,8 @@ resources:
   - scan-backfill-cronjob.yaml
   - backup-job.yaml
   - vulnerability-exporter.yaml
+  - cilium-networkpolicy.yaml
+  - scan-backfill-policy.yaml
   - networkpolicy.yaml
   - virtualservice.yaml
   - bootstrap-job.yaml

@@ -104,6 +104,73 @@ test('each OCI Helm reference updates and re-extracts with the native manager', 
   assert.ok(charts > 0);
 }));
 
+test('only the Multus base owns the staged image version and digest', async () => {
+  const owner = 'clusters/homelab/platform/multus/multus.yaml';
+  const staged = 'clusters/homelab/platform/multus-harbor-staged/kustomization.yaml';
+  const active = await extractPackageFile('kubernetes', await fs.readFile(owner, 'utf8'), owner, config.kubernetes);
+  const candidate = await extractPackageFile('kustomize', await fs.readFile(staged, 'utf8'), staged, {});
+  const images = active.deps.filter((dependency) => dependency.datasource === 'docker' &&
+    dependency.depName === 'ghcr.io/k8snetworkplumbingwg/multus-cni');
+  assert.equal(images.length, 2);
+  const [install, daemon] = images;
+  assert.equal(install.depName, daemon.depName);
+  assert.equal(install.currentValue, daemon.currentValue);
+  assert.equal(install.currentDigest, daemon.currentDigest);
+  for (const dependency of images) {
+    const resolved = await policy({ ...dependency, manager: 'kubernetes', packageFile: owner });
+    assert.equal(resolved.enabled, true);
+    assert.equal(resolved.pinDigests, true);
+  }
+  const [rewrite] = candidate.deps;
+  assert.equal(candidate.deps.length, 1);
+  assert.equal(rewrite.depName, 'harbor.stinkyboi.com/mirror/' + install.depName);
+  const excluded = await policy({ ...rewrite, manager: 'kustomize', packageFile: staged });
+  assert.equal(excluded.enabled, false);
+  const unrelated = await policy({ ...rewrite, manager: 'kustomize', packageFile: 'clusters/other/kustomization.yaml' });
+  assert.equal(unrelated.enabled, true);
+});
+
+test('Istio chart updates preserve existing merge policy and version ownership', async () => {
+  const packageFile = 'IaC/homelab/us-west-2/apps/istio/stack.hcl';
+  const source = await fs.readFile(packageFile, 'utf8');
+  const chartFile = await extractPackageFile('regex', source, packageFile, chartManager);
+  assert.deepEqual(chartFile.deps.map((dependency) => dependency.depName.split('/').at(-1)),
+    ['base', 'istiod', 'cni', 'ztunnel', 'gateway']);
+  for (const dependency of chartFile.deps) {
+    const input = { ...dependency, manager: 'regex', packageFile, automerge: true };
+    const reviewed = await policy(input);
+    assert.equal(reviewed.enabled, true);
+    assert.equal(reviewed.automerge, input.automerge);
+    assert.equal(reviewed.pinDigests, false);
+    assert.equal((await policy({ ...input, packageFile: 'IaC/homelab/us-west-2/apps/other/stack.hcl' })).automerge, true);
+  }
+});
+
+test('skip only incomplete Kubernetes image prefixes in runtime Helm templates', async () => {
+  const cases = [
+    ['homepage/templates/deployment.yaml', 'proxy-ghcr/gethomepage/homepage'],
+    ['immich/valkey-chart/templates/backup.yaml', 'mirror/docker.io/valkey/valkey'],
+    ['kagent/database-chart/templates/backup.yaml', 'mirror/docker.io/library/postgres'],
+    ['kagent/database-chart/templates/writer.yaml', 'mirror/docker.io/library/postgres'],
+  ];
+  for (const [file, repository] of cases) {
+    const packageFile = `clusters/homelab/apps/${file}`;
+    const content = await fs.readFile(packageFile, 'utf8');
+    const { deps } = await extractPackageFile('kubernetes', content, packageFile, config.kubernetes);
+    const matches = deps.filter((dep) => dep.depName === `harbor.stinkyboi.com/${repository}`);
+    assert.equal(matches.length, 1, file);
+    const [dep] = matches;
+    assert.equal(dep.currentValue, undefined, file);
+    assert.equal(dep.currentDigest, undefined, file);
+    assert.ok(content.split('\n').some((line) => line.includes(dep.depName) && line.includes('image:') && line.includes('{{')));
+    const candidate = { ...dep, manager: 'kubernetes', packageFile };
+    assert.equal((await policy(candidate)).enabled, false, file);
+    assert.equal((await policy({ ...candidate, packageFile: 'clusters/homelab/apps/example/deployment.yaml' })).enabled, true);
+    assert.equal((await policy({ ...candidate, manager: 'helm-values' })).enabled, true);
+    assert.equal((await policy({ ...candidate, depName: 'example.org/new', packageName: 'example.org/new' })).enabled, true);
+  }
+});
+
 test('digest pinning remains enabled for workload images and unrelated managers', async () => {
   for (const dependency of [
     { manager: 'kubernetes', datasource: 'docker', packageFile: 'clusters/homelab/apps/example/deployment.yaml' },
@@ -116,3 +183,190 @@ test('digest pinning remains enabled for workload images and unrelated managers'
     assert.equal(resolved.enabled, true);
   }
 });
+
+test('ownership inventory uses native defaults and preserves exact runtime-owner exclusions', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const source = 'clusters/homelab/apps/adguard/deployment.yaml';
+  const excluded = 'clusters/homelab/apps/harbor/values.yaml';
+  const images = [...(await fs.readFile(source, 'utf8')).matchAll(/image: (harbor\S+)/g)].map((match) => match[1]);
+  const report = JSON.parse(execFileSync(process.execPath,
+    ['scripts/ci/renovate-image-ownership.mjs', packageRoot], {
+      input: JSON.stringify([
+        { source, slot: '/0/spec/template/spec/containers/0', image: images[1] },
+        { source, slot: '/0/spec/template/spec/initContainers/0', image: images[0] },
+        { source: excluded, slot: '/0/core/image', image: 'harbor.stinkyboi.com/homelab/homelab-harbor-core:stable' },
+      ]), encoding: 'utf8',
+    }));
+  assert.equal(report.mode, 'dry-run');
+  assert.equal(report.version, declaredVersion);
+  // Main and init-container dependencies remain eligible with the native empty
+  // enabledManagers default; the exact enrolled Core reference stays excluded.
+  for (const repository of ['mirror/docker.io/adguard/adguardhome', 'mirror/docker.io/library/python']) {
+    assert.ok(report.dependencies.some((dependency) => dependency.source === source &&
+      dependency.repository === `harbor.stinkyboi.com/${repository}` && dependency.managers.includes('kubernetes')));
+  }
+  assert.ok(!report.dependencies.some((dependency) => dependency.source === excluded &&
+    dependency.repository === 'harbor.stinkyboi.com/homelab/homelab-harbor-core'));
+});
+
+test('native review-only rule and custom slots cannot become automatic ownership', async () => {
+  const { evaluateRows, config: inventoryConfig } = await import('./renovate-image-ownership.mjs');
+  const { mergeChildConfig } = await moduleAt('config/utils.js');
+  const source = 'clusters/homelab/apps/fixture/deployment.yaml';
+  const repository = 'harbor.stinkyboi.com/homelab/fixture';
+  const image = `${repository}:1.0.0`;
+  const content = `apiVersion: v1\nkind: Pod\nmetadata:\n  annotations:\n    source: &shared ${image}\nspec:\n  containers:\n    - name: app\n      image: ${image}\n      env:\n        - name: BUNDLE_IMAGE\n          value: ${image}\n  initContainers:\n    - name: alias\n      image: *shared\nbundle:\n  repository: ${repository}\n  tag: 1.0.0\n`;
+  const policy = mergeChildConfig(inventoryConfig, { dryRun: null, packageRules: [{
+    matchDatasources: ['docker'], matchPackageNames: [repository], automerge: false,
+  }] });
+  const rows = ['/0/spec/containers/0', '/0/spec/containers/0/env/0', '/0/bundle', '/0/spec/initContainers/0']
+    .map((slot) => ({ source, slot, image }));
+  const report = await evaluateRows(rows, policy, async () => content);
+  assert.equal(report.mode, 'write-enabled');
+  assert.equal(report.dependencies.length, 1);
+  assert.equal(report.dependencies[0].slot, rows[0].slot);
+  assert.equal(report.dependencies[0].automerge, false);
+  assert.deepEqual(report.unproven.map((row) => row.slot).sort(), rows.slice(1).map((row) => row.slot).sort());
+  const automatic = await evaluateRows(rows, mergeChildConfig(policy, { packageRules: [{
+    matchDatasources: ['docker'], matchPackageNames: [repository], automerge: true,
+  }] }), async () => content);
+  assert.equal(automatic.dependencies.length, 1);
+  assert.equal(automatic.dependencies[0].automerge, true);
+  const conflicting = await evaluateRows(rows.map((row) => ({ ...row,
+    source: 'clusters/homelab/apps/fixture/values.yaml' })), mergeChildConfig(policy, { packageRules: [
+    { matchManagers: ['kubernetes'], automerge: false },
+    { matchManagers: ['helm-values'], automerge: true },
+  ] }), async () => content);
+  assert.deepEqual(conflicting.dependencies[0].managers, ['helm-values', 'kubernetes']);
+  assert.equal(conflicting.dependencies[0].automerge, null);
+});
+
+test('native Kustomize name-only overrides retain exact source ownership', async () => {
+  const { evaluateRows } = await import('./renovate-image-ownership.mjs');
+  const { parseSingleYaml } = await moduleAt('util/yaml.js');
+  for (const source of ['clusters/homelab/apps/deluge/active-active/kustomization.yaml',
+    'clusters/homelab/apps/deluge/active-active/canary/kustomization.yaml']) {
+    const image = parseSingleYaml(await fs.readFile(source, 'utf8')).images[0];
+    const report = await evaluateRows([{ source, slot: '/0/images/0', image: `${image.name}:${image.newTag}` }]);
+    assert.equal(report.dependencies.length, 1, source);
+    assert.deepEqual(report.dependencies[0].managers, ['kustomize']);
+    assert.equal(report.dependencies[0].repository, image.name);
+    assert.equal(report.mode, 'dry-run');
+  }
+  const source = 'clusters/homelab/apps/fixture/kustomization.yaml';
+  const digest = `sha256:${'a'.repeat(64)}`;
+  const images = [{ name: 'harbor.stinkyboi.com/homelab/tagged', newTag: 'v1' },
+    { name: 'harbor.stinkyboi.com/homelab/pinned', digest },
+    { name: 'harbor.stinkyboi.com/homelab/both', newTag: 'v1', digest }];
+  const rows = images.map((image, index) => ({ source, slot: `/0/images/${index}`,
+    image: image.name + (image.digest ? `@${image.digest}` : `:${image.newTag}`) }));
+  const report = await evaluateRows(rows, undefined, async () => JSON.stringify({ kind: 'Kustomization', images }));
+  assert.deepEqual(report.dependencies.map((dependency) => dependency.slot), ['/0/images/0', '/0/images/1']);
+  // Native Renovate rejects separate newTag+digest; never claim that writer.
+  assert.ok(!report.dependencies.some((dependency) => dependency.slot === '/0/images/2'));
+});
+
+test('native updates prove each shared Helm image alias without enrolling unrelated fields', async () => {
+  const { evaluateRows } = await import('./renovate-image-ownership.mjs');
+  const { parseSingleYaml } = await moduleAt('util/yaml.js');
+  for (const [source, paths] of [
+    ['clusters/homelab/apps/home-assistant/values.yaml', [
+      '/controllers/home-assistant/containers/app/image',
+      '/controllers/home-assistant/initContainers/prepare-config/image']],
+    ['clusters/homelab/apps/deluge/active-active/values.yaml', [
+      '/controllers/deluge/containers/vpn-health/image',
+      '/controllers/deluge/containers/vpn-metrics/image',
+      '/controllers/deluge/initContainers/vpn-guard/image']],
+  ]) {
+    const parsed = parseSingleYaml(await fs.readFile(source, 'utf8'));
+    const rows = paths.map((slot) => {
+      let value = parsed;
+      for (const part of slot.slice(1).split('/')) value = value[part];
+      return { source, slot: `/0${slot}`, image: `${value.repository}:${value.tag}` };
+    });
+    const report = await evaluateRows(rows);
+    assert.deepEqual(report.dependencies.map((row) => row.slot).sort(), rows.map((row) => row.slot).sort());
+    assert.ok(report.dependencies.every((row) => row.managers.includes('helm-values')));
+    assert.equal(report.mode, 'dry-run');
+  }
+});
+
+test('actual native Kustomize renders prove canonical overrides for inherited bootstrap images', async () => {
+  const { evaluateRows } = await import('./renovate-image-ownership.mjs');
+  const repository = 'harbor.stinkyboi.com/homelab/homelab-deluge-vpn';
+  const image = `${repository}:staged`;
+  for (const [directory, resource, slots] of [
+    ['clusters/homelab/apps/deluge/active-active', 'gateways.yaml', [
+      '/0/items/0/spec/template/spec/containers/0', '/0/items/1/spec/template/spec/containers/0']],
+    ['clusters/homelab/apps/deluge/active-active/canary', 'deployment.yaml', [
+      '/0/spec/template/spec/containers/0', '/0/spec/template/spec/containers/1',
+      '/0/spec/template/spec/initContainers/0']],
+  ]) {
+    const rows = slots.map((slot) => ({ source: `${directory}/${resource}`, slot, image }));
+    const owner = { source: `${directory}/kustomization.yaml`, slot: '/0/images/0', image };
+    const report = await evaluateRows([...rows, owner]);
+    assert.equal(report.overrides.length, rows.length, directory);
+    assert.ok(report.overrides.every((proof) => proof.owner_source === owner.source &&
+      proof.owner_slot === owner.slot && proof.proof === 'native-kustomize-render-roundtrip'));
+    // Literal gateway A also has an ineffective bootstrap Renovate writer;
+    // inherited gateway B and anchored canary images do not gain a raw writer.
+    assert.equal(report.dependencies.filter((row) => row.source === rows[0].source).length,
+      resource === 'gateways.yaml' ? 1 : 0);
+  }
+});
+
+test('an excluded override writer cannot lend ownership to its bootstrap aliases', async () => {
+  const { evaluateRows, config: inventoryConfig } = await import('./renovate-image-ownership.mjs');
+  const { mergeChildConfig } = await moduleAt('config/utils.js');
+  const directory = 'clusters/homelab/apps/deluge/active-active/canary';
+  const image = 'harbor.stinkyboi.com/homelab/homelab-deluge-vpn:staged';
+  const rows = [
+    { source: `${directory}/deployment.yaml`, slot: '/0/spec/template/spec/containers/0', image },
+    { source: `${directory}/kustomization.yaml`, slot: '/0/images/0', image },
+  ];
+  const report = await evaluateRows(rows, mergeChildConfig(inventoryConfig, { packageRules: [{
+    matchManagers: ['kustomize'], enabled: false,
+  }] }));
+  assert.deepEqual(report.overrides, []);
+  assert.deepEqual(report.dependencies, []);
+});
+
+test('GHCR lookup routes use only the exact Harbor proxy repositories', async () => fixture(async () => {
+  const { getRegistryRepository } = await moduleAt('modules/datasource/docker/common.js');
+  const packages = [
+    ['dockerfile', 'builds/nofx/Dockerfile.backend', 'nofxaios/nofx/nofx-backend', 1],
+    ['dockerfile', 'builds/nofx/Dockerfile.frontend', 'nofxaios/nofx/nofx-frontend', 1],
+    ['kubernetes', 'clusters/homelab/apps/harbor/signing-job.yaml', 'sigstore/cosign/cosign', 3],
+    ['kubernetes', 'clusters/homelab/platform/multus/multus.yaml', 'k8snetworkplumbingwg/multus-cni', 2],
+  ];
+  for (const [manager, packageFile, repository, references] of packages) {
+    const content = await fs.readFile(packageFile, 'utf8');
+    const packageName = `ghcr.io/${repository}`;
+    const extracted = await extractPackageFile(manager, content, packageFile, config[manager] ?? {});
+    const matches = extracted.deps.filter((dep) => dep.depName === packageName);
+    assert.equal(matches.length, references, packageFile);
+    for (const dependency of matches) {
+      const resolved = await policy({ ...dependency, manager, packageFile });
+      assert.equal(resolved.enabled, true, packageFile);
+      assert.equal(resolved.depName, packageName);
+      assert.equal(resolved.pinDigests, true);
+      const destination = getRegistryRepository(resolved.packageName,
+        resolved.registryUrls?.[0] ?? 'https://index.docker.io');
+      assert.deepEqual(destination, {
+        registryHost: 'https://harbor.stinkyboi.com:5443',
+        dockerRepository: `proxy-ghcr/${repository}`,
+      });
+      const unrelated = await policy({ ...dependency, manager, packageFile: 'unrelated/example.yaml' });
+      assert.equal(unrelated.packageName ?? unrelated.depName, packageName);
+
+      const newDigest = `sha256:${'1'.repeat(64)}`;
+      const depIndex = extracted.deps.indexOf(dependency);
+      const updated = await doAutoReplace({ ...extracted, ...resolved, depIndex,
+        newValue: dependency.currentValue, newDigest }, content, false);
+      assert.notEqual(updated, content, packageFile);
+      const after = await extractPackageFile(manager, updated, packageFile, config[manager] ?? {});
+      assert.equal(after.deps[depIndex].depName, packageName);
+      assert.equal(after.deps[depIndex].currentDigest, newDigest);
+    }
+  }
+}));

@@ -245,9 +245,39 @@ class HarborRenderPrerequisites(unittest.TestCase):
         resources.append(workload("StatefulSet", name="harbor-redis", pod=pod))
         pod = CHECK.pod_spec(resources[-1])
 
+        portal_image = (
+            "harbor.stinkyboi.com/proxy-dockerhub/goharbor/harbor-portal:v2.15.2"
+            "@sha256:b811b67f7a7f6f1614e4bdf7478b207d13e8aa3f815ff6ad84f216a5098d213d"
+        )
+        resources.append(workload(name="harbor-portal", wave=0, pod={
+            "serviceAccountName": "harbor-portal", "automountServiceAccountToken": False,
+            "containers": [{"name": "portal", "image": portal_image,
+                            "imagePullPolicy": "IfNotPresent"}],
+        }))
+
         def errors():
             return CHECK.proxy_pull_errors(resources)
 
+        self.assertEqual(errors(), [])
+        portal = next(CHECK.pod_spec(resource) for resource in resources
+                      if resource["kind"] == "Deployment" and resource["metadata"]["name"] == "harbor-portal")
+        portal_account = next(resource for resource in resources
+                              if resource["kind"] == "ServiceAccount"
+                              and resource["metadata"]["name"] == "harbor-portal")
+        for update in (
+            {"image": portal_image.replace("proxy-dockerhub", "mirror")},
+            {"imagePullPolicy": "Always"},
+        ):
+            original = dict(portal["containers"][0])
+            portal["containers"][0].update(update)
+            self.assertTrue(errors())
+            portal["containers"][0] = original
+        portal["serviceAccountName"] = "harbor"
+        self.assertTrue(errors())
+        portal["serviceAccountName"] = "harbor-portal"
+        portal_account["automountServiceAccountToken"] = True
+        self.assertTrue(errors())
+        portal_account["automountServiceAccountToken"] = False
         self.assertEqual(errors(), [])
         for resource in (r for r in resources if r["kind"] in {"Job", "CronJob", "Deployment"}):
             spec = CHECK.pod_spec(resource)

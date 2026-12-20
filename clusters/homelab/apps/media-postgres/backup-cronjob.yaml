@@ -47,6 +47,7 @@ spec:
         metadata:
           labels:
             app.kubernetes.io/name: media-postgres-backup
+            istio.io/dataplane-mode: ambient
             app.kubernetes.io/part-of: homelab-media
         spec:
           nodeSelector:

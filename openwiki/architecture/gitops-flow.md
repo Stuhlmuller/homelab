@@ -128,6 +128,16 @@ the canonical private API with the same reviewed Terragrunt unit, saved plan,
 policy check, and remote state.
 
 Renovate owns unenrolled workload image updates through reviewed pull requests.
+Use the [maintained-source ownership report](../../docs/argocd-image-updater.md#enroll-a-workload)
+to distinguish native runtime enrollment from Renovate dry runs, review-only
+writers, held templates and unestablished owners before handing off image
+updates. Automatic Renovate writing requires exact native slot extraction and
+resolved `automerge: true`. The report retains
+init/job references and keeps custom release/bundle adoption unproven; a
+publication receipt or digest lookup does not establish an automatic owner.
+Maintained Kustomize overrides include original `name` with `newTag`/`digest`,
+including both staged Deluge active-active overlays. Harbor membership requires
+the exact parsed registry, never a matching substring in another image ref.
 For non-image Nix and HCL OCI Helm inputs, Renovate keeps version/lock ownership
 with scoped rules that avoid unsupported digest insertion. Nix retains native
 lock-file maintenance and revision/NAR integrity; Helm retains exact chart
@@ -201,6 +211,12 @@ uses protected Terragrunt registration, Argo CD and private DNS/Traefik.
 
 ## Tailscale ingress foundation
 
+The [platform project](../../clusters/homelab/argocd/self-management/appproject.yaml)
+admits the named `homelab-ci-api` ProxyGroup so the CI API proxy can run
+independently of operator restarts. The [project boundary check](../../docs/argocd-app-onboarding.md#project-boundaries)
+verifies the name restriction. Registration, Service approval and CI endpoint
+migration remain separate changes.
+
 The administrator-owned `operator/tailscale-access` unit manages the full
 policy, DNS, settings and contacts in encrypted state. A private administrator
 OAuth client authenticates the provider. The SSM-backed Kubernetes operator
@@ -208,8 +224,9 @@ client has separate runtime scopes.
 
 Trusted Terragrunt plans and production jobs that use the Tailscale Action
 enroll with their own environment's `TS_OIDC_CLIENT_ID`, audience and CI tag.
-[Harbor Mirror](../../docs/harbor-tailscale-production.md) uses the signed
-production `TAILSCALE_AUTH_KEY`. Terraform still declares plan, apply and
+[Harbor Mirror](../../docs/harbor-tailscale-production.md) uses the production
+GitHub OIDC identity and shared apply tag. Its verifier does not configure a
+kubeconfig or call the Kubernetes API. Terraform still declares plan, apply and
 Cordium auth-key resources with a reviewed generation and 90-day expiry. The
 plan and Cordium static keys have no current hosted workflow consumer. Follow the
 [CI credential contract](../../docs/secrets-aws-ssm.md#tailscale-ci-credentials)
@@ -258,6 +275,69 @@ the retained native Services or their credentials.
 
 See [Argo CD Bootstrap](../runbooks/argocd-bootstrap.md), [Argo CD App Onboarding](../runbooks/argocd-app-onboarding.md), and
 [Validation](../runbooks/validation.md) for the OpenWiki runbook summaries.
+
+## Controller, cache and updater traffic
+
+[Self-management policies](../../clusters/homelab/argocd/self-management/cilium-core-policy.yaml)
+select the application, ApplicationSet and notifications controllers, Redis
+and Image Updater, plus the API server, Dex and Repo Server. Install
+Cilium and its CRDs before reconciling these rules. The identity grants
+precede the deny baseline. The controller calls the Kubernetes API, Repo
+Server and Redis. Prometheus reads its metrics. Redis accepts only the two
+Argo servers and the application controller. Image Updater reads Harbor via
+[private Traefik](../../clusters/homelab/apps/traefik/image-updater-ingress.yaml)
+and writes runtime parameters through the Kubernetes API. It needs no
+direct upstream registry or Git write access for these applications.
+
+The Argo CD chart runs a short-lived Redis secret initializer before install
+and upgrade. Its dedicated Job identity can reach the Kubernetes API on TCP
+6443. Verify the exact policy before bootstrap recovery or upgrade when
+workload default-deny is active. For recovery with Argo CD unavailable,
+restore the reviewed Cilium policy through the authenticated LAN API before
+running Helm. Check the Helm hook result and Redis health during the planned
+operation. Leave the existing Redis Secret in place during qualification.
+
+The API server accepts the two ingress gateways and local health checks on
+8080, and Prometheus on 8083. It uses DNS, the Kubernetes API, Redis, Repo
+Server and the Dex HTTP endpoint. Dex can resolve names through CoreDNS
+and reach only the Kubernetes API and the configured Entra issuer over HTTPS.
+The DNS wildcard lets the Cilium proxy learn answers. It grants no separate
+HTTPS access. Repo Server accepts rendering calls from the API server and
+application controllers. Prometheus and local health checks use 8084.
+
+Repo Server's egress rules cover CoreDNS, Argo CD Redis, HTTPS to the
+declared Git host, and the private Traefik HTTPS endpoint used by Harbor.
+Keep Cilium in audit mode while sources still use direct upstream chart
+repositories. Before enforcement, migrate those sources to verified
+[Harbor packages](../../docs/harbor-image-mirroring.md#helm-charts) and
+check the matching [Traefik ingress grant](../../clusters/homelab/apps/traefik/repo-server-ingress.yaml).
+The grant matches the Repo Server service account and pod labels on TCP 8443.
+It does not restrict HTTP paths or TLS hostnames on that shared listener.
+Sync this grant before the Repo Server policy. Verify Harbor resolves to the
+private Service, TLS validates, and the registry challenges anonymous requests. Confirm repository access and fresh
+Git and chart renders over the new paths, including self-management and an
+authenticated Harbor chart fetch. Confirm chart downloads stay on the private
+registry route and check for residual audit verdicts.
+
+Hold self-management sync before merging a grouped release. Sync one grant
+at a time and check the private API version, Dex discovery, a fresh application
+render and both metrics targets. Confirm the residual diff before resuming
+automatic sync. If a check fails, keep the remaining resources held and
+restore the previous grant through a reviewed revert using LAN access.
+
+The [canary ApplicationSet](../../clusters/homelab/apps/argocd-image-updater/canary-enrollment.yaml)
+uses a static list. Notifications has no delivery service or subscription.
+Both controllers need only the Kubernetes API on TCP 6443. Allow the
+specific new peers before adding a Git or SCM generator, a webhook,
+a notification template that reads Repo Server, or a delivery service.
+Verify the list still generates the canary and check both controllers for
+failed watches after each change.
+
+Check both controller replicas, cache connections, metrics scrapes, a fresh
+comparison and a complete updater poll before enforcement. Keep LAN API
+access for recovery. If reconciliation fails, revert this policy set through
+Git. If Argo cannot apply the revert, restore the reviewed baseline locally
+and check that automatic reconciliation resumes.
 
 ## Registration Pattern
 
@@ -370,6 +450,22 @@ may delete only that registration, and an existing Application must have the
 Argo CD cascading-deletion finalizer. The dispatch leaves the full-apply
 checkpoint in place.
 
+### Retired units in a reused checkout
+
+Terragrunt can leave a generated unit on disk after its declaration is
+removed. A later plan can propose recreating the retired Application.
+The [shared generation check](../../scripts/ci/terragrunt-filter-base.sh)
+compares live unit paths against the current stack declarations before
+plan or apply. It never removes files or changes state.
+
+If the check reports an undeclared unit, compare its path with the
+reviewed stack and the retirement record. Inspect for local work and
+saved plans. Move only verified stale generated output to a private
+directory outside the checkout. Leave the backend and application data
+untouched. Use a clean checkout if ownership is unclear. Rerun the
+[declared validation and plan](../../docs/validation-runbook.md) and
+confirm the retired Application is absent from proposed creates.
+
 ## CI unit selection
 
 Both pipelines use [affected-unit discovery](../../scripts/ci/terragrunt-affected-units.py).
@@ -408,3 +504,10 @@ checks; runtime digest changes remain reviewed GitOps changes. Upstream image re
 The [Talos mirror rollout](../../docs/harbor-image-mirroring.md) redirects node pulls
 after publication; its recovery patch restores upstream transport. Publish new
 catalog digests before merging their consuming image or chart changes.
+
+Before redirecting node pulls, collect a private bootstrap image report
+from each active Talos configuration. The [offline cache verifier](../../scripts/talos-harbor-mirrors.py)
+checks the cluster API endpoint and requires one report per node with the
+expected role. Only the sole control plane can omit its hostname. Verify
+the image bytes against independent digests and rehearse recovery with
+Harbor unavailable before changing node registry routes.

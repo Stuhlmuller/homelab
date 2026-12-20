@@ -108,8 +108,8 @@ nix develop --command python3 -I scripts/ci/n8n-github-webhooks-test.py
 ## Cutover order
 
 1. Keep working operator access. Before changing Harbor DNS, verify the merged
-   Traefik registry policies allow the four exact LAN, four `cni0` bridge and
-   four `flannel.1` overlay addresses on port 9443. Host-to-ClusterIP SNAT can
+   Traefik registry policies allow the four exact LAN, four `cni0` bridge,
+   four `flannel.1` and four `cilium_host` addresses on port 9443. Host-to-ClusterIP SNAT can
    select a bridge source locally or an overlay source across nodes. Wait for
    Argo convergence, then use the reviewed Talos host-only helper, workers first,
    and prove uncached image pulls from every node. Do not advance the remaining
@@ -226,6 +226,54 @@ GitOps convergence, repeat the worker-first
 successful pull with registry manifest/blob requests from the matching node's
 LAN, bridge or overlay address. A policy rejection requires the declared
 host-only rollback; do not change DNS or advance to the next node.
+
+## Node pulls during Cilium migration
+
+A remote kubelet can reach the registry listener with a Cilium node
+identity even when its source matches an existing /32. Cilium
+[CIDR policy](https://docs.cilium.io/en/stable/security/policy/layer3/)
+does not select these identities. The [node rule](registry-node-ingress.yaml)
+allows local and remote hosts only to the Traefik registry listener on
+TCP 9443. This includes host-network processes. Keep Istio's exact source
+addresses and Harbor authentication in place. No Pod subnet is required.
+
+For a same-node backend, Istio can rewrite host traffic to
+`169.254.7.127`. Cilium then evaluates a CIDR identity instead of the
+host identity. Allow this single address on TCP 9443. The address identifies
+the local host path, so Harbor must still authenticate the pull.
+
+Hold Traefik sync and compare the rendered change. Sync only
+`traefik-registry-node` without pruning. Check both destination agents for
+ingress verdicts during cold and repeat pulls through the registry Service.
+Check both a remote node identity and the local rewritten address. A retry
+can select another replica and mask a broken path. Reject a test with
+registry timeouts even if the Pod eventually starts. Require a matching image digest on each node and no
+new ztunnel rejections. Check the ordinary Pod denial separately. If the
+policy admits unintended peers, keep sync held, revert the affected rule
+and verify the previous policy before replacing any Pods. Use manual
+recovery if a node cannot pull.
+
+When Traefik runs on Cilium, the host registry connection can arrive from
+`cilium_host` even for a remote endpoint. A healthy private web listener does
+not prove this path. Compare the four addresses below with both registry
+rules before moving Traefik, after node replacement or IPAM changes, and
+before scheduling new pulls.
+
+```sh
+kubectl get ciliumnodes -o json | jq -r '
+  .items[] | .metadata.name as $node | .spec.addresses[]
+  | select(.type == "CiliumInternalIP") | [$node, .ip] | @tsv'
+talosctl -n <node-ip> get addresses | grep cilium_host
+```
+
+Require one matching IPv4 address per node and no overlap with Pod IPs.
+If an address changes, stop the rollout and replace the stale /32 through
+review in both policies and the boundary test before the old IP can be
+reused. Retain the Flannel sources only while Flannel remains a recovery
+path. Never grant a Pod subnet. After Argo sync, verify actual Harbor pulls
+on each node and check the destination ztunnel for rejections on TCP 9443.
+If the change regresses pulls, restore the last working Traefik network
+path before reverting its matching source rules.
 
 ## Observed node readiness interruption
 

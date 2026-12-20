@@ -280,7 +280,99 @@ def survival_findings(pods, services, slices):
     return findings
 
 
-def check_first_worker(sha):
+def target_impact(pods, services, slices, node=CHECK_WORKER):
+    """List workload and Service references currently tied to the maintenance node."""
+    active = [pod for pod in pods if pod["spec"].get("nodeName") == node
+              and pod.get("status", {}).get("phase") not in {"Succeeded", "Failed"}]
+    by_uid = {pod["metadata"].get("uid"): pod for pod in active if pod["metadata"].get("uid")}
+    affected_services = set()
+    for service in services:
+        meta, spec = service["metadata"], service["spec"]
+        selector = spec.get("selector") or {}
+        if selector and any(pod["metadata"].get("namespace") == meta["namespace"]
+               and selector.items() <= pod["metadata"].get("labels", {}).items() for pod in active):
+            affected_services.add((meta["namespace"], meta["name"]))
+    for group in slices:
+        meta = group.get("metadata", {})
+        if any(endpoint.get("targetRef", {}).get("kind") == "Pod"
+               and endpoint.get("targetRef", {}).get("uid") in by_uid
+               for endpoint in group.get("endpoints") or []):
+            name = meta.get("labels", {}).get("kubernetes.io/service-name")
+            if name:
+                affected_services.add((meta.get("namespace", "default"), name))
+    pod_names = sorted(f"{pod['metadata']['namespace']}/{pod['metadata']['name']}" for pod in active)
+    service_names = sorted(f"{namespace}/{name}" for namespace, name in affected_services)
+    return pod_names, service_names
+
+
+def downtime_findings(pods, pvcs, pvs, node=CHECK_WORKER):
+    """Reject termination, active Job, or unretained/unbound target workload state."""
+    findings = []
+    active = [pod for pod in pods if pod["spec"].get("nodeName") == node
+              and pod.get("status", {}).get("phase") not in {"Succeeded", "Failed"}]
+    claims = set()
+    for pod in active:
+        meta = pod["metadata"]
+        name = f"{meta['namespace']}/{meta['name']}"
+        if meta.get("deletionTimestamp"):
+            findings.append(f"Pod {name} is already terminating on {node}")
+        if any(ref.get("controller") is True and ref.get("kind") == "Job"
+               for ref in meta.get("ownerReferences", [])):
+            findings.append(f"Active batch Job Pod {name} is running on {node}")
+        for volume in pod.get("spec", {}).get("volumes", []):
+            claim_name = volume.get("persistentVolumeClaim", {}).get("claimName")
+            if claim_name:
+                claims.add((meta["namespace"], claim_name))
+
+    pv_by_name = {pv.get("metadata", {}).get("name"): pv for pv in pvs}
+    pvc_by_key = {(pvc.get("metadata", {}).get("namespace"), pvc.get("metadata", {}).get("name")): pvc
+                  for pvc in pvcs}
+    for namespace, claim_name in sorted(claims):
+        key = f"{namespace}/{claim_name}"
+        pvc = pvc_by_key.get((namespace, claim_name))
+        if not pvc:
+            findings.append(f"Target Pod references missing PVC {key}")
+            continue
+        if pvc.get("status", {}).get("phase") != "Bound":
+            findings.append(f"Target PVC {key} is not Bound")
+        if pvc.get("metadata", {}).get("deletionTimestamp"):
+            findings.append(f"Target PVC {key} is already terminating")
+        volume_name = pvc.get("spec", {}).get("volumeName")
+        pv = pv_by_name.get(volume_name)
+        if not volume_name or not pv:
+            findings.append(f"Target PVC {key} has no matching PersistentVolume")
+            continue
+        pv_meta, pv_spec = pv.get("metadata", {}), pv.get("spec", {})
+        claim_ref = pv_spec.get("claimRef", {})
+        if (pv.get("status", {}).get("phase") != "Bound"
+                or pv_meta.get("deletionTimestamp")
+                or not pvc.get("metadata", {}).get("uid")
+                or claim_ref.get("namespace") != namespace
+                or claim_ref.get("name") != claim_name
+                or claim_ref.get("uid") != pvc.get("metadata", {}).get("uid")):
+            findings.append(f"Target PVC {key} does not have a matching Bound PersistentVolume claim reference")
+        if pv_spec.get("persistentVolumeReclaimPolicy") != "Retain":
+            findings.append(f"Target PVC {key} PersistentVolume {pv_meta.get('name')} reclaim policy is not Retain")
+    return findings, claims
+
+
+def claim_consumers(pods, claims):
+    """Report every Pod mounting a target PVC, including off-node consumers."""
+    consumers = {claim: set() for claim in claims}
+    for pod in pods:
+        meta = pod["metadata"]
+        if pod.get("status", {}).get("phase") in {"Succeeded", "Failed"}:
+            continue
+        location = f"{meta['namespace']}/{meta['name']}@{pod['spec'].get('nodeName') or 'unassigned'}"
+        for volume in pod.get("spec", {}).get("volumes", []):
+            claim_name = volume.get("persistentVolumeClaim", {}).get("claimName")
+            claim = (meta["namespace"], claim_name)
+            if claim in consumers:
+                consumers[claim].add(location)
+    return consumers
+
+
+def check_first_worker(sha, allow_downtime=False):
     # This branch only reads Kubernetes state and asks the server to dry-run drain.
     if run("git", "-C", str(ROOT), "rev-parse", "HEAD") != sha:
         raise ValueError("Local readiness requires the exact main checkout")
@@ -296,30 +388,55 @@ def check_first_worker(sha):
     hold = runpy.run_path(str(ROOT / "scripts/cilium-cutover-check.py"))["verify_agentbox_hold"]
     hold(pods, complete("ciliumendpoints", "-A"), complete(
         "resourcequota,statefulset,deployment,validatingadmissionpolicy,validatingadmissionpolicybinding", "-A"))
-    findings = survival_findings(pods, complete("services", "-A"), complete("endpointslices", "-A"))
-    try:
-        kube("drain", CHECK_WORKER, "--ignore-daemonsets", "--delete-emptydir-data", "--timeout=60s",
-             "--dry-run=server", timeout=70)
-    except subprocess.SubprocessError:
-        findings.append(f"Server-side drain dry-run failed for {CHECK_WORKER}; inspect private command output")
+    services, slices = complete("services", "-A"), complete("endpointslices", "-A")
+    if allow_downtime:
+        findings, claims = downtime_findings(pods, complete("persistentvolumeclaims", "-A"),
+                                             complete("persistentvolumes"))
+        affected_pods, affected_services = target_impact(pods, services, slices)
+        consumers = claim_consumers(pods, claims)
+        claim_summary = "; ".join(
+            f"{namespace}/{claim}: {', '.join(sorted(consumers[(namespace, claim)])) or 'no live Pod references'}"
+            for namespace, claim in sorted(claims)) or "none"
+        print(f"Downtime impact on {CHECK_WORKER}: Pods={', '.join(affected_pods) or 'none'}; "
+              f"Services={', '.join(affected_services) or 'none'}; PVC consumers={claim_summary}. "
+              "Confirm writer scope and recovery with the operator; "
+              "this inventory does not prove exclusive writers or safe detach.")
+    else:
+        findings = survival_findings(pods, services, slices)
+        try:
+            kube("drain", CHECK_WORKER, "--ignore-daemonsets", "--delete-emptydir-data", "--timeout=60s",
+                 "--dry-run=server", timeout=70)
+        except subprocess.SubprocessError:
+            findings.append(f"Server-side drain dry-run failed for {CHECK_WORKER}; inspect private command output")
     check_main(sha)
     if findings:
         raise ValueError("\n".join(findings))
-    print(f"Read-only snapshot readiness passed for {CHECK_WORKER}; server drain dry-run passed. "
-          "No changes made. Direct LAN recovery, capacity, backups, traffic and rollback still need live acceptance.")
+    if allow_downtime:
+        print(f"Read-only downtime readiness passed for {CHECK_WORKER}; no drain or evictions requested. "
+              "No changes made. Direct LAN recovery, backup, data integrity and rollback still need live acceptance.")
+    else:
+        print(f"Read-only snapshot readiness passed for {CHECK_WORKER}; server drain dry-run passed. "
+              "No changes made. Direct LAN recovery, capacity, backups, traffic and rollback still need live acceptance.")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--expected-sha", required=True)
     parser.add_argument("--check", action="store_true", help="read-only local readiness for zimaboard-0; never evacuates")
+    parser.add_argument("--allow-downtime", action="store_true",
+                        help="allow service impact in the read-only local check; never drains or evicts")
     args = parser.parse_args()
     sha = args.expected_sha
     if not re.fullmatch(r"[0-9a-f]{40}", sha):
         parser.error("--expected-sha must be a full lowercase commit SHA")
+    if args.allow_downtime and not args.check:
+        parser.error("--allow-downtime is valid only with --check")
     if args.check:
         try:
-            check_first_worker(sha)
+            if args.allow_downtime:
+                check_first_worker(sha, allow_downtime=True)
+            else:
+                check_first_worker(sha)
         except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
             raise SystemExit(f"First-worker readiness blocked: {error}") from None
         return

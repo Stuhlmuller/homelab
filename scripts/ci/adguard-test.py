@@ -84,6 +84,7 @@ class AdGuardManifestTests(unittest.TestCase):
 
     def test_dns_only_tailnet_service_and_private_admin(self):
         dns = self.resource("Service", "adguard-dns")
+        self.assertEqual(dns["metadata"]["labels"]["tailscale.com/proxy-class"], "adguard-dns")
         self.assertEqual(dns["spec"]["type"], "LoadBalancer")
         self.assertIs(dns["spec"].get("allocateLoadBalancerNodePorts"), False)
         self.assertEqual(dns["spec"]["loadBalancerClass"], "tailscale")
@@ -96,6 +97,94 @@ class AdGuardManifestTests(unittest.TestCase):
         self.assertEqual([p["port"] for p in admin["spec"]["ports"]], [3000])
         self.assertFalse(any(d["kind"] in ("Ingress", "Namespace") for d in self.docs))
         self.assertFalse(any("funnel" in json.dumps(d).lower() for d in self.docs))
+
+    def test_private_dns_peer_chain(self):
+        private = ROOT / "clusters/homelab/platform/tailnet-dns"
+        rendered = subprocess.check_output(["kubectl", "kustomize", str(private)])
+        gateway = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+        account = self.resource("ServiceAccount", "adguard")
+        self.assertFalse(account["automountServiceAccountToken"])
+        pod = self.resource("Deployment", "adguard")["spec"]["template"]["spec"]
+        self.assertEqual(pod["serviceAccountName"], account["metadata"]["name"])
+        name = "app.kubernetes.io/name"
+        instance = "app.kubernetes.io/instance"
+        ns = "k8s:io.kubernetes.pod.namespace"
+        sa = "io.cilium.k8s.policy.serviceaccount"
+
+        def endpoint(namespace, service_account, labels):
+            return {"matchLabels": {ns: namespace, sa: service_account,
+                                    **{"k8s:" + key: value for key, value in labels.items()}}}
+
+        def policy(docs, namespace, resource, labels):
+            policies = [doc for doc in docs if doc["kind"] in ("NetworkPolicy", "CiliumNetworkPolicy")]
+            self.assertEqual(len(policies), 2)
+            for doc in policies:
+                self.assertEqual((doc["metadata"]["namespace"], doc["metadata"]["name"]), (namespace, resource))
+            specs = {doc["kind"]: doc["spec"] for doc in policies}
+            self.assertEqual(specs["NetworkPolicy"], {
+                "podSelector": {"matchLabels": labels}, "policyTypes": ["Ingress", "Egress"],
+            })
+            return specs["CiliumNetworkPolicy"]
+
+        def ports(*numbers):
+            return [{"ports": [{"port": str(number), "protocol": protocol}
+                               for number in numbers
+                               for protocol in (("UDP", "TCP") if number in (53, 1053) else ("TCP",))]}]
+
+        def proxies(namespace, service, port):
+            selector = endpoint("tailscale", "proxies", {
+                "tailscale.com/managed": "true", "tailscale.com/parent-resource-ns": namespace,
+                "tailscale.com/parent-resource-type": "svc",
+            })
+            selector["matchExpressions"] = [{"key": "k8s:tailscale.com/parent-resource",
+                                              "operator": "In", "values": [service, service + "-secondary"]}]
+            return {"fromEndpoints": [selector], "toPorts": ports(port)}
+
+        ad_labels = {name: "adguard"}
+        gw_labels = {instance: "tailnet-dns", name: "k8s-gateway"}
+        ad = endpoint("automation", "adguard", ad_labels)
+        gw = endpoint("tailnet-dns", "tailnet-dns-k8s-gateway", gw_labels)
+        secondary, = [doc for doc in gateway if doc["kind"] == "Service"]
+        self.assertEqual(secondary["spec"]["selector"], gw_labels)
+        self.assertCountEqual([(p["port"], p["targetPort"], p["protocol"]) for p in secondary["spec"]["ports"]],
+                              [(53, 1053, "TCP"), (53, 1053, "UDP")])
+        self.assertEqual(policy(gateway, "tailnet-dns", "tailnet-dns", gw_labels), {
+            "endpointSelector": gw,
+            "ingress": [proxies("tailnet-dns", "tailnet-dns", 1053),
+                        {"fromEndpoints": [ad], "toPorts": ports(1053)},
+                        {"fromEntities": ["host"], "toPorts": ports(8080, 8181)}],
+            "egress": [{"toEntities": ["kube-apiserver"], "toPorts": ports(6443)},
+                       {"toEntities": ["host"], "toPorts": ports(53)},
+                       {"toCIDR": ["1.1.1.1/32", "1.0.0.1/32"], "toPorts": ports(53)}],
+        })
+        dns = ports(53)
+        dns[0]["rules"] = {"dns": [{"matchPattern": "*"}]}
+        self.assertEqual(policy(self.docs, "automation", "adguard", ad_labels), {
+            "endpointSelector": ad,
+            "ingress": [proxies("automation", "adguard-dns", 53),
+                        {"fromEndpoints": [endpoint("traefik", "traefik", {name: "traefik"})], "toPorts": ports(3000)},
+                        {"fromEntities": ["host"], "toPorts": [{"ports": [
+                            {"port": "3000", "protocol": "TCP"}, {"port": "53", "protocol": "TCP"}]}]}],
+            "egress": [{"toEndpoints": [endpoint("kube-system", "coredns", {"k8s-app": "kube-dns"})], "toPorts": dns},
+                       {"toEndpoints": [gw], "toPorts": ports(1053)},
+                       {"toCIDR": ["1.1.1.2/32", "1.0.0.2/32"], "toPorts": dns},
+                       {"toFQDNs": [{"matchName": "adguardteam.github.io"}], "toPorts": ports(443)}],
+        })
+
+    def test_secondary_proxy_serves_only_the_same_dns_backend(self):
+        primary = self.resource("Service", "adguard-dns")
+        secondary = self.resource("Service", "adguard-dns-secondary")
+        self.assertEqual(secondary["spec"], primary["spec"])
+        self.assertEqual(secondary["metadata"]["namespace"], "automation")
+        self.assertEqual(secondary["metadata"]["labels"]["tailscale.com/proxy-class"], "adguard-dns")
+        self.assertEqual(secondary["metadata"]["annotations"], {
+            "tailscale.com/hostname": "homelab-adguard-secondary",
+            "tailscale.com/tags": "tag:homelab-ingress",
+        })
+        self.assertEqual(secondary["spec"]["selector"], {"app.kubernetes.io/name": "adguard"})
+        self.assertEqual({(p["protocol"], p["targetPort"]) for p in secondary["spec"]["ports"]},
+                         {("UDP", "dns-udp"), ("TCP", "dns-tcp")})
+        self.assertFalse(any("nodePort" in p for p in secondary["spec"]["ports"]))
 
     def test_retained_storage_and_revision_driven_secret(self):
         pvc = self.resource("PersistentVolumeClaim", "adguard-work")

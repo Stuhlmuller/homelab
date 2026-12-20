@@ -332,7 +332,7 @@ def harbor_pull_secret_errors(resources):
 
 
 def proxy_pull_errors(resources):
-    """Valkey, the exporter, hooks and scheduled jobs use the scoped proxy reader."""
+    """Portal, Valkey, the exporter, hooks and scheduled jobs use the scoped proxy reader."""
     key = DOCKERHUB_READER_NAME
     objects = {identity(item): item for item in resources}
     if len(objects) != len(resources):
@@ -353,6 +353,7 @@ def proxy_pull_errors(resources):
         return ["Harbor requires the scoped Docker Hub proxy reader"]
     errors = []
     for kind, name, account_name, repo in [
+        ("Deployment", "harbor-portal", "harbor-portal", "goharbor/harbor-portal"),
         ("StatefulSet", "harbor-redis", "harbor-valkey", "goharbor/valkey-photon"),
         ("Deployment", "harbor-vulnerability-exporter", "harbor-vulnerability-exporter", "library/python"),
         ("Job", "harbor-bootstrap", "harbor-bootstrap", "library/python"),

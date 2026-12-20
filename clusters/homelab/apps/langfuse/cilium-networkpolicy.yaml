@@ -1,0 +1,179 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: langfuse-postgres
+  namespace: langfuse
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: langfuse
+      app.kubernetes.io/instance: langfuse
+      app.kubernetes.io/component: postgresql
+      io.cilium.k8s.policy.serviceaccount: langfuse-postgres
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: langfuse
+            app.kubernetes.io/name: langfuse
+            app.kubernetes.io/instance: langfuse
+            io.cilium.k8s.policy.serviceaccount: langfuse
+          matchExpressions:
+            - key: app.kubernetes.io/component
+              operator: In
+              values: [web, worker]
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: langfuse-valkey
+  namespace: langfuse
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: langfuse
+      app.kubernetes.io/instance: langfuse
+      app.kubernetes.io/component: valkey
+      io.cilium.k8s.policy.serviceaccount: langfuse-valkey
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: langfuse
+            app.kubernetes.io/name: langfuse
+            app.kubernetes.io/instance: langfuse
+            io.cilium.k8s.policy.serviceaccount: langfuse
+          matchExpressions:
+            - key: app.kubernetes.io/component
+              operator: In
+              values: [web, worker]
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: langfuse-clickhouse
+  namespace: langfuse
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: langfuse
+      app.kubernetes.io/instance: langfuse
+      app.kubernetes.io/component: clickhouse
+      io.cilium.k8s.policy.serviceaccount: langfuse-clickhouse
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: langfuse
+            app.kubernetes.io/name: langfuse
+            app.kubernetes.io/instance: langfuse
+            io.cilium.k8s.policy.serviceaccount: langfuse
+          matchExpressions:
+            - key: app.kubernetes.io/component
+              operator: In
+              values: [web, worker]
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: langfuse-runtime-egress
+  namespace: langfuse
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: langfuse
+      app.kubernetes.io/instance: langfuse
+      io.cilium.k8s.policy.serviceaccount: langfuse
+    matchExpressions:
+      - key: app.kubernetes.io/component
+        operator: In
+        values: [web, worker]
+  enableDefaultDeny:
+    ingress: false
+    egress: true
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            io.cilium.k8s.policy.serviceaccount: coredns
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+          # Learn DNS answers for the bucket. This grants DNS to CoreDNS
+          # only. Connections to resolved addresses still need a separate rule.
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: langfuse
+            app.kubernetes.io/name: langfuse
+            app.kubernetes.io/instance: langfuse
+            app.kubernetes.io/component: postgresql
+            io.cilium.k8s.policy.serviceaccount: langfuse-postgres
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: langfuse
+            app.kubernetes.io/name: langfuse
+            app.kubernetes.io/instance: langfuse
+            app.kubernetes.io/component: valkey
+            io.cilium.k8s.policy.serviceaccount: langfuse-valkey
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: langfuse
+            app.kubernetes.io/name: langfuse
+            app.kubernetes.io/instance: langfuse
+            app.kubernetes.io/component: clickhouse
+            io.cilium.k8s.policy.serviceaccount: langfuse-clickhouse
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}
+    - toFQDNs:
+        - matchName: homelab-langfuse-716182248480-us-west-2.s3.us-west-2.amazonaws.com
+      toPorts:
+        - ports:
+            - {port: "443", protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: langfuse-web
+  namespace: langfuse
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: langfuse
+      app.kubernetes.io/instance: langfuse
+      app.kubernetes.io/component: web
+      io.cilium.k8s.policy.serviceaccount: langfuse
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: ai
+            app.kubernetes.io/name: litellm
+            app.kubernetes.io/instance: litellm
+            io.cilium.k8s.policy.serviceaccount: litellm
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: uptime-kuma
+            app.kubernetes.io/instance: uptime-kuma
+            io.cilium.k8s.policy.serviceaccount: uptime-kuma
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: traefik
+            app.kubernetes.io/name: traefik
+            app.kubernetes.io/instance: traefik
+            io.cilium.k8s.policy.serviceaccount: traefik
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: istio-system
+            app.kubernetes.io/name: istio-ingressgateway
+            app.kubernetes.io/instance: istio-ingressgateway
+            io.cilium.k8s.policy.serviceaccount: istio-ingressgateway
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}

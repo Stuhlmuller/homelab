@@ -1,0 +1,5 @@
+apiVersion: v2
+name: policy-bot
+description: Policy Bot with a digest-gated Deployment
+type: application
+version: 0.1.0

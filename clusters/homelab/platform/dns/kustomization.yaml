@@ -8,3 +8,4 @@ resources:
   - coredns-configmap.yaml
   - coredns-deployment.yaml
   - coredns-service.yaml
+  - networkpolicy.yaml

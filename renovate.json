@@ -10,6 +10,65 @@
   "pinDigests": true,
   "packageRules": [
     {
+      "description": "Read nofxaios/nofx/nofx-backend release metadata through the Harbor GHCR proxy.",
+      "matchManagers": ["dockerfile"],
+      "matchDatasources": ["docker"],
+      "matchFileNames": ["builds/nofx/Dockerfile.backend"],
+      "matchPackageNames": ["ghcr.io/nofxaios/nofx/nofx-backend"],
+      "overridePackageName": "harbor.stinkyboi.com:5443/proxy-ghcr/nofxaios/nofx/nofx-backend"
+    },
+    {
+      "description": "Read nofxaios/nofx/nofx-frontend release metadata through the Harbor GHCR proxy.",
+      "matchManagers": ["dockerfile"],
+      "matchDatasources": ["docker"],
+      "matchFileNames": ["builds/nofx/Dockerfile.frontend"],
+      "matchPackageNames": ["ghcr.io/nofxaios/nofx/nofx-frontend"],
+      "overridePackageName": "harbor.stinkyboi.com:5443/proxy-ghcr/nofxaios/nofx/nofx-frontend"
+    },
+    {
+      "description": "Read sigstore/cosign/cosign release metadata through the Harbor GHCR proxy.",
+      "matchManagers": ["kubernetes"],
+      "matchDatasources": ["docker"],
+      "matchFileNames": ["clusters/homelab/apps/harbor/signing-job.yaml"],
+      "matchPackageNames": ["ghcr.io/sigstore/cosign/cosign"],
+      "overridePackageName": "harbor.stinkyboi.com:5443/proxy-ghcr/sigstore/cosign/cosign"
+    },
+    {
+      "description": "Read k8snetworkplumbingwg/multus-cni release metadata through the Harbor GHCR proxy.",
+      "matchManagers": ["kubernetes"],
+      "matchDatasources": ["docker"],
+      "matchFileNames": ["clusters/homelab/platform/multus/multus.yaml"],
+      "matchPackageNames": ["ghcr.io/k8snetworkplumbingwg/multus-cni"],
+      "overridePackageName": "harbor.stinkyboi.com:5443/proxy-ghcr/k8snetworkplumbingwg/multus-cni"
+    },
+    {
+      "description": "Helm supplies image.ref at runtime. The template prefix has no literal version.",
+      "matchManagers": ["kubernetes"],
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["harbor.stinkyboi.com/proxy-ghcr/gethomepage/homepage"],
+      "matchFileNames": ["clusters/homelab/apps/homepage/templates/deployment.yaml"],
+      "enabled": false
+    },
+    {
+      "description": "Helm supplies image.ref at runtime. The template prefix has no literal version.",
+      "matchManagers": ["kubernetes"],
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["harbor.stinkyboi.com/mirror/docker.io/library/postgres"],
+      "matchFileNames": [
+        "clusters/homelab/apps/kagent/database-chart/templates/backup.yaml",
+        "clusters/homelab/apps/kagent/database-chart/templates/writer.yaml"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "Helm supplies image.ref at runtime. The template prefix has no literal version.",
+      "matchManagers": ["kubernetes"],
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["harbor.stinkyboi.com/mirror/docker.io/valkey/valkey"],
+      "matchFileNames": ["clusters/homelab/apps/immich/valkey-chart/templates/backup.yaml"],
+      "enabled": false
+    },
+    {
       "description": "Image Updater exclusively owns enrolled Chainguard Harbor targets.",
       "matchDatasources": ["docker"],
       "matchPackageNames": [
@@ -40,6 +99,20 @@
       "enabled": false
     },
     {
+      "description": "Argo CD runtime digest ownership",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["harbor.stinkyboi.com/proxy-dockerhub/cloudflare/cloudflared"],
+      "matchFileNames": ["clusters/homelab/apps/public-tunnel/values.yaml"],
+      "enabled": false
+    },
+    {
+      "description": "Argo CD runtime digest ownership",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["harbor.stinkyboi.com/proxy-dockerhub/palantirtechnologies/policy-bot"],
+      "matchFileNames": ["clusters/homelab/apps/policy-bot/values.yaml"],
+      "enabled": false
+    },
+    {
       "description": "Validate Nix toolchain changes on every supported system before merging.",
       "matchManagers": [
         "nix"
@@ -57,6 +130,14 @@
         "/^IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt\\.hcl$/"
       ],
       "pinDigests": false
+    },
+    {
+      "description": "The staged Multus overlay only rewrites the repository. The base manifest owns its version and digest.",
+      "matchManagers": ["kustomize"],
+      "matchDatasources": ["docker"],
+      "matchFileNames": ["clusters/homelab/platform/multus-harbor-staged/kustomization.yaml"],
+      "matchPackageNames": ["harbor.stinkyboi.com/mirror/ghcr.io/k8snetworkplumbingwg/multus-cni"],
+      "enabled": false
     }
   ],
   "lockFileMaintenance": {

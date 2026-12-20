@@ -1,0 +1,17 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: agentbox-storage-policy
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-10"
+spec:
+  description: Cilium policy only for the AgentBox local-path provisioner namespace.
+  sourceRepos:
+    - https://github.com/Stuhlmuller/homelab.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: agentbox-storage
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist:
+    - {group: cilium.io, kind: CiliumNetworkPolicy}

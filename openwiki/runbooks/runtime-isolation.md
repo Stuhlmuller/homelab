@@ -59,13 +59,28 @@ verified:
 Canonical runbook: [`docs/runtime-isolation.md`](../../docs/runtime-isolation.md)
 
 Pod Security, service accounts, Istio authorization, and workload security
-contexts are enforced desired state. Existing `NetworkPolicy` objects remain
-intent-only while Flannel is the sole active CNI and the staged firewall-only
-kube-router Application selects no node.
+contexts are enforced desired state. Cilium replaced Flannel and kube-proxy.
+Check the effective policy mode on every node. Audit verdicts alone do
+not establish isolation.
 Most existing non-privileged namespaces declare baseline Pod Security. The
 unsynced Enterprise foundation declares restricted enforcement for both
 `openclaw-system` and `openclaw-agents`; this is source intent, not live
 namespace acceptance.
+
+The repository-owned `kube-system/image-rewrite` admission webhook runs under its
+own `image-rewrite` ServiceAccount with token automount disabled and no RBAC
+bindings. Its handler reads only the reviewed image catalog and mounted TLS
+files, so it needs no Kubernetes API permissions or outbound connectivity.
+The [webhook policies](../../clusters/homelab/platform/image-policy/image-rewrite.yaml)
+select both replicas. Verify TCP 9443 from the API server or control-plane
+tunnel and local kubelet probes. Check that neither endpoint has egress
+allows. Keep its fail-closed webhook
+and canary namespace selector intact when changing this workload identity.
+The API server posts to `/mutate?timeout=5s`. Match the exact path separately
+from the query. Test a reviewed regular and init image and an unreviewed
+image with server-side Pod dry runs in `image-rewrite-canary`. Require the
+expected digest substitutions and an explicit policy rejection. A webhook
+connection error or HTTP 404 fails the test even when Pod creation is blocked.
 
 ## Declared peer narrowing
 
@@ -78,6 +93,14 @@ on TCP/8001 and TCP/8080. Harbor nginx and Mastodon gateway ingress select
 Traefik Pods and same-namespace Harbor bootstrap Pods. Mastodon's ambient
 namespace requires gateway-origin HBONE TCP/15008 before traffic reaches its
 TCP/3000 and TCP/4000 application ports.
+
+[Policy Bot](../../clusters/homelab/apps/policy-bot/networkpolicy.yaml)
+allows the local kubelet probe on TCP 8080 from `169.254.7.127/32`.
+[Ambient rewrites](https://istio.io/latest/docs/ambient/usage/networkpolicy/)
+node probes before they enter the Pod. Verify a fresh ingress allow verdict
+for this address and port, Pod readiness and the webhook path. Keep strict
+mTLS and application principals unchanged. Recheck the probe source before
+adding IPv6 or changing mesh mode.
 
 The offline peer regression ties these selectors to declared Cloudflared
 origins, gateway routes, ServiceMonitor settings, and the Mastodon namespace

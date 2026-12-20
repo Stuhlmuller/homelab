@@ -1,0 +1,28 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../bulldozer
+  - authorizationpolicy.yaml
+  - identity-and-policy.yaml
+patches:
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: bulldozer
+        namespace: automation
+      spec:
+        template:
+          metadata:
+            labels:
+              istio.io/dataplane-mode: ambient
+          spec:
+            serviceAccountName: bulldozer
+  # Remove the legacy generic HBONE and plaintext grants from this overlay.
+  - patch: |-
+      apiVersion: networking.k8s.io/v1
+      kind: NetworkPolicy
+      metadata:
+        name: bulldozer
+        namespace: automation
+      $patch: delete

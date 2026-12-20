@@ -8,11 +8,69 @@ path restrictions remain in their owning Istio routes. The final ingress rule
 rejects unrecognized hostnames. The OpenWiki viewer retains its direct origin
 configuration and its public DNS remains unpublished.
 
+## Connector and cache policy
+
+Keep both Kubernetes NetworkPolicies as ingress and egress isolation.
+The [Cilium rules](cilium-policy.yaml) allow the connector to contact
+CoreDNS, the Istio gateway over TLS and the two configured HTTP origins
+by namespace, ServiceAccount and workload label. Only the connector
+can call the cache from a Pod. Cache egress stays closed. Both workloads
+use local kubelet probes. Neither is enrolled in ambient mTLS.
+
+For the global IPv4 tunnel, allow only TCP and UDP 7844 to the
+[Cloudflare region addresses](https://developers.cloudflare.com/tunnel/configuration/#firewall-rules).
+Software self-update is disabled. No public HTTPS grant is needed.
+Before changing region or IP family, compare both published sets with
+`dig +short A region1.v2.argotunnel.com` and its region2 equivalent.
+Review any change to the /32 list and its regression test together.
+
+Hold automatic sync before merging. Selectively sync the cache Cilium
+policy before narrowing its Kubernetes policy. Check the empty CAS
+object and blocked status path below. Repeat in that order for the
+connector, verifying both replicas, Fleet health, the cache and webhook
+routing before restoring automatic sync. Check policy counters for
+each origin in use and both tunnel replicas. Cilium audit forwards
+unmatched traffic, so check effective grants separately from reachability.
+On failure stop, restore the previous affected policy from the reviewed
+revision and verify the same paths before reconciling a revert.
+
 ## Bazel cache backend
 
 The cache route points to the `bazel-cache` Service in `public-tunnel`.
 Its password inherits the same managed generator used during the handoff.
 Check the Service, Deployment, and Secret before changing the cache route.
+
+## Harbor Docker Hub reader
+
+The [ExternalSecret](harbor-pull-secret.yaml) projects the existing
+project-only `proxy-dockerhub` reader into this namespace. Its exact parameter,
+name, target, Docker config type, and single-key mapping are allowed by the
+scoped reader rule in [`policy/kubernetes.rego`](../../../../policy/kubernetes.rego).
+
+[Cloudflared](deployment.yaml) uses the reader through `imagePullSecrets`.
+Check that the ExternalSecret is Ready and the generated Secret has type
+`kubernetes.io/dockerconfigjson` without printing its contents. Before a
+rollout, run the intended image with `--version` in a disposable Pod. Use
+the pull reader without mounting it or the tunnel credentials. Compare
+the runtime digest with the reviewed image.
+
+The Deployment keeps two replicas available and allows one surge Pod.
+Check `kubectl -n public-tunnel rollout status deployment/cloudflared`,
+both Pods for readiness and matching runtime digests. Verify the public cache
+serves the empty CAS object and returns 404 for `/status`. If the new
+Pods cannot pull, keep the old connectors serving and repair the reader.
+For a bad release, restore the previous verified image through Harbor.
+
+## Cloudflared image updates
+
+Native Image Updater follows the Docker Hub proxy's `latest` channel. Helm
+renders the connector only after the Application supplies an immutable
+`image.ref` from that repository. The original ConfigMap, credentials,
+network policies and Bazel cache resources retain their identities.
+
+Verify the [runtime digest and rollback path](../../../../docs/argocd-image-updater.md#cloudflared-runtime-updates)
+after a new release. Keep the previous immutable reference privately for
+rollback. Leave the shared cache and ConfigMap in place.
 
 ## Provision tunnel credentials
 
@@ -28,8 +86,11 @@ Provision `cloudflare-tunnel-credentials-json` and `cloudflare-tunnel-id`
 under `/homelab/public-tunnel/` with a credential and matching tunnel UUID
 from the same Cloudflare tunnel. Then register `public-tunnel` through
 the protected `Terragrunt Apply` workflow. External Secrets refreshes the
-pair every five minutes. Verify its Ready condition without displaying
-credential values.
+pair every five minutes. Automatic sync installs the namespace, credentials
+and pull reader. Check their Ready conditions without printing secret data.
+The native updater supplies the first digest. If this stalls, use the
+[manual recovery procedure](../../../../docs/argocd-image-updater.md#cloudflared-runtime-updates)
+with automatic sync and the updater paused.
 
 After reconciliation, require both replicas Ready. Check
 `cloudflared_tunnel_ha_connections` at `/metrics` on each replica and run

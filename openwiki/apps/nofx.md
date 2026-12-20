@@ -3,7 +3,7 @@ type: app
 title: "NOFX"
 description: "NOFX access, Harbor images, cash-spot competition, SQLite persistence, UI request failures, and partial free-model acceptance."
 tags: ["homelab", "navigation"]
-workload_status: active
+workload_status: suspended
 updated: 2026-10-17
 verified:
   - by: openwiki/0.7.0
@@ -22,7 +22,50 @@ generated: { by: "codex", at: "2026-10-19T07:08:11.339Z" }
 
 # NOFX
 
-NOFX is deployed as a homelab trading app at `https://nofx.stinkyboi.com`.
+## Temporary maintenance hold for #2467
+
+The source declares `nofx-backend` and `nofx-frontend` at zero replicas and
+adds `ResourceQuota/nofx-maintenance` with `pods: "0"` to block replacement
+Pods. This reversible hold retains the `nofx-data` PVC, configuration, route,
+Services, identities and authorization policies. The Kuma catalog pauses only
+NOFX's workload and HTTP monitors while retaining their history. These source
+changes prepare a stopped-source backup and capacity release. They do not
+record that the live suspension, capture or restore has occurred.
+
+Before applying the hold, verify zero traders, zero running or paused
+simulations, and no locks, and start a temporary read-only idle capture Pod.
+Read the PVC only after both Deployments have stopped and a separate Pod-create
+probe proves the quota blocks replacements.
+Retain the source PVC and all S3 versions through an isolated restore and
+integrity check. The [NOFX maintenance procedure](../../docs/nofx-private-images.md#temporary-maintenance-suspension-for-2467)
+records stop, capture, acceptance and resume gates.
+
+### Staged Cilium and Istio access
+
+The [staged overlay](../../clusters/homelab/apps/nofx-staged-network/kustomization.yaml)
+replaces the legacy Kubernetes NetworkPolicies in its render and keeps strict
+ambient mTLS, the zero replicas and the Pod quota. The registered Argo source
+remains the base. The overlay grants Traefik and the Istio gateway frontend
+access and preserves Uptime Kuma checks on both components. The frontend
+reaches only CoreDNS and the backend. The backend reaches only CoreDNS,
+LiteLLM and the pinned US OKX REST and historical-data host on TLS port 443.
+The backend uses `ndots: 1` so dotted names reach the exact DNS rules before
+search-domain expansion. Node kubelets handle Harbor image pulls.
+
+Keep the sender grants under their respective Traefik and Istio owners.
+Reconcile one sender at a time before changing the receiver. Verify the
+old additive policies are absent before any client starts. To roll back,
+keep the quota and both replica holds and revert the affected owner in Git.
+
+Qualify both ingress paths, frontend API proxying, Kuma checks, LiteLLM and
+read-only US OKX access before resuming. Check that a different identity and
+an unrelated external host are denied. Other exchange, optional market-data
+and WebSocket endpoints are unqualified. Keep them out of the allowlist until
+the supported paths are confirmed.
+
+### Registered sources and maintenance hold
+
+The private NOFX trading endpoint is `https://nofx.stinkyboi.com`.
 Tailnet DNS answers this name privately, and Traefik routes its HTTPS
 requests. The guarded
 [26-name retirement](../../specs/005-retire-public-app-dns/quickstart.md)
@@ -44,11 +87,9 @@ Traefik and the ingress gateway to reach frontend port 80, the frontend
 identity to reach backend port 8080, and Uptime Kuma to check both ports. One
 selector-scoped strict PeerAuthentication covers both NOFX workloads. The
 [runtime check](../../scripts/ci/nofx-runtime-check.py) rejects default
-identity, broad ports, lost monitors, and missing strict mTLS. These are
-declared rules; [NetworkPolicy enforcement](../../docs/image-egress-hardening.md)
-remains held until the staged firewall-only kube-router canary validates allow
-and deny paths on an isolated live node. No node currently meets that admission
-gate.
+identity, broad ports, lost monitors, and missing strict mTLS. Cilium enforces selected endpoints under its
+[workload policies](../../clusters/homelab/platform/cilium/README.md).
+The Pod quota precludes a live NOFX traffic test during maintenance.
 
 The deployment declares maintained Harbor backend and frontend images derived from
 `github.com/NoFxAiOS/nofx`. The backend stores SQLite data under `/app/data` on
@@ -617,6 +658,16 @@ whole-account futures semantics and cannot reconcile the spot ledger;
 cash-spot images without `0015` lack its entry protection bound.
 Native pending orders require explicit operator review before any rollback.
 One backend execution process is required until a durable execution lease exists.
+
+For a stopped-source copy and independent isolated restore, use the offline
+[backup verifier](../../scripts/nofx-backup-verify.py) after the fresh
+zero-trader, zero-active/paused-backtest, and no-lock checks in the
+[NOFX runbook](../../docs/nofx-private-images.md#verify-a-stopped-source-backup-and-isolated-restore).
+It compares the full `/app/data` tree and modes, checks SQLite integrity and
+`DELETE` journal mode, rejects journals and unsafe filesystem entries, and
+requires exact restored content. It does not make the copy, prove the live
+writer fence, or establish independent retention. Keep the original volume and
+backup after verification.
 
 The leaderboard marks failed/timeout/nonfinite account reads unavailable and
 uses original allocation for owned returns. Previous whole-account equity curves

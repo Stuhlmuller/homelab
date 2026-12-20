@@ -1,0 +1,34 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: harbor-scan-backfill-egress
+  namespace: harbor
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: harbor
+      app.kubernetes.io/component: scan-backfill
+      io.cilium.k8s.policy.serviceaccount: harbor-scan-backfill
+  enableDefaultDeny:
+    egress: true
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+            io.cilium.k8s.policy.serviceaccount: coredns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: harbor
+            app.kubernetes.io/name: harbor
+            app.kubernetes.io/instance: harbor
+            app.kubernetes.io/component: core
+            io.cilium.k8s.policy.serviceaccount: harbor-core
+      toPorts:
+        - ports: [{port: "8080", protocol: TCP}]

@@ -6,9 +6,18 @@ inputs = {
   defaults     = local.shared.argocd_defaults
   dependencies = ["../../external-secrets/argocd", "../../istio/argocd", "../../litellm/argocd"]
   spec = {
+    syncPolicy = {
+      automated = {
+        enabled  = false
+        prune    = false
+        selfHeal = false
+      }
+      retry = { limit = 0 }
+    }
     sources = [
       {
-        repoURL        = "oci://ghcr.io/kagent-dev/kagent/helm/kagent-crds"
+        repoURL        = "harbor.stinkyboi.com/mirror/helm"
+        chart          = "kagent-crds"
         path           = "."
         targetRevision = "0.10.6"
         helm = {
@@ -17,7 +26,8 @@ inputs = {
         }
       },
       {
-        repoURL        = "oci://ghcr.io/kagent-dev/kagent/helm/kagent"
+        repoURL        = "harbor.stinkyboi.com/mirror/helm"
+        chart          = "kagent"
         path           = "."
         targetRevision = "0.10.6"
         helm = {

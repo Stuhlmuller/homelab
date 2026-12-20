@@ -1,0 +1,71 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: nfs-subdir-external-provisioner
+  namespace: storage
+spec:
+  podSelector:
+    matchLabels:
+      app: nfs-subdir-external-provisioner
+      release: nfs-subdir-external-provisioner
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress: []
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: nfs-subdir-external-provisioner-api
+  namespace: storage
+spec:
+  endpointSelector:
+    matchLabels:
+      app: nfs-subdir-external-provisioner
+      release: nfs-subdir-external-provisioner
+      io.cilium.k8s.policy.serviceaccount: nfs-subdir-external-provisioner
+  egress:
+    # The node mounts NFS. The controller watches PVCs and renews leadership
+    # through the API Service, translated to the control plane on TCP 6443.
+    - toEntities: [kube-apiserver]
+      toPorts:
+        - ports:
+            - {port: "6443", protocol: TCP}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  namespace: cordium-storage
+  name: cordium-local-path-helper
+automountServiceAccountToken: false
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: cordium-local-path-provisioner
+  namespace: cordium-storage
+spec:
+  # Close both controller and helper Pods. Only the controller gets a grant.
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: local-path-provisioner
+      app.kubernetes.io/instance: cordium-local-path-provisioner
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress: []
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: cordium-local-path-provisioner-api
+  namespace: cordium-storage
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: local-path-provisioner
+      app.kubernetes.io/instance: cordium-local-path-provisioner
+      io.cilium.k8s.policy.serviceaccount: cordium-local-path-provisioner
+  egress:
+    - toEntities: [kube-apiserver]
+      toPorts:
+        - ports:
+            - {port: "6443", protocol: TCP}

@@ -14,7 +14,16 @@ spec:
         - source:
             principals:
               - cluster.local/ns/monitoring/sa/grafana
+      to:
+        - operation:
+            ports: ["9090"]
+    - from:
+        - source:
+            principals:
               - cluster.local/ns/monitoring/sa/prometheus-kube-prometheus-prometheus
+      to:
+        - operation:
+            ports: ["8080", "9090"]
 ---
 apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy
@@ -32,8 +41,16 @@ spec:
         - source:
             principals:
               - cluster.local/ns/monitoring/sa/grafana
-              - cluster.local/ns/monitoring/sa/prometheus-kube-prometheus-alertmanager
+      to:
+        - operation:
+            ports: ["9093"]
+    - from:
+        - source:
+            principals:
               - cluster.local/ns/monitoring/sa/prometheus-kube-prometheus-prometheus
+      to:
+        - operation:
+            ports: ["9093", "8080"]
 ---
 apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy
@@ -51,6 +68,9 @@ spec:
         - source:
             principals:
               - cluster.local/ns/monitoring/sa/prometheus-kube-prometheus-prometheus
+      to:
+        - operation:
+            ports: ["8080"]
 ---
 apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy
@@ -72,3 +92,16 @@ spec:
     - operation:
         ports:
         - '9090'
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: prometheus-server
+  namespace: monitoring
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: prometheus
+      operator.prometheus.io/name: prometheus-kube-prometheus-prometheus
+  mtls:
+    mode: STRICT

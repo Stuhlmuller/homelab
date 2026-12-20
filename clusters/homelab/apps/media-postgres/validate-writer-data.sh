@@ -9,6 +9,8 @@ fail() {
 
 data_root=/var/lib/postgresql/data
 data="$data_root/pgdata"
+authorization=/run/media-postgres-transfer/expected
+receipt="$data/.writer-transfer"
 
 verify_nfs41_target() {
   # The provisioner names its PV subdirectory media-media-postgres-data-nfs41-pvc-<PVC UID>.
@@ -54,11 +56,12 @@ verify_nfs41_target() {
           !("rw" in flags) || ("ro" in flags) || !("hard" in flags) ||
           soft_mount || ("nolock" in flags) || values["local_lock"] != "none")
         exit 1
+      print uid
     }
   ' "${2:-/proc/mounts}"
 }
 
-verify_nfs41_target "$data_root" || fail 'data path is not one hard NFSv4.1 mount with remote locking'
+pvc_uid="$(verify_nfs41_target "$data_root")" || fail 'data path is not one hard NFSv4.1 mount with remote locking'
 [ ! -L "$data_root" ] || fail 'data mount path is a symlink'
 [ ! -L "$data" ] || fail 'PGDATA is a symlink'
 [ -d "$data" ] || fail 'PGDATA is missing; automatic initialization is disabled'
@@ -80,13 +83,43 @@ for candidate in "$data_root"/pgdata.restoring-*; do
   [ ! -e "$candidate" ] && [ ! -L "$candidate" ] || fail 'an unfinished restore directory needs operator recovery'
 done
 
-control="$(pg_controldata --pgdata="$data")" || fail 'pg_controldata rejected the data directory'
+control="$(pg_controldata --pgdata="$data" 2>&1)" || fail 'pg_controldata rejected the data directory'
 if printf '%s\n' "$control" | grep -q '^WARNING:'; then
   fail 'pg_controldata reported corrupt or unsupported control data'
 fi
-printf '%s\n' "$control" | grep -Eq '^Database system identifier: +[1-9][0-9]*$' ||
-  fail 'PostgreSQL system identifier is missing'
+system_identifier="$(printf '%s\n' "$control" | sed -n 's/^Database system identifier: *\([1-9][0-9]*\)$/\1/p')"
+case "$system_identifier" in
+  ''|*[!0-9]*)
+    fail 'PostgreSQL system identifier is missing or ambiguous' ;;
+esac
 printf '%s\n' "$control" | grep -Eq '^Database cluster state: +[^[:space:]].*$' ||
   fail 'PostgreSQL cluster state is missing'
+
+# Reuse the same authorization for restarts of this accepted copy. An offline
+# transfer or logical restore requires a new operator-authorized transfer ID.
+[ ! -L "${authorization%/*}" ] && [ -f "$authorization" ] && [ ! -L "$authorization" ] ||
+  fail 'operator transfer authorization is missing or unsafe'
+[ -f "$receipt" ] && [ ! -L "$receipt" ] ||
+  fail 'PGDATA transfer receipt is missing or unsafe'
+IFS= read -r transfer_line < "$authorization" ||
+  fail 'operator transfer authorization has no transfer ID'
+case "$transfer_line" in
+  transfer_id=*) transfer_id="${transfer_line#transfer_id=}" ;;
+  *) fail 'operator transfer authorization has no transfer ID' ;;
+esac
+case "$transfer_id" in
+  *[!0-9a-f]*) fail 'operator transfer ID is malformed' ;;
+esac
+[ "${#transfer_id}" -eq 32 ] || fail 'operator transfer ID is malformed'
+
+# Compare exact bytes to reject unknown fields, duplicate keys and partial records.
+transfer_record() {
+  printf 'transfer_id=%s\npvc_uid=%s\nsystem_identifier=%s\n' \
+    "$transfer_id" "$pvc_uid" "$system_identifier"
+}
+transfer_record | cmp -s - "$authorization" ||
+  fail 'operator transfer authorization does not match the mounted PVC and PostgreSQL identity'
+transfer_record | cmp -s - "$receipt" ||
+  fail 'PGDATA transfer receipt does not match the operator authorization'
 
 printf 'validated existing PostgreSQL 14 data on hard NFSv4.1 with remote locking\n'

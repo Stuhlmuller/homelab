@@ -1,0 +1,239 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: coredns
+  namespace: kube-system
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: kube-system
+      k8s:k8s-app: kube-dns
+      io.cilium.k8s.policy.serviceaccount: coredns
+  ingress:
+    # Scope each service account to its own namespace, including paused clients.
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: affine
+            io.cilium.k8s.policy.serviceaccount: affine
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: agentbox-pilot-a
+          matchExpressions:
+            - key: io.cilium.k8s.policy.serviceaccount
+              operator: In
+              values:
+                - agentbox-developer
+                - agentbox-runtime
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: agentbox-pilot-b
+          matchExpressions:
+            - key: io.cilium.k8s.policy.serviceaccount
+              operator: In
+              values:
+                - agentbox-developer
+                - agentbox-runtime
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: ai
+          matchExpressions:
+            - key: io.cilium.k8s.policy.serviceaccount
+              operator: In
+              values:
+                - agentbox-inference
+                - litellm
+                - openclaw
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: argocd
+          matchExpressions:
+            - key: io.cilium.k8s.policy.serviceaccount
+              operator: In
+              values:
+                - argocd-application-controller
+                - argocd-applicationset-controller
+                - argocd-dex-server
+                - argocd-image-updater
+                - argocd-notifications-controller
+                - argocd-repo-server
+                - argocd-server
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: automation
+          matchExpressions:
+            - key: io.cilium.k8s.policy.serviceaccount
+              operator: In
+              values:
+                - adguard
+                - bulldozer
+                - kagent-pr-publisher
+                - n8n
+                - policy-bot
+                - renovate
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: cert-manager
+            io.cilium.k8s.policy.serviceaccount: cert-manager
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: external-secrets
+            io.cilium.k8s.policy.serviceaccount: external-secrets
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: fleet
+          matchExpressions:
+            - key: io.cilium.k8s.policy.serviceaccount
+              operator: In
+              values:
+                - fleet
+                - fleet-backup
+                - fleet-bootstrap
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: harbor
+          matchExpressions:
+            - key: io.cilium.k8s.policy.serviceaccount
+              operator: In
+              values:
+                - harbor
+                - harbor-bootstrap
+                - harbor-core
+                - harbor-core-bootstrap
+                - harbor-exporter
+                - harbor-jobservice
+                - harbor-nginx
+                - harbor-postgres-backup
+                - harbor-registry
+                - harbor-scan-backfill
+                - harbor-trivy
+                - harbor-vulnerability-exporter
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: home-assistant
+            io.cilium.k8s.policy.serviceaccount: home-assistant
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: immich
+          matchExpressions:
+            - key: io.cilium.k8s.policy.serviceaccount
+              operator: In
+              values:
+                - immich
+                - immich-backup
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: istio-system
+          matchExpressions:
+            - key: io.cilium.k8s.policy.serviceaccount
+              operator: In
+              values:
+                - istio-cni
+                - istio-ingressgateway
+                - istiod
+                - ztunnel
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kagent
+          matchExpressions:
+            - key: io.cilium.k8s.policy.serviceaccount
+              operator: In
+              values:
+                - kagent-alert-adapter
+                - kagent-controller
+                - kagent-homelab-assistant
+                - kagent-postgres-backup
+                - kagent-pr-conflict-resolver
+                - kagent-ui
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            io.cilium.k8s.policy.serviceaccount: coredns
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: langfuse
+            io.cilium.k8s.policy.serviceaccount: langfuse
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: mastodon
+          matchExpressions:
+            - key: io.cilium.k8s.policy.serviceaccount
+              operator: In
+              values:
+                - mastodon-migrate
+                - mastodon-owner-bootstrap
+                - mastodon-sidekiq
+                - mastodon-streaming
+                - mastodon-web
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: media
+          matchExpressions:
+            - key: io.cilium.k8s.policy.serviceaccount
+              operator: In
+              values:
+                - bazarr
+                - cleanuparr
+                - deluge
+                - dispatcharr
+                - maintainerr
+                - media-postgres-backup
+                - prowlarr
+                - radarr
+                - sonarr
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+          matchExpressions:
+            - key: io.cilium.k8s.policy.serviceaccount
+              operator: In
+              values:
+                - grafana
+                - homepage
+                - prometheus-kube-prometheus-alertmanager
+                - prometheus-kube-prometheus-prometheus
+                - uptime-kuma
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: nofx
+          matchExpressions:
+            - key: io.cilium.k8s.policy.serviceaccount
+              operator: In
+              values:
+                - nofx
+                - nofx-frontend
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: public-tunnel
+            io.cilium.k8s.policy.serviceaccount: cloudflared
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: sure
+          matchExpressions:
+            - key: io.cilium.k8s.policy.serviceaccount
+              operator: In
+              values:
+                - sure
+                - sure-backup
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: tailscale
+          matchExpressions:
+            - key: io.cilium.k8s.policy.serviceaccount
+              operator: In
+              values:
+                - kube-apiserver-auth-proxy
+                - operator
+                - proxies
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: traefik
+            io.cilium.k8s.policy.serviceaccount: traefik
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: prometheus
+            io.cilium.k8s.policy.serviceaccount: prometheus-kube-prometheus-prometheus
+      toPorts:
+        - ports:
+            - {port: "9153", protocol: TCP}
+    - fromEntities: [host]
+      toPorts:
+        - ports:
+            - {port: "8080", protocol: TCP}
+            - {port: "8181", protocol: TCP}
+  egress:
+    - toEntities: [kube-apiserver]
+      toPorts:
+        - ports:
+            - {port: "6443", protocol: TCP}
+    - toCIDR:
+        - 1.1.1.1/32
+        - 1.0.0.1/32
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}

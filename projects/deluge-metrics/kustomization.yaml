@@ -7,3 +7,4 @@ configMapGenerator:
     files:
       - daemon-metrics.py
       - daemon-status.py
+      - sidecar.py

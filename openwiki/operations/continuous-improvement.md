@@ -83,8 +83,7 @@ organization-policy blocker is tracked below.
 
 ## Open Findings
 
-- **Status:** Open. Independent restore and a supported migration target
-  remain unverified.
+- **Status:** Offline replay and claim handoff verified. Verify single-writer service recovery.
 - **Area:** Prometheus TSDB storage and monitoring continuity.
 - **Evidence:** On 2026-12-14, one Prometheus replica on `zimaboard-0`
   used `nfs-default` with 15-day retention and no remote write. Instant
@@ -95,15 +94,20 @@ organization-policy blocker is tracked below.
   less space. Talos found no spare data device. Acer had 366 GiB free and
   its storage-integrity finding remains open.
 - **Risk:** [Prometheus excludes NFS for TSDB storage](https://prometheus.io/docs/prometheus/latest/storage/#operational-aspects).
-  The live claim can suffer unrecoverable corruption. A copy on the same
-  NAS shares its failure domain.
-- **Next step:** Keep monitoring active and preserve all metrics and the
-  original claim. Verify an independent checkpoint and isolated restore,
-  including replay and historical query checks. Require overlapping
-  collection and alert evaluation before any cutover. Within the existing
-  hardware and without iSCSI, require a verified local target with measured
-  headroom before changing placement or storage. Follow the
-  [NFS runbook](../../docs/storage-nfs.md#backup-coverage),
+  Local XFS ties the writer to one host. Keep an independent backup and
+  preserve the offline NFS source.
+- **Next step:** During the monitoring gap, retain direct LAN access.
+  The recovered S3 archive matched the original capture. Isolated replay
+  preserved 22 blocks and five historical query samples. The operator
+  selected `tsdb-acer` with zero replicas in #2707. Confirm both original
+  claim bindings and no competing writer before starting one replica. After restart, verify the target
+  mount, historical and recent queries, fresh scrapes and rule evaluation.
+  Before new writes, stop a failed target and return to the preserved source
+  only after fencing it. After new writes, keep the target as the source of
+  truth. Stop it, capture and verify it offline, and reconcile divergent
+  history before restoring service. Never run concurrent writers. Follow
+  [the capture and replay procedure](../../docs/application-recovery.md#prometheus-tsdb-chunks),
+  [the retained target runbook](../../docs/storage-nfs.md#prometheus-local-storage-exception),
   [#867](https://github.com/Stuhlmuller/homelab/issues/867), and
   [#2467](https://github.com/Stuhlmuller/homelab/issues/2467).
 

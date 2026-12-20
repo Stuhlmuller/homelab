@@ -3,5 +3,35 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - externalsecret.yaml
+  - harbor-pull-secret.yaml
   - exit-node-connector.yaml
   - ci-rbac.yaml
+  - cilium-networkpolicy.yaml
+patches:
+  - path: relay-egress.patch.yaml
+    target:
+      group: cilium.io
+      version: v2
+      kind: CiliumNetworkPolicy
+      name: tailscale-(operator|ci-api|private-ingress|n8n-webhook|policy-bot-hook|bulldozer-hook|codex-signer|adguard-dns(-secondary)?|tailnet-dns(-secondary)?|exit-node)-internal
+  # The operator's in-process API proxy needs DERP, with no STUN grant.
+  - target:
+      group: cilium.io
+      version: v2
+      kind: CiliumNetworkPolicy
+      name: tailscale-operator-internal
+    patch: |-
+      - op: test
+        path: /spec/egress/4/toPorts/0/ports
+        value:
+          - {port: "443", protocol: TCP}
+          - {port: "3478", protocol: UDP}
+      - op: remove
+        path: /spec/egress/4/toPorts/0/ports/1
+  # Only parents that terminate TLS in Tailscale use its ACME client.
+  - path: certificate-egress.patch.yaml
+    target:
+      group: cilium.io
+      version: v2
+      kind: CiliumNetworkPolicy
+      name: tailscale-(operator|ci-api|n8n-webhook|policy-bot-hook|bulldozer-hook|codex-signer)-internal

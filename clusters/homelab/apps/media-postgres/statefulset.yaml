@@ -26,7 +26,9 @@ spec:
         app.kubernetes.io/name: media-postgres
         app.kubernetes.io/instance: local
         app.kubernetes.io/part-of: homelab-media
+        istio.io/dataplane-mode: ambient
     spec:
+      serviceAccountName: media-postgres
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 120
       securityContext:
@@ -90,6 +92,10 @@ spec:
           volumeMounts:
             - name: qnap-data
               mountPath: /var/lib/postgresql/data
+            - name: writer-transfer
+              mountPath: /run/media-postgres-transfer/expected
+              subPath: expected
+              readOnly: true
             - name: writer-validation
               mountPath: /startup
               readOnly: true
@@ -166,6 +172,14 @@ spec:
         - name: auth
           secret:
             secretName: media-postgres-auth
+        # Provision independently after an offline transfer has been verified.
+        # An absent ConfigMap or key keeps the writer held.
+        - name: writer-transfer
+          configMap:
+            name: media-postgres-writer-transfer
+            items:
+              - key: expected
+                path: expected
         - name: writer-validation
           configMap:
             name: media-postgres-writer-validation

@@ -121,6 +121,7 @@ desired state.
 | `scripts/cilium-evacuate-worker.py` and `clusters/homelab/platform/cilium/README.md` | [Local first-worker readiness and protected evacuation](operations/validation-gates.md), [network topology](architecture/cluster-topology.md) |
 | `docs/image-automation.md` | [Image Automation](runbooks/image-automation.md) |
 | `docs/ci-cd.md` | [CI/CD](runbooks/ci-cd.md) |
+| `.github/actions/setup-ci/action.yml` and `scripts/ci/offline-validation.sh` | [CI tooling and offline validation](operations/validation-gates.md) |
 | `scripts/cordium-ci-retire.py` | [Native Cordium CI identity retirement](operations/validation-gates.md#cordium-remote-repository-gate) |
 | `clusters/homelab/apps/traefik/route-config/routes.yaml` | [Staged mesh ingress and callbacks](runbooks/tailnet-ingress.md) |
 | `.github/workflows/bulldozer-credential.yml`, and `IaC/homelab/us-west-2/apps/bulldozer/stack.hcl` | [Staged Bulldozer workload](workloads/inventory.md), [GitHub App secret contract](runbooks/secrets-aws-ssm.md#bulldozer-github-app), and [Funnel callback](runbooks/tailnet-ingress.md#route-boundaries) |

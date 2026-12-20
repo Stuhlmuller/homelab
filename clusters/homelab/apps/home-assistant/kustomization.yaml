@@ -4,3 +4,5 @@ namespace: home-assistant
 resources:
   - local-storage.yaml
   - networkpolicy.yaml
+  - serviceaccount.yaml
+  - egress-policy.yaml

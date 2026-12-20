@@ -3,7 +3,7 @@ set -euo pipefail
 test "$#" -eq 1
 diagnostic="$(cat -- "$1" 2>/dev/null || true)"
 case "$diagnostic" in
-  launcher|image-inspect|image-export|scanner-build|scanner-run|report-validation|\
+  launcher|image-inspect|image-export|scanner-setup|scanner-run|report-validation|\
   validation:identity-source|validation:identity-image-id|validation:identity-archive|\
   validation:identity-archive-structure|validation:identity-archive-config-hash|\
   validation:identity-archive-inspect-id|validation:identity-archive-descriptor|\

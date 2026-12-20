@@ -53,6 +53,26 @@ other rules and callback routes are unchanged. Roll back through Git by
 reverting the identity commit, which restores the prior Deployment and policy
 set together. After rollout, verify both callback routes and a fresh signed
 delivery using the existing [Policy Bot callback gate](../../docs/networking-tailnet-ingress.md#policy-bot-webhook-callback).
+[Runtime image ownership](../../clusters/homelab/apps/policy-bot/README.md)
+uses Argo CD Image Updater with direct Helm parameter writes. Verify the
+private UI, webhook delivery and policy check after each change.
+
+The [n8n client policy](../../clusters/homelab/apps/n8n/server-networkpolicy.yaml)
+allows CoreDNS and the ambient tunnel to PostgreSQL, n8n itself and LiteLLM.
+Istio checks the n8n identity on ports 5432, 5678 and 4000 respectively.
+While Cilium audits traffic, verify active workflow destinations before
+enforcement. An incoming webhook does not grant outbound Internet access.
+
+The [Prometheus and Bulldozer rollout notes](../../docs/runtime-isolation.md#prometheus-and-bulldozer-strict-mtls)
+cover the Prometheus server's strict mTLS check. Bulldozer stays at zero
+replicas. Its [staged overlay](../../clusters/homelab/apps/bulldozer-staged/kustomization.yaml)
+adds a tokenless identity and default-deny Cilium policy with grants for
+Traefik HBONE, local health probes, CoreDNS and GitHub HTTPS. Istio admits
+the Traefik principal on TCP 8080. Traefik's origin grant stays held.
+The [ExternalSecret](../../clusters/homelab/apps/bulldozer/externalsecret.yaml)
+declares the API defaults so Argo can compare the stored object without
+repeated syncs. Refresh stays on change. Verify `SecretSynced`, a clean
+Argo comparison and zero replicas without rotating credentials.
 
 The Traefik Funnel listener carries the dedicated n8n, Policy Bot, Bulldozer,
 and Codex Signer callback names with path restrictions. The shared Cloudflare `public-tunnel`
@@ -288,6 +308,55 @@ copying only the profile runtime closure while copying the full database leaves
 missing `.drv` entries, and fresh agent shells fail when `nix develop` evaluates
 the homelab flake.
 
+## Home Assistant egress
+
+The [tokenless service account and egress policy](../../clusters/homelab/apps/home-assistant/kustomization.yaml)
+allow CoreDNS as the verified Home Assistant dependency during policy audit. Its integrations are
+configured on the retained private claim. Before enforcement, reconcile each
+required MQTT or HTTPS destination and port with its integration owner and
+verify the request under Cilium audit. UDP 1900 alone does not establish a
+working SSDP route from a pod to the LAN. Verify that route and its required
+scope before granting multicast.
+
+Check the [frontend over a port-forward](../../clusters/homelab/apps/home-assistant/README.md)
+before and after an identity change. For configured instances, keep a fresh
+native backup and its emergency kit off-node and verify recorder history.
+Before onboarding, confirm the setup screen and incomplete steps remain intact
+without creating an account. Use a [stopped full-claim copy](../../docs/application-recovery.md#stopped-configuration-captures)
+when native backups are unavailable. Keep the original claim and check the
+new pod identity, readiness and the same bound claim after sync.
+Leave Cilium in audit until configured integrations have been tested.
+
+## Deluge VPN egress
+
+[Deluge's Gluetun startup](../../clusters/homelab/apps/deluge/values.yaml)
+loads WireGuard keys and the IPv4 tunnel address from the private profile.
+The [egress policy](../../clusters/homelab/apps/deluge/wireguard-egress.yaml)
+permits UDP 1637 to the complete public set of 255 IPv4 AirVPN WireGuard
+peers. The [Gluetun provider](https://github.com/qdm12/gluetun/blob/v3.41.3/internal/provider/airvpn/connection.go)
+chooses a peer at runtime. Keep the chosen address and private profile out of
+Git. This limits the outer tunnel. Applications using the tunnel retain
+dynamic internet access for torrent peers. The VPN firewall is still required.
+
+Before changing the server set or upgrading Gluetun, compare the image's
+public server catalog with the reviewed upstream Git blob. From the catalog
+root, extract only IPv4 WireGuard addresses and compare the sorted unique
+list with the policy. Verify the new list independently before updating the
+digest and count in the [peer tests](../../scripts/ci/network-policy-peers-test.py).
+
+```sh
+jq -r '.airvpn.servers[] | select(.vpn == "wireguard") | .ips[] | select(contains(":") | not)' servers.json |
+  LC_ALL=C sort -u | shasum -a 256
+```
+
+Stage additions before a reconnect and remove obsolete destinations after
+verification. Hold automatic sync and reconcile only the policy. Check that
+the current peer is covered in a private operator session, including after
+reconnect. If coverage fails, stay in audit and revert the policy separately.
+Keep the Gluetun firewall active and verify WireGuard handshake, VPN egress,
+RPC, Prometheus metrics and the normal UI route before enforcement. Use the
+[Deluge health checks](../operations/validation-gates.md#deluge-daemon-health).
+
 ## Zimaboard-0 Resource Envelope
 
 A seven-day Prometheus review on 2026-08-26 found that scheduling requests did
@@ -326,6 +395,19 @@ objects and repo-owned `PrometheusRule` objects in the `monitoring` namespace
 without requiring Helm release labels, so cross-workload alert coverage can
 live beside the responsible application manifests.
 
+The [Prometheus server policy](../../clusters/homelab/apps/prometheus/server-policy.yaml)
+selects the server StatefulSet's service account and operator label. Grafana,
+Uptime Kuma, and Prometheus itself reach it through HBONE. The
+[Istio authorization policy](../../clusters/homelab/apps/prometheus/authorizationpolicy.yaml)
+limits each identity to its application listener. The server uses HBONE for
+monitoring scrapes and alert delivery. It uses direct metrics ports for Argo CD,
+Harbor, Istio system components, CoreDNS, and Deluge. Kubernetes discovery and
+API metrics use the API server, and kubelet metrics use the node identities.
+When changing a scrape or its transport, update the server allowlist and the
+destination policy together. Compare healthy targets and Alertmanager delivery
+before and after enforcement, and verify Grafana queries and the Uptime Kuma
+check.
+
 Argo CD application health and sync alerting has a Prometheus-native safety
 net in `clusters/homelab/apps/prometheus/argocd-prometheusrules.yaml`. Keep
 that rule file aligned with the Grafana-managed Argo CD alerts, but do not
@@ -362,6 +444,30 @@ restart and node-pressure checks every 30 seconds through completion plus two
 minutes, bounded at ten minutes. Verify the replacement, retained source and
 Plex catalog before resuming serialized repairs. Stop on another OOM, restart
 or node memory-pressure event; keep source downloads for recovery.
+
+## Prowlarr network policy
+
+The [Prowlarr policies](../../clusters/homelab/apps/prowlarr/networkpolicy.yaml)
+select the ambient Deployment. Traefik, the retained Istio gateway, Uptime
+Kuma, Radarr and Sonarr reach TCP 9696 over HBONE using their own service
+accounts. Health probes use loopback. Prowlarr uses CoreDNS on TCP and UDP
+53 and reaches media PostgreSQL and the two Arr APIs over HBONE. Keep Radarr
+and Sonarr paused until their separate reactivation.
+
+The configured indexer uses HTTPS. Direct downloads and an internal proxy
+are disabled. Public TCP 443 would also grant access to upstream registries.
+Keep this policy in Cilium audit until a separate exact destination rule
+covers the indexer and verified redirects. Keep private URLs and account
+details outside Git. Before enforcing, check indexer health, DNS and TLS
+destination matches, registry denial and the database connection.
+
+Hold automatic sync on the affected Applications before merging. Enroll
+one media client at a time before enabling strict database identity.
+Reconcile Prowlarr's policies after its Deployment. Verify the private UI,
+Kuma `/ping`, PostgreSQL-backed readiness and authenticated traffic from
+the retained gateway. Verify Arr peers when they resume. Stop on unexpected
+denials and revert the affected policies through GitOps before reverting
+ambient enrollment.
 
 ## QNAP media playback policy
 

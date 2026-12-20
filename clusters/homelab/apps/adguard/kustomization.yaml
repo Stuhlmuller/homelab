@@ -5,6 +5,7 @@ resources:
   - externalsecret.yaml
   - deployment.yaml
   - service.yaml
+  - secondary.yaml
   - pvc.yaml
   - networkpolicy.yaml
 configMapGenerator:

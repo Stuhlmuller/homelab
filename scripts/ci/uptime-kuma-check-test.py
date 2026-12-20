@@ -50,6 +50,30 @@ class CatalogTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unclassified"):
             CHECK.validate(self.catalog, live_names=live_names + ["unrelated-live-application"])
 
+    def test_dedicated_ci_api_proxy_has_separate_exact_statefulset_coverage(self):
+        app = next(a for a in self.catalog["apps"] if a["id"] == "tailscale-ci-api-proxy")
+        monitor = next(m for m in self.catalog["monitors"] if m["key"] == "tailscale-ci-api-proxy-workloads")
+        self.assertEqual(app["lifecycle"], "active")
+        self.assertEqual(app["monitorIds"], ["tailscale-ci-api-proxy-workloads"])
+        self.assertTrue(monitor["enabled"])
+        self.assertEqual(monitor["ownerAppIds"], ["tailscale-ci-api-proxy"])
+        target = [{"kind": "statefulset", "namespace": "tailscale", "name": "homelab-ci-api"}]
+        self.assertEqual(monitor["workloads"], target)
+        self.assertEqual(monitor["sourceSignals"], CHECK.signals_for(target))
+        operator = next(m for m in self.catalog["monitors"] if m["key"] == "tailscale-workloads")
+        self.assertEqual(operator["ownerAppIds"], ["tailscale"])
+        self.assertEqual(operator["workloads"], [
+            {"kind": "deployment", "namespace": "tailscale", "name": "operator"},
+        ])
+        self.assertEqual(CHECK.validate(self.catalog), self.original_counts)
+
+        wrong_target = copy.deepcopy(self.catalog)
+        candidate = next(m for m in wrong_target["monitors"]
+                         if m["key"] == "tailscale-ci-api-proxy-workloads")
+        candidate["workloads"][0]["name"] = "operator"
+        with self.assertRaisesRegex(ValueError, "workload source cadence/identity"):
+            CHECK.validate(wrong_target)
+
     def test_missing_child_is_rejected_before_live_sync(self):
         self.catalog["apps"] = [a for a in self.catalog["apps"] if a["id"] != "agentbox-local-path-provisioner"]
         with self.assertRaisesRegex(ValueError, "unclassified source/live application"):
@@ -160,9 +184,86 @@ class CatalogTests(unittest.TestCase):
 
         self.rejects(change, "source does not own app|unknown application")
 
+    def test_sure_coverage_tracks_running_replicas(self):
+        rendered = subprocess.check_output(
+            ["kubectl", "kustomize", str(CHECK.ROOT / "clusters/homelab/apps/sure")], timeout=15)
+        resources = json.loads(subprocess.check_output(
+            ["yq", "ea", "-o=json", "-I=0", "[.]", "-"], input=rendered, timeout=15))
+        owners = {(item["kind"].lower(), item["metadata"]["name"]): item["spec"]
+                  for item in resources if item["metadata"].get("namespace") == "sure"
+                  and item["kind"] in ("Deployment", "StatefulSet", "CronJob")}
+        for kind, name in [("deployment", "sure-redis"), ("statefulset", "sure-postgres")]:
+            self.assertEqual(owners[kind, name]["replicas"], 1)
+        self.assertFalse(owners["cronjob", "sure-postgres-backup"].get("suspend", False))
+        self.assertIn(owners["deployment", "sure"]["replicas"], (0, 1))
+        expected = {(kind, "sure", name) for (kind, name), spec in owners.items()
+                    if kind in ("deployment", "statefulset") and spec.get("replicas", 1)}
+        monitor = next(m for m in self.catalog["monitors"] if m["key"] == "sure-workloads")
+        self.assertTrue(monitor["enabled"])
+        self.assertEqual({(w["kind"], w["namespace"], w["name"]) for w in monitor["workloads"]}, expected)
+
     def test_nofx_targets_declared_service(self):
         m = next(m for m in self.catalog["monitors"] if m["key"] == "nofx-http")
         self.assertEqual(m["target"]["url"], "http://nofx.nofx.svc:8080/api/health")
+
+    def test_nofx_maintenance_is_scoped_and_writer_fenced(self):
+        app = next(a for a in self.catalog["apps"] if a["id"] == "nofx")
+        self.assertIn(app["lifecycle"], {"active", "suspended"})
+        if app["lifecycle"] == "suspended":
+            self.assertEqual(app["source"], "clusters/homelab/apps/nofx/deployment.yaml")
+        self.assertEqual(app["monitorIds"], ["nofx-workloads", "nofx-http", "nofx-frontend-http"])
+
+        rendered = subprocess.check_output(
+            ["kubectl", "kustomize", str(CHECK.ROOT / "clusters/homelab/apps/nofx")], timeout=15)
+        resources = json.loads(subprocess.check_output(
+            ["yq", "ea", "-o=json", "-I=0", "[.]", "-"], input=rendered, timeout=15))
+
+        def assert_consistent(catalog, manifests):
+            current = next(a for a in catalog["apps"] if a["id"] == "nofx")
+            workload_state = {item["metadata"]["name"]: item["spec"]["replicas"] for item in manifests
+                              if item["kind"] == "Deployment" and item["metadata"].get("namespace") == "nofx"}
+            self.assertEqual(workload_state, {"nofx-backend": 0 if current["lifecycle"] == "suspended" else 1,
+                                              "nofx-frontend": 0 if current["lifecycle"] == "suspended" else 1})
+            quotas = [item for item in manifests if item["kind"] == "ResourceQuota"
+                      and item["metadata"].get("name") == "nofx-maintenance"
+                      and item["metadata"].get("namespace") == "nofx"]
+            if current["lifecycle"] == "suspended":
+                self.assertEqual(len(quotas), 1)
+                self.assertEqual(quotas[0]["spec"], {"hard": {"pods": "0"}})
+            else:
+                self.assertEqual(quotas, [])
+            for key in current["monitorIds"]:
+                monitor = next(m for m in catalog["monitors"] if m["key"] == key)
+                self.assertEqual(monitor["enabled"], current["lifecycle"] == "active")
+                self.assertEqual(monitor["ownerAppIds"], ["nofx"])
+
+        assert_consistent(self.catalog, resources)
+        self.assertTrue(any(item["kind"] == "PersistentVolumeClaim"
+                            and item["metadata"].get("name") == "nofx-data"
+                            and item["metadata"].get("namespace") == "nofx" for item in resources))
+        for kind, names in {
+            "Service": {"nofx", "nofx-frontend"},
+            "AuthorizationPolicy": {
+                "nofx-frontend-allow-required-clients", "nofx-backend-allow-frontend",
+                "uptime-kuma-8080", "uptime-kuma-80",
+            },
+            "VirtualService": {"nofx-octelium"},
+        }.items():
+            self.assertTrue(names.issubset({item["metadata"]["name"] for item in resources
+                                           if item["kind"] == kind and item["metadata"].get("namespace") == "nofx"}))
+
+        resumed_catalog = copy.deepcopy(self.catalog)
+        next(a for a in resumed_catalog["apps"] if a["id"] == "nofx")["lifecycle"] = "active"
+        for monitor in resumed_catalog["monitors"]:
+            if monitor["key"] in app["monitorIds"]:
+                monitor["enabled"] = True
+        resumed_resources = [copy.deepcopy(item) for item in resources
+                             if (item["kind"], item["metadata"].get("name")) != ("ResourceQuota", "nofx-maintenance")]
+        for item in resumed_resources:
+            if item["kind"] == "Deployment" and item["metadata"].get("namespace") == "nofx":
+                item["spec"]["replicas"] = 1
+        assert_consistent(resumed_catalog, resumed_resources)
+        self.assertEqual(CHECK.validate(resumed_catalog), self.original_counts)
 
     def test_prowlarr_native_ping_contract(self):
         for change in [
@@ -463,6 +564,7 @@ class PrometheusPredicateTests(unittest.TestCase):
             sources = CHECK.signals_for([w])
             expr = f"({CHECK.health_query(sources, [w])}) == bool 1"
             for label, values, expected in [
+                ("missing", None, 0),
                 ("ready", [1, 1, 1], 1),
                 ("zero", [0, 0, 0], 0),
                 ("partial", [2, 1, 2], 0),
@@ -472,7 +574,7 @@ class PrometheusPredicateTests(unittest.TestCase):
                     {
                         "name": kind + " " + label,
                         "interval": "1s",
-                        "input_series": [
+                        "input_series": [] if values is None else [
                             {"series": CHECK.selector(sig), "values": str(value)} for sig, value in zip(sources, values)
                         ],
                         "promql_expr_test": [

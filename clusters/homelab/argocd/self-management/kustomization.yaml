@@ -8,7 +8,10 @@ resources:
   - workloads-appproject.yaml
   - openclaw-enterprise-appproject.yaml
   - agentbox-pilot-appproject.yaml
+  - agentbox-storage-policy-appproject.yaml
   - application.yaml
   - oidc-external-secret.yaml
   - harbor-helm-repository.yaml
   - virtualservice.yaml
+  - cilium-core-policy.yaml
+  - workload-boundary.yaml

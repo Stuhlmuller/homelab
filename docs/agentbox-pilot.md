@@ -2,8 +2,10 @@
 
 ## Container-only pilot on acer
 
-The current pilot is one operator-managed AgentBox in `agentbox-pilot-a`.
-Keep `agentbox-pilot-b` closed and leave the Kata Application disabled.
+The operator pilot is paused during the Cilium primary-CNI transition.
+The AgentBox StatefulSet and inference Deployment both specify zero replicas.
+Both PVCs remain retained. Keep `agentbox-pilot-b` closed and leave the Kata
+Application disabled.
 The earlier worker qualification and developer onboarding plan below is
 historical. It does not authorize another box or a VM.
 
@@ -35,86 +37,69 @@ node-local storage. Watch node disk usage.
 
 ### Bring up the operator pilot
 
-1. Verify the [scoped chain](../clusters/homelab/platform/cilium/README.md#agentbox-network-qualification),
-   route receipt, agent images, node headroom, existing Multus delegation,
-   ambient node-agent health and ordinary workload traffic. Require no
-   other Cilium rollout, no existing unrelated endpoints and no drain.
-   Use the reviewed `platform-cilium` Terragrunt unit. Check the manual
-   Application uses the pilot overlay last before syncing. One agent and
-   one operator must run on acer. Retain kube-proxy and Flannel everywhere.
-2. Verify the foundation revision, including admission, namespace enrollment,
-   quotas and both synced Harbor targets. Manually sync the dedicated
-   local-path Application. Only acer can provision a directory under
-   `/var/lib/kubelet/agentbox-workspaces`. Check the live
-   `agentbox-local-path-config` node path before creating a claim. Never
-   mount the parent kubelet directory into a Pod. Retain the claim on
-   shutdown.
-3. Apply the operator resources from reviewed main in the order below.
-   Use server-side dry runs first and inspect the admission policy status
-   for errors before making the attachment selectable.
+Use the ordinary Multus primary after the four-node Cilium handoff.
+The two namespaces enroll in Istio ambient. Neither Pod template selects
+an attachment. Keep both replicas at zero, both namespace holds and
+the temporary admission denial while changing the network owner.
 
-```sh
-net=clusters/homelab/platform/cilium
-pilot=clusters/homelab/apps/agentbox-foundation/acer
-kubectl apply --server-side -f "$net/agentbox-network-owner.yaml"
-kubectl apply --server-side -f "$net/agentbox-isolation.yaml"
-kubectl apply --server-side -f "$net/agentbox-primary.yaml"
-kubectl apply --server-side -f "$pilot/runtime.yaml"
-kubectl apply --server-side -f "$pilot/box.yaml"
-```
+1. Require manual sync for the foundation, both quotas enforced and both
+   PVCs retained. Check the live admission binding and compare the
+   permanent owner rule with the prior reviewed revision. Preserve the
+   final maintenance denial. Stop if the live validations differ otherwise.
+2. Sync the foundation admission rules manually. Update only the permanent
+   rule in the operator-owned [network owner](../clusters/homelab/platform/cilium/agentbox-network-owner.yaml)
+   with a JSON Patch. Test UID, resource version and the entire prior
+   validations list before replacing index zero. Preview with
+   `--dry-run=server`. Never apply the baseline over the temporary denial.
+3. With both namespaces still held, review and selectively reconcile the
+   foundation [network policies](../clusters/homelab/apps/agentbox-foundation/networkpolicy.yaml).
+   The existing `agentbox-dns` and `agentbox-public-https` objects must read back
+   with empty egress in both namespaces, including when pruning is disabled.
+   Use the operator path for
+   [steady Cilium and Istio isolation](../clusters/homelab/platform/cilium/agentbox-isolation.yaml)
+   and the policy documents in the
+   [inference companion](../clusters/homelab/apps/agentbox-foundation/acer/inference.yaml).
+   Dry-run the exact replacements and check ownership and field conflicts first.
+   The `agentbox-runtime-egress` name replaces the older manual grant in
+   place. Verify its former CIDRs and the inference proxy's former
+   unmanaged peer are absent from the live policies. Check all other
+   additive policies selecting either pilot or the inference endpoint,
+   including any cluster-wide policies. Keep the workloads stopped.
+4. Verify the denial remains effective and the policies have no type-check
+   warnings. Require zero pilot Pods, zero inference Pods and zero Pod
+   quota usage in both pilot namespaces. Run the
+   [endpoint comparison](../clusters/homelab/platform/cilium/README.md#final-comparison-and-rollback)
+   for active workloads. The earlier pre-install hold check requires an
+   empty endpoint inventory and only applies before coexistence.
+   Reconcile each stopped template independently. Confirm unchanged
+   claim names and UIDs.
+5. For a separately reviewed restart, test the actual Cilium primary,
+   both CoreDNS transports, and the existing strict mTLS identity at each hop
+   from the acer box to the inference proxy and LiteLLM. Correlate the
+   approved chat request with HBONE allows and confirm direct LiteLLM,
+   off-domain HTTPS, registry HTTPS, private and metadata addresses are
+   denied for the box. Keep `agentbox-pilot-b` closed. Use one writer for
+   the retained workspace. Check the restored workspace and authenticated
+   exec after restart. After checking the pending Pod UID and network identity,
+   release its initializer through the existing authenticated exec path with
+   `kill -USR1 1` in `initialize-data`. If any required path fails, return
+   replicas to zero and reinstate the maintenance denial before debugging
+   policy.
 
-4. Require exactly one managed endpoint in `agentbox-pilot-a`. Match its owner UID, IP and Ready
-   state to the initializing Pod. Require ambient redirection, a ztunnel
-   registration for that UID, and both directions of Cilium enforcement.
-   Resolve a cluster name over both UDP and TCP from the initializer, then
-   verify an external HTTPS response with certificate validation. The pilot
-   opts into [Istio DNS capture](https://istio.io/latest/docs/ops/configuration/traffic-management/dns-proxy/).
-   Without capture, ztunnel can send TCP DNS to a CoreDNS Pod address
-   outside the Service IP allowed by Cilium. Keep private Pod ranges closed.
-   Confirm private and host requests cannot return data, including the API
-   by service and node address. Compare Cilium policy drop counters around
-   each request. Verify ingress denial with a controlled client. A TCP
-   connection to the local proxy alone cannot prove upstream reachability.
-   Fail closed on missing evidence. Repeat after every replacement.
+For rollback, preserve the hold and revert the templates and owner rule
+together through review. The old attachment requires the original pilot
+overlay with Flannel. Do not select it on the steady network.
 
-The Cilium policy keeps namespace-wide ingress and egress denied. Only the
-`agentbox-runtime` service account receives DNS and public IPv4 TCP 443. The
-runtime needs changing public destinations for native account login, provider
-APIs, connectors and HTTPS Git; this is general public HTTPS, not an FQDN
-allowlist. Private and reserved IPv4 ranges remain blocked. IPv6, SSH Git and
-private connectors need separate review.
+#### Historical chained pilot
 
-Cilium Pod egress policy does not restrict containerd image pulls, which occur
-over the node network before the Pod endpoint exists. The pilot uses a
-project-scoped Harbor pull credential, and its separate admission policy
-requires the exact digest-pinned Harbor image; it currently denies direct
-registry references. Keep that admission policy enabled. This is not evidence
-of node-level network restriction.
-
-```sh
-ns=agentbox-pilot-a
-pod=abx-acer-653a2b45-0
-kubectl -n "$ns" get pod,cep -o wide
-kubectl -n kube-system exec ds/cilium -c cilium-agent -- cilium-dbg endpoint list
-kubectl -n kube-system exec ds/cilium -c cilium-agent -- cilium-dbg bpf metrics list
-```
-
-5. Once the checks pass for this Pod, signal its waiting initializer.
-   Check the process identity, supervisor status, workspace persistence
-   across replacement and ordinary same-node and cross-node connectivity.
-
-```sh
-kubectl -n "$ns" exec "$pod" -c initialize-data -- bash -c 'kill -USR1 1'
-kubectl -n "$ns" wait --for=condition=Ready "pod/$pod" --timeout=120s
-kubectl -n "$ns" exec "$pod" -c agent -- id
-kubectl -n "$ns" exec "$pod" -c agent -- agentbox-ctl status --json
-```
-
-Stop on failed checks. Scale the named StatefulSet to zero, check endpoint
-removal and retain the PVC. Withdraw the operator RuntimeClass and pilot
-attachment before removing policy. Keep unrelated networks intact. Do not
-remove shared CRDs, restart other workloads or modify node CNI files. Check
-normal traffic again before any further change.
+The original mixed Flannel and Cilium test remains in the
+[disposable cluster trial](../clusters/homelab/platform/cilium/README.md#agentbox-network-qualification).
+During a separately reviewed rollback, keep both workloads paused and
+retain both claims. Use the same prior revision for Multus, its Flannel
+delegate, admission and the matched workload templates. Review the exact
+network grants for that rollback before releasing either hold. Keep the CI
+policies in the disposable cluster. Verify shared node networking and
+unrelated traffic before any other change.
 
 ### OpenCode through LiteLLM
 
@@ -136,16 +121,17 @@ Direct access to LiteLLM, the API and unrelated Pods must remain blocked.
 
 1. Verify two-Pod capacity before rolling LiteLLM. If necessary, pause only
    the pilot and retain both claims. Wait for the reviewed gateway revision.
-   Apply the network owner and primary attachment above, then the
+   Verify ordinary Multus primary and the exact operator-owned network
+   policies above before applying the paused
    [inference endpoint](../clusters/homelab/apps/agentbox-foundation/acer/inference.yaml).
-   These are operator resources. Recreate only the proxy after a proxy
-   ConfigMap change.
+   Confirm the reviewed diff keeps zero replicas. After a separately reviewed
+   resume, recreate only the proxy after a proxy ConfigMap change.
 
 ```sh
+pilot=clusters/homelab/apps/agentbox-foundation/acer
 kubectl apply --server-side --dry-run=server -f "$pilot/inference.yaml"
 kubectl apply --server-side -f "$pilot/inference.yaml"
-kubectl -n ai rollout status deployment/agentbox-inference
-kubectl -n ai get cep -l app.kubernetes.io/name=agentbox-inference
+kubectl -n ai get deployment agentbox-inference -o jsonpath='{.spec.replicas}'
 ```
 
 2. Check Cilium manages the box and its dedicated proxy. Only the proxy
@@ -266,30 +252,29 @@ qualified-node label. Helpers do not receive system-critical priority.
 
 Local-path storage is tied to its node, is not replicated, and does not enforce
 the PVC's requested byte capacity. The 5 GiB claim is a planning allocation;
-monitor actual node disk use. Stopping a box keeps its PVC; destroying it
-deletes the PVC and, with this class's `Delete` reclaim policy, its directory.
+monitor actual node disk use. Stopping a box keeps its PVC. Destroying a box
+can remove the claim and, by default, the backing directory. Both existing
+pilot volumes have a separate [retention hold](repo-rules.md#protect-existing-local-workspace-volumes).
+Preserve both claims, their directories and their off-node backups.
 Use disposable repositories and accounts for the initial pilot. Node loss or
 loss of its local data is not an automatic failover/recovery path.
 
-Each developer namespace has default-deny ingress and egress. Explicit egress
-permits cluster DNS and public IPv4 TCP 443 for native account login, provider
-APIs, public connectors and HTTPS Git. Private, loopback, link-local,
-carrier-grade NAT, benchmark and multicast/reserved ranges are excluded. This
-permits public HTTPS generally; it is not a provider-domain allowlist. IPv6
-internet, SSH Git and private connectors need a separately reviewed exception.
-There is no Ingress, external Service or dashboard. Native interaction uses
-the user's authenticated Kubernetes exec/port-forward path.
+Both namespaces have default-deny ingress and egress. The post-steady
+operator policy permits only the registered acer box to reach CoreDNS and
+the inference proxy. Pilot B has no authorized Pod. The inference proxy
+uses CoreDNS and the managed LiteLLM endpoint. Authenticated Kubernetes
+exec or port-forward remains the operator path.
 
-**The wider developer network is not accepted for fleet access.** The
-operator-only AgentBox pilot has a separate acer Cilium overlay, but the
-coexistence migration values keep enforcement disabled and do not protect the
-other nodes. Before expanding beyond the pilot, complete the existing
-[network-policy qualification](runtime-isolation.md#staged-networkpolicy-enforcement)
-for the actual data plane and test denial of other developer Pods,
-cluster/private addresses and metadata addresses while DNS, required public
-HTTPS and port-forward still work. Include node/host traffic and externally
-routed homelab addresses; standard NetworkPolicy alone is not a host firewall
-or a universal destination-identity boundary.
+The original pilot used public HTTPS for native account login, provider
+APIs, connectors and Git. Those use cases have changing destinations.
+The current [OpenCode configuration](../clusters/homelab/apps/agentbox-foundation/acer/opencode.json)
+uses only the internal inference route. Before enabling a wider use case,
+identify its account flow, callback behavior, destinations and any redirects.
+Qualify a scoped path and verify that direct registry access stays denied.
+Include node and host traffic and externally routed homelab addresses in the
+[network-policy qualification](runtime-isolation.md#staged-networkpolicy-enforcement).
+Node image pulls are checked separately by the image admission and Harbor
+pull controls.
 
 ## Private image and credentials
 
@@ -529,5 +514,5 @@ boxes consume a published digest, retain the image and pull credentials until
 those boxes have stopped using them. With no pilot activation, reverting the
 foundation removes only its staged registration/authorization proposal. After activation,
 first stop owned boxes, protect any data to retain, and follow a reviewed
-decommission plan; the local-path `Delete` policy makes PVC destruction
-irreversible without a separate backup.
+decommission plan. Check each volume's actual reclaim policy and keep the
+migration hold intact.

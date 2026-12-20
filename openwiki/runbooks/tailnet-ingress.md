@@ -94,6 +94,10 @@ It keeps the existing tunnel identity, Istio origins and route restrictions for
 Mastodon federation, Fleet, and the n8n and Policy Bot public webhooks. The
 shared Bazel cache runs in `public-tunnel`. The connector map retains the
 OpenWiki origin. DNS publication is a separate declaration.
+The [connector and cache policies](../../clusters/homelab/apps/public-tunnel/cilium-policy.yaml)
+select each origin by workload identity. Public egress covers the global
+Cloudflare IPv4 tunnel endpoints on TCP and UDP 7844. Review address
+changes and [verify each workload separately](../../clusters/homelab/apps/public-tunnel/README.md#connector-and-cache-policy).
 
 <!-- uptime-kuma-retired: octelium-public -->
 
@@ -143,6 +147,22 @@ replica to `zimaboard-1`. The Harbor image pull for ztunnel depended on the
 registry listener that ztunnel helped serve.
 [#1698](https://github.com/Stuhlmuller/homelab/pull/1698) points the Istio
 registration at the same ztunnel digest on Docker Hub to break that dependency.
+The [Traefik Cilium egress policy](../../clusters/homelab/apps/traefik/cilium-egress.yaml)
+selects the running Traefik service account for outbound audit. Its named peers
+cover the active route backends and CoreDNS. Ambient backends use TCP
+15008, while direct backends use their translated Pod ports. The file provider
+loads routes from a mounted ConfigMap and runs with a tokenless Pod, so its
+egress policy needs no Kubernetes API grant.
+
+Keep Cilium in audit mode while exercising the private routes, public callbacks,
+and an authenticated Harbor pull through both Traefik replicas. Observe the
+destination identity and port after Service translation and check ordinary
+egress for audit verdicts. The [route inventory](../../scripts/ci/traefik-routes-test.py)
+keeps dormant origins out of the grants. Before an approved restart, verify
+the dedicated service account and translated port, add the grant, and remove
+the origin from the held set. Revert this
+policy through GitOps if it blocks a required origin during enforcement.
+
 The [Traefik values](../../clusters/homelab/apps/traefik/values.yaml) prefer
 nodes labeled `homelab.stuhlmuller.dev/batch-memory=6gi-plus`, leaving the
 smallest worker available for Cilium. Two replicas use required hostname
@@ -222,25 +242,50 @@ constructs the direct Harbor mirror image without another image pin. Missing
 or invalid digests stop rendering. Only this class selects the larger
 `batch-memory=6gi-plus` pool, without pinning a hostname.
 
-Deliver the class and its Application source first, without the Ingress label.
-Then verify `kubectl get proxyclass codex-signer -o yaml` reports
-`status.conditions` Ready for the current generation and the expected image
-and selector. In a separate later PR, add
-`tailscale.com/proxy-class: codex-signer` only to this Ingress's labels.
-Before that follow-up, recheck the signer Application and backend Service are
-absent (as observed December 14); stop if signer authentication has become
-active. Confirm headroom and a verified pull of the class's exact Harbor image
-on each eligible node. The class alone has no consumer and does not restart a
-proxy or enable the signer. The Traefik renderer tests reject invalid shared
-digests, and the existing Conftest gate renders this chart with shared values.
+Only the [signer Ingress](../../clusters/homelab/apps/traefik/funnel.yaml)
+selects `tailscale.com/proxy-class: codex-signer`. Keep the class and its
+Application source in place before applying the label. Check
+`kubectl get proxyclass codex-signer -o yaml` for `ProxyClassReady=True`
+at the current generation and verify its image and selector. The Traefik
+tests reject invalid shared digests and check that other callbacks remain on
+the shared defaults. Conftest renders the class with those shared values.
 
-The label follow-up restarts this single proxy and briefly interrupts its
+Before moving the proxy, confirm the signer Application and backend Service
+are absent. If signer authentication becomes active, preserve the working
+callback until a separate handoff is verified. Check headroom and a full
+pull of the exact Harbor image on each eligible node. Applying the label
+restarts the single signer proxy and briefly interrupts its
 dormant callback transport. Keep the Ingress, generated StatefulSet and state
 Secret intact. Verify its replacement is Ready on a larger node, uses the
 class's exact Harbor image, and retains the Ingress hostname and tailnet
 identity. Reverting only the label restores the shared proxy defaults through
 another restart; do not delete generated resources. The operator, other
 proxies, routes and callback access rules remain unchanged.
+
+The [Policy Bot](../../clusters/homelab/apps/policy-bot/networkpolicy.yaml),
+[n8n](../../clusters/homelab/apps/n8n/server-networkpolicy.yaml) and
+[LiteLLM](../../clusters/homelab/apps/litellm/server-networkpolicy.yaml)
+listeners use Cilium to select the source namespace and service account
+on the encrypted tunnel. Istio requires mTLS and authorizes the same
+principals on ports 8080, 5678 and 4000 respectively. The only separate
+ingress grant is the rewritten kubelet probe on each application port.
+Policy Bot resolves through CoreDNS and uses HTTPS to GitHub and its API.
+LiteLLM uses CoreDNS, its own PostgreSQL service, Langfuse web and HTTPS
+to [OpenRouter](../../clusters/homelab/apps/litellm/values.yaml) and the
+[AWS Bedrock runtime in Oregon](https://docs.aws.amazon.com/general/latest/gr/bedrock.html).
+Keep direct OpenRouter HTTPS while the
+[egress waypoint](../../clusters/homelab/platform/istio-egress/waypoint.yaml)
+is staged. LiteLLM may also use HBONE on TCP 15008 to that gateway's
+`istio-egress/waypoint` identity. Once activated, verify OpenRouter calls
+through the waypoint before removing the direct OpenRouter grant.
+Validate model calls and trace delivery before enforcement. The n8n
+workflow destinations still need separate egress qualification.
+
+Hold automatic sync for all affected registrations before merging. Restore
+one at a time and check the private application, the controller generation,
+the mesh identity and Cilium traffic counters before moving on. Check the
+Policy Bot result on the next protected PR. On failure stop and deliver a
+reviewed revert for the affected app, retaining the other holds.
 
 n8n accepts the three declared webhook path families. Its `N8N_WEBHOOK_URL`
 points both production and temporary test callbacks at Funnel;
@@ -284,6 +329,23 @@ these selectors. Recheck live Service and EndpointSlice routes and Pod labels,
 then prove allowed paths and denied peers on the isolated canary before
 enforcement; Mastodon's app Pods were absent at source review.
 
+### Monitoring listeners
+
+[Grafana](../../clusters/homelab/apps/grafana/networkpolicy.yaml) and
+[Uptime Kuma](../../clusters/homelab/apps/uptime-kuma/networkpolicy.yaml)
+accept Traefik over HBONE. Grafana also accepts its existing Istio gateway,
+Prometheus scrape and the paused OpenClaw client. Istio requires mTLS and
+limits those identities to TCP 3000 on Grafana or 3001 on Kuma. Only the
+rewritten local kubelet probe gets a direct application port grant.
+The legacy gateway retirement below remains separate.
+
+Hold both Argo applications before merging. Restore one at a time. Check
+the private Grafana health endpoint, database status and Prometheus scrape
+before releasing Kuma. Check its dashboard and monitor reconciliation.
+Compare the Pod and volume identities and verify Traefik tunnel counters
+on each destination. If a check fails, stop and revert the affected policy
+through a reviewed PR before releasing the next application.
+
 ### Legacy app ingress bypass
 
 During the migration, an audit probe from `media/radarr` reached Grafana
@@ -310,9 +372,9 @@ identities and verify their Kubernetes access through the Tailscale operator
 API proxy. The [CI enrollment runbook](../../docs/ci-cd.md#kubernetes-ci-access)
 identifies the environment-scoped selectors and their verification. The
 [Tailscale provider foundation](../architecture/secrets-and-identity.md#tailscale-provider-foundation)
-owns the policy and retains the three declared auth keys. Among current hosted
-workflows, only [Harbor Mirror](../../docs/harbor-tailscale-production.md)
-consumes the static production key.
+owns the policy and retains the declared auth keys. No current hosted workflow
+consumes the static production key; [Harbor Mirror](../../docs/harbor-tailscale-production.md)
+uses the production GitHub OIDC identity and shared apply tag.
 
 ## Security and rollout gates
 
@@ -355,6 +417,103 @@ passed all 20 tested root/admin/private-Host negative cases. This proves those
 rejection paths only; authenticated callback delivery and complete traffic
 cutover remain separate gates.
 
+### Staged Cilium grants for Tailscale
+
+The [Tailscale Cilium policies](../../clusters/homelab/apps/tailscale/cilium-networkpolicy.yaml)
+allow the operator and authenticated CI ProxyGroup to reach CoreDNS and the
+Kubernetes API. The private Traefik Service proxy, the four Funnel Ingress
+proxies, and the paired AdGuard and tailnet DNS Service proxies can also reach
+their own backends on translated Pod ports. Each grant binds the Tailscale
+namespace and service account to the workload or the operator's parent labels.
+
+Each parent has one independently reconciled policy. Verify Cilium audit
+mode on every agent before applying these two-direction policies. Hold
+Tailscale automatic sync during a batch. Reconcile one resource, verify its
+endpoint selector and translated traffic, then proceed. Revert the affected
+policy through GitOps if its route fails. Preserve the approved Connector
+routes and their separate transit policy boundary.
+
+The operator and proxy policies select ingress explicitly with
+`fromEntities: [none]`. The default-deny flag alone leaves these endpoints
+in egress-only audit. Check for `audit-both` on each selected endpoint before
+moving to the next proxy. This rule adds no inbound peers. The
+[Cilium policy modes](https://docs.cilium.io/en/stable/security/policy/intro/)
+describe how each direction is selected.
+
+The policies include the [published coordination and logging ranges](https://tailscale.com/docs/reference/faq/firewall-ports)
+for IPv4. DNS uses TCP and UDP on port 53. Verify each changed listener
+under enforcement before moving to the next one.
+The [relay patch](../../clusters/homelab/apps/tailscale/relay-egress.patch.yaml)
+adds DERP over TCP 443 and STUN over UDP 3478 to the 11 managed proxy
+parents. The operator gets only DERP over TCP 443 to the same addresses.
+The operator's authenticated API proxy runs inside the operator Pod and needs
+that path when a tailnet peer cannot connect directly. STUN discovers NAT
+mappings for direct paths and is still excluded for the operator. Before
+rollout and when the provider map changes, compare the 93 IPv4 hosts against the
+[published relay map](https://controlplane.tailscale.com/derpmap/default).
+Review changes to ports and addresses. The digest in the
+[peer tests](../../scripts/ci/network-policy-peers-test.py) covers the
+sorted unique addresses, one per line.
+
+```sh
+curl -fsS https://controlplane.tailscale.com/derpmap/default |
+  jq -r '.Regions[].Nodes[].IPv4' | LC_ALL=C sort -u | shasum -a 256
+```
+
+Hold auto-sync before merging. Sync one rendered policy per operation with
+pruning disabled. Check the parent identity, route and DNS before advancing.
+Roll back only affected policies from a reviewed revert in reverse order.
+Check the in-process operator API from an authorized client on a relayed
+connection and confirm its Kubernetes RBAC. Exercise the current protected
+CI API route separately. Direct roaming peers, relay rotation and exit transit
+still need verification. Check registry denial before enforcement.
+
+The [certificate egress patch](../../clusters/homelab/apps/tailscale/certificate-egress.patch.yaml)
+allows new TCP 443 connections to addresses learned for the exact Let's
+Encrypt production name `acme-v02.api.letsencrypt.org` from the in-process
+API proxy, the auth-mode API ProxyGroup, and the four TLS Funnel Ingress
+parents. The native Service proxies for private Traefik, AdGuard and split DNS
+forward at L4. The exit Connector routes traffic. These paths do not request
+Tailscale certificates in the pinned release.
+
+For the six TLS identities, Cilium observes UDP and TCP 53 at the existing
+CoreDNS peer without restricting its lookup names. This preserves coordination,
+relay and DNS challenge lookups. The only added HTTPS destination is the
+exact ACME name. This is DNS-to-IP policy and does not inspect SNI or paths.
+[Cilium DNS policy](https://docs.cilium.io/en/stable/security/dns/)
+
+Keep the sync hold and apply one parent policy at a time. For each active
+TLS parent confirm CoreDNS returns the ACME name, Cilium learns the answers,
+and an ordinary TLS handshake succeeds. Check the served name and expiry
+and observe successful renewal at the next due window. A cached certificate
+and a valid handshake alone do not prove renewal. Confirm backend and
+protected CI traffic as applicable, plus a denied unrelated HTTPS probe.
+Preserve the separately managed CI proxy and its activation setting.
+If connectivity regresses, revert only the affected parent policy and
+recheck its route.
+
+The [exit-node Connector](../../clusters/homelab/apps/tailscale/exit-node-connector.yaml)
+has its own selector. Only that parent gets the Talos management port
+on local and remote cluster nodes, including the API host. Check the
+four-node inventory against the approved route before deployment and whenever
+membership changes. Tailscale grants still govern who can use that route.
+
+The management policy does not authorize general LAN or internet transit.
+Keep it in audit until both transit paths and dynamic peer connectivity work
+with the intended restrictions. A broad HTTPS grant for every proxy would
+also permit upstream registries. Verify the Connector separately from
+ingress and DNS proxies and preserve the existing advertised routes.
+
+Confirm direct LAN Talos and Kubernetes access before changing enforcement.
+Exercise the protected CI API proxy, split DNS and both AdGuard devices,
+private TLS ingress, and the declared Funnel callbacks. Confirm the
+authorized subnet and exit-node paths separately. Record matching allow and
+drop evidence per workload before changing the next one.
+
+The private web and node registry listeners have separate grants. For
+kubelet pulls check [registry node identities](../../clusters/homelab/apps/traefik/CUTOVER.md#node-pulls-during-cilium-migration).
+Successful private web traffic alone cannot prove the node pull path.
+
 ## Cutover utilities
 
 Follow the [staged cutover](../../clusters/homelab/apps/traefik/CUTOVER.md).
@@ -363,13 +522,24 @@ over UDP/TCP 53. It watches only the labeled `traefik-private` Service;
 that Service's hostname annotation and explicit HTTPS routes must match.
 Unmatched address queries and non-address records go to public resolvers;
 Traefik still owns HTTPS and application routing.
-Before switching the Application to the Harbor chart source, run the
-[protected Helm chart publisher](../../docs/harbor-image-mirroring.md#helm-charts)
-and verify its authenticated pull of the reviewed package. The repository gate
-renders that package by SHA-256. Wait for Argo CD self-management to apply the
-Helm repository allowlist, then reconcile `tailnet-dns` through targeted
-Terragrunt Apply. Verify the `homelab-dns` proxy and check its **observed**
-tailnet IP from an authorized tailnet client:
+
+The `tailnet-dns` Application uses the Harbor Helm package
+`k8s-gateway:4.0.0`. The [chart publisher](../../docs/harbor-image-mirroring.md#helm-charts)
+fetches the upstream chart by its reviewed OCI manifest digest. Before a
+source change, check tag immutability, pull the package with the Harbor
+reader and match the reviewed SHA-256 and rendered manifests. Verify the
+Argo CD repository credential and both running resolvers.
+
+Argo CD can reconcile immediately after the registration changes. Require
+a clean comparison with no prune candidates and an encrypted plan that
+changes only the first chart source. Apply only this registration. Stop if
+the fresh comparison differs from the expected inventory. Once Synced,
+record a non-pruning sync with `ApplyOutOfSyncOnly=true`. Expect zero
+resource changes. Confirm the chart version, Git revision, original Pod and
+Service UIDs and both private and forwarded DNS answers. To roll back,
+revert the source through review and repeat the same checks.
+
+Check each proxy's **observed** tailnet IP from an authorized tailnet client:
 
 ```sh
 dig @"<DNS_TAILNET_IP>" harbor.stinkyboi.com A +notcp +ignore +time=3 +tries=1
@@ -457,6 +627,17 @@ The [CI access runbook](../../docs/ci-cd.md#kubernetes-ci-access) covers
 current OIDC enrollment and Kubernetes verification. The public Harbor
 mirror retains its separate signed production enrollment key.
 
+The [inactive CI API proxy chart](../../clusters/homelab/apps/tailscale/ci-api-proxy/README.md)
+prepares native `homelab-ci-api` ProxyGroup/ProxyClass resources without changing
+the operator, current proxy, Connector or signer. It is unreferenced, disabled,
+requires a runtime Harbor `k8s-proxy` digest and references the separately owned
+pull Secret. Its one replica selects the larger-node pool with explicit
+reservations, uses auth mode and only the dedicated `tag:homelab-ci-api`.
+Protected policy delivery must establish operator tag ownership, exact
+`svc:homelab-ci-api` approval and narrowly scoped plan/apply TCP 443 access before
+device creation. AppProject admission and live pull/readiness/authorization
+acceptance remain separate; no existing CI route is switched here.
+
 ### Pending n8n signed Emergency callback
 
 Before Traefik containment on 2026-10-31, read-only GitHub delivery detail
@@ -538,6 +719,52 @@ operator-owned DNS-only Service, `automation/adguard-dns`, with hostname
 `homelab-adguard` and `tag:homelab-ingress`. UDP/TCP 53 is exposed;
 administration remains behind private Traefik at `adguard.stinkyboi.com`.
 No public administration endpoint is added.
+
+The [AdGuard rules](../../clusters/homelab/apps/adguard/networkpolicy.yaml)
+and [private resolver rules](../../clusters/homelab/platform/tailnet-dns/networkpolicy.yaml)
+pair each primary and secondary proxy with its parent Service and
+ServiceAccount. The shared proxy account alone cannot identify a Service.
+Both DNS transports use port 53 on the Service. Private resolver Pods
+receive traffic on 1053. AdGuard uses a tokenless account, forwards
+private names to that listener and uses the two configured external
+resolvers for other queries. The initializer uses CoreDNS, while the
+[AdGuard HTTP client](https://github.com/AdguardTeam/AdGuardHome/blob/v0.107.80/internal/home/httpclient.go)
+uses the [internal proxy](https://github.com/AdguardTeam/AdGuardHome/blob/v0.107.80/internal/dnsforward/dnsforward.go)
+and its configured upstreams to resolve filter downloads. Observe both
+DNS paths with Cilium. Allow arbitrary DNS questions on these paths so
+forwarding works. Only the configured filter name grants TCP 443.
+Cilium learns addresses from DNS and cannot distinguish sites sharing
+those addresses at L3/L4.
+Keep the DNS backends outside ambient for the non-mesh proxy clients.
+
+The gateway also needs the local Talos resolver. Tailscale publishes the
+hostname and IP in separate Service status entries. [k8s_gateway 1.9.0](https://codeberg.org/k8s-gateway/k8s_gateway/src/commit/be4c9948353d8b20816d7391dbafddb7b4ceda46/kubernetes.go#L904-L940)
+prefers the IP **per entry** and still looks up a hostname-only entry.
+With `dnsPolicy: Default`, this reaches [Talos host DNS](https://github.com/siderolabs/talos/blob/d21101a9970b41f3beeffe5a7f6957351192f233/pkg/machinery/constants/constants.go#L1441).
+Only the selected gateway gets local host UDP and TCP 53 for this lookup.
+The public forwarders stay separate. Cilium identifies the local host as
+a whole, so the rule covers DNS listeners on that node.
+
+During enforcement, check each gateway replica separately. Require an
+allowed host DNS verdict during fresh private queries, correct private A
+and empty AAAA answers over both transports through all four DNS proxies,
+and successful public forwarding. A blocked host query can stall a private
+answer even when the gateway health probe passes. Restore audit mode on
+the affected endpoint before rolling back the single policy. Keep direct
+LAN access and verify all four paths again.
+
+Hold all affected DNS Applications before merging. Apply AdGuard's account and
+Cilium rule first, then replace its singleton using Recreate and the
+same retained claim. Narrow its Kubernetes policy after the new identity
+is ready. Check both proxy addresses over UDP and TCP, filtering, private
+answers and the admin route before selecting the private resolver.
+Before the first filter refresh, check for a cold Cilium DNS cache for
+the filter name. Do not seed it with a separate lookup or clear a node's
+shared cache. Require a DNS answer from a configured upstream, a matching
+Cilium FQDN entry, an allowed HTTPS connection and an updated filter.
+Verify API watches, both forwarders and policy counters. Audit forwarding
+alone cannot prove a grant. Restore the affected previous policy before
+reverting an identity, and keep independent LAN access during recovery.
 
 Verify the observed Service address, online proxy, both DNS transports, filtering
 and authenticated HTTPS administration. Direct checks do not establish ordinary

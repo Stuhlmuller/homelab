@@ -355,11 +355,47 @@ def proxy_reader_secret_cases():
     assert kubelet_secret["spec"]["target"]["deletionPolicy"] == "Retain"
     assert kubelet_secret["spec"]["target"]["template"]["type"] == "kubernetes.io/dockerconfigjson"
     assert "proxy-dockerhub" in kubelet_secret["spec"]["target"]["template"]["data"][".dockerconfigjson"]
+    # Pre-materialize the exact existing project reader independently of any
+    # ProxyGroup/operator rollout. No workload or ServiceAccount is introduced.
+    tailscale = json.loads(subprocess.run(
+        ["yq", "-o=json", ".", str(ROOT / "clusters/homelab/apps/tailscale/harbor-pull-secret.yaml")],
+        text=True, capture_output=True, check=True, timeout=30,
+    ).stdout)
+    expected = copy.deepcopy(kubelet_secret)
+    expected["metadata"]["namespace"] = "tailscale"
+    assert tailscale == expected
+    rendered_tailscale = subprocess.run(
+        ["kubectl", "kustomize", str(ROOT / "clusters/homelab/apps/tailscale")],
+        text=True, capture_output=True, check=True, timeout=30,
+    ).stdout
+    projected = json.loads(subprocess.run(
+        ["yq", "ea", "-o=json", "-I=0", "[.]", "-"], input=rendered_tailscale,
+        text=True, capture_output=True, check=True, timeout=30,
+    ).stdout)
+    assert [item for item in projected if item["kind"] == "ExternalSecret"
+            and item["metadata"]["name"] == "harbor-proxy-dockerhub-pull"] == [tailscale]
+    public_tunnel = json.loads(subprocess.run(
+        ["yq", "-o=json", ".", str(ROOT / "clusters/homelab/apps/public-tunnel/harbor-pull-secret.yaml")],
+        text=True, capture_output=True, check=True, timeout=30,
+    ).stdout)
+    expected = copy.deepcopy(kubelet_secret)
+    expected["metadata"]["namespace"] = "public-tunnel"
+    assert public_tunnel == expected
+    rendered_public_tunnel = subprocess.run(
+        ["kubectl", "kustomize", str(ROOT / "clusters/homelab/apps/public-tunnel")],
+        text=True, capture_output=True, check=True, timeout=30,
+    ).stdout
+    projected = json.loads(subprocess.run(
+        ["yq", "ea", "-o=json", "-I=0", "[.]", "-"], input=rendered_public_tunnel,
+        text=True, capture_output=True, check=True, timeout=30,
+    ).stdout)
+    assert [item for item in projected if item["kind"] == "ExternalSecret"
+            and item["metadata"]["name"] == "harbor-proxy-dockerhub-pull"] == [public_tunnel]
     store = json.loads(subprocess.run(
         ["yq", "-o=json", ".", str(ROOT / "clusters/homelab/apps/external-secrets/cluster-secret-store.yaml")],
         text=True, capture_output=True, check=True, timeout=30,
     ).stdout)
-    assert {"argocd", "automation", "monitoring"} <= set(store["spec"]["conditions"][0]["namespaces"])
+    assert {"argocd", "automation", "monitoring", "tailscale"} <= set(store["spec"]["conditions"][0]["namespaces"])
     homepage = json.loads(subprocess.run(
         ["yq", "-o=json", ".", str(ROOT / "clusters/homelab/apps/homepage/harbor-pull-secret.yaml")],
         text=True, capture_output=True, check=True, timeout=30,
@@ -369,7 +405,7 @@ def proxy_reader_secret_cases():
         "key": "/homelab/harbor/proxy-ghcr-pull-password",
         "conversionStrategy": "Default", "decodingStrategy": "None", "metadataPolicy": "None",
     }}]
-    print("Harbor reader ExternalSecrets: four namespace-local dockerconfigjson Secrets and the Homepage GHCR contract passed")
+    print("Harbor reader ExternalSecrets: scoped controller, automation, Tailscale, public-tunnel and Homepage projections passed")
 
 
 def canary_cases():
@@ -495,15 +531,30 @@ def compass_cases():
             ["yq", "ea", "-o=json", "[select(.kind != null)]", "-"], input=output, timeout=15))
 
     base = render()
-    assert len(base) == 10 and not any(obj["kind"] == "Deployment" for obj in base)
-    assert any(obj["kind"] == "ExternalSecret" and obj["metadata"]["name"] == "homepage-harbor-pull"
-               for obj in base)
+    assert sorted((obj["kind"], obj["metadata"]["name"]) for obj in base) == [
+        ("AuthorizationPolicy", "homepage-allow-required-clients"),
+        ("CiliumNetworkPolicy", "homepage-isolation"),
+        ("ClusterRole", "homepage-discovery"),
+        ("ClusterRoleBinding", "homepage-discovery"),
+        ("ConfigMap", "homepage-config"),
+        ("ExternalSecret", "homepage-harbor-pull"),
+        ("NetworkPolicy", "homepage-ingress"),
+        ("PeerAuthentication", "homepage-strict-mtls"),
+        ("Service", "compass"),
+        ("ServiceAccount", "homepage"),
+        ("VirtualService", "compass-octelium"),
+    ]
     for ref in (repo + digest, repo + ":latest" + digest):
         resources = render("--set-string", "image.ref=" + ref)
         assert [obj for obj in resources if obj["kind"] != "Deployment"] == base
         deployment, = [obj for obj in resources if obj["kind"] == "Deployment"]
         pod = deployment["spec"]["template"]
         assert pod["spec"]["containers"][0]["image"] == repo + digest
+        assert pod["metadata"]["labels"]["homelab.stuhlmuller.dev/descheduler"] == "portable"
+        assert "descheduler.alpha.kubernetes.io/evict" not in pod["metadata"].get("annotations", {})
+        assert not pod["spec"].get("nodeSelector") and not pod["spec"].get("nodeName")
+        assert all(set(volume) <= {"name", "configMap", "projected"}
+                   for volume in pod["spec"]["volumes"])
         assert pod["spec"]["imagePullSecrets"] == [{"name": "homepage-harbor-pull"}]
         assert re.fullmatch("[a-f0-9]{64}", pod["metadata"]["annotations"]["checksum/config"])
     for ref in (repo + ":latest", repo + digest[:-1], repo + ":dev" + digest,

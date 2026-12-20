@@ -24,6 +24,9 @@ spec:
       insertions concatenate both complete blocks, including repeated lines.
       Example: ["H1","B1","B2"]. Omit all explanations and Markdown fences.
     deployment:
+      replicas: 0
+      serviceAccountName: kagent-pr-conflict-resolver
+      imageRegistry: harbor.stinkyboi.com/mirror/ghcr.io
       resources:
         requests: {cpu: 100m, memory: 128Mi}
         limits: {cpu: "1", memory: 512Mi}
@@ -67,7 +70,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata: {name: kagent-pr-publisher, namespace: automation}
 spec:
-  replicas: 1
+  replicas: 0
   strategy: {type: Recreate}
   selector:
     matchLabels: {app.kubernetes.io/name: kagent-pr-publisher}
@@ -120,7 +123,7 @@ kind: AuthorizationPolicy
 metadata: {name: kagent-pr-publisher, namespace: kagent}
 spec:
   selector:
-    matchLabels: {app.kubernetes.io/name: kagent, app.kubernetes.io/component: controller}
+    matchLabels: {app.kubernetes.io/name: kagent, app.kubernetes.io/component: controller, app.kubernetes.io/instance: kagent}
   action: ALLOW
   rules:
     - from:
@@ -136,13 +139,7 @@ spec:
   podSelector:
     matchLabels: {app.kubernetes.io/name: kagent, app.kubernetes.io/component: controller}
   policyTypes: [Ingress]
-  ingress:
-    - from:
-        - namespaceSelector:
-            matchLabels: {kubernetes.io/metadata.name: automation}
-          podSelector:
-            matchLabels: {app.kubernetes.io/name: kagent-pr-publisher}
-      ports: [{protocol: TCP, port: 8083}, {protocol: TCP, port: 15008}]
+  ingress: []
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -151,21 +148,5 @@ spec:
   podSelector:
     matchLabels: {app.kubernetes.io/name: kagent-pr-publisher}
   policyTypes: [Ingress, Egress]
-  egress:
-    - to:
-        - namespaceSelector:
-            matchLabels: {kubernetes.io/metadata.name: kube-system}
-          podSelector:
-            matchLabels: {k8s-app: kube-dns}
-      ports: [{protocol: UDP, port: 53}, {protocol: TCP, port: 53}]
-    - to:
-        - namespaceSelector:
-            matchLabels: {kubernetes.io/metadata.name: kagent}
-          podSelector:
-            matchLabels: {app.kubernetes.io/name: kagent, app.kubernetes.io/component: controller}
-      ports: [{protocol: TCP, port: 8083}, {protocol: TCP, port: 15008}]
-    - to:
-        - ipBlock:
-            cidr: 0.0.0.0/0
-            except: [10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16]
-      ports: [{protocol: TCP, port: 443}]
+  ingress: []
+  egress: []

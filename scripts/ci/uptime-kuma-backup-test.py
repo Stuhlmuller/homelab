@@ -440,6 +440,23 @@ class RestoreManifest(unittest.TestCase):
         job = cron["spec"]["jobTemplate"]["spec"]
         self.assertEqual(job["activeDeadlineSeconds"], 900)
         pod = job["template"]["spec"]
+        name = "uptime-kuma-backup"
+        self.assertEqual(pod["serviceAccountName"], name)
+        self.assertFalse(pod["automountServiceAccountToken"])
+        self.assertFalse(any("serviceAccountToken" in source for volume in pod["volumes"]
+                             for source in volume.get("projected", {}).get("sources", [])))
+        objects = json.loads(subprocess.check_output(
+            ["yq", "eval-all", "-o=json", ". as $item ireduce ([]; . + [$item])", "-"], input=rendered, text=True
+        ))
+        account, = [o for o in objects if o["kind"] == "ServiceAccount" and o["metadata"]["name"] == name]
+        self.assertFalse(account["automountServiceAccountToken"])
+        policy, = [o for o in objects if o["kind"] == "NetworkPolicy" and o["metadata"]["name"] == name]
+        labels = job["template"]["metadata"]["labels"]
+        self.assertEqual(labels["app.kubernetes.io/name"], name)
+        self.assertEqual(policy["spec"], {
+            "podSelector": {"matchLabels": {"app.kubernetes.io/name": name}},
+            "policyTypes": ["Ingress", "Egress"], "ingress": [], "egress": [],
+        })
         self.assertEqual(pod["nodeSelector"], {"kubernetes.io/hostname": "acer"})
         affinity = pod["affinity"]["podAntiAffinity"]["requiredDuringSchedulingIgnoredDuringExecution"]
         self.assertEqual(len(affinity), 1)

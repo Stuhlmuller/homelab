@@ -1,0 +1,20 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: traefik-registry-node
+  namespace: traefik
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: traefik
+      app.kubernetes.io/instance: traefik
+      app.kubernetes.io/controller: traefik
+      io.cilium.k8s.policy.serviceaccount: traefik
+  ingress:
+    - fromEntities: [host, remote-node]
+      toPorts:
+        - ports: [{port: "9443", protocol: TCP}]
+    # Istio rewrites node traffic to a local ambient endpoint.
+    - fromCIDR: ["169.254.7.127/32"]
+      toPorts:
+        - ports: [{port: "9443", protocol: TCP}]

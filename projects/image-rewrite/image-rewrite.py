@@ -81,7 +81,8 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def do_POST(self):
-        if self.path != "/mutate":
+        # The API server appends a timeout query to AdmissionReview requests.
+        if self.path.partition("?")[0] != "/mutate":
             self.send_error(404)
             return
         try:

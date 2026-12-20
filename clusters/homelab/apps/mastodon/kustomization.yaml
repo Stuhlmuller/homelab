@@ -11,6 +11,7 @@ resources:
   - postgres.yaml
   - redis.yaml
   - networkpolicy.yaml
+  - cilium-networkpolicy.yaml
   - backup-cronjob.yaml
   - initial-backup-job.yaml
   - restore-verification-job.yaml

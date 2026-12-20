@@ -6,6 +6,21 @@ suspended so a missing registration cannot start evictions. It uses the eviction
 disruption budgets and checks node fit. The total limit is one Pod per run.
 The scheduler chooses the replacement node. A run need not move anything.
 
+The third Argo source renders only the [runner policy](networkpolicy.yaml).
+The Git values reference and chart overrides stay separate. Cilium matches
+the Descheduler account and both chart labels. Allow the local kubelet to
+check HTTPS on TCP 10258 and the runner to reach the API on TCP 6443.
+No workload needs to connect to the runner.
+
+Before updating the registration, check the plan adds only that source.
+Check for pending changes and prune candidates in Argo CD. With other
+rollouts held, reconcile the policy without starting an extra Job. Check
+the next scheduled Job's identity and API access, the eviction count and
+any replacement's readiness. An audit verdict alone cannot prove enforcement.
+If the policy blocks normal work, restore the last verified audit setting
+for the affected workload before reverting the registration. Confirm removal
+of only the policy and recheck the regular schedule.
+
 The CronJob requests 256 MiB. Run it on a node labeled
 `homelab.stuhlmuller.dev/batch-memory=6gi-plus` to leave room for replacement
 Pods on the small worker. This selector applies to the Job Pod only.
@@ -25,8 +40,10 @@ If no eligible host remains, keep the CronJob suspended and restore capacity.
 ## Enrollment
 
 Set `homelab.stuhlmuller.dev/descheduler: portable` on the Pod template
-only after a controlled restart proves recovery. The curl canary is the
-first stateless candidate. A singleton can be unavailable during replacement.
+only after a controlled restart proves recovery. The curl canary and
+[Compass](../homepage/README.md) are stateless candidates. Compass mounts only
+configuration and a projected service account volume. Verify the runtime image
+override, Ready Service endpoint and private health route after a move. A singleton can be unavailable during replacement.
 Exclude database writers, system services, host devices and pinned workloads.
 Do not add the forced eviction annotation, which bypasses native filters.
 
@@ -35,6 +52,46 @@ service on another node first. Check that each claim is bound to the expected
 QNAP NFS volume, supports ReadWriteMany and has no node affinity. The label
 is the runtime filter. The release check validates live bindings at activation,
 so suspend before changing enrollment or storage and repeat the checks.
+
+## Temporary enrollment hold
+
+Use a trusted LAN operator session. Start between scheduled runs, outside
+the two-minute missed-start window. Check the Application revision against
+reviewed `main`, its Helm overrides, rendered policy, Pod disruption budgets
+and current capacity. Keep private copies of the Application and CronJob
+UIDs and specs. Stop if a Job is active or another operator owns the hold.
+
+For an active installation with `suspend=false`, pause automated sync on
+the Descheduler Application only. Set the CronJob's `spec.suspend` to
+`true` and verify it. Use server dry runs and JSON Patch tests for the UID,
+resource version and old field value before each change. Keep the Helm
+parameters intact. Expect a temporary freshness alert.
+
+After the enrollment sync, verify replacement readiness, image digest and
+service health. Run the activation preflight below while the CronJob is
+still suspended. Require the live one-eviction capacity result. Wait for
+in-flight batch work to finish if there is insufficient headroom. Repeat
+the check with fresh measurements. Leave balancing suspended on failure.
+
+Restore the prior automated sync setting and check the live CronJob.
+
+```sh
+kubectl -n kube-system get cronjob descheduler --show-managed-fields -o json |
+  jq '{suspend: .spec.suspend, active: .status.active,
+       owners: [.metadata.managedFields[] |
+         select(.fieldsV1."f:spec"."f:suspend" != null) | .manager]}'
+```
+
+The active chart can omit `spec.suspend`. Argo CD may report Synced while
+the maintenance patch still owns a live `true`. If that happens, verify the
+same object UIDs, the active override and the omitted field in the render.
+Require the original patch manager to be the sole owner of that field.
+Repeat the live capacity check. Use a conditional JSON Patch to remove
+only `/spec/suspend` after testing the CronJob UID, current resource version
+and `true` value. The server dry run must return the exact pre-hold spec,
+including `suspend: false`. Stop on any mismatch or concurrent edit.
+Apply that same patch and compare both live specs with the originals.
+Check the freshness monitor and the next two scheduled runs.
 
 ## Validation and rollback
 

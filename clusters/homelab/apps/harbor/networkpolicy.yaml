@@ -12,37 +12,6 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: harbor-components
-  namespace: harbor
-  annotations:
-    argocd.argoproj.io/sync-wave: "-3"
-spec:
-  podSelector:
-    matchLabels:
-      app: harbor
-  policyTypes: [Ingress]
-  ingress:
-    - from:
-        - podSelector:
-            matchLabels:
-              app: harbor
-      ports:
-        - {protocol: TCP, port: 8080}
-        - {protocol: TCP, port: 5000}
-        - {protocol: TCP, port: 6379}
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: monitoring
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: prometheus
-      ports:
-        - {protocol: TCP, port: 8001}
----
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
   name: harbor-nginx
   namespace: harbor
   annotations:
@@ -52,56 +21,22 @@ spec:
     matchLabels:
       app: harbor
       component: nginx
-  policyTypes: [Ingress]
-  ingress:
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: traefik
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: traefik
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: istio-system
-          podSelector:
-            matchLabels:
-              istio: ingressgateway
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/name: harbor
-              app.kubernetes.io/component: bootstrap
-      ports:
-        - {protocol: TCP, port: 8080}
+  policyTypes: [Ingress, Egress]
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: harbor-core-bootstrap
+  name: harbor-exporter
   namespace: harbor
   annotations:
     argocd.argoproj.io/sync-wave: "-3"
 spec:
   podSelector:
     matchLabels:
-      app: harbor
-      component: core
-  policyTypes: [Ingress]
-  ingress:
-    - from:
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/name: harbor
-              app.kubernetes.io/component: bootstrap
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/name: harbor
-              app.kubernetes.io/component: scan-backfill
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/name: harbor-vulnerability-exporter
-      ports:
-        - {protocol: TCP, port: 8080}
+      app.kubernetes.io/name: harbor
+      app.kubernetes.io/instance: harbor
+      app.kubernetes.io/component: exporter
+  policyTypes: [Ingress, Egress]
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -114,22 +49,25 @@ spec:
   podSelector:
     matchLabels:
       app.kubernetes.io/name: harbor-postgres
-  policyTypes: [Ingress]
-  ingress:
-    - from:
-        - podSelector:
-            matchLabels:
-              app: harbor
-              component: core
-        - podSelector:
-            matchLabels:
-              app: harbor
-              component: exporter
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/name: harbor-postgres-backup
-      ports:
-        - {protocol: TCP, port: 5432}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: harbor-backends
+  namespace: harbor
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: harbor
+      app.kubernetes.io/instance: harbor
+    matchExpressions:
+      - key: app.kubernetes.io/component
+        operator: In
+        values: [redis, portal]
+  policyTypes: [Ingress, Egress]
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -143,23 +81,6 @@ spec:
     matchLabels:
       app.kubernetes.io/name: harbor-postgres-backup
   policyTypes: [Ingress, Egress]
-  egress:
-    - to:
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/name: harbor-postgres
-      ports:
-        - {protocol: TCP, port: 5432}
-    - to:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: kube-system
-          podSelector:
-            matchLabels:
-              k8s-app: kube-dns
-      ports:
-        - {protocol: UDP, port: 53}
-        - {protocol: TCP, port: 53}
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

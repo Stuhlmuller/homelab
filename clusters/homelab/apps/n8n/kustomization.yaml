@@ -4,5 +4,6 @@ resources:
   - namespace.yaml
   - externalsecret.yaml
   - authorizationpolicy.yaml
+  - server-networkpolicy.yaml
   - virtualservice-app.yaml
   - virtualservice.yaml

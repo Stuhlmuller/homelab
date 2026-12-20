@@ -8,6 +8,7 @@ database:
     urlFile: /var/run/secrets/kagent-postgres/url
 
 controller:
+  replicas: 0
   affinity:
     nodeAffinity:
       preferredDuringSchedulingIgnoredDuringExecution:
@@ -41,6 +42,7 @@ controller:
       readOnly: true
 
 ui:
+  replicas: 0
   startupProbe:
     httpGet:
       path: /health
@@ -48,6 +50,8 @@ ui:
     periodSeconds: 5
     failureThreshold: 24
   image:
+    registry: harbor.stinkyboi.com
+    repository: mirror/ghcr.io/kagent-dev/kagent/ui
     tag: "0.10.6@sha256:a7ad7d95021a04a44bef9c76d273002f0359f8e30a5ff97bd2be8e8d76e8df69"
 
 providers:

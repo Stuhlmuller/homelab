@@ -1,5 +1,5 @@
 image:
-  repository: codeberg.org/k8s-gateway/k8s_gateway
+  repository: harbor.stinkyboi.com/mirror/codeberg.org/k8s-gateway/k8s_gateway
   tag: 1.9.0@sha256:0b556f261d46873d7d2e86e5d345bb99db30de6b3869b83e32d273a466e980e4
 replicaCount: 2
 resources:
@@ -20,6 +20,7 @@ service:
   loadBalancerClass: tailscale
   annotations:
     tailscale.com/hostname: homelab-dns
+    tailscale.com/proxy-class: tailnet-dns
     tailscale.com/tags: tag:homelab-ingress
 servers:
   - zones: [{zone: ., use_tcp: true}]
@@ -42,7 +43,7 @@ servers:
           'compass.stinkyboi.com.', 'deluge.stinkyboi.com.', 'dispatcharr.stinkyboi.com.',
           'fleet.stinkyboi.com.', 'grafana.stinkyboi.com.', 'harbor.stinkyboi.com.',
           'kagent.stinkyboi.com.', 'langfuse.stinkyboi.com.', 'litellm.stinkyboi.com.', 'mastodon.stinkyboi.com.',
-          'multica.stinkyboi.com.', 'uptime-kuma.stinkyboi.com.', 'immich.stinkyboi.com.', 'sure.stinkyboi.com.',
+          'uptime-kuma.stinkyboi.com.', 'immich.stinkyboi.com.', 'sure.stinkyboi.com.',
           'n8n.stinkyboi.com.', 'nofx.stinkyboi.com.', 'openclaw.stinkyboi.com.',
           'policy-bot.stinkyboi.com.', 'prowlarr.stinkyboi.com.', 'radarr.stinkyboi.com.',
           'sonarr.stinkyboi.com.'] ||

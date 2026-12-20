@@ -1,0 +1,7 @@
+# {{- $image := .Values.image.ref | default "" }}
+# {{- if $image }}
+# {{- if not (regexMatch "^harbor\\.stinkyboi\\.com/proxy-dockerhub/cloudflare/cloudflared(:latest)?@sha256:[0-9a-f]{64}$" $image) }}
+# {{- fail "image.ref must be an immutable Cloudflared image from the Docker Hub Harbor proxy" }}
+# {{- end }}
+# {{ tpl (required "missing Cloudflared Deployment template" (.Files.Get "deployment.yaml")) . | nindent 0 }}
+# {{- end }}

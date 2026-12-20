@@ -31,13 +31,13 @@ CRDS = ["externalsecrets.external-secrets.io", "clustersecretstores.external-sec
         "authorizationpolicies.security.istio.io", "virtualservices.networking.istio.io"]
 PROJECT = {"spec": {
     "sourceRepos": ["https://github.com/Stuhlmuller/homelab.git",
-                    "ghcr.io/langfuse/langfuse-k8s/charts"],
+                    "harbor.stinkyboi.com/mirror/helm"],
     "destinations": [{"namespace": "langfuse", "server": "https://kubernetes.default.svc"}],
     "clusterResourceWhitelist": [{"group": "", "kind": "Namespace"}],
 }}
 TRAEFIK_PROJECT = {"spec": {
     "sourceRepos": ["https://github.com/Stuhlmuller/homelab.git",
-                    "https://bjw-s-labs.github.io/helm-charts"],
+                    "harbor.stinkyboi.com/mirror/helm"],
     "destinations": [{"namespace": "traefik", "server": "https://kubernetes.default.svc"}],
     "clusterResourceWhitelist": [{"group": "", "kind": "Namespace"}],
 }}
@@ -253,6 +253,9 @@ elif tool == "terragrunt":
                 path = root / "IaC/homelab/us-west-2/apps" / name / "argocd/terragrunt.hcl"
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.touch()
+                stack = path.parent.parent / "terragrunt.stack.hcl"
+                with stack.open("a") as out:
+                    out.write('unit "app" {\n  path = "argocd"\n}\n')
     elif command == ["find", "--filter-affected", "--json", "--log-level", "warn"] and cwd == ".":
         selected = config.get("affected_units")
         if selected is None:
@@ -396,7 +399,6 @@ class TerragruntApplyTest(unittest.TestCase):
             app_names = [*APPS, "traefik", "tailnet-dns"]
         elif target == "uptime-kuma":
             project["spec"]["destinations"][0]["namespace"] = "monitoring"
-            project["spec"]["sourceRepos"].append("https://bjw-s-labs.github.io/helm-charts")
             project["spec"]["clusterResourceWhitelist"] += [
                 {"group": "", "kind": "PersistentVolume"},
                 {"group": "storage.k8s.io", "kind": "StorageClass"},
@@ -447,7 +449,7 @@ class TerragruntApplyTest(unittest.TestCase):
             for name in ("terragrunt-apply.sh", "terragrunt-filter-base.sh",
                          "terragrunt-current-main.sh", "argocd-registration-plan-check.py",
                          "terragrunt-affected-units.py", "octelium-dataplane-plan-check.py",
-                         "descheduler-release-check.py", "descheduler-policy-check.py"):
+                         "descheduler-release-check.py", "descheduler-policy-check.py", "harbor-chart-publish.py"):
                 shutil.copyfile(SOURCE / name, scripts / name)
             for name in ("network-policy-candidate-report.py", "network-policy-cleanup.py", "platform-maintenance.py"):
                 shutil.copyfile(SOURCE.parent / name, scripts.parent / name)
@@ -462,6 +464,9 @@ class TerragruntApplyTest(unittest.TestCase):
                 directory = root / "IaC" / unit
                 directory.mkdir(parents=True, exist_ok=True)
                 (directory / "terragrunt.hcl").touch()
+                stack = directory.parent / "terragrunt.stack.hcl"
+                with stack.open("a") as out:
+                    out.write(f'unit "fixture" {{\n  path = "{directory.name}"\n}}\n')
             (root / "fixture.json").write_text(json.dumps(config))
             environment = {"PATH": str(binaries), "FIXTURE_ROOT": str(root),
                            "RUNNER_TEMP": str(root), "APPLY_BASE_SHA": "base",
@@ -492,6 +497,29 @@ class TerragruntApplyTest(unittest.TestCase):
             self.assertFalse(list(root.glob("homelab-openclaw-archive-plan.*")))
             self.assertFalse(list(root.glob("terragrunt-argocd-apps.*")))
             return result, [call["event"] for call in calls]
+
+    def test_langfuse_requires_the_harbor_chart_repository_before_any_write(self):
+        project = copy.deepcopy(PROJECT)
+        project["spec"]["sourceRepos"][1] = "ghcr.io/langfuse/langfuse-k8s/charts"
+        result, events = self.run_apply(project=project)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(events, ["generate", "preflight.project"])
+
+    def test_app_template_upstream_alone_cannot_authorize_apply(self):
+        for target in ("traefik", "uptime-kuma"):
+            with self.subTest(target=target):
+                project = copy.deepcopy(TRAEFIK_PROJECT)
+                project["spec"]["sourceRepos"][1] = "https://bjw-s-labs.github.io/helm-charts"
+                if target == "uptime-kuma":
+                    project["spec"]["destinations"][0]["namespace"] = "monitoring"
+                    project["spec"]["clusterResourceWhitelist"] += [
+                        {"group": "", "kind": "PersistentVolume"},
+                        {"group": "storage.k8s.io", "kind": "StorageClass"},
+                    ]
+                result, events = self.run_apply(target=target, project=project)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("preflight.project", events)
+                self.assertFalse(any(e.endswith((".apply", ".repair")) for e in events))
 
     def test_targeted_order_and_checked_saved_plans(self):
         result, events = self.run_apply()
@@ -1411,6 +1439,8 @@ class ApplyCheckpointTest(unittest.TestCase):
                             "GIT_CONFIG_NOSYSTEM": "1", "GITHUB_REPOSITORY": "Stuhlmuller/homelab",
                             "GITHUB_ENV": str(self.root / "github.env")}
         self.git("init", "-qb", "main")
+        # Finish commit maintenance before TemporaryDirectory removes .git.
+        self.git("config", "maintenance.autoDetach", "false")
         (self.root / self.workflow.parent).mkdir(parents=True)
         self.legacy = self.commit("on: workflow_dispatch\n")
         self.ambiguous = self.commit("on:\n  workflow_dispatch:\n    inputs:\n      existing_argocd_only: {}\n")
@@ -1495,18 +1525,19 @@ class ApplyDiagnosticsTest(unittest.TestCase):
                 helper = root / "scripts/ci/terragrunt-plan-stage.sh"
                 helper.parent.mkdir(parents=True)
                 helper.write_bytes((SOURCE / helper.name).read_bytes() + (b"\n" if modified else b""))
-                nix = root / "nix"
-                nix.write_text("#!/bin/bash\n"
-                               "echo SYNTHETIC_PRIVATE_STDOUT\n"
-                               "echo '::group::Deleted Terragrunt unit state destroy: SYNTHETIC_PRIVATE_UNIT'\n"
-                               "echo SYNTHETIC_PRIVATE_STDERR >&2\n"
-                               f"exit {status}\n")
-                nix.chmod(0o700)
+                apply = helper.with_name("terragrunt-apply.sh")
+                apply.write_text(
+                    "#!/bin/bash\n"
+                    "echo SYNTHETIC_PRIVATE_STDOUT\n"
+                    "echo '::group::Deleted Terragrunt unit state destroy: SYNTHETIC_PRIVATE_UNIT'\n"
+                    "echo SYNTHETIC_PRIVATE_STDERR >&2\n"
+                    f"exit {status}\n"
+                )
                 temp = root / "tmp"
                 temp.mkdir()
                 result = subprocess.run(
                     ["bash", "-euo", "pipefail", "-c", run], cwd=root,
-                    env={**os.environ, "PATH": f"{root}{os.pathsep}{os.environ['PATH']}", "TMPDIR": str(temp)},
+                    env={**os.environ, "TMPDIR": str(temp)},
                     text=True, capture_output=True, timeout=10, check=False,
                 )
                 self.assertEqual(result.returncode, expected_status)

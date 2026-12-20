@@ -13,6 +13,8 @@ spec:
     systemMessage: Explain Kubernetes concepts and suggest read-only diagnostic steps based on the information the operator provides.
     tools: []
     deployment:
+      replicas: 0
+      serviceAccountName: kagent-homelab-assistant
       imageRegistry: harbor.stinkyboi.com/mirror/ghcr.io
       affinity:
         nodeAffinity:

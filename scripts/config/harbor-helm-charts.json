@@ -149,12 +149,6 @@
       "sha256": "084e6edb680cf4e2acc30bd496568c53fdf663cbacf6e17876b25785c35b7a13"
     },
     {
-      "chart": "multica",
-      "version": "0.4.29",
-      "repository": "ghcr.io/multica-ai/charts",
-      "sha256": "e2d74f3cece74b1dd69dfb006f9f427af004a93faca5700c3e44a3e98f842cdd"
-    },
-    {
       "chart": "nfs-subdir-external-provisioner",
       "version": "4.0.18",
       "repository": "https://kubernetes-sigs.github.io/nfs-subdir-external-provisioner/",

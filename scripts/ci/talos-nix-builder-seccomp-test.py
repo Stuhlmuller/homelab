@@ -6,6 +6,7 @@ import importlib.util
 import hashlib
 import json
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 import unittest
@@ -135,17 +136,18 @@ class ProfileTests(unittest.TestCase):
                 module.reconcile(args)
 
     def test_media_profile_refuses_unqualified_node(self):
-        for node in ("10.1.0.199", "10.1.0.202"):
+        for profile, node in (("nix-builder", "10.1.0.202"),
+                              ("media-postgres", "10.1.0.203")):
             with self.subTest(node=node):
-                args = argparse.Namespace(profile="media-postgres", node=node)
+                args = argparse.Namespace(profile=profile, node=node)
                 with patch.object(module.operator, "run") as run:
                     with self.assertRaisesRegex(RuntimeError, "not reviewed for this node"):
                         module.reconcile(args)
                 run.assert_not_called()
 
-    def test_media_preview_validates_both_reviewed_workers_without_applying(self):
+    def test_media_preview_validates_reviewed_nodes_without_applying(self):
         declaration = json.loads((ROOT / "clusters/homelab/talos/patches/media-postgres-seccomp.yaml").read_text())
-        for node in ("10.1.0.200", "10.1.0.201"):
+        for node in ("10.1.0.199", "10.1.0.200", "10.1.0.201", "10.1.0.202"):
             with self.subTest(node=node):
                 args = argparse.Namespace(execute=False, rollback=False, profile="media-postgres",
                                           node=node, talosconfig=Path("/private/fixture"))
@@ -186,22 +188,139 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual(readback.call_count, 1)
         self.assertEqual(readback.call_args.args[1:], (wanted["value"], module.MEDIA_NAME))
 
+    def test_acer_execution_preserves_control_plane_and_no_reboot_gates(self):
+        args = argparse.Namespace(execute=True, expected_sha="a" * 40, rollback=False,
+                                  profile="media-postgres", node="10.1.0.199",
+                                  talosconfig=Path("/private/fixture"))
+        declaration = json.loads((ROOT / "clusters/homelab/talos/patches/media-postgres-seccomp.yaml").read_text())
+        wanted = declaration["machine"]["seccompProfiles"][0]
+        before = copy.deepcopy(self.before)
+        before[0]["machine"]["type"] = "controlplane"
+        before[0]["cluster"]["etcd"] = {"advertisedSubnets": ["10.1.0.199/32"]}
+        after = module.profiles(before, wanted, False)
+        with patch.object(module.operator, "run", return_value="Talos v1.11.3") as run, \
+                patch.object(module.operator, "verify_main") as main, \
+                patch.object(module.operator, "documents", return_value=[declaration]), \
+                patch.object(module, "ready", return_value="boot") as ready, \
+                patch.object(module, "capture", side_effect=[before, before, after]) as capture, \
+                patch.object(module, "verify_file") as readback:
+            module.reconcile(args)
+        self.assertEqual(after[0]["cluster"], before[0]["cluster"])
+        self.assertEqual(after[0]["machine"]["type"], "controlplane")
+        self.assertEqual(after[0]["machine"]["sysctls"], before[0]["machine"]["sysctls"])
+        self.assertEqual(main.call_count, 2)
+        self.assertEqual(ready.call_count, 3)
+        applies = [call.args for call in run.call_args_list if "apply-config" in call.args]
+        self.assertEqual(len(applies), 1)
+        self.assertEqual(applies[0][applies[0].index("--nodes") + 1], "10.1.0.199")
+        self.assertIn("no-reboot", applies[0])
+        self.assertTrue(any(call.args[:2] == ("talosctl", "validate") and "--strict" in call.args
+                            for call in run.call_args_list))
+        self.assertEqual(capture.call_args_list[-1].kwargs, {"require_persistent": True})
+        self.assertEqual(readback.call_args.args[1:], (wanted["value"], module.MEDIA_NAME))
+
+    def test_zimaboard_2_execution_preserves_worker_gates(self):
+        args = argparse.Namespace(execute=True, expected_sha="a" * 40, rollback=False,
+                                  profile="media-postgres", node="10.1.0.202",
+                                  talosconfig=Path("/private/fixture"))
+        declaration = json.loads((ROOT / "clusters/homelab/talos/patches/media-postgres-seccomp.yaml").read_text())
+        wanted = declaration["machine"]["seccompProfiles"][0]
+        after = module.profiles(self.before, wanted, False)
+        with patch.object(module.operator, "run", return_value="Talos v1.11.3") as run, \
+                patch.object(module.operator, "verify_main") as main, \
+                patch.object(module.operator, "documents", return_value=[declaration]), \
+                patch.object(module, "ready", return_value="boot") as ready, \
+                patch.object(module, "capture", side_effect=[self.before, self.before, after]) as capture, \
+                patch.object(module, "verify_file") as readback:
+            module.reconcile(args)
+        self.assertEqual([call.args for call in main.call_args_list], [(args.expected_sha,)] * 2)
+        self.assertEqual(ready.call_count, 3)
+        self.assertTrue(all(call.args == (args.node,) and call.kwargs == {"profile": "media-postgres"}
+                            for call in ready.call_args_list))
+        applies = [call.args for call in run.call_args_list if "apply-config" in call.args]
+        self.assertEqual(len(applies), 1)
+        self.assertEqual(applies[0][applies[0].index("--nodes") + 1], "10.1.0.202")
+        self.assertIn("no-reboot", applies[0])
+        self.assertTrue(any(call.args[:2] == ("talosctl", "validate") and "--strict" in call.args
+                            for call in run.call_args_list))
+        self.assertEqual(capture.call_args_list[-1].kwargs, {"require_persistent": True})
+        self.assertEqual(readback.call_args.args[1:], (wanted["value"], module.MEDIA_NAME))
+
+    def test_acer_boot_change_stops_before_apply(self):
+        args = argparse.Namespace(execute=True, expected_sha="a" * 40, rollback=False,
+                                  profile="media-postgres", node="10.1.0.199",
+                                  talosconfig=Path("/private/fixture"))
+        declaration = json.loads((ROOT / "clusters/homelab/talos/patches/media-postgres-seccomp.yaml").read_text())
+        with patch.object(module.operator, "run", return_value="Talos v1.11.3") as run, \
+                patch.object(module.operator, "verify_main"), \
+                patch.object(module.operator, "documents", return_value=[declaration]), \
+                patch.object(module, "ready", side_effect=["boot", "changed"]), \
+                patch.object(module, "capture", return_value=self.before):
+            with self.assertRaisesRegex(RuntimeError, "changed during validation"):
+                module.reconcile(args)
+        self.assertFalse(any("apply-config" in call.args for call in run.call_args_list))
+
+    def test_cli_accepts_zimaboard_2_recovery_and_nix_builder_still_refuses_it(self):
+        argv = ["profile", "--profile", "media-postgres", "--node", "10.1.0.202",
+                "--talosconfig", "/private/fixture"]
+        with patch.object(sys, "argv", argv), patch.object(module, "reconcile") as reconcile, \
+                patch.object(module.operator, "TALOSCTL"):
+            module.main()
+        self.assertEqual(reconcile.call_args.args[0].node, "10.1.0.202")
+        self.assertEqual(reconcile.call_args.args[0].profile, "media-postgres")
+        self.assertFalse(reconcile.call_args.args[0].execute)
+        with patch.object(module.operator, "run") as run:
+            with self.assertRaisesRegex(RuntimeError, "not reviewed for this node"):
+                module.reconcile(argparse.Namespace(profile="nix-builder", node="10.1.0.202"))
+        run.assert_not_called()
+        with patch.object(sys, "argv", ["profile", "--profile", "media-postgres", "--node", "10.1.0.203",
+                                         "--talosconfig", "/private/fixture"]):
+            with self.assertRaises(SystemExit):
+                module.main()
+
+    def test_acer_platform_and_pressure_checks_fail_closed(self):
+        failures = []
+        for field in ("osImage", "containerRuntimeVersion", "kernelVersion", "architecture",
+                      "operatingSystem"):
+            for missing in (False, True):
+                document = self.platform("10.1.0.199")
+                if missing:
+                    document["status"]["nodeInfo"].pop(field)
+                else:
+                    document["status"]["nodeInfo"][field] = "unreviewed"
+                failures.append(document)
+        for condition in self.platform()["status"]["conditions"]:
+            document = self.platform()
+            next(item for item in document["status"]["conditions"]
+                 if item["type"] == condition["type"])["status"] = "True"
+            failures.append(document)
+        for document in failures:
+            with self.subTest(document=document), \
+                    patch.object(module.operator, "ready", return_value="boot"), \
+                    patch.object(module.operator, "run", return_value=json.dumps(document)):
+                with self.assertRaises((RuntimeError, KeyError)):
+                    module.ready("10.1.0.199", profile="media-postgres")
+
     @staticmethod
-    def platform():
-        return {"status": {"nodeInfo": {
+    def platform(node="10.1.0.200"):
+        name = module.operator.NODES[node]
+        labels = {} if node != "10.1.0.199" else {"node-role.kubernetes.io/control-plane": ""}
+        return {"metadata": {"name": name, "labels": labels}, "status": {
+            "nodeInfo": {
             "osImage": "Talos (v1.11.3)", "containerRuntimeVersion": "containerd://2.1.4",
             "kernelVersion": "6.12.52-talos", "architecture": "amd64", "operatingSystem": "linux",
         }, "conditions": [{"type": kind, "status": "False"} for kind in
                           ("MemoryPressure", "DiskPressure", "PIDPressure", "NetworkUnavailable")]}}
 
     def test_media_accepts_matching_platform_and_preserves_boot_identity(self):
-        for node in ("10.1.0.200", "10.1.0.201"):
+        for node in ("10.1.0.199", "10.1.0.200", "10.1.0.201", "10.1.0.202"):
             with self.subTest(node=node), patch.object(module.operator, "ready", return_value="boot"), \
-                    patch.object(module.operator, "run", return_value=json.dumps(self.platform())):
+                    patch.object(module.operator, "run", return_value=json.dumps(self.platform(node))):
                 self.assertEqual(module.ready(node, profile="media-postgres"), "boot")
 
     def test_media_rejects_changed_or_missing_platform_evidence(self):
-        for field in ("osImage", "containerRuntimeVersion", "kernelVersion", "architecture", "operatingSystem"):
+        for field in ("osImage", "containerRuntimeVersion", "kernelVersion", "architecture",
+                      "operatingSystem"):
             for missing in (False, True):
                 document = self.platform()
                 if missing:
@@ -213,6 +332,14 @@ class ProfileTests(unittest.TestCase):
                         patch.object(module.operator, "run", return_value=json.dumps(document)):
                     with self.assertRaises((RuntimeError, KeyError)):
                         module.ready("10.1.0.200", profile="media-postgres")
+
+    def test_media_rejects_zimaboard_2_wrong_role(self):
+        document = self.platform("10.1.0.202")
+        document["metadata"]["labels"]["node-role.kubernetes.io/control-plane"] = ""
+        with patch.object(module.operator, "ready", return_value="boot"), \
+                patch.object(module.operator, "run", return_value=json.dumps(document)):
+            with self.assertRaisesRegex(RuntimeError, "node role"):
+                module.ready("10.1.0.202", profile="media-postgres")
 
     def test_media_rejects_pressure_on_second_worker(self):
         for condition in self.platform()["status"]["conditions"]:
@@ -238,7 +365,7 @@ class ProfileTests(unittest.TestCase):
         pod = {"securityContext": {"seccompProfile": {
             "type": "Localhost", "localhostProfile": "profiles/" + module.MEDIA_NAME}}}
         cronjob = {"kind": "CronJob", "spec": {"jobTemplate": {"spec": {"template": {"spec": pod}}}}}
-        for node in ("10.1.0.200", "10.1.0.201"):
+        for node in ("10.1.0.199", "10.1.0.200", "10.1.0.201", "10.1.0.202"):
             args = argparse.Namespace(execute=False, rollback=True, profile="media-postgres", node=node)
             with self.subTest(node=node), patch.object(module.operator, "run", side_effect=[
                 "Talos v1.11.3", '{"items":[]}', json.dumps({"items": [cronjob]})

@@ -40,3 +40,5 @@ assert_tag PostgresPort 5432
 assert_tag PostgresHost new-host
 assert_tag PostgresMainDb prowlarr-main
 assert_tag PostgresLogDb prowlarr-log
+
+python3 -I "$repo_root/scripts/ci/prowlarr-network-policy-test.py"

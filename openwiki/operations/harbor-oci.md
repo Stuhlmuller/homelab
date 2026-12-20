@@ -158,6 +158,50 @@ verified:
 
 # Harbor Private OCI Registry
 
+[Multus and Istio bootstrap image staging](../../docs/harbor-image-mirroring.md#multus-and-istio-traffic-bootstrap-images)
+keeps the active upstream references. The staged OnDelete paths also hold
+restarts during rollback. Activation requires independent recovery evidence
+accepted by the strict mirror guard.
+
+## Internal backend traffic
+
+The [backend rules](../../clusters/homelab/apps/harbor/cilium-networkpolicy.yaml)
+check workload labels and service accounts. Core, exporter and the backup
+job call PostgreSQL. Core, exporter, jobservice, registry and Trivy call
+Valkey. Core and nginx call the portal. None of these three backends opens
+outbound connections. The backup job needs PostgreSQL and CoreDNS only.
+Its archive uses the mounted backup volume.
+
+Nginx accepts Traefik, the Istio gateway and the bootstrap job on TCP 8080.
+It resolves the portal and Core with CoreDNS and connects to both on TCP
+8080 after Service translation. The chart exporter accepts only Prometheus
+on TCP 8001 and calls Core, PostgreSQL, Valkey and CoreDNS. Neither needs
+internet access. The separate scan collector retains its own policy.
+
+Core uses Docker Hub, GHCR, and Quay for proxy-cache misses, including their
+token services and blob redirects. Docker Hub serves anonymous layers through
+[CloudFront](https://docs.docker.com/desktop/enterprise/allow-list/).
+Docker [removed its former Cloudflare and anonymous R2 origins](https://github.com/docker/docs/pull/25304)
+in June 2026. Verify fresh redirects before changing the list. A cached
+manifest alone cannot prove the current layer delivery path.
+
+Core also discovers the configured
+Chainguard replication source, and Jobservice transfers its images from
+`cgr.dev` and its exact blob redirect host. Registry uses CoreDNS and Valkey.
+The built-in Trivy adapter gets images from Core and uses Google Registry
+Mirror and GHCR for vulnerability and Java database updates, with Maven
+Central available for online Java dependency resolution. The external grants
+are HTTPS to exact DNS names. Shared registry and CDN addresses cannot
+enforce a repository or path boundary. Harbor sign-in uses its local
+database. Before enforcing egress, verify a full uncached pull through each
+proxy project, both scheduled Chainguard rules, a fresh vulnerability and
+Java DB update, a scan, and a local push and pull.
+
+Apply the grants before the [deny baselines](../../clusters/homelab/apps/harbor/networkpolicy.yaml).
+Check both directions in the policy maps, fresh Prometheus scrapes, Harbor health, authenticated pulls
+and a fresh successful backup. Restore the previous policies through Git
+on regression. Preserve both storage and the runtime Core override.
+
 ## Image enrollment preparation
 
 The [native updater runbook](../../docs/argocd-image-updater.md#enroll-a-workload)
@@ -169,6 +213,14 @@ gates, stable-major compatibility, other writers, dynamic images and live state
 unestablished. Keep reports outside Git and verify those gaps before enrollment.
 This diagnostic does not change update or rollout policy.
 
+Maintained-source ownership also proves supported Helm image aliases through
+native Renovate update round trips. For direct local Kustomize resources, paired
+native renders distinguish effective tag override owners from ineffective
+bootstrap source writers. Runtime updater claims remain competing candidates;
+unsupported graphs remain unestablished. See the
+[ownership proof boundaries](../../docs/argocd-image-updater.md#enroll-a-workload).
+These are source diagnostics, not release adoption or active rollout evidence.
+
 The retired Octelium and Cordium images were removed from the Harbor mirror
 publication and admission rewrite catalogs. Historical registry artifacts
 remain subject to the existing retention policy.
@@ -179,6 +231,43 @@ The offline image coverage check requires a digest-pinned Quay catalog entry
 for the bootstrap chart's literal `global.image.tag`. The full catalog keeps
 v3.4.2 for rollback alongside v3.4.14. Use protected Harbor publication and
 authenticated pull verification before applying a new bootstrap image tag.
+
+The [Argo CD registration](../../IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl)
+selects Harbor for Dex and its Argo CD init container. Dex inherits the chart
+tag. The init container inherits the global Argo CD tag. Compare both mirror
+digests with the reviewed catalog and test a pull on each eligible node.
+Verify the OIDC discovery endpoint and private sign-in route after the
+rollout. See [Dex recovery](../../docs/repo-rules.md#argo-cd-dex-recovery).
+
+Argo CD Redis inherits the chart tag from the same release. It uses the
+Harbor mirror and a dedicated tokenless identity. Its pre-upgrade Job
+uses the Argo CD mirror with the existing Job identity. Verify both image
+digests, successful Job completion, Redis readiness and a fresh Argo CD
+comparison after rollout.
+See [Redis recovery](../../docs/repo-rules.md#argo-cd-redis-recovery).
+
+The [Argo CD bootstrap unit](../../IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl)
+selects the Argo CD mirror independently for
+[notifications](../../docs/repo-rules.md#argo-cd-notifications-recovery)
+and the [ApplicationSet controller](../../docs/repo-rules.md#argo-cd-applicationset-recovery).
+Both inherit the release tag. ApplicationSet uses `Recreate` to avoid
+overlap without leader election. Verify digest equivalence and check
+generated Application identities after the restart.
+
+The [repository server](../../docs/repo-rules.md#argo-cd-repository-server-recovery)
+uses the same mirror for initialization and serving. Check both image IDs
+and a fresh Git comparison. Its bootstrap Helm release remains independent
+of Argo CD manifest generation.
+
+The [API and UI server](../../docs/repo-rules.md#argo-cd-api-server-recovery)
+also uses the release tag from the Harbor mirror. Verify the Ready endpoint,
+TLS and Dex redirect separately from the repository comparison. Direct
+Kubernetes and Helm access remain the recovery path during server downtime.
+
+The two [application controller replicas](../../docs/repo-rules.md#argo-cd-application-controller-recovery)
+use the same Harbor repository. Check the effective StatefulSet rollout order,
+both ordinals and a fresh Git comparison. A healthy UI alone cannot establish
+controller recovery.
 
 ## Historical pod image entries
 
@@ -208,6 +297,83 @@ Harbor. The repository credential is owned by Argo CD self-management and
 reads only the mirror pull robot password. Terraform's Argo CD bootstrap chart
 remains upstream for a cold-cluster restore.
 
+The [Istio sources](../../IaC/homelab/us-west-2/apps/istio/stack.hcl),
+[cert-manager](../../IaC/homelab/us-west-2/apps/cert-manager/stack.hcl) and
+[NFS provisioner](../../clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml)
+use the same Harbor chart mirror. Keep upstream addresses in the publication
+catalog. Check all five Istio packages as one release. The separate upgrade
+proposal stays inactive.
+
+Hold platform-storage sync before the Git change. Reconcile only the child
+Application, with no prune. Verify its source, chart version, healthy
+provisioner and unchanged storage classes and bindings before releasing
+the hold. Replan cert-manager and Istio separately. Each plan should change
+only chart repository addresses. Require identical rendered objects, an Argo
+comparison at the merged revision, unchanged Pod identities and healthy
+webhook, discovery and mesh checks. Stop on any unexpected rollout.
+Use a reviewed source revert and repeat these checks on the affected
+registration. Never roll back a chart source by replacing storage.
+
+[Harbor itself](../../IaC/homelab/us-west-2/apps/harbor/stack.hcl)
+uses the immutable chart mirror. The publisher retains the upstream
+archive hash. The [operator recovery procedure](../../docs/repo-rules.md#harbor-chart-recovery)
+covers an unreachable registry and the maintenance fence. Keep an
+independent chart copy and the current runtime overrides before maintenance.
+A cached chart in Argo can expire while the registry is down.
+
+For a source change, require an in-place plan that preserves both Core
+image parameters and the ImageUpdater. Compare a fresh render and verify
+the current workload, claim and schedule identities. Avoid running
+installation hooks during a registration-only check. If the mirror fails,
+hold reconciliation, restore the previous source through review and verify
+the same identities before resuming. Use manual recovery for a cold start.
+
+The manual [Cilium registration](../../IaC/homelab/us-west-2/apps/platform-cilium/stack.hcl)
+uses Harbor for chart `1.20.5`. Keep the reviewed upstream package and
+its [SHA-256](../../scripts/config/harbor-helm-charts.json) available off
+cluster for manual bootstrap or recovery. Do not add a runtime fallback.
+The original pilot and transition receipts describe the upstream source.
+They cannot authorize another network migration.
+
+For a repository-only change, verify authenticated LAN recovery and compare
+both packages and their rendered resources using all five values files in
+order. Require a plan with only the repository URL changed. Leave automatic
+sync, pruning and retries disabled. Compare the new source at the merged
+revision, then request a manual non-pruning sync with
+`ApplyOutOfSyncOnly=true` only when every resource is already in sync.
+Verify the operation recorded Harbor, unchanged agent and Envoy Pod UIDs,
+unchanged Cilium configuration, endpoints, service routing and DNS. Stop
+on drift. Revert the registration through review before retrying. For a
+registry outage, use the saved package from the LAN operator host following
+the [Cilium runbook](../../clusters/homelab/platform/cilium/README.md).
+
+The staged [Gateway API CRD](../../IaC/homelab/us-west-2/apps/platform-gateway-api-crds/stack.hcl)
+and [Envoy Gateway](../../IaC/homelab/us-west-2/apps/platform-envoy-gateway/stack.hcl)
+registrations use the verified Harbor packages for `gateway-crds-helm` and
+`gateway-helm` at `v1.9.2`. Verify both authenticated pulls against their
+reviewed hashes before applying the source registration. Compare both renders
+with the direct sources. Older clusters can have one combined Application.
+Check the live ownership of each resource before splitting registrations.
+Keep automatic sync and pruning disabled. Do not activate either component
+as part of chart preparation.
+
+The [Kagent](../../IaC/homelab/us-west-2/apps/kagent/stack.hcl) and
+[Crossplane](../../IaC/homelab/us-west-2/apps/platform-crossplane/stack.hcl)
+standby registrations stage the Harbor repository in Git. Keep their
+controllers at zero and leave the live registrations untouched during
+maintenance. Kagent's CRDs and runtime must use the same version. Verify
+both packages, release names and values together. Crossplane has one chart.
+Its [retirement preflight](../../scripts/crossplane-retirement-check.py)
+checks the original live registration. If the standby source changes in
+the cluster, update that exact check and its fixture in the same release.
+
+Before an authorized registration change, check the immutable tags and
+compare downloaded packages with the catalog. Review one encrypted plan per
+application. Reject extra resource or replica changes. After each change,
+require a fresh Argo render, identical resource inventory and unchanged
+replica counts. To roll back, revert the registration through reviewed Git
+and recheck the same inventory. Keep workload activation separate.
+
 The main-only pilot workflow issues evidence for an authorized cache miss,
 an authenticated pull and a completed scan for the running platform. The
 required Lint check verifies the promotion against protected Actions
@@ -234,15 +400,32 @@ the reviewed full catalog passed protected publication and authenticated Harbor
 pulls in [run `40011909180`](https://github.com/Stuhlmuller/homelab/actions/runs/40011909180),
 while consuming-reference cutover remains pending.
 
+The [portal](../../clusters/homelab/apps/harbor/values.yaml) uses the Docker Hub
+proxy through its [tokenless ServiceAccount](../../clusters/homelab/apps/harbor/proxy-pull.yaml).
+Verify the running digest through Harbor before switching. Keep the same
+digest and `IfNotPresent` during the registry move. Check the new endpoint,
+portal HTTPS, and all eight Harbor components afterward. The portal still
+needs a runtime update owner. The Core updater covers Core only.
+
 Private Harbor HTTPS uses the canonical `harbor.stinkyboi.com` host and
 Traefik. Traefik passes native Authorization headers so Harbor can
 authenticate Docker, Helm, ORAS and containerd. Registration is disabled and
 administrators manage project creation. The `homelab` project is private.
+Harbor PostSync robot credential refresh uses one PATCH with a 30-second
+transport timeout. Other API calls, including readiness checks, retain their
+10-second timeout. A timeout fails the attempt without a second PATCH.
+After a successful refresh the client reads back the permissions.
 
 In-cluster DNS rewrites the canonical hostname to `traefik-private`. Talos
 node pulls use the separate registry-only Service and host DNS mapping below.
+The [operator mirror preflight](../../scripts/talos-harbor-mirrors.py) and
+full catalog readback use the workstation resolver for the private TLS host.
+Verify the registry challenge before rollout. Keep the node mapping independent
+of the workstation DNS path.
 [Public mirror jobs](../../docs/harbor-tailscale-production.md) join Tailscale
-with the signed production key and reach Harbor directly over HTTPS.
+with the production GitHub OIDC identity and reach Harbor directly over HTTPS.
+The verifier uses the existing broad apply tag and does not call the Kubernetes
+API.
 [Private image and chart publishers](../../docs/harbor-image-mirroring.md)
 verify the Tailscale apply identity, reach Kubernetes through the operator
 API proxy, and use a disposable loopback port-forward to `traefik-private`.
@@ -297,6 +480,15 @@ Before the October 10 rollout, read-only Talos inspection found no configured
 registry mirrors or extra host entries on the four nodes. The strict mirror patches below remain
 a separate rollout; the mesh migration must not activate them implicitly.
 
+Argo CD Image Updater checks Harbor through the private HTTPS listener.
+The [Cilium rule](../../clusters/homelab/apps/traefik/image-updater-ingress.yaml)
+matches its namespace, ServiceAccount and release labels on TCP 8443.
+The listener serves multiple hosts. This transport grant does not restrict
+HTTP paths or grant Harbor project access. Keep the existing scoped readers.
+After sync check each Traefik endpoint for an allow verdict from the updater,
+then verify fresh reconciliation times and unchanged runtime overrides.
+Reverting the grant can interrupt registry checks when enforcement is active.
+
 The staged Traefik `traefik-registry` Service reserves `10.96.0.50:443`.
 Its dedicated listener permits only Harbor `/v2` descendants and the token
 endpoint, preserves Authorization, and excludes management/dashboard routes.
@@ -304,13 +496,20 @@ The host-only patch resolves `harbor.stinkyboi.com` there on Talos while retaini
 hostname-valid TLS. Cold bootstrap needs an independent image source before
 Kubernetes Service routing and Harbor are ready.
 
-On December 14, 2026 at 19:20 UTC, all four Talos `v1.11.3` nodes reported
-`imagecacheconfig` disabled, copy skipped, and zero roots. All four already
-had provisioned `EPHEMERAL` volumes and none had an `IMAGECACHE` volume.
+The December 15, 2026 readback found less than 3 MiB outside the existing
+partitions on each Talos system disk. All four nodes reported a disabled cache,
+zero roots and no `IMAGECACHE` volume. Keep the existing disks intact.
 [Independent boot qualification](../../docs/harbor-image-mirroring.md#independent-talos-boot-qualification)
-uses verified media and an isolated cold exercise with no node repartitioning
-or assumption about free space. Strict mirror activation still requires the
-bootstrap guard and protected full-catalog publication receipt.
+uses one QNAP-retained archive and one reusable boot medium for serial
+LAN recovery. The offline verifier checks all four node inventories and any
+explicit prospective aliases against the same cache. Talos cold start requires
+the cache on local boot media. Build the inventory from
+the installed Kubernetes release and the actual workload references. Talos
+defaults can lag the running release. Strict mirrors still require the
+bootstrap guard and the protected full-catalog publication receipt.
+The [inventory](../../scripts/talos-harbor-mirrors.py) now requires the
+Cilium agent, Envoy, operator, Multus and CoreDNS, including init containers.
+Reconcile a changed kube-system DaemonSet list before mirror activation.
 
 On October 27, `ztunnel` on the Traefik node was in `ImagePullBackOff`:
 its Harbor image depended on the registry listener served through that same
@@ -334,6 +533,32 @@ Renovate dry run without Harbor token or image-pull errors. The
 [Istio runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/istio/README.md#ztunnel-bootstrap-image)
 keeps the reviewed rollback path.
 
+The Istiod chart uses `pilot.image` for the discovery container. Only
+this parameter selects the mirrored pilot image. Check the authenticated
+pull on each node and compare the injected gateway and control plane
+renders independently. After rolling Istiod, verify discovery endpoints,
+proxy connections, webhook admission and live gateway routes. If discovery
+fails, retain the serving replica and revert the parameter through review.
+The existing discovery template also triggers a Restricted Pod Security
+warning for missing seccomp. Qualify `RuntimeDefault` separately with
+discovery, injection and connectivity checks before enforcing it.
+
+The ingress gateway chart leaves the proxy image as `auto`. The
+[Istio registration](../../IaC/homelab/us-west-2/apps/istio/stack.hcl)
+sets `sidecar.istio.io/proxyImage` on the gateway Pod template. The injector
+uses the Harbor mirror of the existing proxy digest. Test a strict Pod
+server dry run after rendering and confirm the injected image and gateway
+ServiceAccount. Before applying the registration, check a full pull on each
+eligible node. Verify the Ready gateway endpoint, runtime digest and route
+afterwards. Stop on a failed injection or pull. Preserve the serving replica
+and revert the gateway parameter through review if needed.
+
+The gateway chart also emits a Restricted Pod Security warning for missing
+seccomp on both the existing and mirrored templates. In a separate gateway
+change, set `RuntimeDefault` and preserve the chart's unprivileged port
+sysctl. Recheck the injected Pod and exercise the listeners before rollout.
+The gateway security context replaces the chart default when set.
+
 [`talos-harbor-mirrors.py --registry-host-only`](../../scripts/talos-harbor-mirrors.py)
 preserves the live registry configuration and unrelated hosts. It defaults to
 strict validation, uses the matching Talos executable, and requires exact reviewed
@@ -350,9 +575,57 @@ failure, or absent active config stops the operation. The same checks run before
 and after apply; scope, identity, no-reboot and native-pull gates remain intact.
 Offline regression covers these cases without proving a live node rollout.
 
-Flannel does not enforce the declared NetworkPolicy. Harbor nginx's TCP/8080
-ingress now selects `istio=ingressgateway` Pods in `istio-system`, while retaining
-labeled Traefik Pods and same-namespace Harbor bootstrap Pods. Harbor component
+Harbor PostgreSQL uses the same Docker Hub proxy digest as its backup
+Job, with a separate tokenless `harbor-postgres` ServiceAccount. Before
+stopping the database, verify a recent backup and its isolated restore.
+Require the current image to start with `imagePullPolicy: Never` on every
+eligible worker. Stop client writes, verify a clean database shutdown
+and confirm the old mount is gone before accepting the new writer.
+Check the retained claim, database identity, consistency, service health
+and a new backup. Follow [database recovery](../../docs/repo-rules.md#harbor-postgresql-recovery)
+if the image is missing or startup fails.
+
+The Harbor exporter uses the existing `proxy-dockerhub` cache. Its dedicated
+`harbor-exporter` ServiceAccount disables API token mounting and references
+only the Docker Hub proxy reader. Verify the same digest, a Ready endpoint
+and a fresh Prometheus scrape. If startup fails, stop further changes and
+restore the previously verified image from the node cache through a reviewed
+revert. Keep direct upstream fallback disabled.
+
+Jobservice pulls from the Docker Hub proxy with a dedicated tokenless
+ServiceAccount. Its single writer uses Recreate. Keep the retained job
+logs claim bound. Before replacement, check for active jobs, test the
+registry and verify a cached-only start of the same image on each node.
+If the cache is missing during cold recovery, restore the
+[registry path](../../docs/repo-rules.md#harbor-nginx-recovery) first.
+Leave Jobservice stopped until the image can be pulled through Harbor.
+After startup verify its endpoint, log volume, scan scheduling and backup
+hook. Preserve the claim if rolling back to a verified cached image.
+
+The Trivy adapter has its own tokenless ServiceAccount for the Docker Hub
+proxy. Check the scan queue and verify the image on each eligible node.
+Roll the singleton StatefulSet with the existing claim. Verify the previous
+mount is gone, the new scanner is healthy and an image scan completes.
+Keep the claim intact on rollback. If Harbor is down, restore the registry
+path before starting a scanner without a cached image.
+
+The registry and registryctl containers share a dedicated tokenless
+`harbor-registry` ServiceAccount with only the Docker Hub proxy reader.
+Their image cache must survive the Recreate gap. Test both cached starts
+on every eligible node and keep the existing registry claim. Follow
+[registry recovery](../../docs/repo-rules.md#harbor-registry-recovery)
+for an empty cache or failed start.
+
+The Harbor nginx Deployment uses the Docker Hub proxy and its own
+`harbor-nginx` ServiceAccount with API token mounting disabled. Both
+`/v2/` and `/service/token` pass through nginx. Keep the rolling surge
+and test a cached-only start on each eligible node before replacement.
+Follow [manual nginx recovery](../../docs/repo-rules.md#harbor-nginx-recovery)
+if the registry cannot serve its own image.
+
+Verify enforcement separately from policy presence. Harbor nginx's TCP/8080
+ingress requires the named service accounts and labels for the Istio
+gateway, Traefik and the local bootstrap job. Harbor component
 and vulnerability-exporter metrics ingress selects the labeled Prometheus Pod
 in `monitoring` on TCP/8001 and TCP/8080, respectively. Prove these paths on
 the isolated enforcing canary before activation. Traefik's Istio policy
@@ -365,6 +638,11 @@ nodes; whole Pod CIDRs remain excluded. Authenticated Talos reads confirmed
 bridges `10.244.1.1` through
 `10.244.4.1` and overlays `10.244.1.0` through `10.244.4.0` on nodes `.199`
 through `.202`, respectively.
+With Cilium, a remote node can arrive with its node identity. On a
+Traefik node, the same pull can reach the local replica from the Istio
+host address `169.254.7.127`. The [registry listener policy](../../clusters/homelab/apps/traefik/registry-node-ingress.yaml)
+covers both paths on TCP 9443. Verify [both paths](../../clusters/homelab/apps/traefik/CUTOVER.md#node-pulls-during-cilium-migration)
+before accepting a node. A local timeout can be hidden by a remote retry.
 Trusted node-local traffic still has Istio's bypass behavior. The listener's
 path boundary and Harbor's artifact authorization remain required.
 
@@ -395,6 +673,25 @@ privately; do not bypass readiness or issue an ad hoc reboot. The
 keeps this as an unresolved observation, not durable recovery proof.
 See the [host-only runbook](../../docs/harbor-image-mirroring.md) and
 [ingress contract](../runbooks/tailnet-ingress.md).
+
+### Renovate GHCR lookups
+
+The hourly runner's [native Docker lookup rules](../../renovate.json) use
+Harbor for the two NOFX build bases, Harbor's signing Cosign image and Multus.
+The Docker Hub and GHCR readers use separate HTTPS origins on the same
+registry-only ClusterIP, with ports 443 and 5443 feeding the same Traefik
+listener. Each token challenge preserves its incoming origin. Verify fresh
+GHCR tag and digest responses and continued Docker Hub lookups in the
+scheduled dry run. The [runner](../../clusters/homelab/apps/renovate/config.js)
+allows 210 seconds for each Cosign tag page. Check the last page and the
+release digest before accepting the lookup.
+See [Verify Harbor lookups](../../docs/renovate.md#verify-harbor-lookups).
+
+The [native extraction test](../../scripts/ci/renovate-repository-roundtrip-test.mjs)
+checks four incomplete Helm image expressions that the Kubernetes manager
+would query as `latest`. Exact file and package exclusions leave the Helm
+inputs and other workload references unchanged. These exclusions do not
+establish runtime update coverage.
 
 ### Renovate Docker lookup gap (2026-10-19 UTC)
 
@@ -447,9 +744,8 @@ findings.
 The [Jetstack v1.20.5 chart package](https://charts.jetstack.io/charts/cert-manager-v1.20.5.tgz)
 has SHA-256 `1cd093ea8b069bd136acfdc8d20002096e880ce0944854e78b4448cfb7aa8a15`.
 The candidate render preserves the existing resource identities, webhook
-settings, RBAC and the CRD served and storage versions. Publish the five
-indexes using the existing full Harbor mirror scope at reviewed current main
-and verify complete authenticated pulls. Then update the Argo chart, chart
+settings, RBAC and the CRD served and storage versions. Verify all five indexes through authenticated
+Harbor pulls in the protected full-catalog run. Then update the Argo chart, chart
 inventory and five runtime digests together. Verify the exact GitOps revision,
 webhook readiness and non-production certificate issuance and renewal.
 See [issue #919](https://github.com/Stuhlmuller/homelab/issues/919).
@@ -517,9 +813,8 @@ map is included and fails closed. Unrelated open PR heads keep
 their earlier status, avoiding repeated writes to GitHub's per-head/context
 status limit. See the [mirror runbook](../../docs/harbor-image-mirroring.md).
 
-Use the [n8n mirror scope](../../docs/harbor-image-mirroring.md#delivery)
-for the single staged n8n image. It verifies a complete authenticated Harbor
-pull independently of the shared Renovate scope.
+Verify the staged n8n image in the [full catalog](../../docs/harbor-image-mirroring.md#delivery)
+before changing the consumer. Keep paused workloads inactive.
 
 NOFX gets only the read-only robot through its namespace-specific SSM alias
 `/homelab/nofx/harbor-pull-password` and `harbor-pull` Docker config Secret.
@@ -530,6 +825,10 @@ QNAP failure domain. `harbor-postgres-local` on `acer` is the retained former
 database claim. Use a writer fence and matching database and blob recovery
 points, with independent copies outside the NAS. See
 [Harbor storage and recovery](../../docs/storage-nfs.md#harbor-oci-registry).
+The [isolated database rehearsal](../../docs/application-recovery.md#harbor-database-rehearsal)
+checks a logical backup before a same-digest PostgreSQL restart. Keep the
+reader separate from the restore Pod. A successful rehearsal leaves the
+paired registry recovery requirement open.
 
 The rollout also exposed a static-check input mismatch: tracked gzip fixtures
 were passed to the text-only Checkov wrapper. CI now uses the same pinned
@@ -573,7 +872,11 @@ generation. The [historical backfill CronJob](../../clusters/homelab/apps/harbor
 submits missing reports of each type for retained private `homelab` images at
 05:15 Pacific daily. It verifies private project scan policy, leaves existing
 reports and active scans alone, and excludes signatures and attestations.
-Check Job status and completed reports separately. See the
+On a dropped connection or HTTP 502–504, the [API client](../../clusters/homelab/apps/harbor/bootstrap.py)
+retries only the interrupted list page after one and two seconds. Changed
+totals, duplicate IDs and invalid responses still stop inventory. Writes are
+never replayed by the page reader. Check the Job and completed reports separately.
+See the
 [backfill runbook](../../docs/harbor-image-mirroring.md#historical-scan-backfill).
 
 On December 6, 2026, both native Chainguard imports reached their reviewed
@@ -625,7 +928,21 @@ five expected projects and emits aggregate counts per project, without artifact
 names, digests, CVE IDs, or credentials in metrics. The Grafana rule alerts at
 critical severity after five minutes for a nonzero count; absent data and
 evaluation errors also alert. The collector attempts refreshes every five minutes
-with one active inventory.
+with one active inventory. Serial collection sometimes exceeded the
+11-minute freshness limit. Two workers can now read different repositories
+in parallel. Each has its own HTTP client and reads pages in order. Only
+a complete inventory replaces the previous totals.
+
+Core assembles these summaries. During the two-worker refresh, Core
+used nearly its full CPU and was throttled in more than nine out of ten
+scheduling periods in a five-minute sample. The first collection took
+665 seconds. The [Core resources](../../clusters/homelab/apps/harbor/values.yaml)
+reserve 750 millicores and allow bursts to 1,500. Check worker capacity
+for a rolling update, including one extra Pod. Compare throttling, scrape
+health and consecutive completion times after the rollout. Require fresh
+totals for all five projects within the existing limit. If registry
+health or worker capacity regresses, revert both CPU settings together.
+
 The artifact query includes referenced children with `base=*`. Harbor
 [assembles scan summaries per returned artifact](https://github.com/goharbor/harbor/blob/v2.15.4/src/server/v2.0/handler/artifact.go#L104-L122).
 With a 100-item page limit, the first two inventories including children
@@ -722,17 +1039,22 @@ sums, and fresh fixable HIGH/CRITICAL results for each immutable child.
 Protected private-image publication and non-destructive access to existing
 Cordium volumes are later acceptance steps.
 
-## Scoped application image publication
+## Full-catalog application image publication
 
-`harbor-mirror.yml` accepts `image_scope=all` (the default), `chainguard`, `fleet`,
-`bazarr`, `mastodon`, `traefik`, `harbor`, `renovate`, `dns`, `litellm`, or
-`prometheus`.
+`harbor-mirror.yml` verifies every catalog image through Harbor on a
+path-filtered push to protected `main` and weekly. Each serial batch uses the
+mirror reader for digest aliases, source tags and complete authenticated
+pulls. The workflow cannot fill gaps from an upstream registry. A missing
+artifact blocks the receipt until an approved Harbor import supplies it.
+The [enrollment check](../../docs/harbor-tailscale-production.md#identity-and-access)
+disables the action's initial subnet routes and verifies tailnet DNS before
+AWS access. Supplying a second route flag at join fails before any pull.
+Smaller workload inventories describe subsets of the full catalog.
+
 Fleet uses the fixed `scripts/config/harbor-fleet-images.json` subset, covering
 exactly its rendered Fleet, MySQL, Redis and bootstrap Python images. CI rejects
-missing, extra or non-inventoried sources. All modes keep reviewed-main guards,
-anonymous upstream reads, immutable digest checks and complete authenticated
-Harbor pulls with the dedicated mirror reader. They use the same fixed
-destination repositories.
+missing, extra or non-inventoried sources. The full check validates the reviewed inputs
+and reads only the fixed Harbor destination repositories.
 
 The [Homepage inventory](../../scripts/config/harbor-homepage-images.json)
 records the older mirror publication scope. The [Compass stack](../../IaC/homelab/us-west-2/apps/compass/stack.hcl)
@@ -742,34 +1064,41 @@ owned file and selector with a project reader and matching Renovate
 exclusion. Check [first sync and recovery](../../docs/argocd-image-updater.md#compass-runtime-updates)
 before enabling the controller on a new cluster.
 
-Bazarr uses `image_scope=bazarr` with the fixed
+The full catalog includes Bazarr from the fixed
 `scripts/config/harbor-bazarr-images.json` subset: its Bazarr app image and
 BusyBox init image. CI compares that subset with the Kustomize render and
 app-template image declarations; the pinned app-template chart adds no default
-containers. Missing, unused or non-inventoried sources fail validation. Publish
-and verify these digests through `harbor-mirror.yml` at reviewed current `main`
-before registering the Application. Talos mirrors keep `skipFallback: true`;
-an upstream digest pin cannot make an uncopied image pullable. Scoped publication
-preserves digest checks and complete authenticated Harbor pulls without coupling Bazarr to
-unrelated historical images. See the
+containers. Missing, unused or non-inventoried sources fail validation. The
+protected-main full-catalog run verifies these digests before registering the
+Application. Talos mirrors keep `skipFallback: true`; an upstream digest pin
+cannot make an uncopied image pullable. See the
 [Bazarr rollout](../../docs/argocd-app-onboarding.md#bazarr-rollout-and-recovery).
 
-Traefik uses `image_scope=traefik` with the fixed two-image
+The full catalog includes Traefik from the fixed two-image
 `scripts/config/harbor-traefik-images.json` subset of the reviewed full catalog.
 It includes the ingress image and exact `pause:3.10` native node pull probe.
 It preserves all-platform digest copying, the reviewed tag alias and fresh
 complete authenticated Harbor pulls. No caller-supplied image, path or destination is
-accepted. Successful publication is required before the consuming ingress
-rollout; it establishes only this subset's availability.
+accepted. The successful full-catalog publication is required before the
+consuming ingress rollout.
 
-The fixed `dns` scope selects only the pinned Codeberg k8s_gateway image from
+The full-catalog inventory includes the pinned Codeberg k8s_gateway image from
 [`harbor-dns-images.json`](../../scripts/config/harbor-dns-images.json).
 Protected run [39161113974](https://github.com/Stuhlmuller/homelab/actions/runs/39161113974)
 completed at exact `main` `5558f8c1` with matching digest and a complete
 authenticated Harbor pull. It does not prove full-catalog coverage or live
 resolver health.
 
-The fixed `prometheus` scope selects only the catalog's pinned
+The [private DNS gateway](../../clusters/homelab/platform/tailnet-dns/values.yaml)
+uses that Codeberg mirror at the same digest. Verify the exact image on each
+eligible node with an authenticated pull before rollout. Keep the private
+names, two replicas and both Tailscale Services intact. Check both endpoints
+and test private A and AAAA answers over UDP and TCP plus public fallthrough.
+If the new image cannot start, preserve the serving replica and restore the
+previously verified cached image through reviewed rollback. Keep the DNS
+route to Harbor working during recovery.
+
+The catalog contains the pinned
 `quay.io/prometheus/prometheus:v3.11.3-distroless` digest through
 [`harbor-prometheus-images.json`](../../scripts/config/harbor-prometheus-images.json).
 It preserves the normal source digest, destination digest, alias, and fresh
@@ -785,15 +1114,13 @@ Skopeo `writing blob` or `writing manifest` diagnostics now emit fixed `blob-upl
 `manifest-upload-failed` categories; unknown failures remain `command-failed`
 and do not trigger another copy client or an automatic write retry.
 
-The fixed `renovate` scope selects eight cataloged update digests from
+The catalog contains eight update digests from
 [`harbor-renovate-images.json`](../../scripts/config/harbor-renovate-images.json):
 Fleet, Harbor PostgreSQL, Multica Python and Redis, Dispatcharr, Bazarr, n8n,
 and the Renovate runner.
-It retains the normal digest, alias, and fresh authenticated pull checks while
-the unrelated full catalog is held. Its success proves only these eight images;
-each consuming Renovate PR still needs its own validation and live acceptance.
+Each consuming Renovate PR still needs its own validation and live acceptance.
 
-Run titles record the selected scope and full revision. Full-catalog Talos
+Run titles record the full catalog and full revision. Full-catalog Talos
 mirror verification requires `Mirror all @ <run head SHA>` and the unchanged
 publication bundle. Scoped, untitled and mismatched-revision receipts fail
 before registry checks. Without eligible publication evidence, the cutover
@@ -815,12 +1142,13 @@ establish full-inventory mirror completion.
 
 ## Image Publication
 
-Public mirror dispatches pin the reviewed `main` commit as `expected_sha`.
-The [source guard](../../scripts/ci/harbor-publication-source.sh) allows normal
-scopes to finish on that commit as `main` advances if Git proves ancestry and
-the workflow, publisher, validation rules and selected inputs have identical
-content. A changed or missing input means redispatch is required. The mutable
-canary requires the exact current commit.
+Path-filtered pushes to protected `main` and the weekly schedule verify the
+full catalog automatically. The [source guard](../../scripts/ci/harbor-publication-source.sh)
+checks the repository, event, branch, workflow identity, checkout SHA, and
+unchanged publication inputs before credentials and again before reading Harbor. A
+run can finish on an ancestor only when the workflow, publisher, validation
+rules, and full catalog inputs are byte-identical to current `main`. A source
+change requires a new protected-main push or scheduled run. The workflow never changes the mutable canary.
 
 ### October 11 duplicate-index failure
 
@@ -849,9 +1177,8 @@ descriptors; re-evaluate before adding arm64 nodes. The later protected
 passed the revised 214-image catalog. The earlier scoped receipt alone did not
 prove full coverage or authorize strict Talos mirrors.
 
-The two-image Traefik scope can publish the native probe independently of the
-full-catalog receipt. A scoped receipt still proves only selected image
-availability. Native pulls on every node remain required before Harbor DNS
+The two-image Traefik inventory covers only the selected images.
+Native pulls on every node remain required before Harbor DNS
 changes; global `skipFallback` mirrors still require full publication. See the
 [recorded failure and repair boundary](../../docs/harbor-image-mirroring.md#duplicate-index-publication-failure).
 
@@ -859,10 +1186,8 @@ changes; global `skipFallback` mirrors still require full publication. See the
 
 The [full image catalog](../../scripts/config/harbor-images.json) stages all nine
 Harbor 2.15.4 component digests beside the active 2.15.2 entries. This changes
-no running Pod. Publish the fixed nine-image Harbor scope through the protected
-workflow and verify fresh complete authenticated Harbor pulls before merging
-the separate consumer upgrade. The scoped receipt does not prove full-catalog
-coverage; the revised LiteLLM catalog passed protected `all` run `40011909180`.
+no running Pod. Verify all nine images through the protected full-catalog workflow before
+merging the separate consumer upgrade. Previously, the revised LiteLLM catalog passed protected `all` run `40011909180`.
 That upgrade must verify singleton nginx retains a rolling update, so its existing
 Pod serves Harbor while the replacement pulls.
 See the [publication runbook](../../docs/harbor-image-mirroring.md).
@@ -1070,7 +1395,16 @@ Photon's rolling package index dropped OpenSSL 3.5.9-3 while its RPMs
 remained available. [PR #2265](https://github.com/Stuhlmuller/homelab/pull/2265)
 upgraded `openssl` and `openssl-libs` to signed 3.5.10-1.ph5 packages.
 The [Core recipe](../../builds/harbor-core/Dockerfile) pins official x86-64
-RPM URLs and SHA-256 digests. BuildKit mounts the downloads read-only for the
+RPM URLs and SHA-256 digests. The repository has returned temporary 404s
+even for all eleven indexed RPMs. The build retries only the idempotent
+file downloads, up to eight retries per file with a 270-second retry
+window and a 60-second limit per attempt. A transfer already started can
+finish after the retry window. On persistent errors, verify availability
+and hashes against the official Photon index before retrying the protected
+build. Keep the last accepted Core in service. Checksum or signature
+failures still stop the build.
+
+BuildKit mounts the downloads read-only for the
 network-disabled tdnf transaction. The transaction verifies signatures
 with the Photon key shipped in the pinned Core base and fails if a
 dependency cannot be satisfied by the base or the pinned RPMs. Update the
@@ -1138,8 +1472,11 @@ publisher checks for zero matches before uploading it.
 
 A superseding push rechecks the
 [full input set](../../scripts/ci/harbor-core-scope.py) against successful
-ancestor runs, even when the last commit changed unrelated files. Only
-the comparison step receives the temporary `actions: read` token. This
+ancestor runs, even when the last commit changed unrelated files. Select
+completed successes locally from the latest main pushes. The status-filtered
+history missed a completed publication in #2467 and triggered an unnecessary
+Core rollout. Only the comparison step receives the temporary
+`actions: read` token. This
 avoids the shared anonymous request quota and grants no publish access. The
 publisher verifies the current `main` commit, builds and tests the source,
 checks signer compatibility, audits the exact image for zero matches, then
@@ -1163,6 +1500,15 @@ fixes from #2398. The protected ECR publication passed the zero-match audit,
 full image download, and signature verification. A cold pull on
 `zimaboard-1` verified the published digest before the GitOps cutover.
 [December 13 publication](https://github.com/Stuhlmuller/homelab/actions/runs/49155421579).
+
+The [External Secrets controller policy](../../clusters/homelab/apps/external-secrets/networkpolicy.yaml)
+permits the regional ECR API on TCP 443 for Harbor Core's hourly recovery
+token refresh. The name covers the regional API. IAM restricts the reader's
+actions. No registry or layer host is granted. The webhook and certificate
+controller have no such access. Check that `harbor-core-ecr-pull` in
+`harbor` reports Ready with a new refresh time after a policy change.
+Check the controller's DNS and HTTPS verdicts before retrying. A fresh token
+alone does not prove a recovery pull. Run recovery manually.
 
 The [ECR reader](../../clusters/homelab/apps/harbor/core-bootstrap-pull.yaml)
 declares the API's `Retain` deletion policy and its default conversion,
@@ -1207,12 +1553,11 @@ the consuming Deployment unchanged. Anonymous Docker Hub manifest reads on
 743-byte multi-platform manifest (Linux amd64 and arm64). This proves upstream
 manifest identity, not complete Harbor publication or live pull availability.
 
-Require review and successful static/policy CI before an explicitly approved
-prerequisite merge. Then obtain separate approval to dispatch
-`harbor-mirror.yml` on exact reviewed current `main`, with matching
-`expected_sha`, using the existing protected environment. Require complete
-authenticated Harbor pulls and digest/alias verification before approving the
-consumer upgrade. An older publication run cannot cover this changed catalog.
+Require review and successful static/policy CI before the prerequisite merge.
+The protected-main path-filtered push or weekly schedule runs the complete
+`harbor-mirror.yml` catalog under the existing production environment. Require
+complete authenticated Harbor pulls and digest/alias verification before
+approving the consumer upgrade. An older publication run cannot cover this changed catalog.
 Rebase the consumer onto the prerequisite and require current-head static
 success; keep HOME-17 open until two consecutive scheduled observations also
 report success. A green catalog check alone does not establish publication.
@@ -1438,7 +1783,7 @@ Image Updater v1.3.0 and the older Kubernetes SIG Network
 `kube-network-policies` v1.1.2 source. The [Image Updater canary](../../docs/argocd-image-updater.md)
 uses direct Argo CD write-back. The [staged enforcer](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/platform/network-policy/README.md)
 instead uses pinned firewall-only kube-router; its Argo Application is dormant
-and selects no node. Flannel remains the CNI and kube-proxy the service proxy.
+and selects no node. Cilium now owns primary networking and Service translation.
 Cataloging an image does not activate enforcement. Activation needs published
 images, review of every rendered and generated policy, measured isolated-canary
 placement, and live allowed/denied traffic plus restart, API-loss, IP-reuse and
@@ -1830,6 +2175,15 @@ before restarting Redis.
 
 ## Core recovery placement
 
+Use the [read-only bootstrap image inventory](../../docs/harbor-image-mirroring.md#independent-talos-boot-qualification)
+with each node's active Talos config to prepare recovery media. It shares exact
+Kubernetes workload and Harbor hook identity checks with the strict mirror
+guard and records each regular and init container reference. Use the offline
+cache verifier with those reports and an independently reviewed digest map
+that includes the installer and recovery aliases. Verify the mounted cache's
+exact references, `linux/amd64` manifests, configs, and layer bytes before
+rehearsing cold boot.
+
 [Multus](../../clusters/homelab/platform/multus/multus.yaml) uses the same
 GHCR digest with `IfNotPresent` in both containers. A retained CRI cache
 covers warm reboots. Independent cold boot needs both image slots before
@@ -1874,6 +2228,16 @@ Generated SSM parameters are a separately applied prerequisite for merging the
 Harbor consumers. The pilot remains unselected and no publication success or
 live account/Kata acceptance is implied by these source declarations.
 
+## Shared Cloudflare connector
+
+The [Cloudflared deployment template](../../clusters/homelab/apps/public-tunnel/deployment.yaml)
+pulls through `proxy-dockerhub` with the project reader in `public-tunnel`.
+The native updater follows the vendor's `latest` channel through the proxy
+and writes a pinned reference to the live Application. Helm emits the
+Deployment only after the digest is present. Verify both connector sessions,
+the public routes and the [rollback path](../../docs/argocd-image-updater.md#cloudflared-runtime-updates)
+after a release. Keep the cache outside this update mapping.
+
 ## Harbor job pulls
 
 The [Docker Hub proxy reader](../../clusters/homelab/apps/harbor/proxy-pull.yaml)
@@ -1895,3 +2259,37 @@ On an empty installation the normal hook depends on the project it creates.
 Use the [manual first-project procedure](../../docs/repo-rules.md#harbor-first-project-and-reader)
 to run the same reconciler once from a verified node-local Python digest
 before enabling routine sync.
+
+## Network policy ownership
+
+The [Harbor ingress policies](../../clusters/homelab/apps/harbor/cilium-networkpolicy.yaml)
+select namespace, workload and service account. Core and Jobservice use
+Registry and its controller on TCP 5000 and 8080. They reach Trivy on
+8080. Core also accepts callbacks, exporters and the two maintenance
+identities. Prometheus scrapes Core, Registry and Jobservice on 8001.
+Local kubelet probes rely on the existing Cilium host policy.
+
+The normal Harbor source renders backfill and backup schedules and the
+`harbor-bootstrap` PostSync configuration Job. Argo removes the Job after
+success, and the maintenance fence sets the hook to `Skip`. The manual
+first-project procedure preserves its tokenless Pod identity and uses the
+same `harbor-bootstrap-egress` policy. The Job resolves names through
+CoreDNS and reaches the Core Service on TCP 80, translated to Core's TCP
+8080. The registry catalog URLs in the script populate Core's configuration.
+Core and Jobservice own the registry connections.
+
+Before qualifying workload default-deny for Harbor, check the rendered
+policy-only diff and reconcile it without running hooks. Use a bounded
+tokenless probe with the bootstrap identity to check CoreDNS and the
+read-only Core ping. Correlate the allows with the Core peer and verify
+an unrelated destination is denied. Use the normal PostSync receipt or
+the authorized manual recovery procedure to verify a real Job run.
+
+Hold Harbor auto-sync before merge. Sync only the new identity policies,
+one component at a time. While held, exclude each verified component from
+the old shared ingress selector separately. Check readiness, Core health,
+authenticated pulls, scan completion and metrics between components.
+Retire the overlapping bootstrap grant only after checking both hooks.
+If a check fails, restore the prior selector, retain the sync hold and
+revert through review. Confirm the remaining diff before resuming sync.
+Audit observations alone do not prove isolation.

@@ -1,9 +1,12 @@
-import subprocess
+import sys
 import textwrap
 import threading
-import time
 import urllib.request
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+from socketserver import ThreadingMixIn
+
+from sidecar import handle_stop_signals, run_child, STOP
 
 
 REFRESH_SECONDS = 60
@@ -26,14 +29,12 @@ assert parse_status("Total torrents: 2\nError: 1\n") == (2, 1)
 
 def deluge_status():
     try:
-        result = subprocess.run(
-            ["python3", "-B", "/scripts/daemon-status.py"],
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            universal_newlines=True,
+        result = run_child(
+            [sys.executable, "-B", str(Path(__file__).with_name("daemon-status.py"))],
             timeout=20,
+            capture=True,
         )
-        if result.returncode != 0:
+        if result is None or result.returncode != 0:
             return 0, 0, 0
         total, errors = parse_status(result.stdout)
         return 1, total, errors
@@ -51,10 +52,17 @@ def vpn_healthy():
 
 def refresh_metrics():
     global cached_metrics
-    while True:
+    while not STOP.is_set():
         healthy, total, errors = deluge_status()
+        if STOP.is_set():
+            return
         cached_metrics = (healthy, vpn_healthy(), total, errors)
-        time.sleep(REFRESH_SECONDS)
+        STOP.wait(REFRESH_SECONDS)
+
+
+class MetricsServer(ThreadingMixIn, HTTPServer):
+    # The Deluge image has Python 3.6, before ThreadingHTTPServer.
+    daemon_threads = True
 
 
 class MetricsHandler(BaseHTTPRequestHandler):
@@ -88,5 +96,19 @@ class MetricsHandler(BaseHTTPRequestHandler):
         return
 
 
-threading.Thread(target=refresh_metrics, daemon=True).start()
-HTTPServer(("0.0.0.0", 9797), MetricsHandler).serve_forever()
+def main():
+    handle_stop_signals()
+    with MetricsServer(("0.0.0.0", 9797), MetricsHandler) as server:
+        server.timeout = 0.2
+        refresh = threading.Thread(target=refresh_metrics, daemon=True)
+        refresh.start()
+        try:
+            while not STOP.is_set():
+                server.handle_request()
+        finally:
+            STOP.set()
+            refresh.join(timeout=2)
+
+
+if __name__ == "__main__":
+    main()

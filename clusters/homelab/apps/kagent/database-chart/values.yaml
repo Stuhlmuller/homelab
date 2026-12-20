@@ -1,0 +1,7 @@
+# No workload is rendered until explicitly enabled with an admitted PG18 image.
+image:
+  ref: ""
+writer:
+  enabled: false
+backup:
+  enabled: false

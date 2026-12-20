@@ -33,6 +33,39 @@ spec:
 apiVersion: v1
 kind: ServiceAccount
 metadata:
+  name: harbor-nginx
+  namespace: harbor
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+automountServiceAccountToken: false
+imagePullSecrets:
+  - name: harbor-proxy-dockerhub-pull
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: harbor-portal
+  namespace: harbor
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+automountServiceAccountToken: false
+imagePullSecrets:
+  - name: harbor-proxy-dockerhub-pull
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: harbor-exporter
+  namespace: harbor
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+automountServiceAccountToken: false
+imagePullSecrets:
+  - name: harbor-proxy-dockerhub-pull
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
   name: harbor-valkey
   namespace: harbor
   annotations:
@@ -67,6 +100,42 @@ apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: harbor-postgres-backup
+  namespace: harbor
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+automountServiceAccountToken: false
+imagePullSecrets:
+  - name: harbor-proxy-dockerhub-pull
+
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: harbor-jobservice
+  namespace: harbor
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+automountServiceAccountToken: false
+imagePullSecrets:
+  - name: harbor-proxy-dockerhub-pull
+
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: harbor-trivy
+  namespace: harbor
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+automountServiceAccountToken: false
+imagePullSecrets:
+  - name: harbor-proxy-dockerhub-pull
+
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: harbor-registry
   namespace: harbor
   annotations:
     argocd.argoproj.io/sync-wave: "-4"

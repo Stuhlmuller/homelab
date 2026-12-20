@@ -10,6 +10,7 @@ import io
 import json
 import os
 from pathlib import Path
+import shutil
 import tempfile
 import subprocess
 import sys
@@ -31,6 +32,379 @@ PRIVATE_REGISTRY_HOST = {"ip": "10.96.0.50", "aliases": [rollout.REGISTRY_HOST]}
 ORIGINAL = [{"version": "v1alpha1", "machine": {"type": "worker"},
              "cluster": {"secret": "PrivateSecret-do-not-log", "controlPlane": {"endpoint": "https://10.1.0.199:6443"}}},
             {"apiVersion": "v1alpha1", "kind": "UserVolumeConfig", "name": "keep-this-volume"}]
+INDEPENDENT_IMAGE = f"123456789012.dkr.ecr.us-west-2.amazonaws.com/bootstrap@sha256:{DIGEST}"
+TALOS_BOOT_IMAGES = {
+    "pod sandbox": "registry.k8s.io/pause:3.10",
+    "kubelet": "ghcr.io/siderolabs/kubelet:v1.34.1",
+    "apiServer": "registry.k8s.io/kube-apiserver:v1.34.1",
+    "controllerManager": "registry.k8s.io/kube-controller-manager:v1.34.1",
+    "scheduler": "registry.k8s.io/kube-scheduler:v1.34.1",
+    "etcd": "gcr.io/etcd-development/etcd:v3.6.5",
+}
+
+
+def bootstrap_workload(namespace, selector, image=INDEPENDENT_IMAGE, init_image=None):
+    kind, name = selector.split("/")
+    kind = {"deployment": "Deployment", "daemonset": "DaemonSet", "statefulset": "StatefulSet", "job": "Job"}[kind]
+    pod = {"containers": [{"name": "main", "image": image}]}
+    if init_image:
+        pod["initContainers"] = [{"name": "init", "image": init_image}]
+    return {"apiVersion": "batch/v1" if kind == "Job" else "apps/v1", "kind": kind,
+            "metadata": {"name": name, "namespace": namespace}, "spec": {"template": {"spec": pod}}}
+
+
+def bootstrap_list(items):
+    return json.dumps({"apiVersion": "v1", "kind": "List", "items": items})
+
+
+class OfflineCacheTest(unittest.TestCase):
+    def setUp(self):
+        directory = self.enterContext(tempfile.TemporaryDirectory())
+        self.directory = Path(directory)
+        self.cache = self.directory / "imagecache"
+        self.digest_map = self.directory / "digests.json"
+        self.report = self.directory / "acer.json"
+        self.worker = self.directory / "worker.json"
+        self.worker2 = self.directory / "worker2.json"
+        self.worker3 = self.directory / "worker3.json"
+        self.reports = [self.report, self.worker, self.worker2, self.worker3]
+        self.manifest_type = "application/vnd.oci.image.manifest.v1+json"
+        self.index_type = "application/vnd.oci.image.index.v1+json"
+
+    def write(self, path, value):
+        raw = value if isinstance(value, bytes) else json.dumps(value, separators=(",", ":")).encode()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(raw)
+        return raw
+
+    def descriptor(self, raw, media_type):
+        return {"digest": "sha256:" + hashlib.sha256(raw).hexdigest(), "size": len(raw), "mediaType": media_type}
+
+    def blob(self, raw, media_type):
+        descriptor = self.descriptor(raw, media_type)
+        self.write(self.cache / "blob" / descriptor["digest"].replace(":", "-"), raw)
+        return descriptor
+
+    def image(self, repository, tag=None, *, indexed=False, architecture="amd64", ambiguous=False):
+        raw_layer = b"test layer payload"
+        layer = self.blob(raw_layer, "application/vnd.oci.image.layer.v1.tar")
+        config = json.dumps({"architecture": architecture, "os": "linux",
+                             "rootfs": {"type": "layers", "diff_ids": [layer["digest"]]}}).encode()
+        manifest = json.dumps({"schemaVersion": 2, "mediaType": self.manifest_type,
+                               "config": self.blob(config, "application/vnd.oci.image.config.v1+json"),
+                               "layers": [layer]}).encode()
+        descriptor = self.descriptor(manifest, self.manifest_type)
+        base = self.cache / "manifests" / repository
+        digest_file = base / "digest" / descriptor["digest"].replace(":", "-")
+        self.write(digest_file, manifest)
+        if indexed:
+            child = {**descriptor, "platform": {"os": "linux", "architecture": "amd64"}}
+            arm = {"digest": f"sha256:{'f' * 64}", "size": 123, "mediaType": self.manifest_type,
+                   "platform": {"os": "linux", "architecture": "arm64"}}
+            index = {"schemaVersion": 2, "mediaType": self.index_type,
+                     "manifests": [arm, child, child] if ambiguous else [arm, child]}
+            manifest = json.dumps(index).encode()
+            descriptor = self.descriptor(manifest, self.index_type)
+            self.write(base / "digest" / descriptor["digest"].replace(":", "-"), manifest)
+        if tag:
+            self.write(base / "reference" / tag, manifest)
+        return descriptor["digest"], digest_file, self.cache / "blob" / layer["digest"].replace(":", "-")
+
+    def report_for_role(self, role, reference, node):
+        owners = [f"{namespace}/{selector}" for namespace, selectors in rollout.BOOTSTRAP_WORKLOADS.items()
+                  for selector in selectors]
+        owners.extend(f"harbor/{selector}" for selector in rollout.BOOTSTRAP_HOOKS.values())
+        images = [{"owner": owner, "slot": "containers/main", "reference": reference} for owner in owners]
+        roots = ["kubelet", "pod sandbox"]
+        if role == "controlplane":
+            roots.extend(("apiServer", "controllerManager", "scheduler", "etcd"))
+        images.extend({"owner": f"Talos {root}", "slot": "image", "reference": reference} for root in roots)
+        return {"node": node, "machine_type": role,
+                "control_plane_endpoint": rollout.expected_control_plane_endpoint(), "images": images}
+
+    def fixture(self, *, architecture="amd64", ambiguous=False):
+        digest, selected, layer = self.image("docker.io/library/bootstrap", "latest", indexed=True,
+                                             architecture=architecture, ambiguous=ambiguous)
+        installer, _, _ = self.image("factory.talos.dev/metal-installer/schematic", "v1.11.3")
+        worker, _, _ = self.image("seed.example_5000_/recovery/worker")
+        hook, _, _ = self.image("harbor.stinkyboi.com/bootstrap/core", "Recovery")
+        installer_ref = "factory.talos.dev/metal-installer/schematic:v1.11.3"
+        worker_ref = f"seed.example:5000/recovery/worker@{worker}"
+        mapping = {"installer": installer_ref,
+                   "images": {"bootstrap": digest, installer_ref: installer, worker_ref: worker,
+                              f"harbor.stinkyboi.com/bootstrap/core:Recovery@{hook}": hook}}
+        self.write(self.digest_map, mapping)
+        self.write(self.report, self.report_for_role("controlplane", "bootstrap", "acer"))
+        self.write(self.worker, self.report_for_role("worker", worker_ref, "zimaboard-0"))
+        self.write(self.worker2, self.report_for_role("worker", worker_ref, "zimaboard-1"))
+        self.write(self.worker3, self.report_for_role("worker", worker_ref, "zimaboard-2"))
+        return mapping, selected, layer
+
+    def verify(self):
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            rollout.verify_bootstrap_cache(self.cache, self.reports, self.digest_map)
+        return output.getvalue()
+
+    def test_inventory_report_derives_and_checks_node_identity_from_config(self):
+        config = {"version": "v1alpha1", "machine": {
+            "type": "worker", "network": {"hostname": "zimaboard-1"}},
+            "cluster": {"controlPlane": {"endpoint": rollout.expected_control_plane_endpoint()}}}
+        with patch.object(rollout, "verify_talos_client"), \
+                patch.object(rollout, "run"), patch.object(rollout, "documents", return_value=[config]), \
+                patch.object(rollout, "bootstrap_images", return_value=[]), \
+                contextlib.redirect_stdout(io.StringIO()) as output:
+            rollout.report_bootstrap_inventory(Path("/unused"))
+        endpoint = rollout.expected_control_plane_endpoint()
+        self.assertEqual(json.loads(output.getvalue()), {
+            "node": "zimaboard-1", "machine_type": "worker", "control_plane_endpoint": endpoint, "images": []})
+        with patch.object(rollout, "verify_talos_client"), patch.object(rollout, "run"), \
+                patch.object(rollout, "documents", return_value=[config]), \
+                self.assertRaisesRegex(RuntimeError, "node identity does not match"):
+            config["machine"]["network"]["hostname"] = "unrecognized-node"
+            rollout.report_bootstrap_inventory(Path("/unused"))
+        config["machine"]["network"]["hostname"] = "acer"
+        with patch.object(rollout, "verify_talos_client"), patch.object(rollout, "run"), \
+                patch.object(rollout, "documents", return_value=[config]), \
+                self.assertRaisesRegex(RuntimeError, "node identity does not match"):
+            rollout.report_bootstrap_inventory(Path("/unused"))
+        config["machine"]["network"]["hostname"] = "zimaboard-1"
+        config["cluster"]["controlPlane"]["endpoint"] = "https://192.0.2.1:6443"
+        with patch.object(rollout, "verify_talos_client"), patch.object(rollout, "run"), \
+                patch.object(rollout, "documents", return_value=[config]), \
+                self.assertRaisesRegex(RuntimeError, "unexpected control-plane endpoint"):
+            rollout.report_bootstrap_inventory(Path("/unused"))
+
+    def test_controlplane_without_hostname_uses_only_the_source_endpoint_fallback(self):
+        endpoint = rollout.expected_control_plane_endpoint()
+        config = {"version": "v1alpha1", "machine": {"type": "controlplane"},
+                  "cluster": {"controlPlane": {"endpoint": endpoint}}}
+        with patch.object(rollout, "verify_talos_client"), patch.object(rollout, "run"), \
+                patch.object(rollout, "documents", return_value=[config]), \
+                patch.object(rollout, "bootstrap_images", return_value=[]), \
+                contextlib.redirect_stdout(io.StringIO()) as output:
+            rollout.report_bootstrap_inventory(Path("/unused"))
+        self.assertEqual(json.loads(output.getvalue()), {
+            "node": "acer", "machine_type": "controlplane", "control_plane_endpoint": endpoint, "images": []})
+
+        cases = (
+            ({"type": "worker"}, {"controlPlane": {"endpoint": endpoint}}, "node identity"),
+            ({"type": "controlplane", "network": {"hostname": "zimaboard-0"}},
+             {"controlPlane": {"endpoint": endpoint}}, "node identity"),
+            ({"type": "controlplane"}, {"controlPlane": {"endpoint": "https://192.0.2.1:6443"}},
+             "unexpected control-plane endpoint"),
+            ({"type": "controlplane", "network": {"hostname": []}},
+             {"controlPlane": {"endpoint": endpoint}}, "node identity"),
+            ({"type": "controlplane", "network": "malformed"},
+             {"controlPlane": {"endpoint": endpoint}}, "invalid network identity"),
+        )
+        for machine, cluster, error in cases:
+            with self.subTest(machine=machine, cluster=cluster), \
+                    patch.object(rollout, "verify_talos_client"), patch.object(rollout, "run"), \
+                    patch.object(rollout, "documents", return_value=[{
+                        "version": "v1alpha1", "machine": machine, "cluster": cluster}]), \
+                    self.assertRaisesRegex(RuntimeError, error):
+                rollout.report_bootstrap_inventory(Path("/unused"))
+
+    def test_offline_cli_checks_multiple_inventories_installer_and_extra_aliases(self):
+        self.fixture()
+        argv = ["talos-harbor-mirrors.py", "--verify-bootstrap-cache", str(self.cache),
+                *sum((["--inventory", str(report)] for report in self.reports), []),
+                "--digest-map", str(self.digest_map)]
+        with patch.object(sys, "argv", argv), patch.object(rollout, "run") as run, \
+                patch.object(rollout.socket, "socket") as network, contextlib.redirect_stdout(io.StringIO()) as output:
+            rollout.main()
+        self.assertIn("Verified 4 exact bootstrap cache references for linux/amd64", output.getvalue())
+        run.assert_not_called()
+        network.assert_not_called()
+        with patch.object(sys, "argv", [*argv, "--execute"]), contextlib.redirect_stderr(io.StringIO()), \
+                self.assertRaises(SystemExit):
+            rollout.main()
+
+    def test_offline_cli_requires_prospective_alias_even_with_all_current_images(self):
+        mapping, _, _ = self.fixture()
+        digest = mapping["images"]["bootstrap"]
+        reference = f"harbor.stinkyboi.com/mirror/docker.io/library/bootstrap:latest@{digest}"
+        argv = ["talos-harbor-mirrors.py", "--verify-bootstrap-cache", str(self.cache),
+                *sum((["--inventory", str(report)] for report in self.reports), []),
+                "--digest-map", str(self.digest_map), "--require-reference", reference]
+        with patch.object(sys, "argv", argv), patch.object(rollout, "run") as run, \
+                patch.object(rollout.socket, "socket") as network:
+            with self.assertRaisesRegex(rollout.CacheVerificationError, "missing for explicitly required reference"):
+                rollout.main()
+
+            mapping["images"][reference] = digest
+            self.write(self.digest_map, mapping)
+            with self.assertRaisesRegex(rollout.CacheVerificationError, "Required cache directory is missing"):
+                rollout.main()
+
+            manifests = self.cache / "manifests"
+            upstream = manifests / "docker.io" / "library" / "bootstrap"
+            mirrored = manifests / "harbor.stinkyboi.com" / "mirror" / "docker.io" / "library" / "bootstrap"
+            mirrored.parent.mkdir(parents=True)
+            shutil.copytree(upstream, mirrored)
+            with contextlib.redirect_stdout(io.StringIO()) as output:
+                rollout.main()
+            self.assertIn("Verified 5 exact bootstrap cache references", output.getvalue())
+            run.assert_not_called()
+            network.assert_not_called()
+
+    def test_explicit_reference_validation_does_not_enable_node_operations(self):
+        self.fixture()
+        invalid = "example.invalid/../not-an-image"
+        with self.assertRaisesRegex(rollout.CacheVerificationError, "Invalid explicitly required bootstrap reference"):
+            rollout.verify_bootstrap_cache(self.cache, self.reports, self.digest_map, [invalid])
+        with patch.object(sys, "argv", ["talos-harbor-mirrors.py", "--node", "10.1.0.199",
+                                        "--execute", "--require-reference", "docker.io/library/bootstrap"]), \
+                patch.object(rollout, "reconcile") as reconcile, contextlib.redirect_stderr(io.StringIO()), \
+                self.assertRaises(SystemExit):
+            rollout.main()
+        reconcile.assert_not_called()
+
+    def test_explicit_docker_index_requires_its_own_cache_directory(self):
+        mapping, _, _ = self.fixture()
+        reference = "index.docker.io/library/bootstrap:latest"
+        mapping["images"][reference] = mapping["images"].pop("bootstrap")
+        self.write(self.digest_map, mapping)
+        self.write(self.report, self.report_for_role("controlplane", reference, "acer"))
+        with self.assertRaisesRegex(rollout.CacheVerificationError, "Required cache directory is missing"):
+            self.verify()
+        manifests = self.cache / "manifests"
+        (manifests / "docker.io").rename(manifests / "index.docker.io")
+        self.assertIn("Verified 4 exact bootstrap cache references", self.verify())
+        self.assertEqual(rollout.cache_reference_path("index.docker.io/bootstrap"),
+                         (("manifests", "index.docker.io", "library", "bootstrap"), "latest"))
+
+    def test_cache_closes_nested_descriptors_on_verification_failure(self):
+        _, selected, _ = self.fixture()
+        opened = []
+        original = os.open
+
+        def observe(*args, **kwargs):
+            fd = original(*args, **kwargs)
+            opened.append(fd)
+            return fd
+
+        root = os.open(self.cache, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            path = selected.relative_to(self.cache).parts
+            with patch.object(os, "open", side_effect=observe), \
+                    self.assertRaisesRegex(rollout.CacheVerificationError, "differ from the required digest"):
+                rollout.cache_file(root, path, "sha256:" + "0" * 64)
+            self.assertEqual(len(opened), len(path))
+            os.fstat(root)
+            for fd in opened:
+                with self.assertRaises(OSError):
+                    os.fstat(fd)
+        finally:
+            os.close(root)
+
+    def test_verifier_rejects_incomplete_inventory_and_digest_map(self):
+        for case, error in (("missing image", "Reviewed digest missing for"),
+                            ("installer", "Expected an installer"),
+                            ("reused installer", "Expected an installer"),
+                            ("empty slot", "Invalid workload slot"),
+                            ("unknown root", "Unexpected Talos bootstrap"),
+                            ("pinned", "conflicts with pinned reference"),
+                            ("duplicate key", "duplicate keys"),
+                            ("traversal", "Invalid reference"),
+                            ("report", "missing required image slots")):
+            with self.subTest(case=case):
+                mapping, _, _ = self.fixture()
+                if case == "missing image":
+                    del mapping["images"]["bootstrap"]
+                elif case == "reused installer":
+                    mapping["installer"] = "bootstrap"
+                elif case in ("empty slot", "unknown root"):
+                    report = json.loads(self.worker.read_bytes())
+                    if case == "empty slot":
+                        report["images"][0]["slot"] = "containers/"
+                    else:
+                        report["images"].append({"owner": "Talos unknown", "slot": "image", "reference": "bootstrap"})
+                    self.write(self.worker, report)
+                elif case == "installer":
+                    del mapping["images"][mapping["installer"]]
+                elif case == "pinned":
+                    worker = next(name for name in mapping["images"] if name.startswith("seed.example"))
+                    mapping["images"][worker] = "sha256:" + "0" * 64
+                elif case == "traversal":
+                    mapping["images"]["example.invalid/../core"] = "sha256:" + "0" * 64
+                elif case == "report":
+                    self.write(self.worker, {"node": "zimaboard-0", "machine_type": "worker",
+                                             "control_plane_endpoint": rollout.expected_control_plane_endpoint(),
+                                             "images": []})
+                self.write(self.digest_map, b'{"installer":"a","installer":"b"}' if case == "duplicate key" else mapping)
+                with self.assertRaisesRegex(rollout.CacheVerificationError, error):
+                    self.verify()
+
+    def test_verifier_requires_exactly_one_identity_and_role_per_cluster_node(self):
+        mapping, _, _ = self.fixture()
+        for reports, error in (
+            (self.reports[:3], "Exactly one Talos bootstrap inventory per node"),
+            ([self.report, self.worker, self.worker2, self.worker2], "Invalid Talos bootstrap inventory report"),
+        ):
+            with self.subTest(reports=reports), self.assertRaisesRegex(rollout.CacheVerificationError, error):
+                rollout.cache_requirements([rollout.cache_input(path) for path in reports], mapping)
+
+        invalid = json.loads(self.worker3.read_bytes())
+        for bad_node in ("acer", "unknown", [], None):
+            invalid["node"] = bad_node
+            self.write(self.worker3, invalid)
+            with self.subTest(node=bad_node), self.assertRaisesRegex(
+                    rollout.CacheVerificationError, "Invalid Talos bootstrap inventory report"):
+                self.verify()
+
+        invalid["node"] = "zimaboard-2"
+        invalid["control_plane_endpoint"] = "https://192.0.2.1:6443"
+        self.write(self.worker3, invalid)
+        with self.assertRaisesRegex(rollout.CacheVerificationError, "Invalid Talos bootstrap inventory report"):
+            self.verify()
+
+    def test_verifier_rejects_missing_unhashed_or_unsafe_files(self):
+        for case, error in (("tag case", "Required cache file is missing"),
+                            ("tag mismatch", "bytes differ"),
+                            ("manifest missing", "Required cache file is missing"),
+                            ("config damaged", "size differs"),
+                            ("layer damaged", "bytes differ"),
+                            ("blob symlink", "requires regular files"),
+                            ("directory symlink", "missing or unsafe"),
+                            ("named pipe", "requires regular files")):
+            with self.subTest(case=case):
+                if self.cache.exists():
+                    shutil.rmtree(self.cache)
+                _, selected, layer = self.fixture()
+                tag = self.cache / "manifests/docker.io/library/bootstrap/reference/latest"
+                if case == "tag case":
+                    tag.rename(tag.with_name("LATEST"))
+                elif case == "tag mismatch":
+                    tag.write_bytes(b"wrong descriptor")
+                elif case == "manifest missing":
+                    selected.unlink()
+                elif case == "config damaged":
+                    digest = json.loads(selected.read_bytes())["config"]["digest"].replace(":", "-")
+                    self.write(layer.with_name(digest), b"")
+                elif case == "layer damaged":
+                    layer.write_bytes(b"0" * layer.stat().st_size)
+                elif case == "blob symlink":
+                    self.write(self.directory / "blob", layer.read_bytes())
+                    layer.unlink()
+                    layer.symlink_to(self.directory / "blob")
+                elif case == "directory symlink":
+                    moved = self.directory / "untrusted-blob-directory"
+                    layer.parent.rename(moved)
+                    layer.parent.symlink_to(moved, target_is_directory=True)
+                else:
+                    layer.unlink()
+                    os.mkfifo(layer)
+                with self.assertRaisesRegex(rollout.CacheVerificationError, error):
+                    self.verify()
+
+    def test_verifier_rejects_wrong_platform_and_ambiguous_index(self):
+        self.fixture(architecture="arm64")
+        with self.assertRaisesRegex(rollout.CacheVerificationError, "does not declare linux/amd64"):
+            self.verify()
+        self.fixture(ambiguous=True)
+        with self.assertRaisesRegex(rollout.CacheVerificationError, "exactly one linux/amd64 image"):
+            self.verify()
 
 
 def resource_stream(current, *, persistent=True, version=1, mismatch=False):
@@ -115,55 +489,201 @@ class RolloutTest(unittest.TestCase):
                     verify.assert_called_once_with(SHA)
 
     def test_bootstrap_image_routes_include_live_init_containers_and_rendered_hooks(self):
-        independent = f"123456789012.dkr.ecr.us-west-2.amazonaws.com/bootstrap@sha256:{DIGEST}"
-
-        def workload(name, image=independent, init_image=None):
-            pod = {"containers": [{"image": image}]}
-            if init_image:
-                pod["initContainers"] = [{"image": init_image}]
-            return {"metadata": {"name": name}, "spec": {"template": {"spec": pod}}}
-
         for scenario, expected in (
             ("independent", None),
-            ("direct", "harbor/harbor-core"),
-            ("init", "kube-system/kube-multus-ds"),
-            ("hook", "harbor/backup-job"),
+            ("direct", "harbor/deployment/harbor-core"),
+            ("init", "kube-system/daemonset/kube-multus-ds"),
+            ("hook", "harbor/job/harbor-postgres-backup-initial"),
             ("talos", "Talos pod sandbox"),
-            ("wildcard", "traefik/traefik"),
+            ("wildcard", "traefik/deployment/traefik"),
             ("missing", "Incomplete Harbor bootstrap workload inventory in argocd"),
+            ("missing cilium", "Incomplete Harbor bootstrap workload inventory in kube-system"),
+            ("retired", "Retired Harbor bootstrap workloads are still present in kube-system"),
         ):
             with self.subTest(scenario=scenario):
                 mirrors = copy.deepcopy(MIRRORS)
+                config = copy.deepcopy(ORIGINAL[0])
+                if scenario == "init":
+                    config["machine"]["kubelet"] = {"image": INDEPENDENT_IMAGE}
                 if scenario in ("init", "talos", "wildcard"):
                     registry = {"init": "ghcr.io", "talos": "registry.k8s.io", "wildcard": "*"}[scenario]
                     mirrors[registry] = {"endpoints": [f"https://{rollout.REGISTRY_HOST}/v2"]}
 
                 def run(*command):
+                    if command == ("talosctl", "images", "default"):
+                        return "\n".join(TALOS_BOOT_IMAGES.values())
+                    if command == ("kubectl", "get", "daemonsets.apps", "--namespace", "kube-system", "-o", "json"):
+                        names = list(rollout.BOOTSTRAP_DAEMONSET_INVENTORIES["kube-system"])
+                        items = [bootstrap_workload(
+                            "kube-system", name,
+                            init_image=("ghcr.io/k8snetworkplumbingwg/multus-cni:tag"
+                                        if name == "daemonset/kube-multus-ds" and scenario == "init" else None))
+                                 for name in names
+                                 if not (scenario == "missing cilium" and name == "daemonset/cilium")]
+                        if scenario == "retired":
+                            items.append(bootstrap_workload("kube-system", "daemonset/kube-proxy"))
+                        return bootstrap_list(items)
                     self.assertEqual(command[:3], ("kubectl", "get", "--namespace"))
                     self.assertEqual(command[-2:], ("-o", "json"))
                     namespace, names = command[3], command[4:-2]
-                    self.assertEqual(names, rollout.BOOTSTRAP_WORKLOADS[namespace])
+                    expected_names = tuple(name for name in rollout.BOOTSTRAP_WORKLOADS[namespace]
+                                            if name not in rollout.BOOTSTRAP_DAEMONSET_INVENTORIES.get(namespace, ()))
+                    self.assertEqual(names, expected_names)
                     items = []
                     for name in names:
                         if scenario == "missing" and namespace == "argocd":
                             continue
                         image = (f"{rollout.REGISTRY_HOST}/homelab/core"
-                                 if name == "deployment/harbor-core" and scenario == "direct" else independent)
+                                 if name == "deployment/harbor-core" and scenario == "direct" else INDEPENDENT_IMAGE)
                         init = ("ghcr.io/k8snetworkplumbingwg/multus-cni:tag"
                                 if name == "daemonset/kube-multus-ds" and scenario == "init" else None)
-                        items.append(workload(name.split("/")[1], image, init))
-                    return json.dumps(items[0] if len(items) == 1 else {"items": items})
+                        items.append(bootstrap_workload(namespace, name, image, init))
+                    return json.dumps(items[0]) if len(items) == 1 else bootstrap_list(items)
 
                 def documents(path):
-                    image = "library/postgres:18" if scenario == "hook" and path.name == "backup-job.yaml" else independent
-                    return [workload(path.stem, image)]
+                    image = ("library/postgres:18" if scenario == "hook" and path.name == "backup-job.yaml"
+                             else INDEPENDENT_IMAGE)
+                    return [bootstrap_workload("harbor", rollout.BOOTSTRAP_HOOKS[path.name], image)]
 
                 with patch.object(rollout, "run", run), patch.object(rollout, "documents", documents):
                     if expected:
                         with self.assertRaisesRegex(RuntimeError, expected):
-                            rollout.require_independent_bootstrap(mirrors, ORIGINAL[0])
+                            rollout.require_independent_bootstrap(mirrors, config)
                     else:
-                        rollout.require_independent_bootstrap(mirrors, ORIGINAL[0])
+                        rollout.require_independent_bootstrap(mirrors, config)
+
+    def test_bootstrap_workload_inventory_tracks_steady_cilium(self):
+        self.assertEqual(rollout.BOOTSTRAP_WORKLOADS["kube-system"], (
+            "daemonset/cilium", "daemonset/cilium-envoy", "deployment/cilium-operator",
+            "daemonset/kube-multus-ds", "deployment/coredns"))
+        self.assertEqual(rollout.RETIRED_BOOTSTRAP_WORKLOADS,
+                         ("daemonset/kube-flannel", "daemonset/kube-proxy"))
+        self.assertEqual(rollout.BOOTSTRAP_DAEMONSET_INVENTORIES["kube-system"], (
+            "daemonset/cilium", "daemonset/cilium-envoy", "daemonset/kube-multus-ds"))
+
+    def test_bootstrap_daemonset_inventory_rejects_absent_malformed_retired_and_duplicate_lists(self):
+        selectors = rollout.BOOTSTRAP_DAEMONSET_INVENTORIES["kube-system"]
+        complete = bootstrap_list([bootstrap_workload("kube-system", name) for name in selectors])
+        self.assertEqual(len(rollout.bootstrap_daemonset_images(json.loads(complete), "kube-system", selectors)), 3)
+        for result, error in (
+            ({"apiVersion": "v1", "kind": "List", "items": []}, "Incomplete Harbor bootstrap workload"),
+            ({"apiVersion": "v1", "kind": "List", "items": json.loads(complete)["items"] +
+             [bootstrap_workload("kube-system", "daemonset/cilium")]}, "Incomplete Harbor bootstrap workload"),
+            ({"apiVersion": "v1", "kind": "List", "items": json.loads(complete)["items"] +
+             [bootstrap_workload("kube-system", "daemonset/kube-flannel")]}, "Retired Harbor bootstrap workloads"),
+            ({"apiVersion": "v1", "kind": "List", "items": "malformed"}, "Incomplete Harbor bootstrap workload"),
+            ({"apiVersion": "apps/v1", "kind": "List", "items": json.loads(complete)["items"]},
+             "Incomplete Harbor bootstrap workload"),
+        ):
+            with self.subTest(result=result):
+                with self.assertRaisesRegex(RuntimeError, error):
+                    rollout.bootstrap_daemonset_images(result, "kube-system", selectors)
+
+    def test_bootstrap_inventory_rejects_missing_wrong_or_duplicate_workload_identities(self):
+        selectors = ("daemonset/flannel", "deployment/coredns")
+        for scenario in ("missing", "wrong name", "wrong kind", "wrong namespace", "wrong group", "duplicate"):
+            with self.subTest(scenario=scenario):
+                flannel, coredns = [bootstrap_workload("kube-system", name) for name in selectors]
+                invalid = [flannel, coredns]
+                if scenario == "missing":
+                    invalid.pop()
+                elif scenario == "wrong name":
+                    coredns["metadata"]["name"] = "other"
+                elif scenario == "wrong kind":
+                    coredns["kind"] = "DaemonSet"
+                elif scenario == "wrong namespace":
+                    coredns["metadata"]["namespace"] = "default"
+                elif scenario == "wrong group":
+                    coredns["apiVersion"] = "v1"
+                else:
+                    invalid[1] = flannel
+                with self.assertRaisesRegex(RuntimeError, "Incomplete Harbor bootstrap workload inventory in kube-system"):
+                    list(rollout.bootstrap_pod_images(invalid, "kube-system", selectors))
+
+    def test_bootstrap_inventory_rejects_invalid_pods_and_preserves_hook_init_slots(self):
+        for pod in ({}, {"containers": []}, {"containers": None}, {"containers": ["not a container"]},
+                    {"containers": [{"name": "main"}]}, {"containers": [{"name": "main", "image": 1}]},
+                    {"containers": [{"name": "main", "image": "https://registry/image"}]},
+                    {"containers": [{"name": "main", "image": INDEPENDENT_IMAGE}], "initContainers": None},
+                    {"containers": [{"name": "main", "image": INDEPENDENT_IMAGE}],
+                     "initContainers": [{"name": "main", "image": INDEPENDENT_IMAGE}]}):
+            with self.subTest(pod=pod):
+                workload = bootstrap_workload("harbor", "job/harbor-bootstrap")
+                workload["spec"]["template"]["spec"] = pod
+                with self.assertRaisesRegex(RuntimeError, "Invalid .*containers|Invalid .*initContainers"):
+                    list(rollout.bootstrap_pod_images([workload], "harbor", ("job/harbor-bootstrap",)))
+        hook = bootstrap_workload("harbor", "job/harbor-bootstrap", init_image=INDEPENDENT_IMAGE)
+        self.assertEqual(list(rollout.bootstrap_pod_images([hook], "harbor", ("job/harbor-bootstrap",))), [
+            ("harbor/job/harbor-bootstrap", "containers/main", INDEPENDENT_IMAGE),
+            ("harbor/job/harbor-bootstrap", "initContainers/init", INDEPENDENT_IMAGE),
+        ])
+        with self.assertRaisesRegex(RuntimeError, "Incomplete Harbor bootstrap workload inventory in harbor"):
+            list(rollout.bootstrap_pod_images([hook, hook], "harbor", ("job/harbor-bootstrap",)))
+
+    def test_bootstrap_inventory_rejects_missing_or_ambiguous_talos_defaults(self):
+        for defaults in ("", (TALOS_BOOT_IMAGES["pod sandbox"] + "\n") * 2):
+            with self.subTest(defaults=defaults), patch.object(rollout, "run", return_value=defaults) as run:
+                with self.assertRaisesRegex(RuntimeError, "Expected one Talos default image for pod sandbox"):
+                    rollout.bootstrap_images(ORIGINAL[0])
+                run.assert_called_once_with("talosctl", "images", "default")
+
+    def test_bootstrap_inventory_entry_point_is_role_aware_and_uses_committed_hooks(self):
+        configured_kubelet = "ghcr.io/siderolabs/kubelet:v1.34.11"
+        configured_api = "registry.k8s.io/kube-apiserver:v1.34.11"
+        path = Path("/unused/bootstrap-test-machine.yaml")
+        read_documents = rollout.documents
+
+        def run(*command):
+            if command == ("talosctl", "version", "--client", "--short"):
+                return "Talos v1.11.3\n"
+            if command == ("talosctl", "validate", "--config", str(path), "--mode", "metal", "--strict"):
+                return ""
+            if command == ("talosctl", "images", "default"):
+                return "\n".join(TALOS_BOOT_IMAGES.values())
+            if command == ("kubectl", "get", "daemonsets.apps", "--namespace", "kube-system", "-o", "json"):
+                return bootstrap_list([bootstrap_workload("kube-system", name)
+                                       for name in rollout.BOOTSTRAP_DAEMONSET_INVENTORIES["kube-system"]])
+            if command[0] == "yq":
+                return subprocess.check_output(command, text=True)
+            self.assertEqual(command[:3], ("kubectl", "get", "--namespace"))
+            namespace = command[3]
+            names = tuple(name for name in rollout.BOOTSTRAP_WORKLOADS[namespace]
+                          if name not in rollout.BOOTSTRAP_DAEMONSET_INVENTORIES.get(namespace, ()))
+            self.assertEqual(command[4:-2], names)
+            return bootstrap_list([bootstrap_workload(namespace, name) for name in names])
+
+        sentinel = ORIGINAL[0]["cluster"]["secret"]
+        for role in ("worker", "controlplane"):
+            with self.subTest(role=role):
+                config = {"version": "v1alpha1", "machine": {"type": role, "kubelet": {"image": configured_kubelet}},
+                          "cluster": {"secret": sentinel,
+                                      "controlPlane": {"endpoint": rollout.expected_control_plane_endpoint()}}}
+                if role == "controlplane":
+                    config["cluster"]["apiServer"] = {"image": configured_api}
+
+                def documents(filename):
+                    return [config] if filename == path else read_documents(filename)
+
+                node = "acer" if role == "controlplane" else "zimaboard-0"
+                config["machine"]["network"] = {"hostname": node}
+                with patch.object(rollout, "run", run), patch.object(rollout, "documents", documents), \
+                        patch.object(sys, "argv", ["talos-harbor-mirrors.py", "--bootstrap-inventory", str(path)]), \
+                        contextlib.redirect_stdout(io.StringIO()) as output:
+                    rollout.main()
+                self.assertNotIn(sentinel, output.getvalue())
+                report = json.loads(output.getvalue())
+                self.assertEqual(report["node"], node)
+                self.assertEqual(report["control_plane_endpoint"], rollout.expected_control_plane_endpoint())
+                self.assertEqual(report["machine_type"], role)
+                images = {row["owner"]: row["reference"] for row in report["images"]}
+                expected = {"Talos kubelet": configured_kubelet, "Talos pod sandbox": TALOS_BOOT_IMAGES["pod sandbox"]}
+                if role == "controlplane":
+                    expected.update({f"Talos {name}": TALOS_BOOT_IMAGES[name]
+                                     for name in ("controllerManager", "scheduler", "etcd")})
+                    expected["Talos apiServer"] = configured_api
+                self.assertEqual({owner: image for owner, image in images.items() if owner.startswith("Talos ")}, expected)
+                self.assertTrue(images["harbor/job/harbor-bootstrap"].startswith(f"{rollout.REGISTRY_HOST}/"))
+                self.assertTrue(images["harbor/job/harbor-postgres-backup-initial"].startswith(f"{rollout.REGISTRY_HOST}/"))
 
     def test_codeberg_mirror_has_matching_upstream_recovery(self):
         def mirrors(name):
@@ -524,7 +1044,7 @@ class RolloutTest(unittest.TestCase):
                 self.assertNotIn("Authorization: Basic", " ".join(command))
                 if command[0] == "gh":
                     return json.dumps([{"workflow_runs": [{"head_sha": SHA, "head_branch": "main",
-                        "event": "workflow_dispatch", "status": "completed", "conclusion": "success",
+                        "event": "schedule", "status": "completed", "conclusion": "success",
                         "display_title": f"Mirror all @ {SHA}"}]}])
                 if command[:2] == ("git", "merge-base"):
                     return ""
@@ -621,19 +1141,19 @@ class RolloutTest(unittest.TestCase):
                     if command[:2] == ("git", "show"):
                         self.assertTrue(binary)
                         revision, path = command[2].split(":", 1)
-                        if revision == PRIOR_SHA and path == "flake.lock":
+                        if revision == PRIOR_SHA and path == ".github/actions/setup-ci/mise.lock":
                             if scenario == "missing-blob":
                                 raise subprocess.CalledProcessError(128, command)
                             if scenario == "bundle-changed":
-                                return b"changed lockfile"
+                                return b"changed tool manifest"
                         return path.encode()
                     if command[0] == "gh":
                         self.assertEqual(command[:4], ("gh", "api", "--paginate", "--slurp"))
                         self.assertEqual(command[-1], "repos/Stuhlmuller/homelab/actions/workflows/harbor-mirror.yml/runs"
-                                         "?branch=main&event=workflow_dispatch&status=success&per_page=100")
+                                         "?branch=main&status=success&per_page=100")
                         item = {"head_sha": PRIOR_SHA if scenario in ("prior-success", "later-page-success", "bundle-changed", "non-ancestor", "missing-history", "missing-blob") else SHA,
                                 "head_branch": "feature" if scenario == "wrong-branch" else "main",
-                                "event": "push" if scenario == "wrong-event" else "workflow_dispatch",
+                                "event": "workflow_dispatch" if scenario == "wrong-event" else "push",
                                 "status": "in_progress" if scenario == "wrong-status" else "completed",
                                 "conclusion": "failure" if scenario == "wrong-conclusion" else "success"}
                         if scenario == "short-sha":
@@ -653,7 +1173,11 @@ class RolloutTest(unittest.TestCase):
                         self.assertEqual(command[1], "--disable")
                         self.assertIn("--fail", command)
                         self.assertEqual(command[command.index("--max-time") + 1], "30")
-                        self.assertEqual(command[command.index("--doh-url") + 1], "https://1.1.1.1/dns-query")
+                        for override in ("--doh-url", "--resolve", "--connect-to"):
+                            self.assertNotIn(override, command)
+                        self.assertEqual(command[command.index("--noproxy") + 1], "*")
+                        self.assertEqual(command[command.index("--proto") + 1], "=https")
+                        self.assertEqual(urllib.parse.urlsplit(command[-1]).hostname, rollout.REGISTRY_HOST)
                         self.assertNotIn("--insecure", command)
                         self.assertNotIn("--location", command)
                         self.assertNotIn("test.anonymous-token", " ".join(command))
@@ -768,7 +1292,8 @@ class RolloutTest(unittest.TestCase):
                     self.assertEqual({call[2].split(":", 1)[1] for call in calls if call[:2] == ("git", "show")},
                                      {"scripts/config/harbor-images.json", ".github/workflows/harbor-mirror.yml",
                                       "scripts/ci/harbor-publish.sh", "scripts/ci/harbor-publication-source.sh",
-                                      "scripts/ci/install-kubeconfig.sh", "flake.nix", "flake.lock"})
+                                      "scripts/ci/install-kubeconfig.sh", ".github/actions/setup-ci/action.yml",
+                                      ".github/actions/setup-ci/install.sh", ".github/actions/setup-ci/mise.toml", ".github/actions/setup-ci/mise.lock"})
                 if scenario in ("bundle-changed", "non-ancestor", "missing-history", "missing-blob", "wrong-branch",
                                 "wrong-event", "wrong-status", "wrong-conclusion", "short-sha",
                                 "fleet-only", "bazarr-only", "traefik-only", "untitled", "wrong-title-sha"):

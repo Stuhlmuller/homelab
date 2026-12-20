@@ -544,6 +544,46 @@ class BootstrapTest(unittest.TestCase):
                          [("PATCH", f"/robots/{identifier}") for identifier in range(1, 11)]
                          + [("PUT", "/system/scanAll/schedule")])
 
+    def test_only_robot_refresh_patch_uses_thirty_second_transport_timeout(self):
+        class Client:
+            def __init__(self):
+                self.calls = []
+
+            def request(self, method, path, body=None, **kwargs):
+                self.calls.append((method, path, copy.deepcopy(body), kwargs))
+                return ({}, {}) if method == "GET" else (None, {})
+
+        client = Client()
+        desired = {"name": "robot$homelab+pull"}
+        with patch.object(bootstrap, "desired_robot", return_value=desired), \
+                patch.object(bootstrap, "validate_robot", return_value=42), \
+                patch.object(bootstrap, "robot_matches", return_value=True):
+            bootstrap.reconcile_robot(client, "homelab", "pull", {}, PASSWORDS[("homelab", "pull")])
+        self.assertEqual(client.calls, [
+            ("GET", "/robots/42", None, {}),
+            ("PATCH", "/robots/42", {"secret": PASSWORDS[("homelab", "pull")]},
+             {"transport_timeout": 30}),
+            ("GET", "/robots/42", None, {}),
+        ])
+
+    def test_robot_refresh_timeout_is_single_attempt_and_redacts_transport_details(self):
+        client = bootstrap.Client(ADMIN, "https://harbor.example")
+        diagnostics = io.StringIO()
+        with patch.object(client.opener, "open",
+                          side_effect=bootstrap.urllib.error.URLError(ADMIN)) as opened, \
+                patch.object(bootstrap.time, "monotonic_ns", side_effect=(10_000_000, 15_000_000)), \
+                contextlib.redirect_stderr(diagnostics):
+            with self.assertRaisesRegex(bootstrap.BootstrapError, "^Harbor API connection failed$"):
+                client.request("PATCH", "/robots/42", {"secret": ADMIN}, transport_timeout=30)
+        self.assertEqual(opened.call_count, 1)
+        request = opened.call_args.args[0]
+        self.assertEqual(request.method, "PATCH")
+        self.assertEqual(request.full_url, "https://harbor.example/api/v2.0/robots/42")
+        self.assertEqual(opened.call_args.kwargs, {"timeout": 30})
+        self.assertEqual(diagnostics.getvalue(),
+                         "Harbor API transport diagnostic: family=robots phase=open elapsed_ms=5\n")
+        self.assert_no_credentials(diagnostics.getvalue())
+
     def test_agentbox_repairs_privacy_and_reader_permissions_without_changing_other_projects(self):
         self.reconcile()
         other_projects = {name: copy.deepcopy(project) for name, project in self.api.projects.items()
@@ -724,6 +764,41 @@ class BootstrapTest(unittest.TestCase):
         self.assertEqual(self.main("--backfill-scans")[0], 0)
         self.assertFalse(any(path.endswith("/scan") for _, path, _ in self.api.requests))
 
+    def test_list_transport_recovery_repeats_only_interrupted_page(self):
+        client = Mock()
+        headers = {"X-Total-Count": "2"}
+        client.request.side_effect = [
+            ([{"id": 1}], headers),
+            bootstrap.TransportError("Harbor API connection failed"),
+            bootstrap.APIError(502),
+            ([{"id": 2}], headers),
+        ]
+        with patch.object(bootstrap.time, "sleep") as wait:
+            items = bootstrap.read_pages(client, "/repositories", {}, page_size=1)
+        self.assertEqual(items, [{"id": 1}, {"id": 2}])
+        self.assertEqual(client.request.call_args_list, [
+            call("GET", "/repositories?page=1&page_size=1"),
+            *[call("GET", "/repositories?page=2&page_size=1")] * 3,
+        ])
+        self.assertEqual(wait.call_args_list, [call(1), call(2)])
+
+    def test_page_retries_fail_closed_on_drift_and_nontransient_errors(self):
+        for error in [bootstrap.APIError(code) for code in (401, 403, 404, 500)] + [
+                bootstrap.BootstrapError("Harbor API returned malformed JSON")]:
+            client = Mock()
+            client.request.side_effect = error
+            with self.assertRaises(bootstrap.BootstrapError):
+                bootstrap.read_pages(client, "/repositories", {})
+            client.request.assert_called_once()
+        client = Mock()
+        client.request.side_effect = [
+            ([{"id": 1}], {"X-Total-Count": "2"}),
+            bootstrap.APIError(504),
+            ([{"id": 2}], {"X-Total-Count": "3"}),
+        ]
+        with patch.object(bootstrap.time, "sleep"), self.assertRaisesRegex(bootstrap.BootstrapError, "listing changed"):
+            bootstrap.read_pages(client, "/repositories", {}, page_size=1)
+
     def test_backfill_inventory_failure_does_not_block_policy_bootstrap(self):
         inventory = "/projects/homelab/repositories"
         self.api.repositories = [{"id": 1, "name": "homelab/app"}]
@@ -733,10 +808,12 @@ class BootstrapTest(unittest.TestCase):
         self.assertEqual(result, 0, output)
         self.assertFalse(any(path.startswith(inventory) for _, path, _ in self.api.requests))
         self.api.requests.clear()
-        result, output = self.main("--backfill-scans")
+        with patch.object(bootstrap.time, "sleep") as wait:
+            result, output = self.main("--backfill-scans")
         self.assertEqual(result, 1)
         self.assertIn("Harbor scan backfill failed", output)
-        self.assertTrue(any("/artifacts?" in path for _, path, _ in self.api.requests))
+        self.assertEqual(sum("/artifacts?" in path for _, path, _ in self.api.requests), 3)
+        self.assertEqual(wait.call_args_list, [call(1), call(2)])
         self.assertEqual(self.mutations(), [])
 
     def test_backfill_rejects_unverified_private_project_policy(self):

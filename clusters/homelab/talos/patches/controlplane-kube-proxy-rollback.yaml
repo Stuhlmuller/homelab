@@ -1,0 +1,5 @@
+---
+# Restore Talos generation after all four proxies recover.
+cluster:
+  proxy:
+    disabled: false

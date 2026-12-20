@@ -10,6 +10,7 @@ resources:
 - networkpolicy.yaml
 - authorizationpolicy.yaml
 - backup-job.yaml
+- backup-serviceaccount.yaml
 - backup-cronjob.yaml
 - restore-verification-job.yaml
 - restore-serviceaccount.yaml

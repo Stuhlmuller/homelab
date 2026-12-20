@@ -1,0 +1,338 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: mastodon-web
+  namespace: mastodon
+  annotations:
+    argocd.argoproj.io/sync-wave: '-3'
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: mastodon-web
+      io.cilium.k8s.policy.serviceaccount: mastodon-web
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: istio-system
+            k8s:istio: ingressgateway
+            io.cilium.k8s.policy.serviceaccount: istio-ingressgateway
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}
+    # Istio ambient redirects kubelet health probes.
+    - fromCIDR: [169.254.7.127/32]
+      toPorts:
+        - ports:
+            - {port: "3000", protocol: TCP}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+            io.cilium.k8s.policy.serviceaccount: coredns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: mastodon
+            app.kubernetes.io/name: mastodon-postgres
+            io.cilium.k8s.policy.serviceaccount: mastodon-postgres
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: mastodon
+            app.kubernetes.io/name: mastodon-redis
+            io.cilium.k8s.policy.serviceaccount: mastodon-redis
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}
+    # Federated instances use arbitrary public IPv4 addresses.
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except:
+            - 0.0.0.0/8
+            - 10.0.0.0/8
+            - 100.64.0.0/10
+            - 127.0.0.0/8
+            - 169.254.0.0/16
+            - 172.16.0.0/12
+            - 192.0.0.0/24
+            - 192.0.2.0/24
+            - 192.168.0.0/16
+            - 198.18.0.0/15
+            - 198.51.100.0/24
+            - 203.0.113.0/24
+            - 224.0.0.0/4
+            - 240.0.0.0/4
+      toPorts:
+        - ports:
+            - {port: "80", protocol: TCP}
+            - {port: "443", protocol: TCP}
+    - toFQDNs:
+        - matchName: smtp.gmail.com
+      toPorts:
+        - ports:
+            - {port: "587", protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: mastodon-sidekiq
+  namespace: mastodon
+  annotations:
+    argocd.argoproj.io/sync-wave: '-3'
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: mastodon-sidekiq
+      io.cilium.k8s.policy.serviceaccount: mastodon-sidekiq
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+            io.cilium.k8s.policy.serviceaccount: coredns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: mastodon
+            app.kubernetes.io/name: mastodon-postgres
+            io.cilium.k8s.policy.serviceaccount: mastodon-postgres
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: mastodon
+            app.kubernetes.io/name: mastodon-redis
+            io.cilium.k8s.policy.serviceaccount: mastodon-redis
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}
+    # Federated instances use arbitrary public IPv4 addresses.
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except:
+            - 0.0.0.0/8
+            - 10.0.0.0/8
+            - 100.64.0.0/10
+            - 127.0.0.0/8
+            - 169.254.0.0/16
+            - 172.16.0.0/12
+            - 192.0.0.0/24
+            - 192.0.2.0/24
+            - 192.168.0.0/16
+            - 198.18.0.0/15
+            - 198.51.100.0/24
+            - 203.0.113.0/24
+            - 224.0.0.0/4
+            - 240.0.0.0/4
+      toPorts:
+        - ports:
+            - {port: "80", protocol: TCP}
+            - {port: "443", protocol: TCP}
+    - toFQDNs:
+        - matchName: smtp.gmail.com
+      toPorts:
+        - ports:
+            - {port: "587", protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: mastodon-streaming
+  namespace: mastodon
+  annotations:
+    argocd.argoproj.io/sync-wave: '-3'
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: mastodon-streaming
+      io.cilium.k8s.policy.serviceaccount: mastodon-streaming
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: istio-system
+            k8s:istio: ingressgateway
+            io.cilium.k8s.policy.serviceaccount: istio-ingressgateway
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}
+    # Istio ambient redirects kubelet health probes.
+    - fromCIDR: [169.254.7.127/32]
+      toPorts:
+        - ports:
+            - {port: "4000", protocol: TCP}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+            io.cilium.k8s.policy.serviceaccount: coredns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: mastodon
+            app.kubernetes.io/name: mastodon-postgres
+            io.cilium.k8s.policy.serviceaccount: mastodon-postgres
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: mastodon
+            app.kubernetes.io/name: mastodon-redis
+            io.cilium.k8s.policy.serviceaccount: mastodon-redis
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: mastodon-migrate
+  namespace: mastodon
+  annotations:
+    argocd.argoproj.io/sync-wave: '-3'
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: mastodon-migrate
+      io.cilium.k8s.policy.serviceaccount: mastodon-migrate
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+            io.cilium.k8s.policy.serviceaccount: coredns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: mastodon
+            app.kubernetes.io/name: mastodon-postgres
+            io.cilium.k8s.policy.serviceaccount: mastodon-postgres
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: mastodon
+            app.kubernetes.io/name: mastodon-redis
+            io.cilium.k8s.policy.serviceaccount: mastodon-redis
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: mastodon-owner-bootstrap
+  namespace: mastodon
+  annotations:
+    argocd.argoproj.io/sync-wave: '-3'
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: mastodon-owner-bootstrap
+      io.cilium.k8s.policy.serviceaccount: mastodon-owner-bootstrap
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+            io.cilium.k8s.policy.serviceaccount: coredns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: mastodon
+            app.kubernetes.io/name: mastodon-postgres
+            io.cilium.k8s.policy.serviceaccount: mastodon-postgres
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: mastodon
+            app.kubernetes.io/name: mastodon-redis
+            io.cilium.k8s.policy.serviceaccount: mastodon-redis
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: mastodon-postgres
+  namespace: mastodon
+  annotations:
+    argocd.argoproj.io/sync-wave: '-3'
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: mastodon-postgres
+      io.cilium.k8s.policy.serviceaccount: mastodon-postgres
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: mastodon
+            app.kubernetes.io/name: mastodon-web
+            io.cilium.k8s.policy.serviceaccount: mastodon-web
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: mastodon
+            app.kubernetes.io/name: mastodon-sidekiq
+            io.cilium.k8s.policy.serviceaccount: mastodon-sidekiq
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: mastodon
+            app.kubernetes.io/name: mastodon-streaming
+            io.cilium.k8s.policy.serviceaccount: mastodon-streaming
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: mastodon
+            app.kubernetes.io/name: mastodon-migrate
+            io.cilium.k8s.policy.serviceaccount: mastodon-migrate
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: mastodon
+            app.kubernetes.io/name: mastodon-owner-bootstrap
+            io.cilium.k8s.policy.serviceaccount: mastodon-owner-bootstrap
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: mastodon-redis
+  namespace: mastodon
+  annotations:
+    argocd.argoproj.io/sync-wave: '-3'
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: mastodon-redis
+      io.cilium.k8s.policy.serviceaccount: mastodon-redis
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: mastodon
+            app.kubernetes.io/name: mastodon-web
+            io.cilium.k8s.policy.serviceaccount: mastodon-web
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: mastodon
+            app.kubernetes.io/name: mastodon-sidekiq
+            io.cilium.k8s.policy.serviceaccount: mastodon-sidekiq
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: mastodon
+            app.kubernetes.io/name: mastodon-streaming
+            io.cilium.k8s.policy.serviceaccount: mastodon-streaming
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: mastodon
+            app.kubernetes.io/name: mastodon-migrate
+            io.cilium.k8s.policy.serviceaccount: mastodon-migrate
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: mastodon
+            app.kubernetes.io/name: mastodon-owner-bootstrap
+            io.cilium.k8s.policy.serviceaccount: mastodon-owner-bootstrap
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}

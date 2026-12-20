@@ -6,6 +6,12 @@ the PR.
 See the [CI/CD security model](ci-cd.md#security-model) for the protected
 Tailscale plan and apply identities, GitHub environments, and AWS OIDC roles.
 
+GitHub Actions obtains its tools from the
+[shared setup action](../.github/actions/setup-ci/action.yml) and invokes the
+[offline suite](../scripts/ci/offline-validation.sh) against an archive of
+the checked-out commit in a disposable Git repository. The commands below
+use the local Nix development shell.
+
 `scripts/ci/static-checks.sh` puts Terragrunt downloads and backend-free
 OpenTofu initialization metadata in a unique mode-0700 directory under `/tmp`,
 including Terragrunt launched by child checks. It removes that directory on

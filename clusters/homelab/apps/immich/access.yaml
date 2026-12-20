@@ -112,8 +112,150 @@ metadata:
     argocd.argoproj.io/sync-wave: '-4'
 spec:
   podSelector: {}
-  policyTypes: [Ingress]
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress: []
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  namespace: immich
+  name: immich-strict
+  annotations:
+    argocd.argoproj.io/sync-wave: '-5'
+spec:
+  mtls:
+    mode: STRICT
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  namespace: immich
+  name: immich
+  annotations:
+    argocd.argoproj.io/sync-wave: '-5'
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: immich
+      app.kubernetes.io/name: immich
+      io.cilium.k8s.policy.serviceaccount: immich
   ingress:
-    # Ambient ztunnel enforces the authenticated, per-workload policies above.
-    - ports:
-        - {protocol: TCP, port: 15008}
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: traefik
+            app.kubernetes.io/name: traefik
+            io.cilium.k8s.policy.serviceaccount: traefik
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}
+    # Istio ambient rewrites kubelet HTTP probes to this link-local source.
+    - fromCIDR:
+        - 169.254.7.127/32
+      toPorts:
+        - ports:
+            - {port: "2283", protocol: TCP}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+            io.cilium.k8s.policy.serviceaccount: coredns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: immich
+            app.kubernetes.io/name: immich-postgres
+            io.cilium.k8s.policy.serviceaccount: immich-postgres
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: immich
+            app.kubernetes.io/name: immich-valkey
+            io.cilium.k8s.policy.serviceaccount: immich-valkey
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  namespace: immich
+  name: immich-postgres
+  annotations:
+    argocd.argoproj.io/sync-wave: '-5'
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: immich
+      app.kubernetes.io/name: immich-postgres
+      io.cilium.k8s.policy.serviceaccount: immich-postgres
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: immich
+            app.kubernetes.io/name: immich
+            io.cilium.k8s.policy.serviceaccount: immich
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: immich
+            app.kubernetes.io/name: immich-backup
+            io.cilium.k8s.policy.serviceaccount: immich-backup
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  namespace: immich
+  name: immich-valkey
+  annotations:
+    argocd.argoproj.io/sync-wave: '-5'
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: immich
+      app.kubernetes.io/name: immich-valkey
+      io.cilium.k8s.policy.serviceaccount: immich-valkey
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: immich
+            app.kubernetes.io/name: immich
+            io.cilium.k8s.policy.serviceaccount: immich
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  namespace: immich
+  name: immich-backup
+  annotations:
+    argocd.argoproj.io/sync-wave: '-5'
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: immich
+      app.kubernetes.io/name: immich-backup
+      io.cilium.k8s.policy.serviceaccount: immich-backup
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+            io.cilium.k8s.policy.serviceaccount: coredns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: immich
+            app.kubernetes.io/name: immich-postgres
+            io.cilium.k8s.policy.serviceaccount: immich-postgres
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}

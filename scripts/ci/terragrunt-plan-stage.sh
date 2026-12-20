@@ -7,7 +7,7 @@ case "$operation" in
   *) exit 2 ;;
 esac
 
-stage=nix
+stage=startup
 reason=unknown
 azuread_unit=""
 

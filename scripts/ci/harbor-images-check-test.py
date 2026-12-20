@@ -40,6 +40,36 @@ with tempfile.TemporaryDirectory() as directory:
         assert check.runtime_unmirrored([pilot], set(), set(), set(), {})
     check.ROOT = real_root
 
+# Repository-only Kustomize rewrites inherit the base digest, never an implicit latest.
+with tempfile.TemporaryDirectory() as tmp:
+    check.ROOT = Path(tmp)
+    try:
+        overlay = check.ROOT / "kustomization.yaml"
+        base = check.ROOT / "pod.yaml"
+        source = "ghcr.io/example/daemon"
+        target = "harbor.stinkyboi.com/mirror/" + source
+        digest = "sha256:" + "b" * 64
+        overlay.write_text(json.dumps({
+            "apiVersion": "kustomize.config.k8s.io/v1beta1", "kind": "Kustomization",
+            "resources": ["pod.yaml"], "images": [{"name": source, "newName": target}],
+        }))
+        def missing_rewrites(*references):
+            base.write_text(json.dumps({
+                "apiVersion": "v1", "kind": "Pod", "metadata": {"name": "example"},
+                "spec": {"containers": [{"name": f"daemon-{i}", "image": ref}
+                                        for i, ref in enumerate(references)]},
+            }))
+            return check.runtime_unmirrored([overlay], {target + "@" + digest}, set(), set(), {})
+
+        approved = source + ":v1@" + digest
+        assert not missing_rewrites(approved)
+        assert missing_rewrites(source + ":v1") == [target + ":v1"]
+        assert missing_rewrites(approved, source) == [target + ":latest"]
+        assert missing_rewrites(approved, source + "@sha256:" + "c" * 64) == [target + "@sha256:" + "c" * 64]
+        assert missing_rewrites("ghcr.io/example/unrelated") == [target + ":latest"]
+    finally:
+        check.ROOT = real_root
+
 real_yaml_documents = check.yaml_documents
 sha = "a" * 64
 images, _ = check.declared_images({"image": {"registry": "harbor.stinkyboi.com",
@@ -70,14 +100,20 @@ with tempfile.TemporaryDirectory() as directory:
     stack.parent.mkdir(parents=True)
     bootstrap = check.ROOT / "IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl"
     bootstrap.parent.mkdir(parents=True)
-    bootstrap.write_text('repository = "https://bootstrap.example.invalid"\n'
-                         'chart = "argo-cd"\nchart_version = "1.0.0"\n')
+    bootstrap.write_text('inputs = {\nrepository = "https://bootstrap.example.invalid"\n'
+                         'chart = "argo-cd"\nchart_version = "1.0.0"\n'
+                         'values = [{ image = { repository = "mirror.example.invalid/dex" } }]\n}\n')
     source = '{ repoURL = "https://charts.example.invalid", chart = "example", targetRevision = "2.0.0" }'
     stack.write_text('locals { defaults = { project = "homelab" } }\n'
                      'unit "app" { values = { defaults = local.defaults, spec = { sources = [' + source + '] } } }')
     expected = {"source": "IaC/homelab/us-west-2/apps/example/stack.hcl", "repoURL": "https://charts.example.invalid",
                 "chart": "example", "targetRevision": "2.0.0"}
     assert expected in check.chart_sources()
+    bootstrap_chart = {"source": check.ARGOCD_BOOTSTRAP, "repoURL": "https://bootstrap.example.invalid",
+                       "chart": "argo-cd", "targetRevision": "1.0.0"}
+    assert bootstrap_chart in check.chart_sources()
+    bootstrap.write_text(bootstrap.read_text().replace('"1.0.0"', '"1.1.0"'))
+    assert {**bootstrap_chart, "targetRevision": "1.1.0"} in check.chart_sources()
     stack.write_text(stack.read_text().replace('"2.0.0"', '"2.1.0"'))
     assert expected not in check.chart_sources()
     assert {**expected, "targetRevision": "2.1.0"} in check.chart_sources()
@@ -114,8 +150,9 @@ with tempfile.TemporaryDirectory() as directory:
     stack.write_text('unit "app" { values = read_terragrunt_config("app/stack.hcl").inputs }')
     bootstrap = check.ROOT / "IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl"
     bootstrap.parent.mkdir(parents=True)
-    bootstrap.write_text('repository = "https://bootstrap.example.invalid"\n'
-                         'chart = "argo-cd"\nchart_version = "1.0.0"\n')
+    bootstrap.write_text('inputs = {\nrepository = "https://bootstrap.example.invalid"\n'
+                         'chart = "argo-cd"\nchart_version = "1.0.0"\n'
+                         'values = [{ image = { repository = "mirror.example.invalid/dex" } }]\n}\n')
     source = '{ repoURL = "https://charts.example.invalid", chart = "example", targetRevision = "2.0.0" }'
     for app in ("beta", "alpha"):
         path = check.ROOT / f"IaC/homelab/us-west-2/apps/{app}/stack.hcl"
@@ -856,4 +893,154 @@ with tempfile.TemporaryDirectory() as directory:
         check.AUTOMATION = original_automation
         check.AUTOMATION_STATE = original_state
         check.yaml_documents = original_yaml_documents
+# Ownership diagnostics preserve dry-run/held gaps and never promote a
+# publication receipt or a repository match into release-adoption evidence.
+owner_image = "harbor.stinkyboi.com/homelab/fixture:stable"
+owner_path = "clusters/homelab/apps/fixture/values.yaml"
+owner_row = {"source": owner_path, "slot": "/0/image", "image": owner_image, "held": False}
+owner_entry = {"manifest": {"metadata": {"name": "fixture"}, "spec": {
+    "syncPolicy": {"automated": {"enabled": True}}}}, "image_update": {
+    "paused": False, "images": [{"image_name": owner_image, "source_paths": [owner_path],
+                                 "helm": {"name": "image.repository", "tag": "image.tag"}}]}}
+no_renovate = {"version": "fixture", "mode": "dry-run", "dependencies": []}
+renovate_owner = {**no_renovate, "dependencies": [{**owner_row,
+    "repository": owner_image.rsplit(":", 1)[0], "managers": ["kubernetes", "helm-values"], "automerge": True}]}
+def owner_status(native, renovate=no_renovate, held=False, suspended=False):
+    return inventory.ownership_report([{**owner_row, "held": held}], native, renovate, suspended)["images"][0]
+assert owner_status([owner_entry])["status"] == "declared-automatic"
+assert owner_status([owner_entry])["automatic_update_gap"] is False
+assert owner_status([], renovate_owner)["status"] == "dry-run"
+assert owner_status([], renovate_owner)["automatic_update_gap"] is True
+assert owner_status([], renovate_owner, suspended=True)["status"] == "held"
+assert owner_status([], {**renovate_owner, "mode": "write-enabled"})["status"] == "declared-automatic"
+review_owner = {**renovate_owner, "mode": "write-enabled", "dependencies": [
+    {**renovate_owner["dependencies"][0], "automerge": False}]}
+assert owner_status([], review_owner)["status"] == "review-only"
+assert owner_status([], review_owner)["automatic_update_gap"] is True
+unknown_owner = copy.deepcopy(review_owner)
+del unknown_owner["dependencies"][0]["automerge"]
+assert owner_status([], unknown_owner)["status"] == "unestablished"
+assert owner_status([], unknown_owner)["automatic_update_gap"] is True
+unknown_owner["dependencies"][0]["automerge"] = "true"
+assert owner_status([], unknown_owner)["status"] == "unestablished"
+assert owner_status([], {**renovate_owner, "mode": None})["status"] == "unestablished"
+# A normal slot never grants its owner to another image variable in the file.
+custom_row = {**owner_row, "slot": "/0/controller/env/0"}
+custom_report = inventory.ownership_report([custom_row], [owner_entry], renovate_owner)["images"][0]
+assert custom_report["status"] == "unowned" and custom_report["owner_gap"] is True
+unproven_owner = {**no_renovate, "unproven": [{**custom_row,
+    "managers": ["kubernetes"], "reason": "file-repository-match-without-slot-proof"}]}
+custom_report = inventory.ownership_report([custom_row], [], unproven_owner)["images"][0]
+assert custom_report["status"] == "unestablished" and custom_report["owners"] == []
+assert custom_report["owner_gap"] is True and custom_report["automatic_update_gap"] is True
+kustomize_owner = copy.deepcopy(owner_entry)
+kustomize_owner["image_update"]["images"][0].pop("helm")
+kustomize_owner["image_update"]["images"][0]["kustomize"] = {"name": owner_image.rsplit(":", 1)[0]}
+standard_row = {**owner_row, "slot": "/0/spec/containers/0"}
+assert inventory.ownership_report([standard_row], [kustomize_owner], no_renovate)["images"][0]["status"] == "declared-automatic"
+assert inventory.ownership_report([custom_row], [kustomize_owner], no_renovate)["images"][0]["status"] == "unowned"
+assert owner_status([])["owner_gap"] is True
+assert owner_status([])["status"] == "unowned"
+assert owner_status([owner_entry], renovate_owner)["status"] == "ambiguous"
+# A native render-proven override owns effective output; bootstrap writers are
+# explicitly retained as ineffective rather than counted as competing owners.
+override_row = {**standard_row, "held": False}
+canonical = {**renovate_owner["dependencies"][0], "source": "clusters/homelab/apps/fixture/kustomization.yaml",
+             "slot": "/0/images/0", "managers": ["kustomize"]}
+proof = {**override_row, "owner_source": canonical["source"], "owner_slot": canonical["slot"],
+         "owner_image": canonical["image"], "effective_image": canonical["image"],
+         "proof": "native-kustomize-render-roundtrip"}
+bootstrap = {**renovate_owner["dependencies"][0], "slot": override_row["slot"]}
+overridden = {**renovate_owner, "dependencies": [bootstrap, canonical], "overrides": [proof]}
+result = inventory.ownership_report([override_row], [], overridden)["images"][0]
+assert result["status"] == "dry-run" and result["owner_gap"] is False
+assert result["owners"][0]["source"] == canonical["source"]
+assert {writer["owner"] for writer in result["ineffective_writers"]} == {"renovate"}
+assert result["override_proofs"] == [proof]
+# A declared runtime override is not a source-file edit and must remain a
+# competing candidate; source-only rendering cannot prove it ineffective.
+result = inventory.ownership_report([override_row], [kustomize_owner], overridden)["images"][0]
+assert result["status"] == "ambiguous"
+# Multiple build contexts stay ambiguous; a missing canonical eligible writer
+# cannot be invented from an override proof alone.
+result = inventory.ownership_report([override_row], [], {**overridden, "overrides": [proof, proof]})["images"][0]
+assert result["status"] == "ambiguous"
+result = inventory.ownership_report([override_row], [], {**overridden, "dependencies": [bootstrap]})["images"][0]
+assert result["status"] == "unowned" and result["owner_gap"] is True
+assert owner_status([owner_entry], held=True)["status"] == "held"
+paused_owner = copy.deepcopy(owner_entry)
+paused_owner["image_update"]["paused"] = True
+assert owner_status([paused_owner])["status"] == "held"
+assert owner_status([owner_entry])["release_adoption"] == "not-established"
+# One Renovate owner can discover a dependency through several native managers.
+assert len(owner_status([], renovate_owner)["owners"]) == 1
+with tempfile.TemporaryDirectory() as directory:
+    real_root = inventory.coverage.ROOT
+    inventory.coverage.ROOT = Path(directory)
+    fixture = Path(directory) / "clusters/fixture.yaml"
+    fixture.parent.mkdir()
+    fixture.write_text("""kind: CronJob
+metadata: {name: fixture}
+spec:
+  suspend: true
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          initContainers:
+            - {name: init, image: """ + owner_image + """}
+          containers:
+            - name: app
+              image: """ + owner_image + """
+              env:
+                - {name: BUNDLE_IMAGE, value: """ + owner_image + """}
+""")
+    source_rows = inventory.source_ownership_rows([fixture, fixture])
+    assert len(source_rows) == 3
+    assert all(row["held"] for row in source_rows)
+    assert {row["slot"].split("/")[-2] for row in source_rows} == {"containers", "initContainers", "env"}
+    fixture.write_text(fixture.read_text() + "---\nkind: Pod\nspec:\n  containers:\n    - image: " + owner_image + "\n")
+    source_rows = inventory.source_ownership_rows([fixture])
+    assert len(source_rows) == 4
+    assert {row["slot"].split("/")[1] for row in source_rows} == {"0", "1"}
+    assert len({row["slot"] for row in source_rows}) == 4
+    digest = "sha256:" + "a" * 64
+    fixture.write_text(json.dumps({"kind": "Kustomization", "images": [
+        {"name": "harbor.stinkyboi.com/homelab/tagged", "newTag": "v1"},
+        {"name": "harbor.stinkyboi.com/homelab/pinned", "digest": digest},
+        {"name": "harbor.stinkyboi.com/homelab/both", "newTag": "v1", "digest": digest},
+        {"name": "upstream/image", "newName": "harbor.stinkyboi.com/homelab/renamed", "newTag": "v2"},
+        {"name": "harbor.stinkyboi.com/homelab/outbound", "newName": "registry.example/other/image", "newTag": "v2"},
+    ]}))
+    assert {row["image"] for row in inventory.source_ownership_rows([fixture])} == {
+        "harbor.stinkyboi.com/homelab/tagged:v1", "harbor.stinkyboi.com/homelab/pinned@" + digest,
+        "harbor.stinkyboi.com/homelab/both@" + digest, "harbor.stinkyboi.com/homelab/renamed:v2",
+    }
+    # Complete image fields must not manufacture Harbor refs from host/path substrings.
+    native_image = "harbor.stinkyboi.com/homelab/chainguard/python:latest@" + digest
+    deceptive = ["evil" + native_image, "registry.example/" + native_image,
+                 native_image.replace(".com/", ".com.evil.example/"),
+                 native_image.replace(".com/", ".com:443/"), "https://" + native_image,
+                 'harbor.stinkyboi.com/homelab/app@sha256:{{ last .Values.image }}']
+    fixture.write_text(json.dumps({"kind": "Pod", "spec": {"containers": [
+        {"image": image} for image in [native_image, *deceptive]]}}))
+    assert [row["image"] for row in inventory.source_ownership_rows([fixture])] == [native_image]
+    fixture.write_text(json.dumps({"kind": "Pod", "spec": {"containers": [
+        {"image": "harbor.stinkyboi.com/homelab/invalid:bad!tag"}]}}))
+    try:
+        inventory.source_ownership_rows([fixture])
+    except inventory.AdmissionInventoryError:
+        pass
+    else:
+        raise AssertionError("Malformed exact Harbor reference entered the source inventory")
+    inventory.coverage.ROOT = real_root
+# Both maintained active-active overrides must reach native Kustomize ownership.
+deluge_overrides = [real_root / "clusters/homelab/apps/deluge/active-active" / suffix
+                   for suffix in ("kustomization.yaml", "canary/kustomization.yaml")]
+source_rows = inventory.source_ownership_rows(deluge_overrides)
+assert len(source_rows) == 2
+for path in deluge_overrides:
+    image = inventory.coverage.yaml_documents([path])[0]["images"][0]
+    assert any(row["source"] == str(path.relative_to(real_root)) and row["slot"] == "/0/images/0"
+               and row["image"] == image["name"] + ":" + image["newTag"] for row in source_rows)
 print("Harbor image coverage regression check passed")

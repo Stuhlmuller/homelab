@@ -13,8 +13,8 @@ requested workloads.
 ## Project Boundaries
 
 The [`homelab-workloads` AppProject](../clusters/homelab/argocd/self-management/workloads-appproject.yaml)
-allows this repository and the declared app-template and Multica chart
-repositories in `ai`, `automation` and `media`, with no cluster-scoped
+allows this repository and the declared app-template chart
+repository in `ai`, `automation` and `media`, with no cluster-scoped
 resources. Inspect the per-app stack for
 the intended project and check the registered Application before relying on
 those permissions.
@@ -24,6 +24,27 @@ supports platform controllers and workloads that manage cluster-scoped resources
 For example, `n8n-postgres` uses it to manage the `automation` Namespace.
 Choose the most restrictive project that covers the application's rendered
 sources, destination and resources.
+
+The platform project permits one cluster-scoped Tailscale `ProxyGroup` named
+`homelab-ci-api`. A dedicated authenticated API proxy lets protected runners
+keep their Kubernetes connection when the singleton operator moves. Project
+admission alone creates no proxy and changes no CI endpoint. Preserve the
+existing operator proxy until the new Service passes the protected plan and
+apply identity checks.
+
+Verify the effective name restriction after self-management sync.
+
+```sh
+kubectl -n argocd get appproject homelab -o json |
+  jq -e '[.spec.clusterResourceWhitelist[] |
+    select(.group == "tailscale.com" and .kind == "ProxyGroup")] ==
+    [{"group":"tailscale.com","kind":"ProxyGroup","name":"homelab-ci-api"}]'
+```
+
+Stop if the installed CRD or controller drops the name. For rollback, keep
+the existing endpoint operational, move clients back and verify them before
+retiring any replacement. Revert the project entry only once no Application
+depends on it.
 
 The staged OpenClaw Enterprise Applications use `openclaw-enterprise`, which
 allows only this repository, the pinned upstream Git chart repository, the
@@ -143,7 +164,9 @@ have reconciled successfully. Verify the app's own authentication at that route.
 ### Cilium manual coexistence registration
 
 The [platform-cilium stack](../IaC/homelab/us-west-2/apps/platform-cilium/stack.hcl)
-stages four-node coexistence through `values-migration.yaml`,
+now stages [policy audit](../clusters/homelab/platform/cilium/README.md#stage-policy-audit)
+over the verified service replacement. Keep it manual through the protected preflight. The
+earlier four-node coexistence stage used `values-migration.yaml`,
 `values-homelab.yaml`, then `values-coexistence.yaml`. Registration does not
 sync the chart: automation, pruning, self-heal and retries are disabled.
 The [accepted pilot overlay](../clusters/homelab/platform/cilium/values-agentbox.yaml)
@@ -151,7 +174,7 @@ remains unchanged for its qualification and rollback. Do not sync coexistence
 over an active pilot: the overlay changes policy enforcement from `always` to
 `never` and replaces the pilot's native chained network with a second tunnel.
 
-The chart retains Flannel, Multus and kube-proxy. Cilium installs its binary
+The coexistence chart retains Flannel, Multus and kube-proxy. Cilium installs its binary
 but writes no primary CNI configuration (`customConf: true`, `exclusive: false`,
 `uninstall: false`); no node migration labels or CiliumNodeConfig are included.
 The unmanaged-Pod restarter, node taint changes and node network-status updates

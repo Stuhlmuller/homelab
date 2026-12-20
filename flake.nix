@@ -135,16 +135,11 @@
               curlOptsList = [ "-H" "Accept: application/octet-stream" ];
               inherit (archive) hash;
             };
-            nativeBuildInputs = [ pkgs.makeWrapper ];
             dontStrip = true;
             installPhase = ''
               runHook preInstall
               install -Dm755 xerj "$out/libexec/xerj"
-              # Existing Codex checkouts launch this package from main.
-              makeWrapper "$out/libexec/xerj" "$out/bin/xerj" \
-                --run 'case "''${1:-}:''${2:-}" in
-                  mcp:*|--disable-feedback:mcp) set -- "$@" --no-autostart ;;
-                esac'
+              install -Dm755 ${./scripts/ci/xerj-mcp-wrapper.sh} "$out/bin/xerj"
               runHook postInstall
             '';
             meta.mainProgram = "xerj";
@@ -310,6 +305,7 @@
             gnupg
             gitleaks
             gnugrep
+            grype
             gnused
             gnutar
             go_1_25
@@ -328,6 +324,7 @@
             opentofu
             openssh
             openssl
+            perl
             pre-commit
             postgresql_14
             postgresql_18

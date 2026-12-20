@@ -103,19 +103,15 @@ class Encryption(unittest.TestCase):
                 report.write_bytes(payload)
                 binary = root / "bin"
                 binary.mkdir()
-                grype = root / "scanner/bin"
-                grype.mkdir(parents=True)
-                (grype / "grype").write_text(
+                (binary / "grype").write_text(
                     "#!/bin/sh\nfor argument do\ncase \"$argument\" in\n" +
                     "".join(f"{formatter}=*) cp {shlex.quote(str(report))} \"${{argument#{formatter}=}}\" ;;\n"
                             for formatter in formats) + "esac\ndone\n")
-                (binary / "nix").write_text(
-                    f"#!/bin/sh\nln -s {shlex.quote(str(grype.parent))} \"$3\"\n")
                 (binary / "docker").write_text("#!/bin/sh\n[ \"$1\" != image ] || echo sha256:fixture\n")
                 (binary / "uname").write_text("#!/bin/sh\necho Linux\n")
                 if archive_failure:
                     (binary / "tar").write_text("#!/bin/sh\necho partial\nexit 9\n")
-                for path in [*binary.iterdir(), grype / "grype"]:
+                for path in binary.iterdir():
                     path.chmod(0o755)
                 destination = root / "reports.tar.gz.gpg"
                 destination.write_bytes(b"stale ciphertext")

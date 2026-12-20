@@ -1,0 +1,44 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: agentbox-storage-api-policy
+  namespace: argocd
+spec:
+  project: agentbox-storage-policy
+  source:
+    repoURL: https://github.com/Stuhlmuller/homelab.git
+    targetRevision: main
+    path: clusters/homelab/apps/agentbox-storage-cilium
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: agentbox-storage
+  syncPolicy:
+    automated:
+      enabled: false
+      prune: false
+      selfHeal: false
+    syncOptions: [CreateNamespace=false, ServerSideApply=true]
+    retry:
+      limit: 0
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: agentbox-local-path-helper
+  namespace: agentbox-storage
+automountServiceAccountToken: false
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agentbox-local-path-provisioner
+  namespace: agentbox-storage
+spec:
+  # Close controller and helper labels; only the controller receives Cilium API egress.
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: local-path-provisioner
+      app.kubernetes.io/instance: agentbox-local-path-provisioner
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress: []

@@ -105,12 +105,15 @@ private publishers, and the Cilium route preflight use the apply audience
 and `tag:homelab-ci-apply` in `homelab-production`. The
 [CI access runbook](ci-cd.md#kubernetes-ci-access) owns the workflow contract.
 
-Public Harbor mirroring still uses the signed production `TAILSCALE_AUTH_KEY`
-through its [guarded operator path](harbor-tailscale-production.md).
-The previous plan and Cordium auth-key paths have no current hosted workflow
-consumer. Encrypted Tailscale provider state retains their declared resources.
-The local provider OAuth credential and the SSM-backed Kubernetes operator
-OAuth pair have separate purposes and stay outside GitHub.
+Public Harbor mirroring now uses the production GitHub OIDC identity and
+`TS_OIDC_CLIENT_ID` environment secret through its
+[read-only verifier path](harbor-tailscale-production.md). It no longer consumes
+the signed production `TAILSCALE_AUTH_KEY`; the provider-owned key remains in
+state pending a separate reviewed retirement. The previous plan and Cordium
+auth-key paths also have no current hosted workflow consumer. Encrypted
+Tailscale provider state retains these declared resources. The local provider
+OAuth credential and the SSM-backed Kubernetes operator OAuth pair have
+separate purposes and stay outside GitHub.
 
 ## Mastodon secret contract
 
@@ -258,8 +261,9 @@ inference, which would bypass UI changes. See the
 `/homelab/litellm/openai-api-key` is an existing operator-supplied OpenRouter
 provider credential. LiteLLM is its only Kubernetes consumer. Generated caller
 keys at `/homelab/openclaw/litellm-app-token` and
-`/homelab/{nofx,multica,n8n}/litellm-token` authenticate individual workloads
-to the in-cluster gateway; none grants direct provider access. Do not read,
+`/homelab/{nofx,n8n}/litellm-token` identify individual gateway clients.
+These keys grant no direct provider access. Multica is retired. Keep its
+external recovery material separate from active client configuration. Do not read,
 copy or place any of these values in Git, workflow exports or application
 configuration.
 
@@ -422,6 +426,8 @@ key also occupies an IAM key slot.
 | external-secrets | Terragrunt-managed Kubernetes provider Secret | `aws-ssm-auth` | `/homelab/external-secrets/aws-ssm/access-key-id`, `/homelab/external-secrets/aws-ssm/secret-access-key` |
 | cert-manager | reserved for DNS-01 issuer | `cloudflare-api-token` | `/homelab/cert-manager/cloudflare-api-token` |
 | tailscale | `tailscale-oauth` | `operator-oauth` | `/homelab/tailscale/oauth-client-id`, `/homelab/tailscale/oauth-client-secret` |
+| Tailscale planned authenticated ProxyGroup | `tailscale/harbor-proxy-dockerhub-pull` | `harbor-proxy-dockerhub-pull` / `.dockerconfigjson` | `/homelab/harbor/proxy-dockerhub-pull-password` (existing pull-only robot) |
+| public-tunnel staged Harbor reader | `public-tunnel/harbor-proxy-dockerhub-pull` | `harbor-proxy-dockerhub-pull` / `.dockerconfigjson` | `/homelab/harbor/proxy-dockerhub-pull-password` (existing pull-only robot) |
 | octelium | Retired client connector reader | none | `/homelab/octelium/client-auth-token` state tombstone |
 | octelium-storage | Retired datastore reader | none | `/homelab/octelium/postgres-password`, `/homelab/octelium/redis-password` retained for operator recovery |
 | public-tunnel | `public-tunnel-cloudflared-credentials` | `public-tunnel-cloudflared-credentials` | `/homelab/public-tunnel/cloudflare-tunnel-credentials-json`, `/homelab/public-tunnel/cloudflare-tunnel-id` |
@@ -442,7 +448,6 @@ key also occupies an IAM key slot.
 | mastodon | `mastodon-runtime` | `mastodon-runtime` | `/homelab/mastodon/postgres-app-password`, `/homelab/mastodon/redis-password`, `/homelab/mastodon/secret-key-base`, `/homelab/mastodon/encryption-primary-key`, `/homelab/mastodon/encryption-deterministic-key`, `/homelab/mastodon/encryption-salt`, `/homelab/mastodon/vapid-private-key`, `/homelab/mastodon/smtp-password` |
 | mastodon owner | `mastodon-runtime` | `mastodon-runtime` (Job-only file mount) | `/homelab/mastodon/admin-password` |
 | media-postgres | `media-postgres-auth`, `media-postgres-arr-env` | `media-postgres-auth`, `media-postgres-arr-env` | `/homelab/media-postgres/app-password` |
-| multica | `multica-secrets`, `multica-backend-secrets` | `multica-secrets` (database), `multica-backend-secrets` (backend) | `/homelab/multica/jwt-secret`, `/homelab/multica/postgres-password`, `/homelab/multica/dev-verification-code` |
 | langfuse | `langfuse-secrets` | `langfuse-secrets` | `/homelab/langfuse/*`, including app keys and S3 runtime credentials |
 | n8n-postgres | `n8n-postgres-auth`, `n8n-postgres-client` | `n8n-postgres-auth`, `n8n-postgres-client` | `/homelab/n8n/postgres-admin-password`, `/homelab/n8n/postgres-app-password` |
 | openclaw | `openclaw-secrets` | `openclaw-secrets` | `/homelab/openclaw/app-secret`, `/homelab/openclaw/litellm-app-token`, `/homelab/openclaw/discord-bot-token`, `/homelab/openclaw/grafana/username`, `/homelab/openclaw/grafana/password` |
@@ -496,9 +501,6 @@ Terragrunt-generated internal values:
 - `/homelab/langfuse/postgres-password`, `/homelab/langfuse/redis-password`, `/homelab/langfuse/clickhouse-password`
 - `/homelab/langfuse/project-public-key`, `/homelab/langfuse/project-secret-key`, `/homelab/langfuse/init-user-password`
 - `/homelab/media-postgres/app-password`
-- `/homelab/multica/jwt-secret`
-- `/homelab/multica/postgres-password`
-- `/homelab/multica/dev-verification-code` (six-digit sign-in code for the private Traefik route)
 - `/homelab/n8n/encryption-key`
 - `/homelab/n8n/postgres-admin-password`
 - `/homelab/n8n/postgres-app-password`
@@ -778,7 +780,7 @@ reviewed reintroduction of the same limited role, a later ExternalSecret
 refresh, and a Job using the same App identity before retiring the grant again.
 See the [Renovate runbook](renovate.md).
 
-### Renovate Harbor reader
+### Renovate Harbor readers
 
 The [hourly runner](../clusters/homelab/apps/renovate/cronjob.yaml) also
 consumes the existing [canary reader](../clusters/homelab/apps/argocd-image-updater/proxy-readers-externalsecrets.yaml)
@@ -789,7 +791,17 @@ robot can pull from the entire Docker Hub proxy project. The cache
 initializer and acceptance observer do not receive this mount. The
 [runner configuration](../clusters/homelab/apps/renovate/config.js)
 checks the project path and robot identity before requesting a GitHub
-App token. No additional SSM read or Kubernetes Secret API grant is needed.
+App token.
+
+The hourly runner mounts the GHCR proxy reader separately from the
+[typed Docker config projection](../clusters/homelab/apps/renovate/harbor-ghcr-reader.yaml)
+in `automation`. Only the main container mounts the `.dockerconfigjson` key at
+`/var/run/secrets/renovate-harbor-ghcr/config.json`. The existing robot can pull
+from the GHCR proxy project. The SSM policy binds the reader parameter to
+this exact ExternalSecret and target.
+Renovate selects this reader on port 5443. During rotation advance the
+ExternalSecret revision after rotating the existing GHCR reader parameter,
+then verify the next hourly dry run.
 
 The shared ExternalSecret refreshes on change. During rotation advance its
 revision alongside the other Docker Hub readers and verify the next hourly
@@ -972,6 +984,28 @@ matches the namespace, ExternalSecret name, target name, Docker config type
 and exact parameter. This leaves other readers in `automation` denied.
 Rotate the controller and kubelet Secrets together and verify an authenticated
 pull from a worker without the candidate digest before enrollment.
+
+The [Tailscale projection](../clusters/homelab/apps/tailscale/harbor-pull-secret.yaml)
+materializes the same reader as `tailscale/harbor-proxy-dockerhub-pull`, with
+Docker authentication restricted to `harbor.stinkyboi.com/proxy-dockerhub`.
+The existing scoped-reader policy binds its exact namespace, ExternalSecret and
+target names, Docker config type, single `password` mapping and SSM key. It adds
+no namespace-wide Harbor prefix or upstream parameter. Materialization is
+separate from the planned authenticated ProxyGroup rollout: this declaration
+does not attach the Secret to a Pod, ServiceAccount or operator configuration.
+Before that separate rollout, verify ExternalSecret readiness and target type
+without reading Secret data. Rotate this projection with the other Docker Hub
+readers by advancing its generated Secret revision annotation; its `OnChange`
+policy does not automatically refresh after an SSM-only rotation. Retain the
+shared robot and upstream parameter if this projection is later removed.
+
+The [public-tunnel projection](../clusters/homelab/apps/public-tunnel/harbor-pull-secret.yaml)
+uses the same existing project-only Docker Hub reader and exact scoped-reader
+policy. It materializes independently and does not add a consumer to the shared
+connector. After ExternalSecret readiness and target metadata checks, verify an
+authenticated pull with a short-lived Pod using `imagePullSecrets`, without
+mounting the Secret or printing its contents. Any consumer migration remains a
+separate staged change.
 
 For signed homelab images, the [controller reader](../clusters/homelab/apps/argocd-image-updater/homelab-reader.yaml)
 uses the existing homelab pull-only robot. Its Docker config matches the

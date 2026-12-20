@@ -86,7 +86,7 @@ class CorePublicationScopeTest(unittest.TestCase):
         api.assert_called_once()
 
     def test_scoped_inputs_cover_workflow_shared_files_and_top_level_glob(self):
-        for path in (scope.WORKFLOW, "flake.lock", "scripts/ci/harbor-core-cache-test.py",
+        for path in (scope.WORKFLOW, ".github/actions/setup-ci/mise.lock", "scripts/ci/harbor-core-cache-test.py",
                      "scripts/ci/tailscale-access-check.py"):
             with self.subTest(path=path):
                 base = self.git("rev-parse", "HEAD")
@@ -101,6 +101,31 @@ class CorePublicationScopeTest(unittest.TestCase):
         head = self.commit("docs/guide.md", "also changed")
         with patch.object(scope, "github_rows", return_value=[self.run_record(base)]):
             self.assertTrue(scope.needs_publication(head, 2))
+
+    def test_recent_success_missing_from_status_index(self):
+        prior = self.commit("builds/harbor-core/fix.patch", "published input")
+        head = self.commit("docs/guide.md", "unrelated change")
+        success = self.run_record(prior, 2)
+        running = {**self.run_record(head, 4), "status": "in_progress", "conclusion": None}
+        failed = self.run_record(prior, 3, conclusion="failure")
+
+        def rows(url, key):
+            if key == "workflow_runs":
+                if "status=" in url:
+                    return [self.run_record(self.base)]
+                return [running, failed, success, self.run_record(self.base)]
+            self.assertEqual(url, "/runs/102/attempts/1/jobs?per_page=100")
+            return self.attempt_jobs(success)
+
+        with patch.object(scope, "github_rows", side_effect=rows):
+            self.assertFalse(scope.needs_publication(head, 4))
+
+    def test_history_is_bounded_to_twenty_successful_attempts(self):
+        head = self.commit("docs/guide.md", "unrelated change")
+        runs = [self.run_record(self.base, i) for i in range(1, 22)]
+        with patch.object(scope, "github_rows", side_effect=[runs] + [[] for _ in range(20)]) as api:
+            self.assertTrue(scope.needs_publication(head, 22))
+        self.assertEqual(api.call_count, 21)
 
     def test_unrelated_push_uses_prior_exact_attempt(self):
         head = self.commit("docs/guide.md", "unrelated")

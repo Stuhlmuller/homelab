@@ -2,6 +2,8 @@ apiVersion: v1
 kind: Service
 metadata:
   name: adguard-dns
+  labels:
+    tailscale.com/proxy-class: adguard-dns
   namespace: automation
   annotations:
     tailscale.com/hostname: homelab-adguard

@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: tailnet-dns-secondary
+  namespace: tailnet-dns
+  labels:
+    tailscale.com/proxy-class: tailnet-dns
+  annotations:
+    tailscale.com/hostname: homelab-dns-secondary
+    tailscale.com/tags: tag:homelab-ingress
+spec:
+  type: LoadBalancer
+  loadBalancerClass: tailscale
+  allocateLoadBalancerNodePorts: false
+  selector:
+    app.kubernetes.io/instance: tailnet-dns
+    app.kubernetes.io/name: k8s-gateway
+  ports:
+    - {name: udp-1053, port: 53, protocol: UDP, targetPort: 1053}
+    - {name: tcp-1053, port: 53, protocol: TCP, targetPort: 1053}

@@ -1,0 +1,33 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../nofx
+  - cilium-networkpolicy.yaml
+  - sender-egress.yaml
+# The legacy allowances would otherwise be additive with Cilium policy.
+patches:
+  - target:
+      group: networking.k8s.io
+      version: v1
+      kind: NetworkPolicy
+      namespace: nofx
+      name: (nofx-frontend|nofx-backend|uptime-kuma-80|uptime-kuma-8080)
+    patch: |-
+      apiVersion: networking.k8s.io/v1
+      kind: NetworkPolicy
+      metadata:
+        name: replaced-by-cilium
+      $patch: delete
+  # Resolve dotted allowlisted names before trying the Pod's search domains.
+  - target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: nofx-backend
+    patch: |-
+      - op: add
+        path: /spec/template/spec/dnsConfig
+        value:
+          options:
+            - name: ndots
+              value: "1"

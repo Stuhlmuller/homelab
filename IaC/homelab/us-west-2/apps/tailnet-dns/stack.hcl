@@ -11,9 +11,10 @@ inputs = {
     }
     sources = [
       {
-        repoURL        = "oci://codeberg.org/k8s-gateway/charts/k8s-gateway"
+        repoURL        = "harbor.stinkyboi.com/mirror/helm"
+        chart          = "k8s-gateway"
         path           = "."
-        targetRevision = "sha256:b02209df03b08706179875b6e1887cb6064a589b591a0ce1e809a354811e37a7"
+        targetRevision = "4.0.0"
         helm = {
           releaseName = "tailnet-dns"
           valueFiles  = ["$values/clusters/homelab/platform/tailnet-dns/values.yaml"]

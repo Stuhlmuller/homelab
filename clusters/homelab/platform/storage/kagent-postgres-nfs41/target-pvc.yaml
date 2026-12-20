@@ -5,7 +5,7 @@ metadata:
   namespace: kagent
   annotations:
     argocd.argoproj.io/sync-options: Prune=false,Delete=false
-    argocd.argoproj.io/sync-wave: "-2"
+    argocd.argoproj.io/sync-wave: "1"
   labels:
     app.kubernetes.io/name: kagent-postgres
     app.kubernetes.io/part-of: kagent

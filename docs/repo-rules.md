@@ -21,6 +21,169 @@
 - Operators perform bootstrap, local Terragrunt runs, and manual apply steps on a trusted LAN machine or via approved manual `terraform apply` commands.
 - All operational dispatches must be documented in `docs/repo-rules.md` with owner, purpose, and authorization requirements.
 
+### Descheduler enrollment maintenance
+
+During authorized rolling maintenance the LAN operator may temporarily
+suspend balancing for enrollment or storage changes. Follow the
+[hold and recovery procedure](../clusters/homelab/apps/descheduler/README.md#temporary-enrollment-hold).
+Preserve the reviewed Helm override and recheck capacity before restoring
+the original schedule. Keep temporary patches and receipts outside CI/CD.
+
+### Protect existing local workspace volumes
+
+The storage operator can protect individual bound volumes during authorized
+maintenance. Keep both AgentBox pilot claims and the two inactive Cordium
+local claims under the [migration hold](https://github.com/Stuhlmuller/homelab/issues/2467).
+Their StorageClasses still default to `Delete` for new volumes.
+
+On the trusted LAN host, verify the cluster and owner handoff first. Work on
+one stopped workspace at a time. Compare the claim UID, PV UID and node
+against the private inventory. Require both objects to be Bound, with no
+deletion in progress and no Pod referencing the claim. A same-name claim
+with a different UID belongs to a different binding.
+
+```sh
+kubectl -n "$namespace" get pvc "$claim" -o json |
+  jq '{uid:.metadata.uid, volume:.spec.volumeName, phase:.status.phase}'
+kubectl get pv "$volume" -o json |
+  jq '{uid:.metadata.uid, claim:.spec.claimRef, phase:.status.phase,
+       policy:.spec.persistentVolumeReclaimPolicy}'
+```
+
+For each verified existing local volume still set to `Delete`, preview a
+[Kubernetes reclaim policy change](https://kubernetes.io/docs/tasks/administer-cluster/change-pv-reclaim-policy/)
+with `kubectl patch pv --type=json --dry-run=server`. Test the private PV UID,
+resource version, claim UID and current policy in the patch before replacing
+only `/spec/persistentVolumeReclaimPolicy` with `Retain`. Repeat the same
+conditional patch without dry-run and verify the binding and all other spec
+fields are identical. Stop on a mismatch. Keep receipts private.
+
+Leave retention in place during rollback and after resumption. Never delete
+these claims as part of migration or recovery. Retention cannot protect
+against disk loss. Keep independent backups and require a separate approved
+data disposition before any cleanup.
+
+### Prometheus local directory preparation
+
+Prepare the [dedicated TSDB leaf](storage-nfs.md#prometheus-local-storage-exception)
+manually on `acer` after verifying the same XFS device from Talos and the
+kubelet. Keep this operation outside CI. Expose only the empty leaf to the
+test Pod, never its parent. Leave the live claim unchanged until the target
+passes the remount checks and the offline backup passes isolated replay.
+
+### Argo CD Dex recovery
+
+During initial bootstrap or disaster recovery, use authenticated direct
+Kubernetes access. If Harbor is unavailable, restore it first when possible.
+If Dex must start before Harbor, use an operator-local Helm values override
+for only `dex.image.repository` and `dex.initImage.repository` with the chart
+defaults `ghcr.io/dexidp/dex` and `quay.io/argoproj/argocd`. Verify the resolved
+digests against the catalog and keep the current chart, tags and identity
+settings. Preview the release diff and stop on unrelated changes. Never add
+the fallback to a workflow or leave a node registry fallback enabled.
+
+Once Harbor recovers, check both mirrored pulls on each eligible node.
+Remove the local override and reconcile the reviewed bootstrap release.
+Check the Dex rollout, both image IDs, issuer discovery and sign-in. Retain
+working operator access until these checks pass.
+
+### Argo CD Redis recovery
+
+Redis uses the chart tag and a dedicated ServiceAccount without an API
+token. Its pre-upgrade secret initialization Job has a separate identity
+and needs API access. Verify the Redis and Job image digests and caches
+on every eligible node before replacing the singleton. Keep direct
+LAN access. Do not roll other Argo CD components during this change.
+
+During manual bootstrap or disaster recovery only, restore Harbor first
+when possible. If no worker has the image and GitOps needs Redis to restore
+Harbor, use a local Helm override only for the missing images. The chart
+defaults are `ecr-public.aws.com/docker/library/redis` for
+`redis.image.repository` and `quay.io/argoproj/argocd` for
+`redisSecretInit.image.repository`. Keep the approved digests, identities
+and chart. Stop on any unrelated release
+change. Never enable node fallback or run bootstrap in CI.
+
+Once Harbor is healthy, verify the mirror digest and pulls. Remove the
+temporary override and reconcile the reviewed release. Check Redis readiness,
+Argo CD health, sign-in and a fresh comparison against main.
+
+### Argo CD notifications recovery
+
+The notifications controller uses the same Harbor mirror as the Dex
+init container. Change only `notifications.image.repository` for this
+handoff. Check the resolved digest against the running controller, the
+eligible node caches and a Harbor pull before upgrading the release.
+Keep the shared release version unchanged. Verify the new controller
+is Ready, its image ID matches and its reconciliation loop resumes.
+Keep every other Argo CD controller on its previous Pod identity.
+
+Notifications can wait for Harbor during manual recovery. Restore the
+registry and confirm the mirror digest before restarting the controller.
+Do not restore direct upstream access or enable a node fallback. If the
+controller fails, preserve diagnostics and roll back the repository
+selection through review after checking the previous image is cached.
+
+### Argo CD ApplicationSet recovery
+
+Use the same verified Argo CD mirror for `applicationSet.image.repository`.
+Record the current ApplicationSet generations, conditions and generated
+Application identities before a change. Keep the release version, generators,
+templates, pruning policy and other controllers unchanged. Check the digest
+and cached copies on eligible nodes before starting the rollout. Leader
+election is disabled for this single replica. Use `Recreate` to stop the
+old controller first. Verify one Ready controller, a fresh reconciliation
+and unchanged generated Application identities afterward. If reconciliation fails, pause further upgrades. Restore the
+registry, check the previous digest and revert only this repository change
+through a reviewed update. Never recreate an ApplicationSet to force a retry.
+
+### Argo CD repository server recovery
+
+`repoServer.image.repository` selects the same Harbor mirror for `copyutil`
+and `repo-server`. Before changing it, confirm a full pull, the same digest
+in both slots and a cached copy on every eligible node. Preserve the release
+tag. Check that no Argo operation is running. After the rollout, verify
+the init container completed, the repository server is Ready and both image
+IDs match. Force a hard refresh of an already healthy Git-backed Application
+and check the comparison finished at the expected revision without errors.
+
+If the server cannot start, stop further GitOps changes. Restore Harbor
+independently and check the cached images before retrying. The bootstrap
+Helm release can be reconciled by the operator without the repository server.
+Revert only the reviewed repository override if rollback is necessary.
+
+### Argo CD API server recovery
+
+`server.image.repository` changes the API and UI server independently of
+the application controllers. Before a rollout, compare the current image ID
+against a verified Harbor pull on each eligible node. Keep direct Kubernetes
+and Helm access. Record the Service endpoints, Deployment identity, release
+revision and peer Pod identities. Check that no sync is running.
+
+After the rollout check the new Pod digest and Ready endpoint. Verify private
+HTTPS, `/healthz`, Dex discovery and the sign-in redirect to the advertised
+authorization endpoint. Verify the peer Pods and release values. If the
+server cannot start, restore Harbor first. Reconcile the reviewed bootstrap
+release locally. Revert only the server override through review if needed.
+
+### Argo CD application controller recovery
+
+`controller.image.repository` selects the Harbor mirror for both StatefulSet
+ordinals. Verify an independent recovery copy and a matching Harbor digest
+on each eligible node before the change. Check the rendered StatefulSet
+and live `podManagementPolicy`, update strategy and partition. Require
+`OrderedReady`, `RollingUpdate` and partition zero. Preserve the replica
+count and placement. Keep direct Kubernetes and Helm access.
+
+Wait for outstanding syncs to finish and record peer identities, Application
+health and existing holds. Watch ordinal 1 become Ready on the new revision
+before ordinal 0 is replaced. Confirm both image IDs, rollout revision,
+metrics endpoints, Application comparisons at main and unchanged holds.
+If a replacement stalls, recover registry access and reconcile the release
+from reviewed main. For a bad template revert the override through review,
+then replace only the stalled ordinal once the old template is restored.
+Verify its recovery before touching the other ordinal.
+
 ### QNAP provisioner bootstrap and disaster recovery
 
 The [child Application](../clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml)
@@ -297,6 +460,73 @@ UID/resource-version drift:
 nix develop --command python3 -I scripts/ci/external-secrets-recovery-test.py
 ```
 
+### Harbor chart recovery
+
+The running Application pulls its own chart through Harbor. Before
+fencing it, save a verified chart and both live Core parameters outside
+Git, off the cluster and independent of the NAS. Use an authenticated
+operator Helm client and a new private recovery directory. Rerun after
+chart or Core changes. Keep this manual procedure outside CI.
+
+```bash
+set -euo pipefail
+umask 077
+test "$(git rev-parse HEAD)" = "$(git ls-remote origin refs/heads/main | cut -f1)"
+test -z "$(git status --porcelain)"
+mkdir -m 700 "$recovery_dir"
+catalog=scripts/config/harbor-helm-charts.json
+version=$(jq -er '[.charts[] | select(.chart=="harbor")] | select(length==1) | .[0].version' "$catalog")
+package="$recovery_dir/harbor-$version.tgz"
+helm pull "oci://$(jq -er .destination "$catalog")/harbor" --version "$version" --destination "$recovery_dir"
+chmod 600 "$package"
+kubectl -n argocd get application harbor -o json |
+  jq -e '.spec.sources[0].helm.parameters' > "$recovery_dir/core.json"
+git rev-parse HEAD > "$recovery_dir/revision"
+```
+
+Before stopping any writer, rehearse this offline render. To reproduce
+the normal Deployment templates without contacting a registry,
+use the saved clean revision. Recheck the package against the catalog in
+that checkout and validate the native overrides before rendering.
+
+```bash
+set -euo pipefail
+umask 077
+test "$(git rev-parse HEAD)" = "$(cat "$recovery_dir/revision")"
+test -z "$(git status --porcelain)"
+catalog=scripts/config/harbor-helm-charts.json
+version=$(jq -er '[.charts[] | select(.chart=="harbor")] | select(length==1) | .[0].version' "$catalog")
+package="$recovery_dir/harbor-$version.tgz"
+hash=$(jq -er '.charts[] | select(.chart=="harbor") | .sha256' "$catalog")
+test "$(shasum -a 256 "$package" | cut -d" " -f1)" = "$hash"
+python3 -IB - "$recovery_dir/core.json" <<'CHECK'
+import json, runpy, sys
+from pathlib import Path
+runpy.run_path("scripts/harbor-full-sync.py")["stable_core_image"](json.loads(Path(sys.argv[1]).read_text()))
+CHECK
+jq '{core:{image:(map({key:(.name | split(".") | last), value}) | from_entries)}}' "$recovery_dir/core.json" |
+  helm template harbor "$package" -n harbor -f clusters/homelab/apps/harbor/values.yaml -f - > "$recovery_dir/render.yaml"
+```
+
+Check the saved overrides against the last accepted Core image and live
+Deployment before use. Stop on any mismatch. During database maintenance,
+keep the [paired fence](harbor-image-mirroring.md#bootstrap-and-recovery)
+until the database and blobs have passed recovery checks. After the fence
+is removed from desired state, keep auto-sync held. Verify the completed
+restore, database and Valkey, bound claims, exact cached images on eligible
+nodes and absence of competing writers. If images are unavailable, use
+the component-specific manual recovery instructions below.
+
+When only replicas were fenced, compare each live Deployment template with
+the saved render. Restore only the replica count of each matching Deployment
+with `kubectl -n harbor scale deployment/<name> --current-replicas=0 --replicas=1`.
+Start Registry and Core in dependency order, verify both and check the
+registry authentication challenge. Restore Jobservice and exporter one at
+a time. Never apply the whole render over live Secrets or storage. Refresh
+Argo against the current unfenced main revision, verify the mirror pull,
+Core override, health, backups and scan schedules before releasing the
+hold. Stop and restore the fence if writers or storage differ.
+
 ### Harbor Core bootstrap and disaster recovery
 
 Only an authorized Harbor recovery operator may use this path for first
@@ -479,6 +709,15 @@ and database identity first. Restore the original database and server key
 during recovery. Never initialize a replacement database to work around a
 failed restore. The public setup routes stay blocked.
 
+Confirm the reviewed
+[Fleet bootstrap egress policy](../clusters/homelab/apps/fleet/cilium-networkpolicy.yaml)
+is live before creating the Job. It permits CoreDNS on TCP and UDP 53 and
+Fleet's ambient transport on TCP 15008. When qualifying workload default-deny,
+use a bounded tokenless probe with the Job's labels and ServiceAccount.
+Verify DNS, the private Service's `/healthz` on port 8080, and the expected
+receiving SPIFFE identity. Confirm an unrelated endpoint is denied. Run the
+bootstrap Job itself only for the first-administrator procedure.
+
 From the repository root, run these commands in order and stop on any error.
 The Job uses the private Fleet Service and a mounted generated credential.
 Do not replace a pre-existing Job or ConfigMap. Inspect it first.
@@ -550,6 +789,11 @@ is a local operator action. Install and verify it before any change that
 disables pilot policy. Retain it through coexistence and rollback until an
 enforcing network is qualified. Keep it outside CI and preserve both claims.
 
+The [downtime handoff](../clusters/homelab/platform/cilium/README.md#in-place-handoff)
+is also operator-local. Run its read-only first-worker check on reviewed main.
+Keep NodeConfig creation, node labels, installer restarts and rollback outside
+CI. Verify direct LAN recovery and protect QNAP writers on every node.
+
 The protected initial check requires an absent Cilium DaemonSet. Once the
 acer pilot is installed, keep that check intact and inspect the live routes
 locally from reviewed main with authenticated Kubernetes and Talos clients.
@@ -582,13 +826,66 @@ For the manual coexistence registration, first retain the successful
 installed-pilot receipt on its original revision. After registration and
 before adding any coexistence labels, use a new reviewed squash subject
 containing `[cilium-preflight] [staged-coexistence]`. Never combine the
-two stage markers. The protected job requires the exact current-main
+stage markers. The protected job requires the exact current-main
 coexistence comparison, a healthy manual Application with only the earlier
 pilot sync completed, zero endpoints, the enforcing acer-only agent,
 one operator, no Envoy DaemonSet and the same route checks. Confirm the
 proposed diff locally. Expect phase `staged-route-check`, exit zero,
 `verified: true` and detail `verified-staged-coexistence-routes`.
 Any other receipt stops activation. Neither mode changes a node.
+
+For the later steady CNI registration, first retain the accepted coexistence
+receipt, then use a separate subject containing `[cilium-preflight] [steady-cni]`.
+The protected check requires the exact `migration`, `homelab`, `steady` desired
+source order and the last successful `migration`, `homelab`, `coexistence` sync.
+It verifies all four primary Cilium labels, the retained `MTU=1500`
+`CiliumNodeConfig`, current Cilium/Envoy/Flannel/kube-proxy/Multus/Istio
+DaemonSets, and authenticated Talos reads on every node. The steady chart uses
+manual Argo sync and `OnDelete` for Cilium and Envoy; it does not restart a
+fleet. After syncing, retain both node labels and restart only one node's Cilium
+and Envoy Pods at a time, verifying the replacement before advancing. Remove
+the temporary NodeConfig and selectors only in a separately reviewed step
+after chart-owned MTU and CNI configuration are effective on every node. Flannel,
+policy enforcement, and kube-proxy replacement remain separate stages.
+Expect detail `verified-staged-steady-cni` in the private receipt.
+
+After Flannel retirement, register the manual service replacement overlay
+on top of steady Cilium. Use a separate reviewed main change with subject
+markers `[cilium-preflight] [service-replacement]` once Argo has compared
+the new registration. Require phase `replacement-route-check`, exit zero,
+`verified: true` and detail `verified-staged-service-replacement` for that
+exact revision and run attempt. Check private receipt integrity and remove
+the temporary reader. Verify the steady sync, no migration labels or overrides,
+six ready network DaemonSets and the four route inventories. Then follow
+[service replacement](../clusters/homelab/platform/cilium/README.md#stage-service-replacement)
+locally. Keep kube-proxy running until the separate
+[retirement checks](../clusters/homelab/platform/cilium/retire-kube-proxy.md)
+pass. Disable the Talos generator locally and withdraw one node at a time.
+Keep the saved proxy manifest and rollback configuration outside Git.
+
+After kube-proxy retirement, register the five-file
+[policy audit overlay](../clusters/homelab/platform/cilium/README.md#stage-policy-audit).
+Once compared, use a separate reviewed main change with both
+`[cilium-preflight] [policy-audit]` in its subject. Require phase
+`audit-route-check`, exit zero, `verified: true` and detail
+`verified-staged-policy-audit` for that exact revision and run attempt.
+Verify the encrypted receipt and temporary reader removal before manual sync.
+No bootstrap, restart or enforcement operation runs in the route job.
+
+For an existing audit deployment, use `[cilium-preflight] [node-identities]`
+in the reviewed subject for the
+[control-plane identity transition](../clusters/homelab/platform/cilium/README.md#identify-control-plane-webhook-traffic).
+Check the previous five-file audit sync and the exact new comparison.
+Require `nodes-route-check`, zero exit, `verified: true`, detail
+`verified-staged-node-identities`, matching revision and attempt, and
+temporary reader removal. Keep activation manual.
+
+After the protected transitions and the move to the Harbor chart, use
+[the per-node inspection](../clusters/homelab/platform/cilium/README.md#qualify-enforcement-on-one-node)
+locally on the authenticated LAN. It reads effective agent settings and
+per-endpoint ingress and egress policy modes. Keep node overrides and test
+identities temporary. Record the exact revision, expected node set, positive
+and negative traffic evidence, rollback and cleanup in the tracking issue.
 
 The local result cannot replace the protected receipt. No route check alone
 qualifies the overlay. Verify LAN and tailnet routing, UDP 8473, workspace
@@ -624,6 +921,81 @@ gh secret list --repo Stuhlmuller/homelab --env homelab-production --json name |
 
 ---
 *Last updated: 2026‑12‑06*
+
+## Harbor registry recovery
+
+Harbor cannot serve its own registry images during a cold start. The
+singleton uses Recreate and the retained `harbor-registry` claim. Before
+stopping it, pause publication, confirm idle workers and verify the exact
+`registry.registry.image` and `registry.controller.image` references in
+[the chart values](../clusters/homelab/apps/harbor/values.yaml) on every
+eligible node. Use the tokenless pull checks in [nginx recovery](#harbor-nginx-recovery)
+for both images. Require the cached-only checks again if GC ran. Keep
+`IfNotPresent`. Do not start another writer while the old mount is active.
+
+For manual bootstrap or disaster recovery, hold automated sync. Choose a
+single node with both verified cache entries. If either is missing across
+the available nodes, follow the same local disaster recovery procedure as
+nginx for `docker.io/goharbor/registry-photon@sha256:DIGEST` and
+`docker.io/goharbor/harbor-registryctl@sha256:DIGEST`, each with its own
+reviewed digest. Verify the cache identities before temporarily selecting
+the node and cached references. Never put these overrides in CI or enable
+upstream fallback. Preserve the original volume and binding.
+
+Check both containers, the registry endpoint, Harbor health and a full
+authenticated pull. Warm both declared references, restore the reviewed
+configuration and sync, then repeat those checks. On failure stop the
+writer, verify mount release and restore the last verified pair on one
+node. Never substitute an empty registry or delete its claim.
+
+## Harbor nginx recovery
+
+The registry needs nginx to serve its own image. Before an nginx change,
+verify the single replica can surge by one with zero unavailable. Check the
+proxy reader is Ready. On each eligible node, run a disposable Pod with the
+exact [chart image](../clusters/homelab/apps/harbor/values.yaml), no volumes,
+no API token and only `/bin/sh -ec 'exit 0'`. Use the Docker Hub proxy reader
+for an `Always` pull, then repeat with `Never`. Require exit zero and the
+expected image digest for both. Remove each test Pod before proceeding.
+
+If Harbor is down, hold automated sync. Check `talosctl -n NODE image list`
+for the exact Harbor reference and digest. Temporarily place the singleton
+on a verified node with `IfNotPresent`. Caches can be garbage-collected.
+If every copy is missing, use the manual bootstrap or disaster recovery
+path only. On one recovery node with an independent trusted upstream route,
+run `talosctl -n NODE image pull docker.io/goharbor/nginx-photon@sha256:DIGEST`
+using the reviewed digest. Verify it locally and temporarily use that cached
+reference for nginx on that node. Stop on a mismatch. Keep the override
+private and out of CI. Never enable upstream fallback.
+
+Check the nginx endpoint, Harbor health and an authenticated full pull.
+Warm the declared Harbor image again, remove temporary placement and image
+overrides, restore sync to reviewed main and verify the new endpoint, image
+ID, health and a second authenticated pull. If recovery stalls, retain the
+last working replica and check registry and Core health before retrying.
+
+## Harbor PostgreSQL recovery
+
+Harbor needs its database to serve authenticated pulls. First check the
+[declared database image](../clusters/homelab/apps/harbor/postgres.yaml)
+in each eligible worker cache using `talosctl -n NODE image list`. Keep
+clients stopped and hold sync for recovery. Select one verified worker
+and the original retained claim. Check that no earlier writer or mount
+remains. Never start PostgreSQL on an empty replacement directory.
+
+If all caches are cold, the manual disaster recovery exception permits
+an operator to run
+`talosctl -n NODE image pull docker.io/library/postgres@sha256:DIGEST`
+on one eligible worker with an independent route. Substitute the reviewed
+digest and verify it locally before temporarily using the cached reference
+with `IfNotPresent`. Keep this outside CI and leave fallback disabled.
+
+Verify database identity, schema and consistency before restoring clients.
+Once Harbor serves pulls, warm the declared reference and verify an offline
+start of that image without mounting data. Restore reviewed placement,
+image and sync with one clean database restart. Check the same binding,
+database health, authenticated pulls and backup completion. If database
+identity or consistency differs, keep writers stopped and retain all copies.
 
 ## Harbor Valkey recovery
 
@@ -661,8 +1033,9 @@ disaster recovery. Never run it from CI or add an upstream mirror fallback.
    hold automated Harbor sync. Start the core services using the manual
    [cold-start path](harbor-image-mirroring.md) and Valkey procedure above.
    Use selective sync for prerequisites so no PostSync hooks run. Require
-   a healthy Harbor API, the reviewed `harbor-bootstrap` ServiceAccount and
-   ConfigMap, `harbor-chainguard-replication` ConfigMap and Ready ExternalSecrets
+   a healthy Harbor API, the `harbor-bootstrap` ServiceAccount and ConfigMap,
+   the `harbor-bootstrap-egress` CiliumNetworkPolicy, the
+   `harbor-chainguard-replication` ConfigMap, and Ready ExternalSecrets
    for `harbor-secrets` and the proxy reader. These password parameters are
    seeded independently of robot creation. Preserve any existing database
    and verify its recovery point first. Ensure no other reconciler Job is

@@ -88,6 +88,103 @@ def probe(kubectl, source, address, port):
         f"http://{address}:{port}/", timeout=30)
 
 
+def steady_image(image, daemonset):
+    repository = {"cilium": "cilium", "cilium-envoy": "cilium-envoy"}[daemonset]
+    path = f"harbor.stinkyboi.com/mirror/quay.io/cilium/{repository}"
+    return re.fullmatch(re.escape(path) + r":[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,127}@sha256:[0-9a-f]{64}", image) is not None
+
+
+def verify_service_api(docs):
+    """Cilium must be able to reach Kubernetes before Service translation works."""
+    expected = {"cilium": {"cilium-agent", "config", "clean-cilium-state"},
+                "cilium-envoy": {"cilium-envoy"}, "cilium-operator": {"cilium-operator"}}
+    endpoint = {"KUBERNETES_SERVICE_HOST": "10.1.0.199", "KUBERNETES_SERVICE_PORT": "6443"}
+    for doc in docs:
+        if doc["kind"] not in ("DaemonSet", "Deployment"):
+            continue
+        name = doc["metadata"]["name"]
+        required = expected.pop(name)
+        spec = doc["spec"]["template"]["spec"]
+        for container in spec.get("initContainers", []) + spec["containers"]:
+            if container["name"] in required:
+                actual = [v for v in container.get("env", []) if v["name"] in endpoint]
+                if len(actual) != 2 or {v["name"]: v.get("value") for v in actual} != endpoint:
+                    raise ValueError(f"{name} must use the direct Kubernetes endpoint")
+                required.remove(container["name"])
+        if required:
+            raise ValueError(f"Missing API clients in {name}")
+    if expected:
+        raise ValueError("Missing Cilium workload")
+
+
+def verify_steady_render(chart, *, replacement=False, audit=False, enforcement=False):
+    """Check the real Talos overlay before applying any Kind-only overrides."""
+    base = ROOT / "clusters/homelab/platform/cilium"
+    overlay = ["-f", str(base / "values-kube-proxy-replacement.yaml")] if replacement else []
+    if audit or enforcement:
+        if not replacement:
+            raise ValueError("Policy activation requires service replacement")
+        overlay.extend(["-f", str(base / "values-policy-audit.yaml")])
+    if enforcement:
+        overlay.extend(["-f", str(base / "values-policy-enforcement.yaml")])
+    rendered = run("helm", "template", "cilium", str(chart), "-n", "kube-system",
+                   "--kube-version", "1.34.0", "-f", str(base / "values-migration.yaml"),
+                   "-f", str(base / "values-homelab.yaml"), "-f", str(base / "values-steady.yaml"), *overlay)
+    docs = json.loads(run("yq", "ea", "-o=json", "-I=0", "[.]", "-", input=rendered))
+    configs = [doc["data"] for doc in docs if doc["kind"] == "ConfigMap"
+               and doc["metadata"]["name"] == "cilium-config"]
+    expected = {
+        "custom-cni-conf": "false", "cni-exclusive": "false",
+        "write-cni-conf-when-ready": "/host/etc/cni/net.d/05-cilium.conflist",
+        "mtu": "1500", "enable-policy": "never", "kube-proxy-replacement": "false",
+        "tunnel-protocol": "vxlan", "tunnel-port": "8473", "cluster-pool-ipv4-cidr": "10.245.0.0/16",
+    }
+    if replacement:
+        expected.update({"kube-proxy-replacement": "true", "bpf-lb-sock": "true",
+                         "bpf-lb-sock-hostns-only": "true", "devices": "enp2s0+"})
+        verify_service_api(docs)
+    if audit or enforcement:
+        expected.update({"enable-policy": "default", "policy-audit-mode": "false" if enforcement else "true",
+                     "enable-node-selector-labels": "true", "node-labels": "node:^node-role[.]kubernetes[.]io/control-plane$"})
+    if enforcement:
+        expected["enable-host-firewall"] = "false"
+    if len(configs) != 1 or not expected.items() <= configs[0].items():
+        raise ValueError("Steady Cilium render changed Multus delegation, MTU, routing or policy mode")
+    agents = [doc for doc in docs if doc["kind"] == "DaemonSet"]
+    if sorted(doc["metadata"]["name"] for doc in agents) != ["cilium", "cilium-envoy"]:
+        raise ValueError("Expected exactly the Cilium and Envoy DaemonSets")
+    for agent in agents:
+        spec = agent["spec"]
+        pod = spec["template"]["spec"]
+        if spec["updateStrategy"] != {"type": "OnDelete"} or pod["nodeSelector"] != {"kubernetes.io/os": "linux"}:
+            raise ValueError("Steady Cilium and Envoy must use explicit restarts on all Linux nodes")
+        for container in pod.get("initContainers", []) + pod["containers"]:
+            if not steady_image(container["image"], agent["metadata"]["name"]):
+                raise ValueError("Steady Cilium images must use Harbor")
+    return docs
+
+
+def verify_policy_audit(chart):
+    expected = verify_steady_render(chart, replacement=True)
+    config, = [obj["data"] for obj in expected if obj["kind"] == "ConfigMap"
+               and obj["metadata"]["name"] == "cilium-config"]
+    if "policy-audit-mode" in config:
+        raise ValueError("The replacement baseline must precede audit")
+    config.update({"enable-policy": "default", "policy-audit-mode": "true",
+                     "enable-node-selector-labels": "true", "node-labels": "node:^node-role[.]kubernetes[.]io/control-plane$"})
+    if verify_steady_render(chart, replacement=True, audit=True) != expected:
+        raise ValueError("Policy audit may change only policy mode and control-plane identity settings in cilium-config")
+
+
+def verify_policy_enforcement(chart):
+    expected = verify_steady_render(chart, replacement=True, audit=True)
+    config, = [obj["data"] for obj in expected if obj["kind"] == "ConfigMap"
+               and obj["metadata"]["name"] == "cilium-config"]
+    config["policy-audit-mode"] = "false"
+    if verify_steady_render(chart, replacement=True, enforcement=True) != expected:
+        raise ValueError("Permanent enforcement may only disable policy-audit-mode in cilium-config")
+
+
 def install_cilium(kubectl, chart, *settings, pilot=False, homelab=False):
     # Kind needs the mounting init containers that Talos supplies at boot.
     shared = [] if not homelab else [
@@ -442,6 +539,19 @@ def qualify_no_reboot_delegate(kubectl, flannel_ip, worker_ip):
         if migrated not in ipaddress.ip_network("10.245.0.0/16"):
             raise AssertionError("Hot delegate transition did not allocate from Cilium")
         wait_trial_endpoint(kubectl, "hot-migrated")
+        # Exercise the real default route on a fresh sandbox. HTTP alone can
+        # succeed when a smaller stale tunnel has silently capped UDP payloads.
+        run(*kubectl, "exec", "hot-migrated", "--", "/usr/bin/python3", "-c", """
+import socket
+import sys
+
+with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+    sock.setsockopt(socket.IPPROTO_IP, 10, 2)  # Linux IP_MTU_DISCOVER, IP_PMTUDISC_DO
+    sock.connect((sys.argv[1], 19089))
+    mtu = sock.getsockopt(socket.IPPROTO_IP, 14)  # Linux IP_MTU
+    if mtu != 1450 or sock.send(bytes(1350)) != 1350:
+        raise RuntimeError(f"Unexpected Cilium IPv4 route MTU {mtu}")
+""", str(flannel_ip))
         for source, destination in (("worker", migrated), ("hot-migrated", worker_ip),
                                     ("legacy", migrated), ("hot-migrated", flannel_ip)):
             probe(kubectl, source, destination, 8080)
@@ -506,20 +616,11 @@ def qualify(kubectl, chart, flannel):
     run(*kubectl, "label", "nodes", CONTROL, WORKER, COEXISTENCE_SELECTOR + "=enabled")
     install_cilium(kubectl, chart)
     run(*kubectl, "wait", "--for=condition=Established", "crd/ciliumnodeconfigs.cilium.io", "--timeout=30s")
-    apply(kubectl, {
-        "apiVersion": "cilium.io/v2",
-        "kind": "CiliumNodeConfig",
-        "metadata": {"name": "migration-worker", "namespace": "kube-system"},
-        "spec": {
-            "nodeSelector": {"matchLabels": {SELECTOR: "true"}},
-            "defaults": {
-                "write-cni-conf-when-ready": "/host/etc/cni/net.d/05-cilium.conflist",
-                "custom-cni-conf": "false",
-                "cni-chaining-mode": "none",
-                "cni-exclusive": "false",
-            },
-        },
-    })
+    migration = ROOT / "clusters/homelab/platform/cilium/node-migration.yaml"
+    config = json.loads(run("yq", "-o=json", ".", str(migration)))
+    if config["spec"]["nodeSelector"] != {"matchLabels": {SELECTOR: "true"}}:
+        raise AssertionError("Unexpected primary network node selector")
+    apply(kubectl, config)
     qualify_no_reboot_delegate(kubectl, flannel_ip, worker_ip)
     run(*kubectl, "delete", "pod/worker", "--wait=true", "--timeout=90s")
     run(*kubectl, "label", "node", WORKER, SELECTOR + "=true")
@@ -575,11 +676,84 @@ def qualify(kubectl, chart, flannel):
     print("Passed rollback to Flannel with Multus and restored connectivity", flush=True)
 
 
+def verify_remote_node_roles(kubectl):
+    """Check the identity of each tunnel peer, not just its Kubernetes labels."""
+    for local, remote in ((WORKER, CONTROL), (CONTROL, WORKER)):
+        pods = json.loads(run(*kubectl, "-n", "kube-system", "get", "pods", "-l", "k8s-app=cilium",
+                              "--field-selector", f"spec.nodeName={local}", "-o", "json"))
+        pod, = pods["items"]
+        agent = (*kubectl, "-n", "kube-system", "exec", pod["metadata"]["name"], "-c", "cilium-agent",
+                 "--", "cilium-dbg")
+        node = json.loads(run(*kubectl, "get", "ciliumnode", remote, "-o", "json"))
+        address, = [a["ip"] for a in node["spec"]["addresses"] if a["type"] == "CiliumInternalIP"]
+        end = time.monotonic() + 90
+        while time.monotonic() < end:
+            entries = run(*agent, "bpf", "ipcache", "list").splitlines()
+            rows = [row for row in entries if row.startswith(f"{address}/32 ")]
+            if len(rows) == 1 and (match := re.search(r"\bidentity=(\d+)\b", rows[0])):
+                labels = run(*agent, "identity", "get", match[1]).split()
+                has_role = any(label.rstrip("=") == "node:node-role.kubernetes.io/control-plane" for label in labels)
+                if "reserved:remote-node" in labels and has_role == (remote == CONTROL):
+                    break
+            time.sleep(2)
+        else:
+            raise AssertionError(f"Incorrect Cilium tunnel identity for {remote} on {local}")
+
+
+def workload_default_deny_policy():
+    policy = json.loads(run("yq", "-o=json", ".", str(CILIUM_DIR / "workload-policy" / "workload-default-deny.yaml")))
+    if policy != {
+        "apiVersion": "cilium.io/v2", "kind": "CiliumClusterwideNetworkPolicy",
+        "metadata": {"name": "workload-default-deny"},
+        "spec": {
+            "endpointSelector": {"matchExpressions": [
+                {"key": "k8s:io.kubernetes.pod.namespace", "operator": "Exists"},
+            ]},
+            "enableDefaultDeny": {"ingress": True, "egress": True},
+            "ingress": [{"fromEntities": ["none"]}],
+            "egress": [{"toEntities": ["none"]}],
+        },
+    }:
+        raise ValueError("Expected an additive default-deny boundary only for Kubernetes Pod identities")
+    return policy
+
+
+def wait_for_fixture_denial(kubectl, source, address, port):
+    deadline = time.monotonic() + 60
+    while True:
+        result = subprocess.run((*kubectl, "exec", source, "--", "/usr/bin/python3", "-c",
+                                 "import socket,sys\n"
+                                 "try: socket.create_connection((sys.argv[1],int(sys.argv[2])),timeout=2).close()\n"
+                                 "except TimeoutError: sys.exit(7)",
+                                 str(address), str(port)), capture_output=True, text=True, timeout=15)
+        if result.returncode == 7:
+            return
+        if result.returncode or time.monotonic() >= deadline:
+            raise RuntimeError(f"Policy denial not observed for {source} -> {address}:{port}: {result.stderr}")
+        time.sleep(1)
+
+
+def wait_for_fixture_response(kubectl, source, address, port):
+    deadline = time.monotonic() + 60
+    while True:
+        try:
+            probe(kubectl, source, address, port)
+            return
+        except RuntimeError:
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(1)
+
+
 def qualify_egress(kubectl, chart):
+    baseline = workload_default_deny_policy()
     run(*kubectl, "label", "nodes", CONTROL, WORKER, COEXISTENCE_SELECTOR + "=enabled")
-    install_cilium(kubectl, chart, "--set", "cni.customConf=false",
-                   "--set", "policyEnforcementMode=default")
+    # Exercise the reviewed role filter with real enforcement on the disposable cluster.
+    install_cilium(kubectl, chart, "-f", str(CILIUM_DIR / "values-policy-audit.yaml"),
+                   "-f", str(CILIUM_DIR / "values-policy-enforcement.yaml"),
+                   "--set", "cni.customConf=false")
     run(*kubectl, "wait", "--for=condition=Ready", "nodes", "--all", "--timeout=180s")
+    verify_remote_node_roles(kubectl)
     endpoint(kubectl, "source", WORKER)
     allowed = endpoint(kubectl, "allowed", CONTROL, ports=(8080, 8081))
     blocked = endpoint(kubectl, "blocked", CONTROL)
@@ -587,52 +761,128 @@ def qualify_egress(kubectl, chart):
         probe(kubectl, "source", target, 8080)
     probe(kubectl, "source", allowed, 8081)
 
-    policy_path = ROOT / "clusters/homelab/platform/cilium/egress-default-deny.yaml"
-    baseline = json.loads(run("yq", "-o=json", ".", str(policy_path)))
-    if baseline["spec"]["endpointSelector"] != {}:
-        raise AssertionError("Expected a cluster-wide workload selector")
-    # Limit the test to the fixture client so DNS and system pods keep working.
-    baseline["spec"]["endpointSelector"] = {"matchLabels": {"fixture": "source"}}
+    # Apply the complete staged manifest, with its production selector unchanged.
     apply(kubectl, baseline)
-
-    def wait_for_denial(address, port=8080):
-        deadline = time.monotonic() + 60
-        while True:
-            result = subprocess.run((*kubectl, "exec", "source", "--", "/usr/bin/python3", "-c",
-                                     "import socket,sys\n"
-                                     "try: socket.create_connection((sys.argv[1],int(sys.argv[2])),timeout=2).close()\n"
-                                     "except TimeoutError: sys.exit(7)",
-                                     str(address), str(port)), capture_output=True, text=True, timeout=15)
-            if result.returncode == 7:
-                return
-            if result.returncode or time.monotonic() >= deadline:
-                raise RuntimeError(f"Egress denial not observed for {address}:{port}: {result.stderr}")
-            time.sleep(1)
-
     for target in (allowed, blocked):
-        wait_for_denial(target)
+        wait_for_fixture_denial(kubectl, "source", target, 8080)
+
+    def tcp(port):
+        return {"ports": [{"port": str(port), "protocol": "TCP"}]}
+
     apply(kubectl, {
-        "apiVersion": "cilium.io/v2",
-        "kind": "CiliumNetworkPolicy",
-        "metadata": {"name": "fixture-allowed"},
+        "apiVersion": "cilium.io/v2", "kind": "CiliumNetworkPolicy",
+        "metadata": {"name": "fixture-egress"},
         "spec": {
             "endpointSelector": {"matchLabels": {"fixture": "source"}},
-            "egress": [{"toEndpoints": [{"matchLabels": {"fixture": "allowed"}}],
-                        "toPorts": [{"ports": [{"port": "8080", "protocol": "TCP"}]}]}],
+            "egress": [
+                {"toEndpoints": [{"matchLabels": {"fixture": "allowed"}}], "toPorts": [tcp(8080), tcp(8081)]},
+                {"toEndpoints": [{"matchLabels": {"fixture": "late-job"}}], "toPorts": [tcp(8080)]},
+            ],
         },
     })
-    deadline = time.monotonic() + 60
-    while True:
-        try:
-            probe(kubectl, "source", allowed, 8080)
-            break
-        except RuntimeError:
-            if time.monotonic() >= deadline:
-                raise
-            time.sleep(1)
-    wait_for_denial(blocked)
-    wait_for_denial(allowed, 8081)
-    print("Passed Cilium default deny, destination and port allowlisting", flush=True)
+    for target in ("allowed", "blocked"):
+        apply(kubectl, {
+            "apiVersion": "cilium.io/v2", "kind": "CiliumNetworkPolicy",
+            "metadata": {"name": f"fixture-ingress-{target}"},
+            "spec": {
+                "endpointSelector": {"matchLabels": {"fixture": target}},
+                "ingress": [{"fromEndpoints": [{"matchLabels": {"fixture": peer}}
+                                               for peer in (("source", "late-job") if target == "allowed"
+                                                            else ("source",))],
+                             "toPorts": [tcp(8080)]}],
+            },
+        })
+    wait_for_fixture_response(kubectl, "source", allowed, 8080)
+    # The source has egress permission to 8081. The destination lacks ingress permission.
+    wait_for_fixture_denial(kubectl, "source", allowed, 8081)
+    # The blocked peer has ingress permission. The source lacks egress permission to that peer.
+    wait_for_fixture_denial(kubectl, "source", blocked, 8080)
+
+    apply(kubectl, {
+        "apiVersion": "batch/v1", "kind": "Job",
+        "metadata": {"name": "late-job"},
+        "spec": {"activeDeadlineSeconds": 240, "backoffLimit": 0, "template": {
+            "metadata": {"labels": {"fixture": "late-job"}},
+            "spec": {
+                "nodeName": CONTROL, "restartPolicy": "Never", "automountServiceAccountToken": False,
+                "containers": [{
+                    "name": "http", "image": PYTHON, "command": ["/usr/bin/python3", "-m", "http.server", "8080"],
+                    "readinessProbe": {"httpGet": {"port": 8080, "path": "/"}},
+                }],
+            },
+        }},
+    })
+    run(*kubectl, "wait", "job/late-job", "--for=jsonpath={.status.active}=1", "--timeout=180s")
+    pods = json.loads(run(*kubectl, "get", "pods", "-l", "batch.kubernetes.io/job-name=late-job", "-o", "json"))
+    job_pod, = pods["items"]
+    job_name = job_pod["metadata"]["name"]
+    run(*kubectl, "wait", f"pod/{job_name}", "--for=condition=Ready", "--timeout=180s")
+    job_ip = run(*kubectl, "get", f"pod/{job_name}", "-o", "jsonpath={.status.podIP}").strip()
+    wait_for_fixture_denial(kubectl, "source", job_ip, 8080)
+    wait_for_fixture_denial(kubectl, job_name, allowed, 8080)
+    run(*kubectl, "get", "--raw=/readyz", timeout=15)
+    verify_remote_node_roles(kubectl)
+
+    # Remove only the cluster-wide policy. The Job still has no workload-specific allowlist.
+    run(*kubectl, "delete", "ciliumclusterwidenetworkpolicy/workload-default-deny", "--timeout=60s")
+    wait_for_fixture_response(kubectl, "source", job_ip, 8080)
+    wait_for_fixture_response(kubectl, job_name, allowed, 8080)
+    print("Passed Cilium workload default deny, additive ingress and egress grants, and Job rollback", flush=True)
+    qualify_steady_agentbox(kubectl)
+
+
+def qualify_steady_agentbox(kubectl):
+    """Test the operator policy with managed DNS after the mixed-overlay trial."""
+    pilot = (*kubectl, "-n", PILOT)
+    run(*kubectl, "create", "namespace", PILOT)
+    run(*pilot, "create", "serviceaccount", "agentbox-runtime")
+    target = endpoint(kubectl, "unlisted-peer", WORKER)
+    dns = run(*kubectl, "-n", "kube-system", "get", "service/kube-dns",
+              "-o", "jsonpath={.spec.clusterIP}").strip()
+    api = run(*kubectl, "-n", "default", "get", "service/kubernetes",
+              "-o", "jsonpath={.spec.clusterIP}").strip()
+
+    def wait_for_dns(name):
+        deadline = time.monotonic() + 60
+        while True:
+            try:
+                run(*pilot, "exec", name, "--", "/usr/bin/python3", "-c",
+                    "import socket,sys; "
+                    "assert socket.gethostbyname('kubernetes.default.svc.cluster.local.') == sys.argv[1]; "
+                    "socket.create_connection((sys.argv[2],53),timeout=3).close()", api, dns, timeout=15)
+                return
+            except RuntimeError:
+                if time.monotonic() >= deadline:
+                    raise
+                time.sleep(1)
+
+    for name in ("runtime", "other"):
+        pod = pilot_probe(name, PILOT)
+        del pod["metadata"]["annotations"]
+        pod["metadata"]["labels"] = {
+            "app.kubernetes.io/managed-by": "agentbox-provider-k8s",
+            "agentbox.dev/instance": ("653a2b45-8c26-4c73-a1d9-4360afff5b86" if name == "runtime" else "other"),
+        }
+        apply(pilot, pod)
+        run(*pilot, "wait", f"pod/{name}", "--for=condition=Ready", "--timeout=150s")
+        wait_for_fixture_response(pilot, name, target, 8080)
+    run(*kubectl, "-n", "kube-system", "rollout", "status", "deployment/coredns", "--timeout=150s")
+    for name in ("runtime", "other"):
+        wait_for_dns(name)
+    policies = json.loads(run("yq", "eval-all", "-o=json",
+                              '. as $doc ireduce ([]; . + [$doc]) | map(select(.kind == "CiliumNetworkPolicy"))',
+                              str(CILIUM_DIR / "agentbox-isolation.yaml")))
+    if {item["metadata"]["name"] for item in policies} != {"agentbox-isolation", "agentbox-runtime-egress"}:
+        raise AssertionError("Missing operator AgentBox isolation or runtime policy")
+    for policy in policies:
+        apply(pilot, policy)
+    for name in ("runtime", "other"):
+        wait_for_fixture_denial(pilot, name, target, 8080)
+    wait_for_dns("runtime")
+    wait_for_fixture_denial(pilot, "other", dns, 53)
+    require_dns_blocked(pilot, "other")
+    wait_for_dns("runtime")
+    print("Passed operator AgentBox DNS identity and unlisted peer denials", flush=True)
 
 
 def report_cilium_working_set():
@@ -666,6 +916,7 @@ PILOT = "agentbox-pilot-a"
 PILOT_B = "agentbox-pilot-b"
 POLICY_TRIAL = "agentbox-policy-trial"
 CILIUM_DIR = ROOT / "clusters/homelab/platform/cilium"
+AGENTBOX_FIXTURES = ROOT / "clusters/homelab/platform/cilium/fixtures/agentbox"
 
 
 def verify_agentbox_policy_fixture():
@@ -675,16 +926,16 @@ def verify_agentbox_policy_fixture():
         return {item["metadata"]["name"]: item["spec"] for item in documents
                 if item.get("kind") == "CiliumNetworkPolicy"}
 
-    active = policy_specs(CILIUM_DIR / "agentbox-isolation.yaml")
-    trial = policy_specs(CILIUM_DIR / "agentbox-policy-trial.yaml")
-    if active.get("agentbox-isolation") != trial.get("agentbox-policy-trial-default-deny"):
-        raise AssertionError("policy trial default deny differs from the operator policy")
-    if active.get("agentbox-runtime-egress") != trial.get("agentbox-policy-trial-runtime-egress"):
-        raise AssertionError("policy trial runtime allowlist differs from the operator policy")
+    pilot = policy_specs(AGENTBOX_FIXTURES / "agentbox-isolation.yaml")
+    trial = policy_specs(AGENTBOX_FIXTURES / "agentbox-policy-trial.yaml")
+    if pilot.get("agentbox-isolation") != trial.get("agentbox-policy-trial-default-deny"):
+        raise AssertionError("policy trial default deny differs from the historical pilot fixture")
+    if pilot.get("agentbox-runtime-egress") != trial.get("agentbox-policy-trial-runtime-egress"):
+        raise AssertionError("policy trial runtime allowlist differs from the historical pilot fixture")
     client = trial.get("agentbox-policy-trial-client-dns", {})
     if (client.get("endpointSelector") != {"matchLabels": {
             "io.cilium.k8s.policy.serviceaccount": "agentbox-client"}}
-            or client.get("egress") != active["agentbox-runtime-egress"]["egress"][:1]):
+            or client.get("egress") != pilot["agentbox-runtime-egress"]["egress"][:1]):
         raise AssertionError("DNS-only identity fixture differs from the runtime DNS grant")
 
 
@@ -981,6 +1232,34 @@ def continuous_controls(kubectl, local, remote, *, names=("local-control", "remo
         raise AssertionError(f"traffic interrupted during held transition: {failures}")
 
 
+def inference_admission_probe():
+    candidate = pilot_probe("admission-blocked", "ai", "agentbox-inference")
+    candidate["metadata"]["labels"] = {"app.kubernetes.io/name": "agentbox-inference"}
+    candidate["metadata"]["annotations"] = {"ambient.istio.io/dns-capture": "true"}
+    candidate["spec"].pop("nodeName")
+    candidate["spec"]["nodeSelector"] = {"kubernetes.io/hostname": "acer"}
+    return candidate
+
+
+def verify_inference_network(kubectl):
+    candidate = inference_admission_probe()
+    command = (*kubectl, "create", "--dry-run=server", "-f", "-")
+    deadline = time.monotonic() + 45
+    while True:
+        result = subprocess.run(command, input=json.dumps(candidate), capture_output=True, text=True, timeout=30)
+        if not result.returncode:
+            break
+        if time.monotonic() >= deadline:
+            raise AssertionError("default-network inference remains blocked after release")
+        time.sleep(1)
+    for key in ("v1.multus-cni.io/default-network", "k8s.v1.cni.cncf.io/networks"):
+        candidate = inference_admission_probe()
+        candidate["metadata"]["annotations"][key] = "agentbox-primary"
+        result = subprocess.run(command, input=json.dumps(candidate), capture_output=True, text=True, timeout=30)
+        if not result.returncode or "agentbox-network-owner" not in result.stderr:
+            raise AssertionError(f"network owner did not reject inference override {key}")
+
+
 def verify_empty_hold(kubectl, quota_uids, admission_uid):
     verify_maintenance_holds(kubectl, quota_uids, running=False)
     endpoints = json.loads(run(*kubectl, "get", "ciliumendpoints", "-A", "-o", "json"))["items"]
@@ -992,13 +1271,10 @@ def verify_empty_hold(kubectl, quota_uids, admission_uid):
                 "expression": "false", "message": "AgentBox overlay maintenance hold"}):
         raise AssertionError("AgentBox admission hold changed")
     # Outside the quota namespaces, require the admission hold itself to reject
-    # the pilot network. This catches an inert or missing policy binding.
+    # the default-network inference Pod. This catches an inert or missing policy binding.
     # Use a real ServiceAccount and satisfy the permanent owner rule. An
     # unrelated account or quota rejection cannot prove the temporary hold.
-    candidate = pilot_probe("admission-blocked", "ai", "agentbox-inference")
-    candidate["metadata"]["labels"] = {"app.kubernetes.io/name": "agentbox-inference"}
-    candidate["spec"].pop("nodeName")
-    candidate["spec"]["nodeSelector"] = {"kubernetes.io/hostname": "acer"}
+    candidate = inference_admission_probe()
     deadline = time.monotonic() + 45
     while True:
         result = subprocess.run((*kubectl, "create", "--dry-run=server", "-f", "-"),
@@ -1059,6 +1335,7 @@ def qualify_held_transition(kubectl, chart, quota_uids, local, remote):
     Use the same render/apply path as Argo, including non-pruned resources.
     """
     run(*kubectl, "create", "namespace", "ai")
+    run(*kubectl, "label", "namespace", "ai", "istio.io/dataplane-mode=ambient")
     run(*kubectl, "-n", "ai", "create", "serviceaccount", "agentbox-inference")
     documents = json.loads(run("yq", "eval-all", "-o=json", ". as $doc ireduce ([]; . + [$doc])",
                                str(CILIUM_DIR / "agentbox-network-owner.yaml")))
@@ -1138,6 +1415,7 @@ def qualify_held_transition(kubectl, chart, quota_uids, local, remote):
             {"op": "test", "path": "/spec/validations", "value": policy["spec"]["validations"]},
             {"op": "remove", "path": f"/spec/validations/{len(policy['spec']['validations']) - 1}"},
         ]))
+    verify_inference_network(kubectl)
     release_maintenance_holds(kubectl, quota_uids)
     print("Passed empty held chained-pilot upgrade and rollback with unchanged Flannel, kube-proxy, Multus and controls",
           flush=True)
@@ -1167,7 +1445,7 @@ def qualify_agentbox(kubectl, chart, flannel):
     run(*kubectl, "create", "namespace", PILOT)
     run(*kubectl, "label", "namespace", PILOT, "istio.io/dataplane-mode=ambient")
     run(*kubectl, "-n", PILOT, "create", "serviceaccount", "agentbox-runtime")
-    run(*kubectl, "apply", "-f", str(CILIUM_DIR / "agentbox-isolation.yaml"))
+    run(*kubectl, "apply", "-f", str(AGENTBOX_FIXTURES / "agentbox-isolation.yaml"))
     run(*kubectl, "create", "namespace", PILOT_B)
     run(*kubectl, "-n", PILOT_B, "create", "serviceaccount", "agentbox-runtime")
     run(*kubectl, "expose", "pod/remote-control", "--port=443", "--target-port=8080")
@@ -1176,11 +1454,11 @@ def qualify_agentbox(kubectl, chart, flannel):
     service = run(*kubectl, "get", "svc/remote-control", "-o", "jsonpath={.spec.clusterIP}")
     pilot = (*kubectl, "-n", PILOT)
     # Exercise the strict identity policy in its own namespace so it cannot
-    # alter the operator's DNS and public-TLS policy in the ambient pilot.
+    # alter the DNS and public-TLS policy in the ambient CI fixture.
     run(*kubectl, "create", "namespace", POLICY_TRIAL)
     run(*kubectl, "-n", POLICY_TRIAL, "create", "serviceaccount", "agentbox-client")
     run(*kubectl, "-n", POLICY_TRIAL, "create", "serviceaccount", "agentbox-runtime")
-    run(*kubectl, "apply", "-f", str(CILIUM_DIR / "agentbox-policy-trial.yaml"))
+    run(*kubectl, "apply", "-f", str(AGENTBOX_FIXTURES / "agentbox-policy-trial.yaml"))
     policy_pilot = (*kubectl, "-n", POLICY_TRIAL)
     default_address = start_pilot_probe(kubectl, "default-identity", "default", namespace=POLICY_TRIAL,
                                         require_ambient=False)
@@ -1289,6 +1567,9 @@ def run_trial(trial):
         if trial != "egress":
             download(FLANNEL, flannel, "2242ee218f3c3e724e4efe5f31826a3e38cfdabf334de41aee2b12b48fd4818d")
         download(CHART, chart, "0c7592eb75179ecf46dd3ec22145916f0164c4401214ea15afb5b230b1d11a21")
+        verify_steady_render(chart)
+        verify_policy_audit(chart)
+        verify_policy_enforcement(chart)
         config.write_text(json.dumps({
             "kind": "Cluster",
             "apiVersion": "kind.x-k8s.io/v1alpha4",

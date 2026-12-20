@@ -28,6 +28,9 @@ def main():
         ({"sources": [{"path": "."}, {"path": None}]}, []),
         ({"sources": [{"directory": {}, "path": "explicit"}, {"chart": "chart", "path": "."},
                       {"ref": "values"}]}, [1, 2]),
+        # Default mode leaves Helm parameters out so controller-owned runtime
+        # overrides remain absent from the provider's desired apply payload.
+        ({"source": {"helm": {}}}, []),
     ]
     with tempfile.TemporaryDirectory(prefix="argocd-computed-fields-") as directory:
         scratch = Path(directory)

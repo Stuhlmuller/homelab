@@ -21,6 +21,7 @@ spec:
       labels:
         app.kubernetes.io/name: homepage
         app.kubernetes.io/instance: compass
+        homelab.stuhlmuller.dev/descheduler: portable
     spec:
       serviceAccountName: homepage
       automountServiceAccountToken: false

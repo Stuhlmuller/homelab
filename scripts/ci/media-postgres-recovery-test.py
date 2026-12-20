@@ -39,27 +39,87 @@ def render_app(name):
 
 
 class MediaScheduledJobIdentityTests(unittest.TestCase):
+    def test_database_identity_and_encrypted_transport(self):
+        label = 'app.kubernetes.io/name'
+        mode = 'istio.io/dataplane-mode'
+
+        def endpoint(name):
+            return {'matchLabels': {
+                label: name, 'io.cilium.k8s.policy.serviceaccount': name,
+                'k8s:io.kubernetes.pod.namespace': 'media',
+            }}
+
+        hbone = [{'ports': [{'protocol': 'TCP', 'port': '15008'}]}]
+        for app, db, writer, clients in (
+            ('dispatcharr', 'dispatcharr-postgres', 'dispatcharr-postgres', ['dispatcharr']),
+            ('media-postgres', 'media-postgres', 'media-postgres-local',
+             ['prowlarr', 'radarr', 'sonarr', 'media-postgres-backup']),
+            ('media-postgres-recovery', 'media-postgres', 'media-postgres-local',
+             ['prowlarr', 'radarr', 'sonarr', 'media-postgres-backup']),
+        ):
+            with self.subTest(app=app):
+                items = render_app(app)
+                resources = {(r['kind'], r['metadata']['name']): r for r in items}
+                template = resources['StatefulSet', writer]['spec']['template']
+                self.assertEqual(template['metadata']['labels'][mode], 'ambient')
+                self.assertEqual(template['metadata']['labels'][label], db)
+                self.assertEqual(template['spec']['serviceAccountName'], db)
+                self.assertIs(template['spec']['automountServiceAccountToken'], False)
+                self.assertIs(resources['ServiceAccount', db]['automountServiceAccountToken'], False)
+                self.assertEqual(resources['StatefulSet', writer]['spec']['replicas'],
+                                 0 if app.endswith('-recovery') else 1)
+                selector = {'matchLabels': {label: db}}
+                self.assertEqual(resources['NetworkPolicy', db]['spec'], {
+                    'podSelector': selector, 'policyTypes': ['Ingress', 'Egress'],
+                })
+                self.assertEqual(resources['CiliumNetworkPolicy', db + '-ambient']['spec'], {
+                    'endpointSelector': endpoint(db),
+                    'ingress': [{'fromEndpoints': [endpoint(c) for c in clients], 'toPorts': hbone}],
+                })
+                self.assertEqual(resources['PeerAuthentication', db + '-strict-mtls']['spec'], {
+                    'selector': selector, 'mtls': {'mode': 'STRICT'},
+                })
+                self.assertEqual(resources['AuthorizationPolicy', db + '-clients']['spec'], {
+                    'selector': selector, 'action': 'ALLOW',
+                    'rules': [{'from': [{'source': {'principals': [
+                        'cluster.local/ns/media/sa/' + c for c in clients]}}],
+                        'to': [{'operation': {'ports': ['5432']}}]}],
+                })
+                if db == 'media-postgres':
+                    name = 'media-postgres-backup'
+                    job = resources['CronJob', name]['spec']['jobTemplate']['spec']['template']
+                    self.assertEqual(job['metadata']['labels'][mode], 'ambient')
+                    policy = resources['CiliumNetworkPolicy', name + '-egress']
+                    self.assertEqual(policy['spec'], {
+                        'endpointSelector': endpoint(name),
+                        'egress': [
+                            {'toEndpoints': [{'matchLabels': {
+                                'k8s:io.kubernetes.pod.namespace': 'kube-system',
+                                'k8s:k8s-app': 'kube-dns',
+                                'io.cilium.k8s.policy.serviceaccount': 'coredns',
+                            }}], 'toPorts': [{'ports': [
+                                {'protocol': 'UDP', 'port': '53'}, {'protocol': 'TCP', 'port': '53'},
+                            ]}]},
+                            {'toEndpoints': [endpoint(db)], 'toPorts': hbone},
+                        ],
+                    })
+        for client in ('dispatcharr', 'sonarr', 'radarr', 'prowlarr'):
+            path = ROOT / 'clusters/homelab/apps' / client / 'values.yaml'
+            values = json.loads(subprocess.check_output(['yq', '-o=json', '.', str(path)]))
+            controller = values['controllers'][client]
+            self.assertEqual(controller['serviceAccount']['identifier'], client)
+            self.assertEqual(controller['pod']['labels'][mode], 'ambient')
+            if client != 'prowlarr':
+                self.assertEqual(controller['replicas'], 0)
+
     def test_scheduled_jobs_have_dedicated_tokenless_accounts_and_early_policies(self):
         app_label = 'app.kubernetes.io/name'
         wave = 'argocd.argoproj.io/sync-wave'
-        backup_egress = [
-            {
-                'to': [{'podSelector': {'matchLabels': {app_label: 'media-postgres'}}}],
-                'ports': [{'protocol': 'TCP', 'port': 5432}],
-            },
-            {
-                'to': [{
-                    'namespaceSelector': {'matchLabels': {'kubernetes.io/metadata.name': 'kube-system'}},
-                    'podSelector': {'matchLabels': {'k8s-app': 'kube-dns'}},
-                }],
-                'ports': [{'protocol': 'UDP', 'port': 53}, {'protocol': 'TCP', 'port': 53}],
-            },
-        ]
         for app in ('media-postgres', 'media-postgres-recovery'):
             documents = render_app(app)
             resources = {(item['kind'], item['metadata']['name']): item for item in documents}
             for name, egress in (
-                ('media-postgres-backup', backup_egress),
+                ('media-postgres-backup', []),
                 ('media-postgres-restore-verification', []),
             ):
                 with self.subTest(app=app, cronjob=name):
@@ -179,6 +239,27 @@ class MediaRestoreTests(unittest.TestCase):
         self.assertEqual(writer_script_volume['configMap']['name'], writer_config['metadata']['name'])
         self.assertEqual(statefulset_pod['initContainers'][1]['command'],
                          ['/bin/sh', '/startup/validate-writer-data.sh'])
+        transfer_volume = next(volume for volume in statefulset_pod['volumes']
+                               if volume['name'] == 'writer-transfer')
+        self.assertEqual(transfer_volume['configMap'], {
+            'name': 'media-postgres-writer-transfer',
+            'items': [{'key': 'expected', 'path': 'expected'}],
+        })
+        validation = statefulset_pod['initContainers'][1]
+        self.assertIn({
+            'name': 'writer-transfer',
+            'mountPath': '/run/media-postgres-transfer/expected',
+            'subPath': 'expected',
+            'readOnly': True,
+        }, validation['volumeMounts'])
+        self.assertFalse(any(
+            mount['name'] == 'writer-transfer'
+            for container in statefulset_pod['initContainers'][:1] + statefulset_pod['containers']
+            for mount in container['volumeMounts']
+        ))
+        self.assertFalse(any(item['kind'] == 'ConfigMap'
+                             and item['metadata']['name'] == transfer_volume['configMap']['name']
+                             for item in self.app_resources + self.recovery_resources))
         recovery_volumes = {volume['name']: volume for volume in
                             self.restore_job['spec']['template']['spec']['volumes']}
         self.assertEqual(recovery_volumes['qnap-data']['persistentVolumeClaim']['claimName'],
@@ -281,29 +362,55 @@ class MediaRestoreTests(unittest.TestCase):
                     result = check(contents)
                     self.assertNotEqual(result.returncode, 0)
 
+    def writer_evidence(self, root, volume):
+        control = run('pg_controldata', volume / 'pgdata', env=self.environment, check=True).stdout
+        system_identifier = next(line.split(':', 1)[1].strip() for line in control.splitlines()
+                                 if line.startswith('Database system identifier:'))
+        pvc_uid = self.writer_source.rsplit('-pvc-', 1)[1]
+        record = (f'transfer_id={"a" * 32}\npvc_uid={pvc_uid}\n'
+                  f'system_identifier={system_identifier}\n')
+        authorization = root / 'operator' / 'expected'
+        authorization.parent.mkdir()
+        receipt = volume / 'pgdata' / '.writer-transfer'
+        authorization.write_text(record)
+        receipt.write_text(record)
+        return authorization, receipt, record
+
+    def writer_script(self, volume, mounts, authorization):
+        return (self.writer_validation_script.replace('/var/lib/postgresql/data', str(volume))
+                .replace('/proc/mounts', str(mounts))
+                .replace('/run/media-postgres-transfer/expected', str(authorization)))
+
     def test_writer_validation_accepts_existing_crash_recovery_state(self):
-        with tempfile.TemporaryDirectory(prefix='media-pg-writer-valid-') as directory:
+        with tempfile.TemporaryDirectory(prefix='media-pg-wal-') as directory:
             root = Path(directory)
             volume = root / 'volume'
-            shutil.copytree(self.source_data, volume / 'pgdata')
+            data = volume / 'pgdata'
+            shutil.copytree(self.source_data, data)
+            socket = root / 'socket'
+            socket.mkdir()
             mounts = root / 'mounts'
             mounts.write_text(
                 f'{self.writer_source} {volume} '
                 'nfs4 rw,vers=4.1,hard,local_lock=none 0 0\n'
             )
-            script = self.writer_validation_script.replace('/var/lib/postgresql/data', str(volume))
-            script = script.replace('/proc/mounts', str(mounts))
-            actual = shutil.which('pg_controldata', path=self.environment['PATH'])
-            shim_dir = root / 'bin'
-            shim_dir.mkdir()
-            shim = shim_dir / 'pg_controldata'
-            shim.write_text(f'''#!/bin/sh
-"{actual}" "$@" | sed 's/^Database cluster state:.*/Database cluster state: in production/'
-''')
-            shim.chmod(0o700)
-            env = self.environment | {'PATH': f'{shim_dir}{os.pathsep}{self.environment["PATH"]}'}
-            result = run('/bin/sh', '-c', script, env=env)
+            authorization, _, _ = self.writer_evidence(root, volume)
+            script = self.writer_script(volume, mounts, authorization)
+            self.start(data, socket)
+            try:
+                self.sql(socket, 'postgres', 'UPDATE marker SET value=103')
+            finally:
+                run('pg_ctl', '-D', data, '-m', 'immediate', '-w', 'stop', env=self.environment, check=True)
+
+            control = run('pg_controldata', data, env=self.environment, check=True).stdout
+            self.assertRegex(control, r'Database cluster state: +in production')
+            result = run('/bin/sh', '-c', script, env=self.environment)
             self.assertEqual(result.returncode, 0, result.stderr)
+            self.start(data, socket)
+            try:
+                self.assertEqual(self.sql(socket, 'postgres', 'SELECT value FROM marker'), '103')
+            finally:
+                self.stop(data)
 
     def test_writer_validation_rejects_bad_mount_data_and_restore_state(self):
         cases = (
@@ -346,6 +453,7 @@ class MediaRestoreTests(unittest.TestCase):
                     mutation, self.writer_source
                 )
                 mounts.write_text(f'{source} {volume} nfs4 {options} 0 0\n')
+                authorization, _, _ = self.writer_evidence(root, volume)
                 if mutation == 'symlink':
                     shutil.rmtree(volume / 'pgdata')
                     (volume / 'pgdata').symlink_to(self.source_data, target_is_directory=True)
@@ -375,10 +483,68 @@ class MediaRestoreTests(unittest.TestCase):
                     (volume / 'pgdata/PG_VERSION').symlink_to(self.source_data / 'PG_VERSION')
                 elif mutation == 'staging':
                     (volume / 'pgdata.restoring-incomplete').mkdir()
-                script = self.writer_validation_script.replace('/var/lib/postgresql/data', str(volume))
-                script = script.replace('/proc/mounts', str(mounts))
+                script = self.writer_script(volume, mounts, authorization)
                 result = run('/bin/sh', '-c', script, env=self.environment)
                 self.assertNotEqual(result.returncode, 0)
+
+    def test_writer_requires_matching_current_transfer_evidence(self):
+        with tempfile.TemporaryDirectory(prefix='media-pg-writer-evidence-') as directory:
+            root = Path(directory)
+            volume = root / 'volume'
+            shutil.copytree(self.source_data, volume / 'pgdata')
+            authorization, receipt, record = self.writer_evidence(root, volume)
+            mounts = root / 'mounts'
+            mount = f'{self.writer_source} {volume} nfs4 rw,vers=4.1,hard,local_lock=none 0 0\n'
+            mounts.write_text(mount)
+            script = self.writer_script(volume, mounts, authorization)
+
+            def validate():
+                return run('/bin/sh', '-c', script, env=self.environment)
+
+            self.assertEqual(validate().returncode, 0)
+            stale_record = record.replace('a' * 32, 'b' * 32)
+            older_mount = mount.replace('01234567-abcd', '81234567-abcd')
+            mounts.write_text(older_mount)
+            self.assertIn('does not match the mounted PVC', validate().stderr)
+            mounts.write_text(mount)
+            wrong_system = record.split('system_identifier=', 1)[0] + 'system_identifier=1\n'
+            for name, expected, actual, failure in (
+                ('stale receipt', record, stale_record, 'receipt does not match'),
+                ('wrong database', wrong_system, wrong_system, 'does not match the mounted PVC'),
+                ('partial receipt', record, record.rstrip('\n'), 'receipt does not match'),
+                ('partial authorization', record.splitlines()[0] + '\n', record,
+                 'does not match the mounted PVC'),
+                ('extra field', record, record + 'transfer_id=' + 'a' * 32 + '\n',
+                 'receipt does not match'),
+                ('uppercase ID in both', record.replace('a' * 32, 'A' * 32),
+                 record.replace('a' * 32, 'A' * 32), 'ID is malformed'),
+                ('short ID in both', record.replace('a' * 32, 'a' * 31),
+                 record.replace('a' * 32, 'a' * 31), 'ID is malformed'),
+            ):
+                with self.subTest(case=name):
+                    authorization.write_text(expected)
+                    receipt.write_text(actual)
+                    result = validate()
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(failure, result.stderr)
+
+            authorization.write_text(record)
+            receipt.write_text(record)
+            for evidence in (authorization, receipt):
+                with self.subTest(evidence=evidence.name):
+                    evidence.unlink()
+                    self.assertIn('missing or unsafe', validate().stderr)
+                    copy = root / 'matching-evidence'
+                    copy.write_text(record)
+                    evidence.symlink_to(copy)
+                    self.assertIn('missing or unsafe', validate().stderr)
+                    evidence.unlink()
+                    evidence.write_text(record)
+
+            operator_directory = authorization.parent
+            renamed = operator_directory.rename(root / 'operator-copy')
+            operator_directory.symlink_to(renamed, target_is_directory=True)
+            self.assertIn('authorization is missing or unsafe', validate().stderr)
 
     def test_recovery_rejects_bad_writer_mount_before_creating_restore_journal(self):
         invalid = (

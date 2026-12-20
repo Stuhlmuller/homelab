@@ -8,6 +8,17 @@ Application configuration; a Git branch is not an image tag.
 The upstream Helm chart runs one controller replica in `argocd`. The controller
 watches explicit `ImageUpdater` resources in that namespace.
 
+## Check the generated registration before planning
+
+After changing an app's `stack.hcl` or switching revisions in a reused
+checkout, run `terragrunt stack generate` in the app stack directory before
+planning its generated `argocd` unit. For example, run the command from
+`IaC/homelab/us-west-2/apps/policy-bot` and verify the updater mapping and
+pause state in `argocd/terragrunt.values.hcl`. A stale generated unit can
+propose deleting the updater. Stop on any unexpected delete or replacement.
+A resume plan should update the existing registrations in place and preserve
+the live Helm image parameter.
+
 ## Native write-back canary
 
 The controller Application owns one canary ApplicationSet and one ImageUpdater.
@@ -147,7 +158,107 @@ itself fails, restore the previous registration and manifests through a
 reviewed revert with pruning still protected. Verify the old service and
 its config before restoring pruning and resuming updates.
 
+## Cloudflared runtime updates
+
+The [public-tunnel registration](../IaC/homelab/us-west-2/apps/public-tunnel/stack.hcl)
+gives the Docker Hub proxy `cloudflare/cloudflared:latest` channel to the
+native digest updater. The chart rejects an unpinned or different image and
+omits the connector Deployment until `image.ref` is supplied. Existing
+ConfigMap, credential, network and Bazel cache resources retain their names
+and contents. The connector keeps two replicas and a zero-unavailability
+rolling strategy.
+
+At installation Argo CD creates the supporting resources. The updater
+uses the scoped proxy reader and writes the digest to the live Helm
+parameter `image.ref`. Automatic sync then rolls out the connector. Verify
+the running image IDs, two Ready replicas and active sessions on each Pod
+as described in the [connector runbook](../clusters/homelab/apps/public-tunnel/README.md#harbor-docker-hub-reader).
+Exercise the public routes, including the empty Bazel CAS object and blocked
+status endpoint. Check that a hard refresh and registration plan preserve
+the override. The cache has a separate owner.
+
+For recovery, hold automated sync and pause the updater. Record the existing
+Application UID, resource version, complete sources and verified prior digest
+privately. Protect the Deployment and ConfigMap with temporary `Prune=false`
+annotations. Test their UIDs, resource versions and current annotations in a
+server dry run before patching. Restore only the verified prior digest from
+the same proxy repository in `spec.sources[0].helm.parameters` using a JSON
+Patch that tests the UID, resource version and complete sources. A digest
+without the tag is valid. Dry-run the exact patch, compare the render and
+require only the expected connector change. Sync just that Deployment with
+pruning disabled. If the chart cannot render, keep both protections and
+revert the renderer through review. Confirm both connectors and all routes
+before clearing holds. Resume the updater only after the channel is healthy.
+
 ## Enroll a workload
+
+For maintained source coverage, use the existing inventory helper with the
+installed Renovate package matching the version declared in its CronJob
+(use the [isolated native test setup](renovate.md#nix-and-oci-helm-update-ownership)):
+
+```sh
+nix develop --command python3 scripts/harbor-image-inventory.py \
+  --ownership-report /ABSOLUTE/TEMP/node_modules/renovate > /tmp/harbor-ownership.json
+```
+
+This diagnostic resolves the existing native enrollment policy and evaluates
+the repository's actual Renovate managers, file matching and package rules.
+It calls only the exported pure runner policy, never its credential-loading
+callback. No Secrets, private acceptance caches, live state or registries are
+read. It reports each maintained Harbor image slot, including init containers,
+jobs and suspended templates, as `declared-automatic`, `dry-run`, `held`,
+`review-only`, `unowned`, `unestablished` or `ambiguous`. Renovate must extract
+the exact source slot: an in-memory scalar probe must change only that existing
+native dependency's identity. Shared Helm values aliases can instead use a
+native update round trip: the resolved image at that exact slot must change to
+the probe version and re-extract successfully. Native update scratch files stay
+in a temporary directory and are removed. A file/repository match alone never
+covers an image variable or custom bundle field. Unsupported aliases and
+embedded values stay unestablished, with no claimed owner.
+Runtime enrollment is limited to its declared Helm parent
+field or standard Kustomize container target. Multiple extraction managers still
+count as one Renovate owner.
+
+For a direct local Kustomize resource, a tag-only `images` override can own its
+effective output. The report runs `kubectl kustomize` on a temporary copy of the
+declared local resources, components and ConfigMap files. It requires changing
+the bootstrap slot to leave its rendered image unchanged, then changing the
+canonical override to change that exact rendered resource and container. Proven
+bootstrap Renovate writers appear under `ineffective_writers`; the effective
+owner names its override source and slot. Native runtime Image Updater claims
+remain competing candidates because source rendering cannot prove runtime
+overrides ineffective. Multiple proven build contexts remain ambiguous.
+Unavailable tools, remote resources, Helm generation, secret generators,
+unsupported graphs and digest overrides establish no override proof. This is
+local rendering only; no Kubernetes context or API request is used.
+
+Kustomize `images` entries retain the effective `newName` or original `name`
+with `newTag` and/or `digest`; a separate digest takes precedence over a tag.
+Native Renovate rejects separate `newTag` plus `digest`, so that shape never
+establishes its owner. Only complete references whose parsed registry equals
+`harbor.stinkyboi.com` enter the report; host lookalikes and Harbor text inside
+another registry's path do not. Unrendered Helm expressions require renders.
+
+The #2617 inventory fix against source baseline `fc669ac7207d` reports **213**
+unique maintained slots: **2 declared automatic, 152 dry-run, 42 held,
+6 unestablished and 11 unowned**, with no competing owners. Both staged Deluge
+active-active Kustomize overrides are included in the dry-run count. This is
+a source snapshot, including staged files; rerun the command for current counts.
+
+Write-enabled Renovate is `declared-automatic` only when the matching native
+dependency resolves `automerge: true`. Resolved `false` is `review-only`;
+missing, conflicting or non-boolean evidence is `unestablished`. A full dry run
+remains `dry-run` even when automerge resolves true. The report separates a
+missing/competing owner from the absence of an enabled automatic writer.
+
+The scope includes staged source files; source membership is not proof of
+active Application membership. Chart defaults absent from maintained files
+still require the rendered inventory below. Standalone native updaters outside
+shared-unit enrollment and hosted writers are not established by this report.
+Publication receipts and custom image/bundle matches never prove automatic
+latest-stable adoption or paired-release safety. The explicit release-adoption
+gap remains open until that publisher/consumer path has independent evidence.
+Keep reports outside Git; they include public source identities and image refs.
 
 Before preparing enrollment, compare the Application's normal combined render
 (including chart hooks and companion manifests) with its resolved ownership
@@ -351,6 +462,33 @@ and the reenrollment plan; it does not prove live controller reconciliation.
 
 The two inputs are mutually exclusive. The handoff is only supported after the
 runtime collections were absent throughout enrolled desired configuration.
+
+### Reconcile a reviewed chart repository change
+
+Kubernetes may report a field conflict on `spec.sources` when Image
+Updater wrote the current digest. First verify a checked, encrypted plan
+that retains the same Application and updater. Use this procedure only
+when the sole desired change is the repository URL for a byte-identical
+chart. Confirm the saved package hash, chart version, sources, values,
+override parameters and running digest. Keep the full handoff above for
+selector or mapping changes.
+
+1. Record the Application and updater UIDs, resource versions, specs and
+   latest successful operation privately. Temporarily pause that updater
+   with its native `ignoreTags: ["*"]` setting. Verify a later successful
+   controller check. Disable automatic sync for that Application. Confirm
+   there is no operation and no changed or prunable resource.
+2. Use a JSON Patch with tests for the Application UID, resource version
+   and complete spec. Replace only the reviewed source's `repoURL`. Use
+   server dry run first and verify that all parameters survive. Stop on
+   drift. Keep force disabled. Hard refresh and require an identical live
+   resource comparison. If comparison fails, restore only the prior URL
+   under the same guards while the holds remain in place.
+3. Restore the original sync and updater settings. Confirm a new successful
+   update check and matching running digest. Replan from reviewed main,
+   validate the encrypted plan and reconcile the registration. A second
+   plan must show no changes or drift. Verify the current source with a
+   non-pruning, resource-scoped sync and repeat service checks.
 
 ## Remove ownership or recover
 

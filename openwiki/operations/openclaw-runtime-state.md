@@ -59,6 +59,16 @@ mounts, then capture a fresh retirement-status receipt before resuming an
 archive or restore. Preserve `Recreate`, policy and all storage declarations;
 resuming the reader does not resume the legacy gateway or backup writer.
 
+## Staged Cilium isolation
+
+The [legacy volume-job overlay](../../clusters/homelab/apps/openclaw-cilium-offline/README.md)
+stages tokenless service accounts and Cilium ingress and egress denies for the
+reader and runtime backup. The reader streams through Kubernetes exec and the
+CI runner handles S3. Both Pods use mounted volumes for data access. The
+OpenClaw Argo source still uses the base. Keep the reader at zero replicas and
+the backup suspended while switching sources through protected GitOps after
+Cilium is verified on the assigned node.
+
 ## Direct Mount Identity
 
 Talos kubelet mount namespaces can expose empty overlay directories through

@@ -8,3 +8,4 @@ resources:
   - networkpolicy.yaml
   - admission.yaml
   - local-path-application.yaml
+  - storage-policy.yaml

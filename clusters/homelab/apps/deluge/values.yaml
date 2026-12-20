@@ -5,11 +5,13 @@ controllers:
     serviceAccount:
       identifier: deluge
     pod:
+      terminationGracePeriodSeconds: 300
       automountServiceAccountToken: false
       nodeSelector:
         kubernetes.io/hostname: zimaboard-0
       annotations:
-        homelab.rst.io/deluge-daemon-metrics-sha256: "88ec491d6fca23c1111df70d7a2fe8deacfb1dc6a569ff6de9e5e50b004a6717"
+        homelab.rst.io/deluge-daemon-metrics-sha256: "1c3d63c2b5b4b22121c8b37796e156061a86697fbf9af7a8a99e2945b62febff"
+        homelab.rst.io/deluge-sidecar-control-sha256: "55c954cf8ac6f7db23a9ae073b5e1c66b8aac45d5b9092cfe7ed7776ce48743b"
         homelab.rst.io/rollout-strategy: "recreate-singleton"
         homelab.rst.io/wireguard-address-mode: "ipv4-only"
         homelab.rst.io/wireguard-profile-renderer-revision: "strip-ipv6-routes-v1"
@@ -78,7 +80,7 @@ controllers:
           VPN_SERVICE_PROVIDER: airvpn
           VPN_TYPE: wireguard
           FIREWALL: "on"
-          FIREWALL_INPUT_PORTS: "8112"
+          FIREWALL_INPUT_PORTS: "8112,9797"
           FIREWALL_VPN_INPUT_PORTS: "5983"
           HEALTH_RESTART_VPN: "on"
           PUBLICIP_ENABLED: "off"
@@ -217,8 +219,18 @@ controllers:
             exec:
               command:
                 - /bin/sh
-                - -c
-                - s6-svc -d /var/run/s6/services/deluged && timeout 20s s6-svwait -d /var/run/s6/services/deluged || true
+                - -ec
+                - |
+                  stop_service() {
+                    service=/var/run/s6/services/$1
+                    s6-svc -d "$service" || return 1
+                    timeout "$2" s6-svwait -d "$service" || return 1
+                    s6-svstat "$service" | grep -q '^down (exitcode 0)'
+                  }
+                  failed=0
+                  stop_service deluge-web 15s || failed=1
+                  stop_service deluged 240s || failed=1
+                  exit "$failed"
         probes:
           startup:
             enabled: true
@@ -264,59 +276,8 @@ controllers:
         env:
           DELUGE_INCOMING_PORT: "5983"
         command:
-          - /bin/sh
-          - -ec
-          - |
-            marker=/tmp/deluge-port-configured
-            rm -f "$marker"
-            port_command="config --set random_port false"
-            port_command="${port_command}; config --set listen_ports (${DELUGE_INCOMING_PORT}, ${DELUGE_INCOMING_PORT})"
-            port_command="${port_command}; config --set random_outgoing_ports true"
-
-            verify_port_config() {
-              python3 - <<'PY'
-            import os
-            from deluge.config import Config
-
-            port = int(os.environ["DELUGE_INCOMING_PORT"])
-            config = Config("core.conf", config_dir="/config")
-            actual = {
-                "listen_ports": tuple(config.get("listen_ports", ())),
-                "random_outgoing_ports": config.get("random_outgoing_ports"),
-                "random_port": config.get("random_port"),
-            }
-            expected = {
-                "listen_ports": (port, port),
-                "random_outgoing_ports": True,
-                "random_port": False,
-            }
-            if actual != expected:
-                raise SystemExit(f"Deluge port configuration has not converged: {actual!r}")
-            PY
-            }
-
-            reconcile_port_config() {
-              verify_port_config && return 0
-              timeout 30s deluge-console -c /config "$port_command" || return 1
-              sleep 2
-              verify_port_config
-            }
-
-            until reconcile_port_config; do
-              echo "Deluge is not ready for port reconciliation; retrying in 60 seconds" >&2
-              sleep 60
-            done
-            touch "$marker"
-
-            while true; do
-              sleep 300
-              if reconcile_port_config; then
-                touch "$marker"
-              else
-                rm -f "$marker"
-                echo "Deluge port reconciliation failed; retrying after the normal interval" >&2
-              fi
-            done
+          - python3
+          - /scripts/port-config.py
         resources:
           requests:
             cpu: 25m
@@ -386,6 +347,9 @@ persistence:
     advancedMounts:
       deluge:
         app:
+          - path: /scripts
+            readOnly: true
+        port-config:
           - path: /scripts
             readOnly: true
         daemon-metrics:

@@ -1,0 +1,8 @@
+# Staged for the bootstrap-image recovery gate. The active Application uses the sibling multus overlay.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../multus-on-delete
+images:
+  - name: ghcr.io/k8snetworkplumbingwg/multus-cni
+    newName: harbor.stinkyboi.com/mirror/ghcr.io/k8snetworkplumbingwg/multus-cni

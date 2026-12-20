@@ -44,7 +44,13 @@ The native round-trip fixture reproduces rejected digest insertion, updates
 and re-extracts every authored OCI chart version, and verifies Nix lock
 readback and its enabled native maintenance owner. It models the external Nix
 command's output; it does not fetch dependencies, execute Nix, authenticate or
-write a branch. The next scheduled dry run must separately prove complete
+write a branch. Ownership fixtures also prove native review-only rules remain
+nonautomatic and custom slots cannot borrow a container's owner in the same
+file. Shared Helm aliases require an actual native update at the resolved
+slot. Native Kustomize renders prove when a canonical image override controls
+a bootstrap container and identify ineffective bootstrap source writers.
+These additional fixtures require local `kubectl` for `kubectl kustomize`;
+they never contact the cluster. The next scheduled dry run must separately prove complete
 discovery and branch generation. Keep the writer boundary unchanged until
 the activation gates pass.
 
@@ -75,16 +81,15 @@ failed. Check the next hourly slot after fixing the owning declaration.
 ## Verify Harbor lookups
 
 The hourly runner reads the existing Docker Hub proxy robot from a
-[read-only mount](secrets-aws-ssm.md#renovate-harbor-reader). The
+[read-only mount](secrets-aws-ssm.md#renovate-harbor-readers). The
 [Docker client](https://github.com/renovatebot/renovate/blob/44.167.4/lib/modules/datasource/docker/common.ts)
 uses a repository path for tag challenges and the base `/v2/` for manifest
 challenges. The Docker host rule therefore matches the HTTPS registry API
 prefix. Harbor limits this robot to pull access in `proxy-dockerhub`.
-Keep the token realm on the canonical Harbor host. No public listener or
-hosted runner change is required for the cluster job.
+The route uses the existing registry-only listener.
 
 ```sh
-kubectl -n automation get externalsecret harbor-proxy-dockerhub-pull
+kubectl -n automation get externalsecret harbor-proxy-dockerhub-pull harbor-proxy-ghcr-pull
 kubectl -n automation get cronjob renovate
 ```
 
@@ -96,9 +101,50 @@ manifests and continued mirror discovery. Check a known upstream stable tag
 and digest, since a cached-only tag list can also return 200. A successful
 Job alone does not prove discovery. Keep logs and package names private.
 
-On failure keep the writer disabled. Revert the mount and host rule together
-by reviewed PR and verify the next scheduled dry run. Preserve the shared
-reader and all cache claims. Reverting restores the prior anonymous lookup
+For the two NOFX build bases, the Harbor signing Job's Cosign image and
+Multus, disambiguate an OCI registry warning by extracting the dependency
+with the runner's pinned Renovate version. The repository package rules
+scope the lookup override to those exact files and packages. They keep
+the authored reference, version and digest update owner intact.
+
+The Kubernetes manager reads part of a Helm expression as an untagged
+image in four templates. That triggers a lookup for `latest`. The exact
+file and package rules skip only those prefixes in Homepage, Kagent
+PostgreSQL and Immich Valkey. Check the actual `image.ref` owner before
+changing a template. If it gains a literal image, remove its exclusion and
+run the native repository round trip. Verify the next scheduled Job no
+longer requests those synthetic tags and still resolves real dependencies.
+
+The hourly runner selects the project reader from the HTTPS origin.
+Docker Hub uses `harbor.stinkyboi.com:443` and GHCR uses
+`harbor.stinkyboi.com:5443`. Both ports on the registry ClusterIP reach the
+same registry-only Traefik listener on 9443 with the same TLS host.
+Harbor uses the request host and port in its [token challenge](https://github.com/goharbor/harbor/blob/0a6bf30d54e779962ad5b862fc67e3e9f6b010d8/src/server/middleware/v2auth/auth.go#L118-L138).
+The GHCR challenge stays on port 5443 for `/service/token`.
+Renovate sends the reader selected by the originating `/v2/` URL.
+The second service port has no public or tailnet ingress route.
+
+Harbor lists upstream tags before returning each requested page. Cosign's
+large tag set exceeded the default 60 seconds per request. The runner allows
+210 seconds per page only on that repository's GHCR proxy tag-list path.
+Check each page for HTTP 200 after authentication and verify that a known
+stable release resolves to the expected digest. Repeated 499 responses can
+indicate the client disconnected early. Check the total run against the
+40-minute Job deadline. Revert the timeout rule alone if it exhausts the
+schedule budget. Manifest requests and other repositories keep their defaults.
+
+Before resuming the schedule, sync the Traefik Service and wait for the
+GHCR reader ExternalSecret to report Ready. Verify each project's tag and
+manifest challenge in the next full dry run. Harbor can return cached tags
+when its upstream lookup fails. Verify a known GHCR release absent from the
+cache and confirm its digest. Confirm the existing Docker Hub lookups still
+work, and verify that direct upstream requests are denied. See the
+[pinned Harbor tag handler](https://github.com/goharbor/harbor/blob/0a6bf30d54e779962ad5b862fc67e3e9f6b010d8/src/server/middleware/repoproxy/tag.go#L33-L86).
+
+On failure keep the writer disabled. Revert the GHCR lookup overrides,
+reader mount and host rule together by reviewed PR. After the next scheduled
+dry run confirms the Docker Hub path, remove the unused service port.
+Preserve the shared reader and all cache claims. Reverting restores the prior anonymous lookup
 gap for private images.
 
 ## Check memory during a run
@@ -175,6 +221,35 @@ declared for rollback.
 - To roll back the local-cache placement, suspend and drain, restore the former
   claim and placement through GitOps, and remove the local-only initializer
   from that rollout. Verify the mounted claim and the next scheduled Job.
+
+### Portable QNAP cache
+
+The unused [`renovate-cache-nfs41` claim](../clusters/homelab/apps/renovate/nfs41-cache-pvc.yaml)
+provisions a fresh subdirectory on the existing `/homelab` export through
+[`qnap-nfs41-retain`](../clusters/homelab/platform/storage/qnap-nfs41-retain.yaml).
+The 20 GiB request is advisory. Use the NAS's available capacity and keep
+headroom for other workloads. Capacity-fill drills apply only to the separate
+dedicated-export plan.
+
+Before a separate workload change, verify the exact bound PV and PVC UID,
+the fresh subdirectory, the Retain policy, and a writable hard NFSv4.1
+mount with `local_lock=none` on two eligible nodes. The QNAP export maps all
+clients to guest, including the current local-only root initializer. Run the
+mount check without that initializer. As UID 12021, verify the effective
+ownership and mode and prove create, fsync, atomic rename, readback by a Pod
+on the other node, and lock contention and recovery. Confirm that untrusted
+workloads cannot mount or reach the cache. The claim contains rebuildable
+private cache data after use. Guest mapping cannot isolate it by POSIX UID.
+
+Keep the hourly local dry run during preparation. Before changing its mount,
+suspend and drain all Renovate Jobs. Start with an empty cache, keep
+`concurrencyPolicy: Forbid`, and exclude additional Jobs that could mount the
+same claim. `ReadWriteOnce` does not fence writers. Verify a successful cold
+run and a later warm run within the existing Job deadline, including
+completion of cache cleanup and discovery. Earlier NFS runs took 1,679 and
+1,566 seconds versus 304 and 267 seconds on local storage. Node placement
+changed at the same time. Roll back through GitOps if permissions, locking,
+shared capacity, or a completed run cannot be established. Retain all claims.
 
 ## Rotate the GitHub App credentials
 
