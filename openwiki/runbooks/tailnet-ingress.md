@@ -236,11 +236,11 @@ The four declared Funnel hosts are `n8n-webhook.tail67beb.ts.net`,
 `codex-signer.tail67beb.ts.net`. Codex Signer accepts only POST
 `/webhooks/tailscale`. The Tailscale Application owns a small
 [`ProxyClass` chart](../../clusters/homelab/apps/tailscale/proxyclasses/Chart.yaml)
-that renders only `codex-signer`. Its fourth Helm source reads the existing
-`proxyConfig.image.repository` and digest from shared `values.yaml`; it
-constructs the direct Harbor mirror image without another image pin. Missing
-or invalid digests stop rendering. Only this class selects the larger
-`batch-memory=6gi-plus` pool, without pinning a hostname.
+that renders the signer and DNS classes alongside the shared proxy class.
+The signer pulls both containers through Harbor's Docker Hub proxy with
+`harbor-proxy-dockerhub-pull` and the digest from shared `values.yaml`.
+Invalid digests stop rendering. Signer and DNS pods select the larger
+`batch-memory=6gi-plus` pool without pinning a hostname.
 
 Only the [signer Ingress](../../clusters/homelab/apps/traefik/funnel.yaml)
 selects `tailscale.com/proxy-class: codex-signer`. Keep the class and its

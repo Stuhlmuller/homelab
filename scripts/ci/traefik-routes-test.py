@@ -205,16 +205,19 @@ class RouteTests(unittest.TestCase):
         self.assertEqual(proxy["kind"], "ProxyClass")
         self.assertEqual(proxy["metadata"], {"name": "codex-signer"})
         image = read_yaml(str(values))["proxyConfig"]["image"]
+        proxy_image = f"harbor.stinkyboi.com/proxy-dockerhub/tailscale/tailscale@{image['digest']}"
+        container = {"image": proxy_image, "imagePullPolicy": "Always"}
         self.assertEqual(proxy["spec"], {"statefulSet": {"pod": {
+            "imagePullSecrets": [{"name": "harbor-proxy-dockerhub-pull"}],
             "nodeSelector": {"homelab.stuhlmuller.dev/batch-memory": "6gi-plus"},
-            "tailscaleContainer": {"image":
-                f"harbor.stinkyboi.com/mirror/docker.io/tailscale/tailscale@{image['digest']}"}}}})
+            "tailscaleInitContainer": container,
+            "tailscaleContainer": container}}})
         origin = "docker.io/tailscale/tailscale"
         mirror = "harbor.stinkyboi.com/mirror/" + origin
         for repository in (origin, mirror):
             rendered = subprocess.check_output(
                 [*command, "--set-string", f"proxyConfig.image.repository={repository}"], text=True)
-            self.assertIn(f"{mirror}@{image['digest']}", rendered)
+            self.assertIn(proxy_image, rendered)
             self.assertNotIn("/mirror/harbor.", rendered)
         invalid = subprocess.run(
             [*command, "--set-string", "proxyConfig.image.repository=docker.io/other/image"],
