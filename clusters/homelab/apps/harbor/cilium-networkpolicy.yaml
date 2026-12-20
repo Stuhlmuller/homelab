@@ -26,6 +26,12 @@ spec:
             io.cilium.k8s.policy.serviceaccount: harbor-exporter
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: harbor
+            app.kubernetes.io/name: harbor
+            app.kubernetes.io/instance: harbor
+            app.kubernetes.io/component: jobservice
+            io.cilium.k8s.policy.serviceaccount: harbor-jobservice
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: harbor
             app.kubernetes.io/name: harbor-postgres-backup
             io.cilium.k8s.policy.serviceaccount: harbor-postgres-backup
       toPorts:
@@ -510,6 +516,14 @@ spec:
       toPorts:
         - ports:
             - {port: "5000", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: harbor
+            app.kubernetes.io/name: harbor-postgres
+            io.cilium.k8s.policy.serviceaccount: harbor-postgres
+      toPorts:
+        - ports:
+            - {port: "5432", protocol: TCP}
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: harbor
