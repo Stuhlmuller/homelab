@@ -64,13 +64,15 @@ def declared_names(value):
 
 def dns_answer(server, hostname, kind, tcp=False):
     args = ["dig", "@" + server, hostname, kind, "+noall", "+comments", "+answer", "+time=3", "+tries=1"]
-    if tcp:
-        args.append("+tcp")
+    args.extend(["+tcp"] if tcp else ["+notcp", "+ignore"])
     output = run(*args)
     header = re.search(r";; ->>HEADER<<-.*status: ([A-Z]+),", output)
     flags = re.search(r";; flags: ([a-z ]+);", output)
     if not header or not flags:
         raise RuntimeError(f"Malformed DNS response for {hostname} {kind}")
+    response_flags = set(flags.group(1).split())
+    if "tc" in response_flags:
+        raise RuntimeError(f"Truncated DNS response for {hostname} {kind}")
     records = set()
     for line in output.splitlines():
         if not line or line.startswith(";"):
@@ -79,12 +81,44 @@ def dns_answer(server, hostname, kind, tcp=False):
         if len(fields) != 5 or not fields[1].isdigit() or fields[2] != "IN":
             raise RuntimeError(f"Malformed DNS answer for {hostname} {kind}")
         records.add((fields[3], fields[4]))
-    return header.group(1), set(flags.group(1).split()), records
+    return header.group(1), response_flags, records
+
+
+def private_records():
+    traefik = ("traefik", "traefik-private")
+    seerr = ("envoy-gateway-system", "seerr-tailnet")
+    seerr_name = "seerr.stinkyboi.com"
+    publishers = selected_services()
+    if publishers != {traefik, seerr}:
+        raise RuntimeError("Private DNS publishers differ from reviewed Traefik and Seerr Services")
+    records = {}
+    for publisher in sorted(publishers):
+        selected = service(*publisher)
+        names = declared_names(selected)
+        address = published_ip(selected)
+        if address in records.values():
+            raise RuntimeError("Private DNS publishers must have distinct Tailscale addresses")
+        if publisher == seerr:
+            spec = selected["spec"]
+            if (names != [seerr_name] or spec.get("type") != "LoadBalancer"
+                    or spec.get("loadBalancerClass") != "tailscale"
+                    or spec.get("allocateLoadBalancerNodePorts") is not False
+                    or {(port.get("port"), port.get("protocol")) for port in spec.get("ports", [])}
+                    != {(443, "TCP")}):
+                raise RuntimeError("Seerr DNS publisher must be its private HTTPS LoadBalancer")
+            peer = SIGNER.inspect_target(SIGNER.SEERR_TARGET, SIGNER.local_signer())
+            if not peer["signed"] or peer["dns"] != "homelab-seerr." + SIGNER.TAILNET:
+                raise RuntimeError("Seerr DNS publisher must be signed under Tailnet Lock")
+        for name in names:
+            if name in records:
+                raise RuntimeError(f"Duplicate private DNS publisher: {name}")
+            records[name] = address
+    if seerr_name not in records:
+        raise RuntimeError("Missing private DNS publisher for Seerr")
+    return records
 
 
 def verify(server):
-    if selected_services() != {("traefik", "traefik-private")}:
-        raise RuntimeError("Only traefik/traefik-private may publish approved DNS names")
     dns = service("tailnet-dns", "tailnet-dns")
     spec = dns.get("spec", {})
     annotations = dns.get("metadata", {}).get("annotations", {})
@@ -100,15 +134,13 @@ def verify(server):
     if not peer["signed"] or peer["dns"] != "homelab-dns." + SIGNER.TAILNET:
         raise RuntimeError("DNS proxy must be online and signed under Tailnet Lock")
 
-    traefik = service("traefik", "traefik-private")
-    target = published_ip(traefik)
-    names = declared_names(traefik)
-    for name in names:
+    private = private_records()
+    for name, target in private.items():
         query = name.replace("*.", "dns-preflight.", 1)
         for tcp in (False, True):
             status, flags, records = dns_answer(server, query, "A", tcp)
             if status != "NOERROR" or "aa" not in flags or "ra" in flags or records != {("A", target)}:
-                raise RuntimeError(f"Private A answer differs from Traefik or fell through: {query}")
+                raise RuntimeError(f"Private A answer differs from its declared Service or fell through: {query}")
             status, flags, records = dns_answer(server, query, "AAAA", tcp)
             if status != "NOERROR" or "aa" not in flags or "ra" in flags or records:
                 raise RuntimeError(f"Private AAAA must be authoritative NODATA: {query}")
@@ -122,7 +154,7 @@ def verify(server):
             # CoreDNS cache sets AA on hits but preserves RA from recursive forwards.
             if status != public_status or records != public_records or "ra" not in flags:
                 raise RuntimeError(f"Public fallthrough differs from baseline: {name} {kind}")
-    print(f"Verified signed DNS proxy {peer['dns']} at {server}; {len(names)} approved names over UDP/TCP")
+    print(f"Verified signed DNS proxy {peer['dns']} at {server}; {len(private)} approved names over UDP/TCP")
 
 
 def main(argv=None):

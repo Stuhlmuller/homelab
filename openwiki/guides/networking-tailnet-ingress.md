@@ -101,11 +101,12 @@ the annotation through GitOps. Never delete the primary Service to move it.
 ## DNS Model
 
 The separate [tailnet resolver](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/platform/tailnet-dns/README.md)
-watches only the approved `traefik-private` Service. Its
-`coredns.io/hostname` annotation is paired with explicit HTTPS routes in one
-reviewed change. A/AAAA queries for those hosts use the Service's published
-Tailscale IPv4; unrelated names and non-address types, including apex mail
-records, forward to public DNS. Traefik still owns TLS and route restrictions.
+watches Services approved for private DNS. The `traefik-private` Service
+publishes the shared app hostnames. The `seerr-tailnet` Service publishes
+Seerr's existing hostname from its dedicated Tailscale machine. Each
+`coredns.io/hostname` annotation must match an approved HTTPS route. Private
+address queries use the corresponding Service's Tailscale IPv4. Unrelated
+names and record types such as apex MX and TXT forward to public DNS.
 The current ingress is IPv4-only. Keep approved AAAA empty until a reviewed
 network change supports it. The resolver has a distinct Tailscale IP and a
 `homelab-dns` proxy; never use the ingress IP as the nameserver.
@@ -122,9 +123,10 @@ dig @"<DNS_TAILNET_IP>" harbor.stinkyboi.com A +tcp +time=3 +tries=1 +noall +com
 The owner then adds `<DNS_TAILNET_IP>` as one **restricted nameserver for
 `stinkyboi.com`** in Tailscale DNS. Enable **Use with exit node** for clients
 using an exit node. Keep this a restricted nameserver. Current desired state
-lists the approved hostnames and the Enterprise agent wildcard on
-[`traefik-private`](../../clusters/homelab/apps/traefik/values.yaml). The origin
-annotation controls current private answers. The apex uses public DNS.
+lists the shared private hostnames and the Enterprise agent wildcard on
+[`traefik-private`](../../clusters/homelab/apps/traefik/values.yaml) and Seerr's
+hostname on its [Gateway-generated Service](../../clusters/homelab/apps/seerr/gateway.yaml).
+The publisher annotation controls current private answers. The apex uses public DNS.
 The [public app DNS cutover](../runbooks/feature-validation/retire-public-app-dns-validation.md)
 records the earlier fixed retirement inventory and read-only verification.
 Current public-record retirement is limited to read-only preparation and
@@ -206,39 +208,16 @@ name, tag and addresses; require online, unexpired identity. Read-only
 Recheck the Service and peer after queries; changed or missing identity invalidates
 these results. Do not substitute an ingress address for the DNS Service address.
 
-Read the approved names and expected private A address from the live
-`traefik/traefik-private` Service, and compare its annotation/routes with reviewed
-source. The resolver IP is the separate DNS Service's observed tailnet IPv4.
-Replace the placeholder below with that observed address:
+Run the read-only verifier with the observed resolver address:
 
 ```sh
-dns_server="<OBSERVED_DNS_TAILNET_IP>"
-approved_names="$(kubectl -n traefik get service traefik-private -o jsonpath='{.metadata.annotations.coredns\.io/hostname}')" || exit 1
-test -n "$approved_names" || exit 1
-printf '%s\n' "$approved_names" | tr ',' '\n' |
-while IFS= read -r name; do
-  case "$name" in
-    \*.*) name="dns-preflight.${name#*.}" ;;
-  esac
-  for record_type in A AAAA; do
-    dig @"$dns_server" "$name" "$record_type" +notcp +ignore +time=3 +tries=1 +noall +comments +question +answer
-    dig @"$dns_server" "$name" "$record_type" +tcp +time=3 +tries=1 +noall +comments +question +answer
-  done
-done
+python3 -I scripts/tailnet-dns-check.py --server "<OBSERVED_DNS_TAILNET_IP>"
 ```
 
-Each query has one attempt and a three-second timeout. Inspect every response:
-require `NOERROR`, authoritative `aa`, no recursive `ra` or truncation flag, and
-exactly the observed private Traefik IPv4 for A. Current private AAAA responses
-must be authoritative NODATA. Wildcard entries use a concrete child. Empty names,
-query failure, public fallthrough or an unexpected answer fails verification;
-printing output or a successful shell exit alone is not acceptance.
-
-Compare apex MX/TXT and an unrelated public name against an independent public
-resolver using the same timeout/retry bounds and both transports. Require matching
-status and record sets; public forwarding must retain `ra`. Then verify ordinary
-client OS resolution and canonical HTTPS separately. Direct queries do not prove
-client DNS adoption, application authentication or service availability.
+It checks that each private hostname has a single approved publisher and that
+its A record matches that Service over UDP and TCP. It requires authoritative
+AAAA NODATA and compares public fallthrough with an independent resolver.
+Then verify ordinary client DNS and canonical HTTPS separately.
 
 ### Routine route verification
 
@@ -276,6 +255,7 @@ out of client settings until it passes.
 | Surface | HTTPS host | Backbone |
 | --- | --- | --- |
 | Application UIs | Approved `*.stinkyboi.com` application names | Private Traefik and application authentication |
+| Seerr pilot | `seerr.stinkyboi.com` | Dedicated Tailscale machine and Envoy Gateway |
 | OpenClaw Enterprise native Agent | `agent-<32-hex>.agents.oce.stinkyboi.com` | Private Traefik to the Enterprise API, with Agent permissions checked by the application |
 | Legacy OpenClaw | `openclaw.stinkyboi.com` | Retained private route to the suspended legacy Service |
 | CI Kubernetes | `homelab-ci-api.tail67beb.ts.net` | Dedicated authenticated ProxyGroup with scoped CI tags and Kubernetes RBAC |

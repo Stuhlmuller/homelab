@@ -9,7 +9,8 @@ tags: [media, seerr, restore]
 
 Seerr provides media discovery and requests at
 [seerr.stinkyboi.com](https://seerr.stinkyboi.com) from the homelab tailnet.
-Traefik terminates HTTPS and forwards to the `media` namespace. The application
+Seerr’s dedicated Tailscale machine forwards HTTPS to its Envoy Gateway,
+which terminates TLS and routes to `media/seerr:5055`. The application
 pulls the pinned upstream Seerr v3.5.2 image through Harbor's private
 GHCR cache. External Secrets materializes the pull-only credential in
 `media/seerr-harbor-pull` for the application and backup pods.

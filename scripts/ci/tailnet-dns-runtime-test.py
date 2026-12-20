@@ -19,6 +19,8 @@ ROOT = Path(__file__).resolve().parents[2]
 CHART_CHECK = Path(__file__).with_name("tailnet-dns-test.py")
 TRAEFIK_VALUES = ROOT / "clusters/homelab/apps/traefik/values.yaml"
 SIDECAR_IP = "100.101.102.103"
+SEERR_IP = "100.101.102.104"
+SEERR_NAME = "seerr.stinkyboi.com"
 PUBLIC_A = "192.0.2.55"
 PUBLIC_AAAA = "2001:db8::55"
 QTYPES = {"A": 1, "MX": 15, "TXT": 16, "AAAA": 28}
@@ -142,14 +144,21 @@ def fake_objects(state, hostnames):
                      "labels": {"kubernetes.io/service-name": "sidecar"}},
         "addressType": "IPv4", "endpoints": [endpoint], "ports": [],
     }]
-    return ([] if state == "absent-service" else [service], slices)
+    native = {
+        "apiVersion": "v1", "kind": "Service",
+        "metadata": {"name": "seerr-tailnet", "namespace": "envoy-gateway-system", "resourceVersion": "1",
+                     "labels": {"homelab.rst.io/private-dns": "approved"},
+                     "annotations": {"coredns.io/hostname": SEERR_NAME}},
+        "spec": {"type": "LoadBalancer"},
+        "status": {"loadBalancer": {"ingress": [{"ip": SEERR_IP}]}},
+    }
+    return ([] if state == "absent-service" else [service, native], slices)
 
 
 def query(port, name, record_type, *, tcp=False):
     command = ["dig", "@127.0.0.1", "-p", str(port), name, record_type,
                "+time=1", "+tries=1", "+noall", "+comments", "+answer"]
-    if tcp:
-        command.append("+tcp")
+    command.extend(["+tcp"] if tcp else ["+notcp", "+ignore"])
     result = subprocess.run(command, text=True, capture_output=True, timeout=3)
     check(result.returncode == 0, f"DNS query failed: {name} {record_type}: {result.stderr}")
     return result.stdout
@@ -199,9 +208,8 @@ def test_state(state, binary, corefile, hostnames, public_port):
                     pass
                 check(time.monotonic() < deadline, f"resolver did not sync for {state}")
                 time.sleep(0.15)
-            for name in ("mastodon.stinkyboi.com", "stinkyboi.com", "affine.stinkyboi.com",
+            for name in ("mastodon.stinkyboi.com", "affine.stinkyboi.com",
                          "AfFiNe.StInKyBoI.CoM",
-                         "team.cordium.stinkyboi.com",
                          "agent-0123456789abcdef0123456789abcdef.agents.oce.stinkyboi.com"):
                 for record_type in ("A", "AAAA"):
                     for tcp_query in (False, True):
@@ -212,9 +220,21 @@ def test_state(state, binary, corefile, hostnames, public_port):
                             check(SIDECAR_IP in response, f"ready endpoint missing: {name}")
                         else:
                             check(SIDECAR_IP not in response, f"stale endpoint answered: {state} {name}")
+            for tcp_query in (False, True):
+                a = query(dns_port, SEERR_NAME, "A", tcp=tcp_query)
+                aaaa = query(dns_port, SEERR_NAME, "AAAA", tcp=tcp_query)
+                check(SIDECAR_IP not in a and PUBLIC_A not in a and PUBLIC_AAAA not in aaaa,
+                      f"Seerr answer used another publisher or public DNS: {state}")
+                check((SEERR_IP in a) == (state != "absent-service"),
+                      f"Unexpected Seerr LoadBalancer response: {state}")
+                if state != "absent-service":
+                    check("status: NOERROR" in aaaa and "ANSWER: 0" in aaaa,
+                          f"Seerr AAAA must be NODATA: {state}")
             for name, record_type, answer in (
                     ("unrelated.stinkyboi.com", "A", PUBLIC_A),
                     ("unrelated.stinkyboi.com", "AAAA", PUBLIC_AAAA),
+                    ("stinkyboi.com", "A", PUBLIC_A),
+                    ("stinkyboi.com", "AAAA", PUBLIC_AAAA),
                     ("stinkyboi.com", "MX", "mail.example."),
                     ("stinkyboi.com", "TXT", '"public"')):
                 for tcp_query in (False, True):
@@ -238,9 +258,8 @@ def main():
     args = parser.parse_args()
     check(args.resolver_bin.is_file(), "resolver binary is missing")
     hostnames = load_yaml(TRAEFIK_VALUES)["service"]["private"]["annotations"]["coredns.io/hostname"]
-    private_samples = {"mastodon.stinkyboi.com.", "stinkyboi.com.", "affine.stinkyboi.com.",
+    private_samples = {SEERR_NAME + ".", "mastodon.stinkyboi.com.", "affine.stinkyboi.com.",
                        "AfFiNe.StInKyBoI.CoM.",
-                       "team.cordium.stinkyboi.com.",
                        "agent-0123456789abcdef0123456789abcdef.agents.oce.stinkyboi.com."}
     corefile = rendered_corefile()
     with socketserver.ThreadingUDPServer(("127.0.0.1", 0), PublicUDP) as udp:

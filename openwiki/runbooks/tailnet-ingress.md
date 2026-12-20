@@ -113,8 +113,12 @@ curl --fail --show-error --silent --output /dev/null \
 
 Confirm app behavior from an authorized client and confirm denial from a
 client outside the ingress grant. Keep Seerr's existing DNS and Traefik
-route available until the separate DNS cutover passes. Revert that DNS
-change to restore the old target if the new endpoint fails.
+route available through cutover and rollback. The cutover moves only Seerr's
+private DNS publication from Traefik to the generated Tailscale Service.
+Keep both HTTPS endpoints reachable while Argo reconciles the apps. Check
+Seerr's A and AAAA results on both private resolvers over UDP and TCP, then
+verify the normal client's HTTPS response. Revert the DNS change to rehearse
+the old target, verify it, and reapply through the protected path.
 
 ## Existing ingress paths
 

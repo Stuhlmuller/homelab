@@ -417,7 +417,9 @@ seerr_tailnet_proxy if {
 			"type": "LoadBalancer",
 			"loadBalancerClass": "tailscale",
 			"allocateLoadBalancerNodePorts": false,
+			"labels": {"homelab.rst.io/private-dns": "approved"},
 			"annotations": {
+				"coredns.io/hostname": "seerr.stinkyboi.com",
 				"tailscale.com/hostname": "homelab-seerr",
 				"tailscale.com/proxy-class": "harbor-proxy",
 				"tailscale.com/tags": "tag:homelab-ingress",

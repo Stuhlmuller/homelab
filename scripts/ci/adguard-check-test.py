@@ -71,13 +71,13 @@ class DirectCheck(unittest.TestCase):
             return {'ads.example': {'0.0.0.0', '::'}, 'example.com': {'93.184.216.34'},
                     'adguard.stinkyboi.com': {'100.99.0.2'},
                     'client.tail67beb.ts.net': {'100.99.0.7'}}[name]
-        CHECK.client_samples('ads.example', ['adguard.stinkyboi.com'], '100.99.0.2',
+        CHECK.client_samples('ads.example', {'adguard.stinkyboi.com': '100.99.0.2'},
                              'client.tail67beb.ts.net', {'100.99.0.7'}, resolve, lambda: flushes.append(True))
         self.assertEqual(calls.count('ads.example'), 10)
         self.assertEqual(calls.count('example.com'), 10)
         self.assertEqual(len(flushes), 12)
         with self.assertRaises(CHECK.Failure):
-            CHECK.client_samples('ads.example', [], '100.99.0.2', 'client.tail67beb.ts.net', {'100.99.0.7'},
+            CHECK.client_samples('ads.example', {}, 'client.tail67beb.ts.net', {'100.99.0.7'},
                                  lambda _: {'93.184.216.34'}, lambda: None)
 
     def test_admin_requires_authentication_closed_setup_and_private_history(self):
@@ -102,10 +102,7 @@ class DirectCheck(unittest.TestCase):
                     patch.object(CHECK, 'read_password', return_value='fixture1' * 4), \
                     patch.object(CHECK, 'Admin'), patch.object(CHECK, 'verify_admin') as admin, \
                     patch.object(CHECK, 'validate_filter') as filtering, \
-                    patch.object(CHECK.DNS, 'selected_services', return_value={('traefik', 'traefik-private')}), \
-                    patch.object(CHECK.DNS, 'service', return_value={}), \
-                    patch.object(CHECK.DNS, 'declared_names', return_value=['adguard.stinkyboi.com']), \
-                    patch.object(CHECK.DNS, 'published_ip', return_value='100.99.0.2'), \
+                    patch.object(CHECK.DNS, 'private_records', return_value={'adguard.stinkyboi.com': '100.99.0.2', 'seerr.stinkyboi.com': '100.99.0.4'}), \
                     patch.object(CHECK, 'digest', return_value='digest'), \
                     patch.object(CHECK, 'direct_samples') as samples:
                 if after == before:
@@ -130,10 +127,7 @@ class DirectCheck(unittest.TestCase):
                 patch.object(CHECK, 'read_password', return_value='fixture1' * 4), \
                 patch.object(CHECK, 'Admin'), patch.object(CHECK, 'verify_admin'), \
                 patch.object(CHECK, 'validate_filter'), \
-                patch.object(CHECK.DNS, 'selected_services', return_value={('traefik', 'traefik-private')}), \
-                patch.object(CHECK.DNS, 'service', return_value={}), \
-                patch.object(CHECK.DNS, 'declared_names', return_value=['adguard.stinkyboi.com']), \
-                patch.object(CHECK.DNS, 'published_ip', return_value='100.99.0.3'), \
+                patch.object(CHECK.DNS, 'private_records', return_value={'adguard.stinkyboi.com': '100.99.0.3', 'seerr.stinkyboi.com': '100.99.0.4'}), \
                 patch.object(CHECK, 'digest', return_value='digest'), \
                 patch.object(CHECK, 'direct_samples') as samples:
             result = CHECK.verify('100.99.0.1', Path('/unused'), secondary_server='100.99.0.2')
@@ -215,14 +209,14 @@ class DirectCheck(unittest.TestCase):
             if name.endswith('stinkyboi.com'):
                 return 'NOERROR', {('A', '100.99.0.2')} if kind == 'A' else set()
             return 'NOERROR', {(kind, '93.184.216.34' if kind == 'A' else '2606:2800:220:1:248:1893:25c8:1946')}
-        CHECK.direct_samples('100.99.0.1', ['adguard.stinkyboi.com'], '100.99.0.2', 'ads.example', query)
+        CHECK.direct_samples('100.99.0.1', {'adguard.stinkyboi.com': '100.99.0.2'}, 'ads.example', query)
         for tcp in (False, True):
             self.assertEqual(sum(name == 'ads.example' and kind == 'A' and t == tcp for _, name, kind, t in calls), 10)
             self.assertEqual(sum(name == 'example.com' and kind == 'A' and t == tcp for _, name, kind, t in calls), 10)
         def wrong(*args):
             return 'NOERROR', {('A', '1.1.1.1')}
         with self.assertRaises(CHECK.Failure):
-            CHECK.direct_samples('100.99.0.1', [], '100.99.0.2', 'ads.example', wrong)
+            CHECK.direct_samples('100.99.0.1', {}, 'ads.example', wrong)
 
     def test_credentials_require_private_regular_file(self):
         import tempfile
@@ -433,8 +427,7 @@ class DirectCheck(unittest.TestCase):
                   'exit_node_verified': False, 'magic_name': 'client.tail67beb.ts.net',
                   'magic_ips': ['100.99.0.7']}
         peer = {'lock_enabled': False, 'signed': False, 'node_key': 'nodekey:' + 'b' * 64}
-        direct = {'source_revision': 'a' * 40, 'peer': peer, 'private_names': ['adguard.stinkyboi.com'],
-                  'private_ip': '100.99.0.2', 'admin_acceptance': True}
+        direct = {'source_revision': 'a' * 40, 'peer': peer, 'private_records': {'adguard.stinkyboi.com': '100.99.0.2'}, 'admin_acceptance': True}
         desired = {'magic_dns': True, 'override_local_dns': True,
                    'nameservers': [{'address': '100.99.0.1', 'use_with_exit_node': True}]}
         for case in ('valid', 'wrong-policy', 'changed-client', 'changed-mode', 'samples-fail'):
@@ -449,6 +442,7 @@ class DirectCheck(unittest.TestCase):
                     patch.object(CHECK.importlib.util, 'spec_from_file_location', return_value=SimpleNamespace(loader=Mock())), \
                     patch.object(CHECK.importlib.util, 'module_from_spec', return_value=control), \
                     patch.object(CHECK, 'client_samples', side_effect=CHECK.Failure('sample failed') if case == 'samples-fail' else None) as samples, \
+                    patch.object(CHECK.DNS, 'private_records', return_value=direct['private_records']), \
                     patch.object(CHECK, 'snapshot', return_value=fresh):
                 if case == 'valid':
                     result = CHECK.verify_client('100.99.0.1', Path('/unused'))
@@ -457,7 +451,7 @@ class DirectCheck(unittest.TestCase):
                     self.assertEqual(result['peer'], peer)
                     self.assertEqual(inspect.call_count, 2)
                     self.assertEqual(reader.read.call_count, 2)
-                    samples.assert_called_once_with('doubleclick.net', direct['private_names'], direct['private_ip'],
+                    samples.assert_called_once_with('doubleclick.net', direct['private_records'],
                                                     client['magic_name'], client['magic_ips'])
                 else:
                     with self.assertRaises(CHECK.Failure):

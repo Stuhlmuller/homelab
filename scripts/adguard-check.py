@@ -437,11 +437,12 @@ def validate_filter(status, filters, match):
 def dns_answer(server, name, kind, tcp=False, port=53):
     require(type(port) is int and 1 <= port <= 65535, "Invalid DNS port")
     args = ['dig', '@' + server, '-p', str(port), name, kind, '+noall', '+comments', '+answer', '+time=3', '+tries=1']
-    if tcp:
-        args.append('+tcp')
+    args.extend(['+tcp'] if tcp else ['+notcp', '+ignore'])
     output = run(args, timeout=3)
     header = re.search(r';; ->>HEADER<<-.*status: ([A-Z]+),', output)
-    require(header is not None, 'Malformed direct DNS response')
+    flags = re.search(r';; flags: ([a-z ]+);', output)
+    require(header is not None and flags is not None, 'Malformed direct DNS response')
+    require('tc' not in flags[1].split(), 'Truncated direct DNS response')
     records = set()
     for line in output.splitlines():
         if not line or line.startswith(';'):
@@ -452,7 +453,7 @@ def dns_answer(server, name, kind, tcp=False, port=53):
     return header[1], records
 
 
-def direct_samples(server, names, private_ip, blocked, query=dns_answer):
+def direct_samples(server, private_records, blocked, query=dns_answer):
     for tcp in (False, True):
         for _ in range(10):
             require(query(server, blocked, 'A', tcp) == ('NOERROR', {('A', '0.0.0.0')}), 'Blocked A sample failed')
@@ -466,7 +467,7 @@ def direct_samples(server, names, private_ip, blocked, query=dns_answer):
         require(status == 'NOERROR' and bool(addresses)
                 and all(ipaddress.ip_address(v).is_global for v in addresses), 'Permitted AAAA sample failed')
         require(query(server, 'adguard-acceptance.invalid', 'A', tcp) == ('NXDOMAIN', set()), 'NXDOMAIN sample failed')
-        for name in names:
+        for name, private_ip in private_records.items():
             name = name.replace('*.', 'adguard-preflight.', 1)
             require(query(server, name, 'A', tcp) == ('NOERROR', {('A', private_ip)}), 'Private A answer differs')
             require(query(server, name, 'AAAA', tcp) == ('NOERROR', set()), 'Private AAAA must be NODATA')
@@ -485,19 +486,17 @@ def verify(server, password_file, blocked='doubleclick.net', secondary_server=No
     for kind in ('A', 'AAAA'):
         match = api.get('filtering/check_host?' + urllib.parse.urlencode({'name': blocked, 'qtype': kind}))
         validate_filter(api.get('status'), filters, match)
-    require(DNS.selected_services() == {('traefik', 'traefik-private')}, 'Private DNS inventory differs')
-    traefik = DNS.service('traefik', 'traefik-private')
-    names, private_ip = DNS.declared_names(traefik), DNS.published_ip(traefik)
-    direct_samples(server, names, private_ip, blocked)
+    private_records = DNS.private_records()
+    direct_samples(server, private_records, blocked)
     if secondary_server is not None:
-        direct_samples(secondary_server, names, private_ip, blocked)
+        direct_samples(secondary_server, private_records, blocked)
     after = snapshot(server) if secondary_server is None else snapshot(server, secondary_server)
-    require(after == before,
+    require(after == before and DNS.private_records() == private_records,
             'Source, configuration or endpoint changed during direct acceptance')
     require(time.monotonic() - start <= 300, 'Direct acceptance exceeded its validity window')
     return {**before, 'mode': 'direct', 'started_at': utc,
             'completed_at': datetime.now(timezone.utc).isoformat(), 'blocked_name': blocked,
-            'filter_digest': digest(filters), 'private_names': names, 'private_ip': private_ip,
+            'filter_digest': digest(filters), 'private_records': private_records,
             'sample_count_per_transport': 10, 'client_acceptance': False, 'admin_acceptance': True}
 
 
@@ -560,7 +559,7 @@ def system_resolve(name):
     return set(json.loads(run([sys.executable, '-I', '-c', code, name], timeout=3)))
 
 
-def client_samples(blocked, names, private_ip, magic_name, magic_ips, resolve=system_resolve, flush=flush_system_cache):
+def client_samples(blocked, private_records, magic_name, magic_ips, resolve=system_resolve, flush=flush_system_cache):
     for _ in range(10):
         flush()
         answers = resolve(blocked)
@@ -568,7 +567,7 @@ def client_samples(blocked, names, private_ip, magic_name, magic_ips, resolve=sy
         answers = resolve('example.com')
         require(bool(answers) and all(ipaddress.ip_address(v).is_global for v in answers),
                 'System resolver did not resolve the permitted domain')
-    for name in names:
+    for name, private_ip in private_records.items():
         flush()
         require(resolve(name.replace('*.', 'adguard-client.', 1)) == {private_ip}, 'System resolver private-name answer differs')
     flush()
@@ -613,10 +612,11 @@ def verify_client(server, password_file, blocked='doubleclick.net', secondary_se
     validate_global_nameservers(desired, server, secondary_server)
     require(reader.read() == desired, 'Client acceptance requires the exact active reviewed AdGuard DNS policy')
     started = datetime.now(timezone.utc).isoformat()
-    client_samples(blocked, direct['private_names'], direct['private_ip'], initial['magic_name'], initial['magic_ips'])
+    client_samples(blocked, direct['private_records'], initial['magic_name'], initial['magic_ips'])
     require(inspect_client() == initial and reader.read() == desired, 'Client or DNS policy changed during system-resolver acceptance')
     fresh = snapshot(server) if secondary_server is None else snapshot(server, secondary_server)
-    require(all(fresh[k] == direct[k] for k in fresh), 'Source or endpoint changed during client acceptance')
+    require(all(fresh[k] == direct[k] for k in fresh) and DNS.private_records() == direct['private_records'],
+            'Source or endpoint changed during client acceptance')
     result = {**direct, 'mode': 'client', 'client_acceptance': True,
             'system_sample_count_per_name': 10,
             'started_at': started, 'completed_at': datetime.now(timezone.utc).isoformat(),

@@ -14,6 +14,8 @@ CHECK = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(CHECK)
 INVENTORY = json.loads((ROOT / "scripts/config/tailscale-private-dns.json").read_text())
 NAMES = [name for name in INVENTORY["hostnames"] if name not in INVENTORY["retired_private_hostnames"]]
+SEERR = "100.99.16.77"
+SEERR_NAME = "seerr.stinkyboi.com"
 PRIVATE_PROBE = next(name for name in NAMES if not name.startswith("*."))
 AGENT_WILDCARD = "*.agents.oce.stinkyboi.com"
 SERVER = "100.99.16.75"
@@ -32,6 +34,11 @@ def services():
             "annotations": {"coredns.io/hostname": ",".join(NAMES)}},
             "status": {"loadBalancer": {"ingress": [
                 {"hostname": "homelab-ingress.tail67beb.ts.net"}, {"ip": TRAEFIK}]}}},
+        "seerr-tailnet": {"metadata": {"labels": {"homelab.rst.io/private-dns": "approved"},
+            "annotations": {"coredns.io/hostname": SEERR_NAME}},
+            "spec": {"type": "LoadBalancer", "loadBalancerClass": "tailscale",
+                "allocateLoadBalancerNodePorts": False, "ports": [{"port": 443, "protocol": "TCP"}]},
+            "status": {"loadBalancer": {"ingress": [{"ip": SEERR}]}}},
     }
 
 
@@ -42,7 +49,16 @@ def answer(server, hostname, kind, tcp=False):
         return "NOERROR", {"qr", "ra"}, {(kind, "public-record")}
     if kind == "AAAA":
         return "NOERROR", {"qr", "aa"}, set()
-    return "NOERROR", {"qr", "aa"}, {("A", TRAEFIK)}
+    return "NOERROR", {"qr", "aa"}, {("A", SEERR if hostname == SEERR_NAME else TRAEFIK)}
+
+
+class DnsTransport(unittest.TestCase):
+    def test_udp_does_not_fall_back_to_tcp_on_truncation(self):
+        truncated = ";; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 42\n;; flags: qr tc aa; QUERY: 1"
+        with patch.object(CHECK, "run", return_value=truncated) as query:
+            with self.assertRaisesRegex(RuntimeError, "Truncated DNS response"):
+                CHECK.dns_answer(SERVER, SEERR_NAME, "A")
+        self.assertEqual(query.call_args.args[-2:], ("+notcp", "+ignore"))
 
 
 class DirectDnsCheck(unittest.TestCase):
@@ -50,10 +66,10 @@ class DirectDnsCheck(unittest.TestCase):
         self.services = services()
         self.patches = [
             patch.object(CHECK, "service", side_effect=lambda _, name: self.services[name]),
-            patch.object(CHECK, "selected_services", return_value={("traefik", "traefik-private")}),
+            patch.object(CHECK, "selected_services", return_value={("traefik", "traefik-private"), ("envoy-gateway-system", "seerr-tailnet")}),
             patch.object(CHECK.SIGNER, "local_signer", return_value={}),
-            patch.object(CHECK.SIGNER, "inspect_target", return_value={
-                "signed": True, "dns": "homelab-dns.tail67beb.ts.net"}),
+            patch.object(CHECK.SIGNER, "inspect_target", side_effect=lambda target, _: {
+                "signed": True, "dns": target[3] + ".tail67beb.ts.net"}),
             patch.object(CHECK, "dns_answer", side_effect=answer),
         ]
         for item in self.patches:
@@ -63,10 +79,10 @@ class DirectDnsCheck(unittest.TestCase):
     def test_checks_all_names_and_both_transports(self):
         with redirect_stdout(io.StringIO()) as output:
             CHECK.verify(SERVER)
-        self.assertIn(f"{len(NAMES)} approved names", output.getvalue())
-        self.assertEqual(CHECK.SIGNER.inspect_target.call_args.args[0],
-                         ("tailnet-dns", "svc", "tailnet-dns", "homelab-dns", "tag:homelab-ingress"))
-        for name in NAMES:
+        self.assertIn(f"{len(NAMES) + 1} approved names", output.getvalue())
+        CHECK.SIGNER.inspect_target.assert_any_call(CHECK.SIGNER.DNS_TARGET, {})
+        CHECK.SIGNER.inspect_target.assert_any_call(CHECK.SIGNER.SEERR_TARGET, {})
+        for name in [*NAMES, SEERR_NAME]:
             query = name.replace("*.", "dns-preflight.", 1)
             for kind in ("A", "AAAA"):
                 for tcp in (False, True):
@@ -90,14 +106,34 @@ class DirectDnsCheck(unittest.TestCase):
 
     def test_wrong_service_or_peer_identity_fails_before_dns(self):
         CHECK.selected_services.return_value.add(("another", "service"))
-        with self.assertRaisesRegex(RuntimeError, "Only traefik"):
+        with self.assertRaisesRegex(RuntimeError, "Private DNS publishers differ"):
             CHECK.verify(SERVER)
-        CHECK.selected_services.return_value = {("traefik", "traefik-private")}
+        CHECK.selected_services.return_value.remove(("another", "service"))
         with self.assertRaisesRegex(RuntimeError, "differs"):
             CHECK.verify("100.99.16.76")
-        CHECK.SIGNER.inspect_target.return_value["signed"] = False
+        CHECK.SIGNER.inspect_target.side_effect = lambda *_: {"signed": False}
         with self.assertRaisesRegex(RuntimeError, "signed"):
             CHECK.verify(SERVER)
+
+    def test_legacy_publisher_does_not_pass_seerr_cutover_verification(self):
+        CHECK.selected_services.return_value.remove(("envoy-gateway-system", "seerr-tailnet"))
+        with self.assertRaisesRegex(RuntimeError, "Private DNS publishers differ"):
+            CHECK.verify(SERVER)
+
+    def test_dedicated_service_publishes_only_seerr(self):
+        annotations = self.services["traefik-private"]["metadata"]["annotations"]
+        annotations["coredns.io/hostname"] += "," + SEERR_NAME
+        with self.assertRaisesRegex(RuntimeError, "Duplicate private DNS publisher"):
+            CHECK.verify(SERVER)
+        annotations["coredns.io/hostname"] = ",".join(NAMES)
+        CHECK.dns_answer.side_effect = lambda server, hostname, kind, tcp=False: (
+            ("NOERROR", {"qr", "aa"}, {("A", TRAEFIK)})
+            if server == SERVER and hostname == SEERR_NAME and kind == "A"
+            else answer(server, hostname, kind, tcp))
+        with self.assertRaisesRegex(RuntimeError, SEERR_NAME):
+            CHECK.verify(SERVER)
+        CHECK.dns_answer.side_effect = answer
+        CHECK.verify(SERVER)
 
     def test_public_fallthrough_cannot_pass_private_answer(self):
         for cached in (False, True):
