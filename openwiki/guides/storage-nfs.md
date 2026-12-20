@@ -654,6 +654,18 @@ verifying the first backup.
    Reuse the same evidence for normal process restarts. Generate a new transfer
    ID for any offline load or replay. These records bind the authorized load
    and do not establish writer fencing or detect an exact replay of that load.
+
+   Deluge can stop after moving `torrents.state` or `torrents.fastresume` to
+   `.bak` and before promoting its exact `.tmp` file. For the writer only,
+   the read-only init guard permits a missing primary when both regular
+   files remain. Before any startup writes, the pinned runtime validates both
+   selected data files and all torrent metadata. It restores a missing
+   primary from the matching `.bak`. It never adopts `.tmp` or replaces an
+   existing primary. The writer retains separate, synced copies of both
+   files under `state/.rename-recovery-*` and publishes each missing primary
+   atomically on the same mount. This step requires hard-link creation and
+   directory sync on the target. Unrecognized or unsafe state keeps startup
+   held. The backup reader still requires both primary files.
 6. Release the single writer first. Verify VPN, UI, RPC, all catalog metadata,
    fast-resume and bounded payload integrity. Confirm the backup container
    mounts `active` read-only and uses the same archive claim. Verify a fresh

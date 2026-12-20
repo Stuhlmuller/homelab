@@ -2,11 +2,16 @@
 """Recover Deluge's torrent catalog from intact metadata and fast-resume data."""
 
 import datetime
+import io
 import lzma
 import os
 import pickle
+import re
 import shutil
+import stat
+import sys
 import tarfile
+import tempfile
 from pathlib import Path, PurePosixPath
 
 import libtorrent as lt
@@ -184,6 +189,140 @@ def rebuild_catalog(torrent_files):
     return state, resume_data
 
 
+
+class PortableCatalogUnpickler(pickle.Unpickler):
+    def find_class(self, module, name):
+        if module == "deluge.core.torrentmanager":
+            if name == "TorrentManagerState":
+                return TorrentManagerState
+            if name == "TorrentState":
+                return TorrentState
+        raise pickle.UnpicklingError("unexpected object type in portable torrent catalog")
+
+
+def read_regular(path, *, allow_empty=False):
+    fd = os.open(str(path), os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as source:
+        info = os.fstat(source.fileno())
+        if not stat.S_ISREG(info.st_mode) or (not allow_empty and info.st_size == 0):
+            raise ValueError("{} is not a complete regular file".format(path.name))
+        return source.read(), info
+
+
+def is_regular_if_present(path):
+    try:
+        mode = path.lstat().st_mode
+    except FileNotFoundError:
+        return False
+    if not stat.S_ISREG(mode):
+        raise ValueError("{} is not a regular file".format(path.name))
+    return True
+
+
+def validate_portable_state(catalog, fastresume, torrent_ids):
+    serialized = io.BytesIO(catalog)
+    state = PortableCatalogUnpickler(serialized).load()
+    if (type(state) is not TorrentManagerState or type(state.torrents) is not list
+            or serialized.read(1)):
+        raise ValueError("invalid portable torrent catalog")
+    ids = []
+    for torrent in state.torrents:
+        if (type(torrent) is not TorrentState or not isinstance(torrent.torrent_id, str)
+                or torrent.torrent_id not in torrent_ids):
+            raise ValueError("invalid portable torrent catalog entry")
+        validated_download_path(torrent.save_path)
+        ids.append(torrent.torrent_id)
+    if len(ids) != len(torrent_ids) or set(ids) != torrent_ids:
+        raise ValueError("portable torrent catalog does not match the torrent metadata")
+
+    resume = lt.bdecode(fastresume)
+    if (not isinstance(resume, dict) or lt.bencode(resume) != fastresume
+            or set(resume) != {torrent_id.encode("ascii") for torrent_id in torrent_ids}):
+        raise ValueError("portable fast-resume index does not match the torrent metadata")
+    for key, value in resume.items():
+        if not isinstance(value, bytes):
+            raise ValueError("invalid portable fast-resume entry")
+        entry = lt.bdecode(value)
+        if (not isinstance(entry, dict) or lt.bencode(entry) != value
+                or entry.get(b"info-hash") != bytes.fromhex(key.decode("ascii"))):
+            raise ValueError("portable fast-resume entry has an invalid info hash")
+        validated_download_path(entry.get(b"save_path"))
+
+
+def sync_directory(directory):
+    fd = os.open(str(directory), os.O_DIRECTORY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def write_snapshot(path, snapshot):
+    contents, original = snapshot
+    with path.open("xb") as output:
+        staged = os.fstat(output.fileno())
+        if (staged.st_uid, staged.st_gid) != (original.st_uid, original.st_gid):
+            raise ValueError("cannot preserve Deluge state file ownership")
+        output.write(contents)
+        os.fchmod(output.fileno(), stat.S_IMODE(original.st_mode))
+        output.flush()
+        os.fsync(output.fileno())
+
+
+def recover_portable_writer():
+    if STATE_DIR.is_symlink() or not STATE_DIR.is_dir():
+        raise ValueError("unsafe portable Deluge state directory")
+
+    torrent_ids = set()
+    for path in sorted(STATE_DIR.glob("*.torrent")):
+        metadata, _ = read_regular(path)
+        if (not re.fullmatch(r"[0-9a-f]{40}", path.stem)
+                or str(lt.torrent_info(lt.bdecode(metadata)).info_hash()) != path.stem):
+            raise ValueError("torrent metadata does not match its filename")
+        torrent_ids.add(path.stem)
+
+    selected = []
+    recoveries = []
+    for primary in (CATALOG, FASTRESUME):
+        primary_present = is_regular_if_present(primary)
+        backup = primary.with_suffix(primary.suffix + ".bak")
+        interrupted = primary.with_suffix(primary.suffix + ".tmp")
+        backup_present = is_regular_if_present(backup)
+        interrupted_present = is_regular_if_present(interrupted)
+        if primary_present:
+            selected.append(read_regular(primary)[0])
+            continue
+        if not backup_present or not interrupted_present:
+            raise ValueError("missing Deluge primary without interrupted-save evidence")
+        snapshot = read_regular(backup)
+        selected.append(snapshot[0])
+        recoveries.append((primary, backup.name, snapshot, interrupted.name,
+                           read_regular(interrupted, allow_empty=True)))
+
+    validate_portable_state(*selected, torrent_ids)
+    if not recoveries:
+        return
+
+    # Deluge can overwrite its package .bak and .tmp on the next save. Preserve
+    # independent copies and stage each new primary before publishing any.
+    evidence = Path(tempfile.mkdtemp(prefix=".rename-recovery-", dir=str(STATE_DIR)))
+    for primary, backup_name, snapshot, interrupted_name, pending in recoveries:
+        write_snapshot(evidence / backup_name, snapshot)
+        write_snapshot(evidence / interrupted_name, pending)
+        write_snapshot(evidence / (primary.name + ".publish"), snapshot)
+    sync_directory(evidence)
+    sync_directory(STATE_DIR)
+
+    for primary, _, _, _, _ in recoveries:
+        # A hard link is atomic and fails if a primary appeared. No fixed
+        # staging pathname is reopened, and no existing file is replaced.
+        staged = evidence / (primary.name + ".publish")
+        os.link(str(staged), str(primary), follow_symlinks=False)
+        sync_directory(STATE_DIR)
+        staged.unlink()
+        sync_directory(evidence)
+        print("Restored {} from its verified interrupted-save backup".format(primary.name))
+
 def main():
     current = inspect_catalog(CATALOG)
     if current is not None and current.torrents:
@@ -212,4 +351,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] == ["--portable-writer"]:
+        recover_portable_writer()
+    elif len(sys.argv) == 1:
+        main()
+    else:
+        raise SystemExit("unknown Deluge catalog recovery mode")

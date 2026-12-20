@@ -314,7 +314,7 @@ yq -o=json clusters/homelab/apps/deluge/values.yaml |
     .controllers.deluge.replicas == 0 and
     .controllers.deluge.strategy == "Recreate" and
     .controllers.deluge.initContainers["config-verified"].command ==
-      ["/bin/sh", "/validation/verify-qnap-config.sh"] and
+      ["/bin/sh", "/validation/verify-qnap-config.sh", "--writer"] and
     .persistence.config.existingClaim == "deluge-config-nfs41" and
     .persistence.config.advancedMounts.deluge["config-verified"] ==
       [{"path": "/target", "readOnly": true}] and

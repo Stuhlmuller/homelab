@@ -28,7 +28,7 @@ controllers:
         image:
           repository: harbor.stinkyboi.com/proxy-dockerhub/library/busybox
           tag: 1.38.0@sha256:fd7dc98638c8e305f4dc34e979f1c0fdfdcaeb0fbf8fcff77ae834b6da3d7e6e
-        command: [/bin/sh, /validation/verify-qnap-config.sh]
+        command: [/bin/sh, /validation/verify-qnap-config.sh, --writer]
         resources:
           requests:
             cpu: 10m
@@ -171,6 +171,8 @@ controllers:
               exit 1
             fi
 
+            python3 -B /scripts/recover-torrent-catalog.py --portable-writer
+
             validate_session_states() {
               timeout 15s python3 - "$@" <<'PY'
             import libtorrent as lt, sys
@@ -229,7 +231,6 @@ controllers:
               fi
             fi
 
-            python3 /scripts/recover-torrent-catalog.py
             normalize_web_daemon_host
             rm -f /etc/cont-init.d/30-config
             exec /init

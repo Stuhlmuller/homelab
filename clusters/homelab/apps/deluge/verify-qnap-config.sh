@@ -7,6 +7,12 @@ fail() {
   exit 1
 }
 
+case "${1:-}:$#" in
+  :0) writer=false ;;
+  --writer:1) writer=true ;;
+  *) fail 'invalid validation mode' ;;
+esac
+
 target=/target
 expected=/run/deluge-transfer/expected
 config="$target/active"
@@ -50,10 +56,25 @@ pvc_uid="$(awk -v target="$target" '
   [ -d "$config/state" ] && [ ! -L "$config/state" ] ||
   fail 'active configuration or state directory is missing or unsafe'
 
-for name in core.conf auth state/torrents.state state/torrents.fastresume; do
+for name in core.conf auth; do
   file="$config/$name"
   [ -f "$file" ] && [ ! -L "$file" ] && [ -s "$file" ] && [ -r "$file" ] ||
     fail 'required configuration or torrent state is missing or unsafe'
+done
+
+for name in torrents.state torrents.fastresume; do
+  primary="$config/state/$name"
+  [ ! -L "$primary" ] || fail 'required torrent state is missing or unsafe'
+  if [ "$writer" = true ] && [ ! -e "$primary" ]; then
+    backup="$primary.bak"
+    interrupted="$primary.tmp"
+    [ -f "$backup" ] && [ ! -L "$backup" ] && [ -s "$backup" ] && [ -r "$backup" ] &&
+      [ -f "$interrupted" ] && [ ! -L "$interrupted" ] && [ -r "$interrupted" ] ||
+      fail 'missing torrent state has no safe interrupted-save evidence'
+  else
+    [ -f "$primary" ] && [ -s "$primary" ] && [ -r "$primary" ] ||
+      fail 'required torrent state is missing or unsafe'
+  fi
 done
 
 for file in "$config/session.state" "$config/session.state.bak"; do

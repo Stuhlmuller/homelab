@@ -20,6 +20,19 @@ REQUIRED = ("core.conf", "auth", "state/torrents.state", "state/torrents.fastres
 
 
 class OfflineShutdown(unittest.TestCase):
+    def test_writer_recovers_before_startup_can_change_state(self):
+        controller = json.loads(subprocess.check_output([
+            "yq", "-o=json", ".controllers.deluge", APP / "values.yaml"
+        ]))
+        command = controller["initContainers"]["config-verified"]["command"]
+        self.assertEqual(command, ["/bin/sh", "/validation/verify-qnap-config.sh", "--writer"])
+        script = controller["containers"]["app"]["command"][2]
+        recover = "python3 -B /scripts/recover-torrent-catalog.py --portable-writer"
+        self.assertEqual(script.count(recover), 1)
+        self.assertLess(script.index(recover), script.index('cp -a "$backup" "$state"'))
+        self.assertLess(script.index(recover), script.index("normalize_web_daemon_host"))
+        self.assertLess(script.index(recover), script.index("exec /init"))
+
     def test_reports_failed_stops_and_always_attempts_daemon(self):
         controller = json.loads(subprocess.check_output([
             "yq", "-o=json", ".controllers.deluge", APP / "values.yaml"
@@ -86,11 +99,12 @@ class PortableConfigGuard(unittest.TestCase):
                        .replace("/proc/mounts", str(self.mounts))
                        .replace("/run/deluge-transfer/expected", str(self.expected)))
 
-    def verify(self):
-        return subprocess.run(["/bin/sh", "-ec", self.script], capture_output=True, text=True, timeout=5)
+    def verify(self, *mode):
+        return subprocess.run(["/bin/sh", "-ec", self.script, "config-guard", *mode],
+                              capture_output=True, text=True, timeout=5)
 
-    def rejects(self, reason):
-        result = self.verify()
+    def rejects(self, reason, *mode):
+        result = self.verify(*mode)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn(reason, result.stderr)
 
@@ -113,6 +127,25 @@ class PortableConfigGuard(unittest.TestCase):
         state.rename(self.active / "linked-state")
         state.symlink_to(self.active / "linked-state", target_is_directory=True)
         self.rejects("state directory is missing or unsafe")
+
+    def test_only_writer_accepts_read_only_interrupted_save_evidence(self):
+        for name in ("torrents.state", "torrents.fastresume"):
+            with self.subTest(name=name):
+                primary = self.active / "state" / name
+                backup = primary.rename(primary.with_suffix(primary.suffix + ".bak"))
+                interrupted = primary.with_suffix(primary.suffix + ".tmp")
+                self.rejects("no safe interrupted-save evidence", "--writer")
+                interrupted.symlink_to(backup)
+                self.rejects("no safe interrupted-save evidence", "--writer")
+                interrupted.unlink()
+                interrupted.write_bytes(b"")
+                result = self.verify("--writer")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.rejects("torrent state is missing")
+                self.assertFalse(primary.exists())
+                self.assertEqual(interrupted.read_bytes(), b"")
+                self.assertEqual(backup.read_bytes(), b"fixture\n")
+                backup.rename(primary)
 
     def test_missing_session_refuses_bootstrap(self):
         (self.active / "session.state").unlink()
