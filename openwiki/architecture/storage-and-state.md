@@ -396,6 +396,24 @@ failure.
 
 `platform-storage` owns the parent Argo CD Application, and the child
 `nfs-subdir-external-provisioner` Application owns the StorageClass.
+The [storage access policies](../../clusters/homelab/platform/storage/access.yaml)
+default both storage namespaces to no network access. Both use ambient
+enrollment, strict mTLS and an inbound deny because neither serves clients.
+The controller grants below remain identity-specific. The QNAP probes and
+local-path helpers have no network grants. Their file operations use node
+mounts.
+
+For a live rollout, hold automatic sync on `platform-storage` before merging.
+Check that only the intended controller is running in the target namespace.
+Wait for active probes or helpers to finish. Sync only that namespace's
+three policies, then its Namespace label. Confirm the same running controller
+is enrolled, its API connection works and its Cilium policy is enforced
+before repeating in the other namespace. Verify the next scheduled QNAP
+reader and writer both complete. Restore automatic sync only after reviewing
+all remaining differences. To roll back, revert the affected enrollment
+label through a protected change, verify controller health, then revert its
+mesh policies. Keep the controller allowlists and retained claims in place.
+
 The [provisioner policies](../../clusters/homelab/platform/storage/provisioner-networkpolicy.yaml)
 close ingress and egress. Only the controller account with both chart labels
 gets a grant to the translated Kubernetes API on TCP 6443. The node mounts

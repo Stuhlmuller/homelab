@@ -2149,6 +2149,32 @@ class PeerTests(unittest.TestCase):
                 ])
                 self.assertEqual(ingress["toPorts"], [{"ports": [{"port": "15008", "protocol": "TCP"}]}])
 
+    def test_storage_mesh_denies_inbound_and_preserves_only_controller_egress(self):
+        platform = ROOT / "clusters/homelab/platform/storage"
+        rendered = subprocess.check_output(["kubectl", "kustomize", str(platform)])
+        resources = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+        for ns, controller in (("storage", "nfs-subdir-external-provisioner"),
+                               ("cordium-storage", "cordium-local-path-provisioner")):
+            with self.subTest(namespace=ns):
+                namespace, = [obj for obj in resources if obj["kind"] == "Namespace"
+                              and obj["metadata"]["name"] == ns]
+                self.assertEqual(namespace["metadata"]["labels"]["istio.io/dataplane-mode"], "ambient")
+                scoped = [obj for obj in resources if obj["metadata"].get("namespace") == ns]
+                for kind, spec in (
+                    ("PeerAuthentication", {"mtls": {"mode": "STRICT"}}),
+                    ("AuthorizationPolicy", {"action": "DENY", "rules": [{}]}),
+                ):
+                    self.assertEqual([obj["spec"] for obj in scoped if obj["kind"] == kind], [spec])
+                policies = [obj["spec"] for obj in scoped if obj["kind"] == "NetworkPolicy"]
+                self.assertIn({"podSelector": {}, "policyTypes": ["Ingress", "Egress"]}, policies)
+                self.assertFalse(any(p.get("ingress") or p.get("egress") for p in policies))
+                grant, = [obj["spec"] for obj in scoped if obj["kind"] == "CiliumNetworkPolicy"]
+                labels = grant["endpointSelector"]["matchLabels"]
+                self.assertEqual(labels["io.cilium.k8s.policy.serviceaccount"], controller)
+                self.assertNotIn("ingress", grant)
+                self.assertEqual(grant["egress"], [{"toEntities": ["kube-apiserver"],
+                                 "toPorts": [{"ports": [{"port": "6443", "protocol": "TCP"}]}]}])
+
     def test_nfs_provisioner_uses_only_the_translated_api(self):
         platform = ROOT / "clusters/homelab/platform/storage"
         rendered = subprocess.check_output(["kubectl", "kustomize", str(platform)])

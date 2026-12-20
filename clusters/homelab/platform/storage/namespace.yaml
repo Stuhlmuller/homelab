@@ -5,6 +5,7 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "-2"
   labels:
+    istio.io/dataplane-mode: ambient
     app.kubernetes.io/name: storage
     app.kubernetes.io/part-of: homelab
     pod-security.kubernetes.io/enforce: baseline
