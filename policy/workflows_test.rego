@@ -1411,3 +1411,17 @@ test_rejects_tailnet_enrollment_outside_exact_reviewed_workflow if {
 		"Tailnet workflow access requires an exact reviewed workflow contract" in deny with input as candidate
 	}
 }
+
+test_staged_plan_forbids_replay if {
+	not staged_replay("plan", [{"run": "terragrunt run -- apply"}], 0)
+	staged_replay("plan", [{"run": "terragrunt run -- plan"}], 0)
+}
+
+test_staged_apply_requires_single_saved_replay_after_scan if {
+	write := {"run": "terragrunt run --out-dir \"$RUNNER_TEMP/plan.out\" -- apply"}
+	scan := {"run": "checkov"}
+	staged_replay("apply", [scan, write], 0)
+	not staged_replay("apply", [write, scan], 1)
+	not staged_replay("apply", [scan, write, write], 0)
+	not staged_replay("apply", [scan, {"run": "terragrunt run -- apply"}], 0)
+}

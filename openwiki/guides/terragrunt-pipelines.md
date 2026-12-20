@@ -135,7 +135,11 @@ evaluate those JSON files. Conftest loads the existing plan rules and
 candidate rules for malformed plans, destructive actions, imports and moves.
 Checkov runs only its `terraform_plan` framework. Neither scanner receives
 source trees, state, supplemental data or backend credentials as input.
-Keep diagnostics private because even sensitive values appear in JSON.
+Keep raw provider output private because even sensitive values appear in
+JSON. Public logs show stack generation, proxy setup, Conftest findings,
+Checkov summaries and failed check IDs. Terragrunt's JSON run report
+supplies unit names, commands, results and timestamps even after a failed
+run if it produced a report. Cleanup removes the private logs with the plans.
 
 Conftest also checks the encrypted OpenTofu envelope directly with its JSON
 parser and the [encryption rule](../../.github/workflows/templates/plan-policy/encrypted.rego).
@@ -186,7 +190,8 @@ The GitHub token reads run and revision metadata. No new secrets are needed.
 
 Run these checks from the repo root. Both workflow files should pass only
 in the inactive directory. The [workflow policy](../../policy/workflows.rego)
-pins their content and directory independently of the active files.
+checks the inactive directory, trigger, environment, OIDC scope, actions
+and scanner order. The active workflow contracts remain separate.
 
 ```sh
 actionlint .github/workflows/templates/*.yml

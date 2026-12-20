@@ -1284,26 +1284,95 @@ deny contains "Tailnet workflow access requires an exact reviewed workflow contr
 	not approved_tailnet_harbor_publishers
 }
 
-# Review candidates only at their inactive paths. Promotion requires a new
-# review of the live contract even when the YAML is byte-for-byte identical.
-staged_terragrunt_workflow if {
-	endswith(data.conftest.file.dir, "/.github/workflows/templates")
-	expected := {
-		"terragrunt-plan.yml": "f3f536a497480ab076bc0ad13d41d7b4c74c654a2a5cd2b42c8a0484f4d3860d",
-		"terragrunt-apply.yml": "2ce918b1677856f8f45fb160a4c09752f4239d126765cb039c7a17e43d16a6cd",
-	}
-	count({"on", "true", true} & object.keys(input)) == 1
-	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
-	crypto.sha256(json.marshal(canonical)) == expected[data.conftest.file.name]
+# Only inactive templates qualify. Promotion still requires the live contract.
+staged_terragrunt_mode := "plan" if {
+	data.conftest.file.name == "terragrunt-plan.yml"
+	input.name == "Terragrunt Plan"
+	object.keys(workflow_events) == {"pull_request"}
+	workflow_events.pull_request.branches == ["main"]
+	object.keys(input.jobs) == {"terragrunt-plan", "terragrunt-gate"}
+	input.jobs["terragrunt-plan"]["if"] == "github.event.pull_request.head.repo.full_name == github.repository"
+	input.jobs["terragrunt-plan"].environment == "homelab-plan"
+	input.jobs["terragrunt-gate"].needs == "terragrunt-plan"
 }
 
-approved_tailnet_kubernetes_workflow if {
-	staged_terragrunt_workflow
+staged_terragrunt_mode := "apply" if {
+	data.conftest.file.name == "terragrunt-apply.yml"
+	input.name == "Terragrunt Apply"
+	workflow_events == {"push": {"branches": ["main"]}}
+	object.keys(input.jobs) == {"terragrunt-apply", "validation"}
+	input.jobs["terragrunt-apply"].needs == "validation"
+	input.jobs["terragrunt-apply"].environment == "homelab-production"
 }
+
+staged_terragrunt_workflow if {
+	endswith(data.conftest.file.dir, "/.github/workflows/templates")
+	count({"on", "true", true} & object.keys(input)) == 1
+	input.permissions == {"contents": "read"}
+	mode := staged_terragrunt_mode
+	job := input.jobs[concat("-", ["terragrunt", mode])]
+	privileged := {key | some key, other in input.jobs; other.permissions["id-token"] == "write"}
+	privileged == {concat("-", ["terragrunt", mode])}
+	job.permissions == {"contents": "read", "id-token": "write"}
+	actions := [split(s.uses, "@")[0] | some s in job.steps; s.uses]
+	actions == ["actions/checkout", "jdx/mise-action", "tailscale/github-action", "aws-actions/configure-aws-credentials"]
+	some step in job.steps
+	startswith(step.uses, "tailscale/github-action@")
+	step.with.tags == concat("", ["tag:homelab-ci-", mode])
+	step.with.audience == concat("", ["https://github.com/Stuhlmuller/homelab/tailscale/", mode])
+	some plan, envelope, policy_check, scan
+	contains(job.steps[plan].run, "-- plan -lock-timeout=")
+	contains(job.steps[envelope].run, "conftest test --parser json --namespace encrypted_plan")
+	contains(job.steps[policy_check].run, "conftest test --namespace main,saved_plan")
+	contains(job.steps[scan].run, "checkov --framework terraform_plan")
+	plan < envelope
+	envelope < policy_check
+	policy_check < scan
+	every i in [plan, envelope, policy_check, scan] {
+		not job.steps[i]["if"]
+	}
+	not contains(job.steps[scan].run, "--skip-check")
+	not contains(job.steps[scan].run, "--soft-fail")
+	not contains(job.steps[policy_check].run, "--data")
+	staged_replay(mode, job.steps, scan)
+	every s in job.steps {
+		not object.get(s, "continue-on-error", false)
+		not contains(object.get(s, "run", ""), "scripts/")
+	}
+}
+
+staged_replay("plan", steps, _) if {
+	every s in steps { not contains(object.get(s, "run", ""), "-- apply") }
+}
+
+staged_replay("apply", steps, scan) if {
+	writes := [i | some i, s in steps; contains(s.run, "-- apply")]
+	count(writes) == 1
+	writes[0] > scan
+	contains(steps[writes[0]].run, "--out-dir \"$RUNNER_TEMP/plan.out\"")
+}
+
+approved_tailnet_kubernetes_workflow if staged_terragrunt_workflow
 
 private_live_output(run) if {
 	staged_terragrunt_workflow
-	some job in input.jobs
-	some step in job.steps
+	some step in input.jobs[concat("-", ["terragrunt", staged_terragrunt_mode])].steps
 	step.run == run
+	staged_output_allowed(run)
+}
+
+staged_output_allowed(run) if {
+	some command in ["plan", "apply"]
+	endswith(trim_space(run), sprintf(`>"$RUNNER_TEMP/plan.out/%s.log" 2>&1`, [command]))
+}
+
+staged_output_allowed(run) if {
+	some prefix in [
+		"git worktree add --detach",
+		"sudo tailscale set",
+		"umask 077\nproxy=proxygroup.tailscale.com/",
+		"shopt -s globstar failglob",
+	]
+	startswith(run, prefix)
+	not regex.match(`(run --all|kubectl (exec|logs|describe)|--raw|--show-secrets|aws |tofu )`, run)
 }
