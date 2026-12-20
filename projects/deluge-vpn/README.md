@@ -17,5 +17,5 @@ bash builds/deluge-vpn/build.sh
 bash projects/deluge-vpn/test-network.sh
 ```
 
-See the [active-active VPN runbook](../../docs/deluge-active-active-vpn.md)
+See the [active-active VPN runbook](../../openwiki/guides/deluge-active-active-vpn.md)
 for the staged deployment.

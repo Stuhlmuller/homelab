@@ -7,7 +7,7 @@ description: Scope and resume an authorized homelab task from issue through prot
 
 Use for multistage repository or runtime work and interrupted handoffs. Inputs:
 the user's request/authority, existing issue or spec, and affected resources.
-Read [the lifecycle runbook](../../../docs/autonomous-task-lifecycle.md) and the
+Read [the lifecycle runbook](../../../openwiki/guides/autonomous-task-lifecycle.md) and the
 relevant quickstart route. Reuse existing owners, PRs and automation.
 
 1. Establish one durable issue using the task form. Record owner, scope,

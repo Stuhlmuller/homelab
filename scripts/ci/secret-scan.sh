@@ -249,12 +249,10 @@ scan_paths=(
   .talos
   IaC
   clusters
-  docs
   openwiki
   policy
   scripts
   AGENTS.md
-  ONBOARDING.md
   README.md
   flake.nix
   renovate.json

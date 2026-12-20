@@ -18,7 +18,7 @@ recovery, and remove cards when their routes are retired.
 The Compass Application tracks this directory. After editing the catalog,
 render the Helm chart with a verified `image.ref` and check the Deployment
 config checksum. Without a digest the chart renders only supporting resources.
-Follow the [updater runbook](../../../../docs/argocd-image-updater.md#compass-runtime-updates)
+Follow the [updater runbook](../../../../openwiki/guides/argocd-image-updater.md#compass-runtime-updates)
 for initial deployment and rollback. Revert the reviewed Git change to restore the previous catalog.
 
 Compass runs as `homepage`. The chart renders a closed Kubernetes

@@ -7,7 +7,7 @@ tags: ["operations", "backup", "storage"]
 
 # Manual Etcd Offsite Publication
 
-The [manual publication runbook](../../docs/etcd-offsite-publication.md) and
+The [manual publication runbook](../guides/etcd-offsite-publication.md) and
 [helper](../../scripts/etcd-offsite-backup.py) use the deployed
 [dedicated bucket](etcd-offsite-storage.md). One committed JSON
 destination feeds both the operator catalog and helper; no account, region,
@@ -22,7 +22,7 @@ objects and local copies and never overwrites different bytes. Receipt-only
 retrieval remains possible after local snapshot loss.
 
 The manual CLI remains available. The separate
-[offsite attempt scheduler](../../docs/etcd-offsite-schedule.md) adds an hourly
+[offsite attempt scheduler](../guides/etcd-offsite-schedule.md) adds an hourly
 LaunchAgent using the same publisher and existing named AWS/SSO profile. It
 shares the local snapshot lock only while verifying and retaining a private
 pair, resumes that pair independently of later local retention, and deduplicates
@@ -32,7 +32,7 @@ Exact-version retrieval must succeed before offsite status can become fresh.
 The scheduler retains the last verified capture time in its state. Archived
 or damaged local readback evidence makes the selected backup unverifiable,
 while later verified backups can still become current. The [local snapshot
-schedule](../../docs/talos-etcd-schedule.md) moves eligible directories out of
+schedule](../guides/talos-etcd-schedule.md) moves eligible directories out of
 the completed inventory before deletion, so an interrupted prune leaves a
 hidden directory for operator inspection and later pruning can continue.
 The scheduler never changes local backup cadence or deletes offsite copies.

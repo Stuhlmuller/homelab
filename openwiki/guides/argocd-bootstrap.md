@@ -1,0 +1,108 @@
+---
+type: runbook
+title: "Argo CD Bootstrap Runbook"
+description: "Argo CD Bootstrap Runbook for the homelab."
+tags: [homelab, guides]
+---
+
+# Argo CD Bootstrap Runbook
+
+The [Terragrunt stack](../../IaC/homelab/us-west-2/bootstrap/terragrunt.stack.hcl)
+installs Argo CD and its CRDs, then registers the `homelab` and
+`homelab-workloads` AppProjects and the `argocd-self-management`
+Application through the `argocd-root-registration` Helm release. Argo CD
+uses an internal ClusterIP service.
+
+## Plan and apply
+
+Use reviewed `main` and authenticate to Kubernetes and the S3/KMS state
+backend. From the repository root, generate the unit and inspect the plan.
+
+```sh
+terragrunt --working-dir IaC hcl fmt --check
+cd IaC/homelab/us-west-2/bootstrap
+terragrunt stack generate
+cd argocd
+terragrunt init
+terragrunt plan
+```
+
+The plan should preserve the existing Argo CD backend and
+`helm_release.this` address. The registration release runs after the
+controller release and adopts existing root resources in place. Those
+resources have Helm's keep annotation so they survive registration release
+deletion.
+
+After validating the plan, run `terragrunt apply` in the generated unit
+from the reviewed workstation checkout to install both releases. See the
+[Terragrunt workflow](ci-cd.md) for the CI path.
+
+## Verify
+
+```sh
+kubectl -n argocd get pods
+kubectl -n argocd get svc argocd-application-controller-metrics \
+  argocd-repo-server-metrics argocd-server-metrics
+kubectl -n argocd get appprojects.argoproj.io homelab homelab-workloads
+kubectl -n argocd describe applications.argoproj.io argocd-self-management
+```
+
+Expect ready Pods, all three metrics Services, and a synced, healthy
+self-management Application pointing to
+[`clusters/homelab/argocd/self-management`](../../clusters/homelab/argocd/self-management/application.yaml).
+The default AppProject should have no source repositories or destinations.
+Argo CD reconciles the self-management path with automated prune and
+self-heal.
+
+## Dex SSO
+
+The bundled Dex connector uses the Microsoft Entra issuer and Argo CD URL
+declared in the [unit](../../IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl).
+Register `https://argocd.stinkyboi.com/api/dex/callback` in Entra. Use
+`openid`, `profile`, and `email` scopes and emit group membership through the
+`groups` claim. The connector allows Entra to omit `email_verified` and uses
+the issuer, callback, client credentials, and Argo CD RBAC.
+
+External Secrets Operator must be running with access to the `aws-ssm`
+ClusterSecretStore. The self-management Application creates the
+`argocd-oidc-sso` ExternalSecret, which maps these Parameter Store entries.
+
+| Parameter | Secret key |
+| --- | --- |
+| `/homelab/argocd/oidc/issuer` | `issuer` |
+| `/homelab/argocd/oidc/client-id` | `clientID` |
+| `/homelab/argocd/oidc/client-secret` | `clientSecret` |
+
+Store the client secret as a SecureString. The SSM issuer is a compatibility
+copy, while Dex startup uses the issuer in the unit. Keep the generated Secret
+labeled `app.kubernetes.io/part-of: argocd` so Argo CD can resolve its keys.
+
+```sh
+kubectl describe clustersecretstore aws-ssm
+kubectl -n argocd describe externalsecret argocd-oidc-sso
+```
+
+Both resources should report Ready. If the store is unready, check whether the
+shared external-secrets AWS SSM auth stack created its credentials Secret.
+The ExternalSecret uses `refreshPolicy: OnChange`. After an SSM-only update,
+reconcile a reviewed ExternalSecret metadata or spec change to refresh it.
+
+## Recovery
+
+For routine drift, validate the source on `main` and let Argo CD reconcile.
+During authorized manual recovery, account for Git reconciliation. Capture
+lasting fixes in the owning source and verify sync after recovery.
+
+- If registration fails because CRDs are missing, inspect the `argocd` Helm
+  release and Pods. Repair the controller install before retrying.
+- If the Application cannot sync, inspect its source path and revision. Fix
+  them in the repository, then reconcile.
+- If Dex login fails, check ExternalSecret readiness, the Secret label, Entra
+  app registration, RBAC, and `kubectl -n argocd logs deploy/argocd-dex-server`.
+  Keep assertion, token, and Secret values out of logs you share.
+- For a partial install or rollback, inspect both releases and apply the
+  corrected or reverted reviewed source through the same stack. Review any
+  conflict with an existing manual install before applying.
+
+Recovery depends on the remote state backup, repository source, and external
+secret material. The stack provisions no workload persistent volumes.

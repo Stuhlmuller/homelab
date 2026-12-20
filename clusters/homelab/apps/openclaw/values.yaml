@@ -27,7 +27,7 @@ controllers:
                     operator: DoesNotExist
       annotations:
         homelab.rst.io/openclaw-proxy-sha256: "3502827fabf81f8a1eec13b78800356fcce2336def54adf5fdb95ed45f63b9fc"
-        homelab.rst.io/openclaw-assistant-sha256: "323374cfc932cfef531442a3ecaea835b9b859cf62ff987700454f6f271be7fe"
+        homelab.rst.io/openclaw-assistant-sha256: "677bc9ad83a7c84633eb11751a431cd122826f32311f2519734366743b9cfd0a"
         homelab.rst.io/openclaw-discord-bot-token-ssm-version: "2"
         homelab.rst.io/openclaw-grafana-login-ssm-version: "1"
         homelab.rst.io/openclaw-grafana-alert-hook-ssm-version: "2"

@@ -57,13 +57,13 @@ changes and helps reconcile drift from `main`. For manual recovery, put
 lasting configuration changes in Git and reconcile temporary changes
 afterward. See the [operating policy](../../AGENTS.md#main-defines-desired-state).
 
-The [monorepo layout review](../../docs/kubernetes-monorepo-layout-review.md)
+The [monorepo layout review](../guides/kubernetes-monorepo-layout-review.md)
 proposes folder boundaries and lists the paths a future move would affect.
 
 The trusted pull-request Terragrunt plan streams its human-readable output in
 Actions. Secret values are marked sensitive in Terraform, while saved plans and
 JSON policy inputs remain temporary and are deleted after the run. See the
-[CI/CD runbook](../../docs/ci-cd.md) and [plan workflow](../../.github/workflows/terragrunt-plan.yml).
+[CI/CD runbook](../guides/ci-cd.md) and [plan workflow](../../.github/workflows/terragrunt-plan.yml).
 
 Infrastructure and application registration are modeled through Terragrunt and
 OpenTofu. Runtime Kubernetes changes are delivered through Argo CD Applications
@@ -89,7 +89,7 @@ The Terragrunt Apply workflow uses [Deployment Checks](../../.github/workflows/d
 to validate the exact current `main` checkout before production access.
 Protected apply uses the existing deployment commands and their exit codes.
 Both output streams are discarded on the public runner. Diagnose failures from
-a private operator session. See the [CI/CD runbook](../../docs/ci-cd.md#security-model).
+a private operator session. See the [CI/CD runbook](../guides/ci-cd.md#security-model).
 A green skipped PR plan or targeted apply does not prove the full pipeline works;
 retain actual live-plan and full-apply run evidence for the tested revisions.
 
@@ -98,7 +98,7 @@ called inside an app directory. Unknown AzureAD inventory conservatively selects
 its full scope, retaining credential checks. Deleted-unit reconciliation stops
 if either inventory or the deletion diff cannot be read; neither plan nor apply
 consumes a partial list. Valid empty inventories and historical unit identities
-remain supported. The [scope comparison runbook](../../docs/ci-cd.md)
+remain supported. The [scope comparison runbook](../guides/ci-cd.md)
 describes validation and recovery through source or checkout repair.
 
 The protected production apply checks the current `main` commit before each
@@ -128,7 +128,7 @@ the canonical private API with the same reviewed Terragrunt unit, saved plan,
 policy check, and remote state.
 
 Renovate owns unenrolled workload image updates through reviewed pull requests.
-Use the [maintained-source ownership report](../../docs/argocd-image-updater.md#enroll-a-workload)
+Use the [maintained-source ownership report](../guides/argocd-image-updater.md#enroll-a-workload)
 to distinguish native runtime enrollment from Renovate dry runs, review-only
 writers, held templates and unestablished owners before handing off image
 updates. Automatic Renovate writing requires exact native slot extraction and
@@ -143,7 +143,7 @@ with scoped rules that avoid unsupported digest insertion. Nix retains native
 lock-file maintenance and revision/NAR integrity; Helm retains exact chart
 versions and existing archive/provenance gates. Workload image digest pinning
 and runtime enrollment ownership do not change. Verify the native
-[manager round-trip checks](../../docs/renovate.md#nix-and-oci-helm-update-ownership)
+[manager round-trip checks](../guides/renovate.md#nix-and-oci-helm-update-ownership)
 before changing those rules.
 Explicit `image_update` enrollment instead keeps an operator-selected mutable tag
 in Git and lets native ImageUpdater own only runtime image overrides. Exact
@@ -154,7 +154,7 @@ reference and a companion app source, Image Updater owns the first Helm source's
 parameter collection for explicitly referenced values files. Source edits use
 the paused `image_update_handoff` procedure. For a renderer change, retain the
 old resources through first sync and verify the new renderer before enabling
-write-back. The [Compass handoff](../../docs/argocd-image-updater.md#kustomize-to-helm-handoff)
+write-back. The [Compass handoff](../guides/argocd-image-updater.md#kustomize-to-helm-handoff)
 records the guarded recovery for duplicate overrides and the prune checks.
 For private Harbor proxy images, its optional reader flag is restricted to
 valid OCI paths in the `proxy-ghcr`, `proxy-quay`, or `proxy-dockerhub` project.
@@ -172,7 +172,7 @@ ExternalSecret target name.
 Check both the binary and mesh enrollment before scheduling maintenance.
 CPU throttling can prevent exec probes
 from finishing even after the controller successfully updates the digest.
-See the [rolling migration gates](../../docs/exec-plans/active/workload-isolation.md).
+See the [rolling migration gates](../exec-plans/active/workload-isolation.md).
 
 Cordium's parent Application owns normal network, secret, and host
 prerequisites. At Sync wave 1 it creates the `cordium-bootstrap` child
@@ -206,14 +206,14 @@ Cordium and Octelium resources generated through their native APIs remain
 outside Argo CD's tracking and are unaffected by that setting.
 
 The retained Octelium catalog still contains a legacy Bazarr Service
-declaration. Current [Bazarr rollout and recovery](../../docs/argocd-app-onboarding.md#bazarr-rollout-and-recovery)
+declaration. Current [Bazarr rollout and recovery](../guides/argocd-app-onboarding.md#bazarr-rollout-and-recovery)
 uses protected Terragrunt registration, Argo CD and private DNS/Traefik.
 
 ## Tailscale ingress foundation
 
 The [platform project](../../clusters/homelab/argocd/self-management/appproject.yaml)
 admits the named `homelab-ci-api` ProxyGroup so the CI API proxy can run
-independently of operator restarts. The [project boundary check](../../docs/argocd-app-onboarding.md#project-boundaries)
+independently of operator restarts. The [project boundary check](../guides/argocd-app-onboarding.md#project-boundaries)
 verifies the name restriction. Registration, Service approval and CI endpoint
 migration remain separate changes.
 
@@ -224,13 +224,13 @@ client has separate runtime scopes.
 
 Trusted Terragrunt plans and production jobs that use the Tailscale Action
 enroll with their own environment's `TS_OIDC_CLIENT_ID`, audience and CI tag.
-[Harbor Mirror](../../docs/harbor-tailscale-production.md) uses the production
+[Harbor Mirror](../guides/harbor-tailscale-production.md) uses the production
 GitHub OIDC identity and shared apply tag. Its verifier does not configure a
 kubeconfig or call the Kubernetes API. Terraform still declares plan, apply and
 Cordium auth-key resources with a reviewed generation and 90-day expiry. The
 plan and Cordium static keys have no current hosted workflow consumer. Follow the
-[CI credential contract](../../docs/secrets-aws-ssm.md#tailscale-ci-credentials)
-and [CI access checks](../../docs/ci-cd.md#kubernetes-ci-access).
+[CI credential contract](../guides/secrets-aws-ssm.md#tailscale-ci-credentials)
+and [CI access checks](../guides/ci-cd.md#kubernetes-ci-access).
 
 Publish the pinned Traefik image before merging its consuming runtime source.
 Apply the operator policy before registering Traefik, then use protected
@@ -309,7 +309,7 @@ Repo Server's egress rules cover CoreDNS, Argo CD Redis, HTTPS to the
 declared Git host, and the private Traefik HTTPS endpoint used by Harbor.
 Keep Cilium in audit mode while sources still use direct upstream chart
 repositories. Before enforcement, migrate those sources to verified
-[Harbor packages](../../docs/harbor-image-mirroring.md#helm-charts) and
+[Harbor packages](../guides/harbor-image-mirroring.md#helm-charts) and
 check the matching [Traefik ingress grant](../../clusters/homelab/apps/traefik/repo-server-ingress.yaml).
 The grant matches the Repo Server service account and pod labels on TCP 8443.
 It does not restrict HTTP paths or TLS hostnames on that shared listener.
@@ -364,7 +364,7 @@ Applications are created only by a later protected apply. Both Applications
 disable automatic sync, pruning, self-heal, and retries. Registration alone does
 not establish foundation readiness; complete sync waits for storage, secret,
 capacity, and network-policy checks.
-See the [registration example](../../docs/argocd-app-onboarding.md#register-with-shared-defaults)
+See the [registration example](../guides/argocd-app-onboarding.md#register-with-shared-defaults)
 and [Helm Chart Organization](../patterns/helm-chart-organization.md). Bootstrap, self-management,
 and child-Application lifecycles keep their existing owners. The latter include
 Cordium bootstrap and both storage provisioners under `platform-storage`.
@@ -415,7 +415,7 @@ followed by a verified database backup; both setup API aliases remain blocked. S
 Terragrunt `dependencies` blocks order Application registration. They do not
 prove runtime readiness. A dependency is ready only when Argo CD reports the
 upstream Application registered, synced, and healthy, or an exception is
-recorded in `docs/validation-runbook.md`.
+recorded in `openwiki/guides/validation-runbook.md`.
 
 Langfuse adds a secret-bearing sibling AWS unit,
 `IaC/homelab/us-west-2/apps/langfuse/blob-storage`. Application-only filters do not execute it.
@@ -431,8 +431,8 @@ Synced/Healthy platform dependencies, established CRDs, Ready secret store and
 storage class before any repair/import/apply. It selects only the exact
 Langfuse Application; it does not widen the Terragrunt filter or advance the
 full-apply checkpoint. The full bootstrap sequence remains unchanged. Follow
-the [Langfuse private plan and apply procedure](../../docs/ci-cd.md#langfuse-targeted-apply)
-and the [runtime readiness checks](../../docs/argocd-app-onboarding.md#langfuse-readiness).
+the [Langfuse private plan and apply procedure](../guides/ci-cd.md#langfuse-targeted-apply)
+and the [runtime readiness checks](../guides/argocd-app-onboarding.md#langfuse-readiness).
 
 Pull request previews for deleted units use temporary configurations at the
 original backend paths. They inherit AES-GCM state and saved-plan encryption
@@ -443,7 +443,7 @@ For production retirement, the [apply runner](../../scripts/ci/terragrunt-apply.
 uses `--filter-affected` and `--filter-allow-destroy` to plan from the last successful full apply
 revision. It checks the saved plan's JSON against current Conftest policy
 before applying the same binary plan. Previously unencrypted records require
-the adoption described in the [state encryption guide](../../docs/state-encryption.md).
+the adoption described in the [state encryption guide](../guides/state-encryption.md).
 Existing policy gates protect retained secret and backup data. A
 `retire_argocd_app` dispatch targets one removed Application. Its saved plan
 may delete only that registration, and an existing Application must have the
@@ -463,7 +463,7 @@ reviewed stack and the retirement record. Inspect for local work and
 saved plans. Move only verified stale generated output to a private
 directory outside the checkout. Leave the backend and application data
 untouched. Use a clean checkout if ownership is unclear. Rerun the
-[declared validation and plan](../../docs/validation-runbook.md) and
+[declared validation and plan](../guides/validation-runbook.md) and
 confirm the retired Application is absent from proposed creates.
 
 ## CI unit selection
@@ -477,7 +477,7 @@ secret-bearing units, and retirements keep their separate state checks.
 The [plan runner](../../scripts/ci/terragrunt-plan.sh) preserves dependency order
 with two concurrent Argo CD units and four AzureAD units, reuses local sources,
 and enables partial-parse caching. The workflow persists only OpenTofu provider
-binaries, never state or plans. See [plan performance](../../docs/ci-cd.md#plan-performance)
+binaries, never state or plans. See [plan performance](../guides/ci-cd.md#plan-performance)
 for cache behavior, validation, and rollback.
 
 ## Provider Scope
@@ -490,9 +490,9 @@ files represent real module dependencies.
 
 ## Source Files
 
-- `docs/argocd-bootstrap.md`
-- `docs/argocd-app-onboarding.md`
-- `docs/rollback-argocd-apps.md`
+- `openwiki/guides/argocd-bootstrap.md`
+- `openwiki/guides/argocd-app-onboarding.md`
+- `openwiki/guides/rollback-argocd-apps.md`
 - `.agents/skills/terragrunt-workflows/SKILL.md`
 
 ## Private OCI publication
@@ -501,7 +501,7 @@ files represent real module dependencies.
 Its PostSync Job reconciles private projects and robot credentials through the
 Harbor API. CI publishes custom NOFX images only after testing and exact-main
 checks; runtime digest changes remain reviewed GitOps changes. Upstream image references preserve a registry-independent bootstrap path.
-The [Talos mirror rollout](../../docs/harbor-image-mirroring.md) redirects node pulls
+The [Talos mirror rollout](../guides/harbor-image-mirroring.md) redirects node pulls
 after publication; its recovery patch restores upstream transport. Publish new
 catalog digests before merging their consuming image or chart changes.
 

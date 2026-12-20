@@ -26,7 +26,7 @@ publisher process. Changing either revision allows a new attempt.
 
 ## Operations
 
-Follow the [kagent runbook](../../docs/kagent.md#automatic-pr-conflict-repair)
+Follow the [kagent runbook](../../openwiki/guides/kagent.md#automatic-pr-conflict-repair)
 for GitHub App registration, verification and rollback. Run the local fixture
 from the repository root:
 

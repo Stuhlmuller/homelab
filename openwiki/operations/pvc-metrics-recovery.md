@@ -29,7 +29,7 @@ The [fix](https://github.com/kubernetes/kubernetes/pull/133890) is present in
 [the `v1.34.2` collector initialization](https://github.com/kubernetes/kubernetes/blob/v1.34.2/pkg/kubelet/kubelet.go#L1634-L1638).
 The September 7 upgrade selected `1.34.11`. For future upgrades, choose a
 currently compatible `1.34.z` patch through the
-[declared upgrade workflow](../../docs/talos-control-plane-maintenance.md#talos-and-kubernetes-upgrade-checklist),
+[declared upgrade workflow](../guides/talos-control-plane-maintenance.md#talos-and-kubernetes-upgrade-checklist),
 with its preflight and backup gates; `1.34.2` identifies verified fixed source,
 not the target for a new upgrade.
 

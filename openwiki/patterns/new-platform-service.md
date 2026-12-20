@@ -18,7 +18,7 @@ cluster-wide controller.
 - [Secrets And Identity](../architecture/secrets-and-identity.md) when credentials or identity are
   involved
 - [Validation Gates](../operations/validation-gates.md)
-- Relevant runbook under `docs/`
+- Relevant [runbook](../runbooks/overview.md) in OpenWiki
 
 ## Implementation Shape
 

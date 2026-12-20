@@ -11,7 +11,7 @@ sources:
   - id: openwiki-source-8412fea3ae511bb478ea11c7
     resource: repo://clusters/homelab/apps/sonarr/values.yaml
   - id: openwiki-source-4ca0ce872f200b18ae467a0e
-    resource: repo://docs/arr-playback-policy.md
+    resource: repo://openwiki/guides/arr-playback-policy.md
   - id: openwiki-source-f46a174a7f12aaf8ef457c59
     resource: repo://scripts/arr-playback-policy.py
   - id: openwiki-source-10d0925efe2a75750e1903c5
@@ -52,7 +52,7 @@ NetworkPolicy still admits the declared ingress peers and HBONE transport; its
 other rules and callback routes are unchanged. Roll back through Git by
 reverting the identity commit, which restores the prior Deployment and policy
 set together. After rollout, verify both callback routes and a fresh signed
-delivery using the existing [Policy Bot callback gate](../../docs/networking-tailnet-ingress.md#policy-bot-webhook-callback).
+delivery using the existing [Policy Bot callback gate](../guides/networking-tailnet-ingress.md#policy-bot-webhook-callback).
 [Runtime image ownership](../../clusters/homelab/apps/policy-bot/README.md)
 uses Argo CD Image Updater with direct Helm parameter writes. Verify the
 private UI, webhook delivery and policy check after each change.
@@ -63,7 +63,7 @@ Istio checks the n8n identity on ports 5432, 5678 and 4000 respectively.
 While Cilium audits traffic, verify active workflow destinations before
 enforcement. An incoming webhook does not grant outbound Internet access.
 
-The [Prometheus and Bulldozer rollout notes](../../docs/runtime-isolation.md#prometheus-and-bulldozer-strict-mtls)
+The [Prometheus and Bulldozer rollout notes](../guides/runtime-isolation.md#prometheus-and-bulldozer-strict-mtls)
 cover the Prometheus server's strict mTLS check. Bulldozer stays at zero
 replicas. Its [staged overlay](../../clusters/homelab/apps/bulldozer-staged/kustomization.yaml)
 adds a tokenless identity and default-deny Cilium policy with grants for
@@ -101,7 +101,7 @@ links. The retired Cordium route is removed from the catalog.
 
 ## Kiali retirement
 
-The [media backup retirement](../../docs/media-cloud-backup.md) covers the former Restic workload and its cloud identity. Maintainerr and the QNAP movies and TV claims have separate owners.
+The [media backup retirement](../guides/media-cloud-backup.md) covers the former Restic workload and its cloud identity. Maintainerr and the QNAP movies and TV claims have separate owners.
 
 <!-- uptime-kuma-retired: kiali -->
 
@@ -322,7 +322,7 @@ Check the [frontend over a port-forward](../../clusters/homelab/apps/home-assist
 before and after an identity change. For configured instances, keep a fresh
 native backup and its emergency kit off-node and verify recorder history.
 Before onboarding, confirm the setup screen and incomplete steps remain intact
-without creating an account. Use a [stopped full-claim copy](../../docs/application-recovery.md#stopped-configuration-captures)
+without creating an account. Use a [stopped full-claim copy](../guides/application-recovery.md#stopped-configuration-captures)
 when native backups are unavailable. Keep the original claim and check the
 new pod identity, readiness and the same bound claim after sync.
 Leave Cilium in audit until configured integrations have been tested.
@@ -432,7 +432,7 @@ Sonarr uses `AuthenticationMethod=External` and
 containers normalize `config.xml` under the private QNAP `active/` directory,
 which the app mounts at `/config`. The Sonarr backup CronJob writes archives
 to the separate `sonarr-config` claim. The previous local claim is retained.
-Follow the [config recovery procedure](../../docs/storage-nfs.md#radarr-and-sonarr-configuration-recovery)
+Follow the [config recovery procedure](../guides/storage-nfs.md#radarr-and-sonarr-configuration-recovery)
 to restore the active configuration and verify integrations.
 
 Sonarr requests `192Mi` and permits `512Mi` of memory. Two October 29 OOM
@@ -492,7 +492,7 @@ live API readback. It changes settings only. Release labels and indexer sizes
 can be wrong or absent, and client settings or subtitles can still force
 conversion; these limits do not guarantee playback. The completed H.264 archive
 in Sonarr's import queue has a separate extraction blocker. See the
-[runbook](../../docs/arr-playback-policy.md) for diagnosis, apply and rollback,
+[runbook](../guides/arr-playback-policy.md) for diagnosis, apply and rollback,
 credential-safe inspection, and the pending coordinated Prowlarr key rotation.
 Actual Roku playback remains an acceptance check after settings converge.
 

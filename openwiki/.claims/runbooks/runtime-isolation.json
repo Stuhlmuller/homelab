@@ -11,15 +11,15 @@
           "version": "repo-file-v1:sha256:43820b4068f5f523d6ef924a5c156421f529702a8c16d915ddc025198fe6bf7d"
         },
         {
-          "resource": "repo://docs/evidence/openclaw-enterprise-acceptance.md",
+          "resource": "repo://openwiki/evidence/openclaw-enterprise-acceptance.md",
           "version": "repo-file-v1:sha256:0a046ab21c441248e44560fa55b954220c6efb2d2a8bc984b236bf33a31eb214"
         },
         {
-          "resource": "repo://docs/image-egress-hardening.md",
+          "resource": "repo://openwiki/guides/image-egress-hardening.md",
           "version": "repo-file-v1:sha256:4b3d2cbd3fbda425dfc3c1f60445a43b673865d542bec4d4ab8ea8ae1e5bdffd"
         },
         {
-          "resource": "repo://docs/runtime-isolation.md",
+          "resource": "repo://openwiki/guides/runtime-isolation.md",
           "version": "repo-file-v1:sha256:49c9f9bafd760da325b14f25af451f7bd16a9470cd0a2b6080b5ff1227c45f3a"
         }
       ]
@@ -55,7 +55,7 @@
           "version": "repo-file-v1:sha256:557a3962af051478d7953fd0b97868d01899a6b86cf2668cf12717a1417b69ab"
         },
         {
-          "resource": "repo://docs/evidence/openclaw-enterprise-policy-review.json",
+          "resource": "repo://openwiki/evidence/openclaw-enterprise-policy-review.json",
           "version": "repo-file-v1:sha256:ad8293f4ef9a4a0cfab546f12f29087f24adb656200b9ede12cee0fda6cf352c"
         }
       ]
@@ -65,11 +65,11 @@
       "statement": "Nine repository-owned DNS egress policies select only CoreDNS Pods on TCP and UDP port 53; offline checks verify the policy peers and matching CoreDNS Service and Deployment selectors, while live isolated-canary DNS qualification remains pending.",
       "evidence": [
         {
-          "resource": "repo://docs/evidence/openclaw-enterprise-policy-review.json",
+          "resource": "repo://openwiki/evidence/openclaw-enterprise-policy-review.json",
           "version": "repo-file-v1:sha256:ad8293f4ef9a4a0cfab546f12f29087f24adb656200b9ede12cee0fda6cf352c"
         },
         {
-          "resource": "repo://docs/runtime-isolation.md",
+          "resource": "repo://openwiki/guides/runtime-isolation.md",
           "version": "repo-file-v1:sha256:49c9f9bafd760da325b14f25af451f7bd16a9470cd0a2b6080b5ff1227c45f3a"
         },
         {
@@ -83,7 +83,7 @@
       "statement": "The read-only NetworkPolicy inventory fingerprints normalized ingress and egress rules and fails on missing or drifted ingress-only generated policies; exact generator renders and fresh private snapshots remain prerequisites for an enforcement canary.",
       "evidence": [
         {
-          "resource": "repo://docs/image-egress-hardening.md#L137-L151",
+          "resource": "repo://openwiki/guides/image-egress-hardening.md#L144-L158",
           "version": "repo-lines-v1:sha256:c6b079fc0f71b9bcb8477b47aa77efeb1bccc83e2ee4ca530b40672ab78ef3f9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxMzA5OTY2MWVmMGE1OThmNjZhMmU4YjRiM2UwOGYwMjMzOTc5OWVmMjZkNWM2OTY4NGZmNmYzYjNlMjkyZmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAyNDg3ODJjZjBhOWJjMWIyZjY0ZjY5MDA3MWJiYzk0NTkyMzAzMDY2ZDg1ODE2Y2Q5MGEwNzI3ZjMyNjM1MmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhjOTk4ZjZjMDExMjg4MzhiODUyZmQ3NzMzMmU4MDM3ZThkMTk0NTM2NTc3OWMyNzE5Mjc1OTRlZjQ3NjI5ZTIifQ"
         },
         {
@@ -135,7 +135,7 @@
           "version": "repo-file-v1:sha256:b70f40f23e4716a435e4b9fa84babfdd578fb6cb4b72357162c3ceab2041f028"
         },
         {
-          "resource": "repo://docs/runtime-isolation.md",
+          "resource": "repo://openwiki/guides/runtime-isolation.md",
           "version": "repo-file-v1:sha256:49c9f9bafd760da325b14f25af451f7bd16a9470cd0a2b6080b5ff1227c45f3a"
         }
       ]
@@ -145,7 +145,7 @@
       "statement": "The generated policy source-owner ledger pins the original 18 policy source locations; 17 remaining generated full-spec hashes still match the prior live snapshot, while Cordium ws-main and Octelium svc-upstream retain broad egress findings and generator renders and canary traffic remain unqualified.",
       "evidence": [
         {
-          "resource": "repo://docs/evidence/openclaw-enterprise-policy-review.json",
+          "resource": "repo://openwiki/evidence/openclaw-enterprise-policy-review.json",
           "version": "repo-file-v1:sha256:ad8293f4ef9a4a0cfab546f12f29087f24adb656200b9ede12cee0fda6cf352c"
         },
         {
@@ -177,7 +177,7 @@
       "statement": "A 2026-10-20 read-only NetworkPolicy inventory counted 66 live policies: 17 Genesis-managed and 49 Argo-owned. All 49 Argo-owned complete specs matched repository renders; this source convergence does not qualify live enforcement or canary traffic.",
       "evidence": [
         {
-          "resource": "repo://docs/evidence/openclaw-enterprise-policy-review.json",
+          "resource": "repo://openwiki/evidence/openclaw-enterprise-policy-review.json",
           "version": "repo-file-v1:sha256:ad8293f4ef9a4a0cfab546f12f29087f24adb656200b9ede12cee0fda6cf352c"
         },
         {
@@ -191,7 +191,7 @@
       "statement": "The 2026-10-20 13:07–13:15 UTC post-shutdown recheck found the best worker with about 3,398 MiB unreserved versus a 4,096 MiB initial Enterprise reservation, 6,308 MiB actual use and 9.74 GB root-filesystem space free; all workers have less than 10.74 GB for a new 10 GiB local claim under the existing /var/lib pattern, acer lacks the 2,304 MiB database-plus-gateway minimum, and unrelated Pods prevent a NoSchedule taint from isolating a canary.",
       "evidence": [
         {
-          "resource": "repo://docs/evidence/openclaw-enterprise-acceptance.md#L367-L393",
+          "resource": "repo://openwiki/evidence/openclaw-enterprise-acceptance.md#L374-L400",
           "version": "repo-lines-v1:sha256:b544b50f0ce0c8aa2c97b77335a2fd89669e871bdd1b7f848d3f7d8530bc2a88:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0NDM0M2E2MDczNjZhNzE2N2JhZmQ0MTgxYjhiOGM4YmFlYzNiZjkzNDlkNzc1MDVhNTJkMDkwNDBlY2I1MmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU1OGUyYmYwNDlhMjViZGRiMWFlNDQxYzgxMjc0ZDU0MjQ4NjFiMDdmMTRmYTY4NzA3NGQ4MjBmZjRlMmFjNmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMwMjRhZGQ5M2I1NmNiMmM4MDJhMTYxM2QyNDMxMTI1YWY4MWFhZThiMTYxYzc0YjFjYzcyMzRhZjVhYzc0ODkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU2ZDNlMTE0NzUwZDE3OTU5NjFjODkxMWMxZTZmY2M0MWIxMTFkZTg1ZGU1ZWRkNWZhMjRmZjdkZTU2NWFlNjcifQ"
         }
       ]
@@ -213,11 +213,11 @@
           "version": "repo-file-v1:sha256:21fa8b28e09fef82aa93d143b531c14d0b201ad06170c625c06342b10c146ac7"
         },
         {
-          "resource": "repo://docs/evidence/openclaw-enterprise-policy-review.json",
+          "resource": "repo://openwiki/evidence/openclaw-enterprise-policy-review.json",
           "version": "repo-file-v1:sha256:ad8293f4ef9a4a0cfab546f12f29087f24adb656200b9ede12cee0fda6cf352c"
         },
         {
-          "resource": "repo://docs/runtime-isolation.md",
+          "resource": "repo://openwiki/guides/runtime-isolation.md",
           "version": "repo-file-v1:sha256:49c9f9bafd760da325b14f25af451f7bd16a9470cd0a2b6080b5ff1227c45f3a"
         }
       ]
@@ -227,11 +227,11 @@
       "statement": "Pinned Cordium ws-main and Octelium svc-upstream constructors hardcode all-port public IPv4 and IPv6 egress without a public-egress input; additive NetworkPolicies cannot narrow either allow. Reviewed upstream patches or forks, rebuilt pinned images, actual generator renders, and isolated canary qualification of required destinations and private-range denial are prerequisites for enforcement.",
       "evidence": [
         {
-          "resource": "repo://docs/evidence/openclaw-enterprise-policy-review.json#L2017-L2055",
+          "resource": "repo://openwiki/evidence/openclaw-enterprise-policy-review.json#L2017-L2055",
           "version": "repo-lines-v1:sha256:8c5952af52df7631e445c933760ecf042da1de267f06838df66036e603264bb1:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlYWExNGIxYmQzN2JhOTYzYmU5YTExMjU1ZDViZmM2ZGNiZDdlYTc4MzhhY2Q0NjExNGYwMzVhNzdlZWRiMDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVkMWVkYmE5YjcwYjI3MmEzZTZkM2NhMDEwNDVkYTQ5M2E2ZmY2MjAwMzQ1ZGFlMWRiOTdjOWI5YWM3NTMyY2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQxZGZjMWIxOWZkMjIzNDIxZTA4YTYwNzgwNzU1YWMzZTY5N2M1YmIxOGM1NmNkNjA2YjY2ZWJmYTY1MjcxY2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNhZGNjZTBiMjk3MjdlZDFlNjViMmUyMjVjYmFmOTY1NDZjYWMwMWE1MTFhZmU4N2I1YjAwZTJhYjNhYTRjYmUifQ"
         },
         {
-          "resource": "repo://docs/runtime-isolation.md#L171-L196",
+          "resource": "repo://openwiki/guides/runtime-isolation.md#L178-L203",
           "version": "repo-lines-v1:sha256:1aef65d9c5acad4e5e9ce7e85f6538c959810dde4af9afff3667d341f6243d08:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM1ZDczZmM1MmE0YmRhYzcxNTYyYzI3ZTdiNTYxOGU5NDNhZjM2OTY4ODZiODU5NTA5YmNkOWJlMTVlNzk0MDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyZTlkMzg5ZDJjYTkxMTlkMWZkMjY0MDljNzVmYzJhNThiOGE1MThmZGU4NTIzMmY3Y2RkNWE3YjM2NmYyZmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE0NDUwNzAyMjAxYmJhYzQ3MjcwNWY3MDU4NWM5ZjYyZTdiNzk4YTRmYjYzMjQ0NDE0NzQ2NDk0YTZmNjdmYjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRmMTYxZmRmNWRmNmE1NjYxMDdhMmYwYTdhMDBmYTAzYTIzYTViYTdmZDRhMTkyMDQxYWFiMWM3OGQ5M2FhMDMifQ"
         }
       ]
@@ -289,7 +289,7 @@
           "version": "repo-lines-v1:sha256:2876cfbcc88a641d47fa95d5c84bbc76edd416dab54756ef08f8cf9d74c40330:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNlNGEwNWExMWUyNzIxZTlhNTViNDhlMjcwYzA1NjFiYTQzYzFkNmQyNTVhMzE4YzI3ZDQzZGVjNDQ0MzBjZmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2YTRmMjQyNmEwZTUwMmNjNWQyYzQxYWI1YjExNjZkY2VhMjMzZTg4NjJlN2YyMmZjMGYxZDA3ZmNlMjk4YmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAyNjU2MTkzMGUzMmRhNDZiNzViMWMxZmY5MDVlYTdmMzgzZTcxNGNkZGFjODA1ZTc4YTgyN2UzNTNlYzVkN2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZlYTFlNjNiNWJhN2ZmZTVhNjJlNzk3YmJhOGZlNDQzMzU4ZTc4ZDg4M2Y1ZjViYzMwOGY3MzQxZWFhMGY5MjQifQ"
         },
         {
-          "resource": "repo://docs/evidence/openclaw-enterprise-acceptance.md#L421-L456",
+          "resource": "repo://openwiki/evidence/openclaw-enterprise-acceptance.md#L428-L463",
           "version": "repo-lines-v1:sha256:7bc16dde62ee864193f6b9ba6aee62caa15267682fa5e9e7c5877a6b6d249ebb:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAwOWJjNGVlOGE1NDMzMzQ0NDBiYzUyOGZiZTRmYjYzMTk1MjM1NTNhNDI4NThjNjI3N2VlNTQwODU5Zjc3NzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVlZjY1MzZhZGExNDZmNjBhMTQ0M2IyZmZjZmI0MDhjNDU5YmQ1ZDY2YzEzZjIwOTEwN2M2NmQzZTExMGU2NjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZhODljODc0OTUzNzg0OGU3YTVlMjkxZTU2Y2Y1NTZlNzFhNWI3MWU4Y2JiMmMxZmVmZDUzYjliZTMzM2I4ZTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM2OGExMzk1NGMyOGI3YzQ5YjZlOTI4OTEwMzYwNjNkNmRlNzA1YTlkYTY0NzE5MWI2NWQ4Nzg4MTFjOWVjODAifQ"
         },
         {
@@ -311,7 +311,7 @@
           "version": "repo-lines-v1:sha256:0b9a6c35e2b6def9228859bc767e128b1c6f077a46940be38c1a41c026594d16:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3NmFlMTQyNDI4ZTc1NGI2N2Q3ZDZlM2RmZGJlMWI0NDhmMGJhYzM1NWQ4ZmEyNGVjOTQ3MWUyMWQ5MGI0MzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhjYTFjZmE0MTUzMGZkYWU3N2IwOWI4ZThjNzY3YWVmMDIyOTBiYmFiNWU4OWVjMThmZWZlMGJjOWJiNzkwMzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhjNjk2ZTE5MTQ3ZjE1NzJkNjQyNDg2MzZmMTI4ODhkZTY1YjZjM2U0OWVhMWEzMGVmNmRiYWUxM2M2ZDNiZTQifQ"
         },
         {
-          "resource": "repo://docs/runtime-isolation.md#L25-L41",
+          "resource": "repo://openwiki/guides/runtime-isolation.md#L32-L48",
           "version": "repo-lines-v1:sha256:83f2dccf7cd8605019a3b26f59c00d3b64997b7df2354d0d62345ce549183cea:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI2MWIxMjM1MzIyMmIwYzEyMGZlYTY3YjdkYjJlMzI4MzM2MjVjMzJjMjFlMzkzNWVkNWE4NThlZTcxMWE1N2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1MThjNjRmZjI5NTMwYjE3NzMyNWMxOTc0NWE2YjE2OWUxMDkxNDIyZDNjYzg3NzI3NjQzOWRkZTQ3NmY2ZmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMzZDM1NDQwMTZjODU2Njk5ZWFmYzNkNDU1OTg1ZTNkZDkyZGExYmQyN2Y1ZGE5NmRkYTk4ZWM0ZWNmOWNmNGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg2MWE0YzdkMTcwYjhmMjhjN2U4Y2M0MmQ5NjgyNWU2NDdiZjU2NmE1ZmM1YmU4YTliMTA3YzI1MTVhODgxYTUifQ"
         }
       ]

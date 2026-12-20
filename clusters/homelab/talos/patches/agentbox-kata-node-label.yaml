@@ -1,5 +1,5 @@
 # Dormant: apply only after host prerequisites and owner approval for a canary.
-# This labels a node; it does not install Kata. See docs/agentbox-kata.md.
+# This labels a node; it does not install Kata. See openwiki/guides/agentbox-kata.md.
 machine:
   nodeLabels:
     agentbox.dev/kata-pilot: qualified

@@ -31,7 +31,7 @@ authoritative answers for all selected names and a concrete Cordium child.
 Do not alter conflicting or out-of-scope records.
 
 Match the observed DNS Service address to its online, Service-owned device and
-perform the [direct resolver verification](../../../docs/networking-tailnet-ingress.md#direct-resolver-verification)
+perform the [direct resolver verification](../../../openwiki/guides/networking-tailnet-ingress.md#direct-resolver-verification)
 for all approved names over UDP/TCP. Confirm ordinary OS resolution, canonical
 HTTPS, intentionally stopped-app declarations, Fleet check-in, Harbor pulls,
 native API, Cordium and authenticated callbacks separately. Keep an explicit

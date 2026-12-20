@@ -33,7 +33,7 @@
           "version": "repo-file-v1:sha256:43820b4068f5f523d6ef924a5c156421f529702a8c16d915ddc025198fe6bf7d"
         },
         {
-          "resource": "repo://docs/image-egress-hardening.md#L93-L129",
+          "resource": "repo://openwiki/guides/image-egress-hardening.md#L100-L136",
           "version": "repo-lines-v1:sha256:388ca4ed406943c9c6a434ad124b764bcb95fd096ca49b3da7ec8f0f7bf2f65d:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNjMmZkZGY5YzA3YTJjZmEwYzI2NjE3ODIwNTYyMjRmNGM1YmNiOWRkZDAwNjZjY2E5OTUyMDM3ZDc2ZGRhOTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjViYzNiMDNhZmQxY2ZmNDdhNzgzMTQ0ZDMyOGEzNDJiYmQwYzAzY2JjY2EzNjVlZjZjMDU0Mzc1NjE4M2M0NjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAyMDM5YWY0NzliZGMwOGM1NTU0MDVkMzY5ODNmM2ZlMGUwMTc3OTEzOTk1MzRmZWU0NTg2NDQ3YzM4OGI3NjAifQ"
         }
       ]

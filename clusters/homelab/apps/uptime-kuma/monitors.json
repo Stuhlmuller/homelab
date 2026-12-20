@@ -88,7 +88,7 @@
     {
       "id": "media-backup",
       "lifecycle": "retired",
-      "source": "docs/media-cloud-backup.md",
+      "source": "openwiki/guides/media-cloud-backup.md",
       "reason": "Retired the dedicated Restic media backup. Kuma keeps the paused freshness monitor and its history.",
       "monitorIds": [
         "media-backup-freshness"
@@ -129,7 +129,7 @@
     {
       "id": "cordium",
       "lifecycle": "retired",
-      "source": "docs/octelium.md",
+      "source": "openwiki/guides/octelium.md",
       "reason": "Cordium runtime registration retired. Workspace claims are retained for recovery.",
       "monitorIds": [
         "cordium-workloads"
@@ -138,7 +138,7 @@
     {
       "id": "cordium-bootstrap",
       "lifecycle": "retired",
-      "source": "docs/octelium.md",
+      "source": "openwiki/guides/octelium.md",
       "reason": "Retired the bootstrap Application before retiring its Cordium parent.",
       "monitorIds": []
     },
@@ -334,7 +334,7 @@
     {
       "id": "multica",
       "lifecycle": "retired",
-      "source": "docs/storage-nfs.md",
+      "source": "openwiki/guides/storage-nfs.md",
       "reason": "Retired Multica. Keep the workload monitor disabled to preserve historical observations.",
       "monitorIds": [
         "multica-workloads"
@@ -389,7 +389,7 @@
     {
       "id": "octelium",
       "lifecycle": "retired",
-      "source": "docs/octelium.md",
+      "source": "openwiki/guides/octelium.md",
       "reason": "Legacy Octelium client bridge retired after replacement access is available.",
       "monitorIds": [
         "octelium-workloads"
@@ -398,7 +398,7 @@
     {
       "id": "octelium-cluster",
       "lifecycle": "retired",
-      "source": "docs/octelium.md",
+      "source": "openwiki/guides/octelium.md",
       "reason": "Native Octelium cluster registration retired after legacy access paths were withdrawn.",
       "monitorIds": [
         "octelium-cluster-workloads"
@@ -407,7 +407,7 @@
     {
       "id": "octelium-enterprise",
       "lifecycle": "retired",
-      "source": "docs/octelium.md",
+      "source": "openwiki/guides/octelium.md",
       "reason": "Octelium Enterprise registration retired ahead of native cluster teardown.",
       "monitorIds": [
         "octelium-enterprise-workloads"
@@ -425,7 +425,7 @@
     {
       "id": "octelium-storage",
       "lifecycle": "retired",
-      "source": "docs/octelium.md",
+      "source": "openwiki/guides/octelium.md",
       "reason": "Octelium storage registration retired after native shutdown. Volume data is retained.",
       "monitorIds": [
         "octelium-storage-workloads"

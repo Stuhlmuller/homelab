@@ -7,7 +7,7 @@ tags: ["homelab", "navigation"]
 
 # Etcd Scheduler Diagnostics
 
-The [macOS etcd scheduler](../../docs/talos-etcd-schedule.md) writes UTC observation
+The [macOS etcd scheduler](../guides/talos-etcd-schedule.md) writes UTC observation
 times on successful runs, age-gated skips, offline status checks, and failures.
 Status timestamps use the same instant as the reported backup age and freshness.
 Failed snapshot commands report `talos-etcd-snapshot`, an exit code or timeout

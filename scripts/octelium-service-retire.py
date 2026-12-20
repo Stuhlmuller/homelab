@@ -16,7 +16,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location("native", ROOT / "scripts/octelium-nofx-reconcile.py")
 native = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(native)
-CATALOG = "docs/examples/octelium/homelab-services.yaml"
+CATALOG = "openwiki/examples/octelium/homelab-services.yaml"
 
 
 def owner_readme_revision(name, removal_sha):

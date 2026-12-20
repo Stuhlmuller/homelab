@@ -4,7 +4,7 @@ set -euo pipefail
 DOMAIN="stinkyboi.com"
 CLIENT_NAMESPACE="octelium-client"
 CONTROL_NAMESPACE="octelium"
-CATALOG="docs/examples/octelium/homelab-services.yaml"
+CATALOG="openwiki/examples/octelium/homelab-services.yaml"
 IDP_NAME="entra"
 TEST_PATH="/"
 OCTELIUMCTL_TIMEOUT_SECONDS=20
@@ -29,7 +29,7 @@ sets replicas to zero; its DNS and Octelium catalog checks remain active.
 
 Options:
   --domain DOMAIN             Octelium Cluster domain. Default: stinkyboi.com
-  --catalog PATH              Octelium catalog file. Default: docs/examples/octelium/homelab-services.yaml
+  --catalog PATH              Octelium catalog file. Default: openwiki/examples/octelium/homelab-services.yaml
   --idp-name NAME             Required Octelium IdentityProvider name. Default: entra
   --path PATH                 HTTPS path to probe on each app hostname. Default: /
   --homelab-kubeconfig PATH   Kubeconfig for the homelab cluster. Default: kubectl default

@@ -9,7 +9,7 @@ Use the authorized operator or automated path. Executable checks and
 protections govern automated runs. See the
 [operating policy](../../../AGENTS.md#main-defines-desired-state).
 
-Read the affected runbook and [CI delivery contract](../../../docs/ci-cd.md).
+Read the affected runbook and [CI delivery contract](../../../openwiki/guides/ci-cd.md).
 Use the user's existing authorization; this skill does not itself authorize
 workflow dispatches or production changes.
 
@@ -43,7 +43,7 @@ workflow dispatches or production changes.
    the target. Terragrunt ordering does not prove runtime readiness.
 4. Verify Argo CD observed the intended revision, finished its operation, and
    reports Synced/Healthy; verify the workload's rollout and actual image digest
-   when images changed. Use the [readiness runbook](../../../docs/validation-runbook.md)
+   when images changed. Use the [readiness runbook](../../../openwiki/guides/validation-runbook.md)
    and app-specific acceptance commands.
 5. Exercise the original user action through its real access/data path. A
    working ingress or health endpoint does not prove a Desktop client,
@@ -53,7 +53,7 @@ workflow dispatches or production changes.
 For failure, inspect the existing run or operation before retrying. For
 authorized manual recovery, capture lasting fixes in Git and reconcile
 temporary changes after the operation.
-Use [rollback guidance](../../../docs/rollback-argocd-apps.md) and the workload's
+Use [rollback guidance](../../../openwiki/guides/rollback-argocd-apps.md) and the workload's
 state/backup requirements. Report validation, merge, deployment and live
 acceptance separately; record unresolved operational findings in the relevant
 knowledge-base note.

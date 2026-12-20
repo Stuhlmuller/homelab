@@ -97,7 +97,7 @@ identities, dependency order and backend keys; inspect the affected real plan
 when credentials are available and record an unavailable plan explicitly.
 
 After relevant validation, apply from the current `main` checkout with local
-Terragrunt or use the [apply workflow](../../../docs/ci-cd.md) within the task's
+Terragrunt or use the [apply workflow](../../../openwiki/guides/ci-cd.md) within the task's
 authorization. For a local apply, confirm the affected units, shared backend,
 plan, and any required staging described in the stack's runbook.
 Keep remote module sources immutable, desired state in committed non-secret

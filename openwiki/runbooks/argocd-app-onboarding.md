@@ -11,9 +11,9 @@ sources:
   - id: openwiki-source-9824f110ded8ce152ef180f9
     resource: repo://clusters/homelab/argocd/self-management/kustomization.yaml
   - id: openwiki-source-cb44bee82f523806d88ae83a
-    resource: repo://docs/argocd-app-onboarding.md
+    resource: repo://openwiki/guides/argocd-app-onboarding.md
   - id: openwiki-source-df5b234ace5ca38a67ae3b6b
-    resource: repo://docs/evidence/openclaw-enterprise-acceptance.md
+    resource: repo://openwiki/evidence/openclaw-enterprise-acceptance.md
   - id: openwiki-source-249f8996a9ec8263ee227cf0
     resource: repo://IaC/homelab/us-west-2/apps/openclaw-enterprise-foundation/stack.hcl
   - id: openwiki-source-1ce4e7c935caaec6b4eb2529
@@ -42,7 +42,7 @@ verified:
 
 # Argo CD App Onboarding
 
-Canonical runbook: [`docs/argocd-app-onboarding.md`](../../docs/argocd-app-onboarding.md)
+Canonical runbook: [`openwiki/guides/argocd-app-onboarding.md`](../guides/argocd-app-onboarding.md)
 
 Register applications in `IaC/homelab/us-west-2/apps/<app>/terragrunt.stack.hcl` with the shared
 `IaC/terragrunt-catalog/units/live/argocd-app` template. Put per-app inputs in
@@ -51,7 +51,7 @@ and keep runtime state under
 `clusters/homelab/apps/<app>` or `clusters/homelab/platform/<service>`. Use
 `main` for repository-backed sources and treat Terragrunt dependencies as
 ordering only. Readiness still requires Argo CD `Synced` and `Healthy` status.
-Use the [current application lookup](../../docs/argocd-app-onboarding.md#inspect-an-application)
+Use the [current application lookup](../guides/argocd-app-onboarding.md#inspect-an-application)
 for the full dependency paths, destination, AppProject and desired sync policy,
 then compare the registered Application before requesting a rollout.
 
@@ -72,7 +72,7 @@ Both disable automatic sync, pruning, self-heal and retries. Run the focused
 after stack generation to inspect their rendered sources and resource allowlist.
 Release requires storage, capacity, policy, database and secret readiness as
 well as a reviewed replacement for the retired hosted `full-sync` workflow.
-See the [Enterprise rollout prerequisites](../../docs/openclaw-enterprise-rollout.md).
+See the [Enterprise rollout prerequisites](../guides/openclaw-enterprise-rollout.md).
 The legacy `openclaw` Application remains registered with a zero-replica
 gateway, suspended backup writer, and read-only recovery reader. The separate
 Enterprise journal-operator bundle has no Argo or Terragrunt registration. Its

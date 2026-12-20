@@ -35,7 +35,7 @@ def main():
         native.verify_reviewed_main(args.expected_sha)
         native.run("git", "-C", str(ROOT), "cat-file", "-e", "HEAD:scripts/cordium-ci-retire.py")
     catalog = subprocess.run(
-        ["yq", "ea", "-o=json", "-I=0", "[.]", str(ROOT / "docs/examples/octelium/homelab-services.yaml")],
+        ["yq", "ea", "-o=json", "-I=0", "[.]", str(ROOT / "openwiki/examples/octelium/homelab-services.yaml")],
         capture_output=True, text=True, check=True, timeout=15,
     )
     records = json.loads(catalog.stdout)

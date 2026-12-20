@@ -5,11 +5,11 @@ description: "Security and reliability stewardship, source-backed finding format
 tags: ["operations", "security", "reliability", "stewardship"]
 sources:
   - id: openwiki-source-e84e79af70aa76ff1e5928ad
-    resource: repo://docs/argocd-node-pressure-2026-10-10.md
+    resource: repo://openwiki/guides/argocd-node-pressure-2026-10-10.md
   - id: openwiki-source-e0d1dba87aa9213350b1234a
-    resource: repo://docs/ci-cd.md
+    resource: repo://openwiki/guides/ci-cd.md
   - id: openwiki-source-2170f836209310971c5e7b70
-    resource: repo://docs/secrets-aws-ssm.md
+    resource: repo://openwiki/guides/secrets-aws-ssm.md
 generated: { by: "codex", at: "2026-10-25T04:28:23.381Z" }
 verified:
   - by: openwiki/0.7.0
@@ -106,8 +106,8 @@ organization-policy blocker is tracked below.
   only after fencing it. After new writes, keep the target as the source of
   truth. Stop it, capture and verify it offline, and reconcile divergent
   history before restoring service. Never run concurrent writers. Follow
-  [the capture and replay procedure](../../docs/application-recovery.md#prometheus-tsdb-chunks),
-  [the retained target runbook](../../docs/storage-nfs.md#prometheus-local-storage-exception),
+  [the capture and replay procedure](../guides/application-recovery.md#prometheus-tsdb-chunks),
+  [the retained target runbook](../guides/storage-nfs.md#prometheus-local-storage-exception),
   [#867](https://github.com/Stuhlmuller/homelab/issues/867), and
   [#2467](https://github.com/Stuhlmuller/homelab/issues/2467).
 
@@ -128,13 +128,13 @@ organization-policy blocker is tracked below.
   Its private failure was not classified.
 - **Current procedure:** The
   [Langfuse checkpoint](../../.github/workflows/langfuse-postgres-checkpoint.yml)
-  uses the [Tailscale CI proxy](../../docs/ci-cd.md#kubernetes-ci-access).
+  uses the [Tailscale CI proxy](../guides/ci-cd.md#kubernetes-ci-access).
   Any new PostgreSQL move needs fresh PVC/PV identity checks, versioned
   off-NAS readback, and an isolated restore receipt before merge.
 
 - **Status:** recovered; capacity follow-up open
 - **Area:** Talos / Argo CD reconciliation, 2026-10-10
-- **Evidence:** [Dated incident record](../../docs/argocd-node-pressure-2026-10-10.md).
+- **Evidence:** [Dated incident record](../guides/argocd-node-pressure-2026-10-10.md).
   `zimaboard-2` lost kubelet health; its Argo controller stopped reconciling.
   Automatic eviction and replacement restored reconciliation by 22:38:34 UTC,
   without manual mutation. Low available memory and high memory/I/O PSI

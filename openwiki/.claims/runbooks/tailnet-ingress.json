@@ -165,7 +165,7 @@
       "statement": "The current IPv4-only ingress publishes Service-derived A records and no AAAA despite its peer having IPv6; DNS resolver regressions reject unsupported peer address families as application endpoints.",
       "evidence": [
         {
-          "resource": "repo://docs/networking-tailnet-ingress.md",
+          "resource": "repo://openwiki/guides/networking-tailnet-ingress.md",
           "version": "repo-file-v1:sha256:5eeb8f48902e2f8a7b6cfe0c8709313c782dc26287464db22bface031282f405"
         },
         {
@@ -293,7 +293,7 @@
           "version": "repo-lines-v1:sha256:f0f4b0042febc3ffff0b5e1836f8b0cb8241d545773f33d114dedb26348e8169:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIwMDEzYzlhZjkwNTFjNzdkZmY0NzQ2M2ZlOTI4ODAyYjU3MTMzMDVhNzljNmRiN2M0NDhhZWE1NTljNDBhOTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkNWE1YjM3YjhmMTJkMTY0NzczZWE5ZmMwYWEzNmM5Y2RhZGYzYWNiYjgxNGY2MGEzNWE2MDgwOGM4NDk3OTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYwNzc4NzFhNmE5YzQyOWEzZjc4NTU0MWRiM2I2NWRjNmMzZTU2ZjExZWQzN2Q5YjVhZTJkYTMzZDFiNjJkZGEifQ"
         },
         {
-          "resource": "repo://docs/networking-tailnet-ingress.md#L35-L58",
+          "resource": "repo://openwiki/guides/networking-tailnet-ingress.md#L42-L65",
           "version": "repo-lines-v1:sha256:59c8619a42062538e7a10ab61dc9ce3b0067ccdfed465e38af503d8b6f3ccf9d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFjYTE5M2ZlMjY0YWIyNTMwOThjMmFkN2U5YzcxOTNmMDkwNDg1MWQ3MzI1NDNkN2ZhMDI5MTIwYzQwNTYwOGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmZmJkNjYxZDMwODNjYmQ0ZTUwNzE1ODAyODlmNzk1YWIzZTE4YTRkMDdkZjRjNTRjMDExMzNiNGMzOTM1NDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJiMjIyM2U3YWE3ODNlOWZiYjM1MzE3MTY3MWM4OGYzYzg3MDFmM2JiN2MxYjZiMGIyYzUwNzY3OWYxNGIwOGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ5MzQwODRhOTI5MWM4NmIyZTlmMTMyZjc0M2Q0NGY0NjdmMjlhZGI2NmQ2MjE4ZDIwNjQwYmYxMmJmM2ZiYjQifQ"
         },
         {
@@ -363,11 +363,11 @@
           "version": "repo-file-v1:sha256:5c08f09a8498a34621a6abaff6e4da3066f91d4e149a20d1f4715fd43882e7bf"
         },
         {
-          "resource": "repo://docs/networking-tailnet-ingress.md",
+          "resource": "repo://openwiki/guides/networking-tailnet-ingress.md",
           "version": "repo-file-v1:sha256:5eeb8f48902e2f8a7b6cfe0c8709313c782dc26287464db22bface031282f405"
         },
         {
-          "resource": "repo://docs/openclaw-enterprise-rollout.md",
+          "resource": "repo://openwiki/guides/openclaw-enterprise-rollout.md",
           "version": "repo-file-v1:sha256:02b9361e381174ad15a53d8757409511e0e49ef1a86ff54450e738e4b224166d"
         }
       ]
@@ -411,7 +411,7 @@
           "version": "repo-file-v1:sha256:b69bed3b67567611f401e684703bdc7abb07da9d4bc2b1e8a78e7629741498f6"
         },
         {
-          "resource": "repo://docs/runtime-isolation.md",
+          "resource": "repo://openwiki/guides/runtime-isolation.md",
           "version": "repo-file-v1:sha256:49c9f9bafd760da325b14f25af451f7bd16a9470cd0a2b6080b5ff1227c45f3a"
         }
       ]

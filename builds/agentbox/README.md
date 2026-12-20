@@ -18,5 +18,5 @@ with networking disabled. No host home directory, account files or registry
 credentials enter the build. Native Claude/Codex installation and account
 acceptance remain the provider and pilot tests' responsibility.
 
-See [pilot image publication](../../docs/agentbox-pilot.md) for the protected
+See [pilot image publication](../../openwiki/guides/agentbox-pilot.md) for the protected
 Harbor workflow, credential contract, digest handoff and activation gates.

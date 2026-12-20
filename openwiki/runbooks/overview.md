@@ -7,9 +7,9 @@ tags: ["runbooks", "onboarding", "operations"]
 
 # Runbooks Index
 
-This section pulls the top-level onboarding docs and operational runbooks into
-OpenWiki. The source files remain canonical; these notes are compact maps of
-what to read, what facts matter, and what must be updated with future changes.
+Start here to find the right operating procedure. The
+[full guides and runbooks](../guides/index.md) provide detailed steps,
+prerequisites, and recovery procedures.
 
 ## Onboarding Path
 

@@ -162,10 +162,10 @@ scripts/
 ├── terragrunt-plan.yml
 ├── release.yml
 └── codeql.yml                                # genuine candidate checks
-docs/
-├── argocd-image-updater.md                    # replace retirement guidance
-└── harbor-image-mirroring.md
 openwiki/                                    # ownership, secrets, recovery
+└── guides/
+    ├── argocd-image-updater.md                # replace retirement guidance
+    └── harbor-image-mirroring.md
 ```
 
 Migrate other app values/manifests according to the inventory.

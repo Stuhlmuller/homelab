@@ -7,7 +7,7 @@ tags: ["runbook", "storage", "nfs"]
 
 # NFS Storage
 
-Canonical runbook: [`docs/storage-nfs.md`](../../docs/storage-nfs.md)
+Canonical runbook: [`openwiki/guides/storage-nfs.md`](../guides/storage-nfs.md)
 
 The QNAP export at `10.1.0.2` backs the default `nfs-default` StorageClass and
 explicit media volumes. Validate provisioning, persistence, backup, and restore

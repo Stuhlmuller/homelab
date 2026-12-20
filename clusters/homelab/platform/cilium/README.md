@@ -7,7 +7,7 @@ dedicated disposable Kind cluster. Run it with
 `nix develop --command python3 -I scripts/ci/cilium-migration-check.py` on
 a Linux host with Docker. The pilot trial retains its original AgentBox overlay;
 the staged manual Application now selects the separate coexistence overlay.
-The [operator runbook](../../../../docs/agentbox-pilot.md#container-only-pilot-on-acer)
+The [operator runbook](../../../../openwiki/guides/agentbox-pilot.md#container-only-pilot-on-acer)
 owns attachment, admission and verification. Keep the primary network
 and policy outside automatic sync.
 
@@ -87,7 +87,7 @@ The Homelab values keep operator replicas off the smallest worker,
 `zimaboard-2`. The hosted lab measured 170 MiB for its worker agent and
 12 MiB for Envoy. Measure host headroom and Cilium working sets under live
 load before advancing node cutover.
-The [coexistence registration gates](../../../../docs/argocd-app-onboarding.md#cilium-manual-coexistence-registration)
+The [coexistence registration gates](../../../../openwiki/guides/argocd-app-onboarding.md#cilium-manual-coexistence-registration)
 record the explicit requests, chart side effects and outstanding live acceptance.
 
 ### Check both tunnels before admission
@@ -148,11 +148,11 @@ manual registration changes, require a new protected receipt using
 Healthy and OutOfSync because the comparison now includes Envoy while the
 last successful sync still describes the original pilot. Reject unrelated
 drift, active operations, migration labels, coexistence labels and endpoints.
-Check the exact [receipt fields](../../../../docs/repo-rules.md#cilium-route-preflight)
+Check the exact [receipt fields](../../../../openwiki/guides/repo-rules.md#cilium-route-preflight)
 and keep both receipts private.
 
 After merge, while Deployment Checks run, use the
-[operator procedure](../../../../docs/repo-rules.md#cilium-route-preflight)
+[operator procedure](../../../../openwiki/guides/repo-rules.md#cilium-route-preflight)
 to provision the one-hour reader certificate. Remove it after success, failure
 or cancellation. The protected job requires successful Deployment Checks and
 uses the `homelab-production` environment. If `main` advances, use another
@@ -439,7 +439,7 @@ kubectl --request-timeout=15s --server=https://10.1.0.199:6443 get nodes
 
 Require physical LAN routes, an authenticated Kubernetes identity, a ready
 API and four Ready nodes in both inventories. Keep detailed output private.
-Follow [operator access](../../../../ONBOARDING.md#operator-kubernetes-access)
+Follow [operator access](../../../../openwiki/guides/homelab-onboarding.md#operator-kubernetes-access)
 if authentication needs repair. Keep TLS verification enabled.
 
 The operator can recover over the LAN with a single Tailscale router.
@@ -460,7 +460,7 @@ Hosted runners still depend on the approved Connector and API proxy.
    Follow the [dual-overlay guide](https://docs.cilium.io/en/stable/installation/k8s-install-migration/).
    Migration from chained Cilium needs separate qualification. Keep automatic
    sync off and primary migration selectors absent. Verify the staged route
-   receipt against current main. Follow the [node admission procedure](../../../../docs/argocd-app-onboarding.md#cilium-manual-coexistence-registration).
+   receipt against current main. Follow the [node admission procedure](../../../../openwiki/guides/argocd-app-onboarding.md#cilium-manual-coexistence-registration).
    After all four admissions, require Healthy/Synced at the reviewed revision
    and four Ready instances each of Cilium, Envoy, Flannel, Multus and kube-proxy.
 4. Prefer `zimaboard-0`, `zimaboard-1`, `zimaboard-2`, then `acer` if safe.
@@ -575,7 +575,7 @@ Stop on drift.
    and exact validation before removing the temporary denial. Verify the two
    saved quota UIDs before removing the temporary quotas. Leave pilot B inactive.
    Restore only the saved accepted replica counts and repeat the
-   [initializer checks](../../../../docs/agentbox-pilot.md#bring-up-the-operator-pilot)
+   [initializer checks](../../../../openwiki/guides/agentbox-pilot.md#bring-up-the-operator-pilot)
    before releasing the supervisor. Verify the retained workspace. On
    failure, keep the supervisor stopped and restore the admission hold.
 
@@ -783,7 +783,7 @@ DaemonSet `kube-flannel`. Stop on shared ownership or extra consumers.
 
 ### Stop generation and withdraw agents
 
-Use the [validated local render and apply procedure](../../../../docs/talos-control-plane-maintenance.md#render-and-validate-the-control-plane-changes)
+Use the [validated local render and apply procedure](../../../../openwiki/guides/talos-control-plane-maintenance.md#render-and-validate-the-control-plane-changes)
 with the current private input for each node and only the CNI patch.
 Do not replay the issuer changes. Work through zimaboard-0, -1, -2,
 then acer. Compare the rendered documents to the current machine
@@ -839,7 +839,7 @@ has a separate activation gate. Keep the AgentBox holds in place.
    Cilium components. Apply
    only the reviewed manual Application registration. Require an idle,
    healthy, OutOfSync Application over the successful steady sync. Run the
-   [protected preflight](../../../../docs/repo-rules.md#cilium-route-preflight)
+   [protected preflight](../../../../openwiki/guides/repo-rules.md#cilium-route-preflight)
    on that registration before syncing. Preserve the exact previous values,
    rollback images and an off-node control-plane snapshot.
 2. Check direct authenticated Kubernetes and Talos access over LAN,
@@ -954,7 +954,7 @@ authorization remains independent.
    checks the prior live config and candidate registration only for this
    transition. Stop for L7 redirects,
    DNS proxy rules or an unreviewed change in the selected workloads.
-2. Obtain the [protected audit receipt](../../../../docs/repo-rules.md)
+2. Obtain the [protected audit receipt](../../../../openwiki/guides/repo-rules.md)
    for that main revision. Verify temporary reader cleanup. Recheck
    the comparison and rendered diff before manually syncing that revision.
    Do not sync the cluster-wide deny manifest.
@@ -1004,7 +1004,7 @@ workload traffic on service account identities.
    ConfigMap and agent identities privately. The reviewed diff changes
    only `enable-node-selector-labels` to `true` and `node-labels` to
    `node:^node-role[.]kubernetes[.]io/control-plane$`. Stop for any other delta.
-2. Require the [protected route check](../../../../docs/repo-rules.md#cilium-route-preflight)
+2. Require the [protected route check](../../../../openwiki/guides/repo-rules.md#cilium-route-preflight)
    for the exact revision and verify temporary reader removal. Sync only
    the compared manual Cilium application. Leave audit enabled.
 3. Restart one agent at a time in the audit order above. Leave Envoy

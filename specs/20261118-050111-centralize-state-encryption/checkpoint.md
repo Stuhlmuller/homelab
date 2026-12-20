@@ -11,5 +11,5 @@ stack and provider fixtures, formatting, generation, and policy tests.
 Authenticated plans and live apply were outside that delivery. Existing
 plaintext records require explicit adoption before apply.
 
-See the [state encryption runbook](../../docs/state-encryption.md) for
+See the [state encryption runbook](../../openwiki/guides/state-encryption.md) for
 validation, adoption, and rollback.

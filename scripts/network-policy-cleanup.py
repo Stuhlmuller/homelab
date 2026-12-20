@@ -446,7 +446,8 @@ def require_firewall_removal_transition(evidence_sha, source_sha):
     old_manifest = "apiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\nresources:\n  - daemonset.yaml\n"
     old_sync = "        enabled = true\n        prune   = true\n"
     def non_operational(path):
-        return (path.startswith(("openwiki/", "specs/")) or
+        return ((path.startswith("openwiki/") and not path.startswith("openwiki/examples/")) or
+                path.startswith("specs/") or
                 (path.startswith("docs/") and
                  (path.endswith(".md") or
                   (path.startswith("docs/evidence/") and path.endswith(".json")))) or

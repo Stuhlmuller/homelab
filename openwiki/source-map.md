@@ -23,13 +23,13 @@ sources:
   - id: openwiki-source-e26a7307e86732ce7e6a34b6
     resource: repo://clusters/homelab/apps/traefik/route-config/routes.yaml
   - id: openwiki-source-4ca0ce872f200b18ae467a0e
-    resource: repo://docs/arr-playback-policy.md
+    resource: repo://openwiki/guides/arr-playback-policy.md
   - id: openwiki-source-df5b234ace5ca38a67ae3b6b
-    resource: repo://docs/evidence/openclaw-enterprise-acceptance.md
+    resource: repo://openwiki/evidence/openclaw-enterprise-acceptance.md
   - id: openwiki-source-b3b14c71f8a81de8a3b71c02
-    resource: repo://docs/examples/octelium/homelab-services.yaml
+    resource: repo://openwiki/examples/octelium/homelab-services.yaml
   - id: openwiki-source-8f8dab72ff0b7636d31aef4b
-    resource: repo://docs/openclaw-enterprise-rollout.md
+    resource: repo://openwiki/guides/openclaw-enterprise-rollout.md
   - id: openwiki-source-81eb22463f7e995fa8bd3b58
     resource: repo://IaC/homelab/us-west-2/apps/mastodon/stack.hcl
   - id: openwiki-source-249f8996a9ec8263ee227cf0
@@ -109,18 +109,18 @@ desired state.
 | `README.md` | [Homelab Knowledge Base](quickstart.md) | Project overview, repository map, and first-read navigation |
 | `AGENTS.md` | [Continuous Improvement](operations/continuous-improvement.md) | Agent workflow, safety boundaries, ownership, ongoing stewardship |
 | [`projects/`](../projects/README.md) | [App onboarding](runbooks/argocd-app-onboarding.md) | Custom application and service source code |
-| `ONBOARDING.md` | [Homelab Onboarding](runbooks/homelab-onboarding.md) | Talos and cluster onboarding |
+| `openwiki/guides/homelab-onboarding.md` | [Homelab Onboarding](runbooks/homelab-onboarding.md) | Talos and cluster onboarding |
 
 ## Runbooks
 
 | Source | Wiki page |
 | --- | --- |
-| `docs/argocd-bootstrap.md` | [Argo CD Bootstrap](runbooks/argocd-bootstrap.md) |
-| `docs/argocd-app-onboarding.md` | [Argo CD App Onboarding](runbooks/argocd-app-onboarding.md) |
-| `docs/agentbox-kata.md`, `scripts/agentbox-kata-check.py`, and `clusters/homelab/platform/agentbox-kata/` | [Dormant AgentBox Kata pilot](runbooks/agentbox-kata.md), [inspection and acceptance gates](operations/validation-gates.md#agentbox-kata-pilot) |
+| `openwiki/guides/argocd-bootstrap.md` | [Argo CD Bootstrap](runbooks/argocd-bootstrap.md) |
+| `openwiki/guides/argocd-app-onboarding.md` | [Argo CD App Onboarding](runbooks/argocd-app-onboarding.md) |
+| `openwiki/guides/agentbox-kata.md`, `scripts/agentbox-kata-check.py`, and `clusters/homelab/platform/agentbox-kata/` | [Dormant AgentBox Kata pilot](runbooks/agentbox-kata.md), [inspection and acceptance gates](operations/validation-gates.md#agentbox-kata-pilot) |
 | `scripts/cilium-evacuate-worker.py` and `clusters/homelab/platform/cilium/README.md` | [Local first-worker readiness and protected evacuation](operations/validation-gates.md), [network topology](architecture/cluster-topology.md) |
-| `docs/image-automation.md` | [Image Automation](runbooks/image-automation.md) |
-| `docs/ci-cd.md` | [CI/CD](runbooks/ci-cd.md) |
+| `openwiki/guides/image-automation.md` | [Image Automation](runbooks/image-automation.md) |
+| `openwiki/guides/ci-cd.md` | [CI/CD](runbooks/ci-cd.md) |
 | `.github/actions/setup-ci/action.yml` and `scripts/ci/offline-validation.sh` | [CI tooling and offline validation](operations/validation-gates.md) |
 | `scripts/cordium-ci-retire.py` | [Native Cordium CI identity retirement](operations/validation-gates.md#cordium-remote-repository-gate) |
 | `clusters/homelab/apps/traefik/route-config/routes.yaml` | [Staged mesh ingress and callbacks](runbooks/tailnet-ingress.md) |
@@ -133,22 +133,22 @@ desired state.
 | `scripts/talos-harbor-mirrors.py` | [Private node registry path](operations/harbor-oci.md#private-node-registry-foundation) |
 | `.github/workflows/harbor-native-chainguard-receipt.yml` and `scripts/ci/harbor-native-chainguard-receipt.py` | [Native Chainguard receipt](operations/harbor-oci.md), [validation gates](operations/validation-gates.md#harbor-oci-rollout) |
 | `clusters/homelab/apps/prometheus/harbor-scan-health-prometheusrules.yaml` and `scripts/ci/harbor-scan-health-check.py` | [Harbor scan observability](operations/harbor-oci.md#scan-observability), [validation gates](operations/validation-gates.md#harbor-oci-rollout) |
-| `docs/networking-tailnet-ingress.md` | [Tailnet And App Ingress](runbooks/tailnet-ingress.md) |
-| `docs/octelium.md` | [Octelium](runbooks/octelium.md) |
+| `openwiki/guides/networking-tailnet-ingress.md` | [Tailnet And App Ingress](runbooks/tailnet-ingress.md) |
+| `openwiki/guides/octelium.md` | [Octelium](runbooks/octelium.md) |
 | `scripts/octelium-rscstore-capture.py` and `scripts/ci/octelium-rscstore-capture-test.py` | [Retained resource-store archive validation](architecture/storage-and-state.md) |
-| `docs/examples/octelium/homelab-services.yaml`, `scripts/openclaw-enterprise-access.py`, and `scripts/ci/openclaw-enterprise-access-test.py` | [Former Octelium Enterprise console and redirect](runbooks/octelium.md#openclaw-enterprise-access-staging), [private native routes](runbooks/tailnet-ingress.md#route-boundaries) |
+| `openwiki/examples/octelium/homelab-services.yaml`, `scripts/openclaw-enterprise-access.py`, and `scripts/ci/openclaw-enterprise-access-test.py` | [Former Octelium Enterprise console and redirect](runbooks/octelium.md#openclaw-enterprise-access-staging), [private native routes](runbooks/tailnet-ingress.md#route-boundaries) |
 | `scripts/octelium-entra-oidc.sh` | [Immutable Entra identity bindings](architecture/secrets-and-identity.md) |
 | `IaC/terragrunt-catalog/modules/entra-owner-mail/` | [Retired owner-mail PATCH](architecture/secrets-and-identity.md) |
 | `clusters/homelab/apps/fleet/FREE-ENTRA.md` | [Retired Platform SSO boundary and historical identity evidence](architecture/secrets-and-identity.md#fleet-free-identity-boundaries) |
-| `docs/rollback-argocd-apps.md` | [Argo CD App Rollback](runbooks/rollback.md) |
-| `docs/runtime-isolation.md` | [Runtime Isolation](runbooks/runtime-isolation.md) |
-| `docs/secrets-aws-ssm.md` | [AWS SSM Secret References](runbooks/secrets-aws-ssm.md) |
-| `docs/storage-nfs.md` | [NFS Storage](runbooks/storage-nfs.md) |
-| `scripts/nfs-latency.py` and `scripts/ci/nfs-latency-test.py` | [Read-only QNAP NFS latency triage and capacity incident](architecture/storage-and-state.md#qnap-latency-and-capacity-incident-2026-12-14), [operator guide](../docs/storage-nfs.md#read-only-nfs-latency-triage) |
+| `openwiki/guides/rollback-argocd-apps.md` | [Argo CD App Rollback](runbooks/rollback.md) |
+| `openwiki/guides/runtime-isolation.md` | [Runtime Isolation](runbooks/runtime-isolation.md) |
+| `openwiki/guides/secrets-aws-ssm.md` | [AWS SSM Secret References](runbooks/secrets-aws-ssm.md) |
+| `openwiki/guides/storage-nfs.md` | [NFS Storage](runbooks/storage-nfs.md) |
+| `scripts/nfs-latency.py` and `scripts/ci/nfs-latency-test.py` | [Read-only QNAP NFS latency triage and capacity incident](architecture/storage-and-state.md#qnap-latency-and-capacity-incident-2026-12-14), [operator guide](guides/storage-nfs.md#read-only-nfs-latency-triage) |
 | `scripts/langfuse-valkey-recovery.py` | [Valkey offline capture](architecture/storage-and-state.md) |
 | `projects/litellm-gateway/native_keys.py` | [Native service-key migration](architecture/ai-observability.md) |
-| `docs/talos-control-plane-maintenance.md` | [Talos Control-Plane Maintenance](runbooks/talos-control-plane-maintenance.md) |
-| `docs/validation-runbook.md` | [Validation](runbooks/validation.md) |
+| `openwiki/guides/talos-control-plane-maintenance.md` | [Talos Control-Plane Maintenance](runbooks/talos-control-plane-maintenance.md) |
+| `openwiki/guides/validation-runbook.md` | [Validation](runbooks/validation.md) |
 
 ## App And Platform Notes
 
@@ -184,7 +184,7 @@ Database role provisioning: [SQL and initial extensions](../clusters/homelab/app
 
 Task lifecycle source: [skill](../.agents/skills/homelab-task-lifecycle/SKILL.md),
 [issue form](../.github/ISSUE_TEMPLATE/agent-task.yml),
-[runbook](../docs/autonomous-task-lifecycle.md),
+[runbook](guides/autonomous-task-lifecycle.md),
 [read-only verifier](../scripts/verify-gitops.py), and
 [failure fixtures](../scripts/ci/verify-gitops-test.py).
 See [agent workflows](operations/agent-workflows.md#task-lifecycle) for ownership
@@ -197,11 +197,11 @@ for evidence boundaries.
 owns the shared Sonarr/Radarr download limits. The preview-first
 [`arr-playback-policy.py`](../scripts/arr-playback-policy.py) applies them only
 from clean current `main`, retaining a private before-state snapshot and checking
-live convergence. See [the runbook](../docs/arr-playback-policy.md) for the QNAP
+live convergence. See [the runbook](guides/arr-playback-policy.md) for the QNAP
 diagnosis, size and codec limits, and playback acceptance.
 
 ## Runtime image ownership
 
 The shared Application module accepts an optional `image_update` input.
 `scripts/ci/argocd-image-updater-*.py` and the matching CI workflow validate
-[runtime digest ownership and validation](../docs/argocd-image-updater.md).
+[runtime digest ownership and validation](guides/argocd-image-updater.md).

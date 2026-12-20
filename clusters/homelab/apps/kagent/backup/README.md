@@ -30,4 +30,4 @@ collisions, retained earlier sets, private output, the existing offsite contract
 digest-bound Harbor image validation, tokenless file authentication and
 scoped policy composition. They do not connect to a database, Kubernetes API,
 S3 or QNAP.
-See [activation and remaining gates](../../../../../docs/kagent.md#inactive-scheduled-logical-capture).
+See [activation and remaining gates](../../../../../openwiki/guides/kagent.md#inactive-scheduled-logical-capture).
