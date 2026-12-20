@@ -208,6 +208,11 @@ a lost upload response is recovered by checking existing object metadata.
 A failed final marker download may leave a valid remote completion marker; a
 subsequent check must still retrieve and verify it.
 
+Prometheus publication checks the part checksums and ordered archive checksum
+together before the first upload and again before writing the completion marker.
+Between those checks it verifies each local object as it is uploaded and still
+downloads and checks every exact remote version.
+
 For Kagent, a prefix-scoped publisher can opt into `publish --create-only`.
 Stopped Home Assistant, NOFX and Prometheus captures require this flag. In create-only
 mode every object, including `complete.json`, starts with
