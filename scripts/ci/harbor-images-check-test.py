@@ -67,6 +67,19 @@ with tempfile.TemporaryDirectory() as tmp:
         assert missing_rewrites(approved, source) == [target + ":latest"]
         assert missing_rewrites(approved, source + "@sha256:" + "c" * 64) == [target + "@sha256:" + "c" * 64]
         assert missing_rewrites("ghcr.io/example/unrelated") == [target + ":latest"]
+
+        # Docker Hub may be implicit in the base and explicit in the mirror.
+        source = "example/daemon"
+        target = "harbor.stinkyboi.com/mirror/docker.io/" + source
+        doc = json.loads(overlay.read_text())
+        doc["images"] = [{"name": source, "newName": target}]
+        overlay.write_text(json.dumps(doc))
+        assert not missing_rewrites(source + ":v1@" + digest)
+        assert missing_rewrites(source + ":v1") == [target + ":v1"]
+        assert missing_rewrites(source + "@sha256:" + "c" * 64) == [target + "@sha256:" + "c" * 64]
+        assert missing_rewrites("example/unrelated") == [target + ":latest"]
+        doc["images"][0]["name"] = "ghcr.io/example/daemon"
+        assert check.mirror_rewrites(doc) == (set(), doc["images"])
     finally:
         check.ROOT = real_root
 

@@ -4,6 +4,10 @@ resources:
   - ../bulldozer
   - authorizationpolicy.yaml
   - identity-and-policy.yaml
+# Keep the base tag and digest. Only the inactive overlay selects the mirror.
+images:
+  - name: palantirtechnologies/bulldozer
+    newName: harbor.stinkyboi.com/mirror/docker.io/palantirtechnologies/bulldozer
 patches:
   - patch: |-
       apiVersion: apps/v1

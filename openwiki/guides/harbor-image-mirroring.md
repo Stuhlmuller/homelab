@@ -757,6 +757,21 @@ Talos system images; images created dynamically outside declared configuration
 must be inventoried before use. Strict mirrors intentionally reject missing
 artifacts instead of silently contacting upstream.
 
+## Inactive workload images
+
+The [Bulldozer overlay](../../clusters/homelab/apps/bulldozer-staged/kustomization.yaml)
+rewrites the repository and inherits the base tag and digest. Argo still
+tracks the zero-replica base. The [Kagent database](../../clusters/homelab/apps/kagent/postgres.yaml)
+also stays at zero with automatic sync disabled. Keep the
+[Traefik canary](../../clusters/homelab/apps/traefik/canary/kustomization.yaml)
+outside the live source. Rendering it is sufficient for this check.
+
+Before separately authorized activation, verify the catalog entry and
+hash both the mirrored tag and digest manifest bytes. Check a cold pull
+on the eligible node and repeat the namespace inventory below. If either
+reference differs, keep the workload inactive and revert its source change.
+Do not sync Kagent's pending changes or start the canary for image validation.
+
 ## Read-only namespace admission preflight
 
 Before adding a namespace to the Harbor-only admission binding, capture a

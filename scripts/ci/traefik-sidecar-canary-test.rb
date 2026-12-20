@@ -1,5 +1,6 @@
 #!/usr/bin/env ruby
 require "yaml"
+require "json"
 require "open3"
 require "tmpdir"
 
@@ -18,6 +19,11 @@ pod = find.call("StatefulSet").fetch("spec").fetch("template")
 spec = pod.fetch("spec")
 containers = spec.fetch("containers").to_h { |c| [c.fetch("name"), c] }
 traefik = containers.fetch("traefik")
+mirror = "harbor.stinkyboi.com/mirror/"
+catalog = JSON.parse(File.read(File.join(root, "scripts/config/harbor-images.json"))).fetch("images")
+image = traefik.fetch("image")
+check(image.start_with?(mirror + "docker.io/library/traefik:"), "canary Traefik must use Harbor")
+check(catalog.any? { |row| row.fetch("source") == image.delete_prefix(mirror) }, "canary Traefik missing from mirror catalog")
 tailscale = containers.fetch("tailscale")
 labels = pod.fetch("metadata").fetch("labels")
 selector = find.call("Service").fetch("spec").fetch("selector")

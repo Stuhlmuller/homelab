@@ -455,6 +455,13 @@ class OpenClawOfflinePeerTests(unittest.TestCase):
 
 
 class PeerTests(unittest.TestCase):
+    def assert_mirrored_source(self, image, repository):
+        prefix = "harbor.stinkyboi.com/mirror/"
+        self.assertTrue(image.startswith(prefix + repository + ":"))
+        self.assertRegex(image, r"@sha256:[0-9a-f]{64}$")
+        inventory = json.loads((ROOT / "scripts/config/harbor-images.json").read_text())
+        self.assertIn(image.removeprefix(prefix), {row["source"] for row in inventory["images"]})
+
     def public_hosts(self, hosts, count, digest):
         addresses = [str(ipaddress.IPv4Interface(host).ip) for host in hosts]
         self.assertEqual(hosts, [f"{a}/32" for a in sorted(set(addresses))])
@@ -849,6 +856,10 @@ class PeerTests(unittest.TestCase):
         pod = deployment["spec"]["template"]
         self.assertFalse(pod["spec"]["automountServiceAccountToken"])
         self.assertEqual(pod["spec"]["serviceAccountName"], "bulldozer")
+        original, = base_deployment["spec"]["template"]["spec"]["containers"]
+        staged, = pod["spec"]["containers"]
+        self.assertEqual(staged["image"], "harbor.stinkyboi.com/mirror/docker.io/" + original["image"])
+        self.assert_mirrored_source(staged["image"], "docker.io/palantirtechnologies/bulldozer")
         account, = [item for item in resources if item["kind"] == "ServiceAccount"]
         self.assertEqual(account["metadata"]["name"], "bulldozer")
         self.assertFalse(account["automountServiceAccountToken"])
@@ -2369,6 +2380,9 @@ class PeerTests(unittest.TestCase):
                      and item["metadata"]["name"] == "kagent-postgres"]
         pg_pod = postgres["spec"]["template"]["spec"]
         self.assertEqual(pg_pod["serviceAccountName"], "kagent-postgres")
+        self.assertEqual(postgres["spec"]["replicas"], 0)
+        database, = pg_pod["containers"]
+        self.assert_mirrored_source(database["image"], "docker.io/library/postgres")
         self.assertIs(pg_pod["automountServiceAccountToken"], False)
         self.assertIs(accounts["kagent-postgres"]["automountServiceAccountToken"], False)
 
