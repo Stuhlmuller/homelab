@@ -109,6 +109,49 @@ for exactly the four Talos node addresses above. Verify the volume and export
 before activating the staged PV and PVC through reviewed GitOps. Leave the
 storage pool and existing exports intact.
 
+## Dedicated synchronous export for databases
+
+The existing `/homelab` export used `async` in the QTS configuration,
+export tables and active kernel records on 2026-12-20. A hard client
+mount cannot correct that. [PostgreSQL's NFS guidance](https://www.postgresql.org/docs/18/creating-cluster.html#CREATING-CLUSTER-NFS)
+requires hard mounts and recommends server-side synchronous exports.
+
+Use the operator's signed-in QTS session for this one-time setup. Keep
+it out of CI. Record the current export list, pool and snapshot headroom,
+RAID health and current mounts privately. A volume's free space alone
+does not establish available pool capacity.
+
+1. Create an empty top-level shared folder `homelab-sync` on the existing
+   Homelab volume. Use a new path outside every existing export. Deny guest
+   network share access and keep non-NFS access restricted to administrators.
+   Do not resize the pool, change protocol settings or edit other exports.
+2. In **Shared Folders → Edit Shared Folder Permissions → NFS host access**,
+   enable [sync](https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-nfs-service-settings-4A850D3A.html).
+   Grant only the four individual Talos addresses above read/write access
+   with `sys`, squash all users and UID/GID 65534. Check the NFSv4 path
+   `/homelab-sync`. Keep the existing default storage class unchanged.
+3. From the LAN operator host with the existing trusted SSH host key, run
+   `python3 -I scripts/qnap-sync-export.py`. It checks the configured path,
+   QTS sync flag, NFSv4 bind, generated exports and active export table.
+   Compare all unrelated exports and mounted clients to the baseline.
+   Stop on drift, an unexpected path, a missing record or a read failure.
+4. Use a dedicated empty subdirectory and a retained volume for rehearsal.
+   Verify the effective Pod mount source, `vers=4.1`, `rw`, `hard` and
+   `local_lock=none` in mountinfo. During real I/O run
+   `python3 -I scripts/qnap-sync-export.py --client 10.1.0.199` with the
+   address of the hosting node. Repeat on each eligible node. The kernel
+   table caches active clients. A configuration-only check cannot qualify
+   a mount. Keep the previous writer stopped before each handoff.
+
+Use a fresh backup and isolated restore. Test exclusion from a second
+client, abrupt process loss on the disposable copy, recovery, checksums,
+application reads and the original entry point. A sync flag alone cannot
+prove stable storage after power loss or fence a partitioned writer.
+Leave production on the original volume until the workload passes.
+On failure, keep the target offline and retained. Fence the target before
+returning to the original and reconcile any newer writes first. Never
+delete source directories, snapshots or backups during rollback.
+
 ## GitOps Desired State
 
 `IaC/homelab/us-west-2/apps/platform-storage/stack.hcl` registers the parent
