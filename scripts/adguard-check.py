@@ -34,8 +34,7 @@ ADGUARD_SERVICES = (
     ('adguard-dns', 'homelab-adguard'),
     ('adguard-dns-secondary', 'homelab-adguard-secondary'),
 )
-SECONDARY_TARGET = ('automation', 'svc', 'adguard-dns-secondary',
-                    'homelab-adguard-secondary', 'tag:homelab-ingress')
+SECONDARY_TARGET = SIGNER.ADGUARD_SECONDARY_TARGET
 
 
 class Failure(Exception):
@@ -60,90 +59,10 @@ def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
 
 
-def validate_local_mode(status, lock):
-    require(isinstance(status, dict) and isinstance(lock, dict)
-            and type(lock.get('Enabled')) is bool, 'Missing or malformed Tailnet Lock mode')
-    own, tailnet = status.get('Self'), status.get('CurrentTailnet')
-    require(isinstance(own, dict) and isinstance(tailnet, dict)
-            and status.get('BackendState') == 'Running' and own.get('Online') is True
-            and own.get('Expired') is not True and tailnet.get('MagicDNSSuffix') == SIGNER.TAILNET,
-            'Tailnet client must be online in the expected tailnet')
-    if not lock['Enabled'] and 'NodeKey' in lock:
-        key = lock['NodeKey']
-        require(isinstance(key, str) and re.fullmatch(r'nodekey:[0-9a-f]{64}', key)
-                and key != 'nodekey:' + '0' * 64 and key == own.get('PublicKey'),
-                'Disabled Lock node key differs from device identity')
-    return lock['Enabled']
-
-
-def unlocked_identity(peer, hostname='homelab-adguard'):
-    """Validate public proxy/peer identity without relying on Lock peer lists."""
-    require(isinstance(peer, dict), 'Missing AdGuard peer identity')
-    key, addresses = peer.get('PublicKey'), peer.get('TailscaleIPs')
-    require(isinstance(peer.get('ID'), str) and bool(peer['ID'])
-            and type(peer.get('NodeID')) is int and peer['NodeID'] > 0
-            and isinstance(key, str) and re.fullmatch(r'nodekey:[0-9a-f]{64}', key)
-            and key != 'nodekey:' + '0' * 64
-            and isinstance(peer.get('DNSName'), str)
-            and peer['DNSName'].rstrip('.') == hostname + '.' + SIGNER.TAILNET
-            and peer.get('Tags') == ['tag:homelab-ingress']
-            and peer.get('Online') is True and peer.get('Expired') is not True,
-            'AdGuard public peer identity differs')
-    require(isinstance(addresses, list) and bool(addresses)
-            and all(isinstance(address, str) for address in addresses)
-            and len(set(addresses)) == len(addresses), 'Invalid AdGuard tailnet addresses')
-    try:
-        require(all(ipaddress.ip_address(address) in DNS.MESH or ipaddress.ip_address(address)
-                    in ipaddress.ip_network('fd7a:115c:a1e0::/48') for address in addresses),
-                'AdGuard addresses must belong to the tailnet')
-    except ValueError:
-        raise Failure('Invalid AdGuard tailnet addresses') from None
-    return {'dns': peer['DNSName'].rstrip('.'), 'node_key': key, 'device_id': peer['ID'],
-            'node_id': peer['NodeID'], 'tags': list(peer['Tags']), 'addresses': sorted(addresses)}
-
-
-def validate_unlocked_peer(local, local_lock, service, pod, proxy, proxy_lock,
-                           service_name='adguard-dns', hostname='homelab-adguard'):
-    require(validate_local_mode(local, local_lock) is False
-            and validate_local_mode(proxy, proxy_lock) is False,
-            'Client and AdGuard proxy must both explicitly report disabled Lock')
-    try:
-        metadata, pod_meta = service['metadata'], pod['metadata']
-        require(metadata.get('name') == service_name and metadata.get('namespace') == 'automation'
-                and isinstance(metadata.get('uid'), str) and bool(metadata['uid'])
-                and not metadata.get('deletionTimestamp'), 'Unexpected AdGuard Service identity')
-        expected = {'tailscale.com/managed': 'true', 'tailscale.com/parent-resource': service_name,
-                    'tailscale.com/parent-resource-ns': 'automation',
-                    'tailscale.com/parent-resource-type': 'svc', 'app': metadata['uid']}
-        require(pod_meta.get('namespace') == 'tailscale'
-                and isinstance(pod_meta.get('uid'), str) and bool(pod_meta['uid'])
-                and not pod_meta.get('deletionTimestamp')
-                and all(pod_meta.get('labels', {}).get(k) == v for k, v in expected.items())
-                and any(c.get('type') == 'Ready' and c.get('status') == 'True'
-                        for c in pod.get('status', {}).get('conditions', [])),
-                'AdGuard proxy must be ready and owned by the exact Service')
-        identity = unlocked_identity(proxy['Self'], hostname)
-        peers = local.get('Peer')
-        require(isinstance(peers, dict) and all(isinstance(p, dict) for p in peers.values()),
-                'Missing local AdGuard peer map')
-        matches = [(key, peer) for key, peer in peers.items() if peer.get('ID') == identity['device_id']]
-        require(len(matches) == 1, 'Exactly one matching local AdGuard peer is required')
-        map_key, peer = matches[0]
-        require(map_key == identity['node_key'] and peer.get('InNetworkMap') is True
-                and unlocked_identity(peer, hostname) == identity, 'Local peer differs from the AdGuard proxy')
-        published = service['status']['loadBalancer']['ingress']
-        require(isinstance(published, list)
-                and any(entry.get('hostname') == identity['dns'] for entry in published)
-                and any('ip' in entry for entry in published)
-                and all(entry['ip'] in identity['addresses'] for entry in published if 'ip' in entry),
-                'Published AdGuard endpoint differs from the proxy')
-        return dict(identity, pod_uid=pod_meta['uid'], lock_enabled=False, signed=False)
-    except (KeyError, TypeError, AttributeError):
-        raise Failure('Malformed AdGuard identity observation') from None
-
-
 def inspect_adguard_peer(service_name='adguard-dns', hostname='homelab-adguard'):
-    """Read only the fixed AdGuard target; shared signing callers remain strict."""
+    require((service_name, hostname) in ADGUARD_SERVICES, 'Unexpected AdGuard Service target')
+    target = SIGNER.ADGUARD_TARGET if service_name == 'adguard-dns' else SECONDARY_TARGET
+
     def read(args):
         try:
             value = json.loads(run(args))
@@ -152,39 +71,7 @@ def inspect_adguard_peer(service_name='adguard-dns', hostname='homelab-adguard')
         require(isinstance(value, dict), 'Malformed identity response; private output withheld')
         return value
 
-    def local_observation():
-        status = read([SIGNER.TAILSCALE, 'status', '--json'])
-        lock = read([SIGNER.TAILSCALE, 'lock', 'status', '--json'])
-        return status, lock, validate_local_mode(status, lock)
-
-    local, lock, enabled = local_observation()
-    require((service_name, hostname) in ADGUARD_SERVICES, 'Unexpected AdGuard Service target')
-    if enabled:
-        target = SIGNER.ADGUARD_TARGET if service_name == 'adguard-dns' else SECONDARY_TARGET
-        peer = SIGNER.inspect_target(target, SIGNER.local_signer())
-        require(peer.get('signed') is True, 'Locked AdGuard proxy must have a verified signature')
-        require(peer.get('dns') == hostname + '.' + SIGNER.TAILNET,
-                'Signed AdGuard proxy identity differs from its Service')
-        peer = dict(peer, lock_enabled=True)
-    else:
-        service_args = ['kubectl', '-n', 'automation', 'get', 'service', service_name, '-o', 'json']
-        service = read(service_args)
-        selector = ('tailscale.com/managed=true,tailscale.com/parent-resource-ns=automation,'
-                    'tailscale.com/parent-resource=' + service_name + ',tailscale.com/parent-resource-type=svc')
-        pods = read(['kubectl', '-n', 'tailscale', 'get', 'pods', '-l', selector, '-o', 'json']).get('items')
-        require(isinstance(pods, list) and len(pods) == 1 and isinstance(pods[0], dict),
-                'Exactly one managed AdGuard proxy is required')
-        pod = pods[0]
-        metadata = pod.get('metadata')
-        require(isinstance(metadata, dict) and isinstance(metadata.get('name'), str)
-                and re.fullmatch(r'ts-[a-z0-9-]+', metadata['name']), 'Unexpected AdGuard proxy name')
-        prefix = ['kubectl', '-n', 'tailscale', 'exec', metadata['name'], '-c', 'tailscale', '--', 'tailscale']
-        proxy = read([*prefix, 'status', '--json'])
-        proxy_lock = read([*prefix, 'lock', 'status', '--json'])
-        peer = validate_unlocked_peer(local, lock, service, pod, proxy, proxy_lock, service_name, hostname)
-        require(read(service_args) == service, 'AdGuard Service changed during identity verification')
-    require(local_observation()[2] is enabled, 'Tailnet Lock mode changed during identity verification')
-    return peer
+    return SIGNER.inspect_service_identity(target, read)
 
 
 def source_documents():
@@ -650,7 +537,7 @@ def main(argv=None):
                 print('Exit-node behavior remains unverified; repeat with an authorized existing exit node selected.')
         else:
             print('Verified AdGuard direct UDP/TCP filtering and private DNS at source ' + result['source_revision'])
-    except Failure as error:
+    except (Failure, SIGNER.GUARDS.Failure) as error:
         print(str(error), file=sys.stderr)
         return 1
     except Exception:

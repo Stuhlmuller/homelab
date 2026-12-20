@@ -100,8 +100,9 @@ After the pilot is active, confirm the Gateway is Programmed, the HTTPRoute
 is Accepted with resolved references, the certificate is Ready, and the
 `seerr-tailnet` Service has its own Tailscale machine. Use
 `python3 -I scripts/tailscale-ingress-sign.py --seerr-only` to verify its
-identity. Add `--execute` from reviewed `main` if the machine needs a
-Tailnet Lock signature. From a connected client, resolve the new machine
+identity. With Tailnet Lock disabled, the check matches the Kubernetes proxy
+to the local tailnet peer, including its tag and published address. With Lock
+enabled, add `--execute` from reviewed `main` if the node needs its signature. From a connected client, resolve the new machine
 address and test the existing hostname
 against it before changing private DNS:
 

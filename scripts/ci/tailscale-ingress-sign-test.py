@@ -158,14 +158,12 @@ class IngressSigning(unittest.TestCase):
                     SIGNER.main(["--adguard-only", option])
                 reconcile.assert_not_called()
 
-    def test_seerr_preview_inspects_only_the_pilot_service(self):
-        target = ("envoy-gateway-system", "svc", "seerr-tailnet", "homelab-seerr", "tag:homelab-ingress")
+    def test_seerr_preview_checks_only_its_fixed_service_identity(self):
+        observation = {"dns": "homelab-seerr.tail67beb.ts.net", "lock_enabled": False, "signed": False}
         with patch.object(SIGNER.GUARDS, "command", return_value="https://10.1.0.199:6443") as command, \
-                patch.object(SIGNER, "local_signer", return_value={}), \
-                patch.object(SIGNER, "inspect_target",
-                             return_value={"dns": "homelab-seerr.tail67beb.ts.net", "signed": True}) as inspect:
+                patch.object(SIGNER, "inspect_service_identity", return_value=observation) as inspect:
             self.assertEqual(SIGNER.main(["--seerr-only"]), 0)
-        inspect.assert_called_once_with(target, {})
+        inspect.assert_called_once_with(SIGNER.SEERR_TARGET)
         command.assert_called_once()
 
     def validate(self, data):

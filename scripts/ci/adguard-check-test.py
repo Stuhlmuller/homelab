@@ -493,8 +493,11 @@ class PeerIdentity(unittest.TestCase):
     def arguments(self):
         return [copy.deepcopy(v) for v in [self.local, self.lock, self.service, self.pod, self.proxy, self.lock]]
 
+    def validate(self, *observations, target=CHECK.SIGNER.ADGUARD_TARGET):
+        return CHECK.SIGNER.validate_unlocked_peer(target, *observations)
+
     def test_unlocked_evidence_has_exact_fields_without_signature(self):
-        result = CHECK.validate_unlocked_peer(*self.arguments())
+        result = self.validate(*self.arguments())
         self.assertEqual(result, {'dns': self.peer['DNSName'].rstrip('.'), 'node_key': self.key,
                                  'pod_uid': 'pod', 'device_id': 'device', 'node_id': 7,
                                  'tags': ['tag:homelab-ingress'], 'addresses': ['100.99.0.1'],
@@ -502,7 +505,7 @@ class PeerIdentity(unittest.TestCase):
         args = self.arguments()
         args[1]['NodeKey'] = self.local['Self']['PublicKey']
         args[5]['NodeKey'] = self.key
-        CHECK.validate_unlocked_peer(*args)
+        self.validate(*args)
 
     def test_mode_must_be_an_explicit_boolean(self):
         for value in (None, {}, [], {'Enabled': None}, {'Enabled': 'false'},
@@ -510,14 +513,14 @@ class PeerIdentity(unittest.TestCase):
             for index in (1, 5):
                 args = self.arguments()
                 args[index] = value
-                with self.subTest(index=index, value=value), self.assertRaises(CHECK.Failure):
-                    CHECK.validate_unlocked_peer(*args)
+                with self.subTest(index=index, value=value), self.assertRaises(CHECK.SIGNER.GUARDS.Failure):
+                    self.validate(*args)
         for index in (1, 5):
             args = self.arguments()
             args[index]['Enabled'] = True
-            with self.assertRaises(CHECK.Failure):
-                CHECK.validate_unlocked_peer(*args)
-        self.assertIs(CHECK.validate_local_mode(self.local, {'Enabled': True}), True)
+            with self.assertRaises(CHECK.SIGNER.GUARDS.Failure):
+                self.validate(*args)
+        self.assertIs(CHECK.SIGNER.validate_local_mode(self.local, {'Enabled': True}), True)
 
     def test_local_and_proxy_availability_and_tailnet(self):
         for index in (0, 4):
@@ -529,8 +532,8 @@ class PeerIdentity(unittest.TestCase):
                 for key in path[:-1]:
                     target = target[key]
                 target[path[-1]] = value
-                with self.subTest(index=index, path=path), self.assertRaises(CHECK.Failure):
-                    CHECK.validate_unlocked_peer(*args)
+                with self.subTest(index=index, path=path), self.assertRaises(CHECK.SIGNER.GUARDS.Failure):
+                    self.validate(*args)
 
     def test_every_peer_identity_component_is_bound(self):
         changes = [('ID', ''), ('ID', 'other'), ('NodeID', 0), ('NodeID', True),
@@ -547,14 +550,14 @@ class PeerIdentity(unittest.TestCase):
                 args = self.arguments()
                 target = args[0]['Peer'][self.key] if side == 'local' else args[4]['Self']
                 target[field] = value
-                with self.subTest(side=side, field=field, value=value), self.assertRaises(CHECK.Failure):
-                    CHECK.validate_unlocked_peer(*args)
+                with self.subTest(side=side, field=field, value=value), self.assertRaises(CHECK.SIGNER.GUARDS.Failure):
+                    self.validate(*args)
             for field in ('ID', 'NodeID', 'PublicKey', 'DNSName', 'Tags', 'TailscaleIPs', 'Online'):
                 args = self.arguments()
                 target = args[0]['Peer'][self.key] if side == 'local' else args[4]['Self']
                 target.pop(field)
-                with self.subTest(side=side, missing=field), self.assertRaises(CHECK.Failure):
-                    CHECK.validate_unlocked_peer(*args)
+                with self.subTest(side=side, missing=field), self.assertRaises(CHECK.SIGNER.GUARDS.Failure):
+                    self.validate(*args)
 
     def test_peer_map_membership_and_uniqueness(self):
         for peers in (None, [], {}, {'wrong-key': self.peer},
@@ -563,8 +566,8 @@ class PeerIdentity(unittest.TestCase):
                       {self.key: {k: v for k, v in self.peer.items() if k != 'InNetworkMap'}}):
             args = self.arguments()
             args[0]['Peer'] = peers
-            with self.subTest(peers=peers), self.assertRaises(CHECK.Failure):
-                CHECK.validate_unlocked_peer(*args)
+            with self.subTest(peers=peers), self.assertRaises(CHECK.SIGNER.GUARDS.Failure):
+                self.validate(*args)
 
     def test_ownership_and_published_endpoint(self):
         mutations = [lambda a: a[2]['metadata'].update(uid='other'),
@@ -583,8 +586,8 @@ class PeerIdentity(unittest.TestCase):
         for mutate in mutations:
             args = self.arguments()
             mutate(args)
-            with self.assertRaises(CHECK.Failure):
-                CHECK.validate_unlocked_peer(*args)
+            with self.assertRaises(CHECK.SIGNER.GUARDS.Failure):
+                self.validate(*args)
 
     def test_secondary_unlocked_target_keeps_service_pod_tag_and_hostname_binding(self):
         args = self.arguments()
@@ -602,8 +605,7 @@ class PeerIdentity(unittest.TestCase):
                      'DNSName': 'homelab-adguard-secondary.' + CHECK.SIGNER.TAILNET + '.',
                      'TailscaleIPs': ['100.99.0.2']})
         args[0]['Peer'] = {peer['PublicKey']: dict(peer, InNetworkMap=True)}
-        result = CHECK.validate_unlocked_peer(*args, 'adguard-dns-secondary',
-                                               'homelab-adguard-secondary')
+        result = self.validate(*args, target=CHECK.SECONDARY_TARGET)
         self.assertEqual(result['dns'], 'homelab-adguard-secondary.' + CHECK.SIGNER.TAILNET)
         for mutate in (lambda a: a[3]['metadata']['labels'].update(
                            {'tailscale.com/parent-resource': 'adguard-dns'}),
@@ -613,17 +615,16 @@ class PeerIdentity(unittest.TestCase):
                            hostname='homelab-adguard.' + CHECK.SIGNER.TAILNET)):
             changed = copy.deepcopy(args)
             mutate(changed)
-            with self.assertRaises(CHECK.Failure):
-                CHECK.validate_unlocked_peer(*changed, 'adguard-dns-secondary',
-                                             'homelab-adguard-secondary')
+            with self.assertRaises(CHECK.SIGNER.GUARDS.Failure):
+                self.validate(*changed, target=CHECK.SECONDARY_TARGET)
 
     def test_present_optional_lock_keys_must_match(self):
         for index in (1, 5):
             for key in (None, '', 'nodekey:' + 'c' * 64):
                 args = self.arguments()
                 args[index]['NodeKey'] = key
-                with self.assertRaises(CHECK.Failure):
-                    CHECK.validate_unlocked_peer(*args)
+                with self.assertRaises(CHECK.SIGNER.GUARDS.Failure):
+                    self.validate(*args)
 
     def responses(self):
         return [copy.deepcopy(v) for v in [self.local, self.lock, self.service, {'items': [self.pod]},
@@ -658,7 +659,7 @@ class PeerIdentity(unittest.TestCase):
             responses = copy.deepcopy(self.responses())
             mutate(responses)
             with patch.object(CHECK, 'run', side_effect=[json.dumps(v) for v in responses]), \
-                    self.assertRaises(CHECK.Failure):
+                    self.assertRaises(CHECK.SIGNER.GUARDS.Failure):
                 CHECK.inspect_adguard_peer()
 
     def test_collector_rejects_command_and_json_failure(self):
@@ -679,7 +680,7 @@ class PeerIdentity(unittest.TestCase):
                 if final_mode and signature:
                     self.assertEqual(CHECK.inspect_adguard_peer(), dict(signed, lock_enabled=True))
                 else:
-                    with self.assertRaises(CHECK.Failure):
+                    with self.assertRaises(CHECK.SIGNER.GUARDS.Failure):
                         CHECK.inspect_adguard_peer()
                 signer.assert_called_once_with()
                 inspect.assert_called_once_with(CHECK.SIGNER.ADGUARD_TARGET, {'fixture': True})
