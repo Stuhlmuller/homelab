@@ -21,12 +21,77 @@ def documents(raw):
 
 
 class CaptureTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        temporary = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(temporary.cleanup)
+        cls.bin = Path(temporary.name)
+        cls.tool("date", f"print({STAMP!r})\n")
+        cls.tool(
+            "pg_dumpall",
+            """
+import os,sys
+assert '--no-role-passwords' in sys.argv and '--globals-only' in sys.argv
+connection=next(x for x in sys.argv if x.startswith('--database='))
+assert 'passfile=' in connection and 'password=' not in connection
+print('CREATE ROLE synthetic_owner;')
+if os.environ['SYNTHETIC_MODE']=='globals':raise SystemExit(1)
+""",
+        )
+        cls.tool(
+            "pg_dump",
+            """
+import os,sys
+from pathlib import Path
+assert '--format=custom' in sys.argv and '--lock-wait-timeout=5s' in sys.argv
+path=Path(next(x.split('=',1)[1] for x in sys.argv if x.startswith('--file=')))
+path.write_bytes(b'SYNTHETIC CUSTOM DUMP')
+if os.environ['SYNTHETIC_MODE']=='dump':raise SystemExit(1)
+""",
+        )
+        cls.tool(
+            "pg_restore",
+            """
+import os,sys
+assert sys.argv[1]=='--list'
+if os.environ['SYNTHETIC_MODE']=='archive':raise SystemExit(1)
+""",
+        )
+        cls.tool(
+            "sha256sum",
+            """
+import hashlib,os,sys
+from pathlib import Path
+if '--check' in sys.argv:
+ if os.environ['SYNTHETIC_MODE']=='checksum':raise SystemExit(1)
+ for line in Path('SHA256SUMS').read_text().splitlines():
+  digest,name=line.split('  ',1)
+  assert hashlib.sha256(Path(name).read_bytes()).hexdigest()==digest
+else:
+ for name in sys.argv[1:]:print(hashlib.sha256(Path(name).read_bytes()).hexdigest()+'  '+name)
+""",
+        )
+        cls.tool(
+            "sync",
+            "import sys\nfrom pathlib import Path\nassert sys.argv[1]=='-f'\nassert Path(sys.argv[2]).is_dir()\n",
+        )
+        cls.tool(
+            "mv",
+            """
+import os,sys
+from pathlib import Path
+assert sys.argv[1:4]==['-T','--no-clobber','--']
+src,dst=map(Path,sys.argv[4:])
+if os.environ['SYNTHETIC_MODE']=='collision':
+ dst.mkdir();(dst/'sentinel').write_text('concurrent retained set')
+if not dst.exists():src.rename(dst)
+""",
+        )
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name).resolve()
-        self.bin = self.root / "bin"
-        self.bin.mkdir()
         self.work = self.root / "work"
         self.work.mkdir()
         self.backup = self.root / "backup"
@@ -41,70 +106,10 @@ class CaptureTest(unittest.TestCase):
         self.previous.mkdir(parents=True)
         (self.previous / "sentinel").write_text("retained original")
         self.mode = "success"
-        self.tool("date", f"print({STAMP!r})\n")
-        self.tool(
-            "pg_dumpall",
-            """
-import os,sys
-assert '--no-role-passwords' in sys.argv and '--globals-only' in sys.argv
-connection=next(x for x in sys.argv if x.startswith('--database='))
-assert 'passfile=' in connection and 'password=' not in connection
-print('CREATE ROLE synthetic_owner;')
-if os.environ['SYNTHETIC_MODE']=='globals':raise SystemExit(1)
-""",
-        )
-        self.tool(
-            "pg_dump",
-            """
-import os,sys
-from pathlib import Path
-assert '--format=custom' in sys.argv and '--lock-wait-timeout=5s' in sys.argv
-path=Path(next(x.split('=',1)[1] for x in sys.argv if x.startswith('--file=')))
-path.write_bytes(b'SYNTHETIC CUSTOM DUMP')
-if os.environ['SYNTHETIC_MODE']=='dump':raise SystemExit(1)
-""",
-        )
-        self.tool(
-            "pg_restore",
-            """
-import os,sys
-assert sys.argv[1]=='--list'
-if os.environ['SYNTHETIC_MODE']=='archive':raise SystemExit(1)
-""",
-        )
-        self.tool(
-            "sha256sum",
-            """
-import hashlib,os,sys
-from pathlib import Path
-if '--check' in sys.argv:
- if os.environ['SYNTHETIC_MODE']=='checksum':raise SystemExit(1)
- for line in Path('SHA256SUMS').read_text().splitlines():
-  digest,name=line.split('  ',1)
-  assert hashlib.sha256(Path(name).read_bytes()).hexdigest()==digest
-else:
- for name in sys.argv[1:]:print(hashlib.sha256(Path(name).read_bytes()).hexdigest()+'  '+name)
-""",
-        )
-        self.tool(
-            "sync",
-            "import sys\nfrom pathlib import Path\nassert sys.argv[1]=='-f'\nassert Path(sys.argv[2]).is_dir()\n",
-        )
-        self.tool(
-            "mv",
-            """
-import os,sys
-from pathlib import Path
-assert sys.argv[1:4]==['-T','--no-clobber','--']
-src,dst=map(Path,sys.argv[4:])
-if os.environ['SYNTHETIC_MODE']=='collision':
- dst.mkdir();(dst/'sentinel').write_text('concurrent retained set')
-if not dst.exists():src.rename(dst)
-""",
-        )
 
-    def tool(self, name, code):
-        path = self.bin / name
+    @classmethod
+    def tool(cls, name, code):
+        path = cls.bin / name
         path.write_text("#!/usr/bin/env python3\n" + code)
         path.chmod(0o755)
 

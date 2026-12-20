@@ -23,14 +23,13 @@ trap 'rm -rf "$rendered_dir"' EXIT
 rendered_files=()
 
 while IFS= read -r overlay; do
-  rendered_file="${rendered_dir}/$(printf '%s' "$overlay" | tr '/.' '__').yaml"
+  rendered_file="${rendered_dir}/${overlay//[\/.]/_}.yaml"
   echo "rendering ${overlay} for policy evaluation"
   kubectl kustomize "$overlay" >"$rendered_file"
   rendered_files+=("$rendered_file")
 done < <(
   find clusters/homelab/argocd clusters/homelab/apps clusters/homelab/platform \
-    -name kustomization.yaml \
-    -exec dirname {} \; | sort
+    -name kustomization.yaml -print | sed 's|/kustomization\.yaml$||' | sort
 )
 
 # This local Helm chart no longer has a Kustomize overlay. Exercise both

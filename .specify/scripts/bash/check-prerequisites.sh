@@ -157,15 +157,10 @@ fi
 if $JSON_MODE; then
     # Build JSON array of documents
     if has_jq; then
-        if [[ ${#docs[@]} -eq 0 ]]; then
-            json_docs="[]"
-        else
-            json_docs=$(printf '%s\n' "${docs[@]}" | jq -R . | jq -s .)
-        fi
         jq -cn \
             --arg feature_dir "$FEATURE_DIR" \
-            --argjson docs "$json_docs" \
-            '{FEATURE_DIR:$feature_dir,AVAILABLE_DOCS:$docs}'
+            --args \
+            '{FEATURE_DIR:$feature_dir,AVAILABLE_DOCS:$ARGS.positional}' ${docs[@]+"${docs[@]}"}
     else
         if [[ ${#docs[@]} -eq 0 ]]; then
             json_docs="[]"
