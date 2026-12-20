@@ -1,15 +1,13 @@
-#!/usr/bin/env python3
 """Check PostgreSQL backup publication and the unused Immich NFSv4.1 target."""
 
 import json
 import os
-from pathlib import Path
 import shlex
 import subprocess
-from tempfile import TemporaryDirectory
 import time
 import unittest
-
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 APPS = Path(__file__).resolve().parents[2] / "clusters/homelab/apps"
 
@@ -68,7 +66,9 @@ test "$PGPASSWORD" = synthetic-password
 test "$#" -eq 7
 test "$1 $2 $3 $4 $5 $6 $7" = "-XAtqw --host={self.app}-postgres --username=postgres --dbname={self.app} -v ON_ERROR_STOP=1 --command=SELECT 1"
 printf 'probe\\n' >>{probe_log}
-test "$(wc -l <{probe_log})" -gt {failed_probes}
+count=0
+while IFS= read -r _; do count=$((count + 1)); done <{probe_log}
+test "$count" -gt {failed_probes}
 """)
 
     def configure_dump(self, exit_status):
@@ -90,7 +90,7 @@ exit {exit_status}
         return subprocess.run(
             [*self.command[:-1], f"{sleep_stub}\n{script}"],
             env={**os.environ, "PATH": os.pathsep.join((str(self.root), os.environ["PATH"]))},
-            capture_output=True, text=True, timeout=10,
+            check=False, capture_output=True, text=True, timeout=10,
         )
 
     def test_initialized_library_including_empty_tables_can_publish(self):
