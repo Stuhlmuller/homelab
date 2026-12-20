@@ -840,9 +840,10 @@ the Deployment. Git carries the channel and the independent Python init pin.
    readers and prove a cold amd64 pull with the workload identity. Confirm the
    channel points to the intended stable vendor release. Check release notes for configuration,
    storage and API changes, then run the disposable replacement and
-   fresh-cache exercise for that digest. The [recovery helper](../../scripts/adguard-recovery.py)
-   accepts `--image` with an already-pulled immutable Harbor candidate and
-   writes only to isolated local Docker storage. Test the previous digest
+   fresh-cache exercise for that digest. Use the [recovery helper](../../scripts/adguard-recovery.py)
+   with an already-pulled immutable Harbor candidate for local Docker, or
+   the [isolated Kubernetes rehearsal](#isolated-adguard-kubernetes-rehearsal).
+   Test the previous digest
    too if the work-directory format changes. [AdGuard v1.0 compatibility](https://adguard.com/en/blog/adguard-home-v-1-0.html)
    documents the v0.107.x configuration schema transition.
 3. After platform reconciliation, verify that admission rejects the bare
@@ -867,3 +868,43 @@ verified digest through that same guarded override. Retain the NFS claim and
 the current DNS policy until filtering, private lookup and administration pass.
 When the writer is unavailable, use the [independent DNS rollback](feature-validation/adguard-tailnet-dns-validation.md#recovery)
 to restore the saved tailnet resolver policy.
+
+#### Isolated AdGuard Kubernetes rehearsal
+
+The [renderer](../../scripts/adguard-rehearsal.py) emits manifests locally.
+Use the existing `automation` namespace and its Docker Hub proxy pull
+reader. Kubelet uses that reference. The rehearsal receives no registry
+material, production configuration or ServiceAccount token.
+
+```sh
+python3 -I scripts/adguard-rehearsal.py --stage boundary --namespace automation > "$private_dir/boundary.json"
+python3 -I scripts/adguard-rehearsal.py --stage job --namespace automation \
+  --image "$verified_harbor_image" --version "$expected_stable_version" > "$private_dir/job.json"
+```
+
+Confirm the rehearsal names, labels and account are unused and no Service
+selects the fixture. Create the boundary from `boundary.json` with create-only
+semantics. Confirm the default deny matches only the rehearsal label and
+Cilium denies both directions for its dedicated account. Verify the existing
+production DNS workload remains healthy. Server-dry-run `job.json`, then
+create it and wait for `Job/adguard-rehearsal` to complete. Match its image
+ID to the verified index or platform digest. Keep logs private.
+
+Require the fixture logs to pass initial startup, same-cache replacement
+with the synthetic filter server unavailable, and fresh-cache reconstruction
+with the filter server available. Each phase checks the exact stable version,
+authenticated administration and IPv4/IPv6 filtering and forwarding over
+UDP and TCP. The Job logs must show all three clean shutdowns. The runner
+restores a synthetic config copy after deliberately disabling its filter.
+It runs a byte-verified copy of the candidate binary without its file
+capability. AdGuard binds only pod loopback on DNS port 10053 and HTTP port
+3000. The Job exposes no Service and mounts only synthetic configuration
+and temporary storage.
+
+This exercise verifies the candidate and synthetic reconstruction. Verify
+production SSM-backed initialization, the retained QNAP work claim, private
+routing, and the operator's DNS fallback through their own acceptance
+procedures. After recording the outcome, remove only the rehearsal Job,
+its Pods, ConfigMap, policies and account by recorded UID. Preserve the
+namespace, the shared pull reader and all production resources. Treat any missing phase,
+timeout, pull error or image mismatch as failed acceptance.

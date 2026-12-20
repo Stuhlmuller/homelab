@@ -668,7 +668,8 @@ def compass_enrollment_case(scratch, inputs):
 def adguard_enrollment_case(scratch, inputs):
     manifest = inputs["manifest"]
     source, = manifest["spec"]["sources"]
-    assert source["path"] == "clusters/homelab/apps/adguard" and source["kustomize"] == {}
+    assert source["path"] == "clusters/homelab/apps/adguard"
+    assert source["kustomize"] == {"namespace": manifest["spec"]["destination"]["namespace"]} == {"namespace": "automation"}
     assert manifest["spec"]["syncPolicy"]["automated"]["enabled"] is False
     repo = "harbor.stinkyboi.com/proxy-dockerhub/adguard/adguardhome"
     updater, error = evaluate(scratch, inputs, [

@@ -91,6 +91,7 @@ python3 -I scripts/ci/tailnet-dns-test.py --declarations
 python3 -I scripts/ci/adguard-test.py
 python3 -I scripts/ci/adguard-check-test.py
 python3 -I scripts/ci/adguard-recovery-test.py
+python3 -I scripts/ci/adguard-rehearsal-test.py
 python3 -I scripts/ci/adguard-dns-cutover-test.py
 python3 -I scripts/ci/multica-desktop-connect-test.py
 python3 -I scripts/ci/policy-bot-webhook-test.py
