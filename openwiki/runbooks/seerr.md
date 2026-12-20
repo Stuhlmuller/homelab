@@ -16,6 +16,8 @@ GHCR cache. External Secrets materializes the pull-only credential in
 
 Use the setup wizard to authenticate the homelab Plex owner and select the
 QNAP Plex server. Use its LAN address and port 32400 for the server connection.
+The egress policy also permits that NAS's Tailscale hostname on TCP 32400.
+Using that hostname requires tailnet DNS resolution and routing from the pod.
 Add Sonarr and Radarr after their Deployments are active. Use the corresponding
 Kubernetes Service address and the API key from that application. The paused
 Deployments remain paused during Seerr setup. Enter credentials in Seerr over
