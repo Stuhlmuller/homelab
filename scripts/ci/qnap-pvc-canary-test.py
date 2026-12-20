@@ -2,14 +2,14 @@
 
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
-from types import SimpleNamespace
+import time
 import unittest
+from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
-
 
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "clusters/homelab/platform/storage/qnap-pvc-canary.yaml"
@@ -64,7 +64,7 @@ class QnapProbe(unittest.TestCase):
         cls.payload = f"{cls.writer}\n{cls.hour}\n".encode()
         probe = {"__name__": "probe"}
         cls.script = config["data"]["probe.py"]
-        exec(compile(cls.script, str(MANIFEST), "exec"), probe)
+        exec(compile(cls.script, str(MANIFEST), "exec"), probe)  # noqa: S102 - run the checked-in probe
         cls.wait_for = staticmethod(probe["wait_for_file"])
         cls.verify_lock = staticmethod(probe["verify_lock_probe"])
         cls.verify = staticmethod(probe["verify_payload"])
@@ -156,9 +156,9 @@ class QnapProbe(unittest.TestCase):
                 ("nfs4", ["rw", "vers=4.1", "hard", "local_lock=all"]),
                 ("nfs4", ["rw", "vers=4.1", "hard"]),
             ):
-                with self.subTest(filesystem=filesystem, options=options):
-                    with self.assertRaisesRegex(RuntimeError, "NFS canary mount"):
-                        self.verify_mount_options(filesystem, options)
+                with (self.subTest(filesystem=filesystem, options=options),
+                      self.assertRaisesRegex(RuntimeError, "NFS canary mount")):
+                    self.verify_mount_options(filesystem, options)
 
     def test_invalid_payloads(self):
         for payload, who_reads in (
@@ -166,15 +166,15 @@ class QnapProbe(unittest.TestCase):
             (f"{self.writer}\nwrong-hour\n".encode(), self.reader),
             (self.payload, self.writer),
         ):
-            with self.subTest(payload=payload, reader=who_reads):
-                with self.assertRaisesRegex(RuntimeError, "payload verification failed"):
-                    self.verify(payload, self.metadata(), self.expected_writer, who_reads, self.hour)
+            with (self.subTest(payload=payload, reader=who_reads),
+                  self.assertRaisesRegex(RuntimeError, "payload verification failed")):
+                self.verify(payload, self.metadata(), self.expected_writer, who_reads, self.hour)
 
     def test_invalid_ownership_or_mode(self):
         for attributes in (self.metadata(10001, 10001), self.metadata(mode=0o644)):
-            with self.subTest(attributes=attributes):
-                with self.assertRaisesRegex(RuntimeError, "owner or permissions"):
-                    self.verify(self.payload, attributes, self.expected_writer, self.reader, self.hour)
+            with (self.subTest(attributes=attributes),
+                  self.assertRaisesRegex(RuntimeError, "owner or permissions")):
+                self.verify(self.payload, attributes, self.expected_writer, self.reader, self.hour)
 
     def test_interrupted_transaction_recovers_after_peer_lock(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -186,6 +186,8 @@ class QnapProbe(unittest.TestCase):
             target = str(volume.absolute()).replace(" ", "\\040")
             mounts.write_text(f"nas:/test {target} nfs4 rw,vers=4.1,hard,local_lock=none 0 0\n")
             receipt = volume / self.hour
+            # Poll the local fixture more often while keeping both real deadlines.
+            fixture_poll_seconds = 0.01
             code = self.script.replace(
                 'Path("/probe")', f"Path({str(volume)!r})"
             ).replace(
@@ -195,14 +197,15 @@ class QnapProbe(unittest.TestCase):
             ).replace(
                 'hour = datetime.now(timezone.utc).strftime("%Y%m%d%H")',
                 f"hour = {self.hour!r}",
-            )
+            ).replace("sleep(1)", f"sleep({fixture_poll_seconds})")
             with subprocess.Popen(
                 [sys.executable, "-I", "-c", code, *self.writer_command[2:]],
                 env={**os.environ, "NODE_NAME": self.writer},
                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
             ) as writer:
                 try:
-                    self.wait_for(receipt, timeout=5)
+                    with patch.dict(self.probe, {"sleep": lambda _delay: time.sleep(fixture_poll_seconds)}):
+                        self.wait_for(receipt, timeout=5)
                     self.verify_lock(receipt, timeout=5)
                     self.assertEqual(writer.wait(timeout=5), 0)
                     self.assertEqual(list(volume.iterdir()), [receipt])
@@ -238,9 +241,9 @@ class QnapProbe(unittest.TestCase):
             root = Path(directory)
             payload = root / self.hour
             payload.write_bytes(self.payload)
-            with patch.object(self.probe["os"], "chown", side_effect=PermissionError("fixture")):
-                with self.assertRaises(PermissionError):
-                    self.verify_directory(root)
+            with (patch.object(self.probe["os"], "chown", side_effect=PermissionError("fixture")),
+                  self.assertRaises(PermissionError)):
+                self.verify_directory(root)
             self.assertEqual(list(root.iterdir()), [payload])
             self.assertEqual(payload.read_bytes(), self.payload)
 
