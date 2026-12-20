@@ -177,7 +177,10 @@ Nginx accepts Traefik, the Istio gateway and the bootstrap job on TCP 8080.
 It resolves the portal and Core with CoreDNS and connects to both on TCP
 8080 after Service translation. The chart exporter accepts only Prometheus
 on TCP 8001 and calls Core, PostgreSQL, Valkey and CoreDNS. Neither needs
-internet access. The separate scan collector retains its own policy.
+internet access. The separate scan collector accepts
+only the Prometheus service account on TCP 8080. It calls Core on TCP 8080
+and CoreDNS on UDP and TCP 53. Each peer must match its namespace,
+workload labels and service account.
 
 Core uses Docker Hub, GHCR, and Quay for proxy-cache misses, including their
 token services and blob redirects. Docker Hub serves anonymous layers through
@@ -1989,6 +1992,23 @@ NOFX publication. Verify each signed receipt and the Core runtime override.
 Keep NOFX at zero replicas. If signing fails, stop promotion, retain
 the current verified runtime and restore the last working Job through
 protected review before reverting its network permissions.
+
+After verifying both publishers, retire the old signing grants. Hold
+automatic sync and retries on Harbor, Traefik and platform DNS before
+merge. Check for running Jobs using the old label or generic account.
+Install the collector Cilium policy first. Verify fresh collection and
+Prometheus scrapes before closing the label-only collector policy and
+verify both again afterwards. Close the old signer policy, then remove
+its private Traefik grant and finally remove the generic Harbor account
+from CoreDNS. Sync one resource at a time without pruning or hooks.
+Check DNS, Harbor health, the registry challenge and mesh signing path
+before restoring the original sync settings. Keep the signing certificate
+and dedicated signer intact.
+
+For rollback, restore the previous grants through protected review
+before switching back to a publisher that needs them. Restore the
+collector's previous rules before removing its Cilium policy. Check
+fresh metrics and the runtime Core override after each step.
 
 Temporary imported keys live
 in memory-backed storage; finished Jobs expire after ten minutes. Namespace

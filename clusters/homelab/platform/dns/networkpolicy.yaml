@@ -89,7 +89,6 @@ spec:
             - key: io.cilium.k8s.policy.serviceaccount
               operator: In
               values:
-                - harbor
                 - harbor-bootstrap
                 - harbor-core
                 - harbor-core-bootstrap

@@ -3329,6 +3329,7 @@ class PeerTests(unittest.TestCase):
         })
         legacy = policy("harbor", "harbor-image-signing")
         self.assertEqual(legacy["podSelector"]["matchLabels"], {"app.kubernetes.io/name": "harbor-image-signing"})
+        self.assertNotIn("harbor-image-signing", json.dumps(policy("traefik", "traefik")))
 
     def test_scheduled_harbor_backfill_egress_matches_core_receiver(self):
         raw = subprocess.check_output(["kubectl", "kustomize", str(APPS / "harbor")])
@@ -3368,13 +3369,13 @@ class PeerTests(unittest.TestCase):
         raw = subprocess.check_output(["kubectl", "kustomize", str(root)])
         rendered = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=raw))
         grants = [item for item in rendered if item["kind"] == "CiliumNetworkPolicy"]
-        self.assertEqual(len(grants), 13)
+        self.assertEqual(len(grants), 14)
         self.assertTrue(all(g["kind"] == "CiliumNetworkPolicy" and g["metadata"]["namespace"] == "harbor"
                             and g["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"] == "-4"
                             for g in grants))
         specs = {g["metadata"]["name"]: g["spec"] for g in grants}
         for name in ("harbor-postgres", "harbor-postgres-backup", "harbor-backends",
-                     "harbor-nginx", "harbor-exporter"):
+                     "harbor-nginx", "harbor-exporter", "harbor-vulnerability-exporter", "harbor-image-signing"):
             rule = policy("harbor", name)
             self.assertEqual(rule["policyTypes"], ["Ingress", "Egress"])
             self.assertFalse(rule.get("ingress") or rule.get("egress"))
@@ -3471,9 +3472,13 @@ class PeerTests(unittest.TestCase):
 
         scan = {**bootstrap, "app.kubernetes.io/component": "scan-backfill",
                 "io.cilium.k8s.policy.serviceaccount": "harbor-scan-backfill"}
-        metrics = {"k8s:io.kubernetes.pod.namespace": "harbor",
-                   "app.kubernetes.io/name": "harbor-vulnerability-exporter",
-                   "io.cilium.k8s.policy.serviceaccount": "harbor-vulnerability-exporter"}
+        collector = {"app.kubernetes.io/name": "harbor-vulnerability-exporter",
+                     "io.cilium.k8s.policy.serviceaccount": "harbor-vulnerability-exporter"}
+        metrics = {"k8s:io.kubernetes.pod.namespace": "harbor", **collector}
+        self.assertEqual(specs["harbor-vulnerability-exporter"], {
+            "endpointSelector": {"matchLabels": collector},
+            "ingress": [{"fromEndpoints": [{"matchLabels": monitor}], "toPorts": ports(8080)}],
+            "egress": [dns, internal(8080, "core")]})
         for name, callers in (
             ("core", ["nginx", "exporter", "jobservice", "registry", "trivy"]),
             ("jobservice", ["core"]), ("trivy", ["core", "jobservice"]), ("registry", ["core", "jobservice"]),
@@ -3493,10 +3498,13 @@ class PeerTests(unittest.TestCase):
             })
 
     def test_harbor_metrics_accept_only_prometheus(self):
-        monitor = peer("monitoring", labels={"app.kubernetes.io/name": "prometheus"})
-        exporter = policy("harbor", "harbor-vulnerability-exporter")["ingress"][0]
-        self.assertEqual(exporter, {"from": [monitor],
-                                    "ports": [{"protocol": "TCP", "port": 8080}]})
+        name = "harbor-vulnerability-exporter"
+        deployment, = [item for item in documents(APPS / "harbor/vulnerability-exporter.yaml")
+                       if item["kind"] == "Deployment"]
+        template = deployment["spec"]["template"]
+        self.assertEqual(template["spec"]["serviceAccountName"], name)
+        self.assertEqual(template["metadata"]["labels"]["app.kubernetes.io/name"], name)
+        self.assertEqual(policy("harbor", name)["podSelector"], {"matchLabels": {"app.kubernetes.io/name": name}})
         self.assertTrue(documents(APPS / "harbor/values.yaml")[0]
                         ["metrics"]["serviceMonitor"]["enabled"])
         vulnerability = next(item for item in documents(APPS / "harbor/vulnerability-exporter.yaml")
