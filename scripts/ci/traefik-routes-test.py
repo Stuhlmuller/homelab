@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Offline inventory and access-boundary checks for the Traefik cutover."""
 import ipaddress
+from functools import cache
 import json
 from pathlib import Path
 import re
@@ -48,6 +49,7 @@ NODE_REGISTRY_SOURCES = [
 ]
 
 
+@cache
 def read_yaml(relative):
     return json.loads(subprocess.check_output(
         ["yq", "-o=json", ".", str(ROOT / relative)], text=True))
@@ -55,6 +57,14 @@ def read_yaml(relative):
 
 HTTP = read_yaml("clusters/homelab/apps/traefik/routes.yaml")["http"]
 ROUTERS = HTTP["routers"]
+
+
+@cache
+def traefik_resources():
+    overlay = ROOT / "clusters/homelab/apps/traefik"
+    rendered = subprocess.check_output(["kubectl", "kustomize", str(overlay)], text=True)
+    return json.loads(subprocess.check_output(
+        ["yq", "ea", "-o=json", "[.]", "-"], input=rendered, text=True))
 
 
 class EgressTests(unittest.TestCase):
@@ -101,10 +111,7 @@ class EgressTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        overlay = ROOT / "clusters/homelab/apps/traefik"
-        rendered = subprocess.check_output(["kubectl", "kustomize", str(overlay)], text=True)
-        resources = json.loads(subprocess.check_output(
-            ["yq", "ea", "-o=json", "[.]", "-"], input=rendered, text=True))
+        resources = traefik_resources()
         cls.policy, = [resource for resource in resources
                        if resource["kind"] == "CiliumNetworkPolicy"
                        and resource["metadata"]["name"] == "traefik-egress"]
@@ -528,9 +535,7 @@ class RouteTests(unittest.TestCase):
                 }, cleartext["from"])
 
     def test_node_identities_reach_only_the_registry_listener(self):
-        raw = subprocess.check_output(["kubectl", "kustomize", str(ROOT / "clusters/homelab/apps/traefik")])
-        docs = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=raw))
-        grant, = [doc for doc in docs if doc["kind"] == "CiliumNetworkPolicy"
+        grant, = [doc for doc in traefik_resources() if doc["kind"] == "CiliumNetworkPolicy"
                   and doc["metadata"]["name"] == "traefik-registry-node"]
         self.assertEqual(grant["metadata"]["namespace"], "traefik")
         self.assertEqual(grant["spec"], {
