@@ -233,24 +233,15 @@ def main():
                     expect_clean(debug)
                 cases += 1
 
-            # Exercise the actual scoped binding alongside the global warning.
-            enforced = POLICY + "-enforced"
+            # Check each independently reconciled binding alongside the global warning.
             run(*kubectl, "apply", "-f", str(policy_dir / "enforced-namespaces.yaml"))
-            scoped = json.loads(run(*kubectl, "get", "validatingadmissionpolicybinding", enforced, "-o", "json"))
-            namespaces = ["home-assistant", "immich", "nofx", "sure"]
-            assert scoped["spec"] == {
-                "policyName": POLICY,
-                "validationActions": ["Deny", "Audit"],
-                "matchResources": {
-                    "matchPolicy": "Equivalent",
-                    "objectSelector": {},
-                    "namespaceSelector": {"matchExpressions": [{
-                        "key": "kubernetes.io/metadata.name", "operator": "In", "values": namespaces,
-                    }]},
-                },
-            }, scoped["spec"]
+            bindings = {
+                POLICY + "-enforced": ["home-assistant", "immich", "nofx", "sure"],
+                POLICY + "-openwiki": ["openwiki"],
+                POLICY + "-public-tunnel": ["public-tunnel"],
+            }
 
-            def check_namespace(namespace):
+            def check_namespace(namespace, enforced):
                 run(*kubectl, "create", "namespace", namespace)
 
                 def scoped_create(candidate):
@@ -304,8 +295,21 @@ def main():
                 expect_clean(create(config_map))
                 return 8
 
-            for namespace in namespaces:
-                cases += check_namespace(namespace)
+            for enforced, namespaces in bindings.items():
+                scoped = json.loads(run(*kubectl, "get", "validatingadmissionpolicybinding", enforced, "-o", "json"))
+                assert scoped["spec"] == {
+                    "policyName": POLICY,
+                    "validationActions": ["Deny", "Audit"],
+                    "matchResources": {
+                        "matchPolicy": "Equivalent",
+                        "objectSelector": {},
+                        "namespaceSelector": {"matchExpressions": [{
+                            "key": "kubernetes.io/metadata.name", "operator": "In", "values": namespaces,
+                        }]},
+                    },
+                }, scoped["spec"]
+                for namespace in namespaces:
+                    cases += check_namespace(namespace, enforced)
             expect_warning(create(public))
             expect_warning(create(kube_system))
             cases += 2

@@ -54,9 +54,12 @@ retain rollback images and backups.
 
 The [Harbor-only image policy](../../clusters/homelab/platform/image-policy/policy.yaml)
 checks regular, init and ephemeral container images on Pod writes. Its
-cluster-wide `Warn, Audit` binding includes system namespaces. A separate
-[Deny, Audit binding](../../clusters/homelab/platform/image-policy/enforced-namespaces.yaml)
-covers Home Assistant, Immich, Sure and NOFX.
+cluster-wide `Warn, Audit` binding includes system namespaces. Separate
+[Deny, Audit bindings](../../clusters/homelab/platform/image-policy/enforced-namespaces.yaml)
+cover Home Assistant, Immich, Sure, NOFX, OpenWiki and public-tunnel.
+The viewer and tunnel have individual bindings so that either can be
+reconciled or rolled back without changing the other namespaces.
+See the [rollout checks](../operations/harbor-oci.md#connector-and-viewer-admission).
 
 Current and retained Pod templates use Harbor in Home Assistant, Immich and
 Sure. Active NOFX images come from Harbor. Two older NOFX backend ReplicaSets
