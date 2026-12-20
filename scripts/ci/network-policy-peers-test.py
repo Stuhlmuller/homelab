@@ -364,6 +364,7 @@ class MediaMeshPeerTests(unittest.TestCase):
         sa = "envoy-media-seerr-c67500b0"
         self.assertEqual(rule["ingress"], [
             self.peers("fromEndpoints", [("traefik", "traefik")], 15008),
+            {"fromCIDR": ["169.254.7.127/32"], "toPorts": self.ports(5055)},
             {"fromEndpoints": [{"matchLabels": {
                 self.namespace: "envoy-gateway-system", self.account: sa,
                 **{"k8s:" + k: v for k, v in proxy.items()}}}], "toPorts": self.ports(5055)}])
