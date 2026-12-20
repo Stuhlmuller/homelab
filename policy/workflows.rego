@@ -1283,3 +1283,27 @@ deny contains "Tailnet workflow access requires an exact reviewed workflow contr
 	not approved_tailnet_kubernetes_workflow
 	not approved_tailnet_harbor_publishers
 }
+
+# Review candidates only at their inactive paths. Promotion requires a new
+# review of the live contract even when the YAML is byte-for-byte identical.
+staged_terragrunt_workflow if {
+	endswith(data.conftest.file.dir, "/.github/workflows/templates")
+	expected := {
+		"terragrunt-plan.yml": "d855c5e42b941e7d590532279d5d45f3193935f8f21056a1281494ddd3cfdc25",
+		"terragrunt-apply.yml": "09508ff3fe7266a7273be06bba72ae5052cec1e607959db4058259ad1226015a",
+	}
+	count({"on", "true", true} & object.keys(input)) == 1
+	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
+	crypto.sha256(json.marshal(canonical)) == expected[data.conftest.file.name]
+}
+
+approved_tailnet_kubernetes_workflow if {
+	staged_terragrunt_workflow
+}
+
+private_live_output(run) if {
+	staged_terragrunt_workflow
+	some job in input.jobs
+	some step in job.steps
+	step.run == run
+}

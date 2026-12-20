@@ -135,3 +135,26 @@ candidate rules for malformed plans and destructive actions. Checkov runs
 only its `terraform_plan` framework. Neither scanner receives source trees,
 state, raw binary files or credentials for the backend as input.
 Keep diagnostics private because even sensitive values appear in JSON.
+
+## Test the staged candidates
+
+The [PR candidate](../../.github/workflows/templates/terragrunt-plan.yml)
+plans all [allowed units](../../.github/workflows/templates/plan.filters)
+on every same-repository PR to main. The gate fails closed on forks.
+The [apply candidate](../../.github/workflows/templates/terragrunt-apply.yml)
+waits for the validation run for that main push before entering production.
+A missing run fails closed. It uses the same
+[production filters](../../.github/workflows/templates/apply.filters)
+for saving and applying plans. It omits bootstrap and operator work.
+The AWS action supplies temporary credentials only to Terragrunt steps.
+The GitHub token reads run and revision metadata. No new secrets are needed.
+
+Run these checks from the repo root. Both workflow files should pass only
+in the inactive directory. The [workflow policy](../../policy/workflows.rego)
+pins their content and directory independently of the active files.
+
+```sh
+actionlint .github/workflows/templates/*.yml
+conftest verify -p policy -p .github/workflows/templates/plan-policy
+conftest test -p policy .github/workflows/templates/*.yml
+```
