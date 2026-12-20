@@ -7,6 +7,10 @@ tags: [homelab, guides]
 
 # Operate Renovate
 
+Renovate and its acceptance jobs pull the pinned Renovate image through
+Harbor’s `proxy-ghcr` project using `harbor-proxy-ghcr-pull` in `automation`.
+The report and proof jobs must agree on that exact image reference.
+
 The [Renovate Application](../../IaC/homelab/us-west-2/apps/renovate/stack.hcl)
 runs in the `automation` namespace. The [CronJob](../../clusters/homelab/apps/renovate/cronjob.yaml)
 starts hourly in UTC, forbids overlap, allows a start up to 15 minutes late,
