@@ -6,11 +6,9 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from socketserver import ThreadingMixIn
 
-from sidecar import handle_stop_signals, run_child, STOP
-
+from sidecar import STOP, handle_stop_signals, run_child
 
 REFRESH_SECONDS = 60
-cached_metrics = (0, 0, 0, 0)
 
 
 def parse_status(output):
@@ -38,7 +36,7 @@ def deluge_status():
             return 0, 0, 0
         total, errors = parse_status(result.stdout)
         return 1, total, errors
-    except Exception:
+    except Exception:  # noqa: BLE001 - report probe failure as unhealthy.
         return 0, 0, 0
 
 
@@ -46,8 +44,28 @@ def vpn_healthy():
     try:
         urllib.request.urlopen("http://127.0.0.1:9999/", timeout=5).close()
         return 1
-    except Exception:
+    except Exception:  # noqa: BLE001 - report probe failure as unhealthy.
         return 0
+
+
+def render_metrics(healthy, vpn, total, errors):
+    return textwrap.dedent(f"""\
+        # HELP deluge_daemon_rpc_healthy Whether authenticated RPC can query the Deluge daemon.
+        # TYPE deluge_daemon_rpc_healthy gauge
+        deluge_daemon_rpc_healthy {healthy}
+        # HELP deluge_vpn_healthy Whether the Gluetun VPN health endpoint is healthy.
+        # TYPE deluge_vpn_healthy gauge
+        deluge_vpn_healthy {vpn}
+        # HELP deluge_torrents_total Number of torrents reported by Deluge.
+        # TYPE deluge_torrents_total gauge
+        deluge_torrents_total {total}
+        # HELP deluge_torrents_error Number of torrents currently in Deluge Error state.
+        # TYPE deluge_torrents_error gauge
+        deluge_torrents_error {errors}
+    """).encode()
+
+
+cached_metrics = render_metrics(0, 0, 0, 0)
 
 
 def refresh_metrics():
@@ -56,7 +74,7 @@ def refresh_metrics():
         healthy, total, errors = deluge_status()
         if STOP.is_set():
             return
-        cached_metrics = (healthy, vpn_healthy(), total, errors)
+        cached_metrics = render_metrics(healthy, vpn_healthy(), total, errors)
         STOP.wait(REFRESH_SECONDS)
 
 
@@ -71,21 +89,7 @@ class MetricsHandler(BaseHTTPRequestHandler):
             self.send_response(404)
             self.end_headers()
             return
-        healthy, vpn, total, errors = cached_metrics
-        body = textwrap.dedent(f"""\
-            # HELP deluge_daemon_rpc_healthy Whether authenticated RPC can query the Deluge daemon.
-            # TYPE deluge_daemon_rpc_healthy gauge
-            deluge_daemon_rpc_healthy {healthy}
-            # HELP deluge_vpn_healthy Whether the Gluetun VPN health endpoint is healthy.
-            # TYPE deluge_vpn_healthy gauge
-            deluge_vpn_healthy {vpn}
-            # HELP deluge_torrents_total Number of torrents reported by Deluge.
-            # TYPE deluge_torrents_total gauge
-            deluge_torrents_total {total}
-            # HELP deluge_torrents_error Number of torrents currently in Deluge Error state.
-            # TYPE deluge_torrents_error gauge
-            deluge_torrents_error {errors}
-        """).encode()
+        body = cached_metrics
         self.send_response(200)
         self.send_header("Content-Type", "text/plain; version=0.0.4")
         self.send_header("Content-Length", str(len(body)))
