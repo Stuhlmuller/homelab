@@ -284,8 +284,8 @@ test('keeps default log levels and pinned full-dry-run runtime settings', async 
   assert.equal(Object.hasOwn(resolved, 'logLevelRemap'), false);
   const cronjob = fs.readFileSync(path.resolve(__dirname, '../../clusters/homelab/apps/renovate/cronjob.yaml'), 'utf8');
   assert.deepEqual([...cronjob.matchAll(/^\s+image: (\S+)$/gm)].map((match) => match[1]), [
-    'harbor.stinkyboi.com/mirror/ghcr.io/renovatebot/renovate:44.167.4@sha256:82f2a1375a48339c02f9a74b14f8468386c5c5e88ff10aa1674aae31df52969d',
-    'harbor.stinkyboi.com/mirror/ghcr.io/renovatebot/renovate:44.167.4@sha256:82f2a1375a48339c02f9a74b14f8468386c5c5e88ff10aa1674aae31df52969d',
+    'harbor.stinkyboi.com/proxy-ghcr/renovatebot/renovate:44.167.4@sha256:82f2a1375a48339c02f9a74b14f8468386c5c5e88ff10aa1674aae31df52969d',
+    'harbor.stinkyboi.com/proxy-ghcr/renovatebot/renovate:44.167.4@sha256:82f2a1375a48339c02f9a74b14f8468386c5c5e88ff10aa1674aae31df52969d',
   ]);
   assert.match(cronjob, /^  suspend: false$/m);
   assert.match(cronjob, /^  schedule: "0 \* \* \* \*"$/m);

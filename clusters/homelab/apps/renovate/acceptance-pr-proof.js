@@ -33,7 +33,7 @@ function* verifiedReports(directory = privateDir, since = null, onlyUids = null)
       const receiptBytes = privateFile(path.join(folder, name), 8192);
       const receipt = JSON.parse(receiptBytes);
       if (receipt.schema !== 1 || receipt.podUid !== uid ||
-          receipt.image !== 'harbor.stinkyboi.com/mirror/ghcr.io/renovatebot/renovate:44.167.4@sha256:82f2a1375a48339c02f9a74b14f8468386c5c5e88ff10aa1674aae31df52969d' ||
+          receipt.image !== 'harbor.stinkyboi.com/proxy-ghcr/renovatebot/renovate:44.167.4@sha256:82f2a1375a48339c02f9a74b14f8468386c5c5e88ff10aa1674aae31df52969d' ||
           !/^[a-f0-9]{64}$/.test(receipt.policySha256 || '') ||
           !validTime(receipt.startedAt) || !validTime(receipt.completedAt) ||
           Date.parse(receipt.startedAt) > Date.parse(receipt.completedAt) ||
