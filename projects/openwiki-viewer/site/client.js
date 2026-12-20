@@ -64,21 +64,19 @@ const $ = (sel) => document.querySelector(sel);
  */
 const byId = (id) => graph.nodes.find((n) => n.id === id);
 /**
- * Read a CSS custom property off the body, so colors follow the active theme.
+ * Resolve graph colors once for the active theme so paint callbacks avoid CSS reads.
  */
-const cssVar = (name) => getComputedStyle(document.body).getPropertyValue(name).trim();
-/**
- * The current node-label text color.
- */
-const labelColor = () => cssVar("--node-label");
-/**
- * The current edge (link) color.
- */
-const edgeColor = () => cssVar("--edge");
-/**
- * The current graph-canvas background color.
- */
-const graphBg = () => cssVar("--graph-bg");
+function readGraphColors() {
+    const style = getComputedStyle(document.body);
+    const background = style.getPropertyValue("--graph-bg").trim();
+    return {
+        background,
+        labelOutline: hexA(background, 0.9),
+        label: style.getPropertyValue("--node-label").trim(),
+        edge: hexA(style.getPropertyValue("--edge").trim(), 0.7),
+    };
+}
+let graphColors = readGraphColors();
 /**
  * Whether a node is the entry (anchor) page.
  */
@@ -153,7 +151,7 @@ function refreshSidebarActive() {
 function initGraph() {
     const container = $("#graph");
     G = ForceGraph()(container)
-        .backgroundColor(graphBg())
+        .backgroundColor(graphColors.background)
         .nodeRelSize(4)
         .nodeCanvasObjectMode(() => "replace")
         .nodeCanvasObject(paintNode)
@@ -165,7 +163,7 @@ function initGraph() {
         ctx.fill();
     })
         .linkColor((l) => {
-        return highlightLinks.has(l) ? "#7FC8FF" : hexA(edgeColor(), 0.7);
+        return highlightLinks.has(l) ? "#7FC8FF" : graphColors.edge;
     })
         .linkWidth((l) => (highlightLinks.has(l) ? 2 : 0.7))
         .linkCurvature(0.12)
@@ -239,9 +237,9 @@ function paintNode(n, ctx, scale) {
         const y = n.y + r + 2.5 / scale;
         ctx.globalAlpha = 1;
         ctx.lineWidth = 3.5 / scale;
-        ctx.strokeStyle = hexA(graphBg(), 0.9);
+        ctx.strokeStyle = graphColors.labelOutline;
         ctx.strokeText(n.title, n.x, y);
-        ctx.fillStyle = sel ? "#FFFFFF" : labelColor();
+        ctx.fillStyle = sel ? "#FFFFFF" : graphColors.label;
         ctx.fillText(n.title, n.x, y);
     }
     ctx.globalAlpha = 1;
@@ -390,12 +388,13 @@ function toggleTheme() {
     const root = document.documentElement;
     const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
     root.setAttribute("data-theme", next);
+    graphColors = readGraphColors();
     mermaid.initialize({
         startOnLoad: false,
         theme: next === "dark" ? "dark" : "neutral",
     });
     if (G)
-        G.backgroundColor(graphBg()); // node/label colors are read live each frame
+        G.backgroundColor(graphColors.background);
     if (current)
         renderReader(current);
 }
