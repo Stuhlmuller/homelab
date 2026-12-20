@@ -1,5 +1,7 @@
+imagePullSecrets:
+  - name: harbor-proxy-ghcr-pull
 image:
-  repository: harbor.stinkyboi.com/mirror/ghcr.io/berriai/litellm-database
+  repository: harbor.stinkyboi.com/proxy-ghcr/berriai/litellm-database
   tag: 2791e3241d7fa59ad942c54c237fb0d53a140b52fad2bd4b40c14a873dbc14a8@sha256:2791e3241d7fa59ad942c54c237fb0d53a140b52fad2bd4b40c14a873dbc14a8
 environmentSecrets:
   - litellm-provider-keys

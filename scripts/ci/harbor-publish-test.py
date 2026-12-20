@@ -993,7 +993,7 @@ printf '{{"command": "sleep", "args": ["%s"]}}\\n' "$1" >>'{self.calls}'
         self.assertEqual(selected, {"images": [{"source": source}]})
         self.assertIn(selected["images"][0], catalog["images"])
         digest = source.split("@", 1)[1]
-        self.assertIn("harbor.stinkyboi.com/mirror/" + source.split("@", 1)[0],
+        self.assertIn("harbor.stinkyboi.com/proxy-ghcr/" + source.split("@", 1)[0].removeprefix("ghcr.io/"),
                       (ROOT / "clusters/homelab/apps/litellm/values.yaml").read_text())
         self.assertIn(digest.removeprefix("sha256:") + "@" + digest,
                       (ROOT / "clusters/homelab/apps/litellm/values.yaml").read_text())
