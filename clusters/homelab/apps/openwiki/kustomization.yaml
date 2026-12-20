@@ -16,8 +16,3 @@ configMapGenerator:
   - name: openwiki-config
     files:
       - nginx.conf
-images:
-  # Image Updater can replace this fallback through the Argo CD source override.
-  - name: harbor.stinkyboi.com/proxy-dockerhub/library/nginx
-    newTag: latest
-    digest: sha256:abe47724e466aeab9a345d8e46a221c2fa8953c7848bb4a3bd9976a7199f8cf2

@@ -677,6 +677,13 @@ def proxy_deployment_case(scratch, inputs, app, namespace, alias, repository):
     assert source["kustomize"] == {"namespace": manifest["spec"]["destination"]["namespace"]} == {"namespace": namespace}
     assert manifest["spec"]["syncPolicy"]["automated"]["enabled"] is True
     repo = f"harbor.stinkyboi.com/proxy-dockerhub/{repository}"
+    # Render the overlay too. A source pin can be hidden by a healthy live override.
+    rendered = subprocess.check_output(["kubectl", "kustomize", str(ROOT / source["path"])], timeout=30)
+    resources = json.loads(subprocess.check_output(
+        ["yq", "ea", "-o=json", "[.]", "-"], input=rendered, timeout=15))
+    deployment, = [item for item in resources if item["kind"] == "Deployment" and item["metadata"]["name"] == app]
+    container, = deployment["spec"]["template"]["spec"]["containers"]
+    assert container["image"] == repo + ":latest", f"{app}: Git must leave digest ownership to Image Updater"
     updater, error = evaluate(scratch, inputs, [
         "metadata.annotations", "metadata.labels", "spec.destination.name", "spec.sources[0].kustomize.images",
     ])

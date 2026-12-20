@@ -22,5 +22,7 @@ node --test projects/openwiki-viewer/openwiki-viewer-navigation-test.mjs
 Refresh the tracked site with `python3 -I scripts/export-openwiki-site.py`.
 
 Argo CD applies the generated site ConfigMap server-side to avoid the
-256 KiB limit on client-side apply annotations. Keep the overlay image
-pinned to a Harbor digest to satisfy the live admission policy.
+256 KiB limit on client-side apply annotations. Keep the overlay free of
+image pins. [Image Updater](../guides/argocd-image-updater.md) writes the
+Harbor digest into the Application. Verify that override before syncing
+a new viewer. Admission rejects a Deployment with only the mutable tag.
