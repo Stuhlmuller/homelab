@@ -63,16 +63,11 @@ fi
 # Output results
 if $JSON_MODE; then
     if has_jq; then
-        if [[ ${#docs[@]} -eq 0 ]]; then
-            json_docs="[]"
-        else
-            json_docs=$(printf '%s\n' "${docs[@]}" | jq -R . | jq -s .)
-        fi
         jq -cn \
             --arg feature_dir "$FEATURE_DIR" \
-            --argjson docs "$json_docs" \
+            --args \
             --arg tasks_template "${TASKS_TEMPLATE:-}" \
-            '{FEATURE_DIR:$feature_dir,AVAILABLE_DOCS:$docs,TASKS_TEMPLATE:$tasks_template}'
+            '{FEATURE_DIR:$feature_dir,AVAILABLE_DOCS:$ARGS.positional,TASKS_TEMPLATE:$tasks_template}' "${docs[@]}"
     else
         if [[ ${#docs[@]} -eq 0 ]]; then
             json_docs="[]"
