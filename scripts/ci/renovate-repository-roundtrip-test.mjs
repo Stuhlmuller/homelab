@@ -261,18 +261,25 @@ test('digest pinning remains enabled for workload images and unrelated managers'
 test('ownership inventory uses native defaults and preserves exact runtime-owner exclusions', async () => {
   const { execFileSync } = await import('node:child_process');
   const source = 'clusters/homelab/apps/adguard/deployment.yaml';
+  const viewer = 'clusters/homelab/apps/openwiki/deployment.yaml';
+  const nginx = 'harbor.stinkyboi.com/proxy-dockerhub/library/nginx';
   const excluded = 'clusters/homelab/apps/harbor/values.yaml';
   const images = [...(await fs.readFile(source, 'utf8')).matchAll(/image: (harbor\S+)/g)].map((match) => match[1]);
   const report = JSON.parse(execFileSync(process.execPath,
     ['scripts/ci/renovate-image-ownership.mjs', packageRoot], {
       input: JSON.stringify([
         { source, slot: '/0/spec/template/spec/containers/0', image: images[1] },
+        { source: viewer, slot: '/0/spec/template/spec/containers/0', image: nginx + ':latest' },
         { source, slot: '/0/spec/template/spec/initContainers/0', image: images[0] },
         { source: excluded, slot: '/0/core/image', image: 'harbor.stinkyboi.com/homelab/homelab-harbor-core:stable' },
       ]), encoding: 'utf8',
     }));
   assert.equal(report.mode, 'dry-run');
   assert.equal(report.version, declaredVersion);
+  assert.ok(!report.dependencies.some((dependency) => dependency.source === viewer && dependency.repository === nginx));
+  const dependency = { depName: nginx, packageName: nginx, datasource: 'docker', manager: 'kubernetes' };
+  assert.equal((await policy({ ...dependency, packageFile: viewer })).enabled, false);
+  assert.equal((await policy({ ...dependency, packageFile: 'clusters/homelab/apps/another/deployment.yaml' })).enabled, true);
   // Exclude the enrolled DNS image without dropping the independent init image.
   assert.ok(!report.dependencies.some((dependency) => dependency.source === source &&
     dependency.repository === 'harbor.stinkyboi.com/proxy-dockerhub/adguard/adguardhome'));
