@@ -23,8 +23,10 @@ receipt_only_input() {
 
 verification_input() {
   case "$1" in
-    .github/workflows/harbor-mirror.yml|.checkov.yaml|.github/actions/setup-ci/*|policy/*|\
-    scripts/ci/harbor-*|scripts/ci/install-kubeconfig.sh|scripts/ci/offline-validation.sh|\
+    .github/workflows/harbor-mirror.yml|.checkov.yaml|.github/actions/setup-ci/*|policy/workflows.rego|\
+    scripts/ci/harbor-mirror-scope.py|scripts/ci/harbor-mirror-batches.jq|\
+    scripts/ci/harbor-publication-source.sh|scripts/ci/harbor-publish.sh|\
+    scripts/ci/harbor-encrypt-diagnostic.py|scripts/ci/harbor-images-check.py|scripts/ci/install-kubeconfig.sh|scripts/ci/offline-validation.sh|\
     scripts/ci/xerj-mcp-wrapper.sh|scripts/ci/static-checks.sh|scripts/ci/offline-checks.sh|\
     scripts/ci/nix-*|scripts/ci/tailscale-access-check.py|scripts/talos-harbor-mirrors.py|\
     IaC/terragrunt-catalog/modules/aws-github-actions-apply-role/*|\
@@ -33,7 +35,7 @@ verification_input() {
     IaC/terragrunt-catalog/units/operator/github-actions-apply-role/*|\
     IaC/terragrunt-catalog/units/operator/github-actions-role-policy/*|\
     IaC/terragrunt-catalog/units/live/aws-ssm-parameters/*|\
-    scripts/config/harbor-*.json|flake.nix|flake.lock|nix/*|.config/nix/*)
+    scripts/config/harbor-images.json|scripts/config/harbor-signing.json|flake.nix|flake.lock|nix/*|.config/nix/*)
       return 0 ;;
     *) return 1 ;;
   esac

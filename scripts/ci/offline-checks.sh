@@ -1338,7 +1338,7 @@ done <<'EOF'
 .github/workflows/codeql.yml 5f8f1d38c38311c32c39b6cc54ee90b792680d9db0c846d46470177e487dd254
 .github/workflows/harbor-core-images.yml 7a233ce7fc176820d2b8ee9fee117f2a93e00fb15a25b8d4691a4c4b22318843
 .github/workflows/harbor-helm-charts.yml 4a367631bcffa16555fe817e79b5fb6029ea47f9ef424e29736f385c0ea8d97e
-.github/workflows/harbor-mirror.yml 47c1025ab71fd912c1e6d1184e78bd9e99e9555e74dd578e70a157a475bc41d2
+.github/workflows/harbor-mirror.yml 7150a69d5406f0bb95717fa4627ccf6e04b01c2b88da0215eeffe79d1849835b
 .github/workflows/harbor-native-chainguard-receipt-provenance.yml 1fd8b998454b8a2dc438c98bf521eda7deed6039e1706206f040bdf79c6ebd2d
 .github/workflows/harbor-native-chainguard-receipt.yml a3ac6c654ba59eba010eaf1412b464ce9504332d93938f4785895e92a80b3f25
 .github/workflows/langfuse-postgres-checkpoint.yml 362f69dd6c5d5ed3df644759eb3c9fd58e147789f92a89a62bc6c16fac44f704
@@ -1381,7 +1381,10 @@ yq -o=json '.' .github/workflows/harbor-mirror.yml |
     (.on | keys) == ["push", "schedule"] and
     (.on.push | keys) == ["branches", "paths"] and
     .on.push.branches == ["main"] and
-    (.on.push.paths | contains(["scripts/config/harbor-*.json", "scripts/ci/harbor-*",
+    (.on.push.paths | contains(["scripts/config/harbor-images.json", "scripts/config/harbor-signing.json",
+      "scripts/ci/harbor-publish.sh", "scripts/ci/harbor-publication-source.sh",
+      "scripts/ci/harbor-mirror-scope.py", "scripts/ci/harbor-mirror-batches.jq",
+      "scripts/ci/harbor-encrypt-diagnostic.py", "scripts/ci/harbor-images-check.py",
       ".github/workflows/harbor-mirror.yml"])) and
     .on.schedule == [{"cron":"23 7 * * 0"}] and
     .["run-name"] == "Mirror ${{ github.event_name == \u0027schedule\u0027 && \u0027all\u0027 || \u0027push\u0027 }} @ ${{ github.sha }}" and

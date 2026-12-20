@@ -280,9 +280,13 @@ An invalid current catalog fails verification.
 
 The [source check](../../scripts/ci/harbor-publication-source.sh) checks
 the protected event before setup, before planning and before credentials.
-Each batch checks again before accepting its results. A newer deployment
-does not cancel read-only verification. Changes to the mirror workflow,
-toolchain, security policies, credential dependencies, verifier or catalog
+Each batch checks again before accepting its results. The push filter and source guard
+name the files used by this verification. An exporter change, its tests,
+an unrelated deployment policy or a separate publisher's image list does
+not restart pulls or expand the changed-image set. When adding a verifier
+or trust dependency, update both lists and the source guard tests together.
+Changes to the mirror workflow, toolchain, workflow security policy,
+credential dependencies, verifier or catalog
 invalidate an earlier run even if reverted. Publication and signing keep
 their existing checks. Never use the read-only exception to authorize writes.
 

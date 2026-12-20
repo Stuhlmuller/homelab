@@ -3455,6 +3455,23 @@ class HarborPublicationSource(PublicationSourceFixture):
         self.commit("scripts/ci/harbor-mirror-scope.py", "planner")
         self.assertNotEqual(self.verify("verify").returncode, 0)
 
+    def test_exporter_and_separate_publication_inputs_do_not_supersede_catalog_pulls(self):
+        from fnmatch import fnmatchcase
+        workflow = json.loads(subprocess.check_output([
+            "yq", "-o=json", ".", str(ROOT / ".github/workflows/harbor-mirror.yml")], text=True))
+        filters = workflow["on"]["push"]["paths"]
+        for path in ("clusters/homelab/apps/harbor/vulnerability-exporter.yaml",
+                     "openwiki/operations/harbor-oci.md",
+                     "projects/harbor-vulnerability-exporter/vulnerability-exporter.py",
+                     "scripts/ci/harbor-vulnerability-exporter-test.py",
+                     "scripts/ci/harbor-chart-publish.py", "scripts/config/harbor-n8n-images.json",
+                     "policy/kubernetes.rego", "scripts/ci/harbor-scan-health-check.py"):
+            self.assertFalse(any(fnmatchcase(path, pattern) for pattern in filters), path)
+            self.commit(path, "outside read-only catalog verification")
+        self.assertEqual(self.verify("verify").returncode, 0)
+        self.assertNotEqual(self.verify("all").returncode, 0)
+        self.assertNotEqual(self.verify("n8n").returncode, 0)
+
     def test_every_workflow_path_filter_is_bound_to_verification(self):
         workflow = json.loads(subprocess.check_output([
             "yq", "-o=json", ".", str(ROOT / ".github/workflows/harbor-mirror.yml")], text=True))
