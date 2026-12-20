@@ -3116,7 +3116,9 @@ class PeerTests(unittest.TestCase):
                 "app.kubernetes.io/instance": "traefik", "app.kubernetes.io/controller": "traefik",
                 account: "traefik",
             }}], "toPorts": [{"ports": [{"port": "15008", "protocol": "TCP"}]}]},
-            {"toFQDNs": [{"matchName": host} for host in ("api.github.com", "github.com")],
+            {"toFQDNs": [{"matchName": host} for host in (
+                "api.github.com", "github.com", "release-assets.githubusercontent.com",
+            )],
              "toPorts": [{"ports": [{"port": "443", "protocol": "TCP"}]}]},
         ])
 

@@ -85,6 +85,22 @@ Distinguish a suspended schedule, a missed start, and a Job that started but
 failed. Check the next hourly slot after fixing the owning declaration.
 [Alert rules](../../clusters/homelab/apps/prometheus/renovate-prometheusrules.yaml)
 
+### Check GitHub release attachments
+
+The [hourly policy](../../clusters/homelab/apps/renovate/egress-policy.yaml)
+allows HTTPS to `api.github.com`, `github.com` and
+`release-assets.githubusercontent.com`. GitHub redirects release attachment
+lookups to the last host, including requests for detached signatures.
+The grant covers that hostname on TCP 443. It cannot restrict individual
+repositories or files. Only the primary runner matches the selector.
+
+After a change, verify a scheduled release attachment lookup completes.
+Check the GitHub API, both Harbor registry listeners and an expected Cilium
+denial for direct GHCR access from the primary identity. Use the CronJob's
+Harbor host alias when testing. Keep signed redirect URLs private. If the
+scope is wrong, revert the hostname grant and its exact policy assertion
+together through a protected PR. Leave the update owner unchanged.
+
 ## Verify Harbor lookups
 
 The hourly runner reads the existing Docker Hub proxy robot from a
