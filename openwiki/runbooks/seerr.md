@@ -18,10 +18,9 @@ Use the setup wizard to authenticate the homelab Plex owner and select the
 QNAP Plex server. Use its LAN address and port 32400 for the server connection.
 The egress policy also permits that NAS's Tailscale hostname on TCP 32400.
 Using that hostname requires tailnet DNS resolution and routing from the pod.
-Add Sonarr and Radarr after their Deployments are active. Use the corresponding
-Kubernetes Service address and the API key from that application. The paused
-Deployments remain paused during Seerr setup. Enter credentials in Seerr over
-private HTTPS and keep them out of Git.
+Configure Radarr at `http://radarr.media.svc.cluster.local:7878` and Sonarr at
+`http://sonarr.media.svc.cluster.local:8989`. Enter each application's API key
+in Seerr over private HTTPS and keep credentials out of Git.
 
 ## Verification
 
