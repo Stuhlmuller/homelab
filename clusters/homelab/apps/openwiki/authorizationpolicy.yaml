@@ -1,0 +1,30 @@
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: openwiki-strict-mtls
+  namespace: openwiki
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: openwiki
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: openwiki-allow-connector
+  namespace: openwiki
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: openwiki
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/public-tunnel/sa/cloudflared
+      to:
+        - operation:
+            ports: ["8080"]

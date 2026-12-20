@@ -1,0 +1,57 @@
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: cloudflared-strict-mtls
+  namespace: public-tunnel
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: cloudflared
+      app.kubernetes.io/part-of: public-tunnel
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: cloudflared-deny-inbound
+  namespace: public-tunnel
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: cloudflared
+      app.kubernetes.io/part-of: public-tunnel
+  action: DENY
+  rules:
+    - {}
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: bazel-cache-strict-mtls
+  namespace: public-tunnel
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: bazel-cache
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: bazel-cache-allow-connector
+  namespace: public-tunnel
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: bazel-cache
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/public-tunnel/sa/cloudflared
+      to:
+        - operation:
+            ports: ["8080"]

@@ -11,7 +11,7 @@ spec:
       k8s:app.kubernetes.io/name: cloudflared
       k8s:app.kubernetes.io/part-of: public-tunnel
   ingress:
-    - fromEntities: [host]
+    - fromCIDR: [169.254.7.127/32]
       toPorts:
         - ports: [{port: "2000", protocol: TCP}]
   egress:
@@ -67,7 +67,7 @@ spec:
             io.cilium.k8s.policy.serviceaccount: bazel-cache
             k8s:app.kubernetes.io/name: bazel-cache
       toPorts:
-        - ports: [{port: "8080", protocol: TCP}]
+        - ports: [{port: "15008", protocol: TCP}]
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -88,7 +88,7 @@ spec:
             k8s:app.kubernetes.io/name: cloudflared
             k8s:app.kubernetes.io/part-of: public-tunnel
       toPorts:
-        - ports: [{port: "8080", protocol: TCP}]
-    - fromEntities: [host]
+        - ports: [{port: "15008", protocol: TCP}]
+    - fromCIDR: [169.254.7.127/32]
       toPorts:
         - ports: [{port: "8080", protocol: TCP}]

@@ -10,12 +10,18 @@ configuration and its public DNS remains unpublished.
 
 ## Connector and cache policy
 
-Keep both Kubernetes NetworkPolicies as ingress and egress isolation.
-The [Cilium rules](cilium-policy.yaml) allow the connector to contact
-CoreDNS, the Istio gateway over TLS and the two configured HTTP origins
-by namespace, ServiceAccount and workload label. Only the connector
-can call the cache from a Pod. Cache egress stays closed. Both workloads
-use local kubelet probes. Neither is enrolled in ambient mTLS.
+The connector, cache and viewer enroll in [ambient mode](https://istio.io/latest/docs/ambient/usage/add-workloads/)
+by Pod label. The Kubernetes NetworkPolicies isolate both directions.
+[Cilium](cilium-policy.yaml) permits CoreDNS, the existing TLS gateway and
+the two named origins. Only the Cloudflared account with the connector
+labels can reach the cache and [viewer](../openwiki/cilium-policy.yaml)
+on HBONE TCP 15008. Both origins have no outbound grants.
+[Istio](authorizationpolicy.yaml) requires strict mTLS, denies inbound
+workload connections to the connector and authorizes its principal on
+inner TCP 8080 at the cache and [viewer](../openwiki/authorizationpolicy.yaml).
+Only the [rewritten kubelet source](https://istio.io/latest/docs/ambient/usage/networkpolicy/)
+can use the cleartext probe ports, 2000 on the connector and 8080
+on each origin. The application routes and public DNS stay unchanged.
 
 For the global IPv4 tunnel, allow only TCP and UDP 7844 to the
 [Cloudflare region addresses](https://developers.cloudflare.com/tunnel/configuration/#firewall-rules).
@@ -24,15 +30,29 @@ Before changing region or IP family, compare both published sets with
 `dig +short A region1.v2.argotunnel.com` and its region2 equivalent.
 Review any change to the /32 list and its regression test together.
 
-Hold automatic sync before merging. Selectively sync the cache Cilium
-policy before narrowing its Kubernetes policy. Check the empty CAS
-object and blocked status path below. Repeat in that order for the
-connector, verifying both replicas, Fleet health, the cache and webhook
-routing before restoring automatic sync. Check policy counters for
-each origin in use and both tunnel replicas. Cilium audit forwards
-unmatched traffic, so check effective grants separately from reachability.
-On failure stop, restore the previous affected policy from the reviewed
-revision and verify the same paths before reconciling a revert.
+### Reconcile one workload at a time
+
+1. Save both Application specs, runtime image override, route results
+   and current resource revisions. Hold automated sync and retries on
+   both public-tunnel and openwiki before merging. Stop on any unexpected
+   diff, image change or operation. Keep pruning off during selective sync.
+2. At the signed merge, sync the connector peer and authorization rules,
+   then its Cilium policy and Deployment. Check both Ready replicas,
+   tunnel connections, DNS and gateway routes. The two direct origins
+   can be unavailable until they also use HBONE.
+3. Repeat for the cache alone. Check the public empty-object CAS read
+   returns 200 and the status path returns 404. Then repeat for OpenWiki,
+   checking the internal Service from a tokenless connector identity.
+   Keep public DNS unpublished. For each origin require ambient capture,
+   valid Cilium policy, authenticated connector traffic on inner 8080,
+   denied unapproved traffic and healthy probes. Remove any test Pod
+   by verified UID.
+4. Recheck all routes and both Application revisions before restoring
+   the saved sync settings. On failure keep both holds. Restore the
+   previous signed resource versions in reverse workload order, keeping
+   the same image override. Remove only newly introduced Istio resources
+   after confirming ownership and withdrawal from ambient. Verify the
+   original paths and reconcile a protected revert before releasing holds.
 
 ## Bazel cache backend
 
