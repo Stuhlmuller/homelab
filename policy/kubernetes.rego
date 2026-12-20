@@ -425,12 +425,56 @@ deny contains msg if {
 	# Keep workload pull keys out of the namespace-wide prefix list.
 	name := object.get(metadata, "name", "<unknown>")
 	readers := {
+		"sure": {
+			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
+			"harbor-proxy-ghcr-pull": "/homelab/harbor/proxy-ghcr-pull-password",
+		},
+		"monitoring": {
+			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
+			"harbor-proxy-quay-pull": "/homelab/harbor/proxy-quay-pull-password",
+		},
+		"media": {
+			"seerr-harbor-pull": "/homelab/harbor/proxy-ghcr-pull-password",
+			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
+			"harbor-proxy-ghcr-pull": "/homelab/harbor/proxy-ghcr-pull-password",
+		},
+		"mastodon": {
+			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
+			"harbor-proxy-ghcr-pull": "/homelab/harbor/proxy-ghcr-pull-password",
+		},
+		"langfuse": {
+			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
+		},
+		"kagent": {
+			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
+			"harbor-proxy-ghcr-pull": "/homelab/harbor/proxy-ghcr-pull-password",
+		},
+		"immich": {
+			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
+			"harbor-proxy-ghcr-pull": "/homelab/harbor/proxy-ghcr-pull-password",
+		},
+		"fleet": {
+			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
+		},
+		"cert-manager": {
+			"harbor-proxy-quay-pull": "/homelab/harbor/proxy-quay-pull-password",
+		},
+		"ai": {
+			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
+			"harbor-proxy-ghcr-pull": "/homelab/harbor/proxy-ghcr-pull-password",
+		},
+		"affine": {
+			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
+			"harbor-proxy-ghcr-pull": "/homelab/harbor/proxy-ghcr-pull-password",
+		},
 		"automation": {
 			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
 			"harbor-proxy-ghcr-pull": "/homelab/harbor/proxy-ghcr-pull-password",
 		},
-		"media": {"seerr-harbor-pull": "/homelab/harbor/proxy-ghcr-pull-password"},
-		"public-tunnel": {"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password"},
+		"public-tunnel": {
+			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
+			"harbor-proxy-quay-pull": "/homelab/harbor/proxy-quay-pull-password",
+		},
 		"tailscale": {"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password"},
 		"argocd": {"harbor-homelab-pull": "/homelab/harbor/robot-pull-password"},
 	}

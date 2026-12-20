@@ -4,3 +4,15 @@ resources:
   - namespace.yaml
   - cluster-secret-store.yaml
   - networkpolicy.yaml
+  - readers/affine
+  - readers/ai
+  - readers/cert-manager
+  - readers/fleet
+  - readers/immich
+  - readers/kagent
+  - readers/langfuse
+  - readers/mastodon
+  - readers/media
+  - readers/monitoring
+  - readers/public-tunnel
+  - readers/sure

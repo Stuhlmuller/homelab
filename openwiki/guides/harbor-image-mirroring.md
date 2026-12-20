@@ -1353,3 +1353,13 @@ inventory and verifies each image with an authenticated pull from Harbor.
 
 The full catalog includes the pinned Sure, PostgreSQL, and Redis
 images. Require a fresh authenticated Harbor pull for all three entries.
+
+## Namespace pull readers
+
+The [External Secrets application](../../clusters/homelab/apps/external-secrets/kustomization.yaml)
+assembles project readers per namespace under `readers/`. Each entry uses
+one existing pull-only robot and scopes Docker credentials to its project.
+Keep the name and SSM path paired in the Conftest reader allowlist.
+Before changing a workload, check `kubectl get externalsecrets -A` for
+`SecretSynced` and Ready. Reference only the required reader in the Pod.
+Roll back workload image paths before dropping an unused reader.
