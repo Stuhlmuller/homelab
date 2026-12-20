@@ -48,6 +48,7 @@ spec:
   template:
     metadata:
       labels:
+        istio.io/dataplane-mode: ambient
         app.kubernetes.io/name: bazel-cache
     spec:
       serviceAccountName: bazel-cache

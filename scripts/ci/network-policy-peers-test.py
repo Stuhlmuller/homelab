@@ -2705,6 +2705,36 @@ class PeerTests(unittest.TestCase):
                     }],
                 })
 
+    def assert_tunnel_mesh(self, docs, namespace, components):
+        mesh = [d for d in docs if d["kind"] in ("PeerAuthentication", "AuthorizationPolicy")]
+        self.assertEqual(len(mesh), 2 * len(components))
+        for component in components:
+            deployment, = [d for d in docs if d["kind"] == "Deployment" and d["metadata"]["name"] == component]
+            template = deployment["spec"]["template"]
+            self.assertEqual(template["metadata"]["labels"]["istio.io/dataplane-mode"], "ambient")
+            labels = {"app.kubernetes.io/name": component}
+            if component == "cloudflared":
+                labels["app.kubernetes.io/part-of"] = "public-tunnel"
+            self.assertLessEqual(labels.items(), template["metadata"]["labels"].items())
+            selector = {"matchLabels": labels}
+            policies = [d for d in mesh if d["spec"].get("selector") == selector]
+            self.assertEqual(len(policies), 2)
+            for policy_doc in policies:
+                self.assertEqual(policy_doc["metadata"]["namespace"], namespace)
+                self.assertEqual(policy_doc["apiVersion"], "security.istio.io/v1")
+            peer, = [d["spec"] for d in policies if d["kind"] == "PeerAuthentication"]
+            self.assertEqual(peer, {"selector": selector, "mtls": {"mode": "STRICT"}})
+            auth, = [d["spec"] for d in policies if d["kind"] == "AuthorizationPolicy"]
+            if component == "cloudflared":
+                self.assertEqual(auth, {"selector": selector, "action": "DENY", "rules": [{}]})
+            else:
+                self.assertEqual(auth, {
+                    "selector": selector, "action": "ALLOW", "rules": [{
+                        "from": [{"source": {"principals": ["cluster.local/ns/public-tunnel/sa/cloudflared"]}}],
+                        "to": [{"operation": {"ports": ["8080"]}}],
+                    }],
+                })
+
     def test_cloudflared_targets_only_declared_cluster_services(self):
         app = APPS / "public-tunnel"
         digest = "harbor.stinkyboi.com/proxy-dockerhub/cloudflare/cloudflared@sha256:" + "a" * 64
@@ -2716,7 +2746,8 @@ class PeerTests(unittest.TestCase):
             manifest = Path(directory) / "public-tunnel.yaml"
             manifest.write_bytes(rendered)
             docs = [item for item in documents(manifest) if item is not None]
-        self.assertEqual(len(docs), 14)
+        self.assertEqual(len(docs), 18)
+        self.assert_tunnel_mesh(docs, "public-tunnel", {"cloudflared", "bazel-cache"})
         policies = [doc for doc in docs if doc["kind"] in ("NetworkPolicy", "CiliumNetworkPolicy")]
         self.assertEqual(len(policies), 4)
         self.assertTrue(all(doc["metadata"]["namespace"] == "public-tunnel" for doc in policies))
@@ -2748,7 +2779,7 @@ class PeerTests(unittest.TestCase):
         edges = [f"198.41.{region}.{host}/32" for region, hosts in regions.items() for host in hosts]
         self.assertEqual(specs["CiliumNetworkPolicy", "cloudflared"], {
             "endpointSelector": tunnel,
-            "ingress": [{"fromEntities": ["host"], "toPorts": ports(2000)}],
+            "ingress": [{"fromCIDR": ["169.254.7.127/32"], "toPorts": ports(2000)}],
             "egress": [
                 {"toCIDR": edges, "toPorts": ports(7844, ("UDP", "TCP"))},
                 {"toEndpoints": [{"matchLabels": {ns: "kube-system", sa: "coredns", "k8s:k8s-app": "kube-dns"}}],
@@ -2756,13 +2787,13 @@ class PeerTests(unittest.TestCase):
                 {"toEndpoints": [{"matchLabels": {ns: "istio-system", sa: "istio-ingressgateway",
                                                   "k8s:istio": "ingressgateway"}}], "toPorts": ports(443)},
                 {"toEndpoints": [{"matchLabels": {ns: "openwiki", sa: "openwiki-viewer", name: "openwiki"}}, cache],
-                 "toPorts": ports(8080)},
+                 "toPorts": ports(15008)},
             ],
         })
         self.assertEqual(specs["CiliumNetworkPolicy", "bazel-cache"], {
             "endpointSelector": cache,
-            "ingress": [{"fromEndpoints": [tunnel], "toPorts": ports(8080)},
-                        {"fromEntities": ["host"], "toPorts": ports(8080)}],
+            "ingress": [{"fromEndpoints": [tunnel], "toPorts": ports(15008)},
+                        {"fromCIDR": ["169.254.7.127/32"], "toPorts": ports(8080)}],
         })
 
         config = nested_yaml(documents(APPS / "public-tunnel/configmap.yaml")[0]
@@ -2799,6 +2830,7 @@ class PeerTests(unittest.TestCase):
         self.assertEqual(viewer["podSelector"], {"matchLabels": {"app.kubernetes.io/name": "openwiki"}})
         rendered = subprocess.check_output(["kubectl", "kustomize", str(app)])
         resources = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+        self.assert_tunnel_mesh(resources, "openwiki", {"openwiki"})
         cilium, = [o for o in resources if o["kind"] == "CiliumNetworkPolicy"]
         self.assertEqual(cilium["metadata"]["namespace"], "openwiki")
         self.assertEqual(cilium["metadata"]["name"], "openwiki-viewer")
@@ -2818,8 +2850,8 @@ class PeerTests(unittest.TestCase):
             "endpointSelector": endpoint_selector,
             "ingress": [
                 {"fromEndpoints": [tunnel], "toPorts": [{"ports": [
-                    {"port": "8080", "protocol": "TCP"}]}]},
-                {"fromEntities": ["host"], "toPorts": [{"ports": [
+                    {"port": "15008", "protocol": "TCP"}]}]},
+                {"fromCIDR": ["169.254.7.127/32"], "toPorts": [{"ports": [
                     {"port": "8080", "protocol": "TCP"}]}]},
             ],
             "enableDefaultDeny": {"ingress": True, "egress": True},

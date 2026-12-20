@@ -27,6 +27,7 @@ spec:
       annotations:
         homelab.rst.io/cloudflared-config-revision: shared-public-v1
       labels:
+        istio.io/dataplane-mode: ambient
         app.kubernetes.io/name: cloudflared
         app.kubernetes.io/part-of: public-tunnel
     spec:

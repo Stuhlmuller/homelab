@@ -8,5 +8,6 @@ resources:
   - configmap.yaml
   - externalsecret.yaml
   - cilium-policy.yaml
+  - authorizationpolicy.yaml
   - networkpolicy.yaml
   - bazel-cache

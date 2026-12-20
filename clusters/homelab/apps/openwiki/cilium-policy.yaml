@@ -18,9 +18,9 @@ spec:
             k8s:app.kubernetes.io/part-of: public-tunnel
       toPorts:
         - ports:
-            - {port: "8080", protocol: TCP}
-    # Non-ambient kubelet probes originate from the node host identity.
-    - fromEntities: [host]
+            - {port: "15008", protocol: TCP}
+    # Istio rewrites the source of kubelet probes in ambient mode.
+    - fromCIDR: [169.254.7.127/32]
       toPorts:
         - ports:
             - {port: "8080", protocol: TCP}
