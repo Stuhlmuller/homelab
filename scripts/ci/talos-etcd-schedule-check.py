@@ -626,10 +626,10 @@ class ScheduleTests(unittest.TestCase):
         args, _, _, service = self.installer_harness()
         waited = threading.Event()
         results, errors, workers = [], [], []
-        real_sleep = schedule.time.sleep
-        def observe_wait(seconds):
+        released = threading.Event()
+        def observe_wait(_seconds):
             waited.set()
-            real_sleep(seconds)
+            self.assertTrue(released.wait(2), "fixture must release the held lock")
         def worker():
             try:
                 results.append(schedule.run_schedule(self.scheduled, self.policy, self.config,
@@ -644,10 +644,13 @@ class ScheduleTests(unittest.TestCase):
             self.assertEqual(results, [])
         service["on_bootstrap"] = bootstrap_child
         with patch.object(schedule.time, "sleep", side_effect=observe_wait), patch.object(backup.subprocess, "run", side_effect=self.download):
-            schedule.install(args)
-            for child in workers:
-                child.join(2)
-                self.assertFalse(child.is_alive())
+            try:
+                schedule.install(args)
+            finally:
+                released.set()
+                for child in workers:
+                    child.join(2)
+                    self.assertFalse(child.is_alive())
         self.assertEqual(errors, [])
         self.assertEqual([result["action"] for result in results], ["backed-up"])
         self.assertEqual(len(schedule.completed_directories(self.scheduled)), 1)
@@ -667,10 +670,10 @@ class ScheduleTests(unittest.TestCase):
     def test_waiting_worker_uses_time_after_writer_completes_and_skips_new_copy(self):
         waited = threading.Event()
         results, errors = [], []
-        real_sleep = schedule.time.sleep
-        def observe_wait(seconds):
+        released = threading.Event()
+        def observe_wait(_seconds):
             waited.set()
-            real_sleep(seconds)
+            self.assertTrue(released.wait(2), "fixture must release the held lock")
         def worker():
             try:
                 results.append(schedule.run_schedule(self.scheduled, self.policy, self.config,
@@ -678,14 +681,17 @@ class ScheduleTests(unittest.TestCase):
             except Exception as error:
                 errors.append(error)
         with patch.object(schedule.time, "sleep", side_effect=observe_wait), patch.object(backup.subprocess, "run", side_effect=self.download) as download:
-            with schedule.schedule_lock(self.scheduled):
-                child = threading.Thread(target=worker)
-                child.start()
-                self.assertTrue(waited.wait(2))
-                # This completion timestamp is later than the waiting worker's
-                # invocation time, but earlier than its actual lock acquisition.
-                directory, record = backup.backup(self.scheduled, self.config, self.client)
-                schedule.record_success(self.scheduled, directory, record)
+            child = threading.Thread(target=worker)
+            try:
+                with schedule.schedule_lock(self.scheduled):
+                    child.start()
+                    self.assertTrue(waited.wait(2))
+                    # This completion timestamp comes after the worker's invocation
+                    # and before its actual lock acquisition.
+                    directory, record = backup.backup(self.scheduled, self.config, self.client)
+                    schedule.record_success(self.scheduled, directory, record)
+            finally:
+                released.set()
             child.join(2)
             self.assertFalse(child.is_alive())
             self.assertEqual(download.call_count, 1)
