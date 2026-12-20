@@ -8,6 +8,7 @@ resources:
   - enforced-namespaces.yaml
   - harbor-core.yaml
   - adguard.yaml
+  - openwiki.yaml
   - image-rewrite.yaml
 configMapGenerator:
   - name: image-rewrite

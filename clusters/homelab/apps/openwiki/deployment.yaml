@@ -4,6 +4,9 @@ kind: Deployment
 metadata:
   name: openwiki
   namespace: openwiki
+  annotations:
+    checkov.io/skip1: CKV_K8S_14=Image Updater resolves the NGINX channel. Admission rejects a bare tag.
+    checkov.io/skip2: CKV_K8S_43=The OpenWiki admission policy requires a Harbor digest for NGINX.
   labels:
     app.kubernetes.io/name: openwiki
 spec:
@@ -49,8 +52,8 @@ spec:
         - name: harbor-proxy-dockerhub-pull
       containers:
         - name: nginx
-          image: harbor.stinkyboi.com/proxy-dockerhub/library/nginx:latest@sha256:abe47724e466aeab9a345d8e46a221c2fa8953c7848bb4a3bd9976a7199f8cf2
-          imagePullPolicy: IfNotPresent
+          image: harbor.stinkyboi.com/proxy-dockerhub/library/nginx:latest
+          imagePullPolicy: Always
           lifecycle:
             preStop:
               sleep:

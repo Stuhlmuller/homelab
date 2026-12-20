@@ -80,7 +80,7 @@ def signed_channel_settings(namespace):
     }
 
 
-def hcl_cases(harbor_values=None, compass_values=None, adguard_values=None):
+def hcl_cases(harbor_values=None, compass_values=None, adguard_values=None, openwiki_values=None):
     source = (MODULE / "main.tf").read_text()
     blocks = re.findall(r"(?ms)^locals \{.*?^\}", source)
     assert blocks, "module must expose its actual native CR locals"
@@ -96,7 +96,11 @@ def hcl_cases(harbor_values=None, compass_values=None, adguard_values=None):
         if compass_values is not None:
             outputs.append(compass_enrollment_case(scratch, compass_values))
         if adguard_values is not None:
-            outputs.append(adguard_enrollment_case(scratch, adguard_values))
+            outputs.append(proxy_deployment_case(scratch, adguard_values, "adguard", "automation",
+                                                  "adguard", "adguard/adguardhome"))
+        if openwiki_values is not None:
+            outputs.append(proxy_deployment_case(scratch, openwiki_values, "openwiki", "openwiki",
+                                                  "nginx", "library/nginx"))
         for kind in ("helm", "kustomize"):
             for multi in (False, True):
                 values = fixture(kind, multi)
@@ -665,28 +669,28 @@ def compass_enrollment_case(scratch, inputs):
     return updater
 
 
-def adguard_enrollment_case(scratch, inputs):
+def proxy_deployment_case(scratch, inputs, app, namespace, alias, repository):
     manifest = inputs["manifest"]
     source, = manifest["spec"]["sources"]
-    assert source["path"] == "clusters/homelab/apps/adguard"
-    assert source["kustomize"] == {"namespace": manifest["spec"]["destination"]["namespace"]} == {"namespace": "automation"}
+    assert source["path"] == f"clusters/homelab/apps/{app}"
+    assert source["kustomize"] == {"namespace": manifest["spec"]["destination"]["namespace"]} == {"namespace": namespace}
     assert manifest["spec"]["syncPolicy"]["automated"]["enabled"] is True
-    repo = "harbor.stinkyboi.com/proxy-dockerhub/adguard/adguardhome"
+    repo = f"harbor.stinkyboi.com/proxy-dockerhub/{repository}"
     updater, error = evaluate(scratch, inputs, [
         "metadata.annotations", "metadata.labels", "spec.destination.name", "spec.sources[0].kustomize.images",
     ])
     assert not error, error
-    assert updater["metadata"] == {"name": "adguard", "namespace": "argocd"}
+    assert updater["metadata"] == {"name": app, "namespace": "argocd"}
     assert updater["spec"] == {
         "writeBackConfig": {"method": "argocd"},
         "commonUpdateSettings": {"updateStrategy": "digest", "ignoreTags": []},
-        "applicationRefs": [{"namePattern": "adguard", "useAnnotations": False, "images": [{
-            "alias": "adguard", "imageName": repo + ":latest", "manifestTargets": {"kustomize": {"name": repo}},
+        "applicationRefs": [{"namePattern": app, "useAnnotations": False, "images": [{
+            "alias": alias, "imageName": repo + ":latest", "manifestTargets": {"kustomize": {"name": repo}},
             "commonUpdateSettings": {"updateStrategy": "digest",
                                      "pullSecret": dockerhub_reader_reference(updater["metadata"]["namespace"])},
         }]}],
     }
-    print("AdGuard: actual Terragrunt render enables auto-sync and maps only the runtime image")
+    print(f"{app}: actual Terragrunt render enables auto-sync and maps only the runtime image")
     return updater
 
 
@@ -839,7 +843,7 @@ def main():
     parser.add_argument("--rendered-chart", type=Path)
     parser.add_argument("--unit", action="store_true")
     args = parser.parse_args()
-    outputs = (hcl_cases(app_inputs("harbor"), app_inputs("compass"), app_inputs("adguard"))
+    outputs = (hcl_cases(app_inputs("harbor"), app_inputs("compass"), app_inputs("adguard"), app_inputs("openwiki"))
                if args.unit else hcl_cases())
     proxy_reader_secret_cases()
     canary_cases()
