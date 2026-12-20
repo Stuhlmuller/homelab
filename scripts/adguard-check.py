@@ -1,26 +1,26 @@
-#!/usr/bin/env python3
 """Read-only AdGuard identity, active-filter and direct DNS acceptance."""
 import sys
+
 if __name__ == '__main__' and not sys.flags.isolated:
     raise SystemExit('Run with python3 -I')
 
 import argparse
 import base64
-from datetime import datetime, timezone
 import hashlib
 import importlib.util
 import ipaddress
 import json
 import os
 import platform
-from pathlib import Path
 import re
 import stat
 import subprocess
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
-import urllib.error
+from datetime import UTC, datetime
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location('private_dns', ROOT / 'scripts/tailnet-dns-check.py')
@@ -49,7 +49,7 @@ def require(condition, message):
 
 def run(args, timeout=15, data=None):
     try:
-        result = subprocess.run(args, input=data, capture_output=True, text=True, timeout=timeout)
+        result = subprocess.run(args, input=data, capture_output=True, text=True, timeout=timeout, check=False)
         require(result.returncode == 0, 'Read-only command failed; private output withheld')
         return result.stdout
     except (OSError, subprocess.SubprocessError):
@@ -334,7 +334,13 @@ def snapshot(server, secondary_server=None):
     context = run(['kubectl', 'config', 'view', '--minify', '-o', 'jsonpath={.clusters[0].cluster.server}']).strip()
     require(context == 'https://10.1.0.199:6443', 'Acceptance requires the authenticated homelab API')
     source = source_documents()
-    objects = {key: json.loads(run(['kubectl', '-n', 'automation', 'get', key[0], key[1], '-o', 'json'])) for key in source}
+    resources = [f'{kind}/{name}' for kind, name in source]
+    listing = json.loads(run(['kubectl', '-n', 'automation', 'get', *resources, '-o', 'json'],
+                             timeout=15 * len(resources)))
+    items = listing['items']
+    objects = {(item['kind'], item['metadata']['name']): item for item in items}
+    require(listing.get('kind') == 'List' and len(items) == len(objects)
+            and objects.keys() == source.keys(), 'Incomplete reviewed AdGuard resource inventory')
     app = json.loads(run(['kubectl', '-n', 'argocd', 'get', 'application', 'adguard', '-o', 'json']))
     peer = inspect_adguard_peer()
     secondary_peer = (inspect_adguard_peer('adguard-dns-secondary', 'homelab-adguard-secondary')
@@ -477,7 +483,7 @@ def verify(server, password_file, blocked='doubleclick.net', secondary_server=No
     if secondary_server is not None:
         require(secondary_server != server and re.fullmatch(r'[0-9.]+', secondary_server) is not None,
                 'Paired AdGuard resolvers must have distinct fixed IPv4 addresses')
-    start, utc = time.monotonic(), datetime.now(timezone.utc).isoformat()
+    start, utc = time.monotonic(), datetime.now(UTC).isoformat()
     before = snapshot(server) if secondary_server is None else snapshot(server, secondary_server)
     api = Admin(read_password(password_file))
     verify_admin(api)
@@ -496,7 +502,7 @@ def verify(server, password_file, blocked='doubleclick.net', secondary_server=No
             'Source, configuration or endpoint changed during direct acceptance')
     require(time.monotonic() - start <= 300, 'Direct acceptance exceeded its validity window')
     return {**before, 'mode': 'direct', 'started_at': utc,
-            'completed_at': datetime.now(timezone.utc).isoformat(), 'blocked_name': blocked,
+            'completed_at': datetime.now(UTC).isoformat(), 'blocked_name': blocked,
             'filter_digest': digest(filters), 'private_names': names, 'private_ip': private_ip,
             'sample_count_per_transport': 10, 'client_acceptance': False, 'admin_acceptance': True}
 
@@ -612,14 +618,14 @@ def verify_client(server, password_file, blocked='doubleclick.net', secondary_se
             'Client acceptance requires enabled MagicDNS and local DNS override')
     validate_global_nameservers(desired, server, secondary_server)
     require(reader.read() == desired, 'Client acceptance requires the exact active reviewed AdGuard DNS policy')
-    started = datetime.now(timezone.utc).isoformat()
+    started = datetime.now(UTC).isoformat()
     client_samples(blocked, direct['private_names'], direct['private_ip'], initial['magic_name'], initial['magic_ips'])
     require(inspect_client() == initial and reader.read() == desired, 'Client or DNS policy changed during system-resolver acceptance')
     fresh = snapshot(server) if secondary_server is None else snapshot(server, secondary_server)
     require(all(fresh[k] == direct[k] for k in fresh), 'Source or endpoint changed during client acceptance')
     result = {**direct, 'mode': 'client', 'client_acceptance': True,
             'system_sample_count_per_name': 10,
-            'started_at': started, 'completed_at': datetime.now(timezone.utc).isoformat(),
+            'started_at': started, 'completed_at': datetime.now(UTC).isoformat(),
             'client': dict(initial, exit_node_verified=initial['exit_node_mode'] == 'selected'),
             'cache_method': CACHE_METHOD,
             'system_resolver': 'socket.getaddrinfo', 'dns_policy_digest': digest(desired)}
@@ -653,7 +659,7 @@ def main(argv=None):
     except Failure as error:
         print(str(error), file=sys.stderr)
         return 1
-    except Exception:
+    except Exception:  # noqa: BLE001 - keep private diagnostics out of CLI errors
         print('AdGuard acceptance failed; private credentials and diagnostics withheld', file=sys.stderr)
         return 1
     return 0

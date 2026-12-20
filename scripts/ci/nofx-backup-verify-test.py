@@ -44,13 +44,20 @@ def make_tree(path, traders=(0,), runs=("complete",), journal_mode="DELETE"):
 
 
 class BackupVerification(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        template_dir = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(template_dir.cleanup)
+        cls.template = Path(template_dir.name) / "stopped-backup"
+        make_tree(cls.template)
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
         self.source = self.root / "stopped-source"
         self.restore = self.root / "isolated-restore"
-        make_tree(self.source)
-        shutil.copytree(self.source, self.restore, copy_function=shutil.copy2)
+        shutil.copytree(self.template, self.source)
+        shutil.copytree(self.template, self.restore)
 
     def tearDown(self):
         self.temp.cleanup()
