@@ -34,34 +34,46 @@ def unit(name, group="argocd-apps", values="defaults = local.argocd_defaults", c
 '''
 
 
+def commit_fixture(root):
+    run("git", "add", ".", cwd=root)
+    run("git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+        "-c", "commit.gpgsign=false", "commit", "-qm", "fixture", cwd=root)
+    return run("git", "rev-parse", "HEAD", cwd=root)
+
+
 class StackSelectionTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        temporary = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(temporary.cleanup)
+        cls.seed = Path(temporary.name)
+        (cls.seed / "IaC").mkdir()
+        (cls.seed / "IaC/root.hcl").write_text("inputs = {}\n")
+        for name in ("homelab/account.hcl", "homelab/us-west-2/region.hcl"):
+            source = ROOT / "IaC" / name
+            target = cls.seed / "IaC" / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, target)
+        stack = cls.seed / "IaC/terragrunt.stack.hcl"
+        cls.locals = 'locals { argocd_defaults = { project = "homelab" } }\n'
+        cls.apps = unit("kept") + unit("retired")
+        cls.azure = unit("identity", "azuread-applications", "name = \"identity\"")
+        cls.operator = unit("operator", "../operator", "name = \"operator\"")
+        # Operator paths are explicit too, but never workflow retirement targets.
+        cls.operator = cls.operator.replace("live/../operator/", "operator/")
+        stack.write_text(cls.locals + cls.apps + cls.azure + cls.operator)
+        run("git", "init", "-q", cwd=cls.seed)
+        cls.base = commit_fixture(cls.seed)
+
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
-        self.root = Path(temporary.name)
-        (self.root / "IaC").mkdir()
-        (self.root / "IaC/root.hcl").write_text("inputs = {}\n")
-        for name in ("homelab/account.hcl", "homelab/us-west-2/region.hcl"):
-            source = ROOT / "IaC" / name
-            target = self.root / "IaC" / name
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(source, target)
+        self.root = Path(temporary.name) / "repository"
+        shutil.copytree(self.seed, self.root)
         self.stack = self.root / "IaC/terragrunt.stack.hcl"
-        self.locals = 'locals { argocd_defaults = { project = "homelab" } }\n'
-        self.apps = unit("kept") + unit("retired")
-        self.azure = unit("identity", "azuread-applications", "name = \"identity\"")
-        self.operator = unit("operator", "../operator", "name = \"operator\"")
-        # Operator paths are explicit too, but never workflow retirement targets.
-        self.operator = self.operator.replace("live/../operator/", "operator/")
-        self.stack.write_text(self.locals + self.apps + self.azure + self.operator)
-        run("git", "init", "-q", cwd=self.root)
-        self.base = self.commit()
 
     def commit(self):
-        run("git", "add", ".", cwd=self.root)
-        run("git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
-            "-c", "commit.gpgsign=false", "commit", "-qm", "fixture", cwd=self.root)
-        return run("git", "rev-parse", "HEAD", cwd=self.root)
+        return commit_fixture(self.root)
 
     def shell(self, command, head="HEAD"):
         return run("bash", "-euo", "pipefail", "-c", '''
