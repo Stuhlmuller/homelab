@@ -63,6 +63,12 @@ test('keeps Nix updates reviewed and preserves image ownership', () => {
       },
       {
         matchDatasources: ['docker'],
+        matchPackageNames: ['harbor.stinkyboi.com/proxy-dockerhub/adguard/adguardhome'],
+        matchFileNames: ['clusters/homelab/apps/adguard/deployment.yaml'],
+        enabled: false,
+      },
+      {
+        matchDatasources: ['docker'],
         matchPackageNames: ['harbor.stinkyboi.com/mirror/docker.io/library/busybox'],
         matchFileNames: ['clusters/homelab/apps/image-updater-busybox-canary/deployment.yaml'],
         enabled: false,

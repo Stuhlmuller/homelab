@@ -24,7 +24,9 @@ import urllib.request
 spec = importlib.util.spec_from_file_location("adguard_manifest", Path(__file__).with_name("adguard-test.py"))
 manifest = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(manifest)
-IMAGE = "docker.io/adguard/adguardhome:v0.107.80@" + manifest.DIGEST
+# Reproducible synthetic API/config fixture, independent of the live channel.
+IMAGE = ("docker.io/adguard/adguardhome:v0.107.80"
+         "@sha256:e2e1b48c832f7705be915873f95de0d5114de573736441d7f2923a8a6293027c")
 UPSTREAM_BIND_ATTEMPTS = 8
 
 

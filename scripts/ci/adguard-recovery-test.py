@@ -62,6 +62,16 @@ class RecoveryTests(unittest.TestCase):
                 with self.assertRaises(RECOVERY.CHECK.Failure):
                     RECOVERY.credential()
 
+    def test_recovery_rejects_unpinned_or_outside_repository_candidates(self):
+        repo = RECOVERY.CHECK.IMAGE_REPOSITORY
+        digest = 'sha256:' + 'a' * 64
+        for reference in (f'{repo}@{digest}', f'{repo}:latest@{digest}', f'{repo}:v1.0.2@{digest}'):
+            self.assertEqual(RECOVERY.CHECK.image_digest(reference), digest)
+        for reference in (f'{repo}:latest', f'docker.io/adguard/adguardhome@{digest}',
+                          f'{repo}-other@{digest}', f'{repo}@sha256:a'):
+            with self.subTest(reference=reference), self.assertRaises(RECOVERY.CHECK.Failure):
+                RECOVERY.CHECK.image_digest(reference)
+
     def test_remote_docker_is_rejected(self):
         for endpoint in ('tcp://example.invalid:2376', 'ssh://example.invalid'):
             with patch.object(RECOVERY.CHECK, 'run', return_value=endpoint):

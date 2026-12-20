@@ -26,7 +26,8 @@ OIDC_ENVIRONMENT = {
 }
 APPS = ["external-secrets", "cert-manager", "istio", "platform-storage"]
 TRAEFIK_APPS = ["cert-manager", "istio", "tailscale"]
-ADGUARD_APPS = ["external-secrets", "tailscale", "traefik", "tailnet-dns", "platform-storage"]
+ADGUARD_APPS = ["external-secrets", "tailscale", "traefik", "tailnet-dns", "platform-storage",
+                "platform-image-policy", "argocd-image-updater"]
 CRDS = ["externalsecrets.external-secrets.io", "clustersecretstores.external-secrets.io",
         "authorizationpolicies.security.istio.io", "virtualservices.networking.istio.io"]
 PROJECT = {"spec": {

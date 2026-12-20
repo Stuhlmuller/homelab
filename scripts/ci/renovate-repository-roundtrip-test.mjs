@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 const packageRoot = process.argv[2];
 assert.ok(packageRoot && path.isAbsolute(packageRoot), 'Pass the installed Renovate package directory');
 const cronjob = await fs.readFile('clusters/homelab/apps/renovate/cronjob.yaml', 'utf8');
-const declaredVersion = cronjob.match(/ghcr\.io\/renovatebot\/renovate:([^@\s]+)/)[1];
+const declaredVersion = cronjob.match(/harbor\.stinkyboi\.com\/proxy-ghcr\/renovatebot\/renovate:([^@\s]+)/)[1];
 const installed = JSON.parse(await fs.readFile(path.join(packageRoot, 'package.json'), 'utf8'));
 assert.equal(installed.version, declaredVersion, 'Use the declared runner version');
 assert.ok(RegExp.escape, 'Use the repository Nix Node.js toolchain');
@@ -221,12 +221,12 @@ test('ownership inventory uses native defaults and preserves exact runtime-owner
     }));
   assert.equal(report.mode, 'dry-run');
   assert.equal(report.version, declaredVersion);
-  // Main and init-container dependencies remain eligible with the native empty
-  // enabledManagers default; the exact enrolled Core reference stays excluded.
-  for (const repository of ['proxy-dockerhub/adguard/adguardhome', 'proxy-dockerhub/library/python']) {
-    assert.ok(report.dependencies.some((dependency) => dependency.source === source &&
-      dependency.repository === `harbor.stinkyboi.com/${repository}` && dependency.managers.includes('kubernetes')));
-  }
+  // Exclude the enrolled DNS image without dropping the independent init image.
+  assert.ok(!report.dependencies.some((dependency) => dependency.source === source &&
+    dependency.repository === 'harbor.stinkyboi.com/proxy-dockerhub/adguard/adguardhome'));
+  assert.ok(report.dependencies.some((dependency) => dependency.source === source &&
+    dependency.repository === 'harbor.stinkyboi.com/proxy-dockerhub/library/python' &&
+    dependency.managers.includes('kubernetes')));
   assert.ok(!report.dependencies.some((dependency) => dependency.source === excluded &&
     dependency.repository === 'harbor.stinkyboi.com/homelab/homelab-harbor-core'));
 });
