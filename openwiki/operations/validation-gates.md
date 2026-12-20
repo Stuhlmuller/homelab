@@ -604,7 +604,7 @@ API-proxy configuration and plan-only dry-run admission. Render the exact
 Traefik chart plus Kustomization
 and run Conftest on all declared routing resources.
 
-Conftest allows the reviewed Bazarr pilot Gateway only with its exact HTTPS
+Conftest allows the reviewed Seerr pilot Gateway only with its exact HTTPS
 listener, same-namespace routes, and local EnvoyProxy reference. It checks the
 referenced EnvoyProxy declaration for a standalone Tailscale LoadBalancer with
 NodePorts disabled. Other external Gateway resources still follow the existing
