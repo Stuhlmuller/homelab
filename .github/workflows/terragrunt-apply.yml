@@ -1,3 +1,4 @@
+# description: Apply the requested current main revision after CI validation.
 name: Terragrunt Apply
 
 # checkov:skip=CKV_GHA_7: inputs pin reviewed main and can scope apply to one exact Application unit.
@@ -45,19 +46,8 @@ env:
   AWS_REGION: us-east-1
 
 jobs:
-  static-policy:
-    uses: ./.github/workflows/deployment-checks.yml
-    permissions:
-      actions: read
-      contents: read
-    with:
-      expected_sha: ${{ inputs.expected_sha }}
-      reuse_main_offline: ${{ inputs.argocd_app != '' && !inputs.retire_argocd_app && !inputs.existing_argocd_only && !inputs.repair_argocd_app_state && !inputs.application_backup_storage }}
-
   terragrunt-apply:
     name: Terragrunt Apply
-    needs:
-      - static-policy
     concurrency:
       group: terragrunt-apply-production
       cancel-in-progress: false
@@ -84,7 +74,11 @@ jobs:
           persist-credentials: false
 
       - name: Verify Current Main Commit
-        run: bash scripts/ci/terragrunt-current-main.sh
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        run: |
+          test "$GITHUB_SHA" = "$EXPECTED_SHA"
+          bash scripts/ci/terragrunt-current-main.sh
 
       - name: Resolve Last Successful Apply
         shell: bash

@@ -68,10 +68,9 @@ prose does not change pipeline behavior.
   or workflow changes. All three run on `main` pushes and when PR scope is
   unavailable.
 - The `Terragrunt Apply` workflow starts only through `workflow_dispatch` with the exact
-  current `main` SHA. It runs [Deployment Checks](../../.github/workflows/deployment-checks.yml)
-  before it enters the
-  main-only `homelab-production` environment, then
-  verifies `main` again before referencing environment credentials and before
+  current `main` SHA. In the main-only `homelab-production` environment it
+  compares the requested SHA with the dispatch commit and verifies current
+  `main` before referencing environment credentials. It rechecks `main` before
   each state import or apply. The root Terragrunt `before_hook` repeats the
   check for every unit in a multi-unit apply. Bootstrap's `after_hook` checks
   before each Argo CD self-management manifest write. Full applies run the Argo
@@ -80,11 +79,9 @@ prose does not change pipeline behavior.
   They compare against the latest successful historical push apply or full
   dispatch so failed or deferred changes remain in the next affected range;
   scoped dispatches leave that checkpoint in place.
-  A standard apply that targets an Argo CD Application can reuse successful
-  offline checks from a trusted push to the same main SHA. Full,
-  retirement, existing-Application reconciliation, state repair, and backup
-  storage applies run the full static suite. Standard targeted applies also
-  run it if evidence is unavailable. The remaining static checks always run.
+  The required [CI repository job](../../.github/workflows/validate.yml)
+  runs offline and static security checks on PRs and pushes to `main`.
+  No apply mode repeats that suite.
   Production jobs enter the environment automatically without reviewer approval;
   `github-iac` manages its exact `main` branch allowlist, excluding tags.
 

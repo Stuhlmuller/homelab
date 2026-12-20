@@ -1116,9 +1116,8 @@ shallow checkout lacks the event base commit, the script fetches that commit.
 A change to the validation workflow or scope script selects every runtime
 check and stops path classification. An unavailable diff runs the full runtime suite.
 
-Standard targeted Argo CD Application applies can reuse offline validation from a trusted
-main push for the same SHA. Other apply modes run the full static suite. All modes
-run the remaining static checks and current-main guards.
+The required CI `repo` job runs offline and static checks. All Terragrunt Apply
+modes verify the requested SHA and current main without repeating that suite.
 
 The live-plan diagnostic exception checks the classifier's SHA-256 before it
 reads private output. It reports only a fixed stage label and error hint.

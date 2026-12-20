@@ -85,8 +85,9 @@ The handoff starts with a protected bootstrap apply of both source declarations.
 Verify the live Helm ownership, parameters, annotations, and controller health
 before removing the self-management copy.
 
-The Terragrunt Apply workflow uses [Deployment Checks](../../.github/workflows/deployment-checks.yml)
-to validate the exact current `main` checkout before production access.
+[CI](../../.github/workflows/validate.yml) owns static validation.
+Terragrunt Apply verifies the requested commit is current `main` before
+using production credentials.
 Protected apply uses the existing deployment commands and their exit codes.
 Both output streams are discarded on the public runner. Diagnose failures from
 a private operator session. See the [CI/CD runbook](../guides/ci-cd.md#security-model).
