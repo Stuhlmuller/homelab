@@ -167,13 +167,16 @@ access. Test these commands with both protected identities before promotion.
 Verify condition generations, live workload capacity and backup freshness
 separately. Saved plans cannot prove those live facts.
 
-The [plan role](../../IaC/terragrunt-catalog/modules/aws-github-actions-role-policy/plan.tf)
-produced three creates in the locked operator plan. Checkov 3.2.529 rejected
-the unchanged External Secrets IAM user under `CKV_AWS_273`. Its source
-exception is absent from the plan. Keep the user, environment and trust
-unchanged. Resume [#2848](https://github.com/Stuhlmuller/homelab/issues/2848)
-only after a fresh encrypted plan passes both scanners and the activation
-checklist is complete. Do not suppress the finding or apply a partial plan.
+The [plan role](../../IaC/terragrunt-catalog/modules/aws-github-actions-plan-role/main.tf)
+has a separate operator state because the read-only identity and the existing
+production trust have different deployment and recovery steps. Its full
+encrypted plan passed both scanners with exactly three creates. The original
+unit planned zero changes. Checkov 3.2.529 still rejects its unchanged External
+Secrets IAM user under `CKV_AWS_273`. Its source exception is absent from the
+plan. Keep the user, environment and trust unchanged while this blocks
+[#2848](https://github.com/Stuhlmuller/homelab/issues/2848). Require fresh
+full plans for both units before cutover. Do not suppress the finding or
+apply a partial plan.
 
 ## Test the staged candidates
 

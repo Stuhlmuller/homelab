@@ -542,19 +542,21 @@ tracks the retired catalog identity and its cleanup.
 
 ### Separating PR access from production
 
-The [plan role](../../IaC/terragrunt-catalog/modules/aws-github-actions-role-policy/plan.tf)
+The [plan role](../../IaC/terragrunt-catalog/modules/aws-github-actions-plan-role/main.tf)
 trusts only the homelab plan environment. It reads the PR state paths and
 backup configuration, uses the OpenTofu KMS key, and can write only S3
 lock objects for those states. Production-only state, SSM values, IAM
 administration and backup object contents are outside its grants.
 
-Use the [operator unit](../../IaC/terragrunt-catalog/units/operator/github-actions-role-policy/terragrunt.hcl)
+Use the [plan role unit](../../IaC/terragrunt-catalog/units/operator/github-actions-plan-role/terragrunt.hcl)
 locally on reviewed main. Check the encrypted plan with Conftest and Checkov
 before applying. Verify the new role's trust, attachments and effective
 permissions. Set the existing `AWS_ROLE_TO_ASSUME_HOMELAB` variable at the
 `homelab-plan` environment only. Leave the repository and production settings
 alone. Confirm a trusted PR actually plans with the new role before removing
-the homelab plan subject from the old role. Verify both the successful
+the homelab plan subject from the old role. That change requires a separate
+clean full plan of the [shared role unit](../../IaC/terragrunt-catalog/units/operator/github-actions-role-policy/terragrunt.hcl).
+Verify both the successful
 assumption and the effective denial of state writes. A green skipped job
 cannot establish either. Keep the companion repository's identities intact.
 
