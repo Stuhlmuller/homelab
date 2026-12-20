@@ -122,3 +122,9 @@ upload archive to isolated claims, and validate the restored version before
 switching storage. Start with an empty Redis queue after a data restore
 so jobs from the later database state are not replayed. Preserve the original
 credentials and claims until verification is complete.
+
+## Runtime image pulls
+
+Workload Pods use the namespace’s `harbor-proxy-dockerhub-pull` or
+`harbor-proxy-ghcr-pull` reader for each pinned image. Verify the matching
+ExternalSecret is Ready before rolling out a replacement Pod.

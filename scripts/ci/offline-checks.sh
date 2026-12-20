@@ -117,6 +117,7 @@ python3 -I scripts/ci/octelium-bazarr-reconcile-test.py
 python3 -I scripts/ci/bazarr-bootstrap-test.py
 python3 -I scripts/ci/cleanuparr-bootstrap-test.py
 node --test scripts/ci/maintainerr-bootstrap-test.mjs
+node --test scripts/ci/seerr-backup-test.mjs
 python3 -I scripts/ci/retire-media-bucket-test.py
 python3 -I scripts/ci/nas-media-permissions-test.py
 python3 -I scripts/ci/arr-playback-policy-test.py
@@ -1344,11 +1345,11 @@ done <<'EOF'
 .github/workflows/lint.yml f1154bba8c556b076e0f27cadb73f3b40007b2556536969d1fe989f19bfd1c49
 .github/workflows/nofx-images.yml cc31d800715d570a993e647b57439db7b7343cd33a19352fc846366dbecbd67a
 .github/workflows/openclaw-enterprise-images.yml 88541989abbfc7fd106c9590d8021ffd2fb26475cabec52ecb22d2d744a27dc5
-.github/workflows/n8n-paired-checkpoint.yml b8a4b4a22f13cb7808e791f5601924ef6f3a8ac3f0f24e08b199202eef106a48
+.github/workflows/n8n-paired-checkpoint.yml f023a85bd05f9b9c9a73cf7804509c3d5096aae51d14b409937d64c3acc66147
 .github/workflows/release.yml 329627fc53a323b35f93b55f9fc1935d36ac1db324ba9d675cf3d2ac82c3657e
 .github/workflows/terragrunt-apply.yml 631df88bf32dff69eb4171f529ab35892d04fdf02cfa4a495705787395168869
 .github/workflows/terragrunt-plan.yml 44b0b99e8bb2f34a712fe7b046de1d704ca3ca0b577168340588d15ebfb993f2
-.github/workflows/validate.yml 980eb142cb8635327864b8011cc6656a1ce974bc6ba48a9bc008ccbde43888fa
+.github/workflows/validate.yml e7c7305a606c31d8d051134ea9d24e496e7079f2195b9eddc0c6026cf922f002
 EOF
 echo "::endgroup::"
 

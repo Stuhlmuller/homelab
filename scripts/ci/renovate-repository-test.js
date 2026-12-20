@@ -42,7 +42,7 @@ test('keeps Nix updates reviewed and preserves image ownership', () => {
       {
         matchManagers: ['kubernetes'],
         matchDatasources: ['docker'],
-        matchPackageNames: ['harbor.stinkyboi.com/mirror/docker.io/library/postgres'],
+        matchPackageNames: ['harbor.stinkyboi.com/proxy-dockerhub/library/postgres'],
         matchFileNames: [
           'clusters/homelab/apps/kagent/database-chart/templates/backup.yaml',
           'clusters/homelab/apps/kagent/database-chart/templates/writer.yaml',
@@ -52,7 +52,7 @@ test('keeps Nix updates reviewed and preserves image ownership', () => {
       {
         matchManagers: ['kubernetes'],
         matchDatasources: ['docker'],
-        matchPackageNames: ['harbor.stinkyboi.com/mirror/docker.io/valkey/valkey'],
+        matchPackageNames: ['harbor.stinkyboi.com/proxy-dockerhub/valkey/valkey'],
         matchFileNames: ['clusters/homelab/apps/immich/valkey-chart/templates/backup.yaml'],
         enabled: false,
       },

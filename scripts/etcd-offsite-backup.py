@@ -58,13 +58,15 @@ def private_file(path):
         raise ValueError("operation files must be regular, owned, mode-0600 files")
 
 
-def digest(path):
+def digest(path, *, archive_digest=None):
     private_file(path)
     sha = hashlib.sha256()
     size = 0
     with path.open("rb") as stream:
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
             sha.update(chunk)
+            if archive_digest is not None:
+                archive_digest.update(chunk)
             size += len(chunk)
     if not 0 < size <= 5 * 1024 ** 3:
         raise ValueError("single-object publication requires 1 byte through 5 GiB")

@@ -32,9 +32,11 @@ spec:
         runAsGroup: 65532
         seccompProfile:
           type: RuntimeDefault
+      imagePullSecrets:
+        - name: harbor-proxy-dockerhub-pull
       containers:
         - name: adapter
-          image: harbor.stinkyboi.com/mirror/docker.io/library/python:3.14.7-alpine3.23@sha256:218761489de417a6eb0808e264cbdd7043ec6659fe5a61898815e9848536541d
+          image: harbor.stinkyboi.com/proxy-dockerhub/library/python:3.14.7-alpine3.23@sha256:218761489de417a6eb0808e264cbdd7043ec6659fe5a61898815e9848536541d
           command: [python3, -IBu, /app/alert-adapter.py]
           ports:
             - name: http

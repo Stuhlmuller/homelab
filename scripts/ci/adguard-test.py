@@ -179,7 +179,7 @@ class AdGuardManifestTests(unittest.TestCase):
         secondary = self.resource("Service", "adguard-dns-secondary")
         self.assertEqual(secondary["spec"], primary["spec"])
         self.assertEqual(secondary["metadata"]["namespace"], "automation")
-        self.assertEqual(secondary["metadata"]["labels"]["tailscale.com/proxy-class"], "adguard-dns")
+        self.assertEqual(secondary["metadata"]["labels"]["tailscale.com/proxy-class"], "adguard-dns-secondary")
         self.assertEqual(secondary["metadata"]["annotations"], {
             "tailscale.com/hostname": "homelab-adguard-secondary",
             "tailscale.com/tags": "tag:homelab-ingress",

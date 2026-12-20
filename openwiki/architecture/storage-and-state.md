@@ -1602,3 +1602,10 @@ separately from Argo health. Like Immich, Sure runs at 10:20 UTC and uses
 on nodes with the `6gi-plus` label. Preserve the Rails
 encryption key with the recovery material and copy backups off the NAS for NAS
 failure recovery.
+
+### n8n checkpoint image sources
+
+The n8n Pod uses the automation GHCR and Docker Hub readers. PostgreSQL
+and the read-only BusyBox checkpoint Job use the Docker Hub reader.
+Check reader readiness before maintenance. Changes to the reader manifest
+or checkpoint script require updating both trusted-source hash lists.

@@ -1,3 +1,15 @@
+data "aws_caller_identity" "current" {}
+
+data "aws_partition" "current" {}
+
+data "aws_iam_openid_connect_provider" "github_actions" {
+  url = "https://token.actions.githubusercontent.com"
+}
+
+variable "tags" {
+  type = map(string)
+}
+
 # Locking requires writes to lock objects only. Keep all workload state,
 # parameter values and backup contents outside the PR writer's permissions.
 variable "plan_backend" {
@@ -15,7 +27,9 @@ data "aws_kms_alias" "plan" {
 }
 
 locals {
-  state_bucket_arn = "arn:${data.aws_partition.current.partition}:s3:::${var.plan_backend.bucket}"
+  recovery_publisher_boundary_arn = "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:policy/homelab-oce-recovery-publisher-boundary"
+  recovery_publisher_role_arn     = "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/homelab-oce-recovery-publisher"
+  state_bucket_arn                = "arn:${data.aws_partition.current.partition}:s3:::${var.plan_backend.bucket}"
   plan_states = [
     for path in [
       "bootstrap/argocd",

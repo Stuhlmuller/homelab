@@ -455,8 +455,11 @@ class OpenClawOfflinePeerTests(unittest.TestCase):
 
 
 class PeerTests(unittest.TestCase):
-    def assert_mirrored_source(self, image, repository):
-        prefix = "harbor.stinkyboi.com/mirror/"
+    def assert_mirrored_source(self, image, repository, project="mirror"):
+        prefix = f"harbor.stinkyboi.com/{project}/"
+        if project == "proxy-dockerhub":
+            self.assertTrue(image.startswith(prefix))
+            image = prefix + "docker.io/" + image.removeprefix(prefix)
         self.assertTrue(image.startswith(prefix + repository + ":"))
         self.assertRegex(image, r"@sha256:[0-9a-f]{64}$")
         inventory = json.loads((ROOT / "scripts/config/harbor-images.json").read_text())
@@ -565,6 +568,15 @@ class PeerTests(unittest.TestCase):
                                 [backend("traefik", "traefik", {"k8s:app.kubernetes.io/name": "traefik"},
                                          private_ports)]),
         }
+        envoy_namespace = "envoy-gateway-system"
+        names["seerr"] = (selector("proxies", proxy("svc", envoy_namespace, "seerr-tailnet")), [{
+            "toEndpoints": [{"matchLabels": {
+                "k8s:io.kubernetes.pod.namespace": envoy_namespace,
+                "k8s:gateway.envoyproxy.io/owning-gateway-name": "seerr",
+                "k8s:gateway.envoyproxy.io/owning-gateway-namespace": "media",
+            }}],
+            "toPorts": ports((10443, "TCP")),
+        }])
         for ingress in funnels:
             name = ingress["metadata"]["name"]
             names[name] = (selector("proxies", proxy("ingress", "traefik", name)), [
@@ -1218,7 +1230,28 @@ class PeerTests(unittest.TestCase):
             manifest = Path(directory) / "resources.yaml"
             manifest.write_text(rendered)
             resources = documents(manifest)
-        store, = [o["spec"]["provider"]["aws"] for o in resources if o["kind"] == "ClusterSecretStore"]
+        stores = {o["metadata"]["name"]: o["spec"] for o in resources if o["kind"] == "ClusterSecretStore"}
+        store = stores.pop("aws-ssm")["provider"]["aws"]
+        expected_readers = {
+            "dockerhub": {"agentbox-storage", "cordium-storage", "nix-builder", "openwiki", "storage", "traefik"},
+            "ghcr": {"home-assistant"},
+        }
+        for project, namespaces in expected_readers.items():
+            secret = f"harbor-proxy-{project}-pull"
+            name = "eso-" + secret
+            spec = stores.pop(name)
+            self.assertEqual(spec["conditions"], [{"namespaces": sorted(namespaces)}])
+            provider = spec["provider"]["kubernetes"]
+            self.assertEqual(provider["remoteNamespace"], "argocd")
+            self.assertEqual(provider["auth"], {"serviceAccount": {"namespace": "argocd", "name": name}})
+            role, = [o for o in resources if o["kind"] == "Role" and o["metadata"]["name"] == name]
+            self.assertEqual(role["rules"], [{"apiGroups": [""], "resources": ["secrets"],
+                                               "resourceNames": [secret], "verbs": ["get"]}])
+            copies = [o for o in resources if o["kind"] == "ExternalSecret"
+                      and o["spec"]["secretStoreRef"]["name"] == name]
+            self.assertEqual({o["metadata"]["namespace"] for o in copies}, namespaces)
+            self.assertTrue(all(o["spec"]["target"]["name"] == secret for o in copies))
+        self.assertFalse(stores)
         self.assertEqual((store["service"], store["region"]), ("ParameterStore", "us-west-2"))
         generator, = [obj for obj in documents(APPS / "harbor/core-bootstrap-pull.yaml")
                       if obj["kind"] == "ECRAuthorizationToken"]
@@ -1283,9 +1316,10 @@ class PeerTests(unittest.TestCase):
         values, = documents(APPS / ns / "values-v1.20.3.yaml")
         self.assertIn("--dns01-recursive-nameservers-only", values["extraArgs"])
         self.assertIs(values["startupapicheck"]["enabled"], True)
-        for image in ("acmesolver", "startupapicheck"):
+        self.assertEqual(values["global"]["imagePullSecrets"], [{"name": "harbor-proxy-quay-pull"}])
+        for image, project in (("acmesolver", "mirror/quay.io"), ("startupapicheck", "proxy-quay")):
             self.assertEqual(values[image]["image"]["repository"],
-                             f"harbor.stinkyboi.com/mirror/quay.io/jetstack/cert-manager-{image}")
+                             f"harbor.stinkyboi.com/{project}/jetstack/cert-manager-{image}")
 
         def tcp(port):
             return [{"ports": [{"port": str(port), "protocol": "TCP"}]}]
@@ -2385,7 +2419,7 @@ class PeerTests(unittest.TestCase):
         self.assertEqual(pg_pod["serviceAccountName"], "kagent-postgres")
         self.assertEqual(postgres["spec"]["replicas"], 0)
         database, = pg_pod["containers"]
-        self.assert_mirrored_source(database["image"], "docker.io/library/postgres")
+        self.assert_mirrored_source(database["image"], "docker.io/library/postgres", "proxy-dockerhub")
         self.assertIs(pg_pod["automountServiceAccountToken"], False)
         self.assertIs(accounts["kagent-postgres"]["automountServiceAccountToken"], False)
 

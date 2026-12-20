@@ -1,3 +1,5 @@
+imagePullSecrets:
+  - name: harbor-proxy-ghcr-pull
 rbac:
   namespaces: [kagent]
 
@@ -24,7 +26,7 @@ controller:
     serviceAccountName: kagent-inference
   image:
     registry: harbor.stinkyboi.com
-    repository: mirror/ghcr.io/kagent-dev/kagent/controller
+    repository: proxy-ghcr/kagent-dev/kagent/controller
     tag: "0.10.6@sha256:7f99ef6e0c75dd9cebc322ad62792c712f952c7f89efea6b6d6be02a2edd4b92"
   agentImage:
     tag: "0.10.6@sha256:d8e8d6a53a35884c4889acf64483fd151efb17be79ace3ce5463a72379e4b5ef"
@@ -51,7 +53,7 @@ ui:
     failureThreshold: 24
   image:
     registry: harbor.stinkyboi.com
-    repository: mirror/ghcr.io/kagent-dev/kagent/ui
+    repository: proxy-ghcr/kagent-dev/kagent/ui
     tag: "0.10.6@sha256:a7ad7d95021a04a44bef9c76d273002f0359f8e30a5ff97bd2be8e8d76e8df69"
 
 providers:

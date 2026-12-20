@@ -16,19 +16,22 @@ IMAGES = {
 }
 
 
-def yaml_documents(path):
-    result = subprocess.run(
-        ["yq", "-o=json", "-I=0", ".", str(path)],
-        capture_output=True, text=True, check=True, timeout=15,
-    )
-    return [json.loads(line) for line in result.stdout.splitlines()]
-
-
 class EnvoyGatewayPrerequisiteTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        paths = [SOURCE / name for name in ("crds-values.yaml", "values.yaml", "gatewayclass.yaml")]
+        result = subprocess.run(
+            ["yq", "ea", "-o=json", "-I=0", '[{"index": fileIndex, "document": .}]',
+             *map(str, paths)],
+            capture_output=True, text=True, check=True, timeout=15,
+        )
+        indexed = json.loads(result.stdout)
+        if [item["index"] for item in indexed] != list(range(len(paths))):
+            raise ValueError("Expected exactly one document per Envoy Gateway fixture")
+        cls.crds, cls.values, cls.gateway_class = (item["document"] for item in indexed)
+
     def test_single_crd_owner_and_private_class(self):
-        crds, = yaml_documents(SOURCE / "crds-values.yaml")
-        controller, = yaml_documents(SOURCE / "values.yaml")
-        gateway_class, = yaml_documents(SOURCE / "gatewayclass.yaml")
+        crds, controller, gateway_class = self.crds, self.values, self.gateway_class
         self.assertEqual(crds, {"crds": {"gatewayAPI": {
             "enabled": True, "channel": "experimental"},
             "envoyGateway": {"enabled": True}}})
@@ -45,7 +48,7 @@ class EnvoyGatewayPrerequisiteTests(unittest.TestCase):
         self.assertNotIn("listeners", gateway_class["spec"])
 
     def test_every_chart_image_is_bound_to_catalog_digest(self):
-        values, = yaml_documents(SOURCE / "values.yaml")
+        values = self.values
         catalog = json.loads((ROOT / "scripts/config/harbor-images.json").read_text())
         sources = {entry["source"] for entry in catalog["images"]}
         self.assertEqual(set(values["global"]["images"]), set(IMAGES))

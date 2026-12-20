@@ -171,9 +171,9 @@ test('Istio chart updates preserve existing merge policy and version ownership',
 test('skip only incomplete Kubernetes image prefixes in runtime Helm templates', async () => {
   const cases = [
     ['homepage/templates/deployment.yaml', 'proxy-ghcr/gethomepage/homepage'],
-    ['immich/valkey-chart/templates/backup.yaml', 'mirror/docker.io/valkey/valkey'],
-    ['kagent/database-chart/templates/backup.yaml', 'mirror/docker.io/library/postgres'],
-    ['kagent/database-chart/templates/writer.yaml', 'mirror/docker.io/library/postgres'],
+    ['immich/valkey-chart/templates/backup.yaml', 'proxy-dockerhub/valkey/valkey'],
+    ['kagent/database-chart/templates/backup.yaml', 'proxy-dockerhub/library/postgres'],
+    ['kagent/database-chart/templates/writer.yaml', 'proxy-dockerhub/library/postgres'],
   ];
   for (const [file, repository] of cases) {
     const packageFile = `clusters/homelab/apps/${file}`;

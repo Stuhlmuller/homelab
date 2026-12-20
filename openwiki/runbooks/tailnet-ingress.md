@@ -82,6 +82,39 @@ verified:
 
 # Tailnet And App Ingress
 
+## Gateway API migration
+
+The [Gateway API migration](https://github.com/Stuhlmuller/homelab/issues/2883)
+stages Envoy Gateway beside Traefik. The existing private DNS target remains
+active during the Seerr pilot. The Gateway API CRD Application is the
+sole owner of the shared CRDs. Sync it before the Envoy Gateway controller.
+Keep automatic pruning disabled for both Applications during the rollout.
+
+Before enabling the Seerr Gateway, reconcile the Tailscale and Envoy
+network policies. The new Tailscale proxy can reach only the Seerr Envoy
+listener on TCP 10443. Envoy receives TCP 443 through the Tailscale
+LoadBalancer Service and forwards HTTPS requests for the canonical hostname
+to the Seerr backend on TCP 5055.
+
+After the pilot is active, confirm the Gateway is Programmed, the HTTPRoute
+is Accepted with resolved references, the certificate is Ready, and the
+`seerr-tailnet` Service has its own Tailscale machine. From a connected
+client, resolve the new machine address and test the existing hostname
+against it before changing private DNS:
+
+```sh
+curl --fail --show-error --silent --output /dev/null \
+  --resolve "seerr.stinkyboi.com:443:${SEERR_TAILNET_IP}" \
+  https://seerr.stinkyboi.com/
+```
+
+Confirm app behavior from an authorized client and confirm denial from a
+client outside the ingress grant. Keep Seerr's existing DNS and Traefik
+route available until the separate DNS cutover passes. Revert that DNS
+change to restore the old target if the new endpoint fails.
+
+## Existing ingress paths
+
 The [native ingress retirement](traefik-cutover.md#octelium-native-ingress-retirement)
 records the withdrawal of private Octelium and Cordium control names and the
 dedicated Istio API gateway. Private application HTTPS uses Traefik on
@@ -779,3 +812,10 @@ actual exit-node selection. The administrator-owned DNS policy preserves
 MagicDNS, split DNS and search paths. Recovery requires independent control-plane
 access. Follow [client setup and blocking limits](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/adguard/README.md#client-setup-and-blocking-limits)
 for browser DNS bypasses and domain-filtering limits.
+
+### DNS proxy rollouts
+
+Each secondary DNS Service uses its own `-secondary` ProxyClass. Roll out
+the secondary classes first and verify both resolvers before updating the
+primary classes. Each pair retains required anti-affinity. Both AdGuard
+endpoints share a single backend, so a backend restart can interrupt both.

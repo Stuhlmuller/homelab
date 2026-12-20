@@ -9,6 +9,14 @@ tags: [homelab, guides]
 
 <!-- markdownlint-configure-file { "MD013": false } -->
 
+The [isolated readers](../../clusters/homelab/apps/external-secrets/isolated-readers.yaml)
+copy one Docker configuration per project from `argocd` using the
+[External Secrets Kubernetes provider](https://external-secrets.io/latest/provider/kubernetes/).
+Each store lists destination namespaces. Its Role grants only `get` on
+the matching Secret. Keep the source reader in Argo CD Image Updater
+until all destination workloads are retired or moved. Verify both the
+ClusterSecretStore and its ExternalSecrets are Ready before rollout.
+
 Public mirroring uses the [production-only Tailscale HTTPS path](harbor-tailscale-production.md).
 Source publication does not authorize key installation or cluster changes.
 
@@ -19,6 +27,13 @@ still uses the dedicated docker.langfuse.com copy. Mastodon retains dedicated im
 uses Docker Hub and GHCR for its declared workloads, including paused
 templates. Image changes do not authorize resuming clients or running
 migrations. The public tunnel cache uses the Quay reader.
+
+Grafana and Uptime Kuma use the Docker Hub reader. Prometheus uses Quay
+and the monitoring namespace’s existing `homepage-harbor-pull` GHCR reader
+for its webhook jobs. Keep that reader available when changing Homepage.
+cert-manager uses Quay
+through its service accounts. Keep the HTTP solver replicated because it
+can run in namespaces without the Quay reader.
 
 Harbor's PostSync bootstrap reconciles three private cache projects for public
 upstream images. Authenticate to Harbor with a principal that has pull access to
