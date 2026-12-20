@@ -253,8 +253,9 @@ mount paths or NFS export names. It groups NFSv3 and NFSv4.1 separately and
 counts shared RPC counters once per mountinfo device ID, even when bind mounts
 expose the same filesystem repeatedly. RPCs can finish between bind-mount
 records. The helper takes the last reading for each device and rejects
-decreasing counters or mismatched operations. Repeat on affected nodes near the same
-time; discard failed samples and retry after mount changes, counter resets, or
+decreasing counters or mismatched operations. It checks mount coverage against
+the mountinfo lookup directly to avoid copying the mount paths. Repeat on
+affected nodes near the same time; discard failed samples and retry after mount changes, counter resets, or
 intervals with no operations.
 
 Compare average RPC RTT with execute time. RTT is measured from request send to

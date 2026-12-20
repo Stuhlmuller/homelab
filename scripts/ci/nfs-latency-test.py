@@ -1,11 +1,9 @@
-#!/usr/bin/env python3
 """Deterministic tests for redacted Talos NFS counter comparison."""
 
 import importlib.util
-from pathlib import Path
 import unittest
+from pathlib import Path
 from unittest.mock import Mock, patch
-
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location("nfs_latency", ROOT / "scripts/nfs-latency.py")
@@ -14,11 +12,11 @@ SPEC.loader.exec_module(TRIAGE)
 
 
 def mountinfo():
-    return "\n".join([
-        "21 1 0:51 / /synthetic/a rw - nfs 10.1.0.2:/share rw,vers=3",
-        "22 1 0:51 /child /synthetic/a-bind rw - nfs 10.1.0.2:/share rw,vers=3",
-        "23 1 0:52 / /synthetic/b rw - nfs4 10.1.0.2:/ rw,vers=4.1",
-    ])
+    return (
+        "21 1 0:51 / /synthetic/a rw - nfs 10.1.0.2:/share rw,vers=3\n"
+        "22 1 0:51 /child /synthetic/a-bind rw - nfs 10.1.0.2:/share rw,vers=3\n"
+        "23 1 0:52 / /synthetic/b rw - nfs4 10.1.0.2:/ rw,vers=4.1"
+    )
 
 
 def mountstats(before=False, alias=True, versions=True):
@@ -146,7 +144,7 @@ class NfsLatencyTests(unittest.TestCase):
         changed_operations = dict(old)
         device = changed_operations["0:51"]
         changed_operations["0:51"] = TRIAGE.DeviceStats(
-            device.device_id, device.version, {"READ": device.operations["READ"]}
+            device.version, {"READ": device.operations["READ"]}
         )
         with self.assertRaisesRegex(TRIAGE.TriageError, "operation set changed"):
             TRIAGE.compare_snapshots(old, changed_operations, 10)
