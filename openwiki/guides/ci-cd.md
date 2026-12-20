@@ -258,6 +258,12 @@ anonymous pulls of pinned images.
   workflow security hashes updated in the same PR after review. PR #1233's
   artifact-action update failed the Terragrunt static gate because those
   companion updates were missing; rerunning an unchanged PR cannot fix it.
+- Separate PR plan policy jobs consume the same saved OpenTofu binaries.
+  The plan job verifies the AWS KMS encryption envelope before uploading
+  binaries for one day. Conftest and Checkov each render JSON on their own
+  runner and delete it after scanning. A successful plan with no saved
+  plans skips both jobs. The production apply workflow retains its existing
+  check-before-upload and same-runner replay requirements.
 - Automatic PR plans intentionally skip `IaC/homelab/us-west-2/shared/aws-ssm-parameters` because
   that unit refreshes managed KMS, IAM, and SSM resources that require the
   protected production apply role. They also skip `IaC/homelab/us-west-2/shared/kubernetes-secrets`

@@ -16,6 +16,10 @@ env:
 jobs:
   terragrunt-plan:
     name: Terragrunt Plan
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      has-plans: ${{ steps.verify.outputs.has-plans }}
     concurrency:
       group: terragrunt-plan-${{ github.event.pull_request.number }}
       cancel-in-progress: false
@@ -36,7 +40,7 @@ jobs:
       - name: Set Up CI Tools
         uses: ./.github/actions/setup-ci
         with:
-          tools: checkov conftest kubectl yq
+          tools: conftest kubectl yq
 
       - name: Read Terragrunt and OpenTofu Versions
         id: tool-versions
@@ -98,22 +102,115 @@ jobs:
           tg_version: ${{ steps.tool-versions.outputs.terragrunt }}
           tofu_version: ${{ steps.tool-versions.outputs.opentofu }}
           tg_dir: IaC
-          tg_command: 'run --all --non-interactive --filter [origin/main...HEAD] --out-dir ${{ runner.temp }}/terragrunt-plans/binary --json-out-dir ${{ runner.temp }}/terragrunt-plans/json -- plan -no-color'
+          tg_command: 'run --all --non-interactive --filter [origin/main...HEAD] --out-dir ${{ runner.temp }}/terragrunt-plans/binary -- plan -no-color'
           tg_output_capture: '0'
 
-      - name: Check Plan Policies
+      - name: Verify KMS-encrypted plans
+        id: verify
         shell: bash
         run: |
           shopt -s globstar nullglob
-          binaries=("$RUNNER_TEMP"/terragrunt-plans/binary/**/tfplan.tfplan)
-          plans=("$RUNNER_TEMP"/terragrunt-plans/json/**/tfplan.json)
-          if (( ${#binaries[@]} != ${#plans[@]} )); then
-            echo "::error::Terragrunt did not produce one JSON plan per binary plan."
-            exit 1
-          fi
+          plans=("$RUNNER_TEMP"/terragrunt-plans/binary/**/tfplan.tfplan)
           if (( ${#plans[@]} == 0 )); then
-            echo "No affected units produced plans to check."
+            echo "has-plans=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          conftest test --policy policy --output github "${plans[@]}"
-          checkov --framework terraform_plan --file "${plans[@]}" --skip-download
+          links="$(find "$RUNNER_TEMP/terragrunt-plans/binary" -type l -print -quit)"
+          test -z "$links"
+          conftest test --parser json --namespace encrypted_plan --policy .github/workflows/templates/plan-policy "${plans[@]}"
+          echo "has-plans=true" >> "$GITHUB_OUTPUT"
+
+      - name: Upload KMS-encrypted binary plans
+        id: upload
+        if: steps.verify.outputs.has-plans == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: terragrunt-plan-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/terragrunt-plans/binary/**/tfplan.tfplan
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  plan-policy:
+    name: ${{ matrix.scanner }}
+    needs: terragrunt-plan
+    if: needs.terragrunt-plan.outputs.has-plans == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        scanner: [conftest, checkov]
+    runs-on: ubuntu-24.04
+    environment: homelab-plan
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: chainguard-actions/actions-checkout@9b08549f11b1cea64a914e482f95fa1413656505 # v5.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-ci
+        with:
+          tools: opentofu terragrunt ${{ matrix.scanner }}
+
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          artifact-ids: ${{ needs.terragrunt-plan.outputs.artifact-id }}
+          path: ${{ runner.temp }}/terragrunt-plans/binary
+
+      - name: Configure AWS Credentials
+        uses: chainguard-actions/aws-actions-configure-aws-credentials@2ea09546a514e2cbdbe87dd880db44555f7d3508 # v6.2.0
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          mask-aws-account-id: true
+          role-session-name: homelab-terragrunt-plan-${{ github.run_id }}
+          role-to-assume: ${{ vars.AWS_ROLE_TO_ASSUME_HOMELAB }}
+          unset-current-credentials: true
+
+      - name: Render plan JSON locally
+        shell: bash
+        run: |
+          private_log="$(mktemp)"
+          trap 'rm -f "$private_log"' EXIT
+          if ! bash >"$private_log" 2>&1 <<'EOF'
+          set -euo pipefail
+          umask 077
+          terragrunt --working-dir IaC stack generate
+          shopt -s globstar failglob
+          mkdir -p "$RUNNER_TEMP/terragrunt-plans/json"
+          for plan in "$RUNNER_TEMP"/terragrunt-plans/binary/**/tfplan.tfplan; do
+            unit="${plan#"$RUNNER_TEMP"/terragrunt-plans/binary/}"
+            unit="${unit#@HEAD/}"
+            unit="${unit#IaC/}"
+            unit="${unit%tfplan.tfplan}"
+            test -f "IaC/${unit}terragrunt.hcl"
+            terragrunt --working-dir "IaC/$unit" run -- init -backend=false -input=false
+            json="$RUNNER_TEMP/terragrunt-plans/json/${unit}tfplan.json"
+            mkdir -p "$(dirname "$json")"
+            terragrunt --working-dir "IaC/$unit" --log-disable run --no-auto-init -- show -json "$plan" > "$json"
+          done
+          EOF
+          then
+            echo "::error::Plan rendering failed. Private diagnostics withheld."
+            exit 1
+          fi
+          echo "Rendered plan JSON. Private output withheld."
+
+      - name: Run Conftest
+        if: matrix.scanner == 'conftest'
+        shell: bash
+        run: |
+          shopt -s globstar failglob
+          conftest test --policy policy --output github "$RUNNER_TEMP"/terragrunt-plans/json/**/tfplan.json
+
+      - name: Run Checkov
+        if: matrix.scanner == 'checkov'
+        shell: bash
+        run: |
+          shopt -s globstar failglob
+          checkov --framework terraform_plan --file "$RUNNER_TEMP"/terragrunt-plans/json/**/tfplan.json --skip-download --output json |
+            jq -c '{summary, failures: [.results.failed_checks[]? | {check_id, check_name, file_path}]}'
+
+      - name: Remove plaintext plan JSON
+        if: always()
+        run: rm -rf -- "${RUNNER_TEMP:?}/terragrunt-plans/json"
