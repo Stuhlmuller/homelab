@@ -191,7 +191,7 @@ class SignerTests(unittest.TestCase):
 
     def test_real_http_rejects_unauthenticated_body_before_processing(self):
         server = HTTPServer(('127.0.0.1', 0), S.Handler)
-        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01})
         thread.start()
         try:
             with patch.object(S, 'secret', return_value=KEY), patch.object(S, 'time') as clock, \
