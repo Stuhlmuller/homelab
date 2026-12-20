@@ -25,9 +25,7 @@ revalidate their historical runtime claims.
 [LangChain OpenWiki](https://github.com/langchain-ai/openwiki) 0.7.0 supplies the
 repository [OpenWiki skill](../../.agents/skills/openwiki/SKILL.md) and stdio MCP.
 [Mermaid diagrams](../../.agents/skills/mermaid-diagrams/SKILL.md) supports diagram
-authoring. [Homelab context](../../.agents/skills/homelab-knowledge-base/SKILL.md)
-adds this repository's feature and bug-fix routes. The old Obsidian skills and
-vault settings were removed.
+authoring. The [quickstart](../quickstart.md) lists feature and bug-fix routes.
 
 For Codex, register `nix run github:Stuhlmuller/homelab#openwiki -- mcp --host codex`
 as the `openwiki` MCP server in your user settings. Allow 180 seconds for startup

@@ -143,9 +143,8 @@ def check(root, *, allow_legacy_fixtures=False):
     for page in sorted(content - reached):
         errors.append(f"{page.relative_to(root)}: unreachable from openwiki/quickstart.md")
 
-    for name in ("openwiki", "homelab-knowledge-base"):
-        if not (skills / name / "SKILL.md").is_file():
-            errors.append(f".agents/skills/{name}/SKILL.md: missing agent entrypoint")
+    if not (skills / "openwiki/SKILL.md").is_file():
+        errors.append(".agents/skills/openwiki/SKILL.md: missing agent entrypoint")
     retired = root / "docs/knowledge-base"
     sources = subprocess.run(
         ["git", "-C", str(root), "ls-files", "--cached", "--others", "--exclude-standard", "-z"],
@@ -215,10 +214,9 @@ def self_test():
         wiki = root / "openwiki"
         wiki.mkdir()
         header = "---\ntype: reference\ntitle: Test\ndescription: A fixture.\ntags:\n  - test\n---\n"
-        for name in ("openwiki", "homelab-knowledge-base"):
-            skill = root / ".agents/skills" / name / "SKILL.md"
-            skill.parent.mkdir(parents=True)
-            skill.write_text("# Skill\n")
+        skill = root / ".agents/skills/openwiki/SKILL.md"
+        skill.parent.mkdir(parents=True)
+        skill.write_text("# Skill\n")
         (root / "README.md").write_text("# Source `config` & recovery\n")
         (wiki / "topic.md").write_text(header + "# Topic\n## Repeated\n## Repeated\n")
         (wiki / "INSTRUCTIONS.md").write_text("# Instructions\n")
@@ -245,7 +243,8 @@ def self_test():
             quickstart.write_text(valid.replace(old, new))
             assert any(expected in error for error in check_fixture()), expected
         quickstart.write_text(valid)
-        skill = root / ".agents/skills/openwiki/SKILL.md"
+        skill.unlink()
+        assert ".agents/skills/openwiki/SKILL.md: missing agent entrypoint" in check_fixture()
         skill.write_text("[Missing](missing.md)\n")
         assert any("SKILL.md:1: broken link" in error for error in check_fixture())
         skill.write_text("# Skill\n")
@@ -275,7 +274,7 @@ def self_test():
                      "docs/\n\u251c\u2500\u2500 one.md\n\u251c\u2500\u2500 two.md\n\u2514\u2500\u2500 knowledge-base/\n"):
             plan.write_text(tree)
             assert "specs/feature/plan.md: stale docs/knowledge-base reference" in check_fixture()
-        plan.write_text(".agents/skills/\n\u2514\u2500\u2500 homelab-knowledge-base/\nopenwiki/\n")
+        plan.write_text(".agents/skills/\n\u2514\u2500\u2500 openwiki/\nopenwiki/\n")
         runbook = root / "docs/runbook.md"
         for target in ("knowledge-base/00-home.md", "./knowledge-base/00-home.md",
                        "%6bnowledge-base/00-home.md"):
@@ -292,7 +291,7 @@ def self_test():
                      '[vendor]: <https://vendor.example/knowledge-base/article> "Vendor"',
                      "[other]:\n    ../other/knowledge-base/article.md",
                      "<https://vendor.example/knowledge-base/article>", "<../other/knowledge-base/article.md>",
-                     "[current skill](../.agents/skills/homelab-knowledge-base/SKILL.md)"):
+                     "[current skill](../.agents/skills/openwiki/SKILL.md)"):
             runbook.write_text(text)
             assert not check_fixture(), check_fixture()
         for target, rejected in (
