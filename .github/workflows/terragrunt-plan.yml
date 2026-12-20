@@ -70,10 +70,11 @@ jobs:
           role-to-assume: ${{ vars.AWS_ROLE_TO_ASSUME_HOMELAB }}
           unset-current-credentials: true
 
-      - name: Prepare Terragrunt Comparison Base
+      - name: Find PR Merge Base
+        id: merge-base
         run: |
-          git branch --force main "$(git merge-base origin/main HEAD)"
-          git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main
+          base="$(git merge-base origin/main HEAD)"
+          echo "sha=$base" >> "$GITHUB_OUTPUT"
 
       - name: Prepare Private Plan Directory
         run: |
@@ -88,7 +89,7 @@ jobs:
           tg_version: '1.2.2'
           tofu_version: '1.11.8'
           tg_dir: IaC
-          tg_command: 'run --all --non-interactive --filter-affected --out-dir ${{ runner.temp }}/terragrunt-plans/binary --json-out-dir ${{ runner.temp }}/terragrunt-plans/json -- plan -no-color'
+          tg_command: 'run --all --non-interactive --filter [${{ steps.merge-base.outputs.sha }}...HEAD] --out-dir ${{ runner.temp }}/terragrunt-plans/binary --json-out-dir ${{ runner.temp }}/terragrunt-plans/json -- plan -no-color'
           tg_output_capture: '0'
 
       - name: Check Plan Policies
