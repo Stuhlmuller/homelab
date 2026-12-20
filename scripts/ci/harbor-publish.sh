@@ -158,18 +158,35 @@ fi
 repository_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$repository_root"
 [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
-if [[ "$mode" == mirror ]]; then
-  mirror_scope="${1#mirror-}"
-  [[ "$1" == mirror ]] && mirror_scope=all
-  bash scripts/ci/harbor-publication-source.sh "$mirror_scope"
-else
-  [[ "$(git ls-remote https://github.com/Stuhlmuller/homelab.git refs/heads/main | cut -f1)" == "$GITHUB_SHA" ]]
-fi
+publication_scope=nofx
+case "$1" in
+  publish-harbor-core) publication_scope=core ;;
+  publish-agentbox) publication_scope=agentbox ;;
+  publish-deluge-vpn) publication_scope=deluge ;;
+  publish-openclaw-enterprise) publication_scope=enterprise ;;
+  mirror) publication_scope=all ;;
+  mirror-*) publication_scope="${1#mirror-}" ;;
+esac
+
+verify_publication_source() {
+  bash scripts/ci/harbor-publication-source.sh "$publication_scope"
+}
+
+verify_publication_source
+mirror_scope="$publication_scope"
 
 # Enroll the independently checked public key through review before publication.
 if [[ "$mode" == publish ]]; then
   signing_fingerprint="$(jq -er '.public_key_sha256 | strings | select(test("^[0-9a-f]{64}$"))' scripts/config/harbor-signing.json)" || {
     echo 'Enroll the Harbor signing public-key fingerprint before publishing.' >&2
+    exit 1
+  }
+fi
+
+if "$core_publication"; then
+  built_revision="$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' homelab-harbor-core:build)"
+  [[ "$built_revision" == "$GITHUB_SHA" ]] || {
+    echo 'The Core build label does not match the protected event commit.' >&2
     exit 1
   }
 fi
@@ -407,9 +424,11 @@ fi
 if ! "$tailnet_https"; then
   kubeconfig_added=true
   if "$tailnet_kubernetes"; then
+    verify_publication_source
     bash scripts/ci/install-kubeconfig.sh --tailscale
     python3 -I scripts/ci/tailscale-access-check.py apply
   else
+    verify_publication_source
     bash scripts/ci/install-kubeconfig.sh
   fi
   kubectl --request-timeout=15s version >/dev/null
@@ -488,6 +507,7 @@ start_private_forward
 
 # Credentials stay in restrictive temporary files; transfer output is withheld
 # by the workflow. Harbor validates its normal public hostname and certificate.
+verify_publication_source
 if [[ "$mode" == mirror ]]; then
   # This job only verifies artifacts already present in Harbor. It has no
   # destination write identity and never fetches a source registry.
@@ -696,28 +716,24 @@ if [[ "$mode" == mirror ]]; then
     printf '%s\n' "$source" >>"$scratch/verified-sources"
   done <"$scratch/expected-sources"
   mirror_phase="acceptance"
+  verify_publication_source
   cmp "$scratch/expected-sources" "$scratch/verified-sources"
   cat "$scratch/verified-digests" >>"${GITHUB_STEP_SUMMARY:?GITHUB_STEP_SUMMARY is required}"
   exit 0
 fi
 
-is_current_main() {
-  local current_main_ref
-  current_main_ref="$(git ls-remote --exit-code https://github.com/Stuhlmuller/homelab.git refs/heads/main)" &&
-    [[ "$current_main_ref" == "$GITHUB_SHA"$'\trefs/heads/main' ]]
-}
-
 push_private_image() {
-  local reference="$1" status log="$scratch/docker-push.log"
+  local reference="$1" status last_line log="$scratch/docker-push.log"
+  verify_publication_source || return 1
   if docker --config "$scratch/docker" push "$reference" >"$log" 2>&1; then
     return 0
   else
     status=$?
   fi
   # Docker output may contain private request details. Classify its final error.
+  last_line="$(tail -n 1 "$log")" || return "$status"
   if grep -Eiq 'denied|unauthorized|forbidden|authentication required|x509|certificate|quota|no space left|too many requests|digest mismatch|manifest invalid|blob unknown|HTTP status|status code' "$log" ||
-     ! tail -n 1 "$log" |
-       grep -Eiq 'connection reset by peer|broken pipe|connection refused|TLS handshake timeout|timeout awaiting response headers|i/o timeout|(^|: )(unexpected )?EOF[[:space:]]*$'; then
+     ! grep -Eiq 'connection reset by peer|broken pipe|connection refused|TLS handshake timeout|timeout awaiting response headers|i/o timeout|(^|: )(unexpected )?EOF[[:space:]]*$' <<<"$last_line"; then
     echo 'Private Harbor image push failed without a retryable transport error.' >&2
     return "$status"
   fi
@@ -725,7 +741,7 @@ push_private_image() {
   echo 'Retrying the private Harbor image push on a fresh forward.' >&2
   stop_private_forward
   start_private_forward
-  if ! is_current_main; then
+  if ! verify_publication_source; then
     echo 'Private Harbor image push retry stopped because current main could not be verified.' >&2
     return 1
   fi
@@ -752,6 +768,7 @@ for index in "${!publish_names[@]}"; do
     fi
     push_private_image "${destination}:${tag}"
   else
+    verify_publication_source
     docker --config "$scratch/docker" push "${destination}:${tag}"
   fi
   publish_phase="upload-verify-${name#homelab-oce-}"
@@ -798,6 +815,7 @@ if [[ "$mode" == publish ]]; then
     mv "$scratch/private-signing-job.json" "$scratch/signing-job.json"
   fi
   publish_phase="signing-create"
+  verify_publication_source
   kubectl --namespace harbor create -f "$scratch/signing-job.json" -o json >"$scratch/created-job.json"
   signing_job="$(jq -er '.metadata.name' "$scratch/created-job.json")"
   signing_uid="$(jq -er '.metadata.uid' "$scratch/created-job.json")"
@@ -828,6 +846,7 @@ fi
 # Publish only allowlisted references after transfer and required acceptance pass.
 if [[ "$mode" == publish ]]; then
   publish_phase="receipt"
+  verify_publication_source
   mapfile -t published_refs <"$scratch/verified-digests"
   if "$core_publication"; then
     [[ "${#published_refs[@]}" -eq 1 ]]
@@ -836,7 +855,21 @@ if [[ "$mode" == publish ]]; then
     # Promote the exact manifest that passed the pull and signature checks.
     stable_reference="${signing_references[0]%@*}:stable"
     stable_digest="${signing_references[0]##*@}"
-    is_current_main
+    if ! bash scripts/ci/harbor-publication-source.sh --exact core; then
+      # The existing stable target must carry signed event provenance whenever
+      # an ancestor promotes. Queue arrival order does not prove source order.
+      stable_repository="${stable_reference%:*}"
+      skopeo inspect --raw --authfile "$publish_pull_auth" "docker://$stable_reference" >"$scratch/prior-stable.json"
+      prior_digest="sha256:$(sha256sum "$scratch/prior-stable.json" | cut -d ' ' -f 1)"
+      prior_subject="$stable_repository@$prior_digest"
+      DOCKER_CONFIG="$publish_verify_docker" cosign verify \
+        --key "$scratch/signing.pub" --insecure-ignore-tlog \
+        --new-bundle-format=false "$prior_subject" >"$scratch/prior-stable-signature.json"
+      prior_revision="$(skopeo inspect --config --authfile "$publish_pull_auth" "docker://$prior_subject" |
+        jq -er '.config.Labels["org.opencontainers.image.revision"] | strings | select(test("^[0-9a-f]{40}$"))')"
+      git --no-replace-objects merge-base --is-ancestor "$prior_revision" "$GITHUB_SHA"
+    fi
+    verify_publication_source
     skopeo copy --all --preserve-digests \
       --src-authfile "$publish_pull_auth" --dest-authfile "$scratch/auth.json" \
       "docker://${signing_references[0]}" "docker://$stable_reference"
@@ -844,6 +877,7 @@ if [[ "$mode" == publish ]]; then
       >"$scratch/core-stable-manifest.json"
     [[ "sha256:$(sha256sum "$scratch/core-stable-manifest.json" | cut -d ' ' -f 1)" == "$stable_digest" ]]
 
+    verify_publication_source
     printf 'core=%s\n' "${published_refs[0]}" >>"$GITHUB_OUTPUT"
   elif "$agentbox_publication"; then
     [[ "${#published_refs[@]}" -eq 1 ]]

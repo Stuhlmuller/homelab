@@ -1,23 +1,21 @@
-#!/usr/bin/env python3
 """Offline continuity and log-binding tests for SC-001 snapshot assembly."""
 
 import copy
 import hashlib
 import importlib.util
 import json
-from datetime import datetime, timedelta, timezone
-from pathlib import Path
 import stat
 import tempfile
 import unittest
-
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts/renovate-acceptance-schedule-assemble.py"
 SPEC = importlib.util.spec_from_file_location("schedule_assemble", SCRIPT)
 ASSEMBLER = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(ASSEMBLER)
-START = datetime(2026, 10, 25, tzinfo=timezone.utc)
+START = datetime(2026, 10, 25, tzinfo=UTC)
 JOB = "11111111-1111-1111-1111-111111111111"
 POD = "22222222-2222-2222-2222-222222222222"
 CRON = "33333333-3333-3333-3333-333333333333"
@@ -90,11 +88,14 @@ class Assemble(unittest.TestCase):
             self.snapshots[index]["pods"].append(copy.deepcopy(pod))
         return log_path
 
+    def write_snapshot(self, index):
+        path = self.source / "snapshots" / f"capture-{index:04d}.json"
+        path.write_text(json.dumps(self.snapshots[index], sort_keys=True), encoding="utf-8")
+        path.chmod(0o600)
+
     def write_snapshots(self):
-        for index, snapshot in enumerate(self.snapshots):
-            path = self.source / "snapshots" / f"capture-{index:04d}.json"
-            path.write_text(json.dumps(snapshot, sort_keys=True), encoding="utf-8")
-            path.chmod(0o600)
+        for index in range(len(self.snapshots)):
+            self.write_snapshot(index)
 
     def test_assembles_private_slot_evidence_from_complete_capture(self):
         self.add_job()
@@ -141,7 +142,7 @@ class Assemble(unittest.TestCase):
         duplicate.unlink()
         self.snapshots[1]["startedAt"] = stamp(START + timedelta(minutes=25, seconds=1))
         self.snapshots[1]["finishedAt"] = stamp(START + timedelta(minutes=26))
-        self.write_snapshots()
+        self.write_snapshot(1)
         with self.assertRaisesRegex(ASSEMBLER.AssemblyError, "late-snapshot"):
             ASSEMBLER.build_document(self.source, START)
 
@@ -185,17 +186,17 @@ class Assemble(unittest.TestCase):
             ASSEMBLER.build_document(self.source, START)
         self.snapshots[200]["cronjob"]["uid"] = CRON
         self.snapshots[200]["cronjob"]["suspend"] = True
-        self.write_snapshots()
+        self.write_snapshot(200)
         with self.assertRaisesRegex(ASSEMBLER.AssemblyError, "changed-or-suspended-cronjob"):
             ASSEMBLER.build_document(self.source, START)
         self.snapshots[200]["cronjob"]["suspend"] = False
         self.snapshots[200]["cronjob"]["generation"] = 2
-        self.write_snapshots()
+        self.write_snapshot(200)
         with self.assertRaisesRegex(ASSEMBLER.AssemblyError, "changed-cronjob-identity"):
             ASSEMBLER.build_document(self.source, START)
         self.snapshots[200]["cronjob"]["generation"] = 1
         self.snapshots[200]["cronjob"]["failedJobsHistoryLimit"] = 0
-        self.write_snapshots()
+        self.write_snapshot(200)
         with self.assertRaisesRegex(ASSEMBLER.AssemblyError, "changed-or-suspended-cronjob"):
             ASSEMBLER.build_document(self.source, START)
 

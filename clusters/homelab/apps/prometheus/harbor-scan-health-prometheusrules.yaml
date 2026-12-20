@@ -38,6 +38,8 @@ spec:
               or absent(harbor_vulnerability_unscanned_images{project="proxy-ghcr"})
               or absent(harbor_vulnerability_critical_total{project="proxy-quay"})
               or absent(harbor_vulnerability_unscanned_images{project="proxy-quay"})
+              or absent(harbor_vulnerability_critical_total{project="agentbox"})
+              or absent(harbor_vulnerability_unscanned_images{project="agentbox"})
             )
             and on () (
               max(harbor_vulnerability_collector_last_successful_timestamp_seconds) > 0

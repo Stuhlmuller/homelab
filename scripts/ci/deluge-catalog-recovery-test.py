@@ -1,17 +1,16 @@
-#!/usr/bin/env python3
 """Exercise the recovery path boundary without Deluge or libtorrent installed."""
 import importlib.util
 import io
 import json
 import os
-from pathlib import Path
 import pickle
 import stat
 import sys
 import tarfile
 import tempfile
-from types import SimpleNamespace
 import unittest
+from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 SCRIPT = Path(__file__).resolve().parents[2] / 'clusters/homelab/apps/deluge/recover-torrent-catalog.py'
@@ -69,9 +68,10 @@ class ResumeTests(unittest.TestCase):
         data = b'{"abc": "resume"}'
         self.current.write_bytes(b'invalid')
         self.archive('older.tar.xz', data, 1)
-        newest = self.archive('newest.tar.xz', b'x' * (2 * 1024 * 1024), 2)
-        contents = newest.read_bytes()
-        newest.write_bytes(contents[:len(contents) // 2])
+        newer = json.dumps({'abc': bytes(range(256)).hex()}).encode()
+        newest = self.archive('newest.tar.xz', newer, 2)
+        with newest.open('r+b') as stream:
+            stream.truncate(newest.stat().st_size // 2)
         os.utime(newest, (2, 2))
         self.assertEqual(RECOVERY.load_complete_resume_data({'abc'}), ({'abc': 'resume'}, data))
 

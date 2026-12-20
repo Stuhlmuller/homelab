@@ -134,6 +134,7 @@ deny contains msg if {
 	some index
 	run := object.get(steps[index], "run", "")
 	sensitive_command_run(run)
+	not offline_role_tests(steps[index])
 	not private_live_output(run)
 	msg := sprintf("workflow job %q step %d must withhold sensitive command output from public logs", [job_name, index])
 }
@@ -856,6 +857,17 @@ job_sensitive_command(job) if {
 	steps := object.get(job, "steps", [])
 	some index
 	sensitive_command_run(object.get(steps[index], "run", ""))
+	not offline_role_tests(steps[index])
+}
+
+offline_role_tests(step) if {
+	data.conftest.file.name == "validate.yml"
+	input.name == "validate"
+	step["working-directory"] in {
+		"IaC/terragrunt-catalog/modules/aws-github-actions-plan-role",
+		"IaC/terragrunt-catalog/modules/aws-github-actions-apply-role",
+	}
+	trim_space(step.run) == "tofu init -backend=false -input=false\ntofu test"
 }
 
 shell_live_command_pattern := `(?m)^[\t ]*(if[\t ]+![\t ]+)?(exec[\t ]+)?(nix[\t ]+develop[\t ]+--command[\t ]+)?((/usr/bin/)?env[\t ]+|command[\t ]+)?(bash|sh|zsh)[\t ]+(\./)?scripts/ci/(install-kubeconfig|terragrunt-plan|terragrunt-apply|octelium-private-kubernetes-apply|harbor-publish|harbor-native-chainguard-receipt)\.sh([\t ;]|$)`
@@ -1095,7 +1107,7 @@ umask 077
 bash scripts/ci/harbor-publish.sh mirror --tailscale
 EOF
 then
-  if [[ -f "$public_status" ]] && sha256sum --check --status <<<'e374024bf865eb4ee51cbbdbf63ce50e86ad4e765778aed767dbf3c775e0b706  scripts/ci/harbor-publish.sh' 2>/dev/null; then
+  if [[ -f "$public_status" ]] && sha256sum --check --status <<<'9507dd6b621a156fbc7efaac13b66b2d8304fa61c0db7f933415c03f09ab3a1b  scripts/ci/harbor-publish.sh' 2>/dev/null; then
     cat "$public_status"
   fi
   echo "::error::Harbor mirror failed; private transport and registry output withheld."
@@ -1194,14 +1206,14 @@ workflow_env_value(key) := value if {
 # Allow only the reviewed full-catalog verification on main pushes and schedules.
 # Any changed workflow must be reviewed with its policy contract again.
 # Match the workflow's safe-failure diagnostic to this reviewed publisher source.
-# harbor-publish.sh SHA-256: e374024bf865eb4ee51cbbdbf63ce50e86ad4e765778aed767dbf3c775e0b706
+# harbor-publish.sh SHA-256: 9507dd6b621a156fbc7efaac13b66b2d8304fa61c0db7f933415c03f09ab3a1b
 approved_tailnet_harbor_mirror if {
 	input.name == "Mirror Kubernetes Images To Harbor"
 
 	# Normalize YAML 1.1 event-key spelling without accepting mixed aliases.
 	count({"on", "true", true} & object.keys(input)) == 1
 	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
-	crypto.sha256(json.marshal(canonical)) == "1e43f1afd9d6b4f5c1cf42d3f30b88fed190a335f2a5bd3b23ac797bbbb5502d"
+	crypto.sha256(json.marshal(canonical)) == "2f50b32bb6a171eaf9590dee39dee40959b4e6f47e893977ed8f50c2fe8431a0"
 }
 
 tailnet_workflow_requested if {
@@ -1262,12 +1274,12 @@ approved_tailnet_kubernetes_workflow if {
 
 approved_tailnet_harbor_publishers if {
 	expected := {
-		"AgentBox Runtime Image": "cbd5a77a056d87fbb0ae499b20c1ba95eb0648f7faf1bfea531af92d530e9a03",
-		"Deluge VPN Image": "d47d3984607c5dfa0a7da8b009e0e3fb9f685601cd376576960285cf21dc29bc",
-		"Harbor Core Images": "77842b0dc22d7243da292556ac4c2393cf389ef5fe89f396c96ca6cea889f8d3",
-		"NOFX Images": "5ff1935bd36f87fec21a5def326ad8420bfe273112340ea0d450ef0fb9b4a15b",
-		"OpenClaw Enterprise Images": "0d20f1f102b5bb13a1a91f8882e71b9fee1e5c9738ab2a0f27522dc025b8a3ac",
-		"Publish Reviewed Helm Charts To Harbor": "1f11bbc0da21c4e4f4c3c18f5b733ab92df19062bcc4f84f17107754270c3901",
+		"AgentBox Runtime Image": "255e97eba9392e14e8e3fc9db85e5bb8c061a4714767a0ac1680b9fbdc9de7d8",
+		"Deluge VPN Image": "72e3c9b0845dd94f9291ec8b5fa9faaceb60909f3d1734c21133e104ad9cb966",
+		"Harbor Core Images": "41186070dcb07948fee273cbd284df0b66bed00f063d389412546bde2113bbb6",
+		"NOFX Images": "6d46ef42f45416fc9d8346968a283b517fc91e187af621e0381ab23833a567d6",
+		"OpenClaw Enterprise Images": "dd75157d4eb620644a3967a90e75a679b28ce42cc816faa19ccded9cff0abd3c",
+		"Publish Reviewed Helm Charts To Harbor": "444071f82ca55f4cb003407594bd26c0ab54207fdf261b963b877b15948d1bd4",
 		"Verify Native Chainguard Harbor Imports": "08669521615c0bf01367296a1a81f7732309cd9c3837341a2f8a08bf0d46cad5",
 	}
 	count({"on", "true", true} & object.keys(input)) == 1

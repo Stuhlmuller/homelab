@@ -23,9 +23,8 @@ EOF
 }
 
 inputs = {
-  aws_region      = local.aws_region
-  tags            = local.root_config.locals.default_tags
-  apply_role_name = "Github-TF-State"
+  aws_region = local.aws_region
+  tags       = local.root_config.locals.default_tags
 
   # checkov:skip=CKV_SECRET_6: These are public IAM resource names, not credential material.
   external_secrets_boundary_policy_name = "homelab-external-secrets-ssm-boundary"

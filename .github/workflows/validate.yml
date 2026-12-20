@@ -176,6 +176,18 @@ jobs:
       - name: Validate Terragrunt HCL
         run: bash -c 'cd IaC/homelab/us-west-2 && terragrunt hcl validate'
 
+      - name: Test plan role without backend access
+        working-directory: IaC/terragrunt-catalog/modules/aws-github-actions-plan-role
+        run: |
+          tofu init -backend=false -input=false
+          tofu test
+
+      - name: Test production role without backend access
+        working-directory: IaC/terragrunt-catalog/modules/aws-github-actions-apply-role
+        run: |
+          tofu init -backend=false -input=false
+          tofu test
+
       - name: Check whitespace
         run: |
           base_sha="$(jq -er --arg event "${GITHUB_EVENT_NAME}" '

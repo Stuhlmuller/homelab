@@ -166,6 +166,13 @@ the saved binaries before scanning. This checks paths, not backend key changes.
 
 ## Staging evidence and hold
 
+For IAM state maintenance require `terragrunt run -- plan -detailed-exitcode`
+to return 0 before and after the handoff. The initial resource-only comparison
+missed two output deletions from [#1872](https://github.com/Stuhlmuller/homelab/pull/1872).
+The [policy outputs](../../IaC/terragrunt-catalog/modules/aws-github-actions-role-policy/outputs.tf)
+preserve both stored ARNs. Keep them until the policy unit can reconcile
+their removal independently. Never apply an output cleanup during role migration.
+
 The candidates wait for proxy readiness, check the endpoint and scoped tag,
 then exercise an empty JSON patch. Plan must succeed in server dry run and
 receive the specific admission denial otherwise. Apply requires administrative
@@ -176,12 +183,14 @@ separately. Saved plans cannot prove those live facts.
 The [plan role](../../IaC/terragrunt-catalog/modules/aws-github-actions-plan-role/main.tf)
 has a separate operator state because the read-only identity and the existing
 production trust have different deployment and recovery steps. Its full
-encrypted plan passed both scanners with exactly three creates. The original
-unit planned zero changes. Checkov 3.2.529 still rejects its unchanged External
+encrypted plan passed both scanners with exactly three creates. The
+[production role handoff](operator-infrastructure.md#role-state-handoff)
+separates trust and attachment from policy administration. The original
+unit planned zero changes before the split. Checkov 3.2.529 still rejects its unchanged External
 Secrets IAM user under `CKV_AWS_273`. Its source exception is absent from the
 plan. Keep the user, environment and trust unchanged while this blocks
 [#2848](https://github.com/Stuhlmuller/homelab/issues/2848). Require fresh
-full plans for both units before cutover. Do not suppress the finding or
+full plans for both role units before cutover. Do not suppress the finding or
 apply a partial plan.
 
 ## Test the staged candidates
