@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { pathToFileURL } from 'node:url';
 import test from 'node:test';
 
 test('Seerr retains recovery points until both snapshot files are valid', async (t) => {
@@ -26,13 +27,25 @@ test('Seerr retains recovery points until both snapshot files are valid', async 
     .replaceAll(/'\/app\/config\/([^']+)'/g, (_, file) => JSON.stringify(path.join(config, file))));
 
   const settings = path.join(config, 'settings.json');
-  for (const invalid of ['{"private-fixture":', 'null', '[]']) {
-    await writeFile(settings, invalid);
-    const result = spawnSync(process.execPath, [entry], { encoding: 'utf8' });
-    assert.equal(result.status, 1);
-    assert.match(result.stderr, /Seerr settings are not a valid JSON object/);
-    assert.doesNotMatch(result.stderr, /private-fixture/);
-    assert.deepEqual(await readdir(destination), [old]);
+  await writeFile(settings, '{"private-fixture":');
+  const malformed = spawnSync(process.execPath, [entry], { encoding: 'utf8' });
+  assert.equal(malformed.status, 1);
+  assert.match(malformed.stderr, /Seerr settings are not a valid JSON object/);
+  assert.doesNotMatch(malformed.stderr, /private-fixture/);
+  assert.deepEqual(await readdir(destination), [old]);
+
+  const initialMask = process.umask();
+  try {
+    for (const invalid of ['null', '[]']) {
+      await writeFile(settings, invalid);
+      const entryUrl = pathToFileURL(entry);
+      // Give each value a new module instance, including after failed evaluation.
+      entryUrl.searchParams.set('fixture', invalid);
+      await assert.rejects(import(entryUrl.href), { message: 'Seerr settings are not a valid JSON object' });
+      assert.deepEqual(await readdir(destination), [old]);
+    }
+  } finally {
+    process.umask(initialMask);
   }
 
   const valid = '{"private-fixture":true}\n';
