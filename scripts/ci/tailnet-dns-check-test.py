@@ -67,9 +67,8 @@ class DirectDnsCheck(unittest.TestCase):
         self.patches = [
             patch.object(CHECK, "service", side_effect=lambda _, name: self.services[name]),
             patch.object(CHECK, "selected_services", return_value={("traefik", "traefik-private"), ("envoy-gateway-system", "seerr-tailnet")}),
-            patch.object(CHECK.SIGNER, "local_signer", return_value={}),
-            patch.object(CHECK.SIGNER, "inspect_target", side_effect=lambda target, _: {
-                "signed": True, "dns": target[3] + ".tail67beb.ts.net"}),
+            patch.object(CHECK.SIGNER, "inspect_service_identity", side_effect=lambda target: {
+                "lock_enabled": True, "signed": True, "dns": target[3] + ".tail67beb.ts.net"}),
             patch.object(CHECK, "dns_answer", side_effect=answer),
         ]
         for item in self.patches:
@@ -80,8 +79,8 @@ class DirectDnsCheck(unittest.TestCase):
         with redirect_stdout(io.StringIO()) as output:
             CHECK.verify(SERVER)
         self.assertIn(f"{len(NAMES) + 1} approved names", output.getvalue())
-        CHECK.SIGNER.inspect_target.assert_any_call(CHECK.SIGNER.DNS_TARGET, {})
-        CHECK.SIGNER.inspect_target.assert_any_call(CHECK.SIGNER.SEERR_TARGET, {})
+        CHECK.SIGNER.inspect_service_identity.assert_any_call(CHECK.SIGNER.DNS_TARGET)
+        CHECK.SIGNER.inspect_service_identity.assert_any_call(CHECK.SIGNER.SEERR_TARGET)
         for name in [*NAMES, SEERR_NAME]:
             query = name.replace("*.", "dns-preflight.", 1)
             for kind in ("A", "AAAA"):
@@ -111,8 +110,8 @@ class DirectDnsCheck(unittest.TestCase):
         CHECK.selected_services.return_value.remove(("another", "service"))
         with self.assertRaisesRegex(RuntimeError, "differs"):
             CHECK.verify("100.99.16.76")
-        CHECK.SIGNER.inspect_target.side_effect = lambda *_: {"signed": False}
-        with self.assertRaisesRegex(RuntimeError, "signed"):
+        CHECK.SIGNER.inspect_service_identity.side_effect = RuntimeError("required node signature is absent")
+        with self.assertRaisesRegex(RuntimeError, "signature"):
             CHECK.verify(SERVER)
 
     def test_legacy_publisher_does_not_pass_seerr_cutover_verification(self):
@@ -134,6 +133,19 @@ class DirectDnsCheck(unittest.TestCase):
             CHECK.verify(SERVER)
         CHECK.dns_answer.side_effect = answer
         CHECK.verify(SERVER)
+
+    def test_unlocked_publisher_requires_its_exact_peer_address(self):
+        addresses = {CHECK.SIGNER.DNS_TARGET: SERVER, CHECK.SIGNER.SEERR_TARGET: SEERR}
+
+        def observe(target):
+            return {"lock_enabled": False, "signed": False, "dns": target[3] + ".tail67beb.ts.net",
+                    "addresses": [addresses[target]]}
+
+        CHECK.SIGNER.inspect_service_identity.side_effect = observe
+        CHECK.verify(SERVER)
+        addresses[CHECK.SIGNER.SEERR_TARGET] = TRAEFIK
+        with self.assertRaisesRegex(RuntimeError, "verified Tailscale peer"):
+            CHECK.verify(SERVER)
 
     def test_public_fallthrough_cannot_pass_private_answer(self):
         for cached in (False, True):

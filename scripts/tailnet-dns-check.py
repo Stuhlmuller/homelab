@@ -84,6 +84,13 @@ def dns_answer(server, hostname, kind, tcp=False):
     return header.group(1), response_flags, records
 
 
+def verify_service_identity(target, address):
+    peer = SIGNER.inspect_service_identity(target)
+    if not peer["lock_enabled"] and address not in peer["addresses"]:
+        raise RuntimeError("Published DNS address differs from the verified Tailscale peer")
+    return peer
+
+
 def private_records():
     traefik = ("traefik", "traefik-private")
     seerr = ("envoy-gateway-system", "seerr-tailnet")
@@ -106,9 +113,7 @@ def private_records():
                     or {(port.get("port"), port.get("protocol")) for port in spec.get("ports", [])}
                     != {(443, "TCP")}):
                 raise RuntimeError("Seerr DNS publisher must be its private HTTPS LoadBalancer")
-            peer = SIGNER.inspect_target(SIGNER.SEERR_TARGET, SIGNER.local_signer())
-            if not peer["signed"] or peer["dns"] != "homelab-seerr." + SIGNER.TAILNET:
-                raise RuntimeError("Seerr DNS publisher must be signed under Tailnet Lock")
+            verify_service_identity(SIGNER.SEERR_TARGET, address)
         for name in names:
             if name in records:
                 raise RuntimeError(f"Duplicate private DNS publisher: {name}")
@@ -130,9 +135,7 @@ def verify(server):
         raise RuntimeError("DNS Service must expose only its declared tailnet DNS ports")
     if server != published_ip(dns):
         raise RuntimeError("Supplied resolver IP differs from the live DNS Service")
-    peer = SIGNER.inspect_target(SIGNER.DNS_TARGET, SIGNER.local_signer())
-    if not peer["signed"] or peer["dns"] != "homelab-dns." + SIGNER.TAILNET:
-        raise RuntimeError("DNS proxy must be online and signed under Tailnet Lock")
+    peer = verify_service_identity(SIGNER.DNS_TARGET, server)
 
     private = private_records()
     for name, target in private.items():
@@ -154,7 +157,8 @@ def verify(server):
             # CoreDNS cache sets AA on hits but preserves RA from recursive forwards.
             if status != public_status or records != public_records or "ra" not in flags:
                 raise RuntimeError(f"Public fallthrough differs from baseline: {name} {kind}")
-    print(f"Verified signed DNS proxy {peer['dns']} at {server}; {len(private)} approved names over UDP/TCP")
+    mode = "signed under Tailnet Lock" if peer["signed"] else "Tailnet Lock disabled"
+    print(f"Verified DNS proxy {peer['dns']} at {server} ({mode}); {len(private)} approved names over UDP/TCP")
 
 
 def main(argv=None):

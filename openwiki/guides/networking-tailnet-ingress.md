@@ -214,7 +214,9 @@ Run the read-only verifier with the observed resolver address:
 python3 -I scripts/tailnet-dns-check.py --server "<OBSERVED_DNS_TAILNET_IP>"
 ```
 
-It checks that each private hostname has a single approved publisher and that
+It verifies the DNS and Seerr proxy identities in the active Tailnet Lock mode,
+requiring verified signatures when Lock is enabled. It checks that each
+private hostname has a single approved publisher and that
 its A record matches that Service over UDP and TCP. It requires authoritative
 AAAA NODATA and compares public fallthrough with an independent resolver.
 Then verify ordinary client DNS and canonical HTTPS separately.
