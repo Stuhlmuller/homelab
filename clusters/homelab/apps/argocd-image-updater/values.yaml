@@ -5,6 +5,8 @@ crds:
   keep: true
 
 replicaCount: 1
+podLabels:
+  istio.io/dataplane-mode: ambient
 imagePullSecrets:
   - name: harbor-proxy-quay-pull
 image:

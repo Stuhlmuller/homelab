@@ -6,7 +6,7 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "-10"
 spec:
-  description: Cilium policy only for the AgentBox local-path provisioner namespace.
+  description: Cilium and Istio policies only for the AgentBox local-path provisioner namespace.
   sourceRepos:
     - https://github.com/Stuhlmuller/homelab.git
   destinations:
@@ -15,3 +15,5 @@ spec:
   clusterResourceWhitelist: []
   namespaceResourceWhitelist:
     - {group: cilium.io, kind: CiliumNetworkPolicy}
+    - {group: security.istio.io, kind: PeerAuthentication}
+    - {group: security.istio.io, kind: AuthorizationPolicy}

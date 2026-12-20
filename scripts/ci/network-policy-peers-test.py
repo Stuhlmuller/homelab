@@ -1320,10 +1320,20 @@ class PeerTests(unittest.TestCase):
                                     {"toEndpoints": [peer(redis)], "toPorts": ports(6379)}]},
             redis: {"ingress": [{"fromEndpoints": [peer(controller), repo, peer("argocd-server")],
                                  "toPorts": ports(6379)}]},
-            updater: {"ingress": [{"fromEntities": ["host"], "toPorts": ports(8081)}],
+            updater: {"ingress": [{"fromCIDR": ["169.254.7.127/32"], "toPorts": ports(8081)}],
                       "egress": [dns, api, {"toEndpoints": [peer("traefik", "traefik")],
-                                           "toPorts": ports(8443)}]},
+                                           "toPorts": ports(15008)}]},
         }
+        self.assertEqual(documents(APPS / updater / "values.yaml")[0]["podLabels"],
+                         {"istio.io/dataplane-mode": "ambient"})
+        self.assertIn("controller-access.yaml", documents(APPS / updater / "kustomization.yaml")[0]["resources"])
+        selector = {"selector": {"matchLabels": {
+            "app.kubernetes.io/name": updater, "app.kubernetes.io/instance": updater}}}
+        access = documents(APPS / updater / "controller-access.yaml")
+        self.assertEqual([(item["kind"], item["metadata"]["namespace"], item["spec"]) for item in access], [
+            ("PeerAuthentication", "argocd", {**selector, "mtls": {"mode": "STRICT"}}),
+            ("AuthorizationPolicy", "argocd", {**selector, "action": "DENY", "rules": [{}]}),
+        ])
         enrollment = documents(APPS / "argocd-image-updater/canary-enrollment.yaml")
         canary, = [o for o in enrollment if o["kind"] == "ApplicationSet"]
         self.assertEqual([set(item) for item in canary["spec"]["generators"]], [{"list"}])
@@ -1338,6 +1348,28 @@ class PeerTests(unittest.TestCase):
             if name == redis_init:
                 spec["endpointSelector"]["matchLabels"]["app.kubernetes.io/component"] = "redis-secret-init"
             self.assertEqual(d["spec"], spec)
+
+    def test_controller_mesh_keeps_admission_on_api_server_tls(self):
+        ambient = {"istio.io/dataplane-mode": "ambient"}
+        for ns, file, children in (
+            ("cert-manager", "values-v1.20.3.yaml", ["cainjector", "startupapicheck"]),
+            ("external-secrets", "values.yaml", ["certController"]),
+        ):
+            with self.subTest(namespace=ns):
+                values = nested_yaml((APPS / ns / file).read_text())
+                for component in [values, *(values[key] for key in children)]:
+                    self.assertEqual(component["podLabels"], ambient)
+                self.assertNotIn("istio.io/dataplane-mode", values["webhook"].get("podLabels", {}))
+                rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / ns)])
+                resources = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+                namespace, = [o for o in resources if o["kind"] == "Namespace" and o["metadata"]["name"] == ns]
+                self.assertNotIn("istio.io/dataplane-mode", namespace["metadata"]["labels"])
+                selector = {"matchLabels": {"app.kubernetes.io/instance": ns, **ambient}}
+                for kind, rule in (("PeerAuthentication", {"mtls": {"mode": "STRICT"}}),
+                                   ("AuthorizationPolicy", {"action": "DENY", "rules": [{}]})):
+                    policy, = [o for o in resources if o["kind"] == kind and o["metadata"]["namespace"] == ns]
+                    self.assertEqual(policy["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"], "-1")
+                    self.assertEqual(policy["spec"], {"selector": selector, **rule})
 
     def test_external_secrets_separates_store_access_from_admission(self):
         ns = "external-secrets"
@@ -1405,6 +1437,8 @@ class PeerTests(unittest.TestCase):
                                  {"matchName": f"api.ecr.{region}.amazonaws.com"}],
                      "toPorts": tcp(443)},
                 ])
+            if name == "external-secrets-cert-controller":
+                expected["ingress"] = [{"fromCIDR": ["169.254.7.127/32"], "toPorts": tcp(8081)}]
             if name == "external-secrets-webhook":
                 expected["ingress"] = [
                     {"fromEntities": ["kube-apiserver"], "toPorts": tcp(10250)},
@@ -1456,7 +1490,10 @@ class PeerTests(unittest.TestCase):
                 "egress": [{"toEntities": ["kube-apiserver"], "toPorts": tcp(6443)}],
             }
             if component == "controller":
-                expected["ingress"] = [{"fromEntities": ["host"], "toPorts": tcp(9403)}]
+                expected["ingress"] = [
+                    {"fromEntities": ["host"], "toPorts": tcp(9403)},
+                    {"fromCIDR": ["169.254.7.127/32"], "toPorts": tcp(9403)},
+                ]
                 expected["egress"].insert(0, {
                     "toEndpoints": [{"matchLabels": {
                         "k8s:io.kubernetes.pod.namespace": "kube-system", "k8s:k8s-app": "kube-dns",
@@ -2270,6 +2307,8 @@ class PeerTests(unittest.TestCase):
         self.assertEqual(project["spec"]["clusterResourceWhitelist"], [])
         self.assertEqual(project["spec"]["namespaceResourceWhitelist"], [
             {"group": "cilium.io", "kind": "CiliumNetworkPolicy"},
+            {"group": "security.istio.io", "kind": "PeerAuthentication"},
+            {"group": "security.istio.io", "kind": "AuthorizationPolicy"},
         ])
 
         pilot = documents(ROOT / "clusters/homelab/argocd/self-management/"
@@ -2295,15 +2334,25 @@ class PeerTests(unittest.TestCase):
         labels = {"app.kubernetes.io/name": "local-path-provisioner",
                   "app.kubernetes.io/instance": "agentbox-local-path-provisioner"}
         self.assertEqual(network["spec"], {
-            "podSelector": {"matchLabels": labels}, "policyTypes": ["Ingress", "Egress"],
+            "podSelector": {}, "policyTypes": ["Ingress", "Egress"],
             "ingress": [], "egress": [],
         })
+        storage, = [item for item in foundation_resources if item["kind"] == "Namespace"
+                    and item["metadata"]["name"] == "agentbox-storage"]
+        self.assertEqual(storage["metadata"]["labels"]["istio.io/dataplane-mode"], "ambient")
 
         cilium_path = ROOT / "clusters/homelab/apps/agentbox-storage-cilium"
         cilium_render = subprocess.check_output(["kubectl", "kustomize", str(cilium_path)])
-        cilium, = json.loads(subprocess.check_output(
+        rendered_policies = json.loads(subprocess.check_output(
             ["yq", "ea", "-o=json", "[.]", "-"], input=cilium_render))
-        self.assertEqual(cilium["kind"], "CiliumNetworkPolicy")
+        self.assertCountEqual([obj["kind"] for obj in rendered_policies],
+                              ["CiliumNetworkPolicy", "PeerAuthentication", "AuthorizationPolicy"])
+        for obj in rendered_policies:
+            self.assertEqual(obj["metadata"]["namespace"], "agentbox-storage")
+        policies = {obj["kind"]: obj for obj in rendered_policies}
+        self.assertEqual(policies["PeerAuthentication"]["spec"], {"mtls": {"mode": "STRICT"}})
+        self.assertEqual(policies["AuthorizationPolicy"]["spec"], {"action": "DENY", "rules": [{}]})
+        cilium = policies["CiliumNetworkPolicy"]
         self.assertEqual(cilium["metadata"]["namespace"], "agentbox-storage")
         self.assertEqual(cilium["spec"], {
             "endpointSelector": {"matchLabels": {

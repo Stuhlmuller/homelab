@@ -56,6 +56,11 @@ spec:
       app.kubernetes.io/instance: external-secrets
       app.kubernetes.io/name: external-secrets-cert-controller
       io.cilium.k8s.policy.serviceaccount: external-secrets-cert-controller
+  ingress:
+    # Ambient rewrites only the kubelet health probe to this source.
+    - fromCIDR: [169.254.7.127/32]
+      toPorts:
+        - ports: [{port: "8081", protocol: TCP}]
   egress:
     - toEntities: [kube-apiserver]
       toPorts:

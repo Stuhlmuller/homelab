@@ -5,3 +5,4 @@ resources:
   - externalsecret.yaml
   - issuer.yaml
   - networkpolicy.yaml
+  - controller-access.yaml
