@@ -159,9 +159,8 @@ unchanged waits remain quiet. Local runner availability and account capacity
 are required. The heartbeat is configured in Codex, not by committing a cron
 expression or introducing another cluster service.
 
-[PR Delivery CI](../../.github/workflows/pr-delivery.yml) runs the small regression
-suite immediately when its implementation changes. The same suite is included
-in the required repository offline checks. It needs no GitHub write token or
+The required [repository offline checks](../../scripts/ci/offline-checks.sh)
+run the PR delivery regression suite. It needs no GitHub write token or
 cluster access. Run it locally with:
 
 ```sh

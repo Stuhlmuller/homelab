@@ -253,8 +253,8 @@ declared for rollback.
 - If the claim is full or unavailable, confirm the bound claim and actual
   backing filesystem before reconciling storage and resuming. A larger
   PVC request alone cannot make space available. The staged
-  [capacity](../../clusters/homelab/apps/renovate/cache-capacity-drill.md) and
-  [corruption drills](../../clusters/homelab/apps/renovate/cache-corruption-drill.md)
+  [capacity](../runbooks/renovate-cache-capacity-drill.md) and
+  [corruption drills](../runbooks/renovate-cache-corruption-drill.md)
   are for the dedicated QNAP claim. The active local filesystem is outside
   their scope.
 - To roll back the local-cache placement, suspend and drain, restore the former
@@ -269,6 +269,23 @@ provisions a fresh subdirectory on the existing `/homelab` export through
 The 20 GiB request is advisory. Use the NAS's available capacity and keep
 headroom for other workloads. Capacity-fill drills apply only to the separate
 dedicated-export plan.
+
+The [cache admission rules](../../clusters/homelab/platform/storage/renovate-cache-admission.yaml)
+apply only to that claim in `automation`, including read-only use. The CronJob
+controller must create the Job for `renovate`. The Job controller must create
+the Pod for that Job. The Pod may run only the primary container as UID 12021,
+without a service account token, initializer or debug container. Mount the
+whole claim once at `/cache/renovate`. Keep write access to the CronJob
+restricted. These checks cannot fence a failed node or prevent direct NFS
+access, a second PV for the same directory or privileged host access.
+
+Verify both policies report the current generation without type warnings
+before syncing their bindings. Use server-side dry runs to verify rejection
+of a read-only Pod and a manually submitted Job using the claim, even with
+the Renovate service account. Verify a control Pod without the claim and the
+next hourly run on the local volume. For rollback, keep the target unmounted,
+revert the bindings through GitOps first, then remove the policies. Leave
+both the local and retained NFS volumes intact.
 
 Before a separate workload change, verify the exact bound PV and PVC UID,
 the fresh subdirectory, the Retain policy, and a writable hard NFSv4.1

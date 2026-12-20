@@ -174,7 +174,7 @@ only through a separate signed, reviewed change and apply its reviewed saved
 plan; then test its independent login and restore the literal to false in a
 separate signed change. The retired conversion helper is not needed for
 provider authentication or routine recovery-account validation. See the
-[Fleet runbook](../../clusters/homelab/apps/fleet/FREE-ENTRA.md) for the preserved
+[Fleet runbook](../runbooks/fleet-free-entra.md) for the preserved
 console SAML and local recovery account boundaries.
 
 A federation or CI permission failure does not require recreating applications,
@@ -193,7 +193,7 @@ The successful [full apply run 37586972225](https://github.com/Stuhlmuller/homel
 advanced it to signed `main` commit `f47cf006e1108f2c1d13f7d002b0611fcdfc22df`.
 The Fleet-only Mac Platform SSO and password-sync pilot is retired. Console SAML
 and the supported Apple baselines have separate acceptance checks in the
-[Fleet runbook](../../clusters/homelab/apps/fleet/FREE-ENTRA.md).
+[Fleet runbook](../runbooks/fleet-free-entra.md).
 
 References:
 

@@ -32,7 +32,7 @@ tags: [homelab, guides]
 
 During authorized rolling maintenance the LAN operator may temporarily
 suspend balancing for enrollment or storage changes. Follow the
-[hold and recovery procedure](../../clusters/homelab/apps/descheduler/README.md#temporary-enrollment-hold).
+[hold and recovery procedure](../runbooks/descheduler.md#temporary-enrollment-hold).
 Preserve the reviewed Helm override and recheck capacity before restoring
 the original schedule. Keep temporary patches and receipts outside CI/CD.
 
@@ -791,12 +791,12 @@ label or revert both selectors together. Keep account setup manual.
 
 ### Cilium route preflight
 
-The [AgentBox maintenance hold](../../clusters/homelab/platform/cilium/README.md#protect-agentbox-during-overlay-migration)
+The [AgentBox maintenance hold](../runbooks/cilium.md#protect-agentbox-during-overlay-migration)
 is a local operator action. Install and verify it before any change that
 disables pilot policy. Retain it through coexistence and rollback until an
 enforcing network is qualified. Keep it outside CI and preserve both claims.
 
-The [downtime handoff](../../clusters/homelab/platform/cilium/README.md#in-place-handoff)
+The [downtime handoff](../runbooks/cilium.md#in-place-handoff)
 is also operator-local. Run its read-only first-worker check on reviewed main.
 Keep NodeConfig creation, node labels, installer restarts and rollback outside
 CI. Verify direct LAN recovery and protect QNAP writers on every node.
@@ -864,14 +864,14 @@ the new registration. Require phase `replacement-route-check`, exit zero,
 exact revision and run attempt. Check private receipt integrity and remove
 the temporary reader. Verify the steady sync, no migration labels or overrides,
 six ready network DaemonSets and the four route inventories. Then follow
-[service replacement](../../clusters/homelab/platform/cilium/README.md#stage-service-replacement)
+[service replacement](../runbooks/cilium.md#stage-service-replacement)
 locally. Keep kube-proxy running until the separate
-[retirement checks](../../clusters/homelab/platform/cilium/retire-kube-proxy.md)
+[retirement checks](../runbooks/cilium-retire-kube-proxy.md)
 pass. Disable the Talos generator locally and withdraw one node at a time.
 Keep the saved proxy manifest and rollback configuration outside Git.
 
 After kube-proxy retirement, register the five-file
-[policy audit overlay](../../clusters/homelab/platform/cilium/README.md#stage-policy-audit).
+[policy audit overlay](../runbooks/cilium.md#stage-policy-audit).
 Once compared, use a separate reviewed main change with both
 `[cilium-preflight] [policy-audit]` in its subject. Require phase
 `audit-route-check`, exit zero, `verified: true` and detail
@@ -881,14 +881,14 @@ No bootstrap, restart or enforcement operation runs in the route job.
 
 For an existing audit deployment, use `[cilium-preflight] [node-identities]`
 in the reviewed subject for the
-[control-plane identity transition](../../clusters/homelab/platform/cilium/README.md#identify-control-plane-webhook-traffic).
+[control-plane identity transition](../runbooks/cilium.md#identify-control-plane-webhook-traffic).
 Check the previous five-file audit sync and the exact new comparison.
 Require `nodes-route-check`, zero exit, `verified: true`, detail
 `verified-staged-node-identities`, matching revision and attempt, and
 temporary reader removal. Keep activation manual.
 
 After the protected transitions and the move to the Harbor chart, use
-[the per-node inspection](../../clusters/homelab/platform/cilium/README.md#qualify-enforcement-on-one-node)
+[the per-node inspection](../runbooks/cilium.md#qualify-enforcement-on-one-node)
 locally on the authenticated LAN. It reads effective agent settings and
 per-endpoint ingress and egress policy modes. Keep node overrides and test
 identities temporary. Record the exact revision, expected node set, positive
@@ -899,7 +899,7 @@ qualifies the overlay. Verify LAN and tailnet routing, UDP 8473, workspace
 recovery, policy holds and a reversible node change before proceeding.
 
 For each mode, the operator requests a preflight on a reviewed Cilium
-merge as described in the [migration runbook](../../clusters/homelab/platform/cilium/README.md#protected-route-preflight).
+merge as described in the [migration runbook](../runbooks/cilium.md#protected-route-preflight).
 After merging, from the clean merged revision on the trusted LAN, issue the
 one-hour `os:reader` certificate before the production job starts. The
 helper verifies route access and publishes only the new client. Keep one

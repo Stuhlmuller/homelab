@@ -14,3 +14,4 @@ resources:
   - openclaw-runtime.yaml
   - renovate-cache-local.yaml
   - codex-cloud-signer.yaml
+  - renovate-cache-admission.yaml

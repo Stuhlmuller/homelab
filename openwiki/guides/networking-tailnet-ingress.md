@@ -9,10 +9,10 @@ tags: [homelab, guides]
 
 Private applications keep their `*.stinkyboi.com` hostnames through
 Traefik on Tailscale. Four path-limited callbacks use Funnel. The
-[shared Cloudflare connector](../../clusters/homelab/apps/public-tunnel/README.md)
+[shared Cloudflare connector](../runbooks/public-tunnel.md)
 continues to serve its separately configured public routes.
 
-The [ordered cutover](../../clusters/homelab/apps/traefik/CUTOVER.md) records the
+The [ordered cutover](../runbooks/traefik-cutover.md) records the
 DNS, CI and native transport transitions. The old Octelium and Cordium
 control routes were withdrawn. The
 [retirement record](https://github.com/Stuhlmuller/homelab/issues/2307) tracks
@@ -125,7 +125,7 @@ using an exit node. Keep this a restricted nameserver. Current desired state
 lists the approved hostnames and the Enterprise agent wildcard on
 [`traefik-private`](../../clusters/homelab/apps/traefik/values.yaml). The origin
 annotation controls current private answers. The apex uses public DNS.
-The [public app DNS cutover](../../specs/005-retire-public-app-dns/quickstart.md)
+The [public app DNS cutover](../runbooks/feature-validation/retire-public-app-dns-validation.md)
 records the earlier fixed retirement inventory and read-only verification.
 Current public-record retirement is limited to read-only preparation and
 verification until the execution path can complete required private DNS
@@ -183,7 +183,7 @@ search paths and exit-node flags. Stop for any unexpected route, grant or
 device change. Apply only that reviewed plan. Read back the native settings
 and repeat the plan to check for drift.
 
-Repeat direct checks and run the [macOS client check](../../specs/20261115-185603-adguard-tailnet-dns/quickstart.md#dns-cutover-and-user-acceptance)
+Repeat direct checks and run the [macOS client check](../runbooks/feature-validation/adguard-tailnet-dns-validation.md#dns-cutover-and-user-acceptance)
 with both server arguments, `--mode client` and a new receipt. Record actual
 exit-node coverage. Check private HTTPS from a connected client while each
 proxy moves. Keep the other proxy serving and stop after any failed check.

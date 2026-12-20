@@ -1,6 +1,6 @@
 # Tasks for scanning cached workload images
 
-**Design** [Spec](spec.md) · [Plan](plan.md) · [Research](research.md) · [Data model](data-model.md) · [Contracts](contracts/harbor.md) · [Quickstart](quickstart.md)
+**Design** [Spec](spec.md) · [Plan](plan.md) · [Research](research.md) · [Data model](data-model.md) · [Contracts](contracts/harbor.md) · [Quickstart](../../openwiki/runbooks/feature-validation/scan-workload-caches-validation.md)
 
 The upstream guide defines first-pull caching and project routing. [Harbor Configure Proxy Cache](https://goharbor.io/docs/main/administration/configure-proxy-cache/)
 
@@ -17,7 +17,7 @@ The [PostgreSQL cutover PR #2272](https://github.com/Stuhlmuller/homelab/pull/22
 
 Source implementation is authorized in draft while Harbor recovers. Keep merge, deployment and
 live verification deferred. Resume T001 when the storage owner restores the normal Harbor sources
-and the live recovery checks in [quickstart.md](quickstart.md) pass.
+and the live recovery checks in [quickstart.md](../../openwiki/runbooks/feature-validation/scan-workload-caches-validation.md) pass.
 
 Draft PR #2295 contains the Harbor prerequisites and protected evidence gate.
 The Homepage route and its pull Secret are staged in a separate child PR.
@@ -31,7 +31,8 @@ Harbor and Homepage focused checks passed.
 
 ## Phase 1 · Setup
 
-- [ ] T001 Verify the restored Harbor configuration, healthy Core, Registry, Jobservice and Trivy, successful normal PostSync and authenticated API access. Follow recovery in [quickstart.md](quickstart.md) and confirm the live sources match `IaC/homelab/us-west-2/apps/harbor/stack.hcl`. Begin merge, deployment and live verification after recovery.
+- [ ] T001 Verify the restored Harbor configuration, healthy Core, Registry, Jobservice and Trivy, successful normal PostSync and authenticated API access.
+  Follow recovery in [quickstart.md](../../openwiki/runbooks/feature-validation/scan-workload-caches-validation.md) and confirm the live sources match `IaC/homelab/us-west-2/apps/harbor/stack.hcl`. Begin merge, deployment and live verification after recovery.
 - [ ] T002 Inventory eligible workload images with `scripts/harbor-image-inventory.py` and the owning files under `clusters/homelab/`. Include rendered defaults, init containers, hooks and generated Pods. Record owner, approved upstream digest, project, credential, activation state and rollback reference. Check bootstrap dependency chains and coordinate generated-image changes with issue #1837.
 
 ## Phase 2 · Foundations
@@ -47,10 +48,10 @@ Harbor and Homepage focused checks passed.
 
 **Independent test** An authorized metadata lookup returns 404 before rollout. The new Ready Pod pulls through its project identity, Harbor stores the digest, and Trivy reports success for the platform manifest that ran.
 
-- [ ] T006 [P] [US1] Select the pilot using `scripts/config/harbor-homepage-images.json` and [quickstart.md](quickstart.md). Prefer the current approved Homepage digest if eligible and uncached. For a cached digest, select another approved stateless workload with an authorized metadata 404. Record the pilot owner and rollback digest.
+- [ ] T006 [P] [US1] Select the pilot using `scripts/config/harbor-homepage-images.json` and [quickstart.md](../../openwiki/runbooks/feature-validation/scan-workload-caches-validation.md). Prefer the current approved Homepage digest if eligible and uncached. For a cached digest, select another approved stateless workload with an authorized metadata 404. Record the pilot owner and rollback digest.
 - [ ] T007 [US1] Prepare a separate pilot PR using `clusters/homelab/apps/homepage/deployment.yaml` and `clusters/homelab/apps/homepage/kustomization.yaml`, or the selected workload's equivalents. Keep the approved digest, point to the matching project, and declare its namespace-scoped ExternalSecret and Pod pull-secret reference. Verify rendered init and
   main container routes and credential selection. Prepare a separate GitOps-managed negative pull fixture using a valid robot against a different private proxy project and an already cached reference.
-- [X] T008 [P] [US1] Document manual read-only pilot acceptance, Harbor cache absence, authenticated pull evidence, platform digest correlation, and Trivy report verification in `specs/20261202-192813-scan-workload-caches/quickstart.md`. Do not add a workflow dispatch or make findings a deployment gate.
+- [X] T008 [P] [US1] Document manual read-only pilot acceptance, Harbor cache absence, authenticated pull evidence, platform digest correlation, and Trivy report verification in `openwiki/runbooks/feature-validation/scan-workload-caches-validation.md`. Do not add a workflow dispatch or make findings a deployment gate.
 
 ## Phase 4 · US2 · Reassess retained images (P1)
 
@@ -76,10 +77,10 @@ Harbor and Homepage focused checks passed.
 - [ ] T014 Update `openwiki/guides/harbor-image-mirroring.md` and `openwiki/operations/harbor-oci.md` with the cache routes, retention, daily schedule, monitoring and GitOps rollback. Include each affected doc update with its owning change.
 - [ ] T015 Run `scripts/ci/static-checks.sh` and `scripts/ci/offline-checks.sh --harbor` in the Nix shell, render the workloads and plan the affected SSM unit. Deliver the prerequisites through protected PRs and verify the deployed Harbor revision using `scripts/verify-gitops.py`. Confirm proxy permissions, scanner settings, schedule readback and fresh
   five-project exporter metrics before the pilot rollout.
-- [ ] T016 Run the cross-project denial fixture and remove it through its declared path after collecting the kubelet failure, as specified in [quickstart.md](quickstart.md). Have the T008 producer record authorized cache absence immediately before the pilot merge and verify the deployed revision before and after acceptance with `scripts/verify-gitops.py`.
+- [ ] T016 Run the cross-project denial fixture and remove it through its declared path after collecting the kubelet failure, as specified in [quickstart.md](../../openwiki/runbooks/feature-validation/scan-workload-caches-validation.md). Have the T008 producer record authorized cache absence immediately before the pilot merge and verify the deployed revision before and after acceptance with `scripts/verify-gitops.py`.
   Bind the Ready Pod and authenticated pull to the cached digest and completed platform Trivy report. Publish the producer artifact and verify its provenance before opening fleet PRs.
-- [ ] T017 [P] Observe the next native daily run through [quickstart.md](quickstart.md). Use the read-only execution and task query to match the scheduled execution ID, timestamps, artifact ID and successful task to the new Trivy report UUID for the retained pilot platform digest. Verify the Pod UID and deployment revision are unchanged.
-- [ ] T018 [P] Compare fresh Prometheus and Grafana series with Harbor report totals for all three proxy projects via [quickstart.md](quickstart.md) and `clusters/homelab/apps/grafana/dashboards/security-overview.json`. Record incomplete coverage and successful collection timing against the existing freshness window.
+- [ ] T017 [P] Observe the next native daily run through [quickstart.md](../../openwiki/runbooks/feature-validation/scan-workload-caches-validation.md). Use the read-only execution and task query to match the scheduled execution ID, timestamps, artifact ID and successful task to the new Trivy report UUID for the retained pilot platform digest. Verify the Pod UID and deployment revision are unchanged.
+- [ ] T018 [P] Compare fresh Prometheus and Grafana series with Harbor report totals for all three proxy projects via [quickstart.md](../../openwiki/runbooks/feature-validation/scan-workload-caches-validation.md) and `clusters/homelab/apps/grafana/dashboards/security-overview.json`. Record incomplete coverage and successful collection timing against the existing freshness window.
 - [ ] T019 Migrate the remaining eligible workload owners under `clusters/homelab/` in protected GitOps batches after T016 passes the fleet check. Update the actual Pod producers and their managed pull secrets. Validate each batch against `scripts/ci/harbor-images-check.py` and its owning render checks. Preserve shutdowns and recovery paths, and use the documented GitOps rollback if a batch fails.
 - [ ] T020 Reconcile final rendered and live inventory with the eligibility list using `scripts/harbor-image-inventory.py`. Record release revisions, coverage and outcomes from T016–T019 in the repository's task record. Recheck the fleet state and complete functional acceptance only when each story's evidence is present.
 

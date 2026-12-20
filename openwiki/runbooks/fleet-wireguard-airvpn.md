@@ -1,8 +1,15 @@
+---
+type: runbook
+title: "WireGuard and AirVPN on family Apple devices"
+description: "WireGuard and AirVPN on family Apple devices in the homelab."
+tags: [homelab, operations]
+---
+
 # WireGuard and AirVPN on family Apple devices
 
-The [catalog entry](profiles/airvpn-catalog.json) declares the official WireGuard
+The [catalog entry](../../clusters/homelab/apps/fleet/profiles/airvpn-catalog.json) declares the official WireGuard
 downloads for macOS and iPhone/iPad and a Mac installation-reporting policy.
-The [operator](../../../../scripts/fleet-airvpn-setup.py) builds an Apple VPN
+The [operator](../../scripts/fleet-airvpn-setup.py) builds an Apple VPN
 profile in memory from a privately supplied AirVPN WireGuard `.conf` file.
 The configuration is required before a VPN can be provisioned.
 

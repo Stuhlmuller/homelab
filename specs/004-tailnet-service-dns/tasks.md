@@ -1,10 +1,10 @@
 # Tasks: Private Tailnet Service DNS
 
 Historical task record: its 27-name public-retirement scope is superseded by
-the [26-name app subdomain cutover](../005-retire-public-app-dns/quickstart.md).
+the [26-name app subdomain cutover](../../openwiki/runbooks/feature-validation/retire-public-app-dns-validation.md).
 The completed checkboxes below describe the original resolver delivery.
 
-**Input**: [spec.md](spec.md), [plan.md](plan.md), [research.md](research.md), [data-model.md](data-model.md), [contracts](contracts/), and [quickstart.md](quickstart.md)
+**Input**: [spec.md](spec.md), [plan.md](plan.md), [research.md](research.md), [data-model.md](data-model.md), [contracts](contracts/), and [quickstart.md](../../openwiki/runbooks/feature-validation/tailnet-service-dns-validation.md)
 
 **Scope boundary**: Implement and deploy the resolver, verify its assigned tailnet IPv4 and direct DNS path, then pause for the owner to add that IP as the restricted
 `stinkyboi.com` nameserver. Retain record-scope constraints and read-only public-retirement preparation; no supported write procedure is offered.
@@ -94,14 +94,14 @@ routes. Normal OS lookup acceptance waits for the owner's nameserver setting.
 
 ## Phase 6: Polish, delivery, and owner handoff
 
-- [X] T026 [P] Explain architecture, DNS query behavior, on-demand tailnet-path health check, proxy recovery, restricted nameserver setting, exit-node option, record-retirement gates, cache wait, and fail-closed rollback in `clusters/homelab/platform/tailnet-dns/README.md`, `openwiki/guides/networking-tailnet-ingress.md`, and `clusters/homelab/apps/traefik/CUTOVER.md`.
+- [X] T026 [P] Explain architecture, DNS query behavior, on-demand tailnet-path health check, proxy recovery, restricted nameserver setting, exit-node option, record-retirement gates, cache wait, and fail-closed rollback in `clusters/homelab/platform/tailnet-dns/README.md`, `openwiki/guides/networking-tailnet-ingress.md`, and `openwiki/runbooks/traefik-cutover.md`.
 - [X] T027 Refresh the affected platform inventory/topology and validation notes through the repository's native OpenWiki update path for `openwiki/workloads/inventory.md`, `openwiki/architecture/cluster-topology.md`, and `openwiki/operations/validation-gates.md`; keep generated page provenance intact.
 - [X] T028 Run `python3 -I scripts/ci/tailnet-dns-test.py`, `python3 -I scripts/ci/tailnet-dns-check-test.py`,
   `python3 -I scripts/ci/tailscale-private-dns-test.py`, Helm render, Kustomize build, the Nix flake/offline/static gates, affected Terragrunt formatting/saved plan, and live pre-apply validation from
-  `specs/004-tailnet-service-dns/quickstart.md`; record any unavailable gate before live changes.
+  `openwiki/runbooks/feature-validation/tailnet-service-dns-validation.md`; record any unavailable gate before live changes.
 - [X] T029 After the T007 Harbor receipt and T028 gates, merge the reviewed Application/Traefik/tooling PR into `main`, then apply `IaC/stacks/tailnet-dns/stack.hcl` through the declared Terragrunt/Argo path and inspect Application, Deployment, Pod, and Service status read-only.
 - [X] T030 From an authorized client, verify the fixed DNS proxy identity, direct UDP/TCP queries and the
-  UDP/TCP, 27-name, apex mail, unrelated-public, and HTTPS checks in `specs/004-tailnet-service-dns/quickstart.md` against the actual online Service/peer IPv4. Record the verified address
+  UDP/TCP, 27-name, apex mail, unrelated-public, and HTTPS checks in `openwiki/runbooks/feature-validation/tailnet-service-dns-validation.md` against the actual online Service/peer IPv4. Record the verified address
   and peer identity in private rollout evidence, not as invented static values. The initial 27-name registration and offline mutation checks establish handoff evidence; observe later live
   change convergence on the first actual reviewed name change.
 - [X] T031 Give the owner the verified IPv4 and restricted `stinkyboi.com` nameserver instruction from `openwiki/guides/networking-tailnet-ingress.md`, then pause before any DNS policy
@@ -112,7 +112,7 @@ T028–T030 receipt: [image publication](https://github.com/Stuhlmuller/homelab/
 [targeted production apply](https://github.com/Stuhlmuller/homelab/actions/runs/39168123702), and
 [handoff checker fix](https://github.com/Stuhlmuller/homelab/pull/1388).
 The direct checker and representative HTTPS requests passed from the authorized Mac, which is an untagged tailnet member. A separate member-client shell was unavailable; normal OS DNS on another client remains a post-handoff cutover check. The local Nix daemon rejected the trusted-builder cache/key policy for `nix run .#validate`; the PR's required repository and Terragrunt checks passed.
-The owner confirmed the restricted nameserver was added. On 2026-10-18, normal OS A lookups from the untagged Mac returned the private Traefik address for all 27 approved names and a Cordium wildcard child. Public-record retirement remains gated by the [cutover contract](contracts/cutover.md).
+The owner confirmed the restricted nameserver was added. On 2026-10-18, normal OS A lookups from the untagged Mac returned the private Traefik address for all 27 approved names and a Cordium wildcard child. Public-record retirement remains gated by the [cutover contract](../../openwiki/runbooks/feature-validation/tailnet-service-dns-cutover.md).
 
 ## Dependencies and execution order
 

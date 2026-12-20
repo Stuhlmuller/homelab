@@ -1,7 +1,7 @@
 # Research: Private Tailnet Service DNS
 
 Historical public-cutover assumption: retiring all 27 names is superseded by
-the [26-name app subdomain cutover](../005-retire-public-app-dns/quickstart.md).
+the [26-name app subdomain cutover](../../openwiki/runbooks/feature-validation/retire-public-app-dns-validation.md).
 The 27-name private resolver findings remain.
 
 ## Decision: One stateless Kubernetes-aware DNS server
@@ -65,7 +65,7 @@ specifically wants to perform at the handoff.
 
 Public A/AAAA/CNAME retirement follows, never precedes, the owner's DNS setting and normal-client checks. The current Cloudflare helper already has exact-main guards and per-name readback; extend that
 path for all 27 rather than introducing a second writer. Require live public baseline, old TTL, off-tailnet apex/Cordium impact acceptance, Traefik/Fleet/Harbor/native API/callback checks and post-TTL
-public absence. Existing [cutover runbook](../../clusters/homelab/apps/traefik/CUTOVER.md) distinguishes ingress preflight from DNS acceptance; neither source declarations nor earlier ingress results
+public absence. Existing [cutover runbook](../../openwiki/runbooks/traefik-cutover.md) distinguishes ingress preflight from DNS acceptance; neither source declarations nor earlier ingress results
 prove current live DNS.
 
 ## Remaining runtime evidence gates

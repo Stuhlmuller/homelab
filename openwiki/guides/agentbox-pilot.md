@@ -75,7 +75,7 @@ the temporary admission denial while changing the network owner.
 4. Verify the denial remains effective and the policies have no type-check
    warnings. Require zero pilot Pods, zero inference Pods and zero Pod
    quota usage in both pilot namespaces. Run the
-   [endpoint comparison](../../clusters/homelab/platform/cilium/README.md#final-comparison-and-rollback)
+   [endpoint comparison](../runbooks/cilium.md#final-comparison-and-rollback)
    for active workloads. The earlier pre-install hold check requires an
    empty endpoint inventory and only applies before coexistence.
    Reconcile each stopped template independently. Confirm unchanged
@@ -100,7 +100,7 @@ overlay with Flannel. Do not select it on the steady network.
 #### Historical chained pilot
 
 The original mixed Flannel and Cilium test remains in the
-[disposable cluster trial](../../clusters/homelab/platform/cilium/README.md#agentbox-network-qualification).
+[disposable cluster trial](../runbooks/cilium.md#agentbox-network-qualification).
 During a separately reviewed rollback, keep both workloads paused and
 retain both claims. Use the same prior revision for Multus, its Flannel
 delegate, admission and the matched workload templates. Review the exact

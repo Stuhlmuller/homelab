@@ -267,5 +267,5 @@ snapshot with the writer stopped through code. Git revert alone is not recovery.
    record target outages separately and complete only after convergence.
 
 Implementation must add runnable validation/acceptance commands described in
-[quickstart.md](quickstart.md); names there are planned interfaces until built.
+[quickstart.md](../../openwiki/runbooks/feature-validation/uptime-kuma-validation.md); names there are planned interfaces until built.
 No user-facing approval round is added by this plan.

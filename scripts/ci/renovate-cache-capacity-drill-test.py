@@ -118,7 +118,19 @@ def check_portable_claim_is_unmounted():
                 mounts_portable_claim(item) for item in value.values())
         return isinstance(value, list) and any(mounts_portable_claim(item) for item in value)
 
+    labels = cron["spec"]["jobTemplate"]["spec"]["template"]["metadata"]["labels"]
+    assert labels["app.kubernetes.io/name"] == pod["serviceAccountName"] == "renovate"
+    assert labels["app.kubernetes.io/component"] == "primary"
+    assert labels["app.kubernetes.io/part-of"] == "homelab-automation"
+    assert pod["automountServiceAccountToken"] is False
+    assert pod["securityContext"]["runAsUser"] == 12021
+    runner, = pod["containers"]
+    assert runner["name"] == "renovate"
+    mount, = [m for m in runner["volumeMounts"] if m["name"] == "cache"]
+    assert mount == {"name": "cache", "mountPath": "/cache/renovate"}
+
     storage = render(platform)
+    check_cache_admission(storage)
     assert not mounts_portable_claim(resources + storage)
     classes = {item["metadata"]["name"]: item for item in storage if item["kind"] == "StorageClass"}
     nfs41 = classes["qnap-nfs41-retain"]
@@ -127,6 +139,52 @@ def check_portable_claim_is_unmounted():
     assert nfs41["mountOptions"] == ["nfsvers=4.1", "hard", "local_lock=none"]
     assert not any(item["kind"] == "PersistentVolume" and item["spec"].get("claimRef", {}).get("name")
                    in {"renovate-cache-dedicated", "renovate-cache-nfs41"} for item in storage)
+
+
+def check_cache_admission(storage):
+    kind = "ValidatingAdmissionPolicy"
+    scope = {"matchLabels": {"kubernetes.io/metadata.name": "automation"}}
+    for resource, controller, parent, path in (
+        ("jobs", "cronjob", "CronJob", "object.spec.template.spec.volumes"),
+        ("pods", "job", "Job", "object.spec.volumes"),
+    ):
+        name = f"renovate-cache-{resource}"
+        policy, binding = [
+            next(obj for obj in storage if obj["kind"] == k and obj["metadata"]["name"] == name)
+            for k in (kind, kind + "Binding")
+        ]
+        assert binding["spec"] == {"policyName": name, "validationActions": ["Deny", "Audit"]}
+        assert policy["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"] == "-1"
+        spec = policy["spec"]
+        assert spec["failurePolicy"] == "Fail"
+        rules = [{"apiGroups": ["batch" if resource == "jobs" else ""], "apiVersions": ["v1"],
+                  "operations": ["CREATE"], "resources": [resource]}]
+        if resource == "pods":
+            rules.append({"apiGroups": [""], "apiVersions": ["v1"], "operations": ["UPDATE"],
+                          "resources": ["pods/ephemeralcontainers"]})
+        assert spec["matchConstraints"] == {"namespaceSelector": scope, "resourceRules": rules}
+        condition, = spec["matchConditions"]
+        assert " ".join(condition["expression"].split()) == (
+            f"has({path}) && {path}.exists(v, has(v.persistentVolumeClaim) && "
+            "v.persistentVolumeClaim.claimName == 'renovate-cache-nfs41')")
+        origin, *checks = [v["expression"] for v in spec["validations"]]
+        assert f"request.userInfo.username == 'system:serviceaccount:kube-system:{controller}-controller'" in origin
+        assert f"o.kind == '{parent}'" in origin and "o.controller" in origin
+        assert "matches('^renovate-[0-9]+$')" in origin
+        if resource == "jobs":
+            assert "o.name == 'renovate'" in origin
+            assert "object.spec.parallelism == 1 && object.spec.completions == 1" in checks[0]
+        else:
+            assert "request.operation == 'CREATE'" in origin
+            assert "object.metadata.labels['batch.kubernetes.io/controller-uid'] == o.uid" in origin
+            assert "object.metadata.labels['batch.kubernetes.io/job-name'] == o.name" in origin
+            identity, mount = checks
+            for check in ("serviceAccountName == 'renovate'", "!object.spec.automountServiceAccountToken",
+                          "runAsUser == 12021", "size(object.spec.containers) == 1",
+                          "size(object.spec.initContainers) == 0", "size(object.spec.ephemeralContainers) == 0"):
+                assert check in identity
+            assert "v.name == 'cache'" in mount and "m.mountPath == '/cache/renovate'" in mount
+            assert "!has(m.subPath) && !has(m.subPathExpr)" in mount
 
 
 check_portable_claim_is_unmounted()

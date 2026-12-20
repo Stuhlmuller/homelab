@@ -1,3 +1,10 @@
+---
+type: runbook
+title: "Google Workspace login on Fleet-managed Macs"
+description: "Google Workspace login on Fleet-managed Macs in the homelab."
+tags: [homelab, operations]
+---
+
 # Google Workspace login on Fleet-managed Macs
 
 ## Desired behavior and current state
@@ -9,7 +16,7 @@ existing local accounts and recovery access must remain usable.
 
 This route is **not deployed or accepted**. The repository operator below owns
 private profile rendering, Fleet delivery and installation of the pinned vendor
-package. The non-secret [preferences](google-login-preferences.json) are source
+package. The non-secret [preferences](../../clusters/homelab/apps/fleet/google-login-preferences.json) are source
 data, not an installable profile; they omit `clientID` and `clientSecret`.
 Server health and
 Fleet profile delivery do not establish Google login readiness. Microsoft
@@ -38,7 +45,7 @@ profile to automate account linking or Secure Token grants.
 
 ## Profile and installer requirements
 
-The [installer catalog](google-login-installer.json) pins stable XCreds 5.9.1,
+The [installer catalog](../../clusters/homelab/apps/fleet/google-login-installer.json) pins stable XCreds 5.9.1,
 build 9157, its vendor URL, SHA-256 and Apple Developer ID Installer identity.
 The operator copies the verified bytes into a private directory and requires
 macOS signature and notarization acceptance before activation. Fleet Free's
