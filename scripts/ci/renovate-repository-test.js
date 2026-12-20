@@ -178,7 +178,13 @@ test('limits Harbor package lookup overrides to the reviewed build and cluster i
     matchFileNames,
     matchPackageNames: [source],
     overridePackageName: `harbor.stinkyboi.com/${target}`,
-  }))));
+  })), {
+    matchManagers: ['kubernetes'],
+    matchDatasources: ['docker'],
+    matchFileNames: ['clusters/homelab/apps/bulldozer/deployment.yaml'],
+    matchPackageNames: ['palantirtechnologies/bulldozer'],
+    overridePackageName: 'harbor.stinkyboi.com/proxy-dockerhub/palantirtechnologies/bulldozer',
+  }));
 });
 
 test('every SHA-pinned action includes same-line version metadata', () => {

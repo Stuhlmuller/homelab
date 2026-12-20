@@ -148,10 +148,11 @@ test('each OCI Helm reference updates and re-extracts with the native manager', 
   assert.ok(charts > 0);
 }));
 
-test('only the Bulldozer base owns the staged image version and digest', async () => {
+test('only the Bulldozer base owns the staged image version and digest', async () => fixture(async () => {
   const owner = 'clusters/homelab/apps/bulldozer/deployment.yaml';
   const staged = 'clusters/homelab/apps/bulldozer-staged/kustomization.yaml';
-  const active = await extractPackageFile('kubernetes', await fs.readFile(owner, 'utf8'), owner, config.kubernetes);
+  const content = await fs.readFile(owner, 'utf8');
+  const active = await extractPackageFile('kubernetes', content, owner, config.kubernetes);
   const overlay = await extractPackageFile('kustomize', await fs.readFile(staged, 'utf8'), staged, {});
   const images = active.deps.filter((dependency) => dependency.datasource === 'docker');
   assert.equal(images.length, 1);
@@ -164,11 +165,18 @@ test('only the Bulldozer base owns the staged image version and digest', async (
   const original = await policy({ ...base, manager: 'kubernetes', packageFile: owner });
   assert.equal(original.enabled, true);
   assert.equal(original.pinDigests, true);
+  assert.equal(original.packageName, rewrite.depName);
+  const other = await policy({ ...base, manager: 'kubernetes', packageFile: 'clusters/other/deployment.yaml' });
+  assert.equal(other.packageName, base.packageName);
+  const newDigest = 'sha256:' + 'd'.repeat(64);
+  const updated = await doAutoReplace({ ...active, ...original, depIndex: active.deps.indexOf(base),
+    newValue: base.currentValue, newDigest }, content, false);
+  assert.equal(updated, content.replace(base.currentDigest, newDigest));
   const excluded = await policy({ ...rewrite, manager: 'kustomize', packageFile: staged });
   assert.equal(excluded.enabled, false);
   const unrelated = await policy({ ...rewrite, manager: 'kustomize', packageFile: 'clusters/other/kustomization.yaml' });
   assert.equal(unrelated.enabled, true);
-});
+}));
 
 test('only the Multus base owns the staged image version and digest', async () => {
   const owner = 'clusters/homelab/platform/multus/multus.yaml';
@@ -554,4 +562,43 @@ test('all build base images resolve in Harbor without rewriting their source nam
     }
   }
   assert.equal(count, 9);
+}));
+
+test('each enabled native Docker lookup in the tracked tree stays on Harbor', async () => fixture(async () => {
+  const { execFileSync } = await import('node:child_process');
+  const { config: policyConfig } = await import('./renovate-image-ownership.mjs');
+  const { getManagerList } = await moduleAt('modules/manager/index.js');
+  const { getManagerConfig } = await moduleAt('config/index.js');
+  const { getMatchingFiles } = await moduleAt('workers/repository/extract/file-match.js');
+  const { getRegistryRepository } = await moduleAt('modules/datasource/docker/common.js');
+  const tracked = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' }).split('\0').filter(Boolean);
+  const covered = new Set();
+  GlobalConfig.set({ platform: 'github', localDir: process.cwd() });
+  for (const manager of getManagerList()) {
+    if (!managerProperty(manager, 'supportedDatasources')?.includes('docker')) continue;
+    if (policyConfig.enabledManagers?.length && !policyConfig.enabledManagers.includes(manager)) continue;
+    const settings = getManagerConfig(policyConfig, manager);
+    if (settings.enabled === false) continue;
+    for (const packageFile of getMatchingFiles(settings, tracked)) {
+      assert.ok(managerProperty(manager, 'extractPackageFile'), 'Review aggregate extraction for ' + manager);
+      const content = await fs.readFile(packageFile, 'utf8');
+      const extracted = await extractPackageFile(manager, content, packageFile, settings);
+      for (const dep of extracted?.deps ?? []) {
+        if (dep.datasource !== 'docker' || dep.skipReason || policyConfig.ignoreDeps?.includes(dep.depName)) continue;
+        const rule = await applyPackageRules({ ...settings, ...dep, packageFile });
+        if (rule.enabled === false) continue;
+        const lookup = rule.packageName ?? rule.depName;
+        for (const registry of rule.registryUrls?.length ? rule.registryUrls : ['https://index.docker.io']) {
+          const route = getRegistryRepository(lookup, registry);
+          const port = { 'proxy-ghcr': ':5443', 'proxy-quay': ':5445' }[route.dockerRepository.split('/')[0]] ?? '';
+          assert.equal(route.registryHost, 'https://harbor.stinkyboi.com' + port,
+            [manager, packageFile, dep.depName, route.registryHost].join(' '));
+        }
+        covered.add(manager);
+      }
+    }
+  }
+  for (const manager of ['kubernetes', 'helm-values', 'dockerfile', 'kustomize']) {
+    assert.ok(covered.has(manager), 'missing image inventory for ' + manager);
+  }
 }));
