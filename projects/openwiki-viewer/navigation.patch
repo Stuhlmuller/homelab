@@ -79,9 +79,22 @@
 - * Whether a node survives the active search text and type filter.
 - */
 -const passesFilter = (n) => matchesFilter(n, filterQ, filterType);
-@@ -150 +137,0 @@
+@@ -141,5 +129,4 @@
+-    $("#sidebar").innerHTML = head + body;
+-    $("#sidebar")
+-        .querySelectorAll(".nav-item")
+-        .forEach((b) => b.addEventListener("click", () => {
+-        const id = b.dataset.id;
++    const sidebar = $("#sidebar");
++    sidebar.innerHTML = head + body;
++    sidebar.onclick = (event) => {
++        const id = event.target.closest(".nav-item")?.dataset.id;
+@@ -148 +135 @@
+-    }));
++    };
+@@ -150 +136,0 @@
 -    refreshSidebarFilter();
-@@ -163,17 +149,0 @@
+@@ -163,17 +148,0 @@
 -    });
 -}
 -/**
@@ -99,15 +112,15 @@
 -        .forEach((g) => {
 -        const anyVisible = [...g.querySelectorAll(".nav-item")].some((b) => !b.classList.contains("hidden"));
 -        g.classList.toggle("hidden", !anyVisible);
-@@ -202,2 +171,0 @@
+@@ -202,2 +170,0 @@
 -        if (isLinkDimmed(l))
 -            return hexA(edgeColor(), 0.05);
-@@ -208 +176 @@
+@@ -208 +175 @@
 -        .linkDirectionalParticles((l) => isLinkDimmed(l) ? 0 : highlightLinks.has(l) ? 4 : 2)
 +        .linkDirectionalParticles((l) => highlightLinks.has(l) ? 4 : 2)
-@@ -242 +209,0 @@
+@@ -242 +208,0 @@
 -    const dim = !passesFilter(n);
-@@ -246,12 +213,8 @@
+@@ -246,12 +212,8 @@
 -    const base = dim ? 0.12 : 1;
 -    // Glow halo (skipped when dimmed so filtered-out nodes recede).
 -    if (!dim) {
@@ -128,13 +141,13 @@
 +    ctx.beginPath();
 +    ctx.arc(n.x, n.y, gr, 0, 2 * Math.PI);
 +    ctx.fill();
-@@ -259 +222 @@
+@@ -259 +221 @@
 -    ctx.globalAlpha = base;
 +    ctx.globalAlpha = 1;
-@@ -281 +244 @@
+@@ -281 +243 @@
 -        ctx.globalAlpha = dim ? 0.25 : 1;
 +        ctx.globalAlpha = 1;
-@@ -289,8 +251,0 @@
+@@ -289,8 +250,0 @@
 -}
 -/**
 - * Whether a link should recede because the active filter excludes an endpoint.
@@ -143,16 +156,16 @@
 -    if (!filterQ && !filterType)
 -        return false;
 -    return !passesFilter(l.source) || !passesFilter(l.target);
-@@ -332 +287 @@
+@@ -332 +286 @@
 -function selectNode(id) {
 +function selectNode(id, fragment = "") {
-@@ -336 +291 @@
+@@ -336 +290 @@
 -    renderReader(id);
 +    renderReader(id, fragment);
-@@ -341 +296 @@
+@@ -341 +295 @@
 -function renderReader(id) {
 +function renderReader(id, fragment = "") {
-@@ -377,0 +333,7 @@
+@@ -377,0 +332,7 @@
 +    if (fragment) {
 +        const body = $("#detail .md");
 +        const explicitAnchor = Array.from(body.querySelectorAll("a[id], a[name]"))
@@ -160,10 +173,10 @@
 +        const target = explicitAnchor ?? findHeading(body.querySelectorAll("h1, h2, h3, h4, h5, h6"), fragment);
 +        target?.scrollIntoView();
 +    }
-@@ -388 +350 @@
+@@ -388 +349 @@
 - * Turn in-page markdown links that resolve to a node into in-app navigation.
 + * Open exported wiki pages in the reader and link other repository files to GitHub.
-@@ -391,8 +353,3 @@
+@@ -391,8 +352,3 @@
 -    const dir = node.id.includes("/")
 -        ? node.id.slice(0, node.id.lastIndexOf("/"))
 -        : "";
@@ -175,7 +188,7 @@
 +    $("#detail").querySelectorAll(".md a").forEach((anchor) => {
 +        const target = readerLink(node.id, anchor.getAttribute("href") ?? "");
 +        if (!target)
-@@ -400,7 +357,6 @@
+@@ -400,7 +356,6 @@
 -        const clean = href.split("#")[0];
 -        const target = normalize(dir, clean).replace(/\.md$/, "");
 -        if (byId(target)) {

@@ -126,14 +126,13 @@ function buildSidebar() {
             `</div>`);
     })
         .join("");
-    $("#sidebar").innerHTML = head + body;
-    $("#sidebar")
-        .querySelectorAll(".nav-item")
-        .forEach((b) => b.addEventListener("click", () => {
-        const id = b.dataset.id;
+    const sidebar = $("#sidebar");
+    sidebar.innerHTML = head + body;
+    sidebar.onclick = (event) => {
+        const id = event.target.closest(".nav-item")?.dataset.id;
         if (id)
             selectNode(id);
-    }));
+    };
     refreshSidebarActive();
 }
 /**
