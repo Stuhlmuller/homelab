@@ -13,7 +13,7 @@ volumes remain mounted read-only for the offline archive. No Discord, LiteLLM,
 history, identity, jobs or tools move into the
 new agent. The [specification](../../specs/003-replace-openclaw-enterprise/spec.md),
 [task order](../../specs/003-replace-openclaw-enterprise/tasks.md), and
-[validation guide](../../specs/003-replace-openclaw-enterprise/quickstart.md)
+[validation guide](../runbooks/feature-validation/replace-openclaw-enterprise-validation.md)
 define acceptance; this page owns operator stop and recovery decisions.
 
 ## Release identity and private evidence
@@ -275,7 +275,7 @@ commands and expected outcomes enter the repository only with the tested
 retirement, maintenance and operations helpers; never substitute ad hoc live
 `kubectl` or `talosctl` mutations.
 
-Local verification follows the [validation guide](../../specs/003-replace-openclaw-enterprise/quickstart.md).
+Local verification follows the [validation guide](../runbooks/feature-validation/replace-openclaw-enterprise-validation.md).
 The protected Terragrunt registration path is documented in [CI/CD](ci-cd.md),
 and direct Talos/etcd recovery in [control-plane maintenance](talos-control-plane-maintenance.md)
 and [etcd backup](talos-etcd-backup.md).

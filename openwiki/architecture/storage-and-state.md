@@ -73,7 +73,7 @@ published and retrieved through the versioned application-backup path, an
 isolated restore matches every key/value/TTL, and a supported destination
 transfer is verified. The current Istio policy admits only Immich clients, so
 Valkey peer replication or `MIGRATE` needs a narrowly reviewed temporary
-identity allowance. See the [Immich runbook](../../clusters/homelab/apps/immich/README.md#valkey-placement-and-queue-preservation).
+identity allowance. See the [Immich runbook](../runbooks/immich.md#valkey-placement-and-queue-preservation).
 An inactive NFS writer guard is staged separately under `immich-valkey`; it
 requires an exact hard NFSv4.1 `/data` mount, a private UID/GID 65534 subtree,
 native RDB and complete RESP-based AOF validation, and a persistent marker that
@@ -293,7 +293,7 @@ The dumps and active claims share the QNAP failure domain. Off-NAS coverage
 and a completed isolated restore drill remain unverified. The
 [Fleet credential references](../guides/secrets-aws-ssm.md#secret-reference-matrix)
 covers credential ownership.
-When the [AirVPN operator](../../clusters/homelab/apps/fleet/WIREGUARD-AIRVPN.md)
+When the [AirVPN operator](../runbooks/fleet-wireguard-airvpn.md)
 is used, Fleet command data and backups can also contain client VPN keys.
 Removing a device profile does not erase historical backups or revoke the
 AirVPN key; protect those backups as credential-bearing data.
@@ -652,7 +652,7 @@ SQLite. The source stays read-only. Active WAL snapshots still use SQLite on
 the source. The initial PostSync and 05:22
 Pacific daily jobs join the shared exclusive-batch component; the daily slot
 starts seven minutes after Bazarr's 30-minute 04:45 backup window. This is source intent; the
-[runbook](../../clusters/homelab/apps/cleanuparr/README.md) defines live acceptance
+[runbook](../runbooks/cleanuparr.md) defines live acceptance
 and recovery. A shared media mount/hardlink migration remains separate work.
 
 The retained [QNAP config claim](../../clusters/homelab/apps/cleanuparr/config-pvc.yaml)
@@ -696,7 +696,7 @@ one exclusive batch slot per large host with backups. The
 [activation check](../../scripts/ci/descheduler-release-check.py) reserves
 the largest exclusive request and limit per host and room for one incoming
 Pod on each eligible destination, including the small worker.
-The [portable profile](../../clusters/homelab/apps/descheduler/README.md)
+The [portable profile](../runbooks/descheduler.md)
 requires explicit enrollment and verifies the live claim UID, QNAP NFS
 server, shared access mode and absence of volume node affinity at activation.
 Keep active database writers and node-bound consumers unenrolled.
@@ -1533,7 +1533,7 @@ PostgreSQL and Redis serve inbound clients without initiating egress.
 
 ## Home Assistant state
 
-[Home Assistant](../../clusters/homelab/apps/home-assistant/README.md) uses a
+[Home Assistant](../runbooks/home-assistant.md) uses a
 retained local claim on `zimaboard-0` for configuration, credentials, and the
 SQLite recorder. The documented backup and recovery path uses Home Assistant
 archives downloaded and stored off the node.
@@ -1559,7 +1559,7 @@ stay intact through restore, rollback and acceptance.
 
 ## Immich
 
-[Immich](../../clusters/homelab/apps/immich/README.md) stores media on the retained
+[Immich](../runbooks/immich.md) stores media on the retained
 QNAP claim and keeps PostgreSQL on a separate retained local volume on `acer`.
 The [retained QNAP claims](../../clusters/homelab/apps/immich/storage.yaml)
 include the original NFSv3 rehearsal target and the unused NFSv4.1 writer
@@ -1567,7 +1567,7 @@ target. Before cutover, verify the actual guest-mapped permissions, restore a
 verified dump with the deployed PostgreSQL and VectorChord versions, check
 the media catalog, and fence the database writer. After the QNAP database
 accepts writes, preserve them before rolling back.
-[PostgreSQL NFSv4.1 qualification](../../clusters/homelab/apps/immich/README.md#stage-and-qualify-the-nfsv41-postgresql-target).
+[PostgreSQL NFSv4.1 qualification](../runbooks/immich.md#stage-and-qualify-the-nfsv41-postgresql-target).
 Immich backups use [exclusive batch placement](cluster-topology.md#workload-scheduling)
 on the three nodes with at least 6 GiB allocatable memory. The database
 stays on its existing volume. Each backup Pod makes up to five authenticated
@@ -1584,7 +1584,7 @@ before the claim becomes a runtime data path.
 
 ## Sure
 
-[Sure](../../clusters/homelab/apps/sure/README.md) pauses Rails and Sidekiq
+[Sure](../runbooks/sure.md) pauses Rails and Sidekiq
 during worker maintenance. Keep PostgreSQL, Redis and the nightly Job
 running. Follow the linked resume checks before restoring web access.
 Sure retains dedicated NFS claims

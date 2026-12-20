@@ -227,4 +227,4 @@ samples. Production source tracking and eligibility checks stay unchanged.
 The replay still uses verified Harbor content, Image Updater, exact signed
 commit checks and Argo CD. Missing samples block SC-004 completion, not recovery
 safety testing; neither mocks nor a successful recovery drill replace release
-acceptance. See [validation order](../quickstart.md#acceptance-order-and-release-samples).
+acceptance. See [validation order](../../../openwiki/runbooks/feature-validation/chainguard-image-automation-validation.md#acceptance-order-and-release-samples).

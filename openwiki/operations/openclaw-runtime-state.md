@@ -61,7 +61,7 @@ resuming the reader does not resume the legacy gateway or backup writer.
 
 ## Staged Cilium isolation
 
-The [legacy volume-job overlay](../../clusters/homelab/apps/openclaw-cilium-offline/README.md)
+The [legacy volume-job overlay](../runbooks/openclaw-cilium-offline.md)
 stages tokenless service accounts and Cilium ingress and egress denies for the
 reader and runtime backup. The reader streams through Kubernetes exec and the
 CI runner handles S3. Both Pods use mounted volumes for data access. The

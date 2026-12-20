@@ -79,7 +79,7 @@
           "version": "repo-lines-v1:sha256:3f7f4515b26dcea4fdb5e62514cdf90c6272a9908e579cd045daf76bb12dc0ec:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjViMTU3NTE2MmUzYWExMDgyMTAyZDQ3ZjNhZDIyZDJhZGJjNzBiOWRmYmFlMGEwYWExNTBmYTU1NzJjMzI2ODkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU0YjIwYjA1NzRkMWQ4ODY3MzJjZTViY2E2ZTFjNmI1MzNkZDIyNjQzZWMxNjgxNWUxODE1ZjA1M2ViNGNmMzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc1NDc5NmIwZGM5OThkZWRkMjgxNWEzZDgwNTY3ZTM0ODAxNGVjN2FmMWIwMDgyNWYwMWM0OTI5MzQ5ZWMxODIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRjMWQ1YTQ2MmM5MThmNzcwYjRkNjA4YWJkYzFjNTI0MzU0YTNlZmIxYmU5NDUxMmUwMzY2YTNlMzA0OTM5M2UifQ"
         },
         {
-          "resource": "repo://clusters/homelab/apps/traefik/CUTOVER.md",
+          "resource": "repo://openwiki/runbooks/traefik-cutover.md",
           "version": "repo-file-v1:sha256:9162eeaa4c209ec37f7a6b38ef6b74eac620680f33b910b6ed61b054765b4997"
         },
         {
@@ -101,7 +101,7 @@
           "version": "repo-file-v1:sha256:bee0f1fea45b62b3f31e65d0fe76381b952d4b511fdbca62ed1ba2ce4a525f83"
         },
         {
-          "resource": "repo://clusters/homelab/apps/policy-bot/README.md",
+          "resource": "repo://openwiki/runbooks/policy-bot.md",
           "version": "repo-file-v1:sha256:093b66be8d9c1b7cb1aea7e43d4d1eb039d952c2eac8727e1d3f32051e10b58c"
         },
         {
@@ -241,7 +241,7 @@
       "statement": "Fleet's Apple baseline operator remains host-scoped and retains Fleet as Mac MDM. Fleet-only Company Portal/Platform SSO is retired; console SAML is separate from owner conversion, which is currently blocked by the federated target domain.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/fleet/FREE-ENTRA.md",
+          "resource": "repo://openwiki/runbooks/fleet-free-entra.md",
           "version": "repo-file-v1:sha256:666cac04c8a446019f22c1244e8d5dcc7a86f28aa36fe1f63b725aa6e6165b65"
         },
         {

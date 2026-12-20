@@ -147,7 +147,7 @@ is outside the active Kagent Kustomization. The [database chart](../../clusters/
 omits the CronJob by default and renders it suspended when enabled. It creates no running backup, claim, credential or policy change
 until a later reviewed GitOps activation. Keep the existing database Pod intact.
 
-The [native producer](../../clusters/homelab/apps/kagent/backup/README.md) stages a
+The [native producer](../runbooks/kagent-backup.md) stages a
 03:15 America/Los_Angeles daily capture with `concurrencyPolicy: Forbid`, a
 15-minute deadline, no retry and the same required host anti-affinity as other
 exclusive batch Jobs. The chart accepts one runtime `image.ref` for PostgreSQL.
@@ -426,7 +426,7 @@ Only the publisher holds GitHub credentials. It runs in `automation`, polls GitH
 15 minutes and sends individual public conflict hunks to the agent. The shared
 UI can query the agent. Publication is initiated by the publisher's own scan
 of open homelab PRs. See the [resolver contract and supported
-conflicts](../../projects/kagent-pr-resolver/README.md).
+conflicts](../runbooks/kagent-pr-resolver-project.md).
 
 Before enabling the publisher, apply the reviewed shared SSM parameters using
 the [private saved-plan procedure](ci-cd.md). From a clean checkout at the

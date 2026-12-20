@@ -4,7 +4,7 @@
 
 **Input**: [plan](plan.md), [specification](spec.md), [research](research.md),
 [data model](data-model.md), [contracts](contracts/image-automation.md),
-[inventory](migration-inventory.md), and [validation guide](quickstart.md).
+[inventory](migration-inventory.md), and [validation guide](../../openwiki/runbooks/feature-validation/chainguard-image-automation-validation.md).
 
 **Scope**: Implementation backlog only; generating this file performs no
 implementation, merge, permission change or deployment. Existing merge holds
@@ -32,7 +32,7 @@ start unchecked; successful research is not implementation acceptance.
 live state. Reuse the existing Nix/toolchain and Spec Kit structure.
 
 - [X] T001 [P] Record the implementation baseline and actual validation results
-  in `specs/002-chainguard-image-automation/quickstart.md`: preserve existing
+  in [validation guide]: preserve existing
   feature work, select a `codex/` implementation branch, run the Spec Kit smoke
   check and repository static gate, and record unavailable checks explicitly.
 - [X] T002 [P] Refresh drift-sensitive controller/chart pins, source access,
@@ -139,7 +139,7 @@ unchanged cycles create no duplicate retained release or workload commit.
 - [ ] T015 [US1] Validate and deliver the import-only slice through the existing
   reviewed Harbor/CI paths; record sanitized run IDs, source/destination/child
   digests, complete pulls, failure cases, two unchanged cycles and measured
-  six-hour target in `specs/002-chainguard-image-automation/quickstart.md`.
+  six-hour target in `openwiki/runbooks/feature-validation/chainguard-image-automation-validation.md`.
   Verify retained current/previous artifacts and zero workload changes.
 
 **Checkpoint / MVP**: US1 is useful independently. Imports and verification
@@ -340,14 +340,14 @@ failed scope/checks or a stale base produce no main write.
   through reviewed `clusters/homelab/apps/argocd-image-updater/values.yaml` and
   enrollment. Verify controller readiness, exact Harbor/target selection,
   trusted checks, observer/recovery wiring and credential boundaries; record
-  activation evidence in `specs/002-chainguard-image-automation/quickstart.md`.
+  activation evidence in `openwiki/runbooks/feature-validation/chainguard-image-automation-validation.md`.
   This activation checkpoint does not wait for a fresh upstream build or
   major-version sample. Release acceptance belongs to T042; recovery drills may
   start after this checkpoint independently of that sample availability.
 - [ ] T042 [US3] Select and fully verify real Chainguard sample digests for a
   stable-major pair and a same-version rebuild pair; record exact source refs,
   versions, required platforms, access proof, receipts and canary functional
-  recipe in `specs/002-chainguard-image-automation/quickstart.md`. Use the
+  recipe in [validation guide]. Use the
   Python pilot only where suitable; choose a separate isolated canary from
   T005's accessible candidates for the major case, without production data.
   Declare exact replay samples/targets through the existing canary lane in
@@ -423,7 +423,7 @@ automatic restore and no interruption to unrelated apps.
   keep the updater disabled until dependencies recover, and include commands and
   expected evidence without ad hoc live mutations.
 - [ ] T049 [US4] Prove observer/recovery readiness before T041 in
-  `specs/002-chainguard-image-automation/quickstart.md`: run the focused tests
+  [validation guide]: run the focused tests
   and declare the isolated canary/failure lane through
   `.github/workflows/image-automation.yml` and checked-in enrollment. Verify
   journal persistence, safe revert construction, unsafe no-revert/no-restore,
@@ -434,7 +434,7 @@ automatic restore and no interruption to unrelated apps.
   unknown and failed-recovery drills. Record measured <=30-minute safe recovery,
   <=5-minute pause/alert, two-cycle failed-digest rejection,
   restart/denied-write behavior and unaffected-app progress in
-  `specs/002-chainguard-image-automation/quickstart.md`. Prove an existing
+  [validation guide]. Prove an existing
   failed journal blocks routine updates while its safe rollback/control writes
   succeed. Do not count mocks as live acceptance or mutate production data for a
   drill.
@@ -452,7 +452,7 @@ no new feature work or speculative infrastructure.
   and run the quickstart's full static/render, focused automation and relevant
   Terragrunt/OpenTofu checks; verify no secrets, restricted public copies,
   unauthorized bot writes or competing update owners, and record actual results
-  in `specs/002-chainguard-image-automation/quickstart.md`.
+  in `openwiki/runbooks/feature-validation/chainguard-image-automation-validation.md`.
 - [X] T052 Replace retirement guidance in
   `openwiki/guides/argocd-image-updater.md` and
   `clusters/homelab/apps/argocd-image-updater/README.md`; document the accepted
@@ -465,7 +465,7 @@ no new feature work or speculative infrastructure.
   separate completed rollout evidence from remaining exceptions, and document
   source access, secret ownership, companion governance and bootstrap limits.
 - [ ] T054 Audit all FR-001–FR-017 and SC-001–SC-007 against evidence in
-  `specs/002-chainguard-image-automation/quickstart.md` and the final
+  [validation guide] and the final
   `specs/002-chainguard-image-automation/migration-inventory.md`; require every
   compatible accessible consumer migrated, all exceptions actionable, current
   and previous known-good images pullable, and cold-bootstrap recovery rehearsed
@@ -567,3 +567,5 @@ setup/foundation 8 and final acceptance 4. Shared-file dependencies, conditional
 fallback, operation-specific gates and independent release/recovery acceptance
 are explicit. Pre/post task
 hooks are absent because `.specify/extensions.yml` is not configured.
+
+[validation guide]: ../../openwiki/runbooks/feature-validation/chainguard-image-automation-validation.md

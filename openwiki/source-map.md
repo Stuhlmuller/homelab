@@ -15,7 +15,7 @@ sources:
   - id: openwiki-source-efd15335758af38c6e6af9ab
     resource: repo://clusters/homelab/apps/deluge/daemon-status.py
   - id: openwiki-source-58caddf8069d72479935ea1e
-    resource: repo://clusters/homelab/apps/fleet/FREE-ENTRA.md
+    resource: repo://openwiki/runbooks/fleet-free-entra.md
   - id: openwiki-source-4b551d11e16fb851a8676ce2
     resource: repo://clusters/homelab/apps/openclaw-enterprise-operator/journal.yaml
   - id: openwiki-source-0937bc5dca6b0bf79ccdb46a
@@ -118,7 +118,7 @@ desired state.
 | `openwiki/guides/argocd-bootstrap.md` | [Argo CD Bootstrap](runbooks/argocd-bootstrap.md) |
 | `openwiki/guides/argocd-app-onboarding.md` | [Argo CD App Onboarding](runbooks/argocd-app-onboarding.md) |
 | `openwiki/guides/agentbox-kata.md`, `scripts/agentbox-kata-check.py`, and `clusters/homelab/platform/agentbox-kata/` | [Dormant AgentBox Kata pilot](runbooks/agentbox-kata.md), [inspection and acceptance gates](operations/validation-gates.md#agentbox-kata-pilot) |
-| `scripts/cilium-evacuate-worker.py` and `clusters/homelab/platform/cilium/README.md` | [Local first-worker readiness and protected evacuation](operations/validation-gates.md), [network topology](architecture/cluster-topology.md) |
+| `scripts/cilium-evacuate-worker.py` and `openwiki/runbooks/cilium.md` | [Local first-worker readiness and protected evacuation](operations/validation-gates.md), [network topology](architecture/cluster-topology.md) |
 | `openwiki/guides/image-automation.md` | [Image Automation](runbooks/image-automation.md) |
 | `openwiki/guides/ci-cd.md` | [CI/CD](runbooks/ci-cd.md) |
 | `.github/actions/setup-ci/action.yml` and `scripts/ci/offline-validation.sh` | [CI tooling and offline validation](operations/validation-gates.md) |
@@ -129,7 +129,7 @@ desired state.
 | `scripts/ci/tailnet-dns-test.py` | [DNS declaration checks](operations/validation-gates.md#tailnet-dns-resolver-handoff) |
 | `scripts/tailscale-private-dns.sh` | [Guarded later public address retirement](runbooks/tailnet-ingress.md#cutover-utilities) |
 | `IaC/terragrunt-catalog/modules/tailscale-access/` and `scripts/config/tailscale-policy.json` | [Tailscale tailnet DNS, settings, contacts, policy, and scoped CI key ownership](architecture/secrets-and-identity.md#tailscale-provider-foundation) |
-| `clusters/homelab/apps/traefik/CUTOVER.md` | [Ordered DNS, Mac, callback and CI acceptance](runbooks/tailnet-ingress.md#cutover-utilities) |
+| `openwiki/runbooks/traefik-cutover.md` | [Ordered DNS, Mac, callback and CI acceptance](runbooks/tailnet-ingress.md#cutover-utilities) |
 | `scripts/talos-harbor-mirrors.py` | [Private node registry path](operations/harbor-oci.md#private-node-registry-foundation) |
 | `.github/workflows/harbor-native-chainguard-receipt.yml` and `scripts/ci/harbor-native-chainguard-receipt.py` | [Native Chainguard receipt](operations/harbor-oci.md), [validation gates](operations/validation-gates.md#harbor-oci-rollout) |
 | `clusters/homelab/apps/prometheus/harbor-scan-health-prometheusrules.yaml` and `scripts/ci/harbor-scan-health-check.py` | [Harbor scan observability](operations/harbor-oci.md#scan-observability), [validation gates](operations/validation-gates.md#harbor-oci-rollout) |
@@ -139,7 +139,7 @@ desired state.
 | `openwiki/examples/octelium/homelab-services.yaml`, `scripts/openclaw-enterprise-access.py`, and `scripts/ci/openclaw-enterprise-access-test.py` | [Former Octelium Enterprise console and redirect](runbooks/octelium.md#openclaw-enterprise-access-staging), [private native routes](runbooks/tailnet-ingress.md#route-boundaries) |
 | `scripts/octelium-entra-oidc.sh` | [Immutable Entra identity bindings](architecture/secrets-and-identity.md) |
 | `IaC/terragrunt-catalog/modules/entra-owner-mail/` | [Retired owner-mail PATCH](architecture/secrets-and-identity.md) |
-| `clusters/homelab/apps/fleet/FREE-ENTRA.md` | [Retired Platform SSO boundary and historical identity evidence](architecture/secrets-and-identity.md#fleet-free-identity-boundaries) |
+| `openwiki/runbooks/fleet-free-entra.md` | [Retired Platform SSO boundary and historical identity evidence](architecture/secrets-and-identity.md#fleet-free-identity-boundaries) |
 | `openwiki/guides/rollback-argocd-apps.md` | [Argo CD App Rollback](runbooks/rollback.md) |
 | `openwiki/guides/runtime-isolation.md` | [Runtime Isolation](runbooks/runtime-isolation.md) |
 | `openwiki/guides/secrets-aws-ssm.md` | [AWS SSM Secret References](runbooks/secrets-aws-ssm.md) |

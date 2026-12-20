@@ -1,7 +1,7 @@
 # Tasks: Centralize State Encryption
 
 **Input**: [spec.md](spec.md) , [plan.md](plan.md) , [research.md](research.md) , [data-model.md](data-model.md) ,
-[quickstart.md](quickstart.md)
+[quickstart.md](../../openwiki/runbooks/feature-validation/centralize-state-encryption-validation.md)
 
 **Prerequisites**: Custom requirements review passed 16/16; built-in checklist 16/16. Execute analysis in a separate
 turn before implementation.
@@ -80,7 +80,7 @@ intermediate duplicate policy configuration.
   plaintext fail-closed behavior and source rollback, including newly covered units after first ciphertext write.
   Preserve managed wiki/control artifacts because lifecycle tools/CLI are unavailable, and record that limitation
   without claiming a wiki update or live migration.
-- [x] T011 Run the relevant commands from `specs/20261118-050111-centralize-state-encryption/quickstart.md` :
+- [x] T011 Run the relevant commands from `openwiki/runbooks/feature-validation/centralize-state-encryption-validation.md` :
   Nix-pinned versions, HCL/Tofu formatting, focused encryption and stack regressions, stack generation, HCL
   validation, static checks and conftest policies; record revision-bound outcomes and exact unavailable checks in
   `checkpoint.md` , with no unrelated repeated testing after passing.

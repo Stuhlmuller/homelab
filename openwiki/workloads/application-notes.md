@@ -53,7 +53,7 @@ other rules and callback routes are unchanged. Roll back through Git by
 reverting the identity commit, which restores the prior Deployment and policy
 set together. After rollout, verify both callback routes and a fresh signed
 delivery using the existing [Policy Bot callback gate](../guides/networking-tailnet-ingress.md#policy-bot-webhook-callback).
-[Runtime image ownership](../../clusters/homelab/apps/policy-bot/README.md)
+[Runtime image ownership](../runbooks/policy-bot.md)
 uses Argo CD Image Updater with direct Helm parameter writes. Verify the
 private UI, webhook delivery and policy check after each change.
 
@@ -80,7 +80,7 @@ Application carries the retained Cloudflare callback hostnames and Mastodon
 federation routes. Update `homelab.rst.io/cloudflared-config-revision` on the
 shared connector Deployment when changing its mounted hostname map so both
 replicas load the new configuration. See the
-[shared tunnel manifests](../../clusters/homelab/apps/public-tunnel/README.md).
+[shared tunnel manifests](../runbooks/public-tunnel.md).
 
 Persistent state, migration, backup, and restore behavior belong in each
 workload README and [Storage And State](../architecture/storage-and-state.md). Secret values stay
@@ -89,7 +89,7 @@ tracked in [Secrets And Identity](../architecture/secrets-and-identity.md).
 
 ## Compass dashboard
 
-The Compass Application deploys [Homepage](../../clusters/homelab/apps/homepage/README.md)
+The Compass Application deploys [Homepage](../runbooks/homepage.md)
 from the `apps/homepage` Helm chart. Compare the live Deployment and Application
 image summary with the runtime `image.ref` parameter on the Compass Application.
 The [Deployment template](../../clusters/homelab/apps/homepage/templates/deployment.yaml)
@@ -255,7 +255,7 @@ Jellyfin remains deliberately disabled (`Enable=FALSE`) until the operator
 requests otherwise; its connection and playback remain pending.
 
 Generated or adopted upstream resources must still have one declared owner.
-Keep package capture and bootstrap commands in the workload README, and keep
+Keep package capture and bootstrap commands in the workload runbook in OpenWiki, and keep
 steady-state resources under Argo CD wherever the upstream lifecycle permits.
 
 ## OpenClaw
@@ -318,7 +318,7 @@ verify the request under Cilium audit. UDP 1900 alone does not establish a
 working SSDP route from a pod to the LAN. Verify that route and its required
 scope before granting multicast.
 
-Check the [frontend over a port-forward](../../clusters/homelab/apps/home-assistant/README.md)
+Check the [frontend over a port-forward](../runbooks/home-assistant.md)
 before and after an identity change. For configured instances, keep a fresh
 native backup and its emergency kit off-node and verify recorder history.
 Before onboarding, confirm the setup screen and incomplete steps remain intact

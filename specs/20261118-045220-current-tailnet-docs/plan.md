@@ -40,4 +40,4 @@ Both pre-research and post-design checks pass: desired state and live infrastruc
 
 ## Verification
 
-Follow [validation guide](quickstart.md). Success requires only current enrollment prerequisites in authored documentation, no dangling links to removed guides/sections, coherent current setup prose, passing available wiki/format checks, and no executable or runtime changes.
+Follow [validation guide](../../openwiki/runbooks/feature-validation/current-tailnet-docs-validation.md). Success requires only current enrollment prerequisites in authored documentation, no dangling links to removed guides/sections, coherent current setup prose, passing available wiki/format checks, and no executable or runtime changes.

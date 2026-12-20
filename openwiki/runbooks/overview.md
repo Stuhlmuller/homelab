@@ -9,7 +9,9 @@ tags: ["runbooks", "onboarding", "operations"]
 
 Start here to find the right operating procedure. The
 [full guides and runbooks](../guides/index.md) provide detailed steps,
-prerequisites, and recovery procedures.
+prerequisites, and recovery procedures. Find workload and project procedures in
+[component runbooks](component-runbooks.md), and release checks in
+[feature validation and cutover guides](feature-validation/index.md).
 
 ## Onboarding Path
 

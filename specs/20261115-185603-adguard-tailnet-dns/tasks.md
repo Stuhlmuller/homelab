@@ -2,7 +2,7 @@
 
 **Input**: [spec.md](spec.md), [plan.md](plan.md), [research.md](research.md),
 [data-model.md](data-model.md), [contract](contracts/dns-and-admin.md),
-[quickstart](quickstart.md). Custom review 24/24; built-in checklist 16/16.
+[quickstart](../../openwiki/runbooks/feature-validation/adguard-tailnet-dns-validation.md). Custom review 24/24; built-in checklist 16/16.
 
 Tests below are required by FR-013/017/019 and the reviewed plan, including
 negative cases for consequential cutover guards. New behavioral fixtures precede
@@ -72,7 +72,7 @@ US3/US4 and live direct acceptance are complete.
   policies and plan SHA-256, re-reading guarded state immediately before exact saved-plan apply, preserving native state locks and verifying actual policy after apply.
 - [X] T018 [US2] Extend `scripts/ci/adguard-check-test.py` with real-system-resolver adapter fixtures, cache treatment and OS/client-version/exit-node metadata; reject direct-query
   receipts presented as client acceptance and missing/unsupported exit-node evidence.
-- [X] T019 [US2] Add client acceptance mode to `scripts/adguard-check.py` and document its actual CLI in `specs/20261115-185603-adguard-tailnet-dns/quickstart.md`; support required
+- [X] T019 [US2] Add client acceptance mode to `scripts/adguard-check.py` and document its actual CLI in `openwiki/runbooks/feature-validation/adguard-tailnet-dns-validation.md`; support required
   fresh blocked/permitted samples, private-name inventory and MagicDNS, with conditional existing-exit-node coverage and no synthetic pass for unavailable access.
 - [X] T020 [US2] Add DNS cutover expectation fixtures under `IaC/terragrunt-catalog/modules/tailscale-access/` for one observed AdGuard global nameserver, override enabled and
   exit-node use while preserving full split DNS/MagicDNS/search paths; do not put a placeholder address into active `main.tf` before T037.

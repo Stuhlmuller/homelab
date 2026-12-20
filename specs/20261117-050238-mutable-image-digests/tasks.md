@@ -106,7 +106,7 @@ Documented transitions preserve one owner and distinguish readiness from updates
 ## Phase 6: Cross-cutting validation and delivery evidence
 
 - [x] T016 Wire focused checks into `scripts/ci/offline-checks.sh` and `scripts/ci/offline-static-checks.sh` as appropriate and update `openwiki/architecture/gitops-flow.md` plus affected validation/source-map notes; explain the explicit opt-in exception to historical committed-digest ownership without weakening unenrolled image policy.
-- [x] T017 Run the applicable formatting, native HCL/provider, CR/Helm/Kustomize, legacy image-automation, actionlint, wiki and Spec Kit checks listed in `specs/20261117-050238-mutable-image-digests/quickstart.md`; save exact results and unavailable-check reasons in `specs/20261117-050238-mutable-image-digests/checkpoint.md` and reconcile the quickstart with actual commands.
+- [x] T017 Run the applicable formatting, native HCL/provider, CR/Helm/Kustomize, legacy image-automation, actionlint, wiki and Spec Kit checks listed in `openwiki/runbooks/feature-validation/mutable-image-digests-validation.md`; save exact results and unavailable-check reasons in `specs/20261117-050238-mutable-image-digests/checkpoint.md` and reconcile the quickstart with actual commands.
 - [ ] T018 Deliver through protected PR checks/merge and declared registration paths, recording PR/head,
   actual deployment evidence or blockers in `specs/20261117-050238-mutable-image-digests/checkpoint.md`;
   verify idle-controller health if activated, keep actual workload A-to-B acceptance pending until an

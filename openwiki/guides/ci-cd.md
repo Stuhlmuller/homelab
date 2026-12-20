@@ -503,7 +503,7 @@ reconciliation.
 
 ### Dedicated CI API ProxyGroup
 
-The [standalone chart](../../clusters/homelab/apps/tailscale/ci-api-proxy/README.md)
+The [standalone chart](../runbooks/tailscale-ci-api-proxy.md)
 registers an authenticated `homelab-ci-api` ProxyGroup and ProxyClass. The
 default render is empty. Argo CD holds the enable flag and image digest at
 runtime. Kuma monitors the native StatefulSet
@@ -840,4 +840,4 @@ do not skip Harbor, widen computed fields, or mutate state without a verified
 repository-owned repair.
 The separately reviewed owner-mail operator plan later applied, but the old
 SMTP alias remains reserved; see the
-[migration outcome](../../clusters/homelab/apps/fleet/FREE-ENTRA.md#owner-address-migration-alias-release-blocked).
+[migration outcome](../runbooks/fleet-free-entra.md#owner-address-migration-alias-release-blocked).

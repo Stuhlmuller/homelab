@@ -27,6 +27,8 @@ Generated indexes: [root](index.md), [apps](apps/index.md),
 ## Documentation
 
 - [Full guides and runbooks](guides/index.md)
+- [Component runbooks](runbooks/component-runbooks.md)
+- [Feature validation and cutover guides](runbooks/feature-validation/index.md)
 - [Operational evidence](evidence/index.md)
 - [Active and completed execution plans](exec-plans/index.md)
 

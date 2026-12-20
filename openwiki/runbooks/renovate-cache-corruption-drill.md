@@ -1,3 +1,10 @@
+---
+type: runbook
+title: "Dedicated Renovate package-cache corruption drill"
+description: "Dedicated Renovate package-cache corruption drill in the homelab."
+tags: [homelab, operations]
+---
+
 # Dedicated Renovate package-cache corruption drill
 
 `cache-corruption-drill.yaml` is staged outside the Renovate Kustomization. It

@@ -253,8 +253,8 @@ declared for rollback.
 - If the claim is full or unavailable, confirm the bound claim and actual
   backing filesystem before reconciling storage and resuming. A larger
   PVC request alone cannot make space available. The staged
-  [capacity](../../clusters/homelab/apps/renovate/cache-capacity-drill.md) and
-  [corruption drills](../../clusters/homelab/apps/renovate/cache-corruption-drill.md)
+  [capacity](../runbooks/renovate-cache-capacity-drill.md) and
+  [corruption drills](../runbooks/renovate-cache-corruption-drill.md)
   are for the dedicated QNAP claim. The active local filesystem is outside
   their scope.
 - To roll back the local-cache placement, suspend and drain, restore the former

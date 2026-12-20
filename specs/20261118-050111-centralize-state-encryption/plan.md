@@ -113,7 +113,7 @@ internal generation behavior.
 
 ## Verification and Rollback
 
-Follow [quickstart](quickstart.md) . Generated KMS HCL must validate without duplicate blocks; genuine KMS decrypt
+Follow [quickstart](../../openwiki/runbooks/feature-validation/centralize-state-encryption-validation.md) . Generated KMS HCL must validate without duplicate blocks; genuine KMS decrypt
 requires established authenticated planning and cannot be proven by PBKDF2. Compare backend render identities against
 pre-change fixtures. Before live encrypted writes, source and tool pin can be reverted together. After activation, the
 metadata alias preserves compatibility for the eleven previously protected modules. Newly protected units must retain

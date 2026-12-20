@@ -278,8 +278,8 @@ authority and evidence through functional acceptance.
 3. Before nontrivial code with a relevant upstream or peer implementation,
    search the pinned XERJ reference corpus and inspect the cited source. See
    [reference coding](openwiki/guides/xerj-reference-coding.md).
-4. Run the change-specific validation gates in `README.md` and
-   `openwiki/guides/validation-runbook.md`.
+4. Run the change-specific validation gates in the
+   [OpenWiki validation runbook](openwiki/guides/validation-runbook.md).
 5. Make the smallest well-architected change that solves the request across
    supported use cases. Follow the root-cause workflow when an issue surfaces.
 6. Update affected knowledge-base notes under `openwiki/` when the
@@ -364,8 +364,10 @@ workflow as unverified until it runs.
   to roll it back.
 - Prefer diagrams and short explanations for architecture changes, but keep the
   source of truth in code.
-- Add and update documentation in `openwiki/` in the same PR as the source
-  change. Link to the relevant source files and add new pages to wiki navigation.
+- Add and update guides, runbooks, and validation procedures in `openwiki/`
+  in the same PR as the source change. Link to relevant source files and add new
+  pages to wiki navigation. Use source-tree READMEs and feature quickstarts as
+  links to the canonical wiki pages.
 
 ## Infrastructure-as-code conventions
 

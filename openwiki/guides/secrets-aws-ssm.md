@@ -94,7 +94,7 @@ JSON file and replaces the placeholder from clean, signed, current `main`.
 The same operator renders the device profile privately and sends it through
 Fleet to the exact local Mac. Rotation requires reapplying that profile on each
 configured Mac; SSM updates do not automatically refresh device profiles.
-See the [Google login runbook](../../clusters/homelab/apps/fleet/GOOGLE-LOGIN.md).
+See the [Google login runbook](../runbooks/fleet-google-login.md).
 
 The [aws-ssm ClusterSecretStore manifest](../../clusters/homelab/apps/external-secrets/cluster-secret-store.yaml)
 defines eligible namespaces. It includes the active `public-tunnel` and
@@ -583,7 +583,7 @@ dedicated Entra app and password while preserving the four parameters in place.
 The shared Cloudflare connector reads the two `/homelab/public-tunnel/`
 parameters through External Secrets. A fresh install creates the write-only
 slots and supplies the matching tunnel credential and ID separately. See the
-[connector runbook](../../clusters/homelab/apps/public-tunnel/README.md). The
+[connector runbook](../runbooks/public-tunnel.md). The
 old `/homelab/octelium/` slots are retained for separate credential retirement.
 
 The tailnet resolver reads the approved Traefik Service and requires no DNS
@@ -593,7 +593,7 @@ records for the 26 approved non-apex app subdomains after the owner tailnet DNS
 handoff and client acceptance. The public apex, mail and certificate validation
 records, Cloudflare zone, four legacy callback/CI/carrier names, unrelated
 names, and other record types remain. API responses and token values stay out
-of public logs. Follow the [current 26-name cutover](../../specs/005-retire-public-app-dns/quickstart.md)
+of public logs. Follow the [current 26-name cutover](../runbooks/feature-validation/retire-public-app-dns-validation.md)
 from a clean reviewed `main` checkout.
 
 The cert-manager Cloudflare value should be a scoped API token with permission

@@ -1,3 +1,10 @@
+---
+type: runbook
+title: "Fleet Free and Microsoft Entra for family devices"
+description: "Fleet Free and Microsoft Entra for family devices in the homelab."
+tags: [homelab, operations]
+---
+
 # Fleet Free and Microsoft Entra for family devices
 
 This setup uses the existing Entra tenant, Fleet Free and Apple's configuration
@@ -79,7 +86,7 @@ Fleet Desktop requests reachable without an interactive Octelium login.
 Administrative requests still require Fleet authentication; SAML delegates the
 authorized user's login to Entra. Preserve existing tenant MFA. Do not block
 the entire `/api/*/fleet/*` prefix: device and administrative APIs share it.
-See the [ingress contract](README.md#public-access-and-authentication) and
+See the [ingress contract](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/fleet/README.md#public-access-and-authentication) and
 [Fleet's endpoint guidance](https://fleetdm.com/guides/what-api-endpoints-to-expose-to-the-public-internet).
 
 ## Profiles and actual enforcement
@@ -88,10 +95,10 @@ These files are the source of truth:
 
 | Profile | Settings requested from Apple |
 | --- | --- |
-| [Host-scoped Mac baseline](profiles/macos-security-baseline-host.mobileconfig) | Password required, at least 8 characters, non-simple; maximum 5 minutes idle before screen lock; password required immediately after lock. No scheduled expiration, history requirement, forced next-login password change, or failed-attempt threshold is configured. |
-| [Host-scoped iPhone/iPad baseline](profiles/ios-passcode-baseline.mobileconfig) | Passcode required, at least 6 characters, non-simple; numeric passcodes allowed; maximum 5 minutes idle before lock; passcode required immediately. No scheduled expiration, passcode history, or failed-attempt erase threshold is configured. |
-| [Retired global Mac baseline](profiles/macos-security-baseline.mobileconfig) | Removal reference only. The operator permits deleting its global catalog assignment, not uploading it again. |
-| [Retired Mac Platform SSO](profiles/macos-entra-platform-sso.mobileconfig) | Removal reference only. Fleet must not upload or assign it because Company Portal registration requires licensed Intune MDM enrollment. |
+| [Host-scoped Mac baseline](../../clusters/homelab/apps/fleet/profiles/macos-security-baseline-host.mobileconfig) | Password required, at least 8 characters, non-simple; maximum 5 minutes idle before screen lock; password required immediately after lock. No scheduled expiration, history requirement, forced next-login password change, or failed-attempt threshold is configured. |
+| [Host-scoped iPhone/iPad baseline](../../clusters/homelab/apps/fleet/profiles/ios-passcode-baseline.mobileconfig) | Passcode required, at least 6 characters, non-simple; numeric passcodes allowed; maximum 5 minutes idle before lock; passcode required immediately. No scheduled expiration, passcode history, or failed-attempt erase threshold is configured. |
+| [Retired global Mac baseline](../../clusters/homelab/apps/fleet/profiles/macos-security-baseline.mobileconfig) | Removal reference only. The operator permits deleting its global catalog assignment, not uploading it again. |
+| [Retired Mac Platform SSO](../../clusters/homelab/apps/fleet/profiles/macos-entra-platform-sso.mobileconfig) | Removal reference only. Fleet must not upload or assign it because Company Portal registration requires licensed Intune MDM enrollment. |
 
 Both baselines use `com.apple.mobiledevice.passwordpolicy`. Apple applies the
 most restrictive combination when other passcode profiles exist. The Mac
@@ -235,7 +242,7 @@ passcode fields as reporting evidence and the physical passcode/lock test.
 Do not assume a managed-profile UI status will appear.
 Missing/stale inventory or unexecuted queries remain untested. Vulnerability-feed
 scanning remains disabled under the existing resource decision in the
-[main runbook](README.md); enabling inventory does not enable those scans.
+[main runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/fleet/README.md); enabling inventory does not enable those scans.
 
 Record **passed**, **failed**, and **untested** separately for each device:
 
@@ -267,7 +274,7 @@ and console-SAML acceptance checks.
 ## Repository operator workflow
 
 Use reviewed, signed, merged `main` and the existing operator's Azure CLI, AWS
-and Kubernetes access. The [Entra provider identities](../../../../openwiki/guides/entra-terraform-provider.md)
+and Kubernetes access. The [Entra provider identities](../guides/entra-terraform-provider.md)
 use free GitHub OIDC for CI reads and owned-application changes. User creation,
 claims-policy changes and administrator assignments remain focused operator
 Terraform operations: CI has no corresponding tenant-wide write grants. Run
