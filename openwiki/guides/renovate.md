@@ -122,7 +122,7 @@ unavailable and report them separately.
 
 Check the homelab repository's own finish result, lookup warnings and
 proposed branches. An `external-host-error` means the repository was skipped.
-Verify both Harbor paths below before counting image discovery. Keep writes
+Verify all three Harbor paths below before counting image discovery. Keep writes
 paused until the [handoff checks](../exec-plans/active/renovate-in-cluster.md)
 pass. To roll back, revert the repository host rule and its tests together.
 Leave the network policy intact.
@@ -133,11 +133,19 @@ The [hourly policy](../../clusters/homelab/apps/renovate/egress-policy.yaml)
 allows HTTPS to `api.github.com`, `github.com` and
 `release-assets.githubusercontent.com`. GitHub redirects release attachment
 lookups to the last host, including requests for detached signatures.
-The grant covers that hostname on TCP 443. It cannot restrict individual
-repositories or files. Only the primary runner matches the selector.
+The same primary identity can reach
+[Sigstore trust metadata](https://github.com/sigstore/root-signing)
+at `tuf-repo-cdn.sigstore.dev` on TCP 443. The grants do not restrict
+individual files. Other runners do not match the selector.
+
+Renovate groups the tools in `.github/actions/setup-ci/mise.toml` so mise
+can refresh the shared lock in one invocation. Verify the proposed change
+includes the matching lock update and no signature or checksum errors.
+If verification fails, keep the lock intact and investigate the affected
+release. Do not disable trust checks.
 
 After a change, verify a scheduled release attachment lookup completes.
-Check the GitHub API, both Harbor registry listeners and an expected Cilium
+Check the GitHub API, all three Harbor registry ports and an expected Cilium
 denial for direct GHCR access from the primary identity. Use the CronJob's
 Harbor host alias when testing. Keep signed redirect URLs private. If the
 scope is wrong, revert the hostname grant and its exact policy assertion
@@ -181,13 +189,19 @@ run the native repository round trip. Verify the next scheduled Job no
 longer requests those synthetic tags and still resolves real dependencies.
 
 The hourly runner selects the project reader from the HTTPS origin.
-Docker Hub uses `harbor.stinkyboi.com:443` and GHCR uses
-`harbor.stinkyboi.com:5443`. Both ports on the registry ClusterIP reach the
+Docker Hub uses `harbor.stinkyboi.com:443`, GHCR uses
+`harbor.stinkyboi.com:5443` and Quay uses `harbor.stinkyboi.com:5445`. All three ports on the registry ClusterIP reach the
 same registry-only Traefik listener on 9443 with the same TLS host.
 Harbor uses the request host and port in its [token challenge](https://github.com/goharbor/harbor/blob/0a6bf30d54e779962ad5b862fc67e3e9f6b010d8/src/server/middleware/v2auth/auth.go#L118-L138).
 The GHCR challenge stays on port 5443 for `/service/token`.
 Renovate sends the reader selected by the originating `/v2/` URL.
-The second service port has no public or tailnet ingress route.
+The Quay challenge stays on port 5445. Neither added port has a public or tailnet route.
+For Kubernetes, Helm values and Kustomize inputs under `clusters/homelab`,
+apply image ownership exclusions first. The last two rules route
+`proxy-ghcr` and `proxy-quay` metadata requests to their respective ports. The image
+reference used for pulls keeps its original host and repository. Check the
+next scheduled dry run for authenticated tag and manifest responses and
+confirm that disabled dependencies still have no Renovate updates.
 
 Harbor lists upstream tags before returning each requested page. Cosign's
 large tag set exceeded the default 60 seconds per request. The runner allows
@@ -198,15 +212,18 @@ indicate the client disconnected early. Check the total run against the
 40-minute Job deadline. Revert the timeout rule alone if it exhausts the
 schedule budget. Manifest requests and other repositories keep their defaults.
 
-Before resuming the schedule, sync the Traefik Service and wait for the
-GHCR reader ExternalSecret to report Ready. Verify each project's tag and
+Hold both apps before merge. Drain the active slot, suspend the schedule,
+sync only the Traefik registry Service and verify the endpoints and unchanged
+ingress. Next sync the Quay reader and require both reader ExternalSecrets
+to report Ready. Sync the runner configuration and primary CronJob together,
+then resume the schedule and release the holds after checking for drift. Verify each project's tag and
 manifest challenge in the next full dry run. Harbor can return cached tags
 when its upstream lookup fails. Verify a known GHCR release absent from the
 cache and confirm its digest. Confirm the existing Docker Hub lookups still
 work, and verify that direct upstream requests are denied. See the
 [pinned Harbor tag handler](https://github.com/goharbor/harbor/blob/0a6bf30d54e779962ad5b862fc67e3e9f6b010d8/src/server/middleware/repoproxy/tag.go#L33-L86).
 
-On failure keep the writer disabled. Revert the GHCR lookup overrides,
+On failure keep the writer disabled. Revert the affected project lookup rule,
 reader mount and host rule together by reviewed PR. After the next scheduled
 dry run confirms the Docker Hub path, remove the unused service port.
 Preserve the shared reader and all cache claims. Reverting restores the prior anonymous lookup

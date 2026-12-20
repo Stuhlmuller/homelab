@@ -129,20 +129,33 @@ test('keeps Nix updates reviewed and preserves image ownership', () => {
         matchPackageNames: ['harbor.stinkyboi.com/mirror/ghcr.io/k8snetworkplumbingwg/multus-cni'],
         enabled: false,
       },
-
+      {
+        matchManagers: ['mise'],
+        matchFileNames: ['.github/actions/setup-ci/mise.toml'],
+        groupName: 'CI tools',
+        separateMajorMinor: false,
+      },
     ],
     'preserve automerge outside the exact Image Updater and Nix rules',
   );
 });
 
-test('uses explicit Harbor-only package lookup overrides for the four GHCR inputs', () => {
+test('uses explicit Harbor-only package lookup overrides for GHCR inputs', () => {
   const inputs = [
     ['dockerfile', 'builds/nofx/Dockerfile.backend', 'nofxaios/nofx/nofx-backend'],
     ['dockerfile', 'builds/nofx/Dockerfile.frontend', 'nofxaios/nofx/nofx-frontend'],
     ['kubernetes', 'clusters/homelab/apps/harbor/signing-job.yaml', 'sigstore/cosign/cosign', 'harbor.stinkyboi.com/proxy-ghcr'],
     ['kubernetes', 'clusters/homelab/platform/multus/multus.yaml', 'k8snetworkplumbingwg/multus-cni'],
   ];
-  assert.deepEqual(config.packageRules.filter((rule) => rule.overridePackageName)
+  for (const [canonical, port] of [[config.packageRules.at(-2), 5443], [config.packageRules.at(-1), 5445]]) {
+    assert.deepEqual(canonical.matchManagers, ['kubernetes', 'helm-values', 'kustomize']);
+    assert.deepEqual(canonical.matchDatasources, ['docker']);
+    assert.deepEqual(canonical.matchFileNames, ['clusters/homelab/**/*.yaml', 'clusters/homelab/**/*.yml']);
+    assert.equal(canonical.matchPackageNames.length, 1);
+    assert.equal(canonical.overridePackageName,
+      `{{{replace "^harbor[.]stinkyboi[.]com/" "harbor.stinkyboi.com:${port}/" packageName}}}`);
+  }
+  assert.deepEqual(config.packageRules.slice(0, -2).filter((rule) => rule.overridePackageName)
     .map(({ description: _description, ...rule }) => rule),
   inputs.map(([manager, file, repository, source = 'ghcr.io']) => ({
     matchManagers: [manager],

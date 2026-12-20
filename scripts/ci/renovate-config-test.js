@@ -20,6 +20,10 @@ const ghcrPassword = crypto.randomUUID();
 const ghcrProject = 'harbor.stinkyboi.com/proxy-ghcr';
 const ghcrReader = { username: 'robot$proxy-ghcr+pull', password: ghcrPassword };
 const ghcrConfig = JSON.stringify({ auths: { [ghcrProject]: ghcrReader } });
+const quayPassword = crypto.randomUUID();
+const quayProject = 'harbor.stinkyboi.com/proxy-quay';
+const quayReader = { username: 'robot$proxy-quay+pull', password: quayPassword };
+const quayConfig = JSON.stringify({ auths: { [quayProject]: quayReader } });
 const harborReader = {
   username: harborUsername,
   password: harborPassword,
@@ -59,6 +63,10 @@ function load(options = {}) {
             if (file === '/var/run/secrets/renovate-harbor-ghcr/config.json') {
               if (options.ghcrMissing) throw new Error(`EACCES: ${ghcrPassword}`);
               return options.ghcrConfig ?? ghcrConfig;
+            }
+            if (file === '/var/run/secrets/renovate-harbor-quay/config.json') {
+              if (options.quayMissing) throw new Error(`EACCES: ${quayPassword}`);
+              return options.quayConfig ?? quayConfig;
             }
             if (file === '/var/run/secrets/renovate/issuer-id') return issuer;
             if (file === '/var/run/secrets/renovate/private-key') return key;
@@ -133,7 +141,7 @@ test('mints a signed installation token and preserves the current global policy'
   assert.equal(resolved.cachePrivatePackages, true);
 });
 
-test('limits both Harbor readers to their Docker API origins and keeps them out of the policy helper', async () => {
+test('limits all three Harbor readers to their Docker API origins and keeps them out of the policy helper', async () => {
   const { config, calls, reads, cacheWrites } = load();
   const policy = config.renovatePolicy('redacted');
   assert.equal(policy.token, 'redacted');
@@ -155,17 +163,24 @@ test('limits both Harbor readers to their Docker API origins and keeps them out 
     password: ghcrPassword,
   }, {
     hostType: 'docker',
+    matchHost: 'https://harbor.stinkyboi.com:5445/v2/',
+    username: 'robot$proxy-quay+pull',
+    password: quayPassword,
+  }, {
+    hostType: 'docker',
     matchHost: 'https://harbor.stinkyboi.com:5443/v2/proxy-ghcr/sigstore/cosign/cosign/tags/list',
     timeout: 210000,
   }]);
   assert.deepEqual(reads, [
     '/var/run/secrets/renovate-harbor/config.json',
     '/var/run/secrets/renovate-harbor-ghcr/config.json',
+    '/var/run/secrets/renovate-harbor-quay/config.json',
     '/var/run/secrets/renovate/issuer-id',
     '/var/run/secrets/renovate/private-key',
   ]);
   assert.ok(!JSON.stringify(calls).includes(harborPassword));
   assert.ok(!JSON.stringify(calls).includes(ghcrPassword));
+  assert.ok(!JSON.stringify(calls).includes(quayPassword));
   assert.ok(!JSON.stringify(calls).includes(harborReader.auth));
 });
 
@@ -224,6 +239,43 @@ test('rejects missing, malformed and mismatched GHCR reader files without exposi
     assert.deepEqual(calls, []);
     assert.deepEqual(reads, ['/var/run/secrets/renovate-harbor/config.json',
       '/var/run/secrets/renovate-harbor-ghcr/config.json']);
+  }
+});
+
+test('mounts a separate typed Quay reader only on the main container', () => {
+  const appSecret = fs.readFileSync(path.join(appDir, 'externalsecret.yaml'), 'utf8');
+  const quaySecret = fs.readFileSync(path.join(appDir, '../../components/harbor-readers/quay/reader.yaml'), 'utf8');
+  const cronjob = fs.readFileSync(path.join(appDir, 'cronjob.yaml'), 'utf8');
+  const [init, main] = cronjob.split('          containers:');
+  assert.doesNotMatch(appSecret, /proxy-quay/);
+  assert.match(quaySecret, /target:\n    name: harbor-proxy-quay-pull\n/);
+  assert.match(quaySecret, /type: kubernetes\.io\/dockerconfigjson\n +data:\n +\.dockerconfigjson:/);
+  assert.match(quaySecret, /secretKey: password\n +remoteRef:\n +key: \/homelab\/harbor\/proxy-quay-pull-password/);
+  assert.doesNotMatch(init, /harbor-quay-reader|mountPath: \/var\/run\/secrets\/renovate/);
+  assert.match(main, /mountPath: \/var\/run\/secrets\/renovate-harbor-quay\n +readOnly: true/);
+  assert.match(main, /secretName: harbor-proxy-quay-pull\n +defaultMode: 0440\n +items:\n +- key: \.dockerconfigjson\n +path: config\.json/);
+});
+
+test('rejects missing, malformed and mismatched Quay reader files without exposing them', async () => {
+  const invalidConfigs = [
+    `{ invalid JSON: ${quayPassword}`,
+    ghcrConfig,
+    harborConfig,
+    JSON.stringify({ auths: { [quayProject]: { ...quayReader, username: harborUsername } } }),
+    JSON.stringify({ auths: { [quayProject]: { ...quayReader, password: '  ' } } }),
+    JSON.stringify({ auths: { [quayProject]: quayReader, [harborProject]: harborReader } }),
+  ];
+  for (const options of [{ quayMissing: true }, ...invalidConfigs.map((quayConfig) => ({ quayConfig }))]) {
+    const { config, calls, reads } = load(options);
+    await assert.rejects(config(), (error) => {
+      assert.match(error.message, /^Renovate Harbor reader file (is unreadable or contains invalid JSON \(Quay\)|does not match the Quay proxy contract)$/);
+      assert.equal(error.cause, undefined);
+      return true;
+    });
+    assert.deepEqual(calls, []);
+    assert.deepEqual(reads, ['/var/run/secrets/renovate-harbor/config.json',
+      '/var/run/secrets/renovate-harbor-ghcr/config.json',
+      '/var/run/secrets/renovate-harbor-quay/config.json']);
   }
 });
 

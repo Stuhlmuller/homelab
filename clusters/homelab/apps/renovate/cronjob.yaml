@@ -114,6 +114,9 @@ spec:
                 - name: harbor-ghcr-reader
                   mountPath: /var/run/secrets/renovate-harbor-ghcr
                   readOnly: true
+                - name: harbor-quay-reader
+                  mountPath: /var/run/secrets/renovate-harbor-quay
+                  readOnly: true
                 - name: cache
                   mountPath: /cache/renovate
                 - name: tmp
@@ -132,6 +135,13 @@ spec:
             - name: harbor-ghcr-reader
               secret:
                 secretName: harbor-proxy-ghcr-pull
+                defaultMode: 0440
+                items:
+                  - key: .dockerconfigjson
+                    path: config.json
+            - name: harbor-quay-reader
+              secret:
+                secretName: harbor-proxy-quay-pull
                 defaultMode: 0440
                 items:
                   - key: .dockerconfigjson

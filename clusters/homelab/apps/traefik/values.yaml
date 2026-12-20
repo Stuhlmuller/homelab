@@ -123,6 +123,7 @@ service:
     ports:
       https: {port: 443, targetPort: 9443}
       ghcr-https: {port: 5443, targetPort: 9443}
+      quay-https: {port: 5445, targetPort: 9443}
 persistence:
   dynamic:
     type: custom

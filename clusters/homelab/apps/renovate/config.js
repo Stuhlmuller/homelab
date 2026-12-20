@@ -4,6 +4,7 @@ const crypto = require('node:crypto');
 const issuerPath = '/var/run/secrets/renovate/issuer-id';
 const privateKeyPath = '/var/run/secrets/renovate/private-key';
 const ghcrReaderPath = '/var/run/secrets/renovate-harbor-ghcr/config.json';
+const quayReaderPath = '/var/run/secrets/renovate-harbor-quay/config.json';
 const harborConfigPath = '/var/run/secrets/renovate-harbor/config.json';
 const harborHost = 'harbor.stinkyboi.com';
 const api = 'https://api.github.com';
@@ -148,6 +149,7 @@ async function config() {
   const hostRules = [
     harborHostRule(harborConfigPath, 'proxy-dockerhub', `https://${harborHost}`, 'Docker Hub'),
     harborHostRule(ghcrReaderPath, 'proxy-ghcr', `https://${harborHost}:5443`, 'GHCR'),
+    harborHostRule(quayReaderPath, 'proxy-quay', `https://${harborHost}:5445`, 'Quay'),
     // Harbor enumerates the upstream Cosign tags again for each page.
     {
       hostType: 'docker',

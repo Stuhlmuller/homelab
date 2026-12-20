@@ -617,9 +617,10 @@ class RouteTests(unittest.TestCase):
         self.assertEqual(registry["ports"], {
             "https": {"port": 443, "targetPort": 9443},
             "ghcr-https": {"port": 5443, "targetPort": 9443},
+            "quay-https": {"port": 5445, "targetPort": 9443},
         })
         service = read_yaml("clusters/homelab/apps/traefik/values.yaml")["service"]
-        self.assertFalse(any(port["port"] == 5443 for name, exposed in service.items()
+        self.assertFalse(any(port["port"] in (5443, 5445) for name, exposed in service.items()
                              if name != "registry" for port in exposed["ports"].values()))
         account = read_yaml("clusters/homelab/apps/renovate/serviceaccount.yaml")
         self.assertEqual(account["metadata"]["name"], "renovate")
