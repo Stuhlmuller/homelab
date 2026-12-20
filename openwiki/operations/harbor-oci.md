@@ -1808,7 +1808,7 @@ those rules. Generator corrections and isolated-canary traffic remain open.
 The native [Harbor policy](../../clusters/homelab/platform/image-policy/policy.yaml)
 checks Pod create and update, including init and ephemeral containers.
 Keep the cluster-wide [warning binding](../../clusters/homelab/platform/image-policy/binding.yaml).
-The [enforcement binding](../../clusters/homelab/platform/image-policy/enforced-namespaces.yaml)
+The original [enforcement binding](../../clusters/homelab/platform/image-policy/enforced-namespaces.yaml)
 adds Deny and Audit for `home-assistant`, `immich`, `nofx`, and `sure` using
 immutable namespace names. Home Assistant is the only application in its
 namespace; its app and init containers use Harbor images. Immich's current and
@@ -1842,6 +1842,32 @@ Verify a namespace outside the list still receives a warning and exercise
 the service. To roll back, revert the namespace addition through a protected PR.
 Remove the enforcement binding if the last namespace leaves. An empty selector
 matches every namespace.
+
+### Connector and viewer admission
+
+The separate `harbor-only-images-openwiki` and
+`harbor-only-images-public-tunnel` bindings use the same native policy.
+The [protected full catalog](https://github.com/Stuhlmuller/homelab/actions/runs/49819827324)
+includes both the viewer nginx and Bazel cache manifests. The connector
+uses the private Docker Hub proxy and the workload reader. Check its
+runtime override separately from the chart's empty bootstrap render.
+
+1. Repeat the namespace inventories and verify every current and retained
+   image. Verify the exact deployed digests on nodes without those image
+   records using the original pull settings and an Always pull. Use
+   isolated tokenless test Pods with no application data or credentials.
+2. Hold automated sync and retries for `platform-image-policy` before
+   merge. Require only the two new bindings in the Argo diff. Selectively
+   sync the viewer binding without pruning. Verify admission of the current
+   template and denial of external regular, init and ephemeral images.
+   Check viewer health and the out-of-scope warning before proceeding.
+3. Repeat for the tunnel binding and check both connector replicas, Fleet
+   health and the cache read and denial paths. Verify the original Pod UIDs,
+   runtime override and existing bindings before restoring sync and retries.
+4. If a check fails, keep sync held. Revert the affected binding through
+   protected delivery, verify the binding UID and scope before removing
+   only that binding, then repeat the admission and service checks. Leave
+   cluster-wide warnings in place.
 
 The Cordium runner publisher was retired with the optional CI workflows.
 
