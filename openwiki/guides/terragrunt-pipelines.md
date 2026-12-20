@@ -67,8 +67,8 @@ workload set to cover shared changes. Check time and API load before adoption.
   writes. Use [the same scope and output directory](https://docs.terragrunt.com/reference/cli/commands/run/#out-dir)
   for plan and apply. Pass every JSON plan through Conftest before writing.
   Reject unexpected deletes. Preserve S3 locks and [KMS encryption](../operations/state-encryption.md).
-  Keep JSON ephemeral and private. Never post plans or provider logs. Persist
-  binary plans only as private encrypted artifacts after access is verified.
+  Keep JSON ephemeral and private. Never post plans or provider logs in PRs.
+  Follow [Rule 5](repo-rules.md#5-plan-artifacts) for public encrypted binaries.
 - Gruntwork [after and error hooks](https://docs.gruntwork.io/2.0/docs/pipelines/guides/hooks/hook-types/) run in declaration
   order for their selected commands. After hooks normally require success.
   Error hooks match failure patterns. Keep credentials and timeouts narrow.
@@ -112,7 +112,7 @@ Keep the candidates inactive until a reviewed PR demonstrates all of these.
   [bootstrap post-render guard](../../IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl)
   with equivalent native controls. Test a main advance between two writes.
   A job-start SHA check alone is insufficient.
-- Confirm exact-revision static checks, private plan retention, KMS plan
+- Confirm exact-revision static checks, one-day ciphertext retention, KMS plan
   encryption, lock permissions, environment review and required check names.
   Update workflow contract tests and callers together. Test fork denial,
   policy failure, stale revisions, a harmless trusted plan and protected
@@ -147,7 +147,13 @@ Plain ZIP plans fail parsing. Require version v0, the AWS KMS metadata alias
 and nonempty encoded metadata and ciphertext. This checks the format.
 OpenTofu decrypts the plan when rendering JSON. The backend configuration
 and IAM policy control which key it can use. Keep both forms on the runner
-and delete them on exit. Private artifact retention remains unresolved.
+and delete them on exit. After both scanners pass, the staged jobs use
+[upload-artifact](https://github.com/actions/upload-artifact) to retain only
+`plan.out/**/tfplan.tfplan` for one day. The binaries are public ciphertext.
+Reject symlinks, extra envelope fields and invalid KMS metadata before upload.
+JSON reports, provider logs and state stay private. Never download artifacts
+for apply. Inspect a successful run for only the expected unit filenames and
+expiration. If the boundary fails, stop promotion and delete the artifact.
 
 The [registration rules](../../.github/workflows/templates/plan-policy/identity.rego)
 compare the saved unit directory, manifest variable, proposed resource and

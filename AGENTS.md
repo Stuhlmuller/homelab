@@ -22,7 +22,7 @@ Agents work in isolated Git worktrees, run focused checks, and follow signed PRs
 2. **Workflow layout** – Reusable templates live in `.github/workflows/templates/`; each logical area has a single top‑level workflow file that calls those templates via `workflow_call`.
 3. **Permissions** – Jobs start with `contents: read`; opt‑in to `contents: write` or `id-token: write` only where required. No job may add new secrets or env vars without documented review.
 4. **Manual ops** – Manual or bootstrap steps are never in CICD. Operators do those locally and document them in `openwiki/guides/repo-rules.md`.
-5. **Plan artifacts** – Encrypted `plan.out` files are stored as **private GitHub Actions artifacts** (not in PRs) using `opentofu` encryption with the custom AWS KMS key.
+5. **Plan artifacts** – Public GitHub Actions artifacts may retain only OpenTofu binary plans encrypted with the custom AWS KMS key, for one day after Conftest and Checkov pass. Keep JSON, logs and state private. Apply only the checked files on the same runner.
 6. **Policy checks** – Checkov, Super‑Linter, and Conftest cover all policy validation; no custom rego policies are added without review.
 7. **No dispatch‑only jobs** – All `workflow_dispatch` triggers are removed; operational work is done locally or via PR‑triggered workflows.
 8. **Review** – All workflow changes require peer review and must pass the `Terragrunt Gate` ruleset `14700233` before any `Terragrunt Apply` job can run.
@@ -73,7 +73,7 @@ nix develop --command aws sso login --profile default
 
 - Run `nix run .#validate` before committing any workflow changes.
 - All workflow files must include `name:`, `on:`, `permissions:`, and a short `description:`.
-- Store encrypted plan artifacts as private GitHub Actions artifacts; never commit plan files.
+- Follow Rule 5 for encrypted binary plans. Never commit plan files.
 - Use GitHub OIDC for AWS/Entra/Tailscale access; never add static keys.
 
 ### ⚠️ Ask First
