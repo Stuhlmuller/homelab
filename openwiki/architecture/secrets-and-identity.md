@@ -633,9 +633,10 @@ gate remains disabled; these permissions are source intent, not live access.
   production use, also stays outside git; add only a safe SSM or
   ExternalSecret contract in a future change if the package needs one.
 - The GitHub Actions AWS OIDC apply role is an operator-owned bootstrap
-  identity. `IaC/homelab/us-west-2/operator/github-actions-role-policy` owns the existing
-  `Github-TF-State` role's trust policy and additive SSM reader-policy lifecycle
-  grant. Trust is limited to `homelab-plan`, `homelab-production`,
+  identity. The `github-actions-apply-role` operator unit owns trust and the
+  attachment for `Github-TF-State`. The `github-actions-role-policy` unit
+  retains the SSM reader administration policy and External Secrets identity.
+  Trust is limited to `homelab-plan`, `homelab-production`,
   `github-iac-plan`, and `github-iac-production`. Apply trust changes only with
   a reviewed administrator session and the single-role saved-plan gate in
   `openwiki/guides/operator-infrastructure.md`; the first rollout must import the existing role

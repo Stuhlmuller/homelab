@@ -557,10 +557,6 @@ terragrunt --log-disable init -backend=false -no-color
 terragrunt --log-disable run --no-auto-init -- validate -no-color
 AWS_PROFILE=<administrator-profile> terragrunt --log-disable init -reconfigure -no-color
 AWS_PROFILE=<administrator-profile> terragrunt --log-disable state list
-AWS_PROFILE=<administrator-profile> terragrunt --log-disable import \
-  'aws_iam_role.github_actions' Github-TF-State
-AWS_PROFILE=<administrator-profile> terragrunt --log-disable import \
-  'aws_iam_user.external_secrets' external-secrets_aws-ssm-auth
 umask 077
 plan_dir="$(mktemp -d "${TMPDIR:-/tmp}/homelab-operator.XXXXXX")"
 trap 'rm -rf -- "$plan_dir"' EXIT
@@ -570,12 +566,10 @@ AWS_PROFILE=<administrator-profile> terragrunt --log-disable show -no-color "$pl
 AWS_PROFILE=<administrator-profile> terragrunt --log-disable apply -no-color "$plan_dir/plan.out"
 ```
 
-Run each import only on the first rollout, or during state recovery, when
-`state list` does not contain its address: `aws_iam_role.github_actions` or
-`aws_iam_user.external_secrets`. Backend-free validation deliberately leaves
-the working directory detached from shared state, so the authenticated
-`init -reconfigure` must precede every import, production plan, or apply from
-that directory.
+Follow the [role handoff](../guides/operator-infrastructure.md#role-state-handoff)
+for the existing role and its attachment. Require the
+[saved plan checks](../guides/terragrunt-pipelines.md#saved-plan-policy)
+before applying either unit. Do not change the External Secrets identity.
 
 The GitHub workflow role must not plan or apply `IaC/homelab/us-west-2/operator`; those units own
 the permissions that protect the workflow from self-administration.
