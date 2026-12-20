@@ -16,6 +16,11 @@ Each store lists destination namespaces. Its Role grants only `get` on
 the matching Secret. Keep the source reader in Argo CD Image Updater
 until all destination workloads are retired or moved. Verify both the
 ClusterSecretStore and its ExternalSecrets are Ready before rollout.
+Keep the API defaults explicit on the isolated ExternalSecrets. Omitting the
+template engine, deletion policy or remote reference strategies caused Argo
+to repeatedly reconcile Ready readers. After a change verify the Application
+stays Synced across refreshes and the target names and ownership match.
+
 The AgentBox foundation owns the storage reader because only its pilot
 project can deploy it. Sync that reader before updating the provisioner.
 
@@ -1126,7 +1131,13 @@ Git commands and redirected requests do not inherit it. A missing token
 stops the check before any HTTP request. There is no registry access.
 The comparison requires a full checkout, an ancestor with matching inputs and
 a completed scope check plus either both publication jobs successful or
-both skipped. An unchanged run can carry the earlier result forward.
+both skipped. Core authenticates the run-history request with the existing
+`actions: read` token. NOFX uses public run history without new token
+permissions. Missing or unavailable history never supplies evidence to skip.
+A completed attempt can establish that an identical artifact already exists
+even when known control-only paths changed. Those paths still fence any new
+publication. The shared classifier keeps unknown paths, signing inputs and the
+publisher workflow in both comparisons.
 The [workflow runs API](https://docs.github.com/en/rest/actions/workflow-runs#list-workflow-runs-for-a-workflow)
 can omit a recent success when filtered by status. Read up to 100 main pushes
 and select the 20 most recent completed successes locally. If none supplies
@@ -1138,29 +1149,34 @@ For a rate limit, wait for the [GitHub API limit](https://docs.github.com/en/res
 to reset. For checkout or push context errors, verify the exact main commit
 and workflow ref. Never use a missing response as evidence to skip a build.
 
-A newer push can supersede a build. That push checks all inputs again, so
-an unrelated merge can pick up a missed publication. A skipped publisher
-produces no new artifact. The `homelab-production` environment is restricted
-to `main`. Verify that rule before release.
+Core and NOFX build the signed event commit. The publication source guard
+checks every intervening commit on canonical `main`. Regular additions or
+edits to the root README and authored OpenWiki documentation are independent. Core
+also excludes the NOFX recipe, and NOFX excludes the Core recipe. The guard
+treats all other paths as inputs, including shared tooling, signing, policy
+and deployment. Deletions, renames, mode changes, missing history and
+divergence block publication. Both push workflows run source selection on
+every main push, so a newer change that invalidates a run can trigger its
+replacement. The mutable mirror canary and existing dispatch paths still
+require the exact current tip.
 
-Core shares a publishing queue. Another image publisher can displace a
-pending job. If no newer push has taken over, confirm the cancelled run's
-SHA still equals `main`, wait for the queue to drain and rerun the entire
-original push with `gh run rerun <run-id>`. Verify both publication jobs
-and the encrypted receipt. Never dispatch a recovery build from CI.
+The pinned signer check and publisher fixtures run before Core joins the
+writer queue. The protected job builds and audits the exact runtime before
+credentials, then publishes, pulls, signs and verifies the digest. NOFX runs
+patch checks and publisher fixtures before the lock and builds the image
+pair once inside it. The repository is public. Private image archives stay
+on their build runners.
 
-Before AWS credentials are configured, the workflow verifies that the event
-is the exact current `main` revision, builds and tests the source, checks the
-pinned signer, runs publication regression tests, and audits the exact built
-runtime with zero-match policy. The job then uses OIDC, joins the
-private network, publishes to the fixed Harbor Core repository, authenticates
-a full pull, and signs and verifies the digest.
-
-After signature verification, the publisher rechecks that the source is still
-the exact current `main`. It copies the verified manifest by digest to
-`harbor.stinkyboi.com/homelab/homelab-harbor-core:stable` and requires an
-authenticated readback of the same digest. The protected publishing queue
-serializes writes to this tag.
+After signature verification, Core rechecks source freshness before
+promoting the digest to `harbor.stinkyboi.com/homelab/homelab-harbor-core:stable`.
+An ancestor can promote only when the existing stable digest carries a
+verified signature and an event revision that is an ancestor of the
+publishing event. A legacy stable target without a revision label needs an
+exact-tip publication to establish the first revision. The publisher verifies
+alias readback and rechecks freshness before emitting the receipt. A Git ref
+and Harbor registry write are separate operations. A merge during an
+in-flight upload can leave an event-tagged digest without a successful
+receipt. Use the replacement run for acceptance.
 
 The publisher checks the digest-qualified reference against the exact
 revision and encrypts it for the enrolled operator before it leaves the
@@ -1246,11 +1262,29 @@ Other image-age policy, routes and persistent data remain unchanged.
 
 ## Publication queue boundaries
 
-The public mirror workflow uses `harbor-mirror-production` with cancellation
-disabled so that only one full verification runs at a time. The private
-custom-image publisher retains `harbor-packages-production`. Both require
-production environment approval, reviewed source, digest checks and complete
-destination pulls. The mirror verifier cannot update tags or publish images.
+The read-only mirror verifier uses `harbor-mirror-production` to serialize
+full catalog checks. Custom images and Helm charts share
+`harbor-packages-production` with GitHub Actions `queue: max` and cancellation
+disabled. Up to 100 writers can wait. GitHub cancels new arrivals at that
+limit. The queue orders by arrival, so the publisher also checks event
+freshness under the lock. In-flight runs from older workflow revisions can
+still have the previous single-pending behavior until they drain.
+[GitHub Actions concurrency](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency)
+
+The December 20 baseline had 108 queued and 26 pending runs. Across 12
+successful main `repo` jobs, median runner wait was 67 seconds, median
+runtime was 13m46s, and the offline step took a median 10m42s. The stale NOFX
+run waited 7m32s between preflight and publication. It spent 75 seconds on the
+duplicate build and 94 seconds on publication fixtures inside the lock.
+Compare these steps, queue time, and total completion time separately on
+successful post-change runs. [NOFX baseline run](https://github.com/Stuhlmuller/homelab/actions/runs/50583433977)
+
+For a cancelled writer, inspect the newer runs for a replacement and verify
+its digest receipt. If the reviewed event is still eligible and no replacement
+exists, wait for capacity and rerun the original workflow with
+`gh run rerun <run-id>`. If the event fails freshness, use the newer protected
+push. Reverting the implementation requires a reviewed PR. Recheck the
+shipping source and obtain a successful digest receipt after reverting.
 
 A protected-main push or scheduled run divides the reviewed catalog into
 serial production jobs with at most seven references each. The planner rounds
@@ -1262,7 +1296,9 @@ ordered source list and finishes fresh authenticated pulls before recording
 digests. The run earns a full receipt only when every planned job succeeds.
 Use **Re-run failed jobs** to retry a failed part at the
 same event revision. If publication inputs changed, a new protected-main push
-or the scheduled run checks the new bundle.
+or the scheduled run checks the new bundle. Mirror pushes use the existing
+path filters. A change outside those filters can stop a stale verification,
+with the weekly schedule supplying the replacement.
 
 ## Publication failure diagnostics
 

@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Exercise mesh cutover guards and DNS reconciliation without network access."""
 import contextlib
 import copy
@@ -6,14 +5,14 @@ import importlib.util
 import io
 import json
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
-from urllib.parse import parse_qs
+from pathlib import Path
 from unittest.mock import patch
+from urllib.parse import parse_qs
 
 ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location("check", ROOT / "scripts/tailscale-private-dns-check.py")
@@ -24,7 +23,7 @@ spec.loader.exec_module(check)
 class Readiness(unittest.TestCase):
     def test_fixed_inventory_covers_apps_and_only_intended_legacy_names(self):
         value = check.inventory()
-        apps = 'affine argocd bazarr cleanuparr maintainerr compass deluge dispatcharr fleet grafana harbor kagent kiali langfuse litellm multica n8n nofx openclaw policy-bot prowlarr radarr sonarr sure'.split()
+        apps = ['affine', 'argocd', 'bazarr', 'cleanuparr', 'maintainerr', 'compass', 'deluge', 'dispatcharr', 'fleet', 'grafana', 'harbor', 'kagent', 'kiali', 'langfuse', 'litellm', 'multica', 'n8n', 'nofx', 'openclaw', 'policy-bot', 'prowlarr', 'radarr', 'sonarr', 'sure']
         self.assertEqual(set(value['hostnames']), {f'{app}.stinkyboi.com' for app in apps} | {
             'stinkyboi.com', 'cordium.stinkyboi.com', '*.cordium.stinkyboi.com', 'console.stinkyboi.com',
             'octelium.stinkyboi.com', 'octelium-api.stinkyboi.com', 'portal.stinkyboi.com',
@@ -200,9 +199,9 @@ class Readiness(unittest.TestCase):
                             check.routes({'hostnames':['affine.stinkyboi.com']}, '100.100.100.1')
             for responses in ([RuntimeError('source read failed')], [json.dumps(source), RuntimeError('live read failed')]):
                 with self.subTest(status=status, failure=responses), patch.object(check, 'run', side_effect=responses), \
-                        patch.object(check, 'probe', return_value=(status, [])):
-                    with self.assertRaisesRegex(RuntimeError, 'read failed'):
-                        check.routes({'hostnames':['affine.stinkyboi.com']})
+                        patch.object(check, 'probe', return_value=(status, [])), \
+                    self.assertRaisesRegex(RuntimeError, 'read failed'):
+                    check.routes({'hostnames':['affine.stinkyboi.com']})
 
     def test_openclaw_502_requires_explicit_source_and_live_suspension(self):
         source = {'controllers':{'openclaw':{'replicas':0}}}
@@ -228,9 +227,9 @@ class Readiness(unittest.TestCase):
                              for value in (1, None, '0', False)))
         for desired in invalid_sources:
             with self.subTest(source=desired), patch.object(check, 'run', return_value=json.dumps(desired)) as run, \
-                    patch.object(check, 'probe', return_value=(502, [])):
-                with self.assertRaisesRegex(RuntimeError, 'readiness failed'):
-                    check.routes({'hostnames':['openclaw.stinkyboi.com']})
+                    patch.object(check, 'probe', return_value=(502, [])), \
+                self.assertRaisesRegex(RuntimeError, 'readiness failed'):
+                check.routes({'hostnames':['openclaw.stinkyboi.com']})
                 run.assert_called_once()
 
         invalid_live = (
@@ -242,9 +241,9 @@ class Readiness(unittest.TestCase):
         for actual in invalid_live:
             with self.subTest(live=actual), patch.object(check, 'run',
                     side_effect=[json.dumps(source), json.dumps(actual)]), \
-                    patch.object(check, 'probe', return_value=(502, [])):
-                with self.assertRaisesRegex(RuntimeError, 'readiness failed'):
-                    check.routes({'hostnames':['openclaw.stinkyboi.com']})
+                    patch.object(check, 'probe', return_value=(502, [])), \
+                self.assertRaisesRegex(RuntimeError, 'readiness failed'):
+                check.routes({'hostnames':['openclaw.stinkyboi.com']})
 
         for endpoints in ({'kind':'List', 'items':[]},
                           {'kind':'List', 'items':[
@@ -259,16 +258,16 @@ class Readiness(unittest.TestCase):
                               'labels':None}, 'endpoints':None}]}):
             with self.subTest(endpoints=endpoints), patch.object(check, 'run', side_effect=[
                     json.dumps(source), json.dumps(live), json.dumps(endpoints)]), \
-                    patch.object(check, 'probe', return_value=(502, [])):
-                with self.assertRaisesRegex(RuntimeError, 'readiness failed'):
-                    check.routes({'hostnames':['openclaw.stinkyboi.com']})
+                    patch.object(check, 'probe', return_value=(502, [])), \
+                self.assertRaisesRegex(RuntimeError, 'readiness failed'):
+                check.routes({'hostnames':['openclaw.stinkyboi.com']})
 
         for responses in ([RuntimeError('source read failed')], [json.dumps(source), RuntimeError('live read failed')],
                           [json.dumps(source), json.dumps(live), RuntimeError('endpoint read failed')]):
             with self.subTest(failure=responses), patch.object(check, 'run', side_effect=responses), \
-                    patch.object(check, 'probe', return_value=(502, [])):
-                with self.assertRaisesRegex(RuntimeError, 'read failed'):
-                    check.routes({'hostnames':['openclaw.stinkyboi.com']})
+                    patch.object(check, 'probe', return_value=(502, [])), \
+                self.assertRaisesRegex(RuntimeError, 'read failed'):
+                check.routes({'hostnames':['openclaw.stinkyboi.com']})
 
     def test_openclaw_500_requires_suspension(self):
         for suspended in (False, True):
@@ -310,8 +309,8 @@ class Readiness(unittest.TestCase):
         name = args[4]
         target = ("-l", "kubernetes.io/service-name=dispatcharr") if name == "endpointslices" else ("dispatcharr",)
         if name == "pods":
-            target = ("-l", "app.kubernetes.io/controller=dispatcharr,app.kubernetes.io/instance=dispatcharr,"
-                      "app.kubernetes.io/name=dispatcharr")
+            target = ("-l", ("app.kubernetes.io/controller=dispatcharr,app.kubernetes.io/instance=dispatcharr,"
+                             "app.kubernetes.io/name=dispatcharr"))
         self.assertEqual(args[5:], (*target, "-o", "json"))
         return json.dumps(responses[name])
 
@@ -391,10 +390,10 @@ class Readiness(unittest.TestCase):
             for status in (502, 503):
                 responses = copy.deepcopy(original)
                 change(responses)
-                with self.subTest(label=label, status=status), patch.object(check, "run", side_effect=lambda *args: self.dispatcharr_command(responses, *args)), \
-                        patch.object(check, "probe", return_value=(status, [])):
-                    with self.assertRaisesRegex(RuntimeError, f"HTTP {status}"):
-                        check.routes(hosts, "100.100.100.1", routine_check=True)
+                with self.subTest(label=label, status=status), patch.object(check, "run", side_effect=lambda *args, responses=responses: self.dispatcharr_command(responses, *args)), \
+                        patch.object(check, "probe", return_value=(status, [])), \
+                        self.assertRaisesRegex(RuntimeError, f"HTTP {status}"):
+                    check.routes(hosts, "100.100.100.1", routine_check=True)
         for host, status in (("dispatcharr", 500), ("dispatcharr", 504), ("n8n", 502), ("n8n", 503)):
             with self.subTest(host=host, status=status), patch.object(check, "probe", return_value=(status, [])), \
                     patch.object(check, "backend_suspended") as guard:
@@ -416,7 +415,7 @@ class Readiness(unittest.TestCase):
                 data["server.yaml"] = {"kind": "Deployment", "metadata": {"name": app, "namespace": namespace},
                                        "spec": {"replicas": 0}}
 
-            def commands(*args):
+            def commands(*args, app=app, data=data, namespace=namespace):
                 if args[0] == "yq":
                     path = Path(args[-1])
                     if path.name == "routes.yaml":
@@ -445,10 +444,9 @@ class Readiness(unittest.TestCase):
     def test_routine_check_probes_later_hosts_without_hiding_failures(self):
         output = io.StringIO()
         with patch.object(check, "probe", side_effect=[(502, []), (200, []), (504, [])]) as probe, \
-                contextlib.redirect_stderr(output):
-            with self.assertRaises(RuntimeError) as error:
-                check.routes({"hostnames": [check.OCE_NAMES[1], "kagent.stinkyboi.com", "n8n.stinkyboi.com"]},
-                             routine_check=True)
+                contextlib.redirect_stderr(output), self.assertRaises(RuntimeError) as error:
+            check.routes({"hostnames": [check.OCE_NAMES[1], "kagent.stinkyboi.com", "n8n.stinkyboi.com"]},
+                         routine_check=True)
         self.assertEqual(probe.call_count, 3)
         self.assertIn(check.OCE_NAMES[1] + ": HTTP 502", str(error.exception))
         self.assertIn("n8n.stinkyboi.com: HTTP 504", str(error.exception))
@@ -723,18 +721,15 @@ class DNS(unittest.TestCase):
             binary = base/'bin'
             binary.mkdir()
             fake = r'''
-import importlib.util, json, sys
+import json, sys
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 BASE = Path(BASE_VALUE)
 args = sys.argv[1:]
 name = Path(sys.argv[0]).name
 failure = FAILURE_VALUE
-if name == 'git':
-    print('a' * 40)
-elif name == 'aws':
-    print('fake-secret-must-not-leak')
-elif name == 'python3':
+if name == 'python3':
+    import importlib.util
     with (BASE/'calls.jsonl').open('a') as stream: stream.write(json.dumps(['preflight', args]) + '\n')
     if failure in ('ttl-servfail', 'ttl-nonauthoritative') and ('--execute' in args or '--baseline-ttl' in args):
         spec = importlib.util.spec_from_file_location('check', SOURCE_VALUE)
@@ -786,7 +781,6 @@ else:
     path = urlparse(args[-1])
     with (BASE/'calls.jsonl').open('a') as stream: stream.write(json.dumps([method, path.path, path.query]) + '\n')
     statefile = BASE/'state.json'
-    state = json.loads(statefile.read_text())
     if path.path.endswith('/zones'):
         result = [{'id':'zone','name':'stinkyboi.com',
                    'name_servers':['ursula.ns.cloudflare.com', 'armando.ns.cloudflare.com']}]
@@ -794,6 +788,7 @@ else:
             result[0].pop('name_servers')
         info = {'total_count': 1}
     elif method == 'GET':
+        state = json.loads(statefile.read_text())
         query = parse_qs(path.query)
         if 'name' in query:
             host = query['name'][0]
@@ -827,7 +822,9 @@ else:
                     'target-ttl-race': ('ttl', 120),
                 }[failure]
                 record[field] = replacement
+                statefile.write_text(json.dumps(state))
     elif method == 'DELETE':
+        state = json.loads(statefile.read_text())
         ident = path.path.rsplit('/',1)[1]
         if failure == 'partial' and not (BASE/'failed-once').exists():
             count_file = BASE/'delete-count'
@@ -840,16 +837,22 @@ else:
                  for host, records in state.items()}
         result = {'id':ident}
         info = {'total_count': 1}
+        statefile.write_text(json.dumps(state))
     else:
         sys.exit(2)
-    statefile.write_text(json.dumps(state))
     print(json.dumps({'success': True, 'result': result, 'result_info': info}))
 '''.replace('BASE_VALUE', repr(str(base))).replace('FAILURE_VALUE', repr(failure)).replace(
                 'EMPTY_BASELINE', repr(empty_baseline)).replace(
                 'SOURCE_VALUE', repr(str(ROOT/'scripts/tailscale-private-dns-check.py')))
-            for name in ('git','aws','curl','python3'):
+            shell = shutil.which('bash')
+            self.assertIsNotNone(shell)
+            for name, value in (('git', 'a' * 40), ('aws', 'fake-secret-must-not-leak')):
                 path = binary/name
-                path.write_text(f'#!{sys.executable}\n'+fake)
+                path.write_text(f"#!{shell}\nprintf '%s\\n' {value}\n")
+                path.chmod(0o755)
+            for name in ('curl', 'python3'):
+                path = binary/name
+                path.write_text(f'#!{sys.executable} -S\n'+fake)
                 path.chmod(0o755)
             environment = dict(os.environ, PATH=str(binary)+os.pathsep+os.environ['PATH'])
             command = ['bash', str(script), '--retire-private']
@@ -857,9 +860,9 @@ else:
                 command += ['--execute', '--expected-sha', 'a'*40, '--evidence', str(evidence_file)]
             else:
                 command += ['--dry-run', '--baseline-out', str(base/'baseline.json')]
-            first = subprocess.run(command, env=environment, capture_output=True, text=True, timeout=60)
+            first = subprocess.run(command, env=environment, capture_output=True, text=True, timeout=60, check=False)
             if retry:
-                second = subprocess.run(command, env=environment, capture_output=True, text=True, timeout=60)
+                second = subprocess.run(command, env=environment, capture_output=True, text=True, timeout=60, check=False)
                 result = (first, second)
             else:
                 result = first
@@ -933,7 +936,7 @@ else:
                 self.assertTrue(after)
 
     def test_partial_failure_retries_from_same_baseline(self):
-        (first, second), before, after, calls, _ = self.exercise(execute=True, failure='partial', retry=True)
+        (first, second), _, after, calls, _ = self.exercise(execute=True, failure='partial', retry=True)
         self.assertNotEqual(first.returncode, 0)
         self.assertEqual(second.returncode, 0, second.stderr)
         self.assertEqual(sum(call[0] == 'DELETE' for call in calls), 29)
@@ -965,13 +968,13 @@ else:
 
     def test_old_publication_cli_is_disabled(self):
         result = subprocess.run(['bash', str(ROOT/'scripts/tailscale-private-dns.sh'), '--dry-run'],
-                                capture_output=True, text=True, timeout=5)
+                                capture_output=True, text=True, timeout=5, check=False)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('public publication is disabled', result.stderr)
         result = subprocess.run(['bash', str(ROOT/'scripts/tailscale-private-dns.sh'),
                                  '--retire-private', '--dry-run', '--baseline-out',
                                  str(ROOT/'.tailnet-dns-evidence-should-not-exist.json')],
-                                capture_output=True, text=True, timeout=5)
+                                capture_output=True, text=True, timeout=5, check=False)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('outside the public repository', result.stderr)
         with patch.object(sys, 'argv', ['check', '--retire-hostname', 'old.stinkyboi.com']), \

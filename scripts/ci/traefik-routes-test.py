@@ -70,7 +70,7 @@ def traefik_resources():
 class EgressTests(unittest.TestCase):
     # Keep dormant routes visible in the inventory without authorizing them.
     held = {"bazarr", "bulldozer", "cleanuparr", "codex-cloud-signer", "dispatcharr",
-            "kagent", "maintainerr", "nofx", "oce-api", "openclaw", "radarr", "sonarr", "sure"}
+            "kagent", "maintainerr", "nofx", "oce-api", "openclaw", "sure"}
 
     # Router service, Service host and port, Pod name label, account, wire port,
     # and optional Pod component and instance labels.
@@ -103,7 +103,7 @@ class EgressTests(unittest.TestCase):
         ("policy-bot", "policy-bot.automation:8080", "policy-bot", "policy-bot", 15008),
         ("prowlarr", "prowlarr.media:9696", "prowlarr", "prowlarr", 15008),
         ("radarr", "radarr.media:7878", "radarr", "radarr", 15008),
-        ("seerr", "seerr.media:5055", "seerr", "seerr", 5055),
+        ("seerr", "seerr.media:5055", "seerr", "seerr", 15008),
         ("sonarr", "sonarr.media:8989", "sonarr", "sonarr", 15008),
         ("sure", "sure.sure:3000", "sure", "sure", 15008),
         ("uptime-kuma", "uptime-kuma.monitoring:3001", "uptime-kuma", "uptime-kuma", 15008),

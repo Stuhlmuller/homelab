@@ -65,8 +65,6 @@ NFSv2 retirement remains open in [#868](https://github.com/Stuhlmuller/homelab/i
 First inventory all clients and establish a reviewed, repository-owned QNAP
 management path or a documented emergency recovery route.
 Include verification and rollback before any authorized protocol change.
-Renovate's separate [NAS setup](../../AGENTS.md#safety-rules) covers its dedicated
-volume and export.
 
 Retain before/after `rpcinfo -p 10.1.0.2` evidence privately. Protocol
 retirement requires a complete client inventory and a reviewed management
@@ -104,10 +102,12 @@ Exports list on 10.1.0.2:
 /homelab 10.1.0.202 10.1.0.201 10.1.0.200 10.1.0.199
 ```
 
-After the authorized one-off QTS setup, also require `/renovate-cache` with
-exactly those four Talos node addresses. Confirm in QTS that this export uses
-the separate 20 GiB thick volume before activating its staged PV through
-GitOps. Do not change the existing exports.
+After direct owner authorization and merge of the reviewed staging PR, create
+the `renovate-cache` share on a separate 20 GiB thick volume in Storage Pool 1.
+Export it over NFSv3 with `sys` security, guest all-squash, and read/write access
+for exactly the four Talos node addresses above. Verify the volume and export
+before activating the staged PV and PVC through reviewed GitOps. Leave the
+storage pool and existing exports intact.
 
 ## GitOps Desired State
 

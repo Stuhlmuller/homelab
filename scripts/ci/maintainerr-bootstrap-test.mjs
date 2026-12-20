@@ -46,12 +46,11 @@ for (const prune of [false, true]) {
     const partial = aged + '.partial';
     const current = '20261214T120000Z.sqlite';
     const oldTime = new Date('2026-11-24T12:00:00Z');
-    for (const name of [aged, partial, fresh]) {
-      await writeFile(path.join(root, name), name);
-    }
-    await utimes(path.join(root, aged), oldTime, oldTime);
-    await utimes(path.join(root, partial), oldTime, oldTime);
-    await utimes(path.join(root, fresh), new Date(), new Date());
+    await Promise.all([[aged, oldTime], [partial, oldTime], [fresh, new Date()]].map(async ([name, time]) => {
+      const file = path.join(root, name);
+      await writeFile(file, name);
+      await utimes(file, time, time);
+    }));
 
     const options = prune ? { Database: FakeDatabase } : { prune: false, Database: FakeDatabase };
     await backup(root, root, options);

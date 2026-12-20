@@ -71,12 +71,17 @@ spec:
   target:
     name: harbor-proxy-dockerhub-pull
     creationPolicy: Owner
+    deletionPolicy: Retain
     template:
+      engineVersion: v2
       type: kubernetes.io/dockerconfigjson
       mergePolicy: Merge
   data:
     - secretKey: .dockerconfigjson
       remoteRef:
+        conversionStrategy: Default
+        decodingStrategy: None
+        metadataPolicy: None
         key: harbor-proxy-dockerhub-pull
         property: .dockerconfigjson
 ---
@@ -93,12 +98,17 @@ spec:
   target:
     name: harbor-proxy-dockerhub-pull
     creationPolicy: Owner
+    deletionPolicy: Retain
     template:
+      engineVersion: v2
       type: kubernetes.io/dockerconfigjson
       mergePolicy: Merge
   data:
     - secretKey: .dockerconfigjson
       remoteRef:
+        conversionStrategy: Default
+        decodingStrategy: None
+        metadataPolicy: None
         key: harbor-proxy-dockerhub-pull
         property: .dockerconfigjson
 ---
@@ -115,12 +125,17 @@ spec:
   target:
     name: harbor-proxy-dockerhub-pull
     creationPolicy: Owner
+    deletionPolicy: Retain
     template:
+      engineVersion: v2
       type: kubernetes.io/dockerconfigjson
       mergePolicy: Merge
   data:
     - secretKey: .dockerconfigjson
       remoteRef:
+        conversionStrategy: Default
+        decodingStrategy: None
+        metadataPolicy: None
         key: harbor-proxy-dockerhub-pull
         property: .dockerconfigjson
 ---
@@ -137,12 +152,17 @@ spec:
   target:
     name: harbor-proxy-dockerhub-pull
     creationPolicy: Owner
+    deletionPolicy: Retain
     template:
+      engineVersion: v2
       type: kubernetes.io/dockerconfigjson
       mergePolicy: Merge
   data:
     - secretKey: .dockerconfigjson
       remoteRef:
+        conversionStrategy: Default
+        decodingStrategy: None
+        metadataPolicy: None
         key: harbor-proxy-dockerhub-pull
         property: .dockerconfigjson
 ---
@@ -159,12 +179,17 @@ spec:
   target:
     name: harbor-proxy-dockerhub-pull
     creationPolicy: Owner
+    deletionPolicy: Retain
     template:
+      engineVersion: v2
       type: kubernetes.io/dockerconfigjson
       mergePolicy: Merge
   data:
     - secretKey: .dockerconfigjson
       remoteRef:
+        conversionStrategy: Default
+        decodingStrategy: None
+        metadataPolicy: None
         key: harbor-proxy-dockerhub-pull
         property: .dockerconfigjson
 ---
@@ -236,11 +261,16 @@ spec:
   target:
     name: harbor-proxy-ghcr-pull
     creationPolicy: Owner
+    deletionPolicy: Retain
     template:
+      engineVersion: v2
       type: kubernetes.io/dockerconfigjson
       mergePolicy: Merge
   data:
     - secretKey: .dockerconfigjson
       remoteRef:
+        conversionStrategy: Default
+        decodingStrategy: None
+        metadataPolicy: None
         key: harbor-proxy-ghcr-pull
         property: .dockerconfigjson

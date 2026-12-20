@@ -1,12 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-[[ $# -eq 0 && "${GITHUB_ACTIONS:-}" == true && "${GITHUB_REPOSITORY:-}" == Stuhlmuller/homelab ]]
-[[ "${GITHUB_EVENT_NAME:-}" == workflow_dispatch ]]
-[[ "${GITHUB_SHA:-}" =~ ^[0-9a-f]{40}$ && "${EXPECTED_SHA:-}" == "$GITHUB_SHA" ]]
+[[ $# -eq 0 ]]
 : "${RUNNER_TEMP:?RUNNER_TEMP must be set}"
-[[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
-[[ "$(git ls-remote https://github.com/Stuhlmuller/homelab.git refs/heads/main | cut -f1)" == "$GITHUB_SHA" ]]
+bash scripts/ci/harbor-publication-source.sh charts
 [[ ! -e "$HOME/.kube/config" ]]
 if grep -Eq '(^|[[:space:]])harbor[.]stinkyboi[.]com([[:space:]]|$)|# homelab-harbor-ci$' /etc/hosts; then
   echo 'Harbor hosts entry already exists.' >&2
@@ -71,6 +68,7 @@ for attempt in 1 2 3; do
 done
 "$ready" || { echo 'Private Harbor route is not ready.' >&2; exit 1; }
 
+bash scripts/ci/harbor-publication-source.sh charts
 aws ssm get-parameter --region us-west-2 \
   --name /homelab/harbor/mirror-robot-push-password --with-decryption \
   --query Parameter.Value --output text >"$scratch/publisher-password"

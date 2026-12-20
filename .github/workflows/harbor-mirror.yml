@@ -58,9 +58,6 @@ jobs:
       - name: Run Static Checks
         run: bash scripts/ci/static-checks.sh
 
-      - name: Validate Harbor Publication Gates
-        run: python3 -I scripts/ci/harbor-publish-test.py
-
       - name: Select Reviewed Publication Batches
         id: plan
         run: |
@@ -120,6 +117,9 @@ jobs:
           sudo tailscale lock status --json | jq -e '.Enabled == false or .NodeKeySigned == true' >/dev/null
           sudo tailscale status --json | jq -e '.BackendState == "Running" and .Self.Tags == ["tag:homelab-ci-apply"]' >/dev/null
 
+      - name: Verify Publication Source Before AWS Credentials
+        run: bash scripts/ci/harbor-publication-source.sh all
+
       - name: Configure AWS Credentials
         uses: chainguard-actions/aws-actions-configure-aws-credentials@2ea09546a514e2cbdbe87dd880db44555f7d3508 # v6.2.0
         with:
@@ -146,7 +146,7 @@ jobs:
           bash scripts/ci/harbor-publish.sh mirror --tailscale
           EOF
           then
-            if [[ -f "$public_status" ]] && sha256sum --check --status <<<'e374024bf865eb4ee51cbbdbf63ce50e86ad4e765778aed767dbf3c775e0b706  scripts/ci/harbor-publish.sh' 2>/dev/null; then
+            if [[ -f "$public_status" ]] && sha256sum --check --status <<<'9507dd6b621a156fbc7efaac13b66b2d8304fa61c0db7f933415c03f09ab3a1b  scripts/ci/harbor-publish.sh' 2>/dev/null; then
               cat "$public_status"
             fi
             echo "::error::Harbor mirror failed; private transport and registry output withheld."

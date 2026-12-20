@@ -1,24 +1,22 @@
-#!/usr/bin/env python3
 """Offline contract tests for the private SC-001 hourly slot evaluator."""
 
 import copy
 import hashlib
 import importlib.util
 import json
-from datetime import datetime, timedelta, timezone
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
-
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts/renovate-acceptance-schedule.py"
 SPEC = importlib.util.spec_from_file_location("renovate_schedule", SCRIPT)
 SCHEDULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(SCHEDULE)
-START = datetime(2026, 10, 1, tzinfo=timezone.utc)
+START = datetime(2026, 10, 1, tzinfo=UTC)
 
 
 def timestamp(value):
@@ -33,7 +31,6 @@ class Schedule(unittest.TestCase):
         source = self.root / "evidence"
         source.mkdir(mode=0o700)
         self.doc = self.make_document()
-        self.refresh_sources()
 
     def make_document(self):
         slots = []
@@ -56,23 +53,23 @@ class Schedule(unittest.TestCase):
                 "windowEnd": timestamp(START + timedelta(days=7)), "slots": slots}
 
     def refresh_sources(self):
-        for index, slot in enumerate(self.doc["slots"]):
-            def source(name, kind, claim):
-                path = self.root / "evidence" / name
-                body = {"schema": 1, "kind": kind, "slotAt": slot["slotAt"],
-                        "claim": claim, "material": {"readOnlySource": "test-fixture"}}
-                data = json.dumps(body, sort_keys=True).encode()
-                path.write_bytes(data)
-                path.chmod(0o600)
-                return {"source": f"evidence/{name}",
-                        "sha256": hashlib.sha256(data).hexdigest()}
+        def source(name, kind, slot_at, claim):
+            path = self.root / "evidence" / name
+            body = {"schema": 1, "kind": kind, "slotAt": slot_at,
+                    "claim": claim, "material": {"readOnlySource": "test-fixture"}}
+            data = json.dumps(body, sort_keys=True).encode()
+            path.write_bytes(data)
+            path.chmod(0o600)
+            return {"source": f"evidence/{name}",
+                    "sha256": hashlib.sha256(data).hexdigest()}
 
-            slot["collection"] = source(f"slot-{index}.json", "slot-collection",
+        for index, slot in enumerate(self.doc["slots"]):
+            slot["collection"] = source(f"slot-{index}.json", "slot-collection", slot["slotAt"],
                                         {"collectedAt": slot["collectedAt"],
                                          "runs": slot["runs"]})
             if "exclusion" in slot:
                 exclusion = slot["exclusion"]
-                exclusion.update(source(f"exclusion-{index}.json", "slot-exclusion",
+                exclusion.update(source(f"exclusion-{index}.json", "slot-exclusion", slot["slotAt"],
                                         {key: exclusion[key] for key in
                                          ("kind", "impact", "reviewedAt")}))
 
@@ -204,6 +201,7 @@ class Schedule(unittest.TestCase):
             SCHEDULE.evaluate(self.doc, self.root)
 
     def test_matching_hash_cannot_hide_a_mismatched_claim(self):
+        self.refresh_sources()
         reference = self.doc["slots"][0]["collection"]
         path = self.root / reference["source"]
         proof = json.loads(path.read_text())
@@ -216,6 +214,7 @@ class Schedule(unittest.TestCase):
             SCHEDULE.evaluate(self.doc, self.root)
 
     def test_missing_source_and_malformed_kind_are_inconclusive(self):
+        self.refresh_sources()
         (self.root / self.doc["slots"][0]["collection"]["source"]).unlink()
         with self.assertRaisesRegex(SCHEDULE.EvidenceError, "missing-source-file"):
             SCHEDULE.evaluate(self.doc, self.root)
@@ -247,6 +246,7 @@ class Schedule(unittest.TestCase):
             self.evaluate()
 
     def test_cli_emits_aggregate_only_and_enforces_private_mode(self):
+        self.refresh_sources()
         private = self.root / "slots.json"
         private.write_text(json.dumps(self.doc), encoding="utf-8")
         private.chmod(0o600)
