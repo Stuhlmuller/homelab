@@ -14,6 +14,7 @@ LINK = re.compile(r'\]\(\s*(?:<([^>]+)>|((?:\\.|[^\s()]|\([^()]*\))+))(?:\s+["\'
 REFERENCE_LINK = re.compile(r'\[(?:\\.|[^\]\\\r\n])+\]:[ \t]*(?:\r?\n[ \t]*)?(?:<([^<>\r\n]+)>|(\S+))')
 ANGLE_LINK = re.compile(r"<([^<>\r\n]+)>")
 URL = re.compile(r'''(?:[A-Za-z][A-Za-z0-9+.-]*:)?//[^\s<>"'`]+''')
+PATH_TOKEN = re.compile(r'''[^\s<>"'`()\[\]{},;=:]+''')
 INLINE_CODE = re.compile(r'(`+)(.*?)\1', re.DOTALL)
 FRONTMATTER = re.compile(r'\A---\n(.*?)\n---(?:\n|$)', re.DOTALL)
 
@@ -89,6 +90,22 @@ def anchors(text):
     return result
 
 
+def extract_targets(text):
+    targets = []
+
+    def collect(match):
+        targets.append(match[match.lastindex or 0])
+        return " "
+
+    plain = text
+    for pattern in (LINK, REFERENCE_LINK, ANGLE_LINK, URL):
+        plain = pattern.sub(collect, plain)
+    # Check each token once. Searching for a slash from every offset is
+    # quadratic on long strings without one.
+    targets.extend(token for token in PATH_TOKEN.findall(plain) if "/" in token[1:])
+    return targets, plain
+
+
 def check(root, *, allow_legacy_fixtures=False):
     root = root.resolve()
     wiki = root / "openwiki"
@@ -162,15 +179,7 @@ def check(root, *, allow_legacy_fixtures=False):
         if b"\0" in data:
             continue
         text = data.decode(errors="replace")
-        targets = []
-        plain = text
-        for pattern in (LINK, REFERENCE_LINK):
-            targets.extend(match[1] or match[2] for match in pattern.finditer(plain))
-            plain = pattern.sub(" ", plain)
-        for pattern in (ANGLE_LINK, URL):
-            targets.extend(pattern.findall(plain))
-            plain = pattern.sub(" ", plain)
-        targets.extend(re.findall(r'''[^\s<>"'`()\[\]{},;=:]+/[^\s<>"'`()\[\]{},;=:]*''', plain))
+        targets, plain = extract_targets(text)
         stale = re.search(r"(?<![\w./\\-])docs/knowledge-base(?=$|[^\w.-])", plain) or re.search(
             r"(?m)^docs/\r?\n(?:[ │]*[├└]── [^\r\n]*\r?\n)*[├└]── knowledge-base/", text,
         )
@@ -204,6 +213,10 @@ def check(root, *, allow_legacy_fixtures=False):
 
 
 def self_test():
+    targets, plain = extract_targets("_" * 100_000 + " /root dir/ a/b [page](<a b.md>)")
+    assert targets == ["a b.md", "dir/", "a/b"]
+    assert plain.endswith(" /root dir/ a/b [page ")
+
     with tempfile.TemporaryDirectory(prefix="openwiki check ") as temporary:
         root = Path(temporary)
 
