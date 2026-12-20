@@ -53,8 +53,9 @@ class ResolverTest(unittest.TestCase):
     @patch.object(health, "doh_query")
     def test_no_upstream_when_both_paths_down(self, upstream):
         status = health.PathHealth()
-        answer = health.resolve(status, self.query, udp=True)
+        answer = health.resolve(status, self.query + b"extra", udp=True)
         self.assertEqual(health.DNS_HEADER.unpack_from(answer), (0x1942, 0x8182, 1, 0, 0, 0))
+        self.assertEqual(answer[12:], self.query[12:])
         upstream.assert_not_called()
 
     @patch.object(health, "doh_query")

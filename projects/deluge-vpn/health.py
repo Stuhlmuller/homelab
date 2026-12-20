@@ -46,9 +46,9 @@ def question_end(message):
     raise ValueError("invalid DNS question")
 
 
-def local_response(query, flags):
+def local_response(query, end, flags):
     identifier, request_flags, *_ = DNS_HEADER.unpack_from(query)
-    return DNS_HEADER.pack(identifier, flags | (request_flags & 0x0110), 1, 0, 0, 0) + query[12:question_end(query)]
+    return DNS_HEADER.pack(identifier, flags | (request_flags & 0x0110), 1, 0, 0, 0) + query[12:end]
 
 
 class MarkedHTTPSConnection(HTTPSConnection):
@@ -89,7 +89,7 @@ class MarkedHTTPSConnection(HTTPSConnection):
                     pass
 
 
-def doh_query(path, resolver, query):
+def doh_query(path, resolver, query, query_end):
     host, address = resolver
     wire_query = b"\0\0" + query[2:]
     connection = MarkedHTTPSConnection(host, address, PATH_MARKS[path])
@@ -109,7 +109,7 @@ def doh_query(path, resolver, query):
             return None
         end = question_end(answer)
         identifier, flags, *_ = DNS_HEADER.unpack_from(answer)
-        if identifier != 0 or not flags & 0x8000 or answer[12:end].lower() != query[12:question_end(query)].lower():
+        if identifier != 0 or not flags & 0x8000 or answer[12:end].lower() != query[12:query_end].lower():
             return None
         return query[:2] + answer[2:]
     except (OSError, HTTPException, ValueError):
@@ -121,7 +121,7 @@ def doh_query(path, resolver, query):
 
 def probe_path(path):
     for resolver in RESOLVERS:
-        answer = doh_query(path, resolver, HEALTH_QUERY)
+        answer = doh_query(path, resolver, HEALTH_QUERY, len(HEALTH_QUERY))
         if answer:
             _, flags, _, answers, *_ = DNS_HEADER.unpack_from(answer)
             if not flags & 0x020F and answers:
@@ -201,20 +201,20 @@ class PathHealth:
 
 def resolve(health, query, udp):
     try:
-        question_end(query)
+        end = question_end(query)
         if DNS_HEADER.unpack_from(query)[1] & 0xF800:
             return None
     except ValueError:
         return None
     for path in health.resolver_paths():
         for resolver in RESOLVERS:
-            answer = doh_query(path, resolver, query)
+            answer = doh_query(path, resolver, query, end)
             if answer is None or (DNS_HEADER.unpack_from(answer)[1] & 0x000F) in (2, 5):
                 continue
             if udp and len(answer) > 512:
-                return local_response(query, 0x8280)
+                return local_response(query, end, 0x8280)
             return answer
-    return local_response(query, 0x8082)
+    return local_response(query, end, 0x8082)
 
 
 class UDPHandler(socketserver.BaseRequestHandler):
