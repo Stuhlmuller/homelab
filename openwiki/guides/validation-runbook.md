@@ -72,14 +72,20 @@ kubectl --kubeconfig "$HOME/.kube/config" diff --server-side \
   -k clusters/homelab/apps/APP
 ```
 
-Secret scan:
+Scan cluster configuration, infrastructure code, and OpenWiki for possible
+secrets. Show only file paths and matching line counts so the terminal log
+does not capture the values.
 
 ```sh
-rg -n "password|token|secret|api[_-]?key|PRIVATE KEY|BEGIN CERTIFICATE|kubeconfig" clusters IaC docs
+rg -ic 'password|token|secret|api[_-]?key|private key|begin certificate|kubeconfig' \
+  clusters IaC openwiki
 ```
 
-Expected result: only ExternalSecret names, SSM paths, and documentation
-references are present.
+Exit status 0 means matches need review. Inspect them locally for expected
+references such as ExternalSecret names, SSM paths, and documentation
+examples. Stop if you find credential material and keep it out of PRs and
+logs. Status 1 means no matches. For status 2, fix the scan error and rerun
+even if some files reported matches.
 
 ## Readiness Checks
 
