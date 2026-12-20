@@ -6,7 +6,6 @@ from datetime import datetime, timezone
 import importlib.util
 import io
 import json
-import os
 from pathlib import Path
 import subprocess
 import unittest
