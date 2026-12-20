@@ -1,0 +1,67 @@
+# Staged only. Reconcile and verify before enabling an offline Job.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: renovate-offline-jobs
+  namespace: automation
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  endpointSelector:
+    matchExpressions:
+      - key: io.cilium.k8s.policy.serviceaccount
+        operator: In
+        values:
+          - renovate-acceptance-ledger-cleanup
+          - renovate-acceptance-ledger-init
+          - renovate-acceptance-schedule-assemble
+          - renovate-cache-capacity-fill
+          - renovate-cache-capacity-restore
+          - renovate-cache-dedicated-claim-probe
+  enableDefaultDeny: {ingress: true, egress: true}
+  ingressDeny:
+    - fromEntities: [all]
+  egressDeny:
+    - toEntities: [all]
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: renovate-acceptance-ledger-cleanup
+  namespace: automation
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: renovate-acceptance-ledger-init
+  namespace: automation
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: renovate-acceptance-schedule-assemble
+  namespace: automation
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: renovate-cache-capacity-fill
+  namespace: automation
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: renovate-cache-capacity-restore
+  namespace: automation
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: renovate-cache-dedicated-claim-probe
+  namespace: automation
+automountServiceAccountToken: false

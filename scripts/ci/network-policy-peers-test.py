@@ -3069,6 +3069,63 @@ class PeerTests(unittest.TestCase):
         self.assertIn({"matchLabels": {"k8s:io.kubernetes.pod.namespace": name, service_account: name}},
                       query["fromEndpoints"])
 
+    def test_offline_renovate_jobs_have_separate_denied_identities_and_mirrored_images(self):
+        root = APPS / "renovate"
+        files = {
+            "acceptance-ledger-cleanup-job": "postgres",
+            "acceptance-ledger-init-job": "postgres",
+            "acceptance-schedule-assemble-job": "python",
+            "cache-capacity-drill-fill": "busybox",
+            "cache-capacity-drill-restore": "busybox",
+            "dedicated-cache-claim-probe": "busybox",
+        }
+        inventory_path = ROOT / "scripts/config/harbor-images.json"
+        sources = {entry["source"] for entry in json.loads(inventory_path.read_text())["images"]}
+        declared = (root / "kustomization.yaml").read_text()
+        identities = set()
+        for filename, repository in files.items():
+            self.assertNotIn(filename + ".yaml", declared)
+            job, = [d for d in documents(root / (filename + ".yaml")) if d["kind"] == "Job"]
+            self.assertIs(job["spec"]["suspend"], True)
+            self.assertEqual(job["metadata"]["namespace"], "automation")
+            pod = job["spec"]["template"]["spec"]
+            account = pod["serviceAccountName"]
+            self.assertEqual(account, job["metadata"]["name"])
+            self.assertNotIn(account, {"default", "renovate"})
+            self.assertIs(pod["automountServiceAccountToken"], False)
+            identities.add(account)
+            container, = pod.get("initContainers", []) + pod["containers"]
+            image = container["image"]
+            prefix = "harbor.stinkyboi.com/mirror/"
+            self.assertTrue(image.startswith(prefix + "docker.io/library/" + repository + ":"))
+            reference = image.removeprefix(prefix)
+            if repository == "python":
+                tag, digest = reference.split("@sha256:")
+                self.assertEqual(tag.split(":")[-1], digest)
+                reference = "docker.io/library/python@sha256:" + digest
+            self.assertIn(reference, sources)
+
+        self.assertEqual(len(identities), len(files))
+        self.assertNotIn("offline-job-isolation.yaml", declared)
+        policy, *accounts = documents(root / "offline-job-isolation.yaml")
+        self.assertEqual(len(accounts), len(identities))
+        self.assertEqual({a["metadata"]["name"] for a in accounts}, identities)
+        for sa in accounts:
+            self.assertEqual(sa["kind"], "ServiceAccount")
+            self.assertEqual(sa["metadata"]["namespace"], "automation")
+            self.assertIs(sa["automountServiceAccountToken"], False)
+        self.assertEqual(policy["kind"], "CiliumNetworkPolicy")
+        self.assertEqual(policy["metadata"]["namespace"], "automation")
+        self.assertEqual(policy["spec"], {
+            "endpointSelector": {"matchExpressions": [{
+                "key": "io.cilium.k8s.policy.serviceaccount", "operator": "In",
+                "values": sorted(identities),
+            }]},
+            "enableDefaultDeny": {"ingress": True, "egress": True},
+            "ingressDeny": [{"fromEntities": ["all"]}],
+            "egressDeny": [{"toEntities": ["all"]}],
+        })
+
     def test_scheduled_renovate_uses_scoped_core_dns_git_and_harbor(self):
         root = APPS / "renovate"
         raw = subprocess.check_output(["kubectl", "kustomize", str(root)])

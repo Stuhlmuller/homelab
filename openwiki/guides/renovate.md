@@ -61,6 +61,22 @@ they never contact the cluster. The next scheduled dry run must separately prove
 discovery and branch generation. Keep the writer boundary unchanged until
 the activation gates pass.
 
+## Prepare the offline Jobs
+
+The ledger initializer and cleanup, schedule assembler, dedicated claim
+probe and both capacity drill Jobs stay suspended outside the active
+Kustomization. Each uses an existing Harbor mirror digest and its own
+tokenless account. None needs network access or the hourly runner identity.
+
+Before separately authorized use, reconcile
+[the six accounts and their Cilium policy](../../clusters/homelab/apps/renovate/offline-job-isolation.yaml)
+through reviewed GitOps without adding any Job. Confirm the policy is valid
+and denies both directions for those accounts. Verify the selected image
+through Harbor on the destination node. Keep existing storage and approval
+checks. Stage only the authorized Job and confirm its Cilium identity before
+accepting results. On rollback stop the Job, wait for its Pods to exit and
+retain its claims before removing the accounts or policy.
+
 ## Check a scheduled run
 
 ```sh
