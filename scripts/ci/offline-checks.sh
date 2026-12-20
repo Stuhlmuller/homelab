@@ -1259,11 +1259,11 @@ expected_credentialed_job_inventory="$({
     '.github/workflows/nofx-images.yml:test-build' \
     '.github/workflows/nofx-registry-credential.yml:credential' \
     '.github/workflows/nofx-registry-credential.yml:static-policy' \
-    '.github/workflows/openclaw-config.yml:native-batch' \
+    '.github/workflows/validate.yml:native-batch' \
     '.github/workflows/openclaw-enterprise-images.yml:publish' \
     '.github/workflows/openclaw-enterprise-model-credential.yml:credential' \
     '.github/workflows/openclaw-enterprise-model-credential.yml:static-policy' \
-    '.github/workflows/openclaw-enterprise-operator-smoke.yml:build-operator' \
+    '.github/workflows/validate.yml:build-operator' \
     '.github/workflows/release.yml:release' \
     '.github/workflows/terragrunt-apply.yml:static-policy' \
     '.github/workflows/terragrunt-apply.yml:terragrunt-apply' \
@@ -1273,6 +1273,7 @@ expected_credentialed_job_inventory="$({
     '.github/workflows/validate.yml:harbor-core-compatibility' \
     '.github/workflows/validate.yml:image-policy' \
     '.github/workflows/validate.yml:network-policy' \
+    '.github/workflows/validate.yml:offline-install' \
     '.github/workflows/validate.yml:repo' \
     '.github/workflows/validate.yml:runtime-scope'
 } | LC_ALL=C sort)"
@@ -1357,9 +1358,7 @@ done <<'EOF'
 .github/workflows/release.yml 329627fc53a323b35f93b55f9fc1935d36ac1db324ba9d675cf3d2ac82c3657e
 .github/workflows/terragrunt-apply.yml 631df88bf32dff69eb4171f529ab35892d04fdf02cfa4a495705787395168869
 .github/workflows/terragrunt-plan.yml 44b0b99e8bb2f34a712fe7b046de1d704ca3ca0b577168340588d15ebfb993f2
-.github/workflows/openclaw-config.yml 3016fdfe8f25f8eb0163edbc01cc7cfc6e9946e73cc6f93f926cb0055bb3e381
-.github/workflows/openclaw-enterprise-operator-smoke.yml 7140885c7e3a106d972ee320a77c2469517efb58e882b4232ebac4fbc0c025d0
-.github/workflows/validate.yml 8b007798d6be0ca3dd963804bf501621840c3a0b6e60b01be5897b42e4b1bc1f
+.github/workflows/validate.yml 980eb142cb8635327864b8011cc6656a1ce974bc6ba48a9bc008ccbde43888fa
 EOF
 echo "::endgroup::"
 

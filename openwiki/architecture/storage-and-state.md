@@ -805,7 +805,7 @@ boot or compatible recovery proof.
 The [cache builder](../../scripts/openclaw-discord-offline-cache.py)
 produces a public npm content-cache tar, dependency lock, and digest manifest
 without legacy state or credentials. Its
-[CI proof](../../.github/workflows/openclaw-discord-offline-cache.yml)
+[CI proof](../../.github/workflows/validate.yml)
 deletes those artifacts after a fresh `--network none` install and runtime
 inspection. A later recovery operation still needs reviewed private publication,
 digest-checked transfer, and a compatible boot from separate writable copies
