@@ -225,8 +225,7 @@ Deployment. Keep the namespace's existing Harbor-only Pod binding.
 2. Sync only the admission policy followed by its binding. Confirm server
    dry runs reject the bare channel and accept the working digest. Restore
    the image-policy sync settings. Apply only the signed OpenWiki unit.
-   Until the updater writes its override, the viewer uses the digest pinned
-   in the Git overlay. A bare tag must always fail admission.
+   A missing override must fail admission and leave the previous Pod in place.
 3. Check the updater's proxy lookup and the Application override. Verify
    the rendered image before releasing the viewer. Require a Ready rollout,
    a matching platform image and successful reads of `/` and `/graph.json`
@@ -234,7 +233,8 @@ Deployment. Keep the namespace's existing Harbor-only Pod binding.
    Verify the override survives refresh and another targeted plan.
 4. On failure hold sync, pause this enrollment, restore the saved immutable
    image override and verify the same routes. Revert via protected delivery.
-   Verify the Git pin before removing the admission binding or runtime owner.
+   Retain admission checks and the saved override until the corrected
+   runtime owner has reconciled. Keep resolved versions out of the overlay.
 
 ## Enroll a workload
 
