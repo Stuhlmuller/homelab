@@ -7,6 +7,7 @@ import sys
 import time
 from collections import defaultdict
 from dataclasses import dataclass
+from operator import sub
 
 
 class TriageError(ValueError):
@@ -150,7 +151,7 @@ def parse_mountstats(text, mountinfo):
 def compare_snapshots(before, after, interval_seconds):
     if interval_seconds <= 0:
         raise TriageError("sample interval must be positive")
-    if set(before) != set(after):
+    if before.keys() != after.keys():
         raise TriageError("NFS device set changed between snapshots")
     totals = defaultdict(lambda: {
         "devices": 0, "ops": 0, "retrans": 0, "timeouts": 0,
@@ -161,7 +162,7 @@ def compare_snapshots(before, after, interval_seconds):
         new = after[device_id]
         if old.version != new.version:
             raise TriageError("NFS version changed between snapshots")
-        if set(old.operations) != set(new.operations):
+        if old.operations.keys() != new.operations.keys():
             raise TriageError("NFS operation set changed between snapshots")
         aggregate = totals[new.version]
         aggregate["devices"] += 1
@@ -169,8 +170,8 @@ def compare_snapshots(before, after, interval_seconds):
             new_counters = new.operations[operation]
             if len(old_counters) != COUNTER_COUNT or len(new_counters) != COUNTER_COUNT:
                 raise TriageError("NFS operation counters are incomplete")
-            delta = tuple(right - left for left, right in zip(old_counters, new_counters))
-            if any(value < 0 for value in delta):
+            delta = tuple(map(sub, new_counters, old_counters))
+            if min(delta) < 0:
                 raise TriageError("NFS counters reset; discard this sample pair")
             operations, transmissions, timeouts, _, _, queue, rtt, execute, _ = delta
             retransmissions = transmissions - operations
