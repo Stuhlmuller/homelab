@@ -97,6 +97,11 @@ class MirrorScopeTest(unittest.TestCase):
         head = self.commit({"clusters/app/values.yaml": "new", scope.CATALOG: self.catalog(["a", "aa", "b", "c"])})
         self.assertEqual(scope.select(self.root, self.base, head), [1])
 
+    def test_exporter_does_not_widen_catalog_delta(self):
+        head = self.commit({"scripts/ci/harbor-vulnerability-exporter-test.py": "changed",
+                            scope.CATALOG: self.catalog(["a", "b2", "c"])})
+        self.assertEqual(scope.select(self.root, self.base, head), [1])
+
     def test_mixed_verifier_and_catalog_change_verifies_everything(self):
         head = self.commit({"scripts/ci/harbor-publish.sh": "new", scope.CATALOG: self.catalog(["a", "b2", "c"])})
         self.assertEqual(scope.select(self.root, self.base, head), [0, 1, 2])
