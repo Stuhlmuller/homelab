@@ -62,11 +62,11 @@ if {name: alert["for"] for name, alert in alerts.items()} != expected_alerts:
 
 
 def repeat(value, count):
-    return " ".join([str(value)] * count)
+    return f"{value}x{count - 1}"
 
 
 def rising(start, step, count):
-    return " ".join(str(start + step * index) for index in range(count))
+    return f"{start}+{step}x{count - 1}"
 
 
 def metric(name, values, project=None):
@@ -76,13 +76,14 @@ def metric(name, values, project=None):
 
 def all_project_metrics(count=41, unscanned=None):
     unscanned = unscanned or {}
+    critical, scanned = repeat(3, count), repeat(0, count)
     samples = []
     for project in PROJECTS:
-        samples.append(metric("harbor_vulnerability_critical_total", repeat(3, count), project))
+        samples.append(metric("harbor_vulnerability_critical_total", critical, project))
         samples.append(
             metric(
                 "harbor_vulnerability_unscanned_images",
-                unscanned.get(project, repeat(0, count)),
+                unscanned.get(project, scanned),
                 project,
             )
         )
