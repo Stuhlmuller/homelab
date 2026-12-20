@@ -67,8 +67,8 @@ workload set to cover shared changes. Check time and API load before adoption.
   writes. Use [the same scope and output directory](https://docs.terragrunt.com/reference/cli/commands/run/#out-dir)
   for plan and apply. Pass every JSON plan through Conftest before writing.
   Reject unexpected deletes. Preserve S3 locks and [KMS encryption](../operations/state-encryption.md).
-  Keep JSON ephemeral and private. Never post plans or provider logs. Persist
-  binary plans only as private encrypted artifacts after access is verified.
+  Keep JSON ephemeral and private. Never post plans or provider logs in PRs.
+  Follow [Rule 5](repo-rules.md#5-plan-artifacts) for public encrypted binaries.
 - Gruntwork [after and error hooks](https://docs.gruntwork.io/2.0/docs/pipelines/guides/hooks/hook-types/) run in declaration
   order for their selected commands. After hooks normally require success.
   Error hooks match failure patterns. Keep credentials and timeouts narrow.
@@ -112,7 +112,7 @@ Keep the candidates inactive until a reviewed PR demonstrates all of these.
   [bootstrap post-render guard](../../IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl)
   with equivalent native controls. Test a main advance between two writes.
   A job-start SHA check alone is insufficient.
-- Confirm exact-revision static checks, private plan retention, KMS plan
+- Confirm exact-revision static checks, one-day ciphertext retention, KMS plan
   encryption, lock permissions, environment review and required check names.
   Update workflow contract tests and callers together. Test fork denial,
   policy failure, stale revisions, a harmless trusted plan and protected
@@ -132,10 +132,66 @@ a plan between scanning and applying. Use fresh runner-private directories
 and fail on missing output. Only [Conftest](https://www.conftest.dev/) and
 [Checkov](https://www.checkov.io/7.Scan%20Examples/Terraform%20Plan%20Scanning.html)
 evaluate those JSON files. Conftest loads the existing plan rules and
-candidate rules for malformed plans and destructive actions. Checkov runs
-only its `terraform_plan` framework. Neither scanner receives source trees,
-state, raw binary files or credentials for the backend as input.
-Keep diagnostics private because even sensitive values appear in JSON.
+candidate rules for malformed plans, destructive actions, imports and moves.
+Checkov runs only its `terraform_plan` framework. Neither scanner receives
+source trees, state, supplemental data or backend credentials as input.
+Keep raw provider output private because even sensitive values appear in
+JSON. Public logs show stack generation, proxy setup, Conftest findings,
+Checkov summaries and failed check IDs. Terragrunt's JSON run report
+supplies unit names, commands, results and timestamps even after a failed
+run if it produced a report. Cleanup removes the private logs with the plans.
+
+Conftest also checks the encrypted OpenTofu envelope directly with its JSON
+parser and the [encryption rule](../../.github/workflows/templates/plan-policy/encrypted.rego).
+Plain ZIP plans fail parsing. Require version v0, the AWS KMS metadata alias
+and nonempty encoded metadata and ciphertext. This checks the format.
+OpenTofu decrypts the plan when rendering JSON. The backend configuration
+and IAM policy control which key it can use. Keep both forms on the runner
+and delete them on exit. After both scanners pass, the staged jobs use
+[upload-artifact](https://github.com/actions/upload-artifact) to retain only
+`plan.out/**/tfplan.tfplan` for one day. The binaries are public ciphertext.
+Reject symlinks, extra envelope fields and invalid KMS metadata before upload.
+JSON reports, provider logs and state stay private. Never download artifacts
+for apply. Inspect a successful run for only the expected unit filenames and
+expiration. If the boundary fails, stop promotion and delete the artifact.
+
+The [registration rules](../../.github/workflows/templates/plan-policy/identity.rego)
+compare the saved unit directory, manifest variable, proposed resource and
+refreshed object. Require one owned Application in `argocd`, consistent
+ImageUpdater identity and unchanged finalizers. Reject pending deletion,
+unknown identity and new cascading finalizers. A missing unit produces no
+plan, so compare the generated base and head inventories before planning.
+Any removed path requires operator review. Compare the selected paths with
+the saved binaries before scanning. This checks paths, not backend key changes.
+
+## Staging evidence and hold
+
+For IAM state maintenance require `terragrunt run -- plan -detailed-exitcode`
+to return 0 before and after the handoff. The initial resource-only comparison
+missed two output deletions from [#1872](https://github.com/Stuhlmuller/homelab/pull/1872).
+The [policy outputs](../../IaC/terragrunt-catalog/modules/aws-github-actions-role-policy/outputs.tf)
+preserve both stored ARNs. Keep them until the policy unit can reconcile
+their removal independently. Never apply an output cleanup during role migration.
+
+The candidates wait for proxy readiness, check the endpoint and scoped tag,
+then exercise an empty JSON patch. Plan must succeed in server dry run and
+receive the specific admission denial otherwise. Apply requires administrative
+access. Test these commands with both protected identities before promotion.
+Verify condition generations, live workload capacity and backup freshness
+separately. Saved plans cannot prove those live facts.
+
+The [plan role](../../IaC/terragrunt-catalog/modules/aws-github-actions-plan-role/main.tf)
+has a separate operator state because the read-only identity and the existing
+production trust have different deployment and recovery steps. Its full
+encrypted plan passed both scanners with exactly three creates. The
+[production role handoff](operator-infrastructure.md#role-state-handoff)
+separates trust and attachment from policy administration. The original
+unit planned zero changes before the split. Checkov 3.2.529 still rejects its unchanged External
+Secrets IAM user under `CKV_AWS_273`. Its source exception is absent from the
+plan. Keep the user, environment and trust unchanged while this blocks
+[#2848](https://github.com/Stuhlmuller/homelab/issues/2848). Require fresh
+full plans for both role units before cutover. Do not suppress the finding or
+apply a partial plan.
 
 ## Test the staged candidates
 
@@ -152,7 +208,8 @@ The GitHub token reads run and revision metadata. No new secrets are needed.
 
 Run these checks from the repo root. Both workflow files should pass only
 in the inactive directory. The [workflow policy](../../policy/workflows.rego)
-pins their content and directory independently of the active files.
+checks the inactive directory, trigger, environment, OIDC scope, actions
+and scanner order. The active workflow contracts remain separate.
 
 ```sh
 actionlint .github/workflows/templates/*.yml

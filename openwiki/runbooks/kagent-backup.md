@@ -38,3 +38,10 @@ digest-bound Harbor image validation, tokenless file authentication and
 scoped policy composition. They do not connect to a database, Kubernetes API,
 S3 or QNAP.
 See [activation and remaining gates](../guides/kagent.md#inactive-scheduled-logical-capture).
+
+## Pull readers
+
+The PostgreSQL writer and backup templates share the approved digest and
+the `harbor-proxy-dockerhub-pull` reader. The controller, UI and agent
+templates use `harbor-proxy-ghcr-pull`. Check both readers before an
+authorized sync. Image migration leaves replica counts unchanged.

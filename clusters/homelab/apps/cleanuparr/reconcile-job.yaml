@@ -32,9 +32,12 @@ spec:
         seccompProfile:
           type: RuntimeDefault
         fsGroup: 1000
+      imagePullSecrets:
+        - name: harbor-proxy-dockerhub-pull
+        - name: harbor-proxy-ghcr-pull
       containers:
       - name: reconcile
-        image: harbor.stinkyboi.com/mirror/ghcr.io/cleanuparr/cleanuparr:2.11.3@sha256:cdfeff21366be8a1018b90af9e98467f555ace2b738a5a50961546bdf673c1f5
+        image: harbor.stinkyboi.com/proxy-ghcr/cleanuparr/cleanuparr:2.11.3@sha256:cdfeff21366be8a1018b90af9e98467f555ace2b738a5a50961546bdf673c1f5
         command:
         - /usr/bin/python3
         - /bootstrap/bootstrap.py
@@ -97,7 +100,7 @@ spec:
           sizeLimit: 1Mi
       initContainers:
       - name: prepare-credentials
-        image: harbor.stinkyboi.com/mirror/ghcr.io/cleanuparr/cleanuparr:2.11.3@sha256:cdfeff21366be8a1018b90af9e98467f555ace2b738a5a50961546bdf673c1f5
+        image: harbor.stinkyboi.com/proxy-ghcr/cleanuparr/cleanuparr:2.11.3@sha256:cdfeff21366be8a1018b90af9e98467f555ace2b738a5a50961546bdf673c1f5
         command:
         - /usr/bin/python3
         - /bootstrap/bootstrap.py
@@ -125,7 +128,7 @@ spec:
         - name: credentials
           mountPath: /credentials
       - name: read-deluge-credential
-        image: harbor.stinkyboi.com/mirror/docker.io/library/postgres:70b9c8977b5fb87bd55c9e29472d778d76d56a6266143d47259da13d78a72afa@sha256:70b9c8977b5fb87bd55c9e29472d778d76d56a6266143d47259da13d78a72afa
+        image: harbor.stinkyboi.com/proxy-dockerhub/library/postgres:70b9c8977b5fb87bd55c9e29472d778d76d56a6266143d47259da13d78a72afa@sha256:70b9c8977b5fb87bd55c9e29472d778d76d56a6266143d47259da13d78a72afa
         command:
         - /bin/sh
         - /credentials/query.sh

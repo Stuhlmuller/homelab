@@ -542,19 +542,21 @@ tracks the retired catalog identity and its cleanup.
 
 ### Separating PR access from production
 
-The [plan role](../../IaC/terragrunt-catalog/modules/aws-github-actions-role-policy/plan.tf)
+The [plan role](../../IaC/terragrunt-catalog/modules/aws-github-actions-plan-role/main.tf)
 trusts only the homelab plan environment. It reads the PR state paths and
 backup configuration, uses the OpenTofu KMS key, and can write only S3
 lock objects for those states. Production-only state, SSM values, IAM
 administration and backup object contents are outside its grants.
 
-Use the [operator unit](../../IaC/terragrunt-catalog/units/operator/github-actions-role-policy/terragrunt.hcl)
+Use the [plan role unit](../../IaC/terragrunt-catalog/units/operator/github-actions-plan-role/terragrunt.hcl)
 locally on reviewed main. Check the encrypted plan with Conftest and Checkov
 before applying. Verify the new role's trust, attachments and effective
 permissions. Set the existing `AWS_ROLE_TO_ASSUME_HOMELAB` variable at the
 `homelab-plan` environment only. Leave the repository and production settings
 alone. Confirm a trusted PR actually plans with the new role before removing
-the homelab plan subject from the old role. Verify both the successful
+the homelab plan subject from the old role. That change requires a separate
+clean full plan of the [shared role unit](../../IaC/terragrunt-catalog/units/operator/github-actions-apply-role/terragrunt.hcl).
+Verify both the successful
 assumption and the effective denial of state writes. A green skipped job
 cannot establish either. Keep the companion repository's identities intact.
 
@@ -602,10 +604,10 @@ state encryption access to `alias/homelab-opentofu` in the state region
 `kms:DescribeKey`, `kms:Encrypt`, `kms:GenerateDataKey`, and
 `kms:ReEncrypt*`.
 
-The role trust and additive IAM grant required to manage the chunked SSM reader
-policies are declared in `IaC/homelab/us-west-2/operator/github-actions-role-policy`. The unit is
-deliberately outside the GitHub workflow traversal: an automation role must not
-be able to widen its own trust or replace the policy attached to itself.
+The `github-actions-apply-role` operator unit owns role trust and the
+attachment to the SSM reader administration policy. The policy itself
+belongs to `github-actions-role-policy`. Both stay outside workflow traversal
+because an automation role must not widen its own trust or permissions.
 
 The same operator policy grants `GetPolicy`, `GetPolicyVersion`, and
 `ListPolicyTags` on only `homelab-oce-recovery-publisher-boundary`, so the
@@ -616,15 +618,9 @@ It also grants `GetRole`, `GetRolePolicy`, `ListRolePolicies`, and
 [pinned provider's role refresh](https://github.com/hashicorp/terraform-provider-aws/blob/v6.56.0/internal/service/iam/role.go#L278-L325).
 These reads grant no role assumption, pass-role, or role mutation.
 
-For a trust-only change, use the targeted operator runbook in
-`openwiki/guides/operator-infrastructure.md`. It conditionally imports only the existing role,
-saves a plan for `aws_iam_role.github_actions`, rejects non-trust role drift and
-any subject outside the four environments, applies those exact reviewed plan
-bytes, and verifies live IAM. Do not run an un-targeted operator apply to roll
-out only this trust change.
-
-Full-unit policy, boundary, attachment, or user changes still use an
-administrator-authenticated un-targeted plan after backend-free validation:
+Use the [role state handoff and trust gate](operator-infrastructure.md#role-state-handoff)
+for the shared role. For managed policy and boundary changes, validate the
+separate policy unit and use a full plan with an administrator session.
 
 ```sh
 aws sso login --profile <administrator-profile>
@@ -635,18 +631,10 @@ AWS_PROFILE=<administrator-profile> terragrunt --log-disable init -reconfigure -
 AWS_PROFILE=<administrator-profile> terragrunt --log-disable state list
 ```
 
-Before the first full-unit plan, import the existing GitHub Actions role and
-External Secrets user when their state addresses are absent. Do not repeat an
-import after its address is present:
-
-```sh
-AWS_PROFILE=<administrator-profile> terragrunt --log-disable import \
-  'aws_iam_role.github_actions' Github-TF-State
-AWS_PROFILE=<administrator-profile> terragrunt --log-disable import \
-  'aws_iam_user.external_secrets' external-secrets_aws-ssm-auth
-```
-
-Then save, review, and apply the same plan from a private temporary directory:
+Confirm expected state ownership first. Do not import the role into the
+policy unit. Hold apply on any scanner failure. Save the plan privately,
+run the [saved plan checks](terragrunt-pipelines.md#saved-plan-policy),
+and apply only approved plan bytes.
 
 ```sh
 umask 077
@@ -655,7 +643,6 @@ trap 'rm -rf -- "$plan_dir"' EXIT
 AWS_PROFILE=<administrator-profile> terragrunt --log-disable plan \
   -out="$plan_dir/plan.out" -no-color
 AWS_PROFILE=<administrator-profile> terragrunt --log-disable show -no-color "$plan_dir/plan.out"
-AWS_PROFILE=<administrator-profile> terragrunt --log-disable apply -no-color "$plan_dir/plan.out"
 ```
 
 The resulting managed policy is limited to lifecycle operations on the ten

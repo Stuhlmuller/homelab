@@ -1,12 +1,11 @@
-#!/usr/bin/env python3
 """Refresh the Argo CD OpenWiki viewer from the tracked wiki pages."""
 
 import gzip
 import json
-from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "projects/openwiki-viewer/site"
@@ -20,12 +19,16 @@ def main():
 
     with tempfile.TemporaryDirectory(prefix="openwiki-export-") as work:
         staging = Path(work)
+        created = set()
         for name in tracked:
             source = ROOT / name
             if source.suffix != ".md" or not source.is_file() or source.is_symlink():
                 continue
             target = staging / name
-            target.parent.mkdir(parents=True, exist_ok=True)
+            parent = target.parent
+            if parent not in created:
+                parent.mkdir(parents=True, exist_ok=True)
+                created.add(parent)
             shutil.copyfile(source, target)
 
         output = staging / "site"

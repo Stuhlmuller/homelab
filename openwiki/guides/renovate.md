@@ -43,6 +43,11 @@ chart archive checksums, provenance, publication and consumer gates still
 apply; these rules neither rewrite a chart to an unverified digest nor waive
 its artifact checks. Workload images and GitHub Actions retain digest pinning.
 
+The ownership check reads the runner version from its Harbor GHCR proxy
+reference. In the AdGuard Deployment, only the DNS image belongs to Argo CD
+Image Updater. Keep the Python init image eligible for Renovate in the same
+file. The native test checks both dependencies together.
+
 For manager/config changes, install the runner version declared in the CronJob
 into an isolated temporary npm prefix with `--ignore-scripts`, then run:
 
@@ -104,6 +109,23 @@ Check `KubeJobFailed`, `RenovateHourlyCycleIncomplete`, and
 Distinguish a suspended schedule, a missed start, and a Job that started but
 failed. Check the next hourly slot after fixing the owning declaration.
 [Alert rules](../../clusters/homelab/apps/prometheus/renovate-prometheusrules.yaml)
+
+### Check the homelab result
+
+The in-cluster runner cannot contact public npm. A denied npm request used
+to abort this repository before image discovery finished, even when the
+hourly Job succeeded. The [repository configuration](../../renovate.json)
+disables that host for npm lookups before transport. Cilium remains the
+network boundary. [Renovate host rules](https://docs.renovatebot.com/configuration-options/#hostrules)
+can still return cached results. Treat uncached npm dependencies as
+unavailable and report them separately.
+
+Check the homelab repository's own finish result, lookup warnings and
+proposed branches. An `external-host-error` means the repository was skipped.
+Verify both Harbor paths below before counting image discovery. Keep writes
+paused until the [handoff checks](../exec-plans/active/renovate-in-cluster.md)
+pass. To roll back, revert the repository host rule and its tests together.
+Leave the network policy intact.
 
 ### Check GitHub release attachments
 

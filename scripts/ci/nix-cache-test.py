@@ -30,10 +30,15 @@ class CacheLayoutTests(unittest.TestCase):
     def test_remote_deadline_stops_children(self):
         with tempfile.TemporaryDirectory() as temporary:
             marker = Path(temporary) / "surviving-child"
-            result = subprocess.run(["timeout", "--kill-after=1s", "1s", "sh", "-c",
-                                     'trap "" TERM; (sleep 3; touch "$1") & wait', "fixture", str(marker)])
+            # The child inherits stdout. Reading to EOF waits for it to
+            # release the pipe, even if the supervisor exits first.
+            result = subprocess.run(
+                ["timeout", "--kill-after=1s", "1s", "sh", "-c",
+                 'trap "" TERM; (sleep 3; touch "$1") & wait', "fixture", str(marker)],
+                stdout=subprocess.PIPE,
+                timeout=6,
+            )
             self.assertEqual(result.returncode, -signal.SIGKILL)
-            time.sleep(3)
             self.assertFalse(marker.exists())
 
     @unittest.skipUnless(shutil.which("timeout"), "GNU timeout is supplied by the Nix shell")

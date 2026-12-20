@@ -1,0 +1,72 @@
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: envoy-gateway-controller
+  namespace: envoy-gateway-system
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: gateway-helm
+      app.kubernetes.io/instance: envoy-gateway
+      control-plane: envoy-gateway
+      io.cilium.k8s.policy.serviceaccount: envoy-gateway
+  enableDefaultDeny:
+    ingress: true
+    egress: true
+  ingress:
+    # Kubelet startup, readiness and liveness probes.
+    - fromEntities: [host]
+      toPorts:
+        - ports: [{port: "8081", protocol: TCP}]
+    # The API server and its cross-node tunnel call the topology injector.
+    - fromEntities: [kube-apiserver, host]
+      toPorts:
+        - ports: [{port: "9443", protocol: TCP}]
+    - fromNodes:
+        - matchLabels:
+            node-role.kubernetes.io/control-plane: ""
+      toPorts:
+        - ports: [{port: "9443", protocol: TCP}]
+    # Envoy Gateway's native mutual TLS secures xDS for these staged proxies.
+    - fromEndpoints:
+        - matchLabels:
+            gateway.envoyproxy.io/owning-gateway-name: seerr
+            gateway.envoyproxy.io/owning-gateway-namespace: media
+            io.cilium.k8s.policy.serviceaccount: envoy-media-seerr-c67500b0
+        - matchLabels:
+            gateway.envoyproxy.io/owning-gateway-name: oce-private-gateway
+            gateway.envoyproxy.io/owning-gateway-namespace: openclaw-system
+            io.cilium.k8s.policy.serviceaccount: >-
+              envoy-openclaw-system-oce-private-gateway-654a256b
+      toPorts:
+        - ports: [{port: "18000", protocol: TCP}]
+  egress:
+    - toEntities: [kube-apiserver]
+      toPorts:
+        - ports: [{port: "6443", protocol: TCP}]
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: envoy-gateway-certgen
+  namespace: envoy-gateway-system
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  endpointSelector:
+    matchLabels:
+      app: certgen
+      io.cilium.k8s.policy.serviceaccount: envoy-gateway-gateway-helm-certgen
+  enableDefaultDeny:
+    ingress: true
+    egress: true
+  ingress:
+    - fromEntities: [none]
+  egress:
+    # The chart's PreSync job manages xDS and webhook certificates via the API.
+    - toEntities: [kube-apiserver]
+      toPorts:
+        - ports: [{port: "6443", protocol: TCP}]

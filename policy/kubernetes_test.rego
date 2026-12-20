@@ -16,6 +16,82 @@ test_rejects_gateway_attached_non_octelium_external_route if {
 	contains(msg, "must declare homelab.rst.io/access-plane=octelium")
 }
 
+test_allows_private_seerr_gateway if {
+	violations := deny with input as seerr_gateway_fixture("seerr")
+	count(violations) == 0
+}
+
+test_seerr_gateway_requires_reviewed_parameters if {
+	violations := deny with input as seerr_gateway_fixture("different-proxy")
+	some msg in violations
+	contains(msg, "must declare homelab.rst.io/access-plane=octelium")
+}
+
+test_allows_seerr_tailscale_service_without_nodeports if {
+	violations := deny with input as seerr_proxy_fixture("tailscale", false)
+	count(violations) == 0
+}
+
+test_rejects_seerr_proxy_with_nodeports_or_other_class if {
+	every service in [{"class": "tailscale", "nodeports": true}, {"class": "other", "nodeports": false}] {
+		violations := deny with input as seerr_proxy_fixture(service.class, service.nodeports)
+		some msg in violations
+		contains(msg, "standalone Tailscale LoadBalancer without NodePorts")
+	}
+}
+
+test_rejects_seerr_proxy_without_loadbalancer if {
+	violations := deny with input as {"kind": "EnvoyProxy", "metadata": {"name": "seerr", "namespace": "media"}}
+	some msg in violations
+	contains(msg, "standalone Tailscale LoadBalancer without NodePorts")
+}
+
+seerr_gateway_fixture(parameters_name) := {
+	"apiVersion": "gateway.networking.k8s.io/v1",
+	"kind": "Gateway",
+	"metadata": {
+		"name": "seerr",
+		"namespace": "media",
+		"annotations": {"homelab.rst.io/access-plane": "tailscale"},
+	},
+	"spec": {
+		"gatewayClassName": "envoy-gateway",
+		"infrastructure": {"parametersRef": {
+			"group": "gateway.envoyproxy.io",
+			"kind": "EnvoyProxy",
+			"name": parameters_name,
+		}},
+		"listeners": [{
+			"name": "https",
+			"hostname": "seerr.stinkyboi.com",
+			"port": 443,
+			"protocol": "HTTPS",
+			"allowedRoutes": {"namespaces": {"from": "Same"}},
+			"tls": {"mode": "Terminate", "certificateRefs": [{"name": "seerr-gateway-tls"}]},
+		}],
+	},
+}
+
+seerr_proxy_fixture(load_balancer_class, nodeports) := {
+	"apiVersion": "gateway.envoyproxy.io/v1alpha1",
+	"kind": "EnvoyProxy",
+	"metadata": {"name": "seerr", "namespace": "media"},
+	"spec": {"provider": {
+		"type": "Kubernetes",
+		"kubernetes": {"envoyService": {
+			"name": "seerr-tailnet",
+			"type": "LoadBalancer",
+			"loadBalancerClass": load_balancer_class,
+			"allocateLoadBalancerNodePorts": nodeports,
+			"annotations": {
+				"tailscale.com/hostname": "homelab-seerr",
+				"tailscale.com/proxy-class": "harbor-proxy",
+				"tailscale.com/tags": "tag:homelab-ingress",
+			},
+		}},
+	}},
+}
+
 test_allows_internal_istio_egress_waypoint if {
 	violations := deny with input as internal_waypoint_fixture("ClusterIP", "HBONE")
 	count(violations) == 0
@@ -670,7 +746,7 @@ test_dockerhub_kubelet_reader_is_bound_to_one_secret if {
 	allowed := deny with input as reader
 	count(allowed) == 0
 	every change in [
-		{"metadata": {"namespace": "ai"}},
+		{"metadata": {"namespace": "nofx"}},
 		{"metadata": {"name": "other"}},
 		{"spec": {"secretStoreRef": {"name": "other"}}},
 		{"spec": {"dataFrom": [{"extract": {"key": key}}]}},
@@ -708,7 +784,7 @@ test_renovate_ghcr_reader_is_bound_to_one_secret if {
 	allowed := deny with input as reader
 	count(allowed) == 0
 	every change in [
-		{"metadata": {"namespace": "ai"}},
+		{"metadata": {"namespace": "nofx"}},
 		{"metadata": {"name": "renovate"}},
 		{"spec": {"secretStoreRef": {"name": "other"}}},
 		{"spec": {"secretStoreRef": {"kind": "SecretStore"}}},
@@ -778,7 +854,7 @@ test_tailscale_dockerhub_reader_is_bound_to_one_secret if {
 	allowed := deny with input as reader
 	count(allowed) == 0
 	every change in [
-		{"metadata": {"namespace": "ai"}},
+		{"metadata": {"namespace": "nofx"}},
 		{"metadata": {"namespace": "cert-manager"}},
 		{"metadata": {"name": "other"}},
 		{"spec": {"secretStoreRef": {"name": "other"}}},
@@ -823,7 +899,7 @@ test_public_tunnel_dockerhub_reader_is_bound_to_one_secret if {
 	allowed := deny with input as reader
 	count(allowed) == 0
 	every change in [
-		{"metadata": {"namespace": "ai"}},
+		{"metadata": {"namespace": "nofx"}},
 		{"metadata": {"namespace": "cert-manager"}},
 		{"metadata": {"name": "other"}},
 		{"spec": {"secretStoreRef": {"name": "other"}}},

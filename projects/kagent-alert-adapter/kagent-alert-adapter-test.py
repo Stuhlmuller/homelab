@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Test the Alertmanager HTTP endpoint and its legacy Kagent gateway client."""
 
 import contextlib
@@ -16,7 +15,7 @@ ADAPTER = runpy.run_path(str(Path(__file__).with_name("alert-adapter.py")))
 @contextlib.contextmanager
 def serve(server):
     with server:
-        thread = threading.Thread(target=server.serve_forever)
+        thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01})
         thread.start()
         try:
             yield server.server_port

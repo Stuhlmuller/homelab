@@ -58,7 +58,9 @@ class ImageBuildTest(unittest.TestCase):
 
     def make_archive(self, extra=None):
         prefix = "agentbox-provider-k8s-" + self.revision
-        with tarfile.open(self.archive, "w:gz") as archive:
+        # The oversized fixture must stay below the download limit but does not
+        # need maximum compression to exercise the unpacked size limit.
+        with tarfile.open(self.archive, "w:gz", compresslevel=1) as archive:
             files = {
                 "LICENSE": b"fixture license\n",
                 ".dockerignore": b"**\n!runtime/Dockerfile\n",
@@ -150,7 +152,9 @@ class ImageBuildTest(unittest.TestCase):
                 self.make_archive(member)
                 result = self.run_build()
                 self.assertNotEqual(result.returncode, 0)
-                self.assertIn("source archive", result.stderr)
+                diagnostic = "source archive exceeds extraction limits" if member is large else (
+                    "unsafe or duplicate AgentBox source archive entry")
+                self.assertIn(diagnostic, result.stderr)
                 self.assertFalse(self.calls.exists())
                 self.assertFalse((self.root / "outside").exists())
 

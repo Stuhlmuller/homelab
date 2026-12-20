@@ -44,9 +44,11 @@ spec:
         fsGroupChangePolicy: OnRootMismatch
         seccompProfile:
           type: RuntimeDefault
+      imagePullSecrets:
+        - name: harbor-proxy-ghcr-pull
       initContainers:
         - name: own-local-directory
-          image: harbor.stinkyboi.com/mirror/ghcr.io/immich-app/postgres:18-vectorchord1.1.1@sha256:f7388adc1e3414800a71506528917f4f5615249f5fe7a872b1e1431e01b72ad7
+          image: harbor.stinkyboi.com/proxy-ghcr/immich-app/postgres:18-vectorchord1.1.1@sha256:f7388adc1e3414800a71506528917f4f5615249f5fe7a872b1e1431e01b72ad7
           imagePullPolicy: Always
           command: [sh, -ec, 'chown 999:999 /data; chmod 0700 /data']
           securityContext:
@@ -66,7 +68,7 @@ spec:
               mountPath: /data
       containers:
         - name: postgres
-          image: harbor.stinkyboi.com/mirror/ghcr.io/immich-app/postgres:18-vectorchord1.1.1@sha256:f7388adc1e3414800a71506528917f4f5615249f5fe7a872b1e1431e01b72ad7
+          image: harbor.stinkyboi.com/proxy-ghcr/immich-app/postgres:18-vectorchord1.1.1@sha256:f7388adc1e3414800a71506528917f4f5615249f5fe7a872b1e1431e01b72ad7
           imagePullPolicy: Always
           # Use the upstream PostgreSQL entrypoint and the settings below. The
           # Immich wrapper writes configuration under /etc on startup.

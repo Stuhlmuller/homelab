@@ -16,10 +16,50 @@ GHCR cache. External Secrets materializes the pull-only credential in
 
 Use the setup wizard to authenticate the homelab Plex owner and select the
 QNAP Plex server. Use its LAN address and port 32400 for the server connection.
-Add Sonarr and Radarr after their Deployments are active. Use the corresponding
-Kubernetes Service address and the API key from that application. The paused
-Deployments remain paused during Seerr setup. Enter credentials in Seerr over
-private HTTPS and keep them out of Git.
+The egress policy also permits that NAS's Tailscale hostname on TCP 32400.
+Using that hostname requires tailnet DNS resolution and routing from the pod.
+Configure Radarr at `http://radarr.media.svc.cluster.local:7878` and Sonarr at
+`http://sonarr.media.svc.cluster.local:8989`. Enter each application's API key
+in Seerr over private HTTPS and keep credentials out of Git.
+
+## Private network policy and rollout
+
+Traefik calls Seerr, Radarr and Sonarr over HBONE on TCP 15008. Seerr uses
+the same transport to both Arr services. Istio checks the service accounts
+and application ports. Radarr and Sonarr require strict mTLS. Their other
+callers are Prowlarr and Uptime Kuma. They can call Prowlarr and the media
+database over HBONE, Deluge outside the mesh on TCP 8112, CoreDNS, and the
+metadata and artwork hosts in each app's Cilium policy over HTTPS.
+Keep private indexer credentials and URLs out of Git.
+
+Seerr allows a second ingress path for the dedicated Envoy pilot. Only
+TCP 5055 permits plaintext. Cilium checks the proxy namespace, Gateway
+owner labels and generated service account on this path. Kubelet HTTP
+probes use Istio's rewritten source `169.254.7.127/32` on TCP 5055.
+When loopback returns 200 but startup times out, check the destination
+endpoint for drops from that address. Verify all three probe paths and a
+ready Service endpoint before resuming the rollout. Envoy accepts
+TCP 10443 from the matching Tailscale service proxy and can reach CoreDNS,
+the controller's mTLS xDS listener and Seerr. Keep the Gateway and DNS
+switch separate. Confirm the generated identity before changing DNS.
+
+1. Save the Argo settings and confirm a successful Seerr backup. Hold
+   automatic sync and retries for the affected Applications before merging.
+   Keep the Envoy Application manual. Verify the reviewed revisions, exact
+   resource differences and absence of pending operations before each sync.
+2. Sync the CoreDNS client grant. In the Envoy Application, sync certgen
+   policy before running any chart hooks, then the proxy policies, then the
+   controller policy. Verify the controller, API access and GatewayClass.
+3. Sync Traefik egress, then Seerr policies and its single Recreate replica.
+   The private URL can briefly fail between the transport changes. Verify
+   the same config claim, one ready writer and the public settings endpoint.
+4. Apply Radarr and Sonarr policies separately. For each, verify the private
+   HTTPS `/ping`, service DNS, Seerr access, mTLS identity and an unrelated
+   client denial. Inspect the realized Cilium policies before restoring
+   the saved Argo settings.
+5. On failure stop the sequence. Use a protected revert and reconcile only
+   the affected resources in reverse order. Verify each original route and
+   writer before continuing. Keep both Seerr claims and backup archives.
 
 ## Verification
 
@@ -42,10 +82,17 @@ snapshot and settings have been archived.
 ## State and recovery
 
 One replica keeps `/app/config` on a retained local volume on `zimaboard-0`.
-A nightly job at 06:15 Pacific checks an online SQLite snapshot and archives it
-with `settings.json` on a dedicated retained NFS claim. Archives older than
-14 days are pruned after a successful backup. Settings include account and
-integration secrets. Limit archive access to authorized operators.
+A nightly job at 06:15 Pacific validates `settings.json` and checks an online
+SQLite snapshot before publishing them together on a dedicated retained NFS
+claim. Invalid settings or a failed database check leave existing backups
+intact. Archives older than 14 days are pruned after a successful publication.
+Settings include account and integration secrets. Limit archive access to
+authorized operators.
+
+`SeerrBackupOverdue` fires when the active schedule goes more than 27 hours
+without a successful backup, including a new schedule that never ran. Inspect
+the CronJob's last success, recent Jobs, and backup claim. A missed schedule
+can leave no Job to inspect.
 
 Rehearse restores against a scratch volume before relying on the backup. Stop
 the workload through its reviewed GitOps configuration before an actual

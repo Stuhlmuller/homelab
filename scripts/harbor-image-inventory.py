@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """List declared images plus supplied Helm renders and live Pod inventory.
 
 Run in nix develop. Supply every pinned chart's `helm template` output, including
@@ -10,12 +9,11 @@ Operator defaults absent from both renders and existing Pods still need review.
 import argparse
 import importlib.util
 import json
-from pathlib import Path
 import re
-import sys
 import subprocess
+import sys
 from collections import Counter
-
+from pathlib import Path
 
 spec = importlib.util.spec_from_file_location(
     "coverage", Path(__file__).with_name("ci") / "harbor-images-check.py")
@@ -387,7 +385,7 @@ def source_ownership_rows(paths):
     rows = []
     for entry in documents:
         source = str(Path(entry["source"]).relative_to(coverage.ROOT))
-        def walk(value, slot, held=False):
+        def walk(value, slot, held=False, *, kustomize, source=source):
             images = set()
             if isinstance(value, dict):
                 held = held or value.get("replicas") == 0 or value.get("suspend") is True
@@ -408,12 +406,12 @@ def source_ownership_rows(paths):
                     images.update(runtime_references({"name": value["name"], "value": value["value"]}))
                 for key, child in value.items():
                     if isinstance(child, (dict, list)):
-                        walk(child, slot + "/" + str(key), held)
+                        walk(child, slot + "/" + str(key), held, kustomize=kustomize)
                     elif isinstance(child, str) and key in {"args", "value"}:
                         images.update(runtime_references(child))
             elif isinstance(value, list):
                 for index, child in enumerate(value):
-                    walk(child, slot + "/" + str(index), held)
+                    walk(child, slot + "/" + str(index), held, kustomize=kustomize)
             elif isinstance(value, str):
                 images.update(runtime_references(value))
             for image in sorted(images):
@@ -429,7 +427,7 @@ def source_ownership_rows(paths):
             slot = "/" + str(entry["document"])
             if index:
                 slot += "/embedded-values/" + str(index - 1)
-            walk(document, slot)
+            walk(document, slot, kustomize=kustomize)
     return rows
 
 
@@ -492,7 +490,6 @@ def main():
         return
 
     paths = sorted((coverage.ROOT / "clusters").rglob("*.yaml"))
-    paths += sorted((coverage.ROOT / "clusters/homelab/talos/patches").glob("*.yaml"))
     paths += [Path(path) for path in args.render]
     documents = coverage.yaml_documents(paths)
     if args.pods:

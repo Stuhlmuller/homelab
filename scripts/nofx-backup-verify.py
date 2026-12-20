@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Verify a stopped NOFX data tree against an independently restored copy.
 
 This is a read-only verifier. It does not capture, copy, archive, restore, or
@@ -6,14 +5,14 @@ delete workload data. Operators must fence and stop writers before invoking it.
 """
 
 import argparse
-from contextlib import closing
 import hashlib
 import json
 import os
-from pathlib import Path
 import sqlite3
 import stat
 import sys
+from contextlib import closing
+from pathlib import Path
 
 
 class VerificationError(Exception):
@@ -130,10 +129,10 @@ def _database_state(root):
                 raise VerificationError("database-integrity")
 
             running = connection.execute(
-                "SELECT COUNT(*) FROM traders WHERE COALESCE(is_running, 1) <> 0"
+                "SELECT EXISTS(SELECT 1 FROM traders WHERE COALESCE(is_running, 1) <> 0)"
             ).fetchone()[0]
             active_runs = connection.execute(
-                "SELECT COUNT(*) FROM backtest_runs WHERE state IN ('running', 'paused')"
+                "SELECT EXISTS(SELECT 1 FROM backtest_runs WHERE state IN ('running', 'paused'))"
             ).fetchone()[0]
             if running:
                 raise VerificationError("running-trader")

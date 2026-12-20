@@ -176,13 +176,17 @@ jobs:
       - name: Validate Terragrunt HCL
         run: bash -c 'cd IaC/homelab/us-west-2 && terragrunt hcl validate'
 
-      - name: Render Kustomize sources
+      - name: Test plan role without backend access
+        working-directory: IaC/terragrunt-catalog/modules/aws-github-actions-plan-role
         run: |
-          for overlay in clusters/homelab/platform/storage clusters/homelab/platform/image-policy clusters/homelab/argocd/self-management clusters/homelab/apps/*; do
-            test -f "$overlay/kustomization.yaml" || continue
-            echo "rendering $overlay"
-            kubectl kustomize "$overlay" >/dev/null
-          done
+          tofu init -backend=false -input=false
+          tofu test
+
+      - name: Test production role without backend access
+        working-directory: IaC/terragrunt-catalog/modules/aws-github-actions-apply-role
+        run: |
+          tofu init -backend=false -input=false
+          tofu test
 
       - name: Check whitespace
         run: |

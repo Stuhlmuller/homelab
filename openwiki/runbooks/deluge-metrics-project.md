@@ -8,7 +8,8 @@ tags: [homelab, operations]
 # Deluge metrics
 
 Exports Deluge daemon and VPN health metrics. The daemon exporter uses
-`daemon-status.py` for Deluge RPC. The active-active VPN proxy forwards
+`daemon-status.py` for Deluge RPC and renders the scrape response once per
+refresh. The active-active VPN proxy forwards
 the VPN health endpoint's metrics.
 
 The [Deluge deployment](../../clusters/homelab/apps/deluge/) mounts both

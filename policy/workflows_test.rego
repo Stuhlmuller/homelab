@@ -1069,7 +1069,7 @@ test_rejects_modified_harbor_mirror_status if {
 		replace(harbor_mirror_private_run, `trap 'rm -f "$private_log" "$public_status"' EXIT`, `trap 'rm -f "$private_log"' EXIT`),
 		replace(harbor_mirror_private_run, "sha256sum --check --status", "true"),
 		replace(harbor_mirror_private_run, "&& sha256sum", "|| sha256sum"),
-		replace(harbor_mirror_private_run, "e374024bf865eb4ee51cbbdbf63ce50e86ad4e765778aed767dbf3c775e0b706", "0000000000000000000000000000000000000000000000000000000000000000"),
+		replace(harbor_mirror_private_run, "9507dd6b621a156fbc7efaac13b66b2d8304fa61c0db7f933415c03f09ab3a1b", "0000000000000000000000000000000000000000000000000000000000000000"),
 		replace(harbor_mirror_private_run, "scripts/ci/harbor-publish.sh'", "scripts/ci/other.sh'"),
 		replace(harbor_mirror_private_run, "harbor-publish.sh mirror", "harbor-publish.sh publish"),
 		replace(harbor_mirror_private_run, "harbor-publish.sh mirror", "harbor-publish.sh mirror-dns"),
@@ -1410,4 +1410,44 @@ test_rejects_tailnet_enrollment_outside_exact_reviewed_workflow if {
 		]}}}
 		"Tailnet workflow access requires an exact reviewed workflow contract" in deny with input as candidate
 	}
+}
+
+test_public_plan_upload_is_binary_only if {
+	step := {
+		"name": "Retain checked KMS-encrypted binaries",
+		"uses": "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+		"with": {
+			"name": "terragrunt-plan-${{ github.run_id }}-${{ github.run_attempt }}",
+			"path": "${{ runner.temp }}/plan.out/**/tfplan.tfplan",
+			"if-no-files-found": "error",
+			"retention-days": 1,
+			"compression-level": 0,
+		},
+	}
+	checked_plan_upload("plan", step)
+	not checked_plan_upload("apply", step)
+	every change in [
+		{"if": "always()"},
+		{"with": {"path": "${{ runner.temp }}/plan.out/**"}},
+		{"with": {"path": "${{ runner.temp }}/plan.out/**/tfplan.json"}},
+		{"with": {"include-hidden-files": true}},
+		{"with": {"retention-days": 90}},
+		{"with": {"if-no-files-found": "warn"}},
+	] {
+		not checked_plan_upload("plan", object.union(step, change))
+	}
+}
+
+test_staged_plan_forbids_replay if {
+	not staged_replay("plan", [{"run": "terragrunt run -- apply"}], 0)
+	staged_replay("plan", [{"run": "terragrunt run -- plan"}], 0)
+}
+
+test_staged_apply_requires_single_saved_replay_after_scan if {
+	write := {"run": "terragrunt run --out-dir \"$RUNNER_TEMP/plan.out\" -- apply"}
+	scan := {"run": "checkov"}
+	staged_replay("apply", [scan, write], 0)
+	not staged_replay("apply", [write, scan], 1)
+	not staged_replay("apply", [scan, write, write], 0)
+	not staged_replay("apply", [scan, {"run": "terragrunt run -- apply"}], 0)
 }

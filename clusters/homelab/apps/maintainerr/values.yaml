@@ -13,6 +13,9 @@ controllers:
         all capabilities.
     strategy: Recreate
     pod:
+      imagePullSecrets:
+        - name: harbor-proxy-dockerhub-pull
+        - name: harbor-proxy-ghcr-pull
       automountServiceAccountToken: false
       nodeSelector:
         kubernetes.io/hostname: zimaboard-0
@@ -25,7 +28,7 @@ controllers:
     initContainers:
       prepare-config:
         image:
-          repository: harbor.stinkyboi.com/mirror/docker.io/library/busybox
+          repository: harbor.stinkyboi.com/proxy-dockerhub/library/busybox
           tag: 1.38.0@sha256:fd7dc98638c8e305f4dc34e979f1c0fdfdcaeb0fbf8fcff77ae834b6da3d7e6e
         command:
         - /bin/sh
@@ -52,7 +55,7 @@ controllers:
     containers:
       app:
         image:
-          repository: harbor.stinkyboi.com/mirror/ghcr.io/maintainerr/maintainerr
+          repository: harbor.stinkyboi.com/proxy-ghcr/maintainerr/maintainerr
           tag: 3.33.0@sha256:124b53cfec9c17dae03a69243b0a2e7b6de740150112b5210b784ce8fa0a2852
         workingDir: /opt/app
         command:

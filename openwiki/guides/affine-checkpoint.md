@@ -68,3 +68,9 @@ that scope. It uses the existing Octelium CI connection for read and Pod exec
 access. The 5 GiB publication limit covers the complete set, including tar
 headers. A larger set fails the existing publication contract. Runner scratch,
 database dumps and raw output stay private and are removed after the run.
+
+## Runtime image pulls
+
+PostgreSQL and Redis use `harbor-proxy-dockerhub-pull`. Keep dedicated
+replication for the AFFiNE server and migration image until the protected
+checkpoint gate is satisfied, including for a registry-only change.

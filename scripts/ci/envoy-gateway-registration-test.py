@@ -1,15 +1,23 @@
-#!/usr/bin/env python3
 """Check the generated, dormant Envoy Gateway Application boundary."""
 
 import json
 import subprocess
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-
 
 ROOT = Path(__file__).resolve().parents[2]
 UNIT = ROOT / "IaC/homelab/us-west-2/apps/platform-envoy-gateway/argocd"
 CRD_UNIT = ROOT / "IaC/homelab/us-west-2/apps/platform-gateway-api-crds/argocd"
+
+
+def render_application(unit):
+    result = subprocess.run(
+        ["terragrunt", "--working-dir", str(unit), "--log-disable",
+         "render", "--json", "--write=false", "--no-color"],
+        capture_output=True, text=True, check=True, timeout=30,
+    )
+    return json.loads(result.stdout)["inputs"]["manifest"]
 
 
 class EnvoyGatewayRegistrationTests(unittest.TestCase):
@@ -32,12 +40,8 @@ class EnvoyGatewayRegistrationTests(unittest.TestCase):
             self.assertIn(resource, project["spec"]["clusterResourceWhitelist"])
 
     def test_generated_applications_split_crd_and_controller_ownership(self):
-        crd_result = subprocess.run(
-            ["terragrunt", "--working-dir", str(CRD_UNIT), "--log-disable",
-             "render", "--json", "--write=false", "--no-color"],
-            capture_output=True, text=True, check=True, timeout=30,
-        )
-        crd_app = json.loads(crd_result.stdout)["inputs"]["manifest"]
+        with ThreadPoolExecutor(max_workers=2) as workers:
+            crd_app, app = workers.map(render_application, (CRD_UNIT, UNIT))
         self.assertEqual(crd_app["metadata"]["name"], "platform-gateway-api-crds")
         self.assertEqual(crd_app["spec"]["destination"]["namespace"], "envoy-gateway-system")
         self.assertFalse(crd_app["spec"]["syncPolicy"]["automated"]["enabled"])
@@ -51,12 +55,6 @@ class EnvoyGatewayRegistrationTests(unittest.TestCase):
                          ["$values/clusters/homelab/platform/envoy-gateway/crds-values.yaml"])
         self.assertEqual(crd_sources[1]["ref"], "values")
 
-        result = subprocess.run(
-            ["terragrunt", "--working-dir", str(UNIT), "--log-disable",
-             "render", "--json", "--write=false", "--no-color"],
-            capture_output=True, text=True, check=True, timeout=30,
-        )
-        app = json.loads(result.stdout)["inputs"]["manifest"]
         self.assertEqual(app["metadata"]["name"], "platform-envoy-gateway")
         self.assertEqual(app["spec"]["project"], "homelab")
         self.assertEqual(app["spec"]["destination"]["namespace"], "envoy-gateway-system")

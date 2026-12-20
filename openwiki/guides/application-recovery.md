@@ -208,6 +208,11 @@ a lost upload response is recovered by checking existing object metadata.
 A failed final marker download may leave a valid remote completion marker; a
 subsequent check must still retrieve and verify it.
 
+Prometheus publication checks the part checksums and ordered archive checksum
+together before the first upload and again before writing the completion marker.
+Between those checks it verifies each local object as it is uploaded and still
+downloads and checks every exact remote version.
+
 For Kagent, a prefix-scoped publisher can opt into `publish --create-only`.
 Stopped Home Assistant, NOFX and Prometheus captures require this flag. In create-only
 mode every object, including `complete.json`, starts with
@@ -511,7 +516,9 @@ AWS/encrypted IaC state. Its retained NFS work claim holds rebuildable filter
 cache; neither a PVC nor a backup declaration proves a successful restore.
 The [AdGuard recovery command](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/adguard/README.md#isolated-recovery-verification)
 reconstructs those sources in disposable local containers and records exact source
-and credential versions privately. It tests replacement and fresh-cache restore
-without production mounts. Live private routing and client DNS require separate
+and credential versions privately. It defaults to the deployed Harbor digest
+verified against Argo CD's image override. Supply an approved immutable
+`--image` for a candidate or rollback exercise. It tests replacement and
+fresh-cache restore without production mounts. Live private routing and client DNS require separate
 acceptance. The same runbook's rollback command can restore the previous tailnet
 DNS policy without requiring the failed AdGuard instance to answer.

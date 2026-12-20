@@ -1,16 +1,16 @@
-#!/usr/bin/env python3
 """Check privately collected Istio logs within an explicit trailing 24-hour window."""
 import argparse
 import calendar
-from datetime import datetime, timezone
 import json
-from pathlib import Path
 import re
 import stat
 import sys
+from datetime import UTC, datetime
+from functools import lru_cache
+from pathlib import Path
 
 TIMESTAMP = re.compile(r'(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.(\d{1,9}))?Z')
-SIGNATURE = re.compile(r'readiness.*(500|fail)|500.*readiness|\[::1\]:15053|::/0|ipv6.*(fail|error)', re.I)
+SIGNATURE = re.compile(r'readiness.*(500|fail)|500.*readiness|\[::1\]:15053|::/0|ipv6.*(fail|error)', re.IGNORECASE)
 DAY_NS = 24 * 60 * 60 * 1_000_000_000
 
 
@@ -18,20 +18,25 @@ class InvalidInput(ValueError):
     """The retained input cannot establish a clean signature check."""
 
 
+@lru_cache(maxsize=1)
+def whole_seconds(value):
+    return calendar.timegm(datetime.strptime(value, '%Y-%m-%dT%H:%M:%S').timetuple())
+
+
 def timestamp_ns(value):
     match = TIMESTAMP.fullmatch(value)
     if match is None:
         raise InvalidInput('Expected a UTC RFC3339 timestamp with at most nine fractional digits')
     try:
-        whole = datetime.strptime(match[1], '%Y-%m-%dT%H:%M:%S').replace(tzinfo=timezone.utc)
+        seconds = whole_seconds(match[1])
     except ValueError as error:
         raise InvalidInput('Invalid timestamp date or time') from error
-    return calendar.timegm(whole.utctimetuple()) * 1_000_000_000 + int((match[2] or '').ljust(9, '0'))
+    return seconds * 1_000_000_000 + int((match[2] or '').ljust(9, '0'))
 
 
 def format_ns(value):
     seconds, fraction = divmod(value, 1_000_000_000)
-    return datetime.fromtimestamp(seconds, timezone.utc).strftime('%Y-%m-%dT%H:%M:%S') + f'.{fraction:09d}Z'
+    return datetime.fromtimestamp(seconds, UTC).strftime('%Y-%m-%dT%H:%M:%S') + f'.{fraction:09d}Z'
 
 
 def inspect(directory, end):

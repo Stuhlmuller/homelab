@@ -2063,15 +2063,15 @@ def configuration_patch(current, desired_values, journal_generation):
 def recover_revision(revisions, baseline_ids, agent_id, configuration_id, generation):
     if not isinstance(revisions, list) or not isinstance(baseline_ids, set):
         raise Blocked("Revision recovery evidence is invalid")
-    new = [item for item in revisions if isinstance(item, dict) and item.get("id") not in baseline_ids]
-    if not new:
+    new = (item for item in revisions if isinstance(item, dict) and item.get("id") not in baseline_ids)
+    candidate = next(new, None)
+    if candidate is None:
         raise Blocked("deploy outcome remains unknown; do not retry")
-    matching = [item for item in new if item.get("agentId") == agent_id and
-                item.get("configurationId") == configuration_id and
-                item.get("configurationGeneration") == generation]
-    if len(new) != 1 or len(matching) != 1:
+    if (next(new, None) is not None or candidate.get("agentId") != agent_id or
+            candidate.get("configurationId") != configuration_id or
+            candidate.get("configurationGeneration") != generation):
         raise Blocked("ambiguous deploy outcome; do not retry")
-    return matching[0]["id"]
+    return candidate["id"]
 
 
 def should_deploy(agent, revision, deployment, configuration_id, generation):

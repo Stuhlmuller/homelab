@@ -177,7 +177,10 @@ Nginx accepts Traefik, the Istio gateway and the bootstrap job on TCP 8080.
 It resolves the portal and Core with CoreDNS and connects to both on TCP
 8080 after Service translation. The chart exporter accepts only Prometheus
 on TCP 8001 and calls Core, PostgreSQL, Valkey and CoreDNS. Neither needs
-internet access. The separate scan collector retains its own policy.
+internet access. The separate scan collector accepts
+only the Prometheus service account on TCP 8080. It calls Core on TCP 8080
+and CoreDNS on UDP and TCP 53. Each peer must match its namespace,
+workload labels and service account.
 
 Core uses Docker Hub, GHCR, and Quay for proxy-cache misses, including their
 token services and blob redirects. Docker Hub serves anonymous layers through
@@ -925,7 +928,8 @@ The postflight check requires the values-only source to omit both
 
 Grafana receives `harbor_vulnerability_critical_total` from the repository-owned
 Harbor vulnerability collector. It queries completed scan summaries for all
-five expected projects and emits aggregate counts per project, without artifact
+six expected projects (`homelab`, `mirror`, `agentbox`, `proxy-dockerhub`,
+`proxy-ghcr`, `proxy-quay`) and emits aggregate counts per project, without artifact
 names, digests, CVE IDs, or credentials in metrics. The Grafana rule alerts at
 critical severity after five minutes for a nonzero count; absent data and
 evaluation errors also alert. The collector attempts refreshes every five minutes
@@ -941,8 +945,15 @@ scheduling periods in a five-minute sample. The first collection took
 reserve 750 millicores and allow bursts to 1,500. Check worker capacity
 for a rolling update, including one extra Pod. Compare throttling, scrape
 health and consecutive completion times after the rollout. Require fresh
-totals for all five projects within the existing limit. If registry
+totals for all six projects within the existing limit. If registry
 health or worker capacity regresses, revert both CPU settings together.
+
+When extending the project list, hold Harbor and Prometheus automatic
+sync before merge. Sync the collector ConfigMap and its matching Deployment
+revision first. Check both metrics for the new project and two successful
+inventories. Then sync the missing-project alert, check rule health and
+restore both saved sync settings. Roll back the alert first if the collector
+needs to return to its previous list. Keep scan findings advisory.
 
 The artifact query includes referenced children with `base=*`. Harbor
 [assembles scan summaries per returned artifact](https://github.com/goharbor/harbor/blob/v2.15.4/src/server/v2.0/handler/artifact.go#L104-L122).
@@ -964,7 +975,7 @@ For rollback, revert the two grants together through a protected PR and
 remove sender egress first.
 
 Retain the 30-second read timeout and three transport attempts per GET.
-Check that two inventories complete, all five project series return and
+Check that two inventories complete, all six projects report both series and
 the stale alert clears. Any changing total, repeated ID or incomplete
 page invalidates the inventory. Cached metrics expire after 11 minutes.
 Bump the script revision on every change to replace the subPath mount.
@@ -1989,6 +2000,23 @@ NOFX publication. Verify each signed receipt and the Core runtime override.
 Keep NOFX at zero replicas. If signing fails, stop promotion, retain
 the current verified runtime and restore the last working Job through
 protected review before reverting its network permissions.
+
+After verifying both publishers, retire the old signing grants. Hold
+automatic sync and retries on Harbor, Traefik and platform DNS before
+merge. Check for running Jobs using the old label or generic account.
+Install the collector Cilium policy first. Verify fresh collection and
+Prometheus scrapes before closing the label-only collector policy and
+verify both again afterwards. Close the old signer policy, then remove
+its private Traefik grant and finally remove the generic Harbor account
+from CoreDNS. Sync one resource at a time without pruning or hooks.
+Check DNS, Harbor health, the registry challenge and mesh signing path
+before restoring the original sync settings. Keep the signing certificate
+and dedicated signer intact.
+
+For rollback, restore the previous grants through protected review
+before switching back to a publisher that needs them. Restore the
+collector's previous rules before removing its Cilium policy. Check
+fresh metrics and the runtime Core override after each step.
 
 Temporary imported keys live
 in memory-backed storage; finished Jobs expire after ten minutes. Namespace

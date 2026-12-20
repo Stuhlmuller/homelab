@@ -1,3 +1,15 @@
+unit "operator_github_actions_apply_role" {
+  source                  = "${dirname(find_in_parent_folders("root.hcl"))}/terragrunt-catalog/units/operator/github-actions-apply-role"
+  path                    = "github-actions-apply-role"
+  no_dot_terragrunt_stack = true
+}
+
+unit "operator_github_actions_plan_role" {
+  source                  = "${dirname(find_in_parent_folders("root.hcl"))}/terragrunt-catalog/units/operator/github-actions-plan-role"
+  path                    = "github-actions-plan-role"
+  no_dot_terragrunt_stack = true
+}
+
 unit "operator_github_actions_role_policy" {
   source                  = "${dirname(find_in_parent_folders("root.hcl"))}/terragrunt-catalog/units/operator/github-actions-role-policy"
   path                    = "github-actions-role-policy"

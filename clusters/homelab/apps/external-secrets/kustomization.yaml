@@ -2,5 +2,19 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - namespace.yaml
+  - isolated-readers.yaml
   - cluster-secret-store.yaml
   - networkpolicy.yaml
+  - readers/affine
+  - readers/ai
+  - readers/cert-manager
+  - readers/fleet
+  - readers/harbor
+  - readers/immich
+  - readers/kagent
+  - readers/langfuse
+  - readers/mastodon
+  - readers/media
+  - readers/monitoring
+  - readers/public-tunnel
+  - readers/sure

@@ -3,6 +3,7 @@
 import copy
 import importlib.util
 import json
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -11,13 +12,13 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "clusters/homelab/apps/adguard"
-DIGEST = "sha256:e2e1b48c832f7705be915873f95de0d5114de573736441d7f2923a8a6293027c"
+REPOSITORY = "harbor.stinkyboi.com/proxy-dockerhub/adguard/adguardhome"
 # Deliberately weak, synthetic 32-character input; never a deployed credential.
 FIXTURE_PASSWORD = "fixture1" * 4
 
 
-def documents():
-    rendered = subprocess.check_output(["kubectl", "kustomize", str(APP)], text=True)
+def documents(path=APP):
+    rendered = subprocess.check_output(["kubectl", "kustomize", str(path)], text=True)
     return json.loads(subprocess.check_output(
         ["yq", "ea", "-o=json", "-I=0", "[.]", "-"], input=rendered, text=True))
 
@@ -80,10 +81,45 @@ class AdGuardManifestTests(unittest.TestCase):
         for container in pod["initContainers"] + pod["containers"]:
             self.assertTrue(container["image"].startswith("harbor.stinkyboi.com/proxy-dockerhub/"))
             self.assertEqual(container["imagePullPolicy"], "Always")
-        self.assertTrue(runtime["image"].endswith("@" + DIGEST))
+        self.assertEqual(runtime["image"], REPOSITORY + ":latest")
+        self.assertRegex(pod["initContainers"][0]["image"],
+                         r"^harbor[.]stinkyboi[.]com/proxy-dockerhub/library/python:[^@]+@sha256:[0-9a-f]{64}$")
         for probe in ("startupProbe", "readinessProbe", "livenessProbe"):
             self.assertIn("tcpSocket", runtime[probe])
             self.assertLessEqual(runtime[probe]["timeoutSeconds"], 3)
+
+    def test_native_digest_render_changes_only_the_adguard_image(self):
+        digest = "sha256:" + "a" * 64
+        with tempfile.TemporaryDirectory(prefix="adguard-kustomize-") as temp:
+            app = Path(temp) / "adguard"
+            shutil.copytree(APP, app)
+            with (app / "kustomization.yaml").open("a") as file:
+                file.write(f"images:\n  - name: {REPOSITORY}\n    newName: {REPOSITORY}\n    digest: {digest}\n")
+            rendered = documents(app)
+
+        expected = copy.deepcopy(self.docs)
+        deployment = next(item for item in expected if item["kind"] == "Deployment")
+        deployment["spec"]["template"]["spec"]["containers"][0]["image"] = f"{REPOSITORY}@{digest}"
+        self.assertEqual(rendered, expected)
+
+    def test_platform_admission_fences_only_the_adguard_deployment(self):
+        policies = documents(ROOT / "clusters/homelab/platform/image-policy")
+        policy, = [item for item in policies if item["kind"] == "ValidatingAdmissionPolicy"
+                   and item["metadata"]["name"] == "adguard-immutable-image"]
+        binding, = [item for item in policies if item["kind"] == "ValidatingAdmissionPolicyBinding"
+                    and item["metadata"]["name"] == "adguard-immutable-image"]
+        self.assertEqual(policy["spec"]["failurePolicy"], "Fail")
+        self.assertIn({"name": "adguard-deployment", "expression": "object.metadata.name == 'adguard'"},
+                      policy["spec"]["matchConditions"])
+        rule, = policy["spec"]["matchConstraints"]["resourceRules"]
+        self.assertEqual(rule, {"apiGroups": ["apps"], "apiVersions": ["v1"],
+                                "operations": ["CREATE", "UPDATE"], "resources": ["deployments"]})
+        self.assertEqual(binding["spec"], {
+            "policyName": policy["metadata"]["name"],
+            "validationActions": ["Deny", "Audit"],
+            "matchResources": {"namespaceSelector": {"matchLabels": {
+                "kubernetes.io/metadata.name": "automation"}}},
+        })
 
     def test_dns_only_tailnet_service_and_private_admin(self):
         dns = self.resource("Service", "adguard-dns")
@@ -179,7 +215,7 @@ class AdGuardManifestTests(unittest.TestCase):
         secondary = self.resource("Service", "adguard-dns-secondary")
         self.assertEqual(secondary["spec"], primary["spec"])
         self.assertEqual(secondary["metadata"]["namespace"], "automation")
-        self.assertEqual(secondary["metadata"]["labels"]["tailscale.com/proxy-class"], "adguard-dns")
+        self.assertEqual(secondary["metadata"]["labels"]["tailscale.com/proxy-class"], "adguard-dns-secondary")
         self.assertEqual(secondary["metadata"]["annotations"], {
             "tailscale.com/hostname": "homelab-adguard-secondary",
             "tailscale.com/tags": "tag:homelab-ingress",

@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 import re
+import stat
 import subprocess
 import sys
 import tempfile
@@ -59,11 +60,17 @@ def selected_files(root, values):
     selected = set()
     for value in values:
         path = relative_path(value)
+        if path in selected:
+            continue
         target = root / path
-        require(target.is_file() and target.resolve() == target,
-                "Selected input must be an existing repository file without symlinks")
-        require(target.stat().st_mode & 0o444, "Selected file has no read permission")
-        require(target.stat().st_size <= MAX_FILE_SIZE, "Selected file exceeds the scanner size limit")
+        invalid_file = "Selected input must be an existing repository file without symlinks"
+        try:
+            metadata = target.stat()
+        except (FileNotFoundError, NotADirectoryError):
+            raise ReviewError(invalid_file) from None
+        require(stat.S_ISREG(metadata.st_mode) and target.resolve() == target, invalid_file)
+        require(metadata.st_mode & 0o444, "Selected file has no read permission")
+        require(metadata.st_size <= MAX_FILE_SIZE, "Selected file exceeds the scanner size limit")
         try:
             target.read_text(encoding="utf-8")
         except (OSError, UnicodeError):

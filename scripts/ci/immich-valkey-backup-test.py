@@ -1,12 +1,12 @@
-#!/usr/bin/env python3
 """Render the dormant backup and verify its writer, storage and access boundaries."""
 
 import json
 import os
-from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "clusters/homelab/apps/immich"
@@ -21,7 +21,11 @@ def render(path):
 
 def chart(*args):
     return subprocess.run(["helm", "template", "immich-valkey", str(APP / "valkey-chart"),
-                           "--namespace", "immich", *args], capture_output=True, timeout=20)
+                           "--namespace", "immich", *args], check=False, capture_output=True, timeout=20)
+
+
+def backup_chart(ref):
+    return chart("--set", "backup.enabled=true", "--set-string", "image.ref=" + ref)
 
 
 def documents(raw):
@@ -53,7 +57,7 @@ class BackupFailures(unittest.TestCase):
                 tool = root / command
                 tool.write_text("#!/bin/sh\n" + body + "\n")
                 tool.chmod(0o700)
-            result = subprocess.run(["sh", "capture.sh"], cwd=root, capture_output=True, timeout=5,
+            result = subprocess.run(["sh", "capture.sh"], cwd=root, check=False, capture_output=True, timeout=5,
                                     text=True, env={**os.environ, "PATH": str(root) + os.pathsep + os.environ["PATH"]})
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("failed during " + expected_stage, result.stderr)
@@ -85,7 +89,7 @@ class StagedBackupTests(unittest.TestCase):
             }))
             cls.preview = render(base)
         queue, = cls.active["Deployment", "immich-valkey"]["spec"]["template"]["spec"]["containers"]
-        result = chart("--set", "backup.enabled=true", "--set-string", "image.ref=" + queue["image"])
+        result = backup_chart(queue["image"])
         result.check_returncode()
         cls.preview.update(documents(result.stdout))
 
@@ -93,10 +97,13 @@ class StagedBackupTests(unittest.TestCase):
         default = chart()
         default.check_returncode()
         self.assertEqual(documents(default.stdout), {})
-        prefix = "harbor.stinkyboi.com/mirror/docker.io/valkey/valkey:"
-        for ref in ("", prefix + "9", prefix + "9@sha256:bad", "docker.io/valkey/valkey:9@sha256:" + "a" * 64,
-                    prefix + "8@sha256:" + "a" * 64):
-            self.assertNotEqual(chart("--set", "backup.enabled=true", "--set-string", "image.ref=" + ref).returncode, 0)
+        prefix = "harbor.stinkyboi.com/proxy-dockerhub/valkey/valkey:"
+        references = ("", prefix + "9", prefix + "9@sha256:bad", "docker.io/valkey/valkey:9@sha256:" + "a" * 64,
+                      prefix + "8@sha256:" + "a" * 64)
+        with ThreadPoolExecutor(max_workers=2) as workers:
+            for ref, result in zip(references, workers.map(backup_chart, references), strict=True):
+                with self.subTest(ref=ref):
+                    self.assertNotEqual(result.returncode, 0)
 
     def test_no_activation_or_writer_rollout(self):
         self.assertFalse(any(name.startswith(NAME) for _, name in self.active))
@@ -120,7 +127,7 @@ class StagedBackupTests(unittest.TestCase):
         capture, = pod["containers"]
         self.assertEqual(capture["image"], source["image"])
         repository, version = capture["image"].split(":", 1)
-        self.assertEqual(repository, "harbor.stinkyboi.com/mirror/docker.io/valkey/valkey")
+        self.assertEqual(repository, "harbor.stinkyboi.com/proxy-dockerhub/valkey/valkey")
         self.assertRegex(version, r"^9(?:[.][0-9]+)*@sha256:[0-9a-f]{64}\Z")
         self.assertEqual(capture["imagePullPolicy"], "Always")
         volumes = {v["name"]: v for v in pod["volumes"]}

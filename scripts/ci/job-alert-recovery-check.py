@@ -14,19 +14,13 @@ PROMTOOL = shutil.which("promtool")
 if not PROMTOOL:
     raise SystemExit("promtool is required; run this check inside nix develop")
 
-spec = json.loads(subprocess.check_output(["yq", "-o=json", ".spec", str(RULE)]))
-values = json.loads(
-    subprocess.check_output(
-        ["yq", "-o=json", ".", str(RULE.with_name("values.yaml"))]
-    )
-)
+spec, values, resources = json.loads(subprocess.check_output([
+    "yq", "ea", "-o=json", "-I=0",
+    "[(select(fileIndex == 0) | .spec), select(fileIndex == 1), (select(fileIndex == 2) | .resources)]",
+    str(RULE), str(RULE.with_name("values.yaml")), str(RULE.with_name("kustomization.yaml")),
+]))
 assert values["defaultRules"]["disabled"]["KubeJobFailed"] is True
 assert values["prometheus"]["prometheusSpec"]["retention"] == "15d"
-resources = json.loads(
-    subprocess.check_output(
-        ["yq", "-o=json", ".resources", str(RULE.with_name("kustomization.yaml"))]
-    )
-)
 assert RULE.name in resources
 tests = []
 
@@ -167,6 +161,33 @@ turnover += [
 ]
 case("scrape target turnover does not shorten the firing hold", turnover, at="19m")
 case("scrape target turnover preserves a pending firing hold", turnover, OLD, at="20m")
+
+
+def seerr_case(name, *, success=None, suspended="0", at="27h5m", firing=False):
+    labels = {"namespace": "media", "cronjob": "seerr-backup"}
+    inputs = [
+        series("kube_cronjob_created", "1x330", **labels),
+        series("kube_cronjob_spec_suspend", f"{suspended}x330", **labels),
+    ]
+    if success is not None:
+        inputs.append(series("kube_cronjob_status_last_successful_time", f"{success}x330", **labels))
+    tests.append({
+        "name": name,
+        "interval": "5m",
+        "input_series": inputs,
+        "promql_expr_test": [{
+            "expr": 'count by (namespace, cronjob) (ALERTS{alertname="SeerrBackupOverdue",alertstate="firing"})',
+            "eval_time": at,
+            "exp_samples": [{"labels": '{namespace="media",cronjob="seerr-backup"}', "value": 1}] if firing else [],
+        }],
+    })
+
+
+seerr_case("Seerr first run has a grace period", at="27h")
+seerr_case("Seerr first run never started", firing=True)
+seerr_case("Seerr missed a run without a failed Job", success=60, firing=True)
+seerr_case("Seerr succeeded before the missed run deadline", success=87600)
+seerr_case("Seerr suspended schedule is excluded", suspended="1")
 
 with tempfile.TemporaryDirectory(prefix="homelab-job-rules-") as directory:
     rule_file = Path(directory) / "rules.json"

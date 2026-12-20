@@ -1,3 +1,4 @@
+import { runnerVersion, verifyRunner } from './renovate-runner-version.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -7,10 +8,7 @@ import { pathToFileURL } from 'node:url';
 
 const packageRoot = process.argv[2];
 assert.ok(packageRoot && path.isAbsolute(packageRoot), 'Pass the installed Renovate package directory');
-const cronjob = await fs.readFile('clusters/homelab/apps/renovate/cronjob.yaml', 'utf8');
-const declaredVersion = cronjob.match(/ghcr\.io\/renovatebot\/renovate:([^@\s]+)/)[1];
-const installed = JSON.parse(await fs.readFile(path.join(packageRoot, 'package.json'), 'utf8'));
-assert.equal(installed.version, declaredVersion, 'Use the declared runner version');
+const declaredVersion = await verifyRunner(packageRoot);
 assert.ok(RegExp.escape, 'Use the repository Nix Node.js toolchain');
 const moduleAt = (file) => import(pathToFileURL(path.join(packageRoot, 'dist', file)).href);
 const [
@@ -37,6 +35,52 @@ async function fixture(run) {
     await fs.rm(localDir, { recursive: true, force: true });
   }
 }
+
+test('runner and cache initializer must agree on a pinned Harbor build', () => {
+  const image = 'harbor.stinkyboi.com/proxy-ghcr/renovatebot/renovate:1.2.3@sha256:' + 'a'.repeat(64);
+  const spec = (ref, init = ref) => ({
+    containers: [{ name: 'renovate', image: ref }],
+    initContainers: [{ name: 'prepare-local-cache', image: init }],
+  });
+  assert.equal(runnerVersion(spec(image)), '1.2.3');
+  assert.throws(() => runnerVersion(spec(image, image.replace('1.2.3', '1.2.4'))));
+  assert.throws(() => runnerVersion(spec(image.split('@')[0])));
+  assert.throws(() => runnerVersion(spec(image.replace('harbor.stinkyboi.com/proxy-ghcr', 'ghcr.io'))));
+});
+
+test('a denied npm lookup leaves Harbor discovery available', async () => fixture(async () => {
+  const rules = await moduleAt('util/host-rules.js');
+  const { Http } = await moduleAt('util/http/index.js');
+  const { getDependency } = await moduleAt('modules/datasource/npm/get.js');
+  const registry = 'https://registry.npmjs.org';
+  const npm = new Http('npm');
+  // Exercise the real pre-transport decision without permitting any request.
+  let blocked;
+  try {
+    for (const rule of config.hostRules ?? []) rules.add(rule);
+    const result = await getDependency({
+      getJson(url) {
+        try {
+          npm.prepareOptions(new URL(url), {});
+        } catch (error) {
+          blocked = error.message;
+          throw error;
+        }
+        throw new Error('unexpected transport');
+      },
+    }, registry, 'fixture');
+    assert.equal(blocked, 'host-disabled');
+    assert.equal(result, null);
+    assert.throws(() => npm.prepareOptions(new URL('/@example%2Ffixture', registry), {}), /host-disabled/);
+    assert.notEqual(rules.find({ url: registry + '.example.org/', hostType: 'npm' }).enabled, false);
+    for (const port of ['', ':5443']) {
+      const url = new URL(`https://harbor.stinkyboi.com${port}/v2/`);
+      assert.doesNotThrow(() => new Http('docker').prepareOptions(url, {}));
+    }
+  } finally {
+    rules.clear();
+  }
+}));
 
 test('native Nix keeps the declared channel and reads updated immutable lock data', async () => fixture(async (localDir) => {
   const content = await fs.readFile('flake.nix', 'utf8');
@@ -116,7 +160,7 @@ test('only the Bulldozer base owns the staged image version and digest', async (
   const [rewrite] = overlay.deps;
   assert.equal(base.depName, 'palantirtechnologies/bulldozer');
   assert.match(base.currentDigest, /^sha256:[0-9a-f]{64}$/);
-  assert.equal(rewrite.depName, 'harbor.stinkyboi.com/mirror/docker.io/' + base.depName);
+  assert.equal(rewrite.depName, 'harbor.stinkyboi.com/proxy-dockerhub/' + base.depName);
   const original = await policy({ ...base, manager: 'kubernetes', packageFile: owner });
   assert.equal(original.enabled, true);
   assert.equal(original.pinDigests, true);
@@ -171,9 +215,9 @@ test('Istio chart updates preserve existing merge policy and version ownership',
 test('skip only incomplete Kubernetes image prefixes in runtime Helm templates', async () => {
   const cases = [
     ['homepage/templates/deployment.yaml', 'proxy-ghcr/gethomepage/homepage'],
-    ['immich/valkey-chart/templates/backup.yaml', 'mirror/docker.io/valkey/valkey'],
-    ['kagent/database-chart/templates/backup.yaml', 'mirror/docker.io/library/postgres'],
-    ['kagent/database-chart/templates/writer.yaml', 'mirror/docker.io/library/postgres'],
+    ['immich/valkey-chart/templates/backup.yaml', 'proxy-dockerhub/valkey/valkey'],
+    ['kagent/database-chart/templates/backup.yaml', 'proxy-dockerhub/library/postgres'],
+    ['kagent/database-chart/templates/writer.yaml', 'proxy-dockerhub/library/postgres'],
   ];
   for (const [file, repository] of cases) {
     const packageFile = `clusters/homelab/apps/${file}`;
@@ -221,12 +265,12 @@ test('ownership inventory uses native defaults and preserves exact runtime-owner
     }));
   assert.equal(report.mode, 'dry-run');
   assert.equal(report.version, declaredVersion);
-  // Main and init-container dependencies remain eligible with the native empty
-  // enabledManagers default; the exact enrolled Core reference stays excluded.
-  for (const repository of ['mirror/docker.io/adguard/adguardhome', 'mirror/docker.io/library/python']) {
-    assert.ok(report.dependencies.some((dependency) => dependency.source === source &&
-      dependency.repository === `harbor.stinkyboi.com/${repository}` && dependency.managers.includes('kubernetes')));
-  }
+  // Exclude the enrolled DNS image without dropping the independent init image.
+  assert.ok(!report.dependencies.some((dependency) => dependency.source === source &&
+    dependency.repository === 'harbor.stinkyboi.com/proxy-dockerhub/adguard/adguardhome'));
+  assert.ok(report.dependencies.some((dependency) => dependency.source === source &&
+    dependency.repository === 'harbor.stinkyboi.com/proxy-dockerhub/library/python' &&
+    dependency.managers.includes('kubernetes')));
   assert.ok(!report.dependencies.some((dependency) => dependency.source === excluded &&
     dependency.repository === 'harbor.stinkyboi.com/homelab/homelab-harbor-core'));
 });
@@ -358,7 +402,7 @@ test('GHCR lookup routes use only the exact Harbor proxy repositories', async ()
   const packages = [
     ['dockerfile', 'builds/nofx/Dockerfile.backend', 'nofxaios/nofx/nofx-backend', 1],
     ['dockerfile', 'builds/nofx/Dockerfile.frontend', 'nofxaios/nofx/nofx-frontend', 1],
-    ['kubernetes', 'clusters/homelab/apps/harbor/signing-job.yaml', 'sigstore/cosign/cosign', 3, 'harbor.stinkyboi.com/mirror/ghcr.io'],
+    ['kubernetes', 'clusters/homelab/apps/harbor/signing-job.yaml', 'sigstore/cosign/cosign', 3, 'harbor.stinkyboi.com/proxy-ghcr'],
     ['kubernetes', 'clusters/homelab/platform/multus/multus.yaml', 'k8snetworkplumbingwg/multus-cni', 2],
   ];
   for (const [manager, packageFile, repository, references, source = 'ghcr.io'] of packages) {

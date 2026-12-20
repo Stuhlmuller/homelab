@@ -34,16 +34,27 @@ def contract(root, app):
         "suppress_stdout": None, "working_dir": None}}
     if terraform.get("before_hook") != expected_hook:
         raise ValueError("Unsupported hook")
-    text = "\n".join(p.read_text() for p in source.rglob("*.tf"))
+    module_paths = list(source.rglob("*"))
+    if any(path.name.endswith(".tf.json") for path in module_paths):
+        raise ValueError("Unsupported indirect module inputs")
+    modules = {}
+    declarations = []
+    for path in module_paths:
+        terraform_source = path.name.endswith(".tf")
+        if not terraform_source and not path.is_file():
+            continue
+        contents = path.read_bytes()
+        modules[str(path.relative_to(source))] = hashlib.sha256(contents).hexdigest()
+        if terraform_source:
+            declarations.append(contents.decode("utf-8"))
+    text = "\n".join(declarations)
     indirect = r'\b(?:module|provisioner)\s+"|\bdata\s+"external"|\b(?:file\w*|templatefile)\s*\('
-    if (list(source.rglob("*.tf.json")) or re.search(indirect, text)
+    if (re.search(indirect, text)
             or any(re.search(indirect + r"|\bvariable\b", block["contents"]) for block in data["generate"].values())):
         raise ValueError("Unsupported indirect module inputs")
     manifest = data["inputs"]["manifest"]
     if manifest["apiVersion"] != "argoproj.io/v1alpha1" or manifest["kind"] != "Application":
         raise ValueError("Missing Application contract")
-    modules = {str(p.relative_to(source)): hashlib.sha256(p.read_bytes()).hexdigest()
-               for p in source.rglob("*") if p.is_file()}
     if not modules:
         raise ValueError("Missing module implementation")
     variables = set(re.findall(r'variable\s+"([^"]+)"', text))

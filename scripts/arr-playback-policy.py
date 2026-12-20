@@ -1,14 +1,13 @@
-#!/usr/bin/env python3
 """Preview or apply the committed Sonarr/Radarr policy for QNAP/Roku playback."""
 import argparse
 import copy
 import json
 import os
-from pathlib import Path
 import re
 import shlex
 import subprocess
 import sys
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 POLICY = ROOT / "scripts/config/arr-playback-policy.json"
@@ -164,7 +163,8 @@ def snapshot(path, data):
 def apply(app, before, policy):
     if read_state(app) != before:
         raise RuntimeError("Settings changed after the snapshot; preview again")
-    wanted = plan(before, policy)["customformat"]
+    planned = plan(before, policy)
+    wanted = planned["customformat"]
     if wanted:
         endpoint = f"customformat/{wanted['id']}" if "id" in wanted else "customformat"
         api(app, endpoint, wanted, "PUT" if "id" in wanted else "POST")
@@ -174,14 +174,17 @@ def apply(app, before, policy):
     if len(formats) != 1 or format_fields(formats[0]) != format_fields(desired_format(policy)):
         raise RuntimeError("Managed custom format readback failed")
     managed_id = formats[0]["id"]
-    original = copy.deepcopy(before)
-    observed = copy.deepcopy(current)
-    for state in (original, observed):
-        for profile in state["qualityprofile"]:
-            profile["formatItems"] = [item for item in profile["formatItems"] if item["format"] != managed_id]
-    if any(original[key] != observed[key] for key in ("qualityprofile", "qualitydefinition")):
+    def unmanaged_profiles(state):
+        return [
+            profile | {"formatItems": [item for item in profile["formatItems"] if item["format"] != managed_id]}
+            for profile in state["qualityprofile"]
+        ]
+
+    if (before["qualitydefinition"] != current["qualitydefinition"]
+            or unmanaged_profiles(before) != unmanaged_profiles(current)):
         raise RuntimeError("Settings changed during format creation; preview again")
-    planned = plan(current, policy)
+    if current != before:
+        planned = plan(current, policy)
     for endpoint in ("qualitydefinition", "qualityprofile"):
         for old, new in planned[endpoint]:
             if old != new:
@@ -220,6 +223,6 @@ if __name__ == "__main__":
         raise SystemExit("Run this operator command with python3 -I")
     try:
         main()
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001 - keep private Arr details out of CLI errors
         print(f"Playback policy failed ({type(error).__name__}); private details withheld", file=sys.stderr)
         raise SystemExit(1) from None

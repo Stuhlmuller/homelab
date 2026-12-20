@@ -117,8 +117,18 @@ to verify the recorded marker and payload versions.
 
 ## GitHub Actions apply-role policy
 
-`github-actions-role-policy` owns the existing `Github-TF-State` role trust and
-attaches one managed policy. Trust is limited to the protected plan and
+`github-actions-plan-role` owns only the plan identity, policy and attachment.
+Generate the operator stack and run `terragrunt run -- test` in
+`IaC/homelab/us-west-2/operator/github-actions-plan-role`. Its state key is
+`IaC/homelab/operator/github-actions-plan-role/terraform.tfstate`. Follow
+the [cutover sequence](ci-cd.md) and check both complete plans. There was
+no plan identity in the shared state when the units were separated. If one
+exists in either state, stop and reconcile ownership before any write.
+Before provisioning, revert the split to roll back. After provisioning,
+retain the dedicated state until a reviewed decommission.
+
+`github-actions-apply-role` owns the existing `Github-TF-State` role trust and
+attaches the managed policy from `github-actions-role-policy`. Trust is limited to the protected plan and
 production environments in `Stuhlmuller/homelab` and
 `Stuhlmuller/github-iac`.
 The permission grant is limited to the ten exact managed-policy slots
@@ -132,7 +142,7 @@ protected plans can refresh those resources. The grant adds no cryptographic,
 key-administration, or IAM write actions. The role cannot manage this bootstrap
 policy, its own attachment, or another role.
 
-The same unit adopts the existing `external-secrets_aws-ssm-auth` IAM user,
+The policy unit retains the existing `external-secrets_aws-ssm-auth` IAM user,
 removes direct managed and inline user policies, and applies an operator-owned
 permissions boundary. The boundary caps the user's effective permissions at
 `GetParameter`/`GetParameters` under `/homelab/*` and decrypt/describe access
@@ -151,241 +161,72 @@ the environments. Replacing the old pull-request and branch subjects before
 that bootstrap temporarily disables the current `github-iac` plan and apply
 jobs.
 
+### Role state handoff
+
+Freeze writes to both operator units before merging the split. Require a
+locked no-change plan of the pre-split revision. Record the exact source
+S3 version, serial and lineage. Back up that version privately, verify KMS
+encryption and rehearse recovery. The destination key must be unused. Never
+apply either intermediate plan or run a bulk operator apply.
+
+From reviewed main, generate the stack and initialize both units with
+`terragrunt init -reconfigure`. In `github-actions-apply-role`, use
+[OpenTofu import](https://opentofu.org/docs/cli/commands/import/) with the
+existing attachment policy ARN from the verified source state.
+
+```sh
+terragrunt run -- import -lock-timeout=5m aws_iam_role.github_actions Github-TF-State
+terragrunt run -- import -lock-timeout=5m aws_iam_role_policy_attachment.parameter_reader_administration 'Github-TF-State/<policy-arn>'
+```
+
+Require a full encrypted zero-change destination plan, Conftest and Checkov.
+Recheck the source version, serial and lineage before releasing ownership.
+From `github-actions-role-policy`, preview the two exact addresses with
+[OpenTofu state rm](https://opentofu.org/docs/cli/commands/state/rm/).
+
+```sh
+terragrunt run -- state rm -dry-run aws_iam_role.github_actions aws_iam_role_policy_attachment.parameter_reader_administration
+terragrunt run -- state rm -lock-timeout=5m aws_iam_role.github_actions aws_iam_role_policy_attachment.parameter_reader_administration
+```
+
+Check both full plans for zero changes. Compare every retained managed
+resource and ID against the backup, including the External Secrets user,
+boundary and attachments. The existing user still triggers CKV_AWS_273 on
+the policy unit. That finding blocks applying that unit. No apply is part
+of the handoff. If import fails before release, remove only new destination
+bindings after verifying original ownership. After release, keep the freeze
+until verified imports restore the intended ownership. Never push an old
+snapshot over a newer state or revert the code alone.
+
 ### Trust-only rollout
 
-Validate without the remote backend, then initialize the operator state with
-administrator credentials:
-
-```sh
-set -euo pipefail
-operator_profile="<administrator-profile>"
-aws sso login --profile "$operator_profile"
-cd IaC/homelab/us-west-2/operator/github-actions-role-policy
-terragrunt --log-disable init -backend=false -no-color
-terragrunt --log-disable run --no-auto-init -- validate -no-color
-AWS_PROFILE="$operator_profile" terragrunt --log-disable init -reconfigure -no-color
-```
-
-Run the remaining trust-only blocks in this same shell so the profile and
-private temporary paths remain available.
-
-The encrypted state key is
-`IaC/homelab/operator/github-actions-role-policy/terraform.tfstate`. Import the
-existing role only when its exact address is absent. Import changes state, not
-the live IAM role; repeating it after the address exists is an error.
-
-```sh
-operator_plan_dir="$(mktemp -d "${TMPDIR:-/tmp}/homelab-role-trust.XXXXXX")"
-chmod 0700 "$operator_plan_dir"
-operator_plan="$operator_plan_dir/github-actions-role-trust.tfplan"
-operator_plan_json="$operator_plan_dir/github-actions-role-trust.json"
-operator_state_list="$operator_plan_dir/operator-state-list.txt"
-
-cleanup_operator_plan() {
-  test ! -d "$operator_plan_dir" || rm -rf -- "$operator_plan_dir"
-}
-trap cleanup_operator_plan EXIT
-
-AWS_PROFILE="$operator_profile" terragrunt --log-disable state list \
-  >"$operator_state_list"
-if ! grep -Fxq 'aws_iam_role.github_actions' "$operator_state_list"; then
-  AWS_PROFILE="$operator_profile" terragrunt --log-disable import \
-    -lock-timeout=5m 'aws_iam_role.github_actions' Github-TF-State
-fi
-
-AWS_PROFILE="$operator_profile" terragrunt --log-disable state show -no-color \
-  'aws_iam_role.github_actions' >"$operator_plan_dir/role-state-before.txt"
-grep -Eq '^[[:space:]]*id[[:space:]]*=[[:space:]]*"?Github-TF-State"?$' \
-  "$operator_plan_dir/role-state-before.txt"
-```
-
-Save a plan for only the role. The JSON gate rejects creation, deletion,
-replacement, imports, another managed resource, changes to non-trust role
-attributes, a wildcard, or any subject outside the four protected
-environments. Review the human-readable plan before approving the prompt and
-applying those exact bytes.
-
-```sh
-AWS_PROFILE="$operator_profile" terragrunt --log-disable plan \
-  -input=false -lock-timeout=5m \
-  -target='aws_iam_role.github_actions' \
-  -out="$operator_plan" -no-color
-AWS_PROFILE="$operator_profile" terragrunt --log-disable show -json \
-  "$operator_plan" >"$operator_plan_json"
-
-jq -e '
-  def as_array: if type == "array" then . else [.] end;
-  [.resource_changes[] | select(.mode == "managed")] as $changes
-  | ($changes | length) == 1
-  and $changes[0].address == "aws_iam_role.github_actions"
-  and ($changes[0].change.actions == ["no-op"] or
-       $changes[0].change.actions == ["update"])
-  and $changes[0].change.before.id == "Github-TF-State"
-  and $changes[0].change.after.id == "Github-TF-State"
-  and (($changes[0].change.importing // null) == null)
-  and (($changes[0].previous_address // null) == null)
-  and (($changes[0].change.before | del(.assume_role_policy)) ==
-       ($changes[0].change.after | del(.assume_role_policy)))
-  and (($changes[0].change.after.assume_role_policy | fromjson) as $policy
-    | ($policy.Statement | as_array) as $statements
-    | ($statements | length) == 1
-    and $statements[0].Effect == "Allow"
-    and ($statements[0].Action | as_array) == ["sts:AssumeRoleWithWebIdentity"]
-    and ($statements[0].Principal | keys) == ["Federated"]
-    and ($statements[0].Principal.Federated | as_array) == [
-      ($changes[0].change.after.arn |
-        sub(":role/.*$"; ":oidc-provider/token.actions.githubusercontent.com"))
-    ]
-    and ($statements[0].Condition | keys) == ["StringEquals"]
-    and ($statements[0].Condition.StringEquals | keys | sort) == [
-      "token.actions.githubusercontent.com:aud",
-      "token.actions.githubusercontent.com:sub"
-    ]
-    and ($statements[0].Condition.StringEquals[
-      "token.actions.githubusercontent.com:aud"] | as_array) ==
-      ["sts.amazonaws.com"]
-    and ($statements[0].Condition.StringEquals[
-      "token.actions.githubusercontent.com:sub"] | as_array | sort) == ([
-        "repo:Stuhlmuller/github-iac:environment:github-iac-plan",
-        "repo:Stuhlmuller/github-iac:environment:github-iac-production",
-        "repo:Stuhlmuller/homelab:environment:homelab-plan",
-        "repo:Stuhlmuller/homelab:environment:homelab-production"
-      ] | sort))
-' "$operator_plan_json"
-
-AWS_PROFILE="$operator_profile" terragrunt --log-disable show -no-color \
-  "$operator_plan"
-printf 'Apply this exact trust-only plan? Type apply: '
-read -r operator_confirmation
-test "$operator_confirmation" = apply
-AWS_PROFILE="$operator_profile" terragrunt --log-disable apply -no-color \
-  "$operator_plan"
-```
-
-Verify that live IAM has one allow statement, the required audience, and only
-the four environment subjects:
-
-```sh
-aws --profile "$operator_profile" iam get-role \
-  --role-name Github-TF-State \
-  --output json >"$operator_plan_dir/live-role-trust.json"
-jq -e '
-  def as_array: if type == "array" then . else [.] end;
-  .Role as $role
-  | ($role.AssumeRolePolicyDocument.Statement | as_array) as $statements
-  | ($statements | length) == 1
-  and $statements[0].Effect == "Allow"
-  and ($statements[0].Action | as_array) == ["sts:AssumeRoleWithWebIdentity"]
-  and ($statements[0].Principal | keys) == ["Federated"]
-  and ($statements[0].Principal.Federated | as_array) == [
-    ($role.Arn |
-      sub(":role/.*$"; ":oidc-provider/token.actions.githubusercontent.com"))
-  ]
-  and ($statements[0].Condition | keys) == ["StringEquals"]
-  and ($statements[0].Condition.StringEquals | keys | sort) == [
-    "token.actions.githubusercontent.com:aud",
-    "token.actions.githubusercontent.com:sub"
-  ]
-  and ($statements[0].Condition.StringEquals[
-    "token.actions.githubusercontent.com:aud"] | as_array) ==
-    ["sts.amazonaws.com"]
-  and ($statements[0].Condition.StringEquals[
-    "token.actions.githubusercontent.com:sub"] | as_array | sort) == ([
-      "repo:Stuhlmuller/github-iac:environment:github-iac-plan",
-      "repo:Stuhlmuller/github-iac:environment:github-iac-production",
-      "repo:Stuhlmuller/homelab:environment:homelab-plan",
-      "repo:Stuhlmuller/homelab:environment:homelab-production"
-    ] | sort)
-' "$operator_plan_dir/live-role-trust.json"
-```
-
-Then verify approved plan and production jobs in both repositories can assume
-the role. A job without one of these environments must receive
-`AccessDenied`. Keep issue `#786` open until those live checks pass.
-
-Rollback through code: create a reviewed forward commit restoring the prior
-exact subjects, rerun this same targeted saved-plan path, and verify live IAM.
-Do not update the trust policy with the AWS CLI, remove the imported state
-address, or run a destroy. The prior `github-iac` pull-request and `main`
-subjects are broader than the environment subjects, so use that rollback only
-while repairing the protected workflows.
+Use a full saved plan in `github-actions-apply-role`. Review the trust
+difference against live IAM and the exact environment subjects in the
+[role module](../../IaC/terragrunt-catalog/modules/aws-github-actions-apply-role/main.tf).
+Require only an in-place trust update. Preserve the attachment, provider,
+audience, tags and session duration. Scan both the KMS envelope and plan
+JSON as described in [Terragrunt pipelines](terragrunt-pipelines.md#saved-plan-policy).
+Apply only the reviewed bytes. Verify live trust and a second no-change plan.
+The companion repository must retain both environment subjects. Restoring
+any removed trust requires separate review.
 
 ### Legacy archive session-duration rollout
 
-The protected OpenClaw Enterprise legacy job can run for six hours. Its AWS
-credential action requests a seven-hour web-identity session, leaving one hour
-between the job timeout and credential expiry. The operator-owned
-`Github-TF-State` role must allow the same 25,200-second maximum before retrying
-`publish-archive`; the default one-hour role session expired during a large
-multipart upload. The trust-only gate above deliberately rejects this different
-role change. Other workflows keep their current session requests.
-
-After the reviewed source merges, use an administrator session and this exact
-role-only saved-plan path. Stop if the plan changes trust, another role
-attribute, or any other managed resource. Keep plan files private; do not use
-the GitHub Actions apply role to change its own maximum.
-
-```sh
-set -euo pipefail
-operator_profile="<administrator-profile>"
-aws sso login --profile "$operator_profile"
-cd IaC
-terragrunt stack generate
-cd operator/github-actions-role-policy
-terragrunt --log-disable init -backend=false -no-color
-terragrunt --log-disable run --no-auto-init -- validate -no-color
-terragrunt --log-disable run --no-auto-init -- test -no-color
-AWS_PROFILE="$operator_profile" terragrunt --log-disable init -reconfigure -no-color
-
-umask 077
-duration_plan_dir="$(mktemp -d "${TMPDIR:-/tmp}/homelab-role-duration.XXXXXX")"
-trap 'rm -rf -- "$duration_plan_dir"' EXIT
-AWS_PROFILE="$operator_profile" terragrunt --log-disable state list \
-  >"$duration_plan_dir/state-list.txt"
-grep -Fxq 'aws_iam_role.github_actions' "$duration_plan_dir/state-list.txt"
-AWS_PROFILE="$operator_profile" terragrunt --log-disable plan -input=false \
-  -lock-timeout=5m -target='aws_iam_role.github_actions' \
-  -out="$duration_plan_dir/role.tfplan" -no-color \
-  >"$duration_plan_dir/plan.log" 2>&1
-AWS_PROFILE="$operator_profile" terragrunt --log-disable show -json \
-  "$duration_plan_dir/role.tfplan" >"$duration_plan_dir/plan.json"
-
-jq -e '
-  [.resource_changes[]? | select(.mode == "managed" and .change.actions != ["no-op"])] as $changes
-  | ($changes | length) == 1
-  and $changes[0].address == "aws_iam_role.github_actions"
-  and $changes[0].change.actions == ["update"]
-  and $changes[0].change.before.id == "Github-TF-State"
-  and $changes[0].change.after.id == "Github-TF-State"
-  and $changes[0].change.before.max_session_duration == 3600
-  and $changes[0].change.after.max_session_duration == 25200
-  and (($changes[0].change.importing // null) == null)
-  and (($changes[0].previous_address // null) == null)
-  and (($changes[0].change.before | del(.max_session_duration)) ==
-       ($changes[0].change.after | del(.max_session_duration)))
-' "$duration_plan_dir/plan.json"
-
-AWS_PROFILE="$operator_profile" terragrunt --log-disable show -no-color \
-  "$duration_plan_dir/role.tfplan"
-AWS_PROFILE="$operator_profile" terragrunt --log-disable apply -no-color \
-  "$duration_plan_dir/role.tfplan"
-test "$(aws --profile "$operator_profile" iam get-role \
-  --role-name Github-TF-State --query Role.MaxSessionDuration --output text)" = 25200
-```
-
-The archived source and incomplete multipart upload remain untouched. Retry
-the protected `publish-archive` stage with the same completed `archive_ref`, a
-new workflow run ID, and fresh exact-main SHA only after the live IAM maximum
-is verified. The backup bucket's declared lifecycle removes abandoned multipart
-uploads; no manual S3 cleanup is part of this path.
+The six-hour archive job needs a seven-hour role maximum. The
+[session policy](../../policy/terragrunt_session.rego) checks both apply
+workflows against that maximum and their configured timeouts. The
+[role tests](../../IaC/terragrunt-catalog/modules/aws-github-actions-apply-role/boundary.tftest.hcl)
+verify the role value, trust and policy attachment. For a duration
+change follow the same full-plan procedure, allowing only the reviewed
+duration difference. Verify `aws iam get-role --role-name Github-TF-State
+--query Role.MaxSessionDuration` returns `25200` for the current contract.
 
 ### Full-unit reconciliation
 
-Changes to the managed policy, attachment, External Secrets boundary, or IAM
-user require an un-targeted operator plan. Import
-`aws_iam_user.external_secrets` as `external-secrets_aws-ssm-auth` first only
-when that address is absent, then review and apply the same full saved plan.
-Do not use the trust-only target for those changes.
+Plan `github-actions-role-policy` separately for policy or boundary changes.
+It retains the External Secrets identity. Keep the IAM user untouched during
+role maintenance. On a fresh bootstrap provision the managed policy before
+the dependent apply role and attachment.
 
 ### Renovate App credential transfer and role retirement
 

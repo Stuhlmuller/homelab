@@ -82,6 +82,39 @@ verified:
 
 # Tailnet And App Ingress
 
+## Gateway API migration
+
+The [Gateway API migration](https://github.com/Stuhlmuller/homelab/issues/2883)
+stages Envoy Gateway beside Traefik. The existing private DNS target remains
+active during the Seerr pilot. The Gateway API CRD Application is the
+sole owner of the shared CRDs. Sync it before the Envoy Gateway controller.
+Keep automatic pruning disabled for both Applications during the rollout.
+
+Before enabling the Seerr Gateway, reconcile the Tailscale and Envoy
+network policies. The new Tailscale proxy can reach only the Seerr Envoy
+listener on TCP 10443. Envoy receives TCP 443 through the Tailscale
+LoadBalancer Service and forwards HTTPS requests for the canonical hostname
+to the Seerr backend on TCP 5055.
+
+After the pilot is active, confirm the Gateway is Programmed, the HTTPRoute
+is Accepted with resolved references, the certificate is Ready, and the
+`seerr-tailnet` Service has its own Tailscale machine. From a connected
+client, resolve the new machine address and test the existing hostname
+against it before changing private DNS:
+
+```sh
+curl --fail --show-error --silent --output /dev/null \
+  --resolve "seerr.stinkyboi.com:443:${SEERR_TAILNET_IP}" \
+  https://seerr.stinkyboi.com/
+```
+
+Confirm app behavior from an authorized client and confirm denial from a
+client outside the ingress grant. Keep Seerr's existing DNS and Traefik
+route available until the separate DNS cutover passes. Revert that DNS
+change to restore the old target if the new endpoint fails.
+
+## Existing ingress paths
+
 The [native ingress retirement](traefik-cutover.md#octelium-native-ingress-retirement)
 records the withdrawal of private Octelium and Cordium control names and the
 dedicated Istio API gateway. Private application HTTPS uses Traefik on
@@ -236,11 +269,11 @@ The four declared Funnel hosts are `n8n-webhook.tail67beb.ts.net`,
 `codex-signer.tail67beb.ts.net`. Codex Signer accepts only POST
 `/webhooks/tailscale`. The Tailscale Application owns a small
 [`ProxyClass` chart](../../clusters/homelab/apps/tailscale/proxyclasses/Chart.yaml)
-that renders only `codex-signer`. Its fourth Helm source reads the existing
-`proxyConfig.image.repository` and digest from shared `values.yaml`; it
-constructs the direct Harbor mirror image without another image pin. Missing
-or invalid digests stop rendering. Only this class selects the larger
-`batch-memory=6gi-plus` pool, without pinning a hostname.
+that renders the signer and DNS classes alongside the shared proxy class.
+The signer pulls both containers through Harbor's Docker Hub proxy with
+`harbor-proxy-dockerhub-pull` and the digest from shared `values.yaml`.
+Invalid digests stop rendering. Signer and DNS pods select the larger
+`batch-memory=6gi-plus` pool without pinning a hostname.
 
 Only the [signer Ingress](../../clusters/homelab/apps/traefik/funnel.yaml)
 selects `tailscale.com/proxy-class: codex-signer`. Keep the class and its
@@ -715,10 +748,9 @@ See [Validation Gates](../operations/validation-gates.md),
 ## AdGuard DNS and private administration
 
 The [AdGuard Deployment](../../clusters/homelab/apps/adguard/deployment.yaml)
-pulls the init and DNS images through the Docker Hub proxy. Check that
-`automation/harbor-proxy-dockerhub-pull` is synced before rollout. Verify
-the new Pod is Ready and query DNS through both Service addresses. Revert
-the Deployment change to restore the same digests from the fixed mirror.
+pulls the init and DNS images through the Docker Hub proxy. The Python init
+image has its own Git pin. Follow [AdGuard image updates and rollback](#adguard-image-updates)
+for the DNS container.
 
 [AdGuard](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/adguard/README.md) uses a distinct
 operator-owned DNS-only Service, `automation/adguard-dns`, with hostname
@@ -779,3 +811,105 @@ actual exit-node selection. The administrator-owned DNS policy preserves
 MagicDNS, split DNS and search paths. Recovery requires independent control-plane
 access. Follow [client setup and blocking limits](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/adguard/README.md#client-setup-and-blocking-limits)
 for browser DNS bypasses and domain-filtering limits.
+
+### DNS proxy rollouts
+
+Both DNS pairs use the Docker Hub proxy cache and its namespace pull Secret.
+Each secondary DNS Service uses its own `-secondary` ProxyClass. Roll out
+the secondary classes first and verify both resolvers before updating the
+primary classes. Each pair retains required anti-affinity. Both AdGuard
+endpoints share a single backend, so a backend restart can interrupt both.
+
+### AdGuard image updates
+
+The [AdGuard stack](../../IaC/homelab/us-west-2/apps/adguard/stack.hcl) gives
+Image Updater ownership of the DNS container. Harbor's Docker Hub proxy
+follows [AdGuard's stable `latest` channel](https://github.com/AdguardTeam/AdGuardHome/wiki/Docker),
+including major releases. Image Updater writes an immutable digest to
+`spec.sources[0].kustomize.images` on the Application. The
+[admission policy](../../clusters/homelab/platform/image-policy/adguard.yaml)
+requires a digest from the exact Harbor repository before Kubernetes accepts
+the Deployment. Git carries the channel and the independent Python init pin.
+
+The stack inherits automatic reconciliation. Admission rejects an unresolved
+channel, so install the policy and its binding before restoring the writer.
+For a fresh enrollment or controlled recovery, follow these steps.
+
+1. Hold AdGuard auto-sync before registration. Confirm direct LAN
+   recovery access and an independent DNS path for the window. Both
+   Tailscale DNS Services share this one writer. Save the working image
+   digest and current DNS policy in private rollback evidence.
+2. With sync held, confirm the shared Docker Hub proxy readers
+   are Ready in `argocd` and `automation`. Verify the Harbor digest with both
+   readers and prove a cold amd64 pull with the workload identity. Confirm the
+   channel points to the intended stable vendor release. Check release notes for configuration,
+   storage and API changes, then run the disposable replacement and
+   fresh-cache exercise for that digest. Use the [recovery helper](../../scripts/adguard-recovery.py)
+   with an already-pulled immutable Harbor candidate for local Docker, or
+   the [isolated Kubernetes rehearsal](#isolated-adguard-kubernetes-rehearsal).
+   Test the previous digest
+   too if the work-directory format changes. [AdGuard v1.0 compatibility](https://adguard.com/en/blog/adguard-home-v-1-0.html)
+   documents the v0.107.x configuration schema transition.
+3. After platform reconciliation, verify that admission rejects the bare
+   channel and accepts the intended immutable image with server dry runs.
+   Confirm the existing Pod still appears in the Application's image
+   summary. Wait for Image Updater to write the approved digest, then
+   confirm the normal Argo render preserves the Python init image, config,
+   services and claim. Keep sync held while applying only the Deployment.
+   Confirm the old writer has stopped before the replacement mounts the claim.
+4. Verify that the Ready DNS container uses the approved digest or its
+   verified platform manifest. Run the [AdGuard DNS acceptance procedure](feature-validation/adguard-tailnet-dns-validation.md)
+   for both Service addresses and confirm that refresh and registration
+   retain the override. Restore automatic sync through the reviewed registration
+   once DNS acceptance passes. For a major that requires review or migration,
+   hold the workload before releasing the candidate to live service.
+
+If the workload is absent and the Application has no override after a fresh
+install or recovery, the updater may skip an image absent from the live summary.
+With sync held, seed the approved immutable image as the single Kustomize
+override on the current Application using the [guarded write-back recovery](../guides/argocd-image-updater.md#change-selectors-pause-and-edit-sources)
+procedure. For rollback, hold sync, pause the updater and restore the previous
+verified digest through that same guarded override. Retain the NFS claim and
+the current DNS policy until filtering, private lookup and administration pass.
+When the writer is unavailable, use the [independent DNS rollback](feature-validation/adguard-tailnet-dns-validation.md#recovery)
+to restore the saved tailnet resolver policy.
+
+#### Isolated AdGuard Kubernetes rehearsal
+
+The [renderer](../../scripts/adguard-rehearsal.py) emits manifests locally.
+Use the existing `automation` namespace and its Docker Hub proxy pull
+reader. Kubelet uses that reference. The rehearsal receives no registry
+material, production configuration or ServiceAccount token.
+
+```sh
+python3 -I scripts/adguard-rehearsal.py --stage boundary --namespace automation > "$private_dir/boundary.json"
+python3 -I scripts/adguard-rehearsal.py --stage job --namespace automation \
+  --image "$verified_harbor_image" --version "$expected_stable_version" > "$private_dir/job.json"
+```
+
+Confirm the rehearsal names, labels and account are unused and no Service
+selects the fixture. Create the boundary from `boundary.json` with create-only
+semantics. Confirm the default deny matches only the rehearsal label and
+Cilium denies both directions for its dedicated account. Verify the existing
+production DNS workload remains healthy. Server-dry-run `job.json`, then
+create it and wait for `Job/adguard-rehearsal` to complete. Match its image
+ID to the verified index or platform digest. Keep logs private.
+
+Require the fixture logs to pass initial startup, same-cache replacement
+with the synthetic filter server unavailable, and fresh-cache reconstruction
+with the filter server available. Each phase checks the exact stable version,
+authenticated administration and IPv4/IPv6 filtering and forwarding over
+UDP and TCP. The Job logs must show all three clean shutdowns. The runner
+restores a synthetic config copy after deliberately disabling its filter.
+It runs a byte-verified copy of the candidate binary without its file
+capability. AdGuard binds only pod loopback on DNS port 10053 and HTTP port
+3000. The Job exposes no Service and mounts only synthetic configuration
+and temporary storage.
+
+This exercise verifies the candidate and synthetic reconstruction. Verify
+production SSM-backed initialization, the retained QNAP work claim, private
+routing, and the operator's DNS fallback through their own acceptance
+procedures. After recording the outcome, remove only the rehearsal Job,
+its Pods, ConfigMap, policies and account by recorded UID. Preserve the
+namespace, the shared pull reader and all production resources. Treat any missing phase,
+timeout, pull error or image mismatch as failed acceptance.

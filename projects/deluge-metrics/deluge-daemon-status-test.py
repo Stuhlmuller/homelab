@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Exercise the direct RPC coroutine without Deluge or Twisted installed."""
 
 import contextlib
@@ -7,14 +6,13 @@ import io
 import os
 import signal
 import subprocess
+import sys
 import tempfile
 import time
-from pathlib import Path
-import sys
-from types import SimpleNamespace
 import unittest
+from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import Mock, mock_open, patch
-
 
 SCRIPT = Path(__file__).with_name("daemon-status.py")
 PRIVATE = "PRIVATE_DETAIL_DO_NOT_PRINT"
@@ -44,7 +42,7 @@ class StatusTests(unittest.TestCase):
         self.enterContext(contextlib.redirect_stdout(self.stdout))
         self.enterContext(contextlib.redirect_stderr(self.stderr))
         self.auth = self.enterContext(patch("builtins.open", mock_open(
-            read_data="# comment\nother:ignored:5\nlocalclient:{}:10\n".format(PRIVATE))))
+            read_data=f"# comment\nother:ignored:5\nlocalclient:{PRIVATE}:10\n")))
 
     def assert_failed(self, generator):
         with self.assertRaises(SystemExit) as raised:
@@ -260,6 +258,34 @@ import sys
 from sidecar import run_child
 result = run_child([sys.executable, "-c", "print('Total torrents: 7')"], timeout=3, capture=True)
 assert result.returncode == 0 and result.stdout.strip() == "Total torrents: 7"
+""")
+        self.assertEqual(process.wait(timeout=5), 0)
+
+    def test_metrics_serve_initial_and_refreshed_bodies(self):
+        process = self.start(r"""
+import importlib.util
+from unittest.mock import Mock
+
+spec = importlib.util.spec_from_file_location("daemon_metrics", "daemon-metrics.py")
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+handler = Mock(path="/metrics")
+module.MetricsHandler.do_GET(handler)
+handler.send_response.assert_called_once_with(200)
+initial = handler.wfile.write.call_args[0][0]
+assert b"deluge_torrents_total 0\n" in initial
+
+module.deluge_status = lambda: (1, 48, 3)
+module.vpn_healthy = lambda: 1
+module.STOP.wait = lambda _seconds: module.STOP.set()
+module.refresh_metrics()
+module.MetricsHandler.do_GET(handler)
+body = handler.wfile.write.call_args[0][0]
+assert b"deluge_daemon_rpc_healthy 1\n" in body
+assert b"deluge_vpn_healthy 1\n" in body
+assert b"deluge_torrents_total 48\n" in body
+assert b"deluge_torrents_error 3\n" in body
+handler.send_header.assert_any_call("Content-Length", str(len(body)))
 """)
         self.assertEqual(process.wait(timeout=5), 0)
 
