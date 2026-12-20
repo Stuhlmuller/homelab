@@ -30,26 +30,28 @@ def read_contract():
 
 def extract_source(archive, destination, revision):
     expected_root = "agentbox-provider-k8s-" + revision
+    required = {PurePosixPath(expected_root, name) for name in (
+        "LICENSE", ".dockerignore", "runtime/Dockerfile", "scripts/check-build-context.sh",
+    )}
     with tarfile.open(archive, "r:gz") as source:
         members = []
         names = set()
         total_size = 0
         for member in source:
             path = PurePosixPath(member.name)
+            is_file = member.isfile()
             if (not path.parts or path.parts[0] != expected_root or path.is_absolute()
                     or ".." in path.parts or "\\" in member.name
-                    or not (member.isfile() or member.isdir()) or path in names):
+                    or not (is_file or member.isdir()) or path in names):
                 raise ValueError("unsafe or duplicate AgentBox source archive entry")
             names.add(path)
+            if is_file:
+                required.discard(path)
             total_size += member.size
             members.append(member)
             if len(members) > 2048 or total_size > MAX_SOURCE_BYTES:
                 raise ValueError("AgentBox source archive exceeds extraction limits")
-        required = {"LICENSE", ".dockerignore", "runtime/Dockerfile",
-                    "scripts/check-build-context.sh"}
-        files = {str(PurePosixPath(member.name).relative_to(expected_root))
-                 for member in members if member.isfile()}
-        if not required <= files:
+        if required:
             raise ValueError("AgentBox source lacks its runtime build contract")
         source.extractall(destination, members=members, filter="data")
     (destination / expected_root).rename(destination / "source")
