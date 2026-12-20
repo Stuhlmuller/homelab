@@ -779,3 +779,10 @@ actual exit-node selection. The administrator-owned DNS policy preserves
 MagicDNS, split DNS and search paths. Recovery requires independent control-plane
 access. Follow [client setup and blocking limits](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/adguard/README.md#client-setup-and-blocking-limits)
 for browser DNS bypasses and domain-filtering limits.
+
+### DNS proxy rollouts
+
+Each secondary DNS Service uses its own `-secondary` ProxyClass. Roll out
+the secondary classes first and verify both resolvers before updating the
+primary classes. Each pair retains required anti-affinity. Both AdGuard
+endpoints share a single backend, so a backend restart can interrupt both.

@@ -208,7 +208,8 @@ class APIProxyTest(unittest.TestCase):
         )
         self.assertCountEqual(
             [(item["kind"], item["metadata"]["name"]) for item in classes],
-            [("ProxyClass", name) for name in ("codex-signer", "adguard-dns", "tailnet-dns", "harbor-proxy")],
+            [("ProxyClass", name) for name in ("codex-signer", "adguard-dns", "adguard-dns-secondary",
+                                               "tailnet-dns", "tailnet-dns-secondary", "harbor-proxy")],
         )
         digest = documents((APP / "values.yaml").read_text())[0]["proxyConfig"]["image"]["digest"]
         staged, = [item for item in classes if item["metadata"]["name"] == "harbor-proxy"]
@@ -226,6 +227,14 @@ class APIProxyTest(unittest.TestCase):
             with self.subTest(resolver=name):
                 resource, = [item for item in classes if item["metadata"]["name"] == name]
                 pod = resource["spec"]["statefulSet"]["pod"]
+                secondary, = [item for item in classes if item["metadata"]["name"] == name + "-secondary"]
+                standby = secondary["spec"]["statefulSet"]["pod"]
+                self.assertEqual(standby, {
+                    **pod,
+                    "imagePullSecrets": [{"name": "harbor-proxy-dockerhub-pull"}],
+                    **{key: {**pod[key], "image": staged["spec"]["statefulSet"]["pod"][key]["image"]}
+                       for key in ("tailscaleContainer", "tailscaleInitContainer")},
+                })
                 self.assertEqual(pod["nodeSelector"], {"homelab.stuhlmuller.dev/batch-memory": "6gi-plus"})
                 for container in ("tailscaleContainer", "tailscaleInitContainer"):
                     self.assertEqual(pod[container]["image"], expected)

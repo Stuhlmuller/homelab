@@ -184,3 +184,10 @@ parameter stack, and run another `ALTER USER` back to the restored password
 before bringing the backend up.
 
 See [Secrets And Identity](../architecture/secrets-and-identity.md) and [Workload Inventory](../workloads/inventory.md).
+
+## Signing and staged pull readers
+
+The External Secrets application owns the Harbor namespace GHCR pull
+reader for signing jobs. The staged OpenClaw foundation owns its Docker
+Hub reader so installation does not require a pre-existing namespace.
+Both use the shared Harbor reader components and existing pull-only robots.

@@ -40,9 +40,11 @@ spec:
         runAsNonRoot: true
         seccompProfile:
           type: RuntimeDefault
+      imagePullSecrets:
+        - name: harbor-proxy-dockerhub-pull
       containers:
         - name: redis
-          image: harbor.stinkyboi.com/mirror/docker.io/library/redis:8.10.3-alpine@sha256:7958cfbb9d152f87dadfbc89f1b0b15938f0b81ff8982feb327476f4911935c3
+          image: harbor.stinkyboi.com/proxy-dockerhub/library/redis:8.10.3-alpine@sha256:7958cfbb9d152f87dadfbc89f1b0b15938f0b81ff8982feb327476f4911935c3
           imagePullPolicy: Always
           args: [redis-server, --dir, /data, --appendonly, "yes"]
           ports:
