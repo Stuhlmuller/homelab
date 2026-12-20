@@ -14,6 +14,13 @@ Source publication does not authorize key installation or cluster changes.
 
 ## Pull-through cache projects
 
+Grafana and Uptime Kuma use the Docker Hub reader. Prometheus uses Quay
+and the monitoring namespace’s existing `homepage-harbor-pull` GHCR reader
+for its webhook jobs. Keep that reader available when changing Homepage.
+LiteLLM uses GHCR and its database uses Docker Hub. cert-manager uses Quay
+through its service accounts. Keep the HTTP solver replicated because it
+can run in namespaces without the Quay reader.
+
 Harbor's PostSync bootstrap reconciles three private cache projects for public
 upstream images. Authenticate to Harbor with a principal that has pull access to
 the cache project, then use the project's repository prefix.

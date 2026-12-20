@@ -1283,9 +1283,10 @@ class PeerTests(unittest.TestCase):
         values, = documents(APPS / ns / "values-v1.20.3.yaml")
         self.assertIn("--dns01-recursive-nameservers-only", values["extraArgs"])
         self.assertIs(values["startupapicheck"]["enabled"], True)
-        for image in ("acmesolver", "startupapicheck"):
+        self.assertEqual(values["global"]["imagePullSecrets"], [{"name": "harbor-proxy-quay-pull"}])
+        for image, project in (("acmesolver", "mirror/quay.io"), ("startupapicheck", "proxy-quay")):
             self.assertEqual(values[image]["image"]["repository"],
-                             f"harbor.stinkyboi.com/mirror/quay.io/jetstack/cert-manager-{image}")
+                             f"harbor.stinkyboi.com/{project}/jetstack/cert-manager-{image}")
 
         def tcp(port):
             return [{"ports": [{"port": str(port), "protocol": "TCP"}]}]

@@ -6,6 +6,8 @@ controllers:
       identifier: uptime-kuma
     strategy: Recreate
     pod:
+      imagePullSecrets:
+        - name: harbor-proxy-dockerhub-pull
       annotations:
         homelab.rst.io/acceptance-rollout: "20261117-prowlarr-ping-history"
       automountServiceAccountToken: false
@@ -21,7 +23,7 @@ controllers:
     initContainers:
       01-ownership:
         image:
-          repository: harbor.stinkyboi.com/mirror/docker.io/louislam/uptime-kuma
+          repository: harbor.stinkyboi.com/proxy-dockerhub/louislam/uptime-kuma
           tag: 2.5.11@sha256:7554dba313c84e44fee921ef3b5626ba1c711e412e82815e8c957517026112a9
         command:
         - sh
@@ -46,7 +48,7 @@ controllers:
             memory: 256Mi
       02-bootstrap:
         image:
-          repository: harbor.stinkyboi.com/mirror/docker.io/louislam/uptime-kuma
+          repository: harbor.stinkyboi.com/proxy-dockerhub/louislam/uptime-kuma
           tag: 2.5.11@sha256:7554dba313c84e44fee921ef3b5626ba1c711e412e82815e8c957517026112a9
         command:
         - node
@@ -67,7 +69,7 @@ controllers:
     containers:
       app:
         image:
-          repository: harbor.stinkyboi.com/mirror/docker.io/louislam/uptime-kuma
+          repository: harbor.stinkyboi.com/proxy-dockerhub/louislam/uptime-kuma
           tag: 2.5.11@sha256:7554dba313c84e44fee921ef3b5626ba1c711e412e82815e8c957517026112a9
         command:
         - node
@@ -120,7 +122,7 @@ controllers:
               timeoutSeconds: 5
       reconciler:
         image:
-          repository: harbor.stinkyboi.com/mirror/docker.io/louislam/uptime-kuma
+          repository: harbor.stinkyboi.com/proxy-dockerhub/louislam/uptime-kuma
           tag: 2.5.11@sha256:7554dba313c84e44fee921ef3b5626ba1c711e412e82815e8c957517026112a9
         command:
         - node
