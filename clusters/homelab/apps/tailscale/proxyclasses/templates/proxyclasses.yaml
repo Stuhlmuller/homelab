@@ -28,16 +28,20 @@ spec:
         image: '{{ printf "harbor.stinkyboi.com/proxy-dockerhub/tailscale/tailscale@%s" $digest }}'
         imagePullPolicy: Always
 # {{- range $name, $namespace := dict "tailnet-dns" "tailnet-dns" "adguard-dns" "automation" }}
+# {{- range $suffix := list "" "-secondary" }}
+# {{- $repo := "harbor.stinkyboi.com/proxy-dockerhub/tailscale/tailscale" }}
 ---
 apiVersion: tailscale.com/v1alpha1
 kind: ProxyClass
 metadata:
-  name: '{{ $name }}'
+  name: '{{ $name }}{{ $suffix }}'
 spec:
   statefulSet:
     pod:
       nodeSelector:
         homelab.stuhlmuller.dev/batch-memory: 6gi-plus
+      imagePullSecrets:
+        - name: harbor-proxy-dockerhub-pull
       affinity:
         podAntiAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
@@ -52,13 +56,14 @@ spec:
                     operator: In
                     values: ['{{ $name }}', '{{ $name }}-secondary']
       tailscaleInitContainer:
-        image: '{{ printf "%s@%s" $mirror $digest }}'
+        image: '{{ printf "%s@%s" $repo $digest }}'
         imagePullPolicy: Always
       tailscaleContainer:
-        image: '{{ printf "%s@%s" $mirror $digest }}'
+        image: '{{ printf "%s@%s" $repo $digest }}'
         imagePullPolicy: Always
         resources:
           requests: {cpu: 20m, memory: 80Mi}
+# {{- end }}
 # {{- end }}
 ---
 # Opt in one parent at a time. Leave the operator default unchanged.

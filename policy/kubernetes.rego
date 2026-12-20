@@ -153,6 +153,7 @@ deny contains msg if {
 	not octelium_access_plane
 	not reviewed_funnel_ingress
 	not internal_waypoint_gateway
+	not seerr_tailnet_gateway
 	kind := object.get(input, "kind", "<unknown>")
 	name := object.get(object.get(input, "metadata", {}), "name", "<unknown>")
 	msg := sprintf("%s %q exposes a public route and must declare homelab.rst.io/access-plane=octelium", [kind, name])
@@ -373,6 +374,58 @@ internal_waypoint_gateway if {
 	input.spec.listeners == [{"name": "mesh", "port": 15008, "protocol": "HBONE"}]
 }
 
+# This pilot owns one HTTPS listener. Envoy resolves the local parameters
+# reference before it provisions the data plane.
+seerr_tailnet_gateway if {
+	input.apiVersion == "gateway.networking.k8s.io/v1"
+	input.kind == "Gateway"
+	input.metadata.namespace == "media"
+	input.metadata.name == "seerr"
+	input.metadata.annotations["homelab.rst.io/access-plane"] == "tailscale"
+	input.spec == {
+		"gatewayClassName": "envoy-gateway",
+		"infrastructure": {"parametersRef": {
+			"group": "gateway.envoyproxy.io",
+			"kind": "EnvoyProxy",
+			"name": "seerr",
+		}},
+		"listeners": [{
+			"name": "https",
+			"hostname": "seerr.stinkyboi.com",
+			"port": 443,
+			"protocol": "HTTPS",
+			"allowedRoutes": {"namespaces": {"from": "Same"}},
+			"tls": {"mode": "Terminate", "certificateRefs": [{"name": "seerr-gateway-tls"}]},
+		}],
+	}
+}
+
+deny contains msg if {
+	input.kind == "EnvoyProxy"
+	input.metadata.namespace == "media"
+	input.metadata.name == "seerr"
+	not seerr_tailnet_proxy
+	msg := "Seerr EnvoyProxy must use only its standalone Tailscale LoadBalancer without NodePorts"
+}
+
+seerr_tailnet_proxy if {
+	input.apiVersion == "gateway.envoyproxy.io/v1alpha1"
+	input.spec == {"provider": {
+		"type": "Kubernetes",
+		"kubernetes": {"envoyService": {
+			"name": "seerr-tailnet",
+			"type": "LoadBalancer",
+			"loadBalancerClass": "tailscale",
+			"allocateLoadBalancerNodePorts": false,
+			"annotations": {
+				"tailscale.com/hostname": "homelab-seerr",
+				"tailscale.com/proxy-class": "harbor-proxy",
+				"tailscale.com/tags": "tag:homelab-ingress",
+			},
+		}},
+	}}
+}
+
 public_external_route if {
 	input.kind == "VirtualService"
 	gateway := object.get(object.get(input, "spec", {}), "gateways", [])[_]
@@ -389,6 +442,13 @@ public_external_route if {
 }
 
 external_secret_allowed_prefixes := {
+	"home-assistant": {"harbor-proxy-ghcr-pull"},
+	"traefik": {"harbor-proxy-dockerhub-pull"},
+	"storage": {"harbor-proxy-dockerhub-pull"},
+	"openwiki": {"harbor-proxy-dockerhub-pull"},
+	"nix-builder": {"harbor-proxy-dockerhub-pull"},
+	"cordium-storage": {"harbor-proxy-dockerhub-pull"},
+	"agentbox-storage": {"harbor-proxy-dockerhub-pull"},
 	"ai": {"/homelab/litellm/", "/homelab/multica/", "/homelab/openclaw/", "/homelab/nofx/litellm-token", "/homelab/n8n/litellm-token", "/homelab/kagent/litellm-token", "/homelab/grafana/openclaw-alert-hook-token", "/homelab/langfuse/project-public-key", "/homelab/langfuse/project-secret-key"},
 	"affine": {"/homelab/affine/"},
 	"agentbox-pilot-a": {"/homelab/harbor/agentbox-robot-pull-password"},
@@ -425,6 +485,7 @@ deny contains msg if {
 	# Keep workload pull keys out of the namespace-wide prefix list.
 	name := object.get(metadata, "name", "<unknown>")
 	readers := {
+		"openclaw-system": {"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password"},
 		"sure": {
 			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
 			"harbor-proxy-ghcr-pull": "/homelab/harbor/proxy-ghcr-pull-password",
@@ -470,6 +531,7 @@ deny contains msg if {
 		"automation": {
 			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
 			"harbor-proxy-ghcr-pull": "/homelab/harbor/proxy-ghcr-pull-password",
+			"harbor-proxy-quay-pull": "/homelab/harbor/proxy-quay-pull-password",
 		},
 		"public-tunnel": {
 			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",

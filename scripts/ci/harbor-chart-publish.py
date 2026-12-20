@@ -168,6 +168,11 @@ def upstream_package(row, directory, anonymous_config):
     return package
 
 
+def verify_source():
+    subprocess.run(["bash", "scripts/ci/harbor-publication-source.sh", "charts"],
+                   check=True, cwd=ROOT)
+
+
 def publish(row, package, directory, reader_auth, reader_helm, publisher_helm):
     # Match Helm's OCI tag encoding for build metadata in the raw Skopeo reference.
     tag = row["version"].replace("+", "_")
@@ -177,6 +182,7 @@ def publish(row, package, directory, reader_auth, reader_helm, publisher_helm):
     if probe.returncode:
         if not missing_harbor_artifact(probe.stderr, row["chart"]):
             raise RuntimeError(f"Harbor lookup failed for {row['chart']} {row['version']}")
+        verify_source()
         run("helm", "push", str(package), f"oci://{DESTINATION}",
             "--registry-config", str(publisher_helm))
     receipt = directory / "receipt"
@@ -187,6 +193,7 @@ def publish(row, package, directory, reader_auth, reader_helm, publisher_helm):
     packages = list(receipt.glob("*.tgz"))
     if len(packages) != 1 or hashlib.sha256(packages[0].read_bytes()).hexdigest() != row["sha256"]:
         raise ValueError(f"Harbor pull bytes differ: {row['chart']} {row['version']}")
+    verify_source()
     print(f"verified {row['chart']} {row['version']}", flush=True)
 
 

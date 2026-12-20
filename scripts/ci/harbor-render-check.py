@@ -211,8 +211,12 @@ def batch_placement_errors(resources):
     errors = []
     required = [("CronJob", NAMESPACE, name) for name in sorted(HARBOR_BATCH_CRONJOBS)]
     required.append(("Job", NAMESPACE, "harbor-postgres-backup-initial"))
-    for key in required:
-        matches = [resource for resource in resources if identity(resource) == key]
+    jobs_by_key = {key: [] for key in required}
+    for resource in resources:
+        key = identity(resource)
+        if key in jobs_by_key:
+            jobs_by_key[key].append(resource)
+    for key, matches in jobs_by_key.items():
         if len(matches) != 1:
             errors.append(f"Harbor requires exactly one {label(key)}")
             continue

@@ -48,9 +48,11 @@ spec:
         runAsGroup: 65534
         seccompProfile:
           type: RuntimeDefault
+      imagePullSecrets:
+        - name: harbor-proxy-dockerhub-pull
       containers:
         - name: postgres
-          image: 'harbor.stinkyboi.com/mirror/docker.io/library/postgres:{{ index (splitList ":" (index (splitList "@" $image) 0)) 1 }}@sha256:{{ last (splitList "sha256:" $image) }}'
+          image: 'harbor.stinkyboi.com/proxy-dockerhub/library/postgres:{{ index (splitList ":" (index (splitList "@" $image) 0)) 1 }}@sha256:{{ last (splitList "sha256:" $image) }}'
           imagePullPolicy: Always
           command: [/usr/bin/perl, /opt/kagent-qnap/writer.pl]
           securityContext:

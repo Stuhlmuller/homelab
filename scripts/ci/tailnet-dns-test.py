@@ -233,7 +233,7 @@ def secondary_resolver():
         "apiVersion": "v1", "kind": "Service",
         "metadata": {
             "name": "tailnet-dns-secondary", "namespace": "tailnet-dns",
-            "labels": {"tailscale.com/proxy-class": "tailnet-dns"},
+            "labels": {"tailscale.com/proxy-class": "tailnet-dns-secondary"},
             "annotations": {
                 "tailscale.com/hostname": "homelab-dns-secondary",
                 "tailscale.com/tags": "tag:homelab-ingress",

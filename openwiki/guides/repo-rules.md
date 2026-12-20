@@ -757,7 +757,7 @@ Verify eligible nodes before sync. If scheduling fails, restore the verified
 label or revert both selectors together. Keep account setup manual.
 
 ## 5. Plan artifacts
-- **Encrypted plan.out** files are stored as **private GitHub Actions artifacts** (not in PRs) using `opentofu` encryption with the custom AWS KMS key.
+- Public GitHub Actions artifacts may retain only OpenTofu binary plans encrypted with the custom AWS KMS key, for one day after Conftest and Checkov pass. Keep JSON, logs and state private. Apply only the checked files on the same runner.
 - Artifacts are **never** committed to the repository; they exist only for the lifetime of the workflow run.
 
 ## 6. Policy enforcement

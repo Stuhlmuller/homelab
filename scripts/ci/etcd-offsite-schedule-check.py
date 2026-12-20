@@ -366,6 +366,10 @@ class ScheduleTests(fixture.PublicationFixture):
 
 
 class InstallationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.reviewed_files = {name: (HERE.parent.parent / name).read_bytes() for name in scheduler.SOURCES}
+
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
@@ -380,7 +384,7 @@ class InstallationTests(unittest.TestCase):
         self.tool.write_text("mocked executable")
         self.tool.chmod(0o700)
         self.real_reviewed_sources = scheduler.reviewed_sources
-        self.files = {name: (HERE.parent.parent / name).read_bytes() for name in scheduler.SOURCES}
+        self.files = self.reviewed_files.copy()
         self.args = SimpleNamespace(revision="a" * 40, runtime_directory=self.runtime,
                                     local_runtime_directory=self.source_runtime,
                                     python=self.tool, aws_cli=self.tool, profile="default")

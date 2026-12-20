@@ -278,6 +278,120 @@ def policy_bot_identity_errors(resources):
     return errors
 
 
+class MediaMeshPeerTests(unittest.TestCase):
+    account = "io.cilium.k8s.policy.serviceaccount"
+    namespace = "k8s:io.kubernetes.pod.namespace"
+
+    def rendered(self, path):
+        raw = subprocess.check_output(["kubectl", "kustomize", str(path)])
+        docs = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=raw))
+        return {(d["kind"], d["metadata"]["name"]): d["spec"] for d in docs
+                if d.get("kind") in ("AuthorizationPolicy", "CiliumNetworkPolicy",
+                                     "NetworkPolicy", "PeerAuthentication")}
+
+    @staticmethod
+    def ports(port):
+        return [{"ports": [{"port": str(port), "protocol": "TCP"}]}]
+
+    def peers(self, direction, peers, port):
+        return {direction: [{"matchLabels": {
+            self.namespace: ns, "k8s:app.kubernetes.io/name": sa, self.account: sa,
+        }} for ns, sa in peers], "toPorts": self.ports(port)}
+
+    def mesh(self, app, port, sources, exceptions=None):
+        docs = self.rendered(APPS / app)
+        controller = documents(APPS / app / "values.yaml")[0]["controllers"][app]
+        self.assertEqual(controller["serviceAccount"], {"identifier": app})
+        self.assertEqual(controller["pod"]["labels"]["istio.io/dataplane-mode"], "ambient")
+        labels = {"app.kubernetes.io/name": app, "app.kubernetes.io/controller": app}
+        selector = {"matchLabels": labels}
+        auth, = [v for (k, _), v in docs.items() if k == "PeerAuthentication"]
+        self.assertEqual(auth, {"selector": selector, "mtls": {"mode": "STRICT"}, **(exceptions or {})})
+        self.assertEqual(docs["AuthorizationPolicy", app + "-clients"], {
+            "selector": selector, "action": "ALLOW",
+            "rules": [{"from": [{"source": s} for s in sources],
+                       "to": [{"operation": {"ports": [str(port)]}}]}],
+        })
+        backup = app + ("-backup" if app == "seerr" else "-config-backup")
+        isolation = docs["NetworkPolicy", backup]
+        self.assertEqual(isolation["podSelector"]["matchLabels"]["app.kubernetes.io/name"], backup)
+        self.assertEqual(set(isolation), {"podSelector", "policyTypes"})
+        self.assertEqual(isolation["policyTypes"], ["Ingress", "Egress"])
+        return docs
+
+    def test_arr_transport_and_metadata(self):
+        callers = [("traefik", "traefik"), ("monitoring", "uptime-kuma"),
+                   ("media", "prowlarr"), ("media", "seerr")]
+        for app, port, names in [
+            ("radarr", 7878, ["api.radarr.video", "api.themoviedb.org",
+                              "image.tmdb.org", "radarr.servarr.com"]),
+            ("sonarr", 8989, ["artworks.thetvdb.com", "services.sonarr.tv",
+                              "skyhook.sonarr.tv", "thexem.info"]),
+        ]:
+            with self.subTest(app=app):
+                docs = self.mesh(app, port, [{"principals": [
+                    f"cluster.local/ns/{ns}/sa/{sa}" for ns, sa in callers]}])
+                rule = docs["CiliumNetworkPolicy", app]
+                self.assertEqual(rule["endpointSelector"], {"matchLabels": {
+                    self.namespace: "media", self.account: app,
+                    "k8s:app.kubernetes.io/controller": app, "k8s:app.kubernetes.io/name": app}})
+                self.assertEqual(rule["enableDefaultDeny"], {"ingress": True, "egress": True})
+                self.assertEqual(rule["ingress"], [self.peers("fromEndpoints", callers, 15008)])
+                hosts = [{"matchName": name} for name in names]
+                search = [{"matchPattern": "*." * n + "cluster.local"} for n in range(2, 8)]
+                self.assertEqual(rule["egress"], [
+                    {"toEndpoints": [{"matchLabels": {
+                        self.namespace: "kube-system", "k8s:k8s-app": "kube-dns", self.account: "coredns"}}],
+                     "toPorts": [{"ports": [{"port": "53", "protocol": p} for p in ("UDP", "TCP")],
+                                  "rules": {"dns": search + hosts}}]},
+                    self.peers("toEndpoints", [("media", "media-postgres"), ("media", "prowlarr")], 15008),
+                    self.peers("toEndpoints", [("media", "deluge")], 8112),
+                    {"toFQDNs": hosts, "toPorts": self.ports(443)},
+                ])
+
+    def test_seerr_proxy_and_mesh_are_distinct(self):
+        docs = self.mesh("seerr", 5055, [
+            {"principals": ["cluster.local/ns/traefik/sa/traefik"]}, {"notPrincipals": ["*"]}],
+            {"portLevelMtls": {"5055": {"mode": "PERMISSIVE"}}})
+        rule = docs["CiliumNetworkPolicy", "seerr-egress"]
+        self.assertEqual(rule["endpointSelector"], {"matchLabels": {
+            self.account: "seerr", "app.kubernetes.io/name": "seerr"}})
+        self.assertEqual(docs["NetworkPolicy", "seerr"], {
+            "podSelector": {"matchLabels": {"app.kubernetes.io/name": "seerr"}},
+            "policyTypes": ["Ingress", "Egress"]})
+        proxy = {"gateway.envoyproxy.io/owning-gateway-name": "seerr",
+                 "gateway.envoyproxy.io/owning-gateway-namespace": "media"}
+        sa = "envoy-media-seerr-c67500b0"
+        self.assertEqual(rule["ingress"], [
+            self.peers("fromEndpoints", [("traefik", "traefik")], 15008),
+            {"fromCIDR": ["169.254.7.127/32"], "toPorts": self.ports(5055)},
+            {"fromEndpoints": [{"matchLabels": {
+                self.namespace: "envoy-gateway-system", self.account: sa,
+                **{"k8s:" + k: v for k, v in proxy.items()}}}], "toPorts": self.ports(5055)}])
+        self.assertEqual(len(rule["egress"]), 5)
+        self.assertEqual(rule["egress"][-1], self.peers(
+            "toEndpoints", [("media", "radarr"), ("media", "sonarr")], 15008))
+        policies = self.rendered(APPS.parent / "platform/envoy-gateway")
+        self.assertEqual(policies["NetworkPolicy", "seerr-tailnet"], {
+            "podSelector": {"matchLabels": proxy}, "policyTypes": ["Ingress", "Egress"]})
+        plane = policies["CiliumNetworkPolicy", "seerr-tailnet"]
+        self.assertEqual(plane["endpointSelector"], {"matchLabels": {**proxy, self.account: sa}})
+        self.assertEqual(plane["ingress"], [{"fromEndpoints": [{"matchLabels": {
+            self.namespace: "tailscale", self.account: "proxies", "k8s:tailscale.com/managed": "true",
+            "k8s:tailscale.com/parent-resource-type": "svc",
+            "k8s:tailscale.com/parent-resource-ns": "envoy-gateway-system",
+            "k8s:tailscale.com/parent-resource": "seerr-tailnet"}}], "toPorts": self.ports(10443)}])
+        self.assertEqual(plane["egress"], [
+            {"toEndpoints": [{"matchLabels": {
+                self.namespace: "kube-system", "k8s:k8s-app": "kube-dns", self.account: "coredns"}}],
+             "toPorts": [{"ports": [{"port": "53", "protocol": p} for p in ("UDP", "TCP")]}]},
+            {"toEndpoints": [{"matchLabels": {
+                "app.kubernetes.io/name": "gateway-helm", "control-plane": "envoy-gateway",
+                self.account: "envoy-gateway"}}], "toPorts": self.ports(18000)},
+            self.peers("toEndpoints", [("media", "seerr")], 5055),
+        ])
+
+
 class IstioSystemPeerTests(unittest.TestCase):
     targets = {
         "istiod": ("k8s:app", "istiod"),
@@ -455,8 +569,11 @@ class OpenClawOfflinePeerTests(unittest.TestCase):
 
 
 class PeerTests(unittest.TestCase):
-    def assert_mirrored_source(self, image, repository):
-        prefix = "harbor.stinkyboi.com/mirror/"
+    def assert_mirrored_source(self, image, repository, project="mirror"):
+        prefix = f"harbor.stinkyboi.com/{project}/"
+        if project == "proxy-dockerhub":
+            self.assertTrue(image.startswith(prefix))
+            image = prefix + "docker.io/" + image.removeprefix(prefix)
         self.assertTrue(image.startswith(prefix + repository + ":"))
         self.assertRegex(image, r"@sha256:[0-9a-f]{64}$")
         inventory = json.loads((ROOT / "scripts/config/harbor-images.json").read_text())
@@ -565,6 +682,15 @@ class PeerTests(unittest.TestCase):
                                 [backend("traefik", "traefik", {"k8s:app.kubernetes.io/name": "traefik"},
                                          private_ports)]),
         }
+        envoy_namespace = "envoy-gateway-system"
+        names["seerr"] = (selector("proxies", proxy("svc", envoy_namespace, "seerr-tailnet")), [{
+            "toEndpoints": [{"matchLabels": {
+                "k8s:io.kubernetes.pod.namespace": envoy_namespace,
+                "k8s:gateway.envoyproxy.io/owning-gateway-name": "seerr",
+                "k8s:gateway.envoyproxy.io/owning-gateway-namespace": "media",
+            }}],
+            "toPorts": ports((10443, "TCP")),
+        }])
         for ingress in funnels:
             name = ingress["metadata"]["name"]
             names[name] = (selector("proxies", proxy("ingress", "traefik", name)), [
@@ -858,8 +984,10 @@ class PeerTests(unittest.TestCase):
         self.assertEqual(pod["spec"]["serviceAccountName"], "bulldozer")
         original, = base_deployment["spec"]["template"]["spec"]["containers"]
         staged, = pod["spec"]["containers"]
-        self.assertEqual(staged["image"], "harbor.stinkyboi.com/mirror/docker.io/" + original["image"])
-        self.assert_mirrored_source(staged["image"], "docker.io/palantirtechnologies/bulldozer")
+        self.assertEqual(staged["image"], "harbor.stinkyboi.com/proxy-dockerhub/" + original["image"])
+        self.assert_mirrored_source(staged["image"].replace("/proxy-dockerhub/", "/mirror/docker.io/"),
+                                    "docker.io/palantirtechnologies/bulldozer")
+        self.assertEqual(pod["spec"]["imagePullSecrets"], [{"name": "harbor-proxy-dockerhub-pull"}])
         account, = [item for item in resources if item["kind"] == "ServiceAccount"]
         self.assertEqual(account["metadata"]["name"], "bulldozer")
         self.assertFalse(account["automountServiceAccountToken"])
@@ -1103,7 +1231,7 @@ class PeerTests(unittest.TestCase):
                     "values": [
                         "home-assistant", "affine", "langfuse", "public-tunnel", "tailnet-dns", "traefik",
                         "openwiki", "immich", "fleet", "cert-manager", "external-secrets",
-                        "sure", "storage", "harbor",
+                        "sure", "storage", "harbor", "envoy-gateway-system", "media",
                     ],
                 }]},
                 "enableDefaultDeny": {"ingress": True, "egress": True},
@@ -1218,7 +1346,29 @@ class PeerTests(unittest.TestCase):
             manifest = Path(directory) / "resources.yaml"
             manifest.write_text(rendered)
             resources = documents(manifest)
-        store, = [o["spec"]["provider"]["aws"] for o in resources if o["kind"] == "ClusterSecretStore"]
+        stores = {o["metadata"]["name"]: o["spec"] for o in resources if o["kind"] == "ClusterSecretStore"}
+        store = stores.pop("aws-ssm")["provider"]["aws"]
+        expected_readers = {
+            "dockerhub": {"agentbox-storage", "cordium-storage", "nix-builder", "openwiki", "storage", "traefik"},
+            "ghcr": {"home-assistant"},
+        }
+        for project, namespaces in expected_readers.items():
+            secret = f"harbor-proxy-{project}-pull"
+            name = "eso-" + secret
+            spec = stores.pop(name)
+            self.assertEqual(spec["conditions"], [{"namespaces": sorted(namespaces)}])
+            provider = spec["provider"]["kubernetes"]
+            self.assertEqual(provider["remoteNamespace"], "argocd")
+            self.assertEqual(provider["auth"], {"serviceAccount": {"namespace": "argocd", "name": name}})
+            role, = [o for o in resources if o["kind"] == "Role" and o["metadata"]["name"] == name]
+            self.assertEqual(role["rules"], [{"apiGroups": [""], "resources": ["secrets"],
+                                               "resourceNames": [secret], "verbs": ["get"]}])
+            foundation = documents(APPS / "agentbox-foundation/harbor-pull.yaml")
+            copies = [o for o in resources + foundation if o["kind"] == "ExternalSecret"
+                      and o["spec"]["secretStoreRef"]["name"] == name]
+            self.assertEqual({o["metadata"]["namespace"] for o in copies}, namespaces)
+            self.assertTrue(all(o["spec"]["target"]["name"] == secret for o in copies))
+        self.assertFalse(stores)
         self.assertEqual((store["service"], store["region"]), ("ParameterStore", "us-west-2"))
         generator, = [obj for obj in documents(APPS / "harbor/core-bootstrap-pull.yaml")
                       if obj["kind"] == "ECRAuthorizationToken"]
@@ -1283,9 +1433,10 @@ class PeerTests(unittest.TestCase):
         values, = documents(APPS / ns / "values-v1.20.3.yaml")
         self.assertIn("--dns01-recursive-nameservers-only", values["extraArgs"])
         self.assertIs(values["startupapicheck"]["enabled"], True)
-        for image in ("acmesolver", "startupapicheck"):
+        self.assertEqual(values["global"]["imagePullSecrets"], [{"name": "harbor-proxy-quay-pull"}])
+        for image, project in (("acmesolver", "mirror/quay.io"), ("startupapicheck", "proxy-quay")):
             self.assertEqual(values[image]["image"]["repository"],
-                             f"harbor.stinkyboi.com/mirror/quay.io/jetstack/cert-manager-{image}")
+                             f"harbor.stinkyboi.com/{project}/jetstack/cert-manager-{image}")
 
         def tcp(port):
             return [{"ports": [{"port": str(port), "protocol": "TCP"}]}]
@@ -2385,7 +2536,7 @@ class PeerTests(unittest.TestCase):
         self.assertEqual(pg_pod["serviceAccountName"], "kagent-postgres")
         self.assertEqual(postgres["spec"]["replicas"], 0)
         database, = pg_pod["containers"]
-        self.assert_mirrored_source(database["image"], "docker.io/library/postgres")
+        self.assert_mirrored_source(database["image"], "docker.io/library/postgres", "proxy-dockerhub")
         self.assertIs(pg_pod["automountServiceAccountToken"], False)
         self.assertIs(accounts["kagent-postgres"]["automountServiceAccountToken"], False)
 
@@ -3145,9 +3296,10 @@ class PeerTests(unittest.TestCase):
             identities.add(account)
             container, = pod.get("initContainers", []) + pod["containers"]
             image = container["image"]
-            prefix = "harbor.stinkyboi.com/mirror/"
-            self.assertTrue(image.startswith(prefix + "docker.io/library/" + repository + ":"))
-            reference = image.removeprefix(prefix)
+            prefix = "harbor.stinkyboi.com/proxy-dockerhub/"
+            self.assertEqual(pod["imagePullSecrets"], [{"name": "harbor-proxy-dockerhub-pull"}])
+            self.assertTrue(image.startswith(prefix + "library/" + repository + ":"))
+            reference = "docker.io/" + image.removeprefix(prefix)
             if repository == "python":
                 tag, digest = reference.split("@sha256:")
                 self.assertEqual(tag.split(":")[-1], digest)
@@ -3224,6 +3376,7 @@ class PeerTests(unittest.TestCase):
             }}], "toPorts": [{"ports": [{"port": "15008", "protocol": "TCP"}]}]},
             {"toFQDNs": [{"matchName": host} for host in (
                 "api.github.com", "github.com", "release-assets.githubusercontent.com",
+                "tuf-repo-cdn.sigstore.dev",
             )],
              "toPorts": [{"ports": [{"port": "443", "protocol": "TCP"}]}]},
         ])
@@ -3302,7 +3455,12 @@ class PeerTests(unittest.TestCase):
         containers = pod["initContainers"] + pod["containers"]
         self.assertEqual(len(containers), 3)
         image, = {c["image"] for c in containers}
-        self.assert_mirrored_source(image, "ghcr.io/sigstore/cosign/cosign")
+        self.assertEqual(pod["imagePullSecrets"], [{"name": "harbor-proxy-ghcr-pull"}])
+        prefix = "harbor.stinkyboi.com/proxy-ghcr/"
+        self.assertTrue(image.startswith(prefix + "sigstore/cosign/cosign:"))
+        source = "ghcr.io/" + image.removeprefix(prefix)
+        inventory = json.loads((ROOT / "scripts/config/harbor-images.json").read_text())
+        self.assertIn(source, {row["source"] for row in inventory["images"]})
 
         with tempfile.TemporaryDirectory() as tmp:
             manifest = Path(tmp) / "harbor.yaml"

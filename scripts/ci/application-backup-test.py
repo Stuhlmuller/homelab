@@ -662,7 +662,12 @@ class PublicationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'create-only'):
             APP.publish(prepared, self.workspace, self.aws, expected_app='prometheus-tsdb')
         self.assertFalse(self.aws.objects)
-        identifier = APP.publish(prepared, self.workspace, self.aws, create_only=True, expected_app='prometheus-tsdb')
+        with patch.object(APP.OFFSITE, 'digest', wraps=APP.OFFSITE.digest) as digest:
+            identifier = APP.publish(prepared, self.workspace, self.aws, create_only=True, expected_app='prometheus-tsdb')
+        for part in APP.CONTRACTS['prometheus-tsdb'][:4]:
+            reads = [call for call in digest.call_args_list if call.args[0] == prepared / part]
+            self.assertEqual(len(reads), 3, part)
+            self.assertEqual(sum('archive_digest' in call.kwargs for call in reads), 2, part)
         recovered = APP.retrieve('prometheus-tsdb', identifier, self.workspace, self.aws)
         for name in APP.CONTRACTS['prometheus-tsdb']:
             self.assertEqual((recovered / name).read_bytes(), (prepared / name).read_bytes())
@@ -858,6 +863,22 @@ class PublicationTests(unittest.TestCase):
         self.aws.corrupt = True
         with self.assertRaisesRegex(ValueError, 'checksum'):
             APP.publish(prepared, self.workspace, self.aws, create_only=True, expected_app='prometheus-tsdb')
+        self.assertFalse(any(key.endswith('/complete.json') for key in self.aws.objects))
+
+    def test_prometheus_publication_rechecks_an_already_uploaded_part(self):
+        prepared = APP.prepare(self.prometheus_capture(), self.workspace, 'prometheus-tsdb')
+        self.aws = ConditionalAWS()
+        original_download = APP.download
+        part = prepared / APP.CONTRACTS['prometheus-tsdb'][0]
+
+        def download_and_change_source(aws, key, item, path):
+            original_download(aws, key, item, path)
+            if path.name == part.name:
+                part.write_bytes(bytes(part.stat().st_size))
+
+        with patch.object(APP, 'download', side_effect=download_and_change_source):
+            with self.assertRaisesRegex(ValueError, 'part checksum differs'):
+                APP.publish(prepared, self.workspace, self.aws, create_only=True)
         self.assertFalse(any(key.endswith('/complete.json') for key in self.aws.objects))
 
     def test_prometheus_capture_claims_are_explicit_allowlisted_and_receipt_bound(self):

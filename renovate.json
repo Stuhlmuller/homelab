@@ -7,6 +7,13 @@
   "kubernetes": {
     "managerFilePatterns": ["/^clusters/homelab/.+\\.ya?ml$/"]
   },
+  "hostRules": [
+    {
+      "hostType": "npm",
+      "matchHost": "https://registry.npmjs.org/",
+      "enabled": false
+    }
+  ],
   "pinDigests": true,
   "packageRules": [
     {
@@ -30,7 +37,7 @@
       "matchManagers": ["kubernetes"],
       "matchDatasources": ["docker"],
       "matchFileNames": ["clusters/homelab/apps/harbor/signing-job.yaml"],
-      "matchPackageNames": ["harbor.stinkyboi.com/mirror/ghcr.io/sigstore/cosign/cosign"],
+      "matchPackageNames": ["harbor.stinkyboi.com/proxy-ghcr/sigstore/cosign/cosign"],
       "overridePackageName": "harbor.stinkyboi.com:5443/proxy-ghcr/sigstore/cosign/cosign"
     },
     {
@@ -53,7 +60,7 @@
       "description": "Helm supplies image.ref at runtime. The template prefix has no literal version.",
       "matchManagers": ["kubernetes"],
       "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/mirror/docker.io/library/postgres"],
+      "matchPackageNames": ["harbor.stinkyboi.com/proxy-dockerhub/library/postgres"],
       "matchFileNames": [
         "clusters/homelab/apps/kagent/database-chart/templates/backup.yaml",
         "clusters/homelab/apps/kagent/database-chart/templates/writer.yaml"
@@ -75,6 +82,13 @@
         "harbor.stinkyboi.com/homelab/chainguard/python",
         "harbor.stinkyboi.com/homelab/chainguard/curl"
       ],
+      "enabled": false
+    },
+    {
+      "description": "Argo CD runtime digest ownership",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["harbor.stinkyboi.com/proxy-dockerhub/adguard/adguardhome"],
+      "matchFileNames": ["clusters/homelab/apps/adguard/deployment.yaml"],
       "enabled": false
     },
     {
@@ -136,7 +150,7 @@
       "matchManagers": ["kustomize"],
       "matchDatasources": ["docker"],
       "matchFileNames": ["clusters/homelab/apps/bulldozer-staged/kustomization.yaml"],
-      "matchPackageNames": ["harbor.stinkyboi.com/mirror/docker.io/palantirtechnologies/bulldozer"],
+      "matchPackageNames": ["harbor.stinkyboi.com/proxy-dockerhub/palantirtechnologies/bulldozer"],
       "enabled": false
     },
     {
@@ -146,6 +160,29 @@
       "matchFileNames": ["clusters/homelab/platform/multus-harbor-staged/kustomization.yaml"],
       "matchPackageNames": ["harbor.stinkyboi.com/mirror/ghcr.io/k8snetworkplumbingwg/multus-cni"],
       "enabled": false
+    },
+    {
+      "description": "Regenerate the shared CI tool lock once for a grouped set of updates.",
+      "matchManagers": ["mise"],
+      "matchFileNames": [".github/actions/setup-ci/mise.toml"],
+      "groupName": "CI tools",
+      "separateMajorMinor": false
+    },
+    {
+      "description": "Route canonical GHCR cache lookups to the project reader after applying image ownership rules.",
+      "matchManagers": ["kubernetes", "helm-values", "kustomize"],
+      "matchDatasources": ["docker"],
+      "matchFileNames": ["clusters/homelab/**/*.yaml", "clusters/homelab/**/*.yml"],
+      "matchPackageNames": ["/^harbor[.]stinkyboi[.]com/proxy-ghcr/[a-z0-9]+(?:[._-]+[a-z0-9]+)*(?:/[a-z0-9]+(?:[._-]+[a-z0-9]+)*)+$/"],
+      "overridePackageName": "{{{replace \"^harbor[.]stinkyboi[.]com/\" \"harbor.stinkyboi.com:5443/\" packageName}}}"
+    },
+    {
+      "description": "Route canonical Quay cache lookups to the project reader after applying image ownership rules.",
+      "matchManagers": ["kubernetes", "helm-values", "kustomize"],
+      "matchDatasources": ["docker"],
+      "matchFileNames": ["clusters/homelab/**/*.yaml", "clusters/homelab/**/*.yml"],
+      "matchPackageNames": ["/^harbor[.]stinkyboi[.]com/proxy-quay/[a-z0-9]+(?:[._-]+[a-z0-9]+)*(?:/[a-z0-9]+(?:[._-]+[a-z0-9]+)*)+$/"],
+      "overridePackageName": "{{{replace \"^harbor[.]stinkyboi[.]com/\" \"harbor.stinkyboi.com:5445/\" packageName}}}"
     }
   ],
   "lockFileMaintenance": {

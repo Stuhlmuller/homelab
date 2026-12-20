@@ -1,23 +1,40 @@
-#!/usr/bin/env python3
 """Check that Enterprise images and CLI build only from the pinned stock source."""
 
 import hashlib
 import io
 import json
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import tarfile
 import tempfile
 import unittest
-
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 REVISION = "33bb74590a749f37934da4502fca6035cd234a55"
 
 
 class ImageBuildTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        contract = json.loads((ROOT / "builds/openclaw-enterprise/source.json").read_text())
+        contract["cliBinarySha256"] = hashlib.sha256(b"fixture occ binary").hexdigest()
+        buffer = io.BytesIO()
+        with tarfile.open(fileobj=buffer, mode="w:gz") as archive:
+            files = {
+                "Dockerfile": b"FROM scratch\n",
+                "deploy/runtime/Dockerfile": b"FROM scratch\n",
+                "package.json": b'{"version":"0.1.0"}\n',
+            }
+            for name, data in files.items():
+                item = tarfile.TarInfo(f"openclaw-enterprise-{REVISION}/{name}")
+                item.size = len(data)
+                archive.addfile(item, io.BytesIO(data))
+        cls.archive_bytes = buffer.getvalue()
+        contract["archiveSha256"] = hashlib.sha256(cls.archive_bytes).hexdigest()
+        cls.source_contract = json.dumps(contract)
+
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory(prefix="oce-image-test-")
         self.addCleanup(self.temporary.cleanup)
@@ -29,22 +46,9 @@ class ImageBuildTest(unittest.TestCase):
                         self.root / "builds/openclaw-enterprise/build.sh")
         shutil.copyfile(ROOT / "builds/openclaw-enterprise/occ.Dockerfile",
                         self.root / "builds/openclaw-enterprise/occ.Dockerfile")
-        contract = json.loads((ROOT / "builds/openclaw-enterprise/source.json").read_text())
-        cli_bytes = b"fixture occ binary"
-        contract["cliBinarySha256"] = hashlib.sha256(cli_bytes).hexdigest()
         self.archive = self.root / "source.tar.gz"
-        with tarfile.open(self.archive, "w:gz") as archive:
-            files = {
-                "Dockerfile": b"FROM scratch\n",
-                "deploy/runtime/Dockerfile": b"FROM scratch\n",
-                "package.json": b'{"version":"0.1.0"}\n',
-            }
-            for name, data in files.items():
-                item = tarfile.TarInfo(f"openclaw-enterprise-{REVISION}/{name}")
-                item.size = len(data)
-                archive.addfile(item, io.BytesIO(data))
-        contract["archiveSha256"] = hashlib.sha256(self.archive.read_bytes()).hexdigest()
-        (self.root / "builds/openclaw-enterprise/source.json").write_text(json.dumps(contract))
+        self.archive.write_bytes(self.archive_bytes)
+        (self.root / "builds/openclaw-enterprise/source.json").write_text(self.source_contract)
         (self.root / "scripts/config/openclaw-enterprise.json").write_text(json.dumps({
             "source": {"revision": REVISION, "cli": {"buildRevision": REVISION,
                                                    "sourcePath": "cmd/occ",

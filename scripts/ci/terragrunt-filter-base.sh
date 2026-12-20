@@ -15,7 +15,7 @@ terragrunt_generate_stack() {
 # Stack generation updates declared units but leaves removed output directories
 # discoverable by run --all. Check the working tree before selecting any units.
 terragrunt_check_generated_units() {
-  local files file directory declared="" paths unit
+  local files file directory declared=$'\n' paths unit
   files="$(find IaC/homelab/us-west-2 \( -name .terragrunt-cache -o -name .terraform \) -prune -o \
     \( -name terragrunt.stack.hcl -o -name terragrunt.hcl \) -print)" || return 1
   while IFS= read -r file; do
@@ -29,7 +29,7 @@ terragrunt_check_generated_units() {
   done <<<"$files"
   while IFS= read -r file; do
     [[ "$file" == */terragrunt.hcl ]] || continue
-    if ! grep -Fxq "${file%/*}" <<<"$declared"; then
+    if [[ "$declared" != *$'\n'"${file%/*}"$'\n'* ]]; then
       echo "Undeclared Terragrunt unit: ${file%/*}. Check the stack and isolate stale generated output before retrying." >&2
       return 1
     fi

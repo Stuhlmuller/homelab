@@ -24,9 +24,15 @@ for render in first second; do
 done
 cmp "$rendered_dir/first.yaml" "$rendered_dir/second.yaml"
 {
-  kubectl kustomize clusters/homelab/apps/harbor
+  kubectl kustomize clusters/homelab/apps/external-secrets |
+    yq ea 'select(.kind == "ExternalSecret" and .metadata.namespace == "harbor" and .metadata.name == "harbor-proxy-ghcr-pull")'
   printf '\n---\n'
   cat clusters/homelab/apps/harbor/signing-job.yaml
+} >"$rendered_dir/signing.yaml"
+{
+  kubectl kustomize clusters/homelab/apps/harbor
+  printf '\n---\n'
+  cat "$rendered_dir/signing.yaml"
 } >"$rendered_dir/resources.yaml"
 conftest test --policy policy "$rendered_dir/first.yaml" "$rendered_dir/resources.yaml"
 yq ea -o=json -I=0 '[.]' "$rendered_dir/first.yaml" "$rendered_dir/resources.yaml" |
@@ -44,7 +50,7 @@ yq -i '.components += ["maintenance-fence"]' "$fenced_app/kustomization.yaml"
 {
   kubectl kustomize "$fenced_app"
   printf '\n---\n'
-  cat clusters/homelab/apps/harbor/signing-job.yaml
+  cat "$rendered_dir/signing.yaml"
 } >"$rendered_dir/fenced-resources.yaml"
 conftest test --policy policy "$rendered_dir/fenced-chart.yaml" "$rendered_dir/fenced-resources.yaml"
 yq ea -o=json -I=0 '[.]' "$rendered_dir/fenced-chart.yaml" "$rendered_dir/fenced-resources.yaml" |

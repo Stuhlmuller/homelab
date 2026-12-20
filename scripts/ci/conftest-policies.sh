@@ -48,7 +48,7 @@ kagent_chart=clusters/homelab/apps/kagent/database-chart
 kagent_fixture="$rendered_dir/kagent-database.yaml"
 helm template kagent-database "$kagent_chart" --namespace kagent \
   --set backup.enabled=true --set writer.enabled=true \
-  --set-string "image.ref=harbor.stinkyboi.com/mirror/docker.io/library/postgres:18-bookworm@sha256:$(printf '%064d' 0)" \
+  --set-string "image.ref=harbor.stinkyboi.com/proxy-dockerhub/library/postgres:18-bookworm@sha256:$(printf '%064d' 0)" \
   >"$kagent_fixture"
 test -s "$kagent_fixture"
 # Evaluate the workload and its selected policies in the same Checkov graph.

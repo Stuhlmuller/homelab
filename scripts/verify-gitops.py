@@ -6,6 +6,7 @@ import re
 import subprocess
 import time
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 
 REPOSITORIES = {"https://github.com/Stuhlmuller/homelab", "https://github.com/Stuhlmuller/homelab.git"}
@@ -214,9 +215,11 @@ def verify(name, expected, deployments, read, oci_digests=None):
     app = read("argocd", "application", name)
     app_receipt = application(app, name, expected, oci_digests)
     tracked_deployments(app, targets)
-    proofs = []
-    for namespace, target in targets:
-        proofs.append(deployment(read, namespace, target))
+    if len(targets) == 1:
+        proofs = [deployment(read, *targets[0])]
+    else:
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            proofs = list(executor.map(lambda target: deployment(read, *target), targets))
     after = read("argocd", "application", name)
     after_receipt = application(after, name, expected, oci_digests)
     tracked_deployments(after, targets)

@@ -4,15 +4,6 @@ name: NOFX Images
 on:
   push:
     branches: [main]
-    paths:
-      - builds/nofx/**
-      - .github/workflows/nofx-images.yml
-      - scripts/ci/harbor-publish.sh
-      - clusters/homelab/apps/harbor/signing-job.yaml
-      - scripts/ci/harbor-publish-test.py
-      - scripts/config/harbor-signing.json
-      - scripts/ci/static-checks.sh
-      - policy/workflows*.rego
   workflow_dispatch:
     inputs:
       expected_sha:
@@ -22,13 +13,12 @@ on:
 
 permissions: {}
 
-concurrency:
-  group: nofx-images-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: false
-
 jobs:
   test-build:
     name: Test And Build NOFX Images
+    if: github.repository == 'Stuhlmuller/homelab' && github.ref == 'refs/heads/main'
+    outputs:
+      changed: ${{ steps.scope.outputs.changed }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
@@ -48,22 +38,56 @@ jobs:
       - name: Check Out Repository
         uses: chainguard-actions/actions-checkout@9b08549f11b1cea64a914e482f95fa1413656505 # v5.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
 
+      - name: Resolve Reviewed NOFX Inputs
+        id: scope
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        run: |
+          set -euo pipefail
+          bash scripts/ci/harbor-publication-source.sh nofx
+          changed=true
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            changed="$(python3 -I scripts/ci/harbor-core-scope.py nofx)"
+            [[ "$changed" == true || "$changed" == false ]]
+          fi
+          printf 'changed=%s\n' "$changed" >>"$GITHUB_OUTPUT"
+
+      - name: Verify Signed Event Commit
+        if: steps.scope.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          verified="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" \
+            --jq 'select(.commit.verification.verified == true) | .sha')"
+          test "$verified" = "$GITHUB_SHA"
+
       - name: Test NOFX Patches
+        if: steps.scope.outputs.changed == 'true'
         run: bash builds/nofx/test.sh
 
-      - name: Build NOFX Images
-        run: bash builds/nofx/build.sh
+      - name: Set Up Publication Test Tools
+        if: steps.scope.outputs.changed == 'true'
+        uses: ./.github/actions/setup-ci
+        with:
+          tools: cosign yq
+
+      - name: Validate Harbor Publication Gates
+        if: steps.scope.outputs.changed == 'true'
+        run: python3 -I scripts/ci/harbor-publish-test.py
 
   publish:
     name: Publish Reviewed Main Images
     needs: [test-build]
-    if: github.repository == 'Stuhlmuller/homelab' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    if: needs.test-build.outputs.changed == 'true' && github.repository == 'Stuhlmuller/homelab' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     concurrency:
       group: harbor-packages-production
+      queue: max
       cancel-in-progress: false
     environment:
       name: homelab-production
@@ -79,6 +103,11 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Verify Publication Source Before Build
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        run: bash scripts/ci/harbor-publication-source.sh nofx
+
       - name: Build NOFX Images Before Registry Login
         run: bash builds/nofx/build.sh
 
@@ -87,25 +116,10 @@ jobs:
         with:
           tools: cosign regctl yq
 
-      - name: Validate Harbor Publication Gates
-        run: python3 -I scripts/ci/harbor-publish-test.py
-
-      - name: Verify Current Main Commit
+      - name: Verify Publication Source Before Credentials
         env:
-          ACTUAL_SHA: ${{ github.sha }}
-          EVENT_NAME: ${{ github.event_name }}
           EXPECTED_SHA: ${{ inputs.expected_sha }}
-        run: |
-          set -euo pipefail
-          [[ "${ACTUAL_SHA}" =~ ^[0-9a-f]{40}$ ]]
-          if [[ "${EVENT_NAME}" == "workflow_dispatch" ]]; then
-            test "${ACTUAL_SHA}" = "${EXPECTED_SHA}"
-          else
-            test "${EVENT_NAME}" = "push"
-          fi
-          test "$(git rev-parse HEAD)" = "${ACTUAL_SHA}"
-          current_main_sha="$(git ls-remote https://github.com/Stuhlmuller/homelab.git refs/heads/main | cut -f1)"
-          test "${ACTUAL_SHA}" = "${current_main_sha}"
+        run: bash scripts/ci/harbor-publication-source.sh nofx
 
       - name: Join Tailnet for Harbor Publication
         uses: tailscale/github-action@d1b6cd204f8dceda5b3eaad7f1f767be390056cd # v4.2.0
@@ -128,6 +142,11 @@ jobs:
           sudo resolvectl dns tailscale0 100.100.100.100
           sudo resolvectl domain tailscale0 '~tail67beb.ts.net'
           sudo resolvectl default-route tailscale0 false
+
+      - name: Verify Publication Source Before AWS Credentials
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        run: bash scripts/ci/harbor-publication-source.sh nofx
 
       - name: Configure AWS Credentials
         uses: chainguard-actions/aws-actions-configure-aws-credentials@2ea09546a514e2cbdbe87dd880db44555f7d3508 # v6.2.0
@@ -165,6 +184,17 @@ jobs:
     timeout-minutes: 5
     permissions: {}
     steps:
+      - name: Verify Publication Source Before Receipt
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        run: |
+          set -euo pipefail
+          git init -q
+          git fetch --no-tags https://github.com/Stuhlmuller/homelab.git refs/heads/main
+          git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD
+          git checkout --detach "$GITHUB_SHA"
+          bash scripts/ci/harbor-publication-source.sh nofx
+
       - name: Validate Published References
         env:
           BACKEND_REFERENCE: ${{ needs.publish.outputs.backend }}

@@ -19,6 +19,7 @@ jobs:
     timeout-minutes: 180
     concurrency:
       group: harbor-packages-production
+      queue: max
       cancel-in-progress: false
     environment:
       name: homelab-production
@@ -91,6 +92,11 @@ jobs:
           sudo resolvectl dns tailscale0 100.100.100.100
           sudo resolvectl domain tailscale0 '~tail67beb.ts.net'
           sudo resolvectl default-route tailscale0 false
+
+      - name: Verify Publication Source Before AWS Credentials
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        run: bash scripts/ci/harbor-publication-source.sh enterprise
 
       - name: Configure AWS Credentials
         uses: chainguard-actions/aws-actions-configure-aws-credentials@2ea09546a514e2cbdbe87dd880db44555f7d3508 # v6.2.0

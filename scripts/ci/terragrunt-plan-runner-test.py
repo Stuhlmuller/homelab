@@ -16,14 +16,15 @@ DEPLOYMENT = "IaC/homelab/us-west-2"
 
 
 class SelectivePlanRunnerTest(unittest.TestCase):
-    def setUp(self):
-        self.temporary = tempfile.TemporaryDirectory()
-        self.addCleanup(self.temporary.cleanup)
-        self.root = Path(self.temporary.name)
-        self.scripts = self.root / "scripts/ci"
-        self.scripts.mkdir(parents=True)
-        shutil.copyfile(RUNNER, self.scripts / RUNNER.name)
-        (self.scripts / "terragrunt-filter-base.sh").write_text("""
+    @classmethod
+    def setUpClass(cls):
+        temporary = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(temporary.cleanup)
+        fixtures = Path(temporary.name)
+        cls.scripts = fixtures / "scripts/ci"
+        cls.scripts.mkdir(parents=True)
+        shutil.copyfile(RUNNER, cls.scripts / RUNNER.name)
+        (cls.scripts / "terragrunt-filter-base.sh").write_text("""
 prepare_terragrunt_filter_base() {
   TERRAGRUNT_EFFECTIVE_FILTER_BASE_REF=fixture-base
   TERRAGRUNT_EFFECTIVE_FILTER_HEAD_REF=fixture-head
@@ -39,17 +40,9 @@ terragrunt_affected_units() { printf '%s\n' "$FIXTURE_SELECTED"; }
 terragrunt_unit_affected() { grep -Fxq "$1" <<<"$2"; }
 terragrunt_active_unit_affected() { [[ -f "$1/terragrunt.hcl" ]] && terragrunt_unit_affected "$1" "$2"; }
 """)
-        self.units = (
-            "bootstrap/argocd", "operator/application-backup-storage",
-            "apps/one/argocd", "apps/two/argocd", "apps/one/azuread",
-        )
-        for unit in self.units:
-            directory = self.root / DEPLOYMENT / unit
-            directory.mkdir(parents=True)
-            (directory / "terragrunt.hcl").write_text("# generated fixture\n")
-        self.bin = self.root / "bin"
-        self.bin.mkdir()
-        self.write_tool("terragrunt", """
+        cls.bin = fixtures / "bin"
+        cls.bin.mkdir()
+        cls.write_tool("terragrunt", """
 import json
 import os
 from pathlib import Path
@@ -81,7 +74,7 @@ elif "plan" in args:
 else:
     sys.exit("unexpected Terragrunt operation")
 """)
-        self.write_tool("conftest", """
+        cls.write_tool("conftest", """
 import json
 import os
 from pathlib import Path
@@ -96,6 +89,19 @@ with open(os.environ["FIXTURE_LOG"], "a") as log:
     log.write(json.dumps({"tool": "conftest", "plans": plans, "contents": contents}) + "\\n")
 sys.exit(int(os.environ.get("FIXTURE_POLICY_EXIT", "0")))
 """)
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        units = (
+            "bootstrap/argocd", "operator/application-backup-storage",
+            "apps/one/argocd", "apps/two/argocd", "apps/one/azuread",
+        )
+        for unit in units:
+            directory = self.root / DEPLOYMENT / unit
+            directory.mkdir(parents=True)
+            (directory / "terragrunt.hcl").write_text("# generated fixture\n")
         self.environment = {
             key: value for key, value in os.environ.items()
             if not key.startswith(("ARM_", "ACTIONS_ID_TOKEN_", "TG_", "HOMELAB_"))
@@ -107,8 +113,9 @@ sys.exit(int(os.environ.get("FIXTURE_POLICY_EXIT", "0")))
             "TG_PROVIDER_CACHE_DIR": str(self.root / "providers"),
         })
 
-    def write_tool(self, name, source):
-        path = self.bin / name
+    @classmethod
+    def write_tool(cls, name, source):
+        path = cls.bin / name
         path.write_text(f"#!{sys.executable}\n" + source)
         path.chmod(0o755)
 

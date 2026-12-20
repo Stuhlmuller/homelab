@@ -1,11 +1,10 @@
 """Exercise runtime scope against committed changes, including deletions."""
 
 import os
-from pathlib import Path
 import subprocess
 import tempfile
 import unittest
-
+from pathlib import Path
 
 SCOPE = Path(__file__).resolve().with_name("validate-runtime-scope.sh")
 
@@ -76,17 +75,17 @@ class RuntimeScopeTest(unittest.TestCase):
             })
 
             write(".github/actions/setup-ci/mise.lock")
-            commit()
+            setup = commit()
             self.assertEqual(scope(harbor), {
                 "image-policy": "true", "network-policy": "true", "harbor-core": "true",
                 "openclaw-native": "true", "openclaw-discord": "false", "openclaw-operator": "true",
             })
-            setup = git("rev-parse", "HEAD")
             write("clusters/homelab/apps/openclaw/values.yaml")
             commit()
-            self.assertEqual(scope(setup)["openclaw-native"], "true")
-            self.assertEqual(scope(setup)["openclaw-discord"], "true")
-            self.assertEqual(scope(setup)["openclaw-operator"], "false")
+            openclaw = scope(setup)
+            self.assertEqual(openclaw["openclaw-native"], "true")
+            self.assertEqual(openclaw["openclaw-discord"], "true")
+            self.assertEqual(openclaw["openclaw-operator"], "false")
             self.assertIsNone(scope("1" * 40))
 
             shallow_checkout = root / "shallow"

@@ -255,9 +255,16 @@ def credential():
     return parameter['Value'], {'ARN': arn, 'Version': parameter['Version']}
 
 
+def running_image(source):
+    deployment = json.loads(CHECK.run(['kubectl', '-n', 'automation', 'get', 'deployment', 'adguard', '-o', 'json']))
+    app = json.loads(CHECK.run(['kubectl', '-n', 'argocd', 'get', 'application', 'adguard', '-o', 'json']))
+    return CHECK.verify_deployment_image(source, deployment, app)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--receipt', required=True, type=Path)
+    parser.add_argument('--image', help='Approved immutable Harbor candidate or rollback image')
     args = parser.parse_args(argv)
     try:
         receipt = CHECK.SIGNER.OAUTH.receipt_path(args.receipt)
@@ -266,7 +273,10 @@ def main(argv=None):
         api_server = verify_recovery_api()
         docs = CHECK.source_documents()
         template = docs[('ExternalSecret', 'adguard-config')]['spec']['target']['template']['data']['config.json']
-        image = docs[('Deployment', 'adguard')]['spec']['template']['spec']['containers'][0]['image']
+        image = args.image
+        if image is None:
+            image = running_image(docs[('Deployment', 'adguard')])
+        CHECK.image_digest(image)
         LocalDocker().run('image', 'inspect', image)
         service = CHECK.DNS.service('tailnet-dns', 'tailnet-dns')
         private_ip = service['spec']['clusterIP']
@@ -279,6 +289,7 @@ def main(argv=None):
                                                '--query', 'Parameter.{ARN:ARN,Version:Version}', '--output', 'json']))
         fresh_service = CHECK.DNS.service('tailnet-dns', 'tailnet-dns')
         CHECK.require(CHECK.SIGNER.GUARDS.verify_main() == revision and verify_recovery_api() == api_server
+                      and (args.image is not None or running_image(docs[('Deployment', 'adguard')]) == image)
                       and current_version == version
                       and fresh_service['metadata']['uid'] == service['metadata']['uid']
                       and fresh_service['spec']['clusterIP'] == private_ip, 'Recovery sources changed during verification')

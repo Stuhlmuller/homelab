@@ -64,6 +64,13 @@ verified:
 
 # Storage And State
 
+The AgentBox and Cordium local-path provisioners and QNAP PVC checks pull
+through Harbor’s Docker Hub cache. Verify `harbor-proxy-dockerhub-pull` is
+Ready in the corresponding storage namespace before rollout. The Wolfi
+helper still requires dedicated Chainguard replication. The same reader
+is used in Traefik, OpenWiki and Nix Builder. Home Assistant uses GHCR.
+
+
 The dedicated [Restic media repository](../guides/media-cloud-backup.md) was
 retired. Radarr and Sonarr continue to use the QNAP movies and TV claims.
 There is no scheduled Restic copy of those libraries in S3.
@@ -1602,3 +1609,10 @@ separately from Argo health. Like Immich, Sure runs at 10:20 UTC and uses
 on nodes with the `6gi-plus` label. Preserve the Rails
 encryption key with the recovery material and copy backups off the NAS for NAS
 failure recovery.
+
+### n8n checkpoint image sources
+
+The n8n Pod uses the automation GHCR and Docker Hub readers. PostgreSQL
+and the read-only BusyBox checkpoint Job use the Docker Hub reader.
+Check reader readiness before maintenance. Changes to the reader manifest
+or checkpoint script require updating both trusted-source hash lists.

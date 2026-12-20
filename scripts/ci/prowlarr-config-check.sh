@@ -26,19 +26,17 @@ PROWLARR_POSTGRES_HOST=new-host \
 	PROWLARR_POSTGRES_LOG_DB=prowlarr-log \
 	/bin/sh -ec "$script"
 
-assert_tag() {
-	tag="$1"
-	expected="$2"
-	total="$(grep -Ec "^[[:space:]]*<${tag}>.*</${tag}>[[:space:]]*$" "$config")" || return
-	matches="$(grep -Fxc "  <${tag}>${expected}</${tag}>" "$config")" || return
-	[[ "$total" -eq 1 && "$matches" -eq 1 ]]
-}
-
-assert_tag PostgresUser media_apps
-assert_tag PostgresPassword 'p&amp;&lt;x&gt;'
-assert_tag PostgresPort 5432
-assert_tag PostgresHost new-host
-assert_tag PostgresMainDb prowlarr-main
-assert_tag PostgresLogDb prowlarr-log
+# Compare the complete minimal fixture without depending on tag order.
+diff -u <(LC_ALL=C sort <<'XML'
+<Config>
+  <PostgresUser>media_apps</PostgresUser>
+  <PostgresPassword>p&amp;&lt;x&gt;</PostgresPassword>
+  <PostgresPort>5432</PostgresPort>
+  <PostgresHost>new-host</PostgresHost>
+  <PostgresMainDb>prowlarr-main</PostgresMainDb>
+  <PostgresLogDb>prowlarr-log</PostgresLogDb>
+</Config>
+XML
+) <(LC_ALL=C sort "$config")
 
 python3 -I "$repo_root/scripts/ci/prowlarr-network-policy-test.py"

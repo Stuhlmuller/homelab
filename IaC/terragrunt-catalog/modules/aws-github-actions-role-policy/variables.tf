@@ -1,13 +1,3 @@
-variable "apply_role_name" {
-  description = "Existing GitHub Actions role that runs trusted homelab Terragrunt plans and applies."
-  type        = string
-
-  validation {
-    condition     = can(regex("^[A-Za-z0-9+=,.@_-]{1,64}$", var.apply_role_name))
-    error_message = "apply_role_name must be a valid IAM role name."
-  }
-}
-
 variable "aws_region" {
   description = "AWS region containing the homelab SSM parameters and runtime-secret KMS key."
   type        = string

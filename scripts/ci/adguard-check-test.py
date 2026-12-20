@@ -1,13 +1,12 @@
-#!/usr/bin/env python3
 """Synthetic boundary tests; never evidence of live AdGuard acceptance."""
 import copy
 import importlib.util
 import json
-from pathlib import Path
 import subprocess
 import unittest
-from unittest.mock import patch, Mock
+from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location('check', ROOT / 'scripts/adguard-check.py')
@@ -179,7 +178,9 @@ class DirectCheck(unittest.TestCase):
             'whitelist_filters': [], 'user_rules': []}
         match = {'reason': 'FilteredBlackList', 'rules': [{'filter_list_id': 1, 'text': '||ads.example^'}]}
         CHECK.validate_filter(status, filters, match)
-        for change in (lambda s, f, m: s.update(protection_enabled=False),
+        CHECK.validate_filter(dict(status, version='v1.0.2'), filters, match)
+        for change in (lambda s, f, m: s.update(version='v1.0.2-beta.1'),
+                       lambda s, f, m: s.update(protection_enabled=False),
                        lambda s, f, m: s.update(running=False),
                        lambda s, f, m: f['filters'][0].update(rules_count=0),
                        lambda s, f, m: f['filters'][0].update(enabled=False),
@@ -243,6 +244,8 @@ class DirectCheck(unittest.TestCase):
         source = CHECK.source_documents()
         objects = {key: copy.deepcopy(value) for key, value in source.items()}
         dep = objects[('Deployment', 'adguard')]
+        image = CHECK.IMAGE_REPOSITORY + '@sha256:' + 'a' * 64
+        dep['spec']['template']['spec']['containers'][0]['image'] = image
         dep['metadata'].update(uid='deployment', generation=1)
         dep['status'] = {'observedGeneration': 1, 'replicas': 1, 'readyReplicas': 1, 'updatedReplicas': 1, 'availableReplicas': 1}
         svc = objects[('Service', 'adguard-dns')]
@@ -251,7 +254,8 @@ class DirectCheck(unittest.TestCase):
         eso = objects[('ExternalSecret', 'adguard-config')]
         eso['status'] = {'conditions': [{'type': 'Ready', 'status': 'True'}]}
         app = {'spec': {'sources': [{'repoURL': 'https://github.com/Stuhlmuller/homelab.git',
-                                  'path': 'clusters/homelab/apps/adguard', 'targetRevision': 'main'}],
+                                  'path': 'clusters/homelab/apps/adguard', 'targetRevision': 'main',
+                                  'kustomize': {'images': [CHECK.IMAGE_REPOSITORY + '=' + image]}}],
                         'project': 'homelab-workloads',
                         'destination': {'namespace': 'automation', 'server': 'https://kubernetes.default.svc'}},
                'status': {'sync': {'status': 'Synced', 'revisions': ['a' * 40]},
@@ -279,6 +283,20 @@ class DirectCheck(unittest.TestCase):
             with self.assertRaises(CHECK.Failure):
                 CHECK.validate_snapshot('a' * 40, '100.99.0.1', source, *data)
 
+
+    def test_image_readback_rejects_missing_mutable_extra_or_wrong_digest(self):
+        source, objects, app, peer = self.snapshot_fixture()
+        container = objects[('Deployment', 'adguard')]['spec']['template']['spec']['containers'][0]
+        success = CHECK.validate_snapshot('a' * 40, '100.99.0.1', source, objects, app, peer)
+        self.assertEqual(success['image'], container['image'])
+        overrides = app['spec']['sources'][0]['kustomize']
+        for invalid in ([], [CHECK.IMAGE_REPOSITORY + ':latest'],
+                        [CHECK.IMAGE_REPOSITORY + '@sha256:' + 'b' * 64],
+                        ['wrong.example/adguard=' + container['image']],
+                        [container['image'], container['image']]):
+            with self.subTest(invalid=invalid), self.assertRaises(CHECK.Failure):
+                overrides['images'] = invalid
+                CHECK.validate_snapshot('a' * 40, '100.99.0.1', source, objects, app, peer)
 
     def test_snapshot_requires_explicit_mode_and_matching_signature(self):
         source, objects, app, locked = self.snapshot_fixture()
@@ -380,7 +398,8 @@ class DirectCheck(unittest.TestCase):
             if change_service:
                 last['metadata']['uid'] = 'replacement'
             responses = ['https://10.1.0.199:6443',
-                         *[json.dumps(v) for v in objects.values()], json.dumps(app), json.dumps(last)]
+                         json.dumps({'kind': 'List', 'items': list(objects.values())}),
+                         json.dumps(app), json.dumps(last)]
             with patch.object(CHECK.SIGNER.GUARDS, 'verify_main', return_value='a' * 40) as main, \
                     patch.object(CHECK, 'source_documents', return_value=source), \
                     patch.object(CHECK, 'run', side_effect=responses), \
@@ -393,6 +412,20 @@ class DirectCheck(unittest.TestCase):
                     self.assertEqual(CHECK.snapshot('100.99.0.1')['peer'], peer)
                 inspect.assert_called_once_with()
                 main.assert_called_once_with()
+
+    def test_snapshot_rejects_incomplete_or_duplicate_reviewed_resources(self):
+        source, objects, _, _ = self.snapshot_fixture()
+        complete = list(objects.values())
+        for items in (complete[1:], complete + complete[:1], complete[1:] + complete[-1:]):
+            listing = json.dumps({'kind': 'List', 'items': items})
+            with (
+                self.subTest(count=len(items)),
+                patch.object(CHECK.SIGNER.GUARDS, 'verify_main', return_value='a' * 40),
+                patch.object(CHECK, 'source_documents', return_value=source),
+                patch.object(CHECK, 'run', side_effect=['https://10.1.0.199:6443', listing]),
+                self.assertRaisesRegex(CHECK.Failure, 'Incomplete reviewed AdGuard resource inventory'),
+            ):
+                CHECK.snapshot('100.99.0.1')
 
     def test_source_documents_retains_both_rendered_adguard_services(self):
         primary = {'kind': 'Service', 'metadata': {'name': 'adguard-dns'}}
@@ -411,7 +444,7 @@ class DirectCheck(unittest.TestCase):
             if changed:
                 last['metadata']['uid'] = 'replacement'
             responses = ['https://10.1.0.199:6443',
-                         *[json.dumps(value) for value in objects.values()], json.dumps(app),
+                         json.dumps({'kind': 'List', 'items': list(objects.values())}), json.dumps(app),
                          json.dumps(objects[('Service', 'adguard-dns')]), json.dumps(last)]
             with patch.object(CHECK.SIGNER.GUARDS, 'verify_main', return_value='a' * 40), \
                     patch.object(CHECK, 'source_documents', return_value=source), \
@@ -687,9 +720,9 @@ class PeerIdentity(unittest.TestCase):
             with patch.object(CHECK, 'run', side_effect=[json.dumps(self.local), '{"Enabled":true}']), \
                     patch.object(CHECK.SIGNER, 'local_signer', return_value={}), \
                     patch.object(CHECK.SIGNER, 'inspect_target', return_value=signed), \
-                    patch.object(CHECK.SIGNER, method, side_effect=CHECK.SIGNER.GUARDS.Failure('strict guard')):
-                with self.assertRaises(CHECK.SIGNER.GUARDS.Failure):
-                    CHECK.inspect_adguard_peer()
+                    patch.object(CHECK.SIGNER, method, side_effect=CHECK.SIGNER.GUARDS.Failure('strict guard')), \
+                    self.assertRaises(CHECK.SIGNER.GUARDS.Failure):
+                CHECK.inspect_adguard_peer()
 
     def test_enabled_secondary_collector_uses_only_its_fixed_signed_target(self):
         local = {'BackendState': 'Running', 'CurrentTailnet': {'MagicDNSSuffix': CHECK.SIGNER.TAILNET},

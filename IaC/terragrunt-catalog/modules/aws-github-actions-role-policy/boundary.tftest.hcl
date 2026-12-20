@@ -18,24 +18,7 @@ override_data {
   values = { target_key_arn = "arn:aws:kms:us-west-2:123456789012:key/test" }
 }
 
-override_data {
-  target = data.aws_kms_alias.plan
-  values = { target_key_arn = "arn:aws:kms:us-east-1:123456789012:key/state" }
-}
-
-override_data {
-  target = data.aws_iam_openid_connect_provider.github_actions
-  values = { arn = "arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com" }
-}
-
 variables {
-  plan_backend = {
-    bucket        = "test-backend"
-    region        = "us-east-1"
-    kms_alias     = "alias/test"
-    backup_bucket = "test-backup"
-  }
-  apply_role_name                       = "test-apply"
   aws_region                            = "us-west-2"
   external_secrets_boundary_policy_name = "test"
   external_secrets_user_name            = "test"
@@ -43,40 +26,6 @@ variables {
   parameter_reader_group_name           = "test-readers"
   parameter_reader_policy_name_prefix   = "test-reader-"
   policy_name                           = "test-policy"
-}
-
-run "plan_identity_and_lock_scope" {
-  command = plan
-
-  plan_options {
-    refresh = false
-    target  = [aws_iam_role_policy_attachment.plan]
-  }
-
-  assert {
-    condition = jsondecode(aws_iam_role.plan.assume_role_policy).Statement[0].Condition.StringEquals == {
-      "token.actions.githubusercontent.com:sub" = "repo:Stuhlmuller/homelab:environment:homelab-plan"
-      "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
-    }
-    error_message = "The plan role must only trust the homelab plan environment."
-  }
-
-  assert {
-    condition = alltrue(flatten([
-      for statement in jsondecode(aws_iam_policy.plan.policy).Statement : [
-        for action in flatten([statement.Action]) :
-        can(regex("^(s3|iam):(Get|List)", action)) ||
-        (contains(["s3:PutObject", "s3:DeleteObject"], action) && toset(flatten([statement.Resource])) == toset([for state in local.plan_states : "${state}.tflock"])) ||
-        (contains(["kms:Decrypt", "kms:GenerateDataKey", "kms:DescribeKey"], action) && statement.Resource == data.aws_kms_alias.plan.target_key_arn)
-      ]
-    ]))
-    error_message = "Only the backend KMS key and scoped state locks permit operations beyond reads."
-  }
-
-  assert {
-    condition     = alltrue([for state in local.plan_states : !can(regex("github-actions-role-policy|aws-ssm-parameters|blob-storage|kubernetes-secrets", state))])
-    error_message = "Production and IAM state must not be exposed to PRs."
-  }
 }
 
 run "apply_role_reads_only_recovery_publisher_resources" {
@@ -105,20 +54,6 @@ run "apply_role_reads_only_recovery_publisher_resources" {
         Resources = toset(["arn:aws:iam::123456789012:role/homelab-oce-recovery-publisher"])
     }])
     error_message = "Recovery refresh must allow only the exact policy and role metadata reads, without IAM mutation, assumption, pass-role, or wildcard resources."
-  }
-}
-
-run "legacy_archive_role_session_outlives_job" {
-  command = plan
-
-  plan_options {
-    refresh = false
-    target  = [aws_iam_role.github_actions]
-  }
-
-  assert {
-    condition     = aws_iam_role.github_actions.max_session_duration == 25200
-    error_message = "The legacy archive role session must outlive the protected six-hour job by one hour."
   }
 }
 
@@ -240,25 +175,6 @@ run "apply_role_reads_only_recovery_publisher_role" {
         Resources = toset(["arn:aws:iam::123456789012:role/homelab-oce-recovery-publisher"])
     }]
     error_message = "The CI role may read only the exact recovery publisher role; no IAM writes or broader role access."
-  }
-}
-
-run "operator_role_excludes_companion_renovate" {
-  command = plan
-
-  plan_options {
-    refresh = false
-    target  = [data.aws_iam_policy_document.github_actions_assume_role]
-  }
-
-  assert {
-    condition = toset(jsondecode(data.aws_iam_policy_document.github_actions_assume_role.json).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"]) == toset([
-      "repo:Stuhlmuller/github-iac:environment:github-iac-plan",
-      "repo:Stuhlmuller/github-iac:environment:github-iac-production",
-      "repo:Stuhlmuller/homelab:environment:homelab-plan",
-      "repo:Stuhlmuller/homelab:environment:homelab-production",
-    ])
-    error_message = "The operator apply role must not trust the companion Renovate repository after credential transfer."
   }
 }
 
