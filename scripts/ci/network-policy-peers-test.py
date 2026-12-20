@@ -565,6 +565,15 @@ class PeerTests(unittest.TestCase):
                                 [backend("traefik", "traefik", {"k8s:app.kubernetes.io/name": "traefik"},
                                          private_ports)]),
         }
+        envoy_namespace = "envoy-gateway-system"
+        names["bazarr"] = (selector("proxies", proxy("svc", envoy_namespace, "bazarr-tailnet")), [{
+            "toEndpoints": [{"matchLabels": {
+                "k8s:io.kubernetes.pod.namespace": envoy_namespace,
+                "k8s:gateway.envoyproxy.io/owning-gateway-name": "bazarr",
+                "k8s:gateway.envoyproxy.io/owning-gateway-namespace": "media",
+            }}],
+            "toPorts": ports((10443, "TCP")),
+        }])
         for ingress in funnels:
             name = ingress["metadata"]["name"]
             names[name] = (selector("proxies", proxy("ingress", "traefik", name)), [
