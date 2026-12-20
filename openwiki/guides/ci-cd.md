@@ -9,6 +9,8 @@ tags: [homelab, guides]
 
 # CI/CD Pipeline
 
+See [Terragrunt pipelines and recovery](terragrunt-pipelines.md) for the staged CLI migration and operator skills.
+
 <!-- markdownlint-configure-file { "MD013": { "tables": false } } -->
 
 GitHub Actions validates pull requests and helps detect and reconcile drift

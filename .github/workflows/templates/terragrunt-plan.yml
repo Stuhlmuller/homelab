@@ -1,0 +1,129 @@
+# description: Stage read-only OpenTofu plans for trusted main PRs.
+name: Terragrunt Plan
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  terragrunt-plan:
+    name: Terragrunt Plan
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    concurrency:
+      group: terragrunt-plan-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
+      queue: max
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: homelab-plan
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 'v2026.12.10'
+          sha256: '9de5b9bcd0b7e06762581ec0294a6b3bca49da30833a63256287a6ef87572470'
+          working_directory: .github/actions/setup-ci
+          install_args: '--locked conftest kubectl opentofu terragrunt'
+          cache: 'false'
+          github_token: ''
+
+      - name: Install Checkov
+        run: pipx install checkov==3.2.529
+
+      - uses: tailscale/github-action@d1b6cd204f8dceda5b3eaad7f1f767be390056cd # v4.2.0
+        with:
+          oauth-client-id: ${{ secrets.TS_OIDC_CLIENT_ID }}
+          audience: https://github.com/Stuhlmuller/homelab/tailscale/plan
+          tags: tag:homelab-ci-plan
+          version: 1.102.3
+          sha256sum: 36ddd9b51be57ffc2990cf76323cfa13643bfbb1b8a969f6183fa164741cdef5
+          use-cache: 'false'
+          log-mode: quiet
+          args: --accept-dns=false
+
+      - name: Use the private API proxy
+        run: |
+          sudo tailscale set --accept-routes=false
+          sudo resolvectl dns tailscale0 100.100.100.100
+          sudo resolvectl domain tailscale0 '~tail67beb.ts.net'
+          sudo resolvectl default-route tailscale0 false
+          test ! -e "$HOME/.kube/config"
+          umask 077
+          kubectl config set-cluster homelab-ci --server=https://homelab-ci-api.tail67beb.ts.net >/dev/null 2>&1
+          kubectl config set-credentials homelab-ci --username=tailscale >/dev/null 2>&1
+          kubectl config set-context homelab-ci --cluster=homelab-ci --user=homelab-ci >/dev/null 2>&1
+          kubectl config use-context homelab-ci >/dev/null 2>&1
+
+      - id: aws
+        uses: aws-actions/configure-aws-credentials@e7f100cf4c008499ea8adda475de1042d6975c7b # v6.2.0
+        with:
+          aws-region: us-east-1
+          mask-aws-account-id: true
+          role-to-assume: ${{ vars.AWS_ROLE_TO_ASSUME_HOMELAB || secrets.AWS_ROLE_TO_ASSUME_HOMELAB }}
+          role-session-name: homelab-terragrunt-plan-${{ github.run_id }}
+          role-duration-seconds: 3600
+          unset-current-credentials: true
+          output-credentials: true
+          output-env-credentials: false
+
+      - name: Save binary plans and render their JSON
+        env:
+          AWS_ACCESS_KEY_ID: ${{ steps.aws.outputs.aws-access-key-id }}
+          AWS_SECRET_ACCESS_KEY: ${{ steps.aws.outputs.aws-secret-access-key }}
+          AWS_SESSION_TOKEN: ${{ steps.aws.outputs.aws-session-token }}
+          AWS_REGION: us-east-1
+          ARM_CLIENT_ID: ${{ secrets.AZUREAD_CLIENT_ID }}
+          ARM_TENANT_ID: ${{ secrets.AZUREAD_TENANT_ID }}
+          ARM_USE_OIDC: 'true'
+          ARM_USE_CLI: 'false'
+          ARM_USE_MSI: 'false'
+        run: |
+          umask 077
+          mkdir "$RUNNER_TEMP/plan.out"
+          terragrunt --working-dir IaC/homelab/us-west-2 run --all --tf-path tofu \
+            --filters-file "$GITHUB_WORKSPACE/.github/workflows/templates/plan.filters" \
+            --non-interactive --parallelism 2 --out-dir "$RUNNER_TEMP/plan.out" \
+            --json-out-dir "$RUNNER_TEMP/plan.out" -- plan -lock-timeout=5m -no-color >/dev/null 2>&1
+
+      - name: Check saved plans with Conftest
+        shell: bash
+        run: |
+          shopt -s globstar failglob
+          plans=("$RUNNER_TEMP"/plan.out/**/tfplan.tfplan)
+          conftest test --namespace main,saved_plan --policy policy --policy .github/workflows/templates/plan-policy \
+            "${plans[@]/%.tfplan/.json}" >/dev/null 2>&1
+
+      - name: Check saved plans with Checkov
+        shell: bash
+        run: |
+          shopt -s globstar failglob
+          plans=("$RUNNER_TEMP"/plan.out/**/tfplan.tfplan)
+          checkov --framework terraform_plan --file "${plans[@]/%.tfplan/.json}" \
+            --skip-download --compact --quiet >/dev/null 2>&1
+
+      - name: Remove private plans
+        if: always()
+        run: rm -rf -- "${RUNNER_TEMP:?}/plan.out"
+
+  terragrunt-gate:
+    name: Terragrunt Gate
+    if: always()
+    needs: terragrunt-plan
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - name: Require a successful trusted plan
+        env:
+          PLAN_RESULT: ${{ needs.terragrunt-plan.result }}
+        run: test "$PLAN_RESULT" = success

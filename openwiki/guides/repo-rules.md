@@ -1167,3 +1167,12 @@ For a planned rotation retain the last verified image and old verifier
 until the new key and release have been reviewed and independently tested.
 Use a new Secret name during the transition. Revert the verifier reference
 to roll back. Recreate a lost verifier with the same steps after recovery.
+
+## Staged Terragrunt entrypoints
+
+The [native CLI migration](terragrunt-pipelines.md) stages
+`terragrunt-plan.yml` and `terragrunt-apply.yml` under
+`.github/workflows/templates/` as inactive replacement files. They require
+no new secrets. The candidate uses the existing environment identities and
+a job-scoped GitHub token for read-only revision checks. Local operators
+handle stale locks, imports, bootstrap, retirement and state repair.

@@ -1,0 +1,7 @@
+./apps/*/argocd
+./apps/*/azuread
+./apps/fleet/pilot-user
+./apps/langfuse/blob-storage
+./shared/aws-ssm-parameters
+./shared/kubernetes-node-labels
+./shared/kubernetes-secrets/external-secrets-aws-ssm-auth
