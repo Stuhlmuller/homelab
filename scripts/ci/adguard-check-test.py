@@ -686,7 +686,7 @@ class PeerIdentity(unittest.TestCase):
                        lambda r: r[3].update(items=[]),
                        lambda r: r[3].update(items=[self.pod, self.pod]),
                        lambda r: r[3]['items'][0]['metadata'].update(name='unexpected')):
-            responses = copy.deepcopy(self.responses())
+            responses = self.responses()
             mutate(responses)
             with patch.object(CHECK, 'run', side_effect=[json.dumps(v) for v in responses]), \
                     self.assertRaises(CHECK.Failure):

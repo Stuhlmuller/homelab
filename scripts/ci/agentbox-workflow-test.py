@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Exercise the protected AgentBox workflow and its public digest receipt."""
 
-import copy
 import json
 import os
 import subprocess
@@ -18,9 +17,10 @@ REFERENCE = f"harbor.stinkyboi.com/agentbox/agentbox-runtime:homelab-{SHA}@sha25
 class AgentBoxWorkflow(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.workflow = json.loads(subprocess.check_output(
+        cls.workflow_json = subprocess.check_output(
             ["yq", "-o=json", ".", str(WORKFLOW)], text=True,
-        ))
+        )
+        cls.workflow = json.loads(cls.workflow_json)
 
     def test_pr_build_and_public_receipt_have_no_production_credentials(self):
         workflow = self.workflow
@@ -29,8 +29,9 @@ class AgentBoxWorkflow(unittest.TestCase):
         self.assertEqual(trial["if"], "github.event_name == 'pull_request'")
         self.assertEqual(trial["permissions"], {"contents": "read"})
         self.assertNotIn("environment", trial)
-        self.assertNotIn("secrets.", json.dumps(trial))
-        self.assertNotIn("harbor-publish.sh", json.dumps(trial))
+        trial_json = json.dumps(trial)
+        self.assertNotIn("secrets.", trial_json)
+        self.assertNotIn("harbor-publish.sh", trial_json)
         receipt = workflow["jobs"]["published-digest"]
         self.assertEqual(receipt["needs"], ["publish"])
         self.assertEqual(receipt["permissions"], {})
@@ -70,7 +71,7 @@ class AgentBoxWorkflow(unittest.TestCase):
     def test_policy_accepts_reviewed_workflow_and_rejects_weakened_contracts(self):
         variants = {}
         for name in ("pr-publish", "no-environment", "private-log", "broad-ssm", "artifact-glob"):
-            variants[name] = copy.deepcopy(self.workflow)
+            variants[name] = json.loads(self.workflow_json)
         variants["pr-publish"]["jobs"]["publish"]["if"] = "github.event_name == 'pull_request'"
         del variants["no-environment"]["jobs"]["publish"]["environment"]
         publication = next(step for step in variants["private-log"]["jobs"]["publish"]["steps"]

@@ -18,8 +18,13 @@ SPEC.loader.exec_module(CHECK)
 
 
 class CatalogTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.catalog_text = CHECK.CATALOG.read_text()
+        cls.retirement_root = None
+
     def setUp(self):
-        self.catalog = json.loads(CHECK.CATALOG.read_text())
+        self.catalog = json.loads(self.catalog_text)
         self.original_counts = (len(self.catalog["apps"]), len(self.catalog["monitors"]))
 
     def rejects(self, mutate, pattern):
@@ -67,12 +72,9 @@ class CatalogTests(unittest.TestCase):
         ])
         self.assertEqual(CHECK.validate(self.catalog), self.original_counts)
 
-        wrong_target = copy.deepcopy(self.catalog)
-        candidate = next(m for m in wrong_target["monitors"]
-                         if m["key"] == "tailscale-ci-api-proxy-workloads")
-        candidate["workloads"][0]["name"] = "operator"
+        monitor["workloads"][0]["name"] = "operator"
         with self.assertRaisesRegex(ValueError, "workload source cadence/identity"):
-            CHECK.validate(wrong_target)
+            CHECK.validate(self.catalog)
 
     def test_missing_child_is_rejected_before_live_sync(self):
         self.catalog["apps"] = [a for a in self.catalog["apps"] if a["id"] != "agentbox-local-path-provisioner"]
@@ -252,20 +254,20 @@ class CatalogTests(unittest.TestCase):
             self.assertTrue(names.issubset({item["metadata"]["name"] for item in resources
                                            if item["kind"] == kind and item["metadata"].get("namespace") == "nofx"}))
 
-        resumed_catalog = copy.deepcopy(self.catalog)
-        next(a for a in resumed_catalog["apps"] if a["id"] == "nofx")["lifecycle"] = "active"
-        for monitor in resumed_catalog["monitors"]:
+        app["lifecycle"] = "active"
+        for monitor in self.catalog["monitors"]:
             if monitor["key"] in app["monitorIds"]:
                 monitor["enabled"] = True
-        resumed_resources = [copy.deepcopy(item) for item in resources
+        resumed_resources = [item for item in resources
                              if (item["kind"], item["metadata"].get("name")) != ("ResourceQuota", "nofx-maintenance")]
         for item in resumed_resources:
             if item["kind"] == "Deployment" and item["metadata"].get("namespace") == "nofx":
                 item["spec"]["replicas"] = 1
-        assert_consistent(resumed_catalog, resumed_resources)
-        self.assertEqual(CHECK.validate(resumed_catalog), self.original_counts)
+        assert_consistent(self.catalog, resumed_resources)
+        self.assertEqual(CHECK.validate(self.catalog), self.original_counts)
 
     def test_prowlarr_native_ping_contract(self):
+        monitor = next(m for m in self.catalog["monitors"] if m["key"] == "prowlarr-http")
         for change in [
             {"kind": "http"},
             {"target": {"url": "http://prowlarr.media.svc:9696/initialize.json"}},
@@ -274,10 +276,8 @@ class CatalogTests(unittest.TestCase):
             {"expected": {"statusCodes": [200]}},
         ]:
             with self.subTest(change=change):
-                catalog = copy.deepcopy(self.catalog)
-                next(m for m in catalog["monitors"] if m["key"] == "prowlarr-http").update(change)
-                with self.assertRaises(ValueError):
-                    CHECK.validate(catalog)
+                with patch.dict(monitor, change), self.assertRaises(ValueError):
+                    CHECK.validate(self.catalog)
         other = next(m for m in self.catalog["monitors"] if m.get("sourceSignals"))
         other["expected"] = {"statusCodes": [200], "jsonPath": "status", "value": "OK"}
         with self.assertRaisesRegex(ValueError, "unsafe JSON"):
@@ -290,9 +290,9 @@ class CatalogTests(unittest.TestCase):
 
         self.rejects(change, "retirement lacks")
 
-    def retirement_fixture(self, app_id="n8n", historical=False):
+    def copy_retirement_sources(self):
         directory = tempfile.TemporaryDirectory(prefix="kuma-retirement-")
-        self.addCleanup(directory.cleanup)
+        self.addClassCleanup(directory.cleanup)
         root = Path(directory.name)
         sources = {a["source"] for a in self.catalog["apps"]}
         sources.update(
@@ -305,8 +305,16 @@ class CatalogTests(unittest.TestCase):
             destination = root / source
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(CHECK.ROOT / source, destination)
+        return root
+
+    def retirement_fixture(self, app_id="n8n", historical=False):
+        # Share immutable source files only. Each case owns its retirement evidence.
+        if self.retirement_root is None:
+            type(self).retirement_root = self.copy_retirement_sources()
+        root = self.retirement_root
         evidence = root / "docs/retirements" / (app_id + ".md")
         evidence.parent.mkdir(parents=True, exist_ok=True)
+        self.addCleanup(evidence.unlink, missing_ok=True)
         evidence.write_text(
             f"# {app_id} retirement\n\n<!-- uptime-kuma-retired: {app_id} -->\n\nThe former runtime is retired; retain its monitor history.\n"
         )
@@ -469,12 +477,12 @@ class CatalogTests(unittest.TestCase):
         self.rejects(lambda c: c["monitors"][0]["target"].update(url="http://example.com"), "explicit cluster service")
 
     def test_redirect_and_auth_are_not_health(self):
+        expected = self.catalog["monitors"][-1]["expected"]
         for status in [302, 401, 403]:
             with self.subTest(status=status):
-                c = copy.deepcopy(self.catalog)
-                c["monitors"][-1]["expected"]["statusCodes"] = [status]
+                expected["statusCodes"] = [status]
                 with self.assertRaisesRegex(ValueError, "cannot prove health"):
-                    CHECK.validate(c)
+                    CHECK.validate(self.catalog)
 
     def test_freshness_cannot_use_response_timestamp(self):
         def change(c):
