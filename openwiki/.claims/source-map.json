@@ -175,7 +175,7 @@
           "version": "repo-file-v1:sha256:5c08f09a8498a34621a6abaff6e4da3066f91d4e149a20d1f4715fd43882e7bf"
         },
         {
-          "resource": "repo://docs/examples/octelium/homelab-services.yaml",
+          "resource": "repo://openwiki/examples/octelium/homelab-services.yaml",
           "version": "repo-file-v1:sha256:ae866f2bb5498937d5732111d647a1e6ad3967e8a4bd5120522baa32f7cc1ed3"
         },
         {
@@ -249,7 +249,7 @@
           "version": "repo-file-v1:sha256:9b51da10d90073767e90f8fd6901ca2d05dcc9c4d7ff39026fb4d4fd46810fbf"
         },
         {
-          "resource": "repo://docs/openclaw-enterprise-rollout.md",
+          "resource": "repo://openwiki/guides/openclaw-enterprise-rollout.md",
           "version": "repo-file-v1:sha256:02b9361e381174ad15a53d8757409511e0e49ef1a86ff54450e738e4b224166d"
         },
         {
@@ -337,7 +337,7 @@
           "version": "repo-file-v1:sha256:179f3c1243fb848ea4055b849df0eb4fa02661a41d05c2ed0ea16e6b85bda216"
         },
         {
-          "resource": "repo://docs/evidence/openclaw-enterprise-acceptance.md",
+          "resource": "repo://openwiki/evidence/openclaw-enterprise-acceptance.md",
           "version": "repo-file-v1:sha256:0a046ab21c441248e44560fa55b954220c6efb2d2a8bc984b236bf33a31eb214"
         },
         {
@@ -363,7 +363,7 @@
           "version": "repo-file-v1:sha256:1cf1d8be0fb7fb5184e7b2cba1d43a21210fa7123e54bc9dbb63ff55565253de"
         },
         {
-          "resource": "repo://docs/evidence/openclaw-enterprise-acceptance.md",
+          "resource": "repo://openwiki/evidence/openclaw-enterprise-acceptance.md",
           "version": "repo-file-v1:sha256:0a046ab21c441248e44560fa55b954220c6efb2d2a8bc984b236bf33a31eb214"
         },
         {
@@ -377,7 +377,7 @@
       "statement": "The shared Arr playback policy JSON owns Sonarr and Radarr download limits; its preview-first helper requires clean current main, a private before-state snapshot, and live convergence checks before accepting an application.",
       "evidence": [
         {
-          "resource": "repo://docs/arr-playback-policy.md",
+          "resource": "repo://openwiki/guides/arr-playback-policy.md",
           "version": "repo-file-v1:sha256:b0e71ba4b9cc494686de42c09d426ebe0437bde3e854dfa1b7f3c305980d3ea4"
         },
         {

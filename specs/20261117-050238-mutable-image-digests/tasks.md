@@ -80,7 +80,7 @@ Documented transitions preserve one owner and distinguish readiness from updates
 - [x] T013 [US3] Replace direct-main promotion and direct-first fallback ordering in `.github/workflows/image-automation.yml` with validated normal PR delivery, preserving existing receipt/signature/scope checks and concurrency; update affected `scripts/ci/image-automation-promote-test.py` expectations without weakening candidate validation.
 - [x] T014 [US3] Reconcile the legacy generated enrollment boundary in `scripts/ci/image-automation.py` and its existing tests so historical candidates remain unenrolled and cannot gain conflicting Git/runtime owners; preserve the existing Harbor catalog rather than redesign it.
 - [x] T015 [P] [US3] Document exact enrollment, selector changes, pause, declarative removal handoff,
-  recreation and recovery in `docs/argocd-image-updater.md` and
+  recreation and recovery in `openwiki/guides/argocd-image-updater.md` and
   `clusters/homelab/apps/argocd-image-updater/README.md`, including reserved override collections, unsupported
   inputs, provider race behavior and no manual live patching; show exact Renovate package/file rules,
   provenance prerequisites and the three-reconciliation pause/default-omission/reenrollment source-edit

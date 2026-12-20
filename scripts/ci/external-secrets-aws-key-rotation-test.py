@@ -193,7 +193,7 @@ def verify_rotation(runtime_key, region, ca_sha, revision, *, rollback_fails):
         assert retried_state["lock"] is None
         assert not list(directory.glob("homelab-external-secrets-key.*"))
         if rollback_fails:
-            recovery = "docs/secrets-aws-ssm.md#recover-an-interrupted-external-secrets-key-rotation"
+            recovery = "openwiki/guides/secrets-aws-ssm.md#recover-an-interrupted-external-secrets-key-rotation"
             assert recovery in result.stderr and "retry the reviewed rotation" not in result.stderr
             assert retry.returncode == 1
             assert "expected exactly one IAM access key before rotation" in retry.stderr

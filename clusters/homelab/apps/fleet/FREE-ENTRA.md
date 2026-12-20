@@ -267,7 +267,7 @@ and console-SAML acceptance checks.
 ## Repository operator workflow
 
 Use reviewed, signed, merged `main` and the existing operator's Azure CLI, AWS
-and Kubernetes access. The [Entra provider identities](../../../../docs/entra-terraform-provider.md)
+and Kubernetes access. The [Entra provider identities](../../../../openwiki/guides/entra-terraform-provider.md)
 use free GitHub OIDC for CI reads and owned-application changes. User creation,
 claims-policy changes and administrator assignments remain focused operator
 Terraform operations: CI has no corresponding tenant-wide write grants. Run

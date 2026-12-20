@@ -12,7 +12,7 @@ includes the [Kagent profile](../../clusters/homelab/platform/storage/kagent-pos
 Argo manages two retained claims and an isolated recovery namespace with its
 own quota, tokenless service account and default-deny policy. There is no
 consumer in this profile. The original database is held at zero replicas after
-the [offline handoff](../../docs/kagent.md#offline-source-handoff).
+the [offline handoff](../guides/kagent.md#offline-source-handoff).
 Restoring its old replica count alone would start an empty database.
 Track the rollout in [#2467](https://github.com/Stuhlmuller/homelab/issues/2467)
 and keep volume identities, backup versions and database results private.
@@ -79,7 +79,7 @@ The profile creates no credential or archive-transfer path.
 2. Before launching PostgreSQL on either worker, compare its materialized
    `profiles/media-postgres-unix-only.json` with the existing
    [Talos profile](../../clusters/homelab/talos/patches/media-postgres-seccomp.yaml).
-   Follow the [profile verification and kernel-proof procedure](../../docs/storage-nfs.md).
+   Follow the [profile verification and kernel-proof procedure](../guides/storage-nfs.md).
    Prove AF_UNIX works and AF_INET/AF_INET6 creation fails under that Localhost
    seccomp profile on **each** worker. Do not substitute RuntimeDefault or a
    socket-only PostgreSQL configuration for kernel containment. Any missing
@@ -87,7 +87,7 @@ The profile creates no credential or archive-transfer path.
 3. A real-data restore must run in the recovery namespace, on one qualified
    worker at a time, with only its scratch claim and the selected verified
    archive. Use UID/GID 65534 for the isolated probe and restore because the
-   [QNAP export](../../docs/storage-nfs.md) maps all writes to the guest account.
+   [QNAP export](../guides/storage-nfs.md) maps all writes to the guest account.
    Verify a newly created private directory has that owner and mode 0700 on
    both workers before initializing PostgreSQL. Stop if ownership differs.
    Preserve the existing source Pod identity and NAS export rules.
@@ -98,7 +98,7 @@ The profile creates no credential or archive-transfer path.
    `listen_addresses=''` and a private Unix socket. Suppress confidential SQL,
    archive and database output from shared logs and termination messages.
    Default-deny policy alone does not prove containment before Cilium enforcement.
-4. Use the existing [Kagent backup contract](../../docs/kagent.md#offline-backup-and-restore-support)
+4. Use the existing [Kagent backup contract](../guides/kagent.md#offline-backup-and-restore-support)
    and [application recovery tooling](../../scripts/application-backup.py):
    PostgreSQL-native `globals.sql` without role passwords and full custom-format
    `kagent.dump`, plus checksums. `prepare`, `publish` and `retrieve --app kagent`
@@ -158,7 +158,7 @@ kubectl -n kagent exec "$pod" -c postgres -- psql -X -w -U kagent -d kagent \
     AND backend_type = 'client backend';"
 ```
 
-Repeat the [offsite and restore checks](../../docs/kagent.md#offline-backup-and-restore-support).
+Repeat the [offsite and restore checks](../guides/kagent.md#offline-backup-and-restore-support).
 Record the exact recovery point privately. Do not replace the database Pod
 before verifying the independent copy and isolated restore.
 

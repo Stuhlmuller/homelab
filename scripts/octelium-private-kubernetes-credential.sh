@@ -14,7 +14,7 @@ environment="homelab-production"
 secret_name="OCTELIUM_CATALOG_AUTH_TOKEN"
 user_name="homelab-catalog-ci"
 credential_name="homelab-private-kubernetes-ci"
-credential_template="docs/examples/octelium/homelab-private-kubernetes-ci-credential.yaml"
+credential_template="openwiki/examples/octelium/homelab-private-kubernetes-ci-credential.yaml"
 
 for command in octeliumctl gh jq yq; do
   command -v "$command" >/dev/null || {

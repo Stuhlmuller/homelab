@@ -21,7 +21,7 @@ Both pre-research and post-design checks pass: desired state and live infrastruc
 
 ## Project Structure
 
-- `docs/`: identity/CI, runtime isolation, and Harbor networking guidance.
+- `openwiki/guides/`: identity/CI, runtime isolation, and Harbor networking guidance.
 - `clusters/homelab/apps/`: AdGuard, Tailscale, Traefik and enrollment documentation.
 - `clusters/homelab/platform/`: DNS and storage documentation.
 - `IaC/terragrunt-catalog/modules/tailscale-access/README.md`: supported provider, authentication and policy contract.

@@ -29,15 +29,15 @@ sources:
   - id: openwiki-source-ce0cca7cf82efeb87c709d2b
     resource: repo://clusters/homelab/apps/tailscale/ci-rbac.yaml
   - id: openwiki-source-e0d1dba87aa9213350b1234a
-    resource: repo://docs/ci-cd.md
+    resource: repo://openwiki/guides/ci-cd.md
   - id: openwiki-source-df5b234ace5ca38a67ae3b6b
-    resource: repo://docs/evidence/openclaw-enterprise-acceptance.md
+    resource: repo://openwiki/evidence/openclaw-enterprise-acceptance.md
   - id: openwiki-source-b3b14c71f8a81de8a3b71c02
-    resource: repo://docs/examples/octelium/homelab-services.yaml
+    resource: repo://openwiki/examples/octelium/homelab-services.yaml
   - id: openwiki-source-f2b6230f4caf06e7eab9bc66
-    resource: repo://docs/harbor-image-mirroring.md
+    resource: repo://openwiki/guides/harbor-image-mirroring.md
   - id: openwiki-source-2170f836209310971c5e7b70
-    resource: repo://docs/secrets-aws-ssm.md
+    resource: repo://openwiki/guides/secrets-aws-ssm.md
   - id: openwiki-source-bdda46b717c2e2415e19e8f3
     resource: repo://IaC/root.hcl
   - id: openwiki-source-d15d8af567654cd0f94c3158
@@ -94,7 +94,7 @@ verified:
 
 # CI/CD
 
-Canonical runbook: [`docs/ci-cd.md`](../../docs/ci-cd.md)
+Canonical runbook: [`openwiki/guides/ci-cd.md`](../guides/ci-cd.md)
 
 The [shared setup action](../../.github/actions/setup-ci/action.yml) installs
 CI tools before validation and protected operations. The
@@ -135,7 +135,7 @@ or recovery paths.
 An AzureAD stack, shared root, or plan-input change requires
 `AZUREAD_CLIENT_ID` and `AZUREAD_TENANT_ID` in `homelab-plan` plus a complete
 GitHub OIDC session. Missing inputs fail `Terragrunt Plan`. Restore the plan
-identity through the [Entra provider runbook](../../docs/entra-terraform-provider.md),
+identity through the [Entra provider runbook](../guides/entra-terraform-provider.md),
 rerun the protected PR plan, and verify `Terragrunt Gate` before merging.
 Scope detection reads both paths of a rename and fails when it cannot read the
 PR base diff. Retired units with nonempty state must produce readable saved
@@ -246,7 +246,7 @@ The standalone platform maintenance workflow has been retired.
 See [Validation Gates](../operations/validation-gates.md) and [GitOps Flow](../architecture/gitops-flow.md).
 
 The remote Cordium CI workflows and staged runner pool were retired. See
-[Cordium CI retirement](../../docs/cordium-ci.md#rollback) for cleanup of the
+[Cordium CI retirement](../guides/cordium-ci.md#rollback) for cleanup of the
 separate native identity.
 
 ## Credential recovery: 2026-09-26
@@ -269,5 +269,5 @@ the temporary home and transport were removed. No production apply ran.
 
 The next planned rotation was October 17, 2026, under the old 21-day
 schedule. The clientless credential path retired in December.
-See the [current CI access procedure](../../docs/ci-cd.md#kubernetes-ci-access)
+See the [current CI access procedure](../guides/ci-cd.md#kubernetes-ci-access)
 for the Tailscale identity and authenticated verification.

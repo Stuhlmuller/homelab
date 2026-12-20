@@ -13,11 +13,11 @@ sources:
   - id: openwiki-source-e26a7307e86732ce7e6a34b6
     resource: repo://clusters/homelab/apps/traefik/route-config/routes.yaml
   - id: openwiki-source-b3b14c71f8a81de8a3b71c02
-    resource: repo://docs/examples/octelium/homelab-services.yaml
+    resource: repo://openwiki/examples/octelium/homelab-services.yaml
   - id: openwiki-source-785c903805cb6f5a9ea9ae91
-    resource: repo://docs/octelium.md
+    resource: repo://openwiki/guides/octelium.md
   - id: openwiki-source-8f8dab72ff0b7636d31aef4b
-    resource: repo://docs/openclaw-enterprise-rollout.md
+    resource: repo://openwiki/guides/openclaw-enterprise-rollout.md
   - id: openwiki-source-94b1fdad9ed1c1d7d6286c4a
     resource: repo://scripts/ci/octelium-plan-policy-test.py
   - id: openwiki-source-e293d5daa2ad090397b8923e
@@ -32,11 +32,11 @@ verified:
 
 # Octelium
 
-Canonical runbook: [`docs/octelium.md`](../../docs/octelium.md)
+Canonical runbook: [`openwiki/guides/octelium.md`](../guides/octelium.md)
 
 The private Octelium and Cordium runtimes were retired. The access and
 bootstrap procedures below record their former operation. For current roles and
-retained slots, see the [SSM reference matrix](../../docs/secrets-aws-ssm.md#secret-reference-matrix).
+retained slots, see the [SSM reference matrix](../guides/secrets-aws-ssm.md#secret-reference-matrix).
 
 During the former Traefik migration, Octelium retained application, callback
 and CI routes, Cordium control endpoints and the planned Enterprise console
@@ -46,8 +46,8 @@ read and dry-run permissions as part of the former `kubernetes-api-ci` design.
 Its offline fixtures record those authorization boundaries.
 
 Use the [current tailnet ingress runbook](tailnet-ingress.md), the
-[direct Kubernetes operator path](../../ONBOARDING.md#operator-kubernetes-access)
-and the [Enterprise release gates](../../docs/openclaw-enterprise-rollout.md#fixed-stages-and-stop-gates)
+[direct Kubernetes operator path](../guides/homelab-onboarding.md#operator-kubernetes-access)
+and the [Enterprise release gates](../guides/openclaw-enterprise-rollout.md#fixed-stages-and-stop-gates)
 for current access.
 
 Bootstrap and upgrade require the dataplane label on all three ZimaBoards,
@@ -214,13 +214,13 @@ cleanup scope. [Kubernetes Retain reclaim policy](https://kubernetes.io/docs/con
 
 ## OpenClaw Enterprise access staging
 
-The [former Octelium catalog](../../docs/examples/octelium/homelab-services.yaml)
+The [former Octelium catalog](../examples/octelium/homelab-services.yaml)
 declared Namespace `oce`, an authenticated `console.oce` Service and a
 post-authentication 303 redirect in `openclaw.default`. Its retained
 [`openclaw-enterprise-access.py`](../../scripts/openclaw-enterprise-access.py)
 reconciler documents the old exact-main, scoped apply and readback checks.
 The Octelium transport is retired. Follow the
-[current Enterprise rollout gates](../../docs/openclaw-enterprise-rollout.md#fixed-stages-and-stop-gates)
+[current Enterprise rollout gates](../guides/openclaw-enterprise-rollout.md#fixed-stages-and-stop-gates)
 for the replacement private console and redirect.
 
 The Tailscale-only Traefik listener routes exact
@@ -262,7 +262,7 @@ backed-up desktop HTTP/WebSocket endpoint configuration. At that time it install
 login startup and client restart behavior; the current helper migrates that owned
 state. Off-LAN and new chat-send acceptance remain separate
 checks. This carrier grants no Octelium permissions and does not
-bypass session expiry. See [the macOS setup procedure](../../docs/octelium.md).
+bypass session expiry. See [the macOS setup procedure](../guides/octelium.md).
 
 
 ### Gateway retirement finding
@@ -295,5 +295,5 @@ restart. The offline regression exercises a running but unresponsive child.
 The Octelium-generated proxy alerts were retired with the native workload.
 Shared Kubernetes availability rules still monitor active homelab Deployments.
 
-The [app Service retirement procedure](../../docs/octelium.md#retire-an-app-service)
+The [app Service retirement procedure](../guides/octelium.md#retire-an-app-service)
 identifies the archived ownership evidence for the Kiali legacy Service.

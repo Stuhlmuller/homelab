@@ -48,7 +48,7 @@
       "reason": "Public bootstrap password claim name or transport Secret prefix; profile desired state references objects, not their contents."
     },
     {
-      "path": "docs/evidence/openclaw-enterprise-policy-review.json",
+      "path": "openwiki/evidence/openclaw-enterprise-policy-review.json",
       "check_id": "CKV_SECRET_6",
       "fingerprint": "900d958341a77ac728b81edab1190560c72fd655",
       "max_occurrences": 1,

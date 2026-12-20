@@ -48,7 +48,7 @@
 **Independent Test**: Mock a cutover with apex A/MX/TXT/CAA, NS/SOA, legacy, Mastodon, and other unrelated records; confirm none change, the current 29-name private checker still covers the apex, and read-only public DNS-01 readiness passes before and after live cutover.
 
 - [X] T007 [US2] Extend Cloudflare fixtures and assertions so apex A/MX/TXT/CAA, NS/SOA, four legacy names, Mastodon and other unrelated owners, plus non-address types at target owners survive execution in `scripts/ci/tailscale-private-dns-test.py`.
-- [X] T008 [P] [US2] Explain the preserved public zone, private apex, DNS-01 validation, and unrelated-name behavior; replace stale 27-name public-retirement wording with the 26-name boundary and keep legacy endpoints distinct in `docs/networking-tailnet-ingress.md`, `clusters/homelab/platform/tailnet-dns/README.md`, `docs/secrets-aws-ssm.md`, and `docs/octelium.md`.
+- [X] T008 [P] [US2] Explain the preserved public zone, private apex, DNS-01 validation, and unrelated-name behavior; replace stale 27-name public-retirement wording with the 26-name boundary and keep legacy endpoints distinct in `openwiki/guides/networking-tailnet-ingress.md`, `clusters/homelab/platform/tailnet-dns/README.md`, `openwiki/guides/secrets-aws-ssm.md`, and `openwiki/guides/octelium.md`.
 - [X] T009 [US2] Verify resolver approval and apex coverage with `scripts/ci/tailnet-dns-check-test.py` and `scripts/ci/tailnet-dns-test.py`; the initial 27-name approval later expanded to 29 names.
 
 **Checkpoint**: Public preservation and private apex behavior are explicit and testable independently of live deletion.
@@ -255,7 +255,7 @@ deadline before and after deletion; monitor callback latency separately.
 
 ```text
 Task A: T007 preservation fixtures in scripts/ci/tailscale-private-dns-test.py
-Task B: T008 public/private DNS explanation in docs/networking-tailnet-ingress.md, clusters/homelab/platform/tailnet-dns/README.md, docs/secrets-aws-ssm.md, and docs/octelium.md
+Task B: T008 public/private DNS explanation in openwiki/guides/networking-tailnet-ingress.md, clusters/homelab/platform/tailnet-dns/README.md, openwiki/guides/secrets-aws-ssm.md, and openwiki/guides/octelium.md
 ```
 
 ### Parallel Example: User Story 3

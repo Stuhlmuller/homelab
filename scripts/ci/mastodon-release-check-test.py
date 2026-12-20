@@ -117,7 +117,7 @@ class ReleaseCheckTest(unittest.TestCase):
         })
 
     def test_scope_excludes_docs_and_includes_deleted_runtime_paths(self):
-        self.assertFalse(release.runtime_changed(["docs/ci-cd.md", "clusters/homelab/apps/mastodon/README.md"]))
+        self.assertFalse(release.runtime_changed(["openwiki/guides/ci-cd.md", "clusters/homelab/apps/mastodon/README.md"]))
         self.assertTrue(release.runtime_changed(["clusters/homelab/apps/mastodon/workloads.yaml"]))
         self.assertTrue(release.runtime_changed(["IaC/homelab/us-west-2/apps/mastodon/terragrunt.stack.hcl"]))
 

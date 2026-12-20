@@ -138,5 +138,5 @@ bucket, prune retained data or remove it from state as rollback.
 
 Sources: [Octelium storage runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/octelium-storage/README.md),
 [Storage And State](../architecture/storage-and-state.md), [Secrets And Identity](../architecture/secrets-and-identity.md),
-[Validation Gates](validation-gates.md), and `docs/application-recovery.md` at the
+[Validation Gates](validation-gates.md), and `openwiki/guides/application-recovery.md` at the
 HOME-2 revision above (not yet on main).

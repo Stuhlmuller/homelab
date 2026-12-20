@@ -47,11 +47,11 @@ sources:
   - id: openwiki-source-c071f0a75793c76e7f880496
     resource: repo://clusters/homelab/platform/dns/coredns-configmap.yaml
   - id: openwiki-source-bef786188ec490a342373148
-    resource: repo://docs/networking-tailnet-ingress.md
+    resource: repo://openwiki/guides/networking-tailnet-ingress.md
   - id: openwiki-source-8f8dab72ff0b7636d31aef4b
-    resource: repo://docs/openclaw-enterprise-rollout.md
+    resource: repo://openwiki/guides/openclaw-enterprise-rollout.md
   - id: openwiki-source-556eb082b86343ef048df9f7
-    resource: repo://docs/runtime-isolation.md
+    resource: repo://openwiki/guides/runtime-isolation.md
   - id: openwiki-source-54e352b5d1969695ce29dabe
     resource: repo://scripts/ci/network-policy-peers-test.py
   - id: openwiki-source-a98a02c20ac8079466bdbdb6
@@ -111,9 +111,9 @@ Canonical desired state and validation:
 [Traefik README](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/traefik/README.md),
 [route inventory](../../clusters/homelab/apps/traefik/route-config/routes.yaml), and
 [Tailscale provider foundation](../architecture/secrets-and-identity.md#tailscale-provider-foundation).
-The [ingress runbook](../../docs/networking-tailnet-ingress.md) covers
+The [ingress runbook](../guides/networking-tailnet-ingress.md) covers
 application ingress and DNS. For direct Kubernetes and Talos access, see
-[operator access](../../ONBOARDING.md#operator-kubernetes-access).
+[operator access](../guides/homelab-onboarding.md#operator-kubernetes-access).
 
 ```mermaid
 flowchart LR
@@ -229,7 +229,7 @@ IPv6 address has no matching application forwarding rule. The separate resolver
 uses the Traefik Service's published IPv4 for approved A answers and returns
 authoritative NODATA for approved AAAA; it does not use the peer's other
 addresses. See the
-[IP-family contract and pinned upstream sources](../../docs/networking-tailnet-ingress.md#dns-model).
+[IP-family contract and pinned upstream sources](../guides/networking-tailnet-ingress.md#dns-model).
 
 The four declared Funnel hosts are `n8n-webhook.tail67beb.ts.net`,
 `policy-bot-hook.tail67beb.ts.net`, `bulldozer-hook.tail67beb.ts.net`, and
@@ -369,11 +369,11 @@ controller-owned resource, online device identity and observed address before
 traffic acceptance. A Ready Pod alone does not prove tailnet reachability.
 Protected Terragrunt plan and apply jobs enroll using separate GitHub OIDC
 identities and verify their Kubernetes access through the Tailscale operator
-API proxy. The [CI enrollment runbook](../../docs/ci-cd.md#kubernetes-ci-access)
+API proxy. The [CI enrollment runbook](../guides/ci-cd.md#kubernetes-ci-access)
 identifies the environment-scoped selectors and their verification. The
 [Tailscale provider foundation](../architecture/secrets-and-identity.md#tailscale-provider-foundation)
 owns the policy and retains the declared auth keys. No current hosted workflow
-consumes the static production key; [Harbor Mirror](../../docs/harbor-tailscale-production.md)
+consumes the static production key; [Harbor Mirror](../guides/harbor-tailscale-production.md)
 uses the production GitHub OIDC identity and shared apply tag.
 
 ## Security and rollout gates
@@ -408,7 +408,7 @@ coordinate against concurrent Fleet changes during the test.
 
 Verify public reachability, negative-path checks and fresh authenticated
 delivery after a callback change. Verify the active
-[CI proxy and identity contract](../../docs/ci-cd.md#kubernetes-ci-access)
+[CI proxy and identity contract](../guides/ci-cd.md#kubernetes-ci-access)
 when changing API routing or admission. Use reviewed reverts and the owned
 DNS/node helpers for rollback.
 
@@ -524,7 +524,7 @@ Unmatched address queries and non-address records go to public resolvers;
 Traefik still owns HTTPS and application routing.
 
 The `tailnet-dns` Application uses the Harbor Helm package
-`k8s-gateway:4.0.0`. The [chart publisher](../../docs/harbor-image-mirroring.md#helm-charts)
+`k8s-gateway:4.0.0`. The [chart publisher](../guides/harbor-image-mirroring.md#helm-charts)
 fetches the upstream chart by its reviewed OCI manifest digest. Before a
 source change, check tag immutability, pull the package with the Harbor
 reader and match the reviewed SHA-256 and rendered manifests. Verify the
@@ -546,7 +546,7 @@ dig @"<DNS_TAILNET_IP>" harbor.stinkyboi.com A +notcp +ignore +time=3 +tries=1
 dig @"<DNS_TAILNET_IP>" harbor.stinkyboi.com A +tcp +time=3 +tries=1
 ```
 
-Follow the complete [direct resolver verification](../../docs/networking-tailnet-ingress.md#direct-resolver-verification)
+Follow the complete [direct resolver verification](../guides/networking-tailnet-ingress.md#direct-resolver-verification)
 for approved names, peer/Service identity and expected private/public answers.
 
 The owner sets that IP as a restricted `stinkyboi.com` nameserver in
@@ -556,7 +556,7 @@ The apex, unmatched addresses and all non-address records use public DNS.
 
 The [historical public DNS cutover](../../specs/005-retire-public-app-dns/contracts/cutover.md)
 used the fixed 26-name non-apex set, including the former Cordium wildcard.
-Follow the [current read-only retirement gate](../../docs/networking-tailnet-ingress.md#dns-model)
+Follow the [current read-only retirement gate](../guides/networking-tailnet-ingress.md#dns-model)
 when investigating any later retirement.
 Current recovery restores the resolver and routes through reviewed desired
 state. Preserve active public routes, public apex and mail records, and DNS-01
@@ -566,7 +566,7 @@ validation. The shared CoreDNS rewrite for Harbor remains.
 The private DNS readiness checker accepts AFFiNE HTTP 500, 502, or 503 and
 legacy OpenClaw HTTP 500 or 502 only when each reviewed declaration and live
 Deployment specifies zero replicas and no live replicas remain. OpenClaw also
-requires no EndpointSlice endpoints. The [routine route check](../../docs/networking-tailnet-ingress.md#routine-route-verification)
+requires no EndpointSlice endpoints. The [routine route check](../guides/networking-tailnet-ingress.md#routine-route-verification)
 also distinguishes verified capacity pauses from backend failures. DNS
 retirement checks do not allow the capacity exception.
 These exceptions check routing, not runtime health. Deployed Traefik routes and
@@ -612,18 +612,18 @@ The current Emergency Bot registration stays on Funnel. Traefik returns edge
 `/webhook/7d4342d3-103b-437a-a941-811a75dacb2f`; other n8n webhook paths remain
 routed. Preserve the existing settings and keep the unsigned path contained
 through the replacement's approved activation and old-hook retirement. Use the
-[callback rollback guide](../../docs/rollback-argocd-apps.md#persistent-data)
+[callback rollback guide](../guides/rollback-argocd-apps.md#persistent-data)
 for separately reviewed transport changes.
 
 Policy Bot keeps its existing GitHub App webhook on the approved Funnel URL.
 The POST-only hook's safe GET returns HTTP 404 with exactly one valid backend
 `X-Request-ID` at `/api/github/hook`. Its unrouted root returns HTTP 404 without
-that header. The [delivery check](../../docs/networking-tailnet-ingress.md#policy-bot-webhook-callback)
+that header. The [delivery check](../guides/networking-tailnet-ingress.md#policy-bot-webhook-callback)
 requires the latest matching naturally occurring delivery to succeed with both
 a newer ID and timestamp than the private receipt. Policy Bot verifies HMAC in
 the application. Keep the existing signing secret and delivery settings.
 
-The [CI access runbook](../../docs/ci-cd.md#kubernetes-ci-access) covers
+The [CI access runbook](../guides/ci-cd.md#kubernetes-ci-access) covers
 current OIDC enrollment and Kubernetes verification. The public Harbor
 mirror retains its separate signed production enrollment key.
 

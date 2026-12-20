@@ -32,7 +32,7 @@ Design satisfies the constitutional gates. Implementation and runtime gates rema
 | Workload manifests, chart values and controller settings | Set reviewed cache path, digest and namespace pull Secret on the actual Pod producer |
 | `scripts/ci/harbor-images-check.py`, `policy/`, Harbor and workload tests | Canonicalize three cache prefixes to their exact approved upstreams. Reject wrong project, digest, robot permissions and bootstrap rewrites |
 | `clusters/homelab/apps/grafana/` | Show scan coverage beside existing critical findings |
-| `docs/harbor-image-mirroring.md`, `openwiki/operations/harbor-oci.md` | Document eligible routes, coverage, verification and rollback with the source change |
+| `openwiki/guides/harbor-image-mirroring.md`, `openwiki/operations/harbor-oci.md` | Document eligible routes, coverage, verification and rollback with the source change |
 
 ## Delivery sequence
 

@@ -60,7 +60,7 @@ class CatalogTest(unittest.TestCase):
         self.assertTrue(all(item["spec"]["marker"] == SENTINEL for item in selected))
 
     def test_repository_catalog(self):
-        selected = self.run_catalog((ROOT / "docs/examples/octelium/homelab-services.yaml").read_text())
+        selected = self.run_catalog((ROOT / "openwiki/examples/octelium/homelab-services.yaml").read_text())
         self.assertTrue(all(isinstance(item["spec"], dict) for item in selected))
 
     def test_missing_file(self):

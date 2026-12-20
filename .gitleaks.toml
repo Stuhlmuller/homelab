@@ -28,7 +28,7 @@ regexes = [
 description = "Public Octelium Enterprise secretman NetworkPolicy name"
 targetRules = ["generic-api-key"]
 condition = "AND"
-paths = ['''docs/evidence/openclaw-enterprise-policy-review\.json''', '''scripts/ci/network-policy-inventory-test\.py''']
+paths = ['''openwiki/evidence/openclaw-enterprise-policy-review\.json''', '''scripts/ci/network-policy-inventory-test\.py''']
 regexTarget = "line"
 regexes = ['''(?m)^\s*"(?:secretman|octelium/octeliumee-secretman)": "149ba1bcf503716e2076c16d5092a989093d00e4f15df594a22ca01f151615a1",?$''']
 

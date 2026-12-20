@@ -45,7 +45,7 @@ dig @"<DNS_TAILNET_IP>" stinkyboi.com MX +noall +answer +time=3 +tries=1 +notcp 
 dig @"<DNS_TAILNET_IP>" mastodon.stinkyboi.com A +noall +answer +time=3 +tries=1 +notcp +ignore
 ```
 
-Follow the complete [direct resolver verification](../../docs/networking-tailnet-ingress.md#direct-resolver-verification)
+Follow the complete [direct resolver verification](../../openwiki/guides/networking-tailnet-ingress.md#direct-resolver-verification)
 for the current approved-name inventory, exact peer/Service identity, private A/AAAA expectations and public forwarding checks.
 
 Expected: UDP and TCP A answers for the apex match the private Traefik Service IPv4; all exact approved names and a concrete Cordium wildcard child match direct queries; approved AAAA queries have no public

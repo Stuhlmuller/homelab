@@ -15,10 +15,10 @@ Use this checklist before adding a new runtime application.
 - [Storage And State](../architecture/storage-and-state.md)
 - [Secrets And Identity](../architecture/secrets-and-identity.md)
 - [Workload Inventory](../workloads/inventory.md)
-- `docs/argocd-app-onboarding.md`
-- `docs/networking-tailnet-ingress.md` when adding ingress
-- `docs/storage-nfs.md` when adding persistent state
-- `docs/secrets-aws-ssm.md` when adding runtime secrets
+- `openwiki/guides/argocd-app-onboarding.md`
+- `openwiki/guides/networking-tailnet-ingress.md` when adding ingress
+- `openwiki/guides/storage-nfs.md` when adding persistent state
+- `openwiki/guides/secrets-aws-ssm.md` when adding runtime secrets
 
 ## Implementation Shape
 
@@ -29,7 +29,7 @@ Use this checklist before adding a new runtime application.
    `inputs.defaults = local.shared.argocd_defaults`; specify only
    `metadata`/`spec` exceptions. The unit directory supplies the name, namespace, and ordinary
    repository source path. Follow the compact example in
-   `docs/argocd-app-onboarding.md`; never copy generated HCL.
+   `openwiki/guides/argocd-app-onboarding.md`; never copy generated HCL.
 3. Use `main` as the target revision for Git-backed sources unless a temporary
    branch is explicitly documented.
 4. Add Terragrunt dependencies for registration ordering as sibling app names
@@ -50,7 +50,7 @@ explicit `websecure` router for the app Service, publish the hostname through
 tailnet split DNS, and allow Traefik to reach the selected workload and port.
 Document who can use the app and verify its URL from a connected client.
 Keep internal services cluster-only. Review public callbacks separately under
-the [tailnet ingress runbook](../../docs/networking-tailnet-ingress.md).
+the [tailnet ingress runbook](../guides/networking-tailnet-ingress.md).
 
 ## Knowledge-Base Update
 

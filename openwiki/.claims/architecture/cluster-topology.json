@@ -21,11 +21,11 @@
       "statement": "On 2026-10-10, zimaboard-2 twice lost kubelet heartbeats under memory and I/O pressure; the first stall required a physical power-cycle, while the second recovered after Kubernetes replaced the stalled Argo CD controller.",
       "evidence": [
         {
-          "resource": "repo://docs/argocd-node-pressure-2026-10-10.md#L3-L29",
+          "resource": "repo://openwiki/guides/argocd-node-pressure-2026-10-10.md#L10-L36",
           "version": "repo-lines-v1:sha256:52bace20ae4062be2619cd7d635e092aa90dfe8f2e260565d06bf29af5a0ff98:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM5MTNjYzVmNTBjNDljYWVkMWYwNzM2YmFkOGEwMWJjZjcxMDE1NzllNGU2NzBjOTI2ZTQwMjkyNmZmODg1ZWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5NzdjOTlmZmExZTk5ZGI3NjE2NDc0NDEzNmZjOThiNjMxMjAzZjRhMjhiZWU5MTYwMDZjMGQ2YjAyOWQ2NzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoyLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUwZjI4YzVmNTE3Nzk2ZDhiNTNkMjJlOGU5NjFkNGVmYmFjMTYzNWVhNGE4NmQxY2YxNDk5MTRkZTI5NzAyZWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhlYzQxNmUxMDI5NDNkZGQ0M2IzMjA1MTlmYTFhMDUzZGJmZWVhNGFmZTZiYTRlODhkZTc1MGI1NGQyNjg0MmEifQ"
         },
         {
-          "resource": "repo://docs/talos-control-plane-maintenance.md#L1106-L1117",
+          "resource": "repo://openwiki/guides/talos-control-plane-maintenance.md#L1113-L1124",
           "version": "repo-lines-v1:sha256:9e729255c797cca582a8be66d5c4b722eb9feda3d60be5501d17810f4d5beb38:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM5M2MwMTNiYTYyNDM2ODkwZjVmNmRiZTY4ODM2NDQ5OTBmYWRjMjg4MDI1NjhiNGEwZTg5MTY1Y2E4YzE3ODQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmZDk4MGNhMTgxN2IwNDRkODEzNjQ3YWQwZGYyOGY0ZDA3M2YxYWY1OTM1NTk0YzAzZmJiNjNhNTU3NWYxODIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNiNTU3ZjA2N2M4ZDVmOWNmNTIxMTViYjIyODhhNjU2OTAwNGIwN2U3OGE4ODFhZTc3MmJmNTM0ZGNiYzZiZjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkwOTYzYTQ5MWRjZjQ2OWUzMGVkNjM3ZmZmYjVkNTAwMGZjNWNjOTZjYTQ0ZjdlMmVlMTk1YTEzYjUzMmI4MzkifQ"
         }
       ]
@@ -71,7 +71,7 @@
           "version": "repo-file-v1:sha256:cff958c33146d572d8bcc6139655c336821da565b6587c48547f679e53d4271b"
         },
         {
-          "resource": "repo://docs/evidence/acer-cordium-capacity-2026-10-17.json",
+          "resource": "repo://openwiki/evidence/acer-cordium-capacity-2026-10-17.json",
           "version": "repo-file-v1:sha256:4bc47ef2f8b66ef0c2327b7b186c9486f8b3ae9ec641e37409f7062ffde7a863"
         }
       ]
@@ -89,7 +89,7 @@
           "version": "repo-file-v1:sha256:cff958c33146d572d8bcc6139655c336821da565b6587c48547f679e53d4271b"
         },
         {
-          "resource": "repo://docs/evidence/acer-cordium-capacity-2026-10-17.json",
+          "resource": "repo://openwiki/evidence/acer-cordium-capacity-2026-10-17.json",
           "version": "repo-file-v1:sha256:4bc47ef2f8b66ef0c2327b7b186c9486f8b3ae9ec641e37409f7062ffde7a863"
         }
       ]

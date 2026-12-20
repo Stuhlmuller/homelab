@@ -38,7 +38,7 @@ dig @"<DNS_TAILNET_IP>" harbor.stinkyboi.com A +notcp +ignore +time=3 +tries=1 +
 dig @"<DNS_TAILNET_IP>" harbor.stinkyboi.com A +tcp +time=3 +tries=1 +noall +comments +answer
 ```
 
-Use the full [direct resolver verification](../../../../docs/networking-tailnet-ingress.md#direct-resolver-verification) procedure for approved-name, identity and answer checks.
+Use the full [direct resolver verification](../../../../openwiki/guides/networking-tailnet-ingress.md#direct-resolver-verification) procedure for approved-name, identity and answer checks.
 
 Confirm the owner enabled that IP as the restricted `stinkyboi.com` nameserver
 in tailnet DNS, with **Use with exit node** when needed. Verify ordinary client
@@ -156,7 +156,7 @@ nix develop --command python3 -I scripts/ci/n8n-github-webhooks-test.py
    public record retirement is limited to read-only preparation and verification.
 7. Verify public Funnel routing from outside the mesh with non-executing
    requests and require root and admin denial. For Policy Bot, follow the
-   [current callback checks](../../../../docs/networking-tailnet-ingress.md#policy-bot-webhook-callback)
+   [current callback checks](../../../../openwiki/guides/networking-tailnet-ingress.md#policy-bot-webhook-callback)
    with its existing GitHub App. The POST-only hook's safe GET returns HTTP 404
    with one valid backend `X-Request-ID`; the unrouted root returns HTTP 404
    without it. The delivery check requires the latest matching delivery for
@@ -176,12 +176,12 @@ nix develop --command python3 -I scripts/ci/n8n-github-webhooks-test.py
    Use naturally occurring deliveries for acceptance and retain the affected
    compatibility routes until their replacement is accepted.
 8. Verify each affected hosted workflow that uses Kubernetes through the
-   [current CI access contract](../../../../docs/ci-cd.md#kubernetes-ci-access).
+   [current CI access contract](../../../../openwiki/guides/ci-cd.md#kubernetes-ci-access).
    Require scoped Tailscale OIDC enrollment, DNS and Kubernetes API reachability,
    and expected RBAC. For the plan identity, require a successful server-side
    dry run and the specific real no-op admission denial. For the apply identity, verify its
    protected administration binding. The Cordium CI runner was [retired
-   separately](../../../../docs/cordium-ci.md). Verify normal operator DNS and
+   separately](../../../../openwiki/guides/cordium-ci.md). Verify normal operator DNS and
    API access separately before changing operator connectivity.
 
 ## October 10 ingress preflight evidence
@@ -197,7 +197,7 @@ The same peer's IPv6 address refused connections. This is the supported boundary
 of the current single-stack IPv4 Service/kernel proxy, not an IPv6 acceptance.
 The operator API proxy's IPv6 remained reachable from the same Mac.
 Publish only Service-derived A records, with AAAA empty; see the
-[IP-family contract and primary sources](../../../../docs/networking-tailnet-ingress.md#dns-model).
+[IP-family contract and primary sources](../../../../openwiki/guides/networking-tailnet-ingress.md#dns-model).
 
 Twenty public Funnel root/admin/Host-spoof negatives returned 404; both n8n
 POST-only callback paths answered safe OPTIONS without execution. Policy Bot's
@@ -296,7 +296,7 @@ the shared Cloudflare connector serving the approved Fleet, Mastodon,
 callback and other retained origins. Mastodon already uses private Traefik
 for client traffic and a path-limited public federation route. Preserve
 those boundaries. Dedicated Cordium identity retirement and remaining
-operator recovery material follow their [separate procedure](../../../../docs/cordium-ci.md).
+operator recovery material follow their [separate procedure](../../../../openwiki/guides/cordium-ci.md).
 
 ### Legacy application bypass
 
@@ -326,4 +326,4 @@ The source check leaves live enforcement unverified. Use the approved
 isolated network canary and authorized client checks to verify that retired
 paths deny application access and retained paths still function. Preserve
 recovery material and use reviewed desired-state changes for rollback. See
-the [current route boundaries](../../../../docs/networking-tailnet-ingress.md#route-inventory).
+the [current route boundaries](../../../../openwiki/guides/networking-tailnet-ingress.md#route-inventory).

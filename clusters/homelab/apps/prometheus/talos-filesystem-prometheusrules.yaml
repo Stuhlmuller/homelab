@@ -54,7 +54,7 @@ spec:
           for: 15m
           labels: {severity: warning}
           annotations:
-            runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/docs/talos-ephemeral-monitoring.md
+            runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/guides/talos-ephemeral-monitoring.md
             summary: '{{ $labels.node }} lacks complete EPHEMERAL filesystem telemetry'
             description: 'Check kubelet reachability and the Talos /var partition mapping before placing local state.'
         - alert: TalosEphemeralAlmostFull
@@ -62,14 +62,14 @@ spec:
           for: 30m
           labels: {severity: warning}
           annotations:
-            runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/docs/talos-ephemeral-monitoring.md
+            runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/guides/talos-ephemeral-monitoring.md
             summary: '{{ $labels.node }} has less than 5% of its EPHEMERAL {{ $labels.resource }} free'
         - alert: TalosEphemeralAlmostFull
           expr: node_device:talos_ephemeral_free_ratio < 0.03
           for: 30m
           labels: {severity: critical}
           annotations:
-            runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/docs/talos-ephemeral-monitoring.md
+            runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/guides/talos-ephemeral-monitoring.md
             summary: '{{ $labels.node }} has less than 3% of its EPHEMERAL {{ $labels.resource }} free'
         - alert: TalosEphemeralFillingUp
           expr: |
@@ -79,7 +79,7 @@ spec:
           for: 1h
           labels: {severity: warning}
           annotations:
-            runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/docs/talos-ephemeral-monitoring.md
+            runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/guides/talos-ephemeral-monitoring.md
             summary: '{{ $labels.node }} may exhaust EPHEMERAL {{ $labels.resource }} within 24 hours'
         - alert: TalosEphemeralFillingUp
           expr: |
@@ -89,5 +89,5 @@ spec:
           for: 1h
           labels: {severity: critical}
           annotations:
-            runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/docs/talos-ephemeral-monitoring.md
+            runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/guides/talos-ephemeral-monitoring.md
             summary: '{{ $labels.node }} may exhaust EPHEMERAL {{ $labels.resource }} within 4 hours'

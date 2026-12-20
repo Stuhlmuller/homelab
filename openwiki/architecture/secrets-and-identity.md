@@ -27,7 +27,7 @@ sources:
   - id: openwiki-source-8547ae9691c6849e109e322b
     resource: repo://clusters/homelab/apps/mastodon/runtime-externalsecret.yaml
   - id: openwiki-source-846efb58b681f5ac619edfd7
-    resource: repo://docs/storage-nfs.md#multica-retirement
+    resource: repo://openwiki/guides/storage-nfs.md#multica-retirement
   - id: openwiki-source-584942349e9deaf323c58e09
     resource: repo://clusters/homelab/apps/openclaw-enterprise-foundation/externalsecret.yaml
   - id: openwiki-source-9cb199d7fd0a511b7c7d689f
@@ -47,23 +47,23 @@ sources:
   - id: openwiki-source-ce0cca7cf82efeb87c709d2b
     resource: repo://clusters/homelab/apps/tailscale/ci-rbac.yaml
   - id: openwiki-source-e0d1dba87aa9213350b1234a
-    resource: repo://docs/ci-cd.md
+    resource: repo://openwiki/guides/ci-cd.md
   - id: openwiki-source-0a6020a0918a65bec7f9d758
-    resource: repo://docs/entra-terraform-provider.md
+    resource: repo://openwiki/guides/entra-terraform-provider.md
   - id: openwiki-source-b3b14c71f8a81de8a3b71c02
-    resource: repo://docs/examples/octelium/homelab-services.yaml
+    resource: repo://openwiki/examples/octelium/homelab-services.yaml
   - id: openwiki-source-f2b6230f4caf06e7eab9bc66
-    resource: repo://docs/harbor-image-mirroring.md
+    resource: repo://openwiki/guides/harbor-image-mirroring.md
   - id: openwiki-source-785c903805cb6f5a9ea9ae91
-    resource: repo://docs/octelium.md
+    resource: repo://openwiki/guides/octelium.md
   - id: openwiki-source-8f8dab72ff0b7636d31aef4b
-    resource: repo://docs/openclaw-enterprise-rollout.md
+    resource: repo://openwiki/guides/openclaw-enterprise-rollout.md
   - id: openwiki-source-f19aa740c5d820d4dd28114e
-    resource: repo://docs/operator-infrastructure.md
+    resource: repo://openwiki/guides/operator-infrastructure.md
   - id: openwiki-source-2170f836209310971c5e7b70
-    resource: repo://docs/secrets-aws-ssm.md
+    resource: repo://openwiki/guides/secrets-aws-ssm.md
   - id: openwiki-source-b1ffa4114052aa5dfacab93d
-    resource: repo://docs/talos-control-plane-maintenance.md
+    resource: repo://openwiki/guides/talos-control-plane-maintenance.md
   - id: openwiki-source-c2916697314c2405c38ebc73
     resource: repo://IaC/terragrunt-catalog/modules/entra-google-workspace-federation/main.tf
   - id: openwiki-source-f9b9c190e30dec01f9ffe9c9
@@ -107,7 +107,7 @@ sources:
   - id: openwiki-source-b4d9581a96236cc288a1836f
     resource: repo://scripts/talos-harbor-mirrors.py
   - id: openwiki-source-a44b67b396abfe9ddff04314
-    resource: repo://docs/exec-plans/active/renovate-in-cluster.md
+    resource: repo://openwiki/exec-plans/active/renovate-in-cluster.md
   - id: openwiki-source-111e7fc5206f50a28e4daf9c
     resource: repo://specs/005-retire-public-app-dns/contracts/cutover.md
 generated: { by: "codex", at: "2026-10-30T00:29:31.345Z" }
@@ -118,7 +118,7 @@ verified:
 
 # Secrets And Identity
 
-[Media backups](../../docs/media-cloud-backup.md) use a dedicated IAM Roles
+[Media backups](../guides/media-cloud-backup.md) use a dedicated IAM Roles
 Anywhere trust anchor and exact certificate subject/issuer conditions. A
 24-hour cert-manager leaf certificate obtains at most one-hour AWS sessions;
 Restic refreshes them through the official signing helper. The root CA and
@@ -140,7 +140,7 @@ stay in their existing stores.
 The SSM reader module reserves the previous policy positions of the four
 retired Octelium and Cordium grants. Revocation removes their ARNs while
 keeping active readers assigned to the same policies during apply. See the
-[SSM reader policy notes](../../docs/secrets-aws-ssm.md).
+[SSM reader policy notes](../guides/secrets-aws-ssm.md).
 
 This public repo may commit secret references, ExternalSecret names, SSM
 parameter paths, non-secret defaults, encrypted material, and templates. It must
@@ -175,7 +175,7 @@ ExternalSecret refresh times, a Ready shared store and Cilium DNS learning.
 If a required path fails, revert the policy change through Git and confirm
 that reconciliation resumes. Leave existing targets and credentials intact.
 
-Cold bootstrap and registry outages use the [manual ESO recovery path](../../docs/repo-rules.md#external-secrets-bootstrap-and-disaster-recovery):
+Cold bootstrap and registry outages use the [manual ESO recovery path](../guides/repo-rules.md#external-secrets-bootstrap-and-disaster-recovery):
 render the same verified chart and current tag/digest with all three repositories
 overridden upstream, using independent trusted transport or verified offline
 cache for the exact recovery reference. Hold Argo during recovery and change
@@ -239,10 +239,10 @@ Hosted Tailscale Action jobs use separate plan and production OIDC audiences,
 tags, and environment values of `TS_OIDC_CLIENT_ID`. The operator module
 declares their trust contract and retains the older plan, apply and Cordium
 auth-key resources. No current hosted workflow consumes the signed production
-`TAILSCALE_AUTH_KEY`. [Harbor Mirror](../../docs/harbor-tailscale-production.md)
+`TAILSCALE_AUTH_KEY`. [Harbor Mirror](../guides/harbor-tailscale-production.md)
 uses the production GitHub OIDC identity and shared apply tag. The old plan and
 Cordium auth keys also have no current hosted workflow consumer.
-Use the [CI access runbook](../../docs/ci-cd.md#kubernetes-ci-access) to verify
+Use the [CI access runbook](../guides/ci-cd.md#kubernetes-ci-access) to verify
 enrollment and authenticated access on the intended job.
 
 The Tailscale operator API proxy maps node tags to Kubernetes groups. Plan can
@@ -252,7 +252,7 @@ Apply retains cluster administration for bootstrap and RBAC ownership;
 Cordium has no Kubernetes binding. Verify authenticated plan/apply and denial
 checks over the declared operator proxy.
 
-The [prepared API Service policy](../../docs/networking-tailnet-ingress.md#prepared-ci-api-service-policy)
+The [prepared API Service policy](../guides/networking-tailnet-ingress.md#prepared-ci-api-service-policy)
 adds plan/apply TCP 443 to `svc:homelab-ci-api`. The operator owns the
 dedicated `tag:homelab-ci-api`, which auto-approves hosts for that exact Service
 only. Explicit ProxyGroup tags must replace the general `tag:k8s` default.
@@ -269,7 +269,7 @@ Keep the old proxy online for rollback. Offline tests prove source boundaries,
 not live policy acceptance or availability.
 
 The tailnet resolver uses the declared `traefik-private` hostname annotation.
-Routine verification follows the [current ingress runbook](../../docs/networking-tailnet-ingress.md#direct-resolver-verification).
+Routine verification follows the [current ingress runbook](../guides/networking-tailnet-ingress.md#direct-resolver-verification).
 The earlier public DNS retirement used the scoped cert-manager Cloudflare
 token and the fixed 26-name non-apex inventory. The
 [cutover contract](../../specs/005-retire-public-app-dns/contracts/cutover.md)
@@ -298,9 +298,9 @@ records that procedure and its preservation of public apex, mail and DNS-01.
 Renovate reuses its existing GitHub App. External Secrets projects the two
 SSM SecureStrings as files every five minutes. The initial transfer's temporary
 exact-scope OIDC role was retired after verification. Use the [credential
-procedure](../../docs/operator-infrastructure.md#renovate-app-credential-transfer-and-role-retirement)
-for rotation and the [Renovate runbook](../../docs/renovate.md) for current
-recovery steps. The [migration plan](../../docs/exec-plans/active/renovate-in-cluster.md)
+procedure](../guides/operator-infrastructure.md#renovate-app-credential-transfer-and-role-retirement)
+for rotation and the [Renovate runbook](../guides/renovate.md) for current
+recovery steps. The [migration plan](../exec-plans/active/renovate-in-cluster.md)
 records the App permission exception, transfer evidence and writer cutover.
 
 The dormant [hosted Renovate relay](../../clusters/homelab/apps/traefik/renovate-registry-candidate/README.md)
@@ -327,7 +327,7 @@ and forwarded request contexts, retaining direct temporary-credential denial.
 The current repair procedure uses a new periodic refresh of
 `public-tunnel/public-tunnel-cloudflared-credentials` through the same shared
 store. Require a Ready condition and refresh time after the apply, as shown in
-the [operator runbook](../../docs/operator-infrastructure.md#full-unit-reconciliation).
+the [operator runbook](../guides/operator-infrastructure.md#full-unit-reconciliation).
 See [AWS forward access sessions](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_forward_access_sessions.html)
 and [ViaAWSService](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html#condition-keys-viaawsservice).
 
@@ -386,10 +386,10 @@ gate remains disabled; these permissions are source intent, not live access.
   [ServiceAccounts](../../clusters/homelab/apps/deluge/serviceaccounts.yaml).
 - Radarr and Sonarr each give their configuration backup and directory hook
   separate ServiceAccounts with token automount disabled and no RBAC bindings.
-  [Storage and recovery details](../../docs/storage-nfs.md#radarr-and-sonarr-configuration-recovery).
+  [Storage and recovery details](../guides/storage-nfs.md#radarr-and-sonarr-configuration-recovery).
 - Media PostgreSQL backup and restore verification use separate ServiceAccounts
   with token automount disabled on the accounts and Pods and no RBAC bindings.
-  [Scheduled recovery isolation](../../docs/storage-nfs.md#media-postgresql-restore-isolation).
+  [Scheduled recovery isolation](../guides/storage-nfs.md#media-postgresql-restore-isolation).
 - The QNAP PVC canary reader and writer use separate tokenless ServiceAccounts
   without RBAC bindings. [QNAP PVC canary](storage-and-state.md#qnap-pvc-canary).
 - Fleet uses five generated `/homelab/fleet/` SSM values: database user/root
@@ -397,7 +397,7 @@ gate remains disabled; these permissions are source intent, not live access.
   administrator password. Namespace `fleet` has a scoped store/policy contract.
   Separate mounted Secrets keep the root password out of Fleet and the admin
   password in the [manual setup Job](../../clusters/homelab/apps/fleet/bootstrap-job.yaml).
-  Follow the [operator procedure](../../docs/repo-rules.md#fleet-first-administrator)
+  Follow the [operator procedure](../guides/repo-rules.md#fleet-first-administrator)
   with the current [setup code](../../clusters/homelab/apps/fleet/bootstrap.py).
   Routine syncs run the backup hook without invoking account setup. APNs and
   platform signing identities still require their provider setup. Preserve them
@@ -442,7 +442,7 @@ gate remains disabled; these permissions are source intent, not live access.
   `/homelab/harbor/mirror-robot-pull-password` to authenticate OCI Helm pulls
   from `harbor.stinkyboi.com/mirror/helm`. Keep it Ready before switching chart
   sources; `OnChange` rotation requires a reviewed manifest change.
-- [Argo CD Image Updater](../../docs/argocd-image-updater.md) runs one replica
+- [Argo CD Image Updater](../guides/argocd-image-updater.md) runs one replica
   with native Argo CD write-back. The
   proposer/promoter GitHub App credential lane remains unprovisioned; no private
   key is committed and no runtime Secret is enabled. When provisioned, proposer
@@ -452,7 +452,7 @@ gate remains disabled; these permissions are source intent, not live access.
   proxy lookup derives the project-matched Secret name in `argocd` for the
   three exact proxy projects. The fourth reader, `harbor-homelab-pull`,
   uses the existing pull-only account for the homelab project. Signed
-  enrollment also requires the [public verifier](../../docs/repo-rules.md#harbor-image-verification-key).
+  enrollment also requires the [public verifier](../guides/repo-rules.md#harbor-image-verification-key).
   The pinned chart grants the controller
   service account Secret reads through a namespace-scoped Role. These
   controller credentials do not enroll workloads or replace a workload's own
@@ -461,7 +461,7 @@ gate remains disabled; these permissions are source intent, not live access.
   [AWS SSM Secret References](../runbooks/secrets-aws-ssm.md).
 - Grafana Microsoft Entra SSO is managed through
   `IaC/homelab/us-west-2/apps/grafana/azuread`. Before its one-year credential
-  expires, follow the [Grafana rotation runbook](../../docs/secrets-aws-ssm.md#rotate-the-grafana-entra-client-secret).
+  expires, follow the [Grafana rotation runbook](../guides/secrets-aws-ssm.md#rotate-the-grafana-entra-client-secret).
   Keep both Entra credentials valid while a reviewed ExternalSecret metadata
   change refreshes the `OnChange` Secret and a subsequent chart Pod annotation
   change restarts Grafana. Verify a fresh Entra sign-in before credential
@@ -482,7 +482,7 @@ gate remains disabled; these permissions are source intent, not live access.
   or CI self-grant permission is configured. Stable application ownership
   preserves the human administrator when switching provider identities. GitHub
   environment protection remains owned by `Stuhlmuller/github-iac`. Follow the
-  [provider runbook](../../docs/entra-terraform-provider.md) for the bootstrap,
+  [provider runbook](../guides/entra-terraform-provider.md) for the bootstrap,
   permission limits and independent CI OIDC acceptance gates.
 - Alertmanager owns notification delivery credentials for Grafana-managed
   alerts. The Prometheus app materializes the
@@ -573,7 +573,7 @@ gate remains disabled; these permissions are source intent, not live access.
   switch image references and pull Secret together after authenticated pulls
   and a fresh successful Secret refresh. Bootstrap
   PR #1031 retained upstream images while establishing this credential path;
-  see the [private-image runbook](../../docs/nofx-private-images.md).
+  see the [private-image runbook](../guides/nofx-private-images.md).
 - The former Octelium client bridge read `/homelab/octelium/client-auth-token`
   through `octelium-client-auth` and rendered a versioned target Secret. The
   bridge and reader are retired. Leave the retained token slot unseeded on
@@ -610,8 +610,8 @@ gate remains disabled; these permissions are source intent, not live access.
   The Cilium route preflight uses the production Tailscale identity for
   Kubernetes and a locally issued, one-hour Talos `os:reader` client over
   the verified subnet route. The operator provisions and removes
-  `CILIUM_TALOSCONFIG_B64` for each [protected run](../../docs/repo-rules.md#cilium-route-preflight).
-  Operator access remains in the [Talos runbook](../../docs/talos-control-plane-maintenance.md#operator-talos-access).
+  `CILIUM_TALOSCONFIG_B64` for each [protected run](../guides/repo-rules.md#cilium-route-preflight).
+  Operator access remains in the [Talos runbook](../guides/talos-control-plane-maintenance.md#operator-talos-access).
   The dormant firewall cleanup lane keeps capture, approval, attempt, and
   completion evidence in the private versioned maintenance bucket. The owner
   reviews the full capture outside public logs and supplies its exact digest
@@ -638,7 +638,7 @@ gate remains disabled; these permissions are source intent, not live access.
   grant. Trust is limited to `homelab-plan`, `homelab-production`,
   `github-iac-plan`, and `github-iac-production`. Apply trust changes only with
   a reviewed administrator session and the single-role saved-plan gate in
-  `docs/operator-infrastructure.md`; the first rollout must import the existing role
+  `openwiki/guides/operator-infrastructure.md`; the first rollout must import the existing role
   before planning. CI must not traverse `IaC/homelab/us-west-2/operator` or gain permission to
   replace its own attachment. The
   grant is bounded to policy slots `00` through `09` and the exact
@@ -648,7 +648,7 @@ gate remains disabled; these permissions are source intent, not live access.
   runtime key. The correction reuses the operator-owned policy and attachment;
   it adds no cryptographic or key-administration permission. Apply only the
   reviewed single-policy saved-plan update through
-  [the operator runbook](../../docs/operator-infrastructure.md#full-unit-reconciliation),
+  [the operator runbook](../guides/operator-infrastructure.md#full-unit-reconciliation),
   never CI self-administration; stop on unrelated drift. On September 30, 2026
   PDT (October 1 UTC), the saved plan applied and a fresh full-unit plan was a
   no-op; CI simulation allows only `kms:DescribeKey` on the current SSM key,
@@ -691,13 +691,13 @@ gate remains disabled; these permissions are source intent, not live access.
   OpenClaw native caller key uses `/homelab/openclaw/litellm-app-token`. Its
   earlier `litellm-token` master-key alias has no workload consumer.
   LiteLLM alone receives the OpenRouter bootstrap credential and Langfuse
-  project keys. The [SSM workflow](../../docs/secrets-aws-ssm.md#ai-gateway-contract)
+  project keys. The [SSM workflow](../guides/secrets-aws-ssm.md#ai-gateway-contract)
   refreshes the bootstrap slot through scoped AWS OIDC and a separate GitOps
   `OnChange` update. Once the provider import marker exists, the active key is
   the encrypted native credential. Rotate it through LiteLLM's UI or API and
-  preserve the [database and matching secrets](../../docs/secrets-aws-ssm.md#litellm-native-key-and-provider-recovery)
+  preserve the [database and matching secrets](../guides/secrets-aws-ssm.md#litellm-native-key-and-provider-recovery)
   for recovery. See [AI observability](ai-observability.md) for attribution.
-- The [AgentBox operator key](../../docs/agentbox-pilot.md#opencode-through-litellm)
+- The [AgentBox operator key](../guides/agentbox-pilot.md#opencode-through-litellm)
   is a revocable LiteLLM virtual key for free chat. The client file lives
   in the pilot account's private home. Revoke the key before claim reuse.
 - LiteLLM's Bedrock IAM identity can invoke only the declared US profiles
@@ -711,7 +711,7 @@ gate remains disabled; these permissions are source intent, not live access.
   is the live Gluetun profile. Six retired split-profile parameters remain
   non-readable state tombstones. The active-active overlay declares six
   additional exact reader paths for the AirVPN and transit keys. See
-  [Deluge VPN contracts](../../docs/secrets-aws-ssm.md#deluge-vpn). The live
+  [Deluge VPN contracts](../guides/secrets-aws-ssm.md#deluge-vpn). The live
   profile refreshes on ExternalSecret changes. After replacing its SSM value,
   bump `homelab.rst.io/wireguard-profile-ssm-version` on both the
   ExternalSecret and Deluge pod template so the Secret is rerendered and
@@ -725,7 +725,7 @@ gate remains disabled; these permissions are source intent, not live access.
   using `--app kagent-pr-resolver`. The App requests Contents write and Pull requests read.
 - kagent reads a dedicated LiteLLM caller key and PostgreSQL password from
   ExternalSecrets in `kagent`. The controller reads its database URL from a
-  mounted Secret file. See the [kagent runbook](../../docs/kagent.md).
+  mounted Secret file. See the [kagent runbook](../guides/kagent.md).
 - n8n uses `/homelab/n8n/encryption-key` as a first-boot bootstrap key only;
   existing PVCs keep using their persisted `/home/node/.n8n/config` key.
   Its dedicated `/homelab/n8n/litellm-token` is rendered only as an OpenAI
@@ -766,7 +766,7 @@ gate remains disabled; these permissions are source intent, not live access.
   `openrouter/free` model uses OCE's OpenAI-compatible provider configuration.
   Activation remains disabled until the key, consumer refresh, and real model
   probe pass. No legacy OpenClaw or LiteLLM credential is an alias for this
-  agent. See the [SSM contract](../../docs/secrets-aws-ssm.md#openclaw-enterprise-credential-contract).
+  agent. See the [SSM contract](../guides/secrets-aws-ssm.md#openclaw-enterprise-credential-contract).
 - Policy Bot runs one replica after its GitHub-App-owned SSM placeholders are
   replaced. Its SSM contract is summarized in
   [AWS SSM Secret References](../runbooks/secrets-aws-ssm.md) and [Application Notes](../workloads/application-notes.md). Configure
@@ -780,7 +780,7 @@ gate remains disabled; these permissions are source intent, not live access.
 
 ## Source Files
 
-- `docs/secrets-aws-ssm.md`
+- `openwiki/guides/secrets-aws-ssm.md`
 - `IaC/homelab/us-west-2/shared/aws-ssm-parameters`
 - `IaC/homelab/us-west-2/shared/kubernetes-secrets/external-secrets-aws-ssm-auth`
 - `clusters/homelab/apps/external-secrets`
@@ -790,13 +790,13 @@ gate remains disabled; these permissions are source intent, not live access.
 The Cordium CI workflows and their dedicated provider, workload user, and
 execution policy declarations were removed. Native Octelium catalog apply
 does not prune these three live objects. The
-[Cordium CI retirement procedure](../../docs/cordium-ci.md#rollback) verifies
+[Cordium CI retirement procedure](../guides/cordium-ci.md#rollback) verifies
 absence through the existing TLS carrier.
 
 ## NOFX access boundary
 
 NOFX serves its existing HTTPS host through private Traefik and owns its own
-sign-in. The [former native reconciliation runbook](../../docs/octelium-nofx-reconciliation.md)
+sign-in. The [former native reconciliation runbook](../guides/octelium-nofx-reconciliation.md)
 records the old `nofx.default` Octelium policy change. Use the
 [current application route](../../clusters/homelab/apps/traefik/route-config/routes.yaml)
 and GitOps for routine reconciliation. The backend retains the tokenless `nofx`
@@ -948,7 +948,7 @@ the public-read `mirror` project until node authentication succeeds. Its
 `robot$mirror+pull` to authenticated publication receipts and the later Talos
 registry-auth candidate; workloads do not receive either credential. Bootstrap
 and Harbor recovery use the reviewed upstream transport rollback; see [the image
-mirror runbook](../../docs/harbor-image-mirroring.md).
+mirror runbook](../guides/harbor-image-mirroring.md).
 
 The Harbor bootstrap takes distinct generated passwords for the Docker Hub,
 GHCR and Quay proxy reader robots. The Image Updater has a Docker config Secret
@@ -958,13 +958,13 @@ its `monitoring/homepage-harbor-pull` ExternalSecret; Kubernetes uses that
 namespace-local Secret for the Pod image pull. The curl canary has a separate
 `automation/harbor-proxy-dockerhub-pull` kubelet reader. The hourly Renovate
 container mounts this project reader and its own GHCR proxy reader for
-[private tag and digest lookups](../../docs/renovate.md#verify-harbor-lookups).
+[private tag and digest lookups](../guides/renovate.md#verify-harbor-lookups).
 Coordinate Docker Hub reader
-[rotation and removal](../../docs/secrets-aws-ssm.md#renovate-harbor-readers)
+[rotation and removal](../guides/secrets-aws-ssm.md#renovate-harbor-readers)
 with the canary. The
 [SSM allowlist](../../policy/kubernetes.rego) binds this access to the exact
 ExternalSecret, target name, Docker config type and project reader key. See
-[Harbor generated credentials](../../docs/secrets-aws-ssm.md).
+[Harbor generated credentials](../guides/secrets-aws-ssm.md).
 
 The planned authenticated Tailscale ProxyGroup has a separate namespace-local
 [Docker Hub reader projection](../../clusters/homelab/apps/tailscale/harbor-pull-secret.yaml):
@@ -974,7 +974,7 @@ The Docker config contains only the Harbor `proxy-dockerhub` auth path.
 Materialization does not configure a consumer or roll the operator; ProxyGroup
 adoption and authenticated pull verification remain separate. Include this
 `OnChange` projection in coordinated reader rotation; see the
-[secret contract](../../docs/secrets-aws-ssm.md#harbor-private-registry).
+[secret contract](../guides/secrets-aws-ssm.md#harbor-private-registry).
 
 The [public-tunnel projection](../../clusters/homelab/apps/public-tunnel/harbor-pull-secret.yaml)
 materializes the same exact Docker Hub reader from the existing SSM parameter.
@@ -1026,7 +1026,7 @@ parameter is present as a version 1 `SecureString`; read-only IAM inspection
 verified the grant, and a targeted plan from `main` at `f6506136` found no
 changes on 2026-10-18. The parameter alone creates no Harbor robot or receipt.
 See the
-[SSM contract](../../docs/secrets-aws-ssm.md).
+[SSM contract](../guides/secrets-aws-ssm.md).
 
 Harbor OCI signing uses a separate cert-manager-generated P-256 key in the
 `harbor-image-signing` Kubernetes Secret, with key rotation disabled during
@@ -1046,7 +1046,7 @@ Harbor robots are restricted to the private `agentbox` project: the reader
 pulls images; the publisher provides registry access for publication and
 signing. Neither identity grants access to other Harbor projects.
 
-The [consumer contract](../../docs/secrets-aws-ssm.md) reserves both credentials
+The [consumer contract](../guides/secrets-aws-ssm.md) reserves both credentials
 for Harbor bootstrap/signing, while `agentbox-pilot-a/harbor-pull` and
 `agentbox-pilot-b/harbor-pull` receive only the reader Docker configuration.
 Developers must not receive the publisher credential. These declarations are
@@ -1057,7 +1057,7 @@ namespace access. Follow the separate
 ## Independent application recovery credentials
 
 Use scoped file-backed AWS profiles for manual [application publication and
-retrieval](../../docs/application-recovery.md#manual-publication-and-retrieval).
+retrieval](../guides/application-recovery.md#manual-publication-and-retrieval).
 Preserve app encryption/signing
 keys and password-free-dump role credentials through the existing private vault.
 Archive restore has no cloud credentials or production access and remains gated
@@ -1085,11 +1085,11 @@ existing account. `OnChange` and subPath consumers need declared secret/runtime
 revisions after rotation. Preserve stable keys with the database. Source
 registration and credential storage do not prove deployment, owner login or
 email delivery. See the [current application guidance](../workloads/inventory.md#mastodon)
-and the [SMTP transfer procedure](../../docs/secrets-aws-ssm.md#mastodon-secret-contract).
+and the [SMTP transfer procedure](../guides/secrets-aws-ssm.md#mastodon-secret-contract).
 
 ## Uptime Kuma identities
 
-[The SSM contract](../../docs/secrets-aws-ssm.md#uptime-kuma-owner-credential)
+[The SSM contract](../guides/secrets-aws-ssm.md#uptime-kuma-owner-credential)
 generates `/homelab/uptime-kuma/admin-password` and projects only that key into
 `monitoring/uptime-kuma-admin`. Native owner `admin` is initialized only on an
 unowned database; invalid existing credentials never trigger a reset. The main

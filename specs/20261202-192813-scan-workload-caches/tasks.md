@@ -73,7 +73,7 @@ Harbor and Homepage focused checks passed.
 
 ## Phase 6 · Integration, rollout and acceptance
 
-- [ ] T014 Update `docs/harbor-image-mirroring.md` and `openwiki/operations/harbor-oci.md` with the cache routes, retention, daily schedule, monitoring and GitOps rollback. Include each affected doc update with its owning change.
+- [ ] T014 Update `openwiki/guides/harbor-image-mirroring.md` and `openwiki/operations/harbor-oci.md` with the cache routes, retention, daily schedule, monitoring and GitOps rollback. Include each affected doc update with its owning change.
 - [ ] T015 Run `scripts/ci/static-checks.sh` and `scripts/ci/offline-checks.sh --harbor` in the Nix shell, render the workloads and plan the affected SSM unit. Deliver the prerequisites through protected PRs and verify the deployed Harbor revision using `scripts/verify-gitops.py`. Confirm proxy permissions, scanner settings, schedule readback and fresh
   five-project exporter metrics before the pilot rollout.
 - [ ] T016 Run the cross-project denial fixture and remove it through its declared path after collecting the kubelet failure, as specified in [quickstart.md](quickstart.md). Have the T008 producer record authorized cache absence immediately before the pilot merge and verify the deployed revision before and after acceptance with `scripts/verify-gitops.py`.

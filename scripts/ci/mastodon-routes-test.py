@@ -79,7 +79,7 @@ class Routes(unittest.TestCase):
         self.assertIn("mastodon.stinkyboi.com", names.split(","))
         catalog = json.loads(subprocess.check_output([
             "yq", "ea", "-o=json", ". as $doc ireduce ([]; . + [$doc])",
-            str(ROOT / "docs/examples/octelium/homelab-services.yaml"),
+            str(ROOT / "openwiki/examples/octelium/homelab-services.yaml"),
         ], text=True))
         self.assertFalse(any(r.get("kind") == "Service" and
                              r["metadata"]["name"] in ("mastodon", "mastodon.default")

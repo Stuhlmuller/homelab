@@ -24,7 +24,7 @@ HCL_COMPATIBILITY_PATHS = {
     "IaC/root.hcl",
     "IaC/terragrunt-catalog/units/operator/entra-emergency-global-admin/terragrunt.hcl",
 }
-OCTELIUM_CATALOG = "docs/examples/octelium/homelab-services.yaml"
+OCTELIUM_CATALOG = "openwiki/examples/octelium/homelab-services.yaml"
 NATIVE = "--native" in sys.argv
 if NATIVE:
     sys.argv.remove("--native")

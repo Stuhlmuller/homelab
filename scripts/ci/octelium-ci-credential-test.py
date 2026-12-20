@@ -232,7 +232,7 @@ class RotationBoundaryTest(unittest.TestCase):
             )
         catalog = subprocess.run(
             ["yq", "ea", "-o=json", "-I=0", "[.]",
-             str(ROOT / "docs/examples/octelium/homelab-services.yaml")],
+             str(ROOT / "openwiki/examples/octelium/homelab-services.yaml")],
             text=True, capture_output=True, check=True,
         )
         expected = [item for item in json.loads(catalog.stdout)
