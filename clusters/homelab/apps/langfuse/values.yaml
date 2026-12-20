@@ -89,7 +89,9 @@ langfuse:
                 key: init-user-password
     worker:
       image:
-        repository: harbor.stinkyboi.com/mirror/docker.io/langfuse/langfuse-worker
+        pullSecrets:
+          - name: harbor-proxy-dockerhub-pull
+        repository: harbor.stinkyboi.com/proxy-dockerhub/langfuse/langfuse-worker
         tag: 4.35.0@sha256:5e35e625a214dd868bb22adad90fc52e8f83cc856c3750e47f9a922622c207fb
         pullPolicy: IfNotPresent
       replicas: 1

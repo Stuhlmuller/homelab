@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts/ci/langfuse-postgres-checkpoint.sh"
-IMAGE = re.search(r"harbor\.stinkyboi\.com/mirror/docker\.io/pgvector/pgvector:[^@\s]+@sha256:[0-9a-f]{64}",
+IMAGE = re.search(r"harbor\.stinkyboi\.com/proxy-dockerhub/pgvector/pgvector:[^@\s]+@sha256:[0-9a-f]{64}",
                   (ROOT / "clusters/homelab/apps/langfuse/datastores.yaml").read_text()).group()
 RESTORE_IMAGE = "docker.io/pgvector/pgvector@" + IMAGE.rsplit("@", 1)[1]
 PODS_PATH = ("/api/v1/namespaces/langfuse/pods?labelSelector="

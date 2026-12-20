@@ -29,9 +29,17 @@ Source publication does not authorize key installation or cluster changes.
 
 ## Pull-through cache projects
 
+Fleet and Langfuse data services use the Docker Hub reader. Langfuse web
+keeps the dedicated docker.langfuse.com copy. OpenClaw uses Docker Hub and
+GHCR for declared workloads, including paused templates. Keep paused
+clients inactive. The public tunnel cache uses the Quay reader.
+
 Keep completed initial backup and restore Jobs on their original image
 references. Kubernetes rejects changes to their Pod templates. Update
 recurring CronJobs separately to avoid repeating one-time operations.
+Fleet's initial backup is a PostSync hook with BeforeHookCreation.
+Selectively sync the recurring CronJob and leave the completed hook
+alone. Its new template applies at the next normal hook creation.
 
 Grafana and Uptime Kuma use the Docker Hub reader. Prometheus uses Quay
 and the monitoring namespace’s existing `homepage-harbor-pull` GHCR reader
