@@ -111,7 +111,7 @@ def job(namespace, image, version, config, fixture_image):
         'volumeMounts': [fixture_mount, {**state_mount, 'readOnly': True}, observations_mount],
         'resources': {'requests': {'cpu': '25m', 'memory': '32Mi'}, 'limits': {'cpu': '200m', 'memory': '96Mi'}},
         'startupProbe': {
-            'exec': {'command': ['python3', '-I', '-c', 'import socket; socket.create_connection(("127.0.0.1", 8000), 1).close()']},
+            'exec': {'command': ['/bin/sh', '-ec', 'test -f /observations/listening']},
             'periodSeconds': 5, 'timeoutSeconds': 4, 'failureThreshold': 10,
         },
     }

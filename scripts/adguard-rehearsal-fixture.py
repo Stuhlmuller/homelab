@@ -138,15 +138,17 @@ def admin(path, body=None, authenticated=True):
 
 
 def wait_until(check, message, timeout=50):
+    last_error = None
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         try:
             if check():
                 return
-        except (OSError, urllib.error.URLError):
-            pass
+        except OSError as error:
+            # DNS or HTTP may still be starting. Preserve the last failure for timeout diagnostics.
+            last_error = error
         time.sleep(0.25)
-    raise RuntimeError(message)
+    raise RuntimeError(message) from last_error
 
 
 def verify_phase(phase, expected_version, initial_cache):
@@ -192,6 +194,7 @@ def main():
                 socketserver.ThreadingTCPServer((LOOPBACK, 1053), TCP) as tcp:
             for server in (filters, udp, tcp):
                 threading.Thread(target=server.serve_forever, daemon=True).start()
+            (OBSERVATIONS / 'listening').touch(exist_ok=False)
             first = verify_phase('initial', sys.argv[1], None)
             verify_phase('replacement', sys.argv[1], first)
             verify_phase('fresh', sys.argv[1], first)

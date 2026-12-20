@@ -31,14 +31,26 @@ def render(stage, *arguments, namespace=NS):
 
 class AdGuardRehearsalTests(unittest.TestCase):
     def test_main_runs_all_phases_with_the_initial_digest(self):
-        with patch.object(FIXTURE.http.server, 'ThreadingHTTPServer'), \
+        with tempfile.TemporaryDirectory() as temp, patch.object(FIXTURE, 'OBSERVATIONS', Path(temp)), \
+                patch.object(FIXTURE.http.server, 'ThreadingHTTPServer'), \
                 patch.object(socketserver, 'ThreadingUDPServer'), patch.object(socketserver, 'ThreadingTCPServer'), \
                 patch.object(threading, 'Thread'), patch.object(threading, 'Event'), \
                 patch.object(FIXTURE.sys, 'argv', ['fixture', '1.0.2']), \
                 patch.object(FIXTURE, 'verify_phase', side_effect=['first', 'second', 'third']) as verify:
             FIXTURE.main()
+            self.assertTrue((Path(temp) / 'listening').is_file())
         self.assertEqual([call.args for call in verify.call_args_list], [
             ('initial', '1.0.2', None), ('replacement', '1.0.2', 'first'), ('fresh', '1.0.2', 'first')])
+
+    def test_retry_keeps_last_connection_failure_and_rejects_invalid_responses(self):
+        with patch.object(FIXTURE.time, 'monotonic', side_effect=[0, 0, 2]), patch.object(FIXTURE.time, 'sleep'):
+            with self.assertRaisesRegex(RuntimeError, 'unavailable') as failure:
+                def refused():
+                    raise error.URLError('refused')
+                FIXTURE.wait_until(refused, 'unavailable', timeout=1)
+        self.assertIsInstance(failure.exception.__cause__, OSError)
+        with self.assertRaisesRegex(ValueError, 'invalid'):
+            FIXTURE.wait_until(lambda: int('invalid'), 'unexpected timeout')
 
     def test_scope_and_candidate_must_be_explicit(self):
         for namespace in ('media', 'default', 'adguard-rehearsal-' + 'a' * 46):
@@ -100,6 +112,7 @@ class AdGuardRehearsalTests(unittest.TestCase):
             self.assertFalse(container['securityContext']['allowPrivilegeEscalation'])
             self.assertEqual(container['securityContext']['capabilities'], {'drop': ['ALL']})
             self.assertNotIn('ports', container)
+        self.assertEqual(fixture['startupProbe']['exec']['command'], ['/bin/sh', '-ec', 'test -f /observations/listening'])
         self.assertEqual(pod['imagePullSecrets'], [{'name': REHEARSAL.PULL_READER_NAME}])
         self.assertTrue(next(m for m in fixture['volumeMounts'] if m['name'] == 'state')['readOnly'])
         self.assertTrue(next(m for m in candidate['volumeMounts'] if m['name'] == 'observations')['readOnly'])
