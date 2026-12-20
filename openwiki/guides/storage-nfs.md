@@ -208,6 +208,35 @@ The parent `platform-storage` Application auto-syncs by default. Treat it as a
 readiness gate anyway: verify the QNAP export is visible and the child
 provisioner Application is healthy before relying on stateful workload PVCs.
 
+## Require claims for NFS mounts
+
+Kubelet mounts NFS for Pods. Network policy on the workload alone cannot
+restrict which directory kubelet mounts. The [native admission policies](../../clusters/homelab/platform/storage/nfs-volume-admission.yaml)
+reject inline NFS on new Pods, including read-only mounts. Only the storage
+provisioner's service account in `storage` may mount its export-root claim.
+Keep workload creation and service account selection in that namespace
+restricted to trusted administrators and controllers.
+
+Only the NFS provisioner and Argo CD application controller may publish NFS
+PVs using service accounts. This keeps local provisioners from creating
+aliases for private directories. Existing RBAC still governs manual operator
+restores. The rules grant no new access. Existing volumes, binding updates,
+local PVs and snapshots stay unchanged. Check direct NAS traffic, other
+volume drivers, privileged hosts and writer fencing separately.
+
+Hold `platform-storage` auto-sync before delivery. Check the live Pods and
+controller templates for inline NFS and confirm the provisioner identity,
+root claim and PV creation roles. Sync each policy separately with pruning
+off. Verify observed generation and empty type warnings before binding
+one rule at a time. Use server dry runs on a Pod with a read-only inline
+volume, a different storage account requesting the root claim, and a
+control Pod without NFS. Require rejection of the first two and admission
+of the control and the provisioner template. Verify a local provisioner
+cannot publish an NFS PV and check the next scheduled canary cycle.
+Restore sync only after confirming existing workloads and claims are
+unchanged. For rollback revert the binding first, then its policy through
+GitOps. Preserve the claims and the application-specific admission rules.
+
 ## Read-only NFS latency triage
 
 Capture a short interval on each Talos node during a slowdown:
