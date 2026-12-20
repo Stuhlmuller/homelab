@@ -28,6 +28,9 @@ jobs:
   test-build:
     name: Test Deluge VPN Routing
     if: github.event_name == 'pull_request'
+    concurrency:
+      group: deluge-vpn-image-pr-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:

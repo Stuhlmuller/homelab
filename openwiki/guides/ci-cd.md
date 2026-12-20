@@ -40,6 +40,21 @@ prose does not change pipeline behavior.
 
 - Required pull request checks remain automatic: Policy Bot, Lint, repository
   validation, Python and Actions CodeQL, and Terragrunt Gate.
+- Repository validation checks whitespace before installing tools and HCL
+  formatting before the offline suite. The disposable gateway environment
+  compiles Python modules on import and locates the Prisma schema without
+  starting LiteLLM.
+- AgentBox and Deluge cancel superseded image tests for the same PR. Production
+  publication retains its own queue. NOFX needs full comparison history on
+  pushes. Its receipt job and Harbor Core's keep the Git history but check out
+  only the publication source verifier.
+- Harbor computes mirror scope, batches and summary counts in one catalog
+  pass after selecting the image indexes. The read-only pull job needs regctl.
+  Keep signing tools in the jobs that publish and verify signatures.
+- Langfuse checkpoint and restore jobs check out the setup action, CI scripts,
+  Langfuse manifests and operator storage definitions. When adding a file
+  dependency, update both sparse checkouts as needed and test the reduced
+  trees. Static checks still use the full tree.
 - NOFX image builds and OpenClaw native configuration checks run after matching
   changes land on `main` or through manual dispatch. The weekly CodeQL schedule
   remains active.

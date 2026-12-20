@@ -32,7 +32,6 @@ jobs:
       - name: Check Out Repository
         uses: chainguard-actions/actions-checkout@9b08549f11b1cea64a914e482f95fa1413656505 # v5.0.1
         with:
-          fetch-depth: 2
           persist-credentials: false
 
       - name: Run Native Receipt Fixtures
@@ -63,7 +62,7 @@ jobs:
       - name: Set Up CI Tools
         uses: ./.github/actions/setup-ci
         with:
-          tools: cosign kubectl regctl yq
+          tools: kubectl regctl
 
       - name: Verify Current Main Commit Before Credentials
         env:

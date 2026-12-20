@@ -97,17 +97,17 @@ jobs:
           else
             indexes="$(jq -ce '[range(.images | length)]' "$catalog")"
           fi
-          batches="$(jq -ce -L scripts/ci --argjson selected "$indexes" '
+          plan="$(jq -er -L scripts/ci --argjson selected "$indexes" '
             include "harbor-mirror-batches";
-            harbor_selection($selected) | harbor_batches
+            (harbor_selection($selected) | harbor_batches) as $batches
+            | ($selected | length) as $count
+            | (if (.images | length) == $count then "full" else "changed" end) as $scope
+            | [$scope, ($batches | tojson), $count, ($batches | length)] | @tsv
           ' "$catalog")"
-          scope=changed
-          if jq -e --argjson selected "$indexes" '(.images | length) == ($selected | length)' "$catalog" >/dev/null; then
-            scope=full
-          fi
+          IFS=$'\t' read -r scope batches image_count batch_count <<<"$plan"
           [[ "$GITHUB_EVENT_NAME" == push || "$scope" == full ]]
           printf 'batches=%s\nindexes=%s\nscope=%s\n' "$batches" "$indexes" "$scope" >>"$GITHUB_OUTPUT"
-          printf 'Harbor %s verification: %s images across %s batches.\n' "$scope" "$(jq length <<<"$indexes")" "$(jq length <<<"$batches")" >>"$GITHUB_STEP_SUMMARY"
+          printf 'Harbor %s verification: %s images across %s batches.\n' "$scope" "$image_count" "$batch_count" >>"$GITHUB_STEP_SUMMARY"
 
   mirror:
     name: Verify Existing Harbor Images (${{ matrix.batch }})
@@ -134,7 +134,7 @@ jobs:
       - name: Set Up CI Tools
         uses: ./.github/actions/setup-ci
         with:
-          tools: cosign regctl yq
+          tools: regctl
 
       - name: Verify Publication Source Before Credentials
         run: bash scripts/ci/harbor-publication-source.sh verify

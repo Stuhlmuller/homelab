@@ -25,7 +25,7 @@ jobs:
       - name: Set Up CI Tools
         uses: ./.github/actions/setup-ci
         with:
-          tools: helm yq
+          tools: helm
       - name: Validate reviewed inventory and publisher
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
@@ -57,7 +57,7 @@ jobs:
       - name: Set Up CI Tools
         uses: ./.github/actions/setup-ci
         with:
-          tools: cosign helm regctl yq
+          tools: helm
       - name: Verify Current Main Commit Before Credentials
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}

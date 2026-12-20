@@ -1214,7 +1214,7 @@ approved_tailnet_harbor_mirror if {
 	# Normalize YAML 1.1 event-key spelling without accepting mixed aliases.
 	count({"on", "true", true} & object.keys(input)) == 1
 	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
-	crypto.sha256(json.marshal(canonical)) == "6cdd36b5efb08237d78d06b452d612084606c42d9f12c9bdb2d26ecddd833021"
+	crypto.sha256(json.marshal(canonical)) == "f4b04908eaba7c3a28235ae09a066fa28c7478ba0ad61fdcb0ea2eb7bdb8650d"
 }
 
 tailnet_workflow_requested if {
@@ -1264,8 +1264,8 @@ approved_tailnet_kubernetes_workflow if {
 	expected := {
 		"Terragrunt Plan": "167ad3e74a71addc2d85568278dd4d6a6d0e4837c03876385d0354a7c4027602",
 		"Terragrunt Apply": "176ca46ad6ce33d6147aea182973c6511d9a128189bc5bf0929facdd18dc7ce7",
-		"AFFiNE Paired Checkpoint": "514be9d041cd345c851ad23b2ce4996c46ba41fb2f6292f4d20f4836b71cf9ad",
-		"Langfuse PostgreSQL Checkpoint": "3d2660f15ce7aceb6d877ac0716c18d56d3922bf922fcc628e2e25f7d36340ae",
+		"AFFiNE Paired Checkpoint": "b0f8d64b1217c410ef848bb7ac60adaa3e0b7f0e8374d06f69d483ce4ce54c84",
+		"Langfuse PostgreSQL Checkpoint": "5d35d85164f69276e32f457ae31609bf52c2fdbed6d0642f7d6e5165d7cdf016",
 		"n8n Paired Checkpoint": "f0d29b24dbb2e1fcd25155909b0dcb2461783a71626dda0b1234bc3acbcc5be4",
 	}
 	count({"on", "true", true} & object.keys(input)) == 1
@@ -1275,13 +1275,13 @@ approved_tailnet_kubernetes_workflow if {
 
 approved_tailnet_harbor_publishers if {
 	expected := {
-		"AgentBox Runtime Image": "255e97eba9392e14e8e3fc9db85e5bb8c061a4714767a0ac1680b9fbdc9de7d8",
-		"Deluge VPN Image": "72e3c9b0845dd94f9291ec8b5fa9faaceb60909f3d1734c21133e104ad9cb966",
-		"Harbor Core Images": "41186070dcb07948fee273cbd284df0b66bed00f063d389412546bde2113bbb6",
-		"NOFX Images": "6d46ef42f45416fc9d8346968a283b517fc91e187af621e0381ab23833a567d6",
+		"AgentBox Runtime Image": "30b51b96078771fd1a05dba93ed2f3b3a84d2d5fe42d342b690237467e0dc043",
+		"Deluge VPN Image": "02a7117d6f0f6c54b76f36b127b08dcd8ba9ce2b55df84031395c1e6e6b27983",
+		"Harbor Core Images": "fc4e995b9005d4e2fc926dbf83f2319771c5e82e4f652c87b00e570e3d77db36",
+		"NOFX Images": "1fcdbb7c12601cc6a034cd52a8e0ed42f573779d5fbcedb9816050b06bb974fe",
 		"OpenClaw Enterprise Images": "dd75157d4eb620644a3967a90e75a679b28ce42cc816faa19ccded9cff0abd3c",
-		"Publish Reviewed Helm Charts To Harbor": "444071f82ca55f4cb003407594bd26c0ab54207fdf261b963b877b15948d1bd4",
-		"Verify Native Chainguard Harbor Imports": "08669521615c0bf01367296a1a81f7732309cd9c3837341a2f8a08bf0d46cad5",
+		"Publish Reviewed Helm Charts To Harbor": "f037bc4946bcfcd7fb33edacc32bb73c4aeb2f0446c8ebe55a0e4a442f1693c9",
+		"Verify Native Chainguard Harbor Imports": "222cb064b8ae6625c5e6858f5df97348100da254ef241b5c8469a44bb91574d2",
 	}
 	count({"on", "true", true} & object.keys(input)) == 1
 	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
