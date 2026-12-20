@@ -40,9 +40,11 @@ spec:
         runAsNonRoot: true
         seccompProfile:
           type: RuntimeDefault
+      imagePullSecrets:
+        - name: harbor-proxy-dockerhub-pull
       containers:
         - name: valkey
-          image: harbor.stinkyboi.com/mirror/docker.io/valkey/valkey:9@sha256:418652cfb58ef879d4978c33553735d7147016032d5aefaa14c828e611eb9dfd
+          image: harbor.stinkyboi.com/proxy-dockerhub/valkey/valkey:9@sha256:418652cfb58ef879d4978c33553735d7147016032d5aefaa14c828e611eb9dfd
           imagePullPolicy: Always
           args: [valkey-server, --save, "", --appendonly, "no"]
           ports:

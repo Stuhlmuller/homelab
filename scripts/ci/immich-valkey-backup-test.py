@@ -93,7 +93,7 @@ class StagedBackupTests(unittest.TestCase):
         default = chart()
         default.check_returncode()
         self.assertEqual(documents(default.stdout), {})
-        prefix = "harbor.stinkyboi.com/mirror/docker.io/valkey/valkey:"
+        prefix = "harbor.stinkyboi.com/proxy-dockerhub/valkey/valkey:"
         for ref in ("", prefix + "9", prefix + "9@sha256:bad", "docker.io/valkey/valkey:9@sha256:" + "a" * 64,
                     prefix + "8@sha256:" + "a" * 64):
             self.assertNotEqual(chart("--set", "backup.enabled=true", "--set-string", "image.ref=" + ref).returncode, 0)
@@ -120,7 +120,7 @@ class StagedBackupTests(unittest.TestCase):
         capture, = pod["containers"]
         self.assertEqual(capture["image"], source["image"])
         repository, version = capture["image"].split(":", 1)
-        self.assertEqual(repository, "harbor.stinkyboi.com/mirror/docker.io/valkey/valkey")
+        self.assertEqual(repository, "harbor.stinkyboi.com/proxy-dockerhub/valkey/valkey")
         self.assertRegex(version, r"^9(?:[.][0-9]+)*@sha256:[0-9a-f]{64}\Z")
         self.assertEqual(capture["imagePullPolicy"], "Always")
         volumes = {v["name"]: v for v in pod["volumes"]}

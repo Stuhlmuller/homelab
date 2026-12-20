@@ -68,3 +68,9 @@ that scope. It uses the existing Octelium CI connection for read and Pod exec
 access. The 5 GiB publication limit covers the complete set, including tar
 headers. A larger set fails the existing publication contract. Runner scratch,
 database dumps and raw output stay private and are removed after the run.
+
+## Runtime image pulls
+
+Workload Pods use the namespace’s `harbor-proxy-dockerhub-pull` or
+`harbor-proxy-ghcr-pull` reader for each pinned image. Verify the matching
+ExternalSecret is Ready before rolling out a replacement Pod.

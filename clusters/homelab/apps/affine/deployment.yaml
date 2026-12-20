@@ -38,9 +38,11 @@ spec:
       securityContext:
         seccompProfile:
           type: RuntimeDefault
+      imagePullSecrets:
+        - name: harbor-proxy-ghcr-pull
       initContainers:
         - name: migration
-          image: harbor.stinkyboi.com/mirror/ghcr.io/toeverything/affine:93e7a89e6bcc29dd28c528138f50333d0952795ceb1a69e4ceceff2a7f3a612f@sha256:93e7a89e6bcc29dd28c528138f50333d0952795ceb1a69e4ceceff2a7f3a612f
+          image: harbor.stinkyboi.com/proxy-ghcr/toeverything/affine:93e7a89e6bcc29dd28c528138f50333d0952795ceb1a69e4ceceff2a7f3a612f@sha256:93e7a89e6bcc29dd28c528138f50333d0952795ceb1a69e4ceceff2a7f3a612f
           imagePullPolicy: IfNotPresent
           command:
             - /bin/sh
@@ -105,7 +107,7 @@ spec:
               readOnly: true
       containers:
         - name: affine
-          image: harbor.stinkyboi.com/mirror/ghcr.io/toeverything/affine:93e7a89e6bcc29dd28c528138f50333d0952795ceb1a69e4ceceff2a7f3a612f@sha256:93e7a89e6bcc29dd28c528138f50333d0952795ceb1a69e4ceceff2a7f3a612f
+          image: harbor.stinkyboi.com/proxy-ghcr/toeverything/affine:93e7a89e6bcc29dd28c528138f50333d0952795ceb1a69e4ceceff2a7f3a612f@sha256:93e7a89e6bcc29dd28c528138f50333d0952795ceb1a69e4ceceff2a7f3a612f
           imagePullPolicy: IfNotPresent
           env:
             - name: DATABASE_PASSWORD
