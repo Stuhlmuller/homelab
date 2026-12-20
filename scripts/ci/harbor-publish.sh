@@ -181,8 +181,7 @@ if [[ "$mode" == mirror ]]; then
   case "$batch" in
     "") ;; # Existing callers process their entire inventory.
     scope) [[ "$mirror_scope" != all ]] || exit 2 ;;
-    [0-7]) [[ "$mirror_scope" == all ]] || exit 2 ;;
-    *) exit 2 ;;
+    *) [[ "$mirror_scope" == all && "$batch" =~ ^(0|[1-9][0-9]{0,2})$ ]] || exit 2 ;;
   esac
   jq --exit-status '
     (keys == ["images"]) and
@@ -393,9 +392,10 @@ trap 'exit 143' TERM
 
 if [[ "$mode" == mirror ]]; then
   # Materialize the work list so a failed read or empty part cannot earn a receipt.
-  if [[ "$batch" =~ ^[0-7]$ ]]; then
-    jq -er --argjson batch "$batch" '
-      .images | to_entries[] | select(.key % 8 == $batch) | .value.source
+  if [[ -n "$batch" && "$batch" != scope ]]; then
+    jq -er -L scripts/ci --argjson batch "$batch" '
+      include "harbor-mirror-batches";
+      harbor_batch_sources($batch)
     ' "$manifest" >"$scratch/expected-sources"
   else
     jq -er '.images[].source' "$manifest" >"$scratch/expected-sources"

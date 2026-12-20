@@ -6,6 +6,7 @@ import io
 import json
 from pathlib import Path
 import runpy
+import shutil
 import subprocess
 import tarfile
 from tempfile import TemporaryDirectory
@@ -36,12 +37,16 @@ class OfflineShutdown(unittest.TestCase):
                 stub = Path(tmp, name)
                 stub.write_text("#!/bin/sh\n" + body + "\n")
                 stub.chmod(0o700)
+            # Run the real grep from the test toolchain, including in Nix builds.
+            grep = shutil.which("grep")
+            self.assertIsNotNone(grep)
+            Path(tmp, "grep").symlink_to(Path(grep).resolve())
             prefix = "/var/run/s6/services/"
             for failure in [""] + [f"{stage}-{name}" for stage in ("signal", "wait", "exit")
                                     for name in ("deluge-web", "deluged")]:
                 with self.subTest(failure=failure):
                     run = subprocess.run([shell, flags, script], capture_output=True, text=True,
-                                         env={"PATH": f"{tmp}:/usr/bin:/bin", "FAIL": failure}, timeout=5)
+                                         env={"PATH": tmp, "FAIL": failure}, timeout=5)
                     self.assertEqual(run.returncode, int(bool(failure)), run.stderr)
                     self.assertIn(f"-d {prefix}deluged", run.stdout.splitlines())
                     if not failure:

@@ -1094,7 +1094,7 @@ umask 077
 bash scripts/ci/harbor-publish.sh mirror --tailscale
 EOF
 then
-  if [[ -f "$public_status" ]] && sha256sum --check --status <<<'0dd9bb7611e9c36e53cd842f51240b3623f67ca3a58c2a87710b053bc6c11483  scripts/ci/harbor-publish.sh' 2>/dev/null; then
+  if [[ -f "$public_status" ]] && sha256sum --check --status <<<'e374024bf865eb4ee51cbbdbf63ce50e86ad4e765778aed767dbf3c775e0b706  scripts/ci/harbor-publish.sh' 2>/dev/null; then
     cat "$public_status"
   fi
   echo "::error::Harbor mirror failed; private transport and registry output withheld."
@@ -1193,14 +1193,14 @@ workflow_env_value(key) := value if {
 # Allow only the reviewed full-catalog verification on main pushes and schedules.
 # Any changed workflow must be reviewed with its policy contract again.
 # Match the workflow's safe-failure diagnostic to this reviewed publisher source.
-# harbor-publish.sh SHA-256: 0dd9bb7611e9c36e53cd842f51240b3623f67ca3a58c2a87710b053bc6c11483
+# harbor-publish.sh SHA-256: e374024bf865eb4ee51cbbdbf63ce50e86ad4e765778aed767dbf3c775e0b706
 approved_tailnet_harbor_mirror if {
 	input.name == "Mirror Kubernetes Images To Harbor"
 
 	# Normalize YAML 1.1 event-key spelling without accepting mixed aliases.
 	count({"on", "true", true} & object.keys(input)) == 1
 	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
-	crypto.sha256(json.marshal(canonical)) == "a714a39c2ba89dbe48d4a18a6b68181ab13ab96b90f0dbedd50620c5beb95ef4"
+	crypto.sha256(json.marshal(canonical)) == "1e43f1afd9d6b4f5c1cf42d3f30b88fed190a335f2a5bd3b23ac797bbbb5502d"
 }
 
 tailnet_workflow_requested if {
