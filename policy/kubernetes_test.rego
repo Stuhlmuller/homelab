@@ -16,6 +16,82 @@ test_rejects_gateway_attached_non_octelium_external_route if {
 	contains(msg, "must declare homelab.rst.io/access-plane=octelium")
 }
 
+test_allows_private_bazarr_gateway if {
+	violations := deny with input as bazarr_gateway_fixture("bazarr")
+	count(violations) == 0
+}
+
+test_bazarr_gateway_requires_reviewed_parameters if {
+	violations := deny with input as bazarr_gateway_fixture("different-proxy")
+	some msg in violations
+	contains(msg, "must declare homelab.rst.io/access-plane=octelium")
+}
+
+test_allows_bazarr_tailscale_service_without_nodeports if {
+	violations := deny with input as bazarr_proxy_fixture("tailscale", false)
+	count(violations) == 0
+}
+
+test_rejects_bazarr_proxy_with_nodeports_or_other_class if {
+	every service in [{"class": "tailscale", "nodeports": true}, {"class": "other", "nodeports": false}] {
+		violations := deny with input as bazarr_proxy_fixture(service.class, service.nodeports)
+		some msg in violations
+		contains(msg, "standalone Tailscale LoadBalancer without NodePorts")
+	}
+}
+
+test_rejects_bazarr_proxy_without_loadbalancer if {
+	violations := deny with input as {"kind": "EnvoyProxy", "metadata": {"name": "bazarr", "namespace": "media"}}
+	some msg in violations
+	contains(msg, "standalone Tailscale LoadBalancer without NodePorts")
+}
+
+bazarr_gateway_fixture(parameters_name) := {
+	"apiVersion": "gateway.networking.k8s.io/v1",
+	"kind": "Gateway",
+	"metadata": {
+		"name": "bazarr",
+		"namespace": "media",
+		"annotations": {"homelab.rst.io/access-plane": "tailscale"},
+	},
+	"spec": {
+		"gatewayClassName": "envoy-gateway",
+		"infrastructure": {"parametersRef": {
+			"group": "gateway.envoyproxy.io",
+			"kind": "EnvoyProxy",
+			"name": parameters_name,
+		}},
+		"listeners": [{
+			"name": "https",
+			"hostname": "bazarr.stinkyboi.com",
+			"port": 443,
+			"protocol": "HTTPS",
+			"allowedRoutes": {"namespaces": {"from": "Same"}},
+			"tls": {"mode": "Terminate", "certificateRefs": [{"name": "bazarr-gateway-tls"}]},
+		}],
+	},
+}
+
+bazarr_proxy_fixture(load_balancer_class, nodeports) := {
+	"apiVersion": "gateway.envoyproxy.io/v1alpha1",
+	"kind": "EnvoyProxy",
+	"metadata": {"name": "bazarr", "namespace": "media"},
+	"spec": {"provider": {
+		"type": "Kubernetes",
+		"kubernetes": {"envoyService": {
+			"name": "bazarr-tailnet",
+			"type": "LoadBalancer",
+			"loadBalancerClass": load_balancer_class,
+			"allocateLoadBalancerNodePorts": nodeports,
+			"annotations": {
+				"tailscale.com/hostname": "homelab-bazarr",
+				"tailscale.com/proxy-class": "harbor-proxy",
+				"tailscale.com/tags": "tag:homelab-ingress",
+			},
+		}},
+	}},
+}
+
 test_allows_internal_istio_egress_waypoint if {
 	violations := deny with input as internal_waypoint_fixture("ClusterIP", "HBONE")
 	count(violations) == 0
