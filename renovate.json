@@ -64,7 +64,7 @@
       "description": "Helm supplies image.ref at runtime. The template prefix has no literal version.",
       "matchManagers": ["kubernetes"],
       "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/mirror/docker.io/valkey/valkey"],
+      "matchPackageNames": ["harbor.stinkyboi.com/proxy-dockerhub/valkey/valkey"],
       "matchFileNames": ["clusters/homelab/apps/immich/valkey-chart/templates/backup.yaml"],
       "enabled": false
     },

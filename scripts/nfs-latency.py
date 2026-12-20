@@ -1,13 +1,12 @@
-#!/usr/bin/env python3
 """Read-only, path-redacted NFS RPC latency summary from Talos mount counters."""
 
 import argparse
-from collections import defaultdict
-from dataclasses import dataclass
 import re
 import subprocess
 import sys
 import time
+from collections import defaultdict
+from dataclasses import dataclass
 
 
 class TriageError(ValueError):
@@ -23,10 +22,13 @@ class DeviceStats:
 
 COUNTER_COUNT = 9
 NFS_TYPES = {"nfs", "nfs4"}
+MOUNT_PATH_ESCAPE = re.compile(r"\\([0-7]{3})")
 
 
 def _unescape_mount_path(value):
-    return re.sub(r"\\([0-7]{3})", lambda match: chr(int(match.group(1), 8)), value)
+    if "\\" not in value:
+        return value
+    return MOUNT_PATH_ESCAPE.sub(lambda match: chr(int(match.group(1), 8)), value)
 
 
 def parse_mountinfo(text):
@@ -65,7 +67,7 @@ def _parse_device_header(line, line_number):
         return None
     if not source:
         raise TriageError(f"mountstats line {line_number} lacks a device source")
-    return source, _unescape_mount_path(mountpoint), filesystem
+    return _unescape_mount_path(mountpoint), filesystem
 
 
 def parse_mountstats(text, mountinfo):
@@ -83,7 +85,7 @@ def parse_mountstats(text, mountinfo):
             finish()
             header = _parse_device_header(line, line_number)
             current = None if header is None else {
-                "source": header[0], "mountpoint": header[1], "filesystem": header[2],
+                "mountpoint": header[0], "filesystem": header[1],
                 "options": None, "operations": {},
             }
             in_operations = False
@@ -100,7 +102,7 @@ def parse_mountstats(text, mountinfo):
                 raise TriageError(f"mountstats line {line_number} has invalid operation counters")
             operation, raw_counters = stripped.split(":", 1)
             try:
-                counters = tuple(int(value) for value in raw_counters.split())
+                counters = tuple(map(int, raw_counters.split()))
             except ValueError:
                 raise TriageError(f"mountstats line {line_number} has nonnumeric counters") from None
             if not operation or len(counters) not in (8, COUNTER_COUNT):

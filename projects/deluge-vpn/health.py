@@ -18,6 +18,12 @@ import time
 
 
 PATH_MARKS = {"a": 101, "b": 102}
+TRAFFIC_COUNTERS = {
+    f"deluge_vpn_path_{direction}_bytes_total": {
+        path: Path(f"/sys/class/net/vpn-{path}/statistics/{stat}") for path in PATH_MARKS
+    }
+    for direction, stat in (("receive", "rx_bytes"), ("transmit", "tx_bytes"))
+}
 RESOLVERS = (("cloudflare-dns.com", "1.1.1.1"), ("dns.google", "8.8.8.8"))
 PERIOD = 3
 REQUIRED_ROUNDS = 3
@@ -46,9 +52,9 @@ def question_end(message):
     raise ValueError("invalid DNS question")
 
 
-def local_response(query, flags):
+def local_response(query, end, flags):
     identifier, request_flags, *_ = DNS_HEADER.unpack_from(query)
-    return DNS_HEADER.pack(identifier, flags | (request_flags & 0x0110), 1, 0, 0, 0) + query[12:question_end(query)]
+    return DNS_HEADER.pack(identifier, flags | (request_flags & 0x0110), 1, 0, 0, 0) + query[12:end]
 
 
 class MarkedHTTPSConnection(HTTPSConnection):
@@ -89,7 +95,7 @@ class MarkedHTTPSConnection(HTTPSConnection):
                     pass
 
 
-def doh_query(path, resolver, query):
+def doh_query(path, resolver, query, query_end):
     host, address = resolver
     wire_query = b"\0\0" + query[2:]
     connection = MarkedHTTPSConnection(host, address, PATH_MARKS[path])
@@ -109,7 +115,7 @@ def doh_query(path, resolver, query):
             return None
         end = question_end(answer)
         identifier, flags, *_ = DNS_HEADER.unpack_from(answer)
-        if identifier != 0 or not flags & 0x8000 or answer[12:end].lower() != query[12:question_end(query)].lower():
+        if identifier != 0 or not flags & 0x8000 or answer[12:end].lower() != query[12:query_end].lower():
             return None
         return query[:2] + answer[2:]
     except (OSError, HTTPException, ValueError):
@@ -121,7 +127,7 @@ def doh_query(path, resolver, query):
 
 def probe_path(path):
     for resolver in RESOLVERS:
-        answer = doh_query(path, resolver, HEALTH_QUERY)
+        answer = doh_query(path, resolver, HEALTH_QUERY, len(HEALTH_QUERY))
         if answer:
             _, flags, _, answers, *_ = DNS_HEADER.unpack_from(answer)
             if not flags & 0x020F and answers:
@@ -176,6 +182,10 @@ class PathHealth:
                 except subprocess.SubprocessError:
                     logging.warning("could not renew transit for VPN path %s", path)
 
+    def ready(self):
+        with self.lock:
+            return bool(self.fresh_paths())
+
     def snapshot(self):
         with self.lock:
             return self.fresh_paths(), self.transitions.copy()
@@ -197,20 +207,20 @@ class PathHealth:
 
 def resolve(health, query, udp):
     try:
-        question_end(query)
+        end = question_end(query)
         if DNS_HEADER.unpack_from(query)[1] & 0xF800:
             return None
     except ValueError:
         return None
     for path in health.resolver_paths():
         for resolver in RESOLVERS:
-            answer = doh_query(path, resolver, query)
+            answer = doh_query(path, resolver, query, end)
             if answer is None or (DNS_HEADER.unpack_from(answer)[1] & 0x000F) in (2, 5):
                 continue
             if udp and len(answer) > 512:
-                return local_response(query, 0x8280)
+                return local_response(query, end, 0x8280)
             return answer
-    return local_response(query, 0x8082)
+    return local_response(query, end, 0x8082)
 
 
 class UDPHandler(socketserver.BaseRequestHandler):
@@ -280,14 +290,14 @@ def metrics(healthy, transitions):
         "deluge_vpn_path_healthy": ("gauge", {path: int(path in healthy) for path in PATH_MARKS}),
         "deluge_vpn_path_transitions_total": ("counter", transitions),
     }
-    for direction, stat in (("receive", "rx_bytes"), ("transmit", "tx_bytes")):
+    for family, paths in TRAFFIC_COUNTERS.items():
         values = {}
-        for path in PATH_MARKS:
+        for path, file in paths.items():
             try:
-                values[path] = int(Path(f"/sys/class/net/vpn-{path}/statistics/{stat}").read_text())
+                values[path] = int(file.read_text())
             except (OSError, ValueError):
                 continue
-        families[f"deluge_vpn_path_{direction}_bytes_total"] = ("counter", values)
+        families[family] = ("counter", values)
     lines = []
     for family, (kind, values) in families.items():
         lines.append(f"# TYPE {family} {kind}")
@@ -301,14 +311,14 @@ class HealthHandler(BaseHTTPRequestHandler):
         super().__init__(*args)
 
     def do_GET(self):
-        healthy, transitions = self.health.snapshot()
         if self.path == "/metrics":
+            healthy, transitions = self.health.snapshot()
             self.send_response(200)
             self.send_header("Content-Type", "text/plain; version=0.0.4")
             self.end_headers()
             self.wfile.write(metrics(healthy, transitions).encode())
         elif self.path == "/":
-            self.send_response(200 if healthy else 503)
+            self.send_response(200 if self.health.ready() else 503)
             self.end_headers()
         else:
             self.send_error(404)

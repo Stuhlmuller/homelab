@@ -67,7 +67,7 @@ mkdir "$immich_graph"
 kubectl kustomize clusters/homelab/apps/immich/valkey-backup >"$immich_graph/component.yaml"
 helm template immich-valkey clusters/homelab/apps/immich/valkey-chart --namespace immich \
   --set backup.enabled=true \
-  --set-string "image.ref=harbor.stinkyboi.com/mirror/docker.io/valkey/valkey:9@sha256:$(printf '%064d' 0)" \
+  --set-string "image.ref=harbor.stinkyboi.com/proxy-dockerhub/valkey/valkey:9@sha256:$(printf '%064d' 0)" \
   >"$immich_graph/backup.yaml"
 test -s "$immich_graph/backup.yaml"
 checkov --config-file .checkov.yaml --framework kubernetes --directory "$immich_graph"

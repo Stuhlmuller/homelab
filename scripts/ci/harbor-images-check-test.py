@@ -217,6 +217,8 @@ with tempfile.TemporaryDirectory() as directory:
     check.ROOT = original_root
 
 digest = "sha256:" + "a" * 64
+for project, upstream in (("proxy-dockerhub", "docker.io"), ("proxy-ghcr", "ghcr.io"), ("proxy-quay", "quay.io")):
+    assert check.catalog_reference(f"harbor.stinkyboi.com/{project}/org/image:v1@{digest}") == f"{upstream}/org/image@{digest}"
 assert check.proxy_digest("harbor.stinkyboi.com/proxy-dockerhub/library/busybox:1.38@" + digest) == digest
 assert check.proxy_digest("harbor.stinkyboi.com/proxy-ghcr/org/racing/image@" + digest) == digest
 assert check.proxy_digest("harbor.stinkyboi.com/proxy-quay/prometheus/prometheus@" + digest) == digest

@@ -16,6 +16,8 @@ GHCR cache. External Secrets materializes the pull-only credential in
 
 Use the setup wizard to authenticate the homelab Plex owner and select the
 QNAP Plex server. Use its LAN address and port 32400 for the server connection.
+The egress policy also permits that NAS's Tailscale hostname on TCP 32400.
+Using that hostname requires tailnet DNS resolution and routing from the pod.
 Add Sonarr and Radarr after their Deployments are active. Use the corresponding
 Kubernetes Service address and the API key from that application. The paused
 Deployments remain paused during Seerr setup. Enter credentials in Seerr over
@@ -42,10 +44,17 @@ snapshot and settings have been archived.
 ## State and recovery
 
 One replica keeps `/app/config` on a retained local volume on `zimaboard-0`.
-A nightly job at 06:15 Pacific checks an online SQLite snapshot and archives it
-with `settings.json` on a dedicated retained NFS claim. Archives older than
-14 days are pruned after a successful backup. Settings include account and
-integration secrets. Limit archive access to authorized operators.
+A nightly job at 06:15 Pacific validates `settings.json` and checks an online
+SQLite snapshot before publishing them together on a dedicated retained NFS
+claim. Invalid settings or a failed database check leave existing backups
+intact. Archives older than 14 days are pruned after a successful publication.
+Settings include account and integration secrets. Limit archive access to
+authorized operators.
+
+`SeerrBackupOverdue` fires when the active schedule goes more than 27 hours
+without a successful backup, including a new schedule that never ran. Inspect
+the CronJob's last success, recent Jobs, and backup claim. A missed schedule
+can leave no Job to inspect.
 
 Rehearse restores against a scratch volume before relying on the backup. Stop
 the workload through its reviewed GitOps configuration before an actual

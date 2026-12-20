@@ -370,7 +370,13 @@ class HarborPublicationGates(unittest.TestCase):
                     expected = [f"harbor.stinkyboi.com/{project}/" + name + "@" + digest
                                 for name, digest in FIXTURE["published_digests"].items()]
                     assert sign["args"][-len(expected):] == expected
-                    assert not pod["automountServiceAccountToken"]
+                    labels = job["spec"]["template"]["metadata"]["labels"]
+                    assert labels["app.kubernetes.io/name"] == "harbor-image-signer"
+                    assert labels["istio.io/dataplane-mode"] == "ambient"
+                    assert pod["serviceAccountName"] == "harbor-image-signer"
+                    assert pod["automountServiceAccountToken"] is False
+                    assert pod["hostAliases"] == [{"ip": "10.96.0.50", "hostnames": ["harbor.stinkyboi.com"]}]
+                    assert not pod.get("hostNetwork", False)
                     assert job["spec"]["backoffLimit"] == 0
                     assert job["spec"]["activeDeadlineSeconds"] == 300
                     assert job["spec"]["ttlSecondsAfterFinished"] == 600

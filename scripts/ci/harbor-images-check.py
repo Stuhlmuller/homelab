@@ -87,7 +87,11 @@ def normalize(image):
 
 
 def catalog_reference(image):
-    """Compare a Harbor mirror ref with its reviewed upstream provenance."""
+    """Compare replicated and cached images against the same upstream reference."""
+    if proxy_digest(image):
+        _, project, path = image.split("/", 2)
+        registry = {"proxy-dockerhub": "docker.io", "proxy-ghcr": "ghcr.io", "proxy-quay": "quay.io"}
+        return normalize(f"{registry[project]}/{path}")
     return normalize(image.removeprefix("harbor.stinkyboi.com/mirror/"))
 
 

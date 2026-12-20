@@ -63,6 +63,10 @@ spec:
         - 10.1.0.2/32
       toPorts:
         - ports: [{port: "32400", protocol: TCP}]
+    - toFQDNs:
+        - matchName: nas34c12b.tail67beb.ts.net
+      toPorts:
+        - ports: [{port: "32400", protocol: TCP}]
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: media

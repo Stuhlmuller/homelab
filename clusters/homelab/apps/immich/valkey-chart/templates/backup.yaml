@@ -1,8 +1,8 @@
 # {{- if .Values.backup.enabled }}
-# {{- $prefix := "harbor.stinkyboi.com/mirror/docker.io/valkey/valkey:" }}
+# {{- $prefix := "harbor.stinkyboi.com/proxy-dockerhub/valkey/valkey:" }}
 # {{- $ref := required "image.ref must be supplied for Valkey backup" .Values.image.ref }}
 # {{- if not (and (hasPrefix $prefix $ref) (regexMatch "^9([.][0-9]+)*@sha256:[a-f0-9]{64}$" (trimPrefix $prefix $ref))) }}
-# {{- fail "expected the digest-pinned Valkey 9 Harbor mirror image" }}
+# {{- fail "expected the digest-pinned Valkey 9 Harbor proxy image" }}
 # {{- end }}
 apiVersion: batch/v1
 kind: CronJob
@@ -49,9 +49,11 @@ spec:
             runAsNonRoot: true
             seccompProfile:
               type: RuntimeDefault
+          imagePullSecrets:
+            - name: harbor-proxy-dockerhub-pull
           containers:
             - name: backup
-              image: 'harbor.stinkyboi.com/mirror/docker.io/valkey/valkey:{{ first (splitList "@" (trimPrefix $prefix $ref)) }}@sha256:{{ last (splitList "@sha256:" $ref) }}'
+              image: 'harbor.stinkyboi.com/proxy-dockerhub/valkey/valkey:{{ first (splitList "@" (trimPrefix $prefix $ref)) }}@sha256:{{ last (splitList "@sha256:" $ref) }}'
               imagePullPolicy: Always
               command: [/bin/sh, /scripts/backup.sh]
               resources:

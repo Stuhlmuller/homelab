@@ -84,3 +84,29 @@ spec:
               No newer successful run of its owning CronJob has been proven after
               the observed failure. Investigate the Job; preserve failure evidence.
             runbook_url: https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/prometheus/README.md#job-failure-recovery
+        - alert: SeerrBackupOverdue
+          expr: |
+            (
+              time() - (
+                max by (namespace, cronjob) (
+                  kube_cronjob_status_last_successful_time{job="kube-state-metrics",namespace="media",cronjob="seerr-backup"}
+                    > 0 <= time()
+                )
+                or on (namespace, cronjob)
+                max by (namespace, cronjob) (
+                  kube_cronjob_created{job="kube-state-metrics",namespace="media",cronjob="seerr-backup"} > 0
+                )
+              ) > 27 * 60 * 60
+            )
+            and on (namespace, cronjob)
+              max by (namespace, cronjob) (
+                kube_cronjob_spec_suspend{job="kube-state-metrics",namespace="media",cronjob="seerr-backup"}
+              ) == 0
+          labels:
+            severity: warning
+          annotations:
+            summary: Seerr has no recent successful backup.
+            description: >-
+              The active media/seerr-backup CronJob has gone more than 27 hours
+              without a successful run. Check its schedule, Jobs and backup volume.
+            runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/runbooks/seerr.md#state-and-recovery

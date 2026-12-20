@@ -23,18 +23,20 @@ class MergeTests(unittest.TestCase):
                                             "-c", "user.name=Fixture", "-c", "user.email=fixture@example.test",
                                             *args], cwd=root, stderr=subprocess.PIPE, text=True).strip()
 
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        git("init", "-q")
+        path.write_text(ancestor)
+        git("add", "--", name)
+        git("commit", "-qm", "test: fork")
+
         def commit(contents):
-            path = root / name
-            path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(contents)
-            git("add", "--", name)
-            git("commit", "-qm", "test: fixture")
+            git("commit", "-qam", "test: fixture")
             return git("rev-parse", "HEAD")
 
-        git("init", "-q")
-        fork = commit(ancestor)
         head = commit(ours)
-        git("checkout", "-q", "-b", "target", fork)
+        git("checkout", "-q", "-b", "target", "HEAD^")
         base = commit(theirs)
         return root, head, base, git
 

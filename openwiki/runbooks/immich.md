@@ -251,3 +251,9 @@ A healthy HTTP response confirms connectivity. First sign-in and a
 round-trip of a disposable image confirm the user path. Revert the reviewed
 application or route to stop serving it, preserving the data claims. A Git
 revert cannot undo PostgreSQL migrations or restore deleted media.
+
+## Runtime image pulls
+
+Workload Pods use the namespace’s `harbor-proxy-dockerhub-pull` or
+`harbor-proxy-ghcr-pull` reader for each pinned image. Verify the matching
+ExternalSecret is Ready before rolling out a replacement Pod.

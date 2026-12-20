@@ -1,12 +1,12 @@
-#!/usr/bin/env python3
 """Read-only, revision-bound Argo CD and Deployment evidence; no functional acceptance."""
 
 import argparse
-from datetime import datetime, timezone
 import json
 import re
 import subprocess
 import time
+from collections import Counter
+from datetime import UTC, datetime
 
 REPOSITORIES = {"https://github.com/Stuhlmuller/homelab", "https://github.com/Stuhlmuller/homelab.git"}
 NAME = re.compile(r"[a-z0-9](?:[-a-z0-9.]{0,251}[a-z0-9])?\Z")
@@ -196,11 +196,13 @@ def deployment(read, namespace, name):
 
 
 def tracked_deployments(app, targets):
-    for namespace, target in targets:
-        require(sum(resource.get("group") == "apps" and resource.get("kind") == "Deployment"
-                    and resource.get("namespace") == namespace and resource.get("name") == target
-                    and resource.get("status") == "Synced" for resource in app["status"]["resources"]) == 1,
-                "deployment_not_tracked")
+    synced = Counter(
+        (resource.get("namespace"), resource.get("name"))
+        for resource in app["status"]["resources"]
+        if resource.get("group") == "apps" and resource.get("kind") == "Deployment"
+        and resource.get("status") == "Synced"
+    )
+    require(all(synced[namespace, name] == 1 for namespace, name in targets), "deployment_not_tracked")
 
 
 def verify(name, expected, deployments, read, oci_digests=None):
@@ -220,7 +222,7 @@ def verify(name, expected, deployments, read, oci_digests=None):
     tracked_deployments(after, targets)
     require(after["spec"] == app["spec"] and after_receipt["uid"] == app_receipt["uid"], "application_changed")
     return {"schema_version": 1, "controller_verified": True, "functional_acceptance": False,
-            "observed_at": datetime.now(timezone.utc).isoformat(), "expected_sha": expected,
+            "observed_at": datetime.now(UTC).isoformat(), "expected_sha": expected,
             "application": after_receipt, "deployments": proofs}
 
 
