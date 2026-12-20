@@ -33,11 +33,13 @@ class PathHealthTest(unittest.TestCase):
         self.update(True, False, 3)
         self.assertEqual(self.commands, [("select", "a", "b"), ("select", "b"), ("select",), ("select", "a")])
         self.assertEqual(self.status.snapshot(), (("a",), {"a": 3, "b": 2}))
+        self.assertTrue(self.status.ready())
 
     def test_stale_health_is_unready_and_does_not_resolve(self):
         self.update(True, True, 3)
         self.now += health.STALE_AFTER
         self.assertEqual(self.status.snapshot(), ((), {"a": 1, "b": 1}))
+        self.assertFalse(self.status.ready())
         self.assertEqual(self.status.resolver_paths(), ())
 
     def test_only_unreachable_transit_is_renewed(self):
@@ -51,8 +53,9 @@ class ResolverTest(unittest.TestCase):
     @patch.object(health, "doh_query")
     def test_no_upstream_when_both_paths_down(self, upstream):
         status = health.PathHealth()
-        answer = health.resolve(status, self.query, udp=True)
+        answer = health.resolve(status, self.query + b"extra", udp=True)
         self.assertEqual(health.DNS_HEADER.unpack_from(answer), (0x1942, 0x8182, 1, 0, 0, 0))
+        self.assertEqual(answer[12:], self.query[12:])
         upstream.assert_not_called()
 
     @patch.object(health, "doh_query")
