@@ -4,13 +4,13 @@
 import hashlib
 import json
 import os
-from pathlib import Path
 import shlex
 import shutil
 import subprocess
 import tempfile
 import unittest
-
+from functools import cache
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 BACKUP = '20260102T030405Z'
@@ -20,8 +20,8 @@ DATABASES = ('sonarr-main', 'sonarr-log', 'radarr-main', 'radarr-log', 'prowlarr
 FILES = ('globals.sql', *(f'{database}.dump' for database in DATABASES))
 
 
-def run(*args, env=None, **kwargs):
-    return subprocess.run(args, env=env, capture_output=True, text=True, timeout=75, **kwargs)
+def run(*args, env=None, check=False, **kwargs):
+    return subprocess.run(args, env=env, capture_output=True, text=True, timeout=75, check=check, **kwargs)
 
 
 def postgres_14_directory():
@@ -32,7 +32,9 @@ def postgres_14_directory():
     raise AssertionError('PostgreSQL 14 server tools are required by the recovery fixture')
 
 
+@cache
 def render_app(name):
+    """Share read-only overlay renders across the source and restore cases."""
     overlay = ROOT / 'clusters/homelab/apps' / name
     rendered = subprocess.check_output(['kubectl', 'kustomize', str(overlay)], timeout=20)
     return json.loads(subprocess.check_output(['yq', 'ea', '-o=json', '[.]', '-'], input=rendered, timeout=15))
