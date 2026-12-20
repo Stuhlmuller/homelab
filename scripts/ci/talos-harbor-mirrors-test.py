@@ -563,16 +563,16 @@ class RolloutTest(unittest.TestCase):
 
     def test_bootstrap_daemonset_inventory_rejects_absent_malformed_retired_and_duplicate_lists(self):
         selectors = rollout.BOOTSTRAP_DAEMONSET_INVENTORIES["kube-system"]
-        complete = bootstrap_list([bootstrap_workload("kube-system", name) for name in selectors])
-        self.assertEqual(len(rollout.bootstrap_daemonset_images(json.loads(complete), "kube-system", selectors)), 3)
+        complete = json.loads(bootstrap_list([bootstrap_workload("kube-system", name) for name in selectors]))
+        self.assertEqual(len(rollout.bootstrap_daemonset_images(complete, "kube-system", selectors)), 3)
         for result, error in (
             ({"apiVersion": "v1", "kind": "List", "items": []}, "Incomplete Harbor bootstrap workload"),
-            ({"apiVersion": "v1", "kind": "List", "items": json.loads(complete)["items"] +
+            ({"apiVersion": "v1", "kind": "List", "items": complete["items"] +
              [bootstrap_workload("kube-system", "daemonset/cilium")]}, "Incomplete Harbor bootstrap workload"),
-            ({"apiVersion": "v1", "kind": "List", "items": json.loads(complete)["items"] +
+            ({"apiVersion": "v1", "kind": "List", "items": complete["items"] +
              [bootstrap_workload("kube-system", "daemonset/kube-flannel")]}, "Retired Harbor bootstrap workloads"),
             ({"apiVersion": "v1", "kind": "List", "items": "malformed"}, "Incomplete Harbor bootstrap workload"),
-            ({"apiVersion": "apps/v1", "kind": "List", "items": json.loads(complete)["items"]},
+            ({"apiVersion": "apps/v1", "kind": "List", "items": complete["items"]},
              "Incomplete Harbor bootstrap workload"),
         ):
             with self.subTest(result=result):
@@ -1212,9 +1212,10 @@ class RolloutTest(unittest.TestCase):
                         headers = Path(command[command.index("--header") + 1].removeprefix("@"))
                         self.assertEqual(headers.stat().st_mode & 0o777, 0o600)
                         self.assertEqual(headers.parent.stat().st_mode & 0o777, 0o700)
-                        self.assertIn("Authorization: Bearer test.anonymous-token\n", headers.read_text())
-                        self.assertIn("application/vnd.oci.image.index.v1+json", headers.read_text())
-                        self.assertIn("application/vnd.docker.distribution.manifest.list.v2+json", headers.read_text())
+                        header_text = headers.read_text()
+                        self.assertIn("Authorization: Bearer test.anonymous-token\n", header_text)
+                        self.assertIn("application/vnd.oci.image.index.v1+json", header_text)
+                        self.assertIn("application/vnd.docker.distribution.manifest.list.v2+json", header_text)
                         self.assertIn(command[-1], (f"https://harbor.stinkyboi.com/v2/mirror/docker.io/library/alpine/manifests/{DIGEST}",
                                                    "https://harbor.stinkyboi.com/v2/mirror/docker.io/library/alpine/manifests/3.22"))
                         self.assertTrue(binary)

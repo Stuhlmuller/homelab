@@ -6,11 +6,9 @@ import hashlib
 import json
 import os
 import re
-import shutil
 import stat
 import subprocess
 import sys
-import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -93,6 +91,9 @@ def sync_directory(path):
 
 
 def backup(destination, talosconfig, talosctl):
+    import shutil
+    import tempfile
+
     talosctl = Path(talosctl)
     if not talosctl.is_absolute():
         raise ValueError("talosctl must be an absolute executable path")

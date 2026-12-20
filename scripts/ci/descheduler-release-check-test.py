@@ -16,6 +16,7 @@ from unittest.mock import patch
 SPEC = importlib.util.spec_from_file_location("release", Path(__file__).with_name("descheduler-release-check.py"))
 release = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(release)
+DATAPLANE = runpy.run_path(str(Path(__file__).with_name("octelium-dataplane-plan-check.py")))
 NOW = datetime.now(timezone.utc)
 STAMP = NOW.isoformat()
 MIB = 1024 ** 2
@@ -51,10 +52,15 @@ def fixture():
     return nodes, leases, pods, [], [], summaries
 
 
+def job_template():
+    template = pod("template")
+    template["spec"].pop("nodeName")
+    return template
+
+
 def cron_fixture():
     data = fixture()
-    template = copy.deepcopy(pod("template"))
-    template["spec"].pop("nodeName")
+    template = job_template()
     data[3].append({"metadata": {"name": "backup", "namespace": "fixture", "uid": "cron"},
                     "spec": {"concurrencyPolicy": "Forbid", "jobTemplate": {"spec": {"template": template}}}})
     return data
@@ -121,11 +127,11 @@ class Activation(unittest.TestCase):
                 release.chart_inputs(invalid)
 
     def test_dataplane_saved_plan_requires_headroom_for_new_workers(self):
-        gate = runpy.run_path(str(Path(__file__).with_name("octelium-dataplane-plan-check.py")))
+        gate = DATAPLANE
         label = gate["LABEL"]
         nodes, _, pods, _, _, summaries = fixture()
         worker = next(node for node in nodes if node["metadata"]["name"] == "zimaboard-2")
-        template = copy.deepcopy(pods[0])
+        template = pods[0]
         template["spec"].pop("nodeName")
         template["spec"]["hostNetwork"] = True
         template["spec"]["initContainers"] = [{"name": "node-init"}]
@@ -142,7 +148,7 @@ class Activation(unittest.TestCase):
         self.assertEqual(gate["additions"](plan), [])
 
     def test_dataplane_first_install_uses_pinned_gateway_budget(self):
-        gate = runpy.run_path(str(Path(__file__).with_name("octelium-dataplane-plan-check.py")))
+        gate = DATAPLANE
         template = gate["gateway_template"](None)
         live = {"spec": {"template": {"spec": {"containers": []}}}}
         self.assertIs(gate["gateway_template"](live), live["spec"]["template"])
@@ -292,7 +298,7 @@ class Activation(unittest.TestCase):
 
     def test_ordinary_active_job_during_enrollment_still_counts_separately(self):
         data = exclusive_fixture()
-        old = cron_fixture()[3][0]["spec"]["jobTemplate"]["spec"]
+        old = {"template": job_template()}
         data[4].append({"metadata": {"uid": "running", "namespace": "fixture", "ownerReferences": [
             {"kind": "CronJob", "uid": "cron", "controller": True}]}, "spec": old})
         data[5]["zimaboard-0"]["node"]["memory"]["availableBytes"] = 512 * MIB
@@ -303,7 +309,7 @@ class Activation(unittest.TestCase):
         data = exclusive_fixture()
         for cron in data[3]:
             meta = cron["metadata"]
-            spec = copy.deepcopy(cron["spec"]["jobTemplate"]["spec"])
+            spec = cron["spec"]["jobTemplate"]["spec"]
             uid = "job-" + meta["uid"]
             data[4].append({"metadata": {"uid": uid, "namespace": meta["namespace"], "ownerReferences": [
                 {"kind": "CronJob", "uid": meta["uid"], "controller": True}]}, "spec": spec})
@@ -324,6 +330,8 @@ class Activation(unittest.TestCase):
             lambda d: d[0][0]["status"]["conditions"][0].update(status="Unknown"),
             lambda d: d[0][0]["status"]["conditions"][1].update(status="True"),
             lambda d: d[0][0]["spec"].update(unschedulable=True),
+            lambda d: d[1].append(d[1][0]),
+            lambda d: d[1].pop(),
             lambda d: d[1][0]["metadata"]["ownerReferences"][0].update(uid="old-node"),
             lambda d: d[1][0]["spec"].update(renewTime=(NOW - timedelta(seconds=91)).isoformat()),
             lambda d: d[1][0]["spec"].update(renewTime=(NOW + timedelta(seconds=1)).isoformat()),
@@ -335,6 +343,17 @@ class Activation(unittest.TestCase):
                 change(data)
                 with self.assertRaises(ValueError):
                     self.check(data)
+
+    def test_measurements_require_exact_unique_pod_reference(self):
+        for drift in ({"name": "other"}, {"namespace": "other"}, {"uid": "other"}, {"extra": "field"}, {}):
+            data = fixture()
+            rows = data[5]["acer"]["pods"]
+            if drift:
+                rows[0]["podRef"].update(drift)
+            else:
+                rows.append(rows[0])
+            with self.subTest(drift=drift), self.assertRaisesRegex(ValueError, "missing_pod_measurement"):
+                self.check(data)
 
     def test_unsettled_placements_and_unknown_demand_fail(self):
         changes = [
@@ -367,8 +386,12 @@ class Activation(unittest.TestCase):
         self.check(data)
 
     def test_only_qualified_pods_can_move(self):
-        p = fixture()[2][0]
-        p["metadata"]["ownerReferences"][0]["uid"] = "single"
+        def movable():
+            item = pod("one", owner="single")
+            item["metadata"]["labels"] = {release.POLICY["PORTABLE_LABEL"]: "portable"}
+            return item
+
+        p = movable()
         self.assertTrue(release.candidate(p, set()))
         for change in (
             lambda p: p["metadata"].update(ownerReferences=[]),
@@ -380,7 +403,7 @@ class Activation(unittest.TestCase):
             lambda p: p["spec"].update(volumes=[{"emptyDir": {}}]),
             lambda p: p["spec"].update(volumes=[{"hostPath": {"path": "/data"}}]),
         ):
-            unsafe = copy.deepcopy(p)
+            unsafe = movable()
             change(unsafe)
             with self.assertRaisesRegex(ValueError, "portable"):
                 release.candidate(unsafe, set())

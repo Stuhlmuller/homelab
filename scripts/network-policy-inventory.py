@@ -593,7 +593,7 @@ def audit(pod_items, policy_items, render_items, review_path=None, namespaces=()
             _, peer_findings = peer_target_selectors(key[0], rule)
             rules.append({
                 "rule": rule,
-                "wildcards": sorted(set(base_findings) | set(peer_findings)),
+                "wildcards": sorted(set(base_findings).union(peer_findings)),
             })
         egress_mode = "not-applicable"
         if "Egress" in policy["policyTypes"]:

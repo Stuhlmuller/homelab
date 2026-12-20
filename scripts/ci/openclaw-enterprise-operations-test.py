@@ -21,6 +21,7 @@ UPLOAD = ROOT / 'scripts/ci/openclaw-enterprise-upload.py'
 DOWNLOAD = ROOT / 'scripts/ci/openclaw-enterprise-download.py'
 DISCORD_BUILDER = ROOT / 'scripts/openclaw-discord-offline-cache.py'
 DISCORD_PUBLICATION = ROOT / 'scripts/ci/openclaw-discord-cache-publication.py'
+SCRIPT_SOURCE = SCRIPT.read_text()
 ENTERPRISE_SCRIPT = ROOT / 'scripts/ci/openclaw-enterprise-stage.sh'
 WORKER = ROOT / 'clusters/homelab/apps/openclaw/retirement/inventory-worker.sh'
 
@@ -298,7 +299,7 @@ output.write_text('verified')
 
     def test_private_directory_clears_inherited_setgid(self):
         command = "umask 077; mkdir -p /private/legacy; chmod 700 /private/legacy; chmod g-s /private/legacy"
-        self.assertIn(command, SCRIPT.read_text())
+        self.assertIn(command, SCRIPT_SOURCE)
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'legacy'
             path.mkdir(mode=0o700)
@@ -308,7 +309,7 @@ output.write_text('verified')
             self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o700)
 
     def test_reader_uses_the_reviewed_retirement_source(self):
-        script = SCRIPT.read_text()
+        script = SCRIPT_SOURCE
         self.assertIn('sha256sum clusters/homelab/apps/openclaw/retirement/retirement.py', script)
         self.assertIn('"${reader[@]}" sha256sum /etc/openclaw-retirement/retirement.py', script)
 
@@ -347,7 +348,7 @@ refresh_status "$3"
                 self.assertEqual(result.returncode == 0, expected == 0, result.stderr)
 
     def test_prepare_restore_requires_archived_volume_and_root_identity(self):
-        script = SCRIPT.read_text()
+        script = SCRIPT_SOURCE
         prepare = script.split('  verify|prepare-restore|resume-restore)\n    phase=verification', 1)[1]
         preflight = 'validate_archive_identity "$work/receipt.json" "$recheck"'
         self.assertLess(prepare.index(preflight),
@@ -385,7 +386,7 @@ validate_archive_identity "$2" "$3"
                 self.assertEqual(result.returncode == 0, succeeds, result.stderr)
 
     def test_versioned_restore_uses_bounded_range_helper(self):
-        script = SCRIPT.read_text()
+        script = SCRIPT_SOURCE
         self.assertIn('python3 scripts/ci/openclaw-enterprise-download.py', script)
         self.assertIn('restore_version "$prefix/legacy.tar.gz"', script)
         self.assertIn('restore_version "$prefix/receipt.json"', script)
@@ -580,7 +581,7 @@ os.execv(sys.executable, [sys.executable, '-c', command[2], operation, *mapped])
                                     capture_output=True, text=True, timeout=5)
             self.assertEqual(result.returncode, 2)
             self.assertFalse(phase.exists())
-            script = SCRIPT.read_text()
+            script = SCRIPT_SOURCE
             self.assertIn('phase=publication-lookup\n    lookup_baseline_versions', script)
             self.assertIn('list-object-versions --no-paginate --bucket "$bucket" --prefix "$baseline_key"', script)
             self.assertIn('list-object-versions --no-paginate --bucket "$bucket" --prefix "$final_key"', script)
@@ -616,7 +617,7 @@ false
             self.assertEqual(phase.read_text(), 'preflight\n')
 
     def test_network_preflight_phases_mask_private_runner_output(self):
-        source = SCRIPT.read_text()
+        source = SCRIPT_SOURCE
         block = source.split('if [[ "$stage" == network-preflight ]]; then\n', 1)[1].split(
             '\nfi\n', 1)[0]
         boundaries = (
@@ -637,7 +638,7 @@ false
                         block.index('phase=network-postcheck'))
 
     def test_versioned_restore_maps_only_fixed_public_failure_categories(self):
-        source = SCRIPT.read_text()
+        source = SCRIPT_SOURCE
         function = 'restore_version() {\n' + source.split('restore_version() {\n', 1)[1].split('\n}\n', 1)[0] + '\n}\n'
         shell = '''set -euo pipefail
 phase="$TEST_BASE"
@@ -667,7 +668,7 @@ exit "$result"
                 self.assertEqual(result.stderr, '')
 
     def test_archive_publication_reports_exact_fixed_pre_upload_phase(self):
-        source = SCRIPT.read_text()
+        source = SCRIPT_SOURCE
         block = ("    phase='baseline-s3-read'\n" + source.split(
             "    phase='baseline-s3-read'\n", 1)[1].split(
             '    phase=publication-upload\n', 1)[0] + '    fi\n')
@@ -735,7 +736,7 @@ require_absent_object() { [[ "$TEST_FAIL" != publication-destination-absence ]];
                                  failed if failed != 'none' else categories[-1])
 
     def test_archive_publication_reports_exact_fixed_post_upload_phase(self):
-        source = SCRIPT.read_text()
+        source = SCRIPT_SOURCE
         block = ('    phase=publication-archive-head\n' + source.split(
             '    phase=publication-archive-head\n', 1)[1].split(
                 '    phase=verification\n', 1)[0])
@@ -828,7 +829,7 @@ printf '%s\\n' "$phase"
                 self.assertEqual(result.stderr, '')
 
     def test_private_workflow_runs_only_fixed_stages_from_current_main(self):
-        script = SCRIPT.read_text()
+        script = SCRIPT_SOURCE
         preflight = script.split('if [[ "$stage" == network-preflight ]]; then\n', 1)[1].split('\nfi\n\nbucket=', 1)[0]
         self.assertIn('exec unshare --user --map-current-user --net -- python3 -', preflight)
         self.assertIn('openclaw-retirement-status.py', preflight)
@@ -865,7 +866,7 @@ printf '%s\\n' "$phase"
         self.assertIn('refresh_status inventory', script)
 
     def test_detached_verify_worker_records_completion(self):
-        source = SCRIPT.read_text()
+        source = SCRIPT_SOURCE
         helper = 'verify_restored_archive() {' + source.split('verify_restored_archive() {', 1)[1].split('\n}\n\ncase "$stage" in', 1)[0] + '\n}'
         commands = (
             'python3 /etc/openclaw-retirement/retirement.py verify-archive \\\n'

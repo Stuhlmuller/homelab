@@ -151,7 +151,7 @@ def prune(directory, policy, now):
     """Validate every candidate before deleting any; preserve unknown/interrupted data."""
     valid = []
     for path in completed_directories(directory):
-        if path.is_symlink() or set(p.name for p in path.iterdir()) != {backup.SNAPSHOT, backup.MANIFEST}:
+        if path.is_symlink() or {p.name for p in path.iterdir()} != {backup.SNAPSHOT, backup.MANIFEST}:
             raise ValueError("retention stopped: scheduled copy has unexpected entries")
         record = backup.verify(path)
         valid.append((created_at(record, now), path))

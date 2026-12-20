@@ -18,6 +18,9 @@ module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 
 
+MEDIA_PROFILE = (ROOT / "clusters/homelab/talos/patches/media-postgres-seccomp.yaml").read_text()
+
+
 class ProfileTests(unittest.TestCase):
     def setUp(self):
         self.wanted = {"name": module.NAME, "value": {"defaultAction": "SCMP_ACT_ERRNO"}}
@@ -60,8 +63,7 @@ class ProfileTests(unittest.TestCase):
 
     def test_capture_compares_all_active_and_persistent_documents(self):
         current = [*self.before, {"apiVersion": "v1alpha1", "kind": "UserVolumeConfig", "name": "retained"}]
-        other = copy.deepcopy(current)
-        other[1]["name"] = "staged-change"
+        other = [*self.before, dict(current[1], name="staged-change")]
         with self.assertRaisesRegex(RuntimeError, "configurations differ"):
             self.capture([self.capture_resource(config=current),
                           self.capture_resource("persistent", config=other)])
@@ -71,12 +73,9 @@ class ProfileTests(unittest.TestCase):
         variants = [[active, active], [self.capture_resource("maintenance")],
                     [self.capture_resource("persistent")]]
         for field, value in (("namespace", "runtime"), ("type", "Other"), ("phase", "tearingDown")):
-            bad = copy.deepcopy(active)
-            bad["metadata"][field] = value
+            bad = dict(active, metadata={**active["metadata"], field: value})
             variants.append([bad])
-        bad = copy.deepcopy(active)
-        bad["spec"] = {}
-        variants.append([bad])
+        variants.append([dict(active, spec={})])
         for resources in variants:
             with self.subTest(resources=resources):
                 with self.assertRaises(RuntimeError):
@@ -146,7 +145,7 @@ class ProfileTests(unittest.TestCase):
                 run.assert_not_called()
 
     def test_media_preview_validates_reviewed_nodes_without_applying(self):
-        declaration = json.loads((ROOT / "clusters/homelab/talos/patches/media-postgres-seccomp.yaml").read_text())
+        declaration = json.loads(MEDIA_PROFILE)
         for node in ("10.1.0.199", "10.1.0.200", "10.1.0.201", "10.1.0.202"):
             with self.subTest(node=node):
                 args = argparse.Namespace(execute=False, rollback=False, profile="media-postgres",
@@ -167,7 +166,7 @@ class ProfileTests(unittest.TestCase):
         args = argparse.Namespace(execute=True, expected_sha="a" * 40, rollback=False,
                                   profile="media-postgres", node="10.1.0.200",
                                   talosconfig=Path("/private/fixture"))
-        declaration = json.loads((ROOT / "clusters/homelab/talos/patches/media-postgres-seccomp.yaml").read_text())
+        declaration = json.loads(MEDIA_PROFILE)
         wanted = declaration["machine"]["seccompProfiles"][0]
         after = module.profiles(self.before, wanted, False)
         with patch.object(module.operator, "run", return_value="Talos v1.11.3") as run, \
@@ -192,7 +191,7 @@ class ProfileTests(unittest.TestCase):
         args = argparse.Namespace(execute=True, expected_sha="a" * 40, rollback=False,
                                   profile="media-postgres", node="10.1.0.199",
                                   talosconfig=Path("/private/fixture"))
-        declaration = json.loads((ROOT / "clusters/homelab/talos/patches/media-postgres-seccomp.yaml").read_text())
+        declaration = json.loads(MEDIA_PROFILE)
         wanted = declaration["machine"]["seccompProfiles"][0]
         before = copy.deepcopy(self.before)
         before[0]["machine"]["type"] = "controlplane"
@@ -223,7 +222,7 @@ class ProfileTests(unittest.TestCase):
         args = argparse.Namespace(execute=True, expected_sha="a" * 40, rollback=False,
                                   profile="media-postgres", node="10.1.0.202",
                                   talosconfig=Path("/private/fixture"))
-        declaration = json.loads((ROOT / "clusters/homelab/talos/patches/media-postgres-seccomp.yaml").read_text())
+        declaration = json.loads(MEDIA_PROFILE)
         wanted = declaration["machine"]["seccompProfiles"][0]
         after = module.profiles(self.before, wanted, False)
         with patch.object(module.operator, "run", return_value="Talos v1.11.3") as run, \
@@ -250,7 +249,7 @@ class ProfileTests(unittest.TestCase):
         args = argparse.Namespace(execute=True, expected_sha="a" * 40, rollback=False,
                                   profile="media-postgres", node="10.1.0.199",
                                   talosconfig=Path("/private/fixture"))
-        declaration = json.loads((ROOT / "clusters/homelab/talos/patches/media-postgres-seccomp.yaml").read_text())
+        declaration = json.loads(MEDIA_PROFILE)
         with patch.object(module.operator, "run", return_value="Talos v1.11.3") as run, \
                 patch.object(module.operator, "verify_main"), \
                 patch.object(module.operator, "documents", return_value=[declaration]), \
@@ -375,7 +374,7 @@ class ProfileTests(unittest.TestCase):
 
     def test_media_profile_tampering_fails_before_live_config_reads(self):
         args = argparse.Namespace(execute=False, rollback=False, profile="media-postgres", node="10.1.0.201")
-        declaration = json.loads((ROOT / "clusters/homelab/talos/patches/media-postgres-seccomp.yaml").read_text())
+        declaration = json.loads(MEDIA_PROFILE)
         value = declaration["machine"]["seccompProfiles"][0]["value"]
         canonical = json.dumps(value, sort_keys=True, separators=(",", ":")).encode()
         self.assertEqual(hashlib.sha256(canonical).hexdigest(), module.MEDIA_PROFILE_SHA256)

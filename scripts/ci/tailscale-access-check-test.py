@@ -15,11 +15,12 @@ SPEC.loader.exec_module(MODULE)
 
 
 CONFIG = Path(__file__).resolve().parents[1] / "config"
+POLICY_SOURCE = (CONFIG / "tailscale-policy.json").read_text()
 
 
 class AccessCheckTest(unittest.TestCase):
     def test_operator_policy_preserves_talos_routes_and_scopes_member_destinations(self):
-        policy = json.loads((CONFIG / "tailscale-policy.json").read_text())
+        policy = json.loads(POLICY_SOURCE)
         hosts = {"homelab-control-plane": "10.1.0.199", **{
             f"homelab-worker-{i}": f"10.1.0.{200+i}" for i in range(3)
         }}
@@ -56,7 +57,7 @@ class AccessCheckTest(unittest.TestCase):
                          "tag:homelab-ci-cordium:443"}.issubset(tests["deny"]))
 
     def test_staged_grants_stay_separate_and_preserve_their_boundaries(self):
-        policy = json.loads((Path(__file__).resolve().parents[1] / "config/tailscale-policy.json").read_text())
+        policy = json.loads(POLICY_SOURCE)
         stage = json.loads((CONFIG / "tailscale-policy-staged.json").read_text())
         self.assertEqual(set(stage), {"hosts", "tagOwners", "grants", "tests"})
         policy["hosts"].update(stage["hosts"])
@@ -100,7 +101,7 @@ class AccessCheckTest(unittest.TestCase):
         self.assertIn("100.64.0.1:443", apply_tests["deny"])
 
     def test_api_service_approval_and_access_do_not_include_raw_proxy_devices(self):
-        policy = json.loads((Path(__file__).resolve().parents[1] / "config/tailscale-policy.json").read_text())
+        policy = json.loads(POLICY_SOURCE)
         service, tag = "svc:homelab-ci-api", "tag:homelab-ci-api"
         sources = ["tag:homelab-ci-plan", "tag:homelab-ci-apply"]
         self.assertEqual(policy["tagOwners"][tag], ["tag:k8s-operator"])
@@ -136,7 +137,7 @@ class AccessCheckTest(unittest.TestCase):
                          "10.1.0.2:2049"}.issubset(isolated["deny"]))
 
     def test_codex_dns_exception_does_not_expand_ci_or_lan_access(self):
-        policy = json.loads((Path(__file__).resolve().parents[1] / "config/tailscale-policy.json").read_text())
+        policy = json.loads(POLICY_SOURCE)
         self.assertEqual(policy["tagOwners"]["tag:codex-cloud"], ["autogroup:admin"])
         grants = [grant for grant in policy["grants"] if "tag:codex-cloud" in grant["src"]]
         self.assertEqual(grants, [

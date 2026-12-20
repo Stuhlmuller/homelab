@@ -14,6 +14,9 @@ import re
 import stat
 import time
 
+NODE_KEY_RE = re.compile(r"nodekey:[0-9a-f]{64}")
+ROTATION_KEY_RE = re.compile(r"tlpub:[0-9a-f]{64}")
+
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("guards", ROOT / "scripts/entra-ci-configure.py")
 GUARDS = importlib.util.module_from_spec(SPEC)
@@ -135,8 +138,8 @@ def validate_target(target, source, pod, status, lock, signer):
             and status.get("CurrentTailnet", {}).get("MagicDNSSuffix") == TAILNET
             and own.get("DNSName", "").rstrip(".") == dns and own.get("Tags") == [tag]
             and lock.get("Enabled") is True and lock.get("NodeKey") == own.get("PublicKey")
-            and re.fullmatch(r"nodekey:[0-9a-f]{64}", lock.get("NodeKey", ""))
-            and re.fullmatch(r"tlpub:[0-9a-f]{64}", lock.get("PublicKey", "")),
+            and NODE_KEY_RE.fullmatch(lock.get("NodeKey", ""))
+            and ROTATION_KEY_RE.fullmatch(lock.get("PublicKey", "")),
             "Proxy tailnet, hostname, tag or public signing keys differ from the declared target")
     require(bool(addresses) and len(set(addresses)) == len(addresses)
             and all(any(ipaddress.ip_address(address) in network for network in
@@ -226,8 +229,8 @@ def validate_canary(source, pod, state_uid, status, lock, serve, signer):
             and status.get("CurrentTailnet", {}).get("MagicDNSSuffix") == TAILNET
             and own.get("DNSName", "").rstrip(".") == dns and own.get("Tags") == [tag]
             and lock.get("Enabled") is True and lock.get("NodeKey") == own.get("PublicKey")
-            and re.fullmatch(r"nodekey:[0-9a-f]{64}", lock.get("NodeKey", ""))
-            and re.fullmatch(r"tlpub:[0-9a-f]{64}", lock.get("PublicKey", ""))
+            and NODE_KEY_RE.fullmatch(lock.get("NodeKey", ""))
+            and ROTATION_KEY_RE.fullmatch(lock.get("PublicKey", ""))
             and bool(addresses) and len(set(addresses)) == len(addresses)
             and all(any(ipaddress.ip_address(address) in network for network in
                         (ipaddress.ip_network("100.64.0.0/10"), ipaddress.ip_network("fd7a:115c:a1e0::/48")))

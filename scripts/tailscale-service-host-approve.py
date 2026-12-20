@@ -15,7 +15,7 @@ import re
 import stat
 import urllib.request
 
-
+NODE_ID_RE = re.compile(r'[A-Za-z0-9_-]+')
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location('guards', ROOT / 'scripts/entra-ci-configure.py')
 GUARDS = importlib.util.module_from_spec(SPEC)
@@ -256,7 +256,7 @@ def node_contract(status, lock, serve, device, pod_ids):
             and status.get('CurrentTailnet', {}).get('MagicDNSSuffix') == TAILNET
             and own.get('DNSName', '').rstrip('.') == HOST + '.' + TAILNET
             and own.get('Tags') == [TAG]
-            and isinstance(node_id, str) and re.fullmatch(r'[A-Za-z0-9_-]+', node_id)
+            and isinstance(node_id, str) and NODE_ID_RE.fullmatch(node_id)
             and isinstance(node_key, str) and re.fullmatch(r'nodekey:[0-9a-f]{64}', node_key)
             and valid_tailvip_addresses(addresses),
             'Canary daemon identity differs from the reviewed node')
@@ -327,7 +327,7 @@ def inspect(key):
     lock = GUARDS.read_json([*prefix, 'lock', 'status', '--json'], 'canary lock identity')
     serve = GUARDS.read_json([*prefix, 'serve', 'get-config', '--all'], 'canary Serve config')
     node_id = status.get('Self', {}).get('ID')
-    require(isinstance(node_id, str) and re.fullmatch(r'[A-Za-z0-9_-]+', node_id),
+    require(isinstance(node_id, str) and NODE_ID_RE.fullmatch(node_id),
             'Canary node ID is invalid')
     device = api_json('/device/' + node_id, key)
     node_ids = node_contract(status, lock, serve, device, pod_ids)

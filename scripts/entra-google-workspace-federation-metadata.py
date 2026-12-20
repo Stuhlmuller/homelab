@@ -7,7 +7,6 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
-import xml.etree.ElementTree as element_tree
 
 PARAMETER = "/homelab/entra/google-workspace-federation-metadata"
 REGION = "us-west-2"
@@ -29,6 +28,8 @@ def command(args):
 
 
 def metadata(path):
+    import xml.etree.ElementTree as element_tree
+
     raw = path.read_bytes()
     if b"<!DOCTYPE" in raw.upper() or len(raw) > 1024 * 1024:
         raise Failure("Invalid Google metadata")

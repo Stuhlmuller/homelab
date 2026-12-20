@@ -2,7 +2,6 @@
 """Credential isolation and recovery guards for Google-backed Fleet Mac login."""
 
 import contextlib
-import copy
 import importlib.util
 import io
 import json
@@ -30,8 +29,7 @@ class GoogleLoginTest(unittest.TestCase):
                            ("token_uri", "https://evil.test"), ("auth_uri", "http://accounts.google.com"),
                            ("client_secret", "REPLACE_ME")):
             with self.subTest(key=key):
-                candidate = copy.deepcopy(VALUE)
-                candidate["web"][key] = value
+                candidate = {"web": {**VALUE["web"], key: value}}
                 with self.assertRaises(helper.Failure):
                     helper.credential(candidate)
 

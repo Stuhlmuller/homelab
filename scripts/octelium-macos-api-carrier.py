@@ -23,7 +23,7 @@ def hosts_content(original, install):
     lines = [line for line in original.splitlines() if not line.endswith(MARKER)]
     if install:
         for line in lines:
-            if HOST in line.split("#", 1)[0].split()[1:]:
+            if HOST in line.partition("#")[0].split()[1:]:
                 raise ValueError("Existing Octelium API hosts entry must be reviewed first")
         lines.append(f"127.0.0.1 {HOST} {MARKER}")
     return "\n".join(lines) + "\n"
@@ -106,7 +106,7 @@ def migrate_to_tailscale(hosts, addresses, running):
     original = hosts.read_text()
     desired = hosts_content(original, False)
     for line in desired.splitlines():
-        fields = line.split("#", 1)[0].split()
+        fields = line.partition("#")[0].split()
         if HOST in fields[1:] and fields[0] not in allowed:
             raise RuntimeError("An unrelated hosts entry would override canonical API mesh DNS")
     resolved = public_addresses()

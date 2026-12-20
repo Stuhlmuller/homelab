@@ -18,7 +18,6 @@ import time
 import urllib.parse
 import urllib.request
 import uuid
-import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -211,6 +210,8 @@ def saml_outputs():
 
 
 def validate_metadata(api, url, tenant, thumbprint):
+    import xml.etree.ElementTree as ET
+
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), api.NoRedirect())
     req = urllib.request.Request(url, headers={"User-Agent": "Fleet-Free-Setup/1.0"})
     with opener.open(req, timeout=30) as response:

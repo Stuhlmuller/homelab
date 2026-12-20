@@ -15,6 +15,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+SIGNATURE_RE = re.compile(r'sha256=[0-9a-fA-F]{64}')
+
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location('callbacks', ROOT / 'scripts/policy-bot-webhook.py')
 CALLBACKS = importlib.util.module_from_spec(SPEC)
@@ -199,7 +201,7 @@ def verify_signed_trigger(api=github, activated_after=None, probe=safe_probe):
             or detail.get('delivered_at') != latest['delivered_at']
             or CALLBACKS.timestamp(detail['delivered_at']) <= max(boundary, updated_at)
             or type(detail.get('status_code')) is not int or not 200 <= detail['status_code'] < 300
-            or not isinstance(signature, str) or re.fullmatch(r'sha256=[0-9a-fA-F]{64}', signature) is None):
+            or not isinstance(signature, str) or SIGNATURE_RE.fullmatch(signature) is None):
         raise RuntimeError('Latest native pull_request delivery is not fresh, signed and accepted')
     print(f"Native hook {hook['id']}: fresh signed pull_request delivery {detail['id']} HTTP {detail['status_code']}; old callback denied")
     return True
@@ -243,7 +245,7 @@ def reconcile(api=github, execute=False, require_delivery=False):
                 headers = request.get('headers') if isinstance(request, dict) else None
                 signature = next((value for key, value in headers.items()
                                   if key.lower() == 'x-hub-signature-256'), None) if isinstance(headers, dict) else None
-                if not isinstance(signature, str) or re.fullmatch(r'sha256=[0-9a-fA-F]{64}', signature) is None:
+                if not isinstance(signature, str) or SIGNATURE_RE.fullmatch(signature) is None:
                     raise RuntimeError('Latest matching Emergency delivery lacks a GitHub SHA-256 signature header')
             return delivery
         accepted.append(CALLBACKS.delivery_status(signed_delivery_api if require_delivery else api,

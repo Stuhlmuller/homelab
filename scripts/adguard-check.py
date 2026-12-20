@@ -23,6 +23,8 @@ import urllib.request
 from datetime import UTC, datetime
 from pathlib import Path
 
+NODE_KEY_RE = re.compile(r'nodekey:[0-9a-f]{64}')
+
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location('private_dns', ROOT / 'scripts/tailnet-dns-check.py')
 DNS = importlib.util.module_from_spec(SPEC)
@@ -72,7 +74,7 @@ def validate_local_mode(status, lock):
             'Tailnet client must be online in the expected tailnet')
     if not lock['Enabled'] and 'NodeKey' in lock:
         key = lock['NodeKey']
-        require(isinstance(key, str) and re.fullmatch(r'nodekey:[0-9a-f]{64}', key)
+        require(isinstance(key, str) and NODE_KEY_RE.fullmatch(key)
                 and key != 'nodekey:' + '0' * 64 and key == own.get('PublicKey'),
                 'Disabled Lock node key differs from device identity')
     return lock['Enabled']
@@ -84,7 +86,7 @@ def unlocked_identity(peer, hostname='homelab-adguard'):
     key, addresses = peer.get('PublicKey'), peer.get('TailscaleIPs')
     require(isinstance(peer.get('ID'), str) and bool(peer['ID'])
             and type(peer.get('NodeID')) is int and peer['NodeID'] > 0
-            and isinstance(key, str) and re.fullmatch(r'nodekey:[0-9a-f]{64}', key)
+            and isinstance(key, str) and NODE_KEY_RE.fullmatch(key)
             and key != 'nodekey:' + '0' * 64
             and isinstance(peer.get('DNSName'), str)
             and peer['DNSName'].rstrip('.') == hostname + '.' + SIGNER.TAILNET
@@ -232,7 +234,7 @@ def validate_peer_receipt(peer, hostname, published_ip):
             'AdGuard proxy requires explicit verified mode and its applicable signature')
     if peer['signed']:
         require(isinstance(peer.get('node_key'), str)
-                and re.fullmatch(r'nodekey:[0-9a-f]{64}', peer['node_key'])
+                and NODE_KEY_RE.fullmatch(peer['node_key'])
                 and peer['node_key'] != 'nodekey:' + '0' * 64
                 and isinstance(peer.get('rotation_key'), str)
                 and re.fullmatch(r'tlpub:[0-9a-f]{64}', peer['rotation_key'])
@@ -240,7 +242,7 @@ def validate_peer_receipt(peer, hostname, published_ip):
                 'Signed AdGuard identity tuple is incomplete or malformed')
     else:
         require(isinstance(peer.get('node_key'), str)
-                and re.fullmatch(r'nodekey:[0-9a-f]{64}', peer['node_key'])
+                and NODE_KEY_RE.fullmatch(peer['node_key'])
                 and peer['node_key'] != 'nodekey:' + '0' * 64
                 and isinstance(peer.get('device_id'), str) and bool(peer['device_id'])
                 and type(peer.get('node_id')) is int and peer['node_id'] > 0

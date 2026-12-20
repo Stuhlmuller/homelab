@@ -53,11 +53,14 @@ class Boundaries(unittest.TestCase):
         return review.assess(json.dumps(self.report if report is None else report), code, mode,
                              self.root, selected or {self.path}, review.load_reviews(json.dumps(self.allow)))
 
+    def report_with(self, *findings, check_type="secrets"):
+        return dict(self.report, check_type=check_type, results={"failed_checks": list(findings)},
+                    summary=dict(self.report["summary"], failed=len(findings)))
+
     def test_exact_match_and_zero_findings(self):
         self.assertEqual(self.assess(), (1, []))
-        empty = copy.deepcopy(self.report)
-        empty["results"]["failed_checks"] = []
-        empty["summary"].update(failed=0, resource_count=0)
+        empty = self.report_with()
+        empty["summary"]["resource_count"] = 0
         self.assertEqual(self.assess(empty, code=0), (0, []))
         self.assertEqual(self.assess(empty["summary"], code=0), (0, []))
         self.assertEqual(self.assess([dict(empty, check_type="terraform")], code=0, mode="diff"), (0, []))
@@ -70,33 +73,27 @@ class Boundaries(unittest.TestCase):
     def test_changed_value_new_check_and_same_value_new_path_fail(self):
         for key, value in [("resource", "0" * 40), ("check_id", "CKV_SECRET_999")]:
             with self.subTest(key=key):
-                changed = copy.deepcopy(self.report)
-                changed["results"]["failed_checks"][0][key] = value
+                changed = self.report_with({**self.finding, key: value})
                 self.assertEqual(len(self.assess(changed)[1]), 1)
-        changed = copy.deepcopy(self.report)
-        changed["results"]["failed_checks"][0].update(
-            file_path="/other.json", file_abs_path=str(self.root / "other.json"))
+        other = dict(self.finding, file_path="/other.json", file_abs_path=str(self.root / "other.json"))
+        changed = self.report_with(other)
         self.assertEqual(len(self.assess(changed, selected={"other.json"})[1]), 1)
 
     def test_new_secret_same_file_and_nonsecret_failure_preserved(self):
-        changed = copy.deepcopy(self.report)
-        extra = copy.deepcopy(self.finding)
-        extra["resource"] = "0" * 40
-        changed["results"]["failed_checks"].append(extra)
-        changed["summary"]["failed"] = 2
-        self.assertEqual(self.assess(changed)[0], 1)
-        self.assertEqual(len(self.assess(changed)[1]), 1)
-        docker = copy.deepcopy(self.report)
-        docker["check_type"] = "dockerfile"
-        docker["results"]["failed_checks"][0]["check_id"] = "CKV_DOCKER_2"
+        extra = dict(self.finding, resource="0" * 40)
+        changed = self.report_with(self.finding, extra)
+        count, failures = self.assess(changed)
+        self.assertEqual(count, 1)
+        self.assertEqual(len(failures), 1)
+        docker_finding = dict(self.finding, check_id="CKV_DOCKER_2")
+        docker = self.report_with(docker_finding, check_type="dockerfile")
         self.assertEqual(len(self.assess([self.report, docker], mode="diff")[1]), 1)
-        docker["results"]["failed_checks"][0]["file_path"] = str(self.root / self.path)
+        docker_finding["file_path"] = str(self.root / self.path)
         self.assertEqual(self.assess([self.report, docker], mode="diff"),
                          (1, [("CKV_DOCKER_2", self.path, 1)]))
 
     def test_occurrence_limit(self):
-        self.report["results"]["failed_checks"] *= 2
-        self.report["summary"]["failed"] = 2
+        self.report = self.report_with(self.finding, self.finding)
         with self.assertRaises(review.ReviewError):
             self.assess()
         self.entry["max_occurrences"] = 2
@@ -116,14 +113,10 @@ class Boundaries(unittest.TestCase):
                 target.write_text("fixture only")
                 self.finding.update(resource=entry["fingerprint"], file_path="/" + self.path,
                                     file_abs_path=str(target))
-                self.report["results"]["failed_checks"] = [copy.deepcopy(self.finding)]
-                self.report["summary"]["failed"] = 1
                 self.assertEqual(self.assess(), (1, []))
                 self.test_changed_value_new_check_and_same_value_new_path_fail()
                 self.test_new_secret_same_file_and_nonsecret_failure_preserved()
-                doubled = copy.deepcopy(self.report)
-                doubled["results"]["failed_checks"] *= 2
-                doubled["summary"]["failed"] = 2
+                doubled = self.report_with(self.finding, self.finding)
                 with self.assertRaises(review.ReviewError):
                     self.assess(doubled)
 
@@ -169,8 +162,7 @@ class Boundaries(unittest.TestCase):
         for key, value in [("check_id", "CKV_DOCKER_2"), ("fingerprint", "invalid"),
                            ("max_occurrences", True), ("max_occurrences", 0),
                            ("path", "../fixture.json"), ("reason", "")]:
-            invalid = copy.deepcopy(self.allow)
-            invalid["findings"][0][key] = value
+            invalid = dict(self.allow, findings=[{**self.entry, key: value}])
             with self.assertRaises(review.ReviewError):
                 review.load_reviews(json.dumps(invalid))
         self.allow["findings"] *= 2

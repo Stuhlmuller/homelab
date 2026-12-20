@@ -18,8 +18,10 @@ class FenceSourceTests(unittest.TestCase):
             root = Path(temporary)
             stack = root / "IaC/homelab/us-west-2/apps/n8n/stack.hcl"
             stack.parent.mkdir(parents=True)
-            stack.write_text(STACK.read_text().replace(original, replacement, 1))
-            self.assertNotEqual(stack.read_text(), STACK.read_text())
+            source = STACK.read_text()
+            changed = source.replace(original, replacement, 1)
+            self.assertNotEqual(changed, source)
+            stack.write_text(changed)
             result = subprocess.run(["bash", str(CHECK), "--source-only"], cwd=root,
                                     capture_output=True, text=True, timeout=5)
             self.assertNotEqual(result.returncode, 0)

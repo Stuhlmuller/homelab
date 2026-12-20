@@ -10,6 +10,8 @@ import urllib.parse
 import urllib.request
 import uuid
 
+CLOUDFLARE_ID_RE = re.compile('[a-f0-9]{32}')
+
 ROOT = Path(__file__).resolve().parents[1]
 ZONE = 'stinkyboi.com'
 TOKEN_PARAMETER = '/homelab/cert-manager/cloudflare-api-token'
@@ -86,7 +88,7 @@ def reconcile(token, tunnel, site, sha):
     if len(zones) != 1 or zones[0].get('name') != ZONE or zones[0].get('status') != 'active':
         raise RuntimeError('Expected active zone')
     zone = zones[0]['id']
-    if not re.fullmatch('[a-f0-9]{32}', zone):
+    if not CLOUDFLARE_ID_RE.fullmatch(zone):
         raise RuntimeError('Invalid zone identity')
     path = '/zones/' + zone + '/dns_records'
     data = api(token, 'GET', path + '?name=' + urllib.parse.quote(host) + '&per_page=100')
@@ -102,7 +104,7 @@ def reconcile(token, tunnel, site, sha):
             raise RuntimeError('Conflicting record type')
         if all(record.get(key) == value for key, value in desired.items()):
             return
-        if record.get('comment') != owner or not re.fullmatch('[a-f0-9]{32}', record.get('id', '')):
+        if record.get('comment') != owner or not CLOUDFLARE_ID_RE.fullmatch(record.get('id', '')):
             raise RuntimeError('Refusing foreign record replacement')
         path += '/' + record['id']
         method = 'PUT'
