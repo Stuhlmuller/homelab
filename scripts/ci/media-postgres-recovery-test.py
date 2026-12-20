@@ -109,8 +109,8 @@ class MediaScheduledJobIdentityTests(unittest.TestCase):
             controller = values['controllers'][client]
             self.assertEqual(controller['serviceAccount']['identifier'], client)
             self.assertEqual(controller['pod']['labels'][mode], 'ambient')
-            if client != 'prowlarr':
-                self.assertEqual(controller['replicas'], 0)
+            if client in {'dispatcharr', 'radarr', 'sonarr'}:
+                self.assertEqual(controller['replicas'], 0 if client == 'dispatcharr' else 1)
 
     def test_scheduled_jobs_have_dedicated_tokenless_accounts_and_early_policies(self):
         app_label = 'app.kubernetes.io/name'
