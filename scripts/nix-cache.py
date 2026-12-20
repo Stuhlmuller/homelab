@@ -1,14 +1,13 @@
-#!/usr/bin/env python3
 """Publish signed, self-contained Nix check outputs as a GitHub binary cache."""
 
 import argparse
 import importlib.util
 import json
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+from pathlib import Path
 from urllib.parse import urlencode
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,6 +35,17 @@ def flatten(cache):
                     raise ValueError("Missing NAR")
                 lines[index] = "URL: " + relative.name
         info.write_text("\n".join(lines) + "\n")
+
+
+def asset_matches(published, candidate):
+    chunk_size = 1024 * 1024
+    with published.open("rb") as previous, candidate.open("rb") as staged:
+        while True:
+            chunk = previous.read(chunk_size)
+            if chunk != staged.read(chunk_size):
+                return False
+            if not chunk:
+                return True
 
 
 def main():
@@ -81,7 +91,7 @@ def main():
         flatten(cache)
         repo, tag = policy["repository"], policy["tag"]
         release = subprocess.run(["gh", "release", "view", tag, "--repo", repo,
-                                  "--json", "assets"], text=True, capture_output=True)
+                                  "--json", "assets"], text=True, capture_output=True, check=False)
         if release.returncode:
             # Only absence creates a release; auth/network failures are fatal.
             if "release not found" not in release.stderr.lower():
@@ -102,7 +112,7 @@ def main():
                 prior.mkdir(exist_ok=True)
                 subprocess.run(["gh", "release", "download", tag, "--repo", repo,
                                 "--pattern", asset.name, "--dir", str(prior)], check=True)
-                if (prior / asset.name).read_bytes() != asset.read_bytes():
+                if not asset_matches(prior / asset.name, asset):
                     raise RuntimeError(f"Cache asset differs; refusing replacement: {asset.name}")
             else:
                 subprocess.run(["gh", "release", "upload", tag, str(asset), "--repo", repo], check=True)
