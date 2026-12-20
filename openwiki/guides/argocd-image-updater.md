@@ -14,6 +14,11 @@ Application configuration; a Git branch is not an image tag.
 
 The upstream Helm chart runs one controller replica in `argocd`. The controller
 watches explicit `ImageUpdater` resources in that namespace.
+The [controller image](../../clusters/homelab/apps/argocd-image-updater/values.yaml)
+uses the Quay proxy at its pinned digest. Before starting the controller,
+verify that the [Quay reader](../../clusters/homelab/apps/argocd-image-updater/proxy-readers-externalsecrets.yaml)
+has synced in `argocd`. Check the replacement Pod's image ID and pull events.
+For rollback, restore the previous mirror repository at the same digest.
 
 ## Check the generated registration before planning
 
