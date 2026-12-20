@@ -65,6 +65,10 @@ def ghcr_reader_reference(namespace):
     return f"pullsecret:{namespace}/harbor-proxy-ghcr-pull"
 
 
+def dockerhub_reader_reference(namespace):
+    return f"pullsecret:{namespace}/harbor-proxy-dockerhub-pull"
+
+
 def signed_channel_settings(namespace):
     return {
         "commonUpdateSettings": {
@@ -76,7 +80,7 @@ def signed_channel_settings(namespace):
     }
 
 
-def hcl_cases(harbor_values=None, compass_values=None):
+def hcl_cases(harbor_values=None, compass_values=None, adguard_values=None):
     source = (MODULE / "main.tf").read_text()
     blocks = re.findall(r"(?ms)^locals \{.*?^\}", source)
     assert blocks, "module must expose its actual native CR locals"
@@ -91,6 +95,8 @@ def hcl_cases(harbor_values=None, compass_values=None):
             outputs.append(harbor_core_case(scratch, harbor_values))
         if compass_values is not None:
             outputs.append(compass_enrollment_case(scratch, compass_values))
+        if adguard_values is not None:
+            outputs.append(adguard_enrollment_case(scratch, adguard_values))
         for kind in ("helm", "kustomize"):
             for multi in (False, True):
                 values = fixture(kind, multi)
@@ -659,6 +665,30 @@ def compass_enrollment_case(scratch, inputs):
     return updater
 
 
+def adguard_enrollment_case(scratch, inputs):
+    manifest = inputs["manifest"]
+    source, = manifest["spec"]["sources"]
+    assert source["path"] == "clusters/homelab/apps/adguard" and source["kustomize"] == {}
+    assert manifest["spec"]["syncPolicy"]["automated"]["enabled"] is False
+    repo = "harbor.stinkyboi.com/proxy-dockerhub/adguard/adguardhome"
+    updater, error = evaluate(scratch, inputs, [
+        "metadata.annotations", "metadata.labels", "spec.destination.name", "spec.sources[0].kustomize.images",
+    ])
+    assert not error, error
+    assert updater["metadata"] == {"name": "adguard", "namespace": "argocd"}
+    assert updater["spec"] == {
+        "writeBackConfig": {"method": "argocd"},
+        "commonUpdateSettings": {"updateStrategy": "digest", "ignoreTags": []},
+        "applicationRefs": [{"namePattern": "adguard", "useAnnotations": False, "images": [{
+            "alias": "adguard", "imageName": repo + ":latest", "manifestTargets": {"kustomize": {"name": repo}},
+            "commonUpdateSettings": {"updateStrategy": "digest",
+                                     "pullSecret": dockerhub_reader_reference(updater["metadata"]["namespace"])},
+        }]}],
+    }
+    print("AdGuard: actual Terragrunt render holds auto-sync and maps only the runtime image")
+    return updater
+
+
 def harbor_core_case(scratch, inputs):
     source_path = "clusters/homelab/apps/harbor/values.yaml"
     source_values = json.loads(subprocess.check_output(["yq", "-o=json", ".core", str(ROOT / source_path)], text=True))
@@ -808,7 +838,8 @@ def main():
     parser.add_argument("--rendered-chart", type=Path)
     parser.add_argument("--unit", action="store_true")
     args = parser.parse_args()
-    outputs = hcl_cases(app_inputs("harbor"), app_inputs("compass")) if args.unit else hcl_cases()
+    outputs = (hcl_cases(app_inputs("harbor"), app_inputs("compass"), app_inputs("adguard"))
+               if args.unit else hcl_cases())
     proxy_reader_secret_cases()
     canary_cases()
     compass_cases()

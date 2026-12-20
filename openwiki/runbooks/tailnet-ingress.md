@@ -748,10 +748,9 @@ See [Validation Gates](../operations/validation-gates.md),
 ## AdGuard DNS and private administration
 
 The [AdGuard Deployment](../../clusters/homelab/apps/adguard/deployment.yaml)
-pulls the init and DNS images through the Docker Hub proxy. Check that
-`automation/harbor-proxy-dockerhub-pull` is synced before rollout. Verify
-the new Pod is Ready and query DNS through both Service addresses. Revert
-the Deployment change to restore the same digests from the fixed mirror.
+pulls the init and DNS images through the Docker Hub proxy. The Python init
+image has its own Git pin. Follow [AdGuard image updates and rollback](#adguard-image-updates)
+for the DNS container.
 
 [AdGuard](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/adguard/README.md) uses a distinct
 operator-owned DNS-only Service, `automation/adguard-dns`, with hostname
@@ -820,3 +819,51 @@ Each secondary DNS Service uses its own `-secondary` ProxyClass. Roll out
 the secondary classes first and verify both resolvers before updating the
 primary classes. Each pair retains required anti-affinity. Both AdGuard
 endpoints share a single backend, so a backend restart can interrupt both.
+
+### AdGuard image updates
+
+The [AdGuard stack](../../IaC/homelab/us-west-2/apps/adguard/stack.hcl) gives
+Image Updater ownership of the DNS container. Harbor's Docker Hub proxy
+follows [AdGuard's stable `latest` channel](https://github.com/AdguardTeam/AdGuardHome/wiki/Docker),
+including major releases. Image Updater writes an immutable digest to
+`spec.sources[0].kustomize.images` on the Application. The
+[admission policy](../../clusters/homelab/platform/image-policy/adguard.yaml)
+requires a digest from the exact Harbor repository before Kubernetes accepts
+the Deployment. Git carries the channel and the independent Python init pin.
+
+1. Hold AdGuard auto-sync before the enrollment merge. Confirm direct LAN
+   recovery access and an independent DNS path for the window. Both
+   Tailscale DNS Services share this one writer. Save the working image
+   digest and current DNS policy in private rollback evidence.
+2. After merging with sync held, confirm the shared Docker Hub proxy readers
+   are Ready in `argocd` and `automation`. Verify the Harbor digest with both
+   readers and prove a cold amd64 pull with the workload identity. Confirm the
+   channel points to the intended stable vendor release. Check release notes for configuration,
+   storage and API changes, then run the disposable replacement and
+   fresh-cache exercise for that digest. The [recovery helper](../../scripts/adguard-recovery.py)
+   accepts `--image` with an already-pulled immutable Harbor candidate and
+   writes only to isolated local Docker storage. Test the previous digest
+   too if the work-directory format changes. [AdGuard v1.0 compatibility](https://adguard.com/en/blog/adguard-home-v-1-0.html)
+   documents the v0.107.x configuration schema transition.
+3. After platform reconciliation, verify that admission rejects the bare
+   channel and accepts the intended immutable image with server dry runs.
+   Confirm the existing Pod still appears in the Application's image
+   summary. Wait for Image Updater to write the approved digest, then
+   confirm the normal Argo render preserves the Python init image, config,
+   services and claim. The enrollment registers AdGuard with auto-sync disabled.
+   Re-enable it in a reviewed change after those checks pass.
+4. Verify that the Ready DNS container uses the approved digest or its
+   verified platform manifest. Run the [AdGuard DNS acceptance procedure](feature-validation/adguard-tailnet-dns-validation.md)
+   for both Service addresses and confirm that refresh and registration
+   retain the override. For a later major that requires review or migration,
+   hold the workload before releasing the candidate to live service.
+
+If the workload is absent and the Application has no override after a fresh
+install or recovery, the updater may skip an image absent from the live summary.
+With sync held, seed the approved immutable image as the single Kustomize
+override on the current Application using the [guarded write-back recovery](../guides/argocd-image-updater.md#change-selectors-pause-and-edit-sources)
+procedure. For rollback, hold sync, pause the updater and restore the previous
+verified digest through that same guarded override. Retain the NFS claim and
+the current DNS policy until filtering, private lookup and administration pass.
+When the writer is unavailable, use the [independent DNS rollback](feature-validation/adguard-tailnet-dns-validation.md#recovery)
+to restore the saved tailnet resolver policy.
