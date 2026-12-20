@@ -125,18 +125,27 @@ def main():
 
     deploy = active["Deployment", "deluge"]
     pod = deploy["spec"]["template"]["spec"]
-    assert deploy["spec"]["replicas"] == 1 and deploy["spec"]["strategy"]["type"] == "Recreate"
+    # The NFS handoff holds the same writer in both chart variants.
+    for chart in (baseline, active):
+        writer = chart["Deployment", "deluge"]["spec"]
+        assert writer["replicas"] == 0 and writer["strategy"]["type"] == "Recreate"
     assert pod["dnsPolicy"] == "None" and pod["dnsConfig"] == {"nameservers": ["127.0.0.1"]}
     assert [container["name"] for container in pod["initContainers"]] == [
-        "vpn-guard", "vpn-client-preflight", "download-dirs",
+        "vpn-guard", "config-verified", "vpn-client-preflight", "download-dirs",
     ]
     app = next(container for container in pod["containers"] if container["name"] == "app")
-    preflight = pod["initContainers"][1]
+    guard, preflight = pod["initContainers"][1:3]
+    assert guard["command"] == ["/bin/sh", "/validation/verify-qnap-config.sh", "--writer"]
+    assert {"name": "config", "mountPath": "/target", "readOnly": True} in guard["volumeMounts"]
+    for container in (preflight, app):
+        config, = [volume for volume in container["volumeMounts"] if volume["name"] == "config"]
+        assert config["mountPath"] == "/config" and config["subPath"] == "active"
+        assert config.get("readOnly", False) == (container is preflight)
     assert preflight["image"] == app["image"]
     assert preflight["command"] == ["python3", "-B", "/scripts/vpn-client-preflight.py"]
     assert {mount["mountPath"] for mount in preflight["volumeMounts"] if mount["readOnly"]} == {"/config", "/scripts"}
     assert {volume["persistentVolumeClaim"]["claimName"] for volume in pod["volumes"]
-            if "persistentVolumeClaim" in volume} == {"deluge-config-local", "media-downloads"}
+            if "persistentVolumeClaim" in volume} == {"deluge-config-nfs41", "media-downloads"}
     for container in pod["initContainers"] + pod["containers"]:
         name = container["name"]
         capabilities = container["securityContext"]["capabilities"]
@@ -155,7 +164,9 @@ def main():
         assert service.get("publishNotReadyAddresses", False) == publish_not_ready
         assert {port["port"] for port in service["ports"]} == ports
 
-    for pod in (pod, canary["Deployment", "deluge-vpn-canary"]["spec"]["template"]["spec"],
+    assert pod["imagePullSecrets"] == [{"name": "deluge-vpn-harbor-pull"}, {"name": "harbor-proxy-dockerhub-pull"}]
+    assert not pod["automountServiceAccountToken"]
+    for pod in (canary["Deployment", "deluge-vpn-canary"]["spec"]["template"]["spec"],
                 *(stages["Deployment", f"deluge-vpn-{path}"]["spec"]["template"]["spec"] for path in ("a", "b"))):
         assert pod["imagePullSecrets"] == [{"name": "deluge-vpn-harbor-pull"}]
         assert not pod["automountServiceAccountToken"]

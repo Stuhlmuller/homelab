@@ -7,6 +7,7 @@ controllers:
         homelab.rst.io/vpn-transit-revision: "1"
       imagePullSecrets:
         - name: deluge-vpn-harbor-pull
+        - name: harbor-proxy-dockerhub-pull
       dnsPolicy: None
       dnsConfig:
         nameservers: [127.0.0.1]
@@ -37,8 +38,10 @@ controllers:
         resources:
           requests: {cpu: 50m, memory: 24Mi}
           limits: {cpu: 200m, memory: 64Mi}
-      vpn-client-preflight:
+      config-verified:
         dependsOn: vpn-guard
+      vpn-client-preflight:
+        dependsOn: config-verified
         image:
           repository: harbor.stinkyboi.com/mirror/lscr.io/linuxserver/deluge
           tag: 18.04.1@sha256:0ac8716243944d28890565f759c7cedfc9e36a3fd5a827c9d0927abc0c8f97c9
@@ -144,7 +147,7 @@ persistence:
     advancedMounts:
       deluge:
         vpn-client-preflight:
-          - {path: /config, readOnly: true}
+          - {path: /config, subPath: active, readOnly: true}
   vpn-client-preflight:
     type: configMap
     name: deluge-vpn-client-preflight

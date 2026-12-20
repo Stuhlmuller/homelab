@@ -14,6 +14,13 @@ on `zimaboard-1` and `zimaboard-2`. Deluge remains a singleton on
 `zimaboard-0`. The appliance, WAN connection, and AirVPN account remain shared
 dependencies.
 
+Keep this profile inactive during the [offline NFS handoff](storage-nfs.md#deluge-offline-checkpoint-and-single-writer-cutover).
+Both chart variants hold the writer at zero. The staged profile installs
+the VPN guard first, checks the read-only transfer record, then checks the
+same `active` directory the app would use. Before future activation, verify
+admission with that exact init order and the additional read-only preflight
+mount. Keep the Docker Hub proxy reader for the validation image.
+
 The Deluge pod installs its firewall before launching the application. The pod
 can send encrypted WireGuard transport to either gateway and reply to cluster
 Web and metrics requests. The gateways forward public payloads only inside

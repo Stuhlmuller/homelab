@@ -1,0 +1,328 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: deluge-config-pods
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods, pods/ephemeralcontainers]
+  matchConditions:
+    - name: uses-deluge-config
+      expression: >-
+        has(object.spec.volumes) && object.spec.volumes.exists(v,
+          (request.namespace == 'media' && has(v.persistentVolumeClaim) &&
+            v.persistentVolumeClaim.claimName == 'deluge-config-nfs41') ||
+          (has(v.nfs) && v.nfs.path.matches('(^|/)media-deluge-config-nfs41-pvc-')))
+  variables:
+    - name: writer
+      expression: has(object.spec.serviceAccountName) && object.spec.serviceAccountName == 'deluge'
+    - name: claimVolume
+      expression: "variables.writer ? 'config' : 'active-config'"
+  validations:
+    - expression: >-
+        !object.spec.volumes.exists(v, has(v.nfs) &&
+          v.nfs.path.matches('(^|/)media-deluge-config-nfs41-pvc-'))
+      message: The Deluge configuration directory may not be mounted through an inline NFS alias.
+    - expression: >-
+        request.subResource == '' &&
+        (request.operation == 'CREATE' ||
+          (request.operation == 'UPDATE' &&
+            object.spec.containers == oldObject.spec.containers &&
+            object.spec.initContainers == oldObject.spec.initContainers))
+      message: The Deluge configuration claim does not permit debug containers or in-place container changes.
+    - expression: >-
+        request.operation != 'CREATE' ||
+        (has(object.metadata.ownerReferences) &&
+          (variables.writer ?
+            (request.userInfo.username == 'system:serviceaccount:kube-system:replicaset-controller' &&
+              object.metadata.ownerReferences.exists(o, has(o.controller) && o.controller &&
+                o.apiVersion == 'apps/v1' && o.kind == 'ReplicaSet' &&
+                o.name.matches('^deluge-[a-z0-9]+$') &&
+                has(object.metadata.labels) && 'pod-template-hash' in object.metadata.labels &&
+                o.name == 'deluge-' + object.metadata.labels['pod-template-hash'])) :
+            (request.userInfo.username == 'system:serviceaccount:kube-system:job-controller' &&
+              object.metadata.ownerReferences.exists(o, has(o.controller) && o.controller &&
+                o.apiVersion == 'batch/v1' && o.kind == 'Job' &&
+                o.name.matches('^deluge-config-backup-[0-9]+$') &&
+                has(object.metadata.labels) &&
+                'batch.kubernetes.io/job-name' in object.metadata.labels &&
+                'batch.kubernetes.io/controller-uid' in object.metadata.labels &&
+                object.metadata.labels['batch.kubernetes.io/job-name'] == o.name &&
+                object.metadata.labels['batch.kubernetes.io/controller-uid'] == o.uid))))
+      message: Only Pods from the Deluge ReplicaSet or scheduled Deluge backup Job may use this claim.
+    - expression: >-
+        has(object.spec.automountServiceAccountToken) && !object.spec.automountServiceAccountToken &&
+        has(object.spec.nodeSelector) && 'kubernetes.io/hostname' in object.spec.nodeSelector &&
+        object.spec.nodeSelector['kubernetes.io/hostname'] == 'zimaboard-0' &&
+        object.spec.volumes.filter(v, has(v.persistentVolumeClaim) &&
+          v.persistentVolumeClaim.claimName == 'deluge-config-nfs41').size() == 1 &&
+        object.spec.volumes.exists(v, v.name == variables.claimVolume && has(v.persistentVolumeClaim) &&
+          v.persistentVolumeClaim.claimName == 'deluge-config-nfs41' &&
+          (variables.writer ? (!has(v.persistentVolumeClaim.readOnly) || !v.persistentVolumeClaim.readOnly) :
+            (has(v.persistentVolumeClaim.readOnly) && v.persistentVolumeClaim.readOnly)))
+      message: Deluge configuration requires the pinned tokenless writer or the exact read-only backup volume.
+    - expression: >-
+        object.spec.volumes.exists(v, v.name == 'config-transfer' && has(v.configMap) &&
+          v.configMap.name == 'deluge-config-transfer' && (!has(v.configMap.optional) || !v.configMap.optional) &&
+          has(v.configMap.items) && v.configMap.items.size() == 1 &&
+          v.configMap.items[0].key == 'expected' && v.configMap.items[0].path == 'expected') &&
+        object.spec.volumes.exists(v, v.name == 'config-validation' && has(v.configMap) &&
+          v.configMap.name == 'deluge-config-validation' && (!has(v.configMap.optional) || !v.configMap.optional)) &&
+        has(object.spec.initContainers) && object.spec.initContainers.size() > 0 &&
+        has(object.spec.initContainers[0].volumeMounts) &&
+        object.spec.initContainers[0].volumeMounts.exists(m, m.name == 'config-transfer' &&
+          m.mountPath == '/run/deluge-transfer/expected' && has(m.subPath) && m.subPath == 'expected' &&
+          !has(m.subPathExpr) && has(m.readOnly) && m.readOnly) &&
+        object.spec.initContainers[0].volumeMounts.exists(m, m.name == 'config-validation' &&
+          m.mountPath == '/validation' && !has(m.subPath) && !has(m.subPathExpr) && has(m.readOnly) && m.readOnly)
+      message: Deluge startup requires the independent transfer record and reviewed verifier as read-only mounts.
+    - expression: >-
+        has(object.spec.initContainers) && object.spec.initContainers.size() > 0 &&
+        object.spec.initContainers[0].name == 'config-verified' &&
+        object.spec.initContainers[0].command ==
+          (variables.writer ? ['/bin/sh', '/validation/verify-qnap-config.sh', '--writer'] :
+            ['/bin/sh', '/validation/verify-qnap-config.sh']) &&
+        object.spec.initContainers.all(c, c.name == 'config-verified' ?
+          (has(c.volumeMounts) && c.volumeMounts.filter(m, m.name == variables.claimVolume).size() == 1 &&
+            c.volumeMounts.exists(m, m.name == variables.claimVolume && m.mountPath == '/target' &&
+              has(m.readOnly) && m.readOnly && !has(m.subPath) && !has(m.subPathExpr))) :
+          (!has(c.volumeMounts) || c.volumeMounts.all(m, m.name != variables.claimVolume)))
+      message: The configuration verifier must run first and be the only init container with this mount.
+    - expression: >-
+        variables.writer ?
+          (object.spec.containers.size() == 3 &&
+            object.spec.containers.all(c, c.name in ['app', 'daemon-metrics', 'port-config'] &&
+              has(c.volumeMounts) && c.volumeMounts.filter(m, m.name == 'config').size() == 1 &&
+              c.volumeMounts.exists(m, m.name == 'config' && m.mountPath == '/config' &&
+                has(m.subPath) && m.subPath == 'active' && !has(m.subPathExpr) &&
+                ((has(m.readOnly) && m.readOnly) == (c.name == 'daemon-metrics'))))) :
+          (object.spec.serviceAccountName == 'deluge-config-backup' &&
+            object.spec.initContainers.size() == 1 && object.spec.containers.size() == 1 &&
+            object.spec.containers[0].name == 'backup' &&
+            has(object.spec.securityContext) && object.spec.securityContext.runAsUser == 65534 &&
+            object.spec.securityContext.runAsGroup == 65534 &&
+            object.spec.volumes.exists(v, v.name == 'backup-config' &&
+              has(v.persistentVolumeClaim) && v.persistentVolumeClaim.claimName == 'deluge-config') &&
+            has(object.spec.containers[0].volumeMounts) &&
+            object.spec.containers[0].volumeMounts.exists(m, m.name == 'backup-config' &&
+              m.mountPath == '/backup' && !has(m.subPath) && !has(m.subPathExpr)) &&
+            object.spec.containers[0].volumeMounts.filter(m, m.name == 'active-config').size() == 1 &&
+            object.spec.containers[0].volumeMounts.exists(m, m.name == 'active-config' &&
+              m.mountPath == '/config' && has(m.subPath) && m.subPath == 'active' &&
+              !has(m.subPathExpr) && has(m.readOnly) && m.readOnly))
+      message: Only the reviewed Deluge containers and exact read-only backup mount may access active config.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: deluge-config-pods
+spec:
+  policyName: deluge-config-pods
+  validationActions: [Deny, Audit]
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: deluge-config-replicasets
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: media
+    resourceRules:
+      - apiGroups: [apps]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [replicasets]
+  matchConditions:
+    - name: uses-deluge-config
+      expression: >-
+        has(object.spec.template.spec.volumes) &&
+        object.spec.template.spec.volumes.exists(v, has(v.persistentVolumeClaim) &&
+          v.persistentVolumeClaim.claimName == 'deluge-config-nfs41')
+  validations:
+    - expression: >-
+        request.userInfo.username == 'system:serviceaccount:kube-system:deployment-controller' &&
+        object.metadata.name.matches('^deluge-[a-z0-9]+$') &&
+        has(object.metadata.ownerReferences) &&
+        object.metadata.ownerReferences.exists(o, has(o.controller) && o.controller &&
+          o.apiVersion == 'apps/v1' && o.kind == 'Deployment' && o.name == 'deluge') &&
+        object.spec.replicas <= 1
+      message: Only the singleton Deluge Deployment may supply a ReplicaSet template for this claim.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: deluge-config-replicasets
+spec:
+  policyName: deluge-config-replicasets
+  validationActions: [Deny, Audit]
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: deluge-config-deployments
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: media
+    resourceRules:
+      - apiGroups: [apps]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [deployments]
+  matchConditions:
+    - name: uses-deluge-config
+      expression: >-
+        has(object.spec.template.spec.volumes) &&
+        object.spec.template.spec.volumes.exists(v, has(v.persistentVolumeClaim) &&
+          v.persistentVolumeClaim.claimName == 'deluge-config-nfs41')
+  validations:
+    - expression: >-
+        object.metadata.name == 'deluge' && object.spec.replicas <= 1 &&
+        object.spec.strategy.type == 'Recreate'
+      message: Only the singleton Recreate Deluge Deployment may declare the configuration writer.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: deluge-config-deployments
+spec:
+  policyName: deluge-config-deployments
+  validationActions: [Deny, Audit]
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: deluge-config-scale
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: media
+    resourceRules:
+      - apiGroups: [apps]
+        apiVersions: [v1]
+        operations: [UPDATE]
+        resources: [deployments/scale, replicasets/scale]
+  matchConditions:
+    - name: deluge-writer
+      expression: >-
+        (request.resource.resource == 'deployments' && request.name == 'deluge') ||
+        (request.resource.resource == 'replicasets' && request.name.matches('^deluge-[a-z0-9]+$'))
+  validations:
+    - expression: object.spec.replicas <= 1
+      message: Deluge may have at most one configuration writer.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: deluge-config-scale
+spec:
+  policyName: deluge-config-scale
+  validationActions: [Deny, Audit]
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: deluge-config-jobs
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: media
+    resourceRules:
+      - apiGroups: [batch]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [jobs]
+  matchConditions:
+    - name: uses-deluge-config
+      expression: >-
+        has(object.spec.template.spec.volumes) &&
+        object.spec.template.spec.volumes.exists(v, has(v.persistentVolumeClaim) &&
+          v.persistentVolumeClaim.claimName == 'deluge-config-nfs41')
+  validations:
+    - expression: >-
+        object.metadata.name.matches('^deluge-config-backup-[0-9]+$') &&
+        has(object.metadata.ownerReferences) &&
+        object.metadata.ownerReferences.exists(o, has(o.controller) && o.controller &&
+          o.apiVersion == 'batch/v1' && o.kind == 'CronJob' && o.name == 'deluge-config-backup') &&
+        (request.operation == 'CREATE' ?
+          request.userInfo.username == 'system:serviceaccount:kube-system:cronjob-controller' :
+          object.metadata.ownerReferences == oldObject.metadata.ownerReferences) &&
+        object.spec.parallelism == 1 && object.spec.completions == 1 &&
+        object.spec.template.spec.serviceAccountName == 'deluge-config-backup' &&
+        object.spec.template.spec.volumes.exists(v, v.name == 'active-config' &&
+          has(v.persistentVolumeClaim) && v.persistentVolumeClaim.claimName == 'deluge-config-nfs41' &&
+          has(v.persistentVolumeClaim.readOnly) && v.persistentVolumeClaim.readOnly)
+      message: Only the scheduled single Deluge backup may declare this read-only configuration claim.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: deluge-config-jobs
+spec:
+  policyName: deluge-config-jobs
+  validationActions: [Deny, Audit]
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: deluge-config-volume-aliases
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [persistentvolumes]
+  matchConditions:
+    - name: addresses-deluge-config
+      expression: >-
+        (has(object.spec.nfs) && object.spec.nfs.path.matches('(^|/)media-deluge-config-nfs41-pvc-')) ||
+        (has(object.spec.claimRef) && object.spec.claimRef.namespace == 'media' &&
+          object.spec.claimRef.name == 'deluge-config-nfs41') ||
+        (request.operation == 'UPDATE' && has(oldObject.spec.nfs) &&
+          oldObject.spec.nfs.path.matches('(^|/)media-deluge-config-nfs41-pvc-'))
+  validations:
+    - expression: >-
+        has(object.spec.nfs) && object.spec.nfs.server == '10.1.0.2' &&
+        has(object.spec.claimRef) && object.spec.claimRef.namespace == 'media' &&
+        object.spec.claimRef.name == 'deluge-config-nfs41' && has(object.spec.claimRef.uid) &&
+        object.spec.claimRef.uid.matches('^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$') &&
+        object.metadata.name == 'pvc-' + object.spec.claimRef.uid &&
+        object.spec.nfs.path == '/homelab/media-deluge-config-nfs41-' + object.metadata.name &&
+        object.spec.storageClassName == 'qnap-nfs41-retain' &&
+        object.spec.persistentVolumeReclaimPolicy == 'Retain'
+      message: The Deluge NFS directory may only be bound by its original retained PVC identity.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: deluge-config-volume-aliases
+spec:
+  policyName: deluge-config-volume-aliases
+  validationActions: [Deny, Audit]

@@ -1158,3 +1158,35 @@ Check the private HTTPS root and WebSocket route, both DNS replicas,
 the absence of Multica workloads and the disabled historical monitor.
 Reverting source cannot recover erased files. Any recovery would require
 separate authorization and an isolated restore from retained backups.
+
+### Deluge NFSv4.1 writer admission
+
+The [native admission policies](../../clusters/homelab/platform/storage/deluge-config-admission.yaml)
+limit the `media/deluge-config-nfs41` claim to the pinned singleton Deluge
+Deployment and the scheduled, read-only backup. The Pod policy requires an
+exact, non-optional mount of the independent operator transfer ConfigMap in
+the verifier. A missing record keeps that Pod from starting. The startup
+guard checks its exact receipt against the actual mount. The policy rejects direct inline
+mounts of the generated directory and NFS PersistentVolume aliases for its
+path. It permits the original retained volume and leaves unrelated claims,
+local checkpoint Jobs, and isolated restore Jobs outside this boundary.
+
+Keep the Deployment at zero and the backup suspended while verifying the
+transfer. Prepare the target through an independently authenticated storage
+operation while fenced. If the operator needs the authorized one-time
+Kubernetes transfer mount, complete it and verify that it is gone before
+binding these policies. The bound policy grants no generic staging exception.
+Release one replica through reviewed delivery after the negative admission,
+storage, receipt, and fencing checks pass. Use the existing backup CronJob for the
+first read-only backup once the writer is accepted. Verify the exact archive
+and restore before returning its normal schedule. Hold before reverting. The
+staged active-active overlay needs separate reviewed admission and fencing
+changes before activation.
+
+Admission covers these Kubernetes requests. Direct NAS clients, a mount of
+the enclosing export, other exports or volume engines, and privileged node
+access remain outside the path checks. Admission also cannot stop a writer
+already running on an unreachable node. Prove the previous runtime exited
+and cannot restart. If its node is unreachable, independently confirm power
+or storage-write isolation before starting the replacement. Keep the source
+and all backups during rollback.
