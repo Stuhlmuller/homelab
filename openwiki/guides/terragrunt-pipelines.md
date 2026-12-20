@@ -108,7 +108,7 @@ Keep the candidates inactive until a reviewed PR demonstrates all of these.
 - Prove Argo registration identity, deletion and finalizer safety. Compare
   base and head generated inventories, including moves, before permitting a
   missing unit. Verify dependency order for new units and production secrets.
-- Replace the [per-write guard](../../IaC/root.hcl) and
+- Exercise the staged [per-unit guard](../../IaC/root.hcl) and replace the
   [bootstrap post-render guard](../../IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl)
   with equivalent native controls. Test a main advance between two writes.
   A job-start SHA check alone is insufficient.
@@ -196,6 +196,18 @@ A missing run fails closed. It uses the same
 for saving and applying plans. It omits bootstrap and operator work.
 The AWS action supplies temporary credentials only to Terragrunt steps.
 The GitHub token reads run and revision metadata. No new secrets are needed.
+Only the staged `terragrunt-apply` write step supplies `GH_REPO` and
+`GH_TOKEN` together. This selects a direct `gh api` lookup of the fixed main
+ref in the inherited Terragrunt before hook. Each unit must match the repository,
+ref and event SHA. An API error or stale SHA stops the write. Other callers
+retain the existing guard until their own migration. The hook cannot stop
+an OpenTofu operation already in progress. Bootstrap is excluded.
+
+For a local rehearsal use two disposable `terraform_data` units with the
+same hook and no remote backend. Save both plans before replay. In a
+simulated apply job, check one against the current commit and the next
+against a stale commit. Expect a single local state and a nonzero result
+for the second unit. A live protected run is still required for acceptance.
 
 Run these checks from the repo root. Both workflow files should pass only
 in the inactive directory. The [workflow policy](../../policy/workflows.rego)

@@ -92,7 +92,12 @@ catalog {
 terraform {
   before_hook "verify_current_main_before_apply" {
     commands = ["apply"]
-    execute  = ["bash", "${get_parent_terragrunt_dir()}/../scripts/ci/terragrunt-current-main.sh"]
+    # Only the staged job supplies GitHub CLI context. Keep the existing
+    # guard for callers that have not migrated to authenticated API reads.
+    execute = get_env("GITHUB_JOB", "") == "terragrunt-apply" && get_env("GH_REPO", "") != "" ? [
+      "gh", "api", "repos/Stuhlmuller/homelab/git/ref/heads/main", "--jq",
+      "if env.GITHUB_REPOSITORY == \"Stuhlmuller/homelab\" and env.GITHUB_REF == \"refs/heads/main\" and .object.sha == env.GITHUB_SHA then true else error(\"stale or unexpected apply context\") end"
+    ] : ["bash", "${get_parent_terragrunt_dir()}/../scripts/ci/terragrunt-current-main.sh"]
   }
 }
 

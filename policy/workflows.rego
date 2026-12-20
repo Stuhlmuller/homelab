@@ -1340,9 +1340,19 @@ staged_terragrunt_workflow if {
 	checked_plan_upload(mode, job.steps[upload])
 	staged_replay(mode, job.steps, upload)
 	every s in job.steps {
+		staged_apply_context(s)
+	}
+	every s in job.steps {
 		not object.get(s, "continue-on-error", false)
 		not contains(object.get(s, "run", ""), "scripts/")
 	}
+}
+
+staged_apply_context(step) if not contains(object.get(step, "run", ""), "-- apply")
+
+staged_apply_context(step) if {
+	step.env.GH_REPO == "${{ github.repository }}"
+	step.env.GH_TOKEN == "${{ github.token }}"
 }
 
 staged_plan_artifact(job_name, step) if {

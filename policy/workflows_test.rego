@@ -1412,6 +1412,16 @@ test_rejects_tailnet_enrollment_outside_exact_reviewed_workflow if {
 	}
 }
 
+test_staged_per_write_context if {
+	write := {"run": "terragrunt run -- apply"}
+	not staged_apply_context(write)
+	not staged_apply_context(object.union(write, {"env": {"GH_REPO": "${{ github.repository }}"}}))
+	staged_apply_context(object.union(write, {"env": {
+		"GH_REPO": "${{ github.repository }}",
+		"GH_TOKEN": "${{ github.token }}",
+	}}))
+}
+
 test_public_plan_upload_is_binary_only if {
 	step := {
 		"name": "Retain checked KMS-encrypted binaries",
