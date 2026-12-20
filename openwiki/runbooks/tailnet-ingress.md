@@ -815,6 +815,7 @@ for browser DNS bypasses and domain-filtering limits.
 
 ### DNS proxy rollouts
 
+Both DNS pairs use the Docker Hub proxy cache and its namespace pull Secret.
 Each secondary DNS Service uses its own `-secondary` ProxyClass. Roll out
 the secondary classes first and verify both resolvers before updating the
 primary classes. Each pair retains required anti-affinity. Both AdGuard

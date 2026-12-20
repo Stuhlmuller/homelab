@@ -222,19 +222,15 @@ class APIProxyTest(unittest.TestCase):
             "tailscaleContainer": container,
             "tailscaleInitContainer": container,
         }}})
-        expected = f"harbor.stinkyboi.com/mirror/docker.io/tailscale/tailscale@{digest}"
+        expected = container["image"]
         for name, namespace in (("adguard-dns", "automation"), ("tailnet-dns", "tailnet-dns")):
             with self.subTest(resolver=name):
                 resource, = [item for item in classes if item["metadata"]["name"] == name]
                 pod = resource["spec"]["statefulSet"]["pod"]
                 secondary, = [item for item in classes if item["metadata"]["name"] == name + "-secondary"]
                 standby = secondary["spec"]["statefulSet"]["pod"]
-                self.assertEqual(standby, {
-                    **pod,
-                    "imagePullSecrets": [{"name": "harbor-proxy-dockerhub-pull"}],
-                    **{key: {**pod[key], "image": staged["spec"]["statefulSet"]["pod"][key]["image"]}
-                       for key in ("tailscaleContainer", "tailscaleInitContainer")},
-                })
+                self.assertEqual(standby, pod)
+                self.assertEqual(pod["imagePullSecrets"], [{"name": "harbor-proxy-dockerhub-pull"}])
                 self.assertEqual(pod["nodeSelector"], {"homelab.stuhlmuller.dev/batch-memory": "6gi-plus"})
                 for container in ("tailscaleContainer", "tailscaleInitContainer"):
                     self.assertEqual(pod[container]["image"], expected)
