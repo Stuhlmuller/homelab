@@ -21,13 +21,13 @@ sources:
   - id: openwiki-source-007543776318a4afbd5fc1b0
     resource: repo://clusters/homelab/platform/network-policy/daemonset.yaml
   - id: openwiki-source-df5b234ace5ca38a67ae3b6b
-    resource: repo://docs/evidence/openclaw-enterprise-acceptance.md
+    resource: repo://openwiki/evidence/openclaw-enterprise-acceptance.md
   - id: openwiki-source-d04edc1f961af1e5e8d6ef79
-    resource: repo://docs/evidence/openclaw-enterprise-policy-review.json
+    resource: repo://openwiki/evidence/openclaw-enterprise-policy-review.json
   - id: openwiki-source-e6fd9160ab2341143a5d45c8
-    resource: repo://docs/image-egress-hardening.md
+    resource: repo://openwiki/guides/image-egress-hardening.md
   - id: openwiki-source-556eb082b86343ef048df9f7
-    resource: repo://docs/runtime-isolation.md
+    resource: repo://openwiki/guides/runtime-isolation.md
   - id: openwiki-source-54e352b5d1969695ce29dabe
     resource: repo://scripts/ci/network-policy-peers-test.py
   - id: openwiki-source-c7852b586f8f1a45684f7ab4
@@ -56,7 +56,7 @@ verified:
 
 # Runtime Isolation
 
-Canonical runbook: [`docs/runtime-isolation.md`](../../docs/runtime-isolation.md)
+Canonical runbook: [`openwiki/guides/runtime-isolation.md`](../guides/runtime-isolation.md)
 
 Pod Security, service accounts, Istio authorization, and workload security
 contexts are enforced desired state. Cilium replaced Flannel and kube-proxy.
@@ -128,7 +128,7 @@ Harbor pulls in [run `40011909180`](https://github.com/Stuhlmuller/homelab/actio
 Before activation, finish policy owner/render review, then admit an isolated
 tainted canary with measured capacity and local-storage
 placement. No existing worker currently qualifies without risking unrelated
-stateful workloads. The [2026-10-20 13:07–13:15 UTC post-shutdown capacity recheck](../../docs/evidence/openclaw-enterprise-acceptance.md)
+stateful workloads. The [2026-10-20 13:07–13:15 UTC post-shutdown capacity recheck](../evidence/openclaw-enterprise-acceptance.md)
 found about 3,398 MiB unreserved on the best worker against an initial
 4,096 MiB Enterprise reservation, 6,308 MiB actual memory use, and 9.74 GB
 root-filesystem space free. Every worker's `/var` uses eMMC and has less than
@@ -151,7 +151,7 @@ margin. `zimaboard-2` has four unrelated Pods, including single-replica
 requests after the enforcer and fixtures, without measured peak or continuity
 proof. T022 still has no admitted canary or storage placement.
 
-The [private-ingress candidate](../../docs/runtime-isolation.md#private-ingress-on-an-existing-worker-candidate-2026-11-01)
+The [private-ingress candidate](../guides/runtime-isolation.md#private-ingress-on-an-existing-worker-candidate-2026-11-01)
 stages a second Traefik controller on `acer` with a userspace Tailscale
 sidecar while the live controller and LoadBalancer serve traffic. Its Pod must
 match no existing private, Funnel, or registry Service selector. Private HTTP
@@ -161,7 +161,7 @@ retains TLS termination. Port 80 needs separate review. This could close the
 private listener when kube-router or the sidecar is absent, without clearing
 another worker. Its source is staged but the runtime is not deployed or
 proven. The current Tailscale operator uses a separate proxy.
-[`tailnet-dns`](../../docs/networking-tailnet-ingress.md#dns-model) derives
+[`tailnet-dns`](../guides/networking-tailnet-ingress.md#dns-model) derives
 private answers, including `*.agents.oce.stinkyboi.com`, from the Service's
 LoadBalancer status.
 [CoreDNS](../../clusters/homelab/platform/dns/coredns-configmap.yaml) routes the
@@ -235,7 +235,7 @@ with the current Traefik surge. Neither proves peak or restart safety.
 `acer` has 70 nonterminal Pods against 110 allocatable slots; moving all 56
 native dataplane-selected Pods there would need 126 slots. Retiring 16 stale
 proxies alone fills all 110, before Prowlarr or surge.
-[The runbook](../../docs/runtime-isolation.md#networkpolicy-canary-on-an-existing-node-2026-11-01)
+[The runbook](../guides/runtime-isolation.md#networkpolicy-canary-on-an-existing-node-2026-11-01)
 records the conditional maintenance route: verify local-volume archives;
 pause Prometheus and four media apps through GitOps, including Bazarr's
 z0-pinned PostSync Jobs; make seven backup CronJobs discard successful Job
@@ -260,7 +260,7 @@ Kubernetes v1.34.11 accepts both `pods/binding` and `bindings`, and a timed
 wait, admission denial probes, and a complete PodList cannot prove that an
 older admitted Binding handler will not place a foreign Pod after the isolation
 check. The API server may time out the response while that handler continues.
-The [runbook](../../docs/runtime-isolation.md#networkpolicy-canary-on-an-existing-node-2026-11-01)
+The [runbook](../guides/runtime-isolation.md#networkpolicy-canary-on-an-existing-node-2026-11-01)
 requires a reviewed placement fence before activation. A temporary Node rename
 has no validated Talos no-wipe credential and retirement path, and the four
 media `hostPath` PVs remain pinned to the old hostname; it is not a fallback.
@@ -297,7 +297,7 @@ Compare private read-only Pod/NetworkPolicy snapshots and all rendered policies
 with `scripts/network-policy-inventory.py`. Its review
 fingerprints now cover ingress and egress, and missing or drifted ingress-only
 generated policies fail the inventory. Obtain exact generator renders and a
-fresh read-only snapshot before the canary. The [source-owner ledger](../../docs/evidence/openclaw-enterprise-policy-review.json)
+fresh read-only snapshot before the canary. The [source-owner ledger](../evidence/openclaw-enterprise-policy-review.json)
 pins source locations for the original 18 generated policies; 17 still match
 their earlier full-spec hashes after Kiali's handoff. Cordium `ws-main` and
 Octelium `svc-upstream` retain broad public egress findings, and generator

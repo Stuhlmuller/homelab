@@ -75,31 +75,31 @@ sources:
   - id: openwiki-source-c14c7585bd2e583682b8b7f7
     resource: repo://clusters/homelab/platform/image-policy/policy.yaml
   - id: openwiki-source-e0d1dba87aa9213350b1234a
-    resource: repo://docs/ci-cd.md
+    resource: repo://openwiki/guides/ci-cd.md
   - id: openwiki-source-95ccd2be90fc4c1345dfbda6
-    resource: repo://docs/evidence/acer-cordium-capacity-2026-10-17.json
+    resource: repo://openwiki/evidence/acer-cordium-capacity-2026-10-17.json
   - id: openwiki-source-2d23b8001d89196fa1eba48a
-    resource: repo://docs/evidence/harbor-core-advisory-assessment-2026-10-11.json
+    resource: repo://openwiki/evidence/harbor-core-advisory-assessment-2026-10-11.json
   - id: openwiki-source-df5b234ace5ca38a67ae3b6b
-    resource: repo://docs/evidence/openclaw-enterprise-acceptance.md
+    resource: repo://openwiki/evidence/openclaw-enterprise-acceptance.md
   - id: openwiki-source-d04edc1f961af1e5e8d6ef79
-    resource: repo://docs/evidence/openclaw-enterprise-policy-review.json
+    resource: repo://openwiki/evidence/openclaw-enterprise-policy-review.json
   - id: openwiki-source-b3b14c71f8a81de8a3b71c02
-    resource: repo://docs/examples/octelium/homelab-services.yaml
+    resource: repo://openwiki/examples/octelium/homelab-services.yaml
   - id: openwiki-source-f2b6230f4caf06e7eab9bc66
-    resource: repo://docs/harbor-image-mirroring.md
+    resource: repo://openwiki/guides/harbor-image-mirroring.md
   - id: openwiki-source-e6fd9160ab2341143a5d45c8
-    resource: repo://docs/image-egress-hardening.md
+    resource: repo://openwiki/guides/image-egress-hardening.md
   - id: openwiki-source-e081ebe342fc946979516883
-    resource: repo://docs/nix-builder-seccomp.md
+    resource: repo://openwiki/guides/nix-builder-seccomp.md
   - id: openwiki-source-1247eded2dab9841fec2a345
-    resource: repo://docs/nix-cache.md
+    resource: repo://openwiki/guides/nix-cache.md
   - id: openwiki-source-8f8dab72ff0b7636d31aef4b
-    resource: repo://docs/openclaw-enterprise-rollout.md
+    resource: repo://openwiki/guides/openclaw-enterprise-rollout.md
   - id: openwiki-source-556eb082b86343ef048df9f7
-    resource: repo://docs/runtime-isolation.md
+    resource: repo://openwiki/guides/runtime-isolation.md
   - id: openwiki-source-b1ffa4114052aa5dfacab93d
-    resource: repo://docs/talos-control-plane-maintenance.md
+    resource: repo://openwiki/guides/talos-control-plane-maintenance.md
   - id: openwiki-source-3eda5d2b85501c78fc0ba02d
     resource: repo://flake.nix
   - id: openwiki-source-448b545e6f61d70638ce3d37
@@ -311,7 +311,7 @@ sources:
   - id: openwiki-source-4f1f492ff2ee386585deee86
     resource: repo://specs/003-replace-openclaw-enterprise/tasks.md
   - id: openwiki-source-2031a4cf1c03de6b7fcceacb
-    resource: repo://docs/exec-plans/active/renovate-in-cluster.md
+    resource: repo://openwiki/exec-plans/active/renovate-in-cluster.md
   - id: openwiki-source-111e7fc5206f50a28e4daf9c
     resource: repo://specs/005-retire-public-app-dns/contracts/cutover.md
 generated: { by: "codex", at: "2026-10-30T03:10:21.033Z" }
@@ -336,7 +336,7 @@ For most infrastructure or GitOps changes, run `nix run .#validate` from the
 repository root. Its flake app generates the Terragrunt stack before HCL format
 and validation, then runs static checks and Conftest policies with pinned tools.
 Docs-only changes can use focused checks; this local gate does not replace live
-plans or rollout acceptance. See the [validation runbook](../../docs/validation-runbook.md).
+plans or rollout acceptance. See the [validation runbook](../guides/validation-runbook.md).
 
 The [pre-commit configuration](../../.pre-commit-config.yaml) gives ShellCheck
 the two declared shared helpers explicitly, so their callers remain analyzable
@@ -355,12 +355,12 @@ The offline fixtures and manifest policies must pass before their result can
 satisfy an eligible exact-main deployment check. Provider, network, security,
 live-plan, and runtime checks run separately as required by each workflow.
 The local flake provides the sandboxed checks and
-[signed offline cache](../../docs/nix-cache.md).
+[signed offline cache](../guides/nix-cache.md).
 
 The required Codex review status is published on a lightweight GitHub runner.
 A new publisher run for the same PR replaces the prior run and reads the
 latest PR head and trusted review receipt. See the
-[CI/CD security model](../../docs/ci-cd.md#security-model).
+[CI/CD security model](../guides/ci-cd.md#security-model).
 
 For Descheduler changes, run `bash scripts/ci/descheduler-cadence-check.sh`.
 The pinned chart must render a 30-minute CronJob with no overlap and a
@@ -426,9 +426,9 @@ were published; independent inspection found the lock and workspaces gone,
 four Ready nodes, and a 1,012 MiB memory peak below the 1 GiB limit without
 OOM events. The failure identified the operation, not its enforcement cause.
 That attempt release was exhausted before the separately approved profile
-recovery below. See the [dated incident](../../docs/nix-cache.md).
+recovery below. See the [dated incident](../guides/nix-cache.md).
 
-The [dedicated builder seccomp profile](../../docs/nix-builder-seccomp.md)
+The [dedicated builder seccomp profile](../guides/nix-builder-seccomp.md)
 is declared separately from container selection. It preserves the captured
 containerd 2.1.4 amd64 builder rules and adds only `pivot_root` while retaining
 the deny-by-default action. Stage 1 installs the named profile on the two
@@ -458,7 +458,7 @@ Argo rollout and actual OCI-profile verification. Retain sandboxing,
 signatures, the 1 GiB limit and fresh preflight before a separately released
 single bounded publication retry; any terminal failure consumes that attempt.
 
-The dated [post-rollout receipt](../../docs/nix-builder-seccomp.md#verified-rollout-publication-headroom-hold)
+The dated [post-rollout receipt](../guides/nix-builder-seccomp.md#verified-rollout-publication-headroom-hold)
 records exact Argo revision `6dd7b02c`, a Ready replacement Pod and matching
 running OCI profile, capabilities, sandbox/signature settings and actual 1 GiB
 cgroup limit. At 2026-10-13 05:09 UTC, publication preflight still failed:
@@ -468,7 +468,7 @@ approved retry was still unused. Wait for fresh natural headroom and a separate 
 explicit approval for a concrete protected capacity change. Never lower the
 guard, alter other workloads, restart Pods or reclaim host caches ad hoc.
 That historical hold did not establish signed publication, warm-CI substitution
-or full-check capacity. The later [signed publication and warm CI receipt](../../docs/nix-builder-seccomp.md#signed-publication-and-warm-ci-receipt)
+or full-check capacity. The later [signed publication and warm CI receipt](../guides/nix-builder-seccomp.md#signed-publication-and-warm-ci-receipt)
 records natural headroom recovery to 1589.9 MiB, fresh full preflight and a
 separately released bounded retry on exact main `6dd7b02c`. Both Linux checks
 completed, were signed and published, and passed independent fresh-store
@@ -638,7 +638,7 @@ and overlay source policies before host-only node migration. A successful
 mapping or loopback preflight leaves the node's SNAT path unverified.
 Verify public callback admin and root denial off mesh. Require fresh signed
 delivery for the affected enabled GitHub callbacks under their
-[acceptance gates](../../docs/networking-tailnet-ingress.md#policy-bot-webhook-callback),
+[acceptance gates](../guides/networking-tailnet-ingress.md#policy-bot-webhook-callback),
 including the separate activation gate for n8n's signed replacement.
 The network peer gate also checks Policy Bot's dedicated tokenless identity,
 exact gateway/Traefik principal grants on TCP 8080, strict mTLS, and negative
@@ -646,7 +646,7 @@ cases for default identity, widened source/port, and permissive mTLS. A local
 render pass does not replace the fresh signed-delivery rollout gate.
 
 Verify affected protected CI workflows through the [Tailscale Kubernetes API
-proxy](../../docs/ci-cd.md#kubernetes-ci-access). Check scoped OIDC identity,
+proxy](../guides/ci-cd.md#kubernetes-ci-access). Check scoped OIDC identity,
 DNS and API reachability, and Kubernetes authorization. The plan identity
 must pass a server-side dry run and receive the expected denial for the real
 no-op write. The apply identity must prove its protected administration
@@ -686,7 +686,7 @@ its grants and account without changing shared policies or storage.
 The private DNS readiness checker accepts AFFiNE HTTP 500, 502, or 503 and
 legacy OpenClaw HTTP 500 or 502 only when each reviewed declaration and live
 Deployment specify zero replicas and no live replicas remain. The [routine
-route check](../../docs/networking-tailnet-ingress.md#routine-route-verification)
+route check](../guides/networking-tailnet-ingress.md#routine-route-verification)
 reports HTTP 502 or 503 for paused Bazarr, Cleanuparr, Dispatcharr,
 Maintainerr, Immich, Radarr and Sonarr only after verifying the route, source,
 live Deployment, Service, absence of Pods and empty owned EndpointSlices.
@@ -713,9 +713,9 @@ callback path after cutover. No webhook POST or redelivery is part of preflight.
 Keep raw CI auth keys out of arguments, temporary files and public logs.
 Credential-bearing command failures require private output handling.
 
-The [Tailscale proxy image checks](../../docs/networking-tailnet-ingress.md#tailscale-proxy-image-migration)
+The [Tailscale proxy image checks](../guides/networking-tailnet-ingress.md#tailscale-proxy-image-migration)
 cover both container images, the shared digest, cache use and scoped pull
-reader. The [n8n callback](../../docs/networking-tailnet-ingress.md#n8n-webhook-callback)
+reader. The [n8n callback](../guides/networking-tailnet-ingress.md#n8n-webhook-callback)
 and both GitHub callbacks select the class independently. The private
 Traefik Service uses the same class for its main and init containers.
 The signer retains its dedicated class. Verify
@@ -730,9 +730,9 @@ The earlier Phase 2a cutover retired the public DNS restoration workflow and
 helper, changed internal CoreDNS routing, and introduced n8n's Funnel URL.
 Verify Funnel readiness before n8n changes `N8N_WEBHOOK_URL`, because startup
 can register hooks. Follow the current [DNS preparation and verification
-boundary](../../docs/networking-tailnet-ingress.md#dns-model) and the callback
+boundary](../guides/networking-tailnet-ingress.md#dns-model) and the callback
 acceptance gates. The former Cordium CI runner and workflows were
-[retired](../../docs/cordium-ci.md). Dedicated Cordium catalog retirement and
+[retired](../guides/cordium-ci.md). Dedicated Cordium catalog retirement and
 separately owned operator access are independent of hosted workflow
 acceptance through Tailscale.
 
@@ -769,7 +769,7 @@ Talos host-file change or replace live qualification; its extra runtime and
 the no-reboot network path need a successful hosted trial before acceptance.
 The [cutover runbook](../../clusters/homelab/platform/cilium/README.md)
 covers live route, capacity and secondary network checks.
-The [local pilot route check](../../docs/repo-rules.md#cilium-route-preflight)
+The [local pilot route check](../guides/repo-rules.md#cilium-route-preflight)
 accounts for the single kernel route owned by the acer pilot. The protected
 initial check still rejects an installed agent. An explicit pilot marker
 selects a separate read-only check requiring an enforcing, manual-sync
@@ -786,7 +786,7 @@ previous coexistence sync, all four current CiliumNode owners and separate
 allocations, and the inspected network controllers. Require the exact kernel
 host and allocation routes on `cilium_host` plus the local loopback route in
 table 252. An unexpected route inside an assigned prefix fails the check.
-Keep the [protected receipt](../../docs/repo-rules.md#cilium-route-preflight)
+Keep the [protected receipt](../guides/repo-rules.md#cilium-route-preflight)
 and verify reader cleanup before manual sync. Run the
 [final comparison](../../clusters/homelab/platform/cilium/README.md#final-comparison-and-rollback)
 against fresh Pod and endpoint snapshots. Track recovery points for stopped
@@ -892,7 +892,7 @@ cannot narrow those rules. Patch the owning generators upstream or build
 reviewed forks, publish and pin corrected images, refresh fixtures from actual
 generator renders, then qualify required destinations and private-range denial
 on an isolated canary before enforcement. See the
-[policy review](../../docs/evidence/openclaw-enterprise-policy-review.json).
+[policy review](../evidence/openclaw-enterprise-policy-review.json).
 
 The `network-policy` job in [validate](../../.github/workflows/validate.yml)
 runs a 30-minute disposable dual-stack Kind
@@ -945,7 +945,7 @@ does not prove live resolver health.
 
 After Argo reports `tailnet-dns` Synced/Healthy, verify its observed Service IP
 and online proxy identity. Follow the [direct resolver
-procedure](../../docs/networking-tailnet-ingress.md#direct-resolver-verification):
+procedure](../guides/networking-tailnet-ingress.md#direct-resolver-verification):
 probe A and AAAA for the current Traefik Service allowlist over UDP and TCP,
 including a concrete Enterprise Agent wildcard child. Compare public apex
 MX/TXT and an unrelated public name. Verify ordinary client DNS and canonical
@@ -986,7 +986,7 @@ maintenance DNS checks and the protected AdGuard recovery allowlist. The
 access check requires matching ProxyGroup URL, tag, class, authenticated mode
 and readiness before checking the scoped identity. There is no runtime
 fallback. Preserve the direct LAN recovery path. See the
-[rollback procedure](../../docs/ci-cd.md#dedicated-ci-api-proxygroup).
+[rollback procedure](../guides/ci-cd.md#dedicated-ci-api-proxygroup).
 
 ## Entra owner conversion and Octelium identity checks
 
@@ -1004,7 +1004,7 @@ The one-off owner-conversion helper and fixture have been removed. The
 recovery-admin plan test still keeps its unit disabled by default and rejects
 unrelated provider actions. Immutable-ID OIDC checks remain active; cleanup
 does not resolve the federated owner target or establish a successful login.
-See the [provider contract](../../docs/entra-terraform-provider.md) and
+See the [provider contract](../guides/entra-terraform-provider.md) and
 [Fleet runbook](../../clusters/homelab/apps/fleet/FREE-ENTRA.md).
 
 ## GitHub Workflow Checks
@@ -1013,17 +1013,17 @@ Repository PR workflows run across base branches and run again when a PR
 is retargeted. Existing path filters still apply. GitHub Actions environments
 control branch eligibility for deploys, status publishers, and releases. The
 `homelab-production` and `release` environments allow only the exact `main`
-branch. See [GitHub configuration](../../docs/ci-cd.md#github-configuration).
+branch. See [GitHub configuration](../guides/ci-cd.md#github-configuration).
 
 When a newer update triggers the same PR check workflow, GitHub cancels its
 older queued or running run. Terragrunt and Release are exempt.
-See [superseded pull request runs](../../docs/ci-cd.md#superseded-pull-request-runs).
+See [superseded pull request runs](../guides/ci-cd.md#superseded-pull-request-runs).
 
 Static validation creates a private temporary Terragrunt download directory
 outside the checkout and removes it on exit. The cache location is inherited by
 child fixtures; it does not change infrastructure inputs. The artifact scanner
 still rejects saved plan/state files in ignored checkout paths. See the
-[validation runbook](../../docs/validation-runbook.md).
+[validation runbook](../guides/validation-runbook.md).
 
 The required `validate / repo` job runs offline validation on every PR and push
 to `main`. The repository job also runs static policy and security checks on
@@ -1050,7 +1050,7 @@ The [Codex code review publisher](../../.github/workflows/codex-review-gate.yml)
 checks the GitHub App's summary against the current head SHA of a PR into
 `main`. Only a completed code review with zero findings passes. The
 [fixtures](../../scripts/ci/codex-review-gate-test.py) reject stale, incomplete,
-and spoofed reviews. See [the CI runbook](../../docs/ci-cd.md#security-model)
+and spoofed reviews. See [the CI runbook](../guides/ci-cd.md#security-model)
 for rechecks and ruleset ownership.
 
 ### Chainguard Actions
@@ -1060,7 +1060,7 @@ Checkout, artifact publication, AWS credential setup, CodeQL, and linting
 retain explicit reviewed versions. Semantic-release uses the Node runtime
 selected in its workflow and the integrity-locked root `package-lock.json`.
 The serialized publisher runs on pushes to `main` and receives the release
-token. The [release contract](../../docs/ci-cd.md#release-publication)
+token. The [release contract](../guides/ci-cd.md#release-publication)
 includes a disposable Git-remote test for preview, intervening commits, and idempotence.
 
 GitHub hosts the Ubuntu runners. Super-Linter's
@@ -1135,7 +1135,7 @@ plans and exposed this blocker. The subsequent protected plan
 [37580800923](https://github.com/Stuhlmuller/homelab/actions/runs/37580800923)
 passed on `861fb9d7` against `427b01ad`, including the aggregate gate, without
 a Harbor repair by this investigation. Keep the required gate intact; if the
-error recurs, follow the [recorded recovery finding](../../docs/ci-cd.md#harbor-provider-plan-blocker-observed-october-7-2026-utc).
+error recurs, follow the [recorded recovery finding](../guides/ci-cd.md#harbor-provider-plan-blocker-observed-october-7-2026-utc).
 The separate reviewed owner operator plan later applied, with fresh owner
 Octelium sessions verified before and after the mail change. The old SMTP alias
 remained secondary, so the pilot rename was not retried. This operator execution
@@ -1153,7 +1153,7 @@ registry parameter after validating the PAT's owner, exact `read:packages`
 scope, and both pinned image pulls. The static gate runs offline failure and
 secret-handling tests for its helper; the runtime gate validates the dedicated
 ExternalSecret and requires pull-secret references only with the private
-maintained images. See [private-image bootstrap](../../docs/nofx-private-images.md).
+maintained images. See [private-image bootstrap](../guides/nofx-private-images.md).
 
 The local secret hook rejects common plan/state filenames and inspects ZIP
 members or JSON structure for OpenTofu plan/state signatures, including staged
@@ -1205,7 +1205,7 @@ For docs-only or wiki-only changes, run the OpenWiki navigation check plus
 focused Markdown and whitespace checks when the infrastructure graph is untouched:
 
 ```sh
-git diff --check -- AGENTS.md ONBOARDING.md openwiki .agents/skills
+git diff --check -- AGENTS.md openwiki/guides/homelab-onboarding.md openwiki .agents/skills
 rg -n \
   "password|token|secret|api[_-]?key|PRIVATE KEY|BEGIN CERTIFICATE|kubeconfig" \
   openwiki .agents/skills
@@ -1259,7 +1259,7 @@ admits ambient kubelet checks from `169.254.7.127/32` on TCP 3010.
 Verify both HTTP probes and the Cilium ingress verdict after changes to the
 AFFiNE Pod or the mesh. Keep the existing client identities unchanged.
 
-The [AFFiNE checkpoint](../../docs/affine-checkpoint.md) checks the stopped writer,
+The [AFFiNE checkpoint](../guides/affine-checkpoint.md) checks the stopped writer,
 three PVC/PV bindings and restored workspace blobs. CI exercises negative cases
 for a live writer, jobs, writable reader mounts, unsafe archives and missing blobs.
 
@@ -1756,7 +1756,7 @@ that route is the failed dependency, restore reviewed
 `IaC/homelab/us-west-2/shared/kubernetes-node-labels` state from a trusted LAN machine with a direct
 `https://10.1.0.199:6443` kubeconfig, shared-backend AWS credentials, a saved
 Terragrunt plan, and the Terraform-plan Conftest gate documented in
-`docs/ci-cd.md`. No repository kubeconfig secret is part of that recovery path.
+`openwiki/guides/ci-cd.md`. No repository kubeconfig secret is part of that recovery path.
 
 Terragrunt Plan serializes protected live jobs per PR. The required
 `validate / repo` job runs static checks in parallel with live planning. Interrupting
@@ -1770,7 +1770,7 @@ Do not mutate live cluster, Talos, cloud, Argo CD, or secret-manager state until
 the relevant validation has passed or the unavailable validation is recorded
 with the risk. Desired state must be represented in the repo before applying it.
 
-For [Prometheus TSDB backups](../../docs/application-recovery.md#prometheus-tsdb-chunks),
+For [Prometheus TSDB backups](../guides/application-recovery.md#prometheus-tsdb-chunks),
 match the source Pod mount to the bound PVC before shutdown. Both capture
 commands require the exact claim name and UID. Verify that the retrieved
 receipt identifies the same claim. The source allowlist covers the original
@@ -1778,7 +1778,7 @@ NFS and retained XFS claims. A valid receipt alone cannot prove writer
 shutdown or successful replay.
 
 For suspected QNAP stalls, run the
-[read-only NFS latency triage](../../docs/storage-nfs.md#read-only-nfs-latency-triage)
+[read-only NFS latency triage](../guides/storage-nfs.md#read-only-nfs-latency-triage)
 on each affected Talos node and correlate its version-separated RPC RTT,
 execute, retransmission, and timeout counters with application and NAS evidence.
 It deduplicates bind mounts by device ID and cannot attribute latency to a PVC
@@ -1795,7 +1795,7 @@ qualify the pinned image's native Valkey checkers or a live NFS mount.
 
 ## Source Files
 
-- `docs/validation-runbook.md`
+- `openwiki/guides/validation-runbook.md`
 - `.agents/skills/terragrunt-workflows/SKILL.md`
 
 ## Scheduled job egress
@@ -1849,7 +1849,7 @@ and [October incident](deluge-cpu-audit-2026-09-05.md#october-8-daemon-health-fa
 ## Cordium remote repository gate
 
 The optional remote workflow and staged runner workflows were removed.
-The [remaining identity retirement](../../docs/cordium-ci.md#rollback)
+The [remaining identity retirement](../guides/cordium-ci.md#rollback)
 requires clean, exact reviewed main and absent CI catalog declarations. The
 helper uses the pinned native client and private TLS carrier and verifies
 absence of the three dedicated CI objects.
@@ -1974,7 +1974,7 @@ The 08:18 UTC recheck on `main` `bcc08cb` leaves the same stop gate. The
 the [4,096 MiB initial planning reservation](../../specs/003-replace-openclaw-enterprise/research.md)
 for API, worker, database, Envoy and gateway on `acer` exceeds its unreserved
 requests by about 2,295 MiB before transient or peak margin. This is a
-co-location scenario, not selected placement. The [pinned source correction](../../docs/evidence/openclaw-enterprise-acceptance.md)
+co-location scenario, not selected placement. The [pinned source correction](../evidence/openclaw-enterprise-acceptance.md)
 shows that this Embedded Agent has one 1,792 MiB Gateway Pod on
 `oce-role: agents` with a 10 GiB local state claim. The 768 MiB Harness
 request applies only to Dedicated mode; it is not another Embedded Pod.
@@ -2043,7 +2043,7 @@ this workflow; stop for a separately reviewed recovery path. Pod inventory
 checks and firewall deletion are not atomic: a Pod tolerating the taint could
 arrive during deletion. Live activation stays blocked until isolated placement
 rules that out or a reviewed repository-owned isolation path is added. See
-the [maintenance runbook](../../docs/talos-control-plane-maintenance.md).
+the [maintenance runbook](../guides/talos-control-plane-maintenance.md).
 
 The staged protected `canary-admit` path remains dormant while `canary.node` is
 unset. With a fresh placement receipt, it verifies the exact Node UID and boot
@@ -2187,8 +2187,8 @@ Before activation, the replacement private console needs its own DNS,
 router and matching certificate identity. Verify live console authentication,
 legacy redirect and native TLS, WebSocket and Agent authorization through
 the approved release path.
-See the [rollout runbook](../../docs/openclaw-enterprise-rollout.md#fixed-stages-and-stop-gates) and
-[acceptance ledger](../../docs/evidence/openclaw-enterprise-acceptance.md).
+See the [rollout runbook](../guides/openclaw-enterprise-rollout.md#fixed-stages-and-stop-gates) and
+[acceptance ledger](../evidence/openclaw-enterprise-acceptance.md).
 
 ## OpenClaw bootstrap gates
 
@@ -2250,7 +2250,7 @@ simulation using the default OKX US public feed. Legacy saved runs retain
 Binance. The September 14 storage rollout was `Synced`/`Healthy` but hit Binance
 HTTP 451 on a new backtest; it did not satisfy this functional gate.
 
-The [former NOFX catalog reconciler](../../docs/octelium-nofx-reconciliation.md)
+The [former NOFX catalog reconciler](../guides/octelium-nofx-reconciliation.md)
 is historical. Its documented caller checked exact reviewed main and a clean
 checkout before Nix evaluated the flake. The retained fixtures cover the
 helper's redundant exact-main guard, isolated Python startup, pinned CLI and
@@ -2290,7 +2290,7 @@ UDIDs for the enrolled local Mac and iPhone. No VPN profiles were installed;
 the inspection session was revoked. This validates the enrollment guard only.
 
 Entra provider authentication has its own
-[operator bootstrap and CI acceptance gates](../../docs/entra-terraform-provider.md).
+[operator bootstrap and CI acceptance gates](../guides/entra-terraform-provider.md).
 Check the encrypted operator plan against exact application names, federation
 subjects, read/owned-app permissions and retained human ownership. Reject
 credentials, directory roles, licenses and unreviewed tenant-wide write grants.
@@ -2419,7 +2419,7 @@ limits, required exclusion of `zimaboard-2`, and preferred placement on
 rollout, verify the candidate workers have allocatable CPU and memory for the
 requests and fresh memory-pressure headroom. If neither worker qualifies, hold
 the rollout without lowering the Langfuse request. The
-[capacity receipt](../../docs/evidence/acer-cordium-capacity-2026-10-17.json)
+[capacity receipt](../evidence/acer-cordium-capacity-2026-10-17.json)
 records the earlier projection. Verify web readiness, SQL health,
 telemetry ingestion and destination headroom after reconciliation.
 
@@ -2569,12 +2569,12 @@ For repository manager/rule changes also run the native
 [repository round-trip fixture](../../scripts/ci/renovate-repository-roundtrip-test.mjs)
 with that package directory. It proves HCL OCI chart update/re-extraction,
 Nix immutable lock readback and preserved image digest policy; the external
-Nix command is modeled. Follow the [operator command](../../docs/renovate.md#nix-and-oci-helm-update-ownership).
+Nix command is modeled. Follow the [operator command](../guides/renovate.md#nix-and-oci-helm-update-ownership).
 The timing fixture supplies its own log remaps and checks that promoted records
 contain no datasource keys, URLs or package fields. The config and initializer
 fixtures exercise the declared storage and credential boundary. Consult the
-[operator runbook](../../docs/renovate.md) for scheduled verification and the
-[migration plan](../../docs/exec-plans/active/renovate-in-cluster.md#recorded-verification)
+[operator runbook](../guides/renovate.md) for scheduled verification and the
+[migration plan](../exec-plans/active/renovate-in-cluster.md#recorded-verification)
 for live evidence and its limits.
 
 Run `nix develop --command python3 -I scripts/ci/harbor-publish-test.py` for
@@ -2656,7 +2656,7 @@ and ReplicaSet/Pod ownership, then rechecks for drift. Last successful operation
 revisions are separate because unchanged manifests need no new apply.
 Its [failure fixtures](../../scripts/ci/verify-gitops-test.py) run in the existing
 offline gate. The receipt explicitly excludes service-specific acceptance.
-The [lifecycle runbook](../../docs/autonomous-task-lifecycle.md) requires that
+The [lifecycle runbook](../guides/autonomous-task-lifecycle.md) requires that
 acceptance before closure and retains blocked handoffs outside the cluster.
 Prometheus's OutOfSync annotation routes operators to the same recovery path;
 its loaded-rule API check is distinct from controller health.
@@ -2719,7 +2719,7 @@ and static secret scan still inspect both; all Terraform modules and other HCL
 files retain their Diff scans. No backend key or emergency-admin guard is changed.
 Remove this narrow compatibility split when the pinned parser supports both.
 The Diff hook also routes exactly
-`docs/examples/octelium/homelab-services.yaml` to its existing native Octelium
+`openwiki/examples/octelium/homelab-services.yaml` to its existing native Octelium
 parser/CEL and multi-document YAML checks. Checkov mistakes its `Resources`
 attribute names for CloudFormation and rejects the valid document stream. The
 Secrets hook still scans the complete catalog; no scanner diagnostic is ignored.
@@ -2745,7 +2745,7 @@ The offline suite exercises native HCL, shared-unit rendering, and
 Renovate/Harbor ownership policy. The
 [manual provider fixture and chart render](../../specs/20261117-050238-mutable-image-digests/quickstart.md)
 cover digest preservation, conflicts, temporary handoff, and permanent removal.
-See the [operator guide](../../docs/argocd-image-updater.md) for enrollment and
+See the [operator guide](../guides/argocd-image-updater.md) for enrollment and
 live workload acceptance.
 
 ## Uptime Kuma validation
@@ -2884,13 +2884,13 @@ AzureAD planning retains its separate concurrency limit.
 
 Run `python3 -I scripts/ci/agentbox-foundation-test.py` in the development
 shell and the gateway tests in the validation workflow. The
-[live check](../../docs/agentbox-pilot.md#opencode-through-litellm)
+[live check](../guides/agentbox-pilot.md#opencode-through-litellm)
 requires a real client generation, matching Langfuse attribution and denied
 private traffic. The proxy must reject non-chat requests.
 
 ### AgentBox Kata pilot
 
-The [Kata runbook](../../docs/agentbox-kata.md) separates dormant declarations
+The [Kata runbook](../guides/agentbox-kata.md) separates dormant declarations
 from node preparation and live acceptance. The
 [read-only checker](../../scripts/agentbox-kata-check.py) refuses the unselected
 configuration before API access. Host inspection covers the selected Talos

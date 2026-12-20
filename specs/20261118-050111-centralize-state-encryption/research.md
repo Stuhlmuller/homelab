@@ -79,7 +79,7 @@ covers it. Baseline pinned tools verified by coordinator: Terragrunt 1.0.4, Open
 
 ## Documentation and validation ownership amendment
 
-Decision: retain `docs/state-encryption.md` and README guidance and also update the affected authored wiki pages
+Decision: retain `openwiki/guides/state-encryption.md` and README guidance and also update the affected authored wiki pages
 `openwiki/operations/state-encryption.md` and `openwiki/architecture/gitops-flow.md` using normal file tools.
 Rationale: the Repository OpenWiki Policy in `AGENTS.md` explicitly permits scoped authored-page edits alongside
 source changes, requires affected pages in the same PR and overrides native sequencing in local skills.

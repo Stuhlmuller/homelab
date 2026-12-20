@@ -90,7 +90,7 @@ scripts/ci/harbor-images-check.py
 renovate.json
 scripts/ci/offline-checks.sh
 scripts/ci/offline-static-checks.sh
-docs/argocd-image-updater.md
+openwiki/guides/argocd-image-updater.md
 openwiki/architecture/gitops-flow.md
 ```
 

@@ -11,10 +11,10 @@ Runtime SSM SecureStrings use AWS-managed `alias/aws/ssm` in `us-west-2`.
 OpenTofu retains `alias/homelab-opentofu` in `us-east-1` for client-side state
 and plan encryption. These keys have separate ownership and purposes.
 
-The [External Secrets AWS key rotation](../../docs/secrets-aws-ssm.md#external-secrets-aws-auth-bootstrap)
+The [External Secrets AWS key rotation](../guides/secrets-aws-ssm.md#external-secrets-aws-auth-bootstrap)
 uses the runtime SSM key for both credential parameters in `us-west-2`, including
 restoring the previous pair or recovering the replacement pair after an incomplete
-rollback. Follow the [interrupted-rotation recovery procedure](../../docs/secrets-aws-ssm.md#recover-an-interrupted-external-secrets-key-rotation)
+rollback. Follow the [interrupted-rotation recovery procedure](../guides/secrets-aws-ssm.md#recover-an-interrupted-external-secrets-key-rotation)
 when both IAM keys remain active or the mounted and stored pairs differ.
 
 The shared [`IaC/root.hcl`](../../IaC/root.hcl) owns client-side state and saved-plan encryption through
@@ -35,7 +35,7 @@ corresponding fallback. For previously encrypted modules, the metadata alias
 preserves compatibility with the old policy. Newly protected units must retain
 equivalent encryption after their first ciphertext write,
 including during a source rollback, until a separate migration is designed. See the
-[state encryption guide](../../docs/state-encryption.md) for verification limits, plaintext adoption and safe
+[state encryption guide](../guides/state-encryption.md) for verification limits, plaintext adoption and safe
 rollback boundaries. A source revert is not a state restore.
 
 `IaC/homelab/us-west-2/operator/state-bucket-encryption` manages the existing S3 backend bucket's

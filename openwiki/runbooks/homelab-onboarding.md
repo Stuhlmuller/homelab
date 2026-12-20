@@ -7,7 +7,7 @@ tags: ["runbook", "onboarding", "talos"]
 
 # Homelab Onboarding
 
-Canonical guide: [`ONBOARDING.md`](../../ONBOARDING.md)
+Canonical guide: [`openwiki/guides/homelab-onboarding.md`](../guides/homelab-onboarding.md)
 
 The current Talos control-plane address is `10.1.0.199`, the Kubernetes API is
 `https://10.1.0.199:6443`, and the QNAP NFS server is `10.1.0.2`. Treat the

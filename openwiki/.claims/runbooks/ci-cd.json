@@ -19,7 +19,7 @@
           "version": "repo-file-v1:sha256:28ab72b380dc338ff504e0560053c26afab121a00fc43ae6aaa19761600e3535"
         },
         {
-          "resource": "repo://docs/ci-cd.md",
+          "resource": "repo://openwiki/guides/ci-cd.md",
           "version": "repo-file-v1:sha256:535ba8d5d5ed7d1cc0b3bd0d9b21553ff719b95aa740ad6b849916239e208829"
         }
       ]
@@ -63,7 +63,7 @@
           "version": "repo-file-v1:sha256:af92e30871435c4639cf5c7e8ed37ee40eea6e8fbf3f360e76a96cf8fd8e850d"
         },
         {
-          "resource": "repo://docs/ci-cd.md",
+          "resource": "repo://openwiki/guides/ci-cd.md",
           "version": "repo-file-v1:sha256:535ba8d5d5ed7d1cc0b3bd0d9b21553ff719b95aa740ad6b849916239e208829"
         },
         {
@@ -81,7 +81,7 @@
           "version": "repo-file-v1:sha256:be0b014fb7de7d184a44d232ef7a443c84b33e4486051f876708b69233679fc4"
         },
         {
-          "resource": "repo://docs/secrets-aws-ssm.md",
+          "resource": "repo://openwiki/guides/secrets-aws-ssm.md",
           "version": "repo-file-v1:sha256:7fb83fae5af30412d3fba031d434565be317fe4712c65f4ef4bd60ddf33219d8"
         }
       ]
@@ -123,7 +123,7 @@
       "statement": "The fixed private Octelium catalog helper rechecks the GitHub main commit before each of its two writes, fails closed on a missing or advanced main SHA, and requires the second write to report no changes. Offline tests prove both stale-SHA stop points and lookup failure; live dispatch remains unverified.",
       "evidence": [
         {
-          "resource": "repo://docs/ci-cd.md#L52-L57",
+          "resource": "repo://openwiki/guides/ci-cd.md#L59-L64",
           "version": "repo-lines-v1:sha256:c9c204f058273d04a04350bccdc64d6e83488a2e77b5988ad62f96f0f1cd9a78:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODFiNDc3MjdiYzk0NmNlZmFkNzVhMDg0Y2Y0ZjA0OThiMmJjZGE2MjE3NjJiZTBhYjJmN2M4YWUzYTVmODNkNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGYyY2Y5YzQ4NDI2YzhjNTU0ODljYWY1M2Q0YzBhYzg1YjBmYzI2MThiZDRjMDE0ZDM4ZDM5YjU2NmYxMzA5ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGI3YjcyNDUwYWJhMjg2ZjE4NWNhOTI3MDk2MTgyMGZiNzFlMzNiYmQwNTEyZGVmYTdjOTc3ODdkNTNlYTU2NSJ9"
         },
         {
@@ -145,7 +145,7 @@
           "version": "repo-file-v1:sha256:5c218a8dbbf2ee343149a2beff55348e738833319350f29924778fd34fffab66"
         },
         {
-          "resource": "repo://docs/examples/octelium/homelab-services.yaml",
+          "resource": "repo://openwiki/examples/octelium/homelab-services.yaml",
           "version": "repo-file-v1:sha256:ae866f2bb5498937d5732111d647a1e6ad3967e8a4bd5120522baa32f7cc1ed3"
         }
       ]
@@ -155,7 +155,7 @@
       "statement": "The protected PR Terragrunt plan requires homelab-plan AzureAD client and tenant selectors plus valid authentication when AzureAD stack, shared root, or plan inputs change; missing credentials fail instead of skipping the AzureAD plan.",
       "evidence": [
         {
-          "resource": "repo://docs/ci-cd.md",
+          "resource": "repo://openwiki/guides/ci-cd.md",
           "version": "repo-file-v1:sha256:535ba8d5d5ed7d1cc0b3bd0d9b21553ff719b95aa740ad6b849916239e208829"
         },
         {
@@ -209,7 +209,7 @@
           "version": "repo-file-v1:sha256:9b51da10d90073767e90f8fd6901ca2d05dcc9c4d7ff39026fb4d4fd46810fbf"
         },
         {
-          "resource": "repo://docs/evidence/openclaw-enterprise-acceptance.md",
+          "resource": "repo://openwiki/evidence/openclaw-enterprise-acceptance.md",
           "version": "repo-file-v1:sha256:0a046ab21c441248e44560fa55b954220c6efb2d2a8bc984b236bf33a31eb214"
         },
         {
@@ -235,7 +235,7 @@
           "version": "repo-lines-v1:sha256:f55e5e9832c0f18fa6d6c37d9260e374db92575ee477f7f8645ce0a545b5230e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzMmJkMTk3MjA2NWYzNzZlYTkxOWIxNzdhNzQzMzM1ZmY1ZTZkZDQ0ODlmZjM2OTNiYTY4MWRiOTRlNWY0MDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM3YmQ4ODE2NDY4NjJjOWFiY2NjNTMxYmNlMjQyYjMzN2IxNWVhZGVmNjliZDA5MGE4ODM4MWFkZDQ5NjA1N2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMyOTk5MDMwN2QyNGRhY2Y5Yjc5OTEzZWI3YmJjNTZlY2IzOTFiOTdiMjg1ZGNiODgxZjFiNzFhY2I1ZGVhZTQifQ"
         },
         {
-          "resource": "repo://docs/ci-cd.md#L33-L49",
+          "resource": "repo://openwiki/guides/ci-cd.md#L40-L56",
           "version": "repo-lines-v1:sha256:1e634336299c6827444ac6346abcce50fc15eb1a2f509a2f9cba7000602e7583:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI5MTMzMTBjMzZmMjkyNTczZTE3OTM5MmNjZTQ2ODgyOTQ4MjYyMTg0M2NkYjY4NGE4OTcxZDY1YzAyZDgwZGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFjMjIzM2QyYmI5MjAzNzUyNTJkYzEyOTliNGIyNjljMmI3MWQ0MTZhYWVjMTYxNGU1ZmNhNzM4MGZkMDE0ZTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY0MzE1MWUzNWM1YmQ4NDA3YmUxZjQxYWJlZjczNjYwODQwM2NmMjQ0YmJlY2NhNWY0ZjIyNjhjYjJmN2FlMzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBkNmI1OTljNzYxOTNjMzY0YWQ5MzJmNzM3YTQ2YmE2ZDM0MzY3YTE0YjkwYjY5YTExMTMwMDBmNjk3YTk3OTUifQ"
         },
         {
@@ -279,7 +279,7 @@
       "statement": "The Platform Maintenance source policy accepts only manual workflow_dispatch, requires explicit empty workflow permissions, and fixes both jobs' commands, actions, settings, and private credential mapping. A shared run-setting rule rejects defaults, environment overrides, custom shells and shell-prelude variables. Live maintenance readiness remains gated by separate private evidence.",
       "evidence": [
         {
-          "resource": "repo://docs/ci-cd.md#L107-L121",
+          "resource": "repo://openwiki/guides/ci-cd.md#L114-L128",
           "version": "repo-lines-v1:sha256:aaeb48c6c4815f846b0627a971dfd814e19cd33725e5606c0f5873254db0a2b7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJiZjgzNzA0M2UxZGI4YjYzZGVjZDdjNDdlZmYyODI3MjU4MmJkNjJiZGVhYTEwNjgwYzk0OWI2OWIzOWUwZWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0YTBjMTlkY2I5ODViNzg1NGYzYTkwNDg5NWM0NDM0YzRlNWRlZGQxZGRmNDU5MGJjNWUwNDVmNzFjZGFmZDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI1M2U4NTg3OTE3YjNjOTE5YzRmZDg1ODdmM2M1ZjMwODc3MTU4N2RkMTI4MThmY2VmYjgxYWYwMGRkODM1NWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM5ZmYxNjliZDJlOWQyODVlNjQzYWIwN2ZmMjAwODM1ODgxZTU3MjcyMmUwY2I3YThmNzJlNDc4OGMxZmVlMWIifQ"
         },
         {
@@ -301,7 +301,7 @@
       "statement": "The protected Enterprise startup and operations policy rules accept only workflow_dispatch and reject unreviewed run defaults, environment, shell and working-directory overrides. The credentialed legacy stage binds an exact eight-variable environment. Regression fixtures reject reusable workflow_call and shell-prelude injection; these checks do not prove live execution.",
       "evidence": [
         {
-          "resource": "repo://docs/ci-cd.md",
+          "resource": "repo://openwiki/guides/ci-cd.md",
           "version": "repo-file-v1:sha256:535ba8d5d5ed7d1cc0b3bd0d9b21553ff719b95aa740ad6b849916239e208829"
         },
         {
@@ -327,7 +327,7 @@
           "version": "repo-lines-v1:sha256:f13433ae9373cb1e6a201408a326b0eccf2c7ce0e38c224509b0d22e8b94daa4:eyJzZWxlY3RlZExpbmVDb3VudCI6NjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkOTVmYzA0YTgwYzk1MmY0OWNlNDE4ODYyN2M1M2IwZmJlOGM0NDA0MWI5NTJkNTkyYWNkMWRlOTk4NjE0NjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImViZTk1MzlkZjgyOWVhYzM4YTlkMzNiODk2NjIxOTEzYjdhYmQ5ZTA3ZThlZDhjMzdmMjhkYWJkMjQwYzI0ODAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
-          "resource": "repo://docs/harbor-image-mirroring.md#L104-L120",
+          "resource": "repo://openwiki/guides/harbor-image-mirroring.md#L111-L127",
           "version": "repo-lines-v1:sha256:374109d8eff058b90a27c16d9c15c296545f84596324ce865f40ff7fb01329e3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJjMTFjOWI0ZDY1OTBiM2JhZWQ5M2Q2MmExNTBhNTQzM2IyZTc3MTFmYjQ3N2Y1NmNkMTA2MGM0OGNmMzg3ZWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg0OTQxYzMxZDc4MTBiMGI2ZWI1ODQ4ZTg3NjYxNjEyMTg5YzJjZWI2YWNlOTRkNDJjYWRjNzFmYWM2YTExOWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY1MWIxNTNjZWE4YmI3ODIzNWMzZTgxNTJiNWI0MjQ3Y2M0NTU4NDQxOTE0YTA5ODE1ZWYxYjdhOTgxYTg5NmMifQ"
         },
         {
@@ -345,7 +345,7 @@
           "version": "repo-file-v1:sha256:9b51da10d90073767e90f8fd6901ca2d05dcc9c4d7ff39026fb4d4fd46810fbf"
         },
         {
-          "resource": "repo://docs/evidence/openclaw-enterprise-acceptance.md",
+          "resource": "repo://openwiki/evidence/openclaw-enterprise-acceptance.md",
           "version": "repo-file-v1:sha256:0a046ab21c441248e44560fa55b954220c6efb2d2a8bc984b236bf33a31eb214"
         },
         {
@@ -359,7 +359,7 @@
       "statement": "Detached archive worker 39366476872 produced the private source result, and protected publish-archive run 39501240221 succeeded after versioned offsite upload, restore, verification and private final receipt. Retries 39700564687 and 39908653791 used the publication as a source worker and failed before upload. Separate verify run 39910018168 succeeded against the exact publication reference, restoring the versioned objects and completing T013; compatible legacy boot remains open under T014.",
       "evidence": [
         {
-          "resource": "repo://docs/evidence/openclaw-enterprise-acceptance.md",
+          "resource": "repo://openwiki/evidence/openclaw-enterprise-acceptance.md",
           "version": "repo-file-v1:sha256:0a046ab21c441248e44560fa55b954220c6efb2d2a8bc984b236bf33a31eb214"
         },
         {
@@ -381,7 +381,7 @@
           "version": "repo-file-v1:sha256:1cf1d8be0fb7fb5184e7b2cba1d43a21210fa7123e54bc9dbb63ff55565253de"
         },
         {
-          "resource": "repo://docs/evidence/openclaw-enterprise-acceptance.md",
+          "resource": "repo://openwiki/evidence/openclaw-enterprise-acceptance.md",
           "version": "repo-file-v1:sha256:0a046ab21c441248e44560fa55b954220c6efb2d2a8bc984b236bf33a31eb214"
         },
         {

@@ -30,7 +30,7 @@ installation, update, and verification workflow.
 ## PR Delivery
 
 Repository change tasks continue through protected merge unless the user asks
-for preparation only. The [delivery runbook](../../docs/pr-delivery.md) connects
+for preparation only. The [delivery runbook](../guides/pr-delivery.md) connects
 PR contribution, protected merging, and stack maintenance. The delivery owner
 repairs actionable ancestors first, then restacks and resumes descendants.
 Drafts and external waits retain a specific next action and ready condition.
@@ -57,14 +57,14 @@ provides recurring delivery using the authenticated agent runtime.
 The [lifecycle skill](../../.agents/skills/homelab-task-lifecycle/SKILL.md) and
 [issue form](../../.github/ISSUE_TEMPLATE/agent-task.yml) retain scope, owner,
 authority, dependencies, stage, evidence and next action across sessions.
-The [runbook](../../docs/autonomous-task-lifecycle.md) extends existing PR
+The [runbook](../guides/autonomous-task-lifecycle.md) extends existing PR
 delivery with revision-bound deployment and service-specific acceptance.
 Its read-only verifier rejects stale or incomplete rollout evidence; it does
 not supply functional acceptance or install a runner. Local atomic PR claims
 do not coordinate independent cloud clones. Keep one delivery owner and prove
 an actual scheduled wakeup before describing a task as unattended.
 
-[Research decisions](../../docs/autonomous-development-research.md) distinguish
+[Research decisions](../guides/autonomous-development-research.md) distinguish
 documented mechanisms, author claims and deferred integration work.
 
 When an issue surfaces, diagnose it with read-only evidence, choose a reusable
@@ -77,7 +77,7 @@ to ask for input and requires CI and deployment checks.
 
 Before nontrivial code with a relevant upstream or peer implementation, search
 the pinned XERJ corpus and inspect the cited source. [AGENTS.md](../../AGENTS.md)
-sets this workflow; the [reference coding guide](../../docs/xerj-reference-coding.md)
+sets this workflow; the [reference coding guide](../guides/xerj-reference-coding.md)
 lists the corpora, local indexing commands, and search examples.
 
 ## Spec Kit

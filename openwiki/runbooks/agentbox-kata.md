@@ -7,11 +7,11 @@ tags: ["runbook", "agentbox", "kata", "talos", "isolation"]
 
 # AgentBox Kata Pilot
 
-Canonical runbook: [AgentBox Kata pilot](../../docs/agentbox-kata.md).
-The [foundation](../../docs/agentbox-pilot.md) owns developer namespaces, RBAC,
+Canonical runbook: [AgentBox Kata pilot](../guides/agentbox-kata.md).
+The [foundation](../guides/agentbox-pilot.md) owns developer namespaces, RBAC,
 admission, quotas, storage and the local CLI box workflow.
 
-The [image publication contract](../../docs/agentbox-pilot.md#private-image-and-credentials)
+The [image publication contract](../guides/agentbox-pilot.md#private-image-and-credentials)
 pins public provider source and publishes through protected homelab CI into the
 private `agentbox` Harbor project. Separate publisher and reader robots keep the
 pilot's `harbor-pull` Secrets out of other private projects. Generated SSM

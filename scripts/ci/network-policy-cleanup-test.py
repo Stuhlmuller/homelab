@@ -210,7 +210,8 @@ class FirewallCleanupTests(unittest.TestCase):
                         "recovery/unrelated.json",
                         "flake.nix", "flake.lock", ".unexpected-policy.toml",
                         ".argocd-values-ref-placeholder.yaml", ".checkov.yaml",
-                        "docs/examples/octelium/runtime.yaml"):
+                        "docs/examples/octelium/runtime.yaml",
+                        "openwiki/examples/octelium/runtime.yaml"):
                     with self.subTest(protected_path=name):
                         git("reset", "--hard", anchor)
                         protected = root / name

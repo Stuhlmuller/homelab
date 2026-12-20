@@ -14,7 +14,7 @@ retirement archive. The retirement reader mounts the original NAS claim and
 three local claims read-only. Those local PVs share one host path tree on
 `zimaboard-1` and hold runtime files, global state, agent SQLite databases and
 native Codex state. Restoring the versioned off-NAS archive into separate
-scratch was verified. The [isolated compatible boot](../../docs/evidence/openclaw-enterprise-acceptance.md)
+scratch was verified. The [isolated compatible boot](../evidence/openclaw-enterprise-acceptance.md)
 remains unproven.
 
 ## Temporary retirement-reader hold
@@ -33,7 +33,7 @@ processes and queued or running archive, restore or cache operations. Its
 `/private` and `/tmp` share an `emptyDir`. Stop if there are scratch files to
 preserve. Require the stopped gateway and backup writer, no other claim
 writers and the four read-only source mounts. Match all four PVC and PV
-identities against the versioned [off-NAS publication and isolated restore](../../docs/evidence/openclaw-enterprise-acceptance.md).
+identities against the versioned [off-NAS publication and isolated restore](../evidence/openclaw-enterprise-acceptance.md).
 Verify the exact archive version still exists and the private receipt
 matches the final digest. Keep version IDs and receipts outside Git.
 

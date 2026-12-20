@@ -11,7 +11,7 @@
           "version": "repo-file-v1:sha256:b6d09a30663aebd50bbe739ecc0ae4ca3785d1bcee83b2dab2c0c9a80f19f77a"
         },
         {
-          "resource": "repo://docs/harbor-image-mirroring.md",
+          "resource": "repo://openwiki/guides/harbor-image-mirroring.md",
           "version": "repo-file-v1:sha256:3540a143ba8f81fceb3ee9a015aab044b553a78e4ca805315ca1cd2ed8ca4734"
         },
         {
@@ -29,7 +29,7 @@
           "version": "repo-file-v1:sha256:b2c9d48a95253e4014bf4655cc65775f93f9e502247f8fc0d0e9eba29950bdc3"
         },
         {
-          "resource": "repo://docs/harbor-image-mirroring.md",
+          "resource": "repo://openwiki/guides/harbor-image-mirroring.md",
           "version": "repo-file-v1:sha256:3540a143ba8f81fceb3ee9a015aab044b553a78e4ca805315ca1cd2ed8ca4734"
         },
         {
@@ -47,7 +47,7 @@
       "statement": "Full-catalog Talos mirror verification requires a successful workflow run titled Mirror all @ followed by that run's full head SHA and an unchanged publication bundle, rejecting scoped, untitled and mismatched-revision runs. An ordinary execute also requires supplied reader auth or captured exact valid robot$mirror+pull auth; otherwise it stops before candidate configuration or apply.",
       "evidence": [
         {
-          "resource": "repo://docs/harbor-image-mirroring.md",
+          "resource": "repo://openwiki/guides/harbor-image-mirroring.md",
           "version": "repo-file-v1:sha256:3540a143ba8f81fceb3ee9a015aab044b553a78e4ca805315ca1cd2ed8ca4734"
         },
         {
@@ -105,7 +105,7 @@
       "statement": "The Talos Harbor helper reads the complete machineconfig resource stream, requires active v1alpha1, permits a missing persistent resource only for version1 STATE boot, and otherwise requires semantic equality of all active/persistent documents before changing the host mapping.",
       "evidence": [
         {
-          "resource": "repo://docs/harbor-image-mirroring.md#L505-L516",
+          "resource": "repo://openwiki/guides/harbor-image-mirroring.md#L512-L523",
           "version": "repo-lines-v1:sha256:a799676256a7f7631e0afbc6701d7498e1a6b44952a2850d3cacf24234180899:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3OTc5YjVlMTc0NDBhODdiYjk0YWRhNmYxMDg0YzAwOTEyZjlmMWYyMzc1N2Q1ZjI5NTFlNGM1MWJmMzVjOGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUwNzQ0NzY4ZTBhOWE1ODlkZDQ2ZGNjNDFlNjQ3NWEzMjU5MzYzZDliYjFlMGE3ZTg0YWViMTdiNWJhYjIzYTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYzYTMxNzQxNjAwZTgxYmFkYjM1ZTM5MGMxODk1M2FhMGVjNzIzYTM4MzQyODgwNDRjOWJlYmEzMjczZmY5YTcifQ"
         },
         {
@@ -133,11 +133,11 @@
           "version": "repo-file-v1:sha256:6c2a4c6cbcf3e553821f915ae8890faf341f25c45b3aaa207f6826b16e29600d"
         },
         {
-          "resource": "repo://docs/evidence/openclaw-enterprise-acceptance.md",
+          "resource": "repo://openwiki/evidence/openclaw-enterprise-acceptance.md",
           "version": "repo-file-v1:sha256:0a046ab21c441248e44560fa55b954220c6efb2d2a8bc984b236bf33a31eb214"
         },
         {
-          "resource": "repo://docs/harbor-image-mirroring.md",
+          "resource": "repo://openwiki/guides/harbor-image-mirroring.md",
           "version": "repo-file-v1:sha256:3540a143ba8f81fceb3ee9a015aab044b553a78e4ca805315ca1cd2ed8ca4734"
         },
         {
@@ -219,7 +219,7 @@
           "version": "repo-file-v1:sha256:9debb5b4baf6d5c35ea9febe1482106a242ac5c4fc807f35229cc0ce48136013"
         },
         {
-          "resource": "repo://docs/evidence/harbor-core-base-scan-2026-10-11.json",
+          "resource": "repo://openwiki/evidence/harbor-core-base-scan-2026-10-11.json",
           "version": "repo-file-v1:sha256:dbf7c85533aef3df756582015d7cfb700aea2083718b4d135e1d089fa4d647ad"
         }
       ]
@@ -233,7 +233,7 @@
           "version": "repo-file-v1:sha256:07a10518c8d3909764878edb0df70a4b82f4ed6b5c2b9fd26032ee02bbbcbadd"
         },
         {
-          "resource": "repo://docs/evidence/harbor-core-registry-fixture-2026-10-11.json",
+          "resource": "repo://openwiki/evidence/harbor-core-registry-fixture-2026-10-11.json",
           "version": "repo-file-v1:sha256:daeece3b13ba60ece6b36a273344357717594ee585fd0f49f3ef91cd9668d7fc"
         }
       ]
@@ -261,7 +261,7 @@
       "statement": "The dated rebuilt Linux binary scan receipt records five remaining matches with no finding exclusions: four Distribution v2 advisories and one x/crypto advisory, all unfixed/unknown, with two high, two medium and one unknown severity. It explicitly denies final-container or deployed-digest CVE clearance.",
       "evidence": [
         {
-          "resource": "repo://docs/evidence/harbor-core-binary-scan-2026-10-11.json",
+          "resource": "repo://openwiki/evidence/harbor-core-binary-scan-2026-10-11.json",
           "version": "repo-file-v1:sha256:525d3a6620439a6305dd746dee26107de4a7cef6f4117f2ff778947dc4954aa0"
         }
       ]
@@ -279,7 +279,7 @@
           "version": "repo-file-v1:sha256:c21ba56c5141c90a2ad57fc7f3f411238d3d9b4c98cf2a1cbbee23a987355fd7"
         },
         {
-          "resource": "repo://docs/evidence/harbor-core-advisory-assessment-2026-10-11.json",
+          "resource": "repo://openwiki/evidence/harbor-core-advisory-assessment-2026-10-11.json",
           "version": "repo-file-v1:sha256:a16c0a2f22244bf9c98d24b9d74f1bcd53516c40ff51f92de1034dbbcb303203"
         }
       ]
@@ -307,7 +307,7 @@
       "statement": "The full-container receipt records successful candidate Linux audit at279092e6 with exact image config identity and five unfiltered unresolved matches (two high, two medium, one unknown), passing the available-fix refusal gate while explicitly denying CVE clearance.",
       "evidence": [
         {
-          "resource": "repo://docs/evidence/harbor-core-full-runtime-audit-2026-10-11.json",
+          "resource": "repo://openwiki/evidence/harbor-core-full-runtime-audit-2026-10-11.json",
           "version": "repo-file-v1:sha256:5ea008ccab8ebe6e27062b3e8df6fbb24db1703a68e9014d1ef4026e7177c037"
         }
       ]
@@ -361,7 +361,7 @@
       "statement": "Both publication catalogs list thirteen digest-pinned cgr.dev/chainguard/* sources. Go, nginx, Node runtime, Node dev, static, and Wolfi base are the six additions to the prior seven-image receipt, so expanded publication requires protected production approval and complete authenticated Harbor-pull acceptance.",
       "evidence": [
         {
-          "resource": "repo://docs/image-egress-hardening.md",
+          "resource": "repo://openwiki/guides/image-egress-hardening.md",
           "version": "repo-file-v1:sha256:4b3d2cbd3fbda425dfc3c1f60445a43b673865d542bec4d4ab8ea8ae1e5bdffd"
         },
         {
@@ -401,7 +401,7 @@
           "version": "repo-file-v1:sha256:43820b4068f5f523d6ef924a5c156421f529702a8c16d915ddc025198fe6bf7d"
         },
         {
-          "resource": "repo://docs/image-egress-hardening.md#L204-L229",
+          "resource": "repo://openwiki/guides/image-egress-hardening.md#L211-L236",
           "version": "repo-lines-v1:sha256:2859c1bf078286ddca3f3bf42691dea7dfcede07eb2726a64b8e851f3d200c3b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY4OGM3MzQ5MDUzNGUzNzRiMzY0NGRiNmQ0ODVkN2UxNjkzYTliYTFkYjA0YWY3ZjYxZWU3ZDA3N2JkYWRhNWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1ZTY4N2M3N2M4OTdmMzhhMmJjNzg4Nzc0MzA5MmFkYWI3NDk1NTViYTE0YzFjZjE1ZTllZjY5ZDUxOGFlNzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE3NzU4YmM1ODhkNmFiYzA5NDEzMjhhZTg2MDljZDhkNzBmZDgyYjE2MDQwY2NjOTI1MjA2NGNmY2NiMGQ3MTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
@@ -423,7 +423,7 @@
           "version": "repo-file-v1:sha256:82073f75b29a67e5e1f8aca946deb9157c98798922fbf28604a02f7d13c41358"
         },
         {
-          "resource": "repo://docs/evidence/harbor-chainguard-signer-pull-2026-10-11.json",
+          "resource": "repo://openwiki/evidence/harbor-chainguard-signer-pull-2026-10-11.json",
           "version": "repo-file-v1:sha256:a7b8f7006f16a0638a33edf7f38b634782ccafc90bd36ab7872df2b9600ee1da"
         },
         {
@@ -453,11 +453,11 @@
           "version": "repo-file-v1:sha256:25f0156151755f74055bc5520f47a5c896d833c1cb3ae3247f88ed778ed859a9"
         },
         {
-          "resource": "repo://docs/harbor-image-mirroring.md",
+          "resource": "repo://openwiki/guides/harbor-image-mirroring.md",
           "version": "repo-file-v1:sha256:3540a143ba8f81fceb3ee9a015aab044b553a78e4ca805315ca1cd2ed8ca4734"
         },
         {
-          "resource": "repo://docs/secrets-aws-ssm.md",
+          "resource": "repo://openwiki/guides/secrets-aws-ssm.md",
           "version": "repo-file-v1:sha256:7fb83fae5af30412d3fba031d434565be317fe4712c65f4ef4bd60ddf33219d8"
         }
       ]
@@ -489,7 +489,7 @@
           "version": "repo-lines-v1:sha256:2d24c4e7e999a3bc845e19b6521304d8296606859c68a13d44adf1fbb425adcb:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY5ZmUyNGZlN2MzZGJkNjJhMDNjZjczMWQ0MzA0MjQwYjQ3NjZlYTYxN2I1NTZjOGEzYTE2NzNiOGU1NDg4NDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlMDZjZWFjOThkYzI0NWZjNzA4MGVlNTE5ZGYyZjVlZjg2ZjMzZDE5YTMzZTRhNGI5NjA3MGE3ZGZmMDgxYzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMwZGQwYjlmYTVjZWQwZDNiMjdjMmQxYWZjM2MyOWIyMWQ5MDJjZmY5NWFiZmJjYWM1YjMyYmU4ZjhjMWI5MzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEzOTRiZTAwMmNiMjZjYTU4NTRkMTNlMDI0ODgwNWE2NjU3YzljZGRjYjkwMzgwNDdlODQ3NmY4ODAzMGFjZGEifQ"
         },
         {
-          "resource": "repo://docs/harbor-tailscale-production.md",
+          "resource": "repo://openwiki/guides/harbor-tailscale-production.md",
           "version": "repo-file-v1:sha256:e2c214a6a4db1b66adc77fd9962a60bcb24604295e74f07813a193f62b29317b"
         },
         {
@@ -507,7 +507,7 @@
       "statement": "The full Harbor catalog stages the newer digest-pinned Dispatcharr and n8n sources while retaining their former digests for rollback. The consuming Renovate PRs remain held until protected publication and complete authenticated Harbor pulls verify the new destinations.",
       "evidence": [
         {
-          "resource": "repo://docs/harbor-image-mirroring.md",
+          "resource": "repo://openwiki/guides/harbor-image-mirroring.md",
           "version": "repo-file-v1:sha256:3540a143ba8f81fceb3ee9a015aab044b553a78e4ca805315ca1cd2ed8ca4734"
         },
         {
@@ -521,11 +521,11 @@
       "statement": "The full Harbor catalog stages nine Harbor 2.15.4 component digests beside active 2.15.2 entries without changing running Pods; protected fixed Harbor-scope publication and authenticated pull acceptance precede the separate consumer upgrade, which must preserve singleton nginx rolling-update availability. The scoped receipt does not prove full-catalog coverage, the revised 214-image catalog passed protected all run 40011909180.",
       "evidence": [
         {
-          "resource": "repo://docs/evidence/openclaw-enterprise-acceptance.md",
+          "resource": "repo://openwiki/evidence/openclaw-enterprise-acceptance.md",
           "version": "repo-file-v1:sha256:0a046ab21c441248e44560fa55b954220c6efb2d2a8bc984b236bf33a31eb214"
         },
         {
-          "resource": "repo://docs/harbor-image-mirroring.md",
+          "resource": "repo://openwiki/guides/harbor-image-mirroring.md",
           "version": "repo-file-v1:sha256:3540a143ba8f81fceb3ee9a015aab044b553a78e4ca805315ca1cd2ed8ca4734"
         },
         {
@@ -551,7 +551,7 @@
           "version": "repo-file-v1:sha256:25f0156151755f74055bc5520f47a5c896d833c1cb3ae3247f88ed778ed859a9"
         },
         {
-          "resource": "repo://docs/secrets-aws-ssm.md",
+          "resource": "repo://openwiki/guides/secrets-aws-ssm.md",
           "version": "repo-file-v1:sha256:7fb83fae5af30412d3fba031d434565be317fe4712c65f4ef4bd60ddf33219d8"
         }
       ]
@@ -561,7 +561,7 @@
       "statement": "Harbor registry uses Recreate, so the 2.15.4 registry and registryctl container images must be cached on every node before the consumer merge. The repository-owned Talos operator selects exactly two reviewed pins, requires exact current main for execution, verifies CRI cache aliases after pull, and supports read-only cache audit. Cache proof does not establish live rollout health.",
       "evidence": [
         {
-          "resource": "repo://docs/harbor-image-mirroring.md",
+          "resource": "repo://openwiki/guides/harbor-image-mirroring.md",
           "version": "repo-file-v1:sha256:3540a143ba8f81fceb3ee9a015aab044b553a78e4ca805315ca1cd2ed8ca4734"
         },
         {
@@ -659,7 +659,7 @@
           "version": "repo-file-v1:sha256:b2c9d48a95253e4014bf4655cc65775f93f9e502247f8fc0d0e9eba29950bdc3"
         },
         {
-          "resource": "repo://docs/harbor-image-mirroring.md",
+          "resource": "repo://openwiki/guides/harbor-image-mirroring.md",
           "version": "repo-file-v1:sha256:3540a143ba8f81fceb3ee9a015aab044b553a78e4ca805315ca1cd2ed8ca4734"
         },
         {
@@ -717,11 +717,11 @@
           "version": "repo-file-v1:sha256:b2c9d48a95253e4014bf4655cc65775f93f9e502247f8fc0d0e9eba29950bdc3"
         },
         {
-          "resource": "repo://docs/evidence/openclaw-enterprise-acceptance.md",
+          "resource": "repo://openwiki/evidence/openclaw-enterprise-acceptance.md",
           "version": "repo-file-v1:sha256:0a046ab21c441248e44560fa55b954220c6efb2d2a8bc984b236bf33a31eb214"
         },
         {
-          "resource": "repo://docs/harbor-image-mirroring.md",
+          "resource": "repo://openwiki/guides/harbor-image-mirroring.md",
           "version": "repo-file-v1:sha256:3540a143ba8f81fceb3ee9a015aab044b553a78e4ca805315ca1cd2ed8ca4734"
         },
         {
@@ -743,11 +743,11 @@
           "version": "repo-file-v1:sha256:d55163c42044caef70d3b141068c43126ec0e6865f13bdd615475cb3781fc461"
         },
         {
-          "resource": "repo://docs/evidence/openclaw-enterprise-acceptance.md",
+          "resource": "repo://openwiki/evidence/openclaw-enterprise-acceptance.md",
           "version": "repo-file-v1:sha256:0a046ab21c441248e44560fa55b954220c6efb2d2a8bc984b236bf33a31eb214"
         },
         {
-          "resource": "repo://docs/harbor-image-mirroring.md",
+          "resource": "repo://openwiki/guides/harbor-image-mirroring.md",
           "version": "repo-file-v1:sha256:3540a143ba8f81fceb3ee9a015aab044b553a78e4ca805315ca1cd2ed8ca4734"
         },
         {
@@ -765,7 +765,7 @@
           "version": "repo-file-v1:sha256:22fe8686a09771aff67128be40a28a1682029b82931eab6a5989e8922d877350"
         },
         {
-          "resource": "repo://docs/evidence/openclaw-enterprise-acceptance.md",
+          "resource": "repo://openwiki/evidence/openclaw-enterprise-acceptance.md",
           "version": "repo-file-v1:sha256:0a046ab21c441248e44560fa55b954220c6efb2d2a8bc984b236bf33a31eb214"
         }
       ]
@@ -787,7 +787,7 @@
           "version": "repo-file-v1:sha256:b745c6866df832e1a7ba272f4ef8905612fe998babb83820920fa04aa4670ccb"
         },
         {
-          "resource": "repo://docs/evidence/openclaw-enterprise-acceptance.md",
+          "resource": "repo://openwiki/evidence/openclaw-enterprise-acceptance.md",
           "version": "repo-file-v1:sha256:0a046ab21c441248e44560fa55b954220c6efb2d2a8bc984b236bf33a31eb214"
         }
       ]
@@ -815,7 +815,7 @@
           "version": "repo-lines-v1:sha256:ce647f80462beb4258d862d266c8fc0ac7eb7a6e2a3f2552a742037a1e49af4a:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3Mzg0NDQ0OGIwNWY0NGIwYzY3MmM3MWY3MzljYjNmMGU2OGZmZjYwZjZkYTdhZTQwMmRiNzU5MDMwMjBjNTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyNDUyODM5YTZmYmIzM2QxNTRlOTYyZjA3ZDcxNDg1MWY2YTY0NDZjM2M4MzkxYjg1NTU4YmQ1ZDAxZWFkMzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI3Y2YzYmI4MDA3ZjAyNGM4MWMwY2Q2Y2U4YzRhYjg1MmJkOGJmZTFlZDU3ZTdjNTlmZGY1OTc4YjdhNzQyOTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY1OTIyMjFhYWUzNDFkMDg1MTBiOTU1ZjZhYWE3YmQzYzRhMWQ5MDFkOTY3YjE4NGVmMmM5OGMxMWRlNDNhNWYifQ"
         },
         {
-          "resource": "repo://docs/runtime-isolation.md",
+          "resource": "repo://openwiki/guides/runtime-isolation.md",
           "version": "repo-file-v1:sha256:49c9f9bafd760da325b14f25af451f7bd16a9470cd0a2b6080b5ff1227c45f3a"
         }
       ]
@@ -839,7 +839,7 @@
       "statement": "OCI-index authenticated Harbor pulls retry classified transport and Harbor HTTP 5xx read failures at most five times in one temporary OCI directory, retaining completed content. Each attempt forces recursive checks of nested manifests and blobs; HTTP 4xx, auth, missing-content and digest failures stop immediately, exhausted HTTP 5xx reads retain the public server-error category, and the pulled root digest must match the source.",
       "evidence": [
         {
-          "resource": "repo://docs/harbor-image-mirroring.md",
+          "resource": "repo://openwiki/guides/harbor-image-mirroring.md",
           "version": "repo-file-v1:sha256:3540a143ba8f81fceb3ee9a015aab044b553a78e4ca805315ca1cd2ed8ca4734"
         },
         {
@@ -857,7 +857,7 @@
       "statement": "The post-shutdown capacity receipt leaves isolated Enterprise canary placement blocked even after protected run 40011909180 passed the full Harbor catalog; image publication does not supply node memory, disk or enforced network isolation.",
       "evidence": [
         {
-          "resource": "repo://docs/evidence/openclaw-enterprise-acceptance.md",
+          "resource": "repo://openwiki/evidence/openclaw-enterprise-acceptance.md",
           "version": "repo-file-v1:sha256:0a046ab21c441248e44560fa55b954220c6efb2d2a8bc984b236bf33a31eb214"
         }
       ]
@@ -871,7 +871,7 @@
           "version": "repo-lines-v1:sha256:3e870e80800d70738439117e2b06345e6caefecd7fef8b94d4b51bb1ee65bcdc:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNiZjE1OGUwNzAyMzc1MmIxNzBkZmNlNmQ3OGFhYWM0MmIzYTM2OWUwYzdmOTUwNWViMWVhZTI2Njk4MTQxZjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJmNTU5NzljZTczMDIwMzNlNmIyZmQ3ZDg4ZjUzN2EzYjhlMDkxZWEzMDVjODExZmZhMTI3NGJmNTc2NGVhNWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM3YWYxNDlkZTI5M2I1ZDFiMWZjMzY1ODE5Nzg1MjIxZmM1MjM0MTA4Mzk4NzMwNjRiYThlOGJiZGFmYzBmNTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEyOGQxZDllOGRiZjM0ZTJmNjBmNGZiZGIzZjE3MTY5YmMyZDljOWE5YTk1NGVjZjMwOTdiZTZhNGQwNTFiYTkifQ"
         },
         {
-          "resource": "repo://docs/harbor-image-mirroring.md#L76-L81",
+          "resource": "repo://openwiki/guides/harbor-image-mirroring.md#L83-L88",
           "version": "repo-lines-v1:sha256:79255a5b2fe6529d0a6045d5178247c22b2aa5190c2dc612dd08245c40e9e940:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2YwNzU4OWM1OGY3MmU1MTQ0ODFkY2JjYzU3Y2VjM2FmZjA3ZDg1ZDBiMjkyYWJiZWJhOWI3Mzg3YjdmYTUyNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmUzMmY1ZmY3MWYwZWJiYTFiOWIzZmNlMTA0NzUxMDUyOTYwNTk4NGIxMWFmZmUxYWQ4MzkwMjk0Y2RiMmExOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTY0ODVlNWJlMmYzOTg0OTRlMDQ1MTlmZWI0NTJjZWRjMTg5MzQwY2JlYWM3NjUzNWMzNDlkMGJmMzdlOWFjNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTc2NzFhZWVmZDlkNWUyY2ViYTI3Y2E5NWQ5NmY4ODg0MmMyMTliYjM1YjNkZmJjNGRkZTcyZGE2NWIyYjgzMyJ9"
         },
         {
@@ -925,7 +925,7 @@
       "statement": "The fixed Prometheus mirror scope selects one exact source digest already in the full catalog; it keeps normal destination digest, alias, and complete authenticated Harbor pull checks and cannot pass the full-catalog Talos gate alone.",
       "evidence": [
         {
-          "resource": "repo://docs/harbor-image-mirroring.md#L219-L240",
+          "resource": "repo://openwiki/guides/harbor-image-mirroring.md#L226-L247",
           "version": "repo-lines-v1:sha256:d77d54082062eab0e4944dade552de6ec702dac5260969fdff8e6e0c84cfc3ac:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVkYTFjNTkzMDZmMTMwNWY3MmUyNGExNDUyZDg3MmMwYWNlMjZlOGZjMTVmYWFhODJiMmM3ZTJlYmUzMjgyNTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM1Njc1ZDQ5ZmM1YzEwNGJlMDFjNTgxZWE1NWRjNDk1ODFiYmNhMWYyMTIzNjgzZDJkYzM2OTE3NzUyMjM2NzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIxNTAzNDk5MGQxNmVkMGUyYTBjMWRlYWEzNDI2MmIzN2RmNzE3YzAxYzVjYzI5NGUzOTI3NjExZDg3OWNhYTIifQ"
         },
         {
@@ -957,7 +957,7 @@
       "statement": "Full mirror run 39906968373 stopped at Prometheus item 196 of 214 with public destination-copy and command-failed; that run produced no complete catalog receipt. Later protected all run 40011909180 passed all 214 reviewed images and authenticated Harbor pulls.",
       "evidence": [
         {
-          "resource": "repo://docs/evidence/openclaw-enterprise-acceptance.md",
+          "resource": "repo://openwiki/evidence/openclaw-enterprise-acceptance.md",
           "version": "repo-file-v1:sha256:0a046ab21c441248e44560fa55b954220c6efb2d2a8bc984b236bf33a31eb214"
         }
       ]
@@ -967,11 +967,11 @@
       "statement": "Harbor-only application pulls remain a target, not a live cluster-wide result. Protected all run 40011909180 passed full-catalog publication and authenticated Harbor pulls, while consuming-reference cutover and node-level mirror enforcement remain pending.",
       "evidence": [
         {
-          "resource": "repo://docs/evidence/openclaw-enterprise-acceptance.md",
+          "resource": "repo://openwiki/evidence/openclaw-enterprise-acceptance.md",
           "version": "repo-file-v1:sha256:0a046ab21c441248e44560fa55b954220c6efb2d2a8bc984b236bf33a31eb214"
         },
         {
-          "resource": "repo://docs/image-egress-hardening.md",
+          "resource": "repo://openwiki/guides/image-egress-hardening.md",
           "version": "repo-file-v1:sha256:4b3d2cbd3fbda425dfc3c1f60445a43b673865d542bec4d4ab8ea8ae1e5bdffd"
         }
       ]
@@ -981,11 +981,11 @@
       "statement": "Pinned Cordium ws-main and Octelium svc-upstream policies allow public IPv4 and IPv6 traffic on every port; additive NetworkPolicies cannot narrow them, and generator correction plus isolated-canary traffic qualification remain open.",
       "evidence": [
         {
-          "resource": "repo://docs/evidence/openclaw-enterprise-policy-review.json#L2017-L2048",
+          "resource": "repo://openwiki/evidence/openclaw-enterprise-policy-review.json#L2017-L2048",
           "version": "repo-lines-v1:sha256:8ee06c64ebab07fda7445616d9279a13722a1665aa77c7a231f2e66c6d94933d:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlYWExNGIxYmQzN2JhOTYzYmU5YTExMjU1ZDViZmM2ZGNiZDdlYTc4MzhhY2Q0NjExNGYwMzVhNzdlZWRiMDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY4NDdjZDBlYTA4Yzg2NmZjZGU5ZDA4OWYzOGY0YWYzMjE0NjFmNDczYWJkMjg5ZjljYzE0NjM4NWUzNDg2MGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQxZGZjMWIxOWZkMjIzNDIxZTA4YTYwNzgwNzU1YWMzZTY5N2M1YmIxOGM1NmNkNjA2YjY2ZWJmYTY1MjcxY2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIxY2JiNTUxZTI1NTFjMjg0ODlkMDk3ODg0MGRmMzBjNTM0MDZhYWU0NTliZmIxYzQxODA2OWQxNGEyZjc0YmQifQ"
         },
         {
-          "resource": "repo://docs/runtime-isolation.md#L182-L224",
+          "resource": "repo://openwiki/guides/runtime-isolation.md#L189-L231",
           "version": "repo-lines-v1:sha256:76e7a005a1dff9350fe26c2b3d657c790fed69697061aa38257134a8b983fa19:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQwYzQ5OTg2N2I2MDk0ZDM5YmZkZmRmMDBhYWRjMjU2ZDBkNDliNjc4N2UwMjE1OGFjYTY2M2QwZmRkNGUwYTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlZDU2ZmM4ODYxZGZkNDI1ZGQyOGM1NTNkN2M3MjBiMWU0ODRmZGJmYWM5YjY0Yjk5MTFlN2RmOTdiYzFjNTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OGRlNWMyNTQ3ZGY4NTUyOTEzYzNlNGRlMjk0MTMwYzU5NmRjN2I3YWM3MzcyN2E1MDRmMzZkMWUzOGEyNzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIyMWQ4MjM3NTQ4ODdiMjFjMGM3ZWZhYjExY2Y1MWE3ZmU1ZmM3MGVhNGY1MGY5YjdiM2UyNTUyMGY2NmRiNjgifQ"
         }
       ]

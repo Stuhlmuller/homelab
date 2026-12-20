@@ -15,7 +15,7 @@
 
 - The repository declares a fixed inventory of 27 `stinkyboi.com` names for Cloudflare DNS-only A/AAAA records derived from the verified Tailscale ingress Service. The helper preserves unrelated
   records. The cutover runbook distinguishes ingress preflight from DNS cutover, so source alone does not prove these records are live. [source: `scripts/config/tailscale-private-dns.json`,
-  `docs/networking-tailnet-ingress.md`, `scripts/tailscale-private-dns.sh`, `clusters/homelab/apps/traefik/CUTOVER.md`] (confidence: high; cited)
+  `openwiki/guides/networking-tailnet-ingress.md`, `scripts/tailscale-private-dns.sh`, `clusters/homelab/apps/traefik/CUTOVER.md`] (confidence: high; cited)
 - Cluster CoreDNS already discovers `cluster.local` Services and rewrites two application names to the private Traefik Service. It is a cluster-internal resolver today. [source: `clusters/homelab/platform/dns/coredns-configmap.yaml`] (confidence: high; cited)
 - ExternalDNS watches Kubernetes sources and updates DNS providers; it is a controller, not a DNS server. Its Service source can derive names from annotations and targets from Service type/status.
   [source: [ExternalDNS](https://kubernetes-sigs.github.io/external-dns/v0.21.0/), [ExternalDNS Service source](https://kubernetes-sigs.github.io/external-dns/v0.21.0/docs/sources/service/)]
@@ -38,7 +38,7 @@
 - ExternalDNS's Service source needs an approved hostname declaration or template. A normal application's ClusterIP is not a tailnet-reachable target; a tailnet-exposed LoadBalancer publishes its
   assigned address. This does not establish that watching arbitrary app Services would reproduce the current Traefik route inventory.
   [source: [ExternalDNS Service source](https://kubernetes-sigs.github.io/external-dns/v0.21.0/docs/sources/service/), `clusters/homelab/apps/traefik/routes.yaml`] (confidence: high; cited inference)
-- The existing alternative is to keep public DNS records pointing at a tailnet-only ingress IP and maintain the explicit hostname list; this already has a declared repository workflow. [source: `docs/networking-tailnet-ingress.md`, `scripts/tailscale-private-dns.sh`] (confidence: high; cited)
+- The existing alternative is to keep public DNS records pointing at a tailnet-only ingress IP and maintain the explicit hostname list; this already has a declared repository workflow. [source: `openwiki/guides/networking-tailnet-ingress.md`, `scripts/tailscale-private-dns.sh`] (confidence: high; cited)
 - Kubernetes Ingress assigns HTTP/HTTPS traffic to backends by rules and needs a controller; DNS records alone do not implement those routes. [source: [Kubernetes Ingress](https://kubernetes.io/docs/concepts/services-networking/ingress/)] (confidence: high; cited)
 
 ## Data & Constraints
@@ -49,10 +49,10 @@
 - Traefik currently terminates the `stinkyboi.com` certificate, routes private apps, denies Fleet setup paths, restricts public callback paths, and limits Talos Harbor pulls to OCI/token endpoints.
   Replacing the data path touches more than DNS publication. [source: `clusters/homelab/apps/traefik/README.md`, `clusters/homelab/apps/traefik/routes.yaml`,
   `clusters/homelab/apps/traefik/certificate.yaml`] (confidence: high; cited)
-- The declared Tailscale ingress Service is IPv4-only; the repo records one published tailnet IPv4 destination and explicitly leaves AAAA empty. The documented DNS workflow derives addresses from Service status. [source: `docs/networking-tailnet-ingress.md`, `clusters/homelab/apps/traefik/values.yaml`] (confidence: high; cited)
+- The declared Tailscale ingress Service is IPv4-only; the repo records one published tailnet IPv4 destination and explicitly leaves AAAA empty. The documented DNS workflow derives addresses from Service status. [source: `openwiki/guides/networking-tailnet-ingress.md`, `clusters/homelab/apps/traefik/values.yaml`] (confidence: high; cited)
 - The repo separates private `stinkyboi.com` names from public `*.ts.net` callbacks and a planned public Mastodon host. A restricted nameserver for all of `stinkyboi.com` would receive queries for
   both private and any unrelated names under that suffix; preserving their answers needs investigation.
-  [source: `docs/networking-tailnet-ingress.md`, [Tailscale DNS](https://tailscale.com/docs/reference/dns-in-tailscale)] (confidence: high; cited inference)
+  [source: `openwiki/guides/networking-tailnet-ingress.md`, [Tailscale DNS](https://tailscale.com/docs/reference/dns-in-tailscale)] (confidence: high; cited inference)
 - The current Tailscale IaC declares policy and identity resources, but the inspected repo paths contain no tailnet nameserver setting. The repository prohibits manual cloud changes for desired state,
   so the delivery specification must account for a repository-owned DNS-setting path. [source: `IaC/modules/tailscale-access/main.tf`, `scripts/config/tailscale-policy.json`, `AGENTS.md`] (confidence:
   medium; cited inspection)
@@ -84,7 +84,7 @@
 ## Sources
 
 - `intake.md` (local assessment; user request)
-- `scripts/config/tailscale-private-dns.json`, `scripts/tailscale-private-dns.sh`, `scripts/ci/traefik-routes-test.py`, `docs/networking-tailnet-ingress.md` (repository source)
+- `scripts/config/tailscale-private-dns.json`, `scripts/tailscale-private-dns.sh`, `scripts/ci/traefik-routes-test.py`, `openwiki/guides/networking-tailnet-ingress.md` (repository source)
 - `clusters/homelab/platform/dns/coredns-configmap.yaml`, `clusters/homelab/apps/traefik/README.md`, `clusters/homelab/apps/traefik/routes.yaml`, `clusters/homelab/apps/traefik/values.yaml`, `clusters/homelab/apps/traefik/certificate.yaml`, `clusters/homelab/apps/traefik/CUTOVER.md` (repository source)
 - [historical Compass discovery Ingress](https://github.com/Stuhlmuller/homelab/blob/3cd0e81e1fad60102e0635fafaea85dbf00dc489/clusters/homelab/apps/compass/ingress-discovery.yaml), `clusters/homelab/apps/octelium-public/configmap.yaml`, `clusters/homelab/apps/mastodon/README.md`, `IaC/modules/tailscale-access/main.tf`, `scripts/config/tailscale-policy.json`, `AGENTS.md` (repository source)
 - [Tailscale DNS](https://tailscale.com/docs/reference/dns-in-tailscale) (host: tailscale.com; policy: confirmed-by-user)

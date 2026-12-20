@@ -12,7 +12,7 @@ set -euo pipefail
 test "${GITHUB_ACTIONS:-}" = true
 
 domain="stinkyboi.com"
-catalog="docs/examples/octelium/homelab-services.yaml"
+catalog="openwiki/examples/octelium/homelab-services.yaml"
 artifact="octeliumctl-linux-amd64.tar.gz"
 checksum="d46e57fc5f34c0462a2eb0357fc32329b5f66f15d4edff6dbb694c51c9dd6eac"
 tmpdir="$(mktemp -d)" || exit 11

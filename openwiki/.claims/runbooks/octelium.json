@@ -11,11 +11,11 @@
           "version": "repo-file-v1:sha256:9162eeaa4c209ec37f7a6b38ef6b74eac620680f33b910b6ed61b054765b4997"
         },
         {
-          "resource": "repo://docs/examples/octelium/homelab-services.yaml",
+          "resource": "repo://openwiki/examples/octelium/homelab-services.yaml",
           "version": "repo-file-v1:sha256:ae866f2bb5498937d5732111d647a1e6ad3967e8a4bd5120522baa32f7cc1ed3"
         },
         {
-          "resource": "repo://docs/octelium.md",
+          "resource": "repo://openwiki/guides/octelium.md",
           "version": "repo-file-v1:sha256:b58cb995175515ecdbdba040dcf3b67d12973ed3efb681f3cd3b138c4549ac2b"
         }
       ]
@@ -57,11 +57,11 @@
           "version": "repo-file-v1:sha256:5c08f09a8498a34621a6abaff6e4da3066f91d4e149a20d1f4715fd43882e7bf"
         },
         {
-          "resource": "repo://docs/examples/octelium/homelab-services.yaml",
+          "resource": "repo://openwiki/examples/octelium/homelab-services.yaml",
           "version": "repo-file-v1:sha256:ae866f2bb5498937d5732111d647a1e6ad3967e8a4bd5120522baa32f7cc1ed3"
         },
         {
-          "resource": "repo://docs/openclaw-enterprise-rollout.md",
+          "resource": "repo://openwiki/guides/openclaw-enterprise-rollout.md",
           "version": "repo-file-v1:sha256:02b9361e381174ad15a53d8757409511e0e49ef1a86ff54450e738e4b224166d"
         },
         {
@@ -75,7 +75,7 @@
       "statement": "The source Octelium catalog stages a distinct homelab-ci-plan workload User and Policy on kubernetes-api-ci that allows reads and dry-run writes while denying live writes and subresources; merging source does not apply the catalog or issue a plan token, and offline fixtures only test declared rules.",
       "evidence": [
         {
-          "resource": "repo://docs/examples/octelium/homelab-services.yaml",
+          "resource": "repo://openwiki/examples/octelium/homelab-services.yaml",
           "version": "repo-file-v1:sha256:ae866f2bb5498937d5732111d647a1e6ad3967e8a4bd5120522baa32f7cc1ed3"
         },
         {

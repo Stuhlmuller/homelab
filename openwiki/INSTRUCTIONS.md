@@ -1,6 +1,6 @@
 # Homelab Wiki Contract
 
-Maintain a focused repository wiki for agents adding features and fixing bugs.
+Keep all homelab guides, runbooks, and architecture documentation here.
 Start at quickstart.md and follow task routes; preserve existing operational
 notes and historical evidence. Update only affected pages and route new pages
 from quickstart or a relevant overview.

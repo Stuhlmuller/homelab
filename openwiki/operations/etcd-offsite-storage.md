@@ -7,7 +7,7 @@ tags: ["operations", "storage", "backup"]
 
 # Etcd Offsite Storage
 
-The [operator runbook](../../docs/etcd-offsite-storage.md) declares the dedicated
+The [operator runbook](../guides/etcd-offsite-storage.md) declares the dedicated
 `homelab-etcd-backups-716182248480-us-east-1` S3 bucket through
 `IaC/homelab/us-west-2/operator/etcd-backup-storage`. The reusable
 [module](../../IaC/terragrunt-catalog/modules/aws-backup-bucket/main.tf) owns its complete bucket

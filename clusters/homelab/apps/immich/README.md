@@ -55,7 +55,7 @@ Record `capture.json` with `captured_at` matching the UTC directory name,
 verified `checked_rdb_sha256` and `isolated_restore_matches` true. These are
 operator attestations. The publisher verifies their presence and digest
 binding. Generate `SHA256SUMS` over `dump.rdb` and `capture.json` and follow
-[manual publication](../../../../docs/application-recovery.md#manual-publication-and-retention)
+[manual publication](../../../../openwiki/guides/application-recovery.md#manual-publication-and-retention)
 with `--app immich-valkey`. Retrieve the exact versioned set in a fresh private
 workspace. Repeat the isolated restore from that copy before any transfer.
 

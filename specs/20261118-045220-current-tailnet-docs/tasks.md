@@ -16,8 +16,8 @@
 **Goal**: Every enrollment guide describes the current setup directly.
 **Independent acceptance**: Contextual review of all authored Markdown finds only current prerequisites and supported operational recipes.
 
-- [x] T003 [P] [US1] Rewrite authentication and CI guidance in `IaC/terragrunt-catalog/modules/tailscale-access/README.md`, `docs/secrets-aws-ssm.md`, `docs/harbor-tailscale-production.md` and `clusters/homelab/apps/tailscale/README.md` around the current source-supported contract.
-- [x] T004 [P] [US1] Rewrite network and workload enrollment prose in `docs/runtime-isolation.md`, `clusters/homelab/apps/traefik/README.md`,
+- [x] T003 [P] [US1] Rewrite authentication and CI guidance in `IaC/terragrunt-catalog/modules/tailscale-access/README.md`, `openwiki/guides/secrets-aws-ssm.md`, `openwiki/guides/harbor-tailscale-production.md` and `clusters/homelab/apps/tailscale/README.md` around the current source-supported contract.
+- [x] T004 [P] [US1] Rewrite network and workload enrollment prose in `openwiki/guides/runtime-isolation.md`, `clusters/homelab/apps/traefik/README.md`,
   `clusters/homelab/apps/traefik/CUTOVER.md`, `clusters/homelab/apps/traefik/canary/README.md`, `clusters/homelab/apps/adguard/README.md`,
   `clusters/homelab/platform/tailnet-dns/README.md` and `clusters/homelab/platform/storage/README.md`; delete irrelevant dedicated enrollment guides under `clusters/homelab/apps/`
   without stubs.
@@ -31,7 +31,7 @@
 **Goal**: Retained guidance is coherent, source-grounded and navigable.
 **Independent acceptance**: Retained mixed-purpose paragraphs preserve independent security and operational facts, and all retained links resolve.
 
-- [x] T007 [US2] Review all changed Markdown against owning source for coherent current guidance and independent credential, access, routing, storage, commit verification and webhook requirements, starting with `docs/secrets-aws-ssm.md` and `openwiki/architecture/secrets-and-identity.md`.
+- [x] T007 [US2] Review all changed Markdown against owning source for coherent current guidance and independent credential, access, routing, storage, commit verification and webhook requirements, starting with `openwiki/guides/secrets-aws-ssm.md` and `openwiki/architecture/secrets-and-identity.md`.
 - [x] T008 [US2] Repair inbound references to every deleted file and changed heading throughout authored Markdown, starting with `openwiki/source-map.md` and `openwiki/runbooks/tailnet-ingress.md`, and run `scripts/ci/openwiki-check.py`.
 
 ## Phase 5: Cross-Cutting Verification

@@ -24,6 +24,15 @@ Generated indexes: [root](index.md), [apps](apps/index.md),
 [patterns](patterns/index.md), [runbooks](runbooks/index.md), and
 [workloads](workloads/index.md).
 
+## Documentation
+
+- [Full guides and runbooks](guides/index.md)
+- [Operational evidence](evidence/index.md)
+- [Active and completed execution plans](exec-plans/index.md)
+
+Add or update homelab documentation in OpenWiki. Link new pages from the
+relevant overview and include links to the code that implements the behavior.
+
 ## Find Task Context
 
 <!-- markdownlint-disable MD013 -->
@@ -36,8 +45,8 @@ Generated indexes: [root](index.md), [apps](apps/index.md),
 | Organize GitOps folders | [GitOps flow](architecture/gitops-flow.md) | Kubernetes monorepo [layout](../.agents/skills/kubernetes-monorepo-layout/SKILL.md) and [migration](../.agents/skills/kubernetes-monorepo-migration/SKILL.md) |
 | Add a platform dependency | [Platform pattern](patterns/new-platform-service.md), [topology](architecture/cluster-topology.md) | `clusters/homelab/platform/`; [app onboarding](../.agents/skills/homelab-app-onboarding/SKILL.md) |
 | Change secrets or identity | [Secret boundaries](architecture/secrets-and-identity.md) | [Secret contracts](../.agents/skills/homelab-secret-contracts/SKILL.md) |
-| Diagnose storage or recovery | [Storage and state](architecture/storage-and-state.md), [PVC metrics](operations/pvc-metrics-recovery.md), [etcd scheduling](operations/etcd-scheduler-diagnostics.md) | Workload backup/restore runbooks and [application recovery](../docs/application-recovery.md) |
-| Diagnose network or access | [Operator Kubernetes access](../ONBOARDING.md#operator-kubernetes-access), [topology](architecture/cluster-topology.md), [ingress](runbooks/tailnet-ingress.md) | Verify the direct API, the protected CI proxy, or the application route used by the affected client |
+| Diagnose storage or recovery | [Storage and state](architecture/storage-and-state.md), [PVC metrics](operations/pvc-metrics-recovery.md), [etcd scheduling](operations/etcd-scheduler-diagnostics.md) | Workload backup/restore runbooks and [application recovery](guides/application-recovery.md) |
+| Diagnose network or access | [Operator Kubernetes access](guides/homelab-onboarding.md#operator-kubernetes-access), [topology](architecture/cluster-topology.md), [ingress](runbooks/tailnet-ingress.md) | Verify the direct API, the protected CI proxy, or the application route used by the affected client |
 | Change AI routing | [AI observability](architecture/ai-observability.md) | Caller configuration, LiteLLM/Langfuse contracts, and per-caller acceptance evidence |
 | Publish or upgrade images | [Harbor](operations/harbor-oci.md), [chart organization](patterns/helm-chart-organization.md) | [Harbor images](../.agents/skills/homelab-harbor-images/SKILL.md) |
 | Design Harbor repository layout or image policies | [Harbor](operations/harbor-oci.md) | [Repository layout](../.agents/skills/harbor-oci-repository-layout/SKILL.md), [image lifecycle](../.agents/skills/harbor-oci-image-lifecycle/SKILL.md) |

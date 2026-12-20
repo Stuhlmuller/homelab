@@ -40,7 +40,7 @@ inputs = {
       },
       {
         name  = "storage"
-        value = "docs/storage-nfs.md"
+        value = "openwiki/guides/storage-nfs.md"
       }
     ]
   }

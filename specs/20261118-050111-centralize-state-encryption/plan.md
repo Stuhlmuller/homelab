@@ -54,7 +54,7 @@ scripts/ci/terragrunt-stack-test.py
 scripts/ci/state-encryption-test.py
 scripts/ci/offline-checks.sh
 flake.nix
-docs/state-encryption.md
+openwiki/guides/state-encryption.md
 README.md
 openwiki/operations/state-encryption.md
 openwiki/architecture/gitops-flow.md
@@ -97,7 +97,7 @@ internal generation behavior.
    string assertion. This checks metadata migration and plan behavior without pretending to test AWS permissions. Keep
    all fixture secrets/results temporary and public-safe.
 6. Register the focused regression in `scripts/ci/offline-checks.sh` beside the existing stack regression; static
-   checks consume this owner through nix-checks. Retain `docs/state-encryption.md` and its README link. Also update
+   checks consume this owner through nix-checks. Retain `openwiki/guides/state-encryption.md` and its README link. Also update
    the affected authored pages `openwiki/operations/state-encryption.md` and `openwiki/architecture/gitops-flow.md`
    with normal file tools in the same change, following the Repository OpenWiki Policy in `AGENTS.md`.
    That policy overrides native lifecycle sequencing for scoped authored-page edits; missing native tools do not

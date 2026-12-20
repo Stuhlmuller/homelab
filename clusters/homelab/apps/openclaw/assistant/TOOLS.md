@@ -5,7 +5,7 @@ kubectl, helm, kustomize, talosctl, Terragrunt/OpenTofu, and repo scripts.
 Check executable availability and existing auth before depending on a tool.
 Tool availability is not permission to mutate production.
 
-- Read the checkout's docs/validation-runbook.md for the current validation
+- Read the checkout's openwiki/guides/validation-runbook.md for the current validation
   gate. Use bounded commands and narrow queries. Never run the full static
   gate, scan every transcript, or rebuild Nix on a routine health poll.
 - This deployment has no default kubeconfig or Kubernetes service-account

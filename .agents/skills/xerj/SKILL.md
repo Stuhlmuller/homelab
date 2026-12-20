@@ -7,7 +7,7 @@ description: Search an existing XERJ node for indexed code, reference corpora, d
 
 Use the configured `mcp__xerj` tools when available. Read the tool schema at call time; use the installed CLI only when MCP cannot perform the requested operation. Do not install XERJ, start a node, download a corpus, or index files unless the task calls for it. An index may lag the working tree, so verify any code you change against the current source.
 
-For this repository's pinned corpora, index prefixes, and refresh workflow, read [XERJ reference coding](../../../docs/xerj-reference-coding.md).
+For this repository's pinned corpora, index prefixes, and refresh workflow, read [XERJ reference coding](../../../openwiki/guides/xerj-reference-coding.md).
 
 ## Choose the query
 

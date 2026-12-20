@@ -26,7 +26,7 @@ def main():
     assert 'action+=(--version "$version")' in bootstrap, "Review Octelium server version forwarding"
     documents = json.loads(subprocess.check_output([
         "yq", "ea", "-o=json", "-I=0", "[.]",
-        str(ROOT / "docs/examples/octelium/homelab-services.yaml"),
+        str(ROOT / "openwiki/examples/octelium/homelab-services.yaml"),
     ], text=True))
     policies = [item for item in documents if item and item.get("kind") == "Policy"
                 and item.get("metadata", {}).get("name") == "homelab-private-kubernetes-access"]

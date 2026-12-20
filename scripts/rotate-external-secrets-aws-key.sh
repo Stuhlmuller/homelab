@@ -284,7 +284,7 @@ json_excludes_new_credentials() {
 }
 
 show_rotation_recovery() {
-  echo "Resolve the existing rotation before retrying. See docs/secrets-aws-ssm.md#recover-an-interrupted-external-secrets-key-rotation" >&2
+  echo "Resolve the existing rotation before retrying. See openwiki/guides/secrets-aws-ssm.md#recover-an-interrupted-external-secrets-key-rotation" >&2
 }
 
 delete_access_key_safely() {

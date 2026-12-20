@@ -92,7 +92,7 @@ scripts/config/tailscale-policy.json      # existing tag ownership/member grant 
 scripts/config/harbor-images.json         # pinned DNS image source
 scripts/tailscale-private-dns.sh          # read-only retirement preparation
 scripts/ci/                               # narrow DNS declaration/cutover tests
-docs/networking-tailnet-ingress.md        # tailnet DNS setting, recovery and rollback
+openwiki/guides/networking-tailnet-ingress.md        # tailnet DNS setting, recovery and rollback
 openwiki/                                  # affected topology/inventory/validation note after source change
 ```
 

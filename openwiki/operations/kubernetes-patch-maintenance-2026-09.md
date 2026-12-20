@@ -11,7 +11,7 @@ Status: upgrade completed on 2026-09-07. All four nodes run Kubernetes
 `1.34.11` on unchanged Talos `1.11.3`; core health, DNS, and PVC metrics passed.
 Direct Grafana alert-state verification remains pending.
 
-The [dated maintenance runbook](../../docs/kubernetes-1.34.11-maintenance-2026-09-07.md)
+The [dated maintenance runbook](../guides/kubernetes-1.34.11-maintenance-2026-09-07.md)
 and [control-plane target patch](../../clusters/homelab/talos/patches/kubernetes-1.34.11.yaml)
 record the exact `1.34.1` to `1.34.11` change. The control-plane patch declares
 all five images; the [worker patch](../../clusters/homelab/talos/patches/worker-kubernetes-1.34.11.yaml)
@@ -95,7 +95,7 @@ declaration alone does not complete that handoff.
 
 ## Before Any Upgrade
 
-Use the [canonical maintenance workflow](../../docs/talos-control-plane-maintenance.md#talos-and-kubernetes-upgrade-checklist)
+Use the [canonical maintenance workflow](../guides/talos-control-plane-maintenance.md#talos-and-kubernetes-upgrade-checklist)
 for future upgrades, rechecking the completed DNS handoff. Commit the selected
 component versions and bootstrap configuration before executing the ordered upgrade.
 Require healthy nodes, Talos services, etcd, storage and workloads, a current

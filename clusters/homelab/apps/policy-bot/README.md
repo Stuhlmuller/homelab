@@ -8,7 +8,7 @@ parameter `image.ref`. Renovate excludes this dependency. The Pod uses
 the reader in `automation` for proxy pulls.
 
 Helm omits the Deployment until the first digest arrives. Before a source
-change, follow the [guarded handoff](../../../../docs/argocd-image-updater.md#kustomize-to-helm-handoff).
+change, follow the [guarded handoff](../../../../openwiki/guides/argocd-image-updater.md#kustomize-to-helm-handoff).
 Losing the live parameter while pruning is enabled can delete the Deployment.
 
 ## Verify and recover
@@ -18,7 +18,7 @@ Losing the live parameter while pruning is enabled can delete the Deployment.
    manifest selected from that Harbor index. Recheck after an Argo refresh.
 2. Run `kubectl -n automation rollout status deployment/policy-bot` and
    open the private UI. Match a real GitHub App delivery to the commit and
-   its [resulting policy check](../../../../docs/networking-tailnet-ingress.md#policy-bot-webhook-callback).
+   its [resulting policy check](../../../../openwiki/guides/networking-tailnet-ingress.md#policy-bot-webhook-callback).
 3. If verification fails, pause the updater and automated sync. Record the
    current source, UIDs and digest privately. Protect the Deployment from
    pruning and restore the previous verified proxy or retained Harbor mirror

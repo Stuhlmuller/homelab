@@ -3,7 +3,7 @@ set -euo pipefail
 
 domain="stinkyboi.com"
 github_repo="Stuhlmuller/homelab"
-catalog="docs/examples/octelium/homelab-services.yaml"
+catalog="openwiki/examples/octelium/homelab-services.yaml"
 credential_name="homelab-ci"
 user_name="homelab-ci"
 policy_name="homelab-ci-kubernetes-api-access"
@@ -53,7 +53,7 @@ Options:
   --domain DOMAIN              Octelium Cluster domain. Default: stinkyboi.com
   --repo OWNER/REPO            GitHub repository. Default: Stuhlmuller/homelab
   --catalog PATH               Octelium catalog path.
-                               Default: docs/examples/octelium/homelab-services.yaml
+                               Default: openwiki/examples/octelium/homelab-services.yaml
   --credential-name NAME       Credential resource name. Default: homelab-ci
   --user NAME                  Octelium User name. Default: homelab-ci
   --policy NAME                Octelium Policy name.

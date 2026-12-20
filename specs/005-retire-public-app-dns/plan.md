@@ -64,7 +64,7 @@ again after Phase 1 design.*
 | II. Public Repository and Secret Safety | Pass: reuse the existing SSM secret reference; keep baseline IDs, evidence, private client outputs, and credentials outside git. |
 | III. Validation Before Production Change | Pass conditional on the local tests, fresh live DNS/client/caller preflight, and post-TTL verification. No Kubernetes/Talos/IaC desired-state change is planned, so their apply gates are not triggered. |
 | IV. Reviewable and Teachable Changes | Pass: reviewed PR for source/tests and current runbook/OpenWiki updates; document the exact write, verification, partial retry, recovery, and reversal. |
-| V. Reproducible Bootstrap and Clear Ownership | Pass: keep the existing Terragrunt/Argo resolver and one-apply path; scripts own the helper, docs/runbook own procedure, OpenWiki owns cross-cutting context. |
+| V. Reproducible Bootstrap and Clear Ownership | Pass: keep the existing Terragrunt/Argo resolver and one-apply path; scripts own the helper, OpenWiki owns the procedure and cross-cutting context. |
 
 No exception or unresolved technical clarification is needed for this scope.
 Live acceptance evidence is a required execution gate, not assumed by this
@@ -137,7 +137,7 @@ scripts/config/tailscale-private-dns.json   # fixed first 27 plus two staged nam
 scripts/tailscale-private-dns.sh             # 26-name Cloudflare preparation and scope
 scripts/tailscale-private-dns-check.py       # narrowed evidence and TTL preflight
 scripts/ci/tailscale-private-dns-test.py     # mock cutover and no-write safety cases
-docs/networking-tailnet-ingress.md           # current DNS model and cutover boundary
+openwiki/guides/networking-tailnet-ingress.md           # current DNS model and cutover boundary
 clusters/homelab/apps/traefik/CUTOVER.md     # operator procedure
 clusters/homelab/platform/tailnet-dns/README.md  # resolver and retirement link
 openwiki/runbooks/tailnet-ingress.md         # cross-cutting cutover context
