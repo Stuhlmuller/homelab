@@ -30,6 +30,9 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/ci/validate-runtime-scope.sh
       - name: Resolve runtime check scope
         id: scope
         env:
@@ -53,7 +56,7 @@ jobs:
       - name: Set Up CI Tools
         uses: ./.github/actions/setup-ci
         with:
-          tools: kind kubectl yq
+          tools: kind kubectl
       - name: Exercise native image admission
         run: python3 -I scripts/ci/image-policy-check.py
   network-policy:
@@ -73,7 +76,7 @@ jobs:
       - name: Set Up CI Tools
         uses: ./.github/actions/setup-ci
         with:
-          tools: kind kubectl yq
+          tools: kind kubectl
       - name: Exercise isolated network policy enforcement
         run: python3 -I scripts/ci/network-policy-enforcement-check.py
   harbor-core-compatibility:
@@ -238,10 +241,15 @@ jobs:
         uses: chainguard-actions/actions-checkout@9b08549f11b1cea64a914e482f95fa1413656505 # v5.0.1
         with:
           persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/actions/setup-ci/
+            /scripts/ci/openclaw-batch-native-check.py
+            /clusters/homelab/apps/openclaw/values.yaml
       - name: Set Up CI Tools
         uses: ./.github/actions/setup-ci
         with:
-          tools: node yq
+          tools: yq
       - name: Prove pinned vendor batch semantics on disposable state
         run: >-
           python3
@@ -260,6 +268,12 @@ jobs:
         uses: chainguard-actions/actions-checkout@9b08549f11b1cea64a914e482f95fa1413656505 # v5.0.1
         with:
           persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/ci/openclaw-discord-offline-cache-test.py
+            /scripts/openclaw-discord-offline-cache.py
+            /scripts/config/openclaw-enterprise.json
+            /clusters/homelab/apps/openclaw/values.yaml
       - name: Build Public Package Cache And Prove Offline Install
         run: |
           set -euo pipefail
@@ -286,6 +300,15 @@ jobs:
         uses: chainguard-actions/actions-checkout@9b08549f11b1cea64a914e482f95fa1413656505 # v5.0.1
         with:
           persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.gitignore
+            /.github/actions/setup-ci/
+            /.github/actions/public-docker/
+            /scripts/ci/openclaw-enterprise-operator-image-test.py
+            /builds/openclaw-enterprise/
+            /projects/openclaw-enterprise/
+            /clusters/homelab/apps/openclaw-enterprise/
       - name: Configure Docker for public images
         uses: ./.github/actions/public-docker
       - name: Set Up CI Tools
