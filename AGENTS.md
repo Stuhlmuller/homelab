@@ -5,13 +5,23 @@ consult the owning source, tests, and relevant runbooks. Use
 [reference coding](openwiki/guides/xerj-reference-coding.md) when nontrivial code
 has a relevant upstream or peer implementation.
 
-## Workflow
+## Five required workflow rules
 
-1. Confirm the goal and how to verify it. Inspect current state before changing it.
-2. Remove redundant work and verify affected callers and recovery paths.
-3. Fix the owning component and reuse shared interfaces.
-4. Measure and shorten slow steps while preserving validation.
-5. Automate recurring work after verifying the procedure, repeat runs, and rollback.
+Apply all five rules to every homelab task, in the order shown. Complete each
+step before moving to the next. For read-only tasks, apply the same sequence
+to the analysis or proposal.
+
+1. **Question each requirement.** Confirm the goal, ask the user when a
+   requirement is unclear, and define how to verify the outcome.
+2. **Delete unnecessary work.** Remove redundant code or steps, including
+   work outside the immediate change when warranted. Verify affected callers
+   and recovery paths.
+3. **Simplify and optimize.** Fix the owning component, reuse existing
+   interfaces, and keep one source of truth for each decision.
+4. **Accelerate cycle time.** Measure where time goes and shorten the slow
+   steps while preserving validation.
+5. **Automate last.** Automate recurring work once the simpler process works
+   reliably. Verify repeat runs and rollback.
 
 Use an isolated Git worktree and run the checks in the
 [validation runbook](openwiki/guides/validation-runbook.md). Follow
