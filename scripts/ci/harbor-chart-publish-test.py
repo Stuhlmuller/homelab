@@ -216,7 +216,8 @@ for version, tag, lookup_error in (
 
         probe = subprocess.CompletedProcess([], 1 if lookup_error else 0, stderr=lookup_error)
         with (patch.object(publisher.subprocess, "run", return_value=probe) as inspect,
-              patch.object(publisher, "run", side_effect=helm) as helm_run):
+              patch.object(publisher, "run", side_effect=helm) as helm_run,
+              patch.object(publisher, "verify_source") as freshness):
             publisher.publish(row, package, directory, "reader-auth", "reader-helm", "publisher-helm")
 
         destination = publisher.DESTINATION
@@ -231,6 +232,7 @@ for version, tag, lookup_error in (
         expected_calls.append(call("helm", "pull", f"oci://{destination}/test", "--version", version,
                                    "--destination", str(directory / "receipt"), "--registry-config", "reader-helm"))
         assert helm_run.call_args_list == expected_calls
+        assert freshness.call_count == (2 if lookup_error else 1)
         assert publisher.package_identity(package) == ("test", version)
         assert package.read_bytes() == contents
 

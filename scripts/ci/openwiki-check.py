@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 import tempfile
+from functools import cache
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
@@ -74,7 +75,6 @@ def prose(text):
 
 
 def anchors(text):
-    text = prose(text)
     result = set(re.findall(r'<a\s+[^>]*?(?:id|name)=["\']([^"\']+)["\']', text))
     for match in re.finditer(r'^ {0,3}#{1,6}\s+(.+?)\s*#*\s*$', text, re.MULTILINE):
         heading = re.sub(r'!?\[([^]]+)\]\([^)]*\)', r'\1', match[1])
@@ -116,6 +116,7 @@ def check(root, *, allow_legacy_fixtures=False):
     heading_cache = {}
     skills = root / ".agents/skills"
     documents = pages | {path: path.read_text() for path in sorted(skills.rglob("*.md"))}
+    document_prose = {path: prose(text) for path, text in documents.items()}
     entry = wiki / "quickstart.md"
     if entry not in pages:
         errors.append("openwiki/quickstart.md: missing wiki entrypoint")
@@ -127,7 +128,7 @@ def check(root, *, allow_legacy_fixtures=False):
                 validate_frontmatter(text)
             except (TypeError, ValueError) as error:
                 errors.append(f"{relative}: {error}")
-        body = INLINE_CODE.sub(lambda match: "\n" * match[0].count("\n"), prose(text))
+        body = INLINE_CODE.sub(lambda match: "\n" * match[0].count("\n"), document_prose[page])
         if page in pages and re.search(r'\[\[[^\]\n]+\]\]', body):
             errors.append(f"{relative}: leftover Obsidian wikilink; use a relative Markdown link")
         for match in LINK.finditer(body):
@@ -147,7 +148,10 @@ def check(root, *, allow_legacy_fixtures=False):
                 edges[page].add(target)
             if link.fragment and target.is_file() and target.suffix.lower() == ".md":
                 if target not in heading_cache:
-                    heading_cache[target] = anchors(target.read_text())
+                    target_prose = document_prose.get(target)
+                    if target_prose is None:
+                        target_prose = prose(target.read_text())
+                    heading_cache[target] = anchors(target_prose)
                 if unquote(link.fragment) not in heading_cache[target]:
                     errors.append(f"{location}: broken heading anchor {href}")
 
@@ -163,6 +167,11 @@ def check(root, *, allow_legacy_fixtures=False):
     if not (skills / "openwiki/SKILL.md").is_file():
         errors.append(".agents/skills/openwiki/SKILL.md: missing agent entrypoint")
     retired = root / "docs/knowledge-base"
+
+    @cache
+    def points_to_retired(candidate):
+        return candidate.resolve().is_relative_to(retired)
+
     sources = subprocess.run(
         ["git", "-C", str(root), "ls-files", "--cached", "--others", "--exclude-standard", "-z"],
         capture_output=True, check=True, text=True,
@@ -204,7 +213,7 @@ def check(root, *, allow_legacy_fixtures=False):
                 continue
             else:
                 candidate = path.parent / unquote(link.path)
-            if candidate.resolve().is_relative_to(retired):
+            if points_to_retired(candidate):
                 stale = True
                 break
         if stale:

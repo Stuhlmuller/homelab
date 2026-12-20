@@ -81,42 +81,41 @@ if __name__ == "__main__":
     objects = json.loads(subprocess.check_output([
         "yq", "ea", "-o=json", "-I=0", "[.]", "-"], input=rendered, text=True))
     check(objects)
-    def rejects(mutator, message):
-        changed = copy.deepcopy(objects)
-        mutator(changed)
+    def rejects(kind, name, mutator, message):
+        index = next(i for i, item in enumerate(objects) if item["kind"] == kind and item["metadata"]["name"] == name)
+        changed = objects.copy()
+        changed[index] = copy.deepcopy(objects[index])
+        mutator(changed[index])
         try:
             check(changed)
         except (AssertionError, KeyError, TypeError):
             return
         raise AssertionError(message)
 
-    def obj(changed, kind, name):
-        return next(item for item in changed if item["kind"] == kind and item["metadata"]["name"] == name)
-
-    rejects(lambda changed: obj(changed, "ExternalSecret", "litellm-postgres-client")["spec"]["data"][0]["remoteRef"].update(
+    rejects("ExternalSecret", "litellm-postgres-client", lambda resource: resource["spec"]["data"][0]["remoteRef"].update(
         key="/homelab/litellm/postgres-admin-password"), "Admin database credential accepted as client")
-    rejects(lambda changed: obj(changed, "AuthorizationPolicy", "litellm-postgres")["spec"].update(rules=[]),
+    rejects("AuthorizationPolicy", "litellm-postgres", lambda resource: resource["spec"].update(rules=[]),
         "Empty database authorization accepted")
-    rejects(lambda changed: obj(changed, "ServiceAccount", "litellm-postgres").update(automountServiceAccountToken=True),
+    rejects("ServiceAccount", "litellm-postgres", lambda resource: resource.update(automountServiceAccountToken=True),
         "Token mounting accepted")
-    rejects(lambda changed: obj(changed, "StatefulSet", "litellm-postgres")["spec"]["template"]["spec"].update(
+    rejects("StatefulSet", "litellm-postgres", lambda resource: resource["spec"]["template"]["spec"].update(
         serviceAccountName="default"), "Default database identity accepted")
-    rejects(lambda changed: obj(changed, "NetworkPolicy", "litellm-postgres")["spec"].update(
+    rejects("NetworkPolicy", "litellm-postgres", lambda resource: resource["spec"].update(
         ingress=[{"ports": [{"protocol": "TCP", "port": 5432}]}]), "Direct PostgreSQL ingress accepted")
-    rejects(lambda changed: obj(changed, "NetworkPolicy", "litellm-postgres")["spec"].update(
+    rejects("NetworkPolicy", "litellm-postgres", lambda resource: resource["spec"].update(
         ingress=[{"from": [{"podSelector": {"matchLabels": {"app.kubernetes.io/name": "litellm"}}}],
                   "ports": [{"protocol": "TCP", "port": 15008}]}]), "Label-only HBONE grant accepted")
-    rejects(lambda changed: obj(changed, "NetworkPolicy", "litellm-postgres")["spec"].update(
+    rejects("NetworkPolicy", "litellm-postgres", lambda resource: resource["spec"].update(
         podSelector={}), "Broad database NetworkPolicy selector accepted")
-    rejects(lambda changed: obj(changed, "NetworkPolicy", "litellm-postgres")["spec"].update(
+    rejects("NetworkPolicy", "litellm-postgres", lambda resource: resource["spec"].update(
         egress=[{}]), "Database egress accepted")
-    rejects(lambda changed: obj(changed, "CiliumNetworkPolicy", "litellm-postgres-ambient")["spec"]["ingress"][0]["fromEndpoints"][0]["matchLabels"].update(
+    rejects("CiliumNetworkPolicy", "litellm-postgres-ambient", lambda resource: resource["spec"]["ingress"][0]["fromEndpoints"][0]["matchLabels"].update(
         {"io.cilium.k8s.policy.serviceaccount": "default"}), "Unrelated ambient source accepted")
-    rejects(lambda changed: obj(changed, "CiliumNetworkPolicy", "litellm-postgres-ambient")["spec"]["ingress"][0]["toPorts"][0]["ports"][0].update(
+    rejects("CiliumNetworkPolicy", "litellm-postgres-ambient", lambda resource: resource["spec"]["ingress"][0]["toPorts"][0]["ports"][0].update(
         port="5432"), "Plain PostgreSQL port at CNI accepted")
-    rejects(lambda changed: obj(changed, "PeerAuthentication", "litellm-postgres-strict-mtls")["spec"]["mtls"].update(
+    rejects("PeerAuthentication", "litellm-postgres-strict-mtls", lambda resource: resource["spec"]["mtls"].update(
         mode="PERMISSIVE"), "Permissive PostgreSQL mTLS accepted")
-    rejects(lambda changed: obj(changed, "AuthorizationPolicy", "litellm-postgres")["spec"].update(
+    rejects("AuthorizationPolicy", "litellm-postgres", lambda resource: resource["spec"].update(
         selector={}), "Broad database authorization selector accepted")
     for kind, name in (
         ("NetworkPolicy", "litellm-postgres"),
@@ -124,7 +123,7 @@ if __name__ == "__main__":
         ("PeerAuthentication", "litellm-postgres-strict-mtls"),
         ("AuthorizationPolicy", "litellm-postgres"),
     ):
-        def remove_wave(changed, kind=kind, name=name):
-            obj(changed, kind, name)["metadata"]["annotations"].pop("argocd.argoproj.io/sync-wave")
-        rejects(remove_wave, f"{kind} without an earlier sync wave accepted")
+        def remove_wave(resource):
+            resource["metadata"]["annotations"].pop("argocd.argoproj.io/sync-wave")
+        rejects(kind, name, remove_wave, f"{kind} without an earlier sync wave accepted")
     print("LiteLLM database isolation, persistence, file secrets and negative checks passed")

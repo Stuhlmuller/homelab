@@ -84,12 +84,12 @@ try {
   }
   await writeFile(path.join(coverageRepo, "openwiki/.page-manifest.json"),
     `${JSON.stringify(manifest, null, 2)}\n`);
-  git("add", ".");
+  git("add", "openwiki/.page-manifest.json");
   git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", "manifest");
   const changedMarkdown = `${content}Unverified prose.\n`;
   await writeFile(path.join(coverageRepo, "openwiki/apps/nofx.md"), changedMarkdown);
-  git("add", ".");
-  git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", "wiki prose drift");
+  git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm",
+      "wiki prose drift", "--", "openwiki/apps/nofx.md");
 
   const started = await beginRepositoryRun({
     root: coverageRepo, mode: "update", force: true,

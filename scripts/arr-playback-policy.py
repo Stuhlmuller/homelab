@@ -163,7 +163,8 @@ def snapshot(path, data):
 def apply(app, before, policy):
     if read_state(app) != before:
         raise RuntimeError("Settings changed after the snapshot; preview again")
-    wanted = plan(before, policy)["customformat"]
+    planned = plan(before, policy)
+    wanted = planned["customformat"]
     if wanted:
         endpoint = f"customformat/{wanted['id']}" if "id" in wanted else "customformat"
         api(app, endpoint, wanted, "PUT" if "id" in wanted else "POST")
@@ -182,7 +183,8 @@ def apply(app, before, policy):
     if (before["qualitydefinition"] != current["qualitydefinition"]
             or unmanaged_profiles(before) != unmanaged_profiles(current)):
         raise RuntimeError("Settings changed during format creation; preview again")
-    planned = plan(current, policy)
+    if current != before:
+        planned = plan(current, policy)
     for endpoint in ("qualitydefinition", "qualityprofile"):
         for old, new in planned[endpoint]:
             if old != new:

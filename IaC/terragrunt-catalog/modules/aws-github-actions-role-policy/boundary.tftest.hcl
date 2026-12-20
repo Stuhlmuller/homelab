@@ -18,13 +18,7 @@ override_data {
   values = { target_key_arn = "arn:aws:kms:us-west-2:123456789012:key/test" }
 }
 
-override_data {
-  target = data.aws_iam_openid_connect_provider.github_actions
-  values = { arn = "arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com" }
-}
-
 variables {
-  apply_role_name                       = "test-apply"
   aws_region                            = "us-west-2"
   external_secrets_boundary_policy_name = "test"
   external_secrets_user_name            = "test"
@@ -60,20 +54,6 @@ run "apply_role_reads_only_recovery_publisher_resources" {
         Resources = toset(["arn:aws:iam::123456789012:role/homelab-oce-recovery-publisher"])
     }])
     error_message = "Recovery refresh must allow only the exact policy and role metadata reads, without IAM mutation, assumption, pass-role, or wildcard resources."
-  }
-}
-
-run "legacy_archive_role_session_outlives_job" {
-  command = plan
-
-  plan_options {
-    refresh = false
-    target  = [aws_iam_role.github_actions]
-  }
-
-  assert {
-    condition     = aws_iam_role.github_actions.max_session_duration == 25200
-    error_message = "The legacy archive role session must outlive the protected six-hour job by one hour."
   }
 }
 
@@ -195,25 +175,6 @@ run "apply_role_reads_only_recovery_publisher_role" {
         Resources = toset(["arn:aws:iam::123456789012:role/homelab-oce-recovery-publisher"])
     }]
     error_message = "The CI role may read only the exact recovery publisher role; no IAM writes or broader role access."
-  }
-}
-
-run "operator_role_excludes_companion_renovate" {
-  command = plan
-
-  plan_options {
-    refresh = false
-    target  = [data.aws_iam_policy_document.github_actions_assume_role]
-  }
-
-  assert {
-    condition = toset(jsondecode(data.aws_iam_policy_document.github_actions_assume_role.json).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"]) == toset([
-      "repo:Stuhlmuller/github-iac:environment:github-iac-plan",
-      "repo:Stuhlmuller/github-iac:environment:github-iac-production",
-      "repo:Stuhlmuller/homelab:environment:homelab-plan",
-      "repo:Stuhlmuller/homelab:environment:homelab-production",
-    ])
-    error_message = "The operator apply role must not trust the companion Renovate repository after credential transfer."
   }
 }
 

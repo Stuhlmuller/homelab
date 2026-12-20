@@ -1,10 +1,8 @@
-#!/usr/bin/env python3
 """Build XERJ text cards from public, Git-tracked hidden source files."""
 
 from pathlib import Path
 from re import finditer
 from subprocess import check_output
-
 
 root = Path(__file__).resolve().parents[1]
 output = Path.home() / ".xerj-code/local-source"
@@ -25,13 +23,12 @@ def write_card(source: Path, target: Path) -> None:
 
 
 expected = set()
-for raw in check_output(["git", "ls-files", "-z"], cwd=root).split(b"\0"):
+hidden_paths = ["git", "ls-files", "-z", "--", ":(glob)**/.*", ":(glob)**/.*/**"]
+for raw in check_output(hidden_paths, cwd=root).split(b"\0"):
     if not raw:
         continue
     relative = Path(raw.decode())
     source = root / relative
-    if not any(part.startswith(".") for part in relative.parts):
-        continue
     if source.is_symlink() or not source.is_file():
         continue
     name = "dotfile-" + relative.as_posix().replace("/", "__").replace(".", "_") + ".md"

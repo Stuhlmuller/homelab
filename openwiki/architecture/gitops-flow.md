@@ -265,6 +265,8 @@ the retained native Services or their credentials.
 | Shared Application defaults | `IaC/stack-defaults.hcl` |
 | Terragrunt unit templates | `IaC/terragrunt-catalog/units` |
 | Generated Argo CD bootstrap unit | `IaC/homelab/us-west-2/bootstrap/argocd` |
+| Operator AWS production trust and attachment | `IaC/homelab/us-west-2/operator/github-actions-apply-role` |
+| Operator AWS PR plan identity | `IaC/homelab/us-west-2/operator/github-actions-plan-role` |
 | Operator AWS apply-role policy | `IaC/homelab/us-west-2/operator/github-actions-role-policy` |
 | Entra custom-domain pilot | `IaC/homelab/us-west-2/operator/entra-stuhlmuller-domain` + `IaC/homelab/us-west-2/operator/entra-stuhlmuller-pilot-user` |
 | Generated Argo CD app registrations | `IaC/homelab/us-west-2/apps/<app>/argocd` |

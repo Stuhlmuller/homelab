@@ -80,15 +80,18 @@ def inspect(roots):
         script += 'root="$base"/' + shlex.quote(root) + '\nvalidate "$root"\n'
         script += r'''if [ ! -e "$root" ]; then printf 'missing\0%s\0' "$root"; else
 [ -d "$root" ] || exit 74
-[ "$(stat -c "%d" "$root")" = "$(stat -c "%d" "$base")" ] || exit 79
+device=$(stat -c "%d" "$root") || exit 79
+[ "$device" = "$(stat -c "%d" "$base")" ] || exit 79
 find "$root" -xdev \( -type d -o -type f \) -user 1000 -exec sh -c '
   device=$1; shift
   for file do
     [ ! -L "$file" ] || exit 75
-    [ "$(stat -c "%d" "$file")" = "$device" ] || continue
+    metadata=$(stat -c "%u %a %d %i" "$file") || continue
+    device_and_inode=${metadata#* * }
+    [ "${device_and_inode%% *}" = "$device" ] || continue
     if [ -d "$file" ]; then kind=d; else kind=f; fi
-    printf "%s %s\0%s\0" "$kind" "$(stat -c "%u %a %d %i" "$file")" "$file"
-  done' sh "$(stat -c "%d" "$root")" {} +
+    printf "%s %s\0%s\0" "$kind" "$metadata" "$file"
+  done' sh "$device" {} +
 fi
 '''
     parts = run(SSH, input=script.encode()).stdout.decode().split("\0")

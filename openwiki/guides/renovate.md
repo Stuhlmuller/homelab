@@ -43,6 +43,11 @@ chart archive checksums, provenance, publication and consumer gates still
 apply; these rules neither rewrite a chart to an unverified digest nor waive
 its artifact checks. Workload images and GitHub Actions retain digest pinning.
 
+The ownership check reads the runner version from its Harbor GHCR proxy
+reference. In the AdGuard Deployment, only the DNS image belongs to Argo CD
+Image Updater. Keep the Python init image eligible for Renovate in the same
+file. The native test checks both dependencies together.
+
 For manager/config changes, install the runner version declared in the CronJob
 into an isolated temporary npm prefix with `--ignore-scripts`, then run:
 

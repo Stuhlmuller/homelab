@@ -5,7 +5,9 @@ metadata:
   namespace: automation
   annotations:
     checkov.io/skip1: CKV2_K8S_6=The sibling networkpolicy.yaml isolates AdGuard and names Cilium peers in the full overlay.
-    checkov.io/skip2: CKV_K8S_25=The pinned AdGuard binary requires NET_BIND_SERVICE for DNS; all other capabilities are dropped and the exact profile is runtime-tested.
+    checkov.io/skip2: CKV_K8S_25=The AdGuard binary requires NET_BIND_SERVICE for DNS; all other capabilities are dropped and the exact profile is runtime-tested.
+    checkov.io/skip3: CKV_K8S_14=Image Updater resolves the vendor stable channel; Kubernetes denies bare tags for this Deployment.
+    checkov.io/skip4: CKV_K8S_43=The AdGuard admission policy requires the Harbor repository with an immutable digest.
 spec:
   replicas: 1
   strategy:
@@ -58,8 +60,8 @@ spec:
             - {name: config, mountPath: /config}
       containers:
         - name: adguard
-          # Official multi-platform upstream artifact, published through the Harbor prerequisite.
-          image: harbor.stinkyboi.com/proxy-dockerhub/adguard/adguardhome:v0.107.80@sha256:e2e1b48c832f7705be915873f95de0d5114de573736441d7f2923a8a6293027c
+          # Argo CD Image Updater resolves this stable channel before admission.
+          image: harbor.stinkyboi.com/proxy-dockerhub/adguard/adguardhome:latest
           imagePullPolicy: Always
           args: [--no-check-update, -c, /config/AdGuardHome.yaml, -w, /work]
           ports:

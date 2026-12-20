@@ -116,21 +116,30 @@ test("Prometheus form requests use native body encoding and reject arbitrary hea
     assert.equal(fields.method, "POST"); assert.equal(fields.httpBodyEncoding, "form"); assert.equal(fields.body, "query=vector%281%29"); assert.deepEqual(JSON.parse(fields.headers), m.target.headers);
     assert.throws(() => adapter.validate({ ...catalog, monitors: [{ ...m, target: { ...m.target, headers: { Authorization: "secret" } } }] }), /invalid-headers/);
 });
-test("writer lease bounds contention and permits next cycle after release", async () => {
+test("writer lease bounds contention and permits next cycle after release", async t => {
     const net = require("node:net");
+    t.mock.timers.enable({ apis: ["Date", "setTimeout"] });
     const holder = net.createServer(socket => socket.destroy());
     await new Promise(resolve => holder.listen(0, "127.0.0.1", resolve));
     const port = holder.address().port;
     try {
-        await assert.rejects(adapter.acquireLease(port, 30), /writer-contention-timeout/);
+        const blocked = assert.rejects(adapter.acquireLease(port, 30), /writer-contention-timeout/);
+        // Let the actual socket report EADDRINUSE before advancing the retry timer.
+        await new Promise(setImmediate);
+        t.mock.timers.tick(30);
+        await blocked;
         let acquired = false;
         const next = adapter.acquireLease(port, 1000).then(release => { acquired = true; return release; });
-        await new Promise(resolve => setTimeout(resolve, 20));
+        await new Promise(setImmediate);
         assert.equal(acquired, false, "contender cannot enter while current cycle holds lease");
         await new Promise(resolve => holder.close(resolve));
+        t.mock.timers.tick(100);
         const release = await next;
         assert.equal(acquired, true);
-        await assert.rejects(adapter.acquireLease(port, 20), /writer-contention-timeout/);
+        const stillBlocked = assert.rejects(adapter.acquireLease(port, 20), /writer-contention-timeout/);
+        await new Promise(setImmediate);
+        t.mock.timers.tick(20);
+        await stillBlocked;
         await release();
         const subsequent = await adapter.acquireLease(port, 100);
         await subsequent();

@@ -92,6 +92,7 @@ argocd argocd-application-controller argocd-applicationset-controller argocd-dex
 argocd argocd-image-updater argocd-notifications-controller argocd-repo-server argocd-server
 automation adguard bulldozer kagent-pr-publisher n8n policy-bot renovate
 cert-manager cert-manager
+envoy-gateway-system envoy-media-seerr-c67500b0
 external-secrets external-secrets
 fleet fleet fleet-backup fleet-bootstrap
 harbor harbor-bootstrap harbor-core harbor-core-bootstrap harbor-exporter harbor-jobservice

@@ -11,7 +11,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const packageRoot = process.argv[2];
 assert.ok(packageRoot && path.isAbsolute(packageRoot), 'Pass the installed Renovate package directory');
 const version = (await fs.readFile('clusters/homelab/apps/renovate/cronjob.yaml', 'utf8'))
-  .match(/ghcr\.io\/renovatebot\/renovate:([^@\s]+)/)[1];
+  .match(/harbor\.stinkyboi\.com\/proxy-ghcr\/renovatebot\/renovate:([^@\s]+)/)[1];
 assert.equal(JSON.parse(await fs.readFile(path.join(packageRoot, 'package.json'), 'utf8')).version, version);
 const moduleAt = (file) => import(pathToFileURL(path.join(packageRoot, 'dist', file)).href);
 const [{ getConfig }, { mergeChildConfig }, { resolveConfigPresets }, { getManagerConfig },

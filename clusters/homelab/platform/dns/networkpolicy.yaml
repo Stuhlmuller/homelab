@@ -72,6 +72,9 @@ spec:
             k8s:io.kubernetes.pod.namespace: cert-manager
             io.cilium.k8s.policy.serviceaccount: cert-manager
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+            io.cilium.k8s.policy.serviceaccount: envoy-media-seerr-c67500b0
+        - matchLabels:
             k8s:io.kubernetes.pod.namespace: external-secrets
             io.cilium.k8s.policy.serviceaccount: external-secrets
         - matchLabels:

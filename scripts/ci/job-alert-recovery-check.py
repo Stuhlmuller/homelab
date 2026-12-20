@@ -14,19 +14,13 @@ PROMTOOL = shutil.which("promtool")
 if not PROMTOOL:
     raise SystemExit("promtool is required; run this check inside nix develop")
 
-spec = json.loads(subprocess.check_output(["yq", "-o=json", ".spec", str(RULE)]))
-values = json.loads(
-    subprocess.check_output(
-        ["yq", "-o=json", ".", str(RULE.with_name("values.yaml"))]
-    )
-)
+spec, values, resources = json.loads(subprocess.check_output([
+    "yq", "ea", "-o=json", "-I=0",
+    "[(select(fileIndex == 0) | .spec), select(fileIndex == 1), (select(fileIndex == 2) | .resources)]",
+    str(RULE), str(RULE.with_name("values.yaml")), str(RULE.with_name("kustomization.yaml")),
+]))
 assert values["defaultRules"]["disabled"]["KubeJobFailed"] is True
 assert values["prometheus"]["prometheusSpec"]["retention"] == "15d"
-resources = json.loads(
-    subprocess.check_output(
-        ["yq", "-o=json", ".resources", str(RULE.with_name("kustomization.yaml"))]
-    )
-)
 assert RULE.name in resources
 tests = []
 

@@ -79,7 +79,7 @@ class CorePublicationScopeTest(unittest.TestCase):
 
     def test_unrelated_push_recovers_superseded_build(self):
         changed = self.commit("builds/harbor-core/patches/fix.patch", "reviewed fix")
-        head = self.commit("docs/guide.md", "unrelated merge")
+        head = self.commit("README.md", "unrelated merge")
         runs = [self.run_record(changed, 2, conclusion="failure"), self.run_record(self.base)]
         with patch.object(scope, "github_rows", return_value=runs) as api:
             self.assertTrue(scope.needs_publication(head, 3))
@@ -98,13 +98,13 @@ class CorePublicationScopeTest(unittest.TestCase):
         source = "builds/harbor-core/fix.patch"
         base = self.commit(source, "now obsolete")
         self.git("rm", source)
-        head = self.commit("docs/guide.md", "also changed")
+        head = self.commit("README.md", "also changed")
         with patch.object(scope, "github_rows", return_value=[self.run_record(base)]):
             self.assertTrue(scope.needs_publication(head, 2))
 
     def test_recent_success_missing_from_status_index(self):
         prior = self.commit("builds/harbor-core/fix.patch", "published input")
-        head = self.commit("docs/guide.md", "unrelated change")
+        head = self.commit("README.md", "unrelated change")
         success = self.run_record(prior, 2)
         running = {**self.run_record(head, 4), "status": "in_progress", "conclusion": None}
         failed = self.run_record(prior, 3, conclusion="failure")
@@ -120,22 +120,57 @@ class CorePublicationScopeTest(unittest.TestCase):
         with patch.object(scope, "github_rows", side_effect=rows):
             self.assertFalse(scope.needs_publication(head, 4))
 
+    def test_existing_receipt_skips_control_only_changes_but_controls_fence_writes(self):
+        head = self.commit("policy/workflows.rego", "new approval contract")
+        run = self.run_record(self.base)
+        with patch.object(scope, "github_rows", side_effect=[[run], self.attempt_jobs(run)]):
+            self.assertFalse(scope.needs_publication(head, 2))
+        result = subprocess.run(["bash", str(scope.SOURCE_GUARD), "--equivalent", "core", self.base, head],
+                                check=False)
+        self.assertEqual(result.returncode, 1)
+
+    def test_signing_template_change_demands_new_receipt(self):
+        head = self.commit("clusters/homelab/apps/harbor/signing-job.yaml", "changed signer")
+        with patch.object(scope, "github_rows", return_value=[self.run_record(self.base)]):
+            self.assertTrue(scope.needs_publication(head, 2))
+
+    def test_nofx_reuses_only_its_own_completed_receipt(self):
+        run = {**self.run_record(self.base), "path": scope.NOFX.workflow}
+        jobs = self.attempt_jobs(run)
+        core_job_names = (scope.SCOPE_JOB, scope.PUBLISH_JOB, scope.RECEIPT_JOB)
+        nofx_job_names = (scope.NOFX.scope_job, scope.NOFX.publish_job, scope.NOFX.receipt_job)
+        job_names = dict(zip(core_job_names, nofx_job_names, strict=True))
+        nofx_jobs = [{**job, "name": job_names[job["name"]]} for job in jobs]
+        head = self.commit("README.md", "documentation")
+        with patch.object(scope, "github_rows", side_effect=[[run], jobs]):
+            self.assertTrue(scope.needs_publication(head, 2, scope.NOFX))
+        with patch.object(scope, "github_rows", side_effect=[[run], nofx_jobs]):
+            self.assertFalse(scope.needs_publication(head, 2, scope.NOFX))
+
+    def test_nofx_recovers_unpublished_recipe_after_a_control_change(self):
+        run = {**self.run_record(self.base), "path": scope.NOFX.workflow}
+        self.commit("builds/nofx/patches/fix.patch", "unpublished recipe")
+        head = self.commit("policy/workflows.rego", "new approval contract")
+        with patch.object(scope, "github_rows", return_value=[run]) as api:
+            self.assertTrue(scope.needs_publication(head, 3, scope.NOFX))
+        self.assertTrue(api.call_args.kwargs["anonymous"])
+
     def test_history_is_bounded_to_twenty_successful_attempts(self):
-        head = self.commit("docs/guide.md", "unrelated change")
+        head = self.commit("README.md", "unrelated change")
         runs = [self.run_record(self.base, i) for i in range(1, 22)]
         with patch.object(scope, "github_rows", side_effect=[runs] + [[] for _ in range(20)]) as api:
             self.assertTrue(scope.needs_publication(head, 22))
         self.assertEqual(api.call_count, 21)
 
     def test_unrelated_push_uses_prior_exact_attempt(self):
-        head = self.commit("docs/guide.md", "unrelated")
+        head = self.commit("README.md", "unrelated")
         run = self.run_record(self.base, attempt=2)
         with patch.object(scope, "github_rows", side_effect=[[run], self.attempt_jobs(run)]) as api:
             self.assertFalse(scope.needs_publication(head, 2))
         api.assert_called_with("/runs/101/attempts/2/jobs?per_page=100", "jobs")
 
     def test_intentional_noop_is_transitive_proof(self):
-        head = self.commit("docs/guide.md", "unrelated")
+        head = self.commit("README.md", "unrelated")
         run = self.run_record(self.base)
         with patch.object(scope, "github_rows", side_effect=[
             [run], self.attempt_jobs(run, publish="skipped", receipt="skipped"),
@@ -143,7 +178,7 @@ class CorePublicationScopeTest(unittest.TestCase):
             self.assertFalse(scope.needs_publication(head, 2))
 
     def test_skipped_scope_cancelled_publication_and_partial_rerun_supply_no_proof(self):
-        head = self.commit("docs/guide.md", "unrelated")
+        head = self.commit("README.md", "unrelated")
         run = self.run_record(self.base, attempt=2)
         for jobs in (
             self.attempt_jobs(run, resolve="skipped", publish="skipped", receipt="skipped"),
@@ -157,7 +192,7 @@ class CorePublicationScopeTest(unittest.TestCase):
     def test_reject_other_workflow_fork_same_revision_and_nonancestor(self):
         side = self.commit("docs/side.md", "unrelated")
         self.git("reset", "--hard", self.base)
-        head = self.commit("docs/guide.md", "unrelated")
+        head = self.commit("README.md", "unrelated")
         runs = [
             self.run_record(head, 4),
             self.run_record(side, 3),

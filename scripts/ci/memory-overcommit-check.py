@@ -1,12 +1,10 @@
-#!/usr/bin/env python3
 """Exercise the committed memory-capacity rule with synthetic Prometheus data."""
 
 import json
-from pathlib import Path
 import shutil
 import subprocess
 import tempfile
-
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 RULE = ROOT / "clusters/homelab/apps/prometheus/memory-prometheusrules.yaml"
@@ -14,9 +12,12 @@ PROMTOOL = shutil.which("promtool")
 if not PROMTOOL:
     raise SystemExit("promtool is required; run this check inside nix develop")
 
-spec = json.loads(subprocess.check_output(["yq", "-o=json", ".spec", str(RULE)]))
-values = json.loads(subprocess.check_output(["yq", "-o=json", ".", str(RULE.with_name("values.yaml"))]))
-resources = json.loads(subprocess.check_output(["yq", "-o=json", ".resources", str(RULE.with_name("kustomization.yaml"))]))
+rule, values, kustomization = json.loads(subprocess.check_output([
+    "yq", "ea", "-o=json", "-I=0", "[.]",
+    str(RULE), str(RULE.with_name("values.yaml")), str(RULE.with_name("kustomization.yaml")),
+]))
+spec = rule["spec"]
+resources = kustomization["resources"]
 assert values["defaultRules"]["disabled"]["KubeMemoryOvercommit"] is True
 assert resources.count(RULE.name) == 1
 rules = [rule for group in spec["groups"] for rule in group["rules"]]

@@ -2,6 +2,7 @@
 """Validate exhaustive, explicitly classified Kuma coverage and health predicates."""
 
 import argparse
+from functools import cache
 import json
 from pathlib import Path
 import re
@@ -123,6 +124,15 @@ def validate(catalog, root=ROOT, live_names=()):
     apps = catalog["apps"]
     monitors = catalog["monitors"]
     require(isinstance(apps, list) and isinstance(monitors, list), "arrays required")
+    resolved_root = root.resolve()
+
+    @cache
+    def resolve_cadence_source(source):
+        require(not source.is_absolute(), "unsafe cadence evidence")
+        path = (resolved_root / source).resolve()
+        require(path.is_relative_to(resolved_root) and path.is_file(), "missing/unsafe cadence evidence")
+        return path
+
     appmap = {}
     monmap = {}
     evidenced_retirements = set()
@@ -136,7 +146,7 @@ def validate(catalog, root=ROOT, live_names=()):
         )
         require(isinstance(app["reason"], str) and len(app["reason"]) >= 20, "lifecycle justification required")
         path = root / app["source"]
-        require(path.is_file() and path.resolve().is_relative_to(root.resolve()), "missing/unsafe source")
+        require(path.is_file() and path.resolve().is_relative_to(resolved_root), "missing/unsafe source")
         retired = app["lifecycle"] == "retired"
         evidence = path.read_text() if retired else ""
         retirement_marker = f"<!-- uptime-kuma-retired: {app['id']} -->"
@@ -278,13 +288,7 @@ def validate(catalog, root=ROOT, live_names=()):
                     and s["maxAgeSeconds"] == 2 * s["periodSeconds"],
                     "freshness must equal two source periods",
                 )
-                cadence_source = Path(s["cadenceSource"])
-                require(not cadence_source.is_absolute(), "unsafe cadence evidence")
-                cadence_path = (root / cadence_source).resolve()
-                require(
-                    cadence_path.is_relative_to(root.resolve()) and cadence_path.is_file(),
-                    "missing/unsafe cadence evidence",
-                )
+                cadence_path = resolve_cadence_source(Path(s["cadenceSource"]))
                 if not m.get("workloads"):
                     intervals = re.findall(r"^\s*interval:\s*([1-9][0-9]*)s\s*$", cadence_path.read_text(), re.M)
                     require(

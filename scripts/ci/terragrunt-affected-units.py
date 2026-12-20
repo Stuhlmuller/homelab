@@ -2,6 +2,7 @@
 """Discover affected Terragrunt units by repository-relative path."""
 
 import json
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -31,9 +32,13 @@ def affected_units(components):
         if path.is_relative_to(CATALOG) and config.is_file():
             templates.add(config.read_bytes())
     if templates:
-        paths.update(config.parent for config in DEPLOYMENT.rglob("terragrunt.hcl")
-                     if ".terragrunt-cache" not in config.parts
-                     and config.read_bytes() in templates)
+        for directory, subdirs, files in os.walk(DEPLOYMENT):
+            if ".terragrunt-cache" in subdirs:
+                subdirs.remove(".terragrunt-cache")
+            if "terragrunt.hcl" in files or "terragrunt.hcl" in subdirs:
+                unit = Path(directory)
+                if (unit / "terragrunt.hcl").read_bytes() in templates:
+                    paths.add(unit)
     return sorted(paths)
 
 
