@@ -73,7 +73,7 @@ test('a denied npm lookup leaves Harbor discovery available', async () => fixtur
     assert.equal(result, null);
     assert.throws(() => npm.prepareOptions(new URL('/@example%2Ffixture', registry), {}), /host-disabled/);
     assert.notEqual(rules.find({ url: registry + '.example.org/', hostType: 'npm' }).enabled, false);
-    for (const port of ['', ':5443']) {
+    for (const port of ['', ':5443', ':5445']) {
       const url = new URL(`https://harbor.stinkyboi.com${port}/v2/`);
       assert.doesNotThrow(() => new Http('docker').prepareOptions(url, {}));
     }
@@ -434,5 +434,90 @@ test('GHCR lookup routes use only the exact Harbor proxy repositories', async ()
       assert.equal(after.deps[depIndex].depName, packageName);
       assert.equal(after.deps[depIndex].currentDigest, newDigest);
     }
+  }
+}));
+
+test('canonical Harbor GHCR images use the reader port for discovery only', async () => fixture(async () => {
+  const { getRegistryRepository } = await moduleAt('modules/datasource/docker/common.js');
+  const packageFile = 'clusters/homelab/apps/renovate/cronjob.yaml';
+  const content = await fs.readFile(packageFile, 'utf8');
+  const extracted = await extractPackageFile('kubernetes', content, packageFile, config.kubernetes);
+  const host = 'harbor.stinkyboi.com';
+  const repository = 'proxy-ghcr/renovatebot/renovate';
+  const name = host + '/' + repository;
+  const depIndex = extracted.deps.findIndex((dep) => dep.depName === name);
+  assert.ok(depIndex >= 0);
+  const input = { manager: 'kubernetes', packageFile, ...extracted.deps[depIndex] };
+  const resolved = await policy(input);
+  assert.equal(resolved.enabled, true);
+  assert.equal(resolved.depName, name);
+  assert.deepEqual(getRegistryRepository(resolved.packageName, 'https://index.docker.io'), {
+    registryHost: 'https://' + host + ':5443', dockerRepository: repository,
+  });
+  const newDigest = 'sha256:' + 'b'.repeat(64);
+  const updated = await doAutoReplace({ ...extracted, ...resolved, depIndex,
+    newValue: input.currentValue, newDigest }, content, false);
+  assert.notEqual(updated, content);
+  assert.ok(!updated.includes(':5443'));
+  const after = await extractPackageFile('kubernetes', updated, packageFile, config.kubernetes);
+  assert.equal(after.deps[depIndex].depName, name);
+  assert.equal(after.deps[depIndex].currentDigest, newDigest);
+
+  for (const manager of ['kubernetes', 'kustomize', 'helm-values']) {
+    const item = { ...input, manager, packageName: name };
+    assert.equal((await policy(item)).packageName, host + ':5443/' + repository);
+    const quay = '/proxy-quay/jetstack/cert-manager-controller';
+    assert.equal((await policy({ ...item, packageName: host + quay })).packageName, host + ':5445' + quay);
+    for (const other of [host + '/proxy-ghcr-other/org/img', host + '/proxy-dockerhub/library/nginx',
+      host + '/proxy-ghcr/org/../img', host + '/proxy-ghcr/org/{{', 'other.invalid/' + repository,
+      host + ':5443/' + repository]) {
+      assert.equal((await policy({ ...item, packageName: other })).packageName, other);
+    }
+    assert.equal((await policy({ ...item, packageFile: 'outside/test.yaml' })).packageName, name);
+    assert.equal((await policy({ ...item, datasource: 'npm' })).packageName, name);
+  }
+  const homepage = host + '/proxy-ghcr/gethomepage/homepage';
+  const disabled = await policy({ ...input, depName: homepage, packageName: homepage,
+    packageFile: 'clusters/homelab/apps/homepage/templates/deployment.yaml' });
+  assert.equal(disabled.enabled, false);
+}));
+
+test('Quay Helm lookup keeps the original Harbor repository on write-back', async () => fixture(async () => {
+  const { getRegistryRepository } = await moduleAt('modules/datasource/docker/common.js');
+  const manager = 'helm-values';
+  const packageFile = 'clusters/homelab/apps/argocd-image-updater/values.yaml';
+  const content = await fs.readFile(packageFile, 'utf8');
+  const extracted = await extractPackageFile(manager, content, packageFile, {});
+  const repository = 'proxy-quay/argoprojlabs/argocd-image-updater';
+  const name = 'harbor.stinkyboi.com/' + repository;
+  const depIndex = extracted.deps.findIndex((dep) => dep.depName === name);
+  assert.ok(depIndex >= 0);
+  const input = { manager, packageFile, ...extracted.deps[depIndex] };
+  const resolved = await policy(input);
+  assert.equal(resolved.enabled, true);
+  assert.equal(resolved.depName, name);
+  assert.deepEqual(getRegistryRepository(resolved.packageName, 'https://index.docker.io'), {
+    registryHost: 'https://harbor.stinkyboi.com:5445', dockerRepository: repository,
+  });
+  const newDigest = 'sha256:' + 'c'.repeat(64);
+  const updated = await doAutoReplace({ ...extracted, ...resolved, depIndex,
+    newValue: input.currentValue, newDigest }, content, false);
+  assert.equal(updated, content.replace(input.currentDigest, newDigest));
+}));
+
+test('only setup-ci groups mise updates for the shared tool lock', async () => fixture(async () => {
+  const manager = 'mise';
+  const packageFile = '.github/actions/setup-ci/mise.toml';
+  const content = await fs.readFile(packageFile, 'utf8');
+  const extracted = await extractPackageFile(manager, content, packageFile, {});
+  assert.ok(extracted.deps.length > 1);
+  for (const dependency of extracted.deps) {
+    const input = { manager, packageFile, ...dependency };
+    const resolved = await policy(input);
+    assert.equal(resolved.groupName, 'CI tools');
+    assert.equal(resolved.separateMajorMinor, false);
+    assert.equal(resolved.enabled, true);
+    assert.equal((await policy({ ...input, packageFile: 'other/mise.toml' })).groupName, undefined);
+    assert.equal((await policy({ ...input, manager: 'github-actions' })).groupName, undefined);
   }
 }));

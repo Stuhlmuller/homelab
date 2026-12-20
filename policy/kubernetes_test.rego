@@ -771,9 +771,15 @@ test_dockerhub_kubelet_reader_is_bound_to_one_secret if {
 	}
 }
 
-test_renovate_ghcr_reader_is_bound_to_one_secret if {
-	name := "harbor-proxy-ghcr-pull"
-	key := "/homelab/harbor/proxy-ghcr-pull-password"
+test_renovate_readers_are_bound_to_their_own_secrets if {
+	every project, other in {"ghcr": "quay", "quay": "ghcr"} {
+		renovate_reader_is_isolated(project, other)
+	}
+}
+
+renovate_reader_is_isolated(project, other) if {
+	name := sprintf("harbor-proxy-%s-pull", [project])
+	key := sprintf("/homelab/harbor/proxy-%s-pull-password", [project])
 	reader := object.union(oce_secret("automation", key), {
 		"metadata": {"name": name},
 		"spec": {
@@ -803,7 +809,7 @@ test_renovate_ghcr_reader_is_bound_to_one_secret if {
 		concat("", [key, "-extra"]),
 		concat("", [key, "/other"]),
 		"/homelab/harbor/proxy-dockerhub-pull-password",
-		"/homelab/harbor/proxy-quay-pull-password",
+		sprintf("/homelab/harbor/proxy-%s-pull-password", [other]),
 		"/homelab/harbor/robot-push-password",
 	} {
 		changed := object.union(reader, {"spec": {"data": [{"secretKey": "password", "remoteRef": {"key": wrong_key}}]}})

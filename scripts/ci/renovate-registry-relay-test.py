@@ -55,6 +55,7 @@ class RegistryRelay(unittest.TestCase):
         self.assertEqual(values["service"]["registry"]["ports"], {
             "https": {"port": 443, "targetPort": 9443},
             "ghcr-https": {"port": 5443, "targetPort": 9443},
+            "quay-https": {"port": 5445, "targetPort": 9443},
         })
 
     def test_only_exact_service_account_and_state_secret_are_admitted(self):

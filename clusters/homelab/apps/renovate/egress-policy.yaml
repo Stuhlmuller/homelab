@@ -43,5 +43,7 @@ spec:
         - matchName: github.com
         # GitHub redirects release attachment downloads to this host.
         - matchName: release-assets.githubusercontent.com
+        # mise requires Sigstore trust metadata to verify CI tool releases.
+        - matchName: tuf-repo-cdn.sigstore.dev
       toPorts:
         - ports: [{port: "443", protocol: TCP}]

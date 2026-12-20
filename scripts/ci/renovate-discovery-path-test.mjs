@@ -47,6 +47,7 @@ const key = privateKey.export({ type: 'pkcs8', format: 'pem' });
 
 const reader = { username: 'robot$proxy-dockerhub+pull', password: crypto.randomUUID() };
 const ghcrReader = { username: 'robot$proxy-ghcr+pull', password: crypto.randomUUID() };
+const quayReader = { username: 'robot$proxy-quay+pull', password: crypto.randomUUID() };
 
 async function configuredRunner() {
   const requests = [];
@@ -65,6 +66,9 @@ async function configuredRunner() {
         readFileSync(file) {
           if (file === '/var/run/secrets/renovate-harbor-ghcr/config.json') {
             return JSON.stringify({ auths: { 'harbor.stinkyboi.com/proxy-ghcr': ghcrReader } });
+          }
+          if (file === '/var/run/secrets/renovate-harbor-quay/config.json') {
+            return JSON.stringify({ auths: { 'harbor.stinkyboi.com/proxy-quay': quayReader } });
           }
           if (file === '/var/run/secrets/renovate/issuer-id') return 'Iv1.fixture';
           if (file === '/var/run/secrets/renovate/private-key') return key;
@@ -217,12 +221,22 @@ test('pinned Docker client isolates the Harbor readers for tag and manifest chal
       const headers = await getAuthHeaders(transport, ghcrRegistry, ghcrRepository, path);
       assert.equal(headers?.authorization, 'Bearer ' + challengeToken);
     }
+    const quayRegistry = `${registry}:5445`;
+    const quayRepository = 'proxy-quay/jetstack/cert-manager-controller';
+    const quayTagUrl = `${quayRegistry}/v2/${quayRepository}/tags/list?n=10000`;
+    for (const path of [quayTagUrl, undefined]) {
+      const headers = await getAuthHeaders(transport, quayRegistry, quayRepository, path);
+      assert.equal(headers?.authorization, 'Bearer ' + challengeToken);
+    }
     const expected = [realm, `repository:${repository}:pull`,
       'Basic ' + Buffer.from(`${reader.username}:${reader.password}`).toString('base64')];
     const expectedGhcr = [`${ghcrRegistry}/service/token`, `repository:${ghcrRepository}:pull`,
       'Basic ' + Buffer.from(`${ghcrReader.username}:${ghcrReader.password}`).toString('base64')];
-    assert.deepEqual(requests, [expected, expected, expectedGhcr, expectedGhcr]);
-    assert.deepEqual(probes, [tagUrl, `${registry}/v2/`, ghcrTagUrl, `${ghcrRegistry}/v2/`]);
+    const expectedQuay = [`${quayRegistry}/service/token`, `repository:${quayRepository}:pull`,
+      'Basic ' + Buffer.from(`${quayReader.username}:${quayReader.password}`).toString('base64')];
+    assert.deepEqual(requests, [expected, expected, expectedGhcr, expectedGhcr, expectedQuay, expectedQuay]);
+    assert.deepEqual(probes, [tagUrl, `${registry}/v2/`, ghcrTagUrl, `${ghcrRegistry}/v2/`,
+      quayTagUrl, `${quayRegistry}/v2/`]);
     for (const [hostType, url] of [
       ['docker', 'http://harbor.stinkyboi.com/v2/'],
       ['docker', 'https://other.harbor.stinkyboi.com/v2/'],
@@ -230,6 +244,7 @@ test('pinned Docker client isolates the Harbor readers for tag and manifest chal
       ['docker', `${registry}/api/v2.0/`],
       ['docker', `${registry}:5444/v2/`],
       ['docker', `${ghcrRegistry}/service/token`],
+      ['docker', `${quayRegistry}/service/token`],
       ['docker', realm],
       ['npm', tagUrl],
     ]) {
