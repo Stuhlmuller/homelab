@@ -1,9 +1,18 @@
+---
+type: runbook
+title: "Seerr"
+description: "Private Seerr access, GHCR pull-through, and SQLite recovery."
+tags: [media, seerr, restore]
+---
+
 # Seerr
 
 Seerr provides media discovery and requests at
 [seerr.stinkyboi.com](https://seerr.stinkyboi.com) from the homelab tailnet.
 Traefik terminates HTTPS and forwards to the `media` namespace. The application
-uses the upstream Seerr v3.5.2 image from the homelab's Harbor mirror.
+pulls the pinned upstream Seerr v3.5.2 image through Harbor's private
+GHCR cache. External Secrets materializes the pull-only credential in
+`media/seerr-harbor-pull` for the application and backup pods.
 
 Use the setup wizard to authenticate the homelab Plex owner and select the
 QNAP Plex server. Use its LAN address and port 32400 for the server connection.
@@ -20,6 +29,7 @@ After Terragrunt registers the Application, verify the currently reconciled
 ```sh
 python3 scripts/verify-gitops.py --application seerr --expected-sha "$deployed_sha" --deployment media/seerr
 curl --fail --silent --show-error https://seerr.stinkyboi.com/api/v1/settings/public
+kubectl -n media get externalsecret seerr-harbor-pull
 kubectl -n media get deployment seerr
 kubectl -n media get pvc seerr-config-local seerr-config-backups
 kubectl -n media get jobs -l app.kubernetes.io/name=seerr-backup

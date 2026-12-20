@@ -26,6 +26,8 @@ spec:
         spec:
           automountServiceAccountToken: false
           serviceAccountName: seerr-backup
+          imagePullSecrets:
+            - name: seerr-harbor-pull
           restartPolicy: Never
           nodeSelector:
             kubernetes.io/hostname: zimaboard-0
@@ -37,7 +39,8 @@ spec:
               type: RuntimeDefault
           containers:
             - name: backup
-              image: harbor.stinkyboi.com/mirror/ghcr.io/seerr-team/seerr:v3.5.2@sha256:aadee014b40e28cf9aa4928bc9d1183a6eb08f8c44d543cddc9efdcb16549be2
+              image: harbor.stinkyboi.com/proxy-ghcr/seerr-team/seerr:v3.5.2@sha256:aadee014b40e28cf9aa4928bc9d1183a6eb08f8c44d543cddc9efdcb16549be2
+              imagePullPolicy: Always
               command: [node, /scripts/backup.mjs]
               securityContext:
                 allowPrivilegeEscalation: false

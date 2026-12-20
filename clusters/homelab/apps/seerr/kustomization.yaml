@@ -5,6 +5,7 @@ resources:
   - local-storage.yaml
   - backup-pvc.yaml
   - backup-cronjob.yaml
+  - harbor-pull-secret.yaml
   - networkpolicy.yaml
 configMapGenerator:
   - name: seerr-backup

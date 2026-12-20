@@ -14,6 +14,8 @@ controllers:
     strategy: Recreate
     pod:
       automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: seerr-harbor-pull
       nodeSelector:
         kubernetes.io/hostname: zimaboard-0
       annotations:
@@ -51,8 +53,9 @@ controllers:
     containers:
       app:
         image:
-          repository: harbor.stinkyboi.com/mirror/ghcr.io/seerr-team/seerr
+          repository: harbor.stinkyboi.com/proxy-ghcr/seerr-team/seerr
           tag: v3.5.2@sha256:aadee014b40e28cf9aa4928bc9d1183a6eb08f8c44d543cddc9efdcb16549be2
+          pullPolicy: Always
         workingDir: /app
         command: [/bin/sh, -ec, "umask 077; exec node dist/index.js"]
         securityContext:

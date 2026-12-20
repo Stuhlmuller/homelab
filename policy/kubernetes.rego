@@ -429,6 +429,7 @@ deny contains msg if {
 			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
 			"harbor-proxy-ghcr-pull": "/homelab/harbor/proxy-ghcr-pull-password",
 		},
+		"media": {"seerr-harbor-pull": "/homelab/harbor/proxy-ghcr-pull-password"},
 		"public-tunnel": {"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password"},
 		"tailscale": {"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password"},
 		"argocd": {"harbor-homelab-pull": "/homelab/harbor/robot-pull-password"},

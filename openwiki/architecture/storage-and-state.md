@@ -736,7 +736,7 @@ Seerr keeps its SQLite database and settings on a retained local claim on
 `zimaboard-0`. Its nightly job writes an integrity-checked SQLite snapshot and
 the matching settings file to a separate retained NFS claim. Restore both
 files together from the same archive using the
-[Seerr runbook](../../clusters/homelab/apps/seerr/README.md#state-and-recovery).
+[Seerr runbook](../runbooks/seerr.md#state-and-recovery).
 
 AFFiNE declares one app replica and one replica each for PostgreSQL and Redis.
 The 0.27.0 [migration init container](../../clusters/homelab/apps/affine/deployment.yaml)

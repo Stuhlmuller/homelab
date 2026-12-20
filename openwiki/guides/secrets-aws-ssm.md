@@ -422,6 +422,7 @@ key also occupies an IAM key slot.
 | argocd | `argocd-oidc-sso` | `argocd-oidc-sso` | `/homelab/argocd/oidc/issuer`, `/homelab/argocd/oidc/client-id`, `/homelab/argocd/oidc/client-secret` |
 | argocd | `harbor-helm-repository` | `harbor-helm-repository` | `/homelab/harbor/mirror-robot-pull-password` |
 | Signed homelab images | `argocd/harbor-homelab-pull` | `harbor-homelab-pull` / `.dockerconfigjson` | `/homelab/harbor/robot-pull-password` |
+| Seerr | `seerr-harbor-pull` | `media/seerr-harbor-pull` Docker config Secret | `/homelab/harbor/proxy-ghcr-pull-password` |
 | Argo CD Image Updater | `harbor-proxy-dockerhub-pull`, `harbor-proxy-ghcr-pull`, `harbor-proxy-quay-pull` | matching Docker config Secrets / `.dockerconfigjson` in `argocd` | `/homelab/harbor/proxy-dockerhub-pull-password`, `/homelab/harbor/proxy-ghcr-pull-password`, `/homelab/harbor/proxy-quay-pull-password` |
 | Harbor AgentBox bootstrap and signing | `harbor/harbor-secrets` | `harbor-secrets` / `agentbox-robot-pull-password`, `agentbox-robot-push-password`, `agentbox-dockerconfigjson` | `/homelab/harbor/agentbox-robot-pull-password`, `/homelab/harbor/agentbox-robot-push-password` (independently generated) |
 | AgentBox pilot developers | `agentbox-pilot-a/harbor-pull`, `agentbox-pilot-b/harbor-pull` | `harbor-pull` / `.dockerconfigjson` in each namespace | `/homelab/harbor/agentbox-robot-pull-password` (private `agentbox` project reader only) |

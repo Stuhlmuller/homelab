@@ -4,7 +4,7 @@ locals {
 
 inputs = {
   defaults     = local.shared.argocd_defaults
-  dependencies = ["../../platform-storage/argocd"]
+  dependencies = ["../../platform-storage/argocd", "../../external-secrets/argocd", "../../harbor/argocd"]
   spec = {
     destination = {
       namespace = "media"
