@@ -26,6 +26,9 @@ TAILNET = "tail67beb.ts.net"
 OAUTH_DIRECTORY = Path.home() / ".config/homelab/tailscale"
 DNS_TARGET = ("tailnet-dns", "svc", "tailnet-dns", "homelab-dns", "tag:homelab-ingress")
 ADGUARD_TARGET = ("automation", "svc", "adguard-dns", "homelab-adguard", "tag:homelab-ingress")
+ADGUARD_SECONDARY_TARGET = ("automation", "svc", "adguard-dns-secondary",
+                            "homelab-adguard-secondary", "tag:homelab-ingress")
+TAILNET_RANGES = (ipaddress.ip_network("100.64.0.0/10"), ipaddress.ip_network("fd7a:115c:a1e0::/48"))
 SEERR_TARGET = ("envoy-gateway-system", "svc", "seerr-tailnet", "homelab-seerr", "tag:homelab-ingress")
 TARGETS = (
     ("traefik", "svc", "traefik-private", "homelab-ingress", "tag:homelab-ingress"),
@@ -282,12 +285,139 @@ def inspect_target(target, signer):
     return validate_target(target, source, pod, status, lock, signer)
 
 
+def validate_local_mode(status, lock):
+    require(isinstance(status, dict) and isinstance(lock, dict)
+            and type(lock.get('Enabled')) is bool, 'Missing or malformed Tailnet Lock mode')
+    own, tailnet = status.get('Self'), status.get('CurrentTailnet')
+    require(isinstance(own, dict) and isinstance(tailnet, dict)
+            and status.get('BackendState') == 'Running' and own.get('Online') is True
+            and own.get('Expired') is not True and tailnet.get('MagicDNSSuffix') == TAILNET,
+            'Tailnet client must be online in the expected tailnet')
+    if not lock['Enabled'] and 'NodeKey' in lock:
+        key = lock['NodeKey']
+        require(isinstance(key, str) and re.fullmatch(r'nodekey:[0-9a-f]{64}', key)
+                and key != 'nodekey:' + '0' * 64 and key == own.get('PublicKey'),
+                'Disabled Lock node key differs from device identity')
+    return lock['Enabled']
+
+
+def unlocked_identity(peer, hostname, tag):
+    """Validate public proxy/peer identity without relying on Lock peer lists."""
+    require(isinstance(peer, dict), 'Missing Tailscale peer identity')
+    key, addresses = peer.get('PublicKey'), peer.get('TailscaleIPs')
+    require(isinstance(peer.get('ID'), str) and bool(peer['ID'])
+            and type(peer.get('NodeID')) is int and peer['NodeID'] > 0
+            and isinstance(key, str) and re.fullmatch(r'nodekey:[0-9a-f]{64}', key)
+            and key != 'nodekey:' + '0' * 64
+            and isinstance(peer.get('DNSName'), str)
+            and peer['DNSName'].rstrip('.') == hostname + '.' + TAILNET
+            and peer.get('Tags') == [tag]
+            and peer.get('Online') is True and peer.get('Expired') is not True,
+            'Tailscale public peer identity differs')
+    require(isinstance(addresses, list) and bool(addresses)
+            and all(isinstance(address, str) for address in addresses)
+            and len(set(addresses)) == len(addresses), 'Invalid Tailscale tailnet addresses')
+    try:
+        require(all(any(ipaddress.ip_address(address) in network for network in TAILNET_RANGES) for address in addresses),
+                'Tailscale addresses must belong to the tailnet')
+    except ValueError:
+        raise GUARDS.Failure('Invalid Tailscale tailnet addresses') from None
+    return {'dns': peer['DNSName'].rstrip('.'), 'node_key': key, 'device_id': peer['ID'],
+            'node_id': peer['NodeID'], 'tags': list(peer['Tags']), 'addresses': sorted(addresses)}
+
+
+def validate_unlocked_peer(target, local, local_lock, service, pod, proxy, proxy_lock):
+    namespace, kind, service_name, hostname, tag = target
+    require(validate_local_mode(local, local_lock) is False
+            and validate_local_mode(proxy, proxy_lock) is False,
+            'Client and Tailscale proxy must both explicitly report disabled Lock')
+    try:
+        metadata, pod_meta = service['metadata'], pod['metadata']
+        require(metadata.get('name') == service_name and metadata.get('namespace') == namespace
+                and isinstance(metadata.get('uid'), str) and bool(metadata['uid'])
+                and not metadata.get('deletionTimestamp'), 'Unexpected Tailscale Service identity')
+        expected = {'tailscale.com/managed': 'true', 'tailscale.com/parent-resource': service_name,
+                    'tailscale.com/parent-resource-ns': namespace,
+                    'tailscale.com/parent-resource-type': kind, 'app': metadata['uid']}
+        require(pod_meta.get('namespace') == 'tailscale'
+                and isinstance(pod_meta.get('uid'), str) and bool(pod_meta['uid'])
+                and not pod_meta.get('deletionTimestamp')
+                and all(pod_meta.get('labels', {}).get(k) == v for k, v in expected.items())
+                and any(c.get('type') == 'Ready' and c.get('status') == 'True'
+                        for c in pod.get('status', {}).get('conditions', [])),
+                'Tailscale proxy must be ready and owned by the exact Service')
+        identity = unlocked_identity(proxy['Self'], hostname, tag)
+        peers = local.get('Peer')
+        require(isinstance(peers, dict) and all(isinstance(p, dict) for p in peers.values()),
+                'Missing local Tailscale peer map')
+        matches = [(key, peer) for key, peer in peers.items() if peer.get('ID') == identity['device_id']]
+        require(len(matches) == 1, 'Exactly one matching local Tailscale peer is required')
+        map_key, peer = matches[0]
+        require(map_key == identity['node_key'] and peer.get('InNetworkMap') is True
+                and unlocked_identity(peer, hostname, tag) == identity, 'Local peer differs from the Tailscale proxy')
+        published = service['status']['loadBalancer']['ingress']
+        require(isinstance(published, list)
+                and any(entry.get('hostname') == identity['dns'] for entry in published)
+                and any('ip' in entry for entry in published)
+                and all(entry['ip'] in identity['addresses'] for entry in published if 'ip' in entry),
+                'Published Tailscale endpoint differs from the proxy')
+        return dict(identity, pod_uid=pod_meta['uid'], lock_enabled=False, signed=False)
+    except (KeyError, TypeError, AttributeError):
+        raise GUARDS.Failure('Malformed Tailscale identity observation') from None
+
+
+def inspect_service_identity(target, read=None):
+    """Verify one reviewed Service proxy in the observed Tailnet Lock mode."""
+    require(target in (DNS_TARGET, ADGUARD_TARGET, ADGUARD_SECONDARY_TARGET, SEERR_TARGET),
+            "Unexpected Tailscale Service target")
+    namespace, kind, name, hostname, _ = target
+    if read is None:
+        def read(args):
+            return GUARDS.read_json(args, "Tailscale Service identity observation")
+
+    def local_observation():
+        status = read([TAILSCALE, "status", "--json"])
+        lock = read([TAILSCALE, "lock", "status", "--json"])
+        return status, lock, validate_local_mode(status, lock)
+
+    local, lock, enabled = local_observation()
+    if enabled:
+        peer = inspect_target(target, local_signer())
+        require(peer.get("signed") is True and peer.get("dns") == hostname + "." + TAILNET,
+                "Locked Tailscale Service requires a verified matching node signature")
+        peer = dict(peer, lock_enabled=True)
+    else:
+        service_args = ["kubectl", "-n", namespace, "get", "service", name, "-o", "json"]
+        service = read(service_args)
+        selector = (f"tailscale.com/managed=true,tailscale.com/parent-resource-ns={namespace},"
+                    f"tailscale.com/parent-resource={name},tailscale.com/parent-resource-type={kind}")
+        pods = read(["kubectl", "-n", "tailscale", "get", "pods", "-l", selector, "-o", "json"]).get("items")
+        require(isinstance(pods, list) and len(pods) == 1 and isinstance(pods[0], dict),
+                "Exactly one managed Tailscale proxy is required")
+        pod = pods[0]
+        metadata = pod.get("metadata")
+        require(isinstance(metadata, dict) and isinstance(metadata.get("name"), str)
+                and re.fullmatch(r"ts-[a-z0-9-]+", metadata["name"]), "Unexpected Tailscale proxy name")
+        prefix = ["kubectl", "-n", "tailscale", "exec", metadata["name"], "-c", "tailscale", "--", "tailscale"]
+        proxy = read([*prefix, "status", "--json"])
+        proxy_lock = read([*prefix, "lock", "status", "--json"])
+        peer = validate_unlocked_peer(target, local, lock, service, pod, proxy, proxy_lock)
+        require(read(service_args) == service, "Tailscale Service changed during identity verification")
+    require(local_observation()[2] is enabled, "Tailnet Lock mode changed during identity verification")
+    return peer
+
+
 def reconcile(execute, dns_only=False, canary_only=False, codex_funnel_only=False,
               adguard_only=False, seerr_only=False):
     revision = GUARDS.verify_main() if execute else None
     server = GUARDS.command(["kubectl", "config", "view", "--minify", "-o",
                              "jsonpath={.clusters[0].cluster.server}"], "Kubernetes context").strip()
     require(server == "https://10.1.0.199:6443", "Signing requires the authenticated local homelab Kubernetes API")
+    if seerr_only and not execute:
+        peer = inspect_service_identity(SEERR_TARGET)
+        mode = "signed under Tailnet Lock" if peer["signed"] else "Tailnet Lock disabled"
+        print(f"Verified {peer['dns']} ({mode})")
+        return
     if execute and canary_only:
         verify_canary_policy()
     signer = local_signer()
