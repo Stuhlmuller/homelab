@@ -44,7 +44,8 @@ class SyncCanary(unittest.TestCase):
                 self.assertFalse(spec.get("initContainers"))
                 probe, = spec["containers"]
                 self.assertEqual(probe["command"], ["sleep", "540"])
-                self.assertTrue(probe["image"].startswith("harbor.stinkyboi.com/"))
+                self.assertEqual(probe["image"].partition("/")[0], "harbor.stinkyboi.com")
+                self.assertRegex(probe["image"], r"/proxy-dockerhub/library/python:[^@]+@sha256:[0-9a-f]{64}$")
                 self.assertEqual(len(spec["volumes"]), 2)
                 self.assertIn({"name": "probe", "persistentVolumeClaim": {"claimName": name}}, spec["volumes"])
 
