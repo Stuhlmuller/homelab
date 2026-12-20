@@ -1,18 +1,16 @@
-#!/usr/bin/env python3
 """Exercise bounded extraction of the Deluge restore rehearsal input."""
 
-from hashlib import sha256
 import io
 import json
-from pathlib import Path
 import runpy
 import shutil
 import subprocess
 import tarfile
-from tempfile import TemporaryDirectory
 import unittest
+from hashlib import sha256
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
-
 
 APP = Path(__file__).resolve().parents[2] / "clusters/homelab/apps/deluge"
 RESTORE = runpy.run_path(str(APP / "prepare-restore-rehearsal.py"))
@@ -30,7 +28,6 @@ class OfflineShutdown(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             for name, body in {
                 "s6-svc": 'echo "$@"\ntest "$FAIL" != "signal-${2##*/}"',
-                "timeout": 'echo "$@"\ntest "$FAIL" != "wait-${4##*/}"',
                 "s6-svstat": 'if [ "$FAIL" = "exit-${1##*/}" ]; then echo "down (exitcode 1)"; '
                              'else echo "down (exitcode 0) 1 seconds"; fi',
             }.items():
@@ -42,10 +39,11 @@ class OfflineShutdown(unittest.TestCase):
             self.assertIsNotNone(grep)
             Path(tmp, "grep").symlink_to(Path(grep).resolve())
             prefix = "/var/run/s6/services/"
+            script = 'timeout() { echo "$@"; test "$FAIL" != "wait-${4##*/}"; }\n' + script
             for failure in [""] + [f"{stage}-{name}" for stage in ("signal", "wait", "exit")
                                     for name in ("deluge-web", "deluged")]:
                 with self.subTest(failure=failure):
-                    run = subprocess.run([shell, flags, script], capture_output=True, text=True,
+                    run = subprocess.run([shell, flags, script], check=False, capture_output=True, text=True,
                                          env={"PATH": tmp, "FAIL": failure}, timeout=5)
                     self.assertEqual(run.returncode, int(bool(failure)), run.stderr)
                     self.assertIn(f"-d {prefix}deluged", run.stdout.splitlines())
@@ -184,9 +182,8 @@ class Nfs41MountContract(unittest.TestCase):
             "40 20 0:45 / /scratch rw,relatime - nfs4 nas:/homelab ro,vers=4.1,hard,local_lock=none\n",
         ]
         for record in invalid:
-            with self.subTest(record=record):
-                with self.assertRaises(ValueError):
-                    RESTORE["require_nfs41_mount"](record)
+            with self.subTest(record=record), self.assertRaises(ValueError):
+                RESTORE["require_nfs41_mount"](record)
 
     def test_rejects_multiple_or_nested_mounts(self):
         record = self.mount("/scratch")
@@ -207,29 +204,29 @@ class Nfs41MountContract(unittest.TestCase):
         for options in (name + digest, ["--require-nfs41", *name],
                         ["--require-nfs41", "--archive-name", "../" + name[1], *digest],
                         ["--require-nfs41", *name, "--archive-sha256", "bad"]):
-            with self.subTest(options=options), patch("sys.stderr", new_callable=io.StringIO):
-                with self.assertRaises(SystemExit):
-                    RESTORE["parse_args"](options)
+            with (self.subTest(options=options), patch("sys.stderr", new_callable=io.StringIO),
+                  self.assertRaises(SystemExit)):
+                RESTORE["parse_args"](options)
 
     def test_operator_mode_passes_the_exact_archive_to_the_restore(self):
         name = "20261202T113000Z.tar.gz"
         digest = "1" * 64
         prepare = Mock()
         latest = Mock(side_effect=AssertionError("unexpected latest-archive lookup"))
-        with patch("pathlib.Path.read_text", return_value=self.mount("/scratch")):
-            with patch.dict(RESTORE["main"].__globals__, {
-                "require_empty_scratch": Mock(),
-                "prepare": prepare,
-                "latest_archive": latest,
-            }):
-                RESTORE["main"](["--require-nfs41", "--archive-name", name, "--archive-sha256", digest])
+        with (patch("pathlib.Path.read_text", return_value=self.mount("/scratch")),
+              patch.dict(RESTORE["main"].__globals__, {
+                  "require_empty_scratch": Mock(),
+                  "prepare": prepare,
+                  "latest_archive": latest,
+              })):
+            RESTORE["main"](["--require-nfs41", "--archive-name", name, "--archive-sha256", digest])
         prepare.assert_called_once_with(Path("/backup/local-backups") / name, Path("/scratch"),
                                         fresh=True, expected_digest=digest)
 
     def test_bad_nfs41_mount_fails_before_archive_access(self):
-        with patch("pathlib.Path.read_text", return_value=""):
-            with self.assertRaisesRegex(SystemExit, "NFSv4.1 Deluge restore rehearsal refused"):
-                RESTORE["main"](["--require-nfs41"])
+        with (patch("pathlib.Path.read_text", return_value=""),
+              self.assertRaisesRegex(SystemExit, "NFSv4.1 Deluge restore rehearsal refused")):
+            RESTORE["main"](["--require-nfs41"])
 
     def test_guard_accepts_only_fresh_scratch_and_preserves_existing_data(self):
         with TemporaryDirectory() as tmp:
