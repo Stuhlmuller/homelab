@@ -70,6 +70,11 @@ jobs:
           role-to-assume: ${{ vars.AWS_ROLE_TO_ASSUME_HOMELAB }}
           unset-current-credentials: true
 
+      - name: Prepare Terragrunt Comparison Base
+        run: |
+          git branch --force main "$(git merge-base origin/main HEAD)"
+          git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main
+
       - name: Prepare Private Plan Directory
         run: |
           umask 077
