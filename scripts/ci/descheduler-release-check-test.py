@@ -189,23 +189,32 @@ class Activation(unittest.TestCase):
 
     def test_recurring_batch_render_has_cross_namespace_exclusion(self):
         large = {"homelab.stuhlmuller.dev/batch-memory": "6gi-plus"}
-        for app, job, placement in (
-            ("radarr", "radarr-config-backup", large),
-            ("immich", "immich-postgres-backup", large),
-            ("sure", "sure-postgres-backup", large),
-            ("sonarr", "sonarr-config-backup", large),
-            ("renovate", "renovate", {"kubernetes.io/hostname": "acer"}),
-            ("bazarr", "bazarr-config-backup", {"kubernetes.io/hostname": "zimaboard-0"}),
-        ):
-            self.check_batch_placement(app, "CronJob", job, placement)
-        self.check_batch_placement("bazarr", "Job", "bazarr-initial-backup", {"kubernetes.io/hostname": "zimaboard-0"})
+        zimaboard = {"kubernetes.io/hostname": "zimaboard-0"}
+        cases = {
+            "radarr": [("CronJob", "radarr-config-backup", large)],
+            "immich": [("CronJob", "immich-postgres-backup", large)],
+            "sure": [("CronJob", "sure-postgres-backup", large)],
+            "sonarr": [("CronJob", "sonarr-config-backup", large)],
+            "renovate": [("CronJob", "renovate", {"kubernetes.io/hostname": "acer"})],
+            "bazarr": [
+                ("CronJob", "bazarr-config-backup", zimaboard),
+                ("Job", "bazarr-initial-backup", zimaboard),
+            ],
+        }
+        for app, jobs in cases.items():
+            with self.subTest(app=app):
+                output = subprocess.check_output(["kubectl", "kustomize", f"clusters/homelab/apps/{app}"],
+                                                 cwd=release.ROOT, text=True, timeout=30)
+                resources = json.loads(subprocess.check_output(
+                    ["yq", "ea", "-o=json", '[select(.kind == "CronJob" or .kind == "Job")]', "-"],
+                    input=output, text=True, timeout=10,
+                ))
+                for kind, name, placement in jobs:
+                    self.check_batch_placement(resources, kind, name, placement)
 
-    def check_batch_placement(self, app, kind, name, placement):
-        with self.subTest(app=app, kind=kind, name=name):
-            output = subprocess.check_output(["kubectl", "kustomize", f"clusters/homelab/apps/{app}"],
-                                             cwd=release.ROOT, text=True, timeout=30)
-            query = f'select(.kind=="{kind}" and .metadata.name=="{name}")'
-            resource = json.loads(subprocess.check_output(["yq", "-o=json", query], input=output, text=True, timeout=10))
+    def check_batch_placement(self, resources, kind, name, placement):
+        with self.subTest(kind=kind, name=name):
+            resource, = [item for item in resources if item["kind"] == kind and item["metadata"]["name"] == name]
             template = (resource["spec"]["jobTemplate"]["spec"]["template"]
                         if kind == "CronJob" else resource["spec"]["template"])
             if kind == "CronJob":
