@@ -357,10 +357,9 @@ live-plan, and runtime checks run separately as required by each workflow.
 The local flake provides the sandboxed checks and
 [signed offline cache](../guides/nix-cache.md).
 
-The required Codex review status is published on a lightweight GitHub runner.
-A new publisher run for the same PR replaces the prior run and reads the
-latest PR head and trusted review receipt. See the
-[CI/CD security model](../guides/ci-cd.md#security-model).
+Codex review is optional on `main`. A missing or pending review does not
+block merging unless the target branch's live rules require `Codex Code Review`.
+See the [CI/CD security model](../guides/ci-cd.md#security-model).
 
 For Descheduler changes, run `bash scripts/ci/descheduler-cadence-check.sh`.
 The pinned chart must render a 30-minute CronJob with no overlap and a
@@ -1048,10 +1047,10 @@ reviewers map the immutable pin back to the upstream release tag.
 
 The [Codex code review publisher](../../.github/workflows/codex-review-gate.yml)
 checks the GitHub App's summary against the current head SHA of a PR into
-`main`. Only a completed code review with zero findings passes. The
+`main`. The optional status passes only for a completed review with zero findings. The
 [fixtures](../../scripts/ci/codex-review-gate-test.py) reject stale, incomplete,
 and spoofed reviews. See [the CI runbook](../guides/ci-cd.md#security-model)
-for rechecks and ruleset ownership.
+for merge requirements.
 
 ### Chainguard Actions
 
