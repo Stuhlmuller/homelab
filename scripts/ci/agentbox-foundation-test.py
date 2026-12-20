@@ -212,8 +212,12 @@ class FoundationContract(unittest.TestCase):
         self.assertTrue(all(subject["name"] == "agentbox-developer"
                             for binding in bindings for subject in binding["subjects"]))
 
-    def test_registry_credentials_are_only_the_agentbox_project_reader(self):
+    def test_registry_credentials_are_scoped_to_pilots_and_storage(self):
         secrets = [item for item in self.objects if item["kind"] == "ExternalSecret"]
+        storage = self.resource("ExternalSecret", "harbor-proxy-dockerhub-pull", "agentbox-storage")
+        self.assertEqual(storage["spec"]["secretStoreRef"], {
+            "kind": "ClusterSecretStore", "name": "eso-harbor-proxy-dockerhub-pull"})
+        secrets.remove(storage)
         self.assertEqual({item["metadata"]["namespace"] for item in secrets}, set(PILOTS))
         self.assertEqual(len(secrets), len(PILOTS))
         for namespace in PILOTS:

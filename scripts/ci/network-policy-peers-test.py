@@ -1249,7 +1249,8 @@ class PeerTests(unittest.TestCase):
             role, = [o for o in resources if o["kind"] == "Role" and o["metadata"]["name"] == name]
             self.assertEqual(role["rules"], [{"apiGroups": [""], "resources": ["secrets"],
                                                "resourceNames": [secret], "verbs": ["get"]}])
-            copies = [o for o in resources if o["kind"] == "ExternalSecret"
+            foundation = documents(APPS / "agentbox-foundation/harbor-pull.yaml")
+            copies = [o for o in resources + foundation if o["kind"] == "ExternalSecret"
                       and o["spec"]["secretStoreRef"]["name"] == name]
             self.assertEqual({o["metadata"]["namespace"] for o in copies}, namespaces)
             self.assertTrue(all(o["spec"]["target"]["name"] == secret for o in copies))

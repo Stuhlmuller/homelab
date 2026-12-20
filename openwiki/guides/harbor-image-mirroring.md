@@ -16,6 +16,8 @@ Each store lists destination namespaces. Its Role grants only `get` on
 the matching Secret. Keep the source reader in Argo CD Image Updater
 until all destination workloads are retired or moved. Verify both the
 ClusterSecretStore and its ExternalSecrets are Ready before rollout.
+The AgentBox foundation owns the storage reader because only its pilot
+project can deploy it. Sync that reader before updating the provisioner.
 
 Public mirroring uses the [production-only Tailscale HTTPS path](harbor-tailscale-production.md).
 Source publication does not authorize key installation or cluster changes.
