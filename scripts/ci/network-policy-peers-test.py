@@ -858,8 +858,10 @@ class PeerTests(unittest.TestCase):
         self.assertEqual(pod["spec"]["serviceAccountName"], "bulldozer")
         original, = base_deployment["spec"]["template"]["spec"]["containers"]
         staged, = pod["spec"]["containers"]
-        self.assertEqual(staged["image"], "harbor.stinkyboi.com/mirror/docker.io/" + original["image"])
-        self.assert_mirrored_source(staged["image"], "docker.io/palantirtechnologies/bulldozer")
+        self.assertEqual(staged["image"], "harbor.stinkyboi.com/proxy-dockerhub/" + original["image"])
+        self.assert_mirrored_source(staged["image"].replace("/proxy-dockerhub/", "/mirror/docker.io/"),
+                                    "docker.io/palantirtechnologies/bulldozer")
+        self.assertEqual(pod["spec"]["imagePullSecrets"], [{"name": "harbor-proxy-dockerhub-pull"}])
         account, = [item for item in resources if item["kind"] == "ServiceAccount"]
         self.assertEqual(account["metadata"]["name"], "bulldozer")
         self.assertFalse(account["automountServiceAccountToken"])
@@ -3145,9 +3147,10 @@ class PeerTests(unittest.TestCase):
             identities.add(account)
             container, = pod.get("initContainers", []) + pod["containers"]
             image = container["image"]
-            prefix = "harbor.stinkyboi.com/mirror/"
-            self.assertTrue(image.startswith(prefix + "docker.io/library/" + repository + ":"))
-            reference = image.removeprefix(prefix)
+            prefix = "harbor.stinkyboi.com/proxy-dockerhub/"
+            self.assertEqual(pod["imagePullSecrets"], [{"name": "harbor-proxy-dockerhub-pull"}])
+            self.assertTrue(image.startswith(prefix + "library/" + repository + ":"))
+            reference = "docker.io/" + image.removeprefix(prefix)
             if repository == "python":
                 tag, digest = reference.split("@sha256:")
                 self.assertEqual(tag.split(":")[-1], digest)

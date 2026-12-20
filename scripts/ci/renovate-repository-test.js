@@ -107,7 +107,7 @@ test('keeps Nix updates reviewed and preserves image ownership', () => {
         matchManagers: ['kustomize'],
         matchDatasources: ['docker'],
         matchFileNames: ['clusters/homelab/apps/bulldozer-staged/kustomization.yaml'],
-        matchPackageNames: ['harbor.stinkyboi.com/mirror/docker.io/palantirtechnologies/bulldozer'],
+        matchPackageNames: ['harbor.stinkyboi.com/proxy-dockerhub/palantirtechnologies/bulldozer'],
         enabled: false,
       },
       {
