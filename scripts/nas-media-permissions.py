@@ -109,8 +109,8 @@ fi
         kind, uid, mode, device, inode = meta.split()
         if kind not in ("d", "f") or uid != "1000" or not re.fullmatch(r"[0-7]{1,4}", mode):
             raise ValueError("Unexpected NAS ownership or mode")
-        wanted = int(mode, 8) | (0o777 if kind == "d" else 0o444)
-        if wanted != int(mode, 8):
+        required_bits = 0o777 if kind == "d" else 0o444
+        if int(mode, 8) & required_bits != required_bits:
             records[path] = {"path": path, "kind": kind, "mode": mode,
                              "identity": f"{uid} {mode} {device} {inode}"}
     return base, list(records.values()), missing
