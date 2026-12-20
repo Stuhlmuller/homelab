@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Offline contract and state machine for Harbor image automation.
 
 The workflow owns network access; this module owns deterministic validation,
@@ -8,7 +7,7 @@ import argparse
 import json
 import re
 import tempfile
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -151,12 +150,23 @@ def validate(config):
 
 def render(config):
     validate(config)
+    consumer_by_id = {consumer["consumer_id"]: consumer for consumer in config["consumers"]}
+    platforms_by_image = {image["image_id"]: image["required_platforms"] for image in config["images"]}
     entries = []
     for app in sorted(config["applications"], key=lambda x: x["application_id"]):
-        consumers = [next(c for c in config["consumers"] if c["consumer_id"] == cid) for cid in app["consumer_ids"]]
+        consumers = [consumer_by_id[cid] for cid in app["consumer_ids"]]
         if any(c["automation_status"] == "enrolled" for c in consumers):
-            entry = {"application": app["application_id"], "images": sorted({c["image_id"] for c in consumers}), "platforms": sorted({p for i in config["images"] if i["image_id"] in {c["image_id"] for c in consumers} for p in i["required_platforms"]}), "strategy": "digest", "write_back": "git:secret:github-app", "branch": "main:codex/image-updater-proposals", "poll_seconds": 120}
-            if not any(c["image_id"].startswith("chainguard-") for c in consumers):
+            image_ids = sorted({consumer["image_id"] for consumer in consumers})
+            entry = {
+                "application": app["application_id"],
+                "images": image_ids,
+                "platforms": sorted({platform for image_id in image_ids for platform in platforms_by_image[image_id]}),
+                "strategy": "digest",
+                "write_back": "git:secret:github-app",
+                "branch": "main:codex/image-updater-proposals",
+                "poll_seconds": 120,
+            }
+            if not any(image_id.startswith("chainguard-") for image_id in image_ids):
                 entry["alias"] = "verified-stable"
             entries.append(entry)
     return {"apiVersion": "image-automation.homelab/v1", "kind": "ManagedImages", "spec": entries}
@@ -205,7 +215,7 @@ def observe(state, application, deployment_id, candidate_sha, desired_images, de
     current.update({"deployment_id": deployment_id, "candidate_sha": candidate_sha,
                     "desired_images": list(desired_images), "deadline_minutes": deadline,
                     "outcome": "observing", "stage": "observation",
-                    "observed_at": datetime.now(timezone.utc).isoformat(),
+                    "observed_at": datetime.now(UTC).isoformat(),
                     "auto_merge": False, "auto_inactive": False})
     current.setdefault("recovery_attempt", None)
     return state

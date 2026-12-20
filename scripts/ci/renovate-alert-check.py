@@ -14,9 +14,11 @@ rule = root / "clusters/homelab/apps/prometheus/renovate-prometheusrules.yaml"
 promtool = shutil.which("promtool")
 if not promtool:
     raise SystemExit("promtool is required; run inside nix develop")
-spec = json.loads(subprocess.check_output(["yq", "-o=json", ".spec", str(rule)]))
-cronjob = json.loads(subprocess.check_output([
-    "yq", "-o=json", ".spec", str(root / "clusters/homelab/apps/renovate/cronjob.yaml")
+spec, cronjob, resources = json.loads(subprocess.check_output([
+    "yq", "ea", "-o=json", "-I=0",
+    "[(select(fileIndex < 2) | .spec), (select(fileIndex == 2) | .resources)]",
+    str(rule), str(root / "clusters/homelab/apps/renovate/cronjob.yaml"),
+    str(rule.with_name("kustomization.yaml")),
 ]))
 incomplete = next(item for item in spec["groups"][0]["rules"] if item.get("alert") == "RenovateHourlyCycleIncomplete")
 deadline_match = re.search(r"time\(\) - homelab_renovate:last_schedule_after_resume:seconds > (\d+)", incomplete["expr"])
@@ -25,9 +27,6 @@ if not deadline_match:
 deadline = int(deadline_match.group(1))
 if cronjob["startingDeadlineSeconds"] + cronjob["jobTemplate"]["spec"]["activeDeadlineSeconds"] >= deadline or deadline >= 3600:
     raise SystemExit("Renovate Job may outlive its completion alert or hourly slot")
-resources = json.loads(subprocess.check_output([
-    "yq", "-o=json", ".resources", str(rule.with_name("kustomization.yaml"))
-]))
 if "renovate-prometheusrules.yaml" not in resources:
     raise SystemExit("Renovate alert rules are absent from the Prometheus Kustomization")
 

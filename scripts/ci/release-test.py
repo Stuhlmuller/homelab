@@ -63,9 +63,8 @@ class ReleaseTests(unittest.TestCase):
                 return result.stdout
 
             run("git", "init", "--bare", "--initial-branch=main", str(remote), cwd=root)
-            run("git", "clone", str(remote), str(checkout), cwd=root)
-            run("git", "config", "user.name", "Release fixture")
-            run("git", "config", "user.email", "fixture@example.invalid")
+            run("git", "clone", "-c", "user.name=Release fixture", "-c", "user.email=fixture@example.invalid",
+                str(remote), str(checkout), cwd=root)
             shutil.copy(ROOT / ".releaserc.yaml", checkout)
             (checkout / "node_modules").symlink_to(ROOT / "node_modules", target_is_directory=True)
             run("git", "add", ".releaserc.yaml")
