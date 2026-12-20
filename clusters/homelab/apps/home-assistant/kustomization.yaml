@@ -6,3 +6,4 @@ resources:
   - networkpolicy.yaml
   - serviceaccount.yaml
   - egress-policy.yaml
+  - access.yaml

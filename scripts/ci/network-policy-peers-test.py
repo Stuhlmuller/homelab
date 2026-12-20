@@ -2149,6 +2149,32 @@ class PeerTests(unittest.TestCase):
                 ])
                 self.assertEqual(ingress["toPorts"], [{"ports": [{"port": "15008", "protocol": "TCP"}]}])
 
+    def test_storage_mesh_denies_inbound_and_preserves_only_controller_egress(self):
+        platform = ROOT / "clusters/homelab/platform/storage"
+        rendered = subprocess.check_output(["kubectl", "kustomize", str(platform)])
+        resources = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+        for ns, controller in (("storage", "nfs-subdir-external-provisioner"),
+                               ("cordium-storage", "cordium-local-path-provisioner")):
+            with self.subTest(namespace=ns):
+                namespace, = [obj for obj in resources if obj["kind"] == "Namespace"
+                              and obj["metadata"]["name"] == ns]
+                self.assertEqual(namespace["metadata"]["labels"]["istio.io/dataplane-mode"], "ambient")
+                scoped = [obj for obj in resources if obj["metadata"].get("namespace") == ns]
+                for kind, spec in (
+                    ("PeerAuthentication", {"mtls": {"mode": "STRICT"}}),
+                    ("AuthorizationPolicy", {"action": "DENY", "rules": [{}]}),
+                ):
+                    self.assertEqual([obj["spec"] for obj in scoped if obj["kind"] == kind], [spec])
+                policies = [obj["spec"] for obj in scoped if obj["kind"] == "NetworkPolicy"]
+                self.assertIn({"podSelector": {}, "policyTypes": ["Ingress", "Egress"]}, policies)
+                self.assertFalse(any(p.get("ingress") or p.get("egress") for p in policies))
+                grant, = [obj["spec"] for obj in scoped if obj["kind"] == "CiliumNetworkPolicy"]
+                labels = grant["endpointSelector"]["matchLabels"]
+                self.assertEqual(labels["io.cilium.k8s.policy.serviceaccount"], controller)
+                self.assertNotIn("ingress", grant)
+                self.assertEqual(grant["egress"], [{"toEntities": ["kube-apiserver"],
+                                 "toPorts": [{"ports": [{"port": "6443", "protocol": "TCP"}]}]}])
+
     def test_nfs_provisioner_uses_only_the_translated_api(self):
         platform = ROOT / "clusters/homelab/platform/storage"
         rendered = subprocess.check_output(["kubectl", "kustomize", str(platform)])
@@ -3236,6 +3262,20 @@ class PeerTests(unittest.TestCase):
         self.assertEqual(values["persistence"]["config"]["existingClaim"], "home-assistant-config")
         self.assertEqual(values["persistence"]["config"]["globalMounts"], [{"path": "/config"}])
 
+        self.assertEqual(controller["pod"]["labels"]["istio.io/dataplane-mode"], "ambient")
+        self.assertEqual(controller["strategy"], "Recreate")
+        selector = {"matchLabels": {f"app.kubernetes.io/{key}": name
+                                    for key in ("name", "instance", "controller")}}
+        peer, = [item for item in docs if item["kind"] == "PeerAuthentication"]
+        deny, = [item for item in docs if item["kind"] == "AuthorizationPolicy"]
+        for item in (peer, deny):
+            self.assertEqual(item["metadata"]["namespace"], name)
+        self.assertEqual(peer["spec"], {"selector": selector, "mtls": {"mode": "STRICT"}})
+        self.assertEqual(deny["spec"], {"selector": selector, "action": "DENY", "rules": [{}]})
+        probes = controller["containers"]["app"]["probes"]
+        for probe in ("startup", "readiness", "liveness"):
+            self.assertEqual(probes[probe]["spec"]["httpGet"]["port"], 8123)
+
         cilium, = [item for item in docs if item["kind"] == "CiliumNetworkPolicy"]
         self.assertEqual(cilium["metadata"]["namespace"], name)
         service_account = "io.cilium.k8s.policy.serviceaccount"
@@ -3246,7 +3286,11 @@ class PeerTests(unittest.TestCase):
                 "app.kubernetes.io/controller": name,
                 service_account: name,
             }},
-            "enableDefaultDeny": {"egress": True},
+            "enableDefaultDeny": {"ingress": True, "egress": True},
+            "ingress": [{
+                "fromCIDR": ["169.254.7.127/32"],
+                "toPorts": [{"ports": [{"port": "8123", "protocol": "TCP"}]}],
+            }],
             "egress": [{
                 "toEndpoints": [{"matchLabels": {
                     "k8s:io.kubernetes.pod.namespace": "kube-system",

@@ -332,19 +332,25 @@ listener. Encoded reserved path characters are rejected on these sensitive route
 
 Talos uses a dedicated `10.96.0.50:443` registry Service and host-only DNS patch;
 see [Harbor](../operations/harbor-oci.md). It exposes OCI/token paths only, not
-Harbor management or unrelated application hosts. Registry port 9443 permits
-the four fixed LAN node addresses, four verified `cni0` bridge `/32`s
-(`10.244.1.1` through `10.244.4.1`) and four `flannel.1` overlay `/32`s
-(`10.244.1.0` through `10.244.4.0`) as unauthenticated sources. The exact
-`cluster.local/ns/automation/sa/renovate` mesh identity is the only
-authenticated Pod principal allowed on 9443; it has no access to the shared
-private listener on 8443. Its tokenless ServiceAccount and Pod-local host alias
-send the canonical Harbor TLS name to `10.96.0.50:443` without changing node or
-cluster DNS. The registry listener exposes OCI and token paths only.
-Talos host-to-Service SNAT selects a bridge locally or overlay across nodes;
-ordinary Pod CIDRs are not allowed. Converge these policies before the worker-first host-only mapping,
-then require an uncached successful pull from every node before Harbor DNS
-changes. See the [dated failed-pull and node-readiness findings](../operations/harbor-oci.md#private-node-registry-foundation).
+Harbor management or unrelated application hosts. Registry port 9443 accepts the four LAN node addresses and their
+four exact Cilium host addresses. Check them against the CiliumNode objects
+before maintenance. Retired Flannel sources have no grant. Only Renovate
+and the Harbor image signer may use HBONE to this listener. Cilium checks
+their namespace, account and Pod labels on TCP 15008. Istio checks the
+principal and inner port. Neither identity can use the private listener
+or the health port.
+
+Hold Traefik and Home Assistant automatic sync before merging the policy
+batch. Reconcile one Application at a time without pruning. Install the
+[proxy grants](../../clusters/homelab/apps/traefik/proxy-ingress.yaml)
+before removing the old transport grants. Match the five live proxy
+identities against their parent resources. Only the private Service proxy
+can use TCP 8000 and 8443. The four named webhook proxies use TCP 8080.
+Verify the private editor, callback root rejection, registry challenge,
+both ready endpoints and a real scheduled Renovate lookup. Check a denied
+unrelated caller and the next signer run. Restore the previous grants
+first if a required route fails, then revert through Git before releasing
+the hold. See the [dated failed-pull and node-readiness findings](../operations/harbor-oci.md#private-node-registry-foundation).
 
 ## Retained Cloudflare and Istio paths
 

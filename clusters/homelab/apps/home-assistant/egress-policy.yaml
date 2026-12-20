@@ -13,7 +13,13 @@ spec:
       app.kubernetes.io/controller: home-assistant
       io.cilium.k8s.policy.serviceaccount: home-assistant
   enableDefaultDeny:
+    ingress: true
     egress: true
+  ingress:
+    # Ambient rewrites kubelet HTTP probes to this link-local address.
+    - fromCIDR: [169.254.7.127/32]
+      toPorts:
+        - ports: [{port: "8123", protocol: TCP}]
   egress:
     - toEndpoints:
         - matchLabels:

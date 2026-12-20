@@ -1,0 +1,57 @@
+# Neither namespace serves clients. Only the two controller identities in
+# provisioner-networkpolicy.yaml can initiate API connections.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: storage-default-deny
+  namespace: storage
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: storage-strict-mtls
+  namespace: storage
+spec:
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: storage-deny-inbound
+  namespace: storage
+spec:
+  action: DENY
+  rules:
+    - {}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: cordium-storage-default-deny
+  namespace: cordium-storage
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: cordium-storage-strict-mtls
+  namespace: cordium-storage
+spec:
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: cordium-storage-deny-inbound
+  namespace: cordium-storage
+spec:
+  action: DENY
+  rules:
+    - {}
