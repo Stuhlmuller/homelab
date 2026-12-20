@@ -7,6 +7,13 @@
   "kubernetes": {
     "managerFilePatterns": ["/^clusters/homelab/.+\\.ya?ml$/"]
   },
+  "hostRules": [
+    {
+      "hostType": "npm",
+      "matchHost": "https://registry.npmjs.org/",
+      "enabled": false
+    }
+  ],
   "pinDigests": true,
   "packageRules": [
     {

@@ -1,3 +1,4 @@
+import { runnerVersion, verifyRunner } from './renovate-runner-version.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -7,10 +8,7 @@ import { pathToFileURL } from 'node:url';
 
 const packageRoot = process.argv[2];
 assert.ok(packageRoot && path.isAbsolute(packageRoot), 'Pass the installed Renovate package directory');
-const cronjob = await fs.readFile('clusters/homelab/apps/renovate/cronjob.yaml', 'utf8');
-const declaredVersion = cronjob.match(/harbor\.stinkyboi\.com\/proxy-ghcr\/renovatebot\/renovate:([^@\s]+)/)[1];
-const installed = JSON.parse(await fs.readFile(path.join(packageRoot, 'package.json'), 'utf8'));
-assert.equal(installed.version, declaredVersion, 'Use the declared runner version');
+const declaredVersion = await verifyRunner(packageRoot);
 assert.ok(RegExp.escape, 'Use the repository Nix Node.js toolchain');
 const moduleAt = (file) => import(pathToFileURL(path.join(packageRoot, 'dist', file)).href);
 const [
@@ -37,6 +35,52 @@ async function fixture(run) {
     await fs.rm(localDir, { recursive: true, force: true });
   }
 }
+
+test('runner and cache initializer must agree on a pinned Harbor build', () => {
+  const image = 'harbor.stinkyboi.com/proxy-ghcr/renovatebot/renovate:1.2.3@sha256:' + 'a'.repeat(64);
+  const spec = (ref, init = ref) => ({
+    containers: [{ name: 'renovate', image: ref }],
+    initContainers: [{ name: 'prepare-local-cache', image: init }],
+  });
+  assert.equal(runnerVersion(spec(image)), '1.2.3');
+  assert.throws(() => runnerVersion(spec(image, image.replace('1.2.3', '1.2.4'))));
+  assert.throws(() => runnerVersion(spec(image.split('@')[0])));
+  assert.throws(() => runnerVersion(spec(image.replace('harbor.stinkyboi.com/proxy-ghcr', 'ghcr.io'))));
+});
+
+test('a denied npm lookup leaves Harbor discovery available', async () => fixture(async () => {
+  const rules = await moduleAt('util/host-rules.js');
+  const { Http } = await moduleAt('util/http/index.js');
+  const { getDependency } = await moduleAt('modules/datasource/npm/get.js');
+  const registry = 'https://registry.npmjs.org';
+  const npm = new Http('npm');
+  // Exercise the real pre-transport decision without permitting any request.
+  let blocked;
+  try {
+    for (const rule of config.hostRules ?? []) rules.add(rule);
+    const result = await getDependency({
+      getJson(url) {
+        try {
+          npm.prepareOptions(new URL(url), {});
+        } catch (error) {
+          blocked = error.message;
+          throw error;
+        }
+        throw new Error('unexpected transport');
+      },
+    }, registry, 'fixture');
+    assert.equal(blocked, 'host-disabled');
+    assert.equal(result, null);
+    assert.throws(() => npm.prepareOptions(new URL('/@example%2Ffixture', registry), {}), /host-disabled/);
+    assert.notEqual(rules.find({ url: registry + '.example.org/', hostType: 'npm' }).enabled, false);
+    for (const port of ['', ':5443']) {
+      const url = new URL(`https://harbor.stinkyboi.com${port}/v2/`);
+      assert.doesNotThrow(() => new Http('docker').prepareOptions(url, {}));
+    }
+  } finally {
+    rules.clear();
+  }
+}));
 
 test('native Nix keeps the declared channel and reads updated immutable lock data', async () => fixture(async (localDir) => {
   const content = await fs.readFile('flake.nix', 'utf8');

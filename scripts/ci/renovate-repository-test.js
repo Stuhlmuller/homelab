@@ -7,6 +7,12 @@ const config = JSON.parse(fs.readFileSync('renovate.json', 'utf8'));
 const files = execFileSync('git', ['ls-files', '-z', 'IaC', '.github', 'clusters'], { encoding: 'utf8' }).split('\0');
 const matchesFile = (patterns, file) => patterns.some((pattern) => new RegExp(pattern.slice(1, -1)).test(file));
 
+test('only the blocked public npm endpoint is disabled for this repository', () => {
+  assert.deepEqual(config.hostRules, [
+    { hostType: 'npm', matchHost: 'https://registry.npmjs.org/', enabled: false },
+  ]);
+});
+
 test('discovers each declared HCL Helm chart once, without matching Git sources', () => {
   let charts = 0;
   for (const file of files.filter((name) => name.endsWith('.hcl'))) {

@@ -31,9 +31,7 @@ inputs = {
       path           = "${local.shared.argocd_defaults.source_root}/adguard"
       kustomize      = { namespace = "automation" }
     }]
-    # Hold rollout until the first stable digest passes DNS recovery checks.
-    syncPolicy = { automated = { enabled = false } }
-    project    = "homelab-workloads"
+    project = "homelab-workloads"
     destination = {
       namespace = "automation"
     }

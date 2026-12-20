@@ -110,6 +110,23 @@ Distinguish a suspended schedule, a missed start, and a Job that started but
 failed. Check the next hourly slot after fixing the owning declaration.
 [Alert rules](../../clusters/homelab/apps/prometheus/renovate-prometheusrules.yaml)
 
+### Check the homelab result
+
+The in-cluster runner cannot contact public npm. A denied npm request used
+to abort this repository before image discovery finished, even when the
+hourly Job succeeded. The [repository configuration](../../renovate.json)
+disables that host for npm lookups before transport. Cilium remains the
+network boundary. [Renovate host rules](https://docs.renovatebot.com/configuration-options/#hostrules)
+can still return cached results. Treat uncached npm dependencies as
+unavailable and report them separately.
+
+Check the homelab repository's own finish result, lookup warnings and
+proposed branches. An `external-host-error` means the repository was skipped.
+Verify both Harbor paths below before counting image discovery. Keep writes
+paused until the [handoff checks](../exec-plans/active/renovate-in-cluster.md)
+pass. To roll back, revert the repository host rule and its tests together.
+Leave the network policy intact.
+
 ### Check GitHub release attachments
 
 The [hourly policy](../../clusters/homelab/apps/renovate/egress-policy.yaml)
