@@ -39,6 +39,11 @@ http:
       rule: Host(`bazarr.stinkyboi.com`)
       service: bazarr
       tls: {}
+    seerr:
+      entryPoints: [websecure]
+      rule: Host(`seerr.stinkyboi.com`)
+      service: seerr
+      tls: {}
     maintainerr:
       entryPoints: [websecure]
       rule: Host(`maintainerr.stinkyboi.com`)
@@ -217,6 +222,10 @@ http:
       loadBalancer:
         servers:
           - url: http://bazarr.media.svc.cluster.local:6767
+    seerr:
+      loadBalancer:
+        servers:
+          - url: http://seerr.media.svc.cluster.local:5055
     maintainerr:
       loadBalancer:
         servers:

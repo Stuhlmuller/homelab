@@ -62,6 +62,12 @@
   {
     "chart": "app-template",
     "repoURL": "harbor.stinkyboi.com/mirror/helm",
+    "source": "IaC/homelab/us-west-2/apps/seerr/stack.hcl",
+    "targetRevision": "4.4.0"
+  },
+  {
+    "chart": "app-template",
+    "repoURL": "harbor.stinkyboi.com/mirror/helm",
     "source": "IaC/homelab/us-west-2/apps/sonarr/stack.hcl",
     "targetRevision": "4.4.0"
   },

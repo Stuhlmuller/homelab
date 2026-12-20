@@ -105,7 +105,7 @@ kagent kagent-postgres-backup kagent-pr-conflict-resolver kagent-ui
 kube-system coredns
 langfuse langfuse langfuse-worker
 mastodon mastodon-migrate mastodon-owner-bootstrap mastodon-sidekiq mastodon-streaming mastodon-web
-media bazarr cleanuparr deluge dispatcharr maintainerr media-postgres-backup prowlarr radarr sonarr
+media bazarr cleanuparr deluge dispatcharr maintainerr media-postgres-backup prowlarr radarr seerr sonarr
 monitoring grafana homepage prometheus-kube-prometheus-alertmanager
 monitoring prometheus-kube-prometheus-prometheus uptime-kuma
 nofx nofx nofx-frontend

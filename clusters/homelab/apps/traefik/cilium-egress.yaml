@@ -78,6 +78,13 @@ spec:
     # Direct upstreams use the translated Pod port after Service routing.
     - toEndpoints:
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: media
+            k8s:app.kubernetes.io/name: seerr
+            io.cilium.k8s.policy.serviceaccount: seerr
+      toPorts:
+        - ports: [{port: "5055", protocol: TCP}]
+    - toEndpoints:
+        - matchLabels:
             k8s:io.kubernetes.pod.namespace: istio-system
             k8s:app.kubernetes.io/name: istio-ingressgateway
             io.cilium.k8s.policy.serviceaccount: istio-ingressgateway

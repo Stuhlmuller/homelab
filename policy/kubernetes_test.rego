@@ -737,6 +737,33 @@ test_renovate_ghcr_reader_is_bound_to_one_secret if {
 	}
 }
 
+test_seerr_ghcr_reader_is_bound_to_one_secret if {
+	name := "seerr-harbor-pull"
+	key := "/homelab/harbor/proxy-ghcr-pull-password"
+	other_reader := "/homelab/harbor/proxy-quay-pull-password"
+	reader := object.union(oce_secret("media", key), {
+		"metadata": {"name": name},
+		"spec": {
+			"target": {"name": name, "template": {"type": "kubernetes.io/dockerconfigjson"}},
+			"data": [{"secretKey": "password", "remoteRef": {"key": key}}],
+		},
+	})
+	allowed := deny with input as reader
+	count(allowed) == 0
+	every change in [
+		{"metadata": {"name": "other"}},
+		{"metadata": {"namespace": "ai"}},
+		{"spec": {"data": [{"secretKey": "password", "remoteRef": {"key": other_reader}}]}},
+		{"spec": {"dataFrom": [{"extract": {"key": key}}]}},
+		{"spec": {"target": {"name": "other"}}},
+	] {
+		changed := object.union(reader, change)
+		denied := deny with input as changed
+		some msg in denied
+		contains(msg, "outside its allowed application prefixes")
+	}
+}
+
 test_tailscale_dockerhub_reader_is_bound_to_one_secret if {
 	name := "harbor-proxy-dockerhub-pull"
 	key := "/homelab/harbor/proxy-dockerhub-pull-password"

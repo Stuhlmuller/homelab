@@ -168,6 +168,7 @@ spec:
                 - media-postgres-backup
                 - prowlarr
                 - radarr
+                - seerr
                 - sonarr
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: monitoring

@@ -1,0 +1,127 @@
+serviceAccount:
+  seerr: {}
+controllers:
+  seerr:
+    replicas: 1
+    serviceAccount:
+      identifier: seerr
+    annotations:
+      checkov.io/skip1: CKV_K8S_25=Only the config-directory init container receives
+        CHOWN and FOWNER to prepare the retained local volume; the application drops
+        all capabilities.
+    strategy: Recreate
+    pod:
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: seerr-harbor-pull
+      nodeSelector:
+        kubernetes.io/hostname: zimaboard-0
+      annotations:
+        homelab.rst.io/access-mode: tailscale-traefik
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+    initContainers:
+      prepare-config:
+        image:
+          repository: harbor.stinkyboi.com/mirror/docker.io/library/busybox
+          tag: 1.38.0@sha256:fd7dc98638c8e305f4dc34e979f1c0fdfdcaeb0fbf8fcff77ae834b6da3d7e6e
+        command:
+        - /bin/sh
+        - -ec
+        - chown 10001:10001 /app/config && chmod 0700 /app/config
+        securityContext:
+          runAsUser: 0
+          runAsGroup: 0
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+            add:
+            - CHOWN
+            - FOWNER
+          readOnlyRootFilesystem: true
+        resources:
+          requests:
+            cpu: 10m
+            memory: 16Mi
+          limits:
+            cpu: 100m
+            memory: 32Mi
+    containers:
+      app:
+        image:
+          repository: harbor.stinkyboi.com/proxy-ghcr/seerr-team/seerr
+          tag: v3.5.2@sha256:aadee014b40e28cf9aa4928bc9d1183a6eb08f8c44d543cddc9efdcb16549be2
+          pullPolicy: Always
+        workingDir: /app
+        command: [/bin/sh, -ec, "umask 077; exec node dist/index.js"]
+        securityContext:
+          runAsGroup: 10001
+          runAsUser: 10001
+          runAsNonRoot: true
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: [ALL]
+          readOnlyRootFilesystem: true
+        probes:
+          startup:
+            enabled: true
+            custom: true
+            spec:
+              httpGet: {path: /api/v1/settings/public, port: 5055}
+              failureThreshold: 60
+              periodSeconds: 5
+              timeoutSeconds: 5
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              httpGet: {path: /api/v1/settings/public, port: 5055}
+              periodSeconds: 10
+              timeoutSeconds: 5
+          liveness:
+            enabled: true
+            custom: true
+            spec:
+              httpGet: {path: /api/v1/settings/public, port: 5055}
+              periodSeconds: 30
+              timeoutSeconds: 5
+              failureThreshold: 6
+        resources:
+          requests:
+            cpu: 50m
+            memory: 256Mi
+          limits:
+            cpu: 1
+            memory: 768Mi
+service:
+  app:
+    controller: seerr
+    ports:
+      http:
+        port: 5055
+persistence:
+  config:
+    type: persistentVolumeClaim
+    existingClaim: seerr-config-local
+    advancedMounts:
+      seerr:
+        prepare-config:
+          - path: /app/config
+        app:
+          - path: /app/config
+  tmp:
+    type: emptyDir
+    sizeLimit: 64Mi
+    advancedMounts:
+      seerr:
+        app:
+          - path: /tmp
+  next-cache:
+    type: emptyDir
+    sizeLimit: 128Mi
+    advancedMounts:
+      seerr:
+        app:
+          - path: /app/.next/cache
