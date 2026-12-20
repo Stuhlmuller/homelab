@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Build and prove a private, offline npm cache for the pinned legacy Discord plugin.
 
 The cache contains public npm package bytes only. It never includes OpenClaw state,
@@ -9,13 +8,13 @@ import argparse
 import hashlib
 import json
 import os
-from pathlib import Path
 import shutil
+import stat
 import subprocess
 import sys
 import tarfile
 import tempfile
-
+from pathlib import Path
 
 IMAGE = (
     "ghcr.io/openclaw/openclaw:2026.9.5@sha256:"
@@ -53,10 +52,9 @@ def check_image_contract(root):
     if config["legacyRetention"]["image"] != IMAGE:
         raise ValueError("legacy image changed; review the offline cache contract")
     values = (root / "clusters/homelab/apps/openclaw/values.yaml").read_text()
-    if IMAGE not in values:
-        # The Helm repository is the private Harbor mirror of this exact upstream digest.
-        if IMAGE.split("@", 1)[1] not in values:
-            raise ValueError("legacy Helm image digest changed; review the offline cache contract")
+    # The Helm repository is the private Harbor mirror of this exact upstream digest.
+    if IMAGE not in values and IMAGE.split("@", 1)[1] not in values:
+        raise ValueError("legacy Helm image digest changed; review the offline cache contract")
 
 
 def check_inspect(report, work):
@@ -86,17 +84,19 @@ def archive_cache(cache, destination):
     with tarfile.open(destination, "w") as output:
         for path in sorted(cache.rglob("*")):
             relative = path.relative_to(cache)
-            if path.is_symlink() or not (path.is_file() or path.is_dir()):
+            metadata = path.lstat()
+            directory = stat.S_ISDIR(metadata.st_mode)
+            if not directory and not stat.S_ISREG(metadata.st_mode):
                 raise ValueError(f"unexpected npm cache entry: {relative}")
             info = tarfile.TarInfo(str(Path("_cacache") / relative))
             info.uid = info.gid = info.mtime = 0
             info.uname = info.gname = ""
-            info.mode = 0o700 if path.is_dir() else 0o600
-            if path.is_dir():
+            info.mode = 0o700 if directory else 0o600
+            if directory:
                 info.type = tarfile.DIRTYPE
                 output.addfile(info)
             else:
-                info.size = path.stat().st_size
+                info.size = metadata.st_size
                 with path.open("rb") as source:
                     output.addfile(info, source)
 
@@ -146,9 +146,9 @@ def check_registry_integrity(raw):
 def verify_bundle(directory, root):
     """Verify the complete public package closure before publication or transfer."""
     check_image_contract(root)
-    if not directory.is_dir() or directory.is_symlink() or set(
+    if not directory.is_dir() or directory.is_symlink() or {
         path.name for path in directory.iterdir()
-    ) != set(ARTIFACTS):
+    } != set(ARTIFACTS):
         raise ValueError("Discord cache artifact set changed")
     for name in ARTIFACTS:
         path = directory / name
