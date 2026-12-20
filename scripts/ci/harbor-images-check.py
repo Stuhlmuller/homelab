@@ -201,7 +201,8 @@ def mirror_rewrites(document):
     for rewrite in document["images"]:
         if (isinstance(rewrite, dict) and rewrite.keys() == {"name", "newName"}
                 and isinstance(rewrite["name"], str)
-                and rewrite["newName"] == "harbor.stinkyboi.com/mirror/" + rewrite["name"]):
+                and "@" not in rewrite["name"] and ":" not in rewrite["name"].rsplit("/", 1)[-1]
+                and rewrite["newName"] == "harbor.stinkyboi.com/mirror/" + normalize(rewrite["name"]).removesuffix(":latest")):
             pending.add(rewrite["newName"])
         else:
             explicit.append(rewrite)

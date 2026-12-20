@@ -9,6 +9,8 @@ tags: [homelab, guides]
 
 # CI/CD Pipeline
 
+See [Terragrunt pipelines and recovery](terragrunt-pipelines.md) for the staged CLI migration and operator skills.
+
 <!-- markdownlint-configure-file { "MD013": { "tables": false } } -->
 
 GitHub Actions validates pull requests and helps detect and reconcile drift
@@ -178,16 +180,14 @@ anonymous pulls of pinned images.
   lint runs for the same pull request.
 - Policy Bot reads `.policy.yml` from the target branch and passes its
   status with `requires.count: 0`. GitHub branch rules enforce required checks.
-- [Verify Codex Code Review](../../.github/workflows/codex-review-gate.yml)
-  publishes `Codex Code Review` for the exact PR head. It passes only when the
-  Codex GitHub App reports a completed code review with zero findings for that
-  SHA. Findings fail the status. Missing, stale, or incomplete reviews keep it
-  pending. The publisher uses a lightweight runner and cancels older runs for
-  the same PR because each invocation reads the current head and review receipt.
-  Push fixes and request `@codex review` if automatic review has not
-  run. Dispatch the verification workflow with the PR number to re-read an
-  existing review. `github-iac` owns enforcement of the status on `main`.
-  Remove the requirement there before retiring the publisher.
+- Codex review is optional on `main`. Check the live rules for the target
+  branch. Unless they require `Codex Code Review`, do not request or wait for
+  a Codex review to merge. Workflow changes still require peer review under
+  [AGENTS.md](../../AGENTS.md#cicd-rules-applies-to-all-agent-workflows).
+  [Verify Codex Code Review](../../.github/workflows/codex-review-gate.yml)
+  publishes a status for the current PR head. A completed review with zero
+  findings passes. Findings fail the status. A missing, stale, or incomplete
+  review leaves it pending. `github-iac` manages branch rules separately.
 - External GitHub Actions are pinned to full commit SHAs, checked by Conftest,
   and rejected by the repository when a workflow references a mutable tag.
 - The protected OpenClaw Enterprise startup and operations policies accept only
