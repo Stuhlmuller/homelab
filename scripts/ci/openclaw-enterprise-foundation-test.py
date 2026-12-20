@@ -78,7 +78,7 @@ class FoundationContract(unittest.TestCase):
         self.assertEqual(pod["securityContext"]["runAsUser"], 999)
         container = pod["containers"][0]
         digest = "afc7e2d441324c0388fa80c3d24f733b4194a4eb7f47dd8ee2b08eb1a24a647c"
-        image = ("harbor.stinkyboi.com/mirror/docker.io/library/postgres:"
+        image = ("harbor.stinkyboi.com/proxy-dockerhub/library/postgres:"
                  f"{digest}@sha256:{digest}")
         self.assertEqual(container["image"], image)
         self.assertIn("ssl=on", container["args"])
@@ -221,6 +221,11 @@ class FoundationContract(unittest.TestCase):
         }
         secrets = {name: item for (kind, name), item in self.resources.items()
                    if kind == "ExternalSecret"}
+        reader = secrets.pop("harbor-proxy-dockerhub-pull")
+        self.assertEqual(reader["metadata"]["namespace"], "openclaw-system")
+        self.assertEqual(reader["spec"]["target"]["template"]["type"], "kubernetes.io/dockerconfigjson")
+        self.assertEqual([entry["remoteRef"]["key"] for entry in reader["spec"]["data"]],
+                         ["/homelab/harbor/proxy-dockerhub-pull-password"])
         database = secrets.pop("occ-database")
         self.assertEqual(set(secrets), set(expected))
         for name, (namespace, key, parameter) in expected.items():
