@@ -56,6 +56,105 @@ class OfflineShutdown(unittest.TestCase):
                         ])
 
 
+class PortableConfigGuard(unittest.TestCase):
+    uid = "01234567-abcd-4abc-8def-0123456789ab"
+    transfer = "0123456789abcdef" * 2
+    digest = "fedcba9876543210" * 4
+
+    def setUp(self):
+        directory = TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        root = Path(directory.name)
+        self.target = root / "target"
+        self.active = self.target / "active"
+        (self.active / "state").mkdir(parents=True)
+        for name in (*REQUIRED, "session.state"):
+            (self.active / name).write_text("fixture\n", encoding="ascii")
+        self.expected = root / "operator" / "expected"
+        self.expected.parent.mkdir()
+        self.receipt = self.active / ".deluge-transfer"
+        self.record = (f"transfer_id={self.transfer}\npvc_uid={self.uid}\n"
+                       f"archive_sha256={self.digest}\n")
+        self.expected.write_text(self.record, encoding="ascii")
+        self.receipt.write_text(self.record, encoding="ascii")
+        self.mounts = root / "mounts"
+        self.mount = (f"10.1.0.2:/homelab/media-deluge-config-nfs41-pvc-{self.uid} "
+                      f"{self.target} nfs4 ro,vers=4.1,hard,local_lock=none 0 0\n")
+        self.mounts.write_text(self.mount, encoding="ascii")
+        self.script = ((APP / "verify-qnap-config.sh").read_text()
+                       .replace("/target", str(self.target))
+                       .replace("/proc/mounts", str(self.mounts))
+                       .replace("/run/deluge-transfer/expected", str(self.expected)))
+
+    def verify(self):
+        return subprocess.run(["/bin/sh", "-ec", self.script], capture_output=True, text=True, timeout=5)
+
+    def rejects(self, reason):
+        result = self.verify()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(reason, result.stderr)
+
+    def test_verified_configuration_and_valid_session_backup(self):
+        result = self.verify()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        (self.active / "session.state").rename(self.active / "session.state.bak")
+        result = self.verify()
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_unprepared_and_symlinked_state_fail_closed(self):
+        state = self.active / "state"
+        fastresume = state / "torrents.fastresume"
+        fastresume.unlink()
+        self.rejects("torrent state is missing")
+        fastresume.symlink_to(self.active / "auth")
+        self.rejects("torrent state is missing")
+        fastresume.unlink()
+        fastresume.write_text("fixture\n")
+        state.rename(self.active / "linked-state")
+        state.symlink_to(self.active / "linked-state", target_is_directory=True)
+        self.rejects("state directory is missing or unsafe")
+
+    def test_missing_session_refuses_bootstrap(self):
+        (self.active / "session.state").unlink()
+        self.rejects("session state and its backup are missing")
+
+    def test_mount_contract_rejects_wrong_export_version_or_options(self):
+        for fixture in (
+            self.mount.replace("deluge-config-nfs41", "deluge-restore-scratch-nfs41"),
+            self.mount.replace("ro,vers", "rw,vers"),
+            self.mount.replace("vers=4.1", "vers=3"),
+            self.mount.replace("hard", "soft"),
+            self.mount.replace("local_lock=none", "local_lock=all"),
+            self.mount + self.mount,
+        ):
+            with self.subTest(fixture=fixture):
+                self.mounts.write_text(fixture, encoding="ascii")
+                self.rejects("expected one read-only hard NFSv4.1 mount")
+        self.mounts.write_text(self.mount.replace(self.uid, self.uid.replace("0", "1", 1)))
+        self.rejects("different PVC")
+
+    def test_missing_stale_and_malformed_evidence(self):
+        self.receipt.unlink()
+        self.rejects("receipt is missing")
+        self.receipt.symlink_to(self.expected)
+        self.rejects("receipt is missing or unsafe")
+        self.receipt.unlink()
+        stale = self.record.replace(self.transfer, "a" * 32)
+        self.receipt.write_text(stale, encoding="ascii")
+        self.rejects("receipt does not match")
+        self.receipt.write_text(self.record, encoding="ascii")
+        self.expected.write_text(self.record.replace(self.digest, ":" + self.digest[1:]), encoding="ascii")
+        self.rejects("digest is malformed")
+        self.expected.write_text(self.record + "unexpected=value\n", encoding="ascii")
+        self.rejects("authorization is malformed")
+        self.expected.write_text(self.record.rstrip("\n"), encoding="ascii")
+        self.rejects("authorization is incomplete")
+        self.expected.unlink()
+        self.rejects("authorization is missing")
+        self.expected.symlink_to(self.receipt)
+        self.rejects("authorization is missing or unsafe")
+
+
 class RehearsalExtraction(unittest.TestCase):
     def archive(self, directory, name, files, unsafe=None):
         path = directory / name

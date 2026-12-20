@@ -25,5 +25,11 @@ configMapGenerator:
     files:
       - prepare-restore-rehearsal.py
       - run-qnap-deluge.sh
+  - name: deluge-config-validation
+    files:
+      - verify-qnap-config.sh
+    options:
+      annotations:
+        argocd.argoproj.io/sync-wave: "-1"
 generatorOptions:
   disableNameSuffixHash: true

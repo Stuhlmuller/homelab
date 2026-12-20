@@ -231,7 +231,14 @@ kubectl kustomize clusters/homelab/apps/deluge |
     $nfs41_scratch_claims[0].spec.accessModes == ["ReadWriteOnce"] and
     $nfs41_scratch_claims[0].spec.resources.requests.storage == "1Gi" and
     $nfs41_scratch_claims[0].metadata.annotations["argocd.argoproj.io/sync-options"] == "Prune=false,Delete=false" and
-    ([ $all[] | .. | objects | select((.persistentVolumeClaim? | .claimName?) == "deluge-config-nfs41" or (.persistentVolumeClaim? | .claimName?) == "deluge-restore-scratch-nfs41") ] | length) == 0 and
+    ([ $all[] as $object | $object | .. | objects |
+      select((.persistentVolumeClaim? | .claimName?) == "deluge-config-nfs41") |
+      [$object.kind, $object.metadata.name, .name, .persistentVolumeClaim.readOnly] ]) ==
+      [["CronJob", "deluge-config-backup", "active-config", true]] and
+    ([ $all[] | .. | objects |
+      select((.persistentVolumeClaim? | .claimName?) == "deluge-restore-scratch-nfs41") ] | length) == 0 and
+    ([ $all[] | select(.kind == "ConfigMap" and .metadata.name == "deluge-config-transfer") ] | length) == 0 and
+    ($backups[0].spec.suspend == true) and
     ($nfs3_claims | map(.metadata.name) | sort) == ["deluge-config", "deluge-config-qnap"] and
     all($nfs3_claims[]; .spec.storageClassName == "nfs-default") and
     ($local_pvs | length) == 1 and
@@ -278,7 +285,20 @@ kubectl kustomize clusters/homelab/apps/deluge |
     $pod.initContainers[2].restartPolicy == "Always" and
     ($pod.containers | map(.name)) == ["verify"] and
     $pod.containers[0].securityContext.capabilities.drop == ["ALL"] and
-    ($backup_pod.volumes | map(.persistentVolumeClaim.claimName? // empty) | sort) == ["deluge-config", "deluge-config-local"] and
+    ($backup_pod.volumes | map(.persistentVolumeClaim.claimName? // empty) | sort) ==
+      ["deluge-config", "deluge-config-nfs41"] and
+    ($backup_pod.initContainers | map(.name)) == ["config-verified"] and
+    $backup_pod.initContainers[0].command == ["/bin/sh", "/validation/verify-qnap-config.sh"] and
+    ($backup_pod.initContainers[0].volumeMounts | any(.name == "active-config" and
+      .mountPath == "/target" and .readOnly == true)) and
+    ($backup_pod.initContainers[0].volumeMounts | any(.name == "config-transfer" and
+      .mountPath == "/run/deluge-transfer/expected" and .subPath == "expected" and .readOnly == true)) and
+    ($backup_pod.volumes | any(.name == "config-transfer" and .configMap ==
+      {"name": "deluge-config-transfer", "items": [{"key": "expected", "path": "expected"}]})) and
+    ($backup_pod.volumes | any(.name == "backup-config" and .persistentVolumeClaim ==
+      {"claimName": "deluge-config"})) and
+    ($backup_pod.containers[0].volumeMounts | any(.name == "active-config" and
+      .mountPath == "/config" and .subPath == "active" and .readOnly == true)) and
     ($pod.volumes | map(.persistentVolumeClaim // empty)) == [
       {"claimName": "deluge-config", "readOnly": true},
       {"claimName": "deluge-restore-scratch"}
@@ -289,8 +309,23 @@ kubectl kustomize clusters/homelab/apps/deluge |
     ($policy.policyTypes | sort) == ["Egress", "Ingress"] and
     ($policy | (has("egress") or has("ingress")) | not)
   ' >/dev/null
-yq -e '.persistence.config.existingClaim == "deluge-config-local"' \
-  clusters/homelab/apps/deluge/values.yaml >/dev/null
+yq -o=json clusters/homelab/apps/deluge/values.yaml |
+  jq -e '
+    .controllers.deluge.replicas == 0 and
+    .controllers.deluge.strategy == "Recreate" and
+    .controllers.deluge.initContainers["config-verified"].command ==
+      ["/bin/sh", "/validation/verify-qnap-config.sh"] and
+    .persistence.config.existingClaim == "deluge-config-nfs41" and
+    .persistence.config.advancedMounts.deluge["config-verified"] ==
+      [{"path": "/target", "readOnly": true}] and
+    .persistence.config.advancedMounts.deluge.app == [{"path": "/config", "subPath": "active"}] and
+    .persistence["config-transfer"].name == "deluge-config-transfer" and
+    .persistence["config-transfer"].advancedMounts.deluge == {
+      "config-verified": [{"path": "/run/deluge-transfer/expected", "subPath": "expected", "readOnly": true}]
+    } and
+    .persistence.downloads.existingClaim == "media-downloads" and
+    .persistence.downloads.advancedMounts.deluge.app == [{"path": "/downloads", "subPath": "downloads"}]
+  ' >/dev/null
 echo "::group::Paused BusyBox canary and staged isolation"
 busybox_canary=clusters/homelab/apps/image-updater-busybox-canary
 terragrunt --working-dir IaC/homelab/us-west-2/apps/image-updater-busybox-canary/argocd \

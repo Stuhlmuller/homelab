@@ -21,7 +21,29 @@ controllers:
         homelab.rst.io/wireguard-profile-ssm-version: "4"
         homelab.rst.io/catalog-recovery-script-revision: "reject-parent-paths-v1"
     strategy: Recreate
+    # Release separately after offline transfer and independent writer fencing.
+    replicas: 0
     initContainers:
+      config-verified:
+        image:
+          repository: harbor.stinkyboi.com/proxy-dockerhub/library/busybox
+          tag: 1.38.0@sha256:fd7dc98638c8e305f4dc34e979f1c0fdfdcaeb0fbf8fcff77ae834b6da3d7e6e
+        command: [/bin/sh, /validation/verify-qnap-config.sh]
+        resources:
+          requests:
+            cpu: 10m
+            memory: 16Mi
+          limits:
+            cpu: 100m
+            memory: 32Mi
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 65534
+          runAsGroup: 65534
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: [ALL]
       download-dirs:
         image:
           repository: harbor.stinkyboi.com/proxy-dockerhub/library/busybox
@@ -144,6 +166,11 @@ controllers:
           - /bin/sh
           - -ec
           - |
+            if ! test "$(stat -c '%u:%g:%a' /config)" = "${PUID}:${PGID}:700"; then
+              echo "Deluge config must be private and owned by the QNAP guest" >&2
+              exit 1
+            fi
+
             validate_session_states() {
               timeout 15s python3 - "$@" <<'PY'
             import libtorrent as lt, sys
@@ -181,7 +208,8 @@ controllers:
             timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
 
             if ! [ -e "$state" ] && ! [ -e "$backup" ]; then
-              echo "No persisted session state found; allowing Deluge to initialize it"
+              echo "No persisted Deluge session found; holding startup" >&2
+              exit 1
             elif ! [ -s "$state" ] || ! validate_session_states "$state"; then
               test -s "$backup"
               validate_session_states "$backup"
@@ -203,13 +231,12 @@ controllers:
 
             python3 /scripts/recover-torrent-catalog.py
             normalize_web_daemon_host
-            chown "${PUID}:${PGID}" /config
             rm -f /etc/cont-init.d/30-config
             exec /init
         env:
           TZ: America/Los_Angeles
-          PUID: "1000"
-          PGID: "1000"
+          PUID: "65534"
+          PGID: "65534"
         resources:
           requests:
             cpu: 450m
@@ -289,8 +316,8 @@ controllers:
             cpu: 1
             memory: 64Mi
         securityContext:
-          runAsGroup: 1000
-          runAsUser: 1000
+          runAsGroup: 65534
+          runAsUser: 65534
       daemon-metrics:
         image:
           repository: harbor.stinkyboi.com/mirror/lscr.io/linuxserver/deluge
@@ -307,8 +334,8 @@ controllers:
             memory: 96Mi
         securityContext:
           allowPrivilegeEscalation: false
-          runAsGroup: 1000
-          runAsUser: 1000
+          runAsGroup: 65534
+          runAsUser: 65534
 service:
   app:
     controller: deluge
@@ -321,15 +348,43 @@ persistence:
   config:
     enabled: true
     type: persistentVolumeClaim
-    existingClaim: deluge-config-local
+    existingClaim: deluge-config-nfs41
     advancedMounts:
       deluge:
+        config-verified:
+          - path: /target
+            readOnly: true
         app:
           - path: /config
+            subPath: active
         port-config:
           - path: /config
+            subPath: active
         daemon-metrics:
           - path: /config
+            subPath: active
+            readOnly: true
+  config-validation:
+    enabled: true
+    type: configMap
+    name: deluge-config-validation
+    advancedMounts:
+      deluge:
+        config-verified:
+          - path: /validation
+            readOnly: true
+  config-transfer:
+    enabled: true
+    type: configMap
+    name: deluge-config-transfer
+    items:
+      - key: expected
+        path: expected
+    advancedMounts:
+      deluge:
+        config-verified:
+          - path: /run/deluge-transfer/expected
+            subPath: expected
             readOnly: true
   downloads:
     enabled: true

@@ -5,7 +5,7 @@ metadata:
   namespace: media
   annotations:
     argocd.argoproj.io/sync-wave: "1"
-    checkov.io/skip1: CKV_K8S_40=The backup must run as Deluge UID 1000 to read mode-600 config files without weakening their permissions.
+    checkov.io/skip1: CKV_K8S_40=The backup must run as Deluge QNAP guest UID 65534 to read mode-600 config files without weakening their permissions.
   labels:
     app.kubernetes.io/name: deluge-config-backup
     app.kubernetes.io/part-of: homelab-media
@@ -14,6 +14,7 @@ spec:
   schedule: "30 3 * * *"
   timeZone: America/Los_Angeles
   concurrencyPolicy: Forbid
+  suspend: true
   startingDeadlineSeconds: 3600
   successfulJobsHistoryLimit: 3
   failedJobsHistoryLimit: 3
@@ -33,13 +34,40 @@ spec:
             kubernetes.io/hostname: zimaboard-0
           restartPolicy: Never
           securityContext:
-            runAsGroup: 1000
+            runAsGroup: 65534
             runAsNonRoot: true
-            runAsUser: 1000
+            runAsUser: 65534
             seccompProfile:
               type: RuntimeDefault
           imagePullSecrets:
             - name: harbor-proxy-dockerhub-pull
+          initContainers:
+            - name: config-verified
+              image: harbor.stinkyboi.com/proxy-dockerhub/library/busybox:1.38.0@sha256:fd7dc98638c8e305f4dc34e979f1c0fdfdcaeb0fbf8fcff77ae834b6da3d7e6e
+              command: [/bin/sh, /validation/verify-qnap-config.sh]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 16Mi
+                limits:
+                  cpu: 100m
+                  memory: 32Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: [ALL]
+                readOnlyRootFilesystem: true
+              volumeMounts:
+                - name: active-config
+                  mountPath: /target
+                  readOnly: true
+                - name: config-validation
+                  mountPath: /validation
+                  readOnly: true
+                - name: config-transfer
+                  mountPath: /run/deluge-transfer/expected
+                  subPath: expected
+                  readOnly: true
           containers:
             - name: backup
               image: harbor.stinkyboi.com/proxy-dockerhub/library/busybox:1.38.0@sha256:fd7dc98638c8e305f4dc34e979f1c0fdfdcaeb0fbf8fcff77ae834b6da3d7e6e
@@ -54,7 +82,7 @@ spec:
                   complete="${backup_root}/${timestamp}.tar.gz"
                   mkdir -p "$backup_root"
 
-                  tar -czf "$partial" -C /config .
+                  tar -czf "$partial" --exclude=./.deluge-transfer -C /config .
                   tar -tzf "$partial" >/dev/null
                   mv "$partial" "$complete"
                   echo "completed backup ${timestamp}: ${complete}"
@@ -80,16 +108,26 @@ spec:
                     - ALL
                 readOnlyRootFilesystem: true
               volumeMounts:
-                - name: local-config
+                - name: active-config
                   mountPath: /config
+                  subPath: active
                   readOnly: true
                 - name: backup-config
                   mountPath: /backup
           volumes:
-            - name: local-config
+            - name: active-config
               persistentVolumeClaim:
-                claimName: deluge-config-local
+                claimName: deluge-config-nfs41
                 readOnly: true
+            - name: config-validation
+              configMap:
+                name: deluge-config-validation
+            - name: config-transfer
+              configMap:
+                name: deluge-config-transfer
+                items:
+                  - key: expected
+                    path: expected
             - name: backup-config
               persistentVolumeClaim:
                 claimName: deluge-config
