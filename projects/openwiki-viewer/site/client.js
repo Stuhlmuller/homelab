@@ -103,25 +103,22 @@ function buildLegend() {
  * All wiki-sourced text goes through escapeHtml; colors come from our palette.
  */
 function buildSidebar() {
-    const groups = graph.types
-        .map((t) => ({
-        t,
-        items: graph.nodes
-            .filter((n) => n.type === t)
-            .sort((a, b) => a.title.localeCompare(b.title)),
-    }))
-        .filter((g) => g.items.length);
+    const nodesByType = new Map(graph.types.map((type) => [type, []]));
+    for (const node of graph.nodes)
+        nodesByType.get(node.type)?.push(node);
+    const groups = [...nodesByType].filter(([, nodes]) => nodes.length);
     const head = `<div class="sb-head"><span class="sb-title">Pages</span>` +
         `<span class="sb-count">${graph.nodes.length}</span></div>`;
     const body = groups
-        .map((g) => {
-        const items = g.items
+        .map(([type, nodes]) => {
+        const items = nodes
+            .sort((a, b) => a.title.localeCompare(b.title))
             .map((n) => `<button class="nav-item" data-id="${escapeHtml(n.id)}">` +
-            `<span class="dot" style="background:${colorForType[g.t]}"></span>` +
+            `<span class="dot" style="background:${colorForType[type]}"></span>` +
             `<span class="nm" title="${escapeHtml(n.title)}">${escapeHtml(n.title)}</span></button>`)
             .join("");
         return (`<div class="sb-group"><div class="sb-group-head">` +
-            `<span class="swatch" style="background:${colorForType[g.t]}"></span>${escapeHtml(g.t)}</div>` +
+            `<span class="swatch" style="background:${colorForType[type]}"></span>${escapeHtml(type)}</div>` +
             items +
             `</div>`);
     })
