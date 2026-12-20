@@ -291,6 +291,28 @@ Argo servers and the application controller. Image Updater reads Harbor via
 and writes runtime parameters through the Kubernetes API. It needs no
 direct upstream registry or Git write access for these applications.
 
+Only the updater Pods join ambient through this chart change. Their
+[Istio policies](../../clusters/homelab/apps/argocd-image-updater/controller-access.yaml)
+require strict mTLS and deny inbound calls. Cilium allows the rewritten
+kubelet probe, DNS, the Kubernetes API and HBONE to Traefik on TCP 15008.
+[Traefik](../../clusters/homelab/apps/traefik/authorizationpolicy.yaml)
+accepts the updater principal only on 8443. CoreDNS resolves Harbor to
+the private Service. This shared HTTPS listener also serves other names.
+Neither the port rule nor the service identity filters HTTP hosts or paths.
+
+Before merging, pause automatic sync on Image Updater and Traefik. Confirm
+self-management has no other applicable changes and the bootstrap ConfigMap
+still has `Prune=false`. Let self-management install the updater's Cilium
+rule. Registry reads may pause. Selectively sync Traefik's authorization
+and updater ingress, both updater Istio policies, then its Deployment.
+Keep pruning off. Check the rollout, kubelet probe, ambient enrollment,
+Cilium directions and ports, an authenticated Traefik connection, and a
+successful scheduled Harbor lookup. Check the existing canary override.
+Restore automatic sync only at the expected revision with no pending changes.
+For rollback, hold both apps, revert the batch through protected delivery,
+restore the previous updater template and TCP 8443 grants, then remove
+only unused mesh policies. Recheck Harbor reads and write-back.
+
 The Argo CD chart runs a short-lived Redis secret initializer before install
 and upgrade. Its dedicated Job identity can reach the Kubernetes API on TCP
 6443. Verify the exact policy before bootstrap recovery or upgrade when

@@ -34,11 +34,8 @@ metadata:
   name: agentbox-local-path-provisioner
   namespace: agentbox-storage
 spec:
-  # Close controller and helper labels; only the controller receives Cilium API egress.
-  podSelector:
-    matchLabels:
-      app.kubernetes.io/name: local-path-provisioner
-      app.kubernetes.io/instance: agentbox-local-path-provisioner
+  # Cover every Pod, including helpers without chart labels.
+  podSelector: {}
   policyTypes: [Ingress, Egress]
   ingress: []
   egress: []

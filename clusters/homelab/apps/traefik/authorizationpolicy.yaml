@@ -9,7 +9,13 @@ spec:
       app.kubernetes.io/name: traefik
   action: ALLOW
   rules:
-    # Cilium limits non-mesh ingress. Authenticated clients use the registry listener.
+    # Image Updater uses the private HTTPS listener via the Harbor DNS rewrite.
+    - from:
+        - source:
+            principals: ["cluster.local/ns/argocd/sa/argocd-image-updater"]
+      to:
+        - operation:
+            ports: ["8443"]
     - from:
         - source:
             notPrincipals: ["*"]

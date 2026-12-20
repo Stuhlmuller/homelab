@@ -17,5 +17,5 @@ spec:
             app.kubernetes.io/instance: argocd-image-updater
       toPorts:
         - ports:
-            - port: "8443"
+            - port: "15008"
               protocol: TCP

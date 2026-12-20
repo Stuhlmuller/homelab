@@ -1320,10 +1320,20 @@ class PeerTests(unittest.TestCase):
                                     {"toEndpoints": [peer(redis)], "toPorts": ports(6379)}]},
             redis: {"ingress": [{"fromEndpoints": [peer(controller), repo, peer("argocd-server")],
                                  "toPorts": ports(6379)}]},
-            updater: {"ingress": [{"fromEntities": ["host"], "toPorts": ports(8081)}],
+            updater: {"ingress": [{"fromCIDR": ["169.254.7.127/32"], "toPorts": ports(8081)}],
                       "egress": [dns, api, {"toEndpoints": [peer("traefik", "traefik")],
-                                           "toPorts": ports(8443)}]},
+                                           "toPorts": ports(15008)}]},
         }
+        self.assertEqual(documents(APPS / updater / "values.yaml")[0]["podLabels"],
+                         {"istio.io/dataplane-mode": "ambient"})
+        self.assertIn("controller-access.yaml", documents(APPS / updater / "kustomization.yaml")[0]["resources"])
+        selector = {"selector": {"matchLabels": {
+            "app.kubernetes.io/name": updater, "app.kubernetes.io/instance": updater}}}
+        access = documents(APPS / updater / "controller-access.yaml")
+        self.assertEqual([(item["kind"], item["metadata"]["namespace"], item["spec"]) for item in access], [
+            ("PeerAuthentication", "argocd", {**selector, "mtls": {"mode": "STRICT"}}),
+            ("AuthorizationPolicy", "argocd", {**selector, "action": "DENY", "rules": [{}]}),
+        ])
         enrollment = documents(APPS / "argocd-image-updater/canary-enrollment.yaml")
         canary, = [o for o in enrollment if o["kind"] == "ApplicationSet"]
         self.assertEqual([set(item) for item in canary["spec"]["generators"]], [{"list"}])
@@ -2297,6 +2307,8 @@ class PeerTests(unittest.TestCase):
         self.assertEqual(project["spec"]["clusterResourceWhitelist"], [])
         self.assertEqual(project["spec"]["namespaceResourceWhitelist"], [
             {"group": "cilium.io", "kind": "CiliumNetworkPolicy"},
+            {"group": "security.istio.io", "kind": "PeerAuthentication"},
+            {"group": "security.istio.io", "kind": "AuthorizationPolicy"},
         ])
 
         pilot = documents(ROOT / "clusters/homelab/argocd/self-management/"
@@ -2322,15 +2334,25 @@ class PeerTests(unittest.TestCase):
         labels = {"app.kubernetes.io/name": "local-path-provisioner",
                   "app.kubernetes.io/instance": "agentbox-local-path-provisioner"}
         self.assertEqual(network["spec"], {
-            "podSelector": {"matchLabels": labels}, "policyTypes": ["Ingress", "Egress"],
+            "podSelector": {}, "policyTypes": ["Ingress", "Egress"],
             "ingress": [], "egress": [],
         })
+        storage, = [item for item in foundation_resources if item["kind"] == "Namespace"
+                    and item["metadata"]["name"] == "agentbox-storage"]
+        self.assertEqual(storage["metadata"]["labels"]["istio.io/dataplane-mode"], "ambient")
 
         cilium_path = ROOT / "clusters/homelab/apps/agentbox-storage-cilium"
         cilium_render = subprocess.check_output(["kubectl", "kustomize", str(cilium_path)])
-        cilium, = json.loads(subprocess.check_output(
+        rendered_policies = json.loads(subprocess.check_output(
             ["yq", "ea", "-o=json", "[.]", "-"], input=cilium_render))
-        self.assertEqual(cilium["kind"], "CiliumNetworkPolicy")
+        self.assertCountEqual([obj["kind"] for obj in rendered_policies],
+                              ["CiliumNetworkPolicy", "PeerAuthentication", "AuthorizationPolicy"])
+        for obj in rendered_policies:
+            self.assertEqual(obj["metadata"]["namespace"], "agentbox-storage")
+        policies = {obj["kind"]: obj for obj in rendered_policies}
+        self.assertEqual(policies["PeerAuthentication"]["spec"], {"mtls": {"mode": "STRICT"}})
+        self.assertEqual(policies["AuthorizationPolicy"]["spec"], {"action": "DENY", "rules": [{}]})
+        cilium = policies["CiliumNetworkPolicy"]
         self.assertEqual(cilium["metadata"]["namespace"], "agentbox-storage")
         self.assertEqual(cilium["spec"], {
             "endpointSelector": {"matchLabels": {

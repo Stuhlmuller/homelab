@@ -464,16 +464,23 @@ run in the dedicated privileged `cordium-storage` namespace so the broader
 `storage` namespace can keep baseline Pod Security enforcement.
 
 The [AgentBox foundation](../../clusters/homelab/apps/agentbox-foundation/storage-policy.yaml)
-owns the tokenless helper account and a closed NetworkPolicy for controller
-and helper Pods. Its manual child uses a [dedicated AppProject](../../clusters/homelab/argocd/self-management/agentbox-storage-policy-appproject.yaml)
-limited to CiliumNetworkPolicy in `agentbox-storage`. The pilot project
-retains its existing permissions. Sync the child Application object first,
-then its [API allow rule](../../clusters/homelab/apps/agentbox-storage-cilium/ciliumnetworkpolicy.yaml),
-the helper account, and the baseline. Sync the [provisioner](../../clusters/homelab/apps/agentbox-foundation/local-path-application.yaml)
-separately. Confirm its final helper flag and API watch on TCP 6443. Check
-that helpers have no API grant. Keep the pilot workloads and claims untouched.
-On rollback, revert through Git and restore controller connectivity before
-removing the API grant. Preserve both claims and their retention settings.
+owns the tokenless helper account and denies both directions for every Pod
+in `agentbox-storage`. Its manual child uses a [dedicated AppProject](../../clusters/homelab/argocd/self-management/agentbox-storage-policy-appproject.yaml)
+limited to CiliumNetworkPolicy, PeerAuthentication and AuthorizationPolicy
+in that namespace. Pilot permissions and manual sync settings stay unchanged.
+
+Wait for the project change. Verify the child Application object and its
+[API allow rule](../../clusters/homelab/apps/agentbox-storage-cilium/ciliumnetworkpolicy.yaml)
+first. Confirm the helper account, both retained claim bindings and no
+active helpers. Selectively sync the [strict mTLS and inbound denial](../../clusters/homelab/apps/agentbox-storage-cilium/controller-access.yaml),
+the NetworkPolicy, then the storage Namespace label. Never sync the entire
+foundation to roll out storage. Keep pilots inactive and pruning off.
+Check the [provisioner](../../clusters/homelab/apps/agentbox-foundation/local-path-application.yaml)
+keeps its Pod UID, helper flag and API watch on TCP 6443, with both
+directions enforced and ambient redirection enabled. Helpers have no API grant.
+On rollback, restore the previous namespace label through Git before retiring
+the new Istio rules and narrowing the baseline. Keep the Cilium API grant,
+claims and retention settings intact.
 
 The Cordium v0.12.7 supervisor places the rootless Podman graphroot
 under `/octelium/podman`. Talos confirmed that the older QNAP-backed Workspace

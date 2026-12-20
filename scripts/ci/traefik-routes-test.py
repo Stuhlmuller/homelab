@@ -420,6 +420,9 @@ class RouteTests(unittest.TestCase):
         policy = read_yaml("clusters/homelab/apps/traefik/authorizationpolicy.yaml")["spec"]
         self.assertEqual(policy["action"], "ALLOW")
         self.assertEqual(policy["rules"], [
+            {"from": [{"source": {"principals": [
+                "cluster.local/ns/argocd/sa/argocd-image-updater"]}}],
+             "to": [{"operation": {"ports": ["8443"]}}]},
             {"from": [{"source": {"notPrincipals": ["*"]}}],
              "to": [{"operation": {"ports": ["8000", "8080", "8443"]}}]},
             {"from": [{"source": {"notPrincipals": ["*"],
@@ -448,8 +451,10 @@ class RouteTests(unittest.TestCase):
         connector = "cluster.local/ns/octelium-client/sa/octelium-client"
         renovate = "cluster.local/ns/automation/sa/renovate"
         signer = "cluster.local/ns/harbor/sa/harbor-image-signer"
-        self.assertEqual(authenticated, {(renovate, "9443"), (signer, "9443")})
+        updater = "cluster.local/ns/argocd/sa/argocd-image-updater"
+        self.assertEqual(authenticated, {(renovate, "9443"), (signer, "9443"), (updater, "8443")})
         for identity, port in (
+            (updater, "9443"), (updater, "8080"), ("cluster.local/ns/argocd/sa/default", "8443"),
             ("cluster.local/ns/octelium-client/sa/default", "8443"),
             ("cluster.local/ns/default/sa/octelium-client", "8443"),
             (connector, "8000"), (connector, "8080"), (connector, "8443"), (connector, "9443"),
@@ -601,7 +606,7 @@ class RouteTests(unittest.TestCase):
             ],
         })
 
-    def assert_private_https_peer(self, peer, instance):
+    def assert_private_https_peer(self, peer, instance, port):
         app = "clusters/homelab/apps/traefik"
         self.assertIn(f"{peer}-ingress.yaml",
                       read_yaml(f"{app}/kustomization.yaml")["resources"])
@@ -621,15 +626,15 @@ class RouteTests(unittest.TestCase):
                     "app.kubernetes.io/name": f"argocd-{peer}",
                     "app.kubernetes.io/instance": instance,
                 }}],
-                "toPorts": [{"ports": [{"port": "8443", "protocol": "TCP"}]}],
+                "toPorts": [{"ports": [{"port": port, "protocol": "TCP"}]}],
             }],
         })
 
-    def test_image_updater_reaches_only_private_https_on_traefik(self):
-        self.assert_private_https_peer("image-updater", "argocd-image-updater")
+    def test_image_updater_reaches_only_private_https_over_hbone(self):
+        self.assert_private_https_peer("image-updater", "argocd-image-updater", "15008")
 
     def test_repo_server_reaches_only_private_https_on_traefik(self):
-        self.assert_private_https_peer("repo-server", "argocd")
+        self.assert_private_https_peer("repo-server", "argocd", "8443")
 
     def test_renovate_uses_only_the_registry_listener_and_its_own_identity(self):
         registry = read_yaml("clusters/homelab/apps/traefik/values.yaml")["service"]["registry"]
