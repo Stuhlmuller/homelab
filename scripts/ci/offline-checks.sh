@@ -1263,7 +1263,6 @@ expected_credentialed_job_inventory="$({
     '.github/workflows/openclaw-enterprise-images.yml:publish' \
     '.github/workflows/validate.yml:build-operator' \
     '.github/workflows/release.yml:release' \
-    '.github/workflows/terragrunt-apply.yml:static-policy' \
     '.github/workflows/terragrunt-apply.yml:terragrunt-apply' \
     '.github/workflows/terragrunt-plan.yml:plan-scope' \
     '.github/workflows/terragrunt-plan.yml:terragrunt-gate' \
@@ -1348,7 +1347,7 @@ done <<'EOF'
 .github/workflows/openclaw-enterprise-images.yml ac43b268c95ae175e3972a5cd9947e1275a392c7f3bfd371f7de1b5d50a39e6c
 .github/workflows/n8n-paired-checkpoint.yml 94055648ccbd4d97b0171123c2506774cbb8c6101569015b81f64a17d4051aba
 .github/workflows/release.yml 329627fc53a323b35f93b55f9fc1935d36ac1db324ba9d675cf3d2ac82c3657e
-.github/workflows/terragrunt-apply.yml 631df88bf32dff69eb4171f529ab35892d04fdf02cfa4a495705787395168869
+.github/workflows/terragrunt-apply.yml 08de93c5cee65c22adff4cb6250ff576162b8797dddf78b687e7b4c8d220e700
 .github/workflows/terragrunt-plan.yml 44b0b99e8bb2f34a712fe7b046de1d704ca3ca0b577168340588d15ebfb993f2
 .github/workflows/validate.yml e7035cf9bb9bf1ef3cdd3ecb9c0f9bfa735d36d2e03a1ff680eb0446e172813e
 EOF
@@ -1436,15 +1435,6 @@ yq -o=json '.' .github/workflows/affine-paired-checkpoint.yml |
       "uses": "./.github/workflows/deployment-checks.yml",
       "permissions": {"contents": "read"},
       "with": {"expected_sha": "${{ inputs.expected_sha }}"}
-    }
-  ' >/dev/null
-yq -o=json '.' .github/workflows/terragrunt-apply.yml |
-  jq -e --arg eligible "\${{ inputs.argocd_app != '' && !inputs.retire_argocd_app && !inputs.existing_argocd_only && !inputs.repair_argocd_app_state && !inputs.application_backup_storage }}" '
-    .on.workflow_dispatch.inputs.expected_sha.required == true and
-    .jobs["static-policy"] == {
-      "uses": "./.github/workflows/deployment-checks.yml",
-      "permissions": {"actions": "read", "contents": "read"},
-      "with": {"expected_sha": "${{ inputs.expected_sha }}", "reuse_main_offline": $eligible}
     }
   ' >/dev/null
 yq -o=json '.' .github/workflows/harbor-native-chainguard-receipt.yml |
@@ -1559,7 +1549,8 @@ yq -o=json '.' .github/workflows/terragrunt-apply.yml |
     [.jobs["terragrunt-apply"].steps[] | select(.name == "Run Live Terragrunt Apply")] as $live_apply |
     (.concurrency == null) and
     (.on | keys) == ["workflow_dispatch"] and
-    (.jobs | keys) == ["static-policy", "terragrunt-apply"] and
+    (.jobs | keys) == ["terragrunt-apply"] and
+    .on.workflow_dispatch.inputs.expected_sha.required == true and
     (."run-name" | contains("inputs.existing_argocd_only && format(\u0027Existing Argo CD @ {0}\u0027, github.sha) || inputs.argocd_app == \u0027\u0027 && format(\u0027Full apply @ {0}\u0027, github.sha)") and
       contains("Targeted {0} @ {1}") and contains("Backup storage @ {0}") and contains("Retire {0} @ {1}")) and
     .on.workflow_dispatch.inputs.retire_argocd_app == {
@@ -1585,7 +1576,6 @@ yq -o=json '.' .github/workflows/terragrunt-apply.yml |
       "default": false,
       "type": "boolean"
     } and
-    .jobs["terragrunt-apply"].needs == ["static-policy"] and
     .jobs["terragrunt-apply"].environment == {"name": "homelab-production"} and
     ($live_apply | length) == 1 and
     ([.jobs["terragrunt-apply"].steps[] | select(.name == "Configure Kubernetes Credentials").env] ==
@@ -1619,7 +1609,8 @@ yq -o=json '.' .github/workflows/terragrunt-apply.yml |
     } and
     .jobs["terragrunt-apply"].steps[1] == {
       "name": "Verify Current Main Commit",
-      "run": "bash scripts/ci/terragrunt-current-main.sh"
+      "env": {"EXPECTED_SHA": "${{ inputs.expected_sha }}"},
+      "run": "test \"$GITHUB_SHA\" = \"$EXPECTED_SHA\"\nbash scripts/ci/terragrunt-current-main.sh\n"
     } and
     ([.jobs["terragrunt-apply"].steps | to_entries[] |
       select(.value | tostring | contains("secrets.")) | .key] | min) > 1 and
