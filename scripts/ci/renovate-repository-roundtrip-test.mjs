@@ -521,3 +521,37 @@ test('only setup-ci groups mise updates for the shared tool lock', async () => f
     assert.equal((await policy({ ...input, manager: 'github-actions' })).groupName, undefined);
   }
 }));
+
+test('all build base images resolve in Harbor without rewriting their source names', async () => fixture(async () => {
+  const { getRegistryRepository } = await moduleAt('modules/datasource/docker/common.js');
+  const manager = 'dockerfile';
+  let count = 0;
+  for await (const packageFile of fs.glob('builds/**/*Dockerfile*')) {
+    const content = await fs.readFile(packageFile, 'utf8');
+    const extracted = await extractPackageFile(manager, content, packageFile, {});
+    for (const [depIndex, dep] of extracted.deps.entries()) {
+      if (dep.datasource !== 'docker') continue;
+      const input = { ...dep, manager, packageFile };
+      const resolved = await policy(input);
+      assert.equal(resolved.enabled, true, packageFile);
+      assert.equal(resolved.depName, dep.depName);
+      assert.equal(resolved.pinDigests, true);
+      const route = getRegistryRepository(resolved.packageName, 'https://index.docker.io');
+      const source = dep.depName;
+      const ghcr = source.startsWith('ghcr.io/');
+      const expected = ghcr ? source.replace('ghcr.io/', 'proxy-ghcr/')
+        : source.startsWith('cgr.dev/') ? 'mirror/' + source
+          : 'proxy-dockerhub/' + (source.includes('/') ? source.replace(/^docker[.]io\//, '') : 'library/' + source);
+      assert.equal(route.registryHost, 'https://harbor.stinkyboi.com' + (ghcr ? ':5443' : ''), packageFile);
+      assert.equal(route.dockerRepository, expected, packageFile);
+      const unrelated = await policy({ ...input, packageFile: 'builds/other/Dockerfile' });
+      assert.equal(unrelated.packageName, dep.packageName);
+      const newDigest = 'sha256:' + 'd'.repeat(64);
+      const updated = await doAutoReplace({ ...extracted, ...resolved, depIndex,
+        newValue: dep.currentValue, newDigest }, content, false);
+      assert.equal(updated, content.replace(dep.currentDigest, newDigest), packageFile);
+      count++;
+    }
+  }
+  assert.equal(count, 9);
+}));

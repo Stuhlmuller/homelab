@@ -153,6 +153,17 @@ together through a protected PR. Leave the update owner unchanged.
 
 ## Verify Harbor lookups
 
+Check Dockerfile lookups with an empty cache. The Python, Go, Node and
+Harbor Core base images use the Docker Hub proxy. The Chainguard Go and
+static inputs use the existing Harbor mirror. Verify mirror freshness
+against the reviewed catalog separately. Lookup overrides are scoped to
+the original source name and file. They leave the build input names intact.
+
+Check the scheduled homelab repository result and the proxy tag and
+manifest responses. A successful Job can still skip a repository after a
+host error. On regression revert the affected rules and assertions together.
+Keep public registry access blocked.
+
 The hourly runner reads the existing Docker Hub proxy robot from a
 [read-only mount](secrets-aws-ssm.md#renovate-harbor-readers). The
 [Docker client](https://github.com/renovatebot/renovate/blob/44.167.4/lib/modules/datasource/docker/common.ts)
