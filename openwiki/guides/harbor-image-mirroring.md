@@ -269,6 +269,12 @@ through an approved Harbor project and verify its source and destination
 digests before retrying. Leave the consumer unchanged if no approved
 project supports the source.
 
+The read-only planning job checks the publication source after checkout
+and again after validation. A superseded run fails before scheduling the
+serial batches. Each batch still checks the source before joining the tailnet
+and before requesting AWS credentials. Check the newest protected run for
+a complete receipt. A failed plan or a skipped batch cannot qualify a rollout.
+
 Authenticated OCI-index pulls retry classified transport and Harbor HTTP 5xx
 read failures up to five times, with 2/4/8/16-second delays. Other authenticated
 reads have at most three attempts. Before each retry, the
