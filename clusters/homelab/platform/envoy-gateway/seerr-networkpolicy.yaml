@@ -1,12 +1,12 @@
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: bazarr-tailnet
+  name: seerr-tailnet
   namespace: envoy-gateway-system
 spec:
   podSelector:
     matchLabels:
-      gateway.envoyproxy.io/owning-gateway-name: bazarr
+      gateway.envoyproxy.io/owning-gateway-name: seerr
       gateway.envoyproxy.io/owning-gateway-namespace: media
   policyTypes: [Ingress]
   ingress:
@@ -19,7 +19,7 @@ spec:
               tailscale.com/managed: "true"
               tailscale.com/parent-resource-type: svc
               tailscale.com/parent-resource-ns: envoy-gateway-system
-              tailscale.com/parent-resource: bazarr-tailnet
+              tailscale.com/parent-resource: seerr-tailnet
       ports:
         - protocol: TCP
           port: 10443

@@ -566,10 +566,10 @@ class PeerTests(unittest.TestCase):
                                          private_ports)]),
         }
         envoy_namespace = "envoy-gateway-system"
-        names["bazarr"] = (selector("proxies", proxy("svc", envoy_namespace, "bazarr-tailnet")), [{
+        names["seerr"] = (selector("proxies", proxy("svc", envoy_namespace, "seerr-tailnet")), [{
             "toEndpoints": [{"matchLabels": {
                 "k8s:io.kubernetes.pod.namespace": envoy_namespace,
-                "k8s:gateway.envoyproxy.io/owning-gateway-name": "bazarr",
+                "k8s:gateway.envoyproxy.io/owning-gateway-name": "seerr",
                 "k8s:gateway.envoyproxy.io/owning-gateway-namespace": "media",
             }}],
             "toPorts": ports((10443, "TCP")),

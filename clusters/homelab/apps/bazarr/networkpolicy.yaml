@@ -18,13 +18,6 @@ spec:
               app.kubernetes.io/name: traefik
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: envoy-gateway-system
-          podSelector:
-            matchLabels:
-              gateway.envoyproxy.io/owning-gateway-name: bazarr
-              gateway.envoyproxy.io/owning-gateway-namespace: media
-        - namespaceSelector:
-            matchLabels:
               kubernetes.io/metadata.name: octelium
         - podSelector:
             matchLabels:

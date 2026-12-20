@@ -15,6 +15,13 @@ spec:
           podSelector:
             matchLabels:
               app.kubernetes.io/name: traefik
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchLabels:
+              gateway.envoyproxy.io/owning-gateway-name: seerr
+              gateway.envoyproxy.io/owning-gateway-namespace: media
       ports:
         - {port: 5055, protocol: TCP}
 ---
