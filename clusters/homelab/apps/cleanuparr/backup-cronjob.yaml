@@ -39,9 +39,11 @@ spec:
             runAsUser: 1000
             seccompProfile:
               type: RuntimeDefault
+          imagePullSecrets:
+            - name: harbor-proxy-ghcr-pull
           containers:
             - name: backup
-              image: harbor.stinkyboi.com/mirror/ghcr.io/cleanuparr/cleanuparr:2.11.3@sha256:cdfeff21366be8a1018b90af9e98467f555ace2b738a5a50961546bdf673c1f5
+              image: harbor.stinkyboi.com/proxy-ghcr/cleanuparr/cleanuparr:2.11.3@sha256:cdfeff21366be8a1018b90af9e98467f555ace2b738a5a50961546bdf673c1f5
               command: [/usr/bin/python3, /bootstrap/bootstrap.py, backup]
               resources:
                 requests:

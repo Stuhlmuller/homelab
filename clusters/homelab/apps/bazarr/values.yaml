@@ -10,6 +10,9 @@ controllers:
       checkov.io/skip2: CKV_K8S_25=Only the config-directory init container receives CHOWN and FOWNER to prepare the retained local volume; the application drops all capabilities.
     strategy: Recreate
     pod:
+      imagePullSecrets:
+        - name: harbor-proxy-dockerhub-pull
+        - name: harbor-proxy-ghcr-pull
       automountServiceAccountToken: false
       nodeSelector:
         kubernetes.io/hostname: zimaboard-0
@@ -22,7 +25,7 @@ controllers:
     initContainers:
       prepare-config:
         image:
-          repository: harbor.stinkyboi.com/mirror/docker.io/library/busybox
+          repository: harbor.stinkyboi.com/proxy-dockerhub/library/busybox
           tag: 1.38.0@sha256:fd7dc98638c8e305f4dc34e979f1c0fdfdcaeb0fbf8fcff77ae834b6da3d7e6e
         command:
           - /bin/sh
@@ -46,7 +49,7 @@ controllers:
       configure:
         dependsOn: prepare-config
         image:
-          repository: harbor.stinkyboi.com/mirror/ghcr.io/linuxserver/bazarr
+          repository: harbor.stinkyboi.com/proxy-ghcr/linuxserver/bazarr
           tag: 1.6.2@sha256:fb0437897eaa7f96cf6ac42f795f8dcc208d34ec969eac5d366454e767304eb9
         command: [/lsiopy/bin/python3, /bootstrap/bootstrap.py, configure]
         securityContext:
@@ -67,7 +70,7 @@ controllers:
     containers:
       app:
         image:
-          repository: harbor.stinkyboi.com/mirror/ghcr.io/linuxserver/bazarr
+          repository: harbor.stinkyboi.com/proxy-ghcr/linuxserver/bazarr
           tag: 1.6.2@sha256:fb0437897eaa7f96cf6ac42f795f8dcc208d34ec969eac5d366454e767304eb9
         workingDir: /app/bazarr/bin
         command:
