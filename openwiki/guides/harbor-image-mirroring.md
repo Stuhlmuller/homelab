@@ -22,6 +22,10 @@ Source publication does not authorize key installation or cluster changes.
 
 ## Pull-through cache projects
 
+Keep completed initial backup and restore Jobs on their original image
+references. Kubernetes rejects changes to their Pod templates. Update
+recurring CronJobs separately to avoid repeating one-time operations.
+
 Grafana and Uptime Kuma use the Docker Hub reader. Prometheus uses Quay
 and the monitoring namespace’s existing `homepage-harbor-pull` GHCR reader
 for its webhook jobs. Keep that reader available when changing Homepage.
