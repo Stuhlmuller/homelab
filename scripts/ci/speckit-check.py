@@ -69,8 +69,11 @@ for language, executable, suffix in [
         (root / ".specify/feature.json").write_text('{"feature_directory": ""}')
         run("check-prerequisites", "--json", "--paths-only", expected=1)
         if language == "bash":
+            # Isolate the script-location fallback from any enclosing Spec Kit project.
+            # The CLI smoke cases above still exercise normal ancestor discovery.
             result = subprocess.run(
-                ["bash", "-c", 'source "$1"; format_speckit_command plan "$2"; get_repo_root',
+                ["bash", "-c", 'source "$1"; format_speckit_command plan "$2"; '
+                 'find_specify_root() { return 1; }; get_repo_root',
                  "smoke", str(root / ".specify/scripts/bash/common.sh"), str(root)],
                 cwd=root.parent, env=stale_environment, text=True, capture_output=True, check=True,
             )
