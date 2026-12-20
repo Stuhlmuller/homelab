@@ -4,6 +4,9 @@ resources: []
 configMapGenerator:
   - name: openwiki-site
     namespace: openwiki
+    options:
+      annotations:
+        argocd.argoproj.io/sync-options: ServerSideApply=true
     files:
       - site/index.html
       - site/client.js
