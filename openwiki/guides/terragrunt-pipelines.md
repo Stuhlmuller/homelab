@@ -72,7 +72,7 @@ workload set to cover shared changes. Check time and API load before adoption.
 - Gruntwork [after and error hooks](https://docs.gruntwork.io/2.0/docs/pipelines/guides/hooks/hook-types/) run in declaration
   order for their selected commands. After hooks normally require success.
   Error hooks match failure patterns. Keep credentials and timeouts narrow.
-  This replacement runs no custom hooks or wrapper scripts. A Terragrunt
+  Activation requires removal of custom hooks and wrapper scripts. A Terragrunt
   hook inherited from the root also counts.
 
 ## Drift and recovery
@@ -126,7 +126,8 @@ Keep the candidates inactive until a reviewed PR demonstrates all of these.
 
 Use Terragrunt's native multi-unit output. Each unit gets a binary
 `plan.out/<unit>/tfplan.tfplan` and a matching
-`plan-json/<unit>/tfplan.json` from OpenTofu `show -json`. Never regenerate
+`plan.out/<unit>/tfplan.json` from OpenTofu `show -json`. Both scanners
+derive each JSON path from its binary so missing reports fail. Never regenerate
 a plan between scanning and applying. Use fresh runner-private directories
 and fail on missing output. Only [Conftest](https://www.conftest.dev/) and
 [Checkov](https://www.checkov.io/7.Scan%20Examples/Terraform%20Plan%20Scanning.html)

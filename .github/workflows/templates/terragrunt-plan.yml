@@ -90,29 +90,31 @@ jobs:
           ARM_USE_MSI: 'false'
         run: |
           umask 077
-          mkdir "$RUNNER_TEMP/plan.out" "$RUNNER_TEMP/plan-json"
+          mkdir "$RUNNER_TEMP/plan.out"
           terragrunt --working-dir IaC/homelab/us-west-2 run --all --tf-path tofu \
             --filters-file "$GITHUB_WORKSPACE/.github/workflows/templates/plan.filters" \
             --non-interactive --parallelism 2 --out-dir "$RUNNER_TEMP/plan.out" \
-            --json-out-dir "$RUNNER_TEMP/plan-json" -- plan -lock-timeout=5m -no-color >/dev/null 2>&1
+            --json-out-dir "$RUNNER_TEMP/plan.out" -- plan -lock-timeout=5m -no-color >/dev/null 2>&1
 
       - name: Check saved plans with Conftest
         shell: bash
         run: |
           shopt -s globstar failglob
+          plans=("$RUNNER_TEMP"/plan.out/**/tfplan.tfplan)
           conftest test --namespace main,saved_plan --policy policy --policy .github/workflows/templates/plan-policy \
-            "$RUNNER_TEMP"/plan-json/**/tfplan.json >/dev/null 2>&1
+            "${plans[@]/%.tfplan/.json}" >/dev/null 2>&1
 
       - name: Check saved plans with Checkov
         shell: bash
         run: |
           shopt -s globstar failglob
-          checkov --framework terraform_plan --file "$RUNNER_TEMP"/plan-json/**/tfplan.json \
+          plans=("$RUNNER_TEMP"/plan.out/**/tfplan.tfplan)
+          checkov --framework terraform_plan --file "${plans[@]/%.tfplan/.json}" \
             --skip-download --compact --quiet >/dev/null 2>&1
 
       - name: Remove private plans
         if: always()
-        run: rm -rf -- "${RUNNER_TEMP:?}/plan-json" "${RUNNER_TEMP:?}/plan.out"
+        run: rm -rf -- "${RUNNER_TEMP:?}/plan.out"
 
   terragrunt-gate:
     name: Terragrunt Gate

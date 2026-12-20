@@ -21,10 +21,19 @@ test_require_plan if {
 	}
 }
 
+test_malformed_changes if {
+	every change in [{}, {"actions": []}, {"actions": ["unknown"]}] {
+		plan := object.union(example_plan, {"resource_changes": [{"address": "terraform_data.x", "type": "terraform_data", "change": change}]})
+		violations := deny with input as plan
+		"Expected a successful OpenTofu JSON plan" in violations
+	}
+}
+
 test_reject_destructive_changes if {
 	every actions in [["delete"], ["delete", "create"], ["create", "delete"], ["forget"]] {
-		plan := object.union(example_plan, {"resource_changes": [{"change": {"actions": actions}}]})
+		resource := {"address": "terraform_data.x", "type": "terraform_data", "change": {"actions": actions}}
+		plan := object.union(example_plan, {"resource_changes": [resource]})
 		violations := deny with input as plan
-		count(violations) > 0
+		violations == {"Destruction or replacement needs separate operator review"}
 	}
 }
