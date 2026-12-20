@@ -1,15 +1,15 @@
 """Exercise backup integrity and candidate-only repair without production data."""
 
-import importlib.util
 import argparse
 import copy
 import hashlib
+import importlib.util
 import json
-from pathlib import Path
 import subprocess
-import tempfile
 import tarfile
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 SPEC = importlib.util.spec_from_file_location(
@@ -22,12 +22,15 @@ CHECKER = None
 class ManifestTests(unittest.TestCase):
     def test_restored_writers_have_no_inspector(self):
         app = MODULE.ROOT / "clusters/homelab/apps/langfuse"
-        values = json.loads(subprocess.check_output(
-            ["yq", "-o=json", ".langfuse.langfuse", str(app / "values.yaml")], text=True))
+        query = (
+            '[select(fileIndex == 0) | .langfuse.langfuse] + '
+            '[select(fileIndex == 1 and .metadata.name == "langfuse-valkey" and .kind == "Deployment")]'
+        )
+        values, valkey = json.loads(subprocess.check_output(
+            ["yq", "eval-all", "-o=json", query, str(app / "values.yaml"), str(app / "datastores.yaml")],
+            text=True,
+        ))
         self.assertEqual([values["replicas"], values["web"]["replicas"], values["worker"]["replicas"]], [1, 1, 1])
-        valkey = json.loads(subprocess.check_output(
-            ["yq", "-o=json", 'select(.metadata.name == "langfuse-valkey" and .kind == "Deployment")',
-             str(app / "datastores.yaml")], text=True))
         self.assertEqual(valkey["spec"]["replicas"], 1)
         self.assertNotIn("valkey-inspection.yaml", (app / "kustomization.yaml").read_text())
 
@@ -97,8 +100,8 @@ class PromotionTests(unittest.TestCase):
             path.write_bytes(data)
         before = MODULE.fingerprint(self.root / 'source')
         after = MODULE.fingerprint(self.root / 'inspection/candidate')
-        self.report = dict(source_unchanged=True, backup_verified=True, candidate_valid=True,
-                           before=before, candidate=after, discarded_bytes=8)
+        self.report = {"source_unchanged": True, "backup_verified": True, "candidate_valid": True,
+                           "before": before, "candidate": after, "discarded_bytes": 8}
         (self.root / 'inspection/report.json').write_text(json.dumps(self.report))
         with tarfile.open(self.root / 'original.tar', 'w') as bundle:
             bundle.add(self.root / 'source', arcname='.')
@@ -218,9 +221,9 @@ class RecoveryTests(unittest.TestCase):
             result = self.checker(command, **kwargs)
             (self.source / "appendonlydir/tail.aof").write_bytes(b"changed")
             return result
-        with patch.object(MODULE.subprocess, "run", side_effect=changing_checker):
-            with self.assertRaisesRegex(ValueError, "changed"):
-                MODULE.prepare(self.source, self.destination, "checker")
+        with (patch.object(MODULE.subprocess, "run", side_effect=changing_checker),
+              self.assertRaisesRegex(ValueError, "changed")):
+            MODULE.prepare(self.source, self.destination, "checker")
         self.assertFalse((self.destination / "report.json").exists())
 
     def test_healthy_copy_is_not_repaired(self):
@@ -240,9 +243,9 @@ class RecoveryTests(unittest.TestCase):
             run.assert_not_called()
 
     def test_failed_checker_preserves_backup(self):
-        with patch.object(MODULE.subprocess, "run", return_value=subprocess.CompletedProcess([], 1)):
-            with self.assertRaisesRegex(ValueError, "repair failed"):
-                MODULE.prepare(self.source, self.destination, "checker")
+        with (patch.object(MODULE.subprocess, "run", return_value=subprocess.CompletedProcess([], 1)),
+              self.assertRaisesRegex(ValueError, "repair failed")):
+            MODULE.prepare(self.source, self.destination, "checker")
         self.assertEqual(MODULE.fingerprint(self.source), MODULE.fingerprint(self.destination / "original"))
 
     def test_rejects_nested_destination_symlinks_and_reuse(self):

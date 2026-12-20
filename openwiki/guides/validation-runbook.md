@@ -151,6 +151,10 @@ latest config archive completed successfully. Use the [config recovery
 procedure](storage-nfs.md#radarr-and-sonarr-configuration-recovery) for the claim
 names and restore checks.
 
+The local `scripts/ci/media-postgres-recovery-test.py` suite shares its
+read-only overlay renders across the source checks and PostgreSQL 14 restore
+fixture.
+
 Check the active database and scheduled backup:
 
 ```sh
