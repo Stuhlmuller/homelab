@@ -25,9 +25,9 @@ audience, and `tag:homelab-ci-apply`. The [pinned action](https://github.com/tai
 enables subnet routes during enrollment. Passing a second route flag breaks
 the join. Keep DNS off during enrollment, then immediately use `tailscale set`
 to disable subnet routes and enable tailnet DNS. Check the effective settings,
-absence of an exit node, Tailnet Lock status and assigned tag before loading
-cloud credentials. The workflow then assumes the existing AWS role and reads only the
-Harbor mirror pull credential from SSM. It does not receive the mirror publisher
+absence of an exit node, and assigned tag before loading cloud credentials.
+The workflow then assumes the existing AWS role and reads only the Harbor mirror
+pull credential from SSM. It does not receive the mirror publisher
 credential.
 
 The `apply` tag retains the existing broad ACL grants and Kubernetes

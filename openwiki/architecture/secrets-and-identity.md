@@ -238,7 +238,7 @@ device IDs are not owned by this module.
 Hosted Tailscale Action jobs use separate plan and production OIDC audiences,
 tags, and environment values of `TS_OIDC_CLIENT_ID`. The operator module
 declares their trust contract and retains the older plan, apply and Cordium
-auth-key resources. No current hosted workflow consumes the signed production
+auth-key resources. No current hosted workflow consumes the production
 `TAILSCALE_AUTH_KEY`. [Harbor Mirror](../guides/harbor-tailscale-production.md)
 uses the production GitHub OIDC identity and shared apply tag. The old plan and
 Cordium auth keys also have no current hosted workflow consumer.
@@ -264,7 +264,7 @@ devices and Service. Verify both paths with private owner-specific tests. The br
 Renovate policy stay [inactive](../../scripts/config/tailscale-policy-staged.json).
 The policy creates no Service and changes no current endpoint or
 Kubernetes authorization. Protected policy acceptance precedes separately
-reviewed enrollment, signing, authentication/denial checks and endpoint cutover.
+reviewed enrollment, authentication and denial checks, and endpoint cutover.
 Keep the old proxy online for rollback. Offline tests prove source boundaries,
 not live policy acceptance or availability.
 
@@ -304,14 +304,15 @@ recovery steps. The [migration plan](../exec-plans/active/renovate-in-cluster.md
 records the App permission exception, transfer evidence and writer cutover.
 
 The dormant [hosted Renovate relay](../runbooks/traefik-renovate-registry-candidate.md)
-proposes separate Tailnet Lock-signed enrollment for an ephemeral hosted
-runner and a persistent registry relay. The runner would receive its
+proposes separate enrollment for an ephemeral hosted runner and a persistent
+registry relay. The runner would receive its
 credential through the companion repository's main-only `renovate-production`
 environment and reach only the dedicated registry tag on TCP 443. The relay's
 Kubernetes Role grants `get`, `update`, and `patch` on a single pre-created
 state Secret. Only the Tailscale container mounts the projected token. A
-separate activation must provision the signed credentials and state Secret,
-bind the protected workflow, and verify the signed node survives a restart.
+separate activation must provision the enrollment credentials and state Secret,
+bind the protected workflow, and verify the relay keeps its device identity
+after a restart.
 
 The operator-owned External Secrets permissions boundary denies direct
 temporary-session requests using `aws:TokenIssueTime` only when

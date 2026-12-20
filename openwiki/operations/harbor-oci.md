@@ -712,7 +712,7 @@ Application. It prepares a private TCP 443 route from the dedicated hosted
 runner to the registry-only listener, with Harbor TLS, SNI, and the token
 realm preserved. The [offline fixture](../../scripts/ci/renovate-registry-relay-test.py)
 checks that the active overlay excludes it and verifies the route and its
-identity boundary. A separate activation must verify signed Tailnet Lock
+identity boundary. A separate activation must verify Tailscale
 enrollment, persistent relay state, the protected companion workflow, and a
 read-only OCI lookup plus access denials before using the route for hosted
 Renovate runs.

@@ -4,7 +4,7 @@
   "claims": [
     {
       "id": "claim_0f406983655244d4a8a09171533840a5",
-      "statement": "The Tailscale ingress foundation registers Traefik through Argo CD while the operator-only Tailscale unit owns full-policy adoption and three scoped CI auth keys with committed rotation generations; Tailnet Lock remains enabled and dormant federated identities stay protected until final migration retirement.",
+      "statement": "The Tailscale ingress foundation registers Traefik through Argo CD while the operator-only Tailscale unit owns full-policy adoption and three scoped CI auth keys with committed rotation generations. The module owns the hosted CI federated identities.",
       "evidence": [
         {
           "resource": "repo://IaC/homelab/us-west-2/apps/traefik/stack.hcl",

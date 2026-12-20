@@ -227,10 +227,8 @@ anonymous pulls of pinned images.
   access before OpenTofu runs. The plan job requires a successful Argo CD
   Application dry run and the expected admission denial for a live no-op
   patch. The apply job verifies its protected administration binding.
-  The tailnet currently has Tailnet Lock disabled. If enabled, the runner
-  must be signed before either job proceeds. Runners direct only the
-  homelab MagicDNS suffix to Tailscale's local resolver and keep the system
-  resolver for public endpoints.
+  Runners direct only the homelab MagicDNS suffix to Tailscale's local resolver
+  and keep the system resolver for public endpoints.
   Trusted pull requests only open this live access path when the diff includes
   the plan workflow, IaC, CI toolchain, OpenTofu/Terragrunt policy, or live-plan helper
   inputs. The protected AFFiNE, Langfuse PostgreSQL, and n8n checkpoint

@@ -317,8 +317,8 @@ preserve the broader named-host proposal from #1878 and the hosted Renovate
 relay from #2127, including their separate tests. Neither was present in the
 operator's live policy at review. Terragrunt reads only the operator policy.
 Do not concatenate the fragments into it. Enabling either requires a separate
-review of destinations, tests and effective access. The ingress canary signer
-and host approval checks must continue to reject the production policy.
+review of destinations, tests and effective access. The canary host approval
+checks must continue to reject the production policy.
 
 ### Prepared CI API Service policy
 
@@ -382,7 +382,7 @@ nix develop --command python3 -I scripts/ci/tailscale-access-check-test.py
 Offline assertions do not validate the live policy evaluator or prove Service
 availability. Protected policy validation must accept the staged rules before
 activation. Keep the old authenticated endpoint serving throughout Service
-enrollment, signing and authenticated plan/apply plus plan write-denial tests.
+enrollment, authenticated plan/apply, and plan write-denial tests.
 Endpoint cutover and operator relocation require separate delivery and
 continuity evidence. To abandon preparation, revert the new tag, exact
 auto-approver, grant and associated policy tests through the same protected

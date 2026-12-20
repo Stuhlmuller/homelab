@@ -7,8 +7,6 @@ tags: [homelab, operations]
 
 # codex-cloud-signer
 
-Tailnet Lock signing webhook and its container startup code.
-
 The [deployment](../../clusters/homelab/apps/codex-cloud-signer/kustomization.yaml) loads these files through the component.
 
 Run the repository fixture from the root in the development shell.

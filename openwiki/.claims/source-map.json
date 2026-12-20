@@ -40,7 +40,7 @@
     },
     {
       "id": "claim_8d503c93f9684f708a42cd045c5bdf97",
-      "statement": "Traefik's explicit routes and README own staged mesh ingress and fixed node-signing prerequisites. The Tailscale module owns tailnet DNS, settings, contacts, policy, federated identities, and CI keys through a separate Terragrunt OAuth client. CI publisher scripts own signed-key publication, interrupted-signature recovery, rotation and previous-authority retirement.",
+      "statement": "Traefik's explicit routes and README own staged mesh ingress. The Tailscale module owns tailnet DNS, settings, contacts, policy, federated identities, and CI keys through a separate Terragrunt OAuth client.",
       "evidence": [
         {
           "resource": "repo://IaC/terragrunt-catalog/modules/tailscale-access/README.md",
@@ -49,14 +49,6 @@
         {
           "resource": "repo://clusters/homelab/apps/traefik/README.md",
           "version": "repo-file-v1:sha256:9affbbac52377b534379b2f401c49905ae49a863770dda10c0e5b3181035b476"
-        },
-        {
-          "resource": "repo://scripts/tailscale-ci-configure.py",
-          "version": "repo-file-v1:sha256:6aae075c9340be705e461a40cc5d55e426eb76b00f3e8ef6963e906faba80f2d"
-        },
-        {
-          "resource": "repo://scripts/tailscale-ingress-sign.py",
-          "version": "repo-file-v1:sha256:12093cf7b4128b288f0c64610d36e1e556ad6a3ace9e3277df7805e3b3b18ff1"
         }
       ]
     },

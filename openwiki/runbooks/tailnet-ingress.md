@@ -657,8 +657,9 @@ a newer ID and timestamp than the private receipt. Policy Bot verifies HMAC in
 the application. Keep the existing signing secret and delivery settings.
 
 The [CI access runbook](../guides/ci-cd.md#kubernetes-ci-access) covers
-current OIDC enrollment and Kubernetes verification. The public Harbor
-mirror retains its separate signed production enrollment key.
+current OIDC enrollment and Kubernetes verification. The
+[Harbor mirror](../guides/harbor-tailscale-production.md) uses the production
+GitHub OIDC identity.
 
 The [inactive CI API proxy chart](tailscale-ci-api-proxy.md)
 prepares native `homelab-ci-api` ProxyGroup/ProxyClass resources without changing

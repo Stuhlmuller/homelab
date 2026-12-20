@@ -36,7 +36,7 @@
     },
     {
       "id": "claim_64b340417b304cf9b5cbd148af9dc5dc",
-      "statement": "The tailnet DNS cutover deploys and signs a separate resolver for 29 current approved names, then the owner sets its observed IP as the restricted stinkyboi.com nameserver. Public app records remain until normal clients and migration application paths pass; the guarded helper retires public A/AAAA/CNAME for only the fixed 26 non-apex migration names.",
+      "statement": "The tailnet DNS cutover deploys a separate resolver for 29 current approved names, then the owner sets its observed IP as the restricted stinkyboi.com nameserver. Public app records remain until normal clients and migration application paths pass; the guarded helper retires public A/AAAA/CNAME for only the fixed 26 non-apex migration names.",
       "evidence": [
         {
           "resource": "repo://openwiki/runbooks/traefik-cutover.md#L15-L45",

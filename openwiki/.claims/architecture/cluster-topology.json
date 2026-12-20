@@ -110,7 +110,7 @@
     },
     {
       "id": "claim_0810ce2688044653901326282a9dc0cf",
-      "statement": "The tailnet-dns Tailscale LoadBalancer has its own homelab-dns identity and UDP/TCP 53 endpoint; the owner sets its observed, signed tailnet IP as restricted stinkyboi.com DNS only after direct checks, with public address retirement later.",
+      "statement": "The tailnet-dns Tailscale LoadBalancer has its own homelab-dns identity and UDP/TCP 53 endpoint; the owner sets its observed tailnet IP as restricted stinkyboi.com DNS only after direct checks, with public address retirement later.",
       "evidence": [
         {
           "resource": "repo://clusters/homelab/platform/tailnet-dns/README.md#L31-L79",

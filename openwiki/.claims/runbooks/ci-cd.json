@@ -391,40 +391,8 @@
       ]
     },
     {
-      "id": "claim_5c4d2459e96748438602af55f00ba68b",
-      "statement": "The production-only signer defaults to read-only preview, restricts signing to existing apply generation 2 with exact expiry, approved actor, Mac and pinned CLI, and requires clean signed current main. Source publication does not authorize signing, installation or dispatch.",
-      "evidence": [
-        {
-          "resource": "repo://scripts/harbor-tailscale-production-sign.py#L196-L210",
-          "version": "repo-lines-v1:sha256:63cb7752b41411094bb4df85d91b5d2b36928082f6aa771dd01f1a50d19741f0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU3MjEyYTlmMjQwNTg1MmFmYjBkYjE0ZmNhYmZiMWViMGJkNGYxMGEyMGYyMThiOTZkOTM1MTQ3M2ZmNTY2YzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhMWU3ZTU5MWNmMWM3YzY5YWVlNmYxMzFmZmNkOTM3ODAzMzBmYWEzYzIyZmUyNTA1OGVlMGI0OWUyNTNlYTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVhNTA2ODY5OGE2ODQ5NDEzOTAxYjUxMzBhM2Y5NWVmMDI2NzljMGZhY2UwZTZkOGVlZDczZmQwZTA3ZGE5MzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBiYzRhMzBiNGE0YWMzOWUxMzczMTNmNGJmMjE5MDYzYzNhYWY4MjhkMTRkODE0MjAxM2I1YWIwYTBjYzdlZTYifQ"
-        },
-        {
-          "resource": "repo://scripts/harbor-tailscale-production-sign.py#L93-L108",
-          "version": "repo-lines-v1:sha256:62182119d90e6bdfc48e14c60ce3151371b3a9515523e3523763e91ee0c6f238:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzMTIxMWJhZTQxYzMxZWEzZTc1YWFkODE1YjE1M2ViYjFhZjI4MTBkOWU5YjUzMjJhMTFhNWI3NTFlMjI2NjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyNmRmNzc0YTM1ZWEwNjk4MzhiYWI0MWM5MDM1YTQzNTRkOWY4ZmNlYWY4MmY5YmZjZGI0YWJkZDhmNDVhMjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFjMTJmNGY2ZmJjM2FhZGQ0Mzk0Yjg3NTQ2ZTMxYmRlNWE3ODgxNzcwNjg5YTFhMTcyNWNlOTRkMDgwZDNkNzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE1MDg1OTg2ODExMmE2NTUyMDk5MDgyYzJhZTA4NTFlYjhmOTRlN2JlZjMyMTE2NGJlYmY4YjY2NThkYWM2MmYifQ"
-        },
-        {
-          "resource": "repo://specs/006-harbor-production-key-recovery/tasks.md",
-          "version": "repo-file-v1:sha256:34fd692c87586b655ffe24499d27c074202f6a8e6ff9d990a9a8cea2085ac98c"
-        }
-      ]
-    },
-    {
-      "id": "claim_83921a4042aa4fbe9856cac710edb4be",
-      "statement": "The signer persists private intent and exclusive capture before one stdin-only signing call. Existing intent/capture blocks execution; recovery never signs and requires matching provider, Mac, trust metadata/votes and cache before appending one apply record while preserving old records. Partial output stops without blind retry.",
-      "evidence": [
-        {
-          "resource": "repo://scripts/ci/harbor-tailscale-production-sign-test.py",
-          "version": "repo-file-v1:sha256:7f4d931a3f81fc121fa032cf94a52bd234d7487cab17864d3511199b7569ee07"
-        },
-        {
-          "resource": "repo://scripts/harbor-tailscale-production-sign.py#L138-L252",
-          "version": "repo-lines-v1:sha256:4c1777e2245977d568ae885475636f0a7ce2874c4d27d42a8dce61f3a7f0b3be:eyJzZWxlY3RlZExpbmVDb3VudCI6MTE1LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI3OGEwZTM5MGZkMzA3MWU0ZDM0MTljZjlkY2FjMGU3ODk0MDBiNDg1MWNmZmZjYzcwNTZlZDY0YjZiODA4OTQ1IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI1NjMyZjE2ZTU1NzcwM2FkNzRmOWFhMWE4YmQyYWY1Y2IyMzcyYmRlMzVhMjJlNGMzMDA4YWUwNGExMjFkNGVjIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI4OWRmNTE2NjU0NTk5NzRjMTBkMjFhMTQxZDcyMzczMjJlZjJiNTBhNjdkZDViMDE5YzkwNDMwMWJmYWE3MzRjIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiIxMDBjMTMwODJmYTY2MTY3YTQ0ODdhNGQyOWE1Y2I2OGE3YWQ1MGI1NDc1MjdkNzMwMDBlMmEzMTQ5YzUyZjUzIn0"
-        }
-      ]
-    },
-    {
       "id": "claim_f5888834b5a442c794099c24d299729c",
-      "statement": "The existing apply tag has cluster-admin and ingress/operator TCP443 access. Signing creates a persistent delegated authority; key expiry or secret deletion does not establish revocation. Secret installation, publication and runtime acceptance remain separate gates.",
+      "statement": "The existing apply tag has cluster-admin and ingress/operator TCP443 access.",
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/tailscale/ci-rbac.yaml",
@@ -433,14 +401,6 @@
         {
           "resource": "repo://scripts/config/tailscale-policy.json",
           "version": "repo-file-v1:sha256:69876995e4050ee76195f1a36bfd3f4684f162091a16c1e5e72b49b67d32e1fa"
-        },
-        {
-          "resource": "repo://specs/006-harbor-production-key-recovery/research.md",
-          "version": "repo-file-v1:sha256:88322a1d43ee77afcfbb97377faa373e8cc9805b2671e82f63deb6f7f492bbed"
-        },
-        {
-          "resource": "repo://specs/006-harbor-production-key-recovery/spec.md",
-          "version": "repo-file-v1:sha256:545ff6e88824acc28302c71f2b837630ae61a565867e208c84d1b918c07cb96c"
         }
       ]
     }

@@ -12,7 +12,6 @@
   passed using the pinned image with local Podman. Receipt is private mode 0600;
   containers were removed and the VM stopped. Production storage was untouched.
   This is isolated replacement evidence, not a production restart receipt.
-- Tailnet Lock remains disabled; identity acceptance requires no signing.
 - Source changes only global resolvers to observed `100.79.255.15`, enables
   local override and exit-node use, and preserves MagicDNS/search paths/split DNS.
 - Merge does not apply the administrator-owned unit. T038 requires a fresh

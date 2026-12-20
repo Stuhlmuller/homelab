@@ -270,7 +270,7 @@
     },
     {
       "id": "claim_c5d8577df3674b02a5ab90e556b69f6e",
-      "statement": "Tailnet DNS is a separate stateless Argo CD resolver in its own namespace, backed by CoreDNS and k8s_gateway, exposed through a distinct signed Tailscale DNS proxy; its pinned Harbor image must be published before rollout.",
+      "statement": "Tailnet DNS is a separate stateless Argo CD resolver in its own namespace, backed by CoreDNS and k8s_gateway, exposed through a distinct Tailscale DNS proxy; its pinned Harbor image must be published before rollout.",
       "evidence": [
         {
           "resource": "repo://IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl",
