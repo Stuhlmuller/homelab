@@ -740,6 +740,7 @@ test_renovate_ghcr_reader_is_bound_to_one_secret if {
 test_seerr_ghcr_reader_is_bound_to_one_secret if {
 	name := "seerr-harbor-pull"
 	key := "/homelab/harbor/proxy-ghcr-pull-password"
+	other_reader := "/homelab/harbor/proxy-quay-pull-password"
 	reader := object.union(oce_secret("media", key), {
 		"metadata": {"name": name},
 		"spec": {
@@ -752,7 +753,7 @@ test_seerr_ghcr_reader_is_bound_to_one_secret if {
 	every change in [
 		{"metadata": {"name": "other"}},
 		{"metadata": {"namespace": "ai"}},
-		{"spec": {"data": [{"secretKey": "password", "remoteRef": {"key": "/homelab/harbor/proxy-quay-pull-password"}}]}},
+		{"spec": {"data": [{"secretKey": "password", "remoteRef": {"key": other_reader}}]}},
 		{"spec": {"dataFrom": [{"extract": {"key": key}}]}},
 		{"spec": {"target": {"name": "other"}}},
 	] {
