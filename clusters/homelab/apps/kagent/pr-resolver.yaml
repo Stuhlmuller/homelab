@@ -26,7 +26,9 @@ spec:
     deployment:
       replicas: 0
       serviceAccountName: kagent-pr-conflict-resolver
-      imageRegistry: harbor.stinkyboi.com/mirror/ghcr.io
+      imagePullSecrets:
+        - name: harbor-proxy-ghcr-pull
+      imageRegistry: harbor.stinkyboi.com/proxy-ghcr
       resources:
         requests: {cpu: 100m, memory: 128Mi}
         limits: {cpu: "1", memory: 512Mi}
@@ -87,9 +89,11 @@ spec:
         runAsGroup: 65532
         fsGroup: 65532
         seccompProfile: {type: RuntimeDefault}
+      imagePullSecrets:
+        - name: harbor-proxy-dockerhub-pull
       containers:
         - name: publisher
-          image: harbor.stinkyboi.com/mirror/docker.io/library/python:3.13-bookworm@sha256:073ffebb96ae4d0ed73ccad59f08c47bd84af8a79f5258130f8458ac50ad9ff4
+          image: harbor.stinkyboi.com/proxy-dockerhub/library/python:3.13-bookworm@sha256:073ffebb96ae4d0ed73ccad59f08c47bd84af8a79f5258130f8458ac50ad9ff4
           command: [python3, -Bu, /app/publisher.py]
           livenessProbe:
             exec: {command: [python3, -B, /app/publisher.py, --live]}

@@ -42,7 +42,7 @@ test('keeps Nix updates reviewed and preserves image ownership', () => {
       {
         matchManagers: ['kubernetes'],
         matchDatasources: ['docker'],
-        matchPackageNames: ['harbor.stinkyboi.com/mirror/docker.io/library/postgres'],
+        matchPackageNames: ['harbor.stinkyboi.com/proxy-dockerhub/library/postgres'],
         matchFileNames: [
           'clusters/homelab/apps/kagent/database-chart/templates/backup.yaml',
           'clusters/homelab/apps/kagent/database-chart/templates/writer.yaml',

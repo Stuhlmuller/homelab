@@ -15,7 +15,9 @@ spec:
     deployment:
       replicas: 0
       serviceAccountName: kagent-homelab-assistant
-      imageRegistry: harbor.stinkyboi.com/mirror/ghcr.io
+      imagePullSecrets:
+        - name: harbor-proxy-ghcr-pull
+      imageRegistry: harbor.stinkyboi.com/proxy-ghcr
       affinity:
         nodeAffinity:
           preferredDuringSchedulingIgnoredDuringExecution:
