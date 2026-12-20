@@ -1,21 +1,28 @@
-#!/usr/bin/env python3
 """Keep Mastodon's public route away from private apps and datastores."""
 import json
 import os
-from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from functools import cache
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "clusters/homelab/apps/mastodon"
 
 
+@cache
 def documents(name):
     return json.loads(subprocess.check_output([
         "yq", "eval-all", "-o=json", ". as $doc ireduce ([]; . + [$doc])",
         str(APP / name),
     ], text=True))
+
+
+@cache
+def rendered_documents():
+    rendered = subprocess.check_output(["kubectl", "kustomize", str(APP)])
+    return json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
 
 
 class Routes(unittest.TestCase):
@@ -86,10 +93,7 @@ class Routes(unittest.TestCase):
                              for r in catalog))
 
     def test_fresh_bootstrap_creates_backup_before_verification(self):
-        rendered = subprocess.check_output(["kubectl", "kustomize", str(APP)], text=True)
-        resources = json.loads(subprocess.check_output([
-            "yq", "eval-all", "-o=json", ". as $doc ireduce ([]; . + [$doc])", "-",
-        ], input=rendered, text=True))
+        resources = rendered_documents()
         by_name = {r["metadata"]["name"]: r for r in resources}
         backup = by_name["mastodon-initial-backup-v2"]
         verify = by_name["mastodon-restore-verification-v4"]
@@ -160,7 +164,7 @@ class Routes(unittest.TestCase):
                 path.write_text("#!/bin/sh\n" + ("exit 1\n" if name == "pg_restore" else "echo t\n"))
                 path.chmod(0o700)
             script = script.replace("/restore", str(root / "restore")).replace("/backup", str(root / "backup"))
-            result = subprocess.run(["/bin/sh", "-ec", script], text=True, capture_output=True,
+            result = subprocess.run(["/bin/sh", "-ec", script], text=True, capture_output=True, check=False,
                                     env={**os.environ, "PATH": str(binaries) + os.pathsep + os.environ["PATH"]})
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("restore failed", result.stderr)
@@ -177,8 +181,7 @@ class Routes(unittest.TestCase):
         self.assertEqual(job["spec"]["backoffLimit"], 0)
         self.assertEqual(int(cron["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"]), 4)
     def test_native_egress_is_bound_to_rendered_workload_identities(self):
-        rendered = subprocess.check_output(["kubectl", "kustomize", str(APP)])
-        resources = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+        resources = rendered_documents()
         specs = {(o["kind"], o["metadata"]["name"]): o["spec"] for o in resources if "spec" in o}
         name = "app.kubernetes.io/name"
         account = "io.cilium.k8s.policy.serviceaccount"

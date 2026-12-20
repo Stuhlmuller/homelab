@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Keep Envoy Gateway CRD ownership and mirrored image pins separate."""
+"""Check Envoy Gateway CRD ownership, image pins and controller policy."""
 
 import json
 import subprocess
@@ -46,6 +46,66 @@ class EnvoyGatewayPrerequisiteTests(unittest.TestCase):
         self.assertEqual(gateway_class["spec"], {
             "controllerName": "gateway.envoyproxy.io/gatewayclass-controller"})
         self.assertNotIn("listeners", gateway_class["spec"])
+
+    def test_rendered_controller_policies_allow_only_declared_peers(self):
+        rendered = subprocess.check_output(
+            ["kubectl", "kustomize", str(SOURCE)], text=True, timeout=15)
+        policies = json.loads(subprocess.check_output(
+            ["yq", "ea", "-o=json", "-I=0", '[select(.kind == "CiliumNetworkPolicy")]', "-"],
+            input=rendered, text=True, timeout=15,
+        ))
+        controller, certgen = (
+            next(policy for policy in policies if policy["metadata"]["name"] == name)
+            for name in ("envoy-gateway-controller", "envoy-gateway-certgen")
+        )
+        default_deny = {"ingress": True, "egress": True}
+
+        def tcp(port):
+            return [{"ports": [{"port": str(port), "protocol": "TCP"}]}]
+
+        api = [{"toEntities": ["kube-apiserver"], "toPorts": tcp(6443)}]
+        for policy in (controller, certgen):
+            self.assertEqual(policy["apiVersion"], "cilium.io/v2")
+            self.assertEqual(policy["metadata"]["namespace"], "envoy-gateway-system")
+            self.assertEqual(policy["metadata"]["annotations"], {
+                "argocd.argoproj.io/sync-wave": "-1"})
+        self.assertEqual(controller["spec"], {
+            "endpointSelector": {"matchLabels": {
+                "app.kubernetes.io/name": "gateway-helm",
+                "app.kubernetes.io/instance": "envoy-gateway",
+                "control-plane": "envoy-gateway",
+                "io.cilium.k8s.policy.serviceaccount": "envoy-gateway",
+            }},
+            "enableDefaultDeny": default_deny,
+            "ingress": [
+                {"fromEntities": ["host"], "toPorts": tcp(8081)},
+                {"fromEntities": ["kube-apiserver", "host"], "toPorts": tcp(9443)},
+                {"fromNodes": [{"matchLabels": {"node-role.kubernetes.io/control-plane": ""}}],
+                 "toPorts": tcp(9443)},
+                {"fromEndpoints": [
+                    {"matchLabels": {
+                        "gateway.envoyproxy.io/owning-gateway-name": gateway,
+                        "gateway.envoyproxy.io/owning-gateway-namespace": namespace,
+                        "io.cilium.k8s.policy.serviceaccount": account,
+                    }}
+                    for namespace, gateway, account in (
+                        ("media", "seerr", "envoy-media-seerr-c67500b0"),
+                        ("openclaw-system", "oce-private-gateway",
+                         "envoy-openclaw-system-oce-private-gateway-654a256b"),
+                    )
+                ], "toPorts": tcp(18000)},
+            ],
+            "egress": api,
+        })
+        self.assertEqual(certgen["spec"], {
+            "endpointSelector": {"matchLabels": {
+                "app": "certgen",
+                "io.cilium.k8s.policy.serviceaccount": "envoy-gateway-gateway-helm-certgen",
+            }},
+            "enableDefaultDeny": default_deny,
+            "ingress": [{"fromEntities": ["none"]}],
+            "egress": api,
+        })
 
     def test_every_chart_image_is_bound_to_catalog_digest(self):
         values = self.values

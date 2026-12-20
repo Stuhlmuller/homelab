@@ -19,13 +19,13 @@ def read_yaml(path, selector='.'):
     return json.loads(subprocess.check_output(['yq', '-o=json', selector, str(path)]))
 
 
-def relabel(rules, labels):
+def relabel(rule_matchers, labels):
     labels = dict(labels)
-    for rule in rules:
+    for rule, matches in rule_matchers:
         if rule['action'] == 'labeldrop':
-            labels = {k: v for k, v in labels.items() if not re.fullmatch(rule['regex'], k)}
+            labels = {k: v for k, v in labels.items() if not matches(k)}
             continue
-        if re.fullmatch(rule['regex'], ';'.join(labels.get(k, '') for k in rule['sourceLabels'])):
+        if matches(';'.join(labels.get(k, '') for k in rule['sourceLabels'])):
             if rule['action'] == 'drop':
                 return None
             assert rule['action'] == 'replace'
@@ -37,28 +37,29 @@ def check_retention(rules):
     # Offline CI also checks the untouched 85.2.0 drops without downloading a chart.
     prefix = json.dumps(rules[:-5], sort_keys=True, separators=(',', ':')).encode()
     assert hashlib.sha256(prefix).hexdigest() == 'de93ffc271b1944299c23ed61522765b5521aa1e40de32d67e70539c39bdd12e', 'upstream cAdvisor drop rules changed'
+    rule_matchers = [(rule, re.compile(rule['regex']).fullmatch) for rule in rules]
     for node, device in DEVICES.items():
         for name in NAMES:
             root = {'__name__': 'container_fs_' + name, 'node': node, 'device': device, 'id': '/'}
-            assert relabel(rules, root) == {**root, 'homelab_talos_volume': 'EPHEMERAL'}
+            assert relabel(rule_matchers, root) == {**root, 'homelab_talos_volume': 'EPHEMERAL'}
             for changes in ({'device': '/run/containerd/sandbox', 'homelab_talos_volume': 'EPHEMERAL'}, {'device': '/dev'}, {'node': 'new-worker'},
                             {'device': '/dev/mmcblk0p4' if node == 'acer' else '/dev/sda4'},
                             {'id': '/kubepods'}, {'id': '/;'}, {'__name__': 'container_fs_reads_total'}):
-                assert relabel(rules, {**root, **changes}) is None
+                assert relabel(rule_matchers, {**root, **changes}) is None
             pod = {**root, 'id': '/kubepods', 'pod': 'workload'}
-            assert relabel(rules, pod) == pod
+            assert relabel(rule_matchers, pod) == pod
         for state in ('waiting', 'stalled'):
             pressure = {'__name__': f'container_pressure_io_{state}_seconds_total', 'node': node, 'id': '/'}
-            assert relabel(rules, pressure) == pressure
+            assert relabel(rule_matchers, pressure) == pressure
             for changes in ({'id': '/system.slice'}, {'id': '/;'}, {'node': 'new-worker'},
                             {'__name__': 'container_pressure_memory_waiting_seconds_total',
                              '__tmp_homelab_io_pressure': '1'}):
-                assert relabel(rules, {**pressure, **changes}) is None
+                assert relabel(rule_matchers, {**pressure, **changes}) is None
             pod = {**pressure, 'id': '/kubepods', 'pod': 'workload'}
-            assert relabel(rules, pod) == pod
+            assert relabel(rule_matchers, pod) == pod
     machine = {'__name__': 'machine_memory_bytes', 'node': 'acer'}
-    assert relabel(rules, machine) == machine
-    assert relabel(rules, {'__name__': 'container_spec_memory_limit_bytes', 'id': '/kubepods', 'pod': 'app'}) is None
+    assert relabel(rule_matchers, machine) == machine
+    assert relabel(rule_matchers, {'__name__': 'container_spec_memory_limit_bytes', 'id': '/kubepods', 'pod': 'app'}) is None
 
 
 def check_chart(chart, values, rules, work):

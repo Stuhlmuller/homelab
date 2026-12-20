@@ -7,6 +7,12 @@ const config = JSON.parse(fs.readFileSync('renovate.json', 'utf8'));
 const files = execFileSync('git', ['ls-files', '-z', 'IaC', '.github', 'clusters'], { encoding: 'utf8' }).split('\0');
 const matchesFile = (patterns, file) => patterns.some((pattern) => new RegExp(pattern.slice(1, -1)).test(file));
 
+test('only the blocked public npm endpoint is disabled for this repository', () => {
+  assert.deepEqual(config.hostRules, [
+    { hostType: 'npm', matchHost: 'https://registry.npmjs.org/', enabled: false },
+  ]);
+});
+
 test('discovers each declared HCL Helm chart once, without matching Git sources', () => {
   let charts = 0;
   for (const file of files.filter((name) => name.endsWith('.hcl'))) {
@@ -63,6 +69,12 @@ test('keeps Nix updates reviewed and preserves image ownership', () => {
       },
       {
         matchDatasources: ['docker'],
+        matchPackageNames: ['harbor.stinkyboi.com/proxy-dockerhub/adguard/adguardhome'],
+        matchFileNames: ['clusters/homelab/apps/adguard/deployment.yaml'],
+        enabled: false,
+      },
+      {
+        matchDatasources: ['docker'],
         matchPackageNames: ['harbor.stinkyboi.com/mirror/docker.io/library/busybox'],
         matchFileNames: ['clusters/homelab/apps/image-updater-busybox-canary/deployment.yaml'],
         enabled: false,
@@ -107,7 +119,7 @@ test('keeps Nix updates reviewed and preserves image ownership', () => {
         matchManagers: ['kustomize'],
         matchDatasources: ['docker'],
         matchFileNames: ['clusters/homelab/apps/bulldozer-staged/kustomization.yaml'],
-        matchPackageNames: ['harbor.stinkyboi.com/mirror/docker.io/palantirtechnologies/bulldozer'],
+        matchPackageNames: ['harbor.stinkyboi.com/proxy-dockerhub/palantirtechnologies/bulldozer'],
         enabled: false,
       },
       {
@@ -117,20 +129,33 @@ test('keeps Nix updates reviewed and preserves image ownership', () => {
         matchPackageNames: ['harbor.stinkyboi.com/mirror/ghcr.io/k8snetworkplumbingwg/multus-cni'],
         enabled: false,
       },
-
+      {
+        matchManagers: ['mise'],
+        matchFileNames: ['.github/actions/setup-ci/mise.toml'],
+        groupName: 'CI tools',
+        separateMajorMinor: false,
+      },
     ],
     'preserve automerge outside the exact Image Updater and Nix rules',
   );
 });
 
-test('uses explicit Harbor-only package lookup overrides for the four GHCR inputs', () => {
+test('uses explicit Harbor-only package lookup overrides for GHCR inputs', () => {
   const inputs = [
     ['dockerfile', 'builds/nofx/Dockerfile.backend', 'nofxaios/nofx/nofx-backend'],
     ['dockerfile', 'builds/nofx/Dockerfile.frontend', 'nofxaios/nofx/nofx-frontend'],
-    ['kubernetes', 'clusters/homelab/apps/harbor/signing-job.yaml', 'sigstore/cosign/cosign', 'harbor.stinkyboi.com/mirror/ghcr.io'],
+    ['kubernetes', 'clusters/homelab/apps/harbor/signing-job.yaml', 'sigstore/cosign/cosign', 'harbor.stinkyboi.com/proxy-ghcr'],
     ['kubernetes', 'clusters/homelab/platform/multus/multus.yaml', 'k8snetworkplumbingwg/multus-cni'],
   ];
-  assert.deepEqual(config.packageRules.filter((rule) => rule.overridePackageName)
+  for (const [canonical, port] of [[config.packageRules.at(-2), 5443], [config.packageRules.at(-1), 5445]]) {
+    assert.deepEqual(canonical.matchManagers, ['kubernetes', 'helm-values', 'kustomize']);
+    assert.deepEqual(canonical.matchDatasources, ['docker']);
+    assert.deepEqual(canonical.matchFileNames, ['clusters/homelab/**/*.yaml', 'clusters/homelab/**/*.yml']);
+    assert.equal(canonical.matchPackageNames.length, 1);
+    assert.equal(canonical.overridePackageName,
+      `{{{replace "^harbor[.]stinkyboi[.]com/" "harbor.stinkyboi.com:${port}/" packageName}}}`);
+  }
+  assert.deepEqual(config.packageRules.slice(0, -2).filter((rule) => rule.overridePackageName)
     .map(({ description: _description, ...rule }) => rule),
   inputs.map(([manager, file, repository, source = 'ghcr.io']) => ({
     matchManagers: [manager],

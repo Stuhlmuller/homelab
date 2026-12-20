@@ -11,7 +11,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 PROMETHEUS = ROOT / "clusters/homelab/apps/prometheus"
 RULE = PROMETHEUS / "harbor-scan-health-prometheusrules.yaml"
-PROJECTS = ("homelab", "mirror", "proxy-dockerhub", "proxy-ghcr", "proxy-quay")
+PROJECTS = ("homelab", "mirror", "proxy-dockerhub", "proxy-ghcr", "proxy-quay", "agentbox")
 PROMTOOL = shutil.which("promtool")
 if not PROMTOOL:
     raise SystemExit("promtool is required; run inside nix develop")
@@ -62,11 +62,11 @@ if {name: alert["for"] for name, alert in alerts.items()} != expected_alerts:
 
 
 def repeat(value, count):
-    return " ".join([str(value)] * count)
+    return f"{value}x{count - 1}"
 
 
 def rising(start, step, count):
-    return " ".join(str(start + step * index) for index in range(count))
+    return f"{start}+{step}x{count - 1}"
 
 
 def metric(name, values, project=None):
@@ -76,13 +76,14 @@ def metric(name, values, project=None):
 
 def all_project_metrics(count=41, unscanned=None):
     unscanned = unscanned or {}
+    critical, scanned = repeat(3, count), repeat(0, count)
     samples = []
     for project in PROJECTS:
-        samples.append(metric("harbor_vulnerability_critical_total", repeat(3, count), project))
+        samples.append(metric("harbor_vulnerability_critical_total", critical, project))
         samples.append(
             metric(
                 "harbor_vulnerability_unscanned_images",
-                unscanned.get(project, repeat(0, count)),
+                unscanned.get(project, scanned),
                 project,
             )
         )
@@ -251,6 +252,17 @@ tests = [
         },
     ),
 ]
+# A single missing series must fire even if the project's other metric is healthy.
+for project in PROJECTS:
+    for metric_name in ("critical_total", "unscanned_images"):
+        missing = f'harbor_vulnerability_{metric_name}{{project="{project}"}}'
+        tests.append(case(
+            f"fresh collector lacks {missing}",
+            [fresh, *[sample for sample in base if sample["series"] != missing], grafana_ok],
+            "7m",
+            {"HarborExpectedProjectMetricsMissing": [project]},
+        ))
+
 recovery_samples = [fresh, *base, metric(
     "grafana_alerting_rule_evaluation_failures_total",
     " ".join([str(index) for index in range(16)] + ["15"] * 25),

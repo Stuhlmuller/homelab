@@ -34,19 +34,33 @@ def main():
     ]
     with tempfile.TemporaryDirectory(prefix="argocd-computed-fields-") as directory:
         scratch = Path(directory)
-        (scratch / "main.tf").write_text(variables + "\n" + locals_blocks[0] + "\n")
-        for spec, indices in cases:
-            (scratch / "terraform.tfvars.json").write_text(json.dumps({"manifest": {
+        fixture = scratch / "fixture"
+        fixture.mkdir()
+        (fixture / "main.tf").write_text(
+            variables + "\n" + locals_blocks[0] + "\n"
+            + f'output "computed_fields" {{ value = {fields[0]} }}\n'
+        )
+        # Separate module instances preserve each case's manifest input while
+        # sharing one provider-free OpenTofu evaluation.
+        modules = {
+            f"case_{index}": {"source": "./fixture", "manifest": {
                 "apiVersion": "argoproj.io/v1alpha1", "kind": "Application", "spec": spec,
-            }}))
-            result = subprocess.run(["tofu", "console", "-no-color"], cwd=scratch,
-                                    input=f"jsonencode({fields[0]})\n", text=True,
-                                    capture_output=True, timeout=30, check=True)
-            # Console can emit a diagnostic yet exit zero: require actual JSON.
-            assert not result.stderr.strip(), result.stderr
-            actual = json.loads(json.loads(result.stdout))
+            }}
+            for index, (spec, _) in enumerate(cases)
+        }
+        (scratch / "main.tf.json").write_text(json.dumps({"module": modules}))
+        subprocess.run(["tofu", "init", "-backend=false", "-input=false", "-no-color"], cwd=scratch,
+                       capture_output=True, timeout=30, check=True)
+        outputs = ", ".join(f"module.{name}.computed_fields" for name in modules)
+        result = subprocess.run(["tofu", "console", "-no-color"], cwd=scratch,
+                                input=f"jsonencode([{outputs}])\n", text=True,
+                                capture_output=True, timeout=30, check=True)
+        # Console can emit a diagnostic yet exit zero: require actual JSON.
+        assert not result.stderr.strip(), result.stderr
+        actual = json.loads(json.loads(result.stdout))
+        for (spec, indices), computed in zip(cases, actual, strict=True):
             expected = BASE + [f"spec.sources[{index}].path" for index in indices]
-            assert actual == expected, (spec, actual, expected)
+            assert computed == expected, (spec, computed, expected)
     print(f"Application computed fields: {len(cases)} native HCL cases passed")
 
 

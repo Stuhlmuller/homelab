@@ -516,7 +516,9 @@ AWS/encrypted IaC state. Its retained NFS work claim holds rebuildable filter
 cache; neither a PVC nor a backup declaration proves a successful restore.
 The [AdGuard recovery command](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/adguard/README.md#isolated-recovery-verification)
 reconstructs those sources in disposable local containers and records exact source
-and credential versions privately. It tests replacement and fresh-cache restore
-without production mounts. Live private routing and client DNS require separate
+and credential versions privately. It defaults to the deployed Harbor digest
+verified against Argo CD's image override. Supply an approved immutable
+`--image` for a candidate or rollback exercise. It tests replacement and
+fresh-cache restore without production mounts. Live private routing and client DNS require separate
 acceptance. The same runbook's rollback command can restore the previous tailnet
 DNS policy without requiring the failed AdGuard instance to answer.

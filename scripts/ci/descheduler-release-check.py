@@ -255,12 +255,17 @@ def check(nodes, leases, pods, crons, jobs, summaries, now, portable=frozenset()
                 and any(row.get("type") == "Ready" and row.get("status") == "True"
                         for row in pod["status"].get("conditions", [])) for pod in live), "unsettled_placement")
     candidates = [(pod, demand(pod)) for pod in live if candidate(pod, portable)]
+    active_jobs = [job for job in jobs if active(job)]
+    cron_jobs = []
+    classified = set()
     for cron in crons:
         meta = cron["metadata"]
         if (meta["namespace"], meta["name"]) == ("kube-system", "descheduler") and not cron["spec"].get("suspend"):
             runner = cron["spec"]["jobTemplate"]["spec"]["template"]["spec"]
             require(any(eligible(runner, node) for node in nodes), "no_eligible_descheduler_host")
-    classified = set()
+        current = [job for job in active_jobs if owned(job, cron, "CronJob")]
+        cron_jobs.append((cron, current))
+        classified.update(job["metadata"]["uid"] for job in current)
     for node in nodes:
         name = node["metadata"]["name"]
         summary = summaries[name]
@@ -289,10 +294,8 @@ def check(nodes, leases, pods, crons, jobs, summaries, now, portable=frozenset()
         reserved_request = reserved_limit = 0
         exclusive_request = exclusive_limit = 0
         require(sum(exclusive_batch(pod) for pod in bound) <= 1, "overlapping_exclusive_jobs")
-        for cron in crons:
+        for cron, current in cron_jobs:
             require(type(cron["spec"].get("suspend", False)) is bool, "invalid_cron_suspend")
-            current = [job for job in jobs if active(job) and owned(job, cron, "CronJob")]
-            classified.update(job["metadata"]["uid"] for job in current)
             templates = [job["spec"] for job in current]
             if not cron["spec"].get("suspend", False):
                 templates.append(cron["spec"]["jobTemplate"]["spec"])
@@ -337,7 +340,7 @@ def check(nodes, leases, pods, crons, jobs, summaries, now, portable=frozenset()
         require(available >= sum(CAPACITY["pod_memory_request"](pod) for pod in bound) + wanted_request,
                 "insufficient_request_headroom")
         require(memory["availableBytes"] >= wanted_limit, "insufficient_physical_headroom")
-    require(all(not active(job) or job["metadata"]["uid"] in classified for job in jobs), "unclassified_job")
+    require(all(job["metadata"]["uid"] in classified for job in active_jobs), "unclassified_job")
 
 
 def read_json(*args):
@@ -408,7 +411,30 @@ def check_cadence(command, values_path, overrides, legacy_values):
     print("Descheduler chart and suspended fallback render the expected CronJobs.")
 
 
-def collect_live_capacity_evidence(desired_cron=None):
+def renovate_placement(nodes, crons, name):
+    # Work only on the private inventory snapshot. Keep every existing eligible host.
+    key = "homelab.stuhlmuller.dev/renovate-capacity"
+    host, = [node for node in nodes if node["metadata"]["name"] == name]
+    labels = host["metadata"]["labels"]
+    require(key not in labels or labels[key] == "verified", "unexpected_qualification")
+    rendered = subprocess.check_output(
+        ["kubectl", "kustomize", "clusters/homelab/apps/renovate"], cwd=ROOT, text=True, timeout=30)
+    desired, = json.loads(subprocess.check_output(
+        ["yq", "ea", "-o=json", '[select(.kind == "CronJob" and .metadata.name == "renovate")]', "-"],
+        input=rendered, text=True, timeout=10))
+    require(desired["metadata"]["namespace"] == "automation" and desired["spec"]["suspend"] is False,
+            "unexpected_renovate_schedule")
+    live, = [cron for cron in crons if cron["metadata"]["namespace"] == "automation"
+             and cron["metadata"]["name"] == "renovate"]
+    template = desired["spec"]["jobTemplate"]["spec"]["template"]
+    require(template["spec"]["nodeSelector"] == {key: "verified"} and exclusive_batch(template),
+            "unexpected_renovate_placement")
+    labels[key] = "verified"
+    require(eligible(template["spec"], host), "ineligible_renovate_node")
+    live["spec"] = desired["spec"]
+
+
+def collect_live_capacity_evidence(desired_cron=None, *, renovate_node=None):
     started = time.monotonic()
     nodes = items(read_json("get", "--raw", "/api/v1/nodes?limit=0"), "Node")
     leases = items(read_json("get", "--raw", "/apis/coordination.k8s.io/v1/namespaces/kube-node-lease/leases?limit=0"), "Lease")
@@ -426,8 +452,13 @@ def collect_live_capacity_evidence(desired_cron=None):
         return sorted((row["metadata"]["name"], row["metadata"]["uid"],
                        row["status"]["nodeInfo"]["bootID"]) for row in rows)
     require(identities(nodes) == identities(after) and time.monotonic() - started <= 60, "inventory_changed")
+    if renovate_node:
+        renovate_placement(after, crons, renovate_node)
     check(after, leases, pods, crons, jobs, summaries, datetime.now(timezone.utc), portable_claims(volumes, claims))
-    print("Descheduler one-eviction activation evidence passed; N-1 capacity remains unproven.")
+    if renovate_node:
+        print(f"Projected Renovate reservation passed for {renovate_node} with existing hosts and one eviction.")
+    else:
+        print("Descheduler one-eviction activation evidence passed; N-1 capacity remains unproven.")
 
 
 def main():
@@ -436,8 +467,12 @@ def main():
     modes.add_argument("--base-ref")
     modes.add_argument("--activation-preflight", action="store_true")
     modes.add_argument("--cadence", action="store_true")
+    modes.add_argument("--renovate-placement", choices=sorted(NODES))
     args = parser.parse_args()
     try:
+        if args.renovate_placement:
+            collect_live_capacity_evidence(renovate_node=args.renovate_placement)
+            return 0
         if args.base_ref is not None:
             paths = subprocess.run(["git", "diff", "--name-only", "-z", f"{args.base_ref}...HEAD"],
                                    capture_output=True, text=True, timeout=15, check=True).stdout.split("\0")

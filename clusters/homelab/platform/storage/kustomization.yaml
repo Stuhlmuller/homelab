@@ -15,3 +15,4 @@ resources:
   - renovate-cache-local.yaml
   - codex-cloud-signer.yaml
   - renovate-cache-admission.yaml
+  - nfs-volume-admission.yaml

@@ -114,6 +114,39 @@ def check_core(kubectl, policy_dir):
     return 10
 
 
+def check_adguard(kubectl, policy_dir):
+    name = "adguard-immutable-image"
+    run(*kubectl, "create", "namespace", "automation")
+    run(*kubectl, "apply", "-f", str(policy_dir / "adguard.yaml"))
+    repository = "harbor.stinkyboi.com/proxy-dockerhub/adguard/adguardhome"
+    digest = "@sha256:" + "a" * 64
+
+    def deployment(image, *, namespace="automation", workload="adguard", dry_run="server"):
+        labels = {"app": workload}
+        doc = {"apiVersion": "apps/v1", "kind": "Deployment",
+               "metadata": {"name": workload, "namespace": namespace},
+               "spec": {"replicas": 0, "selector": {"matchLabels": labels},
+                        "template": {"metadata": {"labels": labels},
+                                     "spec": {"containers": [{"name": "adguard", "image": image}]}}}}
+        return invoke(*kubectl, "apply", "--dry-run=" + dry_run, "-f", "-", input=json.dumps(doc))
+
+    def blocked():
+        result = deployment(repository + ":latest")
+        return result if result.returncode and name in output(result) else None
+
+    wait_for("AdGuard mutable image rejection", blocked)
+    policy = json.loads(run(*kubectl, "get", "validatingadmissionpolicy", name, "-o", "json"))
+    assert not policy.get("status", {}).get("typeChecking", {}).get("expressionWarnings")
+    expect_clean(deployment(repository + ":latest", namespace="default"))
+    expect_clean(deployment(repository + ":latest", workload="other"))
+    expect_clean(deployment(repository + ":latest" + digest))
+    expect_clean(deployment(repository + digest, dry_run="none"))
+    for image in (repository + ":latest", repository + digest[:-1], "example.invalid/adguard" + digest):
+        result = deployment(image)
+        assert result.returncode != 0 and name in output(result), output(result)
+    return 8
+
+
 def main():
     cluster_attempted = False
     if not shutil.which("docker"):
@@ -315,6 +348,7 @@ def main():
             cases += 2
 
             cases += check_core(kubectl, policy_dir)
+            cases += check_adguard(kubectl, policy_dir)
 
             # Retain the full-cluster simulation separately from the staged rollout.
             deny_binding = {

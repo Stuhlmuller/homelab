@@ -3,6 +3,7 @@
 
 import argparse
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -56,7 +57,8 @@ def contract(resources):
         deployment["metadata"].get("annotations", {}).get(wave, "0")
     ), "Quarantine config must sync before the Recreate deployment"
     assert set(config["data"]) == {"log-quarantine.xml", SCRIPT}
-    assert re.fullmatch(r"harbor\.stinkyboi\.com/mirror/docker\.io/clickhouse/clickhouse-server:[^@]+@sha256:[0-9a-f]{64}",
+    assert pod.get("imagePullSecrets") == [{"name": "harbor-proxy-dockerhub-pull"}]
+    assert re.fullmatch(r"harbor\.stinkyboi\.com/proxy-dockerhub/clickhouse/clickhouse-server:[^@]+@sha256:[0-9a-f]{64}",
                         container["image"]), "Runtime must use the rendered immutable image"
     init, = pod["initContainers"]
     assert init["image"] == container["image"], "Quarantine must use the exact server image"
@@ -100,8 +102,9 @@ def static_check():
 
 
 def runtime_check(image):
-    # CI runners cannot reach the private Harbor route; the public source has the same pinned digest.
-    image = image.removeprefix("harbor.stinkyboi.com/mirror/")
+    # Hosted PR fixtures have no access to the homelab or its pull credentials.
+    if os.environ.get("GITHUB_ACTIONS") == "true" and os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted":
+        image = image.replace("harbor.stinkyboi.com/proxy-dockerhub/", "docker.io/", 1)
     if not shutil.which("docker"):
         raise SystemExit("Docker runtime unavailable: docker executable not found")
     contexts = json.loads(command("docker", "context", "inspect"))

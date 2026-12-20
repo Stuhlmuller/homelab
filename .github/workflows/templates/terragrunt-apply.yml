@@ -175,6 +175,8 @@ jobs:
           relative=("${plans[@]#"$RUNNER_TEMP"/plan.out/}")
           printf '%s\n' "${relative[@]%/tfplan.tfplan}" | LC_ALL=C sort > "$RUNNER_TEMP/actual"
           cmp "$RUNNER_TEMP/expected" "$RUNNER_TEMP/actual"
+          find "$RUNNER_TEMP/plan.out" -type l -print -quit > "$RUNNER_TEMP/links"
+          test ! -s "$RUNNER_TEMP/links"
           conftest test --parser json --namespace encrypted_plan --policy .github/workflows/templates/plan-policy \
             "${plans[@]}"
 
@@ -193,6 +195,15 @@ jobs:
           plans=("$RUNNER_TEMP"/plan.out/**/tfplan.tfplan)
           checkov --framework terraform_plan --file "${plans[@]/%.tfplan/.json}" \
             --skip-download --output json | jq -c '{summary, failures: [.results.failed_checks[]? | {check_id, check_name, file_path}]}'
+
+      - name: Retain checked KMS-encrypted binaries
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: terragrunt-apply-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/plan.out/**/tfplan.tfplan
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
 
       - name: Confirm current main before apply
         env:

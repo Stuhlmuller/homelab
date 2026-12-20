@@ -786,7 +786,13 @@ Renovate selects this reader on port 5443. During rotation advance the
 ExternalSecret revision after rotating the existing GHCR reader parameter,
 then verify the next hourly dry run.
 
-The shared ExternalSecret refreshes on change. During rotation advance its
+The [Quay reader](../../clusters/homelab/components/harbor-readers/quay/reader.yaml)
+uses the typed `harbor-proxy-quay-pull` target in `automation`. The primary
+container reads `/var/run/secrets/renovate-harbor-quay/config.json` for
+Harbor port 5445. Rotate the existing Quay reader and advance the shared
+component revision. Verify each consumer after reconciliation.
+
+The shared Docker Hub ExternalSecret refreshes on change. During rotation advance its
 revision alongside the other Docker Hub readers and verify the next hourly
 [registry lookups](renovate.md#verify-harbor-lookups) and the canary pull.
 Retain this projection while either consumer needs it.

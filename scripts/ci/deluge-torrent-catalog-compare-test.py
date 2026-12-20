@@ -1,16 +1,15 @@
-#!/usr/bin/env python3
 """Exercise safe Deluge torrent metadata comparison with synthetic inputs."""
 
-from contextlib import redirect_stdout
 import hashlib
 import importlib.util
 import io
 import os
-from pathlib import Path
 import tarfile
+import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
-import unittest
 from unittest.mock import patch
 
 SCRIPT = (Path(__file__).resolve().parents[2] /
@@ -33,7 +32,8 @@ class CatalogComparison(unittest.TestCase):
             "b" * 40: b"synthetic torrent metadata two",
         }
         self.make_archive()
-        self.write_restored()
+        for identity, payload in self.entries.items():
+            (self.restored / "state" / f"{identity}.torrent").write_bytes(payload)
 
     def make_archive(self, extra=None):
         with tarfile.open(self.archive_path, "w:gz") as archive:
@@ -44,22 +44,18 @@ class CatalogComparison(unittest.TestCase):
             if extra:
                 archive.addfile(extra)
 
-    def write_restored(self):
-        for path in (self.restored / "state").glob("*.torrent"):
-            path.unlink()
-        for identity, payload in self.entries.items():
-            (self.restored / "state" / f"{identity}.torrent").write_bytes(payload)
-
     def test_matches_identities_and_exact_metadata_content(self):
         count, digest = COMPARE.compare(self.archive_path, self.restored)
         self.assertEqual(count, 2)
         self.assertEqual(len(digest), 64)
 
     def test_refuses_changed_content_missing_or_extra_identity(self):
-        (self.restored / "state" / f"{'a' * 40}.torrent").write_bytes(b"changed")
+        identity = "a" * 40
+        metadata = self.restored / "state" / f"{identity}.torrent"
+        metadata.write_bytes(b"changed")
         with self.assertRaisesRegex(ValueError, "differ"):
             COMPARE.compare(self.archive_path, self.restored)
-        self.write_restored()
+        metadata.write_bytes(self.entries[identity])
         (self.restored / "state" / f"{'c' * 40}.torrent").write_bytes(b"extra")
         with self.assertRaisesRegex(ValueError, "differ"):
             COMPARE.compare(self.archive_path, self.restored)
@@ -80,9 +76,10 @@ class CatalogComparison(unittest.TestCase):
         alias.symlink_to(self.archive_path)
         with self.assertRaises(ValueError):
             COMPARE.archive_catalog(alias)
-        self.entries["a" * 40] = b""
+        identity = "a" * 40
+        self.entries[identity] = b""
         self.make_archive()
-        self.write_restored()
+        (self.restored / "state" / f"{identity}.torrent").write_bytes(b"")
         with self.assertRaises(ValueError):
             COMPARE.archive_catalog(self.archive_path)
         with self.assertRaises(ValueError):
@@ -181,9 +178,8 @@ class V1Payload(unittest.TestCase):
     def test_directory_closed_when_child_lookup_fails(self):
         root = os.open(self.payload, os.O_RDONLY | os.O_DIRECTORY)
         try:
-            with self.assertRaises(FileNotFoundError):
-                with COMPARE.payload_directory(root, "bundle") as directory:
-                    os.stat("missing", dir_fd=directory)
+            with self.assertRaises(FileNotFoundError), COMPARE.payload_directory(root, "bundle") as directory:
+                os.stat("missing", dir_fd=directory)
             with self.assertRaises(OSError):
                 os.fstat(directory)
             os.fstat(root)
@@ -227,9 +223,9 @@ class V1Payload(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "info hash"):
             COMPARE.verify_payload(self.archive, self.payload, identifier, 7)
         identifier = self.backup()
-        with patch.object(COMPARE, "payload_chunks", side_effect=AssertionError("unexpected payload read")):
-            with self.assertRaisesRegex(ValueError, "read limit"):
-                COMPARE.verify_payload(self.archive, self.payload, identifier, 6)
+        with (patch.object(COMPARE, "payload_chunks", side_effect=AssertionError("unexpected payload read")),
+              self.assertRaisesRegex(ValueError, "read limit")):
+            COMPARE.verify_payload(self.archive, self.payload, identifier, 6)
 
     def test_rejects_ambiguous_dictionary_layout_and_invalid_hash_count(self):
         for data in (

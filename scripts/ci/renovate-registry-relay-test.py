@@ -26,9 +26,10 @@ class RegistryRelay(unittest.TestCase):
         pod = stage["spec"]["template"]["spec"]
         self.assertIs(pod["automountServiceAccountToken"], False)
         self.assertEqual(pod["serviceAccountName"], NAME)
+        self.assertEqual(pod["imagePullSecrets"], [{"name": "harbor-proxy-dockerhub-pull"}])
         relay, tailscale = pod["containers"]
         for container in (relay, tailscale):
-            self.assertRegex(container["image"], r"^harbor\.stinkyboi\.com/mirror/.+@sha256:[0-9a-f]{64}$")
+            self.assertRegex(container["image"], r"^harbor\.stinkyboi\.com/proxy-dockerhub/.+@sha256:[0-9a-f]{64}$")
         self.assertIn("--entrypoints.relay.address=127.0.0.1:8443", relay["args"])
         self.assertIn("--entrypoints.health.address=127.0.0.1:8080", relay["args"])
         self.assertIn("--ping.entrypoint=health", relay["args"])
@@ -55,6 +56,7 @@ class RegistryRelay(unittest.TestCase):
         self.assertEqual(values["service"]["registry"]["ports"], {
             "https": {"port": 443, "targetPort": 9443},
             "ghcr-https": {"port": 5443, "targetPort": 9443},
+            "quay-https": {"port": 5445, "targetPort": 9443},
         })
 
     def test_only_exact_service_account_and_state_secret_are_admitted(self):

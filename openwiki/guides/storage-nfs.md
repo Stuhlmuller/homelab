@@ -65,8 +65,6 @@ NFSv2 retirement remains open in [#868](https://github.com/Stuhlmuller/homelab/i
 First inventory all clients and establish a reviewed, repository-owned QNAP
 management path or a documented emergency recovery route.
 Include verification and rollback before any authorized protocol change.
-Renovate's separate [NAS setup](../../AGENTS.md#safety-rules) covers its dedicated
-volume and export.
 
 Retain before/after `rpcinfo -p 10.1.0.2` evidence privately. Protocol
 retirement requires a complete client inventory and a reviewed management
@@ -104,10 +102,12 @@ Exports list on 10.1.0.2:
 /homelab 10.1.0.202 10.1.0.201 10.1.0.200 10.1.0.199
 ```
 
-After the authorized one-off QTS setup, also require `/renovate-cache` with
-exactly those four Talos node addresses. Confirm in QTS that this export uses
-the separate 20 GiB thick volume before activating its staged PV through
-GitOps. Do not change the existing exports.
+After direct owner authorization and merge of the reviewed staging PR, create
+the `renovate-cache` share on a separate 20 GiB thick volume in Storage Pool 1.
+Export it over NFSv3 with `sys` security, guest all-squash, and read/write access
+for exactly the four Talos node addresses above. Verify the volume and export
+before activating the staged PV and PVC through reviewed GitOps. Leave the
+storage pool and existing exports intact.
 
 ## GitOps Desired State
 
@@ -207,6 +207,35 @@ not restore free space.
 The parent `platform-storage` Application auto-syncs by default. Treat it as a
 readiness gate anyway: verify the QNAP export is visible and the child
 provisioner Application is healthy before relying on stateful workload PVCs.
+
+## Require claims for NFS mounts
+
+Kubelet mounts NFS for Pods. Network policy on the workload alone cannot
+restrict which directory kubelet mounts. The [native admission policies](../../clusters/homelab/platform/storage/nfs-volume-admission.yaml)
+reject inline NFS on new Pods, including read-only mounts. Only the storage
+provisioner's service account in `storage` may mount its export-root claim.
+Keep workload creation and service account selection in that namespace
+restricted to trusted administrators and controllers.
+
+Only the NFS provisioner and Argo CD application controller may publish NFS
+PVs using service accounts. This keeps local provisioners from creating
+aliases for private directories. Existing RBAC still governs manual operator
+restores. The rules grant no new access. Existing volumes, binding updates,
+local PVs and snapshots stay unchanged. Check direct NAS traffic, other
+volume drivers, privileged hosts and writer fencing separately.
+
+Hold `platform-storage` auto-sync before delivery. Check the live Pods and
+controller templates for inline NFS and confirm the provisioner identity,
+root claim and PV creation roles. Sync each policy separately with pruning
+off. Verify observed generation and empty type warnings before binding
+one rule at a time. Use server dry runs on a Pod with a read-only inline
+volume, a different storage account requesting the root claim, and a
+control Pod without NFS. Require rejection of the first two and admission
+of the control and the provisioner template. Verify a local provisioner
+cannot publish an NFS PV and check the next scheduled canary cycle.
+Restore sync only after confirming existing workloads and claims are
+unchanged. For rollback revert the binding first, then its policy through
+GitOps. Preserve the claims and the application-specific admission rules.
 
 ## Read-only NFS latency triage
 

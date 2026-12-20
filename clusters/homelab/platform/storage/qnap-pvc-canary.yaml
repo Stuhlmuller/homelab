@@ -217,9 +217,11 @@ spec:
               type: RuntimeDefault
           nodeSelector:
             kubernetes.io/hostname: zimaboard-0
+          imagePullSecrets:
+            - name: harbor-proxy-dockerhub-pull
           containers:
             - name: probe
-              image: harbor.stinkyboi.com/mirror/docker.io/library/python:3.14.7-alpine3.23@sha256:218761489de417a6eb0808e264cbdd7043ec6659fe5a61898815e9848536541d
+              image: harbor.stinkyboi.com/proxy-dockerhub/library/python:3.14.7-alpine3.23@sha256:218761489de417a6eb0808e264cbdd7043ec6659fe5a61898815e9848536541d
               imagePullPolicy: IfNotPresent
               command: [python3, /opt/canary/probe.py, write, --expected-nfs-version, "4.1"]
               env:
@@ -288,9 +290,11 @@ spec:
               type: RuntimeDefault
           nodeSelector:
             kubernetes.io/hostname: zimaboard-1
+          imagePullSecrets:
+            - name: harbor-proxy-dockerhub-pull
           containers:
             - name: probe
-              image: harbor.stinkyboi.com/mirror/docker.io/library/python:3.14.7-alpine3.23@sha256:218761489de417a6eb0808e264cbdd7043ec6659fe5a61898815e9848536541d
+              image: harbor.stinkyboi.com/proxy-dockerhub/library/python:3.14.7-alpine3.23@sha256:218761489de417a6eb0808e264cbdd7043ec6659fe5a61898815e9848536541d
               imagePullPolicy: IfNotPresent
               command: [python3, /opt/canary/probe.py, read, zimaboard-0, --expected-nfs-version, "4.1"]
               env:

@@ -85,7 +85,7 @@ def render(directory):
     return json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=manifests))
 
 
-def check_portable_claim_is_unmounted():
+def check_portable_claim_exclusive_use():
     resources = render(app)
     claims = {item["metadata"]["name"]: item for item in resources
               if item["kind"] == "PersistentVolumeClaim"}
@@ -106,10 +106,13 @@ def check_portable_claim_is_unmounted():
              and item["metadata"]["name"] == "renovate"]
     assert cron["spec"]["concurrencyPolicy"] == "Forbid"
     pod = cron["spec"]["jobTemplate"]["spec"]["template"]["spec"]
-    assert pod["nodeSelector"]["kubernetes.io/hostname"] == "acer"
-    assert any(container["name"] == "prepare-local-cache" for container in pod["initContainers"])
+    assert not any(k in pod for k in ("initContainers", "nodeName"))
+    assert pod["nodeSelector"] == {"homelab.stuhlmuller.dev/renovate-capacity": "verified"}
+    assert set(pod["affinity"]) == {"podAntiAffinity"}
+    assert pod["affinity"]["podAntiAffinity"]["requiredDuringSchedulingIgnoredDuringExecution"]
+    assert cron["spec"]["jobTemplate"]["spec"]["podReplacementPolicy"] == "Failed"
     cache, = [volume for volume in pod["volumes"] if volume["name"] == "cache"]
-    assert cache["persistentVolumeClaim"] == {"claimName": "renovate-cache-local"}
+    assert cache["persistentVolumeClaim"] == {"claimName": "renovate-cache-nfs41"}
 
     def mounts_portable_claim(value):
         if isinstance(value, dict):
@@ -131,7 +134,11 @@ def check_portable_claim_is_unmounted():
 
     storage = render(platform)
     check_cache_admission(storage)
-    assert not mounts_portable_claim(resources + storage)
+    assert [item for item in resources + storage if mounts_portable_claim(item)] == [cron]
+    assert sum(mounts_portable_claim(v) for v in pod["volumes"]) == 1
+    assert runner["command"] == ["/usr/bin/flock", "--exclusive", "--nonblock", "--no-fork",
+                                  "/cache/renovate/.runner.lock"]
+    assert runner["args"] == ["/usr/local/sbin/renovate-entrypoint.sh", "renovate"]
     classes = {item["metadata"]["name"]: item for item in storage if item["kind"] == "StorageClass"}
     nfs41 = classes["qnap-nfs41-retain"]
     assert nfs41["provisioner"] == "k8s-sigs.io/qnap-nfs"
@@ -187,5 +194,5 @@ def check_cache_admission(storage):
             assert "!has(m.subPath) && !has(m.subPathExpr)" in mount
 
 
-check_portable_claim_is_unmounted()
-print("Portable NFSv4.1 claim staging passed")
+check_portable_claim_exclusive_use()
+print("Exclusive NFSv4.1 cache runner passed")

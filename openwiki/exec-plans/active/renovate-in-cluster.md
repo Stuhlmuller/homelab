@@ -20,11 +20,10 @@ Use owner-filtered discovery with optional repository config and no onboarding
 PRs. Keep the 40-minute run deadline below the installation token lifetime.
 
 Use an on-disk rebuildable cache and ephemeral clones. Keep Renovate's default
-expiry and refresh settings. The move from a shared NFS cache to retained local
-storage on `acer` addressed observed tail latency without adding another
-service. Keep the old NFS claim for rollback. Local storage has no quota or
-failover guarantee. The dedicated QNAP claim is a separate capacity and
-recovery option.
+expiry and refresh settings. The hourly dry run targets a retained QNAP
+NFSv4.1 directory with an exclusive lock. Keep the prior local and NFS
+claims for rollback. The dedicated capacity-drill export stays separate.
+Verify both cold and warm runs before accepting the new placement.
 
 Use file-backed credentials from SSM via External Secrets. The one-time
 companion workflow used a temporary exact-scope OIDC role to populate the two

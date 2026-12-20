@@ -30,3 +30,5 @@ patches:
               - sure
               - storage
               - harbor
+              - envoy-gateway-system
+              - media

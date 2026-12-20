@@ -202,6 +202,13 @@ pruning disabled. If the chart cannot render, keep both protections and
 revert the renderer through review. Confirm both connectors and all routes
 before clearing holds. Resume the updater only after the channel is healthy.
 
+## AdGuard runtime updates
+
+AdGuard follows the Docker Hub proxy's stable channel with Kustomize digest
+write-back. Install the exact-repository admission guard before releasing
+sync. See [AdGuard image updates](../runbooks/tailnet-ingress.md#adguard-image-updates)
+for the first rollout, isolated recovery and rollback.
+
 ## Enroll a workload
 
 For maintained source coverage, use the existing inventory helper with the

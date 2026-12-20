@@ -1,10 +1,7 @@
-#!/usr/bin/env python3
 import importlib.util
 import json
-import tempfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location("automation", Path(__file__).with_name("image-automation.py"))
 automation = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(automation)
@@ -122,14 +119,11 @@ except SystemExit:
 else:
     raise AssertionError("mixed native and alias-backed application accepted")
 
-with tempfile.TemporaryDirectory() as directory:
-    path = Path(directory) / "config.json"
-    config = dict(base)
-    config["images"] = [{"image_id": "pilot", "source": "cgr.dev/chainguard/python:latest", "destination": "harbor.stinkyboi.com/homelab/python:latest", "access_class": "public", "required_platforms": ["linux/amd64"], "release_recipe": "python-release-v1"}]
-    config["consumers"] = [{"consumer_id": "exporter", "application_id": "exporter", "image_id": "pilot", "target": "/clusters/homelab/apps/harbor/vulnerability-exporter.yaml", "migration_status": "candidate", "automation_status": "enrolled", "owner": "argocd"}]
-    config["applications"] = [{"application_id": "exporter", "consumer_ids": ["exporter"], "preflight_recipe": "python-workload-v1", "health_recipe": "python-workload-v1", "recovery_recipe": "stateless-recovery-v1", "deadline_minutes": 30}]
-    path.write_text(json.dumps(config))
-    assert automation.render(config)["spec"][0]["alias"] == "verified-stable"
+config = dict(base)
+config["images"] = [{"image_id": "pilot", "source": "cgr.dev/chainguard/python:latest", "destination": "harbor.stinkyboi.com/homelab/python:latest", "access_class": "public", "required_platforms": ["linux/amd64"], "release_recipe": "python-release-v1"}]
+config["consumers"] = [{"consumer_id": "exporter", "application_id": "exporter", "image_id": "pilot", "target": "/clusters/homelab/apps/harbor/vulnerability-exporter.yaml", "migration_status": "candidate", "automation_status": "enrolled", "owner": "argocd"}]
+config["applications"] = [{"application_id": "exporter", "consumer_ids": ["exporter"], "preflight_recipe": "python-workload-v1", "health_recipe": "python-workload-v1", "recovery_recipe": "stateless-recovery-v1", "deadline_minutes": 30}]
+assert automation.render(config)["spec"][0]["alias"] == "verified-stable"
 
 state = {"applications": {"app": {"paused": True, "failed_deployment_id": "d1", "known_good_deployment_id": "d0", "current_data_safety": "safe", "recovery_attempt": "pending", "failed_digest": "sha256:" + "a" * 64}}}
 assert automation.operation_allowed(state, "app", "update")[0] is False

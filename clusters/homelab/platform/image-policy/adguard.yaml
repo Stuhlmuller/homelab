@@ -1,0 +1,33 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: adguard-immutable-image
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["apps"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["deployments"]
+  matchConditions:
+    - name: adguard-deployment
+      expression: object.metadata.name == 'adguard'
+  validations:
+    - expression: >-
+        object.spec.template.spec.containers.exists(c,
+          c.name == 'adguard' &&
+          c.image.matches('^harbor[.]stinkyboi[.]com/proxy-dockerhub/adguard/adguardhome(:[A-Za-z0-9_][A-Za-z0-9_.-]{0,127})?@sha256:[0-9a-f]{64}$'))
+      message: AdGuard requires an immutable Harbor digest for its application container.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: adguard-immutable-image
+spec:
+  policyName: adguard-immutable-image
+  validationActions: [Deny, Audit]
+  matchResources:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: automation
