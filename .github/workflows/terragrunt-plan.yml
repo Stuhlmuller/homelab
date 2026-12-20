@@ -1,5 +1,5 @@
 name: Terragrunt Plan
-run-name: `Terragrunt Plan - PR ${{ github.event.pull_request.number }}`
+run-name: Terragrunt Plan - PR ${{ github.event.pull_request.number }}
 
 on:
   pull_request:
