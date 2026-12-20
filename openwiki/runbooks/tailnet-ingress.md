@@ -98,14 +98,17 @@ to the Seerr backend on TCP 5055.
 
 After the pilot is active, confirm the Gateway is Programmed, the HTTPRoute
 is Accepted with resolved references, the certificate is Ready, and the
-`seerr-tailnet` Service has its own Tailscale machine. From a connected
-client, resolve the new machine address and test the existing hostname
+`seerr-tailnet` Service has its own Tailscale machine. Use
+`python3 -I scripts/tailscale-ingress-sign.py --seerr-only` to verify its
+identity. Add `--execute` from reviewed `main` if the machine needs a
+Tailnet Lock signature. From a connected client, resolve the new machine
+address and test the existing hostname
 against it before changing private DNS:
 
 ```sh
 curl --fail --show-error --silent --output /dev/null \
   --resolve "seerr.stinkyboi.com:443:${SEERR_TAILNET_IP}" \
-  https://seerr.stinkyboi.com/
+  https://seerr.stinkyboi.com/api/v1/settings/public
 ```
 
 Confirm app behavior from an authorized client and confirm denial from a

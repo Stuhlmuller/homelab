@@ -1,0 +1,76 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: seerr-gateway
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  secretName: seerr-gateway-tls
+  privateKey:
+    rotationPolicy: Always
+  dnsNames:
+    - seerr.stinkyboi.com
+  issuerRef:
+    kind: ClusterIssuer
+    name: letsencrypt-cloudflare
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: seerr
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyService:
+        name: seerr-tailnet
+        type: LoadBalancer
+        loadBalancerClass: tailscale
+        allocateLoadBalancerNodePorts: false
+        annotations:
+          tailscale.com/hostname: homelab-seerr
+          tailscale.com/proxy-class: harbor-proxy
+          tailscale.com/tags: tag:homelab-ingress
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: seerr
+  annotations:
+    homelab.rst.io/access-plane: tailscale
+spec:
+  gatewayClassName: envoy-gateway
+  infrastructure:
+    parametersRef:
+      group: gateway.envoyproxy.io
+      kind: EnvoyProxy
+      name: seerr
+  listeners:
+    - name: https
+      hostname: seerr.stinkyboi.com
+      port: 443
+      protocol: HTTPS
+      allowedRoutes:
+        namespaces:
+          from: Same
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: seerr-gateway-tls
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: seerr
+spec:
+  parentRefs:
+    - name: seerr
+      sectionName: https
+  hostnames:
+    - seerr.stinkyboi.com
+  rules:
+    - backendRefs:
+        - name: seerr
+          port: 5055
