@@ -208,8 +208,9 @@ def mirror_rewrites(document):
                 and "@" not in rewrite["name"] and ":" not in rewrite["name"].rsplit("/", 1)[-1]):
             source = normalize(rewrite["name"]).removesuffix(":latest")
             targets = {"harbor.stinkyboi.com/mirror/" + source}
-            if source.startswith("docker.io/"):
-                targets.add("harbor.stinkyboi.com/proxy-dockerhub/" + source.removeprefix("docker.io/"))
+            registry, _, repository = source.partition("/")
+            if registry == "docker.io" and repository:
+                targets.add("harbor.stinkyboi.com/proxy-dockerhub/" + repository)
             if rewrite["newName"] in targets:
                 pending.add(rewrite["newName"])
                 continue
