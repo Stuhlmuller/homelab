@@ -132,6 +132,14 @@
       "pinDigests": false
     },
     {
+      "description": "Bulldozer inherits its digest and tag from the base Deployment.",
+      "matchManagers": ["kustomize"],
+      "matchDatasources": ["docker"],
+      "matchFileNames": ["clusters/homelab/apps/bulldozer-staged/kustomization.yaml"],
+      "matchPackageNames": ["harbor.stinkyboi.com/mirror/docker.io/palantirtechnologies/bulldozer"],
+      "enabled": false
+    },
+    {
       "description": "The staged Multus overlay only rewrites the repository. The base manifest owns its version and digest.",
       "matchManagers": ["kustomize"],
       "matchDatasources": ["docker"],

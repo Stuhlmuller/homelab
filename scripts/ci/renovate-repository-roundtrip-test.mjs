@@ -104,6 +104,28 @@ test('each OCI Helm reference updates and re-extracts with the native manager', 
   assert.ok(charts > 0);
 }));
 
+test('only the Bulldozer base owns the staged image version and digest', async () => {
+  const owner = 'clusters/homelab/apps/bulldozer/deployment.yaml';
+  const staged = 'clusters/homelab/apps/bulldozer-staged/kustomization.yaml';
+  const active = await extractPackageFile('kubernetes', await fs.readFile(owner, 'utf8'), owner, config.kubernetes);
+  const overlay = await extractPackageFile('kustomize', await fs.readFile(staged, 'utf8'), staged, {});
+  const images = active.deps.filter((dependency) => dependency.datasource === 'docker');
+  assert.equal(images.length, 1);
+  assert.equal(overlay.deps.length, 1);
+  const [base] = images;
+  const [rewrite] = overlay.deps;
+  assert.equal(base.depName, 'palantirtechnologies/bulldozer');
+  assert.match(base.currentDigest, /^sha256:[0-9a-f]{64}$/);
+  assert.equal(rewrite.depName, 'harbor.stinkyboi.com/mirror/docker.io/' + base.depName);
+  const original = await policy({ ...base, manager: 'kubernetes', packageFile: owner });
+  assert.equal(original.enabled, true);
+  assert.equal(original.pinDigests, true);
+  const excluded = await policy({ ...rewrite, manager: 'kustomize', packageFile: staged });
+  assert.equal(excluded.enabled, false);
+  const unrelated = await policy({ ...rewrite, manager: 'kustomize', packageFile: 'clusters/other/kustomization.yaml' });
+  assert.equal(unrelated.enabled, true);
+});
+
 test('only the Multus base owns the staged image version and digest', async () => {
   const owner = 'clusters/homelab/platform/multus/multus.yaml';
   const staged = 'clusters/homelab/platform/multus-harbor-staged/kustomization.yaml';
