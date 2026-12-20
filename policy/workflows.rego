@@ -1289,8 +1289,8 @@ deny contains "Tailnet workflow access requires an exact reviewed workflow contr
 staged_terragrunt_workflow if {
 	endswith(data.conftest.file.dir, "/.github/workflows/templates")
 	expected := {
-		"terragrunt-plan.yml": "957d0cb60b9cbf761cda658bbea23cec046a0f6701e525f17915822757f4a2bf",
-		"terragrunt-apply.yml": "d74e27bdc8320d24891e1fe51d386c605184632b26c92280229883a3488a908a",
+		"terragrunt-plan.yml": "f3f536a497480ab076bc0ad13d41d7b4c74c654a2a5cd2b42c8a0484f4d3860d",
+		"terragrunt-apply.yml": "2ce918b1677856f8f45fb160a4c09752f4239d126765cb039c7a17e43d16a6cd",
 	}
 	count({"on", "true", true} & object.keys(input)) == 1
 	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})

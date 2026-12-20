@@ -132,10 +132,44 @@ a plan between scanning and applying. Use fresh runner-private directories
 and fail on missing output. Only [Conftest](https://www.conftest.dev/) and
 [Checkov](https://www.checkov.io/7.Scan%20Examples/Terraform%20Plan%20Scanning.html)
 evaluate those JSON files. Conftest loads the existing plan rules and
-candidate rules for malformed plans and destructive actions. Checkov runs
-only its `terraform_plan` framework. Neither scanner receives source trees,
-state, raw binary files or credentials for the backend as input.
+candidate rules for malformed plans, destructive actions, imports and moves.
+Checkov runs only its `terraform_plan` framework. Neither scanner receives
+source trees, state, supplemental data or backend credentials as input.
 Keep diagnostics private because even sensitive values appear in JSON.
+
+Conftest also checks the encrypted OpenTofu envelope directly with its JSON
+parser and the [encryption rule](../../.github/workflows/templates/plan-policy/encrypted.rego).
+Plain ZIP plans fail parsing. Require version v0, the AWS KMS metadata alias
+and nonempty encoded metadata and ciphertext. This checks the format.
+OpenTofu decrypts the plan when rendering JSON. The backend configuration
+and IAM policy control which key it can use. Keep both forms on the runner
+and delete them on exit. Private artifact retention remains unresolved.
+
+The [registration rules](../../.github/workflows/templates/plan-policy/identity.rego)
+compare the saved unit directory, manifest variable, proposed resource and
+refreshed object. Require one owned Application in `argocd`, consistent
+ImageUpdater identity and unchanged finalizers. Reject pending deletion,
+unknown identity and new cascading finalizers. A missing unit produces no
+plan, so compare the generated base and head inventories before planning.
+Any removed path requires operator review. Compare the selected paths with
+the saved binaries before scanning. This checks paths, not backend key changes.
+
+## Staging evidence and hold
+
+The candidates wait for proxy readiness, check the endpoint and scoped tag,
+then exercise an empty JSON patch. Plan must succeed in server dry run and
+receive the specific admission denial otherwise. Apply requires administrative
+access. Test these commands with both protected identities before promotion.
+Verify condition generations, live workload capacity and backup freshness
+separately. Saved plans cannot prove those live facts.
+
+The [plan role](../../IaC/terragrunt-catalog/modules/aws-github-actions-role-policy/plan.tf)
+produced three creates in the locked operator plan. Checkov 3.2.529 rejected
+the unchanged External Secrets IAM user under `CKV_AWS_273`. Its source
+exception is absent from the plan. Keep the user, environment and trust
+unchanged. Resume [#2848](https://github.com/Stuhlmuller/homelab/issues/2848)
+only after a fresh encrypted plan passes both scanners and the activation
+checklist is complete. Do not suppress the finding or apply a partial plan.
 
 ## Test the staged candidates
 

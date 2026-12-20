@@ -27,6 +27,7 @@ jobs:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
         with:
           ref: ${{ github.sha }}
+          fetch-depth: 0
           persist-credentials: false
 
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
@@ -40,6 +41,24 @@ jobs:
 
       - name: Install Checkov
         run: pipx install checkov==3.2.529
+
+      - name: Compare generated units before connecting
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          LC_ALL: C
+        shell: bash
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/base" "$BASE_SHA"
+          terragrunt --working-dir "$RUNNER_TEMP/base/IaC" stack generate >/dev/null 2>&1
+          terragrunt --working-dir IaC stack generate >/dev/null 2>&1
+          terragrunt --working-dir "$RUNNER_TEMP/base/IaC/homelab/us-west-2" find --no-filters-file --filter type=unit | sort > "$RUNNER_TEMP/before"
+          terragrunt --working-dir IaC/homelab/us-west-2 find --no-filters-file --filter type=unit | sort > "$RUNNER_TEMP/after"
+          test -s "$RUNNER_TEMP/before"
+          comm -23 "$RUNNER_TEMP/before" "$RUNNER_TEMP/after" > "$RUNNER_TEMP/removed"
+          test ! -s "$RUNNER_TEMP/removed"
+          terragrunt --working-dir IaC/homelab/us-west-2 find \
+            --filters-file "$GITHUB_WORKSPACE/.github/workflows/templates/plan.filters" | sort > "$RUNNER_TEMP/expected"
+          test -s "$RUNNER_TEMP/expected"
 
       - uses: tailscale/github-action@d1b6cd204f8dceda5b3eaad7f1f767be390056cd # v4.2.0
         with:
@@ -64,6 +83,29 @@ jobs:
           kubectl config set-credentials homelab-ci --username=tailscale >/dev/null 2>&1
           kubectl config set-context homelab-ci --cluster=homelab-ci --user=homelab-ci >/dev/null 2>&1
           kubectl config use-context homelab-ci >/dev/null 2>&1
+
+      - name: Verify proxy readiness and plan access
+        shell: bash
+        run: |
+          umask 077
+          proxy=proxygroup.tailscale.com/homelab-ci-api
+          kubectl wait "$proxy" --for=condition=ProxyGroupReady --timeout=90s
+          kubectl wait "$proxy" --for=condition=ProxyGroupAvailable --timeout=90s
+          kubectl wait "$proxy" --for=condition=KubeAPIServerProxyConfigured --timeout=90s
+          kubectl wait "$proxy" --for=condition=KubeAPIServerProxyValid --timeout=90s
+          test "$(kubectl get "$proxy" -o jsonpath='{.spec.type}')" = kube-apiserver
+          test "$(kubectl get "$proxy" -o jsonpath='{.spec.tags[*]}')" = tag:homelab-ci-api
+          test "$(kubectl get "$proxy" -o jsonpath='{.spec.proxyClass}')" = homelab-ci-api
+          test "$(kubectl get "$proxy" -o jsonpath='{.spec.kubeAPIServer.hostname}')" = homelab-ci-api
+          test "$(kubectl get "$proxy" -o jsonpath='{.spec.kubeAPIServer.mode}')" = auth
+          test "$(kubectl get "$proxy" -o jsonpath='{.status.url}')" = https://homelab-ci-api.tail67beb.ts.net
+          groups="$(kubectl auth whoami -o jsonpath='{range .status.userInfo.groups[*]}{.}{"\n"}{end}')"
+          test "$(grep '^tag:' <<< "$groups")" = tag:homelab-ci-plan
+          if grep -Fxq system:masters <<< "$groups"; then exit 1; fi
+          kubectl -n argocd patch application tailscale --type=json --patch='[]' -o name --dry-run=server
+          if kubectl -n argocd patch application tailscale --type=json --patch='[]' -o name 2>"$RUNNER_TEMP/denial"; then exit 1; fi
+          grep -Fq 'homelab-ci-plan-dry-run' "$RUNNER_TEMP/denial"
+          grep -Fq 'The homelab CI plan identity may only perform dry-run writes.' "$RUNNER_TEMP/denial"
 
       - id: aws
         uses: aws-actions/configure-aws-credentials@e7f100cf4c008499ea8adda475de1042d6975c7b # v6.2.0
@@ -91,10 +133,21 @@ jobs:
         run: |
           umask 077
           mkdir "$RUNNER_TEMP/plan.out"
-          terragrunt --working-dir IaC/homelab/us-west-2 run --all --tf-path tofu \
+          terragrunt --working-dir IaC/homelab/us-west-2 run --all --no-stack-generate --tf-path tofu \
             --filters-file "$GITHUB_WORKSPACE/.github/workflows/templates/plan.filters" \
             --non-interactive --parallelism 2 --out-dir "$RUNNER_TEMP/plan.out" \
             --json-out-dir "$RUNNER_TEMP/plan.out" -- plan -lock-timeout=5m -no-color >/dev/null 2>&1
+
+      - name: Require one encrypted plan per selected unit
+        shell: bash
+        run: |
+          shopt -s globstar failglob
+          plans=("$RUNNER_TEMP"/plan.out/**/tfplan.tfplan)
+          relative=("${plans[@]#"$RUNNER_TEMP"/plan.out/}")
+          printf '%s\n' "${relative[@]%/tfplan.tfplan}" | LC_ALL=C sort > "$RUNNER_TEMP/actual"
+          cmp "$RUNNER_TEMP/expected" "$RUNNER_TEMP/actual"
+          conftest test --parser json --namespace encrypted_plan --policy .github/workflows/templates/plan-policy \
+            "${plans[@]}" >/dev/null 2>&1
 
       - name: Check saved plans with Conftest
         shell: bash
