@@ -1401,3 +1401,28 @@ Use the rollback procedure above on any regression.
   health, an authenticated pull, the PostgreSQL backup and scan worker,
   and verify direct registry denials from a workload. Keep the registry
   and its upstream permissions separate from the default-deny selector.
+
+### Verify private media and Gateway traffic
+
+Keep the boundary Application manual. First finish the [media transport
+rollout](seerr.md#private-network-policy-and-rollout). Confirm both policy
+directions for every running workload before appending either namespace.
+Leave inactive clients stopped. A new client requires a reviewed pair of
+policies before activation.
+
+1. Append only `envoy-gateway-system`. Confirm the certificate hook's
+   dedicated identity has Kubernetes API access before any chart sync.
+   Verify controller health, webhook admission, GatewayClass acceptance
+   and xDS connectivity for any running proxies. For a staged proxy,
+   compare its generated account and labels to both sides of each policy
+   without starting it. Verify the existing private route.
+2. For `media`, check each active backup and restore template. Config
+   backups and local restore fixtures need only their mounted files.
+   The database backup uses its own DNS and database grants. Check the
+   directory Jobs and paused schedules without starting them. Sync the
+   remaining single-namespace difference through Argo. Verify the existing
+   Pod and claim UIDs, fresh Seerr requests, both Arr ping routes, Prowlarr,
+   PostgreSQL, Deluge and a denied connection with a Cilium verdict.
+3. On any regression restore the last verified selector with the same
+   resource and identity guards. Keep application rules in place. Verify
+   connectivity and both enforcement directions at all four agents.

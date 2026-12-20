@@ -1230,7 +1230,7 @@ class PeerTests(unittest.TestCase):
                     "values": [
                         "home-assistant", "affine", "langfuse", "public-tunnel", "tailnet-dns", "traefik",
                         "openwiki", "immich", "fleet", "cert-manager", "external-secrets",
-                        "sure", "storage", "harbor",
+                        "sure", "storage", "harbor", "envoy-gateway-system", "media",
                     ],
                 }]},
                 "enableDefaultDeny": {"ingress": True, "egress": True},
