@@ -100,5 +100,7 @@ jobs:
             echo "No affected units produced plans to check."
             exit 0
           fi
-          conftest test --policy policy --output github "${plans[@]}"
-          checkov --framework terraform_plan --file "${plans[@]}" --skip-download
+          status=0
+          conftest test --policy policy --output github "${plans[@]}" || status=1
+          checkov --framework terraform_plan --file "${plans[@]}" --skip-download || status=1
+          exit "$status"
