@@ -296,3 +296,6 @@
 +        G.backgroundColor(graphColors.background);
 @@ -457,0 +411 @@
 +    pagesById = new Map(graph.nodes.map((node) => [node.id, node]));
+@@ -466 +420 @@
+-    const sig = signature(graph);
++    const sig = isStaticExport ? "" : signature(graph);

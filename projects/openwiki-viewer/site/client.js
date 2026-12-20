@@ -417,7 +417,7 @@ async function load(firstTime) {
     assignColors();
     buildLegend();
     buildSidebar();
-    const sig = signature(graph);
+    const sig = isStaticExport ? "" : signature(graph);
     if (firstTime) {
         initGraph();
         if (G) {
