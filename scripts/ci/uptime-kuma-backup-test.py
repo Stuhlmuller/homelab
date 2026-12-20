@@ -3,6 +3,7 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
+from functools import cache
 import importlib.util
 import io
 import json
@@ -413,24 +414,24 @@ INSERT INTO setting(key,value,type) VALUES('jwtSecret','"private-token"','genera
             self.assertNotIn(key, B.CHILD_ENV)
 
 
+@cache
+def rendered_backup_resources():
+    app = ROOT / "clusters/homelab/apps/uptime-kuma"
+    rendered = subprocess.run(
+        ["kubectl", "kustomize", str(app)], check=True, capture_output=True, text=True
+    ).stdout
+    return json.loads(subprocess.check_output(
+        ["yq", "eval-all", "-o=json", ". as $item ireduce ([]; . + [$item])", "-"],
+        input=rendered,
+        text=True,
+    ))
+
+
 class RestoreManifest(unittest.TestCase):
     def test_scheduled_backup_uses_exclusive_batch_without_losing_local_affinity(self):
-        app = ROOT / "clusters/homelab/apps/uptime-kuma"
-        rendered = subprocess.run(
-            ["kubectl", "kustomize", str(app)], check=True, capture_output=True, text=True
-        ).stdout
-        cron = json.loads(
-            subprocess.check_output(
-                [
-                    "yq",
-                    "-o=json",
-                    "-I=0",
-                    'select(.kind == "CronJob" and .metadata.name == "uptime-kuma-backup")',
-                ],
-                input=rendered,
-                text=True,
-            )
-        )
+        objects = rendered_backup_resources()
+        name = "uptime-kuma-backup"
+        cron, = [o for o in objects if o["kind"] == "CronJob" and o["metadata"]["name"] == name]
         self.assertEqual(cron["metadata"]["labels"]["homelab.stuhlmuller.dev/batch"], "exclusive")
         self.assertEqual(cron["spec"]["schedule"], "42 4 * * *")
         self.assertEqual(cron["spec"]["timeZone"], "America/Los_Angeles")
@@ -440,14 +441,10 @@ class RestoreManifest(unittest.TestCase):
         job = cron["spec"]["jobTemplate"]["spec"]
         self.assertEqual(job["activeDeadlineSeconds"], 900)
         pod = job["template"]["spec"]
-        name = "uptime-kuma-backup"
         self.assertEqual(pod["serviceAccountName"], name)
         self.assertFalse(pod["automountServiceAccountToken"])
         self.assertFalse(any("serviceAccountToken" in source for volume in pod["volumes"]
                              for source in volume.get("projected", {}).get("sources", [])))
-        objects = json.loads(subprocess.check_output(
-            ["yq", "eval-all", "-o=json", ". as $item ireduce ([]; . + [$item])", "-"], input=rendered, text=True
-        ))
         account, = [o for o in objects if o["kind"] == "ServiceAccount" and o["metadata"]["name"] == name]
         self.assertFalse(account["automountServiceAccountToken"])
         policy, = [o for o in objects if o["kind"] == "NetworkPolicy" and o["metadata"]["name"] == name]
@@ -472,24 +469,10 @@ class RestoreManifest(unittest.TestCase):
         self.assertEqual(volumes["backups"]["persistentVolumeClaim"]["claimName"], "uptime-kuma-backups")
 
     def test_exclusive_batch_does_not_label_initial_or_staged_jobs(self):
-        app = ROOT / "clusters/homelab/apps/uptime-kuma"
-        rendered = subprocess.run(
-            ["kubectl", "kustomize", str(app)], check=True, capture_output=True, text=True
-        ).stdout
+        objects = rendered_backup_resources()
         for name in ("uptime-kuma-first-backup-v1", "uptime-kuma-restore-verification-v1"):
             with self.subTest(name=name):
-                job = json.loads(
-                    subprocess.check_output(
-                        [
-                            "yq",
-                            "-o=json",
-                            "-I=0",
-                            f'select(.kind == "Job" and .metadata.name == "{name}")',
-                        ],
-                        input=rendered,
-                        text=True,
-                    )
-                )
+                job, = [o for o in objects if o["kind"] == "Job" and o["metadata"]["name"] == name]
                 self.assertNotIn("homelab.stuhlmuller.dev/batch", job["metadata"].get("labels", {}))
                 pod_labels = job["spec"]["template"]["metadata"].get("labels", {})
                 self.assertNotIn("homelab.stuhlmuller.dev/batch", pod_labels)
