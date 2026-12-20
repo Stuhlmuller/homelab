@@ -48,9 +48,11 @@ spec:
             fsGroup: 65534
             seccompProfile:
               type: RuntimeDefault
+          imagePullSecrets:
+            - name: harbor-proxy-dockerhub-pull
           containers:
             - name: backup
-              image: 'harbor.stinkyboi.com/mirror/docker.io/library/postgres:{{ first (splitList "@" (trimPrefix "harbor.stinkyboi.com/mirror/docker.io/library/postgres:" $image)) }}@sha256:{{ last (splitList "@sha256:" $image) }}'
+              image: 'harbor.stinkyboi.com/proxy-dockerhub/library/postgres:{{ first (splitList "@" (trimPrefix "harbor.stinkyboi.com/proxy-dockerhub/library/postgres:" $image)) }}@sha256:{{ last (splitList "@sha256:" $image) }}'
               imagePullPolicy: Always
               command: [/bin/sh, /scripts/capture.sh]
               terminationMessagePolicy: File

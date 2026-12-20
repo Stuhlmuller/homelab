@@ -455,8 +455,11 @@ class OpenClawOfflinePeerTests(unittest.TestCase):
 
 
 class PeerTests(unittest.TestCase):
-    def assert_mirrored_source(self, image, repository):
-        prefix = "harbor.stinkyboi.com/mirror/"
+    def assert_mirrored_source(self, image, repository, project="mirror"):
+        prefix = f"harbor.stinkyboi.com/{project}/"
+        if project == "proxy-dockerhub":
+            self.assertTrue(image.startswith(prefix))
+            image = prefix + "docker.io/" + image.removeprefix(prefix)
         self.assertTrue(image.startswith(prefix + repository + ":"))
         self.assertRegex(image, r"@sha256:[0-9a-f]{64}$")
         inventory = json.loads((ROOT / "scripts/config/harbor-images.json").read_text())
@@ -2382,7 +2385,7 @@ class PeerTests(unittest.TestCase):
         self.assertEqual(pg_pod["serviceAccountName"], "kagent-postgres")
         self.assertEqual(postgres["spec"]["replicas"], 0)
         database, = pg_pod["containers"]
-        self.assert_mirrored_source(database["image"], "docker.io/library/postgres")
+        self.assert_mirrored_source(database["image"], "docker.io/library/postgres", "proxy-dockerhub")
         self.assertIs(pg_pod["automountServiceAccountToken"], False)
         self.assertIs(accounts["kagent-postgres"]["automountServiceAccountToken"], False)
 
