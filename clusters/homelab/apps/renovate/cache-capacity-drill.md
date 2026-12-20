@@ -9,6 +9,10 @@ claim are never drill targets.
 
 ## Prerequisites
 
+Reconcile [offline Job isolation](offline-job-isolation.yaml) first.
+Verify the Cilium deny rules and tokenless accounts for the claim probe
+and both drill Jobs before staging any of them.
+
 1. Merge the reviewed dedicated-cache storage change, provision and verify the
    separate `10.1.0.2:/renovate-cache` QTS thick volume, and migrate the live
    CronJob to its static claim through GitOps. Confirm the old claim is retained.
