@@ -224,7 +224,7 @@ class FoundationContract(unittest.TestCase):
             with self.subTest(namespace=namespace):
                 spec = self.resource("ExternalSecret", "harbor-pull", namespace)["spec"]
                 self.assertEqual(spec["refreshPolicy"], "Periodic")
-                self.assertEqual(spec["refreshInterval"], "5m")
+                self.assertEqual(spec["refreshInterval"], "1h")
                 self.assertEqual(spec["secretStoreRef"], {
                     "kind": "ClusterSecretStore", "name": "aws-ssm"})
                 self.assertNotIn("dataFrom", spec)

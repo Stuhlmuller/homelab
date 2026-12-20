@@ -46,7 +46,7 @@ metadata:
   name: kagent-pr-publisher
   namespace: automation
 spec:
-  refreshInterval: 5m
+  refreshInterval: 1h
   secretStoreRef: {kind: ClusterSecretStore, name: aws-ssm}
   target:
     name: kagent-pr-publisher

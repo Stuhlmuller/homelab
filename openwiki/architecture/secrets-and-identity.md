@@ -296,7 +296,7 @@ records that procedure and its preservation of public apex, mail and DNS-01.
   policies are attached.
 
 Renovate reuses its existing GitHub App. External Secrets projects the two
-SSM SecureStrings as files every five minutes. The initial transfer's temporary
+SSM SecureStrings as files hourly. The initial transfer's temporary
 exact-scope OIDC role was retired after verification. Use the [credential
 procedure](../guides/operator-infrastructure.md#renovate-app-credential-transfer-and-role-retirement)
 for rotation and the [Renovate runbook](../guides/renovate.md) for current
