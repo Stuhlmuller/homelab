@@ -1412,6 +1412,32 @@ test_rejects_tailnet_enrollment_outside_exact_reviewed_workflow if {
 	}
 }
 
+test_public_plan_upload_is_binary_only if {
+	step := {
+		"name": "Retain checked KMS-encrypted binaries",
+		"uses": "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+		"with": {
+			"name": "terragrunt-plan-${{ github.run_id }}-${{ github.run_attempt }}",
+			"path": "${{ runner.temp }}/plan.out/**/tfplan.tfplan",
+			"if-no-files-found": "error",
+			"retention-days": 1,
+			"compression-level": 0,
+		},
+	}
+	checked_plan_upload("plan", step)
+	not checked_plan_upload("apply", step)
+	every change in [
+		{"if": "always()"},
+		{"with": {"path": "${{ runner.temp }}/plan.out/**"}},
+		{"with": {"path": "${{ runner.temp }}/plan.out/**/tfplan.json"}},
+		{"with": {"include-hidden-files": true}},
+		{"with": {"retention-days": 90}},
+		{"with": {"if-no-files-found": "warn"}},
+	] {
+		not checked_plan_upload("plan", object.union(step, change))
+	}
+}
+
 test_staged_plan_forbids_replay if {
 	not staged_replay("plan", [{"run": "terragrunt run -- apply"}], 0)
 	staged_replay("plan", [{"run": "terragrunt run -- plan"}], 0)

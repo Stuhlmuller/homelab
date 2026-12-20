@@ -162,6 +162,7 @@ deny contains msg if {
 	not encrypted_harbor_diagnostic(job_name, job, step)
 	not native_receipt_artifact(job_name, job, step)
 	not encrypted_oce_diagnostic(job_name, job, step)
+	not staged_plan_artifact(job_name, step)
 	msg := sprintf("live workflow job %q step %d must not upload artifacts", [job_name, index])
 }
 
@@ -1315,7 +1316,7 @@ staged_terragrunt_workflow if {
 	privileged == {concat("-", ["terragrunt", mode])}
 	job.permissions == {"contents": "read", "id-token": "write"}
 	actions := [split(s.uses, "@")[0] | some s in job.steps; s.uses]
-	actions == ["actions/checkout", "jdx/mise-action", "tailscale/github-action", "aws-actions/configure-aws-credentials"]
+	actions == ["actions/checkout", "jdx/mise-action", "tailscale/github-action", "aws-actions/configure-aws-credentials", "actions/upload-artifact"]
 	some step in job.steps
 	startswith(step.uses, "tailscale/github-action@")
 	step.with.tags == concat("", ["tag:homelab-ci-", mode])
@@ -1334,10 +1335,33 @@ staged_terragrunt_workflow if {
 	not contains(job.steps[scan].run, "--skip-check")
 	not contains(job.steps[scan].run, "--soft-fail")
 	not contains(job.steps[policy_check].run, "--data")
-	staged_replay(mode, job.steps, scan)
+	contains(job.steps[envelope].run, "test ! -s \"$RUNNER_TEMP/links\"")
+	upload := scan + 1
+	checked_plan_upload(mode, job.steps[upload])
+	staged_replay(mode, job.steps, upload)
 	every s in job.steps {
 		not object.get(s, "continue-on-error", false)
 		not contains(object.get(s, "run", ""), "scripts/")
+	}
+}
+
+staged_plan_artifact(job_name, step) if {
+	staged_terragrunt_workflow
+	job_name == concat("-", ["terragrunt", staged_terragrunt_mode])
+	checked_plan_upload(staged_terragrunt_mode, step)
+}
+
+checked_plan_upload(mode, step) if {
+	step == {
+		"name": "Retain checked KMS-encrypted binaries",
+		"uses": "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+		"with": {
+			"name": sprintf("terragrunt-%s-${{ github.run_id }}-${{ github.run_attempt }}", [mode]),
+			"path": "${{ runner.temp }}/plan.out/**/tfplan.tfplan",
+			"if-no-files-found": "error",
+			"retention-days": 1,
+			"compression-level": 0,
+		},
 	}
 }
 
