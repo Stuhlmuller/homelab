@@ -68,7 +68,6 @@ def prepare(scratch, cache):
     verified_download(f'https://codeload.github.com/rancher/local-path-provisioner/tar.gz/{revision}',
                       archive, SOURCE['archive_sha256'])
     source = extract(archive, scratch, f'local-path-provisioner-{revision}', skip_vendor=True)
-    subprocess.run(['git', 'apply', '--check', str(RECIPE / 'dependencies.patch')], cwd=source, env=tool_env(), check=True)
     subprocess.run(['git', 'apply', str(RECIPE / 'dependencies.patch')], cwd=source, env=tool_env(), check=True)
 
     machine = {'arm64': 'arm64', 'aarch64': 'arm64', 'x86_64': 'amd64'}[platform.machine()]
