@@ -1621,7 +1621,9 @@ Prometheus range boundaries, with nanosecond precision. It accepts UTC `Z`
 timestamps from `kubectl logs --timestamps` and complete CRI `F` records from
 Talos. Malformed timestamps, partial CRI `P` records, unreadable/empty files,
 compressed files, symlinks, nested directories, and an empty inventory fail
-closed. Keep only the uncompressed log files in this private directory.
+closed. The file type and size checks use one lookup per input without
+following symbolic links. Keep only the uncompressed log files in this
+private directory.
 
 Older and future signatures are excluded; every input record must still parse.
 Output contains only the window and aggregate counts, never raw log messages.
