@@ -1212,6 +1212,10 @@ rg -n \
 
 ## Kubernetes Source Checks
 
+`python3 -I scripts/ci/istio-image-overlays-test.py` renders the three Multus
+overlays independently and compares their restart strategy and image changes
+against the active source.
+
 `scripts/ci/langfuse-valkey-recovery-test.py` checks stopped-writer guards,
 backup integrity and candidate-only AOF repair. Its optional `--checker` runs
 a synthetic corrupt tail through the matching Valkey 8.0.11 executable.
