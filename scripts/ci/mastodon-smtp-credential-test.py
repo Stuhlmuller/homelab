@@ -14,6 +14,7 @@ source = Path(__file__).resolve().parents[1] / 'mastodon-smtp-credential.py'
 spec = importlib.util.spec_from_file_location('credential', source)
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
+module.read_input = lambda: os.environ.pop('MASTODON_SMTP_PASSWORD', "")
 key = 'fixture-password-with-special-characters#=$'
 paths = []
 

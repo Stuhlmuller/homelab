@@ -17,6 +17,7 @@ SCRIPT = Path(__file__).resolve().parents[1] / "nofx-registry-credential.py"
 spec = importlib.util.spec_from_file_location("nofx_registry_credential", SCRIPT)
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
+module.read_input = lambda: os.environ.pop('NOFX_GHCR_READ_TOKEN', "")
 # Deliberately synthetic; constructed so scanning never mistakes it for a token.
 TOKEN = "ghp_" + "x" * 36
 

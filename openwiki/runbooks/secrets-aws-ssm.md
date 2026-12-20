@@ -5,7 +5,7 @@ description: "SSM and ExternalSecret contracts plus coordinated Multica PostgreS
 tags: ["runbook", "secrets", "aws"]
 sources:
   - id: openwiki-source-664c834cf8c51093d63fbef4
-    resource: repo://.github/workflows/openclaw-enterprise-model-credential.yml
+    resource: repo://scripts/litellm-provider-credential.py
   - id: openwiki-source-fd05994eb55b0e1cf42320bb
     resource: repo://clusters/homelab/apps/harbor/bootstrap-job.yaml
   - id: openwiki-source-64bca48d4f10b0676e24742b
@@ -47,8 +47,8 @@ verified:
 The [Bulldozer contract](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/bulldozer/README.md)
 declares the `/homelab/bulldozer/github-app/` SSM SecureStrings for
 `integration-id`, `webhook-secret`, and `private-key`. Terragrunt generates the webhook secret;
-the protected `bulldozer-credential.yml` workflow writes the App ID and private
-key from homelab Actions environment secrets after the placeholders exist.
+the local `bulldozer-credential.py` writer writes the App ID and private
+key from private operator input after the placeholders exist.
 `bulldozer-config` projects them into files with `refreshPolicy: OnChange`.
 Keep the Deployment at zero replicas until credentials, Funnel routing, and
 the GitHub App webhook are ready; then activate it through reviewed GitOps.
@@ -92,7 +92,7 @@ writer activation remain separate gates.
 
 The fresh Enterprise agent uses only
 `/homelab/openclaw-enterprise/model-api-key`. The protected
-[writer workflow](../../.github/workflows/openclaw-enterprise-model-credential.yml)
+[writer workflow](../../scripts/litellm-provider-credential.py)
 validates an owner-supplied OpenRouter key and binds the write to exact current
 `main`; it does not copy the old OpenClaw or LiteLLM values. No key has been
 supplied. The placeholder blocks activation and provider acceptance until a

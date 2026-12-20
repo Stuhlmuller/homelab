@@ -7,7 +7,7 @@ sources:
   - id: openwiki-source-a1af3dbae268cb4278427934
     resource: repo://.github/workflows/harbor-native-chainguard-receipt.yml
   - id: openwiki-source-23ac5bc03d1cee79a72b06af
-    resource: repo://.github/workflows/mastodon-smtp-credential.yml
+    resource: repo://scripts/mastodon-smtp-credential.py
   - id: openwiki-source-cd4f78e3208dc4d64a31699a
     resource: repo://builds/openclaw-enterprise/build-operator.sh
   - id: openwiki-source-bb7ca8a5177e874fa05bda90
@@ -124,7 +124,7 @@ desired state.
 | `.github/actions/setup-ci/action.yml` and `scripts/ci/offline-validation.sh` | [CI tooling and offline validation](operations/validation-gates.md) |
 | `scripts/cordium-ci-retire.py` | [Native Cordium CI identity retirement](operations/validation-gates.md#cordium-remote-repository-gate) |
 | `clusters/homelab/apps/traefik/route-config/routes.yaml` | [Staged mesh ingress and callbacks](runbooks/tailnet-ingress.md) |
-| `.github/workflows/bulldozer-credential.yml`, and `IaC/homelab/us-west-2/apps/bulldozer/stack.hcl` | [Staged Bulldozer workload](workloads/inventory.md), [GitHub App secret contract](runbooks/secrets-aws-ssm.md#bulldozer-github-app), and [Funnel callback](runbooks/tailnet-ingress.md#route-boundaries) |
+| `scripts/bulldozer-credential.py`, and `IaC/homelab/us-west-2/apps/bulldozer/stack.hcl` | [Staged Bulldozer workload](workloads/inventory.md), [GitHub App secret contract](runbooks/secrets-aws-ssm.md#bulldozer-github-app), and [Funnel callback](runbooks/tailnet-ingress.md#route-boundaries) |
 | `clusters/homelab/platform/tailnet-dns/values.yaml`, and `IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl` | [Separate tailnet resolver ownership](runbooks/tailnet-ingress.md#cutover-utilities), [topology](architecture/cluster-topology.md#canonical-endpoints) |
 | `scripts/ci/tailnet-dns-test.py` | [DNS declaration checks](operations/validation-gates.md#tailnet-dns-resolver-handoff) |
 | `scripts/tailscale-private-dns.sh` | [Guarded later public address retirement](runbooks/tailnet-ingress.md#cutover-utilities) |
@@ -173,7 +173,7 @@ desired state.
 Mastodon source ownership: [current application and recovery guidance](workloads/inventory.md#mastodon),
 [registration](../IaC/homelab/us-west-2/apps/mastodon/stack.hcl),
 [secret declarations](../IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl),
-and [protected SMTP injection](../.github/workflows/mastodon-smtp-credential.yml).
+and [protected SMTP injection](../scripts/mastodon-smtp-credential.py).
 See the [credential boundary](architecture/secrets-and-identity.md#mastodon-credential-boundary)
 and [activation gates](operations/validation-gates.md#mastodon-activation-gates).
 Database role provisioning: [SQL and initial extensions](../clusters/homelab/apps/mastodon/initdb-configmap.yaml),

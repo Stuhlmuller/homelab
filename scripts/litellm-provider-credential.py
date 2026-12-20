@@ -27,17 +27,10 @@ def command(args):
 
 
 def validate_context():
-    if (os.environ.get('GITHUB_ACTIONS') != 'true'
-            or os.environ.get('GITHUB_REPOSITORY') != 'Stuhlmuller/homelab'
-            or os.environ.get('GITHUB_EVENT_NAME') != 'workflow_dispatch'):
-        raise RuntimeError('Protected workflow required')
-    sha = os.environ.get('GITHUB_SHA', '')
-    if not re.fullmatch('[0-9a-f]{40}', sha):
-        raise RuntimeError('Invalid revision')
-    if command(['git', 'rev-parse', 'HEAD']).strip() != sha:
-        raise RuntimeError('Checkout mismatch')
-    if command(['git', 'ls-remote', 'https://github.com/Stuhlmuller/homelab.git', 'refs/heads/main']).split() != [sha, 'refs/heads/main']:
-        raise RuntimeError('Stale dispatch')
+    if operator is None:
+        raise RuntimeError("Use the local operator entry point")
+    operator.check()
+
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -57,14 +50,14 @@ def store(key, parameter=PARAMETER):
 
 def rotate():
     targets = {
-        (): (PARAMETER, 'LITELLM_OPENROUTER_API_KEY'),
-        ('--openclaw-enterprise',): (ENTERPRISE_PARAMETER, 'OCE_MODEL_API_KEY'),
+        (): PARAMETER,
+        ('--openclaw-enterprise',): ENTERPRISE_PARAMETER,
     }
     try:
-        parameter, secret_name = targets[tuple(sys.argv[1:])]
+        parameter = targets[tuple(sys.argv[1:])]
     except KeyError as error:
         raise RuntimeError('Unsupported fixed credential target') from error
-    key = os.environ.pop(secret_name, '')
+    key = read_input()
     if not re.fullmatch(r'sk-or-v1-[a-f0-9]{64}', key):
         raise RuntimeError('Invalid provider credential')
     validate_context()
@@ -104,5 +97,13 @@ def main():
     return 0
 
 
+def read_input():
+    return operator.read_private_input()
+
+
+operator = None
 if __name__ == '__main__':
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import credential_operator as operator
+
     sys.exit(main())

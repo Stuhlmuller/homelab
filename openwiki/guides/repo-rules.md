@@ -1167,3 +1167,27 @@ For a planned rotation retain the last verified image and old verifier
 until the new key and release have been reviewed and independently tested.
 Use a new Secret name during the transition. Revert the verifier reference
 to roll back. Recreate a lost verifier with the same steps after recovery.
+
+## Local credential rotation
+
+Use a clean checkout of current main and the homelab default AWS SSO profile.
+Run only the writer for the intended service. Redirect private input from
+outside the checkout. Each writer fixes the SSM names and region in code.
+Use a separate provider key for each service. Deluge accepts the corresponding
+WireGuard bundle as JSON. Its two paths rotate independently.
+
+```sh
+aws sso login --profile default
+python3 -I scripts/bulldozer-credential.py "$app_id" < /private/app.pem
+python3 -I scripts/deluge-vpn-credentials.py a < /private/path-a.json
+python3 -I scripts/deluge-vpn-credentials.py b < /private/path-b.json
+python3 -I scripts/litellm-provider-credential.py < /private/litellm
+python3 -I scripts/litellm-provider-credential.py --openclaw-enterprise < /private/enterprise
+python3 -I scripts/mastodon-smtp-credential.py < /private/smtp
+python3 -I scripts/nofx-registry-credential.py < /private/ghcr
+```
+
+Verify SSM versions and ExternalSecret readiness. For multi-parameter writes,
+retry the complete same input after an interrupted write before refreshing
+consumers. Advance OnChange revisions through GitOps and verify the service.
+To roll back, repeat with the previous valid input and refresh the consumer.
