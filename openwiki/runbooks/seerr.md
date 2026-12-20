@@ -42,10 +42,17 @@ snapshot and settings have been archived.
 ## State and recovery
 
 One replica keeps `/app/config` on a retained local volume on `zimaboard-0`.
-A nightly job at 06:15 Pacific checks an online SQLite snapshot and archives it
-with `settings.json` on a dedicated retained NFS claim. Archives older than
-14 days are pruned after a successful backup. Settings include account and
-integration secrets. Limit archive access to authorized operators.
+A nightly job at 06:15 Pacific validates `settings.json` and checks an online
+SQLite snapshot before publishing them together on a dedicated retained NFS
+claim. Invalid settings or a failed database check leave existing backups
+intact. Archives older than 14 days are pruned after a successful publication.
+Settings include account and integration secrets. Limit archive access to
+authorized operators.
+
+`SeerrBackupOverdue` fires when the active schedule goes more than 27 hours
+without a successful backup, including a new schedule that never ran. Inspect
+the CronJob's last success, recent Jobs, and backup claim. A missed schedule
+can leave no Job to inspect.
 
 Rehearse restores against a scratch volume before relying on the backup. Stop
 the workload through its reviewed GitOps configuration before an actual

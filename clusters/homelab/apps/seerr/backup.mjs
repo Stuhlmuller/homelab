@@ -1,4 +1,4 @@
-import { chmod, copyFile, mkdir, mkdtemp, readdir, rename, rm } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { DatabaseSync, backup } from 'node:sqlite';
 import path from 'node:path';
 
@@ -7,6 +7,17 @@ const destination = '/backup';
 const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
 const partial = await mkdtemp(path.join(destination, '.seerr-'));
 try {
+  const settings = await readFile('/app/config/settings.json');
+  try {
+    const config = JSON.parse(settings.toString('utf8'));
+    if (!config || typeof config !== 'object' || Array.isArray(config)) {
+      throw new Error('Expected a settings object');
+    }
+  } catch {
+    throw new Error('Seerr settings are not a valid JSON object');
+  }
+  await writeFile(path.join(partial, 'settings.json'), settings, { mode: 0o600 });
+
   const snapshotPath = path.join(partial, 'db', 'db.sqlite3');
   await mkdir(path.dirname(snapshotPath));
   const source = new DatabaseSync('/app/config/db/db.sqlite3', { readOnly: true });
@@ -24,7 +35,6 @@ try {
     check.close();
   }
   await chmod(snapshotPath, 0o600);
-  await copyFile('/app/config/settings.json', path.join(partial, 'settings.json'));
   await rename(partial, path.join(destination, timestamp));
 } finally {
   await rm(partial, { recursive: true, force: true });
