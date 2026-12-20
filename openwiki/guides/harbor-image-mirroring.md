@@ -509,8 +509,10 @@ private access before continuing. The helper keeps the canonical hostname,
 verifies TLS and never retries through a public resolver. Registry authentication and Bearer token headers stay in private
 temporary files and are removed on exit. Every digest-named tag and source-tag
 alias must return the catalog's exact manifest bytes after a successful copy
-workflow for the same
-publication bundle. Rollout still requires a clean checkout of exact current `main`.
+workflow for the same publication bundle. The bundle includes the
+[batch selection rules](../../scripts/ci/harbor-mirror-batches.jq). Changing
+the partition requires a fresh complete run. Rollout still requires a clean
+checkout of exact current `main`.
 
 ### Read back the full catalog without publishing
 
@@ -1218,12 +1220,15 @@ custom-image publisher retains `harbor-packages-production`. Both require
 production environment approval, reviewed source, digest checks and complete
 destination pulls. The mirror verifier cannot update tags or publish images.
 
-A protected-main push or scheduled run divides the reviewed catalog across up to eight sequential
-production jobs. Each job has its own six-hour runner budget and repeats
-the source checks before loading credentials and reading Harbor. Entries are assigned
-by their position modulo eight, preserving each source exactly once. Every job verifies its ordered source list and finishes fresh authenticated
-pulls before recording digests. The run earns a full receipt only when every
-planned job succeeds. Use **Re-run failed jobs** to retry a failed part at the
+A protected-main push or scheduled run divides the reviewed catalog into
+serial production jobs with at most seven references each. The planner rounds
+the catalog size divided by seven up to get the job count. The verifier assigns
+entries by their zero-based index modulo that count, so each source appears
+exactly once. Each job has a six-hour runner budget and repeats the source
+checks before loading credentials and reading Harbor. Every job verifies its
+ordered source list and finishes fresh authenticated pulls before recording
+digests. The run earns a full receipt only when every planned job succeeds.
+Use **Re-run failed jobs** to retry a failed part at the
 same event revision. If publication inputs changed, a new protected-main push
 or the scheduled run checks the new bundle.
 

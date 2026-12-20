@@ -1042,10 +1042,10 @@ Cordium volumes are later acceptance steps.
 ## Full-catalog application image publication
 
 `harbor-mirror.yml` verifies every catalog image through Harbor on a
-path-filtered push to protected `main` and weekly. Each serial batch uses the
-mirror reader for digest aliases, source tags and complete authenticated
-pulls. The workflow cannot fill gaps from an upstream registry. A missing
-artifact blocks the receipt until an approved Harbor import supplies it.
+path-filtered push to protected `main` and weekly. Each serial batch verifies
+at most seven catalog references with the mirror reader, checking digest aliases,
+source tags and complete authenticated pulls. The full receipt requires every
+batch to pass. Only an approved Harbor import can supply a missing artifact.
 The [enrollment check](../guides/harbor-tailscale-production.md#identity-and-access)
 disables the action's initial subnet routes and verifies tailnet DNS before
 AWS access. Supplying a second route flag at join fails before any pull.
