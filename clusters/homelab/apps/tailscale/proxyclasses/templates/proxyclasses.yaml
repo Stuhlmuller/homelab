@@ -19,8 +19,14 @@ spec:
     pod:
       nodeSelector:
         homelab.stuhlmuller.dev/batch-memory: 6gi-plus
+      imagePullSecrets:
+        - name: harbor-proxy-dockerhub-pull
+      tailscaleInitContainer:
+        image: '{{ printf "harbor.stinkyboi.com/proxy-dockerhub/tailscale/tailscale@%s" $digest }}'
+        imagePullPolicy: Always
       tailscaleContainer:
-        image: '{{ printf "%s@%s" $mirror $digest }}'
+        image: '{{ printf "harbor.stinkyboi.com/proxy-dockerhub/tailscale/tailscale@%s" $digest }}'
+        imagePullPolicy: Always
 # {{- range $name, $namespace := dict "tailnet-dns" "tailnet-dns" "adguard-dns" "automation" }}
 ---
 apiVersion: tailscale.com/v1alpha1
