@@ -161,11 +161,13 @@ os.execv({shutil.which("sha256sum")!r}, [{shutil.which("sha256sum")!r}] + sys.ar
         self.assertEqual(list(self.backups.iterdir()), [self.expired])
         self.assertEqual((self.expired / "fleet.sql").read_text(), "old recovery copy")
 
+
+class BackupManifestTest(unittest.TestCase):
     def test_postsync_and_nightly_jobs_share_the_tested_pod_contract(self):
-        job = json.loads(subprocess.check_output(
-            ["yq", "-o=json", ".", str(APP / "backup-job.yaml")], text=True))
-        cron = json.loads(subprocess.check_output(
-            ["yq", "-o=json", ".", str(APP / "backup-cronjob.yaml")], text=True))
+        job, cron = json.loads(subprocess.check_output(
+            ["yq", "eval-all", "-o=json", "[.]", str(APP / "backup-job.yaml"), str(APP / "backup-cronjob.yaml")],
+            text=True,
+        ))
         self.assertEqual(job["metadata"]["annotations"]["argocd.argoproj.io/hook"], "PostSync")
         self.assertEqual(job["spec"]["template"], cron["spec"]["jobTemplate"]["spec"]["template"])
         self.assertEqual(job["spec"]["template"]["spec"]["nodeSelector"],
