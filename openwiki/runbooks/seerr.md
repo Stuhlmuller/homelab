@@ -51,7 +51,7 @@ Rehearse restores against a scratch volume before relying on the backup. Stop
 the workload through its reviewed GitOps configuration before an actual
 restore. Preserve the current config directory for recovery, then restore
 `settings.json` and `db/db.sqlite3` from the same verified snapshot into a
-clean config directory owned by UID and GID 1000. Resume Seerr through GitOps
+clean config directory owned by UID and GID 10001. Resume Seerr through GitOps
 and verify its setup state, account and library before re-enabling requests.
 To remove the workload, withdraw the route and registration through the same
 protected delivery path. Both claims are retained for operator recovery.
