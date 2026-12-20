@@ -604,6 +604,13 @@ API-proxy configuration and plan-only dry-run admission. Render the exact
 Traefik chart plus Kustomization
 and run Conftest on all declared routing resources.
 
+Conftest allows the reviewed Bazarr pilot Gateway only with its exact HTTPS
+listener, same-namespace routes, and local EnvoyProxy reference. It checks the
+referenced EnvoyProxy declaration for a standalone Tailscale LoadBalancer with
+NodePorts disabled. Other external Gateway resources still follow the existing
+access-plane policy. Verify the generated Service and source isolation on the
+live cluster before DNS cutover.
+
 Separately invoke `traefik-runtime-check.py --binary /absolute/path/to/traefik`
 with the declared version to exercise the actual proxy on loopback. It downloads
 nothing and checks Host/path isolation, encoded path rejection, WebSockets, h2c,
