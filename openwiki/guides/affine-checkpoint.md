@@ -71,6 +71,6 @@ database dumps and raw output stay private and are removed after the run.
 
 ## Runtime image pulls
 
-Workload Pods use the namespace’s `harbor-proxy-dockerhub-pull` or
-`harbor-proxy-ghcr-pull` reader for each pinned image. Verify the matching
-ExternalSecret is Ready before rolling out a replacement Pod.
+PostgreSQL and Redis use `harbor-proxy-dockerhub-pull`. Keep dedicated
+replication for the AFFiNE server and migration image until the protected
+checkpoint gate is satisfied, including for a registry-only change.
