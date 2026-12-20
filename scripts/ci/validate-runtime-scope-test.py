@@ -86,6 +86,10 @@ class RuntimeScopeTest(unittest.TestCase):
             self.assertEqual(openclaw["openclaw-native"], "true")
             self.assertEqual(openclaw["openclaw-discord"], "true")
             self.assertEqual(openclaw["openclaw-operator"], "false")
+            openclaw_head = git("rev-parse", "HEAD")
+            write(".github/workflows/validate.yml")
+            commit()
+            self.assertEqual(scope(openclaw_head), dict.fromkeys(openclaw, "true"))
             self.assertIsNone(scope("1" * 40))
 
             shallow_checkout = root / "shallow"

@@ -22,7 +22,16 @@ network_policy=false
 harbor_core=false
 while IFS= read -r -d '' path; do
   case "$path" in
-    .github/workflows/validate.yml|.github/actions/setup-ci/*|.github/actions/public-docker/*|scripts/ci/validate-runtime-scope.sh)
+    .github/workflows/validate.yml|scripts/ci/validate-runtime-scope.sh)
+      image_policy=true
+      network_policy=true
+      harbor_core=true
+      native=true
+      discord=true
+      operator=true
+      break
+      ;;
+    .github/actions/setup-ci/*|.github/actions/public-docker/*)
       image_policy=true
       network_policy=true
       harbor_core=true
@@ -38,13 +47,13 @@ while IFS= read -r -d '' path; do
       ;;
   esac
   case "$path" in
-    .github/workflows/validate.yml|scripts/ci/validate-runtime-scope.sh|clusters/homelab/apps/openclaw/values.yaml|scripts/ci/openclaw-config-check.py|scripts/ci/openclaw-batch-native-check.py|.github/actions/setup-ci/*) native=true ;;
+    clusters/homelab/apps/openclaw/values.yaml|scripts/ci/openclaw-config-check.py|scripts/ci/openclaw-batch-native-check.py|.github/actions/setup-ci/*) native=true ;;
   esac
   case "$path" in
-    .github/workflows/validate.yml|scripts/ci/validate-runtime-scope.sh|scripts/openclaw-discord-offline-cache.py|scripts/ci/openclaw-discord-offline-cache-test.py|scripts/config/openclaw-enterprise.json|clusters/homelab/apps/openclaw/values.yaml) discord=true ;;
+    scripts/openclaw-discord-offline-cache.py|scripts/ci/openclaw-discord-offline-cache-test.py|scripts/config/openclaw-enterprise.json|clusters/homelab/apps/openclaw/values.yaml) discord=true ;;
   esac
   case "$path" in
-    .github/workflows/validate.yml|scripts/ci/validate-runtime-scope.sh|builds/openclaw-enterprise/*|projects/openclaw-enterprise/openclaw-enterprise.py|scripts/ci/openclaw-enterprise-operator-image-test.py|clusters/homelab/apps/openclaw-enterprise/installation.yaml|clusters/homelab/apps/openclaw-enterprise/values.yaml|.github/actions/setup-ci/*) operator=true ;;
+    builds/openclaw-enterprise/*|projects/openclaw-enterprise/openclaw-enterprise.py|scripts/ci/openclaw-enterprise-operator-image-test.py|clusters/homelab/apps/openclaw-enterprise/installation.yaml|clusters/homelab/apps/openclaw-enterprise/values.yaml|.github/actions/setup-ci/*) operator=true ;;
   esac
 done <"$changed_paths"
 
