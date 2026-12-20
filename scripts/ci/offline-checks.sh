@@ -849,9 +849,12 @@ yq -e '.metadata.namespace == "kube-system" and
       [.[] | select(.kind == "CiliumNetworkPolicy" and .metadata.namespace == "public-tunnel" and
                     .metadata.name == "cloudflared")] as $tunnel |
       [$tunnel[].spec.egress[]? | select(any(.toPorts[]?.ports[]?; .port == "53"))] as $tunnel_dns |
-      ["harbor/harbor-vulnerability-exporter",
-       "harbor/harbor-image-signing",
-       "nix-builder/nix-builder", "nofx/nofx-frontend"] as $ids |
+      [.[] | select(.kind == "CiliumNetworkPolicy" and .metadata.namespace == "harbor" and
+                    .metadata.name == "harbor-vulnerability-exporter")] as $collector |
+      [.[] | select(.kind == "NetworkPolicy" and .metadata.namespace == "harbor" and
+                    (.metadata.name == "harbor-vulnerability-exporter" or
+                     .metadata.name == "harbor-image-signing"))] as $closed |
+      ["nix-builder/nix-builder", "nofx/nofx-frontend"] as $ids |
       [.[] | select(.kind == "NetworkPolicy") |
         (.metadata.namespace + "/" + .metadata.name) as $id |
         select($ids | index($id)) |
@@ -884,6 +887,11 @@ yq -e '.metadata.namespace == "kube-system" and
       ($tunnel | length) == 1 and
       $tunnel[0].spec.endpointSelector.matchLabels["io.cilium.k8s.policy.serviceaccount"] == "cloudflared" and
       $tunnel_dns == $backup_dns and
+      ($collector | length) == 1 and
+      [$collector[].spec.egress[]? | select(any(.toPorts[]?.ports[]?; .port == "53"))] == $backup_dns and
+      ($closed | map(.metadata.name) | sort) == ["harbor-image-signing", "harbor-vulnerability-exporter"] and
+      all($closed[].spec; .policyTypes == ["Ingress", "Egress"] and
+          (.ingress | length) == 0 and (.egress | length) == 0) and
       ($reviewed | map(.id) | sort) == ($ids | sort) and
       all($reviewed[];
         (.dns | length) == 1 and
