@@ -714,6 +714,12 @@ See [Validation Gates](../operations/validation-gates.md),
 
 ## AdGuard DNS and private administration
 
+The [AdGuard Deployment](../../clusters/homelab/apps/adguard/deployment.yaml)
+pulls the init and DNS images through the Docker Hub proxy. Check that
+`automation/harbor-proxy-dockerhub-pull` is synced before rollout. Verify
+the new Pod is Ready and query DNS through both Service addresses. Revert
+the Deployment change to restore the same digests from the fixed mirror.
+
 [AdGuard](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/adguard/README.md) uses a distinct
 operator-owned DNS-only Service, `automation/adguard-dns`, with hostname
 `homelab-adguard` and `tag:homelab-ingress`. UDP/TCP 53 is exposed;

@@ -22,6 +22,8 @@ spec:
         homelab.stuhlmuller.dev/config-revision: "v4"
     spec:
       serviceAccountName: adguard
+      imagePullSecrets:
+        - name: harbor-proxy-dockerhub-pull
       automountServiceAccountToken: false
       affinity:
         nodeAffinity:
@@ -40,8 +42,8 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       initContainers:
         - name: config
-          image: harbor.stinkyboi.com/mirror/docker.io/library/python:3.14.7-alpine3.23@sha256:218761489de417a6eb0808e264cbdd7043ec6659fe5a61898815e9848536541d
-          imagePullPolicy: IfNotPresent
+          image: harbor.stinkyboi.com/proxy-dockerhub/library/python:3.14.7-alpine3.23@sha256:218761489de417a6eb0808e264cbdd7043ec6659fe5a61898815e9848536541d
+          imagePullPolicy: Always
           command: [python3, -I, -B, /app/init-config.py]
           resources:
             requests: {cpu: 10m, memory: 16Mi}
@@ -57,8 +59,8 @@ spec:
       containers:
         - name: adguard
           # Official multi-platform upstream artifact, published through the Harbor prerequisite.
-          image: harbor.stinkyboi.com/mirror/docker.io/adguard/adguardhome:v0.107.80@sha256:e2e1b48c832f7705be915873f95de0d5114de573736441d7f2923a8a6293027c
-          imagePullPolicy: IfNotPresent
+          image: harbor.stinkyboi.com/proxy-dockerhub/adguard/adguardhome:v0.107.80@sha256:e2e1b48c832f7705be915873f95de0d5114de573736441d7f2923a8a6293027c
+          imagePullPolicy: Always
           args: [--no-check-update, -c, /config/AdGuardHome.yaml, -w, /work]
           ports:
             - {name: dns-udp, containerPort: 53, protocol: UDP}

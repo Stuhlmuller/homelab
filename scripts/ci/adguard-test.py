@@ -76,7 +76,10 @@ class AdGuardManifestTests(unittest.TestCase):
             self.assertNotIn("env", container)
             self.assertTrue(all("hostPort" not in p for p in container.get("ports", [])))
         runtime, = pod["containers"]
-        self.assertTrue(runtime["image"].startswith("harbor.stinkyboi.com/mirror/"))
+        self.assertEqual(pod["imagePullSecrets"], [{"name": "harbor-proxy-dockerhub-pull"}])
+        for container in pod["initContainers"] + pod["containers"]:
+            self.assertTrue(container["image"].startswith("harbor.stinkyboi.com/proxy-dockerhub/"))
+            self.assertEqual(container["imagePullPolicy"], "Always")
         self.assertTrue(runtime["image"].endswith("@" + DIGEST))
         for probe in ("startupProbe", "readinessProbe", "livenessProbe"):
             self.assertIn("tcpSocket", runtime[probe])
