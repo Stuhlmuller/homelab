@@ -48,7 +48,8 @@ def inspect(directory, end):
         raise InvalidInput('Log inventory is empty')
     counts = {'files': len(paths), 'records': 0, 'in_window_records': 0, 'matches': 0}
     for path in paths:
-        if not stat.S_ISREG(path.lstat().st_mode) or path.stat().st_size == 0:
+        info = path.lstat()
+        if not stat.S_ISREG(info.st_mode) or info.st_size == 0:
             raise InvalidInput('Every log must be a nonempty regular file, without symbolic links')
         if path.suffix.lower() == '.gz':
             raise InvalidInput('Decompress retained rotations before inspection')

@@ -161,6 +161,7 @@ This placement change retains the viewer and its existing route declarations.
 
 To publish updated pages, stage any new Markdown files, regenerate the viewer
 with the pinned exporter, and include the changed output in the wiki PR.
+The size check uses the normalized asset bytes that will be published.
 
 ```sh
 nix shell .#openwiki --command python3 scripts/export-openwiki-site.py

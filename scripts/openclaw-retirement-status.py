@@ -9,7 +9,6 @@ import sys
 import time
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location(
     'openclaw_retirement', ROOT / 'clusters/homelab/apps/openclaw/retirement/retirement.py')
@@ -65,9 +64,17 @@ def resources(config, query=kubectl):
                        for ref in reader_rs.get('metadata', {}).get('ownerReferences', []))):
         raise ValueError('retirement reader Deployment ownership changed')
     roots = query('-n', namespace, 'exec', 'pod/' + reader['metadata']['name'],
-                  '-c', 'reader', '--', 'python3', '-c',
-                  'import json,os,sys; print(json.dumps({name:{"device":os.stat(path).st_dev,"inode":os.stat(path).st_ino,"uid":os.stat(path).st_uid} for name,path in zip(("local","nas"),sys.argv[1:])}))',
-                  config['localRoot'], config['nasRoot'])
+                  '-c', 'reader', '--', 'python3', '-c', """
+import json
+import os
+import sys
+
+roots = {}
+for name, path in zip(("local", "nas"), sys.argv[1:]):
+    stat = os.stat(path)
+    roots[name] = {"device": stat.st_dev, "inode": stat.st_ino, "uid": stat.st_uid}
+print(json.dumps(roots))
+""", config['localRoot'], config['nasRoot'])
     claims = {key: config[key] for key in ('localClaim', 'stateClaim', 'agentClaim', 'nasClaim')}
     volumes = {}
     for claim in claims.values():

@@ -38,7 +38,8 @@ Verify the exact archive version still exists and the private receipt
 matches the final digest. Keep version IDs and receipts outside Git.
 
 The [retirement status check](../../scripts/openclaw-retirement-status.py)
-also binds the historical application template. The stopped template now
+reads each mounted root once so the device, inode and owner come from the
+same filesystem observation. It also binds the historical application template. The stopped template now
 references Harbor at the same digest and has a different assistant checksum.
 It fails the historical check even with the original bound volumes. Keep
 archive publication, restoration and writer activation blocked until a
