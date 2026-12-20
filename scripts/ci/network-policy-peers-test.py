@@ -3,16 +3,17 @@
 
 import copy
 import hashlib
-import ipaddress
 import importlib.util
+import ipaddress
 import json
-from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 import unittest
+from functools import cache
+from pathlib import Path
+from typing import ClassVar
 from urllib.parse import urlparse
-
 
 ROOT = Path(__file__).resolve().parents[2]
 APPS = ROOT / "clusters/homelab/apps"
@@ -38,7 +39,9 @@ def nested_yaml(source):
     ).stdout)
 
 
+@cache
 def kagent_resources():
+    """Render the read-only Kagent fixture once for the peer tests."""
     rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / "kagent")])
     resources = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
     policies = {(item["kind"], item["metadata"]["name"]): item["spec"]
@@ -393,7 +396,7 @@ class MediaMeshPeerTests(unittest.TestCase):
 
 
 class IstioSystemPeerTests(unittest.TestCase):
-    targets = {
+    targets: ClassVar = {
         "istiod": ("k8s:app", "istiod"),
         "istio-ingressgateway": ("k8s:istio", "ingressgateway"),
         "istio-cni": ("k8s:k8s-app", "istio-cni-node"),
@@ -764,7 +767,7 @@ class PeerTests(unittest.TestCase):
                 selector = {"matchLabels": label}
                 policies = [d for d in docs if d["metadata"].get("namespace") == namespace]
 
-                def specs(kind):
+                def specs(kind, policies=policies):
                     return [d["spec"] for d in policies if d["kind"] == kind]
 
                 strict, = [p for p in specs("PeerAuthentication") if p.get("selector") == selector]
@@ -3243,7 +3246,7 @@ class PeerTests(unittest.TestCase):
                 resources = json.loads(subprocess.check_output(
                     ["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
 
-                def resource(kind, resource_name):
+                def resource(kind, resource_name, resources=resources):
                     match, = [item for item in resources if item["kind"] == kind
                               and item["metadata"]["name"] == resource_name]
                     return match

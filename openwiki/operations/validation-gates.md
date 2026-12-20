@@ -664,6 +664,12 @@ missing persistent after a later active change, duplicate resources, read failur
 and missing active config. Those checks repeat before and after apply while
 preserving the node identity, configuration-scope and no-reboot gates.
 
+**Kagent peer fixtures**
+
+Run `python3 -I scripts/ci/network-policy-peers-test.py -k kagent` to check
+the Kagent peer grants. The cases share one read-only Kustomize render per
+test run.
+
 **Paused media reconciliation**
 
 Keep the Bazarr, Cleanuparr and Maintainerr PostSync Jobs and their
