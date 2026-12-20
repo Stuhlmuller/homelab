@@ -315,7 +315,7 @@ The [Harbor bootstrap](../../clusters/homelab/apps/harbor/bootstrap.py) reconcil
 the private project and its `robot$agentbox+publisher` and `robot$agentbox+pull`
 identities. The existing Harbor ExternalSecret refreshes on source changes;
 password rotation needs a new generated-secret revision followed by bootstrap
-reconciliation. Both pilot namespaces receive a five-minute-refresh
+reconciliation. Both pilot namespaces receive an hourly
 [`harbor-pull` ExternalSecret](../../clusters/homelab/apps/agentbox-foundation/harbor-pull.yaml)
 containing only the AgentBox reader. Neither namespace receives publisher or
 Harbor administration credentials. The policy permits only the exact pull

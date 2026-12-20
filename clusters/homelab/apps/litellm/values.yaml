@@ -3,6 +3,10 @@ imagePullSecrets:
 image:
   repository: harbor.stinkyboi.com/proxy-ghcr/berriai/litellm-database
   tag: 2791e3241d7fa59ad942c54c237fb0d53a140b52fad2bd4b40c14a873dbc14a8@sha256:2791e3241d7fa59ad942c54c237fb0d53a140b52fad2bd4b40c14a873dbc14a8
+# Batch Langfuse exports and bound oversized tool/prompt attributes.
+envVars:
+  OTEL_BSP_SCHEDULE_DELAY: "15000"
+  OTEL_SPAN_ATTRIBUTE_VALUE_LENGTH_LIMIT: "16384"
 environmentSecrets:
   - litellm-provider-keys
 command:
