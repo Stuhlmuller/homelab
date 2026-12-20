@@ -664,6 +664,12 @@ missing persistent after a later active change, duplicate resources, read failur
 and missing active config. Those checks repeat before and after apply while
 preserving the node identity, configuration-scope and no-reboot gates.
 
+**Kagent peer fixtures**
+
+Run `python3 -I scripts/ci/network-policy-peers-test.py -k kagent` to check
+the Kagent peer grants. The cases share one read-only Kustomize render per
+test run.
+
 **Paused media reconciliation**
 
 Keep the Bazarr, Cleanuparr and Maintainerr PostSync Jobs and their
@@ -1107,7 +1113,8 @@ Harbor Core run on pushes. In PRs,
 [`validate-runtime-scope.sh`](../../scripts/ci/validate-runtime-scope.sh) checks
 the exact event diff, including removed paths, for each check's inputs. If the
 shallow checkout lacks the event base commit, the script fetches that commit.
-An unavailable diff runs the full runtime suite.
+A change to the validation workflow or scope script selects every runtime
+check and stops path classification. An unavailable diff runs the full runtime suite.
 
 Standard targeted Argo CD Application applies can reuse offline validation from a trusted
 main push for the same SHA. Other apply modes run the full static suite. All modes
