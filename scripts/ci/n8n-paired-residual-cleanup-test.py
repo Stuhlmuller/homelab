@@ -17,7 +17,7 @@ OWNER = "b" * 32
 JOB_UID = "11111111-1111-1111-1111-111111111111"
 POLICY_UID = "22222222-2222-2222-2222-222222222222"
 POD_UID = "33333333-3333-3333-3333-333333333333"
-IMAGE = "harbor.stinkyboi.com/mirror/docker.io/library/busybox:1.38.0@sha256:" + "f" * 64
+IMAGE = "harbor.stinkyboi.com/proxy-dockerhub/library/busybox:1.38.0@sha256:" + "f" * 64
 CONTAINER = {
     "name": "reader", "image": IMAGE, "command": ["/bin/sh", "-ec"],
     "args": ["test -s /source/config\nexec sleep 3300\n"],

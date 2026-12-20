@@ -73,10 +73,10 @@ for access in \
 done
 
 pg_image="$(yq -r 'select(.kind == "StatefulSet" and .metadata.name == "n8n-postgres") | .spec.template.spec.containers[] | select(.name == "postgres") | .image' clusters/homelab/apps/n8n-postgres/statefulset.yaml)"
-[[ "$pg_image" =~ ^harbor\.stinkyboi\.com/mirror/docker\.io/library/postgres:[^@]+@sha256:[0-9a-f]{64}$ ]] || exit 1
+[[ "$pg_image" =~ ^harbor\.stinkyboi\.com/proxy-dockerhub/library/postgres:[^@]+@sha256:[0-9a-f]{64}$ ]] || exit 1
 restore_image="docker.io/library/postgres@${pg_image##*@}"
 reader_image="$(yq -r '.spec.template.spec.containers[] | select(.name == "reader") | .image' "$job_manifest")"
-[[ "$reader_image" == harbor.stinkyboi.com/mirror/docker.io/library/busybox:1.38.0@sha256:fd7dc98638c8e305f4dc34e979f1c0fdfdcaeb0fbf8fcff77ae834b6da3d7e6e ]] || exit 1
+[[ "$reader_image" == harbor.stinkyboi.com/proxy-dockerhub/library/busybox:1.38.0@sha256:fd7dc98638c8e305f4dc34e979f1c0fdfdcaeb0fbf8fcff77ae834b6da3d7e6e ]] || exit 1
 
 check_fence() {
   local allowed_reader_uid="${1:-}"
