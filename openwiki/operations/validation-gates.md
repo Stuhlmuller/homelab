@@ -1217,7 +1217,9 @@ overlays independently and compares their restart strategy and image changes
 against the active source.
 
 `scripts/ci/langfuse-valkey-recovery-test.py` checks stopped-writer guards,
-backup integrity and candidate-only AOF repair. Its optional `--checker` runs
+backup integrity and candidate-only AOF repair. Its source check reads the
+writer replica settings and Valkey Deployment together. The optional
+`--checker` runs
 a synthetic corrupt tail through the matching Valkey 8.0.11 executable.
 The [capture runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/langfuse/README.md#valkey-offline-capture-and-candidate-inspection)
 requires offline live guards, off-NAS hashes and measured loss before requesting
