@@ -221,6 +221,13 @@ reference used for pulls keeps its original host and repository. Check the
 next scheduled dry run for authenticated tag and manifest responses and
 confirm that disabled dependencies still have no Renovate updates.
 
+The in-cluster runner also sends the companion Renovate repository's
+Terraform and AWS CLI Dev Container feature lookups to the existing GHCR
+reader on port 5443. Only the two exact feature names match. The manager
+retains the original feature keys. Confirm authenticated tag and manifest
+reads and check the next scheduled run for token warnings. This rule
+changes no registry permissions, writer mode or application image.
+
 Harbor lists upstream tags before returning each requested page. Cosign's
 large tag set exceeded the default 60 seconds per request. The runner allows
 210 seconds per page only on that repository's GHCR proxy tag-list path.

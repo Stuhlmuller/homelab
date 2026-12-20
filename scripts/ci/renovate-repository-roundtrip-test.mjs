@@ -412,6 +412,36 @@ test('an excluded override writer cannot lend ownership to its bootstrap aliases
   assert.deepEqual(report.dependencies, []);
 });
 
+test('runner routes approved Dev Container features through the existing GHCR reader', async () => fixture(async () => {
+  const { default: runner } = await import('../../clusters/homelab/apps/renovate/config.js');
+  const { getRegistryRepository } = await moduleAt('modules/datasource/docker/common.js');
+  const manager = 'devcontainer';
+  const packageFile = '.devcontainer/devcontainer.json';
+  const { packageRules } = runner.renovatePolicy('unused');
+  for (const feature of ['terraform', 'aws-cli']) {
+    const name = `ghcr.io/devcontainers/features/${feature}`;
+    const content = JSON.stringify({ features: { [name + ':1']: {} } });
+    const extracted = await extractPackageFile(manager, content, packageFile, {});
+    const [dep] = extracted.deps;
+    const input = { manager, packageFile, ...dep, repository: 'Stuhlmuller/renovate', packageRules };
+    const resolved = await applyPackageRules(input);
+    assert.equal(resolved.depName, name);
+    assert.equal(resolved.pinDigests, false);
+    assert.deepEqual(getRegistryRepository(resolved.packageName, 'https://index.docker.io'), {
+      registryHost: 'https://harbor.stinkyboi.com:5443',
+      dockerRepository: `proxy-ghcr/devcontainers/features/${feature}`,
+    });
+    for (const patch of [{ repository: 'other/other' }, { manager: 'dockerfile' }, { depType: 'image' },
+      { depName: name + '-other', packageName: name + '-other' }]) {
+      const other = await applyPackageRules({ ...input, ...patch });
+      assert.equal(other.packageName ?? other.depName, patch.depName ?? name);
+    }
+    const updated = await doAutoReplace({ ...extracted, ...resolved, depIndex: 0,
+      newValue: '2' }, content, false);
+    assert.equal(updated, content.replace(name + ':1', name + ':2'));
+  }
+}));
+
 test('GHCR lookup routes use only the exact Harbor proxy repositories', async () => fixture(async () => {
   const { getRegistryRepository } = await moduleAt('modules/datasource/docker/common.js');
   const packages = [
