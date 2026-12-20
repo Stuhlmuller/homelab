@@ -18,6 +18,12 @@ import time
 
 
 PATH_MARKS = {"a": 101, "b": 102}
+TRAFFIC_COUNTERS = {
+    f"deluge_vpn_path_{direction}_bytes_total": {
+        path: Path(f"/sys/class/net/vpn-{path}/statistics/{stat}") for path in PATH_MARKS
+    }
+    for direction, stat in (("receive", "rx_bytes"), ("transmit", "tx_bytes"))
+}
 RESOLVERS = (("cloudflare-dns.com", "1.1.1.1"), ("dns.google", "8.8.8.8"))
 PERIOD = 3
 REQUIRED_ROUNDS = 3
@@ -284,14 +290,14 @@ def metrics(healthy, transitions):
         "deluge_vpn_path_healthy": ("gauge", {path: int(path in healthy) for path in PATH_MARKS}),
         "deluge_vpn_path_transitions_total": ("counter", transitions),
     }
-    for direction, stat in (("receive", "rx_bytes"), ("transmit", "tx_bytes")):
+    for family, paths in TRAFFIC_COUNTERS.items():
         values = {}
-        for path in PATH_MARKS:
+        for path, file in paths.items():
             try:
-                values[path] = int(Path(f"/sys/class/net/vpn-{path}/statistics/{stat}").read_text())
+                values[path] = int(file.read_text())
             except (OSError, ValueError):
                 continue
-        families[f"deluge_vpn_path_{direction}_bytes_total"] = ("counter", values)
+        families[family] = ("counter", values)
     lines = []
     for family, (kind, values) in families.items():
         lines.append(f"# TYPE {family} {kind}")
