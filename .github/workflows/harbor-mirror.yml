@@ -50,6 +50,9 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
 
+      - name: Verify Publication Source Before Setup
+        run: bash scripts/ci/harbor-publication-source.sh all
+
       - name: Set Up CI Tools
         uses: ./.github/actions/setup-ci
         with:
@@ -57,6 +60,9 @@ jobs:
 
       - name: Run Static Checks
         run: bash scripts/ci/static-checks.sh
+
+      - name: Verify Publication Source Before Batch Selection
+        run: bash scripts/ci/harbor-publication-source.sh all
 
       - name: Select Reviewed Publication Batches
         id: plan

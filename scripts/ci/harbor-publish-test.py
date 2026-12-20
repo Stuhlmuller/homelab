@@ -3405,6 +3405,13 @@ class HarborPublicationSource(PublicationSourceFixture):
         self.assertEqual(self.git(self.checkout, "rev-parse", "HEAD").strip(), self.sha)
         self.assertEqual(self.verify("all").returncode, 0)
 
+    def test_superseded_plan_rejects_changes_during_validation(self):
+        self.assertEqual(self.verify("all").returncode, 0)
+        self.commit("IaC/homelab/us-west-2/apps/n8n/stack.hcl", "changed since checkout")
+        result = self.verify("all")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("publication inputs changed", result.stderr)
+
     def test_changed_publisher_policy_or_catalog_requires_redispatch(self):
         for path in (".github/workflows/harbor-mirror.yml", "scripts/ci/harbor-publication-source.sh",
                      "scripts/ci/harbor-publish.sh", "scripts/ci/harbor-mirror-batches.jq",
@@ -3511,6 +3518,23 @@ class HarborPublicationSource(PublicationSourceFixture):
 
 
 class ProtectedMainMirrorWorkflow(unittest.TestCase):
+    def test_catalog_source_checked_before_setup_and_again_before_fanout(self):
+        workflow = json.loads(subprocess.check_output([
+            "yq", "-o=json", ".", str(ROOT / ".github/workflows/harbor-mirror.yml"),
+        ], text=True))
+        job = workflow["jobs"]["static-policy"]
+        self.assertEqual(job["permissions"], {"contents": "read"})
+        steps = job["steps"]
+        names = [step["name"] for step in steps]
+        checks = [i for i, step in enumerate(steps)
+                  if step.get("run") == "bash scripts/ci/harbor-publication-source.sh all"]
+        self.assertEqual(checks, [names.index("Check Out Repository") + 1,
+                                  names.index("Select Reviewed Publication Batches") - 1])
+        self.assertLess(checks[0], names.index("Set Up CI Tools"))
+        self.assertLess(names.index("Run Static Checks"), checks[1])
+        for i in checks:
+            self.assertEqual(set(steps[i]), {"name", "run"})
+
 
     def test_full_catalog_runs_on_reviewed_main_push_and_schedule(self):
         workflow = json.loads(subprocess.check_output([
