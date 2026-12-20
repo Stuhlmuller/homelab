@@ -1840,6 +1840,27 @@ class PeerTests(unittest.TestCase):
             ({"ipBlock": {"cidr": "169.254.7.127/32"}}, [{"protocol": "TCP", "port": 3010}]),
         ])
 
+    def test_paused_nix_builder_has_only_coredns_and_a_dedicated_identity(self):
+        items = rendered_documents(APPS / "nix-builder")
+        deployment, = [item["spec"] for item in items if item["kind"] == "Deployment"]
+        self.assertEqual(deployment["replicas"], 0)
+        pod = deployment["template"]["spec"]
+        self.assertFalse(pod["automountServiceAccountToken"])
+        policy, = [item["spec"] for item in items if item["kind"] in {"NetworkPolicy", "CiliumNetworkPolicy"}]
+        self.assertEqual(policy, {
+            "podSelector": {"matchLabels": {"app.kubernetes.io/name": "nix-builder"}},
+            "policyTypes": ["Ingress", "Egress"], "ingress": [],
+            "egress": [{
+                "to": [{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "kube-system"}},
+                        "podSelector": {"matchLabels": {"k8s-app": "kube-dns"}}}],
+                "ports": [{"protocol": proto, "port": 53} for proto in ("UDP", "TCP")],
+            }],
+        })
+        account, = [item for item in items if item["kind"] == "ServiceAccount"]
+        self.assertEqual(account["metadata"]["name"], "nix-builder")
+        self.assertFalse(account["automountServiceAccountToken"])
+        self.assertEqual(pod["serviceAccountName"], "nix-builder")
+
     def test_paused_nofx_stages_only_declared_network_paths(self):
         def rendered(path):
             manifest = subprocess.check_output(["kubectl", "kustomize", str(APPS / path)])
@@ -1876,6 +1897,11 @@ class PeerTests(unittest.TestCase):
         litellm = endpoint("ai", "litellm", "litellm")
 
         active = rendered("nofx")
+        backend_policy = active["NetworkPolicy", "nofx", "nofx-backend"]
+        self.assertEqual(backend_policy["policyTypes"], ["Ingress", "Egress"])
+        self.assertEqual(backend_policy["egress"], [])
+        self.assertEqual(backend_policy["podSelector"]["matchLabels"],
+                         {"app.kubernetes.io/name": "nofx", "app.kubernetes.io/component": "backend"})
         staged = rendered("nofx-staged-network")
         self.assertEqual({key for key in active if key[0] == "NetworkPolicy"}, {
             ("NetworkPolicy", "nofx", name)

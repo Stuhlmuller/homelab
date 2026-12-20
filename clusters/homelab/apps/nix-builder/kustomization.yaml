@@ -3,6 +3,7 @@ kind: Kustomization
 namespace: nix-builder
 resources:
   - namespace.yaml
+  - serviceaccount.yaml
   - deployment.yaml
   - networkpolicy.yaml
 configMapGenerator:
