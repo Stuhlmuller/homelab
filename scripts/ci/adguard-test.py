@@ -38,12 +38,12 @@ def config_json(password):
         chart = Path(temp)
         (chart / "templates").mkdir()
         (chart / "Chart.yaml").write_text("apiVersion: v2\nname: fixture\nversion: 0.1.0\n")
-        (chart / "values.yaml").write_text(json.dumps({"password": password}))
         (chart / "templates/config.yaml").write_text(
             '{{- define "config" -}}' + template + '{{- end -}}\n'
             'apiVersion: v1\nkind: ConfigMap\nmetadata: {name: fixture}\ndata:\n'
             '  config.json: {{ include "config" (dict "password" .Values.password) | quote }}\n')
-        result = subprocess.run(["helm", "template", "fixture", str(chart)],
+        result = subprocess.run(["helm", "template", "fixture", str(chart), "--values", "-"],
+                                input=json.dumps({"password": password}),
                                 capture_output=True, text=True, timeout=30, check=False)
         if result.returncode:
             raise ValueError("Synthetic AdGuard template rejected")
