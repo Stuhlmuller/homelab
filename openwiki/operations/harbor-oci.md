@@ -1966,10 +1966,12 @@ retained public key; an unset (`null`) fingerprint still fails closed. No AWS
 signing resource, public signing service or transparency-log submission is used.
 Existing registry credentials still follow the SSM/ExternalSecret contract above.
 
-The publisher currently runs the `harbor-image-signing` Pod template on
-the tokenless `harbor` account. Cilium enforces its NetworkPolicy. The
-legacy selector permits CoreDNS, the Istio gateway and Traefik's private
-listener. Keep the publication template unchanged during policy preparation.
+The [signing Job](../../clusters/homelab/apps/harbor/signing-job.yaml)
+uses Harbor's mirror of the pinned Cosign image for both initializers
+and the public-key container. The Core publisher still selects its
+separately verified Harbor Cosign build. Only Renovate's metadata
+lookup uses the GHCR proxy. Keep the signing identity and Secret names
+stable when rotating images.
 
 The [dedicated signer](../../clusters/homelab/apps/harbor/signer-policy.yaml)
 uses a separate Pod label and tokenless service account, both named
@@ -1979,14 +1981,14 @@ admits that principal on port 9443. The registry listener serves Harbor
 registry and token paths only. Map `harbor.stinkyboi.com` to the registry
 Service at `10.96.0.50` in the Pod. The signer needs no DNS grant.
 
-Before changing the publisher, sync the receiver and signer policies, then
-the service account. Use a disposable ambient Pod with no signing key,
-registry credentials or API token. Verify the registry's unauthenticated
-challenge over TLS, denial of unrelated paths and private listeners,
-and the destination mesh principal. Check the Cilium drop evidence for
-unlisted destinations. Remove the probe before publication. For rollback
-keep the original template active, remove the unused signer resources
-and revert only the new receiver principal. Preserve the Renovate grant.
+Before publication, verify the registry-only listener and mesh principal
+using a disposable Pod without keys. Confirm the registry challenge,
+denied dashboard and private listener, and a Cilium drop for an unrelated
+service. Remove the probe. Changes to the Job trigger protected Core and
+NOFX publication. Verify each signed receipt and the Core runtime override.
+Keep NOFX at zero replicas. If signing fails, stop promotion, retain
+the current verified runtime and restore the last working Job through
+protected review before reverting its network permissions.
 
 Temporary imported keys live
 in memory-backed storage; finished Jobs expire after ten minutes. Namespace

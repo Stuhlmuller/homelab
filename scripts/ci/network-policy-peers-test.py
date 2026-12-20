@@ -3288,6 +3288,19 @@ class PeerTests(unittest.TestCase):
 
     def test_harbor_signer_has_only_the_traefik_mesh_path(self):
         signer = "harbor-image-signer"
+        job, = documents(APPS / "harbor/signing-job.yaml")
+        template = job["spec"]["template"]
+        self.assertEqual(template["metadata"]["labels"]["app.kubernetes.io/name"], signer)
+        self.assertEqual(template["metadata"]["labels"]["istio.io/dataplane-mode"], "ambient")
+        pod = template["spec"]
+        self.assertEqual(pod["serviceAccountName"], signer)
+        self.assertIs(pod["automountServiceAccountToken"], False)
+        self.assertEqual(pod["hostAliases"], [{"ip": "10.96.0.50", "hostnames": ["harbor.stinkyboi.com"]}])
+        containers = pod["initContainers"] + pod["containers"]
+        self.assertEqual(len(containers), 3)
+        image, = {c["image"] for c in containers}
+        self.assert_mirrored_source(image, "ghcr.io/sigstore/cosign/cosign")
+
         with tempfile.TemporaryDirectory() as tmp:
             manifest = Path(tmp) / "harbor.yaml"
             manifest.write_text(subprocess.check_output(["kubectl", "kustomize", str(APPS / "harbor")], text=True))
