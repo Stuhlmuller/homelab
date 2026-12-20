@@ -38,6 +38,26 @@ jobs:
         with:
           tools: checkov conftest kubectl yq
 
+      - name: Read Terragrunt and OpenTofu Versions
+        id: tool-versions
+        shell: bash
+        run: |
+          python3 - <<'PYTHON'
+          import os
+          import re
+          import tomllib
+
+          with open(".github/actions/setup-ci/mise.toml", "rb") as manifest:
+              tools = tomllib.load(manifest)["tools"]
+
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              for tool in ("terragrunt", "opentofu"):
+                  version = tools[tool]
+                  if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
+                      raise SystemExit(f"{tool} requires an exact release version")
+                  print(f"{tool}={version}", file=output)
+          PYTHON
+
       - name: Create Provider Cache Directory
         run: mkdir -p "$RUNNER_TEMP/terraform-provider-cache"
 
@@ -70,18 +90,13 @@ jobs:
           role-to-assume: ${{ vars.AWS_ROLE_TO_ASSUME_HOMELAB }}
           unset-current-credentials: true
 
-      - name: Prepare Private Plan Directory
-        run: |
-          umask 077
-          mkdir -p "$RUNNER_TEMP/terragrunt-plans/binary" "$RUNNER_TEMP/terragrunt-plans/json"
-
       - name: Run Live Terragrunt Plan
         env:
           TF_PLUGIN_CACHE_DIR: ${{ runner.temp }}/terraform-provider-cache
         uses: gruntwork-io/terragrunt-action@8c1d96b76d445fd2e41475a3f0b63dcd1d9cc077 # v3
         with:
-          tg_version: '1.2.2'
-          tofu_version: '1.11.8'
+          tg_version: ${{ steps.tool-versions.outputs.terragrunt }}
+          tofu_version: ${{ steps.tool-versions.outputs.opentofu }}
           tg_dir: IaC
           tg_command: 'run --all --non-interactive --filter [origin/main...HEAD] --out-dir ${{ runner.temp }}/terragrunt-plans/binary --json-out-dir ${{ runner.temp }}/terragrunt-plans/json -- plan -no-color'
           tg_output_capture: '0'

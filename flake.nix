@@ -8,7 +8,13 @@
   outputs =
     { self, nixpkgs, ... }:
     let
-      terragruntVersion = "1.2.2";
+      ciTools = (builtins.fromTOML (builtins.readFile ./.github/actions/setup-ci/mise.toml)).tools;
+      terragruntVersion = ciTools.terragrunt;
+      opentofuFor =
+        pkgs:
+        assert pkgs.lib.assertMsg (pkgs.opentofu.version == ciTools.opentofu)
+          "OpenTofu version mismatch: nixpkgs has ${pkgs.opentofu.version}, mise.toml pins ${ciTools.opentofu}";
+        pkgs.opentofu;
       # Official release SHA256SUMS verified before pinning these binary hashes.
       terragruntBinaries = {
         aarch64-darwin = {
@@ -244,6 +250,9 @@
               '';
         in
         rec {
+          opentofu-parity = pkgs.runCommand "homelab-opentofu-parity-${(opentofuFor pkgs).version}" { } ''
+            touch "$out"
+          '';
           openwiki-setup = pkgs.runCommand "homelab-openwiki-setup-test" {
             nativeBuildInputs = [ pkgs.nodejs pkgs.git ];
           } ''
@@ -321,7 +330,7 @@
             miniupnpc
             nixVersions.latest
             nodejs
-            opentofu
+            (opentofuFor pkgs)
             openssh
             openssl
             perl

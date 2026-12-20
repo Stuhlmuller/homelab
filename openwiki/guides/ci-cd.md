@@ -58,6 +58,10 @@ prose does not change pipeline behavior.
   changes skip the protected live job. The always-present `Terragrunt Gate`
   checks scope detection and the expected live job result. It records why
   the live job was skipped and rejects runtime changes from forks.
+- The live plan and Nix shell share the Terragrunt and OpenTofu pins in
+  [mise.toml](../../.github/actions/setup-ci/mise.toml). The Nix
+  `opentofu-parity` check requires the locked nixpkgs OpenTofu version to
+  match that pin.
 - The required `validate / repo` job runs the offline fixture and manifest
   policy suites on pull requests and pushes to `main`. On pull requests it also runs static
   checks, including Checkov and rendered Conftest policies, in parallel with
