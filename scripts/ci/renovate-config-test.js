@@ -285,7 +285,6 @@ test('keeps default log levels and pinned full-dry-run runtime settings', async 
   const cronjob = fs.readFileSync(path.resolve(__dirname, '../../clusters/homelab/apps/renovate/cronjob.yaml'), 'utf8');
   assert.deepEqual([...cronjob.matchAll(/^\s+image: (\S+)$/gm)].map((match) => match[1]), [
     'harbor.stinkyboi.com/proxy-ghcr/renovatebot/renovate:44.167.4@sha256:82f2a1375a48339c02f9a74b14f8468386c5c5e88ff10aa1674aae31df52969d',
-    'harbor.stinkyboi.com/proxy-ghcr/renovatebot/renovate:44.167.4@sha256:82f2a1375a48339c02f9a74b14f8468386c5c5e88ff10aa1674aae31df52969d',
   ]);
   assert.match(cronjob, /^  suspend: false$/m);
   assert.match(cronjob, /^  schedule: "0 \* \* \* \*"$/m);
@@ -305,16 +304,17 @@ test('keeps Renovate cache refresh defaults and mounts credentials outside the P
 
   const cronjob = fs.readFileSync(path.resolve(__dirname, '../../clusters/homelab/apps/renovate/cronjob.yaml'), 'utf8');
   assert.match(cronjob, /- name: cache\n\s+mountPath: \/cache\/renovate\n/);
-  assert.match(cronjob, /- name: cache\n\s+persistentVolumeClaim:\n\s+claimName: renovate-cache-local\n/);
+  assert.match(cronjob, /- name: cache\n\s+persistentVolumeClaim:\n\s+claimName: renovate-cache-nfs41\n/);
   assert.match(cronjob, /- name: github-app\n\s+mountPath: \/var\/run\/secrets\/renovate\n\s+readOnly: true\n/);
   assert.match(cronjob, /- name: github-app\n\s+secret:\n\s+secretName: renovate\n/);
 });
 
-test('binds a retained dedicated local cache on the selected node and retains the old NFS claim', () => {
+test('retains both previous claims for rollback without pinning the portable runner', () => {
   const platformDir = path.resolve(appDir, '../../platform/storage');
   const platform = fs.readFileSync(path.join(platformDir, 'renovate-cache-local.yaml'), 'utf8');
   const claim = fs.readFileSync(path.join(appDir, 'local-cache-pvc.yaml'), 'utf8');
   const cronjob = fs.readFileSync(path.join(appDir, 'cronjob.yaml'), 'utf8');
+  assert.doesNotMatch(cronjob, /nodeSelector:|nodeName:|claimName: renovate-cache-local/);
   const [storageClass, volume] = platform.split('\n---\n');
   assert.match(storageClass, /kind: StorageClass\nmetadata:\n  name: renovate-cache-local\n/);
   assert.match(storageClass, /^provisioner: kubernetes.io\/no-provisioner$/m);
@@ -334,7 +334,6 @@ test('binds a retained dedicated local cache on the selected node and retains th
   }
   assert.match(claim, /metadata:\n  name: renovate-cache-local\n  namespace: automation\n/);
   assert.match(claim, /^  volumeName: renovate-cache-local$/m);
-  assert.match(cronjob, /nodeSelector:\n            kubernetes.io\/hostname: acer\n/);
   assert.match(fs.readFileSync(path.join(platformDir, 'kustomization.yaml'), 'utf8'), /^  - renovate-cache-local.yaml$/m);
   const app = fs.readFileSync(path.join(appDir, 'kustomization.yaml'), 'utf8');
   assert.match(app, /^  - local-cache-pvc.yaml$/m);
@@ -346,40 +345,28 @@ test('binds a retained dedicated local cache on the selected node and retains th
   assert.match(oldClaim, /storageClassName: nfs-default\n/);
 });
 
-test('limits root ownership initialization to the cache and nonsecret script mounts', () => {
+test('runs without root initialization and holds a nonblocking cache lock', () => {
   const cronjob = fs.readFileSync(path.join(appDir, 'cronjob.yaml'), 'utf8');
-  const init = cronjob.match(/          initContainers:\n([\s\S]*?)          containers:\n/)[1];
   const main = cronjob.match(/          containers:\n([\s\S]*?)          volumes:\n/)[1];
-  assert.match(init, /command: \[node, \/etc\/renovate-cache-init\/cache-init.cjs\]\n/);
-  for (const setting of ['runAsUser: 0', 'runAsGroup: 0', 'runAsNonRoot: false',
-    'allowPrivilegeEscalation: false', 'readOnlyRootFilesystem: true']) {
-    assert.ok(init.includes(`${setting}\n`), setting);
-  }
-  assert.match(init, /capabilities:\n                  drop:\n                    - ALL\n                  add:\n                    - CHOWN\n                    - FOWNER\n/);
-  assert.match(init, /requests:\n                  cpu: 10m\n                  memory: 16Mi\n                  ephemeral-storage: 1Mi\n/);
-  assert.match(init, /limits:\n                  cpu: 100m\n                  memory: 64Mi\n                  ephemeral-storage: 16Mi\n/);
-  assert.deepEqual([...init.matchAll(/- name: (\S+)/g)].map((match) => match[1]),
-    ['prepare-local-cache', 'cache', 'cache-init']);
-  assert.match(init, /- name: cache-init\n                  mountPath: \/etc\/renovate-cache-init\n                  readOnly: true\n/);
-  assert.doesNotMatch(init, /\b(?:env|envFrom|secret|secretRef|secretKeyRef|projected|hostPath):/);
   assert.match(cronjob, /automountServiceAccountToken: false\n/);
   assert.match(cronjob, /securityContext:\n            runAsUser: 12021\n            runAsGroup: 0\n            runAsNonRoot: true\n/);
   assert.doesNotMatch(main, /runAsUser: 0|runAsNonRoot: false|\badd:/);
-  assert.doesNotMatch(init, /harbor-reader|renovate-harbor/);
+  assert.doesNotMatch(cronjob, /initContainers:|prepare-local-cache|cache-init|CHOWN|FOWNER/);
+  assert.match(cronjob, /podReplacementPolicy: Failed\n/);
   assert.match(main, /- name: harbor-reader\n +mountPath: \/var\/run\/secrets\/renovate-harbor\n +readOnly: true\n/);
   assert.match(cronjob, /- name: harbor-reader\n +secret:\n +secretName: harbor-proxy-dockerhub-pull\n +defaultMode: 0440\n +items:\n +- key: \.dockerconfigjson\n +path: config.json\n/);
   assert.match(main, /requests:\n                  cpu: 250m\n                  memory: 1Gi\n                  ephemeral-storage: 1Gi\n/);
   assert.match(main, /limits:\n                  cpu: "2"\n                  memory: 3328Mi\n                  ephemeral-storage: 8Gi\n/);
   assert.match(cronjob, /activeDeadlineSeconds: 2400\n/);
   assert.match(cronjob, /backoffLimit: 0\n/);
-  assert.match(cronjob, /- name: cache-init\n              configMap:\n                name: renovate-cache-init\n                defaultMode: 0444\n/);
 });
 
 function cacheFixture(t) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'renovate-cache-init-'));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
   const root = path.join(directory, 'cache');
-  fs.mkdirSync(root, { mode: 0o755 });
+  fs.mkdirSync(root);
+  fs.chmodSync(root, 0o755); // Model the old volume independently of the test process umask.
   // Ownership is simulated because local tests do not run as root. All actual
   // filesystem operations must target only the mount root, never its contents.
   const owner = { uid: 0, gid: 0 };

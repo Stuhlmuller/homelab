@@ -236,8 +236,7 @@ max by (pod) (
 ```
 
 Repeat the [live placement check](../../scripts/ci/descheduler-release-check.py)
-before, during and after execution. Keep the full exclusive reservation,
-including the initializer. A smaller limit constrains future growth. Measure
+before, during and after execution. Keep the full exclusive reservation. A smaller limit constrains future growth. Measure
 available memory independently. If the runner hits the limit or cannot finish
 its normal work, keep further placements on hold and revert the resource
 change and its test through a reviewed PR. Verify the next scheduled run
@@ -265,73 +264,52 @@ and record any live behavior separately using the scheduled-run checks above.
 
 ## Cache failure and recovery
 
-The current Pod mounts the retained `renovate-cache-local` claim on `acer`.
-The initializer sets only mount-root ownership and mode. Renovate runs as UID
-12021. Local capacity is advisory and follows the node filesystem. Clones use
-ephemeral storage. The cache is rebuildable, and its PVC contains neither
-credentials nor durable repository state. The former NFS claim remains
-declared for rollback.
-
-- If cache entries are missing or corrupt, check whether the next scheduled
-  Job rebuilds them successfully. If corruption persists, suspend and drain
-  the CronJob. Use a reviewed GitOps operation that targets only the cache
-  contents, then verify the next scheduled run. Preserve the PVC.
-- If the claim is full or unavailable, confirm the bound claim and actual
-  backing filesystem before reconciling storage and resuming. A larger
-  PVC request alone cannot make space available. The staged
-  [capacity](../runbooks/renovate-cache-capacity-drill.md) and
-  [corruption drills](../runbooks/renovate-cache-corruption-drill.md)
-  are for the dedicated QNAP claim. The active local filesystem is outside
-  their scope.
-- To roll back the local-cache placement, suspend and drain, restore the former
-  claim and placement through GitOps, and remove the local-only initializer
-  from that rollout. Verify the mounted claim and the next scheduled Job.
+The hourly dry run mounts only the retained
+[`renovate-cache-nfs41` claim](../../clusters/homelab/apps/renovate/nfs41-cache-pvc.yaml)
+as UID 12021. It uses the vendor entrypoint under a nonblocking exclusive
+lock on the shared filesystem. The staged reporter replaces the arguments
+and keeps that same lock. The full claim mounts at `/cache/renovate`.
+Repository clones remain ephemeral. Keep credentials outside the cache.
 
 ### Portable QNAP cache
 
-The unused [`renovate-cache-nfs41` claim](../../clusters/homelab/apps/renovate/nfs41-cache-pvc.yaml)
-provisions a fresh subdirectory on the existing `/homelab` export through
-[`qnap-nfs41-retain`](../../clusters/homelab/platform/storage/qnap-nfs41-retain.yaml).
-The 20 GiB request is advisory. Use the NAS's available capacity and keep
-headroom for other workloads. Capacity-fill drills apply only to the separate
-dedicated-export plan.
+The [storage class](../../clusters/homelab/platform/storage/qnap-nfs41-retain.yaml)
+requests a hard NFSv4.1 mount with remote locks. The 20 GiB request is
+advisory on the shared export. Only use the dedicated test export for
+[capacity](../runbooks/renovate-cache-capacity-drill.md) and
+[corruption drills](../runbooks/renovate-cache-corruption-drill.md).
+Keep both previous claims and the local initialization script for rollback.
+The active runner has no root initializer or fixed node. Check destination
+capacity for the full batch and keep the exclusive placement rules.
 
-The [cache admission rules](../../clusters/homelab/platform/storage/renovate-cache-admission.yaml)
-apply only to that claim in `automation`, including read-only use. The CronJob
-controller must create the Job for `renovate`. The Job controller must create
-the Pod for that Job. The Pod may run only the primary container as UID 12021,
-without a service account token, initializer or debug container. Mount the
-whole claim once at `/cache/renovate`. Keep write access to the CronJob
-restricted. These checks cannot fence a failed node or prevent direct NFS
-access, a second PV for the same directory or privileged host access.
+Before cutover verify the exact PVC and PV identities, retained path, empty
+target, available space and export allowlist. The NAS maps clients to guest
+and acknowledges writes asynchronously. Only rebuildable cache data belongs
+here. Treat the contents as private. Verify the
+[claim guards](../../clusters/homelab/platform/storage/renovate-cache-admission.yaml),
+inline mount rejection, PV publishers and direct NFS isolation. Restrict edit
+access to the CronJob. Recheck UID 12021 create, fsync, rename, cross-node
+readback, effective `local_lock=none`, contention and lock recovery on
+eligible nodes after storage changes.
 
-Verify both policies report the current generation without type warnings
-before syncing their bindings. Use server-side dry runs to verify rejection
-of a read-only Pod and a manually submitted Job using the claim, even with
-the Renovate service account. Verify a control Pod without the claim and the
-next hourly run on the local volume. For rollback, keep the target unmounted,
-revert the bindings through GitOps first, then remove the policies. Leave
-both the local and retained NFS volumes intact.
+Hold Argo sync and drain active Jobs before switching claims. Suspend the
+schedule during maintenance. Verify the rendered change affects only the
+primary CronJob. Resume with one scheduled cold run, then verify a warm run
+and cleanup within 2,400 seconds. Earlier NFS cycles took 1,679 and 1,566
+seconds versus 304 and 267 seconds locally, with a simultaneous placement
+change. Check repository outcomes separately from Job success.
 
-Before a separate workload change, verify the exact bound PV and PVC UID,
-the fresh subdirectory, the Retain policy, and a writable hard NFSv4.1
-mount with `local_lock=none` on two eligible nodes. The QNAP export maps all
-clients to guest, including the current local-only root initializer. Run the
-mount check without that initializer. As UID 12021, verify the effective
-ownership and mode and prove create, fsync, atomic rename, readback by a Pod
-on the other node, and lock contention and recovery. Confirm that untrusted
-workloads cannot mount or reach the cache. The claim contains rebuildable
-private cache data after use. Guest mapping cannot isolate it by POSIX UID.
-
-Keep the hourly local dry run during preparation. Before changing its mount,
-suspend and drain all Renovate Jobs. Start with an empty cache, keep
-`concurrencyPolicy: Forbid`, and exclude additional Jobs that could mount the
-same claim. `ReadWriteOnce` does not fence writers. Verify a successful cold
-run and a later warm run within the existing Job deadline, including
-completion of cache cleanup and discovery. Earlier NFS runs took 1,679 and
-1,566 seconds versus 304 and 267 seconds on local storage. Node placement
-changed at the same time. Roll back through GitOps if permissions, locking,
-shared capacity, or a completed run cannot be established. Retain all claims.
+- A failed lock must stop the run before GitHub access. Never unlink the lock
+  file to clear contention. For an unreachable worker, suspend new runs until
+  the original process has exited or the worker has been fenced. Neither
+  `Forbid`, delayed replacement nor the file lock proves node-loss safety.
+- Check actual NAS space on write failures. For missing or corrupt entries,
+  verify the next scheduled run rebuilds them. If it cannot, suspend and drain
+  before a reviewed switch to a fresh claim. Preserve all existing claims.
+- On permission, locking or deadline failure, hold sync and suspend the
+  schedule. Verify no writer remains. Revert the placement change through
+  GitOps to restore the local claim, initializer and `acer` placement together.
+  Verify the next scheduled dry run before releasing the hold.
 
 ## Rotate the GitHub App credentials
 

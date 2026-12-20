@@ -5,7 +5,6 @@ metadata:
   namespace: automation
   annotations:
     checkov.io/skip1: CKV_K8S_22=Renovate installs package-manager tools under image-managed paths at runtime; durable caches stay on the PVC.
-    checkov.io/skip2: CKV_K8S_25=Only the cache-root ownership init container adds CHOWN and FOWNER; it mounts no credentials and Renovate drops all capabilities.
   labels:
     homelab.stuhlmuller.dev/batch: exclusive
     app.kubernetes.io/name: renovate
@@ -22,6 +21,7 @@ spec:
     spec:
       activeDeadlineSeconds: 2400
       backoffLimit: 0
+      podReplacementPolicy: Failed
       template:
         metadata:
           annotations:
@@ -33,8 +33,6 @@ spec:
         spec:
           automountServiceAccountToken: false
           serviceAccountName: renovate
-          nodeSelector:
-            kubernetes.io/hostname: acer
           # Use the Harbor-only listener; keep the canonical hostname for TLS.
           hostAliases:
             - ip: 10.96.0.50
@@ -49,42 +47,13 @@ spec:
               type: RuntimeDefault
           imagePullSecrets:
             - name: harbor-proxy-ghcr-pull
-          initContainers:
-            - name: prepare-local-cache
-              image: harbor.stinkyboi.com/proxy-ghcr/renovatebot/renovate:44.167.4@sha256:82f2a1375a48339c02f9a74b14f8468386c5c5e88ff10aa1674aae31df52969d
-              imagePullPolicy: IfNotPresent
-              command: [node, /etc/renovate-cache-init/cache-init.cjs]
-              resources:
-                requests:
-                  cpu: 10m
-                  memory: 16Mi
-                  ephemeral-storage: 1Mi
-                limits:
-                  cpu: 100m
-                  memory: 64Mi
-                  ephemeral-storage: 16Mi
-              securityContext:
-                runAsUser: 0
-                runAsGroup: 0
-                runAsNonRoot: false
-                allowPrivilegeEscalation: false
-                readOnlyRootFilesystem: true
-                capabilities:
-                  drop:
-                    - ALL
-                  add:
-                    - CHOWN
-                    - FOWNER
-              volumeMounts:
-                - name: cache
-                  mountPath: /cache/renovate
-                - name: cache-init
-                  mountPath: /etc/renovate-cache-init
-                  readOnly: true
           containers:
             - name: renovate
               image: harbor.stinkyboi.com/proxy-ghcr/renovatebot/renovate:44.167.4@sha256:82f2a1375a48339c02f9a74b14f8468386c5c5e88ff10aa1674aae31df52969d
               imagePullPolicy: IfNotPresent
+              # Hold the remote lock for the lifetime of the vendor entrypoint.
+              command: [/usr/bin/flock, --exclusive, --nonblock, --no-fork, /cache/renovate/.runner.lock]
+              args: [/usr/local/sbin/renovate-entrypoint.sh, renovate]
               resources:
                 requests:
                   cpu: 250m
@@ -147,11 +116,7 @@ spec:
                     path: private-key
             - name: cache
               persistentVolumeClaim:
-                claimName: renovate-cache-local
-            - name: cache-init
-              configMap:
-                name: renovate-cache-init
-                defaultMode: 0444
+                claimName: renovate-cache-nfs41
             - name: tmp
               emptyDir:
                 sizeLimit: 8Gi

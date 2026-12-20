@@ -5,8 +5,7 @@ import path from 'node:path';
 
 export function runnerVersion(spec) {
   const runner = spec.containers.find(({ name }) => name === 'renovate');
-  const init = spec.initContainers.find(({ name }) => name === 'prepare-local-cache');
-  assert.equal(init.image, runner.image, 'Use the same Renovate build for cache initialization');
+  assert.ok(!spec.initContainers?.length, 'The NFS runner must not initialize the export as root');
   const match = runner.image.match(/^harbor\.stinkyboi\.com\/proxy-ghcr\/renovatebot\/renovate:([^@\s]+)@sha256:[a-f0-9]{64}$/);
   assert.ok(match, 'Expected a pinned Renovate runner from the Harbor GHCR proxy');
   return match[1];

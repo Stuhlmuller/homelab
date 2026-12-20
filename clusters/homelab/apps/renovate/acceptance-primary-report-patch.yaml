@@ -1,7 +1,7 @@
 ---
 # Staged only: add after the private ledger claim is Bound.
-- op: add
-  path: /spec/jobTemplate/spec/template/spec/containers/0/command
+- op: replace
+  path: /spec/jobTemplate/spec/template/spec/containers/0/args
   value: [node, /usr/src/app/acceptance-report-runner.js]
 - op: replace
   path: >-
