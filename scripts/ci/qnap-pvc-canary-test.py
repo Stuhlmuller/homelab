@@ -16,6 +16,45 @@ MANIFEST = ROOT / "clusters/homelab/platform/storage/qnap-pvc-canary.yaml"
 NFS41 = ROOT / "clusters/homelab/platform/storage/qnap-nfs41-qualification.yaml"
 
 
+class NfsAdmission(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        manifests = subprocess.check_output(["kubectl", "kustomize", str(MANIFEST.parent)], timeout=30)
+        cls.resources = json.loads(subprocess.check_output(
+            ["yq", "ea", "-o=json", "[.]", "-"], input=manifests, timeout=10))
+
+    def rules(self, name, resource):
+        policy = "ValidatingAdmissionPolicy"
+        items = {obj["kind"]: obj for obj in self.resources if obj["metadata"]["name"] == name}
+        self.assertEqual(set(items), {policy, policy + "Binding"})
+        self.assertEqual(items[policy + "Binding"]["spec"], {"policyName": name, "validationActions": ["Deny", "Audit"]})
+        self.assertEqual(items[policy]["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"], "-1")
+        spec = items[policy]["spec"]
+        self.assertEqual(set(spec), {"failurePolicy", "matchConstraints", "validations"})
+        self.assertEqual(spec["failurePolicy"], "Fail")
+        self.assertEqual(spec["matchConstraints"], {"resourceRules": [{
+            "apiGroups": [""], "apiVersions": ["v1"], "operations": ["CREATE"], "resources": [resource],
+        }]})
+        return [" ".join(rule["expression"].split()) for rule in spec["validations"]]
+
+    def test_claim_only_pods_and_reserved_provisioner_mount(self):
+        inline, root = self.rules("nfs-claim-mounts", "pods")
+        self.assertEqual(inline, "!has(object.spec.volumes) || object.spec.volumes.all(v, !has(v.nfs))")
+        self.assertEqual(root, "request.namespace != 'storage' || !has(object.spec.volumes) || "
+                         "!object.spec.volumes.exists(v, has(v.persistentVolumeClaim) && "
+                         "v.persistentVolumeClaim.claimName == 'pvc-nfs-subdir-external-provisioner') || "
+                         "(has(object.spec.serviceAccountName) && "
+                         "object.spec.serviceAccountName == 'nfs-subdir-external-provisioner')")
+
+    def test_local_path_controllers_cannot_publish_nfs(self):
+        rule, = self.rules("nfs-volume-publishers", "persistentvolumes")
+        self.assertEqual(rule, "!has(object.spec.nfs) || "
+                         "!request.userInfo.username.startsWith('system:serviceaccount:') || "
+                         "request.userInfo.username in [ "
+                         "'system:serviceaccount:storage:nfs-subdir-external-provisioner', "
+                         "'system:serviceaccount:argocd:argocd-application-controller' ]")
+
+
 class QnapProbe(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
