@@ -1966,15 +1966,27 @@ retained public key; an unset (`null`) fingerprint still fails closed. No AWS
 signing resource, public signing service or transparency-log submission is used.
 Existing registry credentials still follow the SSM/ExternalSecret contract above.
 
-The Job has no API token and declares DNS/Istio egress. That NetworkPolicy is
-not enforced by the current flannel CNI, and Harbor is not mesh-enrolled. A
-compromised signer could exfiltrate its mounted private key and publisher
-credential. This is an open isolation finding, not an enforced key boundary;
-source: `openwiki/guides/runtime-isolation.md` and the signing Job/NetworkPolicy. Before
-claiming egress isolation, add a repository-owned enforcing dataplane, validate
-DNS/Harbor access, and prove arbitrary external destinations are denied from
-the signer. Pinned code, no API token, and a short lifetime do not replace that
-control.
+The publisher currently runs the `harbor-image-signing` Pod template on
+the tokenless `harbor` account. Cilium enforces its NetworkPolicy. The
+legacy selector permits CoreDNS, the Istio gateway and Traefik's private
+listener. Keep the publication template unchanged during policy preparation.
+
+The [dedicated signer](../../clusters/homelab/apps/harbor/signer-policy.yaml)
+uses a separate Pod label and tokenless service account, both named
+`harbor-image-signer`. Its Cilium policy permits only HBONE to Traefik.
+The [receiver](../../clusters/homelab/apps/traefik/authorizationpolicy.yaml)
+admits that principal on port 9443. The registry listener serves Harbor
+registry and token paths only. Map `harbor.stinkyboi.com` to the registry
+Service at `10.96.0.50` in the Pod. The signer needs no DNS grant.
+
+Before changing the publisher, sync the receiver and signer policies, then
+the service account. Use a disposable ambient Pod with no signing key,
+registry credentials or API token. Verify the registry's unauthenticated
+challenge over TLS, denial of unrelated paths and private listeners,
+and the destination mesh principal. Check the Cilium drop evidence for
+unlisted destinations. Remove the probe before publication. For rollback
+keep the original template active, remove the unused signer resources
+and revert only the new receiver principal. Preserve the Renovate grant.
 
 Temporary imported keys live
 in memory-backed storage; finished Jobs expire after ten minutes. Namespace

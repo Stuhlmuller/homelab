@@ -22,6 +22,7 @@ resources:
   - vulnerability-exporter.yaml
   - cilium-networkpolicy.yaml
   - scan-backfill-policy.yaml
+  - signer-policy.yaml
   - networkpolicy.yaml
   - virtualservice.yaml
   - bootstrap-job.yaml

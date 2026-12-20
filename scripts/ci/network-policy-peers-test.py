@@ -3272,6 +3272,37 @@ class PeerTests(unittest.TestCase):
                     ],
                 })
 
+    def test_harbor_signer_has_only_the_traefik_mesh_path(self):
+        signer = "harbor-image-signer"
+        with tempfile.TemporaryDirectory() as tmp:
+            manifest = Path(tmp) / "harbor.yaml"
+            manifest.write_text(subprocess.check_output(["kubectl", "kustomize", str(APPS / "harbor")], text=True))
+            resources = [doc for doc in documents(manifest) if doc["metadata"]["name"] == signer]
+        self.assertEqual(len(resources), 4)
+        self.assertTrue(all(obj["metadata"]["namespace"] == "harbor" for obj in resources))
+        objects = {obj["kind"]: obj for obj in resources}
+        account = objects["ServiceAccount"]
+        self.assertIs(account["automountServiceAccountToken"], False)
+        self.assertNotIn("secrets", account)
+        label = {"app.kubernetes.io/name": signer}
+        selector = {"matchLabels": label}
+        self.assertEqual(objects["PeerAuthentication"]["spec"], {"selector": selector, "mtls": {"mode": "STRICT"}})
+        self.assertEqual(objects["AuthorizationPolicy"]["spec"], {
+            "selector": selector, "action": "DENY", "rules": [{}]})
+        sa = "io.cilium.k8s.policy.serviceaccount"
+        self.assertEqual(objects["CiliumNetworkPolicy"]["spec"], {
+            "endpointSelector": {"matchLabels": {**label, sa: signer}},
+            "enableDefaultDeny": {"ingress": True, "egress": True},
+            "ingress": [],
+            "egress": [{"toEndpoints": [{"matchLabels": {
+                "k8s:io.kubernetes.pod.namespace": "traefik", sa: "traefik",
+                "app.kubernetes.io/name": "traefik", "app.kubernetes.io/instance": "traefik",
+                "app.kubernetes.io/controller": "traefik"}}],
+                "toPorts": [{"ports": [{"port": "15008", "protocol": "TCP"}]}]}],
+        })
+        legacy = policy("harbor", "harbor-image-signing")
+        self.assertEqual(legacy["podSelector"]["matchLabels"], {"app.kubernetes.io/name": "harbor-image-signing"})
+
     def test_scheduled_harbor_backfill_egress_matches_core_receiver(self):
         raw = subprocess.check_output(["kubectl", "kustomize", str(APPS / "harbor")])
         docs = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=raw))
@@ -3310,7 +3341,7 @@ class PeerTests(unittest.TestCase):
         raw = subprocess.check_output(["kubectl", "kustomize", str(root)])
         rendered = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=raw))
         grants = [item for item in rendered if item["kind"] == "CiliumNetworkPolicy"]
-        self.assertEqual(len(grants), 12)
+        self.assertEqual(len(grants), 13)
         self.assertTrue(all(g["kind"] == "CiliumNetworkPolicy" and g["metadata"]["namespace"] == "harbor"
                             and g["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"] == "-4"
                             for g in grants))
