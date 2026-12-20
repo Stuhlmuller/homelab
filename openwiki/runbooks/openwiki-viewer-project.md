@@ -7,7 +7,9 @@ tags: [homelab, operations]
 
 # openwiki-viewer
 
-Static OpenWiki graph viewer and its repository navigation patch.
+Static OpenWiki graph viewer and its repository navigation patch. The viewer
+shows all pages in the index and graph. The patch removes inactive filter
+callbacks from the upstream visualizer to keep node painting lightweight.
 
 The [deployment](../../clusters/homelab/apps/openwiki/kustomization.yaml) loads these files through the component.
 

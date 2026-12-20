@@ -1,4 +1,4 @@
-import { colorsForTypes, escapeHtml, hexA, findHeading, matchesFilter, nodeRadius, readerLink, shouldShowNodeLabel, signature, stripFrontmatter, } from "./client-lib.js";
+import { colorsForTypes, escapeHtml, hexA, findHeading, nodeRadius, readerLink, shouldShowNodeLabel, signature, stripFrontmatter, } from "./client-lib.js";
 // --- Module state -----------------------------------------------------------
 /**
  * The full wiki graph as last fetched from /api/graph.
@@ -38,14 +38,6 @@ let anchorId = null;
  * Topology signature of the last render, used to skip redundant re-layouts.
  */
 let lastSig = "";
-/**
- * Active search text. Reserved for a future search box; "" means "match all".
- */
-const filterQ = "";
-/**
- * Active type filter. Reserved for a future filter UI; "" means "match all".
- */
-const filterType = "";
 /** True when this client was emitted as a static visualizer export. */
 const isStaticExport = document.documentElement.dataset.staticExport === "true";
 /** Static exports carry their graph beside the client; live mode uses the server route. */
@@ -70,31 +62,26 @@ const $ = (sel) => document.querySelector(sel);
 /**
  * Look up a wiki node by id, or undefined when it is not in the current graph.
  */
-const byId = (id) => graph.nodes.find((n) => n.id === id);
+let pagesById = new Map();
+const byId = (id) => pagesById.get(id);
 /**
- * Read a CSS custom property off the body, so colors follow the active theme.
+ * Resolve graph colors once for the active theme so paint callbacks avoid CSS reads.
  */
-const cssVar = (name) => getComputedStyle(document.body).getPropertyValue(name).trim();
-/**
- * The current node-label text color.
- */
-const labelColor = () => cssVar("--node-label");
-/**
- * The current edge (link) color.
- */
-const edgeColor = () => cssVar("--edge");
-/**
- * The current graph-canvas background color.
- */
-const graphBg = () => cssVar("--graph-bg");
+function readGraphColors() {
+    const style = getComputedStyle(document.body);
+    const background = style.getPropertyValue("--graph-bg").trim();
+    return {
+        background,
+        labelOutline: hexA(background, 0.9),
+        label: style.getPropertyValue("--node-label").trim(),
+        edge: hexA(style.getPropertyValue("--edge").trim(), 0.7),
+    };
+}
+let graphColors = readGraphColors();
 /**
  * Whether a node is the entry (anchor) page.
  */
 const isAnchor = (n) => n.id === anchorId;
-/**
- * Whether a node survives the active search text and type filter.
- */
-const passesFilter = (n) => matchesFilter(n, filterQ, filterType);
 // --- Legend and sidebar (the page index) ------------------------------------
 /**
  * Recompute the per-type node colors for the current graph.
@@ -115,69 +102,48 @@ function buildLegend() {
  * All wiki-sourced text goes through escapeHtml; colors come from our palette.
  */
 function buildSidebar() {
-    const groups = graph.types
-        .map((t) => ({
-        t,
-        items: graph.nodes
-            .filter((n) => n.type === t)
-            .sort((a, b) => a.title.localeCompare(b.title)),
-    }))
-        .filter((g) => g.items.length);
+    const nodesByType = new Map(graph.types.map((type) => [type, []]));
+    for (const node of graph.nodes)
+        nodesByType.get(node.type)?.push(node);
+    const groups = [...nodesByType].filter(([, nodes]) => nodes.length);
     const head = `<div class="sb-head"><span class="sb-title">Pages</span>` +
         `<span class="sb-count">${graph.nodes.length}</span></div>`;
     const body = groups
-        .map((g) => {
-        const items = g.items
+        .map(([type, nodes]) => {
+        const items = nodes
+            .sort((a, b) => a.title.localeCompare(b.title))
             .map((n) => `<button class="nav-item" data-id="${escapeHtml(n.id)}">` +
-            `<span class="dot" style="background:${colorForType[g.t]}"></span>` +
+            `<span class="dot" style="background:${colorForType[type]}"></span>` +
             `<span class="nm" title="${escapeHtml(n.title)}">${escapeHtml(n.title)}</span></button>`)
             .join("");
         return (`<div class="sb-group"><div class="sb-group-head">` +
-            `<span class="swatch" style="background:${colorForType[g.t]}"></span>${escapeHtml(g.t)}</div>` +
+            `<span class="swatch" style="background:${colorForType[type]}"></span>${escapeHtml(type)}</div>` +
             items +
             `</div>`);
     })
         .join("");
-    $("#sidebar").innerHTML = head + body;
-    $("#sidebar")
-        .querySelectorAll(".nav-item")
-        .forEach((b) => b.addEventListener("click", () => {
-        const id = b.dataset.id;
+    const sidebar = $("#sidebar");
+    sidebar.innerHTML = head + body;
+    sidebar.onclick = (event) => {
+        const id = event.target.closest(".nav-item")?.dataset.id;
         if (id)
             selectNode(id);
-    }));
+    };
     refreshSidebarActive();
-    refreshSidebarFilter();
 }
 /**
  * Highlight the page open in the reader and scroll it into view in the index.
  */
 function refreshSidebarActive() {
-    $("#sidebar")
-        .querySelectorAll(".nav-item")
-        .forEach((b) => {
-        const on = b.dataset.id === readerId;
-        b.classList.toggle("active", on);
-        if (on)
-            b.scrollIntoView({ block: "nearest" });
-    });
-}
-/**
- * Hide index rows (and emptied groups) that the search/type filter excludes.
- */
-function refreshSidebarFilter() {
-    $("#sidebar")
-        .querySelectorAll(".nav-item")
-        .forEach((b) => {
-        const n = byId(b.dataset.id ?? "");
-        b.classList.toggle("hidden", !n || !passesFilter(n));
-    });
-    $("#sidebar")
-        .querySelectorAll(".sb-group")
-        .forEach((g) => {
-        const anyVisible = [...g.querySelectorAll(".nav-item")].some((b) => !b.classList.contains("hidden"));
-        g.classList.toggle("hidden", !anyVisible);
-    });
+    const sidebar = $("#sidebar");
+    const previous = sidebar.querySelector(".nav-item.active");
+    const active = readerId === null ? null
+        : sidebar.querySelector(`.nav-item[data-id="${CSS.escape(readerId)}"]`);
+    if (active !== previous) {
+        previous?.classList.remove("active");
+        active?.classList.add("active");
+    }
+    active?.scrollIntoView({ block: "nearest" });
 }
 // --- Graph canvas -----------------------------------------------------------
 /**
@@ -187,7 +153,7 @@ function refreshSidebarFilter() {
 function initGraph() {
     const container = $("#graph");
     G = ForceGraph()(container)
-        .backgroundColor(graphBg())
+        .backgroundColor(graphColors.background)
         .nodeRelSize(4)
         .nodeCanvasObjectMode(() => "replace")
         .nodeCanvasObject(paintNode)
@@ -199,13 +165,11 @@ function initGraph() {
         ctx.fill();
     })
         .linkColor((l) => {
-        if (isLinkDimmed(l))
-            return hexA(edgeColor(), 0.05);
-        return highlightLinks.has(l) ? "#7FC8FF" : hexA(edgeColor(), 0.7);
+        return highlightLinks.has(l) ? "#7FC8FF" : graphColors.edge;
     })
         .linkWidth((l) => (highlightLinks.has(l) ? 2 : 0.7))
         .linkCurvature(0.12)
-        .linkDirectionalParticles((l) => isLinkDimmed(l) ? 0 : highlightLinks.has(l) ? 4 : 2)
+        .linkDirectionalParticles((l) => highlightLinks.has(l) ? 4 : 2)
         .linkDirectionalParticleWidth((l) => (highlightLinks.has(l) ? 2.6 : 1.7))
         .linkDirectionalParticleSpeed(0.006)
         .linkDirectionalParticleColor(() => "#7FC8FF")
@@ -239,24 +203,19 @@ function initGraph() {
 function paintNode(n, ctx, scale) {
     if (n.x === undefined || n.y === undefined)
         return;
-    const dim = !passesFilter(n);
     const sel = n.id === current;
     const hot = highlightNodes.has(n);
     const r = n.r;
-    const base = dim ? 0.12 : 1;
-    // Glow halo (skipped when dimmed so filtered-out nodes recede).
-    if (!dim) {
-        const gr = r * (sel ? 3.4 : hot ? 2.8 : 2.2);
-        const glow = ctx.createRadialGradient(n.x, n.y, r * 0.5, n.x, n.y, gr);
-        glow.addColorStop(0, hexA(n.color, sel ? 0.5 : hot ? 0.38 : 0.22));
-        glow.addColorStop(1, hexA(n.color, 0));
-        ctx.fillStyle = glow;
-        ctx.beginPath();
-        ctx.arc(n.x, n.y, gr, 0, 2 * Math.PI);
-        ctx.fill();
-    }
+    const gr = r * (sel ? 3.4 : hot ? 2.8 : 2.2);
+    const glow = ctx.createRadialGradient(n.x, n.y, r * 0.5, n.x, n.y, gr);
+    glow.addColorStop(0, hexA(n.color, sel ? 0.5 : hot ? 0.38 : 0.22));
+    glow.addColorStop(1, hexA(n.color, 0));
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(n.x, n.y, gr, 0, 2 * Math.PI);
+    ctx.fill();
     // Solid core.
-    ctx.globalAlpha = base;
+    ctx.globalAlpha = 1;
     ctx.beginPath();
     ctx.arc(n.x, n.y, r, 0, 2 * Math.PI);
     ctx.fillStyle = sel ? "#FFFFFF" : n.color;
@@ -278,22 +237,14 @@ function paintNode(n, ctx, scale) {
         ctx.textAlign = "center";
         ctx.textBaseline = "top";
         const y = n.y + r + 2.5 / scale;
-        ctx.globalAlpha = dim ? 0.25 : 1;
+        ctx.globalAlpha = 1;
         ctx.lineWidth = 3.5 / scale;
-        ctx.strokeStyle = hexA(graphBg(), 0.9);
+        ctx.strokeStyle = graphColors.labelOutline;
         ctx.strokeText(n.title, n.x, y);
-        ctx.fillStyle = sel ? "#FFFFFF" : labelColor();
+        ctx.fillStyle = sel ? "#FFFFFF" : graphColors.label;
         ctx.fillText(n.title, n.x, y);
     }
     ctx.globalAlpha = 1;
-}
-/**
- * Whether a link should recede because the active filter excludes an endpoint.
- */
-function isLinkDimmed(l) {
-    if (!filterQ && !filterType)
-        return false;
-    return !passesFilter(l.source) || !passesFilter(l.target);
 }
 /**
  * Fill the highlight sets with a node and its immediate neighbourhood.
@@ -439,12 +390,13 @@ function toggleTheme() {
     const root = document.documentElement;
     const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
     root.setAttribute("data-theme", next);
+    graphColors = readGraphColors();
     mermaid.initialize({
         startOnLoad: false,
         theme: next === "dark" ? "dark" : "neutral",
     });
     if (G)
-        G.backgroundColor(graphBg()); // node/label colors are read live each frame
+        G.backgroundColor(graphColors.background);
     if (current)
         renderReader(current);
 }
@@ -456,6 +408,7 @@ function toggleTheme() {
 async function load(firstTime) {
     const res = await fetch(graphUrl);
     graph = (await res.json());
+    pagesById = new Map(graph.nodes.map((node) => [node.id, node]));
     $("#wiki-name").textContent = `${graph.root} · ${graph.nodes.length} pages`;
     const entry = graph.nodes.find((n) => /quickstart/i.test(n.id)) ??
         graph.nodes.find((n) => /(^|\/)(index|overview|home)$/i.test(n.id)) ??
@@ -464,7 +417,7 @@ async function load(firstTime) {
     assignColors();
     buildLegend();
     buildSidebar();
-    const sig = signature(graph);
+    const sig = isStaticExport ? "" : signature(graph);
     if (firstTime) {
         initGraph();
         if (G) {

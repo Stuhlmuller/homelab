@@ -70,16 +70,6 @@ export function shouldShowNodeLabel(node, context) {
     return node.id === context.hoveredId;
 }
 /**
- * Whether a node survives the active search text and type filter. An empty query
- * or empty type matches everything.
- */
-export function matchesFilter(node, query, type) {
-    const haystack = `${node.title} ${node.id} ${(node.tags ?? []).join(" ")}`;
-    const matchesQuery = !query || haystack.toLowerCase().includes(query);
-    const matchesType = !type || node.type === type;
-    return matchesQuery && matchesType;
-}
-/**
  * A stable fingerprint of the graph's topology (its node ids and directed edges).
  * When it is unchanged across a reload, the scene can be left untouched so the
  * layout and viewport do not snap.
