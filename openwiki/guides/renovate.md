@@ -159,6 +159,11 @@ static inputs use the existing Harbor mirror. Verify mirror freshness
 against the reviewed catalog separately. Lookup overrides are scoped to
 the original source name and file. They leave the build input names intact.
 
+The repository round-trip test resolves enabled Docker lookups across
+tracked files with the pinned Renovate managers. The Bulldozer base owns
+the digest and uses the Docker Hub proxy for lookups. Keep the source
+name intact so the inactive Kustomize overlay still matches it.
+
 Check the scheduled homelab repository result and the proxy tag and
 manifest responses. A successful Job can still skip a repository after a
 host error. On regression revert the affected rules and assertions together.

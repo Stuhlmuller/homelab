@@ -97,6 +97,14 @@
       "overridePackageName": "harbor.stinkyboi.com/mirror/cgr.dev/chainguard/static"
     },
     {
+      "description": "Resolve the Bulldozer base through the Docker Hub pull reader.",
+      "matchManagers": ["kubernetes"],
+      "matchDatasources": ["docker"],
+      "matchFileNames": ["clusters/homelab/apps/bulldozer/deployment.yaml"],
+      "matchPackageNames": ["palantirtechnologies/bulldozer"],
+      "overridePackageName": "harbor.stinkyboi.com/proxy-dockerhub/palantirtechnologies/bulldozer"
+    },
+    {
       "description": "Helm supplies image.ref at runtime. The template prefix has no literal version.",
       "matchManagers": ["kubernetes"],
       "matchDatasources": ["docker"],
