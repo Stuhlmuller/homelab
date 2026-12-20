@@ -84,7 +84,7 @@ Preserve later changes to backup identities and policies. Verify the next
 scheduled backup. On Radarr startup check the RSS refresh that overlapped
 shutdown and let Radarr reconcile it. Check pending imports against Deluge
 before resuming dependent tools. Follow the
-[Immich recovery checks](../../../clusters/homelab/apps/immich/README.md#capacity-pause)
+[Immich recovery checks](../../runbooks/immich.md#capacity-pause)
 for uploads and queued work. Keep previously paused workloads inactive.
 
 Separate permanent retirement from these holds. Crossplane is already at
@@ -136,7 +136,7 @@ evidence scoped to the workload, node, mount and repository tested.
    for other workloads. Verify the [Compass renderer handoff](https://github.com/Stuhlmuller/homelab/pull/2513)
    in its own window.
 3. **Network migration and isolation.** Follow the
-   [Cilium checkpoints](../../../clusters/homelab/platform/cilium/README.md).
+   [Cilium checkpoints](../../runbooks/cilium.md).
    Require a passing protected route receipt, qualified secondary address
    range and node fit. Coordinate with the AgentBox owner on the isolated
    acer pilot. Verify the private receipt and temporary reader cleanup
@@ -160,7 +160,7 @@ evidence scoped to the workload, node, mount and repository tested.
    verified restart-tolerant and portable workloads. Exclude critical
    infrastructure and active database writers. Verify the replacement Pod
    fits, the service recovers and the next scheduled cycle obeys the limits.
-   Follow the [profile runbook](../../../clusters/homelab/apps/descheduler/README.md).
+   Follow the [profile runbook](../../runbooks/descheduler.md).
 
 ## Stop and recover
 

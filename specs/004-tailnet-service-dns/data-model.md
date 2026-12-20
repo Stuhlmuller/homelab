@@ -1,7 +1,7 @@
 # Data Model: Private Tailnet Service DNS
 
 The original 27-name public-cutover model is superseded by the
-[26-name app subdomain cutover](../005-retire-public-app-dns/quickstart.md).
+[26-name app subdomain cutover](../../openwiki/runbooks/feature-validation/retire-public-app-dns-validation.md).
 All 27 approved names remain in the private resolver model below.
 
 No application database is added. These entities describe repository declarations, observed Kubernetes/Tailscale state and cutover evidence.

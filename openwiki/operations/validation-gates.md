@@ -41,7 +41,7 @@ sources:
   - id: openwiki-source-cd4f78e3208dc4d64a31699a
     resource: repo://builds/openclaw-enterprise/build-operator.sh
   - id: openwiki-source-58caddf8069d72479935ea1e
-    resource: repo://clusters/homelab/apps/fleet/FREE-ENTRA.md
+    resource: repo://openwiki/runbooks/fleet-free-entra.md
   - id: openwiki-source-0f74d31324e8c8db68700f72
     resource: repo://clusters/homelab/apps/istio/upgrade-1.28.10.json
   - id: openwiki-source-827cecf9eca9139ac8e7367a
@@ -63,7 +63,7 @@ sources:
   - id: openwiki-source-54c2f556ce1e78fb3ef2d1df
     resource: repo://clusters/homelab/apps/traefik/certificate.yaml
   - id: openwiki-source-8f628fd33437cf63e7f9b8c2
-    resource: repo://clusters/homelab/apps/traefik/CUTOVER.md
+    resource: repo://openwiki/runbooks/traefik-cutover.md
   - id: openwiki-source-f7b4195d4d622f91da5cc07b
     resource: repo://clusters/homelab/apps/traefik/funnel.yaml
   - id: openwiki-source-2b75865bb7a2424915c916d3
@@ -313,7 +313,7 @@ sources:
   - id: openwiki-source-2031a4cf1c03de6b7fcceacb
     resource: repo://openwiki/exec-plans/active/renovate-in-cluster.md
   - id: openwiki-source-111e7fc5206f50a28e4daf9c
-    resource: repo://specs/005-retire-public-app-dns/contracts/cutover.md
+    resource: repo://openwiki/runbooks/feature-validation/retire-public-app-dns-cutover.md
 generated: { by: "codex", at: "2026-10-30T03:10:21.033Z" }
 verified:
   - by: openwiki/0.7.0
@@ -369,7 +369,7 @@ and defaults to suspended. Only the Terragrunt-owned Application override
 can enable the CronJob. The rendered policy permits at most one eviction per run, uses native
 node-fit checks and excludes system-critical Pods. Only a Pod template
 labeled `homelab.stuhlmuller.dev/descheduler: portable` opts in. Use the
-[enrollment checks](../../clusters/homelab/apps/descheduler/README.md)
+[enrollment checks](../runbooks/descheduler.md)
 before adding the label. Recheck the live policy and capacity before activation.
 
 The [Descheduler companion](../../clusters/homelab/apps/descheduler/networkpolicy.yaml)
@@ -377,7 +377,7 @@ selects the chart's account and Pod labels. Check the rendered identity and
 the exact health and API ports. A successful cadence test still requires
 live verification of the next scheduled Job and its policy verdicts.
 
-After a [maintenance hold](../../clusters/homelab/apps/descheduler/README.md#temporary-enrollment-hold),
+After a [maintenance hold](../runbooks/descheduler.md#temporary-enrollment-hold),
 compare the live CronJob with its pre-hold spec. The chart can omit the
 false suspension flag, leaving a temporary field owned by the operator.
 Check the actual flag, freshness monitor and scheduled Jobs even when
@@ -596,7 +596,7 @@ Offline validation runs `traefik-routes-test.py` and
 `install-kubeconfig-test.py`. The first checks the fixed private inventory,
 callback/registry boundaries, Fleet setup denial, and the exact four LAN, four
 bridge, four Flannel and four Cilium host `/32` sources for registry port 9443
-in both ingress policies. [Recheck host addresses](../../clusters/homelab/apps/traefik/CUTOVER.md#node-pulls-during-cilium-migration)
+in both ingress policies. [Recheck host addresses](../runbooks/traefik-cutover.md#node-pulls-during-cilium-migration)
 against Talos and CiliumNode after address changes. Adjacent LAN addresses and ordinary Pod addresses remain outside that
 source boundary. It also requires Renovate's dedicated no-token service identity
 and canonical Harbor host alias on the registry-only listener, while excluding
@@ -767,7 +767,7 @@ other CNI files in place and proves fresh Flannel allocation. The Kind node
 container ID/start time must remain unchanged. This test cannot authorize a
 Talos host-file change or replace live qualification; its extra runtime and
 the no-reboot network path need a successful hosted trial before acceptance.
-The [cutover runbook](../../clusters/homelab/platform/cilium/README.md)
+The [cutover runbook](../runbooks/cilium.md)
 covers live route, capacity and secondary network checks.
 The [local pilot route check](../guides/repo-rules.md#cilium-route-preflight)
 accounts for the single kernel route owned by the acer pilot. The protected
@@ -788,33 +788,33 @@ host and allocation routes on `cilium_host` plus the local loopback route in
 table 252. An unexpected route inside an assigned prefix fails the check.
 Keep the [protected receipt](../guides/repo-rules.md#cilium-route-preflight)
 and verify reader cleanup before manual sync. Run the
-[final comparison](../../clusters/homelab/platform/cilium/README.md#final-comparison-and-rollback)
+[final comparison](../runbooks/cilium.md#final-comparison-and-rollback)
 against fresh Pod and endpoint snapshots. Track recovery points for stopped
 writers independently of endpoint coverage. Restart agents one at a time
 and verify each host and workload path before moving on.
 After the steady handoffs, follow the separate
-[override removal procedure](../../clusters/homelab/platform/cilium/README.md#remove-the-temporary-node-override).
+[override removal procedure](../runbooks/cilium.md#remove-the-temporary-node-override).
 Verify the chart settings and all network controllers. Remove the exact
 NodeConfig before removing labels on one node at a time. Keep Multus,
 Flannel and kube-proxy in place.
 
 After retiring Flannel, the
-[service replacement gate](../../clusters/homelab/platform/cilium/README.md#stage-service-replacement)
+[service replacement gate](../runbooks/cilium.md#stage-service-replacement)
 requires the manual four-file registration over the successful steady sync,
 no temporary labels or NodeConfigs and both Cilium DaemonSets on manual
 restart. The existing protected route job checks the new baseline with
 `--inspect-staged-replacement`. Keep kube-proxy, Multus and Istio running
 during qualification and verify the private receipt before activation.
 
-After proxy retirement the [policy audit gate](../../clusters/homelab/platform/cilium/README.md#stage-policy-audit)
+After proxy retirement the [policy audit gate](../runbooks/cilium.md#stage-policy-audit)
 uses `--inspect-staged-audit`. It requires a successful replacement sync,
 the five-file candidate, both legacy DaemonSets absent, the five remaining
 network DaemonSets ready and the original route checks. A new protected
 receipt is required. Audit verdicts cannot prove effective denial.
-Check [each running agent](../../clusters/homelab/platform/cilium/README.md#verify-the-effective-agent-policy-mode)
+Check [each running agent](../runbooks/cilium.md#verify-the-effective-agent-policy-mode)
 against its rollout position. Compare endpoint readiness and filtered
 verdicts with fresh traffic from the same workload identity.
-Use the [per-node Service comparison](../../clusters/homelab/platform/cilium/README.md#verify-the-service-backends-on-each-node)
+Use the [per-node Service comparison](../runbooks/cilium.md#verify-the-service-backends-on-each-node)
 to check Cilium frontends and active backends against Kubernetes. Verify
 the private ingress NodePort independently of DNS and keep the normal
 DNS and TLS checks in the same acceptance window.
@@ -844,11 +844,11 @@ existing protected evacuation restrictions and target remain unchanged.
 
 The trial applies the reviewed [NodeConfig](../../clusters/homelab/platform/cilium/node-migration.yaml)
 and checks a fresh Pod's IPv4 route MTU and unfragmented UDP send.
-Confirm the [physical MTU](../../clusters/homelab/platform/cilium/README.md#verify-the-physical-mtu)
+Confirm the [physical MTU](../runbooks/cilium.md#verify-the-physical-mtu)
 and actual application traffic separately. A successful local send alone
 cannot prove delivery to a remote peer.
 
-For an [in-place CNI handoff](../../clusters/homelab/platform/cilium/README.md#in-place-handoff),
+For an [in-place CNI handoff](../runbooks/cilium.md#in-place-handoff),
 add `--allow-downtime` to the local first-worker `--check`. This read-only
 mode reports application impact without requiring surviving endpoints or
 running a drain dry run. It retains source, overlay, node, DaemonSet and
@@ -922,7 +922,7 @@ rollback, non-executing webhook
 preflights, and fresh delivery receipts. The current resolver handoff uses the
 observed `tailnet-dns` Service IP, direct UDP/TCP checks, owner restricted
 nameserver setting, and then normal client DNS and HTTPS acceptance. The
-[staged cutover](../../clusters/homelab/apps/traefik/CUTOVER.md) retains old access
+[staged cutover](../runbooks/traefik-cutover.md) retains old access
 until replacement acceptance.
 
 ### Tailnet DNS resolver handoff
@@ -959,7 +959,7 @@ That receipt covers the historical targets, including the Cordium wildcard
 and its sampled child. The current private resolver checks use the active
 Traefik Service inventory.
 
-The [current cutover contract](../../specs/005-retire-public-app-dns/contracts/cutover.md)
+The [current cutover contract](../runbooks/feature-validation/retire-public-app-dns-cutover.md)
 supports read-only preparation and verification while the execution path lacks
 required private DNS validation. From reviewed `main`, run the scoped fixtures
 and retain the exact-owner Cloudflare baseline, previous maximum TTL and each
@@ -1005,7 +1005,7 @@ recovery-admin plan test still keeps its unit disabled by default and rejects
 unrelated provider actions. Immutable-ID OIDC checks remain active; cleanup
 does not resolve the federated owner target or establish a successful login.
 See the [provider contract](../guides/entra-terraform-provider.md) and
-[Fleet runbook](../../clusters/homelab/apps/fleet/FREE-ENTRA.md).
+[Fleet runbook](../runbooks/fleet-free-entra.md).
 
 ## GitHub Workflow Checks
 
@@ -1140,7 +1140,7 @@ The separate reviewed owner operator plan later applied, with fresh owner
 Octelium sessions verified before and after the mail change. The old SMTP alias
 remained secondary, so the pilot rename was not retried. This operator execution
 does not satisfy or bypass the protected CI plan gate; see the
-[dated migration outcome](../../clusters/homelab/apps/fleet/FREE-ENTRA.md#owner-address-migration-alias-release-blocked).
+[dated migration outcome](../runbooks/fleet-free-entra.md#owner-address-migration-alias-release-blocked).
 
 The Tunnel DNS workflow is also bound to an explicit reviewed main SHA and
 included in that closed credentialed-workflow inventory. It uses only the
@@ -1749,7 +1749,7 @@ That revision is now the checkpoint. The focused Fleet identity operator path
 and Entra OIDC verification do not advance this checkpoint. Later recovery
 still requires a reviewed successful full apply across its outstanding range;
 never relabel a targeted run or manually skip an unapplied range. See the
-[Fleet Free identity runbook](../../clusters/homelab/apps/fleet/FREE-ENTRA.md#repository-operator-workflow).
+[Fleet Free identity runbook](../runbooks/fleet-free-entra.md#repository-operator-workflow).
 
 GitHub-hosted live jobs depend on the Octelium clientless Kubernetes route. If
 that route is the failed dependency, restore reviewed
@@ -2264,9 +2264,9 @@ Reconcile application desired state through GitOps.
 
 Fleet-only Company Portal and Platform SSO acceptance is retired. The dated
 pilot records below do not authorize repeating that unsupported enrollment.
-Use the current [Fleet boundary](../../clusters/homelab/apps/fleet/FREE-ENTRA.md#retired-platform-sso-pilot).
+Use the current [Fleet boundary](../runbooks/fleet-free-entra.md#retired-platform-sso-pilot).
 
-The [WireGuard/AirVPN workflow](../../clusters/homelab/apps/fleet/WIREGUARD-AIRVPN.md)
+The [WireGuard/AirVPN workflow](../runbooks/fleet-wireguard-airvpn.md)
 adds `python3 -I scripts/ci/fleet-airvpn-setup-test.py` to static checks. Its
 synthetic tests cover private-file handling, current-password file validation,
 dry runs without credential reads, authentication without fallback or retries,
@@ -2299,7 +2299,7 @@ selectors. A human-operator plan does not prove GitHub OIDC or claims-assignment
 refresh works; require actual CI runs for both identities and fresh no-change
 plans. Keep private identity and authentication evidence out of public logs.
 
-The [Free Entra acceptance checklist](../../clusters/homelab/apps/fleet/FREE-ENTRA.md)
+The [Free Entra acceptance checklist](../runbooks/fleet-free-entra.md)
 separates console SAML from host-scoped Apple baselines. Fleet-only Company
 Portal/Platform SSO is retired; the profile operator can remove its owned
 profile but cannot install it. The operator is dry-run by default and validates
@@ -2386,7 +2386,7 @@ This confirms Apple rejected that installation; Fleet's global assignment is
 still visible. The same catalog profile was `verified` on one Mac and `pending`
 on another. No profile settings were changed, and the operator session was
 revoked. A fresh device `ProfileList` was not requested during this inspection.
-See the [Mac-only migration](../../clusters/homelab/apps/fleet/FREE-ENTRA.md#mac-only-baseline-through-individual-installs)
+See the [Mac-only migration](../runbooks/fleet-free-entra.md#mac-only-baseline-through-individual-installs)
 before treating a visible Fleet assignment as installed configuration or
 removing the catalog entry, which also removes Mac assignment.
 
@@ -2748,7 +2748,7 @@ not waive the finding or infer runtime clearance from passing fixtures.
 
 The offline suite exercises native HCL, shared-unit rendering, and
 Renovate/Harbor ownership policy. The
-[manual provider fixture and chart render](../../specs/20261117-050238-mutable-image-digests/quickstart.md)
+[manual provider fixture and chart render](../runbooks/feature-validation/mutable-image-digests-validation.md)
 cover digest preservation, conflicts, temporary handoff, and permanent removal.
 See the [operator guide](../guides/argocd-image-updater.md) for enrollment and
 live workload acceptance.
@@ -2780,7 +2780,7 @@ Catalog checks reconcile ownership and lifecycle, validate workload targets, and
 check source cadence. The Compass fixture checks the Homepage Deployment. The
 Descheduler fixture requires the effective CronJob suspension override for its
 paused monitor. The
-[pinned Image Updater chart check](../../specs/20261117-050238-mutable-image-digests/quickstart.md)
+[pinned Image Updater chart check](../runbooks/feature-validation/mutable-image-digests-validation.md)
 compares the controller monitor with the rendered Deployment. Prometheus
 evaluation tests the 15-second source boundary at ages 30 and 31 seconds.
 Native adapter tests cover ownership, duplicate preflight, uncertain adds,
@@ -2824,7 +2824,7 @@ consumer delivery. Targeted Terragrunt tests check prerequisites and SSM-before-
 Application ordering; chart/overlay renders and policy checks cover mounts,
 identity and private routes. Local successes do not establish live uptime.
 Follow [the runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/uptime-kuma/README.md) and
-[feature acceptance guide](../../specs/20261116-210437-uptime-kuma/quickstart.md)
+[feature acceptance guide](../runbooks/feature-validation/uptime-kuma-validation.md)
 for exact-revision private login, catalog observations, controlled recovery,
 repeat reconciliation, replacement continuity and actual backup/restore jobs.
 Record unhealthy targets as findings rather than weakening predicates.
@@ -2848,7 +2848,7 @@ live policy. Rollback excludes AdGuard health dependencies. Native client mode
 currently supports macOS and records daemon/exit-node metadata; direct queries
 cannot count as normal-client or exit-node proof. These live gates remain pending.
 
-The [split resolver preflight](../../specs/20261115-185603-adguard-tailnet-dns/quickstart.md#split-resolver-exit-node-preflight)
+The [split resolver preflight](../runbooks/feature-validation/adguard-tailnet-dns-validation.md#split-resolver-exit-node-preflight)
 reads the exact-main policy, private saved plan and live DNS. It accepts one
 in-place exit-node flag repair and only its matching inverse refresh drift.
 It reports plan readiness without applying or recording a cutover receipt.

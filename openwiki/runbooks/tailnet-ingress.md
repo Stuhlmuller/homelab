@@ -35,7 +35,7 @@ sources:
   - id: openwiki-source-54c2f556ce1e78fb3ef2d1df
     resource: repo://clusters/homelab/apps/traefik/certificate.yaml
   - id: openwiki-source-8f628fd33437cf63e7f9b8c2
-    resource: repo://clusters/homelab/apps/traefik/CUTOVER.md
+    resource: repo://openwiki/runbooks/traefik-cutover.md
   - id: openwiki-source-f7b4195d4d622f91da5cc07b
     resource: repo://clusters/homelab/apps/traefik/funnel.yaml
   - id: openwiki-source-ac4e5166b14da067a9c57d03
@@ -82,13 +82,13 @@ verified:
 
 # Tailnet And App Ingress
 
-The [native ingress retirement](../../clusters/homelab/apps/traefik/CUTOVER.md#octelium-native-ingress-retirement)
+The [native ingress retirement](traefik-cutover.md#octelium-native-ingress-retirement)
 records the withdrawal of private Octelium and Cordium control names and the
 dedicated Istio API gateway. Private application HTTPS uses Traefik on
 Tailscale. Fleet has a separate configured public Cloudflare path for device
 check-in.
 
-The [shared public connector](../../clusters/homelab/apps/public-tunnel/README.md)
+The [shared public connector](public-tunnel.md)
 serves the retained routes with two replicas following the native DNS cutover.
 It keeps the existing tunnel identity, Istio origins and route restrictions for
 Mastodon federation, Fleet, and the n8n and Policy Bot public webhooks. The
@@ -97,7 +97,7 @@ OpenWiki origin. DNS publication is a separate declaration.
 The [connector and cache policies](../../clusters/homelab/apps/public-tunnel/cilium-policy.yaml)
 select each origin by workload identity. Public egress covers the global
 Cloudflare IPv4 tunnel endpoints on TCP and UDP 7844. Review address
-changes and [verify each workload separately](../../clusters/homelab/apps/public-tunnel/README.md#connector-and-cache-policy).
+changes and [verify each workload separately](public-tunnel.md#connector-and-cache-policy).
 
 <!-- uptime-kuma-retired: octelium-public -->
 
@@ -356,7 +356,7 @@ tracks the reviewed legacy Istio-backed app routes and direct Bazarr against
 their private Traefik replacements. Its normal mode reports retained catalog,
 Cloudflared, VirtualService, and broad Gateway hosts. Run `--retired` after
 reviewed removal and verify live denial and retained app access separately.
-The [cutover runbook](../../clusters/homelab/apps/traefik/CUTOVER.md#legacy-application-bypass)
+The [cutover runbook](traefik-cutover.md#legacy-application-bypass)
 defines the scope and acceptance. Mastodon uses split DNS and private Traefik
 to its existing Istio web/streaming gateway. Its public tunnel retains only
 the federation/media allowlist. Handle residual catalog retirement separately
@@ -511,12 +511,12 @@ authorized subnet and exit-node paths separately. Record matching allow and
 drop evidence per workload before changing the next one.
 
 The private web and node registry listeners have separate grants. For
-kubelet pulls check [registry node identities](../../clusters/homelab/apps/traefik/CUTOVER.md#node-pulls-during-cilium-migration).
+kubelet pulls check [registry node identities](traefik-cutover.md#node-pulls-during-cilium-migration).
 Successful private web traffic alone cannot prove the node pull path.
 
 ## Cutover utilities
 
-Follow the [staged cutover](../../clusters/homelab/apps/traefik/CUTOVER.md).
+Follow the [staged cutover](traefik-cutover.md).
 The `tailnet-dns` Application runs a separate CoreDNS/k8s_gateway resolver
 over UDP/TCP 53. It watches only the labeled `traefik-private` Service;
 that Service's hostname annotation and explicit HTTPS routes must match.
@@ -554,7 +554,7 @@ Tailscale DNS. Use the current Service annotation for routine checks. The
 annotation declares the approved exact hosts and the private Enterprise Agent wildcard.
 The apex, unmatched addresses and all non-address records use public DNS.
 
-The [historical public DNS cutover](../../specs/005-retire-public-app-dns/contracts/cutover.md)
+The [historical public DNS cutover](feature-validation/retire-public-app-dns-cutover.md)
 used the fixed 26-name non-apex set, including the former Cordium wildcard.
 Follow the [current read-only retirement gate](../guides/networking-tailnet-ingress.md#dns-model)
 when investigating any later retirement.
@@ -627,7 +627,7 @@ The [CI access runbook](../guides/ci-cd.md#kubernetes-ci-access) covers
 current OIDC enrollment and Kubernetes verification. The public Harbor
 mirror retains its separate signed production enrollment key.
 
-The [inactive CI API proxy chart](../../clusters/homelab/apps/tailscale/ci-api-proxy/README.md)
+The [inactive CI API proxy chart](tailscale-ci-api-proxy.md)
 prepares native `homelab-ci-api` ProxyGroup/ProxyClass resources without changing
 the operator, current proxy, Connector or signer. It is unreferenced, disabled,
 requires a runtime Harbor `k8s-proxy` digest and references the separately owned
@@ -658,7 +658,7 @@ use the [read-only signed delivery gate](../operations/validation-gates.md#kuber
 and verify the corresponding workflow execution before retiring the unsigned
 hook. Removing the overlay changed no live workflow or callback acceptance.
 
-The [October 10 preflight record](../../clusters/homelab/apps/traefik/CUTOVER.md#october-10-ingress-preflight-evidence)
+The [October 10 preflight record](traefik-cutover.md#october-10-ingress-preflight-evidence)
 records all 28 canonical private routes passing strict TLS over published IPv4,
 including AFFiNE 502 under its then-declared suspension and an OpenClaw 200
 response. Those are dated results, not current application readiness. The record
@@ -680,7 +680,7 @@ delivery check returned 404, and Policy Bot preview was unavailable. No public
 app records were deleted. The current [readiness guard](../../scripts/tailscale-private-dns-check.py)
 accepts those stopped-app responses only with reviewed and live zero replicas.
 Repeat the trusted CLI and normal-client checks, Fleet setup, n8n and Policy Bot
-callback checks, and every remaining [cutover contract](../../specs/005-retire-public-app-dns/contracts/cutover.md)
+callback checks, and every remaining [cutover contract](feature-validation/retire-public-app-dns-cutover.md)
 gate from reviewed `main` before any public deletion. This dated observation is
 not a cutover receipt.
 

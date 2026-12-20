@@ -5,7 +5,7 @@ description: "Terragrunt registration, Argo CD runtime ownership, operator excep
 tags: ["architecture", "argocd", "terragrunt"]
 sources:
   - id: openwiki-source-8f628fd33437cf63e7f9b8c2
-    resource: repo://clusters/homelab/apps/traefik/CUTOVER.md
+    resource: repo://openwiki/runbooks/traefik-cutover.md
   - id: openwiki-source-e26a7307e86732ce7e6a34b6
     resource: repo://clusters/homelab/apps/traefik/route-config/routes.yaml
   - id: openwiki-source-9824f110ded8ce152ef180f9
@@ -31,7 +31,7 @@ sources:
   - id: openwiki-source-181c84b7cc75d240ee7654cc
     resource: repo://scripts/ci/terragrunt-current-main.sh
   - id: openwiki-source-111e7fc5206f50a28e4daf9c
-    resource: repo://specs/005-retire-public-app-dns/contracts/cutover.md
+    resource: repo://openwiki/runbooks/feature-validation/retire-public-app-dns-cutover.md
   - id: openwiki-source-c7293ec8244333b0db0a401c
     resource: repo://specs/005-retire-public-app-dns/data-model.md
 generated: { by: "codex", at: "2026-10-29T05:33:11.026Z" }
@@ -241,7 +241,7 @@ policy grants and actual traffic. Fleet has only a private mesh target route.
 
 Phase 2a changes internal CoreDNS routes and n8n's advertised Funnel URL, and
 removes the legacy public DNS helper and restoration workflow. External DNS
-writes remain behind the guarded [feature 005 cutover](../../specs/005-retire-public-app-dns/contracts/cutover.md)
+writes remain behind the guarded [feature 005 cutover](../runbooks/feature-validation/retire-public-app-dns-cutover.md)
 for the 26 approved non-apex names from the original migration set. The
 resolver serves all 29 current private names, including two later staged
 Enterprise names. The cutover preserves the public apex, mail, certificate
@@ -407,7 +407,7 @@ advanced the current checkpoint. Mirror the reviewed Fleet/MySQL/Redis/bootstrap
 digests to Harbor with the fixed `image_scope=fleet` dispatch before registering
 the new app. The old public-DNS restoration workflow is removed; move Fleet's
 existing hostname to private mesh addresses through the guarded
-[DNS cutover](../../clusters/homelab/apps/traefik/CUTOVER.md). Fleet has no Funnel
+[DNS cutover](../runbooks/traefik-cutover.md). Fleet has no Funnel
 route. The app's internal PostSync bootstrap creates its first administrator,
 followed by a verified database backup; both setup API aliases remain blocked. See the
 [Fleet rollout](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/fleet/README.md#rollout-and-validation).

@@ -1,3 +1,10 @@
+---
+type: runbook
+title: "Staged Tailscale cutover"
+description: "Staged Tailscale cutover in the homelab."
+tags: [homelab, operations]
+---
+
 # Staged Tailscale cutover
 
 The staged Traefik migration below records how private ingress and operator
@@ -21,7 +28,7 @@ Both authoritative nameservers and two public recursive resolvers confirmed
 the five address records were gone after the 300-second TTL. Apex MX and TXT
 and the shared public records were preserved.
 
-The [shared public connector](../public-tunnel/README.md) serves the retained
+The [shared public connector](public-tunnel.md) serves the retained
 routes. The legacy `octelium-public` Application keeps only its namespace
 while its registration dependencies are removed. The fixed native-record
 write mode is retired. The 26-name public record scope remains available for
@@ -38,12 +45,12 @@ dig @"<DNS_TAILNET_IP>" harbor.stinkyboi.com A +notcp +ignore +time=3 +tries=1 +
 dig @"<DNS_TAILNET_IP>" harbor.stinkyboi.com A +tcp +time=3 +tries=1 +noall +comments +answer
 ```
 
-Use the full [direct resolver verification](../../../../openwiki/guides/networking-tailnet-ingress.md#direct-resolver-verification) procedure for approved-name, identity and answer checks.
+Use the full [direct resolver verification](../guides/networking-tailnet-ingress.md#direct-resolver-verification) procedure for approved-name, identity and answer checks.
 
 Confirm the owner enabled that IP as the restricted `stinkyboi.com` nameserver
 in tailnet DNS, with **Use with exit node** when needed. Verify ordinary client
 DNS for the current approved names. The
-[public cutover contract](../../../../specs/005-retire-public-app-dns/contracts/cutover.md)
+[public cutover contract](feature-validation/retire-public-app-dns-cutover.md)
 preserves public apex, mail and DNS-01 records, the shared connector and
 unrelated names. Verify affected HTTPS, Fleet check-in, Harbor node pulls, and
 Funnel restrictions. For an intentionally stopped app, confirm zero replicas in
@@ -149,14 +156,14 @@ nix develop --command python3 -I scripts/ci/n8n-github-webhooks-test.py
    prior state if validation fails after removing the hosts override. Restart
    Multica and verify its runtimes after a successful migration. The former
    Octelium status and Cordium reconnection checks belong to the historical
-   cutover. See the [current Mac procedure](../../../../openwiki/runbooks/tailnet-ingress.md#cutover-utilities).
+   cutover. See the [current Mac procedure](tailnet-ingress.md#cutover-utilities).
 6. For resolver changes, verify direct UDP/TCP answers before the owner
    setting, then normal OS DNS and canonical TLS afterward. For public names
    already retired, verify absence after the previous maximum TTL. Current
    public record retirement is limited to read-only preparation and verification.
 7. Verify public Funnel routing from outside the mesh with non-executing
    requests and require root and admin denial. For Policy Bot, follow the
-   [current callback checks](../../../../openwiki/guides/networking-tailnet-ingress.md#policy-bot-webhook-callback)
+   [current callback checks](../guides/networking-tailnet-ingress.md#policy-bot-webhook-callback)
    with its existing GitHub App. The POST-only hook's safe GET returns HTTP 404
    with one valid backend `X-Request-ID`; the unrouted root returns HTTP 404
    without it. The delivery check requires the latest matching delivery for
@@ -167,21 +174,21 @@ nix develop --command python3 -I scripts/ci/n8n-github-webhooks-test.py
    The October cutover migrated Emergency Bot hook `636944763` to Funnel
    and retired the unused Codex Review Helper hook `589400612` without
    publishing its workflow. See the [dated cutover
-   record](../../../../specs/005-retire-public-app-dns/tasks.md). The legacy
+   record](../../specs/005-retire-public-app-dns/tasks.md). The legacy
    migration and helper deletion steps belong to that cutover. Keep the
    unsigned Emergency callback contained at Funnel. After separately approved
    activation, use the [read-only signed replacement
-   checks](../../../../openwiki/runbooks/tailnet-ingress.md#pending-n8n-signed-emergency-callback)
+   checks](tailnet-ingress.md#pending-n8n-signed-emergency-callback)
    and verify the workflow ran before retiring the old Emergency hook.
    Use naturally occurring deliveries for acceptance and retain the affected
    compatibility routes until their replacement is accepted.
 8. Verify each affected hosted workflow that uses Kubernetes through the
-   [current CI access contract](../../../../openwiki/guides/ci-cd.md#kubernetes-ci-access).
+   [current CI access contract](../guides/ci-cd.md#kubernetes-ci-access).
    Require scoped Tailscale OIDC enrollment, DNS and Kubernetes API reachability,
    and expected RBAC. For the plan identity, require a successful server-side
    dry run and the specific real no-op admission denial. For the apply identity, verify its
    protected administration binding. The Cordium CI runner was [retired
-   separately](../../../../openwiki/guides/cordium-ci.md). Verify normal operator DNS and
+   separately](../guides/cordium-ci.md). Verify normal operator DNS and
    API access separately before changing operator connectivity.
 
 ## October 10 ingress preflight evidence
@@ -197,7 +204,7 @@ The same peer's IPv6 address refused connections. This is the supported boundary
 of the current single-stack IPv4 Service/kernel proxy, not an IPv6 acceptance.
 The operator API proxy's IPv6 remained reachable from the same Mac.
 Publish only Service-derived A records, with AAAA empty; see the
-[IP-family contract and primary sources](../../../../openwiki/guides/networking-tailnet-ingress.md#dns-model).
+[IP-family contract and primary sources](../guides/networking-tailnet-ingress.md#dns-model).
 
 Twenty public Funnel root/admin/Host-spoof negatives returned 404; both n8n
 POST-only callback paths answered safe OPTIONS without execution. Policy Bot's
@@ -215,14 +222,14 @@ rejections from `10.244.4.0` during 00:15:11–00:17:21; Traefik received none.
 Authenticated Talos reads confirmed the remote Pod CIDR route used `flannel.1`,
 whose address was `10.244.4.0/32`, rather than `cni0` at `10.244.4.1`.
 
-The [AuthorizationPolicy](authorizationpolicy.yaml) and
-[NetworkPolicy](networkpolicy.yaml) now declare all four observed node overlay
+The [AuthorizationPolicy](../../clusters/homelab/apps/traefik/authorizationpolicy.yaml) and
+[NetworkPolicy](../../clusters/homelab/apps/traefik/networkpolicy.yaml) now declare all four observed node overlay
 addresses as exact `/32` sources on registry port 9443. The
-[boundary test](../../../../scripts/ci/traefik-routes-test.py) verifies that
+[boundary test](../../scripts/ci/traefik-routes-test.py) verifies that
 inventory and rejects ordinary Pod and neighboring LAN addresses. These source
 changes are prepared; this incident is not successful pull acceptance. After
 GitOps convergence, repeat the worker-first
-[Talos helper](../../../../scripts/talos-harbor-mirrors.py) and correlate its
+[Talos helper](../../scripts/talos-harbor-mirrors.py) and correlate its
 successful pull with registry manifest/blob requests from the matching node's
 LAN, bridge or overlay address. A policy rejection requires the declared
 host-only rollback; do not change DNS or advance to the next node.
@@ -232,7 +239,7 @@ host-only rollback; do not change DNS or advance to the next node.
 A remote kubelet can reach the registry listener with a Cilium node
 identity even when its source matches an existing /32. Cilium
 [CIDR policy](https://docs.cilium.io/en/stable/security/policy/layer3/)
-does not select these identities. The [node rule](registry-node-ingress.yaml)
+does not select these identities. The [node rule](../../clusters/homelab/apps/traefik/registry-node-ingress.yaml)
 allows local and remote hosts only to the Traefik registry listener on
 TCP 9443. This includes host-network processes. Keep Istio's exact source
 addresses and Harbor authentication in place. No Pod subnet is required.
@@ -296,13 +303,13 @@ the shared Cloudflare connector serving the approved Fleet, Mastodon,
 callback and other retained origins. Mastodon already uses private Traefik
 for client traffic and a path-limited public federation route. Preserve
 those boundaries. Dedicated Cordium identity retirement and remaining
-operator recovery material follow their [separate procedure](../../../../openwiki/guides/cordium-ci.md).
+operator recovery material follow their [separate procedure](../guides/cordium-ci.md).
 
 ### Legacy application bypass
 
 The legacy Istio gateway provided a separate in-cluster path to apps during
 the migration. Use the [retirement source
-audit](../../../../scripts/ci/legacy-ingress-retirement-check.py) to determine
+audit](../../scripts/ci/legacy-ingress-retirement-check.py) to determine
 which legacy catalog, Cloudflared, VirtualService and Gateway entries remain
 for the approved private app inventory:
 
@@ -326,4 +333,4 @@ The source check leaves live enforcement unverified. Use the approved
 isolated network canary and authorized client checks to verify that retired
 paths deny application access and retained paths still function. Preserve
 recovery material and use reviewed desired-state changes for rollback. See
-the [current route boundaries](../../../../openwiki/guides/networking-tailnet-ingress.md#route-inventory).
+the [current route boundaries](../guides/networking-tailnet-ingress.md#route-inventory).

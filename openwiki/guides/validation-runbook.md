@@ -36,6 +36,8 @@ authenticated node check. The local Helm and Kubernetes providers use that
 file. Use the same kubeconfig for `kubectl` and keep `KUBECONFIG` unset in the
 shell running the Terragrunt plan.
 
+Open the development shell with `nix develop` from the repository root.
+
 ```sh
 nix run .#validate
 nix develop --command bash scripts/ci/terragrunt-plan.sh
@@ -94,9 +96,9 @@ argocd app get platform-storage
 
 Private ingress also requires healthy `tailscale` and `traefik` Applications,
 online mesh peers and valid canonical TLS. Follow the
-[native ingress retirement runbook](../../clusters/homelab/apps/traefik/CUTOVER.md#octelium-native-ingress-retirement)
+[native ingress retirement runbook](../runbooks/traefik-cutover.md#octelium-native-ingress-retirement)
 for private application access and the [shared public tunnel
-runbook](../../clusters/homelab/apps/public-tunnel/README.md) for retained public
+runbook](../runbooks/public-tunnel.md) for retained public
 routes. The [Octelium retirement plan](https://github.com/Stuhlmuller/homelab/issues/2307)
 records the legacy route and CI cutover evidence.
 

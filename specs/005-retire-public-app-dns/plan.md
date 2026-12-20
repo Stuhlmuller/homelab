@@ -138,7 +138,7 @@ scripts/tailscale-private-dns.sh             # 26-name Cloudflare preparation an
 scripts/tailscale-private-dns-check.py       # narrowed evidence and TTL preflight
 scripts/ci/tailscale-private-dns-test.py     # mock cutover and no-write safety cases
 openwiki/guides/networking-tailnet-ingress.md           # current DNS model and cutover boundary
-clusters/homelab/apps/traefik/CUTOVER.md     # operator procedure
+openwiki/runbooks/traefik-cutover.md     # operator procedure
 clusters/homelab/platform/tailnet-dns/README.md  # resolver and retirement link
 openwiki/runbooks/tailnet-ingress.md         # cross-cutting cutover context
 openwiki/operations/validation-gates.md     # affected validation gate if wording changes

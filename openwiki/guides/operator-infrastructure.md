@@ -76,7 +76,7 @@ the literal to false without changing the protected resources before conversion.
 Fleet, Grafana and Octelium retain immutable owner object-ID references. The
 blocked one-off external-to-internal conversion helper and portal exception
 have been removed. The federated target remains unresolved; see the
-[Fleet Free runbook](../../clusters/homelab/apps/fleet/FREE-ENTRA.md). No identity
+[Fleet Free runbook](../runbooks/fleet-free-entra.md). No identity
 or recovery-account state changes as part of that source cleanup.
 
 ## Media backup storage and certificate federation

@@ -29,7 +29,7 @@
       "statement": "PR 1219's October 7, 2026 UTC plan initially failed on Harbor tuple reconciliation despite equal source counts and untainted state. Subsequent protected run37580800923 passed on861fb9d7 against427b01ad, including the aggregate gate, without a Harbor repair by this investigation. The separate reviewed owner-mail plan applied with fresh owner Octelium sessions verified before and after; the old SMTP alias remained secondary and the pilot rename was not retried. Strict CI gates remain intact.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/fleet/FREE-ENTRA.md",
+          "resource": "repo://openwiki/runbooks/fleet-free-entra.md",
           "version": "repo-file-v1:sha256:666cac04c8a446019f22c1244e8d5dcc7a86f28aa36fe1f63b725aa6e6165b65"
         },
         {
@@ -93,7 +93,7 @@
       "statement": "Earlier cutover fixtures cover fixed DNS ownership, Mac credential preservation, bounded same-profile reconnect and rollback, callback preflights, and fresh delivery receipts. The current resolver handoff uses the observed tailnet DNS Service IP, direct UDP/TCP probes, owner restricted nameserver setting, and later normal client DNS and HTTPS acceptance.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/traefik/CUTOVER.md",
+          "resource": "repo://openwiki/runbooks/traefik-cutover.md",
           "version": "repo-file-v1:sha256:9162eeaa4c209ec37f7a6b38ef6b74eac620680f33b910b6ed61b054765b4997"
         },
         {
@@ -197,7 +197,7 @@
       "statement": "PolicyBot's non-executing preflight requires hook HTTP404 with one valid 20-character backend X-Request-ID and root404 without that header; it checks routing, while fresh signed GitHub delivery remains required for callback acceptance.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/policy-bot/README.md",
+          "resource": "repo://openwiki/runbooks/policy-bot.md",
           "version": "repo-file-v1:sha256:093b66be8d9c1b7cb1aea7e43d4d1eb039d952c2eac8727e1d3f32051e10b58c"
         },
         {
@@ -825,7 +825,7 @@
           "version": "repo-file-v1:sha256:bf2a6a9e4309725e30df462a4f1d5ae04ae07ccdef4cd4b399a7ec7b7222b0f6"
         },
         {
-          "resource": "repo://specs/005-retire-public-app-dns/contracts/cutover.md#L10-L94",
+          "resource": "repo://openwiki/runbooks/feature-validation/retire-public-app-dns-cutover.md#L17-L101",
           "version": "repo-lines-v1:sha256:632e6f931d0fb75661689c57b1dfd6d72f5a67b74c917f4d0e05c44a7c46fae2:eyJzZWxlY3RlZExpbmVDb3VudCI6ODUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3YzA2YzU2MWQ1YzMyNzM0MzY4NTI2OGE0NmIzMzkxZjM5OThlZWU4OTBkMmJlNTFmMGQyMWNjNGE1M2FlNmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc2MjEwNDVhMzljZTViMTAzODc3MjQxYzI2ODg0YmQwNDgxMDBjMGEzOTg0NzkxZTJkZWZjZTdhNDA1YTFhNjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM0NmY1OTJkNzVkMTk5NjU4ZDQ4NDk0YzMxYjNiM2U2OTUwM2U0YjU1OGMxYjViMzdjNWNiOTM1ZTljODc0ZTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUwY2RmMjY5MmU2YTI3YzNiOTI3NDZkMTJjMTc1MGNjMGQ4ZjZlZjljMTI0Mjc3MGY1OWYxYzQyZDFjNGI2MzAifQ"
         }
       ]

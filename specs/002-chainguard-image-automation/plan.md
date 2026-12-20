@@ -229,7 +229,7 @@ This planning change does not modify that repository or provision credentials.
 | FR-013, FR-015, SC-006 | Deployment journal, current-data recovery, persistent pause/rejection and timed actionable notification. |
 | FR-016, FR-017 | Existing declarative delivery, bootstrap path, runbooks and knowledge-base reconciliation. |
 
-Detailed checks and prerequisites: [quickstart.md](quickstart.md).
+Detailed checks and prerequisites: [quickstart.md](../../openwiki/runbooks/feature-validation/chainguard-image-automation-validation.md).
 Design evidence: [research.md](research.md).
 
 ## Complexity Tracking

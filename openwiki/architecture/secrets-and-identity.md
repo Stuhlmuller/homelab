@@ -11,9 +11,9 @@ sources:
   - id: openwiki-source-62b4804f94bc9a36375f5db0
     resource: repo://clusters/homelab/apps/external-secrets/cluster-secret-store.yaml
   - id: openwiki-source-58caddf8069d72479935ea1e
-    resource: repo://clusters/homelab/apps/fleet/FREE-ENTRA.md
+    resource: repo://openwiki/runbooks/fleet-free-entra.md
   - id: openwiki-source-1e65bc7abd9e63d10fcb87dc
-    resource: repo://clusters/homelab/apps/fleet/GOOGLE-LOGIN.md
+    resource: repo://openwiki/runbooks/fleet-google-login.md
   - id: openwiki-source-c9627a5536c3972ce48bf57a
     resource: repo://clusters/homelab/apps/harbor/bootstrap.py
   - id: openwiki-source-64bca48d4f10b0676e24742b
@@ -109,7 +109,7 @@ sources:
   - id: openwiki-source-a44b67b396abfe9ddff04314
     resource: repo://openwiki/exec-plans/active/renovate-in-cluster.md
   - id: openwiki-source-111e7fc5206f50a28e4daf9c
-    resource: repo://specs/005-retire-public-app-dns/contracts/cutover.md
+    resource: repo://openwiki/runbooks/feature-validation/retire-public-app-dns-cutover.md
 generated: { by: "codex", at: "2026-10-30T00:29:31.345Z" }
 verified:
   - by: openwiki/0.7.0
@@ -168,7 +168,7 @@ Kubernetes API. Only the reconciler gets CoreDNS and HTTPS to the regional
 [Parameter Store endpoint](../../clusters/homelab/apps/external-secrets/cluster-secret-store.yaml).
 Only the webhook receives API server calls on TCP 10250. Cross-node calls
 can arrive from the control plane tunnel address. The additional ingress
-rule requires the [control plane node identity](../../clusters/homelab/platform/cilium/README.md#identify-control-plane-webhook-traffic).
+rule requires the [control plane node identity](../runbooks/cilium.md#identify-control-plane-webhook-traffic).
 Verify admission increases the corresponding policy counter and workers
 do not match. Keep the chart accounts distinct. Before enforcement, verify fresh
 ExternalSecret refresh times, a Ready shared store and Cilium DNS learning.
@@ -272,7 +272,7 @@ The tailnet resolver uses the declared `traefik-private` hostname annotation.
 Routine verification follows the [current ingress runbook](../guides/networking-tailnet-ingress.md#direct-resolver-verification).
 The earlier public DNS retirement used the scoped cert-manager Cloudflare
 token and the fixed 26-name non-apex inventory. The
-[cutover contract](../../specs/005-retire-public-app-dns/contracts/cutover.md)
+[cutover contract](../runbooks/feature-validation/retire-public-app-dns-cutover.md)
 records that procedure and its preservation of public apex, mail and DNS-01.
 
 
@@ -303,7 +303,7 @@ for rotation and the [Renovate runbook](../guides/renovate.md) for current
 recovery steps. The [migration plan](../exec-plans/active/renovate-in-cluster.md)
 records the App permission exception, transfer evidence and writer cutover.
 
-The dormant [hosted Renovate relay](../../clusters/homelab/apps/traefik/renovate-registry-candidate/README.md)
+The dormant [hosted Renovate relay](../runbooks/traefik-renovate-registry-candidate.md)
 proposes separate Tailnet Lock-signed enrollment for an ephemeral hosted
 runner and a persistent registry relay. The runner would receive its
 credential through the companion repository's main-only `renovate-production`
@@ -423,7 +423,7 @@ gate remains disabled; these permissions are source intent, not live access.
   username mapping, local login fallback, and FileVault acceptance are explicit
   pilot checks. Remote profile removal requires verified native login and an
   explicit operator attestation; see the
-  [Google login runbook](../../clusters/homelab/apps/fleet/GOOGLE-LOGIN.md).
+  [Google login runbook](../runbooks/fleet-google-login.md).
 
 - Argo CD SSO uses the `argocd-oidc-sso` ExternalSecret for the upstream OIDC
   issuer compatibility copy, client ID, and client secret. Dex startup uses the
@@ -550,7 +550,7 @@ gate remains disabled; these permissions are source intent, not live access.
   two API keys and Deluge password from a memory-backed volume. Its generated
   administrator credentials persist in the private config claim and backups.
   The private Traefik route blocks first-account setup.
-  See the [Cleanuparr runbook](../../clusters/homelab/apps/cleanuparr/README.md).
+  See the [Cleanuparr runbook](../runbooks/cleanuparr.md).
 - Dispatcharr's dedicated PostgreSQL password is generated at
   `/homelab/media-postgres/dispatcharr-app-password` and rendered by
   `dispatcharr-postgres-env`; IPTV provider credentials and playlist URLs
@@ -587,7 +587,7 @@ gate remains disabled; these permissions are source intent, not live access.
   cert-manager token. The n8n and Policy Bot Funnel registrations keep their
   existing credentials and require fresh delivery evidence when changed.
   Token values stay outside Git and workflow output.
-  The [shared public connector](../../clusters/homelab/apps/public-tunnel/README.md)
+  The [shared public connector](../runbooks/public-tunnel.md)
   reads its credential pair through the `public-tunnel-cloudflared-credentials`
   ExternalSecret. The handoff copied the tunnel identity to write-only
   SecureStrings under `/homelab/public-tunnel/` before the legacy connector
@@ -814,9 +814,9 @@ is currently blocked because `stuhlmuller.net` is federated with Google;
 Microsoft requires a nonfederated target UPN domain for cloud-only conversion.
 Its reviewed preparation, recovery administrator and attestation require a
 separate federation or target-domain change first. See the current
-[retirement boundary](../../clusters/homelab/apps/fleet/FREE-ENTRA.md#retired-platform-sso-pilot).
+[retirement boundary](../runbooks/fleet-free-entra.md#retired-platform-sso-pilot).
 
-The [WireGuard/AirVPN operator](../../clusters/homelab/apps/fleet/WIREGUARD-AIRVPN.md)
+The [WireGuard/AirVPN operator](../runbooks/fleet-wireguard-airvpn.md)
 accepts private owner-supplied client exports from outside git, separately per
 device. It builds the credential-bearing Apple profile in memory and sends it
 only to the selected device. Fleet command data, database backups, and device
@@ -833,7 +833,7 @@ line; one final LF/CRLF is ignored and spaces are preserved. Dry runs read
 neither credential source. Omitting the option uses the initial administrator
 secret and works only while that password remains current.
 
-See the [Free Entra runbook](../../clusters/homelab/apps/fleet/FREE-ENTRA.md).
+See the [Free Entra runbook](../runbooks/fleet-free-entra.md).
 Fleet-only Company Portal/Platform SSO is retired after the live pilot required
 licensed Intune enrollment. The repository retains its profile only for scoped
 removal. Mac and iPhone/iPad passcode baselines remain host-scoped Free MDM
@@ -885,7 +885,7 @@ or authorization for ad hoc identity changes. The separate owner conversion
 is blocked by the current Google federation until a reviewed federation or
 target-domain change; preparation, recovery administrator and attestation
 remain required. See the current
-[retirement boundary](../../clusters/homelab/apps/fleet/FREE-ENTRA.md#retired-platform-sso-pilot).
+[retirement boundary](../runbooks/fleet-free-entra.md#retired-platform-sso-pilot).
 
 The [Google Workspace federation operator unit](../../IaC/terragrunt-catalog/units/operator/entra-google-workspace-federation/terragrunt.hcl)
 uses read-only Graph data to verify the sole SAML configuration for the already
@@ -896,7 +896,7 @@ The separate bootstrap module still requires a verified Managed domain.
 Google Workspace auto-provisioning creates the matching Entra users. The
 federation authenticates them. CI identities retain no domain-write access.
 
-The [October 6 registration incident](../../clusters/homelab/apps/fleet/FREE-ENTRA.md#registration-failure-and-historical-alias-release-evidence)
+The [October 6 registration incident](../runbooks/fleet-free-entra.md#registration-failure-and-historical-alias-release-evidence)
 found a deployed pilot UPN mismatch: the Mac attempted personal-account device
 registration while the cloud pilot still used `rodman.mac@stuhlmuller.net`.
 Merged PR #1202 already declared `rodman@stuhlmuller.net`; that operator-only
@@ -909,7 +909,7 @@ clearing owner aliases or converting that administrator; a separate owner-addres
 migration was subsequently approved. The former registration failure and token-endpoint warning remain historical;
 Fleet-only PSSO must not be retried. The separate pilot UPN remains unchanged.
 
-The [owner-address migration](../../clusters/homelab/apps/fleet/FREE-ENTRA.md#owner-address-migration-alias-release-blocked)
+The [owner-address migration](../runbooks/fleet-free-entra.md#owner-address-migration-alias-release-blocked)
 applied on October 7, 2026 UTC, preserving the owner UPN, object ID and external
 authentication. The owner was the only active Global Administrator found.
 Octelium's previous email-based HUMAN mapping was affected by address reuse;
@@ -1108,7 +1108,7 @@ clone startup safeguards and the distinction from production recovery.
 
 ## Immich database credentials
 
-[Immich](../../clusters/homelab/apps/immich/README.md) uses two generated SSM
+[Immich](../runbooks/immich.md) uses two generated SSM
 parameters. External Secrets projects separate files for the PostgreSQL
 administrator and the database owner. The web server mounts only the database
 owner credential. The administrator credential is scoped to PostgreSQL
@@ -1116,7 +1116,7 @@ initialization and the logical backup job.
 
 ## Sure
 
-[Sure](../../clusters/homelab/apps/sure/README.md) uses generated SSM credentials
+[Sure](../runbooks/sure.md) uses generated SSM credentials
 for the Rails encryption key and for dedicated database owner and administrator
 roles. External Secrets can read only the declared names for the Sure namespace.
 The database administrator credential is mounted for PostgreSQL initialization

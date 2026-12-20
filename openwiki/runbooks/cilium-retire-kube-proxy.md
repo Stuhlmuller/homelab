@@ -1,6 +1,13 @@
+---
+type: runbook
+title: "Retire Talos-managed kube-proxy"
+description: "Retire Talos-managed kube-proxy in the homelab."
+tags: [homelab, operations]
+---
+
 # Retire Talos-managed kube-proxy
 
-Do this separately from [enabling Service translation](README.md#stage-service-replacement).
+Do this separately from [enabling Service translation](cilium.md#stage-service-replacement).
 Require the revision-bound protected receipt, all four agents running full
 replacement on the correct LAN devices, and all the Service and mesh checks
 above. Keep manual LAN recovery, an off-node etcd snapshot and the original
@@ -21,8 +28,8 @@ kubectl get clusterrolebinding kube-proxy
 ```
 
 Talos [generates the proxy objects](https://github.com/siderolabs/talos/blob/v1.11.3/internal/app/machined/pkg/controllers/k8s/manifest.go)
-on the control plane. Follow the [local render and apply procedure](../../../../openwiki/guides/talos-control-plane-maintenance.md#render-and-validate-the-control-plane-changes)
-using only the [proxy patch](../../talos/patches/controlplane-kube-proxy.yaml).
+on the control plane. Follow the [local render and apply procedure](../guides/talos-control-plane-maintenance.md#render-and-validate-the-control-plane-changes)
+using only the [proxy patch](../../clusters/homelab/talos/patches/controlplane-kube-proxy.yaml).
 Require a private diff limited to `cluster.proxy.disabled: true`, strict metal
 validation and a no-reboot preview before applying the same file in no-reboot
 mode. Verify `10-kube-proxy` disappears and all three Kubernetes objects
@@ -81,6 +88,6 @@ DaemonSet with all four nodes excluded and `OnDelete` if absent. Restore
 the account and binding before startup. Reverse exclusions one node
 at a time and check both tables, ready backends and fresh traffic after each.
 Restore the original strategy only after all four Pods are healthy. Apply
-the [generator rollback](../../talos/patches/controlplane-kube-proxy-rollback.yaml)
+the [generator rollback](../../clusters/homelab/talos/patches/controlplane-kube-proxy-rollback.yaml)
 with the same private validation and verify Talos generation and all three
 objects. Roll back Cilium separately only after the prior path works.

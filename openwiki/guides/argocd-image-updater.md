@@ -179,7 +179,7 @@ At installation Argo CD creates the supporting resources. The updater
 uses the scoped proxy reader and writes the digest to the live Helm
 parameter `image.ref`. Automatic sync then rolls out the connector. Verify
 the running image IDs, two Ready replicas and active sessions on each Pod
-as described in the [connector runbook](../../clusters/homelab/apps/public-tunnel/README.md#harbor-docker-hub-reader).
+as described in the [connector runbook](../runbooks/public-tunnel.md#harbor-docker-hub-reader).
 Exercise the public routes, including the empty Bazel CAS object and blocked
 status endpoint. Check that a hard refresh and registration plan preserve
 the override. The cache has a separate owner.
@@ -549,5 +549,5 @@ Deliver configuration changes through ordinary protected pull requests. The
 legacy Git proposal workflow has been removed. The offline CI suite still checks
 native HCL, image ownership policy, and the legacy catalog.
 
-The [validation quickstart](../../specs/20261117-050238-mutable-image-digests/quickstart.md)
+The [validation quickstart](../runbooks/feature-validation/mutable-image-digests-validation.md)
 contains the manual isolated provider test and pinned Helm chart render.

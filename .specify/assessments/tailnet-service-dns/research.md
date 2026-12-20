@@ -9,13 +9,13 @@
 - The homelab owner requests a tailnet-reachable DNS server and automatic names for Kubernetes services. The owner clarified that private DNS answers are the priority, Traefik may remain, all 27
   current names are in scope, public records for those names should be removed after cutover, and resolver failure should fail closed. This is direct owner input, not observed usage data. [source:
   `intake.md`, `decision.md` (owner clarifications)] (confidence: high; cited)
-- No measured DNS maintenance cost, client success rate, or live DNS cutover result was supplied. [source: `problem.md`, `clusters/homelab/apps/traefik/CUTOVER.md`] (confidence: high; cited)
+- No measured DNS maintenance cost, client success rate, or live DNS cutover result was supplied. [source: `problem.md`, `openwiki/runbooks/traefik-cutover.md`] (confidence: high; cited)
 
 ## Prior Art
 
 - The repository declares a fixed inventory of 27 `stinkyboi.com` names for Cloudflare DNS-only A/AAAA records derived from the verified Tailscale ingress Service. The helper preserves unrelated
   records. The cutover runbook distinguishes ingress preflight from DNS cutover, so source alone does not prove these records are live. [source: `scripts/config/tailscale-private-dns.json`,
-  `openwiki/guides/networking-tailnet-ingress.md`, `scripts/tailscale-private-dns.sh`, `clusters/homelab/apps/traefik/CUTOVER.md`] (confidence: high; cited)
+  `openwiki/guides/networking-tailnet-ingress.md`, `scripts/tailscale-private-dns.sh`, `openwiki/runbooks/traefik-cutover.md`] (confidence: high; cited)
 - Cluster CoreDNS already discovers `cluster.local` Services and rewrites two application names to the private Traefik Service. It is a cluster-internal resolver today. [source: `clusters/homelab/platform/dns/coredns-configmap.yaml`] (confidence: high; cited)
 - ExternalDNS watches Kubernetes sources and updates DNS providers; it is a controller, not a DNS server. Its Service source can derive names from annotations and targets from Service type/status.
   [source: [ExternalDNS](https://kubernetes-sigs.github.io/external-dns/v0.21.0/), [ExternalDNS Service source](https://kubernetes-sigs.github.io/external-dns/v0.21.0/docs/sources/service/)]
@@ -58,7 +58,7 @@
   medium; cited inspection)
 - The former Compass Ingress objects used a discovery-only class and routed every declared host to the Compass Service. An unfiltered Ingress source would misidentify them as application routing declarations.
   [source: [historical Compass discovery Ingress](https://github.com/Stuhlmuller/homelab/blob/3cd0e81e1fad60102e0635fafaea85dbf00dc489/clusters/homelab/apps/compass/ingress-discovery.yaml), `clusters/homelab/apps/traefik/README.md`] (confidence: high; cited)
-- The existing cutover demands normal client DNS and HTTPS checks, Fleet access, per-node Harbor pulls, native API behavior, and public callback checks before final retirement. The recorded ingress preflight explicitly does not prove DNS cutover. [source: `clusters/homelab/apps/traefik/CUTOVER.md`] (confidence: high; cited)
+- The existing cutover demands normal client DNS and HTTPS checks, Fleet access, per-node Harbor pulls, native API behavior, and public callback checks before final retirement. The recorded ingress preflight explicitly does not prove DNS cutover. [source: `openwiki/runbooks/traefik-cutover.md`] (confidence: high; cited)
 - Tailscale's standalone layer-3 exposure uses one proxy Pod; its documented high-availability mode uses multiple active proxies. This is an availability choice for a DNS endpoint, not evidence that the current homelab has such a deployment. [source: [Tailscale Kubernetes Operator](https://tailscale.com/docs/kubernetes-operator/ingress)] (confidence: high; cited)
 
 ## Evidence Against the Idea
@@ -85,7 +85,7 @@
 
 - `intake.md` (local assessment; user request)
 - `scripts/config/tailscale-private-dns.json`, `scripts/tailscale-private-dns.sh`, `scripts/ci/traefik-routes-test.py`, `openwiki/guides/networking-tailnet-ingress.md` (repository source)
-- `clusters/homelab/platform/dns/coredns-configmap.yaml`, `clusters/homelab/apps/traefik/README.md`, `clusters/homelab/apps/traefik/routes.yaml`, `clusters/homelab/apps/traefik/values.yaml`, `clusters/homelab/apps/traefik/certificate.yaml`, `clusters/homelab/apps/traefik/CUTOVER.md` (repository source)
+- `clusters/homelab/platform/dns/coredns-configmap.yaml`, `clusters/homelab/apps/traefik/README.md`, `clusters/homelab/apps/traefik/routes.yaml`, `clusters/homelab/apps/traefik/values.yaml`, `clusters/homelab/apps/traefik/certificate.yaml`, `openwiki/runbooks/traefik-cutover.md` (repository source)
 - [historical Compass discovery Ingress](https://github.com/Stuhlmuller/homelab/blob/3cd0e81e1fad60102e0635fafaea85dbf00dc489/clusters/homelab/apps/compass/ingress-discovery.yaml), `clusters/homelab/apps/octelium-public/configmap.yaml`, `clusters/homelab/apps/mastodon/README.md`, `IaC/modules/tailscale-access/main.tf`, `scripts/config/tailscale-policy.json`, `AGENTS.md` (repository source)
 - [Tailscale DNS](https://tailscale.com/docs/reference/dns-in-tailscale) (host: tailscale.com; policy: confirmed-by-user)
 - [Tailscale Kubernetes Operator](https://tailscale.com/docs/kubernetes-operator/ingress) (host: tailscale.com; policy: confirmed-by-user)

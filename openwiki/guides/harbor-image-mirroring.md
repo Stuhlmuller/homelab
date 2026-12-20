@@ -60,7 +60,7 @@ namespace can reference only the exact GHCR reader parameter among proxy
 credentials. Tests reject similar keys, sibling projects and unrelated namespaces.
 
 Before merging the route, verify the reader and Harbor configuration. Use the
-[pilot quickstart](../../specs/20261202-192813-scan-workload-caches/quickstart.md)
+[pilot quickstart](../runbooks/feature-validation/scan-workload-caches-validation.md)
 to confirm the tag and digest are absent from the cache. If already cached,
 select another approved candidate. After rollout, match the authenticated pull
 and running platform digest to the Trivy report. Findings feed monitoring.

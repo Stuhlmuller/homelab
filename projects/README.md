@@ -5,12 +5,12 @@ Give each project a README that explains what it does and how to run and test it
 
 ## Projects
 
-- [Codex Cloud signer](codex-cloud-signer/README.md)
-- [Deluge metrics](deluge-metrics/README.md) and [Deluge VPN](deluge-vpn/README.md)
-- [Harbor vulnerability exporter](harbor-vulnerability-exporter/README.md)
-- [Image rewrite webhook](image-rewrite/README.md)
-- [Kagent alert adapter](kagent-alert-adapter/README.md) and [PR conflict resolver](kagent-pr-resolver/README.md)
-- [LiteLLM gateway](litellm-gateway/README.md)
-- [OpenClaw Enterprise reconciler](openclaw-enterprise/README.md)
-- [OpenClaw gateway proxy](openclaw-proxy/README.md)
-- [OpenWiki viewer](openwiki-viewer/README.md)
+- [Codex Cloud signer](../openwiki/runbooks/codex-cloud-signer-project.md)
+- [Deluge metrics](../openwiki/runbooks/deluge-metrics-project.md) and [Deluge VPN](../openwiki/runbooks/deluge-vpn-project.md)
+- [Harbor vulnerability exporter](../openwiki/runbooks/harbor-vulnerability-exporter-project.md)
+- [Image rewrite webhook](../openwiki/runbooks/image-rewrite-project.md)
+- [Kagent alert adapter](../openwiki/runbooks/kagent-alert-adapter-project.md) and [PR conflict resolver](../openwiki/runbooks/kagent-pr-resolver-project.md)
+- [LiteLLM gateway](../openwiki/runbooks/litellm-gateway-project.md)
+- [OpenClaw Enterprise reconciler](../openwiki/runbooks/openclaw-enterprise-project.md)
+- [OpenClaw gateway proxy](../openwiki/runbooks/openclaw-proxy-project.md)
+- [OpenWiki viewer](../openwiki/runbooks/openwiki-viewer-project.md)

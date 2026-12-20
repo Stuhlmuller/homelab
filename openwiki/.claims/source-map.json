@@ -11,7 +11,7 @@
           "version": "repo-file-v1:sha256:133992059c332d4630fdbc23331576eb6ae8e363d4382035da7b888567254c23"
         },
         {
-          "resource": "repo://clusters/homelab/apps/fleet/FREE-ENTRA.md",
+          "resource": "repo://openwiki/runbooks/fleet-free-entra.md",
           "version": "repo-file-v1:sha256:666cac04c8a446019f22c1244e8d5dcc7a86f28aa36fe1f63b725aa6e6165b65"
         },
         {

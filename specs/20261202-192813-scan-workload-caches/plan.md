@@ -39,7 +39,7 @@ Design satisfies the constitutional gates. Implementation and runtime gates rema
 1. **Recovery.** Prepare source changes in draft. Start merge, deployment and live verification only after the storage owner restores normal Harbor configuration, Core, Registry, Jobservice, Trivy and PostSync. Verify actual nonzero readiness. A Healthy Application can represent the intended maintenance fence.
 2. **Prerequisites.** Inventory running and declared workloads with owner, canonical upstream, digest, bootstrap dependency, credentials and rollback reference. Classify locally built, remediated, unsupported-upstream and recovery artifacts separately. Reconcile the daily schedule, proxy readers and five-project monitoring before moving traffic. Run declared
    CI, including negative tests for permission drift, wrong routes, a missing report, malformed inventory, repeated reconciliation and schedule readback mismatch.
-3. **Pilot.** Select one running stateless workload with an approved cold digest. Homepage is the first candidate. Deliver its protected PR separately. Bind its before/after evidence to the deployed revision and platform as described in the [quickstart](quickstart.md).
+3. **Pilot.** Select one running stateless workload with an approved cold digest. Homepage is the first candidate. Deliver its protected PR separately. Bind its before/after evidence to the deployed revision and platform as described in the [quickstart](../../openwiki/runbooks/feature-validation/scan-workload-caches-validation.md).
 4. **Fleet.** Perform the documented manual pilot acceptance before considering fleet enrollment. Record cache absence
    before pilot merge, then verify the deployed revision, authenticated workload pull, platform digest and Trivy result after merge. Pin the preflight run to the designated pilot PR head and route. The trusted-base verifier checks the successful run, workflow identity, repository, main revision and artifact checksum before comparing the evidence to the
    designated pilot. The exemption applies to that pilot workload and approved route only. Test missing, untrusted and mismatched evidence and prove the ruleset blocks a fleet PR before Argo can see it. Migrate remaining eligible owners in reviewable batches. Exercise generated Pods and admission rules where applicable. Reconcile rendered inventory with
@@ -50,4 +50,4 @@ Design satisfies the constitutional gates. Implementation and runtime gates rema
 
 ## Design artifacts
 
-[Research](research.md) · [Data model](data-model.md) · [Integration contracts](contracts/harbor.md) · [Validation quickstart](quickstart.md)
+[Research](research.md) · [Data model](data-model.md) · [Integration contracts](contracts/harbor.md) · [Validation quickstart](../../openwiki/runbooks/feature-validation/scan-workload-caches-validation.md)

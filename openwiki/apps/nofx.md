@@ -14,7 +14,7 @@ sources:
   - id: openwiki-source-d190dbce4c50934f34b78ce1
     resource: repo://clusters/homelab/apps/nofx/networkpolicy.yaml
   - id: openwiki-source-8f628fd33437cf63e7f9b8c2
-    resource: repo://clusters/homelab/apps/traefik/CUTOVER.md
+    resource: repo://openwiki/runbooks/traefik-cutover.md
   - id: openwiki-source-e6fd9160ab2341143a5d45c8
     resource: repo://openwiki/guides/image-egress-hardening.md
 generated: { by: "codex", at: "2026-10-19T07:08:11.339Z" }
@@ -68,7 +68,7 @@ the supported paths are confirmed.
 The private NOFX trading endpoint is `https://nofx.stinkyboi.com`.
 Tailnet DNS answers this name privately, and Traefik routes its HTTPS
 requests. The guarded
-[26-name retirement](../../specs/005-retire-public-app-dns/quickstart.md)
+[26-name retirement](../runbooks/feature-validation/retire-public-app-dns-validation.md)
 removed its public address record on 2026-10-25; authoritative and public
 recursive answers were empty after the old 60-second TTL. The retained
 Cloudflare Tunnel and Octelium WEB Service remain staged; Octelium requires
@@ -88,7 +88,7 @@ identity to reach backend port 8080, and Uptime Kuma to check both ports. One
 selector-scoped strict PeerAuthentication covers both NOFX workloads. The
 [runtime check](../../scripts/ci/nofx-runtime-check.py) rejects default
 identity, broad ports, lost monitors, and missing strict mTLS. Cilium enforces selected endpoints under its
-[workload policies](../../clusters/homelab/platform/cilium/README.md).
+[workload policies](../runbooks/cilium.md).
 The Pod quota precludes a live NOFX traffic test during maintenance.
 
 The deployment declares maintained Harbor backend and frontend images derived from

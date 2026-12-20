@@ -2,7 +2,7 @@
 
 **Input**: [spec](spec.md), [plan](plan.md), [research](research.md),
 [data model](data-model.md), [native contract](contracts/native-api.md),
-[quickstart](quickstart.md), [review](checklists/review.md).
+[quickstart](../../openwiki/runbooks/feature-validation/uptime-kuma-validation.md), [review](checklists/review.md).
 
 **Prerequisites**: Requirements review 24/24 pass after R1 correction. Separate
 read-only analyze must pass before implementation. All tasks start unchecked;

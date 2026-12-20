@@ -1,6 +1,6 @@
 # Tasks: Current Tailscale Enrollment Documentation
 
-**Input**: [Specification](spec.md), [plan](plan.md), [research](research.md), [validation guide](quickstart.md).
+**Input**: [Specification](spec.md), [plan](plan.md), [research](research.md), [validation guide](../../openwiki/runbooks/feature-validation/current-tailnet-docs-validation.md).
 **Organization**: One writer; documentation-only increments. Existing checks provide verification; no new runtime tests are needed.
 
 ## Phase 1: Setup
@@ -18,7 +18,7 @@
 
 - [x] T003 [P] [US1] Rewrite authentication and CI guidance in `IaC/terragrunt-catalog/modules/tailscale-access/README.md`, `openwiki/guides/secrets-aws-ssm.md`, `openwiki/guides/harbor-tailscale-production.md` and `clusters/homelab/apps/tailscale/README.md` around the current source-supported contract.
 - [x] T004 [P] [US1] Rewrite network and workload enrollment prose in `openwiki/guides/runtime-isolation.md`, `clusters/homelab/apps/traefik/README.md`,
-  `clusters/homelab/apps/traefik/CUTOVER.md`, `clusters/homelab/apps/traefik/canary/README.md`, `clusters/homelab/apps/adguard/README.md`,
+  `openwiki/runbooks/traefik-cutover.md`, `clusters/homelab/apps/traefik/canary/README.md`, `clusters/homelab/apps/adguard/README.md`,
   `clusters/homelab/platform/tailnet-dns/README.md` and `clusters/homelab/platform/storage/README.md`; delete irrelevant dedicated enrollment guides under `clusters/homelab/apps/`
   without stubs.
 - [x] T005 [P] [US1] Reconcile authored wiki prose in `openwiki/runbooks/tailnet-ingress.md`, `openwiki/runbooks/runtime-isolation.md`, `openwiki/runbooks/ci-cd.md`,
@@ -36,7 +36,7 @@
 
 ## Phase 5: Cross-Cutting Verification
 
-- [x] T009 Run all validation scenarios in `specs/20261118-045220-current-tailnet-docs/quickstart.md`: contextual whole-documentation search, existing wiki gate, affected Markdown lint, complete diff review and `git diff --check`; preserve exact outcomes and separate pre-existing findings.
+- [x] T009 Run all validation scenarios in `openwiki/runbooks/feature-validation/current-tailnet-docs-validation.md`: contextual whole-documentation search, existing wiki gate, affected Markdown lint, complete diff review and `git diff --check`; preserve exact outcomes and separate pre-existing findings.
 - [x] T010 Confirm the complete diff changes only authored documentation and feature records, leave generated wiki state and runtime untouched, update actual completion markers in `specs/20261118-045220-current-tailnet-docs/tasks.md`, and hand exact validation evidence to the delivery owner.
 
 ## Dependencies and Execution Order
@@ -74,11 +74,11 @@ checks.
 
 ## Phase 9: Convergence
 
-- [x] T015 Align the representative resolver queries in `specs/005-retire-public-app-dns/quickstart.md` with the canonical direct-verification procedure: use explicit UDP
+- [x] T015 Align the representative resolver queries in `openwiki/runbooks/feature-validation/retire-public-app-dns-validation.md` with the canonical direct-verification procedure: use explicit UDP
   `+notcp +ignore`, bounded attempts/timeouts and explicit TCP; link the full approved-name, identity and answer checks per FR-006 and SC-001 (partial, MEDIUM).
 
 ## Phase 10: Convergence
 
-- [x] T016 Align the remaining representative resolver examples in `openwiki/runbooks/tailnet-ingress.md` and `specs/004-tailnet-service-dns/quickstart.md` with canonical
+- [x] T016 Align the remaining representative resolver examples in `openwiki/runbooks/tailnet-ingress.md` and `openwiki/runbooks/feature-validation/tailnet-service-dns-validation.md` with canonical
   explicit UDP/TCP verification and a link to the full approved-name, identity and answer procedure. Scan every authored resolver query example for implicit fallback or
   missing full-procedure context per FR-006 and SC-001 (partial, MEDIUM).

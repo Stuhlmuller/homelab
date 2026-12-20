@@ -1,3 +1,10 @@
+---
+type: runbook
+title: "Dedicated Renovate cache capacity drill"
+description: "Dedicated Renovate cache capacity drill in the homelab."
+tags: [homelab, operations]
+---
+
 # Dedicated Renovate cache capacity drill
 
 `cache-capacity-drill-{base,fill,restore}.yaml` are staged outside
@@ -9,7 +16,7 @@ claim are never drill targets.
 
 ## Prerequisites
 
-Reconcile [offline Job isolation](offline-job-isolation.yaml) first.
+Reconcile [offline Job isolation](../../clusters/homelab/apps/renovate/offline-job-isolation.yaml) first.
 Verify the Cilium deny rules and tokenless accounts for the claim probe
 and both drill Jobs before staging any of them.
 
@@ -55,5 +62,5 @@ and both drill Jobs before staging any of them.
 If the mount, volume size, or claim identity differs, stop. Do not fill
 `/homelab`, delete the PVC, or clear Renovate's cache to complete this drill.
 The missing-cache cutover, the
-[public package-cache corruption drill](cache-corruption-drill.md), and the
+[public package-cache corruption drill](renovate-cache-corruption-drill.md), and the
 first real write-enabled proposal remain separate acceptance gates.

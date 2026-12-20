@@ -69,7 +69,7 @@ sources:
   - id: openwiki-source-1ab63006818d653aed251f6d
     resource: repo://clusters/homelab/apps/traefik/authorizationpolicy.yaml
   - id: openwiki-source-8f628fd33437cf63e7f9b8c2
-    resource: repo://clusters/homelab/apps/traefik/CUTOVER.md
+    resource: repo://openwiki/runbooks/traefik-cutover.md
   - id: openwiki-source-ac4e5166b14da067a9c57d03
     resource: repo://clusters/homelab/apps/traefik/networkpolicy.yaml
   - id: openwiki-source-e26a7307e86732ce7e6a34b6
@@ -346,7 +346,7 @@ Verify the operation recorded Harbor, unchanged agent and Envoy Pod UIDs,
 unchanged Cilium configuration, endpoints, service routing and DNS. Stop
 on drift. Revert the registration through review before retrying. For a
 registry outage, use the saved package from the LAN operator host following
-the [Cilium runbook](../../clusters/homelab/platform/cilium/README.md).
+the [Cilium runbook](../runbooks/cilium.md).
 
 The staged [Gateway API CRD](../../IaC/homelab/us-west-2/apps/platform-gateway-api-crds/stack.hcl)
 and [Envoy Gateway](../../IaC/homelab/us-west-2/apps/platform-envoy-gateway/stack.hcl)
@@ -642,7 +642,7 @@ through `.202`, respectively.
 With Cilium, a remote node can arrive with its node identity. On a
 Traefik node, the same pull can reach the local replica from the Istio
 host address `169.254.7.127`. The [registry listener policy](../../clusters/homelab/apps/traefik/registry-node-ingress.yaml)
-covers both paths on TCP 9443. Verify [both paths](../../clusters/homelab/apps/traefik/CUTOVER.md#node-pulls-during-cilium-migration)
+covers both paths on TCP 9443. Verify [both paths](../runbooks/traefik-cutover.md#node-pulls-during-cilium-migration)
 before accepting a node. A local timeout can be hidden by a remote retry.
 Trusted node-local traffic still has Istio's bypass behavior. The listener's
 path boundary and Harbor's artifact authorization remain required.
@@ -661,7 +661,7 @@ policy omitted. Destination ztunnel logged six denials; Traefik received none.
 The exact overlay addresses are now declared for port 9443 only. This source
 repair is not successful pull acceptance: converge it before retrying and require
 successful manifest/blob requests from the corresponding node, alongside the
-native pull result. See the [dated incident](../../clusters/homelab/apps/traefik/CUTOVER.md#observed-cross-node-registry-rejection).
+native pull result. See the [dated incident](../runbooks/traefik-cutover.md#observed-cross-node-registry-rejection).
 
 Separately, `zimaboard-2` rebooted and returned Ready at 21:29:52 UTC after a
 21:13:45 NotReady event. At 21:31–21:32, authenticated Talos reads and all eight
@@ -670,7 +670,7 @@ that node. Bounded current-boot logs did not identify the cause; prior-boot
 logs were unavailable. Require fresh all-node readiness and current leases
 before retrying. If it flaps, retain prior-boot and hardware power evidence
 privately; do not bypass readiness or issue an ad hoc reboot. The
-[cutover record](../../clusters/homelab/apps/traefik/CUTOVER.md#observed-node-readiness-interruption)
+[cutover record](../runbooks/traefik-cutover.md#observed-node-readiness-interruption)
 keeps this as an unresolved observation, not durable recovery proof.
 See the [host-only runbook](../guides/harbor-image-mirroring.md) and
 [ingress contract](../runbooks/tailnet-ingress.md).
@@ -703,7 +703,7 @@ success did not prove Harbor version discovery worked. These hosted-runner
 timeouts do not establish the cause of the separate cluster failure. Keep
 detailed Job logs restricted because they can name private packages.
 
-The [hosted Renovate relay candidate](../../clusters/homelab/apps/traefik/renovate-registry-candidate/README.md)
+The [hosted Renovate relay candidate](../runbooks/traefik-renovate-registry-candidate.md)
 is a standalone Kustomization at zero replicas outside the active Traefik
 Application. It prepares a private TCP 443 route from the dedicated hosted
 runner to the registry-only listener, with Harbor TLS, SNI, and the token
@@ -1619,7 +1619,7 @@ mirror rollout below extends this to third-party images.
    advanced the current checkpoint. Use the unit-level path for scoped Harbor
    changes, not to bypass a presumed Azure blocker. Require healthy external
    secrets, storage, PostgreSQL and the bootstrap Job.
-3. Follow the [ordered private DNS cutover](../../clusters/homelab/apps/traefik/CUTOVER.md)
+3. Follow the [ordered private DNS cutover](../runbooks/traefik-cutover.md)
    from exact reviewed main after registry-node acceptance. The old public DNS
    writer and restoration workflow are removed. Retain the legacy Service and
    Tunnel only for remaining callers and reviewed rollback until acceptance.

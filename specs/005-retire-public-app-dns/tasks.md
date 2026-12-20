@@ -2,7 +2,7 @@
 
 **Input**: Design documents in `specs/005-retire-public-app-dns/`
 
-**Prerequisites**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md), [data-model.md](data-model.md), [cutover contract](contracts/cutover.md), [quickstart.md](quickstart.md)
+**Prerequisites**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md), [data-model.md](data-model.md), [cutover contract](../../openwiki/runbooks/feature-validation/retire-public-app-dns-cutover.md), [quickstart.md](../../openwiki/runbooks/feature-validation/retire-public-app-dns-validation.md)
 
 **Tests**: Include focused safety tests because this feature deletes live DNS records and the plan requires mocked Cloudflare and preflight coverage.
 
@@ -83,8 +83,8 @@
   `scripts/ci/tailscale-private-dns-test.py`.
 - [X] T014 [P] [US3] Update exact 26-name preview, reviewed-SHA execution,
   caller evidence, previous-TTL verification, partial retry, and
-  private-resolver recovery in `clusters/homelab/apps/traefik/CUTOVER.md` and
-  `specs/005-retire-public-app-dns/quickstart.md`; add
+  private-resolver recovery in `openwiki/runbooks/traefik-cutover.md` and
+  `openwiki/runbooks/feature-validation/retire-public-app-dns-validation.md`; add
   superseded-public-cutover notices and 005 links to 004's `spec.md`, `plan.md`,
   `research.md`, `tasks.md`, `data-model.md`, `quickstart.md`,
   `contracts/cutover.md`, and `contracts/dns-publication.md`, narrowing stale
@@ -117,7 +117,7 @@ was attempted but stopped at `nix-cache-signature-test.py`:
 the `homelab-manifest-policy` Nix store output had no available substituter.
 The affected DNS checks above passed independently.
 
-- [X] T017 Review the changed helper, preflight, tests, runbooks, and OpenWiki pages, then merge their protected PR to `main` before any live DELETE; include `scripts/tailscale-private-dns.sh`, `scripts/tailscale-private-dns-check.py`, `scripts/ci/tailscale-private-dns-test.py`, and `clusters/homelab/apps/traefik/CUTOVER.md` in the review.
+- [X] T017 Review the changed helper, preflight, tests, runbooks, and OpenWiki pages, then merge their protected PR to `main` before any live DELETE; include `scripts/tailscale-private-dns.sh`, `scripts/tailscale-private-dns-check.py`, `scripts/ci/tailscale-private-dns-test.py`, and `openwiki/runbooks/traefik-cutover.md` in the review.
 
 **T017 delivery (2026-10-19):** PR #1410 merged through the protected path at
 `2f94bec3f4d42b4759bfe5cab566633eaa7cb6d3`; no public DNS records were
@@ -145,8 +145,8 @@ workflow remains unpublished.
   `clusters/homelab/apps/cert-manager/issuer.yaml`, and Ready Traefik and Istio
   Certificates from `clusters/homelab/apps/traefik/certificate.yaml` and
   `clusters/homelab/apps/istio/certificate.yaml` using
-  `specs/005-retire-public-app-dns/quickstart.md` and
-  `clusters/homelab/apps/traefik/CUTOVER.md`.
+  `openwiki/runbooks/feature-validation/retire-public-app-dns-validation.md` and
+  `openwiki/runbooks/traefik-cutover.md`.
 
 **T018 acceptance (2026-10-25):** On clean `main` `e10199f2`, Argo reported
 tailnet DNS, Traefik, and Fleet Synced/Healthy. The resolver passed all
@@ -192,7 +192,7 @@ A/AAAA/CNAME records. Subsequent TTL and client receipts are in T022–T023.
   `cert-manager-cloudflare-api-token` ExternalSecret, Ready
   `letsencrypt-cloudflare` ClusterIssuer, unchanged DNS-01 solver/secret
   references, and Ready Traefik and Istio Certificate checks using
-  `specs/005-retire-public-app-dns/quickstart.md`,
+  `openwiki/runbooks/feature-validation/retire-public-app-dns-validation.md`,
   `clusters/homelab/apps/cert-manager/externalsecret.yaml`,
   `clusters/homelab/apps/cert-manager/issuer.yaml`,
   `clusters/homelab/apps/traefik/certificate.yaml`, and
@@ -205,7 +205,7 @@ preserved public DNS comparisons matched the pre-cutover baseline. Cloudflare
 delegation and DNS-01 references were unchanged; the ExternalSecret,
 ClusterIssuer, and both Certificates remained Ready.
 
-- [X] T023 Recheck ordinary tailnet DNS for all 29 names, the original 27 migration HTTPS/access restrictions, critical callers, and isolated-client fail-closed behavior for sampled retired names; record results and restore private DNS only through the declared path if needed, following `clusters/homelab/apps/traefik/CUTOVER.md` and `specs/005-retire-public-app-dns/contracts/cutover.md`.
+- [X] T023 Recheck ordinary tailnet DNS for all 29 names, the original 27 migration HTTPS/access restrictions, critical callers, and isolated-client fail-closed behavior for sampled retired names; record results and restore private DNS only through the declared path if needed, following `openwiki/runbooks/traefik-cutover.md` and `openwiki/runbooks/feature-validation/retire-public-app-dns-cutover.md`.
 
 **T023 acceptance (2026-10-25):** All 29 approved direct and normal-client DNS
 answers and the original 27 HTTPS routes passed after retirement. Fleet health
@@ -262,7 +262,7 @@ Task B: T008 public/private DNS explanation in openwiki/guides/networking-tailne
 
 ```text
 Task A: T010 safety fixtures in scripts/ci/tailscale-private-dns-test.py
-Task B: T014 cutover instructions in clusters/homelab/apps/traefik/CUTOVER.md and specs/004-tailnet-service-dns/ plus specs/005-retire-public-app-dns/quickstart.md
+Task B: T014 cutover instructions in openwiki/runbooks/traefik-cutover.md and specs/004-tailnet-service-dns/ plus openwiki/runbooks/feature-validation/retire-public-app-dns-validation.md
 Task C: T015 OpenWiki context in openwiki/runbooks/tailnet-ingress.md and openwiki/architecture/
 ```
 
