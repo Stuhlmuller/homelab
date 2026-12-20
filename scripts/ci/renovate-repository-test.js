@@ -139,7 +139,7 @@ test('uses explicit Harbor-only package lookup overrides for the four GHCR input
   const inputs = [
     ['dockerfile', 'builds/nofx/Dockerfile.backend', 'nofxaios/nofx/nofx-backend'],
     ['dockerfile', 'builds/nofx/Dockerfile.frontend', 'nofxaios/nofx/nofx-frontend'],
-    ['kubernetes', 'clusters/homelab/apps/harbor/signing-job.yaml', 'sigstore/cosign/cosign', 'harbor.stinkyboi.com/mirror/ghcr.io'],
+    ['kubernetes', 'clusters/homelab/apps/harbor/signing-job.yaml', 'sigstore/cosign/cosign', 'harbor.stinkyboi.com/proxy-ghcr'],
     ['kubernetes', 'clusters/homelab/platform/multus/multus.yaml', 'k8snetworkplumbingwg/multus-cni'],
   ];
   assert.deepEqual(config.packageRules.filter((rule) => rule.overridePackageName)

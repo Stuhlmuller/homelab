@@ -37,7 +37,7 @@
       "matchManagers": ["kubernetes"],
       "matchDatasources": ["docker"],
       "matchFileNames": ["clusters/homelab/apps/harbor/signing-job.yaml"],
-      "matchPackageNames": ["harbor.stinkyboi.com/mirror/ghcr.io/sigstore/cosign/cosign"],
+      "matchPackageNames": ["harbor.stinkyboi.com/proxy-ghcr/sigstore/cosign/cosign"],
       "overridePackageName": "harbor.stinkyboi.com:5443/proxy-ghcr/sigstore/cosign/cosign"
     },
     {
