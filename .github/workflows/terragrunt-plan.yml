@@ -89,6 +89,16 @@ jobs:
       - name: Check Plan Policies
         shell: bash
         run: |
+          shopt -s globstar nullglob
+          binaries=("$RUNNER_TEMP"/terragrunt-plans/binary/**/tfplan.tfplan)
           plans=("$RUNNER_TEMP"/terragrunt-plans/json/**/tfplan.json)
+          if (( ${#binaries[@]} != ${#plans[@]} )); then
+            echo "::error::Terragrunt did not produce one JSON plan per binary plan."
+            exit 1
+          fi
+          if (( ${#plans[@]} == 0 )); then
+            echo "No affected units produced plans to check."
+            exit 0
+          fi
           conftest test --policy policy --output github "${plans[@]}"
           checkov --framework terraform_plan --file "${plans[@]}" --skip-download
