@@ -43,7 +43,7 @@ A parent waiting on repair requires follow-through; it is not an indefinite
 reason to leave the child draft. Keep source readiness distinct from later
 activation, while preserving gates for merges that change live desired state.
 
-Continue through [protected PRs](../homelab-protected-prs/SKILL.md) by default,
+Continue through [protected PRs](../../../openwiki/guides/pr-delivery.md) by default,
 including necessary dependency repair within the user's task scope. Stop at
 PR preparation only when the user requested that limit. Use existing task
 authorization; do not ask again for routine delivery steps it already covers.

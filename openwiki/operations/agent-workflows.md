@@ -54,8 +54,7 @@ provides recurring delivery using the authenticated agent runtime.
 
 ## Task Lifecycle
 
-The [lifecycle skill](../../.agents/skills/homelab-task-lifecycle/SKILL.md) and
-[issue form](../../.github/ISSUE_TEMPLATE/agent-task.yml) retain scope, owner,
+The [issue form](../../.github/ISSUE_TEMPLATE/agent-task.yml) retains scope, owner,
 authority, dependencies, stage, evidence and next action across sessions.
 The [runbook](../guides/autonomous-task-lifecycle.md) extends existing PR
 delivery with revision-bound deployment and service-specific acceptance.

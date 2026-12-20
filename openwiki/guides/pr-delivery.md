@@ -9,7 +9,7 @@ tags: [homelab, guides]
 
 A repository change is delivered when its reviewed changes reach `main`.
 Creating a PR, leaving a draft, or enabling auto-merge is intermediate work.
-Use [protected PRs](../../.agents/skills/homelab-protected-prs/SKILL.md) after
+Follow this runbook after
 [PR contribution](../../.agents/skills/homelab-pr-contribution/SKILL.md), unless
 the user requested preparation only. Deployment acceptance remains separate.
 

@@ -120,7 +120,7 @@ source tests pass but live prerequisites or required operator access are absent.
   `openwiki/guides/validation-runbook.md`; record exact results and material limits in `specs/20261115-185603-adguard-tailnet-dns/checkpoints/validation.md`.
 - [X] T031 Review the complete app diff for FR coverage, secret safety and executable cutover/rollback guards; prepare a bounded draft PR and delivery evidence with image
   publication explicitly pending until T003 passes in `specs/20261115-185603-adguard-tailnet-dns/checkpoints/delivery.md` without claiming unfinished runtime acceptance.
-- [ ] T032 Deliver app/route/secret/helper source through protected PR merge under `.agents/skills/homelab-protected-prs/SKILL.md`, preserving ownership and exact-commit check
+- [ ] T032 Deliver app/route/secret/helper source through protected PR merge under `openwiki/guides/pr-delivery.md`, preserving ownership and exact-commit check
   evidence; record final main SHA in `specs/20261115-185603-adguard-tailnet-dns/checkpoints/delivery.md`.
 - [ ] T033 Refresh live prerequisite health and diagnose the observed Traefik Application Progressing discrepancy; if a source correction is required, deliver it through its owning
   code path and tests before AdGuard apply; record evidence and dependency disposition in `specs/20261115-185603-adguard-tailnet-dns/checkpoints/delivery.md` without bypassing
@@ -255,7 +255,7 @@ normal-client DNS or authorize cutover.
 - [X] T052 Keep supported direct/client/cutover/recovery commands and exact device identity requirements in `clusters/homelab/apps/adguard/README.md` and
   `openwiki/workloads/inventory.md`, distinguishing source validation from actual acceptance.
 - [ ] T053 Run affected identity, cutover, recovery and documentation checks from `openwiki/guides/validation-runbook.md`, retaining exact outcomes and unavailable-tool limitations.
-- [ ] T054 Complete protected delivery with actual CI/review and source revision evidence under `.agents/skills/homelab-protected-prs/SKILL.md`; source delivery does not complete
+- [ ] T054 Complete protected delivery with actual CI/review and source revision evidence under `openwiki/guides/pr-delivery.md`; source delivery does not complete
   functional acceptance or change DNS policy.
 - [ ] T055 Track owner-run current-main Mac acceptance in `checkpoints/runtime.md`: verify exact identity, direct UDP/TCP/admin, required replacement/recovery and ordinary
   system-resolver/private/MagicDNS behavior, with actual exit-node evidence or an explicit limitation. Complete T036 before DNS application and retain T039 client acceptance.

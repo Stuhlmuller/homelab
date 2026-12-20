@@ -281,8 +281,8 @@ base intentionally adopts them again and the documentation explains why.
 ## Default agent workflow
 
 For multistage tasks and interrupted handoffs, use
-[task lifecycle](.agents/skills/homelab-task-lifecycle/SKILL.md) to retain ownership,
-authority and evidence through functional acceptance.
+the [task lifecycle runbook](openwiki/guides/autonomous-task-lifecycle.md)
+to retain ownership, authority and evidence through functional acceptance.
 
 1. Read `openwiki/quickstart.md`, choose its task route, and inspect the relevant
    wiki sections and source before changing behavior. Use the `openwiki` skill
@@ -302,7 +302,7 @@ authority and evidence through functional acceptance.
    requirement, validation gate, or build pattern.
 7. Re-run relevant validation.
 8. Complete repository changes through
-   [protected PR delivery](.agents/skills/homelab-protected-prs/SKILL.md), unless
+   [protected PR delivery](openwiki/guides/pr-delivery.md), unless
    the user requested only local work or PR preparation. A dependent PR remains
    the delivery owner's responsibility: repair authorized ancestors first,
    merge them, then restack and deliver the requested descendants. Use one

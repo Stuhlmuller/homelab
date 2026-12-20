@@ -16,7 +16,7 @@ Ryu submits PRs; Jujutsu (`jj`) owns the commit graph and bookmarks. Use this sk
    the parent's change out of the child PR diff. Independent child work may continue,
    but the stack owner remains responsible for repairing the oldest blocked ancestor
    within the authorized task. Coordinate one writer per branch through [protected PR
-   delivery](../homelab-protected-prs/SKILL.md).
+   delivery](../../../openwiki/guides/pr-delivery.md).
 3. Track the exact bookmarks to submit with `ryu track <bookmark>`. This is Ryu
    submission tracking, separate from JJ's remote bookmark tracking. Preview with `ryu
    submit <leaf-bookmark> --dry-run`; verify the proposed PR order, branch bases, and

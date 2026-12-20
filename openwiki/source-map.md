@@ -182,8 +182,7 @@ Database role provisioning: [SQL and initial extensions](../clusters/homelab/app
 
 ## Task lifecycle
 
-Task lifecycle source: [skill](../.agents/skills/homelab-task-lifecycle/SKILL.md),
-[issue form](../.github/ISSUE_TEMPLATE/agent-task.yml),
+Task lifecycle source: [issue form](../.github/ISSUE_TEMPLATE/agent-task.yml),
 [runbook](guides/autonomous-task-lifecycle.md),
 [read-only verifier](../scripts/verify-gitops.py), and
 [failure fixtures](../scripts/ci/verify-gitops-test.py).
