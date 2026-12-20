@@ -214,3 +214,27 @@ run "rejects_shared_bucket_name" {
   }
   expect_failures = [aws_s3_bucket.backup]
 }
+
+run "instant_retrieval_preserves_versions" {
+  command = plan
+  variables {
+    tier_application_archives = true
+  }
+  assert {
+    condition = (
+      length(aws_s3_bucket_lifecycle_configuration.backup.rule) == 3 &&
+      toset([for r in aws_s3_bucket_lifecycle_configuration.backup.rule :
+        r.filter[0].and[0].prefix if length(r.transition) > 0
+      ]) == toset(["openclaw-enterprise/legacy/", "applications/prometheus-tsdb/"]) &&
+      alltrue([for r in aws_s3_bucket_lifecycle_configuration.backup.rule :
+        length(r.expiration) == 0 && length(r.noncurrent_version_expiration) == 0 &&
+        length(r.noncurrent_version_transition) == 0 &&
+        (length(r.transition) == 0 ? r.abort_incomplete_multipart_upload[0].days_after_initiation == 7 : (
+          r.filter[0].and[0].object_size_greater_than == 104857600 &&
+          one(r.transition).days == 30 && one(r.transition).storage_class == "GLACIER_IR"
+        ))
+      ])
+    )
+    error_message = "Tier only large cold archives and retain every completed version."
+  }
+}

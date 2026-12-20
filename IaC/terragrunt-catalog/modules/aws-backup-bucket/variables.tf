@@ -52,3 +52,9 @@ variable "publisher" {
     error_message = "A publisher needs a named role, path prefix, exact environment subject, workflow, main ref and repository ID."
   }
 }
+
+variable "tier_application_archives" {
+  type        = bool
+  default     = false
+  description = "Move large legacy OpenClaw and Prometheus archives to instant retrieval after 30 days."
+}
