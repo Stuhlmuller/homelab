@@ -1,1 +1,1 @@
-inputs = { rotation = true }
+inputs = { rotation = false }
