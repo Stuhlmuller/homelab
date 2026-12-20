@@ -2,12 +2,14 @@ apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: seerr-backup
+  namespace: media
 automountServiceAccountToken: false
 ---
 apiVersion: batch/v1
 kind: CronJob
 metadata:
   name: seerr-backup
+  namespace: media
 spec:
   schedule: "15 6 * * *"
   timeZone: America/Los_Angeles
