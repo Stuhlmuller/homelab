@@ -375,7 +375,7 @@ def cleanup_plan(state):
                              top_jump_comment(chain, target), "-j", target]):
                 raise ValueError("foreign reference to owned chain")
             jumps.append((chain, rule))
-    if len(jumps) != len(set(chain for chain, _ in jumps)):
+    if len(jumps) != len({chain for chain, _ in jumps}):
         raise ValueError("duplicate top-level kube-router jump")
     binary = f"iptables-{active}"
     commands = [(binary, "-w", "10", "-t", "filter", "-D", chain, *rule)

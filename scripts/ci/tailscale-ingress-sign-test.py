@@ -294,8 +294,7 @@ class IngressSigning(unittest.TestCase):
         self.assertFalse(any("sign" in call.args[0] for call in command.call_args_list))
 
     def test_already_signed_reconcile_is_noop(self):
-        signed = copy.deepcopy(self.validate(fixture()))
-        signed["signed"] = True
+        signed = dict(self.validate(fixture()), signed=True)
         with patch.object(SIGNER.GUARDS, "verify_main", return_value="revision"), \
                 patch.object(SIGNER.GUARDS, "command", return_value="https://10.1.0.199:6443") as command, \
                 patch.object(SIGNER, "local_signer", return_value={}), \
@@ -304,8 +303,7 @@ class IngressSigning(unittest.TestCase):
         self.assertFalse(any("sign" in call.args[0] for call in command.call_args_list))
 
     def test_dns_only_inspects_no_other_proxy(self):
-        signed = copy.deepcopy(self.validate(fixture()))
-        signed["signed"] = True
+        signed = dict(self.validate(fixture()), signed=True)
         with patch.object(SIGNER.GUARDS, "verify_main", return_value="revision"), \
                 patch.object(SIGNER.GUARDS, "command", return_value="https://10.1.0.199:6443"), \
                 patch.object(SIGNER, "local_signer", return_value={}), \
@@ -315,8 +313,7 @@ class IngressSigning(unittest.TestCase):
 
     def test_changed_dns_identity_blocks_signature(self):
         original = self.validate(fixture())
-        changed = copy.deepcopy(original)
-        changed["pod_uid"] = "rotated-pod"
+        changed = dict(original, pod_uid="rotated-pod")
         with patch.object(SIGNER.GUARDS, "verify_main", return_value="revision"), \
                 patch.object(SIGNER.GUARDS, "command", return_value="https://10.1.0.199:6443") as command, \
                 patch.object(SIGNER, "local_signer", return_value={}), \
@@ -345,7 +342,7 @@ class IngressSigning(unittest.TestCase):
             lambda d: d[6]["FilteredPeers"][0].update(ID=44),
         )
         for index, change in enumerate(changes):
-            data = copy.deepcopy(canary_fixture())
+            data = canary_fixture()
             change(data)
             with self.subTest(index=index), self.assertRaises(SIGNER.GUARDS.Failure):
                 SIGNER.validate_canary(*data)
@@ -356,8 +353,7 @@ class IngressSigning(unittest.TestCase):
 
     def test_canary_execute_rechecks_same_identity_before_signing(self):
         original = SIGNER.validate_canary(*canary_fixture())
-        changed = copy.deepcopy(original)
-        changed["state_uid"] = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+        changed = dict(original, state_uid="aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee")
         with patch.object(SIGNER.GUARDS, "verify_main", return_value="revision"), \
                 patch.object(SIGNER.GUARDS, "command", return_value="https://10.1.0.199:6443") as command, \
                 patch.object(SIGNER, "local_signer", return_value={}), \
@@ -370,8 +366,7 @@ class IngressSigning(unittest.TestCase):
 
     def test_canary_execute_signs_only_verified_fixed_node(self):
         original = SIGNER.validate_canary(*canary_fixture())
-        signed = copy.deepcopy(original)
-        signed["signed"] = True
+        signed = dict(original, signed=True)
         with patch.object(SIGNER.GUARDS, "verify_main", return_value="revision"), \
                 patch.object(SIGNER.GUARDS, "command", return_value="https://10.1.0.199:6443") as command, \
                 patch.object(SIGNER, "local_signer", return_value={}), \

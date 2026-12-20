@@ -8,7 +8,6 @@ import argparse
 import hashlib
 import json
 import os
-import sqlite3
 import stat
 import sys
 from contextlib import closing
@@ -104,6 +103,8 @@ def _tree(root):
 
 
 def _database_state(root):
+    import sqlite3
+
     db = root / "data.db"
     try:
         # A read-only SQLite connection can still create -wal and -shm.

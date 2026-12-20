@@ -17,7 +17,7 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-
+SHA256_RE = re.compile(r"[0-9a-f]{64}")
 CONFIG = Path(__file__).resolve().parents[1] / "IaC/homelab/us-west-2/operator/etcd-backup-storage.hcl"
 RECEIPT = "publication.json"
 FILES = ("etcd.snapshot", "manifest.json")
@@ -180,8 +180,8 @@ def load(directory, target, require_files=True):
     integrity = value.get("source_integrity", {})
     if (value.get("format") != 1 or value.get("destination") != target
             or not re.fullmatch(r"[0-9a-f]{32}", identifier)
-            or not re.fullmatch(r"[0-9a-f]{64}", integrity.get("sha256", ""))
-            or not re.fullmatch(r"[0-9a-f]{64}", integrity.get("embedded_sha256", ""))
+            or not SHA256_RE.fullmatch(integrity.get("sha256", ""))
+            or not SHA256_RE.fullmatch(integrity.get("embedded_sha256", ""))
             or value.get("prefix") != f"etcd/{integrity['sha256']}/{identifier}"
             or set(value.get("objects", {})) != set(FILES)):
         raise ValueError("publication receipt does not match the verified local copy")
@@ -190,7 +190,7 @@ def load(directory, target, require_files=True):
         expected = item.get("digest", {})
         if (set(expected) != {"bytes", "sha256"} or type(expected["bytes"]) is not int
                 or not 0 < expected["bytes"] <= 5 * 1024 ** 3
-                or not re.fullmatch(r"[0-9a-f]{64}", expected["sha256"])):
+                or not SHA256_RE.fullmatch(expected["sha256"])):
             raise ValueError("invalid publication object digest")
         # The snapshot's whole-file and embedded digests are checked together below.
         if require_files and name != backup.SNAPSHOT and expected != digest(directory / name):

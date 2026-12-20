@@ -9,7 +9,6 @@ from pathlib import Path
 import shlex
 import subprocess
 import sys
-import tarfile
 import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -213,6 +212,8 @@ def export(destination, policy):
 
 
 def unpack(archive, destination):
+    import tarfile
+
     with tarfile.open(fileobj=io.BytesIO(archive)) as stream:
         for member in stream:
             relative = Path(member.name)

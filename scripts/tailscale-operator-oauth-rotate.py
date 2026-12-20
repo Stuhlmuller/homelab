@@ -21,7 +21,7 @@ import urllib.parse
 import urllib.request
 from uuid import uuid4
 
-
+GIT_SHA_RE = re.compile('[0-9a-f]{40}')
 ROOT = Path(__file__).resolve().parents[1]
 REGION = 'us-west-2'
 AWS_ACCOUNT = '716182248480'
@@ -151,7 +151,7 @@ def current_main():
     revision = command(['git', 'rev-parse', 'HEAD']).strip()
     remote = command(['git', 'ls-remote', 'https://github.com/Stuhlmuller/homelab.git',
                       'refs/heads/main']).split()
-    if not re.fullmatch('[0-9a-f]{40}', revision) or remote != [revision, 'refs/heads/main']:
+    if not GIT_SHA_RE.fullmatch(revision) or remote != [revision, 'refs/heads/main']:
         raise RuntimeError('Current main checkout required')
     return revision
 
@@ -170,7 +170,7 @@ def validate_contract():
 
 def check_receipt_revision(record, revision):
     origin = record.get('revision')
-    if not isinstance(origin, str) or not re.fullmatch('[0-9a-f]{40}', origin):
+    if not isinstance(origin, str) or not GIT_SHA_RE.fullmatch(origin):
         raise RuntimeError('Invalid receipt revision')
     if origin == revision:
         return

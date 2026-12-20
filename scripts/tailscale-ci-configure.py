@@ -22,6 +22,9 @@ import subprocess
 import tempfile
 import time
 
+ROTATION_KEY_RE = re.compile(r"tlpub:[0-9a-f]{64}")
+SHA256_RE = re.compile(r"[0-9a-f]{64}")
+
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("entra_ci_guards", ROOT / "scripts/entra-ci-configure.py")
 GUARDS = importlib.util.module_from_spec(SPEC)
@@ -101,7 +104,7 @@ def lock_status(*, with_node=False):
         trusted = {item["Public"]: item.get("Meta", {}) for item in value["TrustedKeys"]}
         if (value["Enabled"] is not True or value["NodeKeySigned"] is not True
                 or value["PublicKey"] not in trusted
-                or not all(re.fullmatch(r"tlpub:[0-9a-f]{64}", key) for key in trusted)):
+                or not all(ROTATION_KEY_RE.fullmatch(key) for key in trusted)):
             raise ValueError
     except (KeyError, TypeError, ValueError):
         raise GUARDS.Failure("This Mac must be an authorized, trusted Tailnet Lock signer") from None
@@ -149,8 +152,8 @@ def read_cache():
     for entry in value:
         if (set(entry) != {"identity", "generation", "fingerprint", "wrapped", "authority"}
                 or entry["identity"] not in BINDINGS or type(entry["generation"]) is not int
-                or not re.fullmatch(r"[0-9a-f]{64}", entry["fingerprint"])
-                or not re.fullmatch(r"tlpub:[0-9a-f]{64}", entry["authority"])):
+                or not SHA256_RE.fullmatch(entry["fingerprint"])
+                or not ROTATION_KEY_RE.fullmatch(entry["authority"])):
             raise GUARDS.Failure("Tailscale private cache is invalid")
         validate_wrapped_key(entry["wrapped"])
     if (len({entry["fingerprint"] for entry in value}) != len(value)
@@ -195,9 +198,9 @@ def read_pending():
     if (not isinstance(value, dict)
             or set(value) != {"identity", "generation", "fingerprint", "wrapped", "before"}
             or value["identity"] not in BINDINGS or type(value["generation"]) is not int
-            or not re.fullmatch(r"[0-9a-f]{64}", value["fingerprint"])
+            or not SHA256_RE.fullmatch(value["fingerprint"])
             or not isinstance(value["before"], dict) or not value["before"]
-            or any(not re.fullmatch(r"tlpub:[0-9a-f]{64}", key) for key in value["before"])):
+            or any(not ROTATION_KEY_RE.fullmatch(key) for key in value["before"])):
         raise GUARDS.Failure("Private pending signing receipt is invalid")
     validate_wrapped_key(value["wrapped"])
     return value
@@ -331,7 +334,7 @@ def require_no_affected_signatures(authority):
 
 
 def orphan_preflight(keys, cache, identity, authority, created_at):
-    if not re.fullmatch(r"tlpub:[0-9a-f]{64}", authority or ""):
+    if not ROTATION_KEY_RE.fullmatch(authority or ""):
         raise GUARDS.Failure("Recovery requires the exact signing authority")
     trusted, node = lock_status(with_node=True)
     if authority not in trusted:

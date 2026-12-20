@@ -53,7 +53,7 @@ def node(admitted=False):
     taints = [{"key": "foreign.example/maintenance", "value": "yes", "effect": "NoSchedule"}]
     if admitted:
         labels[CANARY] = "true"
-        taints.append(copy.deepcopy(TAINT))
+        taints.append(TAINT.copy())
     return {"metadata": {"name": "zimaboard-1", "uid": "uid",
                          "resourceVersion": "10", "labels": labels},
             "spec": {"taints": taints, "unschedulable": False},
@@ -595,7 +595,7 @@ class CanaryNodeTests(unittest.TestCase):
 
     def test_taint_only_admission_recovers_after_fresh_inventory(self):
         state = node()
-        state["spec"]["taints"].append(copy.deepcopy(TAINT))
+        state["spec"]["taints"].append(TAINT.copy())
         commands, state = self.run_action("admit", state)
         self.assertEqual(len(commands), 1)
         self.assertEqual(self.last_events, ["inventory", "label", "inventory"])

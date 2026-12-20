@@ -172,14 +172,15 @@ def demand(pod, *, recurring=False):
             "unsupported_placement_or_resources")
     request = CAPACITY["pod_memory_request"](pod)
     limit = CAPACITY["memory_bytes"](spec.get("overhead", {}).get("memory", "0"))
+    statuses = pod.get("status", {})
+    observed = [*statuses.get("containerStatuses", []), *statuses.get("initContainerStatuses", [])]
     # Sum every init phase too: over-reserving is safer than a second resource scheduler.
     for container in [*spec["containers"], *spec.get("initContainers", [])]:
         require(not any(port.get("hostPort") for port in container.get("ports", [])), "unsupported_host_port")
         resources = container.get("resources", {})
         bound = CAPACITY["memory_bytes"](resources.get("limits", {}).get("memory", "0"))
         require(bound > 0 and bound >= CAPACITY["resource_memory"](container), "unbounded_memory_demand")
-        for status in [*pod.get("status", {}).get("containerStatuses", []),
-                       *pod.get("status", {}).get("initContainerStatuses", [])]:
+        for status in observed:
             current = status.get("resources", {}).get("limits", {}).get("memory")
             if status["name"] == container["name"] and current is not None:
                 require(CAPACITY["memory_bytes"](current) == bound, "in_place_limit_changed")
@@ -231,6 +232,9 @@ def candidate(pod, portable):
 def check_nodes(nodes, leases, now):
     require({node["metadata"]["name"] for node in nodes} == NODES and len(nodes) == len(NODES),
             "unexpected_nodes")
+    leases_by_name = {}
+    for lease in leases:
+        leases_by_name.setdefault(lease["metadata"]["name"], []).append(lease)
     for node in nodes:
         name = node["metadata"]["name"]
         require(not node.get("spec", {}).get("unschedulable"), "unschedulable_node")
@@ -240,11 +244,13 @@ def check_nodes(nodes, leases, now):
             require([row.get("status") for row in conditions if row.get("type") == kind] == [expected],
                     "unhealthy_node")
         fresh(next(row["lastHeartbeatTime"] for row in conditions if row["type"] == "Ready"), now, 360)
-        lease = [row for row in leases if row["metadata"]["name"] == name]
-        require(len(lease) == 1 and lease[0]["spec"]["holderIdentity"] == name
+        matches = leases_by_name.get(name, [])
+        require(len(matches) == 1, "invalid_node_lease")
+        lease = matches[0]
+        require(lease["spec"]["holderIdentity"] == name
                 and any(ref.get("kind") == "Node" and ref.get("uid") == node["metadata"]["uid"]
-                        for ref in lease[0]["metadata"].get("ownerReferences", [])), "invalid_node_lease")
-        fresh(lease[0]["spec"]["renewTime"], now, 90)
+                        for ref in lease["metadata"].get("ownerReferences", [])), "invalid_node_lease")
+        fresh(lease["spec"]["renewTime"], now, 90)
 
 
 def check(nodes, leases, pods, crons, jobs, summaries, now, portable=frozenset()):
@@ -254,9 +260,16 @@ def check(nodes, leases, pods, crons, jobs, summaries, now, portable=frozenset()
                 and not pod["metadata"].get("deletionTimestamp")
                 and any(row.get("type") == "Ready" and row.get("status") == "True"
                         for row in pod["status"].get("conditions", [])) for pod in live), "unsettled_placement")
-    candidates = [(pod, demand(pod)) for pod in live if candidate(pod, portable)]
+    pods_by_node = {name: [] for name in NODES}
+    candidates = []
+    for pod in live:
+        if candidate(pod, portable):
+            candidates.append((pod, demand(pod)))
+        pods_by_node[pod["spec"]["nodeName"]].append(pod)
     active_jobs = [job for job in jobs if active(job)]
+    requests = {id(pod): size[0] for pod, size in candidates}
     cron_jobs = []
+    template_demands = {}
     classified = set()
     for cron in crons:
         meta = cron["metadata"]
@@ -264,7 +277,14 @@ def check(nodes, leases, pods, crons, jobs, summaries, now, portable=frozenset()
             runner = cron["spec"]["jobTemplate"]["spec"]["template"]["spec"]
             require(any(eligible(runner, node) for node in nodes), "no_eligible_descheduler_host")
         current = [job for job in active_jobs if owned(job, cron, "CronJob")]
-        cron_jobs.append((cron, current))
+        suspended = cron["spec"].get("suspend", False)
+        require(type(suspended) is bool, "invalid_cron_suspend")
+        templates = [job["spec"] for job in current]
+        if not suspended:
+            templates.append(cron["spec"]["jobTemplate"]["spec"])
+        require(all(not template["template"]["spec"].get("nodeName") for template in templates),
+                "unsupported_job_placement")
+        cron_jobs.append((cron, current, templates))
         classified.update(job["metadata"]["uid"] for job in current)
     for node in nodes:
         name = node["metadata"]["name"]
@@ -274,12 +294,18 @@ def check(nodes, leases, pods, crons, jobs, summaries, now, portable=frozenset()
         node_time = fresh(memory["time"], now, 120)
         require(type(memory.get("availableBytes")) is int and 0 <= memory["availableBytes"] <= CAPACITY["memory_bytes"](node["status"]["capacity"]["memory"]),
                 "invalid_available_memory")
-        bound = [pod for pod in live if pod["spec"]["nodeName"] == name]
+        bound = pods_by_node[name]
+
+        measurements = {}
+        for row in summary["pods"]:
+            ref = row.get("podRef")
+            if isinstance(ref, dict) and isinstance(ref.get("uid"), str):
+                measurements.setdefault(ref["uid"], []).append(row)
 
         def measured(pod):
-            matches = [row for row in summary["pods"] if row.get("podRef") == {
-                "name": pod["metadata"]["name"], "namespace": pod["metadata"]["namespace"],
-                "uid": pod["metadata"]["uid"]}]
+            meta = pod["metadata"]
+            ref = {key: meta[key] for key in ("name", "namespace", "uid")}
+            matches = [row for row in measurements.get(meta["uid"], []) if row["podRef"] == ref]
             require(len(matches) == 1, "missing_pod_measurement")
             value = matches[0]["memory"]
             stamp = fresh(value["time"], now, 120)
@@ -288,34 +314,41 @@ def check(nodes, leases, pods, crons, jobs, summaries, now, portable=frozenset()
                     "invalid_pod_measurement")
             return value["workingSetBytes"]
 
-        for pod, (_, limit) in candidates:
+        moving_request = moving_limit = 0
+        for pod, (request, limit) in candidates:
             if pod["spec"]["nodeName"] == name:
                 require(measured(pod) <= limit, "candidate_exceeds_bound")
+            elif eligible(pod["spec"], node):
+                moving_request = max(moving_request, request)
+                moving_limit = max(moving_limit, limit)
         reserved_request = reserved_limit = 0
         exclusive_request = exclusive_limit = 0
         require(sum(exclusive_batch(pod) for pod in bound) <= 1, "overlapping_exclusive_jobs")
-        for cron, current in cron_jobs:
-            require(type(cron["spec"].get("suspend", False)) is bool, "invalid_cron_suspend")
-            templates = [job["spec"] for job in current]
-            if not cron["spec"].get("suspend", False):
-                templates.append(cron["spec"]["jobTemplate"]["spec"])
-            require(all(not template["template"]["spec"].get("nodeName") for template in templates),
-                    "unsupported_job_placement")
-            templates = [template for template in templates if eligible(template["template"]["spec"], node)]
-            present = [pod for pod in bound if any(owned(pod, job, "Job") for job in current)]
+        for cron, current, all_templates in cron_jobs:
+            templates = [template for template in all_templates if eligible(template["template"]["spec"], node)]
+            present = [pod for pod in bound if any(owned(pod, job, "Job") for job in current)] if current else []
             if not templates and not present:
                 continue
             require(cron["spec"].get("concurrencyPolicy") == "Forbid" and len(current) <= 1,
                     "unbounded_recurring_overlap")
             demands = []
             for template in templates:
-                require(type(template.get("parallelism", 1)) is int and template.get("parallelism", 1) == 1
-                        and type(template.get("completions", 1)) is int and template.get("completions", 1) == 1
-                        and template.get("completionMode", "NonIndexed") == "NonIndexed", "unsupported_job_placement")
-                demands.append(demand(template["template"], recurring=True))
+                # The template objects remain live and unchanged for this inventory.
+                key = id(template)
+                if key not in template_demands:
+                    require(type(template.get("parallelism", 1)) is int and template.get("parallelism", 1) == 1
+                            and type(template.get("completions", 1)) is int and template.get("completions", 1) == 1
+                            and template.get("completionMode", "NonIndexed") == "NonIndexed", "unsupported_job_placement")
+                    template_demands[key] = demand(template["template"], recurring=True)
+                demands.append(template_demands[key])
             require(len(present) <= 1, "overlapping_job_pods")
-            demands.extend(demand(pod, recurring=True) for pod in present)
-            used = sum(measured(pod) for pod in present)
+            resident_request = used = 0
+            if present:
+                resident = demand(present[0], recurring=True)
+                demands.append(resident)
+                resident_request = resident[0]
+                requests[id(present[0])] = resident_request
+                used = measured(present[0])
             maximum = max(limit for _, limit in demands)
             require(used <= maximum, "job_exceeds_bound")
             request = max(size for size, _ in demands)
@@ -329,15 +362,16 @@ def check(nodes, leases, pods, crons, jobs, summaries, now, portable=frozenset()
                 exclusive_request = max(exclusive_request, request)
                 exclusive_limit = max(exclusive_limit, maximum)
             else:
-                reserved_request += max(0, request - sum(CAPACITY["pod_memory_request"](pod) for pod in present))
+                reserved_request += max(0, request - resident_request)
                 reserved_limit += maximum - used
         reserved_request += exclusive_request
         reserved_limit += exclusive_limit
-        moving = [size for pod, size in candidates if pod["spec"]["nodeName"] != name and eligible(pod["spec"], node)]
-        wanted_request = max((request for request, _ in moving), default=0) + reserved_request
-        wanted_limit = max((limit for _, limit in moving), default=0) + reserved_limit
+        wanted_request = moving_request + reserved_request
+        wanted_limit = moving_limit + reserved_limit
         available = CAPACITY["memory_bytes"](node["status"]["allocatable"]["memory"])
-        require(available >= sum(CAPACITY["pod_memory_request"](pod) for pod in bound) + wanted_request,
+        allocated = sum(requests[id(pod)] if id(pod) in requests else CAPACITY["pod_memory_request"](pod)
+                        for pod in bound)
+        require(available >= allocated + wanted_request,
                 "insufficient_request_headroom")
         require(memory["availableBytes"] >= wanted_limit, "insufficient_physical_headroom")
     require(all(job["metadata"]["uid"] in classified for job in active_jobs), "unclassified_job")

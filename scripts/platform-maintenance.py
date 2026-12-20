@@ -16,7 +16,8 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
-
+UPGRADE_STAGE_RE = re.compile(r"(?:talos|kubernetes)-\d+\.\d+\.\d+")
+SHA256_RE = re.compile(r"[0-9a-f]{64}")
 ROOT = Path(__file__).resolve().parents[1]
 PIN_SHA256 = "4f42667b20ebae82a2498f6d74a5926cbdcf81319a45a283b81ff34da1ef65a8"
 NODES = ("zimaboard-0", "zimaboard-1", "zimaboard-2", "acer")
@@ -82,7 +83,7 @@ class DurableReceipts:
 
     @staticmethod
     def key(stage, node, status):
-        if not re.fullmatch(r"(?:talos|kubernetes)-\d+\.\d+\.\d+", stage):
+        if not UPGRADE_STAGE_RE.fullmatch(stage):
             raise ValueError("unreviewed durable receipt stage")
         if node is not None and node not in NODES:
             raise ValueError("unreviewed durable receipt node")
@@ -318,7 +319,7 @@ def verify_prerequisites(config, source_sha, receipts):
     if (backup.get("offNode") is not True or
             backup.get("offlineRestoreVerified") is not True or
             not isinstance(backup.get("snapshotSha256"), str) or
-            not re.fullmatch(r"[0-9a-f]{64}", backup["snapshotSha256"]) or
+            not SHA256_RE.fullmatch(backup["snapshotSha256"]) or
             not isinstance(backup.get("objectVersionId"), str) or
             backup["objectVersionId"] in ("", "null")):
         raise ValueError("fresh off-node etcd recovery proof is incomplete")
@@ -420,7 +421,7 @@ def read_private_json(path):
 
 def node_receipt_path(directory, stage, node):
     directory = private_directory(directory)
-    if node not in NODES or not re.fullmatch(r"(?:talos|kubernetes)-\d+\.\d+\.\d+", stage):
+    if node not in NODES or not UPGRADE_STAGE_RE.fullmatch(stage):
         raise ValueError("unreviewed per-node receipt identity")
     return directory / f"{stage}--{node}.json"
 
@@ -512,7 +513,7 @@ def kubernetes_upgrade_command(config, talosconfig, catalog):
         if source not in sources or source.count(suffix) != 1:
             raise ValueError("Kubernetes target image is not bound to the reviewed catalog")
         base, digest = source.split(suffix)
-        if not re.fullmatch(r"[0-9a-f]{64}", digest):
+        if not SHA256_RE.fullmatch(digest):
             raise ValueError("Kubernetes target image digest is invalid")
         command.extend((flag, base))
     return command

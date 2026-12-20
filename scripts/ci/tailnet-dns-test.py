@@ -117,9 +117,9 @@ def mutation_checks(values, routes, inventory, dns_values):
     added_values["service"]["private"]["annotations"]["coredns.io/hostname"] += ",probe.stinkyboi.com"
     added_routes["http"]["routers"]["probe"] = {
         "entryPoints": ["websecure"], "rule": "Host(`probe.stinkyboi.com`)"}
-    approved_names(added_values, added_routes, inventory)
+    names = approved_names(added_values, added_routes, inventory)
     try:
-        private_view_contract(approved_names(added_values, added_routes, inventory), dns_values)
+        private_view_contract(names, dns_values)
     except ValueError:
         pass
     else:
@@ -129,9 +129,9 @@ def mutation_checks(values, routes, inventory, dns_values):
         renamed_values["service"]["private"]["annotations"]["coredns.io/hostname"]
         .replace("affine.stinkyboi.com", "new-affine.stinkyboi.com"))
     renamed_routes["http"]["routers"]["affine"]["rule"] = "Host(`new-affine.stinkyboi.com`)"
-    approved_names(renamed_values, renamed_routes, inventory)
+    names = approved_names(renamed_values, renamed_routes, inventory)
     try:
-        private_view_contract(approved_names(renamed_values, renamed_routes, inventory), dns_values)
+        private_view_contract(names, dns_values)
     except ValueError:
         pass
     else:
@@ -142,9 +142,9 @@ def mutation_checks(values, routes, inventory, dns_values):
         removed_values["service"]["private"]["annotations"]["coredns.io/hostname"]
         .replace("affine.stinkyboi.com,", ""))
     del removed_routes["http"]["routers"]["affine"]
-    approved_names(removed_values, removed_routes, inventory)
+    names = approved_names(removed_values, removed_routes, inventory)
     try:
-        private_view_contract(approved_names(removed_values, removed_routes, inventory), dns_values)
+        private_view_contract(names, dns_values)
     except ValueError:
         pass
     else:

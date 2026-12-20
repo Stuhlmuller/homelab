@@ -105,11 +105,12 @@ class JournalOperator(unittest.TestCase):
 
     def test_current_config_projection_is_immutable_and_source_bound(self):
         with mock.patch.object(runner, "CONFIG", ROOT / "scripts/config/openclaw-enterprise.json"):
-            reviewed = json.loads(runner.CONFIG.read_text())
+            source = runner.CONFIG.read_text()
+            reviewed = json.loads(source)
             projected = runner.config_projection(reviewed, SHA, reviewed["journalOperator"])
         self.assertTrue(projected["immutable"])
         self.assertEqual(projected["data"]["openclaw-enterprise.json"],
-                         runner.CONFIG.read_text())
+                         source)
         receipt = json.loads(projected["data"]["receipt.json"])
         self.assertEqual(receipt["expectedSha"], SHA)
         self.assertEqual(receipt["configSha256"], hashlib.sha256(
@@ -325,14 +326,16 @@ class JournalOperator(unittest.TestCase):
     def test_staged_resources_are_not_in_active_gitops_tree(self):
         operator = ROOT / "clusters/homelab/apps/openclaw-enterprise-operator"
         self.assertIn("journal.yaml", (operator / "kustomization.yaml").read_text())
-        self.assertIn("reclaimPolicy: Retain", (operator / "journal.yaml").read_text())
-        self.assertIn("Prune=false", (operator / "journal.yaml").read_text())
+        journal = (operator / "journal.yaml").read_text()
+        rbac = (operator / "rbac.yaml").read_text()
+        self.assertIn("reclaimPolicy: Retain", journal)
+        self.assertIn("Prune=false", journal)
         self.assertIn("resources: [pods]\n    verbs: [list]",
-                      (operator / "rbac.yaml").read_text())
+                      rbac)
         secret_name = next(line.split(":", 1)[1].strip() for line in
                            (ROOT / "clusters/homelab/apps/openclaw-enterprise/values.yaml")
                            .read_text().splitlines() if line.startswith("  secretName:"))
-        self.assertIn(f"resourceNames: [{secret_name}]", (operator / "rbac.yaml").read_text())
+        self.assertIn(f"resourceNames: [{secret_name}]", rbac)
         self.assertNotIn("openclaw-enterprise-operator",
                          (ROOT / "clusters/homelab/apps/openclaw-enterprise/kustomization.yaml")
                          .read_text())

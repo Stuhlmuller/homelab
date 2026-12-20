@@ -237,14 +237,13 @@ class CanaryQualificationTests(unittest.TestCase):
                                  "containers": [{"image": self.module.FIREWALL_IMAGE}]},
                         "status": {"phase": "Running", "conditions": [
                             {"type": "Ready", "status": "True"}]}}
-        policy = json.loads(json.dumps(self.module.EXPECTED_POLICY))
         objects = {
             ("get", "node", "zimaboard-0"): node,
             ("get", "namespace", self.module.NAMESPACE): namespace,
             ("-n", "kube-system", "get", "daemonset", "kube-router-network-policy"): firewall,
             ("-n", "kube-system", "get", "pods", "-l",
              "app.kubernetes.io/name=kube-router-network-policy"): {"items": [firewall_pod]},
-            ("-n", self.module.NAMESPACE, "get", "networkpolicies"): {"items": [policy]},
+            ("-n", self.module.NAMESPACE, "get", "networkpolicies"): {"items": [self.module.EXPECTED_POLICY]},
             ("-n", self.module.NAMESPACE, "get", "pods"): {"items": list(pods.values())},
         }
         for name, pod in pods.items():

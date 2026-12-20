@@ -15,6 +15,8 @@ import socket
 import subprocess
 import tempfile
 
+GIT_SHA_RE = re.compile(r"[0-9a-f]{40}")
+
 ROOT = Path(__file__).resolve().parent.parent
 INVENTORY = ROOT / "scripts/config/tailscale-private-dns.json"
 TARGET = "homelab-ingress.tail67beb.ts.net"
@@ -81,7 +83,7 @@ def retirement_names(value):
 
 
 def verify_main(expected):
-    if not re.fullmatch(r"[0-9a-f]{40}", expected or ""):
+    if not GIT_SHA_RE.fullmatch(expected or ""):
         raise RuntimeError("Execution requires the full reviewed main commit")
     if run("git", "-C", str(ROOT), "status", "--porcelain=v1",
            "--untracked-files=all", "--ignore-submodules=none"):
@@ -451,7 +453,7 @@ def validate_retirement_evidence(evidence, value, expected_sha):
             "reviewed_main_sha", "resolver_ip", "owner_tailnet_dns_confirmed", "normal_client_dns_confirmed",
             "critical_paths_confirmed", "off_tailnet", "previous_ttl_seconds", "checked_names", "baseline_records"}:
         raise RuntimeError("Retirement evidence must contain the complete reviewed cutover fields")
-    if evidence["reviewed_main_sha"] != expected_sha or not re.fullmatch(r"[0-9a-f]{40}", expected_sha or ""):
+    if evidence["reviewed_main_sha"] != expected_sha or not GIT_SHA_RE.fullmatch(expected_sha or ""):
         raise RuntimeError("Retirement evidence must match the reviewed main SHA")
     try:
         resolver = ipaddress.ip_address(evidence["resolver_ip"])

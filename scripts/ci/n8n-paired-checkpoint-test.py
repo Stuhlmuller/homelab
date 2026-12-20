@@ -6,6 +6,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -15,8 +16,8 @@ ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts/ci/n8n-paired-checkpoint.sh"
 UUID = "1" * 8 + "-" + "1" * 4 + "-" + "1" * 4 + "-" + "1" * 4 + "-" + "1" * 12
 
-MOCK = r'''#!/usr/bin/env python3
-import base64, gzip, hashlib, io, json, os, sys, tarfile
+MOCK = f"#!{sys.executable} -S" + r'''
+import json, os, sys
 from pathlib import Path
 name = Path(sys.argv[0]).name
 args = sys.argv[1:]
@@ -113,6 +114,7 @@ elif name == "aws":
         version = "v-" + key.rsplit("/", 1)[-1]
         assert args[args.index("--version-id") + 1] == version
         body = (root / key.rsplit("/", 1)[-1]).read_bytes()
+        import base64, hashlib
         metadata = {"VersionId": version, "ChecksumSHA256":
             base64.b64encode(hashlib.sha256(body).digest()).decode(),
             "ContentLength": len(body), "ServerSideEncryption": "aws:kms"}
@@ -270,6 +272,7 @@ elif name == "kubectl":
         elif "pg_dump" in args:
             sys.stdout.buffer.write(b"PGDMPtest-fixture")
         elif "tar" in args or "sh" in args:
+            import io, tarfile
             output = io.BytesIO()
             with tarfile.open(fileobj=output, mode="w") as archive:
                 body = b'{"encryptionKey":"private-test-key"}'
@@ -279,11 +282,13 @@ elif name == "kubectl":
             data = output.getvalue()
             if "sh" in args:
                 assert args[-1] == "set -o pipefail; tar -C /source -cf - . | sha256sum"
+                import hashlib
                 print(hashlib.sha256(data).hexdigest() + "  -")
                 if mode == "pvc-source-error":
                     raise SystemExit(1)
             else:
                 assert args[-5:] == ["-C", "/source", "-czf", "-", "."]
+                import gzip
                 stream = gzip.compress(data + (b"changed" if mode == "pvc-changed" else b""))
                 sys.stdout.buffer.write(stream[:-1] if mode == "pvc-short" else stream)
                 if mode == "pvc-exec-error":
@@ -317,6 +322,7 @@ elif name == "docker":
 elif name == "sleep":
     pass
 elif name == "sha256sum":
+    import hashlib
     source = Path(args[0])
     print(hashlib.sha256(source.read_bytes()).hexdigest() + "  " + str(source))
     if mode == "checksum-partial-error" and source.name == "retrieved.dump":
