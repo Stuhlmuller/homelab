@@ -1,5 +1,19 @@
 # Agent Workflows
 
+Apply these five steps in order to every homelab task. For read-only
+requests, apply them to the analysis or proposal.
+
+1. **Question each requirement.** Ask the user if a requirement is unclear.
+   Define how to verify the outcome.
+2. **Delete unnecessary work.** Remove redundant code or steps, even outside
+   the original scope. Verify affected callers and recovery paths still work.
+3. **Simplify and optimize.** Reuse existing interfaces and keep one source
+   of truth for each decision.
+4. **Accelerate cycle time.** Measure where time goes and shorten the slow
+   parts without weakening validation.
+5. **Automate last.** Automate recurring work once the simpler process works
+   reliably. Verify repeat runs and rollback.
+
 Agents work in isolated Git worktrees, run focused checks, and follow signed PRs through protected merge. When a change rolls out, they verify the deployed revision and exercise the service. See the [agent workflows](openwiki/operations/agent-workflows.md).
 
 ## CI/CD Rules (applies to all agent workflows)
