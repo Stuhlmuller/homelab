@@ -1275,12 +1275,12 @@ approved_tailnet_kubernetes_workflow if {
 
 approved_tailnet_harbor_publishers if {
 	expected := {
-		"AgentBox Runtime Image": "30b51b96078771fd1a05dba93ed2f3b3a84d2d5fe42d342b690237467e0dc043",
-		"Deluge VPN Image": "02a7117d6f0f6c54b76f36b127b08dcd8ba9ce2b55df84031395c1e6e6b27983",
-		"Harbor Core Images": "fc4e995b9005d4e2fc926dbf83f2319771c5e82e4f652c87b00e570e3d77db36",
-		"NOFX Images": "1fcdbb7c12601cc6a034cd52a8e0ed42f573779d5fbcedb9816050b06bb974fe",
-		"OpenClaw Enterprise Images": "dd75157d4eb620644a3967a90e75a679b28ce42cc816faa19ccded9cff0abd3c",
-		"Publish Reviewed Helm Charts To Harbor": "f037bc4946bcfcd7fb33edacc32bb73c4aeb2f0446c8ebe55a0e4a442f1693c9",
+		"AgentBox Runtime Image": "760dbec374d0f564e8980a515a41949c2fca930e41a9e5b20931ad09f13b25a9",
+		"Deluge VPN Image": "3edd4fec2e6f79bb03bf236dda14d0a2e9ddaa07886499be32a7f626f6bba3f5",
+		"Harbor Core Images": "cf7c665e2e80d8e0be30e180506861e7abfee9428b974e55cdb8be89a88e41e6",
+		"NOFX Images": "2cf3f8ed977607954d1d62507ade3cc00c62e6056004499461de73c917aa1b20",
+		"OpenClaw Enterprise Images": "5f2ae3c356507d23f72a2b44e2cdb62fb38bcbb4fad8058f48fda9fef162529f",
+		"Publish Reviewed Helm Charts To Harbor": "5367acfc9ce344b42435c8eb4c1a2b100efac249d6f07bcfdf46dbe827a4c0d0",
 		"Verify Native Chainguard Harbor Imports": "222cb064b8ae6625c5e6858f5df97348100da254ef241b5c8469a44bb91574d2",
 	}
 	count({"on", "true", true} & object.keys(input)) == 1

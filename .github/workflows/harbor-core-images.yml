@@ -197,5 +197,6 @@ jobs:
           name: harbor-core-published-image-${{ github.sha }}
           path: ${{ runner.temp }}/harbor-core-published-image.gpg
           if-no-files-found: error
+          compression-level: 0  # The receipt is already encrypted.
           retention-days: 30
           include-hidden-files: false
