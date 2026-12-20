@@ -176,6 +176,10 @@ class PathHealth:
                 except subprocess.SubprocessError:
                     logging.warning("could not renew transit for VPN path %s", path)
 
+    def ready(self):
+        with self.lock:
+            return bool(self.fresh_paths())
+
     def snapshot(self):
         with self.lock:
             return self.fresh_paths(), self.transitions.copy()
@@ -301,14 +305,14 @@ class HealthHandler(BaseHTTPRequestHandler):
         super().__init__(*args)
 
     def do_GET(self):
-        healthy, transitions = self.health.snapshot()
         if self.path == "/metrics":
+            healthy, transitions = self.health.snapshot()
             self.send_response(200)
             self.send_header("Content-Type", "text/plain; version=0.0.4")
             self.end_headers()
             self.wfile.write(metrics(healthy, transitions).encode())
         elif self.path == "/":
-            self.send_response(200 if healthy else 503)
+            self.send_response(200 if self.health.ready() else 503)
             self.end_headers()
         else:
             self.send_error(404)
