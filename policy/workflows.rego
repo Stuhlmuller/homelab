@@ -1104,16 +1104,17 @@ if ! bash >"$private_log" 2>&1 <<'EOF'
 set -euo pipefail
 umask 077
 : "${HARBOR_MIRROR_BATCH:?Missing reviewed publication batch}"
+: "${HARBOR_MIRROR_INDEXES:?Missing reviewed catalog selection}"
 bash scripts/ci/harbor-publish.sh mirror --tailscale
 EOF
 then
-  if [[ -f "$public_status" ]] && sha256sum --check --status <<<'9507dd6b621a156fbc7efaac13b66b2d8304fa61c0db7f933415c03f09ab3a1b  scripts/ci/harbor-publish.sh' 2>/dev/null; then
+  if [[ -f "$public_status" ]] && sha256sum --check --status <<<'fde1a5400efc61c5e60d4daf000efb20c42617109ca119523ec8fe2b64e14c8d  scripts/ci/harbor-publish.sh' 2>/dev/null; then
     cat "$public_status"
   fi
   echo "::error::Harbor mirror failed; private transport and registry output withheld."
   exit 1
 fi
-echo "Full catalog batch verified from Harbor with matching digests and complete authenticated Harbor pulls; private output withheld."`
+echo "Selected batch verified from Harbor with matching digests and complete authenticated Harbor pulls; private output withheld."`
 
 private_live_tail(tail) if {
 	lines := [trim(line, " \t\r") | line := split(tail, "\n")[_]; trim(line, " \t\r") != ""]
@@ -1206,14 +1207,14 @@ workflow_env_value(key) := value if {
 # Allow only the reviewed full-catalog verification on main pushes and schedules.
 # Any changed workflow must be reviewed with its policy contract again.
 # Match the workflow's safe-failure diagnostic to this reviewed publisher source.
-# harbor-publish.sh SHA-256: 9507dd6b621a156fbc7efaac13b66b2d8304fa61c0db7f933415c03f09ab3a1b
+# harbor-publish.sh SHA-256: fde1a5400efc61c5e60d4daf000efb20c42617109ca119523ec8fe2b64e14c8d
 approved_tailnet_harbor_mirror if {
 	input.name == "Mirror Kubernetes Images To Harbor"
 
 	# Normalize YAML 1.1 event-key spelling without accepting mixed aliases.
 	count({"on", "true", true} & object.keys(input)) == 1
 	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
-	crypto.sha256(json.marshal(canonical)) == "5b8e5f5ce01e9ad5cb4aa387dd2864f5940bebbd4103c00ccc5ecf228818f3ff"
+	crypto.sha256(json.marshal(canonical)) == "bea76ca183261a5a293128d1f31fd237070ab019802737f242406f0a812bffb3"
 }
 
 tailnet_workflow_requested if {

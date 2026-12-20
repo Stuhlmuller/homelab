@@ -21,7 +21,41 @@ receipt_only_input() {
   esac
 }
 
-# Every unclassified path is an input. Inspect each main transition so a
+verification_input() {
+  case "$1" in
+    .github/workflows/harbor-mirror.yml|.checkov.yaml|.github/actions/setup-ci/*|policy/*|\
+    scripts/ci/harbor-*|scripts/ci/install-kubeconfig.sh|scripts/ci/offline-validation.sh|\
+    scripts/ci/xerj-mcp-wrapper.sh|scripts/ci/static-checks.sh|scripts/ci/offline-checks.sh|\
+    scripts/ci/nix-*|scripts/ci/tailscale-access-check.py|scripts/talos-harbor-mirrors.py|\
+    IaC/terragrunt-catalog/modules/aws-github-actions-apply-role/*|\
+    IaC/terragrunt-catalog/modules/aws-github-actions-role-policy/*|\
+    IaC/terragrunt-catalog/modules/aws-ssm-parameters/*|\
+    IaC/terragrunt-catalog/units/operator/github-actions-apply-role/*|\
+    IaC/terragrunt-catalog/units/operator/github-actions-role-policy/*|\
+    IaC/terragrunt-catalog/units/live/aws-ssm-parameters/*|\
+    scripts/config/harbor-*.json|flake.nix|flake.lock|nix/*|.config/nix/*)
+      return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+# The planner supplies the NUL-delimited diff from the checked event commit.
+# A mixed push can narrow only if the catalog is its sole verification input.
+if [[ "${1:-}" == --catalog-delta ]]; then
+  [[ $# -eq 1 ]] || exit 2
+  seen=false
+  while IFS= read -r -d '' path; do
+    if [[ "$path" == scripts/config/harbor-images.json ]]; then
+      seen=true
+    elif verification_input "$path"; then
+      exit 1
+    fi
+  done
+  "$seen"
+  exit
+fi
+
+# For writes every unclassified path is an input. Inspect each main transition so a
 # revert cannot conceal a change, deletion, rename, or mode change.
 equivalent_inputs() (
   local scope="$1" older="$2" newer="$3" comparison="$4" chain revision parent boundary extra diff entry path after_mode before_mode
@@ -49,6 +83,9 @@ equivalent_inputs() (
                 continue ;;
             esac ;;
         esac
+      fi
+      if [[ "$scope" == verify ]] && ! verification_input "$path"; then
+        continue
       fi
       if [[ "$comparison" == --same-release ]] && receipt_only_input "$scope" "$path"; then
         case "$before_mode:$after_mode:${entry: -1}" in
@@ -87,6 +124,7 @@ case "$scope" in
   deluge) workflow=deluge-vpn-image.yml; events=workflow_dispatch ;;
   enterprise) workflow=openclaw-enterprise-images.yml; events=workflow_dispatch ;;
   charts) workflow=harbor-helm-charts.yml; events=workflow_dispatch ;;
+  verify) workflow=harbor-mirror.yml; events='push schedule' ;;
   all|harbor|image-updater-canary|fleet|bazarr|mastodon|traefik|chainguard|renovate|n8n|dns|litellm|prometheus|immich|uptime-kuma|adguard|cilium|kagent|bazel-cache|home-assistant|homepage|affine|argocd|cleanuparr|maintainerr|sure) ;;
   *) exit 2 ;;
 esac
@@ -135,7 +173,14 @@ if [[ "$(git rev-parse --is-shallow-repository)" == true ]]; then
 fi
 if (( ${#fetch_options[@]} > 2 )) || ! git cat-file -e "$current_main^{commit}" 2>/dev/null; then
   git fetch "${fetch_options[@]}" "$repository" refs/heads/main
-  [[ "$(git rev-parse --verify 'FETCH_HEAD^{commit}')" == "$current_main" ]] || {
+  fetched="$(git rev-parse --verify 'FETCH_HEAD^{commit}')"
+  if [[ "$scope" == verify ]]; then
+    # An unrelated push can land during the fetch. Inspect every transition
+    # through the fetched tip, but never follow a rewritten branch.
+    git merge-base --is-ancestor "$current_main" "$fetched"
+    current_main="$fetched"
+  fi
+  [[ "$fetched" == "$current_main" ]] || {
     echo 'Canonical main changed while fetching publication history.' >&2
     exit 1
   }
