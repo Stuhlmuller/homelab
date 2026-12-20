@@ -8,6 +8,7 @@ resources:
   - readers/ai
   - readers/cert-manager
   - readers/fleet
+  - readers/harbor
   - readers/immich
   - readers/kagent
   - readers/langfuse
