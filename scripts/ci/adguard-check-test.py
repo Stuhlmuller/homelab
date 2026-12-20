@@ -101,8 +101,7 @@ class DirectCheck(unittest.TestCase):
                     patch.object(CHECK, 'read_password', return_value='fixture1' * 4), \
                     patch.object(CHECK, 'Admin'), patch.object(CHECK, 'verify_admin') as admin, \
                     patch.object(CHECK, 'validate_filter') as filtering, \
-                    patch.object(CHECK.DNS, 'selected_services', return_value={('traefik', 'traefik-private')}), \
-                    patch.object(CHECK.DNS, 'service', return_value={}), \
+                    patch.object(CHECK.DNS, 'approved_services', return_value={('traefik', 'traefik-private'): {}}), \
                     patch.object(CHECK.DNS, 'declared_names', return_value=['adguard.stinkyboi.com']), \
                     patch.object(CHECK.DNS, 'published_ip', return_value='100.99.0.2'), \
                     patch.object(CHECK, 'digest', return_value='digest'), \
@@ -129,8 +128,7 @@ class DirectCheck(unittest.TestCase):
                 patch.object(CHECK, 'read_password', return_value='fixture1' * 4), \
                 patch.object(CHECK, 'Admin'), patch.object(CHECK, 'verify_admin'), \
                 patch.object(CHECK, 'validate_filter'), \
-                patch.object(CHECK.DNS, 'selected_services', return_value={('traefik', 'traefik-private')}), \
-                patch.object(CHECK.DNS, 'service', return_value={}), \
+                patch.object(CHECK.DNS, 'approved_services', return_value={('traefik', 'traefik-private'): {}}), \
                 patch.object(CHECK.DNS, 'declared_names', return_value=['adguard.stinkyboi.com']), \
                 patch.object(CHECK.DNS, 'published_ip', return_value='100.99.0.3'), \
                 patch.object(CHECK, 'digest', return_value='digest'), \

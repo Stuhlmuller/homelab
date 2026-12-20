@@ -97,7 +97,8 @@ The committed null selection fails before contacting a cluster. The checker
 accepts a Linux amd64 worker only, binds the Talos address to its Kubernetes
 InternalIP, checks client/server versions, the exact extension inventory,
 CPU virtualization flags, `/dev/kvm` as a character device, and matching Talos
-and Kubernetes host kernels. It rejects cordoned, tainted, pressured and
+and Kubernetes host kernels. Concatenated Talos JSON is decoded in one pass
+without copying the unparsed response for each resource. It rejects cordoned, tainted, pressured and
 control-plane nodes. Every external command has a 30-second timeout; raw
 command output is withheld on failure. It never reads machine configuration,
 credentials, Pod logs, or files under an account's home directory.

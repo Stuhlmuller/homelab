@@ -36,10 +36,6 @@ def approved_services():
     return {(item["metadata"]["namespace"], item["metadata"]["name"]): item for item in items}
 
 
-def selected_services():
-    return set(approved_services())
-
-
 def published_ip(value):
     addresses = {entry["ip"] for entry in value.get("status", {}).get("loadBalancer", {}).get("ingress", [])
                  if entry.get("ip")}
