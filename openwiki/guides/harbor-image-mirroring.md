@@ -9,6 +9,14 @@ tags: [homelab, guides]
 
 <!-- markdownlint-configure-file { "MD013": false } -->
 
+The [isolated readers](../../clusters/homelab/apps/external-secrets/isolated-readers.yaml)
+copy one Docker configuration per project from `argocd` using the
+[External Secrets Kubernetes provider](https://external-secrets.io/latest/provider/kubernetes/).
+Each store lists destination namespaces. Its Role grants only `get` on
+the matching Secret. Keep the source reader in Argo CD Image Updater
+until all destination workloads are retired or moved. Verify both the
+ClusterSecretStore and its ExternalSecrets are Ready before rollout.
+
 Public mirroring uses the [production-only Tailscale HTTPS path](harbor-tailscale-production.md).
 Source publication does not authorize key installation or cluster changes.
 

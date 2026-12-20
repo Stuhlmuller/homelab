@@ -1218,7 +1218,28 @@ class PeerTests(unittest.TestCase):
             manifest = Path(directory) / "resources.yaml"
             manifest.write_text(rendered)
             resources = documents(manifest)
-        store, = [o["spec"]["provider"]["aws"] for o in resources if o["kind"] == "ClusterSecretStore"]
+        stores = {o["metadata"]["name"]: o["spec"] for o in resources if o["kind"] == "ClusterSecretStore"}
+        store = stores.pop("aws-ssm")["provider"]["aws"]
+        expected_readers = {
+            "dockerhub": {"agentbox-storage", "cordium-storage", "nix-builder", "openwiki", "storage", "traefik"},
+            "ghcr": {"home-assistant"},
+        }
+        for project, namespaces in expected_readers.items():
+            secret = f"harbor-proxy-{project}-pull"
+            name = "eso-" + secret
+            spec = stores.pop(name)
+            self.assertEqual(spec["conditions"], [{"namespaces": sorted(namespaces)}])
+            provider = spec["provider"]["kubernetes"]
+            self.assertEqual(provider["remoteNamespace"], "argocd")
+            self.assertEqual(provider["auth"], {"serviceAccount": {"namespace": "argocd", "name": name}})
+            role, = [o for o in resources if o["kind"] == "Role" and o["metadata"]["name"] == name]
+            self.assertEqual(role["rules"], [{"apiGroups": [""], "resources": ["secrets"],
+                                               "resourceNames": [secret], "verbs": ["get"]}])
+            copies = [o for o in resources if o["kind"] == "ExternalSecret"
+                      and o["spec"]["secretStoreRef"]["name"] == name]
+            self.assertEqual({o["metadata"]["namespace"] for o in copies}, namespaces)
+            self.assertTrue(all(o["spec"]["target"]["name"] == secret for o in copies))
+        self.assertFalse(stores)
         self.assertEqual((store["service"], store["region"]), ("ParameterStore", "us-west-2"))
         generator, = [obj for obj in documents(APPS / "harbor/core-bootstrap-pull.yaml")
                       if obj["kind"] == "ECRAuthorizationToken"]
