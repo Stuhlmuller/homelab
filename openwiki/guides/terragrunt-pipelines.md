@@ -166,6 +166,13 @@ the saved binaries before scanning. This checks paths, not backend key changes.
 
 ## Staging evidence and hold
 
+For IAM state maintenance require `terragrunt run -- plan -detailed-exitcode`
+to return 0 before and after the handoff. The initial resource-only comparison
+missed two output deletions from [#1872](https://github.com/Stuhlmuller/homelab/pull/1872).
+The [policy outputs](../../IaC/terragrunt-catalog/modules/aws-github-actions-role-policy/outputs.tf)
+preserve both stored ARNs. Keep them until the policy unit can reconcile
+their removal independently. Never apply an output cleanup during role migration.
+
 The candidates wait for proxy readiness, check the endpoint and scoped tag,
 then exercise an empty JSON patch. Plan must succeed in server dry run and
 receive the specific admission denial otherwise. Apply requires administrative
