@@ -831,11 +831,15 @@ including major releases. Image Updater writes an immutable digest to
 requires a digest from the exact Harbor repository before Kubernetes accepts
 the Deployment. Git carries the channel and the independent Python init pin.
 
-1. Hold AdGuard auto-sync before the enrollment merge. Confirm direct LAN
+The stack inherits automatic reconciliation. Admission rejects an unresolved
+channel, so install the policy and its binding before restoring the writer.
+For a fresh enrollment or controlled recovery, follow these steps.
+
+1. Hold AdGuard auto-sync before registration. Confirm direct LAN
    recovery access and an independent DNS path for the window. Both
    Tailscale DNS Services share this one writer. Save the working image
    digest and current DNS policy in private rollback evidence.
-2. After merging with sync held, confirm the shared Docker Hub proxy readers
+2. With sync held, confirm the shared Docker Hub proxy readers
    are Ready in `argocd` and `automation`. Verify the Harbor digest with both
    readers and prove a cold amd64 pull with the workload identity. Confirm the
    channel points to the intended stable vendor release. Check release notes for configuration,
@@ -851,12 +855,13 @@ the Deployment. Git carries the channel and the independent Python init pin.
    Confirm the existing Pod still appears in the Application's image
    summary. Wait for Image Updater to write the approved digest, then
    confirm the normal Argo render preserves the Python init image, config,
-   services and claim. The enrollment registers AdGuard with auto-sync disabled.
-   Re-enable it in a reviewed change after those checks pass.
+   services and claim. Keep sync held while applying only the Deployment.
+   Confirm the old writer has stopped before the replacement mounts the claim.
 4. Verify that the Ready DNS container uses the approved digest or its
    verified platform manifest. Run the [AdGuard DNS acceptance procedure](feature-validation/adguard-tailnet-dns-validation.md)
    for both Service addresses and confirm that refresh and registration
-   retain the override. For a later major that requires review or migration,
+   retain the override. Restore automatic sync through the reviewed registration
+   once DNS acceptance passes. For a major that requires review or migration,
    hold the workload before releasing the candidate to live service.
 
 If the workload is absent and the Application has no override after a fresh

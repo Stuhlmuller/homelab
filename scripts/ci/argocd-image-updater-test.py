@@ -670,7 +670,7 @@ def adguard_enrollment_case(scratch, inputs):
     source, = manifest["spec"]["sources"]
     assert source["path"] == "clusters/homelab/apps/adguard"
     assert source["kustomize"] == {"namespace": manifest["spec"]["destination"]["namespace"]} == {"namespace": "automation"}
-    assert manifest["spec"]["syncPolicy"]["automated"]["enabled"] is False
+    assert manifest["spec"]["syncPolicy"]["automated"]["enabled"] is True
     repo = "harbor.stinkyboi.com/proxy-dockerhub/adguard/adguardhome"
     updater, error = evaluate(scratch, inputs, [
         "metadata.annotations", "metadata.labels", "spec.destination.name", "spec.sources[0].kustomize.images",
@@ -686,7 +686,7 @@ def adguard_enrollment_case(scratch, inputs):
                                      "pullSecret": dockerhub_reader_reference(updater["metadata"]["namespace"])},
         }]}],
     }
-    print("AdGuard: actual Terragrunt render holds auto-sync and maps only the runtime image")
+    print("AdGuard: actual Terragrunt render enables auto-sync and maps only the runtime image")
     return updater
 
 
