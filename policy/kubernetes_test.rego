@@ -670,7 +670,7 @@ test_dockerhub_kubelet_reader_is_bound_to_one_secret if {
 	allowed := deny with input as reader
 	count(allowed) == 0
 	every change in [
-		{"metadata": {"namespace": "ai"}},
+		{"metadata": {"namespace": "nofx"}},
 		{"metadata": {"name": "other"}},
 		{"spec": {"secretStoreRef": {"name": "other"}}},
 		{"spec": {"dataFrom": [{"extract": {"key": key}}]}},
@@ -708,7 +708,7 @@ test_renovate_ghcr_reader_is_bound_to_one_secret if {
 	allowed := deny with input as reader
 	count(allowed) == 0
 	every change in [
-		{"metadata": {"namespace": "ai"}},
+		{"metadata": {"namespace": "nofx"}},
 		{"metadata": {"name": "renovate"}},
 		{"spec": {"secretStoreRef": {"name": "other"}}},
 		{"spec": {"secretStoreRef": {"kind": "SecretStore"}}},
@@ -778,7 +778,7 @@ test_tailscale_dockerhub_reader_is_bound_to_one_secret if {
 	allowed := deny with input as reader
 	count(allowed) == 0
 	every change in [
-		{"metadata": {"namespace": "ai"}},
+		{"metadata": {"namespace": "nofx"}},
 		{"metadata": {"namespace": "cert-manager"}},
 		{"metadata": {"name": "other"}},
 		{"spec": {"secretStoreRef": {"name": "other"}}},
@@ -823,7 +823,7 @@ test_public_tunnel_dockerhub_reader_is_bound_to_one_secret if {
 	allowed := deny with input as reader
 	count(allowed) == 0
 	every change in [
-		{"metadata": {"namespace": "ai"}},
+		{"metadata": {"namespace": "nofx"}},
 		{"metadata": {"namespace": "cert-manager"}},
 		{"metadata": {"name": "other"}},
 		{"spec": {"secretStoreRef": {"name": "other"}}},
