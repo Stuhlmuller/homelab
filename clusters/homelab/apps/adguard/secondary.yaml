@@ -4,7 +4,7 @@ metadata:
   name: adguard-dns-secondary
   namespace: automation
   labels:
-    tailscale.com/proxy-class: adguard-dns
+    tailscale.com/proxy-class: adguard-dns-secondary
   annotations:
     tailscale.com/hostname: homelab-adguard-secondary
     tailscale.com/tags: tag:homelab-ingress
