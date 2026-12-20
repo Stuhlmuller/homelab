@@ -17,7 +17,7 @@ sources:
   - id: openwiki-source-3b8a5a1dece086403bc8ab75
     resource: repo://.github/workflows/nofx-images.yml
   - id: openwiki-source-66763af1d94960a2aaf14e95
-    resource: repo://.github/workflows/openclaw-config.yml
+    resource: repo://.github/workflows/validate.yml
   - id: openwiki-source-db6cf97d787f19eab7b1a68b
     resource: repo://.github/workflows/openclaw-enterprise-images.yml
   - id: openwiki-source-664c834cf8c51093d63fbef4

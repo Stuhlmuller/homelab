@@ -14,6 +14,9 @@ trap 'rm -f "$changed_paths"' EXIT
 # Include both ends of renames so moving an input out of scope also runs its check.
 git diff --name-only --no-renames -z "$base_sha" HEAD >"$changed_paths"
 
+native=false
+discord=false
+operator=false
 image_policy=false
 network_policy=false
 harbor_core=false
@@ -34,7 +37,21 @@ while IFS= read -r -d '' path; do
       harbor_core=true
       ;;
   esac
+  case "$path" in
+    .github/workflows/validate.yml|scripts/ci/validate-runtime-scope.sh|clusters/homelab/apps/openclaw/values.yaml|scripts/ci/openclaw-config-check.py|scripts/ci/openclaw-batch-native-check.py|.github/actions/setup-ci/*) native=true ;;
+  esac
+  case "$path" in
+    .github/workflows/validate.yml|scripts/ci/validate-runtime-scope.sh|scripts/openclaw-discord-offline-cache.py|scripts/ci/openclaw-discord-offline-cache-test.py|scripts/config/openclaw-enterprise.json|clusters/homelab/apps/openclaw/values.yaml) discord=true ;;
+  esac
+  case "$path" in
+    .github/workflows/validate.yml|scripts/ci/validate-runtime-scope.sh|builds/openclaw-enterprise/*|projects/openclaw-enterprise/openclaw-enterprise.py|scripts/ci/openclaw-enterprise-operator-image-test.py|clusters/homelab/apps/openclaw-enterprise/installation.yaml|clusters/homelab/apps/openclaw-enterprise/values.yaml|.github/actions/setup-ci/*) operator=true ;;
+  esac
 done <"$changed_paths"
 
-printf 'image-policy=%s\nnetwork-policy=%s\nharbor-core=%s\n' \
-  "$image_policy" "$network_policy" "$harbor_core" >>"$GITHUB_OUTPUT"
+{
+  printf 'image-policy=%s\nnetwork-policy=%s\nharbor-core=%s\n' \
+    "$image_policy" "$network_policy" "$harbor_core"
+  printf 'openclaw-native=%s\n' "$native"
+  printf 'openclaw-discord=%s\n' "$discord"
+  printf 'openclaw-operator=%s\n' "$operator"
+} >>"$GITHUB_OUTPUT"
