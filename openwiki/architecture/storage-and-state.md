@@ -640,8 +640,8 @@ bytes, inodes, depletion rate and recent node I/O pressure in the
 [EPHEMERAL monitoring runbook](../guides/talos-ephemeral-monitoring.md).
 Device latency, error and wear telemetry remains a separate acceptance item.
 
-Media-library paths are separate from app state. Deluge keeps active config
-on its local volume. Radarr and Sonarr write active config to their QNAP
+Media-library paths are separate from app state. Deluge is paused. Its local volume
+remains authoritative. Radarr and Sonarr write active config to their QNAP
 claims and use separate NFS claims for nightly archives. Their media paths
 use static PV/PVC pairs against the QNAP `/media` export for downloads,
 movies, and TV library data. Read-only
@@ -1188,12 +1188,17 @@ The first rollout is registered as stateful but should
 stay in the stateful workload gate until PVC smoke testing and backup/restore
 expectations are recorded in `openwiki/guides/storage-nfs.md`.
 
-Deluge's active 5 Gi config volume is a retained static `hostPath` PV at
+The Deluge Deployment is scaled to zero. The backup and restore-verification
+CronJobs are suspended. Preserve the source, archives and media. A successful
+startup alone cannot validate transfer data. Keep the writer paused until
+the transfer checks and recovery pass.
+
+Deluge's authoritative 5 Gi config volume is a retained static `hostPath` PV at
 `/var/lib/deluge`, pinned to `zimaboard-0`. The initial guarded cold copy took
 4 minutes 6 seconds for roughly 5.2 MB, demonstrating the QNAP stall on the old
-startup path. The steady-state pod mounts only local config and shared
-downloads; the old `deluge-config` claim receives verified nightly archives
-with 14-day retention. This removes catalog, fast-resume, authentication, and
+startup path. The previous Pod mounted local config and shared
+downloads. The `deluge-config` claim holds archives from the nightly Job
+with a 14-day retention policy. This removes catalog, fast-resume, authentication, and
 health-command reads from the QNAP path after read-only inspection on
 2026-07-30 found the VPN healthy while the previous pod reported failed daemon
 RPC health for roughly 17 hours. Its clean replacement loaded all 17 torrents
@@ -1210,10 +1215,9 @@ retained 5 GiB `deluge-config-nfs41` claim reserves the `qnap-nfs41-retain`
 class without a workload consumer. A separate retained 1 GiB
 `deluge-restore-scratch-nfs41` claim is reserved for an operator-run isolated
 restore. The existing restore helper's opt-in `--require-nfs41` checks the
-scratch mount contract; the daily NFSv3 restore does not pass the flag and
-remains unchanged. The Deployment and daily backup still use
-`deluge-config-local` as their source. At 03:50 Pacific,
-`deluge-config-restore-verification` restores the
+scratch mount contract. The suspended NFSv3 restore omits the flag.
+The Deployment and backup templates still reference `deluge-config-local`.
+When enabled, the 03:50 Pacific verification Job restores the
 current archive into the separate `deluge-restore-scratch` QNAP claim. It starts
 the pinned Deluge image with the QNAP launcher and checks the expected torrent
 count via authenticated RPC, then checks HTTP readiness and reports elapsed
@@ -1450,38 +1454,27 @@ the public key independently for historical signature verification. See
 
 ## Renovate cache
 
-Renovate's declared active cache is the retained `renovate-cache-local` claim
-in `automation`, explicitly bound to the platform-owned static PV on `acer` at
-`/var/lib/renovate-cache`. Datasource, private-package, repository, and tool caches
-persist; working files stay ephemeral. The old `renovate-cache` NFS claim remains
-declared for rollback. Cache contents include private metadata, so restrict
-access to the volume and logs. Both claims and the local PV resist Argo pruning.
-The cache is rebuildable and unbacked, with no local node failover. Its advertised
-20 GiB neither reserves space nor enforces a quota on Talos `EPHEMERAL`; never
-run a capacity-fill drill there. Before GitHub token exchange, the existing
-write probe fails a full or unwritable claim. Increasing either PVC's request
-does not restore backing capacity; the NFS provisioner also cannot resize claims.
-If the active filesystem fills, suspend and drain through reviewed GitOps,
-restore capacity through a declared path, then resume.
+The [hourly Renovate Job](../../clusters/homelab/apps/renovate/cronjob.yaml)
+uses the retained [renovate-cache-nfs41 claim](../../clusters/homelab/apps/renovate/nfs41-cache-pvc.yaml)
+in `automation`. It mounts a separate directory on the QNAP `/homelab`
+export with NFSv4.1. The runner uses UID 12021 without a root initializer.
+The cache is rebuildable and contains private metadata. Restrict access
+to the cache and its logs. Keep credentials outside the cache.
 
-The bounded initializer changes only mount-root ownership/mode to UID 12021 and
-`0700`, accepting populated caches without traversal or deletion. Only it runs
-as root with `CHOWN`/`FOWNER`; it mounts no App Secret or API token. The main
-process remains non-root. Both containers share Pod networking. Platform storage
-and Renovate reconcile independently, so verify both Applications and exact
-binding before accepting scheduled runs. `Forbid` remains on the same CronJob;
-existing Jobs retain their original claim. Rollback suspends/drains, restores
-the old claim/placement, and removes the local-only initializer before NFS use.
-Memory requests fitting on `acer` do not reserve the unchanged 4 GiB limit;
-observe node pressure during the first local runs.
+The CronJob forbids overlap and the writer takes an exclusive lock.
+The `homelab.stuhlmuller.dev/renovate-capacity=verified` label limits
+placement to qualified nodes. Only `acer` qualified in the December 20
+check. Repeat the [portable cache procedure](../guides/renovate.md#portable-qnap-cache)
+before admitting another node. Include cold and warm runs, cross-node
+lock recovery, the full memory reservation and one incoming eviction.
 
-The unused [portable cache claim](../../clusters/homelab/apps/renovate/nfs41-cache-pvc.yaml)
-uses the existing retained QNAP NFSv4.1 class and an isolated subdirectory on
-`/homelab`. Its 20 GiB request is advisory. Qualification needs the actual
-guest-mapped permissions, remote locking and cross-node cache recovery, plus
-a successful cold and warm run before accepting the shared export as the
-runtime cache. The local runner and retained fallback stay in place during
-claim staging. See the [portable cache procedure](../guides/renovate.md#portable-qnap-cache).
+Keep the older NFSv3 `renovate-cache` and local `renovate-cache-local`
+claims for rollback. The latter binds to the static PV at
+`/var/lib/renovate-cache` on `acer`. Suspend the schedule and drain
+existing Jobs before restoring the previous claim, initializer and placement.
+Check binding and permissions before resuming. A 20 GiB claim reserves
+no capacity on either shared filesystem. Never run a capacity-fill drill
+on the shared NAS export or Talos `EPHEMERAL`.
 
 No verified QNAP `/homelab` capacity-restoration operation is declared. The
 staged static PV and separate PVC target a dedicated 20 GiB QTS thick volume

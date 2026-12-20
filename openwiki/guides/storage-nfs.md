@@ -339,15 +339,42 @@ workload at a time and record the evidence against the reviewed revision.
 
 ## Static And Local Volume Exceptions
 
-The default `nfs-default` StorageClass remains the path for application config,
-most PostgreSQL data, dashboards, metrics, and other app-owned state. The
-exceptions are:
+Use `qnap-nfs41-retain` for qualified migrations. Existing NFSv3 claims
+keep their original mounts until their individual cutover. Changing a
+StorageClass does not migrate bound volumes.
 
-- Renovate's active `renovate-cache-local` static claim on `acer` at
-  `/var/lib/renovate-cache`. This retained, rebuildable cache uses Talos
-  `EPHEMERAL`; its advertised 20 GiB is not a quota or reservation. Keep the
-  original NFS claim for rollback and never run a capacity-fill drill on the
-  local filesystem. See [Renovate runbook](renovate.md).
+### Local writers and retest conditions
+
+Keep only the listed application state local while the corresponding test
+is outstanding. The application owner runs the linked recovery procedure
+before switching the writer. Keep the original claim and all backups.
+A backup on the same NAS does not protect against loss of the NAS.
+
+| Workload and retained state | Current node | Evidence needed before moving the writer |
+| --- | --- | --- |
+| [Home Assistant](../architecture/storage-and-state.md#home-assistant-state) `/config` | `zimaboard-0` | Recorder uses SQLite WAL. Recover the stopped archive with its history and qualify a supported recorder layout that preserves those records. |
+| [Seerr](../runbooks/seerr.md#state-and-recovery) `/app/config` | `zimaboard-0` | Restore paired settings and SQLite data on scratch. Check the running journal mode, application recovery after interruption and exclusion of a stale writer. |
+| [Uptime Kuma](../architecture/storage-and-state.md#uptime-kuma-state) SQLite and config | `acer` | Verify a restored bundle with monitor history and the actual journal files. Prove recovery and single-writer handoff across nodes. |
+| [Media PostgreSQL](#media-postgresql-restore-isolation) data | `acer` | The restore verifier targets scratch. Require durable writes, WAL recovery and old-writer exclusion on a distinct production target. |
+| [Immich PostgreSQL](../architecture/storage-and-state.md#immich) data | `acer` | Verify the dump with the deployed extensions, catalog and media references. Check durability and fence the original writer. Leave the media library on QNAP. |
+| [Mastodon PostgreSQL](../../clusters/homelab/apps/mastodon/storage.yaml) data | `zimaboard-1` | Verify the backup on an isolated retained database target, then prove durable writes, WAL recovery and fencing. Redis targets cannot serve this purpose. |
+| [Mastodon Redis](#redis-verification-and-local-storage-exception) queue data | `zimaboard-1` | The writer has no remote lease. Replay the complete archive and verify that a disconnected writer cannot resume after handoff. Keep clients paused. |
+| [Prometheus](#prometheus-local-storage-exception) TSDB | `acer` | Keep the supported local TSDB. Reassess only with a supported storage layout and a verified recovery procedure. |
+
+Inventory both Pod volumes and unsuspended CronJob templates before
+classifying claims as unused. Bazarr, Cleanuparr and Maintainerr backups
+read their local config claims even while the applications are paused.
+Retained rollback volumes and staged targets are separate from running
+writers. Never release a claim based only on absence of a running Pod.
+
+### Cache and media claims
+
+- Renovate runs on the retained [NFSv4.1 cache](renovate.md#portable-qnap-cache)
+  with a nonblocking exclusive lock. The `renovate-cache-local` claim on
+  `acer` and the previous `renovate-cache` NFSv3 claim remain for rollback.
+  The local 20 GiB request is advisory. Never run a fill test on Talos
+  `EPHEMERAL`. A portable cache does not qualify a node for the runner.
+  Check its full batch reservation and one incoming eviction first.
 - Renovate's proposed `renovate-cache-dedicated` static claim on a separate
   20 GiB QTS thick volume and `/renovate-cache` NFS export. The PV, PVC, and
   read-only claim probe remain outside their live Kustomizations. The owner
@@ -370,14 +397,15 @@ exceptions are:
   stop the daily verifier while retaining both target claims and the last
   receipt.
 - `deluge-config-local`, a retained static `hostPath` PV on `zimaboard-0`
-  for active Deluge configuration. Deluge writes archives to its NFS claim.
+  for the paused Deluge writer. Keep it authoritative until transfer
+  verification and recovery pass. Preserve its NFS archives.
 - `deluge-config-nfs41` is a retained 5 GiB `ReadWriteOnce` target with no
   workload consumer. `deluge-restore-scratch-nfs41` is a separate retained
   1 GiB claim reserved for an operator-run isolated NFSv4.1 restore rehearsal.
   The existing restore helper's `--require-nfs41` flag checks `/scratch` is
   exactly one writable hard NFSv4.1 mount with `local_lock=none`. The
-  scheduled verifier continues to use its original NFSv3 scratch claim. The
-  active configuration remains local. The existing `deluge-config` archive
+  suspended verifier still references its original NFSv3 scratch claim. The
+  authoritative configuration remains local. The existing `deluge-config` archive
   claim and `deluge-config-qnap` target remain on `nfs-default` (NFSv3). Keep
   all source and target claims when revisiting #2287.
 - `radarr-config-local` and `sonarr-config-local` are retained static
@@ -385,7 +413,7 @@ exceptions are:
   The active Radarr and Sonarr configuration uses QNAP. See
   [Radarr and Sonarr configuration recovery](#radarr-and-sonarr-configuration-recovery).
 - Bazarr config uses a retained local PV on `zimaboard-0` with a separate NFS
-  backup claim; SQLite remains on local storage.
+  backup claim. SQLite remains on local storage.
 - Deluge, Radarr, Sonarr, and Bazarr media-library static PV/PVC pairs that mount the
   QNAP `/media` export directly.
 
@@ -956,7 +984,7 @@ coverage and identifies retained recovery data for retired workloads.
 | Prometheus | TSDB blocks, WAL and head data | Retained local XFS on `acer` with the original NFS claim offline. [Upstream excludes NFS for TSDB storage](https://prometheus.io/docs/prometheus/latest/storage/#operational-aspects) | Independently stored native snapshot with head data or a complete fenced copy | During approved downtime, use the [offline recovery procedure](application-recovery.md#prometheus-tsdb-chunks). Verify isolated replay, historical and recent samples, then scrapes and rules after restart | Preserve all existing metrics, the original PVC, and the verified checkpoint through migration and rollback |
 | grafana | dashboards, config | `nfs-default` | NFS backup plus repo-owned dashboard and alerting config in `clusters/homelab/apps/grafana` | Restore PVC and re-sync Grafana desired state | Preserve PVC |
 | affine | PostgreSQL/pgvector database, uploaded blobs, instance config; ephemeral Redis cache/jobs | `nfs-default` for durable state; node-local `emptyDir` for Redis; former Redis AOF claim retained but unmounted | Coordinated NFS backup plus `pg_dump` before upgrades; Redis is excluded | Restore PostgreSQL and blob/config claims from one recovery point; Redis rebuilds empty and queued work may be lost | Preserve durable claims and the ECDSA signing key; preserve the inactive former Redis AOF claim during the tuning rollback window |
-| deluge | active config on `deluge-config-local`, retained NFS config/archive claim, shared downloads on `media-downloads` backed by `/media` | static local config PV plus retained `nfs-default` and static `/media` PV | Nightly verified config archive to NFS with 14-day retention plus `/media/downloads` backup | Stop Deluge, restore one validated config archive into the local claim through a reviewed Job, then verify `/media/downloads` before app sync | Preserve the local PV, retained NFS claim, and `/media/downloads` |
+| deluge (paused) | authoritative config on `deluge-config-local`, retained NFS config/archive claim, shared downloads on `media-downloads` backed by `/media` | static local config PV plus retained `nfs-default` and static `/media` PV | Backup and restore schedules suspended. Preserve existing archives and verify transfer integrity before resuming. | Stop Deluge, restore one validated config archive into the local claim through a reviewed Job, then verify `/media/downloads` before app sync | Preserve the local PV, retained NFS claim, and `/media/downloads` |
 | dispatcharr | file-backed runtime data plus dedicated `dispatcharr-postgres` database | `nfs-default` | NFS backup for data PVC and `dispatcharr-postgres` PVC plus PostgreSQL logical dump | Restore data PVC and `dispatcharr-postgres` PVC or logical dump before app sync | Preserve PVCs and database unless intentionally resetting IPTV state |
 | media-postgres | Sonarr, Radarr, and Prowlarr PostgreSQL databases | static `media-postgres-local` on `acer`; retained `nfs-default` backup claim | Nightly role globals without password hashes, six custom-format dumps, and checksums on retained NFS; 14-day retention; nominal 24-hour RPO, but actual RPO is the newest verified set; Grafana warns after 30 hours without a verified success | Fence the writer with the repository recovery overlay, restore globals plus all six matching dumps, then restart the media apps | Preserve both claims; the NFS physical copy is stale after local writes begin |
 | immich | Immich Valkey job queue | Retained 1Gi RWO claim `immich-valkey-data-nfs41` on `qnap-nfs41-retain`; currently unmounted | Manual private versioned S3 RDB capture and exact-version restore; a daily retained-NFS RDB smoke-backup component is staged but disconnected and suspended. No automatic offsite producer or measured recurring RPO | Verify isolated restore, seed the retained claim, then separately prove NFS-backed Valkey recovery before mounting it in the workload | Keep the original in-memory queue, S3 version, backup claim and unused data claim until the separate cutover succeeds |
