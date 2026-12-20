@@ -81,6 +81,12 @@ test('keeps Nix updates reviewed and preserves image ownership', () => {
       },
       {
         matchDatasources: ['docker'],
+        matchPackageNames: ['harbor.stinkyboi.com/proxy-ghcr/n8n-io/n8n'],
+        matchFileNames: ['clusters/homelab/apps/n8n/values.yaml'],
+        enabled: false,
+      },
+      {
+        matchDatasources: ['docker'],
         matchPackageNames: ['harbor.stinkyboi.com/proxy-dockerhub/cloudflare/cloudflared'],
         matchFileNames: ['clusters/homelab/apps/public-tunnel/values.yaml'],
         enabled: false,

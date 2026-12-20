@@ -1102,6 +1102,20 @@ checksum-bound manifest. A failed run reports a fixed phase label while
 keeping command output private. A successful live receipt binds both exact
 object versions and records the isolated restore.
 
+The [n8n registration](../../IaC/homelab/us-west-2/apps/n8n/stack.hcl)
+delegates the n8n application image to [Argo CD Image Updater](../guides/argocd-image-updater.md#enroll-a-workload).
+It resolves the Harbor GHCR proxy's `stable` tag and writes the digest to the
+Helm source in Argo CD.
+
+Hold automated sync before the first handoff. Verify a restore-tested paired
+checkpoint and the candidate's database migration compatibility before
+activation. Check that the updater writes a digest for the n8n application
+container before releasing the sync hold. After sync, confirm the running
+image matches the approved digest, n8n is ready, and an existing callback
+workflow succeeds. For rollback, pause the updater before restoring the prior
+image. Restore the paired database and PVC checkpoint if the update migrated
+state incompatibly.
+
 `media-postgres` uses 30-minute startup and runtime liveness windows plus a
 120-second termination grace period. Its readiness and liveness probes execute
 `SELECT 1` instead of treating socket acceptance as usable database service.
