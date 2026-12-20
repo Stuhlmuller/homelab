@@ -226,7 +226,7 @@ Deployment. Keep the namespace's existing Harbor-only Pod binding.
    dry runs reject the bare channel and accept the working digest. Restore
    the image-policy sync settings. Apply only the signed OpenWiki unit.
    Until the updater writes its override, the viewer uses the digest pinned
-   in Git. A bare tag must always fail admission.
+   in the Git overlay. A bare tag must always fail admission.
 3. Check the updater's proxy lookup and the Application override. Verify
    the rendered image before releasing the viewer. Require a Ready rollout,
    a matching platform image and successful reads of `/` and `/graph.json`
