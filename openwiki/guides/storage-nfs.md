@@ -152,6 +152,80 @@ On failure, keep the target offline and retained. Fence the target before
 returning to the original and reconcile any newer writes first. Never
 delete source directories, snapshots or backups during rollback.
 
+### Cross-node rehearsal on the dedicated export
+
+Run this locally on the trusted operator host after the export check
+passes. The [renderer](../../scripts/qnap-sync-canary.py) only emits JSON.
+It reuses the existing tokenless canary Pods, deny policy and probe code.
+It does not contact the cluster or NAS. Test `zimaboard-0` with
+`zimaboard-1`, then `zimaboard-2` with `acer`, one pair at a time.
+Use a new run ID for every attempt. Keep the rendered objects and UIDs
+private for cleanup.
+
+```bash
+set -euo pipefail
+umask 077
+python3 -I scripts/qnap-sync-export.py
+run=$(python3 -I -c 'import secrets; print(secrets.token_hex(8))')
+name=qnap-sync-test-$run
+writer=zimaboard-0
+reader=zimaboard-1
+dir=$(mktemp -d)
+python3 -I scripts/qnap-sync-canary.py "$run" "$writer" "$reader" > "$dir/probe.json"
+kubectl create --dry-run=server -f "$dir/probe.json" -o name
+```
+
+Confirm no matching PV, PVC, Pod or directory exists. On the NAS create
+only the new `$name` directory under the verified share with mode 0700.
+Grant numeric UID 65534 access to that directory alone with
+`setfacl -m u:65534:rwx`. Check the effective ACL and empty directory.
+Stop on any mismatch. Check that the storage namespace still denies both
+directions for this canary and the live probe ConfigMap matches Git.
+
+```bash
+kubectl create -f "$dir/probe.json" -o json > "$dir/created.json"
+kubectl -n storage wait --for=condition=Ready --timeout=90s \
+  "pod/$name-writer" "pod/$name-reader"
+for role in writer reader; do
+  pod=$name-$role
+  node=$(kubectl -n storage get pod "$pod" -o jsonpath='{.spec.nodeName}')
+  if [ "$role" = writer ]; then test "$node" = "$writer"; else test "$node" = "$reader"; fi
+  ip=$(kubectl get node "$node" -o jsonpath='{.status.addresses[?(@.type=="InternalIP")].address}')
+  kubectl -n storage exec "$pod" -- python3 -I -c '
+import sys
+from pathlib import Path
+m, = [line.split() for line in Path("/proc/mounts").read_text().splitlines()
+      if line.split()[1] == "/probe"]
+if (m[:3] != ["10.1.0.2:/homelab-sync/" + sys.argv[1], "/probe", "nfs4"]
+        or not {"rw", "hard", "vers=4.1", "local_lock=none"} <= set(m[3].split(","))
+        or list(Path("/probe").iterdir())):
+    raise SystemExit("Unexpected mount or nonempty scratch directory")
+' "$name"
+  python3 -I scripts/qnap-sync-export.py --client "$ip"
+done
+```
+
+Check both bound volume UIDs and the exact source. Start away from a UTC
+hour boundary because the existing probe uses an hourly filename. The Pods
+wait for nine minutes and never start a probe automatically.
+
+```bash
+kubectl -n storage exec "$name-writer" -- python3 /opt/canary/probe.py \
+  write --expected-nfs-version 4.1 &
+pid=$!
+kubectl -n storage exec "$name-reader" -- python3 /opt/canary/probe.py \
+  read "$writer" --expected-nfs-version 4.1
+wait "$pid"
+```
+
+Require successful exit from both commands, the cross-node payload check
+and the lock and rollback recovery message. The probe interrupts a process
+inside the test Pod. It does not interrupt a node or production writer.
+On failure keep the directory and evidence for diagnosis. After both
+processes exit, verify the recorded Pod UIDs and remove only those two
+test Pods with UID preconditions. Keep the prebound PV, claim and scratch
+path for review. Repeat with a fresh ID for the second pair.
+
 ## GitOps Desired State
 
 `IaC/homelab/us-west-2/apps/platform-storage/stack.hcl` registers the parent
