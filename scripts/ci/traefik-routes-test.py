@@ -418,6 +418,9 @@ class RouteTests(unittest.TestCase):
             {"from": [{"source": {"principals": [
                 "cluster.local/ns/automation/sa/renovate"]}}],
              "to": [{"operation": {"ports": ["9443"]}}]},
+            {"from": [{"source": {"principals": [
+                "cluster.local/ns/harbor/sa/harbor-image-signer"]}}],
+             "to": [{"operation": {"ports": ["9443"]}}]},
             {"to": [{"operation": {"ports": ["9000"]}}]},
         ])
 
@@ -433,7 +436,8 @@ class RouteTests(unittest.TestCase):
         }
         connector = "cluster.local/ns/octelium-client/sa/octelium-client"
         renovate = "cluster.local/ns/automation/sa/renovate"
-        self.assertEqual(authenticated, {(renovate, "9443")})
+        signer = "cluster.local/ns/harbor/sa/harbor-image-signer"
+        self.assertEqual(authenticated, {(renovate, "9443"), (signer, "9443")})
         for identity, port in (
             ("cluster.local/ns/octelium-client/sa/default", "8443"),
             ("cluster.local/ns/default/sa/octelium-client", "8443"),
@@ -441,6 +445,9 @@ class RouteTests(unittest.TestCase):
             ("cluster.local/ns/automation/sa/default", "9443"),
             ("cluster.local/ns/default/sa/renovate", "9443"),
             (renovate, "8000"), (renovate, "8080"), (renovate, "8443"),
+            (signer, "8000"), (signer, "8080"), (signer, "8443"),
+            ("cluster.local/ns/harbor/sa/harbor", "9443"),
+            ("cluster.local/ns/automation/sa/harbor-image-signer", "9443"),
         ):
             self.assertNotIn((identity, port), authenticated)
         network = read_yaml("clusters/homelab/apps/traefik/networkpolicy.yaml")["spec"]

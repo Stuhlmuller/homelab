@@ -9,8 +9,7 @@ spec:
       app.kubernetes.io/name: traefik
   action: ALLOW
   rules:
-    # External access is controlled by Tailscale. NetworkPolicy is declarative
-    # intent only until the cluster installs an enforcing CNI.
+    # Cilium limits non-mesh ingress. Authenticated clients use the registry listener.
     - from:
         - source:
             notPrincipals: ["*"]
@@ -46,6 +45,12 @@ spec:
     - from:
         - source:
             principals: ["cluster.local/ns/automation/sa/renovate"]
+      to:
+        - operation:
+            ports: ["9443"]
+    - from:
+        - source:
+            principals: ["cluster.local/ns/harbor/sa/harbor-image-signer"]
       to:
         - operation:
             ports: ["9443"]
