@@ -116,7 +116,7 @@ test('only the Bulldozer base owns the staged image version and digest', async (
   const [rewrite] = overlay.deps;
   assert.equal(base.depName, 'palantirtechnologies/bulldozer');
   assert.match(base.currentDigest, /^sha256:[0-9a-f]{64}$/);
-  assert.equal(rewrite.depName, 'harbor.stinkyboi.com/mirror/docker.io/' + base.depName);
+  assert.equal(rewrite.depName, 'harbor.stinkyboi.com/proxy-dockerhub/' + base.depName);
   const original = await policy({ ...base, manager: 'kubernetes', packageFile: owner });
   assert.equal(original.enabled, true);
   assert.equal(original.pinDigests, true);
@@ -223,7 +223,7 @@ test('ownership inventory uses native defaults and preserves exact runtime-owner
   assert.equal(report.version, declaredVersion);
   // Main and init-container dependencies remain eligible with the native empty
   // enabledManagers default; the exact enrolled Core reference stays excluded.
-  for (const repository of ['mirror/docker.io/adguard/adguardhome', 'mirror/docker.io/library/python']) {
+  for (const repository of ['proxy-dockerhub/adguard/adguardhome', 'proxy-dockerhub/library/python']) {
     assert.ok(report.dependencies.some((dependency) => dependency.source === source &&
       dependency.repository === `harbor.stinkyboi.com/${repository}` && dependency.managers.includes('kubernetes')));
   }

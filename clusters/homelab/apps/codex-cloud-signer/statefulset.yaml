@@ -29,9 +29,11 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       nodeSelector:
         kubernetes.io/hostname: acer
+      imagePullSecrets:
+        - name: harbor-proxy-dockerhub-pull
       initContainers:
         - name: state-permissions
-          image: harbor.stinkyboi.com/mirror/docker.io/library/python:3.14.7-alpine3.23@sha256:218761489de417a6eb0808e264cbdd7043ec6659fe5a61898815e9848536541d
+          image: harbor.stinkyboi.com/proxy-dockerhub/library/python:3.14.7-alpine3.23@sha256:218761489de417a6eb0808e264cbdd7043ec6659fe5a61898815e9848536541d
           imagePullPolicy: IfNotPresent
           command: [python3, -I, -B, /app/init-state.py]
           resources:
@@ -51,7 +53,7 @@ spec:
             - {name: state, mountPath: /state}
       containers:
         - name: api
-          image: harbor.stinkyboi.com/mirror/docker.io/library/python:3.14.7-alpine3.23@sha256:218761489de417a6eb0808e264cbdd7043ec6659fe5a61898815e9848536541d
+          image: harbor.stinkyboi.com/proxy-dockerhub/library/python:3.14.7-alpine3.23@sha256:218761489de417a6eb0808e264cbdd7043ec6659fe5a61898815e9848536541d
           imagePullPolicy: IfNotPresent
           command: [python3, -I, -B, /app/server.py]
           ports:
@@ -77,7 +79,7 @@ spec:
             - {name: credentials, mountPath: /secrets, readOnly: true}
             - {name: socket, mountPath: /run/tailscale}
         - name: tailscale
-          image: harbor.stinkyboi.com/mirror/docker.io/tailscale/tailscale:v1.102.3@sha256:8c42c4574ab066384fcb72f69e086a2ff1dd3652eb6f56856cee34bcf0d2f680
+          image: harbor.stinkyboi.com/proxy-dockerhub/tailscale/tailscale:v1.102.3@sha256:8c42c4574ab066384fcb72f69e086a2ff1dd3652eb6f56856cee34bcf0d2f680
           imagePullPolicy: IfNotPresent
           command: [/usr/local/bin/tailscaled]
           args:
