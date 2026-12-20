@@ -195,7 +195,7 @@ class Activation(unittest.TestCase):
             "immich": [("CronJob", "immich-postgres-backup", large)],
             "sure": [("CronJob", "sure-postgres-backup", large)],
             "sonarr": [("CronJob", "sonarr-config-backup", large)],
-            "renovate": [("CronJob", "renovate", {"kubernetes.io/hostname": "acer"})],
+            "renovate": [("CronJob", "renovate", None)],
             "bazarr": [
                 ("CronJob", "bazarr-config-backup", zimaboard),
                 ("Job", "bazarr-initial-backup", zimaboard),
@@ -220,7 +220,11 @@ class Activation(unittest.TestCase):
             if kind == "CronJob":
                 self.assertEqual(resource["spec"]["concurrencyPolicy"], "Forbid")
             self.assertTrue(release.exclusive_batch(template))
-            self.assertEqual(template["spec"]["nodeSelector"], placement)
+            if placement is None:
+                self.assertNotIn("nodeSelector", template["spec"])
+                self.assertNotIn("nodeName", template["spec"])
+            else:
+                self.assertEqual(template["spec"]["nodeSelector"], placement)
             self.assertEqual(template["spec"]["affinity"], release.BATCH_AFFINITY)
             release.demand(template, recurring=True)
 
