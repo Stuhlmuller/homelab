@@ -134,14 +134,15 @@ function buildSidebar() {
  * Highlight the page open in the reader and scroll it into view in the index.
  */
 function refreshSidebarActive() {
-    $("#sidebar")
-        .querySelectorAll(".nav-item")
-        .forEach((b) => {
-        const on = b.dataset.id === readerId;
-        b.classList.toggle("active", on);
-        if (on)
-            b.scrollIntoView({ block: "nearest" });
-    });
+    const sidebar = $("#sidebar");
+    const previous = sidebar.querySelector(".nav-item.active");
+    const active = readerId === null ? null
+        : sidebar.querySelector(`.nav-item[data-id="${CSS.escape(readerId)}"]`);
+    if (active !== previous) {
+        previous?.classList.remove("active");
+        active?.classList.add("active");
+    }
+    active?.scrollIntoView({ block: "nearest" });
 }
 // --- Graph canvas -----------------------------------------------------------
 /**
