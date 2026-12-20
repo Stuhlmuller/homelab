@@ -49,11 +49,9 @@ spec:
         runAsUser: 65534
         seccompProfile:
           type: RuntimeDefault
-      imagePullSecrets:
-        - name: harbor-proxy-dockerhub-pull
       initContainers:
         - name: own-local-directory
-          image: harbor.stinkyboi.com/proxy-dockerhub/library/postgres:18-bookworm@sha256:afc7e2d441324c0388fa80c3d24f733b4194a4eb7f47dd8ee2b08eb1a24a647c
+          image: harbor.stinkyboi.com/mirror/docker.io/library/postgres:18-bookworm@sha256:afc7e2d441324c0388fa80c3d24f733b4194a4eb7f47dd8ee2b08eb1a24a647c
           imagePullPolicy: IfNotPresent
           command:
             - /bin/sh
@@ -82,7 +80,7 @@ spec:
             - name: local-data
               mountPath: /data
         - name: require-real-password
-          image: harbor.stinkyboi.com/proxy-dockerhub/library/postgres:18-bookworm@sha256:afc7e2d441324c0388fa80c3d24f733b4194a4eb7f47dd8ee2b08eb1a24a647c
+          image: harbor.stinkyboi.com/mirror/docker.io/library/postgres:18-bookworm@sha256:afc7e2d441324c0388fa80c3d24f733b4194a4eb7f47dd8ee2b08eb1a24a647c
           imagePullPolicy: Always
           command:
             - /bin/sh
@@ -107,7 +105,7 @@ spec:
               readOnly: true
       containers:
         - name: postgres
-          image: harbor.stinkyboi.com/proxy-dockerhub/library/postgres:18-bookworm@sha256:afc7e2d441324c0388fa80c3d24f733b4194a4eb7f47dd8ee2b08eb1a24a647c
+          image: harbor.stinkyboi.com/mirror/docker.io/library/postgres:18-bookworm@sha256:afc7e2d441324c0388fa80c3d24f733b4194a4eb7f47dd8ee2b08eb1a24a647c
           imagePullPolicy: Always
           args:
             - -c

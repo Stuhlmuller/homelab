@@ -108,7 +108,7 @@ class Routes(unittest.TestCase):
             "labelSelector": {"matchLabels": {batch_label: "exclusive"}},
         }])
         backup_image = backup_pod["containers"][0]["image"]
-        self.assertTrue(backup_image.startswith("harbor.stinkyboi.com/proxy-dockerhub/library/postgres:"))
+        self.assertTrue(backup_image.startswith("harbor.stinkyboi.com/mirror/docker.io/library/postgres:"))
         self.assertEqual(verify_pod["containers"][0]["image"], backup_image)
         self.assertEqual(scheduled["spec"]["schedule"], "35 3 * * *")
         self.assertEqual(scheduled["spec"]["timeZone"], "America/Los_Angeles")

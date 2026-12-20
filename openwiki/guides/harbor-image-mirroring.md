@@ -15,8 +15,8 @@ Source publication does not authorize key installation or cluster changes.
 ## Pull-through cache projects
 
 Fleet and Langfuse data services use the Docker Hub reader. Langfuse web
-still uses the dedicated docker.langfuse.com copy. Mastodon and OpenClaw
-use Docker Hub and GHCR for their declared workloads, including paused
+still uses the dedicated docker.langfuse.com copy. Mastodon retains dedicated images while Argo CD is OutOfSync. OpenClaw
+uses Docker Hub and GHCR for its declared workloads, including paused
 templates. Image changes do not authorize resuming clients or running
 migrations. The public tunnel cache uses the Quay reader.
 
