@@ -151,12 +151,22 @@ class IngressSigning(unittest.TestCase):
     def test_adguard_cli_is_preview_and_exclusive(self):
         with patch.object(SIGNER, "reconcile") as reconcile:
             self.assertEqual(SIGNER.main(["--adguard-only"]), 0)
-        self.assertEqual(reconcile.call_args.args, (False, False, False, False, True))
-        for option in ("--dns-only", "--canary-only", "--codex-funnel-only"):
+        self.assertEqual(reconcile.call_args.args, (False, False, False, False, True, False))
+        for option in ("--dns-only", "--canary-only", "--codex-funnel-only", "--seerr-only"):
             with self.subTest(option=option), patch.object(SIGNER, "reconcile") as reconcile:
                 with self.assertRaises(SystemExit):
                     SIGNER.main(["--adguard-only", option])
                 reconcile.assert_not_called()
+
+    def test_seerr_preview_inspects_only_the_pilot_service(self):
+        target = ("envoy-gateway-system", "svc", "seerr-tailnet", "homelab-seerr", "tag:homelab-ingress")
+        with patch.object(SIGNER.GUARDS, "command", return_value="https://10.1.0.199:6443") as command, \
+                patch.object(SIGNER, "local_signer", return_value={}), \
+                patch.object(SIGNER, "inspect_target",
+                             return_value={"dns": "homelab-seerr.tail67beb.ts.net", "signed": True}) as inspect:
+            self.assertEqual(SIGNER.main(["--seerr-only"]), 0)
+        inspect.assert_called_once_with(target, {})
+        command.assert_called_once()
 
     def validate(self, data):
         return SIGNER.validate_target(SIGNER.TARGETS[0], *data)

@@ -7,6 +7,7 @@ resources:
   - backup-cronjob.yaml
   - harbor-pull-secret.yaml
   - networkpolicy.yaml
+  - gateway.yaml
 configMapGenerator:
   - name: seerr-backup
     files: [backup.mjs]
