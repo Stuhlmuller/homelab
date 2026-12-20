@@ -536,8 +536,10 @@ def verify(server, password_file, blocked='doubleclick.net', secondary_server=No
     for kind in ('A', 'AAAA'):
         match = api.get('filtering/check_host?' + urllib.parse.urlencode({'name': blocked, 'qtype': kind}))
         validate_filter(api.get('status'), filters, match)
-    require(DNS.selected_services() == {('traefik', 'traefik-private')}, 'Private DNS inventory differs')
-    traefik = DNS.service('traefik', 'traefik-private')
+    approved = DNS.approved_services()
+    traefik_key = ('traefik', 'traefik-private')
+    require(approved.keys() == {traefik_key}, 'Private DNS inventory differs')
+    traefik = approved[traefik_key]
     names, private_ip = DNS.declared_names(traefik), DNS.published_ip(traefik)
     direct_samples(server, names, private_ip, blocked)
     if secondary_server is not None:
