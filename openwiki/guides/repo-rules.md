@@ -1174,13 +1174,17 @@ Use a clean checkout of current main and the homelab default AWS SSO profile.
 Run only the writer for the intended service. Redirect private input from
 outside the checkout. Each writer fixes the SSM names and region in code.
 Use a separate provider key for each service. Deluge accepts the corresponding
-WireGuard bundle as JSON. Its two paths rotate independently.
+WireGuard bundle as JSON. Its two paths rotate independently. The Deluge
+commands load the pinned WireGuard tools for public key verification.
+Bulldozer needs OpenSSL and NOFX needs a running Docker engine.
 
 ```sh
 aws sso login --profile default
 python3 -I scripts/bulldozer-credential.py "$app_id" < /private/app.pem
-python3 -I scripts/deluge-vpn-credentials.py a < /private/path-a.json
-python3 -I scripts/deluge-vpn-credentials.py b < /private/path-b.json
+nix shell --inputs-from . nixpkgs#wireguard-tools --command \
+  python3 -I scripts/deluge-vpn-credentials.py a < /private/path-a.json
+nix shell --inputs-from . nixpkgs#wireguard-tools --command \
+  python3 -I scripts/deluge-vpn-credentials.py b < /private/path-b.json
 python3 -I scripts/litellm-provider-credential.py < /private/litellm
 python3 -I scripts/litellm-provider-credential.py --openclaw-enterprise < /private/enterprise
 python3 -I scripts/mastodon-smtp-credential.py < /private/smtp
