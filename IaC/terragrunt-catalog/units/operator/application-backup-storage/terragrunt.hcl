@@ -23,9 +23,10 @@ EOF
 }
 
 inputs = {
-  bucket_name         = local.destination.bucket
-  expected_account_id = local.destination.account_id
-  aws_region          = local.destination.region
+  bucket_name               = local.destination.bucket
+  expected_account_id       = local.destination.account_id
+  aws_region                = local.destination.region
+  tier_application_archives = true
   # Reserved for a future reviewed publisher. No workflow assumes this role.
   publisher = {
     role_name     = "homelab-oce-recovery-publisher"

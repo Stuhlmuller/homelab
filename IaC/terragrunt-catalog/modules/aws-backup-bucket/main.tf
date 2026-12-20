@@ -97,6 +97,23 @@ resource "aws_s3_bucket_lifecycle_configuration" "backup" {
       days_after_initiation = 7
     }
   }
+  dynamic "rule" {
+    for_each = var.tier_application_archives ? toset(["openclaw-enterprise/legacy/", "applications/prometheus-tsdb/"]) : toset([])
+    content {
+      id     = "instant-retrieval-${replace(trimsuffix(rule.value, "/"), "/", "-")}"
+      status = "Enabled"
+      filter {
+        and {
+          prefix                   = rule.value
+          object_size_greater_than = 104857600
+        }
+      }
+      transition {
+        days          = 30
+        storage_class = "GLACIER_IR"
+      }
+    }
+  }
   depends_on = [aws_s3_bucket_versioning.backup]
 }
 
