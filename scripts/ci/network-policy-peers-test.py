@@ -3253,7 +3253,7 @@ class PeerTests(unittest.TestCase):
             return [{"ports": [{"port": str(port), "protocol": "TCP"}]}]
 
         for target, port, callers in (
-            ("postgres", 5432, ["core", "exporter", "postgres-backup"]),
+            ("postgres", 5432, ["core", "exporter", "jobservice", "postgres-backup"]),
             ("valkey", 6379, ["core", "exporter", "jobservice", "registry", "trivy"]),
             ("portal", 8080, ["core", "nginx"]),
         ):
@@ -3290,7 +3290,7 @@ class PeerTests(unittest.TestCase):
             ],
             "jobservice": [
                 proxy_dns, internal(8080, "core", "registry", "trivy"), internal(5000, "registry"),
-                internal(6379, "valkey"),
+                internal(5432, "postgres"), internal(6379, "valkey"),
                 external("cgr.dev", "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com"),
             ],
             "trivy": [

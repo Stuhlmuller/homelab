@@ -166,8 +166,9 @@ accepted by the strict mirror guard.
 ## Internal backend traffic
 
 The [backend rules](../../clusters/homelab/apps/harbor/cilium-networkpolicy.yaml)
-check workload labels and service accounts. Core, exporter and the backup
-job call PostgreSQL. Core, exporter, jobservice, registry and Trivy call
+check workload labels and service accounts. Core, exporter, Jobservice and
+the backup job call PostgreSQL. Jobservice reads scan reports on TCP 5432.
+Core, exporter, Jobservice, registry and Trivy call
 Valkey. Core and nginx call the portal. None of these three backends opens
 outbound connections. The backup job needs PostgreSQL and CoreDNS only.
 Its archive uses the mounted backup volume.
@@ -952,6 +953,15 @@ It rechecks empty repository results without the media filter.
 Repository counts can omit untagged children. Only known platform images
 contribute to the totals. Index aggregates and attestations are excluded.
 Missing, pending or failed platform reports count as unscanned.
+
+If backfill queues zero reports while unscanned counts persist, compare the
+current task states with Jobservice connection errors. Backfill skips
+existing reports, including failed attempts. Verify both Cilium grants for
+the Jobservice and PostgreSQL identities. Sync receiver ingress first, then
+sender egress. Confirm a successful new scan and a falling backlog before
+claiming recovery. Use the scheduled scanner and keep the alert enabled.
+For rollback, revert the two grants together through a protected PR and
+remove sender egress first.
 
 Retain the 30-second read timeout and three transport attempts per GET.
 Check that two inventories complete, all five project series return and
