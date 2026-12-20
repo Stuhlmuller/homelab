@@ -36,11 +36,11 @@ async function fixture(run) {
   }
 }
 
-test('runner and cache initializer must agree on a pinned Harbor build', () => {
+test('portable runner uses a pinned Harbor build and no initializer', () => {
   const image = 'harbor.stinkyboi.com/proxy-ghcr/renovatebot/renovate:1.2.3@sha256:' + 'a'.repeat(64);
-  const spec = (ref, init = ref) => ({
+  const spec = (ref, init) => ({
     containers: [{ name: 'renovate', image: ref }],
-    initContainers: [{ name: 'prepare-local-cache', image: init }],
+    initContainers: init ? [{ name: 'prepare-local-cache', image: init }] : [],
   });
   assert.equal(runnerVersion(spec(image)), '1.2.3');
   assert.throws(() => runnerVersion(spec(image, image.replace('1.2.3', '1.2.4'))));
