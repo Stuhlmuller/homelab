@@ -6,7 +6,6 @@ from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
-import re
 import runpy
 import subprocess
 import sys
@@ -41,18 +40,10 @@ def command(args, *, input=None):
 
 
 def validate_context():
-    if (os.environ.get('GITHUB_ACTIONS') != 'true'
-            or os.environ.get('GITHUB_REPOSITORY') != REPOSITORY
-            or os.environ.get('GITHUB_REF') != 'refs/heads/main'
-            or os.environ.get('GITHUB_EVENT_NAME') != 'workflow_dispatch'):
-        raise RuntimeError('Protected workflow required')
-    sha = os.environ.get('GITHUB_SHA', '')
-    if not re.fullmatch('[0-9a-f]{40}', sha) or sha != os.environ.get('EXPECTED_SHA'):
-        raise RuntimeError('Invalid revision')
-    if command(['git', 'rev-parse', 'HEAD']).strip() != sha:
-        raise RuntimeError('Checkout mismatch')
-    if command(['git', 'ls-remote', f'https://github.com/{REPOSITORY}.git', 'refs/heads/main']).split() != [sha, 'refs/heads/main']:
-        raise RuntimeError('Stale dispatch')
+    if operator is None:
+        raise RuntimeError("Use the local operator entry point")
+    operator.check()
+
 
 
 def unique_object(entries):
@@ -133,7 +124,7 @@ def rotate():
     if len(sys.argv) != 2 or sys.argv[1] not in {'a', 'b'}:
         raise ValueError('Select a fixed VPN path')
     path = sys.argv[1]
-    raw = os.environ.pop(BUNDLE_ENV, '')
+    raw = read_input()
     validate_context()
     values = validate_bundle(raw)
     targets = tuple(f'/homelab/deluge/vpn/{path}/{slot}' for slot in SLOTS)
@@ -154,5 +145,13 @@ def main():
     return 0
 
 
+def read_input():
+    return operator.read_private_input()
+
+
+operator = None
 if __name__ == '__main__':
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import credential_operator as operator
+
     sys.exit(main())

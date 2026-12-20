@@ -34,9 +34,8 @@ class CredentialTest(unittest.TestCase):
                 self.assertNotIn("BULLDOZER_PRIVATE_KEY", credential.os.environ)
                 writes.append(json.loads(path.read_text()))
 
-        with patch.dict(credential.os.environ, {"BULLDOZER_APP_ID": "123", "BULLDOZER_PRIVATE_KEY": key}), \
-                patch.object(credential.subprocess, "run", side_effect=run):
-            credential.main()
+        with patch.object(credential.subprocess, "run", side_effect=run):
+            credential.store("123", key)
         self.assertEqual(calls[0][0][:2], ["openssl", "pkey"])
         self.assertTrue(all(not path.exists() for path in paths))
         self.assertEqual([item["Name"] for item in writes], [
@@ -47,10 +46,9 @@ class CredentialTest(unittest.TestCase):
         self.assertTrue(all(item["Type"] == "SecureString" and item["Overwrite"] for item in writes))
 
         calls.clear()
-        with patch.dict(credential.os.environ, {"BULLDOZER_APP_ID": "bad", "BULLDOZER_PRIVATE_KEY": key}), \
-                patch.object(credential.subprocess, "run", side_effect=run), \
+        with patch.object(credential.subprocess, "run", side_effect=run), \
                 self.assertRaises(ValueError):
-            credential.main()
+            credential.store("bad", key)
         self.assertEqual(calls, [])
 
     def test_payload_removed_after_aws_failure(self):
@@ -62,10 +60,9 @@ class CredentialTest(unittest.TestCase):
                 paths.append(Path(args[args.index("--cli-input-json") + 1].removeprefix("file://")))
                 raise subprocess.CalledProcessError(1, args)
 
-        with patch.dict(credential.os.environ, {"BULLDOZER_APP_ID": "123", "BULLDOZER_PRIVATE_KEY": key}), \
-                patch.object(credential.subprocess, "run", side_effect=fail_write), \
+        with patch.object(credential.subprocess, "run", side_effect=fail_write), \
                 self.assertRaises(subprocess.CalledProcessError):
-            credential.main()
+            credential.store("123", key)
         self.assertEqual(len(paths), 1)
         self.assertFalse(paths[0].exists())
 

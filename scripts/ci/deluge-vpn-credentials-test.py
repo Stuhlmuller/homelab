@@ -19,6 +19,7 @@ SOURCE = Path(__file__).resolve().parents[1] / 'deluge-vpn-credentials.py'
 SPEC = importlib.util.spec_from_file_location('deluge_credentials', SOURCE)
 CREDENTIALS = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(CREDENTIALS)
+CREDENTIALS.read_input = lambda: os.environ.pop(CREDENTIALS.BUNDLE_ENV, "")
 
 
 def fixture_key(value):

@@ -3,7 +3,6 @@
 import json
 import os
 from pathlib import Path
-import re
 import subprocess
 import sys
 import tempfile
@@ -23,18 +22,11 @@ def command(args):
     return result.stdout
 
 
-def validate_context(validated_sha=None):
-    if (os.environ.get('GITHUB_ACTIONS') != 'true'
-            or os.environ.get('GITHUB_REPOSITORY') != 'Stuhlmuller/homelab'
-            or os.environ.get('GITHUB_EVENT_NAME') != 'workflow_dispatch'):
-        raise RuntimeError('Protected workflow required')
-    sha = os.environ.get('GITHUB_SHA', '') if validated_sha is None else validated_sha
-    if not re.fullmatch('[0-9a-f]{40}', sha):
-        raise RuntimeError('Invalid revision')
-    if command(['git', 'rev-parse', 'HEAD']).strip() != sha:
-        raise RuntimeError('Checkout mismatch')
-    if command(['git', 'ls-remote', 'https://github.com/Stuhlmuller/homelab.git', 'refs/heads/main']).split() != [sha, 'refs/heads/main']:
-        raise RuntimeError('Stale dispatch')
+def validate_context():
+    if operator is None:
+        raise RuntimeError("Use the local operator entry point")
+    operator.check()
+
 
 
 def store(key):
@@ -50,7 +42,7 @@ def store(key):
 def rotate():
     if len(sys.argv) != 1:
         raise RuntimeError('No command-line inputs supported')
-    key = os.environ.pop('MASTODON_SMTP_PASSWORD', '')
+    key = read_input()
     if not key or key == 'REPLACE_ME' or len(key.encode('utf-8')) > 4096:
         raise RuntimeError('Invalid SMTP credential')
     validate_context()
@@ -79,5 +71,13 @@ def main():
     return 0
 
 
+def read_input():
+    return operator.read_private_input()
+
+
+operator = None
 if __name__ == '__main__':
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import credential_operator as operator
+
     sys.exit(main())

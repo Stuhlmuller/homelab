@@ -5,9 +5,9 @@ description: "SSM and External Secrets ownership, credential boundaries, Entra a
 tags: [architecture, secrets, identity]
 sources:
   - id: openwiki-source-23ac5bc03d1cee79a72b06af
-    resource: repo://.github/workflows/mastodon-smtp-credential.yml
+    resource: repo://scripts/mastodon-smtp-credential.py
   - id: openwiki-source-664c834cf8c51093d63fbef4
-    resource: repo://.github/workflows/openclaw-enterprise-model-credential.yml
+    resource: repo://scripts/litellm-provider-credential.py
   - id: openwiki-source-62b4804f94bc9a36375f5db0
     resource: repo://clusters/homelab/apps/external-secrets/cluster-secret-store.yaml
   - id: openwiki-source-58caddf8069d72479935ea1e
@@ -761,7 +761,7 @@ gate remains disabled; these permissions are source intent, not live access.
 - Fresh OpenClaw Enterprise has a separate `/homelab/openclaw-enterprise/*`
   contract. OpenTofu generates five internal values; the model key stays a
   placeholder until the owner supplies a distinct OpenRouter inference key to
-  the protected [fixed-target workflow](../../.github/workflows/openclaw-enterprise-model-credential.yml).
+  the protected [fixed-target writer](../../scripts/litellm-provider-credential.py).
   It verifies the key and writes only the new SSM path. The selected
   `openrouter/free` model uses OCE's OpenAI-compatible provider configuration.
   Activation remains disabled until the key, consumer refresh, and real model
@@ -1070,8 +1070,8 @@ adds ten exact `/homelab/mastodon/` parameters and namespace-scoped External
 Secrets access. PostgreSQL, Redis, Rails, encryption, VAPID and the initial
 owner password are generated in encrypted state. The external SMTP slot starts
 with a rejected placeholder; the protected
-[SMTP workflow](../../.github/workflows/mastodon-smtp-credential.yml) injects
-only that fixed SecureString from `MASTODON_SMTP_PASSWORD`.
+[SMTP writer](../../scripts/mastodon-smtp-credential.py) injects
+only that fixed SecureString from private stdin.
 
 PostgreSQL's protected bootstrap administrator stays separate from the limited
 `mastodon_app` role. A local-socket hook provisions that role from the generated

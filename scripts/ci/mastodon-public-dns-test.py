@@ -33,7 +33,7 @@ def exercise(site, desired, records, count=None):
         writes.append((method, path))
         return {'result': desired}
 
-    with patch.object(dns, 'api', side_effect=api), patch.object(dns.credential, 'validate_context'):
+    with patch.object(dns, 'api', side_effect=api), patch.object(dns, 'validate_context'):
         try:
             dns.reconcile(TOKEN, TUNNEL, site, 'a' * 40)
         except RuntimeError:
@@ -82,13 +82,13 @@ for site, other in [('mastodon', 'openwiki'), ('openwiki', 'mastodon'), ('bazel-
                 pass
     with patch.dict(os.environ, {'GITHUB_SHA': 'b' * 40}), patch.object(
         dns.credential, 'command', return_value=json.dumps({'items': apps})
-    ), patch.object(dns.credential, 'validate_context'), patch.object(dns, 'parameter') as parameter, \
+    ), patch.object(dns, 'validate_context'), patch.object(dns, 'parameter') as parameter, \
             contextlib.redirect_stderr(io.StringIO()):
         assert dns.main([site]) == 1
         parameter.assert_not_called()
     with patch.dict(os.environ, {'GITHUB_SHA': 'b' * 40, 'VALIDATED_SHA': sha}), patch.object(
         dns.credential, 'command', return_value=json.dumps({'items': apps})
-    ), patch.object(dns.credential, 'validate_context') as context, patch.object(
+    ), patch.object(dns, 'validate_context') as context, patch.object(
         dns, 'parameter', side_effect=[TOKEN, TUNNEL]
     ), patch.object(dns, 'reconcile') as reconcile, contextlib.redirect_stdout(io.StringIO()):
         assert dns.main([site]) == 0
@@ -105,7 +105,7 @@ identity = {
 with patch.dict(os.environ, identity, clear=True), patch.object(
     dns.credential, 'command', side_effect=[validated, f'{validated}\trefs/heads/main']
 ):
-    dns.credential.validate_context(validated)
+    dns.validate_context(validated)
 with patch.dict(os.environ, identity, clear=True), patch.object(
     dns.credential, 'command', side_effect=[validated, f'{dispatch}\trefs/heads/main']
 ), patch.object(dns, 'parameter') as parameter, contextlib.redirect_stderr(io.StringIO()):
@@ -115,12 +115,12 @@ with patch.dict(os.environ, identity, clear=True), patch.object(
     dns.credential, 'command', return_value=dispatch
 ):
     with TestCase().assertRaisesRegex(RuntimeError, 'Checkout mismatch'):
-        dns.credential.validate_context(validated)
+        dns.validate_context(validated)
 
-with patch.object(dns.credential, 'validate_context') as context, contextlib.redirect_stderr(io.StringIO()):
+with patch.object(dns, 'validate_context') as context, contextlib.redirect_stderr(io.StringIO()):
     assert dns.main(['arbitrary.stinkyboi.com']) == 1
     context.assert_not_called()
-with patch.object(dns.credential, 'validate_context', side_effect=RuntimeError(TOKEN)), \
+with patch.object(dns, 'validate_context', side_effect=RuntimeError(TOKEN)), \
         contextlib.redirect_stderr(io.StringIO()) as output:
     assert dns.main([]) == 1
     assert TOKEN not in output.getvalue()

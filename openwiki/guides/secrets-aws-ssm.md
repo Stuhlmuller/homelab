@@ -138,13 +138,7 @@ worker containers. Later syncs never overwrite an existing account password. The
 namespace policy permits only its own SSM prefix. Keep generated encryption
 and signing keys with encrypted-state backups; do not recreate them on restore.
 
-Use `mastodon-smtp-credential.yml` with exact current `main` as `expected_sha`
-to populate the declared `/homelab/mastodon/smtp-password` SecureString from
-`MASTODON_SMTP_PASSWORD` in `homelab-production`. The workflow writes only that
-parameter, using a private temporary payload and scoped OIDC session. It
-withholds CLI errors and does not validate SMTP authentication. Never pass the
-password as a workflow input or argument. After transfer, remove the temporary
-GitHub secret and advance the committed runtime ExternalSecret/Deployment
+Use the [local SMTP writer](repo-rules.md#local-credential-rotation). Then advance the ExternalSecret and Deployment
 revisions. Verify actual email receipt before accepting the new credential.
 The [runtime template](../../clusters/homelab/apps/mastodon/runtime-externalsecret.yaml)
 owns the SMTP settings. The [current Mastodon guide](../workloads/inventory.md#mastodon)
@@ -156,18 +150,8 @@ The fresh Enterprise installation uses only `/homelab/openclaw-enterprise/*`;
 none of the old `/homelab/openclaw/*` or LiteLLM values are aliases. The shared
 SSM unit generates the six internal values below in encrypted state and grants
 their exact parameter names to the External Secrets reader. The model key is a
-placeholder until `openclaw-enterprise-model-credential.yml` in the protected
-`homelab-production` environment writes an owner-supplied OpenRouter API key.
-`REPLACE_ME` must block activation and any provider probe, but not foundation
-or stopped Agent creation. Never register a placeholder as an OCC `harnessAuth`
-Secret. The workflow uses the existing `AWS_ROLE_TO_ASSUME_HOMELAB` OIDC role,
-a fixed parameter name and an exact current-main SHA; it never accepts the key
-as a dispatch argument or prints it.
-
-Temporarily store the new owner OpenRouter key in the `homelab-production`
-environment secret `OCE_MODEL_API_KEY`, then dispatch the
-[fixed credential workflow](../../.github/workflows/openclaw-enterprise-model-credential.yml)
-on `main` with its exact current commit as `expected_sha`. Its
+placeholder until the [local Enterprise rotation](repo-rules.md#local-credential-rotation).
+Block activation and provider probes while the placeholder remains. The
 [writer](../../scripts/litellm-provider-credential.py) checks OpenRouter
 authentication and writes only `/homelab/openclaw-enterprise/model-api-key`;
 it never copies the LiteLLM credential. Verify the SSM version receipt,
@@ -225,8 +209,7 @@ listener certificate in separate Secrets; neither is an SSM password. Preserve
 the bootstrap files, CA Secret, auth key, gateway key, database roles and new
 agent state as one recovery set.
 
-The fixed model-credential writer consumes `OCE_MODEL_API_KEY` as a one-time
-`homelab-production` input. For the protected Cilium route preflight, the operator
+The local model writer reads its key from private stdin. For the protected Cilium route preflight, the operator
 issues a one-hour `os:reader` client to `CILIUM_TALOSCONFIG_B64` in
 `homelab-production` and removes it after the job. The runner checks its
 role and expiration before reading Talos routes over the verified subnet.
@@ -243,15 +226,7 @@ the old transport. The hosted route preflight is read-only.
 
 ## AI gateway contract
 
-Use the `LiteLLM Provider Credential` workflow to populate or refresh the
-OpenRouter bootstrap/recovery slot. Temporarily store the key in the `homelab-production`
-environment secret `LITELLM_OPENROUTER_API_KEY`, then dispatch
-`litellm-provider-credential.yml` on `main` with its exact current commit as
-`expected_sha`. The workflow validates provider authentication without a
-generation and writes only `/homelab/litellm/openai-api-key` using scoped AWS
-OIDC credentials. It keeps the write payload in a temporary private file and
-withholds provider/CLI errors from logs. Delete the temporary GitHub secret
-after successful transfer. Never pass the key as a workflow input or argument.
+Use the [local LiteLLM writer](repo-rules.md#local-credential-rotation) to verify the OpenRouter key and populate the recovery slot.
 
 After the write succeeds, advance the committed `litellm-app-keys`
 `generated-secret-revision` annotation and let Argo reconcile its `OnChange`
@@ -465,7 +440,7 @@ key also occupies an IAM key slot.
 | bulldozer | `bulldozer-config` | `bulldozer-config` | `/homelab/bulldozer/github-app/integration-id`, `/homelab/bulldozer/github-app/webhook-secret`, `/homelab/bulldozer/github-app/private-key` |
 
 Bulldozer's dedicated App ID and private key enter the two fixed SSM paths only
-through the protected `bulldozer-credential.yml` workflow after its placeholders
+through the local `bulldozer-credential.py` writer after its placeholders
 exist. The webhook secret is generated by OpenTofu and must match GitHub App
 webhook settings. Its `OnChange` ExternalSecret needs a reviewed metadata change
 after credential injection; the Deployment remains at zero replicas until then.

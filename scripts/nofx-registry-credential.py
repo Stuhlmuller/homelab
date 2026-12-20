@@ -123,18 +123,10 @@ def github_user(token):
 
 
 def validate_context():
-    if (os.environ.get("GITHUB_ACTIONS") != "true"
-            or os.environ.get("GITHUB_REPOSITORY") != REPO
-            or os.environ.get("GITHUB_EVENT_NAME") != "workflow_dispatch"):
-        raise Failure("Run only through the protected NOFX Registry Credential workflow on main")
-    sha = os.environ.get("GITHUB_SHA", "")
-    if not re.fullmatch(r"[0-9a-f]{40}", sha):
-        raise Failure("Invalid reviewed main revision")
-    if command(["git", "rev-parse", "HEAD"], stage="checkout-revision").strip() != sha:
-        raise Failure("Checkout does not match the dispatched main revision")
-    current = command(["git", "ls-remote", f"https://github.com/{REPO}.git", "refs/heads/main"], stage="current-main")
-    if current.split() != [sha, "refs/heads/main"]:
-        raise Failure("Dispatch is stale; use the current reviewed main revision")
+    if operator is None:
+        raise Failure("Use the local operator entry point")
+    operator.check()
+
 
 
 def parameter_metadata():
@@ -187,7 +179,7 @@ def store_credential(token):
 def rotate():
     if len(sys.argv) != 1:
         raise Failure("This workflow accepts no command-line inputs")
-    token = os.environ.pop("NOFX_GHCR_READ_TOKEN", "")
+    token = read_input()
     if not re.fullmatch(r"ghp_[A-Za-z0-9]{36,252}", token):
         raise Failure("Set the dedicated classic PAT in homelab-production secret NOFX_GHCR_READ_TOKEN")
     validate_context()
@@ -217,5 +209,13 @@ def main():
     return 0
 
 
+def read_input():
+    return operator.read_private_input()
+
+
+operator = None
 if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import credential_operator as operator
+
     sys.exit(main())

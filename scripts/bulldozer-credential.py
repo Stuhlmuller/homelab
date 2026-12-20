@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Store the fixed Bulldozer GitHub App identity from protected CI secrets."""
+"""Store the fixed Bulldozer GitHub App identity from private operator input."""
 
 import json
 import os
@@ -7,11 +7,10 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
+import sys
 
 
-def main():
-    app_id = os.environ.pop("BULLDOZER_APP_ID").strip()
-    private_key = os.environ.pop("BULLDOZER_PRIVATE_KEY")
+def store(app_id, private_key):
     if not re.fullmatch(r"[1-9][0-9]*", app_id):
         raise ValueError("BULLDOZER_APP_ID must be a positive numeric GitHub App ID")
     if len(private_key) > 4000 or "-----BEGIN " not in private_key:
@@ -35,4 +34,10 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import credential_operator as operator
+
+    if len(sys.argv) != 2:
+        raise SystemExit("Supply the numeric App ID and redirect the PEM on stdin")
+    operator.check()
+    store(sys.argv[1], operator.read_private_input())

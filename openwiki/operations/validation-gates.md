@@ -15,7 +15,7 @@ sources:
   - id: openwiki-source-db6cf97d787f19eab7b1a68b
     resource: repo://.github/workflows/openclaw-enterprise-images.yml
   - id: openwiki-source-664c834cf8c51093d63fbef4
-    resource: repo://.github/workflows/openclaw-enterprise-model-credential.yml
+    resource: repo://scripts/litellm-provider-credential.py
   - id: openwiki-source-885831275c8e751281369a80
     resource: repo://.github/workflows/terragrunt-plan.yml
   - id: openwiki-source-7f1128611d8d832ea8e26c38
@@ -1860,7 +1860,7 @@ passed after PR 957. Malformed bodies and spoofed status headers fail.
 
 ## OpenClaw Enterprise replacement gates
 
-The Enterprise model-credential workflow is protected by exact current-`main`
+The Enterprise model-credential writer is protected by exact current-`main`
 source checks and validates an owner-supplied OpenRouter key before writing only
 `/homelab/openclaw-enterprise/model-api-key`. No key has been supplied or written.
 The stopped legacy inventory, off-NAS archive publication and separate
@@ -2669,7 +2669,7 @@ its loaded-rule API check is distinct from controller health.
 
 The [offline checks](../../scripts/ci/offline-checks.sh) exercise the Ruby
 launcher, idempotent owner bootstrap, route restrictions and fixed SMTP
-injection. The protected SMTP workflow owns credential transfer. The former
+injection. The protected SMTP writer owns credential transfer. The former
 standalone Mastodon public DNS workflow was retired.
 
 The [scheduled verifier](../../clusters/homelab/apps/mastodon/restore-verification-cronjob.yaml)

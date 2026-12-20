@@ -1217,16 +1217,12 @@ expected_credentialed_job_inventory="$({
     '.github/workflows/agentbox-images.yml:test-build' \
     '.github/workflows/affine-paired-checkpoint.yml:checkpoint' \
     '.github/workflows/affine-paired-checkpoint.yml:static-policy' \
-    '.github/workflows/bulldozer-credential.yml:credential' \
-    '.github/workflows/bulldozer-credential.yml:static-policy' \
     '.github/workflows/cilium-migration-check.yml:coexistence' \
     '.github/workflows/cilium-migration-check.yml:preflight-checks' \
     '.github/workflows/cilium-migration-check.yml:route-preflight' \
     '.github/workflows/codeql.yml:analyze-actions' \
     '.github/workflows/codeql.yml:analyze-python' \
     '.github/workflows/codex-review-gate.yml:verify' \
-    '.github/workflows/deluge-vpn-credentials.yml:credential' \
-    '.github/workflows/deluge-vpn-credentials.yml:static-policy' \
     '.github/workflows/deluge-vpn-image.yml:published-digest' \
     '.github/workflows/deluge-vpn-image.yml:publish' \
     '.github/workflows/deluge-vpn-image.yml:test-build' \
@@ -1248,21 +1244,13 @@ expected_credentialed_job_inventory="$({
     '.github/workflows/langfuse-postgres-object-restore.yml:restore' \
     '.github/workflows/langfuse-postgres-object-restore.yml:static-policy' \
     '.github/workflows/lint.yml:build' \
-    '.github/workflows/litellm-provider-credential.yml:credential' \
-    '.github/workflows/litellm-provider-credential.yml:static-policy' \
-    '.github/workflows/mastodon-smtp-credential.yml:credential' \
-    '.github/workflows/mastodon-smtp-credential.yml:static-policy' \
     '.github/workflows/n8n-paired-checkpoint.yml:checkpoint' \
     '.github/workflows/n8n-paired-checkpoint.yml:static-policy' \
     '.github/workflows/nofx-images.yml:publish' \
     '.github/workflows/nofx-images.yml:published-digests' \
     '.github/workflows/nofx-images.yml:test-build' \
-    '.github/workflows/nofx-registry-credential.yml:credential' \
-    '.github/workflows/nofx-registry-credential.yml:static-policy' \
     '.github/workflows/validate.yml:native-batch' \
     '.github/workflows/openclaw-enterprise-images.yml:publish' \
-    '.github/workflows/openclaw-enterprise-model-credential.yml:credential' \
-    '.github/workflows/openclaw-enterprise-model-credential.yml:static-policy' \
     '.github/workflows/validate.yml:build-operator' \
     '.github/workflows/release.yml:release' \
     '.github/workflows/terragrunt-apply.yml:static-policy' \
@@ -1334,8 +1322,6 @@ done <<'EOF'
 .github/workflows/affine-paired-checkpoint.yml 5488694cc9e07a5deefbd9715b1d1345bf1aa0917bd6ba6bac4854e211874e87
 .github/workflows/cilium-migration-check.yml 97ba91d627e5aaed4eddb298aab5d0e108290ad12fc14a6e2a8c1bed92af932e
 .github/workflows/codex-review-gate.yml 8169b12c7d6ea1a3ecfcefff9c32cbbb50d1f123cde2af6afc949f685defece1
-.github/workflows/bulldozer-credential.yml 6dadb2ee378c574a2da4472c1d0d3c07dbcf16790eee872a865fb16afab26c1c
-.github/workflows/deluge-vpn-credentials.yml 82b53560b950e645a707604d690670a1215f14a87be545d0b95a66aaf824a955
 .github/workflows/deluge-vpn-image.yml c596ffdb8bed95d31a097752cbaca247408d38920451998e4a1e7f1d70c4a967
 .github/workflows/deployment-checks.yml 28aa817df1cd8e86beeb51836b3012c7910e54d51502215ec8c7341724492337
 .github/workflows/entra-oidc-verify.yml ff7b5f747f6d3d01d40286df3f4bedc956145bfc06f2952016fab10b5538e0ab
@@ -1350,10 +1336,6 @@ done <<'EOF'
 .github/workflows/lint.yml f1154bba8c556b076e0f27cadb73f3b40007b2556536969d1fe989f19bfd1c49
 .github/workflows/nofx-images.yml cc31d800715d570a993e647b57439db7b7343cd33a19352fc846366dbecbd67a
 .github/workflows/openclaw-enterprise-images.yml 88541989abbfc7fd106c9590d8021ffd2fb26475cabec52ecb22d2d744a27dc5
-.github/workflows/openclaw-enterprise-model-credential.yml ccce47f81f280de7205dc7c0e7b81fb2b262a1e76fe37953ac5e098ecacc8103
-.github/workflows/nofx-registry-credential.yml cbb99856cac07aa585ea1e84b8cd592f3dfbb486d5f7280e53644047f8ffe9ce
-.github/workflows/litellm-provider-credential.yml 7c44a08aec66758be82e970d9a9dc37166b9181e3e9d14c925bbb1c56e0a901e
-.github/workflows/mastodon-smtp-credential.yml d79203ff4d29281aa40dd7290f89dde7adda88eeb65e7c360ff29aed7caf86f1
 .github/workflows/n8n-paired-checkpoint.yml b8a4b4a22f13cb7808e791f5601924ef6f3a8ac3f0f24e08b199202eef106a48
 .github/workflows/release.yml 329627fc53a323b35f93b55f9fc1935d36ac1db324ba9d675cf3d2ac82c3657e
 .github/workflows/terragrunt-apply.yml 631df88bf32dff69eb4171f529ab35892d04fdf02cfa4a495705787395168869
@@ -1365,18 +1347,13 @@ echo "::endgroup::"
 echo "::group::Exact workflow dispatch commits"
 for workflow_job in \
   '.github/workflows/agentbox-images.yml:publish' \
-  '.github/workflows/bulldozer-credential.yml:static-policy' \
   '.github/workflows/deluge-vpn-image.yml:publish' \
   '.github/workflows/entra-oidc-verify.yml:verify' \
   '.github/workflows/harbor-native-chainguard-receipt.yml:static-policy' \
   '.github/workflows/langfuse-postgres-checkpoint.yml:static-policy' \
   '.github/workflows/langfuse-postgres-object-restore.yml:static-policy' \
   '.github/workflows/openclaw-enterprise-images.yml:publish' \
-  '.github/workflows/openclaw-enterprise-model-credential.yml:static-policy' \
   '.github/workflows/nofx-images.yml:test-build' \
-  '.github/workflows/nofx-registry-credential.yml:static-policy' \
-  '.github/workflows/litellm-provider-credential.yml:static-policy' \
-  '.github/workflows/mastodon-smtp-credential.yml:static-policy' \
   '.github/workflows/n8n-paired-checkpoint.yml:static-policy'; do
   workflow="${workflow_job%%:*}"
   job="${workflow_job##*:}"
