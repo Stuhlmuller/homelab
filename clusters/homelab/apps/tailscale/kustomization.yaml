@@ -13,7 +13,7 @@ patches:
       group: cilium.io
       version: v2
       kind: CiliumNetworkPolicy
-      name: tailscale-(operator|ci-api|private-ingress|n8n-webhook|policy-bot-hook|bulldozer-hook|codex-signer|adguard-dns(-secondary)?|tailnet-dns(-secondary)?|exit-node)-internal
+      name: tailscale-(operator|ci-api|private-ingress|seerr|n8n-webhook|policy-bot-hook|bulldozer-hook|codex-signer|adguard-dns(-secondary)?|tailnet-dns(-secondary)?|exit-node)-internal
   # The operator's in-process API proxy needs DERP, with no STUN grant.
   - target:
       group: cilium.io
