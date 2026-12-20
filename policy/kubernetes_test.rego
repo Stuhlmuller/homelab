@@ -16,41 +16,41 @@ test_rejects_gateway_attached_non_octelium_external_route if {
 	contains(msg, "must declare homelab.rst.io/access-plane=octelium")
 }
 
-test_allows_private_bazarr_gateway if {
-	violations := deny with input as bazarr_gateway_fixture("bazarr")
+test_allows_private_seerr_gateway if {
+	violations := deny with input as seerr_gateway_fixture("seerr")
 	count(violations) == 0
 }
 
-test_bazarr_gateway_requires_reviewed_parameters if {
-	violations := deny with input as bazarr_gateway_fixture("different-proxy")
+test_seerr_gateway_requires_reviewed_parameters if {
+	violations := deny with input as seerr_gateway_fixture("different-proxy")
 	some msg in violations
 	contains(msg, "must declare homelab.rst.io/access-plane=octelium")
 }
 
-test_allows_bazarr_tailscale_service_without_nodeports if {
-	violations := deny with input as bazarr_proxy_fixture("tailscale", false)
+test_allows_seerr_tailscale_service_without_nodeports if {
+	violations := deny with input as seerr_proxy_fixture("tailscale", false)
 	count(violations) == 0
 }
 
-test_rejects_bazarr_proxy_with_nodeports_or_other_class if {
+test_rejects_seerr_proxy_with_nodeports_or_other_class if {
 	every service in [{"class": "tailscale", "nodeports": true}, {"class": "other", "nodeports": false}] {
-		violations := deny with input as bazarr_proxy_fixture(service.class, service.nodeports)
+		violations := deny with input as seerr_proxy_fixture(service.class, service.nodeports)
 		some msg in violations
 		contains(msg, "standalone Tailscale LoadBalancer without NodePorts")
 	}
 }
 
-test_rejects_bazarr_proxy_without_loadbalancer if {
-	violations := deny with input as {"kind": "EnvoyProxy", "metadata": {"name": "bazarr", "namespace": "media"}}
+test_rejects_seerr_proxy_without_loadbalancer if {
+	violations := deny with input as {"kind": "EnvoyProxy", "metadata": {"name": "seerr", "namespace": "media"}}
 	some msg in violations
 	contains(msg, "standalone Tailscale LoadBalancer without NodePorts")
 }
 
-bazarr_gateway_fixture(parameters_name) := {
+seerr_gateway_fixture(parameters_name) := {
 	"apiVersion": "gateway.networking.k8s.io/v1",
 	"kind": "Gateway",
 	"metadata": {
-		"name": "bazarr",
+		"name": "seerr",
 		"namespace": "media",
 		"annotations": {"homelab.rst.io/access-plane": "tailscale"},
 	},
@@ -63,28 +63,28 @@ bazarr_gateway_fixture(parameters_name) := {
 		}},
 		"listeners": [{
 			"name": "https",
-			"hostname": "bazarr.stinkyboi.com",
+			"hostname": "seerr.stinkyboi.com",
 			"port": 443,
 			"protocol": "HTTPS",
 			"allowedRoutes": {"namespaces": {"from": "Same"}},
-			"tls": {"mode": "Terminate", "certificateRefs": [{"name": "bazarr-gateway-tls"}]},
+			"tls": {"mode": "Terminate", "certificateRefs": [{"name": "seerr-gateway-tls"}]},
 		}],
 	},
 }
 
-bazarr_proxy_fixture(load_balancer_class, nodeports) := {
+seerr_proxy_fixture(load_balancer_class, nodeports) := {
 	"apiVersion": "gateway.envoyproxy.io/v1alpha1",
 	"kind": "EnvoyProxy",
-	"metadata": {"name": "bazarr", "namespace": "media"},
+	"metadata": {"name": "seerr", "namespace": "media"},
 	"spec": {"provider": {
 		"type": "Kubernetes",
 		"kubernetes": {"envoyService": {
-			"name": "bazarr-tailnet",
+			"name": "seerr-tailnet",
 			"type": "LoadBalancer",
 			"loadBalancerClass": load_balancer_class,
 			"allocateLoadBalancerNodePorts": nodeports,
 			"annotations": {
-				"tailscale.com/hostname": "homelab-bazarr",
+				"tailscale.com/hostname": "homelab-seerr",
 				"tailscale.com/proxy-class": "harbor-proxy",
 				"tailscale.com/tags": "tag:homelab-ingress",
 			},

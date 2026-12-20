@@ -153,7 +153,7 @@ deny contains msg if {
 	not octelium_access_plane
 	not reviewed_funnel_ingress
 	not internal_waypoint_gateway
-	not bazarr_tailnet_gateway
+	not seerr_tailnet_gateway
 	kind := object.get(input, "kind", "<unknown>")
 	name := object.get(object.get(input, "metadata", {}), "name", "<unknown>")
 	msg := sprintf("%s %q exposes a public route and must declare homelab.rst.io/access-plane=octelium", [kind, name])
@@ -376,26 +376,26 @@ internal_waypoint_gateway if {
 
 # This pilot owns one HTTPS listener. Envoy resolves the local parameters
 # reference before it provisions the data plane.
-bazarr_tailnet_gateway if {
+seerr_tailnet_gateway if {
 	input.apiVersion == "gateway.networking.k8s.io/v1"
 	input.kind == "Gateway"
 	input.metadata.namespace == "media"
-	input.metadata.name == "bazarr"
+	input.metadata.name == "seerr"
 	input.metadata.annotations["homelab.rst.io/access-plane"] == "tailscale"
 	input.spec == {
 		"gatewayClassName": "envoy-gateway",
 		"infrastructure": {"parametersRef": {
 			"group": "gateway.envoyproxy.io",
 			"kind": "EnvoyProxy",
-			"name": "bazarr",
+			"name": "seerr",
 		}},
 		"listeners": [{
 			"name": "https",
-			"hostname": "bazarr.stinkyboi.com",
+			"hostname": "seerr.stinkyboi.com",
 			"port": 443,
 			"protocol": "HTTPS",
 			"allowedRoutes": {"namespaces": {"from": "Same"}},
-			"tls": {"mode": "Terminate", "certificateRefs": [{"name": "bazarr-gateway-tls"}]},
+			"tls": {"mode": "Terminate", "certificateRefs": [{"name": "seerr-gateway-tls"}]},
 		}],
 	}
 }
@@ -403,22 +403,22 @@ bazarr_tailnet_gateway if {
 deny contains msg if {
 	input.kind == "EnvoyProxy"
 	input.metadata.namespace == "media"
-	input.metadata.name == "bazarr"
-	not bazarr_tailnet_proxy
-	msg := "Bazarr EnvoyProxy must use only its standalone Tailscale LoadBalancer without NodePorts"
+	input.metadata.name == "seerr"
+	not seerr_tailnet_proxy
+	msg := "Seerr EnvoyProxy must use only its standalone Tailscale LoadBalancer without NodePorts"
 }
 
-bazarr_tailnet_proxy if {
+seerr_tailnet_proxy if {
 	input.apiVersion == "gateway.envoyproxy.io/v1alpha1"
 	input.spec == {"provider": {
 		"type": "Kubernetes",
 		"kubernetes": {"envoyService": {
-			"name": "bazarr-tailnet",
+			"name": "seerr-tailnet",
 			"type": "LoadBalancer",
 			"loadBalancerClass": "tailscale",
 			"allocateLoadBalancerNodePorts": false,
 			"annotations": {
-				"tailscale.com/hostname": "homelab-bazarr",
+				"tailscale.com/hostname": "homelab-seerr",
 				"tailscale.com/proxy-class": "harbor-proxy",
 				"tailscale.com/tags": "tag:homelab-ingress",
 			},
