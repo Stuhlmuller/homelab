@@ -25,7 +25,7 @@ class MergeTests(unittest.TestCase):
 
         path = root / name
         path.parent.mkdir(parents=True, exist_ok=True)
-        git("init", "-q")
+        git("init", "-q", "-b", "topic")
         path.write_text(ancestor)
         git("add", "--", name)
         git("commit", "-qm", "test: fork")
@@ -33,11 +33,11 @@ class MergeTests(unittest.TestCase):
         def commit(contents):
             path.write_text(contents)
             git("commit", "-qam", "test: fixture")
-            return git("rev-parse", "HEAD")
 
-        head = commit(ours)
+        commit(ours)
         git("checkout", "-q", "-b", "target", "HEAD^")
-        base = commit(theirs)
+        commit(theirs)
+        head, base = git("rev-parse", "topic", "HEAD").splitlines()
         return root, head, base, git
 
     def test_concurrent_insertions_preserve_both_and_unconflicted_text(self):

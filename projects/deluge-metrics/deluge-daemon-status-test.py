@@ -145,13 +145,15 @@ class SidecarSignalTests(unittest.TestCase):
         self.env = {
             **os.environ,
             "PYTHONDONTWRITEBYTECODE": "1",
+            "PYTHONPATH": str(self.project),
             "DELUGE_INCOMING_PORT": "5983",
             "CHILD_STARTED": str(self.child),
             "CHILD_STOPPED": str(self.child_stopped),
             "PATH": str(self.root) + os.pathsep + os.environ["PATH"],
         }
-        for path in (self.project / "sidecar.py", self.project / "daemon-metrics.py", self.app / "port-config.py"):
-            (self.root / path.name).write_bytes(path.read_bytes())
+
+    def stage_script(self, path):
+        (self.root / path.name).write_bytes(path.read_bytes())
 
     def start(self, snippet):
         # Exercise the API surface of the Deluge image even on a newer CI Python.
@@ -226,6 +228,7 @@ while True:
         )
 
     def start_port_config(self):
+        self.stage_script(self.app / "port-config.py")
         return self.start("""
 import importlib.util
 from pathlib import Path
@@ -262,6 +265,7 @@ assert result.returncode == 0 and result.stdout.strip() == "Total torrents: 7"
         self.assertEqual(process.wait(timeout=5), 0)
 
     def test_metrics_serve_initial_and_refreshed_bodies(self):
+        self.stage_script(self.project / "daemon-metrics.py")
         process = self.start(r"""
 import importlib.util
 from unittest.mock import Mock
@@ -290,6 +294,7 @@ handler.send_header.assert_any_call("Content-Length", str(len(body)))
         self.assertEqual(process.wait(timeout=5), 0)
 
     def test_metrics_sidecar_terminates_active_rpc_probe(self):
+        self.stage_script(self.project / "daemon-metrics.py")
         self.install_waiting_child("daemon-status.py")
         process = self.start("""
 import http.server
