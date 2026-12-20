@@ -134,6 +134,7 @@ deny contains msg if {
 	some index
 	run := object.get(steps[index], "run", "")
 	sensitive_command_run(run)
+	not offline_role_tests(steps[index])
 	not private_live_output(run)
 	msg := sprintf("workflow job %q step %d must withhold sensitive command output from public logs", [job_name, index])
 }
@@ -856,6 +857,17 @@ job_sensitive_command(job) if {
 	steps := object.get(job, "steps", [])
 	some index
 	sensitive_command_run(object.get(steps[index], "run", ""))
+	not offline_role_tests(steps[index])
+}
+
+offline_role_tests(step) if {
+	data.conftest.file.name == "validate.yml"
+	input.name == "validate"
+	step["working-directory"] in {
+		"IaC/terragrunt-catalog/modules/aws-github-actions-plan-role",
+		"IaC/terragrunt-catalog/modules/aws-github-actions-apply-role",
+	}
+	trim_space(step.run) == "tofu init -backend=false -input=false\ntofu test"
 }
 
 shell_live_command_pattern := `(?m)^[\t ]*(if[\t ]+![\t ]+)?(exec[\t ]+)?(nix[\t ]+develop[\t ]+--command[\t ]+)?((/usr/bin/)?env[\t ]+|command[\t ]+)?(bash|sh|zsh)[\t ]+(\./)?scripts/ci/(install-kubeconfig|terragrunt-plan|terragrunt-apply|octelium-private-kubernetes-apply|harbor-publish|harbor-native-chainguard-receipt)\.sh([\t ;]|$)`

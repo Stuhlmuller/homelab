@@ -563,7 +563,6 @@ trap 'rm -rf -- "$plan_dir"' EXIT
 AWS_PROFILE=<administrator-profile> terragrunt --log-disable plan \
   -out="$plan_dir/plan.out" -no-color
 AWS_PROFILE=<administrator-profile> terragrunt --log-disable show -no-color "$plan_dir/plan.out"
-AWS_PROFILE=<administrator-profile> terragrunt --log-disable apply -no-color "$plan_dir/plan.out"
 ```
 
 Follow the [role handoff](../guides/operator-infrastructure.md#role-state-handoff)
