@@ -61,3 +61,25 @@ spec:
         conversionStrategy: Default
         decodingStrategy: None
         metadataPolicy: None
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: harbor-proxy-dockerhub-pull
+  namespace: agentbox-storage
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: eso-harbor-proxy-dockerhub-pull
+  target:
+    name: harbor-proxy-dockerhub-pull
+    creationPolicy: Owner
+    template:
+      type: kubernetes.io/dockerconfigjson
+      mergePolicy: Merge
+  data:
+    - secretKey: .dockerconfigjson
+      remoteRef:
+        key: harbor-proxy-dockerhub-pull
+        property: .dockerconfigjson

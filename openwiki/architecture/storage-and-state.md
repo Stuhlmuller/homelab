@@ -73,7 +73,7 @@ published and retrieved through the versioned application-backup path, an
 isolated restore matches every key/value/TTL, and a supported destination
 transfer is verified. The current Istio policy admits only Immich clients, so
 Valkey peer replication or `MIGRATE` needs a narrowly reviewed temporary
-identity allowance. See the [Immich runbook](../../clusters/homelab/apps/immich/README.md#valkey-placement-and-queue-preservation).
+identity allowance. See the [Immich runbook](../runbooks/immich.md#valkey-placement-and-queue-preservation).
 An inactive NFS writer guard is staged separately under `immich-valkey`; it
 requires an exact hard NFSv4.1 `/data` mount, a private UID/GID 65534 subtree,
 native RDB and complete RESP-based AOF validation, and a persistent marker that
@@ -293,7 +293,7 @@ The dumps and active claims share the QNAP failure domain. Off-NAS coverage
 and a completed isolated restore drill remain unverified. The
 [Fleet credential references](../guides/secrets-aws-ssm.md#secret-reference-matrix)
 covers credential ownership.
-When the [AirVPN operator](../../clusters/homelab/apps/fleet/WIREGUARD-AIRVPN.md)
+When the [AirVPN operator](../runbooks/fleet-wireguard-airvpn.md)
 is used, Fleet command data and backups can also contain client VPN keys.
 Removing a device profile does not erase historical backups or revoke the
 AirVPN key; protect those backups as credential-bearing data.
@@ -659,7 +659,7 @@ SQLite. The source stays read-only. Active WAL snapshots still use SQLite on
 the source. The initial PostSync and 05:22
 Pacific daily jobs join the shared exclusive-batch component; the daily slot
 starts seven minutes after Bazarr's 30-minute 04:45 backup window. This is source intent; the
-[runbook](../../clusters/homelab/apps/cleanuparr/README.md) defines live acceptance
+[runbook](../runbooks/cleanuparr.md) defines live acceptance
 and recovery. A shared media mount/hardlink migration remains separate work.
 
 The retained [QNAP config claim](../../clusters/homelab/apps/cleanuparr/config-pvc.yaml)
@@ -703,7 +703,7 @@ one exclusive batch slot per large host with backups. The
 [activation check](../../scripts/ci/descheduler-release-check.py) reserves
 the largest exclusive request and limit per host and room for one incoming
 Pod on each eligible destination, including the small worker.
-The [portable profile](../../clusters/homelab/apps/descheduler/README.md)
+The [portable profile](../runbooks/descheduler.md)
 requires explicit enrollment and verifies the live claim UID, QNAP NFS
 server, shared access mode and absence of volume node affinity at activation.
 Keep active database writers and node-bound consumers unenrolled.
@@ -738,6 +738,12 @@ ready, but they must not be treated as production-ready until:
   tracks these steps under [#868](https://github.com/Stuhlmuller/homelab/issues/868).
 
 ## Stateful Apps
+
+Seerr keeps its SQLite database and settings on a retained local claim on
+`zimaboard-0`. Its nightly job writes an integrity-checked SQLite snapshot and
+the matching settings file to a separate retained NFS claim. Restore both
+files together from the same archive using the
+[Seerr runbook](../runbooks/seerr.md#state-and-recovery).
 
 AFFiNE declares one app replica and one replica each for PostgreSQL and Redis.
 The 0.27.0 [migration init container](../../clusters/homelab/apps/affine/deployment.yaml)
@@ -812,7 +818,7 @@ boot or compatible recovery proof.
 The [cache builder](../../scripts/openclaw-discord-offline-cache.py)
 produces a public npm content-cache tar, dependency lock, and digest manifest
 without legacy state or credentials. Its
-[CI proof](../../.github/workflows/openclaw-discord-offline-cache.yml)
+[CI proof](../../.github/workflows/validate.yml)
 deletes those artifacts after a fresh `--network none` install and runtime
 inspection. A later recovery operation still needs reviewed private publication,
 digest-checked transfer, and a compatible boot from separate writable copies
@@ -915,15 +921,43 @@ raw events, uploaded media and batch exports expires all objects after 30 days
 Neither that lifecycle policy nor the retained
 PVCs is an independent backup: no automatic logical backup is configured, and
 restore coverage remains unverified.
-The [three datastore accounts](../../clusters/homelab/apps/langfuse/datastore-accounts.yaml)
-are tokenless. Each [Cilium rule](../../clusters/homelab/apps/langfuse/cilium-networkpolicy.yaml)
-matches one component and its own account. Istio checks strict mTLS, the
-Langfuse client principal and the database port. Keep automatic sync held
-during identity changes. Apply accounts before workloads, sync one Recreate
-Deployment at a time and check a single Ready writer on the original claim
-and application health between changes. For rollback, restore the previous
-policy and affected identity under the same hold. Resume automation after
-the reviewed resources and running identities agree.
+The [identity chart](../../clusters/homelab/apps/langfuse/identity-chart/Chart.yaml)
+uses the same Harbor chart as a dependency. Its account helper keeps web on
+`langfuse` and assigns only the worker to `langfuse-worker`. The outer key
+in [values.yaml](../../clusters/homelab/apps/langfuse/values.yaml) selects the
+subchart. The inner keys are upstream values. Both clients and the
+[three datastore accounts](../../clusters/homelab/apps/langfuse/datastore-accounts.yaml)
+disable API token mounts. [Cilium](../../clusters/homelab/apps/langfuse/cilium-networkpolicy.yaml)
+checks the client component and account together. Istio requires strict
+mTLS and checks each client principal and datastore port. Only web serves
+ingestion and UI traffic.
+
+Change the Langfuse worker identity in this order.
+
+1. Save both Argo applications' sync settings and revisions. Hold automatic
+   sync and retries for Langfuse and platform DNS before merge. The previous
+   direct chart cannot read the new nested values. Check for pending
+   operations and verify the namespace default deny. Stop if another
+   rollout is active.
+2. Compare the protected plan for the Langfuse registration. Require only
+   the source change, preserving the hold. Build the dependency from Harbor,
+   verify the package hash and compare the seven chart objects. Only the
+   worker Pod account may differ. Check the four original PVC bindings.
+3. Selectively sync the CoreDNS grant, verify DNS, then the worker account
+   and worker egress. Stop the old worker cleanly and verify exit before
+   narrowing the old egress rule. Sync datastore ingress and authorization
+   policies individually. Keep the namespace deny and web access throughout.
+   Start one worker under the new identity. Do not prune or restart stores.
+4. Check worker health, queue processing, web readiness, ingestion, DNS,
+   S3 access and allowed and denied Cilium verdicts. Verify unchanged web
+   and datastore Pod identities and all claims. Restore automatic sync only
+   when the reviewed resources match and no operation is pending.
+
+For rollback, hold both applications and stop only the new worker. Restore
+the original client grants and the previous registration with matching
+values from the same known-good revision before starting the old worker.
+Verify both clients, then remove only unused new grants through a reviewed
+revert. Never point the direct chart at nested values.
 
 The [one-shot PostgreSQL checkpoint](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/langfuse/README.md#one-shot-postgresql-checkpoint)
 has a protected CI capture-and-restore path. When CI cluster access is down,
@@ -1519,7 +1553,7 @@ PostgreSQL and Redis serve inbound clients without initiating egress.
 
 ## Home Assistant state
 
-[Home Assistant](../../clusters/homelab/apps/home-assistant/README.md) uses a
+[Home Assistant](../runbooks/home-assistant.md) uses a
 retained local claim on `zimaboard-0` for configuration, credentials, and the
 SQLite recorder. The documented backup and recovery path uses Home Assistant
 archives downloaded and stored off the node.
@@ -1545,7 +1579,7 @@ stay intact through restore, rollback and acceptance.
 
 ## Immich
 
-[Immich](../../clusters/homelab/apps/immich/README.md) stores media on the retained
+[Immich](../runbooks/immich.md) stores media on the retained
 QNAP claim and keeps PostgreSQL on a separate retained local volume on `acer`.
 The [retained QNAP claims](../../clusters/homelab/apps/immich/storage.yaml)
 include the original NFSv3 rehearsal target and the unused NFSv4.1 writer
@@ -1553,7 +1587,7 @@ target. Before cutover, verify the actual guest-mapped permissions, restore a
 verified dump with the deployed PostgreSQL and VectorChord versions, check
 the media catalog, and fence the database writer. After the QNAP database
 accepts writes, preserve them before rolling back.
-[PostgreSQL NFSv4.1 qualification](../../clusters/homelab/apps/immich/README.md#stage-and-qualify-the-nfsv41-postgresql-target).
+[PostgreSQL NFSv4.1 qualification](../runbooks/immich.md#stage-and-qualify-the-nfsv41-postgresql-target).
 Immich backups use [exclusive batch placement](cluster-topology.md#workload-scheduling)
 on the three nodes with at least 6 GiB allocatable memory. The database
 stays on its existing volume. Each backup Pod makes up to five authenticated
@@ -1570,7 +1604,7 @@ before the claim becomes a runtime data path.
 
 ## Sure
 
-[Sure](../../clusters/homelab/apps/sure/README.md) pauses Rails and Sidekiq
+[Sure](../runbooks/sure.md) pauses Rails and Sidekiq
 during worker maintenance. Keep PostgreSQL, Redis and the nightly Job
 running. Follow the linked resume checks before restoring web access.
 Sure retains dedicated NFS claims
@@ -1582,3 +1616,10 @@ separately from Argo health. Like Immich, Sure runs at 10:20 UTC and uses
 on nodes with the `6gi-plus` label. Preserve the Rails
 encryption key with the recovery material and copy backups off the NAS for NAS
 failure recovery.
+
+### n8n checkpoint image sources
+
+The n8n Pod uses the automation GHCR and Docker Hub readers. PostgreSQL
+and the read-only BusyBox checkpoint Job use the Docker Hub reader.
+Check reader readiness before maintenance. Changes to the reader manifest
+or checkpoint script require updating both trusted-source hash lists.

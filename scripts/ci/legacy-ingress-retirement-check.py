@@ -24,15 +24,10 @@ def yaml(path=None, source=None):
                                      capture_output=True, check=True).stdout)
 
 
-def catalog():
-    result = subprocess.run(["yq", "ea", "-o=json", "-I=0", "[.]",
-                             str(ROOT / "openwiki/examples/octelium/homelab-services.yaml")],
-                            text=True, capture_output=True, check=True)
-    return json.loads(result.stdout)
-
-
-def yaml_documents(path):
-    result = subprocess.run(["yq", "ea", "-o=json", "-I=0", "[.]", str(path)],
+def yaml_documents(*paths):
+    if not paths:
+        return []
+    result = subprocess.run(["yq", "ea", "-o=json", "-I=0", "[.]", *map(str, paths)],
                             text=True, capture_output=True, check=True)
     return json.loads(result.stdout)
 
@@ -46,16 +41,17 @@ def main():
     routes = yaml("clusters/homelab/apps/traefik/routes.yaml")["http"]
     dns = set(yaml("clusters/homelab/apps/traefik/values.yaml")["service"]["private"]
               ["annotations"]["coredns.io/hostname"].split(","))
-    services = {row["metadata"]["name"]: row for row in catalog()
+    services = {row["metadata"]["name"]: row for row in yaml_documents(
+                    ROOT / "openwiki/examples/octelium/homelab-services.yaml")
                 if row.get("kind") == "Service"}
     tunnel = yaml(source=yaml("clusters/homelab/apps/public-tunnel/configmap.yaml")
                   ["data"]["config.yaml"])["ingress"]
     tunnel_hosts = {row.get("hostname") for row in tunnel}
     virtual_hosts = set()
-    for path in (ROOT / "clusters/homelab").rglob("virtualservice*.yaml"):
-        for resource in yaml_documents(path):
-            if resource.get("kind") == "VirtualService":
-                virtual_hosts.update(resource.get("spec", {}).get("hosts", []))
+    virtual_services = (ROOT / "clusters/homelab").rglob("virtualservice*.yaml")
+    for resource in yaml_documents(*virtual_services):
+        if resource.get("kind") == "VirtualService":
+            virtual_hosts.update(resource.get("spec", {}).get("hosts", []))
 
     errors = []
     pending = []

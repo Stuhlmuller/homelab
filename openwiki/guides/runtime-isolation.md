@@ -73,7 +73,7 @@ kubectl -n istio-system get endpointslices -l kubernetes.io/service-name=istiod
 
 Require the new Acer Pod and endpoint to remain Ready, no availability gap,
 unchanged private routes, and the existing [pilot DNS, traffic and strict mTLS
-acceptance](../../clusters/homelab/platform/cilium/README.md#rollout-checkpoints).
+acceptance](../runbooks/cilium.md#rollout-checkpoints).
 Stop further migration on any regression. Argo owns this same-version values
 change. The disabled [platform version ladder](../../scripts/config/platform-maintenance.json)
 and [Istio upgrade activation](../../clusters/homelab/apps/istio/upgrade-1.28.10.json)

@@ -55,12 +55,6 @@ revision and exercise the service. See the
 
 ## Get started
 
-Open the Nix development shell from the repository root:
-
-```sh
-nix develop
-```
-
 - **Set up a cluster** with the [Talos onboarding guide](openwiki/guides/homelab-onboarding.md) and
   [Argo CD bootstrap guide](openwiki/guides/argocd-bootstrap.md).
 - **Add a workload** with the [application onboarding guide](openwiki/guides/argocd-app-onboarding.md).
@@ -75,12 +69,6 @@ nix develop
 > material out of Git.
 
 ## Validate changes
-
-Run the repository's static validation from the root:
-
-```sh
-nix run .#validate
-```
 
 Use the [validation runbook](openwiki/guides/validation-runbook.md) to pick focused checks
 for your change and find the relevant plan, render, or rollout verification.

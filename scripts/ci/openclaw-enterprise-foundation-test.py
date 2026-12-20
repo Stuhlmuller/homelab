@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Check the dormant Enterprise namespace and secret boundary."""
 
 import json
@@ -7,7 +6,6 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
-
 
 ROOT = Path(__file__).resolve().parents[2]
 FOUNDATION = ROOT / "clusters/homelab/apps/openclaw-enterprise-foundation"
@@ -78,7 +76,7 @@ class FoundationContract(unittest.TestCase):
         self.assertEqual(pod["securityContext"]["runAsUser"], 999)
         container = pod["containers"][0]
         digest = "afc7e2d441324c0388fa80c3d24f733b4194a4eb7f47dd8ee2b08eb1a24a647c"
-        image = ("harbor.stinkyboi.com/mirror/docker.io/library/postgres:"
+        image = ("harbor.stinkyboi.com/proxy-dockerhub/library/postgres:"
                  f"{digest}@sha256:{digest}")
         self.assertEqual(container["image"], image)
         self.assertIn("ssl=on", container["args"])
@@ -138,37 +136,37 @@ class FoundationContract(unittest.TestCase):
                         .replace("/tmp/occ-postgres-startup-tls.sha256", str(marker))
                         .replace("/usr/local/bin/docker-entrypoint.sh", str(entrypoint)))
 
-            def restart():
-                subprocess.run(["/bin/sh", "-ec", localize(start[2]),
-                                start[3], *container["args"]], check=True)
-
-            def probe_result(name):
+            start_command = ["/bin/sh", "-ec", localize(start[2]),
+                             start[3], *container["args"]]
+            guards = []
+            for name in ("readinessProbe", "livenessProbe"):
                 command = container[name]["exec"]["command"]
                 self.assertEqual(command[:2], ["/bin/sh", "-ec"])
                 check, separator, postgres = command[2].partition("\n")
                 self.assertTrue(separator and "psql" in postgres and "SELECT 1" in postgres)
-                return subprocess.run(["/bin/sh", "-ec", localize(check)],
-                                      capture_output=True, text=True).returncode
+                guards.append(check)
+            self.assertEqual(guards[0], guards[1])
+            guard_command = ["/bin/sh", "-ec", localize(guards[0])]
+
+            def restart():
+                subprocess.run(start_command, check=True)
+
+            def probe_is_current():
+                return subprocess.run(guard_command, check=False).returncode == 0
 
             restart()
-            for name in ("readinessProbe", "livenessProbe"):
-                self.assertEqual(probe_result(name), 0)
+            self.assertTrue(probe_is_current())
             key.write_text("renewed key")
-            for name in ("readinessProbe", "livenessProbe"):
-                self.assertNotEqual(probe_result(name), 0)
+            self.assertFalse(probe_is_current())
             restart()
-            for name in ("readinessProbe", "livenessProbe"):
-                self.assertEqual(probe_result(name), 0)
+            self.assertTrue(probe_is_current())
             cert.write_text("renewed certificate")
-            for name in ("readinessProbe", "livenessProbe"):
-                self.assertNotEqual(probe_result(name), 0)
+            self.assertFalse(probe_is_current())
             restart()
-            for name in ("readinessProbe", "livenessProbe"):
-                self.assertEqual(probe_result(name), 0)
+            self.assertTrue(probe_is_current())
             rotate.touch()
             restart()
-            for name in ("readinessProbe", "livenessProbe"):
-                self.assertNotEqual(probe_result(name), 0)
+            self.assertFalse(probe_is_current())
 
     def test_tenant_roles_follow_fixed_oce_release(self):
         expected = {
@@ -221,6 +219,11 @@ class FoundationContract(unittest.TestCase):
         }
         secrets = {name: item for (kind, name), item in self.resources.items()
                    if kind == "ExternalSecret"}
+        reader = secrets.pop("harbor-proxy-dockerhub-pull")
+        self.assertEqual(reader["metadata"]["namespace"], "openclaw-system")
+        self.assertEqual(reader["spec"]["target"]["template"]["type"], "kubernetes.io/dockerconfigjson")
+        self.assertEqual([entry["remoteRef"]["key"] for entry in reader["spec"]["data"]],
+                         ["/homelab/harbor/proxy-dockerhub-pull-password"])
         database = secrets.pop("occ-database")
         self.assertEqual(set(secrets), set(expected))
         for name, (namespace, key, parameter) in expected.items():

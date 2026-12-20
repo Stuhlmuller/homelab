@@ -14,7 +14,7 @@ APP = ROOT / "clusters/homelab/apps/kagent"
 GUARD = APP / "qnap-writer/writer.pl"
 CHART = APP / "database-chart"
 IMAGE = (
-    "harbor.stinkyboi.com/mirror/docker.io/library/postgres:18.123-bookworm@sha256:"
+    "harbor.stinkyboi.com/proxy-dockerhub/library/postgres:18.123-bookworm@sha256:"
     + "0" * 64
 )
 UUID = "11111111-2222-3333-4444-555555555555"
@@ -403,7 +403,7 @@ class RenderTests(unittest.TestCase):
             IMAGE.replace(":18.123-", ":17.9-"),
             IMAGE.replace(":18.123-", ":19.1-"),
             IMAGE.split("@")[0],
-            IMAGE.replace("harbor.stinkyboi.com/mirror/", ""),
+            IMAGE.replace("harbor.stinkyboi.com/proxy-dockerhub/", "docker.io/"),
             IMAGE.replace("bookworm", "trixie"),
         ):
             with self.subTest(ref=ref):

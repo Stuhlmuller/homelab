@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Offline inventory and access-boundary checks for the Traefik cutover."""
 import ipaddress
+from functools import cache
 import json
 from pathlib import Path
 import re
@@ -35,6 +36,7 @@ APPS = {
     "policy-bot": "policy-bot.automation:8080",
     "prowlarr": "prowlarr.media:9696",
     "radarr": "radarr.media:7878",
+    "seerr": "seerr.media:5055",
     "sonarr": "sonarr.media:8989",
 }
 
@@ -47,6 +49,7 @@ NODE_REGISTRY_SOURCES = [
 ]
 
 
+@cache
 def read_yaml(relative):
     return json.loads(subprocess.check_output(
         ["yq", "-o=json", ".", str(ROOT / relative)], text=True))
@@ -54,6 +57,14 @@ def read_yaml(relative):
 
 HTTP = read_yaml("clusters/homelab/apps/traefik/routes.yaml")["http"]
 ROUTERS = HTTP["routers"]
+
+
+@cache
+def traefik_resources():
+    overlay = ROOT / "clusters/homelab/apps/traefik"
+    rendered = subprocess.check_output(["kubectl", "kustomize", str(overlay)], text=True)
+    return json.loads(subprocess.check_output(
+        ["yq", "ea", "-o=json", "[.]", "-"], input=rendered, text=True))
 
 
 class EgressTests(unittest.TestCase):
@@ -92,6 +103,7 @@ class EgressTests(unittest.TestCase):
         ("policy-bot", "policy-bot.automation:8080", "policy-bot", "policy-bot", 15008),
         ("prowlarr", "prowlarr.media:9696", "prowlarr", "prowlarr", 15008),
         ("radarr", "radarr.media:7878", "radarr", "radarr", 15008),
+        ("seerr", "seerr.media:5055", "seerr", "seerr", 5055),
         ("sonarr", "sonarr.media:8989", "sonarr", "sonarr", 15008),
         ("sure", "sure.sure:3000", "sure", "sure", 15008),
         ("uptime-kuma", "uptime-kuma.monitoring:3001", "uptime-kuma", "uptime-kuma", 15008),
@@ -99,10 +111,7 @@ class EgressTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        overlay = ROOT / "clusters/homelab/apps/traefik"
-        rendered = subprocess.check_output(["kubectl", "kustomize", str(overlay)], text=True)
-        resources = json.loads(subprocess.check_output(
-            ["yq", "ea", "-o=json", "[.]", "-"], input=rendered, text=True))
+        resources = traefik_resources()
         cls.policy, = [resource for resource in resources
                        if resource["kind"] == "CiliumNetworkPolicy"
                        and resource["metadata"]["name"] == "traefik-egress"]
@@ -203,16 +212,19 @@ class RouteTests(unittest.TestCase):
         self.assertEqual(proxy["kind"], "ProxyClass")
         self.assertEqual(proxy["metadata"], {"name": "codex-signer"})
         image = read_yaml(str(values))["proxyConfig"]["image"]
+        proxy_image = f"harbor.stinkyboi.com/proxy-dockerhub/tailscale/tailscale@{image['digest']}"
+        container = {"image": proxy_image, "imagePullPolicy": "Always"}
         self.assertEqual(proxy["spec"], {"statefulSet": {"pod": {
+            "imagePullSecrets": [{"name": "harbor-proxy-dockerhub-pull"}],
             "nodeSelector": {"homelab.stuhlmuller.dev/batch-memory": "6gi-plus"},
-            "tailscaleContainer": {"image":
-                f"harbor.stinkyboi.com/mirror/docker.io/tailscale/tailscale@{image['digest']}"}}}})
+            "tailscaleInitContainer": container,
+            "tailscaleContainer": container}}})
         origin = "docker.io/tailscale/tailscale"
         mirror = "harbor.stinkyboi.com/mirror/" + origin
         for repository in (origin, mirror):
             rendered = subprocess.check_output(
                 [*command, "--set-string", f"proxyConfig.image.repository={repository}"], text=True)
-            self.assertIn(f"{mirror}@{image['digest']}", rendered)
+            self.assertIn(proxy_image, rendered)
             self.assertNotIn("/mirror/harbor.", rendered)
         invalid = subprocess.run(
             [*command, "--set-string", "proxyConfig.image.repository=docker.io/other/image"],
@@ -418,6 +430,9 @@ class RouteTests(unittest.TestCase):
             {"from": [{"source": {"principals": [
                 "cluster.local/ns/automation/sa/renovate"]}}],
              "to": [{"operation": {"ports": ["9443"]}}]},
+            {"from": [{"source": {"principals": [
+                "cluster.local/ns/harbor/sa/harbor-image-signer"]}}],
+             "to": [{"operation": {"ports": ["9443"]}}]},
             {"to": [{"operation": {"ports": ["9000"]}}]},
         ])
 
@@ -433,7 +448,8 @@ class RouteTests(unittest.TestCase):
         }
         connector = "cluster.local/ns/octelium-client/sa/octelium-client"
         renovate = "cluster.local/ns/automation/sa/renovate"
-        self.assertEqual(authenticated, {(renovate, "9443")})
+        signer = "cluster.local/ns/harbor/sa/harbor-image-signer"
+        self.assertEqual(authenticated, {(renovate, "9443"), (signer, "9443")})
         for identity, port in (
             ("cluster.local/ns/octelium-client/sa/default", "8443"),
             ("cluster.local/ns/default/sa/octelium-client", "8443"),
@@ -441,6 +457,9 @@ class RouteTests(unittest.TestCase):
             ("cluster.local/ns/automation/sa/default", "9443"),
             ("cluster.local/ns/default/sa/renovate", "9443"),
             (renovate, "8000"), (renovate, "8080"), (renovate, "8443"),
+            (signer, "8000"), (signer, "8080"), (signer, "8443"),
+            ("cluster.local/ns/harbor/sa/harbor", "9443"),
+            ("cluster.local/ns/automation/sa/harbor-image-signer", "9443"),
         ):
             self.assertNotIn((identity, port), authenticated)
         network = read_yaml("clusters/homelab/apps/traefik/networkpolicy.yaml")["spec"]
@@ -519,9 +538,7 @@ class RouteTests(unittest.TestCase):
                 }, cleartext["from"])
 
     def test_node_identities_reach_only_the_registry_listener(self):
-        raw = subprocess.check_output(["kubectl", "kustomize", str(ROOT / "clusters/homelab/apps/traefik")])
-        docs = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=raw))
-        grant, = [doc for doc in docs if doc["kind"] == "CiliumNetworkPolicy"
+        grant, = [doc for doc in traefik_resources() if doc["kind"] == "CiliumNetworkPolicy"
                   and doc["metadata"]["name"] == "traefik-registry-node"]
         self.assertEqual(grant["metadata"]["namespace"], "traefik")
         self.assertEqual(grant["spec"], {

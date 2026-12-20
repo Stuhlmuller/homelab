@@ -9,10 +9,27 @@ tags: [homelab, guides]
 
 <!-- markdownlint-configure-file { "MD013": false } -->
 
+The [isolated readers](../../clusters/homelab/apps/external-secrets/isolated-readers.yaml)
+copy one Docker configuration per project from `argocd` using the
+[External Secrets Kubernetes provider](https://external-secrets.io/latest/provider/kubernetes/).
+Each store lists destination namespaces. Its Role grants only `get` on
+the matching Secret. Keep the source reader in Argo CD Image Updater
+until all destination workloads are retired or moved. Verify both the
+ClusterSecretStore and its ExternalSecrets are Ready before rollout.
+The AgentBox foundation owns the storage reader because only its pilot
+project can deploy it. Sync that reader before updating the provisioner.
+
 Public mirroring uses the [production-only Tailscale HTTPS path](harbor-tailscale-production.md).
 Source publication does not authorize key installation or cluster changes.
 
 ## Pull-through cache projects
+
+Grafana and Uptime Kuma use the Docker Hub reader. Prometheus uses Quay
+and the monitoring namespace’s existing `homepage-harbor-pull` GHCR reader
+for its webhook jobs. Keep that reader available when changing Homepage.
+cert-manager uses Quay
+through its service accounts. Keep the HTTP solver replicated because it
+can run in namespaces without the Quay reader.
 
 Harbor's PostSync bootstrap reconciles three private cache projects for public
 upstream images. Authenticate to Harbor with a principal that has pull access to
@@ -60,7 +77,7 @@ namespace can reference only the exact GHCR reader parameter among proxy
 credentials. Tests reject similar keys, sibling projects and unrelated namespaces.
 
 Before merging the route, verify the reader and Harbor configuration. Use the
-[pilot quickstart](../../specs/20261202-192813-scan-workload-caches/quickstart.md)
+[pilot quickstart](../runbooks/feature-validation/scan-workload-caches-validation.md)
 to confirm the tag and digest are absent from the cache. If already cached,
 select another approved candidate. After rollout, match the authenticated pull
 and running platform digest to the Trivy report. Findings feed monitoring.
@@ -509,8 +526,10 @@ private access before continuing. The helper keeps the canonical hostname,
 verifies TLS and never retries through a public resolver. Registry authentication and Bearer token headers stay in private
 temporary files and are removed on exit. Every digest-named tag and source-tag
 alias must return the catalog's exact manifest bytes after a successful copy
-workflow for the same
-publication bundle. Rollout still requires a clean checkout of exact current `main`.
+workflow for the same publication bundle. The bundle includes the
+[batch selection rules](../../scripts/ci/harbor-mirror-batches.jq). Changing
+the partition requires a fresh complete run. Rollout still requires a clean
+checkout of exact current `main`.
 
 ### Read back the full catalog without publishing
 
@@ -754,6 +773,21 @@ charts, generated-image settings or Talos versions. Include live Pod images and
 Talos system images; images created dynamically outside declared configuration
 must be inventoried before use. Strict mirrors intentionally reject missing
 artifacts instead of silently contacting upstream.
+
+## Inactive workload images
+
+The [Bulldozer overlay](../../clusters/homelab/apps/bulldozer-staged/kustomization.yaml)
+rewrites the repository and inherits the base tag and digest. Argo still
+tracks the zero-replica base. The [Kagent database](../../clusters/homelab/apps/kagent/postgres.yaml)
+also stays at zero with automatic sync disabled. Keep the
+[Traefik canary](../../clusters/homelab/apps/traefik/canary/kustomization.yaml)
+outside the live source. Rendering it is sufficient for this check.
+
+Before separately authorized activation, verify the catalog entry and
+hash both the mirrored tag and digest manifest bytes. Check a cold pull
+on the eligible node and repeat the namespace inventory below. If either
+reference differs, keep the workload inactive and revert its source change.
+Do not sync Kagent's pending changes or start the canary for image validation.
 
 ## Read-only namespace admission preflight
 
@@ -1218,12 +1252,15 @@ custom-image publisher retains `harbor-packages-production`. Both require
 production environment approval, reviewed source, digest checks and complete
 destination pulls. The mirror verifier cannot update tags or publish images.
 
-A protected-main push or scheduled run divides the reviewed catalog across up to eight sequential
-production jobs. Each job has its own six-hour runner budget and repeats
-the source checks before loading credentials and reading Harbor. Entries are assigned
-by their position modulo eight, preserving each source exactly once. Every job verifies its ordered source list and finishes fresh authenticated
-pulls before recording digests. The run earns a full receipt only when every
-planned job succeeds. Use **Re-run failed jobs** to retry a failed part at the
+A protected-main push or scheduled run divides the reviewed catalog into
+serial production jobs with at most seven references each. The planner rounds
+the catalog size divided by seven up to get the job count. The verifier assigns
+entries by their zero-based index modulo that count, so each source appears
+exactly once. Each job has a six-hour runner budget and repeats the source
+checks before loading credentials and reading Harbor. Every job verifies its
+ordered source list and finishes fresh authenticated pulls before recording
+digests. The run earns a full receipt only when every planned job succeeds.
+Use **Re-run failed jobs** to retry a failed part at the
 same event revision. If publication inputs changed, a new protected-main push
 or the scheduled run checks the new bundle.
 
@@ -1333,3 +1370,13 @@ inventory and verifies each image with an authenticated pull from Harbor.
 
 The full catalog includes the pinned Sure, PostgreSQL, and Redis
 images. Require a fresh authenticated Harbor pull for all three entries.
+
+## Namespace pull readers
+
+The [External Secrets application](../../clusters/homelab/apps/external-secrets/kustomization.yaml)
+assembles project readers per namespace under `readers/`. Each entry uses
+one existing pull-only robot and scopes Docker credentials to its project.
+Keep the name and SSM path paired in the Conftest reader allowlist.
+Before changing a workload, check `kubectl get externalsecrets -A` for
+`SecretSynced` and Ready. Reference only the required reader in the Pod.
+Roll back workload image paths before dropping an unused reader.

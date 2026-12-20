@@ -35,7 +35,7 @@ sources:
   - id: openwiki-source-54c2f556ce1e78fb3ef2d1df
     resource: repo://clusters/homelab/apps/traefik/certificate.yaml
   - id: openwiki-source-8f628fd33437cf63e7f9b8c2
-    resource: repo://clusters/homelab/apps/traefik/CUTOVER.md
+    resource: repo://openwiki/runbooks/traefik-cutover.md
   - id: openwiki-source-f7b4195d4d622f91da5cc07b
     resource: repo://clusters/homelab/apps/traefik/funnel.yaml
   - id: openwiki-source-ac4e5166b14da067a9c57d03
@@ -82,13 +82,46 @@ verified:
 
 # Tailnet And App Ingress
 
-The [native ingress retirement](../../clusters/homelab/apps/traefik/CUTOVER.md#octelium-native-ingress-retirement)
+## Gateway API migration
+
+The [Gateway API migration](https://github.com/Stuhlmuller/homelab/issues/2883)
+stages Envoy Gateway beside Traefik. The existing private DNS target remains
+active during the Seerr pilot. The Gateway API CRD Application is the
+sole owner of the shared CRDs. Sync it before the Envoy Gateway controller.
+Keep automatic pruning disabled for both Applications during the rollout.
+
+Before enabling the Seerr Gateway, reconcile the Tailscale and Envoy
+network policies. The new Tailscale proxy can reach only the Seerr Envoy
+listener on TCP 10443. Envoy receives TCP 443 through the Tailscale
+LoadBalancer Service and forwards HTTPS requests for the canonical hostname
+to the Seerr backend on TCP 5055.
+
+After the pilot is active, confirm the Gateway is Programmed, the HTTPRoute
+is Accepted with resolved references, the certificate is Ready, and the
+`seerr-tailnet` Service has its own Tailscale machine. From a connected
+client, resolve the new machine address and test the existing hostname
+against it before changing private DNS:
+
+```sh
+curl --fail --show-error --silent --output /dev/null \
+  --resolve "seerr.stinkyboi.com:443:${SEERR_TAILNET_IP}" \
+  https://seerr.stinkyboi.com/
+```
+
+Confirm app behavior from an authorized client and confirm denial from a
+client outside the ingress grant. Keep Seerr's existing DNS and Traefik
+route available until the separate DNS cutover passes. Revert that DNS
+change to restore the old target if the new endpoint fails.
+
+## Existing ingress paths
+
+The [native ingress retirement](traefik-cutover.md#octelium-native-ingress-retirement)
 records the withdrawal of private Octelium and Cordium control names and the
 dedicated Istio API gateway. Private application HTTPS uses Traefik on
 Tailscale. Fleet has a separate configured public Cloudflare path for device
 check-in.
 
-The [shared public connector](../../clusters/homelab/apps/public-tunnel/README.md)
+The [shared public connector](public-tunnel.md)
 serves the retained routes with two replicas following the native DNS cutover.
 It keeps the existing tunnel identity, Istio origins and route restrictions for
 Mastodon federation, Fleet, and the n8n and Policy Bot public webhooks. The
@@ -97,7 +130,7 @@ OpenWiki origin. DNS publication is a separate declaration.
 The [connector and cache policies](../../clusters/homelab/apps/public-tunnel/cilium-policy.yaml)
 select each origin by workload identity. Public egress covers the global
 Cloudflare IPv4 tunnel endpoints on TCP and UDP 7844. Review address
-changes and [verify each workload separately](../../clusters/homelab/apps/public-tunnel/README.md#connector-and-cache-policy).
+changes and [verify each workload separately](public-tunnel.md#connector-and-cache-policy).
 
 <!-- uptime-kuma-retired: octelium-public -->
 
@@ -236,11 +269,11 @@ The four declared Funnel hosts are `n8n-webhook.tail67beb.ts.net`,
 `codex-signer.tail67beb.ts.net`. Codex Signer accepts only POST
 `/webhooks/tailscale`. The Tailscale Application owns a small
 [`ProxyClass` chart](../../clusters/homelab/apps/tailscale/proxyclasses/Chart.yaml)
-that renders only `codex-signer`. Its fourth Helm source reads the existing
-`proxyConfig.image.repository` and digest from shared `values.yaml`; it
-constructs the direct Harbor mirror image without another image pin. Missing
-or invalid digests stop rendering. Only this class selects the larger
-`batch-memory=6gi-plus` pool, without pinning a hostname.
+that renders the signer and DNS classes alongside the shared proxy class.
+The signer pulls both containers through Harbor's Docker Hub proxy with
+`harbor-proxy-dockerhub-pull` and the digest from shared `values.yaml`.
+Invalid digests stop rendering. Signer and DNS pods select the larger
+`batch-memory=6gi-plus` pool without pinning a hostname.
 
 Only the [signer Ingress](../../clusters/homelab/apps/traefik/funnel.yaml)
 selects `tailscale.com/proxy-class: codex-signer`. Keep the class and its
@@ -356,7 +389,7 @@ tracks the reviewed legacy Istio-backed app routes and direct Bazarr against
 their private Traefik replacements. Its normal mode reports retained catalog,
 Cloudflared, VirtualService, and broad Gateway hosts. Run `--retired` after
 reviewed removal and verify live denial and retained app access separately.
-The [cutover runbook](../../clusters/homelab/apps/traefik/CUTOVER.md#legacy-application-bypass)
+The [cutover runbook](traefik-cutover.md#legacy-application-bypass)
 defines the scope and acceptance. Mastodon uses split DNS and private Traefik
 to its existing Istio web/streaming gateway. Its public tunnel retains only
 the federation/media allowlist. Handle residual catalog retirement separately
@@ -511,12 +544,12 @@ authorized subnet and exit-node paths separately. Record matching allow and
 drop evidence per workload before changing the next one.
 
 The private web and node registry listeners have separate grants. For
-kubelet pulls check [registry node identities](../../clusters/homelab/apps/traefik/CUTOVER.md#node-pulls-during-cilium-migration).
+kubelet pulls check [registry node identities](traefik-cutover.md#node-pulls-during-cilium-migration).
 Successful private web traffic alone cannot prove the node pull path.
 
 ## Cutover utilities
 
-Follow the [staged cutover](../../clusters/homelab/apps/traefik/CUTOVER.md).
+Follow the [staged cutover](traefik-cutover.md).
 The `tailnet-dns` Application runs a separate CoreDNS/k8s_gateway resolver
 over UDP/TCP 53. It watches only the labeled `traefik-private` Service;
 that Service's hostname annotation and explicit HTTPS routes must match.
@@ -554,7 +587,7 @@ Tailscale DNS. Use the current Service annotation for routine checks. The
 annotation declares the approved exact hosts and the private Enterprise Agent wildcard.
 The apex, unmatched addresses and all non-address records use public DNS.
 
-The [historical public DNS cutover](../../specs/005-retire-public-app-dns/contracts/cutover.md)
+The [historical public DNS cutover](feature-validation/retire-public-app-dns-cutover.md)
 used the fixed 26-name non-apex set, including the former Cordium wildcard.
 Follow the [current read-only retirement gate](../guides/networking-tailnet-ingress.md#dns-model)
 when investigating any later retirement.
@@ -627,7 +660,7 @@ The [CI access runbook](../guides/ci-cd.md#kubernetes-ci-access) covers
 current OIDC enrollment and Kubernetes verification. The public Harbor
 mirror retains its separate signed production enrollment key.
 
-The [inactive CI API proxy chart](../../clusters/homelab/apps/tailscale/ci-api-proxy/README.md)
+The [inactive CI API proxy chart](tailscale-ci-api-proxy.md)
 prepares native `homelab-ci-api` ProxyGroup/ProxyClass resources without changing
 the operator, current proxy, Connector or signer. It is unreferenced, disabled,
 requires a runtime Harbor `k8s-proxy` digest and references the separately owned
@@ -658,7 +691,7 @@ use the [read-only signed delivery gate](../operations/validation-gates.md#kuber
 and verify the corresponding workflow execution before retiring the unsigned
 hook. Removing the overlay changed no live workflow or callback acceptance.
 
-The [October 10 preflight record](../../clusters/homelab/apps/traefik/CUTOVER.md#october-10-ingress-preflight-evidence)
+The [October 10 preflight record](traefik-cutover.md#october-10-ingress-preflight-evidence)
 records all 28 canonical private routes passing strict TLS over published IPv4,
 including AFFiNE 502 under its then-declared suspension and an OpenClaw 200
 response. Those are dated results, not current application readiness. The record
@@ -680,7 +713,7 @@ delivery check returned 404, and Policy Bot preview was unavailable. No public
 app records were deleted. The current [readiness guard](../../scripts/tailscale-private-dns-check.py)
 accepts those stopped-app responses only with reviewed and live zero replicas.
 Repeat the trusted CLI and normal-client checks, Fleet setup, n8n and Policy Bot
-callback checks, and every remaining [cutover contract](../../specs/005-retire-public-app-dns/contracts/cutover.md)
+callback checks, and every remaining [cutover contract](feature-validation/retire-public-app-dns-cutover.md)
 gate from reviewed `main` before any public deletion. This dated observation is
 not a cutover receipt.
 
@@ -713,6 +746,12 @@ See [Validation Gates](../operations/validation-gates.md),
 [Workload Inventory](../workloads/inventory.md).
 
 ## AdGuard DNS and private administration
+
+The [AdGuard Deployment](../../clusters/homelab/apps/adguard/deployment.yaml)
+pulls the init and DNS images through the Docker Hub proxy. Check that
+`automation/harbor-proxy-dockerhub-pull` is synced before rollout. Verify
+the new Pod is Ready and query DNS through both Service addresses. Revert
+the Deployment change to restore the same digests from the fixed mirror.
 
 [AdGuard](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/adguard/README.md) uses a distinct
 operator-owned DNS-only Service, `automation/adguard-dns`, with hostname
@@ -773,3 +812,11 @@ actual exit-node selection. The administrator-owned DNS policy preserves
 MagicDNS, split DNS and search paths. Recovery requires independent control-plane
 access. Follow [client setup and blocking limits](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/adguard/README.md#client-setup-and-blocking-limits)
 for browser DNS bypasses and domain-filtering limits.
+
+### DNS proxy rollouts
+
+Both DNS pairs use the Docker Hub proxy cache and its namespace pull Secret.
+Each secondary DNS Service uses its own `-secondary` ProxyClass. Roll out
+the secondary classes first and verify both resolvers before updating the
+primary classes. Each pair retains required anti-affinity. Both AdGuard
+endpoints share a single backend, so a backend restart can interrupt both.

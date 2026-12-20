@@ -52,7 +52,9 @@ spec:
   rules:
     - from:
         - source:
-            principals: [cluster.local/ns/langfuse/sa/langfuse]
+            principals:
+              - cluster.local/ns/langfuse/sa/langfuse
+              - cluster.local/ns/langfuse/sa/langfuse-worker
       to:
         - operation:
             ports: ["5432"]
@@ -72,7 +74,9 @@ spec:
   rules:
     - from:
         - source:
-            principals: [cluster.local/ns/langfuse/sa/langfuse]
+            principals:
+              - cluster.local/ns/langfuse/sa/langfuse
+              - cluster.local/ns/langfuse/sa/langfuse-worker
       to:
         - operation:
             ports: ["6379"]
@@ -92,7 +96,9 @@ spec:
   rules:
     - from:
         - source:
-            principals: [cluster.local/ns/langfuse/sa/langfuse]
+            principals:
+              - cluster.local/ns/langfuse/sa/langfuse
+              - cluster.local/ns/langfuse/sa/langfuse-worker
       to:
         - operation:
             ports: ["8123", "9000"]

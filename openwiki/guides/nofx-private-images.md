@@ -63,27 +63,8 @@ create a missing slot or write another parameter.
 Provision the declared SSM slot and reader policy through a reviewed
 Terragrunt apply, then require its ExternalSecret to reconcile through GitOps.
 
-Create the dedicated classic PAT in GitHub's authenticated UI. Store it with the
-CLI's interactive secret input so it is absent from shell history and command
-arguments:
-
-```sh
-gh secret set NOFX_GHCR_READ_TOKEN \
-  --repo Stuhlmuller/homelab --env homelab-production
-```
-
-Then dispatch the reviewed workflow using the actual current `main` SHA:
-
-```sh
-reviewed_sha="$(gh api repos/Stuhlmuller/homelab/git/ref/heads/main --jq .object.sha)"
-gh workflow run nofx-registry-credential.yml \
-  --repo Stuhlmuller/homelab --ref main -f expected_sha="$reviewed_sha"
-gh run list --repo Stuhlmuller/homelab \
-  --workflow nofx-registry-credential.yml --limit 1
-```
-
-Approve the protected environment only after reviewing the exact commit and
-successful static/policy checks. The script requires both full image pulls to
+Use the [local NOFX writer](repo-rules.md#local-credential-rotation) with the dedicated classic PAT.
+The script requires both full image pulls to
 succeed before writing the credential. It emits validation status without
 tokens, authorization headers, registry configuration, or decrypted parameters.
 The final AWS CLI write reads a mode `0600` JSON file inside a mode `0700`
@@ -93,7 +74,7 @@ enter the checkout or uploaded artifacts. This uses AWS CLI's documented
 Do not substitute `/dev/stdin`: the reproduced CLI input parsing failure occurs
 before AWS receives the write.
 
-Before any GHCR rollback, require credential workflow success, ExternalSecret
+Before any GHCR rollback, require credential writer success, ExternalSecret
 `Ready=True`, and `status.refreshTime` later than credential injection. `Ready`
 alone can describe the old placeholder; its transition timestamp need not change
 when a healthy Secret refreshes. A failed credential run leaves the rollout gate

@@ -240,7 +240,7 @@ Ingresses](../../clusters/homelab/apps/traefik/funnel.yaml) and [matching
 routers](../../clusters/homelab/apps/traefik/route-config/routes.yaml).
 The `n8n-webhook-octelium` and `policy-bot-webhook-octelium` Istio routes serve
 the separately retained Cloudflare hostnames through the [shared
-`public-tunnel` connector](../../clusters/homelab/apps/public-tunnel/README.md).
+`public-tunnel` connector](../runbooks/public-tunnel.md).
 If retiring one of those hostnames, review its exact Istio and tunnel routes
 and DNS separately. Keep shared services and other approved origins in
 service. Follow the [Policy Bot checks](networking-tailnet-ingress.md#policy-bot-webhook-callback)

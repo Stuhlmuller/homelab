@@ -1075,7 +1075,7 @@ class RolloutTest(unittest.TestCase):
     def test_dry_run_execution_and_fail_closed_gates(self):
         for scenario in ("dry", "apply", "rollback", "unready", "wrong-client", "dirty", "workflow",
                          "digest", "scope", "multidoc", "race", "reboot", "readback", "rollback-reboot", "custom-config", "missing-config", "pull-failure", "token-injection",
-                         "prior-success", "later-page-success", "bundle-changed", "non-ancestor", "missing-history", "missing-blob",
+                         "prior-success", "later-page-success", "bundle-changed", "batch-planner-changed", "non-ancestor", "missing-history", "missing-blob",
                          "wrong-branch", "wrong-event", "wrong-status", "wrong-conclusion", "short-sha",
                          "fleet-only", "bazarr-only", "traefik-only", "untitled", "wrong-title-sha",
                          "fresh-boot", "pending-config", "try-without-persistent", "config-read-error",
@@ -1146,12 +1146,15 @@ class RolloutTest(unittest.TestCase):
                                 raise subprocess.CalledProcessError(128, command)
                             if scenario == "bundle-changed":
                                 return b"changed tool manifest"
+                        if (scenario == "batch-planner-changed" and revision == PRIOR_SHA
+                                and path == "scripts/ci/harbor-mirror-batches.jq"):
+                            return b"changed batch selection"
                         return path.encode()
                     if command[0] == "gh":
                         self.assertEqual(command[:4], ("gh", "api", "--paginate", "--slurp"))
                         self.assertEqual(command[-1], "repos/Stuhlmuller/homelab/actions/workflows/harbor-mirror.yml/runs"
                                          "?branch=main&status=success&per_page=100")
-                        item = {"head_sha": PRIOR_SHA if scenario in ("prior-success", "later-page-success", "bundle-changed", "non-ancestor", "missing-history", "missing-blob") else SHA,
+                        item = {"head_sha": PRIOR_SHA if scenario in ("prior-success", "later-page-success", "bundle-changed", "batch-planner-changed", "non-ancestor", "missing-history", "missing-blob") else SHA,
                                 "head_branch": "feature" if scenario == "wrong-branch" else "main",
                                 "event": "workflow_dispatch" if scenario == "wrong-event" else "push",
                                 "status": "in_progress" if scenario == "wrong-status" else "completed",
@@ -1292,9 +1295,10 @@ class RolloutTest(unittest.TestCase):
                     self.assertEqual({call[2].split(":", 1)[1] for call in calls if call[:2] == ("git", "show")},
                                      {"scripts/config/harbor-images.json", ".github/workflows/harbor-mirror.yml",
                                       "scripts/ci/harbor-publish.sh", "scripts/ci/harbor-publication-source.sh",
+                                      "scripts/ci/harbor-mirror-batches.jq",
                                       "scripts/ci/install-kubeconfig.sh", ".github/actions/setup-ci/action.yml",
                                       ".github/actions/setup-ci/install.sh", ".github/actions/setup-ci/mise.toml", ".github/actions/setup-ci/mise.lock"})
-                if scenario in ("bundle-changed", "non-ancestor", "missing-history", "missing-blob", "wrong-branch",
+                if scenario in ("bundle-changed", "batch-planner-changed", "non-ancestor", "missing-history", "missing-blob", "wrong-branch",
                                 "wrong-event", "wrong-status", "wrong-conclusion", "short-sha",
                                 "fleet-only", "bazarr-only", "traefik-only", "untitled", "wrong-title-sha"):
                     self.assertFalse(any(call[0] == "curl" for call in calls))

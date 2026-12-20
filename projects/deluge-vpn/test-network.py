@@ -11,6 +11,7 @@ import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.request import urlopen
 
 
 RUNTIME = Path("/opt/deluge-vpn")
@@ -195,10 +196,10 @@ def echo_connection(conn, peer):
 
 
 def read_health():
-    program = 'import urllib.request; print(urllib.request.urlopen("http://127.0.0.1:9999/metrics", timeout=1).read().decode())'
     try:
-        output = ns("client", sys.executable, "-c", program, capture_output=True).stdout
-    except subprocess.CalledProcessError:
+        with urlopen("http://127.0.0.1:9999/metrics", timeout=1) as response:
+            output = response.read().decode()
+    except OSError:
         return None
     return {path for path in EXIT if f'deluge_vpn_path_healthy{{path="{path}"}} 1' in output}
 
@@ -217,6 +218,10 @@ else:
 
 
 def await_paths(expected, timeout):
+    ns("client", sys.executable, FIXTURE, "await-paths", str(timeout), *sorted(expected))
+
+
+def poll_paths(expected, timeout):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         if read_health() == expected:
@@ -393,5 +398,7 @@ if __name__ == "__main__":
         main()
     elif sys.argv[1] == "echo":
         echo(TRANSIT_ADDRESS[sys.argv[2]], 5983, udp=sys.argv[3] == "udp")
+    elif sys.argv[1] == "await-paths":
+        poll_paths(set(sys.argv[3:]), float(sys.argv[2]))
     else:
         exercise(sys.argv[2])

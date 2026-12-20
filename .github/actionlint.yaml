@@ -14,3 +14,9 @@ paths:
   .github/workflows/terragrunt-plan.yml:
     ignore:
       - '^unexpected key "queue" for "concurrency" section'
+  .github/workflows/templates/terragrunt-apply.yml:
+    ignore:
+      - '^unexpected key "queue" for "concurrency" section'
+  .github/workflows/templates/terragrunt-plan.yml:
+    ignore:
+      - '^unexpected key "queue" for "concurrency" section'

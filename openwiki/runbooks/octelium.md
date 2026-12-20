@@ -7,7 +7,7 @@ sources:
   - id: openwiki-source-1ab63006818d653aed251f6d
     resource: repo://clusters/homelab/apps/traefik/authorizationpolicy.yaml
   - id: openwiki-source-8f628fd33437cf63e7f9b8c2
-    resource: repo://clusters/homelab/apps/traefik/CUTOVER.md
+    resource: repo://openwiki/runbooks/traefik-cutover.md
   - id: openwiki-source-ac4e5166b14da067a9c57d03
     resource: repo://clusters/homelab/apps/traefik/networkpolicy.yaml
   - id: openwiki-source-e26a7307e86732ce7e6a34b6
@@ -23,7 +23,7 @@ sources:
   - id: openwiki-source-e293d5daa2ad090397b8923e
     resource: repo://scripts/openclaw-enterprise-access.py
   - id: openwiki-source-111e7fc5206f50a28e4daf9c
-    resource: repo://specs/005-retire-public-app-dns/contracts/cutover.md
+    resource: repo://openwiki/runbooks/feature-validation/retire-public-app-dns-cutover.md
 generated: { by: "codex", at: "2026-10-20T04:22:56.208Z" }
 verified:
   - by: openwiki/0.7.0
@@ -70,7 +70,7 @@ Descheduler activation checks live capacity independently of gateway labels.
 The retained Cloudflare Tunnel provides old browser and native carrier routes
 until mesh acceptance. Its DNS-restoration workflow and old DNS writer are
 removed in phase 2a. Follow the
-[staged cutover](../../clusters/homelab/apps/traefik/CUTOVER.md) for guarded
+[staged cutover](traefik-cutover.md) for guarded
 tailnet resolver handoff, later public-record retirement, Mac migration,
 callback delivery, and later CI transport.
 The resolver approves 29 current names; the later public retirement selects

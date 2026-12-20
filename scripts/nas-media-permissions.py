@@ -1,13 +1,12 @@
-#!/usr/bin/env python3
 """Preview or repair owner-1000 media permissions for the guest-squashed NAS export."""
 import argparse
 import json
 import os
-from pathlib import Path, PurePosixPath
 import re
 import shlex
 import subprocess
 import sys
+from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parent.parent
 SSH = ["ssh", "-T", "-o", "BatchMode=yes", "themanofrod@10.1.0.2", "/bin/sh", "-s"]
@@ -81,23 +80,28 @@ def inspect(roots):
         script += 'root="$base"/' + shlex.quote(root) + '\nvalidate "$root"\n'
         script += r'''if [ ! -e "$root" ]; then printf 'missing\0%s\0' "$root"; else
 [ -d "$root" ] || exit 74
-[ "$(stat -c "%d" "$root")" = "$(stat -c "%d" "$base")" ] || exit 79
+device=$(stat -c "%d" "$root") || exit 79
+[ "$device" = "$(stat -c "%d" "$base")" ] || exit 79
 find "$root" -xdev \( -type d -o -type f \) -user 1000 -exec sh -c '
   device=$1; shift
   for file do
     [ ! -L "$file" ] || exit 75
-    [ "$(stat -c "%d" "$file")" = "$device" ] || continue
+    metadata=$(stat -c "%u %a %d %i" "$file") || continue
+    device_and_inode=${metadata#* * }
+    [ "${device_and_inode%% *}" = "$device" ] || continue
     if [ -d "$file" ]; then kind=d; else kind=f; fi
-    printf "%s %s\0%s\0" "$kind" "$(stat -c "%u %a %d %i" "$file")" "$file"
-  done' sh "$(stat -c "%d" "$root")" {} +
+    printf "%s %s\0%s\0" "$kind" "$metadata" "$file"
+  done' sh "$device" {} +
 fi
 '''
     parts = run(SSH, input=script.encode()).stdout.decode().split("\0")
     if parts[-1] != "" or parts[:1] != ["base"] or len(parts) % 2 != 1:
         raise ValueError("Invalid NAS inventory")
     base, records, missing = parts[1], {}, 0
+    registered_roots = {PurePosixPath(base) / root for root in roots}
     for meta, path in zip(parts[2:-1:2], parts[3:-1:2]):
-        if not any(PurePosixPath(path).is_relative_to(PurePosixPath(base) / root) for root in roots):
+        entry_path = PurePosixPath(path)
+        if entry_path not in registered_roots and registered_roots.isdisjoint(entry_path.parents):
             raise ValueError("NAS inventory escaped registered roots")
         if meta == "missing":
             missing += 1
@@ -173,6 +177,6 @@ if __name__ == "__main__":
         raise SystemExit("Run this operator command with python3 -I")
     try:
         main()
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001 - keep private NAS details out of CLI errors
         print(f"NAS media permission check failed ({type(error).__name__}); private details withheld", file=sys.stderr)
         raise SystemExit(1) from None

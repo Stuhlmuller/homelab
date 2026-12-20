@@ -4,6 +4,10 @@ resources:
   - ../bulldozer
   - authorizationpolicy.yaml
   - identity-and-policy.yaml
+# Keep the base tag and digest. Only the inactive overlay selects the proxy cache.
+images:
+  - name: palantirtechnologies/bulldozer
+    newName: harbor.stinkyboi.com/proxy-dockerhub/palantirtechnologies/bulldozer
 patches:
   - patch: |-
       apiVersion: apps/v1
@@ -18,6 +22,8 @@ patches:
               istio.io/dataplane-mode: ambient
           spec:
             serviceAccountName: bulldozer
+            imagePullSecrets:
+              - name: harbor-proxy-dockerhub-pull
   # Remove the legacy generic HBONE and plaintext grants from this overlay.
   - patch: |-
       apiVersion: networking.k8s.io/v1

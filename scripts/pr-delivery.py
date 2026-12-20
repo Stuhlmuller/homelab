@@ -1,16 +1,16 @@
-#!/usr/bin/env python3
 """Read-only PR dependency planning and checkout-local delivery checkpoints."""
 
 import argparse
-from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
 import fcntl
 import json
 import os
-from pathlib import Path
 import re
 import subprocess
 import tempfile
+from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+from pathlib import Path
 
 REPO = "Stuhlmuller/homelab"
 SHA = re.compile(r"[0-9a-f]{40}")
@@ -30,12 +30,11 @@ def api(path, paginate=False):
     return json.loads(command(*args))
 
 
-def repository_branch_pulls(pulls, branch):
-    return [pr for pr in pulls if pr["head"]["ref"] == branch
-            and (pr["head"].get("repo") or {}).get("full_name") == REPO]
+def repository_pulls(pulls):
+    return (pr for pr in pulls if (pr["head"].get("repo") or {}).get("full_name") == REPO)
 
 
-def dependencies(pr, prs):
+def dependencies(pr, base_matches):
     parents = set()
     for line in (pr.get("body") or "").splitlines():
         if line.strip().startswith("Depends-On:"):
@@ -44,10 +43,9 @@ def dependencies(pr, prs):
                 raise ValueError(f"PR #{pr['number']}: malformed Depends-On line")
             parents.add(int(match[1]))
     if pr["base"]["ref"] != "main":
-        matches = repository_branch_pulls(prs.values(), pr["base"]["ref"])
-        if len(matches) != 1:
+        if len(base_matches) != 1:
             raise ValueError(f"PR #{pr['number']}: base needs manual identification")
-        parents.add(matches[0]["number"])
+        parents.add(base_matches[0]["number"])
     return sorted(parents)
 
 
@@ -97,9 +95,11 @@ def make_plan(snapshot, roots=None, records=None):
         raise ValueError("No required main checks discovered; inspect repository rules")
     roots = roots or [n for n, p in prs.items() if p["state"] == "open"]
     records = records or {}
+    branches = None
     result, visiting, visited = [], set(), set()
 
     def visit(number):
+        nonlocal branches
         if number in visiting:
             raise ValueError(f"Dependency cycle at PR #{number}")
         if number in visited:
@@ -115,7 +115,12 @@ def make_plan(snapshot, roots=None, records=None):
             visited.add(number)
             return
         visiting.add(number)
-        parents = dependencies(pr, prs)
+        base = pr["base"]["ref"]
+        if base != "main" and branches is None:
+            branches = defaultdict(list)
+            for candidate in repository_pulls(prs.values()):
+                branches[candidate["head"]["ref"]].append(candidate)
+        parents = dependencies(pr, branches.get(base, ()) if branches is not None else ())
         for parent in parents:
             visit(parent)
         visiting.remove(number)
@@ -178,17 +183,21 @@ def live_snapshot(roots=None):
         if pr["state"] != "open":
             continue
         base = pr["base"]["ref"]
-        if base != "main" and not repository_branch_pulls(prs.values(), base):
+        matches = []
+        if base != "main":
+            matches = [p for p in repository_pulls(prs.values()) if p["head"]["ref"] == base]
+        if base != "main" and not matches:
             # Pass branch names as API parameters, never shell source or URL fragments.
             pages = json.loads(command("gh", "api", "--method", "GET",
                                        f"repos/{REPO}/pulls", "-f", "state=all",
                                        "-f", f"head=Stuhlmuller:{base}",
                                        "-f", "per_page=100", "--paginate", "--slurp"))
-            candidates = repository_branch_pulls((p for page in pages for p in page), base)
-            if len(candidates) != 1:
+            matches = [p for p in repository_pulls(p for page in pages for p in page)
+                       if p["head"]["ref"] == base]
+            if len(matches) != 1:
                 raise ValueError(f"PR #{number}: base branch has ambiguous history")
-            prs[candidates[0]["number"]] = candidates[0]
-        selected.extend(dependencies(pr, prs))
+            prs[matches[0]["number"]] = matches[0]
+        selected.extend(dependencies(pr, matches))
 
     def inspect(number):
         pr = api(f"pulls/{number}")

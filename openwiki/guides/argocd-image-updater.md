@@ -14,6 +14,11 @@ Application configuration; a Git branch is not an image tag.
 
 The upstream Helm chart runs one controller replica in `argocd`. The controller
 watches explicit `ImageUpdater` resources in that namespace.
+The [controller image](../../clusters/homelab/apps/argocd-image-updater/values.yaml)
+uses the Quay proxy at its pinned digest. Before starting the controller,
+verify that the [Quay reader](../../clusters/homelab/apps/argocd-image-updater/proxy-readers-externalsecrets.yaml)
+has synced in `argocd`. Check the replacement Pod's image ID and pull events.
+For rollback, restore the previous mirror repository at the same digest.
 
 ## Check the generated registration before planning
 
@@ -179,7 +184,7 @@ At installation Argo CD creates the supporting resources. The updater
 uses the scoped proxy reader and writes the digest to the live Helm
 parameter `image.ref`. Automatic sync then rolls out the connector. Verify
 the running image IDs, two Ready replicas and active sessions on each Pod
-as described in the [connector runbook](../../clusters/homelab/apps/public-tunnel/README.md#harbor-docker-hub-reader).
+as described in the [connector runbook](../runbooks/public-tunnel.md#harbor-docker-hub-reader).
 Exercise the public routes, including the empty Bazel CAS object and blocked
 status endpoint. Check that a hard refresh and registration plan preserve
 the override. The cache has a separate owner.
@@ -549,5 +554,5 @@ Deliver configuration changes through ordinary protected pull requests. The
 legacy Git proposal workflow has been removed. The offline CI suite still checks
 native HCL, image ownership policy, and the legacy catalog.
 
-The [validation quickstart](../../specs/20261117-050238-mutable-image-digests/quickstart.md)
+The [validation quickstart](../runbooks/feature-validation/mutable-image-digests-validation.md)
 contains the manual isolated provider test and pinned Helm chart render.

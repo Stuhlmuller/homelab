@@ -36,6 +36,8 @@ authenticated node check. The local Helm and Kubernetes providers use that
 file. Use the same kubeconfig for `kubectl` and keep `KUBECONFIG` unset in the
 shell running the Terragrunt plan.
 
+Open the development shell with `nix develop` from the repository root.
+
 ```sh
 nix run .#validate
 nix develop --command bash scripts/ci/terragrunt-plan.sh
@@ -70,14 +72,20 @@ kubectl --kubeconfig "$HOME/.kube/config" diff --server-side \
   -k clusters/homelab/apps/APP
 ```
 
-Secret scan:
+Scan cluster configuration, infrastructure code, and OpenWiki for possible
+secrets. Show only file paths and matching line counts so the terminal log
+does not capture the values.
 
 ```sh
-rg -n "password|token|secret|api[_-]?key|PRIVATE KEY|BEGIN CERTIFICATE|kubeconfig" clusters IaC docs
+rg -ic 'password|token|secret|api[_-]?key|private key|begin certificate|kubeconfig' \
+  clusters IaC openwiki
 ```
 
-Expected result: only ExternalSecret names, SSM paths, and documentation
-references are present.
+Exit status 0 means matches need review. Inspect them locally for expected
+references such as ExternalSecret names, SSM paths, and documentation
+examples. Stop if you find credential material and keep it out of PRs and
+logs. Status 1 means no matches. For status 2, fix the scan error and rerun
+even if some files reported matches.
 
 ## Readiness Checks
 
@@ -94,9 +102,9 @@ argocd app get platform-storage
 
 Private ingress also requires healthy `tailscale` and `traefik` Applications,
 online mesh peers and valid canonical TLS. Follow the
-[native ingress retirement runbook](../../clusters/homelab/apps/traefik/CUTOVER.md#octelium-native-ingress-retirement)
+[native ingress retirement runbook](../runbooks/traefik-cutover.md#octelium-native-ingress-retirement)
 for private application access and the [shared public tunnel
-runbook](../../clusters/homelab/apps/public-tunnel/README.md) for retained public
+runbook](../runbooks/public-tunnel.md) for retained public
 routes. The [Octelium retirement plan](https://github.com/Stuhlmuller/homelab/issues/2307)
 records the legacy route and CI cutover evidence.
 

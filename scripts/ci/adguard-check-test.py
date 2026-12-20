@@ -1,13 +1,12 @@
-#!/usr/bin/env python3
 """Synthetic boundary tests; never evidence of live AdGuard acceptance."""
 import copy
 import importlib.util
 import json
-from pathlib import Path
 import subprocess
 import unittest
-from unittest.mock import patch, Mock
+from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location('check', ROOT / 'scripts/adguard-check.py')
@@ -380,7 +379,8 @@ class DirectCheck(unittest.TestCase):
             if change_service:
                 last['metadata']['uid'] = 'replacement'
             responses = ['https://10.1.0.199:6443',
-                         *[json.dumps(v) for v in objects.values()], json.dumps(app), json.dumps(last)]
+                         json.dumps({'kind': 'List', 'items': list(objects.values())}),
+                         json.dumps(app), json.dumps(last)]
             with patch.object(CHECK.SIGNER.GUARDS, 'verify_main', return_value='a' * 40) as main, \
                     patch.object(CHECK, 'source_documents', return_value=source), \
                     patch.object(CHECK, 'run', side_effect=responses), \
@@ -393,6 +393,20 @@ class DirectCheck(unittest.TestCase):
                     self.assertEqual(CHECK.snapshot('100.99.0.1')['peer'], peer)
                 inspect.assert_called_once_with()
                 main.assert_called_once_with()
+
+    def test_snapshot_rejects_incomplete_or_duplicate_reviewed_resources(self):
+        source, objects, _, _ = self.snapshot_fixture()
+        complete = list(objects.values())
+        for items in (complete[1:], complete + complete[:1], complete[1:] + complete[-1:]):
+            listing = json.dumps({'kind': 'List', 'items': items})
+            with (
+                self.subTest(count=len(items)),
+                patch.object(CHECK.SIGNER.GUARDS, 'verify_main', return_value='a' * 40),
+                patch.object(CHECK, 'source_documents', return_value=source),
+                patch.object(CHECK, 'run', side_effect=['https://10.1.0.199:6443', listing]),
+                self.assertRaisesRegex(CHECK.Failure, 'Incomplete reviewed AdGuard resource inventory'),
+            ):
+                CHECK.snapshot('100.99.0.1')
 
     def test_source_documents_retains_both_rendered_adguard_services(self):
         primary = {'kind': 'Service', 'metadata': {'name': 'adguard-dns'}}
@@ -411,7 +425,7 @@ class DirectCheck(unittest.TestCase):
             if changed:
                 last['metadata']['uid'] = 'replacement'
             responses = ['https://10.1.0.199:6443',
-                         *[json.dumps(value) for value in objects.values()], json.dumps(app),
+                         json.dumps({'kind': 'List', 'items': list(objects.values())}), json.dumps(app),
                          json.dumps(objects[('Service', 'adguard-dns')]), json.dumps(last)]
             with patch.object(CHECK.SIGNER.GUARDS, 'verify_main', return_value='a' * 40), \
                     patch.object(CHECK, 'source_documents', return_value=source), \
@@ -687,9 +701,9 @@ class PeerIdentity(unittest.TestCase):
             with patch.object(CHECK, 'run', side_effect=[json.dumps(self.local), '{"Enabled":true}']), \
                     patch.object(CHECK.SIGNER, 'local_signer', return_value={}), \
                     patch.object(CHECK.SIGNER, 'inspect_target', return_value=signed), \
-                    patch.object(CHECK.SIGNER, method, side_effect=CHECK.SIGNER.GUARDS.Failure('strict guard')):
-                with self.assertRaises(CHECK.SIGNER.GUARDS.Failure):
-                    CHECK.inspect_adguard_peer()
+                    patch.object(CHECK.SIGNER, method, side_effect=CHECK.SIGNER.GUARDS.Failure('strict guard')), \
+                    self.assertRaises(CHECK.SIGNER.GUARDS.Failure):
+                CHECK.inspect_adguard_peer()
 
     def test_enabled_secondary_collector_uses_only_its_fixed_signed_target(self):
         local = {'BackendState': 'Running', 'CurrentTailnet': {'MagicDNSSuffix': CHECK.SIGNER.TAILNET},

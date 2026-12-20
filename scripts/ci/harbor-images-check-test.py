@@ -67,6 +67,19 @@ with tempfile.TemporaryDirectory() as tmp:
         assert missing_rewrites(approved, source) == [target + ":latest"]
         assert missing_rewrites(approved, source + "@sha256:" + "c" * 64) == [target + "@sha256:" + "c" * 64]
         assert missing_rewrites("ghcr.io/example/unrelated") == [target + ":latest"]
+
+        # Docker Hub may be implicit in the base and explicit in the mirror.
+        source = "example/daemon"
+        target = "harbor.stinkyboi.com/mirror/docker.io/" + source
+        doc = json.loads(overlay.read_text())
+        doc["images"] = [{"name": source, "newName": target}]
+        overlay.write_text(json.dumps(doc))
+        assert not missing_rewrites(source + ":v1@" + digest)
+        assert missing_rewrites(source + ":v1") == [target + ":v1"]
+        assert missing_rewrites(source + "@sha256:" + "c" * 64) == [target + "@sha256:" + "c" * 64]
+        assert missing_rewrites("example/unrelated") == [target + ":latest"]
+        doc["images"][0]["name"] = "ghcr.io/example/daemon"
+        assert check.mirror_rewrites(doc) == (set(), doc["images"])
     finally:
         check.ROOT = real_root
 
@@ -125,6 +138,25 @@ with tempfile.TemporaryDirectory() as directory:
     else:
         raise AssertionError("A chart omitted from inventory extraction passed")
     stack.write_text(stack.read_text().replace("local.hidden_version", '"2.1.0"'))
+    langfuse = check.ROOT / "IaC/homelab/us-west-2/apps/langfuse/stack.hcl"
+    langfuse.parent.mkdir()
+    wrapper = "clusters/homelab/apps/langfuse/identity-chart"
+    langfuse.write_text(f'path = "{wrapper}"')
+    parent = check.ROOT / wrapper / "Chart.yaml"
+    parent.parent.mkdir(parents=True)
+    dep = {"name": "langfuse", "repository": "oci://harbor.stinkyboi.com/mirror/helm", "version": "2.1.1"}
+    for version in ("2.1.1", "2.1.2"):
+        parent.write_text(json.dumps({"dependencies": [{**dep, "version": version}]}))
+        assert [r["targetRevision"] for r in check.chart_sources() if r["chart"] == "langfuse"] == [version]
+    for deps in ([], [dep, dep], [{**dep, "repository": "oci://other.invalid"}], [{**dep, "alias": "other"}]):
+        parent.write_text(json.dumps({"dependencies": deps}))
+        try:
+            check.chart_sources()
+        except SystemExit as error:
+            assert "single Langfuse Harbor dependency" in str(error)
+        else:
+            raise AssertionError("An unexpected Langfuse wrapper dependency passed")
+    parent.write_text(json.dumps({"dependencies": [dep]}))
     enterprise = check.ROOT / "IaC/homelab/us-west-2/apps/openclaw-enterprise/stack.hcl"
     enterprise.parent.mkdir()
     enterprise.write_text('sources = [{ repoURL = "https://github.com/openclaw/openclaw-enterprise.git" '
@@ -185,6 +217,8 @@ with tempfile.TemporaryDirectory() as directory:
     check.ROOT = original_root
 
 digest = "sha256:" + "a" * 64
+for project, upstream in (("proxy-dockerhub", "docker.io"), ("proxy-ghcr", "ghcr.io"), ("proxy-quay", "quay.io")):
+    assert check.catalog_reference(f"harbor.stinkyboi.com/{project}/org/image:v1@{digest}") == f"{upstream}/org/image@{digest}"
 assert check.proxy_digest("harbor.stinkyboi.com/proxy-dockerhub/library/busybox:1.38@" + digest) == digest
 assert check.proxy_digest("harbor.stinkyboi.com/proxy-ghcr/org/racing/image@" + digest) == digest
 assert check.proxy_digest("harbor.stinkyboi.com/proxy-quay/prometheus/prometheus@" + digest) == digest

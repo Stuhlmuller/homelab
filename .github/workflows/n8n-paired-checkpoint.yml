@@ -57,9 +57,9 @@ jobs:
         run: |
           set -euo pipefail
           printf '%s  %s\n' \
-            'b1b7153af4e12fa11066a9a87294046f45568cc5b901aea708ea2a99138cdb74' scripts/ci/n8n-paired-checkpoint.sh \
+            '43b0282a447428aaa241f05c1f3e1440470fd396eb431e48171d70c679f90fe9' scripts/ci/n8n-paired-checkpoint.sh \
             'fe37893553f2a8551b7d92ba73cd42817364cfff5dfbe7d889ba7fec58631147' scripts/ci/n8n-pvc-restore-check.py \
-            '2bfe2de65802328e7523b8609e648f0de55ad078c757400e0afe48bc5e085695' clusters/homelab/apps/n8n/checkpoint-reader.job.yaml \
+            '27e0b86c9ab6ae0d273ea0563025d00605cc153e25c24db3f5009f7bb4648cad' clusters/homelab/apps/n8n/checkpoint-reader.job.yaml \
             '15d65d712dc1b106d7bb8751cc514ea4a47b215c058c53128c872fb7009364f9' clusters/homelab/apps/n8n/checkpoint-reader.networkpolicy.yaml |
             sha256sum --check --status
 
@@ -100,9 +100,9 @@ jobs:
         run: |
           set -euo pipefail
           printf '%s  %s\n' \
-            'b1b7153af4e12fa11066a9a87294046f45568cc5b901aea708ea2a99138cdb74' scripts/ci/n8n-paired-checkpoint.sh \
+            '43b0282a447428aaa241f05c1f3e1440470fd396eb431e48171d70c679f90fe9' scripts/ci/n8n-paired-checkpoint.sh \
             'fe37893553f2a8551b7d92ba73cd42817364cfff5dfbe7d889ba7fec58631147' scripts/ci/n8n-pvc-restore-check.py \
-            '2bfe2de65802328e7523b8609e648f0de55ad078c757400e0afe48bc5e085695' clusters/homelab/apps/n8n/checkpoint-reader.job.yaml \
+            '27e0b86c9ab6ae0d273ea0563025d00605cc153e25c24db3f5009f7bb4648cad' clusters/homelab/apps/n8n/checkpoint-reader.job.yaml \
             '15d65d712dc1b106d7bb8751cc514ea4a47b215c058c53128c872fb7009364f9' clusters/homelab/apps/n8n/checkpoint-reader.networkpolicy.yaml |
             sha256sum --check --status
 

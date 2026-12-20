@@ -14,7 +14,7 @@ const item = { repository, datasource: 'npm', packageName: 'fixture-package',
 const event = { version: '1.1.0', lastAbsent: '2026-10-19T00:00:00.000Z',
   firstPresent: '2026-10-19T00:15:00.000Z' };
 const receipt = { schema: 1, podUid: uid,
-  image: 'harbor.stinkyboi.com/mirror/ghcr.io/renovatebot/renovate:44.167.4@sha256:82f2a1375a48339c02f9a74b14f8468386c5c5e88ff10aa1674aae31df52969d',
+  image: 'harbor.stinkyboi.com/proxy-ghcr/renovatebot/renovate:44.167.4@sha256:82f2a1375a48339c02f9a74b14f8468386c5c5e88ff10aa1674aae31df52969d',
   policySha256: 'd'.repeat(64),
   startedAt: '2026-10-19T00:20:00.000Z', completedAt: '2026-10-19T00:22:00.000Z' };
 const branch = { branchName: 'renovate/fixture-package-1.x', prNo: 42,

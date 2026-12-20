@@ -29,20 +29,20 @@ def check():
     if any(NRI_FILE in path.read_text() for path in (ROOT / "clusters/homelab/talos/patches").glob("*.yaml")
            if path != PATCH):
         raise ValueError("NRI customization path already has an owner")
+    declaration = json.loads(run("yq", "-o=json", ".", str(PATCH)))
+    files = declaration.get("machine", {}).get("files")
+    if not isinstance(files, list) or len(files) != 1:
+        raise ValueError("NRI declaration must own exactly one file")
+    fragment = files[0]
+    expected = {"plugins": {"io.containerd.nri.v1.nri": {"disable": False}}}
+    if (not isinstance(fragment, dict) or set(fragment) != {"path", "op", "permissions", "content"}
+            or fragment["path"] != NRI_FILE or fragment["op"] != "create"
+            or fragment["permissions"] != 0o644 or tomllib.loads(fragment["content"]) != expected):
+        raise ValueError("NRI declaration differs from the reviewed containerd override")
     with tempfile.TemporaryDirectory(prefix="talos-nri-preparation-") as directory:
         output = Path(directory)
         run("talosctl", "gen", "config", "nri-preparation", "https://192.0.2.1:6443",
-            "--with-docs=false", "--with-examples=false", "--output-dir", directory)
-        declaration = json.loads(run("yq", "-o=json", ".", str(PATCH)))
-        files = declaration.get("machine", {}).get("files")
-        if not isinstance(files, list) or len(files) != 1:
-            raise ValueError("NRI declaration must own exactly one file")
-        fragment = files[0]
-        expected = {"plugins": {"io.containerd.nri.v1.nri": {"disable": False}}}
-        if (not isinstance(fragment, dict) or set(fragment) != {"path", "op", "permissions", "content"}
-                or fragment["path"] != NRI_FILE or fragment["op"] != "create"
-                or fragment["permissions"] != 0o644 or tomllib.loads(fragment["content"]) != expected):
-            raise ValueError("NRI declaration differs from the reviewed containerd override")
+            "--output-types", "worker", "--with-docs=false", "--with-examples=false", "--output-dir", directory)
         candidate = output / (PATCH.stem + ".yaml")
         run("talosctl", "machineconfig", "patch", output / "worker.yaml",
             "--patch", "@" + str(PATCH), "--output", candidate)

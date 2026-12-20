@@ -1,28 +1,3 @@
 # Policy Bot runtime updates
 
-The [Application registration](../../../../IaC/homelab/us-west-2/apps/policy-bot/stack.hcl)
-assigns the Docker Hub proxy's `latest` release channel to Argo CD Image
-Updater. Snapshot builds use a separate tag. The updater uses the project
-reader in `argocd` and writes an immutable reference to the live Helm
-parameter `image.ref`. Renovate excludes this dependency. The Pod uses
-the reader in `automation` for proxy pulls.
-
-Helm omits the Deployment until the first digest arrives. Before a source
-change, follow the [guarded handoff](../../../../openwiki/guides/argocd-image-updater.md#kustomize-to-helm-handoff).
-Losing the live parameter while pruning is enabled can delete the Deployment.
-
-## Verify and recover
-
-1. Check the updater status, the live Application's `image.ref` and the
-   Deployment image. Compare the running Pod image ID with the node platform
-   manifest selected from that Harbor index. Recheck after an Argo refresh.
-2. Run `kubectl -n automation rollout status deployment/policy-bot` and
-   open the private UI. Match a real GitHub App delivery to the commit and
-   its [resulting policy check](../../../../openwiki/guides/networking-tailnet-ingress.md#policy-bot-webhook-callback).
-3. If verification fails, pause the updater and automated sync. Record the
-   current source, UIDs and digest privately. Protect the Deployment from
-   pruning and restore the previous verified proxy or retained Harbor mirror
-   reference through the same guarded Helm parameter. Sync only the Deployment
-   with pruning disabled. Verify the UI, webhook and resulting check again.
-   Remove the temporary protection after checking the rendered diff, resume
-   automatic sync and release the updater once the release channel is safe.
+See the [OpenWiki runbook](../../../../openwiki/runbooks/policy-bot.md).

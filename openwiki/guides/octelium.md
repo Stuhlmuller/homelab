@@ -9,7 +9,7 @@ tags: [homelab, guides]
 
 # Octelium Access Plane
 
-The [ordered cutover](../../clusters/homelab/apps/traefik/CUTOVER.md) records the
+The [ordered cutover](../runbooks/traefik-cutover.md) records the
 earlier DNS, Mac, CI, and native transport changes. Use the
 [current ingress guide](networking-tailnet-ingress.md) for private
 application access, Funnel callbacks, and retained Cloudflare routes.
@@ -410,14 +410,14 @@ callbacks rendered the Services page before and after the separate directory-mai
 attempt. That proves the `oid` binding only. The mail attempt left the old SMTP
 alias reserved, so its alias-release and pilot-rename route is retired. The
 blocked one-off conversion procedure has been removed. The federated target
-remains unresolved in the [Fleet runbook](../../clusters/homelab/apps/fleet/FREE-ENTRA.md).
+remains unresolved in the [Fleet runbook](../runbooks/fleet-free-entra.md).
 Future identity changes must preserve the owner `oid` and validate fresh
 Octelium and Fleet console SAML sign-ins.
 
 ## Cutover Gate
 
 The checks below describe the retained legacy ingress. They are not acceptance
-for the Traefik migration or [public app subdomain retirement](../../specs/005-retire-public-app-dns/quickstart.md).
+for the Traefik migration or [public app subdomain retirement](../runbooks/feature-validation/retire-public-app-dns-validation.md).
 After the 26 approved non-apex records are retired, this historical public-app
 gate cannot pass; use the current private DNS and HTTPS checks instead.
 
@@ -552,7 +552,7 @@ An account policy requiring Cloudflare Access may add a separate login gate;
 the carrier does not grant Octelium authorization.
 
 The public DNS-restoration workflow is removed before private DNS cutover.
-Use the [current tailnet DNS cutover](../../specs/005-retire-public-app-dns/quickstart.md),
+Use the [current tailnet DNS cutover](../runbooks/feature-validation/retire-public-app-dns-validation.md),
 which requires a resolver, direct queries and an owner nameserver handoff
 before retiring the 26 approved non-apex public app address records. The
 public apex and four legacy public endpoints remain. Keep the
@@ -644,7 +644,7 @@ the connector pod annotations, sync the `octelium` Argo CD Application, then
 run `scripts/octelium-e2e-check.sh`.
 
 Gateway `_gw-*` records remain a separate native transport concern. Private
-application/control DNS must follow the [ordered cutover](../../clusters/homelab/apps/traefik/CUTOVER.md):
+application/control DNS must follow the [ordered cutover](../runbooks/traefik-cutover.md):
 
 ```sh
 scripts/octelium-gateway-dns.sh --dry-run
@@ -652,7 +652,7 @@ scripts/octelium-gateway-dns.sh --dry-run
 
 The old public application DNS publisher is retired. The private resolver
 follows reviewed Traefik routes and its Service annotation for all 29 current
-approved names; [public-record retirement](../../specs/005-retire-public-app-dns/quickstart.md)
+approved names; [public-record retirement](../runbooks/feature-validation/retire-public-app-dns-validation.md)
 selects only the 26 non-apex names from the original 27-name migration set.
 
 ## Octelium Enterprise Package
@@ -817,7 +817,7 @@ scripts/octelium-gateway-dns.sh
 ```
 
 For current application DNS, follow the
-[tailnet DNS handoff](../../clusters/homelab/apps/traefik/CUTOVER.md#initial-tailnet-dns-cutover)
+[tailnet DNS handoff](../runbooks/traefik-cutover.md#initial-tailnet-dns-cutover)
 instead of publishing public application A/AAAA records.
 
 After `octops` completes, apply the service catalog and create the connector
@@ -973,7 +973,7 @@ unit after native shutdown to remove the Octelium gateway labels and annotations
 Descheduler remains suspended and bases future activation on live capacity.
 
 Do not retire the connector, application catalog, shared Kubernetes Secret, or
-Tunnel Deployment until the [replacement acceptance gate](../../clusters/homelab/apps/traefik/CUTOVER.md#final-retirement)
+Tunnel Deployment until the [replacement acceptance gate](../runbooks/traefik-cutover.md#final-retirement)
 passes. Express rollback or retirement in reviewed repository desired state and
 use its declared operator path. Funnel remains the approved callback transport;
 private application DNS remains on Tailscale unless a reviewed rollback changes
@@ -1024,7 +1024,7 @@ For a future private app removal, change the Traefik route and approved Service
 hostname annotation together, then verify the resolver removes its locally
 authoritative answer after the reviewed change is deployed. Public records for
 the 26 non-apex app subdomains have their own
-[guarded retirement path](../../specs/005-retire-public-app-dns/quickstart.md);
+[guarded retirement path](../runbooks/feature-validation/retire-public-app-dns-validation.md);
 the apex and legacy public endpoints remain. Verify the old URL no longer
 serves the app.
 Restore its catalog entry and apply the catalog to roll back; generated proxy

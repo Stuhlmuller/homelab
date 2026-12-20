@@ -143,11 +143,8 @@ def validate_prometheus_capture(source_id, capture, objects, directory):
         part_sizes.append(item['bytes'])
         size += item['bytes']
         path = directory / name
-        if OFFSITE.digest(path) != item:
+        if OFFSITE.digest(path, archive_digest=digest) != item:
             raise ValueError('Prometheus part checksum differs from manifest')
-        with path.open('rb') as stream:
-            while chunk := stream.read(1024 * 1024):
-                digest.update(chunk)
     if (size != capture['archive_bytes'] or digest.hexdigest() != capture['archive_sha256']
             or max(part_sizes) - min(part_sizes) > 1
             or any(not 0 < item <= PROMETHEUS_PART_BYTES for item in part_sizes)):
@@ -426,10 +423,13 @@ def load(directory):
     OFFSITE.private_file(directory / 'source.json')
     record = json.loads((directory / 'source.json').read_text())
     validate_record(record, directory.name)
+    prometheus = record['app'] == 'prometheus-tsdb'
     for name, digest in record['objects'].items():
+        if prometheus and name in CONTRACTS['prometheus-tsdb'][:4]:
+            continue  # Check each part and the ordered archive together below.
         if OFFSITE.digest(directory / name) != digest:
             raise ValueError('prepared source changed')
-    if record['app'] == 'prometheus-tsdb':
+    if prometheus:
         validate_prometheus_capture(record['captured_at'], json.loads((directory / 'capture.json').read_text()),
                                     record['objects'], directory)
     return record
@@ -485,7 +485,8 @@ def publish(directory, workspace, aws, *, create_only=False, expected_app=None):
     record = load(directory)
     if expected_app is not None and record['app'] != expected_app:
         raise ValueError('application differs from preparation')
-    if record['app'] == 'prometheus-tsdb' and not create_only:
+    prometheus = record['app'] == 'prometheus-tsdb'
+    if prometheus and not create_only:
         raise ValueError('Prometheus publication requires create-only mode')
     if record['app'] in STOPPED_CONFIG_SOURCES:
         if not create_only:
@@ -498,14 +499,19 @@ def publish(directory, workspace, aws, *, create_only=False, expected_app=None):
     manifest = {'format': 1, 'app': record['app'], 'captured_at': record['captured_at'], 'objects': {}}
     scratch = Path(tempfile.mkdtemp(prefix='.partial-verification-', dir=workspace))
     for name, digest in record['objects'].items():
-        if load(directory) != record:
+        if prometheus:
+            # The complete archive is checked before uploading and again before
+            # committing. Only check the object about to be uploaded here.
+            if OFFSITE.digest(directory / name) != digest:
+                raise ValueError('source changed during publication')
+        elif load(directory) != record:
             raise ValueError('source changed during publication')
         version = upload(aws, f'{prefix}/{name}', directory / name, digest, create_only=create_only,
                          recover_existing=recover_existing)
         item = {'digest': digest, 'version_id': version}
         download(aws, f'{prefix}/{name}', item, scratch / name)
         manifest['objects'][name] = item
-        if record['app'] == 'prometheus-tsdb' and name in CONTRACTS['prometheus-tsdb'][:4]:
+        if prometheus and name in CONTRACTS['prometheus-tsdb'][:4]:
             # Keep only tiny publication receipts; full retrieval follows separately.
             (scratch / name).unlink()
     fresh(record['captured_at'])

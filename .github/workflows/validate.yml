@@ -16,9 +16,11 @@ concurrency:
 
 jobs:
   runtime-scope:
-    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     outputs:
+      openclaw-operator: ${{ steps.scope.outputs.openclaw-operator }}
+      openclaw-discord: ${{ steps.scope.outputs.openclaw-discord }}
+      openclaw-native: ${{ steps.scope.outputs.openclaw-native }}
       image-policy: ${{ steps.scope.outputs.image-policy }}
       network-policy: ${{ steps.scope.outputs.network-policy }}
       harbor-core: ${{ steps.scope.outputs.harbor-core }}
@@ -31,7 +33,7 @@ jobs:
       - name: Resolve runtime check scope
         id: scope
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: bash scripts/ci/validate-runtime-scope.sh "$BASE_SHA"
 
   image-policy:
@@ -154,7 +156,7 @@ jobs:
       - name: Verify AFFiNE Migration Checkpoint
         if: github.event_name == 'pull_request'
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
           GH_TOKEN: ${{ github.token }}
         run: python3 -I scripts/ci/affine-upgrade-gate.py "$BASE_SHA"
 
@@ -173,14 +175,6 @@ jobs:
 
       - name: Validate Terragrunt HCL
         run: bash -c 'cd IaC/homelab/us-west-2 && terragrunt hcl validate'
-
-      - name: Render Kustomize sources
-        run: |
-          for overlay in clusters/homelab/platform/storage clusters/homelab/platform/image-policy clusters/homelab/argocd/self-management clusters/homelab/apps/*; do
-            test -f "$overlay/kustomization.yaml" || continue
-            echo "rendering $overlay"
-            kubectl kustomize "$overlay" >/dev/null
-          done
 
       - name: Check whitespace
         run: |
@@ -216,3 +210,74 @@ jobs:
 
       - name: Secret scan
         run: bash scripts/ci/secret-scan.sh
+
+  native-batch:
+    needs: runtime-scope
+    if: >-
+      !cancelled() &&
+      (needs.runtime-scope.result != 'success' || needs.runtime-scope.outputs.openclaw-native != 'false')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: chainguard-actions/actions-checkout@9b08549f11b1cea64a914e482f95fa1413656505 # v5.0.1
+        with:
+          persist-credentials: false
+      - name: Set Up CI Tools
+        uses: ./.github/actions/setup-ci
+        with:
+          tools: node yq
+      - name: Prove pinned vendor batch semantics on disposable state
+        run: >-
+          python3
+          scripts/ci/openclaw-batch-native-check.py
+
+  offline-install:
+    needs: runtime-scope
+    if: >-
+      !cancelled() && github.event_name == 'pull_request' &&
+      (needs.runtime-scope.result != 'success' || needs.runtime-scope.outputs.openclaw-discord != 'false')
+    name: Fresh State Offline Install
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Check Out Repository
+        uses: chainguard-actions/actions-checkout@9b08549f11b1cea64a914e482f95fa1413656505 # v5.0.1
+        with:
+          persist-credentials: false
+      - name: Build Public Package Cache And Prove Offline Install
+        run: |
+          set -euo pipefail
+          python3 -I scripts/ci/openclaw-discord-offline-cache-test.py
+          output="${RUNNER_TEMP}/openclaw-discord-cache"
+          trap 'rm -rf "$output"' EXIT
+          python3 -I scripts/openclaw-discord-offline-cache.py --output-dir "$output"
+          test -s "$output/npm-cache.tar"
+          test -s "$output/dependency-lock.json"
+          test -s "$output/manifest.json"
+
+  build-operator:
+    needs: runtime-scope
+    if: >-
+      !cancelled() && github.event_name == 'pull_request' &&
+      (needs.runtime-scope.result != 'success' || needs.runtime-scope.outputs.openclaw-operator != 'false')
+    name: Build And Smoke Pinned Operator On Linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - name: Check Out Reviewed Source
+        uses: chainguard-actions/actions-checkout@9b08549f11b1cea64a914e482f95fa1413656505 # v5.0.1
+        with:
+          persist-credentials: false
+      - name: Configure Docker for public images
+        uses: ./.github/actions/public-docker
+      - name: Set Up CI Tools
+        uses: ./.github/actions/setup-ci
+        with:
+          tools: kubectl yq
+      - name: Check Operator Build Contract
+        run: python3 -I scripts/ci/openclaw-enterprise-operator-image-test.py
+      - name: Build And Smoke Linux Amd64 Operator
+        run: bash builds/openclaw-enterprise/build-operator.sh

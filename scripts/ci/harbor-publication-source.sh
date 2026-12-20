@@ -58,6 +58,7 @@ files=(
   .github/actions/setup-ci/mise.lock
   scripts/ci/harbor-publication-source.sh
   scripts/ci/harbor-publish.sh
+  scripts/ci/harbor-mirror-batches.jq
   scripts/ci/harbor-publish-test.py
   scripts/ci/install-kubeconfig.sh
   scripts/ci/harbor-encrypt-diagnostic.py

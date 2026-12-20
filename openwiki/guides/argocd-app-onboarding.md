@@ -80,7 +80,7 @@ cross-namespace RoleBindings there.
 - The former `octelium` and `octelium-enterprise` Argo CD registrations are
   retired. The separate `octelium-public` Application retains its namespace
   during staged dependency rewiring. The current public connector is
-  [`public-tunnel`](../../clusters/homelab/apps/public-tunnel/README.md).
+  [`public-tunnel`](../runbooks/public-tunnel.md).
 
 For a specific Application, find its wrapper at
 `IaC/homelab/us-west-2/apps/<app>/terragrunt.stack.hcl` and its registration
@@ -171,7 +171,7 @@ have reconciled successfully. Verify the app's own authentication at that route.
 ### Cilium manual coexistence registration
 
 The [platform-cilium stack](../../IaC/homelab/us-west-2/apps/platform-cilium/stack.hcl)
-now stages [policy audit](../../clusters/homelab/platform/cilium/README.md#stage-policy-audit)
+now stages [policy audit](../runbooks/cilium.md#stage-policy-audit)
 over the verified service replacement. Keep it manual through the protected preflight. The
 earlier four-node coexistence stage used `values-migration.yaml`,
 `values-homelab.yaml`, then `values-coexistence.yaml`. Registration does not
@@ -219,7 +219,7 @@ traffic and keyed node selection through rollback. The pilot inherits no
 coexistence reservations. The trials cannot establish live Harbor access,
 production storage, Talos CNI or service acceptance.
 
-Before sync, require the [AgentBox maintenance hold](../../clusters/homelab/platform/cilium/README.md#protect-agentbox-during-overlay-migration),
+Before sync, require the [AgentBox maintenance hold](../runbooks/cilium.md#protect-agentbox-during-overlay-migration),
 zero pilot-network Pods and zero cluster-wide CiliumEndpoints, retained bound
 PVCs, backups and an integrity-verified isolated restore, fresh route/port
 evidence, authenticated independent LAN access, available DNS/private ingress,

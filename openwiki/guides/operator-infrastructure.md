@@ -76,7 +76,7 @@ the literal to false without changing the protected resources before conversion.
 Fleet, Grafana and Octelium retain immutable owner object-ID references. The
 blocked one-off external-to-internal conversion helper and portal exception
 have been removed. The federated target remains unresolved; see the
-[Fleet Free runbook](../../clusters/homelab/apps/fleet/FREE-ENTRA.md). No identity
+[Fleet Free runbook](../runbooks/fleet-free-entra.md). No identity
 or recovery-account state changes as part of that source cleanup.
 
 ## Media backup storage and certificate federation
@@ -116,6 +116,16 @@ checksums. Follow the [retained archive procedure](application-recovery.md#retai
 to verify the recorded marker and payload versions.
 
 ## GitHub Actions apply-role policy
+
+`github-actions-plan-role` owns only the plan identity, policy and attachment.
+Generate the operator stack and run `terragrunt run -- test` in
+`IaC/homelab/us-west-2/operator/github-actions-plan-role`. Its state key is
+`IaC/homelab/operator/github-actions-plan-role/terraform.tfstate`. Follow
+the [cutover sequence](ci-cd.md) and check both complete plans. There was
+no plan identity in the shared state when the units were separated. If one
+exists in either state, stop and reconcile ownership before any write.
+Before provisioning, revert the split to roll back. After provisioning,
+retain the dedicated state until a reviewed decommission.
 
 `github-actions-role-policy` owns the existing `Github-TF-State` role trust and
 attaches one managed policy. Trust is limited to the protected plan and

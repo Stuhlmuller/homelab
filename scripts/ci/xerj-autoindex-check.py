@@ -25,7 +25,7 @@ def search(url, key, index, query):
         return json.load(response)["hits"]["hits"]
 
 
-def mcp_search(workspace, environment, index, field):
+def mcp_search(workspace, environment, url, index, field):
     requests = [
         {"id": 1, "method": "initialize", "params": {
             "protocolVersion": "2025-03-26", "capabilities": {},
@@ -38,7 +38,7 @@ def mcp_search(workspace, environment, index, field):
         }},
     ]
     result = run(
-        ["xerj", "mcp", "--disable-feedback"],
+        ["xerj", "mcp", "--disable-feedback", "--url", url],
         input="".join(json.dumps({"jsonrpc": "2.0", **request}) + "\n" for request in requests),
         capture_output=True,
         text=True,
@@ -71,9 +71,22 @@ data:
         for index in range(1, 35)
     ))
 
-    with socket.socket() as listener:
-        listener.bind(("127.0.0.1", 0))
-        port = listener.getsockname()[1]
+    # XERJ binds three consecutive ports. Check all three, including the
+    # transport and HTTP listeners, before releasing them to the child.
+    for _ in range(32):
+        with socket.socket() as listener, socket.socket() as second, socket.socket() as third:
+            listener.bind(("127.0.0.1", 0))
+            port = listener.getsockname()[1]
+            if port > 65533:
+                continue
+            try:
+                second.bind(("127.0.0.1", port + 1))
+                third.bind(("127.0.0.1", port + 2))
+            except OSError:
+                continue
+            break
+    else:
+        raise RuntimeError("No three adjacent loopback ports available for the XERJ fixture")
     url = f"http://127.0.0.1:{port}"
     storage = workspace / "node-data"
     temporary = workspace / "temp"
@@ -148,7 +161,7 @@ data:
                 "missing searchable YAML annotation with a sort value"
             )
             print(f"XERJ committed the catalog and found the sorted {field} field")
-            result = mcp_search(workspace, environment, index, field)
+            result = mcp_search(workspace, environment, url, index, field)
             assert not result.get("isError") and field in json.dumps(result), result
         finally:
             node.kill()
@@ -156,7 +169,7 @@ data:
     try:
         with socket.socket() as probe:
             assert probe.connect_ex(("127.0.0.1", port)) != 0, "fixture node is still listening"
-        result = mcp_search(workspace, environment, index, field)
+        result = mcp_search(workspace, environment, url, index, field)
         assert result.get("isError"), "MCP should report the stopped node"
         with socket.socket() as probe:
             assert probe.connect_ex(("127.0.0.1", port)) != 0, "MCP started a stopped node"

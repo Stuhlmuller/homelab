@@ -1,11 +1,10 @@
-#!/usr/bin/env python3
 """Focused read-only DNS handoff checks with no cluster or tailnet writes."""
 import importlib.util
 import io
 import json
+import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
-import unittest
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -48,9 +47,10 @@ def answer(server, hostname, kind, tcp=False):
 class DirectDnsCheck(unittest.TestCase):
     def setUp(self):
         self.services = services()
+        self.approved = {("traefik", "traefik-private"): self.services["traefik-private"]}
         self.patches = [
             patch.object(CHECK, "service", side_effect=lambda _, name: self.services[name]),
-            patch.object(CHECK, "selected_services", return_value={("traefik", "traefik-private")}),
+            patch.object(CHECK, "approved_services", return_value=self.approved),
             patch.object(CHECK.SIGNER, "local_signer", return_value={}),
             patch.object(CHECK.SIGNER, "inspect_target", return_value={
                 "signed": True, "dns": "homelab-dns.tail67beb.ts.net"}),
@@ -64,6 +64,7 @@ class DirectDnsCheck(unittest.TestCase):
         with redirect_stdout(io.StringIO()) as output:
             CHECK.verify(SERVER)
         self.assertIn(f"{len(NAMES)} approved names", output.getvalue())
+        CHECK.service.assert_called_once_with("tailnet-dns", "tailnet-dns")
         self.assertEqual(CHECK.SIGNER.inspect_target.call_args.args[0],
                          ("tailnet-dns", "svc", "tailnet-dns", "homelab-dns", "tag:homelab-ingress"))
         for name in NAMES:
@@ -89,10 +90,10 @@ class DirectDnsCheck(unittest.TestCase):
                              for call in CHECK.dns_answer.call_args_list))
 
     def test_wrong_service_or_peer_identity_fails_before_dns(self):
-        CHECK.selected_services.return_value.add(("another", "service"))
+        self.approved["another", "service"] = {}
         with self.assertRaisesRegex(RuntimeError, "Only traefik"):
             CHECK.verify(SERVER)
-        CHECK.selected_services.return_value = {("traefik", "traefik-private")}
+        del self.approved["another", "service"]
         with self.assertRaisesRegex(RuntimeError, "differs"):
             CHECK.verify("100.99.16.76")
         CHECK.SIGNER.inspect_target.return_value["signed"] = False
@@ -101,7 +102,7 @@ class DirectDnsCheck(unittest.TestCase):
 
     def test_public_fallthrough_cannot_pass_private_answer(self):
         for cached in (False, True):
-            def leaked(server, hostname, kind, tcp=False):
+            def leaked(server, hostname, kind, tcp=False, cached=cached):
                 status, flags, records = answer(server, hostname, kind, tcp)
                 if hostname == PRIVATE_PROBE and kind == "A" and server == SERVER:
                     return status, {"qr", "ra"} | ({"aa"} if cached else set()), records
@@ -134,7 +135,7 @@ class DirectDnsCheck(unittest.TestCase):
 
     def test_tcp_or_udp_failure_fails(self):
         for failed_tcp in (False, True):
-            def unavailable(server, hostname, kind, tcp=False):
+            def unavailable(server, hostname, kind, tcp=False, failed_tcp=failed_tcp):
                 if server == SERVER and hostname == PRIVATE_PROBE and kind == "A" and tcp == failed_tcp:
                     raise RuntimeError("DNS transport unavailable")
                 return answer(server, hostname, kind, tcp)

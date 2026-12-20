@@ -38,9 +38,11 @@ spec:
             runAsUser: 1000
             seccompProfile:
               type: RuntimeDefault
+          imagePullSecrets:
+            - name: harbor-proxy-dockerhub-pull
           containers:
             - name: backup
-              image: harbor.stinkyboi.com/mirror/docker.io/library/busybox:1.38.0@sha256:fd7dc98638c8e305f4dc34e979f1c0fdfdcaeb0fbf8fcff77ae834b6da3d7e6e
+              image: harbor.stinkyboi.com/proxy-dockerhub/library/busybox:1.38.0@sha256:fd7dc98638c8e305f4dc34e979f1c0fdfdcaeb0fbf8fcff77ae834b6da3d7e6e
               command:
                 - /bin/sh
                 - -ec

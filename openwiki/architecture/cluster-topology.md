@@ -7,7 +7,7 @@ sources:
   - id: openwiki-source-827cecf9eca9139ac8e7367a
     resource: repo://clusters/homelab/apps/langfuse/values.yaml
   - id: openwiki-source-8f628fd33437cf63e7f9b8c2
-    resource: repo://clusters/homelab/apps/traefik/CUTOVER.md
+    resource: repo://openwiki/runbooks/traefik-cutover.md
   - id: openwiki-source-c071f0a75793c76e7f880496
     resource: repo://clusters/homelab/platform/dns/coredns-configmap.yaml
   - id: openwiki-source-11b0c1d09769ac6f8cf5b7b0
@@ -493,7 +493,7 @@ cover six temporarily paused services on `zimaboard-0`. Recheck actual
 headroom including restartable init containers and scheduled Jobs before
 moving another Pod or resuming a service.
 
-The [AgentBox qualification](../../clusters/homelab/platform/cilium/README.md#agentbox-network-qualification)
+The [AgentBox qualification](../runbooks/cilium.md#agentbox-network-qualification)
 exercises a separate container-only path on a disposable control-plane node.
 It tests a Multus primary delegate with Flannel address allocation, Cilium
 policy and Istio ambient enrollment. The [operator pilot](../guides/agentbox-pilot.md#container-only-pilot-on-acer)
@@ -542,7 +542,7 @@ on one node at a time while Flannel remains primary. The unchanged pilot
 values support rollback. [Coexistence onboarding](../guides/argocd-app-onboarding.md#cilium-manual-coexistence-registration)
 records chart side effects, resource reservations and the unresolved protected
 acceptance, restore, hold and capacity gates. The standalone node migration manifest is outside the Application's
-sources. Use the [Cilium rollout checkpoints](../../clusters/homelab/platform/cilium/README.md#rollout-checkpoints)
+sources. Use the [Cilium rollout checkpoints](../runbooks/cilium.md#rollout-checkpoints)
 to qualify live activation and node cutover separately. The protected route
 preflight runs in the existing Cilium migration workflow. It uses the
 scoped production Tailscale CI identity for Kubernetes and authenticates
@@ -575,14 +575,14 @@ separate, one-node-at-a-time stage. Talos owns the primary CNI selection and
 generated Flannel resources. Multus remains separately managed. Steady
 Cilium retains kube-proxy. Inventory active NAD plugin chains and Pod network
 annotations first, including the AgentBox Flannel delegate. The detailed
-acceptance and rollback gates are in the [Flannel retirement runbook](../../clusters/homelab/platform/cilium/README.md#retire-talos-managed-flannel).
+acceptance and rollback gates are in the [Flannel retirement runbook](../runbooks/cilium.md#retire-talos-managed-flannel).
 
 The [service replacement overlay](../../clusters/homelab/platform/cilium/values-kube-proxy-replacement.yaml)
 uses direct API access and host-only socket load balancing to preserve
 Istio interception. Only the `enp2s0+` LAN uplink is selected for service
 traffic. Verify the match on each node before activation. Registration is manual. Verify the protected route
 receipt, restart one node's agents at a time and test the Service datapath
-before [withdrawing kube-proxy](../../clusters/homelab/platform/cilium/retire-kube-proxy.md).
+before [withdrawing kube-proxy](../runbooks/cilium-retire-kube-proxy.md).
 Talos manifest generation, the DaemonSet and each node's IPv4 and IPv6
 nftables tables have independent lifetimes. Verify all three layers before
 declaring Cilium the sole Service translator.
@@ -591,9 +591,9 @@ With both legacy DaemonSets retired, the
 [manual audit overlay](../../clusters/homelab/platform/cilium/values-policy-audit.yaml)
 evaluates existing L3/L4 policies while preserving forwarding. Keep the
 replacement overlay, Multus delegation and host-only socket load balancing.
-The [audit procedure](../../clusters/homelab/platform/cilium/README.md#stage-policy-audit)
+The [audit procedure](../runbooks/cilium.md#stage-policy-audit)
 separates observed verdicts from enforcement evidence.
-The [single-node procedure](../../clusters/homelab/platform/cilium/README.md#qualify-enforcement-on-one-node)
+The [single-node procedure](../runbooks/cilium.md#qualify-enforcement-on-one-node)
 uses the [local inspection mode](../../scripts/cilium-route-preflight.py)
 after the move to Harbor. Compare the reviewed main revision, list only
 the nodes already enforcing, and check restored endpoint options and both
@@ -601,7 +601,7 @@ policy directions. Keep the original protected transition receipts separate.
 Retire temporary probe grants with the probes. A successful inspection
 still needs fresh allowed and denied traffic evidence.
 After all four nodes qualify, the
-[shared enforcement handoff](../../clusters/homelab/platform/cilium/README.md#make-enforcement-persistent)
+[shared enforcement handoff](../runbooks/cilium.md#make-enforcement-persistent)
 disables audit in the Harbor chart overlay. Manual sync and `OnDelete`
 preserve restarts as explicit operator actions. Verify shared enforcement
 before removing each temporary node override and restarting only that agent.
@@ -610,28 +610,28 @@ Treat regenerated endpoints and fresh traffic as acceptance evidence.
 The [staged workload default-deny policy](../../clusters/homelab/platform/cilium/workload-policy/workload-default-deny.yaml)
 extends both directions to namespaced Pod identities, including future Job
 Pods. It does not select reserved host or health identities. Use the
-[activation procedure](../../clusters/homelab/platform/cilium/README.md#qualify-workload-default-deny)
+[activation procedure](../runbooks/cilium.md#qualify-workload-default-deny)
 to verify intermittent jobs and qualify one scope at a time before the
-universal workload selector is reconciled. The [manual Argo rollout](../../clusters/homelab/platform/cilium/README.md#manual-argo-rollout)
+universal workload selector is reconciled. The [manual Argo rollout](../runbooks/cilium.md#manual-argo-rollout)
 starts with Home Assistant. Its dedicated project restricts cluster access
 to one policy name. Only the Kustomize overlay scopes that policy to the
 approved namespace. Parent reconciliation registers the child without
-activating the policy. For grouped reviews, [expand the list serially](../../clusters/homelab/platform/cilium/README.md#expand-the-namespace-list-serially).
+activating the policy. For grouped reviews, [expand the list serially](../runbooks/cilium.md#expand-the-namespace-list-serially).
 The live selector must remain an ordered prefix of the reviewed list
 during maintenance. Argo applies the last namespace and verifies convergence.
-For [admission and backup traffic](../../clusters/homelab/platform/cilium/README.md#verify-applications-with-scheduled-and-admission-traffic)
+For [admission and backup traffic](../runbooks/cilium.md#verify-applications-with-scheduled-and-admission-traffic)
 include Helm hooks in the workload inventory. Some Jobs exist only at
 install time. Verify their service accounts and policy selectors from
 the chart even when the live namespace has no Job.
 
-[Storage and registry qualification](../../clusters/homelab/platform/cilium/README.md#verify-storage-and-registry-traffic)
+[Storage and registry qualification](../runbooks/cilium.md#verify-storage-and-registry-traffic)
 includes scheduled Jobs and the NFS provisioner. Keep the Sure client
 paused. Verify operator validation and endpoint enforcement separately.
 Operators that predate the node-selector ConfigMap change can report
 invalid policy conditions until both replicas reload their configuration.
 
 Cross-node webhook calls can carry the control plane's Cilium router
-address. The [node identity transition](../../clusters/homelab/platform/cilium/README.md#identify-control-plane-webhook-traffic)
+address. The [node identity transition](../runbooks/cilium.md#identify-control-plane-webhook-traffic)
 uses the control-plane role to distinguish that host from workers.
 Filter that label under the `node:` source. The first pilot accepted the
 `k8s:` filter but assigned the same tunnel identity to the control plane and
@@ -640,7 +640,7 @@ agent. Verify identity labels on the remote Cilium address before continuing.
 Keep audit enabled until a server-side admission dry run also matches
 the intended policy in the receiving agent.
 
-Use the [pilot-to-worker gates](../../clusters/homelab/platform/cilium/README.md#gates-from-active-pilot-to-first-worker)
+Use the [pilot-to-worker gates](../runbooks/cilium.md#gates-from-active-pilot-to-first-worker)
 to verify independent LAN recovery, the current installed-pilot receipt,
 both volume restores and the manual coexistence overlay. A single Connector
 can serve the hosted runners while an operator uses authenticated LAN access.
@@ -661,12 +661,12 @@ endpoints, and a server drain dry-run. It never changes live state or relaxes th
 protected evacuation path. Prove direct authenticated LAN access to Kubernetes
 and Talos and accept traffic, capacity, backups and rollback independently.
 
-The [first-sync handoff](../../clusters/homelab/platform/cilium/README.md#first-sync-on-acer)
+The [first-sync handoff](../runbooks/cilium.md#first-sync-on-acer)
 used the [December 13 protected route check](https://github.com/Stuhlmuller/homelab/actions/runs/49180690162/job/151297958873).
-The installed pilot needs its own [protected check](../../clusters/homelab/platform/cilium/README.md#protected-route-preflight)
+The installed pilot needs its own [protected check](../runbooks/cilium.md#protected-route-preflight)
 with both `[cilium-preflight]` and `[acer-pilot]` in the squash subject.
 Verify the private receipt against the merged SHA and run attempt.
-[Hold both pilot namespaces and the inference proxy](../../clusters/homelab/platform/cilium/README.md#protect-agentbox-during-overlay-migration)
+[Hold both pilot namespaces and the inference proxy](../runbooks/cilium.md#protect-agentbox-during-overlay-migration)
 before changing to the overlay that disables enforcement. The operator-local
 gate checks both effective quotas, reconciled zero replicas, the scoped
 admission hold, and cluster-wide Pod and CiliumEndpoint snapshots. The protected
@@ -683,14 +683,14 @@ single `tag:homelab-ci-apply` grant for TCP 50000 on those nodes. Tailscale
 validated the retrieved policy, including denial of SSH, direct Kubernetes
 API access and access from the plan identity. The rest of the declared
 policy drift is outside the Cilium change. The initial, installed-pilot and staged
-[route checks](../../clusters/homelab/platform/cilium/README.md#protected-route-preflight)
+[route checks](../runbooks/cilium.md#protected-route-preflight)
 have distinct receipts. Only the staged mode accepts the new registration
 over the last successful pilot sync. Verify
-[both tunnel ports](../../clusters/homelab/platform/cilium/README.md#check-both-tunnels-before-admission)
+[both tunnel ports](../runbooks/cilium.md#check-both-tunnels-before-admission)
 separately. The preflight checks the runner's allowed prefixes for the
 reviewed router and rejects competing routes before enabling subnet
 acceptance. It verifies that decision again before reading any Talos route
-inventory. The [dedicated API Service](../../clusters/homelab/platform/cilium/README.md#protected-route-preflight)
+inventory. The [dedicated API Service](../runbooks/cilium.md#protected-route-preflight)
 can publish virtual host routes in the same peer inventory. Only the
 authenticated ProxyGroup host advertising exactly the service addresses
 from MagicDNS qualifies. A second LAN route still stops the check.
@@ -713,7 +713,7 @@ scope once it passes resolution checks and clients receive its address.
   The local machine configs are `.talos/controlplane.yaml` and
   `.talos/worker.yaml`.
 - Protected Terragrunt plan and apply jobs use
-  [the dedicated API proxy](../../clusters/homelab/apps/tailscale/ci-api-proxy/README.md)
+  [the dedicated API proxy](../runbooks/tailscale-ci-api-proxy.md)
   with distinct GitHub runner identities.
 - Private application ingress uses `homelab-ingress.tail67beb.ts.net`
   through Traefik. The separate `homelab-dns` proxy serves UDP and TCP 53 for
@@ -807,7 +807,7 @@ for the remaining bootstrap image and rollout checks.
 - `clusters/homelab/talos/patches/controlplane-service-account-issuer.yaml`
 - `clusters/homelab/talos/patches/worker-zimaboard-2.yaml`
 - `clusters/homelab/platform/multus`
-- [Cilium migration trial](../../clusters/homelab/platform/cilium/README.md)
+- [Cilium migration trial](../runbooks/cilium.md)
 
 ## Maintenance Notes
 

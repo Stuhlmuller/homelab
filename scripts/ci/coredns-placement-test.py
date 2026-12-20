@@ -94,7 +94,7 @@ automation adguard bulldozer kagent-pr-publisher n8n policy-bot renovate
 cert-manager cert-manager
 external-secrets external-secrets
 fleet fleet fleet-backup fleet-bootstrap
-harbor harbor harbor-bootstrap harbor-core harbor-core-bootstrap harbor-exporter harbor-jobservice
+harbor harbor-bootstrap harbor-core harbor-core-bootstrap harbor-exporter harbor-jobservice
 harbor harbor-nginx harbor-postgres-backup harbor-registry harbor-scan-backfill harbor-trivy
 harbor harbor-vulnerability-exporter
 home-assistant home-assistant
@@ -103,9 +103,9 @@ istio-system istio-cni istio-ingressgateway istiod ztunnel
 kagent kagent-alert-adapter kagent-controller kagent-homelab-assistant
 kagent kagent-postgres-backup kagent-pr-conflict-resolver kagent-ui
 kube-system coredns
-langfuse langfuse
+langfuse langfuse langfuse-worker
 mastodon mastodon-migrate mastodon-owner-bootstrap mastodon-sidekiq mastodon-streaming mastodon-web
-media bazarr cleanuparr deluge dispatcharr maintainerr media-postgres-backup prowlarr radarr sonarr
+media bazarr cleanuparr deluge dispatcharr maintainerr media-postgres-backup prowlarr radarr seerr sonarr
 monitoring grafana homepage prometheus-kube-prometheus-alertmanager
 monitoring prometheus-kube-prometheus-prometheus uptime-kuma
 nofx nofx nofx-frontend

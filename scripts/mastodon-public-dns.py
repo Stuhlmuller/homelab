@@ -19,6 +19,20 @@ credential = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(credential)
 
 
+def validate_context(validated_sha=None):
+    if (os.environ.get('GITHUB_ACTIONS') != 'true'
+            or os.environ.get('GITHUB_REPOSITORY') != 'Stuhlmuller/homelab'
+            or os.environ.get('GITHUB_EVENT_NAME') != 'workflow_dispatch'):
+        raise RuntimeError('Protected workflow required')
+    sha = os.environ.get('GITHUB_SHA', '') if validated_sha is None else validated_sha
+    if not re.fullmatch('[0-9a-f]{40}', sha):
+        raise RuntimeError('Invalid revision')
+    if credential.command(['git', 'rev-parse', 'HEAD']).strip() != sha:
+        raise RuntimeError('Checkout mismatch')
+    if credential.command(['git', 'ls-remote', 'https://github.com/Stuhlmuller/homelab.git', 'refs/heads/main']).split() != [sha, 'refs/heads/main']:
+        raise RuntimeError('Stale dispatch')
+
+
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         raise RuntimeError('Redirect rejected')
@@ -94,7 +108,7 @@ def reconcile(token, tunnel, site, sha):
         method = 'PUT'
     else:
         method = 'POST'
-    credential.validate_context(sha)
+    validate_context(sha)
     record = api(token, method, path, desired)['result']
     if not all(record.get(key) == value for key, value in desired.items()):
         raise RuntimeError('Uncertain DNS write')
@@ -106,7 +120,7 @@ def main(args):
             raise RuntimeError('Unsupported DNS site')
         site = args[0] if args else 'mastodon'
         sha = os.environ.get('VALIDATED_SHA', os.environ.get('GITHUB_SHA', ''))
-        credential.validate_context(sha)
+        validate_context(sha)
         ready(site, sha)
         reconcile(parameter(TOKEN_PARAMETER), parameter(TUNNEL_PARAMETER), site, sha)
         print(f'{site}.{ZONE} DNS reconciled. Verify the public endpoint before acceptance.')

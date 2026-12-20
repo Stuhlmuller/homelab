@@ -15,6 +15,7 @@ source = Path(__file__).resolve().parents[1] / 'litellm-provider-credential.py'
 spec = importlib.util.spec_from_file_location('credential', source)
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
+module.read_input = lambda: os.environ.pop(('OCE_MODEL_API_KEY' if '--openclaw-enterprise' in sys.argv else 'LITELLM_OPENROUTER_API_KEY'), "")
 key = 'sk-or-v1-' + 'a' * 64
 paths = []
 expected_parameters = iter((module.PARAMETER, module.ENTERPRISE_PARAMETER))

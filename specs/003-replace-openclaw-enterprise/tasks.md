@@ -2,7 +2,7 @@
 
 **Input**: [spec.md](spec.md), [plan.md](plan.md), [research.md](research.md),
 [data-model.md](data-model.md), [platform contract](contracts/platform.md),
-[Enterprise contract](contracts/enterprise.md), [validation guide](quickstart.md).
+[Enterprise contract](contracts/enterprise.md), [validation guide](../../openwiki/runbooks/feature-validation/replace-openclaw-enterprise-validation.md).
 
 **Scope**: Archive and stop standalone OpenClaw; install stock Enterprise and one
 fresh Embedded agent. No Discord/LiteLLM continuity, old-state import, or behavior
@@ -125,7 +125,7 @@ verify existing app/recovery paths and private routing dependencies independentl
 - [X] T030 [US3] Register `IaC/homelab/us-west-2/apps/platform-envoy-gateway/stack.hcl` through its adjacent `terragrunt.stack.hcl` using the existing shared Application module; declare the sole shared CRD owner, server-side apply, CRDs-before-controller readiness and specific project permissions; render/assert no duplicate owner, public listener or retirement prune of shared CRDs.
 - [ ] T031 [US3] Apply the Envoy registration through `.github/workflows/terragrunt-apply.yml` and Argo; verify required Gateway/Envoy/cert-manager APIs, Istio's retained TCPRoute/UDPRoute v1alpha2 and ReferenceGrant v1beta1 watches, and a private test route after proxy cold restart; require expected image digests, Accepted/Programmed state and no xDS rejection in
   `openwiki/evidence/openclaw-enterprise-acceptance.md`.
-- [ ] T032 [US3] Re-run the platform capacity and isolation checks from `specs/003-replace-openclaw-enterprise/quickstart.md`; accept US3 in `openwiki/evidence/openclaw-enterprise-acceptance.md` only when every node/stage and required path passes, preserving strict OCE broad-egress findings without claiming FQDN filtering or global egress hardening.
+- [ ] T032 [US3] Re-run the platform capacity and isolation checks from `openwiki/runbooks/feature-validation/replace-openclaw-enterprise-validation.md`; accept US3 in `openwiki/evidence/openclaw-enterprise-acceptance.md` only when every node/stage and required path passes, preserving strict OCE broad-egress findings without claiming FQDN filtering or global egress hardening.
 
 **Checkpoint**: Platform prerequisites pass with live receipts. Freeze the tested
 configuration hashes; any relevant change invalidates the affected qualification.
@@ -160,14 +160,14 @@ model failure reporting, and deny unauthorized console/agent/workspace/secret ac
   add `clusters/homelab/argocd/self-management/openclaw-enterprise-appproject.yaml` with exact repositories/namespaces/resource kinds, pinned upstream Git chart plus local `main` sources, bounded foundation readiness, `selfHeal: false`, full-sync serialization and no Argo ownership of OCE-managed tenant objects.
 - [ ] T043 [US1] Extend `.github/workflows/openclaw-enterprise-operations.yml` with fixed full-sync/reconcile/stop/verification/restore/acceptance stages using `scripts/config/openclaw-enterprise.json`, exact-main guards and private journal locking; separate inference probes from read-only verification, wire new checks into `scripts/ci/static-checks.sh`, and update exact
   workflow-policy permissions/hashes in `policy/workflows.rego` and tests.
-- [ ] T044 [US1] Run all local, render, secret-boundary and authenticated scoped plan gates in `specs/003-replace-openclaw-enterprise/quickstart.md`; inspect effective multi-source output, RBAC, provider/credential/storage boundaries and candidate immutability, then publish/verify any remaining transitive images before enabling the foundation/Application registrations.
+- [ ] T044 [US1] Run all local, render, secret-boundary and authenticated scoped plan gates in `openwiki/runbooks/feature-validation/replace-openclaw-enterprise-validation.md`; inspect effective multi-source output, RBAC, provider/credential/storage boundaries and candidate immutability, then publish/verify any remaining transitive images before enabling the foundation/Application registrations.
 - [ ] T045 [US1] Deploy foundation and the declared isolated lifecycle-validation candidate through protected registration/Argo; exercise `clusters/homelab/apps/openclaw-enterprise/validation/lifecycle.yaml` on the installed Argo version for empty install, failed preflight/quiescence/migration, cancellation/restart and safe retry/resume; verify DB role/TLS/restore and stop on
   any mismatch before production installation.
 - [ ] T046 [US1] Switch to the validated production installation phase in `scripts/config/openclaw-enterprise.json` and perform one full gated sync through `.github/workflows/openclaw-enterprise-operations.yml`; verify foundation readiness, successful terminal initialization, private console/auth, source/image identity and the actual OCE EnvoyProxy digest/routes after cold
   restart; keep agent activation disabled.
 - [ ] T047 [US1] Configure the owner's explicit supported model ID and distinct provider key through `scripts/config/openclaw-enterprise.json` and the protected T005 secret contract, then enable activation only after all prior receipts pass; reconcile twice via `.github/workflows/openclaw-enterprise-operations.yml`, record the real provider probe/revision, and require unchanged
   IDs/grants with no duplicate deployment.
-- [ ] T048 [US1] Execute browser and actual generated-policy acceptance from `specs/003-replace-openclaw-enterprise/quickstart.md`: use an authenticated human session with exact Agent `administer` to read `native-admin` and record its returned `data.origin` (service keys cannot inspect it);
+- [ ] T048 [US1] Execute browser and actual generated-policy acceptance from `openwiki/runbooks/feature-validation/replace-openclaw-enterprise-validation.md`: use an authenticated human session with exact Agent `administer` to read `native-admin` and record its returned `data.origin` (service keys cannot inspect it);
   verify three authenticated conversations, visible model failure/revision, trusted native-origin TLS/WebSocket, denied unauthorized/private/cross-agent access and no inherited state/jobs/credentials; preserve the strict broad-egress finding and record
   sanitized results in `openwiki/evidence/openclaw-enterprise-acceptance.md`.
 - [ ] T049 [US1] Capture and restore the complete new DB/tenant metadata/secrets/agent volume/bootstrap/auth/gateway recovery set into isolation using `clusters/homelab/apps/openclaw-enterprise-foundation/restore-drill.yaml`; verify it independently of legacy archives and accept US1 in `openwiki/evidence/openclaw-enterprise-acceptance.md` only after this restore and T048 pass.
@@ -217,7 +217,7 @@ recovery sets and shared platform dependencies.
 
 - [X] T059 Update `openwiki/guides/runtime-isolation.md`, `openwiki/guides/image-egress-hardening.md`, `openwiki/guides/secrets-aws-ssm.md`, `openwiki/guides/argocd-app-onboarding.md` and `openwiki/guides/talos-control-plane-maintenance.md`.
   Follow the repository's OpenWiki maintenance process and record ownership, version, and policy changes.
-- [ ] T060 Run the complete relevant validation set in `specs/003-replace-openclaw-enterprise/quickstart.md`, including HCL/stack generation, static/Conftest, Helm/Kustomize, lifecycle/recovery tests and secret scans; verify the documented fresh-cluster root `terragrunt apply` dependency path and distinct protected maintenance path, and resolve every remaining failure or
+- [ ] T060 Run the complete relevant validation set in `openwiki/runbooks/feature-validation/replace-openclaw-enterprise-validation.md`, including HCL/stack generation, static/Conftest, Helm/Kustomize, lifecycle/recovery tests and secret scans; verify the documented fresh-cluster root `terragrunt apply` dependency path and distinct protected maintenance path, and resolve every remaining failure or
   explicitly unavailable live gate.
 - [ ] T061 Reconcile all FR-001–FR-012 and SC-001–SC-005 receipts in `openwiki/evidence/openclaw-enterprise-acceptance.md` against actual deployed source/digests; update `specs/003-replace-openclaw-enterprise/tasks.md` checkboxes only from evidence and update `plan.md`/`quickstart.md` for implemented paths, leaving unresolved gates unchecked.
 

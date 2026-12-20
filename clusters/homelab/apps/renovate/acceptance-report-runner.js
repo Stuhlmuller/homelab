@@ -53,7 +53,7 @@ function seal(paths, uid, startedAt, completedAt,
   const receipt = {
     schema: 1,
     podUid: uid,
-    image: 'harbor.stinkyboi.com/mirror/ghcr.io/renovatebot/renovate:44.167.4@sha256:82f2a1375a48339c02f9a74b14f8468386c5c5e88ff10aa1674aae31df52969d',
+    image: 'harbor.stinkyboi.com/proxy-ghcr/renovatebot/renovate:44.167.4@sha256:82f2a1375a48339c02f9a74b14f8468386c5c5e88ff10aa1674aae31df52969d',
     policySha256: sha256(fs.readFileSync(policyPath)),
     startedAt,
     completedAt,

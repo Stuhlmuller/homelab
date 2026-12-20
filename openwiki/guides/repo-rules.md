@@ -32,7 +32,7 @@ tags: [homelab, guides]
 
 During authorized rolling maintenance the LAN operator may temporarily
 suspend balancing for enrollment or storage changes. Follow the
-[hold and recovery procedure](../../clusters/homelab/apps/descheduler/README.md#temporary-enrollment-hold).
+[hold and recovery procedure](../runbooks/descheduler.md#temporary-enrollment-hold).
 Preserve the reviewed Helm override and recheck capacity before restoring
 the original schedule. Keep temporary patches and receipts outside CI/CD.
 
@@ -757,7 +757,7 @@ Verify eligible nodes before sync. If scheduling fails, restore the verified
 label or revert both selectors together. Keep account setup manual.
 
 ## 5. Plan artifacts
-- **Encrypted plan.out** files are stored as **private GitHub Actions artifacts** (not in PRs) using `opentofu` encryption with the custom AWS KMS key.
+- Public GitHub Actions artifacts may retain only OpenTofu binary plans encrypted with the custom AWS KMS key, for one day after Conftest and Checkov pass. Keep JSON, logs and state private. Apply only the checked files on the same runner.
 - Artifacts are **never** committed to the repository; they exist only for the lifetime of the workflow run.
 
 ## 6. Policy enforcement
@@ -791,12 +791,12 @@ label or revert both selectors together. Keep account setup manual.
 
 ### Cilium route preflight
 
-The [AgentBox maintenance hold](../../clusters/homelab/platform/cilium/README.md#protect-agentbox-during-overlay-migration)
+The [AgentBox maintenance hold](../runbooks/cilium.md#protect-agentbox-during-overlay-migration)
 is a local operator action. Install and verify it before any change that
 disables pilot policy. Retain it through coexistence and rollback until an
 enforcing network is qualified. Keep it outside CI and preserve both claims.
 
-The [downtime handoff](../../clusters/homelab/platform/cilium/README.md#in-place-handoff)
+The [downtime handoff](../runbooks/cilium.md#in-place-handoff)
 is also operator-local. Run its read-only first-worker check on reviewed main.
 Keep NodeConfig creation, node labels, installer restarts and rollback outside
 CI. Verify direct LAN recovery and protect QNAP writers on every node.
@@ -864,14 +864,14 @@ the new registration. Require phase `replacement-route-check`, exit zero,
 exact revision and run attempt. Check private receipt integrity and remove
 the temporary reader. Verify the steady sync, no migration labels or overrides,
 six ready network DaemonSets and the four route inventories. Then follow
-[service replacement](../../clusters/homelab/platform/cilium/README.md#stage-service-replacement)
+[service replacement](../runbooks/cilium.md#stage-service-replacement)
 locally. Keep kube-proxy running until the separate
-[retirement checks](../../clusters/homelab/platform/cilium/retire-kube-proxy.md)
+[retirement checks](../runbooks/cilium-retire-kube-proxy.md)
 pass. Disable the Talos generator locally and withdraw one node at a time.
 Keep the saved proxy manifest and rollback configuration outside Git.
 
 After kube-proxy retirement, register the five-file
-[policy audit overlay](../../clusters/homelab/platform/cilium/README.md#stage-policy-audit).
+[policy audit overlay](../runbooks/cilium.md#stage-policy-audit).
 Once compared, use a separate reviewed main change with both
 `[cilium-preflight] [policy-audit]` in its subject. Require phase
 `audit-route-check`, exit zero, `verified: true` and detail
@@ -881,14 +881,14 @@ No bootstrap, restart or enforcement operation runs in the route job.
 
 For an existing audit deployment, use `[cilium-preflight] [node-identities]`
 in the reviewed subject for the
-[control-plane identity transition](../../clusters/homelab/platform/cilium/README.md#identify-control-plane-webhook-traffic).
+[control-plane identity transition](../runbooks/cilium.md#identify-control-plane-webhook-traffic).
 Check the previous five-file audit sync and the exact new comparison.
 Require `nodes-route-check`, zero exit, `verified: true`, detail
 `verified-staged-node-identities`, matching revision and attempt, and
 temporary reader removal. Keep activation manual.
 
 After the protected transitions and the move to the Harbor chart, use
-[the per-node inspection](../../clusters/homelab/platform/cilium/README.md#qualify-enforcement-on-one-node)
+[the per-node inspection](../runbooks/cilium.md#qualify-enforcement-on-one-node)
 locally on the authenticated LAN. It reads effective agent settings and
 per-endpoint ingress and egress policy modes. Keep node overrides and test
 identities temporary. Record the exact revision, expected node set, positive
@@ -899,7 +899,7 @@ qualifies the overlay. Verify LAN and tailnet routing, UDP 8473, workspace
 recovery, policy holds and a reversible node change before proceeding.
 
 For each mode, the operator requests a preflight on a reviewed Cilium
-merge as described in the [migration runbook](../../clusters/homelab/platform/cilium/README.md#protected-route-preflight).
+merge as described in the [migration runbook](../runbooks/cilium.md#protected-route-preflight).
 After merging, from the clean merged revision on the trusted LAN, issue the
 one-hour `os:reader` certificate before the production job starts. The
 helper verifies route access and publishes only the new client. Keep one
@@ -1167,3 +1167,40 @@ For a planned rotation retain the last verified image and old verifier
 until the new key and release have been reviewed and independently tested.
 Use a new Secret name during the transition. Revert the verifier reference
 to roll back. Recreate a lost verifier with the same steps after recovery.
+
+## Local credential rotation
+
+Use a clean checkout of current main and the homelab default AWS SSO profile.
+Run only the writer for the intended service. Redirect private input from
+outside the checkout. Each writer fixes the SSM names and region in code.
+Use a separate provider key for each service. Deluge accepts the corresponding
+WireGuard bundle as JSON. Its two paths rotate independently. The Deluge
+commands load the pinned WireGuard tools for public key verification.
+Bulldozer needs OpenSSL and NOFX needs a running Docker engine.
+
+```sh
+aws sso login --profile default
+python3 -I scripts/bulldozer-credential.py "$app_id" < /private/app.pem
+nix shell --inputs-from . nixpkgs#wireguard-tools --command \
+  python3 -I scripts/deluge-vpn-credentials.py a < /private/path-a.json
+nix shell --inputs-from . nixpkgs#wireguard-tools --command \
+  python3 -I scripts/deluge-vpn-credentials.py b < /private/path-b.json
+python3 -I scripts/litellm-provider-credential.py < /private/litellm
+python3 -I scripts/litellm-provider-credential.py --openclaw-enterprise < /private/enterprise
+python3 -I scripts/mastodon-smtp-credential.py < /private/smtp
+python3 -I scripts/nofx-registry-credential.py < /private/ghcr
+```
+
+Verify SSM versions and ExternalSecret readiness. For multi-parameter writes,
+retry the complete same input after an interrupted write before refreshing
+consumers. Advance OnChange revisions through GitOps and verify the service.
+To roll back, repeat with the previous valid input and refresh the consumer.
+
+## Staged Terragrunt entrypoints
+
+The [native CLI migration](terragrunt-pipelines.md) stages
+`terragrunt-plan.yml` and `terragrunt-apply.yml` under
+`.github/workflows/templates/` as inactive replacement files. They require
+no new secrets. The candidate uses the existing environment identities and
+a job-scoped GitHub token for read-only revision checks. Local operators
+handle stale locks, imports, bootstrap, retirement and state repair.

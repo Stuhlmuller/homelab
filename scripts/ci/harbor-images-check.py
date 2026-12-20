@@ -87,7 +87,11 @@ def normalize(image):
 
 
 def catalog_reference(image):
-    """Compare a Harbor mirror ref with its reviewed upstream provenance."""
+    """Compare replicated and cached images against the same upstream reference."""
+    if proxy_digest(image):
+        _, project, path = image.split("/", 2)
+        registry = {"proxy-dockerhub": "docker.io", "proxy-ghcr": "ghcr.io", "proxy-quay": "quay.io"}
+        return normalize(f"{registry[project]}/{path}")
     return normalize(image.removeprefix("harbor.stinkyboi.com/mirror/"))
 
 
@@ -201,10 +205,16 @@ def mirror_rewrites(document):
     for rewrite in document["images"]:
         if (isinstance(rewrite, dict) and rewrite.keys() == {"name", "newName"}
                 and isinstance(rewrite["name"], str)
-                and rewrite["newName"] == "harbor.stinkyboi.com/mirror/" + rewrite["name"]):
-            pending.add(rewrite["newName"])
-        else:
-            explicit.append(rewrite)
+                and "@" not in rewrite["name"] and ":" not in rewrite["name"].rsplit("/", 1)[-1]):
+            source = normalize(rewrite["name"]).removesuffix(":latest")
+            targets = {"harbor.stinkyboi.com/mirror/" + source}
+            registry, _, repository = source.partition("/")
+            if registry == "docker.io" and repository:
+                targets.add("harbor.stinkyboi.com/proxy-dockerhub/" + repository)
+            if rewrite["newName"] in targets:
+                pending.add(rewrite["newName"])
+                continue
+        explicit.append(rewrite)
     return pending, explicit
 
 
@@ -325,6 +335,22 @@ def chart_sources():
         ):
             charts.append({"source": str(stack.relative_to(ROOT)), "repoURL": repository,
                            "chart": chart, "targetRevision": revision})
+    # The Langfuse parent only overrides the service-account helper. Account
+    # for its reviewed Harbor dependency exactly as for a direct chart source.
+    langfuse = ROOT / "IaC/homelab/us-west-2/apps/langfuse/stack.hcl"
+    if langfuse.exists():
+        wrapper = "clusters/homelab/apps/langfuse/identity-chart"
+        if not re.search(r'path\s*=\s*"' + re.escape(wrapper) + r'"', langfuse.read_text()):
+            raise SystemExit("Langfuse registration must render the identity chart")
+        dependencies = yaml_documents([ROOT / wrapper / "Chart.yaml"])[0].get("dependencies")
+        if (not isinstance(dependencies, list) or len(dependencies) != 1
+                or set(dependencies[0]) != {"name", "repository", "version"}
+                or dependencies[0]["name"] != "langfuse"
+                or dependencies[0]["repository"] != "oci://harbor.stinkyboi.com/mirror/helm"):
+            raise SystemExit("Expected a single Langfuse Harbor dependency")
+        dep = dependencies[0]
+        charts.append({"source": str(langfuse.relative_to(ROOT)), "repoURL": dep["repository"].removeprefix("oci://"),
+                       "chart": dep["name"], "targetRevision": dep["version"]})
     enterprise = ROOT / "IaC/homelab/us-west-2/apps/openclaw-enterprise/stack.hcl"
     if enterprise.exists() and not re.search(r'\bchart\s*=', enterprise.read_text()):
         match = re.search(r'\{\s*repoURL\s*=\s*"([^"]+)"\s*path\s*=\s*"([^"]+)"\s*'

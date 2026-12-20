@@ -9,6 +9,8 @@ tags: [homelab, guides]
 
 # CI/CD Pipeline
 
+See [Terragrunt pipelines and recovery](terragrunt-pipelines.md) for the staged CLI migration and operator skills.
+
 <!-- markdownlint-configure-file { "MD013": { "tables": false } } -->
 
 GitHub Actions validates pull requests and helps detect and reconcile drift
@@ -178,16 +180,14 @@ anonymous pulls of pinned images.
   lint runs for the same pull request.
 - Policy Bot reads `.policy.yml` from the target branch and passes its
   status with `requires.count: 0`. GitHub branch rules enforce required checks.
-- [Verify Codex Code Review](../../.github/workflows/codex-review-gate.yml)
-  publishes `Codex Code Review` for the exact PR head. It passes only when the
-  Codex GitHub App reports a completed code review with zero findings for that
-  SHA. Findings fail the status. Missing, stale, or incomplete reviews keep it
-  pending. The publisher uses a lightweight runner and cancels older runs for
-  the same PR because each invocation reads the current head and review receipt.
-  Push fixes and request `@codex review` if automatic review has not
-  run. Dispatch the verification workflow with the PR number to re-read an
-  existing review. `github-iac` owns enforcement of the status on `main`.
-  Remove the requirement there before retiring the publisher.
+- Codex review is optional on `main`. Check the live rules for the target
+  branch. Unless they require `Codex Code Review`, do not request or wait for
+  a Codex review to merge. Workflow changes still require peer review under
+  [AGENTS.md](../../AGENTS.md#cicd-rules-applies-to-all-agent-workflows).
+  [Verify Codex Code Review](../../.github/workflows/codex-review-gate.yml)
+  publishes a status for the current PR head. A completed review with zero
+  findings passes. Findings fail the status. A missing, stale, or incomplete
+  review leaves it pending. `github-iac` manages branch rules separately.
 - External GitHub Actions are pinned to full commit SHAs, checked by Conftest,
   and rejected by the repository when a workflow references a mutable tag.
 - The protected OpenClaw Enterprise startup and operations policies accept only
@@ -503,7 +503,7 @@ reconciliation.
 
 ### Dedicated CI API ProxyGroup
 
-The [standalone chart](../../clusters/homelab/apps/tailscale/ci-api-proxy/README.md)
+The [standalone chart](../runbooks/tailscale-ci-api-proxy.md)
 registers an authenticated `homelab-ci-api` ProxyGroup and ProxyClass. The
 default render is empty. Argo CD holds the enable flag and image digest at
 runtime. Kuma monitors the native StatefulSet
@@ -539,6 +539,32 @@ Enterprise startup and operations workflows have been retired. The
 tracks the retired catalog identity and its cleanup.
 
 ## AWS Setup
+
+### Separating PR access from production
+
+The [plan role](../../IaC/terragrunt-catalog/modules/aws-github-actions-plan-role/main.tf)
+trusts only the homelab plan environment. It reads the PR state paths and
+backup configuration, uses the OpenTofu KMS key, and can write only S3
+lock objects for those states. Production-only state, SSM values, IAM
+administration and backup object contents are outside its grants.
+
+Use the [plan role unit](../../IaC/terragrunt-catalog/units/operator/github-actions-plan-role/terragrunt.hcl)
+locally on reviewed main. Check the encrypted plan with Conftest and Checkov
+before applying. Verify the new role's trust, attachments and effective
+permissions. Set the existing `AWS_ROLE_TO_ASSUME_HOMELAB` variable at the
+`homelab-plan` environment only. Leave the repository and production settings
+alone. Confirm a trusted PR actually plans with the new role before removing
+the homelab plan subject from the old role. That change requires a separate
+clean full plan of the [shared role unit](../../IaC/terragrunt-catalog/units/operator/github-actions-role-policy/terragrunt.hcl).
+Verify both the successful
+assumption and the effective denial of state writes. A green skipped job
+cannot establish either. Keep the companion repository's identities intact.
+
+If verification fails before trust removal, restore the previous environment
+override or remove it if originally absent. After removal, repair the plan
+role through review. Restoring shared write access requires separate review.
+
+### Existing trust during transition
 
 The workflows use `AWS_ROLE_TO_ASSUME_HOMELAB` for both trusted PR plans and
 protected post-merge applies. The operator unit owns the role trust and permits
@@ -840,4 +866,4 @@ do not skip Harbor, widen computed fields, or mutate state without a verified
 repository-owned repair.
 The separately reviewed owner-mail operator plan later applied, but the old
 SMTP alias remains reserved; see the
-[migration outcome](../../clusters/homelab/apps/fleet/FREE-ENTRA.md#owner-address-migration-alias-release-blocked).
+[migration outcome](../runbooks/fleet-free-entra.md#owner-address-migration-alias-release-blocked).

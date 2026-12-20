@@ -205,7 +205,7 @@ if not dst.exists():src.rename(dst)
 
 
 CHART = BASE / "database-chart"
-REPOSITORY = "harbor.stinkyboi.com/mirror/docker.io/library/postgres"
+REPOSITORY = "harbor.stinkyboi.com/proxy-dockerhub/library/postgres"
 TEST_REF = REPOSITORY + ":18-bookworm@sha256:" + "a" * 64
 
 

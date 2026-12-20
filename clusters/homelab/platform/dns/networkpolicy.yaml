@@ -89,7 +89,6 @@ spec:
             - key: io.cilium.k8s.policy.serviceaccount
               operator: In
               values:
-                - harbor
                 - harbor-bootstrap
                 - harbor-core
                 - harbor-core-bootstrap
@@ -141,6 +140,9 @@ spec:
             k8s:io.kubernetes.pod.namespace: langfuse
             io.cilium.k8s.policy.serviceaccount: langfuse
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: langfuse
+            io.cilium.k8s.policy.serviceaccount: langfuse-worker
+        - matchLabels:
             k8s:io.kubernetes.pod.namespace: mastodon
           matchExpressions:
             - key: io.cilium.k8s.policy.serviceaccount
@@ -165,6 +167,7 @@ spec:
                 - media-postgres-backup
                 - prowlarr
                 - radarr
+                - seerr
                 - sonarr
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: monitoring

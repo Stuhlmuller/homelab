@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 import tempfile
+from functools import cache
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
@@ -14,6 +15,7 @@ LINK = re.compile(r'\]\(\s*(?:<([^>]+)>|((?:\\.|[^\s()]|\([^()]*\))+))(?:\s+["\'
 REFERENCE_LINK = re.compile(r'\[(?:\\.|[^\]\\\r\n])+\]:[ \t]*(?:\r?\n[ \t]*)?(?:<([^<>\r\n]+)>|(\S+))')
 ANGLE_LINK = re.compile(r"<([^<>\r\n]+)>")
 URL = re.compile(r'''(?:[A-Za-z][A-Za-z0-9+.-]*:)?//[^\s<>"'`]+''')
+PATH_TOKEN = re.compile(r'''[^\s<>"'`()\[\]{},;=:]+''')
 INLINE_CODE = re.compile(r'(`+)(.*?)\1', re.DOTALL)
 FRONTMATTER = re.compile(r'\A---\n(.*?)\n---(?:\n|$)', re.DOTALL)
 
@@ -73,7 +75,6 @@ def prose(text):
 
 
 def anchors(text):
-    text = prose(text)
     result = set(re.findall(r'<a\s+[^>]*?(?:id|name)=["\']([^"\']+)["\']', text))
     for match in re.finditer(r'^ {0,3}#{1,6}\s+(.+?)\s*#*\s*$', text, re.MULTILINE):
         heading = re.sub(r'!?\[([^]]+)\]\([^)]*\)', r'\1', match[1])
@@ -89,6 +90,22 @@ def anchors(text):
     return result
 
 
+def extract_targets(text):
+    targets = []
+
+    def collect(match):
+        targets.append(match[match.lastindex or 0])
+        return " "
+
+    plain = text
+    for pattern in (LINK, REFERENCE_LINK, ANGLE_LINK, URL):
+        plain = pattern.sub(collect, plain)
+    # Check each token once. Searching for a slash from every offset is
+    # quadratic on long strings without one.
+    targets.extend(token for token in PATH_TOKEN.findall(plain) if "/" in token[1:])
+    return targets, plain
+
+
 def check(root, *, allow_legacy_fixtures=False):
     root = root.resolve()
     wiki = root / "openwiki"
@@ -99,6 +116,7 @@ def check(root, *, allow_legacy_fixtures=False):
     heading_cache = {}
     skills = root / ".agents/skills"
     documents = pages | {path: path.read_text() for path in sorted(skills.rglob("*.md"))}
+    document_prose = {path: prose(text) for path, text in documents.items()}
     entry = wiki / "quickstart.md"
     if entry not in pages:
         errors.append("openwiki/quickstart.md: missing wiki entrypoint")
@@ -110,7 +128,7 @@ def check(root, *, allow_legacy_fixtures=False):
                 validate_frontmatter(text)
             except (TypeError, ValueError) as error:
                 errors.append(f"{relative}: {error}")
-        body = INLINE_CODE.sub(lambda match: "\n" * match[0].count("\n"), prose(text))
+        body = INLINE_CODE.sub(lambda match: "\n" * match[0].count("\n"), document_prose[page])
         if page in pages and re.search(r'\[\[[^\]\n]+\]\]', body):
             errors.append(f"{relative}: leftover Obsidian wikilink; use a relative Markdown link")
         for match in LINK.finditer(body):
@@ -130,7 +148,10 @@ def check(root, *, allow_legacy_fixtures=False):
                 edges[page].add(target)
             if link.fragment and target.is_file() and target.suffix.lower() == ".md":
                 if target not in heading_cache:
-                    heading_cache[target] = anchors(target.read_text())
+                    target_prose = document_prose.get(target)
+                    if target_prose is None:
+                        target_prose = prose(target.read_text())
+                    heading_cache[target] = anchors(target_prose)
                 if unquote(link.fragment) not in heading_cache[target]:
                     errors.append(f"{location}: broken heading anchor {href}")
 
@@ -143,10 +164,14 @@ def check(root, *, allow_legacy_fixtures=False):
     for page in sorted(content - reached):
         errors.append(f"{page.relative_to(root)}: unreachable from openwiki/quickstart.md")
 
-    for name in ("openwiki", "homelab-knowledge-base"):
-        if not (skills / name / "SKILL.md").is_file():
-            errors.append(f".agents/skills/{name}/SKILL.md: missing agent entrypoint")
+    if not (skills / "openwiki/SKILL.md").is_file():
+        errors.append(".agents/skills/openwiki/SKILL.md: missing agent entrypoint")
     retired = root / "docs/knowledge-base"
+
+    @cache
+    def points_to_retired(candidate):
+        return candidate.resolve().is_relative_to(retired)
+
     sources = subprocess.run(
         ["git", "-C", str(root), "ls-files", "--cached", "--others", "--exclude-standard", "-z"],
         capture_output=True, check=True, text=True,
@@ -163,15 +188,7 @@ def check(root, *, allow_legacy_fixtures=False):
         if b"\0" in data:
             continue
         text = data.decode(errors="replace")
-        targets = []
-        plain = text
-        for pattern in (LINK, REFERENCE_LINK):
-            targets.extend(match[1] or match[2] for match in pattern.finditer(plain))
-            plain = pattern.sub(" ", plain)
-        for pattern in (ANGLE_LINK, URL):
-            targets.extend(pattern.findall(plain))
-            plain = pattern.sub(" ", plain)
-        targets.extend(re.findall(r'''[^\s<>"'`()\[\]{},;=:]+/[^\s<>"'`()\[\]{},;=:]*''', plain))
+        targets, plain = extract_targets(text)
         stale = re.search(r"(?<![\w./\\-])docs/knowledge-base(?=$|[^\w.-])", plain) or re.search(
             r"(?m)^docs/\r?\n(?:[ │]*[├└]── [^\r\n]*\r?\n)*[├└]── knowledge-base/", text,
         )
@@ -196,7 +213,7 @@ def check(root, *, allow_legacy_fixtures=False):
                 continue
             else:
                 candidate = path.parent / unquote(link.path)
-            if candidate.resolve().is_relative_to(retired):
+            if points_to_retired(candidate):
                 stale = True
                 break
         if stale:
@@ -205,6 +222,10 @@ def check(root, *, allow_legacy_fixtures=False):
 
 
 def self_test():
+    targets, plain = extract_targets("_" * 100_000 + " /root dir/ a/b [page](<a b.md>)")
+    assert targets == ["a b.md", "dir/", "a/b"]
+    assert plain.endswith(" /root dir/ a/b [page ")
+
     with tempfile.TemporaryDirectory(prefix="openwiki check ") as temporary:
         root = Path(temporary)
 
@@ -215,10 +236,9 @@ def self_test():
         wiki = root / "openwiki"
         wiki.mkdir()
         header = "---\ntype: reference\ntitle: Test\ndescription: A fixture.\ntags:\n  - test\n---\n"
-        for name in ("openwiki", "homelab-knowledge-base"):
-            skill = root / ".agents/skills" / name / "SKILL.md"
-            skill.parent.mkdir(parents=True)
-            skill.write_text("# Skill\n")
+        skill = root / ".agents/skills/openwiki/SKILL.md"
+        skill.parent.mkdir(parents=True)
+        skill.write_text("# Skill\n")
         (root / "README.md").write_text("# Source `config` & recovery\n")
         (wiki / "topic.md").write_text(header + "# Topic\n## Repeated\n## Repeated\n")
         (wiki / "INSTRUCTIONS.md").write_text("# Instructions\n")
@@ -245,7 +265,8 @@ def self_test():
             quickstart.write_text(valid.replace(old, new))
             assert any(expected in error for error in check_fixture()), expected
         quickstart.write_text(valid)
-        skill = root / ".agents/skills/openwiki/SKILL.md"
+        skill.unlink()
+        assert ".agents/skills/openwiki/SKILL.md: missing agent entrypoint" in check_fixture()
         skill.write_text("[Missing](missing.md)\n")
         assert any("SKILL.md:1: broken link" in error for error in check_fixture())
         skill.write_text("# Skill\n")
@@ -275,7 +296,7 @@ def self_test():
                      "docs/\n\u251c\u2500\u2500 one.md\n\u251c\u2500\u2500 two.md\n\u2514\u2500\u2500 knowledge-base/\n"):
             plan.write_text(tree)
             assert "specs/feature/plan.md: stale docs/knowledge-base reference" in check_fixture()
-        plan.write_text(".agents/skills/\n\u2514\u2500\u2500 homelab-knowledge-base/\nopenwiki/\n")
+        plan.write_text(".agents/skills/\n\u2514\u2500\u2500 openwiki/\nopenwiki/\n")
         runbook = root / "docs/runbook.md"
         for target in ("knowledge-base/00-home.md", "./knowledge-base/00-home.md",
                        "%6bnowledge-base/00-home.md"):
@@ -292,7 +313,7 @@ def self_test():
                      '[vendor]: <https://vendor.example/knowledge-base/article> "Vendor"',
                      "[other]:\n    ../other/knowledge-base/article.md",
                      "<https://vendor.example/knowledge-base/article>", "<../other/knowledge-base/article.md>",
-                     "[current skill](../.agents/skills/homelab-knowledge-base/SKILL.md)"):
+                     "[current skill](../.agents/skills/openwiki/SKILL.md)"):
             runbook.write_text(text)
             assert not check_fixture(), check_fixture()
         for target, rejected in (

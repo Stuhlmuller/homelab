@@ -2,7 +2,7 @@
 
 This contract remains current for all 27 approved **private resolver** answers,
 including the apex. Its original public retirement boundary is superseded by
-the [26-name app subdomain cutover](../../005-retire-public-app-dns/contracts/cutover.md):
+the [26-name app subdomain cutover](../../../openwiki/runbooks/feature-validation/retire-public-app-dns-cutover.md):
 public apex records and the Cloudflare zone remain.
 
 ## Reviewed Kubernetes input

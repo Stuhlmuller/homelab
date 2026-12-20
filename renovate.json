@@ -30,7 +30,7 @@
       "matchManagers": ["kubernetes"],
       "matchDatasources": ["docker"],
       "matchFileNames": ["clusters/homelab/apps/harbor/signing-job.yaml"],
-      "matchPackageNames": ["ghcr.io/sigstore/cosign/cosign"],
+      "matchPackageNames": ["harbor.stinkyboi.com/mirror/ghcr.io/sigstore/cosign/cosign"],
       "overridePackageName": "harbor.stinkyboi.com:5443/proxy-ghcr/sigstore/cosign/cosign"
     },
     {
@@ -53,7 +53,7 @@
       "description": "Helm supplies image.ref at runtime. The template prefix has no literal version.",
       "matchManagers": ["kubernetes"],
       "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/mirror/docker.io/library/postgres"],
+      "matchPackageNames": ["harbor.stinkyboi.com/proxy-dockerhub/library/postgres"],
       "matchFileNames": [
         "clusters/homelab/apps/kagent/database-chart/templates/backup.yaml",
         "clusters/homelab/apps/kagent/database-chart/templates/writer.yaml"
@@ -64,7 +64,7 @@
       "description": "Helm supplies image.ref at runtime. The template prefix has no literal version.",
       "matchManagers": ["kubernetes"],
       "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/mirror/docker.io/valkey/valkey"],
+      "matchPackageNames": ["harbor.stinkyboi.com/proxy-dockerhub/valkey/valkey"],
       "matchFileNames": ["clusters/homelab/apps/immich/valkey-chart/templates/backup.yaml"],
       "enabled": false
     },
@@ -130,6 +130,14 @@
         "/^IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt\\.hcl$/"
       ],
       "pinDigests": false
+    },
+    {
+      "description": "Bulldozer inherits its digest and tag from the base Deployment.",
+      "matchManagers": ["kustomize"],
+      "matchDatasources": ["docker"],
+      "matchFileNames": ["clusters/homelab/apps/bulldozer-staged/kustomization.yaml"],
+      "matchPackageNames": ["harbor.stinkyboi.com/proxy-dockerhub/palantirtechnologies/bulldozer"],
+      "enabled": false
     },
     {
       "description": "The staged Multus overlay only rewrites the repository. The base manifest owns its version and digest.",

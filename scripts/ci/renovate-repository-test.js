@@ -42,7 +42,7 @@ test('keeps Nix updates reviewed and preserves image ownership', () => {
       {
         matchManagers: ['kubernetes'],
         matchDatasources: ['docker'],
-        matchPackageNames: ['harbor.stinkyboi.com/mirror/docker.io/library/postgres'],
+        matchPackageNames: ['harbor.stinkyboi.com/proxy-dockerhub/library/postgres'],
         matchFileNames: [
           'clusters/homelab/apps/kagent/database-chart/templates/backup.yaml',
           'clusters/homelab/apps/kagent/database-chart/templates/writer.yaml',
@@ -52,7 +52,7 @@ test('keeps Nix updates reviewed and preserves image ownership', () => {
       {
         matchManagers: ['kubernetes'],
         matchDatasources: ['docker'],
-        matchPackageNames: ['harbor.stinkyboi.com/mirror/docker.io/valkey/valkey'],
+        matchPackageNames: ['harbor.stinkyboi.com/proxy-dockerhub/valkey/valkey'],
         matchFileNames: ['clusters/homelab/apps/immich/valkey-chart/templates/backup.yaml'],
         enabled: false,
       },
@@ -106,6 +106,13 @@ test('keeps Nix updates reviewed and preserves image ownership', () => {
       {
         matchManagers: ['kustomize'],
         matchDatasources: ['docker'],
+        matchFileNames: ['clusters/homelab/apps/bulldozer-staged/kustomization.yaml'],
+        matchPackageNames: ['harbor.stinkyboi.com/proxy-dockerhub/palantirtechnologies/bulldozer'],
+        enabled: false,
+      },
+      {
+        matchManagers: ['kustomize'],
+        matchDatasources: ['docker'],
         matchFileNames: ['clusters/homelab/platform/multus-harbor-staged/kustomization.yaml'],
         matchPackageNames: ['harbor.stinkyboi.com/mirror/ghcr.io/k8snetworkplumbingwg/multus-cni'],
         enabled: false,
@@ -120,16 +127,16 @@ test('uses explicit Harbor-only package lookup overrides for the four GHCR input
   const inputs = [
     ['dockerfile', 'builds/nofx/Dockerfile.backend', 'nofxaios/nofx/nofx-backend'],
     ['dockerfile', 'builds/nofx/Dockerfile.frontend', 'nofxaios/nofx/nofx-frontend'],
-    ['kubernetes', 'clusters/homelab/apps/harbor/signing-job.yaml', 'sigstore/cosign/cosign'],
+    ['kubernetes', 'clusters/homelab/apps/harbor/signing-job.yaml', 'sigstore/cosign/cosign', 'harbor.stinkyboi.com/mirror/ghcr.io'],
     ['kubernetes', 'clusters/homelab/platform/multus/multus.yaml', 'k8snetworkplumbingwg/multus-cni'],
   ];
   assert.deepEqual(config.packageRules.filter((rule) => rule.overridePackageName)
     .map(({ description: _description, ...rule }) => rule),
-  inputs.map(([manager, file, repository]) => ({
+  inputs.map(([manager, file, repository, source = 'ghcr.io']) => ({
     matchManagers: [manager],
     matchDatasources: ['docker'],
     matchFileNames: [file],
-    matchPackageNames: [`ghcr.io/${repository}`],
+    matchPackageNames: [`${source}/${repository}`],
     overridePackageName: `harbor.stinkyboi.com:5443/proxy-ghcr/${repository}`,
   })));
 });

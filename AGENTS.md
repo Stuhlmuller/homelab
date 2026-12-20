@@ -1,5 +1,19 @@
 # Agent Workflows
 
+Apply these five steps in order to every homelab task. For read-only
+requests, apply them to the analysis or proposal.
+
+1. **Question each requirement.** Ask the user if a requirement is unclear.
+   Define how to verify the outcome.
+2. **Delete unnecessary work.** Remove redundant code or steps, even outside
+   the original scope. Verify affected callers and recovery paths still work.
+3. **Simplify and optimize.** Reuse existing interfaces and keep one source
+   of truth for each decision.
+4. **Accelerate cycle time.** Measure where time goes and shorten the slow
+   parts without weakening validation.
+5. **Automate last.** Automate recurring work once the simpler process works
+   reliably. Verify repeat runs and rollback.
+
 Agents work in isolated Git worktrees, run focused checks, and follow signed PRs through protected merge. When a change rolls out, they verify the deployed revision and exercise the service. See the [agent workflows](openwiki/operations/agent-workflows.md).
 
 ## CI/CD Rules (applies to all agent workflows)
@@ -8,7 +22,7 @@ Agents work in isolated Git worktrees, run focused checks, and follow signed PRs
 2. **Workflow layout** – Reusable templates live in `.github/workflows/templates/`; each logical area has a single top‑level workflow file that calls those templates via `workflow_call`.
 3. **Permissions** – Jobs start with `contents: read`; opt‑in to `contents: write` or `id-token: write` only where required. No job may add new secrets or env vars without documented review.
 4. **Manual ops** – Manual or bootstrap steps are never in CICD. Operators do those locally and document them in `openwiki/guides/repo-rules.md`.
-5. **Plan artifacts** – Encrypted `plan.out` files are stored as **private GitHub Actions artifacts** (not in PRs) using `opentofu` encryption with the custom AWS KMS key.
+5. **Plan artifacts** – Public GitHub Actions artifacts may retain only OpenTofu binary plans encrypted with the custom AWS KMS key, for one day after Conftest and Checkov pass. Keep JSON, logs and state private. Apply only the checked files on the same runner.
 6. **Policy checks** – Checkov, Super‑Linter, and Conftest cover all policy validation; no custom rego policies are added without review.
 7. **No dispatch‑only jobs** – All `workflow_dispatch` triggers are removed; operational work is done locally or via PR‑triggered workflows.
 8. **Review** – All workflow changes require peer review and must pass the `Terragrunt Gate` ruleset `14700233` before any `Terragrunt Apply` job can run.
@@ -59,7 +73,7 @@ nix develop --command aws sso login --profile default
 
 - Run `nix run .#validate` before committing any workflow changes.
 - All workflow files must include `name:`, `on:`, `permissions:`, and a short `description:`.
-- Store encrypted plan artifacts as private GitHub Actions artifacts; never commit plan files.
+- Follow Rule 5 for encrypted binary plans. Never commit plan files.
 - Use GitHub OIDC for AWS/Entra/Tailscale access; never add static keys.
 
 ### ⚠️ Ask First
@@ -271,15 +285,15 @@ For multistage tasks and interrupted handoffs, use
 authority and evidence through functional acceptance.
 
 1. Read `openwiki/quickstart.md`, choose its task route, and inspect the relevant
-   wiki sections and source before changing behavior. Use the repository
-   `homelab-knowledge-base` skill for context and `openwiki` for search/updates.
+   wiki sections and source before changing behavior. Use the `openwiki` skill
+   for search and native updates.
 2. Inspect current state with read-only commands when the task depends on live
    cluster reality.
 3. Before nontrivial code with a relevant upstream or peer implementation,
    search the pinned XERJ reference corpus and inspect the cited source. See
    [reference coding](openwiki/guides/xerj-reference-coding.md).
-4. Run the change-specific validation gates in `README.md` and
-   `openwiki/guides/validation-runbook.md`.
+4. Run the change-specific validation gates in the
+   [OpenWiki validation runbook](openwiki/guides/validation-runbook.md).
 5. Make the smallest well-architected change that solves the request across
    supported use cases. Follow the root-cause workflow when an issue surfaces.
 6. Update affected knowledge-base notes under `openwiki/` when the
@@ -364,8 +378,10 @@ workflow as unverified until it runs.
   to roll it back.
 - Prefer diagrams and short explanations for architecture changes, but keep the
   source of truth in code.
-- Add and update documentation in `openwiki/` in the same PR as the source
-  change. Link to the relevant source files and add new pages to wiki navigation.
+- Add and update guides, runbooks, and validation procedures in `openwiki/`
+  in the same PR as the source change. Link to relevant source files and add new
+  pages to wiki navigation. Use source-tree READMEs and feature quickstarts as
+  links to the canonical wiki pages.
 
 ## Infrastructure-as-code conventions
 
@@ -427,7 +443,7 @@ PR as the operational change.
 ## Active Technologies
 
 - OpenWiki Markdown documentation under `openwiki` + project-local Codex
-  skill `homelab-knowledge-base` for cross-change architecture notes,
+  skill `openwiki` for cross-change architecture notes,
   inventories, build patterns, and knowledge-base update workflow
 - HCL for Terragrunt/OpenTofu; Kubernetes YAML and Helm values for GitOps desired state + repository-local module `IaC/terragrunt-catalog/modules/argocd-application-kubernetes` for Argo CD Application CRDs; Argo CD; Helm/Kustomize-compatible application sources; AWS SSM Parameter Store through external-secrets
 - Kubernetes persistent volumes for stateful apps that require data retention: Prometheus, Grafana, n8n, Prowlarr, Radarr, Sonarr, Deluge, OpenClaw, and LiteLLM when configured with persistent state; no persistent storage expected for cert-manager, external-secrets, Istio, Tailscale, or descheduler except controller-managed runtime objects

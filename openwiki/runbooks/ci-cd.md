@@ -17,11 +17,11 @@ sources:
   - id: openwiki-source-3b8a5a1dece086403bc8ab75
     resource: repo://.github/workflows/nofx-images.yml
   - id: openwiki-source-66763af1d94960a2aaf14e95
-    resource: repo://.github/workflows/openclaw-config.yml
+    resource: repo://.github/workflows/validate.yml
   - id: openwiki-source-db6cf97d787f19eab7b1a68b
     resource: repo://.github/workflows/openclaw-enterprise-images.yml
   - id: openwiki-source-664c834cf8c51093d63fbef4
-    resource: repo://.github/workflows/openclaw-enterprise-model-credential.yml
+    resource: repo://scripts/litellm-provider-credential.py
   - id: openwiki-source-885831275c8e751281369a80
     resource: repo://.github/workflows/terragrunt-plan.yml
   - id: openwiki-source-cd4f78e3208dc4d64a31699a
@@ -180,11 +180,7 @@ reports only a fixed publication phase in its job summary; private transport
 and registry output remains encrypted. A failure produces no accepted image
 receipt. Retry from current `main` after resolving that phase.
 
-The separate [OpenClaw Enterprise model-credential workflow](../../.github/workflows/openclaw-enterprise-model-credential.yml)
-accepts only an exact current-`main` dispatch into `homelab-production`. Its
-protected job validates the owner-supplied OpenRouter key, then writes only the
-new Enterprise SSM parameter. It has not run because the key is not yet supplied;
-this source change does not activate Enterprise.
+Use the [local model credential writer](../guides/repo-rules.md#local-credential-rotation) for the Enterprise OpenRouter key.
 
 The standalone OpenClaw Enterprise startup and operations workflows have been retired.
 

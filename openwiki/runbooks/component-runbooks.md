@@ -1,0 +1,44 @@
+---
+type: overview
+title: Component runbooks
+description: Operating procedures for workloads, platform services, and custom projects.
+tags: [runbooks, operations]
+---
+
+# Component runbooks
+
+- [AgentBox runtime build](agentbox-build.md)
+- [Cilium migration trial](cilium.md)
+- [Cleanuparr](cleanuparr.md)
+- [codex-cloud-signer](codex-cloud-signer-project.md)
+- [Dedicated CI Kubernetes API proxy](tailscale-ci-api-proxy.md)
+- [Dedicated Renovate cache capacity drill](renovate-cache-capacity-drill.md)
+- [Dedicated Renovate package-cache corruption drill](renovate-cache-corruption-drill.md)
+- [Deluge metrics](deluge-metrics-project.md)
+- [Deluge VPN](deluge-vpn-project.md)
+- [Fleet Free and Microsoft Entra for family devices](fleet-free-entra.md)
+- [Google Workspace login on Fleet-managed Macs](fleet-google-login.md)
+- [harbor-vulnerability-exporter](harbor-vulnerability-exporter-project.md)
+- [Home Assistant](home-assistant.md)
+- [Homelab PR conflict resolver](kagent-pr-resolver-project.md)
+- [Homepage](homepage.md)
+- [Hosted Renovate private registry candidate](traefik-renovate-registry-candidate.md)
+- [image-rewrite](image-rewrite-project.md)
+- [Immich](immich.md)
+- [Kagent logical capture](kagent-backup.md)
+- [kagent-alert-adapter](kagent-alert-adapter-project.md)
+- [Legacy OpenClaw volume jobs on Cilium](openclaw-cilium-offline.md)
+- [litellm-gateway](litellm-gateway-project.md)
+- [Media backup storage and workload identity](aws-media-backup.md)
+- [OpenClaw Enterprise reconciler](openclaw-enterprise-project.md)
+- [OpenClaw gateway proxy](openclaw-proxy-project.md)
+- [openwiki-viewer](openwiki-viewer-project.md)
+- [Policy Bot runtime updates](policy-bot.md)
+- [Portable workload balancing](descheduler.md)
+- [Retire Talos-managed kube-proxy](cilium-retire-kube-proxy.md)
+- [Shared public Cloudflare tunnel](public-tunnel.md)
+- [Staged CI API proxy registration](tailscale-ci-api-proxy-registration.md)
+- [Staged Immich Valkey backup](immich-valkey-backup.md)
+- [Staged Tailscale cutover](traefik-cutover.md)
+- [Sure](sure.md)
+- [WireGuard and AirVPN on family Apple devices](fleet-wireguard-airvpn.md)

@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Read-only proof of the signed tailnet resolver and its private DNS answers."""
 import sys
 
@@ -9,9 +8,9 @@ import argparse
 import importlib.util
 import ipaddress
 import json
-from pathlib import Path
 import re
 import subprocess
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SIGNER_SPEC = importlib.util.spec_from_file_location("signer", ROOT / "scripts/tailscale-ingress-sign.py")
@@ -21,7 +20,7 @@ MESH = ipaddress.ip_network("100.64.0.0/10")
 
 
 def run(*args):
-    result = subprocess.run(args, capture_output=True, text=True, timeout=15)
+    result = subprocess.run(args, capture_output=True, text=True, timeout=15, check=False)
     if result.returncode:
         raise RuntimeError(f"Read-only check failed: {args[0]}")
     return result.stdout
@@ -31,10 +30,14 @@ def service(namespace, name):
     return json.loads(run("kubectl", "-n", namespace, "get", "service", name, "-o", "json"))
 
 
-def selected_services():
+def approved_services():
     items = json.loads(run("kubectl", "get", "services", "--all-namespaces", "-l",
                            "homelab.rst.io/private-dns=approved", "-o", "json"))["items"]
-    return {(item["metadata"]["namespace"], item["metadata"]["name"]) for item in items}
+    return {(item["metadata"]["namespace"], item["metadata"]["name"]): item for item in items}
+
+
+def selected_services():
+    return set(approved_services())
 
 
 def published_ip(value):
@@ -83,7 +86,9 @@ def dns_answer(server, hostname, kind, tcp=False):
 
 
 def verify(server):
-    if selected_services() != {("traefik", "traefik-private")}:
+    approved = approved_services()
+    traefik_key = ("traefik", "traefik-private")
+    if approved.keys() != {traefik_key}:
         raise RuntimeError("Only traefik/traefik-private may publish approved DNS names")
     dns = service("tailnet-dns", "tailnet-dns")
     spec = dns.get("spec", {})
@@ -100,7 +105,7 @@ def verify(server):
     if not peer["signed"] or peer["dns"] != "homelab-dns." + SIGNER.TAILNET:
         raise RuntimeError("DNS proxy must be online and signed under Tailnet Lock")
 
-    traefik = service("traefik", "traefik-private")
+    traefik = approved[traefik_key]
     target = published_ip(traefik)
     names = declared_names(traefik)
     for name in names:

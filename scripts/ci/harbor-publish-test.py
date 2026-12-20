@@ -35,6 +35,8 @@ class HarborPublicationGates(unittest.TestCase):
         shutil.copyfile(ROOT / "scripts/ci/harbor-publish.sh", self.root / "scripts/ci/harbor-publish.sh")
         shutil.copyfile(ROOT / "scripts/ci/harbor-publication-source.sh",
                         self.root / "scripts/ci/harbor-publication-source.sh")
+        shutil.copyfile(ROOT / "scripts/ci/harbor-mirror-batches.jq",
+                        self.root / "scripts/ci/harbor-mirror-batches.jq")
         shutil.copyfile(ROOT / "clusters/homelab/apps/harbor/signing-job.yaml",
                         self.root / "clusters/homelab/apps/harbor/signing-job.yaml")
         (self.root / "scripts/config/harbor-signing.json").write_text(json.dumps({
@@ -368,7 +370,13 @@ class HarborPublicationGates(unittest.TestCase):
                     expected = [f"harbor.stinkyboi.com/{project}/" + name + "@" + digest
                                 for name, digest in FIXTURE["published_digests"].items()]
                     assert sign["args"][-len(expected):] == expected
-                    assert not pod["automountServiceAccountToken"]
+                    labels = job["spec"]["template"]["metadata"]["labels"]
+                    assert labels["app.kubernetes.io/name"] == "harbor-image-signer"
+                    assert labels["istio.io/dataplane-mode"] == "ambient"
+                    assert pod["serviceAccountName"] == "harbor-image-signer"
+                    assert pod["automountServiceAccountToken"] is False
+                    assert pod["hostAliases"] == [{"ip": "10.96.0.50", "hostnames": ["harbor.stinkyboi.com"]}]
+                    assert not pod.get("hostNetwork", False)
                     assert job["spec"]["backoffLimit"] == 0
                     assert job["spec"]["activeDeadlineSeconds"] == 300
                     assert job["spec"]["ttlSecondsAfterFinished"] == 600
@@ -857,12 +865,12 @@ printf '{{"command": "sleep", "args": ["%s"]}}\\n' "$1" >>'{self.calls}'
         names = [f"fixture-{i}" for i in range(11)]
         self.tailnet_mocks(registries=["docker.io"] * len(names), mirror_names=names)
         summary = self.root / "summary"
-        for batch in range(8):
+        for batch in range(2):
             self.env["HARBOR_MIRROR_BATCH"] = str(batch)
             result = self.run_helper("mirror", tailnet=True)
             self.assertEqual(result.returncode, 0, result.stderr + self.public_status)
             expected = []
-            for name in names[batch::8]:
+            for name in names[batch::2]:
                 digest = self.published_digests[name]
                 repository = f"harbor.stinkyboi.com/mirror/docker.io/library/{name}"
                 expected.append(f"{repository}:{digest.removeprefix('sha256:')}@{digest}")
@@ -894,8 +902,9 @@ printf '{{"command": "sleep", "args": ["%s"]}}\\n' "$1" >>'{self.calls}'
             observed = self.run_helper("mirror")
             self.assertEqual(observed.returncode, 86)
             sources = (self.root / "runner/part").read_text().splitlines()
-            self.assertEqual(sources, expected[batch::8])
-            self.assertTrue(sources)
+            self.assertEqual(sources, expected[batch::len(batches)])
+            self.assertGreater(len(sources), 0)
+            self.assertLessEqual(len(sources), 7)
             self.assertTrue(covered.isdisjoint(sources))
             covered.update(sources)
         self.assertEqual(covered, set(expected))
@@ -904,11 +913,12 @@ printf '{{"command": "sleep", "args": ["%s"]}}\\n' "$1" >>'{self.calls}'
 
     def test_batch_failure_and_empty_selection_withhold_receipt(self):
         self.tailnet_mocks(failure="pull-digest")
-        for batch in ("1", "3", "8", "-1", "scope"):
+        for batch in ("1", "32", "143", "00", "0.0", "-1", "scope"):
             self.env["HARBOR_MIRROR_BATCH"] = batch
             with self.subTest(batch=batch):
                 self.assertNotEqual(self.run_helper("mirror", tailnet=True).returncode, 0)
                 self.assertFalse((self.root / "summary").exists())
+                self.assertEqual(self.calls.read_text(), "")
 
     def test_failed_last_source_withholds_earlier_digests_in_same_batch(self):
         names = [f"fixture-{i}" for i in range(8)] + ["frontend"]
@@ -3169,9 +3179,13 @@ class MirrorProjectQueue(unittest.TestCase):
             root = Path(directory)
             catalog = root / "scripts/config/harbor-images.json"
             catalog.parent.mkdir(parents=True)
+            (root / "scripts/ci").mkdir()
+            shutil.copyfile(ROOT / "scripts/ci/harbor-mirror-batches.jq",
+                            root / "scripts/ci/harbor-mirror-batches.jq")
             output = root / "outputs"
-            for count, expected in ((0, None), (1, [0]), (3, [0, 1, 2]),
-                                    (254, list(range(8)) )):
+            for count, expected in ((0, None), (1, [0]), (7, [0]), (8, [0, 1]),
+                                    (14, [0, 1]), (15, [0, 1, 2]), (222, list(range(32))),
+                                    (1000, list(range(143))), (1001, None)):
                 output.unlink(missing_ok=True)
                 catalog.write_text(json.dumps({"images": [None] * count}))
                 result = subprocess.run(["bash", "-c", plan["run"]], cwd=root,
@@ -3305,6 +3319,7 @@ class HarborPublicationSource(PublicationSourceFixture):
             ".github/workflows/harbor-mirror.yml", ".checkov.yaml", ".github/actions/setup-ci/action.yml",
             ".github/actions/setup-ci/install.sh", ".github/actions/setup-ci/mise.toml", ".github/actions/setup-ci/mise.lock",
             "scripts/ci/harbor-publication-source.sh", "scripts/ci/harbor-publish.sh",
+            "scripts/ci/harbor-mirror-batches.jq",
             "scripts/ci/harbor-publish-test.py", "scripts/ci/install-kubeconfig.sh",
             "scripts/ci/harbor-encrypt-diagnostic.py", "scripts/ci/offline-validation.sh",
             "scripts/ci/xerj-mcp-wrapper.sh",
@@ -3336,7 +3351,8 @@ class HarborPublicationSource(PublicationSourceFixture):
 
     def test_changed_publisher_policy_or_catalog_requires_redispatch(self):
         for path in (".github/workflows/harbor-mirror.yml", "scripts/ci/harbor-publication-source.sh",
-                     "scripts/ci/harbor-publish.sh", "scripts/ci/install-kubeconfig.sh",
+                     "scripts/ci/harbor-publish.sh", "scripts/ci/harbor-mirror-batches.jq",
+                     "scripts/ci/install-kubeconfig.sh",
                      "scripts/ci/xerj-mcp-wrapper.sh", ".github/actions/setup-ci/mise.toml",
                      ".github/actions/setup-ci/mise.lock", ".github/actions/setup-ci/action.yml",
                      ".github/actions/setup-ci/install.sh", "policy/workflows.rego",

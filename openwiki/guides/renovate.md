@@ -7,6 +7,10 @@ tags: [homelab, guides]
 
 # Operate Renovate
 
+Renovate and its acceptance jobs pull the pinned Renovate image through
+Harbor’s `proxy-ghcr` project using `harbor-proxy-ghcr-pull` in `automation`.
+The report and proof jobs must agree on that exact image reference.
+
 The [Renovate Application](../../IaC/homelab/us-west-2/apps/renovate/stack.hcl)
 runs in the `automation` namespace. The [CronJob](../../clusters/homelab/apps/renovate/cronjob.yaml)
 starts hourly in UTC, forbids overlap, allows a start up to 15 minutes late,
@@ -61,6 +65,22 @@ they never contact the cluster. The next scheduled dry run must separately prove
 discovery and branch generation. Keep the writer boundary unchanged until
 the activation gates pass.
 
+## Prepare the offline Jobs
+
+The ledger initializer and cleanup, schedule assembler, dedicated claim
+probe and both capacity drill Jobs stay suspended outside the active
+Kustomization. Each uses an existing Harbor mirror digest and its own
+tokenless account. None needs network access or the hourly runner identity.
+
+Before separately authorized use, reconcile
+[the six accounts and their Cilium policy](../../clusters/homelab/apps/renovate/offline-job-isolation.yaml)
+through reviewed GitOps without adding any Job. Confirm the policy is valid
+and denies both directions for those accounts. Verify the selected image
+through Harbor on the destination node. Keep existing storage and approval
+checks. Stage only the authorized Job and confirm its Cilium identity before
+accepting results. On rollback stop the Job, wait for its Pods to exit and
+retain its claims before removing the accounts or policy.
+
 ## Check a scheduled run
 
 ```sh
@@ -84,6 +104,22 @@ Check `KubeJobFailed`, `RenovateHourlyCycleIncomplete`, and
 Distinguish a suspended schedule, a missed start, and a Job that started but
 failed. Check the next hourly slot after fixing the owning declaration.
 [Alert rules](../../clusters/homelab/apps/prometheus/renovate-prometheusrules.yaml)
+
+### Check GitHub release attachments
+
+The [hourly policy](../../clusters/homelab/apps/renovate/egress-policy.yaml)
+allows HTTPS to `api.github.com`, `github.com` and
+`release-assets.githubusercontent.com`. GitHub redirects release attachment
+lookups to the last host, including requests for detached signatures.
+The grant covers that hostname on TCP 443. It cannot restrict individual
+repositories or files. Only the primary runner matches the selector.
+
+After a change, verify a scheduled release attachment lookup completes.
+Check the GitHub API, both Harbor registry listeners and an expected Cilium
+denial for direct GHCR access from the primary identity. Use the CronJob's
+Harbor host alias when testing. Keep signed redirect URLs private. If the
+scope is wrong, revert the hostname grant and its exact policy assertion
+together through a protected PR. Leave the update owner unchanged.
 
 ## Verify Harbor lookups
 
@@ -221,8 +257,8 @@ declared for rollback.
 - If the claim is full or unavailable, confirm the bound claim and actual
   backing filesystem before reconciling storage and resuming. A larger
   PVC request alone cannot make space available. The staged
-  [capacity](../../clusters/homelab/apps/renovate/cache-capacity-drill.md) and
-  [corruption drills](../../clusters/homelab/apps/renovate/cache-corruption-drill.md)
+  [capacity](../runbooks/renovate-cache-capacity-drill.md) and
+  [corruption drills](../runbooks/renovate-cache-corruption-drill.md)
   are for the dedicated QNAP claim. The active local filesystem is outside
   their scope.
 - To roll back the local-cache placement, suspend and drain, restore the former
@@ -237,6 +273,23 @@ provisions a fresh subdirectory on the existing `/homelab` export through
 The 20 GiB request is advisory. Use the NAS's available capacity and keep
 headroom for other workloads. Capacity-fill drills apply only to the separate
 dedicated-export plan.
+
+The [cache admission rules](../../clusters/homelab/platform/storage/renovate-cache-admission.yaml)
+apply only to that claim in `automation`, including read-only use. The CronJob
+controller must create the Job for `renovate`. The Job controller must create
+the Pod for that Job. The Pod may run only the primary container as UID 12021,
+without a service account token, initializer or debug container. Mount the
+whole claim once at `/cache/renovate`. Keep write access to the CronJob
+restricted. These checks cannot fence a failed node or prevent direct NFS
+access, a second PV for the same directory or privileged host access.
+
+Verify both policies report the current generation without type warnings
+before syncing their bindings. Use server-side dry runs to verify rejection
+of a read-only Pod and a manually submitted Job using the claim, even with
+the Renovate service account. Verify a control Pod without the claim and the
+next hourly run on the local volume. For rollback, keep the target unmounted,
+revert the bindings through GitOps first, then remove the policies. Leave
+both the local and retained NFS volumes intact.
 
 Before a separate workload change, verify the exact bound PV and PVC UID,
 the fresh subdirectory, the Retain policy, and a writable hard NFSv4.1

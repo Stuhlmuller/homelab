@@ -1,19 +1,18 @@
-#!/usr/bin/env python3
 """Fixed full-sync contract; fake CLIs prevent a local cluster mutation."""
 
 import json
 import os
-from pathlib import Path
 import subprocess
 import tempfile
 import unittest
-
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts/ci/openclaw-enterprise-full-sync.sh"
 SHA = "a" * 40
 UPSTREAM = "33bb74590a749f37934da4502fca6035cd234a55"
 REPO = "https://github.com/Stuhlmuller/homelab.git"
+CONFIG = json.loads((ROOT / "scripts/config/openclaw-enterprise.json").read_text())
 
 
 class FullSync(unittest.TestCase):
@@ -32,13 +31,12 @@ class FullSync(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "scripts/config").mkdir(parents=True)
-            config = json.loads((ROOT / "scripts/config/openclaw-enterprise.json").read_text())
-            config["installationPhase"] = phase
+            config = {**CONFIG, "installationPhase": phase}
             (root / "scripts/config/openclaw-enterprise.json").write_text(json.dumps(config))
             (root / "bin").mkdir()
             calls = root / "calls"
             fixture = root / "fixture.py"
-            fixture.write_text('''#!/usr/bin/env python3
+            fixture.write_text('''#!/usr/bin/env -S python3 -IS
 import json, os, sys
 from pathlib import Path
 name = Path(sys.argv[0]).name

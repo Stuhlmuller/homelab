@@ -162,6 +162,7 @@ deny contains msg if {
 	not encrypted_harbor_diagnostic(job_name, job, step)
 	not native_receipt_artifact(job_name, job, step)
 	not encrypted_oce_diagnostic(job_name, job, step)
+	not staged_plan_artifact(job_name, step)
 	msg := sprintf("live workflow job %q step %d must not upload artifacts", [job_name, index])
 }
 
@@ -1094,7 +1095,7 @@ umask 077
 bash scripts/ci/harbor-publish.sh mirror --tailscale
 EOF
 then
-  if [[ -f "$public_status" ]] && sha256sum --check --status <<<'0dd9bb7611e9c36e53cd842f51240b3623f67ca3a58c2a87710b053bc6c11483  scripts/ci/harbor-publish.sh' 2>/dev/null; then
+  if [[ -f "$public_status" ]] && sha256sum --check --status <<<'e374024bf865eb4ee51cbbdbf63ce50e86ad4e765778aed767dbf3c775e0b706  scripts/ci/harbor-publish.sh' 2>/dev/null; then
     cat "$public_status"
   fi
   echo "::error::Harbor mirror failed; private transport and registry output withheld."
@@ -1193,14 +1194,14 @@ workflow_env_value(key) := value if {
 # Allow only the reviewed full-catalog verification on main pushes and schedules.
 # Any changed workflow must be reviewed with its policy contract again.
 # Match the workflow's safe-failure diagnostic to this reviewed publisher source.
-# harbor-publish.sh SHA-256: 0dd9bb7611e9c36e53cd842f51240b3623f67ca3a58c2a87710b053bc6c11483
+# harbor-publish.sh SHA-256: e374024bf865eb4ee51cbbdbf63ce50e86ad4e765778aed767dbf3c775e0b706
 approved_tailnet_harbor_mirror if {
 	input.name == "Mirror Kubernetes Images To Harbor"
 
 	# Normalize YAML 1.1 event-key spelling without accepting mixed aliases.
 	count({"on", "true", true} & object.keys(input)) == 1
 	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
-	crypto.sha256(json.marshal(canonical)) == "a714a39c2ba89dbe48d4a18a6b68181ab13ab96b90f0dbedd50620c5beb95ef4"
+	crypto.sha256(json.marshal(canonical)) == "1e43f1afd9d6b4f5c1cf42d3f30b88fed190a335f2a5bd3b23ac797bbbb5502d"
 }
 
 tailnet_workflow_requested if {
@@ -1252,7 +1253,7 @@ approved_tailnet_kubernetes_workflow if {
 		"Terragrunt Apply": "3480fe362a872d1c23f70b4b01e7ea81603a33272aa14241b70515040e35e619",
 		"AFFiNE Paired Checkpoint": "514be9d041cd345c851ad23b2ce4996c46ba41fb2f6292f4d20f4836b71cf9ad",
 		"Langfuse PostgreSQL Checkpoint": "3d2660f15ce7aceb6d877ac0716c18d56d3922bf922fcc628e2e25f7d36340ae",
-		"n8n Paired Checkpoint": "5a3956eaf5917f7fbbe257887cca9fae226a30ee8ef433b7b33e22444e9192b4",
+		"n8n Paired Checkpoint": "d1d76fac4a97db2f0d0052ab91e43925c12c93273c6954a2386d1f3b76005373",
 	}
 	count({"on", "true", true} & object.keys(input)) == 1
 	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
@@ -1282,4 +1283,120 @@ deny contains "Tailnet workflow access requires an exact reviewed workflow contr
 	not approved_cilium_route_preflight
 	not approved_tailnet_kubernetes_workflow
 	not approved_tailnet_harbor_publishers
+}
+
+# Only inactive templates qualify. Promotion still requires the live contract.
+staged_terragrunt_mode := "plan" if {
+	data.conftest.file.name == "terragrunt-plan.yml"
+	input.name == "Terragrunt Plan"
+	object.keys(workflow_events) == {"pull_request"}
+	workflow_events.pull_request.branches == ["main"]
+	object.keys(input.jobs) == {"terragrunt-plan", "terragrunt-gate"}
+	input.jobs["terragrunt-plan"]["if"] == "github.event.pull_request.head.repo.full_name == github.repository"
+	input.jobs["terragrunt-plan"].environment == "homelab-plan"
+	input.jobs["terragrunt-gate"].needs == "terragrunt-plan"
+}
+
+staged_terragrunt_mode := "apply" if {
+	data.conftest.file.name == "terragrunt-apply.yml"
+	input.name == "Terragrunt Apply"
+	workflow_events == {"push": {"branches": ["main"]}}
+	object.keys(input.jobs) == {"terragrunt-apply", "validation"}
+	input.jobs["terragrunt-apply"].needs == "validation"
+	input.jobs["terragrunt-apply"].environment == "homelab-production"
+}
+
+staged_terragrunt_workflow if {
+	endswith(data.conftest.file.dir, "/.github/workflows/templates")
+	count({"on", "true", true} & object.keys(input)) == 1
+	input.permissions == {"contents": "read"}
+	mode := staged_terragrunt_mode
+	job := input.jobs[concat("-", ["terragrunt", mode])]
+	privileged := {key | some key, other in input.jobs; other.permissions["id-token"] == "write"}
+	privileged == {concat("-", ["terragrunt", mode])}
+	job.permissions == {"contents": "read", "id-token": "write"}
+	actions := [split(s.uses, "@")[0] | some s in job.steps; s.uses]
+	actions == ["actions/checkout", "jdx/mise-action", "tailscale/github-action", "aws-actions/configure-aws-credentials", "actions/upload-artifact"]
+	some step in job.steps
+	startswith(step.uses, "tailscale/github-action@")
+	step.with.tags == concat("", ["tag:homelab-ci-", mode])
+	step.with.audience == concat("", ["https://github.com/Stuhlmuller/homelab/tailscale/", mode])
+	some plan, envelope, policy_check, scan
+	contains(job.steps[plan].run, "-- plan -lock-timeout=")
+	contains(job.steps[envelope].run, "conftest test --parser json --namespace encrypted_plan")
+	contains(job.steps[policy_check].run, "conftest test --namespace main,saved_plan")
+	contains(job.steps[scan].run, "checkov --framework terraform_plan")
+	plan < envelope
+	envelope < policy_check
+	policy_check < scan
+	every i in [plan, envelope, policy_check, scan] {
+		not job.steps[i]["if"]
+	}
+	not contains(job.steps[scan].run, "--skip-check")
+	not contains(job.steps[scan].run, "--soft-fail")
+	not contains(job.steps[policy_check].run, "--data")
+	contains(job.steps[envelope].run, "test ! -s \"$RUNNER_TEMP/links\"")
+	upload := scan + 1
+	checked_plan_upload(mode, job.steps[upload])
+	staged_replay(mode, job.steps, upload)
+	every s in job.steps {
+		not object.get(s, "continue-on-error", false)
+		not contains(object.get(s, "run", ""), "scripts/")
+	}
+}
+
+staged_plan_artifact(job_name, step) if {
+	staged_terragrunt_workflow
+	job_name == concat("-", ["terragrunt", staged_terragrunt_mode])
+	checked_plan_upload(staged_terragrunt_mode, step)
+}
+
+checked_plan_upload(mode, step) if {
+	step == {
+		"name": "Retain checked KMS-encrypted binaries",
+		"uses": "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+		"with": {
+			"name": sprintf("terragrunt-%s-${{ github.run_id }}-${{ github.run_attempt }}", [mode]),
+			"path": "${{ runner.temp }}/plan.out/**/tfplan.tfplan",
+			"if-no-files-found": "error",
+			"retention-days": 1,
+			"compression-level": 0,
+		},
+	}
+}
+
+staged_replay("plan", steps, _) if {
+	every s in steps { not contains(object.get(s, "run", ""), "-- apply") }
+}
+
+staged_replay("apply", steps, scan) if {
+	writes := [i | some i, s in steps; contains(s.run, "-- apply")]
+	count(writes) == 1
+	writes[0] > scan
+	contains(steps[writes[0]].run, "--out-dir \"$RUNNER_TEMP/plan.out\"")
+}
+
+approved_tailnet_kubernetes_workflow if staged_terragrunt_workflow
+
+private_live_output(run) if {
+	staged_terragrunt_workflow
+	some step in input.jobs[concat("-", ["terragrunt", staged_terragrunt_mode])].steps
+	step.run == run
+	staged_output_allowed(run)
+}
+
+staged_output_allowed(run) if {
+	some command in ["plan", "apply"]
+	endswith(trim_space(run), sprintf(`>"$RUNNER_TEMP/plan.out/%s.log" 2>&1`, [command]))
+}
+
+staged_output_allowed(run) if {
+	some prefix in [
+		"git worktree add --detach",
+		"sudo tailscale set",
+		"umask 077\nproxy=proxygroup.tailscale.com/",
+		"shopt -s globstar failglob",
+	]
+	startswith(run, prefix)
+	not regex.match(`(run --all|kubectl (exec|logs|describe)|--raw|--show-secrets|aws |tofu )`, run)
 }

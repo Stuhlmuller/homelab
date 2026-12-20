@@ -69,7 +69,7 @@ sources:
   - id: openwiki-source-1ab63006818d653aed251f6d
     resource: repo://clusters/homelab/apps/traefik/authorizationpolicy.yaml
   - id: openwiki-source-8f628fd33437cf63e7f9b8c2
-    resource: repo://clusters/homelab/apps/traefik/CUTOVER.md
+    resource: repo://openwiki/runbooks/traefik-cutover.md
   - id: openwiki-source-ac4e5166b14da067a9c57d03
     resource: repo://clusters/homelab/apps/traefik/networkpolicy.yaml
   - id: openwiki-source-e26a7307e86732ce7e6a34b6
@@ -166,8 +166,9 @@ accepted by the strict mirror guard.
 ## Internal backend traffic
 
 The [backend rules](../../clusters/homelab/apps/harbor/cilium-networkpolicy.yaml)
-check workload labels and service accounts. Core, exporter and the backup
-job call PostgreSQL. Core, exporter, jobservice, registry and Trivy call
+check workload labels and service accounts. Core, exporter, Jobservice and
+the backup job call PostgreSQL. Jobservice reads scan reports on TCP 5432.
+Core, exporter, Jobservice, registry and Trivy call
 Valkey. Core and nginx call the portal. None of these three backends opens
 outbound connections. The backup job needs PostgreSQL and CoreDNS only.
 Its archive uses the mounted backup volume.
@@ -176,7 +177,10 @@ Nginx accepts Traefik, the Istio gateway and the bootstrap job on TCP 8080.
 It resolves the portal and Core with CoreDNS and connects to both on TCP
 8080 after Service translation. The chart exporter accepts only Prometheus
 on TCP 8001 and calls Core, PostgreSQL, Valkey and CoreDNS. Neither needs
-internet access. The separate scan collector retains its own policy.
+internet access. The separate scan collector accepts
+only the Prometheus service account on TCP 8080. It calls Core on TCP 8080
+and CoreDNS on UDP and TCP 53. Each peer must match its namespace,
+workload labels and service account.
 
 Core uses Docker Hub, GHCR, and Quay for proxy-cache misses, including their
 token services and blob redirects. Docker Hub serves anonymous layers through
@@ -345,7 +349,7 @@ Verify the operation recorded Harbor, unchanged agent and Envoy Pod UIDs,
 unchanged Cilium configuration, endpoints, service routing and DNS. Stop
 on drift. Revert the registration through review before retrying. For a
 registry outage, use the saved package from the LAN operator host following
-the [Cilium runbook](../../clusters/homelab/platform/cilium/README.md).
+the [Cilium runbook](../runbooks/cilium.md).
 
 The staged [Gateway API CRD](../../IaC/homelab/us-west-2/apps/platform-gateway-api-crds/stack.hcl)
 and [Envoy Gateway](../../IaC/homelab/us-west-2/apps/platform-envoy-gateway/stack.hcl)
@@ -641,7 +645,7 @@ through `.202`, respectively.
 With Cilium, a remote node can arrive with its node identity. On a
 Traefik node, the same pull can reach the local replica from the Istio
 host address `169.254.7.127`. The [registry listener policy](../../clusters/homelab/apps/traefik/registry-node-ingress.yaml)
-covers both paths on TCP 9443. Verify [both paths](../../clusters/homelab/apps/traefik/CUTOVER.md#node-pulls-during-cilium-migration)
+covers both paths on TCP 9443. Verify [both paths](../runbooks/traefik-cutover.md#node-pulls-during-cilium-migration)
 before accepting a node. A local timeout can be hidden by a remote retry.
 Trusted node-local traffic still has Istio's bypass behavior. The listener's
 path boundary and Harbor's artifact authorization remain required.
@@ -660,7 +664,7 @@ policy omitted. Destination ztunnel logged six denials; Traefik received none.
 The exact overlay addresses are now declared for port 9443 only. This source
 repair is not successful pull acceptance: converge it before retrying and require
 successful manifest/blob requests from the corresponding node, alongside the
-native pull result. See the [dated incident](../../clusters/homelab/apps/traefik/CUTOVER.md#observed-cross-node-registry-rejection).
+native pull result. See the [dated incident](../runbooks/traefik-cutover.md#observed-cross-node-registry-rejection).
 
 Separately, `zimaboard-2` rebooted and returned Ready at 21:29:52 UTC after a
 21:13:45 NotReady event. At 21:31–21:32, authenticated Talos reads and all eight
@@ -669,7 +673,7 @@ that node. Bounded current-boot logs did not identify the cause; prior-boot
 logs were unavailable. Require fresh all-node readiness and current leases
 before retrying. If it flaps, retain prior-boot and hardware power evidence
 privately; do not bypass readiness or issue an ad hoc reboot. The
-[cutover record](../../clusters/homelab/apps/traefik/CUTOVER.md#observed-node-readiness-interruption)
+[cutover record](../runbooks/traefik-cutover.md#observed-node-readiness-interruption)
 keeps this as an unresolved observation, not durable recovery proof.
 See the [host-only runbook](../guides/harbor-image-mirroring.md) and
 [ingress contract](../runbooks/tailnet-ingress.md).
@@ -702,7 +706,7 @@ success did not prove Harbor version discovery worked. These hosted-runner
 timeouts do not establish the cause of the separate cluster failure. Keep
 detailed Job logs restricted because they can name private packages.
 
-The [hosted Renovate relay candidate](../../clusters/homelab/apps/traefik/renovate-registry-candidate/README.md)
+The [hosted Renovate relay candidate](../runbooks/traefik-renovate-registry-candidate.md)
 is a standalone Kustomization at zero replicas outside the active Traefik
 Application. It prepares a private TCP 443 route from the dedicated hosted
 runner to the registry-only listener, with Harbor TLS, SNI, and the token
@@ -953,6 +957,15 @@ Repository counts can omit untagged children. Only known platform images
 contribute to the totals. Index aggregates and attestations are excluded.
 Missing, pending or failed platform reports count as unscanned.
 
+If backfill queues zero reports while unscanned counts persist, compare the
+current task states with Jobservice connection errors. Backfill skips
+existing reports, including failed attempts. Verify both Cilium grants for
+the Jobservice and PostgreSQL identities. Sync receiver ingress first, then
+sender egress. Confirm a successful new scan and a falling backlog before
+claiming recovery. Use the scheduled scanner and keep the alert enabled.
+For rollback, revert the two grants together through a protected PR and
+remove sender egress first.
+
 Retain the 30-second read timeout and three transport attempts per GET.
 Check that two inventories complete, all five project series return and
 the stale alert clears. Any changing total, repeated ID or incomplete
@@ -1042,10 +1055,10 @@ Cordium volumes are later acceptance steps.
 ## Full-catalog application image publication
 
 `harbor-mirror.yml` verifies every catalog image through Harbor on a
-path-filtered push to protected `main` and weekly. Each serial batch uses the
-mirror reader for digest aliases, source tags and complete authenticated
-pulls. The workflow cannot fill gaps from an upstream registry. A missing
-artifact blocks the receipt until an approved Harbor import supplies it.
+path-filtered push to protected `main` and weekly. Each serial batch verifies
+at most seven catalog references with the mirror reader, checking digest aliases,
+source tags and complete authenticated pulls. The full receipt requires every
+batch to pass. Only an approved Harbor import can supply a missing artifact.
 The [enrollment check](../guides/harbor-tailscale-production.md#identity-and-access)
 disables the action's initial subnet routes and verifies tailnet DNS before
 AWS access. Supplying a second route flag at join fails before any pull.
@@ -1609,7 +1622,7 @@ mirror rollout below extends this to third-party images.
    advanced the current checkpoint. Use the unit-level path for scoped Harbor
    changes, not to bypass a presumed Azure blocker. Require healthy external
    secrets, storage, PostgreSQL and the bootstrap Job.
-3. Follow the [ordered private DNS cutover](../../clusters/homelab/apps/traefik/CUTOVER.md)
+3. Follow the [ordered private DNS cutover](../runbooks/traefik-cutover.md)
    from exact reviewed main after registry-node acceptance. The old public DNS
    writer and restoration workflow are removed. Retain the legacy Service and
    Tunnel only for remaining callers and reviewed rollback until acceptance.
@@ -1798,7 +1811,7 @@ those rules. Generator corrections and isolated-canary traffic remain open.
 The native [Harbor policy](../../clusters/homelab/platform/image-policy/policy.yaml)
 checks Pod create and update, including init and ephemeral containers.
 Keep the cluster-wide [warning binding](../../clusters/homelab/platform/image-policy/binding.yaml).
-The [enforcement binding](../../clusters/homelab/platform/image-policy/enforced-namespaces.yaml)
+The original [enforcement binding](../../clusters/homelab/platform/image-policy/enforced-namespaces.yaml)
 adds Deny and Audit for `home-assistant`, `immich`, `nofx`, and `sure` using
 immutable namespace names. Home Assistant is the only application in its
 namespace; its app and init containers use Harbor images. Immich's current and
@@ -1832,6 +1845,32 @@ Verify a namespace outside the list still receives a warning and exercise
 the service. To roll back, revert the namespace addition through a protected PR.
 Remove the enforcement binding if the last namespace leaves. An empty selector
 matches every namespace.
+
+### Connector and viewer admission
+
+The separate `harbor-only-images-openwiki` and
+`harbor-only-images-public-tunnel` bindings use the same native policy.
+The [protected full catalog](https://github.com/Stuhlmuller/homelab/actions/runs/49819827324)
+includes both the viewer nginx and Bazel cache manifests. The connector
+uses the private Docker Hub proxy and the workload reader. Check its
+runtime override separately from the chart's empty bootstrap render.
+
+1. Repeat the namespace inventories and verify every current and retained
+   image. Verify the exact deployed digests on nodes without those image
+   records using the original pull settings and an Always pull. Use
+   isolated tokenless test Pods with no application data or credentials.
+2. Hold automated sync and retries for `platform-image-policy` before
+   merge. Require only the two new bindings in the Argo diff. Selectively
+   sync the viewer binding without pruning. Verify admission of the current
+   template and denial of external regular, init and ephemeral images.
+   Check viewer health and the out-of-scope warning before proceeding.
+3. Repeat for the tunnel binding and check both connector replicas, Fleet
+   health and the cache read and denial paths. Verify the original Pod UIDs,
+   runtime override and existing bindings before restoring sync and retries.
+4. If a check fails, keep sync held. Revert the affected binding through
+   protected delivery, verify the binding UID and scope before removing
+   only that binding, then repeat the admission and service checks. Leave
+   cluster-wide warnings in place.
 
 The Cordium runner publisher was retired with the optional CI workflows.
 
@@ -1930,15 +1969,46 @@ retained public key; an unset (`null`) fingerprint still fails closed. No AWS
 signing resource, public signing service or transparency-log submission is used.
 Existing registry credentials still follow the SSM/ExternalSecret contract above.
 
-The Job has no API token and declares DNS/Istio egress. That NetworkPolicy is
-not enforced by the current flannel CNI, and Harbor is not mesh-enrolled. A
-compromised signer could exfiltrate its mounted private key and publisher
-credential. This is an open isolation finding, not an enforced key boundary;
-source: `openwiki/guides/runtime-isolation.md` and the signing Job/NetworkPolicy. Before
-claiming egress isolation, add a repository-owned enforcing dataplane, validate
-DNS/Harbor access, and prove arbitrary external destinations are denied from
-the signer. Pinned code, no API token, and a short lifetime do not replace that
-control.
+The [signing Job](../../clusters/homelab/apps/harbor/signing-job.yaml)
+uses Harbor's mirror of the pinned Cosign image for both initializers
+and the public-key container. The Core publisher still selects its
+separately verified Harbor Cosign build. Only Renovate's metadata
+lookup uses the GHCR proxy. Keep the signing identity and Secret names
+stable when rotating images.
+
+The [dedicated signer](../../clusters/homelab/apps/harbor/signer-policy.yaml)
+uses a separate Pod label and tokenless service account, both named
+`harbor-image-signer`. Its Cilium policy permits only HBONE to Traefik.
+The [receiver](../../clusters/homelab/apps/traefik/authorizationpolicy.yaml)
+admits that principal on port 9443. The registry listener serves Harbor
+registry and token paths only. Map `harbor.stinkyboi.com` to the registry
+Service at `10.96.0.50` in the Pod. The signer needs no DNS grant.
+
+Before publication, verify the registry-only listener and mesh principal
+using a disposable Pod without keys. Confirm the registry challenge,
+denied dashboard and private listener, and a Cilium drop for an unrelated
+service. Remove the probe. Changes to the Job trigger protected Core and
+NOFX publication. Verify each signed receipt and the Core runtime override.
+Keep NOFX at zero replicas. If signing fails, stop promotion, retain
+the current verified runtime and restore the last working Job through
+protected review before reverting its network permissions.
+
+After verifying both publishers, retire the old signing grants. Hold
+automatic sync and retries on Harbor, Traefik and platform DNS before
+merge. Check for running Jobs using the old label or generic account.
+Install the collector Cilium policy first. Verify fresh collection and
+Prometheus scrapes before closing the label-only collector policy and
+verify both again afterwards. Close the old signer policy, then remove
+its private Traefik grant and finally remove the generic Harbor account
+from CoreDNS. Sync one resource at a time without pruning or hooks.
+Check DNS, Harbor health, the registry challenge and mesh signing path
+before restoring the original sync settings. Keep the signing certificate
+and dedicated signer intact.
+
+For rollback, restore the previous grants through protected review
+before switching back to a publisher that needs them. Restore the
+collector's previous rules before removing its Cilium policy. Check
+fresh metrics and the runtime Core override after each step.
 
 Temporary imported keys live
 in memory-backed storage; finished Jobs expire after ten minutes. Namespace

@@ -104,6 +104,28 @@ test('each OCI Helm reference updates and re-extracts with the native manager', 
   assert.ok(charts > 0);
 }));
 
+test('only the Bulldozer base owns the staged image version and digest', async () => {
+  const owner = 'clusters/homelab/apps/bulldozer/deployment.yaml';
+  const staged = 'clusters/homelab/apps/bulldozer-staged/kustomization.yaml';
+  const active = await extractPackageFile('kubernetes', await fs.readFile(owner, 'utf8'), owner, config.kubernetes);
+  const overlay = await extractPackageFile('kustomize', await fs.readFile(staged, 'utf8'), staged, {});
+  const images = active.deps.filter((dependency) => dependency.datasource === 'docker');
+  assert.equal(images.length, 1);
+  assert.equal(overlay.deps.length, 1);
+  const [base] = images;
+  const [rewrite] = overlay.deps;
+  assert.equal(base.depName, 'palantirtechnologies/bulldozer');
+  assert.match(base.currentDigest, /^sha256:[0-9a-f]{64}$/);
+  assert.equal(rewrite.depName, 'harbor.stinkyboi.com/proxy-dockerhub/' + base.depName);
+  const original = await policy({ ...base, manager: 'kubernetes', packageFile: owner });
+  assert.equal(original.enabled, true);
+  assert.equal(original.pinDigests, true);
+  const excluded = await policy({ ...rewrite, manager: 'kustomize', packageFile: staged });
+  assert.equal(excluded.enabled, false);
+  const unrelated = await policy({ ...rewrite, manager: 'kustomize', packageFile: 'clusters/other/kustomization.yaml' });
+  assert.equal(unrelated.enabled, true);
+});
+
 test('only the Multus base owns the staged image version and digest', async () => {
   const owner = 'clusters/homelab/platform/multus/multus.yaml';
   const staged = 'clusters/homelab/platform/multus-harbor-staged/kustomization.yaml';
@@ -149,9 +171,9 @@ test('Istio chart updates preserve existing merge policy and version ownership',
 test('skip only incomplete Kubernetes image prefixes in runtime Helm templates', async () => {
   const cases = [
     ['homepage/templates/deployment.yaml', 'proxy-ghcr/gethomepage/homepage'],
-    ['immich/valkey-chart/templates/backup.yaml', 'mirror/docker.io/valkey/valkey'],
-    ['kagent/database-chart/templates/backup.yaml', 'mirror/docker.io/library/postgres'],
-    ['kagent/database-chart/templates/writer.yaml', 'mirror/docker.io/library/postgres'],
+    ['immich/valkey-chart/templates/backup.yaml', 'proxy-dockerhub/valkey/valkey'],
+    ['kagent/database-chart/templates/backup.yaml', 'proxy-dockerhub/library/postgres'],
+    ['kagent/database-chart/templates/writer.yaml', 'proxy-dockerhub/library/postgres'],
   ];
   for (const [file, repository] of cases) {
     const packageFile = `clusters/homelab/apps/${file}`;
@@ -201,7 +223,7 @@ test('ownership inventory uses native defaults and preserves exact runtime-owner
   assert.equal(report.version, declaredVersion);
   // Main and init-container dependencies remain eligible with the native empty
   // enabledManagers default; the exact enrolled Core reference stays excluded.
-  for (const repository of ['mirror/docker.io/adguard/adguardhome', 'mirror/docker.io/library/python']) {
+  for (const repository of ['proxy-dockerhub/adguard/adguardhome', 'proxy-dockerhub/library/python']) {
     assert.ok(report.dependencies.some((dependency) => dependency.source === source &&
       dependency.repository === `harbor.stinkyboi.com/${repository}` && dependency.managers.includes('kubernetes')));
   }
@@ -336,12 +358,12 @@ test('GHCR lookup routes use only the exact Harbor proxy repositories', async ()
   const packages = [
     ['dockerfile', 'builds/nofx/Dockerfile.backend', 'nofxaios/nofx/nofx-backend', 1],
     ['dockerfile', 'builds/nofx/Dockerfile.frontend', 'nofxaios/nofx/nofx-frontend', 1],
-    ['kubernetes', 'clusters/homelab/apps/harbor/signing-job.yaml', 'sigstore/cosign/cosign', 3],
+    ['kubernetes', 'clusters/homelab/apps/harbor/signing-job.yaml', 'sigstore/cosign/cosign', 3, 'harbor.stinkyboi.com/mirror/ghcr.io'],
     ['kubernetes', 'clusters/homelab/platform/multus/multus.yaml', 'k8snetworkplumbingwg/multus-cni', 2],
   ];
-  for (const [manager, packageFile, repository, references] of packages) {
+  for (const [manager, packageFile, repository, references, source = 'ghcr.io'] of packages) {
     const content = await fs.readFile(packageFile, 'utf8');
-    const packageName = `ghcr.io/${repository}`;
+    const packageName = `${source}/${repository}`;
     const extracted = await extractPackageFile(manager, content, packageFile, config[manager] ?? {});
     const matches = extracted.deps.filter((dep) => dep.depName === packageName);
     assert.equal(matches.length, references, packageFile);
