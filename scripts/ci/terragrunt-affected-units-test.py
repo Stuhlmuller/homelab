@@ -3,6 +3,7 @@
 
 import importlib.util
 import os
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -24,25 +25,43 @@ class SelectionTest(unittest.TestCase):
 
 
 class NativeSelectionTest(unittest.TestCase):
-    def setUp(self):
-        self.temp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
-        self.run_command("git", "init", "-qb", "main")
-        self.write(".gitignore", "**/argocd/\n")
-        self.write(f"{TEMPLATE}/terragrunt.hcl", 'inputs = { value = values.value }\n')
-        self.write(f"{TEMPLATE}/main.tf", 'variable "value" { type = string }\n')
+    @classmethod
+    def setUpClass(cls):
+        temporary = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(temporary.cleanup)
+        cls.template = Path(temporary.name)
+
+        def write(relative, content):
+            target = cls.template / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(content)
+
+        write(".gitignore", "**/argocd/\n")
+        write(f"{TEMPLATE}/terragrunt.hcl", 'inputs = { value = values.value }\n')
+        write(f"{TEMPLATE}/main.tf", 'variable "value" { type = string }\n')
         for app in ("one", "two"):
-            self.write(f"{PREFIX}/apps/{app}/stack.hcl", 'inputs = { value = "before" }\n')
-            self.write(f"{PREFIX}/apps/{app}/terragrunt.stack.hcl", '''unit "app" {
+            write(f"{PREFIX}/apps/{app}/stack.hcl", 'inputs = { value = "before" }\n')
+            write(f"{PREFIX}/apps/{app}/terragrunt.stack.hcl", '''unit "app" {
   source = "${get_repo_root()}/IaC/terragrunt-catalog/units/fixture"
   path = "argocd"
   no_dot_terragrunt_stack = true
   values = read_terragrunt_config("${get_terragrunt_dir()}/stack.hcl").inputs
 }
 ''')
-        self.commit()
-        self.run_command("git", "switch", "-qc", "feature")
+        for args in (
+            ("init", "-qb", "main"),
+            ("add", "."),
+            ("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+             "-c", "commit.gpgsign=false", "commit", "-qm", "fixture"),
+            ("switch", "-qc", "feature"),
+        ):
+            subprocess.run(("git", *args), cwd=cls.template, check=True, timeout=60)
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name) / "repository"
+        shutil.copytree(self.template, self.root)
 
     def write(self, path, content):
         target = self.root / path
