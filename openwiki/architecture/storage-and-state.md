@@ -1102,8 +1102,15 @@ An API outage that leaves either resource keeps the fence in place until the
 verifies current main, the fence, observed resource UIDs and owner/spec, then
 removes the Job and its Pods before the deny-all policy. A mismatch leaves the
 fence and policy in place. The checkpoint script stages the same immutable
-PostgreSQL image from its public upstream before capturing the volumes. It
-uploads the PostgreSQL dump and PVC tar as exact versioned SSE-KMS objects,
+PostgreSQL image from its public upstream before capturing the volumes.
+The reader hashes a tar stream from the fenced PVC. A second read uses gzip
+to reduce traffic through the CI proxy. The runner bounds decompression to
+1 GiB and rejects a stream error or any difference from the source SHA-256
+before publication. If the source changes between reads, check for writers
+and verify both bindings before restarting the whole checkpoint. Keep the
+existing tar format for restores.
+
+The workflow uploads the PostgreSQL dump and PVC tar as exact versioned SSE-KMS objects,
 downloads and restores both in disposable runner storage, then publishes a
 checksum-bound manifest. A failed run reports a fixed phase label while
 keeping command output private. A successful live receipt binds both exact

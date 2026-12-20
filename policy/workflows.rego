@@ -1265,7 +1265,7 @@ approved_tailnet_kubernetes_workflow if {
 		"Terragrunt Apply": "3480fe362a872d1c23f70b4b01e7ea81603a33272aa14241b70515040e35e619",
 		"AFFiNE Paired Checkpoint": "514be9d041cd345c851ad23b2ce4996c46ba41fb2f6292f4d20f4836b71cf9ad",
 		"Langfuse PostgreSQL Checkpoint": "3d2660f15ce7aceb6d877ac0716c18d56d3922bf922fcc628e2e25f7d36340ae",
-		"n8n Paired Checkpoint": "d1d76fac4a97db2f0d0052ab91e43925c12c93273c6954a2386d1f3b76005373",
+		"n8n Paired Checkpoint": "f0d29b24dbb2e1fcd25155909b0dcb2461783a71626dda0b1234bc3acbcc5be4",
 	}
 	count({"on", "true", true} & object.keys(input)) == 1
 	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
