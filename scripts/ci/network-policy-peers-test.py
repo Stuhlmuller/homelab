@@ -1880,7 +1880,10 @@ class PeerTests(unittest.TestCase):
                         template = template_spec["template"]
                         self.assertEqual(template["spec"]["serviceAccountName"], name)
                         self.assertIs(template["spec"]["automountServiceAccountToken"], False)
-                        self.assertFalse(template["spec"].get("imagePullSecrets"))
+                        readers = [{"name": "harbor-proxy-dockerhub-pull"}]
+                        if name == "deluge-config-restore-verification":
+                            readers.append({"name": "harbor-proxy-ghcr-pull"})
+                        self.assertEqual(template["spec"]["imagePullSecrets"], readers)
                         labels = {"app.kubernetes.io/name": name}
                         if name != "deluge-config-restore-verification":
                             labels["app.kubernetes.io/part-of"] = "homelab-media"

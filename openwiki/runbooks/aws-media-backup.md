@@ -114,3 +114,10 @@ rotation during a backup longer than one hour.
 References: [Roles Anywhere trust](https://docs.aws.amazon.com/rolesanywhere/latest/userguide/trust-model.html),
 [credential helper](https://docs.aws.amazon.com/rolesanywhere/latest/userguide/credential-helper.html),
 [Intelligent-Tiering](https://docs.aws.amazon.com/AmazonS3/latest/userguide/intelligent-tiering-overview.html).
+
+## Image pulls during recovery
+
+Media jobs use the same pinned digests as their workloads. Check that
+`harbor-proxy-dockerhub-pull` and `harbor-proxy-ghcr-pull` are synced in
+`media` before recovery. Seerr keeps its own GHCR reader. LinuxServer
+images from `lscr.io` still require the dedicated mirror.
