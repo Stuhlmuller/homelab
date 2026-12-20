@@ -76,11 +76,12 @@ def active_job(job):
 def recurring_reservation(crons, jobs, bound, node):
     reserve = 0
     classified = set()
+    active_jobs = [job for job in jobs if active_job(job)]
     for cron in crons:
         require(type(cron["spec"].get("suspend", False)) is bool, "recurring_contract_invalid")
         namespace = cron["metadata"]["namespace"]
-        owned_jobs = [job for job in jobs if job["metadata"]["namespace"] == namespace
-                      and owned(job, cron["metadata"]["uid"], "CronJob") and active_job(job)]
+        owned_jobs = [job for job in active_jobs if job["metadata"]["namespace"] == namespace
+                      and owned(job, cron["metadata"]["uid"], "CronJob")]
         classified.update(job["metadata"]["uid"] for job in owned_jobs)
         candidates = [job["spec"] for job in owned_jobs]
         if not cron["spec"].get("suspend", False):
@@ -105,8 +106,8 @@ def recurring_reservation(crons, jobs, bound, node):
                       and not pod["metadata"].get("deletionTimestamp")
                       and any(owned(pod, job["metadata"]["uid"], "Job") for job in owned_jobs))
         reserve += max(0, max(demands) - present)
-    require(not any(active_job(job) and job["metadata"]["uid"] not in classified
-                    and eligible(job["spec"]["template"]["spec"], node) for job in jobs),
+    require(not any(job["metadata"]["uid"] not in classified
+                    and eligible(job["spec"]["template"]["spec"], node) for job in active_jobs),
             "unclassified_active_job")
     return reserve
 
@@ -157,12 +158,14 @@ def check(node, lease, pods, crons, jobs, deployment, sets, metrics, values, now
             and any(item.get("type") == "Ready" and item.get("status") == "True"
                     for item in gateway[0]["status"].get("conditions", [])), "gateway_baseline_unverified")
     # Reserve the serving revision's actual request plus the new 1 GiB Pod.
-    require(pod_request(gateway[0]) <= GIB, "gateway_request_contract_changed")
+    gateway_request = pod_request(gateway[0])
+    require(gateway_request <= GIB, "gateway_request_contract_changed")
     other = [pod for pod in bound if pod is not gateway[0]]
     recurring = recurring_reservation(crons, jobs, other, node)
-    available = CAPACITY["memory_bytes"](node["status"]["allocatable"]["memory"])
-    available -= sum(pod_request(pod) for pod in other) + recurring
-    require(available >= GIB + pod_request(gateway[0]), "two_pod_reservation_insufficient")
+    memory_bytes = CAPACITY["memory_bytes"]
+    allocatable = memory_bytes(node["status"]["allocatable"]["memory"])
+    available = allocatable - sum(pod_request(pod) for pod in other) - recurring
+    require(available >= GIB + gateway_request, "two_pod_reservation_insufficient")
     node_metrics = metrics["node"]
     require(node_metrics["kind"] == "NodeMetrics" and node_metrics["metadata"]["name"] == "acer",
             "metrics_identity_changed")
@@ -181,12 +184,11 @@ def check(node, lease, pods, crons, jobs, deployment, sets, metrics, values, now
     containers = measured[0]["containers"]
     expected = sorted(item["name"] for item in gateway[0]["spec"]["containers"])
     require(sorted(item["name"] for item in containers) == expected, "gateway_metrics_identity_unverified")
-    memory_bytes = CAPACITY["memory_bytes"]
     require(sum(memory_bytes(item["usage"]["memory"]) for item in containers) <= GIB,
             "gateway_usage_exceeds_reservation")
 
     # Keep kube/system reservations and pay for both Pods without crediting a sample.
-    actual = memory_bytes(node["status"]["allocatable"]["memory"]) - memory_bytes(node_metrics["usage"]["memory"])
+    actual = allocatable - memory_bytes(node_metrics["usage"]["memory"])
     require(actual >= 2 * GIB + recurring, "actual_memory_margin_insufficient")
 
 
