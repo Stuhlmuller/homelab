@@ -230,6 +230,23 @@ class HarborRenderPrerequisites(unittest.TestCase):
             '"docker-registry"', '"quay"')
         self.assertIn("rendered allowlists: quay", CHECK.proxy_cache_adapter_errors(resources)[0])
 
+    def test_isolated_proxy_readers_include_api_defaults(self):
+        source = Path(__file__).resolve().parents[2] / "clusters/homelab/apps/external-secrets/isolated-readers.yaml"
+        readers = json.loads(subprocess.check_output(
+            ["yq", "ea", "-o=json", '[select(.kind == "ExternalSecret")]', str(source)], timeout=10))
+        self.assertTrue(readers)
+        for reader in readers:
+            with self.subTest(namespace=reader["metadata"]["namespace"]):
+                spec = reader["spec"]
+                target = spec["target"]
+                self.assertEqual(target["deletionPolicy"], "Retain")
+                self.assertEqual(target["template"]["engineVersion"], "v2")
+                entry, = spec["data"]
+                self.assertEqual(entry["remoteRef"], {
+                    "key": reader["metadata"]["name"], "property": ".dockerconfigjson",
+                    "conversionStrategy": "Default", "decodingStrategy": "None", "metadataPolicy": "None",
+                })
+
     def test_proxy_reader_precedes_tokenless_workloads(self):
         root = Path(__file__).resolve().parents[2] / "clusters/homelab/apps/harbor"
         sources = ("proxy-pull", "bootstrap-job", "backup-job", "backup-cronjob",

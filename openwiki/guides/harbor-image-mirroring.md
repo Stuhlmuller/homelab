@@ -16,6 +16,11 @@ Each store lists destination namespaces. Its Role grants only `get` on
 the matching Secret. Keep the source reader in Argo CD Image Updater
 until all destination workloads are retired or moved. Verify both the
 ClusterSecretStore and its ExternalSecrets are Ready before rollout.
+Keep the API defaults explicit on the isolated ExternalSecrets. Omitting the
+template engine, deletion policy or remote reference strategies caused Argo
+to repeatedly reconcile Ready readers. After a change verify the Application
+stays Synced across refreshes and the target names and ownership match.
+
 The AgentBox foundation owns the storage reader because only its pilot
 project can deploy it. Sync that reader before updating the provisioner.
 
