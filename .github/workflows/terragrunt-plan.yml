@@ -214,3 +214,23 @@ jobs:
       - name: Remove plaintext plan JSON
         if: always()
         run: rm -rf -- "${RUNNER_TEMP:?}/terragrunt-plans/json"
+
+  terragrunt-gate:
+    name: Terragrunt Gate
+    if: ${{ !cancelled() }}
+    needs: [terragrunt-plan, plan-policy]
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - name: Require plan and policy results
+        shell: bash
+        env:
+          PLAN_RESULT: ${{ needs.terragrunt-plan.result }}
+          HAS_PLANS: ${{ needs.terragrunt-plan.outputs.has-plans }}
+          POLICY_RESULT: ${{ needs.plan-policy.result }}
+        run: |
+          test "$PLAN_RESULT" = success
+          case "$HAS_PLANS:$POLICY_RESULT" in
+            true:success|false:skipped) ;;
+            *) echo "::error::Terragrunt policy checks did not pass for the plan result."; exit 1 ;;
+          esac

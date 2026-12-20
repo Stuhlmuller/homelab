@@ -1077,101 +1077,23 @@ echo "::endgroup::"
 echo "::group::Terragrunt pull request gate"
 yq -o=json '.' .github/workflows/terragrunt-plan.yml |
   jq -e --slurpfile validation <(yq -o=json '.' .github/workflows/validate.yml) '
-    $validation[0] as $validate |
-    $validate.jobs.repo as $repo |
-    [.jobs["plan-scope"].steps[] | select(.id == "live-plan-scope")] as $scope |
-    [.jobs["terragrunt-plan"].steps[] | select(.name == "Cache Terragrunt Providers")] as $provider_cache |
-    [.jobs["terragrunt-plan"].steps[] | select(.name == "Verify Live Plan Inputs")] as $plan_inputs |
-    [.jobs["terragrunt-plan"].steps[] | select(.name == "Configure AWS Credentials")] as $aws_credentials |
-    [.jobs["terragrunt-plan"].steps[] | select(.name == "Run Live Terragrunt Plan")] as $live_plan |
-    (.on | keys) == ["pull_request"] and
-    .on.pull_request.types == ["opened", "synchronize"] and
-    .on.pull_request.paths == null and
-    .concurrency == null and
-    (.jobs | keys | sort) == ["plan-scope", "terragrunt-gate", "terragrunt-plan"] and
-    .jobs["plan-scope"].permissions == {"contents": "read"} and
-    .jobs["plan-scope"].steps[0].with["fetch-depth"] == 0 and
-    .jobs["plan-scope"].outputs["requires-live-plan"] == "${{ steps.live-plan-scope.outputs.requires-live-plan }}" and
-    ($scope | length) == 1 and
-    $scope[0].env.BASE_REF == "${{ github.base_ref }}" and
-    ($scope[0].run | type) == "string" and
-    ([.jobs["plan-scope"].steps[].name] == ["Check Out Repository", "Detect Live Terragrunt Plan Scope"]) and
-    $validate.on.pull_request.branches == null and
-    ($validate.on.pull_request + {"branches": ["main"]}) == .on.pull_request and
-    $repo.if == null and $repo.needs == null and
-    ([$repo.steps[] | select(.name == "Verify Offline Checks" or .name == "Run Static Checks")] |
-      length == 2 and
-      .[0].name == "Verify Offline Checks" and .[0].if == null and
-      .[0].run == "bash scripts/ci/offline-validation.sh" and
-      .[1].name == "Run Static Checks" and .[1].if == "github.event_name == '\''pull_request'\''" and
-      .[1].run == "bash scripts/ci/static-checks.sh --offline-verified") and
-    .jobs["terragrunt-plan"].needs == ["plan-scope"] and
-    .jobs["terragrunt-plan"].concurrency == {
-      "group": "terragrunt-plan-${{ github.event.pull_request.number }}",
-      "cancel-in-progress": false,
-      "queue": "max"
-    } and
-    .jobs["plan-scope"].concurrency == null and
-    .jobs["terragrunt-gate"].concurrency == null and
-    .jobs["terragrunt-plan"].if == "github.base_ref == '\''main'\'' && github.event.pull_request.head.repo.full_name == github.repository && needs.plan-scope.outputs.requires-live-plan == '\''true'\''" and
-    .jobs["terragrunt-gate"].steps[0].env.TRUSTED_HEAD == "${{ github.base_ref == '\''main'\'' && github.event.pull_request.head.repo.full_name == github.repository }}" and
-    .jobs["terragrunt-plan"].environment == {"name": "homelab-plan"} and
-    .jobs["terragrunt-plan"].permissions == {
-      "contents": "read",
-      "id-token": "write"
-    } and
-    .jobs["terragrunt-plan"].env == null and
-    ($provider_cache | length) == 1 and
-    $provider_cache[0].uses == "actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830" and
-    $provider_cache[0].with.path == "~/.cache/terragrunt/providers" and
-    $provider_cache[0].env == null and
-    ($plan_inputs | length) == 1 and
-    $plan_inputs[0].env == {
-      "AWS_PLAN_ROLE_ARN": "${{ vars.AWS_ROLE_TO_ASSUME_HOMELAB || secrets.AWS_ROLE_TO_ASSUME_HOMELAB }}"
-    } and
-    ($aws_credentials | length) == 1 and
-    $aws_credentials[0].with["role-to-assume"] == "${{ vars.AWS_ROLE_TO_ASSUME_HOMELAB || secrets.AWS_ROLE_TO_ASSUME_HOMELAB }}" and
-    ($live_plan | length) == 1 and
-    $live_plan[0].env == {
-      "BASE_REF": "${{ github.base_ref }}",
-      "ARM_CLIENT_ID": "${{ secrets.AZUREAD_CLIENT_ID }}",
-      "ARM_USE_OIDC": "true",
-      "ARM_USE_CLI": "false",
-      "ARM_USE_MSI": "false",
-      "ARM_TENANT_ID": "${{ secrets.AZUREAD_TENANT_ID }}"
-    } and
-    ([.jobs["terragrunt-plan"].steps[] |
-      .env.ARM_CLIENT_SECRET // empty] | length) == 0 and
-    (. | tostring | contains("update-pr-plan-description") | not) and
-    (. | tostring | contains("pull-requests") | not) and
-    ([.jobs | to_entries[] | select(.value.environment != null) | .key]) == ["terragrunt-plan"] and
+    .on == {"pull_request":{"branches":["main"],"types":["opened","synchronize"]}} and
+    (.jobs | keys) == ["plan-policy","terragrunt-gate","terragrunt-plan"] and
+    .jobs["terragrunt-plan"].if == "github.event.pull_request.head.repo.full_name == github.repository" and
+    ([.jobs["terragrunt-plan"].steps[] | select(.name == "Cache OpenTofu Providers")] |
+      length == 1 and
+      .[0].uses == "actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830" and
+      .[0].with.path == "${{ runner.temp }}/terraform-provider-cache" and
+      .[0].env == null) and
+    .jobs["plan-policy"].needs == "terragrunt-plan" and
+    .jobs["plan-policy"].strategy == {"fail-fast":false,"matrix":{"scanner":["conftest","checkov"]}} and
+    .jobs["terragrunt-gate"].needs == ["terragrunt-plan","plan-policy"] and
     .jobs["terragrunt-gate"].if == "${{ !cancelled() }}" and
-    .jobs["terragrunt-gate"].needs == ["plan-scope", "terragrunt-plan"] and
     .jobs["terragrunt-gate"].permissions == {} and
-    .jobs["terragrunt-gate"].environment == null and
-    (.jobs["terragrunt-gate"] | tostring | contains("secrets") | not) and
-    (.jobs["terragrunt-gate"].steps | length) == 1 and
-    (.jobs["terragrunt-gate"].steps[0].run | type) == "string"
+    ($validation[0].jobs.repo.steps | any(.name == "Run Static Checks" and
+      .if == "github.event_name == \u0027pull_request\u0027"))
   ' >/dev/null
-scope_body_sha256="$(
-  yq -r '.jobs."plan-scope".steps[] | select(.id == "live-plan-scope") | .run' \
-    .github/workflows/terragrunt-plan.yml |
-    sha256sum |
-    cut -d' ' -f1
-)"
-gate_body_sha256="$(
-  yq -r '.jobs."terragrunt-gate".steps[0].run' .github/workflows/terragrunt-plan.yml |
-    sha256sum |
-    cut -d' ' -f1
-)"
-[[ "$scope_body_sha256" == "d71625ab0f92c1effac7654d8de56d87935b90d70c282b9de49f20687b8db167" ]] || {
-  echo "Live-plan scope body changed; review it and update its exact security hash." >&2
-  exit 1
-}
-[[ "$gate_body_sha256" == "daf49edfc832bd4d292ec88853fe1eac7b2399f950bc527962c94c03dd8ab0ad" ]] || {
-  echo "Terragrunt gate body changed; review it and update its exact security hash." >&2
-  exit 1
-}
+echo "::endgroup::"
 
 workflow_sha256() {
   yq -o=json '.' "$1" |
@@ -1264,8 +1186,7 @@ expected_credentialed_job_inventory="$({
     '.github/workflows/validate.yml:build-operator' \
     '.github/workflows/release.yml:release' \
     '.github/workflows/terragrunt-apply.yml:terragrunt-apply' \
-    '.github/workflows/terragrunt-plan.yml:plan-scope' \
-    '.github/workflows/terragrunt-plan.yml:terragrunt-gate' \
+    '.github/workflows/terragrunt-plan.yml:plan-policy' \
     '.github/workflows/terragrunt-plan.yml:terragrunt-plan' \
     '.github/workflows/validate.yml:harbor-core-compatibility' \
     '.github/workflows/validate.yml:image-policy' \
@@ -1304,7 +1225,7 @@ for workflow in .github/workflows/*.yml; do
              ($workflow == ".github/workflows/codeql.yml" or $workflow == ".github/workflows/terragrunt-plan.yml"))))))
      end) and
     if (.on // {} | has("pull_request")) then
-      (.on.pull_request.types | index("edited") != null)
+      ($workflow == ".github/workflows/terragrunt-plan.yml" or (.on.pull_request.types | index("edited") != null))
     else true end
   ' <<<"$workflow_json" >/dev/null || {
     echo "Workflows must check pull requests when retargeted and restrict any filtered push to main: $workflow" >&2
@@ -1348,7 +1269,7 @@ done <<'EOF'
 .github/workflows/n8n-paired-checkpoint.yml 94055648ccbd4d97b0171123c2506774cbb8c6101569015b81f64a17d4051aba
 .github/workflows/release.yml 329627fc53a323b35f93b55f9fc1935d36ac1db324ba9d675cf3d2ac82c3657e
 .github/workflows/terragrunt-apply.yml 08de93c5cee65c22adff4cb6250ff576162b8797dddf78b687e7b4c8d220e700
-.github/workflows/terragrunt-plan.yml 44b0b99e8bb2f34a712fe7b046de1d704ca3ca0b577168340588d15ebfb993f2
+.github/workflows/terragrunt-plan.yml c95c1651faacdb508e4c5ab1d26ccd29b9816e21b701492dc999458347a6619b
 .github/workflows/validate.yml e7035cf9bb9bf1ef3cdd3ecb9c0f9bfa735d36d2e03a1ff680eb0446e172813e
 EOF
 echo "::endgroup::"

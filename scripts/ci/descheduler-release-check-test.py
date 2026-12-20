@@ -673,20 +673,12 @@ class Activation(unittest.TestCase):
             self.assertEqual(release.main(), 1)
         self.assertNotIn("PRIVATE_FIXTURE", output.getvalue())
 
-    def test_workflow_scope_runtime_helpers_and_docs(self):
-        workflow = (Path(__file__).parents[2] / ".github/workflows/terragrunt-plan.yml").read_text()
-        body = workflow.split("          requires_live_plan=false", 1)[1].split('          echo "requires-live-plan=', 1)[0]
-        body = 'requires_live_plan=false' + body + '\nprintf "%s %s" "$requires_live_plan" "$requires_runtime_check"'
+    def test_runtime_scope_includes_helpers_and_excludes_docs(self):
         for path in ("clusters/homelab/apps/descheduler/values.yaml", "IaC/homelab/us-west-2/apps/descheduler/stack.hcl",
                      "scripts/ci/descheduler-release-check.py", "scripts/ci/descheduler-policy-check.py",
                      ".github/workflows/terragrunt-plan.yml", "clusters/homelab/apps/descheduler/README.md"):
-            result = subprocess.run(["bash", "-e", "-c", body],
-                                    env={**os.environ, "changed_paths": "/dev/stdin"},
-                                    input=path + "\0", capture_output=True, text=True, check=True)
             expected = not path.endswith(".md")
             self.assertEqual(release.runtime_changed([path]), expected)
-            self.assertEqual(result.stdout.strip(), "true true" if expected else "false false")
-        self.assertIn('python3 -I scripts/ci/descheduler-release-check.py --base-ref "origin/$BASE_REF"', workflow)
 
 
 if __name__ == "__main__":

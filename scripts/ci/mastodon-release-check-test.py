@@ -52,27 +52,6 @@ class ReleaseCheckTest(unittest.TestCase):
             evidence["status"] = RESTORE["status"]
             self.assertEqual(release.failures(APP, CRON, [BACKUP, evidence], NOW), [])
 
-    def test_gate_rejects_fork_runtime_changes_and_failed_live_checks(self):
-        workflow = Path(__file__).parents[2] / ".github/workflows/terragrunt-plan.yml"
-        gate = textwrap.dedent(workflow.read_text().split("      - name: Require Applicable Checks\n", 1)[1]
-                               .split("        run: |\n", 1)[1])
-        baseline = {**os.environ, "SCOPE_RESULT": "success", "LIVE_PLAN_REQUIRED": "true",
-                    "RUNTIME_CHECK_REQUIRED": "true", "TRUSTED_HEAD": "true",
-                    "LIVE_PLAN_RESULT": "success"}
-        for changes, succeeds in (({}, True), ({"TRUSTED_HEAD": "false"}, False),
-                                  ({"LIVE_PLAN_RESULT": "failure"}, False),
-                                  ({"LIVE_PLAN_REQUIRED": "false"}, False),
-                                  ({"RUNTIME_CHECK_REQUIRED": ""}, False),
-                                  ({"SCOPE_RESULT": "failure"}, False),
-                                  ({"RUNTIME_CHECK_REQUIRED": "false", "LIVE_PLAN_REQUIRED": "false",
-                                    "LIVE_PLAN_RESULT": "skipped"}, True),
-                                  ({"RUNTIME_CHECK_REQUIRED": "false", "LIVE_PLAN_REQUIRED": "false"}, False),
-                                  ({"RUNTIME_CHECK_REQUIRED": "false", "TRUSTED_HEAD": "false",
-                                    "LIVE_PLAN_RESULT": "skipped"}, True)):
-            result = subprocess.run(["bash", "-c", gate], env={**baseline, **changes},
-                                    capture_output=True, text=True, timeout=5, check=False)
-            self.assertEqual(result.returncode == 0, succeeds, changes)
-
     def test_failed_read_stops_without_disclosing_private_diagnostics(self):
         private = "SYNTHETIC_PRIVATE_TOKEN"
         changed = subprocess.CompletedProcess([], 0, "clusters/homelab/apps/mastodon/workloads.yaml\0")
@@ -122,16 +101,9 @@ class ReleaseCheckTest(unittest.TestCase):
         self.assertTrue(release.runtime_changed(["IaC/homelab/us-west-2/apps/mastodon/terragrunt.stack.hcl"]))
 
     def test_shared_changes_reach_workflow_and_live_preflight(self):
-        workflow = (Path(__file__).parents[2] / ".github/workflows/terragrunt-plan.yml").read_text()
-        classify = workflow.split('          requires_live_plan=false', 1)[1].split('          echo "requires-live-plan=', 1)[0]
-        classify = textwrap.dedent('          requires_live_plan=false' + classify)
         for path in ("IaC/root.hcl", "IaC/stack-defaults.hcl", "IaC/kubernetes-provider.hcl",
                      "IaC/terragrunt-catalog/units/live/argocd-app/terragrunt.hcl",
                      "IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf"):
-            result = subprocess.run(["bash", "-e", "-c", 'changed_paths=/dev/stdin\n' + classify +
-                                     '\nprintf "%s %s" "$requires_live_plan" "$requires_runtime_check"'],
-                                    input=path + "\0", capture_output=True, text=True, check=True)
-            self.assertEqual(result.stdout, "true true", path)
             changed = subprocess.CompletedProcess([], 0, path + "\0")
             with (patch("sys.argv", ["check", "--base-ref", "origin/main"]),
                   patch.object(release.subprocess, "run", return_value=changed),

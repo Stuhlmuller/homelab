@@ -254,22 +254,13 @@ class Capacity(unittest.TestCase):
             self.assertEqual(release.main(), 1)
         self.assertNotIn("PRIVATE_FIXTURE", output.getvalue())
 
-    def test_workflow_scopes_runtime_and_helper_changes_but_not_docs(self):
-        root = Path(__file__).parents[2]
-        workflow = (root / ".github/workflows/terragrunt-plan.yml").read_text()
-        classifier = workflow.split("          requires_live_plan=false", 1)[1].split('          echo "requires-live-plan=', 1)[0]
-        classifier = "requires_live_plan=false" + classifier + '\nprintf "%s %s" "$requires_live_plan" "$requires_runtime_check"'
+    def test_runtime_scope_includes_helpers_and_excludes_docs(self):
         paths = ["clusters/homelab/apps/litellm/values.yaml", "projects/litellm-gateway/gateway.py", "IaC/homelab/us-west-2/apps/litellm/stack.hcl",
                  "scripts/ci/litellm-release-check.py", "scripts/network-policy-candidate-report.py",
                  ".github/workflows/terragrunt-plan.yml"]
         for path in paths + ["clusters/homelab/apps/litellm/README.md", "projects/litellm-gateway/README.md"]:
-            result = subprocess.run(["bash", "-e", "-c", classifier],
-                                    env={**os.environ, "changed_paths": "/dev/stdin"},
-                                    input=path + "\0", capture_output=True, text=True, check=True)
             expected = not path.endswith(".md")
             self.assertEqual(release.runtime_changed([path]), expected)
-            self.assertEqual(result.stdout.strip(), "true true" if expected else "false false")
-        self.assertIn('python3 -I scripts/ci/litellm-release-check.py --base-ref "origin/$BASE_REF"', workflow)
 
 
 if __name__ == "__main__":

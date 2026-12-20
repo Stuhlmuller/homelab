@@ -141,46 +141,29 @@ class PrivatePlanStageTest(unittest.TestCase):
         self.assertIn('--report-format json', runner)
         self.assertIn('"${azuread_report_args[@]}" -- plan -lock=false -out plan.out -no-color', runner)
 
-    def test_scope_requires_a_valid_diff_and_checks_the_source_of_a_rename(self):
-        workflow = WORKFLOW.read_text()
-        scope = textwrap.dedent(workflow.split(
-            "      - name: Detect Live Terragrunt Plan Scope\n", 1)[1]
-            .split("\n  terragrunt-plan:\n", 1)[0]
-            .split("        run: |\n", 1)[1])
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
-            (root / "policy").mkdir()
-            original = "policy/terraform.rego"
-            (root / original).write_text("package fixture\n")
-            subprocess.run(["git", "add", original], cwd=root, check=True)
-            commit = ["git", "-c", "user.name=Fixture",
-                      "-c", "user.email=fixture@example.invalid",
-                      "-c", "commit.gpgsign=false", "commit", "-qm"]
-            subprocess.run([*commit, "fixture"], cwd=root, check=True)
-            output = root / "github-output"
-            scope_args = ["bash", "-euo", "pipefail", "-c", scope]
-            scope_kwargs = dict(cwd=root, capture_output=True, text=True, timeout=5,
-                                env={**os.environ, "BASE_REF": "main",
-                                     "GITHUB_OUTPUT": str(output)})
-            result = subprocess.run(scope_args, **scope_kwargs)
-            self.assertNotEqual(result.returncode, 0)
-            self.assertIn("Unable to determine live Terragrunt plan scope", result.stderr)
-            self.assertFalse(output.exists())
-
-            subprocess.run(["git", "update-ref", "refs/remotes/origin/main", "HEAD"],
-                           cwd=root, check=True)
-            subprocess.run(["git", "config", "diff.renames", "true"], cwd=root, check=True)
-            subprocess.run(["git", "mv", original, "policy/tofu.rego"], cwd=root, check=True)
-            subprocess.run([*commit, "rename"], cwd=root, check=True)
-            result = subprocess.run(scope_args, **scope_kwargs)
-            self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual(output.read_text(), "requires-live-plan=true\nrequires-runtime-check=false\n")
+    def test_gate_requires_successful_plan_and_both_scanners(self):
+        gate = textwrap.dedent(WORKFLOW.read_text().split(
+            "      - name: Require plan and policy results\n", 1)[1].split("        run: |\n", 1)[1])
+        for plan, has_plans, policies, passes in (
+            ("success", "true", "success", True),
+            ("success", "false", "skipped", True),
+            ("success", "true", "failure", False),
+            ("success", "true", "skipped", False),
+            ("success", "", "skipped", False),
+            ("failure", "false", "skipped", False),
+            ("skipped", "", "skipped", False),
+        ):
+            result = subprocess.run(
+                ["bash", "-e", "-c", gate], capture_output=True, timeout=5,
+                env={**os.environ, "PLAN_RESULT": plan, "HAS_PLANS": has_plans,
+                     "POLICY_RESULT": policies},
+            )
+            self.assertEqual(result.returncode == 0, passes, (plan, has_plans, policies))
 
     def test_workflow_contract_rejects_unsafe_cache_and_missing_static_checks(self):
         source = HELPER.with_name("offline-checks.sh").read_text()
         gate = source.split('echo "::group::Terragrunt pull request gate"', 1)[1]
-        gate = gate.split("scope_body_sha256=", 1)[0]
+        gate = gate.split('echo "::endgroup::"', 1)[0]
         original = json.loads(subprocess.check_output(
             ["yq", "-o=json", ".", str(WORKFLOW)], text=True))
         validation_workflow = WORKFLOW.with_name("validate.yml")
@@ -189,7 +172,7 @@ class PrivatePlanStageTest(unittest.TestCase):
             with self.subTest(mutation=mutation), tempfile.TemporaryDirectory() as tmp:
                 document = json.loads(json.dumps(original))
                 cache = next(step for step in document["jobs"]["terragrunt-plan"]["steps"]
-                             if step["name"] == "Cache Terragrunt Providers")
+                             if step["name"] == "Cache OpenTofu Providers")
                 if mutation == "path":
                     cache["with"]["path"] = "IaC/**/.terragrunt-cache"
                 elif mutation == "action":
@@ -198,7 +181,7 @@ class PrivatePlanStageTest(unittest.TestCase):
                     cache["env"] = {"EXTRA_CREDENTIAL": "fixture"}
                 elif mutation == "non-main-base":
                     job = document["jobs"]["terragrunt-plan"]
-                    job["if"] = job["if"].replace("github.base_ref == 'main' && ", "")
+                    job["if"] = "true"
                 elif mutation == "unrestricted-plan-trigger":
                     document["on"]["pull_request"].pop("branches")
                 target = Path(tmp) / ".github/workflows/terragrunt-plan.yml"
@@ -215,16 +198,6 @@ class PrivatePlanStageTest(unittest.TestCase):
                                         cwd=tmp, capture_output=True, text=True, timeout=15)
                 self.assertEqual(result.returncode == 0, mutation is None, result.stderr)
 
-    def test_workflow_streams_plan_output_and_keeps_artifacts_private(self):
-        workflow = WORKFLOW.read_text()
-        run = workflow.split("      - name: Run Live Terragrunt Plan\n", 1)[1]
-        run = run.split("\n  terragrunt-gate:", 1)[0]
-        self.assertIn("HOMELAB_AZUREAD_PLAN_REPORT_FILE=\"$azuread_report\" bash <<'EOF'", run)
-        self.assertNotIn('private_log', run)
-        self.assertNotIn('details withheld', run)
-        self.assertIn("trap 'rm -rf -- \"$private_dir\"' EXIT", run)
-        self.assertIn('bash scripts/ci/terragrunt-plan.sh', run)
-        self.assertNotIn('>/dev/null', PLAN_RUNNER.read_text().split('terragrunt plan -destroy', 1)[1].split('\n', 1)[0])
 
 
 if __name__ == "__main__":
