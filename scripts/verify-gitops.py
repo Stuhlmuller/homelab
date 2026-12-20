@@ -180,7 +180,7 @@ def deployment(read, namespace, name):
                 and any(condition["type"] == "Ready" and condition["status"] == "True"
                         for condition in pod["status"]["conditions"]), "pod_not_ready")
         states = pod["status"]["containerStatuses"]
-        require(len(states) == len(expected_images) and {state["name"] for state in states} == set(expected_images),
+        require(len(states) == len(expected_images) and {state["name"] for state in states} == expected_images.keys(),
                 "container_identity")
         digests = {}
         for state in states:
@@ -197,13 +197,15 @@ def deployment(read, namespace, name):
 
 
 def tracked_deployments(app, targets):
-    synced = Counter(
-        (resource.get("namespace"), resource.get("name"))
-        for resource in app["status"]["resources"]
-        if resource.get("group") == "apps" and resource.get("kind") == "Deployment"
-        and resource.get("status") == "Synced"
-    )
-    require(all(synced[namespace, name] == 1 for namespace, name in targets), "deployment_not_tracked")
+    requested = {tuple(target) for target in targets}
+    synced = Counter()
+    for resource in app["status"]["resources"]:
+        if (resource.get("group") == "apps" and resource.get("kind") == "Deployment"
+                and resource.get("status") == "Synced"):
+            target = resource.get("namespace"), resource.get("name")
+            if target in requested:
+                synced[target] += 1
+    require(all(synced[target] == 1 for target in requested), "deployment_not_tracked")
 
 
 def verify(name, expected, deployments, read, oci_digests=None):
