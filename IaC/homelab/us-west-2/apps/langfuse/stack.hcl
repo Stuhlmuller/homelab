@@ -15,22 +15,12 @@ inputs = {
   spec = {
     sources = [
       {
-        repoURL        = "harbor.stinkyboi.com/mirror/helm"
-        chart          = "langfuse"
-        path           = "."
-        targetRevision = "2.1.1"
+        repoURL        = local.shared.repo_url
+        path           = "clusters/homelab/apps/langfuse/identity-chart"
+        targetRevision = local.shared.target_revision
         helm = {
           releaseName = "langfuse"
-          valueFiles  = ["$values/clusters/homelab/apps/langfuse/values.yaml"]
-        }
-      },
-      {
-        repoURL        = local.shared.repo_url
-        path           = "."
-        targetRevision = local.shared.target_revision
-        ref            = "values"
-        directory = {
-          include = ".argocd-values-ref-placeholder.yaml"
+          valueFiles  = ["../values.yaml"]
         }
       },
       {

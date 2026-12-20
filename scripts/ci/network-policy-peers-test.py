@@ -2593,11 +2593,13 @@ class PeerTests(unittest.TestCase):
                          {"podSelector": {"matchExpressions": stores}, "policyTypes": ["Egress"]})
         self.assertEqual(specs["PeerAuthentication", "langfuse-strict-mtls"], {"mtls": {"mode": "STRICT"}})
         self.assertEqual(specs["AuthorizationPolicy", "langfuse-default-deny"], {})
-        self.assertEqual(len(specs), 18)
+        self.assertEqual(len(specs), 19)
+        identities = ["cluster.local/ns/langfuse/sa/langfuse",
+                      "cluster.local/ns/langfuse/sa/langfuse-worker"]
         for name, allowed in ports.items():
             self.assertEqual(specs["AuthorizationPolicy", f"langfuse-{name}-allow"], {
                 "selector": {"matchLabels": {**app, component: name}}, "action": "ALLOW",
-                "rules": [{"from": [{"source": {"principals": ["cluster.local/ns/langfuse/sa/langfuse"]}}],
+                "rules": [{"from": [{"source": {"principals": identities}}],
                            "to": [{"operation": {"ports": allowed}}]}],
             })
         hbone = [{"ports": [{"port": "15008", "protocol": "TCP"}]}]
@@ -2605,6 +2607,18 @@ class PeerTests(unittest.TestCase):
                       "clickhouse": "langfuse-clickhouse"}
         resources = {(o["kind"], o["metadata"]["name"]): o for o in items}
         wave = "argocd.argoproj.io/sync-wave"
+        worker_sa = resources["ServiceAccount", "langfuse-worker"]
+        self.assertIs(worker_sa["automountServiceAccountToken"], False)
+        self.assertEqual(worker_sa["metadata"]["annotations"][wave], "-2")
+        dns_policy, = [item for item in documents(ROOT / "clusters/homelab/platform/dns/networkpolicy.yaml")
+                       if item["kind"] == "CiliumNetworkPolicy" and item["metadata"]["name"] == "coredns"]
+        dns_query, = [rule for rule in dns_policy["spec"]["ingress"]
+                      if any(any(port.get("port") == "53" for port in grant.get("ports", []))
+                             for grant in rule.get("toPorts", []))]
+        self.assertIn({"matchLabels": {namespace: "langfuse", account: "langfuse"}},
+                      dns_query["fromEndpoints"])
+        self.assertIn({"matchLabels": {namespace: "langfuse", account: "langfuse-worker"}},
+                      dns_query["fromEndpoints"])
         for store, identity in identities.items():
             deploy = resources["Deployment", identity]
             pod = deploy["spec"]["template"]
@@ -2617,12 +2631,13 @@ class PeerTests(unittest.TestCase):
                             int(deploy["metadata"]["annotations"][wave]))
             self.assertEqual(deploy["spec"]["strategy"]["type"], "Recreate")
             self.assertEqual(deploy["spec"]["replicas"], 1)
+            callers = [
+                {"matchLabels": {**app, namespace: "langfuse", component: "web", account: "langfuse"}},
+                {"matchLabels": {**app, namespace: "langfuse", component: "worker", account: "langfuse-worker"}},
+            ]
             self.assertEqual(specs["CiliumNetworkPolicy", identity], {
                 "endpointSelector": {"matchLabels": {**app, component: store, account: identity}},
-                "ingress": [{"fromEndpoints": [{
-                    "matchLabels": {**app, account: "langfuse", namespace: "langfuse"},
-                    "matchExpressions": [{"key": component, "operator": "In", "values": ["web", "worker"]}],
-                }], "toPorts": hbone}],
+                "ingress": [{"fromEndpoints": callers, "toPorts": hbone}],
             })
         clients = [("ai", "litellm"), ("monitoring", "uptime-kuma"),
                    ("traefik", "traefik"), ("istio-system", "istio-ingressgateway")]
@@ -2632,13 +2647,11 @@ class PeerTests(unittest.TestCase):
                 namespace: ns, account: name, "app.kubernetes.io/name": name, "app.kubernetes.io/instance": name,
             }} for ns, name in clients], "toPorts": hbone}],
         })
-        self.assertEqual(specs["CiliumNetworkPolicy", "langfuse-runtime-egress"], {
-            "endpointSelector": {
-                "matchLabels": {**app, account: "langfuse"},
-                "matchExpressions": [{"key": component, "operator": "In", "values": ["web", "worker"]}],
-            },
-            "enableDefaultDeny": {"ingress": False, "egress": True},
-            "egress": [
+        for policy, component_name, service_account in (
+            ("langfuse-runtime-egress", "web", "langfuse"),
+            ("langfuse-worker-runtime-egress", "worker", "langfuse-worker"),
+        ):
+            expected_egress = [
                 {"toEndpoints": [{"matchLabels": {
                     namespace: "kube-system", account: "coredns", "k8s:k8s-app": "kube-dns",
                 }}], "toPorts": [{"ports": [
@@ -2650,8 +2663,13 @@ class PeerTests(unittest.TestCase):
                 {"toFQDNs": [{
                     "matchName": "homelab-langfuse-716182248480-us-west-2.s3.us-west-2.amazonaws.com",
                 }], "toPorts": [{"ports": [{"port": "443", "protocol": "TCP"}]}]},
-            ],
-        })
+            ]
+            self.assertEqual(specs["CiliumNetworkPolicy", policy], {
+                "endpointSelector": {"matchLabels": {**app, component: component_name,
+                                                      account: service_account}},
+                "enableDefaultDeny": {"ingress": False, "egress": True},
+                "egress": expected_egress,
+            })
         for policy_name, expected in [("langfuse-allow-ui-and-ingestion", [clients[i] for i in (3, 2, 0)]),
                                       ("uptime-kuma-3000", [clients[1]])]:
             principals = [f"cluster.local/ns/{ns}/sa/{name}" for ns, name in expected]

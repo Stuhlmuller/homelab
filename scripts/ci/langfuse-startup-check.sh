@@ -3,16 +3,34 @@ set -euo pipefail
 
 values=clusters/homelab/apps/langfuse/values.yaml
 # Keep the global fallback aligned with both roles, including a forward fence.
-yq -o=json '.langfuse | [.replicas, .web.replicas, .worker.replicas]' "$values" |
+yq -o=json '.langfuse.langfuse | [.replicas, .web.replicas, .worker.replicas]' "$values" |
   jq -e 'unique | length == 1' >/dev/null
-# Check the actual pinned chart output: unsupported values silently do nothing.
-helm template langfuse langfuse --repo https://langfuse.github.io/langfuse-k8s \
-  --version 2.1.1 --namespace langfuse \
-  --values "$values" |
+# Test the reviewed OCI package. Hosted static checks have no LAN access.
+# Use an isolated anonymous Helm config and verify the bytes before rendering.
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+cp -R clusters/homelab/apps/langfuse/identity-chart "$work/chart"
+mkdir "$work/chart/charts" "$work/docker"
+version="$(yq -er '.dependencies[0].version' "$work/chart/Chart.yaml")"
+catalog=scripts/config/harbor-helm-charts.json
+digest="$(jq -er --arg v "$version" '.charts[] | select(.chart=="langfuse" and .version==$v) | .sha256' "$catalog")"
+repository=harbor.stinkyboi.com/mirror/helm
+if [[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_ENVIRONMENT:-} == github-hosted ]]; then
+  repository=ghcr.io/langfuse/langfuse-k8s/charts
+fi
+DOCKER_CONFIG="$work/docker" helm pull "oci://$repository/langfuse" --version "$version" \
+  --registry-config "$work/docker/config.json" --destination "$work/chart/charts"
+printf '%s  %s\n' "$digest" "$work/chart/charts/langfuse-$version.tgz" | sha256sum -c - >/dev/null
+helm template langfuse "$work/chart" --namespace langfuse --values "$values" |
   yq ea -o=json -I=0 '[.]' - |
-  jq -e --argjson web "$(yq '.langfuse.web.replicas' "$values")" \
-    --argjson worker "$(yq '.langfuse.worker.replicas' "$values")" '
-    [.[] | select(.kind == "Deployment" and
+  jq -e --argjson web "$(yq '.langfuse.langfuse.web.replicas' "$values")" \
+    --argjson worker "$(yq '.langfuse.langfuse.worker.replicas' "$values")" '
+    ([.[] | select(.kind == "ServiceAccount") | [.metadata.name, .automountServiceAccountToken]]
+      == [["langfuse", false]]) and
+    ([.[] | select(.kind == "Deployment") |
+      [.metadata.name, .spec.template.spec.serviceAccountName, .spec.template.spec.automountServiceAccountToken]] |
+      sort == [["langfuse-web", "langfuse", false], ["langfuse-worker", "langfuse-worker", false]]) and
+    ([.[] | select(.kind == "Deployment" and
       (.metadata.name == "langfuse-web" or .metadata.name == "langfuse-worker"))] |
     length == 2 and
     all(.[]; .spec.replicas == (if .metadata.name == "langfuse-web" then $web else $worker end)) and
@@ -54,6 +72,7 @@ helm template langfuse langfuse --repo https://langfuse.github.io/langfuse-k8s \
       | .spec.template.spec.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms[]?.matchExpressions[]?
       | select(.key == "kubernetes.io/hostname" and .operator == "NotIn" and
           .values == ["zimaboard-2"])] | length == 1)
+    )
   ' >/dev/null
 echo "Langfuse: rendered replicas, web resources and placement, worker placement, and startup allowances verified"
 

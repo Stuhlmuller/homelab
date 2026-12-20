@@ -23,7 +23,7 @@ class ManifestTests(unittest.TestCase):
     def test_restored_writers_have_no_inspector(self):
         app = MODULE.ROOT / "clusters/homelab/apps/langfuse"
         values = json.loads(subprocess.check_output(
-            ["yq", "-o=json", ".langfuse", str(app / "values.yaml")], text=True))
+            ["yq", "-o=json", ".langfuse.langfuse", str(app / "values.yaml")], text=True))
         self.assertEqual([values["replicas"], values["web"]["replicas"], values["worker"]["replicas"]], [1, 1, 1])
         valkey = json.loads(subprocess.check_output(
             ["yq", "-o=json", 'select(.metadata.name == "langfuse-valkey" and .kind == "Deployment")',

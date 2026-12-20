@@ -1,6 +1,15 @@
 apiVersion: v1
 kind: ServiceAccount
 metadata:
+  name: langfuse-worker
+  namespace: langfuse
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
   name: langfuse-postgres
   namespace: langfuse
   annotations:

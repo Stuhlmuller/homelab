@@ -908,15 +908,43 @@ raw events, uploaded media and batch exports expires all objects after 30 days
 Neither that lifecycle policy nor the retained
 PVCs is an independent backup: no automatic logical backup is configured, and
 restore coverage remains unverified.
-The [three datastore accounts](../../clusters/homelab/apps/langfuse/datastore-accounts.yaml)
-are tokenless. Each [Cilium rule](../../clusters/homelab/apps/langfuse/cilium-networkpolicy.yaml)
-matches one component and its own account. Istio checks strict mTLS, the
-Langfuse client principal and the database port. Keep automatic sync held
-during identity changes. Apply accounts before workloads, sync one Recreate
-Deployment at a time and check a single Ready writer on the original claim
-and application health between changes. For rollback, restore the previous
-policy and affected identity under the same hold. Resume automation after
-the reviewed resources and running identities agree.
+The [identity chart](../../clusters/homelab/apps/langfuse/identity-chart/Chart.yaml)
+uses the same Harbor chart as a dependency. Its account helper keeps web on
+`langfuse` and assigns only the worker to `langfuse-worker`. The outer key
+in [values.yaml](../../clusters/homelab/apps/langfuse/values.yaml) selects the
+subchart. The inner keys are upstream values. Both clients and the
+[three datastore accounts](../../clusters/homelab/apps/langfuse/datastore-accounts.yaml)
+disable API token mounts. [Cilium](../../clusters/homelab/apps/langfuse/cilium-networkpolicy.yaml)
+checks the client component and account together. Istio requires strict
+mTLS and checks each client principal and datastore port. Only web serves
+ingestion and UI traffic.
+
+Change the Langfuse worker identity in this order.
+
+1. Save both Argo applications' sync settings and revisions. Hold automatic
+   sync and retries for Langfuse and platform DNS before merge. The previous
+   direct chart cannot read the new nested values. Check for pending
+   operations and verify the namespace default deny. Stop if another
+   rollout is active.
+2. Compare the protected plan for the Langfuse registration. Require only
+   the source change, preserving the hold. Build the dependency from Harbor,
+   verify the package hash and compare the seven chart objects. Only the
+   worker Pod account may differ. Check the four original PVC bindings.
+3. Selectively sync the CoreDNS grant, verify DNS, then the worker account
+   and worker egress. Stop the old worker cleanly and verify exit before
+   narrowing the old egress rule. Sync datastore ingress and authorization
+   policies individually. Keep the namespace deny and web access throughout.
+   Start one worker under the new identity. Do not prune or restart stores.
+4. Check worker health, queue processing, web readiness, ingestion, DNS,
+   S3 access and allowed and denied Cilium verdicts. Verify unchanged web
+   and datastore Pod identities and all claims. Restore automatic sync only
+   when the reviewed resources match and no operation is pending.
+
+For rollback, hold both applications and stop only the new worker. Restore
+the original client grants and the previous registration with matching
+values from the same known-good revision before starting the old worker.
+Verify both clients, then remove only unused new grants through a reviewed
+revert. Never point the direct chart at nested values.
 
 The [one-shot PostgreSQL checkpoint](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/langfuse/README.md#one-shot-postgresql-checkpoint)
 has a protected CI capture-and-restore path. When CI cluster access is down,

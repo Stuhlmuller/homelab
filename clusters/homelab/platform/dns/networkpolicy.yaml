@@ -141,6 +141,9 @@ spec:
             k8s:io.kubernetes.pod.namespace: langfuse
             io.cilium.k8s.policy.serviceaccount: langfuse
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: langfuse
+            io.cilium.k8s.policy.serviceaccount: langfuse-worker
+        - matchLabels:
             k8s:io.kubernetes.pod.namespace: mastodon
           matchExpressions:
             - key: io.cilium.k8s.policy.serviceaccount
