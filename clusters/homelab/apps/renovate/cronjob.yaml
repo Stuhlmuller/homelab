@@ -33,6 +33,8 @@ spec:
         spec:
           automountServiceAccountToken: false
           serviceAccountName: renovate
+          nodeSelector:
+            homelab.stuhlmuller.dev/renovate-capacity: verified
           # Use the Harbor-only listener; keep the canonical hostname for TLS.
           hostAliases:
             - ip: 10.96.0.50

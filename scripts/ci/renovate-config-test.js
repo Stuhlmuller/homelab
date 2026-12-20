@@ -314,7 +314,8 @@ test('retains both previous claims for rollback without pinning the portable run
   const platform = fs.readFileSync(path.join(platformDir, 'renovate-cache-local.yaml'), 'utf8');
   const claim = fs.readFileSync(path.join(appDir, 'local-cache-pvc.yaml'), 'utf8');
   const cronjob = fs.readFileSync(path.join(appDir, 'cronjob.yaml'), 'utf8');
-  assert.doesNotMatch(cronjob, /nodeSelector:|nodeName:|claimName: renovate-cache-local/);
+  assert.doesNotMatch(cronjob, /kubernetes\.io\/hostname|nodeName:|claimName: renovate-cache-local/);
+  assert.match(cronjob, /nodeSelector:\n +homelab\.stuhlmuller\.dev\/renovate-capacity: verified/);
   const [storageClass, volume] = platform.split('\n---\n');
   assert.match(storageClass, /kind: StorageClass\nmetadata:\n  name: renovate-cache-local\n/);
   assert.match(storageClass, /^provisioner: kubernetes.io\/no-provisioner$/m);

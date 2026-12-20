@@ -282,6 +282,23 @@ Keep both previous claims and the local initialization script for rollback.
 The active runner has no root initializer or fixed node. Check destination
 capacity for the full batch and keep the exclusive placement rules.
 
+Only nodes labeled `homelab.stuhlmuller.dev/renovate-capacity=verified`
+may run the primary Job. This is independent of the smaller backup batch
+class. Start with `acer`. The three workers lacked either request or physical
+headroom for the full 3,328 MiB slot and one incoming portable Pod in the
+December 20 placement check. The cache can move without copying data.
+
+To qualify another node, drain the scheduled writer, repeat the storage
+checks below and evaluate the live Descheduler capacity check with the
+candidate label and rendered CronJob included. Run
+`python3 -I scripts/ci/descheduler-release-check.py --renovate-placement NODE`.
+This read-only check preserves existing candidates and uses the live inventory.
+Require the full reservation
+and all existing exclusions. Add the label to one qualified node at a time
+using its current resource version. Repeat the check against live state.
+Remove the label on failure or when withdrawing capacity. Labels affect
+future placement only. Never start another writer to test a live claim.
+
 Before cutover verify the exact PVC and PV identities, retained path, empty
 target, available space and export allowlist. The NAS maps clients to guest
 and acknowledges writes asynchronously. Only rebuildable cache data belongs

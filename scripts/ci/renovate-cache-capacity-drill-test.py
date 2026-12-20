@@ -106,7 +106,8 @@ def check_portable_claim_exclusive_use():
              and item["metadata"]["name"] == "renovate"]
     assert cron["spec"]["concurrencyPolicy"] == "Forbid"
     pod = cron["spec"]["jobTemplate"]["spec"]["template"]["spec"]
-    assert not any(k in pod for k in ("initContainers", "nodeSelector", "nodeName"))
+    assert not any(k in pod for k in ("initContainers", "nodeName"))
+    assert pod["nodeSelector"] == {"homelab.stuhlmuller.dev/renovate-capacity": "verified"}
     assert set(pod["affinity"]) == {"podAntiAffinity"}
     assert pod["affinity"]["podAntiAffinity"]["requiredDuringSchedulingIgnoredDuringExecution"]
     assert cron["spec"]["jobTemplate"]["spec"]["podReplacementPolicy"] == "Failed"
