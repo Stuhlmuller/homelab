@@ -1,0 +1,1 @@
+inputs = { rotation = true }
