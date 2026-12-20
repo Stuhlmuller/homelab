@@ -211,3 +211,6 @@ IaC/homelab/**/terragrunt.values *.hcl
 
 # Superseded by the two-direction Cilium workload policy
 /clusters/homelab/platform/cilium/egress-default-deny.yaml
+
+# Replaced by the Terragrunt session policy and OpenTofu role tests
+/scripts/ci/terragrunt-credential-duration-test.py
