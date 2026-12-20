@@ -10,6 +10,8 @@ controllers:
       imagePullSecrets:
         - name: harbor-proxy-ghcr-pull
       automountServiceAccountToken: false
+      labels:
+        istio.io/dataplane-mode: ambient
       nodeSelector:
         kubernetes.io/hostname: zimaboard-0
       securityContext:

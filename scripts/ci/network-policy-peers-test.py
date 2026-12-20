@@ -3236,6 +3236,20 @@ class PeerTests(unittest.TestCase):
         self.assertEqual(values["persistence"]["config"]["existingClaim"], "home-assistant-config")
         self.assertEqual(values["persistence"]["config"]["globalMounts"], [{"path": "/config"}])
 
+        self.assertEqual(controller["pod"]["labels"]["istio.io/dataplane-mode"], "ambient")
+        self.assertEqual(controller["strategy"], "Recreate")
+        selector = {"matchLabels": {f"app.kubernetes.io/{key}": name
+                                    for key in ("name", "instance", "controller")}}
+        peer, = [item for item in docs if item["kind"] == "PeerAuthentication"]
+        deny, = [item for item in docs if item["kind"] == "AuthorizationPolicy"]
+        for item in (peer, deny):
+            self.assertEqual(item["metadata"]["namespace"], name)
+        self.assertEqual(peer["spec"], {"selector": selector, "mtls": {"mode": "STRICT"}})
+        self.assertEqual(deny["spec"], {"selector": selector, "action": "DENY", "rules": [{}]})
+        probes = controller["containers"]["app"]["probes"]
+        for probe in ("startup", "readiness", "liveness"):
+            self.assertEqual(probes[probe]["spec"]["httpGet"]["port"], 8123)
+
         cilium, = [item for item in docs if item["kind"] == "CiliumNetworkPolicy"]
         self.assertEqual(cilium["metadata"]["namespace"], name)
         service_account = "io.cilium.k8s.policy.serviceaccount"
@@ -3246,7 +3260,11 @@ class PeerTests(unittest.TestCase):
                 "app.kubernetes.io/controller": name,
                 service_account: name,
             }},
-            "enableDefaultDeny": {"egress": True},
+            "enableDefaultDeny": {"ingress": True, "egress": True},
+            "ingress": [{
+                "fromCIDR": ["169.254.7.127/32"],
+                "toPorts": [{"ports": [{"port": "8123", "protocol": "TCP"}]}],
+            }],
             "egress": [{
                 "toEndpoints": [{"matchLabels": {
                     "k8s:io.kubernetes.pod.namespace": "kube-system",

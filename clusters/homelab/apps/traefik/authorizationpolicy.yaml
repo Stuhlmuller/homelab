@@ -19,21 +19,12 @@ spec:
     - from:
         - source:
             notPrincipals: ["*"]
-            # Host-to-Service SNAT uses cni0 locally or flannel.1 across nodes.
             # Keep exact node/interface addresses; never permit whole Pod CIDRs.
             ipBlocks:
               - "10.1.0.199/32"
               - "10.1.0.200/32"
               - "10.1.0.201/32"
               - "10.1.0.202/32"
-              - "10.244.1.1/32"
-              - "10.244.2.1/32"
-              - "10.244.3.1/32"
-              - "10.244.4.1/32"
-              - "10.244.1.0/32"
-              - "10.244.2.0/32"
-              - "10.244.3.0/32"
-              - "10.244.4.0/32"
               # Exact cilium_host addresses used for node registry pulls.
               - "10.245.0.59/32"
               - "10.245.1.101/32"
@@ -54,6 +45,9 @@ spec:
       to:
         - operation:
             ports: ["9443"]
-    - to:
+    - from:
+        - source:
+            notPrincipals: ["*"]
+      to:
         - operation:
             ports: ["9000"]

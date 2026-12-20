@@ -18,6 +18,21 @@ kubectl -n home-assistant port-forward svc/home-assistant 8123:8123
 Open <http://localhost:8123> and complete Home Assistant onboarding.
 To verify the frontend before onboarding, request `/` using the same tunnel.
 
+The Pod uses Istio ambient with strict mTLS and denies all inbound
+workload requests. Cilium allows only the rewritten kubelet probes on
+TCP 8123 and DNS to CoreDNS on TCP and UDP 53. Keep the editor private.
+The operator port-forward above uses the Kubernetes API.
+
+For enrollment, hold automatic sync on the affected Applications before
+merge. Apply the Home Assistant policies alone before replacing its Pod.
+Check for a single writer on the original claim, ambient redirection,
+successful health probes, and HTTP 200 over the port-forward. Verify
+Cilium drops a request from an unrelated Pod. Check both DNS transports
+and confirm that the Pod cannot connect directly to a public registry.
+Restore automatic sync only after the exact revision is healthy. If a
+check fails, hold sync and revert the Pod label and policies together
+through Git. Keep the claim and the original ingress denial.
+
 The workload uses standard pod networking. Integrations that require
 LAN multicast discovery, a local Bluetooth adapter, or USB radios need
 additional networking or hardware configuration. Integrations that

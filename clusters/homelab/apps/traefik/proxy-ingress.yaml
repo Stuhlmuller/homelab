@@ -1,0 +1,52 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: traefik-proxy-ingress
+  namespace: traefik
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: traefik
+      app.kubernetes.io/instance: traefik
+      app.kubernetes.io/controller: traefik
+      io.cilium.k8s.policy.serviceaccount: traefik
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: tailscale
+            io.cilium.k8s.policy.serviceaccount: proxies
+            k8s:tailscale.com/managed: "true"
+            k8s:tailscale.com/parent-resource-ns: traefik
+            k8s:tailscale.com/parent-resource-type: svc
+            k8s:tailscale.com/parent-resource: traefik-private
+      toPorts:
+        - ports:
+            - {port: "8000", protocol: TCP}
+            - {port: "8443", protocol: TCP}
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: tailscale
+            io.cilium.k8s.policy.serviceaccount: proxies
+            k8s:tailscale.com/managed: "true"
+            k8s:tailscale.com/parent-resource-ns: traefik
+            k8s:tailscale.com/parent-resource-type: ingress
+          matchExpressions:
+            - key: k8s:tailscale.com/parent-resource
+              operator: In
+              values: [n8n-webhook, policy-bot-hook, bulldozer-hook, codex-signer]
+      toPorts:
+        - ports: [{port: "8080", protocol: TCP}]
+    # Istio authorizes the caller principal on the inner registry port.
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: automation
+            io.cilium.k8s.policy.serviceaccount: renovate
+            app.kubernetes.io/name: renovate
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: harbor
+            io.cilium.k8s.policy.serviceaccount: harbor-image-signer
+            app.kubernetes.io/name: harbor-image-signer
+      toPorts:
+        - ports: [{port: "15008", protocol: TCP}]
