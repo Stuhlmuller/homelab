@@ -1,4 +1,0 @@
-interface:
-  display_name: "1 Percent Better"
-  short_description: "Choose and deliver one small homelab improvement"
-  default_prompt: "Use $1-percent-better to choose and verify one homelab improvement now."

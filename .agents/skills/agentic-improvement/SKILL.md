@@ -1,9 +1,9 @@
 ---
-name: 1-percent-better
+name: agentic-improvement
 description: Use when asked to choose and verify one homelab improvement at your discretion.
 ---
 
-# 1 Percent Better
+# Agentic Improvement
 
 Pick one improvement anywhere in the homelab. Follow the five steps in
 [AGENTS.md](../../../AGENTS.md) in order.
