@@ -54,7 +54,7 @@ native_keys = importlib.import_module("native_keys")
 values = yaml.safe_load((ROOT / "clusters/homelab/apps/litellm/values.yaml").read_text())
 digest = "2791e3241d7fa59ad942c54c237fb0d53a140b52fad2bd4b40c14a873dbc14a8"
 assert values["image"] == {
-    "repository": "harbor.stinkyboi.com/mirror/ghcr.io/berriai/litellm-database",
+    "repository": "harbor.stinkyboi.com/proxy-ghcr/berriai/litellm-database",
     "tag": f"{digest}@sha256:{digest}",
 }, "Update the attribution check and CI dependency when changing the gateway version"
 assert values["command"] == ["python", "/etc/litellm-hooks/gateway.py"], "Native CLI alone bypasses admission"
