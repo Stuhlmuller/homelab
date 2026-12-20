@@ -61,9 +61,11 @@ spec:
         fsGroup: 65532
         seccompProfile:
           type: RuntimeDefault
+      imagePullSecrets:
+        - name: harbor-proxy-quay-pull
       containers:
         - name: bazel-remote
-          image: harbor.stinkyboi.com/mirror/quay.io/bazel-remote/bazel-remote:v2.6.4@sha256:10285c1183e606679eb450b725c2495c055a45eb532a6c80f6b6f9771f6d2f67
+          image: harbor.stinkyboi.com/proxy-quay/bazel-remote/bazel-remote:v2.6.4@sha256:10285c1183e606679eb450b725c2495c055a45eb532a6c80f6b6f9771f6d2f67
           args:
             - --dir=/data
             - --max_size=2

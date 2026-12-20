@@ -42,9 +42,11 @@ spec:
             fsGroup: 65534
             seccompProfile:
               type: RuntimeDefault
+          imagePullSecrets:
+            - name: harbor-proxy-dockerhub-pull
           containers:
             - name: restore
-              image: harbor.stinkyboi.com/mirror/docker.io/library/postgres:18-bookworm@sha256:afc7e2d441324c0388fa80c3d24f733b4194a4eb7f47dd8ee2b08eb1a24a647c
+              image: harbor.stinkyboi.com/proxy-dockerhub/library/postgres:18-bookworm@sha256:afc7e2d441324c0388fa80c3d24f733b4194a4eb7f47dd8ee2b08eb1a24a647c
               command: [/bin/sh, -ec]
               args:
                 - |

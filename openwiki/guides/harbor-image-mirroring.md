@@ -14,6 +14,12 @@ Source publication does not authorize key installation or cluster changes.
 
 ## Pull-through cache projects
 
+Fleet and Langfuse data services use the Docker Hub reader. Langfuse web
+still uses the dedicated docker.langfuse.com copy. Mastodon and OpenClaw
+use Docker Hub and GHCR for their declared workloads, including paused
+templates. Image changes do not authorize resuming clients or running
+migrations. The public tunnel cache uses the Quay reader.
+
 Harbor's PostSync bootstrap reconciles three private cache projects for public
 upstream images. Authenticate to Harbor with a principal that has pull access to
 the cache project, then use the project's repository prefix.
