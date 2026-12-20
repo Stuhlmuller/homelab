@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Check the dormant stock chart candidate and its local Helm hooks."""
 
 import copy
@@ -26,10 +25,6 @@ def docs(text):
         text=True, check=True, capture_output=True).stdout) if isinstance(item, dict)]
 
 
-def doc(text):
-    return docs(text)[0]
-
-
 def rendered(path):
     return docs(subprocess.check_output(["kubectl", "kustomize", str(path)], text=True))
 
@@ -45,9 +40,10 @@ class ChartHooksContract(unittest.TestCase):
     def setUpClass(cls):
         cls.app = rendered(APP)
         cls.foundation = rendered(FOUNDATION)
-        cls.local = {identity(item): item for item in cls.app}
-        cls.values = doc((APP / "values.yaml").read_text())
         cls.installation = (APP / "installation.yaml").read_bytes()
+        cls.values, cls.installation_config = json.loads(subprocess.check_output(
+            ["yq", "ea", "-o=json", "-I=0", "[select(documentIndex == 0)]",
+             str(APP / "values.yaml"), "-"], input=cls.installation))
         cls.digest = hashlib.sha256(cls.installation).hexdigest()
         cls.config = json.loads(CONFIG.read_text())
         if UPSTREAM:
@@ -68,7 +64,7 @@ class ChartHooksContract(unittest.TestCase):
         self.assertFalse(self.config["activationEnabled"])
         self.assertEqual(self.config["installationPhase"], "unselected")
         self.assertEqual(self.config["agent"]["type"], "embedded")
-        self.assertEqual(doc(self.installation.decode())["drivers"]["plugin"]["id"], "occ-plugin")
+        self.assertEqual(self.installation_config["drivers"]["plugin"]["id"], "occ-plugin")
         self.assertEqual(self.values["bootstrap"]["adminEmail"], "operator@oce.example.invalid")
         self.assertEqual(self.values["controlPlane"]["nodeSelector"], {"oce-role": "control"})
         self.assertEqual(self.values["database"]["cidrs"], ["10.96.0.51/32"])
