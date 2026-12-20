@@ -41,6 +41,8 @@ relevant overview and include links to the code that implements the behavior.
 
 | Task | Read first | Owning source or skill |
 | --- | --- | --- |
+| Start any homelab thread | [Five steps](operations/agent-workflows.md#five-steps) | [Homelab five steps](../.agents/skills/homelab-five-steps/SKILL.md), then the matching task below |
+| Choose a daily improvement | [1 Percent Better](operations/agent-workflows.md#1-percent-better) | [Daily skill](../.agents/skills/1-percent-better/SKILL.md) |
 | Add or change an app | [Inventory](workloads/inventory.md), [application pattern](patterns/new-application.md) | App manifests under `clusters/homelab/apps/`; [app onboarding](../.agents/skills/homelab-app-onboarding/SKILL.md) |
 | Fix a bug or regression | [Application notes](workloads/application-notes.md), [runbooks](runbooks/overview.md), [validation gates](operations/validation-gates.md) | Search the app, symptom, or resource name; follow callers, manifests, tests, and relevant incident evidence |
 | Change IaC or GitOps | [GitOps flow](architecture/gitops-flow.md), [unit pattern](patterns/new-terragrunt-unit.md) | `IaC/`, shared catalog/modules; [Terragrunt workflow](../.agents/skills/terragrunt-workflows/SKILL.md), Terraform module [layout](../.agents/skills/terraform-module-layout/SKILL.md), [composition](../.agents/skills/terraform-module-composition/SKILL.md), and [refactoring](../.agents/skills/terraform-module-refactoring/SKILL.md) |

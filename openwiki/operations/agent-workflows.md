@@ -27,6 +27,40 @@ The homelab skills point to canonical runbooks; OpenWiki supplies searchable
 cross-cutting context. See [wiki maintenance](wiki-maintenance.md) for its
 installation, update, and verification workflow.
 
+## Five steps
+
+Every homelab thread starts with [homelab-five-steps](../../.agents/skills/homelab-five-steps/SKILL.md).
+Apply these questions in order, adapted from [Jeff Haden’s account of Elon Musk’s algorithm](https://www.inc.com/jeff-haden/elon-musks-algorithm-a-5-step-process-to-dramatically-improve-nearly-everything-is-both-simple-brilliant.html).
+A step can leave the design unchanged.
+
+1. **Question each requirement.** Who needs the outcome? Trace each constraint
+   to the user, policy or a real consumer. Define how to prove success.
+2. **Delete unnecessary work.** Check callers and recovery paths. Drop needless
+   steps from the proposal. Remove existing code only within scope and restore
+   anything testing shows is required.
+3. **Simplify and optimize.** Reuse the owning component and its existing
+   interfaces. Keep one source of truth for each decision.
+4. **Accelerate cycle time.** Measure where time goes. Shorten the slow part
+   while preserving validation, review and rollback.
+5. **Automate last.** Automate stable, recurring work when the saved effort
+   justifies maintenance. Verify repeat runs and document how to stop it.
+
+For example, before scheduling a faster manifest render, check who consumes
+the output. If two callers render identical inputs, share one result, verify
+both consumers and compare elapsed time. An existing build may suffice.
+
+## 1 Percent Better
+
+The [daily skill](../../.agents/skills/1-percent-better/SKILL.md) picks one
+improvement anywhere in the repo. A useful result might be a reproducible
+failure fixed or a redundant operator step removed. Skip days with no clear win.
+
+Run `$1-percent-better` manually or schedule it once daily in a local Codex
+automation targeting the homelab project. Check the run summary and linked
+issue for evidence. Pause the automation in Codex to stop future runs.
+Review outstanding PRs separately and revert merged changes through the
+normal protected path if needed.
+
 ## PR Delivery
 
 Repository change tasks continue through protected merge unless the user asks

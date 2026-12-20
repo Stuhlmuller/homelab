@@ -1,5 +1,10 @@
 # Agent Workflows
 
+At the start of every new homelab thread, read and apply
+[homelab-five-steps](.agents/skills/homelab-five-steps/SKILL.md) to the requested
+work. Keep read-only tasks read-only. Only the daily run or an explicit request
+invokes [1 Percent Better](.agents/skills/1-percent-better/SKILL.md).
+
 Agents work in isolated Git worktrees, run focused checks, and follow signed PRs through protected merge. When a change rolls out, they verify the deployed revision and exercise the service. See the [agent workflows](openwiki/operations/agent-workflows.md).
 
 ## CI/CD Rules (applies to all agent workflows)

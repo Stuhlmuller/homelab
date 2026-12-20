@@ -1,0 +1,4 @@
+interface:
+  display_name: "Homelab Five Steps"
+  short_description: "Apply the five steps to the current homelab task"
+  default_prompt: "Use $homelab-five-steps to design and implement the requested homelab change."
