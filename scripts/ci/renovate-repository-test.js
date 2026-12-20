@@ -140,12 +140,21 @@ test('keeps Nix updates reviewed and preserves image ownership', () => {
   );
 });
 
-test('uses explicit Harbor-only package lookup overrides for GHCR inputs', () => {
+test('limits Harbor package lookup overrides to the reviewed build and cluster inputs', () => {
   const inputs = [
     ['dockerfile', 'builds/nofx/Dockerfile.backend', 'nofxaios/nofx/nofx-backend'],
     ['dockerfile', 'builds/nofx/Dockerfile.frontend', 'nofxaios/nofx/nofx-frontend'],
     ['kubernetes', 'clusters/homelab/apps/harbor/signing-job.yaml', 'sigstore/cosign/cosign', 'harbor.stinkyboi.com/proxy-ghcr'],
     ['kubernetes', 'clusters/homelab/platform/multus/multus.yaml', 'k8snetworkplumbingwg/multus-cni'],
+  ];
+  const builds = [
+    [['builds/deluge-vpn/Dockerfile', 'builds/openclaw-enterprise/operator.Dockerfile'],
+      'docker.io/library/python', 'proxy-dockerhub/library/python'],
+    [['builds/harbor-core/Dockerfile'], 'docker.io/goharbor/harbor-core', 'proxy-dockerhub/goharbor/harbor-core'],
+    [['builds/nofx/Dockerfile.backend'], 'golang', 'proxy-dockerhub/library/golang'],
+    [['builds/nofx/Dockerfile.frontend'], 'node', 'proxy-dockerhub/library/node'],
+    [['builds/harbor-core/Dockerfile'], 'cgr.dev/chainguard/go', 'mirror/cgr.dev/chainguard/go'],
+    [['builds/openclaw-enterprise/occ.Dockerfile'], 'cgr.dev/chainguard/static', 'mirror/cgr.dev/chainguard/static'],
   ];
   for (const [canonical, port] of [[config.packageRules.at(-2), 5443], [config.packageRules.at(-1), 5445]]) {
     assert.deepEqual(canonical.matchManagers, ['kubernetes', 'helm-values', 'kustomize']);
@@ -163,7 +172,13 @@ test('uses explicit Harbor-only package lookup overrides for GHCR inputs', () =>
     matchFileNames: [file],
     matchPackageNames: [`${source}/${repository}`],
     overridePackageName: `harbor.stinkyboi.com:5443/proxy-ghcr/${repository}`,
-  })));
+  })).concat(builds.map(([matchFileNames, source, target]) => ({
+    matchManagers: ['dockerfile'],
+    matchDatasources: ['docker'],
+    matchFileNames,
+    matchPackageNames: [source],
+    overridePackageName: `harbor.stinkyboi.com/${target}`,
+  }))));
 });
 
 test('every SHA-pinned action includes same-line version metadata', () => {
