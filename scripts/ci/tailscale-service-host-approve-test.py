@@ -106,11 +106,10 @@ class PolicyBoundary(TestCase):
 
     def test_scoped_test_client_only(self):
         wanted = policy()
-        APPROVAL.policy_contract(wanted, copy.deepcopy(wanted))
-        unsafe_host = copy.deepcopy(wanted)
-        unsafe_host['hosts'] = {**APPROVAL.SAFE_HOSTS, 'homelab-nas': '100.64.0.1'}
+        APPROVAL.policy_contract(wanted, policy())
+        unsafe_host = {**wanted, 'hosts': {**APPROVAL.SAFE_HOSTS, 'homelab-nas': '100.64.0.1'}}
         with self.assertRaises(APPROVAL.GUARDS.Failure):
-            APPROVAL.policy_contract(unsafe_host, copy.deepcopy(unsafe_host))
+            APPROVAL.policy_contract(unsafe_host, unsafe_host)
         for mutate in (
             lambda p: p['grants'].append({'src': ['tag:ci'], 'dst': ['*'], 'ip': ['*']}),
             lambda p: p['grants'][0]['ip'].__setitem__(0, '*'),
@@ -122,7 +121,7 @@ class PolicyBoundary(TestCase):
             lambda p: p['grants'].append({'src': ['tag:ci'], 'dst': ['100.100.100.100'], 'ip': ['tcp:443']}),
             lambda p: p['tests'].pop(),
         ):
-            bad = copy.deepcopy(wanted)
+            bad = policy()
             mutate(bad)
             with self.subTest(bad=bad), self.assertRaises(APPROVAL.GUARDS.Failure):
                 APPROVAL.policy_contract(bad, bad)
@@ -157,8 +156,7 @@ class IdentityBoundary(TestCase):
                 APPROVAL.service_contract(bad)
         for field, value in (('nodeName', 'zimaboard-1'), ('serviceAccountName', 'default'),
                              ('nodeSelector', {'kubernetes.io/hostname': 'zimaboard-1'})):
-            bad = copy.deepcopy(pod)
-            bad['spec'][field] = value
+            bad = {**pod, 'spec': {**pod['spec'], field: value}}
             with self.subTest(field=field), self.assertRaises(APPROVAL.GUARDS.Failure):
                 APPROVAL.canary_pod_contract(sts, bad, state_uid)
         bad = copy.deepcopy(sts)
@@ -167,12 +165,11 @@ class IdentityBoundary(TestCase):
             APPROVAL.canary_pod_contract(bad, pod, state_uid)
         for field, value in (('observedGeneration', 3), ('readyReplicas', 0),
                              ('updateRevision', 'traefik-sidecar-canary-new')):
-            bad = copy.deepcopy(sts)
-            bad['status'][field] = value
+            bad = {**sts, 'status': {**sts['status'], field: value}}
             with self.subTest(rollout=field), self.assertRaises(APPROVAL.GUARDS.Failure):
                 APPROVAL.canary_pod_contract(bad, pod, state_uid)
-        bad = copy.deepcopy(pod)
-        bad['metadata']['labels']['controller-revision-hash'] = 'old-revision'
+        labels = {**pod['metadata']['labels'], 'controller-revision-hash': 'old-revision'}
+        bad = {**pod, 'metadata': {**pod['metadata'], 'labels': labels}}
         with self.assertRaises(APPROVAL.GUARDS.Failure):
             APPROVAL.canary_pod_contract(sts, bad, state_uid)
         bad = copy.deepcopy(pod)

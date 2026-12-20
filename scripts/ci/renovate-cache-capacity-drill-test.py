@@ -19,7 +19,8 @@ assert "name: renovate-cache-dedicated" in pv and "name: renovate-cache-dedicate
 assert "path: /renovate-cache" in pv and "server: 10.1.0.2" in pv
 assert "volumeName: renovate-cache-dedicated" in pvc
 assert "renovate-cache-pv.yaml" not in (platform / "kustomization.yaml").read_text()
-assert "dedicated-cache-pvc.yaml" not in (app / "kustomization.yaml").read_text()
+kustomization = (app / "kustomization.yaml").read_text()
+assert "dedicated-cache-pvc.yaml" not in kustomization
 base = (app / "cache-capacity-drill-base.yaml").read_text()
 fill = (app / "cache-capacity-drill-fill.yaml").read_text()
 restore = (app / "cache-capacity-drill-restore.yaml").read_text()
@@ -60,7 +61,7 @@ assert probe.count("kind: Job") == 1 and probe.count("kind: NetworkPolicy") == 1
 assert "  suspend: true" in probe and "automountServiceAccountToken: false" in probe
 assert probe.count("readOnly: true") == 2 and "*,ro,*" in probe
 assert "16777216" in probe and "25165824" in probe
-assert "dedicated-cache-claim-probe.yaml" not in (app / "kustomization.yaml").read_text()
+assert "dedicated-cache-claim-probe.yaml" not in kustomization
 
 assert re.search(r'\[ "\$source" = \'nfs 10\.1\.0\.2:/renovate-cache\' \]', base)
 assert "16777216" in base and "25165824" in base
@@ -74,7 +75,6 @@ for name, manifest in (("fill", fill), ("restore", restore)):
     assert "claimName: renovate-cache-dedicated" in manifest
     assert "configMap: {name: renovate-cache-capacity-drill}" in manifest
     assert f"/drill/drill.sh, {name}]" in manifest
-kustomization = (app / "kustomization.yaml").read_text()
 for name in ("base", "fill", "restore"):
     assert f"cache-capacity-drill-{name}.yaml" not in kustomization
 print("Dedicated NFS mount identity guard passed")
