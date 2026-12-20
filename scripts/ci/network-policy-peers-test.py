@@ -3302,7 +3302,12 @@ class PeerTests(unittest.TestCase):
         containers = pod["initContainers"] + pod["containers"]
         self.assertEqual(len(containers), 3)
         image, = {c["image"] for c in containers}
-        self.assert_mirrored_source(image, "ghcr.io/sigstore/cosign/cosign")
+        self.assertEqual(pod["imagePullSecrets"], [{"name": "harbor-proxy-ghcr-pull"}])
+        prefix = "harbor.stinkyboi.com/proxy-ghcr/"
+        self.assertTrue(image.startswith(prefix + "sigstore/cosign/cosign:"))
+        source = "ghcr.io/" + image.removeprefix(prefix)
+        inventory = json.loads((ROOT / "scripts/config/harbor-images.json").read_text())
+        self.assertIn(source, {row["source"] for row in inventory["images"]})
 
         with tempfile.TemporaryDirectory() as tmp:
             manifest = Path(tmp) / "harbor.yaml"

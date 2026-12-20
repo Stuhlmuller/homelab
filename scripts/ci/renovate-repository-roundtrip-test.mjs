@@ -358,7 +358,7 @@ test('GHCR lookup routes use only the exact Harbor proxy repositories', async ()
   const packages = [
     ['dockerfile', 'builds/nofx/Dockerfile.backend', 'nofxaios/nofx/nofx-backend', 1],
     ['dockerfile', 'builds/nofx/Dockerfile.frontend', 'nofxaios/nofx/nofx-frontend', 1],
-    ['kubernetes', 'clusters/homelab/apps/harbor/signing-job.yaml', 'sigstore/cosign/cosign', 3, 'harbor.stinkyboi.com/mirror/ghcr.io'],
+    ['kubernetes', 'clusters/homelab/apps/harbor/signing-job.yaml', 'sigstore/cosign/cosign', 3, 'harbor.stinkyboi.com/proxy-ghcr'],
     ['kubernetes', 'clusters/homelab/platform/multus/multus.yaml', 'k8snetworkplumbingwg/multus-cni', 2],
   ];
   for (const [manager, packageFile, repository, references, source = 'ghcr.io'] of packages) {

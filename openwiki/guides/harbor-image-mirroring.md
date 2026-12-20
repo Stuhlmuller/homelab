@@ -1363,3 +1363,9 @@ Keep the name and SSM path paired in the Conftest reader allowlist.
 Before changing a workload, check `kubectl get externalsecrets -A` for
 `SecretSynced` and Ready. Reference only the required reader in the Pod.
 Roll back workload image paths before dropping an unused reader.
+
+## Signing job pulls
+
+The signing Job pulls all three Cosign containers from `proxy-ghcr`.
+Verify the Harbor namespace GHCR reader is Ready before publication.
+Harbor Core publication keeps its dedicated Chainguard signer for bootstrap.
