@@ -62,7 +62,8 @@ const $ = (sel) => document.querySelector(sel);
 /**
  * Look up a wiki node by id, or undefined when it is not in the current graph.
  */
-const byId = (id) => graph.nodes.find((n) => n.id === id);
+let pagesById = new Map();
+const byId = (id) => pagesById.get(id);
 /**
  * Resolve graph colors once for the active theme so paint callbacks avoid CSS reads.
  */
@@ -407,6 +408,7 @@ function toggleTheme() {
 async function load(firstTime) {
     const res = await fetch(graphUrl);
     graph = (await res.json());
+    pagesById = new Map(graph.nodes.map((node) => [node.id, node]));
     $("#wiki-name").textContent = `${graph.root} · ${graph.nodes.length} pages`;
     const entry = graph.nodes.find((n) => /quickstart/i.test(n.id)) ??
         graph.nodes.find((n) => /(^|\/)(index|overview|home)$/i.test(n.id)) ??

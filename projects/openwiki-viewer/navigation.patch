@@ -74,7 +74,9 @@
 - * Active type filter. Reserved for a future filter UI; "" means "match all".
 - */
 -const filterType = "";
-@@ -75,15 +67,13 @@
+@@ -73,17 +65,16 @@
+-const byId = (id) => graph.nodes.find((n) => n.id === id);
+-/**
 - * Read a CSS custom property off the body, so colors follow the active theme.
 - */
 -const cssVar = (name) => getComputedStyle(document.body).getPropertyValue(name).trim();
@@ -90,6 +92,9 @@
 - * The current graph-canvas background color.
 - */
 -const graphBg = () => cssVar("--graph-bg");
++let pagesById = new Map();
++const byId = (id) => pagesById.get(id);
++/**
 + * Resolve graph colors once for the active theme so paint callbacks avoid CSS reads.
 + */
 +function readGraphColors() {
@@ -103,12 +108,12 @@
 +    };
 +}
 +let graphColors = readGraphColors();
-@@ -94,4 +83,0 @@
+@@ -94,4 +84,0 @@
 -/**
 - * Whether a node survives the active search text and type filter.
 - */
 -const passesFilter = (n) => matchesFilter(n, filterQ, filterType);
-@@ -118,8 +104,4 @@
+@@ -118,8 +105,4 @@
 -    const groups = graph.types
 -        .map((t) => ({
 -        t,
@@ -121,19 +126,19 @@
 +    for (const node of graph.nodes)
 +        nodesByType.get(node.type)?.push(node);
 +    const groups = [...nodesByType].filter(([, nodes]) => nodes.length);
-@@ -129,2 +111,3 @@
+@@ -129,2 +112,3 @@
 -        .map((g) => {
 -        const items = g.items
 +        .map(([type, nodes]) => {
 +        const items = nodes
 +            .sort((a, b) => a.title.localeCompare(b.title))
-@@ -132 +115 @@
+@@ -132 +116 @@
 -            `<span class="dot" style="background:${colorForType[g.t]}"></span>` +
 +            `<span class="dot" style="background:${colorForType[type]}"></span>` +
-@@ -136 +119 @@
+@@ -136 +120 @@
 -            `<span class="swatch" style="background:${colorForType[g.t]}"></span>${escapeHtml(g.t)}</div>` +
 +            `<span class="swatch" style="background:${colorForType[type]}"></span>${escapeHtml(type)}</div>` +
-@@ -141,5 +124,4 @@
+@@ -141,5 +125,4 @@
 -    $("#sidebar").innerHTML = head + body;
 -    $("#sidebar")
 -        .querySelectorAll(".nav-item")
@@ -143,12 +148,12 @@
 +    sidebar.innerHTML = head + body;
 +    sidebar.onclick = (event) => {
 +        const id = event.target.closest(".nav-item")?.dataset.id;
-@@ -148 +130 @@
+@@ -148 +131 @@
 -    }));
 +    };
-@@ -150 +131,0 @@
+@@ -150 +132,0 @@
 -    refreshSidebarFilter();
-@@ -156,25 +137,9 @@
+@@ -156,25 +138,9 @@
 -    $("#sidebar")
 -        .querySelectorAll(".nav-item")
 -        .forEach((b) => {
@@ -183,20 +188,20 @@
 +        active?.classList.add("active");
 +    }
 +    active?.scrollIntoView({ block: "nearest" });
-@@ -190 +155 @@
+@@ -190 +156 @@
 -        .backgroundColor(graphBg())
 +        .backgroundColor(graphColors.background)
-@@ -202,3 +167 @@
+@@ -202,3 +168 @@
 -        if (isLinkDimmed(l))
 -            return hexA(edgeColor(), 0.05);
 -        return highlightLinks.has(l) ? "#7FC8FF" : hexA(edgeColor(), 0.7);
 +        return highlightLinks.has(l) ? "#7FC8FF" : graphColors.edge;
-@@ -208 +171 @@
+@@ -208 +172 @@
 -        .linkDirectionalParticles((l) => isLinkDimmed(l) ? 0 : highlightLinks.has(l) ? 4 : 2)
 +        .linkDirectionalParticles((l) => highlightLinks.has(l) ? 4 : 2)
-@@ -242 +204,0 @@
+@@ -242 +205,0 @@
 -    const dim = !passesFilter(n);
-@@ -246,12 +208,8 @@
+@@ -246,12 +209,8 @@
 -    const base = dim ? 0.12 : 1;
 -    // Glow halo (skipped when dimmed so filtered-out nodes recede).
 -    if (!dim) {
@@ -217,19 +222,19 @@
 +    ctx.beginPath();
 +    ctx.arc(n.x, n.y, gr, 0, 2 * Math.PI);
 +    ctx.fill();
-@@ -259 +217 @@
+@@ -259 +218 @@
 -    ctx.globalAlpha = base;
 +    ctx.globalAlpha = 1;
-@@ -281 +239 @@
+@@ -281 +240 @@
 -        ctx.globalAlpha = dim ? 0.25 : 1;
 +        ctx.globalAlpha = 1;
-@@ -283 +241 @@
+@@ -283 +242 @@
 -        ctx.strokeStyle = hexA(graphBg(), 0.9);
 +        ctx.strokeStyle = graphColors.labelOutline;
-@@ -285 +243 @@
+@@ -285 +244 @@
 -        ctx.fillStyle = sel ? "#FFFFFF" : labelColor();
 +        ctx.fillStyle = sel ? "#FFFFFF" : graphColors.label;
-@@ -289,8 +246,0 @@
+@@ -289,8 +247,0 @@
 -}
 -/**
 - * Whether a link should recede because the active filter excludes an endpoint.
@@ -238,16 +243,16 @@
 -    if (!filterQ && !filterType)
 -        return false;
 -    return !passesFilter(l.source) || !passesFilter(l.target);
-@@ -332 +282 @@
+@@ -332 +283 @@
 -function selectNode(id) {
 +function selectNode(id, fragment = "") {
-@@ -336 +286 @@
+@@ -336 +287 @@
 -    renderReader(id);
 +    renderReader(id, fragment);
-@@ -341 +291 @@
+@@ -341 +292 @@
 -function renderReader(id) {
 +function renderReader(id, fragment = "") {
-@@ -377,0 +328,7 @@
+@@ -377,0 +329,7 @@
 +    if (fragment) {
 +        const body = $("#detail .md");
 +        const explicitAnchor = Array.from(body.querySelectorAll("a[id], a[name]"))
@@ -255,10 +260,10 @@
 +        const target = explicitAnchor ?? findHeading(body.querySelectorAll("h1, h2, h3, h4, h5, h6"), fragment);
 +        target?.scrollIntoView();
 +    }
-@@ -388 +345 @@
+@@ -388 +346 @@
 - * Turn in-page markdown links that resolve to a node into in-app navigation.
 + * Open exported wiki pages in the reader and link other repository files to GitHub.
-@@ -391,8 +348,3 @@
+@@ -391,8 +349,3 @@
 -    const dir = node.id.includes("/")
 -        ? node.id.slice(0, node.id.lastIndexOf("/"))
 -        : "";
@@ -270,7 +275,7 @@
 +    $("#detail").querySelectorAll(".md a").forEach((anchor) => {
 +        const target = readerLink(node.id, anchor.getAttribute("href") ?? "");
 +        if (!target)
-@@ -400,7 +352,6 @@
+@@ -400,7 +353,6 @@
 -        const clean = href.split("#")[0];
 -        const target = normalize(dir, clean).replace(/\.md$/, "");
 -        if (byId(target)) {
@@ -284,8 +289,10 @@
 +            anchor.addEventListener("click", (event) => {
 +                event.preventDefault();
 +                selectNode(target.id, target.fragment);
-@@ -440,0 +392 @@
+@@ -440,0 +393 @@
 +    graphColors = readGraphColors();
-@@ -446 +398 @@
+@@ -446 +399 @@
 -        G.backgroundColor(graphBg()); // node/label colors are read live each frame
 +        G.backgroundColor(graphColors.background);
+@@ -457,0 +411 @@
++    pagesById = new Map(graph.nodes.map((node) => [node.id, node]));
