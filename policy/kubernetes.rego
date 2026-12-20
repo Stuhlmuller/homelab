@@ -389,6 +389,13 @@ public_external_route if {
 }
 
 external_secret_allowed_prefixes := {
+	"home-assistant": {"harbor-proxy-ghcr-pull"},
+	"traefik": {"harbor-proxy-dockerhub-pull"},
+	"storage": {"harbor-proxy-dockerhub-pull"},
+	"openwiki": {"harbor-proxy-dockerhub-pull"},
+	"nix-builder": {"harbor-proxy-dockerhub-pull"},
+	"cordium-storage": {"harbor-proxy-dockerhub-pull"},
+	"agentbox-storage": {"harbor-proxy-dockerhub-pull"},
 	"ai": {"/homelab/litellm/", "/homelab/multica/", "/homelab/openclaw/", "/homelab/nofx/litellm-token", "/homelab/n8n/litellm-token", "/homelab/kagent/litellm-token", "/homelab/grafana/openclaw-alert-hook-token", "/homelab/langfuse/project-public-key", "/homelab/langfuse/project-secret-key"},
 	"affine": {"/homelab/affine/"},
 	"agentbox-pilot-a": {"/homelab/harbor/agentbox-robot-pull-password"},
