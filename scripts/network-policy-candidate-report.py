@@ -1,17 +1,15 @@
-#!/usr/bin/env python3
 """Read-only capacity and Pod inventory for a possible NetworkPolicy canary."""
 
 import argparse
-from datetime import datetime, timezone
-from decimal import Decimal, ROUND_CEILING
 import json
 import re
 import runpy
 import subprocess
 import sys
+from datetime import UTC, datetime
+from decimal import ROUND_CEILING, Decimal
 from pathlib import Path
 from urllib.parse import urlencode
-
 
 ROOT = Path(__file__).resolve().parents[1]
 CLEANUP = runpy.run_path(str(ROOT / "scripts/network-policy-cleanup.py"))
@@ -54,12 +52,10 @@ def resource_memory(container):
     return memory_bytes(value)
 
 
-def check_resize_status(pod, containers, init_containers):
+def check_resize_status(pod, expected):
     status = pod.get("status") or {}
     require(isinstance(status, dict), "Pod status is invalid")
     require(not status.get("resize"), "in-place resized Pod needs separate review")
-    expected = {container["name"]: resource_memory(container)
-                for container in [*containers, *init_containers]}
     for field in ("containerStatuses", "initContainerStatuses"):
         entries = status.get(field) or []
         require(isinstance(entries, list), "container status list is invalid")
@@ -92,12 +88,13 @@ def pod_memory_request(pod):
                 and item["name"] for item in all_containers)
             and len({item["name"] for item in all_containers}) == len(all_containers),
             "Pod container identity is invalid")
-    check_resize_status(pod, containers, init_containers)
-    app_sum = sum(resource_memory(item) for item in containers)
+    requests = {item["name"]: resource_memory(item) for item in all_containers}
+    check_resize_status(pod, requests)
+    app_sum = sum(requests[item["name"]] for item in containers)
     sidecars = 0
     maximum = app_sum
     for item in init_containers:
-        request = resource_memory(item)
+        request = requests[item["name"]]
         if item.get("restartPolicy") == "Always":
             sidecars += request
             maximum = max(maximum, sidecars)
@@ -244,7 +241,7 @@ def main():
         pods = json.loads(kubectl("get", "--raw", pod_path))
         summary = json.loads(kubectl("get", "--raw", "/api/v1/nodes/" + args.node +
                                      "/proxy/stats/summary"))
-        captured = datetime.now(timezone.utc).isoformat()
+        captured = datetime.now(UTC).isoformat()
         print(json.dumps(build_report(args.node, node, pods, summary, captured),
                          sort_keys=True, separators=(",", ":")))
         return 0
