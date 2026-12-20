@@ -5,7 +5,7 @@ consult the owning source, tests, and relevant runbooks. Use
 [reference coding](openwiki/guides/xerj-reference-coding.md) when nontrivial code
 has a relevant upstream or peer implementation.
 
-## Five required workflow rules
+## Five required agent rules
 
 Apply all five rules to every homelab task, in the order shown. Complete each
 step before moving to the next. For read-only tasks, apply the same sequence
