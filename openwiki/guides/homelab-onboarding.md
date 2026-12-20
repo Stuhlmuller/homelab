@@ -119,8 +119,8 @@ only safe references, encrypted values, templates, or contracts in git.
 
 The project knowledge base lives in [OpenWiki](../quickstart.md). Start
 with its task routes, then read the relevant sections and linked source. The
-repository installs OpenWiki and homelab context skills for agent retrieval and
-maintenance; see [wiki maintenance](../operations/wiki-maintenance.md).
+repository uses the OpenWiki skill for retrieval and maintenance.
+See [wiki maintenance](../operations/wiki-maintenance.md).
 
 Use the knowledge base for cross-cutting context that spans multiple runbooks or
 source directories: cluster topology, GitOps flow, workload inventory, storage

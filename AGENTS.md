@@ -271,8 +271,8 @@ For multistage tasks and interrupted handoffs, use
 authority and evidence through functional acceptance.
 
 1. Read `openwiki/quickstart.md`, choose its task route, and inspect the relevant
-   wiki sections and source before changing behavior. Use the repository
-   `homelab-knowledge-base` skill for context and `openwiki` for search/updates.
+   wiki sections and source before changing behavior. Use the `openwiki` skill
+   for search and native updates.
 2. Inspect current state with read-only commands when the task depends on live
    cluster reality.
 3. Before nontrivial code with a relevant upstream or peer implementation,
@@ -429,7 +429,7 @@ PR as the operational change.
 ## Active Technologies
 
 - OpenWiki Markdown documentation under `openwiki` + project-local Codex
-  skill `homelab-knowledge-base` for cross-change architecture notes,
+  skill `openwiki` for cross-change architecture notes,
   inventories, build patterns, and knowledge-base update workflow
 - HCL for Terragrunt/OpenTofu; Kubernetes YAML and Helm values for GitOps desired state + repository-local module `IaC/terragrunt-catalog/modules/argocd-application-kubernetes` for Argo CD Application CRDs; Argo CD; Helm/Kustomize-compatible application sources; AWS SSM Parameter Store through external-secrets
 - Kubernetes persistent volumes for stateful apps that require data retention: Prometheus, Grafana, n8n, Prowlarr, Radarr, Sonarr, Deluge, OpenClaw, and LiteLLM when configured with persistent state; no persistent storage expected for cert-manager, external-secrets, Istio, Tailscale, or descheduler except controller-managed runtime objects
