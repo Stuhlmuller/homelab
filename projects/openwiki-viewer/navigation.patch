@@ -1,8 +1,17 @@
-diff --git client-lib.js client-lib.js
-index b346da3..c42680f 100644
 --- client-lib.js
 +++ client-lib.js
-@@ -108,15 +108,17 @@ export function stripFrontmatter(body) {
+@@ -73,10 +72,0 @@
+- * Whether a node survives the active search text and type filter. An empty query
+- * or empty type matches everything.
+- */
+-export function matchesFilter(node, query, type) {
+-    const haystack = `${node.title} ${node.id} ${(node.tags ?? []).join(" ")}`;
+-    const matchesQuery = !query || haystack.toLowerCase().includes(query);
+-    const matchesType = !type || node.type === type;
+-    return matchesQuery && matchesType;
+-}
+-/**
+@@ -108,15 +98,17 @@
 -/**
 - * Resolve a relative link (`rel`) against a page's directory (`baseDir`) into a
 - * normalized wiki path, collapsing `.` and `..` segments. Used to turn in-page
@@ -35,9 +44,9 @@ index b346da3..c42680f 100644
 +        return { url: url.href, id, fragment: decodeURIComponent(url.hash.slice(1)) };
 +    } catch {
 +        return null;
-@@ -124 +126,13 @@ export function normalize(baseDir, rel) {
+@@ -124 +115,0 @@
 -    return out.join("/");
-+}
+@@ -125,0 +117,13 @@
 +
 +export function findHeading(headings, fragment) {
 +    const seen = new Set();
@@ -50,23 +59,100 @@ index b346da3..c42680f 100644
 +        seen.add(slug);
 +        return slug === fragment;
 +    });
-diff --git client.js client.js
-index bf71f2c..8a2d503 100644
++}
 --- client.js
 +++ client.js
 @@ -1 +1 @@
 -import { colorsForTypes, escapeHtml, hexA, matchesFilter, nodeRadius, normalize, shouldShowNodeLabel, signature, stripFrontmatter, } from "./client-lib.js";
-+import { colorsForTypes, escapeHtml, hexA, findHeading, matchesFilter, nodeRadius, readerLink, shouldShowNodeLabel, signature, stripFrontmatter, } from "./client-lib.js";
-@@ -332 +332 @@ function hoverHighlight(node) {
++import { colorsForTypes, escapeHtml, hexA, findHeading, nodeRadius, readerLink, shouldShowNodeLabel, signature, stripFrontmatter, } from "./client-lib.js";
+@@ -41,8 +40,0 @@
+-/**
+- * Active search text. Reserved for a future search box; "" means "match all".
+- */
+-const filterQ = "";
+-/**
+- * Active type filter. Reserved for a future filter UI; "" means "match all".
+- */
+-const filterType = "";
+@@ -94,4 +85,0 @@
+-/**
+- * Whether a node survives the active search text and type filter.
+- */
+-const passesFilter = (n) => matchesFilter(n, filterQ, filterType);
+@@ -150 +137,0 @@
+-    refreshSidebarFilter();
+@@ -163,17 +149,0 @@
+-    });
+-}
+-/**
+- * Hide index rows (and emptied groups) that the search/type filter excludes.
+- */
+-function refreshSidebarFilter() {
+-    $("#sidebar")
+-        .querySelectorAll(".nav-item")
+-        .forEach((b) => {
+-        const n = byId(b.dataset.id ?? "");
+-        b.classList.toggle("hidden", !n || !passesFilter(n));
+-    });
+-    $("#sidebar")
+-        .querySelectorAll(".sb-group")
+-        .forEach((g) => {
+-        const anyVisible = [...g.querySelectorAll(".nav-item")].some((b) => !b.classList.contains("hidden"));
+-        g.classList.toggle("hidden", !anyVisible);
+@@ -202,2 +171,0 @@
+-        if (isLinkDimmed(l))
+-            return hexA(edgeColor(), 0.05);
+@@ -208 +176 @@
+-        .linkDirectionalParticles((l) => isLinkDimmed(l) ? 0 : highlightLinks.has(l) ? 4 : 2)
++        .linkDirectionalParticles((l) => highlightLinks.has(l) ? 4 : 2)
+@@ -242 +209,0 @@
+-    const dim = !passesFilter(n);
+@@ -246,12 +213,8 @@
+-    const base = dim ? 0.12 : 1;
+-    // Glow halo (skipped when dimmed so filtered-out nodes recede).
+-    if (!dim) {
+-        const gr = r * (sel ? 3.4 : hot ? 2.8 : 2.2);
+-        const glow = ctx.createRadialGradient(n.x, n.y, r * 0.5, n.x, n.y, gr);
+-        glow.addColorStop(0, hexA(n.color, sel ? 0.5 : hot ? 0.38 : 0.22));
+-        glow.addColorStop(1, hexA(n.color, 0));
+-        ctx.fillStyle = glow;
+-        ctx.beginPath();
+-        ctx.arc(n.x, n.y, gr, 0, 2 * Math.PI);
+-        ctx.fill();
+-    }
++    const gr = r * (sel ? 3.4 : hot ? 2.8 : 2.2);
++    const glow = ctx.createRadialGradient(n.x, n.y, r * 0.5, n.x, n.y, gr);
++    glow.addColorStop(0, hexA(n.color, sel ? 0.5 : hot ? 0.38 : 0.22));
++    glow.addColorStop(1, hexA(n.color, 0));
++    ctx.fillStyle = glow;
++    ctx.beginPath();
++    ctx.arc(n.x, n.y, gr, 0, 2 * Math.PI);
++    ctx.fill();
+@@ -259 +222 @@
+-    ctx.globalAlpha = base;
++    ctx.globalAlpha = 1;
+@@ -281 +244 @@
+-        ctx.globalAlpha = dim ? 0.25 : 1;
++        ctx.globalAlpha = 1;
+@@ -289,8 +251,0 @@
+-}
+-/**
+- * Whether a link should recede because the active filter excludes an endpoint.
+- */
+-function isLinkDimmed(l) {
+-    if (!filterQ && !filterType)
+-        return false;
+-    return !passesFilter(l.source) || !passesFilter(l.target);
+@@ -332 +287 @@
 -function selectNode(id) {
 +function selectNode(id, fragment = "") {
-@@ -336 +336 @@ function selectNode(id) {
+@@ -336 +291 @@
 -    renderReader(id);
 +    renderReader(id, fragment);
-@@ -341 +341 @@ function selectNode(id) {
+@@ -341 +296 @@
 -function renderReader(id) {
 +function renderReader(id, fragment = "") {
-@@ -377,0 +378,7 @@ function renderReader(id) {
+@@ -377,0 +333,7 @@
 +    if (fragment) {
 +        const body = $("#detail .md");
 +        const explicitAnchor = Array.from(body.querySelectorAll("a[id], a[name]"))
@@ -74,10 +160,10 @@ index bf71f2c..8a2d503 100644
 +        const target = explicitAnchor ?? findHeading(body.querySelectorAll("h1, h2, h3, h4, h5, h6"), fragment);
 +        target?.scrollIntoView();
 +    }
-@@ -388 +395 @@ function renderReader(id) {
+@@ -388 +350 @@
 - * Turn in-page markdown links that resolve to a node into in-app navigation.
 + * Open exported wiki pages in the reader and link other repository files to GitHub.
-@@ -391,8 +398,3 @@ function rewriteLinks(node) {
+@@ -391,8 +353,3 @@
 -    const dir = node.id.includes("/")
 -        ? node.id.slice(0, node.id.lastIndexOf("/"))
 -        : "";
@@ -89,7 +175,7 @@ index bf71f2c..8a2d503 100644
 +    $("#detail").querySelectorAll(".md a").forEach((anchor) => {
 +        const target = readerLink(node.id, anchor.getAttribute("href") ?? "");
 +        if (!target)
-@@ -400,7 +402,6 @@ function rewriteLinks(node) {
+@@ -400,7 +357,6 @@
 -        const clean = href.split("#")[0];
 -        const target = normalize(dir, clean).replace(/\.md$/, "");
 -        if (byId(target)) {

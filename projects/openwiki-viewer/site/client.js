@@ -1,4 +1,4 @@
-import { colorsForTypes, escapeHtml, hexA, findHeading, matchesFilter, nodeRadius, readerLink, shouldShowNodeLabel, signature, stripFrontmatter, } from "./client-lib.js";
+import { colorsForTypes, escapeHtml, hexA, findHeading, nodeRadius, readerLink, shouldShowNodeLabel, signature, stripFrontmatter, } from "./client-lib.js";
 // --- Module state -----------------------------------------------------------
 /**
  * The full wiki graph as last fetched from /api/graph.
@@ -38,14 +38,6 @@ let anchorId = null;
  * Topology signature of the last render, used to skip redundant re-layouts.
  */
 let lastSig = "";
-/**
- * Active search text. Reserved for a future search box; "" means "match all".
- */
-const filterQ = "";
-/**
- * Active type filter. Reserved for a future filter UI; "" means "match all".
- */
-const filterType = "";
 /** True when this client was emitted as a static visualizer export. */
 const isStaticExport = document.documentElement.dataset.staticExport === "true";
 /** Static exports carry their graph beside the client; live mode uses the server route. */
@@ -91,10 +83,6 @@ const graphBg = () => cssVar("--graph-bg");
  * Whether a node is the entry (anchor) page.
  */
 const isAnchor = (n) => n.id === anchorId;
-/**
- * Whether a node survives the active search text and type filter.
- */
-const passesFilter = (n) => matchesFilter(n, filterQ, filterType);
 // --- Legend and sidebar (the page index) ------------------------------------
 /**
  * Recompute the per-type node colors for the current graph.
@@ -147,7 +135,6 @@ function buildSidebar() {
             selectNode(id);
     }));
     refreshSidebarActive();
-    refreshSidebarFilter();
 }
 /**
  * Highlight the page open in the reader and scroll it into view in the index.
@@ -160,23 +147,6 @@ function refreshSidebarActive() {
         b.classList.toggle("active", on);
         if (on)
             b.scrollIntoView({ block: "nearest" });
-    });
-}
-/**
- * Hide index rows (and emptied groups) that the search/type filter excludes.
- */
-function refreshSidebarFilter() {
-    $("#sidebar")
-        .querySelectorAll(".nav-item")
-        .forEach((b) => {
-        const n = byId(b.dataset.id ?? "");
-        b.classList.toggle("hidden", !n || !passesFilter(n));
-    });
-    $("#sidebar")
-        .querySelectorAll(".sb-group")
-        .forEach((g) => {
-        const anyVisible = [...g.querySelectorAll(".nav-item")].some((b) => !b.classList.contains("hidden"));
-        g.classList.toggle("hidden", !anyVisible);
     });
 }
 // --- Graph canvas -----------------------------------------------------------
@@ -199,13 +169,11 @@ function initGraph() {
         ctx.fill();
     })
         .linkColor((l) => {
-        if (isLinkDimmed(l))
-            return hexA(edgeColor(), 0.05);
         return highlightLinks.has(l) ? "#7FC8FF" : hexA(edgeColor(), 0.7);
     })
         .linkWidth((l) => (highlightLinks.has(l) ? 2 : 0.7))
         .linkCurvature(0.12)
-        .linkDirectionalParticles((l) => isLinkDimmed(l) ? 0 : highlightLinks.has(l) ? 4 : 2)
+        .linkDirectionalParticles((l) => highlightLinks.has(l) ? 4 : 2)
         .linkDirectionalParticleWidth((l) => (highlightLinks.has(l) ? 2.6 : 1.7))
         .linkDirectionalParticleSpeed(0.006)
         .linkDirectionalParticleColor(() => "#7FC8FF")
@@ -239,24 +207,19 @@ function initGraph() {
 function paintNode(n, ctx, scale) {
     if (n.x === undefined || n.y === undefined)
         return;
-    const dim = !passesFilter(n);
     const sel = n.id === current;
     const hot = highlightNodes.has(n);
     const r = n.r;
-    const base = dim ? 0.12 : 1;
-    // Glow halo (skipped when dimmed so filtered-out nodes recede).
-    if (!dim) {
-        const gr = r * (sel ? 3.4 : hot ? 2.8 : 2.2);
-        const glow = ctx.createRadialGradient(n.x, n.y, r * 0.5, n.x, n.y, gr);
-        glow.addColorStop(0, hexA(n.color, sel ? 0.5 : hot ? 0.38 : 0.22));
-        glow.addColorStop(1, hexA(n.color, 0));
-        ctx.fillStyle = glow;
-        ctx.beginPath();
-        ctx.arc(n.x, n.y, gr, 0, 2 * Math.PI);
-        ctx.fill();
-    }
+    const gr = r * (sel ? 3.4 : hot ? 2.8 : 2.2);
+    const glow = ctx.createRadialGradient(n.x, n.y, r * 0.5, n.x, n.y, gr);
+    glow.addColorStop(0, hexA(n.color, sel ? 0.5 : hot ? 0.38 : 0.22));
+    glow.addColorStop(1, hexA(n.color, 0));
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(n.x, n.y, gr, 0, 2 * Math.PI);
+    ctx.fill();
     // Solid core.
-    ctx.globalAlpha = base;
+    ctx.globalAlpha = 1;
     ctx.beginPath();
     ctx.arc(n.x, n.y, r, 0, 2 * Math.PI);
     ctx.fillStyle = sel ? "#FFFFFF" : n.color;
@@ -278,7 +241,7 @@ function paintNode(n, ctx, scale) {
         ctx.textAlign = "center";
         ctx.textBaseline = "top";
         const y = n.y + r + 2.5 / scale;
-        ctx.globalAlpha = dim ? 0.25 : 1;
+        ctx.globalAlpha = 1;
         ctx.lineWidth = 3.5 / scale;
         ctx.strokeStyle = hexA(graphBg(), 0.9);
         ctx.strokeText(n.title, n.x, y);
@@ -286,14 +249,6 @@ function paintNode(n, ctx, scale) {
         ctx.fillText(n.title, n.x, y);
     }
     ctx.globalAlpha = 1;
-}
-/**
- * Whether a link should recede because the active filter excludes an endpoint.
- */
-function isLinkDimmed(l) {
-    if (!filterQ && !filterType)
-        return false;
-    return !passesFilter(l.source) || !passesFilter(l.target);
 }
 /**
  * Fill the highlight sets with a node and its immediate neighbourhood.
