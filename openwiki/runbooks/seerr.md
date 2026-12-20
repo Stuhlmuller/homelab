@@ -22,6 +22,41 @@ Configure Radarr at `http://radarr.media.svc.cluster.local:7878` and Sonarr at
 `http://sonarr.media.svc.cluster.local:8989`. Enter each application's API key
 in Seerr over private HTTPS and keep credentials out of Git.
 
+## Private network policy and rollout
+
+Traefik calls Seerr, Radarr and Sonarr over HBONE on TCP 15008. Seerr uses
+the same transport to both Arr services. Istio checks the service accounts
+and application ports. Radarr and Sonarr require strict mTLS. Their other
+callers are Prowlarr and Uptime Kuma. They can call Prowlarr and the media
+database over HBONE, Deluge outside the mesh on TCP 8112, CoreDNS, and the
+metadata and artwork hosts in each app's Cilium policy over HTTPS.
+Keep private indexer credentials and URLs out of Git.
+
+Seerr allows a second ingress path for the dedicated Envoy pilot. Only
+TCP 5055 permits plaintext. Cilium checks the proxy namespace, Gateway
+owner labels and generated service account on this path. Envoy accepts
+TCP 10443 from the matching Tailscale service proxy and can reach CoreDNS,
+the controller's mTLS xDS listener and Seerr. Keep the Gateway and DNS
+switch separate. Confirm the generated identity before changing DNS.
+
+1. Save the Argo settings and confirm a successful Seerr backup. Hold
+   automatic sync and retries for the affected Applications before merging.
+   Keep the Envoy Application manual. Verify the reviewed revisions, exact
+   resource differences and absence of pending operations before each sync.
+2. Sync the CoreDNS client grant. In the Envoy Application, sync certgen
+   policy before running any chart hooks, then the proxy policies, then the
+   controller policy. Verify the controller, API access and GatewayClass.
+3. Sync Traefik egress, then Seerr policies and its single Recreate replica.
+   The private URL can briefly fail between the transport changes. Verify
+   the same config claim, one ready writer and the public settings endpoint.
+4. Apply Radarr and Sonarr policies separately. For each, verify the private
+   HTTPS `/ping`, service DNS, Seerr access, mTLS identity and an unrelated
+   client denial. Inspect the realized Cilium policies before restoring
+   the saved Argo settings.
+5. On failure stop the sequence. Use a protected revert and reconcile only
+   the affected resources in reverse order. Verify each original route and
+   writer before continuing. Keep both Seerr claims and backup archives.
+
 ## Verification
 
 After Terragrunt registers the Application, verify the currently reconciled

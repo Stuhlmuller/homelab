@@ -11,6 +11,8 @@ controllers:
         all capabilities.
     strategy: Recreate
     pod:
+      labels:
+        istio.io/dataplane-mode: ambient
       automountServiceAccountToken: false
       imagePullSecrets:
         - name: harbor-proxy-dockerhub-pull

@@ -70,19 +70,24 @@ spec:
             k8s:app.kubernetes.io/name: prowlarr
             io.cilium.k8s.policy.serviceaccount: prowlarr
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: media
+            k8s:app.kubernetes.io/name: radarr
+            io.cilium.k8s.policy.serviceaccount: radarr
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: media
+            k8s:app.kubernetes.io/name: seerr
+            io.cilium.k8s.policy.serviceaccount: seerr
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: media
+            k8s:app.kubernetes.io/name: sonarr
+            io.cilium.k8s.policy.serviceaccount: sonarr
+        - matchLabels:
             k8s:io.kubernetes.pod.namespace: monitoring
             k8s:app.kubernetes.io/name: uptime-kuma
             io.cilium.k8s.policy.serviceaccount: uptime-kuma
       toPorts:
         - ports: [{port: "15008", protocol: TCP}]
     # Direct upstreams use the translated Pod port after Service routing.
-    - toEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: media
-            k8s:app.kubernetes.io/name: seerr
-            io.cilium.k8s.policy.serviceaccount: seerr
-      toPorts:
-        - ports: [{port: "5055", protocol: TCP}]
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: istio-system

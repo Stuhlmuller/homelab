@@ -6,24 +6,7 @@ spec:
   podSelector:
     matchLabels:
       app.kubernetes.io/name: seerr
-  policyTypes: [Ingress]
-  ingress:
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: traefik
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: traefik
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: envoy-gateway-system
-          podSelector:
-            matchLabels:
-              gateway.envoyproxy.io/owning-gateway-name: seerr
-              gateway.envoyproxy.io/owning-gateway-namespace: media
-      ports:
-        - {port: 5055, protocol: TCP}
+  policyTypes: [Ingress, Egress]
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -44,6 +27,24 @@ spec:
     matchLabels:
       app.kubernetes.io/name: seerr
       io.cilium.k8s.policy.serviceaccount: seerr
+  enableDefaultDeny: {ingress: true, egress: true}
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: traefik
+            k8s:app.kubernetes.io/name: traefik
+            io.cilium.k8s.policy.serviceaccount: traefik
+      toPorts:
+        - ports: [{port: "15008", protocol: TCP}]
+    # Only the dedicated, non-mesh proxy can use the application port directly.
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+            k8s:gateway.envoyproxy.io/owning-gateway-name: seerr
+            k8s:gateway.envoyproxy.io/owning-gateway-namespace: media
+            io.cilium.k8s.policy.serviceaccount: envoy-media-seerr-c67500b0
+      toPorts:
+        - ports: [{port: "5055", protocol: TCP}]
   egress:
     - toEndpoints:
         - matchLabels:
@@ -77,14 +78,47 @@ spec:
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: media
-            app.kubernetes.io/name: radarr
+            k8s:app.kubernetes.io/name: radarr
             io.cilium.k8s.policy.serviceaccount: radarr
-      toPorts:
-        - ports: [{port: "7878", protocol: TCP}]
-    - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: media
-            app.kubernetes.io/name: sonarr
+            k8s:app.kubernetes.io/name: sonarr
             io.cilium.k8s.policy.serviceaccount: sonarr
       toPorts:
-        - ports: [{port: "8989", protocol: TCP}]
+        - ports: [{port: "15008", protocol: TCP}]
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: seerr-mtls
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: seerr
+      app.kubernetes.io/controller: seerr
+  mtls:
+    mode: STRICT
+  portLevelMtls:
+    "5055":
+      mode: PERMISSIVE
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: seerr-clients
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: seerr
+      app.kubernetes.io/controller: seerr
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: [cluster.local/ns/traefik/sa/traefik]
+        # Cilium confines plaintext to the dedicated Envoy proxy identity.
+        - source:
+            notPrincipals: ["*"]
+      to:
+        - operation:
+            ports: ["5055"]
