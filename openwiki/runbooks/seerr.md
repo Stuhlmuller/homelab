@@ -34,7 +34,11 @@ Keep private indexer credentials and URLs out of Git.
 
 Seerr allows a second ingress path for the dedicated Envoy pilot. Only
 TCP 5055 permits plaintext. Cilium checks the proxy namespace, Gateway
-owner labels and generated service account on this path. Envoy accepts
+owner labels and generated service account on this path. Kubelet HTTP
+probes use Istio's rewritten source `169.254.7.127/32` on TCP 5055.
+When loopback returns 200 but startup times out, check the destination
+endpoint for drops from that address. Verify all three probe paths and a
+ready Service endpoint before resuming the rollout. Envoy accepts
 TCP 10443 from the matching Tailscale service proxy and can reach CoreDNS,
 the controller's mTLS xDS listener and Seerr. Keep the Gateway and DNS
 switch separate. Confirm the generated identity before changing DNS.
