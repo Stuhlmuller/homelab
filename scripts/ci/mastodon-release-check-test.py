@@ -33,6 +33,8 @@ RESTORE = {"metadata": {"labels": {"app.kubernetes.io/name": "mastodon-restore-v
 
 
 class ReleaseCheckTest(unittest.TestCase):
+    workflow_text = (Path(__file__).parents[2] / ".github/workflows/terragrunt-plan.yml").read_text()
+
     def test_gitops_initial_and_scheduled_restore_templates_supply_release_evidence(self):
         root = Path(__file__).parents[2]
         rendered = subprocess.check_output(["kubectl", "kustomize", str(root / "clusters/homelab/apps/mastodon")],
@@ -48,8 +50,7 @@ class ReleaseCheckTest(unittest.TestCase):
         scheduled = resources["mastodon-restore-verification"]
         self.assertFalse(scheduled["spec"]["suspend"])
         for template in (scheduled["spec"]["jobTemplate"], resources["mastodon-restore-verification-v4"]):
-            evidence = copy.deepcopy(template)
-            evidence["status"] = RESTORE["status"]
+            evidence = {**template, "status": RESTORE["status"]}
             self.assertEqual(release.failures(APP, CRON, [BACKUP, evidence], NOW), [])
 
     def test_failed_read_stops_without_disclosing_private_diagnostics(self):
@@ -132,23 +133,26 @@ class ReleaseCheckTest(unittest.TestCase):
                           for name in release.CLIENTS],
         }}
 
-        def reconcile(candidate, configuration, observed, paths):
+        base_json = json.dumps(base)
+        head_json = json.dumps(head)
+
+        def reconcile(candidate_json, configuration, observed, paths):
             with (patch.object(release.subprocess, "check_output", side_effect=[
-                "base", json.dumps(base), "head", json.dumps(candidate),
+                "base", base_json, "head", candidate_json,
             ]), patch.object(release, "read_json", return_value={"items": observed})):
                 return release.replica_reconciliation(paths, "origin/main", configuration)
 
         scope = [release.WORKLOADS]
-        self.assertTrue(reconcile(head, app, live, scope))
-        self.assertFalse(reconcile(head, app, live, [*scope, "IaC/root.hcl"]))
-        self.assertFalse(reconcile(head, {**app, "operation": {"sync": {}}}, live, scope))
-        self.assertFalse(reconcile(head, app, live[:-1], scope))
+        self.assertTrue(reconcile(head_json, app, live, scope))
+        self.assertFalse(reconcile(head_json, app, live, [*scope, "IaC/root.hcl"]))
+        self.assertFalse(reconcile(head_json, {**app, "operation": {"sync": {}}}, live, scope))
+        self.assertFalse(reconcile(head_json, app, live[:-1], scope))
         changed = copy.deepcopy(head)
         changed[0]["spec"]["template"]["spec"]["containers"][0]["image"] = "other"
-        self.assertFalse(reconcile(changed, app, live, scope))
+        self.assertFalse(reconcile(json.dumps(changed), app, live, scope))
         running = copy.deepcopy(live)
         running[0]["status"]["replicas"] = 1
-        self.assertFalse(reconcile(head, app, running, scope))
+        self.assertFalse(reconcile(head_json, app, running, scope))
         self.assertEqual(release.failures(app, CRON, [BACKUP, RESTORE], NOW, paused_reconciliation=True), [])
         self.assertEqual(release.failures(app, CRON, [BACKUP], NOW, paused_reconciliation=True),
                          ["no fresh successful isolated database restore follows the latest backup"])
@@ -170,21 +174,18 @@ class ReleaseCheckTest(unittest.TestCase):
                 helper["snapshot"]()
 
     def test_old_restore_does_not_accept_fresh_backup(self):
-        restore = copy.deepcopy(RESTORE)
-        restore["status"]["startTime"] = "2026-10-25T17:18:08Z"
-        restore["status"]["completionTime"] = "2026-10-25T17:18:15Z"
+        restore = {**RESTORE, "status": {**RESTORE["status"], "startTime": "2026-10-25T17:18:08Z",
+                                        "completionTime": "2026-10-25T17:18:15Z"}}
         self.assertEqual(len(release.failures(APP, CRON, [BACKUP, restore], NOW)), 1)
 
     def test_latest_failed_backup_cannot_fall_back_to_an_older_success(self):
-        failed = copy.deepcopy(BACKUP)
-        failed["metadata"]["creationTimestamp"] = "2026-11-01T12:00:00Z"
-        failed["status"] = {"conditions": [{"type": "Failed", "status": "True"}]}
+        failed = {**BACKUP, "metadata": {**BACKUP["metadata"], "creationTimestamp": "2026-11-01T12:00:00Z"},
+                  "status": {"conditions": [{"type": "Failed", "status": "True"}]}}
         self.assertEqual(len(release.failures(APP, CRON, [BACKUP, RESTORE, failed], NOW)), 2)
 
     def test_stale_future_naive_and_missing_completion_fail(self):
         for completion in ("2026-10-30T11:00:00Z", "2026-11-02T11:00:00Z", "2026-11-01T11:00:00", None):
-            backup = copy.deepcopy(BACKUP)
-            backup["status"]["completionTime"] = completion
+            backup = {**BACKUP, "status": {**BACKUP["status"], "completionTime": completion}}
             self.assertIsNone(release.completed_at(backup, NOW))
 
     def test_foreign_cronjob_and_unhealthy_application_fail(self):
