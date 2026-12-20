@@ -1,0 +1,115 @@
+# Check the parent Job as well as the Pod. A Job submitter can choose the Pod's
+# service account and labels even when the Job controller creates the Pod.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: renovate-cache-jobs
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: automation
+    resourceRules:
+      - apiGroups: [batch]
+        apiVersions: [v1]
+        operations: [CREATE]
+        resources: [jobs]
+  matchConditions:
+    - name: uses-portable-cache
+      expression: >-
+        has(object.spec.template.spec.volumes) &&
+        object.spec.template.spec.volumes.exists(v, has(v.persistentVolumeClaim) &&
+          v.persistentVolumeClaim.claimName == 'renovate-cache-nfs41')
+  validations:
+    - expression: >-
+        request.userInfo.username == 'system:serviceaccount:kube-system:cronjob-controller' &&
+        object.metadata.name.matches('^renovate-[0-9]+$') &&
+        has(object.metadata.ownerReferences) &&
+        object.metadata.ownerReferences.exists(o, has(o.controller) && o.controller &&
+          o.apiVersion == 'batch/v1' && o.kind == 'CronJob' && o.name == 'renovate')
+      message: Only the Renovate CronJob may schedule use of the portable cache.
+    - expression: >-
+        object.spec.parallelism == 1 && object.spec.completions == 1 &&
+        object.spec.template.spec.serviceAccountName == 'renovate'
+      message: The portable cache requires one Renovate runner.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: renovate-cache-jobs
+spec:
+  policyName: renovate-cache-jobs
+  validationActions: [Deny, Audit]
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: renovate-cache-pods
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: automation
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE]
+        resources: [pods]
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [UPDATE]
+        resources: [pods/ephemeralcontainers]
+  matchConditions:
+    - name: uses-portable-cache
+      expression: >-
+        has(object.spec.volumes) &&
+        object.spec.volumes.exists(v, has(v.persistentVolumeClaim) &&
+          v.persistentVolumeClaim.claimName == 'renovate-cache-nfs41')
+  variables:
+    - name: runner
+      expression: object.spec.containers[0]
+  validations:
+    - expression: >-
+        request.operation == 'CREATE' &&
+        request.userInfo.username == 'system:serviceaccount:kube-system:job-controller' &&
+        has(object.metadata.ownerReferences) &&
+        object.metadata.ownerReferences.exists(o, has(o.controller) && o.controller &&
+          o.apiVersion == 'batch/v1' && o.kind == 'Job' && o.name.matches('^renovate-[0-9]+$') &&
+          object.metadata.labels['batch.kubernetes.io/job-name'] == o.name &&
+          object.metadata.labels['batch.kubernetes.io/controller-uid'] == o.uid)
+      message: Only Pods from scheduled Renovate Jobs may use the portable cache.
+    - expression: >-
+        object.spec.serviceAccountName == 'renovate' &&
+        object.metadata.labels['app.kubernetes.io/name'] == 'renovate' &&
+        object.metadata.labels['app.kubernetes.io/component'] == 'primary' &&
+        object.metadata.labels['app.kubernetes.io/part-of'] == 'homelab-automation' &&
+        has(object.spec.automountServiceAccountToken) && !object.spec.automountServiceAccountToken &&
+        object.spec.securityContext.runAsUser == 12021 &&
+        size(object.spec.containers) == 1 && variables.runner.name == 'renovate' &&
+        (!has(variables.runner.securityContext) || !has(variables.runner.securityContext.runAsUser) ||
+          variables.runner.securityContext.runAsUser == 12021) &&
+        (!has(object.spec.initContainers) || size(object.spec.initContainers) == 0) &&
+        (!has(object.spec.ephemeralContainers) || size(object.spec.ephemeralContainers) == 0)
+      message: Only the tokenless primary Renovate container may access the portable cache.
+    - expression: >-
+        object.spec.volumes.all(v, !has(v.persistentVolumeClaim) ||
+          v.persistentVolumeClaim.claimName != 'renovate-cache-nfs41' || v.name == 'cache') &&
+        has(variables.runner.volumeMounts) &&
+        variables.runner.volumeMounts.filter(m, m.name == 'cache').size() == 1 &&
+        variables.runner.volumeMounts.exists(m, m.name == 'cache' && m.mountPath == '/cache/renovate' &&
+          !has(m.subPath) && !has(m.subPathExpr))
+      message: Mount the entire portable cache once at /cache/renovate.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: renovate-cache-pods
+spec:
+  policyName: renovate-cache-pods
+  validationActions: [Deny, Audit]
