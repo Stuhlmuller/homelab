@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 NODES = {"10.1.0.199": "acer", "10.1.0.200": "zimaboard-0",
          "10.1.0.201": "zimaboard-1", "10.1.0.202": "zimaboard-2"}
 REPOSITORY = "Stuhlmuller/homelab"
+FULL_PUBLICATION_JOB = "Verify All Publication Batches Completed (full)"
 TALOSCTL = "talosctl"
 REGISTRY_HOST = "harbor.stinkyboi.com"
 REGISTRY_USERNAME = "robot$mirror+pull"
@@ -441,7 +442,34 @@ def verify_catalog(expected, registry_auth_file):
                       "verified_images": len(targets)}, sort_keys=True))
 
 
-def verify_copies(expected, registry_auth=None):
+def full_publication_attempt(item):
+    """Require exact-attempt evidence that a push verified the full catalog."""
+    run_id, attempt = item.get("id"), item.get("run_attempt")
+    if type(run_id) is not int or run_id < 1 or type(attempt) is not int or attempt < 1:
+        return False
+    try:
+        pages = json.loads(run(
+            "gh", "api", "--paginate", "--slurp",
+            f"repos/{REPOSITORY}/actions/runs/{run_id}/attempts/{attempt}/jobs",
+        ))
+    except (subprocess.CalledProcessError, json.JSONDecodeError, TypeError, ValueError):
+        return False
+    if not isinstance(pages, list) or not pages:
+        return False
+    jobs = []
+    for page in pages:
+        if not isinstance(page, dict) or not isinstance(page.get("jobs"), list):
+            return False
+        if any(not isinstance(job, dict) for job in page["jobs"]):
+            return False
+        jobs.extend(page["jobs"])
+    matching = [job for job in jobs if job.get("name") == FULL_PUBLICATION_JOB]
+    return (len(matching) == 1 and matching[0].get("status") == "completed"
+            and matching[0].get("conclusion") == "success" and matching[0].get("run_id") == run_id
+            and matching[0].get("head_sha") == item.get("head_sha"))
+
+
+def verify_copies(expected, registry_auth=None, registry_auth_file=None):
     pages = json.loads(run("gh", "api", "--paginate", "--slurp",
                            f"repos/{REPOSITORY}/actions/workflows/harbor-mirror.yml/runs"
                            "?branch=main&status=success&per_page=100"))
@@ -453,7 +481,14 @@ def verify_copies(expected, registry_auth=None):
                 not re.fullmatch(r"[0-9a-f]{40}", item["head_sha"])):
             continue
         revision = item["head_sha"]
-        if item.get("display_title") != f"Mirror all @ {revision}":
+        event, title = item.get("event"), item.get("display_title")
+        if event == "schedule":
+            if title != f"Mirror all @ {revision}":
+                continue
+        elif event == "push":
+            if title != f"Mirror push @ {revision}" or not full_publication_attempt(item):
+                continue
+        else:
             continue
         try:
             run("git", "merge-base", "--is-ancestor", revision, expected)
@@ -461,6 +496,7 @@ def verify_copies(expected, registry_auth=None):
                             run("git", "show", f"{expected}:{path}", binary=True) for path in (
                                 "scripts/config/harbor-images.json", ".github/workflows/harbor-mirror.yml",
                                 "scripts/ci/harbor-publish.sh", "scripts/ci/harbor-publication-source.sh",
+                                "scripts/ci/harbor-mirror-scope.py",
                                 "scripts/ci/harbor-mirror-batches.jq",
                                 "scripts/ci/install-kubeconfig.sh", ".github/actions/setup-ci/action.yml",
                                 ".github/actions/setup-ci/install.sh", ".github/actions/setup-ci/mise.toml", ".github/actions/setup-ci/mise.lock"))
@@ -470,6 +506,10 @@ def verify_copies(expected, registry_auth=None):
             break
     if not published:
         raise RuntimeError("No successful full-catalog Harbor mirror workflow for this publication bundle")
+    if registry_auth_file is not None:
+        if registry_auth is not None:
+            raise RuntimeError("Registry credential inputs are ambiguous")
+        registry_auth = read_registry_auth(registry_auth_file)
     images = json.loads((ROOT / MIRROR_CATALOG).read_text())["images"]
     if not images:
         raise RuntimeError("Mirror inventory is empty")
@@ -514,6 +554,7 @@ def verify_copies(expected, registry_auth=None):
                                destination + "/manifests/" + urllib.parse.quote(reference, safe=""), binary=True)
                 if "sha256:" + hashlib.sha256(manifest).hexdigest() != digest:
                     raise RuntimeError("Harbor destination manifest digest differs")
+    return registry_auth
 
 
 def documents(path):
@@ -868,7 +909,7 @@ def reconcile(node, execute, expected, rollback, talosconfig=None, registry_host
         raise RuntimeError("Registry credentials cannot be combined with registry-host-only mode")
     if registry_auth_file is not None and rollback:
         raise RuntimeError("Rollback removes the owned registry credential without a credential file")
-    registry_auth = read_registry_auth(registry_auth_file) if registry_auth_file is not None else None
+    registry_auth = read_registry_auth(registry_auth_file) if registry_auth_file is not None and not execute else None
     talosconfig = Path(talosconfig or ROOT / ".talos/talosconfig").expanduser().resolve()
     if not talosconfig.is_file():
         raise RuntimeError("The selected Talos client configuration is unavailable")
@@ -952,10 +993,13 @@ def reconcile(node, execute, expected, rollback, talosconfig=None, registry_host
         if execute and not rollback and not registry_host_only:
             require_independent_bootstrap(wanted, configs[0])
             require_private_registry_host(configs[0]["machine"].get("network", {}).get("extraHostEntries", []))
-            verified_registry_auth = registry_auth or owned_registry_auth(registries)
-            if verified_registry_auth is None:
-                raise RuntimeError("Executing Harbor mirror rollout requires the mirror reader credential")
-            verify_copies(expected, verified_registry_auth)
+            if registry_auth_file is not None:
+                registry_auth = verify_copies(expected, registry_auth_file=registry_auth_file)
+            else:
+                registry_auth = owned_registry_auth(registries)
+                if registry_auth is None:
+                    raise RuntimeError("Executing Harbor mirror rollout requires the mirror reader credential")
+                verify_copies(expected, registry_auth)
         registry_config = (_UNCHANGED if registry_host_only else
                            registry_auth_config(registries, registry_auth, rollback))
         operations = [] if section in configs[0]["machine"] else [

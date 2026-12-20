@@ -1077,6 +1077,7 @@ class RolloutTest(unittest.TestCase):
                          "digest", "scope", "multidoc", "race", "reboot", "readback", "rollback-reboot", "custom-config", "missing-config", "pull-failure", "token-injection",
                          "prior-success", "later-page-success", "bundle-changed", "batch-planner-changed", "non-ancestor", "missing-history", "missing-blob",
                          "wrong-branch", "wrong-event", "wrong-status", "wrong-conclusion", "short-sha",
+                         "partial-job", "failed-job", "ambiguous-job", "malformed-attempt", "missing-job", "legacy-push",
                          "fleet-only", "bazarr-only", "traefik-only", "untitled", "wrong-title-sha",
                          "fresh-boot", "pending-config", "try-without-persistent", "config-read-error",
                          "duplicate-config", "missing-active", "missing-reader-auth", "existing-reader-auth",
@@ -1152,16 +1153,32 @@ class RolloutTest(unittest.TestCase):
                         return path.encode()
                     if command[0] == "gh":
                         self.assertEqual(command[:4], ("gh", "api", "--paginate", "--slurp"))
+                        if "/attempts/" in command[-1]:
+                            self.assertEqual(command[-1], f"repos/Stuhlmuller/homelab/actions/runs/{101 if scenario in ('prior-success', 'later-page-success', 'bundle-changed', 'batch-planner-changed', 'non-ancestor', 'missing-history', 'missing-blob') else 101}/attempts/1/jobs")
+                            if scenario == "malformed-attempt":
+                                return "not json"
+                            job = {"name": rollout.FULL_PUBLICATION_JOB, "status": "completed",
+                                   "conclusion": "failure" if scenario == "failed-job" else "success",
+                                   "run_id": 101, "head_sha": PRIOR_SHA if scenario in (
+                                       "prior-success", "later-page-success", "bundle-changed", "batch-planner-changed",
+                                       "non-ancestor", "missing-history", "missing-blob") else SHA}
+                            if scenario == "partial-job":
+                                job["name"] = "Verify Changed Publication Batches Completed"
+                            if scenario == "missing-job":
+                                return json.dumps([{"jobs": []}])
+                            jobs = [job, copy.deepcopy(job)] if scenario == "ambiguous-job" else [job]
+                            return json.dumps([{"jobs": jobs}])
                         self.assertEqual(command[-1], "repos/Stuhlmuller/homelab/actions/workflows/harbor-mirror.yml/runs"
                                          "?branch=main&status=success&per_page=100")
-                        item = {"head_sha": PRIOR_SHA if scenario in ("prior-success", "later-page-success", "bundle-changed", "batch-planner-changed", "non-ancestor", "missing-history", "missing-blob") else SHA,
+                        item = {"id": 101, "run_attempt": 1,
+                                "head_sha": PRIOR_SHA if scenario in ("prior-success", "later-page-success", "bundle-changed", "batch-planner-changed", "non-ancestor", "missing-history", "missing-blob") else SHA,
                                 "head_branch": "feature" if scenario == "wrong-branch" else "main",
                                 "event": "workflow_dispatch" if scenario == "wrong-event" else "push",
                                 "status": "in_progress" if scenario == "wrong-status" else "completed",
                                 "conclusion": "failure" if scenario == "wrong-conclusion" else "success"}
                         if scenario == "short-sha":
                             item["head_sha"] = SHA[:7]
-                        item["display_title"] = f"Mirror all @ {item['head_sha']}"
+                        item["display_title"] = f"Mirror all @ {item['head_sha']}" if scenario == "legacy-push" else f"Mirror push @ {item['head_sha']}"
                         if scenario in ("fleet-only", "bazarr-only", "traefik-only"):
                             item["display_title"] = f"Mirror {scenario.removesuffix('-only')} @ {item['head_sha']}"
                         elif scenario == "untitled":
@@ -1294,15 +1311,18 @@ class RolloutTest(unittest.TestCase):
                 if scenario in ("prior-success", "later-page-success"):
                     self.assertEqual({call[2].split(":", 1)[1] for call in calls if call[:2] == ("git", "show")},
                                      {"scripts/config/harbor-images.json", ".github/workflows/harbor-mirror.yml",
-                                      "scripts/ci/harbor-publish.sh", "scripts/ci/harbor-publication-source.sh",
+                                "scripts/ci/harbor-publish.sh", "scripts/ci/harbor-publication-source.sh",
+                                "scripts/ci/harbor-mirror-scope.py",
                                       "scripts/ci/harbor-mirror-batches.jq",
                                       "scripts/ci/install-kubeconfig.sh", ".github/actions/setup-ci/action.yml",
                                       ".github/actions/setup-ci/install.sh", ".github/actions/setup-ci/mise.toml", ".github/actions/setup-ci/mise.lock"})
                 if scenario in ("bundle-changed", "batch-planner-changed", "non-ancestor", "missing-history", "missing-blob", "wrong-branch",
                                 "wrong-event", "wrong-status", "wrong-conclusion", "short-sha",
-                                "fleet-only", "bazarr-only", "traefik-only", "untitled", "wrong-title-sha"):
+                                "fleet-only", "bazarr-only", "traefik-only", "untitled", "wrong-title-sha",
+                                "partial-job", "failed-job", "ambiguous-job", "malformed-attempt", "missing-job",
+                                "legacy-push"):
                     self.assertFalse(any(call[0] == "curl" for call in calls))
-                if scenario in ("fleet-only", "bazarr-only", "traefik-only", "untitled", "wrong-title-sha"):
+                if scenario in ("fleet-only", "bazarr-only", "traefik-only", "untitled", "wrong-title-sha", "legacy-push"):
                     self.assertFalse(any(call[:2] == ("git", "merge-base") for call in calls))
                 if scenario == "missing-config":
                     self.assertEqual(calls, [])

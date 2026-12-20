@@ -13,6 +13,7 @@ case "${1:-}" in
     exec python3 -I scripts/ci/n8n-paired-residual-cleanup-test.py
     ;;
   --harbor)
+    python3 -I scripts/ci/harbor-mirror-scope-test.py
     exec python3 -I scripts/ci/harbor-publish-test.py
     ;;
   --remaining) ;;
@@ -1337,7 +1338,7 @@ done <<'EOF'
 .github/workflows/codeql.yml 5f8f1d38c38311c32c39b6cc54ee90b792680d9db0c846d46470177e487dd254
 .github/workflows/harbor-core-images.yml 7a233ce7fc176820d2b8ee9fee117f2a93e00fb15a25b8d4691a4c4b22318843
 .github/workflows/harbor-helm-charts.yml 4a367631bcffa16555fe817e79b5fb6029ea47f9ef424e29736f385c0ea8d97e
-.github/workflows/harbor-mirror.yml accb16bee5b26c2499589e14360988cc0891a62b4f63c0d27217f129c3d41d80
+.github/workflows/harbor-mirror.yml 47c1025ab71fd912c1e6d1184e78bd9e99e9555e74dd578e70a157a475bc41d2
 .github/workflows/harbor-native-chainguard-receipt-provenance.yml 1fd8b998454b8a2dc438c98bf521eda7deed6039e1706206f040bdf79c6ebd2d
 .github/workflows/harbor-native-chainguard-receipt.yml a3ac6c654ba59eba010eaf1412b464ce9504332d93938f4785895e92a80b3f25
 .github/workflows/langfuse-postgres-checkpoint.yml 362f69dd6c5d5ed3df644759eb3c9fd58e147789f92a89a62bc6c16fac44f704
@@ -1383,7 +1384,7 @@ yq -o=json '.' .github/workflows/harbor-mirror.yml |
     (.on.push.paths | contains(["scripts/config/harbor-*.json", "scripts/ci/harbor-*",
       ".github/workflows/harbor-mirror.yml"])) and
     .on.schedule == [{"cron":"23 7 * * 0"}] and
-    .["run-name"] == "Mirror all @ ${{ github.sha }}" and
+    .["run-name"] == "Mirror ${{ github.event_name == \u0027schedule\u0027 && \u0027all\u0027 || \u0027push\u0027 }} @ ${{ github.sha }}" and
     .concurrency == {"group":"harbor-mirror-production", "cancel-in-progress":false} and
     .jobs["static-policy"].permissions == {"contents":"read"} and
     .jobs["static-policy"].steps[0].name == "Verify Protected Main Trigger" and
@@ -1391,11 +1392,11 @@ yq -o=json '.' .github/workflows/harbor-mirror.yml |
       contains("GITHUB_REPOSITORY") and contains("refs/heads/main") and
       contains("GITHUB_SHA") and contains("GITHUB_EVENT_NAME")) and
     .jobs.mirror.needs == ["static-policy"] and
-    .jobs.mirror.strategy["max-parallel"] == 1 and
+    .jobs.mirror.strategy["max-parallel"] == 4 and
     .jobs.mirror.environment.name == "homelab-production" and
     .jobs.mirror.permissions == {"contents":"read","id-token":"write"} and
     any(.jobs.mirror.steps[]; .name == "Verify Publication Source Before Credentials" and
-      .run == "bash scripts/ci/harbor-publication-source.sh all")
+      .run == "bash scripts/ci/harbor-publication-source.sh verify")
   ' >/dev/null
 yq -o=json '.' .github/workflows/harbor-core-images.yml |
   jq -e '

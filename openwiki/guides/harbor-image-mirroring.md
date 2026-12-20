@@ -269,11 +269,31 @@ through an approved Harbor project and verify its source and destination
 digests before retrying. Leave the consumer unchanged if no approved
 project supports the source.
 
-The read-only planning job checks the publication source after checkout
-and again after validation. A superseded run fails before scheduling the
-serial batches. Each batch still checks the source before joining the tailnet
-and before requesting AWS credentials. Check the newest protected run for
-a complete receipt. A failed plan or a skipped batch cannot qualify a rollout.
+The weekly Sunday 07:23 UTC run reads the entire catalog. On a push,
+the [selector](../../scripts/ci/harbor-mirror-scope.py) compares the
+event commit with its direct parent. If the catalog is the only verification
+input that changed, new or replaced entries including tag aliases get full
+authenticated pulls. Unrelated application edits do not expand that set.
+A missing base, unexpected history, ambiguous removal or reorder, empty
+difference, verifier change or trust change selects the full catalog.
+An invalid current catalog fails verification.
+
+The [source check](../../scripts/ci/harbor-publication-source.sh) checks
+the protected event before setup, before planning and before credentials.
+Each batch checks again before accepting its results. A newer deployment
+does not cancel read-only verification. Changes to the mirror workflow,
+toolchain, security policies, credential dependencies, verifier or catalog
+invalidate an earlier run even if reverted. Publication and signing keep
+their existing checks. Never use the read-only exception to authorize writes.
+
+The planner records the scope, image count and batch count. Up to four
+batches run together with at most seven images per batch. Compare completion
+times, successful blob bytes per minute and the registry and node memory
+headroom with the previous serial run. Check pressure, restarts, throttling,
+timeouts and HTTP 5xx while watching ordinary pulls. If load threatens
+service health, stop the run and reduce `max-parallel` through protected
+review. Repeat the full check after changing the workflow. Do not count an
+interrupted, skipped or failed matrix as verification.
 
 Authenticated OCI-index pulls retry classified transport and Harbor HTTP 5xx
 read failures up to five times, with 2/4/8/16-second delays. Other authenticated
@@ -311,10 +331,8 @@ retain registry blobs together with Harbor database/encryption-key backups.
    Secrets to reconcile it and Harbor's PostSync bootstrap to finish
    Synced/Healthy before publication. The parameter alone does not create a
    Harbor robot, enable authenticated receipts, or change Talos.
-2. Review the catalog and verifier together. Pushes to protected `main`
-   that change publication inputs and a weekly schedule trigger the same
-   full-catalog check. Wait for a successful `Mirror all @ <SHA>` run.
-   Inspect the workflow and revision with:
+2. Review the catalog and verifier together. Inspect the protected workflow,
+   revision and reported scope before relying on a receipt.
 
    ```sh
    gh run list --workflow harbor-mirror.yml --branch main \
@@ -327,7 +345,7 @@ retain registry blobs together with Harbor database/encryption-key backups.
    ancestor with unchanged publication inputs. Pull requests, wrong branches,
    stale inputs and malformed revisions fail closed.
 
-   Require all serial batches to finish in the protected production
+   Require every planned batch to finish in the protected production
    environment. A prior component receipt cannot establish full coverage.
    Keep dependent changes on hold until all catalog entries pass. The
    operator's separate Talos readback and offline recovery checks still apply.
@@ -421,9 +439,11 @@ retain registry blobs together with Harbor database/encryption-key backups.
    bundle is byte-identical to current reviewed `main`. The
    [publication source check](../../scripts/ci/harbor-publication-source.sh) lists
    the bound workflow, CI toolchain, image catalog, and validation inputs.
-   The Talos helper accepts only the exact
-   `Mirror all @ <run head SHA>` title for successful push or scheduled runs.
-   The publisher always plans all catalog batches.
+   The Talos helper accepts a successful weekly `Mirror all @ <run head SHA>`
+   or a successful `Mirror push @ <run head SHA>` with a unique successful
+   `Verify All Publication Batches Completed (full)` job on that run attempt.
+   A `(changed)` receipt covers only the selected images and cannot qualify
+   a node. Unrelated protected deployments can continue during the run.
    Missing commit history or blobs cannot establish that evidence. Probe or docs
    changes alone therefore do not require another full image copy.
    A running Harbor UI or manifest request alone does not prove complete copies.

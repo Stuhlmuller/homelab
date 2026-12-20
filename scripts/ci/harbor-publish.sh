@@ -169,7 +169,13 @@ case "$1" in
 esac
 
 verify_publication_source() {
-  bash scripts/ci/harbor-publication-source.sh "$publication_scope"
+  # Only the full-catalog workflow's pull-only HTTPS path can tolerate
+  # unrelated main advances. Private publishing and other callers stay strict.
+  if [[ "$mode" == mirror && "$publication_scope" == all && "$tailnet_https" == true ]]; then
+    bash scripts/ci/harbor-publication-source.sh verify
+  else
+    bash scripts/ci/harbor-publication-source.sh "$publication_scope"
+  fi
 }
 
 verify_publication_source
@@ -410,9 +416,11 @@ trap 'exit 143' TERM
 if [[ "$mode" == mirror ]]; then
   # Materialize the work list so a failed read or empty part cannot earn a receipt.
   if [[ -n "$batch" && "$batch" != scope ]]; then
-    jq -er -L scripts/ci --argjson batch "$batch" '
+    indexes="${HARBOR_MIRROR_INDEXES:-null}"
+    jq -er -L scripts/ci --argjson batch "$batch" --argjson selected "$indexes" '
       include "harbor-mirror-batches";
-      harbor_batch_sources($batch)
+      (if $selected == null then . else harbor_selection($selected) end)
+      | harbor_batch_sources($batch)
     ' "$manifest" >"$scratch/expected-sources"
   else
     jq -er '.images[].source' "$manifest" >"$scratch/expected-sources"
