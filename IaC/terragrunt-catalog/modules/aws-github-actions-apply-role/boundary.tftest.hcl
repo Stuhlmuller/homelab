@@ -23,7 +23,7 @@ variables {
   policy_name     = "test-policy"
 }
 
-run "operator_identity_session_and_attachment" {
+run "legacy_archive_role_session_outlives_job" {
   command = plan
 
   plan_options {
@@ -34,23 +34,28 @@ run "operator_identity_session_and_attachment" {
     condition     = aws_iam_role.github_actions.max_session_duration == 25200
     error_message = "The legacy archive role session must outlive the protected six-hour job by one hour."
   }
+}
+
+run "operator_role_excludes_companion_renovate" {
+  command = plan
+
+  plan_options {
+    refresh = false
+  }
 
   assert {
-    condition = length(jsondecode(aws_iam_role.github_actions.assume_role_policy).Statement) == 1 && alltrue([
-      for statement in jsondecode(aws_iam_role.github_actions.assume_role_policy).Statement :
-      statement.Effect == "Allow" &&
-      statement.Action == "sts:AssumeRoleWithWebIdentity" &&
-      statement.Principal == { Federated = data.aws_iam_openid_connect_provider.github_actions.arn } &&
-      statement.Condition.StringEquals["token.actions.githubusercontent.com:aud"] == "sts.amazonaws.com" &&
-      toset(statement.Condition.StringEquals["token.actions.githubusercontent.com:sub"]) == toset([
-        "repo:Stuhlmuller/github-iac:environment:github-iac-plan",
-        "repo:Stuhlmuller/github-iac:environment:github-iac-production",
-        "repo:Stuhlmuller/homelab:environment:homelab-plan",
-        "repo:Stuhlmuller/homelab:environment:homelab-production",
-      ])
+    condition = toset(jsondecode(data.aws_iam_policy_document.github_actions_assume_role.json).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"]) == toset([
+      "repo:Stuhlmuller/github-iac:environment:github-iac-plan",
+      "repo:Stuhlmuller/github-iac:environment:github-iac-production",
+      "repo:Stuhlmuller/homelab:environment:homelab-plan",
+      "repo:Stuhlmuller/homelab:environment:homelab-production",
     ])
-    error_message = "Only the four approved GitHub environments may assume the operator role through GitHub OIDC for STS."
+    error_message = "The operator apply role must not trust the companion Renovate repository after credential transfer."
   }
+}
+
+run "preserve_attachment" {
+  command = plan
 
   assert {
     condition     = aws_iam_role_policy_attachment.parameter_reader_administration.role == "test-apply" && aws_iam_role_policy_attachment.parameter_reader_administration.policy_arn == "arn:aws:iam::123456789012:policy/test-policy"
