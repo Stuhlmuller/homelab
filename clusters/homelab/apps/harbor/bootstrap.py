@@ -438,6 +438,12 @@ def reconcile_proxy_caches(client):
         if (verified is None or verified["registry_id"] != identifier
                 or any(verified["metadata"].get(key) != value for key, value in PROXY_METADATA.items())):
             raise BootstrapError("Harbor proxy project verification failed")
+        if name == "proxy-dockerhub":
+            # The admission canary runs outside the proxy reader's namespace allowlist.
+            reconcile_pull_policy(client, pull_policy(
+                "python-alpine-stable", "Mirror the official stable Python Alpine runtime",
+                identifier, "library/python", "alpine", "mirror", "0 4/30 * * * *", paused=False,
+            ))
         if name == "proxy-ghcr":
             reconcile_pull_policy(client, pull_policy(
                 "n8n-stable", "Mirror the stable n8n channel for Argo CD Image Updater",
@@ -454,6 +460,7 @@ def reconcile_proxy_caches(client):
                 ("renovatebot/renovate", "latest"),
                 ("home-assistant/home-assistant", "stable"),
                 ("toeverything/affine", "stable"),
+                ("immich-app/immich-server", "release"),
             ), start=1):
                 reconcile_pull_policy(client, pull_policy(
                     repository.replace("/", "-") + "-stable",
