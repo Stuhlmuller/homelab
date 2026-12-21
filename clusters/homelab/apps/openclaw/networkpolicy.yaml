@@ -7,26 +7,68 @@ spec:
   podSelector:
     matchLabels:
       app.kubernetes.io/name: openclaw
-  policyTypes:
-    - Ingress
+  policyTypes: [Ingress, Egress]
   ingress:
     - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: traefik
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: traefik
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: istio-system
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: monitoring
+        - ipBlock: {cidr: 169.254.7.127/32}
       ports:
-        - protocol: TCP
-          port: 8080
-    # HBONE is encrypted; AuthorizationPolicy checks workload identity and ports.
-    - ports:
-        - protocol: TCP
-          port: 15008
+        - {protocol: TCP, port: 8080}
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: openclaw-strict-mtls
+  namespace: ai
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: openclaw
+  mtls:
+    mode: STRICT
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: openclaw
+  namespace: ai
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: openclaw
+      io.cilium.k8s.policy.serviceaccount: openclaw
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: traefik
+            io.cilium.k8s.policy.serviceaccount: traefik
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: istio-system
+            io.cilium.k8s.policy.serviceaccount: istio-ingressgateway
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            io.cilium.k8s.policy.serviceaccount: prometheus-kube-prometheus-alertmanager
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+            io.cilium.k8s.policy.serviceaccount: coredns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: nora
+            io.cilium.k8s.policy.serviceaccount: nora
+            app.kubernetes.io/name: nora
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: ai
+            io.cilium.k8s.policy.serviceaccount: litellm
+            app.kubernetes.io/name: litellm
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}

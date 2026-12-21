@@ -5,3 +5,4 @@ resources:
   - identity.yaml
   - proxy-pull.yaml
   - policy.yaml
+  - openclaw-reader.yaml
