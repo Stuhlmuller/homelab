@@ -194,7 +194,9 @@ Chainguard replication source, and Jobservice transfers its images from
 `cgr.dev` and its exact blob redirect host. Jobservice also pulls
 `n8n-io/n8n:stable` from `ghcr.io` and `pkg-containers.githubusercontent.com`
 every ten minutes. The native `n8n-stable` rule reuses the verified GHCR
-registry and preserves the path under the private `homelab` project.
+registry and preserves the public upstream path as `mirror/n8n-io/n8n`.
+The private `homelab` updater requires locally signed single-name images.
+Keep this third-party image in the upstream mirror.
 Listing all upstream tags through the proxy exceeded Image Updater’s
 ten-second timeout. Verify the local stable digest against GHCR before
 enrollment. To pause imports, disable the rule in bootstrap and reconcile.
