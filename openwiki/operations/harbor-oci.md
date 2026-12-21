@@ -1346,8 +1346,28 @@ cache. Harbor remains the only OCI proxy. The upstream
 archive has SHA-256
 `ea5d25130473c7cd0900b9e1e6a537e4178f668ad1125d7fc329c9cfd0e57b0c`.
 Use release and namespace `nora`. Render without the upstream test hook
-because it pulls BusyBox directly. Keep application registration and
-client access held pending protected planning and qualification.
+because it pulls BusyBox directly. The [application stack](../../IaC/homelab/us-west-2/apps/nora/stack.hcl)
+uses Harbor mirror/helm/nora with skipTests. The mirror pull matched
+the upstream archive byte for byte. Require protected planning before adoption.
+Confirm the existing nora-data claim keeps its volume and the Deployment
+keeps one writer. Revert the values to the tested digest for rollback.
+Keep Image Updater paused until a stable-only channel is verified. The
+[release workflow](https://github.com/getnora-io/nora/blob/main/.github/workflows/release.yml)
+tags latest on v* pushes.
+
+During isolated qualification, the QNAP claim survived a worker change.
+With upstream denied, npm, PyPI and Maven artifacts matched their cold hashes
+and pip installed idna 3.10 with an empty cache. Cilium denied direct client
+access to all three registries and GHCR.
+Native npm installed is-odd 3.0.1 and its dependency through NORA.
+Maven validated a fresh junit-bom 5.10.2 import with strict checksums.
+After another worker change with upstream denied, both repeated with
+empty client caches and matching hashes. The container memory peak
+was 13.2 MiB through 120 cached downloads at concurrency six and
+17.9 MiB during offline replay on the second worker. No restarts.
+A cold npm install coincided with a missed readiness and liveness probe.
+Keep production clients closed pending sustained cold-load checks,
+a full Maven build and coverage of actual dependencies.
 
 1. Apply the reviewed [namespace and policies](../../clusters/homelab/apps/nora/kustomization.yaml)
    before a qualification installation. Confirm restricted Pod admission,
