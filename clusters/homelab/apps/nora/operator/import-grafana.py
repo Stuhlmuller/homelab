@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import stat
 import tempfile
 from urllib import parse, request
 
@@ -32,9 +33,17 @@ def source(name):
 
 
 def verify(path, digest):
-    with path.open("rb") as handle:
+    def open_artifact(filename, flags):
+        return os.open(filename, flags | os.O_NOFOLLOW | os.O_NONBLOCK)
+
+    with open(path, "rb", opener=open_artifact) as handle:
+        info = os.fstat(handle.fileno())
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+            raise ValueError(f"Unexpected file type or link count for {path.name}")
         if hashlib.file_digest(handle, "sha256").hexdigest() != digest:
             raise ValueError(f"Checksum mismatch for {path.name}")
+        if stat.S_IMODE(info.st_mode) != 0o600:
+            os.fchmod(handle.fileno(), 0o600)
 
 
 def stage(name, digest):
@@ -51,7 +60,6 @@ def stage(name, digest):
         pending.flush()
         os.fsync(pending.fileno())
         verify(Path(pending.name), digest)
-        os.chmod(pending.name, 0o644)
         os.link(pending.name, target)
     print("Imported", name, flush=True)
 

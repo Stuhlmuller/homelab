@@ -1431,7 +1431,11 @@ against trusted dashboard revisions and signed linux/amd64 plugin manifests.
 Each plugin filename is its ID and version. Each dashboard uses ID and
 revision. The [importer](../../clusters/homelab/apps/nora/operator/import-grafana.py)
 mounts only storage/raw/grafana. It checks existing files and links each
-verified download without replacing any prior object.
+verified download without replacing any prior object. The dedicated QNAP
+export maps the importer and NORA to the same NAS owner. Require that
+mapping before importing. After checksum verification, keep each file at
+mode 0600. Reject symbolic links and multiply linked files. Confirm reads
+from another worker after a permission or export change.
 
 ```sh
 overlay=clusters/homelab/apps/nora/operator
