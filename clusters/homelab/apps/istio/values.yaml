@@ -1,5 +1,7 @@
 profile: ambient
 cni:
+  # Honor explicit Pod enrollment during CNI ADD, including in kube-system.
+  excludeNamespaces: []
   ambient:
     dnsCapture: false
     ipv6: false
