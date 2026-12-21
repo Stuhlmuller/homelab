@@ -98,7 +98,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: webhook
-          image: harbor.stinkyboi.com/mirror/library/python:alpine@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b
+          image: harbor.stinkyboi.com/mirror/docker.io/library/python:ab62bdaec8f090e565b8c76a8cac990229c28a42725f356cc32d9f4dea29806d@sha256:ab62bdaec8f090e565b8c76a8cac990229c28a42725f356cc32d9f4dea29806d
           command: [python3, /app/image-rewrite.py]
           ports:
             - containerPort: 9443

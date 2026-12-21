@@ -233,7 +233,7 @@
     {
       "description": "Argo CD runtime digest ownership",
       "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/mirror/library/python"],
+      "matchPackageNames": ["harbor.stinkyboi.com/mirror/docker.io/library/python"],
       "matchFileNames": ["clusters/homelab/platform/image-policy/image-rewrite.yaml"],
       "enabled": false
     },

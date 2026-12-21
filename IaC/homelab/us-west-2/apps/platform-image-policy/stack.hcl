@@ -12,7 +12,7 @@ inputs = {
       alias        = "webhook"
       image_name   = "${local.image}:alpine"
       source_paths = ["clusters/homelab/platform/image-policy/image-rewrite.yaml"]
-      kustomize    = { name = local.image }
+      kustomize    = { name = "harbor.stinkyboi.com/mirror/docker.io/library/python" }
     }]
   }
   spec = {
