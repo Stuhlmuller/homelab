@@ -567,24 +567,46 @@ independent publication and signature evidence.
 
 ### Verify a historical ECR cold Core pull
 
-Use this recovery check only with a retained ECR publication run and its
-`harbor-core-ecr-*` ExternalSecrets. The normal Harbor publication workflow
-does not publish to ECR. Existing ECR images and receipts remain available for
-manual disaster recovery.
+Only an authorized operator may activate ECR for a retained, verified
+publication digest during [manual recovery](repo-rules.md#harbor-core-bootstrap-and-disaster-recovery).
+Normal operation keeps the dedicated bootstrap account and SSM reader
+available but issues no ECR token. The operator manifests are excluded from
+the Harbor Kustomization.
 
-Repeat with `--execute` after the server dry run succeeds. The helper checks
-the exact Git revision, the Harbor Application spec, and the live Core
-Deployment image. The proof works during a Core outage or an incomplete Argo
-sync. By default it uses the worker pinned by the current Deployment. Pass
-`--bootstrap-worker <worker-name>` to prove the pull on another Ready, schedulable
-amd64 worker, including when the current Deployment has no hostname selector.
+Confirm the context, reviewed revision, retained signature and publication
+receipt. Check that no other recovery is active. Stop on any existing
+operator resource or pull Secret. Check the reader is Ready, then create
+the temporary API permission and request one token.
 
-The helper verifies the publication receipt, the worker's Talos identity and direct
-ECR route, and the absence of the digest from that worker's cache. It runs a
-short-lived Job with the dedicated Core ServiceAccount and verifies the exact
-image the kubelet pulled. The Job name depends on the worker and digest, so
-concurrent runs cannot create duplicate proof Jobs. The Job expires ten minutes
-after it finishes.
+```sh
+recovery=clusters/homelab/apps/harbor/operator
+kubectl -n harbor wait --for=condition=Ready externalsecret/harbor-core-ecr-reader --timeout=60s
+kubectl create --dry-run=server -f "$recovery"
+kubectl create -f "$recovery/ecr-api.yaml"
+kubectl create -f "$recovery/ecr-token.yaml"
+kubectl -n harbor wait --for=condition=Ready externalsecret/harbor-core-ecr-pull --timeout=90s
+kubectl delete -f "$recovery/ecr-api.yaml"
+```
+
+Remove the temporary policy even if creation or reconciliation fails.
+Only remove resources created by this recovery. Check the token expiry
+annotation without displaying Secret data. The API exception grants no
+registry or layer traffic. Limit the independent emergency route to the
+chosen worker and retained artifact. Never enable automatic fallback.
+
+Compare the live Core image and Application spec with the receipt. For a
+cold test use a Ready worker without the digest cached. Run a volume-free,
+tokenless test Pod outside the Service selectors with the
+`harbor-core-bootstrap` account, the verified ECR digest, pull policy
+`Always` and a shell exit command. Require exit zero and a matching runtime
+digest. Record the worker and digest privately. Remove the Pod and close
+the emergency route. A token refresh alone proves no pull.
+
+After returning Core to its Harbor digest and normal account, or on abort
+with no recovery consumer, delete the temporary generator and ExternalSecret
+with `kubectl delete -f "$recovery/ecr-token.yaml" --ignore-not-found`.
+Verify the owned pull Secret disappears, the API exception is absent and
+the registry authentication challenge and authenticated Harbor pull pass.
 
 ## Inactive workload images
 

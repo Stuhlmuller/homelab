@@ -473,7 +473,8 @@ Only an authorized Harbor recovery operator may use this path for first
 bootstrap or a registry outage. Prefer the
 [retained ECR digest and historical cold-pull verification](harbor-image-mirroring.md#verify-a-historical-ecr-cold-core-pull).
 The ECR publication identity was bound to the protected GitHub workflow.
-Reserve ECR recovery for its retained images and receipts.
+Reserve ECR recovery for its retained images and receipts. Follow the linked
+operator procedure to issue a temporary token and close the ECR API rule.
 
 If no retained ECR image is usable, prepare a fresh Core image on a dedicated,
 trusted amd64 Linux workstation. Use an isolated Docker daemon so no other
