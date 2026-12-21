@@ -8,8 +8,9 @@ tags: [homelab, guides]
 # NFS Storage
 
 Stateful apps use the default QNAP-backed NFS StorageClass named `nfs-default`
-unless an app-specific exception is documented here. The default class stays
-on NFSv3. The isolated cross-worker storage canary uses the nondefault,
+unless an app-specific exception is documented here. New volumes use NFSv4.1.
+Existing PVs keep their recorded mount options, so check the PV before
+assuming a claim uses NFSv4.1. The isolated cross-worker storage canary uses the nondefault,
 retained `qnap-nfs41-qualification` class with `nfsvers=4.1,hard`.
 
 `media-postgres` is the first database exception: its active PostgreSQL data is
@@ -76,10 +77,8 @@ resource settings while keeping the PVC declared so Argo cannot prune it.
 | Media NFS export path | `/media` |
 
 NFS is enabled from QTS at Control Panel > Network & File Services >
-Win/Mac/NFS/WebDAV > NFS Service. Kubernetes' default class mounts the export
-with `nfsvers=3`. A read-only QNAP check on 2026-12-13 verified the NAS
-advertises NFSv3, NFSv4.0, and NFSv4.1. This canary change does not modify the
-existing NFSv3 StorageClass or PVs.
+Win/Mac/NFS/WebDAV > NFS Service. A read-only QNAP check on 2026-12-13
+verified the NAS advertises NFSv3, NFSv4.0, and NFSv4.1.
 
 Security audit note from 2026-05-25: read-only `rpcinfo -p 10.1.0.2` showed
 the NAS advertising both NFSv2 and NFSv3. The newer QNAP check also found
@@ -212,7 +211,7 @@ Important settings:
 | Namespace | `storage` | Keeps storage controller resources out of app namespaces |
 | `nfs.server` | `10.1.0.2` | QNAP NAS address |
 | `nfs.path` | `/homelab` | Export path verified with `showmount` |
-| `nfs.mountOptions` | `nfsvers=3` | Matches the Kubernetes-supported NAS NFS mode |
+| `nfs.mountOptions` | `nfsvers=4.1,hard,local_lock=none` | Applies to the default class and the provisioner's own PV |
 | StorageClass | `nfs-default` | Stable class name for homelab PVCs |
 | `defaultClass` | `true` | Allows ordinary PVCs to bind without per-app overrides |
 | `provisionerName` | `k8s-sigs.io/qnap-nfs` | Stable provisioner identity |
@@ -230,8 +229,7 @@ checks the effective mounted filesystem and rejects wrong versions, soft
 mounts, `nolock`, missing `local_lock=none`, or local-only locking. It requires
 exactly one mount record for `/probe`. It then runs the existing cross-worker
 SQLite lock, interrupted-transaction recovery, integrity, and persistence
-checks. The default `nfs-default` class and retained v3 canary claim remain
-unchanged. The hourly writer stays on `zimaboard-0`; the scheduled reader
+checks. The retained v3 canary claim remains unchanged. The hourly writer stays on `zimaboard-0`; the scheduled reader
 returns to the already qualified `zimaboard-1`. This removes its recurring
 16Mi memory request and 32Mi limit from the smallest worker, `zimaboard-2`,
 without changing the minute-17 cadence, shared claim or verification logic.

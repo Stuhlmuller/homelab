@@ -28,7 +28,9 @@ spec:
           server: 10.1.0.2
           path: /homelab
           mountOptions:
-            - nfsvers=3
+            - nfsvers=4.1
+            - hard
+            - local_lock=none
           reclaimPolicy: Retain
 
         storageClass:
