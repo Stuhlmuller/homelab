@@ -14,7 +14,12 @@ spec:
       io.cilium.k8s.policy.serviceaccount: metrics-server
   ingress:
     # API aggregation and node-local kubelet health probes use the same listener.
-    - fromEntities: [host]
+    - fromEntities: [host, kube-apiserver]
+      toPorts:
+        - ports:
+            - {port: "10250", protocol: TCP}
+    # Ambient rewrites local aggregation traffic and kubelet probes.
+    - fromCIDR: [169.254.7.127/32]
       toPorts:
         - ports:
             - {port: "10250", protocol: TCP}
