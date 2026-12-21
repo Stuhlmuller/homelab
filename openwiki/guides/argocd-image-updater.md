@@ -255,7 +255,8 @@ The app-template chart supplies Bazarr's configuration init and application
 from one `controllers.bazarr.defaultContainerOptions.image` override. The
 explicit BusyBox setup image takes precedence. Cleanuparr uses only the app
 container override. Companion jobs retain separate pins. Keep both Deployments
-at zero replicas during enrollment. Check the rendered Pod templates and
+at zero replicas during enrollment. Image Updater skips images absent from
+the Application summary until a Pod reports them. Check the rendered Pod templates and
 verify the companion jobs against restored data before resuming either app.
 For rollback, pause write-back and hold sync before restoring the previous
 image and matching pre-migration data.
