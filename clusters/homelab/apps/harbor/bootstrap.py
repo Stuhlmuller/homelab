@@ -440,6 +440,13 @@ def reconcile_proxy_caches(client):
                 "n8n-stable", "Mirror the stable n8n channel for Argo CD Image Updater",
                 identifier, "n8n-io/n8n", "stable", "mirror", "0 */10 * * * *", paused=False,
             ))
+            # Image Updater enumerates tags even for digest tracking. Stagger
+            # these exact GHCR imports so each local tag list stays bounded.
+            for minute, app in enumerate(("bazarr", "deluge", "prowlarr", "radarr", "sonarr"), start=1):
+                reconcile_pull_policy(client, pull_policy(
+                    f"linuxserver-{app}-stable", f"Mirror the stable LinuxServer {app} channel for Argo CD Image Updater",
+                    identifier, f"linuxserver/{app}", "latest", "mirror", f"0 {minute}/10 * * * *", paused=False,
+                ))
 
 
 def kubernetes_tag_artifact(client, repository, expected_digest, immutable=False):
