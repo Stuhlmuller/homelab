@@ -17,9 +17,7 @@ retained `qnap-nfs41-qualification` class with `nfsvers=4.1,hard`.
 on a static node-local volume on `acer`. The retained NFS claim stores verified
 nightly logical backups at 03:00 `America/Los_Angeles` with 14-day retention.
 The nominal RPO is 24 hours, but the actual RPO is the age of the newest
-verified set and can exceed that. The Grafana backup-age alert covers
-Deluge, Radarr and Sonarr configuration backups and media PostgreSQL dumps
-after 30 hours without a successful run.
+verified set and can exceed that.
 
 The Octelium PostgreSQL backup schedule ended with the workload's retirement.
 Any retained QNAP archives still depend on the NAS. For approved recovery
@@ -990,6 +988,34 @@ spec:
 For volumes pinned to a Talos node, review the free bytes, inodes and
 runway in [EPHEMERAL filesystem monitoring](talos-ephemeral-monitoring.md)
 before moving or expanding data.
+
+## Daily recovery checks
+
+The [Prometheus rules](../../clusters/homelab/apps/prometheus/job-prometheusrules.yaml)
+track active daily CronJobs ending in `-backup` or `-restore-verification`.
+`DailyRecoveryJobOverdue` warns after 30 hours since the last successful run,
+or since creation if none succeeded. Seerr keeps its 27-hour warning.
+Grafana owns the 30-hour checks for Deluge, Radarr and Sonarr configuration
+backups and media PostgreSQL dumps. Review these thresholds before adding
+a less frequent schedule. Prometheus skips suspended schedules and cannot
+detect a deleted CronJob from these metrics alone.
+
+Before upgrading, compare the expected schedule with the live CronJob,
+its last successful time and the newest verified archive. Check Pending
+Jobs for placement failures and confirm the intended volume is mounted.
+Verify a restore in isolation before relying on that archive. A manual
+Job can validate a backup without advancing the CronJob success timestamp.
+
+Test missed runs and recovery locally without changing an alert route.
+Run from the repository root with Go yq and promtool.
+
+```sh
+rules=clusters/homelab/apps/prometheus
+work=$(mktemp -d)
+yq '.spec' "$rules/job-prometheusrules.yaml" > "$work/recovery.yaml"
+cp "$rules/tests/recovery-test.yaml" "$work/"
+promtool test rules "$work/recovery-test.yaml"
+```
 
 ## Backup Coverage
 
