@@ -12,6 +12,17 @@ HCL formatting checks and generates and validates stacks for IaC changes.
 This keeps validation independent of the live planner. A passing gate
 does not authorize an apply. The hosted apply entrypoint remains disabled.
 
+The [root apply hooks](../../IaC/root.hcl) use Git directly because the
+previous shell guard was deleted. Fetch the canonical main branch into
+the isolated worktree immediately before apply. Both ancestry checks must
+pass, and tracked files must match the reviewed revision. A hosted run
+must identify this repository and its full commit SHA. Local operators
+use HEAD. Use a dedicated worktree without concurrent fetches. If main
+moves, refresh the checkout and regenerate and rescan the saved plan.
+Never reuse an older plan after a revision change. A failed lookup stops
+the apply. Keep the hosted entrypoint disabled. The separate bootstrap
+Helm post-render check still needs its own repair before hosted bootstrap.
+
 The Tailscale access unit reads the [tailnet policy](../../scripts/config/tailscale-policy.json)
 during HCL validation. Keep this input when cleaning up scripts. For a
 policy-only change, run `terragrunt stack generate` in `IaC/`, then
