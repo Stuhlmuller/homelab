@@ -996,12 +996,27 @@ Grafana runs on acer with the retained `grafana-local` claim. SQLite on NFS
 repeatedly blocked datasource queries and readiness checks. The chart requires
 an existing database so a missing mount cannot silently start a fresh instance.
 The original `grafana` claim holds the offline cutover copy, including the
-pre-v13 backup. It does not receive new writes.
+pre-v13 backup. It does not receive new writes. Keep it for rollback and
+reconcile later writes offline before switching back.
 
-For recovery, stop the writer and preserve both copies. Compare files and run
-SQLite `PRAGMA integrity_check` on the restored database before restarting as
-UID 472. To roll back immediately, point the chart's existing claim at
-`grafana`. After new writes, reconcile those changes offline first.
+At 11:12 UTC the `grafana-backup` CronJob reads SQLite through the online
+backup API into a 256 MiB memory volume. Only the publisher mounts the QNAP
+`grafana-backups` claim. Both containers require the Unix-only profile on
+`acer`. The publisher reads the staged ZIP back into memory and checks its
+SHA-256, SQLite integrity, both delivery dashboards and the DevLake datasource
+before replacing that UTC weekday's archive. A failed run leaves the previous
+archive in place. Check the last successful Job and archive time before
+upgrades. If the database outgrows scratch space, review available memory
+before increasing the bound.
+
+For recovery, mount the backup claim read-only and extract `grafana.db`
+from the newest verified `grafana-day-1.zip` through `grafana-day-7.zip`
+(Monday through Sunday) into isolated scratch space. Compare its SHA-256
+with the ZIP comment and run SQLite `PRAGMA integrity_check`. Stop the
+writer, preserve the current database and its journal files separately,
+then install the verified database as UID 472, mode 0600, without stale
+journals. Restore the original Grafana encryption configuration, resync the
+chart and check `/api/health`, both dashboards and the datasource.
 
 ## DevLake delivery metrics
 

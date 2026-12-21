@@ -1,5 +1,5 @@
 locals {
-  image  = "harbor.stinkyboi.com/proxy-ghcr/renovatebot/renovate"
+  image  = "harbor.stinkyboi.com/mirror/renovatebot/renovate"
   shared = read_terragrunt_config(find_in_parent_folders("stack-defaults.hcl")).locals
 }
 
@@ -9,11 +9,10 @@ inputs = {
   image_update = {
     paused = false
     images = [{
-      alias            = "renovate"
-      image_name       = "${local.image}:latest"
-      source_paths     = ["clusters/homelab/apps/renovate/cronjob.yaml", "clusters/homelab/apps/renovate/acceptance-observer-cronjob.yaml", "clusters/homelab/apps/renovate/acceptance-pr-proof-cronjob.yaml"]
-      use_proxy_reader = true
-      kustomize        = { name = local.image }
+      alias        = "renovate"
+      image_name   = "${local.image}:latest"
+      source_paths = ["clusters/homelab/apps/renovate/cronjob.yaml", "clusters/homelab/apps/renovate/acceptance-observer-cronjob.yaml", "clusters/homelab/apps/renovate/acceptance-pr-proof-cronjob.yaml"]
+      kustomize    = { name = local.image }
     }]
   }
   spec = {

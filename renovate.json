@@ -296,21 +296,21 @@
     {
       "description": "Argo CD runtime digest ownership",
       "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/proxy-ghcr/renovatebot/renovate"],
+      "matchPackageNames": ["harbor.stinkyboi.com/mirror/renovatebot/renovate"],
       "matchFileNames": ["clusters/homelab/apps/renovate/cronjob.yaml"],
       "enabled": false
     },
     {
       "description": "Argo CD runtime digest ownership",
       "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/proxy-ghcr/renovatebot/renovate"],
+      "matchPackageNames": ["harbor.stinkyboi.com/mirror/renovatebot/renovate"],
       "matchFileNames": ["clusters/homelab/apps/renovate/acceptance-observer-cronjob.yaml"],
       "enabled": false
     },
     {
       "description": "Argo CD runtime digest ownership",
       "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/proxy-ghcr/renovatebot/renovate"],
+      "matchPackageNames": ["harbor.stinkyboi.com/mirror/renovatebot/renovate"],
       "matchFileNames": ["clusters/homelab/apps/renovate/acceptance-pr-proof-cronjob.yaml"],
       "enabled": false
     },
