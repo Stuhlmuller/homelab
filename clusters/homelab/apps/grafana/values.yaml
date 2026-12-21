@@ -137,6 +137,12 @@ persistence:
   accessModes:
     - ReadWriteOnce
   size: 10Gi
+envValueFrom:
+  DEVLAKE_READER:
+    secretKeyRef:
+      name: devlake
+      key: reader
+      optional: true
 datasources:
   datasources.yaml:
     apiVersion: 1
@@ -160,6 +166,23 @@ datasources:
         jsonData:
           implementation: prometheus
           handleGrafanaManagedAlerts: false
+      - name: DevLake
+        orgId: 1
+        uid: devlake
+        type: mysql
+        access: proxy
+        url: devlake.monitoring.svc.cluster.local:3306
+        user: dashboard
+        editable: false
+        version: 1
+        jsonData:
+          database: reporting
+          maxOpenConns: 5
+          maxIdleConns: 2
+          connMaxLifetime: 300
+          timezone: "+00:00"
+        secureJsonData:
+          password: $DEVLAKE_READER
       - name: Prometheus
         orgId: 1
         uid: prometheus

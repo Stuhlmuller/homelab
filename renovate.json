@@ -135,6 +135,13 @@
     {
       "description": "Argo CD runtime digest ownership",
       "matchDatasources": ["docker"],
+      "matchPackageNames": ["harbor.stinkyboi.com/proxy-ghcr/linuxserver/radarr"],
+      "matchFileNames": ["clusters/homelab/apps/radarr/values.yaml"],
+      "enabled": false
+    },
+    {
+      "description": "Argo CD runtime digest ownership",
+      "matchDatasources": ["docker"],
       "matchPackageNames": ["harbor.stinkyboi.com/proxy-dockerhub/adguard/adguardhome"],
       "matchFileNames": ["clusters/homelab/apps/adguard/deployment.yaml"],
       "enabled": false
@@ -144,6 +151,20 @@
       "matchDatasources": ["docker"],
       "matchPackageNames": ["harbor.stinkyboi.com/proxy-dockerhub/library/nginx"],
       "matchFileNames": ["clusters/homelab/apps/openwiki/deployment.yaml"],
+      "enabled": false
+    },
+    {
+      "description": "Argo CD runtime digest ownership",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["harbor.stinkyboi.com/proxy-ghcr/linuxserver/bazarr"],
+      "matchFileNames": ["clusters/homelab/apps/bazarr/values.yaml"],
+      "enabled": false
+    },
+    {
+      "description": "Argo CD runtime digest ownership",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["harbor.stinkyboi.com/proxy-ghcr/cleanuparr/cleanuparr"],
+      "matchFileNames": ["clusters/homelab/apps/cleanuparr/values.yaml"],
       "enabled": false
     },
     {
@@ -200,6 +221,13 @@
       "matchDatasources": ["docker"],
       "matchPackageNames": ["harbor.stinkyboi.com/proxy-ghcr/berriai/litellm-database"],
       "matchFileNames": ["clusters/homelab/apps/litellm/values.yaml"],
+      "enabled": false
+    },
+    {
+      "description": "Argo CD runtime digest ownership",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["harbor.stinkyboi.com/proxy-dockerhub/louislam/uptime-kuma"],
+      "matchFileNames": ["clusters/homelab/apps/uptime-kuma/values.yaml"],
       "enabled": false
     },
     {

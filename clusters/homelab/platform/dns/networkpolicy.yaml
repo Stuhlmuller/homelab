@@ -178,6 +178,7 @@ spec:
             - key: io.cilium.k8s.policy.serviceaccount
               operator: In
               values:
+                - devlake
                 - grafana
                 - homepage
                 - prometheus-kube-prometheus-alertmanager
