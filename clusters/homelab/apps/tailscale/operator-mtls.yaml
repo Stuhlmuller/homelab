@@ -6,9 +6,6 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "-5"
 spec:
-  selector:
-    matchLabels:
-      app: operator
   mtls:
     mode: STRICT
 ---
@@ -20,8 +17,5 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "-5"
 spec:
-  selector:
-    matchLabels:
-      app: operator
   action: ALLOW
   rules: []

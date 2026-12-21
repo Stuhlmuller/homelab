@@ -1,0 +1,18 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+components:
+  - ../mesh-default-deny
+# Scope only the mesh policy. These apps also own cluster and cross-namespace resources.
+replacements:
+  - source:
+      version: v1
+      kind: Namespace
+      fieldPath: metadata.name
+    targets:
+      - select:
+          group: security.istio.io
+          kind: AuthorizationPolicy
+          name: mesh-default-deny
+        fieldPaths: [metadata.namespace]
+        options:
+          create: true
