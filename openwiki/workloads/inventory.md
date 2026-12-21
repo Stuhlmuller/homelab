@@ -1022,7 +1022,11 @@ the mesh. Recreate strategy protects the single MySQL writer. The retained
 `devlake-mysql-local` claim uses `/var/lib/devlake-mysql` on acer. Network storage
 stalled during initial schema creation. Preserve the old `devlake-mysql` NFS
 claim separately. It has no production history. Native sidecars gate the API on
-MySQL startup and the collector on API readiness to avoid startup races. Verify deployment
+MySQL startup and the collector on API readiness to avoid startup races.
+Mount the full claim and set the MySQL data directory to
+`/var/lib/mysql/store/db`. The earlier subPath exposed a root-owned 0755
+directory. The verify-data initializer checks the shared mount as the database
+UID before MySQL starts. Verify deployment
 readiness, the collector revision log, and new sync records after a known sync.
 Before upgrades, take a consistent mysqldump of lake and reporting with routines,
 events and triggers using the mounted root credential. Keep the dump and matching
