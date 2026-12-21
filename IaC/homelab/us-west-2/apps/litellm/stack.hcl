@@ -4,11 +4,21 @@ locals {
 
 inputs = {
   defaults     = local.shared.argocd_defaults
-  dependencies = ["../../external-secrets/argocd", "../../cert-manager/argocd", "../../istio/argocd", "../../platform-storage/argocd", "../../langfuse/argocd"]
+  dependencies = ["../../external-secrets/argocd", "../../cert-manager/argocd", "../../istio/argocd", "../../platform-storage/argocd", "../../langfuse/argocd", "../../argocd-image-updater/argocd"]
   metadata = {
     annotations = {
       "argocd.argoproj.io/compare-options" = "ServerSideDiff=true"
     }
+  }
+  image_update = {
+    paused = false
+    images = [{
+      alias            = "litellm"
+      image_name       = "harbor.stinkyboi.com/proxy-ghcr/berriai/litellm-database:main-stable"
+      source_paths     = ["clusters/homelab/apps/litellm/values.yaml"]
+      use_proxy_reader = true
+      helm             = { name = "image.repository", tag = "image.tag" }
+    }]
   }
   spec = {
     destination = {

@@ -33,17 +33,18 @@ the live Helm image parameter.
 
 ## Stable application channels
 
-These registrations retain the existing bootstrap digest until the first
+Immich and Home Assistant start paused with their original image references.
+Traefik retains its bootstrap digest until the first
 runtime override. Follow publisher releases across majors. Hold automatic
 sync before switching sources. Verify each resolved digest before resuming.
 
 - [Immich](https://github.com/immich-app/immich/blob/main/.github/workflows/docker.yml)
   promotes the newest non-prerelease to `release`. Override only the server
   through Kustomize. Verify [library and database recovery](../runbooks/immich.md)
-  before activation. Keep PostgreSQL and Valkey separate.
+  before enabling updates. Keep PostgreSQL and Valkey separate.
 - [Home Assistant](https://github.com/home-assistant/core/blob/dev/.github/workflows/builder.yml)
   excludes beta and development builds from `stable`. Check the downloaded
-  backup and recovery kit. The chart’s `defaultContainerOptions.image`
+  backup and recovery kit before enabling updates. The chart’s `defaultContainerOptions.image`
   keeps the volume initializer and application on the same digest.
 - [Traefik](https://github.com/docker-library/official-images/blob/master/library/traefik)
   follows the official `latest` tag. Verify the candidate on every eligible
@@ -100,6 +101,26 @@ kubectl -n automation get pods -l app.kubernetes.io/name=image-updater-canary \
 Uptime Kuma monitors the declared controller Deployment in `argocd` using the
 existing fresh Prometheus workload-health signals. This covers readiness and
 observed generation, not registry access or successful image updates.
+
+## Radarr runtime updates
+
+The [Radarr stack](../../IaC/homelab/us-west-2/apps/radarr/stack.hcl) tracks
+[LinuxServer’s stable channel](https://docs.linuxserver.io/images/docker-radarr/)
+through `proxy-ghcr/linuxserver/radarr:latest`. This includes major releases.
+The [chart values](../../clusters/homelab/apps/radarr/values.yaml) share the
+Radarr digest between PostgreSQL setup and the app through controller defaults.
+Directory preparation keeps its own pinned BusyBox image.
+
+Before first sync, verify the latest Radarr config backup and media PostgreSQL
+restore verification. Keep the verified bootstrap digest until the first
+override. Check the ImageUpdater resource separately from Application
+health. A successful sync can precede a failed registration apply. Verify
+`controllers.radarr.defaultContainerOptions.image.tag` in the first Helm
+source matches the resolved `latest@sha256:…` after a channel change.
+Check both init exits, readiness on `/initialize.json` and
+the running platform image ID. For rollback, pause updates and hold sync.
+If migrations prevent downgrade, restore the matching config and Radarr
+main and log databases before starting the previous image.
 
 ## Compass runtime updates
 
@@ -214,12 +235,52 @@ pruning disabled. If the chart cannot render, keep both protections and
 revert the renderer through review. Confirm both connectors and all routes
 before clearing holds. Resume the updater only after the channel is healthy.
 
+## Media application channels
+
+The Sonarr, Prowlarr, Seerr and Maintainerr stacks give Image Updater the
+application image in app-template. Follow the GHCR
+proxy’s `latest` digest across major versions. Keep the previous digest as
+a bootstrap pin until the first runtime override. Check the publisher before
+changing a channel. [Sonarr](https://docs.linuxserver.io/images/docker-sonarr/)
+and [Prowlarr](https://docs.linuxserver.io/images/docker-prowlarr/) distinguish
+stable from development tags. [Seerr](https://docs.seerr.dev/getting-started/docker/)
+and [Maintainerr](https://github.com/Maintainerr/Maintainerr/blob/main/.github/workflows/release_5_publish.yml)
+publish releases to this tag. Sonarr and Prowlarr use
+`defaultContainerOptions.image` for both XML setup and the application.
+Seerr and Maintainerr update only `containers.app.image`.
+
+Check the media PostgreSQL restore verification for Sonarr and Prowlarr,
+plus current configuration backups. Hold automatic sync during the first
+write. Verify the first Helm source has the expected repository and
+`latest@sha256:…` before resuming. Check init exits, running image IDs and
+readiness. Keep zero-replica deployments scaled down and check their Pod
+templates instead. To recover, pause updates, hold sync and restore the
+previous image. Restore matching data before restart if migrations prevent
+a downgrade.
+
 ## AdGuard runtime updates
 
 AdGuard follows the Docker Hub proxy's stable channel with Kustomize digest
 write-back. Install the exact-repository admission guard before releasing
 sync. See [AdGuard image updates](../runbooks/tailnet-ingress.md#adguard-image-updates)
 for the first rollout, isolated recovery and rollback.
+
+## Bazarr and Cleanuparr runtime updates
+
+Follow the GHCR proxy's `latest` tag for [Bazarr](https://docs.linuxserver.io/images/docker-bazarr/)
+and [Cleanuparr](https://github.com/Cleanuparr/Cleanuparr/blob/main/docs/docs/installation/versioning.mdx).
+Both channels include major releases. Cleanuparr can also require a migration
+on a minor release. Keep the existing digest as a bootstrap pin and verify
+the current backup before starting either application.
+
+The app-template chart supplies Bazarr's configuration init and application
+from one `controllers.bazarr.defaultContainerOptions.image` override. The
+explicit BusyBox setup image takes precedence. Cleanuparr uses only the app
+container override. Companion jobs retain separate pins. Keep both Deployments
+at zero replicas during enrollment. Check the rendered Pod templates and
+verify the companion jobs against restored data before resuming either app.
+For rollback, pause write-back and hold sync before restoring the previous
+image and matching pre-migration data.
 
 ## OpenWiki runtime updates
 
@@ -247,6 +308,22 @@ Deployment. Keep the namespace's existing Harbor-only Pod binding.
    image override and verify the same routes. Revert via protected delivery.
    Retain admission checks and the saved override until the corrected
    runtime owner has reconciled. Keep resolved versions out of the overlay.
+
+## Uptime Kuma runtime updates
+
+The [release publisher](https://github.com/louislam/uptime-kuma/blob/master/extra/release/lib.mjs)
+assigns `next` to non-beta releases across majors. During enrollment the
+[Docker Hub channel](https://hub.docker.com/v2/repositories/louislam/uptime-kuma/tags/next)
+matched release 2.5.13 while `latest` pointed elsewhere. Recheck the channel
+after upstream publishing changes.
+
+The chart's `controllers.uptime-kuma.defaultContainerOptions.image` updates
+both init containers, the server and its reconciler together. The existing
+digest bootstraps the Deployment. Backup and restore Jobs stay separately
+pinned. Verify an isolated restore and native login before rollout. Check
+that all four rendered images match, both init containers complete, the
+server is ready and monitor reconciliation succeeds. To roll back, hold sync,
+pause updates and restore the previous image and compatible database.
 
 ## Enroll a workload
 

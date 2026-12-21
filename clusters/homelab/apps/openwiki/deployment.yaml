@@ -26,6 +26,7 @@ spec:
       labels:
         istio.io/dataplane-mode: ambient
         app.kubernetes.io/name: openwiki
+        homelab.stuhlmuller.dev/descheduler: viewer-scratch
     spec:
       serviceAccountName: openwiki-viewer
       automountServiceAccountToken: false

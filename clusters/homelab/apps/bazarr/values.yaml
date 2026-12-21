@@ -2,6 +2,10 @@ serviceAccount:
   bazarr: {}
 controllers:
   bazarr:
+    defaultContainerOptions:
+      image:
+        repository: harbor.stinkyboi.com/proxy-ghcr/linuxserver/bazarr
+        tag: latest@sha256:fb0437897eaa7f96cf6ac42f795f8dcc208d34ec969eac5d366454e767304eb9
     replicas: 0
     serviceAccount:
       identifier: bazarr
@@ -48,9 +52,6 @@ controllers:
             memory: 32Mi
       configure:
         dependsOn: prepare-config
-        image:
-          repository: harbor.stinkyboi.com/proxy-ghcr/linuxserver/bazarr
-          tag: 1.6.2@sha256:fb0437897eaa7f96cf6ac42f795f8dcc208d34ec969eac5d366454e767304eb9
         command: [/lsiopy/bin/python3, /bootstrap/bootstrap.py, configure]
         securityContext:
           runAsGroup: 1000
@@ -69,9 +70,6 @@ controllers:
             memory: 128Mi
     containers:
       app:
-        image:
-          repository: harbor.stinkyboi.com/proxy-ghcr/linuxserver/bazarr
-          tag: 1.6.2@sha256:fb0437897eaa7f96cf6ac42f795f8dcc208d34ec969eac5d366454e767304eb9
         workingDir: /app/bazarr/bin
         command:
           - /lsiopy/bin/python3

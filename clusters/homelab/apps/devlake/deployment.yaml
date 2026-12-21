@@ -46,10 +46,34 @@ spec:
             - {name: src, mountPath: /src, readOnly: true}
             - {name: deps, mountPath: /deps}
             - {name: work, mountPath: /tmp}
-      containers:
+        - name: data-owner
+          image: *python
+          command: [install, -d, -g, "65534", -m, "0770", /data/store]
+          securityContext:
+            runAsNonRoot: false
+            runAsUser: 0
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {cpu: 100m, memory: 64Mi}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+        - name: verify-data
+          image: *python
+          command: [test, -w, /var/lib/mysql/store]
+          securityContext: *secure
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {cpu: 100m, memory: 64Mi}
+          volumeMounts:
+            - &mysqlData {name: data, mountPath: /var/lib/mysql}
         - name: mysql
+          restartPolicy: Always
           image: harbor.stinkyboi.com/proxy-dockerhub/library/mysql:8.4.11@sha256:6ea90827b1100f8f2ae306a539f86d2c264a26ed435a2a9f75551dd5c3aeb242
-          args: [--skip-log-bin, --performance-schema=OFF, --max-connections=40]
+          args: [--datadir=/var/lib/mysql/store/db, --skip-log-bin, --performance-schema=OFF, --max-connections=40]
           securityContext: *secure
           env:
             - name: MYSQL_DATABASE
@@ -79,11 +103,12 @@ spec:
             limits: {cpu: "1", memory: 1Gi}
           volumeMounts:
             - {name: mysql-auth, mountPath: /auth, readOnly: true}
-            - {name: data, mountPath: /var/lib/mysql}
+            - *mysqlData
             - {name: socket, mountPath: /var/run/mysqld}
             - {name: initdb, mountPath: /docker-entrypoint-initdb.d, readOnly: true}
             - {name: mysql-tmp, mountPath: /tmp}
         - name: lake
+          restartPolicy: Always
           image: harbor.stinkyboi.com/proxy-dockerhub/apache/devlake:v1.0.3@sha256:2b0ed91dd227df1a2dbffd0ecc757dc0fac98469e261a6d2a6ee177922c54f01
           securityContext: *secure
           env:
@@ -93,7 +118,7 @@ spec:
             - {name: MODE, value: release}
             - {name: PIPELINE_MAX_PARALLEL, value: "1"}
           startupProbe:
-            httpGet: {path: /ping, port: 8080}
+            httpGet: {path: /ready, port: 8080}
             failureThreshold: 90
             periodSeconds: 10
           readinessProbe:
@@ -109,6 +134,7 @@ spec:
           volumeMounts:
             - {name: lake-auth, mountPath: /auth, readOnly: true}
             - {name: lake-tmp, mountPath: /tmp}
+      containers:
         - name: collector
           image: *python
           securityContext: *secure
@@ -139,7 +165,7 @@ spec:
         - name: src
           configMap: {name: devlake-collector}
         - name: data
-          persistentVolumeClaim: {claimName: devlake-mysql}
+          persistentVolumeClaim: {claimName: devlake-mysql-local}
         - name: initdb
           secret:
             secretName: devlake

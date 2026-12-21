@@ -1,0 +1,506 @@
+{
+  "uid": "main-survival",
+  "title": "Main \u00b7 Code survival and churn",
+  "schemaVersion": 39,
+  "version": 1,
+  "tags": [
+    "homelab",
+    "devlake"
+  ],
+  "editable": false,
+  "timezone": "utc",
+  "refresh": "5m",
+  "time": {
+    "from": "now-2y",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "7-day retention",
+      "type": "stat",
+      "description": "Lines still unchanged at this age. Only mature cohorts introduced in the selected interval count.",
+      "datasource": {
+        "uid": "devlake",
+        "type": "mysql"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "uid": "devlake",
+            "type": "mysql"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT 100*SUM(d7)/NULLIF(SUM(IF(d7 IS NULL,0,added)),0) AS retained FROM cohorts WHERE born BETWEEN $__unixEpochFrom() AND $__unixEpochTo()",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "noValue": "No mature cohort",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "30-day retention",
+      "type": "stat",
+      "description": "Lines still unchanged at this age. Only mature cohorts introduced in the selected interval count.",
+      "datasource": {
+        "uid": "devlake",
+        "type": "mysql"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "uid": "devlake",
+            "type": "mysql"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT 100*SUM(d30)/NULLIF(SUM(IF(d30 IS NULL,0,added)),0) AS retained FROM cohorts WHERE born BETWEEN $__unixEpochFrom() AND $__unixEpochTo()",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "noValue": "No mature cohort",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "90-day retention",
+      "type": "stat",
+      "description": "Lines still unchanged at this age. Only mature cohorts introduced in the selected interval count.",
+      "datasource": {
+        "uid": "devlake",
+        "type": "mysql"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "uid": "devlake",
+            "type": "mysql"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT 100*SUM(d90)/NULLIF(SUM(IF(d90 IS NULL,0,added)),0) AS retained FROM cohorts WHERE born BETWEEN $__unixEpochFrom() AND $__unixEpochTo()",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "noValue": "No mature cohort",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "365-day retention",
+      "type": "stat",
+      "description": "Lines still unchanged at this age. Only mature cohorts introduced in the selected interval count.",
+      "datasource": {
+        "uid": "devlake",
+        "type": "mysql"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "uid": "devlake",
+            "type": "mysql"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT 100*SUM(d365)/NULLIF(SUM(IF(d365 IS NULL,0,added)),0) AS retained FROM cohorts WHERE born BETWEEN $__unixEpochFrom() AND $__unixEpochTo()",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "noValue": "No mature cohort",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 5,
+      "title": "Line half-life \u00b7 all history",
+      "type": "stat",
+      "description": "Kaplan\u2013Meier estimate across all first-parent text changes. Surviving lines are right-censored.",
+      "datasource": {
+        "uid": "devlake",
+        "type": "mysql"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 8,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "uid": "devlake",
+            "type": "mysql"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT MIN(age_seconds)/86400 AS days FROM survival WHERE fraction <= 0.5",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "d",
+          "noValue": "Median not reached",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 6,
+      "title": "30-day churn",
+      "type": "stat",
+      "description": "Share of new lines removed or rewritten within 30 days.",
+      "datasource": {
+        "uid": "devlake",
+        "type": "mysql"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 4,
+        "w": 8,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "uid": "devlake",
+            "type": "mysql"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT 100-(100*SUM(d30)/NULLIF(SUM(IF(d30 IS NULL,0,added)),0)) AS churn FROM cohorts WHERE born BETWEEN $__unixEpochFrom() AND $__unixEpochTo()",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "noValue": "No observations",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 7,
+      "title": "Last Git sample",
+      "type": "stat",
+      "description": "",
+      "datasource": {
+        "uid": "devlake",
+        "type": "mysql"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 4,
+        "w": 8,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "uid": "devlake",
+            "type": "mysql"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT 1000*MAX(sampled) AS sampled FROM cohorts",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dateTimeFromNow",
+          "noValue": "No observations",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 8,
+      "title": "Retention by week added",
+      "type": "timeseries",
+      "description": "",
+      "datasource": {
+        "uid": "devlake",
+        "type": "mysql"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "uid": "devlake",
+            "type": "mysql"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT $__unixEpochGroupAlias(born,7d), 100*SUM(d7)/NULLIF(SUM(IF(d7 IS NULL,0,added)),0) AS `7 days`, 100*SUM(d30)/NULLIF(SUM(IF(d30 IS NULL,0,added)),0) AS `30 days`, 100*SUM(d90)/NULLIF(SUM(IF(d90 IS NULL,0,added)),0) AS `90 days`, 100*SUM(d365)/NULLIF(SUM(IF(d365 IS NULL,0,added)),0) AS `365 days` FROM cohorts WHERE born BETWEEN $__unixEpochFrom() AND $__unixEpochTo() GROUP BY 1 ORDER BY 1",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "noValue": "No observations",
+          "color": {
+            "mode": "palette-classic",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 9,
+      "title": "Retention by declared authorship",
+      "type": "table",
+      "description": "AI-assisted includes known AI co-authors. Human requires an explicit Authorship trailer. Unknown is never treated as human.",
+      "datasource": {
+        "uid": "devlake",
+        "type": "mysql"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 17,
+        "w": 24,
+        "h": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "uid": "devlake",
+            "type": "mysql"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT attribution AS Attribution, SUM(added) AS Added, SUM(remaining) AS Surviving, ROUND(100*SUM(d30)/NULLIF(SUM(IF(d30 IS NULL,0,added)),0),1) AS `30 days %`, ROUND(100*SUM(d90)/NULLIF(SUM(IF(d90 IS NULL,0,added)),0),1) AS `90 days %` FROM cohorts WHERE born BETWEEN $__unixEpochFrom() AND $__unixEpochTo() GROUP BY attribution ORDER BY Added DESC",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "noValue": "No observations",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 10,
+      "title": "PR longevity \u00b7 most recent 500",
+      "type": "table",
+      "description": "Squash subjects ending in (#number). A replaced line starts a new lifetime.",
+      "datasource": {
+        "uid": "devlake",
+        "type": "mysql"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 23,
+        "w": 24,
+        "h": 14
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "uid": "devlake",
+            "type": "mysql"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT pr AS PR, FROM_UNIXTIME(born) AS Landed, attribution AS Attribution, added AS Added, remaining AS Surviving, ROUND(100*remaining/added,1) AS `Today %`, ROUND(100*d30/added,1) AS `30 days %`, ROUND(100*d90/added,1) AS `90 days %` FROM cohorts WHERE born BETWEEN $__unixEpochFrom() AND $__unixEpochTo() AND pr IS NOT NULL AND added>0 ORDER BY born DESC LIMIT 500",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "noValue": "No observations",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      }
+    }
+  ],
+  "links": [
+    {
+      "title": "Related metrics",
+      "type": "dashboards",
+      "tags": [
+        "devlake"
+      ],
+      "keepTime": true
+    }
+  ]
+}

@@ -1291,8 +1291,17 @@ tunnel startup, then independently verifies every postcondition. History hashes
 stream in deterministic order. The dedicated restore identity has no API token,
 production grants or production PVC. Native login and read-only identity/history
 checks run on loopback with a restricted child environment; the created clone
-is discarded afterward. Declared deny-all policies are additional defense:
-current Flannel and the staged enforcer do not prove packet isolation.
+is discarded afterward. Verify the restore endpoint has Cilium ingress and
+egress enforcement before treating the clone as isolated.
+
+[Kuma 2.5.11](https://github.com/louislam/uptime-kuma/blob/2.5.11/server/server.js#L1833-L1859)
+loads heartbeat lists and statistics before acknowledging login. The shared
+[Socket.IO client](https://socket.io/docs/v4/client-api/#socketemitwithackeventname-args)
+allows 90 seconds for login and 15 seconds for other acknowledgements.
+The restore client has 300 seconds for startup, login and all monitor reads
+within the 900-second Job. A timeout fails verification. Compare the archive
+digest and both counts privately against the backup receipt. Keep live SQLite
+on its original worker during a cross-worker rehearsal.
 
 The [runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/uptime-kuma/README.md) distinguishes
 this version-bound execution fence from a network sandbox or production restore.

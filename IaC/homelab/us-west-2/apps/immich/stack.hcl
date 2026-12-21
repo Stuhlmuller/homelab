@@ -15,7 +15,7 @@ inputs = {
     "../../argocd-image-updater/argocd",
   ]
   image_update = {
-    paused = false
+    paused = true
     images = [{
       alias            = "immich"
       image_name       = "${local.image}:release"

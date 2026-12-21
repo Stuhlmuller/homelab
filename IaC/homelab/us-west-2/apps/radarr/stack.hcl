@@ -4,7 +4,20 @@ locals {
 
 inputs = {
   defaults     = local.shared.argocd_defaults
-  dependencies = ["../../cert-manager/argocd", "../../istio/argocd", "../../deluge/argocd", "../../media-postgres/argocd", "../../prowlarr/argocd", "../../platform-storage/argocd"]
+  dependencies = ["../../cert-manager/argocd", "../../istio/argocd", "../../deluge/argocd", "../../media-postgres/argocd", "../../prowlarr/argocd", "../../platform-storage/argocd", "../../argocd-image-updater/argocd"]
+  image_update = {
+    paused = false
+    images = [{
+      alias            = "radarr"
+      image_name       = "harbor.stinkyboi.com/proxy-ghcr/linuxserver/radarr:latest"
+      source_paths     = ["clusters/homelab/apps/radarr/values.yaml"]
+      use_proxy_reader = true
+      helm = {
+        name = "controllers.radarr.defaultContainerOptions.image.repository"
+        tag  = "controllers.radarr.defaultContainerOptions.image.tag"
+      }
+    }]
+  }
   spec = {
     destination = {
       namespace = "media"
@@ -38,7 +51,7 @@ inputs = {
     info = [
       {
         name  = "rollout"
-        value = "automated; verify Deluge, Prowlarr, and NFS backup coverage before relying on media automation"
+        value = "Argo CD Image Updater follows LinuxServer stable including majors. Verify Radarr config and media PostgreSQL recovery plus Deluge and Prowlarr health."
       }
     ]
   }

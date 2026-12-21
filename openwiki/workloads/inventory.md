@@ -992,11 +992,21 @@ cutover; those remain separate acceptance checks.
 
 ## DevLake delivery metrics
 
+Grafana provisions [code survival](https://grafana.stinkyboi.com/d/main-survival)
+and [delivery](https://grafana.stinkyboi.com/d/delivery-syncs) in Homelab.
+Deploy the DevLake reader Secret before Grafana starts. The reader is optional
+to keep existing dashboards available during recovery. Restart Grafana after
+restoring the reader and check both dashboards for fresh samples. Revert the
+Grafana provisioning change before retiring DevLake.
+
 DevLake records Argo CD sync completions through its webhook plugin. A collector
 lists only Events in the Argo CD namespace every 30 seconds. Each completion UID
 and occurrence count identifies an observation for replay. Aggregated events
 between polls and outages longer than Event retention can lose observations.
-Collection starts with retained Events. Failed syncs proxy change failures.
+Historical syncs before the first retained Event use observed positive increments
+of the Prometheus argocd_app_sync_total counter, excluding dry runs. Scrape time
+approximates completion. Counter resets and initial values are excluded. These
+rows have unknown revisions and do not count toward lead time. Failed syncs proxy change failures.
 Recovery ends at the next successful sync of that app. Lead time measures the
 deployed first-parent revision from commit on main to sync completion.
 
@@ -1008,7 +1018,15 @@ Authorship trailers and known AI co-authors indicate attribution. Everything
 else stays unknown. Recheck using `python3 -B -m unittest` in the app directory.
 
 The API stays inside one Pod. Only Grafana can query the reporting schema over
-the mesh. Recreate strategy protects the single MySQL writer. Verify deployment
+the mesh. Recreate strategy protects the single MySQL writer. The retained
+`devlake-mysql-local` claim uses `/var/lib/devlake-mysql` on acer. Network storage
+stalled during initial schema creation. Preserve the old `devlake-mysql` NFS
+claim separately. It has no production history. Native sidecars gate the API on
+MySQL startup and the collector on API readiness to avoid startup races.
+Mount the full claim and set the MySQL data directory to
+`/var/lib/mysql/store/db`. The earlier subPath exposed a root-owned 0755
+directory. The verify-data initializer checks the shared mount as the database
+UID before MySQL starts. Verify deployment
 readiness, the collector revision log, and new sync records after a known sync.
 Before upgrades, take a consistent mysqldump of lake and reporting with routines,
 events and triggers using the mounted root credential. Keep the dump and matching
