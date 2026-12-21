@@ -770,6 +770,15 @@ is offline. Provisioning new claims on a cold installation requires the
 
 ## Mesh and bootstrap exceptions
 
+The [mesh default](../../clusters/homelab/apps/istio/mesh-mtls.yaml) requires
+mTLS for enrolled workloads even before a namespace defines its own policy.
+Keep it selectorless in the [Istio root namespace](https://istio.io/latest/docs/reference/config/security/peer_authentication/).
+It does not enroll Pods or authorize peers. Keep namespace inbound denies,
+service allowlists and narrow listener exceptions. Before changing the root
+policy, check the live mesh root, all ztunnels and the ingress gateway.
+Verify registry pulls, admission and private routes afterward. Revert only
+the root policy if these checks regress.
+
 The December 21 inventory compared running Pod redirection annotations with
 PeerAuthentication selectors. An exception records work still to qualify.
 It does not authorize unrestricted traffic. Keep Cilium ingress and egress
