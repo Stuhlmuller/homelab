@@ -904,6 +904,32 @@ identities in ztunnel logs and a healthy Harbor API. Remove the trial Pod.
 Repeat from enrolled Core before changing the serving template. To roll
 back, restore the unlabeled template before withdrawing the mesh rules.
 
+On December 21 both nginx and a tokenless Core copy returned the original
+portal page from a separate worker. Inbound ztunnel records showed both
+client identities and the portal identity. Cilium denied direct TCP 8080
+from the non-mesh Core Pod to the trial. The production endpoint stayed
+unchanged. A portal-only rollout would therefore break Core health checks.
+
+### Core, Jobservice and Trivy
+
+Stage the [backend policies](../../clusters/homelab/apps/harbor/backend-access.yaml)
+and [Prometheus transport](../../clusters/homelab/apps/prometheus/server-policy.yaml)
+before changing any of these templates. Core calls Jobservice and Trivy.
+Both call Core, and Jobservice calls Trivy. Treat these three as one
+cutover. Keep the registry on its existing ports until separately qualified.
+Its current egress policy has no Core grant.
+
+Compare the rendered HBONE clients and destinations on both sides with
+the Istio principals. Require seven clients on Core TCP 8080, Core alone
+on Jobservice TCP 8080, and Core and Jobservice on Trivy TCP 8080.
+Only Prometheus may use TCP 8001 on Core and Jobservice. Test isolated
+copies without Service membership, application credentials or production
+volumes. Check all image digests on eligible hosts before restarting
+registry dependencies. Verify authenticated traffic, component health,
+both scrapes, scans, bootstrap and an image pull before retiring the old
+direct paths. For rollback restore the previous templates together while
+the direct rules are still available.
+
 The [namespace policies](../../clusters/homelab/apps/harbor/namespace.yaml)
 require STRICT mTLS and default-deny inbound access for mesh members.
 Enroll Pod templates individually. The bootstrap, historical scan and both
