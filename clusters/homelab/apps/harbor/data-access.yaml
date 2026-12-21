@@ -1,0 +1,143 @@
+# The registry and scanner need Valkey only. Backup Pods need PostgreSQL only.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: harbor-data-ambient
+  namespace: harbor
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+specs:
+  - endpointSelector: &postgres
+      matchLabels:
+        app.kubernetes.io/name: harbor-postgres
+        io.cilium.k8s.policy.serviceaccount: harbor-postgres
+        istio.io/dataplane-mode: ambient
+    ingress:
+      - fromEndpoints:
+          - &core
+            matchLabels:
+              app.kubernetes.io/name: harbor
+              app.kubernetes.io/instance: harbor
+              app.kubernetes.io/component: core
+              io.cilium.k8s.policy.serviceaccount: harbor-core
+              istio.io/dataplane-mode: ambient
+          - &exporter
+            matchLabels:
+              app.kubernetes.io/name: harbor
+              app.kubernetes.io/instance: harbor
+              app.kubernetes.io/component: exporter
+              io.cilium.k8s.policy.serviceaccount: harbor-exporter
+              istio.io/dataplane-mode: ambient
+          - &jobservice
+            matchLabels:
+              app.kubernetes.io/name: harbor
+              app.kubernetes.io/instance: harbor
+              app.kubernetes.io/component: jobservice
+              io.cilium.k8s.policy.serviceaccount: harbor-jobservice
+              istio.io/dataplane-mode: ambient
+          - &backup
+            matchLabels:
+              app.kubernetes.io/name: harbor-postgres-backup
+              io.cilium.k8s.policy.serviceaccount: harbor-postgres-backup
+              istio.io/dataplane-mode: ambient
+        toPorts: &hbone
+          - ports: [{port: "15008", protocol: TCP}]
+  - endpointSelector: &valkey
+      matchLabels:
+        app.kubernetes.io/name: harbor
+        app.kubernetes.io/instance: harbor
+        app.kubernetes.io/component: redis
+        io.cilium.k8s.policy.serviceaccount: harbor-valkey
+        istio.io/dataplane-mode: ambient
+    ingress:
+      - fromCIDR: [169.254.7.127/32]
+        toPorts:
+          - ports: [{port: "6379", protocol: TCP}]
+      - fromEndpoints:
+          - *core
+          - *exporter
+          - *jobservice
+          - &registry
+            matchLabels:
+              app.kubernetes.io/name: harbor
+              app.kubernetes.io/instance: harbor
+              app.kubernetes.io/component: registry
+              io.cilium.k8s.policy.serviceaccount: harbor-registry
+              istio.io/dataplane-mode: ambient
+          - &trivy
+            matchLabels:
+              app.kubernetes.io/name: harbor
+              app.kubernetes.io/instance: harbor
+              app.kubernetes.io/component: trivy
+              io.cilium.k8s.policy.serviceaccount: harbor-trivy
+              istio.io/dataplane-mode: ambient
+        toPorts: *hbone
+  - endpointSelector: *core
+    egress: &both
+      - toEndpoints: [*postgres, *valkey]
+        toPorts: *hbone
+  - endpointSelector: *exporter
+    egress: *both
+  - endpointSelector: *jobservice
+    egress: *both
+  - endpointSelector: *backup
+    egress:
+      - toEndpoints: [*postgres]
+        toPorts: *hbone
+  - endpointSelector: *registry
+    egress: &cache
+      - toEndpoints: [*valkey]
+        toPorts: *hbone
+  - endpointSelector: *trivy
+    egress: *cache
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: harbor-postgres
+  namespace: harbor
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: harbor-postgres
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/harbor/sa/harbor-core
+              - cluster.local/ns/harbor/sa/harbor-exporter
+              - cluster.local/ns/harbor/sa/harbor-jobservice
+              - cluster.local/ns/harbor/sa/harbor-postgres-backup
+      to:
+        - operation:
+            ports: ["5432"]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: harbor-valkey
+  namespace: harbor
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: harbor
+      app.kubernetes.io/instance: harbor
+      app.kubernetes.io/component: redis
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/harbor/sa/harbor-core
+              - cluster.local/ns/harbor/sa/harbor-exporter
+              - cluster.local/ns/harbor/sa/harbor-jobservice
+              - cluster.local/ns/harbor/sa/harbor-registry
+              - cluster.local/ns/harbor/sa/harbor-trivy
+      to:
+        - operation:
+            ports: ["6379"]
