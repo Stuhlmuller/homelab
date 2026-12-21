@@ -44,6 +44,25 @@ Check placement before activation with
 `kubectl get nodes -L homelab.stuhlmuller.dev/batch-memory`.
 If no eligible host remains, keep the CronJob suspended and restore capacity.
 
+## Request sizing
+
+On 2026-12-20 the preceding seven days of Prometheus data included over
+39,800 working-set samples per container. The observed AFFiNE web maximum
+was 247 MiB and the AdGuard maximum was 113 MiB. Peak two-minute CPU rates
+sampled every two minutes were 96m and 42m respectively, rounded up.
+The 512 MiB and 256 MiB requests leave more than twice those observed
+working sets. AFFiNE requests 250m CPU, matching its unchanged init
+container. AdGuard retains 100m CPU. Limits and eviction eligibility stay
+unchanged. The smaller requests free 768 MiB and 250m of scheduling
+capacity. They do not increase available physical memory.
+
+After each Recreate rollout, check the actual requests, readiness, new
+restarts and memory pressure. Exercise AFFiNE's /info and the workspace
+route, then check AdGuard DNS over UDP and TCP and its admin route after
+its own rollout. Keep the original claims and image digests. Restore the
+previous requests for that workload if health or capacity degrades.
+Recheck peak usage under regular load before lowering requests further.
+
 ## Enrollment
 
 Set `homelab.stuhlmuller.dev/descheduler: portable` on the Pod template
