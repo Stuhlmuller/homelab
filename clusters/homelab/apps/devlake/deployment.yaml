@@ -48,7 +48,7 @@ spec:
             - {name: work, mountPath: /tmp}
         - name: data-owner
           image: *python
-          command: [install, -d, -g, "65534", -m, "0770", /data/mysql]
+          command: [install, -d, -g, "65534", -m, "0770", /data/store]
           securityContext:
             runAsNonRoot: false
             runAsUser: 0
@@ -61,10 +61,19 @@ spec:
             limits: {cpu: 100m, memory: 64Mi}
           volumeMounts:
             - {name: data, mountPath: /data}
+        - name: verify-data
+          image: *python
+          command: [test, -w, /var/lib/mysql/store]
+          securityContext: *secure
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {cpu: 100m, memory: 64Mi}
+          volumeMounts:
+            - &mysqlData {name: data, mountPath: /var/lib/mysql}
         - name: mysql
           restartPolicy: Always
           image: harbor.stinkyboi.com/proxy-dockerhub/library/mysql:8.4.11@sha256:6ea90827b1100f8f2ae306a539f86d2c264a26ed435a2a9f75551dd5c3aeb242
-          args: [--skip-log-bin, --performance-schema=OFF, --max-connections=40]
+          args: [--datadir=/var/lib/mysql/store/db, --skip-log-bin, --performance-schema=OFF, --max-connections=40]
           securityContext: *secure
           env:
             - name: MYSQL_DATABASE
@@ -94,7 +103,7 @@ spec:
             limits: {cpu: "1", memory: 1Gi}
           volumeMounts:
             - {name: mysql-auth, mountPath: /auth, readOnly: true}
-            - {name: data, mountPath: /var/lib/mysql, subPath: mysql}
+            - *mysqlData
             - {name: socket, mountPath: /var/run/mysqld}
             - {name: initdb, mountPath: /docker-entrypoint-initdb.d, readOnly: true}
             - {name: mysql-tmp, mountPath: /tmp}
