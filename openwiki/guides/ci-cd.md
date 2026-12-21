@@ -81,9 +81,10 @@ prose does not change pipeline behavior.
 - `Terragrunt Plan` runs on pull requests targeting `main`.
   While protected planning is unavailable, `Terragrunt Gate` blocks changes
   to live plan inputs listed in the [workflow](../../.github/workflows/terragrunt-plan.yml).
-  Argo CD reads Descheduler manifests and Helm values directly from Git.
-  Changes under `clusters/homelab/apps/descheduler/` can roll out without
-  a Terragrunt plan. The Application registration under `IaC/` remains gated.
+  Argo CD reads Descheduler, Mastodon and LiteLLM configuration directly
+  from Git. Changes under `clusters/homelab/apps/` skip the live plan.
+  Application registrations under `IaC/` remain gated. Each application's
+  sync policy still controls deployment.
 - The required `validate / repo` job runs the offline fixture and manifest
   policy suites on pull requests and pushes to `main`. On pull requests it also runs static
   checks, including Checkov and rendered Conftest policies, in parallel with
@@ -349,8 +350,9 @@ review if source or live state changes. After the protected run succeeds, use th
 
 Ruleset `14700233` requires both `repo` and `Terragrunt Gate`. Until
 [protected planning resumes](https://github.com/Stuhlmuller/homelab/issues/2848),
-verify the gate passes for a Descheduler schedule change and fails for a
-change to its `stack.hcl`. Neither case runs a live plan.
+verify the gate passes for manifest changes in Descheduler, Mastodon and
+LiteLLM. For each app, adding a `stack.hcl` change must fail the gate.
+Neither case runs a live plan.
 
 References:
 
