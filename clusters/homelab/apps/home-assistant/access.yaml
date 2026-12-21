@@ -6,11 +6,6 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "-1"
 spec:
-  selector:
-    matchLabels:
-      app.kubernetes.io/name: home-assistant
-      app.kubernetes.io/instance: home-assistant
-      app.kubernetes.io/controller: home-assistant
   mtls:
     mode: STRICT
 ---

@@ -102,8 +102,5 @@ metadata:
   name: litellm-strict-mtls
   namespace: ai
 spec:
-  selector:
-    matchLabels:
-      app.kubernetes.io/name: litellm
   mtls:
     mode: STRICT

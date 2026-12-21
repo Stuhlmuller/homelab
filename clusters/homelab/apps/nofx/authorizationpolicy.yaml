@@ -4,9 +4,6 @@ metadata:
   name: nofx-strict-mtls
   namespace: nofx
 spec:
-  selector:
-    matchLabels:
-      app.kubernetes.io/name: nofx
   mtls:
     mode: STRICT
 ---
