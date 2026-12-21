@@ -18,6 +18,16 @@ Helm omits the Deployment until the first digest arrives. Before a source
 change, follow the [guarded handoff](../guides/argocd-image-updater.md#kustomize-to-helm-handoff).
 Losing the live parameter while pruning is enabled can delete the Deployment.
 
+## Availability during moves
+
+[Policy Bot supports multiple servers](https://github.com/palantir/policy-bot/tree/v1.43.1#deployment).
+Keep two replicas on separate hosts and one available during voluntary
+disruptions. Prefer the larger nodes and leave a third host available
+for rolling updates. The only mounted volume is the read-only configuration
+Secret. Verify a real delivery and its resulting check with the read-only
+root filesystem before accepting a new version. If a release needs writable
+storage, restore the last working digest and qualify that requirement first.
+
 ## Verify and recover
 
 1. Check the updater status, the live Application's `image.ref` and the
