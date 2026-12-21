@@ -93,3 +93,28 @@ clean config directory owned by UID and GID 10001. Resume Seerr through GitOps
 and verify its setup state, account and library before re-enabling requests.
 To remove the workload, withdraw the route and registration through the same
 protected delivery path. Both claims are retained for operator recovery.
+
+## Isolated restore and storage decision
+
+The December 21 rehearsal found that the previous scheduled snapshot
+opened successfully but predated account, media and settings changes.
+Before a storage move, fence writes and capture a fresh pair from the
+existing backup Job template. Compare both file hashes, parse the settings,
+run SQLite integrity checks and compare counts for `user`, `media`,
+`media_request` and `migrations`. Check the public settings endpoint's
+initialization state, media server type and application title against the
+same checkpoint. HTTP 200 alone did not detect the stale copy.
+
+The fresh pair passed on another worker with memory-only scratch, no
+production mounts and no network access. After an abrupt process stop,
+a committed probe row survived and its uncommitted update rolled back.
+After removing the disposable probe table, integrity, counts and public
+settings matched again on restart. Never run the interruption test on the
+live database. External integrations were deliberately unreachable.
+
+The live database uses [SQLite WAL](https://www.sqlite.org/wal.html).
+Keep the writer local. For portability, rehearse the
+[Seerr PostgreSQL migration](https://docs.seerr.dev/extending-seerr/database-config/)
+on a disposable copy before changing either production path. Verify the
+loader version and column quoting, migrated records, settings persistence,
+old-writer exclusion and recovery of any writes made after handoff.

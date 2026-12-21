@@ -426,8 +426,8 @@ A backup on the same NAS does not protect against loss of the NAS.
 
 | Workload and retained state | Current node | Evidence needed before moving the writer |
 | --- | --- | --- |
-| [Home Assistant](../architecture/storage-and-state.md#home-assistant-state) `/config` | `zimaboard-0` | Recorder uses SQLite WAL. Recover the stopped archive with its history and qualify a supported recorder layout that preserves those records. |
-| [Seerr](../runbooks/seerr.md#state-and-recovery) `/app/config` | `zimaboard-0` | Restore paired settings and SQLite data on scratch. Check the running journal mode, application recovery after interruption and exclusion of a stale writer. |
+| [Home Assistant](../architecture/storage-and-state.md#home-assistant-state) `/config` | `zimaboard-0` | The [stopped QNAP copy](../runbooks/home-assistant.md#encrypted-qnap-checkpoint) passed isolated startup and recorder history checks. Keep SQLite WAL local until an external recorder can preserve that history. |
+| [Seerr](../runbooks/seerr.md#state-and-recovery) `/app/config` | `zimaboard-0` | Paired restores and a scratch interruption test passed. The live database uses SQLite WAL. Rehearse PostgreSQL migration and exclude stale writers before handoff. |
 | [Uptime Kuma](../architecture/storage-and-state.md#uptime-kuma-state) SQLite and config | `acer` | Verify a restored bundle with monitor history and the actual journal files. Prove recovery and single-writer handoff across nodes. |
 | [Media PostgreSQL](#media-postgresql-restore-isolation) data | `acer` | The restore verifier targets scratch. Require durable writes, WAL recovery and old-writer exclusion on a distinct production target. |
 | [Immich PostgreSQL](../architecture/storage-and-state.md#immich) data | `acer` | Verify the dump with the deployed extensions, catalog and media references. Check durability and fence the original writer. Leave the media library on QNAP. |

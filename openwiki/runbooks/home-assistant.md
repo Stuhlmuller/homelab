@@ -76,6 +76,15 @@ private workspace and record the exact release, claim UID and capture time.
    Remove scratch and transfer Pods. Preserve original state on failure.
    This test does not qualify SQLite WAL on network storage.
 
+On December 21 the local writer exited cleanly. The signed capture matched
+a second read, and a different worker retrieved identical ciphertext from
+QNAP. The restricted restore matched 33 files, the recorder's state, event
+and statistics counts and their latest timestamps. Both the restored UI
+and the unauthenticated API returned the expected 200 and 401 responses.
+The alerts coordinator timed out on DNS under isolation. SQLite passed
+integrity checks before startup and after shutdown. This exercise did
+not test the native emergency kit, integrations or NAS loss.
+
 ## Application rollback
 
 Roll back application changes with a reviewed Git revert. Check compatibility
