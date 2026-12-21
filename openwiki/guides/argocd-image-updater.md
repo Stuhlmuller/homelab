@@ -61,7 +61,7 @@ kubectl -n automation get authorizationpolicy image-updater-canary -o yaml
 The exec probes share the container CPU quota. At 25m the canary hit its
 quota in 663 of 698 measured periods and both probes exceeded their one-second
 deadline. Allow 100m for bursts and five seconds per probe. Check the curl
-binary every ten seconds and the sleeping process every thirty seconds.
+binary and sleeping process every thirty seconds to limit exec overhead.
 After rollout, require a Ready Pod with an unchanged restart count for at
 least three liveness periods. Check Pod events and CPU throttling if the
 controller reports success while the Deployment stays unready.

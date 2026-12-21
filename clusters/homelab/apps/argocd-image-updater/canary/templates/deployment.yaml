@@ -44,6 +44,7 @@ spec:
             exec:
               command: ["/bin/sh", "-ec", "kill -0 1"]
           readinessProbe:
+            periodSeconds: 30
             timeoutSeconds: 5
             exec:
               command: ["curl", "-q", "--version"]
