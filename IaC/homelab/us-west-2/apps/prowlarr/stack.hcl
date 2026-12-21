@@ -4,7 +4,20 @@ locals {
 
 inputs = {
   defaults     = local.shared.argocd_defaults
-  dependencies = ["../../cert-manager/argocd", "../../istio/argocd", "../../media-postgres/argocd", "../../platform-storage/argocd"]
+  dependencies = ["../../cert-manager/argocd", "../../istio/argocd", "../../media-postgres/argocd", "../../platform-storage/argocd", "../../argocd-image-updater/argocd"]
+  image_update = {
+    paused = false
+    images = [{
+      alias            = "prowlarr"
+      image_name       = "harbor.stinkyboi.com/proxy-ghcr/linuxserver/prowlarr:latest"
+      source_paths     = ["clusters/homelab/apps/prowlarr/values.yaml"]
+      use_proxy_reader = true
+      helm = {
+        name = "controllers.prowlarr.defaultContainerOptions.image.repository"
+        tag  = "controllers.prowlarr.defaultContainerOptions.image.tag"
+      }
+    }]
+  }
   spec = {
     project = "homelab-workloads"
     destination = {

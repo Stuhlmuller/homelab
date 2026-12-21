@@ -191,6 +191,34 @@
     {
       "description": "Argo CD runtime digest ownership",
       "matchDatasources": ["docker"],
+      "matchPackageNames": ["harbor.stinkyboi.com/proxy-ghcr/seerr-team/seerr"],
+      "matchFileNames": ["clusters/homelab/apps/seerr/values.yaml"],
+      "enabled": false
+    },
+    {
+      "description": "Argo CD runtime digest ownership",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["harbor.stinkyboi.com/proxy-ghcr/maintainerr/maintainerr"],
+      "matchFileNames": ["clusters/homelab/apps/maintainerr/values.yaml"],
+      "enabled": false
+    },
+    {
+      "description": "Argo CD runtime digest ownership",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["harbor.stinkyboi.com/proxy-ghcr/linuxserver/sonarr"],
+      "matchFileNames": ["clusters/homelab/apps/sonarr/values.yaml"],
+      "enabled": false
+    },
+    {
+      "description": "Argo CD runtime digest ownership",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["harbor.stinkyboi.com/proxy-ghcr/linuxserver/prowlarr"],
+      "matchFileNames": ["clusters/homelab/apps/prowlarr/values.yaml"],
+      "enabled": false
+    },
+    {
+      "description": "Argo CD runtime digest ownership",
+      "matchDatasources": ["docker"],
       "matchPackageNames": ["harbor.stinkyboi.com/mirror/n8n-io/n8n"],
       "matchFileNames": ["clusters/homelab/apps/n8n/values.yaml"],
       "enabled": false
