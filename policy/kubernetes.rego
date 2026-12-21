@@ -443,6 +443,7 @@ public_external_route if {
 
 external_secret_allowed_prefixes := {
 	"home-assistant": {"harbor-proxy-ghcr-pull"},
+	"nora": {"harbor-proxy-ghcr-pull"},
 	"traefik": {"harbor-proxy-dockerhub-pull"},
 	"storage": {"harbor-proxy-dockerhub-pull"},
 	"openwiki": {"harbor-proxy-dockerhub-pull"},

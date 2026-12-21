@@ -123,9 +123,22 @@ The in-cluster runner cannot contact public npm. A denied npm request used
 to abort this repository before image discovery finished, even when the
 hourly Job succeeded. The [repository configuration](../../renovate.json)
 disables that host for npm lookups before transport. Cilium remains the
-network boundary. [Renovate host rules](https://docs.renovatebot.com/configuration-options/#hostrules)
-can still return cached results. Treat uncached npm dependencies as
-unavailable and report them separately.
+network boundary. The primary runner uses [NORA](../../clusters/homelab/apps/nora/renovate-reader.yaml)
+for default and explicit public npm and RubyGems metadata. Keep private registries
+separate. The mesh reader can read other enabled formats on that port.
+It has no publishing credentials. These rules do not configure package
+manager subprocesses or the Ruby release website.
+
+Sync the NORA reader and verify the cache before the primary egress policy
+and runner config. Test cold and repeated npm and RubyGems lookups through
+NORA with direct access denied. Check the compact index under
+`/gems/info/<name>` after the initial RubyGems API lookup. Track the
+[Ruby interpreter](https://docs.renovatebot.com/modules/datasource/ruby-version/)
+separately because its datasource does not accept a custom registry.
+[Renovate host rules](https://docs.renovatebot.com/configuration-options/#hostrules)
+can return cached results. Check the NORA request and each repository's
+finish result even when the Job succeeds. For rollback restore the runner
+configuration and egress first, then remove its NORA reader.
 
 Check the homelab repository's own finish result, lookup warnings and
 proposed branches. An `external-host-error` means the repository was skipped.

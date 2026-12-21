@@ -115,6 +115,10 @@ spec:
                 - immich
                 - immich-backup
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: istio-egress
+            io.cilium.k8s.policy.serviceaccount: waypoint
+            k8s:gateway.networking.k8s.io/gateway-name: waypoint
+        - matchLabels:
             k8s:io.kubernetes.pod.namespace: istio-system
           matchExpressions:
             - key: io.cilium.k8s.policy.serviceaccount

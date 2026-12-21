@@ -12,6 +12,10 @@ spec:
   ingress:
     - fromEndpoints:
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: istio-egress
+            io.cilium.k8s.policy.serviceaccount: waypoint
+            k8s:gateway.networking.k8s.io/gateway-name: waypoint
+        - matchLabels:
             k8s:io.kubernetes.pod.namespace: istio-system
             k8s:istio: ingressgateway
             io.cilium.k8s.policy.serviceaccount: istio-ingressgateway

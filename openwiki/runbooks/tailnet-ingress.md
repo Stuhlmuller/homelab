@@ -321,8 +321,15 @@ to [OpenRouter](../../clusters/homelab/apps/litellm/values.yaml) and the
 Keep direct OpenRouter HTTPS while the
 [egress waypoint](../../clusters/homelab/platform/istio-egress/waypoint.yaml)
 is staged. LiteLLM may also use HBONE on TCP 15008 to that gateway's
-`istio-egress/waypoint` identity. Once activated, verify OpenRouter calls
-through the waypoint before removing the direct OpenRouter grant.
+`istio-egress/waypoint` identity. Keep automatic sync off for the waypoint.
+Apply the matching CoreDNS and Istiod grants first. Sync only the namespace,
+[Cilium policy](../../clusters/homelab/platform/istio-egress/networkpolicy.yaml)
+and Gateway. Match the Harbor proxy digest to ingress during Istio upgrades.
+Require a ready proxy, connected xDS and an accepted Gateway before syncing
+the authorization policy and then the ServiceEntry. Confirm LiteLLM DNS
+capture, successful OpenRouter calls via the waypoint and denial for other
+identities before removing the direct grant. If routing fails, withdraw
+the ServiceEntry first and verify direct calls before stopping the proxy.
 Validate model calls and trace delivery before enforcement. The n8n
 workflow destinations still need separate egress qualification.
 
