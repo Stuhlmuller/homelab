@@ -285,6 +285,8 @@ anonymous pulls of pinned images.
   workflow security hashes updated in the same PR after review. PR #1233's
   artifact-action update failed the Terragrunt static gate because those
   companion updates were missing; rerunning an unchanged PR cannot fix it.
+- PR live planning runs only when the PR diff changes a path under `IaC/`.
+  Terragrunt Gate still reports for PRs with no infrastructure changes.
 - Separate PR plan policy jobs consume the same saved OpenTofu binaries.
   The plan job verifies the AWS KMS encryption envelope before uploading
   binaries for one day. Conftest and Checkov each render JSON on their own

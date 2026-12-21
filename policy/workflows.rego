@@ -1262,7 +1262,7 @@ deny contains "Cilium route preflight requires the exact reviewed read-only prod
 
 approved_tailnet_kubernetes_workflow if {
 	expected := {
-		"Terragrunt Plan": "5626053e44c96dce63dbb9ddf9e9b54fd8f6d4c6769ebb9dd14859107790b4b4",
+		"Terragrunt Plan": "2a354df146123f0ad05b3d3c008b0b46e4db33038bb9119fbe561fe61e20d4ff",
 		"Terragrunt Apply": "176ca46ad6ce33d6147aea182973c6511d9a128189bc5bf0929facdd18dc7ce7",
 		"AFFiNE Paired Checkpoint": "b0f8d64b1217c410ef848bb7ac60adaa3e0b7f0e8374d06f69d483ce4ce54c84",
 		"Langfuse PostgreSQL Checkpoint": "5d35d85164f69276e32f457ae31609bf52c2fdbed6d0642f7d6e5165d7cdf016",
