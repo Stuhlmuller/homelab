@@ -3,4 +3,5 @@ policyEnforcementMode: default
 policyAuditMode: true
 # VXLAN carries admission from the control plane's Cilium router address.
 nodeSelectorLabels: true
-nodeLabels: "node:^node-role[.]kubernetes[.]io/control-plane$"
+# Keep the control-plane identity and allow positive, per-host rollout selectors.
+nodeLabels: "node:^(node-role[.]kubernetes[.]io/control-plane|kubernetes[.]io/hostname)$"

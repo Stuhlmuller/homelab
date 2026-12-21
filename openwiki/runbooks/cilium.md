@@ -1118,6 +1118,27 @@ on restart. Never leave a policy that could cut off recovery on restart.
 Check node-specific API, kubelet, Talos, tunnel, DNS, time, NFS and registry
 flows and preserve the manual emergency path.
 
+### Check host identity before selecting workers
+
+The [node label filter](../../clusters/homelab/platform/cilium/values-policy-audit.yaml)
+admits only the hostname and control-plane role. A hostname selector passed
+API validation and appeared in the imported policy on December 21, 2026
+while the host still showed no policy. The old role-only filter discarded
+the hostname. Inspect the agent's identity and effective policy on each node.
+
+Use the same staged procedure as the firewall rollout for changes to
+`node-labels`. Keep the role label throughout. Before adding rules, check
+`cilium-dbg identity get 1` on each agent for its own
+`node:kubernetes.io/hostname`. Resolve Acer's LAN address in
+`cilium-dbg bpf ipcache list` on each worker and inspect the resulting
+identity. Require the control-plane role and kube-apiserver identity.
+Numeric identities can change when labels change.
+
+Use positive worker hostnames with an explicit control-plane exclusion.
+Verify host ingress enforcement on exactly the selected nodes and workload
+enforcement on every node. Remove dependent host rules before reverting the
+filter. Otherwise the selector can silently stop matching.
+
 ## Make enforcement persistent
 
 Use the authenticated LAN Kubernetes and Talos paths. Before registering the
