@@ -186,6 +186,10 @@ spec:
             app.kubernetes.io/name: metrics-server
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: monitoring
+            io.cilium.k8s.policy.serviceaccount: devlake
+            app.kubernetes.io/name: devlake
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
             io.cilium.k8s.policy.serviceaccount: homepage
             app.kubernetes.io/instance: compass
             app.kubernetes.io/name: homepage
