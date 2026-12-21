@@ -82,6 +82,16 @@ override, Ready Service endpoint and private health route after a move. A single
 Exclude database writers, system services, host devices and pinned workloads.
 Do not add the forced eviction annotation, which bypasses native filters.
 
+The [Harbor chart exporter](../../clusters/homelab/apps/harbor/values.yaml)
+serves metrics only. It mounts a Secret and needs 64 MiB requested and
+256 MiB physical headroom. Before enrollment, run its pinned Pod template
+on another worker without the `release` label so the Service and ReplicaSet
+ignore the trial. Compare the image ID, ambient enrollment, `harbor_health`
+and metric names on loopback port 8001. Remove the trial and check the
+replacement through Prometheus. A move can briefly interrupt collection.
+Keep the separate vulnerability exporter out of this enrollment because
+restarting it discards its in-memory inventory.
+
 The [OpenWiki viewer](../operations/wiki-maintenance.md#public-viewer)
 uses a separate `viewer-scratch` profile. Descheduler 0.33 treats both
 [`emptyDir` and `hostPath`](https://github.com/kubernetes-sigs/descheduler/blob/v0.33.0/pkg/utils/pod.go)
