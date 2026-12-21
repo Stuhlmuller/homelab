@@ -21,7 +21,39 @@ spec:
   selector:
     matchLabels:
       app.kubernetes.io/instance: cert-manager
-      istio.io/dataplane-mode: ambient
+      app.kubernetes.io/component: controller
+  action: DENY
+  rules:
+    - {}
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: cert-manager-cainjector-deny-inbound
+  namespace: cert-manager
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: cert-manager
+      app.kubernetes.io/component: cainjector
+  action: DENY
+  rules:
+    - {}
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: cert-manager-startupapicheck-deny-inbound
+  namespace: cert-manager
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: cert-manager
+      app.kubernetes.io/component: startupapicheck
   action: DENY
   rules:
     - {}

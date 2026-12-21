@@ -120,6 +120,10 @@ spec:
       toPorts:
         - ports:
             - {port: "6080", protocol: TCP}
+    # Ambient rewrites kubelet probes to this link-local source.
+    - fromCIDR: [169.254.7.127/32]
+      toPorts:
+        - ports: [{port: "6080", protocol: TCP}]
   egress:
     - toEntities: [kube-apiserver]
       toPorts:
