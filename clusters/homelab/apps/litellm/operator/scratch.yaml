@@ -1,0 +1,53 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: postgres-check
+  namespace: litellm-postgres-rehearsal
+  labels:
+    app.kubernetes.io/name: postgres-check
+    app.kubernetes.io/part-of: litellm-postgres-rehearsal
+spec:
+  nodeSelector: {kubernetes.io/hostname: zimaboard-1}
+  automountServiceAccountToken: false
+  enableServiceLinks: false
+  restartPolicy: Never
+  activeDeadlineSeconds: 1200
+  terminationGracePeriodSeconds: 10
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65534
+    runAsGroup: 65534
+    fsGroup: 65534
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+  - name: postgres
+    image: harbor.stinkyboi.com/proxy-dockerhub/library/postgres@sha256:70b9c8977b5fb87bd55c9e29472d778d76d56a6266143d47259da13d78a72afa
+    imagePullPolicy: Never
+    command: ["/bin/sh","-c","exec sleep 1190 </dev/null >/dev/null 2>&1"]
+    terminationMessagePolicy: File
+    terminationMessagePath: /root/restore-termination-log
+    readinessProbe:
+      exec:
+        command: [test, -w, /scratch]
+      timeoutSeconds: 3
+    livenessProbe:
+      exec:
+        command: [grep, -q, " /scratch tmpfs ", /proc/mounts]
+      periodSeconds: 30
+      timeoutSeconds: 3
+    securityContext:
+      seccompProfile:
+        type: Localhost
+        localhostProfile: profiles/media-postgres-unix-only.json
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities: {drop: ["ALL"]}
+    resources:
+      requests: {cpu: 100m, memory: 256Mi, ephemeral-storage: 16Mi}
+      limits: {cpu: 500m, memory: 320Mi, ephemeral-storage: 32Mi}
+    volumeMounts:
+      - {name: scratch, mountPath: /scratch}
+  volumes:
+    - name: scratch
+      emptyDir: {medium: Memory, sizeLimit: 192Mi}
