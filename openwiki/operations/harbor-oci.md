@@ -894,15 +894,14 @@ The [portal transport policies](../../clusters/homelab/apps/harbor/portal-access
 provide a separate path for ambient Pods. Roll the portal together with
 Core because Core probes it directly. Cilium permits HBONE to the ambient
 portal from nginx and Core. Istio checks their service accounts and allows
-only TCP 8080. The direct ingress rule selects only unlabeled portal Pods.
+only TCP 8080. There is no direct client rule for unlabeled portal Pods.
 
 For a rehearsal use the pinned portal template without the release label,
 with token mounting disabled and `istio.io/dataplane-mode: ambient`. Verify
 the Service endpoints stay unchanged. Compare the root page from nginx
 through the Service and the trial Pod IP. Require both authenticated
 identities in ztunnel logs and a healthy Harbor API. Remove the trial Pod.
-Repeat from enrolled Core before changing the serving template. To roll
-back, restore the unlabeled template before withdrawing the mesh rules.
+Repeat from enrolled Core before changing the serving template.
 
 On December 21 both nginx and a tokenless Core copy returned the original
 portal page from a separate worker. Inbound ztunnel records showed both
@@ -927,8 +926,10 @@ copies without Service membership, application credentials or production
 volumes. Check all image digests on eligible hosts before restarting
 registry dependencies. Verify authenticated traffic, component health,
 both scrapes, scans, bootstrap and an image pull before retiring the old
-direct paths. For rollback restore the previous templates together while
-the direct rules are still available.
+direct paths. The direct client and scrape grants have been removed.
+For rollback first restore the direct Cilium rules on both sides from
+the parent of the policy removal commit. Check both Applications are
+Synced and policies valid before reverting the affected templates together.
 
 ### Registry transport
 
@@ -945,21 +946,29 @@ metrics and authenticated ztunnel identities. Preserve the original claim.
 Allow for a temporary interruption to pulls while the sole Pod restarts.
 Check both containers are Ready and the Service has one endpoint. If
 recovery fails, restore the previous registry template with the original
-image digests and claim. Restore the direct Cilium rules first if retired.
+image digests and claim. Restore the direct Cilium rules first.
+
+### Scheduled jobs and data services
 
 The [namespace policies](../../clusters/homelab/apps/harbor/namespace.yaml)
 require STRICT mTLS and default-deny inbound access for mesh members.
 Enroll Pod templates individually. The bootstrap, historical scan and both
 PostgreSQL backup Jobs need no inbound connections. Verify both PostSync
 hooks and the next scheduled runs. Check the backup checksum result and
-confirm the scan account can still reach the Core API. For rollback remove
-the enrollment label only from affected Job templates. Keep the policies
-and the retained backup claim.
+confirm the scan account can still reach the Core API. For rollback restore
+the affected direct rules before removing any enrollment label. Keep the
+namespace policies and the retained backup claim.
 
 The bootstrap and scan Jobs use HBONE to Core on application port 8080.
 PostgreSQL still receives direct TCP 5432 traffic from its clients.
-Valkey also retains direct paths. Require authenticated HBONE
-evidence before calling those paths mesh encrypted.
+Valkey also retains direct paths. The [staged data policies](../../clusters/homelab/apps/harbor/data-access.yaml)
+select ambient destinations only for HBONE. Core, Jobservice and the chart
+exporter need both stores. The backup account needs only PostgreSQL.
+Registry and Trivy need only Valkey. Keep the TCP 6379 probe exception
+limited to the rewritten kubelet address. Test each writer separately,
+with a current verified backup and the original claim. Confirm authenticated
+traffic before retiring each store's direct rules. Never run a second
+PostgreSQL Pod with the production Service selector for a rehearsal.
 Keep namespace-wide enrollment off until the registry bootstrap and
 recovery paths work with every backend enrolled.
 
