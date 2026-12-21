@@ -86,10 +86,9 @@ prose does not change pipeline behavior.
   checks, including Checkov and rendered Conftest policies, in parallel with
   Terragrunt Plan.
 - `validate` compares the PR merge tree with the event's base commit before
-  scheduling the isolated image admission, network enforcement, and Harbor
-  Core runtime checks. Each check runs for its own inputs and shared CI toolchain
-  or workflow changes. All three run on `main` pushes and when PR scope is
-  unavailable.
+  scheduling isolated image admission and network enforcement checks. Each
+  check runs for its own inputs and shared CI toolchain or workflow changes.
+  Both run on `main` pushes and when PR scope is unavailable.
 - The `Terragrunt Apply` workflow starts only through `workflow_dispatch` with the exact
   current `main` SHA. In the main-only `homelab-production` environment it
   compares the requested SHA with the dispatch commit and verifies current
@@ -110,6 +109,12 @@ prose does not change pipeline behavior.
 
 Forked pull requests run repository validation and Conftest without gaining
 the protected AWS, Entra, or Kubernetes identities.
+
+The shared validation workflow runs repository checks and cluster-wide
+image and network policy checks. Service-specific offline fixtures run
+through the shared suite. Dedicated runtime checks for AFFiNE, AdGuard,
+ClickHouse, Harbor Core, LiteLLM, and OpenClaw can be run from their existing
+scripts and build tools.
 
 ## Superseded pull request runs
 

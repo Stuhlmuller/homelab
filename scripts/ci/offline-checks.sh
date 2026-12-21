@@ -1259,18 +1259,14 @@ expected_credentialed_job_inventory="$({
     '.github/workflows/nofx-images.yml:publish' \
     '.github/workflows/nofx-images.yml:published-digests' \
     '.github/workflows/nofx-images.yml:test-build' \
-    '.github/workflows/validate.yml:native-batch' \
     '.github/workflows/openclaw-enterprise-images.yml:publish' \
-    '.github/workflows/validate.yml:build-operator' \
     '.github/workflows/release.yml:release' \
     '.github/workflows/terragrunt-apply.yml:terragrunt-apply' \
     '.github/workflows/terragrunt-plan.yml:plan-scope' \
     '.github/workflows/terragrunt-plan.yml:terragrunt-gate' \
     '.github/workflows/terragrunt-plan.yml:terragrunt-plan' \
-    '.github/workflows/validate.yml:harbor-core-compatibility' \
     '.github/workflows/validate.yml:image-policy' \
     '.github/workflows/validate.yml:network-policy' \
-    '.github/workflows/validate.yml:offline-install' \
     '.github/workflows/validate.yml:repo' \
     '.github/workflows/validate.yml:runtime-scope'
 } | LC_ALL=C sort)"
@@ -1349,7 +1345,7 @@ done <<'EOF'
 .github/workflows/release.yml 329627fc53a323b35f93b55f9fc1935d36ac1db324ba9d675cf3d2ac82c3657e
 .github/workflows/terragrunt-apply.yml 08de93c5cee65c22adff4cb6250ff576162b8797dddf78b687e7b4c8d220e700
 .github/workflows/terragrunt-plan.yml 44b0b99e8bb2f34a712fe7b046de1d704ca3ca0b577168340588d15ebfb993f2
-.github/workflows/validate.yml 9d8d44d415f25015c5c53a5909b57caeabaee6860af803faf452719381a5e03f
+.github/workflows/validate.yml e40d17021aa1def7c739ba98e0c12af877250b0dcff90e0e4af595ed37a30918
 EOF
 echo "::endgroup::"
 

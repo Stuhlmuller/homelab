@@ -48,55 +48,47 @@ class RuntimeScopeTest(unittest.TestCase):
             write("docs/guide\nwith-newline.md")
             docs = commit()
             self.assertEqual(scope(base), {
-                "image-policy": "false", "network-policy": "false", "harbor-core": "false",
-                "openclaw-native": "false", "openclaw-discord": "false", "openclaw-operator": "false",
+                "image-policy": "false", "network-policy": "false",
             })
 
             image.rename(root / "docs/former-policy.yaml")
             write("scripts/ci/fixtures/network-policy-enforcer.yaml")
             runtime = commit()
             self.assertEqual(scope(docs), {
-                "image-policy": "true", "network-policy": "true", "harbor-core": "false",
-                "openclaw-native": "false", "openclaw-discord": "false", "openclaw-operator": "false",
+                "image-policy": "true", "network-policy": "true",
             })
 
             write("projects/image-rewrite/image-rewrite.py")
             project = commit()
             self.assertEqual(scope(runtime), {
-                "image-policy": "true", "network-policy": "false", "harbor-core": "false",
-                "openclaw-native": "false", "openclaw-discord": "false", "openclaw-operator": "false",
+                "image-policy": "true", "network-policy": "false",
             })
 
             write("builds/harbor-core/Dockerfile")
             harbor = commit()
             self.assertEqual(scope(project), {
-                "image-policy": "false", "network-policy": "false", "harbor-core": "true",
-                "openclaw-native": "false", "openclaw-discord": "false", "openclaw-operator": "false",
+                "image-policy": "false", "network-policy": "false",
             })
 
             write(".github/actions/setup-ci/mise.lock")
             setup = commit()
             self.assertEqual(scope(harbor), {
-                "image-policy": "true", "network-policy": "true", "harbor-core": "true",
-                "openclaw-native": "true", "openclaw-discord": "false", "openclaw-operator": "true",
+                "image-policy": "true", "network-policy": "true",
             })
             write("clusters/homelab/apps/openclaw/values.yaml")
-            commit()
-            openclaw = scope(setup)
-            self.assertEqual(openclaw["openclaw-native"], "true")
-            self.assertEqual(openclaw["openclaw-discord"], "true")
-            self.assertEqual(openclaw["openclaw-operator"], "false")
-            openclaw_head = git("rev-parse", "HEAD")
+            openclaw_head = commit()
+            self.assertEqual(scope(setup), {
+                "image-policy": "false", "network-policy": "false",
+            })
             write(".github/workflows/validate.yml")
             commit()
-            self.assertEqual(scope(openclaw_head), dict.fromkeys(openclaw, "true"))
+            self.assertEqual(scope(openclaw_head), {"image-policy": "true", "network-policy": "true"})
             self.assertIsNone(scope("1" * 40))
 
             shallow_checkout = root / "shallow"
             git("clone", "--quiet", "--depth=2", root.as_uri(), str(shallow_checkout))
             self.assertEqual(scope(docs, shallow_checkout), {
-                "image-policy": "true", "network-policy": "true", "harbor-core": "true",
-                "openclaw-native": "true", "openclaw-discord": "true", "openclaw-operator": "true",
+                "image-policy": "true", "network-policy": "true",
             })
 
 

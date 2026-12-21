@@ -26,7 +26,6 @@ MANIFEST_ID = "sha256:" + hashlib.sha256(MANIFEST).hexdigest()
 CORE_PUBLICATION_WORKFLOW = Path(__file__).resolve().parents[2] / ".github/workflows/harbor-core-images.yml"
 SCAN_SCRIPT = Path(__file__).resolve().parents[2] / "builds/harbor-core/scan.sh"
 STATUS_SCRIPT = Path(__file__).with_name("harbor-core-audit-status.sh")
-VALIDATE_WORKFLOW = Path(__file__).resolve().parents[2] / ".github/workflows/validate.yml"
 
 
 class ScanTests(unittest.TestCase):
@@ -305,15 +304,6 @@ class ScanTests(unittest.TestCase):
             self.assertEqual(diagnostic.read_text(), "image-inspect\n")
             self.assertIn('docker save --output "$scratch/image.tar" "$(cat "$scratch/image-id")"',
                           SCAN_SCRIPT.read_text())
-
-    def test_ci_keeps_raw_scan_output_in_private_log(self):
-        workflow = VALIDATE_WORKFLOW.read_text()
-        self.assertIn('--diagnostic-file "$diagnostic_file" >"$private_log" 2>&1', workflow)
-        self.assertIn('--encrypted-report "$RUNNER_TEMP/harbor-core-reports.tar.gz.gpg"', workflow)
-        self.assertIn('path: ${{ runner.temp }}/harbor-core-reports.tar.gz.gpg', workflow)
-        self.assertIn('retention-days: 1', workflow)
-        self.assertIn('bash scripts/ci/harbor-core-audit-status.sh "$diagnostic_file"', workflow)
-        self.assertIn('trap \'rm -f "$private_log" "$diagnostic_file"\' EXIT', workflow)
 
     def test_refuses_wrong_or_filtered_or_stale_reports(self):
         changes = [

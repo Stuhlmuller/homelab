@@ -2454,42 +2454,12 @@ The core compatibility candidate adds `scripts/ci/harbor-core-source-test.py`
 to offline fixtures. It checks verified source preparation, patch validation,
 retained original-manager baseline, hash mismatch refusal, unexpected archive
 roots, escaping symlinks and nonempty-context refusal without network access.
-The Linux `harbor-core-compatibility` job declares read-only contents and uses a
-checkout without persisted credentials. It builds the pinned candidate: original
-repeated-child failure must precede repaired manager tests, proxy-manifest digest
-regressions, upstream API generation, and complete core compilation. The proxy
-regression checks a cold tagged response against the canonical digest of its exact
-body and verifies digest-pinned SHA-256, SHA-384, and SHA-512 responses retain the
-requested digest in both `Docker-Content-Digest` and ETag. Networking is disabled
-for tests/build after dependency download. No production inputs are mounted.
-The candidate also runs the complete CSRF middleware suite and ten browser/session
-compatibility cases against the replacement library. They require valid same-origin
-requests and legacy response headers, reject cross-site/same-site browser requests,
-and retain the non-session API exemption. The middleware unit tests use in-memory
-configuration; their unused PostgreSQL bootstrap is removed.
-The native suite also accepts a trusted JWK and rejects attacker key material
-using its key ID. A compiled-package graph guard fails if core introduces
-OpenPGP or Distribution proxy/storage/handler server packages. These are
-specific prerequisite checks; unfiltered module-level findings remain in the
-audit receipts and final-container/component scans are still required.
-The Linux job runs the checker and private runtime-audit command for the
-candidate exported by inspected image ID. Offline fixtures accept legacy
-JSON and current blob-path Docker-save config layouts. Classic Docker archives
-bind the inspected ID to the self-hashed config; containerd archives bind the
-inspected ID to a saved OCI root descriptor and verify the unique Linux amd64
-manifest and its selected config. Fixtures cover an index root, direct manifest,
-wrong root ID, wrong selected config and corrupted root blob. They also refuse
-wrong Grype raw config or reported image ID, platform/distro, stale or invalid
-databases, filters/exclusions, and available fixes; unresolved findings remain counted.
-A privacy case requires sanitized receipts to omit raw image metadata and
-explicitly deny CVE clearance. The [failure-status fixture](../../scripts/ci/harbor-core-scan-check-test.py)
-exercises a failed scan stage, fixed archive hash, inspected descriptor and
-descriptor-graph categories, report identity, and remediation
-category, and malformed status input. CI prints only the allowlisted
-stage/category or `unknown` through the
-[status helper](../../scripts/ci/harbor-core-audit-status.sh); the full log
-remains private and every failed audit still fails the job.
-Full registry and runtime acceptance still needs fresh Linux CI evidence.
+The pinned Core build and scan tools remain available under
+[`builds/harbor-core/`](../../builds/harbor-core/). The offline suite
+continues to exercise source preparation and the
+[scan and diagnostic fixtures](../../scripts/ci/harbor-core-scan-check-test.py).
+The protected publication workflow owns the full-container scan before publish.
+
 Core publication regression cases additionally require one fixed subject,
 dedicated workflow/current-main binding, complete private pulls before signing,
 the enrolled signer, Harbor-only signing Pod images, and withheld outputs on

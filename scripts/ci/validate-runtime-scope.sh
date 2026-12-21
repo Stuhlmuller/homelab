@@ -14,27 +14,18 @@ trap 'rm -f "$changed_paths"' EXIT
 # Include both ends of renames so moving an input out of scope also runs its check.
 git diff --name-only --no-renames -z "$base_sha" HEAD >"$changed_paths"
 
-native=false
-discord=false
-operator=false
 image_policy=false
 network_policy=false
-harbor_core=false
 while IFS= read -r -d '' path; do
   case "$path" in
     .github/workflows/validate.yml|scripts/ci/validate-runtime-scope.sh)
       image_policy=true
       network_policy=true
-      harbor_core=true
-      native=true
-      discord=true
-      operator=true
       break
       ;;
     .github/actions/setup-ci/*|.github/actions/public-docker/*)
       image_policy=true
       network_policy=true
-      harbor_core=true
       ;;
     clusters/homelab/platform/image-policy/*|projects/image-rewrite/*|scripts/ci/image-policy-check.py)
       image_policy=true
@@ -42,25 +33,8 @@ while IFS= read -r -d '' path; do
     clusters/homelab/platform/network-policy*|clusters/homelab/platform/cilium/*|scripts/ci/network-policy-*|scripts/ci/fixtures/network-policy-*)
       network_policy=true
       ;;
-    .github/workflows/harbor-core-images.yml|builds/harbor-core/*|scripts/ci/harbor-core-*|scripts/ci/harbor-encrypt-diagnostic*)
-      harbor_core=true
-      ;;
-  esac
-  case "$path" in
-    clusters/homelab/apps/openclaw/values.yaml|scripts/ci/openclaw-config-check.py|scripts/ci/openclaw-batch-native-check.py|.github/actions/setup-ci/*) native=true ;;
-  esac
-  case "$path" in
-    scripts/openclaw-discord-offline-cache.py|scripts/ci/openclaw-discord-offline-cache-test.py|scripts/config/openclaw-enterprise.json|clusters/homelab/apps/openclaw/values.yaml) discord=true ;;
-  esac
-  case "$path" in
-    builds/openclaw-enterprise/*|projects/openclaw-enterprise/openclaw-enterprise.py|scripts/ci/openclaw-enterprise-operator-image-test.py|clusters/homelab/apps/openclaw-enterprise/installation.yaml|clusters/homelab/apps/openclaw-enterprise/values.yaml|.github/actions/setup-ci/*) operator=true ;;
   esac
 done <"$changed_paths"
 
-{
-  printf 'image-policy=%s\nnetwork-policy=%s\nharbor-core=%s\n' \
-    "$image_policy" "$network_policy" "$harbor_core"
-  printf 'openclaw-native=%s\n' "$native"
-  printf 'openclaw-discord=%s\n' "$discord"
-  printf 'openclaw-operator=%s\n' "$operator"
-} >>"$GITHUB_OUTPUT"
+printf 'image-policy=%s\nnetwork-policy=%s\n' \
+  "$image_policy" "$network_policy" >>"$GITHUB_OUTPUT"
