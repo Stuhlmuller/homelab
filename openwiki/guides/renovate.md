@@ -27,6 +27,16 @@ Homelab discovery covers authored Helm pins, SHA-pinned Actions, and the
 reviewed Nix toolchain inputs. The Pod reaches Harbor through its registry-only
 Traefik route.
 
+## Runner image updates
+
+[Image Updater](argocd-image-updater.md) follows the Renovate GHCR
+`latest` release digest across majors. Kustomize updates the runner and
+both rendered acceptance CronJobs together. Keep their suspension settings
+and the runner’s full dry run unchanged. Standalone test manifests retain
+their own pins. Check the next scheduled run for successful cache startup,
+configuration validation and completion. To recover, pause updates and
+restore the last working digest before the next scheduled run.
+
 ## Nix and OCI Helm update ownership
 
 Renovate remains the version owner for Nix and the authored HCL Helm chart
