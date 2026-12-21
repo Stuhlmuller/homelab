@@ -14,6 +14,17 @@ spec:
     ingress: true
     egress: false
   ingress:
+    # Match the dedicated exit connector's Talos recovery grant.
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: tailscale
+            io.cilium.k8s.policy.serviceaccount: proxies
+            k8s:tailscale.com/managed: "true"
+            k8s:tailscale.com/parent-resource-type: connector
+            k8s:tailscale.com/parent-resource: homelab-exit-node
+      toPorts:
+        - ports:
+            - {port: "50000", protocol: TCP}
     # These two DNS forwarders use the Talos resolver through dnsPolicy Default.
     - fromEndpoints:
         - matchLabels:

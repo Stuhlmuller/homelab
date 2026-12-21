@@ -1144,7 +1144,8 @@ policy coverage. Retire dependent rules explicitly before reverting labels.
 
 The [worker policy](../../clusters/homelab/platform/cilium/workload-policy/worker-host-ingress.yaml)
 denies other IPv4 ingress to worker hosts, including host-network Pods.
-Keep Talos TCP 50000 available from the management LAN and control plane,
+Keep Talos TCP 50000 available from the management LAN, control plane and
+the [dedicated exit connector](../../clusters/homelab/apps/tailscale/cilium-networkpolicy.yaml),
 DHCP replies from the gateway, peer VXLAN on UDP 8473, peer ICMP echo
 and Cilium TCP 4240. Only the API server and the selected metrics accounts
 need kubelet TCP 10250. CoreDNS and the tailnet DNS gateway use the Talos
@@ -1157,7 +1158,9 @@ For a new worker, first verify its label and endpoint identity. Set
 the name to the selector. Check `audit-ingress` after regeneration. Observe
 new policy verdicts with `cilium-dbg monitor -t policy-verdict --related-to`
 and the host endpoint ID. Exercise direct and proxied Talos access, kubelet
-health, metrics and peer connectivity. Check current storage mounts and
+health, metrics and peer connectivity. Check the exit connector's peer
+identity against the Talos grant and verify recovery from a routed client.
+Check current storage mounts and
 callbacks before enabling any new NFS locking protocol.
 
 Disable audit only after required flows pass. Require the Ready host to
