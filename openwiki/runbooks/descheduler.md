@@ -8,7 +8,7 @@ tags: [homelab, operations]
 # Portable workload balancing
 
 The [Application override](../../IaC/homelab/us-west-2/apps/descheduler/stack.hcl)
-enables the 30-minute CronJob. The [chart values](../../clusters/homelab/apps/descheduler/values.yaml) default to
+enables the 15-minute CronJob. The [chart values](../../clusters/homelab/apps/descheduler/values.yaml) default to
 suspended so a missing registration cannot start evictions. It uses the eviction API, respects Pod
 disruption budgets and checks node fit. The total limit is one Pod per run.
 The scheduler chooses the replacement node. A run need not move anything.
