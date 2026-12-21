@@ -961,8 +961,8 @@ quiet_deploy_runs := {
 	`kubectl -n argocd patch application tailscale --type=json --patch='[]' -o name --dry-run=server >/dev/null 2>&1`,
 	`kubectl auth can-i '*' '*' --all-namespaces --quiet >/dev/null 2>&1`,
 	`kubectl -n argocd get applications.argoproj.io -o json 2>/dev/null | jq -r '.items[] | select(.spec.syncPolicy.automated != null and .spec.syncPolicy.automated.enabled != false and .metadata.deletionTimestamp == null) | "./apps/" + .metadata.name + "/argocd"' | LC_ALL=C sort > "$RUNNER_TEMP/active"`,
-	`terragrunt --working-dir IaC/homelab/us-west-2 run --all --no-stack-generate --tf-path tofu --filters-file "$GITHUB_WORKSPACE/.github/workflows/templates/apply.filters" --non-interactive --parallelism 1 --out-dir "$RUNNER_TEMP/plan.out" --json-out-dir "$RUNNER_TEMP/plan.out" -- plan -lock-timeout=5m -no-color >/dev/null 2>&1`,
-	`terragrunt --working-dir IaC/homelab/us-west-2 run --all --no-stack-generate --tf-path tofu --filters-file "$GITHUB_WORKSPACE/.github/workflows/templates/apply.filters" --non-interactive --parallelism 1 --out-dir "$RUNNER_TEMP/plan.out" -- apply -lock-timeout=5m -no-color >/dev/null 2>&1`,
+	`terragrunt --working-dir IaC/homelab/us-west-2 run --all --no-stack-generate --tf-path tofu --filters-file "$GITHUB_WORKSPACE/.github/workflows/templates/apply.filters" --non-interactive --provider-cache --parallelism 4 --out-dir "$RUNNER_TEMP/plan.out" --json-out-dir "$RUNNER_TEMP/plan.out" --report-format json --report-file "$RUNNER_TEMP/plan.out/plan-report.json" -- plan -lock-timeout=5m -no-color >"$RUNNER_TEMP/plan.out/plan.log" 2>&1`,
+	`terragrunt --working-dir IaC/homelab/us-west-2 run --all --no-stack-generate --tf-path tofu --filters-file "$GITHUB_WORKSPACE/.github/workflows/templates/apply.filters" --non-interactive --provider-cache --parallelism 1 --out-dir "$RUNNER_TEMP/plan.out" --report-format json --report-file "$RUNNER_TEMP/plan.out/apply-report.json" -- apply -lock-timeout=5m -no-color >"$RUNNER_TEMP/plan.out/apply.log" 2>&1`,
 
 	`umask 077
 nix develop --command bash scripts/ci/install-kubeconfig.sh >/dev/null 2>&1
@@ -1284,7 +1284,7 @@ deny contains "Cilium route preflight requires the exact reviewed read-only prod
 approved_tailnet_kubernetes_workflow if {
 	expected := {
 		"Terragrunt Plan": "167ad3e74a71addc2d85568278dd4d6a6d0e4837c03876385d0354a7c4027602",
-		"Terragrunt Apply": "89739c6c7feb98889e83fd451d807b92c79c4e873b93295471d7513f0b96f84e",
+		"Terragrunt Apply": "a54d8ca0e5bf1cf6acbfda1207459dc40d191960fa8bd2a1795b772ff5e24935",
 		"AFFiNE Paired Checkpoint": "b0f8d64b1217c410ef848bb7ac60adaa3e0b7f0e8374d06f69d483ce4ce54c84",
 		"Langfuse PostgreSQL Checkpoint": "5d35d85164f69276e32f457ae31609bf52c2fdbed6d0642f7d6e5165d7cdf016",
 		"n8n Paired Checkpoint": "f0d29b24dbb2e1fcd25155909b0dcb2461783a71626dda0b1234bc3acbcc5be4",
