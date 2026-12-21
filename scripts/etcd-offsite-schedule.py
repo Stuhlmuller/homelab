@@ -317,7 +317,7 @@ def install(args):
     _, _, scheduled = local.installed(source_runtime)
     runtime = local.durable_directory(args.runtime_directory, create=True)
     for directory in (source_runtime, scheduled):
-        if runtime == directory or runtime in directory.parents or directory in runtime.parents:
+        if runtime.is_relative_to(directory) or directory.is_relative_to(runtime):
             raise ValueError("offsite runtime must be separate from local runtime and snapshots")
     attempts = runtime / "attempts"
     attempts.mkdir(mode=0o700, exist_ok=True)

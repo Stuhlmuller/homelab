@@ -212,7 +212,7 @@ def retrieve(publication, destination_path, aws, before_download=None):
     if any(not item.get("version_id") for item in value["objects"].values()):
         raise ValueError("retrieval requires both immutable version IDs")
     output = backup.private_directory(destination_path)
-    if output == publication or publication in output.parents:
+    if output.is_relative_to(publication):
         raise ValueError("retrieval output must be outside the publication copy")
     aws.check()
     if before_download is not None:
@@ -251,7 +251,7 @@ def prepare(source, destination_path, target):
     source = backup.private_directory(source)
     original = backup.verify(source)
     output = backup.private_directory(destination_path)
-    if output == source or source in output.parents:
+    if output.is_relative_to(source):
         raise ValueError("publication output must be outside the original backup")
     publication = Path(tempfile.mkdtemp(prefix="publication-", dir=output))
     for name in FILES:
@@ -333,7 +333,7 @@ def finish(publication, destination_path, aws, source=None, before_download=None
 def publish(source, destination_path, aws, resume=None):
     source = backup.private_directory(source)
     output = backup.private_directory(destination_path)
-    if output == source or source in output.parents:
+    if output.is_relative_to(source):
         raise ValueError("publication output must be outside the original backup")
     publication = prepare(source, output, aws.target) if resume is None else resume
     return finish(publication, output, aws, source=source)

@@ -18,7 +18,7 @@ Start here for feature work and bug fixes. This wiki connects repository source,
 operating decisions, and runbooks. Current code and read-only live evidence
 settle discrepancies; dated incident notes are historical evidence.
 
-The wiki validation gate requires pages to be reachable from this entrypoint.
+Keep new pages reachable from this entrypoint through the wiki navigation.
 Generated indexes: [root](index.md), [apps](apps/index.md),
 [architecture](architecture/index.md), [operations](operations/index.md),
 [patterns](patterns/index.md), [runbooks](runbooks/index.md), and
