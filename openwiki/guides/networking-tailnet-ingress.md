@@ -21,7 +21,8 @@ remaining cleanup and retained recovery data.
 ## Tailscale proxy image migration
 
 The [proxy chart](../../clusters/homelab/apps/tailscale/proxyclasses/templates/proxyclasses.yaml)
-provides an opt-in `harbor-proxy` class for standard Tailscale proxies.
+provides the default `harbor-proxy` class for Services and Ingresses
+without a class. Select it explicitly on the exit-node Connector.
 It reuses the operator proxy digest for both the main and init containers.
 The kubelet uses the existing scoped Docker Hub proxy reader. An exact
 cached image remains usable during registry recovery.
