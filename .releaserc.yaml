@@ -9,3 +9,7 @@ plugins:
           release: false
   - - "@semantic-release/release-notes-generator"
     - preset: angular
+  - - "@semantic-release/github"
+    - successComment: false
+      failComment: false
+      releasedLabels: false
