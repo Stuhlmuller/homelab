@@ -78,7 +78,9 @@ fresh cached artifacts and the historical backfill continues to fill missing
 reports and SBOMs for the private `homelab` project.
 
 Robot credential refresh uses one PATCH request with a 30-second transport
-timeout. Other bootstrap API calls, including readiness checks, keep their
+timeout. Replication policy requests also allow 30 seconds because scheduled
+imports can delay responses. The PostSync Job bounds all attempts together
+at 20 minutes. Other bootstrap API calls, including readiness checks, keep their
 10-second timeout. After a successful refresh, bootstrap reads back the
 robot to verify its permissions. A timeout fails the attempt without replaying
 the request.

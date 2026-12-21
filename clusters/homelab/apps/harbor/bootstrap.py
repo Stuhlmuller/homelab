@@ -307,6 +307,9 @@ class Client:
 
     def request(self, method, path, body=None, expected=(200,), json_response=True, *, readiness=False,
                 transport_timeout=10):
+        # Policy reconciliation can exceed ten seconds during scheduled imports.
+        if path.startswith("/replication/policies"):
+            transport_timeout = 30
         headers = dict(self.headers)
         data = None
         if body is not None:
