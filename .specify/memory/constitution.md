@@ -75,7 +75,7 @@ declared workflow, or skip or weaken CI or deployment tests to get a passing res
 When an issue surfaces, agents MUST begin with read-only diagnosis and continue through
 root-cause repair, validation, and delivery within the authorized scope. Agents MUST make
 routine decisions independently, report material assumptions and risks, and follow the
-escalation boundaries in [AGENTS.md](../../AGENTS.md#root-cause-fixes-and-reusable-design).
+escalation boundaries in the [task lifecycle guide](../../openwiki/guides/autonomous-task-lifecycle.md#authority-and-delivery).
 Executable checks and protections remain in force.
 
 ## Technology and Ownership
