@@ -56,7 +56,7 @@ langfuse:
                   matchExpressions:
                     - key: kubernetes.io/hostname
                       operator: In
-                      values: [zimaboard-0, zimaboard-1]
+                      values: [acer]
         additionalEnv:
           - name: LANGFUSE_INIT_ORG_ID
             value: homelab

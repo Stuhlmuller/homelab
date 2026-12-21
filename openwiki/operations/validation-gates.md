@@ -1719,6 +1719,15 @@ enrollment compatibility.
 
 ## Langfuse web placement and capacity gate
 
+Render the [identity chart](../../clusters/homelab/apps/langfuse/identity-chart/Chart.yaml)
+with the pinned Harbor dependency and parent values. For a preference change,
+require the rendered diff to affect only web node affinity. Check the
+[batch memory budget](../architecture/cluster-topology.md#workload-scheduling)
+and node pressure before sync. Verify a Ready replacement, a single Ready
+web Service endpoint and HTTP 200 from `https://langfuse.stinkyboi.com/api/public/ready`.
+If the control plane comes under pressure, revert the preference through Git
+and confirm recovery before enrolling more workloads.
+
 ## Harbor OCI rollout
 
 The source contract checks the push revision against the exact current `main`
