@@ -64,8 +64,6 @@ jobs:
           log-mode: quiet
           args: --accept-routes=false --accept-dns=true
 
-      - run: tailscale configure kubeconfig homelab-ci-api
-
       - name: Plan PR units
         uses: gruntwork-io/terragrunt-action@8c1d96b76d445fd2e41475a3f0b63dcd1d9cc077 # v3.4.1
         env:
@@ -86,4 +84,4 @@ jobs:
           tg_command: >-
             run --all --parallelism 2 --summary-per-unit --log-level stderr
             --filter [origin/main...HEAD]
-            -- plan -lock-timeout=5m -no-color
+            -- plan -lock=false -no-color
