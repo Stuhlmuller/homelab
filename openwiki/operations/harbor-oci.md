@@ -191,7 +191,14 @@ manifest alone cannot prove the current layer delivery path.
 
 Core also discovers the configured
 Chainguard replication source, and Jobservice transfers its images from
-`cgr.dev` and its exact blob redirect host. Registry uses CoreDNS and Valkey.
+`cgr.dev` and its exact blob redirect host. Jobservice also pulls
+`n8n-io/n8n:stable` from `ghcr.io` and `pkg-containers.githubusercontent.com`
+every ten minutes. The native `n8n-stable` rule reuses the verified GHCR
+registry and preserves the path under the private `homelab` project.
+Listing all upstream tags through the proxy exceeded Image Updater’s
+ten-second timeout. Verify the local stable digest against GHCR before
+enrollment. To pause imports, disable the rule in bootstrap and reconcile.
+Registry uses CoreDNS and Valkey.
 The built-in Trivy adapter gets images from Core and uses Google Registry
 Mirror and GHCR for vulnerability and Java database updates. Trivy resolves
 dependencies offline so Harbor has no direct Maven Central access. Java
