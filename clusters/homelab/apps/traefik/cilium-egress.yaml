@@ -115,12 +115,6 @@ spec:
             k8s:io.kubernetes.pod.namespace: argocd
             k8s:app.kubernetes.io/name: argocd-server
             io.cilium.k8s.policy.serviceaccount: argocd-server
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: harbor
-            k8s:app.kubernetes.io/name: harbor
-            io.cilium.k8s.policy.serviceaccount: harbor-nginx
-            k8s:app.kubernetes.io/component: nginx
-            k8s:app.kubernetes.io/instance: harbor
       toPorts:
         - ports: [{port: "8080", protocol: TCP}]
     - toEndpoints:

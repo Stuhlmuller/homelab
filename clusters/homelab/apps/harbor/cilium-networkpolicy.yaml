@@ -176,24 +176,6 @@ spec:
             io.cilium.k8s.policy.serviceaccount: traefik
       toPorts:
         - ports: [{port: "15008", protocol: TCP}]
-    - fromEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: traefik
-            app.kubernetes.io/name: traefik
-            io.cilium.k8s.policy.serviceaccount: traefik
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: istio-system
-            app.kubernetes.io/name: istio-ingressgateway
-            istio: ingressgateway
-            io.cilium.k8s.policy.serviceaccount: istio-ingressgateway
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: harbor
-            app.kubernetes.io/name: harbor
-            app.kubernetes.io/component: bootstrap
-            io.cilium.k8s.policy.serviceaccount: harbor-bootstrap
-      toPorts:
-        - ports:
-            - {port: "8080", protocol: TCP}
   egress:
     - toEndpoints:
         - matchLabels:
