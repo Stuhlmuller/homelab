@@ -36,7 +36,7 @@ spec:
       to:
         - operation:
             ports: ["1053"]
-    # Native DNS from the two Tailscale proxies and unenrolled AdGuard.
+    # Only the two Tailscale proxies may use native TCP DNS.
     - from:
         - source:
             notPrincipals: ["*"]
