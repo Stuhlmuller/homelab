@@ -32,6 +32,17 @@ spec:
 apiVersion: security.istio.io/v1
 kind: PeerAuthentication
 metadata:
+  name: default
+  namespace: kagent
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
   name: kagent-postgres-strict-mtls
   namespace: kagent
   annotations:

@@ -1473,6 +1473,15 @@ and preserve the NOFX, OpenClaw and Bulldozer pauses. Before resuming a
 paused client, verify its own grants. For rollback restore only the affected
 namespace's previous selectors and policy set through its owning Application.
 
+The Deluge Application owns the media namespace defaults. Kagent pairs
+its empty `kagent-private` allowlist with namespace STRICT. While these
+Applications are held, sync only `PeerAuthentication/default` in each
+namespace and `AuthorizationPolicy/mesh-default-deny` in media, without
+pruning. Preserve the existing drift and replica counts. Do not enable
+ambient on the entire media namespace. Seerr retains its workload-specific
+port 5055 exception. Check Seerr, Prowlarr, Radarr, Sonarr, both PostgreSQL
+instances and suspended Deluge Jobs before and after reconciliation.
+
 ### Controller and ingress exceptions
 
 Cert-manager, External Secrets, Tailscale, monitoring and Traefik use
