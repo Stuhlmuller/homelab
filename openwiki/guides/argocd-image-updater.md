@@ -89,9 +89,12 @@ Radarr digest between PostgreSQL setup and the app through controller defaults.
 Directory preparation keeps its own pinned BusyBox image.
 
 Before first sync, verify the latest Radarr config backup and media PostgreSQL
-restore verification. Hold automatic sync until the first Helm source has
-`controllers.radarr.defaultContainerOptions.image.tag` set to `latest@sha256:…`.
-Resume sync and check both init exits, readiness on `/initialize.json` and
+restore verification. Keep the verified bootstrap digest until the first
+override. Check the ImageUpdater resource separately from Application
+health. A successful sync can precede a failed registration apply. Verify
+`controllers.radarr.defaultContainerOptions.image.tag` in the first Helm
+source matches the resolved `latest@sha256:…` after a channel change.
+Check both init exits, readiness on `/initialize.json` and
 the running platform image ID. For rollback, pause updates and hold sync.
 If migrations prevent downgrade, restore the matching config and Radarr
 main and log databases before starting the previous image.
