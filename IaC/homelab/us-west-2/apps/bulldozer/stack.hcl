@@ -7,13 +7,13 @@ inputs = {
   defaults     = local.shared.argocd_defaults
   dependencies = ["../../external-secrets/argocd", "../../traefik/argocd", "../../argocd-image-updater/argocd"]
   image_update = {
-    # Upstream publishes latest for every version tag, including maintenance branches.
-    paused = true
+    paused = false
     images = [{
       alias            = "bulldozer"
-      image_name       = "${local.image}:latest"
+      image_name       = "${local.image}:stable-semver-1.19.3"
       source_paths     = ["clusters/homelab/apps/bulldozer/deployment.yaml"]
       use_proxy_reader = true
+      force_update     = true
       kustomize        = { name = local.image }
     }]
   }
