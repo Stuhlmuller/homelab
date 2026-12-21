@@ -87,6 +87,11 @@ http:
       rule: Host(`harbor.stinkyboi.com`)
       service: harbor
       tls: {}
+    home-assistant:
+      entryPoints: [websecure]
+      rule: Host(`home.stinkyboi.com`)
+      service: home-assistant
+      tls: {}
     kagent:
       entryPoints: [websecure]
       rule: Host(`kagent.stinkyboi.com`)
@@ -258,6 +263,10 @@ http:
       loadBalancer:
         servers:
           - url: http://harbor.harbor.svc.cluster.local:80
+    home-assistant:
+      loadBalancer:
+        servers:
+          - url: http://home-assistant.home-assistant.svc.cluster.local:8123
     kagent:
       loadBalancer:
         servers:

@@ -3,8 +3,14 @@ locals {
 }
 
 inputs = {
-  defaults     = local.shared.argocd_defaults
-  dependencies = ["../../external-secrets/argocd", "../../argocd-image-updater/argocd"]
+  defaults = local.shared.argocd_defaults
+  dependencies = [
+    "../../external-secrets/argocd",
+    "../../istio/argocd",
+    "../../traefik/argocd",
+    "../../tailnet-dns/argocd",
+    "../../argocd-image-updater/argocd",
+  ]
   image_update = {
     paused = false
     images = [{

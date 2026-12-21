@@ -41,7 +41,7 @@ servers:
           'affine.stinkyboi.com.', 'adguard.stinkyboi.com.', 'argocd.stinkyboi.com.',
           'bazarr.stinkyboi.com.', 'cleanuparr.stinkyboi.com.', 'maintainerr.stinkyboi.com.',
           'compass.stinkyboi.com.', 'deluge.stinkyboi.com.', 'dispatcharr.stinkyboi.com.',
-          'fleet.stinkyboi.com.', 'grafana.stinkyboi.com.', 'harbor.stinkyboi.com.',
+          'fleet.stinkyboi.com.', 'grafana.stinkyboi.com.', 'harbor.stinkyboi.com.', 'home.stinkyboi.com.',
           'kagent.stinkyboi.com.', 'langfuse.stinkyboi.com.', 'litellm.stinkyboi.com.', 'mastodon.stinkyboi.com.',
           'uptime-kuma.stinkyboi.com.', 'immich.stinkyboi.com.', 'sure.stinkyboi.com.',
           'n8n.stinkyboi.com.', 'nofx.stinkyboi.com.', 'openclaw.stinkyboi.com.',

@@ -51,6 +51,13 @@ spec:
             io.cilium.k8s.policy.serviceaccount: harbor-nginx
             k8s:istio.io/dataplane-mode: ambient
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: home-assistant
+            k8s:app.kubernetes.io/name: home-assistant
+            k8s:app.kubernetes.io/instance: home-assistant
+            k8s:app.kubernetes.io/controller: home-assistant
+            io.cilium.k8s.policy.serviceaccount: home-assistant
+            k8s:istio.io/dataplane-mode: ambient
+        - matchLabels:
             k8s:io.kubernetes.pod.namespace: immich
             k8s:app.kubernetes.io/name: immich
             io.cilium.k8s.policy.serviceaccount: immich
