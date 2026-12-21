@@ -1324,3 +1324,23 @@ Check the exact selector on all four agents, then recheck the API and
 node readiness. Revert only the added scope on failure. Before resuming
 any workload, qualify its identity, required peers, DNS and denied flows
 separately. Keep an empty allowlist until those dependencies are known.
+
+### Paused clients and offline recovery
+
+Extend the same boundary to the AgentBox pilots, octelium-public,
+Cordium, Kagent, cilium-check-2467 and Mastodon. Preserve zero replicas
+and suspended jobs. Failed diagnostic Pods are historical records.
+Mastodon's active PostgreSQL and Redis Pods already have bidirectional
+isolation. Check their local readiness and the latest successful offline
+backup and restore verification before and after enrollment. Leave the
+web, streaming and Sidekiq clients stopped. Federation requires reviewed
+peer names and ports before activation. Do not activate staged grants for
+arbitrary public HTTP or HTTPS.
+
+NetworkPolicy grants are additive. Before reactivating a workspace,
+inspect Cordium's generated ws-main policy for public IPv4 and IPv6
+grants. Its generator can restore the revoked internet rule. Keep
+workspaces offline until the generator preserves the destination
+allowlist. Check the [retired media uploader](../guides/media-cloud-backup.md)
+remains suspended and its orphan policy has no unrestricted TCP 443
+grant. Neither revocation requires deleting storage or restarting a job.
