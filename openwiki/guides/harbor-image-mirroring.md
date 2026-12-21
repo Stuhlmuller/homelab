@@ -797,7 +797,14 @@ Use a short-lived, tokenless Pod labeled
 [network policy](../../clusters/homelab/apps/harbor/networkpolicy.yaml)
 isolates this transfer in both directions. Mount only this claim and
 transfer through the API. Use a new private directory and stage a partial
-file. Verify its SHA-256 against the operator copy before renaming it.
+file. Use `split -b 64m` and `kubectl cp --no-preserve` for each part
+in lexical order. Compare each part's SHA-256 on both ends, then append
+once using `dd bs=1048576 oflag=append conv=notrunc,fsync`. Check the
+assembled length before resuming an interrupted transfer. Start a new
+partial file if the prefix cannot be verified. On December 21, redirected
+stdin truncated the stream and a one-shot copy exhausted a 128 MiB
+container. The bounded transfer used a 384 MiB request and 768 MiB limit.
+Verify the complete SHA-256 against the operator copy before renaming it.
 Remove the writer, mount read-only on another node and compare the full
 archive hash again. Leave previous verified copies intact if a check fails.
 To recover, compare the LAN copy with the independent digest before
@@ -834,6 +841,19 @@ the parent or partition mapping is ambiguous.
    building media. Check the installer separately and include the
    retained recovery Core image, any recovery-only aliases, matching
    configuration, and storage recovery material.
+
+   For the stock v1.11.3 installer, request
+   `harbor.stinkyboi.com/proxy-ghcr/siderolabs/installer:v1.11.3` with
+   the GHCR proxy reader. Pin the resolved digest and follow
+   [Sidero Labs' signature verification instructions](https://github.com/siderolabs/talos/blob/v1.11.3/website/content/v1.11/advanced/verifying-images.md)
+   against the pinned Harbor copy. Require the signed source repository
+   `ghcr.io/siderolabs/installer` and the exact digest. Confirm the installer
+   matches the target machine before use. Preserve any factory schematic
+   requirements. For each original name, copy only the corresponding
+   verified manifest subtree under the original registry and repository
+   path. Recheck both names against the same digest. The shared blob
+   directory needs no duplication.
+
 2. Record a private reviewed JSON digest map from trusted image metadata
    independent of the cache. Set `installer` to the installer reference and
    include that reference under `images`. Verify the installer provenance
