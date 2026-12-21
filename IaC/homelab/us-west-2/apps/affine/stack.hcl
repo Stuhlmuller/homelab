@@ -4,8 +4,24 @@ locals {
 
 inputs = {
   defaults     = local.shared.argocd_defaults
-  dependencies = ["../../external-secrets/argocd", "../../cert-manager/argocd", "../../istio/argocd", "../../octelium-public/argocd", "../../platform-storage/argocd"]
+  dependencies = ["../../external-secrets/argocd", "../../cert-manager/argocd", "../../istio/argocd", "../../octelium-public/argocd", "../../platform-storage/argocd", "../../argocd-image-updater/argocd"]
+  image_update = {
+    # Keep the serving pin until a paired database and PVC restore is verified.
+    paused = true
+    images = [{
+      alias        = "affine"
+      image_name   = "harbor.stinkyboi.com/mirror/toeverything/affine:stable"
+      source_paths = ["clusters/homelab/apps/affine/deployment.yaml"]
+      kustomize    = { name = "harbor.stinkyboi.com/mirror/ghcr.io/toeverything/affine" }
+    }]
+  }
   spec = {
+    sources = [{
+      repoURL        = local.shared.argocd_defaults.repo_url
+      targetRevision = local.shared.argocd_defaults.target_revision
+      path           = "${local.shared.argocd_defaults.source_root}/affine"
+      kustomize      = { namespace = "affine" }
+    }]
     syncPolicy = {
       retry = {
         backoff = {
