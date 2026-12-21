@@ -300,12 +300,16 @@ desired-state projections, not live rollout proof; this paragraph records the
 retired Cordium capacity plan. See the historical [standby and rollback
 procedure](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/platform/crossplane/README.md#standby-for-cordium-capacity).
 
-The Cordium capacity requirement has since been retired, so the Acer-only
-Langfuse web placement is no longer desired. Current chart values preserve the
-web request and limit, require exclusion of undersized `zimaboard-2`, and
-prefer both `zimaboard-0` and `zimaboard-1` over the sole control plane. This
-preference leaves acer eligible for fallback. Check worker requests and
-memory pressure before rollout.
+Cordium has been retired. [Langfuse web](../../clusters/homelab/apps/langfuse/values.yaml)
+prefers `acer` and can fall back to either larger worker. Only the undersized
+`zimaboard-2` is excluded. On December 21, 2026 the kubelet reported 1,837 MiB
+available on `zimaboard-0` with web running there. Fleet's exclusive backup
+slot needs 2,048 MiB, Seerr and the QNAP writer need 288 MiB combined and
+an incoming Bazel cache needs 256 MiB. Keep the backup limits intact.
+Before moving web, check Acer can fit its 1,280 MiB request and 2 GiB limit
+alongside the Renovate slot and one incoming Pod. Repeat the
+[live capacity check](../runbooks/descheduler.md#validation-and-rollback)
+after placement and before expanding eviction eligibility.
 
 ### Octelium dataplane capacity
 
