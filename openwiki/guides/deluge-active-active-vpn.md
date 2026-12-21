@@ -27,12 +27,6 @@ peers may discover only one exit through a particular tracker.
 
 ## Stage and verify
 
-1. Run the Deluge VPN image workflow. Use the signed, verified Harbor image
-   reference from that run for the staged overlays. Run
-   `bash projects/deluge-vpn/test-network.sh` against the built
-   `homelab-deluge-vpn:build` image on a Linux Docker host with kernel WireGuard
-   and nftables support. The fixture uses only simulated exits and runs with no
-   external network.
 2. Confirm the AirVPN account has room for the two new device sessions alongside
    the existing Deluge session. Export a WireGuard profile for each device with
    a numeric IPv4 endpoint in a different location. Generate two distinct

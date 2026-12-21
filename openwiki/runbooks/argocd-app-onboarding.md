@@ -65,22 +65,6 @@ route are qualified. The CRD Helm source is the single shared CRD owner and
 must become ready before its controller source. Registration alone neither
 enforces policies nor serves an Enterprise route.
 
-Argo CD self-management owns the Enterprise AppProject. The root Terragrunt
-stack owns the separate foundation and stock-chart Application registrations.
-Both disable automatic sync, pruning, self-heal and retries. Run the focused
-[`openclaw-enterprise-registration-test.py`](../../scripts/ci/openclaw-enterprise-registration-test.py)
-after stack generation to inspect their rendered sources and resource allowlist.
-Release requires storage, capacity, policy, database and secret readiness as
-well as a reviewed replacement for the retired hosted `full-sync` workflow.
-See the [Enterprise rollout prerequisites](../guides/openclaw-enterprise-rollout.md).
-The legacy `openclaw` Application remains registered with a zero-replica
-gateway, suspended backup writer, and read-only recovery reader. The separate
-Enterprise journal-operator bundle has no Argo or Terragrunt registration. Its
-exact-source image passed signed publication and authenticated pull in protected
-[run `40056484158`](https://github.com/Stuhlmuller/homelab/actions/runs/40056484158),
-but reconciliation remains disabled pending placement and private bootstrap-key
-proof.
-
 After the traffic probe, two reviewed GitOps commits prune the fixtures and
 then the enforcer; each may include native OpenWiki metadata. Apply the
 fixture prune and verify the live `network-policy-canary` namespace and all

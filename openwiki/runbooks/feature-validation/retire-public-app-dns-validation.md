@@ -19,14 +19,6 @@ from the fixed first 27 migration entries.
 
 From the repository root:
 
-```sh
-bash -n scripts/tailscale-private-dns.sh
-python3 -I scripts/ci/tailscale-private-dns-test.py
-python3 -I scripts/ci/tailnet-dns-check-test.py
-python3 -I scripts/ci/tailnet-dns-test.py
-nix develop --command bash scripts/ci/static-checks.sh --offline-verified
-```
-
 Expected: the helper is syntactically valid; the retirement fixtures prove
 that only 26 exact names' A/AAAA/CNAME can be deleted, while the apex and
 unrelated records survive; the private resolver still approves all 29 names;
@@ -38,38 +30,6 @@ claiming they passed.
 Use the reviewed `main` checkout on the trusted operator Mac with read-only
 Kubernetes access and the correct tailnet profile. Confirm Argo reports the
 DNS and Traefik Applications Synced/Healthy and observe the DNS Service IP:
-
-```sh
-kubectl -n argocd get application tailnet-dns traefik
-kubectl -n tailnet-dns get deployment,service,pod
-kubectl -n tailnet-dns get service tailnet-dns -o json
-dig @"<DNS_TAILNET_IP>" stinkyboi.com A +notcp +ignore +time=3 +tries=1
-dig @"<DNS_TAILNET_IP>" stinkyboi.com A +tcp +time=3 +tries=1
-python3 -I scripts/tailscale-private-dns-check.py --retire-private --check
-```
-
-Replace `<DNS_TAILNET_IP>` with the observed Service tailnet IPv4. Repeat direct
-queries for all current approved A/AAAA names over UDP/TCP and verify the online
-proxy identity using the complete
-[direct resolver verification](../../guides/networking-tailnet-ingress.md#direct-resolver-verification)
-procedure. The retirement route check verifies current Traefik Service addresses and the
-original 27 HTTPS paths. Bare `--check` also probes the two staged Enterprise
-backends; their readiness is a separate rollout gate.
-It accepts a backend error for an intentionally stopped app only when reviewed
-source and the live Deployment both declare zero replicas.
-Confirm the owner's restricted `stinkyboi.com` nameserver is active, then test
-all 29 names through an ordinary client's OS DNS path, including a concrete
-Cordium wildcard child. Record Fleet setup denial and an off-LAN iPhone MDM
-check-in through the [one-shot Fleet verifier](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/fleet/README.md#rollout-and-validation).
-Also record fresh Harbor node pulls, native API, Cordium reconnect, and public callback results
-using the [ingress runbook](../traefik-cutover.md).
-For the callback gate, retire the unused Codex Review Helper hook through the
-reviewed `scripts/n8n-github-webhooks.py --retire-helper --execute` path, then
-require its ID and callback path to be absent and fresh successful Emergency
-Bot and Policy Bot deliveries. Do not publish the inactive helper workflow.
-Review known off-tailnet callers of each of the 26 names and record
-`migrated` or `accepted_loss` for each name in the private evidence. Do not
-mark a confirmation true merely because a script ran.
 
 Capture public apex A/MX/TXT and any existing CAA, the zone's NS/SOA,
 intentionally public names, and the four legacy names. Keep these read-only
@@ -118,12 +78,6 @@ authoritative. Preserve conflicting records pending a separate reviewed scope.
 
 After the helper change is merged to `main`, from a clean checkout of that
 reviewed commit:
-
-```sh
-mkdir -p -m 700 ~/.local/state/homelab
-scripts/tailscale-private-dns.sh --retire-private --dry-run \
-  --baseline-out ~/.local/state/homelab/app-subdomain-retirement.json
-```
 
 Expected: the preview lists only exact A/AAAA/CNAME records for 26 non-apex
 names, the largest old authoritative TTL, and a private evidence template.

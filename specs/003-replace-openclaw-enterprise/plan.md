@@ -109,27 +109,6 @@ the acceptance ledger record the current evidence separately.
 
 Implementation surfaces in the deployment-oriented Terragrunt layout:
 
-```text
-clusters/homelab/talos/patches/                         # reviewed role/version inputs
-scripts/config/platform-maintenance.json
-scripts/platform-maintenance.py         # bounded upgrade lane
-.github/workflows/platform-maintenance.yml
-clusters/homelab/platform/network-policy/
-IaC/homelab/us-west-2/apps/platform-network-policy/stack.hcl
-IaC/homelab/us-west-2/apps/istio/stack.hcl # sequential version changes
-clusters/homelab/apps/istio/
-clusters/homelab/platform/envoy-gateway/
-IaC/homelab/us-west-2/apps/platform-envoy-gateway/stack.hcl
-clusters/homelab/apps/openclaw-enterprise-foundation/
-IaC/homelab/us-west-2/apps/openclaw-enterprise-foundation/stack.hcl
-clusters/homelab/apps/openclaw-enterprise/ # local values and lifecycle hooks
-IaC/homelab/us-west-2/apps/openclaw-enterprise/stack.hcl
-scripts/config/openclaw-enterprise.json
-projects/openclaw-enterprise/openclaw-enterprise.py           # serialized API reconciliation/verification
-clusters/homelab/apps/openclaw/retirement/retirement.py          # inventory/archive verification and handoff
-scripts/ci/*-test.py                    # focused boundary/failure tests
-```
-
 Also change each app's adjacent `terragrunt.stack.hcl` unit, node placement
 declarations, scoped AppProject, exact SSM/ESO contracts, platform-storage PVs,
 Harbor image catalog, Octelium catalog/private DNS, old OpenClaw desired state,

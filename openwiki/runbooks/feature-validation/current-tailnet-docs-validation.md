@@ -13,10 +13,6 @@ Run from the repository root. No cluster credentials or live mutation are requir
 2. Check every removed guide and heading for inbound references. Inspect mixed-purpose documents for coherent grammar and useful authentication, policy and reachability guidance.
 3. Run the existing authored wiki gate:
 
-```sh
-python3 -I scripts/ci/openwiki-check.py
-```
-
 Expected: wiki links, navigation, frontmatter and agent entrypoints pass. Use the project Nix shell if dependencies are missing.
 
 4. Run the existing Markdown lint command on affected remaining documents and `git diff --check`. Preserve complete failure output and distinguish pre-existing findings from regressions.

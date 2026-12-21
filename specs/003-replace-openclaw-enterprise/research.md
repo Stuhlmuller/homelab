@@ -63,17 +63,6 @@ the protected CI workload has no Talos transport yet. The maintenance workflow
 must declare and validate a scoped CI route with authenticated Talos mTLS, while
 retaining the direct LAN recovery path, before any upgrade stage is enabled.
 
-Read-only authenticated inspection on 2026-10-17 returned no
-`extensionstatus` resources on any of the four nodes. The selected Talos 1.14
-empty schematic is
-`376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba`;
-the Image Factory OCI index for v1.14.4 resolved to
-`sha256:ac4159f8c36dabd29ea65a8dfe500ed8ef5840711c363a28c18dd0de191e6d02`.
-Installer, Istio and Kubernetes target references were resolved through their
-registries into `scripts/config/platform-maintenance.json`. This is discovery,
-not a Harbor publication receipt or proof that a node upgrade is safe. Recheck
-extension and schematic identity before each live hop.
-
 **Alternatives considered:** Stopping at Talos 1.12 or Istio 1.29 minimizes hops
 but leaves unsupported branches; upgrading Kubernetes beyond 1.35 adds no value
 for this feature. Replacing the CNI is unnecessary if policy-only enforcement passes.
@@ -277,12 +266,6 @@ normal rollout race. This is an inference from Kubernetes workload evidence,
 not an OCE API field. A mutable Secret, an old Pod, or candidate bytes not
 owned by the repository cannot establish the selected settings. T039 has not
 yet added the candidate source, so the current CLI remains fail-closed.
-
-Legacy recovery must cover both local databases and NAS content. Existing
-`openclaw-assistant-check.py`, `openclaw-runtime-storage-check.py`, and
-`openclaw-github-check.cjs` passed during research; these prove existing helpers,
-not a full restore or Enterprise behavior. Retain the old full archives and
-`pre-2026.9.2-runtime` checkpoint. No state import into Enterprise is planned.
 
 **Alternatives considered:** A new generalized provisioning controller adds
 unnecessary infrastructure. Blind create retries can duplicate resources.

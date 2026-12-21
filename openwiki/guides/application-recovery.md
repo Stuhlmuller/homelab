@@ -18,13 +18,6 @@ The journal persists one recovery attempt before any ref movement, so restart
 cannot create a second revert. Resume requires reviewed resolution and a new
 healthy baseline.
 
-Run the [offline CI fixture](../../scripts/ci/image-automation-test.py) from the
-repository root.
-
-```sh
-python3 -I scripts/ci/image-automation-test.py
-```
-
 The fixture uses synthetic deployment records. It checks that the gate blocks
 updates for a paused application, that recovery accepts one safe attempt, and
 that a second attempt or unknown data safety is rejected. A successful run exits
@@ -88,17 +81,6 @@ for data from the retired workloads.
 
 ## Publication and retention design
 
-`scripts/application-backup.py` reads only allowlisted, checksummed members
-from a complete UTC-named directory (`YYYYMMDDTHHMMSSZ`). It refuses partial
-directories, symlinks, missing files, malformed manifests, and future/stale
-captures. Most sets are capped at 5 GiB. The retained two-part rscstore format
-allows 10 GiB plus its receipt, with each S3 object at most 5 GiB. Prometheus
-TSDB snapshots use four fixed, nonempty, near-equal parts of at most 4 GiB
-each and a 16 GiB aggregate limit. Media sets require all six dumps. Each
-`pg_dump` gives an individual database a consistent snapshot.
-The publisher does not execute SQL, run `pg_restore`, inspect SQLite or
-extract tar archives.
-
 For paired captures, keep application writers fenced across **both** DB dump and
 blob/config copy, including workers, webhooks, cron tasks and registry GC. Write
 `capture.json` while fenced, include it in `SHA256SUMS`, then atomically rename
@@ -138,19 +120,6 @@ records operator input and cannot verify what the reader mounted. Each of
 the four ordered parts must be nonempty, at most 4 GiB, and within one byte
 of the other parts. The 16 GiB total includes archive headers.
 
-```sh
-python3 -I scripts/application-backup.py capture-prometheus --app prometheus-tsdb \
-  --source /private/prometheus-stopped.tar \
-  --source-id YYYYMMDDTHHMMSSZ \
-  --source-pvc tsdb-acer-prometheus-prometheus-kube-prometheus-prometheus-0 \
-  --pvc-uid SOURCE-PVC-UID \
-  --fence-reference 'reviewed change and private execution record' \
-  --workspace /private/application-backups/prometheus
-python3 -I scripts/application-backup.py prepare --app prometheus-tsdb \
-  --source /private/application-backups/prometheus/YYYYMMDDTHHMMSSZ \
-  --workspace /private/application-backups/prometheus
-```
-
 For limited operator disk space, the stream path combines capture and
 preparation. Keep the writer stopped and mount the original claim read-only
 in a disposable reader. Use a deterministic archive of the entire data
@@ -164,16 +133,6 @@ Pipe the identical second pass to the following command with shell
 Keep standard error separate. Require both commands to succeed before
 publishing. A failed or interrupted pipeline requires inspection and a
 fresh capture. Preserve the original claim and all complete archives.
-
-```sh
-python3 -I scripts/application-backup.py capture-prometheus-stream \
-  --app prometheus-tsdb --archive-bytes "$bytes" --archive-sha256 "$sha256" \
-  --source-id YYYYMMDDTHHMMSSZ \
-  --source-pvc tsdb-acer-prometheus-prometheus-kube-prometheus-prometheus-0 \
-  --pvc-uid SOURCE-PVC-UID \
-  --fence-reference 'reviewed change and private execution record' \
-  --workspace /private/application-backups/prometheus
-```
 
 The four ordered parts are the original stream archive. Retain them and
 their capture and preparation records. Publication releases each temporary
@@ -310,17 +269,6 @@ in `SHA256SUMS`. Use the ID returned by `prepare` in both later commands.
 
 Use a mode-0700 workspace outside Git and run the existing publisher explicitly:
 
-```sh
-umask 077
-python3 -I scripts/application-backup.py prepare --app nofx \
-  --source /private/capture/20261215T030000Z \
-  --workspace /private/application-backups
-python3 -I scripts/application-backup.py publish --app nofx --create-only \
-  --workspace /private/application-backups --id CAPTURE-CONTENT-ID
-python3 -I scripts/application-backup.py retrieve --app nofx \
-  --workspace /private/application-backups --id CAPTURE-CONTENT-ID
-```
-
 For Home Assistant, change the app, namespace, claim and archive together.
 Keep private scratch and any versions created after an error. Assign each
 fresh capture a new UTC ID.
@@ -353,22 +301,6 @@ retained NFS backup claim. Pre-create the workspace in mode 0700 outside Git
 and create the metrics directory. Replace `YYYYMMDDTHHMMSSZ` with the
 selected backup directory and `CAPTURE-CONTENT-ID` with the ID from `prepare`.
 
-```sh
-python3 -I scripts/application-backup.py prepare --app media-postgres \
-  --source /srv/application-backup-sources/media-postgres/logical-backups/YYYYMMDDTHHMMSSZ \
-  --workspace /var/lib/application-backups/media-postgres
-python3 -I scripts/application-backup.py publish --app media-postgres \
-  --workspace /var/lib/application-backups/media-postgres --id CAPTURE-CONTENT-ID \
-  --aws-cli /usr/local/bin/aws --profile application-backup
-python3 -I scripts/application-backup.py check --app media-postgres \
-  --workspace /var/lib/application-backups/media-postgres \
-  --aws-cli /usr/local/bin/aws --profile application-backup-reader \
-  --metrics /var/lib/application-backups/metrics/media-postgres.prom
-python3 -I scripts/application-backup.py retrieve --app media-postgres \
-  --workspace /var/lib/application-backups/media-postgres --id CAPTURE-CONTENT-ID \
-  --aws-cli /usr/local/bin/aws --profile application-backup-reader
-```
-
 Publication requires a fresh set. The publisher writes `complete.json` after
 verifying all objects. A successful `check` reports the source capture time.
 Keep IDs and version metadata in a private recovery index outside the NAS.
@@ -389,12 +321,6 @@ ID. Use an authorized read-only file-backed profile and an existing private
 workspace in mode 0700. Use `--app octelium` for a PostgreSQL set or
 `--app octelium-rscstore` for a resource-store archive.
 
-```sh
-python3 -I scripts/application-backup.py retrieve --app octelium-rscstore \
-  --workspace /var/lib/application-backups/octelium-archives --id RECORDED-CAPTURE-ID \
-  --aws-cli /usr/local/bin/aws --profile application-backup-reader
-```
-
 The retriever pins the completion marker version returned by S3 and downloads
 each member by the version listed in that marker. Compare the retrieved
 `retrieval.json` marker version and the `complete.json` member versions with
@@ -402,23 +328,9 @@ the private recovery record before using the data. Stop on a version mismatch.
 Use `retrieve` for historical sets. The `check` command tests freshness for
 active backups.
 
-The [resource-store verifier](../../scripts/octelium-rscstore-capture.py) can
-validate the archive and produce a file-extraction receipt. The receipt records
-file extraction only. DuckDB reopening and WAL recovery require separate proof.
-A PostgreSQL dump excludes Redis AOF and Enterprise package data. Access to a
-dump also leaves database credentials, external encryption keys and identity
-bootstrap material to recover separately.
-
 ## Isolated restore and acceptance record
 
 Run only authored synthetic fixtures first:
-
-```sh
-python3 -I scripts/ci/application-backup-test.py
-python3 -I scripts/ci/application-backup-restore-test.py
-# If PostgreSQL binaries are outside PATH:
-python3 -I scripts/ci/application-backup-restore-test.py --pg-bin /absolute/postgres/bin
-```
 
 The restore fixture creates socket-only disposable PostgreSQL clusters, dumps
 synthetic records and key bytes, traverses the real preparation/publication/
@@ -526,7 +438,6 @@ registry. For disaster recovery and storage moves use the
    On failure keep writers fenced and preserve the original claim. Revert
    the image reference through review once the previous writer is absent.
    Never copy the rehearsal database into production.
-
 
 ## AdGuard configuration reconstruction
 

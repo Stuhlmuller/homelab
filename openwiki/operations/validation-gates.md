@@ -324,52 +324,14 @@ verified:
 
 ## Default Gate
 
-The required `repo` check runs
-[the tracked-artifact check](../../scripts/ci/tracked-artifacts-check.sh)
-before installing tools. It rejects tracked paths matching the repository's
-root `.gitignore`, even when someone force-adds them.
-
 Run the smallest validation that proves the change and record unavailable
 checks in the PR or final response.
 
-For most infrastructure or GitOps changes, run `nix run .#validate` from the
-repository root. Its flake app generates the Terragrunt stack before HCL format
-and validation, then runs static checks and Conftest policies with pinned tools.
-Docs-only changes can use focused checks; this local gate does not replace live
-plans or rollout acceptance. See the [validation runbook](../guides/validation-runbook.md).
-
-The [pre-commit configuration](../../.pre-commit-config.yaml) gives ShellCheck
-the two declared shared helpers explicitly, so their callers remain analyzable
-when hooks split files into batches. Source annotations name repository paths;
-unrestricted external source following is not enabled. Codespell ignores only
-complete JSON `integrity` lines containing SRI hashes. Other JSON text and all
-secret and saved-state scans remain checked.
-
-GitHub Actions installs runner tools through the
-[shared setup action](../../.github/actions/setup-ci/action.yml) and runs
-[offline validation](../../scripts/ci/offline-validation.sh) directly.
-Keep the leading `v` in the mise release tag. Renovate looks up the exact
-GitHub tag to match the binary checksum. The setup action strips the prefix
-before installation.
-The offline fixtures and manifest policies must pass before their result can
-satisfy an eligible exact-main deployment check. Provider, network, security,
-live-plan, and runtime checks run separately as required by each workflow.
-The local flake provides the sandboxed checks and
-[signed offline cache](../guides/nix-cache.md).
+Use the [validation runbook](../guides/validation-runbook.md) for direct HCL, Helm, and Kustomize checks.
 
 Codex review is optional on `main`. A missing or pending review does not
 block merging unless the target branch's live rules require `Codex Code Review`.
 See the [CI/CD security model](../guides/ci-cd.md#security-model).
-
-For Descheduler changes, run `bash scripts/ci/descheduler-cadence-check.sh`.
-The pinned chart must render a 30-minute CronJob with no overlap and a
-two-minute deadline to start missed runs. The values source tracks `main`
-and defaults to suspended. Only the Terragrunt-owned Application override
-can enable the CronJob. The rendered policy permits at most one eviction per run, uses native
-node-fit checks and excludes system-critical Pods. Only a Pod template
-labeled `homelab.stuhlmuller.dev/descheduler: portable` opts in. Use the
-[enrollment checks](../runbooks/descheduler.md)
-before adding the label. Recheck the live policy and capacity before activation.
 
 The [Descheduler companion](../../clusters/homelab/apps/descheduler/networkpolicy.yaml)
 selects the chart's account and Pod labels. Check the rendered identity and
@@ -427,36 +389,6 @@ OOM events. The failure identified the operation, not its enforcement cause.
 That attempt release was exhausted before the separately approved profile
 recovery below. See the [dated incident](../guides/nix-cache.md).
 
-The [dedicated builder seccomp profile](../guides/nix-builder-seccomp.md)
-is declared separately from container selection. It preserves the captured
-containerd 2.1.4 amd64 builder rules and adds only `pivot_root` while retaining
-the deny-by-default action. Stage 1 installs the named profile on the two
-eligible workers through `talos-nix-builder-seccomp.py`, after protected merge
-and explicit release. The helper requires matching active/persistent configs,
-preserves other profiles, rejects configuration/boot drift, validates strictly,
-and uses a no-reboot apply with bounded exact profile readback, waiting
-for asynchronous controller convergence without repeating apply. Stage 2 may select
-Localhost only for the builder container after both node files are verified.
-The current manifest declares that container-only selection and retains Pod
-RuntimeDefault. Source/render validation proves neither applied OCI rules nor
-successful publication. Offline validation
-runs nine focused profile tests, including the exact one-syscall baseline
-hash, idempotence, conflicting-profile refusal, configuration races and
-refusal to remove a profile still selected by a Pod, delayed readback,
-wrong content and deadline expiry. Rollback must verify actual file absence;
-authentication or transport failures cannot establish deletion. Read the pinned
-Talos 1.11.3 host path `/var/lib/kubelet/seccomp/profiles`; Kubernetes selection
-stays relative to kubelet as `profiles/<name>`. The initial worker-0 helper
-installed the approved file but stopped at a legacy-path readback. Worker-1
-installation and all selection/publication were held at that failure. After
-the protected path repair, worker 0 was verified read-only and worker 1's first
-released helper completed. Both node files matched the reviewed profile with
-active/persistent agreement and unchanged boots; the original builder remained
-RuntimeDefault at that receipt. Stage 2 still requires exact protected review,
-Argo rollout and actual OCI-profile verification. Retain sandboxing,
-signatures, the 1 GiB limit and fresh preflight before a separately released
-single bounded publication retry; any terminal failure consumes that attempt.
-
 The dated [post-rollout receipt](../guides/nix-builder-seccomp.md#verified-rollout-publication-headroom-hold)
 records exact Argo revision `6dd7b02c`, a Ready replacement Pod and matching
 running OCI profile, capabilities, sandbox/signature settings and actual 1 GiB
@@ -485,68 +417,15 @@ live checks ran separately from cached offline receipts. Migration apply,
 retirement and further cache publication remain held; merging this docs receipt
 releases none of them.
 
-Deleted-unit cleanup is limited to deployed units under `IaC/bootstrap` and
-`IaC/live`, including removals from the explicit stack. Catalog templates and
-`IaC/homelab/us-west-2/operator` are never retired by the workflow. Every saved destroy plan must
-pass the same Conftest policy as ordinary plans before production applies it;
-protected resource deletion cannot bypass policy through unit removal.
-The [shared comparison helper](../../scripts/ci/terragrunt-filter-base.sh)
-normalizes automatic pull-request bases to the common ancestor of the fetched
-base branch and the checked-out PR merge. A main-only unit added while a PR is
-queued must not appear as a retirement in that PR. Missing common ancestry,
-including truncated shallow history, fails closed; the workflow fetches full
-history. Explicit reproduction bases
-and the protected apply's last-successful `APPLY_BASE_SHA` remain exact, so
-retirements across multiple unapplied commits are still included. The
-[stack regression tests](../../scripts/ci/terragrunt-stack-test.py) exercise
-these Git histories without accessing remote state.
-
 Synthetic retirement units reuse the canonical Kubernetes and Helm connection
 configuration. Encrypted-state retirement remains gated on the decoder work in
 [PR #837](https://github.com/Stuhlmuller/homelab/pull/837).
 
 For most repo changes, start with:
 
-```sh
-terragrunt hcl fmt --check
-terragrunt hcl validate
-nix develop --command bash scripts/ci/static-checks.sh
-nix develop --command bash scripts/ci/conftest-policies.sh
-git diff --check
-```
-
 In CI, `validate` checks whitespace from the event's pull-request base or push
 `before` SHA to `HEAD`, using the empty tree for a new-branch push. This checks
 changed lines even in the clean checkout.
-
-The static gate's `scripts/ci/terragrunt-stack-test.py` generates sparse and
-overridden Applications from the real shared template, checking default
-inheritance, list replacement, historical backend keys, changed-unit selection,
-Azure credential isolation, and retirement ownership. Catalog fixtures carry
-shape only; production defaults belong in `IaC/stack-defaults.hcl`, with app
-inputs in `IaC/homelab/us-west-2/apps/<app>/stack.hcl`.
-For a stack refactor, also compare every affected generated unit's inputs,
-dependencies, backend configuration, provider generation, and module source
-against the pre-change revision. HCL validity alone does not prove equivalence.
-
-The static gate runs `scripts/ci/job-alert-recovery-check.py` with the pinned
-promtool against the actual Job recovery rules. Its synthetic histories cover
-failure/success ordering, false/unknown condition gauges and transitions to true,
-overlap, later failed runs, namespace isolation,
-missing metrics, conflicting owners, duplicate recovered and unrecovered
-scrapes, target turnover during a pending alert, recreated names, and
-the existing 15-minute firing hold after five-minute group detection. The check
-also requires the custom rule's
-Kustomize registration, the chart-default replacement switch, and matching
-15-day retention. Live rollout must leave one healthy `KubeJobFailed` rule;
-see [archived runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/prometheus/README.md) for verification and rollback.
-
-The static gate also runs `scripts/ci/memory-overcommit-check.py` against the
-repository-owned `KubeMemoryOvercommit` rule. It checks the accepted non-HA
-total-capacity threshold, the 10-minute hold, recovery, cluster isolation, and
-replacement registration. Live rollout must leave one healthy rule in
-`homelab.memory` and no alert while requests fit total allocatable capacity.
-See [archived runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/prometheus/README.md#memory-capacity-policy).
 
 Operator-owned AWS bootstrap units require a focused backend-free validation
 and an administrator-authenticated plan before apply:
@@ -584,38 +463,12 @@ otherwise Terragrunt can initialize the real S3 backend before running them.
 
 ## Tailscale and Traefik foundation
 
-Offline validation runs `traefik-routes-test.py` and
-`install-kubeconfig-test.py`. The first checks the fixed private inventory,
-callback/registry boundaries, Fleet setup denial, and the exact four LAN, four
-bridge, four Flannel and four Cilium host `/32` sources for registry port 9443
-in both ingress policies. [Recheck host addresses](../runbooks/traefik-cutover.md#node-pulls-during-cilium-migration)
-against Talos and CiliumNode after address changes. Adjacent LAN addresses and ordinary Pod addresses remain outside that
-source boundary. It also requires Renovate's dedicated no-token service identity
-and canonical Harbor host alias on the registry-only listener, while excluding
-the default identity and shared private listener. The second checks tokenless
-API-proxy configuration and plan-only dry-run admission. Render the exact
-Traefik chart plus Kustomization
-and run Conftest on all declared routing resources.
-
 Conftest allows the reviewed Seerr pilot Gateway only with its exact HTTPS
 listener, same-namespace routes, and local EnvoyProxy reference. It checks the
 referenced EnvoyProxy declaration for a standalone Tailscale LoadBalancer with
 NodePorts disabled. Other external Gateway resources still follow the existing
 access-plane policy. Verify the generated Service and source isolation on the
 live cluster before DNS cutover.
-
-Separately invoke `traefik-runtime-check.py --binary /absolute/path/to/traefik`
-with the declared version to exercise the actual proxy on loopback. It downloads
-nothing and checks Host/path isolation, encoded path rejection, WebSockets, h2c,
-console upstream TLS/SNI, Harbor Authorization preservation, and projected
-certificate reload. Test certificate verification bypasses are confined to this
-local harness. Neither fixture replaces live ingress acceptance.
-
-The legacy Octelium API probe used the transport-neutral
-`octelium-api-response.py` parser. Its focused fixtures still check the final
-HTTP/2 response, native `+proto`, gRPC-Web trailer frames, and rejection of
-duplicate or conflicting statuses and malformed bodies. Current private route
-checks exclude the retired Octelium API hostname.
 
 Validate and test the Tailscale provider module, compare the complete live policy,
 and import the existing ACL before the private authenticated saved plan. Do not
@@ -666,17 +519,7 @@ preserving the node identity, configuration-scope and no-reboot gates.
 
 **Kagent peer fixtures**
 
-Run `python3 -I scripts/ci/network-policy-peers-test.py -k kagent` to check
-the Kagent peer grants. The cases share one read-only Kustomize render per
-test run.
-
 **Paused media reconciliation**
-
-Keep the Bazarr, Cleanuparr and Maintainerr PostSync Jobs and their
-`reconcile-access.yaml` files outside the active kustomizations. Run
-`python3 -I scripts/ci/network-policy-peers-test.py` to check the tokenless
-accounts, DNS and exact HBONE peers against the staged Jobs. The existing
-ingress deny remains active for the three Job selectors.
 
 Before an authorized restart, qualify one backend at a time. Verify ambient
 enrollment, strict mTLS, the existing clients' ALLOW rules, and remove legacy
@@ -757,52 +600,6 @@ TCP/UDP port 53 peers to select only `kube-system` Pods labeled
 CoreDNS Deployment Pod selector contain exactly that label. These source checks
 do not qualify DNS traffic on the isolated enforcement canary.
 
-The [Cilium migration trial](../../scripts/ci/cilium-migration-check.py)
-tests ambient traffic across Flannel and Cilium in disposable Kind, then
-repeats the checks after worker rollback. Require the Multus attachment,
-positive probes, and destination ztunnel rejections for plaintext and an
-unlisted identity. Before the existing reboot case, the same disposable trial
-also attempts a no-reboot primary-delegate round trip. It retains original
-Flannel Pod/container identities, monitors cross-node and DNS-backed Service
-traffic, restarts only the trial worker's Cilium, Multus and Istio CNI Pods,
-and verifies fresh ambient Pods with identity allow/deny checks. Deleting an
-old Flannel Pod after the handoff must remove its original host-local lease.
-Rollback requires the captured generated Cilium file's exact hash, leaves
-other CNI files in place and proves fresh Flannel allocation. The Kind node
-container ID/start time must remain unchanged. This test cannot authorize a
-Talos host-file change or replace live qualification; its extra runtime and
-the no-reboot network path need a successful hosted trial before acceptance.
-The [cutover runbook](../runbooks/cilium.md)
-covers live route, capacity and secondary network checks.
-The [local pilot route check](../guides/repo-rules.md#cilium-route-preflight)
-accounts for the single kernel route owned by the acer pilot. The protected
-initial check still rejects an installed agent. An explicit pilot marker
-selects a separate read-only check requiring an enforcing, manual-sync
-pilot at the reviewed revision. The [route check](../../scripts/cilium-route-preflight.py)
-generates stacks from the IaC root before rendering Cilium. A clean runner
-needs the generated DNS dependency even though it only compares Cilium
-sources. Generation and rendering do not apply either unit. Verify the
-private receipt and reader cleanup. Keep overlay sync on hold pending the
-remaining network checks.
-
-The [steady CNI preflight](../../scripts/cilium-route-preflight.py) checks the
-manual chart transition after all four nodes have switched. Confirm the
-previous coexistence sync, all four current CiliumNode owners and separate
-allocations, and the inspected network controllers. Require the exact kernel
-host and allocation routes on `cilium_host` plus the local loopback route in
-table 252. An unexpected route inside an assigned prefix fails the check.
-Keep the [protected receipt](../guides/repo-rules.md#cilium-route-preflight)
-and verify reader cleanup before manual sync. Run the
-[final comparison](../runbooks/cilium.md#final-comparison-and-rollback)
-against fresh Pod and endpoint snapshots. Track recovery points for stopped
-writers independently of endpoint coverage. Restart agents one at a time
-and verify each host and workload path before moving on.
-After the steady handoffs, follow the separate
-[override removal procedure](../runbooks/cilium.md#remove-the-temporary-node-override).
-Verify the chart settings and all network controllers. Remove the exact
-NodeConfig before removing labels on one node at a time. Keep Multus,
-Flannel and kube-proxy in place.
-
 After retiring Flannel, the
 [service replacement gate](../runbooks/cilium.md#stage-service-replacement)
 requires the manual four-file registration over the successful steady sync,
@@ -824,29 +621,6 @@ to check Cilium frontends and active backends against Kubernetes. Verify
 the private ingress NodePort independently of DNS and keep the normal
 DNS and TLS checks in the same acceptance window.
 
-The operator-local [first-worker check](../../scripts/cilium-evacuate-worker.py)
-uses `--check --expected-sha <current-main-sha>` to inspect `zimaboard-0` after
-the reviewed manual coexistence sync. It requires no NodeConfig or migration
-label, effective AgentBox holds, healthy nodes, current DaemonSets and kube-proxy
-coverage tied to the current controller UID and live selector. It also requires
-`istio-system/istio-cni-node` and `istio-system/ztunnel` to be current and Ready
-on all four expected nodes, including `zimaboard-0`. Aggregate three-node
-readiness cannot pass: each node needs a Running, Ready, nonterminating Pod
-matching the live selector and owned by the current DaemonSet UID with a
-controller owner reference. This proves coverage, not ambient enrollment or
-working mTLS; retain the [ambient recovery checks](#istio-ambient-recovery).
-CoreDNS, AdGuard, Harbor Core and the approved Connector must have Ready
-survivors. It rejects
-local drift in its three helper scripts, owning IaC, inventory, values and tool
-pins. It reports Pods without a Ready controller sibling off the worker and
-affected Services without surviving Ready EndpointSlices tied to current Service
-and Pod UIDs, addresses, declared address families and ports. Unrelated Services
-are outside this node's evacuation-loss check; current target endpoints remain
-relevant even after selector drift. Its only drain command uses `--dry-run=server`.
-This does not prove capacity, PDB admission during actual eviction, traffic,
-backup integrity or independent LAN recovery. Accept those separately. The
-existing protected evacuation restrictions and target remain unchanged.
-
 The trial applies the reviewed [NodeConfig](../../clusters/homelab/platform/cilium/node-migration.yaml)
 and checks a fresh Pod's IPv4 route MTU and unfragmented UDP send.
 Confirm the [physical MTU](../runbooks/cilium.md#verify-the-physical-mtu)
@@ -860,21 +634,6 @@ running a drain dry run. It retains source, overlay, node, DaemonSet and
 AgentBox checks. Inspect active Jobs, terminating Pods and claim bindings.
 Confirm QNAP writer ownership and backups independently. A Bound claim with
 Retain does not fence writers. The mode cannot initiate an evacuation.
-
-The read-only [NetworkPolicy inventory](../../scripts/network-policy-inventory.py)
-compares normalized ingress and egress rules with rendered source and hashes
-both directions for private review. `--fail-on-findings` flags live-only,
-drifted, and source-only ingress policies as well as egress policies. Refresh
-older private review hashes before relying on them. The check cannot supply
-missing generator renders or prove live enforcement. Mixed Ingress/Egress
-policies use direction-neutral `unowned-policy`, `drifted-policy`, or
-`source-only-policy` findings; single-direction names keep ingress or egress.
-Drift labels consider both live and rendered policy types, so a transition
-between single-direction and mixed also uses `drifted-policy`. Omitted or empty
-`policyTypes` defaults to Ingress and adds Egress only when `egress` has rules;
-an empty `egress` field alone does not add Egress.
-Pods that request Multus secondary networks require interface-specific
-qualification even when their primary-network policy denies all egress.
 
 The read-only [Octelium Service inventory](https://github.com/Stuhlmuller/homelab/blob/830a6d7716d8e2bc0d48c44c028949ef52dcf649/scripts/network-policy-octelium-service-inventory.py)
 joins complete namespace Service, Pod, and EndpointSlice snapshots to the 25
@@ -899,17 +658,6 @@ generator renders, then qualify required destinations and private-range denial
 on an isolated canary before enforcement. See the
 [policy review](../evidence/openclaw-enterprise-policy-review.json).
 
-The `network-policy` job in [validate](../../.github/workflows/validate.yml)
-runs a 30-minute disposable dual-stack Kind
-[enforcement check](../../scripts/ci/network-policy-enforcement-check.py) on
-pull requests and `main` pushes. It checks unrestricted baseline traffic,
-NRI registration, denied startup connections, allowed Service and DNS traffic,
-established-connection revocation, and denial while the worker enforcer process
-is paused without cleanup. This retained NRI fixture is separate from the
-staged, dormant firewall-only kube-router path. A passing fixture does not
-qualify the kube-router canary, establish production Flannel enforcement, or
-approve a worker rollout.
-
 The `image-policy` job in the same workflow runs a disposable Kind admission
 check. It verifies that the shipped `Warn, Audit` binding admits public images
 with warnings across regular, init, and ephemeral containers, then separately
@@ -931,22 +679,6 @@ nameserver setting, and then normal client DNS and HTTPS acceptance. The
 until replacement acceptance.
 
 ### Tailnet DNS resolver handoff
-
-`static-checks.sh` runs the full pinned Helm render and route/annotation parity
-gate in `tailnet-dns-test.py`; `offline-checks.sh` runs its declaration and
-read-only handoff fixtures. The static gate and isolated runtime fixture render
-the reviewed upstream release package from the checkout after verifying its
-SHA-256 against the Harbor chart catalog. The protected Helm chart publisher
-verifies the same hash with a separate authenticated Harbor reader pull. The
-static gate checks the resource contract and withholds raw Helm errors. Route additions, renames and
-removals must retain parity with the resolver allowlist. The one-time initial
-inventory mode has been removed after the completed cutover. The fixed
-`image_scope=dns` Harbor
-publisher selects only the pinned k8s_gateway image; catalog and publisher
-fixtures reject missing, extra, or changed scope entries before credentials.
-Protected DNS mirror run `39161113974` passed at `main` `5558f8c1` with
-unchanged digest and complete authenticated Harbor pull. This scoped receipt
-does not prove live resolver health.
 
 After Argo reports `tailnet-dns` Synced/Healthy, verify its observed Service IP
 and online proxy identity. Follow the [direct resolver
@@ -980,12 +712,6 @@ that public A/AAAA/CNAME answers remain absent through authoritative and public
 recursive resolvers. Recheck ordinary mesh DNS and canonical HTTPS for the
 current inventory. Recover the owned private DNS path through GitOps.
 
-The CI boundary helper is
-`scripts/ci/tailscale-access-check.py`. Its `plan` mode verifies the impersonated
-tag, permits an empty server-side dry-run patch and requires the identical real
-empty patch to receive the specific admission denial. Its `apply` mode verifies
-the protected tag's administration permission without changing resources.
-
 The runner pins the authenticated `homelab-ci-api` service, including the
 maintenance DNS checks and the protected AdGuard recovery allowlist. The
 access check requires matching ProxyGroup URL, tag, class, authenticated mode
@@ -998,12 +724,6 @@ fallback. Preserve the direct LAN recovery path. See the
 The staged `homelab-ci-plan` policy has offline fixtures for reads, dry-run
 writes, live-write denial, and subresource denial. These source checks do not
 prove live Octelium enforcement or issue a plan credential.
-
-Offline validation runs `scripts/ci/octelium-entra-oidc-test.py` against mocked
-native APIs to retain the immutable owner `oid` and disabled email fallback.
-The historical mail-only Graph PATCH is retired: the owner-mail Terraform unit
-uses `removed { destroy = false }` and any saved plan must forget only that
-state address. No alias-release or additional mail write is accepted.
 
 The one-off owner-conversion helper and fixture have been removed. The
 recovery-admin plan test still keeps its unit disabled by default and rejects
@@ -1046,18 +766,6 @@ Cordium identity retirement requires removing both `cordium-check.yml` and
 `cordium-login-denial.yml` in the reviewed retirement commit. The offline
 retirement check rejects either remaining dispatch before any client access.
 
-Workflow changes are covered by `scripts/ci/conftest-policies.sh` and
-`policy/workflows.rego`. External `uses:` references must be pinned to a full
-40-character commit SHA; keep an optional trailing version comment when it helps
-reviewers map the immutable pin back to the upstream release tag.
-
-The [Codex code review publisher](../../.github/workflows/codex-review-gate.yml)
-checks the GitHub App's summary against the current head SHA of a PR into
-`main`. The optional status passes only for a completed review with zero findings. The
-[fixtures](../../scripts/ci/codex-review-gate-test.py) reject stale, incomplete,
-and spoofed reviews. See [the CI runbook](../guides/ci-cd.md#security-model)
-for merge requirements.
-
 ### Chainguard Actions
 
 GitHub workflows pin their Chainguard Actions references by full commit SHA.
@@ -1089,32 +797,6 @@ gate. GitHub execution remains the integration check; rollback restores the
 previous action references and their matching workflow security hashes.
 
 ### Workflow security contracts
-
-The pull-request `Terragrunt Gate` is an always-present aggregate. Its
-unprivileged scope job runs for every PR and owns live-scope detection. Only a
-trusted same-repository PR whose diff contains a declared live input may enter
-the `homelab-plan` environment; forks and other changes must leave the live job
-skipped. An unreadable base diff fails scope detection before it can emit a
-successful skip decision. The offline fixture exercises this failure. The
-aggregate uses `ubuntu-slim` to check scope detection and the expected live
-plan result. It logs the reason for a skipped live plan. Keep the
-exact workflow contract asserted in `scripts/ci/static-checks.sh`.
-That assertion pins the normalized live-scope and aggregate-gate bodies by
-SHA-256 and pins each credentialed job as normalized JSON, so comments, dead
-code, or added post-authentication steps cannot satisfy the check. Its closed
-inventory rejects new environment-, secret-, token-, or write-permission jobs
-until their complete job definition is reviewed and hashed. Conftest also
-rejects direct live `kubectl`, `talosctl`, AWS, Terragrunt, OpenTofu, Terraform,
-or non-rendering Helm output and any command after the private-log wrapper;
-credentials stay scoped to the one live step.
-
-The `validate` runtime checks for image admission, network enforcement, and
-Harbor Core run on pushes. In PRs,
-[`validate-runtime-scope.sh`](../../scripts/ci/validate-runtime-scope.sh) checks
-the exact event diff, including removed paths, for each check's inputs. If the
-shallow checkout lacks the event base commit, the script fetches that commit.
-A change to the validation workflow or scope script selects every runtime
-check and stops path classification. An unavailable diff runs the full runtime suite.
 
 The required CI `repo` job runs offline and static checks. All Terragrunt Apply
 modes verify the requested SHA and current main without repeating that suite.
@@ -1191,21 +873,6 @@ Automatic CodeQL security setup remains disabled by the organization security
 configuration; this checked-in workflow owns security analysis. Hosted Code
 Quality is a separate producer and remains unchanged.
 
-The dependent `github-iac` rules change must replace the required
-`Analyze (python)` context with `CodeQL Python` from GitHub Actions only after
-this workflow lands and the new check succeeds. Keep all other protections.
-Existing PRs then need a fresh `pull_request` event using the updated merge
-tree (for example, reopening the PR); rerunning an old run reuses its workflow.
-Treat this as CI/CD security automation: workflow edits should pass the static
-policy gate before relying on GitHub's analysis result.
-The Chainguard CodeQL action v4.38.2 pin (`05a2b18f97905888db8f883471cc925f1a97a01c`)
-is recorded in the exact normalized workflow security hash. Updating action
-revisions requires reviewing that workflow and refreshing its hash alongside
-the pin; the credentialed-job inventory and permission checks still apply.
-The offline gate runs `scripts/ci/codeql-workflow-test.py`, including negative
-fixtures for missing check names, fork exclusions, filtered events, ignored
-failures and disabled analysis uploads.
-
 For docs-only or wiki-only changes, run the OpenWiki navigation check plus
 focused Markdown and whitespace checks when the infrastructure graph is untouched:
 
@@ -1218,110 +885,9 @@ rg -n \
 
 ## Kubernetes Source Checks
 
-`python3 -I scripts/ci/istio-image-overlays-test.py` renders the three Multus
-overlays independently and compares their restart strategy and image changes
-against the active source.
-
-`scripts/ci/langfuse-valkey-recovery-test.py` checks stopped-writer guards,
-backup integrity and candidate-only AOF repair. Its source check reads the
-writer replica settings and Valkey Deployment together. The optional
-`--checker` runs
-a synthetic corrupt tail through the matching Valkey 8.0.11 executable.
-The [capture runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/langfuse/README.md#valkey-offline-capture-and-candidate-inspection)
-requires offline live guards, off-NAS hashes and measured loss before requesting
-live replacement; fixture success alone is not production recovery.
-
-AI routing requires both the source gates and per-caller live evidence in
-[AI observability](../architecture/ai-observability.md).
-`scripts/ci/n8n-runtime-check.py` checks that startup has only the PostgreSQL
-readiness init container, no workflow Job, and an authorized n8n-to-LiteLLM
-route. The old one-time workflow conversion overlays and their synthetic
-migration fixtures have been removed. Runtime checks do not prove live workflow
-execution or signed callback acceptance.
-On 2026-10-31, read-only GitHub API inspection found `repository_hooks`
-absent from both the n8n App registration and its organization installation.
-GitHub requires repository `Webhooks: write` to create a hook, and an installed
-App's added repository permission takes effect only after account approval
-([webhook permission](https://docs.github.com/en/rest/repos/webhooks#create-a-repository-webhook),
-[App permission approval](https://docs.github.com/en/apps/maintaining-github-apps/modifying-a-github-app-registration)).
-Before separately approved activation, confirm the permission on both the App
-registration and its installation, refresh the workflow inventory, and verify
-paired off-NAS PostgreSQL/PVC recovery. Record the UTC boundary immediately
-before activation. After activation and restart, run the [n8n callback
-helper](../../scripts/n8n-github-webhooks.py) in read-only mode
-`--verify-signed-trigger --activated-after ACTIVATION_UTC`. It requires one exact
-active JSON/TLS native hook, a masked signing secret in the settings readback,
-and the latest naturally occurring pull request delivery after both the
-boundary and the hook's `updated_at`. That delivery must include a SHA-256
-signature header and return 2xx. Safe OPTIONS confirms the old hook's Funnel
-path still returns Traefik's plain-text 404. The hook delivery record establishes
-GitHub-side evidence. Verify n8n's HMAC enforcement and the corresponding
-workflow execution separately before retiring the old unsigned hook. Run
-`python3 -I scripts/ci/n8n-github-webhooks-test.py` for the source fixture.
-The inactive [n8n maintenance fence](../../clusters/homelab/apps/n8n/maintenance-fence.values.yaml)
-has a [pinned chart render gate](../../scripts/ci/n8n-maintenance-fence-check.sh):
-the active values render one Deployment replica and the fence overlay renders
-zero, with no migration Job in either render. Its
-[workload runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/n8n/README.md#inactive-paired-backup-maintenance-fence)
-requires exact Argo revision, zero-writer, and PostgreSQL readiness checks
-before a paired capture; source rendering alone is not a live backup.
-The [AFFiNE policy](../../clusters/homelab/apps/affine/networkpolicy.yaml)
-admits ambient kubelet checks from `169.254.7.127/32` on TCP 3010.
-Verify both HTTP probes and the Cilium ingress verdict after changes to the
-AFFiNE Pod or the mesh. Keep the existing client identities unchanged.
-
 The [AFFiNE checkpoint](../guides/affine-checkpoint.md) checks the stopped writer,
 three PVC/PV bindings and restored workspace blobs. CI exercises negative cases
 for a live writer, jobs, writable reader mounts, unsafe archives and missing blobs.
-
-The staged [paired checkpoint workflow](../../.github/workflows/n8n-paired-checkpoint.yml)
-is manual and exact-main. It pins the capture script, restore helper,
-excluded reader Job, and deny-all policy by SHA-256 before AWS or Octelium
-access. Read-only GitHub API inspection on 2026-10-31 found
-`homelab-production` has a branch policy but no required reviewer; a live
-dispatch needs explicit operator approval before starting. The offline
-`n8n-paired-checkpoint-test.py` checks stale-main, UID, permission, and
-zero-writer failures before Job creation, committed creates with lost responses,
-foreign ownership refusal, bounded stream and control-plane timeouts, lingering
-reader Pods that keep the deny-all policy, cleanup failure without a success
-receipt, partial expected output followed by a failed GitHub, AWS,
-Kubernetes, PostgreSQL, or S3 command, and restore checks under the `n8n`
-database role;
-`n8n-pvc-restore-check-test.py`
-checks safe extraction and persisted-key validation without logging a key.
-Before removing a reader policy, the cleanup gate requires a complete empty
-Kubernetes PodList with a server resource version for the run's owner label.
-`n8n-paired-residual-cleanup-test.py` checks the separate source-owned recovery
-path: stale main or fence, foreign UID/owner/spec, failed Job deletion, and a
-remaining reader Pod must prevent deny-all policy removal. It does not run
-against the cluster during source validation.
-Only a live success receipt binding both exact S3 object versions and an
-isolated restore qualifies for migration activation.
-`scripts/ci/litellm-runtime-hardening-check.py` lints and renders the declared
-LiteLLM chart with anonymous registry access. It verifies the tokenless
-ServiceAccount, RuntimeDefault seccomp, disabled privilege escalation and
-capability drop, including negative-control fixtures. Static CI runs it before
-delivery; it does not prove native database startup or active caller behavior.
-Issue #844 still requires live Pod checks and its 24-hour acceptance window;
-nonroot/read-only-root controls need a separate current-image rehearsal.
-`scripts/ci/litellm-native-auth-test.py` runs with the pinned attribution-test
-dependencies and exercises native key lookup, blocking/deletion, model and
-route restrictions against an in-memory store. It does not prove database
-import, UI revocation or cache invalidation in production.
-`scripts/ci/litellm-native-database-test.py` runs pinned native migrations in
-disposable PostgreSQL as a nonsuperuser owner, then tests concurrent atomic
-import, collision rollback, private file-backed config and persistence of key
-blocks/deletions across repeat startup. The attribution gate now invokes its
-previously uncalled streaming fixture with native auth and isolated SDK caches.
-`scripts/ci/langfuse-staging-check.py` preserves current runtime secret/provider
-contracts and verifies that the incomplete activation hook/template is absent.
-It must pass again after overlapping caller changes. The separate activation
-PR must replace that invariant with production-matched SDK checks: native
-startup, pre-auth admission, success/failure credential redaction, streaming
-and exact usage. Include the real authentication-failure logging path; a
-pre-call-hook-only fixture misses dynamic callback extraction. Confirm actual
-Langfuse generations after rollout; a Ready Secret may still contain a provider
-placeholder and direct Astra recovery is outside gateway-only accounting.
 
 The [Langfuse probe policies](../../clusters/homelab/apps/langfuse/networkpolicy.yaml)
 select web, worker, Valkey and ClickHouse separately. Match the ambient
@@ -1329,14 +895,6 @@ kubelet source `169.254.7.127/32` only on TCP 3000, 3030, 6379 and 8123
 respectively. Check live Pod labels and named probe ports after chart changes.
 Verify fresh probe verdicts at each endpoint and stable readiness before
 enforcing. An exec probe on PostgreSQL requires no network grant.
-
-The [Langfuse capture fixture](../../scripts/ci/langfuse-postgres-checkpoint-test.py)
-checks protected CI capture and local upload-only mode, including source UID,
-exact-main, S3 readback and no verified receipt on local capture. The separate
-[object restore fixture](../../scripts/ci/langfuse-postgres-object-restore-test.py)
-rejects wrong key, version, digest, UID metadata and advanced main before a
-networkless Docker restore or final receipt. These mocked results do not
-replace the live exact-version restore receipt before moving PostgreSQL.
 
 Use the renderer that matches the changed source:
 
@@ -1350,11 +908,6 @@ kubectl diff --server-side -k clusters/homelab/apps/<app>
 For image automation changes, render the retirement source, validate Renovate,
 and confirm no image bypasses digest policy:
 
-```sh
-npx --yes --package renovate renovate-config-validator renovate.json
-nix develop --command bash scripts/ci/static-checks.sh
-```
-
 For `platform-dns` changes, render the overlay and compare upstream answers
 before rollout. After Argo CD syncs, verify CoreDNS contains the intended
 resolvers and a workload pod receives a public answer rather than a sinkhole:
@@ -1367,11 +920,6 @@ kubectl -n media exec deployment/prowlarr -c app -- getent ahostsv4 iptorrents.c
 ```
 
 ## Dormant Octelium resource-store capture
-
-The cluster capture and fencing steps retired with the Octelium Enterprise
-Application. [Archive validation](../../scripts/ci/octelium-rscstore-capture-test.py)
-still checks complete archive parts, checksums, capture receipts and isolated
-retrieval of the recorded S3 versions.
 
 ## Octelium Cutover Checks
 
@@ -1548,28 +1096,6 @@ ambient_promql 'count_over_time(up{job="kubelet",metrics_path="/metrics/probes"}
 )
 ```
 
-The subshell stops at the first failed command without changing the caller's
-shell options. Each assertion must exit zero; empty results, bad values, and
-short observation windows fail. Require readiness minimum `1` and failed-probe
-increase `0` for every current CNI and ztunnel Pod. At the declared 30-second
-scrape cadence, each readiness and failed-probe counter series needs at least
-2,880 samples over 24 hours. Exporter `up` checks require the same coverage and
-match each live Pod/node and scrape address; the current IPv4 endpoints use
-ports 8080 and 10250. Every expected target must remain `up == 1`.
-All readiness/probe assertions match namespace, Pod name and UID against
-current nonterminal, nondeleting Pods controlled by the live DaemonSet UIDs.
-Read-only inspection confirmed the readiness `uid` and prober `pod_uid` labels;
-the probe aggregation retains that identity. Invalid/empty inventory, missing
-series, gaps, counter absence, or a replacement with less than 24 hours
-of observation do not prove recovery. If scrape cadence or target identity
-changed, establish equivalent complete coverage before closing the finding;
-do not replace missing data with zero. The failed-probe increase spans 24 hours
-plus one minute and requires a sample at or before the 24-hour boundary from
-that preceding minute. This catches a failure before the first in-window scrape.
-It conservatively rejects failures in the extra minute too; wait for a clean
-window instead of dropping the baseline. The executable Promtool fixture in
-`scripts/ci/istio-ambient-probe-check.py` covers that boundary and missing data.
-
 Inspect all CNI and ztunnel logs for the same 24-hour window. Save current logs
 privately and print only their first/last timestamps when assessing retention:
 
@@ -1621,11 +1147,6 @@ leave the log gate unverified even if current readiness is healthy.
 
 Search the collected, uncompressed logs for readiness failures and the observed
 IPv6 bind/route signatures using the same captured endpoint:
-
-```sh
-python3 scripts/istio-ambient-log-check.py \
-  --window-end "$ambient_window_end" "$ambient_logs"
-```
 
 Exit `0` means no in-window signatures; `1` means a matching failure; `2` means
 invalid or incomplete input. The helper checks `(end - 24h, end]`, matching
@@ -1703,13 +1224,6 @@ from the run queue. All generated deployment units, including operator units,
 remain in scope. Keep full plan output private because it includes units that
 read secrets.
 
-The pull request workflow renders temporary Terragrunt plans to policy JSON and
-runs Terraform-plan Conftest policy during `scripts/ci/terragrunt-plan.sh`. It
-then runs `scripts/ci/conftest-policies.sh` for static YAML policy checks. The
-human-readable plan streams to the Actions log. Saved plan files and
-JSON policy inputs remain temporary and are removed on exit. Run the same
-order locally when reproducing a failure.
-
 The protected PR plan requires the `homelab-plan` Entra identity for affected
 AzureAD units. Missing client and tenant selectors or an incomplete OIDC
 session fail the plan.
@@ -1719,19 +1233,6 @@ applies. Terragrunt discovers changed units from generated inputs, shared HCL,
 and local module sources. A changed catalog unit also selects its deployed
 instances. Exact paths keep each active phase in its assigned scope and keep
 saved plans in the current checkout for Conftest and apply.
-
-Production Argo CD Application registration saves each affected plan, evaluates
-the Terraform policy JSON, rejects manifest replacement/deletion, then applies
-that exact plan. A protected manual dispatch may set one exact `argocd_app` unit
-name to reconcile committed desired state without widening the run to its group
-or running any unrelated production apply phase. Langfuse also reconciles its
-shared SSM and S3 producers first, with pre-write platform readiness checks;
-see [GitOps Flow](../architecture/gitops-flow.md). The offline
-`scripts/ci/terragrunt-apply-test.py` regression checks prerequisite ordering,
-saved-plan policy gates and failure-before-downstream-write behavior without
-cloud or cluster access. Manual production and
-diagnostic dispatches reject every ref except `refs/heads/main`; the production
-environment independently limits deployments to the `main` branch.
 
 For an Application description change, compare the rendered `spec.info` against
 the protected plan and verify that the plan updates only the intended info fields.
@@ -1790,26 +1291,9 @@ receipt identifies the same claim. The source allowlist covers the original
 NFS and retained XFS claims. A valid receipt alone cannot prove writer
 shutdown or successful replay.
 
-For suspected QNAP stalls, run the
-[read-only NFS latency triage](../guides/storage-nfs.md#read-only-nfs-latency-triage)
-on each affected Talos node and correlate its version-separated RPC RTT,
-execute, retransmission, and timeout counters with application and NAS evidence.
-It deduplicates bind mounts by device ID and cannot attribute latency to a PVC
-or physical disk. Its synthetic parser and reset/mount-change cases run through
-`python3 -I scripts/ci/nfs-latency-test.py`; those tests do not establish live
-storage health.
-
-The inactive Immich Valkey NFS writer guard has an isolated local regression
-suite at `scripts/ci/immich-valkey-qnap-writer-test.py`. Run it with `python3
--I` after `perl -c` on the guard. Synthetic files and fake checker programs
-exercise mount parsing, ownership, the full AOF manifest, marker retention,
-writer-lock exclusion, signal forwarding and clean shutdown. This does not
-qualify the pinned image's native Valkey checkers or a live NFS mount.
-
 ## Source Files
 
 - `openwiki/guides/validation-runbook.md`
-- `.agents/skills/terragrunt-workflows/SKILL.md`
 
 ## Scheduled job egress
 
@@ -1833,14 +1317,6 @@ backup has a separate workload label and closed network policy even though
 it shares the application service account.
 
 ## Deluge daemon health
-
-Run `nix develop --command python3 -I projects/deluge-metrics/deluge-daemon-status-test.py`
-for aggregate counts, missing/malformed credentials, RPC failure and timeout,
-malformed replies, and disconnect failures. These offline coroutine tests mock
-Deluge/Twisted; they do not prove reactor behavior in the deployed image.
-Render app-template 4.4.0 and the Deluge Kustomization, verifying that app and
-daemon-metrics both mount `/scripts/daemon-status.py` and retain their existing
-timeouts and VPN gating.
 
 Gluetun must accept both the UI and exporter on its Pod interface. Cilium
 assigns a /32, so a same-node scrape cannot rely on a connected Pod subnet.
@@ -1929,17 +1405,6 @@ passed exact-main and prior-job provenance, verified the cached archive and
 receipt, and prepared a separate private NAS scratch recovery tree and link
 report. This source-bound copy does not prove an isolated old-image boot or
 complete T014.
-
-The [cache builder](../../scripts/openclaw-discord-offline-cache.py)
-pins the legacy image and npm package integrity, then checks a fresh pinned-CLI
-install and runtime inspection from a restored npm cache under Docker
-`--network none`. The
-[fixture](../../scripts/ci/openclaw-discord-offline-cache-test.py)
-checks integrity and dependency-lock comparison; the
-[PR workflow](../../.github/workflows/validate.yml)
-runs the proof and discards the artifacts. This validates public-package
-installation feasibility only. It does not publish a private cache, verify a
-transfer to the recovery host, or boot the retained state, so T014 stays open.
 
 T014 compatible legacy recovery remains open: nine NAS symlinks leave the
 archived roots. Six `/app` links resolve to five nonempty directories in the
@@ -2073,152 +1538,12 @@ survivor, incomplete inventory, changed Pod or timeout leaves the taint and an
 interrupted private receipt. Source fixtures do not supply live capacity or
 traffic qualification.
 
-The dormant foundation adds
-[`openclaw-enterprise-foundation-test.py`](../../scripts/ci/openclaw-enterprise-foundation-test.py)
-and [`openclaw-enterprise-postgres-test.py`](../../scripts/ci/openclaw-enterprise-postgres-test.py)
-to `static-checks.sh`. The first renders the Kustomization and checks restricted
-namespaces outside ambient mesh, system-side default-deny ingress, fixed tenant
-RoleBindings, exact `OnChange` SSM projections, the retained PostgreSQL CA,
-private server SAN, and `activationEnabled: false`. The PostgreSQL 18 fixture
-checks TLS 1.3, separate roles and backup boundaries, and runs pinned upstream
-migration 0008 as the migrator. It proves the app role can use its migrated
-auth table but cannot create schema objects or read a new ungranted table.
-The offline [recovery fixture](../../scripts/ci/openclaw-enterprise-recovery-test.py)
-executes the [backup preflight](../../clusters/homelab/apps/openclaw-enterprise-foundation/backup.sh)
-against false, missing, empty-UID, malformed and concatenated writer markers,
-and accepts exactly one valid stopped-writer object. This does not attest a live
-claim UID, sustained writer fence or scheduled off-node backup.
-Local results do not establish live PVC, TLS or restore acceptance. The separate
-[`openclaw-enterprise-test.py`](../../scripts/ci/openclaw-enterprise-test.py)
-now runs in both `static-checks.sh` and `offline-checks.sh`. Its portable
-fixtures exercise reconciliation and workload attestation. Config validation
-pins the bootstrap service-key destination to
-`https://console.oce.stinkyboi.com` before reading the key. When activation is
-requested, it requires the exact `openai` transport, OpenRouter base URL,
-`openai-completions` API, `openrouter/free` model, and dedicated key reference;
-fixtures reject changed, missing, and extra model fields. The stable
-receipt compares nonempty resource versions for the immutable Secret,
-Deployments, ReplicaSets, and Pods across two read-only snapshots. The
-read-only `check` uses those snapshots to prove the selected Drivers. With a
-file-backed service key and protected
-journal, `reconcile` can POST the logical `claw` Namespace for the prepared
-`openclaw-agents` namespace. It checks the external namespace, restricted PSA,
-exact tenant RBAC and policy ownership before the first POST, records pending
-intent first, and recovers an uncertain response only through unique API
-readback. A ready result needs exact API and owned Kubernetes readback,
-including exactly the three pinned base NetworkPolicies. With the committed
-`activationEnabled: false`, reconciliation creates or adopts one owned native
-Configuration and one stopped unauthenticated Embedded Agent; it attaches no
-model key or runtime revision. Read-only `verify` checks those journaled IDs,
-Configuration values and generation, stopped state and Kubernetes ownership
-without inference. A blocked run may already have
-changed Enterprise and Kubernetes state: inspect the journal, exact API object,
-namespace and policies before retrying. Rollback needs a reviewed cleanup path
-for the logical Namespace; retain the physical tenant Namespace. These local
-tests do not prove live Secret readiness, certificate issuance, PostgreSQL TLS,
-network-policy enforcement, hooks, routes, Namespace adoption or restore.
-The local `--expected-sha` guard is not an exact-remote-main check. The staged
-[journal operator](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/openclaw-enterprise-operator/README.md)
-adds an exact-main one-shot Job dispatcher, retained journal PVC declaration,
-scoped proof RBAC and private-network intent. The static gate runs its
-[failure and restart fixtures](../../scripts/ci/openclaw-enterprise-journal-operator-test.py).
-The source-built operator image recipe and its offline fixture check a clean
-exact-source build context, embedded SHA, non-root read-only startup, and fixed
-`kubectl`/`yq` tools before registry credentials. Protected publisher
-[run `40056484158`](https://github.com/Stuhlmuller/homelab/actions/runs/40056484158)
-signed and fully pulled all four images from source `fda0d68`; the selected
-operator is pinned at
-`sha256:f0a2f2757218ebd1e09323cb360f787794bcbbd204d0179ebc1ed553ce8e1e08`.
-Static PV placement, an admitted node and proved bootstrap-key ownership
-remain open, and `journalOperator.enabled: false` blocks the staged Job.
-[#2298 retired the hosted operations workflow](https://github.com/Stuhlmuller/homelab/pull/2298).
-Live dispatch requires a reviewed replacement entry point and the staged
-placement and identity gates.
-The source-only active path is exercised by
-[`openclaw-enterprise-active-test.py`](../../scripts/ci/openclaw-enterprise-active-test.py)
-in static and offline checks. Its fixtures cover the model-key file boundary,
-exact Agent-only Secret grant, Configuration and runtime credential readback,
-deployment response loss and repeat, verification without inference, and
-stopping the journaled revision without deleting retained state. With an
-owner-reviewed native origin, the source-only path verifies the first active
-revision, patches its Configuration from generation 1 to 2 with an exact
-generation guard, and journals one second deployment. Lost responses are
-adopted only from one exact new revision; absent or foreign outcomes block
-reposting. Read-only verification checks both revisions and the selected
-deployment. The committed
-`activationEnabled: false` and absent dedicated OpenRouter key block the active
-path. These are offline state-machine checks, not live activation or recovery
-acceptance; the staged operator storage and protected execution remain
-unadmitted.
-The stop fixture now keeps the pending intent when the OCE API reports zero
-runtime Pods but an unlabelled Pod remains in `openclaw-agents`. Both stop and
-stopped-state verification read the raw namespaced Kubernetes PodList; it
-must have a resource version, no continuation page, and no items. The staged
-operator Role grants `pods/list`
-only in that tenant Namespace; this source check still needs live proof.
-The static-gate [recovery fixture](../../scripts/ci/openclaw-enterprise-recovery-test.py)
-checks unknown stop intent, interrupted runtime reads and retention of the
-separate legacy archive after a new-Agent stop failure. This is source-only
-recovery evidence, not a live restore receipt.
-The dormant chart gate renders pinned upstream Helm values with the reviewed
-Installation bytes, fixed immutable startup Secret name, and the single local
-Envoy image override. Startup, quiesce, and lifecycle fixtures check exact-main
-Secret creation/readback and bounded hook behavior; Checkov uses an exact
-four-finding baseline: three public Secret-name strings in the dormant chart
-and one generated `octeliumee-secretman` policy name paired with its reviewed
-spec hash. The static gate rejects any wider baseline. These offline checks do
-not establish running Pod/Secret binding or a successful live hook.
-The static gate also runs the source-only
-[Installation binder fixture](../../scripts/ci/openclaw-enterprise-bind-installation-test.py).
-It checks the exact-main guard, returned Installation ID, stable Ready-Pod
-proof, UID/resource-version guarded Secret annotation patch, and idempotent
-readback. The standalone operations workflow has been retired. The committed
-`unselected` phase blocks sync before cluster access.
-The retained `reconcile`, `stop` and `verification` dispatcher has a
-committed disabled gate before any Job write. Future use requires a reviewed
-replacement protected path. The source checks current `main`, source parity,
-retained claim and PV identity, and prior Job state. It keeps the private journal
-and lock in the future in-cluster Job. `restore` and `acceptance` still require
-separate recovery and human-session contracts.
-Offline dependency-order fixtures and policy checks do not prove a live sync,
-reconciliation, rollback, or runtime acceptance.
-The static gate also runs
-[`openclaw-enterprise-registration-test.py`](../../scripts/ci/openclaw-enterprise-registration-test.py).
-It renders both generated Applications, checks disabled automatic sync and the
-scoped AppProject, and compares the pinned chart's resource kinds and namespaces
-with its allowlist when that upstream source is available. Check registered
-Application sync and health separately from the source fixture.
-
-[`openclaw-enterprise-access-test.py`](../../scripts/ci/openclaw-enterprise-access-test.py)
-exercises the former Octelium catalog and reconciler offline. The
-[Traefik source fixture](../../scripts/ci/traefik-routes-test.py) requires the
-exact native Agent host pattern and wildcard certificate while checking
-that the retired console has no active router or SAN. The
-[local Traefik runtime fixture](../../scripts/ci/traefik-runtime-check.py)
-expects the retired console and Agent lookalike hosts to return 404.
-Before activation, the replacement private console needs its own DNS,
-router and matching certificate identity. Verify live console authentication,
-legacy redirect and native TLS, WebSocket and Agent authorization through
-the approved release path.
-See the [rollout runbook](../guides/openclaw-enterprise-rollout.md#fixed-stages-and-stop-gates) and
-[acceptance ledger](../evidence/openclaw-enterprise-acceptance.md).
-
 ## OpenClaw bootstrap gates
 
 Bootstrap verifies its current offline archive, existing local database
 integrity and direct-mount identity. It refuses missing databases and requires
 a reviewed restore. Configuration and assistant checks preserve unrelated
 state and remain idempotent.
-
-Configuration batches have two complementary gates. The static shell fixtures
-check bootstrap ordering, independent optional credentials, preservation, repeat
-runs, failure stops, and private temporary-file cleanup. `OpenClaw native config`
-runs `scripts/ci/openclaw-batch-native-check.py` on Linux amd64 using the exact
-committed image digest. Synthetic config cases verify typed assignments,
-SecretRefs, duplicate-path ordering, one write per batch, dry-run behavior,
-failure atomicity, and the legacy hook-token unset sequence. The container has
-no network or credentials and starts no gateway. This proves vendor semantics,
-not production startup speed; see [OpenClaw bootstrap batching](openclaw-bootstrap-batching.md).
 
 ## Octelium PostgreSQL Restore Drill
 
@@ -2235,24 +1560,6 @@ misreported as full Pod compliance. See the OpenClaw README's container
 privilege boundary for post-rollout process and functionality checks.
 
 ## NOFX runtime, image, and catalog gates
-
-The static gate also renders the NOFX workload and runs
-`scripts/ci/nofx-runtime-check.py`. It resolves relative backtest/log writes
-against the effective working directory and most-specific mount, preserving
-the existing SQLite path and claim while requiring an absolute executable and
-read-only image root. A running health endpoint does not test these writes;
-it also rejects a default frontend identity, broad Istio ports, missing strict
-mTLS, or lost Uptime Kuma grants. A running health endpoint does not test these
-writes; live acceptance additionally requires a short simulated Backtest Lab run.
-
-Changes under `builds/nofx` also require `bash builds/nofx/test.sh` and
-`bash builds/nofx/build.sh` on a Linux Docker host. The tests exercise the actual
-patched backend and frontend build targets. The NOFX Images workflow runs these
-without publishing credentials on PRs. Its main-only publishing job rebuilds
-before registry login, rejects stale or mismatched main SHAs, and records fixed
-GHCR image digest references. Both jobs are included in the closed credentialed
-workflow inventory and the exact normalized workflow hash; actionlint,
-Conftest, and Checkov cover workflow edits.
 
 Image publication and deployment are separate changes. First-time packages
 default to private, so public visibility and anonymous image access must be
@@ -2278,19 +1585,6 @@ Reconcile application desired state through GitOps.
 Fleet-only Company Portal and Platform SSO acceptance is retired. The dated
 pilot records below do not authorize repeating that unsupported enrollment.
 Use the current [Fleet boundary](../runbooks/fleet-free-entra.md#retired-platform-sso-pilot).
-
-The [WireGuard/AirVPN workflow](../runbooks/fleet-wireguard-airvpn.md)
-adds `python3 -I scripts/ci/fleet-airvpn-setup-test.py` to static checks. Its
-synthetic tests cover private-file handling, current-password file validation,
-dry runs without credential reads, authentication without fallback or retries,
-supported Apple VPN payloads,
-explicit device targeting, enrollment checks, policy reconciliation and secret
-redaction. Both Apple platforms require a freshly queried matching device UDID;
-tests reject missing identifiers, including responses containing only an
-enrollment/command-envelope identifier. App installation, MDM profile receipt
-and a real AirVPN connection remain separate acceptance gates. Owner-supplied
-configurations are required for live VPN provisioning; the installation policy
-only checks the Mac app.
 
 Use optional `--password-file` for the existing administrator's current
 password on policy or device execution, including removal, after the bootstrap
@@ -2425,92 +1719,7 @@ enrollment compatibility.
 
 ## Langfuse web placement and capacity gate
 
-The [Langfuse render check](../../scripts/ci/langfuse-startup-check.sh)
-verifies the reviewed package checksum before rendering the parent chart.
-Hosted CI uses the catalog's public OCI source for this static test. The
-operator and Argo CD use Harbor. The two tokenless Pod accounts must match
-the web and worker identities exactly. The pinned chart render requires one
-web replica with no explicit
-strategy, unchanged `250m` CPU/`1280Mi` memory requests and `1` CPU/`2Gi`
-limits, required exclusion of `zimaboard-2`, and preferred placement on
-`zimaboard-0` and `zimaboard-1`. The former Cordium plan pinned the web Pod to acer. Before
-rollout, verify the candidate workers have allocatable CPU and memory for the
-requests and fresh memory-pressure headroom. If neither worker qualifies, hold
-the rollout without lowering the Langfuse request. The
-[capacity receipt](../evidence/acer-cordium-capacity-2026-10-17.json)
-records the earlier projection. Verify web readiness, SQL health,
-telemetry ingestion and destination headroom after reconciliation.
-
 ## Harbor OCI rollout
-
-The Harbor scan-health rules are rendered with the Prometheus app and use real
-PromQL in the offline suite. Run
-`python3 -I scripts/ci/harbor-scan-health-check.py` inside `nix develop` to
-verify collector staleness, missing project metrics, delayed scans, Grafana
-evaluation-failure persistence and recovery. The check includes positive,
-transient and negative cases and leaves Grafana's CVE rule unchanged.
-
-The core compatibility candidate adds `scripts/ci/harbor-core-source-test.py`
-to offline fixtures. It checks verified source preparation, patch validation,
-retained original-manager baseline, hash mismatch refusal, unexpected archive
-roots, escaping symlinks and nonempty-context refusal without network access.
-The Linux `harbor-core-compatibility` job declares read-only contents and uses a
-checkout without persisted credentials. It builds the pinned candidate: original
-repeated-child failure must precede repaired manager tests, proxy-manifest digest
-regressions, upstream API generation, and complete core compilation. The proxy
-regression checks a cold tagged response against the canonical digest of its exact
-body and verifies digest-pinned SHA-256, SHA-384, and SHA-512 responses retain the
-requested digest in both `Docker-Content-Digest` and ETag. Networking is disabled
-for tests/build after dependency download. No production inputs are mounted.
-The candidate also runs the complete CSRF middleware suite and ten browser/session
-compatibility cases against the replacement library. They require valid same-origin
-requests and legacy response headers, reject cross-site/same-site browser requests,
-and retain the non-session API exemption. The middleware unit tests use in-memory
-configuration; their unused PostgreSQL bootstrap is removed.
-The native suite also accepts a trusted JWK and rejects attacker key material
-using its key ID. A compiled-package graph guard fails if core introduces
-OpenPGP or Distribution proxy/storage/handler server packages. These are
-specific prerequisite checks; unfiltered module-level findings remain in the
-audit receipts and final-container/component scans are still required.
-The Linux job runs the checker and private runtime-audit command for the
-candidate exported by inspected image ID. Offline fixtures accept legacy
-JSON and current blob-path Docker-save config layouts. Classic Docker archives
-bind the inspected ID to the self-hashed config; containerd archives bind the
-inspected ID to a saved OCI root descriptor and verify the unique Linux amd64
-manifest and its selected config. Fixtures cover an index root, direct manifest,
-wrong root ID, wrong selected config and corrupted root blob. They also refuse
-wrong Grype raw config or reported image ID, platform/distro, stale or invalid
-databases, filters/exclusions, and available fixes; unresolved findings remain counted.
-A privacy case requires sanitized receipts to omit raw image metadata and
-explicitly deny CVE clearance. The [failure-status fixture](../../scripts/ci/harbor-core-scan-check-test.py)
-exercises a failed scan stage, fixed archive hash, inspected descriptor and
-descriptor-graph categories, report identity, and remediation
-category, and malformed status input. CI prints only the allowlisted
-stage/category or `unknown` through the
-[status helper](../../scripts/ci/harbor-core-audit-status.sh); the full log
-remains private and every failed audit still fails the job.
-Full registry and runtime acceptance still needs fresh Linux CI evidence.
-Core publication regression cases additionally require one fixed subject,
-dedicated workflow/current-main binding, complete private pulls before signing,
-the enrolled signer, Harbor-only signing Pod images, and withheld outputs on
-pull/digest/signature failures. The credentialed job inventory and canonical
-workflow hash enroll both the publisher and pinned-reference reporting job.
-The publisher verifies the push event, branch and current `main` revision
-before checkout and rechecks the revision before credentials.
-The protected publisher also requires zero matches in the exact full-container
-Grype report before registry credentials; ordinary audit fixtures continue to
-retain unresolved findings for review.
-These source tests do not publish an image.
-The [Core scope tests](../../scripts/ci/harbor-core-scope-test.py) cover
-recovery after superseded pushes, full history, exact prior job outcomes
-and failure on missing API access. Each protected `main` push checks the
-inputs. Only a required publication enters `homelab-production`, which allows
-only `main`. Publication tests verify that neither the GitHub summary nor the
-job output receives a plaintext reference. The job runs
-the pinned public Chainguard signer fixture before AWS credential configuration,
-and `validate` runs the same fixture. The fixture imports a disposable P-256 key,
-requires the emitted public key to equal OpenSSL's output, and checks the signing
-API flags used by the producer.
 
 The source contract checks the push revision against the exact current `main`
 commit before credentials. Recheck live environment protection separately;
@@ -2578,33 +1787,6 @@ and grace periods after a resume. The allowed 15-minute late start plus the
 40-minute Job budget ends before the 56-minute completion alert and the
 next hourly slot.
 
-For discovery, cache recovery, or timing diagnostic changes, install Renovate
-44.167.4 into a temporary npm prefix and pass its package directory to the
-[discovery](../../scripts/ci/renovate-discovery-path-test.mjs),
-[recovery](../../scripts/ci/renovate-cache-recovery-test.mjs), and
-[timing](../../scripts/ci/renovate-cache-stats-log-test.mjs) fixtures as applicable.
-For repository manager/rule changes also run the native
-[repository round-trip fixture](../../scripts/ci/renovate-repository-roundtrip-test.mjs)
-with that package directory. It proves HCL OCI chart update/re-extraction,
-Nix immutable lock readback and preserved image digest policy; the external
-Nix command is modeled. Follow the [operator command](../guides/renovate.md#nix-and-oci-helm-update-ownership).
-The timing fixture supplies its own log remaps and checks that promoted records
-contain no datasource keys, URLs or package fields. The config and initializer
-fixtures exercise the declared storage and credential boundary. Consult the
-[operator runbook](../guides/renovate.md) for scheduled verification and the
-[migration plan](../exec-plans/active/renovate-in-cluster.md#recorded-verification)
-for live evidence and its limits.
-
-Run `nix develop --command python3 -I scripts/ci/harbor-publish-test.py` for
-publication gates. Its native staging test uses generated local OCI fixtures
-and actual Skopeo, rejecting network transports and requiring exact root and
-both architecture-child manifest digests through `dir:` staging and a second
-copy. The fixture retains repeated child descriptors; omitting all-platform
-copying fails the original-index digest assertion. This gate requires Skopeo,
-not Docker or production credentials. It proves local staging behavior;
-complete Harbor pulls, destination signatures, scans and live consumers still
-require separate acceptance.
-
 Mocked transport fixtures cover the exact OCI conversion failure at destination
 upload and at alias copy after a resumed digest tag. Both require the `regctl`
 fallback, unchanged root digest and alias, and a complete authenticated pull;
@@ -2635,23 +1817,6 @@ The static secret scan derives a local system hook from the pinned pre-commit
 configuration, preserving text selection and reviewed findings without fetching
 remote hook environments inside offline fixtures.
 
-`talos-harbor-mirror-credential-test.py` rejects unsafe directories, files,
-profile names, inherited AWS credentials and proxies, stale main, and leaked
-values while exercising the owner-only credential materializer. The Talos
-regression then limits the auth patch to `robot$mirror+pull`, rejects unrelated
-Harbor auth, and verifies rollback removes only that owned entry. An executable
-ordinary mirror rollout requires supplied reader auth unless its captured config already has the
-owned reader auth. The missing-reader fixture reaches neither Harbor receipt
-checks nor candidate machine-config rendering or `apply-config`. These fixtures
-do not read SSM or change a node.
-
-The registry pre-pull fixture checks that dry-run mode does not pull, execution
-checks exact reviewed `main`, already-cached digests are skipped, and a pull
-without the expected cache alias fails. The live operator must still verify
-both pins on all four nodes immediately before a Harbor consumer merge. See
-the [Talos test](../../scripts/ci/talos-harbor-mirrors-test.py) and
-[operator](../../scripts/talos-harbor-mirrors.py).
-
 The fixed Traefik publication scope retains all-platform digest, tag alias and
 fresh complete authenticated Harbor-pull checks. The Talos regression rejects scoped,
 untitled and mismatched-revision run receipts as full-catalog evidence before
@@ -2668,23 +1833,7 @@ data or an added field still fails the raw-Secret gate.
 
 ## Task lifecycle verification
 
-The [read-only GitOps verifier](../../scripts/verify-gitops.py) binds Application
-source comparisons to an exact homelab revision, checks Deployment convergence
-and ReplicaSet/Pod ownership, then rechecks for drift. Last successful operation
-revisions are separate because unchanged manifests need no new apply.
-Its [failure fixtures](../../scripts/ci/verify-gitops-test.py) run in the existing
-offline gate. The receipt explicitly excludes service-specific acceptance.
-The [lifecycle runbook](../guides/autonomous-task-lifecycle.md) requires that
-acceptance before closure and retains blocked handoffs outside the cluster.
-Prometheus's OutOfSync annotation routes operators to the same recovery path;
-its loaded-rule API check is distinct from controller health.
-
 ## Mastodon activation gates
-
-The [offline checks](../../scripts/ci/offline-checks.sh) exercise the Ruby
-launcher, idempotent owner bootstrap, route restrictions and fixed SMTP
-injection. The protected SMTP writer owns credential transfer. The former
-standalone Mastodon public DNS workflow was retired.
 
 The [scheduled verifier](../../clusters/homelab/apps/mastodon/restore-verification-cronjob.yaml)
 runs at 03:35 America/Los_Angeles after the backup execution window. Kustomize
@@ -2694,12 +1843,6 @@ schedule, exclusive batch placement, use of the backup's Harbor image, read-only
 backup access, disabled API-token mounting, and absence of production database
 or credential mounts. The verifier checks the dump checksum,
 restored schema, owner and media catalog; failures cannot report success.
-
-The protected Terragrunt live plan runs the [database release
-check](../../scripts/ci/mastodon-release-check.py). It requires an unsuspended
-backup schedule, a successful latest scheduled backup within 24 hours and a
-successful isolated restore started after that backup. Runtime changes require
-a Synced/Healthy Mastodon Application.
 
 The check also supports recording an existing pause in Git. The only manifest
 changes may set the web, Sidekiq, and streaming replicas to zero. Each live
@@ -2715,17 +1858,6 @@ guidance](../workloads/inventory.md#mastodon) owns the application scope and
 links its retained shared connector.
 
 ## Reviewed secret-scan findings
-
-The separately pinned Checkov hooks (3.2.495) and CI static gate share
-[`checkov-reviewed-findings.py`](../../scripts/ci/checkov-reviewed-findings.py).
-Reviewed public identifiers and synthetic fixtures are bound to exact repository
-paths, check IDs, value fingerprints and occurrence limits in
-[`checkov-reviewed-findings.json`](../../scripts/config/checkov-reviewed-findings.json).
-A copied value in another file, changed value or extra occurrence needs review.
-Unreadable, non-UTF-8 or over-5-MB inputs fail before Checkov can silently skip
-them. Malformed reports, parser failures and scanner failures remain blocking; a valid
-pinned zero-finding report is accepted. Raw diagnostics stay in private temporary
-files; public output contains only check IDs, paths and line numbers.
 
 Static scanning uses tracked regular files, matching the hooks' symlink exclusion.
 The older Checkov baseline is not used for these secret exemptions because its
@@ -2746,16 +1878,6 @@ read-only health command; it never restarts active jobs. Activation and live
 probe behavior remain separate rollout acceptance.
 
 ### Harbor runtime audit follow-up
-
-The [November 2 compatibility job](https://github.com/Stuhlmuller/homelab/actions/runs/41383677711/job/125083851520)
-passed its 14 audit fixtures, then failed the actual image audit with
-`validation:remediation`. The
-[audit validator](../../scripts/ci/harbor-core-scan-check.py) rejects matches
-reported as fixed or with available fix versions. Package-specific details
-were deliberately withheld, so the affected component is unconfirmed.
-Reproduce the protected Linux audit privately, identify the package and fixed
-version, then deliver the image correction and rerun the complete audit. Do
-not waive the finding or infer runtime clearance from passing fixtures.
 
 ## Runtime image ownership
 
@@ -2782,13 +1904,6 @@ template before retiring the unused account. Keep all backup files.
 
 Run from repository root in the pinned Nix environment (it supplies `promtool`):
 
-```sh
-python3 -I scripts/ci/uptime-kuma-check.py
-python3 -I scripts/ci/uptime-kuma-check-test.py
-node --test scripts/ci/uptime-kuma-test.js
-python3 -I scripts/ci/uptime-kuma-backup-test.py
-```
-
 Catalog checks reconcile ownership and lifecycle, validate workload targets, and
 check source cadence. The Compass fixture checks the Homepage Deployment. The
 Descheduler fixture requires the effective CronJob suspension override for its
@@ -2808,20 +1923,7 @@ The backup test also renders the app overlay to verify the active CronJob's
 exclusive-batch affinity, preserved Acer source PVC and deadlines, and that the
 one-shot initial backup and staged restore Job remain outside the component.
 
-Source discovery combines Terragrunt app stacks with the
-[checker's explicit owning-source registry](../../scripts/ci/uptime-kuma-check.py)
-for applications outside the conventional app directories. Register a child
-Application in that shared registry and the catalog before its first sync;
-omitting the staged AgentBox provisioner now fails the offline check as well
-as the live/source union check. A disabled child Application is classified
-without claiming that its workloads are running or monitored.
-
 Disposable pinned-image integrations require Docker:
-
-```sh
-bash scripts/ci/uptime-kuma-integration.sh
-bash scripts/ci/uptime-kuma-backup-integration.sh
-```
 
 They exercise real native login/configuration, three observations, controlled
 failure/recovery, rejected 401/302 and malformed health data, plus read-only WAL
@@ -2891,36 +1993,6 @@ gate continues rejecting that baseline for material changes.
 
 ### Application plan API concurrency
 
-The [PR plan runner](../../scripts/ci/terragrunt-plan.sh) limits Application
-registration plans to two concurrent units. Runs at eight concurrent units
-intermittently failed Kubernetes OpenAPI discovery through the CI API proxy
-(connection resets and deadlines across different units). This reduces discovery
-pressure while preserving every selected unit, plan policy, and failure status.
-AzureAD planning retains its separate concurrency limit.
-
 ### AgentBox inference
 
-Run `python3 -I scripts/ci/agentbox-foundation-test.py` in the development
-shell and the gateway tests in the validation workflow. The
-[live check](../guides/agentbox-pilot.md#opencode-through-litellm)
-requires a real client generation, matching Langfuse attribution and denied
-private traffic. The proxy must reject non-chat requests.
-
 ### AgentBox Kata pilot
-
-The [Kata runbook](../guides/agentbox-kata.md) separates dormant declarations
-from node preparation and live acceptance. The
-[read-only checker](../../scripts/agentbox-kata-check.py) refuses the unselected
-configuration before API access. Host inspection covers the selected Talos
-worker, version/extension inventory and virtualization prerequisites. Existing
-box inspection checks actual placement, guest kernel, immutable image, provider
-identity and current PVC/subPath ownership. Neither action enables the pilot.
-
-The [offline fixtures](../../scripts/ci/agentbox-kata-check-test.py) exercise real
-response formats, explicit target arguments, identity guards, command failure
-handling and stale Pod/worker observations. They do not demonstrate Kata
-execution. The actual private Talos candidate, available worker capacity,
-provider restart persistence, network-denial matrix, developer RBAC, native
-Claude/Codex connectors and normal token renewal remain unpassed live gates.
-Keep developer access and automated Argo synchronization disabled until the
-owner reviews that evidence; retain node-local PVCs when a check fails.

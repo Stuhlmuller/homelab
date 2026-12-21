@@ -78,19 +78,6 @@ Cloudflare Tunnel and Octelium WEB Service remain staged; Octelium requires
 Application uses `IaC/homelab/us-west-2/apps/nofx/stack.hcl` registration inputs, indexed by
 `IaC/homelab/us-west-2/apps/<app>/terragrunt.stack.hcl`.
 
-The [declared frontend policy](../../clusters/homelab/apps/nofx/networkpolicy.yaml)
-allows egress only to CoreDNS on TCP/UDP 53 and the NOFX backend on TCP
-8080/15008. The [deployment](../../clusters/homelab/apps/nofx/deployment.yaml)
-uses a dedicated tokenless `nofx-frontend` ServiceAccount and local `wget`
-health probes so they do not depend on network-policy ingress. Istio allows
-Traefik and the ingress gateway to reach frontend port 80, the frontend
-identity to reach backend port 8080, and Uptime Kuma to check both ports. One
-selector-scoped strict PeerAuthentication covers both NOFX workloads. The
-[runtime check](../../scripts/ci/nofx-runtime-check.py) rejects default
-identity, broad ports, lost monitors, and missing strict mTLS. Cilium enforces selected endpoints under its
-[workload policies](../runbooks/cilium.md).
-The Pod quota precludes a live NOFX traffic test during maintenance.
-
 The deployment declares maintained Harbor backend and frontend images derived from
 `github.com/NoFxAiOS/nofx`. The backend stores SQLite data under `/app/data` on
 the `nofx-data` PVC using the `nfs-default` storage class.
@@ -205,14 +192,6 @@ showed Argo CD `Synced` and `Healthy`, both deployments ready `1/1`, and running
 image IDs matching the declared backend `58c274ba93e0…` and frontend
 `92542955d244…` digests. Both packages remain private.
 
-The backend now launches `/app/nofx` from `/app/data`. Pinned upstream writes
-relative `backtests` and `data` directories; the image's original `/app`
-working directory makes backtest startup fail against the read-only root.
-SQLite stays at `/app/data/data.db`, backtests use `/app/data/backtests`, and
-new logs use `/app/data/data`. Existing files remain intact. The rendered
-runtime gate in `scripts/ci/nofx-runtime-check.py` covers these write paths,
-database identity, mount shadowing, and the absolute executable.
-
 Runtime secrets are not committed. External Secrets reads the NOFX secret
 contract from AWS SSM:
 
@@ -230,14 +209,6 @@ NOFX keeps its app login and has no Funnel route. Its old Istio
 `VirtualService` remains declared. Use the
 [private route definition](../../clusters/homelab/apps/traefik/route-config/routes.yaml)
 and GitOps when reconciling current access.
-
-Live validation on 2026-08-22 found the Argo CD Application synced and healthy,
-both deployments ready with zero restarts, the 10 GiB claim bound, and the
-ExternalSecret synced. The public Octelium route, DNS record, and end-to-end
-gate then used `octelium-public` and the former public DNS writer. That writer
-and its restoration workflow are now removed. Use the guarded private DNS path;
-the retained `octelium-e2e-check.sh` covers only the legacy transport and can
-fail intentionally after cutover.
 
 On 2026-09-04, the public root and `/api/health` returned HTTP 200 without
 Octelium denial headers. A read-only projection from `octelium_resources`
@@ -285,20 +256,6 @@ traders still auto-resume, so keep OKX traders stopped when using Backtest Lab.
 The frontend offers the patched corresponding source
 at `/nofx-source.tar.gz` under AGPL-3.0, including its build recipe. This does not
 add demo trading, net-mode order support, or activate a trader.
-
-`builds/nofx/test.sh` and `builds/nofx/build.sh` run without arguments or
-credentials on a Linux Docker host. `.github/workflows/nofx-images.yml` runs PR
-tests/builds with read-only repository permission. Following the Harbor change,
-only current `main` can publish new images to the private Harbor repositories,
-tagged `homelab-<full-main-sha>`; manual dispatch requires that exact SHA.
-The workflow reports digests after pushing and uses the namespace-scoped
-`harbor-pull` Secret. See [Harbor Private OCI Registry](../operations/harbor-oci.md).
-The rollout was verified with `harbor-pull` ExternalSecret readiness, both
-running Harbor digests, and the live trader stopped. Complete simulation
-acceptance remains separate; use the
-[private-image runbook](../guides/nofx-private-images.md). Keep the PVC
-and storage fix during rollback; reverting to upstream restores its model-save
-side effects and Binance dependency.
 
 The registered backend policy denies egress for the maintenance hold.
 Keep the zero-Pod quota until the [staged Cilium and Istio rules](#staged-cilium-and-istio-access)
@@ -402,44 +359,6 @@ activated. That regional repair alone did not add US spot support or make USDT
 perpetuals available. The cash-spot rollout uses the allocation-aware acceptance
 checks below; do not carry its predecessor's account-200 requirement into an
 unallocated spot trader or use Start as an authentication test.
-
-Credential diagnosis found a possible masking defect in pinned
-`crypto/crypto.go`: `EncryptedString.Scan` suppresses storage-decryption errors
-and returns the original ciphertext. `manager/trader_manager.go` passes those
-values into the exchange client, so decryption failure can resemble an invalid
-OKX key. Initialization order and field mapping are correct. This is not yet
-proven to cause the live rejection. The repository-owned
-[`nofx-credential-check.sh`](../../scripts/nofx-credential-check.sh) compares
-the deployed encryption source and dependencies, then inspects the fixed SQLite
-database read-only inside the existing backend. Its temporary executable reports
-aggregate counters only; no credential material leaves the container. Synthetic
-tests cover successful, corrupt, wrong-key, legacy, empty, nested, and whitespace
-values and verify rejected writes with unchanged fixture bytes. See the
-[operator commands](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/nofx/README.md#read-only-credential-diagnosis).
-The locked Nix development shell explicitly supplies Go 1.25 and Python for
-this operator path; no ambient language runtime is required.
-Live inspection requires an explicit reviewed main SHA matching local HEAD and
-GitHub's main ref, plus a clean checkout including untracked files. The helper and
-source recipe are built from that commit's archive, excluding ignored files and
-concurrent working-tree edits. An offline guard regression verifies refusals
-before preparation/runtime access and exclusion of an ignored Go file.
-Trusted Git reads disable replacement objects; canonical main is read through
-GitHub's fixed-host API rather than Git URL configuration. Go runs in a clean
-environment with fresh module/build caches, excluding inherited workspace,
-overlay, root/toolchain, and modified-cache substitutions.
-If decryption failure is confirmed, make scanning fail closed while retaining
-the UI's credential-replacement path; the current full-record list would otherwise
-fail before its safe metadata projection. Successful decryption instead requires
-checking the saved key's account and live/demo status in OKX and NOFX. Do not
-infer that another regional host or credential rotation is the required fix.
-The September 21 live diagnostic passed: every saved OKX credential field
-decrypted successfully, with no empty results, nested envelopes, or surrounding
-API-key whitespace. This rules out those storage defects for that inspection;
-the exchange rejection and browser login were unresolved then. A separate
-scratch reproduction observed `EncryptedString.Scan` returning ciphertext without an
-error for wrong-key/corrupt input. The committed checker suite tests direct
-decryption, not `Scan`; retain that separate fail-open finding for repair with
-its own regression.
 
 On September 27, the signed-in **Spot allocations** form failed its account
 verification and disabled configuration. Source tracing isolated the failure to
@@ -602,14 +521,6 @@ remain enforced. Other models and live exchanges retain their existing path.
 Publish and pin reviewed images before treating this source fix as deployed.
 Neither the mocked regression nor deployment proves returns or a winning agent.
 
-The first static-gate attempt on PR #1104 failed in the Harbor publication test
-fixture: mock readiness preceded PID-file completion, and cleanup left an empty
-PID file. The unchanged focused test and full-gate rerun passed. Production
-cleanup tracks its own process ID and did not use that file. If this recurs,
-synchronize mock readiness with current PID publication in
-`scripts/ci/harbor-publish-test.py`; retain strict cleanup assertions. Evidence:
-[run 36455510987](https://github.com/Stuhlmuller/homelab/actions/runs/36455510987).
-
 Published patch `0012` addresses the shared-account execution gap above.
 It adds authenticated OKX US spot metadata and candles, per-trader decimal
 allocations and fill ownership, durable reservations, native owned OCO orders,
@@ -659,17 +570,6 @@ whole-account futures semantics and cannot reconcile the spot ledger;
 cash-spot images without `0015` lack its entry protection bound.
 Native pending orders require explicit operator review before any rollback.
 One backend execution process is required until a durable execution lease exists.
-
-For a stopped-source copy and independent isolated restore, use the offline
-[backup verifier](../../scripts/nofx-backup-verify.py) after the fresh
-zero-trader, zero-active/paused-backtest, and no-lock checks in the
-[NOFX runbook](../guides/nofx-private-images.md#verify-a-stopped-source-backup-and-isolated-restore).
-It compares the full `/app/data` tree and modes, checks SQLite integrity and
-`DELETE` journal mode, rejects journals and unsafe filesystem entries, and
-requires exact restored content. Lock and journal checks reuse the file and
-directory inventory to avoid building a second path set. It does not make the copy, prove the live
-writer fence, or establish independent retention. Keep the original volume and
-backup after verification.
 
 The leaderboard marks failed/timeout/nonfinite account reads unavailable and
 uses original allocation for owned returns. Previous whole-account equity curves

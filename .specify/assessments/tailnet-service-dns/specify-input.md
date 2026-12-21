@@ -24,7 +24,6 @@ Use this feature description with `$speckit-specify`. The [decision](decision.md
 
 ## Evidence to carry forward
 
-- `scripts/config/tailscale-private-dns.json` declares 27 names; `clusters/homelab/apps/traefik/routes.yaml` declares 28 routers. Neither count proves current live DNS state.
 - [historical Compass discovery Ingress](https://github.com/Stuhlmuller/homelab/blob/3cd0e81e1fad60102e0635fafaea85dbf00dc489/clusters/homelab/apps/compass/ingress-discovery.yaml) was used only for catalog discovery. Do not treat every Ingress as an approved private DNS source.
 - `IaC/modules/tailscale-access/main.tf` declares tailnet policy and identity, but no current repository-owned nameserver setting was found. The specification needs a declarative ownership boundary for that desired state.
 - `openwiki/runbooks/traefik-cutover.md` distinguishes ingress preflight from DNS cutover and includes client HTTPS, Fleet, Harbor node pulls, native API, and public callback checks. `clusters/homelab/apps/octelium-public/configmap.yaml` still declares public routes for the apex and Cordium wildcard; their off-tailnet use needs explicit acceptance before DNS retirement.

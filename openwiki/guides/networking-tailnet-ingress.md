@@ -169,12 +169,6 @@ identities, placement and backends as described below. Use the private DNS
 checks for both restricted servers. With a private mode-0600 administrator
 file outside Git, verify both global servers together.
 
-```sh
-nix develop --command python3 -I scripts/adguard-check.py \
-  --server '<observed-primary-ip>' --secondary-server '<observed-secondary-ip>' \
-  --password-file '<private-admin-file>' --receipt '<new-private-direct-receipt>'
-```
-
 Run the operator unit's tests and plan locally. Inspect a fresh encrypted
 plan for `tailscale_dns_configuration.homelab`. Compare the prior main
 policy with live settings and the exact new policy with the plan. Require
@@ -242,16 +236,6 @@ client DNS adoption, application authentication or service availability.
 
 ### Routine route verification
 
-Run `python3 -I scripts/tailscale-private-dns-check.py --check` for an ordinary
-read-only mesh route check. During a reviewed capacity pause,
-Traefik can return 502 or 503 for Bazarr, Cleanuparr, Dispatcharr,
-Maintainerr, Immich, Radarr or Sonarr. The checker reports a paused backend only
-when source and observed Deployment agree on zero replicas, no matching Pods
-remain, the route and Service match the app, and the Service owns only empty
-EndpointSlices. It checks TLS even during a pause. A paused result
-does not certify application health. Public DNS retirement checks still
-require the normal backend response.
-
 ## AdGuard proxy continuity
 
 The [secondary Service](../../clusters/homelab/apps/adguard/secondary.yaml)
@@ -305,34 +289,7 @@ traffic.
 
 ### Codex service destinations
 
-The [operator policy](../../scripts/config/tailscale-policy.json) grants apply
-TCP 50000 to four named Talos hosts. Plan and apply reach
-`svc:homelab-ci-api` over TCP 443. The original operator proxy remains
-authorized during rollback verification. Jobs never select it automatically. Apply keeps ingress HTTPS and TCP/UDP DNS.
-Cordium keeps ingress HTTPS. Preserve approved member destinations and existing subnet,
-exit-node and service approvals.
-
-The [inactive policy fragments](../../scripts/config/tailscale-policy-staged.json)
-preserve the broader named-host proposal from #1878 and the hosted Renovate
-relay from #2127, including their separate tests. Neither was present in the
-operator's live policy at review. Terragrunt reads only the operator policy.
-Do not concatenate the fragments into it. Enabling either requires a separate
-review of destinations, tests and effective access. The ingress canary signer
-and host approval checks must continue to reject the production policy.
-
 ### Prepared CI API Service policy
-
-The [source policy](../../scripts/config/tailscale-policy.json) prepares
-`svc:homelab-ci-api` for a separate authenticated Kubernetes API ProxyGroup.
-The only new grant gives the plan/apply tags `tcp:443` to that Service. The
-operator owns `tag:homelab-ci-api`. Only devices with that tag automatically
-receive host approval for `svc:homelab-ci-api`. This approves no other Service,
-subnet route or exit node. No CI grant targets the raw proxy-device tag.
-An all-destination member grant also reaches new Services and their raw
-devices. The explicit member list preserves member-owned devices, the current
-non-proxy tags, the approved LAN and exit-node internet access. It excludes
-the dedicated proxy tag and Service. New destinations need separate review.
-Use authenticated proxy mode and retain Kubernetes RBAC.
 
 Before applying a change to this list, compare all authorized device tags,
 approved routes and Services with the intended coverage. Run the native
@@ -375,10 +332,6 @@ The operator creates and owns the Service. Native policy tests cover TCP 443, de
 443/other ports, raw proxy-device access, unrelated CI identities and the new
 proxy identity's lack of LAN/DNS/ingress authority. Run the offline tests from the repository root.
 
-```sh
-nix develop --command python3 -I scripts/ci/tailscale-access-check-test.py
-```
-
 Offline assertions do not validate the live policy evaluator or prove Service
 availability. Protected policy validation must accept the staged rules before
 activation. Keep the old authenticated endpoint serving throughout Service
@@ -391,13 +344,6 @@ new-Service consumers before reverting. Retain enrolled devices and state
 until their rollback requirements are resolved.
 
 ### Subnet router
-
-The `tailscale` Argo CD Application owns the operator and
-`homelab-exit-node` Connector. It advertises `10.1.0.0/24` and exit-node routing
-with `tag:k8s`. Keep it for remote Talos/LAN access. The provider-owned complete
-policy in `scripts/config/tailscale-policy.json` owns approvals and tag grants;
-use the [Tailscale operator unit](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/IaC/terragrunt-catalog/modules/tailscale-access/README.md) for
-reviewed policy changes instead of editing the admin console.
 
 ```sh
 kubectl get connector homelab-exit-node
@@ -416,14 +362,6 @@ The public Funnel route permits exactly `/api/github/hook` on
 using its existing secret contract. Its UI, OAuth callback, details, and assets
 stay at the private `policy-bot.stinkyboi.com` application host. Callback root
 and admin requests must fail from outside the mesh.
-
-After independent Funnel acceptance, use `scripts/policy-bot-webhook.py` to
-preview and migrate the existing GitHub App webhook. Preserve its secret and
-save the cutover receipt; require a fresh naturally occurring successful signed
-delivery. Keep the old callback route until that check passes. The helper's
-non-executing GET preflight expects the POST-only hook's `404` with a valid
-backend request ID, and the root's `404` without one. It verifies routing rather
-than HMAC; see [Policy Bot's pinned behavior](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/policy-bot/README.md#validation).
 
 ## n8n Webhook Callback
 

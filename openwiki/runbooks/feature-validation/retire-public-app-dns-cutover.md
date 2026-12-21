@@ -11,11 +11,6 @@ tags: [homelab, operations]
 
 The supported preparation interface is read-only:
 
-```sh
-scripts/tailscale-private-dns.sh --retire-private --dry-run --baseline-out <PRIVATE_FILE>
-python3 -I scripts/tailscale-private-dns-check.py --retire-private --check
-```
-
 The dry run reads Cloudflare and authoritative DNS and may save private local
 evidence; it does not change public records. The route check verifies reviewed
 private HTTPS paths. Neither proves the complete direct resolver/client contract.

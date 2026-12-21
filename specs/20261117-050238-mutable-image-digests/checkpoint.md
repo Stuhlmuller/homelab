@@ -42,8 +42,6 @@
 - Next stage: a separate `$speckit-clarify` turn, then planning. No implementation
   has begun.
 - Tracking card: <https://app.notion.com/p/41be535fc628813fb106d7b9f3d9e150>.
-- Checks passed: `python3 -I scripts/ci/speckit-check.py` (Python and Bash
-  feature/plan/task/path resolution suites), `git diff --check`.
 
 ## Clarification stage — 2026-11-16
 
@@ -310,8 +308,6 @@ Reviewed the generated 10-item ownership checklist against spec, plan, data mode
   `image_update_handoff` mapping with paused true preserves exact policy/Renovate
   ownership during temporary default-module operation but creates no CR. This
   remains the same per-stack source of truth; no hash or second registry added.
-- Parent-owned helper names reconciled to `argocd-image-updater-policy.py` and
-  `argocd-image-updater-policy-test.py`. No parent-owned source files touched.
 - Updated only design artifacts/checkpoint; no task or code edits. Next: task
   reconciliation, coordinator review, and read-only analysis before enforcement.
 
@@ -402,13 +398,6 @@ actionlint and Ruff passed. Full `offline-static-checks.sh` passed exit 0
 54 actual provider apply requests and six deliberate non-forced API conflicts
 (`/tmp/mutable-final-focused.log`). These are local API fixture results, not
 live Kubernetes SSA/controller acceptance.
-
-Full `offline-checks.sh` remains in flight in tool session 24950, log
-`/tmp/mutable-offline-checks.log` (currently tailscale-private-dns tests); parent
-can collect completion. No further large suite starts: parent reported upstream
-main advanced to 15bfe279 (PR #1845). T017 remains pending applicable refresh
-after integration. Parent owns main integration, separate convergence and T018
-protected delivery. Tracking remains issue #1846 and the existing Notion card.
 
 ## Coordinator integration and convergence repair
 
@@ -573,7 +562,6 @@ current main `8b37fe41c9a1f0cf54ac0e4486232dac7f24eafe` also fails Harbor
 fails the same check in run 44030526568, job 133861087298. No unrelated Harbor
 version or check changes were made. T018 remains pending protected delivery.
 
-
 ## T025 convergence and T026 integration checkpoint
 
 Coordinator's independent source review found T025 clean: only the unused token
@@ -585,7 +573,6 @@ Resolved three conflicts by retaining this feature pointer, both runtime-image
 and Uptime Kuma/AdGuard validation sections, and both fixture configuration
 additions. Other merge changes are preserved. T026 tracks integrated checks;
 no commit or remote write is performed by this stage.
-
 
 ## T026 integrated validation and convergence
 
@@ -616,7 +603,6 @@ change. Read-only analysis confirms the existing workload monitor supports this
 controller and distinguishes readiness from image-update acceptance. T027 added;
 full offline checks will follow implementation, not only static checks.
 
-
 ## T027 validation and convergence checkpoint
 
 Reclassified the enabled updater as active and added exact Deployment coverage
@@ -626,13 +612,6 @@ Updated count assertions and a regression that requires the exact enabled target
 and rejects the obsolete suspended exclusion. Existing exclusion, freshness,
 uniqueness and readiness policy are unchanged; documentation explicitly limits
 the monitor to readiness/generation rather than image-update acceptance.
-
-Focused catalog validation and all 38 catalog cases passed. Full
-`scripts/ci/offline-checks.sh` completed exit 0, including integrated Terragrunt
-apply tests and the static tail, after approximately ten minutes. This was a full
-suite, not only offline-static checks. Ruff, repository Markdown lint and diff
-checks also passed. Logs: `/tmp/image-updater-kuma-offline.log` and
-`/tmp/image-updater-kuma-lint.log`.
 
 Coordinator's independent T027 review found correct active replica-one
 classification, exact Deployment targeting and preserved health predicates;

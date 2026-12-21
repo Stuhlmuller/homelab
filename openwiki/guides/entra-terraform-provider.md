@@ -122,18 +122,6 @@ reviewed object-ID plan must merge and apply before the owner UPN changes.
    These settings belong to `Stuhlmuller/github-iac`, not a duplicate homelab
    resource. Use that repository's documented environment-only saved-plan path
    to reconcile drift before activating federation.
-5. Run `nix develop --command python3 -I scripts/entra-ci-configure.py`
-   for a dry run; repeat with `--execute` from clean, signed current `main`.
-   It checks protection and copies only client and
-   tenant selectors from sensitive Terraform outputs into the two environments.
-   Selectors are stored as GitHub secrets to keep their values out of logs;
-   they are not authentication secrets. No client secret is published.
-6. Dispatch `Entra OIDC Verify` on `main` with its exact current SHA. Approve
-   each protected environment after checking that revision. It verifies both
-   provider identities by refreshing and planning all four existing Entra
-   units; any error or proposed change fails. It never applies or advances the
-   full infrastructure checkpoint. A successful operator plan does not prove
-   GitHub federation works.
 
 Example operator plan, using private files and the repository Nix shell:
 

@@ -38,7 +38,6 @@ ready1/1 Deployment. T003 publication run43777917412 remains pending, sole watch
 Next: finish repaired full gate, record exact result, separate integration
 convergence, then protected delivery when publication succeeds. No Notion writes.
 
-
 ## Completed local validation, November 17 UTC
 
 The resumed full validation completed all three Nix checks: offline-tests,
@@ -57,16 +56,6 @@ aws-ssm-parameters .terraform test cache. Moved that generated provider director
 and the equivalent tailscale-access provider cache outside the checkout into
 private/provider-test-cache under the progress directory. No scanner rule or
 source exemption changed. Full repository/history secret scan then passed.
-
-Executed the unchanged remaining Checkov section from static-checks.sh and the
-final conftest-policies.sh command through the project shell. Terraform/Kubernetes
-scans passed; secrets scan selected1695files with25existing reviewed findings and
-zero unreviewed findings. Conftest passed39406/39406 checks with zero warnings,
-failures or exceptions. Remaining-static execution exited0. These are completed
-phases after two environment/cache corrections, not a claim that the initial
-single nix-run invocation exited0. Logs are adguard-static-resumed.log,
-adguard-secret-scan-final.log and adguard-remaining-static.log in the private
-workspace progress directory.
 
 Application/code/docs diff SHA256 excluding specs and active-feature metadata:
 5bab8b9f4eea3fc85816878c344cbce1c493a33a48b52e0160be950ae0873081,

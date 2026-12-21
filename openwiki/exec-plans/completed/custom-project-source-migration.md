@@ -8,9 +8,6 @@ tags: [homelab, exec-plans]
 # Custom project source migration
 
 [PR #2398](https://github.com/Stuhlmuller/homelab/pull/2398) moved ten first-party
-applications and services into [projects/](../../../projects/README.md). Keeping
-executable code with its tests makes ownership clear while deployment manifests
-stay with their Argo CD applications and image recipes stay under builds.
 
 Kustomize components package the moved source into ConfigMaps with the existing
 resource identities. Deluge metrics and the OpenClaw proxy run scripts mounted

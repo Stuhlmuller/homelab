@@ -150,17 +150,6 @@ evidence scoped to the workload, node, mount and repository tested.
    direct-IP, alternate-port and external traffic. Document narrowly scoped
    dynamic internet exceptions in Git and verify they cannot reach private
    destinations or bypass registry controls.
-4. **Bounded eviction.** Descheduler runs every 30 minutes. Suspend before
-   changing storage or enrollment and repeat the live
-   [capacity check](../../../scripts/ci/descheduler-release-check.py)
-   for scheduled Jobs and every eligible destination before reactivation.
-   Include the runner and restartable init containers in the calculation.
-   Distinguish a successful cycle with no destination from a verified eviction.
-   Keep the one-eviction-per-cycle cap, node fit and PDB enforcement. Enroll only
-   verified restart-tolerant and portable workloads. Exclude critical
-   infrastructure and active database writers. Verify the replacement Pod
-   fits, the service recovers and the next scheduled cycle obeys the limits.
-   Follow the [profile runbook](../../runbooks/descheduler.md).
 
 ## Stop and recover
 

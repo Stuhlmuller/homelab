@@ -101,36 +101,6 @@ revision. Keep any subsequent accepted evidence and open decisions here.
    successful isolated tmpfs drill or a faster run cannot establish that
    recovery. Keep the first real owner add/remove transition as a follow-up
    until observed.
-2. **Transfer writer ownership.** After full parity, remove the entire old
-   companion workflow through a PR and verify all scheduled and manual runs
-   have drained, including queued, pending, requested, and waiting runs.
-   Run the guarded companion `scripts/retire-renovate-actions-key.py` at
-   current reviewed `main`. Its receipt must show both transferred
-   SecureStrings beyond the placeholders, a later Ready ExternalSecret,
-   absence of a same-name organization or environment key, repository key
-   absent, and zero nonterminal legacy runs. Repeat if companion `main`
-   changes. Historical workflow runs can still be rerun from their original
-   revision. Enable writes through a separate reviewed GitOps change only
-   after the receipt. Verify a scheduled eligible proposal or timestamped
-   policy deferral, existing App identity, effective merge policy and no
-   overlap. Record the interval with no writer.
-3. **Measure seven healthy days.** Verify `acer` is Ready with at least
-   80 GiB free, the separate 64 GiB ledger has the expected binding,
-   and the ownership initializer succeeded with UID 12021 and mode 0700.
-   Use the reviewed [acceptance tool](../../../scripts/renovate-acceptance-review.py)
-   to seed a preregistered sample spanning each active datasource and
-   public/private inputs when present. Retire the one-shot input Secret
-   after the inventory Job succeeds. The read-only observer polls every
-   15 minutes with separate credentials and no production cache access.
-   Join private last-absent/first-present timestamps to PR or explicit
-   deferral evidence. Use the conservative last-absent bound. Deduplicate
-   the same datasource, registry, package and version across repositories,
-   count missing eligible outcomes, and report outages and ambiguous
-   intervals. Fewer than ten eligible natural releases, node loss, or
-   unproven observation slots can leave the result inconclusive. Report
-   the public canary separately. Demonstrate 95% of hourly starts within
-   15 minutes, zero overlap, and 95% of eligible sampled releases proposed
-   or deferred within four hours. Publish only aggregates.
 4. **Retire acceptance artifacts.** After aggregate review, remove the
    reporter patch, drain reporting Jobs and suspend the observer suite.
    Use the declared cleanup Job to erase the ledger and verify the retained

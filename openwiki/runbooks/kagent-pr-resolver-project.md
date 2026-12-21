@@ -36,7 +36,3 @@ publisher process. Changing either revision allows a new attempt.
 Follow the [kagent runbook](../guides/kagent.md#automatic-pr-conflict-repair)
 for GitHub App registration, verification and rollback. Run the local fixture
 from the repository root:
-
-```sh
-python3 -I projects/kagent-pr-resolver/test_resolver.py
-```

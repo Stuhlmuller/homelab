@@ -100,18 +100,6 @@ because it owns a static local PV and StorageClass.
 
 Run:
 
-```sh
-python3 -I scripts/ci/cleanuparr-bootstrap-test.py
-kubectl kustomize clusters/homelab/apps/cleanuparr
-```
-
-After protected merge, dispatch `terragrunt-apply.yml` at exact current main
-with `argocd_app=cleanuparr`. Verify Argo's exact revision and Deployment using
-`scripts/verify-gitops.py`, the successful `cleanuparr-reconcile` hook, authenticated
-integration tests, dry-run settings, `/health/ready`, and the private UI route.
-Reverting registration must preserve the retained claims; reverting configuration
-does not restore deleted media. No deletion is enabled by this initial deployment.
-
 Before merging an auto-synced hook change, verify Sonarr, Radarr, Deluge and
 media PostgreSQL readiness. Check that `sonarr-config-qnap` and
 `radarr-config-qnap` are Bound and each app mounts its `active/` directory.

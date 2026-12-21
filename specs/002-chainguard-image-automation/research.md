@@ -63,10 +63,6 @@ for incomplete imports. Semver alone misses same-tag rebuilds. Native replicatio
 of `latest` does not establish signature, SBOM or referrer copying: make no such
 claim, and preserve the separate existing NOFX signing contract.
 
-Repository sources: [publisher](../../scripts/ci/harbor-publish.sh),
-[catalog validation](../../scripts/ci/harbor-images-check.py),
-[publication runbook](../../openwiki/guides/harbor-image-mirroring.md).
-
 ## 3. Restore Image Updater as a constrained proposal writer
 
 **Decision:** Pin Image Updater chart **1.3.1**, controller **v1.3.0**, with its

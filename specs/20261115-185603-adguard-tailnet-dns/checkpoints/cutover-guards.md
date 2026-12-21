@@ -4,16 +4,6 @@ Prior separate T041 convergence confirmed the corrected sources/revisions bindin
 project/destination and negative fixture coverage, with no new findings or writes.
 This transcribes it in the next implementation pass. US2 work has now started.
 
-Added scripts/adguard-dns-cutover.py pure validation functions and five behavioral
-fixture tests. Red evidence first showed absent implementation; all5 now pass.
-Guards canonicalize the full known DNS policy and reject missing/unknown fields,
-unknown values, unrelated resource/output/drift changes, deletion/replacement,
-changed singleton ID or inconsistent planned values. Cutover preserves all split
-DNS/MagicDNS/search paths while selecting exactly the observed tailnet resolver
-with local override and exit-node use. Timing checks enforce300s full validation,
-60s final interval, no negative/nonfinite/backwards clocks, invalid persisted
-timestamps and changed source/config/Service/peer/plan/live-policy bindings.
-
 IMPORTANT: T016/T017 remain unchecked. Execution/live-state/source/receipt adapters
 and uncertain-write behavioral fixtures are NOT implemented. CLI deliberately
 fails with no mutation available. Do not merge or claim cutover readiness.

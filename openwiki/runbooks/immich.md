@@ -120,12 +120,6 @@ restore compatibility and an independent retained copy are verified.
 
 Run the offline regression checks with the same Perl modules as the image.
 
-```sh
-perl -c clusters/homelab/apps/immich/qnap-writer/writer.pl
-python3 -I scripts/ci/immich-valkey-qnap-writer-test.py
-python3 -I scripts/ci/immich-valkey-backup-test.py
-```
-
 These tests use synthetic local files and fake checker executables. They do not
 prove the admitted image's modules or native checker behavior on QNAP. Keep the
 guard inactive until exact-image, NFS, restore and protected rollout checks pass.
@@ -238,14 +232,6 @@ External Secrets store namespace access, ingress, DNS, and storage to be ready.
 
 After apply, verify Argo CD using the observed exact main commit and check
 claim bindings, the PostgreSQL rollout, and HTTPS from the tailnet.
-
-```sh
-python3 scripts/verify-gitops.py --application immich --expected-sha <commit> \
-  --deployment immich/immich --deployment immich/immich-valkey
-kubectl -n immich rollout status statefulset/immich-postgres
-kubectl -n immich get pvc,externalsecret
-curl -fsS https://immich.stinkyboi.com/api/server/ping
-```
 
 A healthy HTTP response confirms connectivity. First sign-in and a
 round-trip of a disposable image confirm the user path. Revert the reviewed

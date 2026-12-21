@@ -28,10 +28,6 @@ No capture is an application restore test or a final stopped-writer checkpoint.
 
 Run synthetic capture and rendered policy checks from the repository root:
 
-```sh
-nix develop --command python3 -I scripts/ci/kagent-postgres-backup-test.py
-```
-
 Tests cover failure before publication, corrupted verification, destination
 collisions, retained earlier sets, private output, the existing offsite contract,
 digest-bound Harbor image validation, tokenless file authentication and

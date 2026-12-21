@@ -65,12 +65,6 @@ Use a clean reviewed `main` checkout. Keep the evidence file outside this
 public repository and complete its confirmation fields using actual client and
 off-tailnet checks:
 
-```sh
-mkdir -p -m 700 ~/.local/state/homelab
-scripts/tailscale-private-dns.sh --retire-private --dry-run \
-  --baseline-out ~/.local/state/homelab/app-subdomain-retirement.json
-```
-
 Review the preview's exact 26-name record IDs, largest previous TTL, public-zone
 delegation and wildcard/CNAME conflicts. Keep all private evidence outside git.
 The current retirement execution path cannot complete its required private-DNS
@@ -90,10 +84,6 @@ require Ready certificates. The private ingress Service must publish the unique 
 `homelab-ingress.tail67beb.ts.net` peer. Before DNS changes, reconnect the Mac's
 existing authorized Tailscale profile without changing Desktop or its carrier:
 
-```sh
-python3 -I scripts/multica-desktop-connect.py --resume-only
-```
-
 This verifies the saved tailnet and owner before reconnecting, then requires the
 ingress peer online. Complete the Desktop/carrier migration only at step 5.
 
@@ -103,14 +93,6 @@ public DNS boundary above and verify any separately affected operator
 connectivity through its current path.
 
 Run local checks before executing any utility:
-
-```sh
-nix develop --command python3 -I scripts/ci/tailscale-private-dns-test.py
-nix develop --command python3 -I scripts/ci/octelium-macos-api-carrier-test.py
-nix develop --command python3 -I scripts/ci/multica-desktop-connect-test.py
-nix develop --command python3 -I scripts/ci/policy-bot-webhook-test.py
-nix develop --command python3 -I scripts/ci/n8n-github-webhooks-test.py
-```
 
 ## Cutover order
 
@@ -142,10 +124,6 @@ nix develop --command python3 -I scripts/ci/n8n-github-webhooks-test.py
 4. The previous public application A/AAAA publication step is retired. Do not
    run it as part of the new resolver rollout.
 5. On the existing Mac, migrate as the signed-in user:
-
-   ```sh
-   python3 -I scripts/multica-desktop-connect.py --resume-tailscale
-   ```
 
    This can resume only the verified saved Tailscale profile. It matches the
    saved Multica user through the canonical HTTPS endpoint before updating
@@ -222,18 +200,6 @@ rejections from `10.244.4.0` during 00:15:11–00:17:21; Traefik received none.
 Authenticated Talos reads confirmed the remote Pod CIDR route used `flannel.1`,
 whose address was `10.244.4.0/32`, rather than `cni0` at `10.244.4.1`.
 
-The [AuthorizationPolicy](../../clusters/homelab/apps/traefik/authorizationpolicy.yaml) and
-[NetworkPolicy](../../clusters/homelab/apps/traefik/networkpolicy.yaml) now declare all four observed node overlay
-addresses as exact `/32` sources on registry port 9443. The
-[boundary test](../../scripts/ci/traefik-routes-test.py) verifies that
-inventory and rejects ordinary Pod and neighboring LAN addresses. These source
-changes are prepared; this incident is not successful pull acceptance. After
-GitOps convergence, repeat the worker-first
-[Talos helper](../../scripts/talos-harbor-mirrors.py) and correlate its
-successful pull with registry manifest/blob requests from the matching node's
-LAN, bridge or overlay address. A policy rejection requires the declared
-host-only rollback; do not change DNS or advance to the next node.
-
 ## Node pulls during Cilium migration
 
 A remote kubelet can reach the registry listener with a Cilium node
@@ -307,16 +273,6 @@ operator recovery material follow their [separate procedure](../guides/cordium-c
 
 ### Legacy application bypass
 
-The legacy Istio gateway provided a separate in-cluster path to apps during
-the migration. Use the [retirement source
-audit](../../scripts/ci/legacy-ingress-retirement-check.py) to determine
-which legacy catalog, Cloudflared, VirtualService and Gateway entries remain
-for the approved private app inventory:
-
-```sh
-nix develop --command python3 -I scripts/ci/legacy-ingress-retirement-check.py
-```
-
 Verify each affected app from an authorized mesh client before removing its
 exact retained legacy declaration. Change the Istio gateway host list only
 after verifying the exact hosts its retained routes require. Compatibility
@@ -324,10 +280,6 @@ callbacks follow their own accepted migration or shutdown, and public DNS
 changes remain under the separate read-only preparation procedure above.
 
 After reviewed source cleanup, run the closure check:
-
-```sh
-nix develop --command python3 -I scripts/ci/legacy-ingress-retirement-check.py --retired
-```
 
 The source check leaves live enforcement unverified. Use the approved
 isolated network canary and authorized client checks to verify that retired

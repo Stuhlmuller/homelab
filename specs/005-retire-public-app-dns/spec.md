@@ -74,7 +74,6 @@ As the operator, I want a precise public-record baseline, evidence of affected c
 
 ### Functional Requirements
 
-- **FR-001**: The retirement set MUST be the 26 non-apex names in the fixed first 27 entries of `scripts/config/tailscale-private-dns.json`, including `cordium.stinkyboi.com` and the `*.cordium.stinkyboi.com` wildcard. The apex, later private names, the four listed `retired_hostnames`, and the planned public Mastodon name MUST be excluded.
 - **FR-002**: The retirement MUST remove only public A, AAAA, and CNAME records for that set. It MUST preserve the public DNS zone, all existing public apex records, other record types, and unrelated public names.
 - **FR-003**: Retirement MUST wait for recorded evidence that ordinary tailnet
   clients resolve all current approved names privately through their normal DNS

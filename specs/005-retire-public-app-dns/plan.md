@@ -25,11 +25,6 @@ CoreDNS/k8s_gateway resolver. No new runtime dependency.
 **Storage**: One private local evidence JSON outside git; no new cluster state,
 database, PVC, or secret.
 
-**Testing**: Mocked Cloudflare/preflight tests in
-`scripts/ci/tailscale-private-dns-test.py`, current private DNS source and
-read-only checker tests, shell syntax and repository static checks, followed
-by documented live read-only and post-cutover checks.
-
 **Target Platform**: Trusted operator Mac with tailnet, read-only Kubernetes
 access, and the existing SSM credential path; public Cloudflare zone for
 `stinkyboi.com`; Talos Kubernetes homelab.
@@ -131,18 +126,6 @@ specs/005-retire-public-app-dns/
 ```
 
 ### Source Code (repository root)
-
-```text
-scripts/config/tailscale-private-dns.json   # fixed first 27 plus two staged names
-scripts/tailscale-private-dns.sh             # 26-name Cloudflare preparation and scope
-scripts/tailscale-private-dns-check.py       # narrowed evidence and TTL preflight
-scripts/ci/tailscale-private-dns-test.py     # mock cutover and no-write safety cases
-openwiki/guides/networking-tailnet-ingress.md           # current DNS model and cutover boundary
-openwiki/runbooks/traefik-cutover.md     # operator procedure
-clusters/homelab/platform/tailnet-dns/README.md  # resolver and retirement link
-openwiki/runbooks/tailnet-ingress.md         # cross-cutting cutover context
-openwiki/operations/validation-gates.md     # affected validation gate if wording changes
-```
 
 **Structure Decision**: Reuse the current scripts and documentation owners.
 Do not change the deployed resolver, Traefik certificate, cert-manager issuer,

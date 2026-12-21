@@ -6,21 +6,6 @@ not patch Enterprise behavior or restore the legacy assistant into it.
 
 ## Desired State and API Reconciliation
 
-`scripts/config/openclaw-enterprise.json` declares: schema version, pinned source
-and images, installation phase, logical Namespace/agent names, private origins,
-storage class, native model configuration, credential references, and
-`activationEnabled`. It contains no secret values or operator shell inputs.
-The source-to-image pairing policy and image repository names are fixed in T003.
-Protected [publisher `40048058867`](https://github.com/Stuhlmuller/homelab/actions/runs/40048058867)
-signed and fully pulled the paired controller/runtime and CLI images; their
-verified digests are pinned in source. The CLI build pins the Go 1.27.1
-toolchain and exact Linux amd64 binary hash from `cmd/occ`, then packages it
-with the same source revision. Protected [full mirror `40011909180`](https://github.com/Stuhlmuller/homelab/actions/runs/40011909180)
-verified the 214-image platform catalog. The journal operator image was also
-published, but its digest remains unselected because the Installation and
-values changed after that build; exact-source rebuild is required before use.
-Activation remains false.
-
 Initial state is inactive: stock Embedded OpenClaw, no channels, no Backend,
 Sandbox, optional broker/collector, or configured Codex Harness. The pinned OCE
 Kubernetes driver does not accept `openrouter` as a Harness provider. Use its
@@ -41,12 +26,6 @@ OpenRouter uses the `openai` transport, `openrouter/free` wire model,
 `OPENAI_API_KEY` env credential reference and narrow model secret provider;
 tools are denied. Native `controlUi` starts disabled, with no localhost browser
 origins. The origin is `null` in committed desired state until T048 returns it.
-
-Planned `projects/openclaw-enterprise/openclaw-enterprise.py` commands are `check`, `reconcile`, and
-`verify`, each accepting `--config PATH`. `reconcile` also requires the protected
-workflow's `--expected-sha SHA` and a mounted credential-file path. Read-only
-commands never create an agent, deploy a revision, or send a model request.
-Acceptance probes are separate declared tests, not implicit in read-only `verify`.
 
 At pinned source `33bb745`, `GET /installation` exposes identity and optional
 capabilities, but no selected Compute, Configuration, Secret, IAM or Sandbox
@@ -74,29 +53,6 @@ Read the Secret and workload identities again after the Installation API read;
 any changed UID, resource version or Pod identity blocks. Do not log the Secret
 or candidate bytes. An immutable Secret must use a new name on rotation so an
 old Pod cannot silently retain a deleted Secret mount.
-
-`projects/openclaw-enterprise/openclaw-enterprise.py check` gathers scoped Kubernetes snapshots
-around `GET /installation` and applies the attestation. With a protected
-credential file, exact main SHA and durable journal, `reconcile` can POST the
-logical `claw` Namespace with `existingNamespace: openclaw-agents` after exact
-Namespace, Pod Security, NetworkPolicy and RBAC preflight. It verifies the
-ready API object and Kubernetes ownership before journaling its ID. With
-`activationEnabled: false`, it creates or adopts one owned Agent Configuration
-and one stopped Embedded Agent. `verify` reads their exact IDs, generation,
-values, and stopped state without deploying or sending inference. A failed
-`reconcile` can have made partial changes; preserve the journal for recovery.
-`scripts/openclaw-enterprise-bind-installation.py` implements the post-bootstrap
-annotation write as a source-only protected entrypoint. It requires exact-main
-review, a private bootstrap key, two stable Ready-Pod proofs around the first
-Installation API read, UID/resource-version JSON Patch tests, and a second
-Installation API read with exact Secret readback. Its protected invocation and
-the credential/deployment workflow remain pending.
-The source-only active reconciler is gated by committed
-`activationEnabled: false`; its tested API path does not register or deploy an
-agent until a later reviewed config and exact-main workflow enable it.
-Before any active write, the full Agent read must show no plugins, approvers,
-repository access or bindings, or credential sources. Verify the same absence
-in the admitted revision snapshot; an unreadable saved-settings variant blocks.
 
 After a blocked `reconcile`, inspect the protected journal's `namespaceId`,
 `GET /namespaces/:id`, and the owned `openclaw-agents` Namespace/NetworkPolicies

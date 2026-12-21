@@ -7,11 +7,6 @@ tags: [homelab, operations]
 
 # Validation and Execution Guide
 
-Run from the repository root. This is a plan, not an executed deployment.
-Existing commands below are available now. Commands marked **implementation
-required** become runnable only after the corresponding scripts/manifests exist.
-Never skip a missing command or failed gate and report the stage complete.
-
 ## 1. Review Inputs and Read-Only Baseline
 
 ```sh
@@ -43,18 +38,6 @@ archived, but old integrations/state must not be copied into the fresh agent.
 
 After source changes are implemented, run:
 
-```sh
-nix develop --command terragrunt hcl fmt --check
-nix develop --command terragrunt --working-dir IaC stack generate
-nix develop --command terragrunt hcl validate
-nix develop --command bash scripts/ci/static-checks.sh
-nix develop --command bash scripts/ci/conftest-policies.sh
-python3 -I scripts/ci/openclaw-assistant-check.py
-python3 -I scripts/ci/openclaw-runtime-storage-check.py
-node scripts/ci/openclaw-github-check.cjs
-git diff --check
-```
-
 Render all new/affected Helm and Kustomize sources with exact pins. Inspect complete
 Application inputs, hook weights, privileges, immutable images, replica/ownership
 boundaries, storage classes and namespace allowlists. Confirm the expected source
@@ -63,18 +46,6 @@ Check the single shared Gateway API owner and the effective EnvoyProxy image
 override; see [the routing contract](../../../specs/003-replace-openclaw-enterprise/contracts/enterprise.md#gateway-api-and-private-envoy).
 
 **Implementation required:**
-
-```sh
-python3 -I scripts/ci/platform-maintenance-test.py
-python3 -I scripts/ci/network-policy-enforcement-test.py
-python3 -I scripts/ci/openclaw-enterprise-test.py
-python3 -I scripts/ci/openclaw-enterprise-recovery-test.py
-python3 -I scripts/ci/openclaw-retirement-test.py
-python3 scripts/platform-maintenance.py validate \
-  --config scripts/config/platform-maintenance.json
-python3 projects/openclaw-enterprise/openclaw-enterprise.py check \
-  --config scripts/config/openclaw-enterprise.json
-```
 
 The platform `validate --config` command checks only the pinned declaration.
 To validate private Talos bases and every target patch offline, also pass both
@@ -92,18 +63,6 @@ before changing replicas. Through reviewed GitOps, quiesce old runtime/jobs,
 verify zero writers, create the final multi-root archive and perform an isolated
 restore. Keep both local authoritative databases, NAS files, old full archives
 and historical runtime checkpoint in the protected inventory.
-
-The historical protected runs used the applied offsite bucket, a Ready reader,
-and the stopped legacy writer. Check current writer and volume identity through
-the [read-only status helper](../../../scripts/openclaw-retirement-status.py).
-Validate the retained offline contracts.
-
-```sh
-python3 scripts/ci/openclaw-retirement-test.py
-python3 scripts/ci/openclaw-retirement-status-test.py
-python3 scripts/ci/openclaw-enterprise-operations-test.py
-kubectl kustomize clusters/homelab/apps/openclaw >/dev/null
-```
 
 Use the [retained archive and restore evidence](../../guides/openclaw-enterprise-rollout.md)
 to review the completed protected inventory, archive and verification.
@@ -136,16 +95,6 @@ webhook and application checks. Stop between every node/minor if any check fails
 
 Capture private Pod and policy snapshots and render every relevant policy owner.
 Run the existing inventory tool against concrete files, for example:
-
-```sh
-python3 scripts/network-policy-inventory.py \
-  --pods /secure/oce-migration/pods.json \
-  --policies /secure/oce-migration/policies.json \
-  --render /secure/oce-migration/rendered-policies.json \
-  --review /secure/oce-migration/policy-review.json \
-  --namespace network-policy-canary \
-  --fail-on-findings
-```
 
 Expected canary result: no unreviewed/drifted/bypass findings. Review ingress
 separately; this helper primarily checks egress. Repeat for affected namespaces
@@ -190,14 +139,6 @@ handling on the installed Argo version. No selective/skip-hook sync is allowed.
 
 **Implementation required:**
 
-```sh
-python3 projects/openclaw-enterprise/openclaw-enterprise.py verify \
-  --config scripts/config/openclaw-enterprise.json
-kubectl --request-timeout=15s -n openclaw-system get deployments,jobs,pvc
-kubectl --request-timeout=15s -n argocd get applications \
-  openclaw-enterprise-foundation openclaw-enterprise
-```
-
 Expected: observed source/image identities match, Applications Synced/Healthy,
 initialization terminal and successful, database/agent recovery paths verified.
 An inactive agent while its provider input is missing is an explicit incomplete
@@ -229,12 +170,6 @@ Record sanitized revision-bound receipts. Browser redirects or healthy Pods alon
 are not proof of agent inference, authorization, or data recovery.
 
 ## 8. Retire or Recover
-
-Use the [read-only retirement status helper](../../../scripts/openclaw-retirement-status.py)
-to verify writer and volume identities. After acceptance, a reviewed
-replacement for the retired operations workflow is required before removing
-old resources or grants. Retain old data and shared dependencies. Confirm Argo
-finalizers cannot prune the retained claims.
 
 On failure, stop the new agent through OCE while the control plane is available.
 Verify stopped desired state, zero runtime Pods and no uncertain writers; then

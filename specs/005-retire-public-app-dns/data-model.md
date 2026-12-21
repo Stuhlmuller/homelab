@@ -2,13 +2,6 @@
 
 ## Approved private name snapshot
 
-`scripts/config/tailscale-private-dns.json` contains 29 `hostnames`: the fixed
-first 27 migration names, including `stinkyboi.com`, followed by two staged
-OpenClaw Enterprise names. Four `retired_hostnames` are separate. The live
-private approval source remains the reviewed
-`traefik-private` Service annotation paired with HTTPS routes. The resolver
-answers all 29 approved names, including the apex.
-
 Validation: names are unique, within the declared domain, and the first 27
 retain their fixed migration digest. The four legacy names never enter the
 approved set. Later private names require the route, annotation, and resolver

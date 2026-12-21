@@ -53,13 +53,6 @@ exist in the operator's `tailscale` namespace before any future group creation.
 
 ## Offline validation
 
-```sh
-nix develop --command python3 -I scripts/ci/tailscale-ci-api-proxy-test.py
-nix develop --command helm lint clusters/homelab/apps/tailscale/ci-api-proxy
-helm template homelab-ci-api clusters/homelab/apps/tailscale/ci-api-proxy \
-  --namespace tailscale --values /private/reviewed-ci-api-proxy-values.yaml
-```
-
 The last command is a render, not activation. The private runtime values must
 explicitly enable the chart and contain the admitted digest. Missing, malformed
 or wrong-type values fail before resources are emitted. Tests use only authored

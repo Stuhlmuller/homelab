@@ -60,23 +60,6 @@ NetworkPolicy. Any future key reader needs proven enforcement on the admitted
 canary and source-reviewed delivery through the existing serialized binding
 lane.
 
-The former fixed `full-sync` lane required a reviewed `installationPhase`
-and both Application registrations. Its hosted dispatcher has been retired.
-The committed `unselected` phase still blocks the retained helper before
-cluster access. A future release requires an approved replacement protected
-sync path. `reconcile`, `stop`, and `verification` have a
-source-bound [in-cluster Job dispatcher](../../scripts/ci/openclaw-enterprise-journal-operator.py).
-Its retained local PVC mounts the private journal directly; the reconciler
-locks and syncs that file across attempts. The hosted runner does not hold a
-journal copy. The committed
-[`journalOperator.enabled: false`](../../scripts/config/openclaw-enterprise.json)
-gate blocks Job creation until placement, PV identity, signed image and private
-bootstrap credential are proved. `restore` and `acceptance` still block pending
-separate recovery and owner-session paths. T041 and T043 remain open until the
-operator path and full stage contract pass live verification. Read-only
-verification never sends inference. Native-origin and browser checks need the
-owner's OCE session and remain T048 acceptance evidence.
-
 The legacy archive and new Enterprise recovery set use separate private
 locations and access grants. Retain the old local databases, NAS workspace,
 historical `pre-2026.9.2-runtime` checkpoint, PVs and credentials until a
@@ -186,17 +169,6 @@ Actions and Nix-builder scratch budgets; the available macOS host lacks Docker,
 and no isolated Talos node is admitted. Declare an adequately sized Linux
 container host with source-owned `--network none` staging and copied data
 before attempting an old-image boot. Keep original claims read-only.
-
-The reader used private scratch at `/tmp` for SQLite to index the archive with a
-read-only container root. Retain partial bundles for diagnosis and preserve the
-verified archive and receipt above. The
-[historical OpenClaw runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/openclaw/README.md#enterprise-replacement-retention)
-records the former inventory, archive and verification dispatches.
-[#2298 removed their hosted workflow](https://github.com/Stuhlmuller/homelab/pull/2298).
-A new capture or protected retry requires a replacement reviewed workflow.
-The [retirement status helper](../../scripts/openclaw-retirement-status.py)
-can collect authorized read-only writer and volume identity evidence. Keep
-original volumes read-only and retain the blocked isolated-boot gate.
 
 ## Fixed stages and stop gates
 

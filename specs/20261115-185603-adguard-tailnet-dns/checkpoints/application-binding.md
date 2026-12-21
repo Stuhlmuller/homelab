@@ -6,16 +6,6 @@ registration exposed a T015 compatibility gap: the shared stack uses spec.source
 and sync.revisions, not the singular fixture. A separate convergence pass appended
 T041 (HIGH partial FR001/013/019) without changing spec/plan or application code.
 
-Updated the fixture to the actual generated single-element sources shape and
-showed it failing before correction. Fixed the checker to require that shape,
-its one exact revision, homelab-workloads project and automation/in-cluster
-destination, rejecting nonempty legacy source alongside it. Added negative cases
-for extra sources/revisions, wrong project, namespace, cluster and legacy source.
-Confirmed actual generated registration projection at
-/workspace/adguard-progress/adguard-registration.json matches the expected source,
-project and destination. Existing verify-gitops.py independently confirms Argo's
-sources/revisions selection convention. No live Application assertion.
-
 All8 checker tests pass; git diff --check passes. Logs
 /workspace/adguard-progress/adguard-application-red.log and
 adguard-application-final.log. T041 complete. No runtime behavior changed, so the

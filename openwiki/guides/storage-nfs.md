@@ -130,18 +130,6 @@ does not establish available pool capacity.
    Grant only the four individual Talos addresses above read/write access
    with `sys`, squash all users and UID/GID 65534. Check the NFSv4 path
    `/homelab-sync`. Keep the existing default storage class unchanged.
-3. From the LAN operator host with the existing trusted SSH host key, run
-   `python3 -I scripts/qnap-sync-export.py`. It checks the configured path,
-   QTS sync flag, NFSv4 bind, generated exports and active export table.
-   Compare all unrelated exports and mounted clients to the baseline.
-   Stop on drift, an unexpected path, a missing record or a read failure.
-4. Use a dedicated empty subdirectory and a retained volume for rehearsal.
-   Verify the effective Pod mount source, `vers=4.1`, `rw`, `hard` and
-   `local_lock=none` in mountinfo. During real I/O run
-   `python3 -I scripts/qnap-sync-export.py --client 10.1.0.199` with the
-   address of the hosting node. Repeat on each eligible node. The kernel
-   table caches active clients. A configuration-only check cannot qualify
-   a mount. Keep the previous writer stopped before each handoff.
 
 Use a fresh backup and isolated restore. Test exclusion from a second
 client, abrupt process loss on the disposable copy, recovery, checksums,
@@ -154,56 +142,12 @@ delete source directories, snapshots or backups during rollback.
 
 ### Cross-node rehearsal on the dedicated export
 
-Run this locally on the trusted operator host after the export check
-passes. The [renderer](../../scripts/qnap-sync-canary.py) only emits JSON.
-It reuses the existing tokenless canary Pods, deny policy and probe code.
-It does not contact the cluster or NAS. Test `zimaboard-0` with
-`zimaboard-1`, then `zimaboard-2` with `acer`, one pair at a time.
-Use a new run ID for every attempt. Keep the rendered objects and UIDs
-private for cleanup.
-
-```bash
-set -euo pipefail
-umask 077
-python3 -I scripts/qnap-sync-export.py
-run=$(python3 -I -c 'import secrets; print(secrets.token_hex(8))')
-name=qnap-sync-test-$run
-writer=zimaboard-0
-reader=zimaboard-1
-dir=$(mktemp -d)
-python3 -I scripts/qnap-sync-canary.py "$run" "$writer" "$reader" > "$dir/probe.json"
-kubectl create --dry-run=server -f "$dir/probe.json" -o name
-```
-
 Confirm no matching PV, PVC, Pod or directory exists. On the NAS create
 only the new `$name` directory under the verified share with mode 0700.
 Grant numeric UID 65534 access to that directory alone with
 `setfacl -m u:65534:rwx`. Check the effective ACL and empty directory.
 Stop on any mismatch. Check that the storage namespace still denies both
 directions for this canary and the live probe ConfigMap matches Git.
-
-```bash
-kubectl create -f "$dir/probe.json" -o json > "$dir/created.json"
-kubectl -n storage wait --for=condition=Ready --timeout=90s \
-  "pod/$name-writer" "pod/$name-reader"
-for role in writer reader; do
-  pod=$name-$role
-  node=$(kubectl -n storage get pod "$pod" -o jsonpath='{.spec.nodeName}')
-  if [ "$role" = writer ]; then test "$node" = "$writer"; else test "$node" = "$reader"; fi
-  ip=$(kubectl get node "$node" -o jsonpath='{.status.addresses[?(@.type=="InternalIP")].address}')
-  kubectl -n storage exec "$pod" -- python3 -I -c '
-import sys
-from pathlib import Path
-m, = [line.split() for line in Path("/proc/mounts").read_text().splitlines()
-      if line.split()[1] == "/probe"]
-if (m[:3] != ["10.1.0.2:/homelab-sync/" + sys.argv[1], "/probe", "nfs4"]
-        or not {"rw", "hard", "vers=4.1", "local_lock=none"} <= set(m[3].split(","))
-        or list(Path("/probe").iterdir())):
-    raise SystemExit("Unexpected mount or nonempty scratch directory")
-' "$name"
-  python3 -I scripts/qnap-sync-export.py --client "$ip"
-done
-```
 
 Check both bound volume UIDs and the exact source. Start away from a UTC
 hour boundary because the existing probe uses an hourly filename. The Pods
@@ -357,12 +301,6 @@ GitOps. Preserve the claims and the application-specific admission rules.
 ## Read-only NFS latency triage
 
 Capture a short interval on each Talos node during a slowdown:
-
-```sh
-python3 -I scripts/nfs-latency.py \
-  --endpoint <talos-api-endpoint> --node <talos-node-address> \
-  --interval-seconds 10
-```
 
 The helper reads `/proc/1/mountinfo` and `/proc/1/mountstats` twice through
 `talosctl`, keeps snapshots in memory, and prints aggregate counters without
@@ -751,32 +689,6 @@ uses `deluge-config-qnap`. The retained NFSv4.1 destination is
    each NFS backing path is distinct and does not contain another. Verify
    `Retain` and the effective hard NFSv4.1 mount with remote locking for
    both new targets. Preserve all claims and the last independent backup.
-2. Hold Argo reconciliation for Deluge and suspend its backup and restore
-   CronJobs for the cutover window. Wait for any active jobs to finish.
-   Stop Deluge cleanly and verify it flushed session and fast-resume state
-   and the original Pod is gone. The [shutdown hook](../../clusters/homelab/apps/deluge/values.yaml)
-   allows 15 seconds for the web service and 240 for the daemon inside a
-   300-second grace period. A measured clean daemon exit took 138 seconds.
-   Check both S6 exit codes and the saved records before scaling down for
-   migration. A failed hook reports an event but cannot prevent termination.
-   Treat a timeout or a forced stop as an unclean checkpoint. The two
-   Deluge sidecars run Python as PID 1 with an explicit SIGTERM handler.
-   The current image provides Python 3.6.9. Before a helper rollout, run
-   `python3 -IB projects/deluge-metrics/deluge-daemon-status-test.py SidecarSignalTests`
-   from a scratch copy of the source tree in that image. The tests use
-   synthetic configuration, child processes and a stub HTTP listener.
-   Require a clean exit, then verify the live port marker and RPC metrics.
-   Verify that both sidecars and their RPC children exit promptly and the
-   Pod is gone well before the grace period expires. Deluge's pinned
-   image leaves its stop signal unset, so the runtime sends SIGTERM.
-   If changing the image, check its stop signal before relying on this
-   shutdown behavior. To refresh the sidecar annotations, hash
-   `daemon-metrics.py` separately and concatenate `sidecar.py` then
-   `port-config.py` before hashing the sidecar control scripts.
-   If its node is unreachable, keep the destination
-   unused until storage-side or power fencing of that node is confirmed.
-   A replica count of one, Recreate and ReadWriteOnce are scheduling
-   settings. Verify an old client cannot write after a replacement starts.
 3. Clone the reviewed backup CronJob once after shutdown, keeping the
    local config mount read-only. Exclude both retention deletions in the
    temporary Job to preserve every existing archive during the cutover.
@@ -877,22 +789,9 @@ serialize rehearsal writers and retain the original data and backups.
 Preview a target's machine configuration with authenticated access and a Talos
 1.11.3 client. Replace the executable path with the installed client path.
 
-```sh
-nix develop --command python3 -I scripts/talos-nix-builder-seccomp.py \
-  --profile media-postgres --node 10.1.0.202 --talosconfig ~/.talos/config \
-  --talosctl /path/to/talosctl-1.11.3
-```
-
 The preview validates `zimaboard-2`'s rendered machine configuration without
 applying it. After protected merge, use a clean checkout of exact current
 `main` and the same node argument:
-
-```sh
-nix develop --command python3 -I scripts/talos-nix-builder-seccomp.py \
-  --profile media-postgres --node 10.1.0.202 --talosconfig ~/.talos/config \
-  --talosctl /path/to/talosctl-1.11.3 \
-  --execute --expected-sha "$(git rev-parse HEAD)"
-```
 
 The helper preserves active/persistent config equality, the reviewed profile
 hash, strict metal validation, current-main and boot/config race checks. It
@@ -940,13 +839,6 @@ rollback guard is global: even a completed Job or the scheduled worker 1
 CronJob reference blocks removal from worker 0. Leave an unused profile
 installed until that separate rollback is safe; do not weaken this guard.
 Once references are clear, preview with `--rollback`, then use:
-
-```sh
-nix develop --command python3 -I scripts/talos-nix-builder-seccomp.py \
-  --profile media-postgres --node 10.1.0.200 --talosconfig ~/.talos/config \
-  --talosctl /path/to/talosctl-1.11.3 \
-  --rollback --execute --expected-sha "$(git rev-parse HEAD)"
-```
 
 The helper requires exact file `NotFound` readback after removal; transport or
 authentication errors do not prove absence. Verify the same boot identity,
@@ -996,16 +888,6 @@ health evidence, never client credentials, raw machine config or snapshot data.
 
 Preview the exact Acer candidate, then apply only after protected delivery and
 completion of those operator gates:
-
-```sh
-nix develop --command python3 -I scripts/talos-nix-builder-seccomp.py \
-  --profile media-postgres --node 10.1.0.199 --talosconfig ~/.talos/config \
-  --talosctl /path/to/talosctl-1.11.3
-nix develop --command python3 -I scripts/talos-nix-builder-seccomp.py \
-  --profile media-postgres --node 10.1.0.199 --talosconfig ~/.talos/config \
-  --talosctl /path/to/talosctl-1.11.3 \
-  --execute --expected-sha "$(git rev-parse HEAD)"
-```
 
 Only the existing reviewed profile may be added. Strict metal validation,
 current-main checks, active/persistent agreement, profile hash, unchanged boot

@@ -394,13 +394,6 @@ and [Helm Chart Organization](../patterns/helm-chart-organization.md). Bootstrap
 and child-Application lifecycles keep their existing owners. The latter include
 Cordium bootstrap and both storage provisioners under `platform-storage`.
 
-The module delegates the CRD schema to `kubernetes_manifest` while retaining
-repository policy for encrypted state, field-manager ownership, and the small
-set of fields Argo CD or the API server normalizes. Repository-owned source
-fields remain declarative. Production logs can include Terragrunt's internal
-`tofu apply` subprocess even though the operator entrypoint remains the
-Terragrunt workflow or `scripts/ci/terragrunt-apply.sh`.
-
 Confirmed tainted Application state is repaired through the protected
 `Terragrunt Apply` dispatch with one exact `argocd_app` and
 `repair_argocd_app_state=true`. That path untaints only
@@ -464,24 +457,7 @@ original backend paths. They inherit AES-GCM state and saved-plan encryption
 from [`IaC/root.hcl`](../../IaC/root.hcl) and preserve the original KMS
 key-provider metadata identity with `encrypted_metadata_alias`.
 
-For production retirement, the [apply runner](../../scripts/ci/terragrunt-apply.sh)
-uses `--filter-affected` and `--filter-allow-destroy` to plan from the last successful full apply
-revision. It checks the saved plan's JSON against current Conftest policy
-before applying the same binary plan. Previously unencrypted records require
-the adoption described in the [state encryption guide](../guides/state-encryption.md).
-Existing policy gates protect retained secret and backup data. A
-`retire_argocd_app` dispatch targets one removed Application. Its saved plan
-may delete only that registration, and an existing Application must have the
-Argo CD cascading-deletion finalizer. The dispatch leaves the full-apply
-checkpoint in place.
-
 ### Retired units in a reused checkout
-
-Terragrunt can leave a generated unit on disk after its declaration is
-removed. A later plan can propose recreating the retired Application.
-The [shared generation check](../../scripts/ci/terragrunt-filter-base.sh)
-compares live unit paths against the current stack declarations before
-plan or apply. It never removes files or changes state.
 
 If the check reports an undeclared unit, compare its path with the
 reviewed stack and the retirement record. Inspect for local work and
@@ -492,18 +468,6 @@ untouched. Use a clean checkout if ownership is unclear. Rerun the
 confirm the retired Application is absent from proposed creates.
 
 ## CI unit selection
-
-Both pipelines use [affected-unit discovery](../../scripts/ci/terragrunt-affected-units.py).
-Terragrunt compares the PR merge base or the last successful full apply with
-the checked-out revision. The pipelines run affected units at exact paths in
-the checkout so Conftest can inspect their saved plans. PR plans exclude
-secret-bearing units, and retirements keep their separate state checks.
-
-The [plan runner](../../scripts/ci/terragrunt-plan.sh) preserves dependency order
-with two concurrent Argo CD units and four AzureAD units, reuses local sources,
-and enables partial-parse caching. The workflow persists only OpenTofu provider
-binaries, never state or plans. See [plan performance](../guides/ci-cd.md#plan-performance)
-for cache behavior, validation, and rollback.
 
 ## Provider Scope
 
@@ -518,7 +482,6 @@ files represent real module dependencies.
 - `openwiki/guides/argocd-bootstrap.md`
 - `openwiki/guides/argocd-app-onboarding.md`
 - `openwiki/guides/rollback-argocd-apps.md`
-- `.agents/skills/terragrunt-workflows/SKILL.md`
 
 ## Private OCI publication
 
@@ -529,10 +492,3 @@ checks; runtime digest changes remain reviewed GitOps changes. Upstream image re
 The [Talos mirror rollout](../guides/harbor-image-mirroring.md) redirects node pulls
 after publication; its recovery patch restores upstream transport. Publish new
 catalog digests before merging their consuming image or chart changes.
-
-Before redirecting node pulls, collect a private bootstrap image report
-from each active Talos configuration. The [offline cache verifier](../../scripts/talos-harbor-mirrors.py)
-checks the cluster API endpoint and requires one report per node with the
-expected role. Only the sole control plane can omit its hostname. Verify
-the image bytes against independent digests and rehearse recovery with
-Harbor unavailable before changing node registry routes.

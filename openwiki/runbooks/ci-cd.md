@@ -96,13 +96,6 @@ verified:
 
 Canonical runbook: [`openwiki/guides/ci-cd.md`](../guides/ci-cd.md)
 
-The [shared setup action](../../.github/actions/setup-ci/action.yml) installs
-CI tools before validation and protected operations. The
-[runner lockfile](../../.github/actions/setup-ci/mise.lock) records the URLs and
-checksums verified at install time. Repository validation
-runs the [offline suite](../../scripts/ci/offline-validation.sh) directly on
-GitHub-hosted runners.
-
 Pull requests always emit the aggregate `Terragrunt Gate`; only trusted changes
 to live inputs enter the protected plan environment. An operator dispatches the
 protected apply for the exact current `main` SHA. AWS,
@@ -144,19 +137,6 @@ plans and pass Conftest before the live plan can succeed.
 Policy Bot automatically approves PRs through `requires.count: 0` in
 [`.policy.yml`](../../.policy.yml); human and Codex reviews are optional.
 
-The pull-request `Lint` job reports its own conclusion without commit-status
-write permission. The static gate rejects that permission in any PR workflow;
-the [native Chainguard receipt verifier](../../.github/workflows/harbor-native-chainguard-receipt-provenance.yml)
-uses trusted `main` code to publish its provenance status. When a
-pull-request `Terragrunt Plan` run completes, the verifier checks its exact head
-if that SHA still belongs to an open PR targeting `main`. On `main` pushes it
-compares each open head's receipt entries against current `main`. Changed
-entries and unreadable or missing receipt maps require verification. Unchanged
-heads keep their prior status.
-Required GitHub checks and explicit Stuhlmuller organization-member disapproval
-still block merges. The policy takes effect from the target branch after merge;
-revert `.policy.yml` to restore review requirements.
-
 Read-only GitHub inspection on 2026-10-17 UTC confirmed that `main` ruleset
 `14700233` still requires the seven documented checks. `homelab-plan` has no
 environment protection rules; `homelab-production` has its branch policy and
@@ -167,18 +147,6 @@ NOFX image builds and OpenClaw native configuration checks run on matching
 `main` pushes or manual dispatches. The dedicated image updater and legacy
 proposal workflows were removed. The offline suite still validates the image
 catalog and runtime ownership policy.
-
-The protected [Enterprise images workflow](../../.github/workflows/openclaw-enterprise-images.yml)
-builds the stock controller, runtime, and CLI plus the source-bound journal
-operator from exact current `main`. The operator build and non-root smoke checks
-run before registry credentials; publication signs and completely pulls all
-four images. Protected
-[run `40056484158`](https://github.com/Stuhlmuller/homelab/actions/runs/40056484158)
-passed all four authenticated pulls and signatures from source `fda0d68`; its
-operator digest is pinned in the disabled declaration. A failed run
-reports only a fixed publication phase in its job summary; private transport
-and registry output remains encrypted. A failure produces no accepted image
-receipt. Retry from current `main` after resolving that phase.
 
 Use the [local model credential writer](../guides/repo-rules.md#local-credential-rotation) for the Enterprise OpenRouter key.
 
@@ -246,14 +214,6 @@ The remote Cordium CI workflows and staged runner pool were retired. See
 separate native identity.
 
 ## Credential recovery: 2026-09-26
-
-Protected plan
-[35564778374](https://github.com/Stuhlmuller/homelab/actions/runs/35564778374)
-failed after static checks. Both CI secrets were last updated August 26,
-matching the documented 30-day credential lifetime. The pinned operator CLI's
-callback login failed on the public path, then succeeded with the same client
-and temporary home through the existing TLS-preserving `native_transport` in
-`scripts/octelium-nofx-reconcile.py`.
 
 The existing credential helper passed Bash, ShellCheck, and dry-run checks,
 then rotated the `homelab-plan` and `homelab-production` environment secrets

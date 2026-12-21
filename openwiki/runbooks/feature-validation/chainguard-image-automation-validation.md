@@ -21,12 +21,6 @@ credentials and companion governance changes exist.
 
 From the repository root:
 
-```bash
-python3 -I scripts/ci/speckit-check.py
-nix develop --command bash scripts/ci/static-checks.sh
-nix develop --command python3 scripts/harbor-image-inventory.py
-```
-
 Expected: Spec Kit and repository checks pass. The repaired inventory helper
 currently reports 85 named references and seven unresolved digest-only chart
 pins; missing renders still prevent complete consumer acceptance. See
@@ -36,13 +30,6 @@ The implementation is on branch `codex/chainguard-image-automation` at the
 recorded baseline. No live infrastructure or remote Git state was changed.
 
 After implementing the planned helper and tests:
-
-```bash
-nix develop --command python3 -I scripts/ci/image-automation.py check
-nix develop --command python3 -I scripts/ci/image-automation.py render --check
-nix develop --command python3 -I scripts/ci/image-automation-test.py
-nix develop --command bash scripts/ci/static-checks.sh
-```
 
 Expected: strict enrollment/state validation, deterministic updater targets,
 full rendered Harbor-reference coverage and focused negative tests pass.
@@ -64,12 +51,6 @@ are verified.
 
 For live inventory, use an approved Kubernetes context and keep the raw Pod
 JSON outside the public repository:
-
-```bash
-kubectl get pods -A -o json > /tmp/chainguard-inventory-pods.json
-nix develop --command python3 scripts/harbor-image-inventory.py \
-  --pods /tmp/chainguard-inventory-pods.json
-```
 
 Supply every pinned chart's `helm template` output with repeated `--render FILE`
 arguments, including hooks. Resolve operators' image defaults even when their

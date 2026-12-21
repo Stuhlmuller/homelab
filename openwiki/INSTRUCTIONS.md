@@ -10,8 +10,3 @@ findings, proposed changes, local validation, merged source, deployed state,
 and live acceptance. Never convert an unverified runtime claim into a fact.
 Keep canonical source paths visible and verify important statements before
 registering Claims. Preserve unresolved recovery and security gates.
-
-Use standard relative Markdown links and descriptive OKF metadata. Keep public
-secret references only. Honor .openwikiignore, repository AGENTS.md safety
-boundaries, and existing authorization. Wiki work never authorizes production
-mutations. Use update, not init, to preserve migrated pages.

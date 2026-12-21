@@ -126,48 +126,6 @@ by this plan.
 
 Planned changes reuse these owners; new files are explicitly marked.
 
-```text
-IaC/
-├── terragrunt.stack.hcl
-├── stacks/{harbor,argocd-image-updater}/stack.hcl
-├── modules/aws-github-actions-role-policy/    # narrow automation role/grants
-└── .catalog/units/
-    ├── operator/github-actions-role-policy/terragrunt.hcl
-    └── live/aws-ssm-parameters/terragrunt.hcl
-clusters/homelab/apps/
-├── harbor/
-│   ├── bootstrap.py
-│   ├── kustomization.yaml
-│   └── image-automation.json                 # new enrollment/assessment
-├── argocd-image-updater/
-│   ├── values.yaml
-│   ├── kustomization.yaml
-│   ├── externalsecret.yaml                   # new, fresh proposer credentials
-│   └── managed-images.yaml                   # new, generated enrollment targets
-└── kiali/                                    # example startup adaptation
-scripts/
-├── harbor-image-inventory.py
-├── ci/
-│   ├── image-automation.py                    # new fixed orchestration/checks
-│   ├── image-automation-test.py               # new focused trust/recovery tests
-│   ├── harbor-{images,render}-check.py
-│   ├── harbor-{bootstrap,publish}-test.py
-│   ├── harbor-publish.sh                      # reuse verification, preserve gate
-│   └── static-checks.sh
-└── config/image-automation-state.json         # new receipts/pause/rejections
-.github/workflows/
-├── image-automation.yml                       # new main-owned supervisor
-├── validate.yml
-├── lint.yml
-├── terragrunt-plan.yml
-├── release.yml
-└── codeql.yml                                # genuine candidate checks
-openwiki/                                    # ownership, secrets, recovery
-└── guides/
-    ├── argocd-image-updater.md                # replace retirement guidance
-    └── harbor-image-mirroring.md
-```
-
 Migrate other app values/manifests according to the inventory.
 Update existing Renovate configuration and affected secret/backup/bootstrap
 runbooks in place. No separate configuration service. The authoritative

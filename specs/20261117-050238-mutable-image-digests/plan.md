@@ -74,26 +74,6 @@ specs/20261117-050238-mutable-image-digests/
 
 ### Source Code (repository root)
 
-```text
-IaC/terragrunt-catalog/modules/argocd-application-kubernetes/  # existing default
-IaC/terragrunt-catalog/modules/argocd-application-image-updater/ # new opt-in
-IaC/terragrunt-catalog/units/live/argocd-app/terragrunt.hcl
-IaC/homelab/us-west-2/apps/argocd-image-updater/
-clusters/homelab/apps/argocd-image-updater/
-.github/workflows/image-automation.yml
-scripts/ci/argocd-image-updater-test.py
-scripts/ci/argocd-image-updater-provider-test.py
-scripts/ci/image-automation*.py
-scripts/ci/argocd-image-updater-policy.py
-scripts/ci/argocd-image-updater-policy-test.py
-scripts/ci/harbor-images-check.py
-renovate.json
-scripts/ci/offline-checks.sh
-scripts/ci/offline-static-checks.sh
-openwiki/guides/argocd-image-updater.md
-openwiki/architecture/gitops-flow.md
-```
-
 **Structure Decision**: Keep existing registration module unchanged for default
 applications. The unit selects an opt-in sibling module only when explicit
 `image_update` settings are present. That sibling keeps the identical root
@@ -150,25 +130,6 @@ rule in the same reviewed change. Existing unrelated Renovate rules remain
 untouched. Validate all occurrences of the same package in each claimed source
 file belong to this mapping; reject partial ownership because Renovate's file
 scope cannot express an individual container within that file.
-
-`harbor-images-check.py` must retain source-file identity while checking image
-references. It may accept a tag-only reference only when its exact normalized
-path, repository and tag match a validated enrollment, and when existing catalog
-provenance/registry access requirements for that repository/channel are met.
-This removes the requirement to commit a rotating resolved digest for the
-explicit target, not the requirement that its image source is declared and
-available. A target whose repository/channel lacks a declared usable publishing
-or proxy path is rejected with that prerequisite; this feature does not create
-new mirror publication semantics. Identical tag-only references elsewhere still
-fail the existing rules. Existing literal digest references continue through the
-unchanged catalog checks. Check negative cases for wrong path, tag, repository,
-unproven source, duplicate owner and broad Renovate exclusion.
-
-The `scripts/ci/argocd-image-updater-policy.py` helper obtains enrollment facts from resolved inputs on demand and
-shares that result with ownership/Harbor validation in the same run; no committed
-generated registry or fleet-wide exception is needed. Empty enrollment preserves
-all current policy behavior. Removal deletes the exact Renovate exclusion only
-when no remaining enrollment owns that pair, restoring normal source ownership.
 
 ### Terraform and controller ownership
 
@@ -297,17 +258,6 @@ inventing a canary or silently enrolling historical migration candidates.
 
 ## Registration apply guard correction
 
-The real registration runner currently rejects every `kubernetes_manifest`
-delete action before saved-plan apply. This blocks both supported handoffs,
-because removing enrollment deletes `kubernetes_manifest.image_updater` while
-retaining `kubernetes_manifest.this`. The provider fixture alone did not exercise
-this delivery guard. Correct the owning guard in
-`scripts/ci/terragrunt-apply.sh`, using a small read-only JSON validator
-`scripts/ci/argocd-registration-plan-check.py` in place of its blanket delete
-predicate and its adjacent existing-only create predicate. Keep Conftest,
-no-new-Application protection, exact saved-plan application, current-main
-verification and all other stage ordering unchanged.
-
 Validate each unit's plan independently; another file must never supply the
 retained Application. Reject every Kubernetes manifest deletion/replacement
 except a pure `["delete"]` at the exact managed resource address
@@ -342,19 +292,6 @@ replacement, arbitrary resource create, mismatched target or cross-unit proof is
 allowed in existing-only mode. Outside that mode ordinary create behavior is
 unchanged. This preserves the mode's no-new-Application intent while allowing
 enrollment/reenrollment of a retained Application.
-
-Add realistic plan fixtures and integration assertions in
-`scripts/ci/terragrunt-apply-test.py`: accept paused deletion with retained
-no-op/update Application for both transitions; reject stale manifest-only pause,
-missing object, unknown/mismatched identity, wrong kind/API/address, CR
-replacement, arbitrary manifest deletion, absent/renamed/replaced Application,
-and an otherwise matching Application in another unit plan. Assert every rejected
-case stops before apply. Use the real guard from the mocked-tool runner, not a
-copied test predicate. Run the existing replacement and staged-policy failure
-cases unchanged, plus Conftest's Terraform regression suite. Add existing-only
-positive native CR enrollment/reenrollment with retained Application, and
-negative arbitrary creates, Application creates, replacement, unknown identity,
-wrong native mapping/address and cross-unit matching cases.
 
 Inspection of `policy/terraform.rego` found no blanket manifest-deletion deny:
 sensitive-resource deletion rules concern KMS, SSM and Secret resource types;

@@ -11,18 +11,6 @@ Run from the repository root. Use the locked Nix development shell (`nix develop
 --no-write-lock-file`) for the commands below. Provider initialization and Helm
 chart download require network access; the offline suite does not run those.
 
-```sh
-python3 -I scripts/ci/argocd-image-updater-test.py --unit
-python3 -I scripts/ci/argocd-image-updater-policy-test.py
-python3 -I scripts/ci/argocd-image-updater-policy.py
-python3 -I scripts/ci/argocd-image-updater-provider-test.py
-python3 -I scripts/ci/argocd-computed-fields-test.py
-python3 -I scripts/ci/image-automation.py check
-python3 -I scripts/ci/image-automation.py render-check
-python3 -I scripts/ci/speckit-check.py
-git diff --check
-```
-
 The provider test must use provider 3.2.1 and a controlled API fixture or a
 throwaway test cluster, never mutate the live homelab for a synthetic test.
 It reports the effective digest after metadata changes, selector changes,
@@ -52,12 +40,6 @@ kubectl -n argocd get deployment argocd-image-updater
 kubectl -n argocd get imageupdaters.argocd-image-updater.argoproj.io
 ```
 
-Use the existing `scripts/verify-gitops.py` against the reviewed actual revision.
-Each requested Deployment must appear exactly once as Synced in the parent
-Application inventory. The verifier counts only requested Deployments.
-Controller readiness with an empty enrollment proves readiness only, not image
-updates. No workload tag was supplied for this change.
-
 For later operator-selected enrollment, publish A then B behind that same tag
 using its existing declared publisher, verify B within two successful intervals,
 then run the normal plan/apply with an unrelated metadata change and verify B
@@ -67,17 +49,6 @@ Keep runtime acceptance pending until that actual target test succeeds.
 
 For a preinstalled provider, pass `--plugin-dir PATH` to the provider test.
 Render and validate the pinned chart from the repository root:
-
-```bash
-nix develop --no-update-lock-file --no-write-lock-file --command bash -euo pipefail -c '
-  rendered_chart=$(mktemp)
-  trap "rm -f -- \"$rendered_chart\"" EXIT
-  helm template argocd-image-updater argocd-image-updater \
-    --repo https://argoproj.github.io/argo-helm --version 1.3.1 --namespace argocd \
-    -f clusters/homelab/apps/argocd-image-updater/values.yaml > "$rendered_chart"
-  python3 -I scripts/ci/argocd-image-updater-test.py --rendered-chart "$rendered_chart" --unit
-'
-```
 
 The provider fixture inspects actual provider requests and propagates deliberate
 API conflicts. Live Kubernetes is required to verify SSA managed-field semantics.

@@ -86,7 +86,6 @@ path](../guides/talos-control-plane-maintenance.md#degraded-zimaboard-0-recovery
 captures and checks a private SQLite copy before reboot, retains the original
 volume, and verifies a new boot ID and private Maintainerr access.
 
-
 Initial inspection on 2026-09-02 found `acer`, `zimaboard-0`, and
 `zimaboard-1` Ready. `zimaboard-2` was NotReady; its last kubelet
 heartbeat was `2026-08-26T16:56:41Z`. Istio was Degraded and Multus was
@@ -246,16 +245,6 @@ also join the group and remain pinned to `zimaboard-0`. The daily run is at
 05:22 Pacific, seven minutes after Bazarr's 04:45 start plus its 30-minute
 deadline. This preserves a short buffer without changing either job's deadline.
 
-The [Descheduler release check](../../scripts/ci/descheduler-release-check.py)
-reserves the largest request and largest limit of mutually exclusive jobs
-on each eligible node. It checks the actual Pod and Job as well as the next
-template, keeps a full slot reserved during a run and stops on overlapping
-members or an incomplete rule. Other CronJobs and mixed versions retain
-separate reservations. An enrollment does not enable Descheduler.
-Check the rendered and live Pod labels and required anti-affinity before
-counting capacity. Revert enrollment and its component reference together
-to return to separate reservations. Keep existing limits and backup data.
-
 Before applying the unit or replacing a node, run
 `kubectl get nodes -L homelab.stuhlmuller.dev/batch-memory -o wide` and
 `kubectl get nodes -o custom-columns=NODE:.metadata.name,MEMORY:.status.allocatable.memory`.
@@ -382,7 +371,6 @@ The [application egress policy overlay](../guides/runtime-isolation.md#applicati
 packages egress isolation and opt-in CoreDNS access for admitted namespaces.
 Each application declares the other destinations it needs.
 
-
 The durable recovery requirement is a dedicated third dataplane-capable worker
 with enough real memory and pod capacity for that retained fleet plus startup
 and rolling-update headroom. No hardware choice or sizing is declared yet.
@@ -420,20 +408,6 @@ secondary Multus network would require the privileged gateway agent that is
 deliberately absent from the control-plane node. Each fallback embeds its
 generated `octelium.com/svc-uid`; refresh that value if Octelium recreates the
 corresponding Service.
-
-Do not remove the file merely because one dataplane node reports Ready;
-`zimaboard-2` alone does not have enough capacity. First validate the replacement
-node against measured use plus startup and rolling-update headroom. Keep the
-full native fleet on it for 24 hours with a stable Ready condition and restart
-counts. The package-managed `octelium-ingress-dataplane`,
-`octelium-octovigil`, all six original control and CI Service Deployments, and
-all 18 additional public WEB Service Deployments must each have a Ready replica. Before
-pruning, probe the native Pod IPs directly—not the selector-balanced
-Services—for every recovered path, then run `scripts/octelium-e2e-check.sh`.
-Remove the file from the Enterprise Kustomization only after both checks pass;
-the `octelium-enterprise` Application then prunes the 26 uniquely named
-temporary Deployments. Reverify native-only endpoints and the public paths
-afterward.
 
 Keep Multus `connectionLimit` at `4`; lowering it to `1` or `2` is not a safe
 capacity fix. The [upstream option](https://github.com/k8snetworkplumbingwg/multus-cni/pull/1510)
@@ -587,26 +561,6 @@ Talos manifest generation, the DaemonSet and each node's IPv4 and IPv6
 nftables tables have independent lifetimes. Verify all three layers before
 declaring Cilium the sole Service translator.
 
-With both legacy DaemonSets retired, the
-[manual audit overlay](../../clusters/homelab/platform/cilium/values-policy-audit.yaml)
-evaluates existing L3/L4 policies while preserving forwarding. Keep the
-replacement overlay, Multus delegation and host-only socket load balancing.
-The [audit procedure](../runbooks/cilium.md#stage-policy-audit)
-separates observed verdicts from enforcement evidence.
-The [single-node procedure](../runbooks/cilium.md#qualify-enforcement-on-one-node)
-uses the [local inspection mode](../../scripts/cilium-route-preflight.py)
-after the move to Harbor. Compare the reviewed main revision, list only
-the nodes already enforcing, and check restored endpoint options and both
-policy directions. Keep the original protected transition receipts separate.
-Retire temporary probe grants with the probes. A successful inspection
-still needs fresh allowed and denied traffic evidence.
-After all four nodes qualify, the
-[shared enforcement handoff](../runbooks/cilium.md#make-enforcement-persistent)
-disables audit in the Harbor chart overlay. Manual sync and `OnDelete`
-preserve restarts as explicit operator actions. Verify shared enforcement
-before removing each temporary node override and restarting only that agent.
-Treat regenerated endpoints and fresh traffic as acceptance evidence.
-
 The [staged workload default-deny policy](../../clusters/homelab/platform/cilium/workload-policy/workload-default-deny.yaml)
 extends both directions to namespaced Pod identities, including future Job
 Pods. It does not select reserved host or health identities. Use the
@@ -646,13 +600,6 @@ both volume restores and the manual coexistence overlay. A single Connector
 can serve the hosted runners while an operator uses authenticated LAN access.
 Protect the approved route, API proxy, private DNS and ingress before moving
 their hosting node. Verify them again from a tailnet client after each move.
-
-Prefer workers `zimaboard-0`, `zimaboard-1`, `zimaboard-2`, then `acer`
-when capacity and continuity checks pass. The
-[protected evacuation command](../../scripts/cilium-evacuate-worker.py)
-targets `zimaboard-2`, checks its Connector survives on another node,
-requires automatic sync and rejects existing CiliumNodeConfigs. Review
-the operator path before draining a different worker.
 
 The same helper's local `--check` mode inspects `zimaboard-0` after the manual
 four-node coexistence sync. It checks exact-main overlay ownership, AgentBox

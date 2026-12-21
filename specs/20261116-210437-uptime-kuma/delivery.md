@@ -24,16 +24,6 @@ running. Harbor compatibility job133848402206 in run44026624069 fails private
 runtime audit validation:remediation; this is existing Harbor image audit,
 not Kuma image execution, and is not repaired by weakening its gate.
 
-Second static failure: reviewed credential workflow SHA in
-scripts/ci/offline-static-checks.sh also required refresh (separate canonical
-serialization from Rego hash). Signed commit c99d073207ee138d50bd8e7845ef13a85299764b
-updates only that exact hash, computed by the guard's yq|jq-cS|sha256sum.
-CI for that head is pending; no checks or publication claimed complete.
-Harbor-specific source/log diagnosis transferred to coordinator; this worker
-retains sole PR aggregate/check ownership. Harbor remediation classification
-means scanner findings have fixed/available remediation under scan checker
-lines186–190. Normal protected merge remains blocked until applicable gates.
-
 Network-policy job133852756165/run44027956057 diagnosis: dependency download
 from cache.nixos.org resumed then HTTP416, so botocore/Checkov closure could
 not be realized; policy did not run. Job-specific rerun API returned403
@@ -52,18 +42,6 @@ no admin bypass.
 
 Dispatched fixed uptime-kuma publication at exactmain b6063d41c993ec575c667134fa97818d5a5591b9.
 Publication pending, T005 unchecked. Bundle SHA256 a8e7996bcadcb0bf5d7743aa5dbc4f7bb1e322ab40081b2e6835e1f81b9fe0d1.
-
-```json
-{
-  "scripts/config/harbor-images.json": "e074a04f9fba66f590115b5ca076348663d2b50ddd0db467cdddf4e5807657d2",
-  ".github/workflows/harbor-mirror.yml": "8d5fa8b42789e9fcc3541fa535dd68578e52072f66f54c1f93a5fca22b2f65b4",
-  "scripts/ci/harbor-publish.sh": "fb1a1c95e1ba5f5d2ec38784af7ae5b02d3542360aff2f491a7c55855dc511c0",
-  "scripts/ci/install-kubeconfig.sh": "ac63ebfe1cb972271215b1f24a51770ab28ffded8075d1319e6c88e0f276b1db",
-  "flake.nix": "1906dc1e72b3aa2a7bed2880b060ba3074adc1e03fed6f1c672434ae22bc2cb8",
-  "flake.lock": "04883336b243447d1042c8292999c7b834ffa7d6309c802f1ed34ad81cb2d8cb",
-  "scripts/config/harbor-uptime-kuma-images.json": "a14e86feae374ea0778478bdb17a7fa6ca79049883959d3b5cc706624c068939"
-}
-```
 
 Publication run: <https://github.com/Stuhlmuller/homelab/actions/runs/44030881358>
 Title and head bind uptime-kuma scope to exactb6063d41 main; currently in progress.
@@ -87,7 +65,6 @@ Local static session64879 failed fetching an OpenWiki npm dependency with
 HTTP503; bounded retry94546 is pending. Live read-only preflight identified
 Traefik Synced with successful operation and ready/current generation4
 Deployment. No unrelated ingress mutation or deployment occurred.
-
 
 ## Protected delivery and deployment readiness
 

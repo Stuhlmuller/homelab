@@ -89,10 +89,6 @@ execution-deadline error. Follow up by inspecting the file-backed embedding
 credential/provider contract before changing indexing settings; preserve the
 existing index. Source: OpenClaw app logs, September 20-21, 2026 UTC.
 
-Validation: assistant installer/scheduler preservation and idempotence checks,
-Kustomize rendering, and the full `nix develop --command bash scripts/ci/static-checks.sh`
-gate passed locally. Live rollout and account acceptance remain pending.
-
 September 11 integration retains the newer heartbeat rule: check each optional
 status, task, and daily-note path before reading; preserve real read failures.
 The rollout digest includes that rule and the current runtime-storage bundle.

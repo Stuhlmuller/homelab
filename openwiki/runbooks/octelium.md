@@ -67,18 +67,6 @@ dataplane until it can pass the same memory check. The Descheduler Application
 keeps its CronJob suspended during this stage. After Octelium retirement,
 Descheduler activation checks live capacity independently of gateway labels.
 
-The retained Cloudflare Tunnel provides old browser and native carrier routes
-until mesh acceptance. Its DNS-restoration workflow and old DNS writer are
-removed in phase 2a. Follow the
-[staged cutover](traefik-cutover.md) for guarded
-tailnet resolver handoff, later public-record retirement, Mac migration,
-callback delivery, and later CI transport.
-The resolver approves 29 current names; the later public retirement selects
-only the 26 non-apex names from the fixed original migration set.
-Require canonical TLS, native gRPC/gRPC-Web, authenticated console access, and
-actual Cordium execution/reconnection before removing the old tunnel or catalog.
-The legacy `octelium-tunnel-check.py` is not a mesh acceptance gate.
-
 During the CoreDNS rewrite, Traefik's private listener explicitly admits the
 retained `cluster.local/ns/octelium-client/sa/octelium-client` principal only on
 8443. Confirm its authenticated API requests after reconciliation. The allowance
@@ -147,29 +135,9 @@ job_uid=$(kubectl -n default get job octelium-genesis -o jsonpath='{.metadata.ui
 account_uid=$(kubectl -n default get serviceaccount octelium-genesis -o jsonpath='{.metadata.uid}')
 ```
 
-From clean, reviewed current `main`, run a dry run with those identities.
-The helper reports the number of matched artifacts and checks that the Job
-has completed, that no other Jobs or Pods use the ServiceAccount, and that
-the ServiceAccount lists no Secrets. [Genesis recovery helper](../../scripts/cordium-genesis-recovery.py)
-
-```sh
-revision=$(git rev-parse HEAD)
-python3 -I scripts/cordium-genesis-recovery.py retire-octelium-default \
-  "$revision" "$cluster_uid" "$job_uid" "$account_uid"
-```
-
 Expect two matches on the first pass. After confirming the identities and
 the native teardown, add `--execute`. The helper deletes the Job and its
 owned Pods in foreground before deleting the ServiceAccount.
-
-```sh
-python3 -I scripts/cordium-genesis-recovery.py retire-octelium-default \
-  "$revision" "$cluster_uid" "$job_uid" "$account_uid" --execute
-kubectl -n default get job/octelium-genesis serviceaccount/octelium-genesis \
-  --ignore-not-found -o name
-kubectl -n default get pods -o json | \
-  jq -e 'all(.items[]; .spec.serviceAccountName != "octelium-genesis")'
-```
 
 Expect no Job or ServiceAccount names and `true` from the Pod check.
 
@@ -198,13 +166,6 @@ the existing recovery helper from clean, reviewed current `main`. The dry run
 accepts only the six reviewed Retain volumes in the Released phase and checks
 for other claims or PV records referencing them.
 
-```sh
-revision=$(git rev-parse HEAD)
-cluster_uid=$(kubectl get namespace kube-system -o jsonpath='{.metadata.uid}')
-python3 -I scripts/cordium-genesis-recovery.py retire-octelium-pvs \
-  "$revision" "$cluster_uid" "$receipt"
-```
-
 Expect six matches on the first pass. With the same receipt, add `--execute`
 to remove just the PV records. The helper rechecks each object and submits its
 UID and resource version as delete preconditions. Repeat the dry run and
@@ -213,15 +174,6 @@ The NFS payloads stay on the export, and the Cordium storage is outside this
 cleanup scope. [Kubernetes Retain reclaim policy](https://kubernetes.io/docs/concepts/storage/persistent-volumes/#retain)
 
 ## OpenClaw Enterprise access staging
-
-The [former Octelium catalog](../examples/octelium/homelab-services.yaml)
-declared Namespace `oce`, an authenticated `console.oce` Service and a
-post-authentication 303 redirect in `openclaw.default`. Its retained
-[`openclaw-enterprise-access.py`](../../scripts/openclaw-enterprise-access.py)
-reconciler documents the old exact-main, scoped apply and readback checks.
-The Octelium transport is retired. Follow the
-[current Enterprise rollout gates](../guides/openclaw-enterprise-rollout.md#fixed-stages-and-stop-gates)
-for the replacement private console and redirect.
 
 The Tailscale-only Traefik listener routes exact
 `agent-<32-hex>.agents.oce.stinkyboi.com` hosts to the staged OCE API. The
@@ -246,25 +198,6 @@ Desktop and the carrier unchanged. A Mac with the former system carrier still
 needs the native checks and the guarded privileged helper before migration can
 change Desktop. The setup and home-LAN checks below record the former carrier.
 
-The former rollback used `scripts/octelium-macos-api-carrier.py install` to
-restore the loopback API carrier. macOS required administrator permission for
-its port 443 listener. The installer checked TLS, native gRPC, and browser
-gRPC-Web before adding one marked canonical API hostname entry to `/etc/hosts`;
-public DNS stayed unchanged. It rejected conflicting local hostname entries or
-listeners, preserved unrelated hosts entries, and provided an uninstall path.
-The macOS curl status-line trailing-space regression is covered by the offline
-check in `scripts/ci/octelium-macos-api-carrier-test.py`.
-
-On 2026-10-01 both protocol probes, privileged installation, authenticated
-native status, private Multica HTTP 200, and desktop runtime refresh passed on
-the home LAN. `scripts/multica-desktop-connect.py` owns the user LaunchAgent and
-backed-up desktop HTTP/WebSocket endpoint configuration. At that time it installed
-login startup and client restart behavior; the current helper migrates that owned
-state. Off-LAN and new chat-send acceptance remain separate
-checks. This carrier grants no Octelium permissions and does not
-bypass session expiry. See [the macOS setup procedure](../guides/octelium.md).
-
-
 ### Gateway retirement finding
 
 The 2026-10-01 authenticated Gateway inventory still included `zimaboard-2`
@@ -274,7 +207,6 @@ removal does not trigger that cleanup. The home-LAN connection succeeded with
 this inventory; its effect on reconnect latency is unproven. Add a validated,
 repository-owned retirement path before removing the stale Gateway; do not
 delete the Kubernetes Node merely to force cleanup.
-
 
 The follow-up failure on 2026-10-01 was a running native client with no local
 listener, while the API carrier and authenticated session remained healthy.

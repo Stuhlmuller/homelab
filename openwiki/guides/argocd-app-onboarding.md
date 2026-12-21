@@ -285,16 +285,6 @@ kubectl -n argocd get application langfuse
 kubectl -n langfuse get externalsecret,pvc,deploy,statefulset
 ```
 
-Verify native login through the
-[private Traefik route](networking-tailnet-ingress.md#route-inventory),
-`https://langfuse.stinkyboi.com`. The existing LiteLLM gateway
-[projects the Langfuse credential pair](../../clusters/homelab/apps/litellm/externalsecret.yaml)
-and [sends traces through the in-cluster endpoint](../../projects/litellm-gateway/gateway.py).
-Check current gateway readiness and verify that an approved request produces
-its expected trace. Keep credential material and trace contents private.
-Application registration order and a successful UI login cover different
-parts of the check.
-
 ## Registration Provider
 
 Terragrunt registers Applications through the repository-local
@@ -416,13 +406,6 @@ kubectl -n argocd get application compass -o json |
 Use the rendered Application name in place of `compass` for another app.
 Before submitting a registration change, run the repository gates.
 
-```sh
-terragrunt hcl fmt --check
-terragrunt hcl validate
-nix develop --command bash scripts/ci/static-checks.sh
-nix develop --command bash scripts/ci/conftest-policies.sh
-```
-
 OpenTofu initialization generates local `.terraform.lock.hcl` files, which are
 ignored; do not copy or commit them. Exact provider versions live in
 module/template HCL; CI regenerates locks and checksums during init. The protected
@@ -503,13 +486,3 @@ coverage, stable native reconciliation, retained storage and fenced restore
 verification. Source declarations and local tests are not deployment evidence:
 exact-revision private login, three observations per active monitor, failure/
 recovery, repeated reconciliation and actual backup/restore remain live acceptance.
-
-When retiring an app, retain its Kuma catalog entry and stable monitor records.
-Set lifecycle `retired`, record the reason, and retain owning source with
-`<!-- uptime-kuma-retired: app-id -->` matching the app ID. Exclusively retired
-monitors become `enabled: false`; keep reciprocal ownership links so native
-reconciliation pauses them without deleting history. Shared monitors with active
-owners remain enabled, and every active app must retain meaningful enabled
-coverage. The catalog validator checks this transition, including historical IDs
-whose original stack has been removed. See the runbook's retirement procedure
-and run `python3 scripts/ci/uptime-kuma-check.py` before normal GitOps delivery.

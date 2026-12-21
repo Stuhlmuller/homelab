@@ -51,12 +51,6 @@ selectors and arbitrary repository discovery are invalid.
 | `consumer_access`, `verified_at` | Access classification used for complete downloads and verification time. |
 | `verification_run`, `policy_revision` | Trusted main-owned workflow/run and enrollment revision that produced evidence. |
 
-A receipt is keyed by image ID and source digest. Store successful pre-promotion
-evidence as a workflow artifact associated with the trusted run, then include
-the consumed receipt in `scripts/config/image-automation-state.json` in the
-candidate commit. The promoter validates producer identity and repeats current
-Harbor availability checks; it never trusts proposal-supplied receipt text.
-
 Unchanged digest and policy produce no extra commit. Repeated verification may
 emit workflow logs but does not churn committed timestamps. A policy change
 requires revalidation. Keep receipts and pullable tags for current and previous
@@ -103,8 +97,6 @@ validation failures still block every operation;
 the journal and alert remain the fallback when even a pause commit cannot pass.
 
 ## 4. Recovery controls and known-good state
-
-`scripts/config/image-automation-state.json` also owns:
 
 - Per-application `paused`, pause origin (`operator` or a failed deployment ID),
   reason, failed digest set and evidence/run link.

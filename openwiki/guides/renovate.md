@@ -53,11 +53,6 @@ same image remains eligible in another workload.
 For manager/config changes, install the runner version declared in the CronJob
 into an isolated temporary npm prefix with `--ignore-scripts`, then run:
 
-```sh
-nix develop --command node --test scripts/ci/renovate-repository-test.js
-nix develop --command node scripts/ci/renovate-repository-roundtrip-test.mjs /ABSOLUTE/TEMP/node_modules/renovate
-```
-
 The native round-trip fixture reproduces rejected digest insertion, updates
 and re-extracts every authored OCI chart version, and verifies Nix lock
 readback and its enabled native maintenance owner. It models the external Nix
@@ -139,12 +134,6 @@ The same primary identity can reach
 [Sigstore trust metadata](https://github.com/sigstore/root-signing)
 at `tuf-repo-cdn.sigstore.dev` on TCP 443. The grants do not restrict
 individual files. Other runners do not match the selector.
-
-Renovate groups the tools in `.github/actions/setup-ci/mise.toml` so mise
-can refresh the shared lock in one invocation. Verify the proposed change
-includes the matching lock update and no signature or checksum errors.
-If verification fails, keep the lock intact and investigate the affected
-release. Do not disable trust checks.
 
 After a change, verify a scheduled release attachment lookup completes.
 Check the GitHub API, all three Harbor registry ports and an expected Cilium
@@ -277,28 +266,12 @@ max by (pod) (
 ) / 1048576
 ```
 
-Repeat the [live placement check](../../scripts/ci/descheduler-release-check.py)
-before, during and after execution. Keep the full exclusive reservation. A smaller limit constrains future growth. Measure
-available memory independently. If the runner hits the limit or cannot finish
-its normal work, keep further placements on hold and revert the resource
-change and its test through a reviewed PR. Verify the next scheduled run
-with the prior settings and the same retained cache.
-
 ## Validate a source change
 
 From the repository root, run the [declared static checks](validation-runbook.md)
 and render the affected workload. For cache placement changes, render both
 the workload and platform storage. Check the generated Application and review
 the affected Terragrunt plan when registration or infrastructure changes.
-
-```sh
-(
-  umask 022
-  nix develop --command node --test scripts/ci/renovate-config-test.js
-)
-nix develop --command kubectl kustomize clusters/homelab/apps/renovate
-nix develop --command kubectl kustomize clusters/homelab/platform/storage
-```
 
 For changes to discovery or cache behavior, use the
 [repository's pinned Renovate fixtures](../operations/validation-gates.md)
@@ -329,17 +302,6 @@ may run the primary Job. This is independent of the smaller backup batch
 class. Start with `acer`. The three workers lacked either request or physical
 headroom for the full 3,328 MiB slot and one incoming portable Pod in the
 December 20 placement check. The cache can move without copying data.
-
-To qualify another node, drain the scheduled writer, repeat the storage
-checks below and evaluate the live Descheduler capacity check with the
-candidate label and rendered CronJob included. Run
-`python3 -I scripts/ci/descheduler-release-check.py --renovate-placement NODE`.
-This read-only check preserves existing candidates and uses the live inventory.
-Require the full reservation
-and all existing exclusions. Add the label to one qualified node at a time
-using its current resource version. Repeat the check against live state.
-Remove the label on failure or when withdrawing capacity. Labels affect
-future placement only. Never start another writer to test a live claim.
 
 Before cutover verify the exact PVC and PV identities, retained path, empty
 target, available space and export allowlist. The NAS maps clients to guest
@@ -389,11 +351,3 @@ Repair or revert through the same declaration and verify the first scheduled
 Job's App identity, proposal or deferral, and absence of overlap. If there is
 no proven write-enabled revision, return to full dry-run or stay suspended and
 record the gap in write coverage.
-
-The conditional legacy fallback first needs a fresh GitHub-hosted runner
-probe of DNS, TLS, and the Harbor datasource route. After the cluster writer
-is suspended and drained, use the guarded companion
-`scripts/restore-renovate-actions-key.py` on reviewed current `main` to restore
-the repository Actions secret from its fixed SSM path. Verify the receipt
-before restoring the workflow through a separate PR. Retire the key again
-before cluster writes resume.

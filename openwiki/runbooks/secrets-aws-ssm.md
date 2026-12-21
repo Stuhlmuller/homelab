@@ -44,15 +44,6 @@ verified:
 
 ## Bulldozer GitHub App
 
-The [Bulldozer contract](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/bulldozer/README.md)
-declares the `/homelab/bulldozer/github-app/` SSM SecureStrings for
-`integration-id`, `webhook-secret`, and `private-key`. Terragrunt generates the webhook secret;
-the local `bulldozer-credential.py` writer writes the App ID and private
-key from private operator input after the placeholders exist.
-`bulldozer-config` projects them into files with `refreshPolicy: OnChange`.
-Keep the Deployment at zero replicas until credentials, Funnel routing, and
-the GitHub App webhook are ready; then activate it through reviewed GitOps.
-
 Canonical runbook: [`openwiki/guides/secrets-aws-ssm.md`](../guides/secrets-aws-ssm.md)
 
 ## Image automation identities
@@ -90,15 +81,6 @@ writer activation remain separate gates.
 
 ## OpenClaw Enterprise model key
 
-The fresh Enterprise agent uses only
-`/homelab/openclaw-enterprise/model-api-key`. The protected
-[writer workflow](../../scripts/litellm-provider-credential.py)
-validates an owner-supplied OpenRouter key and binds the write to exact current
-`main`; it does not copy the old OpenClaw or LiteLLM values. No key has been
-supplied. The placeholder blocks activation and provider acceptance until a
-real key is transferred, projected, and tested. See the
-[canonical secret contract](../guides/secrets-aws-ssm.md#openclaw-enterprise-credential-contract).
-
 The dormant [foundation](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/openclaw-enterprise-foundation/README.md)
 declares eight retained `OnChange` ExternalSecret targets across
 `openclaw-system` and `openclaw-agents`. `occ-database` templates separate
@@ -109,16 +91,6 @@ and backup passwords remain in separate Secrets. Rotation needs a committed
 are declared under an auto-sync-disabled Application but have not been synced;
 source alone proves no SSM value, projected
 Secret, issued certificate, or running database.
-
-The reviewed [`installation.yaml`](../../clusters/homelab/apps/openclaw-enterprise/installation.yaml)
-contains non-secret startup configuration. It is separate from those eight SSM
-credentials. The protected startup workflow copies its exact bytes into a
-versioned immutable Kubernetes Secret because the stock chart mounts that
-Secret at startup. Initial creation precedes the installation ID; T041 must
-bind and attest that metadata after bootstrap before reconciliation can run.
-The [binder source](../../scripts/openclaw-enterprise-bind-installation.py)
-reads a private bootstrap-key file, verifies `GET /installation` and both Ready
-Pods, and patches only the Secret annotation with a guarded readback. The standalone binding workflow has been retired.
 
 ## Protected Talos access
 

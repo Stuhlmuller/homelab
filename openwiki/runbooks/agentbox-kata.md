@@ -28,14 +28,6 @@ selects only `agentbox.dev/kata-pilot=qualified` workers and uses the official
 has automated synchronization, pruning and self-healing disabled. No worker is
 selected, upgraded or labeled by this source.
 
-The [selection](../../scripts/config/agentbox-kata.json) is intentionally null.
-The maintained [read-only checker](../../scripts/agentbox-kata-check.py) rejects
-that state before API access. Once the owner reviews an actual worker, it can
-check installed Talos/extensions, virtualization prerequisites, and an existing
-box's placement, guest kernel and current PVC/subPath ownership. The
-[offline fixtures](../../scripts/ci/agentbox-kata-check-test.py) test parser and
-guard behavior; they do not establish runtime isolation.
-
 Activation requires a complete preserved Talos schematic and real installer
 digest, available worker capacity, private runtime-image publication, controlled
 Kata guest and PVC restart tests, actual network-denial probes and developer

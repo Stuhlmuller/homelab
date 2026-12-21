@@ -13,18 +13,6 @@ private receipt handling. Stop dependent actions when a gate fails.
 
 ## Source and fixture checks
 
-```sh
-kubectl kustomize clusters/homelab/apps/adguard >/tmp/adguard-rendered.yaml
-python3 -I scripts/ci/adguard-test.py
-python3 -I scripts/ci/adguard-runtime-test.py
-python3 -I scripts/ci/adguard-dns-cutover-test.py
-python3 -I scripts/ci/traefik-routes-test.py
-python3 -I scripts/ci/tailnet-dns-test.py
-python3 -I scripts/ci/terragrunt-apply-test.py
-python3 -I scripts/ci/openwiki-check.py
-git diff --check
-```
-
 Use repository Nix tooling and relevant validation-runbook commands for HCL,
 rendering, generated registration, image coverage, secret policy
 fixtures. Runtime fixture uses the pinned image, exact security context and
@@ -41,21 +29,9 @@ resolve Traefik's observed Progressing status before declaring this gate passed.
 Dispatch existing terragrunt-apply workflow at exact main with argocd_app=adguard
 once its new targeted path is tested and delivered.
 
-```sh
-kubectl --request-timeout=10s -n automation get deployment adguard
-kubectl --request-timeout=10s -n automation get externalsecret adguard-config
-kubectl --request-timeout=10s -n automation get pvc adguard-work
-kubectl --request-timeout=10s -n automation get service adguard-dns
-python3 scripts/verify-gitops.py --application adguard --expected-sha <deployed-sha> --deployment automation/adguard
-```
-
 Do not print Secret data. On the owner Mac, use reviewed current `main` and
 verify the Service-owned online proxy identity and observed address. Run direct
 acceptance with a private administrator file and a new private receipt:
-
-```sh
-python3 -I scripts/adguard-check.py --server <observed-adguard-tailnet-ip> --password-file <private-admin-file> --receipt <new-private-direct-receipt>
-```
 
 Direct acceptance checks the sole approved Traefik Service and reads its
 private names and address from the same Kubernetes inventory.
@@ -72,11 +48,6 @@ Merge through protected delivery. From the existing administrator environment,
 generate an encrypted saved plan using the tailscale-access runbook and validate
 it through the new cutover helper before execution. Do not grant workload CI
 administration rights. Inspect the actual plan for drift and unrelated changes.
-
-```sh
-python3 -I scripts/adguard-dns-cutover.py --mode cutover --plan <private-saved-plan> --receipt <private-cutover-receipt> --server <observed-ip> --password-file <private-admin-file>
-python3 -I scripts/adguard-dns-cutover.py --mode cutover --plan <private-saved-plan> --receipt <private-cutover-receipt> --server <observed-ip> --password-file <private-admin-file> --execute
-```
 
 Execution reruns the required direct acceptance, bounded to 300 seconds, then
 requires apply within 60 seconds of completion. It rechecks source/config/endpoint,
@@ -102,12 +73,6 @@ coverage is explicitly unverified, even if normal-client samples pass.
 Use the project's temporary parser shell for source-policy reads. The receipt
 must be a new file outside the repository in an existing private0700 directory:
 
-```sh
-nix develop --command nix shell --inputs-from . --no-update-lock-file --no-write-lock-file nixpkgs#hcl2json --command \
-  python3 -I scripts/adguard-check.py --mode client --server <observed-ip> \
-  --password-file <private-admin-file> --receipt <new-private-client-receipt>
-```
-
 This performs fresh direct/admin checks first, then normal OS resolver samples,
 and rereads client mode, full DNS policy and source/endpoint. Direct receipts
 cannot satisfy client acceptance. The same temporary shell supplies `hcl2json`
@@ -117,10 +82,6 @@ for both cutover and rollback examples above/below; it does not change the flake
 
 From verified current main, run the preflight against the encrypted
 administrator saved plan and with `hcl2json` available as above:
-
-```sh
-python3 -I scripts/adguard-dns-cutover.py --mode split-exit-node-preview --plan <private-saved-plan>
-```
 
 The preflight checks that live DNS and the saved plan differ from reviewed
 source only in the existing `stinkyboi.com` resolver's exit-node flag. It accepts
@@ -133,11 +94,6 @@ client checks on an authorized device with an existing exit node selected.
 A failed pre-cutover check leaves current DNS unchanged. For post-cutover DNS
 failure, use reviewed rollback source restoring the captured prior globals and
 override through the explicit rollback mode:
-
-```sh
-python3 -I scripts/adguard-dns-cutover.py --mode rollback --plan <private-rollback-plan> --receipt <original-private-cutover-receipt>
-python3 -I scripts/adguard-dns-cutover.py --mode rollback --plan <private-rollback-plan> --receipt <original-private-cutover-receipt> --execute
-```
 
 This mode validates current-main restoration source, captured prior policy,
 recorded activated policy, fresh live policy and exact DNS-only plan digest.

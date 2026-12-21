@@ -13,20 +13,6 @@ the PR.
 See the [CI/CD security model](ci-cd.md#security-model) for the protected
 Tailscale plan and apply identities, GitHub environments, and AWS OIDC roles.
 
-GitHub Actions obtains its tools from the
-[shared setup action](../../.github/actions/setup-ci/action.yml) and invokes the
-[offline suite](../../scripts/ci/offline-validation.sh) against an archive of
-the checked-out commit in a disposable Git repository. The commands below
-use the local Nix development shell.
-
-`scripts/ci/static-checks.sh` puts Terragrunt downloads and backend-free
-OpenTofu initialization metadata in a unique mode-0700 directory under `/tmp`,
-including Terragrunt launched by child checks. It removes that directory on
-success, failure, or handled termination. This cache location changes no
-desired-state inputs. The artifact scanner remains strict: pre-existing
-plan/state files inside the checkout still fail validation and require private
-inspection; the static gate does not delete or exempt them.
-
 ## Pre-Mutation Checks
 
 For local plans and live diffs, first follow [operator Kubernetes
@@ -37,11 +23,6 @@ file. Use the same kubeconfig for `kubectl` and keep `KUBECONFIG` unset in the
 shell running the Terragrunt plan.
 
 Open the development shell with `nix develop` from the repository root.
-
-```sh
-nix run .#validate
-nix develop --command bash scripts/ci/terragrunt-plan.sh
-```
 
 Expected result: affected allowed units are planned and policy-checked, their
 dependencies remain ordered, and unrelated units are skipped. Shared IaC changes
@@ -150,10 +131,6 @@ are Bound, the Pod is Ready with `/config` mounted from `active/`, and the
 latest config archive completed successfully. Use the [config recovery
 procedure](storage-nfs.md#radarr-and-sonarr-configuration-recovery) for the claim
 names and restore checks.
-
-The local `scripts/ci/media-postgres-recovery-test.py` suite shares its
-read-only overlay renders across the source checks and PostgreSQL 14 restore
-fixture.
 
 Check the active database and scheduled backup:
 
@@ -293,16 +270,6 @@ probes.
   `nix flake check --no-build --all-systems` passed before live rollout.
   Focused Prowlarr Terragrunt initialization and validation use the
   repository-local `IaC/terragrunt-catalog/modules/argocd-application-kubernetes` module.
-- Kiali desired state was added on 2026-05-26. `terragrunt hcl fmt --check`,
-  `terragrunt hcl validate`, `kubectl kustomize clusters/homelab/apps/kiali`,
-  `helm template kiali-operator kiali-operator --repo
-  https://kiali.org/helm-charts --version 2.26.0 --namespace istio-system -f
-  clusters/homelab/apps/kiali/values.yaml`, focused
-  `terragrunt --log-disable validate -no-color`, focused
-  `terragrunt --log-disable plan -no-color`, `git diff --check`, repository
-  secret scanning, and `nix develop --command bash scripts/ci/static-checks.sh`
-  passed before any live rollout. The focused Kiali plan showed `1 to add, 0
-  to change, 0 to destroy`.
 
 ## Failure Modes
 

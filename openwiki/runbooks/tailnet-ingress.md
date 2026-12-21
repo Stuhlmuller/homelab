@@ -187,15 +187,6 @@ cover the active route backends and CoreDNS. Ambient backends use TCP
 loads routes from a mounted ConfigMap and runs with a tokenless Pod, so its
 egress policy needs no Kubernetes API grant.
 
-Keep Cilium in audit mode while exercising the private routes, public callbacks,
-and an authenticated Harbor pull through both Traefik replicas. Observe the
-destination identity and port after Service translation and check ordinary
-egress for audit verdicts. The [route inventory](../../scripts/ci/traefik-routes-test.py)
-keeps dormant origins out of the grants. Before an approved restart, verify
-the dedicated service account and translated port, add the grant, and remove
-the origin from the held set. Revert this
-policy through GitOps if it blocks a required origin during enforcement.
-
 The [Traefik values](../../clusters/homelab/apps/traefik/values.yaml) prefer
 nodes labeled `homelab.stuhlmuller.dev/batch-memory=6gi-plus`, leaving the
 smallest worker available for Cilium. Two replicas use required hostname
@@ -387,20 +378,6 @@ through a reviewed PR before releasing the next application.
 
 ### Legacy app ingress bypass
 
-During the migration, an audit probe from `media/radarr` reached Grafana
-through the legacy Istio gateway. This was a separate in-cluster path from the
-private DNS route. The
-[retirement source audit](../../scripts/ci/legacy-ingress-retirement-check.py)
-tracks the reviewed legacy Istio-backed app routes and direct Bazarr against
-their private Traefik replacements. Its normal mode reports retained catalog,
-Cloudflared, VirtualService, and broad Gateway hosts. Run `--retired` after
-reviewed removal and verify live denial and retained app access separately.
-The [cutover runbook](traefik-cutover.md#legacy-application-bypass)
-defines the scope and acceptance. Mastodon uses split DNS and private Traefik
-to its existing Istio web/streaming gateway. Its public tunnel retains only
-the federation/media allowlist. Handle residual catalog retirement separately
-from those retained paths.
-
 ## Device authentication
 
 The operator enrolls proxies with their declared hostnames and tags. Verify the
@@ -478,21 +455,6 @@ in egress-only audit. Check for `audit-both` on each selected endpoint before
 moving to the next proxy. This rule adds no inbound peers. The
 [Cilium policy modes](https://docs.cilium.io/en/stable/security/policy/intro/)
 describe how each direction is selected.
-
-The policies include the [published coordination and logging ranges](https://tailscale.com/docs/reference/faq/firewall-ports)
-for IPv4. DNS uses TCP and UDP on port 53. Verify each changed listener
-under enforcement before moving to the next one.
-The [relay patch](../../clusters/homelab/apps/tailscale/relay-egress.patch.yaml)
-adds DERP over TCP 443 and STUN over UDP 3478 to the 11 managed proxy
-parents. The operator gets only DERP over TCP 443 to the same addresses.
-The operator's authenticated API proxy runs inside the operator Pod and needs
-that path when a tailnet peer cannot connect directly. STUN discovers NAT
-mappings for direct paths and is still excluded for the operator. Before
-rollout and when the provider map changes, compare the 93 IPv4 hosts against the
-[published relay map](https://controlplane.tailscale.com/derpmap/default).
-Review changes to ports and addresses. The digest in the
-[peer tests](../../scripts/ci/network-policy-peers-test.py) covers the
-sorted unique addresses, one per line.
 
 ```sh
 curl -fsS https://controlplane.tailscale.com/derpmap/default |
@@ -601,37 +563,6 @@ Current recovery restores the resolver and routes through reviewed desired
 state. Preserve active public routes, public apex and mail records, and DNS-01
 validation. The shared CoreDNS rewrite for Harbor remains.
 
-
-The private DNS readiness checker accepts AFFiNE HTTP 500, 502, or 503 and
-legacy OpenClaw HTTP 500 or 502 only when each reviewed declaration and live
-Deployment specifies zero replicas and no live replicas remain. OpenClaw also
-requires no EndpointSlice endpoints. The [routine route check](../guides/networking-tailnet-ingress.md#routine-route-verification)
-also distinguishes verified capacity pauses from backend failures. DNS
-retirement checks do not allow the capacity exception.
-These exceptions check routing, not runtime health. Deployed Traefik routes and
-TLS must match the reviewed checkout.
-The [readiness check](../../scripts/tailscale-private-dns-check.py) filters
-retired hosts from its fixed inventory. `--retire-private --check` tests the
-migration subset and bare `--check` tests the remaining inventory, including
-the Enterprise Agent wildcard. The Agent probe uses an exact
-`agent-<32 hex>.agents.oce.stinkyboi.com` host and rejects edge 404. Compare
-the live Service annotation separately for full private DNS verification.
-
-For the retained ingress preflight, `multica-desktop-connect.py --resume-only` reconnects only
-the verified saved tailnet profile and checks the ingress peer. It polls at most
-20 times with half-second pauses for the same macOS profile to become online,
-rejecting any owner or tailnet change. Each CLI call retains its separate
-45-second timeout; Desktop credentials and the local carrier remain unchanged.
-After tailnet DNS passes normal client checks, run
-[`scripts/multica-desktop-connect.py`](../../scripts/multica-desktop-connect.py)
-as the signed-in macOS user. It checks the canonical HTTPS endpoint and
-matches the saved user through `/api/me` before updating the Desktop profile.
-A system carrier plist or its managed hosts entry triggers the existing native
-TLS/gRPC and privileged carrier migration checks before Desktop changes.
-If those checks fail, the profile and carrier stay in place. On Macs without
-that carrier, the canonical Multica check suffices. The helper preserves
-credentials and owned-file rollback.
-
 Clients using a Tailscale exit node need the `stinkyboi.com` split resolver's
 `use_with_exit_node` setting in the
 [tailnet DNS configuration](../../IaC/terragrunt-catalog/modules/tailscale-access/main.tf).
@@ -679,15 +610,6 @@ acceptance remain separate; no existing CI route is switched here.
 
 ### Pending n8n signed Emergency callback
 
-Before Traefik containment on 2026-10-31, read-only GitHub delivery detail
-showed a fresh HTTP 200 for Emergency hook `636944763` without
-`X-Hub-Signature-256`. Its form-encoded hook has no signing secret. The active
-n8n workflow uses an unauthenticated
-generic Webhook node, so HTTP success did not establish a trusted event.
-[`n8n-github-webhooks.py`](../../scripts/n8n-github-webhooks.py) now rejects an
-unsigned delivery under `--require-delivery`. Header presence establishes that
-GitHub signed the request, while n8n must verify its HMAC before execution.
-
 The excluded one-time GitHub Trigger conversion overlay has been removed.
 The unsigned callback remains contained by Traefik's old-path exclusion.
 Before separately approved activation, refresh the workflow inventory, verify
@@ -710,30 +632,7 @@ separate gates.
 
 ### Public DNS retirement preflight (2026-10-18)
 
-Read-only pre-cutover inspection reported all 27 private names resolving through
-ordinary OS DNS and direct proxy DNS checks passing. It did not establish
-retirement readiness: the trusted Mac Tailscale.app CLI exited `-6`, the then
-current guard rejected AFFiNE HTTP 500 and OpenClaw HTTP 502 while both apps
-were deliberately at zero replicas, Fleet setup timed out, the latest n8n
-delivery check returned 404, and Policy Bot preview was unavailable. No public
-app records were deleted. The current [readiness guard](../../scripts/tailscale-private-dns-check.py)
-accepts those stopped-app responses only with reviewed and live zero replicas.
-Repeat the trusted CLI and normal-client checks, Fleet setup, n8n and Policy Bot
-callback checks, and every remaining [cutover contract](feature-validation/retire-public-app-dns-cutover.md)
-gate from reviewed `main` before any public deletion. This dated observation is
-not a cutover receipt.
-
 ### Public app DNS retirement (2026-10-25)
-
-The guarded [retirement helper](../../scripts/tailscale-private-dns.sh) ran from
-clean reviewed `main` `e10199f2` and read back all 26 approved non-apex owners
-without public A/AAAA/CNAME records. After the previous 60-second TTL,
-324/324 address queries for those owners and a concrete Cordium wildcard child
-were empty at both Cloudflare authorities and two public recursive resolvers.
-The public apex, callback/CI/carrier names, and unrelated records matched all
-51 saved pre-cutover DNS comparisons. Cloudflare delegation and DNS-01
-references remained intact; the ExternalSecret, ClusterIssuer, and two
-Certificates remained Ready.
 
 The resolver still answered all 29 approved names, and normal macOS DNS
 and the original 27 HTTPS migration routes passed. Fleet's enrolled iPhone
@@ -845,17 +744,6 @@ For a fresh enrollment or controlled recovery, follow these steps.
    recovery access and an independent DNS path for the window. Both
    Tailscale DNS Services share this one writer. Save the working image
    digest and current DNS policy in private rollback evidence.
-2. With sync held, confirm the shared Docker Hub proxy readers
-   are Ready in `argocd` and `automation`. Verify the Harbor digest with both
-   readers and prove a cold amd64 pull with the workload identity. Confirm the
-   channel points to the intended stable vendor release. Check release notes for configuration,
-   storage and API changes, then run the disposable replacement and
-   fresh-cache exercise for that digest. Use the [recovery helper](../../scripts/adguard-recovery.py)
-   with an already-pulled immutable Harbor candidate for local Docker, or
-   the [isolated Kubernetes rehearsal](#isolated-adguard-kubernetes-rehearsal).
-   Test the previous digest
-   too if the work-directory format changes. [AdGuard v1.0 compatibility](https://adguard.com/en/blog/adguard-home-v-1-0.html)
-   documents the v0.107.x configuration schema transition.
 3. After platform reconciliation, verify that admission rejects the bare
    channel and accepts the intended immutable image with server dry runs.
    Confirm the existing Pod still appears in the Application's image
@@ -881,17 +769,6 @@ When the writer is unavailable, use the [independent DNS rollback](feature-valid
 to restore the saved tailnet resolver policy.
 
 #### Isolated AdGuard Kubernetes rehearsal
-
-The [renderer](../../scripts/adguard-rehearsal.py) emits manifests locally.
-Use the existing `automation` namespace and its Docker Hub proxy pull
-reader. Kubelet uses that reference. The rehearsal receives no registry
-material, production configuration or ServiceAccount token.
-
-```sh
-python3 -I scripts/adguard-rehearsal.py --stage boundary --namespace automation > "$private_dir/boundary.json"
-python3 -I scripts/adguard-rehearsal.py --stage job --namespace automation \
-  --image "$verified_harbor_image" --version "$expected_stable_version" > "$private_dir/job.json"
-```
 
 Confirm the rehearsal names, labels and account are unused and no Service
 selects the fixture. Create the boundary from `boundary.json` with create-only

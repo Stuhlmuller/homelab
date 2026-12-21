@@ -15,8 +15,6 @@ No application database is added. These entities describe repository declaration
 | `target` | `traefik-private.status.loadBalancer.ingress[*].ip` | Use published, reachable Tailscale IPv4 only; do not infer from all peer addresses. |
 | `ttl` | Resolver plugin values | 30 seconds; live watch convergence is observed at initial registration and on the first later reviewed name change. |
 
-Initial membership equals the 27 `hostnames` in `scripts/config/tailscale-private-dns.json`. The four `retired_hostnames` never become approved names. This JSON file remains a migration snapshot, while the Service annotation is the live approval source.
-
 State: **declared** (reviewed annotation + matching route) → **published** (selected Service has ready status IP and resolver returns it) → **retired** (annotation/route removed and old answer expires). If the Service address disappears, publication becomes unavailable; no stale static address is substituted.
 
 ## Resolver endpoint

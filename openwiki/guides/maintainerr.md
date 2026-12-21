@@ -97,11 +97,6 @@ digest `sha256:124b53cfec9c17dae03a69243b0a2e7b6de740150112b5210b784ce8fa0a2852`
 verified against the official registry. Runtime references the published Harbor
 mirror. Publish it through the protected image workflow before merging consumers.
 
-```sh
-nix develop --command node --test scripts/ci/maintainerr-bootstrap-test.mjs
-nix develop --command kubectl kustomize clusters/homelab/apps/maintainerr
-```
-
 After protected delivery, verify Argo's exact revision, the Deployment,
 `maintainerr-reconcile` and initial-backup hooks, `/api/health/ready`, and private
 UI access. `/api/health/live` checks the process; `/api/health/ready` also checks

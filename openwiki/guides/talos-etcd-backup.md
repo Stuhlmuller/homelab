@@ -7,12 +7,6 @@ tags: [homelab, guides]
 
 # Talos Etcd Backup
 
-`scripts/talos-etcd-backup.py` saves a consistent etcd snapshot from the
-homelab control-plane node `10.1.0.199` to the operator's computer. Run it
-before control-plane maintenance and whenever a fresh recovery point is needed.
-It invokes only the authenticated Talos snapshot API; it does not change
-cluster desired state or restore a database.
-
 ## Destination And Retention
 
 Choose an existing, durable directory outside every Git checkout, owned by
@@ -57,14 +51,6 @@ the command never selects a client through `PATH`.
 The output metadata format was checked against Talos `v1.11.3`; a changed
 format fails verification instead of publishing a backup without metadata.
 
-```sh
-mkdir -m 700 /path/to/private-etcd-backups
-python3 scripts/talos-etcd-backup.py backup \
-  --destination /path/to/private-etcd-backups \
-  --talosconfig /path/to/current-private-talosconfig \
-  --talosctl /opt/homebrew/bin/talosctl
-```
-
 The destination must already exist; `mkdir` is a one-time local setup step.
 The script stages a uniquely named private directory, gives the snapshot
 request five minutes, and requires Talos to report database hash, revision,
@@ -90,11 +76,6 @@ and investigate checksum or metadata failures.
 
 Run the offline check after transferring a backup to another private volume:
 
-```sh
-python3 scripts/talos-etcd-backup.py verify \
-  --directory /path/to/private-etcd-backups/etcd-<UTC-time>-<unique-suffix>
-```
-
 The command rechecks the embedded checksum and full-file digest against the
 manifest without contacting Talos. It detects incomplete or altered snapshot
 bytes; it is not a restore drill or proof that application records are sound.
@@ -110,10 +91,6 @@ This validates the backup command and copied bytes; it does not prove restore
 readiness or an offsite copy.
 
 The fixture check performs no live calls and uses only synthetic bytes:
-
-```sh
-python3 scripts/ci/talos-etcd-backup-check.py
-```
 
 It exercises repeated backups, private permissions, corruption and truncation,
 changed copies, absent metadata, client failures, timeouts, directory sync

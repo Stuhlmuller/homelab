@@ -89,11 +89,6 @@ separate collector.
 
 ## Validate and roll back
 
-Run `nix develop --command python3 -I scripts/ci/talos-filesystem-check.py`
-for relabel and Prometheus rule regressions. Add `--chart /path/to/kube-prometheus-stack-85.2.0.tgz`
-to verify package SHA-256 and compare the rendered kubelet ServiceMonitor
-against the pinned defaults.
-
 After protected deployment, check both Prometheus and Grafana Applications
 are Synced and Healthy. Require four mapped series per node in this query,
 then confirm the three dashboard panels render their recording rules:

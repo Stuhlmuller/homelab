@@ -34,7 +34,6 @@ allowlist of safe fields before display; never print download URLs or raw logs.
 
 ## Desired Settings
 
-[`arr-playback-policy.json`](../../scripts/config/arr-playback-policy.json) owns
 the shared Sonarr/Radarr selection policy:
 
 - Require an explicit `x264`, `H.264`, or `AVC` release label.
@@ -67,20 +66,8 @@ delete, replace, search for, or download media, or alter queued downloads.
 Foreign nonzero custom-format scores fail validation rather than weaken
 eligibility. Keep the snapshot private and outside this public repository.
 
-```sh
-python3 -I scripts/ci/arr-playback-policy-test.py
-python3 -I scripts/arr-playback-policy.py
-```
-
 Review the preview, merge the protected PR, and use a clean checkout of the
 exact current `main`:
-
-```sh
-python3 -I scripts/arr-playback-policy.py --execute \
-  --expected-sha "$(git rev-parse HEAD)" \
-  --snapshot /private/tmp/arr-playback-before.json
-python3 -I scripts/arr-playback-policy.py
-```
 
 Execution requires a new snapshot file, records the previous settings before
 the first write, and reads back both applications. A second preview must show

@@ -117,7 +117,6 @@ identity before enabling any repair. Verify unrelated HTTPS, direct
 controller TCP 8083, unrelated mesh identities and direct registry access
 are denied. A verification failure keeps the affected workload paused.
 
-
 ## Offline backup and restore support
 
 The shared [application backup tooling](application-recovery.md) accepts a
@@ -180,11 +179,6 @@ current app with the component and the separate chart with a synthetic digest.
 Check for only the intended policy additions
 and an unchanged production database Pod template. Run both checks.
 
-```sh
-nix develop --command python3 -I scripts/ci/kagent-postgres-backup-test.py
-nix develop --command bash scripts/ci/conftest-policies.sh
-```
-
 A later protected activation must first install the component **still
 suspended**, verify its storage and mTLS controls, and test the exact CronJob
 Pod template with a bounded operator-created Job. Require full capture,
@@ -192,16 +186,6 @@ checksum verification, existing S3 exact-version retrieval and isolated
 PostgreSQL 18 restore before separately enabling its schedule. Confirm ordinary
 controller database access still works and an unrelated identity remains denied.
 The pre-cutover writer fence and final capture remain separate.
-
-Offsite publication remains the approved operator SSO-only procedure below.
-There is no reviewed in-cluster role for `applications/kagent/*`; this profile
-must not reuse an unrelated workload identity or introduce static AWS keys.
-A capture on QNAP shares the target's failure domain. Before production cutover,
-establish the required offsite publication cadence, stale/missing-capture and
-restore-verification alerts, independent recovery and post-write rollback.
-Existing Job-failure alerts cover failed Jobs, not a missing schedule or stale
-S3 recovery point. `application-backup.py check --metrics` needs an actual scrape
-path; nodeExporter is disabled, so a textfile alone is not monitoring.
 
 Rollback before activation needs only removal of the unused component. After
 activation, suspend the CronJob through GitOps; preserve the database Pod,
@@ -231,49 +215,11 @@ names. Use an existing private mode-0700 directory outside Git, resolve its
 physical path first (including macOS `/tmp` aliases), and reject symlinked
 sources. Do not print captures or private command errors to shared logs.
 
-```sh
-set -eu
-umask 077
-private_root="$(cd /absolute/private/kagent-recovery && pwd -P)"
-pod=EXISTING-VERIFIED-POSTGRES-POD
-stamp="$(date -u +%Y%m%dT%H%M%SZ)"
-pending="$private_root/.partial-$stamp"
-source="$private_root/$stamp"
-test ! -e "$source"
-mkdir "$pending"
-kubectl -n kagent exec "$pod" -c postgres -- \
-  pg_dumpall -h /var/run/postgresql -U kagent -w \
-  --no-role-passwords --globals-only \
-  >"$pending/globals.sql" 2>"$private_root/globals-$stamp.log"
-kubectl -n kagent exec "$pod" -c postgres -- \
-  pg_dump -h /var/run/postgresql -U kagent -w --format=custom \
-  --lock-wait-timeout=5s --dbname=kagent \
-  >"$pending/kagent.dump" 2>"$private_root/dump-$stamp.log"
-test ! -s "$private_root/globals-$stamp.log"
-test ! -s "$private_root/dump-$stamp.log"
-test -s "$pending/globals.sql"
-test -s "$pending/kagent.dump"
-(cd "$pending" && shasum -a 256 globals.sql kagent.dump >SHA256SUMS)
-mv "$pending" "$source"
-mkdir -m 0700 "$private_root/publication-$stamp" "$private_root/retrieval-$stamp"
-python3 -I scripts/application-backup.py prepare --app kagent \
-  --source "$source" --workspace "$private_root/publication-$stamp"
-```
-
 Stop on any capture error; retain the partial directory privately. Do not use
 `-t` or `-it`, which can corrupt a binary dump. The online `pg_dump` is a
 transaction-consistent database snapshot, but subsequent production writes
 are outside that recovery point. Do not treat it as the final fenced handoff.
 Use the content ID returned by `prepare` for both commands below:
-
-```sh
-python3 -I scripts/application-backup.py publish --app kagent --create-only \
-  --workspace "$private_root/publication-$stamp" --id CAPTURE-CONTENT-ID \
-  --aws-cli /absolute/path/aws --profile APPROVED-PUBLISHER-PROFILE
-python3 -I scripts/application-backup.py retrieve --app kagent \
-  --workspace "$private_root/retrieval-$stamp" --id CAPTURE-CONTENT-ID \
-  --aws-cli /absolute/path/aws --profile APPROVED-READER-PROFILE
-```
 
 `--create-only` uses conditional creation for payloads and the completion marker.
 After a lost response, retry the same prepared ID and private workspace. A
@@ -432,12 +378,6 @@ Before enabling the publisher, apply the reviewed shared SSM parameters using
 the [private saved-plan procedure](ci-cd.md). From a clean checkout at the
 reviewed `main` revision, run the operator helper with an existing SSO profile:
 
-```sh
-revision="$(git rev-parse HEAD)"
-python3 -I scripts/github-app-bootstrap.py --app kagent-pr-resolver \
-  --profile default --expected-sha "$revision" create
-```
-
 Open the loopback registration page. Install the private App on **only
 Stuhlmuller/homelab**. It needs Contents write and Pull requests read.
 Repeat the command with `verify` in place of `create`. The helper writes
@@ -478,12 +418,6 @@ A downstream failure returns a retryable HTTP status to Alertmanager.
 Kagent stores results under the `argocd-health-triage` session identity. Kagent cannot triage its own outage
 while it is unavailable. Roll back the staged adapter and synthetic route
 through a reviewed Git revert.
-
-Verify the Kagent release with `scripts/verify-gitops.py`, supplying
-`--oci-digest OCI_URL=SHA256` for each pinned Kagent chart. Resolve and
-check the OCI manifest digest independently for both chart references.
-The verifier checks the comparison and successful sync operation against
-the expected digests.
 
 The first stage enables only `KagentArgoCDHealthSynthetic`. After Argo CD
 reports the Kagent and Prometheus applications healthy and synced to the

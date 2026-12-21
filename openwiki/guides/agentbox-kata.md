@@ -20,8 +20,6 @@ has been performed by this change.
 | `clusters/homelab/platform/agentbox-kata/` | RuntimeClass with handler `kata`, 250m CPU / 130Mi memory overhead, and `agentbox.dev/kata-pilot=qualified` scheduling selector |
 | `IaC/homelab/us-west-2/apps/platform-agentbox-kata/` | Disabled Application in the `agentbox-pilot` project; depends on `agentbox-foundation` |
 | `clusters/homelab/talos/patches/agentbox-kata-node-label.yaml` | Dormant node label patch; it is not an extension installer |
-| `scripts/config/agentbox-kata.json` | Unselected worker, Talos version, extension inventory and immutable runtime image |
-| `scripts/agentbox-kata-check.py` | Recurring read-only host and existing-box inspection |
 
 The RuntimeClass uses the official extension's Cloud Hypervisor `kata` handler.
 The overhead follows the
@@ -88,11 +86,6 @@ the node reports it. The `host` check rejects any missing or additional entry.
 Use the matching `talosctl` client. A changed Talos release needs a fresh
 extension review and repeat qualification.
 
-```sh
-python3 scripts/agentbox-kata-check.py host \
-  --context homelab --kubeconfig .talos/kubeconfig --talosconfig .talos/talosconfig
-```
-
 The committed null selection fails before contacting a cluster. The checker
 accepts a Linux amd64 worker only, binds the Talos address to its Kubernetes
 InternalIP, checks client/server versions, the exact extension inventory,
@@ -130,16 +123,6 @@ For each existing controlled box, get the Kubernetes StatefulSet name and its
 `agentbox.dev/instance` UUID from the provider's local record or resource
 metadata. The Kubernetes resource name differs from the CLI display name.
 Inspect metadata without printing the box's environment or credentials:
-
-```sh
-kubectl --context homelab --kubeconfig .talos/kubeconfig \
-  --namespace agentbox-pilot-a get statefulsets \
-  -l app.kubernetes.io/managed-by=agentbox-provider-k8s -L agentbox.dev/instance
-
-python3 scripts/agentbox-kata-check.py box \
-  --context homelab --kubeconfig .talos/kubeconfig --talosconfig .talos/talosconfig \
-  --namespace agentbox-pilot-a --name KUBERNETES_BOX_NAME --instance-id BOX_INSTANCE_UUID
-```
 
 This repeats host inspection, verifies the live RuntimeClass, actual worker,
 Pod/StatefulSet ownership, exact image, service account, Bound PVC, PV claim UID
@@ -188,15 +171,6 @@ separate node-maintenance operation with the prior complete schematic; first
 stop the pilot workloads and assess node-local data.
 
 ## Validation and source references
-
-`python3 -I scripts/ci/agentbox-kata-check-test.py` is part of the existing
-offline gate. Its fixtures exercise API formats, target/ownership guards,
-failure handling and read-only command arguments. They are not evidence of a
-working Kata guest or account. Render the RuntimeClass with `kubectl kustomize
-clusters/homelab/platform/agentbox-kata` and render the disabled Application
-through the repository's generated Terragrunt stack. Validate an actual
-private Talos candidate only after selection; this PR has no complete machine
-configuration to claim as validated.
 
 The command parser follows the repository's pinned
 [Talos JSON formatter](https://github.com/siderolabs/talos/blob/d21101a9970b41f3beeffe5a7f6957351192f233/cmd/talosctl/cmd/talos/output/json.go),

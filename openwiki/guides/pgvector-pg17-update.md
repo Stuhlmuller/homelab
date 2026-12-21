@@ -66,13 +66,6 @@ change on the isolated copy before modifying the live database.
 
 ## Validation and rollback
 
-```sh
-python3 -I scripts/ci/harbor-images-check-test.py
-python3 -I scripts/ci/harbor-images-check.py
-kubectl kustomize clusters/homelab/apps/langfuse >/dev/null
-git diff --check
-```
-
 Use protected delivery and stop conflicting writers. Verify exactly one
 Ready PostgreSQL instance on the original retained volume, the expected
 Harbor image ID, SQL readiness, web and worker health, and a fresh trace.

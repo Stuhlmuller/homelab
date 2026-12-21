@@ -89,13 +89,6 @@ drains, Cilium changes or other capacity moves:
    maintenance, operate on one host only and restore two independent Ready DNS
    replicas before changing another host.
 
-Routine CoreDNS pulls use the Harbor mirror with the same digest as the
-[upstream catalog entry](../../scripts/config/harbor-images.json). Pre-pull
-the exact Harbor digest on every eligible node, one at a time, while both
-existing replicas serve. Verify the CRI reference, digest and node registry
-route before rollout. Retain the existing `IfNotPresent` policy. Cached
-layers can disappear after garbage collection or node replacement.
-
 For manual [bootstrap or disaster recovery](../guides/harbor-image-mirroring.md#bootstrap-and-recovery)
 when Harbor itself needs DNS, recover DNS using the trusted offline image
 and matching digest before restarting Harbor. Keep the exception local to
@@ -116,12 +109,6 @@ Home Assistant uses the dedicated account in its own namespace. Its
 [DNS-only egress](../../clusters/homelab/apps/home-assistant/egress-policy.yaml)
 requires the reciprocal query grant here. An HTTP 200 through the API
 port-forward can coexist with DNS drops at both CoreDNS replicas.
-
-When adding a DNS client, update both its egress policy and this list.
-Check the [rendered contract](../../scripts/ci/coredns-placement-test.py).
-A paused client's entry never starts a workload. Migrate clients that use
-a default service account before enforcing. Keep temporary probe identities
-out of the permanent list and grant their test access separately.
 
 Hold automatic sync before merging changes to multiple DNS Applications.
 Reconcile the private backends individually and the CoreDNS policy last.

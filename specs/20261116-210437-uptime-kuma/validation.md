@@ -80,11 +80,6 @@ hashes retained in validation-backup.md.
 
 ## Cross-cutting gate checkpoint
 
-Kuma catalog,27freshness/coverage tests,16adapter tests and22backup tests are
-wired into offline-checks.sh; promtool is required and supplied by the pinned
-Nix tool set. Runtime Docker proofs remain explicit delivery gates, already
-recorded, not silently substituted by offline tests.
-
 Final chart/overlay1159policy assertions and HCL formatting pass. Ruff and
 Markdown pass; staged gitleaks scanned800KB with no leaks, artifact scan passes.
 Canary route copy synchronized after full Nix check caught byte-equality drift.
@@ -98,13 +93,6 @@ Full Nix/static rerun still executing in session40914, private log
 /tmp/kuma-final-static2.log. T022 remains unchecked until its final result.
 No full timed test replay for formatting-only deltas. Source frozen for separate
 convergence; image publication44030881358 still CopyAndVerifyFixedPublicDigests.
-
-FullNix40914 completed FAIL: tailscale-private-dns-test.py inventory guard
-permits exactly original27migration names plus2OCE suffix names. Appending
-Kuma private hostname fails that oldsuffix contract. Required repair must
-explicitly allow the new private-only suffix without changing migrationhash/
-order or26public-retirement names; add regression proving Kuma is not retired.
-No source edits made during concurrent convergence. T022 remains incomplete.
 
 ## Convergence repairs T032–T033
 
@@ -120,7 +108,6 @@ private DNS resolver/declaration checks pass. Full static gate restarted once
 both owning failures fixed: session64879, /tmp/kuma-convergence-static.log.
 Ruff/Markdown/diff pass; T022 remains pending full result, T024 pending separate
 repeat convergence.
-
 
 ## T034 precise routing prerequisite
 
@@ -153,7 +140,6 @@ backup CronJob and restore-verification Job use UID1000. No suppression added.
 The owning plan/runtime identity requires a scoped correction and native image
 permission proof before final validation can be complete.
 
-
 ## Final local gate repairs: T035 and T036
 
 All non-root processes now use UID/GID/fsGroup10001 consistently. Initial root
@@ -184,7 +170,6 @@ affected native/render/policy/scanner checks above. No claim of one uninterrupte
 final-tree full replay is made. Final-head remote CI remains required after
 signed publication. No GitHub CLI auth retry, merge or deployment occurred;
 credential renewal and separate final source convergence remain next steps.
-
 
 ## T037 native ping validation
 

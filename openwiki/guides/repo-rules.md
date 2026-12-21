@@ -241,36 +241,6 @@ Prepare outside Git. Run these Bash commands from the repository root; for
 offline operation, replace only `helm pull` with copying the trusted archive
 to `$chart`, retaining the checksum check:
 
-```bash
-set -euo pipefail
-umask 077
-scratch="$(mktemp -d)"
-chart="$scratch/external-secrets-2.0.1.tgz"
-helm pull external-secrets --repo https://charts.external-secrets.io \
-  --version 2.0.1 --destination "$scratch"
-expected="$(jq -er '.charts[] | select(.chart == "external-secrets" and .version == "2.0.1") | .sha256' scripts/config/harbor-helm-charts.json)"
-printf '%s  %s\n' "$expected" "$chart" | sha256sum --check --status
-values=clusters/homelab/apps/external-secrets/values.yaml
-upstream=ghcr.io/external-secrets/external-secrets
-tag="$(yq -er '.image.tag' "$values")"
-test "$tag" = "$(yq -er '.certController.image.tag' "$values")"
-test "$tag" = "$(yq -er '.webhook.image.tag' "$values")"
-mirror_image="$(yq -er '.image.repository' "$values"):$tag"
-test "$mirror_image" = "$(yq -er '.certController.image.repository' "$values"):$tag"
-test "$mirror_image" = "$(yq -er '.webhook.image.repository' "$values"):$tag"
-upstream_image="$upstream:$tag"
-jq -e --arg source "$upstream_image" 'any(.images[]; .source == $source)' scripts/config/harbor-images.json >/dev/null
-helm template external-secrets "$chart" --namespace external-secrets \
-  --kube-version 1.34.11 --include-crds -f "$values" \
-  --set-string "image.repository=$upstream" \
-  --set-string "certController.image.repository=$upstream" \
-  --set-string "webhook.image.repository=$upstream" >"$scratch/upstream.yaml"
-test -s "$scratch/upstream.yaml"
-if grep -Fq 'harbor.stinkyboi.com/' "$scratch/upstream.yaml"; then exit 1; fi
-helm template external-secrets "$chart" --namespace external-secrets \
-  --kube-version 1.34.11 --include-crds -f "$values" >"$scratch/normal.yaml"
-```
-
 Inspect both full renders: the only differences must be the three component
 image repositories, retaining the current main tag/digest read into `$tag`.
 The catalog check retains upstream provenance even though normal values now
@@ -464,10 +434,6 @@ The offline check runs the documented recovery and restore blocks against
 local Kubernetes doubles, including isolated/all-component failures and
 UID/resource-version drift:
 
-```bash
-nix develop --command python3 -I scripts/ci/external-secrets-recovery-test.py
-```
-
 ### Harbor chart recovery
 
 The running Application pulls its own chart through Harbor. Before
@@ -476,45 +442,10 @@ Git, off the cluster and independent of the NAS. Use an authenticated
 operator Helm client and a new private recovery directory. Rerun after
 chart or Core changes. Keep this manual procedure outside CI.
 
-```bash
-set -euo pipefail
-umask 077
-test "$(git rev-parse HEAD)" = "$(git ls-remote origin refs/heads/main | cut -f1)"
-test -z "$(git status --porcelain)"
-mkdir -m 700 "$recovery_dir"
-catalog=scripts/config/harbor-helm-charts.json
-version=$(jq -er '[.charts[] | select(.chart=="harbor")] | select(length==1) | .[0].version' "$catalog")
-package="$recovery_dir/harbor-$version.tgz"
-helm pull "oci://$(jq -er .destination "$catalog")/harbor" --version "$version" --destination "$recovery_dir"
-chmod 600 "$package"
-kubectl -n argocd get application harbor -o json |
-  jq -e '.spec.sources[0].helm.parameters' > "$recovery_dir/core.json"
-git rev-parse HEAD > "$recovery_dir/revision"
-```
-
 Before stopping any writer, rehearse this offline render. To reproduce
 the normal Deployment templates without contacting a registry,
 use the saved clean revision. Recheck the package against the catalog in
 that checkout and validate the native overrides before rendering.
-
-```bash
-set -euo pipefail
-umask 077
-test "$(git rev-parse HEAD)" = "$(cat "$recovery_dir/revision")"
-test -z "$(git status --porcelain)"
-catalog=scripts/config/harbor-helm-charts.json
-version=$(jq -er '[.charts[] | select(.chart=="harbor")] | select(length==1) | .[0].version' "$catalog")
-package="$recovery_dir/harbor-$version.tgz"
-hash=$(jq -er '.charts[] | select(.chart=="harbor") | .sha256' "$catalog")
-test "$(shasum -a 256 "$package" | cut -d" " -f1)" = "$hash"
-python3 -IB - "$recovery_dir/core.json" <<'CHECK'
-import json, runpy, sys
-from pathlib import Path
-runpy.run_path("scripts/harbor-full-sync.py")["stable_core_image"](json.loads(Path(sys.argv[1]).read_text()))
-CHECK
-jq '{core:{image:(map({key:(.name | split(".") | last), value}) | from_entries)}}' "$recovery_dir/core.json" |
-  helm template harbor "$package" -n harbor -f clusters/homelab/apps/harbor/values.yaml -f - > "$recovery_dir/render.yaml"
-```
 
 Check the saved overrides against the last accepted Core image and live
 Deployment before use. Stop on any mismatch. During database maintenance,
@@ -552,39 +483,6 @@ The build runs the source and registry compatibility fixture. Local recovery
 runs the same pinned Grype audit and requires zero matches. Run the following
 in Bash from the repository root and stop on any failure. Keep the resulting
 directory private and outside the checkout.
-
-```bash
-set -euo pipefail
-umask 077
-test -z "$(git status --porcelain=v1 --untracked-files=all --ignore-submodules=none)"
-test "$(git rev-parse HEAD)" = "$reviewed_sha"
-test "$(git ls-remote https://github.com/Stuhlmuller/homelab.git refs/heads/main)" = \
-  "$(printf '%s\trefs/heads/main' "$reviewed_sha")"
-scratch="$(mktemp -d)"
-python3 -I scripts/ci/harbor-core-source-test.py
-bash builds/harbor-core/build.sh
-bash builds/harbor-core/signer-test.sh
-build_id="$(docker image inspect --format '{{.Id}}' homelab-harbor-core:build)"
-nix develop --command bash builds/harbor-core/scan.sh --local-recovery --require-zero-matches
-test "$(docker image inspect --format '{{.Id}}' homelab-harbor-core:build)" = "$build_id"
-docker save --output "$scratch/core.tar" "$build_id"
-config_digest="$(python3 -I - "$scratch/core.tar" "$build_id" <<'PYTHON'
-from pathlib import Path
-import runpy
-import sys
-checker = runpy.run_path("scripts/ci/harbor-core-scan-check.py")
-print(checker["verify_archive_config"](Path(sys.argv[1]), sys.argv[2]))
-PYTHON
-)"
-skopeo --override-os linux --override-arch amd64 copy \
-  "docker-archive:$scratch/core.tar" "oci:$scratch/core:recovery"
-skopeo inspect --raw "oci:$scratch/core:recovery" >"$scratch/manifest.json"
-test "$(jq -er .config.digest "$scratch/manifest.json")" = "$config_digest"
-digest="sha256:$(sha256sum "$scratch/manifest.json" | cut -d ' ' -f 1)"
-test "$(git ls-remote https://github.com/Stuhlmuller/homelab.git refs/heads/main)" = \
-  "$(printf '%s\trefs/heads/main' "$reviewed_sha")"
-printf '%s %s %s\n' "$reviewed_sha" "$digest" "$config_digest"
-```
 
 Use the verified OCI image only for the authorized recovery. If seeding a
 worker, use an independently reachable, existing private HTTPS recovery
@@ -777,9 +675,6 @@ label or revert both selectors together. Keep account setup manual.
 - The header must be documented in `openwiki/guides/repo-rules.md` and referenced in the `AGENTS.md` file.
 
 ## 8. CI checks
-- `scripts/ci/static-checks.sh` runs **Super‑Linter** on all changed files.
-- `scripts/ci/offline-checks.sh` runs **Checkov** on all Terragrunt/Tofu files.
-- `scripts/ci/conftest-policies.sh` runs **Conftest** on plan/apply files.
 - All CI jobs run in the **`homelab-plan`** or **`homelab-production`** environments as appropriate, using OIDC‑derived credentials.
 
 ## 9. No dispatch‑only jobs
@@ -805,11 +700,6 @@ CI. Verify direct LAN recovery and protect QNAP writers on every node.
 The protected initial check requires an absent Cilium DaemonSet. Once the
 acer pilot is installed, keep that check intact and inspect the live routes
 locally from reviewed main with authenticated Kubernetes and Talos clients.
-
-```bash
-nix develop --command python3 -I scripts/cilium-route-preflight.py \
-  --pool 10.245.0.0/16 --inspect-acer-pilot
-```
 
 Expect four inventories and exactly one overlapping address. The local
 check verifies the sole acer agent, absence of migration selectors and
@@ -909,11 +799,6 @@ operator responsible for the secret throughout the run.
 Only the Tailscale join step receives the existing `TS_OIDC_CLIENT_ID`
 as a step-local variable. The CLI uses GitHub OIDC for the apply audience
 and requests an ephemeral node with subnet routes disabled.
-
-```bash
-nix develop --command bash scripts/platform-maintenance-credentials.sh \
-  cilium-route-reader --operator-talosconfig "$HOME/.talos/config"
-```
 
 After success, failure or cancellation, remove the temporary environment
 secret and confirm its name is absent. For a retry, verify the run still
@@ -1054,44 +939,6 @@ disaster recovery. Never run it from CI or add an upstream mirror fallback.
    mounts. Remove the Argo hook annotations. Use the identical upstream
    digest from the node cache with pulls disabled. Stop on any failed check.
 
-```bash
-set -euo pipefail
-node=REPLACE_WITH_READY_HOSTNAME
-kubectl wait --for=condition=Ready "node/$node" --timeout=30s
-job=$(kubectl kustomize clusters/homelab/apps/harbor |
-  yq ea -o=json '[.]' - |
-  jq -ce --arg node "$node" '
-    map(select(.kind == "Job" and .metadata.name == "harbor-bootstrap")) |
-    select(length == 1) | .[0] |
-    select(.metadata.namespace == "harbor") |
-    del(.metadata.annotations) |
-    .metadata.name = "harbor-initial-projects" |
-    .spec.template.spec |= (
-      select(.serviceAccountName == "harbor-bootstrap" and
-             .automountServiceAccountToken == false and
-             (.containers | length) == 1 and
-             .containers[0].name == "bootstrap") |
-      .nodeSelector["kubernetes.io/hostname"] = $node |
-      .containers[0] |= (
-        .image |= (split("@") | select(length == 2 and
-          (.[0] | startswith("harbor.stinkyboi.com/proxy-dockerhub/" +
-            "library/python:")) and
-          (.[1] | test("^sha256:[0-9a-f]{64}$"))) |
-          "docker.io/library/python@" + .[1]) |
-        .imagePullPolicy = "Never"
-      )
-    ) |
-    select(.spec.template.spec.containers[0].image != null)')
-image=$(jq -er '.spec.template.spec.containers[0].image' <<<"$job")
-jq -e --arg image "$image" '
-  any(.images[].source; startswith("docker.io/library/python:") and
-    endswith("@" + ($image | split("@")[1])))' scripts/config/harbor-images.json
-kubectl -n harbor create --dry-run=server -o json -f - <<<"$job" |
-  jq -e --arg image "$image" '
-    .spec.template.spec.containers[0] |
-    .image == $image and .imagePullPolicy == "Never"'
-```
-
 - Confirm the digest against the reviewed image inventory. In the same
    shell, pre-pull it on that node only and check the exact CRI reference.
    Run the one-off Job to reconcile the projects and scoped robot accounts.
@@ -1128,40 +975,9 @@ Updater API requires a Secret even for a public key. This reads only a
 Certificate and its issued public certificate. The signing Secret stays in
 Harbor. Stop on a missing or mismatched fingerprint.
 
-```bash
-set -euo pipefail
-cert=$(kubectl -n harbor get certificate harbor-image-signing -o json |
-  jq -er 'select(.spec.privateKey.algorithm == "ECDSA") |
-    select(any(.status.conditions[]; .type == "Ready" and .status == "True")) |
-    [.metadata.uid, (.status.revision | tostring)] | @tsv')
-IFS=$'\t' read -r uid revision <<<"$cert"
-pub=$(kubectl -n harbor get certificaterequests -o json |
-  jq -er --arg uid "$uid" --arg revision "$revision" '
-    [.items[] | select(any(.metadata.ownerReferences[]?; .uid == $uid)) |
-     select(.metadata.annotations["cert-manager.io/certificate-revision"] == $revision) |
-     select(any(.status.conditions[]; .type == "Ready" and .status == "True")) |
-     select(any(.status.conditions[]; .type == "Approved" and .status == "True"))] |
-    select(length == 1) | .[0].status.certificate' |
-  openssl base64 -d -A | openssl x509 -noout -pubkey)
-expected=$(jq -er .public_key_sha256 scripts/config/harbor-signing.json)
-test "$(printf '%s\n' "$pub" | shasum -a 256 | cut -d ' ' -f 1)" = "$expected"
-printf '%s\n' "$pub" |
-  kubectl -n argocd create secret generic harbor-image-verifier \
-    --from-file=cosign.pub=/dev/stdin --dry-run=client -o json |
-  jq '.immutable = true' | kubectl -n argocd create -f - -o name
-```
-
 Expect `secret/harbor-image-verifier`. On a repeat run, check the
 existing verifier against the reviewed fingerprint before proceeding.
 Only the public key's checksum should appear on screen.
-
-```bash
-set -euo pipefail
-kubectl -n argocd get secret harbor-image-verifier -o json |
-  jq -er 'select(.immutable == true) | .data["cosign.pub"]' |
-  openssl base64 -d -A | shasum -a 256
-jq -er .public_key_sha256 scripts/config/harbor-signing.json
-```
 
 If they differ, pause signed enrollments and investigate the key history.
 For a planned rotation retain the last verified image and old verifier
@@ -1178,19 +994,6 @@ Use a separate provider key for each service. Deluge accepts the corresponding
 WireGuard bundle as JSON. Its two paths rotate independently. The Deluge
 commands load the pinned WireGuard tools for public key verification.
 Bulldozer needs OpenSSL and NOFX needs a running Docker engine.
-
-```sh
-aws sso login --profile default
-python3 -I scripts/bulldozer-credential.py "$app_id" < /private/app.pem
-nix shell --inputs-from . nixpkgs#wireguard-tools --command \
-  python3 -I scripts/deluge-vpn-credentials.py a < /private/path-a.json
-nix shell --inputs-from . nixpkgs#wireguard-tools --command \
-  python3 -I scripts/deluge-vpn-credentials.py b < /private/path-b.json
-python3 -I scripts/litellm-provider-credential.py < /private/litellm
-python3 -I scripts/litellm-provider-credential.py --openclaw-enterprise < /private/enterprise
-python3 -I scripts/mastodon-smtp-credential.py < /private/smtp
-python3 -I scripts/nofx-registry-credential.py < /private/ghcr
-```
 
 Verify SSM versions and ExternalSecret readiness. For multi-parameter writes,
 retry the complete same input after an interrupted write before refreshing

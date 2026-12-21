@@ -7,14 +7,6 @@ tags: [homelab, guides]
 
 # Harbor access through Tailscale
 
-The protected `harbor-mirror.yml` job verifies the complete fixed image catalog
-through Harbor's private HTTPS hostname. It runs on matching protected-main
-pushes and weekly. `harbor-publish.sh mirror --tailscale` reads only from
-Harbor and never contacts upstream registries or changes tags. A missing
-artifact blocks the receipt until a separately approved Harbor import supplies
-it. Verification requires the reviewed catalog digests and tags, TLS and the
-registry challenge, and complete authenticated pulls from Harbor.
-
 ## Identity and access
 
 The workflow is restricted to `Stuhlmuller/homelab` on `main` and the

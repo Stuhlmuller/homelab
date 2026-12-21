@@ -71,14 +71,6 @@ kubectl -n istio-system get deployment/istiod hpa/istiod pdb/istiod
 kubectl -n istio-system get endpointslices -l kubernetes.io/service-name=istiod
 ```
 
-Require the new Acer Pod and endpoint to remain Ready, no availability gap,
-unchanged private routes, and the existing [pilot DNS, traffic and strict mTLS
-acceptance](../runbooks/cilium.md#rollout-checkpoints).
-Stop further migration on any regression. Argo owns this same-version values
-change. The disabled [platform version ladder](../../scripts/config/platform-maintenance.json)
-and [Istio upgrade activation](../../clusters/homelab/apps/istio/upgrade-1.28.10.json)
-remain separate and disabled. This change does not authorize an upgrade.
-
 Rollback through a reviewed revert of only `pilot.affinity`, after confirming
 fallback nodes can accommodate the request and all reserves. Verify the same
 readiness, endpoint and traffic checks again. Removing a preference does not
@@ -274,7 +266,6 @@ workload that needs it.
 |-----------|--------|---------------------|
 | `media` | Deluge Gluetun needs `NET_ADMIN` and `/dev/net/tun` for WireGuard. | `clusters/homelab/apps/deluge/namespace.yaml` |
 | `istio-system` | Istio gateway and dataplane components need elevated networking permissions. | `clusters/homelab/apps/istio/namespace.yaml` |
-| `octelium` | Octelium data-plane gateway pods need host networking, hostPath CNI access, and `NET_ADMIN`/`NET_RAW`. | `scripts/octelium-cluster-bootstrap.sh` |
 | `octelium-client` | Octelium connector pods need `NET_ADMIN` and `MKNOD` to create `/dev/net/tun` and serve app Services over a real TUN interface. | `clusters/homelab/apps/octelium/namespace.yaml` |
 | `cordium` | Cordium-generated Workspace Pods run as privileged root containers with an unconfined AppArmor profile. | `clusters/homelab/apps/cordium/namespace.yaml` |
 | `tailscale` | The Tailscale exit-node Connector proxy needs privileged networking. | `clusters/homelab/apps/tailscale/namespace.yaml` |
@@ -419,20 +410,6 @@ Stage it in reviewed source before cutting over:
    confirm it does not consume this ingress or upgrade it before TailVIP use.
    Tailscale documents v1.86 as the Service host minimum and v1.94 as the
    client version that needs no `accept-routes` setting.
-5. Validate the new peer and DNS from a trusted tailnet client, then change
-   the declared private DNS path while the old controller still serves. Create
-   a separate internal Service for the accepted in-cluster Harbor callers, then
-   retire the old operator LoadBalancer through GitOps after acceptance.
-   [Kubernetes does not permit changing a set `loadBalancerClass`](https://kubernetes.io/docs/concepts/services-networking/service/#specifying-class-of-load-balancer-implementation),
-   so do not try to convert that Service in place. Keep a reviewed rollback to
-   its previous Service and DNS declarations until the new path survives
-   restart and client acceptance.
-   Retire residual legacy app routes and the broad app gateway only after
-   their supported callers pass on the reviewed path. Preserve separately
-   reviewed public callbacks. Require
-   `scripts/ci/legacy-ingress-retirement-check.py --retired` and negative
-   in-cluster bypass probes. Use the checker’s default mode to inventory current
-   legacy source entries.
 
 This route addresses the private Traefik listener only. It does not enforce
 general `NetworkPolicy`, narrow the generated broad egress rules, or prove
@@ -463,26 +440,6 @@ and 8.1 GiB node filesystem free. One enforcer, client, Traefik Pod, and
 of sampled physical headroom. Traefik's current one-Pod surge raises that
 budget to 1,728 MiB, leaving about 200 MiB. These are not peak or restart
 measurements.
-
-A 15:20 UTC raw PodList recheck found 64 active app Pods (54 Octelium), an
-`octelium` gateway-agent DaemonSet, 19 completed backup Pods, and the
-`kube-system/image-rewrite` Deployment Pod.
-[Canary admission](../../scripts/network-policy-canary-node.py) rejects all 85
-foreign assigned Pods, including the Octelium DaemonSet, completed Jobs, and
-ordinary Pods in `kube-system`. Deluge, Radarr, Sonarr, and Bazarr have config
-volumes pinned to local `hostPath` PVs;
-Prometheus uses an NFS claim. The active app Pods have about 3,920 MiB of
-scheduler-effective memory requests, including Deluge's restartable Gluetun
-init container. `acer` and `zimaboard-1` together have about 2,605 MiB
-unrequested.
-A separate Pod-slot gate rules out the initial acer-only native Octelium move:
-`acer` already has 70 nonterminal Pods of 110 allocatable slots, while 54
-Octelium app Pods, its gateway DaemonSet, and `octelium-client` select the
-dataplane label on `zimaboard-0`. Moving all 56 would require 126 slots before
-Prowlarr or rollout surge. Even removing 16 stale proxies leaves 110 of 110.
-A taint leaves existing Pods in place. Source-owned relocation or an explicitly
-planned service outage, storage recovery proof, and fresh capacity/Pod
-inventories are prerequisites to isolating this worker.
 
 A candidate existing-node maintenance route requires these source-owned stages
 and fresh capacity and recovery checks. The November 1 read-only check found
@@ -533,14 +490,6 @@ implemented, so these stages are a design, not authority to evacuate a node.
 
    To capture this observation with the authenticated homelab Kubernetes
    context, write its sanitized JSON to a private file outside the repository:
-
-   ```sh
-   umask 077
-   nix develop --command python3 -I \
-     scripts/network-policy-octelium-service-inventory.py \
-     --native-node zimaboard-0 \
-     > /private/tmp/octelium-service-inventory.json
-   ```
 
    A November 1 17:03 UTC read-only observation found 64 namespace Services:
    25 with Ready fallbacks, 29 native-only, 9 independent of z0, and 1

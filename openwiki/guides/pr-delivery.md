@@ -7,12 +7,6 @@ tags: [homelab, guides]
 
 # PR delivery
 
-A repository change is delivered when its reviewed changes reach `main`.
-Creating a PR, leaving a draft, or enabling auto-merge is intermediate work.
-Use [protected PRs](../../.agents/skills/homelab-protected-prs/SKILL.md) after
-[PR contribution](../../.agents/skills/homelab-pr-contribution/SKILL.md), unless
-the user requested preparation only. Deployment acceptance remains separate.
-
 ## Ownership and dependencies
 
 The task delivering a change owns its dependency chain through merge. Resolve
@@ -39,11 +33,6 @@ Work from the earliest actionable ancestor:
 5. Confirm GitHub reports merged and the verified merge commit reaches `main`.
 6. Fetch `main`, exclude the squashed parent when rebasing descendants, retarget
    their PRs, and rerun affected checks. Continue until the requested chain lands.
-
-For JJ-backed stacks use [Ryu](../../.agents/skills/ryu-stacked-prs/SKILL.md).
-Keep Git-only checkouts on Git. Before rewriting published history, retain a
-backup ref, compare the resulting diff, and use force-with-lease bound to the
-observed remote head. Never bypass signatures, protection, or operational gates.
 
 ## Drafts and waits
 
@@ -90,12 +79,6 @@ a successful agent exit or a passing subset of checks is not completion.
 The read-only planner uses the authenticated `gh` CLI. It reads current `main`
 rules and paginated PR/check data; it never pushes, marks ready, or merges:
 
-```sh
-python3 -I scripts/pr-delivery.py plan --pr 1795
-python3 -I scripts/pr-delivery.py plan
-python3 -I scripts/pr-delivery.py state
-```
-
 `--pr` may repeat to scope a delivery. Without it, all open PRs are inventoried.
 Use `Depends-On: #123` for each explicit same-repository prerequisite. Malformed,
 missing, closed-unmerged, ambiguous, or cyclic dependencies require inspection.
@@ -131,12 +114,6 @@ prove that the required integration produced a check.
 Before editing, record ownership and the concrete continuation using the full
 head SHA returned by the planner (replace the teaching values below):
 
-```sh
-python3 -I scripts/pr-delivery.py record --pr 123 --head <full-head-sha> \
-  --owner <task-id> --blocker CI --next-action 'Inspect failed static job'
-python3 -I scripts/pr-delivery.py release --pr 123 --owner <task-id>
-```
-
 Checkpoint writes recheck the live head and atomically persist owner, head/base,
 blocker and next action under the checkout's Git common directory in
 `pr-delivery/state.json`. Worktrees sharing that Git directory share ownership;
@@ -158,14 +135,6 @@ An external prerequisite produces a durable next action and one notification;
 unchanged waits remain quiet. Local runner availability and account capacity
 are required. The heartbeat is configured in Codex, not by committing a cron
 expression or introducing another cluster service.
-
-The required [repository offline checks](../../scripts/ci/offline-checks.sh)
-run the PR delivery regression suite. It needs no GitHub write token or
-cluster access. Run it locally with:
-
-```sh
-python3 -I scripts/ci/pr-delivery-test.py
-```
 
 To stop unattended delivery, pause its Codex heartbeat. Revert the helper and CI
 registration together if rolling back the implementation, keeping unfinished

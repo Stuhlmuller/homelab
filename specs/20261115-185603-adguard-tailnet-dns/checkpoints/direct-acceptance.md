@@ -1,14 +1,5 @@
 # T015 read-only direct acceptance
 
-Implemented scripts/adguard-check.py with clean signed current-main verification,
-exact desired resource projection (Deployment, Services, ExternalSecret and init
-ConfigMap), healthy synced app revision, current one-replica rollout, ready ESO,
-observed Service UID/IP and existing proxy identity validation. Re-reads
-Service around proxy inspection, then rechecks the full snapshot after DNS tests.
-No Secret values are fetched. Admin credential is supplied in an owned regular
-mode0600 file, no symlinks; HTTPS validates certificates, disables environment
-proxies and rejects redirects before credentials can be forwarded elsewhere.
-
 Authenticated active-filter status requires the pinned runtime, protection,
 expected daily-updated enabled nonempty list and actual matched rule/list ID for
 both A/AAAA. Ten blocked/permitted A samples per transport plus blocked/permitted

@@ -41,16 +41,6 @@ exceeded 35 seconds. Worker CPU was 86–95% in snapshots; the app was throttled
 These checks establish a health-client false negative, not a damaged catalog.
 The wider worker pressure and earlier restarts remain separate findings.
 
-The [daemon-status helper](../../projects/deluge-metrics/daemon-status.py)
-uses the installed Deluge client to authenticate with the mounted local
-credential and request only torrent states. Startup, liveness and cached
-metrics share it; callers retain their 25/20-second deadlines, recovery
-windows and fail-closed behavior. A live stdin execution returned 43 torrents
-and zero errors before deployment. This evidence does not establish that the
-new GitOps revision is deployed. Verify readiness, metrics, the Service path
-and original user access after merge. Browser sign-in was skipped at the
-operator's request.
-
 VPN startup also selected IPv6 endpoints that repeatedly failed DNS health
 checks before an IPv4 endpoint succeeded. The pinned Gluetun version treats
 [any non-loopback IPv6 route as IPv6 support](https://github.com/qdm12/gluetun/blob/v3.41.3/internal/netlink/ipv6.go),

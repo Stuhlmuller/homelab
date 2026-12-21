@@ -16,14 +16,6 @@ Application disabled.
 The earlier worker qualification and developer onboarding plan below is
 historical. It does not authorize another box or a VM.
 
-The [box](../../clusters/homelab/apps/agentbox-foundation/acer/box.yaml) uses
-the [published build](../../scripts/config/agentbox-acer.json), one CPU,
-2 GiB of memory and a 5 GiB local claim. Run the packaged supervisor
-directly with `agentbox-ctl daemon`. The provider's default bootstrap needs
-root and sudo. This operator pilot uses authenticated Kubernetes exec,
-a read-only root filesystem, no added capabilities and no service-account
-token. It has no developer credentials, external listener or relay.
-
 The initializer creates private workspace directories and maps the image's
 `vscode` account to UID and GID 10001. Only the initializer mounts the
 volume root. The supervisor sees its writable subdirectories and read-only
@@ -179,12 +171,6 @@ image, or grant a person access. Live acceptance is still required.
 | [AppProject](../../clusters/homelab/argocd/self-management/agentbox-pilot-appproject.yaml) | Exact source repositories, namespace destinations and resource kinds |
 | [Registration](../../IaC/homelab/us-west-2/apps/agentbox-foundation/stack.hcl) | Foundation Application with automatic sync, pruning, self-healing and retries disabled |
 
-The companion Kata change supplies `platform-agentbox-kata`, RuntimeClass
-`agentbox-kata`, and worker qualification. The runtime Dockerfile and provider
-package remain in the public AgentBox Kubernetes provider repository.
-[The image build](../../builds/agentbox/source.json) pins that source by commit and
-archive hash. The pilot still has no selected image digest or running box.
-
 The foundation and provisioner require separate manual syncs. The provisioner
 is a child Application, so registering or syncing the foundation does not start
 it. No live platform root includes its storage resources. Do not enable
@@ -290,7 +276,6 @@ private `agentbox/agentbox-runtime` repository. Its pull robot cannot read the
 unrelated private `homelab` project. Public source access removes the need for a
 cross-repository GitHub token; Harbor push and pull still require authentication.
 
-[The fixed build](../../builds/agentbox/build.sh) downloads the reviewed provider
 commit anonymously and verifies its archive SHA-256. It runs the provider's
 actual Docker context check and builds before registry credentials are acquired.
 Only ten approved runtime/license files reach the Docker context. The provider
@@ -329,13 +314,6 @@ credential into a box; it does not conceal the reader from a namespace owner.
 
 ### Publish and hand off the image
 
-The [AgentBox image workflow](../../.github/workflows/agentbox-images.yml) runs the
-build on pull requests without production credentials. Publication is a manual
-dispatch on reviewed current `main`, in `homelab-production`, after the SSM and
-Harbor prerequisites reconcile. Merging the publisher changes the existing
-Harbor bootstrap and secret desired state; those changes are live even though
-the pilot Applications and publication workflow remain manually activated.
-
 From an authenticated operator checkout, after those prerequisites pass:
 
 ```sh
@@ -351,16 +329,6 @@ fixed image, verifies a complete pull with the separate reader, signs in the
 cluster with the enrolled Harbor key and AgentBox registry credential, and
 verifies the signature with the reader. It emits no successful receipt if any
 step fails. Private transport and registry output are withheld.
-
-The separate report job uploads only `agentbox-published-image.txt`, in artifact
-`agentbox-published-image-<reviewed-main-sha>`. After the entire run succeeds,
-review that exact `harbor.stinkyboi.com/agentbox/agentbox-runtime:homelab-…@sha256:…`
-reference. Commit the returned digest to `scripts/config/agentbox-kata.json`
-alongside the actual worker selections, and use the same reference with the
-provider's `--image` and `--image-pull-secret harbor-pull` options. Do not fill
-`runtimeImage` from a build log, a tag alone or a failed run. No image digest is
-fabricated or deployed by this source change. Check Harbor's scan/SBOM results
-separately; pull and signature verification are not a vulnerability scan.
 
 ## Activation order
 
@@ -499,18 +467,6 @@ The focused offline suite renders the real Kustomization and checks scoped
 management permissions, runtime/storage/priority admission selection, network boundaries,
 quota accounting and dormant application registration. Run it in the repo's
 normal toolchain:
-
-```sh
-nix develop --command python3 -I scripts/ci/agentbox-foundation-test.py
-nix develop --command python3 -I scripts/ci/agentbox-image-test.py
-nix develop --command python3 -I scripts/ci/agentbox-workflow-test.py
-nix develop --command python3 -I scripts/ci/harbor-bootstrap-test.py
-nix develop --command python3 -I scripts/ci/harbor-publish-test.py
-nix develop --command bash builds/agentbox/build.sh
-nix develop --command bash scripts/ci/conftest-policies.sh
-nix run .#validate
-git diff --check
-```
 
 Offline checks do not establish Talos/Kata support, Kubernetes admission
 execution, private publication, CNI enforcement or account/connector behavior.

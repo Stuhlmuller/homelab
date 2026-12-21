@@ -39,19 +39,7 @@ as proof that the server is running.
 
 ## Recovery Path
 
-Use the repository-owned
-[Plex recovery helper](../../scripts/qnap-plex-recover.sh). Its default mode
-only reports status:
-
-```sh
-bash scripts/qnap-plex-recover.sh
-```
-
 After the helper passes relevant validation, start the missing enabled server:
-
-```sh
-bash scripts/qnap-plex-recover.sh --start
-```
 
 The helper uses the installed vendor init script through `sudo` and `setsid`,
 starts only an enabled package with no main server process, and does not restart
@@ -72,8 +60,6 @@ No configuration or version change is included to roll back.
 - `bash -n` and repository-pinned ShellCheck passed for the helper.
 - Five isolated command fixtures passed: stopped inspection, healthy no-op,
   running-but-unhealthy refusal, successful start, and rejected authentication.
-- `nix develop --command bash scripts/ci/static-checks.sh` passed, including
-  secret scans. This gate preceded the ClickHouse repair below.
 - The first operator start removed orphan plugin processes but did not restore
   HTTP service. The launcher now uses QNAP's `/bin/setsid`; SSH terminal hangup
   was a plausible failure mechanism, not a confirmed cause of the original crash.

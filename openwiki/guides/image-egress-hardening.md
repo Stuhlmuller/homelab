@@ -113,11 +113,6 @@ enrollment nor `outboundTrafficPolicy: REGISTRY_ONLY` proves egress isolation.
 
 Run the repository check without saving a policy snapshot on disk.
 
-```sh
-set -o pipefail
-kubectl get cnp,ccnp -A -o json | python3 -I scripts/cilium-egress-audit.py /dev/stdin
-```
-
 On 2026-12-20 this flagged the pilot's old public HTTPS route and the
 inference proxy's unmanaged peer. After the [operator handoff](agentbox-pilot.md#bring-up-the-operator-pilot),
 all four agents showed the two pilot namespaces' former DNS and public
@@ -183,22 +178,6 @@ controller/webhook calls, storage mounts and the human/CI recovery route.
 Roll back through the owning GitOps application and reviewed Talos config;
 never repair a deny rule with manual cluster mutation.
 
-Before a policy or egress-gateway canary, compare private, read-only Pod and
-NetworkPolicy snapshots with every rendered policy source by using
-`scripts/network-policy-inventory.py`. Include chart renders and generated
-Octelium policies in `--render`; repository YAML alone is insufficient. The
-JSON review file records the exact `sha256` fingerprints emitted by the audit.
-Fingerprints cover ingress and egress rules; refresh private reviews made with
-an older inventory version. Run it with `--fail-on-findings` for the candidate
-namespace. It refuses live-only, drifted, or source-only policies, including
-ingress-only generated policies. It also refuses
- wildcard or ranged CIDR/port egress, peer selectors or IP blocks that reach all
-other active Pods, unresolved namespace selectors, unreviewed egress, plus
-unisolated, host-network, privileged,
-NET_ADMIN/NET_RAW/SYS_ADMIN and init-container workloads that require a
-separate control-path review. The utility never calls Kubernetes and snapshot
-files must remain private.
-
 Pods requesting Multus secondary networks are also flagged for separate review.
 Test allowed and denied traffic on each attached interface before claiming
 egress enforcement for those workloads.
@@ -249,13 +228,6 @@ The prior seven-image publication receipt covers only those seven entries,
 not the six additions: Go, nginx, Node runtime, Node dev, static and Wolfi base.
 Any publication of the expanded scope requires a new
 protected production approval and complete authenticated Harbor-pull acceptance.
-
-The publisher stages original multi-platform indexes using Skopeo's `dir:`
-transport. The native offline regression in `harbor-publish-test.py` verifies
-both architecture children and repeated index descriptors survive staging and
-a second complete copy without changing manifest digests. It uses generated
-local OCI fixtures with network transports rejected; it proves local transport
-behavior, not Harbor publication or a signature accessory.
 
 ## Historical policy-enforcing dataplane proposal
 

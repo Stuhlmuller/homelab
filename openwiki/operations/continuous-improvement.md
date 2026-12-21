@@ -126,11 +126,6 @@ organization-policy blocker is tracked below.
   so their validity is not proven by those timestamps alone.
 - **Risk:** The old token may have expired at the time of that checkpoint.
   Its private failure was not classified.
-- **Current procedure:** The
-  [Langfuse checkpoint](../../.github/workflows/langfuse-postgres-checkpoint.yml)
-  uses the [Tailscale CI proxy](../guides/ci-cd.md#kubernetes-ci-access).
-  Any new PostgreSQL move needs fresh PVC/PV identity checks, versioned
-  off-NAS readback, and an isolated restore receipt before merge.
 
 - **Status:** recovered; capacity follow-up open
 - **Area:** Talos / Argo CD reconciliation, 2026-10-10
@@ -158,7 +153,6 @@ organization-policy blocker is tracked below.
   and operator workflow. Gateway health alone does not establish assistant
   scheduling acceptance.
 
-
 - **Status:** pending rollout
 - **Area:** n8n AI routing
 - **Evidence:** Read-only database inspection on 2026-10-05 found the configured
@@ -168,7 +162,6 @@ organization-policy blocker is tracked below.
   the declared initializer and model routing. Keep the initializer until those
   checks pass; repository cleanup must not discard a pending functional change.
 
-
 - **Status:** open
 - **Area:** GitOps application health
 - **Evidence:** Read-only inspection during repository cleanup on 2026-10-05
@@ -176,7 +169,6 @@ organization-policy blocker is tracked below.
   findings predate this source cleanup; no live mutation was performed.
 - **Next step:** Inspect current diffs and failing n8n resources, then repair
   their repository-owned desired state and validate through normal rollout.
-
 
 The [Homelab Audit — 2026-09-04](audit-2026-09-04.md) records NOFX access-boundary and runtime findings. The
 [Homelab Audit — 2026-09-02](audit-2026-09-02.md) records the preceding repository fixes, read-only live
@@ -317,10 +309,6 @@ observations below retain their original dates.
   `*.cordium.stinkyboi.com`.
 - **Risk:** Cordium's browser entrypoint can authenticate, but generated
   workspace app URLs fail before HTTP routing.
-- **Next step:** purchase Cloudflare Advanced Certificate Manager and issue an
-  edge certificate containing `*.cordium.stinkyboi.com`, then rerun
-  `scripts/octelium-e2e-check.sh`. Total TLS cannot cover Cloudflare Tunnel
-  hostnames, so use an explicit advanced wildcard.
 
 - **Status:** sustained transport acceptance pending
 - **Area:** Octelium / public gRPC transport
@@ -328,9 +316,6 @@ observations below retain their original dates.
   native TLS gRPC over a TCP carrier. Initial authentication succeeds; sustained
   execution and carrier reconnection require separate verification.
 - **Risk:** Carrier disconnects can interrupt operator and Cordium sessions.
-- **Next step:** Run `scripts/octelium-tunnel-check.py`, then verify authenticated
-  CLI, console, Cordium execution and reconnect behavior before withdrawing
-  private fallback access.
 
 - **Status:** fixed
 - **Area:** CI/CD / credential isolation
@@ -859,11 +844,6 @@ also checks stalled success counters and excludes the retired Octelium target.
 
 - **Status:** fixed
 - **Area:** CI/CD
-- **Evidence:** PR #374 updates `scripts/ci/terragrunt-plan.sh`,
-  `scripts/ci/terragrunt-apply.sh`, and
-  `scripts/ci/terragrunt-filter-base.sh` after PR #371 exposed that
-  current-tree `terragrunt run --all --filter-affected` cannot enter a deleted
-  unit directory.
 - **Risk:** deleting a Terragrunt unit can otherwise leave remote-state-backed
   cloud or Kubernetes resources orphaned while reviewers assume post-merge apply
   cleaned them up.
@@ -873,10 +853,6 @@ also checks stalled success counters and excludes the retired Octelium target.
   destroy plan before applying the current checkout.
 - **Status:** fixed
 - **Area:** CI/CD
-- **Evidence:** `.github/workflows/terragrunt-apply.yml` now resolves the latest
-  successful workflow `head_sha` and validates it as an ancestor before setting
-  the Terragrunt affected-unit base. `scripts/ci/secret-scan.sh` scopes manual
-  dispatch and clean-`main` local history scanning to `HEAD^..HEAD`.
 - **Risk:** using only the immediately preceding push could let a failed apply's
   units fall out of every later affected set; scanning all reachable history on
   manual dispatch also re-raised unrelated historical findings.

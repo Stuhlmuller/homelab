@@ -252,29 +252,12 @@ Apply retains cluster administration for bootstrap and RBAC ownership;
 Cordium has no Kubernetes binding. Verify authenticated plan/apply and denial
 checks over the declared operator proxy.
 
-The [prepared API Service policy](../guides/networking-tailnet-ingress.md#prepared-ci-api-service-policy)
-adds plan/apply TCP 443 to `svc:homelab-ci-api`. The operator owns the
-dedicated `tag:homelab-ci-api`, which auto-approves hosts for that exact Service
-only. Explicit ProxyGroup tags must replace the general `tag:k8s` default.
-There is no raw-device CI grant, route/exit-node approval or new proxy outbound
-authority. Remove the three machine sources from the wildcard before
-enrollment. Explicit member destinations preserve the existing LAN, exit
-node, member devices and named tags while excluding the dedicated proxy
-devices and Service. Verify both paths with private owner-specific tests. The broader apply grants and hosted
-Renovate policy stay [inactive](../../scripts/config/tailscale-policy-staged.json).
-The policy creates no Service and changes no current endpoint or
-Kubernetes authorization. Protected policy acceptance precedes separately
-reviewed enrollment, signing, authentication/denial checks and endpoint cutover.
-Keep the old proxy online for rollback. Offline tests prove source boundaries,
-not live policy acceptance or availability.
-
 The tailnet resolver uses the declared `traefik-private` hostname annotation.
 Routine verification follows the [current ingress runbook](../guides/networking-tailnet-ingress.md#direct-resolver-verification).
 The earlier public DNS retirement used the scoped cert-manager Cloudflare
 token and the fixed 26-name non-apex inventory. The
 [cutover contract](../runbooks/feature-validation/retire-public-app-dns-cutover.md)
 records that procedure and its preservation of public apex, mail and DNS-01.
-
 
 ## AWS SSM Pattern
 
@@ -349,19 +332,6 @@ password is a separate target. cert-manager declares that CA and a server
 certificate for the Service DNS name. The dormant PostgreSQL StatefulSet and chart consumers are declared; storage
 prebinding, recovery acceptance, and live TLS verification remain pending.
 
-The separate dormant [application candidate](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/openclaw-enterprise/README.md)
-uses a versioned immutable `occ-installation-startup-*` Secret for reviewed,
-non-secret `installation.yaml` bytes. Its exact SHA-256 is bound in Helm values.
-A protected exact-`main` workflow can create and reread only that fixed Secret
-after the foundation namespace exists; this PR does not run it. The initial
-Secret has no installation ID. The source-only
-[`bind-installation.py`](../../scripts/openclaw-enterprise-bind-installation.py)
-attests both Ready controller Pods and the returned `GET /installation` ID,
-then patches only the Secret annotation with UID/resource-version guards and
-readback. The standalone binding workflow has been retired.
-SSM-backed model, database, auth, and gateway credentials remain separate from
-these startup bytes.
-
 The staged [journal operator](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/openclaw-enterprise-operator/README.md)
 has a dedicated ServiceAccount with automatic token mounting disabled. Its
 one-shot Job projects a short-lived token and CA for the fixed Kubernetes API;
@@ -392,38 +362,6 @@ gate remains disabled; these permissions are source intent, not live access.
   [Scheduled recovery isolation](../guides/storage-nfs.md#media-postgresql-restore-isolation).
 - The QNAP PVC canary reader and writer use separate tokenless ServiceAccounts
   without RBAC bindings. [QNAP PVC canary](storage-and-state.md#qnap-pvc-canary).
-- Fleet uses five generated `/homelab/fleet/` SSM values: database user/root
-  passwords, Redis password, a stable 32-byte server encryption key and initial
-  administrator password. Namespace `fleet` has a scoped store/policy contract.
-  Separate mounted Secrets keep the root password out of Fleet and the admin
-  password in the [manual setup Job](../../clusters/homelab/apps/fleet/bootstrap-job.yaml).
-  Follow the [operator procedure](../guides/repo-rules.md#fleet-first-administrator)
-  with the current [setup code](../../clusters/homelab/apps/fleet/bootstrap.py).
-  Routine syncs run the backup hook without invoking account setup. APNs and
-  platform signing identities still require their provider setup. Preserve them
-  with the database and server key. See the [Fleet runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/fleet/README.md).
-  The repository-owned `scripts/fleet-download-apple-csr.py` prepares Apple's
-  vendor-signed CSR using the initial administrator Secret without printing
-  credentials. Its first request creates encrypted SCEP/APNs keys in MySQL;
-  preserve that database with the server encryption key. The public CSR goes
-  to Fleet's signing service; the operator must still issue the APNs certificate
-  through their Apple account and upload it in Fleet before device enrollment.
-  Its `--certificate` mode performs first activation through Fleet's APNs setup
-  API, refuses to overwrite an enabled integration, verifies enabled state and
-  certificate metadata, and revokes its session. Certificate renewal remains
-  the documented Fleet UI flow using the same Apple account. APNs material
-  stays encrypted in MySQL and outside git.
-
-- Fleet-managed Mac Google login stages a separate operator-only
-  `/homelab/fleet/google-oauth` SecureString. It is excluded from External
-  Secrets: the [XCreds operator](../../scripts/fleet-google-login.py) reads the
-  dedicated OAuth client privately and delivers a host-scoped MDM profile only
-  after protected merge and deployment. The current Fleet administrator
-  password comes from an owner-only file after bootstrap rotation. Email-claim
-  username mapping, local login fallback, and FileVault acceptance are explicit
-  pilot checks. Remote profile removal requires verified native login and an
-  explicit operator attestation; see the
-  [Google login runbook](../runbooks/fleet-google-login.md).
 
 - Argo CD SSO uses the `argocd-oidc-sso` ExternalSecret for the upstream OIDC
   issuer compatibility copy, client ID, and client secret. Dex startup uses the
@@ -720,10 +658,6 @@ gate remains disabled; these permissions are source intent, not live access.
   key, preshared key, and first IPv4 interface address, while Gluetun's native
   AirVPN provider selects the server. The profile's endpoint and server key are
   not used, avoiding custom-provider DNS resolution during sidecar recovery.
-- The kagent PR publisher uses a separate GitHub App installed only on homelab.
-  Its two SSM slots belong to the publisher in `automation`. Register and
-  verify the App with the [operator helper](../../scripts/github-app-bootstrap.py)
-  using `--app kagent-pr-resolver`. The App requests Contents write and Pull requests read.
 - kagent reads a dedicated LiteLLM caller key and PostgreSQL password from
   ExternalSecrets in `kagent`. The controller reads its database URL from a
   mounted Secret file. See the [kagent runbook](../guides/kagent.md).
@@ -759,15 +693,6 @@ gate remains disabled; these permissions are source intent, not live access.
   do not read them. The managed `assistant/gh`
   wrapper fails closed without the removed App identity. Rotate the old key
   after the App scope review in #859; sandboxing remains unresolved under #782.
-- Fresh OpenClaw Enterprise has a separate `/homelab/openclaw-enterprise/*`
-  contract. OpenTofu generates five internal values; the model key stays a
-  placeholder until the owner supplies a distinct OpenRouter inference key to
-  the protected [fixed-target writer](../../scripts/litellm-provider-credential.py).
-  It verifies the key and writes only the new SSM path. The selected
-  `openrouter/free` model uses OCE's OpenAI-compatible provider configuration.
-  Activation remains disabled until the key, consumer refresh, and real model
-  probe pass. No legacy OpenClaw or LiteLLM credential is an alias for this
-  agent. See the [SSM contract](../guides/secrets-aws-ssm.md#openclaw-enterprise-credential-contract).
 - Policy Bot runs one replica after its GitHub-App-owned SSM placeholders are
   replaced. Its SSM contract is summarized in
   [AWS SSM Secret References](../runbooks/secrets-aws-ssm.md) and [Application Notes](../workloads/application-notes.md). Configure
@@ -910,24 +835,6 @@ clearing owner aliases or converting that administrator; a separate owner-addres
 migration was subsequently approved. The former registration failure and token-endpoint warning remain historical;
 Fleet-only PSSO must not be retried. The separate pilot UPN remains unchanged.
 
-The [owner-address migration](../runbooks/fleet-free-entra.md#owner-address-migration-alias-release-blocked)
-applied on October 7, 2026 UTC, preserving the owner UPN, object ID and external
-authentication. The owner was the only active Global Administrator found.
-Octelium's previous email-based HUMAN mapping was affected by address reuse;
-application assignment is not required and the OIDC scopes have tenant-wide consent.
-The [bootstrap](../../scripts/octelium-entra-oidc.sh) now uses immutable Entra
-`oid` with `disableEmailAsIdentity: true`, checks the complete live inventory
-including implicit email-fallback users, and permits a guarded transition of
-the sole selected legacy HUMAN mapping. Changing the claim alone does not
-prevent fallback through the separate OIDC email claim. Existing user fields,
-contact email, policies and other identity-provider bindings remain intact,
-including partial retries. Complete-inventory preflight and the live migration
-passed. New owner Octelium sessions through Entra callbacks matched the original
-`oid` and rendered the Services page before and after the mail change; these
-checks did not exercise a new password or MFA challenge. Test actual pilot login
-denial after its initial password change and MFA setup; an interrupted
-authentication flow is not proof of denial. Keep actual HUMAN identifiers private.
-
 The [`operator/entra-owner-mail` unit](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/IaC/terragrunt-catalog/modules/entra-owner-mail/README.md)
 retires the historical mail-only Graph PATCH. Its `removed` block forgets only
 the retired Terraform state address after a separately reviewed plan; it does
@@ -1066,14 +973,6 @@ on enforced containment.
 
 ## Mastodon credential boundary
 
-The [Mastodon declaration](../../IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl)
-adds ten exact `/homelab/mastodon/` parameters and namespace-scoped External
-Secrets access. PostgreSQL, Redis, Rails, encryption, VAPID and the initial
-owner password are generated in encrypted state. The external SMTP slot starts
-with a rejected placeholder; the protected
-[SMTP writer](../../scripts/mastodon-smtp-credential.py) injects
-only that fixed SecureString from private stdin.
-
 PostgreSQL's protected bootstrap administrator stays separate from the limited
 `mastodon_app` role. A local-socket hook provisions that role from the generated
 `postgres-app-password`; the application template never receives the bootstrap
@@ -1105,7 +1004,6 @@ to a verified, execution-fenced disposable copy, never setup or reconciliation.
 NetworkPolicy declarations alone are not enforced isolation on this cluster.
 See [the source runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/uptime-kuma/README.md) for
 clone startup safeguards and the distinction from production recovery.
-
 
 ## Immich database credentials
 

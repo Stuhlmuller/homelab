@@ -18,15 +18,6 @@ answers and approval.
 
 Use the reviewed checkout, Helm, Kustomize, Python 3, `dig`, `kubectl`, Terragrunt and the repo's Nix toolchain. The DNS image and chart must have verified Harbor publication receipts before merging their consuming Argo source.
 
-```sh
-python3 -I scripts/ci/tailnet-dns-test.py
-python3 -I scripts/ci/tailnet-dns-test.py --render >/tmp/tailnet-dns-render.yaml
-kustomize build clusters/homelab/platform/tailnet-dns >/tmp/tailnet-dns-platform.yaml
-nix flake check --no-build --all-systems
-bash scripts/ci/nix-checks.sh
-nix develop --command bash scripts/ci/static-checks.sh --offline-verified
-```
-
 Expected: the permanent focused test checks route/annotation parity, wildcard, Service selector and rendered ports; the explicit first-rollout check additionally requires the 27 migration names.
 Helm/Kustomize render with no errors; repository validation passes. Review the rendered Service for both UDP/TCP 53, the existing `tag:homelab-ingress` and the direct Harbor digest, and the rendered
 RBAC for Service-only watches. Verify the current tailnet policy still assigns that tag to the operator and allows ordinary members to reach port 53. Run the affected Terragrunt formatting and

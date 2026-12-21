@@ -5,11 +5,6 @@ production credential read, CNI change or public-service probe was performed.
 
 ## Final local checks
 
-- `python3 scripts/ci/uptime-kuma-backup-test.py`: **22/22 pass**. Original
-  online WAL/concurrent commits, partial catalog/history refusal, failed atomic
-  publication preserving previous bundles, secret exclusion, checksum/corrupt/
-  incomplete archives, traversal/absolute/symlink/duplicate rejection, existing
-  destination preservation and 14-bundle retention remain covered.
 - Fence tests reject unknown schema, duplicate keys, every nonzero/null monitor,
   notification/default and maintenance flag, remaining bindings, every missing/
   wrong-type/duplicate fenced setting, altered private identity/history and
@@ -26,13 +21,6 @@ production credential read, CNI change or public-service probe was performed.
   backup/restore/identity manifests pass 244/244 policy assertions.
 
 ## Actual pinned network-enabled test
-
-`bash scripts/ci/uptime-kuma-backup-integration.sh` completed **exit 0** against
-exact Kuma2.5.11 index7554dba313c84e44fee921ef3b5626ba1c711e412e82815e8c957517026112a9,
-UID1000, dropped capabilities and read-only container root. Initial unconfigured
-seed bootstrap used network-none, preventing default update calls; the actual
-positive/fenced test used network-enabled Docker bridge and reachable interface
-IP probe/webhook sinks. No general network-isolation claim is made.
 
 The unfenced native fixture first observed a healthy heartbeat, then the sink
 returned503. The native 20-second monitor emitted **at least two probes and at
