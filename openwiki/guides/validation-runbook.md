@@ -30,7 +30,9 @@ and dirty local checkouts retain full coverage. See [plan performance](ci-cd.md#
 for generated-stack selection and provider caching. Secret-bearing units use
 the separate protected apply validation path.
 
-Render or dry-run GitOps sources:
+The required `repo` check renders every top-level app and platform
+Kustomize overlay. Rendering the full set catches missing shared components
+even when their consumers were untouched. Run the same check locally:
 
 ```sh
 for overlay in clusters/homelab/platform/* clusters/homelab/apps/*; do
