@@ -193,8 +193,14 @@ Core also discovers the configured
 Chainguard replication source, and Jobservice transfers its images from
 `cgr.dev` and its exact blob redirect host. Registry uses CoreDNS and Valkey.
 The built-in Trivy adapter gets images from Core and uses Google Registry
-Mirror and GHCR for vulnerability and Java database updates, with Maven
-Central available for online Java dependency resolution. The external grants
+Mirror and GHCR for vulnerability and Java database updates. Trivy resolves
+dependencies offline so Harbor has no direct Maven Central access. Java
+scans can miss transitive dependencies absent from local repositories.
+Keep database updates enabled. After rollout, verify the adapter reports
+`SCANNER_TRIVY_OFFLINE_SCAN=true`, inspect the live Cilium destinations and
+confirm a new scan completes. If scans fail, check database freshness and
+adapter logs before changing policy. Keep Maven traffic behind NORA.
+The external grants
 are HTTPS to exact DNS names. Shared registry and CDN addresses cannot
 enforce a repository or path boundary. Harbor sign-in uses its local
 database. Before enforcing egress, verify a full uncached pull through each
