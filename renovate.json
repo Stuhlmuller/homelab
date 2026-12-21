@@ -156,6 +156,13 @@
     {
       "description": "Argo CD runtime digest ownership",
       "matchDatasources": ["docker"],
+      "matchPackageNames": ["harbor.stinkyboi.com/proxy-ghcr/linuxserver/deluge"],
+      "matchFileNames": ["clusters/homelab/apps/deluge/values.yaml"],
+      "enabled": false
+    },
+    {
+      "description": "Argo CD runtime digest ownership",
+      "matchDatasources": ["docker"],
       "matchPackageNames": ["harbor.stinkyboi.com/homelab/homelab-harbor-core"],
       "matchFileNames": ["clusters/homelab/apps/harbor/values.yaml"],
       "enabled": false

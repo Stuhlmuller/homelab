@@ -160,6 +160,20 @@ itself fails, restore the previous registration and manifests through a
 reviewed revert with pruning still protected. Verify the old service and
 its config before restoring pruning and resuming updates.
 
+## Deluge runtime updates
+
+[LinuxServer](https://docs.linuxserver.io/images/docker-deluge/) publishes
+stable Deluge releases, including majors, to `latest`. Use the GHCR proxy with
+the existing bootstrap digest. The chart's `defaultContainerOptions.image`
+keeps the daemon, metrics and port configuration containers on one version.
+BusyBox and Gluetun keep explicit, independent pins.
+
+Resolve any operator sync hold and verify config recovery before enrollment.
+The first sync must expose the GHCR repository to Argo CD before the updater
+can match it. Check all three image IDs, VPN readiness, forwarded port and
+daemon metrics. For rollback, hold sync and pause updates before restoring
+the previous image and matching configuration.
+
 ## Cloudflared runtime updates
 
 The [public-tunnel registration](../../IaC/homelab/us-west-2/apps/public-tunnel/stack.hcl)
