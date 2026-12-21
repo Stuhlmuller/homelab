@@ -7,31 +7,44 @@ tags: [homelab, operations]
 
 # Home Assistant
 
-Home Assistant Container runs one instance on Talos. Its ClusterIP
-service listens on port 8123. Access requires permission to port-forward
-in the `home-assistant` Kubernetes namespace.
+Home Assistant Container runs one instance on Talos. Use
+<https://home.stinkyboi.com> over Tailscale with native Home Assistant
+authentication. The private DNS view points to Traefik's private Service.
+Only the websecure listener serves this host using the existing wildcard
+certificate. The backend remains a ClusterIP on TCP 8123.
+
+## First setup and recovery
+
+Keep the route disabled until the owner account exists, including when
+restoring onto an empty claim. Use the Kubernetes API tunnel for setup
+and recovery.
 
 ```sh
 kubectl -n home-assistant port-forward svc/home-assistant 8123:8123
+kubectl -n traefik get pods -l app.kubernetes.io/name=traefik -o wide
 ```
 
-Open <http://localhost:8123> and complete Home Assistant onboarding.
-To verify the frontend before onboarding, request `/` using the same tunnel.
+Open <http://127.0.0.1:8123> and finish onboarding. In **Settings → System →
+Network → HTTP server**, enable **Trust X-Forwarded-For** and enter only the
+current Traefik Pod IPs under **Trusted proxies**. Confirm the change within
+five minutes after restart. Reconnect the tunnel if necessary. Repeat after
+a proxy IP changes and remove retired IPs. A stale list can cause HTTP 400.
+[Home Assistant stores HTTP settings](https://www.home-assistant.io/integrations/http/)
+on the retained claim after YAML migration. Leave configuration.yaml intact.
 
-The Pod uses Istio ambient with strict mTLS and denies all inbound
-workload requests. Cilium allows only the rewritten kubelet probes on
-TCP 8123 and DNS to CoreDNS on TCP and UDP 53. Keep the editor private.
-The operator port-forward above uses the Kubernetes API.
+## Verify private access
 
-For enrollment, hold automatic sync on the affected Applications before
-merge. Apply the Home Assistant policies alone before replacing its Pod.
-Check for a single writer on the original claim, ambient redirection,
-successful health probes, and HTTP 200 over the port-forward. Verify
-Cilium drops a request from an unrelated Pod. Check both DNS transports
-and confirm that the Pod cannot connect directly to a public registry.
-Restore automatic sync only after the exact revision is healthy. If a
-check fails, hold sync and revert the Pod label and policies together
-through Git. Keep the claim and the original ingress denial.
+Cilium allows Traefik's service account over HBONE on TCP 15008 and the
+rewritten kubelet probes. Strict mTLS and the Istio allow rule restrict
+application traffic to Traefik's principal on TCP 8123. Mesh default deny
+and DNS-only egress remain in force.
+
+Check that tailnet DNS returns the private Traefik address and public DNS
+has no record. Verify the HTTPS frontend, a 401 from unauthenticated
+`/api/`, and an `auth_required` message from `wss://home.stinkyboi.com/api/websocket`.
+Sign in and verify the dashboard. Confirm an unrelated workload still
+cannot connect. Revert the route, DNS entries and policy changes together
+to restore tunnel-only access without replacing the claim.
 
 The workload uses standard pod networking. Integrations that require
 LAN multicast discovery, a local Bluetooth adapter, or USB radios need
