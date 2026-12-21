@@ -184,7 +184,16 @@ spec:
         app.kubernetes.io/component: valkey
     spec:
       nodeSelector:
-        kubernetes.io/hostname: acer
+        homelab.stuhlmuller.dev/batch-memory: 6gi-plus
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
+      terminationGracePeriodSeconds: 120
       serviceAccountName: langfuse-valkey
       automountServiceAccountToken: false
       securityContext:

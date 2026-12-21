@@ -79,6 +79,38 @@ capture and isolated restore. Other paired adapters accept completed captures
 from a reviewed capture procedure. See [retained Octelium archives](#retained-octelium-archives)
 for data from the retired workloads.
 
+## Langfuse Valkey restart on the same claim
+
+The [single Valkey writer](../../clusters/homelab/apps/langfuse/datastores.yaml)
+prefers a large worker and can fall back to Acer. The small worker lacked
+the 512 MiB limit in addition to batch and portable Pod headroom. Keep
+Valkey out of Descheduler. Allow two minutes for shutdown because the
+QNAP append-only log has recorded delayed fsyncs.
+
+1. Confirm the original node is reachable, the QNAP claim and retained
+   volume match, and the target can pull the same Harbor digest. Hold
+   Langfuse sync. Stop web and worker, then confirm both Pods are gone.
+2. Capture the RDB, multipart AOF manifest and all its listed segments
+   through the existing Pod. Sign and encrypt each stream immediately.
+   Verify the signatures, byte counts, hashes and unchanged manifest.
+   A running rehearsal can use a fixed-length log prefix, but require
+   complete files after stopping clients. Preserve earlier copies.
+3. On a separate worker, use the same digest with a tokenless, network
+   isolated Pod and memory-backed scratch only. Verify file hashes,
+   run `valkey-check-rdb` and `valkey-check-aof` on the manifest without
+   repair, then load each copy separately with TCP disabled, a private
+   Unix socket and `--aof-load-truncated no`. Check PING, key counts and
+   expiration statistics. Shut down with `SHUTDOWN NOSAVE`. The periodic
+   RDB can be older than the AOF. Never substitute it for the live log.
+4. Require clean shutdown and no old writer before starting the new Pod
+   on the same claim. Check AOF replay, readiness and the sole Service
+   endpoint. Restore clients and verify queue access and private health
+   before restoring sync. If the writer fails, fence it before reverting
+   placement. Never repair or replace the live log during a restart.
+
+This verifies queue recovery only. Keep the coordinated capture requirement
+above for storage migration and whole-service recovery.
+
 ## Publication and retention design
 
 For paired captures, keep application writers fenced across **both** DB dump and
