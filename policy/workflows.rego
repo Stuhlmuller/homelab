@@ -942,6 +942,28 @@ private_live_output(run) if {
 }
 
 quiet_deploy_runs := {
+	`kubectl config set-cluster homelab-ci --server=https://homelab-ci-api.tail67beb.ts.net >/dev/null 2>&1`,
+	`kubectl config set-credentials homelab-ci --username=tailscale >/dev/null 2>&1`,
+	`kubectl config set-context homelab-ci --cluster=homelab-ci --user=homelab-ci >/dev/null 2>&1`,
+	`kubectl config use-context homelab-ci >/dev/null 2>&1`,
+	`kubectl wait proxygroup.tailscale.com/homelab-ci-api --for=condition=ProxyGroupReady --timeout=90s >/dev/null 2>&1`,
+	`kubectl wait proxygroup.tailscale.com/homelab-ci-api --for=condition=ProxyGroupAvailable --timeout=90s >/dev/null 2>&1`,
+	`kubectl wait proxygroup.tailscale.com/homelab-ci-api --for=condition=KubeAPIServerProxyConfigured --timeout=90s >/dev/null 2>&1`,
+	`kubectl wait proxygroup.tailscale.com/homelab-ci-api --for=condition=KubeAPIServerProxyValid --timeout=90s >/dev/null 2>&1`,
+	`kubectl wait proxygroup.tailscale.com/homelab-ci-api --for=jsonpath='{.spec.type}'=kube-apiserver --timeout=10s >/dev/null 2>&1`,
+	`kubectl wait proxygroup.tailscale.com/homelab-ci-api --for=jsonpath='{.spec.tags[*]}'=tag:homelab-ci-api --timeout=10s >/dev/null 2>&1`,
+	`kubectl wait proxygroup.tailscale.com/homelab-ci-api --for=jsonpath='{.spec.proxyClass}'=homelab-ci-api --timeout=10s >/dev/null 2>&1`,
+	`kubectl wait proxygroup.tailscale.com/homelab-ci-api --for=jsonpath='{.spec.kubeAPIServer.hostname}'=homelab-ci-api --timeout=10s >/dev/null 2>&1`,
+	`kubectl wait proxygroup.tailscale.com/homelab-ci-api --for=jsonpath='{.spec.kubeAPIServer.mode}'=auth --timeout=10s >/dev/null 2>&1`,
+	`kubectl wait proxygroup.tailscale.com/homelab-ci-api --for=jsonpath='{.status.url}'=https://homelab-ci-api.tail67beb.ts.net --timeout=10s >/dev/null 2>&1`,
+	`kubectl get proxygroup.tailscale.com/homelab-ci-api -o json 2>/dev/null | jq -e '.metadata.generation as $g | [.status.conditions[] | select(.type == "ProxyGroupReady" or .type == "KubeAPIServerProxyConfigured" or .type == "KubeAPIServerProxyValid")] | length == 3 and all(.observedGeneration == $g and .status == "True")'`,
+	`kubectl auth whoami -o json 2>/dev/null | jq -e '(.status.userInfo.groups | sort) == ["system:authenticated","tag:homelab-ci-apply"]'`,
+	`kubectl -n argocd patch application tailscale --type=json --patch='[]' -o name --dry-run=server >/dev/null 2>&1`,
+	`kubectl auth can-i '*' '*' --all-namespaces --quiet >/dev/null 2>&1`,
+	`kubectl -n argocd get applications.argoproj.io -o json 2>/dev/null | jq -r '.items[] | select(.spec.syncPolicy.automated != null and .spec.syncPolicy.automated.enabled != false and .metadata.deletionTimestamp == null) | "./apps/" + .metadata.name + "/argocd"' | LC_ALL=C sort > "$RUNNER_TEMP/active"`,
+	`terragrunt --working-dir IaC/homelab/us-west-2 run --all --no-stack-generate --tf-path tofu --filters-file "$GITHUB_WORKSPACE/.github/workflows/templates/apply.filters" --non-interactive --parallelism 1 --out-dir "$RUNNER_TEMP/plan.out" --json-out-dir "$RUNNER_TEMP/plan.out" -- plan -lock-timeout=5m -no-color >/dev/null 2>&1`,
+	`terragrunt --working-dir IaC/homelab/us-west-2 run --all --no-stack-generate --tf-path tofu --filters-file "$GITHUB_WORKSPACE/.github/workflows/templates/apply.filters" --non-interactive --parallelism 1 --out-dir "$RUNNER_TEMP/plan.out" -- apply -lock-timeout=5m -no-color >/dev/null 2>&1`,
+
 	`umask 077
 nix develop --command bash scripts/ci/install-kubeconfig.sh >/dev/null 2>&1
 nix develop --command kubectl --request-timeout=15s version >/dev/null 2>&1`,
@@ -1262,7 +1284,7 @@ deny contains "Cilium route preflight requires the exact reviewed read-only prod
 approved_tailnet_kubernetes_workflow if {
 	expected := {
 		"Terragrunt Plan": "167ad3e74a71addc2d85568278dd4d6a6d0e4837c03876385d0354a7c4027602",
-		"Terragrunt Apply": "176ca46ad6ce33d6147aea182973c6511d9a128189bc5bf0929facdd18dc7ce7",
+		"Terragrunt Apply": "0510ee1b633b66bbd0e0a5b58b5ac3ed2d382aa33ebd79e08ba8b132df241ff5",
 		"AFFiNE Paired Checkpoint": "b0f8d64b1217c410ef848bb7ac60adaa3e0b7f0e8374d06f69d483ce4ce54c84",
 		"Langfuse PostgreSQL Checkpoint": "5d35d85164f69276e32f457ae31609bf52c2fdbed6d0642f7d6e5165d7cdf016",
 		"n8n Paired Checkpoint": "f0d29b24dbb2e1fcd25155909b0dcb2461783a71626dda0b1234bc3acbcc5be4",

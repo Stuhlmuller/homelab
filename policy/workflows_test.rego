@@ -1040,12 +1040,12 @@ test_rejects_modified_plan_stage_classifier if {
 }
 
 test_quiet_deploy_commands_must_withhold_both_streams_and_propagate_failure if {
-	count(quiet_deploy_runs) == 3
+	count(quiet_deploy_runs) == 24
 	every run in quiet_deploy_runs {
 		private_live_output(run)
 		every unsafe in [
-			replace(run, " >/dev/null", ""),
-			replace(run, " 2>&1", ""),
+			replace(run, "/dev/null", "/dev/stdout"),
+			replace(replace(run, " 2>&1", ""), " 2>/dev/null", ""),
 			sprintf("%s || true", [run]),
 		] {
 			violations := deny with input as workflow_with_live_run(unsafe)

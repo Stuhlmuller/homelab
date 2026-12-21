@@ -38,7 +38,7 @@ policy, and offline OpenTofu role tests with
 [checksum-pinned tools](../../.github/ci-tools.sha256). Terragrunt Gate
 verifies the [Terragrunt checksum](../../.github/terragrunt.sha256) separately.
 See the [Terragrunt cutover status](terragrunt-pipelines.md) for live-plan scope
-and the hosted apply hold.
+and automatic production scope.
 
 | Condition | Executable owner |
 | --- | --- |
@@ -91,21 +91,11 @@ prose does not change pipeline behavior.
   Core runtime checks. Each check runs for its own inputs and shared CI toolchain
   or workflow changes. All three run on `main` pushes and when PR scope is
   unavailable.
-- The `Terragrunt Apply` workflow starts only through `workflow_dispatch` with the exact
-  current `main` SHA. In the main-only `homelab-production` environment it
-  compares the requested SHA with the dispatch commit and verifies current
-  `main` before referencing environment credentials. It rechecks `main` before
-  each state import or apply. The root Terragrunt `before_hook` repeats the
-  check for every unit in a multi-unit apply. Bootstrap's `after_hook` checks
-  before each Argo CD self-management manifest write. Full applies run the Argo
-  CD bootstrap, SSM parameter declarations, Entra application registrations,
-  Argo CD Application registrations, and Kubernetes secret materialization.
-  They compare against the latest successful historical push apply or full
-  dispatch so failed or deferred changes remain in the next affected range;
-  scoped dispatches leave that checkpoint in place.
-  The required [CI repository job](../../.github/workflows/validate.yml)
-  runs offline and static security checks on PRs and pushes to `main`.
-  No apply mode repeats that suite.
+- On a push to `main`, [validate](../../.github/workflows/validate.yml)
+  requires both the repository job and Terragrunt Gate before calling
+  [Terragrunt Apply](../../.github/workflows/terragrunt-apply.yml).
+  The serialized job uses `homelab-production` and checks current main
+  before setup and each unit write. See [scope and recovery](terragrunt-pipelines.md).
   Production jobs enter the environment automatically without reviewer approval;
   `github-iac` manages its exact `main` branch allowlist, excluding tags.
 
@@ -337,10 +327,8 @@ full reviewed main SHA.
 
 Keep the plans, logs and cache private. Review shared SSM changes, including
 reader IAM, generated parameters and any existing parameters requiring adoption.
-After review and normal production authorization, dispatch `terragrunt-apply.yml`
-from exact current `main` with that `expected_sha` and `argocd_app=langfuse`. CI
-replans and checks its own saved plans before applying. Recheck the private
-review if source or live state changes. After the protected run succeeds, use the
+The main push replans the approved units and checks saved plans before
+applying. After the protected run succeeds, use the
 [Langfuse readiness checks](argocd-app-onboarding.md#langfuse-readiness).
 
 ## Terragrunt Gate Verification
@@ -348,8 +336,7 @@ review if source or live state changes. After the protected run succeeds, use th
 Ruleset `14700233` requires both `repo` and `Terragrunt Gate`. Check
 that an IaC change runs both stack generation and HCL validation. For a
 manifest-only PR, verify both steps skip and formatting still runs.
-The gate provides offline validation only. Live plan and apply remain
-disabled pending [#2848](https://github.com/Stuhlmuller/homelab/issues/2848).
+The gate provides offline validation only. Production planning and apply run downstream on main only.
 
 References:
 
