@@ -476,9 +476,12 @@ verified pair. Before restoring sync, check the rendered Core diff and confirm
 that the admission rule still rejects a bare tag.
 
 For a chart with one combined image field use `helm = { spec = "image" }`.
-For charts that omit the workload until a digest is available, set
-`force_update = true` with a proxy reader and a combined Helm spec target.
-This lets the updater resolve an image absent from the Application summary.
+When a deployment is scaled down or a chart waits for its first digest,
+Argo CD may list only the images of companion Jobs. Set `force_update = true`
+for the verified Helm spec or name/tag pair. This selects the image even
+when it is absent from the Application summary. Keep the project reader
+for proxy images. Public Harbor mirror images use anonymous reads.
+Verify that the rendered Pod template changes while replicas stay at zero.
 For Kustomize use `kustomize = { name = "ORIGINAL_IMAGE_NAME" }` instead.
 Set the same mutable tag in the referenced workload file. Each source path must
 contain exactly one occurrence of the selected repository with that tag; multiple

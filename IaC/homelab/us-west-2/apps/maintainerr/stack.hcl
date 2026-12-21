@@ -12,6 +12,7 @@ inputs = {
       image_name       = "harbor.stinkyboi.com/proxy-ghcr/maintainerr/maintainerr:latest"
       source_paths     = ["clusters/homelab/apps/maintainerr/values.yaml"]
       use_proxy_reader = true
+      force_update     = true
       helm = {
         name = "controllers.maintainerr.containers.app.image.repository"
         tag  = "controllers.maintainerr.containers.app.image.tag"

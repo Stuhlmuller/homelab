@@ -12,6 +12,7 @@ inputs = {
       image_name       = "harbor.stinkyboi.com/proxy-ghcr/cleanuparr/cleanuparr:latest"
       source_paths     = ["clusters/homelab/apps/cleanuparr/values.yaml"]
       use_proxy_reader = true
+      force_update     = true
       helm = {
         name = "controllers.cleanuparr.containers.app.image.repository"
         tag  = "controllers.cleanuparr.containers.app.image.tag"
