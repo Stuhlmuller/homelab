@@ -142,6 +142,8 @@ jobservice:
     timeoutSeconds: 5
     failureThreshold: 6
 registry:
+  podLabels:
+    istio.io/dataplane-mode: ambient
   serviceAccountName: harbor-registry
   replicas: 1
   existingSecret: harbor-secrets
