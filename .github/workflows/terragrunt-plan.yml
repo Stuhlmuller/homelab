@@ -17,6 +17,7 @@ permissions:
 jobs:
   terragrunt-plan:
     name: Terragrunt Plan
+    if: github.event.pull_request.head.repo.full_name == github.repository
     concurrency:
       group: terragrunt-plan-${{ github.event.pull_request.number }}
       cancel-in-progress: false
@@ -37,6 +38,42 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Download OpenTofu
+        working-directory: ${{ runner.temp }}
+        run: >-
+          curl --fail --silent --show-error --location --retry 3
+          --output tofu.tar.gz https://github.com/opentofu/opentofu/releases/download/v1.11.8/tofu_1.11.8_linux_amd64.tar.gz
+
+      - name: Verify downloaded tools
+        working-directory: ${{ runner.temp }}
+        run: sha256sum --check --strict --ignore-missing "${{ github.workspace }}/.github/ci-tools.sha256"
+
+      - name: Extract OpenTofu
+        working-directory: ${{ runner.temp }}
+        run: tar --extract --gzip --file tofu.tar.gz tofu
+
+      - name: Install verified OpenTofu
+        working-directory: ${{ runner.temp }}
+        run: sudo install -m 0755 -t /usr/local/bin tofu
+
+      - name: Download Terragrunt
+        working-directory: ${{ runner.temp }}
+        run: >-
+          curl --fail --silent --show-error --location --retry 3
+          https://github.com/gruntwork-io/terragrunt/releases/download/v1.2.2/terragrunt_linux_amd64 --output terragrunt
+
+      - name: Verify Terragrunt
+        working-directory: ${{ runner.temp }}
+        run: sha256sum --check --strict "${{ github.workspace }}/.github/terragrunt.sha256"
+
+      - name: Install verified Terragrunt
+        working-directory: ${{ runner.temp }}
+        run: sudo install -m 0755 -t /usr/local/bin terragrunt
+
+      - name: Generate reviewed units
+        working-directory: IaC
+        run: terragrunt stack generate
+
       - id: aws
         uses: aws-actions/configure-aws-credentials@e7f100cf4c008499ea8adda475de1042d6975c7b # v6.2.0
         with:
@@ -52,21 +89,64 @@ jobs:
       - uses: tailscale/github-action@d1b6cd204f8dceda5b3eaad7f1f767be390056cd # v4.2.0
         with:
           oauth-client-id: ${{ secrets.TS_OIDC_CLIENT_ID }}
-          audience: https://github.com/Stuhlmuller/homelab/tailscale/apply
-          tags: tag:homelab-ci-apply
+          audience: https://github.com/Stuhlmuller/homelab/tailscale/plan
+          tags: tag:homelab-ci-plan
+          version: 1.102.3
+          sha256sum: 36ddd9b51be57ffc2990cf76323cfa13643bfbb1b8a969f6183fa164741cdef5
+          use-cache: 'false'
           log-mode: quiet
           args: --accept-dns=false
 
-      - name: Plan production units
+      - name: Configure tailscale set
+        run: >-
+          sudo tailscale set --accept-routes=false
+
+      - name: Configure resolvectl dns
+        run: >-
+          sudo resolvectl dns tailscale0 100.100.100.100
+
+      - name: Configure resolvectl domain
+        run: >-
+          sudo resolvectl domain tailscale0 '~tail67beb.ts.net'
+
+      - name: Configure resolvectl default-route
+        run: >-
+          sudo resolvectl default-route tailscale0 false
+
+      - name: Require clean Kubernetes configuration
+        run: >-
+          test ! -e "$HOME/.kube/config"
+
+      - name: Kubernetes set-cluster
+        run: >-
+          kubectl config set-cluster homelab-ci --server=https://homelab-ci-api.tail67beb.ts.net >/dev/null 2>&1
+
+      - name: Kubernetes set-credentials
+        run: >-
+          kubectl config set-credentials homelab-ci --username=tailscale >/dev/null 2>&1
+
+      - name: Kubernetes set-context
+        run: >-
+          kubectl config set-context homelab-ci --cluster=homelab-ci --user=homelab-ci >/dev/null 2>&1
+
+      - name: Kubernetes use-context
+        run: >-
+          kubectl config use-context homelab-ci >/dev/null 2>&1
+
+      - name: Plan PR units
         env:
           AWS_ACCESS_KEY_ID: ${{ steps.aws.outputs.aws-access-key-id }}
           AWS_SECRET_ACCESS_KEY: ${{ steps.aws.outputs.aws-secret-access-key }}
           AWS_SESSION_TOKEN: ${{ steps.aws.outputs.aws-session-token }}
           AWS_REGION: us-east-1
+          ARM_CLIENT_ID: ${{ secrets.AZUREAD_CLIENT_ID }}
+          ARM_TENANT_ID: ${{ secrets.AZUREAD_TENANT_ID }}
+          ARM_USE_OIDC: 'true'
+          ARM_USE_CLI: 'false'
+          ARM_USE_MSI: 'false'
         run: >-
-          terragrunt --working-dir IaC/homelab/us-west-2 run --all \
-            --non-interactive \
-            --summary-per-unit \
-            --log-level stderr \
-            --log-format bare \
-            -- plan
+          terragrunt --working-dir IaC/homelab/us-west-2 run --all --no-stack-generate --tf-path tofu
+          --filter './apps/*/argocd' --filter './apps/*/azuread'
+          --filter './apps/fleet/pilot-user' --filter './operator/application-backup-storage'
+          --non-interactive --parallelism 2 --summary-per-unit --log-level stderr
+          -- plan -lock-timeout=5m -no-color >/dev/null

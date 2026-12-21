@@ -396,7 +396,11 @@ own the CI enrollment contract. The trusted Terragrunt Plan job uses the
 `homelab-plan` identity with `tag:homelab-ci-plan`. Terragrunt Apply and the
 protected AFFiNE, Langfuse PostgreSQL, and n8n checkpoints use the
 `homelab-production` identity with `tag:homelab-ci-apply`. The plan and apply
-identities use separate OIDC audiences. The protected Cilium route preflight
+identities use separate OIDC audiences. The PR job must request the
+`/tailscale/plan` audience. Using the apply audience fails token exchange
+before Terragrunt starts. The PR job uses the existing AzureAD environment
+IDs and OIDC flags for Entra reads and a temporary runner kubeconfig for
+the Tailscale API proxy. The protected Cilium route preflight
 also enrolls with the production identity. A reviewed main merge requests
 the check with a [short-lived Talos reader](repo-rules.md#cilium-route-preflight).
 
@@ -682,18 +686,10 @@ and recovery, see the [Entra provider runbook](entra-terraform-provider.md).
 
 ## Plan performance
 
-Each run discovers affected units once with `terragrunt find --filter-affected`.
-Terragrunt tracks generated inputs, shared HCL, and local module sources.
-A changed catalog unit selects deployed instances with the same generated
-configuration. An empty comparison skips regular unit plans and applies.
-PR plans follow their existing allowlist, including exclusions for units that
-read secret material. Workflow and Terraform policy edits still run static
-checks.
-
-Plan and apply phases use exact paths from discovery to run in the current
-checkout, where Conftest can inspect saved plans. PR plans run up to two
-Argo CD units and four AzureAD units concurrently. Terragrunt preserves
-dependency ordering.
+Same-repository PRs generate the stack and plan the Argo CD app, AzureAD,
+Fleet pilot user and application backup storage units with parallelism two.
+The filters in the Plan job follow the plan role's state grants. Keep
+production-only state outside this job. No plan files are uploaded.
 
 Terragrunt's automatic OpenTofu provider cache and partial-parse cache avoid
 repeated downloads and include parsing. CI persists only provider binaries at
