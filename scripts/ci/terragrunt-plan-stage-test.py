@@ -141,24 +141,33 @@ class PrivatePlanStageTest(unittest.TestCase):
         self.assertIn('--report-format json', runner)
         self.assertIn('"${azuread_report_args[@]}" -- plan -lock=false -out plan.out -no-color', runner)
 
-    def test_gate_requires_successful_plan_and_both_scanners(self):
-        gate = textwrap.dedent(WORKFLOW.read_text().split(
-            "      - name: Require plan and policy results\n", 1)[1].split("        run: |\n", 1)[1])
-        for plan, has_plans, policies, passes in (
-            ("success", "true", "success", True),
-            ("success", "false", "skipped", True),
-            ("success", "true", "failure", False),
-            ("success", "true", "skipped", False),
-            ("success", "", "skipped", False),
-            ("failure", "false", "skipped", False),
-            ("skipped", "", "skipped", False),
+    def test_separate_gate_requires_successful_plan_for_iac_changes(self):
+        workflow = WORKFLOW.with_name("terragrunt-gate.yml")
+        gate = textwrap.dedent(workflow.read_text().split("        run: |\n", 1)[1])
+        mocks = """
+git() { printf '%s' "$CHANGES"; }
+gh() {
+    test -n "$CHANGES" || return 98
+    case "$1" in
+        api) printf '123' ;;
+        run) return "$WATCH_RESULT" ;;
+    esac
+}
+"""
+        for changes, watch_result, trusted, passes in (
+            ("", "1", True, True),
+            ("IaC/root.hcl", "0", True, True),
+            ("IaC/root.hcl", "1", True, False),
+            ("IaC/root.hcl", "0", False, False),
         ):
             result = subprocess.run(
-                ["bash", "-e", "-c", gate], capture_output=True, timeout=5,
-                env={**os.environ, "PLAN_RESULT": plan, "HAS_PLANS": has_plans,
-                     "POLICY_RESULT": policies},
+                ["bash", "-e", "-c", mocks + gate], capture_output=True, timeout=5,
+                env={**os.environ, "CHANGES": changes, "WATCH_RESULT": watch_result,
+                     "GITHUB_REPOSITORY": "owner/repo", "PR_NUMBER": "42",
+                     "PR_HEAD_REPO": "owner/repo" if trusted else "fork/repo",
+                     "PR_BASE_SHA": "base", "PR_HEAD_SHA": "head"},
             )
-            self.assertEqual(result.returncode == 0, passes, (plan, has_plans, policies))
+            self.assertEqual(result.returncode == 0, passes, (changes, watch_result, trusted))
 
     def test_workflow_contract_rejects_unsafe_cache_and_missing_static_checks(self):
         source = HELPER.with_name("offline-checks.sh").read_text()

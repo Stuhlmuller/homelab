@@ -1,0 +1,52 @@
+name: Terragrunt Gate
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  gate:
+    name: Terragrunt Gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    steps:
+      - uses: chainguard-actions/actions-checkout@9b08549f11b1cea64a914e482f95fa1413656505 # v5.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Require plan for IaC changes
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          changes="$(git diff --name-only --no-renames "$PR_BASE_SHA"...HEAD -- IaC/)"
+          if [[ -z "$changes" ]]; then
+            echo "No IaC changes. Terragrunt Plan is not required."
+            exit 0
+          fi
+          [[ "$PR_HEAD_REPO" == "$GITHUB_REPOSITORY" ]] || {
+            echo "::error::IaC changes require a trusted repository branch."
+            exit 1
+          }
+          for _ in {1..24}; do
+            run_id="$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/terragrunt-plan.yml/runs" \
+              -f event=pull_request -f head_sha="$PR_HEAD_SHA" \
+              --jq ".workflow_runs | map(select(any(.pull_requests[]; .number == $PR_NUMBER))) | .[0].id // empty")"
+            if [[ -n "$run_id" ]]; then
+              gh run watch "$run_id" --repo "$GITHUB_REPOSITORY" --exit-status --compact --interval 10
+              exit
+            fi
+            sleep 5
+          done
+          echo "::error::No Terragrunt Plan run found for this PR commit."
+          exit 1

@@ -4,6 +4,7 @@ run-name: Terragrunt Plan - PR ${{ github.event.pull_request.number }}
 on:
   pull_request:
     branches: [main]
+    paths: ['IaC/**']
     types:
       - opened
       - synchronize
@@ -19,7 +20,7 @@ jobs:
     if: github.event.pull_request.head.repo.full_name == github.repository
     outputs:
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
-      has-plans: ${{ steps.scope.outputs.changed == 'false' && 'false' || steps.verify.outputs.has-plans }}
+      has-plans: ${{ steps.verify.outputs.has-plans }}
     concurrency:
       group: terragrunt-plan-${{ github.event.pull_request.number }}
       cancel-in-progress: false
@@ -37,52 +38,15 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Detect IaC changes
-        id: scope
-        env:
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        shell: bash
-        run: |
-          changes="$(git diff --name-only --no-renames "$PR_BASE_SHA"...HEAD -- IaC/)"
-          if [[ -n "$changes" ]]; then
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Set Up CI Tools
-        if: steps.scope.outputs.changed == 'true'
         uses: ./.github/actions/setup-ci
         with:
           tools: conftest kubectl yq
 
-      - name: Read Terragrunt and OpenTofu Versions
-        if: steps.scope.outputs.changed == 'true'
-        id: tool-versions
-        shell: bash
-        run: |
-          python3 - <<'PYTHON'
-          import os
-          import re
-          import tomllib
-
-          with open(".github/actions/setup-ci/mise.toml", "rb") as manifest:
-              tools = tomllib.load(manifest)["tools"]
-
-          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
-              for tool in ("terragrunt", "opentofu"):
-                  version = tools[tool]
-                  if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
-                      raise SystemExit(f"{tool} requires an exact release version")
-                  print(f"{tool}={version}", file=output)
-          PYTHON
-
       - name: Create Provider Cache Directory
-        if: steps.scope.outputs.changed == 'true'
         run: mkdir -p "$RUNNER_TEMP/terraform-provider-cache"
 
       - name: Cache OpenTofu Providers
-        if: steps.scope.outputs.changed == 'true'
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ${{ runner.temp }}/terraform-provider-cache
@@ -91,7 +55,6 @@ jobs:
             tofu-providers-v1-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Join Tailnet
-        if: steps.scope.outputs.changed == 'true'
         uses: tailscale/github-action@d1b6cd204f8dceda5b3eaad7f1f767be390056cd # v4.2.0
         with:
           oauth-client-id: ${{ secrets.TS_OIDC_CLIENT_ID }}
@@ -104,7 +67,6 @@ jobs:
           args: --accept-dns=false
 
       - name: Configure AWS Credentials
-        if: steps.scope.outputs.changed == 'true'
         uses: chainguard-actions/aws-actions-configure-aws-credentials@2ea09546a514e2cbdbe87dd880db44555f7d3508 # v6.2.0
         with:
           aws-region: ${{ env.AWS_REGION }}
@@ -114,19 +76,17 @@ jobs:
           unset-current-credentials: true
 
       - name: Run Live Terragrunt Plan
-        if: steps.scope.outputs.changed == 'true'
         env:
           TF_PLUGIN_CACHE_DIR: ${{ runner.temp }}/terraform-provider-cache
         uses: gruntwork-io/terragrunt-action@8c1d96b76d445fd2e41475a3f0b63dcd1d9cc077 # v3
         with:
-          tg_version: ${{ steps.tool-versions.outputs.terragrunt }}
-          tofu_version: ${{ steps.tool-versions.outputs.opentofu }}
+          tg_version: '1.2.2'
+          tofu_version: '1.11.8'
           tg_dir: IaC
           tg_command: 'run --all --non-interactive --filter [origin/main...HEAD] --out-dir ${{ runner.temp }}/terragrunt-plans/binary -- plan -no-color'
           tg_output_capture: '0'
 
       - name: Verify KMS-encrypted plans
-        if: steps.scope.outputs.changed == 'true'
         id: verify
         shell: bash
         run: |
@@ -235,23 +195,3 @@ jobs:
       - name: Remove plaintext plan JSON
         if: always()
         run: rm -rf -- "${RUNNER_TEMP:?}/terragrunt-plans/json"
-
-  terragrunt-gate:
-    name: Terragrunt Gate
-    if: ${{ !cancelled() }}
-    needs: [terragrunt-plan, plan-policy]
-    runs-on: ubuntu-24.04
-    permissions: {}
-    steps:
-      - name: Require plan and policy results
-        shell: bash
-        env:
-          PLAN_RESULT: ${{ needs.terragrunt-plan.result }}
-          HAS_PLANS: ${{ needs.terragrunt-plan.outputs.has-plans }}
-          POLICY_RESULT: ${{ needs.plan-policy.result }}
-        run: |
-          test "$PLAN_RESULT" = success
-          case "$HAS_PLANS:$POLICY_RESULT" in
-            true:success|false:skipped) ;;
-            *) echo "::error::Terragrunt policy checks did not pass for the plan result."; exit 1 ;;
-          esac

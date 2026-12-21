@@ -1077,8 +1077,8 @@ echo "::endgroup::"
 echo "::group::Terragrunt pull request gate"
 yq -o=json '.' .github/workflows/terragrunt-plan.yml |
   jq -e --slurpfile validation <(yq -o=json '.' .github/workflows/validate.yml) '
-    .on == {"pull_request":{"branches":["main"],"types":["opened","synchronize"]}} and
-    (.jobs | keys) == ["plan-policy","terragrunt-gate","terragrunt-plan"] and
+    .on == {"pull_request":{"branches":["main"],"paths":["IaC/**"],"types":["opened","synchronize"]}} and
+    (.jobs | keys) == ["plan-policy","terragrunt-plan"] and
     .jobs["terragrunt-plan"].if == "github.event.pull_request.head.repo.full_name == github.repository" and
     ([.jobs["terragrunt-plan"].steps[] | select(.name == "Cache OpenTofu Providers")] |
       length == 1 and
@@ -1087,9 +1087,6 @@ yq -o=json '.' .github/workflows/terragrunt-plan.yml |
       .[0].env == null) and
     .jobs["plan-policy"].needs == "terragrunt-plan" and
     .jobs["plan-policy"].strategy == {"fail-fast":false,"matrix":{"scanner":["conftest","checkov"]}} and
-    .jobs["terragrunt-gate"].needs == ["terragrunt-plan","plan-policy"] and
-    .jobs["terragrunt-gate"].if == "${{ !cancelled() }}" and
-    .jobs["terragrunt-gate"].permissions == {} and
     ($validation[0].jobs.repo.steps | any(.name == "Run Static Checks" and
       .if == "github.event_name == \u0027pull_request\u0027"))
   ' >/dev/null
@@ -1186,6 +1183,7 @@ expected_credentialed_job_inventory="$({
     '.github/workflows/validate.yml:build-operator' \
     '.github/workflows/release.yml:release' \
     '.github/workflows/terragrunt-apply.yml:terragrunt-apply' \
+    '.github/workflows/terragrunt-gate.yml:gate' \
     '.github/workflows/terragrunt-plan.yml:plan-policy' \
     '.github/workflows/terragrunt-plan.yml:terragrunt-plan' \
     '.github/workflows/validate.yml:harbor-core-compatibility' \
@@ -1222,7 +1220,7 @@ for workflow in .github/workflows/*.yml; do
           (.value.branches == ["main"] and
            (.key == "push" or
             (.key == "pull_request" and
-             ($workflow == ".github/workflows/codeql.yml" or $workflow == ".github/workflows/terragrunt-plan.yml"))))))
+             ($workflow == ".github/workflows/codeql.yml" or $workflow == ".github/workflows/terragrunt-plan.yml" or $workflow == ".github/workflows/terragrunt-gate.yml"))))))
      end) and
     if (.on // {} | has("pull_request")) then
       ($workflow == ".github/workflows/terragrunt-plan.yml" or (.on.pull_request.types | index("edited") != null))
@@ -1269,7 +1267,8 @@ done <<'EOF'
 .github/workflows/n8n-paired-checkpoint.yml 94055648ccbd4d97b0171123c2506774cbb8c6101569015b81f64a17d4051aba
 .github/workflows/release.yml 329627fc53a323b35f93b55f9fc1935d36ac1db324ba9d675cf3d2ac82c3657e
 .github/workflows/terragrunt-apply.yml 08de93c5cee65c22adff4cb6250ff576162b8797dddf78b687e7b4c8d220e700
-.github/workflows/terragrunt-plan.yml f0d5c024f8e2f130c7a2fea9fb552d76d691964a82b296a73661f8caa1fe3ddd
+.github/workflows/terragrunt-gate.yml cff2693ab9b7c4f910e91ffc44649bce801445638f8bf30c295e87d3d36dc61f
+.github/workflows/terragrunt-plan.yml 1fdf7b120aeeb36ae9e068292b35ae7c57e4d5610f6df5ad40d282dd86a5238e
 .github/workflows/validate.yml 9d8d44d415f25015c5c53a5909b57caeabaee6860af803faf452719381a5e03f
 EOF
 echo "::endgroup::"
