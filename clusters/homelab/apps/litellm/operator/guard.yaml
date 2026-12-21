@@ -1,0 +1,20 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: default-deny, namespace: litellm-postgres-rehearsal}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata: {name: scratch, namespace: litellm-postgres-rehearsal}
+spec:
+  hard:
+    pods: "1"
+    persistentvolumeclaims: "0"
+    services: "0"
+    requests.cpu: 100m
+    requests.memory: 256Mi
+    limits.cpu: 500m
+    limits.memory: 320Mi
+    limits.ephemeral-storage: 32Mi
