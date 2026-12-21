@@ -1338,6 +1338,28 @@ catalog publication passed, but its local render comparison does not prove
 that any Enterprise Pod has pulled from Harbor.
 See the [acceptance ledger](../evidence/openclaw-enterprise-acceptance.md).
 
+### Harbor admission for application namespaces
+
+The [native binding](../../clusters/homelab/platform/image-policy/enforced-namespaces.yaml)
+rejects non-Harbor regular, init and ephemeral images by default, including
+in new namespaces. OpenWiki and public-tunnel keep their independent deny
+bindings. Only kube-system and istio-system remain warning-only pending
+verified Multus, control plane and mesh bootstrap recovery. Keep warnings
+cluster-wide. The Pod policy cannot control static Pod pulls by kubelet.
+
+Before rollout, inventory current templates and retained revisions. An old
+Job or revision with upstream references cannot start another Pod. Restore
+through a reviewed Harbor digest before retrying or rolling back. Keep
+Bulldozer and Kagent PostgreSQL paused until their live templates match
+Harbor. Do not reactivate a service to verify admission.
+
+Check the rendered diff changes only the namespace selector. Use server
+dry runs with a Harbor image and an upstream image, including init and
+ephemeral container requests. Confirm the named policy rejects the latter
+and that bootstrap warnings still fire. Verify existing Pod UIDs and
+service health. If a required replacement fails, fix its owning template
+or revert the selector through protected review.
+
 ### Connector and viewer admission
 
 The separate `harbor-only-images-openwiki` and
