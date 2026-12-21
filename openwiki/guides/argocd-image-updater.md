@@ -24,6 +24,15 @@ verify that the [Quay reader](../../clusters/homelab/apps/argocd-image-updater/p
 has synced in `argocd`. Check the replacement Pod's image ID and pull events.
 For rollback, restore the previous mirror repository at the same digest.
 
+## Cordium storage controller
+
+The Git-managed child Application uses a [native registration](../../clusters/homelab/platform/storage/cordium-image-updater.yaml)
+in the parent storage kustomization. The parent respects overrides only for
+`image.repository` and `image.tag` on this child. The stable release floor is
+`v0.0.36`. The chart commit, helper image and storage settings stay in Git.
+To roll back, remove the registration first, then clear both child parameters
+to restore the pinned image from Helm values.
+
 ## Check the generated registration before planning
 
 After changing an app's `stack.hcl` or switching revisions in a reused
