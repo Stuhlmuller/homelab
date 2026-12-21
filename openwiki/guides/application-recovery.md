@@ -108,6 +108,13 @@ QNAP append-only log has recorded delayed fsyncs.
    before restoring sync. If the writer fails, fence it before reverting
    placement. Never repair or replace the live log during a restart.
 
+After a web or worker image change, verify both clients still start as
+UID 1001 with no capabilities or privilege escalation. Check the worker's
+local `/api/health?failIfQueueConsumptionStuck=true` on port 3030 for
+registered consumers and recent activity. A plain HTTP 200 can coexist
+with recurring queue socket timeouts. Compare worker errors with Valkey
+connection and delayed fsync counters before attributing them to storage.
+
 This verifies queue recovery only. Keep the coordinated capture requirement
 above for storage migration and whole-service recovery.
 
