@@ -208,6 +208,21 @@ itself fails, restore the previous registration and manifests through a
 reviewed revert with pruning still protected. Verify the old service and
 its config before restoring pruning and resuming updates.
 
+## Deluge runtime updates
+
+[LinuxServer](https://docs.linuxserver.io/images/docker-deluge/) publishes
+stable Deluge releases, including majors, to `latest`. Track the exact release mirror
+under `mirror/linuxserver/deluge`. The chart's `defaultContainerOptions.image`
+keeps the daemon, metrics and port configuration containers on one version.
+BusyBox and Gluetun keep explicit, independent pins.
+
+Keep automated sync and image updates paused with zero replicas until the
+operator hold is released and catalog recovery verified. Confirm the bootstrap
+digest is available in Harbor. Restore one replica and automated sync through
+Git, then unpause updates once Argo CD reports the mirror repository. Check all three image IDs, VPN readiness, forwarded port and
+daemon metrics. For rollback, hold sync and pause updates before restoring
+the previous image and matching configuration.
+
 ## Cloudflared runtime updates
 
 The [public-tunnel registration](../../IaC/homelab/us-west-2/apps/public-tunnel/stack.hcl)

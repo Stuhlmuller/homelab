@@ -4,8 +4,25 @@ locals {
 
 inputs = {
   defaults     = local.shared.argocd_defaults
-  dependencies = ["../../external-secrets/argocd", "../../cert-manager/argocd", "../../istio/argocd", "../../platform-storage/argocd"]
+  dependencies = ["../../external-secrets/argocd", "../../cert-manager/argocd", "../../istio/argocd", "../../platform-storage/argocd", "../../argocd-image-updater/argocd"]
+  image_update = {
+    paused = true
+    images = [{
+      alias        = "deluge"
+      image_name   = "harbor.stinkyboi.com/mirror/linuxserver/deluge:latest"
+      source_paths = ["clusters/homelab/apps/deluge/values.yaml"]
+      helm = {
+        name = "controllers.deluge.defaultContainerOptions.image.repository"
+        tag  = "controllers.deluge.defaultContainerOptions.image.tag"
+      }
+    }]
+  }
   spec = {
+    syncPolicy = {
+      automated = {
+        enabled = false
+      }
+    }
     destination = {
       namespace = "media"
     }
@@ -38,7 +55,7 @@ inputs = {
     info = [
       {
         name  = "rollout"
-        value = "automated; verify NFS backup coverage before relying on downloads"
+        value = "sync held at zero replicas; verify catalog recovery and VPN before resuming"
       }
     ]
   }

@@ -2,6 +2,11 @@ serviceAccount:
   deluge: {}
 controllers:
   deluge:
+    replicas: 0
+    defaultContainerOptions:
+      image:
+        repository: harbor.stinkyboi.com/mirror/linuxserver/deluge
+        tag: latest@sha256:9ec59d3d46e51240159e147aa7c54769573c5f7e30163b0f6a6818c9992c4f8c
     serviceAccount:
       identifier: deluge
     pod:
@@ -137,9 +142,6 @@ controllers:
               timeoutSeconds: 5
     containers:
       app:
-        image:
-          repository: harbor.stinkyboi.com/mirror/lscr.io/linuxserver/deluge
-          tag: 18.04.1@sha256:0ac8716243944d28890565f759c7cedfc9e36a3fd5a827c9d0927abc0c8f97c9
         command:
           - /bin/sh
           - -ec
@@ -273,9 +275,6 @@ controllers:
               periodSeconds: 30
               timeoutSeconds: 30
       port-config:
-        image:
-          repository: harbor.stinkyboi.com/mirror/lscr.io/linuxserver/deluge
-          tag: 18.04.1@sha256:0ac8716243944d28890565f759c7cedfc9e36a3fd5a827c9d0927abc0c8f97c9
         env:
           DELUGE_INCOMING_PORT: "5983"
         command:
@@ -292,9 +291,6 @@ controllers:
           runAsGroup: 1000
           runAsUser: 1000
       daemon-metrics:
-        image:
-          repository: harbor.stinkyboi.com/mirror/lscr.io/linuxserver/deluge
-          tag: 18.04.1@sha256:0ac8716243944d28890565f759c7cedfc9e36a3fd5a827c9d0927abc0c8f97c9
         command:
           - python3
           - /scripts/daemon-metrics.py
