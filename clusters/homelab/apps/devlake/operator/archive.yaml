@@ -35,6 +35,9 @@ spec:
       securityContext:
         allowPrivilegeEscalation: false
         readOnlyRootFilesystem: true
+        seccompProfile:
+          type: Localhost
+          localhostProfile: profiles/media-postgres-unix-only.json
         capabilities:
           drop: [ALL]
       resources:
