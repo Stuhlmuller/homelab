@@ -190,6 +190,8 @@ database:
   maxIdleConns: 5
   maxOpenConns: 20
 redis:
+  podLabels:
+    istio.io/dataplane-mode: ambient
   type: internal
   internal:
     image:
