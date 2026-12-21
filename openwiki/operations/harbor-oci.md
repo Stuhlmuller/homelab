@@ -878,6 +878,16 @@ Traefik path until both replicas can reach the enrolled backend. Verify
 the private UI, registry challenge, token exchange and authenticated pulls
 before withdrawing plaintext access.
 
+For a preflight, start a tokenless copy of the pinned nginx template with
+the ambient label and the existing configuration. Omit the `release` label
+so neither the Service nor the ReplicaSet selects it. Verify that the
+EndpointSlice still contains only the serving Pod. From each Traefik replica
+check the isolated Pod on TCP 8080 with the registry Host header. Require
+the registry challenge, healthy API and both service account identities in
+inbound ztunnel logs. Remove the copy and repeat the checks through the
+normal listeners after rollout. The nginx connections to Core and the
+portal still use the Cilium application port rules.
+
 The [namespace policies](../../clusters/homelab/apps/harbor/namespace.yaml)
 require STRICT mTLS and default-deny inbound access for mesh members.
 Enroll Pod templates individually. The bootstrap, historical scan and both
