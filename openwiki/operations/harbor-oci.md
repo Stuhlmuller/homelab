@@ -1412,6 +1412,46 @@ and the matching outbound rule together to revoke access.
    replacement is verified. On failure stop the test and scale the
    instance to zero. Keep direct upstream access closed for clients.
 
+### Grafana artifact import
+
+NORA 1.4.15 serves [raw files](https://github.com/getnora-io/nora/blob/v1.4.15/nora-registry/src/registry/raw.rs)
+from local storage. It has no raw upstream. Its native import sources are
+Artifactory and Nexus. The [operator overlay](../../clusters/homelab/apps/nora/operator/kustomization.yaml)
+uses the NORA identity to stage versioned Grafana downloads. It is outside
+the Argo resource list. The temporary policy grants this importer DNS and
+HTTPS to Grafana and its storage redirect. The main server gains no new
+upstream access. Its [reader policy](../../clusters/homelab/apps/nora/grafana-reader.yaml)
+requires Grafana's namespace and service account over ambient mTLS.
+NORA also exposes its other enabled formats to authenticated mesh readers.
+No publishing credentials are issued.
+
+From a trusted LAN checkout confirm that nora-data is Bound to the retained
+QNAP claim. Check no other import is active. Review the [SHA-256 list](../../clusters/homelab/apps/nora/operator/grafana.sha256)
+against trusted dashboard revisions and signed linux/amd64 plugin manifests.
+Each plugin filename is its ID and version. Each dashboard uses ID and
+revision. The [importer](../../clusters/homelab/apps/nora/operator/import-grafana.py)
+mounts only storage/raw/grafana. It checks existing files and links each
+verified download without replacing any prior object.
+
+```sh
+overlay=clusters/homelab/apps/nora/operator
+kubectl create --dry-run=server -k "$overlay"
+kubectl create -k "$overlay"
+kubectl -n nora wait job/nora-grafana-import --for=condition=complete --timeout=15m
+kubectl -n nora logs job/nora-grafana-import
+kubectl delete -k "$overlay"
+```
+
+Always remove the temporary Job, input ConfigMap and policy after inspecting
+the result, including on failure. Confirm the overlay still matches the
+one created. Never delete the PVC. A mismatch stops the import. Investigate
+it before retrying. Require every file to match over HTTP at
+`http://nora.nora.svc.cluster.local:4000/raw/grafana/<filename>` from an
+allowed reader with direct registry access blocked before switching Grafana.
+Exercise an empty plugin directory, verify plugin signatures and check
+dashboard provisioning. To roll back, restore the prior consumer first,
+then remove its grants and disable raw serving. Keep the QNAP files.
+
 ### Harbor admission for application namespaces
 
 The [native binding](../../clusters/homelab/platform/image-policy/enforced-namespaces.yaml)

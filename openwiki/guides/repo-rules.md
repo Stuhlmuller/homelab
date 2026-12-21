@@ -28,6 +28,7 @@ tags: [homelab, guides]
 - Operators perform bootstrap, local Terragrunt runs, and manual apply steps on a trusted LAN machine or via approved manual `terraform apply` commands.
 - All operational dispatches must be documented in `openwiki/guides/repo-rules.md` with owner, purpose, and authorization requirements.
 - Storage operators run the [dedicated QNAP rehearsal](storage-nfs.md#cross-node-rehearsal-on-the-dedicated-export) locally after authorizing the export. Keep the test mounts outside GitOps and CI.
+- Run the [NORA Grafana import](../operations/harbor-oci.md#grafana-artifact-import) from a LAN checkout. Remove its temporary egress policy after each run.
 
 ### Descheduler enrollment maintenance
 

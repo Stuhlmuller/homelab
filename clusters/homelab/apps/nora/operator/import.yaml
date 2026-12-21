@@ -1,0 +1,45 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: nora-grafana-import
+  namespace: nora
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 900
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: nora-grafana-import
+    spec:
+      serviceAccountName: nora
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: import
+          image: harbor.stinkyboi.com/mirror/docker.io/library/python:ab62bdaec8f090e565b8c76a8cac990229c28a42725f356cc32d9f4dea29806d@sha256:ab62bdaec8f090e565b8c76a8cac990229c28a42725f356cc32d9f4dea29806d
+          command: [python3, -I, -B, /input/import-grafana.py]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {cpu: 200m, memory: 128Mi}
+          volumeMounts:
+            - {name: input, mountPath: /input, readOnly: true}
+            - name: data
+              mountPath: /artifacts
+              subPath: storage/raw/grafana
+      volumes:
+        - name: input
+          configMap:
+            name: nora-grafana-import
+        - name: data
+          persistentVolumeClaim:
+            claimName: nora-data
