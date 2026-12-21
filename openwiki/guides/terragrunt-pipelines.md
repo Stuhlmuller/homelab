@@ -9,8 +9,20 @@ tags: [terragrunt, opentofu, ci, recovery]
 
 The [Terragrunt Gate](../../.github/workflows/terragrunt-plan.yml) runs offline
 HCL formatting checks and generates and validates stacks for IaC changes.
-This keeps validation independent of the live planner. A passing gate
-does not authorize an apply. The hosted apply entrypoint remains disabled.
+This keeps validation independent of the live planner. On pushes to `main`, [validate](../../.github/workflows/validate.yml)
+requires both the gate and the repository job. It calls
+[Terragrunt Apply](../../.github/workflows/terragrunt-apply.yml) in
+`homelab-production` with the same commit. Pull requests cannot deploy.
+
+The sorted [unit list](../../.github/workflows/templates/apply.filters)
+defines production scope. Review new entries separately. Exclude bootstrap,
+operator units, paused registrations and apps awaiting capacity or onboarding.
+Missing or paused registrations block the run. Each selected unit needs
+both an encrypted plan and its JSON rendering. Conftest checks KMS framing
+and plan policy. Checkov scans the JSON. Only the same runner can replay
+the checked binaries. Nothing is uploaded. If a check fails, correct the
+cause and rerun current main. To suspend deployment, revert the caller
+through a PR. Reverting the workflow cannot undo completed writes.
 
 The [root apply hooks](../../IaC/root.hcl) use Git directly because the
 previous shell guard was deleted. Fetch the canonical main branch into
@@ -20,7 +32,7 @@ must identify this repository and its full commit SHA. Local operators
 use HEAD. Use a dedicated worktree without concurrent fetches. If main
 moves, refresh the checkout and regenerate and rescan the saved plan.
 Never reuse an older plan after a revision change. A failed lookup stops
-the apply. Keep the hosted entrypoint disabled. The separate bootstrap
+the apply. The separate bootstrap
 Helm post-render check still needs its own repair before hosted bootstrap.
 
 Keep the retry limit and backoff factor in [shared Application defaults](../../IaC/stack-defaults.hcl)
@@ -39,7 +51,7 @@ any operator apply.
 
 The scripted workflow candidates were retired. The native CLI cutover remains
 tracked in [#2848](https://github.com/Stuhlmuller/homelab/issues/2848).
-Complete acceptance checks and obtain peer review before activation.
+Require peer review and the checks below before expanding production scope.
 
 ## How Gruntwork makes a deployment decision
 
@@ -122,7 +134,7 @@ nix develop --command terragrunt run -- plan -detailed-exitcode -lock-timeout=5m
 
 ## Activation checklist
 
-Keep the candidates inactive until a reviewed PR demonstrates all of these.
+For expansion beyond the reviewed list, demonstrate the relevant controls below.
 
 - Reproduce the Tailscale identity, proxy generation and write-denial checks,
   plus Mastodon, LiteLLM and Descheduler capacity and activation checks.
