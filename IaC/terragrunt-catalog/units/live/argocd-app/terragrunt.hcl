@@ -6,6 +6,24 @@ include "kubernetes_provider" {
   path = find_in_parent_folders("kubernetes-provider.hcl")
 }
 
+# Explicit error rules replace Terragrunt's built-in retries.
+errors {
+  retry "defaults" {
+    retryable_errors   = get_default_retryable_errors()
+    max_attempts       = 3
+    sleep_interval_sec = 5
+  }
+
+  # Argo CD temporarily populates operation.sync.sources while syncing.
+  retry "argocd_sync_sources" {
+    retryable_errors = get_terraform_command() == "plan" ? [
+      "(?s)Failed to update proposed state from prior state.*AttributeName\\(\"sources\"\\): can't use.*tftypes\\.Tuple.*as.*tftypes\\.Tuple"
+    ] : []
+    max_attempts       = 3
+    sleep_interval_sec = 30
+  }
+}
+
 terraform {
   source = "${dirname(find_in_parent_folders("root.hcl"))}/terragrunt-catalog/modules/argocd-application-kubernetes"
 }
