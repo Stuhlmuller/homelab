@@ -49,8 +49,10 @@ During qualification a loopback-only instance wrote a test CAS object on
 one worker. After it stopped, a second worker read the same bytes using
 the production image and UID. After rollout verify the Ready endpoint,
 the same object through the public CAS route and denial of unauthenticated
-writes. The public status path must remain closed. Verify replacement
-before enabling automatic eviction.
+writes. The public status path must remain closed. The Pod template opts
+into [Descheduler](../runbooks/descheduler.md#temporary-enrollment-hold).
+During enrollment, keep balancing suspended until the replacement has the
+same image digest, the same bound claim and a successful CAS read.
 
 Cache objects are disposable and have no backup requirement. For recovery,
 stop the writer, retain the old PV and attach a fresh claim. Builds refill

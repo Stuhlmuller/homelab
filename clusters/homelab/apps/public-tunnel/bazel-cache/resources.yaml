@@ -65,6 +65,7 @@ spec:
       labels:
         istio.io/dataplane-mode: ambient
         app.kubernetes.io/name: bazel-cache
+        homelab.stuhlmuller.dev/descheduler: portable
     spec:
       serviceAccountName: bazel-cache
       enableServiceLinks: false

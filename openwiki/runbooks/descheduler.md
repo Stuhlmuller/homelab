@@ -82,6 +82,12 @@ override, Ready Service endpoint and private health route after a move. A single
 Exclude database writers, system services, host devices and pinned workloads.
 Do not add the forced eviction annotation, which bypasses native filters.
 
+The [Bazel cache](../guides/storage-nfs.md#bazel-build-cache) is a disposable
+single-writer cache. Its recovery test covers a cold start, a cross-worker
+read of retained content and the public route. Budget 32 MiB requested and
+256 MiB physical on each possible destination. To withdraw it, use the hold
+below and remove only its Pod template enrollment label. Retain the claim.
+
 For PVC consumers, verify a restore, stop the old writer and exercise the
 service on another node first. Check that each claim is bound to the expected
 QNAP NFS volume, supports ReadWriteMany and has no node affinity. The label
