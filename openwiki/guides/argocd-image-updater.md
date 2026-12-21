@@ -37,9 +37,9 @@ the live Helm image parameter.
 
 ## Stable application channels
 
-Immich and Home Assistant start paused with their original image references.
-Traefik retains its bootstrap digest until the first
-runtime override. Follow publisher releases across majors. Hold automatic
+Immich remains paused with its original image reference. Home Assistant
+and Traefik retain their bootstrap digests until the first runtime override.
+Follow publisher releases across majors. Hold automatic
 sync before switching sources. Verify each resolved digest before resuming.
 
 - [Bulldozer](https://github.com/palantir/bulldozer/blob/develop/.github/workflows/build.yml)
@@ -60,9 +60,12 @@ sync before switching sources. Verify each resolved digest before resuming.
   through Kustomize. Verify [library and database recovery](../runbooks/immich.md)
   before enabling updates. Keep PostgreSQL and Valkey separate.
 - [Home Assistant](https://github.com/home-assistant/core/blob/dev/.github/workflows/builder.yml)
-  excludes beta and development builds from `stable`. Check the downloaded
-  backup and recovery kit before enabling updates. The chart’s `defaultContainerOptions.image`
-  keeps the volume initializer and application on the same digest.
+  excludes beta and development builds from `stable`. The first override
+  waits for [seven-day promotion](#seven-day-promotion). The chart’s
+  `defaultContainerOptions.image` keeps the volume initializer and application
+  on the same digest. The [tested whole-claim restore](../runbooks/home-assistant.md#encrypted-qnap-checkpoint)
+  uses the operator’s GPG key. Keep the downloaded backup and emergency
+  kit for the separate native restore path.
 - [Sure](https://github.com/we-promise/sure/blob/main/.github/workflows/publish.yml)
   assigns `stable` to releases and uses `latest` for alpha builds. Keep the
   initializer and server on the same digest. With zero replicas, expect
