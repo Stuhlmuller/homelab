@@ -31,6 +31,23 @@ Never reuse an older plan after a revision change. A failed lookup stops
 the apply. The separate bootstrap
 Helm post-render check still needs its own repair before hosted bootstrap.
 
+During a multi-source Argo CD sync, the Application can temporarily contain
+`operation.sync.sources`. In [Radarr Apply](https://github.com/Stuhlmuller/homelab/actions/runs/50746326733)
+the Kubernetes provider failed to convert three source objects to its
+single-element tuple schema while refreshing the plan. The same registration
+[applied after sync](https://github.com/Stuhlmuller/homelab/actions/runs/50747292738).
+
+The [shared Application unit](../../IaC/terragrunt-catalog/units/live/argocd-app/terragrunt.hcl)
+retries only that additional diagnostic during `plan`, up to three attempts
+30 seconds apart. Existing Terragrunt retries remain unchanged. For a failed
+apply, check `kubectl -n argocd get app APP -o jsonpath='{.operation}'`.
+Wait for the operation to clear and verify the last sync succeeded. Inspect
+partial changes and refresh only the affected unit from current `main`.
+Generate the stack, run a fresh plan, review the diff and repeat policy checks
+before applying through the normal protected path. If `main` moved, use a
+fresh reviewed change for that unit. Do not replay the stale run or skip
+refresh. Investigate a persistent mismatch against the live CRD and state.
+
 Keep the retry limit and backoff factor in [shared Application defaults](../../IaC/stack-defaults.hcl)
 as integers. The Kubernetes API rejects quoted values in Application
 manifests even when HCL validation and plan policy checks pass. After
