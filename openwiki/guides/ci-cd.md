@@ -183,18 +183,13 @@ checksum/signature verification. Existing retry and job limits still apply.
   partway, inspect state read-only and prepare a fresh reviewed plan from
   current `main`; do not reuse expired credentials or manually undo resources.
 - Terragrunt uses separate GitHub OIDC identities to reach the Tailscale
-  Kubernetes API proxy. Each job verifies the Kubernetes identity and its
-  access before OpenTofu runs. The plan job requires a successful Argo CD
-  Application dry run and the expected admission denial for a live no-op
-  patch. The apply job verifies its protected administration binding.
-  The tailnet currently has Tailnet Lock disabled. If enabled, the runner
-  must be signed before either job proceeds. Runners direct only the
-  homelab MagicDNS suffix to Tailscale's local resolver and keep the system
-  resolver for public endpoints.
-  Trusted pull requests only open this live access path when the diff includes
-  the plan workflow, IaC, CI toolchain, OpenTofu/Terragrunt policy, or live-plan helper
-  inputs. The protected AFFiNE, Langfuse PostgreSQL, and n8n checkpoint
-  workflows also use the apply identity and verify its Kubernetes binding.
+  Kubernetes API proxy. Both jobs route only the tailnet suffix through
+  MagicDNS and build the runner’s temporary `~/.kube/config` with
+  `kubectl config` before Terragrunt starts. The provider opens that path
+  even when the runner has already joined the tailnet. The proxy identifies
+  the caller from its Tailscale identity. The context contains no token.
+  Verify a Kubernetes-backed unit in Plan and Apply after workflow changes.
+  A run without a selected Kubernetes unit cannot verify provider access.
   See [Kubernetes CI access](#kubernetes-ci-access) for enrollment and recovery.
 - Saved plans and JSON exports are not uploaded or copied into pull requests.
   Trusted same-repository jobs evaluate them with Conftest and delete them on
