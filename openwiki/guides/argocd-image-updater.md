@@ -13,7 +13,11 @@ workload versions or hashes to Git. Git source branches remain ordinary
 Application configuration; a Git branch is not an image tag.
 
 The upstream Helm chart runs one controller replica in `argocd`. The controller
-watches explicit `ImageUpdater` resources in that namespace.
+watches explicit `ImageUpdater` resources in that namespace. It checks each
+registration every ten minutes to match Harbor's scheduled imports. Allow
+one import and one check cycle plus transfer time before diagnosing a
+delayed release. Check controller logs for tag-list failures even when
+the registration reports Ready.
 The [controller image](../../clusters/homelab/apps/argocd-image-updater/values.yaml)
 uses the Quay proxy at its pinned digest. Before starting the controller,
 verify that the [Quay reader](../../clusters/homelab/apps/argocd-image-updater/proxy-readers-externalsecrets.yaml)
