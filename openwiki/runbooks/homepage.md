@@ -45,6 +45,12 @@ After sync, verify that the Ready Homepage Pod mounts the new ConfigMap and the
 Service has a ready endpoint. Open the dashboard through the existing hostname
 and confirm the changed cards and the established Argo CD and Grafana links.
 
+During a December 21, 2026 move, the container took 31 seconds to become
+Ready and the one-second liveness probe timed out during startup. The
+startup probe allows about a minute after container start. Image pulls
+take additional time. After a move check the Ready transition, restart
+count and Service endpoint before accepting the replacement.
+
 Verify HTTP 200 on the private Compass health route. From an unauthorized
 ambient workload, request `http://compass.monitoring.svc.cluster.local:8080/`
 with the normal Compass Host header. Require a matching rejection in the
