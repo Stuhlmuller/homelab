@@ -699,18 +699,23 @@ types use public resolvers. The owner adds the DNS proxy's observed IP to
 Tailscale only after direct UDP/TCP answers, device identity and client checks pass;
 public app address records stay until a later guarded retirement.
 
-AdGuard is placed away from `zimaboard-2` to reserve memory for the planned
-Cilium agent and Envoy. Its NFS-backed work volume permits rescheduling to
-another eligible node. Its [primary DNS proxy](../../clusters/homelab/apps/adguard/service.yaml)
+AdGuard prefers larger nodes and retains its 256 MiB memory request. Its
+NFS-backed work volume permits rescheduling to another eligible node.
+Its [primary DNS proxy](../../clusters/homelab/apps/adguard/service.yaml)
 uses the AdGuard proxy class to stay off the secondary proxy host. Verify
-filtering and both DNS transports after rescheduling. Before enrolling
-[AdGuard](../../clusters/homelab/apps/adguard/access.yaml), sync the Traefik
-and tailnet DNS policies. Only Traefik may reach the admin listener over
+filtering and both DNS transports after rescheduling. Keep the Traefik and
+tailnet DNS policies in place while [AdGuard](../../clusters/homelab/apps/adguard/access.yaml)
+is enrolled. Only Traefik may reach the admin listener over
 the mesh. AdGuard uses its own identity for private TCP resolution. Keep
 native DNS on port 53 for the two Tailscale proxies. Verify recovery from
 the mounted configuration with an empty work directory and keep the test
-out of ready Service endpoints. An open socket alone does not prove that
-filter rules have loaded.
+out of ready Service endpoints. The [readiness probe](../../clusters/homelab/apps/adguard/deployment.yaml)
+requires a local lookup of a blocked domain to return `0.0.0.0`. On a cold start DNS can
+answer before the filter loads. If readiness fails, check the filter
+download, blocking mode and image's `nslookup` output before changing the
+probe. Test a public control and a private answer as well. Recovery from
+configuration rebuilds filters but does not restore session or statistics
+databases. Preserve the original claim through rollback.
 
 The [secondary private resolver](../guides/networking-tailnet-ingress.md#secondary-private-resolver)
 selects the same gateway Pods as the original through a distinct tailnet
@@ -803,7 +808,8 @@ enforcement and the named peer rules during each transition.
 | [Image rewrite](../runbooks/image-rewrite-project.md) | Pod-level ambient enrollment. The API server and kubelet use native HTTPS on 9443 behind Cilium source restrictions. |
 | [metrics-server](../../clusters/homelab/apps/metrics-server/access.yaml) | Ambient with native aggregation TLS and kubelet HTTPS probes on 10250. The chart uses the existing self-signed ClusterIssuer. After rollout and renewal check the injected APIService CA, TLS verification, availability and fresh metrics for every node. If aggregation fails, revert chart values before removing mesh policy. Outbound kubelet certificate verification remains disabled until every node presents a trusted certificate with its internal IP in the SANs. |
 | [Tailnet DNS gateway](../../clusters/homelab/platform/tailnet-dns/access.yaml) | Ambient with DNS capture disabled to preserve upstream and Talos lookups. Cilium limits UDP and native TCP on 1053 to the two tailnet proxies and AdGuard. Add the matching mesh identity before enrolling any caller. Test private and public answers over both transports through all four resolvers. Two separate hosts serve DNS and a surge needs a third host. Roll back enrollment before removing probe access. |
-| CoreDNS and AdGuard | DNS needs UDP as well as TCP. Verify both transports from cluster and tailnet clients. |
+| AdGuard | Ambient with DNS capture disabled. Native TCP and UDP on 53 are restricted to the two Tailscale proxies. Revert enrollment before reverting the caller policies. |
+| CoreDNS | DNS needs UDP as well as TCP. Verify both transports from cluster clients. |
 | Tailscale proxies and operator | Preserve private ingress, API proxy, DNS and recovery routing. Qualify each proxy class independently. |
 | [Envoy Gateway controller](../../clusters/homelab/platform/envoy-gateway/values.yaml) | Prefer larger workers with fallback placement. [Ambient policy](../../clusters/homelab/platform/envoy-gateway/controller-access.yaml) preserves native admission TLS on 9443 and native xDS mutual TLS on 18000 behind per-port Cilium allowlists. Check lease ownership, GatewayClass acceptance and a new topology webhook HTTP 200 since binding fails open. Verify xDS on proxy activation. |
 | Argo CD | Image Updater uses strict mTLS. Application controllers, ApplicationSet, Dex, notifications, Redis, repository server and server still need qualification. Preserve GitOps sync and login. |

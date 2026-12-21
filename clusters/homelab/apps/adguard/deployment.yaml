@@ -19,8 +19,9 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: adguard
-        istio.io/dataplane-mode: none
+        istio.io/dataplane-mode: ambient
       annotations:
+        ambient.istio.io/dns-capture: "false"
         homelab.stuhlmuller.dev/config-revision: "v4"
     spec:
       serviceAccountName: adguard
@@ -29,13 +30,13 @@ spec:
       automountServiceAccountToken: false
       affinity:
         nodeAffinity:
-          requiredDuringSchedulingIgnoredDuringExecution:
-            nodeSelectorTerms:
-              - matchExpressions:
-                  - key: kubernetes.io/hostname
-                    operator: NotIn
-                    values:
-                      - zimaboard-2
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: homelab.stuhlmuller.dev/batch-memory
+                    operator: In
+                    values: [6gi-plus]
       securityContext:
         runAsNonRoot: true
         runAsUser: 65534
@@ -83,7 +84,12 @@ spec:
             periodSeconds: 5
             failureThreshold: 24
           readinessProbe:
-            tcpSocket: {port: dns-tcp}
+            # DNS can listen before the configured filter has loaded.
+            exec:
+              command:
+                - sh
+                - -ec
+                - 'nslookup -type=A doubleclick.net 127.0.0.1 | grep -Fxq "Address: 0.0.0.0"'  # codespell:ignore doubleclick
             timeoutSeconds: 3
             periodSeconds: 10
           livenessProbe:
