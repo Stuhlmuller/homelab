@@ -41,3 +41,10 @@ patches:
               - crossplane-system
               - nix-builder
               - nofx
+              - agentbox-pilot-a
+              - agentbox-pilot-b
+              - octelium-public
+              - cordium
+              - kagent
+              - cilium-check-2467
+              - mastodon
