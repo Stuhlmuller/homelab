@@ -91,9 +91,9 @@ prose does not change pipeline behavior.
   Core runtime checks. Each check runs for its own inputs and shared CI toolchain
   or workflow changes. All three run on `main` pushes and when PR scope is
   unavailable.
-- On a push to `main`, [validate](../../.github/workflows/validate.yml)
-  requires both the repository job and Terragrunt Gate before calling
-  [Terragrunt Apply](../../.github/workflows/terragrunt-apply.yml).
+- On a push to `main`, [Terragrunt Apply](../../.github/workflows/terragrunt-apply.yml)
+  calls both [validate](../../.github/workflows/validate.yml) and Terragrunt Gate.
+  Both must succeed before the production job starts.
   The serialized job uses `homelab-production` and checks current main
   before setup and each unit write. See [scope and recovery](terragrunt-pipelines.md).
   Production jobs enter the environment automatically without reviewer approval;

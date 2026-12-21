@@ -4,8 +4,7 @@ name: validate
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, edited]
-  push:
-    branches: [main]
+  workflow_call:
 
 permissions:
   contents: read
@@ -117,15 +116,3 @@ jobs:
       - name: Test production role without backend access
         working-directory: IaC/terragrunt-catalog/modules/aws-github-actions-apply-role
         run: tofu test
-
-  production-gate:
-    if: github.repository == 'Stuhlmuller/homelab' && github.event_name == 'push' && github.ref == 'refs/heads/main'
-    uses: ./.github/workflows/terragrunt-plan.yml
-
-  production:
-    if: github.repository == 'Stuhlmuller/homelab' && github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [repo, production-gate]
-    permissions:
-      contents: read
-      id-token: write
-    uses: ./.github/workflows/terragrunt-apply.yml
