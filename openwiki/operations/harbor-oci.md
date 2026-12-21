@@ -869,6 +869,15 @@ remove sender egress first.
 
 ### Harbor mesh boundaries
 
+Stage [nginx access](../../clusters/homelab/apps/harbor/nginx-access.yaml)
+before enrolling the nginx Pod template. Only the Traefik service account
+can use HBONE to reach nginx on TCP 8080. Cilium permits the rewritten
+kubelet probes from `169.254.7.127/32`. The bootstrap Job calls Core
+directly. The Istio gateway has no Harbor egress rule. Preserve the direct
+Traefik path until both replicas can reach the enrolled backend. Verify
+the private UI, registry challenge, token exchange and authenticated pulls
+before withdrawing plaintext access.
+
 The [namespace policies](../../clusters/homelab/apps/harbor/namespace.yaml)
 require STRICT mTLS and default-deny inbound access for mesh members.
 Enroll Pod templates individually. The bootstrap, historical scan and both

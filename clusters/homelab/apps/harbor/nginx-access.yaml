@@ -1,0 +1,21 @@
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: harbor-nginx
+  namespace: harbor
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: harbor
+      app.kubernetes.io/instance: harbor
+      app.kubernetes.io/component: nginx
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: [cluster.local/ns/traefik/sa/traefik]
+      to:
+        - operation:
+            ports: ["8080"]

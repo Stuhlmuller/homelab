@@ -166,6 +166,16 @@ spec:
       app.kubernetes.io/component: nginx
       io.cilium.k8s.policy.serviceaccount: harbor-nginx
   ingress:
+    - fromCIDR: [169.254.7.127/32]
+      toPorts:
+        - ports: [{port: "8080", protocol: TCP}]
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: traefik
+            app.kubernetes.io/name: traefik
+            io.cilium.k8s.policy.serviceaccount: traefik
+      toPorts:
+        - ports: [{port: "15008", protocol: TCP}]
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: traefik

@@ -44,6 +44,13 @@ spec:
             k8s:app.kubernetes.io/name: grafana
             io.cilium.k8s.policy.serviceaccount: grafana
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: harbor
+            k8s:app.kubernetes.io/name: harbor
+            k8s:app.kubernetes.io/instance: harbor
+            k8s:app.kubernetes.io/component: nginx
+            io.cilium.k8s.policy.serviceaccount: harbor-nginx
+            k8s:istio.io/dataplane-mode: ambient
+        - matchLabels:
             k8s:io.kubernetes.pod.namespace: immich
             k8s:app.kubernetes.io/name: immich
             io.cilium.k8s.policy.serviceaccount: immich
