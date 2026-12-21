@@ -4,6 +4,7 @@ namespace: media
 components:
   - ../../components/exclusive-batch
 resources:
+  - batch-access.yaml
   - backup-cronjob.yaml
   - externalsecret.yaml
   - initdb-configmap.yaml

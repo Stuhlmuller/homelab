@@ -11,6 +11,7 @@ resources:
 - networkpolicy.yaml
 # Restore reconcile-job.yaml when the Cleanuparr HTTP endpoint is running again.
 components:
+- ../../components/backup-mtls
 - ../../components/exclusive-batch
 configMapGenerator:
 - name: cleanuparr-bootstrap
