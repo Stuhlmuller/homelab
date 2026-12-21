@@ -40,7 +40,14 @@ spec:
             - {port: "53", protocol: TCP}
           rules:
             dns:
+              # ClusterFirst tries the Pod search list before the absolute
+              # name. Let CoreDNS return NXDOMAIN instead of a proxy REFUSED.
+              - matchName: istiod.istio-system.svc.istio-egress.svc.cluster.local
+              - matchName: istiod.istio-system.svc.svc.cluster.local
               - matchName: istiod.istio-system.svc.cluster.local
+              - matchName: openrouter.ai.istio-egress.svc.cluster.local
+              - matchName: openrouter.ai.svc.cluster.local
+              - matchName: openrouter.ai.cluster.local
               - matchName: openrouter.ai
     - toFQDNs:
         - matchName: openrouter.ai

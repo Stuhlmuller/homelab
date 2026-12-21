@@ -330,6 +330,9 @@ the authorization policy and then the ServiceEntry. Confirm LiteLLM DNS
 capture, successful OpenRouter calls via the waypoint and denial for other
 identities before removing the direct grant. If routing fails, withdraw
 the ServiceEntry first and verify direct calls before stopping the proxy.
+If Envoy reports no healthy upstream, compare waypoint DNS proxy denials
+and Cilium's FQDN cache with the Pod search list. Allow only the expected
+search queries to CoreDNS. Keep the HTTPS grant on the absolute name.
 Validate model calls and trace delivery before enforcement. The n8n
 workflow destinations still need separate egress qualification.
 
