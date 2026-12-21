@@ -42,7 +42,7 @@ spec:
         - name: harbor-proxy-ghcr-pull
       containers:
         - name: web
-          image: harbor.stinkyboi.com/proxy-ghcr/we-promise/sure:2026.12.9@sha256:e0b7770bfcbeb6ea02a9508bd53b12ee20822c1c43111c7e73a204210ab99d67
+          image: &sureImage harbor.stinkyboi.com/proxy-ghcr/we-promise/sure:2026.12.9@sha256:e0b7770bfcbeb6ea02a9508bd53b12ee20822c1c43111c7e73a204210ab99d67
           imagePullPolicy: Always
           command: &railsCommand [/bin/sh, /run/sure-config/rails-start.sh]
           args: [./bin/rails, server]
@@ -88,7 +88,7 @@ spec:
             - {name: credentials, mountPath: /run/sure-secrets, readOnly: true}
             - {name: rails-config, mountPath: /run/sure-config, readOnly: true}
         - name: worker
-          image: harbor.stinkyboi.com/proxy-ghcr/we-promise/sure:2026.12.9@sha256:e0b7770bfcbeb6ea02a9508bd53b12ee20822c1c43111c7e73a204210ab99d67
+          image: *sureImage
           imagePullPolicy: Always
           command: *railsCommand
           args: [bundle, exec, sidekiq, -C, config/sidekiq.yml]

@@ -59,6 +59,10 @@ sync before switching sources. Verify each resolved digest before resuming.
   excludes beta and development builds from `stable`. Check the downloaded
   backup and recovery kit before enabling updates. The chart’s `defaultContainerOptions.image`
   keeps the volume initializer and application on the same digest.
+- [Sure](https://github.com/we-promise/sure/blob/main/.github/workflows/publish.yml)
+  assigns `stable` to releases and uses `latest` for alpha builds. Keep the
+  initializer and server on the same digest. With zero replicas, expect
+  discovery to wait for an Application image summary after resumption.
 - [Traefik](https://github.com/docker-library/official-images/blob/master/library/traefik)
   follows the official `latest` tag. Verify the candidate on every eligible
   node before cutover because Harbor depends on this ingress. Check both
