@@ -23,6 +23,12 @@ affected Terragrunt scope against the intended backend, and verify live state
 after applying. Record lasting changes in a PR and reconcile temporary
 changes when the operation ends.
 
+Build CI/CD with pinned official upstream actions, declarative workflow
+features, and direct tool invocations. Custom scripts are prohibited, including
+inline programs and scripts called through a wrapper. Use a documented local
+operator procedure when the tools and workflow features cannot express the
+operation. See [CI/CD implementation](repo-rules.md#cicd-implementation).
+
 The following checks and GitHub protections govern automated runs and merges.
 
 The [repository check](../../.github/workflows/validate.yml) runs whitespace,

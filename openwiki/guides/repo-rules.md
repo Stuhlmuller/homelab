@@ -677,6 +677,20 @@ label or revert both selectors together. Keep account setup manual.
 ## 8. CI checks
 - All CI jobs run in the **`homelab-plan`** or **`homelab-production`** environments as appropriate, using OIDC‑derived credentials.
 
+### CI/CD implementation
+
+Use actions maintained by GitHub or the official upstream project. Pin each
+action to a full commit SHA. Use the workflow's declarative conditions,
+matrices, and job dependencies for orchestration. A `run:` step may call a
+maintained CLI directly with documented flags, such as
+`terragrunt hcl fmt --check`.
+
+Never write or extend a custom CI/CD script. This covers checked-in or
+generated executables, inline shell or interpreter programs, and wrappers
+inside composite actions or reusable workflows. Put operations that need
+custom orchestration in a documented local operator procedure. Keep required
+checks and approval gates in place when replacing an existing scripted step.
+
 ## 9. No dispatch‑only jobs
 - All `workflow_dispatch` triggers are **removed** from the repository.
 - Any operation that previously used a dispatch must be performed locally or via a PR that targets `main`.
