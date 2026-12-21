@@ -134,9 +134,7 @@ class StatusTests(unittest.TestCase):
 
 class SidecarSignalTests(unittest.TestCase):
     def setUp(self):
-        root = tempfile.TemporaryDirectory()
-        self.addCleanup(root.cleanup)
-        self.root = Path(root.name)
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.project = SCRIPT.parent
         self.app = self.project.parents[1] / "clusters/homelab/apps/deluge"
         self.marker = self.root / "configured"

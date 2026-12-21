@@ -25,15 +25,12 @@ def serve(server):
 
 
 def request(port, alert):
-    connection = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
-    try:
+    with contextlib.closing(http.client.HTTPConnection("127.0.0.1", port, timeout=5)) as connection:
         connection.request("POST", "/alerts", json.dumps(alert),
                            {"Content-Type": "application/json"})
         response = connection.getresponse()
         response.read()
         return response.status
-    finally:
-        connection.close()
 
 
 def alert(state="firing", name="private-app"):

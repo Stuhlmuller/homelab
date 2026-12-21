@@ -211,7 +211,7 @@ def durable_directory(path, create=False):
     resolved = path.resolve()
     temporary_roots = (Path("/tmp").resolve(), Path("/private/var/folders"),
                        Path(tempfile.gettempdir()).resolve())
-    if any(resolved == root or root in resolved.parents for root in temporary_roots):
+    if any(resolved.is_relative_to(root) for root in temporary_roots):
         raise ValueError("operator runtime and backups must not depend on temporary storage")
     if create:
         resolved.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -361,7 +361,7 @@ def install(args):
     runtime = durable_directory(args.runtime_directory, create=True)
     root = durable_directory(args.backup_root)
     directory = root / "scheduled"
-    if directory.is_symlink() or directory == runtime or directory in runtime.parents:
+    if directory.is_symlink() or runtime.is_relative_to(directory):
         raise ValueError("scheduled backups require their own real child directory")
     directory.mkdir(mode=0o700, exist_ok=True)
     backup.private_directory(directory)

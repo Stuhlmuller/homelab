@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Offline security checks; no real credentials, network or signatures."""
 import base64
+from contextlib import closing
 from datetime import datetime, timezone
 import hashlib
 import hmac
@@ -203,12 +204,11 @@ class SignerTests(unittest.TestCase):
                     (S.HOOK, {'Tailscale-Webhook-Signature': header(body)}, 204),
                     (S.HOOK, {'Tailscale-Webhook-Signature': header(body), 'Content-Length': '65537'}, 413),
                 ):
-                    connection = HTTPConnection(*server.server_address, timeout=2)
-                    connection.request('POST', path, body, headers)
-                    response = connection.getresponse()
-                    self.assertEqual(response.status, code)
-                    response.read()
-                    connection.close()
+                    with closing(HTTPConnection(*server.server_address, timeout=2)) as connection:
+                        connection.request('POST', path, body, headers)
+                        response = connection.getresponse()
+                        self.assertEqual(response.status, code)
+                        response.read()
                 process.assert_called_once_with([EVENT], NOW)
         finally:
             server.shutdown()

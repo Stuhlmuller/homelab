@@ -360,8 +360,12 @@ class PublicationTests(PublicationFixture):
             self.publish()
         self.assertFalse(self.calls)
         self.output.chmod(0o700)
-        with self.assertRaisesRegex(ValueError, "outside"):
-            offsite.publish(self.source, self.source, self.aws)
+        nested = self.source / "nested"
+        nested.mkdir(mode=0o700)
+        for output in (self.source, nested):
+            with self.subTest(output=output), self.assertRaisesRegex(ValueError, "outside"):
+                offsite.publish(self.source, output, self.aws)
+        self.assertFalse(self.calls)
 
     def test_changed_receipt_during_retrieval_does_not_publish_success(self):
         publication, _ = self.publish()
