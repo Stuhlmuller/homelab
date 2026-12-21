@@ -4,8 +4,8 @@ controllers:
   bazarr:
     defaultContainerOptions:
       image:
-        repository: harbor.stinkyboi.com/proxy-ghcr/linuxserver/bazarr
-        tag: latest@sha256:fb0437897eaa7f96cf6ac42f795f8dcc208d34ec969eac5d366454e767304eb9
+        repository: harbor.stinkyboi.com/mirror/linuxserver/bazarr
+        tag: latest@sha256:eadd15749fabef3d6a8e4c65488bf71ee4df82e16c8bc7a030abedb0078d3fdb
     replicas: 0
     serviceAccount:
       identifier: bazarr
@@ -16,7 +16,6 @@ controllers:
     pod:
       imagePullSecrets:
         - name: harbor-proxy-dockerhub-pull
-        - name: harbor-proxy-ghcr-pull
       automountServiceAccountToken: false
       nodeSelector:
         kubernetes.io/hostname: zimaboard-0
