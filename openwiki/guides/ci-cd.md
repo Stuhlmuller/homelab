@@ -34,9 +34,9 @@ The following checks and GitHub protections govern automated runs and merges.
 
 The [repository check](../../.github/workflows/validate.yml) runs whitespace,
 tracked plan and state checks, Gitleaks on the revision diff, workflow Conftest
-policy, HCL formatting, and offline OpenTofu role tests with
-[checksum-pinned tools](../../.github/ci-tools.sha256). It
-generates and validates the Terragrunt stack when the revision changes `IaC/`.
+policy, and offline OpenTofu role tests with
+[checksum-pinned tools](../../.github/ci-tools.sha256). Terragrunt Gate
+verifies the [Terragrunt checksum](../../.github/terragrunt.sha256) separately.
 See the [Terragrunt cutover status](terragrunt-pipelines.md) for live-plan scope
 and the hosted apply hold.
 
@@ -50,8 +50,7 @@ prose does not change pipeline behavior.
 
 - Required pull request checks remain automatic: Policy Bot, Lint, repository
   validation, Python and Actions CodeQL, and Terragrunt Gate.
-- Repository validation checks whitespace before installing tools and HCL
-  formatting before the offline suite. The disposable gateway environment
+- Repository validation checks whitespace before installing tools. The disposable gateway environment
   compiles Python modules on import and locates the Prisma schema without
   starting LiteLLM.
 - AgentBox and Deluge cancel superseded image tests for the same PR. Production
@@ -78,17 +77,15 @@ prose does not change pipeline behavior.
   commit statuses, so pull-request code cannot forge the protected native
   Chainguard receipt provenance status. Repository-specific blocking checks
   remain in `Terragrunt Gate` and `validate`.
-- `Terragrunt Plan` runs on pull requests targeting `main`.
-  While protected planning is unavailable, `Terragrunt Gate` blocks changes
-  to live plan inputs listed in the [workflow](../../.github/workflows/terragrunt-plan.yml).
-  Argo CD reads Descheduler, Mastodon and LiteLLM configuration directly
-  from Git. Changes under `clusters/homelab/apps/` skip the live plan.
-  Application registrations under `IaC/` remain gated. Each application's
-  sync policy still controls deployment.
+- [Terragrunt Validation](../../.github/workflows/terragrunt-plan.yml) runs
+  on pull requests targeting `main` and pushes to `main`. The required
+  `Terragrunt Gate` checks HCL formatting on every run. Changes to `IaC/`
+  also trigger stack generation and HCL validation. No path is blocked
+  solely because protected planning is unavailable.
 - The required `validate / repo` job runs the offline fixture and manifest
   policy suites on pull requests and pushes to `main`. On pull requests it also runs static
   checks, including Checkov and rendered Conftest policies, in parallel with
-  Terragrunt Plan.
+  Terragrunt Validation.
 - `validate` compares the PR merge tree with the event's base commit before
   scheduling the isolated image admission, network enforcement, and Harbor
   Core runtime checks. Each check runs for its own inputs and shared CI toolchain
@@ -348,11 +345,11 @@ review if source or live state changes. After the protected run succeeds, use th
 
 ## Terragrunt Gate Verification
 
-Ruleset `14700233` requires both `repo` and `Terragrunt Gate`. Until
-[protected planning resumes](https://github.com/Stuhlmuller/homelab/issues/2848),
-verify the gate passes for manifest changes in Descheduler, Mastodon and
-LiteLLM. For each app, adding a `stack.hcl` change must fail the gate.
-Neither case runs a live plan.
+Ruleset `14700233` requires both `repo` and `Terragrunt Gate`. Check
+that an IaC change runs both stack generation and HCL validation. For a
+manifest-only PR, verify both steps skip and formatting still runs.
+The gate provides offline validation only. Live plan and apply remain
+disabled pending [#2848](https://github.com/Stuhlmuller/homelab/issues/2848).
 
 References:
 
