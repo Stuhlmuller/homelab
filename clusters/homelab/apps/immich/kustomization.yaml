@@ -6,6 +6,7 @@ components:
 resources:
   - namespace.yaml
   - storage.yaml
+  - recovery.yaml
   - externalsecret.yaml
   - postgres.yaml
   - server.yaml
