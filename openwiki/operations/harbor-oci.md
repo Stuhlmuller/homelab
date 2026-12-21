@@ -915,7 +915,10 @@ On December 21 both nginx and a tokenless Core copy returned the original
 portal page from a separate worker. Inbound ztunnel records showed both
 client identities and the portal identity. Cilium denied direct TCP 8080
 from the non-mesh Core Pod to the trial. The production endpoint stayed
-unchanged. A portal-only rollout would therefore break Core health checks.
+unchanged. After Core joined ambient, both production clients returned
+identical page bytes from the Service and trial Pods on all other nodes.
+Both identities reached the portal over mTLS. Keep Core enrolled during
+[portal balancing](../runbooks/descheduler.md#enrollment).
 
 ### Core, Jobservice and Trivy
 
