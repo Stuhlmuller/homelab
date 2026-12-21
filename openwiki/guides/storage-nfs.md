@@ -445,8 +445,8 @@ writers. Never release a claim based only on absence of a running Pod.
 
 The 2026-12-21 inventory found 27 local or hostPath PVs with `Retain`.
 Ten served the writers above. Three more on `zimaboard-0` served only
-the scheduled config backups above. Before moving those readers, restore
-each archive separately and compare it to the stopped application state.
+the scheduled config backups above. Their QNAP restores passed the
+[stopped-state comparison](#paused-media-backup-recovery) below.
 The remaining 14 had no running Pod or active schedule mounting them.
 
 - Deluge and the three legacy OpenClaw volumes hold paused state.
@@ -466,6 +466,32 @@ Direct host mounts on running Pods outside this PV count were confined
 to `kube-system` and `istio-system`. Keep node networking, kernel interfaces,
 kubelet state, control-plane configuration, credentials and audit logs
 on their owning node. Recheck direct mounts separately from PVCs.
+
+### Paused media backup recovery
+
+On December 21, 2026, the scheduled QNAP archives matched the stopped
+writers on `zimaboard-0`. Bazarr had 17 SQLite tables and two configuration
+files. Cleanuparr had 31 application, 13 event and six user tables plus
+two configuration files. Maintainerr's archive contained its 20-table
+database only. All five databases also passed a scratch write and reopen
+on `zimaboard-1` with only the corresponding backup PVC mounted.
+
+1. Keep the three Deployments at zero. Use each backup's tokenless account,
+   isolated Pod labels and exclusive batch placement one at a time. Mount
+   both config and backup claims read-only. Use a private, bounded
+   `emptyDir` for the restored files and a separate copy of the stopped
+   source including any WAL or rollback journal.
+2. Require a fresh completed archive. Extract only regular files and
+   directories within scratch. Run SQLite `PRAGMA integrity_check` on
+   both copies and compare hashes of logical dumps and configuration
+   files privately. Never print configuration or dump contents.
+3. On another worker, repeat with the same read-only archive and no local
+   claim. Verify integrity and table counts, then commit and read back a
+   scratch write after reopening each copy. Remove both test Pods.
+
+Keep backups pointed at the authoritative local state until a separate
+writer cutover. These restores do not establish SQLite locking on NFS
+or application startup. Recheck both before switching storage.
 
 ### Cache and media claims
 
