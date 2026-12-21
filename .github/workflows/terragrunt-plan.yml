@@ -39,7 +39,7 @@ jobs:
         uses: chainguard-actions/actions-cache@46c2783c2418d3de33490be27a0d86c6268bc4fd # v6.1.0
         with:
           path: ~/.cache/terragrunt/providers
-          key: ${{ runner.os }}-tofu-1.11.8-${{ hashFiles('IaC/**/versions.tf', 'IaC/root.hcl') }}
+          key: ${{ runner.os }}-tofu-${{ hashFiles('mise.toml', 'IaC/**/versions.tf', 'IaC/root.hcl') }}
 
       - name: Download Conftest
         working-directory: ${{ runner.temp }}
@@ -98,8 +98,6 @@ jobs:
           ARM_USE_CLI: 'false'
           ARM_USE_MSI: 'false'
         with:
-          tg_version: '1.2.2'
-          tofu_version: '1.11.8'
           tg_dir: IaC
           tg_output_capture: '0'
           tg_command: >-

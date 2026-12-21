@@ -7,6 +7,9 @@ tags: [terragrunt, opentofu, ci, recovery]
 
 # Terragrunt pipelines and recovery
 
+Plan and Apply read Terragrunt and OpenTofu versions from the root
+[`mise.toml`](../../mise.toml). Both provider cache keys include that file.
+
 The required [Terragrunt Plan](../../.github/workflows/terragrunt-plan.yml)
 job includes Conftest and Checkov on per-unit JSON plans. The separate
 [repository check](../../.github/workflows/validate.yml) validates workflow

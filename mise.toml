@@ -1,0 +1,3 @@
+[tools]
+terragrunt = "1.2.2"
+opentofu = "1.11.8"
