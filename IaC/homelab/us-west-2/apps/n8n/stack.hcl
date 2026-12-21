@@ -4,7 +4,20 @@ locals {
 
 inputs = {
   defaults     = local.shared.argocd_defaults
-  dependencies = ["../../external-secrets/argocd", "../../cert-manager/argocd", "../../istio/argocd", "../../platform-storage/argocd", "../../n8n-postgres/argocd"]
+  dependencies = ["../../external-secrets/argocd", "../../cert-manager/argocd", "../../istio/argocd", "../../platform-storage/argocd", "../../n8n-postgres/argocd", "../../argocd-image-updater/argocd"]
+  image_update = {
+    paused = false
+    images = [{
+      alias            = "n8n"
+      image_name       = "harbor.stinkyboi.com/proxy-ghcr/n8n-io/n8n:stable"
+      source_paths     = ["clusters/homelab/apps/n8n/values.yaml"]
+      use_proxy_reader = true
+      helm = {
+        name = "controllers.n8n.containers.app.image.repository"
+        tag  = "controllers.n8n.containers.app.image.tag"
+      }
+    }]
+  }
   spec = {
     destination = {
       namespace = "automation"
