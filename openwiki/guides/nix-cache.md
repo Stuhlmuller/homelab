@@ -55,6 +55,11 @@ While the builder Deployment declares zero replicas for media backup capacity,
 skip `publish --linux`; its preflight requires one Ready builder and refuses
 the attempt. Existing signed cache entries remain available to local Nix users.
 
+The [builder stack](../../IaC/homelab/us-west-2/apps/nix-builder/stack.hcl)
+keeps automatic sync disabled during this hold. Review pending Deployment
+changes and the network checks below before restoring automatic sync through
+Git. Keep replicas at zero until capacity is available.
+
 The paused builder has a dedicated tokenless ServiceAccount and allows
 only TCP and UDP 53 to CoreDNS. The former public HTTPS rule also allowed
 registry access from the build environment. Before resuming, qualify the
