@@ -442,14 +442,20 @@ def reconcile_proxy_caches(client):
             ))
             # Image Updater enumerates tags even for digest tracking. Stagger
             # these exact GHCR imports so each local tag list stays bounded.
-            for minute, repository in enumerate((
-                "linuxserver/bazarr", "linuxserver/deluge", "linuxserver/prowlarr",
-                "linuxserver/radarr", "linuxserver/sonarr", "renovatebot/renovate",
+            for minute, (repository, tag) in enumerate((
+                ("linuxserver/bazarr", "latest"),
+                ("linuxserver/deluge", "latest"),
+                ("linuxserver/prowlarr", "latest"),
+                ("linuxserver/radarr", "latest"),
+                ("linuxserver/sonarr", "latest"),
+                ("renovatebot/renovate", "latest"),
+                ("home-assistant/home-assistant", "stable"),
+                ("toeverything/affine", "stable"),
             ), start=1):
                 reconcile_pull_policy(client, pull_policy(
                     repository.replace("/", "-") + "-stable",
                     f"Mirror the stable {repository} channel for Argo CD Image Updater",
-                    identifier, repository, "latest", "mirror", f"0 {minute}/10 * * * *", paused=False,
+                    identifier, repository, tag, "mirror", f"0 {minute}/10 * * * *", paused=False,
                 ))
 
 
