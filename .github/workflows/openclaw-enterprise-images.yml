@@ -35,7 +35,8 @@ jobs:
           set -euo pipefail
           [[ "${ACTUAL_SHA}" =~ ^[0-9a-f]{40}$ ]]
           test "${ACTUAL_SHA}" = "${EXPECTED_SHA}"
-          current_main_sha="$(git ls-remote https://github.com/Stuhlmuller/homelab.git refs/heads/main | cut -f1)"
+          main_ref="$(git ls-remote --exit-code https://github.com/Stuhlmuller/homelab.git refs/heads/main)"
+          current_main_sha="${main_ref%$'\t'refs/heads/main}"
           test "${ACTUAL_SHA}" = "${current_main_sha}"
 
       - name: Check Out Repository
@@ -68,7 +69,8 @@ jobs:
           set -euo pipefail
           test "${ACTUAL_SHA}" = "${EXPECTED_SHA}"
           test "$(git rev-parse HEAD)" = "${ACTUAL_SHA}"
-          current_main_sha="$(git ls-remote https://github.com/Stuhlmuller/homelab.git refs/heads/main | cut -f1)"
+          main_ref="$(git ls-remote --exit-code https://github.com/Stuhlmuller/homelab.git refs/heads/main)"
+          current_main_sha="${main_ref%$'\t'refs/heads/main}"
           test "${ACTUAL_SHA}" = "${current_main_sha}"
 
       - name: Join Tailnet for Harbor Publication

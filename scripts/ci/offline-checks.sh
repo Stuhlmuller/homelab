@@ -1248,29 +1248,29 @@ while read -r workflow expected_hash; do
     exit 1
   }
 done <<'EOF'
-.github/workflows/agentbox-images.yml 6b452b959fc1100488cb8d0269b6d91cf5bf2e823c4fea28610bd46148221aea
+.github/workflows/agentbox-images.yml 6f8544455dc0f01b26158fd6b6a2712a9402b2c268d19b6bfbe66632910fd4af
 .github/workflows/affine-paired-checkpoint.yml 8ce96407dcc4698777180fac640262e39e31f6966889fd6680bb6ce3dd5d5711
 .github/workflows/cilium-migration-check.yml 97ba91d627e5aaed4eddb298aab5d0e108290ad12fc14a6e2a8c1bed92af932e
 .github/workflows/codex-review-gate.yml 8169b12c7d6ea1a3ecfcefff9c32cbbb50d1f123cde2af6afc949f685defece1
-.github/workflows/deluge-vpn-image.yml fce7d56f08a70155c2919f09af7e02b9784bcf026ccf5033fc9a564c1c0a0ad5
+.github/workflows/deluge-vpn-image.yml 7a48344b4344e5a4e4904385d42487723566014acb1405276d4b90600633ca62
 .github/workflows/deployment-checks.yml 28aa817df1cd8e86beeb51836b3012c7910e54d51502215ec8c7341724492337
-.github/workflows/entra-oidc-verify.yml ff7b5f747f6d3d01d40286df3f4bedc956145bfc06f2952016fab10b5538e0ab
+.github/workflows/entra-oidc-verify.yml 653457ee4e57602a5ef397eff9259670f8b24c120a141b75bc3c56fb720c0f90
 .github/workflows/codeql.yml 5f8f1d38c38311c32c39b6cc54ee90b792680d9db0c846d46470177e487dd254
-.github/workflows/harbor-core-images.yml dc7893f697e8eb2fe5549ffcd1c8c8adc2e47debf5ce5e47f145fae630e52eae
-.github/workflows/harbor-helm-charts.yml 68d467a52240f2bbebe361440c12c71599c18bc1d1f7f76366740b1e1f209f5e
+.github/workflows/harbor-core-images.yml b82330e7c21f8e901e8267059547801a35fdfd50fb252f25f675804c5b847760
+.github/workflows/harbor-helm-charts.yml d946b839e85760e1d8a00b4c1e9a205af679b2fdbf6b590d01b0be0fe8b63919
 .github/workflows/harbor-mirror.yml f9fc3306f222d6bda6d00c548708cc47147dbf91e85a082541b7217f1ed982f1
-.github/workflows/harbor-native-chainguard-receipt-provenance.yml 1fd8b998454b8a2dc438c98bf521eda7deed6039e1706206f040bdf79c6ebd2d
+.github/workflows/harbor-native-chainguard-receipt-provenance.yml 1e2216f7d59b706e4181259002fd4ca9743502dba9fc0c602ade178168262bc5
 .github/workflows/harbor-native-chainguard-receipt.yml 07b759b6b067ef217157789cb1180940d3152e6f7a7ce824dd4054496d5fad0d
 .github/workflows/langfuse-postgres-checkpoint.yml d00f059e2cec9b567aed6bdce5bb7883a6d41a9a1c644d56a15b01612c68d390
 .github/workflows/langfuse-postgres-object-restore.yml 87ddd1d51b065a1f0667b3abcf3b37ac0dae69a831aa679fea269717b19915b5
 .github/workflows/lint.yml f1154bba8c556b076e0f27cadb73f3b40007b2556536969d1fe989f19bfd1c49
-.github/workflows/nofx-images.yml 1f770dc5ea3771e46b0fdf9ced015a2eddf3c1131467f3ae36c18c008f073a6a
-.github/workflows/openclaw-enterprise-images.yml ac43b268c95ae175e3972a5cd9947e1275a392c7f3bfd371f7de1b5d50a39e6c
+.github/workflows/nofx-images.yml 25399689544b28235dedaf2dc80d2fb82a7b2a54f42133a0b377b6fecc1f1796
+.github/workflows/openclaw-enterprise-images.yml 8b4d61c2edfccb70a232954a144a3b20501a17ffdf3c19c36bfb4b5950aa1638
 .github/workflows/n8n-paired-checkpoint.yml 94055648ccbd4d97b0171123c2506774cbb8c6101569015b81f64a17d4051aba
 .github/workflows/release.yml 329627fc53a323b35f93b55f9fc1935d36ac1db324ba9d675cf3d2ac82c3657e
 .github/workflows/terragrunt-apply.yml 08de93c5cee65c22adff4cb6250ff576162b8797dddf78b687e7b4c8d220e700
 .github/workflows/terragrunt-plan.yml c95c1651faacdb508e4c5ab1d26ccd29b9816e21b701492dc999458347a6619b
-.github/workflows/validate.yml dc747bdec94a555f34025a776f29e73596c7ebbbea352c5416740b3645268309
+.github/workflows/validate.yml 9d8d44d415f25015c5c53a5909b57caeabaee6860af803faf452719381a5e03f
 EOF
 echo "::endgroup::"
 
@@ -1430,6 +1430,8 @@ yq -o=json '.' .github/workflows/harbor-native-chainguard-receipt-provenance.yml
       contains("jq -r '\''.[].head.sha'\''") and
       contains("$GITHUB_EVENT_NAME") and
       contains("verification_base_sha=\"$base_sha\"") and
+      contains(".workflow_run.workflow_id == 282707870") and
+      contains(".workflow_run.path == \".github/workflows/terragrunt-plan.yml\"") and
       contains(".workflow_run.event == \"pull_request\"") and
       contains(".workflow_run.head_sha") and
       contains("grep -Fxq -- \"$event_head\" \"$all_heads_file\"") and

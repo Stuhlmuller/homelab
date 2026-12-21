@@ -44,8 +44,16 @@ prose does not change pipeline behavior.
   formatting before the offline suite. The disposable gateway environment
   compiles Python modules on import and locates the Prisma schema without
   starting LiteLLM.
+- The runtime scope job compares Git trees with only the scope script checked
+  out. Each OpenClaw runtime test checks out its own inputs. When adding an
+  input, update both the path filter in `scripts/ci/validate-runtime-scope.sh`
+  and the matching checkout in `.github/workflows/validate.yml`.
 - AgentBox and Deluge cancel superseded image tests for the same PR. Production
-  publication retains its own queue. NOFX needs full comparison history on
+  publication retains its own queue. Their PR checkouts include only the
+  build and test inputs. Add new dependencies to the corresponding checkout
+  before using them in the build. Helm chart validation checks the requested
+  revision before checkout and validates the inventory before installing Helm.
+  NOFX needs full comparison history on
   pushes. Its receipt job and Harbor Core's keep the Git history but check out
   only the publication source verifier.
 - Harbor computes mirror scope, batches and summary counts in one catalog
@@ -189,6 +197,10 @@ anonymous pulls of pinned images.
   runs trusted `main` code on `main` pushes and on completed `Terragrunt Plan`
   runs triggered by pull requests. It reads proposed receipt state as API data
   and publishes only its provenance status for the exact eligible PR head.
+  GitHub can append the PR number to the run name. The verifier matches
+  workflow ID `282707870` and path `.github/workflows/terragrunt-plan.yml`
+  instead. If the workflow is moved or recreated, verify both fields against
+  the repository before updating the verifier, event tests and workflow pins.
 - The lint workflow is a lightweight changed-file gate that preserves the
   required `Lint` status context without replacing the repository's stricter
   static and Terragrunt gates. It runs the upstream Super-Linter action with
