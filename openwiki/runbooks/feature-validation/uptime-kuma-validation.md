@@ -35,21 +35,13 @@ ack uncertainty, no-op second reconciliation, retired monitor pause, existing
 account preservation and failed login. Run real native API tests against the
 pinned image with disposable data and no cluster credentials. Test SQLite online
 backup while WAL writes occur; restore into isolated storage and verify history.
-Render and plan the generated app unit; exercise targeted apply/mirror negative
-tests before enabling the new fixed scope. Record unavailable checks honestly.
+Render and plan the generated app unit.
 
 ## Protected delivery
 
-Deliver image prerequisite first through normal PR checks and merge. Set
-`reviewed_sha` to exact current reviewed main, then:
-
-```sh
-gh workflow run harbor-mirror.yml --ref main \
-  -f expected_sha="$reviewed_sha" -f image_scope=uptime-kuma
-```
-
-Wait for successful complete publication/pull receipt. Deliver consuming app
-source next. Refresh exact main after merge; ensure prerequisites are actually
+Verify a complete pull of the pinned image through Harbor’s Docker Hub proxy.
+Deliver the consuming app source through normal PR checks and merge. Set
+`reviewed_sha` to exact current reviewed main. Ensure prerequisites are
 Synced/Healthy, local-node headroom exists and required storage is available.
 
 ```sh

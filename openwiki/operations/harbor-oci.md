@@ -426,14 +426,10 @@ The [operator mirror preflight](../../scripts/talos-harbor-mirrors.py) and
 full catalog readback use the workstation resolver for the private TLS host.
 Verify the registry challenge before rollout. Keep the node mapping independent
 of the workstation DNS path.
-[Public mirror jobs](../guides/harbor-tailscale-production.md) join Tailscale
-with the production GitHub OIDC identity and reach Harbor directly over HTTPS.
-The verifier uses the existing broad apply tag and does not call the Kubernetes
-API.
 [Private image and chart publishers](../guides/harbor-image-mirroring.md)
 verify the Tailscale apply identity, reach Kubernetes through the operator
 API proxy, and use a disposable loopback port-forward to `traefik-private`.
-Both paths verify TLS and the registry challenge. Successful publication
+Publishers verify TLS and the registry challenge. Successful publication
 requires separate live evidence.
 
 The old Cloudflare and Octelium Harbor hop belonged to the prior ingress
@@ -455,8 +451,8 @@ workload. The remaining eight were entries in the image-policy catalog
 without a direct workload pin. Keep publication evidence tied to exact
 digests. The [kagent mirror scope](../../scripts/config/harbor-kagent-images.json)
 includes its five runtime images and PostgreSQL. The
-[protected publisher](../../.github/workflows/harbor-mirror.yml) verifies
-the manifest digest and a complete download with the reader robot.
+[retired verifier](../guides/harbor-tailscale-production.md) checked
+manifest digests and complete downloads from the normal mirror project.
 
 The audit also found that the chart publisher's preflight rejected the
 inventory because Cilium `1.20.5` lacked a checksum. The package inventory
@@ -1060,9 +1056,13 @@ sums, and fresh fixable HIGH/CRITICAL results for each immutable child.
 Protected private-image publication and non-destructive access to existing
 Cordium volumes are later acceptance steps.
 
-## Full-catalog application image publication
+## Historical full-catalog application image verification
 
-`harbor-mirror.yml` verifies every catalog image through Harbor on a
+Harbor now fills configured proxy-cache projects on pull. Verify the pinned
+digest and a complete image pull through the proxy project that the workload
+uses. The legacy catalog and receipts cover the normal mirror project.
+
+`harbor-mirror.yml` formerly verified every catalog image through Harbor on a
 path-filtered push to protected `main` and weekly. Each serial batch verifies
 at most seven catalog references with the mirror reader, checking digest aliases,
 source tags and complete authenticated pulls. The full receipt requires every
@@ -2045,8 +2045,8 @@ Historical artifacts and pull/admission enforcement remain unchanged.
 The [mirror runbook](../guides/harbor-image-mirroring.md) owns copying, cutover and
 recovery. `scripts/config/harbor-images.json` captures public upstream digests
 from repository declarations, rendered charts and live Pods/system images. The
-protected `harbor-mirror.yml` workflow copies all platforms into the normal
-public-read `mirror` project and verifies complete authenticated Harbor pulls. A completed
+retired `harbor-mirror.yml` workflow verified complete authenticated pulls
+from the normal `mirror` project. A completed
 ancestor publication is reusable only with the runbook's six publication files
 unchanged; node rollout still requires exact reviewed `main` and live digest
 checks. Its publisher uses a separate generated

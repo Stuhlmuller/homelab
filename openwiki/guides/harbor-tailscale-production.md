@@ -7,7 +7,11 @@ tags: [homelab, guides]
 
 # Harbor access through Tailscale
 
-The protected `harbor-mirror.yml` job verifies the complete fixed image catalog
+Harbor now fills proxy-cache projects on pull. The catalog workflow has
+been retired. The workflow details below document its historical access and
+receipt contract.
+
+The protected `harbor-mirror.yml` job previously verified the complete fixed image catalog
 through Harbor's private HTTPS hostname. It runs on matching protected-main
 pushes and weekly. `harbor-publish.sh mirror --tailscale` reads only from
 Harbor and never contacts upstream registries or changes tags. A missing
@@ -52,12 +56,9 @@ job succeeds only if the plan and every sequential batch succeed. The runner
 logs out of Tailscale in an `always()` cleanup step. The hosted runner is
 otherwise ephemeral.
 
-A protected-main revert stops future verification runs. Repair missing Harbor
-artifacts through the separately approved import path, then allow the next
-protected-main run or weekly check to establish a new full-catalog receipt.
-Do not restore the retired static-key workflow or broaden Tailnet access as a
-fallback. A source merge or successful subset check does not establish full
-catalog coverage.
+For proxy-backed images, verify complete pulls by digest through the
+configured Harbor proxy project. Use the approved import path for images
+that still use the normal mirror project.
 
 ## Existing verification/access limits
 

@@ -1244,8 +1244,6 @@ expected_credentialed_job_inventory="$({
     '.github/workflows/harbor-core-images.yml:scope' \
     '.github/workflows/harbor-helm-charts.yml:publish' \
     '.github/workflows/harbor-helm-charts.yml:validate' \
-    '.github/workflows/harbor-mirror.yml:mirror' \
-    '.github/workflows/harbor-mirror.yml:static-policy' \
     '.github/workflows/harbor-native-chainguard-receipt-provenance.yml:verify' \
     '.github/workflows/harbor-native-chainguard-receipt.yml:receipt' \
     '.github/workflows/harbor-native-chainguard-receipt.yml:static-policy' \
@@ -1337,7 +1335,6 @@ done <<'EOF'
 .github/workflows/codeql.yml 5f8f1d38c38311c32c39b6cc54ee90b792680d9db0c846d46470177e487dd254
 .github/workflows/harbor-core-images.yml b82330e7c21f8e901e8267059547801a35fdfd50fb252f25f675804c5b847760
 .github/workflows/harbor-helm-charts.yml d946b839e85760e1d8a00b4c1e9a205af679b2fdbf6b590d01b0be0fe8b63919
-.github/workflows/harbor-mirror.yml f9fc3306f222d6bda6d00c548708cc47147dbf91e85a082541b7217f1ed982f1
 .github/workflows/harbor-native-chainguard-receipt-provenance.yml 1e2216f7d59b706e4181259002fd4ca9743502dba9fc0c602ade178168262bc5
 .github/workflows/harbor-native-chainguard-receipt.yml 07b759b6b067ef217157789cb1180940d3152e6f7a7ce824dd4054496d5fad0d
 .github/workflows/langfuse-postgres-checkpoint.yml d00f059e2cec9b567aed6bdce5bb7883a6d41a9a1c644d56a15b01612c68d390
@@ -1375,31 +1372,6 @@ for workflow_job in \
       (.jobs[$job].steps[0].run | contains("test \"${ACTUAL_SHA}\" = \"${EXPECTED_SHA}\""))
     ' >/dev/null
 done
-yq -o=json '.' .github/workflows/harbor-mirror.yml |
-  jq -e '
-    (.on | keys) == ["push", "schedule"] and
-    (.on.push | keys) == ["branches", "paths"] and
-    .on.push.branches == ["main"] and
-    (.on.push.paths | contains(["scripts/config/harbor-images.json", "scripts/config/harbor-signing.json",
-      "scripts/ci/harbor-publish.sh", "scripts/ci/harbor-publication-source.sh",
-      "scripts/ci/harbor-mirror-scope.py", "scripts/ci/harbor-mirror-batches.jq",
-      "scripts/ci/harbor-encrypt-diagnostic.py", "scripts/ci/harbor-images-check.py",
-      ".github/workflows/harbor-mirror.yml"])) and
-    .on.schedule == [{"cron":"23 7 * * 0"}] and
-    .["run-name"] == "Mirror ${{ github.event_name == \u0027schedule\u0027 && \u0027all\u0027 || \u0027push\u0027 }} @ ${{ github.sha }}" and
-    .concurrency == {"group":"harbor-mirror-production", "cancel-in-progress":false} and
-    .jobs["static-policy"].permissions == {"contents":"read"} and
-    .jobs["static-policy"].steps[0].name == "Verify Protected Main Trigger" and
-    (.jobs["static-policy"].steps[0].run |
-      contains("GITHUB_REPOSITORY") and contains("refs/heads/main") and
-      contains("GITHUB_SHA") and contains("GITHUB_EVENT_NAME")) and
-    .jobs.mirror.needs == ["static-policy"] and
-    .jobs.mirror.strategy["max-parallel"] == 4 and
-    .jobs.mirror.environment.name == "homelab-production" and
-    .jobs.mirror.permissions == {"contents":"read","id-token":"write"} and
-    any(.jobs.mirror.steps[]; .name == "Verify Publication Source Before Credentials" and
-      .run == "bash scripts/ci/harbor-publication-source.sh verify")
-  ' >/dev/null
 yq -o=json '.' .github/workflows/harbor-core-images.yml |
   jq -e '
     (.on | keys) == ["push"] and

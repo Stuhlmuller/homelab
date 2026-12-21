@@ -412,8 +412,7 @@ API proxy. The [CI enrollment runbook](../guides/ci-cd.md#kubernetes-ci-access)
 identifies the environment-scoped selectors and their verification. The
 [Tailscale provider foundation](../architecture/secrets-and-identity.md#tailscale-provider-foundation)
 owns the policy and retains the declared auth keys. No current hosted workflow
-consumes the static production key; [Harbor Mirror](../guides/harbor-tailscale-production.md)
-uses the production GitHub OIDC identity and shared apply tag.
+consumes the static production key.
 
 ## Security and rollout gates
 

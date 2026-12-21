@@ -31,7 +31,7 @@ The following checks and GitHub protections govern automated runs and merges.
 | CI toolchain | [Shared setup action](../../.github/actions/setup-ci/action.yml) |
 | Static, security, and manifest validation | `scripts/ci/offline-validation.sh`, `scripts/ci/static-checks.sh`, `scripts/ci/conftest-policies.sh` |
 | Current-main and environment restrictions | Production workflows and `scripts/ci/terragrunt-current-main.sh` |
-| Tailnet enrollment and scoped credentials | [Kubernetes CI access](#kubernetes-ci-access) for hosted OIDC; [Harbor Mirror](harbor-tailscale-production.md) for its production read-only verifier identity |
+| Tailnet enrollment and scoped credentials | [Kubernetes CI access](#kubernetes-ci-access) for hosted OIDC |
 | Image publication and complete pulls | `scripts/ci/harbor-publish.sh` |
 | Mastodon database release readiness | `scripts/ci/mastodon-release-check.py` in the protected live-plan job |
 
@@ -848,8 +848,8 @@ CRDs and storage before writing state. It applies the shared SSM/IAM saved plan
 through Conftest, then only the Fleet Application saved plan. This provisions
 Fleet's generated credentials without reconciling AzureAD, Langfuse storage,
 bootstrap or unrelated Applications. Review shared SSM/IAM changes before
-dispatch; that unit still owns other applications' secret contracts. Publish the
-reviewed images with `harbor-mirror.yml` first and verify private DNS through
+dispatch; that unit still owns other applications' secret contracts. Verify complete pulls by digest through the configured Harbor projects and
+check private DNS through
 the tailnet resolver in the ordered cutover, following the
 [Fleet rollout runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/fleet/README.md#rollout-and-validation).
 

@@ -107,7 +107,6 @@ deny contains msg if {
 deny contains msg if {
 	live_homelab_workflow
 	not approved_cilium_route_preflight
-	not approved_tailnet_harbor_mirror
 	not approved_tailnet_kubernetes_workflow
 	not approved_tailnet_harbor_publishers
 	not workflow_step_env_has("OCTELIUM_AUTH_TOKEN")
@@ -118,7 +117,6 @@ deny contains msg if {
 deny contains msg if {
 	live_homelab_workflow
 	not approved_cilium_route_preflight
-	not approved_tailnet_harbor_mirror
 	not approved_tailnet_kubernetes_workflow
 	not approved_tailnet_harbor_publishers
 	value := workflow_env_value("KUBE_API_SERVER_URL")
@@ -160,7 +158,6 @@ deny contains msg if {
 	uses := object.get(step, "uses", "")
 	some prefix in {"actions/upload-artifact@", "chainguard-actions/actions-upload-artifact@"}
 	startswith(uses, prefix)
-	not encrypted_harbor_diagnostic(job_name, job, step)
 	not native_receipt_artifact(job_name, job, step)
 	not encrypted_oce_diagnostic(job_name, job, step)
 	not staged_plan_artifact(job_name, step)
@@ -604,26 +601,6 @@ EOF
 fi
 echo 'Enterprise Installation binding verified; private receipts withheld.'`
 
-encrypted_harbor_diagnostic(job_name, job, step) if {
-	job_name == "mirror"
-	some command in job.steps
-	trim(object.get(command, "run", ""), "\n") == harbor_mirror_private_run
-	step == harbor_encrypted_diagnostic_step
-}
-
-harbor_encrypted_diagnostic_step := {
-	"name": "Retain Only Encrypted Failure Diagnostic",
-	"if": "failure()",
-	"uses": "chainguard-actions/actions-upload-artifact@ebf8f2543b7189e9a67dcac1af8cabbc5d7a3fd6",
-	"with": {
-		"name": "harbor-publication-error-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.batch }}",
-		"path": "${{ runner.temp }}/harbor-publication-error.gpg",
-		"if-no-files-found": "ignore",
-		"retention-days": 1,
-		"include-hidden-files": false,
-	},
-}
-
 encrypted_oce_diagnostic(job_name, job, step) if {
 	job_name == "publish"
 	some command in job.steps
@@ -1012,12 +989,6 @@ echo "::group::Argo CD bootstrap plan"
 bash scripts/ci/terragrunt-plan.sh
 EOF`
 
-# Harbor exposes only the reviewed publisher's fixed status fields. Keep this
-# exception exact: other private wrappers cannot print arbitrary files or logs.
-private_live_output(run) if {
-	trim(run, "\n") == harbor_mirror_private_run
-}
-
 # The native receipt is a bounded, nonsecret attestation. Its exact workflow
 # command and sole artifact are reviewed together below.
 private_live_output(run) if {
@@ -1093,28 +1064,6 @@ then
   exit 1
 fi
 echo "Pinned Enterprise controller/runtime/CLI/operator images published, signed, and fully pulled; private output withheld."`
-
-harbor_mirror_private_run := `set -euo pipefail
-umask 077
-private_log="$(mktemp)"
-public_status="$RUNNER_TEMP/harbor-mirror-status"
-rm -f "$public_status"
-trap 'rm -f "$private_log" "$public_status"' EXIT
-if ! bash >"$private_log" 2>&1 <<'EOF'
-set -euo pipefail
-umask 077
-: "${HARBOR_MIRROR_BATCH:?Missing reviewed publication batch}"
-: "${HARBOR_MIRROR_INDEXES:?Missing reviewed catalog selection}"
-bash scripts/ci/harbor-publish.sh mirror --tailscale
-EOF
-then
-  if [[ -f "$public_status" ]] && sha256sum --check --status <<<'fde1a5400efc61c5e60d4daf000efb20c42617109ca119523ec8fe2b64e14c8d  scripts/ci/harbor-publish.sh' 2>/dev/null; then
-    cat "$public_status"
-  fi
-  echo "::error::Harbor mirror failed; private transport and registry output withheld."
-  exit 1
-fi
-echo "Selected batch verified from Harbor with matching digests and complete authenticated Harbor pulls; private output withheld."`
 
 private_live_tail(tail) if {
 	lines := [trim(line, " \t\r") | line := split(tail, "\n")[_]; trim(line, " \t\r") != ""]
@@ -1204,19 +1153,6 @@ workflow_env_value(key) := value if {
 	value := sprintf("%v", [object.get(env, key, "")])
 }
 
-# Allow only the reviewed full-catalog verification on main pushes and schedules.
-# Any changed workflow must be reviewed with its policy contract again.
-# Match the workflow's safe-failure diagnostic to this reviewed publisher source.
-# harbor-publish.sh SHA-256: fde1a5400efc61c5e60d4daf000efb20c42617109ca119523ec8fe2b64e14c8d
-approved_tailnet_harbor_mirror if {
-	input.name == "Mirror Kubernetes Images To Harbor"
-
-	# Normalize YAML 1.1 event-key spelling without accepting mixed aliases.
-	count({"on", "true", true} & object.keys(input)) == 1
-	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
-	crypto.sha256(json.marshal(canonical)) == "f4b04908eaba7c3a28235ae09a066fa28c7478ba0ad61fdcb0ea2eb7bdb8650d"
-}
-
 tailnet_workflow_requested if {
 	walk(input, [_, value])
 	is_string(value)
@@ -1290,7 +1226,6 @@ approved_tailnet_harbor_publishers if {
 
 deny contains "Tailnet workflow access requires an exact reviewed workflow contract" if {
 	tailnet_workflow_requested
-	not approved_tailnet_harbor_mirror
 	not approved_platform_maintenance
 	not approved_tailnet_octelium_catalog
 	not approved_cilium_route_preflight

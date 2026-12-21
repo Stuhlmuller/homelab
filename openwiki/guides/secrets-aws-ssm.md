@@ -112,10 +112,7 @@ private publishers, and the Cilium route preflight use the apply audience
 and `tag:homelab-ci-apply` in `homelab-production`. The
 [CI access runbook](ci-cd.md#kubernetes-ci-access) owns the workflow contract.
 
-Public Harbor mirroring now uses the production GitHub OIDC identity and
-`TS_OIDC_CLIENT_ID` environment secret through its
-[read-only verifier path](harbor-tailscale-production.md). It no longer consumes
-the signed production `TAILSCALE_AUTH_KEY`; the provider-owned key remains in
+The provider-owned production `TAILSCALE_AUTH_KEY` remains in
 state pending a separate reviewed retirement. The previous plan and Cordium
 auth-key paths also have no current hosted workflow consumer. Encrypted
 Tailscale provider state retains these declared resources. The local provider

@@ -1056,41 +1056,6 @@ test_quiet_deploy_commands_must_withhold_both_streams_and_propagate_failure if {
 }
 
 # The actual migrated workflow is covered by the YAML policy mutation fixture.
-test_allows_exact_harbor_mirror_status if {
-	private_live_output(harbor_mirror_private_run)
-}
-
-test_rejects_modified_harbor_mirror_status if {
-	every run in [
-		replace(harbor_mirror_private_run, `cat "$public_status"`, `cat "$private_log"`),
-		replace(harbor_mirror_private_run, `cat "$public_status"`, `cat "$public_status"; cat "$private_log"`),
-		replace(harbor_mirror_private_run, "$RUNNER_TEMP/harbor-mirror-status", "$RUNNER_TEMP/other-status"),
-		replace(harbor_mirror_private_run, `rm -f "$public_status"`, "true"),
-		replace(harbor_mirror_private_run, `trap 'rm -f "$private_log" "$public_status"' EXIT`, `trap 'rm -f "$private_log"' EXIT`),
-		replace(harbor_mirror_private_run, "sha256sum --check --status", "true"),
-		replace(harbor_mirror_private_run, "&& sha256sum", "|| sha256sum"),
-		replace(harbor_mirror_private_run, "fde1a5400efc61c5e60d4daf000efb20c42617109ca119523ec8fe2b64e14c8d", "0000000000000000000000000000000000000000000000000000000000000000"),
-		replace(harbor_mirror_private_run, "scripts/ci/harbor-publish.sh'", "scripts/ci/other.sh'"),
-		replace(harbor_mirror_private_run, "harbor-publish.sh mirror", "harbor-publish.sh publish"),
-		replace(harbor_mirror_private_run, "harbor-publish.sh mirror", "harbor-publish.sh mirror-dns"),
-		replace(harbor_mirror_private_run, "harbor-publish.sh mirror", "harbor-publish.sh mirror-litellm"),
-		replace(harbor_mirror_private_run, "harbor-publish.sh mirror", "harbor-publish.sh mirror-prometheus"),
-		replace(harbor_mirror_private_run, "harbor-publish.sh mirror", "harbor-publish.sh mirror-uptime-kuma"),
-		replace(harbor_mirror_private_run, "harbor-publish.sh mirror", "harbor-publish.sh mirror-adguard"),
-		replace(harbor_mirror_private_run, "harbor-publish.sh mirror", "harbor-publish.sh mirror-maintainerr"),
-		replace(harbor_mirror_private_run, "harbor-publish.sh mirror", "harbor-publish.sh mirror-sure"),
-		replace(harbor_mirror_private_run, "harbor-publish.sh mirror", "harbor-publish.sh mirror-cilium"),
-		replace(harbor_mirror_private_run, "harbor-publish.sh mirror", "harbor-publish.sh mirror-image-updater-canary"),
-		replace(harbor_mirror_private_run, `>"$private_log" 2>&1`, ""),
-		replace(harbor_mirror_private_run, "umask 077", "umask 022"),
-		sprintf("%s\necho extra", [harbor_mirror_private_run]),
-	] {
-		violations := deny with input as workflow_with_live_run(run)
-		some msg in violations
-		contains(msg, "withhold sensitive command output")
-	}
-}
-
 test_rejects_wrapped_live_command_and_write_all if {
 	base := workflow_with_live_run("nix develop --command bash scripts/ci/install-kubeconfig.sh")
 	workflow := object.union(base, {"jobs": {"test": object.union(base.jobs.test, {
@@ -1292,23 +1257,6 @@ workflow_with_catalog_credential_on_different_step := {
 			{"run": "true", "env": {"OCTELIUM_CATALOG_AUTH_TOKEN": "test"}},
 		],
 	}},
-}
-
-test_encrypted_harbor_artifact_exception_is_exact if {
-	base := workflow_with_live_run(harbor_mirror_private_run)
-	job := object.union(base.jobs.test, {"steps": array.concat(base.jobs.test.steps, [harbor_encrypted_diagnostic_step])})
-	encrypted_harbor_diagnostic("mirror", job, harbor_encrypted_diagnostic_step)
-	every changed in [
-		object.union(harbor_encrypted_diagnostic_step, {"with": object.union(harbor_encrypted_diagnostic_step.with, {"path": "${{ runner.temp }}/*"})}),
-		object.union(harbor_encrypted_diagnostic_step, {"with": object.union(harbor_encrypted_diagnostic_step.with, {"retention-days": 2})}),
-		object.union(harbor_encrypted_diagnostic_step, {"if": "always()"}),
-	] {
-		bad_job := object.union(job, {"steps": array.concat(base.jobs.test.steps, [changed])})
-		bad := object.union(base, {"jobs": {"mirror": bad_job}})
-		denials := deny with input as bad
-		some msg in denials
-		contains(msg, "must not upload artifacts")
-	}
 }
 
 native_receipt_artifact_fixture := {

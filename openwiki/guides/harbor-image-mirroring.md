@@ -24,7 +24,8 @@ stays Synced across refreshes and the target names and ownership match.
 The AgentBox foundation owns the storage reader because only its pilot
 project can deploy it. Sync that reader before updating the provisioner.
 
-Public mirroring uses the [production-only Tailscale HTTPS path](harbor-tailscale-production.md).
+Harbor fills the Docker Hub, GHCR, and Quay proxy caches on pull. The
+[retired catalog verifier](harbor-tailscale-production.md) used a separate path.
 Source publication does not authorize key installation or cluster changes.
 
 ## Pull-through cache projects
@@ -258,8 +259,8 @@ step gives Talos the pull credential before project privacy changes; workloads
 do not receive it.
 
 The normal mirror retains artifacts independently of upstream tags and
-deletion. It is separate from Harbor proxy caches. The protected
-`harbor-mirror.yml` workflow reads the catalog from Git and the image bytes
+deletion. It is separate from Harbor proxy caches. The retired
+`harbor-mirror.yml` workflow formerly read the catalog from Git and the image bytes
 from Harbor. Every digest-named tag and reviewed source alias must already
 resolve to the catalog digest. The verifier uses the project reader to pull
 every platform into a fresh temporary directory. Missing artifacts, tag
@@ -269,7 +270,8 @@ through an approved Harbor project and verify its source and destination
 digests before retrying. Leave the consumer unchanged if no approved
 project supports the source.
 
-The weekly Sunday 07:23 UTC run reads the entire catalog. On a push,
+The following details describe the retired verifier. The weekly Sunday
+07:23 UTC run read the entire catalog. On a push,
 the [selector](../../scripts/ci/harbor-mirror-scope.py) compares the
 event commit with its direct parent. If the catalog is the only verification
 input that changed, new or replaced entries including tag aliases get full
@@ -327,6 +329,10 @@ No retention/delete job is introduced. Size NFS for the additional images and
 retain registry blobs together with Harbor database/encryption-key backups.
 
 ## Delivery
+
+The catalog workflow has been retired. These steps describe the original
+normal-project rollout. For proxy-backed workloads, verify a complete pull
+by digest from the configured Harbor proxy project.
 
 1. Merge the bootstrap, inventory, publisher and unapplied Talos patches through
    normal signed-commit, review and CI gates. The reviewed Stage A saved plan has
@@ -579,6 +585,9 @@ the partition requires a fresh complete run. Rollout still requires a clean
 checkout of exact current `main`.
 
 ### Read back the full catalog without publishing
+
+The helper requires a successful receipt for the same legacy publication
+bundle and fails closed on current revisions after workflow retirement.
 
 From a clean checkout of current `main`, use the existing owner-only mirror
 reader file from [the reader prerequisite](#mirror-reader-prerequisite).
@@ -1304,8 +1313,7 @@ Other image-age policy, routes and persistent data remain unchanged.
 
 ## Publication queue boundaries
 
-The read-only mirror verifier uses `harbor-mirror-production` to serialize
-full catalog checks. Custom images and Helm charts share
+Custom images and Helm charts share
 `harbor-packages-production` with GitHub Actions `queue: max` and cancellation
 disabled. Up to 100 writers can wait. GitHub cancels new arrivals at that
 limit. The queue orders by arrival, so the publisher also checks event

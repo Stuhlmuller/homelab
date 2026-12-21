@@ -253,21 +253,14 @@ class ProductionOnly(unittest.TestCase):
 
 
 class WorkflowPolicy(unittest.TestCase):
-    def test_only_reviewed_production_workflow_passes(self):
+    def test_unapproved_workflow_cannot_use_static_tailnet_key(self):
         root = Path(__file__).resolve().parents[2]
-        workflow = json.loads(subprocess.check_output([
-            'yq', '-o=json', '.', str(root / '.github/workflows/harbor-mirror.yml')], text=True))
-        yaml_result = subprocess.run(['conftest', 'test', '--policy', str(root / 'policy/workflows.rego'),
-                                      str(root / '.github/workflows/harbor-mirror.yml')], capture_output=True, text=True)
-        self.assertEqual(yaml_result.returncode, 0, yaml_result.stdout + yaml_result.stderr)
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'workflow.json'
             def verdict(document):
                 path.write_text(json.dumps(document))
                 return subprocess.run(['conftest', 'test', '--policy', str(root / 'policy/workflows.rego'),
                                        str(path)], capture_output=True, text=True)
-            result = verdict(workflow)
-            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             # An unrelated workflow cannot consume the same key through a different
             # action, environment name, or expression indexing syntax.
             other = {"name": "Other", "on": {"workflow_dispatch": {}}, "jobs": {"other": {
@@ -286,34 +279,6 @@ class WorkflowPolicy(unittest.TestCase):
                 self.assertIn("Tailnet workflow access requires", result.stdout)
             other["jobs"]["other"]["steps"][0]["env"] = {"alias": "${{ secrets.SOMETHING_ELSE }}"}
             self.assertEqual(verdict(other).returncode, 0)
-            for change in ['environment', 'tag', 'secret', 'action', 'event', 'event_alias', 'output', 'permissions', 'name', 'concurrency']:
-                bad = copy.deepcopy(workflow)
-                job = bad['jobs']['mirror']
-                join = next(x for x in job['steps'] if x['name'] == 'Join Production Tailnet')
-                if change == 'environment':
-                    job['environment']['name'] = 'homelab-plan'
-                if change == 'tag':
-                    join['with']['tags'] = 'tag:homelab-ci-cordium'
-                if change == 'secret':
-                    join['with']['oauth-client-id'] = '${{ secrets.TS_OIDC_CORDIUM_CLIENT_ID }}'
-                if change == 'action':
-                    join['uses'] = 'tailscale/github-action@v4'
-                if change == 'event':
-                    bad['on']['push'] = {}
-                if change == 'event_alias':
-                    bad['true'] = {'push': {}}
-                if change == 'output':
-                    job['steps'].append({'run': 'echo "$TS_OIDC_CLIENT_ID"'})
-                if change == 'permissions':
-                    job['permissions']['contents'] = 'write'
-                if change == 'name':
-                    bad['name'] = 'Unreviewed workflow'
-                if change == 'concurrency':
-                    bad['concurrency']['group'] = 'harbor-mirror-unserialized'
-                with self.subTest(change=change):
-                    result = verdict(bad)
-                    self.assertNotEqual(result.returncode, 0)
-                    self.assertIn('Tailnet workflow access requires', result.stdout)
 
 
 if __name__ == '__main__':

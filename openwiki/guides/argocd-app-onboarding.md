@@ -455,8 +455,8 @@ Follow-up issue or PR:
 Render the [Bazarr Kustomization](../../clusters/homelab/apps/bazarr/kustomization.yaml)
 and the app-template chart pinned in the
 [registration](../../IaC/homelab/us-west-2/apps/bazarr/stack.hcl). Before registering
-Bazarr, publish and verify the exact app and BusyBox init digests with the
-protected `harbor-mirror.yml` scope `bazarr`. Use exact reviewed main for the
+Bazarr, verify complete pulls of the pinned app and BusyBox init images
+through Harbor’s GHCR and Docker Hub proxy projects, respectively. Use exact reviewed main for the
 approved `terragrunt-apply.yml` dispatch with `argocd_app=bazarr`.
 
 Verify the synced, healthy Application, bound claims and configuration hook.

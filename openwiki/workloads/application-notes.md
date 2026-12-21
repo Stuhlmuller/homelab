@@ -514,10 +514,8 @@ directory read-only and reads `config.xml` within it. Source mounts are
 limited to that init container. See the
 [Bazarr values](../../clusters/homelab/apps/bazarr/values.yaml).
 
-Use `https://bazarr.stinkyboi.com` on the private Traefik listener. Publish
-the Bazarr image digest through the existing exact-main `harbor-mirror.yml`
-`image_scope=bazarr` path before application registration, because Talos disables
-upstream fallback. The PostSync initial-backup hook proves the first archive
+Use `https://bazarr.stinkyboi.com` on the private Traefik listener. Verify a complete Bazarr pull by digest through Harbor’s GHCR proxy before
+application registration. The PostSync initial-backup hook proves the first archive
 after configuration; nightly backups follow at 04:45 Pacific. The separate
 `finish-setup` command waits for import and search completion outside Argo's sync
 timeout. Verify

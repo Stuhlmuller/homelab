@@ -2,8 +2,6 @@
 
 import importlib.util
 import json
-import os
-import shutil
 from pathlib import Path
 import subprocess
 import tempfile
@@ -43,32 +41,6 @@ class MirrorScopeTest(unittest.TestCase):
         self.git("add", "-A")
         self.git("commit", "-qm", "fixture")
         return self.git("rev-parse", "HEAD")
-
-    def test_real_push_plan_and_weekly_plan(self):
-        source = Path(__file__).resolve().parent
-        directory = self.root / "scripts/ci"
-        directory.mkdir()
-        for name in ("harbor-mirror-scope.py", "harbor-mirror-batches.jq", "harbor-publication-source.sh"):
-            shutil.copyfile(source / name, directory / name)
-        workflow = source.parents[1] / ".github/workflows/harbor-mirror.yml"
-        plan = subprocess.check_output([
-            "yq", "-r", '.jobs.static-policy.steps[] | select(.id == "plan") | .run', str(workflow)], text=True)
-        before = self.commit({scope.CATALOG: self.catalog([str(i) for i in range(16)])})
-        names = [str(i) if i % 2 else f"updated-{i}" for i in range(16)]
-        head = self.commit({scope.CATALOG: self.catalog(names)})
-        for event, base, expected in [("push", before, list(range(0, 16, 2))),
-                                      ("push", "0" * 40, list(range(16))),
-                                      ("schedule", before, list(range(16)))]:
-            with self.subTest(event=event, base=base):
-                output = self.root / "outputs"
-                output.unlink(missing_ok=True)
-                env = {**os.environ, "GITHUB_OUTPUT": str(output), "GITHUB_STEP_SUMMARY": str(self.root / "summary"),
-                       "PUSH_BASE": base, "GITHUB_SHA": head, "GITHUB_EVENT_NAME": event}
-                subprocess.run(["bash", "-c", plan], check=True, cwd=self.root, env=env)
-                values = dict(line.split("=", 1) for line in output.read_text().splitlines())
-                self.assertEqual(json.loads(values["indexes"]), expected)
-                self.assertEqual(values["scope"], "full" if len(expected) == 16 else "changed")
-                self.assertEqual(json.loads(values["batches"]), list(range((len(expected) + 6) // 7)))
 
     def test_catalog_only_change_selects_changed_current_index(self):
         head = self.commit({scope.CATALOG: self.catalog(["a", "b2", "c"])})
