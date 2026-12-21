@@ -177,6 +177,13 @@
     {
       "description": "Argo CD runtime digest ownership",
       "matchDatasources": ["docker"],
+      "matchPackageNames": ["harbor.stinkyboi.com/proxy-dockerhub/louislam/uptime-kuma"],
+      "matchFileNames": ["clusters/homelab/apps/uptime-kuma/values.yaml"],
+      "enabled": false
+    },
+    {
+      "description": "Argo CD runtime digest ownership",
+      "matchDatasources": ["docker"],
       "matchPackageNames": ["harbor.stinkyboi.com/proxy-dockerhub/cloudflare/cloudflared"],
       "matchFileNames": ["clusters/homelab/apps/public-tunnel/values.yaml"],
       "enabled": false

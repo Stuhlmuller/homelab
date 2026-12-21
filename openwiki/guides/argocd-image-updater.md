@@ -226,6 +226,22 @@ Deployment. Keep the namespace's existing Harbor-only Pod binding.
    Retain admission checks and the saved override until the corrected
    runtime owner has reconciled. Keep resolved versions out of the overlay.
 
+## Uptime Kuma runtime updates
+
+The [release publisher](https://github.com/louislam/uptime-kuma/blob/master/extra/release/lib.mjs)
+assigns `next` to non-beta releases across majors. During enrollment the
+[Docker Hub channel](https://hub.docker.com/v2/repositories/louislam/uptime-kuma/tags/next)
+matched release 2.5.13 while `latest` pointed elsewhere. Recheck the channel
+after upstream publishing changes.
+
+The chart's `controllers.uptime-kuma.defaultContainerOptions.image` updates
+both init containers, the server and its reconciler together. The existing
+digest bootstraps the Deployment. Backup and restore Jobs stay separately
+pinned. Verify an isolated restore and native login before rollout. Check
+that all four rendered images match, both init containers complete, the
+server is ready and monitor reconciliation succeeds. To roll back, hold sync,
+pause updates and restore the previous image and compatible database.
+
 ## Enroll a workload
 
 For maintained source coverage, use the existing inventory helper with the
