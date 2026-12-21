@@ -1064,6 +1064,22 @@ readiness, the collector revision log, and new sync records after a known sync.
 Before upgrades, take a consistent mysqldump of lake and reporting with routines,
 events and triggers using the mounted root credential. Keep the dump and matching
 DevLake Secret encrypted together outside Git. No scheduled backup is configured.
+
+For the running v1.0.3 backend use `--single-transaction --quick --skip-lock-tables`
+and `--ignore-table=lake._devlake_locking_stub`. Preserve the stub definition
+separately with `--no-data`. A full row dump waits on the backend's exclusive
+lock. The [locking service](https://github.com/apache/incubator-devlake/blob/v1.0.3/backend/server/services/locking.go)
+recreates this [lock target](https://github.com/apache/incubator-devlake/blob/v1.0.3/backend/core/models/locking.go)
+at startup. Include the locking history and all other tables. Never release
+the backend lock for a dump. Recheck this behavior on version changes.
+
+For a database-only rehearsal, use a fresh socket-only instance with events
+disabled. Restore the stub definition and both schemas. The `reporting.syncs`
+view requires its `lake@%` definer even when queried as root. In isolated
+scratch, a locked account with SELECT on `lake.cicd_deployment_commits`
+suffices. Compare sync and cohort counts and latest timestamps with the
+source snapshot. This test does not recover application credentials.
+
 To restore, suspend reconciliation, stop the writer, preserve the old retained
 PVC, restore the matching Secret and import both schemas into a clean initialized
 MySQL instance before starting the backend and collector. Verify the newest
