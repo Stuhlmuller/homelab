@@ -79,6 +79,13 @@ While the builder Deployment declares zero replicas for media backup capacity,
 skip `publish --linux`; its preflight requires one Ready builder and refuses
 the attempt. Existing signed cache entries remain available to local Nix users.
 
+The paused builder has a dedicated tokenless ServiceAccount and allows
+only TCP and UDP 53 to CoreDNS. The former public HTTPS rule also allowed
+registry access from the build environment. Before resuming, qualify the
+signed cache and fixed-output fetches against explicit destinations and
+test the builder's network isolation. Keep external package downloads
+disabled while a suitable proxy is unavailable. Node image pulls use Harbor.
+
 Stopping the local publisher does not guarantee that Kubernetes exec stops the
 remote build. To cancel an interrupted attempt, run:
 

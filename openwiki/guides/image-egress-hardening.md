@@ -172,8 +172,9 @@ be declared isolated solely by enrolling ordinary TCP workloads in Istio.
 The NOFX frontend has no service-account token, probes its local `/health`
 endpoint in-container, and permits only CoreDNS TCP/UDP 53 plus its backend on
 TCP 8080/15008. Its declared policy contains no Harbor or public-registry
-egress. It is not enforced until the kube-router canary proves the same allow
-and deny paths. The backend admits ambient TCP 15008; its Istio
+egress. Both NOFX Deployments are held at zero. The registered backend
+denies egress while the [Cilium overlay](../apps/nofx.md#staged-cilium-and-istio-access)
+remains staged. The backend admits ambient TCP 15008; its Istio
 AuthorizationPolicy still limits the decrypted request to the frontend identity.
 
 Acceptance must demonstrate allowed requests succeed and undeclared domains,
