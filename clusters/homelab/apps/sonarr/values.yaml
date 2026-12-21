@@ -17,9 +17,13 @@ controllers:
       annotations:
         homelab.rst.io/access-mode: "octelium"
     strategy: Recreate
+    defaultContainerOptions:
+      image:
+        repository: harbor.stinkyboi.com/proxy-ghcr/linuxserver/sonarr
+        tag: latest@sha256:82172b363f9eddc02aca544f880a044f2ceb9aaf190bc87e4454e2f705eb91d0
     initContainers:
       prepare-config:
-        image: &busybox
+        image:
           repository: harbor.stinkyboi.com/proxy-dockerhub/library/busybox
           tag: 1.38.0@sha256:fd7dc98638c8e305f4dc34e979f1c0fdfdcaeb0fbf8fcff77ae834b6da3d7e6e
         command:
@@ -42,7 +46,6 @@ controllers:
             type: RuntimeDefault
       configure-postgres:
         dependsOn: prepare-config
-        image: *busybox
         envFrom:
           - secretRef:
               name: media-postgres-arr-env
@@ -187,9 +190,6 @@ controllers:
             type: RuntimeDefault
     containers:
       app:
-        image:
-          repository: harbor.stinkyboi.com/proxy-ghcr/linuxserver/sonarr
-          tag: latest@sha256:82172b363f9eddc02aca544f880a044f2ceb9aaf190bc87e4454e2f705eb91d0
         command:
           - /bin/sh
           - -ec

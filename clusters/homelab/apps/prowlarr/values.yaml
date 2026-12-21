@@ -6,7 +6,6 @@ controllers:
       identifier: prowlarr
     pod:
       imagePullSecrets:
-        - name: harbor-proxy-dockerhub-pull
         - name: harbor-proxy-ghcr-pull
       labels:
         istio.io/dataplane-mode: ambient
@@ -15,11 +14,12 @@ controllers:
         kubernetes.io/hostname: zimaboard-0
       annotations:
         homelab.rst.io/access-mode: "octelium"
+    defaultContainerOptions:
+      image:
+        repository: harbor.stinkyboi.com/proxy-ghcr/linuxserver/prowlarr
+        tag: latest@sha256:aaa16ba7d66e413db6d0358d3b6c68d833578ba7f176f24a51807181e7637fce
     initContainers:
       configure-postgres:
-        image:
-          repository: harbor.stinkyboi.com/proxy-dockerhub/library/busybox
-          tag: 1.38.0@sha256:fd7dc98638c8e305f4dc34e979f1c0fdfdcaeb0fbf8fcff77ae834b6da3d7e6e
         envFrom:
           - secretRef:
               name: media-postgres-arr-env
@@ -120,9 +120,6 @@ controllers:
           runAsUser: 1000
     containers:
       app:
-        image:
-          repository: harbor.stinkyboi.com/proxy-ghcr/linuxserver/prowlarr
-          tag: latest@sha256:aaa16ba7d66e413db6d0358d3b6c68d833578ba7f176f24a51807181e7637fce
         env:
           TZ: America/Los_Angeles
           PUID: "1000"

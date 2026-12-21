@@ -13,8 +13,8 @@ inputs = {
       source_paths     = ["clusters/homelab/apps/sonarr/values.yaml"]
       use_proxy_reader = true
       helm = {
-        name = "controllers.sonarr.containers.app.image.repository"
-        tag  = "controllers.sonarr.containers.app.image.tag"
+        name = "controllers.sonarr.defaultContainerOptions.image.repository"
+        tag  = "controllers.sonarr.defaultContainerOptions.image.tag"
       }
     }]
   }

@@ -194,16 +194,17 @@ before clearing holds. Resume the updater only after the channel is healthy.
 
 ## Media application channels
 
-The Sonarr, Prowlarr, Seerr and Maintainerr stacks give Image Updater only
-`controllers.<app>.containers.app.image` in app-template. Follow the GHCR
+The Sonarr, Prowlarr, Seerr and Maintainerr stacks give Image Updater the
+application image in app-template. Follow the GHCR
 proxy’s `latest` digest across major versions. Keep the previous digest as
 a bootstrap pin until the first runtime override. Check the publisher before
 changing a channel. [Sonarr](https://docs.linuxserver.io/images/docker-sonarr/)
 and [Prowlarr](https://docs.linuxserver.io/images/docker-prowlarr/) distinguish
 stable from development tags. [Seerr](https://docs.seerr.dev/getting-started/docker/)
 and [Maintainerr](https://github.com/Maintainerr/Maintainerr/blob/main/.github/workflows/release_5_publish.yml)
-publish releases to this tag. Keep the XML configuration steps on pinned
-BusyBox so they run independently of the application version.
+publish releases to this tag. Sonarr and Prowlarr use
+`defaultContainerOptions.image` for both XML setup and the application.
+Seerr and Maintainerr update only `containers.app.image`.
 
 Check the media PostgreSQL restore verification for Sonarr and Prowlarr,
 plus current configuration backups. Hold automatic sync during the first

@@ -13,8 +13,8 @@ inputs = {
       source_paths     = ["clusters/homelab/apps/prowlarr/values.yaml"]
       use_proxy_reader = true
       helm = {
-        name = "controllers.prowlarr.containers.app.image.repository"
-        tag  = "controllers.prowlarr.containers.app.image.tag"
+        name = "controllers.prowlarr.defaultContainerOptions.image.repository"
+        tag  = "controllers.prowlarr.defaultContainerOptions.image.tag"
       }
     }]
   }
