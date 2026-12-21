@@ -1,4 +1,0 @@
-interface:
-  display_name: "Agentic Improvement"
-  short_description: "Choose and deliver one small homelab improvement"
-  default_prompt: "Use $agentic-improvement to choose and verify one homelab improvement now."
