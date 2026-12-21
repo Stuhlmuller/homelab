@@ -202,7 +202,10 @@ ten-second timeout. Verify the local stable digest against GHCR before
 enrollment. To pause imports, disable the rule in bootstrap and reconcile.
 The [native GHCR policies](../../clusters/homelab/apps/harbor/bootstrap.py)
 also copy only `latest` from LinuxServer Bazarr, Deluge, Prowlarr, Radarr and
-Sonarr into `mirror/linuxserver/<app>`. Stagger these ten-minute schedules
+Sonarr into `mirror/linuxserver/<app>` and Renovate into
+`mirror/renovatebot/renovate`. Home Assistant and AFFiNE publish
+`stable` instead. Publishing a channel leaves any workload pause intact.
+Stagger these ten-minute schedules
 by one minute per repository. Bazarr repeatedly hit the proxy tag-list
 timeout even with digest tracking. The local repository lets Image Updater
 list the release channel without enumerating upstream build tags.

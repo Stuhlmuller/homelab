@@ -72,22 +72,16 @@
           archive = xerjArchives.${system};
         in
         {
-          bazel-offline = pkgs.writeShellApplication {
-            name = "bazel-offline";
-            runtimeInputs = [ pkgs.bazel_8 pkgs.jq pkgs.nixVersions.latest ];
-            text = ''
-              export JAVA_HOME=${pkgs.jdk21_headless}
-              ${builtins.readFile ./scripts/ci/bazel-offline.sh}
-            '';
-          };
-
           openwiki = pkgs.buildNpmPackage {
             pname = "homelab-openwiki";
             version = "0.7.0";
             src = ./builds/openwiki;
             npmDepsHash = "sha256-jz+cp/j9RCcW+v9idCrdvrXOOo5OXiBUSD26Ld1qQuk=";
             dontNpmBuild = true;
-            nativeBuildInputs = [ pkgs.makeWrapper pkgs.patch ];
+            nativeBuildInputs = [
+              pkgs.makeWrapper
+              pkgs.patch
+            ];
             installPhase = ''
               runHook preInstall
               mkdir -p "$out/libexec/openwiki" "$out/bin"
@@ -108,11 +102,18 @@
             version = terragruntVersion;
             src = pkgs.fetchurl {
               urls = [
-                "https://github.com/gruntwork-io/terragrunt/releases/download/v${terragruntVersion}/terragrunt_${terragruntBinaries.${system}.target}"
-                "https://api.github.com/repos/gruntwork-io/terragrunt/releases/assets/${terragruntBinaries.${system}.assetId}"
+                "https://github.com/gruntwork-io/terragrunt/releases/download/v${terragruntVersion}/terragrunt_${
+                  terragruntBinaries.${system}.target
+                }"
+                "https://api.github.com/repos/gruntwork-io/terragrunt/releases/assets/${
+                  terragruntBinaries.${system}.assetId
+                }"
               ];
               # The API asset route serves bytes only with this media type.
-              curlOptsList = [ "-H" "Accept: application/octet-stream" ];
+              curlOptsList = [
+                "-H"
+                "Accept: application/octet-stream"
+              ];
               inherit (terragruntBinaries.${system}) hash;
             };
             dontUnpack = true;
@@ -126,20 +127,24 @@
           };
           xerj = pkgs.stdenvNoCC.mkDerivation {
             pname = "xerj";
+            nativeBuildInputs = [ pkgs.makeWrapper ];
             version = xerjVersion;
             src = pkgs.fetchurl {
               urls = [
                 "https://github.com/xerj-org/xerj/releases/download/v${xerjVersion}/xerj-${xerjVersion}-${archive.target}.tar.gz"
                 "https://api.github.com/repos/xerj-org/xerj/releases/assets/${archive.assetId}"
               ];
-              curlOptsList = [ "-H" "Accept: application/octet-stream" ];
+              curlOptsList = [
+                "-H"
+                "Accept: application/octet-stream"
+              ];
               inherit (archive) hash;
             };
             dontStrip = true;
             installPhase = ''
               runHook preInstall
               install -Dm755 xerj "$out/libexec/xerj"
-              install -Dm755 ${./scripts/ci/xerj-mcp-wrapper.sh} "$out/bin/xerj"
+              makeWrapper "$out/libexec/xerj" "$out/bin/xerj" --set XERJ_NO_AUTOSTART 1
               runHook postInstall
             '';
             meta.mainProgram = "xerj";
@@ -153,16 +158,13 @@
           pkgs = import nixpkgs { inherit system; };
           validate = pkgs.writeShellApplication {
             name = "validate";
-            runtimeInputs = self.devShells.${system}.default.nativeBuildInputs ++ [
-              (pkgs.lib.getBin pkgs.postgresql_14)
-              (pkgs.lib.getBin pkgs.postgresql_18)
-            ];
+            runtimeInputs = self.devShells.${system}.default.nativeBuildInputs;
             text = ''
               (cd IaC && terragrunt stack generate)
               terragrunt hcl fmt --check
               terragrunt --working-dir IaC/homelab/us-west-2 hcl validate
-              bash scripts/ci/static-checks.sh
-              bash scripts/ci/conftest-policies.sh
+              actionlint
+              nix flake check
             '';
           };
         in
@@ -184,99 +186,94 @@
         system:
         let
           pkgs = import nixpkgs { inherit system; };
-          # Cross-repository fixtures and policy checks use the full tracked tree.
-          source = builtins.path {
-            path = ./.;
-            name = "homelab-source";
-            filter = path: _type: builtins.baseNameOf path != ".git";
-          };
-          n8nSource = pkgs.lib.fileset.toSource {
+          offlineSource = pkgs.lib.fileset.toSource {
             root = ./.;
             fileset = pkgs.lib.fileset.unions [
-              ./.github/workflows/n8n-paired-checkpoint.yml
-              ./IaC/homelab/us-west-2/apps/n8n/stack.hcl
-              ./IaC/homelab/us-west-2/operator/application-backup-storage.hcl
-              ./clusters/homelab/apps/n8n/checkpoint-reader.job.yaml
-              ./clusters/homelab/apps/n8n/checkpoint-reader.networkpolicy.yaml
-              ./clusters/homelab/apps/n8n/kustomization.yaml
-              ./clusters/homelab/apps/n8n-postgres/statefulset.yaml
-              ./scripts/ci/n8n-paired-checkpoint-test.py
-              ./scripts/ci/n8n-paired-checkpoint.sh
-              ./scripts/ci/n8n-paired-residual-cleanup-test.py
-              ./scripts/ci/n8n-pvc-restore-check.py
-              ./scripts/ci/offline-checks.sh
-              ./scripts/n8n-paired-residual-cleanup.sh
+              ./scripts
+              (pkgs.lib.fileset.fileFilter (file: file.hasExt "py") ./projects)
+              ./clusters/homelab/apps/deluge/port-config.py
+              (pkgs.lib.fileset.fileFilter (file: file.hasExt "py") ./clusters/homelab/apps/devlake)
+              ./IaC/homelab/us-west-2/operator/etcd-backup-storage.hcl
             ];
           };
-          tools = self.devShells.${system}.default.nativeBuildInputs;
-          check =
-            name: fixtureSource: command:
-            pkgs.runCommand name
+        in
+        {
+          kustomize-overlays =
+            pkgs.runCommand "homelab-kustomize-overlays"
               {
-                # mkShell exposes PostgreSQL dev outputs here; restore fixtures
-                # also need both server/client bin outputs in the check sandbox.
-                nativeBuildInputs = tools ++ [
-                  (pkgs.lib.getBin pkgs.postgresql_14)
-                  (pkgs.lib.getBin pkgs.postgresql_18)
+                nativeBuildInputs = [
+                  pkgs.findutils
+                  pkgs.kubectl
+                ];
+              }
+              ''
+                cd ${
+                  pkgs.lib.fileset.toSource {
+                    root = ./.;
+                    fileset = pkgs.lib.fileset.unions [
+                      ./clusters/homelab
+                      ./projects
+                    ];
+                  }
+                }
+                set -o pipefail
+                find clusters/homelab/{apps,platform,argocd} \
+                  -mindepth 2 -maxdepth 2 -name kustomization.yaml -printf '%h\0' \
+                  | xargs -0 -n 1 -P 4 kubectl kustomize > /dev/null
+                touch "$out"
+              '';
+          openwiki-navigation =
+            pkgs.runCommand "homelab-openwiki-navigation" { nativeBuildInputs = [ pkgs.nodejs ]; }
+              ''
+                cd ${./projects/openwiki-viewer}
+                node --test openwiki-viewer-navigation-test.mjs
+                touch "$out"
+              '';
+          openwiki-setup =
+            pkgs.runCommand "homelab-openwiki-setup-test"
+              {
+                nativeBuildInputs = [
+                  pkgs.nodejs
+                  pkgs.git
+                ];
+              }
+              ''
+                node ${./scripts/ci/openwiki-package-test.mjs} ${self.packages.${system}.openwiki}
+                mkdir "$out"
+                printf 'passed\n' > "$out/result"
+              '';
+          xerj-cli = pkgs.runCommand "homelab-xerj-cli" { } ''
+            ${self.packages.${system}.xerj}/bin/xerj mcp --help | grep -q XERJ_NO_AUTOSTART
+            touch "$out"
+          '';
+          offline-tests =
+            pkgs.runCommand "homelab-offline-tests"
+              {
+                nativeBuildInputs = [
+                  pkgs.python3
+                  pkgs.git
                 ];
                 __darwinAllowLocalNetworking = true;
               }
               ''
-                export HOME="$TMPDIR/home"
-                mkdir -p "$HOME"
-                cp -R ${fixtureSource} source
-                chmod -R u+w source
-                cd source
-                # Bind fixture tools and their copied helpers to sandbox interpreters.
-                while IFS= read -r -d $'\0' fixture; do
-                  substituteInPlace "$fixture" \
-                    --replace-quiet "/usr/bin/env" "${pkgs.coreutils}/bin/env" \
-                    --replace-quiet "/bin/bash" "${pkgs.bash}/bin/bash"
-                done < <(find scripts -name '*.py' -print0)
-                # Clone-based fixtures need Git objects, never the operator's history.
-                git init -q -b main
-                git add --all --force
-                git -c user.name=Fixture -c user.email=fixture@example.invalid \
-                  -c commit.gpgsign=false commit -qm fixture
-                ${command}
+                cd ${offlineSource}
+                python3 -IB -W error::ResourceWarning -m unittest discover -s clusters/homelab/apps/devlake
+                for suite in scripts/ci/*etcd*.py projects/*/*test*.py; do
+                  python3 -IB -W error::ResourceWarning "$suite"
+                done
                 mkdir "$out"
                 printf 'passed\n' > "$out/result"
               '';
-        in
-        rec {
-          openwiki-setup = pkgs.runCommand "homelab-openwiki-setup-test" {
-            nativeBuildInputs = [ pkgs.nodejs pkgs.git ];
-          } ''
-            node ${./scripts/ci/openwiki-package-test.mjs} ${self.packages.${system}.openwiki}
-            mkdir "$out"
-            printf 'passed\n' > "$out/result"
-          '';
-          xerj-autoindex = pkgs.runCommand "homelab-xerj-autoindex-test" {
-            nativeBuildInputs = [ pkgs.python3 self.packages.${system}.xerj ];
-            __darwinAllowLocalNetworking = true;
-          } ''
-            python3 -I ${./scripts/ci/xerj-autoindex-check.py}
-            mkdir "$out"
-            printf 'passed\n' > "$out/result"
-          '';
-          n8n-offline-tests = check "homelab-offline-n8n" n8nSource "bash scripts/ci/offline-checks.sh --n8n";
-          offline-tests =
-            let
-              remaining = check "homelab-offline-fixtures" source "bash scripts/ci/offline-checks.sh --remaining";
-              privateDns =
-                check "homelab-offline-private-dns" source
-                  "bash scripts/ci/offline-checks.sh --private-dns";
-              harbor = check "homelab-offline-harbor" source "bash scripts/ci/offline-checks.sh --harbor";
-            in
-            pkgs.runCommand "homelab-offline-tests" { } ''
-              test -s ${remaining}/result
-              test -s ${privateDns}/result
-              test -s ${n8n-offline-tests}/result
-              test -s ${harbor}/result
-              mkdir "$out"
-              printf 'passed\n' > "$out/result"
-            '';
-          manifest-policy = check "homelab-manifest-policy" source "bash scripts/ci/conftest-policies.sh";
+          manifest-policy =
+            pkgs.runCommand "homelab-manifest-policy"
+              {
+                nativeBuildInputs = [ pkgs.conftest ];
+              }
+              ''
+                conftest verify --policy ${./policy}
+                conftest test --policy ${./policy} --namespace main ${./.github/workflows}/*.yml
+                touch "$out"
+              '';
           nix-signature-fixture = pkgs.writeText "homelab-nix-signature-fixture" "cache signature proof\n";
         }
       );

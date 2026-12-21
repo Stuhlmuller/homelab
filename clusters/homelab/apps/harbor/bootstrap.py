@@ -307,6 +307,9 @@ class Client:
 
     def request(self, method, path, body=None, expected=(200,), json_response=True, *, readiness=False,
                 transport_timeout=10):
+        # Policy reconciliation can exceed ten seconds during scheduled imports.
+        if path.startswith("/replication/policies"):
+            transport_timeout = 30
         headers = dict(self.headers)
         data = None
         if body is not None:
@@ -442,10 +445,20 @@ def reconcile_proxy_caches(client):
             ))
             # Image Updater enumerates tags even for digest tracking. Stagger
             # these exact GHCR imports so each local tag list stays bounded.
-            for minute, app in enumerate(("bazarr", "deluge", "prowlarr", "radarr", "sonarr"), start=1):
+            for minute, (repository, tag) in enumerate((
+                ("linuxserver/bazarr", "latest"),
+                ("linuxserver/deluge", "latest"),
+                ("linuxserver/prowlarr", "latest"),
+                ("linuxserver/radarr", "latest"),
+                ("linuxserver/sonarr", "latest"),
+                ("renovatebot/renovate", "latest"),
+                ("home-assistant/home-assistant", "stable"),
+                ("toeverything/affine", "stable"),
+            ), start=1):
                 reconcile_pull_policy(client, pull_policy(
-                    f"linuxserver-{app}-stable", f"Mirror the stable LinuxServer {app} channel for Argo CD Image Updater",
-                    identifier, f"linuxserver/{app}", "latest", "mirror", f"0 {minute}/10 * * * *", paused=False,
+                    repository.replace("/", "-") + "-stable",
+                    f"Mirror the stable {repository} channel for Argo CD Image Updater",
+                    identifier, repository, tag, "mirror", f"0 {minute}/10 * * * *", paused=False,
                 ))
 
 

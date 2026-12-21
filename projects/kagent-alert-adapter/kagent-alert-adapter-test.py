@@ -1,5 +1,6 @@
 """Test the Alertmanager HTTP endpoint and its legacy Kagent gateway client."""
 
+from concurrent.futures import ThreadPoolExecutor
 import contextlib
 import http.client
 import json
@@ -25,15 +26,12 @@ def serve(server):
 
 
 def request(port, alert):
-    connection = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
-    try:
+    with contextlib.closing(http.client.HTTPConnection("127.0.0.1", port, timeout=5)) as connection:
         connection.request("POST", "/alerts", json.dumps(alert),
                            {"Content-Type": "application/json"})
         response = connection.getresponse()
         response.read()
         return response.status
-    finally:
-        connection.close()
 
 
 def alert(state="firing", name="private-app"):
@@ -67,8 +65,8 @@ class AdapterTests(unittest.TestCase):
         self.gateway.calls = []
         self.gateway.state = "completed"
         self.gateway_port = self.enterContext(serve(self.gateway))
-        adapter = ADAPTER["Adapter"](("127.0.0.1", 0), self.send)
-        self.port = self.enterContext(serve(adapter))
+        self.adapter = ADAPTER["Adapter"](("127.0.0.1", 0), self.send)
+        self.port = self.enterContext(serve(self.adapter))
 
     def send(self, pending):
         ADAPTER["send_a2a"](pending, host="127.0.0.1", port=self.gateway_port)
@@ -88,6 +86,32 @@ class AdapterTests(unittest.TestCase):
             self.assertIn(f"alert {state}", event["params"]["message"]["parts"][0]["text"])
             self.assertNotIn("private", json.dumps(event))
             self.assertNotIn("2026-12-02", json.dumps(event))
+
+    def test_busy_adapter_stays_healthy_and_deduplicates_retry(self):
+        started = threading.Event()
+        release = threading.Event()
+
+        def slow_delivery(pending):
+            started.set()
+            if not release.wait(timeout=10):
+                raise TimeoutError("delivery was never released")
+            self.send(pending)
+
+        self.adapter.deliver = slow_delivery
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            first = pool.submit(request, self.port, alert())
+            try:
+                self.assertTrue(started.wait(timeout=5))
+                with contextlib.closing(http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)) as health:
+                    health.request("GET", "/healthz")
+                    with health.getresponse() as response:
+                        self.assertEqual(response.status, 200)
+                self.assertEqual(request(self.port, alert()), 503)
+            finally:
+                release.set()
+            self.assertEqual(first.result(), 204)
+        self.assertEqual(request(self.port, alert()), 204)
+        self.assertEqual(len(self.gateway.calls), 1)
 
     def test_downstream_failed_task_is_retryable(self):
         self.gateway.state = "failed"

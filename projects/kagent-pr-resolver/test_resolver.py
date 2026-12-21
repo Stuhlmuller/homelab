@@ -13,10 +13,11 @@ from merge import resolve_tree, Unresolved
 
 
 class MergeTests(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(patch("socket.create_connection", side_effect=AssertionError("unexpected network request")))
+
     def make_repo(self, ours, theirs, ancestor="start\nend\n", name="list.txt"):
-        temp = tempfile.TemporaryDirectory()
-        self.addCleanup(temp.cleanup)
-        root = Path(temp.name)
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
 
         def git(*args):
             return subprocess.check_output(["git", "-c", "core.hooksPath=/dev/null", "-c", "commit.gpgsign=false",
@@ -69,10 +70,9 @@ class MergeTests(unittest.TestCase):
               "base": {"ref": "parent", "sha": "b" * 40, "repo": repo}}
         tips = {"topic": {"commit": {"sha": "a" * 40}, "protected": False},
                 "parent": {"commit": {"sha": "d" * 40}, "protected": False}}
-        reader = patch.object(publisher, "github",
-                              side_effect=lambda method, path, token: tips[path.rsplit("/", 1)[-1]])
-        reader.start()
-        self.addCleanup(reader.stop)
+        self.enterContext(patch.object(
+            publisher, "github", side_effect=lambda method, path, token: tips[path.rsplit("/", 1)[-1]]
+        ))
         initial = publisher.snapshot(pr, "fixture")
         self.assertEqual(initial, ("topic", "a" * 40, "parent", "d" * 40))
         tips["parent"]["commit"]["sha"] = "c" * 40

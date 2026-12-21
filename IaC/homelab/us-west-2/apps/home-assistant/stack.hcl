@@ -3,7 +3,21 @@ locals {
 }
 
 inputs = {
-  defaults = local.shared.argocd_defaults
+  defaults     = local.shared.argocd_defaults
+  dependencies = ["../../external-secrets/argocd", "../../argocd-image-updater/argocd"]
+  image_update = {
+    paused = true
+    images = [{
+      alias            = "home-assistant"
+      image_name       = "harbor.stinkyboi.com/proxy-ghcr/home-assistant/home-assistant:stable"
+      source_paths     = ["clusters/homelab/apps/home-assistant/values.yaml"]
+      use_proxy_reader = true
+      helm = {
+        name = "controllers.home-assistant.defaultContainerOptions.image.repository"
+        tag  = "controllers.home-assistant.defaultContainerOptions.image.tag"
+      }
+    }]
+  }
   spec = {
     sources = [
       {

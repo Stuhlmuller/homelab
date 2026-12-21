@@ -4,7 +4,20 @@ locals {
 
 inputs = {
   defaults     = local.shared.argocd_defaults
-  dependencies = ["../../cert-manager/argocd", "../../istio/argocd", "../../tailscale/argocd"]
+  dependencies = ["../../cert-manager/argocd", "../../istio/argocd", "../../tailscale/argocd", "../../argocd-image-updater/argocd"]
+  image_update = {
+    paused = false
+    images = [{
+      alias            = "traefik"
+      image_name       = "harbor.stinkyboi.com/proxy-dockerhub/library/traefik:latest"
+      source_paths     = ["clusters/homelab/apps/traefik/values.yaml"]
+      use_proxy_reader = true
+      helm = {
+        name = "controllers.traefik.containers.app.image.repository"
+        tag  = "controllers.traefik.containers.app.image.tag"
+      }
+    }]
+  }
   spec = {
     destination = {
       namespace = "traefik"
