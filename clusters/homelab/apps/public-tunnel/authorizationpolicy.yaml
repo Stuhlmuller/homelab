@@ -1,4 +1,13 @@
 apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: mesh-default-deny
+  namespace: public-tunnel
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec: {}
+---
+apiVersion: security.istio.io/v1
 kind: PeerAuthentication
 metadata:
   name: cloudflared-strict-mtls

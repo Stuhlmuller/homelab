@@ -1456,7 +1456,10 @@ policies before activation.
 The namespace owners for ai, automation, home-assistant, nofx, nora,
 openwiki and public-tunnel apply strict peer authentication without a
 workload selector. The existing policy names stay in place. The ai
-namespace already has an empty ALLOW policy. The other six use the
+namespace already has an empty ALLOW policy. The tunnel keeps its empty
+ALLOW in [the policy file](../../clusters/homelab/apps/public-tunnel/authorizationpolicy.yaml)
+read by both Helm and Kustomize. Check both renders with the live
+`image.ref` override before sync. The other five use the
 [shared mesh default](../../clusters/homelab/components/mesh-default-deny/authorizationpolicy.yaml).
 Set the destination namespace in the parent Kustomization. Verify the
 render contains one namespace-wide STRICT policy and an empty ALLOW.
