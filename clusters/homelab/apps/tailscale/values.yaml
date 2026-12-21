@@ -1,6 +1,8 @@
 imagePullSecrets:
   - name: harbor-proxy-dockerhub-pull
 operatorConfig:
+  podLabels:
+    istio.io/dataplane-mode: ambient
   nodeSelector:
     kubernetes.io/os: linux
     homelab.stuhlmuller.dev/batch-memory: 6gi-plus
