@@ -840,6 +840,13 @@ health and consecutive completion times after the rollout. Require fresh
 totals for all six projects within the existing limit. If registry
 health or worker capacity regresses, restore the 1,500 millicore limit.
 
+After [the limit change](https://github.com/Stuhlmuller/homelab/pull/3146)
+on December 21, the first two full inventories took 493 and 440 seconds.
+All five scrape targets stayed up during both collections. Core also
+moved workers, so compare worker load as well as throttling on the next
+rollout. Check report coverage separately. Both fresh inventories still
+counted 28 unscanned image entries.
+
 When extending the project list, hold Harbor and Prometheus automatic
 sync before merge. Sync the collector ConfigMap and its matching Deployment
 revision first. Check both metrics for the new project and two successful
@@ -1492,7 +1499,7 @@ See the [acceptance ledger](../evidence/openclaw-enterprise-acceptance.md).
 
 ### Non-OCI package cache qualification
 
-Stage [NORA](../../clusters/homelab/apps/nora/values.yaml) as a cluster-only
+[NORA](../../clusters/homelab/apps/nora/values.yaml) runs as a cluster-only
 cache. Harbor remains the only OCI proxy. The upstream
 [chart 0.4.34](https://github.com/getnora-io/helm-charts/releases/tag/nora-0.4.34)
 archive has SHA-256
@@ -1525,8 +1532,14 @@ After GitOps adoption, a Maven package build retrieved 193 files and
 ran the resulting JAR. Repeating from an empty client cache after a NORA
 restart with world egress denied produced the same JAR SHA-256. Container
 peaks were 91.8 MiB cold and 51.6 MiB offline. One pair of probe timeouts
-also occurred under cold Maven load. Test sustained traffic before enabling
-active production clients.
+also occurred under cold Maven load.
+
+The December 21 cross-worker cache test below returned HTTP 200 and the
+expected hashes for all 1,080 downloads. Istio recorded 1,080 authenticated
+connections without transport errors. The same Pod and QNAP claim stayed
+in use with no restarts or failed probes. Peak sampled working set was
+17.1 MiB. Median latency was 41 ms, p95 was 178 ms and the maximum was
+9.65 seconds. Include the slowest request when checking client timeouts.
 
 For a sustained cache check, use the tokenless `nora-check` client and
 six concurrent readers. Each reader fetches the cached is-number 7.0.0
