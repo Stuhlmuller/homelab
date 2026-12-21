@@ -16,12 +16,9 @@ job includes Conftest and Checkov on per-unit JSON plans. The separate
 contracts. See [CI checks](ci-cd.md#terragrunt-plan-verification).
 
 The current [main workflow](../../.github/workflows/terragrunt-apply.yml)
-uses the production identities to plan changes since the push's previous
-SHA. Both steps use the same Git filter and private `plan.out` directory.
-Terragrunt supplies the matching binary to OpenTofu for each unit. A missing
-plan fails the apply. Production plan and apply each wait up to five minutes
-for the state lock. No plans are uploaded. Production plans are generated after merge and are distinct from
-the PR plans scanned by Conftest and Checkov.
+applies units changed since the previous push SHA serially. OpenTofu computes
+changes during apply and waits up to five minutes for the state lock.
+The production job does not replay the PR plan or run policy scanners.
 
 The [root apply hooks](../../IaC/root.hcl) use Git directly because the
 previous shell guard was deleted. Fetch the canonical main branch into

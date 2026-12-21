@@ -80,9 +80,8 @@ prose does not change pipeline behavior.
   Conftest and Checkov. Either scanner can fail the job.
 - [Repository validation](../../.github/workflows/validate.yml) checks workflow
   contracts separately, including exact Tailnet workflow fingerprints.
-- [Terragrunt Apply](../../.github/workflows/terragrunt-apply.yml) plans the push
-  range from the previous main commit to HEAD. It serially applies the saved
-  binaries on the same runner. Policy checks run on PR plans only.
+- [Terragrunt Apply](../../.github/workflows/terragrunt-apply.yml) directly applies
+  changed units from the previous main commit to HEAD in serial order. Policy checks run on PR plans only.
 
 Forked pull requests run repository validation and Conftest without gaining
 the protected AWS, Entra, or Kubernetes identities.
@@ -311,8 +310,7 @@ full reviewed main SHA.
 
 Keep the plans, logs and cache private. Review shared SSM changes, including
 reader IAM, generated parameters and any existing parameters requiring adoption.
-The main push replans the approved units and checks saved plans before
-applying. After the protected run succeeds, use the
+The main push applies changed units directly. After the protected run succeeds, use the
 [Langfuse readiness checks](argocd-app-onboarding.md#langfuse-readiness).
 
 ## Terragrunt Plan verification

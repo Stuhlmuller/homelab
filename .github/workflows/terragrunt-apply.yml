@@ -1,4 +1,4 @@
-# description: Apply checked plans from the validated main push on one ephemeral runner.
+# description: Apply changed units directly on pushes to main.
 name: Terragrunt Apply
 run-name: Terragrunt Apply - ${{ github.sha }}
 
@@ -37,9 +37,6 @@ jobs:
           path: ~/.cache/terragrunt/providers
           key: ${{ runner.os }}-tofu-${{ hashFiles('mise.toml', 'IaC/**/versions.tf', 'IaC/root.hcl') }}
 
-      - name: Prepare private plan directory
-        run: mkdir -m 700 "$RUNNER_TEMP/plan.out"
-
       - id: aws
         uses: aws-actions/configure-aws-credentials@e7f100cf4c008499ea8adda475de1042d6975c7b # v6.2.0
         with:
@@ -63,9 +60,9 @@ jobs:
           log-mode: quiet
           args: --accept-dns=false
 
-      - name: Plan production units
+      - name: Apply production units
         uses: gruntwork-io/terragrunt-action@8c1d96b76d445fd2e41475a3f0b63dcd1d9cc077 # v3.4.1
-        env: &production-credentials
+        env:
           AWS_ACCESS_KEY_ID: ${{ steps.aws.outputs.aws-access-key-id }}
           AWS_SECRET_ACCESS_KEY: ${{ steps.aws.outputs.aws-secret-access-key }}
           AWS_SESSION_TOKEN: ${{ steps.aws.outputs.aws-session-token }}
@@ -79,19 +76,6 @@ jobs:
           tg_dir: IaC
           tg_output_capture: '0'
           tg_command: >-
-            run --all --parallelism 2 --summary-per-unit --log-level error
-            --filter [${{ github.event.before }}...HEAD]
-            --out-dir ${{ runner.temp }}/plan.out
-            -- plan -lock-timeout=5m
-
-      - name: Apply saved production plans
-        uses: gruntwork-io/terragrunt-action@8c1d96b76d445fd2e41475a3f0b63dcd1d9cc077 # v3.4.1
-        env: *production-credentials
-        with:
-          tg_dir: IaC
-          tg_output_capture: '0'
-          tg_command: >-
             run --all --parallelism 1 --summary-per-unit --log-level error
             --filter [${{ github.event.before }}...HEAD]
-            --out-dir ${{ runner.temp }}/plan.out
             -- apply -lock-timeout=5m
