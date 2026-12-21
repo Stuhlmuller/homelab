@@ -1,6 +1,6 @@
 kind: CronJob
 suspend: true
-schedule: "*/30 * * * *"
+schedule: "*/15 * * * *"
 startingDeadlineSeconds: 120
 # Place only the job on larger hosts. Leave the policy's node scope unrestricted.
 nodeSelector:
