@@ -782,7 +782,7 @@ enforcement and the named peer rules during each transition.
 | cert-manager and External Secrets webhooks, image rewrite and metrics-server | Preserve API admission and aggregation TLS. Test API reachability and serving certificates before enrollment. |
 | CoreDNS, AdGuard and the tailnet gateway | DNS needs UDP as well as TCP. Verify both transports from cluster and tailnet clients. |
 | Tailscale proxies and operator, Envoy Gateway | Preserve private ingress, API proxy, DNS and recovery routing. Qualify each proxy class independently. |
-| Argo CD | Image Updater uses strict mTLS. Application controllers, ApplicationSet, Dex, notifications, Redis, repository server and server still need qualification. Preserve GitOps sync and login. |
+| Argo CD | Image Updater uses strict mTLS. ApplicationSet and notifications use [controller-specific enrollment](../guides/argocd-bootstrap.md#controller-mesh-access). Application controllers, Dex, Redis, repository server and server still need qualification. Preserve GitOps sync and login. |
 | Harbor | [Exporter enrollment](../operations/harbor-oci.md#exporter-transport) covers metrics only. Core, nginx, portal, registry, Jobservice, Trivy, PostgreSQL and Valkey remain outside the mesh. Test both registry bootstrap and internal clients. |
 | Istio CNI, ztunnel, istiod and ingress gateway | These provide the dataplane and control services. Verify mesh startup and gateway TLS independently. |
 | Host network | Cilium, its Envoy and operators, Multus and the static Kubernetes control plane share node identities. See the [host firewall](../runbooks/cilium.md#enable-the-host-firewall). |
