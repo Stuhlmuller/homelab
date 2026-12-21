@@ -1151,7 +1151,8 @@ and Cilium TCP 4240. Only the API server and the selected metrics accounts
 need kubelet TCP 10250. CoreDNS and the tailnet DNS gateway use the Talos
 resolver on UDP and TCP 53. Audit caught the gateway's link-local DNS
 request on a worker. This stage leaves host egress and Acer unchanged.
-IPv6 has on-link addresses even without a default route. Test it separately.
+IPv6 can have on-link addresses even without a default route. Check the
+[physical uplink](#physical-uplink-ipv6) separately.
 
 For a new worker, first verify its label and endpoint identity. Set
 `PolicyAuditMode=Enabled` on only its reserved host endpoint before adding
@@ -1196,6 +1197,40 @@ runner request through the CI proxy independently. If a required path
 fails, restore audit on Acer, revert only this policy through Git and
 remove the named resource after confirming the rollback. Leave worker
 enrollment intact. Host egress and IPv6 require separate verification.
+
+### Physical uplink IPv6
+
+The IPv4-only Cilium firewall cannot filter native IPv6 on the LAN.
+Use the [worker patch](../../clusters/homelab/talos/patches/worker-lan-ipv6.yaml)
+for `enp2s0` and the [control plane patch](../../clusters/homelab/talos/patches/controlplane-lan-ipv6.yaml)
+for `enp2s0f0`. Leave loopback, tunnels and Pod interfaces alone. Check
+the interface name again after hardware changes or reinstalling Talos.
+
+Before each node, confirm direct IPv4 access and inspect Talos addresses,
+routes, resolvers and established sockets. Stop for an IPv6 dependency.
+Check actual EndpointSlice addresses as well as Service families. The
+headless kubelet Service declares dual stack but had only IPv4 endpoints.
+
+From the repository root set `node` to the node's LAN IPv4 address,
+`role` to `worker` or `controlplane`, and `dev` to the verified uplink.
+Review the dry run privately. Require only the one interface setting.
+
+```sh
+patch=clusters/homelab/talos/patches/${role}-lan-ipv6.yaml
+talosctl -e "$node" -n "$node" patch mc --mode=no-reboot --dry-run --patch @"$patch"
+talosctl -e "$node" -n "$node" patch mc --mode=no-reboot --patch @"$patch"
+talosctl -e "$node" -n "$node" read "/proc/sys/net/ipv6/conf/$dev/disable_ipv6"
+talosctl -e "$node" -n "$node" get addresses
+```
+
+Require `1`, no IPv6 address on the selected uplink, the original IPv4,
+four Talos members, Ready nodes, DNS, registry pulls and healthy kubelet
+scrapes. Roll one worker at a time and the control plane last. On failure
+stop and apply the matching `-rollback.yaml` with the same checks. On
+zimaboard-2 the live flag remained set after the 90-second Talos try
+window. Verify `0` explicitly and check link-local and advertised addresses
+separately. Router advertisements can arrive later. Recheck after a
+reboot before relying on the setting for cold recovery.
 
 ### Host egress dependencies
 
