@@ -53,9 +53,7 @@ CHAINGUARD_REPLICATION = {
          "delete": False, "flatten": False, "access_class": "public"},
     ),
 }
-CHAINGUARD_REGISTRY = {
-    "name": "cgr.dev",
-    "url": "https://cgr.dev",
+NATIVE_REGISTRY_DEFAULTS = {
     "type": "docker-registry",
     "insecure": False,
     "credential": {"type": "basic", "access_key": "", "access_secret": ""},
@@ -177,9 +175,9 @@ def read_replication_policy(path=None):
 
 
 def desired_registry(name):
-    if name != CHAINGUARD_REGISTRY["name"]:
+    if name not in ("cgr.dev", "registry-1.docker.io"):
         raise BootstrapError("unsupported replication registry")
-    return CHAINGUARD_REGISTRY
+    return {**NATIVE_REGISTRY_DEFAULTS, "name": name, "url": f"https://{name}"}
 
 
 def registry_matches(actual, desired):
@@ -438,12 +436,6 @@ def reconcile_proxy_caches(client):
         if (verified is None or verified["registry_id"] != identifier
                 or any(verified["metadata"].get(key) != value for key, value in PROXY_METADATA.items())):
             raise BootstrapError("Harbor proxy project verification failed")
-        if name == "proxy-dockerhub":
-            # The admission canary runs outside the proxy reader's namespace allowlist.
-            reconcile_pull_policy(client, pull_policy(
-                "python-alpine-stable", "Mirror the official stable Python Alpine runtime",
-                identifier, "library/python", "alpine", "mirror", "0 4/30 * * * *", paused=False,
-            ))
         if name == "proxy-ghcr":
             reconcile_pull_policy(client, pull_policy(
                 "n8n-stable", "Mirror the stable n8n channel for Argo CD Image Updater",
@@ -785,6 +777,13 @@ def reconcile(client, robot_passwords, replication_policy=None):
     reconcile_mirror_tag_locks(client, projects["mirror"]["project_id"])
     if replication_policy is not None:
         reconcile_replication(client, replication_policy)
+    # Docker Hub's catalog denies anonymous page two. The native Registry V2
+    # adapter resolves an exact repository directly without listing the namespace.
+    docker = reconcile_registry(client, "registry-1.docker.io")
+    reconcile_pull_policy(client, pull_policy(
+        "python-alpine-stable", "Mirror the official stable Python Alpine runtime",
+        docker["id"], "library/python", "alpine", "mirror", "0 5/10 * * * *", paused=False,
+    ))
     reconcile_proxy_caches(client)
     print("Harbor homelab and agentbox are private, mirror is public; project-scoped robots reconciled.")
     proxy_robots = {}

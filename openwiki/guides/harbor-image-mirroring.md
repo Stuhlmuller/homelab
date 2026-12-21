@@ -77,6 +77,11 @@ The daily run revisits retained scannable images. Project auto-scan covers
 fresh cached artifacts and the historical backfill continues to fill missing
 reports and SBOMs for the private `homelab` project.
 
+The public Python Alpine import uses Harbor’s native Registry V2 adapter
+with the exact `library/python` repository on `registry-1.docker.io`. The
+Docker Hub adapter enumerates the whole library namespace and anonymous
+pagination fails on page two. Keep the Docker Hub proxy project unchanged.
+
 Robot credential refresh uses one PATCH request with a 30-second transport
 timeout. Replication policy requests also allow 30 seconds because scheduled
 imports can delay responses. The PostSync Job bounds all attempts together
