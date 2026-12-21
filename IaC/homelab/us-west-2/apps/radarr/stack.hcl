@@ -13,8 +13,8 @@ inputs = {
       source_paths     = ["clusters/homelab/apps/radarr/values.yaml"]
       use_proxy_reader = true
       helm = {
-        name = "controllers.radarr.containers.app.image.repository"
-        tag  = "controllers.radarr.containers.app.image.tag"
+        name = "controllers.radarr.defaultContainerOptions.image.repository"
+        tag  = "controllers.radarr.defaultContainerOptions.image.tag"
       }
     }]
   }

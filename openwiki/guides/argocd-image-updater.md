@@ -84,12 +84,13 @@ observed generation, not registry access or successful image updates.
 The [Radarr stack](../../IaC/homelab/us-west-2/apps/radarr/stack.hcl) tracks
 [LinuxServer’s stable channel](https://docs.linuxserver.io/images/docker-radarr/)
 through `proxy-ghcr/linuxserver/radarr:latest`. This includes major releases.
-The [chart values](../../clusters/homelab/apps/radarr/values.yaml) share pinned
-BusyBox between the two shell-only init containers. Only the app follows Radarr.
+The [chart values](../../clusters/homelab/apps/radarr/values.yaml) share the
+Radarr digest between PostgreSQL setup and the app through controller defaults.
+Directory preparation keeps its own pinned BusyBox image.
 
 Before first sync, verify the latest Radarr config backup and media PostgreSQL
 restore verification. Hold automatic sync until the first Helm source has
-`controllers.radarr.containers.app.image.tag` set to `latest@sha256:…`.
+`controllers.radarr.defaultContainerOptions.image.tag` set to `latest@sha256:…`.
 Resume sync and check both init exits, readiness on `/initialize.json` and
 the running platform image ID. For rollback, pause updates and hold sync.
 If migrations prevent downgrade, restore the matching config and Radarr
