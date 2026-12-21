@@ -70,6 +70,8 @@ kind: CiliumNetworkPolicy
 metadata:
   name: external-secrets-webhook
   namespace: external-secrets
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
 spec:
   endpointSelector:
     matchLabels:
@@ -89,6 +91,10 @@ spec:
       toPorts:
         - ports:
             - {port: "10250", protocol: TCP}
+    # Ambient rewrites the kubelet readiness probe to this link-local source.
+    - fromCIDR: [169.254.7.127/32]
+      toPorts:
+        - ports: [{port: "8081", protocol: TCP}]
   egress:
     - toEntities: [kube-apiserver]
       toPorts:

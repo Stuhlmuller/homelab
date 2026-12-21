@@ -28,8 +28,18 @@ inputs = {
         kustomize      = {}
       }
     ]
+    # Preserve only Image Updater's two Helm overrides on this child Application.
+    ignoreDifferences = [{
+      group     = "argoproj.io"
+      kind      = "Application"
+      name      = "cordium-local-path-provisioner"
+      namespace = "argocd"
+      jqPathExpressions = [
+        ".spec.source.helm.parameters[]? | select(.name == \"image.repository\" or .name == \"image.tag\")"
+      ]
+    }]
     syncPolicy = {
-      syncOptions = ["CreateNamespace=false"]
+      syncOptions = ["CreateNamespace=false", "RespectIgnoreDifferences=true"]
     }
     info = [
       {

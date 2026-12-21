@@ -1515,10 +1515,11 @@ Dry-run both planned manifests against the API before adoption. Argo CD
 requires integer retry limits and backoff factors. Checkov may report
 zero supported resources for these Kubernetes custom resources.
 Confirm the existing nora-data claim keeps its volume and the Deployment
-keeps one writer. Revert the values to the tested digest for rollback.
-Keep Image Updater paused until a stable-only channel is verified. The
-[release workflow](https://github.com/getnora-io/nora/blob/main/.github/workflows/release.yml)
-tags latest on v* pushes.
+keeps one writer. The [release workflow](https://github.com/getnora-io/nora/blob/main/.github/workflows/release.yml)
+tags latest on v* pushes. Use the [stable release selector](../guides/argocd-image-updater.md#stable-releases-without-a-publisher-channel)
+to follow bare numeric releases across majors after seven days. Keep
+the real 1.4.15 bootstrap pin in values. For rollback pause registration
+and restore the verified repository and tag overrides together.
 
 During isolated qualification, the QNAP claim survived a worker change.
 With upstream denied, npm, PyPI and Maven artifacts matched their cold hashes

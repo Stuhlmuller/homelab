@@ -24,6 +24,15 @@ verify that the [Quay reader](../../clusters/homelab/apps/argocd-image-updater/p
 has synced in `argocd`. Check the replacement Pod's image ID and pull events.
 For rollback, restore the previous mirror repository at the same digest.
 
+## Cordium storage controller
+
+The Git-managed child Application uses a [native registration](../../clusters/homelab/platform/storage/cordium-image-updater.yaml)
+in the parent storage kustomization. The parent respects overrides only for
+`image.repository` and `image.tag` on this child. The stable release floor is
+`v0.0.36`. The chart commit, helper image and storage settings stay in Git.
+To roll back, remove the registration first, then clear both child parameters
+to restore the pinned image from Helm values.
+
 ## Check the generated registration before planning
 
 After changing an app's `stack.hcl` or switching revisions in a reused
@@ -37,9 +46,9 @@ the live Helm image parameter.
 
 ## Stable application channels
 
-Immich and Home Assistant start paused with their original image references.
-Traefik retains its bootstrap digest until the first
-runtime override. Follow publisher releases across majors. Hold automatic
+Immich remains paused with its original image reference. Home Assistant
+and Traefik retain their bootstrap digests until the first runtime override.
+Follow publisher releases across majors. Hold automatic
 sync before switching sources. Verify each resolved digest before resuming.
 
 - [Bulldozer](https://github.com/palantir/bulldozer/blob/develop/.github/workflows/build.yml)
@@ -60,9 +69,12 @@ sync before switching sources. Verify each resolved digest before resuming.
   through Kustomize. Verify [library and database recovery](../runbooks/immich.md)
   before enabling updates. Keep PostgreSQL and Valkey separate.
 - [Home Assistant](https://github.com/home-assistant/core/blob/dev/.github/workflows/builder.yml)
-  excludes beta and development builds from `stable`. Check the downloaded
-  backup and recovery kit before enabling updates. The chart’s `defaultContainerOptions.image`
-  keeps the volume initializer and application on the same digest.
+  excludes beta and development builds from `stable`. The first override
+  waits for [seven-day promotion](#seven-day-promotion). The chart’s
+  `defaultContainerOptions.image` keeps the volume initializer and application
+  on the same digest. The [tested whole-claim restore](../runbooks/home-assistant.md#encrypted-qnap-checkpoint)
+  uses the operator’s GPG key. Keep the downloaded backup and emergency
+  kit for the separate native restore path.
 - [Sure](https://github.com/we-promise/sure/blob/main/.github/workflows/publish.yml)
   assigns `stable` to releases and uses `latest` for alpha builds. Keep the
   initializer and server on the same digest. Use the exact Kustomize repository
@@ -715,6 +727,35 @@ controller reads that exact digest from Harbor. During initial warm-up the
 tag list is empty and existing overrides stay in place. Direct pulls and
 Git changes are outside this policy. Paused registrations remain paused.
 
+### Stable releases without a publisher channel
+
+For publishers with stable three-part version tags and an unsafe moving
+tag, use the adapter-only selector `stable-semver-1.2.3` or
+`stable-semver-v1.2.3` in the ImageUpdater. Set the suffix to the verified
+bootstrap version. Keep the real version and digest in the workload.
+The selector exists only on the loopback registry. The controller writes
+it with a digest and Kubernetes pulls that digest from Harbor. Never use
+the selector alone in a workload.
+
+[Native semver and digest strategies](https://argocd-image-updater.readthedocs.io/en/stable/basics/update-strategies/)
+are mutually exclusive. The adapter orders only canonical numeric triples
+matching the selected prefix, excluding previews, builds and variants.
+It verifies the highest release manifest and any numeric installed pin
+through Harbor. A missing installed tag must still resolve directly to
+the installed digest. A partial list, lower maximum, unknown override
+digest or missing live image blocks promotion. An exact Kustomize target
+with explicit force update may have an empty image summary at zero
+replicas. Verify its template pin against the selector floor before activation.
+
+Use an exact Application name, a Helm repository and tag mapping or an
+exact Kustomize image name. The seven-day wait applies to each newly
+selected release. History retains the release as a third field so live
+and pending override digests remain identifiable. After history loss,
+pause affected registrations and restore the history or reconcile to
+verified numeric pins before starting another full wait. Before rolling
+back the adapter, pause these registrations and restore their numeric
+pins. Confirm ordinary digest channels continue polling.
+
 ### Diagnose an empty tag list
 
 Check the registration's observed generation and last check time first.
@@ -730,7 +771,7 @@ For a matching digest channel, use the
 [adapter's history key](../../clusters/homelab/apps/argocd-image-updater/promotion.py).
 Hash the exact UTF-8 path `/v2/<repository>/manifests/<tag>` with SHA-256,
 excluding the hostname and trailing newline. In the `promotion` container,
-check `/history/<lowercase hex hash>` read-only. The first retained pair
+check `/history/<lowercase hex hash>` read-only. For ordinary channels the first retained pair
 contains the observation time in Unix seconds and the digest. Add 604800
 seconds to the timestamp to check eligibility. A missing record after
 a successful poll needs investigation even during warm-up. After eligibility,

@@ -254,6 +254,13 @@
     {
       "description": "Argo CD runtime digest ownership",
       "matchDatasources": ["docker"],
+      "matchPackageNames": ["harbor.stinkyboi.com/proxy-dockerhub/rancher/local-path-provisioner"],
+      "matchFileNames": ["clusters/homelab/platform/storage/cordium-local-path-provisioner-application.yaml"],
+      "enabled": false
+    },
+    {
+      "description": "Argo CD runtime digest ownership",
+      "matchDatasources": ["docker"],
       "matchPackageNames": ["harbor.stinkyboi.com/homelab/homelab-harbor-core"],
       "matchFileNames": ["clusters/homelab/apps/harbor/values.yaml"],
       "enabled": false

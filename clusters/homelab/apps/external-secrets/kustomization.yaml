@@ -8,6 +8,7 @@ resources:
   - cluster-secret-store.yaml
   - networkpolicy.yaml
   - controller-access.yaml
+  - webhook-access.yaml
   - readers/affine
   - readers/ai
   - readers/cert-manager

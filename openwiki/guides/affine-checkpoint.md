@@ -7,15 +7,19 @@ tags: [homelab, guides]
 
 # AFFiNE paired checkpoint
 
-Use this protected workflow before an AFFiNE upgrade that changes the database.
+Use this operator procedure before an AFFiNE upgrade that changes the database.
 It captures PostgreSQL roles and the database, the blob PVC and the config PVC
 under one writer fence. The signing key stays in its existing SSM parameter.
 Rollback also requires the same signing key and the original application
 revision. Redis stays online during the window.
 
 1. With read-only access and the existing app healthy, record the SHA-256 of
-   the three retained PVC/PV UID pairs. The command checks the NFS claim names,
-   paths, retention policy and bindings before printing the digest.
+   the three retained PVC/PV UID pairs. Verify the NFS paths, Retain
+   policy and bindings for `affine-storage`, `affine-config` and
+   `data-affine-postgres-0`. Record the serving revision, pinned image,
+   ConfigMap revision and ExternalSecret references. Keep Image Updater
+   paused. The former dispatch workflow and automated receipt check are
+   absent. An online rehearsal alone cannot authorize migration.
 
 2. To schedule downtime, add `components: [checkpoint]` to
    `clusters/homelab/apps/affine/kustomization.yaml` in a dedicated PR on the
@@ -25,45 +29,39 @@ revision. Redis stays online during the window.
    read-only, network-isolated volume reader after the server wave. Keep the
    upgrade PR separate so its migration cannot run before capture.
 
-3. When Argo CD reports the fence revision Synced and Healthy, dispatch from
-   current main using the digest from step 1. Keep main stable through the
-   final fence check.
+3. Verify the fenced revision is Synced and Healthy, with no server Pods,
+   other PVC writers or application database sessions. Under the same fence,
+   stream `pg_dumpall -U affine --roles-only --no-role-passwords` and
+   `pg_dump -U affine -d affine -Fc` from the PostgreSQL container and
+   `tar -C /source -cf - blobs config` from the reader into encrypted storage.
+   Keep all dumps and output private. The server mounts the Git-managed
+   `config.json` over the config PVC, so recover that overlay separately.
+   Recheck the fence, revision and binding identities after capture.
 
-   ```sh
-   gh workflow run affine-paired-checkpoint.yml --ref main \
-     -f expected_sha="$(git ls-remote origin refs/heads/main | cut -f1)" \
-     -f expected_bindings_sha256=INVENTORY_DIGEST
-   ```
+4. Retain the encrypted set under a unique capture ID in the existing versioned
+   backup bucket under `applications/affine/` with KMS, conditional writes and
+   checksums. Retrieve the exact object versions and verify the checksums.
+   Confirm a recovery operator can decrypt without a temporary rehearsal key.
+   Never publish dumps or keys in Git, CI logs or artifacts.
 
-   The workflow checks source identities and zero writers before and after
-   capture, publishes conditional, versioned objects under
-   `applications/affine/` in the existing backup bucket and retrieves their
-   checksummed versions. Its ephemeral PostgreSQL 16/pgvector container has
-   no network or live database mounts. It restores roles and the database,
-   checks workspace and extension presence and matches every live completed
-   blob reference and byte count to a regular file in the restored archive.
-   A successful final step records the capture ID, marker version and exact
-   main revision in the job summary. A failed step yields no migration receipt.
+5. Restore roles, create the database owned by `affine`, and run
+   `pg_restore --exit-on-error` in an isolated PostgreSQL 16/pgvector instance
+   with local sockets only, no production mounts and no network access.
+   Run `pg_amcheck --install-missing`, compare workspace counts and verify
+   `vector` and `pgcrypto`. For each completed, undeleted row in `blobs`,
+   verify a regular file at `blobs/blobs/<workspace_id>/<key>` in the reader
+   archive. Compare byte size and the unpadded base64url SHA-256 key.
+   Reject unsafe paths and links. Verify the config archive too.
 
-4. On success, remove the component and update both server and migration init
-   images in the same reviewed GitOps change. Add the successful workflow run
-   ID as the string Deployment annotation
-   `homelab.stuhlmuller.dev/affine-checkpoint-run`. The required `repo` check
-   renders base and candidate images and verifies a protected checkpoint of
-   the exact fenced base with a successful recovery locator, within 30 hours.
-   If main advances, refresh the PR base and checkpoint. On failure, remove only the
-   component and verify Argo restores the previous serving image. After a
-   migration has started, keep the writers fenced during recovery, retrieve
-   the verified set by capture ID, confirm its marker version against the
-   workflow receipt, and restore both volumes and the database into replacement
-   storage using the previous image and existing secret references.
-
-The deployment role must permit versioned reads, conditional puts and S3 KMS
-operations under the AFFiNE prefix. The workflow narrows its own AWS session to
-that scope. It uses the existing Octelium CI connection for read and Pod exec
-access. The 5 GiB publication limit covers the complete set, including tar
-headers. A larger set fails the existing publication contract. Runner scratch,
-database dumps and raw output stay private and are removed after the run.
+6. Record the capture ID, versioned recovery locator, checksums, binding
+   digest, verified revision and restore results privately. Require review of
+   a successful checkpoint on the exact fenced base within 30 hours before
+   changing both migration and server images together. Refresh on base changes.
+   For failed checks or a rehearsal, remove only the component and confirm
+   the previous version returns to service. A resumed writer invalidates the
+   checkpoint for a future migration. After a failed migration keep writers
+   fenced and restore the paired set into replacement storage with the old
+   image, Git configuration and existing secret references.
 
 ## Runtime image pulls
 
