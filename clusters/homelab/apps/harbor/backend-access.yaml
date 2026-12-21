@@ -1,0 +1,194 @@
+# Only the Prometheus peer is outside this namespaced policy.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: harbor-backend-ambient
+  namespace: harbor
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+specs:
+  - endpointSelector: &core
+      matchLabels:
+        app.kubernetes.io/name: harbor
+        app.kubernetes.io/instance: harbor
+        app.kubernetes.io/component: core
+        io.cilium.k8s.policy.serviceaccount: harbor-core
+        istio.io/dataplane-mode: ambient
+    ingress:
+      - &probe
+        fromCIDR: [169.254.7.127/32]
+        toPorts:
+          - ports: [{port: "8080", protocol: TCP}]
+      - &scrape
+        fromEndpoints:
+          - matchLabels:
+              k8s:io.kubernetes.pod.namespace: monitoring
+              app.kubernetes.io/name: prometheus
+              operator.prometheus.io/name: prometheus-kube-prometheus-prometheus
+              io.cilium.k8s.policy.serviceaccount: prometheus-kube-prometheus-prometheus
+        toPorts: &hbone
+          - ports: [{port: "15008", protocol: TCP}]
+      - fromEndpoints:
+          - &jobservice
+            matchLabels:
+              app.kubernetes.io/name: harbor
+              app.kubernetes.io/instance: harbor
+              app.kubernetes.io/component: jobservice
+              io.cilium.k8s.policy.serviceaccount: harbor-jobservice
+              istio.io/dataplane-mode: ambient
+          - &trivy
+            matchLabels:
+              app.kubernetes.io/name: harbor
+              app.kubernetes.io/instance: harbor
+              app.kubernetes.io/component: trivy
+              io.cilium.k8s.policy.serviceaccount: harbor-trivy
+              istio.io/dataplane-mode: ambient
+          - &nginx
+            matchLabels:
+              app.kubernetes.io/name: harbor
+              app.kubernetes.io/instance: harbor
+              app.kubernetes.io/component: nginx
+              io.cilium.k8s.policy.serviceaccount: harbor-nginx
+              istio.io/dataplane-mode: ambient
+          - &exporter
+            matchLabels:
+              app.kubernetes.io/name: harbor
+              app.kubernetes.io/instance: harbor
+              app.kubernetes.io/component: exporter
+              io.cilium.k8s.policy.serviceaccount: harbor-exporter
+              istio.io/dataplane-mode: ambient
+          - &vulnerability
+            matchLabels:
+              app.kubernetes.io/name: harbor-vulnerability-exporter
+              io.cilium.k8s.policy.serviceaccount: harbor-vulnerability-exporter
+              istio.io/dataplane-mode: ambient
+          - &bootstrap
+            matchLabels:
+              app.kubernetes.io/name: harbor
+              app.kubernetes.io/component: bootstrap
+              io.cilium.k8s.policy.serviceaccount: harbor-bootstrap
+              istio.io/dataplane-mode: ambient
+          - &backfill
+            matchLabels:
+              app.kubernetes.io/name: harbor
+              app.kubernetes.io/component: scan-backfill
+              io.cilium.k8s.policy.serviceaccount: harbor-scan-backfill
+              istio.io/dataplane-mode: ambient
+        toPorts: *hbone
+    egress:
+      - toEndpoints: [*jobservice, *trivy]
+        toPorts: *hbone
+  - endpointSelector: *jobservice
+    ingress:
+      - *probe
+      - *scrape
+      - fromEndpoints: [*core]
+        toPorts: *hbone
+    egress:
+      - toEndpoints: [*core, *trivy]
+        toPorts: *hbone
+  - endpointSelector: *trivy
+    ingress:
+      - *probe
+      - fromEndpoints: [*core, *jobservice]
+        toPorts: *hbone
+    egress: &toCore
+      - toEndpoints: [*core]
+        toPorts: *hbone
+  - endpointSelector: *nginx
+    egress: *toCore
+  - endpointSelector: *exporter
+    egress: *toCore
+  - endpointSelector: *vulnerability
+    egress: *toCore
+  - endpointSelector: *bootstrap
+    egress: *toCore
+  - endpointSelector: *backfill
+    egress: *toCore
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: harbor-core
+  namespace: harbor
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: harbor
+      app.kubernetes.io/instance: harbor
+      app.kubernetes.io/component: core
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/harbor/sa/harbor-nginx
+              - cluster.local/ns/harbor/sa/harbor-exporter
+              - cluster.local/ns/harbor/sa/harbor-vulnerability-exporter
+              - cluster.local/ns/harbor/sa/harbor-jobservice
+              - cluster.local/ns/harbor/sa/harbor-trivy
+              - cluster.local/ns/harbor/sa/harbor-bootstrap
+              - cluster.local/ns/harbor/sa/harbor-scan-backfill
+      to:
+        - operation:
+            ports: ["8080"]
+    - from:
+        - source:
+            principals: [cluster.local/ns/monitoring/sa/prometheus-kube-prometheus-prometheus]
+      to:
+        - operation:
+            ports: ["8001"]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: harbor-jobservice
+  namespace: harbor
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: harbor
+      app.kubernetes.io/instance: harbor
+      app.kubernetes.io/component: jobservice
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: [cluster.local/ns/harbor/sa/harbor-core]
+      to:
+        - operation:
+            ports: ["8080"]
+    - from:
+        - source:
+            principals: [cluster.local/ns/monitoring/sa/prometheus-kube-prometheus-prometheus]
+      to:
+        - operation:
+            ports: ["8001"]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: harbor-trivy
+  namespace: harbor
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: harbor
+      app.kubernetes.io/instance: harbor
+      app.kubernetes.io/component: trivy
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/harbor/sa/harbor-core
+              - cluster.local/ns/harbor/sa/harbor-jobservice
+      to:
+        - operation:
+            ports: ["8080"]
