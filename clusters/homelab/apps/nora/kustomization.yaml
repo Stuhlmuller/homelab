@@ -7,3 +7,4 @@ resources:
   - policy.yaml
   - openclaw-reader.yaml
   - grafana-reader.yaml
+  - devlake-reader.yaml
