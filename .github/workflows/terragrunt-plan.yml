@@ -32,6 +32,7 @@ jobs:
       - name: Checkout
         uses: chainguard-actions/actions-checkout@37298d8de412b35988dd165ffae45f45b329d365 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Cache OpenTofu providers
@@ -84,6 +85,5 @@ jobs:
           tg_output_capture: '0'
           tg_command: >-
             run --all --parallelism 2 --summary-per-unit --log-level stderr
-            --filter=./apps/*/argocd --filter=./apps/*/azuread
-            --filter=./apps/fleet/pilot-user --filter=./operator/application-backup-storage
+            --filter [origin/main...HEAD]
             -- plan -lock-timeout=5m -no-color
