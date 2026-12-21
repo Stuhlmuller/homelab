@@ -5,6 +5,7 @@ components:
   - ../../components/mesh-default-deny
 resources:
   - local-storage.yaml
+  - recovery.yaml
   - networkpolicy.yaml
   - serviceaccount.yaml
   - egress-policy.yaml
