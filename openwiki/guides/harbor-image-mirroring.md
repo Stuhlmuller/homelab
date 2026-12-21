@@ -744,8 +744,9 @@ the parent or partition mapping is ambiguous.
 
 1. From reviewed `main`, use the operator's Kubernetes context for this
    cluster and the privately retained active Talos machine config for each
-   node. Run this read-only inventory for each config and keep the output
-   outside Git.
+   node. Record the node name, role and image references from each config
+   and the live Pod specifications, including init containers. Keep the
+   four inventories outside Git.
 
    Compare requests with `talosctl images list` and
    `talosctl images list --namespace system`. Resolve and verify the digests
@@ -775,26 +776,25 @@ the parent or partition mapping is ambiguous.
    }
    ```
 
-   Verify from the read-only ISO or USB mount using the unpacked
-   `imagecache` directory that contains `manifests/` and `blob/`.
-   `talosctl images cache-create` produces an OCI wrapper. The verifier
-   reads the filesystem layout that the Talos registry actually serves.
+   Add every proposed Harbor reference from the reviewed render to the map
+   alongside its original name. To stage just the Harbor aliases, put one
+   `harbor.stinkyboi.com/<repository>:<tag>@sha256:<digest>` per line in
+   `harbor-refs`. Use an empty private working directory for the output.
 
-   Set `approved_harbor_ref` to an exact reference from the proposed workload
-   render. Repeat the option for each changed or recovery-only name that must
-   be present. Keep earlier upstream names in the digest map. The option
-   requires those reference keys even when the active inventories still
-   request upstream names. It verifies their registry paths and bytes through
-   the same checks. Omit the option when verifying only the supplied inventory
-   and digest map.
+   ```sh
+   talosctl images cache-create --platform linux/amd64 --images=- \
+     --image-cache-path=harbor-cache < harbor-refs
+   ```
 
-   The verifier requires exactly one report for `acer` and each of the three
-   `zimaboard` workers, with node identity and machine role matching. It takes
-   the union of those inventories plus the installer and recovery aliases
-   and verifies them against one cache. The command uses filesystem reads
-   without a registry or cluster login. It hashes the top-level manifest and
-   any tag alias, verifies the selected `linux/amd64` manifest, and checks the size
-   and SHA-256 of the config and every layer. An image index must identify one
+   This produces an OCI wrapper for a partial cache. Before boot testing,
+   check the complete read-only ISO or USB mount under `imagecache/`.
+   Account for `acer`, all three `zimaboard` workers, the installer and
+   recovery aliases together. The repository has no automated verifier for
+   this step. Compare each tagged request's `manifests/<registry>/<repository>/reference/<tag>`
+   and `manifests/<registry>/<repository>/digest/sha256-<hex>` against the
+   same trusted top-level digest. Check the selected `linux/amd64` manifest
+   under `digest/` and the size and SHA-256 of its config and every layer
+   under `blob/sha256-<hex>`. An image index must identify one
    compatible manifest. Each checked path must contain regular files under
    the cache root without symbolic links. Talos 1.11.3 prepends its loopback
    registry when the local image cache is ready and preserves `skipFallback`.
