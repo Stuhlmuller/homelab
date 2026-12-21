@@ -118,9 +118,7 @@ valid_transition(change, name) if {
 # The Image Updater controller owns this finalizer on the observed object.
 # The provider omits it from both desired manifests, even on an exact no-op.
 valid_transition(change, name) if {
-	change.actions == ["no-op"]
-	change.before == change.after
-	change.after_unknown == {}
+	controller_finalizer_transition(change)
 	desired := change.after.manifest
 	observed := change.after.object
 	desired.kind == "ImageUpdater"
@@ -129,4 +127,23 @@ valid_transition(change, name) if {
 	valid_identity(observed, name)
 	not "finalizers" in object.keys(desired.metadata)
 	finalizers(observed) == ["resources-finalizer.argocd-image-updater.argoproj.io"]
+}
+
+controller_finalizer_transition(change) if {
+	change.actions == ["no-op"]
+	change.before == change.after
+	change.after_unknown == {}
+}
+
+# Only provider-computed spec defaults may remain unknown. The complete
+# identity, metadata, ownership and provider controls must be unchanged.
+controller_finalizer_transition(change) if {
+	change.actions == ["update"]
+	is_object(change.before.manifest.spec)
+	is_object(change.after.manifest.spec)
+	change.before.manifest.spec != change.after.manifest.spec
+	specs := ["/manifest/spec", "/object/spec"]
+	json.remove(change.before, specs) == json.remove(change.after, specs)
+	is_object(change.after_unknown)
+	not contains_unknown(json.remove(change.after_unknown, ["/object/spec"]))
 }
