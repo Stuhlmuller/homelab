@@ -1,1 +1,2 @@
 !./terragrunt-catalog/**
+!./IaC/terragrunt-catalog/**
