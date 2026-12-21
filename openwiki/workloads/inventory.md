@@ -990,6 +990,19 @@ AdGuard also has a Kuma workload-readiness monitor with exact Deployment metrics
 and freshness checks. This does not prove DNS filtering or successful client
 cutover; those remain separate acceptance checks.
 
+## Grafana SQLite storage
+
+Grafana runs on acer with the retained `grafana-local` claim. SQLite on NFS
+repeatedly blocked datasource queries and readiness checks. The chart requires
+an existing database so a missing mount cannot silently start a fresh instance.
+The original `grafana` claim holds the offline cutover copy, including the
+pre-v13 backup. It does not receive new writes.
+
+For recovery, stop the writer and preserve both copies. Compare files and run
+SQLite `PRAGMA integrity_check` on the restored database before restarting as
+UID 472. To roll back immediately, point the chart's existing claim at
+`grafana`. After new writes, reconcile those changes offline first.
+
 ## DevLake delivery metrics
 
 Grafana provisions [code survival](https://grafana.stinkyboi.com/d/main-survival)

@@ -97,24 +97,10 @@ defaultCurlOptions: "-sSfL"
 initChownData:
   enabled: false
 extraInitContainers:
-  - name: backup-pre-v13-database
+  - name: verify-migrated-database
     image: harbor.stinkyboi.com/proxy-dockerhub/library/busybox:1.38.0@sha256:fd7dc98638c8e305f4dc34e979f1c0fdfdcaeb0fbf8fcff77ae834b6da3d7e6e
     imagePullPolicy: IfNotPresent
-    command:
-      - /bin/sh
-      - -ec
-    args:
-      - |
-        database=/var/lib/grafana/grafana.db
-        backup=/var/lib/grafana/grafana.db.pre-v13
-        temporary=${backup}.tmp
-        if [ -s "$database" ] && [ ! -e "$backup" ]; then
-          rm -f "$temporary"
-          cp -p "$database" "$temporary"
-          cmp "$database" "$temporary"
-          mv "$temporary" "$backup"
-        fi
-        [ ! -e "$database" ] || [ -s "$backup" ]
+    command: [test, -s, /var/lib/grafana/grafana.db]
     securityContext:
       allowPrivilegeEscalation: false
       capabilities:
@@ -133,10 +119,7 @@ serviceMonitor:
   scrapeTimeout: 10s
 persistence:
   enabled: true
-  storageClassName: nfs-default
-  accessModes:
-    - ReadWriteOnce
-  size: 10Gi
+  existingClaim: grafana-local
 envValueFrom:
   DEVLAKE_READER:
     secretKeyRef:
