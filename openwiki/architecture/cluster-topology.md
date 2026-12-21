@@ -718,13 +718,16 @@ and [External Secrets](../../clusters/homelab/apps/external-secrets/controller-a
 enroll their controllers by Pod label. The same setting covers the cert-manager
 startup check on its next ordinary run. Strict mTLS and an inbound deny apply
 only to enrolled Pods of each release. The Kubernetes API server calls the
-admission webhooks using their serving certificates outside the mesh. Keep
-those Pods off the mesh and restrict TCP 10250 to the API server and its
-control plane tunnel. Keep the two namespaces free of automatic enrollment.
+admission webhooks using their serving certificates outside the mesh. Enroll
+the webhooks by Pod label and keep both namespaces free of automatic enrollment.
 
-Only the cert-manager controller on TCP 9403 and the External Secrets
-certificate controller on TCP 8081 require rewritten kubelet probes from
-`169.254.7.127/32`. Cilium retains the separate API, DNS and HTTPS rules
+On the control-plane node, ambient can rewrite API server calls to the same
+`169.254.7.127/32` source as kubelet probes. Cilium cannot distinguish the
+two callers by this address. Limit it to each webhook's probe and native TLS
+ports (6080 and 10250 for cert-manager, 8081 and 10250 for External Secrets,
+8081 and 9443 for Envoy Gateway). Verify local and remote endpoint verdicts
+separately. A successful admission request can reuse a remote connection and
+hide local drops. Cilium retains the separate API, DNS and HTTPS rules
 for each service account. Neither change grants access to another application.
 
 Before merging, hold automatic sync on both Applications and verify the holds.
@@ -788,8 +791,8 @@ enforcement and the named peer rules during each transition.
 | --- | --- |
 | Traefik | Ambient. Keep the explicit non-mesh ingress rules for proxies and node registry clients. Check the original ingress paths and cold image pulls before narrowing them. |
 | Prometheus operator | Ambient. Its admission endpoint also accepts the API server outside the mesh. Verify webhook TLS and Prometheus scrapes before changing port 10250. |
-| [cert-manager webhook](../../clusters/homelab/apps/cert-manager/webhook-access.yaml) | Ambient with strict mTLS except for the API server's native admission TLS on Pod port 10250. Cilium restricts callers to the control plane and probe traffic to 6080. Require both endpoints and a server-side Certificate dry run with validation enabled after rollout. If admission fails, remove the webhook ambient label before reverting policy. |
-| [External Secrets webhook](../../clusters/homelab/apps/external-secrets/webhook-access.yaml) | Two admission replicas on distinct hosts, with one available during voluntary eviction. Keep the reconciler single-writer. Only the control plane uses native TLS on 10250 and the rewritten readiness probe uses 8081. Check server-side ExternalSecret admission, both webhook CA registrations and store readiness after a move. Remove webhook enrollment before reverting policy. |
+| [cert-manager webhook](../../clusters/homelab/apps/cert-manager/webhook-access.yaml) | Ambient with strict mTLS except for the API server's native admission TLS on Pod port 10250. Allow for local source rewriting as described above. Require both endpoints and a server-side Certificate dry run with validation enabled after rollout. If admission fails, remove the webhook ambient label before reverting policy. |
+| [External Secrets webhook](../../clusters/homelab/apps/external-secrets/webhook-access.yaml) | Two admission replicas on distinct hosts, with one available during voluntary eviction. Keep the reconciler single-writer. Account for local source rewriting on 10250 and readiness on 8081. Check server-side ExternalSecret admission, both webhook CA registrations and store readiness after a move. Remove webhook enrollment before reverting policy. |
 | [Image rewrite](../runbooks/image-rewrite-project.md) | Pod-level ambient enrollment. The API server and kubelet use native HTTPS on 9443 behind Cilium source restrictions. |
 | metrics-server | Preserve aggregation TLS. Test API reachability and serving certificates before enrollment. |
 | CoreDNS, AdGuard and the tailnet gateway | DNS needs UDP as well as TCP. Verify both transports from cluster and tailnet clients. |
