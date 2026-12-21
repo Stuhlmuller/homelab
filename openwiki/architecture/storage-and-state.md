@@ -909,7 +909,10 @@ range. Mount the volume at `/var/lib/postgresql` with PGDATA under `18/docker`.
 PostgreSQL 18 keeps statistics in shared memory. Keep the PostgreSQL 14
 claim `data-n8n-postgres-0` unmounted and protected from pruning.
 
-Before merging, pause automated sync on both Applications. Rehearse a logical
+The December 21 cutover to 18.6 matched all 157 table counts and 25
+sequence states, including 17 workflows and nine credentials.
+
+For a repeat migration, pause automated sync on both Applications. Rehearse a logical
 restore on the new claim in an isolated Pod listening only on a Unix socket.
 Fence n8n, confirm no clients remain, and repeat the dump and restore into a
 fresh database owned by n8n. Compare table counts, workflow and credential
@@ -933,11 +936,28 @@ the absence of writer Pods and Jobs, PostgreSQL readiness, and stable PVC/PV
 bindings across the database dump and PVC archive. Remove the overlay through
 GitOps when ending the maintenance window.
 
-The workflow uploads the PostgreSQL dump and PVC tar as exact versioned SSE-KMS objects,
-downloads and restores both in disposable runner storage, then publishes a
-checksum-bound manifest. A failed run reports a fixed phase label while
-keeping command output private. A successful live receipt binds both exact
-object versions and records the isolated restore.
+The [December 20 checkpoint](https://github.com/Stuhlmuller/homelab/actions/runs/50632350755)
+verified an offline restore of the PostgreSQL dump and PVC archive. The
+[workflow was removed](https://github.com/Stuhlmuller/homelab/pull/2984).
+A restore from that checkpoint loses subsequent changes. Capture a new
+paired backup before migrations when those changes must be preserved.
+
+The [n8n registration](../../IaC/homelab/us-west-2/apps/n8n/stack.hcl)
+delegates the n8n application image to [Argo CD Image Updater](../guides/argocd-image-updater.md#enroll-a-workload).
+It resolves the Harbor GHCR proxy's `stable` tag and writes the digest to the
+Helm source in Argo CD. This follows stable releases across major versions
+without a separate PR. The PostgreSQL server and wait container remain
+independently pinned. Check [v3 breaking changes](https://github.com/n8n-io/n8n-docs/blob/main/docs/changelog/v30-breaking-changes.md)
+and the database version before the first upgrade.
+
+Hold automated sync before the first handoff. Verify a restore-tested paired
+checkpoint and the candidate's database migration compatibility before
+activation. Check that the updater writes a digest for the n8n application
+container before releasing the sync hold. After sync, confirm the running
+image matches the approved digest, n8n is ready, and an existing callback
+workflow succeeds. For rollback, pause the updater before restoring the prior
+image. Restore the paired database and PVC checkpoint if the update migrated
+state incompatibly.
 
 `media-postgres` uses 30-minute startup and runtime liveness windows plus a
 120-second termination grace period. Its readiness and liveness probes execute
