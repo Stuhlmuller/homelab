@@ -37,6 +37,13 @@ alone does not satisfy this requirement.
 
 ## Root-cause fixes and reusable design
 
+Before writing custom code or adding a new dependency, always check the
+relevant official registries and upstream catalogs for reusable components.
+Prefer existing official packages, libraries, workflows, actions, charts, and
+modules wherever they meet the requirement. Write custom code only when no
+suitable official option meets the requirement. Record what you checked and
+why custom code is needed in the PR.
+
 Diagnose failures from read-only evidence. Make routine decisions independently
 and escalate missing authorization or significant scope changes. Validate the
 fix through the normal entry points and report material assumptions.
