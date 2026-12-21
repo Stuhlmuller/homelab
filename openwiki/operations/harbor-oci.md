@@ -173,7 +173,7 @@ Valkey. Core and nginx call the portal. None of these three backends opens
 outbound connections. The backup job needs PostgreSQL and CoreDNS only.
 Its archive uses the mounted backup volume.
 
-Nginx accepts Traefik, the Istio gateway and the bootstrap job on TCP 8080.
+Nginx accepts the Traefik identity on TCP 8080 through ambient mTLS.
 It resolves the portal and Core with CoreDNS and connects to both on TCP
 8080 after Service translation. The chart exporter accepts only Prometheus
 on TCP 8001 and calls Core, PostgreSQL, Valkey and CoreDNS. Neither needs
@@ -571,9 +571,9 @@ and test a cached-only start on each eligible node before replacement.
 Follow [manual nginx recovery](../guides/repo-rules.md#harbor-nginx-recovery)
 if the registry cannot serve its own image.
 
-Verify enforcement separately from policy presence. Harbor nginx's TCP/8080
-ingress requires the named service accounts and labels for the Istio
-gateway, Traefik and the local bootstrap job. Harbor component
+Verify enforcement separately from policy presence. Check the
+[nginx transport](#harbor-mesh-boundaries) from both Traefik replicas.
+Harbor component
 and vulnerability-exporter metrics ingress selects the labeled Prometheus Pod
 in `monitoring` on TCP/8001 and TCP/8080, respectively. Prove these paths on
 the isolated enforcing canary before activation. Traefik's Istio policy
@@ -873,10 +873,12 @@ Stage [nginx access](../../clusters/homelab/apps/harbor/nginx-access.yaml)
 before enrolling the nginx Pod template. Only the Traefik service account
 can use HBONE to reach nginx on TCP 8080. Cilium permits the rewritten
 kubelet probes from `169.254.7.127/32`. The bootstrap Job calls Core
-directly. The Istio gateway has no Harbor egress rule. Preserve the direct
-Traefik path until both replicas can reach the enrolled backend. Verify
-the private UI, registry challenge, token exchange and authenticated pulls
-before withdrawing plaintext access.
+directly. The Istio gateway has no Harbor egress rule. Cilium permits
+Traefik to reach enrolled nginx Pods only on TCP 15008. Verify the
+private UI, registry challenge, token exchange and authenticated pulls.
+If rollback requires unenrolling nginx, first restore the previous direct
+TCP 8080 rules for Traefik on both sides through reviewed GitOps. Verify
+the rules before changing the Pod label. Keep the namespace defaults.
 
 For a preflight, start a tokenless copy of the pinned nginx template with
 the ambient label and the existing configuration. Omit the `release` label
