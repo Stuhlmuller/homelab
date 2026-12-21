@@ -1192,7 +1192,8 @@ namespace does not restrict a cluster policy. The rendered selector does.
 Keep sync, pruning, self-healing and retries disabled for this rollout.
 Do not apply the raw qualification fixture. It targets every namespace.
 
-The [overlay](../../clusters/homelab/platform/cilium/workload-policy/kustomization.yaml) starts with Home Assistant.
+The [overlay](../../clusters/homelab/platform/cilium/workload-policy/kustomization.yaml) now renders the full selector.
+For the original staged rollout, Home Assistant was first.
 It has a single controller, deny-all ingress and only CoreDNS egress.
 Check the current main revision, the single rendered resource and the
 Application diff before syncing. Expect the exact namespace list and no
@@ -1221,7 +1222,7 @@ qualified scope at a time and record results in the migration issue.
 
 A single review can cover multiple namespaces. The child stays manual.
 A full sync at the start would activate every remaining namespace at once.
-Use the rendered order. Check each namespace's complete controller set,
+For a scoped revision use the rendered order. Check each namespace's complete controller set,
 chart hooks, policy directions and current service behavior before its step.
 Keep the current selector and the policy UID outside Git for rollback.
 
@@ -1346,3 +1347,30 @@ workspaces offline until the generator preserves the destination
 allowlist. Check the [retired media uploader](../guides/media-cloud-backup.md)
 remains suspended and its orphan policy has no unrestricted TCP 443
 grant. Neither revocation requires deleting storage or restarting a job.
+
+### Complete the workload boundary
+
+Keep automatic sync disabled. Preserve the previous 32-namespace selector,
+policy UID and rendered spec outside Git. With the existing serial procedure,
+append these namespaces in order before syncing the final revision.
+
+1. Add nora, agentbox-storage and cordium-storage individually. Verify
+   cache access, denial of direct upstream traffic, provisioner API
+   connectivity and isolated helper identities.
+2. Add ai, automation and monitoring individually. Check LiteLLM, the
+   latest Renovate and Uptime Kuma backup jobs, admission hooks, metrics
+   and alert delivery paths. Keep OpenClaw and suspended schedules stopped.
+3. Add tailscale, istio-system, argocd and kube-system individually.
+   Check private ingress, mesh readiness, GitOps reconciliation, DNS,
+   webhooks and the scheduled Descheduler. Retain direct LAN recovery.
+
+At every step verify all four agents, node readiness and both policy
+directions on every managed Pod. Restore the previous selector on any
+regression. Once the list equals the live namespace inventory, require
+the only remaining difference to be the change from In to Exists on
+the Pod namespace label. Sync only workload-default-deny at the reviewed
+revision without pruning. Verify both rules on every agent, Argo health
+and a new Job with no grants. New workloads must declare their peers,
+including DNS where needed, before activation. To roll back, restore the
+saved selector with UID and resource version tests and keep automatic
+sync disabled until the reviewed revert reconciles.

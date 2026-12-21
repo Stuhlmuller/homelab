@@ -1338,6 +1338,63 @@ catalog publication passed, but its local render comparison does not prove
 that any Enterprise Pod has pulled from Harbor.
 See the [acceptance ledger](../evidence/openclaw-enterprise-acceptance.md).
 
+### Non-OCI package cache qualification
+
+Stage [NORA](../../clusters/homelab/apps/nora/values.yaml) as a cluster-only
+cache. Harbor remains the only OCI proxy. The upstream
+[chart 0.4.34](https://github.com/getnora-io/helm-charts/releases/tag/nora-0.4.34)
+archive has SHA-256
+`ea5d25130473c7cd0900b9e1e6a537e4178f668ad1125d7fc329c9cfd0e57b0c`.
+Use release and namespace `nora`. Render without the upstream test hook
+because it pulls BusyBox directly. Keep application registration and
+client access held pending protected planning and qualification.
+
+1. Apply the reviewed [namespace and policies](../../clusters/homelab/apps/nora/kustomization.yaml)
+   before a qualification installation. Confirm restricted Pod admission,
+   ambient enrollment and both policy directions. The scoped GHCR reader
+   copies only the Harbor pull secret from argocd. Keep nora outside the
+   shared AWS parameter store allowlist.
+   Check the single writer uses the retained QNAP NFSv4.1 claim. The
+   filesystem backend writes to /data on that claim.
+2. Use a tokenless nora-check Pod. Verify CoreDNS allows only
+   the nora and nora-check accounts from this namespace. Confirm the
+   service name resolves, then verify mTLS to port 4000 and denial
+   from any other identity. Test a cold npm, PyPI and Maven install.
+   Verify direct registry traffic fails for the client, Docker routes
+   are disabled and anonymous writes fail. The empty password source
+   provides no publishing account. Check metadata and archive URLs
+   for redirects outside the cache.
+3. Record package hashes, concurrent peak memory and restarts. Restart
+   on a different node and repeat with empty client caches and upstream
+   access temporarily denied to NORA. Compare hashes before allowing any
+   production identity. Restore the exact upstream policy after the test.
+4. Cache content is disposable. Never publish original artifacts there.
+   Recover from Git and upstream, retaining the original claim until the
+   replacement is verified. On failure stop the test and scale the
+   instance to zero. Keep direct upstream access closed for clients.
+
+### Harbor admission for application namespaces
+
+The [native binding](../../clusters/homelab/platform/image-policy/enforced-namespaces.yaml)
+rejects non-Harbor regular, init and ephemeral images by default, including
+in new namespaces. OpenWiki and public-tunnel keep their independent deny
+bindings. Only kube-system and istio-system remain warning-only pending
+verified Multus, control plane and mesh bootstrap recovery. Keep warnings
+cluster-wide. The Pod policy cannot control static Pod pulls by kubelet.
+
+Before rollout, inventory current templates and retained revisions. An old
+Job or revision with upstream references cannot start another Pod. Restore
+through a reviewed Harbor digest before retrying or rolling back. Keep
+Bulldozer and Kagent PostgreSQL paused until their live templates match
+Harbor. Do not reactivate a service to verify admission.
+
+Check the rendered diff changes only the namespace selector. Use server
+dry runs with a Harbor image and an upstream image, including init and
+ephemeral container requests. Confirm the named policy rejects the latter
+and that bootstrap warnings still fire. Verify existing Pod UIDs and
+service health. If a required replacement fails, fix its owning template
+or revert the selector through protected review.
+
 ### Connector and viewer admission
 
 The separate `harbor-only-images-openwiki` and

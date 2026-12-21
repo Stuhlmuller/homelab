@@ -9,8 +9,9 @@ spec:
     namespaceSelector:
       matchExpressions:
         - key: kubernetes.io/metadata.name
-          operator: In
-          values: [home-assistant, immich, nofx, sure]
+          # Independent bindings already enforce openwiki and public-tunnel.
+          operator: NotIn
+          values: [kube-system, istio-system, openwiki, public-tunnel]
 ---
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicyBinding

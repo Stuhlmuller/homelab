@@ -1,0 +1,114 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: nora-default-deny
+  annotations:
+    argocd.argoproj.io/sync-wave: "-8"
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: nora-strict
+  annotations:
+    argocd.argoproj.io/sync-wave: "-7"
+spec:
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: nora-check-only
+  annotations:
+    argocd.argoproj.io/sync-wave: "-7"
+spec:
+  action: ALLOW
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: nora
+  rules:
+    - from:
+        - source:
+            principals: [cluster.local/ns/nora/sa/nora-check]
+      to:
+        - operation:
+            ports: ["4000"]
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: nora
+  namespace: nora
+  annotations:
+    argocd.argoproj.io/sync-wave: "-6"
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: nora
+      io.cilium.k8s.policy.serviceaccount: nora
+  ingress:
+    - fromCIDR: [169.254.7.127/32]
+      toPorts:
+        - ports:
+            - {port: "4000", protocol: TCP}
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: nora
+            io.cilium.k8s.policy.serviceaccount: nora-check
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+            io.cilium.k8s.policy.serviceaccount: coredns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toFQDNs:
+        - matchName: registry.npmjs.org
+        - matchName: pypi.org
+        - matchName: files.pythonhosted.org
+        - matchName: repo1.maven.org
+      toPorts:
+        - ports:
+            - {port: "443", protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: nora-check
+  namespace: nora
+  annotations:
+    argocd.argoproj.io/sync-wave: "-6"
+spec:
+  endpointSelector:
+    matchLabels:
+      io.cilium.k8s.policy.serviceaccount: nora-check
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+            io.cilium.k8s.policy.serviceaccount: coredns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: nora
+            io.cilium.k8s.policy.serviceaccount: nora
+            app.kubernetes.io/name: nora
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}

@@ -78,15 +78,13 @@ prose does not change pipeline behavior.
   commit statuses, so pull-request code cannot forge the protected native
   Chainguard receipt provenance status. Repository-specific blocking checks
   remain in `Terragrunt Gate` and `validate`.
-- `Terragrunt Plan` runs on pull requests targeting `main`. Its unprivileged
-  scope job detects whether the protected live plan is needed.
-  Only trusted same-repository changes to the plan workflow,
-  `IaC/**`, CI toolchain inputs, OpenTofu/Terragrunt policy inputs, or live-plan helper
-  scripts enter the protected `homelab-plan` environment, connect through
-  Tailscale, and stream the live Terragrunt plan to the Actions log. Other
-  changes skip the protected live job. The always-present `Terragrunt Gate`
-  checks scope detection and the expected live job result. It records why
-  the live job was skipped and rejects runtime changes from forks.
+- `Terragrunt Plan` runs on pull requests targeting `main`.
+  While protected planning is unavailable, `Terragrunt Gate` blocks changes
+  to live plan inputs listed in the [workflow](../../.github/workflows/terragrunt-plan.yml).
+  Argo CD reads Descheduler, Mastodon and LiteLLM configuration directly
+  from Git. Changes under `clusters/homelab/apps/` skip the live plan.
+  Application registrations under `IaC/` remain gated. Each application's
+  sync policy still controls deployment.
 - The required `validate / repo` job runs the offline fixture and manifest
   policy suites on pull requests and pushes to `main`. On pull requests it also runs static
   checks, including Checkov and rendered Conftest policies, in parallel with
@@ -350,11 +348,11 @@ review if source or live state changes. After the protected run succeeds, use th
 
 ## Terragrunt Gate Verification
 
-Ruleset `14700233` requires both `repo` and `Terragrunt Gate`. A PR without
-live inputs must pass both checks with the protected plan skipped. A trusted
-PR with live inputs must pass the protected plan before its Terragrunt Gate
-can succeed. Forks run repository validation and emit the gate without
-receiving the protected environment or a write token.
+Ruleset `14700233` requires both `repo` and `Terragrunt Gate`. Until
+[protected planning resumes](https://github.com/Stuhlmuller/homelab/issues/2848),
+verify the gate passes for manifest changes in Descheduler, Mastodon and
+LiteLLM. For each app, adding a `stack.hcl` change must fail the gate.
+Neither case runs a live plan.
 
 References:
 

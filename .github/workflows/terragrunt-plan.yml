@@ -31,12 +31,6 @@ jobs:
           IaC/ policy/
           .github/workflows/templates/plan.filters
           .github/workflows/templates/plan-policy/
-          clusters/homelab/apps/mastodon/
-          clusters/homelab/apps/litellm/
-          clusters/homelab/apps/descheduler/
-          ':(exclude,glob)clusters/homelab/apps/mastodon/**/*.md'
-          ':(exclude,glob)clusters/homelab/apps/litellm/**/*.md'
-          ':(exclude,glob)clusters/homelab/apps/descheduler/**/*.md'
           ':(exclude,glob)IaC/**/mastodon/**/*.md'
           ':(exclude,glob)IaC/**/litellm/**/*.md'
           ':(exclude,glob)IaC/**/descheduler/**/*.md'
