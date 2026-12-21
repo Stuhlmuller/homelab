@@ -567,6 +567,36 @@ independent publication and signature evidence.
 
 ### Verify a historical ECR cold Core pull
 
+**Production admission rejects direct ECR Pods.** A December 21 server
+dry run with the bootstrap account confirmed that
+[`harbor-only-images-enforced`](../../clusters/homelab/platform/image-policy/enforced-namespaces.yaml)
+denies the Pod even when the Deployment digest check accepts the image.
+Never weaken admission or issue a token to work around this denial.
+
+For current production recovery, stage the exact approved Harbor Core
+reference while Harbor is available. Use a private working directory and
+a temporary Docker config scoped to the existing homelab pull reader.
+Check that the reference matches the signed publication receipt and the
+live Deployment. Include the tag and digest so the Talos cache contains
+both the tag and digest paths. Remove the temporary credentials after use.
+
+```sh
+talosctl images cache-create --platform linux/amd64 --images=- \
+  --image-cache-path=core-cache < core-ref
+```
+
+Verify the wrapper, both manifest paths, architecture, config and every
+layer as described in [bootstrap and recovery](#bootstrap-and-recovery).
+Include that reference in the combined cache when building independent
+media. A single-image wrapper cannot recover a node. A successful
+`Never` test on a running worker proves only warm-cache availability.
+
+The historical direct pull below applies only in an isolated recovery
+environment whose existing admission policy permits it. First require
+a successful server dry run of the exact intended Pod and verify that
+admission preserved its image reference. Stop before requesting a token
+if that check fails.
+
 Only an authorized operator may activate ECR for a retained, verified
 publication digest during [manual recovery](repo-rules.md#harbor-core-bootstrap-and-disaster-recovery).
 Normal operation keeps the dedicated bootstrap account and SSM reader

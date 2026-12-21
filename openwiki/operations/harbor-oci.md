@@ -1194,8 +1194,9 @@ full image download, and signature verification. A cold pull on
 The [External Secrets controller policy](../../clusters/homelab/apps/external-secrets/networkpolicy.yaml)
 keeps SSM access and excludes the ECR API during normal operation.
 [Manual recovery](../guides/harbor-image-mirroring.md#verify-a-historical-ecr-cold-core-pull)
-temporarily permits the controller to request a token for the independent
-bootstrap account. Close that permission immediately after issuance.
+in an isolated environment can temporarily permit the controller to request
+a token for the independent bootstrap account. Production admission denies
+direct ECR Pods. Close that permission immediately after issuance.
 The token uses OnChange refresh and is removed after recovery.
 
 The [ECR reader](../../clusters/homelab/apps/harbor/core-bootstrap-pull.yaml)
@@ -1951,8 +1952,18 @@ the next check. Repeat after digest changes or cache eviction. Verify Core
 readiness and registry authentication after reconciliation. A reset or
 cleared cache still requires independent recovery material.
 See [bootstrap and recovery](../guides/harbor-image-mirroring.md#bootstrap-and-recovery).
+
+A later December 21 cache-only check failed on `acer` with
+`ErrImageNeverPull`. The Talos CRI list also lacked the Core digest.
+An authenticated pull restored it. All four nodes then passed paired
+`Always` and `Never` checks against the digest from Argo, the Deployment
+and the running container. The staged Talos Core cache matched both
+manifest paths and all 15 configuration and layer blobs. Check the
+cache again before any move. These checks do not establish cold boot.
+
 The [historical ECR cold-pull check](../guides/harbor-image-mirroring.md#verify-a-historical-ecr-cold-core-pull)
-uses its exact publication receipt and a Ready worker's kubelet with the
+requires an isolated environment that permits the exact Pod. It uses
+its publication receipt and a Ready worker's kubelet with the
 dedicated ServiceAccount. It verifies the live Application spec and Core image
 while Core or Argo sync is unhealthy. The proof records the exact image digest
 and tested worker. Limit the direct ECR route to the recovery worker
