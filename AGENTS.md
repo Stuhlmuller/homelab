@@ -25,8 +25,9 @@ changes and capture lasting changes in a PR.
   shared Argo CD Application module, and the documented single-apply bootstrap.
 - `clusters/homelab/` owns GitOps configuration and Talos patches. Use
   hyphenated resource names and track `main` for Git-backed sources in this repo.
-- Default new user-facing HTTP apps to private HTTPS over Tailscale via Traefik
-  `websecure` and tailnet split DNS. Keep internal services cluster-only.
+- Traefik is deprecated for new routes. Give each new user-facing HTTP app
+  its own Tailscale machine and use [Kubernetes Gateway API](openwiki/runbooks/tailnet-ingress.md#gateway-api-migration)
+  for private HTTPS with tailnet split DNS. Keep internal services cluster-only.
   Document storage, backup, and restore for stateful workloads.
 - Commit maintained configuration, reproducible generators, and deterministic
   test inputs. Keep generated output and operator receipts outside Git.

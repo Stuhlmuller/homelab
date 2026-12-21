@@ -1,7 +1,7 @@
 ---
 type: runbook
 title: "Tailnet And App Ingress"
-description: "Staged Traefik mesh ingress, private Fleet, reviewed Funnel callbacks, and safe traffic cutover."
+description: "Private ingress with per-app Tailscale machines and Kubernetes Gateway API, existing Traefik routes, and reviewed Funnel callbacks."
 tags: [runbook, networking, ingress]
 sources:
   - id: openwiki-source-0108413231c2f8b3f2972abd
@@ -84,8 +84,20 @@ verified:
 
 ## Gateway API migration
 
-The [Gateway API migration](https://github.com/Stuhlmuller/homelab/issues/2883)
-closed without a Seerr cutover. Keep the private DNS target on Traefik.
+**Traefik is deprecated for new routes.** Give each user-facing HTTP app
+its own Tailscale machine so tailnet grants can target that app directly.
+Expose its HTTPS listener through a Tailscale `LoadBalancer` Service. Use
+Kubernetes Gateway API with the [Envoy Gateway class](../../clusters/homelab/platform/envoy-gateway/gatewayclass.yaml)
+for the `Gateway` listener and an `HTTPRoute` to the app Service.
+
+For existing routes, preserve the HTTPS URL and reviewed Funnel callbacks.
+Verify the machine identity, trusted HTTPS and access controls before moving
+the app's split DNS record. Keep the Traefik route available for rollback.
+
+### Seerr pilot
+
+The [original migration](https://github.com/Stuhlmuller/homelab/issues/2883)
+closed without a Seerr cutover. Keep Seerr's private DNS target on Traefik.
 If the pilot resumes, verify the Envoy proxy can use strict mTLS and
 review both Cilium directions and the Seerr client identity before
 enabling the route. The Gateway API CRD Application is the
