@@ -18,7 +18,7 @@ patches:
               istio.io/dataplane-mode: ambient
           spec:
             serviceAccountName: bulldozer
-  # Remove the legacy generic HBONE and plaintext grants from this overlay.
+  # The staged Cilium policy owns isolation during reactivation.
   - patch: |-
       apiVersion: networking.k8s.io/v1
       kind: NetworkPolicy

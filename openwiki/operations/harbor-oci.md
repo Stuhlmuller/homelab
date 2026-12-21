@@ -1511,6 +1511,15 @@ to four. Leave transaction retries and the rollback journal unchanged.
 The isolated startup test returned 30 healthy responses with a maximum of
 3.2 seconds. Allow five seconds for the readiness check while retaining its
 ten-second cadence and three-failure threshold.
+On December 21 the NORA rollout registered all 19 plugins and served 30
+healthy responses, but alert evaluation and datasource reads still logged
+53 SQLite lock errors within ten minutes. Limit the
+[connection pool](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#max_open_conn)
+to two connections. An isolated Grafana 13.2.0 instance with this limit
+completed migrations, matched all 25 files and passed 30 health requests.
+The startup probe gives plugin loading five minutes after container start.
+The previous rollout failed five liveness probes before opening HTTP.
+
 Compare error counts, dashboard reads and health over another 15 minutes
 after rollout. Retry handling cannot guarantee safe SQLite locking across
 nodes. Preserve the single writer and keep it out of Descheduler.

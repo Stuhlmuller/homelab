@@ -1,0 +1,27 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - access.yaml
+# Only include this component in an app with one backup CronJob.
+patches:
+  - target:
+      group: batch
+      version: v1
+      kind: CronJob
+    patch: |-
+      - op: add
+        path: /spec/jobTemplate/spec/template/metadata/labels/istio.io~1dataplane-mode
+        value: ambient
+replacements:
+  - source:
+      group: batch
+      version: v1
+      kind: CronJob
+      fieldPath: spec.jobTemplate.spec.template.metadata.labels.[app.kubernetes.io/name]
+    targets:
+      - select:
+          group: security.istio.io
+          name: backup-job
+        fieldPaths:
+          - metadata.name
+          - spec.selector.matchLabels.[app.kubernetes.io/name]

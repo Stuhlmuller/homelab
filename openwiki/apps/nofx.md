@@ -42,8 +42,15 @@ records stop, capture, acceptance and resume gates.
 
 ### Staged Cilium and Istio access
 
+The registered [maintenance policies](../../clusters/homelab/apps/nofx/networkpolicy.yaml)
+isolate both components with no inbound or outbound grants. The zero-Pod quota
+stays in force. The hold removes the former unscoped HBONE grants and the
+separate Kuma NetworkPolicies. Istio client identities alone cannot open a
+path through Cilium. Check both replica counts, the quota and the absence
+of additive grants before any recovery test.
+
 The [staged overlay](../../clusters/homelab/apps/nofx-staged-network/kustomization.yaml)
-replaces the legacy Kubernetes NetworkPolicies in its render and keeps strict
+replaces the maintenance NetworkPolicies in its render and keeps strict
 ambient mTLS, the zero replicas and the Pod quota. The registered Argo source
 remains the base. The overlay grants Traefik and the Istio gateway frontend
 access and preserves Uptime Kuma checks on both components. The frontend
