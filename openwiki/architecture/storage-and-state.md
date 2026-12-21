@@ -250,14 +250,26 @@ activation still needs storage qualification, a real capture/restore, monitoring
 operator SSO offsite cadence and post-write rollback. Completed and partial
 captures are retained without automatic pruning. It grants no AWS access.
 
-[Fleet 5](https://github.com/fleetdm/fleet/releases/tag/fleet-v5.0.0) refuses
-to migrate databases older than 4.95. Keep the native registration paused
-while 4.96.1 runs `fleet prepare db` and starts the server. Verify the MySQL
-backup, successful init exit, server version, health and device check-in.
-Review removed configuration, legacy packs and fleetctl compatibility before
-unpausing `fleetdm/fleet:latest`. Its Kustomize override must update both
-containers together. A rollback after migration requires a compatible MySQL
-snapshot and the matching server image.
+[Fleet 5](https://github.com/fleetdm/fleet/releases/tag/fleet-v5.0.0)
+requires a database prepared by Fleet 4.95 or later. The 4.96.1 bridge
+completed before activation. Keep a matching pre-upgrade MySQL backup.
+The [native registration](../../IaC/homelab/us-west-2/apps/fleet/stack.hcl)
+follows Docker Hub `fleetdm/fleet:latest` through Harbor across major versions.
+The bootstrap digest matches 5.0.1. Verify that Kustomize overrides both
+`prepare-database` and the server, the migration exits successfully,
+`/healthz` and `/version` respond, and a device checks in.
+
+The [publisher](https://github.com/fleetdm/fleet/blob/fleet-v5.0.1/.github/workflows/goreleaser-fleet.yaml)
+compares tags lexically. The channel can lag the newest semantic version.
+Compare the Docker Hub digest against the latest stable release when
+investigating drift. Pause the registration if they disagree. Roll back
+a migration only with the matching database backup and server image.
+
+Use fleetctl 5 with Fleet 5. The [upgrade guide](https://github.com/fleetdm/fleet/blob/fleet-v5.0.1/articles/upgrade-to-fleet-5.md)
+covers removed API routes, settings and legacy packs. Existing Apple MDM
+enrollments remain valid. Use guided over-the-air enrollment with one-time
+challenges. Keep static SCEP disabled. The [Free server](https://github.com/fleetdm/fleet/blob/fleet-v5.0.1/server/service/apple_mdm.go)
+does not provide the separate manual enrollment profile API.
 
 Fleet keeps dedicated MySQL and Redis state on retained `nfs-default` claims.
 The [Fleet](../../clusters/homelab/apps/fleet/cilium-networkpolicy.yaml)
