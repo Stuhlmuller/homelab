@@ -4,7 +4,20 @@ locals {
 
 inputs = {
   defaults     = local.shared.argocd_defaults
-  dependencies = ["../../platform-storage/argocd", "../../radarr/argocd", "../../sonarr/argocd"]
+  dependencies = ["../../platform-storage/argocd", "../../radarr/argocd", "../../sonarr/argocd", "../../argocd-image-updater/argocd"]
+  image_update = {
+    paused = false
+    images = [{
+      alias            = "bazarr"
+      image_name       = "harbor.stinkyboi.com/proxy-ghcr/linuxserver/bazarr:latest"
+      source_paths     = ["clusters/homelab/apps/bazarr/values.yaml"]
+      use_proxy_reader = true
+      helm = {
+        name = "controllers.bazarr.defaultContainerOptions.image.repository"
+        tag  = "controllers.bazarr.defaultContainerOptions.image.tag"
+      }
+    }]
+  }
   spec = {
     destination = {
       namespace = "media"
