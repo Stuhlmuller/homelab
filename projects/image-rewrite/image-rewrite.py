@@ -14,8 +14,9 @@ def normalize(image):
     first = name.split("/", 1)[0]
     if "/" not in name or ("." not in first and ":" not in first and first != "localhost"):
         name = "docker.io/" + name
-    if name.startswith("docker.io/") and name.count("/") == 1:
-        name = name.replace("docker.io/", "docker.io/library/", 1)
+    registry, _, repository = name.partition("/")
+    if registry == "docker.io" and "/" not in repository:
+        name = "docker.io/library/" + repository
     if ":" not in name.rsplit("/", 1)[-1] and not separator:
         name += ":latest"
     return name + ("@" + digest if separator else "")
@@ -106,7 +107,8 @@ if __name__ == "__main__":
     with open(CATALOG, encoding="utf-8") as source:
         Handler.mapping = destinations(json.load(source))
     server = ThreadingHTTPServer(("0.0.0.0", 9443), Handler)
-    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
     context.load_cert_chain("/tls/tls.crt", "/tls/tls.key")
     server.socket = context.wrap_socket(server.socket, server_side=True)
     server.serve_forever()

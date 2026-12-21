@@ -4,7 +4,6 @@
 import hashlib
 import importlib.util
 import io
-import os
 import subprocess
 import tempfile
 import unittest
@@ -96,10 +95,9 @@ class BackupTests(unittest.TestCase):
 
     def test_unsafe_destination_fails_before_client_runs(self):
         with patch.object(backup.subprocess, "run") as client:
-            os.chmod(self.destination, 0o755)
-            with self.assertRaisesRegex(ValueError, "0700"):
-                backup.backup(self.destination, self.config, self.executable)
-            os.chmod(self.destination, 0o700)
+            with patch.object(backup.stat, "S_IMODE", return_value=0o755):
+                with self.assertRaisesRegex(ValueError, "0700"):
+                    backup.backup(self.destination, self.config, self.executable)
             (self.root / ".git").write_text("gitdir: elsewhere\n")
             with self.assertRaisesRegex(ValueError, "Git"):
                 backup.backup(self.destination, self.config, self.executable)

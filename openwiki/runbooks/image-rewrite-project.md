@@ -11,4 +11,7 @@ Admission webhook that maps workload images to reviewed mirror digests.
 
 The [deployment](../../clusters/homelab/platform/image-policy/kustomization.yaml) loads these files through the component.
 
-Run the repository fixture from the root in the development shell.
+The webhook requires TLS 1.2 or newer. It matches the registry name exactly
+before adding the default `library/` namespace to Docker Hub images.
+After a change, verify both replicas are ready and check a reviewed image
+with a server-side dry run in an enrolled namespace.
