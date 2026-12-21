@@ -19,8 +19,9 @@ inputs = {
   node_taints      = {}
   node_annotations = {}
   node_labels = {
-    for node in ["acer", "zimaboard-0", "zimaboard-1"] : node => {
-      "homelab.stuhlmuller.dev/batch-memory" = "6gi-plus"
-    }
+    for node in ["acer", "zimaboard-0", "zimaboard-1", "zimaboard-2"] : node => merge(
+      node != "zimaboard-2" ? { "homelab.stuhlmuller.dev/batch-memory" = "6gi-plus" } : {},
+      node != "acer" ? { "homelab.stuhlmuller.dev/host-policy" = node } : {},
+    )
   }
 }

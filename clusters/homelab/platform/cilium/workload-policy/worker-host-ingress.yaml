@@ -1,0 +1,60 @@
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: worker-host-ingress
+spec:
+  nodeSelector:
+    matchExpressions:
+      - key: homelab.stuhlmuller.dev/host-policy
+        operator: In
+        values: [zimaboard-0, zimaboard-1, zimaboard-2]
+      - key: node-role.kubernetes.io/control-plane
+        operator: DoesNotExist
+  enableDefaultDeny:
+    ingress: true
+    egress: false
+  ingress:
+    # These two DNS forwarders use the Talos resolver through dnsPolicy Default.
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            io.cilium.k8s.policy.serviceaccount: coredns
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: tailnet-dns
+            io.cilium.k8s.policy.serviceaccount: tailnet-dns-k8s-gateway
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+    - fromCIDR: [10.1.0.0/24]
+      toPorts:
+        - ports:
+            - {port: "50000", protocol: TCP}
+    - fromCIDR: [10.1.0.1/32]
+      toPorts:
+        - ports:
+            - {port: "68", protocol: UDP}
+    - fromEntities: [remote-node]
+      toPorts:
+        - ports:
+            - {port: "4240", protocol: TCP}
+            - {port: "8473", protocol: UDP}
+    - fromEntities: [remote-node, health]
+      icmps:
+        - fields:
+            - {family: IPv4, type: 8}
+    - fromEntities: [kube-apiserver]
+      toPorts:
+        - ports:
+            - {port: "10250", protocol: TCP}
+            - {port: "50000", protocol: TCP}
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            io.cilium.k8s.policy.serviceaccount: metrics-server
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            io.cilium.k8s.policy.serviceaccount: prometheus-kube-prometheus-prometheus
+      toPorts:
+        - ports:
+            - {port: "10250", protocol: TCP}
