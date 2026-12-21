@@ -80,7 +80,9 @@ reports and SBOMs for the private `homelab` project.
 The public Python Alpine import uses Harbor’s native Registry V2 adapter
 with the exact `library/python` repository on `registry-1.docker.io`. The
 Docker Hub adapter enumerates the whole library namespace and anonymous
-pagination fails on page two. Keep the Docker Hub proxy project unchanged.
+pagination fails on page two. Core discovers the tag. Jobservice needs
+separate HTTPS access to the registry, token service and blob CDN to copy it.
+Keep the Docker Hub proxy project unchanged.
 
 Robot credential refresh uses one PATCH request with a 30-second transport
 timeout. Replication policy requests also allow 30 seconds because scheduled
