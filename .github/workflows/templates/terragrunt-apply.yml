@@ -56,11 +56,8 @@ jobs:
         with:
           version: 'v2026.12.10'
           sha256: '9de5b9bcd0b7e06762581ec0294a6b3bca49da30833a63256287a6ef87572470'
-          tool_versions: |
-            conftest 0.63.0
-            kubectl 1.34.13
-            opentofu 1.11.8
-            terragrunt 1.2.2
+          working_directory: .github/actions/setup-ci
+          install_args: '--locked conftest kubectl opentofu terragrunt'
           cache: 'false'
           github_token: ''
 

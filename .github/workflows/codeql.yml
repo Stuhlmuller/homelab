@@ -23,16 +23,16 @@ jobs:
       security-events: write
     steps:
       - name: Checkout repository
-        uses: chainguard-actions/actions-checkout@37298d8de412b35988dd165ffae45f45b329d365 # v7.0.1
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
       - name: Initialize CodeQL
-        uses: chainguard-actions/github-codeql-action/init@05a2b18f97905888db8f883471cc925f1a97a01c # v4.38.2
+        uses: github/codeql-action/init@2892aa5e19bbd11bc0cff5427e3b750a04d9e3c2 # v4.38.2
         with:
           languages: actions
           build-mode: none
       - name: Perform CodeQL analysis
-        uses: chainguard-actions/github-codeql-action/analyze@05a2b18f97905888db8f883471cc925f1a97a01c # v4.38.2
+        uses: github/codeql-action/analyze@2892aa5e19bbd11bc0cff5427e3b750a04d9e3c2 # v4.38.2
 
   analyze-python:
     name: CodeQL Python
@@ -42,14 +42,14 @@ jobs:
       security-events: write
     steps:
       - name: Checkout repository
-        uses: chainguard-actions/actions-checkout@37298d8de412b35988dd165ffae45f45b329d365 # v7.0.1
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
       - name: Initialize CodeQL
-        uses: chainguard-actions/github-codeql-action/init@05a2b18f97905888db8f883471cc925f1a97a01c # v4.38.2
+        uses: github/codeql-action/init@2892aa5e19bbd11bc0cff5427e3b750a04d9e3c2 # v4.38.2
         with:
           languages: python
           build-mode: none
           queries: security-and-quality
       - name: Perform CodeQL analysis
-        uses: chainguard-actions/github-codeql-action/analyze@05a2b18f97905888db8f883471cc925f1a97a01c # v4.38.2
+        uses: github/codeql-action/analyze@2892aa5e19bbd11bc0cff5427e3b750a04d9e3c2 # v4.38.2
