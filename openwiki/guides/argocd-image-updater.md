@@ -56,6 +56,11 @@ sync before switching sources. Verify each resolved digest before resuming.
   node before cutover because Harbor depends on this ingress. Check both
   replicas and the Harbor route after rollout.
 
+The storage canary reader and writer follow the same
+[Python Alpine](https://github.com/docker-library/official-images/blob/master/library/python)
+release digest across majors. Check both hourly Jobs in `storage` after a
+change. The provisioner Applications keep their own image versions.
+
 For rollback, pause the registration and hold sync. Restore the previous
 digest and any matching pre-migration data before resuming.
 
