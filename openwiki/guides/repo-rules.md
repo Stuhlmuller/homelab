@@ -469,6 +469,10 @@ hold. Stop and restore the fence if writers or storage differ.
 
 ### Harbor Core bootstrap and disaster recovery
 
+Stage and verify the [Talos cache archive](harbor-image-mirroring.md#independent-talos-boot-qualification)
+on its dedicated retained QNAP claim from the LAN operator session.
+Keep the writer and verification Pod out of GitOps and CI.
+
 Only an authorized Harbor recovery operator may use this path for first
 bootstrap or a registry outage. Prefer a verified local copy of the signed
 Harbor digest or independent Talos cache media. Production Pod admission

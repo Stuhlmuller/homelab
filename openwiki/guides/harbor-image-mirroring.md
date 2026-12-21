@@ -785,6 +785,25 @@ The Talos image cache controller discovers local
 `TALOS_` ISO/vfat media or an `IMAGECACHE` partition. The QNAP share is the
 archive location.
 
+The [retained claim](../../clusters/homelab/apps/harbor/pvc.yaml)
+`harbor/talos-recovery-cache` uses QNAP NFSv4.1. Record its bound PV's
+NFS path privately so a LAN operator can retrieve the archive when the
+cluster is down. Keep the archive digest independently of the NAS. Store
+only image cache files, requested names, digest map and checksums here.
+Keep machine configurations, credentials and backup data separate.
+
+Use a short-lived, tokenless Pod labeled
+`app.kubernetes.io/name=talos-recovery-cache` with no Service. The
+[network policy](../../clusters/homelab/apps/harbor/networkpolicy.yaml)
+isolates this transfer in both directions. Mount only this claim and
+transfer through the API. Use a new private directory and stage a partial
+file. Verify its SHA-256 against the operator copy before renaming it.
+Remove the writer, mount read-only on another node and compare the full
+archive hash again. Leave previous verified copies intact if a check fails.
+To recover, compare the LAN copy with the independent digest before
+extracting in an empty directory. Run `shasum -a 256 -c SHA256SUMS` there
+and repeat the checks below before booting.
+
 Repeat the read-only sizing check from an authenticated operator host.
 Set `node` to the direct LAN address of one node at a time.
 
