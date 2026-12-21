@@ -8,7 +8,7 @@ metadata:
     argocd.argoproj.io/sync-wave: "-2"
 spec:
   accessModes: [ReadWriteOnce]
-  storageClassName: nfs-default
+  storageClassName: qnap-nfs41-retain
   resources:
     requests:
       storage: 5Gi
