@@ -55,7 +55,7 @@ controllers:
       app:
         image:
           repository: harbor.stinkyboi.com/proxy-ghcr/seerr-team/seerr
-          tag: latest
+          tag: latest@sha256:aadee014b40e28cf9aa4928bc9d1183a6eb08f8c44d543cddc9efdcb16549be2
           pullPolicy: Always
         workingDir: /app
         command: [/bin/sh, -ec, "umask 077; exec node dist/index.js"]

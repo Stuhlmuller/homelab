@@ -196,7 +196,8 @@ before clearing holds. Resume the updater only after the channel is healthy.
 
 The Sonarr, Prowlarr, Seerr and Maintainerr stacks give Image Updater only
 `controllers.<app>.containers.app.image` in app-template. Follow the GHCR
-proxy's `latest` digest across major versions. Check the publisher before
+proxy’s `latest` digest across major versions. Keep the previous digest as
+a bootstrap pin until the first runtime override. Check the publisher before
 changing a channel. [Sonarr](https://docs.linuxserver.io/images/docker-sonarr/)
 and [Prowlarr](https://docs.linuxserver.io/images/docker-prowlarr/) distinguish
 stable from development tags. [Seerr](https://docs.seerr.dev/getting-started/docker/)
