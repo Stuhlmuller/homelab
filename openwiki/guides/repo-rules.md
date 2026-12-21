@@ -470,11 +470,12 @@ hold. Stop and restore the fence if writers or storage differ.
 ### Harbor Core bootstrap and disaster recovery
 
 Only an authorized Harbor recovery operator may use this path for first
-bootstrap or a registry outage. Prefer the
-[retained ECR digest and historical cold-pull verification](harbor-image-mirroring.md#verify-a-historical-ecr-cold-core-pull).
-The ECR publication identity was bound to the protected GitHub workflow.
-Reserve ECR recovery for its retained images and receipts. Follow the linked
-operator procedure to issue a temporary token and close the ECR API rule.
+bootstrap or a registry outage. Prefer a verified local copy of the signed
+Harbor digest or independent Talos cache media. Production Pod admission
+requires Harbor references even for the bootstrap account. Follow the
+[Core cache and historical ECR procedure](harbor-image-mirroring.md#verify-a-historical-ecr-cold-core-pull).
+Reserve direct ECR pulls for authorized isolated recovery using retained
+images and receipts where existing admission permits that exact Pod.
 
 If no retained ECR image is usable, prepare a fresh Core image on a dedicated,
 trusted amd64 Linux workstation. Use an isolated Docker daemon so no other
@@ -529,8 +530,8 @@ The Harbor operator performs this locally on first enrollment or after loss
 of the Application overrides. Before creating the Application, reconcile
 `platform-image-policy` and verify that `harbor-core-immutable-image`
 rejects the bare Core tag on a server dry run. This rule covers the Core
-Deployment in the Harbor namespace. During manual recovery use the
-`harbor-core-bootstrap` identity and a digest-qualified recovery image.
+Deployment in the Harbor namespace. The bootstrap identity exception at
+the Deployment level does not exempt Pods from Harbor-only admission.
 Keep receipts, rollback manifests and image digests private. The bare `stable` selector in Git cannot authorize a rollout.
 
 1. Verify the Kubernetes context, reviewed revision, latest successful
