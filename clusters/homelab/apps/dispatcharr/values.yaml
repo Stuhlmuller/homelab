@@ -67,13 +67,16 @@ configMaps:
 controllers:
   dispatcharr:
     replicas: 0
+    defaultContainerOptions:
+      image:
+        repository: harbor.stinkyboi.com/proxy-dockerhub/dispatcharr/dispatcharr
+        tag: latest@sha256:edc4167e5fc344145ca8d5ce6db3d61a399bd8bc637fda0e1e12c60f8dbd9a66
     serviceAccount:
       identifier: dispatcharr
     strategy: Recreate
     pod:
       imagePullSecrets:
         - name: harbor-proxy-dockerhub-pull
-        - name: harbor-proxy-ghcr-pull
       labels:
         istio.io/dataplane-mode: ambient
       automountServiceAccountToken: false
@@ -83,9 +86,6 @@ controllers:
         homelab.rst.io/access-mode: "octelium"
     containers:
       app:
-        image:
-          repository: harbor.stinkyboi.com/proxy-ghcr/dispatcharr/dispatcharr
-          tag: latest@sha256:f81924fa3dbfeb463b3908be7e086bf58aacbd2ba56062bfb555ee3a471acf8f
         command:
           - /bin/bash
           - -c
@@ -133,9 +133,6 @@ controllers:
           limits:
             memory: 4Gi
       celery:
-        image:
-          repository: harbor.stinkyboi.com/proxy-ghcr/dispatcharr/dispatcharr
-          tag: latest@sha256:f81924fa3dbfeb463b3908be7e086bf58aacbd2ba56062bfb555ee3a471acf8f
         command:
           - /app/docker/entrypoint.celery.sh
         envFrom:

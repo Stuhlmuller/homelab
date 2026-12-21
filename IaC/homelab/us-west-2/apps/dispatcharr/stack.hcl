@@ -4,7 +4,20 @@ locals {
 
 inputs = {
   defaults     = local.shared.argocd_defaults
-  dependencies = ["../../external-secrets/argocd", "../../cert-manager/argocd", "../../istio/argocd", "../../platform-storage/argocd"]
+  dependencies = ["../../external-secrets/argocd", "../../cert-manager/argocd", "../../istio/argocd", "../../platform-storage/argocd", "../../argocd-image-updater/argocd"]
+  image_update = {
+    paused = false
+    images = [{
+      alias            = "dispatcharr"
+      image_name       = "harbor.stinkyboi.com/proxy-dockerhub/dispatcharr/dispatcharr:latest"
+      source_paths     = ["clusters/homelab/apps/dispatcharr/values.yaml"]
+      use_proxy_reader = true
+      helm = {
+        name = "controllers.dispatcharr.defaultContainerOptions.image.repository"
+        tag  = "controllers.dispatcharr.defaultContainerOptions.image.tag"
+      }
+    }]
+  }
   spec = {
     project = "homelab-workloads"
     destination = {
