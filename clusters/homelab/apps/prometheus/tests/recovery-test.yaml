@@ -1,0 +1,47 @@
+rule_files: [recovery.yaml]
+evaluation_interval: 5m
+tests:
+  - interval: 5m
+    input_series:
+      - series: 'kube_cronjob_created{job="kube-state-metrics",namespace="monitoring",cronjob="grafana-backup"}'
+        values: '1x365'
+      - series: 'kube_cronjob_spec_suspend{job="kube-state-metrics",namespace="monitoring",cronjob="grafana-backup"}'
+        values: '0x365'
+      - series: 'kube_cronjob_status_last_successful_time{job="kube-state-metrics",namespace="monitoring",cronjob="grafana-backup"}'
+        values: '_x362 108590x3'
+      - series: 'kube_cronjob_spec_suspend{job="kube-state-metrics",namespace="media",cronjob="seerr-backup"}'
+        values: '0x365'
+      - series: 'kube_cronjob_status_last_successful_time{job="kube-state-metrics",namespace="media",cronjob="seerr-backup"}'
+        values: '1x365'
+      - series: 'kube_cronjob_spec_suspend{job="kube-state-metrics",namespace="media",cronjob="sonarr-config-backup"}'
+        values: '0x365'
+      - series: 'kube_cronjob_created{job="kube-state-metrics",namespace="media",cronjob="sonarr-config-backup"}'
+        values: '1x365'
+      - series: 'kube_cronjob_spec_suspend{job="kube-state-metrics",namespace="ai",cronjob="openclaw-runtime-backup"}'
+        values: '1x365'
+      - series: 'kube_cronjob_created{job="kube-state-metrics",namespace="ai",cronjob="openclaw-runtime-backup"}'
+        values: '1x365'
+      - series: 'kube_cronjob_spec_suspend{job="kube-state-metrics",namespace="media",cronjob="media-postgres-restore-verification"}'
+        values: '0x365'
+      - series: 'kube_cronjob_status_last_successful_time{job="kube-state-metrics",namespace="media",cronjob="media-postgres-restore-verification"}'
+        values: '1x361 108590x3'
+    alert_rule_test:
+      - eval_time: 30h
+        alertname: DailyRecoveryJobOverdue
+        exp_alerts: []
+      - eval_time: 30h10m
+        alertname: DailyRecoveryJobOverdue
+        exp_alerts: []
+    promql_expr_test:
+      - expr: 'ALERTS{alertstate="firing",alertname="DailyRecoveryJobOverdue"}'
+        eval_time: 30h5m
+        exp_samples:
+          - labels: 'ALERTS{alertname="DailyRecoveryJobOverdue",alertstate="firing",namespace="monitoring",cronjob="grafana-backup",severity="warning"}'
+            value: 1
+          - labels: 'ALERTS{alertname="DailyRecoveryJobOverdue",alertstate="firing",namespace="media",cronjob="media-postgres-restore-verification",severity="warning"}'
+            value: 1
+      - expr: 'ALERTS{alertstate="firing",alertname="SeerrBackupOverdue"}'
+        eval_time: 27h5m
+        exp_samples:
+          - labels: 'ALERTS{alertname="SeerrBackupOverdue",alertstate="firing",namespace="media",cronjob="seerr-backup",severity="warning"}'
+            value: 1

@@ -1,9 +1,12 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: nora
+components:
+  - ../../components/mesh-default-deny
 resources:
   - identity.yaml
   - proxy-pull.yaml
   - policy.yaml
   - openclaw-reader.yaml
   - grafana-reader.yaml
+  - devlake-reader.yaml

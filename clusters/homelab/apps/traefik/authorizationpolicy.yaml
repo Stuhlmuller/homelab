@@ -1,4 +1,38 @@
 apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: traefik-listeners
+  namespace: traefik
+  annotations:
+    argocd.argoproj.io/sync-wave: "-6"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: traefik
+      app.kubernetes.io/instance: traefik
+      app.kubernetes.io/controller: traefik
+  mtls:
+    mode: STRICT
+  # Only these existing entry points have clients outside the mesh.
+  portLevelMtls:
+    "8000": {mode: PERMISSIVE} # tailnet HTTP
+    "8080": {mode: PERMISSIVE} # Funnel
+    "8443": {mode: PERMISSIVE} # private HTTPS
+    "9000": {mode: PERMISSIVE} # kubelet probes
+    "9443": {mode: PERMISSIVE} # node registry TLS
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: default
+  namespace: traefik
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy
 metadata:
   name: traefik-allow-ingress-proxies

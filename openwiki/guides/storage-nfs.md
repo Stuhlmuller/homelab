@@ -17,9 +17,7 @@ retained `qnap-nfs41-qualification` class with `nfsvers=4.1,hard`.
 on a static node-local volume on `acer`. The retained NFS claim stores verified
 nightly logical backups at 03:00 `America/Los_Angeles` with 14-day retention.
 The nominal RPO is 24 hours, but the actual RPO is the age of the newest
-verified set and can exceed that. The Grafana backup-age alert covers
-Deluge, Radarr and Sonarr configuration backups and media PostgreSQL dumps
-after 30 hours without a successful run.
+verified set and can exceed that.
 
 The Octelium PostgreSQL backup schedule ended with the workload's retirement.
 Any retained QNAP archives still depend on the NAS. For approved recovery
@@ -436,12 +434,38 @@ A backup on the same NAS does not protect against loss of the NAS.
 | [Mastodon PostgreSQL](../../clusters/homelab/apps/mastodon/storage.yaml) data | `zimaboard-1` | Verify the backup on an isolated retained database target, then prove durable writes, WAL recovery and fencing. Redis targets cannot serve this purpose. |
 | [Mastodon Redis](#redis-verification-and-local-storage-exception) queue data | `zimaboard-1` | The writer has no remote lease. Replay the complete archive and verify that a disconnected writer cannot resume after handoff. Keep clients paused. |
 | [Prometheus](#prometheus-local-storage-exception) TSDB | `acer` | Keep the supported local TSDB. Reassess only with a supported storage layout and a verified recovery procedure. |
+| [Grafana](../workloads/inventory.md#grafana-sqlite-storage) SQLite | `acer` | NFS locking stalled queries and readiness. Restore the verified QNAP archive and prove concurrent dashboard reads and writes with a supported database before moving the writer. |
+| [DevLake](../workloads/inventory.md#devlake-delivery-metrics) MySQL | `acer` | Schema creation stalled on NFS. The original NFS claim has no production history. Before an upgrade, verify an isolated restore of both schemas with the matching encrypted Secret. There is no scheduled dump. |
 
 Inventory both Pod volumes and unsuspended CronJob templates before
 classifying claims as unused. Bazarr, Cleanuparr and Maintainerr backups
 read their local config claims even while the applications are paused.
 Retained rollback volumes and staged targets are separate from running
 writers. Never release a claim based only on absence of a running Pod.
+
+The 2026-12-21 inventory found 27 local or hostPath PVs with `Retain`.
+Ten served the writers above. Three more on `zimaboard-0` served only
+the scheduled config backups above. Before moving those readers, restore
+each archive separately and compare it to the stopped application state.
+The remaining 14 had no running Pod or active schedule mounting them.
+
+- Deluge and the three legacy OpenClaw volumes hold paused state.
+  Keep the original writer stopped through recovery checks.
+- Two Cordium workspaces on `zimaboard-1` and two AgentBox pilot volumes
+  on `acer` have [individual retention holds](repo-rules.md#protect-existing-local-workspace-volumes).
+  Require private ownership and file mode checks before changing storage.
+- Harbor PostgreSQL, Renovate, Radarr and Sonarr now use QNAP. Keep their
+  local rollback copies separate from current data. The older Prometheus
+  `tsdb-local` claim is also unused.
+- The [signer PV](../../clusters/homelab/platform/storage/codex-cloud-signer.yaml)
+  on `acer` reserves a path for `automation/codex-cloud-signer-state`.
+  It was Available with no PVC. Check the claim and signing recovery
+  requirements before reuse. The reservation does not prove files exist.
+
+Direct host mounts on running Pods outside this PV count were confined
+to `kube-system` and `istio-system`. Keep node networking, kernel interfaces,
+kubelet state, control-plane configuration, credentials and audit logs
+on their owning node. Recheck direct mounts separately from PVCs.
 
 ### Cache and media claims
 
@@ -990,6 +1014,34 @@ spec:
 For volumes pinned to a Talos node, review the free bytes, inodes and
 runway in [EPHEMERAL filesystem monitoring](talos-ephemeral-monitoring.md)
 before moving or expanding data.
+
+## Daily recovery checks
+
+The [Prometheus rules](../../clusters/homelab/apps/prometheus/job-prometheusrules.yaml)
+track active daily CronJobs ending in `-backup` or `-restore-verification`.
+`DailyRecoveryJobOverdue` warns after 30 hours since the last successful run,
+or since creation if none succeeded. Seerr keeps its 27-hour warning.
+Grafana owns the 30-hour checks for Deluge, Radarr and Sonarr configuration
+backups and media PostgreSQL dumps. Review these thresholds before adding
+a less frequent schedule. Prometheus skips suspended schedules and cannot
+detect a deleted CronJob from these metrics alone.
+
+Before upgrading, compare the expected schedule with the live CronJob,
+its last successful time and the newest verified archive. Check Pending
+Jobs for placement failures and confirm the intended volume is mounted.
+Verify a restore in isolation before relying on that archive. A manual
+Job can validate a backup without advancing the CronJob success timestamp.
+
+Test missed runs and recovery locally without changing an alert route.
+Run from the repository root with Go yq and promtool.
+
+```sh
+rules=clusters/homelab/apps/prometheus
+work=$(mktemp -d)
+yq '.spec' "$rules/job-prometheusrules.yaml" > "$work/recovery.yaml"
+cp "$rules/tests/recovery-test.yaml" "$work/"
+promtool test rules "$work/recovery-test.yaml"
+```
 
 ## Backup Coverage
 

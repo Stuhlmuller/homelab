@@ -1,13 +1,18 @@
 apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: mesh-default-deny
+  namespace: public-tunnel
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec: {}
+---
+apiVersion: security.istio.io/v1
 kind: PeerAuthentication
 metadata:
   name: cloudflared-strict-mtls
   namespace: public-tunnel
 spec:
-  selector:
-    matchLabels:
-      app.kubernetes.io/name: cloudflared
-      app.kubernetes.io/part-of: public-tunnel
   mtls:
     mode: STRICT
 ---

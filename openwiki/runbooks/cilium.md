@@ -1451,6 +1451,61 @@ policies before activation.
    resource and identity guards. Keep application rules in place. Verify
    connectivity and both enforcement directions at all four agents.
 
+### Mesh defaults alongside Cilium
+
+The namespace owners for ai, automation, home-assistant, nofx, nora,
+openwiki and public-tunnel apply strict peer authentication without a
+workload selector. The existing policy names stay in place. The ai
+namespace already has an empty ALLOW policy. The tunnel keeps its empty
+ALLOW in [the policy file](../../clusters/homelab/apps/public-tunnel/authorizationpolicy.yaml)
+read by both Helm and Kustomize. Check both renders with the live
+`image.ref` override before sync. The other five use the
+[shared mesh default](../../clusters/homelab/components/mesh-default-deny/authorizationpolicy.yaml).
+Set the destination namespace in the parent Kustomization. Verify the
+render contains one namespace-wide STRICT policy and an empty ALLOW.
+Keep per-service grants explicit. A catch-all DENY would override them.
+
+These defaults cover enrolled workloads. AdGuard opts out for DNS
+forwarding and retains its Cilium policy. Check both DNS pairs over TCP
+and UDP, private service health, OpenWiki through the tunnel, the Bazel
+cache and a NORA download after a change. Confirm unchanged pod identities
+and preserve the NOFX, OpenClaw and Bulldozer pauses. Before resuming a
+paused client, verify its own grants. For rollback restore only the affected
+namespace's previous selectors and policy set through its owning Application.
+
+The Deluge Application owns the media namespace defaults. Kagent pairs
+its empty `kagent-private` allowlist with namespace STRICT. While these
+Applications are held, sync only `PeerAuthentication/default` in each
+namespace and `AuthorizationPolicy/mesh-default-deny` in media, without
+pruning. Preserve the existing drift and replica counts. Do not enable
+ambient on the entire media namespace. Seerr retains its workload-specific
+port 5055 exception. Check Seerr, Prowlarr, Radarr, Sonarr, both PostgreSQL
+instances and suspended Deluge Jobs before and after reconciliation.
+
+### Controller and ingress exceptions
+
+Cert-manager, External Secrets, Tailscale, monitoring and Traefik use
+namespace-wide STRICT and empty ALLOW defaults for enrolled workloads.
+The [namespace-derived component](../../clusters/homelab/components/mesh-default-deny-from-namespace/kustomization.yaml)
+scopes only the authorization policy when a source also owns cluster
+resources or readers elsewhere. Compare both renders and reject changes
+to issuers, readers, workloads or credentials.
+
+Cert-manager and External Secrets admission webhooks use API-server TLS
+outside ambient. Tailscale forwarding pods remain outside ambient. The
+enrolled Prometheus operator accepts API-server TLS on workload port
+10250 behind Service port 443. Traefik accepts non-mesh clients on 8000
+and 8443 for private ingress, 8080 for Funnel, 9443 for node registry
+TLS and 9000 for kubelet probes. These port exceptions retain Cilium
+and Istio authorization checks. Apply the workload exceptions before
+namespace STRICT and reverse that order on rollback.
+
+After sync verify both Traefik pods, private routes, the registry TLS
+challenge, DNS and the [controller checks](#verify-applications-with-scheduled-and-admission-traffic).
+Dry-run a Certificate, ExternalSecret and PrometheusRule update. Confirm
+both Prometheus admission counters advance without a new fail-open event.
+Its webhook uses Ignore, so a successful API response alone is insufficient.
+
 ### Protect idle namespaces before use
 
 The workload boundary also covers the default namespace, kube-public,

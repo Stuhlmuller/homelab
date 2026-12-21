@@ -1,0 +1,52 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  generateName: devlake-archive-
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: devlake-archive
+spec:
+  automountServiceAccountToken: false
+  enableServiceLinks: false
+  restartPolicy: Never
+  activeDeadlineSeconds: 900
+  terminationGracePeriodSeconds: 5
+  imagePullSecrets:
+    - name: harbor-proxy-dockerhub-pull
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65534
+    runAsGroup: 65534
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: archive
+      image: harbor.stinkyboi.com/proxy-dockerhub/library/python:3.13-bookworm@sha256:13fd93ea124518ab0c504b2eabd13e11d22706a958c82c0091b0399f22c2f82f
+      command: [sleep, "900"]
+      readinessProbe:
+        exec:
+          command: [test, -r, /archive]
+        timeoutSeconds: 3
+      livenessProbe:
+        exec:
+          command: [grep, -q, " /archive nfs4 ", /proc/mounts]
+        periodSeconds: 30
+        timeoutSeconds: 3
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        seccompProfile:
+          type: Localhost
+          localhostProfile: profiles/media-postgres-unix-only.json
+        capabilities:
+          drop: [ALL]
+      resources:
+        requests: {cpu: 10m, memory: 16Mi}
+        limits: {cpu: 200m, memory: 64Mi}
+      volumeMounts:
+        - name: archive
+          mountPath: /archive
+  volumes:
+    - name: archive
+      persistentVolumeClaim:
+        claimName: devlake-backups

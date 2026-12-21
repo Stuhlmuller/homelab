@@ -1,0 +1,8 @@
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: mesh-default-deny
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+# An empty ALLOW grants nothing. Workload-specific ALLOW rules remain additive.
+spec: {}

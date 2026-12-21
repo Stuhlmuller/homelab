@@ -23,6 +23,7 @@ spec:
         metadata:
           labels:
             app.kubernetes.io/name: harbor-postgres-backup
+            istio.io/dataplane-mode: ambient
             app.kubernetes.io/part-of: harbor
         spec:
           serviceAccountName: harbor-postgres-backup

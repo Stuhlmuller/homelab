@@ -9,6 +9,7 @@ podLabels:
   istio.io/dataplane-mode: ambient
 imagePullSecrets:
   - name: harbor-proxy-quay-pull
+  - name: harbor-proxy-dockerhub-pull
 image:
   repository: harbor.stinkyboi.com/proxy-quay/argoprojlabs/argocd-image-updater
   pullPolicy: Always
@@ -16,6 +17,7 @@ image:
 extraArgs:
   # Harbor imports exact stable tags every ten minutes.
   - --interval=10m
+  - --registries-conf-path=/promotion/registries.conf
 config:
   log.level: info
 resources:
@@ -24,3 +26,41 @@ resources:
     memory: 64Mi
   limits:
     memory: 256Mi
+
+# Required mount prevents falling back to direct Harbor discovery on startup.
+volumes:
+  - name: promotion
+    configMap:
+      name: image-promotion
+      items:
+        - {key: registries.conf, path: registries.conf}
+        - {key: promotion.py, path: promotion.py}
+  - name: history
+    persistentVolumeClaim:
+      claimName: image-promotion-history
+volumeMounts:
+  - {name: promotion, mountPath: /promotion, readOnly: true}
+initContainers:
+  - name: promotion
+    restartPolicy: Always
+    image: harbor.stinkyboi.com/proxy-dockerhub/library/python:3.14.7-alpine3.23@sha256:218761489de417a6eb0808e264cbdd7043ec6659fe5a61898815e9848536541d
+    command: [python, -IBu, /promotion/promotion.py]
+    securityContext:
+      runAsUser: 65534
+      runAsGroup: 65534
+      runAsNonRoot: true
+      readOnlyRootFilesystem: true
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop: [ALL]
+      seccompProfile:
+        type: RuntimeDefault
+    resources:
+      requests:
+        cpu: 10m
+        memory: 32Mi
+      limits:
+        memory: 128Mi
+    volumeMounts:
+      - {name: promotion, mountPath: /promotion, readOnly: true}
+      - {name: history, mountPath: /history}

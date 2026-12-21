@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
   - access.yaml
   - database.yaml
+  - backups.yaml
   - local-storage.yaml
   - deployment.yaml
 configMapGenerator:

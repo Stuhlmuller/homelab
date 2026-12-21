@@ -394,6 +394,77 @@ Talos, DNS and identity access with the cluster/NAS unavailable. The publisher
 checks its committed S3 destination and uses KMS encryption for production
 archives; private credential material stays out of public logs.
 
+## DevLake encrypted checkpoint
+
+Use the [DevLake recovery contract](../workloads/inventory.md#devlake-delivery-metrics)
+and the existing operator encryption and signing key. Confirm access to
+the private key independently of the cluster and NAS. Keep the full
+fingerprint and recovery receipt private. No key belongs in the archive Pod.
+The [retained backup claim](../../clusters/homelab/apps/devlake/backups.yaml)
+is separate from the live local database and the abandoned NFS database
+target. Check it is Bound to a Retain volume with hard NFSv4.1 mounts.
+
+1. Use a private operator directory outside Git and enable pipeline failure
+   handling. Require a single Ready DevLake Pod, stable UID, image digest,
+   restart count and Secret resource version throughout capture. Avoid DDL
+   and upgrades. Record sync and cohort counts and latest dates before and
+   after the dump. Use an agreed write fence for final handoff.
+2. From the MySQL container use the local socket and mounted root file.
+   Export the lock stub definition with `mysqldump --no-data --skip-lock-tables
+   --no-tablespaces --set-gtid-purged=OFF lake _devlake_locking_stub`.
+   For the second stream use `mysqldump --single-transaction --quick
+   --skip-lock-tables --no-tablespaces --set-gtid-purged=OFF --routines
+   --events --triggers --ignore-table=lake._devlake_locking_stub
+   --databases lake reporting`. Require both dump completion trailers.
+3. Pipe each stream directly to `gpg --batch --local-user "$fingerprint"
+   --recipient "$fingerprint" --sign --encrypt`. Do the same for the
+   `monitoring/devlake` Secret's data map. Never print the data or store
+   plaintext. Verify all three signatures against the approved fingerprint
+   and compare the recovered map privately to the unchanged source.
+   Bundle only `stub.sql.gpg`, `main.sql.gpg` and `credentials.json.gpg`
+   in that order in a tar file. Sign and encrypt
+   that file as a unit so members from different snapshots cannot be mixed.
+4. Create the [operator Pod](../../clusters/homelab/apps/devlake/operator/archive.yaml)
+   with `kubectl create -f` on a worker with the verified Unix-only profile.
+   It is outside the application render. Check its UID, actual NFS mount
+   and network isolation. Allow for a cold image pull. Set `pod` to the
+   generated name. In the private directory use the following commands
+   with fail-fast and pipeline error handling. Only ciphertext crosses
+   into the Pod. A redirected exec transfer stopped at 64 KiB during
+   rehearsal. Require an exact hash before creating the final name.
+
+   ```sh
+   digest=$(shasum -a 256 snapshot.tar.gpg | cut -d' ' -f1)
+   stage=$(kubectl -n monitoring exec "$pod" -- mktemp -d /archive/.stage-XXXXXXXX)
+   temp="$stage/snapshot.tar.gpg"
+   final="/archive/$digest.tar.gpg"
+   kubectl -n monitoring cp --no-preserve snapshot.tar.gpg "$pod:$temp"
+   kubectl -n monitoring exec "$pod" -- sync "$temp"
+   test "$(kubectl -n monitoring exec "$pod" -- sha256sum "$temp" | cut -d' ' -f1)" = "$digest"
+   kubectl -n monitoring exec "$pod" -- ln -T "$temp" "$final"
+   kubectl -n monitoring exec "$pod" -- test "$temp" -ef "$final"
+   kubectl -n monitoring exec "$pod" -- unlink "$temp"
+   kubectl -n monitoring exec "$pod" -- rmdir "$stage"
+   ```
+
+   If the final name already exists, verify its contents separately.
+   Never overwrite it. Keep incomplete staging files out of recovery.
+
+5. Remove the matching Pod and mount the same claim read-only on another
+   worker with the same template. Set `readOnly: true` on both the claim
+   reference and the volume mount. Verify `ro` in `/proc/mounts`.
+   Compare the full hash, verify the outer
+   signature before extraction and check the exact three member names.
+   Verify each inner signature before restoring. In isolated scratch,
+   create `lake`, import the stub definition into it and load the main
+   dump. Check the reporting view and snapshot totals. Require MySQL
+   `CHECK TABLE` to return OK for every restored table and view. Keep the Secret
+   out of a database-only test. Remove the operator and scratch Pods by
+   verified identity. Keep the claim and the independent recovery receipt.
+
+If any step fails, retain prior archives and the original writer. Stop
+the upgrade. A NAS copy alone cannot recover a lost NAS.
+
 ## Harbor database rehearsal
 
 Before changing the source of the existing PostgreSQL image, check a

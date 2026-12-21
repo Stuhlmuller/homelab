@@ -69,6 +69,13 @@ The default AppProject should have no source repositories or destinations.
 Argo CD reconciles the self-management path with automated prune and
 self-heal.
 
+The self-management source owns namespace STRICT and the empty inbound
+mesh allowlist. Keep ambient enrollment on individual pod templates.
+Qualify each controller's clients and grants before enrolling it through
+the owning chart. Verify the Argo health route and Image Updater checks
+after reconciliation. Preserve the Helm-managed `argocd-cmd-params-cm`
+and its prune protection.
+
 ## Dex SSO
 
 The bundled Dex connector uses the Microsoft Entra issuer and Argo CD URL

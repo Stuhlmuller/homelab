@@ -15,8 +15,8 @@ Application configuration; a Git branch is not an image tag.
 The upstream Helm chart runs one controller replica in `argocd`. The controller
 watches explicit `ImageUpdater` resources in that namespace. It checks each
 registration every ten minutes to match Harbor's scheduled imports. Allow
-one import and one check cycle plus transfer time before diagnosing a
-delayed release. Check controller logs for tag-list failures even when
+one import and one check cycle plus transfer time after the
+[seven-day wait](#seven-day-promotion). Check controller logs for tag-list failures even when
 the registration reports Ready.
 The [controller image](../../clusters/homelab/apps/argocd-image-updater/values.yaml)
 uses the Quay proxy at its pinned digest. Before starting the controller,
@@ -42,6 +42,10 @@ Traefik retains its bootstrap digest until the first
 runtime override. Follow publisher releases across majors. Hold automatic
 sync before switching sources. Verify each resolved digest before resuming.
 
+- [Bulldozer](https://github.com/palantir/bulldozer/blob/develop/.github/workflows/build.yml)
+  publishes `latest` for version tags, including possible maintenance
+  releases from an older major. Keep writes paused until the channel
+  guarantees the newest stable release. Registration leaves replicas at zero.
 - [Apache DevLake](https://github.com/apache/devlake/blob/main/.github/workflows/build.yml)
   publishes `latest` for three-part release tags. Update only the `lake`
   sidecar across majors. Verify the collector and MySQL after the Recreate
@@ -682,3 +686,59 @@ native HCL, image ownership policy, and the legacy catalog.
 
 The [validation quickstart](../runbooks/feature-validation/mutable-image-digests-validation.md)
 contains the manual isolated provider test and pinned Helm chart render.
+
+## Seven-day promotion
+
+[Image Updater](https://argocd-image-updater.readthedocs.io/en/stable/basics/update-strategies/)
+tracks a moving digest. [Harbor](https://goharbor.io/docs/main/administration/configure-proxy-cache/)
+serves the current tag on a cache miss. Neither maintains an eligibility queue.
+[Kargo soak time](https://docs.kargo.io/user-guide/how-to-guides/verification)
+requires a separate upstream Stage and measures deployed time. The
+[DevGuard OCI proxy](https://docs.devguard.org/how-to-guides/dependency-proxy/setup-proxy/setup-oci-proxy/)
+does not support minimum release age for images. A loopback registry adapter
+uses the upstream [registry configuration](https://argocd-image-updater.readthedocs.io/en/stable/configuration/registries/)
+to keep existing pull identities, verification and Application write-back.
+
+The controller's private registry view records the first verified Harbor
+manifest for each change of a registered tag. Each poll exposes the newest
+observation at least 168 hours old, even while later digests wait. The
+controller reads that exact digest from Harbor. During initial warm-up the
+tag list is empty and existing overrides stay in place. Direct pulls and
+Git changes are outside this policy. Paused registrations remain paused.
+
+### Diagnose an empty tag list
+
+Check the registration's observed generation and last check time first.
+`Ready=True` alone can describe a paused registration or an Application
+with zero matching images. Check `ignoreTags` at registration and image
+level and compare `status.imagesManaged` with the live Application images.
+Count the **intersection** of matching images and unpaused channels. The
+two exclusion groups overlap. On December 21, 32 Ready registrations
+included seven paused and six with zero images, with three in both groups.
+That left 22 distinct active channels.
+
+For a matching digest channel, use the
+[adapter's history key](../../clusters/homelab/apps/argocd-image-updater/promotion.py).
+Hash the exact UTF-8 path `/v2/<repository>/manifests/<tag>` with SHA-256,
+excluding the hostname and trailing newline. In the `promotion` container,
+check `/history/<lowercase hex hash>` read-only. The first retained pair
+contains the observation time in Unix seconds and the digest. Add 604800
+seconds to the timestamp to check eligibility. A missing record after
+a successful poll needs investigation even during warm-up. After eligibility,
+verify the Application override, running image ID and service recovery
+before counting an upgrade as successful.
+
+Check the controller Pod's `promotion` container logs for history entries
+and successful tag requests. A missing or mismatched eligible manifest
+blocks that update. Check upstream availability and Harbor retention before
+retrying. Proxy projects must retain superseded digests through the wait.
+A new private project needs an updater-only Docker auth entry for
+`127.0.0.1:5080` alongside the Harbor entry in its Argo CD pull Secret.
+The controller exchanges credentials directly with Harbor over HTTPS.
+
+Keep the single replica and Recreate strategy. The retained
+`image-promotion-history` PVC contains disposable timing data. If lost,
+start with an empty claim and wait seven days again. Never backdate entries.
+Restart the Pod after adapter code changes. To stop promotions, pause the
+affected registrations before reverting the registry settings. Removing
+the adapter alone would resume immediate updates.

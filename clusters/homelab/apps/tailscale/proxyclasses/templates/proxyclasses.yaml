@@ -5,11 +5,13 @@
 # {{- if not (and (kindIs "string" $digest) (regexMatch "^sha256:[0-9a-f]{64}$" $digest)) }}
 # {{- fail "proxyConfig.image.digest must be sha256 followed by 64 lowercase hexadecimal characters" }}
 # {{- end }}
-# {{- $origin := "docker.io/tailscale/tailscale" }}
-# {{- $mirror := printf "harbor.stinkyboi.com/mirror/%s" $origin }}
-# {{- if not (or (eq $repository $origin) (eq $repository $mirror)) }}
+# {{- if ne $repository "harbor.stinkyboi.com/proxy-dockerhub/tailscale/tailscale" }}
 # {{- fail "unexpected proxyConfig.image.repository" }}
 # {{- end }}
+# {{- if ne $proxy.defaultProxyClass "harbor-proxy" }}
+# {{- fail "proxyConfig.defaultProxyClass must supply the Harbor pull secret via harbor-proxy" }}
+# {{- end }}
+# {{- $ref := printf "%s@%s" $repository $digest }}
 apiVersion: tailscale.com/v1alpha1
 kind: ProxyClass
 metadata:
@@ -22,14 +24,13 @@ spec:
       imagePullSecrets:
         - name: harbor-proxy-dockerhub-pull
       tailscaleInitContainer:
-        image: '{{ printf "harbor.stinkyboi.com/proxy-dockerhub/tailscale/tailscale@%s" $digest }}'
+        image: '{{ $ref }}'
         imagePullPolicy: Always
       tailscaleContainer:
-        image: '{{ printf "harbor.stinkyboi.com/proxy-dockerhub/tailscale/tailscale@%s" $digest }}'
+        image: '{{ $ref }}'
         imagePullPolicy: Always
 # {{- range $name, $namespace := dict "tailnet-dns" "tailnet-dns" "adguard-dns" "automation" }}
 # {{- range $suffix := list "" "-secondary" }}
-# {{- $repo := "harbor.stinkyboi.com/proxy-dockerhub/tailscale/tailscale" }}
 ---
 apiVersion: tailscale.com/v1alpha1
 kind: ProxyClass
@@ -56,17 +57,16 @@ spec:
                     operator: In
                     values: ['{{ $name }}', '{{ $name }}-secondary']
       tailscaleInitContainer:
-        image: '{{ printf "%s@%s" $repo $digest }}'
+        image: '{{ $ref }}'
         imagePullPolicy: Always
       tailscaleContainer:
-        image: '{{ printf "%s@%s" $repo $digest }}'
+        image: '{{ $ref }}'
         imagePullPolicy: Always
         resources:
           requests: {cpu: 20m, memory: 80Mi}
 # {{- end }}
 # {{- end }}
 ---
-# Opt in one parent at a time. Leave the operator default unchanged.
 apiVersion: tailscale.com/v1alpha1
 kind: ProxyClass
 metadata:
@@ -77,8 +77,8 @@ spec:
       imagePullSecrets:
         - name: harbor-proxy-dockerhub-pull
       tailscaleInitContainer:
-        image: '{{ printf "harbor.stinkyboi.com/proxy-dockerhub/tailscale/tailscale@%s" $digest }}'
+        image: '{{ $ref }}'
         imagePullPolicy: IfNotPresent
       tailscaleContainer:
-        image: '{{ printf "harbor.stinkyboi.com/proxy-dockerhub/tailscale/tailscale@%s" $digest }}'
+        image: '{{ $ref }}'
         imagePullPolicy: IfNotPresent

@@ -135,6 +135,13 @@
     {
       "description": "Argo CD runtime digest ownership",
       "matchDatasources": ["docker"],
+      "matchPackageNames": ["harbor.stinkyboi.com/proxy-dockerhub/palantirtechnologies/bulldozer"],
+      "matchFileNames": ["clusters/homelab/apps/bulldozer/deployment.yaml"],
+      "enabled": false
+    },
+    {
+      "description": "Argo CD runtime digest ownership",
+      "matchDatasources": ["docker"],
       "matchPackageNames": ["harbor.stinkyboi.com/proxy-dockerhub/apache/devlake"],
       "matchFileNames": ["clusters/homelab/apps/devlake/deployment.yaml"],
       "enabled": false
@@ -228,6 +235,13 @@
       "matchDatasources": ["docker"],
       "matchPackageNames": ["harbor.stinkyboi.com/proxy-dockerhub/fleetdm/fleet"],
       "matchFileNames": ["clusters/homelab/apps/fleet/deployment.yaml"],
+      "enabled": false
+    },
+    {
+      "description": "Argo CD runtime digest ownership",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["harbor.stinkyboi.com/mirror/docker.io/library/python"],
+      "matchFileNames": ["clusters/homelab/platform/image-policy/image-rewrite.yaml"],
       "enabled": false
     },
     {
