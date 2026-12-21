@@ -434,12 +434,38 @@ A backup on the same NAS does not protect against loss of the NAS.
 | [Mastodon PostgreSQL](../../clusters/homelab/apps/mastodon/storage.yaml) data | `zimaboard-1` | Verify the backup on an isolated retained database target, then prove durable writes, WAL recovery and fencing. Redis targets cannot serve this purpose. |
 | [Mastodon Redis](#redis-verification-and-local-storage-exception) queue data | `zimaboard-1` | The writer has no remote lease. Replay the complete archive and verify that a disconnected writer cannot resume after handoff. Keep clients paused. |
 | [Prometheus](#prometheus-local-storage-exception) TSDB | `acer` | Keep the supported local TSDB. Reassess only with a supported storage layout and a verified recovery procedure. |
+| [Grafana](../workloads/inventory.md#grafana-sqlite-storage) SQLite | `acer` | NFS locking stalled queries and readiness. Restore the verified QNAP archive and prove concurrent dashboard reads and writes with a supported database before moving the writer. |
+| [DevLake](../workloads/inventory.md#devlake-delivery-metrics) MySQL | `acer` | Schema creation stalled on NFS. The original NFS claim has no production history. Before an upgrade, verify an isolated restore of both schemas with the matching encrypted Secret. There is no scheduled dump. |
 
 Inventory both Pod volumes and unsuspended CronJob templates before
 classifying claims as unused. Bazarr, Cleanuparr and Maintainerr backups
 read their local config claims even while the applications are paused.
 Retained rollback volumes and staged targets are separate from running
 writers. Never release a claim based only on absence of a running Pod.
+
+The 2026-12-21 inventory found 27 local or hostPath PVs with `Retain`.
+Ten served the writers above. Three more on `zimaboard-0` served only
+the scheduled config backups above. Before moving those readers, restore
+each archive separately and compare it to the stopped application state.
+The remaining 14 had no running Pod or active schedule mounting them.
+
+- Deluge and the three legacy OpenClaw volumes hold paused state.
+  Keep the original writer stopped through recovery checks.
+- Two Cordium workspaces on `zimaboard-1` and two AgentBox pilot volumes
+  on `acer` have [individual retention holds](repo-rules.md#protect-existing-local-workspace-volumes).
+  Require private ownership and file mode checks before changing storage.
+- Harbor PostgreSQL, Renovate, Radarr and Sonarr now use QNAP. Keep their
+  local rollback copies separate from current data. The older Prometheus
+  `tsdb-local` claim is also unused.
+- The [signer PV](../../clusters/homelab/platform/storage/codex-cloud-signer.yaml)
+  on `acer` reserves a path for `automation/codex-cloud-signer-state`.
+  It was Available with no PVC. Check the claim and signing recovery
+  requirements before reuse. The reservation does not prove files exist.
+
+Direct host mounts on running Pods outside this PV count were confined
+to `kube-system` and `istio-system`. Keep node networking, kernel interfaces,
+kubelet state, control-plane configuration, credentials and audit logs
+on their owning node. Recheck direct mounts separately from PVCs.
 
 ### Cache and media claims
 
