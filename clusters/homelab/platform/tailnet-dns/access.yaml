@@ -30,7 +30,13 @@ spec:
       app.kubernetes.io/name: k8s-gateway
   action: ALLOW
   rules:
-    # The two Tailscale proxies and AdGuard use native DNS behind Cilium.
+    - from:
+        - source:
+            principals: [cluster.local/ns/automation/sa/adguard]
+      to:
+        - operation:
+            ports: ["1053"]
+    # Native DNS from the two Tailscale proxies and unenrolled AdGuard.
     - from:
         - source:
             notPrincipals: ["*"]
