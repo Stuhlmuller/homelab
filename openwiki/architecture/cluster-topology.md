@@ -718,13 +718,16 @@ and [External Secrets](../../clusters/homelab/apps/external-secrets/controller-a
 enroll their controllers by Pod label. The same setting covers the cert-manager
 startup check on its next ordinary run. Strict mTLS and an inbound deny apply
 only to enrolled Pods of each release. The Kubernetes API server calls the
-admission webhooks using their serving certificates outside the mesh. Keep
-those Pods off the mesh and restrict TCP 10250 to the API server and its
-control plane tunnel. Keep the two namespaces free of automatic enrollment.
+admission webhooks using their serving certificates outside the mesh. Enroll
+the webhooks by Pod label and keep both namespaces free of automatic enrollment.
 
-Only the cert-manager controller on TCP 9403 and the External Secrets
-certificate controller on TCP 8081 require rewritten kubelet probes from
-`169.254.7.127/32`. Cilium retains the separate API, DNS and HTTPS rules
+On the control-plane node, ambient can rewrite API server calls to the same
+`169.254.7.127/32` source as kubelet probes. Cilium cannot distinguish the
+two callers by this address. Limit it to each webhook's probe and native TLS
+ports (6080 and 10250 for cert-manager, 8081 and 10250 for External Secrets,
+8081 and 9443 for Envoy Gateway). Verify local and remote endpoint verdicts
+separately. A successful admission request can reuse a remote connection and
+hide local drops. Cilium retains the separate API, DNS and HTTPS rules
 for each service account. Neither change grants access to another application.
 
 Before merging, hold automatic sync on both Applications and verify the holds.
@@ -788,10 +791,13 @@ enforcement and the named peer rules during each transition.
 | --- | --- |
 | Traefik | Ambient. Keep the explicit non-mesh ingress rules for proxies and node registry clients. Check the original ingress paths and cold image pulls before narrowing them. |
 | Prometheus operator | Ambient. Its admission endpoint also accepts the API server outside the mesh. Verify webhook TLS and Prometheus scrapes before changing port 10250. |
-| cert-manager and External Secrets webhooks, image rewrite and metrics-server | Preserve API admission and aggregation TLS. Test API reachability and serving certificates before enrollment. |
+| [cert-manager webhook](../../clusters/homelab/apps/cert-manager/webhook-access.yaml) | Ambient with strict mTLS except for the API server's native admission TLS on Pod port 10250. Allow for local source rewriting as described above. Require both endpoints and a server-side Certificate dry run with validation enabled after rollout. If admission fails, remove the webhook ambient label before reverting policy. |
+| [External Secrets webhook](../../clusters/homelab/apps/external-secrets/webhook-access.yaml) | Two admission replicas on distinct hosts, with one available during voluntary eviction. Keep the reconciler single-writer. Account for local source rewriting on 10250 and readiness on 8081. Check server-side ExternalSecret admission, both webhook CA registrations and store readiness after a move. Remove webhook enrollment before reverting policy. |
+| [Image rewrite](../runbooks/image-rewrite-project.md) | Pod-level ambient enrollment. The API server and kubelet use native HTTPS on 9443 behind Cilium source restrictions. |
+| [metrics-server](../../clusters/homelab/apps/metrics-server/access.yaml) | Ambient with native aggregation TLS and kubelet HTTPS probes on 10250. The chart uses the existing self-signed ClusterIssuer. After rollout and renewal check the injected APIService CA, TLS verification, availability and fresh metrics for every node. If aggregation fails, revert chart values before removing mesh policy. Outbound kubelet certificate verification remains disabled until every node presents a trusted certificate with its internal IP in the SANs. |
 | CoreDNS, AdGuard and the tailnet gateway | DNS needs UDP as well as TCP. Verify both transports from cluster and tailnet clients. |
 | Tailscale proxies and operator | Preserve private ingress, API proxy, DNS and recovery routing. Qualify each proxy class independently. |
-| [Envoy Gateway controller](../../clusters/homelab/platform/envoy-gateway/values.yaml) | Prefer larger workers to free control-plane memory while retaining fallback placement. After a move, verify lease ownership, GatewayClass acceptance and a new HTTP 200 from the topology webhook. Binding alone can succeed when the webhook fails open. |
+| [Envoy Gateway controller](../../clusters/homelab/platform/envoy-gateway/values.yaml) | Prefer larger workers with fallback placement. [Ambient policy](../../clusters/homelab/platform/envoy-gateway/controller-access.yaml) preserves native admission TLS on 9443 and native xDS mutual TLS on 18000 behind per-port Cilium allowlists. Check lease ownership, GatewayClass acceptance and a new topology webhook HTTP 200 since binding fails open. Verify xDS on proxy activation. |
 | Argo CD | Image Updater uses strict mTLS. ApplicationSet and notifications use [controller-specific enrollment](../guides/argocd-bootstrap.md#controller-mesh-access). Application controllers, Dex, Redis, repository server and server still need qualification. Preserve GitOps sync and login. |
 | Harbor | [Mesh enrollment](../operations/harbor-oci.md#harbor-mesh-boundaries) covers nginx, Core, portal, registry, Jobservice, Trivy, Valkey, PostgreSQL, exporters, signing, bootstrap, scan backfill and PostgreSQL backup Jobs. Test both registry bootstrap and internal clients. |
 | Istio CNI, ztunnel, istiod and ingress gateway | These provide the dataplane and control services. Verify mesh startup and gateway TLS independently. |

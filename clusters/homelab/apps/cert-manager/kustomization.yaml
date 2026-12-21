@@ -8,3 +8,4 @@ resources:
   - issuer.yaml
   - networkpolicy.yaml
   - controller-access.yaml
+  - webhook-access.yaml

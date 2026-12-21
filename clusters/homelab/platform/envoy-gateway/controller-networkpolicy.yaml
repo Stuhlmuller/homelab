@@ -21,6 +21,12 @@ spec:
     - fromEntities: [host]
       toPorts:
         - ports: [{port: "8081", protocol: TCP}]
+    # Ambient rewrites both local API server calls and kubelet probes.
+    - fromCIDR: [169.254.7.127/32]
+      toPorts:
+        - ports:
+            - {port: "8081", protocol: TCP}
+            - {port: "9443", protocol: TCP}
     # The API server and its cross-node tunnel call the topology injector.
     - fromEntities: [kube-apiserver, host]
       toPorts:

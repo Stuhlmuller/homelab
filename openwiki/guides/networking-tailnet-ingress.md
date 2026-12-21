@@ -1,13 +1,17 @@
 ---
 type: runbook
 title: "Tailscale And Traefik Ingress"
-description: "Tailscale And Traefik Ingress for the homelab."
+description: "Per-app Tailscale machines and Kubernetes Gateway API for new routes, plus existing Traefik and Funnel operations."
 tags: [homelab, guides]
 ---
 
 # Tailscale And Traefik Ingress
 
-Private applications keep their `*.stinkyboi.com` hostnames through
+Traefik is deprecated for new routes. Use [a dedicated Tailscale machine
+and Kubernetes Gateway API](../runbooks/tailnet-ingress.md#gateway-api-migration)
+for each new private HTTP app.
+
+Existing private applications keep their `*.stinkyboi.com` hostnames through
 Traefik on Tailscale. Four path-limited callbacks use Funnel. The
 [shared Cloudflare connector](../runbooks/public-tunnel.md)
 continues to serve its separately configured public routes.

@@ -20,6 +20,7 @@ inputs = {
       alias            = "sure"
       image_name       = "${local.image}:stable"
       source_paths     = ["clusters/homelab/apps/sure/server.yaml"]
+      force_update     = true
       use_proxy_reader = true
       kustomize        = { name = local.image }
     }]

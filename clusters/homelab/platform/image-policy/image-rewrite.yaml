@@ -88,6 +88,7 @@ spec:
     metadata:
       labels:
         app: image-rewrite
+        istio.io/dataplane-mode: ambient
     spec:
       serviceAccountName: image-rewrite
       automountServiceAccountToken: false
@@ -245,3 +246,46 @@ spec:
       toPorts:
         - ports:
             - {port: "9443", protocol: TCP}
+    # Ambient rewrites the kubelet's HTTPS probes to this source.
+    - fromCIDR: [169.254.7.127/32]
+      toPorts:
+        - ports:
+            - {port: "9443", protocol: TCP}
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: image-rewrite
+  namespace: kube-system
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  selector:
+    matchLabels:
+      app: image-rewrite
+  mtls:
+    mode: STRICT
+  portLevelMtls:
+    "9443":
+      mode: PERMISSIVE
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: image-rewrite
+  namespace: kube-system
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  selector:
+    matchLabels:
+      app: image-rewrite
+  action: ALLOW
+  rules:
+    # Cilium selects the API server and health probes for native TLS.
+    - from:
+        - source:
+            notPrincipals: ["*"]
+      to:
+        - operation:
+            ports: ["9443"]

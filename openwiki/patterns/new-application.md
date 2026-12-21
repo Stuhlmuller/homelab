@@ -42,10 +42,10 @@ Use this checklist before adding a new runtime application.
 
 ## Ingress Rule
 
-Default user-facing HTTP endpoints to private HTTPS over Tailscale. Add an
-explicit `websecure` router for the app Service, publish the hostname through
-tailnet split DNS, and allow Traefik to reach the selected workload and port.
-Document who can use the app and verify its URL from a connected client.
+Traefik is deprecated for new routes. For each user-facing HTTP app, use
+[a dedicated Tailscale machine and Kubernetes Gateway API](../runbooks/tailnet-ingress.md#gateway-api-migration)
+for private HTTPS. Document who can use the app and verify access from a
+connected client before publishing the hostname through tailnet split DNS.
 Keep internal services cluster-only. Review public callbacks separately under
 the [tailnet ingress runbook](../guides/networking-tailnet-ingress.md).
 

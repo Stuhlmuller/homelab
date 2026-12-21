@@ -150,16 +150,15 @@ locals {
           },
           # v1.3.0 defaults every present settings block to semver, overriding
           # the parent digest strategy unless it is repeated beside the reader.
-          image.use_proxy_reader ? {
-            commonUpdateSettings = merge({
-              updateStrategy = "digest"
+          image.use_proxy_reader || image.force_update ? {
+            commonUpdateSettings = merge({ updateStrategy = "digest" }, image.use_proxy_reader ? {
               pullSecret = format(
                 "%s:%s/%s",
                 "pullsecret",
                 var.manifest.metadata.namespace,
                 "harbor-${regex("^harbor\\.stinkyboi\\.com/(proxy-ghcr|proxy-quay|proxy-dockerhub)/", image.image_name)[0]}-pull"
               )
-            }, image.force_update ? { forceUpdate = true } : {})
+            } : {}, image.force_update ? { forceUpdate = true } : {})
           } : {},
           { for key, value in {
             commonUpdateSettings = {

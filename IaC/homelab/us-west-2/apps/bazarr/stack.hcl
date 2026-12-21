@@ -11,6 +11,7 @@ inputs = {
       alias        = "bazarr"
       image_name   = "harbor.stinkyboi.com/mirror/linuxserver/bazarr:latest"
       source_paths = ["clusters/homelab/apps/bazarr/values.yaml"]
+      force_update = true
       helm = {
         name = "controllers.bazarr.defaultContainerOptions.image.repository"
         tag  = "controllers.bazarr.defaultContainerOptions.image.tag"

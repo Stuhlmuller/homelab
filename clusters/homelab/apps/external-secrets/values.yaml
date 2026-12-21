@@ -24,7 +24,16 @@ serviceAccount:
   create: true
   name: external-secrets
 webhook:
-  replicaCount: 1
+  podLabels:
+    istio.io/dataplane-mode: ambient
+  replicaCount: 2
+  podDisruptionBudget:
+    enabled: true
+    minAvailable: 1
+  resources:
+    requests:
+      cpu: 10m
+      memory: 96Mi
   strategy:
     type: RollingUpdate
     rollingUpdate:
@@ -32,6 +41,13 @@ webhook:
       maxUnavailable: 0
   # Prefer larger hosts; keep every existing Linux recovery host eligible.
   affinity:
+    podAntiAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        - topologyKey: kubernetes.io/hostname
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/instance: external-secrets
+              app.kubernetes.io/name: external-secrets-webhook
     nodeAffinity:
       preferredDuringSchedulingIgnoredDuringExecution:
         - weight: 100

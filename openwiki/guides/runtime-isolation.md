@@ -221,6 +221,24 @@ Traefik's scoped egress, and a signed GitHub delivery through Funnel.
 
 ### Qualify ambient CNI enrollment
 
+Leave `kube-system` unlabeled. The [Istio CNI values](../../clusters/homelab/apps/istio/values.yaml)
+clear the chart's namespace exclusion so individual opted-in Pods can
+enter ambient at network setup. With the exclusion, a labeled trial on
+zimaboard-2 was skipped by the plugin and picked up by the node agent
+about 14 seconds later. A final redirection annotation alone misses that gap.
+
+An exclusion change updates the ConfigMap consumed through `envFrom`.
+For a ConfigMap-only diff, replace the installer Pods one node at a time,
+workers before the control plane. Preserve existing cordons and fence new
+scheduling on the node during replacement. Check the cached installer
+digest, direct Talos and API access, and the existing chain first. After
+replacement verify Multus still delegates to Cilium and the Istio plugin
+in `00-multus.conflist` has the expected exclusions. Require a new labeled
+trial to reach ztunnel before container start, an unlabeled trial to stay
+outside the mesh, and healthy DNS, registry and API checks before moving on.
+For rollback restore the prior ConfigMap through Git and repeat the
+replacement on changed nodes. Do not change Multus ownership.
+
 On December 5, Fleet and Immich backup Pods on Acer logged database
 connection failures 440–813 ms before Istio logged their ambient `pod-add`.
 The node had both a Multus-only `00-multus.conf` and a chained

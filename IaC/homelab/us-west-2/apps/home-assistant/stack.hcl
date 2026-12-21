@@ -3,10 +3,16 @@ locals {
 }
 
 inputs = {
-  defaults     = local.shared.argocd_defaults
-  dependencies = ["../../external-secrets/argocd", "../../argocd-image-updater/argocd"]
+  defaults = local.shared.argocd_defaults
+  dependencies = [
+    "../../external-secrets/argocd",
+    "../../istio/argocd",
+    "../../traefik/argocd",
+    "../../tailnet-dns/argocd",
+    "../../argocd-image-updater/argocd",
+  ]
   image_update = {
-    paused = true
+    paused = false
     images = [{
       alias            = "home-assistant"
       image_name       = "harbor.stinkyboi.com/proxy-ghcr/home-assistant/home-assistant:stable"

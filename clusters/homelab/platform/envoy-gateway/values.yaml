@@ -17,10 +17,18 @@ global:
 service:
   type: ClusterIP
 
+certgen:
+  job:
+    pod:
+      labels:
+        istio.io/dataplane-mode: ambient
+
 deployment:
   annotations:
     argocd.argoproj.io/sync-wave: "1"
   pod:
+    labels:
+      istio.io/dataplane-mode: ambient
     affinity:
       nodeAffinity:
         preferredDuringSchedulingIgnoredDuringExecution:
