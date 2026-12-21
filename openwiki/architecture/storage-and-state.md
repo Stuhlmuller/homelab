@@ -944,7 +944,7 @@ paired backup before migrations when those changes must be preserved.
 
 The [n8n registration](../../IaC/homelab/us-west-2/apps/n8n/stack.hcl)
 delegates the n8n application image to [Argo CD Image Updater](../guides/argocd-image-updater.md#enroll-a-workload).
-It resolves the [private Harbor replica](../operations/harbor-oci.md) of
+It resolves the [Harbor upstream mirror](../operations/harbor-oci.md) of
 `n8n-io/n8n:stable` and writes the digest to the
 Helm source in Argo CD. This follows stable releases across major versions
 without a separate PR. The PostgreSQL server and wait container remain
