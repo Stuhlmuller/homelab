@@ -53,8 +53,11 @@ sync before switching sources. Verify each resolved digest before resuming.
 
 - [Bulldozer](https://github.com/palantir/bulldozer/blob/develop/.github/workflows/build.yml)
   publishes `latest` for version tags, including possible maintenance
-  releases from an older major. Keep writes paused until the channel
-  guarantees the newest stable release. Registration leaves replicas at zero.
+  releases from an older major. Select the highest stable numeric version
+  through [delayed promotion](#seven-day-promotion).
+  Force discovery of the exact Kustomize target while replicas remain at
+  zero. Keep the GitHub App and credential hold in place. Verify the
+  Application override and Deployment template before starting replicas.
 - [Apache DevLake](https://github.com/apache/devlake/blob/main/.github/workflows/build.yml)
   publishes `latest` for three-part release tags. Update only the `lake`
   sidecar across majors. Verify the collector and MySQL after the Recreate
