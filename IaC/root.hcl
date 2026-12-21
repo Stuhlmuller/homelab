@@ -1,6 +1,13 @@
 terragrunt_version_constraint = ">= 1.2.2"
 
 locals {
+  # The hosted revision must belong to this repository. Local plans use the checkout.
+  hosted_apply = get_env("GITHUB_ACTIONS", "false") == "true"
+  apply_revision = local.hosted_apply ? (
+    get_env("GITHUB_REPOSITORY", "") == "Stuhlmuller/homelab" ?
+    regex("^[0-9a-f]{40}$", get_env("GITHUB_SHA", "")) : ""
+  ) : "HEAD"
+
   project_name       = read_terragrunt_config(find_in_parent_folders("account.hcl", "${get_repo_root()}/IaC/homelab/account.hcl")).locals.account_name
   aws_region         = read_terragrunt_config(find_in_parent_folders("region.hcl", "${get_repo_root()}/IaC/homelab/us-west-2/region.hcl")).locals.aws_region
   state_region       = "us-east-1"
@@ -90,9 +97,26 @@ catalog {
 }
 
 terraform {
+  # Use the isolated worktree's FETCH_HEAD. Neither a stale checkout nor a
+  # local descendant of main may apply. Run from the repo, never a module cache.
+  before_hook "fetch_current_main" {
+    commands = ["apply"]
+    execute  = ["git", "-C", get_repo_root(), "fetch", "--no-tags", "--no-recurse-submodules", "https://github.com/Stuhlmuller/homelab.git", "refs/heads/main"]
+  }
+
   before_hook "verify_current_main_before_apply" {
     commands = ["apply"]
-    execute  = ["bash", "${get_parent_terragrunt_dir()}/../scripts/ci/terragrunt-current-main.sh"]
+    execute  = ["git", "-C", get_repo_root(), "merge-base", "--is-ancestor", "FETCH_HEAD", local.apply_revision]
+  }
+
+  before_hook "reject_unmerged_revision" {
+    commands = ["apply"]
+    execute  = ["git", "-C", get_repo_root(), "merge-base", "--is-ancestor", local.apply_revision, "FETCH_HEAD"]
+  }
+
+  before_hook "verify_reviewed_files" {
+    commands = ["apply"]
+    execute  = ["git", "-C", get_repo_root(), "diff-index", "--quiet", local.apply_revision, "--"]
   }
 }
 
