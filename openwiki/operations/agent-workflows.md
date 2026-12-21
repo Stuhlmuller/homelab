@@ -45,9 +45,9 @@ documented mechanisms, author claims and deferred integration work.
 
 When an issue surfaces, diagnose it with read-only evidence, choose a reusable
 root-cause fix, and carry it through the authorized delivery path. Report
-material assumptions and risks. The
-[agent harness](../../AGENTS.md#root-cause-fixes-and-reusable-design) defines when
-to ask for input and requires CI and deployment checks.
+material assumptions and risks. Follow the
+[approval boundaries](../guides/autonomous-task-lifecycle.md#authority-and-delivery)
+and [validation gates](validation-gates.md).
 
 ## Reference Coding
 
