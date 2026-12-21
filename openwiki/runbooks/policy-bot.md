@@ -28,6 +28,11 @@ Secret. Verify a real delivery and its resulting check with the read-only
 root filesystem before accepting a new version. If a release needs writable
 storage, restore the last working digest and qualify that requirement first.
 
+On December 21, 2026, the seven-day peak working set was 30.7 MiB across
+39,854 samples. The 64 MiB request keeps twice that peak and leaves room
+for an incoming portable Pod on the smallest worker. The limit remains
+512 MiB. Recheck peak memory, restarts and per-node headroom after upgrades.
+
 ## Verify and recover
 
 1. Check the updater status, the live Application's `image.ref` and the
