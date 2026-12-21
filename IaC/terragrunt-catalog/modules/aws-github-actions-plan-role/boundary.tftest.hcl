@@ -41,11 +41,18 @@ run "plan_identity_and_lock_scope" {
   }
 
   assert {
-    condition = jsondecode(aws_iam_role.plan.assume_role_policy).Statement[0].Condition.StringEquals == {
-      "token.actions.githubusercontent.com:sub" = "repo:Stuhlmuller/homelab:environment:homelab-plan"
-      "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
-    }
-    error_message = "The plan role must only trust the homelab plan environment."
+    condition = jsondecode(aws_iam_role.plan.assume_role_policy).Statement == [{
+      Effect    = "Allow"
+      Action    = "sts:AssumeRoleWithWebIdentity"
+      Principal = { Federated = data.aws_iam_openid_connect_provider.github_actions.arn }
+      Condition = {
+        StringEquals = {
+          "token.actions.githubusercontent.com:sub" = "repo:Stuhlmuller/homelab:environment:homelab-plan"
+          "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
+        }
+      }
+    }]
+    error_message = "Only the homelab plan environment may assume the plan role through GitHub OIDC for STS."
   }
 
   assert {
