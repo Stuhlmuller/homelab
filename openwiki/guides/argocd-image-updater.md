@@ -43,9 +43,8 @@ sync before switching sources. Verify each resolved digest before resuming.
   before activation. Keep PostgreSQL and Valkey separate.
 - [Home Assistant](https://github.com/home-assistant/core/blob/dev/.github/workflows/builder.yml)
   excludes beta and development builds from `stable`. Check the downloaded
-  backup and recovery kit. Verify both isolated proxy readers before sync.
-  Pinned BusyBox prepares the volume so only the application needs the
-  Home Assistant image override.
+  backup and recovery kit. The chart’s `defaultContainerOptions.image`
+  keeps the volume initializer and application on the same digest.
 - [Traefik](https://github.com/docker-library/official-images/blob/master/library/traefik)
   follows the official `latest` tag. Verify the candidate on every eligible
   node before cutover because Harbor depends on this ingress. Check both

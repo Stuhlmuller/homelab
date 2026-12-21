@@ -13,8 +13,8 @@ inputs = {
       source_paths     = ["clusters/homelab/apps/home-assistant/values.yaml"]
       use_proxy_reader = true
       helm = {
-        name = "controllers.home-assistant.containers.app.image.repository"
-        tag  = "controllers.home-assistant.containers.app.image.tag"
+        name = "controllers.home-assistant.defaultContainerOptions.image.repository"
+        tag  = "controllers.home-assistant.defaultContainerOptions.image.tag"
       }
     }]
   }
