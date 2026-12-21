@@ -1369,8 +1369,24 @@ empty client caches and matching hashes. The container memory peak
 was 13.2 MiB through 120 cached downloads at concurrency six and
 17.9 MiB during offline replay on the second worker. No restarts.
 A cold npm install coincided with a missed readiness and liveness probe.
-Keep production clients closed pending sustained cold-load checks,
-a full Maven build and coverage of actual dependencies.
+After GitOps adoption, a Maven package build retrieved 193 files and
+ran the resulting JAR. Repeating from an empty client cache after a NORA
+restart with world egress denied produced the same JAR SHA-256. Container
+peaks were 91.8 MiB cold and 51.6 MiB offline. One pair of probe timeouts
+also occurred under cold Maven load. Test sustained traffic before enabling
+active production clients.
+
+The [OpenClaw reader](../../clusters/homelab/apps/nora/openclaw-reader.yaml)
+allows the paused ai/openclaw identity through HBONE to NORA port 4000.
+It has no publishing account. npm uses the cluster registry and replaces
+registry hosts in lockfile URLs. The pinned Discord 2026.9.5 archive
+matched on two independent npm fetches. The pinned runtime already includes
+openssh-client, so fail closed if ssh-keygen is missing. Never fetch APT
+packages on startup. Keep OpenClaw at zero and sync only the reviewed
+network policies and zero-replica template. Its existing Nix toolbox still
+requires a prebuilt Harbor artifact before activation. No direct Nix,
+GitHub or package registry grant is part of this change. Remove the reader
+and the matching outbound rule together to revoke access.
 
 1. Apply the reviewed [namespace and policies](../../clusters/homelab/apps/nora/kustomization.yaml)
    before a qualification installation. Confirm restricted Pod admission,

@@ -1,0 +1,37 @@
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: nora-openclaw-reader
+  namespace: nora
+spec:
+  action: ALLOW
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: nora
+  rules:
+    - from:
+        - source:
+            principals: [cluster.local/ns/ai/sa/openclaw]
+      to:
+        - operation:
+            ports: ["4000"]
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: nora-openclaw-reader
+  namespace: nora
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: nora
+      io.cilium.k8s.policy.serviceaccount: nora
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: ai
+            io.cilium.k8s.policy.serviceaccount: openclaw
+            app.kubernetes.io/name: openclaw
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}

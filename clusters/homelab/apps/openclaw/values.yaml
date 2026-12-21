@@ -158,6 +158,8 @@ controllers:
           OPENCLAW_SUPERVISOR_MODE: external
           OPENCLAW_SERVICE_REPAIR_POLICY: external
           OPENCLAW_NO_AUTO_UPDATE: "1"
+          NPM_CONFIG_REGISTRY: http://nora.nora.svc.cluster.local:4000/npm/
+          NPM_CONFIG_REPLACE_REGISTRY_HOST: always
           GIT_CONFIG_GLOBAL: /data/openclaw/gitconfig
           NIX_CONFIG: experimental-features = nix-command flakes
           PATH: /toolbox/profile/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
@@ -274,27 +276,11 @@ controllers:
             printf '%s\n' "$LITELLM_TOKEN" > /data/openclaw/tmp/openclaw-1000/litellm-token.tmp
             chmod 600 /data/openclaw/tmp/openclaw-1000/litellm-token.tmp
             mv /data/openclaw/tmp/openclaw-1000/litellm-token.tmp /data/openclaw/tmp/openclaw-1000/litellm-token
-            if ! command -v ssh-keygen >/dev/null 2>&1 && [ ! -x "$OPENCLAW_STATE_DIR/tools/usr/bin/ssh-keygen" ]; then
-              mkdir -p "$OPENCLAW_STATE_DIR/apt/state/lists/partial" \
-                "$OPENCLAW_STATE_DIR/apt/cache/archives/partial" \
-                "$OPENCLAW_STATE_DIR/pkg-cache" \
-                "$OPENCLAW_STATE_DIR/tools"
-              apt-get \
-                -o Dir::State="$OPENCLAW_STATE_DIR/apt/state" \
-                -o Dir::Cache="$OPENCLAW_STATE_DIR/apt/cache" \
-                -o Debug::NoLocking=1 \
-                update
-              (
-                cd "$OPENCLAW_STATE_DIR/pkg-cache" || exit 1
-                apt-get \
-                  -o Dir::State="$OPENCLAW_STATE_DIR/apt/state" \
-                  -o Dir::Cache="$OPENCLAW_STATE_DIR/apt/cache" \
-                  -o Debug::NoLocking=1 \
-                  download openssh-client
-                dpkg-deb -x "$(ls -t openssh-client_*.deb | head -n1)" "$OPENCLAW_STATE_DIR/tools"
-              )
-            fi
-            SSH_KEYGEN="$(command -v ssh-keygen || printf '%s\n' "$OPENCLAW_STATE_DIR/tools/usr/bin/ssh-keygen")"
+            # The pinned image includes openssh-client. Never install from APT at startup.
+            SSH_KEYGEN="$(command -v ssh-keygen)" || {
+              echo "The approved runtime must provide ssh-keygen" >&2
+              exit 1
+            }
             SIGNING_KEY="$OPENCLAW_STATE_DIR/signing/claw_ed25519"
             mkdir -p "$OPENCLAW_STATE_DIR/signing" "$OPENCLAW_STATE_DIR/git"
             chmod 700 "$OPENCLAW_STATE_DIR/signing"
@@ -477,6 +463,8 @@ controllers:
           OPENCLAW_WORKSPACE_DIR: /data/openclaw/workspace
           OPENCLAW_SUPERVISOR_MODE: external
           OPENCLAW_NO_AUTO_UPDATE: "1"
+          NPM_CONFIG_REGISTRY: http://nora.nora.svc.cluster.local:4000/npm/
+          NPM_CONFIG_REPLACE_REGISTRY_HOST: always
           GIT_CONFIG_GLOBAL: /data/openclaw/gitconfig
           NIX_CONFIG: experimental-features = nix-command flakes
           PATH: /etc/openclaw-assistant:/toolbox/profile/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
