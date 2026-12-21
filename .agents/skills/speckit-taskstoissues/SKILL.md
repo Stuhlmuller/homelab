@@ -9,6 +9,8 @@ metadata:
 
 # Spec Kit Tasks To Issues
 
+Use this skill only when the user explicitly requests GitHub issue creation.
+
 ## User Input
 
 ```text

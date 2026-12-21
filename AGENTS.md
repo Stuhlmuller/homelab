@@ -31,6 +31,9 @@ only. Verify the deployed revision and exercise the service when a change rolls
 out. Use the [task lifecycle guide](openwiki/guides/autonomous-task-lifecycle.md)
 for multistage work and handoffs.
 
+Open GitHub issues only when the user explicitly asks you to create them.
+Work, PRs, and handoffs can proceed without an issue.
+
 When acting as the Codex review bot, post exactly `👍` as a top-level PR comment
 only after approval and when there are no P0 or P1 review alerts. A reaction
 alone does not satisfy this requirement.
