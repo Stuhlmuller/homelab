@@ -22,3 +22,11 @@ The webhook requires TLS 1.2 or newer. It matches the registry name exactly
 before adding the default `library/` namespace to Docker Hub images.
 After a change, verify both replicas are ready and check a reviewed image
 with a server-side dry run in an enrolled namespace.
+
+Keep `kube-system` unlabeled. Only the webhook Pods opt into ambient,
+after [CNI qualification](../guides/runtime-isolation.md#qualify-ambient-cni-enrollment).
+Port 9443 uses native TLS for the API server and kubelet HTTPS probes.
+Confirm both hosts are serving, the webhook CA is unchanged and an
+unreviewed image is denied. Use the existing `image-rewrite-canary`
+selector with dry runs only. If enrollment fails, remove the Pod label
+before reverting policy. Preserve fail-closed admission.
