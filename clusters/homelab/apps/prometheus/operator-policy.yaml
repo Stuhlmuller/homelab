@@ -1,16 +1,31 @@
 apiVersion: security.istio.io/v1
 kind: PeerAuthentication
 metadata:
-  name: prometheus-admission-jobs
+  name: prometheus-operator
   namespace: monitoring
   annotations:
-    argocd.argoproj.io/sync-wave: "-1"
+    argocd.argoproj.io/sync-wave: "-6"
 spec:
   selector:
     matchLabels:
       app.kubernetes.io/name: kube-prometheus-stack-prometheus-operator
       app.kubernetes.io/instance: prometheus
-      app.kubernetes.io/component: prometheus-operator-webhook
+      app.kubernetes.io/component: prometheus-operator
+  mtls:
+    mode: STRICT
+  # Admission uses API-server TLS on target port 10250 behind Service port 443.
+  portLevelMtls:
+    "10250":
+      mode: PERMISSIVE
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: prometheus-admission-jobs
+  namespace: monitoring
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
   mtls:
     mode: STRICT
 ---

@@ -1473,6 +1473,30 @@ and preserve the NOFX, OpenClaw and Bulldozer pauses. Before resuming a
 paused client, verify its own grants. For rollback restore only the affected
 namespace's previous selectors and policy set through its owning Application.
 
+### Controller and ingress exceptions
+
+Cert-manager, External Secrets, Tailscale, monitoring and Traefik use
+namespace-wide STRICT and empty ALLOW defaults for enrolled workloads.
+The [namespace-derived component](../../clusters/homelab/components/mesh-default-deny-from-namespace/kustomization.yaml)
+scopes only the authorization policy when a source also owns cluster
+resources or readers elsewhere. Compare both renders and reject changes
+to issuers, readers, workloads or credentials.
+
+Cert-manager and External Secrets admission webhooks use API-server TLS
+outside ambient. Tailscale forwarding pods remain outside ambient. The
+enrolled Prometheus operator accepts API-server TLS on workload port
+10250 behind Service port 443. Traefik accepts non-mesh clients on 8000
+and 8443 for private ingress, 8080 for Funnel, 9443 for node registry
+TLS and 9000 for kubelet probes. These port exceptions retain Cilium
+and Istio authorization checks. Apply the workload exceptions before
+namespace STRICT and reverse that order on rollback.
+
+After sync verify both Traefik pods, private routes, the registry TLS
+challenge, DNS and the [controller checks](#verify-applications-with-scheduled-and-admission-traffic).
+Dry-run a Certificate, ExternalSecret and PrometheusRule update. Confirm
+both Prometheus admission counters advance without a new fail-open event.
+Its webhook uses Ignore, so a successful API response alone is insufficient.
+
 ### Protect idle namespaces before use
 
 The workload boundary also covers the default namespace, kube-public,
