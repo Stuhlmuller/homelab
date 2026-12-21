@@ -16,8 +16,8 @@ The current [main workflow](../../.github/workflows/terragrunt-apply.yml)
 uses the production identities to plan changes since the push's previous
 SHA. Both steps use the same Git filter and private `plan.out` directory.
 Terragrunt supplies the matching binary to OpenTofu for each unit. A missing
-plan fails the apply. State locking is enabled for writes. No plans are
-uploaded. Production plans are generated after merge and are distinct from
+plan fails the apply. Production plan and apply each wait up to five minutes
+for the state lock. No plans are uploaded. Production plans are generated after merge and are distinct from
 the PR plans scanned by Conftest and Checkov.
 
 The [root apply hooks](../../IaC/root.hcl) use Git directly because the

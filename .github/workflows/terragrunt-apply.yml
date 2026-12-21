@@ -84,7 +84,7 @@ jobs:
             run --all --parallelism 2 --summary-per-unit --log-level error
             --filter [${{ github.event.before }}...HEAD]
             --out-dir ${{ runner.temp }}/plan.out
-            -- plan -lock=false
+            -- plan -lock-timeout=5m
 
       - name: Apply saved production plans
         uses: gruntwork-io/terragrunt-action@8c1d96b76d445fd2e41475a3f0b63dcd1d9cc077 # v3.4.1
