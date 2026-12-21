@@ -31,6 +31,29 @@ propose deleting the updater. Stop on any unexpected delete or replacement.
 A resume plan should update the existing registrations in place and preserve
 the live Helm image parameter.
 
+## Stable application channels
+
+Immich and Home Assistant start paused with their original image references.
+Traefik retains its bootstrap digest until the first
+runtime override. Follow publisher releases across majors. Hold automatic
+sync before switching sources. Verify each resolved digest before resuming.
+
+- [Immich](https://github.com/immich-app/immich/blob/main/.github/workflows/docker.yml)
+  promotes the newest non-prerelease to `release`. Override only the server
+  through Kustomize. Verify [library and database recovery](../runbooks/immich.md)
+  before enabling updates. Keep PostgreSQL and Valkey separate.
+- [Home Assistant](https://github.com/home-assistant/core/blob/dev/.github/workflows/builder.yml)
+  excludes beta and development builds from `stable`. Check the downloaded
+  backup and recovery kit before enabling updates. The chart’s `defaultContainerOptions.image`
+  keeps the volume initializer and application on the same digest.
+- [Traefik](https://github.com/docker-library/official-images/blob/master/library/traefik)
+  follows the official `latest` tag. Verify the candidate on every eligible
+  node before cutover because Harbor depends on this ingress. Check both
+  replicas and the Harbor route after rollout.
+
+For rollback, pause the registration and hold sync. Restore the previous
+digest and any matching pre-migration data before resuming.
+
 ## Native write-back canary
 
 The Helm chart renders a dedicated ServiceAccount and strict network policies

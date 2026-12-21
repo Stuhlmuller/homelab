@@ -149,6 +149,27 @@
     {
       "description": "Argo CD runtime digest ownership",
       "matchDatasources": ["docker"],
+      "matchPackageNames": ["harbor.stinkyboi.com/proxy-ghcr/immich-app/immich-server"],
+      "matchFileNames": ["clusters/homelab/apps/immich/server.yaml"],
+      "enabled": false
+    },
+    {
+      "description": "Argo CD runtime digest ownership",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["harbor.stinkyboi.com/proxy-ghcr/home-assistant/home-assistant"],
+      "matchFileNames": ["clusters/homelab/apps/home-assistant/values.yaml"],
+      "enabled": false
+    },
+    {
+      "description": "Argo CD runtime digest ownership",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["harbor.stinkyboi.com/proxy-dockerhub/library/traefik"],
+      "matchFileNames": ["clusters/homelab/apps/traefik/values.yaml"],
+      "enabled": false
+    },
+    {
+      "description": "Argo CD runtime digest ownership",
+      "matchDatasources": ["docker"],
       "matchPackageNames": ["harbor.stinkyboi.com/proxy-dockerhub/library/nginx"],
       "matchFileNames": ["clusters/homelab/apps/openwiki/deployment.yaml"],
       "enabled": false
