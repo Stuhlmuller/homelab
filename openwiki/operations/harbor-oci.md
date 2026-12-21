@@ -1349,6 +1349,9 @@ Use release and namespace `nora`. Render without the upstream test hook
 because it pulls BusyBox directly. The [application stack](../../IaC/homelab/us-west-2/apps/nora/stack.hcl)
 uses Harbor mirror/helm/nora with skipTests. The mirror pull matched
 the upstream archive byte for byte. Require protected planning before adoption.
+Dry-run both planned manifests against the API before adoption. Argo CD
+requires integer retry limits and backoff factors. Checkov may report
+zero supported resources for these Kubernetes custom resources.
 Confirm the existing nora-data claim keeps its volume and the Deployment
 keeps one writer. Revert the values to the tested digest for rollback.
 Keep Image Updater paused until a stable-only channel is verified. The

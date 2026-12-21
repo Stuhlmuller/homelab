@@ -29,6 +29,12 @@ inputs = {
         targetRevision = local.shared.target_revision
       }
     ]
+    syncPolicy = {
+      retry = {
+        limit   = 5
+        backoff = { factor = 2 }
+      }
+    }
     info = [{
       name  = "runbook"
       value = "https://github.com/Stuhlmuller/homelab/blob/main/openwiki/operations/harbor-oci.md#non-oci-package-cache-qualification"
