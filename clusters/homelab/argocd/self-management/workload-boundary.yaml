@@ -6,7 +6,7 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "-10"
 spec:
-  description: Manage only the named cluster-wide workload default-deny policy.
+  description: Manage the named workload and host policies.
   sourceRepos:
     - https://github.com/Stuhlmuller/homelab.git
   destinations:
@@ -16,6 +16,12 @@ spec:
     - group: cilium.io
       kind: CiliumClusterwideNetworkPolicy
       name: workload-default-deny
+    - group: cilium.io
+      kind: CiliumClusterwideNetworkPolicy
+      name: worker-host-ingress
+    - group: cilium.io
+      kind: CiliumClusterwideNetworkPolicy
+      name: control-plane-host-ingress
   namespaceResourceBlacklist:
     - {group: "*", kind: "*"}
 ---

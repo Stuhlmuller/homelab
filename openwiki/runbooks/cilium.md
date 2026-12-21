@@ -1118,6 +1118,85 @@ on restart. Never leave a policy that could cut off recovery on restart.
 Check node-specific API, kubelet, Talos, tunnel, DNS, time, NFS and registry
 flows and preserve the manual emergency path.
 
+### Select worker hosts
+
+The [node label unit](../../IaC/terragrunt-catalog/units/live/kubernetes-node-labels/terragrunt.hcl)
+sets `homelab.stuhlmuller.dev/host-policy` to each worker's name. Acer has no
+enrollment label. Preserve the separate batch and Renovate capacity labels.
+Before apply, require a label-only plan and no concurrent host policy change.
+Check the three unique values and confirm no control-plane selection.
+
+On December 21 a hostname policy imported successfully but matched no host.
+The [local host endpoint](https://github.com/cilium/cilium/blob/v1.20.5/pkg/endpoint/endpoint.go#L2130-L2150)
+filters Kubernetes labels separately from remote node identities. Adding
+the hostname to `node-labels` changed the identity cache only. The custom
+label appeared on the running host endpoint without an agent restart.
+Keep the existing control-plane identity filter.
+
+Check `kubectl get nodes -L homelab.stuhlmuller.dev/host-policy` against
+`cilium-dbg endpoint list -o json` on every agent. For identity 1 require the
+corresponding `k8s:homelab.stuhlmuller.dev/host-policy` label on each worker.
+Require the control-plane role on Acer. Use positive worker selectors and
+exclude the control-plane role. Removing an enrollment label removes its
+policy coverage. Retire dependent rules explicitly before reverting labels.
+
+### Worker host ingress
+
+The [worker policy](../../clusters/homelab/platform/cilium/workload-policy/worker-host-ingress.yaml)
+denies other IPv4 ingress to worker hosts, including host-network Pods.
+Keep Talos TCP 50000 available from the management LAN, control plane and
+the [dedicated exit connector](../../clusters/homelab/apps/tailscale/cilium-networkpolicy.yaml),
+DHCP replies from the gateway, peer VXLAN on UDP 8473, peer ICMP echo
+and Cilium TCP 4240. Only the API server and the selected metrics accounts
+need kubelet TCP 10250. CoreDNS and the tailnet DNS gateway use the Talos
+resolver on UDP and TCP 53. Audit caught the gateway's link-local DNS
+request on a worker. This stage leaves host egress and Acer unchanged.
+IPv6 has on-link addresses even without a default route. Test it separately.
+
+For a new worker, first verify its label and endpoint identity. Set
+`PolicyAuditMode=Enabled` on only its reserved host endpoint before adding
+the name to the selector. Check `audit-ingress` after regeneration. Observe
+new policy verdicts with `cilium-dbg monitor -t policy-verdict --related-to`
+and the host endpoint ID. Exercise direct and proxied Talos access, kubelet
+health, metrics and peer connectivity. Check the exit connector's peer
+identity against the Talos grant and verify recovery from a routed client.
+Check current storage mounts and
+callbacks before enabling any new NFS locking protocol.
+
+Disable audit only after required flows pass. Require the Ready host to
+show `ingress`, four reachable nodes and fresh metrics. A LAN request to
+the worker's TCP 4240 health endpoint must produce a deny verdict while
+peer health remains available. A timeout alone is inconclusive. On failure
+restore host audit immediately, narrow the selector to previously qualified
+workers and verify recovery. Clear temporary audit mode once safe.
+
+### Control-plane host ingress
+
+The [control-plane policy](../../clusters/homelab/platform/cilium/workload-policy/control-plane-host-ingress.yaml)
+selects the control-plane role directly. Confirm only Acer matches and that
+its host endpoint carries the role. Keep TCP 50000 and 6443 reachable from
+the management LAN. Workers use TCP 50001 for Talos trust and 6443 for the
+API. Keep the resolver, DHCP, metrics, connector and peer grants in sync
+with their worker equivalents. Host-network clients share a node identity.
+
+For each new API client, mirror its Cilium egress selector on the receiving
+host, including namespace, service account and workload labels. Include
+short-lived jobs and the dedicated CI proxy. Never infer the full allowlist
+from active connections. Before enforcement compare observed API clients
+and running endpoint identities with the ingress entries for TCP 6443 in
+`cilium-dbg bpf policy get` on the host endpoint. On December 21 all 44
+listed running clients matched and the other 61 had no such identity grant.
+
+Sync the worker policy first and the control-plane policy separately.
+For a fresh rollout use host audit as above. Audit resets on agent restart.
+Verify API readiness, proxied kubelet health, fresh metrics, direct Talos
+and Talos through Acer to all workers. Require peer health and a Cilium
+deny verdict for LAN TCP 4240 after disabling audit. Check a protected
+runner request through the CI proxy independently. If a required path
+fails, restore audit on Acer, revert only this policy through Git and
+remove the named resource after confirming the rollback. Leave worker
+enrollment intact. Host egress and IPv6 require separate verification.
+
 ## Make enforcement persistent
 
 Use the authenticated LAN Kubernetes and Talos paths. Before registering the
@@ -1224,8 +1303,8 @@ in [#2467](https://github.com/Stuhlmuller/homelab/issues/2467).
 ### Manual Argo rollout
 
 The [dedicated project and Application](../../clusters/homelab/argocd/self-management/workload-boundary.yaml)
-let the parent register a manual child. The project admits only the named
-cluster policy and excludes all namespaced resources. The destination
+let the parent register a manual child. The project admits the two named
+cluster policies and excludes all namespaced resources. The destination
 namespace does not restrict a cluster policy. The rendered selector does.
 Keep sync, pruning, self-healing and retries disabled for this rollout.
 Do not apply the raw qualification fixture. It targets every namespace.
@@ -1233,9 +1312,9 @@ Do not apply the raw qualification fixture. It targets every namespace.
 The [overlay](../../clusters/homelab/platform/cilium/workload-policy/kustomization.yaml) now renders the full selector.
 For the original staged rollout, Home Assistant was first.
 It has a single controller, deny-all ingress and only CoreDNS egress.
-Check the current main revision, the single rendered resource and the
-Application diff before syncing. Expect the exact namespace list and no
-extra grants or pending deletions.
+Check the current main revision, both rendered resources and the
+Application diff before syncing. Check the workload and worker selectors
+independently. Reject extra grants or pending deletions.
 
 ```sh
 kubectl kustomize clusters/homelab/platform/cilium/workload-policy

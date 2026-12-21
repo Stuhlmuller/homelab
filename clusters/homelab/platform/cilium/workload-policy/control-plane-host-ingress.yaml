@@ -1,0 +1,316 @@
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: control-plane-host-ingress
+spec:
+  nodeSelector:
+    matchExpressions:
+      - key: node-role.kubernetes.io/control-plane
+        operator: Exists
+  enableDefaultDeny:
+    ingress: true
+    egress: false
+  ingress:
+    # Match the dedicated exit connector's Talos recovery grant.
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: tailscale
+            io.cilium.k8s.policy.serviceaccount: proxies
+            k8s:tailscale.com/managed: "true"
+            k8s:tailscale.com/parent-resource-type: connector
+            k8s:tailscale.com/parent-resource: homelab-exit-node
+      toPorts:
+        - ports:
+            - {port: "50000", protocol: TCP}
+    # These two DNS forwarders use the Talos resolver through dnsPolicy Default.
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            io.cilium.k8s.policy.serviceaccount: coredns
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: tailnet-dns
+            io.cilium.k8s.policy.serviceaccount: tailnet-dns-k8s-gateway
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+    - fromCIDR: [10.1.0.0/24]
+      toPorts:
+        - ports:
+            - {port: "50000", protocol: TCP}
+            - {port: "6443", protocol: TCP}
+    - fromCIDR: [10.1.0.1/32]
+      toPorts:
+        - ports:
+            - {port: "68", protocol: UDP}
+    - fromEntities: [remote-node]
+      toPorts:
+        - ports:
+            - {port: "4240", protocol: TCP}
+            - {port: "8473", protocol: UDP}
+            - {port: "50001", protocol: TCP}
+            - {port: "6443", protocol: TCP}
+    - fromEntities: [remote-node, health]
+      icmps:
+        - fields:
+            - {family: IPv4, type: 8}
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            io.cilium.k8s.policy.serviceaccount: metrics-server
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            io.cilium.k8s.policy.serviceaccount: prometheus-kube-prometheus-prometheus
+      toPorts:
+        - ports:
+            - {port: "10250", protocol: TCP}
+    # Mirror the API clients' egress selectors. Keep shared proxy accounts
+    # scoped to their named parent resources.
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: agentbox-storage
+            io.cilium.k8s.policy.serviceaccount: agentbox-local-path-provisioner
+            app.kubernetes.io/instance: agentbox-local-path-provisioner
+            app.kubernetes.io/name: local-path-provisioner
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: argocd
+            io.cilium.k8s.policy.serviceaccount: argocd-application-controller
+            app.kubernetes.io/instance: argocd
+            app.kubernetes.io/name: argocd-application-controller
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: argocd
+            io.cilium.k8s.policy.serviceaccount: argocd-applicationset-controller
+            app.kubernetes.io/instance: argocd
+            app.kubernetes.io/name: argocd-applicationset-controller
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: argocd
+            io.cilium.k8s.policy.serviceaccount: argocd-dex-server
+            app.kubernetes.io/instance: argocd
+            app.kubernetes.io/name: argocd-dex-server
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: argocd
+            io.cilium.k8s.policy.serviceaccount: argocd-image-updater
+            app.kubernetes.io/instance: argocd-image-updater
+            app.kubernetes.io/name: argocd-image-updater
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: argocd
+            io.cilium.k8s.policy.serviceaccount: argocd-notifications-controller
+            app.kubernetes.io/instance: argocd
+            app.kubernetes.io/name: argocd-notifications-controller
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: argocd
+            io.cilium.k8s.policy.serviceaccount: argocd-redis-secret-init
+            app.kubernetes.io/component: redis-secret-init
+            app.kubernetes.io/instance: argocd
+            app.kubernetes.io/name: argocd-redis-secret-init
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: argocd
+            io.cilium.k8s.policy.serviceaccount: argocd-server
+            app.kubernetes.io/instance: argocd
+            app.kubernetes.io/name: argocd-server
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: cert-manager
+            io.cilium.k8s.policy.serviceaccount: cert-manager-cainjector
+            app.kubernetes.io/component: cainjector
+            app.kubernetes.io/instance: cert-manager
+            app.kubernetes.io/name: cainjector
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: cert-manager
+            io.cilium.k8s.policy.serviceaccount: cert-manager
+            app.kubernetes.io/component: controller
+            app.kubernetes.io/instance: cert-manager
+            app.kubernetes.io/name: cert-manager
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: cert-manager
+            io.cilium.k8s.policy.serviceaccount: cert-manager-startupapicheck
+            app.kubernetes.io/component: startupapicheck
+            app.kubernetes.io/instance: cert-manager
+            app.kubernetes.io/name: startupapicheck
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: cert-manager
+            io.cilium.k8s.policy.serviceaccount: cert-manager-webhook
+            app.kubernetes.io/component: webhook
+            app.kubernetes.io/instance: cert-manager
+            app.kubernetes.io/name: webhook
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: cordium-storage
+            io.cilium.k8s.policy.serviceaccount: cordium-local-path-provisioner
+            app.kubernetes.io/instance: cordium-local-path-provisioner
+            app.kubernetes.io/name: local-path-provisioner
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+            io.cilium.k8s.policy.serviceaccount: envoy-gateway-gateway-helm-certgen
+            app: certgen
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+            io.cilium.k8s.policy.serviceaccount: envoy-gateway
+            app.kubernetes.io/instance: envoy-gateway
+            app.kubernetes.io/name: gateway-helm
+            control-plane: envoy-gateway
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: external-secrets
+            io.cilium.k8s.policy.serviceaccount: external-secrets
+            app.kubernetes.io/instance: external-secrets
+            app.kubernetes.io/name: external-secrets
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: external-secrets
+            io.cilium.k8s.policy.serviceaccount: external-secrets-cert-controller
+            app.kubernetes.io/instance: external-secrets
+            app.kubernetes.io/name: external-secrets-cert-controller
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: external-secrets
+            io.cilium.k8s.policy.serviceaccount: external-secrets-webhook
+            app.kubernetes.io/instance: external-secrets
+            app.kubernetes.io/name: external-secrets-webhook
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: istio-system
+            io.cilium.k8s.policy.serviceaccount: istio-cni
+            k8s:k8s-app: istio-cni-node
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: istio-system
+            io.cilium.k8s.policy.serviceaccount: istiod
+            k8s:app: istiod
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            io.cilium.k8s.policy.serviceaccount: coredns
+            k8s:k8s-app: kube-dns
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            io.cilium.k8s.policy.serviceaccount: descheduler
+            app.kubernetes.io/instance: descheduler
+            app.kubernetes.io/name: descheduler
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            io.cilium.k8s.policy.serviceaccount: metrics-server
+            app.kubernetes.io/instance: metrics-server
+            app.kubernetes.io/name: metrics-server
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            io.cilium.k8s.policy.serviceaccount: homepage
+            app.kubernetes.io/instance: compass
+            app.kubernetes.io/name: homepage
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            io.cilium.k8s.policy.serviceaccount: prometheus-kube-state-metrics
+            app.kubernetes.io/instance: prometheus
+            app.kubernetes.io/name: kube-state-metrics
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            io.cilium.k8s.policy.serviceaccount: prometheus-kube-prometheus-admission
+            app.kubernetes.io/component: prometheus-operator-webhook
+            app.kubernetes.io/instance: prometheus
+            app.kubernetes.io/name: kube-prometheus-stack-prometheus-operator
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            io.cilium.k8s.policy.serviceaccount: prometheus-kube-prometheus-operator
+            app.kubernetes.io/component: prometheus-operator
+            app.kubernetes.io/instance: prometheus
+            app.kubernetes.io/name: kube-prometheus-stack-prometheus-operator
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            io.cilium.k8s.policy.serviceaccount: prometheus-kube-prometheus-prometheus
+            app.kubernetes.io/name: prometheus
+            operator.prometheus.io/name: prometheus-kube-prometheus-prometheus
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: storage
+            io.cilium.k8s.policy.serviceaccount: nfs-subdir-external-provisioner
+            app: nfs-subdir-external-provisioner
+            release: nfs-subdir-external-provisioner
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: tailnet-dns
+            io.cilium.k8s.policy.serviceaccount: tailnet-dns-k8s-gateway
+            k8s:app.kubernetes.io/instance: tailnet-dns
+            k8s:app.kubernetes.io/name: k8s-gateway
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: tailscale
+            io.cilium.k8s.policy.serviceaccount: proxies
+            k8s:tailscale.com/managed: "true"
+            k8s:tailscale.com/parent-resource: adguard-dns
+            k8s:tailscale.com/parent-resource-ns: automation
+            k8s:tailscale.com/parent-resource-type: svc
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: tailscale
+            io.cilium.k8s.policy.serviceaccount: proxies
+            k8s:tailscale.com/managed: "true"
+            k8s:tailscale.com/parent-resource: adguard-dns-secondary
+            k8s:tailscale.com/parent-resource-ns: automation
+            k8s:tailscale.com/parent-resource-type: svc
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: tailscale
+            io.cilium.k8s.policy.serviceaccount: proxies
+            k8s:tailscale.com/managed: "true"
+            k8s:tailscale.com/parent-resource: bulldozer-hook
+            k8s:tailscale.com/parent-resource-ns: traefik
+            k8s:tailscale.com/parent-resource-type: ingress
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: tailscale
+            io.cilium.k8s.policy.serviceaccount: kube-apiserver-auth-proxy
+            k8s:tailscale.com/managed: "true"
+            k8s:tailscale.com/parent-resource: homelab-ci-api
+            k8s:tailscale.com/parent-resource-type: proxygroup
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: tailscale
+            io.cilium.k8s.policy.serviceaccount: proxies
+            k8s:tailscale.com/managed: "true"
+            k8s:tailscale.com/parent-resource: codex-signer
+            k8s:tailscale.com/parent-resource-ns: traefik
+            k8s:tailscale.com/parent-resource-type: ingress
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: tailscale
+            io.cilium.k8s.policy.serviceaccount: proxies
+            k8s:tailscale.com/managed: "true"
+            k8s:tailscale.com/parent-resource: homelab-exit-node
+            k8s:tailscale.com/parent-resource-type: connector
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: tailscale
+            io.cilium.k8s.policy.serviceaccount: proxies
+            k8s:tailscale.com/managed: "true"
+            k8s:tailscale.com/parent-resource: n8n-webhook
+            k8s:tailscale.com/parent-resource-ns: traefik
+            k8s:tailscale.com/parent-resource-type: ingress
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: tailscale
+            io.cilium.k8s.policy.serviceaccount: operator
+            k8s:app: operator
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: tailscale
+            io.cilium.k8s.policy.serviceaccount: proxies
+            k8s:tailscale.com/managed: "true"
+            k8s:tailscale.com/parent-resource: policy-bot-hook
+            k8s:tailscale.com/parent-resource-ns: traefik
+            k8s:tailscale.com/parent-resource-type: ingress
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: tailscale
+            io.cilium.k8s.policy.serviceaccount: proxies
+            k8s:tailscale.com/managed: "true"
+            k8s:tailscale.com/parent-resource: traefik-private
+            k8s:tailscale.com/parent-resource-ns: traefik
+            k8s:tailscale.com/parent-resource-type: svc
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: tailscale
+            io.cilium.k8s.policy.serviceaccount: proxies
+            k8s:tailscale.com/managed: "true"
+            k8s:tailscale.com/parent-resource: seerr-tailnet
+            k8s:tailscale.com/parent-resource-ns: envoy-gateway-system
+            k8s:tailscale.com/parent-resource-type: svc
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: tailscale
+            io.cilium.k8s.policy.serviceaccount: proxies
+            k8s:tailscale.com/managed: "true"
+            k8s:tailscale.com/parent-resource: tailnet-dns
+            k8s:tailscale.com/parent-resource-ns: tailnet-dns
+            k8s:tailscale.com/parent-resource-type: svc
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: tailscale
+            io.cilium.k8s.policy.serviceaccount: proxies
+            k8s:tailscale.com/managed: "true"
+            k8s:tailscale.com/parent-resource: tailnet-dns-secondary
+            k8s:tailscale.com/parent-resource-ns: tailnet-dns
+            k8s:tailscale.com/parent-resource-type: svc
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: automation
+            io.cilium.k8s.policy.serviceaccount: renovate-acceptance-schedule-collector
+            app.kubernetes.io/name: renovate-acceptance-schedule-collector
+      toPorts:
+        - ports:
+            - {port: "6443", protocol: TCP}
