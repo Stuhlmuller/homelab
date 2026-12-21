@@ -11,6 +11,8 @@ configMapGenerator:
   - name: grafana-dashboard-homelab-overview
     files:
       - argocd-overview.json=dashboards/argocd-overview.json
+      - delivery-syncs.json=dashboards/delivery-syncs.json
+      - main-survival.json=dashboards/main-survival.json
       - github-pr-status.json=dashboards/github-pr-status.json
       - homelab-overview.json=dashboards/homelab-overview.json
       - security-overview.json=dashboards/security-overview.json

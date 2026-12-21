@@ -1,0 +1,313 @@
+{
+  "uid": "delivery-syncs",
+  "title": "Delivery \u00b7 DORA sync proxies",
+  "schemaVersion": 39,
+  "version": 1,
+  "tags": [
+    "homelab",
+    "devlake"
+  ],
+  "editable": false,
+  "timezone": "utc",
+  "refresh": "5m",
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Successful syncs / day",
+      "type": "stat",
+      "description": "Successful Argo CD syncs per calendar day across the selected range, including time before collection began. Each application sync counts separately.",
+      "datasource": {
+        "uid": "devlake",
+        "type": "mysql"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "uid": "devlake",
+            "type": "mysql"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(*)*86400/NULLIF($__unixEpochTo()-$__unixEpochFrom(),0) AS frequency FROM syncs WHERE $__timeFilter(finished) AND result='SUCCESS' HAVING COUNT(*)>0",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No observations",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "Mean main \u2192 sync",
+      "type": "stat",
+      "description": "Deployed revision commit time to successful sync completion. Only revisions matched to homelab/main count.",
+      "datasource": {
+        "uid": "devlake",
+        "type": "mysql"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "uid": "devlake",
+            "type": "mysql"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT AVG(UNIX_TIMESTAMP(finished)-born) AS lead_time FROM syncs JOIN cohorts USING(sha) WHERE $__timeFilter(finished) AND result='SUCCESS' AND UNIX_TIMESTAMP(finished)>=born",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "noValue": "No observations",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "Failure rate \u00b7 sync proxy",
+      "type": "stat",
+      "description": "All failed or errored syncs divided by all completed syncs. This measures sync failures, not confirmed incidents.",
+      "datasource": {
+        "uid": "devlake",
+        "type": "mysql"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "uid": "devlake",
+            "type": "mysql"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT 100*AVG(result='FAILURE') AS failure_rate FROM syncs WHERE $__timeFilter(finished)",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "noValue": "No observations",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "Mean recovery \u00b7 sync proxy",
+      "type": "stat",
+      "description": "First failure in each consecutive run to the next successful sync of that app. Open runs excluded.",
+      "datasource": {
+        "uid": "devlake",
+        "type": "mysql"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "uid": "devlake",
+            "type": "mysql"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH ordered AS (\n SELECT app,finished,result,LAG(result) OVER(PARTITION BY app ORDER BY finished,deployment) AS previous_result,\n MIN(IF(result='SUCCESS',finished,NULL)) OVER(PARTITION BY app ORDER BY finished,deployment ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING) AS recovered\n FROM syncs WHERE finished <= $__timeTo()\n) SELECT AVG(TIMESTAMPDIFF(SECOND,finished,recovered)) AS recovery FROM ordered\nWHERE result='FAILURE' AND COALESCE(previous_result,'SUCCESS')='SUCCESS' AND $__timeFilter(finished)",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "noValue": "No observations",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 5,
+      "title": "Daily sync completions",
+      "type": "timeseries",
+      "description": "",
+      "datasource": {
+        "uid": "devlake",
+        "type": "mysql"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "uid": "devlake",
+            "type": "mysql"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT $__timeGroupAlias(finished,1d),SUM(result='SUCCESS') AS Successful, SUM(result='FAILURE') AS Failed FROM syncs WHERE $__timeFilter(finished) GROUP BY 1 ORDER BY 1",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No observations",
+          "color": {
+            "mode": "palette-classic",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 6,
+      "title": "Latest syncs \u00b7 DevLake",
+      "type": "table",
+      "description": "Argo CD completion events plus historical counter increases at scrape time. Unknown revisions are excluded from lead time. Coalesced events and gaps can undercount syncs.",
+      "datasource": {
+        "uid": "devlake",
+        "type": "mysql"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 24,
+        "h": 13
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "uid": "devlake",
+            "type": "mysql"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT finished AS Finished, app AS Application, result AS Result, LEFT(sha,12) AS Revision FROM syncs WHERE $__timeFilter(finished) ORDER BY finished DESC LIMIT 250",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "noValue": "No observations",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      }
+    }
+  ],
+  "links": [
+    {
+      "title": "Related metrics",
+      "type": "dashboards",
+      "tags": [
+        "devlake"
+      ],
+      "keepTime": true
+    }
+  ]
+}
