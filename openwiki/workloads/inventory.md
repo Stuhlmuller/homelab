@@ -926,12 +926,12 @@ Traefik serves `uptime-kuma.stinkyboi.com` with native authentication; there is
 no new public route. These are desired-state declarations, not a live rollout
 receipt.
 
-The [catalog](../../clusters/homelab/apps/uptime-kuma/monitors.json) classifies
-77 app entries and defines 73 monitors, with 54 enabled. Compass monitors the
+The [catalog](../../clusters/homelab/apps/uptime-kuma/monitors.json) lists
+each application's monitors and their enabled state. Compass monitors the
 `monitoring/homepage` Deployment. Argo CD Image Updater monitors the
 `argocd/argocd-image-updater-controller` Deployment. Descheduler's former
 Deployment monitor stays paused to preserve history. The
-[half-hourly CronJob](../runbooks/descheduler.md)
+[15-minute CronJob](../runbooks/descheduler.md)
 has a separate monitor that requires fresh schedule metrics, an unsuspended
 CronJob and a successful run in the last hour. Zero evictions can be healthy.
 
