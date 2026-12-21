@@ -16,7 +16,6 @@ class TriageError(ValueError):
 
 @dataclass(frozen=True)
 class DeviceStats:
-    device_id: str
     version: str
     operations: dict[str, tuple[int, ...]]
 
@@ -130,7 +129,7 @@ def parse_mountstats(text, mountinfo):
         device_id, _ = mount
         if not record["operations"]:
             raise TriageError("mountstats has no NFS operation counters")
-        device = DeviceStats(device_id, version, record["operations"])
+        device = DeviceStats(version, record["operations"])
         existing = devices.get(device_id)
         # Linux reads the live counters again for each bind mount. Keep the
         # last observation of the device, never a sum across its aliases.
@@ -143,7 +142,7 @@ def parse_mountstats(text, mountinfo):
         devices[device_id] = device
     if not devices:
         raise TriageError("no NFS mount counters were available")
-    if matched_mountpoints != set(mountinfo):
+    if matched_mountpoints != mountinfo.keys():
         raise TriageError("mountinfo and mountstats NFS device sets differ")
     return devices
 

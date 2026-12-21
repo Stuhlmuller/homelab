@@ -211,7 +211,7 @@ class APIProxyTest(unittest.TestCase):
             [("ProxyClass", name) for name in ("codex-signer", "adguard-dns", "adguard-dns-secondary",
                                                "tailnet-dns", "tailnet-dns-secondary", "harbor-proxy")],
         )
-        digest = documents((APP / "values.yaml").read_text())[0]["proxyConfig"]["image"]["digest"]
+        digest = values["proxyConfig"]["image"]["digest"]
         staged, = [item for item in classes if item["metadata"]["name"] == "harbor-proxy"]
         container = {
             "image": f"harbor.stinkyboi.com/proxy-dockerhub/tailscale/tailscale@{digest}",

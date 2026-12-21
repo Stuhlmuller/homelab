@@ -425,7 +425,7 @@ if [[ "${TERRAGRUNT_ARGOCD_APP:-}" == "langfuse" || "${TERRAGRUNT_ARGOCD_APP:-}"
   if [[ "$TERRAGRUNT_ARGOCD_APP" == "traefik" ]]; then
     prerequisite_apps=(cert-manager istio tailscale)
   elif [[ "$TERRAGRUNT_ARGOCD_APP" == "adguard" ]]; then
-    prerequisite_apps=(external-secrets tailscale traefik tailnet-dns platform-storage)
+    prerequisite_apps=(external-secrets tailscale traefik tailnet-dns platform-storage platform-image-policy argocd-image-updater)
   elif [[ "$TERRAGRUNT_ARGOCD_APP" == "codex-cloud-signer" ]]; then
     prerequisite_apps=(external-secrets tailscale traefik platform-storage)
   elif [[ "$TERRAGRUNT_ARGOCD_APP" == "mastodon" ]]; then

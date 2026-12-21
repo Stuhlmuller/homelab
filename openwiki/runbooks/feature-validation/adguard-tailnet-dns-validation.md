@@ -57,6 +57,9 @@ acceptance with a private administrator file and a new private receipt:
 python3 -I scripts/adguard-check.py --server <observed-adguard-tailnet-ip> --password-file <private-admin-file> --receipt <new-private-direct-receipt>
 ```
 
+Direct acceptance checks the sole approved Traefik Service and reads its
+private names and address from the same Kubernetes inventory.
+
 Capture protected configuration recovery source versions and restore an isolated
 instance; repeat effective settings/authentication/blocking checks. The live
 Service address is discovered here, not invented during planning.

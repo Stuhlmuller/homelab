@@ -40,6 +40,29 @@ prose does not change pipeline behavior.
 
 - Required pull request checks remain automatic: Policy Bot, Lint, repository
   validation, Python and Actions CodeQL, and Terragrunt Gate.
+- Repository validation checks whitespace before installing tools and HCL
+  formatting before the offline suite. The disposable gateway environment
+  compiles Python modules on import and locates the Prisma schema without
+  starting LiteLLM.
+- The runtime scope job compares Git trees with only the scope script checked
+  out. Each OpenClaw runtime test checks out its own inputs. When adding an
+  input, update both the path filter in `scripts/ci/validate-runtime-scope.sh`
+  and the matching checkout in `.github/workflows/validate.yml`.
+- AgentBox and Deluge cancel superseded image tests for the same PR. Production
+  publication retains its own queue. Their PR checkouts include only the
+  build and test inputs. Add new dependencies to the corresponding checkout
+  before using them in the build. Helm chart validation checks the requested
+  revision before checkout and validates the inventory before installing Helm.
+  NOFX needs full comparison history on
+  pushes. Its receipt job and Harbor Core's keep the Git history but check out
+  only the publication source verifier.
+- Harbor computes mirror scope, batches and summary counts in one catalog
+  pass after selecting the image indexes. The read-only pull job needs regctl.
+  Keep signing tools in the jobs that publish and verify signatures.
+- Langfuse checkpoint and restore jobs check out the setup action, CI scripts,
+  Langfuse manifests and operator storage definitions. When adding a file
+  dependency, update both sparse checkouts as needed and test the reduced
+  trees. Static checks still use the full tree.
 - NOFX image builds and OpenClaw native configuration checks run after matching
   changes land on `main` or through manual dispatch. The weekly CodeQL schedule
   remains active.
@@ -68,10 +91,9 @@ prose does not change pipeline behavior.
   or workflow changes. All three run on `main` pushes and when PR scope is
   unavailable.
 - The `Terragrunt Apply` workflow starts only through `workflow_dispatch` with the exact
-  current `main` SHA. It runs [Deployment Checks](../../.github/workflows/deployment-checks.yml)
-  before it enters the
-  main-only `homelab-production` environment, then
-  verifies `main` again before referencing environment credentials and before
+  current `main` SHA. In the main-only `homelab-production` environment it
+  compares the requested SHA with the dispatch commit and verifies current
+  `main` before referencing environment credentials. It rechecks `main` before
   each state import or apply. The root Terragrunt `before_hook` repeats the
   check for every unit in a multi-unit apply. Bootstrap's `after_hook` checks
   before each Argo CD self-management manifest write. Full applies run the Argo
@@ -80,11 +102,9 @@ prose does not change pipeline behavior.
   They compare against the latest successful historical push apply or full
   dispatch so failed or deferred changes remain in the next affected range;
   scoped dispatches leave that checkpoint in place.
-  A standard apply that targets an Argo CD Application can reuse successful
-  offline checks from a trusted push to the same main SHA. Full,
-  retirement, existing-Application reconciliation, state repair, and backup
-  storage applies run the full static suite. Standard targeted applies also
-  run it if evidence is unavailable. The remaining static checks always run.
+  The required [CI repository job](../../.github/workflows/validate.yml)
+  runs offline and static security checks on PRs and pushes to `main`.
+  No apply mode repeats that suite.
   Production jobs enter the environment automatically without reviewer approval;
   `github-iac` manages its exact `main` branch allowlist, excluding tags.
 
@@ -173,6 +193,10 @@ anonymous pulls of pinned images.
   runs trusted `main` code on `main` pushes and on completed `Terragrunt Plan`
   runs triggered by pull requests. It reads proposed receipt state as API data
   and publishes only its provenance status for the exact eligible PR head.
+  GitHub can append the PR number to the run name. The verifier matches
+  workflow ID `282707870` and path `.github/workflows/terragrunt-plan.yml`
+  instead. If the workflow is moved or recreated, verify both fields against
+  the repository before updating the verifier, event tests and workflow pins.
 - The lint workflow is a lightweight changed-file gate that preserves the
   required `Lint` status context without replacing the repository's stricter
   static and Terragrunt gates. It runs the upstream Super-Linter action with

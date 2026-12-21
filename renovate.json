@@ -7,6 +7,13 @@
   "kubernetes": {
     "managerFilePatterns": ["/^clusters/homelab/.+\\.ya?ml$/"]
   },
+  "hostRules": [
+    {
+      "hostType": "npm",
+      "matchHost": "https://registry.npmjs.org/",
+      "enabled": false
+    }
+  ],
   "pinDigests": true,
   "packageRules": [
     {
@@ -30,7 +37,7 @@
       "matchManagers": ["kubernetes"],
       "matchDatasources": ["docker"],
       "matchFileNames": ["clusters/homelab/apps/harbor/signing-job.yaml"],
-      "matchPackageNames": ["harbor.stinkyboi.com/mirror/ghcr.io/sigstore/cosign/cosign"],
+      "matchPackageNames": ["harbor.stinkyboi.com/proxy-ghcr/sigstore/cosign/cosign"],
       "overridePackageName": "harbor.stinkyboi.com:5443/proxy-ghcr/sigstore/cosign/cosign"
     },
     {
@@ -40,6 +47,62 @@
       "matchFileNames": ["clusters/homelab/platform/multus/multus.yaml"],
       "matchPackageNames": ["ghcr.io/k8snetworkplumbingwg/multus-cni"],
       "overridePackageName": "harbor.stinkyboi.com:5443/proxy-ghcr/k8snetworkplumbingwg/multus-cni"
+    },
+    {
+      "description": "Resolve docker.io/library/python build metadata through Harbor.",
+      "matchManagers": ["dockerfile"],
+      "matchDatasources": ["docker"],
+      "matchFileNames": ["builds/deluge-vpn/Dockerfile", "builds/openclaw-enterprise/operator.Dockerfile"],
+      "matchPackageNames": ["docker.io/library/python"],
+      "overridePackageName": "harbor.stinkyboi.com/proxy-dockerhub/library/python"
+    },
+    {
+      "description": "Resolve docker.io/goharbor/harbor-core build metadata through Harbor.",
+      "matchManagers": ["dockerfile"],
+      "matchDatasources": ["docker"],
+      "matchFileNames": ["builds/harbor-core/Dockerfile"],
+      "matchPackageNames": ["docker.io/goharbor/harbor-core"],
+      "overridePackageName": "harbor.stinkyboi.com/proxy-dockerhub/goharbor/harbor-core"
+    },
+    {
+      "description": "Resolve golang build metadata through Harbor.",
+      "matchManagers": ["dockerfile"],
+      "matchDatasources": ["docker"],
+      "matchFileNames": ["builds/nofx/Dockerfile.backend"],
+      "matchPackageNames": ["golang"],
+      "overridePackageName": "harbor.stinkyboi.com/proxy-dockerhub/library/golang"
+    },
+    {
+      "description": "Resolve node build metadata through Harbor.",
+      "matchManagers": ["dockerfile"],
+      "matchDatasources": ["docker"],
+      "matchFileNames": ["builds/nofx/Dockerfile.frontend"],
+      "matchPackageNames": ["node"],
+      "overridePackageName": "harbor.stinkyboi.com/proxy-dockerhub/library/node"
+    },
+    {
+      "description": "Resolve cgr.dev/chainguard/go build metadata through Harbor.",
+      "matchManagers": ["dockerfile"],
+      "matchDatasources": ["docker"],
+      "matchFileNames": ["builds/harbor-core/Dockerfile"],
+      "matchPackageNames": ["cgr.dev/chainguard/go"],
+      "overridePackageName": "harbor.stinkyboi.com/mirror/cgr.dev/chainguard/go"
+    },
+    {
+      "description": "Resolve cgr.dev/chainguard/static build metadata through Harbor.",
+      "matchManagers": ["dockerfile"],
+      "matchDatasources": ["docker"],
+      "matchFileNames": ["builds/openclaw-enterprise/occ.Dockerfile"],
+      "matchPackageNames": ["cgr.dev/chainguard/static"],
+      "overridePackageName": "harbor.stinkyboi.com/mirror/cgr.dev/chainguard/static"
+    },
+    {
+      "description": "Resolve the Bulldozer base through the Docker Hub pull reader.",
+      "matchManagers": ["kubernetes"],
+      "matchDatasources": ["docker"],
+      "matchFileNames": ["clusters/homelab/apps/bulldozer/deployment.yaml"],
+      "matchPackageNames": ["palantirtechnologies/bulldozer"],
+      "overridePackageName": "harbor.stinkyboi.com/proxy-dockerhub/palantirtechnologies/bulldozer"
     },
     {
       "description": "Helm supplies image.ref at runtime. The template prefix has no literal version.",
@@ -75,6 +138,20 @@
         "harbor.stinkyboi.com/homelab/chainguard/python",
         "harbor.stinkyboi.com/homelab/chainguard/curl"
       ],
+      "enabled": false
+    },
+    {
+      "description": "Argo CD runtime digest ownership",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["harbor.stinkyboi.com/proxy-dockerhub/adguard/adguardhome"],
+      "matchFileNames": ["clusters/homelab/apps/adguard/deployment.yaml"],
+      "enabled": false
+    },
+    {
+      "description": "Argo CD runtime digest ownership",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["harbor.stinkyboi.com/proxy-dockerhub/library/nginx"],
+      "matchFileNames": ["clusters/homelab/apps/openwiki/deployment.yaml"],
       "enabled": false
     },
     {
@@ -146,6 +223,29 @@
       "matchFileNames": ["clusters/homelab/platform/multus-harbor-staged/kustomization.yaml"],
       "matchPackageNames": ["harbor.stinkyboi.com/mirror/ghcr.io/k8snetworkplumbingwg/multus-cni"],
       "enabled": false
+    },
+    {
+      "description": "Regenerate the shared CI tool lock once for a grouped set of updates.",
+      "matchManagers": ["mise"],
+      "matchFileNames": [".github/actions/setup-ci/mise.toml"],
+      "groupName": "CI tools",
+      "separateMajorMinor": false
+    },
+    {
+      "description": "Route canonical GHCR cache lookups to the project reader after applying image ownership rules.",
+      "matchManagers": ["kubernetes", "helm-values", "kustomize"],
+      "matchDatasources": ["docker"],
+      "matchFileNames": ["clusters/homelab/**/*.yaml", "clusters/homelab/**/*.yml"],
+      "matchPackageNames": ["/^harbor[.]stinkyboi[.]com/proxy-ghcr/[a-z0-9]+(?:[._-]+[a-z0-9]+)*(?:/[a-z0-9]+(?:[._-]+[a-z0-9]+)*)+$/"],
+      "overridePackageName": "{{{replace \"^harbor[.]stinkyboi[.]com/\" \"harbor.stinkyboi.com:5443/\" packageName}}}"
+    },
+    {
+      "description": "Route canonical Quay cache lookups to the project reader after applying image ownership rules.",
+      "matchManagers": ["kubernetes", "helm-values", "kustomize"],
+      "matchDatasources": ["docker"],
+      "matchFileNames": ["clusters/homelab/**/*.yaml", "clusters/homelab/**/*.yml"],
+      "matchPackageNames": ["/^harbor[.]stinkyboi[.]com/proxy-quay/[a-z0-9]+(?:[._-]+[a-z0-9]+)*(?:/[a-z0-9]+(?:[._-]+[a-z0-9]+)*)+$/"],
+      "overridePackageName": "{{{replace \"^harbor[.]stinkyboi[.]com/\" \"harbor.stinkyboi.com:5445/\" packageName}}}"
     }
   ],
   "lockFileMaintenance": {

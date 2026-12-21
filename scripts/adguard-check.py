@@ -6,6 +6,7 @@ if __name__ == '__main__' and not sys.flags.isolated:
 
 import argparse
 import base64
+import copy
 import hashlib
 import importlib.util
 import ipaddress
@@ -22,6 +23,8 @@ import urllib.request
 from datetime import UTC, datetime
 from pathlib import Path
 
+NODE_KEY_RE = re.compile(r'nodekey:[0-9a-f]{64}')
+
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location('private_dns', ROOT / 'scripts/tailnet-dns-check.py')
 DNS = importlib.util.module_from_spec(SPEC)
@@ -29,6 +32,7 @@ SPEC.loader.exec_module(DNS)
 SIGNER = DNS.SIGNER
 FILTER_URL = 'https://adguardteam.github.io/HostlistsRegistry/assets/filter_1.txt'
 ADMIN_URL = 'https://adguard.stinkyboi.com'
+IMAGE_REPOSITORY = 'harbor.stinkyboi.com/proxy-dockerhub/adguard/adguardhome'
 CACHE_METHOD = 'macOS dscacheutil flush and mDNSResponder HUP before each sample pair and private/MagicDNS lookup'
 ADGUARD_SERVICES = (
     ('adguard-dns', 'homelab-adguard'),
@@ -70,7 +74,7 @@ def validate_local_mode(status, lock):
             'Tailnet client must be online in the expected tailnet')
     if not lock['Enabled'] and 'NodeKey' in lock:
         key = lock['NodeKey']
-        require(isinstance(key, str) and re.fullmatch(r'nodekey:[0-9a-f]{64}', key)
+        require(isinstance(key, str) and NODE_KEY_RE.fullmatch(key)
                 and key != 'nodekey:' + '0' * 64 and key == own.get('PublicKey'),
                 'Disabled Lock node key differs from device identity')
     return lock['Enabled']
@@ -82,7 +86,7 @@ def unlocked_identity(peer, hostname='homelab-adguard'):
     key, addresses = peer.get('PublicKey'), peer.get('TailscaleIPs')
     require(isinstance(peer.get('ID'), str) and bool(peer['ID'])
             and type(peer.get('NodeID')) is int and peer['NodeID'] > 0
-            and isinstance(key, str) and re.fullmatch(r'nodekey:[0-9a-f]{64}', key)
+            and isinstance(key, str) and NODE_KEY_RE.fullmatch(key)
             and key != 'nodekey:' + '0' * 64
             and isinstance(peer.get('DNSName'), str)
             and peer['DNSName'].rstrip('.') == hostname + '.' + SIGNER.TAILNET
@@ -230,7 +234,7 @@ def validate_peer_receipt(peer, hostname, published_ip):
             'AdGuard proxy requires explicit verified mode and its applicable signature')
     if peer['signed']:
         require(isinstance(peer.get('node_key'), str)
-                and re.fullmatch(r'nodekey:[0-9a-f]{64}', peer['node_key'])
+                and NODE_KEY_RE.fullmatch(peer['node_key'])
                 and peer['node_key'] != 'nodekey:' + '0' * 64
                 and isinstance(peer.get('rotation_key'), str)
                 and re.fullmatch(r'tlpub:[0-9a-f]{64}', peer['rotation_key'])
@@ -238,7 +242,7 @@ def validate_peer_receipt(peer, hostname, published_ip):
                 'Signed AdGuard identity tuple is incomplete or malformed')
     else:
         require(isinstance(peer.get('node_key'), str)
-                and re.fullmatch(r'nodekey:[0-9a-f]{64}', peer['node_key'])
+                and NODE_KEY_RE.fullmatch(peer['node_key'])
                 and peer['node_key'] != 'nodekey:' + '0' * 64
                 and isinstance(peer.get('device_id'), str) and bool(peer['device_id'])
                 and type(peer.get('node_id')) is int and peer['node_id'] > 0
@@ -253,16 +257,57 @@ def validate_peer_receipt(peer, hostname, published_ip):
                 'AdGuard peer identity does not include its exact published address')
 
 
+def image_digest(image):
+    match = re.fullmatch(re.escape(IMAGE_REPOSITORY)
+                         + r'(?::[A-Za-z0-9_][A-Za-z0-9_.-]{0,127})?@(sha256:[0-9a-f]{64})', image)
+    require(match is not None, 'AdGuard requires an immutable image from its Harbor repository')
+    return match[1]
+
+
+def deployment_image(deployment):
+    images = [container['image'] for container in deployment['spec']['template']['spec']['containers']
+              if container['name'] == 'adguard']
+    require(len(images) == 1, 'Expected exactly one AdGuard application container')
+    return images[0]
+
+
+def verify_deployment_image(source, deployment, app):
+    expected, actual = deployment_image(source), deployment_image(deployment)
+    if expected == IMAGE_REPOSITORY + ':latest':
+        sources = app.get('spec', {}).get('sources', [])
+        require(len(sources) == 1, 'Expected one AdGuard Application source')
+        overrides = sources[0].get('kustomize', {}).get('images', [])
+        require(len(overrides) == 1 and isinstance(overrides[0], str),
+                'Expected exactly one AdGuard image override')
+        original, separator, image = overrides[0].partition('=')
+        if separator:
+            require(original == IMAGE_REPOSITORY, 'AdGuard image override has the wrong target')
+        else:
+            image = original
+        require(image_digest(actual) == image_digest(image), 'AdGuard Deployment differs from its image override')
+    else:
+        require(actual == expected, 'AdGuard Deployment differs from its reviewed image')
+        image_digest(actual)
+    return actual
+
+
 def validate_snapshot(revision, server, source, objects, app, peer,
                       secondary_server=None, secondary_peer=None):
     require(re.fullmatch('[0-9a-f]{40}', revision) is not None, 'Invalid source revision')
+    deployment_key = ('Deployment', 'adguard')
+    deployment = objects[deployment_key]
+    image = verify_deployment_image(source[deployment_key], deployment, app)
     for key, expected in source.items():
         live = objects[key]
+        if key == deployment_key:
+            expected = copy.deepcopy(expected)
+            for container in expected['spec']['template']['spec']['containers']:
+                if container['name'] == 'adguard':
+                    container['image'] = image
         require(subset(expected.get('spec', expected.get('data')), live.get('spec', live.get('data')))
                 and subset(expected['metadata'], live['metadata']), 'Live resource differs from reviewed source')
     service = objects[('Service', 'adguard-dns')]
     require(DNS.published_ip(service) == server and service['metadata'].get('uid'), 'Observed DNS Service address differs')
-    deployment = objects[('Deployment', 'adguard')]
     state = deployment.get('status', {})
     require(state.get('observedGeneration') == deployment['metadata'].get('generation')
             and all(state.get(k) == 1 for k in ('replicas', 'updatedReplicas', 'readyReplicas', 'availableReplicas')),
@@ -320,7 +365,7 @@ def validate_snapshot(revision, server, source, objects, app, peer,
                 'AdGuard resolver identities and addresses must be distinct')
         secondary_receipt = {'service_uid': secondary_meta['uid'], 'server': secondary_server,
                              'peer': secondary_peer}
-    result = {'source_revision': revision, 'deployed_revision': revision,
+    result = {'source_revision': revision, 'deployed_revision': revision, 'image': image,
             'config_revision': deployment['spec']['template']['metadata']['annotations']['homelab.stuhlmuller.dev/config-revision'],
             'config_digest': digest(eso['spec']), 'source_digest': digest(list(source.values())),
             'service_uid': service['metadata']['uid'], 'server': server, 'peer': peer}
@@ -426,8 +471,10 @@ def verify_admin(api):
 
 
 def validate_filter(status, filters, match):
+    version = status.get('version')
     require(status.get('running') is True and status.get('protection_enabled') is True
-            and status.get('version') == 'v0.107.80', 'AdGuard protection or pinned runtime is not active')
+            and isinstance(version, str) and re.fullmatch(r'v?[0-9]+[.][0-9]+[.][0-9]+', version) is not None,
+            'AdGuard protection or a stable runtime is not active')
     lists = filters.get('filters', [])
     require(filters.get('enabled') is True and filters.get('interval') == 24
             and len(lists) == 1 and lists[0].get('id') == 1 and lists[0].get('url') == FILTER_URL
@@ -491,8 +538,10 @@ def verify(server, password_file, blocked='doubleclick.net', secondary_server=No
     for kind in ('A', 'AAAA'):
         match = api.get('filtering/check_host?' + urllib.parse.urlencode({'name': blocked, 'qtype': kind}))
         validate_filter(api.get('status'), filters, match)
-    require(DNS.selected_services() == {('traefik', 'traefik-private')}, 'Private DNS inventory differs')
-    traefik = DNS.service('traefik', 'traefik-private')
+    approved = DNS.approved_services()
+    traefik_key = ('traefik', 'traefik-private')
+    require(approved.keys() == {traefik_key}, 'Private DNS inventory differs')
+    traefik = approved[traefik_key]
     names, private_ip = DNS.declared_names(traefik), DNS.published_ip(traefik)
     direct_samples(server, names, private_ip, blocked)
     if secondary_server is not None:

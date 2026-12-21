@@ -303,9 +303,10 @@ class PlatformMaintenance(unittest.TestCase):
 
     def test_execute_rejects_local_config_override_before_talos_or_receipts(self):
         sha = "a" * 40
-        with patch.object(self.module.subprocess, "check_output", return_value=CONFIG.read_bytes()) as committed:
+        expected = CONFIG.read_bytes()
+        with patch.object(self.module.subprocess, "check_output", return_value=expected) as committed:
             self.assertEqual(self.module.require_reviewed_execution_config(CONFIG, sha),
-                             CONFIG.read_bytes())
+                             expected)
         committed.assert_called_once_with(
             ["git", "--no-replace-objects", "show",
              sha + ":scripts/config/platform-maintenance.json"],
@@ -1050,12 +1051,12 @@ class PlatformMaintenance(unittest.TestCase):
                 target["pilot"].replace("1.30.6", "1.27.3"))
             with self.assertRaisesRegex(ValueError, "image differs"):
                 self.istio_target_function(self.config)
-            items[0]["spec"]["template"]["spec"]["containers"][0]["image"] = (
-                target["pilot"].split("@sha256:", 1)[0])
+            pilot = target["pilot"].partition("@sha256:")[0]
+            items[0]["spec"]["template"]["spec"]["containers"][0]["image"] = pilot
             with self.assertRaisesRegex(ValueError, "image differs"):
                 self.istio_target_function(self.config)
             items[0]["spec"]["template"]["spec"]["containers"][0]["image"] = (
-                target["pilot"].split("@sha256:", 1)[0] + "@sha256:" + "0" * 64)
+                pilot + "@sha256:" + "0" * 64)
             with self.assertRaisesRegex(ValueError, "image differs"):
                 self.istio_target_function(self.config)
             items[0]["spec"]["template"]["spec"]["containers"][0]["image"] = target["pilot"]

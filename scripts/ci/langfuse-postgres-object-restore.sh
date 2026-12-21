@@ -27,7 +27,7 @@ account="${BASH_REMATCH[1]}"
 [[ "$(aws --region us-east-1 s3api get-bucket-encryption --bucket "$bucket" --expected-bucket-owner "$account" --query 'ServerSideEncryptionConfiguration.Rules[0].ApplyServerSideEncryptionByDefault.SSEAlgorithm' --output text)" == aws:kms ]] || exit 1
 
 image="$(yq -r 'select(.kind == "Deployment" and .metadata.name == "langfuse-postgres") | .spec.template.spec.containers[] | select(.name == "postgres") | .image' clusters/homelab/apps/langfuse/datastores.yaml)"
-[[ "$image" =~ ^harbor\.stinkyboi\.com/mirror/docker\.io/pgvector/pgvector:[^@]+@sha256:[0-9a-f]{64}$ ]] || exit 1
+[[ "$image" =~ ^harbor\.stinkyboi\.com/proxy-dockerhub/pgvector/pgvector:[^@]+@sha256:[0-9a-f]{64}$ ]] || exit 1
 restore_image="docker.io/pgvector/pgvector@${image##*@}"
 checksum="$(python3 - "$OBJECT_SHA256" <<'PY'
 import base64

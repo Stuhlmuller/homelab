@@ -10,7 +10,7 @@ import runpy
 import subprocess
 from pathlib import Path
 
-
+GIT_SHA_RE = re.compile(r"[0-9a-f]{40}")
 REPOSITORY = "Stuhlmuller/homelab"
 WORKER = "zimaboard-2"
 NODES = {"acer", "zimaboard-0", "zimaboard-1", WORKER}
@@ -427,7 +427,7 @@ def main():
                         help="allow service impact in the read-only local check; never drains or evicts")
     args = parser.parse_args()
     sha = args.expected_sha
-    if not re.fullmatch(r"[0-9a-f]{40}", sha):
+    if not GIT_SHA_RE.fullmatch(sha):
         parser.error("--expected-sha must be a full lowercase commit SHA")
     if args.allow_downtime and not args.check:
         parser.error("--allow-downtime is valid only with --check")
@@ -440,7 +440,7 @@ def main():
         except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
             raise SystemExit(f"First-worker readiness blocked: {error}") from None
         return
-    if (not re.fullmatch(r"[0-9a-f]{40}", sha)
+    if (not GIT_SHA_RE.fullmatch(sha)
             or os.environ.get("GITHUB_ACTIONS") != "true"
             or os.environ.get("GITHUB_SHA") != sha
             or run("git", "rev-parse", "HEAD") != sha):

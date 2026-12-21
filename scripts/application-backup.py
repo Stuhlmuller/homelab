@@ -14,6 +14,8 @@ import tempfile
 import uuid
 from datetime import datetime, timezone
 
+SHA256_RE = re.compile(r'[0-9a-f]{64}')
+
 SPEC = importlib.util.spec_from_file_location('etcd_offsite', Path(__file__).with_name('etcd-offsite-backup.py'))
 OFFSITE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(OFFSITE)
@@ -42,7 +44,7 @@ STOPPED_CONFIG_SOURCES = {
 }
 FENCED_APPS = {*STOPPED_CONFIG_SOURCES, 'prometheus-tsdb'}
 CREATE_ONLY_APPS = {'kagent', 'octelium-rscstore', *FENCED_APPS}
-MAX_SET_BYTES = {app: 5 * 1024**3 for app in CONTRACTS}
+MAX_SET_BYTES = dict.fromkeys(CONTRACTS, 5 * 1024**3)
 # Two fixed halves keep each S3 PutObject below 5 GiB. A complete PVC archive
 # can exceed 5 GiB once tar headers are included; the 10 GiB cap fails closed.
 MAX_SET_BYTES['octelium-rscstore'] = RSC.MAX_ARCHIVE + 16384
@@ -127,7 +129,7 @@ def validate_prometheus_capture(source_id, capture, objects, directory):
             or not 4 <= capture['archive_bytes'] <= 4 * PROMETHEUS_PART_BYTES
             or len(capture['approved_fence_reference']) > 1024
             or not isinstance(capture.get('archive_sha256'), str)
-            or not re.fullmatch(r'[0-9a-f]{64}', capture['archive_sha256'])):
+            or not SHA256_RE.fullmatch(capture['archive_sha256'])):
         raise ValueError('Prometheus capture identity, writer fence, or archive attestation is invalid')
     try:
         pvc_uid = uuid.UUID(capture['pvc_uid'])
@@ -374,7 +376,7 @@ def capture_prometheus_stream(stream, workspace, stamp, pvc_uid, fence_reference
     uid, claim = prometheus_identity(stamp, pvc_uid, fence_reference, pvc)
     if type(archive_bytes) is not int or not 4 <= archive_bytes <= 4 * PROMETHEUS_PART_BYTES:
         raise ValueError('Prometheus snapshot must contain 4 bytes through 16 GiB')
-    if not isinstance(archive_sha256, str) or not re.fullmatch(r'[0-9a-f]{64}', archive_sha256):
+    if not isinstance(archive_sha256, str) or not SHA256_RE.fullmatch(archive_sha256):
         raise ValueError('independently measured archive SHA-256 is required')
     workspace = OFFSITE.backup.private_directory(workspace)
     pending = Path(tempfile.mkdtemp(prefix='.partial-prometheus-stream-', dir=workspace))
@@ -401,7 +403,7 @@ def validate_record(record, identifier, versions=False):
         if (set(digest) != {'bytes', 'sha256'} or type(digest['bytes']) is not int
                 or not 0 < digest['bytes'] <= (PROMETHEUS_PART_BYTES if record.get('app') == 'prometheus-tsdb'
                                                else 5 * 1024**3)
-                or not re.fullmatch(r'[0-9a-f]{64}', digest['sha256'])):
+                or not SHA256_RE.fullmatch(digest['sha256'])):
             raise ValueError('invalid object digest')
         if versions and (not isinstance(item.get('version_id'), str)
                          or item['version_id'] in ('', 'null')):

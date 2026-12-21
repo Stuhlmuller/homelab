@@ -27,7 +27,7 @@ def flatten(cache):
         for index, line in enumerate(lines):
             if line.startswith("URL: "):
                 relative = Path(line[5:])
-                if relative.parent != Path("nar") or relative.name != str(relative).split("/")[-1]:
+                if relative.parent != Path("nar"):
                     raise ValueError("Unexpected NAR URL")
                 if (cache / relative).exists():
                     shutil.move(cache / relative, cache / relative.name)

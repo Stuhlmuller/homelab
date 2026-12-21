@@ -1,14 +1,15 @@
-#!/usr/bin/env python3
 """Exercise the actual enrollment HCL and pinned controller chart contract."""
 import argparse
 import copy
 import json
-from pathlib import Path
 import re
 import runpy
 import shutil
 import subprocess
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from itertools import product
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "IaC/terragrunt-catalog/modules/argocd-application-kubernetes"
@@ -37,7 +38,7 @@ def helm_with_companion_fixture():
 def evaluate(scratch, values, expected_computed=None):
     (scratch / "terraform.tfvars.json").write_text(json.dumps(values))
     result = subprocess.run(["tofu", "plan", "-input=false", "-no-color", "-out=fixture.tfplan"], cwd=scratch,
-                            text=True, capture_output=True, timeout=30)
+                            text=True, capture_output=True, timeout=30, check=False)
     if result.returncode or result.stderr.strip():
         return None, result.stderr + result.stdout
     shown = subprocess.run(["tofu", "show", "-json", "fixture.tfplan"], cwd=scratch,
@@ -65,6 +66,10 @@ def ghcr_reader_reference(namespace):
     return f"pullsecret:{namespace}/harbor-proxy-ghcr-pull"
 
 
+def dockerhub_reader_reference(namespace):
+    return f"pullsecret:{namespace}/harbor-proxy-dockerhub-pull"
+
+
 def signed_channel_settings(namespace):
     return {
         "commonUpdateSettings": {
@@ -76,7 +81,7 @@ def signed_channel_settings(namespace):
     }
 
 
-def hcl_cases(harbor_values=None, compass_values=None):
+def hcl_cases(harbor_values=None, compass_values=None, adguard_values=None, openwiki_values=None):
     source = (MODULE / "main.tf").read_text()
     blocks = re.findall(r"(?ms)^locals \{.*?^\}", source)
     assert blocks, "module must expose its actual native CR locals"
@@ -91,6 +96,12 @@ def hcl_cases(harbor_values=None, compass_values=None):
             outputs.append(harbor_core_case(scratch, harbor_values))
         if compass_values is not None:
             outputs.append(compass_enrollment_case(scratch, compass_values))
+        if adguard_values is not None:
+            outputs.append(proxy_deployment_case(scratch, adguard_values, "adguard", "automation",
+                                                  "adguard", "adguard/adguardhome"))
+        if openwiki_values is not None:
+            outputs.append(proxy_deployment_case(scratch, openwiki_values, "openwiki", "openwiki",
+                                                  "nginx", "library/nginx"))
         for kind in ("helm", "kustomize"):
             for multi in (False, True):
                 values = fixture(kind, multi)
@@ -199,7 +210,7 @@ def hcl_cases(harbor_values=None, compass_values=None):
             mutate(values)
             negatives.append((label, values))
         for invalid in ("app:latest", "app:homelab-123", "../mirror/app:stable", "app/:stable"):
-            bad("invalid owned channel", lambda x: x["image_update"]["images"][0].update(
+            bad("invalid owned channel", lambda x, invalid=invalid: x["image_update"]["images"][0].update(
                 image_name="harbor.stinkyboi.com/homelab/" + invalid))
         bad("empty images", lambda x: x["image_update"].update(images=[]))
         bad("duplicate alias", lambda x: x["image_update"]["images"].append(copy.deepcopy(x["image_update"]["images"][0])))
@@ -514,7 +525,7 @@ def canary_cases():
     ):
         result = subprocess.run(["helm", "template", "image-updater-canary", str(chart),
                                  "--namespace", "automation", "--set-string", "image.ref=" + invalid],
-                                text=True, capture_output=True, timeout=30)
+                                text=True, capture_output=True, timeout=30, check=False)
         assert result.returncode != 0, invalid
     print("Curl canary: exact proxy digest, kubelet pull Secret, and fail-closed bootstrap passed")
 
@@ -560,7 +571,7 @@ def compass_cases():
     for ref in (repo + ":latest", repo + digest[:-1], repo + ":dev" + digest,
                 repo.replace("proxy-ghcr", "proxy-quay") + digest, repo + "-other" + digest):
         result = subprocess.run([*command, "--set-string", "image.ref=" + ref],
-                                text=True, capture_output=True, timeout=30)
+                                text=True, capture_output=True, timeout=30, check=False)
         assert result.returncode and "image.ref must be the digest-pinned Homepage" in result.stderr
     print("Compass: digest-only bootstrap, reader and rejected overrides passed")
 
@@ -659,6 +670,38 @@ def compass_enrollment_case(scratch, inputs):
     return updater
 
 
+def proxy_deployment_case(scratch, inputs, app, namespace, alias, repository):
+    manifest = inputs["manifest"]
+    source, = manifest["spec"]["sources"]
+    assert source["path"] == f"clusters/homelab/apps/{app}"
+    assert source["kustomize"] == {"namespace": manifest["spec"]["destination"]["namespace"]} == {"namespace": namespace}
+    assert manifest["spec"]["syncPolicy"]["automated"]["enabled"] is True
+    repo = f"harbor.stinkyboi.com/proxy-dockerhub/{repository}"
+    # Render the overlay too. A source pin can be hidden by a healthy live override.
+    rendered = subprocess.check_output(["kubectl", "kustomize", str(ROOT / source["path"])], timeout=30)
+    resources = json.loads(subprocess.check_output(
+        ["yq", "ea", "-o=json", "[.]", "-"], input=rendered, timeout=15))
+    deployment, = [item for item in resources if item["kind"] == "Deployment" and item["metadata"]["name"] == app]
+    container, = deployment["spec"]["template"]["spec"]["containers"]
+    assert container["image"] == repo + ":latest", f"{app}: Git must leave digest ownership to Image Updater"
+    updater, error = evaluate(scratch, inputs, [
+        "metadata.annotations", "metadata.labels", "spec.destination.name", "spec.sources[0].kustomize.images",
+    ])
+    assert not error, error
+    assert updater["metadata"] == {"name": app, "namespace": "argocd"}
+    assert updater["spec"] == {
+        "writeBackConfig": {"method": "argocd"},
+        "commonUpdateSettings": {"updateStrategy": "digest", "ignoreTags": []},
+        "applicationRefs": [{"namePattern": app, "useAnnotations": False, "images": [{
+            "alias": alias, "imageName": repo + ":latest", "manifestTargets": {"kustomize": {"name": repo}},
+            "commonUpdateSettings": {"updateStrategy": "digest",
+                                     "pullSecret": dockerhub_reader_reference(updater["metadata"]["namespace"])},
+        }]}],
+    }
+    print(f"{app}: actual Terragrunt render enables auto-sync and maps only the runtime image")
+    return updater
+
+
 def harbor_core_case(scratch, inputs):
     source_path = "clusters/homelab/apps/harbor/values.yaml"
     source_values = json.loads(subprocess.check_output(["yq", "-o=json", ".core", str(ROOT / source_path)], text=True))
@@ -724,7 +767,7 @@ def unit_cases():
                     values.pop("image_update", None)
                 (scratch / "terragrunt.values.hcl").write_text("\n".join(f"{key} = {json.dumps(value)}" for key, value in values.items()) + "\n")
                 result = subprocess.run(["terragrunt", "render", "--json", "--write=false", "--no-color"],
-                                        cwd=scratch, capture_output=True, text=True, timeout=60)
+                                        cwd=scratch, capture_output=True, text=True, timeout=60, check=False)
                 assert result.returncode == 0, result.stderr
                 rendered = json.loads(result.stdout)
                 actual = rendered["inputs"]["manifest"]["spec"]
@@ -773,33 +816,36 @@ def unit_cases():
 def handoff_cases():
     variables = (MODULE / "variables.tf").read_text()
     with tempfile.TemporaryDirectory(prefix="image-handoff-") as directory:
-        scratch = Path(directory)
-        (scratch / "main.tf").write_text(variables + '\noutput "manifest" { value = var.manifest }\n')
-        for kind in ("helm", "kustomize"):
-            for multi in (False, True):
-                base = fixture(kind, multi)
-                handoff = copy.deepcopy(base["image_update"])
-                if kind == "helm":
-                    handoff_image = handoff["images"][0]
-                    handoff_image.update(
-                        image_name="harbor.stinkyboi.com/proxy-ghcr/org/image:latest",
-                        use_proxy_reader=True,
-                        force_update=True,
-                        helm={"spec": "container.image"},
-                    )
-                values = {"manifest": base["manifest"],
-                          "image_update_handoff": {**handoff, "paused": True}}
-                for case in ("valid", "unpaused", "configured-empty"):
-                    current = copy.deepcopy(values)
-                    if case == "unpaused":
-                        current["image_update_handoff"]["paused"] = False
-                    elif case == "configured-empty":
-                        source = current["manifest"]["spec"].get("source") or current["manifest"]["spec"]["sources"][0]
-                        source[kind]["parameters" if kind == "helm" else "images"] = []
-                    (scratch / "terraform.tfvars.json").write_text(json.dumps(current))
-                    result = subprocess.run(["tofu", "plan", "-input=false", "-no-color"], cwd=scratch,
-                                            text=True, capture_output=True, timeout=30)
-                    assert (result.returncode == 0) == (case == "valid"), (kind, multi, case, result.stderr)
+        def verify_layout(layout):
+            kind, multi = layout
+            scratch = Path(directory) / f"{kind}-{multi}"
+            scratch.mkdir()
+            (scratch / "main.tf").write_text(variables + '\noutput "manifest" { value = var.manifest }\n')
+            base = fixture(kind, multi)
+            handoff = copy.deepcopy(base["image_update"])
+            if kind == "helm":
+                handoff_image = handoff["images"][0]
+                handoff_image.update(
+                    image_name="harbor.stinkyboi.com/proxy-ghcr/org/image:latest",
+                    use_proxy_reader=True,
+                    force_update=True,
+                    helm={"spec": "container.image"},
+                )
+            values = {"manifest": base["manifest"],
+                      "image_update_handoff": {**handoff, "paused": True}}
+            for case in ("valid", "unpaused", "configured-empty"):
+                current = copy.deepcopy(values)
+                if case == "unpaused":
+                    current["image_update_handoff"]["paused"] = False
+                elif case == "configured-empty":
+                    source = current["manifest"]["spec"].get("source") or current["manifest"]["spec"]["sources"][0]
+                    source[kind]["parameters" if kind == "helm" else "images"] = []
+                (scratch / "terraform.tfvars.json").write_text(json.dumps(current))
+                result = subprocess.run(["tofu", "plan", "-input=false", "-no-color"], cwd=scratch,
+                                        text=True, capture_output=True, timeout=30, check=False)
+                assert (result.returncode == 0) == (case == "valid"), (kind, multi, case, result.stderr)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            list(pool.map(verify_layout, product(("helm", "kustomize"), (False, True))))
     print("Default module: 4 valid paused handoffs and 8 unpaused/configured-collection rejections passed")
 
 
@@ -808,7 +854,8 @@ def main():
     parser.add_argument("--rendered-chart", type=Path)
     parser.add_argument("--unit", action="store_true")
     args = parser.parse_args()
-    outputs = hcl_cases(app_inputs("harbor"), app_inputs("compass")) if args.unit else hcl_cases()
+    outputs = (hcl_cases(app_inputs("harbor"), app_inputs("compass"), app_inputs("adguard"), app_inputs("openwiki"))
+               if args.unit else hcl_cases())
     proxy_reader_secret_cases()
     canary_cases()
     compass_cases()

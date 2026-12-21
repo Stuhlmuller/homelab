@@ -19,11 +19,12 @@ pod = find.call("StatefulSet").fetch("spec").fetch("template")
 spec = pod.fetch("spec")
 containers = spec.fetch("containers").to_h { |c| [c.fetch("name"), c] }
 traefik = containers.fetch("traefik")
-mirror = "harbor.stinkyboi.com/mirror/"
+proxy = "harbor.stinkyboi.com/proxy-dockerhub/"
+check(spec.fetch("imagePullSecrets") == [{"name" => "harbor-proxy-dockerhub-pull"}], "missing Docker Hub reader")
 catalog = JSON.parse(File.read(File.join(root, "scripts/config/harbor-images.json"))).fetch("images")
 image = traefik.fetch("image")
-check(image.start_with?(mirror + "docker.io/library/traefik:"), "canary Traefik must use Harbor")
-check(catalog.any? { |row| row.fetch("source") == image.delete_prefix(mirror) }, "canary Traefik missing from mirror catalog")
+check(image.start_with?(proxy + "library/traefik:"), "canary Traefik must use Harbor")
+check(catalog.any? { |row| row.fetch("source") == "docker.io/" + image.delete_prefix(proxy) }, "canary Traefik missing from mirror catalog")
 tailscale = containers.fetch("tailscale")
 labels = pod.fetch("metadata").fetch("labels")
 selector = find.call("Service").fetch("spec").fetch("selector")
@@ -70,7 +71,7 @@ args = traefik.fetch("args")
 end
 check(tailscale.fetch("args").include?("--tun=userspace-networking"), "Tailscale requires kernel networking")
 check(tailscale.fetch("args").include?("--state=kube:traefik-sidecar-canary-state"), "durable state contract changed")
-check(tailscale.fetch("image") == "harbor.stinkyboi.com/mirror/docker.io/tailscale/tailscale:v1.102.3@sha256:8c42c4574ab066384fcb72f69e086a2ff1dd3652eb6f56856cee34bcf0d2f680", "Tailscale image differs from the pinned Harbor mirror")
+check(tailscale.fetch("image") == "harbor.stinkyboi.com/proxy-dockerhub/tailscale/tailscale:v1.102.3@sha256:8c42c4574ab066384fcb72f69e086a2ff1dd3652eb6f56856cee34bcf0d2f680", "Tailscale image differs from the pinned Harbor proxy")
 
 mounts = containers.transform_values { |c| c.fetch("volumeMounts").map { |v| v.fetch("name") } }
 check((mounts.fetch("traefik") & %w[tailscale-api tailscale-auth tailscale-run tailscale-var]).empty?, "Traefik can mount Tailscale credentials")

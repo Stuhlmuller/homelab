@@ -888,6 +888,30 @@ printf '{{"command": "sleep", "args": ["%s"]}}\\n' "$1" >>'{self.calls}'
             self.assertEqual(summary.read_text().splitlines(), expected)
             summary.unlink()
 
+    def test_partial_plan_authenticates_only_the_selected_full_pulls(self):
+        names = [f"fixture-{i}" for i in range(5)]
+        self.tailnet_mocks(registries=["docker.io"] * len(names), mirror_names=names)
+        self.env.update(HARBOR_MIRROR_BATCH="0", HARBOR_MIRROR_INDEXES="[1,4]")
+        result = self.run_helper("mirror", tailnet=True)
+        self.assertEqual(result.returncode, 0, result.stderr + self.public_status)
+        copies = [args for args in self.calls_for("skopeo") if args[0] == "copy"]
+        self.assertEqual(len(copies), 2)
+        for args, index in zip(copies, (1, 4)):
+            name = names[index]
+            self.assertIn("--src-authfile", args)
+            self.assertIn("--all", args)
+            self.assertIn("--preserve-digests", args)
+            self.assertIn(f"docker://harbor.stinkyboi.com/mirror/docker.io/library/{name}@{self.published_digests[name]}", args)
+            self.assertTrue(args[-1].startswith("dir:"))
+        self.assertEqual(len((self.root / "summary").read_text().splitlines()), 2)
+
+    def test_malformed_selection_never_reaches_credentials(self):
+        self.env["HARBOR_MIRROR_BATCH"] = "0"
+        for indexes in ("[]", "[1]", "[-1]", "[0,0]", "[0.1]", '["0"]', "false", "{"):
+            with self.subTest(indexes=indexes):
+                self.env["HARBOR_MIRROR_INDEXES"] = indexes
+                self.rejected(mode="mirror")
+
     def test_planned_batches_cover_actual_catalog_without_overlap(self):
         catalog = ROOT / "scripts/config/harbor-images.json"
         self.mirror_manifest = json.loads(catalog.read_text())
@@ -896,8 +920,14 @@ printf '{{"command": "sleep", "args": ["%s"]}}\\n' "$1" >>'{self.calls}'
             "yq", "-o=json", ".", str(ROOT / ".github/workflows/harbor-mirror.yml"),
         ], text=True))
         plan = next(step for step in workflow["jobs"]["static-policy"]["steps"] if step.get("id") == "plan")
-        subprocess.run(["bash", "-c", plan["run"]], cwd=ROOT, env=self.env, check=True)
-        batches = json.loads((self.root / "outputs").read_text().removeprefix("batches="))
+        env = {**os.environ, "GITHUB_EVENT_NAME": "schedule", "GITHUB_SHA": "0" * 40,
+               "GITHUB_STEP_SUMMARY": str(self.root / "plan"), "GITHUB_OUTPUT": str(self.root / "outputs")}
+        subprocess.run(["bash", "-c", plan["run"]], cwd=ROOT, env=env, check=True)
+        selected = dict(line.split("=", 1) for line in (self.root / "outputs").read_text().splitlines())
+        self.assertEqual(selected["scope"], "full")
+        self.assertEqual(json.loads(selected["indexes"]), list(range(len(expected))))
+        self.env["HARBOR_MIRROR_INDEXES"] = selected["indexes"]
+        batches = json.loads(selected["batches"])
         # Inspect the publisher's selected sources at the first service boundary.
         # Exiting here avoids a real transfer and must never earn a receipt.
         (self.root / "scripts/ci/install-kubeconfig.sh").write_text(
@@ -993,7 +1023,7 @@ printf '{{"command": "sleep", "args": ["%s"]}}\\n' "$1" >>'{self.calls}'
         self.assertEqual(selected, {"images": [{"source": source}]})
         self.assertIn(selected["images"][0], catalog["images"])
         digest = source.split("@", 1)[1]
-        self.assertIn("harbor.stinkyboi.com/mirror/" + source.split("@", 1)[0],
+        self.assertIn("harbor.stinkyboi.com/proxy-ghcr/" + source.split("@", 1)[0].removeprefix("ghcr.io/"),
                       (ROOT / "clusters/homelab/apps/litellm/values.yaml").read_text())
         self.assertIn(digest.removeprefix("sha256:") + "@" + digest,
                       (ROOT / "clusters/homelab/apps/litellm/values.yaml").read_text())
@@ -3210,14 +3240,19 @@ class MirrorProjectQueue(unittest.TestCase):
         ], text=True))
         jobs = workflow["jobs"]
         plan = next(step for step in jobs["static-policy"]["steps"] if step.get("id") == "plan")
-        self.assertEqual(jobs["static-policy"]["outputs"], {"batches": "${{ steps.plan.outputs.batches }}"})
+        self.assertEqual(jobs["static-policy"]["outputs"], {
+            key: "${{ steps.plan.outputs." + key + " }}" for key in ("batches", "indexes", "scope")})
+        self.assertEqual(plan["env"], {"PUSH_BASE": "${{ github.event.before }}"})
         mirror = jobs["mirror"]
         self.assertEqual(mirror["strategy"], {
-            "fail-fast": False, "max-parallel": 1,
+            "fail-fast": False, "max-parallel": 4,
             "matrix": {"batch": "${{ fromJSON(needs.static-policy.outputs.batches) }}"},
         })
         copy = next(step for step in mirror["steps"] if step["name"] == "Verify Existing Fixed Digests In Harbor")
-        self.assertEqual(copy["env"]["HARBOR_MIRROR_BATCH"], "${{ matrix.batch }}")
+        self.assertEqual(copy["env"], {"HARBOR_MIRROR_BATCH": "${{ matrix.batch }}",
+                                       "HARBOR_MIRROR_INDEXES": "${{ needs.static-policy.outputs.indexes }}"})
+        self.assertEqual(jobs["receipt"]["name"],
+                         "Verify All Publication Batches Completed (${{ needs.static-policy.outputs.scope }})")
         receipt = jobs["receipt"]
         self.assertEqual(receipt["needs"], ["static-policy", "mirror"])
         self.assertEqual(receipt["if"], "always()")
@@ -3245,13 +3280,18 @@ class MirrorProjectQueue(unittest.TestCase):
                 output.unlink(missing_ok=True)
                 catalog.write_text(json.dumps({"images": [None] * count}))
                 result = subprocess.run(["bash", "-c", plan["run"]], cwd=root,
-                                        env={**os.environ, "GITHUB_OUTPUT": str(output)})
+                                        env={**os.environ, "GITHUB_EVENT_NAME": "schedule",
+                                             "GITHUB_SHA": "0" * 40, "GITHUB_STEP_SUMMARY": str(root / "plan"),
+                                             "GITHUB_OUTPUT": str(output)})
                 if expected is None:
                     self.assertNotEqual(result.returncode, 0)
                     self.assertFalse(output.exists())
                 else:
                     self.assertEqual(result.returncode, 0)
-                    self.assertEqual(json.loads(output.read_text().removeprefix("batches=")), expected)
+                    rows = dict(line.split("=", 1) for line in output.read_text().splitlines())
+                    self.assertEqual(json.loads(rows["batches"]), expected)
+                    self.assertEqual(json.loads(rows["indexes"]), list(range(count)))
+                    self.assertEqual(rows["scope"], "full")
 
 
 class TailnetMirrorWorkflow(unittest.TestCase):
@@ -3405,6 +3445,64 @@ class HarborPublicationSource(PublicationSourceFixture):
         self.assertEqual(self.git(self.checkout, "rev-parse", "HEAD").strip(), self.sha)
         self.assertEqual(self.verify("all").returncode, 0)
 
+    def test_read_only_ancestor_accepts_unrelated_commits_but_never_changes_write_authority(self):
+        for path in ("clusters/homelab/apps/cert-manager/networkpolicy.yaml",
+                     "IaC/homelab/us-west-2/apps/n8n/stack.hcl", "scripts/ci/network-policy-peers-test.py"):
+            self.commit(path, "unrelated deployment")
+        self.assertEqual(self.verify("verify").returncode, 0)
+        self.assertNotEqual(self.verify("all").returncode, 0)
+        self.assertNotEqual(self.verify("n8n").returncode, 0)
+        self.commit("scripts/ci/harbor-mirror-scope.py", "planner")
+        self.assertNotEqual(self.verify("verify").returncode, 0)
+
+    def test_exporter_and_separate_publication_inputs_do_not_supersede_catalog_pulls(self):
+        from fnmatch import fnmatchcase
+        workflow = json.loads(subprocess.check_output([
+            "yq", "-o=json", ".", str(ROOT / ".github/workflows/harbor-mirror.yml")], text=True))
+        filters = workflow["on"]["push"]["paths"]
+        for path in ("clusters/homelab/apps/harbor/vulnerability-exporter.yaml",
+                     "openwiki/operations/harbor-oci.md",
+                     "projects/harbor-vulnerability-exporter/vulnerability-exporter.py",
+                     "scripts/ci/harbor-vulnerability-exporter-test.py",
+                     "scripts/ci/harbor-chart-publish.py", "scripts/config/harbor-n8n-images.json",
+                     "policy/kubernetes.rego", "scripts/ci/harbor-scan-health-check.py"):
+            self.assertFalse(any(fnmatchcase(path, pattern) for pattern in filters), path)
+            self.commit(path, "outside read-only catalog verification")
+        self.assertEqual(self.verify("verify").returncode, 0)
+        self.assertNotEqual(self.verify("all").returncode, 0)
+        self.assertNotEqual(self.verify("n8n").returncode, 0)
+
+    def test_every_workflow_path_filter_is_bound_to_verification(self):
+        workflow = json.loads(subprocess.check_output([
+            "yq", "-o=json", ".", str(ROOT / ".github/workflows/harbor-mirror.yml")], text=True))
+        for pattern in workflow["on"]["push"]["paths"]:
+            path = pattern.replace("**", "subdir/input").replace("*", "change")
+            with self.subTest(pattern=pattern):
+                self.commit(path, "changed")
+                self.assertNotEqual(self.verify("verify").returncode, 0)
+                self.git(self.main, "reset", "--hard", self.sha)
+
+    def test_verification_invalidates_each_trust_input_even_when_reverted(self):
+        for path in (".github/workflows/harbor-mirror.yml", ".github/actions/setup-ci/install.sh",
+                     "scripts/ci/harbor-publish.sh", "scripts/ci/harbor-publication-source.sh",
+                     "scripts/config/harbor-images.json", "policy/workflows.rego",
+                     "scripts/ci/harbor-mirror-batches.jq", "scripts/ci/offline-checks.sh",
+                     "scripts/ci/tailscale-access-check.py", "scripts/ci/nix-checks.sh",
+                     "scripts/ci/harbor-encrypt-diagnostic.py", "scripts/talos-harbor-mirrors.py",
+                     ".checkov.yaml", "flake.nix", "flake.lock", "nix/tools.nix"):
+            with self.subTest(path=path):
+                self.commit(path, "changed verification input")
+                self.git(self.main, "revert", "--no-edit", "HEAD")
+                self.assertNotEqual(self.verify("verify").returncode, 0)
+                self.git(self.main, "reset", "--hard", self.sha)
+
+    def test_superseded_plan_rejects_changes_during_validation(self):
+        self.assertEqual(self.verify("all").returncode, 0)
+        self.commit("IaC/homelab/us-west-2/apps/n8n/stack.hcl", "changed since checkout")
+        result = self.verify("all")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("publication inputs changed", result.stderr)
+
     def test_changed_publisher_policy_or_catalog_requires_redispatch(self):
         for path in (".github/workflows/harbor-mirror.yml", "scripts/ci/harbor-publication-source.sh",
                      "scripts/ci/harbor-publish.sh", "scripts/ci/harbor-mirror-batches.jq",
@@ -3511,6 +3609,23 @@ class HarborPublicationSource(PublicationSourceFixture):
 
 
 class ProtectedMainMirrorWorkflow(unittest.TestCase):
+    def test_catalog_source_checked_before_setup_and_again_before_fanout(self):
+        workflow = json.loads(subprocess.check_output([
+            "yq", "-o=json", ".", str(ROOT / ".github/workflows/harbor-mirror.yml"),
+        ], text=True))
+        job = workflow["jobs"]["static-policy"]
+        self.assertEqual(job["permissions"], {"contents": "read"})
+        steps = job["steps"]
+        names = [step["name"] for step in steps]
+        checks = [i for i, step in enumerate(steps)
+                  if step.get("run") == "bash scripts/ci/harbor-publication-source.sh verify"]
+        self.assertEqual(checks, [names.index("Check Out Repository") + 1,
+                                  names.index("Select Reviewed Publication Batches") - 1])
+        self.assertLess(checks[0], names.index("Set Up CI Tools"))
+        self.assertLess(names.index("Run Static Checks"), checks[1])
+        for i in checks:
+            self.assertEqual(set(steps[i]), {"name", "run"})
+
 
     def test_full_catalog_runs_on_reviewed_main_push_and_schedule(self):
         workflow = json.loads(subprocess.check_output([

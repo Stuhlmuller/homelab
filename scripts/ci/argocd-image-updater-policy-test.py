@@ -43,29 +43,29 @@ def main():
             (path, image, set()),
         ):
             assert not policy.permits(allowed, wrong_path, wrong_image, known)
-        handoff = copy.deepcopy(entry)
-        handoff["image_update_handoff"] = handoff.pop("image_update")
-        handoff["image_update_handoff"]["paused"] = True
+        paused = {**enrollment, "paused": True}
+        handoff = {"manifest": entry["manifest"], "image_update_handoff": paused}
         assert validate([handoff]) == allowed
 
-        chart = copy.deepcopy(entry)
-        companion = {"repoURL": policy.REPOSITORY, "targetRevision": "main", "path": str(Path(path).parent)}
-        chart_spec = chart["manifest"]["spec"]
-        chart_spec.pop("source")
-        chart_spec["sources"] = [
-            {"repoURL": "https://helm.example.invalid", "targetRevision": "1.2.3", "path": ".", "chart": "example",
-             "helm": {"valueFiles": [f"$values/{path}"]}},
-            {**companion, "path": ".", "ref": "values", "directory": {"include": ".argocd-values-ref-placeholder.yaml"}},
-            companion,
-        ]
+        companion_path = str(Path(path).parent)
+
+        def make_chart():
+            companion = {"repoURL": policy.REPOSITORY, "targetRevision": "main", "path": companion_path}
+            sources = [
+                {"repoURL": "https://helm.example.invalid", "targetRevision": "1.2.3", "path": ".", "chart": "example",
+                 "helm": {"valueFiles": [f"$values/{path}"]}},
+                {**companion, "path": ".", "ref": "values", "directory": {"include": ".argocd-values-ref-placeholder.yaml"}},
+                companion,
+            ]
+            return {**entry, "manifest": {**entry["manifest"], "spec": {"sources": sources}}}
+
+        chart = make_chart()
         assert validate([chart]) == allowed
-        values_only = copy.deepcopy(chart)
+        values_only = make_chart()
         ref = values_only["manifest"]["spec"]["sources"][1]
         del ref["path"], ref["directory"]
         assert validate([values_only]) == allowed
-        chart_handoff = copy.deepcopy(chart)
-        chart_handoff["image_update_handoff"] = chart_handoff.pop("image_update")
-        chart_handoff["image_update_handoff"]["paused"] = True
+        chart_handoff = {"manifest": chart["manifest"], "image_update_handoff": paused}
         assert validate([chart_handoff]) == allowed
 
         invalid = []
@@ -82,14 +82,15 @@ def main():
             lambda sources: sources[2].update(ref="values"),
             lambda sources: sources[2].update(path="clusters/homelab/apps/other"),
         ):
-            conflicting = copy.deepcopy(chart)
+            conflicting = make_chart()
             mutate(conflicting["manifest"]["spec"]["sources"])
             invalid.append(([conflicting], [rule], documents))
         secondary_file = source.with_name("deployment.yaml")
         secondary_file.write_text("fixture")
         secondary_path = secondary_file.relative_to(root).as_posix()
-        takeover = copy.deepcopy(chart)
-        takeover["image_update"]["images"][0]["source_paths"] = [secondary_path]
+        enrolled_image = enrollment["images"][0]
+        other_image = {**enrolled_image, "source_paths": [secondary_path]}
+        takeover = {**chart, "image_update": {"images": [other_image]}}
         invalid.append(([takeover], [{**rule, "matchFileNames": [secondary_path]}], {secondary_path: [{"image": image}]}))
 
         invalid.append(([], [rule], documents))  # orphaned runtime exclusion
@@ -157,9 +158,8 @@ def main():
         source.write_text(f"image: {image}@sha256:{'a' * 64}\n")
         assert checker.runtime_unmirrored([source], set(), set(), known, allowed)
         proxy = "harbor.stinkyboi.com/proxy-ghcr/example/app:latest"
-        proxy_entry = copy.deepcopy(entry)
-        mapping = proxy_entry["image_update"]["images"][0]
-        mapping.update(image_name=proxy, use_proxy_reader=True)
+        mapping = {**enrolled_image, "image_name": proxy, "use_proxy_reader": True}
+        proxy_entry = {**entry, "image_update": {"images": [mapping]}}
         proxy_rule = {**rule, "matchPackageNames": [policy.package(proxy)]}
         proxy_docs = {path: [{"image": proxy}]}
         owned = validate([proxy_entry], [proxy_rule], proxy_docs)
@@ -168,8 +168,7 @@ def main():
         for overrides in ({"helm": {"name": "image.repository", "tag": "image.tag"}},
                           {"helm": {"spec": ""}}, {"force_update": "true"},
                           {"kustomize": {"name": "image"}}, {"image_name": proxy.replace("proxy-ghcr", "proxy-fake")}):
-            forced = copy.deepcopy(proxy_entry)
-            forced["image_update"]["images"][0].update(overrides)
+            forced = {**entry, "image_update": {"images": [{**mapping, **overrides}]}}
             try:
                 validate([forced], [proxy_rule], proxy_docs)
             except ValueError as exc:

@@ -117,7 +117,7 @@ class Publication(unittest.TestCase):
                 PUBLICATION.check_bucket("other-bucket")
         pod = declared_reader_pod()
         self.assertEqual(pod["spec"]["containers"][0]["image"],
-                         PUBLICATION.READER_MIRROR + BUILDER.IMAGE)
+                         "harbor.stinkyboi.com/proxy-ghcr/" + BUILDER.IMAGE.removeprefix("ghcr.io/"))
         with mock.patch.object(PUBLICATION, "call", return_value=json.dumps(pod).encode()):
             PUBLICATION.reader_context("openclaw-retirement-reader-test",
                                        pod["metadata"]["uid"], BUILDER)
@@ -125,6 +125,10 @@ class Publication(unittest.TestCase):
                        lambda altered: altered["spec"]["securityContext"].update(runAsUser=0),
                        lambda altered: altered["spec"]["securityContext"].update(runAsNonRoot=False),
                        lambda altered: altered["spec"]["containers"][0].update(image=BUILDER.IMAGE),
+                       lambda altered: altered["spec"]["containers"][0].update(
+                           image="harbor.stinkyboi.com/mirror/" + BUILDER.IMAGE),
+                       lambda altered: altered["spec"].pop("imagePullSecrets"),
+                       lambda altered: altered["spec"].update(imagePullSecrets=[{"name": "wrong-project"}]),
                        lambda altered: altered["spec"]["containers"][0]["securityContext"].update(
                            runAsUser=0),
                        lambda altered: altered["spec"]["containers"][0]["securityContext"].update(

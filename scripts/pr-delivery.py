@@ -228,8 +228,7 @@ def live_snapshot(roots=None):
         return number, pr
 
     with ThreadPoolExecutor(max_workers=4) as pool:
-        for number, pr in pool.map(inspect, sorted(seen)):
-            prs[number] = pr
+        prs.update(pool.map(inspect, sorted(seen)))
     rules = api("rules/branches/main")
     required = [check for rule in rules if rule["type"] == "required_status_checks"
                 for check in rule["parameters"]["required_status_checks"]]

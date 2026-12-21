@@ -17,8 +17,11 @@ CUTOVER = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(CUTOVER)
 
 
+POLICY_JSON = (ROOT / 'IaC/terragrunt-catalog/modules/tailscale-access/tests/fixtures/adguard-dns-cutover.json').read_text()
+
+
 def policies():
-    fixture = json.loads((ROOT / 'IaC/terragrunt-catalog/modules/tailscale-access/tests/fixtures/adguard-dns-cutover.json').read_text())
+    fixture = json.loads(POLICY_JSON)
     assert fixture['fixture_only'] is True
     return fixture['before'], fixture['after']
 
@@ -72,7 +75,7 @@ class CutoverContracts(unittest.TestCase):
 
     def test_source_defaults_and_api_complete_policy(self):
         before, _ = policies()
-        source = copy.deepcopy(before)
+        source, _ = policies()
         for resolver in source['nameservers']:
             resolver.pop('use_with_exit_node')
         self.assertEqual(CUTOVER.source_policy({'resource': {'tailscale_dns_configuration': {'homelab': [source]}}}),
@@ -106,12 +109,12 @@ class CutoverContracts(unittest.TestCase):
                 CUTOVER.validate_plan(value, *policies())
 
     def test_preserves_full_private_magicdns_and_search_policy(self):
-        before, after = policies()
+        before, _ = policies()
         for change in (lambda p: p.update(magic_dns=False), lambda p: p.update(search_paths=['example.com']),
                        lambda p: p.update(split_dns=[]), lambda p: p.update(override_local_dns=False),
                        lambda p: p['nameservers'].append({'address': '1.1.1.2', 'use_with_exit_node': False}),
                        lambda p: p['nameservers'][0].update(use_with_exit_node=False)):
-            changed = copy.deepcopy(after)
+            _, changed = policies()
             change(changed)
             with self.assertRaises(CUTOVER.Failure):
                 CUTOVER.validate_transition(before, changed, '100.99.0.1')
@@ -129,16 +132,16 @@ class CutoverContracts(unittest.TestCase):
                 CUTOVER.validate_receipt_time(record,1002)
 
     def test_final_binding_rejects_every_changed_surface(self):
+        live, desired = policies()
         value = {'source': 'source', 'config': 'config', 'service': 'service', 'peer': 'peer',
-                 'plan_sha256': 'plan', 'live_policy': policies()[0], 'desired_policy': policies()[1]}
+                 'plan_sha256': 'plan', 'live_policy': live, 'desired_policy': desired}
         CUTOVER.validate_binding(value, copy.deepcopy(value))
         for incomplete in ({}, {k:v for k,v in value.items() if k != 'peer'}, dict(value, peer=None),
                            dict(value, config=''), dict(value, service={})):
             with self.assertRaises(CUTOVER.Failure):
                 CUTOVER.validate_binding(incomplete, copy.deepcopy(incomplete))
         for field in value:
-            changed = copy.deepcopy(value)
-            changed[field] = 'changed'
+            changed = {**value, field: 'changed'}
             with self.subTest(field=field), self.assertRaises(CUTOVER.Failure):
                 CUTOVER.validate_binding(value, changed)
 
@@ -146,7 +149,7 @@ class CutoverContracts(unittest.TestCase):
 class SplitExitNodePreview(unittest.TestCase):
     def fixture(self, with_refresh_drift):
         baseline, desired = policies()
-        live = copy.deepcopy(desired)
+        _, live = policies()
         live['split_dns'][0]['nameservers'][0]['use_with_exit_node'] = False
         saved_plan = plan()
         item = saved_plan['resource_changes'][0]

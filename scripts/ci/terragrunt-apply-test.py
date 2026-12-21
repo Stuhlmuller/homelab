@@ -26,7 +26,8 @@ OIDC_ENVIRONMENT = {
 }
 APPS = ["external-secrets", "cert-manager", "istio", "platform-storage"]
 TRAEFIK_APPS = ["cert-manager", "istio", "tailscale"]
-ADGUARD_APPS = ["external-secrets", "tailscale", "traefik", "tailnet-dns", "platform-storage"]
+ADGUARD_APPS = ["external-secrets", "tailscale", "traefik", "tailnet-dns", "platform-storage",
+                "platform-image-policy", "argocd-image-updater"]
 CRDS = ["externalsecrets.external-secrets.io", "clustersecretstores.external-secrets.io",
         "authorizationpolicies.security.istio.io", "virtualservices.networking.istio.io"]
 PROJECT = {"spec": {
@@ -687,7 +688,8 @@ class TerragruntApplyTest(unittest.TestCase):
         release = rendered["generate"]["root_registration"]["contents"]
         self.assertIn("depends_on = [helm_release.this]", release)
         self.assertIn("take_ownership = true", release)
-        values_line = next(line for line in release.splitlines() if line.strip().startswith("values "))
+        lines = release.splitlines()
+        values_line = next(line for line in lines if line.strip().startswith("values "))
         values_yaml, = json.loads(values_line.partition("=")[2])
         values = json.loads(subprocess.check_output(
             ["yq", "-o=json", "."], input=values_yaml, text=True))
@@ -701,7 +703,7 @@ class TerragruntApplyTest(unittest.TestCase):
             expected.append({"manifest": manifest})
         self.assertEqual(template["items"], expected)
 
-        args_line = next(line for line in release.splitlines() if line.strip().startswith("args "))
+        args_line = next(line for line in lines if line.strip().startswith("args "))
         postrender = ["bash", *json.loads(args_line.partition("=")[2])]
         with tempfile.TemporaryDirectory(prefix="argocd-root-registration-") as tmp:
             git = Path(tmp) / "git"
@@ -1261,19 +1263,16 @@ class TerragruntApplyTest(unittest.TestCase):
                     {"traefik_deployment": {}}, {"traefik_certificate": {}}]
         for key, value in (("observedGeneration", 3), ("updatedReplicas", 0),
                            ("readyReplicas", 0), ("availableReplicas", 0)):
-            item = json.loads(json.dumps(deployment))
-            item["status"][key] = value
+            item = dict(deployment, status={**deployment["status"], key: value})
             variants.append({"traefik_deployment": item})
-        item = json.loads(json.dumps(deployment))
-        item["spec"]["replicas"] = 0
+        item = dict(deployment, spec=dict(deployment["spec"], replicas=0))
         variants.append({"traefik_deployment": item})
         for key, value in (("status", "False"), ("observedGeneration", 1)):
-            item = json.loads(json.dumps(certificate))
-            item["status"]["conditions"][0][key] = value
+            condition = {**certificate["status"]["conditions"][0], key: value}
+            item = dict(certificate, status={"conditions": [condition]})
             variants.append({"traefik_certificate": item})
         for key, value in (("secretName", "unrelated"), ("dnsNames", ["unrelated.invalid"])):
-            item = json.loads(json.dumps(certificate))
-            item["spec"][key] = value
+            item = dict(certificate, spec={**certificate["spec"], key: value})
             variants.append({"traefik_certificate": item})
         for options in variants:
             with self.subTest(options=options):

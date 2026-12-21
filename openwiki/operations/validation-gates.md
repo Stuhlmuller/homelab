@@ -664,6 +664,12 @@ missing persistent after a later active change, duplicate resources, read failur
 and missing active config. Those checks repeat before and after apply while
 preserving the node identity, configuration-scope and no-reboot gates.
 
+**Kagent peer fixtures**
+
+Run `python3 -I scripts/ci/network-policy-peers-test.py -k kagent` to check
+the Kagent peer grants. The cases share one read-only Kustomize render per
+test run.
+
 **Paused media reconciliation**
 
 Keep the Bazarr, Cleanuparr and Maintainerr PostSync Jobs and their
@@ -1107,11 +1113,11 @@ Harbor Core run on pushes. In PRs,
 [`validate-runtime-scope.sh`](../../scripts/ci/validate-runtime-scope.sh) checks
 the exact event diff, including removed paths, for each check's inputs. If the
 shallow checkout lacks the event base commit, the script fetches that commit.
-An unavailable diff runs the full runtime suite.
+A change to the validation workflow or scope script selects every runtime
+check and stops path classification. An unavailable diff runs the full runtime suite.
 
-Standard targeted Argo CD Application applies can reuse offline validation from a trusted
-main push for the same SHA. Other apply modes run the full static suite. All modes
-run the remaining static checks and current-main guards.
+The required CI `repo` job runs offline and static checks. All Terragrunt Apply
+modes verify the requested SHA and current main without repeating that suite.
 
 The live-plan diagnostic exception checks the classifier's SHA-256 before it
 reads private output. It reports only a fixed stage label and error hint.
@@ -1212,8 +1218,14 @@ rg -n \
 
 ## Kubernetes Source Checks
 
+`python3 -I scripts/ci/istio-image-overlays-test.py` renders the three Multus
+overlays independently and compares their restart strategy and image changes
+against the active source.
+
 `scripts/ci/langfuse-valkey-recovery-test.py` checks stopped-writer guards,
-backup integrity and candidate-only AOF repair. Its optional `--checker` runs
+backup integrity and candidate-only AOF repair. Its source check reads the
+writer replica settings and Valkey Deployment together. The optional
+`--checker` runs
 a synthetic corrupt tail through the matching Valkey 8.0.11 executable.
 The [capture runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/langfuse/README.md#valkey-offline-capture-and-candidate-inspection)
 requires offline live guards, off-NAS hashes and measured loss before requesting
@@ -1621,7 +1633,9 @@ Prometheus range boundaries, with nanosecond precision. It accepts UTC `Z`
 timestamps from `kubectl logs --timestamps` and complete CRI `F` records from
 Talos. Malformed timestamps, partial CRI `P` records, unreadable/empty files,
 compressed files, symlinks, nested directories, and an empty inventory fail
-closed. Keep only the uncompressed log files in this private directory.
+closed. The file type and size checks use one lookup per input without
+following symbolic links. Keep only the uncompressed log files in this
+private directory.
 
 Older and future signatures are excluded; every input record must still parse.
 Output contains only the window and aggregate counts, never raw log messages.

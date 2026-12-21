@@ -8,6 +8,8 @@ import re
 import subprocess
 from pathlib import Path
 
+GIT_SHA_RE = re.compile("[0-9a-f]{40}")
+
 
 def read_list(path, kind):
     data = json.loads(path.read_text())
@@ -120,7 +122,7 @@ def check_pilot_config(app, config, revision, declared, *, staged=False):
                 or policy["retry"]["limit"] != 0 or status.get("conditions")
                 or operation["operation"]["sync"].get("dryRun", False)
                 or len(revision_pair) != 2 or revision_pair[0] != chart["targetRevision"]
-                or not re.fullmatch("[0-9a-f]{40}", revision_pair[1])
+                or not GIT_SHA_RE.fullmatch(revision_pair[1])
                 or result["sources"] != [dict(chart, helm={"releaseName": "cilium", "valueFiles": expected}), values]):
             raise ValueError("Expected a manual registration over the last successful pilot sync")
         expected = [*expected[:2], "$values/clusters/homelab/platform/cilium/values-coexistence.yaml"]
@@ -188,7 +190,7 @@ def check_steady_transition(app, config, revision, declared, *, stage="steady"):
             or operation["phase"] != "Succeeded"
             or operation["operation"]["sync"].get("dryRun", False)
             or len(result["revisions"]) != 2 or result["revisions"][0] != version
-            or not re.fullmatch("[0-9a-f]{40}", operation["syncResult"]["revisions"][1])
+            or not GIT_SHA_RE.fullmatch(operation["syncResult"]["revisions"][1])
             or result["sources"] != [dict(chart, helm={"releaseName": "cilium", "valueFiles": previous}), values]):
         raise ValueError(f"Expected the reviewed manual transition to {stage}")
     metadata = config["metadata"]
@@ -545,7 +547,7 @@ def check_policy_rollout_baseline(app, config, revision, declared, *, phase="aud
             or sync["comparedTo"]["sources"] != sources or sync["comparedTo"]["destination"] != destination
             or operation["phase"] != "Succeeded" or operation["operation"]["sync"].get("dryRun", False)
             or result["sources"] != prior or len(result["revisions"]) != 2
-            or result["revisions"][0] != version or not re.fullmatch("[0-9a-f]{40}", result["revisions"][1])):
+            or result["revisions"][0] != version or not GIT_SHA_RE.fullmatch(result["revisions"][1])):
         raise ValueError(f"Expected the healthy manual platform-cilium Application at the requested {phase} comparison")
 
     data = config["data"]
@@ -767,7 +769,7 @@ def main():
     if args.inspect_policy_rollout:
         if args.pool or args.protected_reader or args.nodes or args.service_cidrs or args.node_routes:
             parser.error("Policy rollout inspection is local and cannot use protected or route snapshot inputs")
-        if not args.context or not re.fullmatch("[0-9a-f]{40}", args.expected_sha or ""):
+        if not args.context or not GIT_SHA_RE.fullmatch(args.expected_sha or ""):
             parser.error("Policy rollout inspection requires a direct LAN context and full expected SHA")
         enforcing = set(args.enforcing_node)
         if len(enforcing) != len(args.enforcing_node):

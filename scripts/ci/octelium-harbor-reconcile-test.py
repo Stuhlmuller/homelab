@@ -33,9 +33,9 @@ class ReconciliationTests(unittest.TestCase):
                     raise subprocess.CalledProcessError(1, command, stderr="PermissionDenied")
                 if missing and len(calls) == 1:
                     raise subprocess.CalledProcessError(1, command, output="gRPC error NotFound: absent")
-                value = json.loads(json.dumps(DESIRED))
+                value = DESIRED
                 if wrong_identity:
-                    value["metadata"]["name"] = "unrelated.default"
+                    value = dict(DESIRED, metadata=dict(DESIRED["metadata"], name="unrelated.default"))
                 return subprocess.CompletedProcess(command, 0, json.dumps(value), "")
             self.assertIn("apply", command)
             document = json.loads(pathlib.Path(command[-1]).read_text())

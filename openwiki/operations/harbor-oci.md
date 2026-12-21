@@ -1443,6 +1443,8 @@ readiness; preserve cold-bootstrap/rollback access.
 The [vulnerability exporter](../../clusters/homelab/apps/harbor/vulnerability-exporter.yaml)
 pulls its pinned Python digest through `proxy-dockerhub` with `IfNotPresent`.
 Its tokenless ServiceAccount uses the namespace-local Docker Hub proxy reader.
+Scrapes serve the cached inventory and start a background collector only when
+the refresh interval has elapsed and no collection is in flight.
 
 The [Harbor Core Images workflow](../../.github/workflows/harbor-core-images.yml)
 checks every protected `main` push for unpublished inputs. Its

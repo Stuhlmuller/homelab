@@ -3,16 +3,17 @@
 
 import copy
 import hashlib
-import ipaddress
 import importlib.util
+import ipaddress
 import json
-from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 import unittest
+from functools import cache
+from pathlib import Path
+from typing import ClassVar
 from urllib.parse import urlparse
-
 
 ROOT = Path(__file__).resolve().parents[2]
 APPS = ROOT / "clusters/homelab/apps"
@@ -24,11 +25,15 @@ inventory = importlib.util.module_from_spec(INVENTORY_SPEC)
 INVENTORY_SPEC.loader.exec_module(inventory)
 
 
-def documents(path):
-    return json.loads(subprocess.check_output([
+def document_json(path):
+    return subprocess.check_output([
         "yq", "eval-all", "-o=json", ". as $doc ireduce ([]; . + [$doc])",
         str(path),
-    ], text=True))
+    ])
+
+
+def documents(path):
+    return json.loads(document_json(path))
 
 
 def nested_yaml(source):
@@ -38,17 +43,40 @@ def nested_yaml(source):
     ).stdout)
 
 
+@cache
+def image_sources():
+    inventory = json.loads((ROOT / "scripts/config/harbor-images.json").read_text())
+    return frozenset(row["source"] for row in inventory["images"])
+
+
+@cache
+def rendered_json(path):
+    rendered = subprocess.check_output(["kubectl", "kustomize", str(path)])
+    return subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=rendered)
+
+
+def rendered_documents(path):
+    """Keep mutable test inputs isolated while sharing static overlay renders."""
+    return json.loads(rendered_json(path))
+
+
+@cache
 def kagent_resources():
-    rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / "kagent")])
-    resources = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+    """Render the read-only Kagent fixture once for the peer tests."""
+    resources = rendered_documents(APPS / "kagent")
     policies = {(item["kind"], item["metadata"]["name"]): item["spec"]
                 for item in resources if item["metadata"].get("namespace") == "kagent"
                 and item["kind"] in ("AuthorizationPolicy", "NetworkPolicy", "PeerAuthentication")}
     return resources, policies
 
 
+@cache
+def policy_json(app):
+    return document_json(APPS / app / "networkpolicy.yaml")
+
+
 def policy(app, name):
-    return next(item["spec"] for item in documents(APPS / app / "networkpolicy.yaml")
+    return next(item["spec"] for item in json.loads(policy_json(app))
                 if item["metadata"]["name"] == name)
 
 
@@ -283,8 +311,7 @@ class MediaMeshPeerTests(unittest.TestCase):
     namespace = "k8s:io.kubernetes.pod.namespace"
 
     def rendered(self, path):
-        raw = subprocess.check_output(["kubectl", "kustomize", str(path)])
-        docs = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=raw))
+        docs = rendered_documents(path)
         return {(d["kind"], d["metadata"]["name"]): d["spec"] for d in docs
                 if d.get("kind") in ("AuthorizationPolicy", "CiliumNetworkPolicy",
                                      "NetworkPolicy", "PeerAuthentication")}
@@ -393,7 +420,7 @@ class MediaMeshPeerTests(unittest.TestCase):
 
 
 class IstioSystemPeerTests(unittest.TestCase):
-    targets = {
+    targets: ClassVar = {
         "istiod": ("k8s:app", "istiod"),
         "istio-ingressgateway": ("k8s:istio", "ingressgateway"),
         "istio-cni": ("k8s:k8s-app", "istio-cni-node"),
@@ -402,9 +429,7 @@ class IstioSystemPeerTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / "istio")])
-        resources = json.loads(subprocess.check_output(
-            ["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+        resources = rendered_documents(APPS / "istio")
         cls.policies = [item for item in resources if item["kind"] == "CiliumNetworkPolicy"]
 
     def test_istio_policies_select_both_directions_per_workload(self):
@@ -576,8 +601,7 @@ class PeerTests(unittest.TestCase):
             image = prefix + "docker.io/" + image.removeprefix(prefix)
         self.assertTrue(image.startswith(prefix + repository + ":"))
         self.assertRegex(image, r"@sha256:[0-9a-f]{64}$")
-        inventory = json.loads((ROOT / "scripts/config/harbor-images.json").read_text())
-        self.assertIn(image.removeprefix(prefix), {row["source"] for row in inventory["images"]})
+        self.assertIn(image.removeprefix(prefix), image_sources())
 
     def public_hosts(self, hosts, count, digest):
         addresses = [str(ipaddress.IPv4Interface(host).ip) for host in hosts]
@@ -588,8 +612,7 @@ class PeerTests(unittest.TestCase):
         return hosts
 
     def test_deluge_only_uses_public_provider_wireguard_peers(self):
-        rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / "deluge")])
-        resources = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+        resources = rendered_documents(APPS / "deluge")
         policy, = [o for o in resources if o["kind"] == "CiliumNetworkPolicy" and "egress" in o["spec"]]
         self.assertEqual(policy["apiVersion"], "cilium.io/v2")
         self.assertEqual(policy["metadata"], {"name": "deluge-wireguard-egress", "namespace": "media"})
@@ -607,9 +630,7 @@ class PeerTests(unittest.TestCase):
 
     def test_tailscale_internal_grants_follow_exact_proxy_parents(self):
         directory = APPS / "tailscale"
-        rendered = subprocess.check_output(["kubectl", "kustomize", str(directory)])
-        resources = json.loads(subprocess.check_output(
-            ["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+        resources = rendered_documents(directory)
         policies = [item for item in resources if item.get("kind") == "CiliumNetworkPolicy"]
         namespace = "k8s:io.kubernetes.pod.namespace"
         account = "io.cilium.k8s.policy.serviceaccount"
@@ -758,13 +779,12 @@ class PeerTests(unittest.TestCase):
                 if app == "policy-bot":
                     docs = self.policy_bot_resources()
                 else:
-                    rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / app)])
-                    docs = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+                    docs = rendered_documents(APPS / app)
                 label = {"app.kubernetes.io/name": app}
                 selector = {"matchLabels": label}
                 policies = [d for d in docs if d["metadata"].get("namespace") == namespace]
 
-                def specs(kind):
+                def specs(kind, policies=policies):
                     return [d["spec"] for d in policies if d["kind"] == kind]
 
                 strict, = [p for p in specs("PeerAuthentication") if p.get("selector") == selector]
@@ -865,8 +885,7 @@ class PeerTests(unittest.TestCase):
                     })
 
     def test_prometheus_server_identity_and_scrape_transports(self):
-        raw = subprocess.check_output(["kubectl", "kustomize", str(APPS / "prometheus")])
-        docs = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=raw))
+        docs = rendered_documents(APPS / "prometheus")
         namespace = "monitoring"
         pod_namespace = "k8s:io.kubernetes.pod.namespace"
         account = "io.cilium.k8s.policy.serviceaccount"
@@ -1038,11 +1057,7 @@ class PeerTests(unittest.TestCase):
         })
 
     def test_prometheus_server_strict_mtls_matches_only_its_existing_authorizations(self):
-        rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / "prometheus")], text=True)
-        with tempfile.TemporaryDirectory() as directory:
-            manifest = Path(directory) / "prometheus.yaml"
-            manifest.write_text(rendered)
-            resources = documents(manifest)
+        resources = rendered_documents(APPS / "prometheus")
 
         strict, = [item for item in resources if item["kind"] == "PeerAuthentication"
                    and item["metadata"]["name"] == "prometheus-server"]
@@ -1059,8 +1074,7 @@ class PeerTests(unittest.TestCase):
         self.assertTrue(all(item["spec"]["action"] == "ALLOW" for item in policies))
 
     def test_alertmanager_singleton_scrapes_and_delivery(self):
-        raw = subprocess.check_output(["kubectl", "kustomize", str(APPS / "prometheus")])
-        docs = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=raw))
+        docs = rendered_documents(APPS / "prometheus")
         selected = [o for o in docs if o["metadata"]["name"] in ("alertmanager", "alertmanager-allow-monitoring-clients")]
         self.assertEqual(len(selected), 4)
         self.assertTrue(all(o["metadata"]["namespace"] == "monitoring" for o in selected))
@@ -1108,11 +1122,7 @@ class PeerTests(unittest.TestCase):
         self.assertFalse(values.get("forceEnableClusterMode", False))
 
     def test_kube_state_metrics_only_allows_the_prometheus_scrape(self):
-        rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / "prometheus")], text=True)
-        with tempfile.TemporaryDirectory() as directory:
-            manifest = Path(directory) / "resources.yaml"
-            manifest.write_text(rendered)
-            resources = documents(manifest)
+        resources = rendered_documents(APPS / "prometheus")
         name = "kube-state-metrics"
         labels = {"app.kubernetes.io/name": name, "app.kubernetes.io/instance": "prometheus"}
         prom = "prometheus-kube-prometheus-prometheus"
@@ -1147,8 +1157,7 @@ class PeerTests(unittest.TestCase):
         })
 
     def test_prometheus_operator_separates_admission_hooks_and_metrics(self):
-        raw = subprocess.check_output(["kubectl", "kustomize", str(APPS / "prometheus")])
-        docs = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=raw))
+        docs = rendered_documents(APPS / "prometheus")
         op = "prometheus-operator"
         hook = "prometheus-admission"
         selected = [o for o in docs if o["metadata"]["name"] in (op, hook)]
@@ -1193,12 +1202,8 @@ class PeerTests(unittest.TestCase):
     def test_workload_boundary_is_manual_and_selects_only_qualified_namespaces(self):
         root = ROOT / "clusters/homelab/argocd/self-management"
 
-        def render(path):
-            raw = subprocess.check_output(["kubectl", "kustomize", str(path)])
-            return json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=raw))
-
         name = "workload-boundary"
-        resources = [d for d in render(root) if d["metadata"]["name"] == name]
+        resources = [d for d in rendered_documents(root) if d["metadata"]["name"] == name]
         self.assertEqual(sorted(d["kind"] for d in resources), ["AppProject", "Application"])
         for doc in resources:
             self.assertEqual(doc["metadata"]["namespace"], "argocd")
@@ -1221,7 +1226,7 @@ class PeerTests(unittest.TestCase):
                            "syncOptions": ["CreateNamespace=false", "ServerSideApply=true"],
                            "retry": {"limit": 0}},
         })
-        policy_doc, = render(ROOT / path)
+        policy_doc, = rendered_documents(ROOT / path)
         self.assertEqual(policy_doc, {
             "apiVersion": "cilium.io/v2", "kind": restriction["kind"],
             "metadata": {"name": restriction["name"]},
@@ -1241,8 +1246,7 @@ class PeerTests(unittest.TestCase):
 
     def test_argocd_controller_cache_and_updater_boundaries(self):
         root = ROOT / "clusters/homelab/argocd/self-management"
-        raw = subprocess.check_output(["kubectl", "kustomize", str(root)])
-        docs = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=raw))
+        docs = rendered_documents(root)
         root_app, = [d for d in docs if d["kind"] == "Application"
                      and d["metadata"]["name"] == "argocd-self-management"]
         self.assertEqual(root_app["spec"]["source"], {
@@ -1320,10 +1324,20 @@ class PeerTests(unittest.TestCase):
                                     {"toEndpoints": [peer(redis)], "toPorts": ports(6379)}]},
             redis: {"ingress": [{"fromEndpoints": [peer(controller), repo, peer("argocd-server")],
                                  "toPorts": ports(6379)}]},
-            updater: {"ingress": [{"fromEntities": ["host"], "toPorts": ports(8081)}],
+            updater: {"ingress": [{"fromCIDR": ["169.254.7.127/32"], "toPorts": ports(8081)}],
                       "egress": [dns, api, {"toEndpoints": [peer("traefik", "traefik")],
-                                           "toPorts": ports(8443)}]},
+                                           "toPorts": ports(15008)}]},
         }
+        self.assertEqual(documents(APPS / updater / "values.yaml")[0]["podLabels"],
+                         {"istio.io/dataplane-mode": "ambient"})
+        self.assertIn("controller-access.yaml", documents(APPS / updater / "kustomization.yaml")[0]["resources"])
+        selector = {"selector": {"matchLabels": {
+            "app.kubernetes.io/name": updater, "app.kubernetes.io/instance": updater}}}
+        access = documents(APPS / updater / "controller-access.yaml")
+        self.assertEqual([(item["kind"], item["metadata"]["namespace"], item["spec"]) for item in access], [
+            ("PeerAuthentication", "argocd", {**selector, "mtls": {"mode": "STRICT"}}),
+            ("AuthorizationPolicy", "argocd", {**selector, "action": "DENY", "rules": [{}]}),
+        ])
         enrollment = documents(APPS / "argocd-image-updater/canary-enrollment.yaml")
         canary, = [o for o in enrollment if o["kind"] == "ApplicationSet"]
         self.assertEqual([set(item) for item in canary["spec"]["generators"]], [{"list"}])
@@ -1339,13 +1353,30 @@ class PeerTests(unittest.TestCase):
                 spec["endpointSelector"]["matchLabels"]["app.kubernetes.io/component"] = "redis-secret-init"
             self.assertEqual(d["spec"], spec)
 
+    def test_controller_mesh_keeps_admission_on_api_server_tls(self):
+        ambient = {"istio.io/dataplane-mode": "ambient"}
+        for ns, file, children in (
+            ("cert-manager", "values-v1.20.3.yaml", ["cainjector", "startupapicheck"]),
+            ("external-secrets", "values.yaml", ["certController"]),
+        ):
+            with self.subTest(namespace=ns):
+                values = nested_yaml((APPS / ns / file).read_text())
+                for component in [values, *(values[key] for key in children)]:
+                    self.assertEqual(component["podLabels"], ambient)
+                self.assertNotIn("istio.io/dataplane-mode", values["webhook"].get("podLabels", {}))
+                resources = rendered_documents(APPS / ns)
+                namespace, = [o for o in resources if o["kind"] == "Namespace" and o["metadata"]["name"] == ns]
+                self.assertNotIn("istio.io/dataplane-mode", namespace["metadata"]["labels"])
+                selector = {"matchLabels": {"app.kubernetes.io/instance": ns, **ambient}}
+                for kind, rule in (("PeerAuthentication", {"mtls": {"mode": "STRICT"}}),
+                                   ("AuthorizationPolicy", {"action": "DENY", "rules": [{}]})):
+                    policy, = [o for o in resources if o["kind"] == kind and o["metadata"]["namespace"] == ns]
+                    self.assertEqual(policy["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"], "-1")
+                    self.assertEqual(policy["spec"], {"selector": selector, **rule})
+
     def test_external_secrets_separates_store_access_from_admission(self):
         ns = "external-secrets"
-        rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / ns)], text=True)
-        with tempfile.TemporaryDirectory() as directory:
-            manifest = Path(directory) / "resources.yaml"
-            manifest.write_text(rendered)
-            resources = documents(manifest)
+        resources = rendered_documents(APPS / ns)
         stores = {o["metadata"]["name"]: o["spec"] for o in resources if o["kind"] == "ClusterSecretStore"}
         store = stores.pop("aws-ssm")["provider"]["aws"]
         expected_readers = {
@@ -1405,6 +1436,8 @@ class PeerTests(unittest.TestCase):
                                  {"matchName": f"api.ecr.{region}.amazonaws.com"}],
                      "toPorts": tcp(443)},
                 ])
+            if name == "external-secrets-cert-controller":
+                expected["ingress"] = [{"fromCIDR": ["169.254.7.127/32"], "toPorts": tcp(8081)}]
             if name == "external-secrets-webhook":
                 expected["ingress"] = [
                     {"fromEntities": ["kube-apiserver"], "toPorts": tcp(10250)},
@@ -1415,11 +1448,7 @@ class PeerTests(unittest.TestCase):
 
     def test_cert_manager_isolates_admission_dns01_and_startup_check(self):
         ns = "cert-manager"
-        rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / ns)], text=True)
-        with tempfile.TemporaryDirectory() as directory:
-            manifest = Path(directory) / "resources.yaml"
-            manifest.write_text(rendered)
-            resources = documents(manifest)
+        resources = rendered_documents(APPS / ns)
         policies = [o for o in resources if o["kind"] in {"NetworkPolicy", "CiliumNetworkPolicy"}]
         self.assertEqual(len(policies), 5)
         self.assertTrue(all(o["metadata"]["namespace"] == ns for o in policies))
@@ -1456,7 +1485,10 @@ class PeerTests(unittest.TestCase):
                 "egress": [{"toEntities": ["kube-apiserver"], "toPorts": tcp(6443)}],
             }
             if component == "controller":
-                expected["ingress"] = [{"fromEntities": ["host"], "toPorts": tcp(9403)}]
+                expected["ingress"] = [
+                    {"fromEntities": ["host"], "toPorts": tcp(9403)},
+                    {"fromCIDR": ["169.254.7.127/32"], "toPorts": tcp(9403)},
+                ]
                 expected["egress"].insert(0, {
                     "toEndpoints": [{"matchLabels": {
                         "k8s:io.kubernetes.pod.namespace": "kube-system", "k8s:k8s-app": "kube-dns",
@@ -1531,11 +1563,7 @@ class PeerTests(unittest.TestCase):
         })
 
     def test_sure_web_and_redis_have_exact_workload_scoped_policies(self):
-        rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / "sure")], text=True)
-        with tempfile.TemporaryDirectory() as directory:
-            manifest = Path(directory) / "sure.yaml"
-            manifest.write_text(rendered)
-            resources = documents(manifest)
+        resources = rendered_documents(APPS / "sure")
         workloads = {item["metadata"]["name"]: item for item in resources
                      if item.get("kind") == "Deployment"
                      and item.get("metadata", {}).get("name") in {"sure", "sure-redis"}}
@@ -1551,9 +1579,10 @@ class PeerTests(unittest.TestCase):
                                   ("CiliumNetworkPolicy", "sure-web", "egress"),
                                   ("CiliumNetworkPolicy", "sure-redis", "ingress"),
                                   ("AuthorizationPolicy", "sure-redis", "rules")):
-            changed = copy.deepcopy(resources)
-            obj, = [o for o in changed if o["kind"] == kind and o["metadata"]["name"] == name]
-            obj["spec"][field] = [{}]
+            changed = resources.copy()
+            index, = [i for i, o in enumerate(resources) if o["kind"] == kind and o["metadata"]["name"] == name]
+            obj = resources[index]
+            changed[index] = {**obj, "spec": {**obj["spec"], field: [{}]}}
             self.assertTrue(sure_web_redis_network_errors(changed), name)
 
         broad = {"apiVersion": "networking.k8s.io/v1", "kind": "NetworkPolicy",
@@ -1562,17 +1591,14 @@ class PeerTests(unittest.TestCase):
         self.assertTrue(sure_web_redis_network_errors([*resources, broad]))
 
     def test_sure_postgres_and_backup_use_exact_ambient_hbone(self):
-        rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / "sure")], text=True)
-        with tempfile.TemporaryDirectory() as directory:
-            manifest = Path(directory) / "sure.yaml"
-            manifest.write_text(rendered)
-            resources = documents(manifest)
+        resources = rendered_documents(APPS / "sure")
         self.assertEqual(sure_postgres_network_errors(resources), [])
 
         def mutate(kind, name, change):
-            changed = copy.deepcopy(resources)
-            target, = [item for item in changed if item.get("kind") == kind
-                       and item.get("metadata", {}).get("name") == name]
+            changed = resources.copy()
+            index, = [i for i, item in enumerate(resources) if item.get("kind") == kind
+                      and item.get("metadata", {}).get("name") == name]
+            target = changed[index] = copy.deepcopy(resources[index])
             change(target["spec"])
             self.assertTrue(sure_postgres_network_errors(changed), f"{kind} {name}")
 
@@ -1735,36 +1761,24 @@ class PeerTests(unittest.TestCase):
         ])
         self.assertEqual(policy_bot_identity_errors(resources), [])
 
-        mutations = []
-        default_identity = copy.deepcopy(resources)
-        next(item for item in default_identity if item.get("kind") == "Deployment"
-             and item.get("metadata", {}).get("name") == "policy-bot")[
-                 "spec"]["template"]["spec"]["serviceAccountName"] = "default"
-        mutations.append(default_identity)
-        token_mounted = copy.deepcopy(resources)
-        next(item for item in token_mounted if item.get("kind") == "ServiceAccount"
-             and item.get("metadata", {}).get("name") == "policy-bot")[
-                 "automountServiceAccountToken"] = True
-        mutations.append(token_mounted)
-        broad_clients = copy.deepcopy(resources)
-        next(item for item in broad_clients if item.get("kind") == "AuthorizationPolicy")[
-            "spec"]["rules"][0].pop("from")
-        mutations.append(broad_clients)
-        broad_port = copy.deepcopy(resources)
-        next(item for item in broad_port if item.get("kind") == "AuthorizationPolicy")[
-            "spec"]["rules"][0].pop("to")
-        mutations.append(broad_port)
-        permissive_mtls = copy.deepcopy(resources)
-        next(item for item in permissive_mtls if item.get("kind") == "PeerAuthentication")[
-            "spec"]["mtls"]["mode"] = "PERMISSIVE"
-        mutations.append(permissive_mtls)
-        for changed in mutations:
-            with self.subTest(resources=changed):
-                self.assertTrue(policy_bot_identity_errors(changed))
+        def mutate(kind, change, name=None):
+            changed = resources.copy()
+            index = next(i for i, item in enumerate(resources) if item.get("kind") == kind
+                         and (name is None or item.get("metadata", {}).get("name") == name))
+            changed[index] = copy.deepcopy(resources[index])
+            change(changed[index])
+            self.assertTrue(policy_bot_identity_errors(changed))
+
+        mutate("Deployment", lambda item: item["spec"]["template"]["spec"].update(serviceAccountName="default"),
+               name="policy-bot")
+        mutate("ServiceAccount", lambda item: item.update(automountServiceAccountToken=True), name="policy-bot")
+        for key in ("from", "to"):
+            with self.subTest(key=key):
+                mutate("AuthorizationPolicy", lambda item, key=key: item["spec"]["rules"][0].pop(key))
+        mutate("PeerAuthentication", lambda item: item["spec"]["mtls"].update(mode="PERMISSIVE"))
 
     def test_immich_ambient_data_and_backup_peers(self):
-        rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / "immich")])
-        objects = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+        objects = rendered_documents(APPS / "immich")
 
         def specs(kind):
             return {o["metadata"]["name"]: o["spec"] for o in objects if o["kind"] == kind}
@@ -1826,6 +1840,27 @@ class PeerTests(unittest.TestCase):
             ({"ipBlock": {"cidr": "169.254.7.127/32"}}, [{"protocol": "TCP", "port": 3010}]),
         ])
 
+    def test_paused_nix_builder_has_only_coredns_and_a_dedicated_identity(self):
+        items = rendered_documents(APPS / "nix-builder")
+        deployment, = [item["spec"] for item in items if item["kind"] == "Deployment"]
+        self.assertEqual(deployment["replicas"], 0)
+        pod = deployment["template"]["spec"]
+        self.assertFalse(pod["automountServiceAccountToken"])
+        policy, = [item["spec"] for item in items if item["kind"] in {"NetworkPolicy", "CiliumNetworkPolicy"}]
+        self.assertEqual(policy, {
+            "podSelector": {"matchLabels": {"app.kubernetes.io/name": "nix-builder"}},
+            "policyTypes": ["Ingress", "Egress"], "ingress": [],
+            "egress": [{
+                "to": [{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "kube-system"}},
+                        "podSelector": {"matchLabels": {"k8s-app": "kube-dns"}}}],
+                "ports": [{"protocol": proto, "port": 53} for proto in ("UDP", "TCP")],
+            }],
+        })
+        account, = [item for item in items if item["kind"] == "ServiceAccount"]
+        self.assertEqual(account["metadata"]["name"], "nix-builder")
+        self.assertFalse(account["automountServiceAccountToken"])
+        self.assertEqual(pod["serviceAccountName"], "nix-builder")
+
     def test_paused_nofx_stages_only_declared_network_paths(self):
         def rendered(path):
             manifest = subprocess.check_output(["kubectl", "kustomize", str(APPS / path)])
@@ -1862,6 +1897,11 @@ class PeerTests(unittest.TestCase):
         litellm = endpoint("ai", "litellm", "litellm")
 
         active = rendered("nofx")
+        backend_policy = active["NetworkPolicy", "nofx", "nofx-backend"]
+        self.assertEqual(backend_policy["policyTypes"], ["Ingress", "Egress"])
+        self.assertEqual(backend_policy["egress"], [])
+        self.assertEqual(backend_policy["podSelector"]["matchLabels"],
+                         {"app.kubernetes.io/name": "nofx", "app.kubernetes.io/component": "backend"})
         staged = rendered("nofx-staged-network")
         self.assertEqual({key for key in active if key[0] == "NetworkPolicy"}, {
             ("NetworkPolicy", "nofx", name)
@@ -1986,8 +2026,7 @@ class PeerTests(unittest.TestCase):
                 self.assertFalse(expected)
                 self.assertEqual(policy(app, name), {"podSelector": {"matchLabels": {
                     "app.kubernetes.io/name": name}}, "policyTypes": ["Ingress"]})
-                rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / app)])
-                active = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+                active = rendered_documents(APPS / app)
                 self.assertEqual([(o["kind"], o["metadata"]["name"]) for o in active
                                   if o["metadata"]["name"].startswith(name)], [("NetworkPolicy", name)])
                 self.assertEqual(documents(APPS / app / "values.yaml")[0]["controllers"][app]["replicas"], 0)
@@ -2004,9 +2043,7 @@ class PeerTests(unittest.TestCase):
         }
         for app, jobs in jobs_by_app.items():
             with self.subTest(app=app):
-                rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / app)])
-                resources = json.loads(subprocess.check_output(
-                    ["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+                resources = rendered_documents(APPS / app)
                 by_type_name = {(item["kind"], item["metadata"]["name"]): item for item in resources}
                 api_groups = {item["apiVersion"].partition("/")[0] for item in resources}
                 self.assertNotIn("rbac.authorization.k8s.io", api_groups)
@@ -2056,8 +2093,7 @@ class PeerTests(unittest.TestCase):
         ])
 
     def test_grafana_egress_matches_configured_clients_and_provisioning(self):
-        raw = subprocess.check_output(["kubectl", "kustomize", str(APPS / "grafana")])
-        docs = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=raw))
+        docs = rendered_documents(APPS / "grafana")
         policy, = [item for item in docs if item["kind"] == "CiliumNetworkPolicy"
                    and item["metadata"]["name"] == "grafana-egress"]
         self.assertEqual(policy["metadata"]["namespace"], "monitoring")
@@ -2117,8 +2153,7 @@ class PeerTests(unittest.TestCase):
             ("uptime-kuma", 3001, [traefik]),
         ]:
             with self.subTest(app=name):
-                raw = subprocess.check_output(["kubectl", "kustomize", str(APPS / name)])
-                docs = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=raw))
+                docs = rendered_documents(APPS / name)
                 specs = {o["kind"]: o["spec"] for o in docs if o["metadata"].get("namespace") == "monitoring"
                          and o["kind"] in ("CiliumNetworkPolicy", "PeerAuthentication", "AuthorizationPolicy",
                                            "NetworkPolicy") and o["metadata"]["name"] in
@@ -2149,10 +2184,34 @@ class PeerTests(unittest.TestCase):
                 ])
                 self.assertEqual(ingress["toPorts"], [{"ports": [{"port": "15008", "protocol": "TCP"}]}])
 
+    def test_storage_mesh_denies_inbound_and_preserves_only_controller_egress(self):
+        platform = ROOT / "clusters/homelab/platform/storage"
+        resources = rendered_documents(platform)
+        for ns, controller in (("storage", "nfs-subdir-external-provisioner"),
+                               ("cordium-storage", "cordium-local-path-provisioner")):
+            with self.subTest(namespace=ns):
+                namespace, = [obj for obj in resources if obj["kind"] == "Namespace"
+                              and obj["metadata"]["name"] == ns]
+                self.assertEqual(namespace["metadata"]["labels"]["istio.io/dataplane-mode"], "ambient")
+                scoped = [obj for obj in resources if obj["metadata"].get("namespace") == ns]
+                for kind, spec in (
+                    ("PeerAuthentication", {"mtls": {"mode": "STRICT"}}),
+                    ("AuthorizationPolicy", {"action": "DENY", "rules": [{}]}),
+                ):
+                    self.assertEqual([obj["spec"] for obj in scoped if obj["kind"] == kind], [spec])
+                policies = [obj["spec"] for obj in scoped if obj["kind"] == "NetworkPolicy"]
+                self.assertIn({"podSelector": {}, "policyTypes": ["Ingress", "Egress"]}, policies)
+                self.assertFalse(any(p.get("ingress") or p.get("egress") for p in policies))
+                grant, = [obj["spec"] for obj in scoped if obj["kind"] == "CiliumNetworkPolicy"]
+                labels = grant["endpointSelector"]["matchLabels"]
+                self.assertEqual(labels["io.cilium.k8s.policy.serviceaccount"], controller)
+                self.assertNotIn("ingress", grant)
+                self.assertEqual(grant["egress"], [{"toEntities": ["kube-apiserver"],
+                                 "toPorts": [{"ports": [{"port": "6443", "protocol": "TCP"}]}]}])
+
     def test_nfs_provisioner_uses_only_the_translated_api(self):
         platform = ROOT / "clusters/homelab/platform/storage"
-        rendered = subprocess.check_output(["kubectl", "kustomize", str(platform)])
-        resources = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+        resources = rendered_documents(platform)
         name = "nfs-subdir-external-provisioner"
         specs = {(obj["kind"], obj["metadata"]["name"]): obj["spec"] for obj in resources
                  if obj["metadata"].get("namespace") == "storage" and obj["kind"] in
@@ -2170,8 +2229,7 @@ class PeerTests(unittest.TestCase):
 
     def test_cordium_local_path_provisioner_uses_only_the_translated_api(self):
         platform = ROOT / "clusters/homelab/platform/storage"
-        rendered = subprocess.check_output(["kubectl", "kustomize", str(platform)])
-        resources = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+        resources = rendered_documents(platform)
         self.assert_local_path_provisioner_policy(resources, "cordium-storage", "cordium")
 
     def assert_local_path_provisioner_policy(self, resources, namespace, owner):
@@ -2212,9 +2270,7 @@ class PeerTests(unittest.TestCase):
 
     def test_agentbox_storage_policy_isolated_to_its_controller_namespace(self):
         foundation = APPS / "agentbox-foundation"
-        rendered = subprocess.check_output(["kubectl", "kustomize", str(foundation)])
-        foundation_resources = json.loads(subprocess.check_output(
-            ["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+        foundation_resources = rendered_documents(foundation)
         applications = {item["metadata"]["name"]: item for item in foundation_resources
                         if item["kind"] == "Application"}
 
@@ -2244,6 +2300,8 @@ class PeerTests(unittest.TestCase):
         self.assertEqual(project["spec"]["clusterResourceWhitelist"], [])
         self.assertEqual(project["spec"]["namespaceResourceWhitelist"], [
             {"group": "cilium.io", "kind": "CiliumNetworkPolicy"},
+            {"group": "security.istio.io", "kind": "PeerAuthentication"},
+            {"group": "security.istio.io", "kind": "AuthorizationPolicy"},
         ])
 
         pilot = documents(ROOT / "clusters/homelab/argocd/self-management/"
@@ -2269,15 +2327,25 @@ class PeerTests(unittest.TestCase):
         labels = {"app.kubernetes.io/name": "local-path-provisioner",
                   "app.kubernetes.io/instance": "agentbox-local-path-provisioner"}
         self.assertEqual(network["spec"], {
-            "podSelector": {"matchLabels": labels}, "policyTypes": ["Ingress", "Egress"],
+            "podSelector": {}, "policyTypes": ["Ingress", "Egress"],
             "ingress": [], "egress": [],
         })
+        storage, = [item for item in foundation_resources if item["kind"] == "Namespace"
+                    and item["metadata"]["name"] == "agentbox-storage"]
+        self.assertEqual(storage["metadata"]["labels"]["istio.io/dataplane-mode"], "ambient")
 
         cilium_path = ROOT / "clusters/homelab/apps/agentbox-storage-cilium"
         cilium_render = subprocess.check_output(["kubectl", "kustomize", str(cilium_path)])
-        cilium, = json.loads(subprocess.check_output(
+        rendered_policies = json.loads(subprocess.check_output(
             ["yq", "ea", "-o=json", "[.]", "-"], input=cilium_render))
-        self.assertEqual(cilium["kind"], "CiliumNetworkPolicy")
+        self.assertCountEqual([obj["kind"] for obj in rendered_policies],
+                              ["CiliumNetworkPolicy", "PeerAuthentication", "AuthorizationPolicy"])
+        for obj in rendered_policies:
+            self.assertEqual(obj["metadata"]["namespace"], "agentbox-storage")
+        policies = {obj["kind"]: obj for obj in rendered_policies}
+        self.assertEqual(policies["PeerAuthentication"]["spec"], {"mtls": {"mode": "STRICT"}})
+        self.assertEqual(policies["AuthorizationPolicy"]["spec"], {"action": "DENY", "rules": [{}]})
+        cilium = policies["CiliumNetworkPolicy"]
         self.assertEqual(cilium["metadata"]["namespace"], "agentbox-storage")
         self.assertEqual(cilium["spec"], {
             "endpointSelector": {"matchLabels": {
@@ -2745,8 +2813,7 @@ class PeerTests(unittest.TestCase):
         }])
 
     def test_langfuse_ambient_ingress_and_store_egress(self):
-        rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / "langfuse")])
-        items = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+        items = rendered_documents(APPS / "langfuse")
         specs = {(o["kind"], o["metadata"]["name"]): o["spec"] for o in items
                  if o["kind"] in {"CiliumNetworkPolicy", "NetworkPolicy", "AuthorizationPolicy", "PeerAuthentication"}}
         app = {"app.kubernetes.io/name": "langfuse", "app.kubernetes.io/instance": "langfuse"}
@@ -2996,8 +3063,7 @@ class PeerTests(unittest.TestCase):
         self.assertEqual(viewer.get("egress", []), [])
         self.assertFalse(viewer.get("ingress"))
         self.assertEqual(viewer["podSelector"], {"matchLabels": {"app.kubernetes.io/name": "openwiki"}})
-        rendered = subprocess.check_output(["kubectl", "kustomize", str(app)])
-        resources = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+        resources = rendered_documents(app)
         self.assert_tunnel_mesh(resources, "openwiki", {"openwiki"})
         cilium, = [o for o in resources if o["kind"] == "CiliumNetworkPolicy"]
         self.assertEqual(cilium["metadata"]["namespace"], "openwiki")
@@ -3164,11 +3230,9 @@ class PeerTests(unittest.TestCase):
 
         for app, stores in cases.items():
             with self.subTest(app=app):
-                rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / app)])
-                resources = json.loads(subprocess.check_output(
-                    ["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+                resources = rendered_documents(APPS / app)
 
-                def resource(kind, resource_name):
+                def resource(kind, resource_name, resources=resources):
                     match, = [item for item in resources if item["kind"] == kind
                               and item["metadata"]["name"] == resource_name]
                     return match
@@ -3236,6 +3300,20 @@ class PeerTests(unittest.TestCase):
         self.assertEqual(values["persistence"]["config"]["existingClaim"], "home-assistant-config")
         self.assertEqual(values["persistence"]["config"]["globalMounts"], [{"path": "/config"}])
 
+        self.assertEqual(controller["pod"]["labels"]["istio.io/dataplane-mode"], "ambient")
+        self.assertEqual(controller["strategy"], "Recreate")
+        selector = {"matchLabels": {f"app.kubernetes.io/{key}": name
+                                    for key in ("name", "instance", "controller")}}
+        peer, = [item for item in docs if item["kind"] == "PeerAuthentication"]
+        deny, = [item for item in docs if item["kind"] == "AuthorizationPolicy"]
+        for item in (peer, deny):
+            self.assertEqual(item["metadata"]["namespace"], name)
+        self.assertEqual(peer["spec"], {"selector": selector, "mtls": {"mode": "STRICT"}})
+        self.assertEqual(deny["spec"], {"selector": selector, "action": "DENY", "rules": [{}]})
+        probes = controller["containers"]["app"]["probes"]
+        for probe in ("startup", "readiness", "liveness"):
+            self.assertEqual(probes[probe]["spec"]["httpGet"]["port"], 8123)
+
         cilium, = [item for item in docs if item["kind"] == "CiliumNetworkPolicy"]
         self.assertEqual(cilium["metadata"]["namespace"], name)
         service_account = "io.cilium.k8s.policy.serviceaccount"
@@ -3246,7 +3324,11 @@ class PeerTests(unittest.TestCase):
                 "app.kubernetes.io/controller": name,
                 service_account: name,
             }},
-            "enableDefaultDeny": {"egress": True},
+            "enableDefaultDeny": {"ingress": True, "egress": True},
+            "ingress": [{
+                "fromCIDR": ["169.254.7.127/32"],
+                "toPorts": [{"ports": [{"port": "8123", "protocol": "TCP"}]}],
+            }],
             "egress": [{
                 "toEndpoints": [{"matchLabels": {
                     "k8s:io.kubernetes.pod.namespace": "kube-system",
@@ -3279,8 +3361,7 @@ class PeerTests(unittest.TestCase):
             "cache-capacity-drill-restore": "busybox",
             "dedicated-cache-claim-probe": "busybox",
         }
-        inventory_path = ROOT / "scripts/config/harbor-images.json"
-        sources = {entry["source"] for entry in json.loads(inventory_path.read_text())["images"]}
+        sources = image_sources()
         declared = (root / "kustomization.yaml").read_text()
         identities = set()
         for filename, repository in files.items():
@@ -3329,8 +3410,7 @@ class PeerTests(unittest.TestCase):
 
     def test_scheduled_renovate_uses_scoped_core_dns_git_and_harbor(self):
         root = APPS / "renovate"
-        raw = subprocess.check_output(["kubectl", "kustomize", str(root)])
-        docs = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=raw))
+        docs = rendered_documents(root)
         account = "io.cilium.k8s.policy.serviceaccount"
         namespace = "k8s:io.kubernetes.pod.namespace"
         ingress, = [item["spec"] for item in docs if item["kind"] == "NetworkPolicy"
@@ -3376,6 +3456,7 @@ class PeerTests(unittest.TestCase):
             }}], "toPorts": [{"ports": [{"port": "15008", "protocol": "TCP"}]}]},
             {"toFQDNs": [{"matchName": host} for host in (
                 "api.github.com", "github.com", "release-assets.githubusercontent.com",
+                "tuf-repo-cdn.sigstore.dev",
             )],
              "toPorts": [{"ports": [{"port": "443", "protocol": "TCP"}]}]},
         ])
@@ -3396,8 +3477,7 @@ class PeerTests(unittest.TestCase):
             with self.subTest(app=app):
                 root = APPS / app
                 name = f"{app}-bootstrap"
-                raw = subprocess.check_output(["kubectl", "kustomize", str(root)])
-                rendered = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=raw))
+                rendered = rendered_documents(root)
                 jobs = [item for item in rendered if item["kind"] == "Job" and item["metadata"]["name"] == name]
                 if app == "harbor":
                     job, = jobs
@@ -3454,12 +3534,13 @@ class PeerTests(unittest.TestCase):
         containers = pod["initContainers"] + pod["containers"]
         self.assertEqual(len(containers), 3)
         image, = {c["image"] for c in containers}
-        self.assert_mirrored_source(image, "ghcr.io/sigstore/cosign/cosign")
+        self.assertEqual(pod["imagePullSecrets"], [{"name": "harbor-proxy-ghcr-pull"}])
+        prefix = "harbor.stinkyboi.com/proxy-ghcr/"
+        self.assertTrue(image.startswith(prefix + "sigstore/cosign/cosign:"))
+        source = "ghcr.io/" + image.removeprefix(prefix)
+        self.assertIn(source, image_sources())
 
-        with tempfile.TemporaryDirectory() as tmp:
-            manifest = Path(tmp) / "harbor.yaml"
-            manifest.write_text(subprocess.check_output(["kubectl", "kustomize", str(APPS / "harbor")], text=True))
-            resources = [doc for doc in documents(manifest) if doc["metadata"]["name"] == signer]
+        resources = [doc for doc in rendered_documents(APPS / "harbor") if doc["metadata"]["name"] == signer]
         self.assertEqual(len(resources), 4)
         self.assertTrue(all(obj["metadata"]["namespace"] == "harbor" for obj in resources))
         objects = {obj["kind"]: obj for obj in resources}
@@ -3487,8 +3568,7 @@ class PeerTests(unittest.TestCase):
         self.assertNotIn("harbor-image-signing", json.dumps(policy("traefik", "traefik")))
 
     def test_scheduled_harbor_backfill_egress_matches_core_receiver(self):
-        raw = subprocess.check_output(["kubectl", "kustomize", str(APPS / "harbor")])
-        docs = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=raw))
+        docs = rendered_documents(APPS / "harbor")
         name = "harbor-scan-backfill"
         account = "io.cilium.k8s.policy.serviceaccount"
         namespace = "k8s:io.kubernetes.pod.namespace"
@@ -3521,8 +3601,7 @@ class PeerTests(unittest.TestCase):
     def test_harbor_backends_require_exact_callers_and_closed_egress(self):
         root = APPS / "harbor"
         self.assertIn("cilium-networkpolicy.yaml", documents(root / "kustomization.yaml")[0]["resources"])
-        raw = subprocess.check_output(["kubectl", "kustomize", str(root)])
-        rendered = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=raw))
+        rendered = rendered_documents(root)
         grants = [item for item in rendered if item["kind"] == "CiliumNetworkPolicy"]
         self.assertEqual(len(grants), 14)
         self.assertTrue(all(g["kind"] == "CiliumNetworkPolicy" and g["metadata"]["namespace"] == "harbor"
@@ -3534,7 +3613,7 @@ class PeerTests(unittest.TestCase):
             rule = policy("harbor", name)
             self.assertEqual(rule["policyTypes"], ["Ingress", "Egress"])
             self.assertFalse(rule.get("ingress") or rule.get("egress"))
-        names = {doc["metadata"]["name"] for doc in documents(root / "networkpolicy.yaml")}
+        names = {doc["metadata"]["name"] for doc in json.loads(policy_json("harbor"))}
         self.assertFalse(names & {"harbor-components", "harbor-core-bootstrap"})
         self.assertEqual(policy("harbor", "harbor-backends")["podSelector"]["matchExpressions"], [
             {"key": "app.kubernetes.io/component", "operator": "In", "values": ["redis", "portal"]}])

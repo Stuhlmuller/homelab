@@ -2,7 +2,6 @@
 """Exercise inspection guards and real CLI response formats; no Kata runtime proof."""
 
 import argparse
-import copy
 import json
 import runpy
 import subprocess
@@ -154,7 +153,7 @@ class KataChecks(unittest.TestCase):
         resources = box_resources()
         inspector = SUT["Inspector"](ARGS, CONFIG)
         commands = []
-        with patch.object(inspector, "get", side_effect=lambda kind, *_: copy.deepcopy(resources[kind])), \
+        with patch.object(inspector, "get", side_effect=lambda kind, *_: resources[kind]), \
                 patch.dict(SUT["Inspector"].box.__globals__, {"command": lambda args: commands.append(args) or GUEST}):
             inspector.box(ARGS, node())
         self.assertEqual(commands, [[*inspector.kube, "--namespace", ARGS.namespace,
@@ -180,10 +179,13 @@ class KataChecks(unittest.TestCase):
         inspector = SUT["Inspector"](ARGS, CONFIG)
 
         def guest(_):
-            resources["pod"]["status"]["containerStatuses"][0]["containerID"] = "containerd://restarted"
+            pod = resources["pod"]
+            status = pod["status"]
+            restarted = {**status["containerStatuses"][0], "containerID": "containerd://restarted"}
+            resources["pod"] = {**pod, "status": {**status, "containerStatuses": [restarted]}}
             return GUEST
 
-        with patch.object(inspector, "get", side_effect=lambda kind, *_: copy.deepcopy(resources[kind])), \
+        with patch.object(inspector, "get", side_effect=lambda kind, *_: resources[kind]), \
                 patch.dict(SUT["Inspector"].box.__globals__, {"command": guest}), \
                 self.assertRaisesRegex(ValueError, "changed during inspection"):
             inspector.box(ARGS, node())

@@ -254,6 +254,26 @@ incomplete multipart uploads. The manual publisher has no deletion operation.
 seven sets. It does not prune. Manage disposable local verification copies
 separately from retained S3 versions.
 
+### Cold archives and recovery costs
+
+Only the application bucket opts into the [lifecycle rules](../../IaC/terragrunt-catalog/modules/aws-backup-bucket/main.tf).
+Current objects over 100 MiB under `openclaw-enterprise/legacy/` and
+`applications/prometheus-tsdb/` move to Glacier Instant Retrieval after
+30 days. Keep manifests, etcd and recent captures in Standard. Versioned GET
+remains synchronous with the same encryption, checksums and restore commands.
+Avoid delayed restore classes because recovery scripts read immediately.
+Use this tier for indefinite retention and infrequent reads. At
+[AWS us-east-1 prices](https://aws.amazon.com/s3/pricing/), allow $0.03/GiB
+per retrieval and a 90-day minimum charge after transition. More than one
+full read every two months can erase the storage savings.
+
+After deployment inspect the lifecycle configuration, then check the recorded
+versions with `head-object --version-id` for `GLACIER_IR` after eligibility.
+Use the normal isolated restore drill to verify content. Disabling the input
+stops future transitions. Existing versions remain readable in their new tier.
+Never prune same-hash sets without approval, even when their archives match.
+Each receipt can depend on a specific object version.
+
 ### Stopped configuration captures
 
 Use these operator-only captures as additional off-node copies. Keep native
@@ -516,7 +536,9 @@ AWS/encrypted IaC state. Its retained NFS work claim holds rebuildable filter
 cache; neither a PVC nor a backup declaration proves a successful restore.
 The [AdGuard recovery command](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/adguard/README.md#isolated-recovery-verification)
 reconstructs those sources in disposable local containers and records exact source
-and credential versions privately. It tests replacement and fresh-cache restore
-without production mounts. Live private routing and client DNS require separate
+and credential versions privately. It defaults to the deployed Harbor digest
+verified against Argo CD's image override. Supply an approved immutable
+`--image` for a candidate or rollback exercise. It tests replacement and
+fresh-cache restore without production mounts. Live private routing and client DNS require separate
 acceptance. The same runbook's rollback command can restore the previous tailnet
 DNS policy without requiring the failed AdGuard instance to answer.

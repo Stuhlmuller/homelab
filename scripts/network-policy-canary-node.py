@@ -13,6 +13,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlencode
 
+SHA256_RE = re.compile(r"[0-9a-f]{64}")
+
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "scripts/config/platform-maintenance.json"
 PLATFORM = runpy.run_path(str(ROOT / "scripts/platform-maintenance.py"))
@@ -177,7 +179,7 @@ def validate_cleanup(cleanup, ownership, placement, config, source_sha):
             ownership.get("bootID") != placement["bootID"] or
             not isinstance(ownership.get("captureRunId"), str) or
             not re.fullmatch(r"[1-9][0-9]*", ownership["captureRunId"]) or
-            not re.fullmatch(r"[0-9a-f]{64}", str(ownership.get("snapshotSha256", ""))) or
+            not SHA256_RE.fullmatch(str(ownership.get("snapshotSha256", ""))) or
             not isinstance(ownership.get("reviewedAt"), str) or
             not ownership["reviewedAt"]):
         raise ValueError("reviewed firewall ownership receipt is required for release")
@@ -192,7 +194,7 @@ def validate_cleanup(cleanup, ownership, placement, config, source_sha):
             cleanup.get("node") != placement["node"] or
             cleanup.get("nodeUid") != placement["nodeUid"] or
             cleanup.get("bootID") != placement["bootID"] or
-            not re.fullmatch(r"[0-9a-f]{64}", cleanup.get("afterSha256", "")) or
+            not SHA256_RE.fullmatch(cleanup.get("afterSha256", "")) or
             not cleanup.get("completedAt")):
         raise ValueError("verified owned-firewall cleanup receipt is required")
 

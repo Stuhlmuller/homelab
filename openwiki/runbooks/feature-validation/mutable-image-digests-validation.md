@@ -53,6 +53,8 @@ kubectl -n argocd get imageupdaters.argocd-image-updater.argoproj.io
 ```
 
 Use the existing `scripts/verify-gitops.py` against the reviewed actual revision.
+Each requested Deployment must appear exactly once as Synced in the parent
+Application inventory. The verifier counts only requested Deployments.
 Controller readiness with an empty enrollment proves readiness only, not image
 updates. No workload tag was supplied for this change.
 

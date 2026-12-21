@@ -1,5 +1,5 @@
 name: Mirror Kubernetes Images To Harbor
-run-name: Mirror all @ ${{ github.sha }}
+run-name: Mirror ${{ github.event_name == 'schedule' && 'all' || 'push' }} @ ${{ github.sha }}
 
 # description: Verify every reviewed image and alias through read-only Harbor pulls on protected main.
 on:
@@ -9,19 +9,38 @@ on:
       - '.github/workflows/harbor-mirror.yml'
       - '.checkov.yaml'
       - '.github/actions/setup-ci/**'
-      - 'policy/**'
-      - 'scripts/ci/harbor-*'
+      - 'policy/workflows.rego'
+      - 'IaC/terragrunt-catalog/modules/aws-github-actions-apply-role/**'
+      - 'IaC/terragrunt-catalog/modules/aws-github-actions-role-policy/**'
+      - 'IaC/terragrunt-catalog/modules/aws-ssm-parameters/**'
+      - 'IaC/terragrunt-catalog/units/operator/github-actions-apply-role/**'
+      - 'IaC/terragrunt-catalog/units/operator/github-actions-role-policy/**'
+      - 'IaC/terragrunt-catalog/units/live/aws-ssm-parameters/**'
+      - 'flake.nix'
+      - 'flake.lock'
+      - 'nix/**'
+      - '.config/nix/**'
+      - 'scripts/ci/nix-*'
+      - 'scripts/ci/tailscale-access-check.py'
+      - 'scripts/talos-harbor-mirrors.py'
+      - 'scripts/ci/harbor-mirror-scope.py'
+      - 'scripts/ci/harbor-mirror-batches.jq'
+      - 'scripts/ci/harbor-publication-source.sh'
+      - 'scripts/ci/harbor-publish.sh'
+      - 'scripts/ci/harbor-encrypt-diagnostic.py'
+      - 'scripts/ci/harbor-images-check.py'
       - 'scripts/ci/install-kubeconfig.sh'
       - 'scripts/ci/offline-validation.sh'
       - 'scripts/ci/xerj-mcp-wrapper.sh'
       - 'scripts/ci/static-checks.sh'
       - 'scripts/ci/offline-checks.sh'
-      - 'scripts/config/harbor-*.json'
+      - 'scripts/config/harbor-images.json'
+      - 'scripts/config/harbor-signing.json'
   schedule:
     - cron: '23 7 * * 0'
 permissions: {}
 
-# Serialize full checks so only one batch reads the registry at a time.
+# Keep a single production verification matrix with at most four readers.
 concurrency:
   group: harbor-mirror-production
   cancel-in-progress: false
@@ -31,6 +50,8 @@ jobs:
     name: Validate Harbor Mirror
     outputs:
       batches: ${{ steps.plan.outputs.batches }}
+      indexes: ${{ steps.plan.outputs.indexes }}
+      scope: ${{ steps.plan.outputs.scope }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
@@ -50,6 +71,9 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
 
+      - name: Verify Publication Source Before Setup
+        run: bash scripts/ci/harbor-publication-source.sh verify
+
       - name: Set Up CI Tools
         uses: ./.github/actions/setup-ci
         with:
@@ -58,18 +82,38 @@ jobs:
       - name: Run Static Checks
         run: bash scripts/ci/static-checks.sh
 
+      - name: Verify Publication Source Before Batch Selection
+        run: bash scripts/ci/harbor-publication-source.sh verify
+
       - name: Select Reviewed Publication Batches
         id: plan
+        env:
+          PUSH_BASE: ${{ github.event.before }}
         run: |
           set -euo pipefail
-          batches="$(jq -ce -L scripts/ci 'include "harbor-mirror-batches"; harbor_batches' scripts/config/harbor-images.json)"
-          printf 'batches=%s\n' "$batches" >>"$GITHUB_OUTPUT"
+          catalog=scripts/config/harbor-images.json
+          if [[ "$GITHUB_EVENT_NAME" == push && -n "${PUSH_BASE:-}" ]]; then
+            indexes="$(python3 -I scripts/ci/harbor-mirror-scope.py "$PUSH_BASE" "$GITHUB_SHA")"
+          else
+            indexes="$(jq -ce '[range(.images | length)]' "$catalog")"
+          fi
+          plan="$(jq -er -L scripts/ci --argjson selected "$indexes" '
+            include "harbor-mirror-batches";
+            (harbor_selection($selected) | harbor_batches) as $batches
+            | ($selected | length) as $count
+            | (if (.images | length) == $count then "full" else "changed" end) as $scope
+            | [$scope, ($batches | tojson), $count, ($batches | length)] | @tsv
+          ' "$catalog")"
+          IFS=$'\t' read -r scope batches image_count batch_count <<<"$plan"
+          [[ "$GITHUB_EVENT_NAME" == push || "$scope" == full ]]
+          printf 'batches=%s\nindexes=%s\nscope=%s\n' "$batches" "$indexes" "$scope" >>"$GITHUB_OUTPUT"
+          printf 'Harbor %s verification: %s images across %s batches.\n' "$scope" "$image_count" "$batch_count" >>"$GITHUB_STEP_SUMMARY"
 
   mirror:
     name: Verify Existing Harbor Images (${{ matrix.batch }})
     strategy:
       fail-fast: false
-      max-parallel: 1
+      max-parallel: 4
       matrix:
         batch: ${{ fromJSON(needs.static-policy.outputs.batches) }}
     needs: [static-policy]
@@ -90,10 +134,10 @@ jobs:
       - name: Set Up CI Tools
         uses: ./.github/actions/setup-ci
         with:
-          tools: cosign regctl yq
+          tools: regctl
 
       - name: Verify Publication Source Before Credentials
-        run: bash scripts/ci/harbor-publication-source.sh all
+        run: bash scripts/ci/harbor-publication-source.sh verify
 
       - name: Join Production Tailnet
         id: join
@@ -118,7 +162,7 @@ jobs:
           sudo tailscale status --json | jq -e '.BackendState == "Running" and .Self.Tags == ["tag:homelab-ci-apply"]' >/dev/null
 
       - name: Verify Publication Source Before AWS Credentials
-        run: bash scripts/ci/harbor-publication-source.sh all
+        run: bash scripts/ci/harbor-publication-source.sh verify
 
       - name: Configure AWS Credentials
         uses: chainguard-actions/aws-actions-configure-aws-credentials@2ea09546a514e2cbdbe87dd880db44555f7d3508 # v6.2.0
@@ -132,6 +176,7 @@ jobs:
       - name: Verify Existing Fixed Digests In Harbor
         env:
           HARBOR_MIRROR_BATCH: ${{ matrix.batch }}
+          HARBOR_MIRROR_INDEXES: ${{ needs.static-policy.outputs.indexes }}
         run: |
           set -euo pipefail
           umask 077
@@ -143,16 +188,17 @@ jobs:
           set -euo pipefail
           umask 077
           : "${HARBOR_MIRROR_BATCH:?Missing reviewed publication batch}"
+          : "${HARBOR_MIRROR_INDEXES:?Missing reviewed catalog selection}"
           bash scripts/ci/harbor-publish.sh mirror --tailscale
           EOF
           then
-            if [[ -f "$public_status" ]] && sha256sum --check --status <<<'9507dd6b621a156fbc7efaac13b66b2d8304fa61c0db7f933415c03f09ab3a1b  scripts/ci/harbor-publish.sh' 2>/dev/null; then
+            if [[ -f "$public_status" ]] && sha256sum --check --status <<<'fde1a5400efc61c5e60d4daf000efb20c42617109ca119523ec8fe2b64e14c8d  scripts/ci/harbor-publish.sh' 2>/dev/null; then
               cat "$public_status"
             fi
             echo "::error::Harbor mirror failed; private transport and registry output withheld."
             exit 1
           fi
-          echo "Full catalog batch verified from Harbor with matching digests and complete authenticated Harbor pulls; private output withheld."
+          echo "Selected batch verified from Harbor with matching digests and complete authenticated Harbor pulls; private output withheld."
 
       - name: Retain Only Encrypted Failure Diagnostic
         if: failure()
@@ -171,7 +217,7 @@ jobs:
           sudo tailscale logout >/dev/null 2>&1
 
   receipt:
-    name: Verify All Publication Batches Completed
+    name: Verify All Publication Batches Completed (${{ needs.static-policy.outputs.scope }})
     if: always()
     needs: [static-policy, mirror]
     runs-on: ubuntu-24.04

@@ -15,6 +15,7 @@ INSTANCE = "agentbox.dev/instance"
 RUNTIME = "agentbox-kata"
 STORAGE = "agentbox-local"
 NAMESPACES = ("agentbox-pilot-a", "agentbox-pilot-b")
+WHITESPACE = re.compile(r"\s*")
 GUEST_CHECK = """set -eu
 uname -r
 id -u vscode
@@ -70,12 +71,13 @@ def command(args):
 def talos_objects(text, node):
     """Talos emits consecutive pretty-printed JSON objects, not JSONL."""
     decoder, objects = json.JSONDecoder(), []
-    while text.strip():
-        value, end = decoder.raw_decode(text.lstrip())
+    index = WHITESPACE.match(text).end()
+    while index < len(text):
+        value, end = decoder.raw_decode(text, index)
         require(isinstance(value, dict) and value.get("node") == node,
                 "Talos response did not identify exactly the selected node")
         objects.append(value)
-        text = text.lstrip()[end:]
+        index = WHITESPACE.match(text, end).end()
     require(objects, "Talos returned no resource")
     return objects
 

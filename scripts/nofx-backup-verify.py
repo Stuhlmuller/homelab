@@ -8,10 +8,10 @@ import argparse
 import hashlib
 import json
 import os
-import sqlite3
 import stat
 import sys
 from contextlib import closing
+from itertools import chain
 from pathlib import Path
 
 
@@ -89,10 +89,11 @@ def _tree(root):
                 raise VerificationError("inspection-failed") from None
 
         # Refuse lingering simulation locks and SQLite journals, even when empty.
-        all_paths = set(directories) | set(files)
-        if any(path.startswith("backtests/") and Path(path).name == "lock" for path in all_paths):
+        if any(path.startswith("backtests/") and path.endswith("/lock")
+               for path in chain(directories, files)):
             raise VerificationError("backtest-lock-present")
-        if any(name in all_paths for name in ("data.db-journal", "data.db-wal", "data.db-shm")):
+        if any(name in directories or name in files
+               for name in ("data.db-journal", "data.db-wal", "data.db-shm")):
             raise VerificationError("database-sidecar-present")
         if "data.db" not in files:
             raise VerificationError("database-missing")
@@ -102,6 +103,8 @@ def _tree(root):
 
 
 def _database_state(root):
+    import sqlite3
+
     db = root / "data.db"
     try:
         # A read-only SQLite connection can still create -wal and -shm.

@@ -43,8 +43,6 @@ APPS = {
 
 NODE_REGISTRY_SOURCES = [
     "10.1.0.199/32", "10.1.0.200/32", "10.1.0.201/32", "10.1.0.202/32",
-    "10.244.1.1/32", "10.244.2.1/32", "10.244.3.1/32", "10.244.4.1/32",
-    "10.244.1.0/32", "10.244.2.0/32", "10.244.3.0/32", "10.244.4.0/32",
     "10.245.0.59/32", "10.245.1.101/32", "10.245.2.117/32", "10.245.3.92/32",
 ]
 
@@ -422,6 +420,9 @@ class RouteTests(unittest.TestCase):
         policy = read_yaml("clusters/homelab/apps/traefik/authorizationpolicy.yaml")["spec"]
         self.assertEqual(policy["action"], "ALLOW")
         self.assertEqual(policy["rules"], [
+            {"from": [{"source": {"principals": [
+                "cluster.local/ns/argocd/sa/argocd-image-updater"]}}],
+             "to": [{"operation": {"ports": ["8443"]}}]},
             {"from": [{"source": {"notPrincipals": ["*"]}}],
              "to": [{"operation": {"ports": ["8000", "8080", "8443"]}}]},
             {"from": [{"source": {"notPrincipals": ["*"],
@@ -433,7 +434,8 @@ class RouteTests(unittest.TestCase):
             {"from": [{"source": {"principals": [
                 "cluster.local/ns/harbor/sa/harbor-image-signer"]}}],
              "to": [{"operation": {"ports": ["9443"]}}]},
-            {"to": [{"operation": {"ports": ["9000"]}}]},
+            {"from": [{"source": {"notPrincipals": ["*"]}}],
+             "to": [{"operation": {"ports": ["9000"]}}]},
         ])
 
     def test_authenticated_callers_are_scoped_to_their_listener(self):
@@ -449,8 +451,10 @@ class RouteTests(unittest.TestCase):
         connector = "cluster.local/ns/octelium-client/sa/octelium-client"
         renovate = "cluster.local/ns/automation/sa/renovate"
         signer = "cluster.local/ns/harbor/sa/harbor-image-signer"
-        self.assertEqual(authenticated, {(renovate, "9443"), (signer, "9443")})
+        updater = "cluster.local/ns/argocd/sa/argocd-image-updater"
+        self.assertEqual(authenticated, {(renovate, "9443"), (signer, "9443"), (updater, "8443")})
         for identity, port in (
+            (updater, "9443"), (updater, "8080"), ("cluster.local/ns/argocd/sa/default", "8443"),
             ("cluster.local/ns/octelium-client/sa/default", "8443"),
             ("cluster.local/ns/default/sa/octelium-client", "8443"),
             (connector, "8000"), (connector, "8080"), (connector, "8443"), (connector, "9443"),
@@ -556,31 +560,53 @@ class RouteTests(unittest.TestCase):
             ],
         })
 
-    def test_node_registry_sources_are_exact_hosts_bridges_and_overlays(self):
-        policy = read_yaml("clusters/homelab/apps/traefik/networkpolicy.yaml")["spec"]
-        registry, = [rule for rule in policy["ingress"]
-                     if {"protocol": "TCP", "port": 9443} in rule["ports"]]
-        self.assertEqual(registry, {
-            "from": ([{"ipBlock": {"cidr": source}} for source in NODE_REGISTRY_SOURCES] +
-                     [{"namespaceSelector": {"matchLabels": {
-                         "kubernetes.io/metadata.name": "automation"}},
-                       "podSelector": {"matchLabels": {
-                           "app.kubernetes.io/name": "renovate"}}}]),
-            "ports": [{"protocol": "TCP", "port": 9443}],
-        })
-        # A nearby LAN host or ordinary Pod must not match this source boundary.
-        networks = [ipaddress.ip_network(source["ipBlock"]["cidr"])
-                    for source in registry["from"] if "ipBlock" in source]
-        self.assertTrue(all(net.prefixlen == 32 for net in networks))
-        for address in ("10.244.1.0", "10.244.2.0", "10.244.3.0", "10.244.4.0",
-                        "10.245.0.59", "10.245.1.101", "10.245.2.117", "10.245.3.92"):
-            self.assertTrue(any(ipaddress.ip_address(address) in net for net in networks))
-        for address in ("10.1.0.198", "10.1.0.203", "10.244.1.2", "10.244.2.2",
-                        "10.244.3.2", "10.244.4.2", "10.245.0.60", "10.245.1.102",
-                        "10.245.2.118", "10.245.3.93"):
-            self.assertFalse(any(ipaddress.ip_address(address) in net for net in networks))
+    def test_traefik_only_accepts_named_proxy_and_registry_callers(self):
+        docs = traefik_resources()
+        policy, = [doc["spec"] for doc in docs if doc["kind"] == "NetworkPolicy"]
+        self.assertEqual(policy["policyTypes"], ["Ingress"])
+        self.assertEqual(policy["ingress"], [
+            {"from": [{"namespaceSelector": {"matchLabels": {
+                "kubernetes.io/metadata.name": "openclaw-system"}},
+                "podSelector": {"matchLabels": {"app.kubernetes.io/name": "oce-journal-operator"}}}],
+             "ports": [{"protocol": "TCP", "port": 8443}]},
+            {"from": [{"ipBlock": {"cidr": source}} for source in NODE_REGISTRY_SOURCES],
+             "ports": [{"protocol": "TCP", "port": 9443}]},
+            {"from": [{"ipBlock": {"cidr": "169.254.7.127/32"}}],
+             "ports": [{"protocol": "TCP", "port": 9000}]},
+        ])
+        for cidr in NODE_REGISTRY_SOURCES:
+            net = ipaddress.ip_network(cidr)
+            self.assertEqual(net.prefixlen, 32)
+            self.assertFalse(net.overlaps(ipaddress.ip_network("10.244.0.0/16")))
 
-    def assert_private_https_peer(self, peer, instance):
+        grant, = [doc for doc in docs if doc["kind"] == "CiliumNetworkPolicy"
+                  and doc["metadata"]["name"] == "traefik-proxy-ingress"]
+        account = "io.cilium.k8s.policy.serviceaccount"
+        namespace = "k8s:io.kubernetes.pod.namespace"
+        proxy = {namespace: "tailscale", account: "proxies", "k8s:tailscale.com/managed": "true",
+                 "k8s:tailscale.com/parent-resource-ns": "traefik"}
+        parent = "k8s:tailscale.com/parent-resource"
+        self.assertEqual(grant["spec"], {
+            "endpointSelector": {"matchLabels": {
+                "app.kubernetes.io/name": "traefik", "app.kubernetes.io/instance": "traefik",
+                "app.kubernetes.io/controller": "traefik", account: "traefik",
+            }},
+            "ingress": [
+                {"fromEndpoints": [{"matchLabels": {
+                    **proxy, parent + "-type": "svc", parent: "traefik-private"}}],
+                 "toPorts": [{"ports": [{"port": port, "protocol": "TCP"} for port in ("8000", "8443")]}]},
+                {"fromEndpoints": [{"matchLabels": {**proxy, parent + "-type": "ingress"},
+                                    "matchExpressions": [{"key": parent, "operator": "In",
+                                        "values": ["n8n-webhook", "policy-bot-hook", "bulldozer-hook", "codex-signer"]}]}],
+                 "toPorts": [{"ports": [{"port": "8080", "protocol": "TCP"}]}]},
+                {"fromEndpoints": [{"matchLabels": {
+                    namespace: ns, account: sa, "app.kubernetes.io/name": sa,
+                }} for ns, sa in (("automation", "renovate"), ("harbor", "harbor-image-signer"))],
+                 "toPorts": [{"ports": [{"port": "15008", "protocol": "TCP"}]}]},
+            ],
+        })
+
+    def assert_private_https_peer(self, peer, instance, port):
         app = "clusters/homelab/apps/traefik"
         self.assertIn(f"{peer}-ingress.yaml",
                       read_yaml(f"{app}/kustomization.yaml")["resources"])
@@ -600,15 +626,15 @@ class RouteTests(unittest.TestCase):
                     "app.kubernetes.io/name": f"argocd-{peer}",
                     "app.kubernetes.io/instance": instance,
                 }}],
-                "toPorts": [{"ports": [{"port": "8443", "protocol": "TCP"}]}],
+                "toPorts": [{"ports": [{"port": port, "protocol": "TCP"}]}],
             }],
         })
 
-    def test_image_updater_reaches_only_private_https_on_traefik(self):
-        self.assert_private_https_peer("image-updater", "argocd-image-updater")
+    def test_image_updater_reaches_only_private_https_over_hbone(self):
+        self.assert_private_https_peer("image-updater", "argocd-image-updater", "15008")
 
     def test_repo_server_reaches_only_private_https_on_traefik(self):
-        self.assert_private_https_peer("repo-server", "argocd")
+        self.assert_private_https_peer("repo-server", "argocd", "8443")
 
     def test_renovate_uses_only_the_registry_listener_and_its_own_identity(self):
         registry = read_yaml("clusters/homelab/apps/traefik/values.yaml")["service"]["registry"]
@@ -617,9 +643,10 @@ class RouteTests(unittest.TestCase):
         self.assertEqual(registry["ports"], {
             "https": {"port": 443, "targetPort": 9443},
             "ghcr-https": {"port": 5443, "targetPort": 9443},
+            "quay-https": {"port": 5445, "targetPort": 9443},
         })
         service = read_yaml("clusters/homelab/apps/traefik/values.yaml")["service"]
-        self.assertFalse(any(port["port"] == 5443 for name, exposed in service.items()
+        self.assertFalse(any(port["port"] in (5443, 5445) for name, exposed in service.items()
                              if name != "registry" for port in exposed["ports"].values()))
         account = read_yaml("clusters/homelab/apps/renovate/serviceaccount.yaml")
         self.assertEqual(account["metadata"]["name"], "renovate")

@@ -29,6 +29,18 @@ Source publication does not authorize key installation or cluster changes.
 
 ## Pull-through cache projects
 
+Fleet and Langfuse data services use the Docker Hub reader. Langfuse web
+keeps the dedicated docker.langfuse.com copy. OpenClaw uses Docker Hub and
+GHCR for declared workloads, including paused templates. Keep paused
+clients inactive. The public tunnel cache uses the Quay reader.
+
+Keep completed initial backup and restore Jobs on their original image
+references. Kubernetes rejects changes to their Pod templates. Update
+recurring CronJobs separately to avoid repeating one-time operations.
+Fleet's initial backup is a PostSync hook with BeforeHookCreation.
+Selectively sync the recurring CronJob and leave the completed hook
+alone. Its new template applies at the next normal hook creation.
+
 Grafana and Uptime Kuma use the Docker Hub reader. Prometheus uses Quay
 and the monitoring namespace’s existing `homepage-harbor-pull` GHCR reader
 for its webhook jobs. Keep that reader available when changing Homepage.
@@ -257,6 +269,36 @@ through an approved Harbor project and verify its source and destination
 digests before retrying. Leave the consumer unchanged if no approved
 project supports the source.
 
+The weekly Sunday 07:23 UTC run reads the entire catalog. On a push,
+the [selector](../../scripts/ci/harbor-mirror-scope.py) compares the
+event commit with its direct parent. If the catalog is the only verification
+input that changed, new or replaced entries including tag aliases get full
+authenticated pulls. Unrelated application edits do not expand that set.
+A missing base, unexpected history, ambiguous removal or reorder, empty
+difference, verifier change or trust change selects the full catalog.
+An invalid current catalog fails verification.
+
+The [source check](../../scripts/ci/harbor-publication-source.sh) checks
+the protected event before setup, before planning and before credentials.
+Each batch checks again before accepting its results. The push filter and source guard
+name the files used by this verification. An exporter change, its tests,
+an unrelated deployment policy or a separate publisher's image list does
+not restart pulls or expand the changed-image set. When adding a verifier
+or trust dependency, update both lists and the source guard tests together.
+Changes to the mirror workflow, toolchain, workflow security policy,
+credential dependencies, verifier or catalog
+invalidate an earlier run even if reverted. Publication and signing keep
+their existing checks. Never use the read-only exception to authorize writes.
+
+The planner records the scope, image count and batch count. Up to four
+batches run together with at most seven images per batch. Compare completion
+times, successful blob bytes per minute and the registry and node memory
+headroom with the previous serial run. Check pressure, restarts, throttling,
+timeouts and HTTP 5xx while watching ordinary pulls. If load threatens
+service health, stop the run and reduce `max-parallel` through protected
+review. Repeat the full check after changing the workflow. Do not count an
+interrupted, skipped or failed matrix as verification.
+
 Authenticated OCI-index pulls retry classified transport and Harbor HTTP 5xx
 read failures up to five times, with 2/4/8/16-second delays. Other authenticated
 reads have at most three attempts. Before each retry, the
@@ -293,10 +335,8 @@ retain registry blobs together with Harbor database/encryption-key backups.
    Secrets to reconcile it and Harbor's PostSync bootstrap to finish
    Synced/Healthy before publication. The parameter alone does not create a
    Harbor robot, enable authenticated receipts, or change Talos.
-2. Review the catalog and verifier together. Pushes to protected `main`
-   that change publication inputs and a weekly schedule trigger the same
-   full-catalog check. Wait for a successful `Mirror all @ <SHA>` run.
-   Inspect the workflow and revision with:
+2. Review the catalog and verifier together. Inspect the protected workflow,
+   revision and reported scope before relying on a receipt.
 
    ```sh
    gh run list --workflow harbor-mirror.yml --branch main \
@@ -309,7 +349,7 @@ retain registry blobs together with Harbor database/encryption-key backups.
    ancestor with unchanged publication inputs. Pull requests, wrong branches,
    stale inputs and malformed revisions fail closed.
 
-   Require all serial batches to finish in the protected production
+   Require every planned batch to finish in the protected production
    environment. A prior component receipt cannot establish full coverage.
    Keep dependent changes on hold until all catalog entries pass. The
    operator's separate Talos readback and offline recovery checks still apply.
@@ -403,9 +443,11 @@ retain registry blobs together with Harbor database/encryption-key backups.
    bundle is byte-identical to current reviewed `main`. The
    [publication source check](../../scripts/ci/harbor-publication-source.sh) lists
    the bound workflow, CI toolchain, image catalog, and validation inputs.
-   The Talos helper accepts only the exact
-   `Mirror all @ <run head SHA>` title for successful push or scheduled runs.
-   The publisher always plans all catalog batches.
+   The Talos helper accepts a successful weekly `Mirror all @ <run head SHA>`
+   or a successful `Mirror push @ <run head SHA>` with a unique successful
+   `Verify All Publication Batches Completed (full)` job on that run attempt.
+   A `(changed)` receipt covers only the selected images and cannot qualify
+   a node. Unrelated protected deployments can continue during the run.
    Missing commit history or blobs cannot establish that evidence. Probe or docs
    changes alone therefore do not require another full image copy.
    A running Harbor UI or manifest request alone does not prove complete copies.
@@ -1416,3 +1458,9 @@ Keep the name and SSM path paired in the Conftest reader allowlist.
 Before changing a workload, check `kubectl get externalsecrets -A` for
 `SecretSynced` and Ready. Reference only the required reader in the Pod.
 Roll back workload image paths before dropping an unused reader.
+
+## Signing job pulls
+
+The signing Job pulls all three Cosign containers from `proxy-ghcr`.
+Verify the Harbor namespace GHCR reader is Ready before publication.
+Harbor Core publication keeps its dedicated Chainguard signer for bootstrap.

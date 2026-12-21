@@ -9,6 +9,8 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 
+IMAGE_DIGEST_RE = re.compile(r"sha256:[0-9a-f]{64}")
+
 REPOSITORIES = {"https://github.com/Stuhlmuller/homelab", "https://github.com/Stuhlmuller/homelab.git"}
 NAME = re.compile(r"[a-z0-9](?:[-a-z0-9.]{0,251}[a-z0-9])?\Z")
 SHA = re.compile(r"[0-9a-f]{40}\Z")
@@ -64,7 +66,7 @@ def application(item, name, expected, oci_digests=None):
             positions.append(position)
         elif repository.startswith("oci://"):
             digest = remaining_oci.pop(repository, "")
-            require(re.fullmatch(r"sha256:[0-9a-f]{64}", digest) is not None
+            require(IMAGE_DIGEST_RE.fullmatch(digest) is not None
                     and isinstance(target, str) and (target == digest or CHART_VERSION.fullmatch(target)),
                     "external_source_not_pinned")
             wanted.append(digest)
@@ -180,7 +182,7 @@ def deployment(read, namespace, name):
                 and any(condition["type"] == "Ready" and condition["status"] == "True"
                         for condition in pod["status"]["conditions"]), "pod_not_ready")
         states = pod["status"]["containerStatuses"]
-        require(len(states) == len(expected_images) and {state["name"] for state in states} == set(expected_images),
+        require(len(states) == len(expected_images) and {state["name"] for state in states} == expected_images.keys(),
                 "container_identity")
         digests = {}
         for state in states:
@@ -197,13 +199,15 @@ def deployment(read, namespace, name):
 
 
 def tracked_deployments(app, targets):
-    synced = Counter(
-        (resource.get("namespace"), resource.get("name"))
-        for resource in app["status"]["resources"]
-        if resource.get("group") == "apps" and resource.get("kind") == "Deployment"
-        and resource.get("status") == "Synced"
-    )
-    require(all(synced[namespace, name] == 1 for namespace, name in targets), "deployment_not_tracked")
+    requested = {tuple(target) for target in targets}
+    synced = Counter()
+    for resource in app["status"]["resources"]:
+        if (resource.get("group") == "apps" and resource.get("kind") == "Deployment"
+                and resource.get("status") == "Synced"):
+            target = resource.get("namespace"), resource.get("name")
+            if target in requested:
+                synced[target] += 1
+    require(all(synced[target] == 1 for target in requested), "deployment_not_tracked")
 
 
 def verify(name, expected, deployments, read, oci_digests=None):
@@ -246,7 +250,7 @@ def main(argv=None):
         for entry in args.oci_digest:
             url, separator, digest = entry.rpartition("=")
             require(separator and url.startswith("oci://") and url not in oci_digests
-                    and re.fullmatch(r"sha256:[0-9a-f]{64}", digest), "invalid_arguments")
+                    and IMAGE_DIGEST_RE.fullmatch(digest), "invalid_arguments")
             oci_digests[url] = digest
         deadline = time.monotonic() + 120
 

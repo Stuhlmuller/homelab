@@ -25,7 +25,7 @@ NAMES = ("npm-cache.tar", "dependency-lock.json", "manifest.json")
 SHA = re.compile(r"[0-9a-f]{40}\Z")
 RUN = re.compile(r"[1-9][0-9]*\Z")
 BUCKET = re.compile(r"homelab-application-backups-[0-9]{12}-us-east-1\Z")
-READER_MIRROR = "harbor.stinkyboi.com/mirror/"
+READER_PROXY = "harbor.stinkyboi.com/proxy-ghcr/"
 READER_SOURCE_VOLUMES = {
     "local": ("openclaw-runtime-local", "/runtime-volume"),
     "state": ("openclaw-runtime-state-local", "/legacy-state"),
@@ -197,6 +197,9 @@ def reader_context(pod, uid, builder):
         r"[0-9a-f-]{36}", uid
     ):
         raise ValueError("invalid retirement reader identity")
+    if not re.fullmatch(r"ghcr\.io/openclaw/openclaw:[^@/]+@sha256:[0-9a-f]{64}", builder.IMAGE):
+        raise ValueError("retirement reader identity changed")
+    image = READER_PROXY + builder.IMAGE.removeprefix("ghcr.io/")
     info = json.loads(call(["kubectl", "-n", "ai", "get", "pod", pod, "-o", "json"]))
     spec = info["spec"]
     readers = [container for container in spec["containers"] if container["name"] == "reader"]
@@ -210,10 +213,11 @@ def reader_context(pod, uid, builder):
             any(spec.get(flag) is True for flag in ("hostNetwork", "hostPID", "hostIPC")) or
             len(spec["containers"]) != 1 or len(readers) != 1 or
             spec.get("ephemeralContainers") or
-            readers[0]["image"] != READER_MIRROR + builder.IMAGE or
+            spec.get("imagePullSecrets") != [{"name": "harbor-proxy-ghcr-pull"}] or
+            readers[0]["image"] != image or
             not secure_reader_container(readers[0]) or len(init) != 1 or
             init[0].get("name") != "private-archive-directory" or
-            init[0].get("image") != READER_MIRROR + builder.IMAGE or
+            init[0].get("image") != image or
             init[0].get("command") != ["/bin/sh", "-ec"] or
             init[0].get("args") != [
                 "test ! -L /archive/private && mkdir -p /archive/private && chmod 700 /archive/private"] or

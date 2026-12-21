@@ -4,6 +4,7 @@
 These are rendered-source checks, not live admission/CNI/Kata acceptance.
 """
 
+from functools import lru_cache
 import ipaddress
 from contextlib import nullcontext
 import json
@@ -22,11 +23,16 @@ FOUNDATION = ROOT / "clusters/homelab/apps/agentbox-foundation"
 PILOTS = ("agentbox-pilot-a", "agentbox-pilot-b")
 
 
-def documents(source):
-    return json.loads(subprocess.run(
+@lru_cache(maxsize=8)
+def rendered_json(source):
+    return subprocess.run(
         ["yq", "ea", "-o=json", "-I=0", "[.]", "-"], input=source,
         text=True, capture_output=True, check=True,
-    ).stdout)
+    ).stdout
+
+
+def documents(source):
+    return json.loads(rendered_json(source))
 
 
 class FoundationContract(unittest.TestCase):
@@ -224,7 +230,7 @@ class FoundationContract(unittest.TestCase):
             with self.subTest(namespace=namespace):
                 spec = self.resource("ExternalSecret", "harbor-pull", namespace)["spec"]
                 self.assertEqual(spec["refreshPolicy"], "Periodic")
-                self.assertEqual(spec["refreshInterval"], "5m")
+                self.assertEqual(spec["refreshInterval"], "1h")
                 self.assertEqual(spec["secretStoreRef"], {
                     "kind": "ClusterSecretStore", "name": "aws-ssm"})
                 self.assertNotIn("dataFrom", spec)
@@ -673,9 +679,10 @@ class CiliumOverlayHold(unittest.TestCase):
             ("audit only", lambda state: state[1]["spec"].update(validationActions=["Audit"]),
              "scoped admission hold"),
         )
+        snapshot = json.dumps(self.hold())
         for label, drift, error in cases:
             with self.subTest(label=label), self.assertRaisesRegex(ValueError, error):
-                state = self.hold()
+                state = json.loads(snapshot)
                 drift(state)
                 self.verify([], [], state)
 
@@ -768,8 +775,11 @@ class TransitionAgents(unittest.TestCase):
 
 
 class NoRebootDelegateTrial(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.trial = runpy.run_path(str(ROOT / "scripts/ci/cilium-migration-check.py"))
+
     def setUp(self):
-        self.trial = runpy.run_path(str(ROOT / "scripts/ci/cilium-migration-check.py"))
         self.kubectl = ["kubectl", "--kubeconfig", "/tmp/disposable-kind-config", "--context",
                         "kind-" + self.trial["CLUSTER"]]
         self.generated = json.dumps({"name": "cilium", "cniVersion": "1.0.0",

@@ -1,3 +1,4 @@
+import { runnerVersion, verifyRunner } from './renovate-runner-version.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -7,10 +8,7 @@ import { pathToFileURL } from 'node:url';
 
 const packageRoot = process.argv[2];
 assert.ok(packageRoot && path.isAbsolute(packageRoot), 'Pass the installed Renovate package directory');
-const cronjob = await fs.readFile('clusters/homelab/apps/renovate/cronjob.yaml', 'utf8');
-const declaredVersion = cronjob.match(/ghcr\.io\/renovatebot\/renovate:([^@\s]+)/)[1];
-const installed = JSON.parse(await fs.readFile(path.join(packageRoot, 'package.json'), 'utf8'));
-assert.equal(installed.version, declaredVersion, 'Use the declared runner version');
+const declaredVersion = await verifyRunner(packageRoot);
 assert.ok(RegExp.escape, 'Use the repository Nix Node.js toolchain');
 const moduleAt = (file) => import(pathToFileURL(path.join(packageRoot, 'dist', file)).href);
 const [
@@ -37,6 +35,52 @@ async function fixture(run) {
     await fs.rm(localDir, { recursive: true, force: true });
   }
 }
+
+test('portable runner uses a pinned Harbor build and no initializer', () => {
+  const image = 'harbor.stinkyboi.com/proxy-ghcr/renovatebot/renovate:1.2.3@sha256:' + 'a'.repeat(64);
+  const spec = (ref, init) => ({
+    containers: [{ name: 'renovate', image: ref }],
+    initContainers: init ? [{ name: 'prepare-local-cache', image: init }] : [],
+  });
+  assert.equal(runnerVersion(spec(image)), '1.2.3');
+  assert.throws(() => runnerVersion(spec(image, image.replace('1.2.3', '1.2.4'))));
+  assert.throws(() => runnerVersion(spec(image.split('@')[0])));
+  assert.throws(() => runnerVersion(spec(image.replace('harbor.stinkyboi.com/proxy-ghcr', 'ghcr.io'))));
+});
+
+test('a denied npm lookup leaves Harbor discovery available', async () => fixture(async () => {
+  const rules = await moduleAt('util/host-rules.js');
+  const { Http } = await moduleAt('util/http/index.js');
+  const { getDependency } = await moduleAt('modules/datasource/npm/get.js');
+  const registry = 'https://registry.npmjs.org';
+  const npm = new Http('npm');
+  // Exercise the real pre-transport decision without permitting any request.
+  let blocked;
+  try {
+    for (const rule of config.hostRules ?? []) rules.add(rule);
+    const result = await getDependency({
+      getJson(url) {
+        try {
+          npm.prepareOptions(new URL(url), {});
+        } catch (error) {
+          blocked = error.message;
+          throw error;
+        }
+        throw new Error('unexpected transport');
+      },
+    }, registry, 'fixture');
+    assert.equal(blocked, 'host-disabled');
+    assert.equal(result, null);
+    assert.throws(() => npm.prepareOptions(new URL('/@example%2Ffixture', registry), {}), /host-disabled/);
+    assert.notEqual(rules.find({ url: registry + '.example.org/', hostType: 'npm' }).enabled, false);
+    for (const port of ['', ':5443', ':5445']) {
+      const url = new URL(`https://harbor.stinkyboi.com${port}/v2/`);
+      assert.doesNotThrow(() => new Http('docker').prepareOptions(url, {}));
+    }
+  } finally {
+    rules.clear();
+  }
+}));
 
 test('native Nix keeps the declared channel and reads updated immutable lock data', async () => fixture(async (localDir) => {
   const content = await fs.readFile('flake.nix', 'utf8');
@@ -104,10 +148,11 @@ test('each OCI Helm reference updates and re-extracts with the native manager', 
   assert.ok(charts > 0);
 }));
 
-test('only the Bulldozer base owns the staged image version and digest', async () => {
+test('only the Bulldozer base owns the staged image version and digest', async () => fixture(async () => {
   const owner = 'clusters/homelab/apps/bulldozer/deployment.yaml';
   const staged = 'clusters/homelab/apps/bulldozer-staged/kustomization.yaml';
-  const active = await extractPackageFile('kubernetes', await fs.readFile(owner, 'utf8'), owner, config.kubernetes);
+  const content = await fs.readFile(owner, 'utf8');
+  const active = await extractPackageFile('kubernetes', content, owner, config.kubernetes);
   const overlay = await extractPackageFile('kustomize', await fs.readFile(staged, 'utf8'), staged, {});
   const images = active.deps.filter((dependency) => dependency.datasource === 'docker');
   assert.equal(images.length, 1);
@@ -120,11 +165,18 @@ test('only the Bulldozer base owns the staged image version and digest', async (
   const original = await policy({ ...base, manager: 'kubernetes', packageFile: owner });
   assert.equal(original.enabled, true);
   assert.equal(original.pinDigests, true);
+  assert.equal(original.packageName, rewrite.depName);
+  const other = await policy({ ...base, manager: 'kubernetes', packageFile: 'clusters/other/deployment.yaml' });
+  assert.equal(other.packageName, base.packageName);
+  const newDigest = 'sha256:' + 'd'.repeat(64);
+  const updated = await doAutoReplace({ ...active, ...original, depIndex: active.deps.indexOf(base),
+    newValue: base.currentValue, newDigest }, content, false);
+  assert.equal(updated, content.replace(base.currentDigest, newDigest));
   const excluded = await policy({ ...rewrite, manager: 'kustomize', packageFile: staged });
   assert.equal(excluded.enabled, false);
   const unrelated = await policy({ ...rewrite, manager: 'kustomize', packageFile: 'clusters/other/kustomization.yaml' });
   assert.equal(unrelated.enabled, true);
-});
+}));
 
 test('only the Multus base owns the staged image version and digest', async () => {
   const owner = 'clusters/homelab/platform/multus/multus.yaml';
@@ -209,24 +261,31 @@ test('digest pinning remains enabled for workload images and unrelated managers'
 test('ownership inventory uses native defaults and preserves exact runtime-owner exclusions', async () => {
   const { execFileSync } = await import('node:child_process');
   const source = 'clusters/homelab/apps/adguard/deployment.yaml';
+  const viewer = 'clusters/homelab/apps/openwiki/deployment.yaml';
+  const nginx = 'harbor.stinkyboi.com/proxy-dockerhub/library/nginx';
   const excluded = 'clusters/homelab/apps/harbor/values.yaml';
   const images = [...(await fs.readFile(source, 'utf8')).matchAll(/image: (harbor\S+)/g)].map((match) => match[1]);
   const report = JSON.parse(execFileSync(process.execPath,
     ['scripts/ci/renovate-image-ownership.mjs', packageRoot], {
       input: JSON.stringify([
         { source, slot: '/0/spec/template/spec/containers/0', image: images[1] },
+        { source: viewer, slot: '/0/spec/template/spec/containers/0', image: nginx + ':latest' },
         { source, slot: '/0/spec/template/spec/initContainers/0', image: images[0] },
         { source: excluded, slot: '/0/core/image', image: 'harbor.stinkyboi.com/homelab/homelab-harbor-core:stable' },
       ]), encoding: 'utf8',
     }));
   assert.equal(report.mode, 'dry-run');
   assert.equal(report.version, declaredVersion);
-  // Main and init-container dependencies remain eligible with the native empty
-  // enabledManagers default; the exact enrolled Core reference stays excluded.
-  for (const repository of ['proxy-dockerhub/adguard/adguardhome', 'proxy-dockerhub/library/python']) {
-    assert.ok(report.dependencies.some((dependency) => dependency.source === source &&
-      dependency.repository === `harbor.stinkyboi.com/${repository}` && dependency.managers.includes('kubernetes')));
-  }
+  assert.ok(!report.dependencies.some((dependency) => dependency.source === viewer && dependency.repository === nginx));
+  const dependency = { depName: nginx, packageName: nginx, datasource: 'docker', manager: 'kubernetes' };
+  assert.equal((await policy({ ...dependency, packageFile: viewer })).enabled, false);
+  assert.equal((await policy({ ...dependency, packageFile: 'clusters/homelab/apps/another/deployment.yaml' })).enabled, true);
+  // Exclude the enrolled DNS image without dropping the independent init image.
+  assert.ok(!report.dependencies.some((dependency) => dependency.source === source &&
+    dependency.repository === 'harbor.stinkyboi.com/proxy-dockerhub/adguard/adguardhome'));
+  assert.ok(report.dependencies.some((dependency) => dependency.source === source &&
+    dependency.repository === 'harbor.stinkyboi.com/proxy-dockerhub/library/python' &&
+    dependency.managers.includes('kubernetes')));
   assert.ok(!report.dependencies.some((dependency) => dependency.source === excluded &&
     dependency.repository === 'harbor.stinkyboi.com/homelab/homelab-harbor-core'));
 });
@@ -353,12 +412,42 @@ test('an excluded override writer cannot lend ownership to its bootstrap aliases
   assert.deepEqual(report.dependencies, []);
 });
 
+test('runner routes approved Dev Container features through the existing GHCR reader', async () => fixture(async () => {
+  const { default: runner } = await import('../../clusters/homelab/apps/renovate/config.js');
+  const { getRegistryRepository } = await moduleAt('modules/datasource/docker/common.js');
+  const manager = 'devcontainer';
+  const packageFile = '.devcontainer/devcontainer.json';
+  const { packageRules } = runner.renovatePolicy('unused');
+  for (const feature of ['terraform', 'aws-cli']) {
+    const name = `ghcr.io/devcontainers/features/${feature}`;
+    const content = JSON.stringify({ features: { [name + ':1']: {} } });
+    const extracted = await extractPackageFile(manager, content, packageFile, {});
+    const [dep] = extracted.deps;
+    const input = { manager, packageFile, ...dep, repository: 'Stuhlmuller/renovate', packageRules };
+    const resolved = await applyPackageRules(input);
+    assert.equal(resolved.depName, name);
+    assert.equal(resolved.pinDigests, false);
+    assert.deepEqual(getRegistryRepository(resolved.packageName, 'https://index.docker.io'), {
+      registryHost: 'https://harbor.stinkyboi.com:5443',
+      dockerRepository: `proxy-ghcr/devcontainers/features/${feature}`,
+    });
+    for (const patch of [{ repository: 'other/other' }, { manager: 'dockerfile' }, { depType: 'image' },
+      { depName: name + '-other', packageName: name + '-other' }]) {
+      const other = await applyPackageRules({ ...input, ...patch });
+      assert.equal(other.packageName ?? other.depName, patch.depName ?? name);
+    }
+    const updated = await doAutoReplace({ ...extracted, ...resolved, depIndex: 0,
+      newValue: '2' }, content, false);
+    assert.equal(updated, content.replace(name + ':1', name + ':2'));
+  }
+}));
+
 test('GHCR lookup routes use only the exact Harbor proxy repositories', async () => fixture(async () => {
   const { getRegistryRepository } = await moduleAt('modules/datasource/docker/common.js');
   const packages = [
     ['dockerfile', 'builds/nofx/Dockerfile.backend', 'nofxaios/nofx/nofx-backend', 1],
     ['dockerfile', 'builds/nofx/Dockerfile.frontend', 'nofxaios/nofx/nofx-frontend', 1],
-    ['kubernetes', 'clusters/homelab/apps/harbor/signing-job.yaml', 'sigstore/cosign/cosign', 3, 'harbor.stinkyboi.com/mirror/ghcr.io'],
+    ['kubernetes', 'clusters/homelab/apps/harbor/signing-job.yaml', 'sigstore/cosign/cosign', 3, 'harbor.stinkyboi.com/proxy-ghcr'],
     ['kubernetes', 'clusters/homelab/platform/multus/multus.yaml', 'k8snetworkplumbingwg/multus-cni', 2],
   ];
   for (const [manager, packageFile, repository, references, source = 'ghcr.io'] of packages) {
@@ -390,5 +479,163 @@ test('GHCR lookup routes use only the exact Harbor proxy repositories', async ()
       assert.equal(after.deps[depIndex].depName, packageName);
       assert.equal(after.deps[depIndex].currentDigest, newDigest);
     }
+  }
+}));
+
+test('canonical Harbor GHCR images use the reader port for discovery only', async () => fixture(async () => {
+  const { getRegistryRepository } = await moduleAt('modules/datasource/docker/common.js');
+  const packageFile = 'clusters/homelab/apps/renovate/cronjob.yaml';
+  const content = await fs.readFile(packageFile, 'utf8');
+  const extracted = await extractPackageFile('kubernetes', content, packageFile, config.kubernetes);
+  const host = 'harbor.stinkyboi.com';
+  const repository = 'proxy-ghcr/renovatebot/renovate';
+  const name = host + '/' + repository;
+  const depIndex = extracted.deps.findIndex((dep) => dep.depName === name);
+  assert.ok(depIndex >= 0);
+  const input = { manager: 'kubernetes', packageFile, ...extracted.deps[depIndex] };
+  const resolved = await policy(input);
+  assert.equal(resolved.enabled, true);
+  assert.equal(resolved.depName, name);
+  assert.deepEqual(getRegistryRepository(resolved.packageName, 'https://index.docker.io'), {
+    registryHost: 'https://' + host + ':5443', dockerRepository: repository,
+  });
+  const newDigest = 'sha256:' + 'b'.repeat(64);
+  const updated = await doAutoReplace({ ...extracted, ...resolved, depIndex,
+    newValue: input.currentValue, newDigest }, content, false);
+  assert.notEqual(updated, content);
+  assert.ok(!updated.includes(':5443'));
+  const after = await extractPackageFile('kubernetes', updated, packageFile, config.kubernetes);
+  assert.equal(after.deps[depIndex].depName, name);
+  assert.equal(after.deps[depIndex].currentDigest, newDigest);
+
+  for (const manager of ['kubernetes', 'kustomize', 'helm-values']) {
+    const item = { ...input, manager, packageName: name };
+    assert.equal((await policy(item)).packageName, host + ':5443/' + repository);
+    const quay = '/proxy-quay/jetstack/cert-manager-controller';
+    assert.equal((await policy({ ...item, packageName: host + quay })).packageName, host + ':5445' + quay);
+    for (const other of [host + '/proxy-ghcr-other/org/img', host + '/proxy-dockerhub/library/nginx',
+      host + '/proxy-ghcr/org/../img', host + '/proxy-ghcr/org/{{', 'other.invalid/' + repository,
+      host + ':5443/' + repository]) {
+      assert.equal((await policy({ ...item, packageName: other })).packageName, other);
+    }
+    assert.equal((await policy({ ...item, packageFile: 'outside/test.yaml' })).packageName, name);
+    assert.equal((await policy({ ...item, datasource: 'npm' })).packageName, name);
+  }
+  const homepage = host + '/proxy-ghcr/gethomepage/homepage';
+  const disabled = await policy({ ...input, depName: homepage, packageName: homepage,
+    packageFile: 'clusters/homelab/apps/homepage/templates/deployment.yaml' });
+  assert.equal(disabled.enabled, false);
+}));
+
+test('Quay Helm lookup keeps the original Harbor repository on write-back', async () => fixture(async () => {
+  const { getRegistryRepository } = await moduleAt('modules/datasource/docker/common.js');
+  const manager = 'helm-values';
+  const packageFile = 'clusters/homelab/apps/argocd-image-updater/values.yaml';
+  const content = await fs.readFile(packageFile, 'utf8');
+  const extracted = await extractPackageFile(manager, content, packageFile, {});
+  const repository = 'proxy-quay/argoprojlabs/argocd-image-updater';
+  const name = 'harbor.stinkyboi.com/' + repository;
+  const depIndex = extracted.deps.findIndex((dep) => dep.depName === name);
+  assert.ok(depIndex >= 0);
+  const input = { manager, packageFile, ...extracted.deps[depIndex] };
+  const resolved = await policy(input);
+  assert.equal(resolved.enabled, true);
+  assert.equal(resolved.depName, name);
+  assert.deepEqual(getRegistryRepository(resolved.packageName, 'https://index.docker.io'), {
+    registryHost: 'https://harbor.stinkyboi.com:5445', dockerRepository: repository,
+  });
+  const newDigest = 'sha256:' + 'c'.repeat(64);
+  const updated = await doAutoReplace({ ...extracted, ...resolved, depIndex,
+    newValue: input.currentValue, newDigest }, content, false);
+  assert.equal(updated, content.replace(input.currentDigest, newDigest));
+}));
+
+test('only setup-ci groups mise updates for the shared tool lock', async () => fixture(async () => {
+  const manager = 'mise';
+  const packageFile = '.github/actions/setup-ci/mise.toml';
+  const content = await fs.readFile(packageFile, 'utf8');
+  const extracted = await extractPackageFile(manager, content, packageFile, {});
+  assert.ok(extracted.deps.length > 1);
+  for (const dependency of extracted.deps) {
+    const input = { manager, packageFile, ...dependency };
+    const resolved = await policy(input);
+    assert.equal(resolved.groupName, 'CI tools');
+    assert.equal(resolved.separateMajorMinor, false);
+    assert.equal(resolved.enabled, true);
+    assert.equal((await policy({ ...input, packageFile: 'other/mise.toml' })).groupName, undefined);
+    assert.equal((await policy({ ...input, manager: 'github-actions' })).groupName, undefined);
+  }
+}));
+
+test('all build base images resolve in Harbor without rewriting their source names', async () => fixture(async () => {
+  const { getRegistryRepository } = await moduleAt('modules/datasource/docker/common.js');
+  const manager = 'dockerfile';
+  let count = 0;
+  for await (const packageFile of fs.glob('builds/**/*Dockerfile*')) {
+    const content = await fs.readFile(packageFile, 'utf8');
+    const extracted = await extractPackageFile(manager, content, packageFile, {});
+    for (const [depIndex, dep] of extracted.deps.entries()) {
+      if (dep.datasource !== 'docker') continue;
+      const input = { ...dep, manager, packageFile };
+      const resolved = await policy(input);
+      assert.equal(resolved.enabled, true, packageFile);
+      assert.equal(resolved.depName, dep.depName);
+      assert.equal(resolved.pinDigests, true);
+      const route = getRegistryRepository(resolved.packageName, 'https://index.docker.io');
+      const source = dep.depName;
+      const ghcr = source.startsWith('ghcr.io/');
+      const expected = ghcr ? source.replace('ghcr.io/', 'proxy-ghcr/')
+        : source.startsWith('cgr.dev/') ? 'mirror/' + source
+          : 'proxy-dockerhub/' + (source.includes('/') ? source.replace(/^docker[.]io\//, '') : 'library/' + source);
+      assert.equal(route.registryHost, 'https://harbor.stinkyboi.com' + (ghcr ? ':5443' : ''), packageFile);
+      assert.equal(route.dockerRepository, expected, packageFile);
+      const unrelated = await policy({ ...input, packageFile: 'builds/other/Dockerfile' });
+      assert.equal(unrelated.packageName, dep.packageName);
+      const newDigest = 'sha256:' + 'd'.repeat(64);
+      const updated = await doAutoReplace({ ...extracted, ...resolved, depIndex,
+        newValue: dep.currentValue, newDigest }, content, false);
+      assert.equal(updated, content.replace(dep.currentDigest, newDigest), packageFile);
+      count++;
+    }
+  }
+  assert.equal(count, 9);
+}));
+
+test('each enabled native Docker lookup in the tracked tree stays on Harbor', async () => fixture(async () => {
+  const { execFileSync } = await import('node:child_process');
+  const { config: policyConfig } = await import('./renovate-image-ownership.mjs');
+  const { getManagerList } = await moduleAt('modules/manager/index.js');
+  const { getManagerConfig } = await moduleAt('config/index.js');
+  const { getMatchingFiles } = await moduleAt('workers/repository/extract/file-match.js');
+  const { getRegistryRepository } = await moduleAt('modules/datasource/docker/common.js');
+  const tracked = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' }).split('\0').filter(Boolean);
+  const covered = new Set();
+  GlobalConfig.set({ platform: 'github', localDir: process.cwd() });
+  for (const manager of getManagerList()) {
+    if (!managerProperty(manager, 'supportedDatasources')?.includes('docker')) continue;
+    if (policyConfig.enabledManagers?.length && !policyConfig.enabledManagers.includes(manager)) continue;
+    const settings = getManagerConfig(policyConfig, manager);
+    if (settings.enabled === false) continue;
+    for (const packageFile of getMatchingFiles(settings, tracked)) {
+      assert.ok(managerProperty(manager, 'extractPackageFile'), 'Review aggregate extraction for ' + manager);
+      const content = await fs.readFile(packageFile, 'utf8');
+      const extracted = await extractPackageFile(manager, content, packageFile, settings);
+      for (const dep of extracted?.deps ?? []) {
+        if (dep.datasource !== 'docker' || dep.skipReason || policyConfig.ignoreDeps?.includes(dep.depName)) continue;
+        const rule = await applyPackageRules({ ...settings, ...dep, packageFile });
+        if (rule.enabled === false) continue;
+        const lookup = rule.packageName ?? rule.depName;
+        for (const registry of rule.registryUrls?.length ? rule.registryUrls : ['https://index.docker.io']) {
+          const route = getRegistryRepository(lookup, registry);
+          const port = { 'proxy-ghcr': ':5443', 'proxy-quay': ':5445' }[route.dockerRepository.split('/')[0]] ?? '';
+          assert.equal(route.registryHost, 'https://harbor.stinkyboi.com' + port,
+            [manager, packageFile, dep.depName, route.registryHost].join(' '));
+        }
+        covered.add(manager);
+      }
+    }
+  }
+  for (const manager of ['kubernetes', 'helm-values', 'dockerfile', 'kustomize']) {
+    assert.ok(covered.has(manager), 'missing image inventory for ' + manager);
   }
 }));

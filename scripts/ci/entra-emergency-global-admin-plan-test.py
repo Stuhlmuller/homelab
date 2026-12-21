@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Exercise the offline Entra emergency-administrator saved-plan guard."""
 
-import copy
 import json
 from pathlib import Path
 import subprocess
@@ -170,7 +169,7 @@ class EmergencyPlanCheckTest(unittest.TestCase):
 
         for name, plan in cases.items():
             with self.subTest(name=name):
-                result = self.run_tool(copy.deepcopy(plan))
+                result = self.run_tool(plan)
                 self.assertEqual(result.returncode, 1)
                 self.assertEqual(result.stdout, "")
                 self.assertIn("saved-plan check failed", result.stderr)

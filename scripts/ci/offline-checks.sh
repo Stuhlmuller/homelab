@@ -13,6 +13,7 @@ case "${1:-}" in
     exec python3 -I scripts/ci/n8n-paired-residual-cleanup-test.py
     ;;
   --harbor)
+    python3 -I scripts/ci/harbor-mirror-scope-test.py
     exec python3 -I scripts/ci/harbor-publish-test.py
     ;;
   --remaining) ;;
@@ -91,6 +92,7 @@ python3 -I scripts/ci/tailnet-dns-test.py --declarations
 python3 -I scripts/ci/adguard-test.py
 python3 -I scripts/ci/adguard-check-test.py
 python3 -I scripts/ci/adguard-recovery-test.py
+python3 -I scripts/ci/adguard-rehearsal-test.py
 python3 -I scripts/ci/adguard-dns-cutover-test.py
 python3 -I scripts/ci/multica-desktop-connect-test.py
 python3 -I scripts/ci/policy-bot-webhook-test.py
@@ -1297,7 +1299,6 @@ expected_credentialed_job_inventory="$({
     '.github/workflows/openclaw-enterprise-images.yml:publish' \
     '.github/workflows/validate.yml:build-operator' \
     '.github/workflows/release.yml:release' \
-    '.github/workflows/terragrunt-apply.yml:static-policy' \
     '.github/workflows/terragrunt-apply.yml:terragrunt-apply' \
     '.github/workflows/terragrunt-plan.yml:plan-scope' \
     '.github/workflows/terragrunt-plan.yml:terragrunt-gate' \
@@ -1362,29 +1363,29 @@ while read -r workflow expected_hash; do
     exit 1
   }
 done <<'EOF'
-.github/workflows/agentbox-images.yml e508f358eb9d1c4c869f91ec3e5f87eeedcc6c1d0030115d8f30f7616230daf8
-.github/workflows/affine-paired-checkpoint.yml 5488694cc9e07a5deefbd9715b1d1345bf1aa0917bd6ba6bac4854e211874e87
+.github/workflows/agentbox-images.yml 6f8544455dc0f01b26158fd6b6a2712a9402b2c268d19b6bfbe66632910fd4af
+.github/workflows/affine-paired-checkpoint.yml 8ce96407dcc4698777180fac640262e39e31f6966889fd6680bb6ce3dd5d5711
 .github/workflows/cilium-migration-check.yml 97ba91d627e5aaed4eddb298aab5d0e108290ad12fc14a6e2a8c1bed92af932e
 .github/workflows/codex-review-gate.yml 8169b12c7d6ea1a3ecfcefff9c32cbbb50d1f123cde2af6afc949f685defece1
-.github/workflows/deluge-vpn-image.yml 5c74ff803c507440fc4402164cce43de2216a64745c1323dddf898c0654e5728
+.github/workflows/deluge-vpn-image.yml 7a48344b4344e5a4e4904385d42487723566014acb1405276d4b90600633ca62
 .github/workflows/deployment-checks.yml 28aa817df1cd8e86beeb51836b3012c7910e54d51502215ec8c7341724492337
-.github/workflows/entra-oidc-verify.yml ff7b5f747f6d3d01d40286df3f4bedc956145bfc06f2952016fab10b5538e0ab
+.github/workflows/entra-oidc-verify.yml 653457ee4e57602a5ef397eff9259670f8b24c120a141b75bc3c56fb720c0f90
 .github/workflows/codeql.yml 5f8f1d38c38311c32c39b6cc54ee90b792680d9db0c846d46470177e487dd254
-.github/workflows/harbor-core-images.yml 7a233ce7fc176820d2b8ee9fee117f2a93e00fb15a25b8d4691a4c4b22318843
-.github/workflows/harbor-helm-charts.yml 4a367631bcffa16555fe817e79b5fb6029ea47f9ef424e29736f385c0ea8d97e
-.github/workflows/harbor-mirror.yml 6adf8d521aa3e3dba69e865b014678b3f5ca22b0e81c7ed90b15bd8a9cc3a6d4
-.github/workflows/harbor-native-chainguard-receipt-provenance.yml 1fd8b998454b8a2dc438c98bf521eda7deed6039e1706206f040bdf79c6ebd2d
-.github/workflows/harbor-native-chainguard-receipt.yml a3ac6c654ba59eba010eaf1412b464ce9504332d93938f4785895e92a80b3f25
-.github/workflows/langfuse-postgres-checkpoint.yml 362f69dd6c5d5ed3df644759eb3c9fd58e147789f92a89a62bc6c16fac44f704
-.github/workflows/langfuse-postgres-object-restore.yml b9918aa396f48ac44bc9afdf00b2b9f839193dba5f423ebae899ab4ce0e3b1af
+.github/workflows/harbor-core-images.yml b82330e7c21f8e901e8267059547801a35fdfd50fb252f25f675804c5b847760
+.github/workflows/harbor-helm-charts.yml d946b839e85760e1d8a00b4c1e9a205af679b2fdbf6b590d01b0be0fe8b63919
+.github/workflows/harbor-mirror.yml f9fc3306f222d6bda6d00c548708cc47147dbf91e85a082541b7217f1ed982f1
+.github/workflows/harbor-native-chainguard-receipt-provenance.yml 1e2216f7d59b706e4181259002fd4ca9743502dba9fc0c602ade178168262bc5
+.github/workflows/harbor-native-chainguard-receipt.yml 07b759b6b067ef217157789cb1180940d3152e6f7a7ce824dd4054496d5fad0d
+.github/workflows/langfuse-postgres-checkpoint.yml d00f059e2cec9b567aed6bdce5bb7883a6d41a9a1c644d56a15b01612c68d390
+.github/workflows/langfuse-postgres-object-restore.yml 87ddd1d51b065a1f0667b3abcf3b37ac0dae69a831aa679fea269717b19915b5
 .github/workflows/lint.yml f1154bba8c556b076e0f27cadb73f3b40007b2556536969d1fe989f19bfd1c49
-.github/workflows/nofx-images.yml d716fb1b6c3252f43dd6e596801fcb3ec485f3ccbd8d7fb5fc7c2e203df7cdd8
-.github/workflows/openclaw-enterprise-images.yml ac43b268c95ae175e3972a5cd9947e1275a392c7f3bfd371f7de1b5d50a39e6c
-.github/workflows/n8n-paired-checkpoint.yml f023a85bd05f9b9c9a73cf7804509c3d5096aae51d14b409937d64c3acc66147
+.github/workflows/nofx-images.yml 25399689544b28235dedaf2dc80d2fb82a7b2a54f42133a0b377b6fecc1f1796
+.github/workflows/openclaw-enterprise-images.yml 8b4d61c2edfccb70a232954a144a3b20501a17ffdf3c19c36bfb4b5950aa1638
+.github/workflows/n8n-paired-checkpoint.yml 94055648ccbd4d97b0171123c2506774cbb8c6101569015b81f64a17d4051aba
 .github/workflows/release.yml 329627fc53a323b35f93b55f9fc1935d36ac1db324ba9d675cf3d2ac82c3657e
-.github/workflows/terragrunt-apply.yml 631df88bf32dff69eb4171f529ab35892d04fdf02cfa4a495705787395168869
+.github/workflows/terragrunt-apply.yml 08de93c5cee65c22adff4cb6250ff576162b8797dddf78b687e7b4c8d220e700
 .github/workflows/terragrunt-plan.yml 44b0b99e8bb2f34a712fe7b046de1d704ca3ca0b577168340588d15ebfb993f2
-.github/workflows/validate.yml e7035cf9bb9bf1ef3cdd3ecb9c0f9bfa735d36d2e03a1ff680eb0446e172813e
+.github/workflows/validate.yml 9d8d44d415f25015c5c53a5909b57caeabaee6860af803faf452719381a5e03f
 EOF
 echo "::endgroup::"
 
@@ -1415,10 +1416,13 @@ yq -o=json '.' .github/workflows/harbor-mirror.yml |
     (.on | keys) == ["push", "schedule"] and
     (.on.push | keys) == ["branches", "paths"] and
     .on.push.branches == ["main"] and
-    (.on.push.paths | contains(["scripts/config/harbor-*.json", "scripts/ci/harbor-*",
+    (.on.push.paths | contains(["scripts/config/harbor-images.json", "scripts/config/harbor-signing.json",
+      "scripts/ci/harbor-publish.sh", "scripts/ci/harbor-publication-source.sh",
+      "scripts/ci/harbor-mirror-scope.py", "scripts/ci/harbor-mirror-batches.jq",
+      "scripts/ci/harbor-encrypt-diagnostic.py", "scripts/ci/harbor-images-check.py",
       ".github/workflows/harbor-mirror.yml"])) and
     .on.schedule == [{"cron":"23 7 * * 0"}] and
-    .["run-name"] == "Mirror all @ ${{ github.sha }}" and
+    .["run-name"] == "Mirror ${{ github.event_name == \u0027schedule\u0027 && \u0027all\u0027 || \u0027push\u0027 }} @ ${{ github.sha }}" and
     .concurrency == {"group":"harbor-mirror-production", "cancel-in-progress":false} and
     .jobs["static-policy"].permissions == {"contents":"read"} and
     .jobs["static-policy"].steps[0].name == "Verify Protected Main Trigger" and
@@ -1426,11 +1430,11 @@ yq -o=json '.' .github/workflows/harbor-mirror.yml |
       contains("GITHUB_REPOSITORY") and contains("refs/heads/main") and
       contains("GITHUB_SHA") and contains("GITHUB_EVENT_NAME")) and
     .jobs.mirror.needs == ["static-policy"] and
-    .jobs.mirror.strategy["max-parallel"] == 1 and
+    .jobs.mirror.strategy["max-parallel"] == 4 and
     .jobs.mirror.environment.name == "homelab-production" and
     .jobs.mirror.permissions == {"contents":"read","id-token":"write"} and
     any(.jobs.mirror.steps[]; .name == "Verify Publication Source Before Credentials" and
-      .run == "bash scripts/ci/harbor-publication-source.sh all")
+      .run == "bash scripts/ci/harbor-publication-source.sh verify")
   ' >/dev/null
 yq -o=json '.' .github/workflows/harbor-core-images.yml |
   jq -e '
@@ -1467,15 +1471,6 @@ yq -o=json '.' .github/workflows/affine-paired-checkpoint.yml |
       "uses": "./.github/workflows/deployment-checks.yml",
       "permissions": {"contents": "read"},
       "with": {"expected_sha": "${{ inputs.expected_sha }}"}
-    }
-  ' >/dev/null
-yq -o=json '.' .github/workflows/terragrunt-apply.yml |
-  jq -e --arg eligible "\${{ inputs.argocd_app != '' && !inputs.retire_argocd_app && !inputs.existing_argocd_only && !inputs.repair_argocd_app_state && !inputs.application_backup_storage }}" '
-    .on.workflow_dispatch.inputs.expected_sha.required == true and
-    .jobs["static-policy"] == {
-      "uses": "./.github/workflows/deployment-checks.yml",
-      "permissions": {"actions": "read", "contents": "read"},
-      "with": {"expected_sha": "${{ inputs.expected_sha }}", "reuse_main_offline": $eligible}
     }
   ' >/dev/null
 yq -o=json '.' .github/workflows/harbor-native-chainguard-receipt.yml |
@@ -1550,6 +1545,8 @@ yq -o=json '.' .github/workflows/harbor-native-chainguard-receipt-provenance.yml
       contains("jq -r '\''.[].head.sha'\''") and
       contains("$GITHUB_EVENT_NAME") and
       contains("verification_base_sha=\"$base_sha\"") and
+      contains(".workflow_run.workflow_id == 282707870") and
+      contains(".workflow_run.path == \".github/workflows/terragrunt-plan.yml\"") and
       contains(".workflow_run.event == \"pull_request\"") and
       contains(".workflow_run.head_sha") and
       contains("grep -Fxq -- \"$event_head\" \"$all_heads_file\"") and
@@ -1590,7 +1587,8 @@ yq -o=json '.' .github/workflows/terragrunt-apply.yml |
     [.jobs["terragrunt-apply"].steps[] | select(.name == "Run Live Terragrunt Apply")] as $live_apply |
     (.concurrency == null) and
     (.on | keys) == ["workflow_dispatch"] and
-    (.jobs | keys) == ["static-policy", "terragrunt-apply"] and
+    (.jobs | keys) == ["terragrunt-apply"] and
+    .on.workflow_dispatch.inputs.expected_sha.required == true and
     (."run-name" | contains("inputs.existing_argocd_only && format(\u0027Existing Argo CD @ {0}\u0027, github.sha) || inputs.argocd_app == \u0027\u0027 && format(\u0027Full apply @ {0}\u0027, github.sha)") and
       contains("Targeted {0} @ {1}") and contains("Backup storage @ {0}") and contains("Retire {0} @ {1}")) and
     .on.workflow_dispatch.inputs.retire_argocd_app == {
@@ -1616,7 +1614,6 @@ yq -o=json '.' .github/workflows/terragrunt-apply.yml |
       "default": false,
       "type": "boolean"
     } and
-    .jobs["terragrunt-apply"].needs == ["static-policy"] and
     .jobs["terragrunt-apply"].environment == {"name": "homelab-production"} and
     ($live_apply | length) == 1 and
     ([.jobs["terragrunt-apply"].steps[] | select(.name == "Configure Kubernetes Credentials").env] ==
@@ -1650,7 +1647,8 @@ yq -o=json '.' .github/workflows/terragrunt-apply.yml |
     } and
     .jobs["terragrunt-apply"].steps[1] == {
       "name": "Verify Current Main Commit",
-      "run": "bash scripts/ci/terragrunt-current-main.sh"
+      "env": {"EXPECTED_SHA": "${{ inputs.expected_sha }}"},
+      "run": "test \"$GITHUB_SHA\" = \"$EXPECTED_SHA\"\nbash scripts/ci/terragrunt-current-main.sh\n"
     } and
     ([.jobs["terragrunt-apply"].steps | to_entries[] |
       select(.value | tostring | contains("secrets.")) | .key] | min) > 1 and

@@ -15,7 +15,7 @@ import stat
 import subprocess
 import sys
 
-
+GIT_SHA_RE = re.compile(r"[0-9a-f]{40}")
 HERE = Path(__file__).resolve().parent
 
 
@@ -250,7 +250,7 @@ def run_schedule(runtime, settings, policy, aws, now=None, wait_seconds=0):
 
 def reviewed_sources(revision):
     root = HERE.parent
-    if not re.fullmatch(r"[0-9a-f]{40}", revision):
+    if not GIT_SHA_RE.fullmatch(revision):
         raise ValueError("revision must be the full reviewed main commit SHA")
     if local.command(["git", "-C", root, "rev-parse", "HEAD"]).stdout.strip() != revision:
         raise ValueError("checkout HEAD differs from the reviewed revision")
@@ -269,7 +269,7 @@ def installed(runtime):
     offsite.private_file(runtime / "installation.json")
     settings = json.loads((runtime / "installation.json").read_text())
     if (settings["format"] != 1 or settings["runtime_directory"] != str(runtime)
-            or not re.fullmatch(r"[0-9a-f]{40}", settings["revision"])):
+            or not GIT_SHA_RE.fullmatch(settings["revision"])):
         raise ValueError("invalid offsite installation record")
     source_sha256 = settings["source_sha256"]
     if not isinstance(source_sha256, dict):

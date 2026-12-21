@@ -300,9 +300,10 @@ acceptance remains separate; use the
 and storage fix during rollback; reverting to upstream restores its model-save
 side effects and Binance dependency.
 
-The existing backend NetworkPolicy permits all egress for configured model,
-exchange, and public historical-data APIs. Tightening it requires an endpoint
-inventory and a reviewed policy change; the image rollout preserves that rule.
+The registered backend policy denies egress for the maintenance hold.
+Keep the zero-Pod quota until the [staged Cilium and Istio rules](#staged-cilium-and-istio-access)
+are reconciled and verified. Restoring replicas alone cannot restore
+connectivity. Keep the denial in place if a sender or receiver check fails.
 
 The deployed derivative supports key-preserving model edits and removes the
 upstream save handler's credential logging and trader reload.
@@ -665,7 +666,8 @@ zero-trader, zero-active/paused-backtest, and no-lock checks in the
 [NOFX runbook](../guides/nofx-private-images.md#verify-a-stopped-source-backup-and-isolated-restore).
 It compares the full `/app/data` tree and modes, checks SQLite integrity and
 `DELETE` journal mode, rejects journals and unsafe filesystem entries, and
-requires exact restored content. It does not make the copy, prove the live
+requires exact restored content. Lock and journal checks reuse the file and
+directory inventory to avoid building a second path set. It does not make the copy, prove the live
 writer fence, or establish independent retention. Keep the original volume and
 backup after verification.
 

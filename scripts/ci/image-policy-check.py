@@ -114,6 +114,38 @@ def check_core(kubectl, policy_dir):
     return 10
 
 
+def check_proxy_digest(kubectl, policy_dir, app, target_namespace, container, path):
+    name = f"{app}-immutable-image"
+    run(*kubectl, "apply", "-f", str(policy_dir / f"{app}.yaml"))
+    repository = f"harbor.stinkyboi.com/proxy-dockerhub/{path}"
+    digest = "@sha256:" + "a" * 64
+
+    def deployment(image, *, namespace=target_namespace, workload=app, dry_run="server"):
+        labels = {"app": workload}
+        doc = {"apiVersion": "apps/v1", "kind": "Deployment",
+               "metadata": {"name": workload, "namespace": namespace},
+               "spec": {"replicas": 0, "selector": {"matchLabels": labels},
+                        "template": {"metadata": {"labels": labels},
+                                     "spec": {"containers": [{"name": container, "image": image}]}}}}
+        return invoke(*kubectl, "apply", "--dry-run=" + dry_run, "-f", "-", input=json.dumps(doc))
+
+    def blocked():
+        result = deployment(repository + ":latest")
+        return result if result.returncode and name in output(result) else None
+
+    wait_for(f"{app} mutable image rejection", blocked)
+    policy = json.loads(run(*kubectl, "get", "validatingadmissionpolicy", name, "-o", "json"))
+    assert not policy.get("status", {}).get("typeChecking", {}).get("expressionWarnings")
+    expect_clean(deployment(repository + ":latest", namespace="default"))
+    expect_clean(deployment(repository + ":latest", workload="other"))
+    expect_clean(deployment(repository + ":latest" + digest))
+    expect_clean(deployment(repository + digest, dry_run="none"))
+    for image in (repository + ":latest", repository + digest[:-1], "example.invalid/" + path + digest):
+        result = deployment(image)
+        assert result.returncode != 0 and name in output(result), output(result)
+    return 8
+
+
 def main():
     cluster_attempted = False
     if not shutil.which("docker"):
@@ -315,6 +347,11 @@ def main():
             cases += 2
 
             cases += check_core(kubectl, policy_dir)
+            run(*kubectl, "create", "namespace", "automation")
+            cases += check_proxy_digest(kubectl, policy_dir, "adguard", "automation",
+                                        "adguard", "adguard/adguardhome")
+            cases += check_proxy_digest(kubectl, policy_dir, "openwiki", "openwiki",
+                                        "nginx", "library/nginx")
 
             # Retain the full-cluster simulation separately from the staged rollout.
             deny_binding = {

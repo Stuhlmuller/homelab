@@ -1,6 +1,5 @@
 """Offline contract tests for the private SC-001 hourly slot evaluator."""
 
-import copy
 import hashlib
 import importlib.util
 import json
@@ -150,7 +149,7 @@ class Schedule(unittest.TestCase):
             self.evaluate()
 
     def test_duplicate_slot_or_job_identity_is_ambiguous(self):
-        self.doc["slots"][2] = copy.deepcopy(self.doc["slots"][1])
+        self.doc["slots"][2] = self.doc["slots"][1]
         with self.assertRaisesRegex(SCHEDULE.EvidenceError, "duplicate-or-outside-slot"):
             self.evaluate()
         self.doc = self.make_document()
@@ -159,7 +158,7 @@ class Schedule(unittest.TestCase):
             self.evaluate()
 
     def test_two_nonoverlapping_cycles_in_one_slot_fail(self):
-        second = copy.deepcopy(self.doc["slots"][0]["runs"][0])
+        second = self.doc["slots"][0]["runs"][0].copy()
         second.update({"jobUid": "extra-job", "podUid": "extra-pod",
                        "jobStartedAt": timestamp(START + timedelta(minutes=19)),
                        "discoveryStartedAt": timestamp(START + timedelta(minutes=20)),

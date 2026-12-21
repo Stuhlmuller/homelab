@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 """Check mesh readiness, credential preservation, and exact macOS migration ownership."""
-import copy
 import importlib.util
 import json
 import os
@@ -23,18 +22,17 @@ ADDRESSES = [ADDRESS, IPV6]
 STATUS = {'BackendState': 'Running', 'CurrentTailnet': {'MagicDNSSuffix': desktop.TAILNET},
           'Self': {'ID': 'own-profile', 'UserID': 1, 'Online': True, 'TailscaleIPs': ['100.100.10.21']},
           'Peer': {'ingress': {'DNSName': desktop.INGRESS + '.', 'Online': True, 'TailscaleIPs': ADDRESSES}}}
+RUNNING = json.dumps(STATUS)
+STOPPED = json.dumps({**STATUS, 'BackendState': 'Stopped', 'Self': {**STATUS['Self'], 'Online': False}})
 
 
 class MigrationTests(unittest.TestCase):
     def test_resume_changes_no_saved_preferences_or_profile(self):
-        stopped = copy.deepcopy(STATUS)
-        stopped['BackendState'] = 'Stopped'
-        stopped['Self']['Online'] = False
-        with patch.object(desktop, 'run', side_effect=[json.dumps(stopped), '', json.dumps(STATUS)]) as run:
+        with patch.object(desktop, 'run', side_effect=[STOPPED, '', RUNNING]) as run:
             self.assertEqual(desktop.mesh_addresses(True), ADDRESSES)
             self.assertEqual(run.call_args_list[1].args, (desktop.TAILSCALE, 'up'))
         for changed in ('other-tailnet', 'different-owner', 'different-profile', 'stopped'):
-            after = copy.deepcopy(STATUS)
+            after = json.loads(RUNNING)
             if changed == 'other-tailnet':
                 after['CurrentTailnet']['MagicDNSSuffix'] = 'other.ts.net'
             elif changed == 'different-owner':
@@ -43,15 +41,12 @@ class MigrationTests(unittest.TestCase):
                 after['Self']['ID'] = 'other-profile'
             else:
                 after['BackendState'] = 'Stopped'
-            with self.subTest(changed=changed), patch.object(desktop, 'run', side_effect=[json.dumps(STATUS), json.dumps(after)]):
+            with self.subTest(changed=changed), patch.object(desktop, 'run', side_effect=[RUNNING, json.dumps(after)]):
                 with self.assertRaises(RuntimeError):
                     desktop.mesh_addresses()
 
     def test_resume_waits_for_same_profile_network_extension(self):
-        stopped = copy.deepcopy(STATUS)
-        stopped['BackendState'] = 'Stopped'
-        stopped['Self']['Online'] = False
-        with patch.object(desktop, 'run', side_effect=[json.dumps(stopped), '', json.dumps(stopped), json.dumps(STATUS)]), \
+        with patch.object(desktop, 'run', side_effect=[STOPPED, '', STOPPED, RUNNING]), \
                 patch.object(desktop.time, 'sleep') as sleep:
             self.assertEqual(desktop.mesh_addresses(True), ADDRESSES)
             sleep.assert_called_once_with(0.5)

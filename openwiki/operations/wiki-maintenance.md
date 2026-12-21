@@ -133,22 +133,23 @@ rollback. No cluster deployment is required for this documentation workflow.
 
 ## Public viewer
 
-[openwiki.stinkyboi.com](https://openwiki.stinkyboi.com/) serves the graph and
-Markdown reader from a static export. The [OpenWiki Application stack](../../IaC/homelab/us-west-2/apps/openwiki/stack.hcl)
+The viewer serves the graph and Markdown reader from a static export.
+The [Application stack](../../IaC/homelab/us-west-2/apps/openwiki/stack.hcl)
 registers the [viewer](../../clusters/homelab/apps/openwiki/kustomization.yaml)
-with Argo CD. The Cloudflare Tunnel declares this exact hostname. Check
-public DNS separately. NetworkPolicy closes both directions. The
-[Cilium rules](../../clusters/homelab/apps/openwiki/cilium-policy.yaml)
-allow the labeled `public-tunnel/cloudflared` identity and local host probes
-on TCP 8080. No Pod egress is required for static content. The viewer uses
-a dedicated tokenless ServiceAccount without RBAC bindings. The connector
-and viewer are outside the ambient mesh. Verify the endpoint, probes and
-connector identity after sync. Revert both policy files and their
-Kustomize registration together if an expected client fails.
+with Argo CD. The tunnel has an origin for `openwiki.stinkyboi.com`.
+Public DNS remains unpublished. Use the
+[connector checks](../runbooks/public-tunnel.md#reconcile-one-workload-at-a-time)
+to test the internal Service.
+
+The [Cilium rules](../../clusters/homelab/apps/openwiki/cilium-policy.yaml)
+restrict HBONE to the connector. [Strict mTLS](../../clusters/homelab/apps/openwiki/authorizationpolicy.yaml)
+authenticates its principal on TCP 8080. The viewer needs no application
+egress and uses a tokenless ServiceAccount. Follow the
+[NGINX handoff](../guides/argocd-image-updater.md#openwiki-runtime-updates)
+when changing the runtime image.
 
 The viewer softly prefers `homelab.stuhlmuller.dev/batch-memory=6gi-plus`
-nodes during Cilium staging. Its image, requests and read-only site stay
-unchanged. One surge Pod and zero unavailable Pods preserve the existing
+nodes. One surge Pod and zero unavailable Pods preserve the existing
 backend until `/graph.json` is Ready for ten seconds. Replacement Pods keep
 serving for a ten-second native preStop sleep before nginx's graceful stop;
 the forty-second grace preserves thirty seconds for shutdown. This hook does
@@ -160,6 +161,7 @@ This placement change retains the viewer and its existing route declarations.
 
 To publish updated pages, stage any new Markdown files, regenerate the viewer
 with the pinned exporter, and include the changed output in the wiki PR.
+The size check uses the normalized asset bytes that will be published.
 
 ```sh
 nix shell .#openwiki --command python3 scripts/export-openwiki-site.py

@@ -16,7 +16,12 @@ for language, executable, suffix in [
 ]:
     with tempfile.TemporaryDirectory(prefix="speckit smoke ") as directory:
         root = Path(directory).resolve()
-        shutil.copytree(source, root / ".specify", ignore=shutil.ignore_patterns("feature.json", "__pycache__"))
+        installed = root / ".specify"
+        for relative in (Path("scripts") / language, Path("templates"), Path("presets"), Path("extensions")):
+            if (source / relative).is_dir():
+                shutil.copytree(source / relative, installed / relative, ignore=shutil.ignore_patterns("__pycache__"))
+        if (source / "integration.json").is_file():
+            shutil.copy2(source / "integration.json", installed / "integration.json")
         (root / "stale-project/.specify").mkdir(parents=True)
         # Regression fixture: inherited shell state must never select a feature.
         stale_environment = dict(os.environ, SPECIFY_INIT_DIR=str(root / "stale-project"),
@@ -64,8 +69,11 @@ for language, executable, suffix in [
         (root / ".specify/feature.json").write_text('{"feature_directory": ""}')
         run("check-prerequisites", "--json", "--paths-only", expected=1)
         if language == "bash":
+            # Isolate the script-location fallback from any enclosing Spec Kit project.
+            # The CLI smoke cases above still exercise normal ancestor discovery.
             result = subprocess.run(
-                ["bash", "-c", 'source "$1"; format_speckit_command plan "$2"; get_repo_root',
+                ["bash", "-c", 'source "$1"; format_speckit_command plan "$2"; '
+                 'find_specify_root() { return 1; }; get_repo_root',
                  "smoke", str(root / ".specify/scripts/bash/common.sh"), str(root)],
                 cwd=root.parent, env=stale_environment, text=True, capture_output=True, check=True,
             )

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import os
 import re
 import shutil
 import sys
@@ -173,15 +174,13 @@ def _get_highest_from_specs(specs_dir: Path) -> int:
     highest = 0
     if not specs_dir.is_dir():
         return highest
-    for entry in specs_dir.iterdir():
-        if not entry.is_dir():
-            continue
-        name = entry.name
-        # Match sequential prefixes (>=3 digits), but skip timestamp dirs.
-        if re.match(r"^[0-9]{3,}-", name) and not re.match(
-            r"^[0-9]{8}-[0-9]{6}-", name
-        ):
-            number = _int64_from_digits(re.match(r"^[0-9]+", name).group())
+    with os.scandir(specs_dir) as entries:
+        for entry in entries:
+            # Match sequential prefixes (>=3 digits), but skip timestamp dirs.
+            prefix = re.match(r"^([0-9]{3,})-", entry.name)
+            if prefix is None or re.match(r"^[0-9]{8}-[0-9]{6}-", entry.name) or not entry.is_dir():
+                continue
+            number = _int64_from_digits(prefix[1])
             if number is not None:
                 highest = max(highest, number)
     return highest
@@ -201,10 +200,11 @@ def _fit_branch_name(feature_num: str, branch_suffix: str) -> str:
 def _spec_prefix_exists(specs_dir: Path, feature_num: str) -> bool:
     """Return whether a spec directory owns the given numeric prefix."""
     try:
-        return any(
-            entry.is_dir() and entry.name.startswith(f"{feature_num}-")
-            for entry in specs_dir.iterdir()
-        )
+        with os.scandir(specs_dir) as entries:
+            return any(
+                entry.name.startswith(f"{feature_num}-") and entry.is_dir()
+                for entry in entries
+            )
     except OSError:
         # Match Bash globbing and PowerShell's ErrorAction=SilentlyContinue.
         return False

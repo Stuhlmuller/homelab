@@ -19,7 +19,8 @@ assert "name: renovate-cache-dedicated" in pv and "name: renovate-cache-dedicate
 assert "path: /renovate-cache" in pv and "server: 10.1.0.2" in pv
 assert "volumeName: renovate-cache-dedicated" in pvc
 assert "renovate-cache-pv.yaml" not in (platform / "kustomization.yaml").read_text()
-assert "dedicated-cache-pvc.yaml" not in (app / "kustomization.yaml").read_text()
+kustomization = (app / "kustomization.yaml").read_text()
+assert "dedicated-cache-pvc.yaml" not in kustomization
 base = (app / "cache-capacity-drill-base.yaml").read_text()
 fill = (app / "cache-capacity-drill-fill.yaml").read_text()
 restore = (app / "cache-capacity-drill-restore.yaml").read_text()
@@ -60,7 +61,7 @@ assert probe.count("kind: Job") == 1 and probe.count("kind: NetworkPolicy") == 1
 assert "  suspend: true" in probe and "automountServiceAccountToken: false" in probe
 assert probe.count("readOnly: true") == 2 and "*,ro,*" in probe
 assert "16777216" in probe and "25165824" in probe
-assert "dedicated-cache-claim-probe.yaml" not in (app / "kustomization.yaml").read_text()
+assert "dedicated-cache-claim-probe.yaml" not in kustomization
 
 assert re.search(r'\[ "\$source" = \'nfs 10\.1\.0\.2:/renovate-cache\' \]', base)
 assert "16777216" in base and "25165824" in base
@@ -74,7 +75,6 @@ for name, manifest in (("fill", fill), ("restore", restore)):
     assert "claimName: renovate-cache-dedicated" in manifest
     assert "configMap: {name: renovate-cache-capacity-drill}" in manifest
     assert f"/drill/drill.sh, {name}]" in manifest
-kustomization = (app / "kustomization.yaml").read_text()
 for name in ("base", "fill", "restore"):
     assert f"cache-capacity-drill-{name}.yaml" not in kustomization
 print("Dedicated NFS mount identity guard passed")
@@ -85,7 +85,7 @@ def render(directory):
     return json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=manifests))
 
 
-def check_portable_claim_is_unmounted():
+def check_portable_claim_exclusive_use():
     resources = render(app)
     claims = {item["metadata"]["name"]: item for item in resources
               if item["kind"] == "PersistentVolumeClaim"}
@@ -106,10 +106,13 @@ def check_portable_claim_is_unmounted():
              and item["metadata"]["name"] == "renovate"]
     assert cron["spec"]["concurrencyPolicy"] == "Forbid"
     pod = cron["spec"]["jobTemplate"]["spec"]["template"]["spec"]
-    assert pod["nodeSelector"]["kubernetes.io/hostname"] == "acer"
-    assert any(container["name"] == "prepare-local-cache" for container in pod["initContainers"])
+    assert not any(k in pod for k in ("initContainers", "nodeName"))
+    assert pod["nodeSelector"] == {"homelab.stuhlmuller.dev/renovate-capacity": "verified"}
+    assert set(pod["affinity"]) == {"podAntiAffinity"}
+    assert pod["affinity"]["podAntiAffinity"]["requiredDuringSchedulingIgnoredDuringExecution"]
+    assert cron["spec"]["jobTemplate"]["spec"]["podReplacementPolicy"] == "Failed"
     cache, = [volume for volume in pod["volumes"] if volume["name"] == "cache"]
-    assert cache["persistentVolumeClaim"] == {"claimName": "renovate-cache-local"}
+    assert cache["persistentVolumeClaim"] == {"claimName": "renovate-cache-nfs41"}
 
     def mounts_portable_claim(value):
         if isinstance(value, dict):
@@ -131,7 +134,11 @@ def check_portable_claim_is_unmounted():
 
     storage = render(platform)
     check_cache_admission(storage)
-    assert not mounts_portable_claim(resources + storage)
+    assert [item for item in resources + storage if mounts_portable_claim(item)] == [cron]
+    assert sum(mounts_portable_claim(v) for v in pod["volumes"]) == 1
+    assert runner["command"] == ["/usr/bin/flock", "--exclusive", "--nonblock", "--no-fork",
+                                  "/cache/renovate/.runner.lock"]
+    assert runner["args"] == ["/usr/local/sbin/renovate-entrypoint.sh", "renovate"]
     classes = {item["metadata"]["name"]: item for item in storage if item["kind"] == "StorageClass"}
     nfs41 = classes["qnap-nfs41-retain"]
     assert nfs41["provisioner"] == "k8s-sigs.io/qnap-nfs"
@@ -187,5 +194,5 @@ def check_cache_admission(storage):
             assert "!has(m.subPath) && !has(m.subPathExpr)" in mount
 
 
-check_portable_claim_is_unmounted()
-print("Portable NFSv4.1 claim staging passed")
+check_portable_claim_exclusive_use()
+print("Exclusive NFSv4.1 cache runner passed")

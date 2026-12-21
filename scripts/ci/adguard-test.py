@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Validate AdGuard manifests and render its secret template with synthetic data."""
-import copy
+from functools import cache
 import importlib.util
 import json
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -11,18 +12,25 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "clusters/homelab/apps/adguard"
-DIGEST = "sha256:e2e1b48c832f7705be915873f95de0d5114de573736441d7f2923a8a6293027c"
+REPOSITORY = "harbor.stinkyboi.com/proxy-dockerhub/adguard/adguardhome"
 # Deliberately weak, synthetic 32-character input; never a deployed credential.
 FIXTURE_PASSWORD = "fixture1" * 4
 
 
-def documents():
-    rendered = subprocess.check_output(["kubectl", "kustomize", str(APP)], text=True)
-    return json.loads(subprocess.check_output(
-        ["yq", "ea", "-o=json", "-I=0", "[.]", "-"], input=rendered, text=True))
+@cache
+def rendered_json(path):
+    """Cache immutable output. The digest variant uses its own temporary path."""
+    rendered = subprocess.check_output(["kubectl", "kustomize", str(path)])
+    return subprocess.check_output(
+        ["yq", "ea", "-o=json", "-I=0", "[.]", "-"], input=rendered)
 
 
-def render_config(password=FIXTURE_PASSWORD):
+def documents(path=APP):
+    return json.loads(rendered_json(path))
+
+
+@cache
+def config_json(password):
     """Helm and ESO use the same Sprig bcrypt/JSON functions; fixture data only."""
     secret = next(d for d in documents() if d["kind"] == "ExternalSecret")
     template = secret["spec"]["target"]["template"]["data"]["config.json"]
@@ -30,18 +38,22 @@ def render_config(password=FIXTURE_PASSWORD):
         chart = Path(temp)
         (chart / "templates").mkdir()
         (chart / "Chart.yaml").write_text("apiVersion: v2\nname: fixture\nversion: 0.1.0\n")
-        (chart / "values.yaml").write_text(json.dumps({"password": password}))
         (chart / "templates/config.yaml").write_text(
             '{{- define "config" -}}' + template + '{{- end -}}\n'
             'apiVersion: v1\nkind: ConfigMap\nmetadata: {name: fixture}\ndata:\n'
             '  config.json: {{ include "config" (dict "password" .Values.password) | quote }}\n')
-        result = subprocess.run(["helm", "template", "fixture", str(chart)],
+        result = subprocess.run(["helm", "template", "fixture", str(chart), "--values", "-"],
+                                input=json.dumps({"password": password}),
                                 capture_output=True, text=True, timeout=30, check=False)
         if result.returncode:
             raise ValueError("Synthetic AdGuard template rejected")
         output = json.loads(subprocess.check_output(
             ["yq", "-o=json", ".", "-"], input=result.stdout, text=True))
-        return json.loads(output["data"]["config.json"])
+        return output["data"]["config.json"]
+
+
+def render_config(password=FIXTURE_PASSWORD):
+    return json.loads(config_json(password))
 
 
 class AdGuardManifestTests(unittest.TestCase):
@@ -80,10 +92,45 @@ class AdGuardManifestTests(unittest.TestCase):
         for container in pod["initContainers"] + pod["containers"]:
             self.assertTrue(container["image"].startswith("harbor.stinkyboi.com/proxy-dockerhub/"))
             self.assertEqual(container["imagePullPolicy"], "Always")
-        self.assertTrue(runtime["image"].endswith("@" + DIGEST))
+        self.assertEqual(runtime["image"], REPOSITORY + ":latest")
+        self.assertRegex(pod["initContainers"][0]["image"],
+                         r"^harbor[.]stinkyboi[.]com/proxy-dockerhub/library/python:[^@]+@sha256:[0-9a-f]{64}$")
         for probe in ("startupProbe", "readinessProbe", "livenessProbe"):
             self.assertIn("tcpSocket", runtime[probe])
             self.assertLessEqual(runtime[probe]["timeoutSeconds"], 3)
+
+    def test_native_digest_render_changes_only_the_adguard_image(self):
+        digest = "sha256:" + "a" * 64
+        with tempfile.TemporaryDirectory(prefix="adguard-kustomize-") as temp:
+            app = Path(temp) / "adguard"
+            shutil.copytree(APP, app)
+            with (app / "kustomization.yaml").open("a") as file:
+                file.write(f"images:\n  - name: {REPOSITORY}\n    newName: {REPOSITORY}\n    digest: {digest}\n")
+            rendered = documents(app)
+
+        expected = documents()
+        deployment = next(item for item in expected if item["kind"] == "Deployment")
+        deployment["spec"]["template"]["spec"]["containers"][0]["image"] = f"{REPOSITORY}@{digest}"
+        self.assertEqual(rendered, expected)
+
+    def test_platform_admission_fences_only_the_adguard_deployment(self):
+        policies = documents(ROOT / "clusters/homelab/platform/image-policy")
+        policy, = [item for item in policies if item["kind"] == "ValidatingAdmissionPolicy"
+                   and item["metadata"]["name"] == "adguard-immutable-image"]
+        binding, = [item for item in policies if item["kind"] == "ValidatingAdmissionPolicyBinding"
+                    and item["metadata"]["name"] == "adguard-immutable-image"]
+        self.assertEqual(policy["spec"]["failurePolicy"], "Fail")
+        self.assertIn({"name": "adguard-deployment", "expression": "object.metadata.name == 'adguard'"},
+                      policy["spec"]["matchConditions"])
+        rule, = policy["spec"]["matchConstraints"]["resourceRules"]
+        self.assertEqual(rule, {"apiGroups": ["apps"], "apiVersions": ["v1"],
+                                "operations": ["CREATE", "UPDATE"], "resources": ["deployments"]})
+        self.assertEqual(binding["spec"], {
+            "policyName": policy["metadata"]["name"],
+            "validationActions": ["Deny", "Audit"],
+            "matchResources": {"namespaceSelector": {"matchLabels": {
+                "kubernetes.io/metadata.name": "automation"}}},
+        })
 
     def test_dns_only_tailnet_service_and_private_admin(self):
         dns = self.resource("Service", "adguard-dns")
@@ -103,8 +150,7 @@ class AdGuardManifestTests(unittest.TestCase):
 
     def test_private_dns_peer_chain(self):
         private = ROOT / "clusters/homelab/platform/tailnet-dns"
-        rendered = subprocess.check_output(["kubectl", "kustomize", str(private)])
-        gateway = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+        gateway = documents(private)
         account = self.resource("ServiceAccount", "adguard")
         self.assertFalse(account["automountServiceAccountToken"])
         pod = self.resource("Deployment", "adguard")["spec"]["template"]["spec"]
@@ -267,14 +313,15 @@ class AdGuardInitTests(unittest.TestCase):
     def test_invalid_schema_or_auth_never_replaces_working_config(self):
         variants = [{"schema_version": 35}, {"schema_version": 34.0}, {"users": []}, {"users": [{"name": "admin", "password": "plaintext"}]},
                     {"users": self.config["users"] * 2}, {"users": ["invalid"]}]
-        for override in variants:
-            with self.subTest(override=list(override)), tempfile.TemporaryDirectory(prefix="adguard-init-") as tmp:
-                source, target = Path(tmp) / "source.json", Path(tmp) / "config.yaml"
-                source.write_text(json.dumps(dict(self.config, **override)))
-                target.write_text("previous valid configuration")
-                with self.assertRaises(ValueError):
-                    self.module.initialize(source, target, self.resolver("10.97.0.7"))
-                self.assertEqual(target.read_text(), "previous valid configuration")
+        with tempfile.TemporaryDirectory(prefix="adguard-init-") as tmp:
+            source, target = Path(tmp) / "source.json", Path(tmp) / "config.yaml"
+            for override in variants:
+                with self.subTest(override=list(override)):
+                    source.write_text(json.dumps(dict(self.config, **override)))
+                    target.write_text("previous valid configuration")
+                    with self.assertRaises(ValueError):
+                        self.module.initialize(source, target, self.resolver("10.97.0.7"))
+                    self.assertEqual(target.read_text(), "previous valid configuration")
 
     def test_missing_ambiguous_and_invalid_private_addresses_are_rejected(self):
         for addresses in ((), ("10.97.0.7", "10.97.0.8"), ("127.0.0.1",), ("0.0.0.0",),
@@ -293,11 +340,11 @@ class AdGuardInitTests(unittest.TestCase):
             self.assertFalse(target.exists())
 
     def test_unexpected_upstream_and_invalid_bcrypt_cost_fail_closed(self):
-        config = copy.deepcopy(self.config)
+        config = render_config()
         config["dns"]["upstream_dns"][-1] = "1.1.1.1"
         with self.assertRaises(ValueError):
             self.module.prepare_config(config, self.resolver("10.97.0.7"))
-        config = copy.deepcopy(self.config)
+        config = render_config()
         config["users"][0]["password"] = "$2a$99$" + "a" * 53
         with self.assertRaises(ValueError):
             self.module.prepare_config(config, self.resolver("10.97.0.7"))

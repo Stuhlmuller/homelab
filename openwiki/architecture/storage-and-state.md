@@ -64,6 +64,13 @@ verified:
 
 # Storage And State
 
+The AgentBox and Cordium local-path provisioners and QNAP PVC checks pull
+through Harbor’s Docker Hub cache. Verify `harbor-proxy-dockerhub-pull` is
+Ready in the corresponding storage namespace before rollout. The Wolfi
+helper still requires dedicated Chainguard replication. The same reader
+is used in Traefik, OpenWiki and Nix Builder. Home Assistant uses GHCR.
+
+
 The dedicated [Restic media repository](../guides/media-cloud-backup.md) was
 retired. Radarr and Sonarr continue to use the QNAP movies and TV claims.
 There is no scheduled Restic copy of those libraries in S3.
@@ -389,6 +396,24 @@ failure.
 
 `platform-storage` owns the parent Argo CD Application, and the child
 `nfs-subdir-external-provisioner` Application owns the StorageClass.
+The [storage access policies](../../clusters/homelab/platform/storage/access.yaml)
+default both storage namespaces to no network access. Both use ambient
+enrollment, strict mTLS and an inbound deny because neither serves clients.
+The controller grants below remain identity-specific. The QNAP probes and
+local-path helpers have no network grants. Their file operations use node
+mounts.
+
+For a live rollout, hold automatic sync on `platform-storage` before merging.
+Check that only the intended controller is running in the target namespace.
+Wait for active probes or helpers to finish. Sync only that namespace's
+three policies, then its Namespace label. Confirm the same running controller
+is enrolled, its API connection works and its Cilium policy is enforced
+before repeating in the other namespace. Verify the next scheduled QNAP
+reader and writer both complete. Restore automatic sync only after reviewing
+all remaining differences. To roll back, revert the affected enrollment
+label through a protected change, verify controller health, then revert its
+mesh policies. Keep the controller allowlists and retained claims in place.
+
 The [provisioner policies](../../clusters/homelab/platform/storage/provisioner-networkpolicy.yaml)
 close ingress and egress. Only the controller account with both chart labels
 gets a grant to the translated Kubernetes API on TCP 6443. The node mounts
@@ -439,16 +464,23 @@ run in the dedicated privileged `cordium-storage` namespace so the broader
 `storage` namespace can keep baseline Pod Security enforcement.
 
 The [AgentBox foundation](../../clusters/homelab/apps/agentbox-foundation/storage-policy.yaml)
-owns the tokenless helper account and a closed NetworkPolicy for controller
-and helper Pods. Its manual child uses a [dedicated AppProject](../../clusters/homelab/argocd/self-management/agentbox-storage-policy-appproject.yaml)
-limited to CiliumNetworkPolicy in `agentbox-storage`. The pilot project
-retains its existing permissions. Sync the child Application object first,
-then its [API allow rule](../../clusters/homelab/apps/agentbox-storage-cilium/ciliumnetworkpolicy.yaml),
-the helper account, and the baseline. Sync the [provisioner](../../clusters/homelab/apps/agentbox-foundation/local-path-application.yaml)
-separately. Confirm its final helper flag and API watch on TCP 6443. Check
-that helpers have no API grant. Keep the pilot workloads and claims untouched.
-On rollback, revert through Git and restore controller connectivity before
-removing the API grant. Preserve both claims and their retention settings.
+owns the tokenless helper account and denies both directions for every Pod
+in `agentbox-storage`. Its manual child uses a [dedicated AppProject](../../clusters/homelab/argocd/self-management/agentbox-storage-policy-appproject.yaml)
+limited to CiliumNetworkPolicy, PeerAuthentication and AuthorizationPolicy
+in that namespace. Pilot permissions and manual sync settings stay unchanged.
+
+Wait for the project change. Verify the child Application object and its
+[API allow rule](../../clusters/homelab/apps/agentbox-storage-cilium/ciliumnetworkpolicy.yaml)
+first. Confirm the helper account, both retained claim bindings and no
+active helpers. Selectively sync the [strict mTLS and inbound denial](../../clusters/homelab/apps/agentbox-storage-cilium/controller-access.yaml),
+the NetworkPolicy, then the storage Namespace label. Never sync the entire
+foundation to roll out storage. Keep pilots inactive and pruning off.
+Check the [provisioner](../../clusters/homelab/apps/agentbox-foundation/local-path-application.yaml)
+keeps its Pod UID, helper flag and API watch on TCP 6443, with both
+directions enforced and ambient redirection enabled. Helpers have no API grant.
+On rollback, restore the previous namespace label through Git before retiring
+the new Istio rules and narrowing the baseline. Keep the Cilium API grant,
+claims and retention settings intact.
 
 The Cordium v0.12.7 supervisor places the rootless Podman graphroot
 under `/octelium/podman`. Talos confirmed that the older QNAP-backed Workspace
@@ -608,8 +640,8 @@ bytes, inodes, depletion rate and recent node I/O pressure in the
 [EPHEMERAL monitoring runbook](../guides/talos-ephemeral-monitoring.md).
 Device latency, error and wear telemetry remains a separate acceptance item.
 
-Media-library paths are separate from app state. Deluge keeps active config
-on its local volume. Radarr and Sonarr write active config to their QNAP
+Media-library paths are separate from app state. Deluge is paused. Its local volume
+remains authoritative. Radarr and Sonarr write active config to their QNAP
 claims and use separate NFS claims for nightly archives. Their media paths
 use static PV/PVC pairs against the QNAP `/media` export for downloads,
 movies, and TV library data. Read-only
@@ -668,7 +700,9 @@ media hidden from Sonarr by owner-1000 directories with mode `0770`. The QNAP
 export squashes every NFS client to guest, so container groups cannot repair
 this. The preview-first `scripts/nas-media-permissions.py` helper limits owner-side
 permission repair to registered Arr paths, requires reviewed current `main` and
-a private original-mode journal, and can queue Arr rescans afterward. Follow the
+a private original-mode journal, and can queue Arr rescans afterward. The
+preview selects directories missing any `0777` bit and files missing any
+`0444` bit, preserving other mode bits during repair. Follow the
 [NAS access procedure](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/bazarr/README.md#nas-media-access)
 and verify the imported library afterward. Future owner-side media copies must
 preserve guest traversal/read access and directory write access for sidecars.
@@ -1095,8 +1129,15 @@ An API outage that leaves either resource keeps the fence in place until the
 verifies current main, the fence, observed resource UIDs and owner/spec, then
 removes the Job and its Pods before the deny-all policy. A mismatch leaves the
 fence and policy in place. The checkpoint script stages the same immutable
-PostgreSQL image from its public upstream before capturing the volumes. It
-uploads the PostgreSQL dump and PVC tar as exact versioned SSE-KMS objects,
+PostgreSQL image from its public upstream before capturing the volumes.
+The reader hashes a tar stream from the fenced PVC. A second read uses gzip
+to reduce traffic through the CI proxy. The runner bounds decompression to
+1 GiB and rejects a stream error or any difference from the source SHA-256
+before publication. If the source changes between reads, check for writers
+and verify both bindings before restarting the whole checkpoint. Keep the
+existing tar format for restores.
+
+The workflow uploads the PostgreSQL dump and PVC tar as exact versioned SSE-KMS objects,
 downloads and restores both in disposable runner storage, then publishes a
 checksum-bound manifest. A failed run reports a fixed phase label while
 keeping command output private. A successful live receipt binds both exact
@@ -1147,12 +1188,17 @@ The first rollout is registered as stateful but should
 stay in the stateful workload gate until PVC smoke testing and backup/restore
 expectations are recorded in `openwiki/guides/storage-nfs.md`.
 
-Deluge's active 5 Gi config volume is a retained static `hostPath` PV at
+The Deluge Deployment is scaled to zero. The backup and restore-verification
+CronJobs are suspended. Preserve the source, archives and media. A successful
+startup alone cannot validate transfer data. Keep the writer paused until
+the transfer checks and recovery pass.
+
+Deluge's authoritative 5 Gi config volume is a retained static `hostPath` PV at
 `/var/lib/deluge`, pinned to `zimaboard-0`. The initial guarded cold copy took
 4 minutes 6 seconds for roughly 5.2 MB, demonstrating the QNAP stall on the old
-startup path. The steady-state pod mounts only local config and shared
-downloads; the old `deluge-config` claim receives verified nightly archives
-with 14-day retention. This removes catalog, fast-resume, authentication, and
+startup path. The previous Pod mounted local config and shared
+downloads. The `deluge-config` claim holds archives from the nightly Job
+with a 14-day retention policy. This removes catalog, fast-resume, authentication, and
 health-command reads from the QNAP path after read-only inspection on
 2026-07-30 found the VPN healthy while the previous pod reported failed daemon
 RPC health for roughly 17 hours. Its clean replacement loaded all 17 torrents
@@ -1169,10 +1215,9 @@ retained 5 GiB `deluge-config-nfs41` claim reserves the `qnap-nfs41-retain`
 class without a workload consumer. A separate retained 1 GiB
 `deluge-restore-scratch-nfs41` claim is reserved for an operator-run isolated
 restore. The existing restore helper's opt-in `--require-nfs41` checks the
-scratch mount contract; the daily NFSv3 restore does not pass the flag and
-remains unchanged. The Deployment and daily backup still use
-`deluge-config-local` as their source. At 03:50 Pacific,
-`deluge-config-restore-verification` restores the
+scratch mount contract. The suspended NFSv3 restore omits the flag.
+The Deployment and backup templates still reference `deluge-config-local`.
+When enabled, the 03:50 Pacific verification Job restores the
 current archive into the separate `deluge-restore-scratch` QNAP claim. It starts
 the pinned Deluge image with the QNAP launcher and checks the expected torrent
 count via authenticated RPC, then checks HTTP readiness and reports elapsed
@@ -1409,38 +1454,27 @@ the public key independently for historical signature verification. See
 
 ## Renovate cache
 
-Renovate's declared active cache is the retained `renovate-cache-local` claim
-in `automation`, explicitly bound to the platform-owned static PV on `acer` at
-`/var/lib/renovate-cache`. Datasource, private-package, repository, and tool caches
-persist; working files stay ephemeral. The old `renovate-cache` NFS claim remains
-declared for rollback. Cache contents include private metadata, so restrict
-access to the volume and logs. Both claims and the local PV resist Argo pruning.
-The cache is rebuildable and unbacked, with no local node failover. Its advertised
-20 GiB neither reserves space nor enforces a quota on Talos `EPHEMERAL`; never
-run a capacity-fill drill there. Before GitHub token exchange, the existing
-write probe fails a full or unwritable claim. Increasing either PVC's request
-does not restore backing capacity; the NFS provisioner also cannot resize claims.
-If the active filesystem fills, suspend and drain through reviewed GitOps,
-restore capacity through a declared path, then resume.
+The [hourly Renovate Job](../../clusters/homelab/apps/renovate/cronjob.yaml)
+uses the retained [renovate-cache-nfs41 claim](../../clusters/homelab/apps/renovate/nfs41-cache-pvc.yaml)
+in `automation`. It mounts a separate directory on the QNAP `/homelab`
+export with NFSv4.1. The runner uses UID 12021 without a root initializer.
+The cache is rebuildable and contains private metadata. Restrict access
+to the cache and its logs. Keep credentials outside the cache.
 
-The bounded initializer changes only mount-root ownership/mode to UID 12021 and
-`0700`, accepting populated caches without traversal or deletion. Only it runs
-as root with `CHOWN`/`FOWNER`; it mounts no App Secret or API token. The main
-process remains non-root. Both containers share Pod networking. Platform storage
-and Renovate reconcile independently, so verify both Applications and exact
-binding before accepting scheduled runs. `Forbid` remains on the same CronJob;
-existing Jobs retain their original claim. Rollback suspends/drains, restores
-the old claim/placement, and removes the local-only initializer before NFS use.
-Memory requests fitting on `acer` do not reserve the unchanged 4 GiB limit;
-observe node pressure during the first local runs.
+The CronJob forbids overlap and the writer takes an exclusive lock.
+The `homelab.stuhlmuller.dev/renovate-capacity=verified` label limits
+placement to qualified nodes. Only `acer` qualified in the December 20
+check. Repeat the [portable cache procedure](../guides/renovate.md#portable-qnap-cache)
+before admitting another node. Include cold and warm runs, cross-node
+lock recovery, the full memory reservation and one incoming eviction.
 
-The unused [portable cache claim](../../clusters/homelab/apps/renovate/nfs41-cache-pvc.yaml)
-uses the existing retained QNAP NFSv4.1 class and an isolated subdirectory on
-`/homelab`. Its 20 GiB request is advisory. Qualification needs the actual
-guest-mapped permissions, remote locking and cross-node cache recovery, plus
-a successful cold and warm run before accepting the shared export as the
-runtime cache. The local runner and retained fallback stay in place during
-claim staging. See the [portable cache procedure](../guides/renovate.md#portable-qnap-cache).
+Keep the older NFSv3 `renovate-cache` and local `renovate-cache-local`
+claims for rollback. The latter binds to the static PV at
+`/var/lib/renovate-cache` on `acer`. Suspend the schedule and drain
+existing Jobs before restoring the previous claim, initializer and placement.
+Check binding and permissions before resuming. A 20 GiB claim reserves
+no capacity on either shared filesystem. Never run a capacity-fill drill
+on the shared NAS export or Talos `EPHEMERAL`.
 
 No verified QNAP `/homelab` capacity-restoration operation is declared. The
 staged static PV and separate PVC target a dedicated 20 GiB QTS thick volume

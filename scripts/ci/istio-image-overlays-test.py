@@ -5,8 +5,8 @@ import json
 import re
 import subprocess
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-
 
 ROOT = Path(__file__).resolve().parents[2]
 OVERLAYS = ROOT / "clusters/homelab/apps/istio/upgrade-1.28.10"
@@ -49,9 +49,10 @@ class IstioImageOverlays(unittest.TestCase):
                 input=manifest, text=True,
             ))
 
-        active = render(multus)
-        held = render(multus.with_name("multus-on-delete"))
-        mirrored = render(multus.with_name("multus-harbor-staged"))
+        held_overlay = multus.with_name("multus-on-delete")
+        staged = multus.with_name("multus-harbor-staged")
+        with ThreadPoolExecutor(max_workers=3) as workers:
+            active, held, mirrored = workers.map(render, (multus, held_overlay, staged))
         daemonset, = [item for item in active if item["kind"] == "DaemonSet"]
         self.assertEqual(daemonset["spec"]["updateStrategy"], {"type": "RollingUpdate"})
         daemonset["spec"]["updateStrategy"] = {"type": "OnDelete"}
@@ -67,13 +68,13 @@ class IstioImageOverlays(unittest.TestCase):
         self.assertEqual(sum(entry["source"] == source for entry in CATALOG), 1)
         self.assertEqual(mirrored, active)
         # Kustomize must inherit future pin changes from the active manifest.
-        staged = multus.with_name("multus-harbor-staged")
         overlay = (staged / "kustomization.yaml").read_text()
         self.assertNotRegex(overlay, r"(?m)^\s*(newTag|digest):")
         registration = ROOT / "IaC/homelab/us-west-2/apps/platform-multus/stack.hcl"
-        self.assertIn('path           = "clusters/homelab/platform/multus"', registration.read_text())
-        self.assertNotIn(staged.name, registration.read_text())
-        self.assertNotIn("multus-on-delete", registration.read_text())
+        registered = registration.read_text()
+        self.assertIn('path           = "clusters/homelab/platform/multus"', registered)
+        self.assertNotIn(staged.name, registered)
+        self.assertNotIn(held_overlay.name, registered)
 
     def test_exact_staged_values_match_reviewed_catalog(self):
         pilot = image("docker.io/istio/pilot", "1.28.10")

@@ -5,6 +5,7 @@ resources:
   - namespace.yaml
   - cordium-namespace.yaml
   - cordium-local-path-provisioner-application.yaml
+  - access.yaml
   - provisioner-networkpolicy.yaml
   - nfs-subdir-external-provisioner-application.yaml
   - qnap-nfs41-qualification.yaml
@@ -15,4 +16,5 @@ resources:
   - renovate-cache-local.yaml
   - codex-cloud-signer.yaml
   - renovate-cache-admission.yaml
+  - nfs-volume-admission.yaml
   - deluge-config-admission.yaml

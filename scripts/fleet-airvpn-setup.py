@@ -115,7 +115,7 @@ def parse_config(text):
         sections = {}
         current = None
         for raw_line in text.splitlines():
-            line = raw_line.split("#", 1)[0].strip()
+            line = raw_line.partition("#")[0].strip()
             if not line:
                 continue
             if line.startswith("["):

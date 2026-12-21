@@ -14,6 +14,8 @@ WORKFLOW = ROOT / ".github/workflows/harbor-native-chainguard-receipt-provenance
 HEAD = "a" * 40
 STALE = "b" * 40
 REPOSITORY = "Stuhlmuller/homelab"
+PLAN_ID = 282707870
+PLAN_PATH = ".github/workflows/terragrunt-plan.yml"
 
 
 class WorkflowRunEventTest(unittest.TestCase):
@@ -28,9 +30,11 @@ class WorkflowRunEventTest(unittest.TestCase):
         cls.gate = start + run.split(start, 1)[1].split(end, 1)[0] + end + "\nfi\n"
 
     def check_event(self, *, repository=REPOSITORY, workflow="Terragrunt Plan",
+                    workflow_id=PLAN_ID, path=PLAN_PATH, action="completed",
                     event="pull_request", head=HEAD, open_head=HEAD):
-        payload = {"action": "completed", "repository": {"full_name": repository},
-                   "workflow_run": {"name": workflow, "event": event, "head_sha": head}}
+        payload = {"action": action, "repository": {"full_name": repository},
+                   "workflow_run": {"name": workflow, "workflow_id": workflow_id,
+                                    "path": path, "event": event, "head_sha": head}}
         with tempfile.TemporaryDirectory() as temp:
             folder = Path(temp)
             (folder / "event.json").write_text(json.dumps(payload))
@@ -49,8 +53,13 @@ class WorkflowRunEventTest(unittest.TestCase):
     def test_current_open_pr_head_is_selected(self):
         self.assertEqual(self.check_event(), (0, HEAD + "\n"))
 
+    def test_plan_run_with_pr_number_is_selected(self):
+        self.assertEqual(self.check_event(workflow="Terragrunt Plan - PR 2975"), (0, HEAD + "\n"))
+
     def test_spoofed_event_metadata_is_rejected(self):
-        for change in ({"repository": "other/repository"}, {"workflow": "Other Workflow"},
+        for change in ({"repository": "other/repository"}, {"action": "requested"},
+                       {"workflow_id": PLAN_ID + 1}, {"workflow_id": None},
+                       {"path": ".github/workflows/other.yml"}, {"path": None},
                        {"event": "push"}, {"head": "invalid"}):
             with self.subTest(change=change):
                 status, selected = self.check_event(**change)

@@ -34,9 +34,11 @@ spec:
         fsGroupChangePolicy: OnRootMismatch
         seccompProfile:
           type: RuntimeDefault
+      imagePullSecrets:
+        - name: harbor-proxy-ghcr-pull
       initContainers:
         - name: private-archive-directory
-          image: harbor.stinkyboi.com/mirror/ghcr.io/openclaw/openclaw:2026.9.5@sha256:ea298b62be8955d3ef750e2004a610dd90c3a30e5f9886e5d654d78a0c573218
+          image: harbor.stinkyboi.com/proxy-ghcr/openclaw/openclaw:2026.9.5@sha256:ea298b62be8955d3ef750e2004a610dd90c3a30e5f9886e5d654d78a0c573218
           command: [/bin/sh, -ec]
           args:
             - test ! -L /archive/private && mkdir -p /archive/private && chmod 700 /archive/private
@@ -57,7 +59,7 @@ spec:
               mountPath: /archive
       containers:
         - name: reader
-          image: harbor.stinkyboi.com/mirror/ghcr.io/openclaw/openclaw:2026.9.5@sha256:ea298b62be8955d3ef750e2004a610dd90c3a30e5f9886e5d654d78a0c573218
+          image: harbor.stinkyboi.com/proxy-ghcr/openclaw/openclaw:2026.9.5@sha256:ea298b62be8955d3ef750e2004a610dd90c3a30e5f9886e5d654d78a0c573218
           command: [python3, -c]
           args: ["import time; time.sleep(10**9)"]
           securityContext:

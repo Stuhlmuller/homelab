@@ -235,7 +235,14 @@ class HarborRenderPrerequisites(unittest.TestCase):
         readers = json.loads(subprocess.check_output(
             ["yq", "ea", "-o=json", '[select(.kind == "ExternalSecret")]', str(source)], timeout=10))
         self.assertTrue(readers)
-        for reader in readers:
+        agentbox = source.parents[1] / "agentbox-foundation/harbor-pull.yaml"
+        provisioner, = json.loads(subprocess.check_output([
+            "yq", "ea", "-o=json",
+            '[select(.kind == "ExternalSecret" and .metadata.namespace == "agentbox-storage")]',
+            str(agentbox),
+        ], timeout=10))
+        self.assertEqual(provisioner["metadata"]["name"], "harbor-proxy-dockerhub-pull")
+        for reader in [*readers, provisioner]:
             with self.subTest(namespace=reader["metadata"]["namespace"]):
                 spec = reader["spec"]
                 target = spec["target"]

@@ -497,6 +497,18 @@ Terragrunt-generated internal values:
 workload consumer. OpenClaw uses only its distinct
 `/homelab/openclaw/litellm-app-token` caller key.
 
+To reduce KMS decrypt calls, Renovate, the kagent PR publisher and both
+AgentBox pilot pull Secrets poll SSM hourly. For urgent rotation, annotate
+each affected ExternalSecret with `force-sync` set to a fresh timestamp.
+Verify a newer refresh time and Ready condition before retiring old credentials.
+
+LiteLLM batches Langfuse spans for up to 15 seconds and limits individual
+span attribute strings to 16,384 characters. Large tool schemas or prompts
+can be truncated in traces. Model requests are unchanged. Allow for export
+delay when checking attribution. An abrupt stop can lose queued spans.
+Check a tagged generation after rollout and compare daily raw object counts
+at similar request volume. Revert the two OTEL settings to restore SDK defaults.
+
 LiteLLM consumes the Langfuse project keys through its dedicated
 `litellm-telemetry` Secret and performs trusted app-attributed export. No caller
 receives a direct OTLP credential. `IaC/homelab/us-west-2/apps/langfuse/blob-storage` creates the distinct S3
@@ -750,7 +762,7 @@ parameters through the temporary OIDC role. Both SecureStrings reached version
 2, and no key entered this repository or a workflow artifact.
 The `renovate` ExternalSecret in `automation` projects them into the `renovate`
 Secret as `issuer-id` and `private-key`, mounted read-only as files under
-`/var/run/secrets/renovate`. It refreshes every five minutes. After transfer,
+`/var/run/secrets/renovate`. It refreshes hourly. After transfer,
 it refreshed at 03:56:19 UTC with `Ready=True` and a changed target Secret
 resource version. At that check, the CronJob was suspended with no Job. The
 temporary transfer role was later retired through the reviewed saved-plan path:
@@ -786,7 +798,13 @@ Renovate selects this reader on port 5443. During rotation advance the
 ExternalSecret revision after rotating the existing GHCR reader parameter,
 then verify the next hourly dry run.
 
-The shared ExternalSecret refreshes on change. During rotation advance its
+The [Quay reader](../../clusters/homelab/components/harbor-readers/quay/reader.yaml)
+uses the typed `harbor-proxy-quay-pull` target in `automation`. The primary
+container reads `/var/run/secrets/renovate-harbor-quay/config.json` for
+Harbor port 5445. Rotate the existing Quay reader and advance the shared
+component revision. Verify each consumer after reconciliation.
+
+The shared Docker Hub ExternalSecret refreshes on change. During rotation advance its
 revision alongside the other Docker Hub readers and verify the next hourly
 [registry lookups](renovate.md#verify-harbor-lookups) and the canary pull.
 Retain this projection while either consumer needs it.

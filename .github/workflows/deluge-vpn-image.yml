@@ -28,6 +28,9 @@ jobs:
   test-build:
     name: Test Deluge VPN Routing
     if: github.event_name == 'pull_request'
+    concurrency:
+      group: deluge-vpn-image-pr-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -37,6 +40,15 @@ jobs:
         uses: chainguard-actions/actions-checkout@9b08549f11b1cea64a914e482f95fa1413656505 # v5.0.1
         with:
           persist-credentials: false
+          sparse-checkout: |
+            .github/actions/public-docker
+            builds/deluge-vpn
+            projects/deluge-vpn
+            projects/deluge-metrics
+            clusters/homelab/apps/deluge
+            clusters/homelab/components
+            IaC/homelab/us-west-2/apps/deluge
+            IaC/terragrunt-catalog/units/live/aws-ssm-parameters
       - name: Configure Docker for public images
         uses: ./.github/actions/public-docker
 
@@ -80,7 +92,8 @@ jobs:
           test "${ACTUAL_REF}" = "refs/heads/main"
           [[ "${ACTUAL_SHA}" =~ ^[0-9a-f]{40}$ ]]
           test "${ACTUAL_SHA}" = "${EXPECTED_SHA}"
-          current_main_sha="$(git ls-remote https://github.com/Stuhlmuller/homelab.git refs/heads/main | cut -f1)"
+          main_ref="$(git ls-remote --exit-code https://github.com/Stuhlmuller/homelab.git refs/heads/main)"
+          current_main_sha="${main_ref%$'\t'refs/heads/main}"
           test "${ACTUAL_SHA}" = "${current_main_sha}"
 
       - name: Check Out Repository
@@ -110,7 +123,8 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "${ACTUAL_SHA}"
-          current_main_sha="$(git ls-remote https://github.com/Stuhlmuller/homelab.git refs/heads/main | cut -f1)"
+          main_ref="$(git ls-remote --exit-code https://github.com/Stuhlmuller/homelab.git refs/heads/main)"
+          current_main_sha="${main_ref%$'\t'refs/heads/main}"
           test "${ACTUAL_SHA}" = "${current_main_sha}"
 
       - name: Join Tailnet for Harbor Publication

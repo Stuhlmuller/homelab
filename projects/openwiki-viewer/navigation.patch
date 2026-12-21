@@ -1,8 +1,17 @@
-diff --git client-lib.js client-lib.js
-index b346da3..c42680f 100644
 --- client-lib.js
 +++ client-lib.js
-@@ -108,15 +108,17 @@ export function stripFrontmatter(body) {
+@@ -73,10 +72,0 @@
+- * Whether a node survives the active search text and type filter. An empty query
+- * or empty type matches everything.
+- */
+-export function matchesFilter(node, query, type) {
+-    const haystack = `${node.title} ${node.id} ${(node.tags ?? []).join(" ")}`;
+-    const matchesQuery = !query || haystack.toLowerCase().includes(query);
+-    const matchesType = !type || node.type === type;
+-    return matchesQuery && matchesType;
+-}
+-/**
+@@ -108,15 +98,17 @@
 -/**
 - * Resolve a relative link (`rel`) against a page's directory (`baseDir`) into a
 - * normalized wiki path, collapsing `.` and `..` segments. Used to turn in-page
@@ -35,9 +44,9 @@ index b346da3..c42680f 100644
 +        return { url: url.href, id, fragment: decodeURIComponent(url.hash.slice(1)) };
 +    } catch {
 +        return null;
-@@ -124 +126,13 @@ export function normalize(baseDir, rel) {
+@@ -124 +115,0 @@
 -    return out.join("/");
-+}
+@@ -125,0 +117,13 @@
 +
 +export function findHeading(headings, fragment) {
 +    const seen = new Set();
@@ -50,23 +59,200 @@ index b346da3..c42680f 100644
 +        seen.add(slug);
 +        return slug === fragment;
 +    });
-diff --git client.js client.js
-index bf71f2c..8a2d503 100644
++}
 --- client.js
 +++ client.js
 @@ -1 +1 @@
 -import { colorsForTypes, escapeHtml, hexA, matchesFilter, nodeRadius, normalize, shouldShowNodeLabel, signature, stripFrontmatter, } from "./client-lib.js";
-+import { colorsForTypes, escapeHtml, hexA, findHeading, matchesFilter, nodeRadius, readerLink, shouldShowNodeLabel, signature, stripFrontmatter, } from "./client-lib.js";
-@@ -332 +332 @@ function hoverHighlight(node) {
++import { colorsForTypes, escapeHtml, hexA, findHeading, nodeRadius, readerLink, shouldShowNodeLabel, signature, stripFrontmatter, } from "./client-lib.js";
+@@ -41,8 +40,0 @@
+-/**
+- * Active search text. Reserved for a future search box; "" means "match all".
+- */
+-const filterQ = "";
+-/**
+- * Active type filter. Reserved for a future filter UI; "" means "match all".
+- */
+-const filterType = "";
+@@ -73,17 +65,16 @@
+-const byId = (id) => graph.nodes.find((n) => n.id === id);
+-/**
+- * Read a CSS custom property off the body, so colors follow the active theme.
+- */
+-const cssVar = (name) => getComputedStyle(document.body).getPropertyValue(name).trim();
+-/**
+- * The current node-label text color.
+- */
+-const labelColor = () => cssVar("--node-label");
+-/**
+- * The current edge (link) color.
+- */
+-const edgeColor = () => cssVar("--edge");
+-/**
+- * The current graph-canvas background color.
+- */
+-const graphBg = () => cssVar("--graph-bg");
++let pagesById = new Map();
++const byId = (id) => pagesById.get(id);
++/**
++ * Resolve graph colors once for the active theme so paint callbacks avoid CSS reads.
++ */
++function readGraphColors() {
++    const style = getComputedStyle(document.body);
++    const background = style.getPropertyValue("--graph-bg").trim();
++    return {
++        background,
++        labelOutline: hexA(background, 0.9),
++        label: style.getPropertyValue("--node-label").trim(),
++        edge: hexA(style.getPropertyValue("--edge").trim(), 0.7),
++    };
++}
++let graphColors = readGraphColors();
+@@ -94,4 +84,0 @@
+-/**
+- * Whether a node survives the active search text and type filter.
+- */
+-const passesFilter = (n) => matchesFilter(n, filterQ, filterType);
+@@ -118,8 +105,4 @@
+-    const groups = graph.types
+-        .map((t) => ({
+-        t,
+-        items: graph.nodes
+-            .filter((n) => n.type === t)
+-            .sort((a, b) => a.title.localeCompare(b.title)),
+-    }))
+-        .filter((g) => g.items.length);
++    const nodesByType = new Map(graph.types.map((type) => [type, []]));
++    for (const node of graph.nodes)
++        nodesByType.get(node.type)?.push(node);
++    const groups = [...nodesByType].filter(([, nodes]) => nodes.length);
+@@ -129,2 +112,3 @@
+-        .map((g) => {
+-        const items = g.items
++        .map(([type, nodes]) => {
++        const items = nodes
++            .sort((a, b) => a.title.localeCompare(b.title))
+@@ -132 +116 @@
+-            `<span class="dot" style="background:${colorForType[g.t]}"></span>` +
++            `<span class="dot" style="background:${colorForType[type]}"></span>` +
+@@ -136 +120 @@
+-            `<span class="swatch" style="background:${colorForType[g.t]}"></span>${escapeHtml(g.t)}</div>` +
++            `<span class="swatch" style="background:${colorForType[type]}"></span>${escapeHtml(type)}</div>` +
+@@ -141,5 +125,4 @@
+-    $("#sidebar").innerHTML = head + body;
+-    $("#sidebar")
+-        .querySelectorAll(".nav-item")
+-        .forEach((b) => b.addEventListener("click", () => {
+-        const id = b.dataset.id;
++    const sidebar = $("#sidebar");
++    sidebar.innerHTML = head + body;
++    sidebar.onclick = (event) => {
++        const id = event.target.closest(".nav-item")?.dataset.id;
+@@ -148 +131 @@
+-    }));
++    };
+@@ -150 +132,0 @@
+-    refreshSidebarFilter();
+@@ -156,25 +138,9 @@
+-    $("#sidebar")
+-        .querySelectorAll(".nav-item")
+-        .forEach((b) => {
+-        const on = b.dataset.id === readerId;
+-        b.classList.toggle("active", on);
+-        if (on)
+-            b.scrollIntoView({ block: "nearest" });
+-    });
+-}
+-/**
+- * Hide index rows (and emptied groups) that the search/type filter excludes.
+- */
+-function refreshSidebarFilter() {
+-    $("#sidebar")
+-        .querySelectorAll(".nav-item")
+-        .forEach((b) => {
+-        const n = byId(b.dataset.id ?? "");
+-        b.classList.toggle("hidden", !n || !passesFilter(n));
+-    });
+-    $("#sidebar")
+-        .querySelectorAll(".sb-group")
+-        .forEach((g) => {
+-        const anyVisible = [...g.querySelectorAll(".nav-item")].some((b) => !b.classList.contains("hidden"));
+-        g.classList.toggle("hidden", !anyVisible);
+-    });
++    const sidebar = $("#sidebar");
++    const previous = sidebar.querySelector(".nav-item.active");
++    const active = readerId === null ? null
++        : sidebar.querySelector(`.nav-item[data-id="${CSS.escape(readerId)}"]`);
++    if (active !== previous) {
++        previous?.classList.remove("active");
++        active?.classList.add("active");
++    }
++    active?.scrollIntoView({ block: "nearest" });
+@@ -190 +156 @@
+-        .backgroundColor(graphBg())
++        .backgroundColor(graphColors.background)
+@@ -202,3 +168 @@
+-        if (isLinkDimmed(l))
+-            return hexA(edgeColor(), 0.05);
+-        return highlightLinks.has(l) ? "#7FC8FF" : hexA(edgeColor(), 0.7);
++        return highlightLinks.has(l) ? "#7FC8FF" : graphColors.edge;
+@@ -208 +172 @@
+-        .linkDirectionalParticles((l) => isLinkDimmed(l) ? 0 : highlightLinks.has(l) ? 4 : 2)
++        .linkDirectionalParticles((l) => highlightLinks.has(l) ? 4 : 2)
+@@ -242 +205,0 @@
+-    const dim = !passesFilter(n);
+@@ -246,12 +209,8 @@
+-    const base = dim ? 0.12 : 1;
+-    // Glow halo (skipped when dimmed so filtered-out nodes recede).
+-    if (!dim) {
+-        const gr = r * (sel ? 3.4 : hot ? 2.8 : 2.2);
+-        const glow = ctx.createRadialGradient(n.x, n.y, r * 0.5, n.x, n.y, gr);
+-        glow.addColorStop(0, hexA(n.color, sel ? 0.5 : hot ? 0.38 : 0.22));
+-        glow.addColorStop(1, hexA(n.color, 0));
+-        ctx.fillStyle = glow;
+-        ctx.beginPath();
+-        ctx.arc(n.x, n.y, gr, 0, 2 * Math.PI);
+-        ctx.fill();
+-    }
++    const gr = r * (sel ? 3.4 : hot ? 2.8 : 2.2);
++    const glow = ctx.createRadialGradient(n.x, n.y, r * 0.5, n.x, n.y, gr);
++    glow.addColorStop(0, hexA(n.color, sel ? 0.5 : hot ? 0.38 : 0.22));
++    glow.addColorStop(1, hexA(n.color, 0));
++    ctx.fillStyle = glow;
++    ctx.beginPath();
++    ctx.arc(n.x, n.y, gr, 0, 2 * Math.PI);
++    ctx.fill();
+@@ -259 +218 @@
+-    ctx.globalAlpha = base;
++    ctx.globalAlpha = 1;
+@@ -281 +240 @@
+-        ctx.globalAlpha = dim ? 0.25 : 1;
++        ctx.globalAlpha = 1;
+@@ -283 +242 @@
+-        ctx.strokeStyle = hexA(graphBg(), 0.9);
++        ctx.strokeStyle = graphColors.labelOutline;
+@@ -285 +244 @@
+-        ctx.fillStyle = sel ? "#FFFFFF" : labelColor();
++        ctx.fillStyle = sel ? "#FFFFFF" : graphColors.label;
+@@ -289,8 +247,0 @@
+-}
+-/**
+- * Whether a link should recede because the active filter excludes an endpoint.
+- */
+-function isLinkDimmed(l) {
+-    if (!filterQ && !filterType)
+-        return false;
+-    return !passesFilter(l.source) || !passesFilter(l.target);
+@@ -332 +283 @@
 -function selectNode(id) {
 +function selectNode(id, fragment = "") {
-@@ -336 +336 @@ function selectNode(id) {
+@@ -336 +287 @@
 -    renderReader(id);
 +    renderReader(id, fragment);
-@@ -341 +341 @@ function selectNode(id) {
+@@ -341 +292 @@
 -function renderReader(id) {
 +function renderReader(id, fragment = "") {
-@@ -377,0 +378,7 @@ function renderReader(id) {
+@@ -377,0 +329,7 @@
 +    if (fragment) {
 +        const body = $("#detail .md");
 +        const explicitAnchor = Array.from(body.querySelectorAll("a[id], a[name]"))
@@ -74,10 +260,10 @@ index bf71f2c..8a2d503 100644
 +        const target = explicitAnchor ?? findHeading(body.querySelectorAll("h1, h2, h3, h4, h5, h6"), fragment);
 +        target?.scrollIntoView();
 +    }
-@@ -388 +395 @@ function renderReader(id) {
+@@ -388 +346 @@
 - * Turn in-page markdown links that resolve to a node into in-app navigation.
 + * Open exported wiki pages in the reader and link other repository files to GitHub.
-@@ -391,8 +398,3 @@ function rewriteLinks(node) {
+@@ -391,8 +349,3 @@
 -    const dir = node.id.includes("/")
 -        ? node.id.slice(0, node.id.lastIndexOf("/"))
 -        : "";
@@ -89,7 +275,7 @@ index bf71f2c..8a2d503 100644
 +    $("#detail").querySelectorAll(".md a").forEach((anchor) => {
 +        const target = readerLink(node.id, anchor.getAttribute("href") ?? "");
 +        if (!target)
-@@ -400,7 +402,6 @@ function rewriteLinks(node) {
+@@ -400,7 +353,6 @@
 -        const clean = href.split("#")[0];
 -        const target = normalize(dir, clean).replace(/\.md$/, "");
 -        if (byId(target)) {
@@ -103,3 +289,13 @@ index bf71f2c..8a2d503 100644
 +            anchor.addEventListener("click", (event) => {
 +                event.preventDefault();
 +                selectNode(target.id, target.fragment);
+@@ -440,0 +393 @@
++    graphColors = readGraphColors();
+@@ -446 +399 @@
+-        G.backgroundColor(graphBg()); // node/label colors are read live each frame
++        G.backgroundColor(graphColors.background);
+@@ -457,0 +411 @@
++    pagesById = new Map(graph.nodes.map((node) => [node.id, node]));
+@@ -466 +420 @@
+-    const sig = signature(graph);
++    const sig = isStaticExport ? "" : signature(graph);

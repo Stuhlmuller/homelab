@@ -49,12 +49,15 @@ def main():
         del graph["generatedAt"]
         graph_data = json.dumps(graph, ensure_ascii=False, separators=(",", ":")).encode()
         compressed = gzip.compress(graph_data, mtime=0)
-        asset_size = sum((output / asset).stat().st_size for asset in ASSETS)
-        if len(compressed) + asset_size > 1024 * 1024:
+        assets = {
+            asset: (output / asset).read_bytes().rstrip(b"\n") + b"\n"
+            for asset in ASSETS
+        }
+        if len(compressed) + sum(map(len, assets.values())) > 1024 * 1024:
             raise ValueError("The OpenWiki site exceeds the Kubernetes ConfigMap size limit")
 
-        for asset in ASSETS:
-            (SITE / asset).write_bytes((output / asset).read_bytes().rstrip(b"\n") + b"\n")
+        for asset, content in assets.items():
+            (SITE / asset).write_bytes(content)
         (SITE / "graph.json.gz").write_bytes(compressed)
 
 

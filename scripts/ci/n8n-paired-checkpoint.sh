@@ -313,13 +313,28 @@ IFS=$'\t' read -r reader_pod reader_uid <<<"$reader_record"
 [[ "$reader_pod" == "$resource_name"-* && "$reader_uid" =~ $uuid ]] || exit 1
 check_fence "$reader_uid"
 
+phase="database-dump"
 timeout --signal=TERM --kill-after=30s 15m \
   "$kubectl_bin" -n automation exec n8n-postgres-0 -c postgres -- \
     pg_dump --format=custom --no-owner --no-privileges --no-password \
     -U postgres -d n8n >"$work/n8n.dump"
+# Compare against a separate read on the fenced source. Keep the S3 format
+# unchanged and enforce the existing uncompressed size limit while streaming.
+phase="pvc-source-checksum"
+source_sum="$(timeout --signal=TERM --kill-after=30s 15m \
+  "$kubectl_bin" -n automation exec "$reader_pod" -c reader -- \
+    sh -ec 'set -o pipefail; tar -C /source -cf - . | sha256sum')"
+[[ "$source_sum" =~ ^([0-9a-f]{64})[[:space:]]+-$ ]] || exit 1
+source_sha="${BASH_REMATCH[1]}"
+phase="pvc-transfer"
 timeout --signal=TERM --kill-after=30s 15m \
   "$kubectl_bin" -n automation exec "$reader_pod" -c reader -- \
-    tar -C /source -cf - . >"$work/n8n.tar"
+    tar -C /source -czf - . |
+  gzip -dc | head -c 1073741824 >"$work/n8n.tar"
+phase="pvc-integrity"
+received_sha="$(sha256sum "$work/n8n.tar" | cut -d' ' -f1)"
+[[ "$received_sha" == "$source_sha" ]] || exit 1
+phase="capture-recheck"
 checked_equal "$pg_record" pg_state || exit 1
 checked_equal "$reader_record" reader_state || exit 1
 checked_equal "$n8n_binding" binding n8n "$EXPECTED_N8N_PVC_UID" "$EXPECTED_N8N_PV_UID" || exit 1

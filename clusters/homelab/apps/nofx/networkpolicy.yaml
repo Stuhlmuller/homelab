@@ -80,11 +80,8 @@ spec:
     - ports:
         - protocol: TCP
           port: 15008
-  egress:
-    # Model/exchange APIs and the explicit OKX US public historical-data feed.
-    # Harbor pulls run through the node kubelet, outside this pod egress rule.
-    # imagePullSecrets does not grant the NOFX application registry access.
-    - {}
+  # Keep the maintenance hold closed until the staged Cilium rules take over.
+  egress: []
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

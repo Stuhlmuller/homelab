@@ -91,7 +91,7 @@ def probe(api, directory, *, port=None):
     content_types = response_headers.get(b"content-type", [])
     accepted_types = {protocol.encode(), b"application/grpc+proto"} if port else {protocol.encode()}
     if (len(content_types) != 1 or b"content-type" in http_trailers
-            or content_types[0].split(b";", 1)[0].strip(b" \t").lower() not in accepted_types):
+            or content_types[0].partition(b";")[0].strip(b" \t").lower() not in accepted_types):
         return False
     payload = body.read_bytes()
     if port:

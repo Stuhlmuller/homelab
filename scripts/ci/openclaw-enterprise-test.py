@@ -357,7 +357,8 @@ class EnterpriseReconciliation(unittest.TestCase):
             OCE._validate_config(changed)
 
     def test_api_post_uses_pinned_origin_and_hides_failure_body(self):
-        api = OCE.API(OCE.CONSOLE_ORIGIN, "private-service-key")
+        private_text = "private-service-key"
+        api = OCE.API(OCE.CONSOLE_ORIGIN, private_text)
 
         class Response(io.BytesIO):
             status = 201
@@ -375,20 +376,13 @@ class EnterpriseReconciliation(unittest.TestCase):
         self.assertEqual(request.get_method(), "POST")
         self.assertEqual(json.loads(request.data), {"name": "claw"})
         self.assertEqual(timeout, 15)
-        private_body = b"private-service-key"
-        error = HTTPError(OCE.CONSOLE_ORIGIN + "/namespaces", 409, "conflict", {}, io.BytesIO(private_body))
-        self.addCleanup(error.close)
-        with patch.object(api.opener, "open", side_effect=error):
-            with self.assertRaisesRegex(OCE.Blocked, "HTTP 409") as raised:
-                api.post("/namespaces", {"name": "claw"})
-        self.assertNotIn(private_body.decode(), str(raised.exception))
-        denied = HTTPError(OCE.CONSOLE_ORIGIN + "/namespaces", 403, "forbidden", {},
-                           io.BytesIO(private_body))
-        self.addCleanup(denied.close)
-        with patch.object(api.opener, "open", side_effect=denied):
-            with self.assertRaisesRegex(OCE.DefinitiveRejection, "HTTP 403") as raised:
-                api.post("/namespaces", {"name": "claw"})
-        self.assertNotIn(private_body.decode(), str(raised.exception))
+        for status, reason, expected in ((409, "conflict", OCE.Blocked),
+                                         (403, "forbidden", OCE.DefinitiveRejection)):
+            error = HTTPError(request.full_url, status, reason, {}, io.BytesIO(private_text.encode()))
+            with self.subTest(status=status), error, patch.object(api.opener, "open", side_effect=error):
+                with self.assertRaisesRegex(expected, f"HTTP {status}") as raised:
+                    api.post("/namespaces", {"name": "claw"})
+                self.assertNotIn(private_text, str(raised.exception))
 
     def test_reviewed_installation_must_match_chart_secret_checksum_and_image(self):
         candidate = (ROOT / "clusters/homelab/apps/openclaw-enterprise/installation.yaml").read_bytes()

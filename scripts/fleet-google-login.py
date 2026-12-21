@@ -7,7 +7,6 @@ if __name__ == "__main__" and not sys.flags.isolated:
     raise SystemExit("Run this operator command with python3 -I")
 
 import argparse
-import hashlib
 import importlib.util
 import json
 import os
@@ -163,6 +162,8 @@ def apply_profile(remove=False, host_id=None, native_login_restored=False, passw
 
 
 def install_software(path):
+    import hashlib
+
     catalog = json.loads(PREFERENCES.with_name("google-login-installer.json").read_text())
     if command(["/usr/bin/uname", "-s"]).strip() != "Darwin":
         raise Failure("Installer requires the enrolled Mac")

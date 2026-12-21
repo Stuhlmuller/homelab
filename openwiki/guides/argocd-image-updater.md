@@ -202,6 +202,40 @@ pruning disabled. If the chart cannot render, keep both protections and
 revert the renderer through review. Confirm both connectors and all routes
 before clearing holds. Resume the updater only after the channel is healthy.
 
+## AdGuard runtime updates
+
+AdGuard follows the Docker Hub proxy's stable channel with Kustomize digest
+write-back. Install the exact-repository admission guard before releasing
+sync. See [AdGuard image updates](../runbooks/tailnet-ingress.md#adguard-image-updates)
+for the first rollout, isolated recovery and rollback.
+
+## OpenWiki runtime updates
+
+The [viewer stack](../../IaC/homelab/us-west-2/apps/openwiki/stack.hcl)
+tracks the existing NGINX `latest` channel through Harbor's Docker Hub proxy.
+Only Image Updater writes the digest into the Application's first source.
+The shared module leaves Kustomize images under runtime ownership.
+The [admission policy](../../clusters/homelab/platform/image-policy/openwiki.yaml)
+requires the exact NGINX repository and an immutable digest on the viewer
+Deployment. Keep the namespace's existing Harbor-only Pod binding.
+
+1. Save the current digest, Application specs and connector response hashes.
+   Hold viewer and image-policy sync before merge. Preserve public DNS as
+   unpublished. Inspect both diffs and keep pruning off.
+2. Sync only the admission policy followed by its binding. Confirm server
+   dry runs reject the bare channel and accept the working digest. Restore
+   the image-policy sync settings. Apply only the signed OpenWiki unit.
+   A missing override must fail admission and leave the previous Pod in place.
+3. Check the updater's proxy lookup and the Application override. Verify
+   the rendered image before releasing the viewer. Require a Ready rollout,
+   a matching platform image and successful reads of `/` and `/graph.json`
+   through the [connector identity](../runbooks/public-tunnel.md#reconcile-one-workload-at-a-time).
+   Verify the override survives refresh and another targeted plan.
+4. On failure hold sync, pause this enrollment, restore the saved immutable
+   image override and verify the same routes. Revert via protected delivery.
+   Retain admission checks and the saved override until the corrected
+   runtime owner has reconciled. Keep resolved versions out of the overlay.
+
 ## Enroll a workload
 
 For maintained source coverage, use the existing inventory helper with the

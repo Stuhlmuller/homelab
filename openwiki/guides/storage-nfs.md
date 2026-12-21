@@ -109,6 +109,123 @@ for exactly the four Talos node addresses above. Verify the volume and export
 before activating the staged PV and PVC through reviewed GitOps. Leave the
 storage pool and existing exports intact.
 
+## Dedicated synchronous export for databases
+
+The existing `/homelab` export used `async` in the QTS configuration,
+export tables and active kernel records on 2026-12-20. A hard client
+mount cannot correct that. [PostgreSQL's NFS guidance](https://www.postgresql.org/docs/18/creating-cluster.html#CREATING-CLUSTER-NFS)
+requires hard mounts and recommends server-side synchronous exports.
+
+Use the operator's signed-in QTS session for this one-time setup. Keep
+it out of CI. Record the current export list, pool and snapshot headroom,
+RAID health and current mounts privately. A volume's free space alone
+does not establish available pool capacity.
+
+1. Create an empty top-level shared folder `homelab-sync` on the existing
+   Homelab volume. Use a new path outside every existing export. Deny guest
+   network share access and keep non-NFS access restricted to administrators.
+   Do not resize the pool, change protocol settings or edit other exports.
+2. In **Shared Folders → Edit Shared Folder Permissions → NFS host access**,
+   enable [sync](https://docs.qnap.com/operating-system/qts/5.2.x/en-us/configuring-nfs-service-settings-4A850D3A.html).
+   Grant only the four individual Talos addresses above read/write access
+   with `sys`, squash all users and UID/GID 65534. Check the NFSv4 path
+   `/homelab-sync`. Keep the existing default storage class unchanged.
+3. From the LAN operator host with the existing trusted SSH host key, run
+   `python3 -I scripts/qnap-sync-export.py`. It checks the configured path,
+   QTS sync flag, NFSv4 bind, generated exports and active export table.
+   Compare all unrelated exports and mounted clients to the baseline.
+   Stop on drift, an unexpected path, a missing record or a read failure.
+4. Use a dedicated empty subdirectory and a retained volume for rehearsal.
+   Verify the effective Pod mount source, `vers=4.1`, `rw`, `hard` and
+   `local_lock=none` in mountinfo. During real I/O run
+   `python3 -I scripts/qnap-sync-export.py --client 10.1.0.199` with the
+   address of the hosting node. Repeat on each eligible node. The kernel
+   table caches active clients. A configuration-only check cannot qualify
+   a mount. Keep the previous writer stopped before each handoff.
+
+Use a fresh backup and isolated restore. Test exclusion from a second
+client, abrupt process loss on the disposable copy, recovery, checksums,
+application reads and the original entry point. A sync flag alone cannot
+prove stable storage after power loss or fence a partitioned writer.
+Leave production on the original volume until the workload passes.
+On failure, keep the target offline and retained. Fence the target before
+returning to the original and reconcile any newer writes first. Never
+delete source directories, snapshots or backups during rollback.
+
+### Cross-node rehearsal on the dedicated export
+
+Run this locally on the trusted operator host after the export check
+passes. The [renderer](../../scripts/qnap-sync-canary.py) only emits JSON.
+It reuses the existing tokenless canary Pods, deny policy and probe code.
+It does not contact the cluster or NAS. Test `zimaboard-0` with
+`zimaboard-1`, then `zimaboard-2` with `acer`, one pair at a time.
+Use a new run ID for every attempt. Keep the rendered objects and UIDs
+private for cleanup.
+
+```bash
+set -euo pipefail
+umask 077
+python3 -I scripts/qnap-sync-export.py
+run=$(python3 -I -c 'import secrets; print(secrets.token_hex(8))')
+name=qnap-sync-test-$run
+writer=zimaboard-0
+reader=zimaboard-1
+dir=$(mktemp -d)
+python3 -I scripts/qnap-sync-canary.py "$run" "$writer" "$reader" > "$dir/probe.json"
+kubectl create --dry-run=server -f "$dir/probe.json" -o name
+```
+
+Confirm no matching PV, PVC, Pod or directory exists. On the NAS create
+only the new `$name` directory under the verified share with mode 0700.
+Grant numeric UID 65534 access to that directory alone with
+`setfacl -m u:65534:rwx`. Check the effective ACL and empty directory.
+Stop on any mismatch. Check that the storage namespace still denies both
+directions for this canary and the live probe ConfigMap matches Git.
+
+```bash
+kubectl create -f "$dir/probe.json" -o json > "$dir/created.json"
+kubectl -n storage wait --for=condition=Ready --timeout=90s \
+  "pod/$name-writer" "pod/$name-reader"
+for role in writer reader; do
+  pod=$name-$role
+  node=$(kubectl -n storage get pod "$pod" -o jsonpath='{.spec.nodeName}')
+  if [ "$role" = writer ]; then test "$node" = "$writer"; else test "$node" = "$reader"; fi
+  ip=$(kubectl get node "$node" -o jsonpath='{.status.addresses[?(@.type=="InternalIP")].address}')
+  kubectl -n storage exec "$pod" -- python3 -I -c '
+import sys
+from pathlib import Path
+m, = [line.split() for line in Path("/proc/mounts").read_text().splitlines()
+      if line.split()[1] == "/probe"]
+if (m[:3] != ["10.1.0.2:/homelab-sync/" + sys.argv[1], "/probe", "nfs4"]
+        or not {"rw", "hard", "vers=4.1", "local_lock=none"} <= set(m[3].split(","))
+        or list(Path("/probe").iterdir())):
+    raise SystemExit("Unexpected mount or nonempty scratch directory")
+' "$name"
+  python3 -I scripts/qnap-sync-export.py --client "$ip"
+done
+```
+
+Check both bound volume UIDs and the exact source. Start away from a UTC
+hour boundary because the existing probe uses an hourly filename. The Pods
+wait for nine minutes and never start a probe automatically.
+
+```bash
+kubectl -n storage exec "$name-writer" -- python3 /opt/canary/probe.py \
+  write --expected-nfs-version 4.1 &
+pid=$!
+kubectl -n storage exec "$name-reader" -- python3 /opt/canary/probe.py \
+  read "$writer" --expected-nfs-version 4.1
+wait "$pid"
+```
+
+Require successful exit from both commands, the cross-node payload check
+and the lock and rollback recovery message. The probe interrupts a process
+inside the test Pod. It does not interrupt a node or production writer.
+On failure keep the directory and evidence for diagnosis. After both
+processes exit, verify the recorded Pod UIDs and remove only those two
+test Pods with UID preconditions. Keep the prebound PV, claim and scratch
+path for review. Repeat with a fresh ID for the second pair.
+
 ## GitOps Desired State
 
 `IaC/homelab/us-west-2/apps/platform-storage/stack.hcl` registers the parent
@@ -208,6 +325,35 @@ The parent `platform-storage` Application auto-syncs by default. Treat it as a
 readiness gate anyway: verify the QNAP export is visible and the child
 provisioner Application is healthy before relying on stateful workload PVCs.
 
+## Require claims for NFS mounts
+
+Kubelet mounts NFS for Pods. Network policy on the workload alone cannot
+restrict which directory kubelet mounts. The [native admission policies](../../clusters/homelab/platform/storage/nfs-volume-admission.yaml)
+reject inline NFS on new Pods, including read-only mounts. Only the storage
+provisioner's service account in `storage` may mount its export-root claim.
+Keep workload creation and service account selection in that namespace
+restricted to trusted administrators and controllers.
+
+Only the NFS provisioner and Argo CD application controller may publish NFS
+PVs using service accounts. This keeps local provisioners from creating
+aliases for private directories. Existing RBAC still governs manual operator
+restores. The rules grant no new access. Existing volumes, binding updates,
+local PVs and snapshots stay unchanged. Check direct NAS traffic, other
+volume drivers, privileged hosts and writer fencing separately.
+
+Hold `platform-storage` auto-sync before delivery. Check the live Pods and
+controller templates for inline NFS and confirm the provisioner identity,
+root claim and PV creation roles. Sync each policy separately with pruning
+off. Verify observed generation and empty type warnings before binding
+one rule at a time. Use server dry runs on a Pod with a read-only inline
+volume, a different storage account requesting the root claim, and a
+control Pod without NFS. Require rejection of the first two and admission
+of the control and the provisioner template. Verify a local provisioner
+cannot publish an NFS PV and check the next scheduled canary cycle.
+Restore sync only after confirming existing workloads and claims are
+unchanged. For rollback revert the binding first, then its policy through
+GitOps. Preserve the claims and the application-specific admission rules.
+
 ## Read-only NFS latency triage
 
 Capture a short interval on each Talos node during a slowdown:
@@ -224,8 +370,9 @@ mount paths or NFS export names. It groups NFSv3 and NFSv4.1 separately and
 counts shared RPC counters once per mountinfo device ID, even when bind mounts
 expose the same filesystem repeatedly. RPCs can finish between bind-mount
 records. The helper takes the last reading for each device and rejects
-decreasing counters or mismatched operations. Repeat on affected nodes near the same
-time; discard failed samples and retry after mount changes, counter resets, or
+decreasing counters or mismatched operations. It checks mount coverage against
+the mountinfo lookup directly to avoid copying the mount paths. Repeat on
+affected nodes near the same time; discard failed samples and retry after mount changes, counter resets, or
 intervals with no operations.
 
 Compare average RPC RTT with execute time. RTT is measured from request send to
@@ -309,15 +456,42 @@ workload at a time and record the evidence against the reviewed revision.
 
 ## Static And Local Volume Exceptions
 
-The default `nfs-default` StorageClass remains the path for application config,
-most PostgreSQL data, dashboards, metrics, and other app-owned state. The
-exceptions are:
+Use `qnap-nfs41-retain` for qualified migrations. Existing NFSv3 claims
+keep their original mounts until their individual cutover. Changing a
+StorageClass does not migrate bound volumes.
 
-- Renovate's active `renovate-cache-local` static claim on `acer` at
-  `/var/lib/renovate-cache`. This retained, rebuildable cache uses Talos
-  `EPHEMERAL`; its advertised 20 GiB is not a quota or reservation. Keep the
-  original NFS claim for rollback and never run a capacity-fill drill on the
-  local filesystem. See [Renovate runbook](renovate.md).
+### Local writers and retest conditions
+
+Keep only the listed application state local while the corresponding test
+is outstanding. The application owner runs the linked recovery procedure
+before switching the writer. Keep the original claim and all backups.
+A backup on the same NAS does not protect against loss of the NAS.
+
+| Workload and retained state | Current node | Evidence needed before moving the writer |
+| --- | --- | --- |
+| [Home Assistant](../architecture/storage-and-state.md#home-assistant-state) `/config` | `zimaboard-0` | Recorder uses SQLite WAL. Recover the stopped archive with its history and qualify a supported recorder layout that preserves those records. |
+| [Seerr](../runbooks/seerr.md#state-and-recovery) `/app/config` | `zimaboard-0` | Restore paired settings and SQLite data on scratch. Check the running journal mode, application recovery after interruption and exclusion of a stale writer. |
+| [Uptime Kuma](../architecture/storage-and-state.md#uptime-kuma-state) SQLite and config | `acer` | Verify a restored bundle with monitor history and the actual journal files. Prove recovery and single-writer handoff across nodes. |
+| [Media PostgreSQL](#media-postgresql-restore-isolation) data | `acer` | The restore verifier targets scratch. Require durable writes, WAL recovery and old-writer exclusion on a distinct production target. |
+| [Immich PostgreSQL](../architecture/storage-and-state.md#immich) data | `acer` | Verify the dump with the deployed extensions, catalog and media references. Check durability and fence the original writer. Leave the media library on QNAP. |
+| [Mastodon PostgreSQL](../../clusters/homelab/apps/mastodon/storage.yaml) data | `zimaboard-1` | Verify the backup on an isolated retained database target, then prove durable writes, WAL recovery and fencing. Redis targets cannot serve this purpose. |
+| [Mastodon Redis](#redis-verification-and-local-storage-exception) queue data | `zimaboard-1` | The writer has no remote lease. Replay the complete archive and verify that a disconnected writer cannot resume after handoff. Keep clients paused. |
+| [Prometheus](#prometheus-local-storage-exception) TSDB | `acer` | Keep the supported local TSDB. Reassess only with a supported storage layout and a verified recovery procedure. |
+
+Inventory both Pod volumes and unsuspended CronJob templates before
+classifying claims as unused. Bazarr, Cleanuparr and Maintainerr backups
+read their local config claims even while the applications are paused.
+Retained rollback volumes and staged targets are separate from running
+writers. Never release a claim based only on absence of a running Pod.
+
+### Cache and media claims
+
+- Renovate runs on the retained [NFSv4.1 cache](renovate.md#portable-qnap-cache)
+  with a nonblocking exclusive lock. The `renovate-cache-local` claim on
+  `acer` and the previous `renovate-cache` NFSv3 claim remain for rollback.
+  The local 20 GiB request is advisory. Never run a fill test on Talos
+  `EPHEMERAL`. A portable cache does not qualify a node for the runner.
+  Check its full batch reservation and one incoming eviction first.
 - Renovate's proposed `renovate-cache-dedicated` static claim on a separate
   20 GiB QTS thick volume and `/renovate-cache` NFS export. The PV, PVC, and
   read-only claim probe remain outside their live Kustomizations. The owner
@@ -340,14 +514,15 @@ exceptions are:
   stop the daily verifier while retaining both target claims and the last
   receipt.
 - `deluge-config-local`, a retained static `hostPath` PV on `zimaboard-0`
-  for active Deluge configuration. Deluge writes archives to its NFS claim.
+  for the paused Deluge writer. Keep it authoritative until transfer
+  verification and recovery pass. Preserve its NFS archives.
 - `deluge-config-nfs41` is a retained 5 GiB `ReadWriteOnce` target with no
   workload consumer. `deluge-restore-scratch-nfs41` is a separate retained
   1 GiB claim reserved for an operator-run isolated NFSv4.1 restore rehearsal.
   The existing restore helper's `--require-nfs41` flag checks `/scratch` is
   exactly one writable hard NFSv4.1 mount with `local_lock=none`. The
-  scheduled verifier continues to use its original NFSv3 scratch claim. The
-  active configuration remains local. The existing `deluge-config` archive
+  suspended verifier still references its original NFSv3 scratch claim. The
+  authoritative configuration remains local. The existing `deluge-config` archive
   claim and `deluge-config-qnap` target remain on `nfs-default` (NFSv3). Keep
   all source and target claims when revisiting #2287.
 - `radarr-config-local` and `sonarr-config-local` are retained static
@@ -355,7 +530,7 @@ exceptions are:
   The active Radarr and Sonarr configuration uses QNAP. See
   [Radarr and Sonarr configuration recovery](#radarr-and-sonarr-configuration-recovery).
 - Bazarr config uses a retained local PV on `zimaboard-0` with a separate NFS
-  backup claim; SQLite remains on local storage.
+  backup claim. SQLite remains on local storage.
 - Deluge, Radarr, Sonarr, and Bazarr media-library static PV/PVC pairs that mount the
   QNAP `/media` export directly.
 
@@ -983,7 +1158,7 @@ coverage and identifies retained recovery data for retired workloads.
 | Prometheus | TSDB blocks, WAL and head data | Retained local XFS on `acer` with the original NFS claim offline. [Upstream excludes NFS for TSDB storage](https://prometheus.io/docs/prometheus/latest/storage/#operational-aspects) | Independently stored native snapshot with head data or a complete fenced copy | During approved downtime, use the [offline recovery procedure](application-recovery.md#prometheus-tsdb-chunks). Verify isolated replay, historical and recent samples, then scrapes and rules after restart | Preserve all existing metrics, the original PVC, and the verified checkpoint through migration and rollback |
 | grafana | dashboards, config | `nfs-default` | NFS backup plus repo-owned dashboard and alerting config in `clusters/homelab/apps/grafana` | Restore PVC and re-sync Grafana desired state | Preserve PVC |
 | affine | PostgreSQL/pgvector database, uploaded blobs, instance config; ephemeral Redis cache/jobs | `nfs-default` for durable state; node-local `emptyDir` for Redis; former Redis AOF claim retained but unmounted | Coordinated NFS backup plus `pg_dump` before upgrades; Redis is excluded | Restore PostgreSQL and blob/config claims from one recovery point; Redis rebuilds empty and queued work may be lost | Preserve durable claims and the ECDSA signing key; preserve the inactive former Redis AOF claim during the tuning rollback window |
-| deluge | active config on `deluge-config-local`, retained NFS config/archive claim, shared downloads on `media-downloads` backed by `/media` | static local config PV plus retained `nfs-default` and static `/media` PV | Nightly verified config archive to NFS with 14-day retention plus `/media/downloads` backup | Stop Deluge, restore one validated config archive into the local claim through a reviewed Job, then verify `/media/downloads` before app sync | Preserve the local PV, retained NFS claim, and `/media/downloads` |
+| deluge (paused) | authoritative config on `deluge-config-local`, retained NFS config/archive claim, shared downloads on `media-downloads` backed by `/media` | static local config PV plus retained `nfs-default` and static `/media` PV | Backup and restore schedules suspended. Preserve existing archives and verify transfer integrity before resuming. | Stop Deluge, restore one validated config archive into the local claim through a reviewed Job, then verify `/media/downloads` before app sync | Preserve the local PV, retained NFS claim, and `/media/downloads` |
 | dispatcharr | file-backed runtime data plus dedicated `dispatcharr-postgres` database | `nfs-default` | NFS backup for data PVC and `dispatcharr-postgres` PVC plus PostgreSQL logical dump | Restore data PVC and `dispatcharr-postgres` PVC or logical dump before app sync | Preserve PVCs and database unless intentionally resetting IPTV state |
 | media-postgres | Sonarr, Radarr, and Prowlarr PostgreSQL databases | static `media-postgres-local` on `acer`; retained `nfs-default` backup claim | Nightly role globals without password hashes, six custom-format dumps, and checksums on retained NFS; 14-day retention; nominal 24-hour RPO, but actual RPO is the newest verified set; Grafana warns after 30 hours without a verified success | Fence the writer with the repository recovery overlay, restore globals plus all six matching dumps, then restart the media apps | Preserve both claims; the NFS physical copy is stale after local writes begin |
 | immich | Immich Valkey job queue | Retained 1Gi RWO claim `immich-valkey-data-nfs41` on `qnap-nfs41-retain`; currently unmounted | Manual private versioned S3 RDB capture and exact-version restore; a daily retained-NFS RDB smoke-backup component is staged but disconnected and suspended. No automatic offsite producer or measured recurring RPO | Verify isolated restore, seed the retained claim, then separately prove NFS-backed Valkey recovery before mounting it in the workload | Keep the original in-memory queue, S3 version, backup claim and unused data claim until the separate cutover succeeds |

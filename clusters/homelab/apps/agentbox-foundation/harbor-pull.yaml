@@ -7,7 +7,7 @@ metadata:
     argocd.argoproj.io/sync-wave: "-5"
 spec:
   refreshPolicy: Periodic
-  refreshInterval: 5m
+  refreshInterval: 1h
   secretStoreRef:
     kind: ClusterSecretStore
     name: aws-ssm
@@ -39,7 +39,7 @@ metadata:
     argocd.argoproj.io/sync-wave: "-5"
 spec:
   refreshPolicy: Periodic
-  refreshInterval: 5m
+  refreshInterval: 1h
   secretStoreRef:
     kind: ClusterSecretStore
     name: aws-ssm
@@ -75,11 +75,16 @@ spec:
   target:
     name: harbor-proxy-dockerhub-pull
     creationPolicy: Owner
+    deletionPolicy: Retain
     template:
+      engineVersion: v2
       type: kubernetes.io/dockerconfigjson
       mergePolicy: Merge
   data:
     - secretKey: .dockerconfigjson
       remoteRef:
+        conversionStrategy: Default
+        decodingStrategy: None
+        metadataPolicy: None
         key: harbor-proxy-dockerhub-pull
         property: .dockerconfigjson

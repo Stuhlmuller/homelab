@@ -14,7 +14,7 @@ import sys
 import tarfile
 import tempfile
 
-
+CAPTURE_ID_RE = re.compile(r"[0-9]{8}T[0-9]{6}Z-[0-9a-f]{64}")
 ROOT = Path(__file__).resolve().parents[1]
 NAMESPACE = "octelium"
 CLAIM = "octelium-rscstore"
@@ -234,7 +234,7 @@ def validate_bundle(directory, record=None):
 def prove_retrieval(workspace, identifier, proof, aws_cli, profile):
     """Only publisher-verified, freshly downloaded S3 versions can get proof."""
     workspace = private_parent(workspace)
-    require(re.fullmatch(r"[0-9]{8}T[0-9]{6}Z-[0-9a-f]{64}", identifier or ""),
+    require(CAPTURE_ID_RE.fullmatch(identifier or ""),
             "exact published backup ID required")
     require(proof.is_absolute() and private_parent(proof.parent) == workspace
             and not proof.exists(),
@@ -265,7 +265,7 @@ def prove_downloaded_bundle(retrieval, proof, expected_id):
     receipt = json.loads((retrieval / "retrieval.json").read_text())
     identifier = receipt.get("id", "")
     require(identifier == expected_id and marker.get("app") == "octelium-rscstore"
-            and re.fullmatch(r"[0-9]{8}T[0-9]{6}Z-[0-9a-f]{64}", identifier)
+            and CAPTURE_ID_RE.fullmatch(identifier)
             and marker.get("captured_at") == identifier[:16]
             and isinstance(receipt.get("marker_version"), str)
             and receipt["marker_version"] not in ("", "null"),

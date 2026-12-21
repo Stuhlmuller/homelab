@@ -177,6 +177,7 @@ jobs:
           git init -q
           git fetch --no-tags https://github.com/Stuhlmuller/homelab.git refs/heads/main
           git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD
+          git sparse-checkout set --no-cone /scripts/ci/harbor-publication-source.sh
           git checkout --detach "$GITHUB_SHA"
           bash scripts/ci/harbor-publication-source.sh core
 
@@ -196,5 +197,6 @@ jobs:
           name: harbor-core-published-image-${{ github.sha }}
           path: ${{ runner.temp }}/harbor-core-published-image.gpg
           if-no-files-found: error
+          compression-level: 0  # The receipt is already encrypted.
           retention-days: 30
           include-hidden-files: false

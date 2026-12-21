@@ -5,6 +5,7 @@ resources:
   - isolated-readers.yaml
   - cluster-secret-store.yaml
   - networkpolicy.yaml
+  - controller-access.yaml
   - readers/affine
   - readers/ai
   - readers/cert-manager

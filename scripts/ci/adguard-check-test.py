@@ -101,8 +101,7 @@ class DirectCheck(unittest.TestCase):
                     patch.object(CHECK, 'read_password', return_value='fixture1' * 4), \
                     patch.object(CHECK, 'Admin'), patch.object(CHECK, 'verify_admin') as admin, \
                     patch.object(CHECK, 'validate_filter') as filtering, \
-                    patch.object(CHECK.DNS, 'selected_services', return_value={('traefik', 'traefik-private')}), \
-                    patch.object(CHECK.DNS, 'service', return_value={}), \
+                    patch.object(CHECK.DNS, 'approved_services', return_value={('traefik', 'traefik-private'): {}}), \
                     patch.object(CHECK.DNS, 'declared_names', return_value=['adguard.stinkyboi.com']), \
                     patch.object(CHECK.DNS, 'published_ip', return_value='100.99.0.2'), \
                     patch.object(CHECK, 'digest', return_value='digest'), \
@@ -129,8 +128,7 @@ class DirectCheck(unittest.TestCase):
                 patch.object(CHECK, 'read_password', return_value='fixture1' * 4), \
                 patch.object(CHECK, 'Admin'), patch.object(CHECK, 'verify_admin'), \
                 patch.object(CHECK, 'validate_filter'), \
-                patch.object(CHECK.DNS, 'selected_services', return_value={('traefik', 'traefik-private')}), \
-                patch.object(CHECK.DNS, 'service', return_value={}), \
+                patch.object(CHECK.DNS, 'approved_services', return_value={('traefik', 'traefik-private'): {}}), \
                 patch.object(CHECK.DNS, 'declared_names', return_value=['adguard.stinkyboi.com']), \
                 patch.object(CHECK.DNS, 'published_ip', return_value='100.99.0.3'), \
                 patch.object(CHECK, 'digest', return_value='digest'), \
@@ -178,7 +176,9 @@ class DirectCheck(unittest.TestCase):
             'whitelist_filters': [], 'user_rules': []}
         match = {'reason': 'FilteredBlackList', 'rules': [{'filter_list_id': 1, 'text': '||ads.example^'}]}
         CHECK.validate_filter(status, filters, match)
-        for change in (lambda s, f, m: s.update(protection_enabled=False),
+        CHECK.validate_filter(dict(status, version='v1.0.2'), filters, match)
+        for change in (lambda s, f, m: s.update(version='v1.0.2-beta.1'),
+                       lambda s, f, m: s.update(protection_enabled=False),
                        lambda s, f, m: s.update(running=False),
                        lambda s, f, m: f['filters'][0].update(rules_count=0),
                        lambda s, f, m: f['filters'][0].update(enabled=False),
@@ -242,6 +242,8 @@ class DirectCheck(unittest.TestCase):
         source = CHECK.source_documents()
         objects = {key: copy.deepcopy(value) for key, value in source.items()}
         dep = objects[('Deployment', 'adguard')]
+        image = CHECK.IMAGE_REPOSITORY + '@sha256:' + 'a' * 64
+        dep['spec']['template']['spec']['containers'][0]['image'] = image
         dep['metadata'].update(uid='deployment', generation=1)
         dep['status'] = {'observedGeneration': 1, 'replicas': 1, 'readyReplicas': 1, 'updatedReplicas': 1, 'availableReplicas': 1}
         svc = objects[('Service', 'adguard-dns')]
@@ -250,7 +252,8 @@ class DirectCheck(unittest.TestCase):
         eso = objects[('ExternalSecret', 'adguard-config')]
         eso['status'] = {'conditions': [{'type': 'Ready', 'status': 'True'}]}
         app = {'spec': {'sources': [{'repoURL': 'https://github.com/Stuhlmuller/homelab.git',
-                                  'path': 'clusters/homelab/apps/adguard', 'targetRevision': 'main'}],
+                                  'path': 'clusters/homelab/apps/adguard', 'targetRevision': 'main',
+                                  'kustomize': {'images': [CHECK.IMAGE_REPOSITORY + '=' + image]}}],
                         'project': 'homelab-workloads',
                         'destination': {'namespace': 'automation', 'server': 'https://kubernetes.default.svc'}},
                'status': {'sync': {'status': 'Synced', 'revisions': ['a' * 40]},
@@ -278,6 +281,20 @@ class DirectCheck(unittest.TestCase):
             with self.assertRaises(CHECK.Failure):
                 CHECK.validate_snapshot('a' * 40, '100.99.0.1', source, *data)
 
+
+    def test_image_readback_rejects_missing_mutable_extra_or_wrong_digest(self):
+        source, objects, app, peer = self.snapshot_fixture()
+        container = objects[('Deployment', 'adguard')]['spec']['template']['spec']['containers'][0]
+        success = CHECK.validate_snapshot('a' * 40, '100.99.0.1', source, objects, app, peer)
+        self.assertEqual(success['image'], container['image'])
+        overrides = app['spec']['sources'][0]['kustomize']
+        for invalid in ([], [CHECK.IMAGE_REPOSITORY + ':latest'],
+                        [CHECK.IMAGE_REPOSITORY + '@sha256:' + 'b' * 64],
+                        ['wrong.example/adguard=' + container['image']],
+                        [container['image'], container['image']]):
+            with self.subTest(invalid=invalid), self.assertRaises(CHECK.Failure):
+                overrides['images'] = invalid
+                CHECK.validate_snapshot('a' * 40, '100.99.0.1', source, objects, app, peer)
 
     def test_snapshot_requires_explicit_mode_and_matching_signature(self):
         source, objects, app, locked = self.snapshot_fixture()
@@ -669,7 +686,7 @@ class PeerIdentity(unittest.TestCase):
                        lambda r: r[3].update(items=[]),
                        lambda r: r[3].update(items=[self.pod, self.pod]),
                        lambda r: r[3]['items'][0]['metadata'].update(name='unexpected')):
-            responses = copy.deepcopy(self.responses())
+            responses = self.responses()
             mutate(responses)
             with patch.object(CHECK, 'run', side_effect=[json.dumps(v) for v in responses]), \
                     self.assertRaises(CHECK.Failure):

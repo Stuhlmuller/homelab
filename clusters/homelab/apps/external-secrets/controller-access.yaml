@@ -1,0 +1,31 @@
+# Admission webhooks accept API-server TLS outside the mesh.
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: external-secrets-controller-mtls
+  namespace: external-secrets
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: external-secrets
+      istio.io/dataplane-mode: ambient
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: external-secrets-controller-deny-inbound
+  namespace: external-secrets
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: external-secrets
+      istio.io/dataplane-mode: ambient
+  action: DENY
+  rules:
+    - {}

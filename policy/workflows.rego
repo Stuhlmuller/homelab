@@ -1104,16 +1104,17 @@ if ! bash >"$private_log" 2>&1 <<'EOF'
 set -euo pipefail
 umask 077
 : "${HARBOR_MIRROR_BATCH:?Missing reviewed publication batch}"
+: "${HARBOR_MIRROR_INDEXES:?Missing reviewed catalog selection}"
 bash scripts/ci/harbor-publish.sh mirror --tailscale
 EOF
 then
-  if [[ -f "$public_status" ]] && sha256sum --check --status <<<'9507dd6b621a156fbc7efaac13b66b2d8304fa61c0db7f933415c03f09ab3a1b  scripts/ci/harbor-publish.sh' 2>/dev/null; then
+  if [[ -f "$public_status" ]] && sha256sum --check --status <<<'fde1a5400efc61c5e60d4daf000efb20c42617109ca119523ec8fe2b64e14c8d  scripts/ci/harbor-publish.sh' 2>/dev/null; then
     cat "$public_status"
   fi
   echo "::error::Harbor mirror failed; private transport and registry output withheld."
   exit 1
 fi
-echo "Full catalog batch verified from Harbor with matching digests and complete authenticated Harbor pulls; private output withheld."`
+echo "Selected batch verified from Harbor with matching digests and complete authenticated Harbor pulls; private output withheld."`
 
 private_live_tail(tail) if {
 	lines := [trim(line, " \t\r") | line := split(tail, "\n")[_]; trim(line, " \t\r") != ""]
@@ -1206,14 +1207,14 @@ workflow_env_value(key) := value if {
 # Allow only the reviewed full-catalog verification on main pushes and schedules.
 # Any changed workflow must be reviewed with its policy contract again.
 # Match the workflow's safe-failure diagnostic to this reviewed publisher source.
-# harbor-publish.sh SHA-256: 9507dd6b621a156fbc7efaac13b66b2d8304fa61c0db7f933415c03f09ab3a1b
+# harbor-publish.sh SHA-256: fde1a5400efc61c5e60d4daf000efb20c42617109ca119523ec8fe2b64e14c8d
 approved_tailnet_harbor_mirror if {
 	input.name == "Mirror Kubernetes Images To Harbor"
 
 	# Normalize YAML 1.1 event-key spelling without accepting mixed aliases.
 	count({"on", "true", true} & object.keys(input)) == 1
 	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
-	crypto.sha256(json.marshal(canonical)) == "2f50b32bb6a171eaf9590dee39dee40959b4e6f47e893977ed8f50c2fe8431a0"
+	crypto.sha256(json.marshal(canonical)) == "f4b04908eaba7c3a28235ae09a066fa28c7478ba0ad61fdcb0ea2eb7bdb8650d"
 }
 
 tailnet_workflow_requested if {
@@ -1262,10 +1263,10 @@ deny contains "Cilium route preflight requires the exact reviewed read-only prod
 approved_tailnet_kubernetes_workflow if {
 	expected := {
 		"Terragrunt Plan": "167ad3e74a71addc2d85568278dd4d6a6d0e4837c03876385d0354a7c4027602",
-		"Terragrunt Apply": "3480fe362a872d1c23f70b4b01e7ea81603a33272aa14241b70515040e35e619",
-		"AFFiNE Paired Checkpoint": "514be9d041cd345c851ad23b2ce4996c46ba41fb2f6292f4d20f4836b71cf9ad",
-		"Langfuse PostgreSQL Checkpoint": "3d2660f15ce7aceb6d877ac0716c18d56d3922bf922fcc628e2e25f7d36340ae",
-		"n8n Paired Checkpoint": "d1d76fac4a97db2f0d0052ab91e43925c12c93273c6954a2386d1f3b76005373",
+		"Terragrunt Apply": "176ca46ad6ce33d6147aea182973c6511d9a128189bc5bf0929facdd18dc7ce7",
+		"AFFiNE Paired Checkpoint": "b0f8d64b1217c410ef848bb7ac60adaa3e0b7f0e8374d06f69d483ce4ce54c84",
+		"Langfuse PostgreSQL Checkpoint": "5d35d85164f69276e32f457ae31609bf52c2fdbed6d0642f7d6e5165d7cdf016",
+		"n8n Paired Checkpoint": "f0d29b24dbb2e1fcd25155909b0dcb2461783a71626dda0b1234bc3acbcc5be4",
 	}
 	count({"on", "true", true} & object.keys(input)) == 1
 	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
@@ -1274,13 +1275,13 @@ approved_tailnet_kubernetes_workflow if {
 
 approved_tailnet_harbor_publishers if {
 	expected := {
-		"AgentBox Runtime Image": "255e97eba9392e14e8e3fc9db85e5bb8c061a4714767a0ac1680b9fbdc9de7d8",
-		"Deluge VPN Image": "72e3c9b0845dd94f9291ec8b5fa9faaceb60909f3d1734c21133e104ad9cb966",
-		"Harbor Core Images": "41186070dcb07948fee273cbd284df0b66bed00f063d389412546bde2113bbb6",
-		"NOFX Images": "6d46ef42f45416fc9d8346968a283b517fc91e187af621e0381ab23833a567d6",
-		"OpenClaw Enterprise Images": "dd75157d4eb620644a3967a90e75a679b28ce42cc816faa19ccded9cff0abd3c",
-		"Publish Reviewed Helm Charts To Harbor": "444071f82ca55f4cb003407594bd26c0ab54207fdf261b963b877b15948d1bd4",
-		"Verify Native Chainguard Harbor Imports": "08669521615c0bf01367296a1a81f7732309cd9c3837341a2f8a08bf0d46cad5",
+		"AgentBox Runtime Image": "760dbec374d0f564e8980a515a41949c2fca930e41a9e5b20931ad09f13b25a9",
+		"Deluge VPN Image": "3edd4fec2e6f79bb03bf236dda14d0a2e9ddaa07886499be32a7f626f6bba3f5",
+		"Harbor Core Images": "cf7c665e2e80d8e0be30e180506861e7abfee9428b974e55cdb8be89a88e41e6",
+		"NOFX Images": "2cf3f8ed977607954d1d62507ade3cc00c62e6056004499461de73c917aa1b20",
+		"OpenClaw Enterprise Images": "5f2ae3c356507d23f72a2b44e2cdb62fb38bcbb4fad8058f48fda9fef162529f",
+		"Publish Reviewed Helm Charts To Harbor": "5367acfc9ce344b42435c8eb4c1a2b100efac249d6f07bcfdf46dbe827a4c0d0",
+		"Verify Native Chainguard Harbor Imports": "222cb064b8ae6625c5e6858f5df97348100da254ef241b5c8469a44bb91574d2",
 	}
 	count({"on", "true", true} & object.keys(input)) == 1
 	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})

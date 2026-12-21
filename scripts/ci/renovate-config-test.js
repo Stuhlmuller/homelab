@@ -20,6 +20,10 @@ const ghcrPassword = crypto.randomUUID();
 const ghcrProject = 'harbor.stinkyboi.com/proxy-ghcr';
 const ghcrReader = { username: 'robot$proxy-ghcr+pull', password: ghcrPassword };
 const ghcrConfig = JSON.stringify({ auths: { [ghcrProject]: ghcrReader } });
+const quayPassword = crypto.randomUUID();
+const quayProject = 'harbor.stinkyboi.com/proxy-quay';
+const quayReader = { username: 'robot$proxy-quay+pull', password: quayPassword };
+const quayConfig = JSON.stringify({ auths: { [quayProject]: quayReader } });
 const harborReader = {
   username: harborUsername,
   password: harborPassword,
@@ -59,6 +63,10 @@ function load(options = {}) {
             if (file === '/var/run/secrets/renovate-harbor-ghcr/config.json') {
               if (options.ghcrMissing) throw new Error(`EACCES: ${ghcrPassword}`);
               return options.ghcrConfig ?? ghcrConfig;
+            }
+            if (file === '/var/run/secrets/renovate-harbor-quay/config.json') {
+              if (options.quayMissing) throw new Error(`EACCES: ${quayPassword}`);
+              return options.quayConfig ?? quayConfig;
             }
             if (file === '/var/run/secrets/renovate/issuer-id') return issuer;
             if (file === '/var/run/secrets/renovate/private-key') return key;
@@ -133,7 +141,7 @@ test('mints a signed installation token and preserves the current global policy'
   assert.equal(resolved.cachePrivatePackages, true);
 });
 
-test('limits both Harbor readers to their Docker API origins and keeps them out of the policy helper', async () => {
+test('limits all three Harbor readers to their Docker API origins and keeps them out of the policy helper', async () => {
   const { config, calls, reads, cacheWrites } = load();
   const policy = config.renovatePolicy('redacted');
   assert.equal(policy.token, 'redacted');
@@ -155,17 +163,24 @@ test('limits both Harbor readers to their Docker API origins and keeps them out 
     password: ghcrPassword,
   }, {
     hostType: 'docker',
+    matchHost: 'https://harbor.stinkyboi.com:5445/v2/',
+    username: 'robot$proxy-quay+pull',
+    password: quayPassword,
+  }, {
+    hostType: 'docker',
     matchHost: 'https://harbor.stinkyboi.com:5443/v2/proxy-ghcr/sigstore/cosign/cosign/tags/list',
     timeout: 210000,
   }]);
   assert.deepEqual(reads, [
     '/var/run/secrets/renovate-harbor/config.json',
     '/var/run/secrets/renovate-harbor-ghcr/config.json',
+    '/var/run/secrets/renovate-harbor-quay/config.json',
     '/var/run/secrets/renovate/issuer-id',
     '/var/run/secrets/renovate/private-key',
   ]);
   assert.ok(!JSON.stringify(calls).includes(harborPassword));
   assert.ok(!JSON.stringify(calls).includes(ghcrPassword));
+  assert.ok(!JSON.stringify(calls).includes(quayPassword));
   assert.ok(!JSON.stringify(calls).includes(harborReader.auth));
 });
 
@@ -227,6 +242,43 @@ test('rejects missing, malformed and mismatched GHCR reader files without exposi
   }
 });
 
+test('mounts a separate typed Quay reader only on the main container', () => {
+  const appSecret = fs.readFileSync(path.join(appDir, 'externalsecret.yaml'), 'utf8');
+  const quaySecret = fs.readFileSync(path.join(appDir, '../../components/harbor-readers/quay/reader.yaml'), 'utf8');
+  const cronjob = fs.readFileSync(path.join(appDir, 'cronjob.yaml'), 'utf8');
+  const [init, main] = cronjob.split('          containers:');
+  assert.doesNotMatch(appSecret, /proxy-quay/);
+  assert.match(quaySecret, /target:\n    name: harbor-proxy-quay-pull\n/);
+  assert.match(quaySecret, /type: kubernetes\.io\/dockerconfigjson\n +data:\n +\.dockerconfigjson:/);
+  assert.match(quaySecret, /secretKey: password\n +remoteRef:\n +key: \/homelab\/harbor\/proxy-quay-pull-password/);
+  assert.doesNotMatch(init, /harbor-quay-reader|mountPath: \/var\/run\/secrets\/renovate/);
+  assert.match(main, /mountPath: \/var\/run\/secrets\/renovate-harbor-quay\n +readOnly: true/);
+  assert.match(main, /secretName: harbor-proxy-quay-pull\n +defaultMode: 0440\n +items:\n +- key: \.dockerconfigjson\n +path: config\.json/);
+});
+
+test('rejects missing, malformed and mismatched Quay reader files without exposing them', async () => {
+  const invalidConfigs = [
+    `{ invalid JSON: ${quayPassword}`,
+    ghcrConfig,
+    harborConfig,
+    JSON.stringify({ auths: { [quayProject]: { ...quayReader, username: harborUsername } } }),
+    JSON.stringify({ auths: { [quayProject]: { ...quayReader, password: '  ' } } }),
+    JSON.stringify({ auths: { [quayProject]: quayReader, [harborProject]: harborReader } }),
+  ];
+  for (const options of [{ quayMissing: true }, ...invalidConfigs.map((quayConfig) => ({ quayConfig }))]) {
+    const { config, calls, reads } = load(options);
+    await assert.rejects(config(), (error) => {
+      assert.match(error.message, /^Renovate Harbor reader file (is unreadable or contains invalid JSON \(Quay\)|does not match the Quay proxy contract)$/);
+      assert.equal(error.cause, undefined);
+      return true;
+    });
+    assert.deepEqual(calls, []);
+    assert.deepEqual(reads, ['/var/run/secrets/renovate-harbor/config.json',
+      '/var/run/secrets/renovate-harbor-ghcr/config.json',
+      '/var/run/secrets/renovate-harbor-quay/config.json']);
+  }
+});
+
 test('fails closed for missing credentials and invalid signing keys', async () => {
   for (const options of [{ issuer: '' }, { key: '' }, { key: 'not a private key' }]) {
     const { config, calls } = load(options);
@@ -285,7 +337,6 @@ test('keeps default log levels and pinned full-dry-run runtime settings', async 
   const cronjob = fs.readFileSync(path.resolve(__dirname, '../../clusters/homelab/apps/renovate/cronjob.yaml'), 'utf8');
   assert.deepEqual([...cronjob.matchAll(/^\s+image: (\S+)$/gm)].map((match) => match[1]), [
     'harbor.stinkyboi.com/proxy-ghcr/renovatebot/renovate:44.167.4@sha256:82f2a1375a48339c02f9a74b14f8468386c5c5e88ff10aa1674aae31df52969d',
-    'harbor.stinkyboi.com/proxy-ghcr/renovatebot/renovate:44.167.4@sha256:82f2a1375a48339c02f9a74b14f8468386c5c5e88ff10aa1674aae31df52969d',
   ]);
   assert.match(cronjob, /^  suspend: false$/m);
   assert.match(cronjob, /^  schedule: "0 \* \* \* \*"$/m);
@@ -305,16 +356,18 @@ test('keeps Renovate cache refresh defaults and mounts credentials outside the P
 
   const cronjob = fs.readFileSync(path.resolve(__dirname, '../../clusters/homelab/apps/renovate/cronjob.yaml'), 'utf8');
   assert.match(cronjob, /- name: cache\n\s+mountPath: \/cache\/renovate\n/);
-  assert.match(cronjob, /- name: cache\n\s+persistentVolumeClaim:\n\s+claimName: renovate-cache-local\n/);
+  assert.match(cronjob, /- name: cache\n\s+persistentVolumeClaim:\n\s+claimName: renovate-cache-nfs41\n/);
   assert.match(cronjob, /- name: github-app\n\s+mountPath: \/var\/run\/secrets\/renovate\n\s+readOnly: true\n/);
   assert.match(cronjob, /- name: github-app\n\s+secret:\n\s+secretName: renovate\n/);
 });
 
-test('binds a retained dedicated local cache on the selected node and retains the old NFS claim', () => {
+test('retains both previous claims for rollback without pinning the portable runner', () => {
   const platformDir = path.resolve(appDir, '../../platform/storage');
   const platform = fs.readFileSync(path.join(platformDir, 'renovate-cache-local.yaml'), 'utf8');
   const claim = fs.readFileSync(path.join(appDir, 'local-cache-pvc.yaml'), 'utf8');
   const cronjob = fs.readFileSync(path.join(appDir, 'cronjob.yaml'), 'utf8');
+  assert.doesNotMatch(cronjob, /kubernetes\.io\/hostname|nodeName:|claimName: renovate-cache-local/);
+  assert.match(cronjob, /nodeSelector:\n +homelab\.stuhlmuller\.dev\/renovate-capacity: verified/);
   const [storageClass, volume] = platform.split('\n---\n');
   assert.match(storageClass, /kind: StorageClass\nmetadata:\n  name: renovate-cache-local\n/);
   assert.match(storageClass, /^provisioner: kubernetes.io\/no-provisioner$/m);
@@ -334,7 +387,6 @@ test('binds a retained dedicated local cache on the selected node and retains th
   }
   assert.match(claim, /metadata:\n  name: renovate-cache-local\n  namespace: automation\n/);
   assert.match(claim, /^  volumeName: renovate-cache-local$/m);
-  assert.match(cronjob, /nodeSelector:\n            kubernetes.io\/hostname: acer\n/);
   assert.match(fs.readFileSync(path.join(platformDir, 'kustomization.yaml'), 'utf8'), /^  - renovate-cache-local.yaml$/m);
   const app = fs.readFileSync(path.join(appDir, 'kustomization.yaml'), 'utf8');
   assert.match(app, /^  - local-cache-pvc.yaml$/m);
@@ -346,40 +398,28 @@ test('binds a retained dedicated local cache on the selected node and retains th
   assert.match(oldClaim, /storageClassName: nfs-default\n/);
 });
 
-test('limits root ownership initialization to the cache and nonsecret script mounts', () => {
+test('runs without root initialization and holds a nonblocking cache lock', () => {
   const cronjob = fs.readFileSync(path.join(appDir, 'cronjob.yaml'), 'utf8');
-  const init = cronjob.match(/          initContainers:\n([\s\S]*?)          containers:\n/)[1];
   const main = cronjob.match(/          containers:\n([\s\S]*?)          volumes:\n/)[1];
-  assert.match(init, /command: \[node, \/etc\/renovate-cache-init\/cache-init.cjs\]\n/);
-  for (const setting of ['runAsUser: 0', 'runAsGroup: 0', 'runAsNonRoot: false',
-    'allowPrivilegeEscalation: false', 'readOnlyRootFilesystem: true']) {
-    assert.ok(init.includes(`${setting}\n`), setting);
-  }
-  assert.match(init, /capabilities:\n                  drop:\n                    - ALL\n                  add:\n                    - CHOWN\n                    - FOWNER\n/);
-  assert.match(init, /requests:\n                  cpu: 10m\n                  memory: 16Mi\n                  ephemeral-storage: 1Mi\n/);
-  assert.match(init, /limits:\n                  cpu: 100m\n                  memory: 64Mi\n                  ephemeral-storage: 16Mi\n/);
-  assert.deepEqual([...init.matchAll(/- name: (\S+)/g)].map((match) => match[1]),
-    ['prepare-local-cache', 'cache', 'cache-init']);
-  assert.match(init, /- name: cache-init\n                  mountPath: \/etc\/renovate-cache-init\n                  readOnly: true\n/);
-  assert.doesNotMatch(init, /\b(?:env|envFrom|secret|secretRef|secretKeyRef|projected|hostPath):/);
   assert.match(cronjob, /automountServiceAccountToken: false\n/);
   assert.match(cronjob, /securityContext:\n            runAsUser: 12021\n            runAsGroup: 0\n            runAsNonRoot: true\n/);
   assert.doesNotMatch(main, /runAsUser: 0|runAsNonRoot: false|\badd:/);
-  assert.doesNotMatch(init, /harbor-reader|renovate-harbor/);
+  assert.doesNotMatch(cronjob, /initContainers:|prepare-local-cache|cache-init|CHOWN|FOWNER/);
+  assert.match(cronjob, /podReplacementPolicy: Failed\n/);
   assert.match(main, /- name: harbor-reader\n +mountPath: \/var\/run\/secrets\/renovate-harbor\n +readOnly: true\n/);
   assert.match(cronjob, /- name: harbor-reader\n +secret:\n +secretName: harbor-proxy-dockerhub-pull\n +defaultMode: 0440\n +items:\n +- key: \.dockerconfigjson\n +path: config.json\n/);
   assert.match(main, /requests:\n                  cpu: 250m\n                  memory: 1Gi\n                  ephemeral-storage: 1Gi\n/);
   assert.match(main, /limits:\n                  cpu: "2"\n                  memory: 3328Mi\n                  ephemeral-storage: 8Gi\n/);
   assert.match(cronjob, /activeDeadlineSeconds: 2400\n/);
   assert.match(cronjob, /backoffLimit: 0\n/);
-  assert.match(cronjob, /- name: cache-init\n              configMap:\n                name: renovate-cache-init\n                defaultMode: 0444\n/);
 });
 
 function cacheFixture(t) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'renovate-cache-init-'));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
   const root = path.join(directory, 'cache');
-  fs.mkdirSync(root, { mode: 0o755 });
+  fs.mkdirSync(root);
+  fs.chmodSync(root, 0o755); // Model the old volume independently of the test process umask.
   // Ownership is simulated because local tests do not run as root. All actual
   // filesystem operations must target only the mount root, never its contents.
   const owner = { uid: 0, gid: 0 };
