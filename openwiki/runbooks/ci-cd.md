@@ -163,12 +163,11 @@ environment protection rules; `homelab-production` has its branch policy and
 no required reviewer. The older October 6 reviewer snapshot is superseded.
 Re-read live settings before changing environment or branch protections.
 
-NOFX image builds and OpenClaw native configuration checks run on matching
-`main` pushes or manual dispatches. The dedicated image updater and legacy
-proposal workflows were removed. The offline suite still validates the image
-catalog and runtime ownership policy.
+The dedicated NOFX and OpenClaw Enterprise publishers were retired.
+The offline suite still validates the image catalog and runtime ownership
+policy. The publication details below document historical receipts.
 
-The protected [Enterprise images workflow](../../.github/workflows/openclaw-enterprise-images.yml)
+The protected [Enterprise images workflow](https://github.com/Stuhlmuller/homelab/blob/5d57c8bd6bc55aa64d5b096990c0245db0bf889b/.github/workflows/openclaw-enterprise-images.yml)
 builds the stock controller, runtime, and CLI plus the source-bound journal
 operator from exact current `main`. The operator build and non-root smoke checks
 run before registry credentials; publication signs and completely pulls all
@@ -178,7 +177,7 @@ passed all four authenticated pulls and signatures from source `fda0d68`; its
 operator digest is pinned in the disabled declaration. A failed run
 reports only a fixed publication phase in its job summary; private transport
 and registry output remains encrypted. A failure produces no accepted image
-receipt. Retry from current `main` after resolving that phase.
+receipt.
 
 Use the [local model credential writer](../guides/repo-rules.md#local-credential-rotation) for the Enterprise OpenRouter key.
 

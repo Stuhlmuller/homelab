@@ -446,6 +446,19 @@ Set the remaining AWS and Entra selectors where their workflows read them.
 | `AZUREAD_CLIENT_ID` | both environments, distinct per environment | Entra OIDC application selector; published from Terraform outputs as an environment secret to mask its value. |
 | `AZUREAD_TENANT_ID` | both environments | Existing Entra tenant selector, published with the client ID. |
 
+## Service-specific workflow retirement
+
+Repository CI keeps shared validation, deployment, release, and registry workflows.
+Standalone image publishers for AgentBox, Deluge VPN, Harbor Core, NOFX, and
+OpenClaw Enterprise were retired, along with the AFFiNE and n8n paired
+checkpoints, Langfuse checkpoint and restore, Cilium migration trial, and Entra
+OIDC verification workflows.
+
+Image recipes and operator helpers remain available. Existing digest pins and
+recovery receipts still apply. Changes that require a fresh protected
+publication, checkpoint, or preflight receipt remain gated until a reviewed
+replacement can produce that evidence.
+
 ## Kubernetes CI access
 
 The [Tailscale operator unit](../../IaC/terragrunt-catalog/units/operator/tailscale-access/terragrunt.hcl)

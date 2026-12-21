@@ -2480,43 +2480,6 @@ fi
         self.assertFalse((self.root / "summary").exists())
         self.assert_cleaned()
 
-    def test_core_publication_has_one_fixed_subject_and_complete_pull(self):
-        self.env["GITHUB_EVENT_NAME"] = "push"
-        self.env["GITHUB_WORKFLOW_REF"] = (
-            "Stuhlmuller/homelab/.github/workflows/harbor-core-images.yml@refs/heads/main")
-        self.transport_mocks(core=True)
-        result = self.run_helper(mode="publish-harbor-core", tailnet_kubernetes=True)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        repository = "harbor.stinkyboi.com/homelab/homelab-harbor-core"
-        subject = f"{repository}@{self.published_digests['homelab-harbor-core']}"
-        alias = f"{repository}:stable"
-        reference = f"{repository}:homelab-{SHA}@{self.published_digests['homelab-harbor-core']}"
-        self.assertEqual((self.root / "outputs").read_text().splitlines(), ["core=" + reference])
-        self.assertEqual((self.root / "summary").read_text().splitlines(), [reference])
-        verified_and_promoted = []
-        for call in map(json.loads, self.calls.read_text().splitlines()):
-            command, args = call["command"], call["args"]
-            if command == "cosign" or (command == "skopeo" and args[-1] == f"docker://{alias}"):
-                verified_and_promoted.append((command, args[0], args[-1]))
-            elif command == "skopeo" and args[0] == "copy":
-                self.assertIn("--all", args)
-                self.assertIn("--preserve-digests", args)
-                self.assertEqual(args[-2], f"docker://{subject}")
-                verified_and_promoted.append((command, "pull", args[-2]))
-        self.assertEqual(verified_and_promoted, [
-            ("skopeo", "pull", f"docker://{subject}"),
-            ("cosign", "verify", subject),
-            ("skopeo", "copy", f"docker://{alias}"),
-            ("skopeo", "inspect", f"docker://{alias}"),
-        ])
-        published = json.loads((self.root / "published-images.json").read_text())
-        self.assertEqual(published[alias], published[reference.split("@")[0]])
-        job = json.loads((self.root / "signing-job.json").read_text())
-        pod = job["spec"]["template"]["spec"]
-        for container in pod["initContainers"] + pod["containers"]:
-            self.assertEqual(container["image"], "harbor.stinkyboi.com/mirror/cgr.dev/chainguard/cosign:latest@sha256:3fad8be83b93869051c08bb98f36612afe81dabe06c288e70e41ce09a037ba18")
-        self.assert_cleaned()
-
     def test_agentbox_uses_only_its_project_and_proves_developer_pull_access(self):
         self.transport_mocks(agentbox=True)
         del self.env["OCTELIUM_AUTH_TOKEN"]
@@ -2611,42 +2574,6 @@ fi
                 self.assert_cleaned()
                 (self.root / "summary").unlink()
                 (self.root / "published-images.json").unlink(missing_ok=True)
-
-    def test_enterprise_public_phase_annotation_redacts_untrusted_summary(self):
-        workflow = (ROOT / ".github/workflows/openclaw-enterprise-images.yml").read_text()
-        phase_block = workflow.split("            phase=unclassified\n", 1)[1].split(
-            "            exit 1\n", 1)[0]
-        phase_script = "phase=unclassified\n" + textwrap.dedent(phase_block)
-        summary = self.root / "summary"
-        marker = "untrusted-test-phase"
-        for contents, expected in (
-            ("Enterprise image publication failed at phase: push-controller\n",
-             "push-controller"),
-            ("verified digest receipt\nEnterprise image publication failed at phase: cleanup\n",
-             "cleanup"),
-            (f"Enterprise image publication failed at phase: {marker}\n",
-             "unclassified"),
-            (f"Enterprise image publication failed at phase: push-controller\n"
-             f"::error::{marker}\n", "unclassified"),
-        ):
-            with self.subTest(expected=expected):
-                summary.write_text(contents)
-                result = subprocess.run(
-                    ["bash", "-euo", "pipefail", "-c", phase_script],
-                    env={**os.environ, "GITHUB_STEP_SUMMARY": str(summary)},
-                    capture_output=True, text=True, check=False)
-                self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertEqual(result.stdout.strip(),
-                                 "::error::Enterprise image publication failed at phase: "
-                                 f"{expected}; private transport and registry output withheld.")
-                self.assertNotIn(marker, result.stdout + result.stderr)
-        summary.unlink()
-        result = subprocess.run(
-            ["bash", "-euo", "pipefail", "-c", phase_script],
-            env={**os.environ, "GITHUB_STEP_SUMMARY": str(summary)},
-            capture_output=True, text=True, check=False)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("phase: unclassified;", result.stdout)
 
     def test_enterprise_preflight_and_cleanup_failures_have_fixed_phases(self):
         self.transport_mocks(enterprise=True)
@@ -2983,85 +2910,6 @@ PYMOCK
         self.assert_nofx_push_forwards(frontend_attempts=1)
 
 
-class PublishedDigestReport(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        workflow = json.loads(subprocess.check_output(
-            ["yq", "-o=json", ".", str(ROOT / ".github/workflows/nofx-images.yml")], text=True,
-        ))
-        cls.job = workflow["jobs"]["published-digests"]
-        cls.script = cls.job["steps"][1]["run"]
-
-    def setUp(self):
-        self.temporary = tempfile.TemporaryDirectory(prefix="nofx-report-")
-        self.addCleanup(self.temporary.cleanup)
-        self.root = Path(self.temporary.name)
-        self.output = self.root / "nofx-published-images.txt"
-        self.backend = f"harbor.stinkyboi.com/homelab/homelab-nofx-backend:homelab-{SHA}@sha256:{'a' * 64}"
-        self.frontend = f"harbor.stinkyboi.com/homelab/homelab-nofx-frontend:homelab-{SHA}@sha256:{'b' * 64}"
-        self.env = {
-            "PATH": os.environ["PATH"], "GITHUB_SHA": SHA, "RUNNER_TEMP": str(self.root),
-            "BACKEND_REFERENCE": self.backend, "FRONTEND_REFERENCE": self.frontend,
-        }
-
-    def run_report(self):
-        result = subprocess.run(
-            ["bash", "-c", self.script], env=self.env, cwd=self.root,
-            capture_output=True, text=True, timeout=5, check=False,
-        )
-        self.assertNotIn(SECRET_SENTINEL, result.stdout + result.stderr)
-        return result
-
-    def test_report_job_has_no_credentials_and_uploads_one_exact_file(self):
-        self.assertEqual(self.job["needs"], ["publish"])
-        self.assertEqual(self.job["permissions"], {})
-        self.assertNotIn("environment", self.job)
-        self.assertNotIn("secrets.", json.dumps(self.job))
-        self.assertEqual(len(self.job["steps"]), 3)
-        self.assertIn("harbor-publication-source.sh nofx", self.job["steps"][0]["run"])
-        upload = self.job["steps"][2]
-        self.assertEqual(upload["uses"], "chainguard-actions/actions-upload-artifact@ebf8f2543b7189e9a67dcac1af8cabbc5d7a3fd6")
-        self.assertNotIn("if", upload)
-        self.assertEqual(upload["with"], {
-            "name": "nofx-published-images-${{ github.sha }}",
-            "path": "${{ runner.temp }}/nofx-published-images.txt",
-            "if-no-files-found": "error", "retention-days": 30, "include-hidden-files": False,
-        })
-
-    def test_report_contains_only_two_current_verified_references(self):
-        result = self.run_report()
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.output.read_text(), f"{self.backend}\n{self.frontend}\n")
-        self.assertEqual(self.output.stat().st_mode & 0o777, 0o600)
-        self.assertEqual(result.stdout, "")
-
-    def test_untrusted_or_incomplete_references_create_no_report(self):
-        invalid = [
-            self.backend.replace(SHA, "c" * 40),
-            self.backend.replace("harbor.stinkyboi.com", "untrusted.example"),
-            self.backend.replace("homelab-nofx-backend", "other-package"),
-            self.backend.split("@")[0],
-            self.frontend,
-            self.backend + "\n" + self.frontend,
-            SECRET_SENTINEL,
-            "",
-        ]
-        for value in invalid:
-            with self.subTest(value=value):
-                self.env["BACKEND_REFERENCE"] = value
-                self.assertNotEqual(self.run_report().returncode, 0)
-                self.assertFalse(self.output.exists())
-        self.env["BACKEND_REFERENCE"] = self.backend
-        self.env["FRONTEND_REFERENCE"] = self.backend
-        self.assertNotEqual(self.run_report().returncode, 0)
-        self.assertFalse(self.output.exists())
-
-    def test_report_cannot_overwrite_an_existing_file(self):
-        self.output.write_text("existing file")
-        self.assertNotEqual(self.run_report().returncode, 0)
-        self.assertEqual(self.output.read_text(), "existing file")
-
-
 class NativeStagingTests(unittest.TestCase):
 
     def test_directory_staging_preserves_all_platforms_and_repeated_descriptors(self):
@@ -3115,7 +2963,6 @@ class NativeStagingTests(unittest.TestCase):
 
 
 class MirrorProjectQueue(unittest.TestCase):
-
     def test_public_mirrors_serialize_without_private_publication_queue(self):
         def workflow(name):
             return json.loads(subprocess.check_output([
@@ -3127,112 +2974,11 @@ class MirrorProjectQueue(unittest.TestCase):
             "group": ordinary_group,
             "cancel-in-progress": False,
         })
-        for name in ("nofx-images.yml", "harbor-core-images.yml", "agentbox-images.yml",
-                     "openclaw-enterprise-images.yml", "deluge-vpn-image.yml", "harbor-helm-charts.yml"):
-            with self.subTest(workflow=name):
-                publisher = workflow(name)
-                self.assertNotIn("concurrency", publisher)
-                self.assertEqual(publisher["jobs"]["publish"]["concurrency"], {
-                    "group": "harbor-packages-production", "queue": "max", "cancel-in-progress": False,
-                })
-
-    def test_core_publication_is_a_protected_main_push_with_reviewed_gates(self):
-        workflow = json.loads(subprocess.check_output([
-            "yq", "-o=json", ".", str(ROOT / ".github/workflows/harbor-core-images.yml"),
-        ], text=True))
-        self.assertEqual(workflow["on"], {"push": {"branches": ["main"]}})
-        scope = workflow["jobs"]["scope"]
-        self.assertEqual(scope["permissions"], {"actions": "read"})
-        self.assertNotIn("env", scope)
-        self.assertNotIn("env", scope["steps"][0])
-        self.assertEqual(scope["name"], "Resolve Reviewed Core Inputs")
-        checkout = scope["steps"][0]["run"]
-        self.assertIn("git fetch --no-tags https://github.com/Stuhlmuller/homelab.git refs/heads/main", checkout)
-        self.assertIn('git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD', checkout)
-        self.assertIn('git checkout --detach "$GITHUB_SHA"', checkout)
-        self.assertEqual(scope["outputs"], {"changed": "${{ steps.inputs.outputs.changed }}"})
-        decision = next(step for step in scope["steps"] if step.get("id") == "inputs")
-        self.assertEqual(decision["id"], "inputs")
-        self.assertEqual(decision["env"], {"GH_TOKEN": "${{ github.token }}"})
-        self.assertIn("python3 -I scripts/ci/harbor-core-scope.py", decision["run"])
-        self.assertIn('[[ "$changed" == true || "$changed" == false ]]', decision["run"])
-        self.assertIn("harbor-publication-source.sh core", decision["run"])
-        self.assertIn(".commit.verification.verified", decision["run"])
-        self.assertNotIn("workflow_dispatch", workflow["on"])
-        self.assertNotIn("inputs", workflow)
-        publish = workflow["jobs"]["publish"]
-        self.assertEqual(scope["if"],
-                         "github.repository == 'Stuhlmuller/homelab' && "
-                         "github.ref == 'refs/heads/main' && github.event_name == 'push'")
-        self.assertEqual(publish["needs"], "scope")
-        self.assertEqual(publish["if"], "needs.scope.outputs.changed == 'true'")
-        self.assertEqual(publish["environment"], {"name": "homelab-production"})
-        self.assertEqual(publish["permissions"], {"contents": "read", "id-token": "write"})
-        self.assertEqual(publish["concurrency"], {
-            "group": "harbor-packages-production", "cancel-in-progress": False, "queue": "max"})
-        steps = {step["name"]: step for step in publish["steps"]}
-        self.assertNotIn("Configure Bootstrap Registry Credentials", steps)
-        self.assertNotIn("Publish And Verify Private Bootstrap Image", steps)
-        self.assertEqual(steps["Publish And Verify Private Harbor Images"]["id"], "publication")
-        names = [step["name"] for step in publish["steps"]]
-        for gate in ("Build And Test Core Before Registry Credentials",
-                     "Audit Exact Runtime Before Registry Credentials",
-                     "Verify Publication Source Before AWS Credentials"):
-            self.assertLess(names.index(gate), names.index("Configure AWS Credentials"))
-        for gate in ("Check Pinned Chainguard Signer", "Validate Publication Gates"):
-            self.assertIn(gate, [step["name"] for step in scope["steps"]])
-        for filename, job in (("harbor-core-images.yml", scope), ("nofx-images.yml", None)):
-            if job is None:
-                nofx = json.loads(subprocess.check_output([
-                    "yq", "-o=json", ".", str(ROOT / ".github/workflows" / filename),
-                ], text=True))
-                job = nofx["jobs"]["test-build"]
-            setup = next(step for step in job["steps"] if step["name"] == "Set Up Publication Test Tools")
-            self.assertEqual(setup["with"]["tools"].split(), ["cosign", "yq"])
-        self.assertEqual(publish["outputs"], {"receipt": "${{ steps.publication.outputs.receipt }}"})
-        receipt = workflow["jobs"]["published-digest"]
-        self.assertEqual(receipt["permissions"], {})
-        self.assertEqual(receipt["needs"], ["publish"])
-        freshness, validate, upload = receipt["steps"]
-        self.assertIn("harbor-publication-source.sh core", freshness["run"])
-        self.assertEqual(validate["env"], {"CORE_REFERENCE": "${{ needs.publish.outputs.receipt }}"})
-        self.assertEqual(upload["with"]["path"], "${{ runner.temp }}/harbor-core-published-image.gpg")
-
-    def test_core_receipt_never_exposes_the_reference(self):
-        workflow = json.loads(subprocess.check_output([
-            "yq", "-o=json", ".", str(ROOT / ".github/workflows/harbor-core-images.yml"),
-        ], text=True))
-        steps = workflow["jobs"]["publish"]["steps"]
-        script = next(step["run"] for step in steps if step.get("id") == "publication")
-        validate = workflow["jobs"]["published-digest"]["steps"][1]["run"]
-        with tempfile.TemporaryDirectory() as directory:
-            work = Path(directory)
-            (work / "scripts/ci").mkdir(parents=True)
-            output, summary = work / "output", work / "summary"
-            reference = f"harbor.stinkyboi.com/homelab/homelab-harbor-core:homelab-{SHA}@sha256:{'a' * 64}"
-            env = dict(os.environ, GITHUB_SHA=SHA, GITHUB_OUTPUT=str(output),
-                       GITHUB_STEP_SUMMARY=str(summary), RUNNER_TEMP=directory)
-            # Simulate both plaintext outputs of the shared publisher and the encryption boundary.
-            fake = work / "scripts/ci/harbor-publish.sh"
-            fake.write_text('#!/bin/sh\necho "$REF" >>"$GITHUB_STEP_SUMMARY"\necho "core=$REF" >>"$GITHUB_OUTPUT"\n')
-            fake.chmod(0o700)
-            encrypt = work / "scripts/ci/harbor-encrypt-diagnostic.py"
-            encrypt.write_text("import sys;sys.exit(1)")
-            for ref in (reference + "invalid", reference):
-                result = subprocess.run(["bash", "-c", script], cwd=work, env=dict(env, REF=ref),
-                                        capture_output=True, text=True)
-                self.assertNotEqual(result.returncode, 0)
-                self.assertNotIn(reference, result.stdout + result.stderr)
-                self.assertFalse(output.exists() or summary.exists())
-            encrypt.write_text("import sys; from pathlib import Path; Path(sys.argv[2]).write_bytes(b'ciphertext')")
-            result = subprocess.run(["bash", "-c", script], cwd=work, env=dict(env, REF=reference),
-                                    capture_output=True, text=True, check=True)
-            self.assertFalse(summary.exists())
-            self.assertNotIn(reference, result.stdout + result.stderr + output.read_text())
-            key, payload = output.read_text().strip().split("=", 1)
-            self.assertEqual(key, "receipt")
-            subprocess.run(["bash", "-c", validate], cwd=work, env=dict(env, CORE_REFERENCE=payload), check=True)
-            self.assertEqual((work / "harbor-core-published-image.gpg").read_bytes(), b"ciphertext")
+        publisher = workflow("harbor-helm-charts.yml")
+        self.assertNotIn("concurrency", publisher)
+        self.assertEqual(publisher["jobs"]["publish"]["concurrency"], {
+            "group": "harbor-packages-production", "queue": "max", "cancel-in-progress": False,
+        })
 
     def test_complete_matrix_is_required_for_workflow_success(self):
         workflow = json.loads(subprocess.check_output([

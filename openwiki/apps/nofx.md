@@ -287,12 +287,9 @@ at `/nofx-source.tar.gz` under AGPL-3.0, including its build recipe. This does n
 add demo trading, net-mode order support, or activate a trader.
 
 `builds/nofx/test.sh` and `builds/nofx/build.sh` run without arguments or
-credentials on a Linux Docker host. `.github/workflows/nofx-images.yml` runs PR
-tests/builds with read-only repository permission. Following the Harbor change,
-only current `main` can publish new images to the private Harbor repositories,
-tagged `homelab-<full-main-sha>`; manual dispatch requires that exact SHA.
-The workflow reports digests after pushing and uses the namespace-scoped
-`harbor-pull` Secret. See [Harbor Private OCI Registry](../operations/harbor-oci.md).
+credentials on a Linux Docker host. The dedicated GitHub Actions publisher
+was retired. Existing deployments continue to use the pinned Harbor digests
+and namespace-scoped `harbor-pull` Secret.
 The rollout was verified with `harbor-pull` ExternalSecret readiness, both
 running Harbor digests, and the live trader stopped. Complete simulation
 acceptance remains separate; use the

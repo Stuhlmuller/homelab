@@ -8,9 +8,6 @@ import json
 import os
 from pathlib import Path
 import subprocess
-import sys
-import tempfile
-import textwrap
 import unittest
 from unittest.mock import patch
 
@@ -138,20 +135,6 @@ class VerifyTest(unittest.TestCase):
                         MODULE.command(["terragrunt", "plan"], "Entra unit fleet")
                 self.assertEqual(str(failure.exception),
                                  "ENTRA_VERIFY_FAILURE stage=entra-unit-fleet category=" + expected)
-
-    def test_workflow_reports_only_complete_allowlisted_failure_markers(self):
-        workflow = (MODULE.ROOT / ".github/workflows/entra-oidc-verify.yml").read_text()
-        start = workflow.index("          import re\n")
-        code = textwrap.dedent(workflow[start:workflow.index("          PY\n", start)])
-        marker = "ENTRA_VERIFY_FAILURE stage=entra-unit-fleet category=entra-authorization-denied"
-        with tempfile.NamedTemporaryFile(mode="w") as private_log:
-            private_log.write("synthetic-private\n" + marker + "\n" + marker + " synthetic-private\n")
-            private_log.write("ENTRA_VERIFY_FAILURE stage=synthetic-private category=command-failed\n")
-            private_log.flush()
-            result = subprocess.run([sys.executable, "-I", "-c", code, private_log.name],
-                                    capture_output=True, text=True, check=True, timeout=5)
-        self.assertEqual(result.stdout, "::error::" + marker + "\n")
-        self.assertEqual(result.stderr, "")
 
 
 if __name__ == "__main__":

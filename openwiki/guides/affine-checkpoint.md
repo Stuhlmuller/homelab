@@ -7,8 +7,11 @@ tags: [homelab, guides]
 
 # AFFiNE paired checkpoint
 
-Use this protected workflow before an AFFiNE upgrade that changes the database.
-It captures PostgreSQL roles and the database, the blob PVC and the config PVC
+The dedicated checkpoint workflow was retired. This procedure documents its
+historical receipt contract. The required upgrade gate still needs a fresh
+protected checkpoint for an upgrade that triggers it.
+
+The retired workflow captured PostgreSQL roles and the database, the blob PVC and the config PVC
 under one writer fence. The signing key stays in its existing SSM parameter.
 Rollback also requires the same signing key and the original application
 revision. Redis stays online during the window.
@@ -29,15 +32,9 @@ revision. Redis stays online during the window.
    read-only, network-isolated volume reader after the server wave. Keep the
    upgrade PR separate so its migration cannot run before capture.
 
-3. When Argo CD reports the fence revision Synced and Healthy, dispatch from
-   current main using the digest from step 1. Keep main stable through the
-   final fence check.
-
-   ```sh
-   gh workflow run affine-paired-checkpoint.yml --ref main \
-     -f expected_sha="$(git ls-remote origin refs/heads/main | cut -f1)" \
-     -f expected_bindings_sha256=INVENTORY_DIGEST
-   ```
+3. The retired workflow ran after Argo CD reported the fence revision Synced
+   and Healthy. It used the binding digest from step 1 and checked the exact
+   main revision through the final fence check.
 
    The workflow checks source identities and zero writers before and after
    capture, publishes conditional, versioned objects under

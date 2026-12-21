@@ -128,7 +128,12 @@ the saved baseline and investigate residual devices before readmission.
 
 ## Protected route preflight
 
-The [migration workflow](../../.github/workflows/cilium-migration-check.yml)
+The dedicated Cilium migration trial workflow was retired. The workflow and
+merge marker instructions below document how earlier receipts were produced.
+Require a reviewed replacement for any operation that still needs a fresh
+protected route receipt.
+
+The [migration workflow](https://github.com/Stuhlmuller/homelab/blob/5d57c8bd6bc55aa64d5b096990c0245db0bf889b/.github/workflows/cilium-migration-check.yml)
 runs disposable coexistence and egress trials on matching pull requests and
 pushes. Its protected preflight runs only on a push to `main` in
 `Stuhlmuller/homelab` whose head commit message contains `[cilium-preflight]`

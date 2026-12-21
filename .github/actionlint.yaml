@@ -20,21 +20,6 @@ paths:
   .github/workflows/templates/terragrunt-plan.yml:
     ignore:
       - '^unexpected key "queue" for "concurrency" section'
-  .github/workflows/agentbox-images.yml:
-    ignore:
-      - '^unexpected key "queue" for "concurrency" section'
-  .github/workflows/deluge-vpn-image.yml:
-    ignore:
-      - '^unexpected key "queue" for "concurrency" section'
-  .github/workflows/harbor-core-images.yml:
-    ignore:
-      - '^unexpected key "queue" for "concurrency" section'
   .github/workflows/harbor-helm-charts.yml:
-    ignore:
-      - '^unexpected key "queue" for "concurrency" section'
-  .github/workflows/nofx-images.yml:
-    ignore:
-      - '^unexpected key "queue" for "concurrency" section'
-  .github/workflows/openclaw-enterprise-images.yml:
     ignore:
       - '^unexpected key "queue" for "concurrency" section'

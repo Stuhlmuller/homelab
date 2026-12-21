@@ -23,7 +23,6 @@ IMAGE = "sha256:" + hashlib.sha256(CONFIG).hexdigest()
 MANIFEST = json.dumps({"schemaVersion": 2, "mediaType": "application/vnd.oci.image.manifest.v1+json",
                        "config": {"digest": IMAGE, "size": len(CONFIG)}}).encode()
 MANIFEST_ID = "sha256:" + hashlib.sha256(MANIFEST).hexdigest()
-CORE_PUBLICATION_WORKFLOW = Path(__file__).resolve().parents[2] / ".github/workflows/harbor-core-images.yml"
 SCAN_SCRIPT = Path(__file__).resolve().parents[2] / "builds/harbor-core/scan.sh"
 STATUS_SCRIPT = Path(__file__).with_name("harbor-core-audit-status.sh")
 VALIDATE_WORKFLOW = Path(__file__).resolve().parents[2] / ".github/workflows/validate.yml"
@@ -88,13 +87,6 @@ class ScanTests(unittest.TestCase):
             with redirect_stderr(error):
                 self.assertEqual(scan.main([str(path), self.package_file(root), IMAGE, "--require-zero-matches"]), 1)
         self.assertIn("clearance", error.getvalue())
-
-    def test_protected_publication_wires_the_zero_match_gate(self):
-        workflow = CORE_PUBLICATION_WORKFLOW.read_text()
-        self.assertIn("bash builds/harbor-core/scan.sh --require-zero-matches", workflow)
-        self.assertLess(workflow.index("bash builds/harbor-core/scan.sh --require-zero-matches"),
-                        workflow.index("Configure AWS Credentials"))
-        self.assertIn('"$@"', SCAN_SCRIPT.read_text())
 
     def test_failed_report_writes_only_fixed_category(self):
         report = self.report()

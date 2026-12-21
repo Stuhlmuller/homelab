@@ -1117,8 +1117,8 @@ the absence of writer Pods and Jobs, PostgreSQL readiness, and stable PVC/PV
 bindings across the database dump and PVC archive. Remove the overlay through
 GitOps when ending the maintenance window.
 
-The staged [one-shot paired checkpoint](../../.github/workflows/n8n-paired-checkpoint.yml)
-uses an excluded [read-only reader Job](../../clusters/homelab/apps/n8n/checkpoint-reader.job.yaml)
+The retired [one-shot paired checkpoint workflow](https://github.com/Stuhlmuller/homelab/blob/5d57c8bd6bc55aa64d5b096990c0245db0bf889b/.github/workflows/n8n-paired-checkpoint.yml)
+used an excluded [read-only reader Job](../../clusters/homelab/apps/n8n/checkpoint-reader.job.yaml)
 under a temporary deny-all NetworkPolicy
 only after those gates pass. Its protected script binds four PVC/PV UIDs,
 reconciles run-named resources by owner token and UID even if create loses its

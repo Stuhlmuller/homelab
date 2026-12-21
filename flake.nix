@@ -193,7 +193,6 @@
           n8nSource = pkgs.lib.fileset.toSource {
             root = ./.;
             fileset = pkgs.lib.fileset.unions [
-              ./.github/workflows/n8n-paired-checkpoint.yml
               ./IaC/homelab/us-west-2/apps/n8n/stack.hcl
               ./IaC/homelab/us-west-2/operator/application-backup-storage.hcl
               ./clusters/homelab/apps/n8n/checkpoint-reader.job.yaml

@@ -13,7 +13,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts/ci/langfuse-postgres-object-restore.sh"
-WORKFLOW = ROOT / ".github/workflows/langfuse-postgres-object-restore.yml"
 BODY = b"PGDMPfixture"
 SHA = "a" * 40
 PVC = "e" * 36
@@ -167,12 +166,6 @@ class ObjectRestoreTests(unittest.TestCase):
         self.assertTrue(any(name == "docker" and "pg_restore" in args
                             for name, args in commands))
         self.assertEqual(receipt, "")
-
-    def test_workflow_has_no_cluster_access_or_octelium_token(self):
-        source = WORKFLOW.read_text()
-        self.assertNotIn("OCTELIUM", source)
-        self.assertNotIn("install-kubeconfig", source)
-        self.assertIn("name: homelab-production", source)
 
 
 if __name__ == "__main__":

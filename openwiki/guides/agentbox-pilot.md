@@ -329,23 +329,11 @@ credential into a box; it does not conceal the reader from a namespace owner.
 
 ### Publish and hand off the image
 
-The [AgentBox image workflow](../../.github/workflows/agentbox-images.yml) runs the
-build on pull requests without production credentials. Publication is a manual
-dispatch on reviewed current `main`, in `homelab-production`, after the SSM and
-Harbor prerequisites reconcile. Merging the publisher changes the existing
-Harbor bootstrap and secret desired state; those changes are live even though
-the pilot Applications and publication workflow remain manually activated.
+The dedicated AgentBox publisher was retired. The details below describe
+historical publication and receipt handling. The current runtime declaration
+uses its existing reviewed digest.
 
-From an authenticated operator checkout, after those prerequisites pass:
-
-```sh
-reviewed_sha="$(gh api repos/Stuhlmuller/homelab/git/ref/heads/main --jq .object.sha)"
-gh workflow run agentbox-images.yml --repo Stuhlmuller/homelab \
-  --ref main -f expected_sha="$reviewed_sha"
-gh run list --repo Stuhlmuller/homelab --workflow agentbox-images.yml --limit 1
-```
-
-The publisher uses the existing private Tailnet/Kubernetes route and AWS OIDC.
+The retired publisher used the existing private Tailnet/Kubernetes route and AWS OIDC.
 Its AWS session can read only the two AgentBox robot parameters. It pushes the
 fixed image, verifies a complete pull with the separate reader, signs in the
 cluster with the enrolled Harbor key and AgentBox registry credential, and
@@ -503,7 +491,6 @@ normal toolchain:
 ```sh
 nix develop --command python3 -I scripts/ci/agentbox-foundation-test.py
 nix develop --command python3 -I scripts/ci/agentbox-image-test.py
-nix develop --command python3 -I scripts/ci/agentbox-workflow-test.py
 nix develop --command python3 -I scripts/ci/harbor-bootstrap-test.py
 nix develop --command python3 -I scripts/ci/harbor-publish-test.py
 nix develop --command bash builds/agentbox/build.sh

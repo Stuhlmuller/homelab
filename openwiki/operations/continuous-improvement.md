@@ -126,9 +126,9 @@ organization-policy blocker is tracked below.
   so their validity is not proven by those timestamps alone.
 - **Risk:** The old token may have expired at the time of that checkpoint.
   Its private failure was not classified.
-- **Current procedure:** The
-  [Langfuse checkpoint](../../.github/workflows/langfuse-postgres-checkpoint.yml)
-  uses the [Tailscale CI proxy](../guides/ci-cd.md#kubernetes-ci-access).
+- **Historical procedure:** The retired
+  [Langfuse checkpoint](https://github.com/Stuhlmuller/homelab/blob/5d57c8bd6bc55aa64d5b096990c0245db0bf889b/.github/workflows/langfuse-postgres-checkpoint.yml)
+  used the [Tailscale CI proxy](../guides/ci-cd.md#kubernetes-ci-access).
   Any new PostgreSQL move needs fresh PVC/PV identity checks, versioned
   off-NAS readback, and an isolated restore receipt before merge.
 

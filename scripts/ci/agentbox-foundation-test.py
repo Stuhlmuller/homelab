@@ -580,14 +580,6 @@ class HistoricalAgentBoxTrial(unittest.TestCase):
         self.assertEqual(applied, [
             Path("flannel.yaml"), migration["CILIUM_DIR"] / "agentbox-primary.yaml", *policy_paths,
         ])
-        workflow, = documents((ROOT / ".github/workflows/cilium-migration-check.yml").read_text())
-        for event in ("pull_request", "push"):
-            paths = workflow["on"][event]["paths"]
-            self.assertIn("clusters/homelab/platform/cilium/**", paths)
-            self.assertIn("scripts/ci/cilium-migration-check.py", paths)
-            for path in policy_paths:
-                self.assertTrue(path.is_relative_to(migration["CILIUM_DIR"] / "fixtures"))
-
         schedule = mock.Mock()
         with mock.patch.dict(commands, run_trial=schedule), mock.patch.object(sys, "argv", ["trial"]):
             entry()

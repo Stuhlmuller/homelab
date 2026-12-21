@@ -71,7 +71,6 @@ python3 -I scripts/ci/network-policy-peers-test.py
 python3 -I scripts/ci/agentbox-foundation-test.py
 python3 -I scripts/ci/agentbox-kata-check-test.py
 python3 -I scripts/ci/agentbox-image-test.py
-python3 -I scripts/ci/agentbox-workflow-test.py
 python3 -I scripts/ci/cilium-egress-audit-test.py
 python3 -I scripts/ci/install-kubeconfig-test.py
 python3 -I scripts/ci/deluge-vpn-credentials-test.py
@@ -1222,26 +1221,10 @@ jq -en '
 ' >/dev/null
 expected_credentialed_job_inventory="$({
   printf '%s\n' \
-    '.github/workflows/agentbox-images.yml:published-digest' \
-    '.github/workflows/agentbox-images.yml:publish' \
-    '.github/workflows/agentbox-images.yml:test-build' \
-    '.github/workflows/affine-paired-checkpoint.yml:checkpoint' \
-    '.github/workflows/affine-paired-checkpoint.yml:static-policy' \
-    '.github/workflows/cilium-migration-check.yml:coexistence' \
-    '.github/workflows/cilium-migration-check.yml:preflight-checks' \
-    '.github/workflows/cilium-migration-check.yml:route-preflight' \
     '.github/workflows/codeql.yml:analyze-actions' \
     '.github/workflows/codeql.yml:analyze-python' \
     '.github/workflows/codex-review-gate.yml:verify' \
-    '.github/workflows/deluge-vpn-image.yml:published-digest' \
-    '.github/workflows/deluge-vpn-image.yml:publish' \
-    '.github/workflows/deluge-vpn-image.yml:test-build' \
     '.github/workflows/deployment-checks.yml:validate' \
-    '.github/workflows/entra-oidc-verify.yml:authorize' \
-    '.github/workflows/entra-oidc-verify.yml:verify' \
-    '.github/workflows/harbor-core-images.yml:publish' \
-    '.github/workflows/harbor-core-images.yml:published-digest' \
-    '.github/workflows/harbor-core-images.yml:scope' \
     '.github/workflows/harbor-helm-charts.yml:publish' \
     '.github/workflows/harbor-helm-charts.yml:validate' \
     '.github/workflows/harbor-mirror.yml:mirror' \
@@ -1249,18 +1232,8 @@ expected_credentialed_job_inventory="$({
     '.github/workflows/harbor-native-chainguard-receipt-provenance.yml:verify' \
     '.github/workflows/harbor-native-chainguard-receipt.yml:receipt' \
     '.github/workflows/harbor-native-chainguard-receipt.yml:static-policy' \
-    '.github/workflows/langfuse-postgres-checkpoint.yml:checkpoint' \
-    '.github/workflows/langfuse-postgres-checkpoint.yml:static-policy' \
-    '.github/workflows/langfuse-postgres-object-restore.yml:restore' \
-    '.github/workflows/langfuse-postgres-object-restore.yml:static-policy' \
     '.github/workflows/lint.yml:build' \
-    '.github/workflows/n8n-paired-checkpoint.yml:checkpoint' \
-    '.github/workflows/n8n-paired-checkpoint.yml:static-policy' \
-    '.github/workflows/nofx-images.yml:publish' \
-    '.github/workflows/nofx-images.yml:published-digests' \
-    '.github/workflows/nofx-images.yml:test-build' \
     '.github/workflows/validate.yml:native-batch' \
-    '.github/workflows/openclaw-enterprise-images.yml:publish' \
     '.github/workflows/validate.yml:build-operator' \
     '.github/workflows/release.yml:release' \
     '.github/workflows/terragrunt-apply.yml:terragrunt-apply' \
@@ -1327,25 +1300,14 @@ while read -r workflow expected_hash; do
     exit 1
   }
 done <<'EOF'
-.github/workflows/agentbox-images.yml 6f8544455dc0f01b26158fd6b6a2712a9402b2c268d19b6bfbe66632910fd4af
-.github/workflows/affine-paired-checkpoint.yml 8ce96407dcc4698777180fac640262e39e31f6966889fd6680bb6ce3dd5d5711
-.github/workflows/cilium-migration-check.yml 97ba91d627e5aaed4eddb298aab5d0e108290ad12fc14a6e2a8c1bed92af932e
 .github/workflows/codex-review-gate.yml 8169b12c7d6ea1a3ecfcefff9c32cbbb50d1f123cde2af6afc949f685defece1
-.github/workflows/deluge-vpn-image.yml 7a48344b4344e5a4e4904385d42487723566014acb1405276d4b90600633ca62
 .github/workflows/deployment-checks.yml 28aa817df1cd8e86beeb51836b3012c7910e54d51502215ec8c7341724492337
-.github/workflows/entra-oidc-verify.yml 653457ee4e57602a5ef397eff9259670f8b24c120a141b75bc3c56fb720c0f90
 .github/workflows/codeql.yml 5f8f1d38c38311c32c39b6cc54ee90b792680d9db0c846d46470177e487dd254
-.github/workflows/harbor-core-images.yml b82330e7c21f8e901e8267059547801a35fdfd50fb252f25f675804c5b847760
 .github/workflows/harbor-helm-charts.yml d946b839e85760e1d8a00b4c1e9a205af679b2fdbf6b590d01b0be0fe8b63919
 .github/workflows/harbor-mirror.yml f9fc3306f222d6bda6d00c548708cc47147dbf91e85a082541b7217f1ed982f1
 .github/workflows/harbor-native-chainguard-receipt-provenance.yml 1e2216f7d59b706e4181259002fd4ca9743502dba9fc0c602ade178168262bc5
 .github/workflows/harbor-native-chainguard-receipt.yml 07b759b6b067ef217157789cb1180940d3152e6f7a7ce824dd4054496d5fad0d
-.github/workflows/langfuse-postgres-checkpoint.yml d00f059e2cec9b567aed6bdce5bb7883a6d41a9a1c644d56a15b01612c68d390
-.github/workflows/langfuse-postgres-object-restore.yml 87ddd1d51b065a1f0667b3abcf3b37ac0dae69a831aa679fea269717b19915b5
 .github/workflows/lint.yml f1154bba8c556b076e0f27cadb73f3b40007b2556536969d1fe989f19bfd1c49
-.github/workflows/nofx-images.yml 25399689544b28235dedaf2dc80d2fb82a7b2a54f42133a0b377b6fecc1f1796
-.github/workflows/openclaw-enterprise-images.yml 8b4d61c2edfccb70a232954a144a3b20501a17ffdf3c19c36bfb4b5950aa1638
-.github/workflows/n8n-paired-checkpoint.yml 94055648ccbd4d97b0171123c2506774cbb8c6101569015b81f64a17d4051aba
 .github/workflows/release.yml 329627fc53a323b35f93b55f9fc1935d36ac1db324ba9d675cf3d2ac82c3657e
 .github/workflows/terragrunt-apply.yml 08de93c5cee65c22adff4cb6250ff576162b8797dddf78b687e7b4c8d220e700
 .github/workflows/terragrunt-plan.yml 44b0b99e8bb2f34a712fe7b046de1d704ca3ca0b577168340588d15ebfb993f2
@@ -1354,27 +1316,14 @@ EOF
 echo "::endgroup::"
 
 echo "::group::Exact workflow dispatch commits"
-for workflow_job in \
-  '.github/workflows/agentbox-images.yml:publish' \
-  '.github/workflows/deluge-vpn-image.yml:publish' \
-  '.github/workflows/entra-oidc-verify.yml:verify' \
-  '.github/workflows/harbor-native-chainguard-receipt.yml:static-policy' \
-  '.github/workflows/langfuse-postgres-checkpoint.yml:static-policy' \
-  '.github/workflows/langfuse-postgres-object-restore.yml:static-policy' \
-  '.github/workflows/openclaw-enterprise-images.yml:publish' \
-  '.github/workflows/nofx-images.yml:test-build' \
-  '.github/workflows/n8n-paired-checkpoint.yml:static-policy'; do
-  workflow="${workflow_job%%:*}"
-  job="${workflow_job##*:}"
-  yq -o=json '.' "$workflow" |
-    jq -e --arg job "$job" '
-      .on.workflow_dispatch.inputs.expected_sha.required == true and
-      .jobs[$job].steps[0].name == "Verify Dispatch Commit" and
-      .jobs[$job].steps[0].env.ACTUAL_SHA == "${{ github.sha }}" and
-      .jobs[$job].steps[0].env.EXPECTED_SHA == "${{ inputs.expected_sha }}" and
-      (.jobs[$job].steps[0].run | contains("test \"${ACTUAL_SHA}\" = \"${EXPECTED_SHA}\""))
-    ' >/dev/null
-done
+yq -o=json '.' .github/workflows/harbor-native-chainguard-receipt.yml |
+  jq -e '
+    .on.workflow_dispatch.inputs.expected_sha.required == true and
+    .jobs["static-policy"].steps[0].name == "Verify Dispatch Commit" and
+    .jobs["static-policy"].steps[0].env.ACTUAL_SHA == "${{ github.sha }}" and
+    .jobs["static-policy"].steps[0].env.EXPECTED_SHA == "${{ inputs.expected_sha }}" and
+    (.jobs["static-policy"].steps[0].run | contains("test \"${ACTUAL_SHA}\" = \"${EXPECTED_SHA}\""))
+  ' >/dev/null
 yq -o=json '.' .github/workflows/harbor-mirror.yml |
   jq -e '
     (.on | keys) == ["push", "schedule"] and
@@ -1399,43 +1348,6 @@ yq -o=json '.' .github/workflows/harbor-mirror.yml |
     .jobs.mirror.permissions == {"contents":"read","id-token":"write"} and
     any(.jobs.mirror.steps[]; .name == "Verify Publication Source Before Credentials" and
       .run == "bash scripts/ci/harbor-publication-source.sh verify")
-  ' >/dev/null
-yq -o=json '.' .github/workflows/harbor-core-images.yml |
-  jq -e '
-    (.on | keys) == ["push"] and
-    .on.push.branches == ["main"] and
-    (.on.push | keys) == ["branches"] and
-    .jobs.scope.permissions == {"actions":"read"} and
-    (.jobs.scope | has("env") | not) and
-    (.jobs.scope.steps[0] | has("env") | not) and
-    any(.jobs.scope.steps[]; .id == "inputs" and
-      .env == {"GH_TOKEN":"${{ github.token }}"} and
-      (.run | contains("harbor-core-scope.py") and
-        contains("harbor-publication-source.sh core") and contains(".commit.verification.verified"))) and
-    .jobs.publish.needs == "scope" and
-    (.jobs.publish.if | contains("needs.scope.outputs.changed")) and
-    (.jobs.scope.if | contains("github.repository == '\''Stuhlmuller/homelab'\''") and
-      contains("github.ref == '\''refs/heads/main'\''") and contains("github.event_name == '\''push'\''")) and
-    (.jobs.publish.steps | map(.name) | index("Verify Publication Source Before Credentials") <
-      index("Join Tailnet for Harbor Publication")) and
-    any(.jobs.publish.steps[]; .name == "Verify Publication Source Before Credentials" and
-      .run == "bash scripts/ci/harbor-publication-source.sh core") and
-    .jobs.publish.concurrency == {"group":"harbor-packages-production","queue":"max","cancel-in-progress":false} and
-    .jobs.publish.environment.name == "homelab-production" and
-    .jobs.publish.permissions == {"contents":"read","id-token":"write"} and
-    ([.jobs.publish.steps[].name | select(contains("Bootstrap"))] | length == 0)
-  ' >/dev/null || {
-    echo "Harbor Core publication must remain a protected-main push with verified event, freshness and no-ECR gates." >&2
-    exit 1
-  }
-yq -o=json '.' .github/workflows/affine-paired-checkpoint.yml |
-  jq -e '
-    .on.workflow_dispatch.inputs.expected_sha.required == true and
-    .jobs["static-policy"] == {
-      "uses": "./.github/workflows/deployment-checks.yml",
-      "permissions": {"contents": "read"},
-      "with": {"expected_sha": "${{ inputs.expected_sha }}"}
-    }
   ' >/dev/null
 yq -o=json '.' .github/workflows/harbor-native-chainguard-receipt.yml |
   jq -e '
@@ -1624,37 +1536,6 @@ yq -o=json '.' .github/workflows/terragrunt-apply.yml |
       contains(".display_title == \"Full apply @ \\(.head_sha)\"") and
       contains("sort_by(.run_number)") and
       contains("git merge-base --is-ancestor"))
-  ' >/dev/null
-yq -o=json '.' .github/workflows/entra-oidc-verify.yml |
-  jq -e '
-    [.jobs.verify.steps[] | select(.name == "Verify Four Entra Units Without Applying")] as $verify |
-    (.on | keys) == ["workflow_dispatch"] and
-    (.on.workflow_dispatch.inputs | keys) == ["expected_sha"] and
-    .name == "Entra OIDC Verify" and
-    ."run-name" == "Entra OIDC verification @ ${{ github.sha }}" and
-    .permissions == {} and
-    (.jobs | keys) == ["authorize", "verify"] and
-    .jobs.authorize.if == "github.repository == '\''Stuhlmuller/homelab'\''" and
-    .jobs.authorize.environment == {"name": "homelab-production"} and
-    .jobs.authorize.permissions == null and
-    .jobs.verify.needs == "authorize" and
-    .jobs.verify.strategy == {"fail-fast": false, "matrix": {"include": [
-      {"identity": "plan", "environment": "homelab-plan"},
-      {"identity": "apply", "environment": "homelab-production"}
-    ]}} and
-    .jobs.verify.environment == {"name": "${{ matrix.environment }}"} and
-    .jobs.verify.permissions == {"contents": "read", "id-token": "write"} and
-    .jobs.verify.env == null and
-    ($verify | length) == 1 and
-    $verify[0].env == {
-      "ARM_CLIENT_ID": "${{ secrets.AZUREAD_CLIENT_ID }}",
-      "ARM_TENANT_ID": "${{ secrets.AZUREAD_TENANT_ID }}",
-      "ARM_USE_OIDC": "true", "ARM_USE_CLI": "false", "ARM_USE_MSI": "false",
-      "EXPECTED_SHA": "${{ inputs.expected_sha }}", "GH_TOKEN": "${{ github.token }}"
-    } and
-    ($verify[0].run | contains("python3 -I scripts/ci/entra-oidc-verify.py")) and
-    ([.jobs.verify.steps[] | .env.ARM_CLIENT_SECRET // empty] | length) == 0 and
-    (.jobs.verify | tostring | contains("OCTELIUM") | not)
   ' >/dev/null
 sha256sum --check --status <<<'c283bf8f43c12e6575232996917d105ef5ffe46b3e94fd5137c333aef7b31a30  scripts/ci/protected-octelium-tailnet.sh'
 bash -n \

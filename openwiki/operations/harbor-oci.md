@@ -1446,7 +1446,11 @@ Its tokenless ServiceAccount uses the namespace-local Docker Hub proxy reader.
 Scrapes serve the cached inventory and start a background collector only when
 the refresh interval has elapsed and no collection is in flight.
 
-The [Harbor Core Images workflow](../../.github/workflows/harbor-core-images.yml)
+The dedicated Harbor Core publisher was retired. The following publication
+contract describes historical runs and receipts. The shared registry mirror
+continues to service its catalog.
+
+The [Harbor Core Images workflow](https://github.com/Stuhlmuller/homelab/blob/5d57c8bd6bc55aa64d5b096990c0245db0bf889b/.github/workflows/harbor-core-images.yml)
 checks every protected `main` push for unpublished inputs. Its
 [scope check](../../scripts/ci/harbor-core-scope.py) reports the failure category
 without response bodies and stops before publication if history is unavailable.

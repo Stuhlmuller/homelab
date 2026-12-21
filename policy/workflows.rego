@@ -106,7 +106,6 @@ deny contains msg if {
 
 deny contains msg if {
 	live_homelab_workflow
-	not approved_cilium_route_preflight
 	not approved_tailnet_harbor_mirror
 	not approved_tailnet_kubernetes_workflow
 	not approved_tailnet_harbor_publishers
@@ -117,7 +116,6 @@ deny contains msg if {
 
 deny contains msg if {
 	live_homelab_workflow
-	not approved_cilium_route_preflight
 	not approved_tailnet_harbor_mirror
 	not approved_tailnet_kubernetes_workflow
 	not approved_tailnet_harbor_publishers
@@ -1246,27 +1244,16 @@ approved_tailnet_octelium_catalog if {
 	crypto.sha256(json.marshal(canonical)) == "ae1b53b4e3fb488c82a4b55fedab683375617d990da04742e1e4d799d05fb999"
 }
 
-# Pin the live job and its isolation from the unprivileged trial jobs.
-approved_cilium_route_preflight if {
-	input.name == "Cilium migration trial"
-	count({"on", "true", true} & object.keys(input)) == 1
-	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
-	crypto.sha256(json.marshal(canonical)) == "7cf6ad1c0231d56d63c6822581a06813cec8a668b9c470ae627a3cb8567a804e"
-}
-
+# Only the reviewed platform-maintenance contract may invoke this helper in CI.
 deny contains "Cilium route preflight requires the exact reviewed read-only production merge contract" if {
 	workflow_run_contains("scripts/ci/platform-maintenance-stage.sh")
 	not approved_platform_maintenance
-	not approved_cilium_route_preflight
 }
 
 approved_tailnet_kubernetes_workflow if {
 	expected := {
 		"Terragrunt Plan": "167ad3e74a71addc2d85568278dd4d6a6d0e4837c03876385d0354a7c4027602",
 		"Terragrunt Apply": "176ca46ad6ce33d6147aea182973c6511d9a128189bc5bf0929facdd18dc7ce7",
-		"AFFiNE Paired Checkpoint": "b0f8d64b1217c410ef848bb7ac60adaa3e0b7f0e8374d06f69d483ce4ce54c84",
-		"Langfuse PostgreSQL Checkpoint": "5d35d85164f69276e32f457ae31609bf52c2fdbed6d0642f7d6e5165d7cdf016",
-		"n8n Paired Checkpoint": "f0d29b24dbb2e1fcd25155909b0dcb2461783a71626dda0b1234bc3acbcc5be4",
 	}
 	count({"on", "true", true} & object.keys(input)) == 1
 	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
@@ -1275,11 +1262,6 @@ approved_tailnet_kubernetes_workflow if {
 
 approved_tailnet_harbor_publishers if {
 	expected := {
-		"AgentBox Runtime Image": "760dbec374d0f564e8980a515a41949c2fca930e41a9e5b20931ad09f13b25a9",
-		"Deluge VPN Image": "3edd4fec2e6f79bb03bf236dda14d0a2e9ddaa07886499be32a7f626f6bba3f5",
-		"Harbor Core Images": "cf7c665e2e80d8e0be30e180506861e7abfee9428b974e55cdb8be89a88e41e6",
-		"NOFX Images": "2cf3f8ed977607954d1d62507ade3cc00c62e6056004499461de73c917aa1b20",
-		"OpenClaw Enterprise Images": "5f2ae3c356507d23f72a2b44e2cdb62fb38bcbb4fad8058f48fda9fef162529f",
 		"Publish Reviewed Helm Charts To Harbor": "5367acfc9ce344b42435c8eb4c1a2b100efac249d6f07bcfdf46dbe827a4c0d0",
 		"Verify Native Chainguard Harbor Imports": "222cb064b8ae6625c5e6858f5df97348100da254ef241b5c8469a44bb91574d2",
 	}
@@ -1293,7 +1275,6 @@ deny contains "Tailnet workflow access requires an exact reviewed workflow contr
 	not approved_tailnet_harbor_mirror
 	not approved_platform_maintenance
 	not approved_tailnet_octelium_catalog
-	not approved_cilium_route_preflight
 	not approved_tailnet_kubernetes_workflow
 	not approved_tailnet_harbor_publishers
 }

@@ -1274,12 +1274,8 @@ The [AFFiNE checkpoint](../guides/affine-checkpoint.md) checks the stopped write
 three PVC/PV bindings and restored workspace blobs. CI exercises negative cases
 for a live writer, jobs, writable reader mounts, unsafe archives and missing blobs.
 
-The staged [paired checkpoint workflow](../../.github/workflows/n8n-paired-checkpoint.yml)
-is manual and exact-main. It pins the capture script, restore helper,
-excluded reader Job, and deny-all policy by SHA-256 before AWS or Octelium
-access. Read-only GitHub API inspection on 2026-10-31 found
-`homelab-production` has a branch policy but no required reviewer; a live
-dispatch needs explicit operator approval before starting. The offline
+The standalone n8n paired checkpoint workflow was retired. The capture and
+restore fixtures still validate the source-owned safety checks. The offline
 `n8n-paired-checkpoint-test.py` checks stale-main, UID, permission, and
 zero-writer failures before Job creation, committed creates with lost responses,
 foreign ownership refusal, bounded stream and control-plane timeouts, lingering

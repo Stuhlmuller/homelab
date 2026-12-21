@@ -151,67 +151,6 @@ class PlatformStageTests(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertTrue(external)
 
-    def test_protected_cilium_workflow_enforces_the_reviewed_merge(self):
-        workflow = ROOT / ".github/workflows/cilium-migration-check.yml"
-        command = ["conftest", "test", "--policy", "policy", "--no-color"]
-        subprocess.run([*command, workflow], cwd=ROOT, check=True, capture_output=True, text=True)
-
-        source = workflow.read_text()
-        cases = (
-            ("unprotected event", "github.event_name == 'push' && github.repository", "github.event_name == 'pull_request' && github.repository"),
-            ("unrequested run", "contains(github.event.head_commit.message, '[cilium-preflight]')", "true"),
-            ("shared Talos credential", "secrets.CILIUM_TALOSCONFIG_B64", "secrets.OCE_TALOSCONFIG_B64"),
-            ("missing source checks", "needs: preflight-checks", "needs: []"),
-            ("mutable stage", "RUN_STAGE: cilium-route-preflight", "RUN_STAGE: cilium-evacuate-worker"),
-            ("wrong Tailnet identity", "--advertise-tags=tag:homelab-ci-apply", "--advertise-tags=tag:homelab-ci-plan"),
-            ("unscoped subnet routes", "--accept-dns=false --accept-routes=false",
-             "--accept-dns=false --accept-routes=true"),
-        )
-        with tempfile.TemporaryDirectory() as directory:
-            candidate = Path(directory) / workflow.name
-            for label, before, after in cases:
-                with self.subTest(case=label):
-                    self.assertIn(before, source)
-                    candidate.write_text(source.replace(before, after))
-                    result = subprocess.run([*command, candidate], cwd=ROOT, capture_output=True, text=True)
-                    self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
-                    self.assertIn("Cilium route preflight requires the exact reviewed", result.stdout)
-
-    def test_cilium_join_passes_one_route_setting_to_the_client(self):
-        workflow = ROOT / ".github/workflows/cilium-migration-check.yml"
-        join = subprocess.check_output([
-            "yq", "-er", '.jobs.route-preflight.steps[] | select(.name == "Join Tailnet for Protected Route Preflight") | .run',
-            workflow,
-        ], text=True)
-        with tempfile.TemporaryDirectory() as directory:
-            trace = Path(directory) / "args"
-            env = dict(os.environ, TRACE=str(trace), TS_OIDC_CLIENT_ID="test-client",
-                       ACTIONS_ID_TOKEN_REQUEST_URL="test-url", ACTIONS_ID_TOKEN_REQUEST_TOKEN="test-token",
-                       GITHUB_RUN_ID="123", GITHUB_RUN_ATTEMPT="2")
-            subprocess.run(["bash", "-c", 'sudo() { printf "%s\\n" "$@" >"$TRACE"; }\n' + join],
-                           env=env, check=True)
-            args = trace.read_text().splitlines()
-        self.assertEqual(args[:3], ["--preserve-env=ACTIONS_ID_TOKEN_REQUEST_URL,ACTIONS_ID_TOKEN_REQUEST_TOKEN",
-                                    "/usr/local/bin/tailscale", "up"])
-        self.assertEqual([arg for arg in args if arg.startswith("--accept-routes")], ["--accept-routes=false"])
-        self.assertIn("--accept-dns=false", args)
-        self.assertIn("--client-id=test-client?preauthorized=true&ephemeral=true", args)
-        self.assertIn("--audience=https://github.com/Stuhlmuller/homelab/tailscale/apply", args)
-        self.assertNotIn("test-token", " ".join(args))
-
-    def test_protected_route_step_checks_the_current_stage_before_execution(self):
-        step = subprocess.check_output([
-            "yq", "-r", '.jobs[].steps[] | select(.name == "Run Reviewed Route Preflight") | .run',
-            ROOT / ".github/workflows/cilium-migration-check.yml",
-        ], text=True)
-        digest = hashlib.sha256(STAGE.read_bytes()).hexdigest()
-        path = STAGE.relative_to(ROOT)
-        commands = [line.strip() for line in step.splitlines()]
-        launch = f"bash {path}"
-        self.assertEqual(commands.count(launch), 1)
-        self.assertEqual(commands[commands.index(launch) - 1],
-                         f"sha256sum --check --status <<<'{digest}  {path}'")
-
     def test_cilium_route_preflight_reaches_read_only_entry_before_activation(self):
         result, external = self.run_stage("cilium-route-preflight")
         self.assertNotEqual(result.returncode, 0)
