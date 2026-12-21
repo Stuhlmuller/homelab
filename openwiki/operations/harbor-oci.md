@@ -1472,6 +1472,16 @@ Require a fresh dashboard download, all 19 plugin registrations, a successful
 health response and the private login route. Check logs for signature,
 provisioning and SQLite errors separately. The isolated test started on a
 fresh database. It does not validate the existing NFS-backed SQLite file.
+Grafana 13.2.0 had query retries disabled. The existing database produced
+47 lock errors in a 15-minute sample. Set the native
+[query retry limit](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#query_retries)
+to four. Leave transaction retries and the rollback journal unchanged.
+The isolated startup test returned 30 healthy responses with a maximum of
+3.2 seconds. Allow five seconds for the readiness check while retaining its
+ten-second cadence and three-failure threshold.
+Compare error counts, dashboard reads and health over another 15 minutes
+after rollout. Retry handling cannot guarantee safe SQLite locking across
+nodes. Preserve the single writer and keep it out of Descheduler.
 On failure retain the claim, restore the prior reviewed consumer and verify
 the original dashboards and login before withdrawing the reader.
 

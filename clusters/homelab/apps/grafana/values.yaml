@@ -17,6 +17,8 @@ downloadDashboardsImage:
   sha: 7c12af72ceb38b7432ab85e1a265cff6ae58e06f95539d539b654f2cfa64bb13
 deploymentStrategy:
   type: Recreate
+readinessProbe:
+  timeoutSeconds: 5
 resources:
   requests:
     memory: 768Mi
@@ -31,6 +33,9 @@ extraSecretMounts:
     readOnly: true
     optional: false
 grafana.ini:
+  database:
+    # Bound read retries while the single writer uses the existing NFS claim.
+    query_retries: 4
   analytics:
     check_for_updates: false
     check_for_plugin_updates: false
