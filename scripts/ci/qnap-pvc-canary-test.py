@@ -17,6 +17,45 @@ MANIFEST = ROOT / "clusters/homelab/platform/storage/qnap-pvc-canary.yaml"
 NFS41 = ROOT / "clusters/homelab/platform/storage/qnap-nfs41-qualification.yaml"
 
 
+class SyncCanary(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.render = staticmethod(runpy.run_path(str(ROOT / "scripts/qnap-sync-canary.py"))["render"])
+
+    def test_isolated_probe(self):
+        for writer, reader in [("zimaboard-0", "zimaboard-1"), ("zimaboard-2", "acer")]:
+            run = "0123456789abcdef"
+            name = "qnap-sync-test-" + run
+            pv, pvc, first, second = self.render(run, writer, reader)["items"]
+            self.assertEqual(pv["spec"]["claimRef"], pvc["metadata"])
+            self.assertEqual(pv["spec"]["persistentVolumeReclaimPolicy"], "Retain")
+            self.assertEqual(pv["spec"]["nfs"], {"server": "10.1.0.2", "path": "/homelab-sync/" + name})
+            self.assertEqual(pv["spec"]["mountOptions"], ["nfsvers=4.1", "hard", "local_lock=none"])
+            self.assertEqual(pvc["spec"]["volumeName"], pv["metadata"]["name"])
+            self.assertEqual(pvc["spec"]["storageClassName"], "")
+            self.assertEqual(pv["spec"]["storageClassName"], "")
+            for pod, node in [(first, writer), (second, reader)]:
+                self.assertEqual(pod["metadata"]["namespace"], "storage")
+                self.assertEqual(pod["metadata"]["labels"]["app.kubernetes.io/name"], "qnap-pvc-canary")
+                spec = pod["spec"]
+                self.assertFalse(spec["automountServiceAccountToken"])
+                self.assertEqual(spec["nodeSelector"], {"kubernetes.io/hostname": node})
+                self.assertEqual(spec["restartPolicy"], "Never")
+                self.assertFalse(spec.get("initContainers"))
+                probe, = spec["containers"]
+                self.assertEqual(probe["command"], ["sleep", "540"])
+                self.assertEqual(probe["image"].partition("/")[0], "harbor.stinkyboi.com")
+                self.assertRegex(probe["image"], r"/proxy-dockerhub/library/python:[^@]+@sha256:[0-9a-f]{64}$")
+                self.assertEqual(len(spec["volumes"]), 2)
+                self.assertIn({"name": "probe", "persistentVolumeClaim": {"claimName": name}}, spec["volumes"])
+
+    def test_rejects_unsafe_targets(self):
+        for run, left, right in [("../homelab", "acer", "zimaboard-0"),
+                                 ("0" * 16, "acer", "acer"), ("1" * 16, "other", "acer")]:
+            with self.assertRaises(ValueError):
+                self.render(run, left, right)
+
+
 class QtsExport(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
