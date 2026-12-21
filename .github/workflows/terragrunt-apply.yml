@@ -257,6 +257,7 @@ jobs:
           mkdir -m 700 "$RUNNER_TEMP/plan.out"
 
       - name: Plan production units
+        id: plan
         env:
           AWS_ACCESS_KEY_ID: ${{ steps.aws.outputs.aws-access-key-id }}
           AWS_SECRET_ACCESS_KEY: ${{ steps.aws.outputs.aws-secret-access-key }}
@@ -270,9 +271,28 @@ jobs:
         run: >-
           terragrunt --working-dir IaC/homelab/us-west-2 run --all --no-stack-generate --tf-path tofu
           --filters-file "$GITHUB_WORKSPACE/.github/workflows/templates/apply.filters"
-          --non-interactive --parallelism 1 --out-dir "$RUNNER_TEMP/plan.out"
+          --non-interactive --provider-cache --parallelism 4 --out-dir "$RUNNER_TEMP/plan.out"
           --json-out-dir "$RUNNER_TEMP/plan.out"
-          -- plan -lock-timeout=5m -no-color >/dev/null 2>&1
+          --report-format json --report-file "$RUNNER_TEMP/plan.out/plan-report.json"
+          -- plan -lock-timeout=5m -no-color >"$RUNNER_TEMP/plan.out/plan.log" 2>&1
+
+      - name: Show plan unit outcomes
+        if: always() && (steps.plan.outcome == 'success' || steps.plan.outcome == 'failure')
+        run: >-
+          jq -c '.[] | {Name,Result,Started,Ended}' "$RUNNER_TEMP/plan.out/plan-report.json"
+
+      - name: Classify plan failures without printing diagnostic text
+        if: failure() && steps.plan.outcome == 'failure'
+        continue-on-error: true
+        run: >-
+          grep -Fio -e 'no space left on device' -e 'error acquiring the state lock'
+          -e 'failed to install provider' -e 'failed to query available provider packages'
+          -e 'accessdenied' -e 'unauthorized' -e 'forbidden' -e 'invalid_grant'
+          -e 'context deadline exceeded' -e 'inconsistent conditional result types'
+          -e 'inconsistent result' -e 'duplicate' -e 'expiredtoken' -e 'invalid index'
+          -e 'failed to load' -e 'invalid value' -e 'unsupported attribute'
+          -e 'cannot unmarshal' -e 'incompatible' -e 'failed to read'
+          "$RUNNER_TEMP/plan.out/plan.log" | sort | uniq -c
 
       - name: Inventory tfplan
         working-directory: ${{ runner.temp }}/plan.out
@@ -305,6 +325,7 @@ jobs:
           find "$RUNNER_TEMP/plan.out" -type f -name tfplan.json -exec checkov --framework terraform_plan --skip-download --file {} + >/dev/null 2>&1
 
       - name: Apply production units
+        id: apply
         env:
           AWS_ACCESS_KEY_ID: ${{ steps.aws.outputs.aws-access-key-id }}
           AWS_SECRET_ACCESS_KEY: ${{ steps.aws.outputs.aws-secret-access-key }}
@@ -318,5 +339,24 @@ jobs:
         run: >-
           terragrunt --working-dir IaC/homelab/us-west-2 run --all --no-stack-generate --tf-path tofu
           --filters-file "$GITHUB_WORKSPACE/.github/workflows/templates/apply.filters"
-          --non-interactive --parallelism 1 --out-dir "$RUNNER_TEMP/plan.out"
-          -- apply -lock-timeout=5m -no-color >/dev/null 2>&1
+          --non-interactive --provider-cache --parallelism 1 --out-dir "$RUNNER_TEMP/plan.out"
+          --report-format json --report-file "$RUNNER_TEMP/plan.out/apply-report.json"
+          -- apply -lock-timeout=5m -no-color >"$RUNNER_TEMP/plan.out/apply.log" 2>&1
+
+      - name: Show apply unit outcomes
+        if: always() && (steps.apply.outcome == 'success' || steps.apply.outcome == 'failure')
+        run: >-
+          jq -c '.[] | {Name,Result,Started,Ended}' "$RUNNER_TEMP/plan.out/apply-report.json"
+
+      - name: Classify apply failures without printing diagnostic text
+        if: failure() && steps.apply.outcome == 'failure'
+        continue-on-error: true
+        run: >-
+          grep -Fio -e 'no space left on device' -e 'error acquiring the state lock'
+          -e 'failed to install provider' -e 'failed to query available provider packages'
+          -e 'accessdenied' -e 'unauthorized' -e 'forbidden' -e 'invalid_grant'
+          -e 'context deadline exceeded' -e 'inconsistent conditional result types'
+          -e 'inconsistent result' -e 'duplicate' -e 'expiredtoken' -e 'invalid index'
+          -e 'failed to load' -e 'invalid value' -e 'unsupported attribute'
+          -e 'cannot unmarshal' -e 'incompatible' -e 'failed to read'
+          "$RUNNER_TEMP/plan.out/apply.log" | sort | uniq -c
