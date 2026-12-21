@@ -25,6 +25,7 @@ resources:
   - signer-policy.yaml
   - exporter-mtls.yaml
   - nginx-access.yaml
+  - portal-access.yaml
   - networkpolicy.yaml
   - virtualservice.yaml
   - bootstrap-job.yaml

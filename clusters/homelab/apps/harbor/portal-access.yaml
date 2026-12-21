@@ -1,0 +1,60 @@
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: harbor-portal
+  namespace: harbor
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: harbor
+      app.kubernetes.io/instance: harbor
+      app.kubernetes.io/component: portal
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/harbor/sa/harbor-nginx
+              - cluster.local/ns/harbor/sa/harbor-core
+      to:
+        - operation:
+            ports: ["8080"]
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: harbor-portal-ambient
+  namespace: harbor
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: harbor
+      app.kubernetes.io/instance: harbor
+      app.kubernetes.io/component: portal
+      io.cilium.k8s.policy.serviceaccount: harbor-portal
+      istio.io/dataplane-mode: ambient
+  ingress:
+    - fromCIDR: [169.254.7.127/32]
+      toPorts:
+        - ports: [{port: "8080", protocol: TCP}]
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: harbor
+            app.kubernetes.io/name: harbor
+            app.kubernetes.io/instance: harbor
+            app.kubernetes.io/component: nginx
+            io.cilium.k8s.policy.serviceaccount: harbor-nginx
+            istio.io/dataplane-mode: ambient
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: harbor
+            app.kubernetes.io/name: harbor
+            app.kubernetes.io/instance: harbor
+            app.kubernetes.io/component: core
+            io.cilium.k8s.policy.serviceaccount: harbor-core
+            istio.io/dataplane-mode: ambient
+      toPorts:
+        - ports: [{port: "15008", protocol: TCP}]
