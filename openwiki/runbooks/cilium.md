@@ -1371,6 +1371,31 @@ rendered chart, including hooks, with the live controllers and policies.
 For each scheduled backup check the latest Job, its service account and
 the next scheduled result. Leave the existing schedules in place.
 
+The [backup component](../../clusters/homelab/components/backup-mtls/kustomization.yaml)
+enrolls the scheduled backup Pod in ambient mode. It uses the Pod's existing
+`app.kubernetes.io/name` for both the strict mTLS selector and the inbound
+deny policy. These jobs serve no clients. Use the component only in an app
+with one CronJob, as in Bazarr, Cleanuparr, Maintainerr, Radarr, Seerr, Sonarr
+and Uptime Kuma. The policies also cover enrolled initial backup Pods sharing
+that label. Do not recreate completed Jobs to enroll them.
+
+Media PostgreSQL has separate backup and restore schedules. Its
+[explicit selectors](../../clusters/homelab/apps/media-postgres/batch-access.yaml)
+leave the database listener alone. Recovery uses a local Unix socket.
+[Renovate](../../clusters/homelab/apps/renovate/batch-access.yaml) selects only
+the primary component in the ambient automation namespace. Keep acceptance
+schedules suspended. No new egress is needed.
+
+Before sync, compare rendered CronJobs with the previous revision. Only
+the ambient Pod label may change. Check that no Service selects those Pods.
+After sync, check the running Job's service account, Cilium enforcement in
+both directions and the local ztunnel's HBONE entry with the strict policy
+and named inbound deny. Confirm the scheduled Job succeeded and check its
+backup or restore result. A short-lived Pod without volume mounts can verify
+policy selection but cannot verify a backup. On regression revert the
+component or explicit policies in Git, retain Cilium isolation and leave
+the original claims, schedules and backup files intact.
+
 - Check the OpenWiki Service over a loopback port-forward and verify its
   public tunnel origin separately. Record any pre-existing DNS gap.
 - Request Immich's `/api/server/ping` and Fleet's `/healthz`. Verify both
