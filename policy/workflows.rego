@@ -942,6 +942,11 @@ private_live_output(run) if {
 }
 
 quiet_deploy_runs := {
+	`terragrunt --working-dir IaC/homelab/us-west-2 run --all --no-stack-generate --tf-path tofu --filters-file "$GITHUB_WORKSPACE/.github/workflows/templates/plan.filters" --non-interactive --parallelism 4 --out-dir "$RUNNER_TEMP/plan.out" --json-out-dir "$RUNNER_TEMP/plan.out" -- plan -lock=false -no-color >/dev/null 2>&1`,
+	`kubectl auth whoami -o json 2>/dev/null | jq -e '(.status.userInfo.groups | sort) == ["system:authenticated","tag:homelab-ci-plan"]'`,
+	`terragrunt find --filters-file "$GITHUB_WORKSPACE/.github/workflows/templates/plan.filters" 2>/dev/null | LC_ALL=C sort > "$RUNNER_TEMP/expected"`,
+	`terragrunt find --no-filters-file --filter type=unit 2>/dev/null | LC_ALL=C sort > "$RUNNER_TEMP/after"`,
+	`terragrunt find --no-filters-file --filter type=unit 2>/dev/null | LC_ALL=C sort > "$RUNNER_TEMP/before"`,
 	`kubectl config set-cluster homelab-ci --server=https://homelab-ci-api.tail67beb.ts.net >/dev/null 2>&1`,
 	`kubectl config set-credentials homelab-ci --username=tailscale >/dev/null 2>&1`,
 	`kubectl config set-context homelab-ci --cluster=homelab-ci --user=homelab-ci >/dev/null 2>&1`,
@@ -1283,7 +1288,7 @@ deny contains "Cilium route preflight requires the exact reviewed read-only prod
 
 approved_tailnet_kubernetes_workflow if {
 	expected := {
-		"Terragrunt Plan": "167ad3e74a71addc2d85568278dd4d6a6d0e4837c03876385d0354a7c4027602",
+		"Terragrunt Plan": "5e9f9c4ccce4912b8c541817b92fe2898720252436e92f7756505d4a19ae1997",
 		"Terragrunt Apply": "89739c6c7feb98889e83fd451d807b92c79c4e873b93295471d7513f0b96f84e",
 		"AFFiNE Paired Checkpoint": "b0f8d64b1217c410ef848bb7ac60adaa3e0b7f0e8374d06f69d483ce4ce54c84",
 		"Langfuse PostgreSQL Checkpoint": "5d35d85164f69276e32f457ae31609bf52c2fdbed6d0642f7d6e5165d7cdf016",

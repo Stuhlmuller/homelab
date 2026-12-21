@@ -7,9 +7,23 @@ tags: [terragrunt, opentofu, ci, recovery]
 
 # Terragrunt pipelines and recovery
 
-The [Terragrunt Gate](../../.github/workflows/terragrunt-plan.yml) runs offline
-HCL formatting checks and generates and validates stacks for IaC changes.
-This keeps validation independent of the live planner. On pushes to `main`,
+The [Terragrunt Gate](../../.github/workflows/terragrunt-plan.yml) requires
+offline validation on every run. Scoped same-repository PRs also run
+Terragrunt against the [plan filters](../../.github/workflows/templates/plan.filters)
+in the homelab-plan environment. A scoped fork PR fails the gate without
+receiving credentials. Reproduce it on a trusted branch after review.
+
+The dedicated plan role is absent. The existing OIDC role uses a restricted
+session for selected state reads, backup metadata, publisher IAM reads and
+KMS operations. The session cannot write state or locks. Plans use
+`-lock=false` and are advisory snapshots. This session restriction does
+not change the underlying role trust. Keep plan jobs limited to trusted PRs.
+Compare generated inventories before connecting, reject removed units and
+require exact binary and JSON coverage. KMS, Conftest and Checkov failures
+block merge. No plan files leave the runner. To roll back, revert the workflow
+and matching workflow policy together and hold affected PRs for review.
+
+On pushes to `main`,
 [Terragrunt Apply](../../.github/workflows/terragrunt-apply.yml) requires
 the gate and [repository validation](../../.github/workflows/validate.yml)
 to succeed for the same commit before entering `homelab-production`. Pull requests cannot deploy.
@@ -71,7 +85,7 @@ Require peer review and the checks below before expanding production scope.
    separate read-only plan access from deploy-branch writes. Follow the
    [security controls](https://docs.gruntwork.io/2.0/docs/pipelines/architecture/security-controls/) for short-lived credentials, protected
    branches and GitHub App access. Protect workflow changes like infra changes.
-   Here the two environments resolve `AWS_ROLE_TO_ASSUME_HOMELAB` independently.
+   Both environments currently inherit the repository OIDC role variable.
    Check the actual trust and permissions before rollout.
 
 ## What needs a plan

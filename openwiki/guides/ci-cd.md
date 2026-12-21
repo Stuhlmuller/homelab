@@ -77,11 +77,12 @@ prose does not change pipeline behavior.
   commit statuses, so pull-request code cannot forge the protected native
   Chainguard receipt provenance status. Repository-specific blocking checks
   remain in `Terragrunt Gate` and `validate`.
-- [Terragrunt Validation](../../.github/workflows/terragrunt-plan.yml) runs
-  on pull requests targeting `main` and pushes to `main`. The required
-  `Terragrunt Gate` checks HCL formatting on every run. Changes to `IaC/`
-  also trigger stack generation and HCL validation. No path is blocked
-  solely because protected planning is unavailable.
+- [Terragrunt Plan](../../.github/workflows/terragrunt-plan.yml) checks HCL
+  formatting for every PR and main push. IaC, planning workflow, template,
+  tool checksum, policy, Mastodon, LiteLLM and Descheduler changes also
+  require stack generation and HCL validation. On PRs in scope, the required
+  Terragrunt Gate also waits for a successful [live plan](terragrunt-pipelines.md).
+  Only same-repository PRs can run that job.
 - The required `validate / repo` job runs the offline fixture and manifest
   policy suites on pull requests and pushes to `main`. On pull requests it also runs static
   checks, including Checkov and rendered Conftest policies, in parallel with

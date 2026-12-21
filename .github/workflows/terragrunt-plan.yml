@@ -1,4 +1,4 @@
-name: Terragrunt Validation
+name: Terragrunt Plan
 
 on:
   pull_request:
@@ -15,8 +15,10 @@ permissions:
   contents: read
 
 jobs:
-  terragrunt-gate:
-    name: Terragrunt Gate
+  validate:
+    name: Terragrunt Validation
+    outputs:
+      scope: ${{ steps.iac.outcome }}
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
@@ -28,7 +30,12 @@ jobs:
       - name: Detect IaC changes
         id: iac
         continue-on-error: true
-        run: git diff --quiet --no-renames ${{ github.event.pull_request.base.sha || github.event.before }} HEAD -- IaC/
+        run: >-
+          git diff --quiet --no-renames ${{ github.event.pull_request.base.sha || github.event.before }} HEAD -- IaC/
+          .github/workflows/terragrunt-plan.yml .github/workflows/templates/
+          .github/ci-tools.sha256 .github/terragrunt.sha256 policy/
+          clusters/homelab/apps/mastodon/ clusters/homelab/apps/litellm/
+          clusters/homelab/apps/descheduler/ projects/litellm-gateway/
 
       - name: Download Terragrunt
         working-directory: ${{ runner.temp }}
@@ -56,3 +63,326 @@ jobs:
         if: steps.iac.outcome == 'failure'
         working-directory: IaC/homelab/us-west-2
         run: terragrunt hcl validate
+
+  plan:
+    name: Plan reviewed units
+    needs: validate
+    if: >-
+      github.event_name == 'pull_request' && github.repository == 'Stuhlmuller/homelab' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      needs.validate.outputs.scope == 'failure'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: homelab-plan
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: terragrunt-plan-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: chainguard-actions/actions-checkout@37298d8de412b35988dd165ffae45f45b329d365 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up kubectl
+        uses: chainguard-actions/azure-setup-kubectl@2ad05fe95cf506fce3592286a8696020596961d8 # v5.2.0
+        with:
+          version: 'v1.34.1'
+
+      - name: Set up Python
+        uses: chainguard-actions/actions-setup-python@69592d3de1d4199041afc168bd0ad50ad2b28eec # v6.2.0
+        with:
+          python-version: '3.13'
+
+      - name: Download Conftest
+        working-directory: ${{ runner.temp }}
+        run: >-
+          curl --fail --silent --show-error --location --retry 3
+          --output conftest.tar.gz https://github.com/open-policy-agent/conftest/releases/download/v0.63.0/conftest_0.63.0_Linux_x86_64.tar.gz
+
+      - name: Download Gitleaks
+        working-directory: ${{ runner.temp }}
+        run: >-
+          curl --fail --silent --show-error --location --retry 3
+          --output gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+
+      - name: Download OpenTofu
+        working-directory: ${{ runner.temp }}
+        run: >-
+          curl --fail --silent --show-error --location --retry 3
+          --output tofu.tar.gz https://github.com/opentofu/opentofu/releases/download/v1.11.8/tofu_1.11.8_linux_amd64.tar.gz
+
+      - name: Verify downloaded tools
+        working-directory: ${{ runner.temp }}
+        run: sha256sum --check --strict "${{ github.workspace }}/.github/ci-tools.sha256"
+
+      - name: Extract Conftest
+        working-directory: ${{ runner.temp }}
+        run: tar --extract --gzip --file conftest.tar.gz conftest
+
+      - name: Extract OpenTofu
+        working-directory: ${{ runner.temp }}
+        run: tar --extract --gzip --file tofu.tar.gz tofu
+
+      - name: Install verified Conftest
+        working-directory: ${{ runner.temp }}
+        run: sudo install -m 0755 -t /usr/local/bin conftest
+
+      - name: Install verified OpenTofu
+        working-directory: ${{ runner.temp }}
+        run: sudo install -m 0755 -t /usr/local/bin tofu
+
+      - name: Download Terragrunt
+        working-directory: ${{ runner.temp }}
+        run: >-
+          curl --fail --silent --show-error --location --retry 3
+          https://github.com/gruntwork-io/terragrunt/releases/download/v1.2.2/terragrunt_linux_amd64 --output terragrunt
+
+      - name: Verify Terragrunt
+        working-directory: ${{ runner.temp }}
+        run: sha256sum --check --strict "${{ github.workspace }}/.github/terragrunt.sha256"
+
+      - name: Install verified Terragrunt
+        working-directory: ${{ runner.temp }}
+        run: sudo install -m 0755 -t /usr/local/bin terragrunt
+
+      - name: Install Checkov
+        run: pipx install checkov==3.2.529
+
+      - name: Generate reviewed units
+        working-directory: IaC
+        run: terragrunt stack generate
+
+
+      - name: Check out the base inventory
+        run: git worktree add --detach "$RUNNER_TEMP/base" ${{ github.event.pull_request.base.sha }}
+
+      - name: Generate base units
+        working-directory: ${{ runner.temp }}/base/IaC
+        run: terragrunt stack generate
+
+      - name: Inventory base units
+        working-directory: ${{ runner.temp }}/base/IaC/homelab/us-west-2
+        run: terragrunt find --no-filters-file --filter type=unit 2>/dev/null | LC_ALL=C sort > "$RUNNER_TEMP/before"
+
+      - name: Inventory proposed units
+        working-directory: IaC/homelab/us-west-2
+        run: terragrunt find --no-filters-file --filter type=unit 2>/dev/null | LC_ALL=C sort > "$RUNNER_TEMP/after"
+
+      - name: Require base units
+        run: test -s "$RUNNER_TEMP/before"
+
+      - name: Detect removed units
+        run: LC_ALL=C comm -23 "$RUNNER_TEMP/before" "$RUNNER_TEMP/after" > "$RUNNER_TEMP/removed"
+
+      - name: Require operator review for removed units
+        run: test ! -s "$RUNNER_TEMP/removed"
+
+      - name: Inventory selected units
+        working-directory: IaC/homelab/us-west-2
+        run: >-
+          terragrunt find --filters-file "$GITHUB_WORKSPACE/.github/workflows/templates/plan.filters" 2>/dev/null |
+          LC_ALL=C sort > "$RUNNER_TEMP/expected"
+
+      - name: Require selected units
+        run: test -s "$RUNNER_TEMP/expected"
+
+      - uses: tailscale/github-action@d1b6cd204f8dceda5b3eaad7f1f767be390056cd # v4.2.0
+        with:
+          oauth-client-id: ${{ secrets.TS_OIDC_CLIENT_ID }}
+          audience: https://github.com/Stuhlmuller/homelab/tailscale/plan
+          tags: tag:homelab-ci-plan
+          version: 1.102.3
+          sha256sum: 36ddd9b51be57ffc2990cf76323cfa13643bfbb1b8a969f6183fa164741cdef5
+          use-cache: 'false'
+          log-mode: quiet
+          args: --accept-dns=false
+
+      - name: Configure tailscale set
+        run: >-
+          sudo tailscale set --accept-routes=false
+
+      - name: Configure resolvectl dns
+        run: >-
+          sudo resolvectl dns tailscale0 100.100.100.100
+
+      - name: Configure resolvectl domain
+        run: >-
+          sudo resolvectl domain tailscale0 '~tail67beb.ts.net'
+
+      - name: Configure resolvectl default-route
+        run: >-
+          sudo resolvectl default-route tailscale0 false
+
+      - name: Require clean Kubernetes configuration
+        run: >-
+          test ! -e "$HOME/.kube/config"
+
+      - name: Kubernetes set-cluster
+        run: >-
+          kubectl config set-cluster homelab-ci --server=https://homelab-ci-api.tail67beb.ts.net >/dev/null 2>&1
+
+      - name: Kubernetes set-credentials
+        run: >-
+          kubectl config set-credentials homelab-ci --username=tailscale >/dev/null 2>&1
+
+      - name: Kubernetes set-context
+        run: >-
+          kubectl config set-context homelab-ci --cluster=homelab-ci --user=homelab-ci >/dev/null 2>&1
+
+      - name: Kubernetes use-context
+        run: >-
+          kubectl config use-context homelab-ci >/dev/null 2>&1
+
+      - name: Require ProxyGroupReady
+        run: >-
+          kubectl wait proxygroup.tailscale.com/homelab-ci-api --for=condition=ProxyGroupReady --timeout=90s >/dev/null 2>&1
+
+      - name: Require ProxyGroupAvailable
+        run: >-
+          kubectl wait proxygroup.tailscale.com/homelab-ci-api --for=condition=ProxyGroupAvailable --timeout=90s >/dev/null 2>&1
+
+      - name: Require KubeAPIServerProxyConfigured
+        run: >-
+          kubectl wait proxygroup.tailscale.com/homelab-ci-api --for=condition=KubeAPIServerProxyConfigured --timeout=90s >/dev/null 2>&1
+
+      - name: Require KubeAPIServerProxyValid
+        run: >-
+          kubectl wait proxygroup.tailscale.com/homelab-ci-api --for=condition=KubeAPIServerProxyValid --timeout=90s >/dev/null 2>&1
+
+      - name: Check proxy spec.type
+        run: >-
+          kubectl wait proxygroup.tailscale.com/homelab-ci-api --for=jsonpath='{.spec.type}'=kube-apiserver --timeout=10s >/dev/null 2>&1
+
+      - name: Check proxy spec.tags[*]
+        run: >-
+          kubectl wait proxygroup.tailscale.com/homelab-ci-api --for=jsonpath='{.spec.tags[*]}'=tag:homelab-ci-api --timeout=10s >/dev/null 2>&1
+
+      - name: Check proxy spec.proxyClass
+        run: >-
+          kubectl wait proxygroup.tailscale.com/homelab-ci-api --for=jsonpath='{.spec.proxyClass}'=homelab-ci-api --timeout=10s >/dev/null 2>&1
+
+      - name: Check proxy spec.kubeAPIServer.hostname
+        run: >-
+          kubectl wait proxygroup.tailscale.com/homelab-ci-api --for=jsonpath='{.spec.kubeAPIServer.hostname}'=homelab-ci-api --timeout=10s >/dev/null 2>&1
+
+      - name: Check proxy spec.kubeAPIServer.mode
+        run: >-
+          kubectl wait proxygroup.tailscale.com/homelab-ci-api --for=jsonpath='{.spec.kubeAPIServer.mode}'=auth --timeout=10s >/dev/null 2>&1
+
+      - name: Check proxy status.url
+        run: >-
+          kubectl wait proxygroup.tailscale.com/homelab-ci-api --for=jsonpath='{.status.url}'=https://homelab-ci-api.tail67beb.ts.net --timeout=10s >/dev/null 2>&1
+
+      - name: Check current proxy generation
+        run: >-
+          kubectl get proxygroup.tailscale.com/homelab-ci-api -o json 2>/dev/null | jq -e '.metadata.generation as $g | [.status.conditions[] | select(.type == "ProxyGroupReady" or .type == "KubeAPIServerProxyConfigured" or .type == "KubeAPIServerProxyValid")] | length == 3 and all(.observedGeneration == $g and .status == "True")'
+
+      - name: Require only the plan tag and authenticated group
+        run: >-
+          kubectl auth whoami -o json 2>/dev/null | jq -e '(.status.userInfo.groups | sort) == ["system:authenticated","tag:homelab-ci-plan"]'
+
+      - name: Check write access without changing the cluster
+        run: >-
+          kubectl -n argocd patch application tailscale --type=json --patch='[]' -o name --dry-run=server >/dev/null 2>&1
+
+      - id: aws
+        uses: aws-actions/configure-aws-credentials@e7f100cf4c008499ea8adda475de1042d6975c7b # v6.2.0
+        with:
+          aws-region: us-east-1
+          mask-aws-account-id: true
+          role-to-assume: ${{ vars.AWS_ROLE_TO_ASSUME_HOMELAB }}
+          role-session-name: homelab-terragrunt-plan-${{ github.run_id }}
+          role-duration-seconds: 3600
+          inline-session-policy: >-
+            {"Version":"2012-10-17","Statement":[
+              {"Effect":"Allow","Action":["s3:ListBucket","s3:GetBucketLocation","s3:GetBucketVersioning"],
+               "Resource":"arn:aws:s3:::rstuhlmuller-aws-s3-use1-datalake"},
+              {"Effect":"Allow","Action":"s3:GetObject","Resource":[
+                "arn:aws:s3:::rstuhlmuller-aws-s3-use1-datalake/IaC/homelab/bootstrap/argocd/terraform.tfstate",
+                "arn:aws:s3:::rstuhlmuller-aws-s3-use1-datalake/IaC/homelab/live/argocd-apps/*/terraform.tfstate",
+                "arn:aws:s3:::rstuhlmuller-aws-s3-use1-datalake/IaC/homelab/live/azuread-applications/*/terraform.tfstate",
+                "arn:aws:s3:::rstuhlmuller-aws-s3-use1-datalake/IaC/homelab/operator/application-backup-storage/terraform.tfstate"]},
+              {"Effect":"Allow","Action":["kms:DescribeKey","kms:Decrypt","kms:GenerateDataKey"],
+               "Resource":"arn:aws:kms:us-east-1:*:key/*","Condition":{"ForAnyValue:StringEquals":{"kms:ResourceAliases":"alias/homelab-opentofu"}}},
+              {"Effect":"Allow","Action":["s3:GetBucket*","s3:GetEncryptionConfiguration","s3:GetLifecycleConfiguration",
+                "s3:GetReplicationConfiguration","s3:GetAccelerateConfiguration","s3:ListBucket"],
+               "Resource":"arn:aws:s3:::homelab-application-backups-716182248480-us-east-1"},
+              {"Effect":"Allow","Action":["iam:GetPolicy","iam:GetPolicyVersion","iam:ListPolicyTags","iam:GetRole",
+                "iam:GetRolePolicy","iam:ListAttachedRolePolicies","iam:ListRolePolicies","iam:ListRoleTags"],
+               "Resource":["arn:aws:iam::*:role/homelab-oce-recovery-publisher","arn:aws:iam::*:policy/homelab-oce-recovery-publisher-boundary"]}
+            ]}
+          unset-current-credentials: true
+          output-credentials: true
+          output-env-credentials: false
+
+      - name: Create private plan directory
+        run: >-
+          mkdir -m 700 "$RUNNER_TEMP/plan.out"
+
+      - name: Plan selected units
+        env:
+          AWS_ACCESS_KEY_ID: ${{ steps.aws.outputs.aws-access-key-id }}
+          AWS_SECRET_ACCESS_KEY: ${{ steps.aws.outputs.aws-secret-access-key }}
+          AWS_SESSION_TOKEN: ${{ steps.aws.outputs.aws-session-token }}
+          AWS_REGION: us-east-1
+          ARM_CLIENT_ID: ${{ secrets.AZUREAD_CLIENT_ID }}
+          ARM_TENANT_ID: ${{ secrets.AZUREAD_TENANT_ID }}
+          ARM_USE_OIDC: 'true'
+          ARM_USE_CLI: 'false'
+          ARM_USE_MSI: 'false'
+        run: >-
+          terragrunt --working-dir IaC/homelab/us-west-2 run --all --no-stack-generate --tf-path tofu
+          --filters-file "$GITHUB_WORKSPACE/.github/workflows/templates/plan.filters"
+          --non-interactive --parallelism 4 --out-dir "$RUNNER_TEMP/plan.out"
+          --json-out-dir "$RUNNER_TEMP/plan.out"
+          -- plan -lock=false -no-color >/dev/null 2>&1
+
+      - name: Inventory tfplan
+        working-directory: ${{ runner.temp }}/plan.out
+        run: >-
+          find . -type f -name tfplan.tfplan -printf '%h\n' | cut -c3- | LC_ALL=C sort > "$RUNNER_TEMP/tfplan.units"
+
+      - name: Require exact tfplan coverage
+        run: >-
+          cmp "$RUNNER_TEMP/expected" "$RUNNER_TEMP/tfplan.units"
+
+      - name: Inventory json
+        working-directory: ${{ runner.temp }}/plan.out
+        run: >-
+          find . -type f -name tfplan.json -printf '%h\n' | cut -c3- | LC_ALL=C sort > "$RUNNER_TEMP/json.units"
+
+      - name: Require exact json coverage
+        run: >-
+          cmp "$RUNNER_TEMP/expected" "$RUNNER_TEMP/json.units"
+
+      - name: Verify KMS envelopes
+        run: >-
+          find "$RUNNER_TEMP/plan.out" -type f -name tfplan.tfplan -exec conftest test --parser json --namespace encrypted_plan --policy .github/workflows/templates/plan-policy {} + >/dev/null 2>&1
+
+      - name: Check saved plans with Conftest
+        run: >-
+          find "$RUNNER_TEMP/plan.out" -type f -name tfplan.json -exec conftest test --namespace main,saved_plan --policy policy --policy .github/workflows/templates/plan-policy {} + >/dev/null 2>&1
+
+      - name: Check saved plans with Checkov
+        run: >-
+          find "$RUNNER_TEMP/plan.out" -type f -name tfplan.json -exec checkov --framework terraform_plan --skip-download --file {} + >/dev/null 2>&1
+
+  terragrunt-gate:
+    name: Terragrunt Gate
+    needs: [validate, plan]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require offline validation
+        run: test "${{ needs.validate.result == 'success' }}" = true
+
+      - name: Require the live plan for scoped PRs
+        if: github.event_name == 'pull_request' && needs.validate.outputs.scope != 'success'
+        run: test "${{ needs.plan.result == 'success' }}" = true
