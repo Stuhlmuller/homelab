@@ -1018,7 +1018,11 @@ Authorship trailers and known AI co-authors indicate attribution. Everything
 else stays unknown. Recheck using `python3 -B -m unittest` in the app directory.
 
 The API stays inside one Pod. Only Grafana can query the reporting schema over
-the mesh. Recreate strategy protects the single MySQL writer. Verify deployment
+the mesh. Recreate strategy protects the single MySQL writer. The retained
+`devlake-mysql-local` claim uses `/var/lib/devlake-mysql` on acer. Network storage
+stalled during initial schema creation. Preserve the old `devlake-mysql` NFS
+claim separately. It has no production history. Native sidecars gate the API on
+MySQL startup and the collector on API readiness to avoid startup races. Verify deployment
 readiness, the collector revision log, and new sync records after a known sync.
 Before upgrades, take a consistent mysqldump of lake and reporting with routines,
 events and triggers using the mounted root credential. Keep the dump and matching
