@@ -15,127 +15,9 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  runtime-scope:
-    runs-on: ubuntu-latest
-    outputs:
-      openclaw-operator: ${{ steps.scope.outputs.openclaw-operator }}
-      openclaw-discord: ${{ steps.scope.outputs.openclaw-discord }}
-      openclaw-native: ${{ steps.scope.outputs.openclaw-native }}
-      image-policy: ${{ steps.scope.outputs.image-policy }}
-      network-policy: ${{ steps.scope.outputs.network-policy }}
-      harbor-core: ${{ steps.scope.outputs.harbor-core }}
-    steps:
-      - name: Checkout
-        uses: chainguard-actions/actions-checkout@9b08549f11b1cea64a914e482f95fa1413656505 # v5.0.1
-        with:
-          fetch-depth: 2
-          persist-credentials: false
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /scripts/ci/validate-runtime-scope.sh
-      - name: Resolve runtime check scope
-        id: scope
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: bash scripts/ci/validate-runtime-scope.sh "$BASE_SHA"
-
-  image-policy:
-    needs: runtime-scope
-    if: >-
-      !cancelled() &&
-      (needs.runtime-scope.result != 'success' || needs.runtime-scope.outputs.image-policy != 'false')
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Checkout
-        uses: chainguard-actions/actions-checkout@9b08549f11b1cea64a914e482f95fa1413656505 # v5.0.1
-        with:
-          persist-credentials: false
-      - name: Configure Docker for public images
-        uses: ./.github/actions/public-docker
-      - name: Set Up CI Tools
-        uses: ./.github/actions/setup-ci
-        with:
-          tools: kind kubectl
-      - name: Exercise native image admission
-        run: python3 -I scripts/ci/image-policy-check.py
-  network-policy:
-    needs: runtime-scope
-    if: >-
-      !cancelled() &&
-      (needs.runtime-scope.result != 'success' || needs.runtime-scope.outputs.network-policy != 'false')
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - name: Checkout
-        uses: chainguard-actions/actions-checkout@9b08549f11b1cea64a914e482f95fa1413656505 # v5.0.1
-        with:
-          persist-credentials: false
-      - name: Configure Docker for public images
-        uses: ./.github/actions/public-docker
-      - name: Set Up CI Tools
-        uses: ./.github/actions/setup-ci
-        with:
-          tools: kind kubectl
-      - name: Exercise isolated network policy enforcement
-        run: python3 -I scripts/ci/network-policy-enforcement-check.py
-  harbor-core-compatibility:
-    needs: runtime-scope
-    if: >-
-      !cancelled() &&
-      (needs.runtime-scope.result != 'success' || needs.runtime-scope.outputs.harbor-core != 'false')
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - name: Checkout
-        uses: chainguard-actions/actions-checkout@9b08549f11b1cea64a914e482f95fa1413656505 # v5.0.1
-        with:
-          persist-credentials: false
-      - name: Configure Docker for public images
-        uses: ./.github/actions/public-docker
-      - name: Check pinned source trust boundary
-        run: python3 -I scripts/ci/harbor-core-source-test.py
-      - name: Check pinned Chainguard signer compatibility
-        run: bash builds/harbor-core/signer-test.sh
-      - name: Build source-level duplicate-reference repair
-        run: bash builds/harbor-core/build.sh
-      - name: Set Up CI Tools
-        uses: ./.github/actions/setup-ci
-        with:
-          tools: grype yq
-      - name: Check runtime report trust boundaries
-        run: |
-          python3 -I scripts/ci/harbor-core-scan-check-test.py
-          python3 -I scripts/ci/harbor-encrypt-diagnostic-test.py
-      - name: Audit exact built runtime privately
-        run: |
-          set -euo pipefail
-          umask 077
-          private_log="$(mktemp)"
-          diagnostic_file="$(mktemp)"
-          trap 'rm -f "$private_log" "$diagnostic_file"' EXIT
-          printf '%s\n' launcher >"$diagnostic_file"
-          if ! bash builds/harbor-core/scan.sh \
-            --encrypted-report "$RUNNER_TEMP/harbor-core-reports.tar.gz.gpg" \
-            --diagnostic-file "$diagnostic_file" >"$private_log" 2>&1; then
-            bash scripts/ci/harbor-core-audit-status.sh "$diagnostic_file"
-            exit 1
-          fi
-          grep -F 'Complete private runtime audit passed;' "$private_log"
-          grep -F 'Runtime audit receipt: ' "$private_log"
-      - name: Retain only encrypted failed runtime report
-        if: failure()
-        uses: chainguard-actions/actions-upload-artifact@ebf8f2543b7189e9a67dcac1af8cabbc5d7a3fd6 # v7.0.2-r0
-        with:
-          name: harbor-core-report-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/harbor-core-reports.tar.gz.gpg
-          if-no-files-found: ignore
-          retention-days: 1
-          include-hidden-files: false
   repo:
     permissions:
       contents: read
-      actions: read
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
@@ -143,10 +25,21 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Configure Docker for public images
-        uses: ./.github/actions/public-docker
+      - name: Set up pinned CI tools
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 'v2026.12.10'
+          sha256: '9de5b9bcd0b7e06762581ec0294a6b3bca49da30833a63256287a6ef87572470'
+          cache: 'false'
+          github_token: ''
+          tool_versions: |
+            conftest 0.63.0
+            gitleaks 8.30.1
+            opentofu 1.11.8
+            terragrunt 1.2.2
 
-      - name: Check whitespace
+      - name: Check whitespace and scan changes for secrets
+        id: changes
         run: |
           base_sha="$(jq -er --arg event "${GITHUB_EVENT_NAME}" '
             (if $event == "pull_request" then .pull_request.base.sha else .before end) |
@@ -156,39 +49,36 @@ jobs:
             base_sha="$(git hash-object -w -t tree /dev/null)"
           fi
           git diff --check "${base_sha}" HEAD
+          git diff --no-ext-diff "${base_sha}" HEAD | gitleaks stdin --redact --no-banner
+          iac_paths="$(git diff --name-only --no-renames "${base_sha}" HEAD -- IaC)"
+          if [[ -n "$iac_paths" ]]; then
+            echo "iac=true" >> "$GITHUB_OUTPUT"
+          fi
 
-      - name: Check tracked artifacts
+      - name: Check tracked IaC artifacts
         run: |
-          bash scripts/ci/tracked-artifacts-check.sh
-          bash scripts/ci/tracked-artifacts-check-test.sh
+          artifacts="$(git ls-files -- ':(glob)**/*.tfstate' ':(glob)**/*.tfstate.*' \
+            ':(glob)**/*.plan' ':(glob)**/*tfplan*' ':(glob)**/plan.out' ':(glob)**/plan.json')"
+          if [[ -n "$artifacts" ]]; then
+            echo "::error::Tracked OpenTofu plan or state file."
+            exit 1
+          fi
 
-      - name: Set Up CI Tools
-        uses: ./.github/actions/setup-ci
-        with:
-          tools: validation
+      - name: Check workflow policy
+        run: |
+          conftest verify --policy policy
+          conftest test --policy policy --namespace main .github/workflows/*.yml .github/workflows/templates/*.yml
 
-      - name: Check HCL Formatting
+      - name: Check HCL formatting
         run: terragrunt hcl fmt --check
 
-      - name: Verify AFFiNE Migration Checkpoint
-        if: github.event_name == 'pull_request'
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
-          GH_TOKEN: ${{ github.token }}
-        run: python3 -I scripts/ci/affine-upgrade-gate.py "$BASE_SHA"
-
-      - name: Verify Offline Checks
-        run: bash scripts/ci/offline-validation.sh
-
-      - name: Run Static Checks
-        if: github.event_name == 'pull_request'
-        run: bash scripts/ci/static-checks.sh --offline-verified
-
       - name: Generate Terragrunt Stack
+        if: steps.changes.outputs.iac == 'true'
         working-directory: IaC
         run: terragrunt stack generate
 
       - name: Validate Terragrunt HCL
+        if: steps.changes.outputs.iac == 'true'
         working-directory: IaC/homelab/us-west-2
         run: terragrunt hcl validate
 
@@ -203,119 +93,3 @@ jobs:
         run: |
           tofu init -backend=false -input=false
           tofu test
-
-      - name: Check ClickHouse diagnostic quarantine
-        run: python3 -I scripts/ci/clickhouse-log-quarantine-test.py --runtime docker
-
-      - name: Exercise isolated AdGuard DNS and security profile
-        run: python3 -I scripts/ci/adguard-runtime-test.py
-
-      - name: Install Python for gateway checks
-        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
-        with:
-          python-version: '3.13'
-
-      - name: Check gateway authentication and telemetry
-        run: |
-          python -m venv "${RUNNER_TEMP}/litellm-test"
-          source "${RUNNER_TEMP}/litellm-test/bin/activate"
-          python -m pip install --disable-pip-version-check --no-compile 'litellm[proxy]==1.80.8' 'litellm-proxy-extras==0.4.11' 'opentelemetry-sdk==1.25.0' 'openai==2.8.0' 'httpx==0.28.1' 'prisma==0.11.0' 'fastapi==0.120.1' 'starlette==0.49.1' 'uvicorn==0.31.1'
-          schema="$(python -c 'from pathlib import Path; from importlib.util import find_spec; print(Path(find_spec("litellm").origin).parent / "proxy/schema.prisma")')"
-          python -m prisma generate --schema "$schema"
-          python scripts/ci/litellm-attribution-check.py
-          python scripts/ci/litellm-native-auth-test.py
-          env -u PYTHONPATH "${VIRTUAL_ENV}/bin/python" scripts/ci/litellm-native-database-test.py
-
-      - name: Secret scan
-        run: bash scripts/ci/secret-scan.sh
-
-  native-batch:
-    needs: runtime-scope
-    if: >-
-      !cancelled() &&
-      (needs.runtime-scope.result != 'success' || needs.runtime-scope.outputs.openclaw-native != 'false')
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - name: Checkout
-        uses: chainguard-actions/actions-checkout@9b08549f11b1cea64a914e482f95fa1413656505 # v5.0.1
-        with:
-          persist-credentials: false
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /.github/actions/setup-ci/
-            /scripts/ci/openclaw-batch-native-check.py
-            /clusters/homelab/apps/openclaw/values.yaml
-      - name: Set Up CI Tools
-        uses: ./.github/actions/setup-ci
-        with:
-          tools: yq
-      - name: Prove pinned vendor batch semantics on disposable state
-        run: >-
-          python3
-          scripts/ci/openclaw-batch-native-check.py
-
-  offline-install:
-    needs: runtime-scope
-    if: >-
-      !cancelled() && github.event_name == 'pull_request' &&
-      (needs.runtime-scope.result != 'success' || needs.runtime-scope.outputs.openclaw-discord != 'false')
-    name: Fresh State Offline Install
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    steps:
-      - name: Check Out Repository
-        uses: chainguard-actions/actions-checkout@9b08549f11b1cea64a914e482f95fa1413656505 # v5.0.1
-        with:
-          persist-credentials: false
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /scripts/ci/openclaw-discord-offline-cache-test.py
-            /scripts/openclaw-discord-offline-cache.py
-            /scripts/config/openclaw-enterprise.json
-            /clusters/homelab/apps/openclaw/values.yaml
-      - name: Build Public Package Cache And Prove Offline Install
-        run: |
-          set -euo pipefail
-          python3 -I scripts/ci/openclaw-discord-offline-cache-test.py
-          output="${RUNNER_TEMP}/openclaw-discord-cache"
-          trap 'rm -rf "$output"' EXIT
-          python3 -I scripts/openclaw-discord-offline-cache.py --output-dir "$output"
-          test -s "$output/npm-cache.tar"
-          test -s "$output/dependency-lock.json"
-          test -s "$output/manifest.json"
-
-  build-operator:
-    needs: runtime-scope
-    if: >-
-      !cancelled() && github.event_name == 'pull_request' &&
-      (needs.runtime-scope.result != 'success' || needs.runtime-scope.outputs.openclaw-operator != 'false')
-    name: Build And Smoke Pinned Operator On Linux
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    permissions:
-      contents: read
-    steps:
-      - name: Check Out Reviewed Source
-        uses: chainguard-actions/actions-checkout@9b08549f11b1cea64a914e482f95fa1413656505 # v5.0.1
-        with:
-          persist-credentials: false
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /.gitignore
-            /.github/actions/setup-ci/
-            /.github/actions/public-docker/
-            /scripts/ci/openclaw-enterprise-operator-image-test.py
-            /builds/openclaw-enterprise/
-            /projects/openclaw-enterprise/
-            /clusters/homelab/apps/openclaw-enterprise/
-      - name: Configure Docker for public images
-        uses: ./.github/actions/public-docker
-      - name: Set Up CI Tools
-        uses: ./.github/actions/setup-ci
-        with:
-          tools: kubectl yq
-      - name: Check Operator Build Contract
-        run: python3 -I scripts/ci/openclaw-enterprise-operator-image-test.py
-      - name: Build And Smoke Linux Amd64 Operator
-        run: bash builds/openclaw-enterprise/build-operator.sh

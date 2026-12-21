@@ -7,11 +7,15 @@ tags: [terragrunt, opentofu, ci, recovery]
 
 # Terragrunt pipelines and recovery
 
-The [active plan](../../.github/workflows/terragrunt-plan.yml) and
-[active apply](../../.github/workflows/terragrunt-apply.yml) still use the
-[existing CI path](ci-cd.md#security-model). The replacement is staged under
-`.github/workflows/templates/` for [#2848](https://github.com/Stuhlmuller/homelab/issues/2848).
-Keep both entrypoints unchanged until all acceptance checks below pass.
+The [Terragrunt Gate](../../.github/workflows/terragrunt-plan.yml) checks PR scope.
+It blocks changes that require a live plan while the protected replacement is
+pending. The legacy hosted apply entrypoint depended on deleted scripts.
+Full HCL validation is also blocked by the Tailscale access operator unit’s
+reference to the deleted policy input. Review its desired policy source before
+resuming infrastructure delivery.
+The native CLI candidates remain staged for
+[#2848](https://github.com/Stuhlmuller/homelab/issues/2848). Complete their
+acceptance checks and obtain peer review before activation.
 
 ## How Gruntwork makes a deployment decision
 

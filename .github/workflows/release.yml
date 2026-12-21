@@ -30,10 +30,15 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Set Up CI Tools
-        uses: ./.github/actions/setup-ci
+      - name: Set up pinned CI tools
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          tools: node
+          version: 'v2026.12.10'
+          sha256: '9de5b9bcd0b7e06762581ec0294a6b3bca49da30833a63256287a6ef87572470'
+          cache: 'false'
+          github_token: ''
+          tool_versions: |
+            node 24.15.0
 
       - name: Install locked release toolchain
         run: npm ci --ignore-scripts --no-audit --no-fund

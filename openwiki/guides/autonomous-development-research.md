@@ -16,9 +16,9 @@ unverified until an actual post-session wakeup completes authorized work.
 
 The repository already separates [Terragrunt registration and Argo delivery](../architecture/gitops-flow.md),
 uses [Nix](../../flake.nix), and provides [specialist skills](../operations/agent-workflows.md).
-The [apply workflow](../../.github/workflows/terragrunt-apply.yml) checks exact current
-`main`, serializes production applies, and uses a protected environment.
-These are source-confirmed controls, not proof of successful live execution.
+The previous hosted apply checked exact current `main`, serialized production
+applies, and used a protected environment. See the
+[Terragrunt cutover status](terragrunt-pipelines.md) for current availability.
 
 [PR #1795](https://github.com/Stuhlmuller/homelab/pull/1795) addresses delivery
 ownership through protected merge. [PR #1796](https://github.com/Stuhlmuller/homelab/pull/1796)
