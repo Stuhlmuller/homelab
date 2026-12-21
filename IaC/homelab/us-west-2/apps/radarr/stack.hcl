@@ -51,7 +51,7 @@ inputs = {
     info = [
       {
         name  = "rollout"
-        value = "automated; verify Deluge, Prowlarr, and NFS backup coverage before relying on media automation"
+        value = "Argo CD Image Updater follows LinuxServer stable including majors. Verify Radarr config and media PostgreSQL recovery plus Deluge and Prowlarr health."
       }
     ]
   }
