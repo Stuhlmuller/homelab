@@ -2,6 +2,14 @@
 langfuse:
   langfuse:
     replicas: 1
+    securityContext:
+      runAsNonRoot: true
+      runAsUser: 1001
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop: [ALL]
+      seccompProfile:
+        type: RuntimeDefault
     serviceAccount:
       create: true
       name: langfuse
