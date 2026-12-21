@@ -1499,8 +1499,8 @@ its empty `kagent-private` allowlist with namespace STRICT. While these
 Applications are held, sync only `PeerAuthentication/default` in each
 namespace and `AuthorizationPolicy/mesh-default-deny` in media, without
 pruning. Preserve the existing drift and replica counts. Do not enable
-ambient on the entire media namespace. Seerr retains its workload-specific
-port 5055 exception. Check Seerr, Prowlarr, Radarr, Sonarr, both PostgreSQL
+ambient on the entire media namespace. Seerr requires strict mTLS even on
+port 5055. Check Seerr, Prowlarr, Radarr, Sonarr, both PostgreSQL
 instances and suspended Deluge Jobs before and after reconciliation.
 
 ### Controller and ingress exceptions

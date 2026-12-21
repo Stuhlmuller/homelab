@@ -40,15 +40,6 @@ spec:
     - fromCIDR: [169.254.7.127/32]
       toPorts:
         - ports: [{port: "5055", protocol: TCP}]
-    # Only the dedicated proxy workload can use the application port directly.
-    - fromEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
-            k8s:gateway.envoyproxy.io/owning-gateway-name: seerr
-            k8s:gateway.envoyproxy.io/owning-gateway-namespace: media
-            io.cilium.k8s.policy.serviceaccount: envoy-media-seerr-c67500b0
-      toPorts:
-        - ports: [{port: "5055", protocol: TCP}]
   egress:
     - toEndpoints:
         - matchLabels:
@@ -102,9 +93,6 @@ spec:
       app.kubernetes.io/controller: seerr
   mtls:
     mode: STRICT
-  portLevelMtls:
-    "5055":
-      mode: PERMISSIVE
 ---
 apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy
@@ -120,9 +108,6 @@ spec:
     - from:
         - source:
             principals: [cluster.local/ns/traefik/sa/traefik]
-        # Cilium confines plaintext to the dedicated Envoy proxy identity.
-        - source:
-            notPrincipals: ["*"]
       to:
         - operation:
             ports: ["5055"]
