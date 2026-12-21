@@ -216,6 +216,23 @@ write-back. Install the exact-repository admission guard before releasing
 sync. See [AdGuard image updates](../runbooks/tailnet-ingress.md#adguard-image-updates)
 for the first rollout, isolated recovery and rollback.
 
+## Bazarr and Cleanuparr runtime updates
+
+Follow the GHCR proxy's `latest` tag for [Bazarr](https://docs.linuxserver.io/images/docker-bazarr/)
+and [Cleanuparr](https://github.com/Cleanuparr/Cleanuparr/blob/main/docs/docs/installation/versioning.mdx).
+Both channels include major releases. Cleanuparr can also require a migration
+on a minor release. Keep the existing digest as a bootstrap pin and verify
+the current backup before starting either application.
+
+The app-template chart supplies Bazarr's configuration init and application
+from one `controllers.bazarr.defaultContainerOptions.image` override. The
+explicit BusyBox setup image takes precedence. Cleanuparr uses only the app
+container override. Companion jobs retain separate pins. Keep both Deployments
+at zero replicas during enrollment. Check the rendered Pod templates and
+verify the companion jobs against restored data before resuming either app.
+For rollback, pause write-back and hold sync before restoring the previous
+image and matching pre-migration data.
+
 ## OpenWiki runtime updates
 
 The [viewer stack](../../IaC/homelab/us-west-2/apps/openwiki/stack.hcl)
