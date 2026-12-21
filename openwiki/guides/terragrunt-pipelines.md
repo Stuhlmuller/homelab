@@ -9,10 +9,10 @@ tags: [terragrunt, opentofu, ci, recovery]
 
 The [Terragrunt Gate](../../.github/workflows/terragrunt-plan.yml) runs offline
 HCL formatting checks and generates and validates stacks for IaC changes.
-This keeps validation independent of the live planner. On pushes to `main`, [validate](../../.github/workflows/validate.yml)
-requires both the gate and the repository job. It calls
-[Terragrunt Apply](../../.github/workflows/terragrunt-apply.yml) in
-`homelab-production` with the same commit. Pull requests cannot deploy.
+This keeps validation independent of the live planner. On pushes to `main`,
+[Terragrunt Apply](../../.github/workflows/terragrunt-apply.yml) requires
+the gate and [repository validation](../../.github/workflows/validate.yml)
+to succeed for the same commit before entering `homelab-production`. Pull requests cannot deploy.
 
 The sorted [unit list](../../.github/workflows/templates/apply.filters)
 defines production scope. Review new entries separately. Exclude bootstrap,
@@ -21,7 +21,7 @@ Missing or paused registrations block the run. Each selected unit needs
 both an encrypted plan and its JSON rendering. Conftest checks KMS framing
 and plan policy. Checkov scans the JSON. Only the same runner can replay
 the checked binaries. Nothing is uploaded. If a check fails, correct the
-cause and rerun current main. To suspend deployment, revert the caller
+cause and rerun current main. To suspend deployment, remove the production job
 through a PR. Reverting the workflow cannot undo completed writes.
 
 The [root apply hooks](../../IaC/root.hcl) use Git directly because the

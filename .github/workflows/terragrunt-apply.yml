@@ -2,13 +2,21 @@
 name: Terragrunt Apply
 
 on:
-  workflow_call:
+  push:
+    branches: [main]
 
 permissions:
   contents: read
 
 jobs:
+  validation:
+    uses: ./.github/workflows/validate.yml
+
+  production-gate:
+    uses: ./.github/workflows/terragrunt-plan.yml
+
   terragrunt-apply:
+    needs: [validation, production-gate]
     name: Terragrunt Apply
     if: github.repository == 'Stuhlmuller/homelab' && github.event_name == 'push' && github.ref == 'refs/heads/main'
     concurrency:
@@ -17,7 +25,8 @@ jobs:
       queue: max
     runs-on: ubuntu-24.04
     timeout-minutes: 90
-    environment: homelab-production
+    environment:
+      name: homelab-production
     permissions:
       contents: read
       id-token: write
