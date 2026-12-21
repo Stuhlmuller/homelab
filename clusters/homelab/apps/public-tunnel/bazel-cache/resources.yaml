@@ -23,12 +23,27 @@ spec:
       data:
         htpasswd: '{{ htpasswd "bazel-writer" .writerPassword "bcrypt" }}'
   data:
-    - secretKey: writerPassword
+    - secretKey: >-
+        writerPassword
       remoteRef:
         key: /homelab/public-tunnel/bazel-cache-writer-password
         conversionStrategy: Default
         decodingStrategy: None
         metadataPolicy: None
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: bazel-cache-data
+  namespace: public-tunnel
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+spec:
+  accessModes: [ReadWriteMany]
+  storageClassName: qnap-nfs41-retain
+  resources:
+    requests:
+      storage: 3Gi
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -78,6 +93,14 @@ spec:
             - name: http
               containerPort: 8080
               protocol: TCP
+          # The first NFS directory scan took 19 seconds on an empty claim.
+          startupProbe:
+            httpGet:
+              path: /status
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 36
           readinessProbe:
             httpGet:
               path: /status
@@ -90,11 +113,11 @@ spec:
             requests:
               cpu: 25m
               memory: 32Mi
-              ephemeral-storage: 256Mi
+              ephemeral-storage: 16Mi
             limits:
               cpu: 500m
               memory: 256Mi
-              ephemeral-storage: 3Gi
+              ephemeral-storage: 128Mi
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -108,8 +131,8 @@ spec:
               readOnly: true
       volumes:
         - name: cache
-          emptyDir:
-            sizeLimit: 3Gi
+          persistentVolumeClaim:
+            claimName: bazel-cache-data
         - name: auth
           secret:
             secretName: bazel-cache-auth
