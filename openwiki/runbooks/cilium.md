@@ -1334,8 +1334,10 @@ Mastodon's active PostgreSQL and Redis Pods already have bidirectional
 isolation. Check their local readiness and the latest successful offline
 backup and restore verification before and after enrollment. Leave the
 web, streaming and Sidekiq clients stopped. Federation requires reviewed
-peer names and ports before activation. Do not activate staged grants for
-arbitrary public HTTP or HTTPS.
+peer names and ports before activation. The staged policies retain DNS,
+datastore and SMTP access. They omit arbitrary public HTTP and HTTPS.
+Exercise a named peer and verify unrelated destinations are denied
+before enabling federation.
 
 NetworkPolicy grants are additive. Before reactivating a workspace,
 inspect Cordium's generated ws-main policy for public IPv4 and IPv6
