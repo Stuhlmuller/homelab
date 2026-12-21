@@ -351,7 +351,7 @@ if(!Array.from(c.observations.values()).some(x=>x.length))throw Error('native-hi
             ["node", "-e", code, str(password_file), json.dumps(manifest["monitorIds"], separators=(",", ":"))],
             env=CHILD_ENV.copy(),
             check=True,
-            timeout=150,
+            timeout=300,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
