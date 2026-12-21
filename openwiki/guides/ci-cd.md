@@ -143,7 +143,10 @@ GitHub manages scheduling for Code Quality scans.
 Only pushes to `main` start Release. The release environment also restricts deployments to `main`. The publisher
 takes a non-canceling lock for its ref, then checks out current `main`. Each publisher analyzes every commit since the
 last tag, including intervening pushes. Repeated runs with no new releasable
-commits create no tag. The publisher job times out after 15 minutes.
+commits create no tag. For a new version, the GitHub plugin publishes a release
+with the generated notes using the job's contents-write token. The plugin's
+issue and PR comments and labels are disabled. The publisher job times out
+after 15 minutes.
 
 See [GitHub concurrency](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency)
 and [semantic-release CI](https://semantic-release.org/recipes/ci-configurations/github-actions/).
