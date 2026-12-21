@@ -192,11 +192,43 @@
               ./scripts
               (pkgs.lib.fileset.fileFilter (file: file.hasExt "py") ./projects)
               ./clusters/homelab/apps/deluge/port-config.py
+              (pkgs.lib.fileset.fileFilter (file: file.hasExt "py") ./clusters/homelab/apps/devlake)
               ./IaC/homelab/us-west-2/operator/etcd-backup-storage.hcl
             ];
           };
         in
         {
+          kustomize-overlays =
+            pkgs.runCommand "homelab-kustomize-overlays"
+              {
+                nativeBuildInputs = [
+                  pkgs.findutils
+                  pkgs.kubectl
+                ];
+              }
+              ''
+                cd ${
+                  pkgs.lib.fileset.toSource {
+                    root = ./.;
+                    fileset = pkgs.lib.fileset.unions [
+                      ./clusters/homelab
+                      ./projects
+                    ];
+                  }
+                }
+                set -o pipefail
+                find clusters/homelab/{apps,platform,argocd} \
+                  -mindepth 2 -maxdepth 2 -name kustomization.yaml -printf '%h\0' \
+                  | xargs -0 -n 1 -P 4 kubectl kustomize > /dev/null
+                touch "$out"
+              '';
+          openwiki-navigation =
+            pkgs.runCommand "homelab-openwiki-navigation" { nativeBuildInputs = [ pkgs.nodejs ]; }
+              ''
+                cd ${./projects/openwiki-viewer}
+                node --test openwiki-viewer-navigation-test.mjs
+                touch "$out"
+              '';
           openwiki-setup =
             pkgs.runCommand "homelab-openwiki-setup-test"
               {
@@ -225,6 +257,7 @@
               }
               ''
                 cd ${offlineSource}
+                python3 -IB -W error::ResourceWarning -m unittest discover -s clusters/homelab/apps/devlake
                 for suite in scripts/ci/*etcd*.py projects/*/*test*.py; do
                   python3 -IB -W error::ResourceWarning "$suite"
                 done

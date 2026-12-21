@@ -32,10 +32,13 @@ the separate protected apply validation path.
 
 The required `repo` check renders every top-level app and platform
 Kustomize overlay. Rendering the full set catches missing shared components
-even when their consumers were untouched. Run the same check locally:
+even when their consumers were untouched. Run `nix flake check` to render those
+overlays and Argo CD self-management alongside the offline tests. Stage new
+files first so the flake includes them. To check the working tree directly,
+including untracked files, run the following command.
 
 ```sh
-for overlay in clusters/homelab/platform/* clusters/homelab/apps/*; do
+for overlay in clusters/homelab/{platform,apps,argocd}/*; do
   test -f "$overlay/kustomization.yaml" || continue
   echo "rendering $overlay"
   if ! kubectl kustomize "$overlay" >/dev/null; then
