@@ -55,7 +55,7 @@ relevant overview and include links to the code that implements the behavior.
 | Repair a PR or deliver a rollout | [Validation gates](operations/validation-gates.md) | [PR delivery](guides/pr-delivery.md) |
 | Maintain documentation | [Source map](source-map.md), [wiki maintenance](operations/wiki-maintenance.md) | [OpenWiki](../.agents/skills/openwiki/SKILL.md) |
 | Plan a larger feature | [Agent workflows](operations/agent-workflows.md) | Repository `speckit-*` skills and `.specify/` templates |
-| Resume an authorized task | [Agent workflows](operations/agent-workflows.md) | [Task lifecycle](guides/autonomous-task-lifecycle.md), issue evidence and existing delivery owner |
+| Resume an authorized task | [Agent workflows](operations/agent-workflows.md) | [Task lifecycle](guides/autonomous-task-lifecycle.md), task evidence and existing delivery owner |
 
 <!-- markdownlint-enable MD013 -->
 
