@@ -26,6 +26,7 @@ spec:
           labels:
             app.kubernetes.io/name: harbor
             app.kubernetes.io/component: scan-backfill
+            istio.io/dataplane-mode: ambient
             app.kubernetes.io/part-of: homelab
         spec:
           serviceAccountName: harbor-scan-backfill

@@ -867,9 +867,26 @@ claiming recovery. Use the scheduled scanner and keep the alert enabled.
 For rollback, revert the two grants together through a protected PR and
 remove sender egress first.
 
+### Harbor mesh boundaries
+
+The [namespace policies](../../clusters/homelab/apps/harbor/namespace.yaml)
+require STRICT mTLS and default-deny inbound access for mesh members.
+Enroll Pod templates individually. The bootstrap, historical scan and both
+PostgreSQL backup Jobs need no inbound connections. Verify both PostSync
+hooks and the next scheduled runs. Check the backup checksum result and
+confirm the scan account can still reach the Core API. For rollback remove
+the enrollment label only from affected Job templates. Keep the policies
+and the retained backup claim.
+
+Core and PostgreSQL still receive direct traffic from outside the mesh.
+The Jobs use Cilium allowlists to those destinations on TCP 8080 and 5432.
+Require authenticated HBONE evidence before calling either path encrypted.
+Keep namespace-wide enrollment off until the registry bootstrap and
+recovery paths work with every backend enrolled.
+
 ### Exporter transport
 
-Enroll just the [chart exporter](../../clusters/homelab/apps/harbor/values.yaml)
+Enroll the [chart exporter](../../clusters/homelab/apps/harbor/values.yaml)
 and [vulnerability exporter](../../clusters/homelab/apps/harbor/vulnerability-exporter.yaml)
 in ambient mode. The [mesh rules](../../clusters/homelab/apps/harbor/exporter-mtls.yaml)
 require strict mTLS and the monitoring Prometheus service account on TCP
