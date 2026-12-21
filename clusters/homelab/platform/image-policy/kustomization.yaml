@@ -6,6 +6,7 @@ resources:
   - policy.yaml
   - binding.yaml
   - enforced-namespaces.yaml
+  - system-images.yaml
   - harbor-core.yaml
   - adguard.yaml
   - openwiki.yaml

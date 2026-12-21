@@ -1,0 +1,93 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: harbor-system-images
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods", "pods/ephemeralcontainers"]
+  variables:
+    # Permit controllers to update metadata without granting new image choices.
+    - name: unchanged
+      expression: >-
+        request.operation == 'UPDATE' &&
+        object.spec.containers.map(c, [c.name, c.image]) ==
+        oldObject.spec.containers.map(c, [c.name, c.image]) &&
+        (has(object.spec.initContainers) ? object.spec.initContainers.map(c, [c.name, c.image]) : []) ==
+        (has(oldObject.spec.initContainers) ? oldObject.spec.initContainers.map(c, [c.name, c.image]) : [])
+    - name: daemon
+      expression: >-
+        (variables.unchanged ||
+          request.userInfo.username == 'system:serviceaccount:kube-system:daemon-set-controller') &&
+        has(object.metadata.ownerReferences) &&
+        object.metadata.ownerReferences.exists(o,
+          o.apiVersion == 'apps/v1' && o.kind == 'DaemonSet' &&
+          has(o.controller) && o.controller && has(object.spec.serviceAccountName) &&
+          ((request.namespace == 'kube-system' && o.name == 'kube-multus-ds' &&
+            object.spec.serviceAccountName == 'multus') ||
+           (request.namespace == 'istio-system' &&
+            ((o.name == 'istio-cni-node' && object.spec.serviceAccountName == 'istio-cni') ||
+             (o.name == 'ztunnel' && object.spec.serviceAccountName == 'ztunnel')))))
+    - name: mirror
+      expression: >-
+        request.namespace == 'kube-system' && has(object.spec.nodeName) &&
+        (variables.unchanged || request.userInfo.username == 'system:node:' + object.spec.nodeName) &&
+        has(object.metadata.annotations) && 'kubernetes.io/config.mirror' in object.metadata.annotations &&
+        has(object.metadata.ownerReferences) &&
+        object.metadata.ownerReferences.exists(o,
+          o.apiVersion == 'v1' && o.kind == 'Node' && o.name == object.spec.nodeName &&
+          has(o.controller) && o.controller)
+    - name: multus
+      expression: >-
+        'ghcr.io/k8snetworkplumbingwg/multus-cni:v4.3.0-thick@sha256:2b9671447f3ea4e7e56730843dbf59445b9307246f393b61386b896d56ae51c9'
+  validations:
+    - expression: >-
+        !has(object.spec.volumes) || object.spec.volumes.all(v,
+          !has(v.image) || (has(v.image.reference) &&
+            v.image.reference.startsWith('harbor.stinkyboi.com/')))
+      message: Image volumes require Harbor artifact references.
+    - expression: >-
+        object.spec.containers.all(c,
+          c.image.startsWith('harbor.stinkyboi.com/') ||
+          (variables.daemon &&
+            ((object.spec.serviceAccountName == 'multus' && c.name == 'kube-multus' &&
+              c.image == variables.multus) ||
+             (object.spec.serviceAccountName == 'istio-cni' && c.name == 'install-cni' &&
+              c.image == 'docker.io/istio/install-cni:1.27.3-distroless@sha256:cfe35258547be35aed2f3c94b56949d5460c0dd3810b94a16d3310c7e9337e62') ||
+             (object.spec.serviceAccountName == 'ztunnel' && c.name == 'istio-proxy' &&
+              c.image == 'docker.io/istio/ztunnel:1.27.3-distroless@sha256:3837029816e78cb6fc88d928dc5c6c58522ab9346772a1409b7f7da00d9de4ce'))) ||
+          (variables.mirror &&
+            c.name in ['kube-apiserver', 'kube-controller-manager', 'kube-scheduler'] &&
+            object.metadata.name == c.name + '-' + object.spec.nodeName &&
+            c.image == 'registry.k8s.io/' + c.name + ':v1.34.11'))
+      message: System containers require Harbor or an approved bootstrap image and controller.
+    - expression: >-
+        !has(object.spec.initContainers) || object.spec.initContainers.all(c,
+          c.image.startsWith('harbor.stinkyboi.com/') ||
+          (variables.daemon && object.spec.serviceAccountName == 'multus' &&
+            c.name == 'install-multus-binary' && c.image == variables.multus))
+      message: System init containers require Harbor or the approved Multus installer.
+    - expression: >-
+        !has(object.spec.ephemeralContainers) || object.spec.ephemeralContainers.all(c,
+          c.image.startsWith('harbor.stinkyboi.com/'))
+      message: System ephemeral containers require Harbor.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: harbor-system-images
+spec:
+  policyName: harbor-system-images
+  validationActions: [Deny, Audit]
+  matchResources:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values: [kube-system, istio-system]
