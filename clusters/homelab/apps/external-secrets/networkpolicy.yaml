@@ -91,10 +91,12 @@ spec:
       toPorts:
         - ports:
             - {port: "10250", protocol: TCP}
-    # Ambient rewrites the kubelet readiness probe to this link-local source.
+    # Ambient rewrites both local API server calls and kubelet probes.
     - fromCIDR: [169.254.7.127/32]
       toPorts:
-        - ports: [{port: "8081", protocol: TCP}]
+        - ports:
+            - {port: "8081", protocol: TCP}
+            - {port: "10250", protocol: TCP}
   egress:
     - toEntities: [kube-apiserver]
       toPorts:
