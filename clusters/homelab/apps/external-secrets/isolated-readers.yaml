@@ -233,6 +233,7 @@ spec:
   conditions:
     - namespaces:
         - home-assistant
+        - nora
   provider:
     kubernetes:
       remoteNamespace: argocd
