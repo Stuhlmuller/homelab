@@ -7,8 +7,8 @@ tags: [homelab, guides]
 
 # Operate Renovate
 
-Renovate and its acceptance jobs pull the pinned Renovate image through
-Harbor’s `proxy-ghcr` project using `harbor-proxy-ghcr-pull` in `automation`.
+The hourly runner and both rendered acceptance CronJobs use Harbor’s public
+`mirror/renovatebot/renovate` repository. Standalone fixtures retain their GHCR proxy pins.
 The report and proof jobs must agree on that exact image reference.
 
 The [Renovate Application](../../IaC/homelab/us-west-2/apps/renovate/stack.hcl)
@@ -30,7 +30,8 @@ Traefik route.
 ## Runner image updates
 
 [Image Updater](argocd-image-updater.md) follows the Renovate GHCR
-`latest` release digest across majors. Kustomize updates the runner and
+`latest` release digest across majors. Harbor imports only this tag so Image
+Updater can list it within the registry timeout. Kustomize updates the runner and
 both rendered acceptance CronJobs together. Keep their suspension settings
 and the runner’s full dry run unchanged. Standalone test manifests retain
 their own pins. Check the next scheduled run for successful cache startup,
@@ -53,8 +54,7 @@ chart archive checksums, provenance, publication and consumer gates still
 apply; these rules neither rewrite a chart to an unverified digest nor waive
 its artifact checks. Workload images and GitHub Actions retain digest pinning.
 
-The ownership check reads the runner version from its Harbor GHCR proxy
-reference. In the AdGuard Deployment, only the DNS image belongs to Argo CD
+Resolve the runner version from its pinned digest before testing. In the AdGuard Deployment, only the DNS image belongs to Argo CD
 Image Updater. Keep the Python init image eligible for Renovate in the same
 file. The [OpenWiki viewer](argocd-image-updater.md#openwiki-runtime-updates)
 excludes NGINX only in that Deployment. The native test also checks the
