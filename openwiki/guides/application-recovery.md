@@ -64,7 +64,7 @@ require their own copies.
 | Prowlarr and Deluge config and shared media | Deluge config archives on QNAP; media on QNAP `/media` | Config 24h / 8h; bulk-media loss undecided | Follow [storage coverage](storage-nfs.md#backup-coverage). Identify which media and downloads need independent retention |
 | Grafana and other app-owned DB/config | NFS or chart-configured state; Git captures only declarative config | 24h / 8h | Verify actual PVC inventory and SQLite/DB engines; capture non-Git dashboards/config and private keys consistently |
 | LiteLLM (`apps/litellm`) | Dedicated NFS PostgreSQL for native caller keys and encrypted provider credentials; Git-managed routing and SSM-backed bootstrap credentials | 24h / 8h | Restore the complete database with its [credential and import-marker contract](secrets-aws-ssm.md#litellm-native-key-and-provider-recovery). Check caller authorization and revocation before reopening traffic |
-| Prometheus / Alertmanager (`apps/prometheus`) | NFS. Prometheus supports manual four-part publication. Alertmanager remains uncovered | History-loss budget undecided / alerting 1h proposed | Fence the exact source claim, publish the stopped TSDB and replay the exact downloaded versions. Back up and restore Alertmanager separately before moving it. Preserve the original claims |
+| Prometheus / Alertmanager (`apps/prometheus`) | Acer-local TSDB and [Alertmanager on QNAP NFS](#alertmanager-on-the-same-claim) | History-loss budget undecided / alerting 1h proposed | Fence the TSDB, publish four parts and replay the exact downloaded versions. Back up and restore Alertmanager separately before moving it. Preserve both claims |
 | Talos etcd, IaC state, SSM and bootstrap identities | Existing etcd S3 tooling, encrypted IaC state, SSM declarations | Confirm existing targets | Maintain private recovery material and independent AWS/operator access; test credentials without exposing them; do not assume repository declarations contain secret values |
 
 Paths abbreviated `apps/…` above mean `clusters/homelab/apps/…`. See
@@ -137,6 +137,28 @@ the completed directory. Its exact shape is:
 This is an operator attestation, not proof that a workload is actually stopped.
 A successful upload cannot convert inconsistent input into a consistent backup.
 Blobs are opaque objects here; real extraction requires the containment gate.
+
+### Alertmanager on the same claim
+
+Keep one writer. Before changing placement, record the bound claim and
+volume UIDs, routing results and active silence count. Sign and encrypt
+`/alertmanager/nflog` and `/alertmanager/silences` separately off the NAS.
+Require unchanged hashes across capture. These periodic snapshots can lag
+live state. Leave the original claim mounted for graceful shutdown.
+
+On a different host, verify the signatures and restore both files to
+memory-backed scratch in a tokenless Pod with no egress or live mounts.
+Use the production digest, a receiver with no integrations, loopback HTTP
+and `--cluster.listen-address=`. Verify hashes before startup, readiness,
+silences and a maintenance cycle without errors. After clean shutdown,
+compare the length-delimited notification records independent of order.
+Alertmanager can reorder entries when rewriting the log.
+
+After the StatefulSet replaces its Pod, confirm one writer, the same
+claim and volume, successful configuration reload, unchanged `amtool
+config routes test` results and Prometheus discovery and scrapes. Revert
+placement if necessary. Never start a second writer or overwrite the live
+files with rehearsal data.
 
 ### Prometheus TSDB chunks
 
