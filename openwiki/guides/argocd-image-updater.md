@@ -42,6 +42,10 @@ Traefik retains its bootstrap digest until the first
 runtime override. Follow publisher releases across majors. Hold automatic
 sync before switching sources. Verify each resolved digest before resuming.
 
+- [Bulldozer](https://github.com/palantir/bulldozer/blob/develop/.github/workflows/build.yml)
+  publishes `latest` for version tags, including possible maintenance
+  releases from an older major. Keep writes paused until the channel
+  guarantees the newest stable release. Registration leaves replicas at zero.
 - [Apache DevLake](https://github.com/apache/devlake/blob/main/.github/workflows/build.yml)
   publishes `latest` for three-part release tags. Update only the `lake`
   sidecar across majors. Verify the collector and MySQL after the Recreate
