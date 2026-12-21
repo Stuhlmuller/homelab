@@ -24,36 +24,36 @@ locals {
   external_parameters = {
     for name, parameter in var.parameters :
     name => parameter
-    if try(parameter.generated, null) == null
+    if parameter.generated == null
   }
   generated_parameters = {
     for name, parameter in var.parameters :
     name => parameter
-    if try(parameter.generated, null) != null
+    if parameter.generated != null
   }
   random_generated_parameters = {
     for name, parameter in local.generated_parameters :
     name => parameter
-    if try(parameter.generated.source_parameter, null) == null && try(parameter.generated.kind, "password") == "password"
+    if parameter.generated.source_parameter == null && parameter.generated.kind == "password"
   }
   hex_generated_parameters = {
     for name, parameter in local.generated_parameters :
     name => parameter
-    if try(parameter.generated.source_parameter, null) == null && try(parameter.generated.kind, "password") == "hex"
+    if parameter.generated.source_parameter == null && parameter.generated.kind == "hex"
   }
   private_key_generated_parameters = {
     for name, parameter in local.generated_parameters :
     name => parameter
-    if try(parameter.generated.source_parameter, null) == null && contains(["ecdsa_private_key", "rsa_private_key"], try(parameter.generated.kind, "password"))
+    if parameter.generated.source_parameter == null && contains(["ecdsa_private_key", "rsa_private_key"], parameter.generated.kind)
   }
   sourced_generated_parameters = {
     for name, parameter in local.generated_parameters :
     name => parameter
-    if try(parameter.generated.source_parameter, null) != null
+    if parameter.generated.source_parameter != null
   }
   random_generated_values = {
     for name, parameter in local.random_generated_parameters :
-    name => "${try(parameter.generated.prefix, "")}${random_password.generated[name].result}"
+    name => "${parameter.generated.prefix}${random_password.generated[name].result}"
   }
   private_key_generated_values = {
     for name, parameter in local.private_key_generated_parameters :

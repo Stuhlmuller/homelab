@@ -14,8 +14,8 @@ stopped_marker() {
 material_manifest() (
   root="$1"
   test -d "$root" && test ! -L "$root" || exit 1
-  find "$root" ! -type f ! -type d -exec false {} + >/dev/null 2>&1 || exit 1
-  find "$root" -type f -links +1 -exec false {} + >/dev/null 2>&1 || exit 1
+  find "$root" \( \( ! -type f ! -type d \) -o \( -type f -links +1 \) \) \
+    -exec false {} + >/dev/null 2>&1 || exit 1
   cd "$root" || exit 1
   find . -printf '%y %p\0' > "$partial/.material-paths" || exit 1
   LC_ALL=C sort -z "$partial/.material-paths" || exit 1

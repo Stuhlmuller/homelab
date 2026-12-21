@@ -255,8 +255,9 @@ def backup(config=CONFIG, destination=Path('/backup'), *, prune=True):
             raise RuntimeError('Initial backup archive already exists: ' + final.name)
         partial.replace(final)
     if prune:
+        cutoff = time.time() - 14 * 86400
         for path in destination.glob('20??????T??????Z.tar.gz'):
-            if path.stat().st_mtime < time.time() - 14 * 86400:
+            if path.stat().st_mtime < cutoff:
                 path.unlink()
     print('Verified Cleanuparr SQLite/config backup: ' + final.name)
 

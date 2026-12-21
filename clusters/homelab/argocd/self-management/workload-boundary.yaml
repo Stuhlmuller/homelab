@@ -36,8 +36,6 @@ spec:
   syncPolicy:
     automated:
       enabled: false
-      prune: false
-      selfHeal: false
     syncOptions: [CreateNamespace=false, ServerSideApply=true]
     retry:
       limit: 0

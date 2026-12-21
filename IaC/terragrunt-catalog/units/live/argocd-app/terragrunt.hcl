@@ -27,21 +27,21 @@ locals {
     metadata = merge(local.defaults.manifest.metadata, { name = local.name }, local.metadata, {
       labels = merge(local.defaults.manifest.metadata.labels, try(local.metadata.labels, {}))
     })
-    spec = merge(local.defaults.manifest.spec, jsondecode(
-      try(local.spec.source, null) != null || try(local.spec.sources, null) != null ? "{}" : jsonencode({
+    spec = merge(local.defaults.manifest.spec,
+      try(local.spec.source, null) != null || try(local.spec.sources, null) != null ? {} : {
         sources = [{
           repoURL        = local.defaults.repo_url
           targetRevision = local.defaults.target_revision
           path           = "${local.defaults.source_root}/${local.name}"
         }]
-      })), local.spec, {
-      destination = merge(local.defaults.manifest.spec.destination, { namespace = local.name }, try(local.spec.destination, {}))
-      syncPolicy = merge(local.defaults.manifest.spec.syncPolicy, local.sync_policy, {
-        automated = merge(local.defaults.manifest.spec.syncPolicy.automated, try(local.sync_policy.automated, {}))
-        retry = merge(local.defaults.manifest.spec.syncPolicy.retry, local.retry, {
-          backoff = merge(local.defaults.manifest.spec.syncPolicy.retry.backoff, try(local.retry.backoff, {}))
+        }, local.spec, {
+        destination = merge(local.defaults.manifest.spec.destination, { namespace = local.name }, try(local.spec.destination, {}))
+        syncPolicy = merge(local.defaults.manifest.spec.syncPolicy, local.sync_policy, {
+          automated = merge(local.defaults.manifest.spec.syncPolicy.automated, try(local.sync_policy.automated, {}))
+          retry = merge(local.defaults.manifest.spec.syncPolicy.retry, local.retry, {
+            backoff = merge(local.defaults.manifest.spec.syncPolicy.retry.backoff, try(local.retry.backoff, {}))
+          })
         })
-      })
     })
   })
 }

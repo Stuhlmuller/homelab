@@ -45,7 +45,7 @@ spec:
           image: harbor.stinkyboi.com/mirror/docker.io/cloudnativelabs/kube-router:64da9a538d29e13780e256ce3897a52932a68657793bef009063bbeb2762146a@sha256:64da9a538d29e13780e256ce3897a52932a68657793bef009063bbeb2762146a
           imagePullPolicy: IfNotPresent
           command: [/bin/sh, -c]
-          args: ["sleep 86400"]
+          args: ["exec sleep 86400"]
           resources:
             requests:
               cpu: 20m

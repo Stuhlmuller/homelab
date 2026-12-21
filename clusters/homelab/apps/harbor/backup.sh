@@ -2,8 +2,7 @@
 set -eu
 
 umask 0077
-cp /run/secrets/harbor/pgpass /tmp/pgpass
-chmod 0600 /tmp/pgpass
+install -m 0600 /run/secrets/harbor/pgpass /tmp/pgpass
 trap 'rm -f /tmp/pgpass' EXIT
 connection='host=harbor-postgres port=5432 user=harbor dbname=registry passfile=/tmp/pgpass connect_timeout=15'
 timestamp="$(date -u +%Y%m%dT%H%M%SZ)"

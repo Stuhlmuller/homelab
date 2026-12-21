@@ -11,6 +11,5 @@ patches:
       name: kube-multus-ds
     patch: |-
       - op: replace
-        path: /spec/updateStrategy
-        value:
-          type: OnDelete
+        path: /spec/updateStrategy/type
+        value: OnDelete

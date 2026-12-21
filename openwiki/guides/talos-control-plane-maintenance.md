@@ -61,8 +61,8 @@ The desired service-account issuer is the canonical Kubernetes API endpoint:
 https://10.1.0.199:6443
 ```
 
-The repository-owned patch fragment lives at
-`clusters/homelab/talos/patches/controlplane-service-account-issuer.yaml` and sets:
+The [Talos patch](../../clusters/homelab/talos/patches/controlplane-service-account-issuer.yaml)
+uses one URL for both fields and renders:
 
 ```yaml
 cluster:

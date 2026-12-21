@@ -64,12 +64,6 @@ variable "oauth2_post_response_required" {
   default     = null
 }
 
-variable "owners" {
-  description = "Object IDs of owners for the application"
-  type        = set(string)
-  default     = null
-}
-
 variable "prevent_duplicate_names" {
   description = "Return an error when another application has the same display name"
   type        = bool

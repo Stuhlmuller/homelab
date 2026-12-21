@@ -144,10 +144,12 @@ def snapshot(source, destination, catalog, *, scratch_directory=None):
 
 def restore(source, destination):
     source, destination = Path(source), Path(destination)
-    bundles = sorted(p for p in source.glob("snapshot-*") if p.is_dir() and not p.is_symlink())
-    if not bundles:
+    bundle = max(
+        (p for p in source.glob("snapshot-*") if not p.is_symlink() and p.is_dir()),
+        default=None,
+    )
+    if bundle is None:
         raise ValueError("no-backup")
-    bundle = bundles[-1]
     manifest_path, archive = bundle / "manifest.json", bundle / "data.tar.gz"
     if manifest_path.is_symlink() or archive.is_symlink():
         raise ValueError("unsafe-bundle")

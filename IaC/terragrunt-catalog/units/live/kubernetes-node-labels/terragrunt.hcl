@@ -16,8 +16,6 @@ terraform {
 }
 
 inputs = {
-  node_taints      = {}
-  node_annotations = {}
   node_labels = {
     for node in ["acer", "zimaboard-0", "zimaboard-1"] : node => {
       "homelab.stuhlmuller.dev/batch-memory" = "6gi-plus"

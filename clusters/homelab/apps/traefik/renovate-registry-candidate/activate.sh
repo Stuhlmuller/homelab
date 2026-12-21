@@ -2,7 +2,9 @@
 set -eu
 
 socket=/run/tailscale/tailscaled.sock
-for _ in $(seq 1 60); do
+attempt=0
+while [ "$attempt" -lt 60 ]; do
+  attempt=$((attempt + 1))
   if test -S "$socket"; then
     break
   fi
@@ -11,7 +13,9 @@ done
 test -S "$socket"
 
 # A saved device reconnects without rereading the signed enrollment key.
-for _ in $(seq 1 60); do
+attempt=0
+while [ "$attempt" -lt 60 ]; do
+  attempt=$((attempt + 1))
   state=$(tailscale --socket="$socket" status --json 2>/dev/null || true)
   if printf '%s' "$state" | grep -Eq '"BackendState"[[:space:]]*:[[:space:]]*"Running"'; then
     break

@@ -349,13 +349,14 @@
           ];
           # PostgreSQL restore fixtures require a real non-C locale on Linux.
           localePackages = pkgs.lib.optionals pkgs.stdenv.isLinux [ pkgs.glibcLocales ];
+          operatorPackages = basePackages ++ checkovPackages ++ localePackages;
         in
         {
           default = pkgs.mkShell {
-            packages = basePackages ++ checkovPackages ++ localePackages;
+            packages = operatorPackages;
           };
           xerj = pkgs.mkShell {
-            packages = basePackages ++ checkovPackages ++ localePackages ++ [ self.packages.${system}.xerj ];
+            packages = operatorPackages ++ [ self.packages.${system}.xerj ];
           };
         }
       );

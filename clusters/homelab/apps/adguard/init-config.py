@@ -56,9 +56,10 @@ def initialize(source, destination, resolver=socket.getaddrinfo):
             output.flush()
             os.fsync(output.fileno())
         os.replace(temporary, destination)
-    finally:
+    except BaseException:
         if temporary is not None:
             temporary.unlink(missing_ok=True)
+        raise
 
 
 def main():

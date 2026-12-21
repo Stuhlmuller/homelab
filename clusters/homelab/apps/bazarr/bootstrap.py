@@ -63,10 +63,12 @@ def desired_config(current, keys):
             "only_monitored": False,
         })
     auth = result.setdefault("auth", {})
-    auth.setdefault("apikey", secrets.token_hex(32))
+    if "apikey" not in auth:
+        auth["apikey"] = secrets.token_hex(32)
     # Human access is authenticated by the private Octelium Service.
     auth["type"] = None
-    general.setdefault("flask_secret_key", secrets.token_hex(32))
+    if "flask_secret_key" not in general:
+        general["flask_secret_key"] = secrets.token_hex(32)
     return result
 
 
