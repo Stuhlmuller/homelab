@@ -10,7 +10,7 @@ metadata:
     app.kubernetes.io/name: policy-bot
     app.kubernetes.io/part-of: homelab-automation
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
       app.kubernetes.io/name: policy-bot
@@ -20,6 +20,21 @@ spec:
         app.kubernetes.io/name: policy-bot
         app.kubernetes.io/part-of: homelab-automation
     spec:
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: homelab.stuhlmuller.dev/batch-memory
+                    operator: In
+                    values: [6gi-plus]
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels:
+                  app.kubernetes.io/name: policy-bot
       serviceAccountName: policy-bot
       automountServiceAccountToken: false
       # {{ if hasPrefix "harbor.stinkyboi.com/proxy-dockerhub/" .Values.image.ref }}
@@ -70,11 +85,18 @@ spec:
             - name: config
               mountPath: /secrets
               readOnly: true
-            - name: tmp
-              mountPath: /tmp
       volumes:
         - name: config
           secret:
             secretName: policy-bot-config
-        - name: tmp
-          emptyDir: {}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: policy-bot
+  namespace: automation
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: policy-bot
