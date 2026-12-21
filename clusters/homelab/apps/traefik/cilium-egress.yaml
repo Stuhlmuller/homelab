@@ -117,13 +117,6 @@ spec:
         - ports: [{port: "443", protocol: TCP}]
     - toEndpoints:
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: automation
-            k8s:app.kubernetes.io/name: adguard
-            io.cilium.k8s.policy.serviceaccount: adguard
-      toPorts:
-        - ports: [{port: "3000", protocol: TCP}]
-    - toEndpoints:
-        - matchLabels:
             k8s:io.kubernetes.pod.namespace: argocd
             k8s:app.kubernetes.io/name: argocd-server
             io.cilium.k8s.policy.serviceaccount: argocd-server

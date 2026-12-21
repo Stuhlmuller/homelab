@@ -51,17 +51,13 @@ spec:
             io.cilium.k8s.policy.serviceaccount: traefik
             k8s:app.kubernetes.io/name: traefik
       toPorts:
-        - ports:
-            - {port: "3000", protocol: TCP}
-            - {port: "15008", protocol: TCP}
+        - ports: [{port: "15008", protocol: TCP}]
     - fromCIDR: [169.254.7.127/32]
       toPorts:
         - ports: [{port: "3000", protocol: TCP}]
     - fromEntities: [host]
       toPorts:
-        - ports:
-            - {port: "3000", protocol: TCP}
-            - {port: "53", protocol: TCP}
+        - ports: [{port: "3000", protocol: TCP}]
   egress:
     - toEndpoints:
         - matchLabels:
@@ -75,7 +71,7 @@ spec:
           rules:
             dns:
               - matchPattern: "*"
-    # Service port 53 is translated to the gateway Pod listener on 1053.
+    # UDP uses the translated listener. TCP uses authenticated HBONE.
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: tailnet-dns
@@ -85,7 +81,6 @@ spec:
       toPorts:
         - ports:
             - {port: "1053", protocol: UDP}
-            - {port: "1053", protocol: TCP}
             - {port: "15008", protocol: TCP}
     # AdGuard resolves filter URLs through its own upstreams. Observe these
     # answers so toFQDNs can learn the destination on the first download.

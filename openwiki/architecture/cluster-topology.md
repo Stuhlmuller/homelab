@@ -706,7 +706,9 @@ uses the AdGuard proxy class to stay off the secondary proxy host. Verify
 filtering and both DNS transports after rescheduling. Keep the Traefik and
 tailnet DNS policies in place while [AdGuard](../../clusters/homelab/apps/adguard/access.yaml)
 is enrolled. Only Traefik may reach the admin listener over
-the mesh. AdGuard uses its own identity for private TCP resolution. Keep
+the mesh. AdGuard uses its own identity for private TCP resolution. Both
+TCP paths require HBONE on 15008. Restore the direct TCP policies before
+rolling back AdGuard enrollment. Keep
 native DNS on port 53 for the two Tailscale proxies. Verify recovery from
 the mounted configuration with an empty work directory and keep the test
 out of ready Service endpoints. The [readiness probe](../../clusters/homelab/apps/adguard/deployment.yaml)
@@ -807,8 +809,8 @@ enforcement and the named peer rules during each transition.
 | [External Secrets webhook](../../clusters/homelab/apps/external-secrets/webhook-access.yaml) | Two admission replicas on distinct hosts, with one available during voluntary eviction. Keep the reconciler single-writer. Account for local source rewriting on 10250 and readiness on 8081. Check server-side ExternalSecret admission, both webhook CA registrations and store readiness after a move. Remove webhook enrollment before reverting policy. |
 | [Image rewrite](../runbooks/image-rewrite-project.md) | Pod-level ambient enrollment. The API server and kubelet use native HTTPS on 9443 behind Cilium source restrictions. |
 | [metrics-server](../../clusters/homelab/apps/metrics-server/access.yaml) | Ambient with native aggregation TLS and kubelet HTTPS probes on 10250. The chart uses the existing self-signed ClusterIssuer. After rollout and renewal check the injected APIService CA, TLS verification, availability and fresh metrics for every node. If aggregation fails, revert chart values before removing mesh policy. Outbound kubelet certificate verification remains disabled until every node presents a trusted certificate with its internal IP in the SANs. |
-| [Tailnet DNS gateway](../../clusters/homelab/platform/tailnet-dns/access.yaml) | Ambient with DNS capture disabled to preserve upstream and Talos lookups. Cilium limits UDP and native TCP on 1053 to the two tailnet proxies and AdGuard. Add the matching mesh identity before enrolling any caller. Test private and public answers over both transports through all four resolvers. Two separate hosts serve DNS and a surge needs a third host. Roll back enrollment before removing probe access. |
-| AdGuard | Ambient with DNS capture disabled. Native TCP and UDP on 53 are restricted to the two Tailscale proxies. Revert enrollment before reverting the caller policies. |
+| [Tailnet DNS gateway](../../clusters/homelab/platform/tailnet-dns/access.yaml) | Ambient with DNS capture disabled to preserve upstream and Talos lookups. The two tailnet proxies use native TCP and UDP on 1053. AdGuard uses UDP and mesh TCP. Test both transports through all four resolvers. Two separate hosts serve DNS and a surge needs a third host. Roll back enrollment before removing probe access. |
+| AdGuard | Ambient with DNS capture disabled. Native TCP and UDP on 53 are restricted to the two Tailscale proxies. Restore the direct paths before reverting enrollment. |
 | CoreDNS | DNS needs UDP as well as TCP. Verify both transports from cluster clients. |
 | Tailscale proxies and operator | Preserve private ingress, API proxy, DNS and recovery routing. Qualify each proxy class independently. |
 | [Envoy Gateway controller](../../clusters/homelab/platform/envoy-gateway/values.yaml) | Prefer larger workers with fallback placement. [Ambient policy](../../clusters/homelab/platform/envoy-gateway/controller-access.yaml) preserves native admission TLS on 9443 and native xDS mutual TLS on 18000 behind per-port Cilium allowlists. Check lease ownership, GatewayClass acceptance and a new topology webhook HTTP 200 since binding fails open. Verify xDS on proxy activation. |
