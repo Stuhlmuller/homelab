@@ -887,12 +887,12 @@ EndpointSlice still contains only the serving Pod. From each Traefik replica
 check the isolated Pod on TCP 8080 with the registry Host header. Require
 the registry challenge, healthy API and both service account identities in
 inbound ztunnel logs. Remove the copy and repeat the checks through the
-normal listeners after rollout. The nginx connections to Core and the
-portal still use the Cilium application port rules.
+normal listeners after rollout. Verify nginx reaches Core and the portal
+over HBONE with the intended service account identities.
 
 The [portal transport policies](../../clusters/homelab/apps/harbor/portal-access.yaml)
-stage a separate path for ambient Pods. Keep the serving portal unlabeled
-while Core still probes it directly. Cilium permits HBONE to the ambient
+provide a separate path for ambient Pods. Roll the portal together with
+Core because Core probes it directly. Cilium permits HBONE to the ambient
 portal from nginx and Core. Istio checks their service accounts and allows
 only TCP 8080. The direct ingress rule selects only unlabeled portal Pods.
 
@@ -939,9 +939,10 @@ confirm the scan account can still reach the Core API. For rollback remove
 the enrollment label only from affected Job templates. Keep the policies
 and the retained backup claim.
 
-Core and PostgreSQL still receive direct traffic from outside the mesh.
-The Jobs use Cilium allowlists to those destinations on TCP 8080 and 5432.
-Require authenticated HBONE evidence before calling either path encrypted.
+The bootstrap and scan Jobs use HBONE to Core on application port 8080.
+PostgreSQL still receives direct TCP 5432 traffic from its clients.
+Registry and Valkey also retain direct paths. Require authenticated HBONE
+evidence before calling those paths mesh encrypted.
 Keep namespace-wide enrollment off until the registry bootstrap and
 recovery paths work with every backend enrolled.
 

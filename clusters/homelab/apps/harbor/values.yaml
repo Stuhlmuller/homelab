@@ -69,6 +69,8 @@ nginx:
     timeoutSeconds: 5
     failureThreshold: 3
 portal:
+  podLabels:
+    istio.io/dataplane-mode: ambient
   image:
     repository: harbor.stinkyboi.com/proxy-dockerhub/goharbor/harbor-portal
     tag: v2.15.2@sha256:b811b67f7a7f6f1614e4bdf7478b207d13e8aa3f815ff6ad84f216a5098d213d
@@ -84,6 +86,8 @@ portal:
     timeoutSeconds: 5
     failureThreshold: 3
 core:
+  podLabels:
+    istio.io/dataplane-mode: ambient
   nodeSelector:
     kubernetes.io/arch: amd64
   affinity:
@@ -117,6 +121,8 @@ core:
     timeoutSeconds: 5
     failureThreshold: 6
 jobservice:
+  podLabels:
+    istio.io/dataplane-mode: ambient
   image:
     repository: harbor.stinkyboi.com/proxy-dockerhub/goharbor/harbor-jobservice
     tag: v2.15.2@sha256:f71a4452a095bcd2a8f0683648a3ae28415432df87ccfb00ec7625f3e340a598
@@ -200,6 +206,8 @@ redis:
       timeoutSeconds: 5
       failureThreshold: 6
 trivy:
+  podLabels:
+    istio.io/dataplane-mode: ambient
   offlineScan: true
   enabled: true
   image:

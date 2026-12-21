@@ -792,7 +792,7 @@ enforcement and the named peer rules during each transition.
 | CoreDNS, AdGuard and the tailnet gateway | DNS needs UDP as well as TCP. Verify both transports from cluster and tailnet clients. |
 | Tailscale proxies and operator, Envoy Gateway | Preserve private ingress, API proxy, DNS and recovery routing. Qualify each proxy class independently. |
 | Argo CD | Image Updater uses strict mTLS. Application controllers, ApplicationSet, Dex, notifications, Redis, repository server and server still need qualification. Preserve GitOps sync and login. |
-| Harbor | [Mesh enrollment](../operations/harbor-oci.md#harbor-mesh-boundaries) covers nginx, exporters, signing, bootstrap, scan backfill and PostgreSQL backup Jobs. Core, portal, registry, Jobservice, Trivy, PostgreSQL and Valkey remain outside the mesh. Test both registry bootstrap and internal clients. |
+| Harbor | [Mesh enrollment](../operations/harbor-oci.md#harbor-mesh-boundaries) covers nginx, Core, portal, Jobservice, Trivy, exporters, signing, bootstrap, scan backfill and PostgreSQL backup Jobs. Registry, PostgreSQL and Valkey remain outside the mesh. Test both registry bootstrap and internal clients. |
 | Istio CNI, ztunnel, istiod and ingress gateway | These provide the dataplane and control services. Verify mesh startup and gateway TLS independently. |
 | Host network | Cilium, its Envoy and operators, Multus and the static Kubernetes control plane share node identities. See the [host firewall](../runbooks/cilium.md#enable-the-host-firewall). |
 
