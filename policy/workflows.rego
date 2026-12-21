@@ -1298,7 +1298,7 @@ deny contains "Tailnet workflow access requires an exact reviewed workflow contr
 	not approved_tailnet_harbor_publishers
 }
 
-# Only inactive templates qualify. Promotion still requires the live contract.
+# Only the inactive plan template and the reviewed production apply qualify.
 staged_terragrunt_mode := "plan" if {
 	data.conftest.file.name == "terragrunt-plan.yml"
 	input.name == "Terragrunt Plan"
@@ -1319,8 +1319,16 @@ staged_terragrunt_mode := "apply" if {
 	input.jobs["terragrunt-apply"].environment == "homelab-production"
 }
 
+staged_terragrunt_location("plan") if endswith(data.conftest.file.dir, "/.github/workflows/templates")
+staged_terragrunt_location("apply") if {
+	endswith(data.conftest.file.dir, "/.github/workflows")
+	count({"on", "true", true} & object.keys(input)) == 1
+	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
+	crypto.sha256(json.marshal(canonical)) == "7be9402b0f39702d937340629fd489cdb4e8f7172fed173e67fa2163ba1b2c01"
+}
+
 staged_terragrunt_workflow if {
-	endswith(data.conftest.file.dir, "/.github/workflows/templates")
+	staged_terragrunt_location(staged_terragrunt_mode)
 	count({"on", "true", true} & object.keys(input)) == 1
 	input.permissions == {"contents": "read"}
 	mode := staged_terragrunt_mode

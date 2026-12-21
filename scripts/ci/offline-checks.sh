@@ -1264,6 +1264,7 @@ expected_credentialed_job_inventory="$({
     '.github/workflows/validate.yml:build-operator' \
     '.github/workflows/release.yml:release' \
     '.github/workflows/terragrunt-apply.yml:terragrunt-apply' \
+    '.github/workflows/terragrunt-apply.yml:validation' \
     '.github/workflows/terragrunt-plan.yml:plan-scope' \
     '.github/workflows/terragrunt-plan.yml:terragrunt-gate' \
     '.github/workflows/terragrunt-plan.yml:terragrunt-plan' \
@@ -1347,7 +1348,7 @@ done <<'EOF'
 .github/workflows/openclaw-enterprise-images.yml 8b4d61c2edfccb70a232954a144a3b20501a17ffdf3c19c36bfb4b5950aa1638
 .github/workflows/n8n-paired-checkpoint.yml 94055648ccbd4d97b0171123c2506774cbb8c6101569015b81f64a17d4051aba
 .github/workflows/release.yml 329627fc53a323b35f93b55f9fc1935d36ac1db324ba9d675cf3d2ac82c3657e
-.github/workflows/terragrunt-apply.yml 08de93c5cee65c22adff4cb6250ff576162b8797dddf78b687e7b4c8d220e700
+.github/workflows/terragrunt-apply.yml 4c967730c9f1ab1389eb7061632b6d4bc9770b7583e740593e8d86d671477d8e
 .github/workflows/terragrunt-plan.yml 44b0b99e8bb2f34a712fe7b046de1d704ca3ca0b577168340588d15ebfb993f2
 .github/workflows/validate.yml 9d8d44d415f25015c5c53a5909b57caeabaee6860af803faf452719381a5e03f
 EOF
@@ -1548,82 +1549,12 @@ scripts/ci/harbor-native-chainguard-receipt.py aa0f770ca2d3ca4184d609581f11fb828
 EOF
 yq -o=json '.' .github/workflows/terragrunt-apply.yml |
   jq -e '
-    [.jobs["terragrunt-apply"].steps[] | select(.name == "Run Live Terragrunt Apply")] as $live_apply |
-    (.concurrency == null) and
-    (.on | keys) == ["workflow_dispatch"] and
-    (.jobs | keys) == ["terragrunt-apply"] and
-    .on.workflow_dispatch.inputs.expected_sha.required == true and
-    (."run-name" | contains("inputs.existing_argocd_only && format(\u0027Existing Argo CD @ {0}\u0027, github.sha) || inputs.argocd_app == \u0027\u0027 && format(\u0027Full apply @ {0}\u0027, github.sha)") and
-      contains("Targeted {0} @ {1}") and contains("Backup storage @ {0}") and contains("Retire {0} @ {1}")) and
-    .on.workflow_dispatch.inputs.retire_argocd_app == {
-      "description": "Optional exact deleted Argo CD Application unit to retire",
-      "required": false,
-      "type": "string"
-    } and
-    .on.workflow_dispatch.inputs.repair_argocd_app_state == {
-      "description": "Untaint the selected Argo CD Application before reconciling it",
-      "required": false,
-      "default": false,
-      "type": "boolean"
-    } and
-    .on.workflow_dispatch.inputs.existing_argocd_only == {
-      "description": "Reconcile only Argo CD Applications already registered live",
-      "required": false,
-      "default": false,
-      "type": "boolean"
-    } and
-    .on.workflow_dispatch.inputs.application_backup_storage == {
-      "description": "Apply only the application backup storage unit",
-      "required": false,
-      "default": false,
-      "type": "boolean"
-    } and
-    .jobs["terragrunt-apply"].environment == {"name": "homelab-production"} and
-    ($live_apply | length) == 1 and
-    ([.jobs["terragrunt-apply"].steps[] | select(.name == "Configure Kubernetes Credentials").env] ==
-      [null]) and
-    $live_apply[0].env == {
-      "ARM_CLIENT_ID": "${{ secrets.AZUREAD_CLIENT_ID }}",
-      "ARM_USE_OIDC": "true",
-      "ARM_USE_CLI": "false",
-      "ARM_USE_MSI": "false",
-      "ARM_TENANT_ID": "${{ secrets.AZUREAD_TENANT_ID }}"
-    } and
-    ([.jobs["terragrunt-apply"].steps[] |
-      .env.ARM_CLIENT_SECRET // empty] | length) == 0 and
-    (.jobs["terragrunt-apply"].env | keys | sort) == [
-      "TERRAGRUNT_APPLICATION_BACKUP_STORAGE",
-      "TERRAGRUNT_ARGOCD_APP",
-      "TERRAGRUNT_EXISTING_ARGOCD_ONLY",
-      "TERRAGRUNT_REPAIR_ARGOCD_APP_STATE",
-      "TERRAGRUNT_RETIRE_ARGOCD_APP"
-    ] and
-    (.jobs["terragrunt-apply"].env | tostring | contains("secrets") | not) and
-    .jobs["terragrunt-apply"].env.TERRAGRUNT_ARGOCD_APP == "${{ inputs.argocd_app }}" and
-    .jobs["terragrunt-apply"].env.TERRAGRUNT_EXISTING_ARGOCD_ONLY == "${{ inputs.existing_argocd_only }}" and
-    .jobs["terragrunt-apply"].env.TERRAGRUNT_APPLICATION_BACKUP_STORAGE == "${{ inputs.application_backup_storage }}" and
-    .jobs["terragrunt-apply"].env.TERRAGRUNT_RETIRE_ARGOCD_APP == "${{ inputs.retire_argocd_app }}" and
-    .jobs["terragrunt-apply"].env.TERRAGRUNT_REPAIR_ARGOCD_APP_STATE == "${{ inputs.repair_argocd_app_state }}" and
-    .jobs["terragrunt-apply"].concurrency == {
-      "group": "terragrunt-apply-production",
-      "cancel-in-progress": false,
-      "queue": "max"
-    } and
-    .jobs["terragrunt-apply"].steps[1] == {
-      "name": "Verify Current Main Commit",
-      "env": {"EXPECTED_SHA": "${{ inputs.expected_sha }}"},
-      "run": "test \"$GITHUB_SHA\" = \"$EXPECTED_SHA\"\nbash scripts/ci/terragrunt-current-main.sh\n"
-    } and
-    ([.jobs["terragrunt-apply"].steps | to_entries[] |
-      select(.value | tostring | contains("secrets.")) | .key] | min) > 1 and
-    (.jobs["terragrunt-apply"].steps[] | select(.name == "Resolve Last Successful Apply").run |
-      contains("--paginate --slurp") and
-      contains("branch=main&status=success&per_page=100") and
-      contains(".event == \"push\"") and
-      contains(".event == \"workflow_dispatch\"") and
-      contains(".display_title == \"Full apply @ \\(.head_sha)\"") and
-      contains("sort_by(.run_number)") and
-      contains("git merge-base --is-ancestor"))
+    .on == {"push":{"branches":["main"]}} and
+    .jobs.validation.permissions == {"actions":"read","contents":"read"} and
+    .jobs["terragrunt-apply"].needs == "validation" and
+    .jobs["terragrunt-apply"].environment == "homelab-production" and
+    .jobs["terragrunt-apply"].concurrency ==
+      {"group":"terragrunt-apply-production","cancel-in-progress":false,"queue":"max"}
   ' >/dev/null
 yq -o=json '.' .github/workflows/entra-oidc-verify.yml |
   jq -e '

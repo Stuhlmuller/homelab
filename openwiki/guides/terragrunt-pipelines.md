@@ -7,11 +7,11 @@ tags: [terragrunt, opentofu, ci, recovery]
 
 # Terragrunt pipelines and recovery
 
-The [active plan](../../.github/workflows/terragrunt-plan.yml) and
-[active apply](../../.github/workflows/terragrunt-apply.yml) still use the
-[existing CI path](ci-cd.md#security-model). The replacement is staged under
-`.github/workflows/templates/` for [#2848](https://github.com/Stuhlmuller/homelab/issues/2848).
-Keep both entrypoints unchanged until all acceptance checks below pass.
+The [production apply workflow](../../.github/workflows/terragrunt-apply.yml)
+uses the native CLI path from [#2848](https://github.com/Stuhlmuller/homelab/issues/2848).
+Activation requires the acceptance checks below. The
+[PR plan candidate](../../.github/workflows/templates/terragrunt-plan.yml)
+remains staged separately.
 
 ## How Gruntwork makes a deployment decision
 
@@ -193,26 +193,27 @@ plan. Keep the user, environment and trust unchanged while this blocks
 full plans for both role units before cutover. Do not suppress the finding or
 apply a partial plan.
 
-## Test the staged candidates
+## Test the workflow contracts
 
 The [PR candidate](../../.github/workflows/templates/terragrunt-plan.yml)
 plans all [allowed units](../../.github/workflows/templates/plan.filters)
 on every same-repository PR to main. The gate fails closed on forks.
-The [apply candidate](../../.github/workflows/templates/terragrunt-apply.yml)
+The [production apply workflow](../../.github/workflows/terragrunt-apply.yml)
 waits for the validation run for that main push before entering production.
 A missing run fails closed. It uses the same
 [production filters](../../.github/workflows/templates/apply.filters)
-for saving and applying plans. It omits bootstrap and operator work.
+for saving and applying plans. It omits bootstrap and operator work. It checks both policies before
+uploading encrypted binaries, verifies the saved plan hashes, and applies
+those binaries on the same runner. The previous manual dispatch modes for
+targeted apply, retirement, and repair require a separate operator procedure.
 The AWS action supplies temporary credentials only to Terragrunt steps.
 The GitHub token reads run and revision metadata. No new secrets are needed.
 
-Run these checks from the repo root. Both workflow files should pass only
-in the inactive directory. The [workflow policy](../../policy/workflows.rego)
-checks the inactive directory, trigger, environment, OIDC scope, actions
-and scanner order. The active workflow contracts remain separate.
+Run these checks from the repo root. The [workflow policy](../../policy/workflows.rego)
+checks the inactive plan template and pins the active apply workflow definition.
 
 ```sh
-actionlint .github/workflows/templates/*.yml
+actionlint .github/workflows/terragrunt-apply.yml .github/workflows/templates/*.yml
 conftest verify -p policy -p .github/workflows/templates/plan-policy
-conftest test -p policy .github/workflows/templates/*.yml
+conftest test -p policy .github/workflows/terragrunt-apply.yml .github/workflows/templates/*.yml
 ```

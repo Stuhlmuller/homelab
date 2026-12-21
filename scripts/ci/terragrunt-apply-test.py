@@ -8,7 +8,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import textwrap
 import unittest
 from pathlib import Path
 
@@ -1424,125 +1423,26 @@ class AzureADCredentialsTest(unittest.TestCase):
                     self.assertEqual(result.stderr, "")
 
 
-class ApplyCheckpointTest(unittest.TestCase):
-    def setUp(self):
-        directory = tempfile.TemporaryDirectory()
-        self.addCleanup(directory.cleanup)
-        self.root = Path(directory.name)
-        self.workflow = Path(".github/workflows/terragrunt-apply.yml")
-        source = (SOURCE.parents[1] / self.workflow).read_text()
-        self.resolve = textwrap.dedent(source.split(
-            "      - name: Resolve Last Successful Apply\n", 1
-        )[1].split("        run: |\n", 1)[1].split("\n      - name:", 1)[0])
-        self.environment = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull,
-                            "GIT_CONFIG_NOSYSTEM": "1", "GITHUB_REPOSITORY": "Stuhlmuller/homelab",
-                            "GITHUB_ENV": str(self.root / "github.env")}
-        self.git("init", "-qb", "main")
-        # Finish commit maintenance before TemporaryDirectory removes .git.
-        self.git("config", "maintenance.autoDetach", "false")
-        (self.root / self.workflow.parent).mkdir(parents=True)
-        self.legacy = self.commit("on: workflow_dispatch\n")
-        self.ambiguous = self.commit("on:\n  workflow_dispatch:\n    inputs:\n      existing_argocd_only: {}\n")
-        self.head = self.commit(source)
-        self.environment["GITHUB_SHA"] = self.head
-        gh = self.root / "gh"
-        gh.write_text("#!/bin/bash\n"
-                      '[[ "$1 $2 $3" = "api --paginate --slurp" ]] || exit 22\n'
-                      'printf "%s\\n" "$FIXTURE_RUN_PAGES"\n')
-        gh.chmod(0o700)
-        self.environment["PATH"] = f"{self.root}{os.pathsep}{os.environ['PATH']}"
-
-    def git(self, *arguments):
-        return subprocess.check_output(
-            ["git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
-             "-c", "commit.gpgsign=false", *arguments], cwd=self.root, env=self.environment,
-            text=True).strip()
-
-    def commit(self, workflow):
-        (self.root / self.workflow).write_text(workflow)
-        self.git("add", str(self.workflow))
-        self.git("commit", "-qm", "fixture")
-        return self.git("rev-parse", "HEAD")
-
-    def run_record(self, number, sha, title="Full", **changes):
-        return {"path": str(self.workflow), "head_branch": "main", "status": "completed",
-                "conclusion": "success", "event": "workflow_dispatch", "head_sha": sha,
-                "display_title": f"{title} @ {sha}", "run_number": number, **changes}
-
-    def checkpoint(self, *pages, expected=None):
-        count = sum(len(page) for page in pages)
-        response = [{"workflow_runs": page, "total_count": count} for page in pages]
-        output = Path(self.environment["GITHUB_ENV"])
-        output.unlink(missing_ok=True)
-        result = subprocess.run(
-            ["bash", "-euo", "pipefail", "-c", self.resolve], cwd=self.root,
-            env={**self.environment, "FIXTURE_RUN_PAGES": json.dumps(response)},
-            capture_output=True, text=True, timeout=10, check=False,
+class SavedPlanWorkflowTest(unittest.TestCase):
+    def test_apply_waits_for_policy_checks_and_reuses_saved_plans(self):
+        workflow = (SOURCE.parents[1] / ".github/workflows/terragrunt-apply.yml").read_text()
+        ordered = (
+            "Save binary plans and render their JSON",
+            "Require one encrypted plan per selected unit",
+            "Check saved plans with Conftest",
+            "Check saved plans with Checkov",
+            "Retain checked KMS-encrypted binaries",
+            "Confirm current main before apply",
+            "Verify saved plan bytes before apply",
+            "Apply the checked plans",
         )
-        if expected is None:
-            self.assertNotEqual(result.returncode, 0)
-            self.assertFalse(output.exists())
-        else:
-            self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual(output.read_text(), f"APPLY_BASE_SHA={expected}\n")
-
-    def test_ambiguous_legacy_dispatch_cannot_hide_older_checkpoint_on_next_page(self):
-        self.checkpoint([self.run_record(3, self.ambiguous)],
-                        [self.run_record(1, self.legacy)], expected=self.legacy)
-
-    def test_latest_confirmed_full_dispatch_wins_over_scoped_and_mismatched_titles(self):
-        prior = self.run_record(1, self.legacy)
-        scope = [self.run_record(6, self.head, "Existing Argo CD"),
-                 self.run_record(5, self.head, "Targeted app"),
-                 self.run_record(4, self.head, display_title=f"Full apply @ {self.legacy}")]
-        confirmed = self.run_record(3, self.ambiguous, "Full apply")
-        self.checkpoint([confirmed, *scope], [prior], expected=self.ambiguous)
-
-    def test_historical_push_and_missing_or_unreachable_checkpoint(self):
-        self.checkpoint([self.run_record(2, self.legacy, "Historical title", event="push")],
-                        expected=self.legacy)
-        self.checkpoint([self.run_record(2, self.ambiguous)])
-        self.checkpoint([self.run_record(2, "f" * 40, "Full apply")],
-                        [self.run_record(1, self.legacy)])
-
-
-class ApplyDiagnosticsTest(unittest.TestCase):
-    def test_workflow_prints_only_verified_failure_phase(self):
-        workflow = SOURCE.parents[1] / ".github/workflows/terragrunt-apply.yml"
-        run = textwrap.dedent(workflow.read_text().split(
-            "      - name: Run Live Terragrunt Apply\n", 1
-        )[1].split("        run: |\n", 1)[1])
-        failure = "::error::Terragrunt apply failed; private diagnostics withheld.\n"
-        cases = (
-            (False, 0, 0, ""),
-            (False, 1, 1, "Live apply last recognized stage: retirement; details withheld.\n" + failure),
-            (True, 1, 1, failure),
-        )
-        for modified, status, expected_status, expected_output in cases:
-            with self.subTest(modified=modified, status=status), tempfile.TemporaryDirectory() as tmp:
-                root = Path(tmp)
-                helper = root / "scripts/ci/terragrunt-plan-stage.sh"
-                helper.parent.mkdir(parents=True)
-                helper.write_bytes((SOURCE / helper.name).read_bytes() + (b"\n" if modified else b""))
-                apply = helper.with_name("terragrunt-apply.sh")
-                apply.write_text(
-                    "#!/bin/bash\n"
-                    "echo SYNTHETIC_PRIVATE_STDOUT\n"
-                    "echo '::group::Deleted Terragrunt unit state destroy: SYNTHETIC_PRIVATE_UNIT'\n"
-                    "echo SYNTHETIC_PRIVATE_STDERR >&2\n"
-                    f"exit {status}\n"
-                )
-                temp = root / "tmp"
-                temp.mkdir()
-                result = subprocess.run(
-                    ["bash", "-euo", "pipefail", "-c", run], cwd=root,
-                    env={**os.environ, "TMPDIR": str(temp)},
-                    text=True, capture_output=True, timeout=10, check=False,
-                )
-                self.assertEqual(result.returncode, expected_status)
-                self.assertEqual(result.stdout, expected_output)
-                self.assertEqual(result.stderr, "")
-                self.assertEqual(list(temp.iterdir()), [])
+        positions = [workflow.index(f"- name: {step}") for step in ordered]
+        self.assertEqual(positions, sorted(positions))
+        replay = workflow.split("- name: Apply the checked plans", 1)[1].split(
+            "- name: Show apply results by unit", 1
+        )[0]
+        self.assertIn('--out-dir "$RUNNER_TEMP/plan.out"', replay)
+        self.assertIn("-- apply -lock-timeout=", replay)
 
 
 if __name__ == "__main__":
