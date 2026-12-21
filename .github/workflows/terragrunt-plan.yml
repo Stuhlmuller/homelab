@@ -1,4 +1,5 @@
-name: Terragrunt Validation
+name: Terragrunt Plan
+run-name: Terragrunt Plan - ${{ github.sha }}
 
 on:
   pull_request:
@@ -9,15 +10,26 @@ on:
       - reopened
       - ready_for_review
       - edited
-  workflow_call:
 
 permissions:
   contents: read
 
 jobs:
-  terragrunt-gate:
-    name: Terragrunt Gate
+  terragrunt-plan:
+    name: Terragrunt Plan
+    concurrency:
+      group: terragrunt-plan-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    environment:
+      name: homelab-plan
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        shell: bash
     steps:
       - name: Checkout
         uses: chainguard-actions/actions-checkout@37298d8de412b35988dd165ffae45f45b329d365 # v7.0.1
@@ -25,34 +37,36 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Detect IaC changes
-        id: iac
-        continue-on-error: true
-        run: git diff --quiet --no-renames ${{ github.event.pull_request.base.sha || github.event.before }} HEAD -- IaC/
+      - id: aws
+        uses: aws-actions/configure-aws-credentials@e7f100cf4c008499ea8adda475de1042d6975c7b # v6.2.0
+        with:
+          aws-region: us-east-1
+          mask-aws-account-id: true
+          role-to-assume: ${{ vars.AWS_ROLE_TO_ASSUME_HOMELAB }}
+          role-session-name: homelab-terragrunt-plan-${{ github.run_id }}
+          role-duration-seconds: 7200
+          unset-current-credentials: true
+          output-credentials: true
+          output-env-credentials: false
 
-      - name: Download Terragrunt
-        working-directory: ${{ runner.temp }}
+      - uses: tailscale/github-action@d1b6cd204f8dceda5b3eaad7f1f767be390056cd # v4.2.0
+        with:
+          oauth-client-id: ${{ secrets.TS_OIDC_CLIENT_ID }}
+          audience: https://github.com/Stuhlmuller/homelab/tailscale/apply
+          tags: tag:homelab-ci-apply
+          log-mode: quiet
+          args: --accept-dns=false
+
+      - name: Plan production units
+        env:
+          AWS_ACCESS_KEY_ID: ${{ steps.aws.outputs.aws-access-key-id }}
+          AWS_SECRET_ACCESS_KEY: ${{ steps.aws.outputs.aws-secret-access-key }}
+          AWS_SESSION_TOKEN: ${{ steps.aws.outputs.aws-session-token }}
+          AWS_REGION: us-east-1
         run: >-
-          curl --fail --silent --show-error --location --retry 3
-          https://github.com/gruntwork-io/terragrunt/releases/download/v1.2.2/terragrunt_linux_amd64 --output terragrunt
-
-      - name: Verify Terragrunt
-        working-directory: ${{ runner.temp }}
-        run: sha256sum --check --strict "${{ github.workspace }}/.github/terragrunt.sha256"
-
-      - name: Install verified Terragrunt
-        working-directory: ${{ runner.temp }}
-        run: sudo install -m 0755 -t /usr/local/bin terragrunt
-
-      - name: Check HCL formatting
-        run: terragrunt hcl fmt --check
-
-      - name: Generate Terragrunt stack
-        if: steps.iac.outcome == 'failure'
-        working-directory: IaC
-        run: terragrunt stack generate
-
-      - name: Validate Terragrunt HCL
-        if: steps.iac.outcome == 'failure'
-        working-directory: IaC/homelab/us-west-2
-        run: terragrunt hcl validate
+          terragrunt --working-dir IaC/homelab/us-west-2 run --all \
+            --non-interactive \
+            --summary-per-unit \
+            --log-level stderr \
+            --log-format bare \
+            -- plan

@@ -1,4 +1,0 @@
-./apps/*/argocd
-./apps/*/azuread
-./apps/fleet/pilot-user
-./operator/application-backup-storage
