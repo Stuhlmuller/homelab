@@ -250,6 +250,15 @@ activation still needs storage qualification, a real capture/restore, monitoring
 operator SSO offsite cadence and post-write rollback. Completed and partial
 captures are retained without automatic pruning. It grants no AWS access.
 
+[Fleet 5](https://github.com/fleetdm/fleet/releases/tag/fleet-v5.0.0) refuses
+to migrate databases older than 4.95. Keep the native registration paused
+while 4.96.1 runs `fleet prepare db` and starts the server. Verify the MySQL
+backup, successful init exit, server version, health and device check-in.
+Review removed configuration, legacy packs and fleetctl compatibility before
+unpausing `fleetdm/fleet:latest`. Its Kustomize override must update both
+containers together. A rollback after migration requires a compatible MySQL
+snapshot and the matching server image.
+
 Fleet keeps dedicated MySQL and Redis state on retained `nfs-default` claims.
 The [Fleet](../../clusters/homelab/apps/fleet/cilium-networkpolicy.yaml)
 and [AFFiNE](../../clusters/homelab/apps/affine/cilium-networkpolicy.yaml)
