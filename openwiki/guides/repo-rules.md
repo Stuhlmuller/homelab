@@ -679,8 +679,9 @@ label or revert both selectors together. Keep account setup manual.
 
 ### CI/CD implementation
 
-Use actions maintained by GitHub or the official upstream project. Pin each
-action to a full commit SHA. Use the workflow's declarative conditions,
+Use actions maintained by GitHub or the official upstream project. Prefer
+hardened `chainguard-actions` equivalents where available. Pin each action to a
+full commit SHA. Use the workflow's declarative conditions,
 matrices, and job dependencies for orchestration. A `run:` step may call a
 maintained CLI directly with documented flags, such as
 `terragrunt hcl fmt --check`.
