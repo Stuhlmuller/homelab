@@ -686,10 +686,11 @@ and recovery, see the [Entra provider runbook](entra-terraform-provider.md).
 
 ## Plan performance
 
-Same-repository PRs generate the stack and plan the Argo CD app, AzureAD,
-Fleet pilot user and application backup storage units with parallelism two.
-The filters in the Plan job follow the plan role's state grants. Keep
-production-only state outside this job. No plan files are uploaded.
+Same-repository PRs plan from `IaC` using `[origin/main...HEAD]` and
+`.terragrunt-filters`. Terragrunt writes per-unit binaries and JSON under
+`$RUNNER_TEMP/plan.out`. Conftest and Checkov read each `tfplan.json` on
+the same runner. Neither scanner has input when no units are selected.
+Keep plan files and scanner output out of public logs and artifacts.
 
 Terragrunt's automatic OpenTofu provider cache and partial-parse cache avoid
 repeated downloads and include parsing. CI persists only provider binaries at

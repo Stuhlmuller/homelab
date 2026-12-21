@@ -96,7 +96,7 @@ jobs:
         run: gitleaks git --redact --no-banner --log-opts="${{ github.event.pull_request.base.sha || github.event.before }}..HEAD"
 
       - name: Verify policy tests
-        run: conftest verify --policy policy --policy .github/workflows/templates/plan-policy
+        run: conftest verify --policy policy
 
       - name: Check workflow policy
         run: conftest test --policy policy --namespace main .github/workflows/*.yml

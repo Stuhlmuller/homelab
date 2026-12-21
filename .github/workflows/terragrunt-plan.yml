@@ -41,6 +41,26 @@ jobs:
           path: ~/.cache/terragrunt/providers
           key: ${{ runner.os }}-tofu-1.11.8-${{ hashFiles('IaC/**/versions.tf', 'IaC/root.hcl') }}
 
+      - name: Download Conftest
+        working-directory: ${{ runner.temp }}
+        run: >-
+          curl --fail --silent --show-error --location --retry 3
+          --output conftest.tar.gz https://github.com/open-policy-agent/conftest/releases/download/v0.63.0/conftest_0.63.0_Linux_x86_64.tar.gz
+
+      - name: Verify Conftest
+        working-directory: ${{ runner.temp }}
+        run: sha256sum --check --strict --ignore-missing "${{ github.workspace }}/.github/ci-tools.sha256"
+
+      - name: Extract Conftest
+        working-directory: ${{ runner.temp }}
+        run: tar --extract --gzip --file conftest.tar.gz conftest
+
+      - name: Install Checkov
+        run: pipx install checkov==3.2.529
+
+      - name: Prepare private plan directory
+        run: mkdir -m 700 "$RUNNER_TEMP/plan.out"
+
       - id: aws
         uses: aws-actions/configure-aws-credentials@e7f100cf4c008499ea8adda475de1042d6975c7b # v6.2.0
         with:
@@ -62,9 +82,10 @@ jobs:
           sha256sum: 36ddd9b51be57ffc2990cf76323cfa13643bfbb1b8a969f6183fa164741cdef5
           use-cache: 'false'
           log-mode: quiet
-          args: --accept-routes=false --accept-dns=true
+          args: --accept-dns=true
 
       - name: Plan PR units
+        id: plan
         uses: gruntwork-io/terragrunt-action@8c1d96b76d445fd2e41475a3f0b63dcd1d9cc077 # v3.4.1
         env:
           AWS_ACCESS_KEY_ID: ${{ steps.aws.outputs.aws-access-key-id }}
@@ -84,4 +105,17 @@ jobs:
           tg_command: >-
             run --all --parallelism 2 --summary-per-unit --log-level stderr
             --filter [origin/main...HEAD]
+            --out-dir ${{ runner.temp }}/plan.out
+            --json-out-dir ${{ runner.temp }}/plan.out
             -- plan -lock=false
+
+      - name: Check saved plans with Conftest
+        run: >-
+          find "$RUNNER_TEMP/plan.out" -type f -name tfplan.json
+          -exec "$RUNNER_TEMP/conftest" test --policy policy --namespace main {} + >/dev/null 2>&1
+
+      - name: Check saved plans with Checkov
+        if: ${{ !cancelled() && steps.plan.outcome == 'success' }}
+        run: >-
+          find "$RUNNER_TEMP/plan.out" -type f -name tfplan.json
+          -exec checkov --framework terraform_plan --skip-download --file {} + >/dev/null 2>&1
