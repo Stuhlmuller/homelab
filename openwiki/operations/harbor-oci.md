@@ -961,7 +961,7 @@ namespace policies and the retained backup claim.
 
 The bootstrap and scan Jobs use HBONE to Core on application port 8080.
 PostgreSQL still receives direct TCP 5432 traffic from its clients.
-Valkey also retains direct paths. The [staged data policies](../../clusters/homelab/apps/harbor/data-access.yaml)
+Valkey uses ambient mTLS on TCP 6379. The [data policies](../../clusters/homelab/apps/harbor/data-access.yaml)
 select ambient destinations only for HBONE. Core, Jobservice and the chart
 exporter need both stores. The backup account needs only PostgreSQL.
 Registry and Trivy need only Valkey. Keep the TCP 6379 probe exception
@@ -1983,6 +1983,13 @@ Advance its revision when rotating that reader. Keep the image cached on
 every eligible node because the registry depends on Redis. Verify the
 [manual recovery procedure](../guides/repo-rules.md#harbor-valkey-recovery)
 before restarting Redis.
+
+After enrollment check the original PVC identity, successful RDB load,
+keyspace counts, persistence status and both probes. Confirm Core,
+Jobservice, registry, Trivy and the chart exporter reach Valkey through
+HBONE. Check registry pulls, the job queue and scan status. If rollback
+requires removing the Redis Pod label, verify the direct TCP 6379 rules
+are present on both sides first. Keep the original claim and digest.
 
 ## Core recovery placement
 
