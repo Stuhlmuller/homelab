@@ -860,12 +860,14 @@ Missing, pending or failed platform reports count as unscanned.
 
 If backfill queues zero reports while unscanned counts persist, compare the
 current task states with Jobservice connection errors. Backfill skips
-existing reports, including failed attempts. Verify both Cilium grants for
-the Jobservice and PostgreSQL identities. Sync receiver ingress first, then
-sender egress. Confirm a successful new scan and a falling backlog before
-claiming recovery. Use the scheduled scanner and keep the alert enabled.
-For rollback, revert the two grants together through a protected PR and
-remove sender egress first.
+existing reports, including failed attempts. Verify Jobservice egress and
+PostgreSQL ingress on HBONE port 15008, then the Jobservice principal on
+application port 5432. Jobservice initializes its database context even
+with file logging. Confirm a successful new scan and a falling backlog
+before claiming recovery. Use the scheduled scanner and keep the alert enabled.
+If rollback is needed, restore the paired Cilium grants through a protected
+PR before reverting either store's enrollment. Keep strict mTLS in place
+for all enrolled workloads.
 
 ### Harbor mesh boundaries
 
@@ -966,8 +968,8 @@ select ambient destinations only for HBONE. Core, Jobservice and the chart
 exporter need both stores. The backup account needs only PostgreSQL.
 Registry and Trivy need only Valkey. Keep the TCP 6379 probe exception
 limited to the rewritten kubelet address. Test each writer separately,
-with a current verified backup and the original claim. Confirm authenticated
-traffic before retiring each store's direct rules. Never run a second
+with a current verified backup and the original claim. Verify authenticated
+client traffic without direct Cilium grants on 5432 or 6379. Never run a second
 PostgreSQL Pod with the production Service selector for a rehearsal.
 Keep namespace-wide enrollment off until the registry bootstrap and
 recovery paths work with every backend enrolled.

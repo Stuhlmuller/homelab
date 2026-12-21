@@ -1,96 +1,6 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: harbor-postgres
-  namespace: harbor
-  annotations:
-    argocd.argoproj.io/sync-wave: "-4"
-spec:
-  endpointSelector:
-    matchLabels:
-      app.kubernetes.io/name: harbor-postgres
-      io.cilium.k8s.policy.serviceaccount: harbor-postgres
-  ingress:
-    - fromEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: harbor
-            app.kubernetes.io/name: harbor
-            app.kubernetes.io/instance: harbor
-            app.kubernetes.io/component: core
-            io.cilium.k8s.policy.serviceaccount: harbor-core
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: harbor
-            app.kubernetes.io/name: harbor
-            app.kubernetes.io/instance: harbor
-            app.kubernetes.io/component: exporter
-            io.cilium.k8s.policy.serviceaccount: harbor-exporter
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: harbor
-            app.kubernetes.io/name: harbor
-            app.kubernetes.io/instance: harbor
-            app.kubernetes.io/component: jobservice
-            io.cilium.k8s.policy.serviceaccount: harbor-jobservice
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: harbor
-            app.kubernetes.io/name: harbor-postgres-backup
-            io.cilium.k8s.policy.serviceaccount: harbor-postgres-backup
-      toPorts:
-        - ports:
-            - {port: "5432", protocol: TCP}
----
-apiVersion: cilium.io/v2
-kind: CiliumNetworkPolicy
-metadata:
-  name: harbor-valkey
-  namespace: harbor
-  annotations:
-    argocd.argoproj.io/sync-wave: "-4"
-spec:
-  endpointSelector:
-    matchLabels:
-      app.kubernetes.io/name: harbor
-      app.kubernetes.io/instance: harbor
-      app.kubernetes.io/component: redis
-      io.cilium.k8s.policy.serviceaccount: harbor-valkey
-  ingress:
-    - fromEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: harbor
-            app.kubernetes.io/name: harbor
-            app.kubernetes.io/instance: harbor
-            app.kubernetes.io/component: core
-            io.cilium.k8s.policy.serviceaccount: harbor-core
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: harbor
-            app.kubernetes.io/name: harbor
-            app.kubernetes.io/instance: harbor
-            app.kubernetes.io/component: exporter
-            io.cilium.k8s.policy.serviceaccount: harbor-exporter
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: harbor
-            app.kubernetes.io/name: harbor
-            app.kubernetes.io/instance: harbor
-            app.kubernetes.io/component: jobservice
-            io.cilium.k8s.policy.serviceaccount: harbor-jobservice
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: harbor
-            app.kubernetes.io/name: harbor
-            app.kubernetes.io/instance: harbor
-            app.kubernetes.io/component: registry
-            io.cilium.k8s.policy.serviceaccount: harbor-registry
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: harbor
-            app.kubernetes.io/name: harbor
-            app.kubernetes.io/instance: harbor
-            app.kubernetes.io/component: trivy
-            io.cilium.k8s.policy.serviceaccount: harbor-trivy
-      toPorts:
-        - ports:
-            - {port: "6379", protocol: TCP}
----
-apiVersion: cilium.io/v2
-kind: CiliumNetworkPolicy
-metadata:
   name: harbor-postgres-backup-egress
   namespace: harbor
   annotations:
@@ -101,14 +11,6 @@ spec:
       app.kubernetes.io/name: harbor-postgres-backup
       io.cilium.k8s.policy.serviceaccount: harbor-postgres-backup
   egress:
-    - toEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: harbor
-            app.kubernetes.io/name: harbor-postgres
-            io.cilium.k8s.policy.serviceaccount: harbor-postgres
-      toPorts:
-        - ports:
-            - {port: "5432", protocol: TCP}
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: kube-system
@@ -202,24 +104,6 @@ spec:
         - ports:
             - {port: "53", protocol: UDP}
             - {port: "53", protocol: TCP}
-    - toEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: harbor
-            app.kubernetes.io/name: harbor-postgres
-            io.cilium.k8s.policy.serviceaccount: harbor-postgres
-      toPorts:
-        - ports:
-            - {port: "5432", protocol: TCP}
-    - toEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: harbor
-            app.kubernetes.io/name: harbor
-            app.kubernetes.io/instance: harbor
-            app.kubernetes.io/component: redis
-            io.cilium.k8s.policy.serviceaccount: harbor-valkey
-      toPorts:
-        - ports:
-            - {port: "6379", protocol: TCP}
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -258,24 +142,6 @@ spec:
           rules:
             dns:
               - matchPattern: "*"
-    - toEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: harbor
-            app.kubernetes.io/name: harbor-postgres
-            io.cilium.k8s.policy.serviceaccount: harbor-postgres
-      toPorts:
-        - ports:
-            - {port: "5432", protocol: TCP}
-    - toEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: harbor
-            app.kubernetes.io/name: harbor
-            app.kubernetes.io/instance: harbor
-            app.kubernetes.io/component: redis
-            io.cilium.k8s.policy.serviceaccount: harbor-valkey
-      toPorts:
-        - ports:
-            - {port: "6379", protocol: TCP}
     - toFQDNs:
         # Docker Hub endpoint, token service, and blob delivery.
         - matchName: hub.docker.com
@@ -328,24 +194,6 @@ spec:
           rules:
             dns:
               - matchPattern: "*"
-    - toEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: harbor
-            app.kubernetes.io/name: harbor-postgres
-            io.cilium.k8s.policy.serviceaccount: harbor-postgres
-      toPorts:
-        - ports:
-            - {port: "5432", protocol: TCP}
-    - toEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: harbor
-            app.kubernetes.io/name: harbor
-            app.kubernetes.io/instance: harbor
-            app.kubernetes.io/component: redis
-            io.cilium.k8s.policy.serviceaccount: harbor-valkey
-      toPorts:
-        - ports:
-            - {port: "6379", protocol: TCP}
     - toFQDNs:
         # Exact Python Alpine imports use Registry V2, its token service and blob delivery.
         - matchName: registry-1.docker.io
@@ -387,16 +235,6 @@ spec:
           rules:
             dns:
               - matchPattern: "*"
-    - toEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: harbor
-            app.kubernetes.io/name: harbor
-            app.kubernetes.io/instance: harbor
-            app.kubernetes.io/component: redis
-            io.cilium.k8s.policy.serviceaccount: harbor-valkey
-      toPorts:
-        - ports:
-            - {port: "6379", protocol: TCP}
     - toFQDNs:
         # Vulnerability and Java DB updates, including GHCR fallback.
         - matchName: mirror.gcr.io
@@ -430,16 +268,6 @@ spec:
         - ports:
             - {port: "53", protocol: UDP}
             - {port: "53", protocol: TCP}
-    - toEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: harbor
-            app.kubernetes.io/name: harbor
-            app.kubernetes.io/instance: harbor
-            app.kubernetes.io/component: redis
-            io.cilium.k8s.policy.serviceaccount: harbor-valkey
-      toPorts:
-        - ports:
-            - {port: "6379", protocol: TCP}
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
