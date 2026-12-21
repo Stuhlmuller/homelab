@@ -72,16 +72,18 @@ class NativeClient {
         socket.on("heartbeatList", (id, samples) => remember(id, samples));
         socket.on("heartbeat", sample => remember(sample.monitorID, [sample]));
     }
-    request(event, ...args) {
-        return new Promise((resolve, reject) => {
-            const timer = setTimeout(() => reject(new AdapterError(`ack-timeout-${event}`)), this.deadline);
-            this.socket.emit(event, ...args, response => {
-                clearTimeout(timer);
-                if (event === "needSetup" && typeof response === "boolean") resolve(response);
-                else if (response?.ok === true) resolve(response);
-                else reject(new AdapterError(`rejected-${event}`));
-            });
-        });
+    async request(event, ...args) {
+        // Kuma sends initial monitor history before acknowledging login.
+        const timeout = event === "login" ? 90000 : this.deadline;
+        let response;
+        try {
+            response = await this.socket.timeout(timeout).emitWithAck(event, ...args);
+        } catch {
+            throw new AdapterError(`ack-timeout-${event}`);
+        }
+        if (event === "needSetup" && typeof response === "boolean") return response;
+        if (response?.ok === true) return response;
+        throw new AdapterError(`rejected-${event}`);
     }
     async list() {
         let listener;

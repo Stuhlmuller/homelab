@@ -426,6 +426,7 @@ checks those source declarations; it does not prove rollout.
 | `octelium-public` | `octelium-public` | `clusters/homelab/apps/octelium-public` | `IaC/homelab/us-west-2/apps/octelium-public/argocd` | Retained Application with only the Namespace in its Kustomization. Former connector, API and client transport were retired. Remove the registration only after its remaining stack dependencies are migrated | external-secrets, istio |
 | `public-tunnel` | `public-tunnel` | `clusters/homelab/apps/public-tunnel` | `IaC/homelab/us-west-2/apps/public-tunnel/argocd` | Shared `cloudflared` connector. Routes scoped Mastodon federation/media, Fleet device check-in, and retained n8n and Policy Bot callbacks through Istio. OpenWiki and Bazel cache use dedicated identities and strict ambient mTLS. The [ingress allowlist](../../clusters/homelab/apps/public-tunnel/configmap.yaml) ends in a 404 fallback | external-secrets, istio |
 | `prometheus`           | `monitoring`       | `clusters/homelab/apps/prometheus`              | `IaC/homelab/us-west-2/apps/prometheus/argocd`           | persistent metrics, Alertmanager state, Argo CD scrape config, Alertmanager Discord/OpenClaw notification secrets, hourly unresolved-alert reminders, and explicit recovery revisions for hung operator and kube-state-metrics pods                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | external-secrets, platform-storage                                                                                  |
+| `devlake` | `monitoring` | `clusters/homelab/apps/devlake` | `IaC/homelab/us-west-2/apps/devlake/argocd` | [Delivery metrics and recovery](#devlake-delivery-metrics) | external-secrets, istio, platform-storage |
 | `grafana`              | `monitoring`       | `clusters/homelab/apps/grafana`                 | `IaC/homelab/us-west-2/apps/grafana/argocd`              | persistent config; Homelab, Argo CD, GitHub PR, and aggregate Harbor-CVE security dashboards; platform and workload alerts with hourly reminders; Kubernetes, backup, node, and public GitHub API health monitoring                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | external-secrets, cert-manager, istio, prometheus, platform-storage                                                 |
 | Homepage (`compass`) | `monitoring` | `clusters/homelab/apps/homepage` | `IaC/homelab/us-west-2/apps/compass/argocd` | Stateless dashboard with opt-in Kubernetes Ingress discovery at `compass.stinkyboi.com` through private Traefik. The chart pairs strict mTLS and gateway principals with Cilium rules for HBONE, probes, CoreDNS and the translated API endpoint. Uses the GHCR proxy project with a project-scoped pull Secret and native Image Updater digest write-back. | external-secrets, istio, traefik |
 | `descheduler`          | `kube-system`      | `clusters/homelab/apps/descheduler/values.yaml` | `IaC/homelab/us-west-2/apps/descheduler/argocd`          | controller state only                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | prometheus                                                                                                          |
@@ -988,3 +989,43 @@ resolution and selected-exit-node behavior need separate evidence.
 AdGuard also has a Kuma workload-readiness monitor with exact Deployment metrics
 and freshness checks. This does not prove DNS filtering or successful client
 cutover; those remain separate acceptance checks.
+
+## DevLake delivery metrics
+
+Grafana provisions [code survival](https://grafana.stinkyboi.com/d/main-survival)
+and [delivery](https://grafana.stinkyboi.com/d/delivery-syncs) in Homelab.
+Deploy the DevLake reader Secret before Grafana starts. The reader is optional
+to keep existing dashboards available during recovery. Restart Grafana after
+restoring the reader and check both dashboards for fresh samples. Revert the
+Grafana provisioning change before retiring DevLake.
+
+DevLake records Argo CD sync completions through its webhook plugin. A collector
+lists only Events in the Argo CD namespace every 30 seconds. Each completion UID
+and occurrence count identifies an observation for replay. Aggregated events
+between polls and outages longer than Event retention can lose observations.
+Historical syncs before the first retained Event use observed positive increments
+of the Prometheus argocd_app_sync_total counter, excluding dry runs. Scrape time
+approximates completion. Counter resets and initial values are excluded. These
+rows have unknown revisions and do not count toward lead time. Failed syncs proxy change failures.
+Recovery ends at the next successful sync of that app. Lead time measures the
+deployed first-parent revision from commit on main to sync completion.
+
+Hourly Git analysis follows first-parent diffs, including squash PR numbers,
+text configuration, docs and symlinks. Edits end the original line lifetime.
+Git-detected renames preserve unchanged lines. Windows include only old enough
+cohorts. Kaplan-Meier half-life accounts for lines still present. Explicit
+Authorship trailers and known AI co-authors indicate attribution. Everything
+else stays unknown. Recheck using `python3 -B -m unittest` in the app directory.
+
+The API stays inside one Pod. Only Grafana can query the reporting schema over
+the mesh. Recreate strategy protects the single MySQL writer. Verify deployment
+readiness, the collector revision log, and new sync records after a known sync.
+Before upgrades, take a consistent mysqldump of lake and reporting with routines,
+events and triggers using the mounted root credential. Keep the dump and matching
+DevLake Secret encrypted together outside Git. No scheduled backup is configured.
+To restore, suspend reconciliation, stop the writer, preserve the old retained
+PVC, restore the matching Secret and import both schemas into a clean initialized
+MySQL instance before starting the backend and collector. Verify the newest
+sync and cohort dates before resuming. Git history rebuilds from main. Expired
+events require the dump. Revert the registration to roll back, retaining the
+PVC and orphaned Secret.

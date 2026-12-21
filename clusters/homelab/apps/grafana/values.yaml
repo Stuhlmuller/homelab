@@ -17,6 +17,13 @@ downloadDashboardsImage:
   sha: 7c12af72ceb38b7432ab85e1a265cff6ae58e06f95539d539b654f2cfa64bb13
 deploymentStrategy:
   type: Recreate
+startupProbe:
+  httpGet:
+    path: /api/health
+    port: grafana
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 30
 readinessProbe:
   timeoutSeconds: 5
 resources:
@@ -34,7 +41,9 @@ extraSecretMounts:
     optional: false
 grafana.ini:
   database:
-    # Bound read retries while the single writer uses the existing NFS claim.
+    # Limit SQLite contention while preserving a second connection for migrations.
+    max_open_conn: 2
+    max_idle_conn: 2
     query_retries: 4
   analytics:
     check_for_updates: false
@@ -128,6 +137,12 @@ persistence:
   accessModes:
     - ReadWriteOnce
   size: 10Gi
+envValueFrom:
+  DEVLAKE_READER:
+    secretKeyRef:
+      name: devlake
+      key: reader
+      optional: true
 datasources:
   datasources.yaml:
     apiVersion: 1
@@ -151,6 +166,23 @@ datasources:
         jsonData:
           implementation: prometheus
           handleGrafanaManagedAlerts: false
+      - name: DevLake
+        orgId: 1
+        uid: devlake
+        type: mysql
+        access: proxy
+        url: devlake.monitoring.svc.cluster.local:3306
+        user: dashboard
+        editable: false
+        version: 1
+        jsonData:
+          database: reporting
+          maxOpenConns: 5
+          maxIdleConns: 2
+          connMaxLifetime: 300
+          timezone: "+00:00"
+        secureJsonData:
+          password: $DEVLAKE_READER
       - name: Prometheus
         orgId: 1
         uid: prometheus

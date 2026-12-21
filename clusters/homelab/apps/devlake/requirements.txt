@@ -1,0 +1,1 @@
+PyMySQL @ https://files.pythonhosted.org/packages/a3/60/acffa1e7261fdc68fadf6f196b66058e03dcb3df239f2c0acbfd11165845/pymysql-1.2.4-py3-none-any.whl --hash=sha256:e169bed906168fffd0088925f45b3df024c2775c6fd128da0df773d47c458840
