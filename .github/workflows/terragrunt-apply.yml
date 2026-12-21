@@ -3,13 +3,6 @@ name: Terragrunt Apply
 
 on:
   workflow_call:
-    secrets:
-      TS_OIDC_CLIENT_ID:
-        required: true
-      AZUREAD_CLIENT_ID:
-        required: true
-      AZUREAD_TENANT_ID:
-        required: true
 
 permissions:
   contents: read
