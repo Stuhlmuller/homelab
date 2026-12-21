@@ -257,7 +257,9 @@ The [native registration](../../IaC/homelab/us-west-2/apps/fleet/stack.hcl)
 follows Docker Hub `fleetdm/fleet:latest` through Harbor across major versions.
 The bootstrap digest matches 5.0.1. Verify that Kustomize overrides both
 `prepare-database` and the server, the migration exits successfully,
-`/healthz` and `/version` respond, and a device checks in.
+all three probes pass on `/healthz`, and a device checks in. Fleet 5
+removed `/version`. Check the running release with
+`kubectl -n fleet exec deploy/fleet -c fleet -- fleet version`.
 
 The [publisher](https://github.com/fleetdm/fleet/blob/fleet-v5.0.1/.github/workflows/goreleaser-fleet.yaml)
 compares tags lexically. The channel can lag the newest semantic version.
