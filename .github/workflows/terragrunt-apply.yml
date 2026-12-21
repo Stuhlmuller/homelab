@@ -3,7 +3,6 @@ name: Terragrunt Apply
 run-name: Terragrunt Apply - ${{ github.sha }}
 
 on:
-  workflow_dispatch:
   push:
     branches:
       - main
@@ -65,9 +64,5 @@ jobs:
           AWS_SESSION_TOKEN: ${{ steps.aws.outputs.aws-session-token }}
           AWS_REGION: us-east-1
         run: >-
-          terragrunt --working-dir IaC/homelab/us-west-2 run --all \
-            --non-interactive \
-            --summary-per-unit \
-            --log-level stderr \
-            --log-format bare \
-            -- plan
+          terragrunt --working-dir IaC/homelab/us-west-2 run --all --non-interactive
+          --summary-per-unit --log-level stderr --log-format bare -- plan >/dev/null 2>&1
