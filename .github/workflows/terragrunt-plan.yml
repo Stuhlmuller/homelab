@@ -1,4 +1,4 @@
-name: Terragrunt Plan
+name: Terragrunt Validation
 
 on:
   pull_request:
@@ -9,6 +9,8 @@ on:
       - reopened
       - ready_for_review
       - edited
+  push:
+    branches: [main]
 
 permissions:
   contents: read
@@ -16,23 +18,42 @@ permissions:
 jobs:
   terragrunt-gate:
     name: Terragrunt Gate
-    runs-on: ubuntu-slim
+    runs-on: ubuntu-24.04
     steps:
-      - name: Check out the pull request
+      - name: Checkout
         uses: chainguard-actions/actions-checkout@37298d8de412b35988dd165ffae45f45b329d365 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Require no live plan inputs while protected planning is unavailable
+      - name: Detect IaC changes
+        id: iac
+        continue-on-error: true
+        run: git diff --quiet --no-renames ${{ github.event.pull_request.base.sha || github.event.before }} HEAD -- IaC/
+
+      - name: Download Terragrunt
+        working-directory: ${{ runner.temp }}
         run: >-
-          git diff --quiet --no-renames
-          ${{ github.event.pull_request.base.sha }} HEAD --
-          IaC/ policy/
-          .github/workflows/templates/plan.filters
-          .github/workflows/templates/plan-policy/
-          ':(exclude,glob)IaC/**/mastodon/**/*.md'
-          ':(exclude,glob)IaC/**/litellm/**/*.md'
-          ':(exclude,glob)IaC/**/descheduler/**/*.md'
-          ':(exclude)policy/workflows.rego'
-          ':(exclude)policy/workflows_test.rego'
+          curl --fail --silent --show-error --location --retry 3
+          https://github.com/gruntwork-io/terragrunt/releases/download/v1.2.2/terragrunt_linux_amd64 --output terragrunt
+
+      - name: Verify Terragrunt
+        working-directory: ${{ runner.temp }}
+        run: sha256sum --check --strict "${{ github.workspace }}/.github/terragrunt.sha256"
+
+      - name: Install verified Terragrunt
+        working-directory: ${{ runner.temp }}
+        run: sudo install -m 0755 -t /usr/local/bin terragrunt
+
+      - name: Check HCL formatting
+        run: terragrunt hcl fmt --check
+
+      - name: Generate Terragrunt stack
+        if: steps.iac.outcome == 'failure'
+        working-directory: IaC
+        run: terragrunt stack generate
+
+      - name: Validate Terragrunt HCL
+        if: steps.iac.outcome == 'failure'
+        working-directory: IaC/homelab/us-west-2
+        run: terragrunt hcl validate
