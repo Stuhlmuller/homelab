@@ -100,7 +100,7 @@ spec:
             failureThreshold: 3
           livenessProbe:
             httpGet:
-              path: /version
+              path: /healthz
               port: http
             periodSeconds: 30
             timeoutSeconds: 5

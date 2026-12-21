@@ -142,6 +142,13 @@
     {
       "description": "Argo CD runtime digest ownership",
       "matchDatasources": ["docker"],
+      "matchPackageNames": ["harbor.stinkyboi.com/mirror/ghcr.io/toeverything/affine"],
+      "matchFileNames": ["clusters/homelab/apps/affine/deployment.yaml"],
+      "enabled": false
+    },
+    {
+      "description": "Argo CD runtime digest ownership",
+      "matchDatasources": ["docker"],
       "matchPackageNames": ["harbor.stinkyboi.com/proxy-ghcr/linuxserver/radarr"],
       "matchFileNames": ["clusters/homelab/apps/radarr/values.yaml"],
       "enabled": false
@@ -284,6 +291,13 @@
       "matchDatasources": ["docker"],
       "matchPackageNames": ["harbor.stinkyboi.com/proxy-ghcr/berriai/litellm-database"],
       "matchFileNames": ["clusters/homelab/apps/litellm/values.yaml"],
+      "enabled": false
+    },
+    {
+      "description": "Argo CD runtime digest ownership",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["harbor.stinkyboi.com/proxy-dockerhub/dispatcharr/dispatcharr"],
+      "matchFileNames": ["clusters/homelab/apps/dispatcharr/values.yaml"],
       "enabled": false
     },
     {

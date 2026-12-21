@@ -142,6 +142,20 @@ is the leading explanation for the reset; ztunnel logs did not confirm it.
 
 Dispatcharr uses upstream modular mode in the `media` namespace. Its app
 Deployment is paused for Acer capacity; PostgreSQL and both PVCs are retained.
+Argo CD Image Updater follows Docker Hub's `dispatcharr/dispatcharr:latest`
+through Harbor, including major releases. The [release workflow](https://github.com/Dispatcharr/Dispatcharr/blob/main/.github/workflows/release.yml)
+publishes that tag with the versioned release. The
+[branch workflow](https://github.com/Dispatcharr/Dispatcharr/blob/main/.github/workflows/docker-build.yml)
+also publishes GHCR `latest` on main pushes. Keep both web and Celery on
+one Helm image default. Redis retains its own explicit pin.
+
+At zero replicas Argo CD may report only PostgreSQL. Before resuming,
+check the pinned release against the current stable manifest and refresh
+the [paired backup](../guides/application-recovery.md). Verify the first
+runtime override, both application image IDs and playback on resumption.
+For rollback, pause updates and restore the matching database and files
+if migrations prevent a downgrade.
+
 When active, the app is available at `https://dispatcharr.stinkyboi.com` through
 the Octelium app access plane. Its
 `data` PVC stores uploads and file-backed runtime data; accounts, including the

@@ -42,6 +42,11 @@ sync before switching sources. Verify each resolved digest before resuming.
   publishes `latest` for three-part release tags. Update only the `lake`
   sidecar across majors. Verify the collector and MySQL after the Recreate
   rollout. Their image pins remain independent.
+- AFFiNE tracks `mirror/toeverything/affine:stable` across majors. Its paused
+  Kustomize target uses the original `mirror/ghcr.io/toeverything/affine`
+  name for both migration and server containers. Verify the Harbor digest
+  and restore PostgreSQL, blobs and configuration from the same checkpoint
+  before enabling updates. Leave Redis and PostgreSQL image ownership separate.
 - [Immich](https://github.com/immich-app/immich/blob/main/.github/workflows/docker.yml)
   promotes the newest non-prerelease to `release`. Override only the server
   through Kustomize. Verify [library and database recovery](../runbooks/immich.md)
