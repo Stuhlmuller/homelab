@@ -28,9 +28,18 @@ spec:
         homelab.rst.io/cloudflared-config-revision: shared-public-v1
       labels:
         istio.io/dataplane-mode: ambient
+        homelab.stuhlmuller.dev/descheduler: portable
         app.kubernetes.io/name: cloudflared
         app.kubernetes.io/part-of: public-tunnel
     spec:
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels:
+                  app.kubernetes.io/name: cloudflared
+                  app.kubernetes.io/part-of: public-tunnel
       serviceAccountName: cloudflared
       automountServiceAccountToken: false
       imagePullSecrets:
@@ -107,3 +116,17 @@ spec:
         - name: cloudflared-credentials
           secret:
             secretName: public-tunnel-cloudflared-credentials
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: cloudflared
+  namespace: public-tunnel
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: cloudflared
+      app.kubernetes.io/part-of: public-tunnel

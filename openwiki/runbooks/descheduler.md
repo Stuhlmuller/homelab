@@ -104,6 +104,14 @@ read of retained content and the public route. Budget 32 MiB requested and
 256 MiB physical on each possible destination. To withdraw it, use the hold
 below and remove only its Pod template enrollment label. Retain the claim.
 
+The two [Cloudflare connectors](public-tunnel.md#harbor-docker-hub-reader)
+have no local state. Required hostname anti-affinity separates them and
+their disruption budget protects the last available connector. Reserve a
+third eligible node for the surge during rolling updates. Before releasing
+the hold, require two distinct hosts, both connectors Ready with active
+tunnel connections, and unchanged public route results. To stop automatic
+moves, remove only the portable label and keep the disruption budget.
+
 For PVC consumers, verify a restore, stop the old writer and exercise the
 service on another node first. Check that each claim is bound to the expected
 QNAP NFS volume, supports ReadWriteMany and has no node affinity. The label
