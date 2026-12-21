@@ -612,8 +612,6 @@ spec:
         - matchName: mirror.gcr.io
         - matchName: ghcr.io
         - matchName: pkg-containers.githubusercontent.com
-        # Online Java dependency resolution.
-        - matchName: repo.maven.apache.org
       toPorts:
         - ports:
             - {port: "443", protocol: TCP}

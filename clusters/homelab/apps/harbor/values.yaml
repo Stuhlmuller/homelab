@@ -198,6 +198,7 @@ redis:
       timeoutSeconds: 5
       failureThreshold: 6
 trivy:
+  offlineScan: true
   enabled: true
   image:
     repository: harbor.stinkyboi.com/proxy-dockerhub/goharbor/trivy-adapter-photon
