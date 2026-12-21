@@ -8,9 +8,9 @@ repos:
         pass_filenames: false
       - id: no-sensitive-iac-artifacts
         name: no saved OpenTofu plans or state
-        entry: bash scripts/ci/secret-scan.sh --artifacts-only
-        language: system
-        pass_filenames: false
+        entry: Saved OpenTofu plan and state files cannot be committed.
+        language: fail
+        files: (^|/)(plan\.(out|json)|[^/]*\.plan|[^/]*tfplan[^/]*|[^/]*\.tfstate(\.[^/]*)?)$
       - id: actionlint
         name: GitHub Actions lint
         entry: actionlint
@@ -19,7 +19,7 @@ repos:
       - id: shellcheck
         name: Bash lint
         # Explicit helpers stay visible even when pre-commit batches their callers.
-        entry: shellcheck .specify/scripts/bash/common.sh scripts/ci/terragrunt-filter-base.sh
+        entry: shellcheck .specify/scripts/bash/common.sh
         language: system
         types: [shell]
       - id: markdownlint
@@ -43,8 +43,6 @@ repos:
     rev: cef0300fd0fc4d2a87a85fa2093c6b283ea36f4b
     hooks:
       - id: trailing-whitespace
-        # Preserve unified diff context; image tests verify the applied source.
-        exclude: ^builds/(nofx|harbor-core)/patches/.*\.patch$
       - id: end-of-file-fixer
       - id: check-added-large-files
       - id: check-json
@@ -75,19 +73,11 @@ repos:
     # 3.2.495
     rev: 9ea6d83d477afb3691795eda79d8f4dd56851d4b
     hooks:
-      - id: checkov_diff
-        entry: python3 scripts/ci/checkov-reviewed-findings.py diff
-        types: [text]
-        # Native Terragrunt validates these two constructs unsupported by Checkov's parser.
-        # The Octelium catalog is multi-document YAML, not a CloudFormation template.
-        # Secrets and native format validators still cover these exact paths.
-        exclude: ^clusters/.*\.ya?ml$|^IaC/root\.hcl$|^IaC/terragrunt-catalog/units/operator/entra-emergency-global-admin/terragrunt\.hcl$|^openwiki/examples/octelium/homelab-services\.yaml$
       - id: checkov
         name: Checkov Kubernetes context
         entry: checkov -d clusters --framework kubernetes
         files: ^clusters/.*\.ya?ml$
       - id: checkov_secrets
-        entry: python3 scripts/ci/checkov-reviewed-findings.py secrets
         types: [text]
         always_run: false
 

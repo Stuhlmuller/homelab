@@ -71,13 +71,10 @@ prove recovery.
 The declared off-NAS destination is the versioned, encrypted
 `operator/application-backup-storage` bucket. It was created by protected
 Terragrunt apply `39110519607`, with versioning, KMS encryption and public-access
-block verified. For a fresh installation, after the bucket change reaches
-protected `main`, dispatch
-`.github/workflows/terragrunt-apply.yml` at that exact `expected_sha` with
-`application_backup_storage=true` and no Argo CD target. This scopes the
-saved-plan and policy-checked apply to the archive bucket, avoiding unrelated
-pending stack changes. Verify the bucket and an upload/download restore before stopping the legacy
-writer. The separate application-backup service remains inactive. The archive
+block verified. For a fresh installation, scope any reviewed apply to the
+archive bucket and verify an upload/download restore before stopping the legacy
+writer. See the [Terragrunt cutover status](terragrunt-pipelines.md).
+The separate application-backup service remains inactive. The archive
 worker runs detached because the prior long Kubernetes exec stream disconnected;
 a distinct `publish-archive` stage is required after its private result appears.
 

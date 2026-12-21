@@ -30,10 +30,11 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Set Up CI Tools
-        uses: ./.github/actions/setup-ci
+      - name: Set up pinned Node.js
+        uses: chainguard-actions/actions-setup-node@60a70c7b6abd0ed3b7738418dc951cd75b45e0d0 # v6.2.0
         with:
-          tools: node
+          node-version: '24.15.0'
+          package-manager-cache: false
 
       - name: Install locked release toolchain
         run: npm ci --ignore-scripts --no-audit --no-fund

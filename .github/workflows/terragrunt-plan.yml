@@ -10,228 +10,35 @@ on:
       - ready_for_review
       - edited
 
-permissions: {}
-
-env:
-  AWS_REGION: us-east-1
+permissions:
+  contents: read
 
 jobs:
-  plan-scope:
-    name: Terragrunt Plan Scope
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-    outputs:
-      requires-live-plan: ${{ steps.live-plan-scope.outputs.requires-live-plan }}
-      requires-runtime-check: ${{ steps.live-plan-scope.outputs.requires-runtime-check }}
-    steps:
-      - name: Check Out Repository
-        uses: chainguard-actions/actions-checkout@9b08549f11b1cea64a914e482f95fa1413656505 # v5.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Detect Live Terragrunt Plan Scope
-        id: live-plan-scope
-        env:
-          BASE_REF: ${{ github.base_ref }}
-        run: |
-          changed_paths="$(mktemp)"
-          trap 'rm -f "$changed_paths"' EXIT
-          # Keep the old path in scope when a file moves.
-          if ! git diff --name-only --no-renames -z "origin/${BASE_REF}...HEAD" -- >"$changed_paths"; then
-            echo "::error::Unable to determine live Terragrunt plan scope." >&2
-            exit 1
-          fi
-          requires_live_plan=false
-          requires_runtime_check=false
-          while IFS= read -r -d '' changed_path; do
-            case "${changed_path}" in
-              clusters/homelab/apps/mastodon/*.md|IaC/*/mastodon/*.md|clusters/homelab/apps/litellm/*.md|projects/litellm-gateway/*.md|IaC/*/litellm/*.md|clusters/homelab/apps/descheduler/*.md|IaC/*/descheduler/*.md) ;;
-              clusters/homelab/apps/mastodon/*|IaC/*/mastodon/*|clusters/homelab/apps/litellm/*|projects/litellm-gateway/*|IaC/*/litellm/*|scripts/ci/litellm-release-check.py|scripts/ci/litellm-release-check-test.py|scripts/ci/litellm-runtime-hardening-check.py|clusters/homelab/apps/descheduler/*|IaC/*/descheduler/*|scripts/ci/descheduler-release-check.py|scripts/ci/descheduler-release-check-test.py|scripts/ci/descheduler-policy-check.py|scripts/ci/descheduler-cadence-check.sh|scripts/network-policy-candidate-report.py|.github/workflows/terragrunt-plan.yml)
-                requires_live_plan=true
-                requires_runtime_check=true
-                ;;
-              IaC/root.hcl|IaC/kubernetes-provider.hcl|IaC/stack-defaults.hcl|IaC/homelab/account.hcl|IaC/homelab/us-west-2/region.hcl|IaC/terragrunt-catalog/units/live/argocd-app/*|IaC/terragrunt-catalog/modules/argocd-application-*/*)
-                requires_live_plan=true
-                requires_runtime_check=true
-                ;;
-              IaC/*|.github/actions/setup-ci/*|policy/kubernetes.rego|policy/terraform.rego)
-                requires_live_plan=true
-                ;;
-              scripts/ci/install-kubeconfig.sh|scripts/ci/tailscale-access-check.py|scripts/ci/terragrunt-*)
-                requires_live_plan=true
-                ;;
-            esac
-          done <"$changed_paths"
-
-          echo "requires-live-plan=${requires_live_plan}" >>"${GITHUB_OUTPUT}"
-          echo "requires-runtime-check=${requires_runtime_check}" >>"${GITHUB_OUTPUT}"
-          if [ "${requires_live_plan}" = "true" ]; then
-            echo "Live Terragrunt plan is required for this pull request."
-          else
-            echo "No live Terragrunt plan inputs changed."
-          fi
-
-  terragrunt-plan:
-    name: Terragrunt Plan
-    if: >-
-      github.base_ref == 'main' &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      needs.plan-scope.outputs.requires-live-plan == 'true'
-    needs:
-      - plan-scope
-    concurrency:
-      group: terragrunt-plan-${{ github.event.pull_request.number }}
-      cancel-in-progress: false
-      queue: max
-    runs-on: ubuntu-24.04
-    environment:
-      name: homelab-plan
-    permissions:
-      contents: read
-      id-token: write
-    timeout-minutes: 60
-    steps:
-      - name: Check Out Repository
-        uses: chainguard-actions/actions-checkout@9b08549f11b1cea64a914e482f95fa1413656505 # v5.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Set Up CI Tools
-        uses: ./.github/actions/setup-ci
-        with:
-          tools: conftest kubectl opentofu terragrunt yq
-
-      - name: Cache Terragrunt Providers
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: ~/.cache/terragrunt/providers
-          key: terragrunt-providers-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.github/actions/setup-ci/mise.lock', 'IaC/**/*.tf', 'IaC/terragrunt-catalog/**/*.hcl') }}
-          restore-keys: |
-            terragrunt-providers-v1-${{ runner.os }}-${{ runner.arch }}-
-
-      - name: Verify Live Plan Inputs
-        env:
-          AWS_PLAN_ROLE_ARN: ${{ vars.AWS_ROLE_TO_ASSUME_HOMELAB || secrets.AWS_ROLE_TO_ASSUME_HOMELAB }}
-        run: |
-          test -n "${AWS_PLAN_ROLE_ARN}" || { echo "AWS_ROLE_TO_ASSUME_HOMELAB must be set as a repository or homelab-plan environment variable or secret."; exit 1; }
-
-      - name: Join Tailnet as Terragrunt Plan
-        uses: tailscale/github-action@d1b6cd204f8dceda5b3eaad7f1f767be390056cd # v4.2.0
-        with:
-          oauth-client-id: ${{ secrets.TS_OIDC_CLIENT_ID }}
-          audience: https://github.com/Stuhlmuller/homelab/tailscale/plan
-          tags: tag:homelab-ci-plan
-          version: 1.102.3
-          sha256sum: 36ddd9b51be57ffc2990cf76323cfa13643bfbb1b8a969f6183fa164741cdef5
-          use-cache: 'false'
-          log-mode: quiet
-          args: --accept-dns=false
-
-      - name: Scope Tailnet Routing and DNS
-        run: |
-          set -euo pipefail
-          sudo tailscale lock status --json | jq -e '.Enabled == false or .NodeKeySigned == true' >/dev/null
-          # The pinned action sets --accept-routes itself during enrollment.
-          sudo tailscale set --accept-routes=false
-          sudo resolvectl dns tailscale0 100.100.100.100
-          sudo resolvectl domain tailscale0 '~tail67beb.ts.net'
-          sudo resolvectl default-route tailscale0 false
-
-      - name: Configure AWS Credentials
-        uses: chainguard-actions/aws-actions-configure-aws-credentials@2ea09546a514e2cbdbe87dd880db44555f7d3508 # v6.2.0
-        with:
-          aws-region: ${{ env.AWS_REGION }}
-          mask-aws-account-id: true
-          role-session-name: homelab-terragrunt-plan-${{ github.run_id }}
-          role-to-assume: ${{ vars.AWS_ROLE_TO_ASSUME_HOMELAB || secrets.AWS_ROLE_TO_ASSUME_HOMELAB }}
-          unset-current-credentials: true
-
-      - name: Run Live Terragrunt Plan
-        env:
-          BASE_REF: ${{ github.base_ref }}
-          ARM_CLIENT_ID: ${{ secrets.AZUREAD_CLIENT_ID }}
-          ARM_USE_OIDC: "true"
-          ARM_USE_CLI: "false"
-          ARM_USE_MSI: "false"
-          ARM_TENANT_ID: ${{ secrets.AZUREAD_TENANT_ID }}
-        run: |
-          private_dir="$(mktemp -d)"
-          chmod 700 "$private_dir"
-          azuread_report="$private_dir/azuread-report.json"
-          trap 'rm -rf -- "$private_dir"' EXIT
-          HOMELAB_AZUREAD_PLAN_REPORT_FILE="$azuread_report" bash <<'EOF'
-          set -euo pipefail
-          umask 077
-          echo "::group::Kubeconfig setup"
-          bash scripts/ci/install-kubeconfig.sh --tailscale
-          python3 -I scripts/ci/tailscale-access-check.py plan
-          echo "::group::Kubernetes API check"
-          kubectl --request-timeout=15s version >/dev/null
-          echo "::group::Mastodon database release checks"
-          python3 -I scripts/ci/mastodon-release-check.py --base-ref "origin/$BASE_REF"
-          echo "::group::LiteLLM rollout capacity checks"
-          python3 -I scripts/ci/litellm-release-check.py --base-ref "origin/$BASE_REF"
-          echo "::group::Descheduler activation checks"
-          python3 -I scripts/ci/descheduler-release-check.py --base-ref "origin/$BASE_REF"
-          echo "::group::Argo CD bootstrap plan"
-          bash scripts/ci/terragrunt-plan.sh
-          EOF
-
   terragrunt-gate:
     name: Terragrunt Gate
-    # Report failed dependencies, but let superseded PR runs cancel.
-    if: ${{ !cancelled() }}
-    needs:
-      - plan-scope
-      - terragrunt-plan
     runs-on: ubuntu-slim
-    permissions: {}
     steps:
-      - name: Require Applicable Checks
-        env:
-          LIVE_PLAN_REQUIRED: ${{ needs.plan-scope.outputs.requires-live-plan }}
-          RUNTIME_CHECK_REQUIRED: ${{ needs.plan-scope.outputs.requires-runtime-check }}
-          LIVE_PLAN_RESULT: ${{ needs.terragrunt-plan.result }}
-          SCOPE_RESULT: ${{ needs.plan-scope.result }}
-          TRUSTED_HEAD: ${{ github.base_ref == 'main' && github.event.pull_request.head.repo.full_name == github.repository }}
-        run: |
-          set -euo pipefail
+      - name: Check out the pull request
+        uses: chainguard-actions/actions-checkout@37298d8de412b35988dd165ffae45f45b329d365 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
 
-          test "${SCOPE_RESULT}" = "success" || {
-            echo "::error::Terragrunt plan scope detection ended ${SCOPE_RESULT}."
-            exit 1
-          }
-          case "${LIVE_PLAN_REQUIRED}" in
-            true|false) ;;
-            *) echo "::error::Live plan scope was not resolved."; exit 1 ;;
-          esac
-          case "${RUNTIME_CHECK_REQUIRED}" in
-            true)
-              test "${TRUSTED_HEAD}" = "true" || {
-                echo "::error::Runtime changes need protected checks from a trusted repository branch."
-                exit 1
-              }
-              test "${LIVE_PLAN_REQUIRED}" = "true" || exit 1
-              ;;
-            false) ;;
-            *) echo "::error::Runtime check scope was not resolved."; exit 1 ;;
-          esac
-          if [[ "${TRUSTED_HEAD}" = "true" && "${LIVE_PLAN_REQUIRED}" = "true" ]]; then
-            test "${LIVE_PLAN_RESULT}" = "success" || {
-              echo "::error::Required live Terragrunt plan ended ${LIVE_PLAN_RESULT}."
-              exit 1
-            }
-          else
-            test "${LIVE_PLAN_RESULT}" = "skipped" || {
-              echo "::error::Non-applicable live Terragrunt plan ended ${LIVE_PLAN_RESULT}; expected skipped."
-              exit 1
-            }
-            if [[ "${LIVE_PLAN_REQUIRED}" = "false" ]]; then
-              echo "No live Terragrunt plan inputs changed."
-            else
-              echo "Live Terragrunt planning is restricted to trusted repository branches."
-            fi
-          fi
+      - name: Require no live plan inputs while protected planning is unavailable
+        run: >-
+          git diff --quiet --no-renames
+          ${{ github.event.pull_request.base.sha }} HEAD --
+          IaC/ policy/
+          .github/workflows/templates/plan.filters
+          .github/workflows/templates/plan-policy/
+          clusters/homelab/apps/mastodon/
+          clusters/homelab/apps/litellm/
+          clusters/homelab/apps/descheduler/
+          ':(exclude,glob)clusters/homelab/apps/mastodon/**/*.md'
+          ':(exclude,glob)clusters/homelab/apps/litellm/**/*.md'
+          ':(exclude,glob)clusters/homelab/apps/descheduler/**/*.md'
+          ':(exclude,glob)IaC/**/mastodon/**/*.md'
+          ':(exclude,glob)IaC/**/litellm/**/*.md'
+          ':(exclude,glob)IaC/**/descheduler/**/*.md'
+          ':(exclude)policy/workflows.rego'
+          ':(exclude)policy/workflows_test.rego'

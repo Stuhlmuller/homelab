@@ -96,6 +96,19 @@ These CI/CD rules were defined through a structured grilling process and must no
 
 <!-- END USER-SPECIFIED -->
 
+### No custom CI/CD scripts
+
+Never author or extend custom scripts that CI/CD runs. This applies to
+repository scripts, generated scripts, inline workflow `run:` blocks, and
+scripts hidden behind composite actions or reusable workflows.
+
+Use official upstream actions pinned to full commit SHAs, declarative workflow
+features, and direct calls to maintained tools. Prefer hardened
+`chainguard-actions` equivalents where available. A `run:` step may invoke a tool
+with its documented flags. Put custom orchestration in a documented local
+operator procedure when supported actions or tool features cannot express it.
+See [CI/CD implementation](openwiki/guides/repo-rules.md#cicd-implementation).
+
 <!-- OPENWIKI:START -->
 
 ## OpenWiki

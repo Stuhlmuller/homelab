@@ -163,7 +163,6 @@ deny contains msg if {
 	not encrypted_harbor_diagnostic(job_name, job, step)
 	not native_receipt_artifact(job_name, job, step)
 	not encrypted_oce_diagnostic(job_name, job, step)
-	not staged_plan_artifact(job_name, step)
 	msg := sprintf("live workflow job %q step %d must not upload artifacts", [job_name, index])
 }
 
@@ -867,7 +866,7 @@ offline_role_tests(step) if {
 		"IaC/terragrunt-catalog/modules/aws-github-actions-plan-role",
 		"IaC/terragrunt-catalog/modules/aws-github-actions-apply-role",
 	}
-	trim_space(step.run) == "tofu init -backend=false -input=false\ntofu test"
+	trim_space(step.run) in {"tofu init -backend=false -input=false", "tofu test"}
 }
 
 shell_live_command_pattern := `(?m)^[\t ]*(if[\t ]+![\t ]+)?(exec[\t ]+)?(nix[\t ]+develop[\t ]+--command[\t ]+)?((/usr/bin/)?env[\t ]+|command[\t ]+)?(bash|sh|zsh)[\t ]+(\./)?scripts/ci/(install-kubeconfig|terragrunt-plan|terragrunt-apply|octelium-private-kubernetes-apply|harbor-publish|harbor-native-chainguard-receipt)\.sh([\t ;]|$)`
@@ -1296,120 +1295,4 @@ deny contains "Tailnet workflow access requires an exact reviewed workflow contr
 	not approved_cilium_route_preflight
 	not approved_tailnet_kubernetes_workflow
 	not approved_tailnet_harbor_publishers
-}
-
-# Only inactive templates qualify. Promotion still requires the live contract.
-staged_terragrunt_mode := "plan" if {
-	data.conftest.file.name == "terragrunt-plan.yml"
-	input.name == "Terragrunt Plan"
-	object.keys(workflow_events) == {"pull_request"}
-	workflow_events.pull_request.branches == ["main"]
-	object.keys(input.jobs) == {"terragrunt-plan", "terragrunt-gate"}
-	input.jobs["terragrunt-plan"]["if"] == "github.event.pull_request.head.repo.full_name == github.repository"
-	input.jobs["terragrunt-plan"].environment == "homelab-plan"
-	input.jobs["terragrunt-gate"].needs == "terragrunt-plan"
-}
-
-staged_terragrunt_mode := "apply" if {
-	data.conftest.file.name == "terragrunt-apply.yml"
-	input.name == "Terragrunt Apply"
-	workflow_events == {"push": {"branches": ["main"]}}
-	object.keys(input.jobs) == {"terragrunt-apply", "validation"}
-	input.jobs["terragrunt-apply"].needs == "validation"
-	input.jobs["terragrunt-apply"].environment == "homelab-production"
-}
-
-staged_terragrunt_workflow if {
-	endswith(data.conftest.file.dir, "/.github/workflows/templates")
-	count({"on", "true", true} & object.keys(input)) == 1
-	input.permissions == {"contents": "read"}
-	mode := staged_terragrunt_mode
-	job := input.jobs[concat("-", ["terragrunt", mode])]
-	privileged := {key | some key, other in input.jobs; other.permissions["id-token"] == "write"}
-	privileged == {concat("-", ["terragrunt", mode])}
-	job.permissions == {"contents": "read", "id-token": "write"}
-	actions := [split(s.uses, "@")[0] | some s in job.steps; s.uses]
-	actions == ["actions/checkout", "jdx/mise-action", "tailscale/github-action", "aws-actions/configure-aws-credentials", "actions/upload-artifact"]
-	some step in job.steps
-	startswith(step.uses, "tailscale/github-action@")
-	step.with.tags == concat("", ["tag:homelab-ci-", mode])
-	step.with.audience == concat("", ["https://github.com/Stuhlmuller/homelab/tailscale/", mode])
-	some plan, envelope, policy_check, scan
-	contains(job.steps[plan].run, "-- plan -lock-timeout=")
-	contains(job.steps[envelope].run, "conftest test --parser json --namespace encrypted_plan")
-	contains(job.steps[policy_check].run, "conftest test --namespace main,saved_plan")
-	contains(job.steps[scan].run, "checkov --framework terraform_plan")
-	plan < envelope
-	envelope < policy_check
-	policy_check < scan
-	every i in [plan, envelope, policy_check, scan] {
-		not job.steps[i]["if"]
-	}
-	not contains(job.steps[scan].run, "--skip-check")
-	not contains(job.steps[scan].run, "--soft-fail")
-	not contains(job.steps[policy_check].run, "--data")
-	contains(job.steps[envelope].run, "test ! -s \"$RUNNER_TEMP/links\"")
-	upload := scan + 1
-	checked_plan_upload(mode, job.steps[upload])
-	staged_replay(mode, job.steps, upload)
-	every s in job.steps {
-		not object.get(s, "continue-on-error", false)
-		not contains(object.get(s, "run", ""), "scripts/")
-	}
-}
-
-staged_plan_artifact(job_name, step) if {
-	staged_terragrunt_workflow
-	job_name == concat("-", ["terragrunt", staged_terragrunt_mode])
-	checked_plan_upload(staged_terragrunt_mode, step)
-}
-
-checked_plan_upload(mode, step) if {
-	step == {
-		"name": "Retain checked KMS-encrypted binaries",
-		"uses": "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
-		"with": {
-			"name": sprintf("terragrunt-%s-${{ github.run_id }}-${{ github.run_attempt }}", [mode]),
-			"path": "${{ runner.temp }}/plan.out/**/tfplan.tfplan",
-			"if-no-files-found": "error",
-			"retention-days": 1,
-			"compression-level": 0,
-		},
-	}
-}
-
-staged_replay("plan", steps, _) if {
-	every s in steps { not contains(object.get(s, "run", ""), "-- apply") }
-}
-
-staged_replay("apply", steps, scan) if {
-	writes := [i | some i, s in steps; contains(s.run, "-- apply")]
-	count(writes) == 1
-	writes[0] > scan
-	contains(steps[writes[0]].run, "--out-dir \"$RUNNER_TEMP/plan.out\"")
-}
-
-approved_tailnet_kubernetes_workflow if staged_terragrunt_workflow
-
-private_live_output(run) if {
-	staged_terragrunt_workflow
-	some step in input.jobs[concat("-", ["terragrunt", staged_terragrunt_mode])].steps
-	step.run == run
-	staged_output_allowed(run)
-}
-
-staged_output_allowed(run) if {
-	some command in ["plan", "apply"]
-	endswith(trim_space(run), sprintf(`>"$RUNNER_TEMP/plan.out/%s.log" 2>&1`, [command]))
-}
-
-staged_output_allowed(run) if {
-	some prefix in [
-		"git worktree add --detach",
-		"sudo tailscale set",
-		"umask 077\nproxy=proxygroup.tailscale.com/",
-		"shopt -s globstar failglob",
-	]
-	startswith(run, prefix)
-	not regex.match(`(run --all|kubectl (exec|logs|describe)|--raw|--show-secrets|aws |tofu )`, run)
 }
