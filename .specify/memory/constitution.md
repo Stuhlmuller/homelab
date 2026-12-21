@@ -52,12 +52,6 @@ private values. This repository is both production infrastructure and a learning
 
 ### V. Reproducible Bootstrap and Clear Ownership
 
-The steady-state bootstrap MUST preserve one documented `terragrunt apply` path after
-public prerequisites and external secret material are available. Temporary staged
-bootstrap MUST explain the reason and path back to a single apply. Changes MUST follow
-the ownership boundaries in [AGENTS.md](../../AGENTS.md). Published Talos patches go in
-`clusters/homelab/talos/`. Kubernetes app and cluster directories own runtime resources, and `IaC/` owns infrastructure. Put repository documentation in `openwiki/` and operator helpers in `scripts/`. Clear ownership keeps setup repeatable and changes easy to locate.
-
 ### VI. Consistent Formatting
 
 Every repository change MUST follow the applicable formatting skills and the repository's

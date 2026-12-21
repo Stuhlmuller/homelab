@@ -22,35 +22,11 @@ Unrelated source edits can reuse it while the aggregate offline check still
 requires it. Cross-repository fixtures and policy checks use the full tracked
 tree.
 
-[`offline-checks.sh`](../../scripts/ci/offline-checks.sh) owns the Python tests,
-shell fixtures, and source contracts. It generates Terragrunt units for the
-fixtures without initializing providers or making authenticated requests.
-The offline result requires all four fixture groups to pass. The derivations
-cover private DNS, n8n recovery, Harbor publication, and the remaining fixtures.
-[`conftest-policies.sh`](../../scripts/ci/conftest-policies.sh) owns the second
-check. Provider initialization/validation, Helm chart downloads, Git-sensitive
-secret scanning, security scanners, live plans, and cluster acceptance still
-run fresh. These network-dependent validations are outside the sandboxed
-offline suite. NOFX image publication and other credentialed builds retain their
-existing workflow and provenance gates.
-
 ## Local validation and publication
 
 From the repository root:
 
-```sh
-bash scripts/ci/nix-checks.sh
-nix develop --command bash scripts/ci/static-checks.sh --offline-verified
-nix develop --command python3 -I scripts/nix-cache.py publish --linux \
-  --key-file ~/.config/homelab/nix-cache/signing.key
-```
-
 Initialize the empty cache endpoint before publishing its first outputs:
-
-```sh
-python3 -I scripts/nix-cache.py init-cache \
-  --key-file ~/.config/homelab/nix-cache/signing.key
-```
 
 The publisher rebuilds or substitutes the expected checks, checks that the
 private key matches the committed public key, signs the outputs, and uploads
@@ -88,12 +64,6 @@ disabled while a suitable proxy is unavailable. Node image pulls use Harbor.
 
 Stopping the local publisher does not guarantee that Kubernetes exec stops the
 remote build. To cancel an interrupted attempt, run:
-
-```sh
-python3 -I scripts/nix-builder.py --cancel \
-  --pod <original-pod-name> --pod-uid <original-pod-uid> \
-  --attempt-id <original-attempt-id>
-```
 
 The helper prints the original Pod name, UID, and immutable attempt ID before execution. Cancellation
 rejects a replacement Pod and matches the immutable ID in the timeout supervisor’s final argument.
@@ -202,19 +172,9 @@ sets only after their complete dependency footprint is established.
 
 ## Cache trust and freshness
 
-The local wrapper reads [`nix-cache.json`](../../scripts/config/nix-cache.json).
-It verifies signatures when substituting expected outputs and builds missing
-outputs. The cache signature regression builds a fixture that exercises
-trusted, unknown-key, and unsigned substitution.
-
 ## Key lifecycle and rollback
 
 Initialize a replacement key using the repository-owned command:
-
-```sh
-python3 -I scripts/nix-cache.py init-key \
-  --key-file ~/.config/homelab/nix-cache/replacement.key
-```
 
 This prints only the public key and refuses to overwrite existing files.
 Review the new public key and a new release tag/URL in `nix-cache.json`, then

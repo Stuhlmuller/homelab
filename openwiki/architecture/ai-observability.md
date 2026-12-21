@@ -86,11 +86,6 @@ candidates unverified; do not change reservations from an instantaneous sample.
 ### AgentBox operator pilot
 
 [OpenCode](../../clusters/homelab/apps/agentbox-foundation/acer/opencode.json)
-uses only `litellm/openrouter/free` through the dedicated chat proxy.
-The [gateway hook](../../projects/litellm-gateway/app_identity.py)
-requires the native key alias and user ID to match `agentbox`. There is no
-startup key import for this caller. Confirm a real streaming generation
-using the [operator procedure](../guides/agentbox-pilot.md#opencode-through-litellm).
 
 ### Native key ownership and October 2026 rollout
 
@@ -196,41 +191,10 @@ The adapter recorded 21 failed deliveries and the serving gateway recorded
 21 HTTP 401 responses on the chat endpoint. The alert expired without a
 successful firing or resolution receipt.
 
-Both ExternalSecrets reported Ready and referenced the same dedicated SSM
-parameter. Kagent reads `kagent-litellm/token`. The
-[gateway startup hook](../../projects/litellm-gateway/gateway.py) invokes
-the [native key importer](../../projects/litellm-gateway/native_keys.py)
-during application startup. The serving gateway still ran identity revision
 12. Kubernetes reported insufficient memory for revision 13 on its only
 eligible node, `acer`.
 
-At observation, the node had 15,626,920 KiB allocatable and 15,070 MiB in
-requests. The 1 GiB replacement needed another 833.34 MiB of schedulable
-memory while the existing replica served traffic. The
-[rollout capacity check](../../scripts/ci/litellm-release-check.py) also
-accounts for scheduled jobs and physical headroom. Reclaim sufficient capacity
-through a reviewed placement or hardware change, retain the serving replica
-throughout the rollout, and verify revision 13 becomes Ready. Repeat the
-[synthetic firing and resolution test](../guides/kagent.md#argo-cd-health-alert-triage)
-before enabling production alert routing.
-
 ### October 10, 2026: Langfuse queue recovery pending
-
-Read-only follow-up found `langfuse-valkey` in CrashLoopBackOff and its worker
-restarting. Valkey 8.0.11 loaded its base RDB, then rejected
-`appendonly.aof.4.incr.aof` as malformed. The PVC `langfuse-valkey-data` is
-retained; no files were removed or repaired. Trace acceptance is blocked even
-though the web Pod is Ready. Queue repair requires a private backup and reviewed
-repository-owned recovery path; truncation can discard queued events after the
-corruption point. Obtain approval for that risk before any repair, then require
-stable Valkey/worker readiness and a fresh correlated generation per caller.
-The [copy-only inspection helper](../../scripts/langfuse-valkey-recovery.py)
-preserves a verified original and repairs only a private candidate. Its safety
-tests include a synthetic corrupt tail checked with native Valkey 8.0.11.
-The authorized capture stage stops web/worker/Valkey through GitOps and mounts
-the queue read-only in a credential-free inspector. The helper verifies all
-writers exited before capture to private off-NAS storage. No live replacement
-path is activated; see the [recovery runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/langfuse/README.md#valkey-offline-capture-and-candidate-inspection).
 
 [PR #1240](https://github.com/Stuhlmuller/homelab/pull/1240) merged as verified
 `fe1838c49eaa11897f5d7f375eae94ba439e3f4f`. Argo observed that revision and
@@ -258,19 +222,6 @@ its PVC. This separate reviewed revision restores writers. Runtime loading
 and fresh ingestion remain unverified until live checks pass.
 LiteLLM's later native-key rollout is now recorded in its
 [owning runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/litellm/README.md#october-10-2026-native-key-rollout).
-
-Native-key cutover inspection confirmed all four mounted caller credentials
-already use the `sk-` format required by pinned LiteLLM 1.80.8. Its
-`GenerateKeyRequest.key` accepts an existing value, so import need not rotate
-clients. Its custom-auth branch returns before database key verification;
-adding database rows alone would not enforce UI revocation. The new
-`scripts/ci/litellm-native-auth-test.py` exercises the actual pinned native
-authentication dependency with an in-memory store: existing keys authenticate;
-blocked/deleted keys, disallowed models and management routes are denied.
-Allowed routes must include both versioned and unversioned paths. This does
-not test a live database, UI mutation or cache invalidation. Database connection,
-one-time import and removal of the custom-auth bypass remain required before
-claiming migration; retain pre-auth telemetry admission and provider controls.
 
 An earlier ClickHouse logging change exposed a sync-wave dependency: its
 generated ConfigMap followed the Deployment, so Argo waited for a Pod that
@@ -345,31 +296,6 @@ path, not a full OpenClaw agent turn or acceptance of the other callers.
 This deployment uses Langfuse v4 events-only mode: use
 `/api/public/v2/observations` with field groups `core,basic,model,usage,io`;
 legacy traces/observations endpoints return 404. Ingestion was delayed.
-
-Further verification on the same date: the deployed Multica OpenCode client
-returned text through `litellm/openrouter/free`; generation `8bd8445cfd4767b4`
-matched the test marker, identity `multica`, input/output and 7592 tokens.
-This exercises the installed agent client, not Multica backend task dispatch.
-A real OpenClaw gateway agent turn returned text with `openrouter/free`, no
-tool calls, and 49720 tokens. Observation `2e79c0fc1c0a30df` in trace
-`03b7bd8d4b6aeeefd2e70edc16c088af` matched its marker, input/output, identity
-and usage, but Langfuse classified it as `SPAN`, not `GENERATION`. Inspect
-streaming observation typing before claiming generation-level acceptance.
-The n8n read-only CLI export hung and was terminated. A subsequent read-only
-database inventory of all ten workflows confirmed the active model node uses
-`openrouter/free` and `litellm-managed`. It also found two inactive workflows
-still configured with `gpt-5.5` and AWS Bedrock Claude 3 Sonnet, respectively.
-A newer read-only PostgreSQL inventory on 2026-10-24 found all three exact
-target nodes using `openrouter/free` and `litellm-managed`; the same one active
-and two inactive flags remain. The Deployment has no workflow rewrite init
-container. The excluded one-time AI and GitHub Trigger conversion overlays
-have been removed, so GitOps syncs do not edit workflow data. The
-[runtime check](../../scripts/ci/n8n-runtime-check.py) preserves startup and
-LiteLLM authorization coverage. Future conversions must use a fresh workflow
-inventory and the [paired recovery procedure](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/n8n/README.md#inactive-paired-backup-maintenance-fence).
-The active error workflow includes HTTP actions and Discord
-notifications; do not trigger it wholesale for an inference smoke check.
-Bounded native-node acceptance and NOFX inference acceptance remain outstanding.
 
 The isolated installed n8n model node failed with a connection error on
 2026-10-06; a direct authenticated model-discovery request from the same pod
@@ -479,23 +405,3 @@ ClickHouse part integrity before proposing repository-owned recovery; do not
 delete data or restart workloads manually. No repair was performed.
 
 ### LiteLLM rollout capacity check
-
-The protected PR plan runs
-[`litellm-release-check.py`](../../scripts/ci/litellm-release-check.py) for gateway
-runtime or check changes. It requires fresh target health, complete Pod/Job/CronJob
-inventories and scheduler room for the serving Pod's actual effective request
-plus the new Pod's 1 GiB request and all eligible recurring reservations.
-RollingUpdate keeps the old revision's resources: the first unreserved-to-1-GiB
-transition needs 1 GiB; future 1-GiB-to-1-GiB rollouts need 2 GiB. Existing active
-Job requests are counted once; terminating Pods, init sidecars and overhead
-retain their cost. Unknown scheduling, resize or parallel recurring behavior
-fails closed. The protected plan reads fresh Node and Pod samples from the
-[Kubernetes Metrics API](https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/).
-It subtracts the Node working set from allocatable memory and requires room
-for the full 2 GiB gateway envelope and remaining recurring reservations.
-The serving Pod sample must match its current name and namespace, postdate
-its creation, and fit within 1 GiB. This sampled margin is not a hard memory
-bound. A denied or stale metrics read fails `Terragrunt Gate`; private
-metrics stay out of CI logs.
-It does not prove N-1 capacity, recover a worker or activate an extra approval
-step.

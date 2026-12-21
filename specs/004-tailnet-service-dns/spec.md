@@ -81,7 +81,6 @@ As the operator, I want the 27 private names absent from public DNS after a veri
 
 ### Functional Requirements
 
-- **FR-001**: The system MUST provide private DNS answers on ordinary tailnet clients for all 27 currently approved application names in `scripts/config/tailscale-private-dns.json`, including `stinkyboi.com`, `cordium.stinkyboi.com`, and `*.cordium.stinkyboi.com`.
 - **FR-002**: Each approved private answer MUST lead to the existing shared application entry point; existing HTTPS URLs, certificates, routing, authentication, and route restrictions MUST continue to work.
 - **FR-003**: The system MUST automatically add, update, and remove controller-managed private answers when a reviewed change to an HTTPS route and the private ingress Service hostname annotation is deployed, without a separate manual DNS record edit.
 - **FR-004**: A name MUST require both an existing HTTPS route and an explicit hostname annotation on the private ingress Service in the same reviewed exposure change. Ordinary Services, discovery-only Ingresses, retired names, and public-only routes MUST NOT be published by default. The 27-name inventory is the migration baseline, not a second record-editing step for future names.

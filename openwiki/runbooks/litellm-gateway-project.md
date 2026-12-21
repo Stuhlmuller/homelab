@@ -13,10 +13,6 @@ The [deployment](../../clusters/homelab/apps/litellm/kustomization.yaml) loads t
 
 Run the repository fixture from the root in the development shell.
 
-```sh
-python3 -I scripts/ci/litellm-attribution-check.py
-```
-
 ## Image rollout
 
 The gateway uses the GHCR pull reader and PostgreSQL uses the Docker Hub

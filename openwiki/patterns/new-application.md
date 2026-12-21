@@ -40,9 +40,6 @@ Use this checklist before adding a new runtime application.
 8. Document persistent storage, backup, and restore behavior before considering
    the app production-ready.
 
-For charts and values, follow [Helm Chart Organization](helm-chart-organization.md). For the
-focused agent workflow, use `.agents/skills/homelab-app-onboarding/SKILL.md`.
-
 ## Ingress Rule
 
 Default user-facing HTTP endpoints to private HTTPS over Tailscale. Add an

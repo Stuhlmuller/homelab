@@ -80,9 +80,6 @@ Source owners:
   require cluster resources), pinned multi-source chart and overlay.
 - Shared SSM catalog: generated `/homelab/uptime-kuma/admin-password`, no
   plaintext default; username `admin` is nonsecret committed configuration.
-- `scripts/ci/uptime-kuma-check.py` and `uptime-kuma-test.js`: catalog/schema,
-  missing-coverage, adapter behavior and manifest boundary checks, wired into
-  existing static-check entrypoints.
 - Image catalog, fixed `uptime-kuma` mirror inventory, publisher scope and tests;
   targeted Terragrunt SSM preflight/apply lane and tests.
 - Existing Traefik routes/hostname annotation, private DNS inventory, target

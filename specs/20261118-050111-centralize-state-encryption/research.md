@@ -57,11 +57,6 @@ unrelated services/dependencies; static string tests alone cannot prove decrypta
 
 ## Retirement and inputs
 
-Decision: deleted-unit fixture inherits centralized encryption and must delete its own block. Rationale:
-`scripts/ci/terragrunt-filter-base.sh` already inherits root, and `terragrunt-stack-test.py` currently inspects its
-independent main-policy synthesis. Resource-facing kms_key_id consumers in aws-ssm-parameters and
-aws-github-actions-role-policy remain; all policy-only module variables and root propagation are removed.
-
 ## Workflow source coverage
 
 Installed local plan command and template read fully, no before/after hooks. Official
@@ -96,7 +91,3 @@ The GitOps retirement paragraph incorrectly promises retained encryption-method 
 explain inherited root AES-GCM, generated `default` provider/method labels and the metadata alias that preserves
 only the former key-provider metadata identity. Retain backend-path and retirement-gate statements.
 Review evidence: thread `PRRT_kwDOOgYRfM64zIdp`, comment `4609760812`, original commit `f29165e8`.
-
-Actual validation owner remains `scripts/ci/offline-checks.sh` beside the stack regression, consumed by static
-checks through Nix. Validate authored-page links/frontmatter/navigation with `scripts/ci/openwiki-check.py` and
-apply the repository Markdown rules. No generated-artifact edit or live infrastructure operation is needed.

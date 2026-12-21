@@ -53,29 +53,12 @@ separate from client-side state protection. See also the existing
 
 ## Validate the change
 
-```sh
-nix develop --command terragrunt --version
-nix develop --command python3 -I scripts/ci/state-encryption-test.py
-nix develop --command python3 -I scripts/ci/terragrunt-stack-test.py
-nix develop --command terragrunt hcl fmt --check
-nix develop --command terragrunt --working-dir IaC stack generate
-nix develop --command terragrunt hcl validate
-```
-
 The encryption regression captures the real generated AWS KMS backend HCL
 without contacting AWS, and exercises old/new encrypted local state and saved
 plans with real OpenTofu and a disposable PBKDF2 provider. Its metadata-dependent
 salt makes missing or wrong aliases fail; plaintext state/plans must also fail.
 The retirement regression checks shared inheritance and actual generated
 protection. The offline CI gate runs both tests.
-
-These fixtures establish generation and ciphertext-format compatibility; they
-do not establish live KMS permissions or prove all remote records are encrypted.
-Use the existing [`scripts/ci/terragrunt-plan.sh`](../../scripts/ci/terragrunt-plan.sh)
-path with its established credentials for authenticated planning. Its protected
-SSM/secret units, Langfuse storage and operator lanes have separate coverage;
-a successful PR plan does not imply those exclusions were checked. Record missing
-credentials explicitly. Never download live state into public test fixtures.
 
 ## Roll back source
 

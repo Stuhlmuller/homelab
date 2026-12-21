@@ -12,21 +12,6 @@ when a required binary is absent. Never install packages into runtime Pods.
 
 ## Before delivery
 
-```sh
-python3 scripts/ci/uptime-kuma-check.py
-nix develop --command python3 -I scripts/ci/uptime-kuma-check-test.py
-node --test scripts/ci/uptime-kuma-test.js
-python3 -I scripts/ci/uptime-kuma-backup-test.py
-bash scripts/ci/uptime-kuma-integration.sh
-bash scripts/ci/uptime-kuma-backup-integration.sh
-kubectl kustomize clusters/homelab/apps/uptime-kuma
-helm template uptime-kuma app-template \
-  --repo https://bjw-s-labs.github.io/helm-charts --version 4.4.0 \
-  --namespace monitoring --values clusters/homelab/apps/uptime-kuma/values.yaml
-nix develop --command bash scripts/ci/static-checks.sh
-nix develop --command bash scripts/ci/conftest-policies.sh
-```
-
 Required behavior tests: duplicate/unknown/missing app coverage, stale/missing
 metrics (including a 15-second source scrape: age 30 seconds is eligible, age
 31 seconds fails even though below 120), login redirect rejection, unowned
@@ -61,17 +46,6 @@ Use the protected saved-plan lane; inspect failures and correct source. Do not
 force-sync, patch resources or inject credentials manually.
 
 ## Functional acceptance
-
-```sh
-python3 scripts/verify-gitops.py --application uptime-kuma \
-  --expected-sha "$reviewed_sha" --deployment monitoring/uptime-kuma
-kubectl -n monitoring get externalsecret uptime-kuma-admin
-kubectl -n monitoring get pvc uptime-kuma-local uptime-kuma-backups
-kubectl -n monitoring exec deployment/uptime-kuma -c reconciler -- \
-  node /config/reconcile.js verify
-kubectl -n monitoring exec deployment/uptime-kuma -c reconciler -- \
-  node /config/reconcile.js acceptance
-```
 
 The last command executes the repository-owned bounded test fixture; it is not
 permission to mutate other live apps. Verify every active monitor has at least
@@ -131,7 +105,6 @@ integration script also exercises the following network-enabled fixture, without
 Record this as application execution fencing, not general network isolation.
 If a startup pathway remains unassessed or the fixture cannot prove suppression,
 leave the restore acceptance incomplete and repair the owning design/source.
-
 
 ## High-UID runtime acceptance
 

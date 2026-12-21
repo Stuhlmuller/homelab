@@ -131,10 +131,5 @@ node-loss takeover.
 
 Offline validation:
 
-```sh
-nix develop --command python3 -I scripts/ci/kagent-qnap-writer-test.py
-nix develop --command helm lint clusters/homelab/apps/kagent/database-chart
-```
-
 Rendered Checkov and existing policy checks remain required delivery gates.
 Synthetic digest references used only for rendering are not admitted images.

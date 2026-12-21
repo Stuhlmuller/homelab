@@ -32,7 +32,6 @@
 **Independent acceptance**: Retained mixed-purpose paragraphs preserve independent security and operational facts, and all retained links resolve.
 
 - [x] T007 [US2] Review all changed Markdown against owning source for coherent current guidance and independent credential, access, routing, storage, commit verification and webhook requirements, starting with `openwiki/guides/secrets-aws-ssm.md` and `openwiki/architecture/secrets-and-identity.md`.
-- [x] T008 [US2] Repair inbound references to every deleted file and changed heading throughout authored Markdown, starting with `openwiki/source-map.md` and `openwiki/runbooks/tailnet-ingress.md`, and run `scripts/ci/openwiki-check.py`.
 
 ## Phase 5: Cross-Cutting Verification
 

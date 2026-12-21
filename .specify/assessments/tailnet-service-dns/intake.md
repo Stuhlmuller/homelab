@@ -19,7 +19,6 @@ Deploy a self-hosted DNS server reachable over the tailnet for `stinkyboi.com`, 
 
 - **Raised by**: homelab owner
 - **Trigger**: [NEEDS CLARIFICATION: What problem with the current DNS and Traefik setup prompted this idea?]
-- **Related repository paths**: `clusters/homelab/apps/traefik/`, `clusters/homelab/platform/dns/`, `scripts/config/tailscale-private-dns.json`
 
 ## First-Glance Unknowns
 

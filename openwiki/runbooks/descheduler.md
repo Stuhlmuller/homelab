@@ -123,14 +123,6 @@ Check the freshness monitor and the next two scheduled runs.
 
 Run from the repository root in the development shell.
 
-```sh
-bash scripts/ci/descheduler-cadence-check.sh
-python3 -I scripts/ci/descheduler-release-check-test.py
-kubectl get pods -A -l homelab.stuhlmuller.dev/descheduler=portable
-kubectl get pdb -A
-python3 -I scripts/ci/descheduler-release-check.py --activation-preflight
-```
-
 A suspended override validates configuration only. With a proposed active
 override, require the live capacity result before applying. Check readiness,
 memory headroom for scheduled Jobs and one incoming Pod on each eligible

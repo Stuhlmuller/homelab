@@ -52,24 +52,11 @@ measured repeated-command overhead; production latency improvement is unverified
 
 ## Validation and rollout
 
-`scripts/ci/openclaw-config-check.py` executes the actual shell with a narrow
-CLI test double, checking conditional credentials, ordering, unrelated config
-preservation, repeat runs, failure stops, and temporary-file cleanup. The separate
-`OpenClaw native config` CI job pulls the digest shared by the committed
-Harbor-mirrored app and bootstrap images from public GHCR. It uses synthetic,
-disposable state to verify vendor batch behavior, including typed edits,
-SecretRefs, ordered duplicate paths, one write versus sequential writes,
-dry-run behavior and rejected-batch atomicity.
-It starts no gateway and does not access a cluster, credentials, or backups.
-
 After an approved merge, Argo replaces the Pod. Compare Pod start, init-container
 completion, and Ready timestamps against the baseline above. Verify preserved
 sessions, no unexpected restarts, and responsive gateway and Discord operation.
 Roll back with a reviewed Git revert; another Recreate rollout incurs downtime.
 Do not manually restart or modify the Pod to shorten the measurement.
-
-Sources: `clusters/homelab/apps/openclaw/values.yaml`, the app README, and the
-two configuration validation scripts under `scripts/ci/`.
 
 The 2026.9.5 integration updates the native gate's exact version, `.mjs` audit
 module lookup, and explicit `agents.entries.main` fixture required by that

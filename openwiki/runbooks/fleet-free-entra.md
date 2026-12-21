@@ -70,13 +70,6 @@ Any future identity change needs a new implementation that accounts for the
 federation and a tested independent recovery administrator. Cleanup does not
 convert the owner, alter federation, or enable the disabled recovery-admin unit.
 
-For Fleet console SAML, keep `rodman@stinkyboi.com` as a local recovery
-administrator and precreate `rodman@stuhlmuller.net` as SSO-only. The
-`fleet-free-setup.py console-sso` transaction checks both accounts and the
-reviewed SAML metadata; its API readback still requires a separate browser
-callback and recovery-login test before acceptance. This console path does not
-enable the retired Mac Platform SSO pilot.
-
 The retired Mac Platform SSO pilot used the native Microsoft extension and
 Company Portal device/user registration. Fleet console SAML never synchronized
 Mac passwords, and neither integration makes the other one successful.
@@ -155,11 +148,6 @@ Migrate existing Macs before removing the global entry:
    the old `com.stinkyboi.fleet.macos.security-baseline` is absent, the new
    `.security-baseline.host` remains, and unrelated profiles are retained.
 
-```sh
-python3 -I scripts/fleet-free-setup.py mac-baseline --host-id <MAC_FLEET_ID> --execute
-python3 -I scripts/fleet-free-setup.py mac-baseline-catalog --remove --execute
-```
-
 Pending commands are not confirmed installation or removal. If a Mac is offline,
 finish its replacement install before removing the global entry. Direct
 `RemoveProfile` commands alone do not disable catalog assignment.
@@ -180,11 +168,6 @@ does not create a Fleet catalog entry, label assignment, team assignment, or
 automatic drift repair. `ios-baseline` accepts only an explicit Fleet ID,
 requires a Fleet MDM-connected `ios` or `ipados` host, and validates its Apple
 device identifier before a command is sent.
-
-```sh
-python3 -I scripts/fleet-free-setup.py ios-baseline --host-id <IPHONE_FLEET_ID> --execute
-python3 -I scripts/fleet-free-setup.py ios-baseline --host-id <IPHONE_FLEET_ID> --remove --execute
-```
 
 The operator reads `ProfileList` before and after the command, preserving
 unrelated profiles. After installation it also reports `SecurityInfo` fields
@@ -314,14 +297,6 @@ during renewal. The account's original encrypted state remains subject to the
 backend retention policy. The current unit exports no password.
 
 Prepare application and device settings using the fixed operator commands:
-
-```sh
-python3 -I scripts/fleet-free-setup.py validate-profiles --execute
-nix develop --command python3 -I scripts/fleet-free-setup.py console-sso --execute
-python3 -I scripts/fleet-free-setup.py reporting --execute
-python3 -I scripts/fleet-free-setup.py mac-pilot --execute
-python3 -I scripts/fleet-free-setup.py ios-baseline --host-id <IPHONE_FLEET_ID> --execute
-```
 
 Omit `--execute` to preview without reading credentials or contacting APIs.
 The separate `stinkyboi.com` credential exporter still writes only a new

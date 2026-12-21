@@ -7,12 +7,7 @@ tags: [homelab, guides]
 
 # Scheduled Etcd Offsite Attempts On macOS
 
-[`scripts/etcd-offsite-schedule.py`](../../scripts/etcd-offsite-schedule.py) gives the
 [existing local snapshot schedule](talos-etcd-schedule.md) an independent offsite
-publisher. The [committed policy](../../scripts/config/etcd-offsite-schedule.json)
-attempts publication hourly at minute 27 and on login/load. It considers a
-verified offsite source stale at 36 hours. This code has synthetic validation;
-it has not been installed or exercised against AWS as a scheduled service.
 
 | Capacity policy | Value |
 | --- | --- |
@@ -92,18 +87,6 @@ After review and merge, use a clean checkout of the full merged commit. Replace
 all placeholders; the runtime must be a separate private durable directory
 outside Git, temporary storage, the local runtime and scheduled snapshots.
 
-```sh
-git fetch origin main
-git switch --detach <reviewed-main-SHA>
-/absolute/path/to/python3 scripts/etcd-offsite-schedule.py install \
-  --revision <reviewed-main-SHA> \
-  --runtime-directory /path/to/private-offsite-runtime \
-  --local-runtime-directory /path/to/private-etcd-runtime \
-  --python /absolute/path/to/python3 \
-  --aws-cli /absolute/path/to/aws \
-  --profile <existing-profile-name>
-```
-
 The installer verifies exact source bytes and main ancestry, copies the scripts
 and committed policy/destination into `releases/<SHA>` while preserving their
 relative paths, and records their hashes and explicit local references. It
@@ -160,11 +143,6 @@ uninstall and choose a fresh offsite runtime. The manual publisher's existing
 CLI and receipt-only retrieval remain available for operator recovery.
 
 ## Validation
-
-```sh
-python3 scripts/ci/etcd-offsite-backup-check.py
-python3 scripts/ci/etcd-offsite-schedule-check.py
-```
 
 Fixtures cover lost upload responses, exact-version retrieval failures,
 interrupted preparation/success records, source deletion before resume, SHA

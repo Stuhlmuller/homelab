@@ -23,12 +23,12 @@ to the analysis or proposal.
 5. **Automate last.** Automate recurring work once the simpler process works
    reliably. Verify repeat runs and rollback.
 
-Use an isolated Git worktree and run the checks in the
+Use an isolated Git worktree and run the focused checks in the
 [validation runbook](openwiki/guides/validation-runbook.md). Follow
-[protected PR delivery](.agents/skills/homelab-protected-prs/SKILL.md) with
-signed commits through merge to `main` unless the user requests local work or
-PR preparation only. Verify the deployed revision and exercise the service when
-a change rolls out. Use [task lifecycle](.agents/skills/homelab-task-lifecycle/SKILL.md)
+[protected PR delivery](openwiki/guides/pr-delivery.md) with signed commits
+through merge to `main` unless the user requests local work or PR preparation
+only. Verify the deployed revision and exercise the service when a change rolls
+out. Use the [task lifecycle guide](openwiki/guides/autonomous-task-lifecycle.md)
 for multistage work and handoffs.
 
 When acting as the Codex review bot, post exactly `👍` as a top-level PR comment
@@ -55,8 +55,6 @@ changes and capture lasting changes in a PR.
 - Default new user-facing HTTP apps to private HTTPS over Tailscale via Traefik
   `websecure` and tailnet split DNS. Keep internal services cluster-only.
   Document storage, backup, and restore for stateful workloads.
-- `projects/` owns custom app code and tests, `builds/` owns image recipes, and
-  `scripts/` owns repeatable operator commands and validation helpers.
 - Commit maintained configuration, reproducible generators, and deterministic
   test inputs. Keep generated output and operator receipts outside Git.
 
@@ -82,7 +80,7 @@ the quickstart links locally. See the [OpenWiki skill](.agents/skills/openwiki/S
 7. **No dispatch‑only jobs** – All `workflow_dispatch` triggers are removed; operational work is done locally or via PR‑triggered workflows.
 8. **Review** – All workflow changes require peer review and must pass the `Terragrunt Gate` ruleset `14700233` before any `Terragrunt Apply` job can run.
 
-Run `nix run .#validate` before committing workflow changes. See
+Run the workflow checks in the [validation runbook](openwiki/guides/validation-runbook.md) before committing workflow changes. See
 [workflow headers](openwiki/guides/repo-rules.md#7-documentation) and the
 [CI/CD guide](openwiki/guides/ci-cd.md).
 

@@ -7,13 +7,6 @@ the intended behavior; live cutover evidence remains a separate gate.
 
 ## Decision 1: Derive the 26-name retirement set from the approved snapshot
 
-**Decision:** Keep the fixed first 27 migration names in
-`scripts/config/tailscale-private-dns.json` and the Traefik Service annotation.
-Current private DNS includes two additional staged Enterprise names. Select the
-26 non-apex entries from the fixed first 27 only when querying, previewing, or
-deleting public records. Retain the existing migration-set validation so later
-app additions cannot silently expand this one-time cutover.
-
 **Rationale:** The healthy tailnet resolver must continue answering the apex
 privately. Public apex A, mail, certificate validation, and unrelated names
 remain in the Cloudflare zone. The private approval set and public retirement
@@ -25,13 +18,6 @@ contradict the owner's narrowed scope. Creating a second editable hostname
 catalog would risk drift from the approved snapshot.
 
 ## Decision 2: Reuse the guarded exact-record helper
-
-**Decision:** Narrow `scripts/tailscale-private-dns.sh` and its Python
-preflight to the derived 26-name set. Keep exact A/AAAA/CNAME filtering,
-Cloudflare zone identity and complete-page checks, the reviewed-main SHA,
-private evidence file, saved record baseline, measured prior authoritative
-TTL, private resolver and HTTPS checks, readback, and idempotent partial retry.
-Do not add a public record publication mode.
 
 **Rationale:** Those existing guards already prevent a broad zone deletion and
 an unreviewed live write. They need a smaller target set, not a new DNS server
@@ -80,13 +66,6 @@ off-tailnet reachability but reverses the requested security boundary.
 
 ## Evidence and remaining live checks
 
-- At research time, source had 27 approved names, including the apex, plus
-  four separately retired legacy names. The guarded helper then targeted all
-  27; current source adds two staged Enterprise names after that fixed set,
-  while this retirement still selects only the original 26 non-apex names.
-  [Inventory](../../scripts/config/tailscale-private-dns.json),
-  [helper](../../scripts/tailscale-private-dns.sh),
-  [preflight](../../scripts/tailscale-private-dns-check.py).
 - The private resolver watches the approved Traefik Service and forwards
   unrelated names and non-address types to public resolvers.
   [Resolver values](../../clusters/homelab/platform/tailnet-dns/values.yaml),

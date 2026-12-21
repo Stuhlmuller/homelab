@@ -92,14 +92,6 @@ acceptance evidence. No broader mutation or local namespace workaround is used.
 
 ## Analysis correction: policy and removal boundaries
 
-Analysis C1 identified `renovate.json` global `pinDigests: true` and only two
-historical package exclusions, plus direct Harbor reference enforcement in
-`scripts/ci/harbor-images-check.py` around lines 399–412. Decision: reuse resolved
-per-stack enrollment as the sole source, require exact package/file Renovate
-rules, and scope any tag-only policy allowance to exact path/repository/tag plus
-existing declared source provenance. No global exclusion, parallel registry or
-unrequested mirror redesign. Invalid or incomplete enrollment fails closed.
-
 Analysis C2 identified missing removal proof. Decision: pause, then switch back
 to the default same-address module with an explicit empty or replacement owned
 collection, removing the native CR and restoring exact Renovate ownership.
@@ -118,11 +110,3 @@ and document this explicit temporary handoff. Preserve the existing default
 module's force behavior only in the reviewed paused handoff; active enrollment
 always remains non-forced. Existing configured collections need prior reviewed
 migration, not an automatic state trick.
-
-A temporary `image_update_handoff` record retains the same mapping with paused
-true for exact policy/Renovate ownership, while `image_update` is absent. This is
-necessary to avoid another updater competing during temporary default ownership;
-mutual exclusion and paused state are validated. Permanent removal has neither
-record and explicitly clears/replaces overrides. The parent-owned helper paths
-are `scripts/ci/argocd-image-updater-policy.py` and
-`scripts/ci/argocd-image-updater-policy-test.py`.

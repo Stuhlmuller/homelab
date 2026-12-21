@@ -82,20 +82,6 @@ No constitution principle is asserted from the placeholder file. The image publi
 
 ## Project Structure
 
-```text
-clusters/homelab/platform/tailnet-dns/   # namespace, chart values, supporting declarations/runbook
-clusters/homelab/apps/traefik/values.yaml # selected Service hostname annotation/label
-IaC/stacks/tailnet-dns/stack.hcl           # Argo multi-source registration
-IaC/terragrunt.stack.hcl                  # generated unit index
-clusters/homelab/argocd/self-management/appproject.yaml
-scripts/config/tailscale-policy.json      # existing tag ownership/member grant verified by tests
-scripts/config/harbor-images.json         # pinned DNS image source
-scripts/tailscale-private-dns.sh          # read-only retirement preparation
-scripts/ci/                               # narrow DNS declaration/cutover tests
-openwiki/guides/networking-tailnet-ingress.md        # tailnet DNS setting, recovery and rollback
-openwiki/                                  # affected topology/inventory/validation note after source change
-```
-
 **Structure Decision**: Add the resolver as a platform Application; keep one reviewed Traefik Service as the only DNS publication source. Use the existing Cloudflare and DNS utilities rather than adding a DNS database or a second writer.
 
 ## Ordered Delivery

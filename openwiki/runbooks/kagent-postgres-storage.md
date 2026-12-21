@@ -98,16 +98,6 @@ The profile creates no credential or archive-transfer path.
    `listen_addresses=''` and a private Unix socket. Suppress confidential SQL,
    archive and database output from shared logs and termination messages.
    Default-deny policy alone does not prove containment before Cilium enforcement.
-4. Use the existing [Kagent backup contract](../guides/kagent.md#offline-backup-and-restore-support)
-   and [application recovery tooling](../../scripts/application-backup.py):
-   PostgreSQL-native `globals.sql` without role passwords and full custom-format
-   `kagent.dump`, plus checksums. `prepare`, `publish` and `retrieve --app kagent`
-   already support this set. Downloader and approved offsite credentials stay
-   outside the isolated restore. Prove exact S3 object/version retrieval, hash
-   matches and full installed schema, migration, ownership and private
-   relationship/checkpoint comparisons. Synthetic fixtures do not establish
-   a live backup or S3-prefix authorization. Keep the original database alive
-   through verification of the final recovery point.
 5. Before activating the target writer, separately review safe ownership,
    persistent single-writer startup and locking, client fencing, capacity,
    credential projection and scoped network policies, backup schedule,
@@ -169,14 +159,6 @@ agent readiness, private UI, adapter and publisher health. After target
 writes, use the [writer recovery procedure](kagent-qnap-writer.md).
 
 ## Source validation
-
-```sh
-kubectl kustomize clusters/homelab/platform/storage
-kubectl kustomize clusters/homelab/platform/storage/kagent-postgres-nfs41
-python3 -I scripts/ci/openwiki-check.py
-python3 -I scripts/ci/application-backup-test.py
-python3 -I scripts/ci/application-backup-restore-test.py
-```
 
 These local checks render declarations and exercise authored synthetic data.
 They do not provision volumes or prove QNAP locking, worker containment, live

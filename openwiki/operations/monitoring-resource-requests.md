@@ -177,17 +177,6 @@ remaining workload health, and retained PVCs. No runtime changes were made
 during diagnosis. Verify the selected suspension through Argo CD before marking
 it applied; the remaining deficit must stay visible.
 
-The custom rule uses the same namespace request recording metric and node
-allocatable metric as the chart, preserving cluster labels, warning severity,
-and the 10-minute hold. The static gate's `memory-overcommit-check.py` covers
-current and projected load, exact capacity, true overcommit, the hold, recovery,
-and cluster isolation. Restore the chart rule when accepting an N+1 objective
-again; the Prometheus README documents the paired replacement rollback.
-The revised expression evaluated empty against the live 22.862 GiB requests
-and 30.402 GiB capacity while the original alert still fired. All seven
-Promtool cases, pinned-chart single-rule rendering, the rule's server-side
-dry-run diff, and the full static/Conftest gates passed before rollout.
-
 Before rollout, the full static gate and rendered Conftest policies passed.
 Pinned Dispatcharr and Grafana charts rendered successfully; checks confirmed
 five zero-replica workloads, app-before-database sync waves, and unchanged claim
@@ -198,15 +187,6 @@ AFFiNE suspension probe check covers zero, nonzero, omitted, and invalid replica
 values while retaining other app checks; shell/YAML/whitespace checks passed.
 
 ### PostgreSQL readiness alert
-
-The PostgreSQL rule watches kubelet readiness probes for
-`affine/affine-postgres-0`, `automation/n8n-postgres-0`, and
-`media/media-postgres-local-0`. The two-minute window returns `1` for a
-stalled success counter or an expected probe series with no recent samples.
-Healthy counters return `0`. The alert evaluates once per minute with a
-three-minute hold. The retired Octelium database is outside the target list.
-The [Promtool fixture](../../scripts/ci/grafana-postgres-alert-check.py) uses
-the Grafana query and threshold to check normal, stalled and missing probes.
 
 Start with the alert's `namespace` and `pod` labels. Inspect the Pod's state,
 node placement, events, and PostgreSQL logs. In Prometheus, query
@@ -247,10 +227,3 @@ Grafana counts registered Prometheus scrape targets reporting `up=0`. A
 positive count must persist for ten minutes. The node readiness rule reports a
 positive value for each expected node whose observed `Ready=true` condition
 has value `0`, with a five-minute hold.
-
-The hardware inventory rule counts distinct expected nodes and alerts below
-four after five minutes, including when the count falls to zero. It evaluates
-only while Prometheus can scrape kube-state-metrics. The existing
-kube-state-metrics availability rule covers a failed or missing scrape. The
-[Promtool fixture](../../scripts/ci/grafana-target-node-alert-check.py) tests
-these conditions against the provisioned Grafana queries and thresholds.

@@ -22,7 +22,6 @@ as declared on fresh installs.
 The [retirement runbook](../runbooks/octelium.md#application-retirement)
 records the teardown and identifies the retained workspace and backup data.
 
-
 ## Former Model
 
 The following catalog model describes the retained legacy resources during
@@ -95,9 +94,6 @@ They create:
   the Kubernetes API Service.
 - Workload User `homelab-octelium-client`, retained for connector bootstrap and
   future private upstreams.
-- Workload User `homelab-ci` for GitHub Actions plan/apply and diagnostics,
-  with matching 30-day clientless-session and access-token lifetimes. Rotate
-  its credential every 21 days with `scripts/octelium-ci-credential.sh`.
 - Dormant workload User `homelab-catalog-ci` for the protected private
   Kubernetes catalog workflow. Its helper-only Credential template lives in
   `homelab-private-kubernetes-ci-credential.yaml` outside this general catalog.
@@ -310,13 +306,6 @@ Secret reads and server-side dry-run creates after protected activation:
 ! kubectl create namespace octelium-policy-deny-check --dry-run=server -o name
 ```
 
-Run `python3 -I scripts/ci/octelium-kubernetes-policy-check.py` in the pinned
-Nix shell for the actual v0.35.0 parser/CEL regression. Merging this catalog
-does not apply it. Use the existing exact-main private Kubernetes workflow;
-retain #846 until the separate identity/credential and live owner/Cordium
-acceptance gates pass. Rollback uses a reviewed catalog change through that
-same path; do not restore broad reads merely to make a probe pass.
-
 Neither path needs the Tailscale subnet route.
 
 This Service covers Kubernetes only. Octelium has no Talos-native Service
@@ -342,19 +331,8 @@ tenant-specific issuer URL to SSM under `/homelab/octelium/entra/*`.
 After that Terragrunt unit has applied, configure the Octelium native
 IdentityProvider from the SSM values:
 
-```sh
-scripts/octelium-entra-oidc.sh
-```
-
 For an operator/admin login, apply a runtime-only HUMAN user mapping. Do not
 commit personal email addresses or Entra identifiers into this public repo:
-
-```sh
-scripts/octelium-entra-oidc.sh \
-  --admin-user-name homelab-owner \
-  --admin-email '<contact-email>' \
-  --admin-object-id '<entra-object-id>'
-```
 
 The script reads the generated SSM parameters, creates or updates the Octelium
 native Secret `entra-oidc-client-secret`, applies IdentityProvider `entra`, and,
@@ -423,10 +401,6 @@ gate cannot pass; use the current private DNS and HTTPS checks instead.
 
 Run the e2e gate before declaring any Octelium app route ready:
 
-```sh
-scripts/octelium-e2e-check.sh
-```
-
 The gate uses ordinary public HTTPS requests to the existing
 `https://*.stinkyboi.com` app hostnames. It fails if any app hostname still
 resolves to Octelium private service IPs, if an app Service is not `WEB` with
@@ -438,21 +412,9 @@ denied. It also checks the AFFiNE native-client CORS preflight and public
 AFFiNE's `AUTHENTICATION_REQUIRED` error, and all other app Services must remain
 non-anonymous.
 
-A missing or malformed catalog, or a missing or duplicate private Kubernetes
-or Talos policy, records an explicit failure and reaches the final failure
-summary. Parser diagnostics and catalog contents are not printed. Validate
-this offline with `python3 -I scripts/ci/octelium-catalog-test.py`; this does
-not replace the authenticated owner and Cordium access checks.
-
 If the Octelium control plane is external to the homelab cluster, pass separate
 Kubernetes contexts so control-plane checks run against the Octelium Cluster and
 connector checks run against homelab:
-
-```sh
-scripts/octelium-e2e-check.sh \
-  --octelium-context <octelium-cluster-context> \
-  --homelab-context <homelab-context>
-```
 
 The gate verifies:
 
@@ -517,20 +479,6 @@ local port-forward:
 
 Then authenticate and set up the cluster resources:
 
-```sh
-octelium login --domain stinkyboi.com
-scripts/octelium-entra-oidc.sh \
-  --admin-user-name homelab-owner \
-  --admin-email '<contact-email>' \
-  --admin-object-id '<entra-object-id>'
-octeliumctl apply --include ClusterConfig openwiki/examples/octelium/homelab-services.yaml
-octeliumctl apply openwiki/examples/octelium/homelab-services.yaml
-octeliumctl create cred \
-  --user homelab-octelium-client \
-  --policy homelab-workload-web-serve \
-  homelab-octelium-client
-```
-
 Keep the port-forward and temporary host entries in place until the first VPN
 or other private access path is working. Remove the temporary host entries once
 real DNS can resolve the same names to the Octelium ingress.
@@ -586,28 +534,9 @@ rollout gate; the carrier probe alone does not prove authenticated execution.
 
 ### macOS native API carrier
 
-The pinned macOS client fixes the native API port at 443. The repository-owned
-`scripts/octelium-macos-api-carrier.py` installs a loopback-only Cloudflare TCP
-carrier as a LaunchDaemon. This machine requires root to bind that port. The
-installer verifies native gRPC and browser gRPC-Web over the same carrier with
-normal TLS verification before adding one marked `/etc/hosts` entry for the
-canonical API hostname. The public transport hostname remains publicly resolved.
-It refuses an existing unmanaged API hosts entry or occupied listener port.
-
-```sh
-sudo python3 scripts/octelium-macos-api-carrier.py install
-octelium status --domain stinkyboi.com
-# If the saved human session has expired, complete the normal Entra login:
-octelium login --domain stinkyboi.com
-```
-
 The carrier restarts through launchd but does not grant access or keep an expired
 human session valid. After login, install the persistent Multica connection as
 the signed-in user (without sudo):
-
-```sh
-python3 scripts/multica-desktop-connect.py
-```
 
 This user LaunchAgent runs the native client in foreground gvisor mode, leaves
 system DNS unchanged, and publishes Multica on `127.0.0.1:18080`. Only after the
@@ -628,27 +557,11 @@ cp ~/.multica/desktop.before-octelium.json ~/.multica/desktop.json
 # Restart Multica, then remove the API carrier if no other client uses it:
 ```
 
-```sh
-sudo python3 scripts/octelium-macos-api-carrier.py uninstall
-```
-
 Uninstall removes only the managed hostname line and this LaunchDaemon. Browser
 API traffic then returns to public DNS; native CLI traffic again needs a carrier.
 
-Once the API and gRPC path are true, create or rotate the
-`homelab-octelium-client` credential, store it in SSM, bump
-`remoteRef.version` on `octelium-client-auth`, update the ExternalSecret target
-Secret name to match that SSM version, bump
-`homelab.rst.io/octelium-credential-ssm-version` on both the ExternalSecret and
-the connector pod annotations, sync the `octelium` Argo CD Application, then
-run `scripts/octelium-e2e-check.sh`.
-
 Gateway `_gw-*` records remain a separate native transport concern. Private
 application/control DNS must follow the [ordered cutover](../runbooks/traefik-cutover.md):
-
-```sh
-scripts/octelium-gateway-dns.sh --dry-run
-```
 
 The old public application DNS publisher is retired. The private resolver
 follows reviewed Traefik routes and its Service annotation for all 29 current
@@ -668,14 +581,6 @@ The current desired Enterprise package version for this homelab is `0.22.0`.
 The upstream Enterprise README requires `octops` `v0.29.0` or later and an
 existing Octelium Cluster. Commercial or production use requires an Enterprise
 license; license material must stay outside git.
-
-Live homelab state: `octeliumee` `0.22.0` was installed on 2026-06-10 UTC with
-`scripts/octelium-enterprise-package.sh`. The package creates `octeliumee-*`
-Deployments plus Octelium Services such as `console.octelium`,
-`enterprise.octelium-api`, `public.octelium`, and `dirsync.octelium`. It also
-provisions `octelium-rscstore`, `octelium-logstore`, and
-`octelium-metricstore` PVCs on `nfs-default`; preserve or back up those PVCs
-before removing or reinstalling the Enterprise package.
 
 The Kubernetes steady state for those Enterprise resources is now committed in
 `clusters/homelab/apps/octelium-enterprise` and registered by
@@ -726,21 +631,8 @@ needs an advanced `*.cordium.stinkyboi.com` wildcard for workspace hosts.
 
 Install the pinned package:
 
-```sh
-scripts/octelium-enterprise-package.sh \
-  --domain stinkyboi.com \
-  --version 0.22.0
-```
-
 Upgrade an existing Enterprise installation after this repository has been
 updated to the intended package version:
-
-```sh
-scripts/octelium-enterprise-package.sh \
-  --domain stinkyboi.com \
-  --version 0.22.0 \
-  --upgrade
-```
 
 Use `--kubeconfig <path>` when the Octelium Cluster kubeconfig is not the
 default kubeconfig for the operator shell.
@@ -786,12 +678,6 @@ remains disabled. Verify that the namespace and RBAC UIDs are unchanged and
 tracked by `octelium-cluster` before its finalizer can cascade them.
 Use the repo-owned wrapper after the prerequisite apps are synced:
 
-```sh
-scripts/octelium-cluster-bootstrap.sh \
-  --domain stinkyboi.com \
-  --version 0.35.0
-```
-
 The wrapper reads the generated storage credentials from
 `octelium-storage-auth`, writes a temporary bootstrap file outside git, enables
 `network.quicv0.enable` for hosted CI tunnels, and runs `octops init` with
@@ -811,11 +697,6 @@ login in addition to the Kubernetes access used by `octops`.
 
 Then follow the private DNS acceptance order before executing DNS changes:
 
-```sh
-scripts/octelium-gateway-dns.sh --dry-run
-scripts/octelium-gateway-dns.sh
-```
-
 For current application DNS, follow the
 [tailnet DNS handoff](../runbooks/traefik-cutover.md#initial-tailnet-dns-cutover)
 instead of publishing public application A/AAAA records.
@@ -831,9 +712,6 @@ octeliumctl create cred \
   homelab-octelium-client
 ```
 
-Store the printed credential in `/homelab/octelium/client-auth-token`, sync the
-`octelium` Argo CD Application, and run `scripts/octelium-e2e-check.sh`.
-
 Cordium genesis `0.12.7` declares the non-root image user by name
 (`octelium`). Kubelet cannot verify that named user when `runAsNonRoot` is set,
 so the hook pins the image's numeric runtime identity (`runAsUser: 100`,
@@ -847,39 +725,7 @@ or SyncFail hooks that bound the bootstrap privilege.
 
 Before rollout:
 
-```sh
-kubectl kustomize clusters/homelab/apps/octelium
-kubectl kustomize clusters/homelab/apps/octelium-cluster
-kubectl kustomize clusters/homelab/apps/octelium-storage
-kubectl kustomize clusters/homelab/apps/istio
-kubectl kustomize clusters/homelab/platform/multus
-bash -n scripts/octelium-gateway-dns.sh
-bash -n scripts/tailscale-private-dns.sh
-bash -n scripts/octelium-entra-oidc.sh
-scripts/octelium-cluster-bootstrap.sh --help
-scripts/octelium-enterprise-package.sh --help
-scripts/octelium-e2e-check.sh --help
-```
-
 After activation:
-
-```sh
-kubectl -n argocd get application cordium cordium-bootstrap
-kubectl -n argocd get application cordium-bootstrap \
-  -o jsonpath='{.status.operationState.phase}{"\n"}'
-kubectl -n octelium get serviceaccount cordium-genesis
-kubectl get clusterrole/cordium-genesis clusterrolebinding/cordium-genesis
-kubectl auth can-i --as=system:serviceaccount:octelium:cordium-genesis create clusterrolebindings
-kubectl get storageclass cordium-local
-cordium man get clusterconfig -o yaml
-kubectl -n octelium-client get externalsecret,secret octelium-client-auth
-kubectl -n octelium-client get deploy,pod -l app.kubernetes.io/instance=octelium-client
-kubectl -n octelium-client logs deploy/octelium-client
-scripts/octelium-gateway-dns.sh --dry-run
-scripts/octelium-e2e-check.sh \
-  --octelium-context <octelium-cluster-context> \
-  --homelab-context <homelab-context>
-```
 
 Successful hook Jobs are deleted by `HookSucceeded`; inspect Jobs and logs only
 during an active or failed child operation. After a successful full child sync,
@@ -916,24 +762,7 @@ callback `VirtualService` objects path-limited and annotated with
 
 Check the CI Kubernetes API Service through Octelium from a client machine:
 
-```sh
-KUBE_API_SERVER_URL=https://kubernetes-api-ci.stinkyboi.com \
-OCTELIUM_AUTH_TOKEN=<octelium-clientless-access-token> \
-bash scripts/ci/install-kubeconfig.sh
-kubectl --request-timeout=15s version
-```
-
-The `homelab-ci-kubernetes-api-access` policy is the enforcement boundary for
-this clientless workload credential. The upstream kubeconfig lives only in the
-Octelium Secret `homelab-ci-kubeconfig`, created with
-`scripts/octelium-ci-kubeconfig-secret.sh --kubeconfig <path>`. GitHub Actions
-uses the access token as the public Service bearer credential, avoiding the
-IPv6-only Gateway transport entirely. The rotation helper deletes this
-dedicated User's old Sessions before issuing the replacement, so Octelium
-creates a fresh 30-day Session instead of reusing the prior expiry.
-
 ## Rollback
-
 
 Roll back the Cordium storage default through
 `clusters/homelab/apps/cordium-bootstrap/cluster-config.yaml`: remove the
@@ -983,7 +812,6 @@ Remove or downgrade the Enterprise package through an Octelium-supported
 package operation. Record the target package version in this document before
 running the operator script again.
 
-
 The follow-up failure on 2026-10-01 was a running native client with no local
 listener, while the API carrier and authenticated session remained healthy.
 Restarting that client restored HTTP 200. Process-only `KeepAlive` cannot catch
@@ -997,15 +825,6 @@ copied into `~/.multica/octelium-client.py`, independent of worktree lifetime.
 
 Catalog apply does not prune removed Services. In a clean checkout of the
 reviewed current `main`, use the operator admin login:
-
-```sh
-python3 -I scripts/octelium-service-retire.py \
-  --service <removed-service> --homedir <private-admin-login-directory> \
-  --removal-sha <app-removal-commit>
-python3 -I scripts/octelium-service-retire.py \
-  --service <removed-service> --homedir <private-admin-login-directory> \
-  --removal-sha <app-removal-commit> --expected-sha <current-main-sha> --execute
-```
 
 The helper requires an ancestor removal commit whose parent catalog declares
 that public WEB Service, with no matching entry in current source. It also

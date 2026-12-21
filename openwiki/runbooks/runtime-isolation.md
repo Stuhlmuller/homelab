@@ -151,57 +151,6 @@ margin. `zimaboard-2` has four unrelated Pods, including single-replica
 requests after the enforcer and fixtures, without measured peak or continuity
 proof. T022 still has no admitted canary or storage placement.
 
-The [private-ingress candidate](../guides/runtime-isolation.md#private-ingress-on-an-existing-worker-candidate-2026-11-01)
-stages a second Traefik controller on `acer` with a userspace Tailscale
-sidecar while the live controller and LoadBalancer serve traffic. Its Pod must
-match no existing private, Funnel, or registry Service selector. Private HTTP
-and HTTPS listeners would bind only to Pod loopback, with raw TCP Serve
-exposing HTTPS 443 first while Traefik
-retains TLS termination. Port 80 needs separate review. This could close the
-private listener when kube-router or the sidecar is absent, without clearing
-another worker. Its source is staged but the runtime is not deployed or
-proven. The current Tailscale operator uses a separate proxy.
-[`tailnet-dns`](../guides/networking-tailnet-ingress.md#dns-model) derives
-private answers, including `*.agents.oce.stinkyboi.com`, from the Service's
-LoadBalancer status.
-[CoreDNS](../../clusters/homelab/platform/dns/coredns-configmap.yaml) routes the
-Harbor name to private Traefik for Kubernetes clients. Talos uses a separate
-node-only registry Service. A selectorless headless Service
-with a ready EndpointSlice could publish the sidecar device IP, but a static
-device IP is unsafe after reassignment. The candidate is a pinned-provider
-[Tailscale Service](https://tailscale.com/docs/features/tailscale-services)
-with a stable IPv4 TailVIP and one exact, approved canary host.
-The Service host must match the reviewed policy, exact pending advertisement,
-`acer` Pod and persistent state, device ID, node key and tag, and raw TCP Serve
-to loopback 8443. Recheck identity before approval. Traffic and wrong-host
-withdrawal probes remain necessary after API approval.
-The Service endpoint uses raw TCP 443 to the canary loopback listener. A
-selectorless headless Service and reviewed EndpointSlice would publish that
-TailVIP; DNS may still answer it while the host is offline, so a cached-A
-negative test must show traffic fails after drain, peer loss, or wrong-host
-advertisement. Keep the approved-name A/AAAA view without public `fallthrough`
-or `forward`, and its allowlist aligned with Traefik routes and the Service
-annotation. Probe immediately after withdrawal, before the 30-second resolver
-cache expires; client caches may last longer. Narrow the broad tailnet grant,
-then add an explicit `svc:homelab-private-ingress` TCP 443 grant for intended
-test and production clients with positive and negative policy tests before DNS
-cutover. November 1
-read-only checks found the Terragrunt OAuth credential lacks Services write
-(403), and the SSM-backed operator credential returned 401 at token exchange;
-resolve a repo-owned credential path before activation. Confirm the connected
-Tailscale v1.40 NAS is not an ingress consumer or upgrade it. Preserve the old
-internal Service until the replacements work. `loadBalancerClass` cannot be
-changed in place; create a distinct internal Service before retiring the old
-one. Prove
-these contracts, persistent sidecar
-identity, a canary-only tailnet tag, same-node/remote-node
-Pod-IP HTTP/HTTPS and tailnet-IP negative probes, native clients, and
-[legacy-route retirement](../../scripts/ci/legacy-ingress-retirement-check.py)
-before cutover. Preserve the separately reviewed public callbacks and use
-the checker’s default mode to inventory current legacy source entries. The
-existing-node evacuation below remains a separate general `NetworkPolicy`
-canary candidate.
-
 The [dormant sidecar source](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/traefik/canary/README.md)
 renders independently and is absent from the live Traefik Argo source. It has
 distinct Pod and Service labels, route ConfigMap, and ServiceAccount. Its
@@ -284,54 +233,12 @@ Services: 25 Ready fallback-covered, 29 native-only, 9 independent of z0, and
 Ready endpoint. The private full report stays
 outside git; this observation does not qualify the outage.
 
-This route incurs monitoring and media outages plus an Octelium/private-app
-interruption during eviction. A persistent guard must deny
-Traefik Pod traffic before container start and through enforcer restart,
-independently of kube-router; no such guard is implemented. Cold boot,
-image-cache miss, IP reuse, and legacy ClusterIP bypass tests remain required.
-PRs #1583 and #1584 targeted `zimaboard-2` and were closed as superseded by
-the z0 route; neither changed live state. No worker is admitted. The
-[platform capacity task](../../specs/003-replace-openclaw-enterprise/tasks.md)
-permits only a reviewed, recoverable existing-node evacuation before admission.
-Compare private read-only Pod/NetworkPolicy snapshots and all rendered policies
-with `scripts/network-policy-inventory.py`. Its review
-fingerprints now cover ingress and egress, and missing or drifted ingress-only
-generated policies fail the inventory. Obtain exact generator renders and a
-fresh read-only snapshot before the canary. The [source-owner ledger](../evidence/openclaw-enterprise-policy-review.json)
-pins source locations for the original 18 generated policies; 17 still match
-their earlier full-spec hashes after Kiali's handoff. Cordium `ws-main` and
-Octelium `svc-upstream` retain broad public egress findings, and generator
-renders and real traffic remain unqualified. A 2026-10-20 read-only cluster
-inventory counted 66 live policies: 17 Genesis-managed and 49 Argo-owned.
-All 49 Argo-owned specs matched their rendered repository sources; this is
-source convergence, not traffic or enforcement qualification.
-The [Cordium expected-spec fixture](https://github.com/Stuhlmuller/homelab/blob/830a6d7716d8e2bc0d48c44c028949ef52dcf649/clusters/homelab/apps/cordium-bootstrap/generated-networkpolicies.json)
-binds three complete policy shapes to pinned `v0.12.7` constructors. The
-[Octelium expected-spec fixture](https://github.com/Stuhlmuller/homelab/blob/830a6d7716d8e2bc0d48c44c028949ef52dcf649/clusters/homelab/apps/octelium/generated-networkpolicies.json)
-binds four Genesis policies to pinned `v0.35.0` constructors. The
-[Enterprise fixture](https://github.com/Stuhlmuller/homelab/blob/830a6d7716d8e2bc0d48c44c028949ef52dcf649/clusters/homelab/apps/octelium-enterprise/generated-networkpolicies.json)
-binds the remaining ten. All 17 complete expected specs are now source-bound;
-pinned generator-binary renders remain unverified. The pinned `ws-main` and
-`svc-upstream` constructors hardcode all-port public IPv4 and IPv6 egress
-without a public-egress input; additive NetworkPolicies cannot narrow those
-allows. Patch the owning generators upstream or build reviewed forks, publish
-and pin corrected images, then refresh fixtures from actual generator renders.
-Qualify required destinations and private-range denial on an isolated canary
-before any enforcement.
-
 Qualify allowed DNS/API/storage/mesh traffic and denied direct IP, alternate port,
 IPv6, and gateway bypass on the canary. Prove enforcer restart, API loss,
 IP reuse, rescheduling, cold reboot, and ownership-limited cleanup before
 expanding to another node. Stock Enterprise's public TCP/443 requirement
 remains broad egress; Kubernetes `NetworkPolicy` does not provide an FQDN
 allowlist.
-
-The [candidate report](../../scripts/network-policy-candidate-report.py)
-reads one named Node, its complete assigned Pod list, and kubelet Summary. It
-reports physical headroom from capacity minus working set and scheduler request
-headroom from allocatable minus effective nonterminal Pod requests. It lists
-foreign Pod UIDs against the admission guard's system DaemonSet contract.
-Its snapshot is for review and cannot establish admission or isolation.
 
 The protected `canary-admit` source path requires a fresh measured placement
 receipt and exact Node and system Pod identities. It checks that the enforcer,
@@ -375,20 +282,5 @@ eligible.
 The nine repository-owned DNS egress policies now select only CoreDNS Pods on
 TCP/UDP 53. Static renders check their peer and the matching Service/Deployment
 selectors; live DNS qualification on the isolated canary remains pending.
-
-The protected [`network-policy-qualification.py`](../../scripts/network-policy-qualification.py)
-checks the live firewall-only DaemonSet image, flags, host mount and RBAC, then
-checks the admitted tainted node, three fixed fixture Pods and their policy.
-It rejects changed fixture commands, arguments, and container security contexts
-before probing, so a modified server cannot make blocked traffic appear denied.
-Its TCP/UDP allow-and-deny probes also resolve the Kubernetes Service name
-through the reviewed `kube-dns` Service over both TCP and UDP 53. Each DNS reply
-must contain a complete A record matching the live `default/kubernetes` Service
-IP, and each probe requires an explicit remote outcome marker. Transport failure
-or a malformed or wrong DNS answer cannot count
-as a deny or DNS success. Both DNS results enter a private receipt that lists
-the lifecycle scenarios still unverified. The qualifier does not create the
-fixture or attest node reboot, enforcer recovery, or real workload traffic;
-those remain live gates before enforcement expands.
 
 See [Validation Gates](../operations/validation-gates.md) and [Workload Inventory](../workloads/inventory.md).

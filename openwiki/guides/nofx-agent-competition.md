@@ -295,11 +295,6 @@ HTTP 451 despite the healthy new frontend. An ordinary reload loaded
 not a result from the new OKX round. The earlier `f76c278` images also lack the
 competition fixes.
 
-Source: `backtest/runner.go`, `backtest/account.go`, `kernel/engine.go`, and
-`web/src/components/BacktestPage.tsx` at the maintained upstream revision in
-`builds/nofx/source.json`. These observations do not establish a complete,
-eligible round or a winner.
-
 ## Observed prompt-only rerun
 
 The second round used a shared prompt requiring a JSON array inside `<decision>`

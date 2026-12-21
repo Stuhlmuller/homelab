@@ -338,12 +338,6 @@ chooses a peer at runtime. Keep the chosen address and private profile out of
 Git. This limits the outer tunnel. Applications using the tunnel retain
 dynamic internet access for torrent peers. The VPN firewall is still required.
 
-Before changing the server set or upgrading Gluetun, compare the image's
-public server catalog with the reviewed upstream Git blob. From the catalog
-root, extract only IPv4 WireGuard addresses and compare the sorted unique
-list with the policy. Verify the new list independently before updating the
-digest and count in the [peer tests](../../scripts/ci/network-policy-peers-test.py).
-
 ```sh
 jq -r '.airvpn.servers[] | select(.vpn == "wireguard") | .ips[] | select(contains(":") | not)' servers.json |
   LC_ALL=C sort -u | shasum -a 256
@@ -477,24 +471,6 @@ at only 0.39–0.57 times real time, causing buffering. An earlier release also
 carried HEVC and Dolby Vision/HDR labels; its exact failure is absent from the
 retained logs. Sonarr/Radarr had no codec filters, so resolution alone admitted
 both downloads.
-
-The [shared policy](../../scripts/config/arr-playback-policy.json) requires
-explicit H.264/AVC labels, SDR and at most 1080p. It rejects HEVC, AV1, VP9,
-HDR, high bit depth and disc/remux labels, caps eligible quality definitions
-at 30 MiB/min through 720p and 60 MiB/min at 1080p, and preserves stricter
-limits and safe profile choices. Profiles with no safe choices receive an HD
-fallback while retaining their IDs. Every existing profile requires the managed
-custom format; new profiles need reconciliation.
-
-The [operator helper](../../scripts/arr-playback-policy.py) previews by default.
-Execution requires clean current `main`, a private before-state snapshot, and
-live API readback. It changes settings only. Release labels and indexer sizes
-can be wrong or absent, and client settings or subtitles can still force
-conversion; these limits do not guarantee playback. The completed H.264 archive
-in Sonarr's import queue has a separate extraction blocker. See the
-[runbook](../guides/arr-playback-policy.md) for diagnosis, apply and rollback,
-credential-safe inspection, and the pending coordinated Prowlarr key rotation.
-Actual Roku playback remains an acceptance check after settings converge.
 
 ## Bazarr
 

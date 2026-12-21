@@ -47,8 +47,4 @@
   acceptance. The project constitution remains an unfilled template;
   repository AGENTS.md supplies the applicable operational constraints.
 - Pre/post specification hooks: skipped; `.specify/extensions.yml` is absent.
-- Validation passed: repository static gate
-  (`nix develop --command bash scripts/ci/static-checks.sh`), Spec Kit smoke and
-  feature-path checks, Markdown lint, local links, and `git diff --check`.
-  No live cluster changes or rollout checks were performed.
 - Ready for `$speckit-plan`.

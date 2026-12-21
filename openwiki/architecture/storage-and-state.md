@@ -70,7 +70,6 @@ Ready in the corresponding storage namespace before rollout. The Wolfi
 helper still requires dedicated Chainguard replication. The same reader
 is used in Traefik, OpenWiki and Nix Builder. Home Assistant uses GHCR.
 
-
 The dedicated [Restic media repository](../guides/media-cloud-backup.md) was
 retired. Radarr and Sonarr continue to use the QNAP movies and TV claims.
 There is no scheduled Restic copy of those libraries in S3.
@@ -695,18 +694,6 @@ jobs still use the local claim. The cutover needs a writable scratch copy of
 the final stopped-writer SQLite snapshot, a dedicated PostgreSQL database on
 QNAP, and private config-file permissions under QNAP guest mapping.
 
-Read-only inspection during Bazarr onboarding on 2026-10-04 found registered
-media hidden from Sonarr by owner-1000 directories with mode `0770`. The QNAP
-export squashes every NFS client to guest, so container groups cannot repair
-this. The preview-first `scripts/nas-media-permissions.py` helper limits owner-side
-permission repair to registered Arr paths, requires reviewed current `main` and
-a private original-mode journal, and can queue Arr rescans afterward. The
-preview selects directories missing any `0777` bit and files missing any
-`0444` bit, preserving other mode bits during repair. Follow the
-[NAS access procedure](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/bazarr/README.md#nas-media-access)
-and verify the imported library afterward. Future owner-side media copies must
-preserve guest traversal/read access and directory write access for sidecars.
-
 ## Stateful Workload Gate
 
 Use QNAP NFSv4.1 on existing hardware for this migration. The
@@ -722,18 +709,6 @@ establish that the candidate block-storage path is unavailable.
 Migrate one workload at a time with a verified restore and
 retain the source claim until functional acceptance. Remove workload node
 selectors after their storage can attach on the intended destination.
-
-Moving the volumes does not release workload memory requests by itself.
-The [Descheduler runner](../../clusters/homelab/apps/descheduler/values.yaml)
-uses normal priority and required cross-namespace anti-affinity to share
-one exclusive batch slot per large host with backups. The
-[activation check](../../scripts/ci/descheduler-release-check.py) reserves
-the largest exclusive request and limit per host and room for one incoming
-Pod on each eligible destination, including the small worker.
-The [portable profile](../runbooks/descheduler.md)
-requires explicit enrollment and verifies the live claim UID, QNAP NFS
-server, shared access mode and absence of volume node affinity at activation.
-Keep active database writers and node-bound consumers unenrolled.
 
 Stateful workloads can be registered before they are considered operationally
 ready, but they must not be treated as production-ready until:
@@ -789,155 +764,6 @@ PostgreSQL during the pause. To resume, restore one app replica and the Deployme
 coverage in the Kuma monitor in the same PR. Verify Argo CD readiness and an IPTV
 playback request after rollout. See [Monitoring Resource Requests](../operations/monitoring-resource-requests.md)
 for capacity and resume checks.
-
-The current stateful set includes AFFiNE with PostgreSQL/pgvector, ephemeral
-Redis, blob storage, and config state; Prometheus, Grafana, Deluge, Dispatcharr
-with dedicated PostgreSQL, media-postgres, n8n-postgres, Prowlarr, Radarr, Sonarr, LiteLLM, n8n,
-and NOFX SQLite state. The stopped legacy OpenClaw keeps configuration and
-workspace on its retained NAS claim. Its reader mounts `openclaw-runtime-local`,
-`openclaw-runtime-state-local` and `openclaw-runtime-agent-local` read-only. The
-three PVs use a parent host path and two child paths on `zimaboard-1`, so they
-share the same node-disk failure boundary. The platform-storage application
-owns the StorageClass and PVs, and the OpenClaw application owns the namespaced
-claims. The backup CronJob is suspended. Historical SQLite snapshots remain on
-the NAS and recovery of the local roots relies on the retained retirement archive.
-The post-shutdown inventory, protected off-NAS archive publication and separate
-multi-root restore verification passed. [Publication run `39501240221`](https://github.com/Stuhlmuller/homelab/actions/runs/39501240221)
-restored the versioned upload before its private final receipt. The separate
-[verify run `39910018168`](https://github.com/Stuhlmuller/homelab/actions/runs/39910018168)
-succeeded at 2026-10-23 09:52 UTC against publication reference
-`9f64b56a15c8a1c1b81606e0fa751157b09f47fb/39501240221`. It fetched the
-exact archived versions and rechecked full local/NAS tree content, both SQLite
-databases and required historical backups. Archive verification and fresh
-restore preparation compare the stored archive identity with the original
-contract. They independently verify the live stopped Deployment generation,
-its ReplicaSets, backup jobs, and source volume bindings before and after the
-restore. The new Enterprise recovery set and
-compatible legacy boot remain unverified; keep all retained claims. Later
-`publish-archive` retries `39700564687` and
-`39908653791` used the publication ID as a source worker ID and failed before
-upload. They do not invalidate the successful publication.
-The declared `prepare-restore` stage rechecks stopped writers, retained volume
-and root identities, and private scratch capacity before fetching the
-publication's exact versioned archive and receipt. The source-only transfer
-repair fetches pinned S3 versions in at most 128 MiB ranges, verifies version,
-interval and length metadata, then sends at most 8 MiB SHA-256-checked slices
-to the reader. It rolls back interrupted appends and promotes only after a full
-size and SHA-256 match. The first [protected run `39942297939`](https://github.com/Stuhlmuller/homelab/actions/runs/39942297939)
-left an incomplete, unverified archive in scratch. The [retry
-`39951803625`](https://github.com/Stuhlmuller/homelab/actions/runs/39951803625)
-failed in fixed `verification-archive-download`; neither reached receipt
-download or the restore worker. The next [retry
-`39966041305`](https://github.com/Stuhlmuller/homelab/actions/runs/39966041305)
-also failed in `verification-archive-download` before receipt download or
-restore-worker start. Its protected download helper did not distinguish the
-S3 source range from reader transport or finalization, so the cause remains
-unclassified. The later [protected copy run
-`39988927652`](https://github.com/Stuhlmuller/homelab/actions/runs/39988927652)
-downloaded the pinned archive and receipt and started a detached restore
-worker, then its six-hour job was cancelled. Its source-bound [resume run
-`40050057926`](https://github.com/Stuhlmuller/homelab/actions/runs/40050057926)
-passed exact-main and prior-job provenance checks, verified the stable worker
-success marker, cached archive and receipt hashes, restored database report,
-source identity and zero production writers, and prepared a separate private
-NAS scratch recovery tree. This is a partial T014 copy receipt, not an old-image
-boot or compatible recovery proof.
-The [cache builder](../../scripts/openclaw-discord-offline-cache.py)
-produces a public npm content-cache tar, dependency lock, and digest manifest
-without legacy state or credentials. Its
-[CI proof](../../.github/workflows/validate.yml)
-deletes those artifacts after a fresh `--network none` install and runtime
-inspection. A later recovery operation still needs reviewed private publication,
-digest-checked transfer, and a compatible boot from separate writable copies
-behind an enforced offline boundary; this cache proof does not accept T014.
-The legacy archive retains NAS symlink targets but not data outside its roots.
-Nine links leave those roots. Six point into `/app` and resolve to five nonempty
-directories in the pinned image baseline without an `/app` volume. The former
-gateway had a writable root, so its overlay may have changed those targets;
-their original contents remain unclassified until compared with retained
-evidence. The October 25 report classifies 37 links: 27 contained, nine external and
-one missing within the archived roots. The three external `/home` cache
-targets are absent in the reader; the separate NAS skill target was already
-dangling in the original mount. Their former purpose remains unknown. T014 still
-needs their disposition, a separate writable UID 1000 local-state copy, an
-isolated NAS copy and an old-image boot
-behind an enforced offline network boundary. Flannel does not enforce the
-declared NetworkPolicies, so a deny policy alone cannot qualify the rehearsal.
-See the OpenClaw app README and [OpenClaw Runtime State](../operations/openclaw-runtime-state.md).
-The dormant [Enterprise foundation](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/openclaw-enterprise-foundation/README.md)
-declares a cert-manager `occ-postgres-root` CA with Argo `Prune=false` and a
-nonrotating private key. Preserve that Secret with any eventual database
-recovery set. Its Argo Application is declared with automatic sync disabled but
-has not been applied. Its PostgreSQL 18.6
-StatefulSet, role bootstrap, 10Gi local claim template and guarded backup and
-restore fixtures are source-only; node placement, live role initialization,
-complete backup material and isolated restore remain pending. No new Enterprise PVC or live database exists from
-this source alone. The [backup script](../../clusters/homelab/apps/openclaw-enterprise-foundation/backup.sh)
-now requires exactly one recovery marker object with `writerStopped: true` and a
-nonempty `claimUid`. The [offline fixture](../../scripts/ci/openclaw-enterprise-recovery-test.py)
-rejects stopped-writer and UID failures, malformed JSON and concatenated markers.
-This file check does not prove the UID matches the live claim or hold writers
-stopped during capture; T051 still needs those controls and a scheduled,
-encrypted off-node backup with restore proof. The 2026-10-20 13:07–13:15 UTC post-shutdown recheck found
-about 3,398 MiB unreserved on the best worker, `zimaboard-1`, below the
-4,096 MiB initial Enterprise reservation before transient and host headroom.
-Its root filesystem had 9.74 GB free. Talos confirmed each worker's `/var`
-resides on eMMC; all have less than the 10.74 GB needed for a new 10 GiB local
-claim if T035 uses the existing `/var/lib` pattern. New node paths are not yet
-committed. `acer` has only 1,802 MiB unreserved, below the 2,304 MiB database
-and gateway minimum. This does not admit local storage or an isolated canary; see the
-[acceptance ledger](../evidence/openclaw-enterprise-acceptance.md).
-The 2026-10-23 read-only recheck still finds only `acer` with room for a new
-10 GiB local claim; it has about 1,801 MiB unreserved, 503 MiB below the
-database-plus-gateway request. The best worker has 9.00 GiB filesystem free.
-Its 38 non-DaemonSet Pods request about 3,342 MiB, exceeding the other nodes'
-combined 2,036 MiB headroom, so workload rebalancing cannot clear an isolated
-canary. Crossplane source declares two zero-replica controllers, while live
-Deployments still request 256 MiB each on `acer`; reconciling that separate
-drift would leave only about 9 MiB after the minimum and no isolation.
-An 08:18 UTC recheck on `main` `bcc08cb` still found 383.07 GiB filesystem
-free on `acer` but only about 1,802 MiB unreserved RAM. The 503 MiB gap is
-only the declared database-plus-gateway floor. If the [initial 4,096 MiB
-planning reservation](../../specs/003-replace-openclaw-enterprise/research.md)
-for API, worker, database, Envoy and gateway is co-located on `acer`, it
-exceeds unreserved requests by about 2,295 MiB before startup, backup,
-and peak margin. This is a planning scenario, not selected placement. The
-[pinned Embedded Gateway source](../evidence/openclaw-enterprise-acceptance.md)
-uses `oce-role: agents`, requests 1,792 MiB in one Pod, and needs its own 10 GiB
-local state claim. The configured 768 MiB Harness request applies to Dedicated
-mode only; adding it to Embedded capacity was incorrect.
-At 09:32 UTC on `main` `111b58f`, `acer` had 1,802 MiB unreserved and 383.01 GiB
-filesystem free, while every worker had less than 10 GiB free. Both the 10 GiB
-database and Gateway claims therefore need `acer` under the proposed local
-storage pattern; their 2,304 MiB request is 502 MiB above its headroom.
-Splitting API, worker and the full Envoy planning allowance to `zimaboard-1`
-would leave only 122 MiB against its observed memory margin before peaks.
-No existing node has an admitted Enterprise storage and isolated-canary
-placement.
-The separate dormant [chart candidate](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/openclaw-enterprise/README.md)
-names local agent storage and a private bootstrap password claim. Its preflight
-requires `occ-bootstrap-admin-password` to be Bound to
-`openclaw-enterprise-bootstrap-local` and PostgreSQL to have a ready endpoint
-before chart initialization. The foundation declares the dedicated PostgreSQL
-Service and 10Gi claim template, but remains unsynced and undeployed. The local
-classes, bootstrap and agent claims, live database and restore proof remain
-pending; the candidate does not adopt legacy OpenClaw state.
-The inactive reconciler needs a private durable journal at
-`/private/openclaw-enterprise/journal.json` for pending API intent and resource
-IDs across retries. Its journal claim must remain separate from the writable
-bootstrap claim. The [staged operator bundle](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/openclaw-enterprise-operator/README.md)
-declares a retained 1Gi journal PVC and local StorageClass, but no static PV,
-node placement or active GitOps registration; the claim is not live or admitted.
-The standalone operations workflow has been retired.
-The [Langfuse registration](../../IaC/homelab/us-west-2/apps/langfuse/stack.hcl)
-uses the [Harbor Helm repository](../../clusters/homelab/argocd/self-management/harbor-helm-repository.yaml).
-The upstream location in the [chart catalog](../../scripts/config/harbor-helm-charts.json)
-is for publication only. Verify the package hash, repository reader readiness
-and project allowlist before applying a registration change. Refresh Argo
-and check the chart version, unchanged workload generations, four bound
-claims and private health endpoint. If rendering fails, leave workloads
-running, repair chart access and reconcile the same version. Never enable
-automatic upstream fallback.
 
 Langfuse runs chart `2.1.1` in its own `langfuse` namespace for traces, token
 usage, and prompt logs. The overlay directly runs single-replica PostgreSQL
@@ -1043,15 +869,6 @@ candidate validation first; do not edit the live PVC manually. See the
 [Enterprise README](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/octelium-enterprise/README.md)
 and the prior [WAL quarantine change](https://github.com/Stuhlmuller/homelab/commit/28b6d7cf8).
 
-Octelium retirement removed the stopped-writer capture tooling and its cluster
-inspector. The archived [capture design](https://github.com/Stuhlmuller/homelab/blob/830a6d7716d8e2bc0d48c44c028949ef52dcf649/openwiki/architecture/storage-and-state.md)
-describes the former writer fence. The shared backup tooling and its
-[archive verifier](../../scripts/octelium-rscstore-capture.py) can still
-validate retained receipts and prove isolated extraction of exact S3 versions.
-For historical PostgreSQL and resource-store data, confirm the archive and
-its recorded versions before using the
-[retained archive procedure](../guides/application-recovery.md#retained-octelium-archives).
-
 The separate operator `octelium-rscstore-backup` unit retires the dedicated
 GitHub OIDC publisher after capture work ends. The saved plan revokes its trust
 and removes its inline policy. The role and its boundary stay in state for a
@@ -1117,26 +934,6 @@ the absence of writer Pods and Jobs, PostgreSQL readiness, and stable PVC/PV
 bindings across the database dump and PVC archive. Remove the overlay through
 GitOps when ending the maintenance window.
 
-The staged [one-shot paired checkpoint](../../.github/workflows/n8n-paired-checkpoint.yml)
-uses an excluded [read-only reader Job](../../clusters/homelab/apps/n8n/checkpoint-reader.job.yaml)
-under a temporary deny-all NetworkPolicy
-only after those gates pass. Its protected script binds four PVC/PV UIDs,
-reconciles run-named resources by owner token and UID even if create loses its
-response, and requires foreground Job deletion plus confirmed reader-Pod
-absence before policy removal or a success receipt.
-An API outage that leaves either resource keeps the fence in place until the
-[run-bound cleanup helper](../../scripts/n8n-paired-residual-cleanup.sh)
-verifies current main, the fence, observed resource UIDs and owner/spec, then
-removes the Job and its Pods before the deny-all policy. A mismatch leaves the
-fence and policy in place. The checkpoint script stages the same immutable
-PostgreSQL image from its public upstream before capturing the volumes.
-The reader hashes a tar stream from the fenced PVC. A second read uses gzip
-to reduce traffic through the CI proxy. The runner bounds decompression to
-1 GiB and rejects a stream error or any difference from the source SHA-256
-before publication. If the source changes between reads, check for writers
-and verify both bindings before restarting the whole checkpoint. Keep the
-existing tar format for restores.
-
 The workflow uploads the PostgreSQL dump and PVC tar as exact versioned SSE-KMS objects,
 downloads and restores both in disposable runner storage, then publishes a
 checksum-bound manifest. A failed run reports a fixed phase label while
@@ -1160,33 +957,6 @@ The [archived PostgreSQL restore design](https://github.com/Stuhlmuller/homelab/
 records the probe settings, backup schedule and isolated restore candidate.
 The current procedure for approved historical data is
 [Retained Octelium archives](../guides/application-recovery.md#retained-octelium-archives).
-
-NOFX uses a single retained `nfs-default` claim for backend SQLite data and log
-state at `/app/data`. Its backend working directory is also `/app/data`, so
-upstream's relative backtest writes persist at `/app/data/backtests` and new
-logs at `/app/data/data`; the absolute SQLite path remains `/app/data/data.db`.
-Back up the whole claim, including simulation traces and caches, as one private
-recovery set. Cash-spot allocations, order intents, and append-only fills share
-that database; retain them during rollback and keep OKX traders stopped on
-earlier images that cannot reconcile owned spot state. The root filesystem
-remains read-only. See [NOFX](../apps/nofx.md).
-The operator-only `application-backup.py` contract adds a checksummed `data.tar`
-and identity-bound `capture.json` for stopped captures of the `nofx-data` claim.
-It requires the namespace, PVC name and UID, capture UTC, and reviewed writer
-fence, then uses create-only versioned S3 publication/readback. It does not
-inspect SQLite or prove a restore. Preserve WAL and rollback-journal files.
-Verify the journal mode on scratch. Keep trading and callbacks
-disabled during an isolated restore, then verify application ledger/order
-invariants on scratch. This set supplements existing local and native backups
-and has no schedule or active wiring.
-The reversible #2467 maintenance source sets both NOFX Deployments to zero and
-adds a namespaced `pods: "0"` ResourceQuota while retaining the PVC and all
-application access policies. A read-only idle capture Pod must predate the
-quota, and copying starts only after stopped writers and quota enforcement are
-verified. See the [NOFX maintenance procedure](../guides/nofx-private-images.md#temporary-maintenance-suspension-for-2467).
-The first rollout is registered as stateful but should
-stay in the stateful workload gate until PVC smoke testing and backup/restore
-expectations are recorded in `openwiki/guides/storage-nfs.md`.
 
 The Deluge Deployment is scaled to zero. The backup and restore-verification
 CronJobs are suspended. Preserve the source, archives and media. A successful
@@ -1234,24 +1004,6 @@ Run their signal tests in the Deluge image before rollout. Its Python 3.6
 runtime lacks several standard library APIs present in CI.
 The [offline cutover procedure](../guides/storage-nfs.md#deluge-offline-checkpoint-and-single-writer-cutover)
 requires observed sidecar termination before using the source checkpoint.
-
-The bounded offline [catalog comparison helper](../../clusters/homelab/apps/deluge/compare-torrent-catalog.py)
-compares the archive and restored scratch set by torrent identity filename and
-metadata SHA-256. It prints only a count and aggregate digest and never
-deserializes the catalog. [Selected payload verification](../guides/storage-nfs.md#verify-completed-v1-torrent-payloads)
-uses the trusted archive's v1 piece hashes on read-only files. Verify
-fast-resume state, crash
-recovery and fencing separately. Its synthetic fixture runs in `offline-checks.sh`.
-
-During torrent-catalog rebuilding, the
-[recovery script](../../clusters/homelab/apps/deluge/recover-torrent-catalog.py)
-checks current fast-resume data before opening retained archives. Fallback
-snapshots are tried newest first; unreadable, truncated, and invalid snapshots
-are skipped. A complete match for every torrent is still required before any
-state is replaced. The
-[recovery fixture](../../scripts/ci/deluge-catalog-recovery-test.py)
-checks current-source priority, truncated-archive fallback, and refusal of
-incomplete recovery.
 
 Radarr and Sonarr use `active/` on their ReadWriteMany QNAP config claims.
 Their init containers create that private directory for a fresh install and
@@ -1343,7 +1095,6 @@ to a qualified target. Keep the original claim and retention period.
 Verify scraping and rule evaluation after restart. Alertmanager needs a
 separate backup and restore before its storage changes.
 
-
 ### Prometheus maintenance window
 
 The [chart values](../../clusters/homelab/apps/prometheus/values.yaml)
@@ -1362,19 +1113,7 @@ binding and revert the zero replica setting through Git. After restart,
 verify historical and recent queries, fresh scrapes and rule evaluations.
 Record the sampling gap in [the migration issue](https://github.com/Stuhlmuller/homelab/issues/2467).
 
-
 ## Harbor registry state
-
-The [registration inventory](../../scripts/config/harbor-image-charts.json)
-routes app-template, Argo CD Image Updater, Descheduler, External Secrets,
-Grafana, LiteLLM, Metrics Server, Prometheus and Tailscale charts through
-the [Harbor repository](../../clusters/homelab/argocd/self-management/harbor-helm-repository.yaml).
-The [LiteLLM render check](../../scripts/ci/litellm-runtime-hardening-check.py)
-and [Descheduler cadence check](../../scripts/ci/descheduler-release-check.py)
-verify public CI fixtures against the reviewed package hashes before rendering. Argo CD uses the Harbor reader for the running release.
-Verify the Descheduler schedule and suspension state, monitoring targets,
-operator health and private routing between registrations. Keep the live
-release parameters and secret references intact.
 
 Keep [Metrics Server](../../IaC/homelab/us-west-2/apps/metrics-server/stack.hcl)
 portable. The earlier Acer-only placement and 96 MiB request never reached
@@ -1387,13 +1126,6 @@ The [workloads project](../../clusters/homelab/argocd/self-management/workloads-
 also needs that source for Dispatcharr, OpenClaw and Prowlarr. Retain the
 previous project permission until all live registrations leave the old
 source. Each registration selects a single chart repository.
-
-Check the [published package](../../scripts/config/harbor-helm-charts.json)
-against the catalog hash. Apply one registration at a time. Require a plan
-limited to the repository URL, then force a fresh Argo render and compare
-release values, controller generations, replicas and claim bindings. Keep
-paused clients at zero. On failure stop the batch, keep running Pods in
-place and restore the reader or the approved package before retrying.
 
 [Harbor's current state contract](../operations/harbor-oci.md#identity-and-state)
 places its PostgreSQL writer on `harbor-postgres-qnap`, with the QNAP guest
@@ -1577,25 +1309,6 @@ PostgreSQL and Redis serve inbound clients without initiating egress.
 retained local claim on `zimaboard-0` for configuration, credentials, and the
 SQLite recorder. The documented backup and recovery path uses Home Assistant
 archives downloaded and stored off the node.
-
-The pinned recorder enables SQLite WAL, which requires shared memory on a
-local filesystem. A portable QNAP layout separates the `/config` claim
-from a supported external recorder database. An isolated rehearsal of the
-pinned Home Assistant image restored the current config and reopened its
-SQLite history. A separate synthetic rehearsal recorded events on
-PostgreSQL 14.23. Home Assistant supports PostgreSQL for new recorder state
-and documents that migrating existing recorder history between engines is
-unsupported. Preserve the verified SQLite archive when evaluating a change
-of recorder backend.
-The operator-only `application-backup.py` contract additionally publishes a
-stopped full-claim `config.tar` for the `home-assistant-config` PVC with a
-checksummed, namespace/PVC/UID-bound fence receipt. It supplements native
-Home Assistant archives and does not inspect or restore SQLite. Capture the
-whole claim, including WAL sidecars. Validate history after restoring to
-isolated scratch with the sidecars present. Source PVCs and all backup versions
-stay intact through restore, rollback and acceptance.
-[SQLite WAL documentation](https://sqlite.org/wal.html) and
-[Home Assistant Recorder](https://www.home-assistant.io/integrations/recorder/).
 
 ## Immich
 

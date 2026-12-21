@@ -30,7 +30,6 @@ Design satisfies the constitutional gates. Implementation and runtime gates rema
 | `clusters/homelab/apps/harbor/` | Extend bootstrap and secret inputs, schedule readback, exporter metrics and its mounted-script rollout annotation |
 | `IaC/terragrunt-catalog/units/live/aws-ssm-parameters/` | Extend the existing secret contract with distinct proxy-reader parameters |
 | Workload manifests, chart values and controller settings | Set reviewed cache path, digest and namespace pull Secret on the actual Pod producer |
-| `scripts/ci/harbor-images-check.py`, `policy/`, Harbor and workload tests | Canonicalize three cache prefixes to their exact approved upstreams. Reject wrong project, digest, robot permissions and bootstrap rewrites |
 | `clusters/homelab/apps/grafana/` | Show scan coverage beside existing critical findings |
 | `openwiki/guides/harbor-image-mirroring.md`, `openwiki/operations/harbor-oci.md` | Document eligible routes, coverage, verification and rollback with the source change |
 

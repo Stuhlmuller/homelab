@@ -5,13 +5,6 @@ exist yet. Read-only inspection remains available through existing clients.
 
 ## Committed Inputs
 
-`scripts/config/platform-maintenance.json` declares schema version, a policy requiring
-the exact current `main` SHA supplied by the protected workflow at execution,
-ordered Talos/Istio/Kubernetes target versions and immutable image references,
-node order/expected identities, expected starting versions, canary label/taint,
-readiness deadlines, and references to safe configuration patches. It contains no
-credentials, shell fragments, arbitrary command arguments, or environment lookups.
-
 Targets follow [research.md](../research.md#r2--upgrade-supported-platform-branches-in-separate-stages).
 No downgrade, version skip, node substitution or image substitution is inferred.
 The maintenance workflow accepts only an exact current `main` SHA and a fixed
@@ -19,12 +12,6 @@ stage identifier from committed inputs. Credentials come from its protected
 credential path and never become desired-state inputs.
 
 ## Planned Helper Interface
-
-```text
-platform-maintenance.py inspect --config PATH --output PRIVATE_RECEIPT
-platform-maintenance.py validate --config PATH
-platform-maintenance.py execute --config PATH --stage STAGE --expected-sha SHA
-```
 
 - `inspect`: read-only versions, node/image identity, health and capacity metadata.
 - `validate --config`: pinned declaration schema, supported hop/order, and immutable

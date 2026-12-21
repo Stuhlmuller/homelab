@@ -106,15 +106,6 @@ Retire the exact parameter allowance when no remaining consumer needs it.
 
 ## Helm charts
 
-`scripts/config/harbor-helm-charts.json` pins the package SHA-256 for every
-chart in `scripts/config/harbor-image-charts.json`, including local-path and
-OpenClaw Enterprise charts packaged from pinned Git revisions. The protected
-`harbor-helm-charts.yml` workflow accepts only the exact current `main` SHA,
-fetches those upstream packages, checks their identity and bytes, and pushes
-them to `harbor.stinkyboi.com/mirror/helm`. It then pulls each package with the
-separate mirror reader robot and compares the package SHA-256. A retry checks
-existing artifacts before pushing; a mismatched artifact stops publication.
-
 Harbor bootstrap reconciles one immutable-tag rule for `helm/**` in the
 `mirror` project. After Argo CD reports that the bootstrap hook succeeded at
 the merged revision, inspect a published chart tag with Harbor's artifact
@@ -127,13 +118,6 @@ read-only mirror credential. If Harbor cannot serve charts, restore its registry
 and re-run the protected publication workflow before asking Argo CD to sync.
 
 ## Chainguard source provenance
-
-`scripts/config/harbor-chainguard-images.json` is the reviewed, digest-pinned
-public Chainguard source catalog. The full-catalog check reads the existing
-artifacts in `mirror/cgr.dev/chainguard/<image>`, including retained digest-only
-Python and curl versions. A successful pull establishes Harbor custody.
-Consumers still pass their deployment admission
-checks. Migration to the private native import requires a separate receipt.
 
 A retained Harbor version uses the digest hex as both tag and pinned digest.
 An upstream `python:latest@<old-digest>` request can still map to its immutable
@@ -169,68 +153,12 @@ It does not create an in-cluster scanner Job or use the Harbor administrator
 credential. Both receipt identities are read from exact SSM parameters into
 private temporary files and are excluded from workflow output and artifacts.
 
-The receipt is protected-workflow evidence only. It does not create a digest
-tag or `verified-stable` alias, update Image Updater state, or change a
-workload. A receipt-state-only pull request is checked by
-`harbor-native-chainguard-receipt-provenance.yml`, which runs trusted base
-code and reads the proposed state as data. It publishes the verified result as
-`Native Chainguard Receipt Provenance` on the PR head commit, so a required
-ruleset status can evaluate the exact proposal. A changed native receipt must match
-the exact successful protected Actions run, workflow, `main` revision and
-bounded artifact whose SHA-256 is recorded with its provenance in
-`scripts/config/image-automation-state.json`; a copied receipt alone is
-rejected. Artifact expiry does not invalidate unchanged historic imported
-state, while every changed entry must be reverified from its available
-artifact. This importer design does not deploy a workload or migrate a
-consumer. A later reviewed migration must add namespace pull authorization,
-compatibility evidence, imported protected receipt state, and a direct,
-digest-pinned private reference such as
-`harbor.stinkyboi.com/homelab/chainguard/python@sha256:<verified-index-digest>`.
-The image gate requires that reference in the declared target of a migrated
-consumer, with the exact receipt-backed digest.
-The trusted workflow checks the exact head from a completed pull-request
-`Terragrunt Plan` run while that SHA is still the head of an open PR targeting
-`main`. On a `main` push, it compares the open heads' native receipt entries
-against current `main` and rechecks changed, unreadable or missing receipt maps.
-Unchanged heads keep their prior status on the push path.
-Before any receipt-state import or migration, the provenance context must first
-run successfully on `main` and be required by the production GitHub ruleset.
-The bootstrap workflow alone does not unlock a consumer.
-
 Talos/containerd redirects upstream image pulls to the normal Harbor `mirror`
 project. Repository and Pod image names retain upstream provenance; their bytes
 come from `harbor.stinkyboi.com/mirror/<upstream-registry>/<repository>`.
 This covers Helm defaults, init containers, hooks, injected sidecars,
 operator-created Pods, Kubernetes static Pods, pause, kubelet and etcd without
 adding an admission webhook or rewriting controller-generated resources.
-
-`scripts/config/harbor-images.json` is the reviewed, digest-pinned inventory.
-It includes repository declarations, rendered Helm charts and the observed
-cluster inventory. The initial inventory was captured on 2026-09-28 UTC.
-The OpenClaw Enterprise prerequisite catalog also includes the selected Talos,
-Kubernetes, Istio, kube-router and Envoy target digests. Talos 1.14's installer
-comes from `factory.talos.dev/metal-installer/<schematic>`; that registry is
-mirrored with the same exact-digest copy and private authenticated receipt as
-other public sources. Do not use a target image for maintenance until the
-protected mirror workflow has published and completely pulled its Harbor copy.
-The coverage gate resolves direct `harbor.stinkyboi.com/mirror/...` references
-back to the exact reviewed source digest and rejects digestless mirror tags;
-`homelab` remains reserved for custom builds.
-The protected `openclaw-enterprise-images.yml` workflow builds the stock
-controller, runtime, and CLI from the checksum-verified Enterprise source
-revision in `builds/openclaw-enterprise/source.json`. It also builds the
-repository-owned journal operator from the exact clean `main` checkout, with
-its source SHA embedded in the image. It verifies revision labels and the
-operator's non-root offline startup before using Harbor credentials, then
-publishes, signs and completely pulls all four images in the private `homelab`
-project. Dispatch it only with the current `main` SHA; use its immutable digest
-receipts for the Enterprise chart, CLI and later operator activation. The
-operator remains disabled until placement, journal PV, bootstrap file ownership
-and network-policy proofs pass. On failure, the job summary and public error
-annotation report one allowlisted publisher phase, or `unclassified` when the
-phase is absent or invalid. Private transport and registry output remains
-encrypted, and no successful digest receipt is issued. A source revision change
-requires a new reviewed archive hash.
 
 Talos 1.14.4 [`upgrade-k8s`](https://github.com/siderolabs/talos/blob/v1.14.4/pkg/cluster/kubernetes/talos_managed.go#L170-L177)
 appends `:v1.35.9` to the five component image bases,
@@ -268,27 +196,6 @@ missing images from upstream or repair an alias. Supply missing content
 through an approved Harbor project and verify its source and destination
 digests before retrying. Leave the consumer unchanged if no approved
 project supports the source.
-
-The weekly Sunday 07:23 UTC run reads the entire catalog. On a push,
-the [selector](../../scripts/ci/harbor-mirror-scope.py) compares the
-event commit with its direct parent. If the catalog is the only verification
-input that changed, new or replaced entries including tag aliases get full
-authenticated pulls. Unrelated application edits do not expand that set.
-A missing base, unexpected history, ambiguous removal or reorder, empty
-difference, verifier change or trust change selects the full catalog.
-An invalid current catalog fails verification.
-
-The [source check](../../scripts/ci/harbor-publication-source.sh) checks
-the protected event before setup, before planning and before credentials.
-Each batch checks again before accepting its results. The push filter and source guard
-name the files used by this verification. An exporter change, its tests,
-an unrelated deployment policy or a separate publisher's image list does
-not restart pulls or expand the changed-image set. When adding a verifier
-or trust dependency, update both lists and the source guard tests together.
-Changes to the mirror workflow, toolchain, workflow security policy,
-credential dependencies, verifier or catalog
-invalidate an earlier run even if reverted. Publication and signing keep
-their existing checks. Never use the read-only exception to authorize writes.
 
 The planner records the scope, image count and batch count. Up to four
 batches run together with at most seven images per batch. Compare completion
@@ -343,12 +250,6 @@ retain registry blobs together with Harbor database/encryption-key backups.
      --json headSha,displayTitle,event,conclusion,url
    ```
 
-   The [source guard](../../scripts/ci/harbor-publication-source.sh) verifies
-   the event, repository, workflow identity and checkout before credentials
-   and again for each batch. If main advances, the event revision must be an
-   ancestor with unchanged publication inputs. Pull requests, wrong branches,
-   stale inputs and malformed revisions fail closed.
-
    Require every planned batch to finish in the protected production
    environment. A prior component receipt cannot establish full coverage.
    Keep dependent changes on hold until all catalog entries pass. The
@@ -367,13 +268,6 @@ retain registry blobs together with Harbor database/encryption-key backups.
    /var/lib/postgresql/18/docker data directory. The older 18.6-bookworm digest
    remains enrolled for Harbor; this preparation changes no live database.
    Publish and inspect fresh scan results before changing the Mastodon consumer.
-
-   The Chainguard inventory covers the reviewed public sources in
-   `scripts/config/harbor-chainguard-images.json`. Verify every platform
-   in `mirror/cgr.dev/chainguard/<image>`. Renovate's eight references
-   include digest-only entries so existing tag aliases keep their mapping.
-   Check the n8n PostgreSQL index `bbf8359` and retain `afc7e2d` and
-   `7d38526` for the existing consumers.
 
    See [migration gates and current findings](image-egress-hardening.md).
    Keep the public source copy distinct from the internal runtime reference.
@@ -413,78 +307,10 @@ retain registry blobs together with Harbor database/encryption-key backups.
    Select the successful native Chainguard receipt run for the reviewed SHA,
    then generate and verify a private candidate from its run ID:
 
-   ```sh
-   gh run list --workflow harbor-native-chainguard-receipt.yml --branch main \
-     --limit 20 \
-     --json databaseId,headSha,conclusion
-   run_id='<matching-successful-databaseId>'
-   (
-     umask 077
-     token_file=$(mktemp /path/to/private/harbor-receipt-token.XXXXXX)
-     trap 'rm -f "$token_file"' EXIT
-     gh auth token >"$token_file"
-     python3 -I scripts/ci/harbor-native-chainguard-receipt-import.py import \
-       --run-id "$run_id" --expected-sha "$reviewed_sha" \
-       --token-file "$token_file" --output /path/to/private/native-state.json
-     python3 -I scripts/ci/harbor-native-chainguard-receipt-import.py verify-state-change \
-       --base-state scripts/config/image-automation-state.json \
-       --state /path/to/private/native-state.json --expected-sha "$reviewed_sha" \
-       --token-file "$token_file"
-   )
-   ```
-
-   If either command fails, retain the committed state and check the run ID,
-   exact main SHA, artifact availability and token access before retrying. Copy
-   only the verified candidate into `scripts/config/image-automation-state.json`
-   on a receipt-state-only branch and submit it through the protected PR path.
-
-   Require a successful run, including complete authenticated Harbor downloads. A completed
-   successful `main` push or scheduled run on an ancestor is reusable only when its publication
-   bundle is byte-identical to current reviewed `main`. The
-   [publication source check](../../scripts/ci/harbor-publication-source.sh) lists
-   the bound workflow, CI toolchain, image catalog, and validation inputs.
-   The Talos helper accepts a successful weekly `Mirror all @ <run head SHA>`
-   or a successful `Mirror push @ <run head SHA>` with a unique successful
-   `Verify All Publication Batches Completed (full)` job on that run attempt.
-   A `(changed)` receipt covers only the selected images and cannot qualify
-   a node. Unrelated protected deployments can continue during the run.
-   Missing commit history or blobs cannot establish that evidence. Probe or docs
-   changes alone therefore do not require another full image copy.
-   A running Harbor UI or manifest request alone does not prove complete copies.
-   Missing artifacts, incorrect tag aliases and mismatched bytes fail the
-   batch. The job receives only the mirror reader. A failed check leaves the
-   catalog and running consumers intact. Check the approved Harbor cache or
-   native import for that source before scheduling any consumer change.
-   Keep raw transport logs and credentials private. Only the fixed catalog
-   source, operation phase, exit status and error category may be reported.
-   Transient authenticated pull failures, including HTTP/2 peer stream resets,
-   recheck the private Harbor TLS registry challenge before retrying Docker
-   manifests or OCI indexes. The direct
-   Tailscale mirror never starts a Kubernetes port-forward. Hard authentication, missing-content and digest errors stop.
-   Operator-approved diagnostics encrypt mirror stderr, including setup errors, to
-   the primary fingerprint `2E0AE9393F24306F26A9AEB5A86F8F76C83C03EC` and exact
-   encryption subkey `4CF2875A21C967B08566F07D686CEA719DC4B96D` before cleanup.
-   Readiness and port-forward details include at most 64 KiB from each log.
-   GitHub Actions retains only `harbor-publication-error.gpg` for one day.
-   Key download, fingerprint or encryption failure leaves no artifact; there is
-   no plaintext fallback. Download and decrypt locally with `gpg --decrypt`
-   into a private file, then remove it after diagnosis. Remove the workflow
-   upload step and helper call to disable capture.
-   Categories also distinguish bare HTTP 403, payload-size limits, 5xx server
-   responses and quota exhaustion. A category is a diagnostic hint, not source
-   or destination attribution, an absent-artifact proof, or permission to retry.
 3. After a successful full-catalog publication, materialize the fixed mirror
    reader credential into an existing owner-only directory outside every Git
    checkout. Use a named AWS profile with only this parameter's declared read
    grant; never pass the password through an argument or environment variable.
-
-   ```sh
-   mkdir -p -m 700 /path/to/private/harbor-mirror
-   python3 -I scripts/talos-harbor-mirror-credential.py \
-     --profile <named-aws-profile> \
-     --directory /path/to/private/harbor-mirror \
-     --expected-sha "$reviewed_sha"
-   ```
 
    The command writes only
    `/path/to/private/harbor-mirror/harbor-mirror-registry-auth.json` at mode
@@ -497,25 +323,12 @@ retain registry blobs together with Harbor database/encryption-key backups.
    every command below. It never falls back to the user config or `TALOSCONFIG`;
    an absent selected file stops before any network call. Never commit this file.
 
-   ```sh
-   for node in 10.1.0.202 10.1.0.201 10.1.0.200 10.1.0.199; do
-     python3 -I scripts/talos-harbor-mirrors.py --node "$node" \
-       --registry-auth-file /path/to/private/harbor-mirror/harbor-mirror-registry-auth.json
-   done
-   ```
-
    Before step 5, complete the [private Talos registry route](#private-talos-registry-route):
    validate and execute `--registry-host-only` on each node, workers first,
    then verify the owned `/etc/hosts` mapping. Keep strict mirrors unapplied
    until that route and its native pull check pass.
 
 5. Apply one node at a time, workers first and the sole control plane last:
-
-   ```sh
-   python3 -I scripts/talos-harbor-mirrors.py --node 10.1.0.202 \
-     --registry-auth-file /path/to/private/harbor-mirror/harbor-mirror-registry-auth.json \
-     --execute --expected-sha "$reviewed_sha"
-   ```
 
    Repeat for `.201`, `.200`, then `.199` only after the preceding node passes.
    The helper requires successful publication of the same bundle, verifies destination
@@ -534,15 +347,6 @@ retain registry blobs together with Harbor database/encryption-key backups.
    `robot$mirror+pull` credential shape all match. It prints no configuration
    values or credentials and does not prove Harbor availability or a fresh pull.
    `set -e` makes a failure on any node stop the fleet check.
-
-   ```sh
-   set -e
-   for node in 10.1.0.202 10.1.0.201 10.1.0.200 10.1.0.199; do
-     python3 -I scripts/talos-harbor-mirrors.py --node "$node" --audit \
-       --expected-sha "$reviewed_sha" \
-       --talosconfig /path/to/private/talosconfig
-   done
-   ```
 
 7. Verify every node's `registryconfigs` resource contains the committed
    endpoints, `skipFallback: true`, and only the owned Harbor reader auth.
@@ -565,31 +369,12 @@ native image API. Both therefore consume `machine.registries.mirrors`; there is
 no separate kubelet/etcd mirror configuration. The [image pull cache check](https://github.com/siderolabs/talos/blob/v1.11.3/internal/pkg/containers/image/image.go#L85-L99)
 explains why the probe uses the initially uncached system-namespace reference.
 
-Run the operator helper from a workstation with private Harbor DNS. Both
-the preflight and full catalog readback use the workstation resolver. Before
-starting, run `curl --disable --noproxy '*' -sS -o /dev/null -w '%{http_code}' https://harbor.stinkyboi.com/v2/`.
-Expect HTTP 401 from the registry challenge. If resolution or TLS fails, repair
-private access before continuing. The helper keeps the canonical hostname,
-verifies TLS and never retries through a public resolver. Registry authentication and Bearer token headers stay in private
-temporary files and are removed on exit. Every digest-named tag and source-tag
-alias must return the catalog's exact manifest bytes after a successful copy
-workflow for the same publication bundle. The bundle includes the
-[batch selection rules](../../scripts/ci/harbor-mirror-batches.jq). Changing
-the partition requires a fresh complete run. Rollout still requires a clean
-checkout of exact current `main`.
-
 ### Read back the full catalog without publishing
 
 From a clean checkout of current `main`, use the existing owner-only mirror
 reader file from [the reader prerequisite](#mirror-reader-prerequisite).
 Run from a workstation that can reach the Harbor TLS hostname using its
 normal resolver. The command uses no Kubernetes API or Talos connection.
-
-```sh
-python3 -I scripts/talos-harbor-mirrors.py --verify-catalog \
-  --expected-sha "$(git rev-parse HEAD)" \
-  --registry-auth-file /absolute/private/harbor-mirror-reader.json
-```
 
 This downloads the full catalog serially from `harbor.stinkyboi.com` using
 HTTPS GET requests. It hashes every index, child manifest, config and layer
@@ -646,15 +431,6 @@ the new Traefik TLS route and uncached node pull still require live acceptance.
 After the Traefik registry Service, TLS certificate and mirrored pause image
 are ready, validate all nodes with the pinned Talos 1.11.3 executable and a
 private client configuration:
-
-```sh
-for node in 10.1.0.202 10.1.0.201 10.1.0.200 10.1.0.199; do
-  python3 -I scripts/talos-harbor-mirrors.py --node "$node" \
-    --registry-host-only \
-    --talosctl /path/to/talosctl-1.11.3 \
-    --talosconfig /path/to/private/talosconfig
-done
-```
 
 From clean reviewed current `main`, repeat **one node at a time**, in that
 order, adding `--execute --expected-sha '<reviewed-main-sha>'`. Execution first
@@ -773,10 +549,6 @@ and a new consuming reference in one rollout: Argo follows `main` immediately.
 For a Core declaration on the signed Harbor `stable` channel, preview a
 full sync recovery against reviewed `main` before adding `--execute`.
 
-```sh
-nix develop --command python3 -I scripts/harbor-full-sync.py --expected-sha "$(git rev-parse HEAD)"
-```
-
 The helper requires both native Helm image overrides, the matching digest in
 the Harbor ImageUpdater's last recorded update, and the same digest in every
 running Core replica. It checks the selected reader, verification key reference
@@ -791,12 +563,6 @@ Use this recovery check only with a retained ECR publication run and its
 does not publish to ECR. Existing ECR images and receipts remain available for
 manual disaster recovery.
 
-```sh
-nix develop --command python3 -I scripts/harbor-full-sync.py \
-  --expected-sha "$reviewed_sha" --bootstrap-pull-run "$publication_run" \
-  --talosconfig /path/to/private/talosconfig
-```
-
 Repeat with `--execute` after the server dry run succeeds. The helper checks
 the exact Git revision, the Harbor Application spec, and the live Core
 Deployment image. The proof works during a Core outage or an incomplete Argo
@@ -810,16 +576,6 @@ short-lived Job with the dedicated Core ServiceAccount and verifies the exact
 image the kubelet pulled. The Job name depends on the worker and digest, so
 concurrent runs cannot create duplicate proof Jobs. The Job expires ten minutes
 after it finishes.
-
-Use the receipt's image in the cutover PR and verify direct ECR routes for
-every worker eligible for Core placement. The receipt identifies the worker
-that performed the cold pull. Keep existing caches intact and select an
-eligible worker that lacks the digest if another cold proof is needed.
-Run `scripts/harbor-image-inventory.py` and the coverage check when changing
-charts, generated-image settings or Talos versions. Include live Pod images and
-Talos system images; images created dynamically outside declared configuration
-must be inventoried before use. Strict mirrors intentionally reject missing
-artifacts instead of silently contacting upstream.
 
 ## Inactive workload images
 
@@ -842,15 +598,6 @@ Before adding a namespace to the Harbor-only admission binding, capture a
 read-only namespaced inventory of current Pods and workload templates, retained
 ReplicaSets and ControllerRevisions, and scheduled CronJobs. Replace
 `home-assistant` in both commands with the target namespace.
-
-```sh
-set -o pipefail
-kubectl get pods,deployments,replicasets,daemonsets,statefulsets,controllerrevisions,jobs,cronjobs,replicationcontrollers \
-  --namespace home-assistant -o json |
-python3 -I scripts/harbor-image-inventory.py \
-  --admission-namespace home-assistant \
-  --admission-inventory -
-```
 
 The opt-in mode checks container, init-container, and ephemeral-container image
 references without printing whole Kubernetes objects. It exits nonzero for
@@ -880,14 +627,6 @@ node so replacement does not need the registry being stopped. Complete the
 fixed Harbor publisher and fresh authenticated pulls first. On reviewed
 `main`, use the repository-owned operator command with a private Talos client
 config and the exact full `main` SHA:
-
-```sh
-for node in 10.1.0.199 10.1.0.200 10.1.0.201 10.1.0.202; do
-  python3 -I scripts/talos-harbor-mirrors.py --node "$node" \
-    --talosconfig ~/.talos/config --prepull-registry-runtime \
-    --execute --expected-sha '<reviewed-main-sha>'
-done
-```
 
 The command pulls only the two reviewed digest pins into each CRI cache and
 checks the cache alias after each pull. Re-run it without `--execute` just
@@ -933,13 +672,6 @@ tracks that base and excludes the path-only overlay from version updates.
 The catalog check renders the overlay to verify inherited image digests. A
 missing image, an unpinned result or an unknown digest fails validation.
 
-The [Istio stack](../../IaC/homelab/us-west-2/apps/istio/stack.hcl) still selects
-`upstream` for CNI and ztunnel. Each has separate `upstream-on-delete` and
-`harbor-on-delete` modes. The registry-only change retains the current
-component tag and digest. Renovate tracks the Istio charts.
-The version-matched [platform maintenance sequence](../../scripts/config/platform-maintenance.json)
-owns promotion of each chart and image combination.
-
 Harbor depends on the pod network and its ambient registry listener. Before
 activation, require the [independent Talos boot qualification](#independent-talos-boot-qualification)
 and the protected full-catalog receipt for these exact artifacts. Verify
@@ -947,14 +679,6 @@ independent recovery of the exact upstream and Harbor reference names and
 content on the installed Talos version. Prove a complete Harbor pull with the
 existing node reader while direct upstream access is blocked. Keep registry
 TLS and admission checks in place.
-
-The [strict mirror guard](../../scripts/talos-harbor-mirrors.py) currently rejects
-Harbor routes for bootstrap images, including Multus, Istio CNI and ztunnel.
-The cache verifier and isolated boot receipt cannot yet satisfy that guard.
-Keep activation held until the guard can verify matching independent recovery
-evidence. Apply the same hold to static control-plane images. Their current
-Kubernetes tags need immutable Harbor artifacts, and the existing bootstrap
-tag lock covers a later release.
 
 Before the first reviewed activation, hold Application sync and verify the
 upstream `OnDelete` DaemonSet strategy with the existing images. Stage the
@@ -979,22 +703,6 @@ and scheduler. Talos generates these static Pods and kubelet pulls through
 the node's registry configuration. Keep the existing references and
 [node registry reader](#private-talos-registry-route). Static Pods cannot
 use Kubernetes Secret references. [Kubernetes static Pods](https://v1-34.docs.kubernetes.io/docs/tasks/configure-pod-container/static-pod/).
-
-For a strict mirror cutover, the full-catalog receipt and immutable Harbor
-aliases must cover the three current tag-only requests at the digests in the
-[mirror catalog](../../scripts/config/harbor-images.json). The existing
-[bootstrap tag lock](../../clusters/homelab/apps/harbor/bootstrap.py) is held
-and scoped to the later v1.35.9 release. Use the normal node route and
-correlate fresh CRI fetches of each exact component with Harbor records.
-The system-namespace pause probe covers the registry route only.
-
-The [strict rollout guard](../../scripts/talos-harbor-mirrors.py) rejects any
-bootstrap reference whose declared route includes Harbor. The offline
-cache verifier reads image bytes, and the guard has no input for that proof
-or the isolated boot receipt. Before enabling strict mirrors with the
-Talos local cache, extend the existing guard through reviewed delivery to
-require a matching per-node cold-boot and cache receipt. Keep strict
-mirrors held while this verification path is absent.
 
 ### Independent Talos boot qualification
 
@@ -1030,31 +738,6 @@ the parent or partition mapping is ambiguous.
    node. Run this read-only inventory for each config and keep the output
    outside Git.
 
-   ```sh
-   python3 -I scripts/talos-harbor-mirrors.py \
-     --bootstrap-inventory /absolute/private/active-machine-config.yaml
-   ```
-
-   The report uses the same bootstrap inventory as the strict mirror guard.
-   It derives worker identity from each active config's hostname. `acer` is
-   accepted without a hostname only for the controlplane config whose
-   `cluster.controlPlane.endpoint` exactly matches the canonical API endpoint
-   from the [Talos node inventory](../../scripts/talos-harbor-mirrors.py).
-   Wrong roles, endpoints, missing worker
-   hostnames, and unknown names fail closed.
-   In `kube-system`, require the full DaemonSet list to match Cilium,
-   Envoy and Multus. Include the Cilium operator and CoreDNS Deployments.
-   Stop on a missing or unexpected DaemonSet, including a restored Flannel
-   or kube-proxy. Reconcile network ownership before retrying. After a
-   network rollback, use the reviewed inventory for that earlier topology.
-   Inventory success alone cannot qualify a cold start.
-   It validates controller and hook identities and lists each regular and
-   init container slot with its exact requested reference. It uses the
-   supplied Talos config for configured system images and matching client
-   defaults for omitted fields. Worker configs do not add unset control-plane
-   images. Update the declared inventory and capture it again when the
-   bootstrap dependency set changes, including a CNI migration.
-
    Compare requests with `talosctl images list` and
    `talosctl images list --namespace system`. Resolve and verify the digests
    behind tag-only requests. On Talos 1.11.3 the client defaults include
@@ -1087,17 +770,6 @@ the parent or partition mapping is ambiguous.
    `imagecache` directory that contains `manifests/` and `blob/`.
    `talosctl images cache-create` produces an OCI wrapper. The verifier
    reads the filesystem layout that the Talos registry actually serves.
-
-   ```sh
-   python3 -I scripts/talos-harbor-mirrors.py \
-     --verify-bootstrap-cache /absolute/private/mounted-iso/imagecache \
-     --inventory /absolute/private/acer-inventory.json \
-     --inventory /absolute/private/zimaboard-0-inventory.json \
-     --inventory /absolute/private/zimaboard-1-inventory.json \
-     --inventory /absolute/private/zimaboard-2-inventory.json \
-     --digest-map /absolute/private/reviewed-digests.json \
-     --require-reference "$approved_harbor_ref"
-   ```
 
    Set `approved_harbor_ref` to an exact reference from the proposed workload
    render. Repeat the option for each changed or recovery-only name that must
@@ -1164,33 +836,6 @@ qualified a single Core image on one worker.
 
 ### Private Harbor Core publication
 
-Every protected `main` push checks the
-[Core publication inputs](../../scripts/ci/harbor-core-scope.py) against earlier
-successful runs. The check uses the job's short-lived GitHub token with
-only `actions: read` to list runs and their jobs. Shared runners exhausted
-the anonymous request quota. The comparison step alone receives `GH_TOKEN`.
-Git commands and redirected requests do not inherit it. A missing token
-stops the check before any HTTP request. There is no registry access.
-The comparison requires a full checkout, an ancestor with matching inputs and
-a completed scope check plus either both publication jobs successful or
-both skipped. Core authenticates the run-history request with the existing
-`actions: read` token. NOFX uses public run history without new token
-permissions. Missing or unavailable history never supplies evidence to skip.
-A completed attempt can establish that an identical artifact already exists
-even when known control-only paths changed. Those paths still fence any new
-publication. The shared classifier keeps unknown paths, signing inputs and the
-publisher workflow in both comparisons.
-The [workflow runs API](https://docs.github.com/en/rest/actions/workflow-runs#list-workflow-runs-for-a-workflow)
-can omit a recent success when filtered by status. Read up to 100 main pushes
-and select the 20 most recent completed successes locally. If none supplies
-matching evidence, build again. A metadata error fails the check.
-The scope step retries transport failures and HTTP
-502, 503 and 504 twice unless GitHub signals a retry delay or exhausted quota.
-Check the reported failure category before rerunning the current revision.
-For a rate limit, wait for the [GitHub API limit](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api)
-to reset. For checkout or push context errors, verify the exact main commit
-and workflow ref. Never use a missing response as evidence to skip a build.
-
 Core and NOFX build the signed event commit. The publication source guard
 checks every intervening commit on canonical `main`. Regular additions or
 edits to the root README and authored OpenWiki documentation are independent. Core
@@ -1247,23 +892,8 @@ digest after verifying a complete pull and its signature against the reviewed
 key. Confirm the alias resolves to that digest. Apply the manual recovery path
 below when Harbor itself is unavailable.
 
-For a fresh recovery image follow the
-[manual Core procedure](repo-rules.md#harbor-core-bootstrap-and-disaster-recovery).
-The independent ECR repository and its runtime reader remain for manual
-bootstrap and disaster recovery. Keep their existing images and publication
-receipts. `scripts/harbor-full-sync.py --bootstrap-pull-run` continues to verify
-those historical ECR receipts and can perform the scoped cold-pull proof. It
-does not publish images. Do not use a Harbor publication artifact as an ECR
-receipt.
-
 For an unavailable Harbor, the reviewed rollback patch restores direct upstream
 endpoints without requiring Harbor or a successful publication run:
-
-```sh
-python3 -I scripts/talos-harbor-mirrors.py --node 10.1.0.202 --rollback
-python3 -I scripts/talos-harbor-mirrors.py --node 10.1.0.202 --rollback \
-  --execute --expected-sha "$reviewed_sha"
-```
 
 Rollback uses the same explicit `--talosconfig` selection (default
 `.talos/talosconfig`), authenticates directly to Talos and verifies its boot
@@ -1276,13 +906,6 @@ Sources: [Talos 1.11 Harbor mirror configuration](https://docs.siderolabs.com/ta
 [Harbor proxy-cache behavior and retention](https://goharbor.io/docs/2.14.0/administration/configure-proxy-cache/).
 
 ## Mastodon publication scope
-
-The full catalog includes the four reviewed Mastodon runtime images in
-`scripts/config/harbor-mastodon-images.json`: official web/Sidekiq, streaming,
-PostgreSQL 18, and Redis 7.4. This is the entire new workload image set, including
-migration/bootstrap/backup reuse. The full-catalog run checks every platform, source tag and digest
-alias with an authenticated pull from Harbor. No caller-supplied repository, digest,
-manifest, or destination is accepted.
 
 The inventory gate compares the scope with the rendered Mastodon overlay once
 that consumer exists. Before onboarding, it compares all four fixed version tags

@@ -30,19 +30,6 @@ file.
 
 ## Reference sources
 
-The manifests in [`scripts/config/xerj-corpora/`](../../scripts/config/xerj-corpora/)
-pin the source revisions. `homelab-peer` is a Talos, Terragrunt, and Argo CD
-homelab; `argo-cd`, `talos`, and `terragrunt` are the upstream implementations.
-Import and index one corpus at a time:
-
-```sh
-xerj corpus add --from scripts/config/xerj-corpora/argo-cd.json
-cp scripts/config/xerj-corpora/argo-cd.xerjignore \
-  ~/.xerj-code/corpora/argo-cd/.xerjignore
-xerj corpus index argo-cd
-xerj code argo-cd "How are sync waves ordered and health checked?"
-```
-
 Repeat for `talos`, `terragrunt`, and `homelab-peer`, copying each matching
 `.xerjignore` before indexing. The peer needs no ignore file. `corpus add`
 clones the manifest's pinned commit. The pinned peer `LICENSE` is Unlicense,
@@ -89,14 +76,6 @@ Make searchable text cards from Git-tracked hidden files. Indexing hidden
 directories directly would bypass the parent `.gitignore` and could include
 private Talos files. Use a fresh prefix and state directory for the cards
 after the script removes the legacy Octelium card:
-
-```sh
-python3 scripts/xerj-tracked-source-cards.py
-xerj autoindex ~/.xerj-code/local-source \
-  --prefix homelab-tracked-source-v2 \
-  --state-dir ~/.xerj-code/autoindex-state/homelab-tracked-source-v2 \
-  --no-graph
-```
 
 Refresh these indices after source changes. If XERJ refuses a new dataset
 schema, build and verify a new prefix and state directory before retiring the

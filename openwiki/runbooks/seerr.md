@@ -66,15 +66,6 @@ switch separate. Confirm the generated identity before changing DNS.
 After Terragrunt registers the Application, verify the currently reconciled
 `main` revision and Deployment, then request the health endpoint from the tailnet.
 
-```sh
-python3 scripts/verify-gitops.py --application seerr --expected-sha "$deployed_sha" --deployment media/seerr
-curl --fail --silent --show-error https://seerr.stinkyboi.com/api/v1/settings/public
-kubectl -n media get externalsecret seerr-harbor-pull
-kubectl -n media get deployment seerr
-kubectl -n media get pvc seerr-config-local seerr-config-backups
-kubectl -n media get jobs -l app.kubernetes.io/name=seerr-backup
-```
-
 Confirm the setup page opens. After owner setup, verify a Plex library and test
 each active Arr integration in Seerr. The backup job reports when the database
 snapshot and settings have been archived.

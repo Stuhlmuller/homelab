@@ -24,26 +24,6 @@ verifies the pinned `octeliumctl` release and uses the private TLS carrier
 for each inspection and deletion.
 The dry run reports the fixed targets and opens no native transport.
 
-```sh
-nix develop --command python3 -I scripts/cordium-ci-retire.py \
-  --homedir /PRIVATE/OPERATOR_LOGIN
-(
-set -euo pipefail
-reviewed_main_sha=FULL_REVIEWED_RETIREMENT_SHA
-checkout_status="$(git status --porcelain=v1 --untracked-files=all \
-  --ignore-submodules=none)"
-checkout_sha="$(git rev-parse HEAD)"
-remote_main_sha="$(git ls-remote https://github.com/Stuhlmuller/homelab.git \
-  refs/heads/main | cut -f1)"
-test -z "$checkout_status"
-test "$checkout_sha" = "$reviewed_main_sha"
-test "$remote_main_sha" = "$reviewed_main_sha"
-nix develop --command python3 -I scripts/cordium-ci-retire.py \
-  --homedir /PRIVATE/OPERATOR_LOGIN \
-  --execute --expected-sha "$reviewed_main_sha"
-)
-```
-
 The helper refuses execution from a dirty checkout or when local, expected,
 and remote main commits differ, before reading the catalog or deleting anything.
 It also refuses retirement while either workflow or CI catalog definitions remain.

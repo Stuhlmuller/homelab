@@ -7,14 +7,6 @@ tags: ["homelab", "navigation"]
 
 # Offline Etcd Restore Validation
 
-The [offline validation runbook](../guides/etcd-offline-restore-validation.md)
-and `scripts/etcd-offline-restore-check.py` extend a verified Talos snapshot
-with database parsing and restoration into a private local directory.
-The helper pins an official etcd `3.6.5` archive, verifies its SHA-256, extracts
-only `etcdutl`, and preserves source bytes. It requires the parsed snapshot
-metadata to match the backup manifest and retains revision/key count after
-checksum-enabled restore. Each invocation has a separate output directory.
-
 **Validation:** twelve behavioral fixtures pass using synthetic input and a fake
 client. On 2026-09-07, the merged helper completed one real offline restore
 using the checksum-pinned etcd `3.6.5` macOS ARM64 tool in 2.68 seconds.

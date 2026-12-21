@@ -425,15 +425,7 @@ also be reclaimed before admission; recheck immediately before each admission.
 
 ## Safety Gates
 
-Before changing live node state, run the repository validation:
-
-```sh
-nix run .#validate
-```
-
-This generates the Terragrunt stack, checks HCL formatting and validity, runs
-static checks, and applies Conftest policies. Pair it with the relevant
-change-specific validation:
+Before changing live node state, run the relevant checks:
 
 - Talos machine config: `talosctl validate --mode metal --strict`.
 - Kubernetes or Argo CD desired state: `kubectl kustomize`, `kubectl diff`, or a

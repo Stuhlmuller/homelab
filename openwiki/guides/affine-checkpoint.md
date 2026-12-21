@@ -17,10 +17,6 @@ revision. Redis stays online during the window.
    the three retained PVC/PV UID pairs. The command checks the NFS claim names,
    paths, retention policy and bindings before printing the digest.
 
-   ```sh
-   python3 -I scripts/ci/affine-checkpoint.py inventory
-   ```
-
 2. To schedule downtime, add `components: [checkpoint]` to
    `clusters/homelab/apps/affine/kustomization.yaml` in a dedicated PR on the
    currently serving image. Render with

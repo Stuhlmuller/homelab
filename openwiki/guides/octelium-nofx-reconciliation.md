@@ -13,34 +13,11 @@ commands below record the retired Octelium procedure.
 
 ## Historical preview and transport
 
-The former NOFX Service disabled anonymous access and attached
-`homelab-human-web-access`. Its native catalog was reconciled outside Argo CD
-with `scripts/octelium-nofx-reconcile.py`.
-It reads only NOFX by default, using an existing operator Octelium session.
-The Nix shell supplies the pinned Cloudflare client. Install Octelium CLI 0.35.0
-from the fixed release archives with committed SHA-256 checksums. The installer
-uses `sha256sum` when available (including the Linux Nix shell), with `shasum`
-as the Darwin fallback; checksum failure prevents installation.
-
-```sh
-bash scripts/install-octeliumctl.sh "$HOME/.local/bin"
-```
-
 Keep that directory on your normal PATH. Reconciliation rejects a missing client,
 a different release, or a different source commit before opening the transport.
 
-```sh
-nix develop --command python3 -I scripts/octelium-nofx-reconcile.py
-```
-
 Run previews from an already trusted checkout and shell. Isolated Python does
 not sandbox Nix evaluation; use the pre-Nix caller gate below for execution.
-
-Use `python3 -I` for both preview and execution. The entrypoint refuses ordinary
-Python invocation before importing other modules. Isolated mode excludes the
-script directory, current directory, user packages, and `PYTHONPATH` from
-module lookup, so an untracked `scripts/json.py` cannot execute before the
-clean-checkout guard. The guard still rejects untracked files during execution.
 
 The command starts a temporary unprivileged TCP carrier and a loopback CONNECT
 proxy restricted to the canonical API hostname. Only its child native-client
@@ -69,23 +46,6 @@ human authorization, and audit evidence.
 
 After this path is reviewed and merged, check out the exact reviewed main
 commit, pass the repository validation gate, and execute:
-
-```sh
-(
-  set -euo pipefail
-  reviewed_main_sha=FULL_REVIEWED_MAIN_SHA
-  checkout_changes="$(git status --porcelain=v1 \
-    --untracked-files=all --ignore-submodules=none)"
-  checkout_head="$(git rev-parse --verify HEAD)"
-  remote_head="$(git ls-remote \
-    https://github.com/Stuhlmuller/homelab.git refs/heads/main | cut -f1)"
-  test -z "$checkout_changes"
-  test "$checkout_head" = "$reviewed_main_sha"
-  test "$remote_head" = "$reviewed_main_sha"
-  nix develop --command python3 -I scripts/octelium-nofx-reconcile.py \
-    --execute --expected-sha "$reviewed_main_sha"
-)
-```
 
 The caller checks the clean, exact local/remote commit before entering Nix,
 so an unreviewed flake or shell hook cannot run ahead of that check. The Python

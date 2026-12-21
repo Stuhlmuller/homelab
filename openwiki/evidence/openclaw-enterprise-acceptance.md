@@ -48,8 +48,6 @@ inventories, credentials, diagnostics, model prompts and backups stay private.
 | Envoy/Gateway API private route | Pending | — | Pending |
 | PostgreSQL roles/TLS and isolated restore | Pending | — | Pending |
 | Private browser access source | [access PR #1420](https://github.com/Stuhlmuller/homelab/pull/1420), `bd5bd437`; [installation PR #1424](https://github.com/Stuhlmuller/homelab/pull/1424), `e24dc89` | — | Source validated: authenticated Octelium console and post-auth redirect, opaque native-host private route and DNS/certificate from #1420; cookie and trusted-proxy declarations from #1424. Live URL cutover and browser/TLS/WebSocket acceptance remain pending. |
-| Protected Enterprise operations stages | [workflow](https://github.com/Stuhlmuller/homelab/blob/617c6ad7f7887a7ab00d100d5a65563d806052d3/.github/workflows/openclaw-enterprise-operations.yml), [stage guard](../../scripts/ci/openclaw-enterprise-stage.sh), [journal dispatcher](../../scripts/ci/openclaw-enterprise-journal-operator.py) | — | Source-only. Fixed dispatch is guarded and serialized; full-sync blocks on the unselected installation phase. Reconcile, stop and verification have a source-bound in-cluster Job with a retained journal PVC, but its disabled declaration lacks verified placement, PV/image identities and bootstrap credential. Binding needs an owner-controlled private key; restore and acceptance remain blocked. T041/T043 and live outcomes remain pending. |
-| Recovery failure fixtures (T050) | [recovery test](../../scripts/ci/openclaw-enterprise-recovery-test.py), [static gate](../../scripts/ci/static-checks.sh) | — | Source-only: 12 tests passed in the Nix development shell on 2026-10-25. They cover native stop ordering, lost/uncertain termination, retained new and legacy state, PVC retention, blocked enforcement removal and incomplete backup material. T054 orchestration and live restore remain pending. |
 | Scheduled complete new-state backup (T051) | [backup script](../../clusters/homelab/apps/openclaw-enterprise-foundation/backup.sh), [pinned Agent stop contract](https://github.com/openclaw/openclaw-enterprise/blob/33bb74590a749f37934da4502fca6035cd234a55/docs/reference/agents.md#L328-L334), [pinned recovery guide](https://github.com/openclaw/openclaw-enterprise/blob/33bb74590a749f37934da4502fca6035cd234a55/docs/guides/deploy/production-handoff.md#L108-L130) | — | Pending: no identity-checked producer across the separate operator/Agent PVC namespaces, tenant Secret value capture, in-cluster credential/protected publication path, or encrypted off-node mount. Supported stop clears the active revision and resume needs a new deployment; upstream has no general backup command and rejects live SQLite/PVC copies. At 2026-10-25 12:41 UTC, read-only `kubectl api-resources --api-group=snapshot.storage.k8s.io` returned no resources, so no VolumeSnapshotClass is available for an online snapshot path. No scheduled capture or independent restore receipt. |
 | Complete new-state recovery material (T049/T051) | [foundation recovery boundary](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/openclaw-enterprise-foundation/README.md), [packager](../../clusters/homelab/apps/openclaw-enterprise-foundation/backup.sh), [restore fixture](../../clusters/homelab/apps/openclaw-enterprise-foundation/restore-drill.yaml) | — | Blocked. The packager has no producer for the pinned chart's two bootstrap PVC files, the OCE-owned tenant Agent claim, tenant Secrets and metadata, operator journal, or gateway TLS material. No declared writer fence, encrypted off-node publisher, or complete isolated service restore exists. T049/T051 have no acceptance receipt. |
 | Enterprise install and hook failure matrix | Pending | — | Pending |
@@ -89,16 +87,6 @@ writes its dump and recovery material in plaintext to `/backup` before
 rename. NFSv3 `sec=sys` does not encrypt transport, QNAP at-rest encryption is
 unverified, and the same NAS is not an independent off-NAS copy. Encrypt before
 the first NFS write, then prove an isolated decrypt-and-restore.
-
-The 215-image public catalog passed protected `image_scope=all` run
-[`40172274517`](https://github.com/Stuhlmuller/homelab/actions/runs/40172274517).
-Both jobs succeeded and its final marker confirms matching digests and complete
-authenticated Harbor pulls. At acceptance, these six publication-bundle files
-matched main `8877b3b73f74a1d023456f46ad9510a3d88b22ed` byte for byte:
-`scripts/config/harbor-images.json`, `.github/workflows/harbor-mirror.yml`,
-`scripts/ci/harbor-publish.sh`, `scripts/ci/install-kubeconfig.sh`, `flake.nix`
-and `flake.lock`. T004 remains open until the changed Enterprise operator source
-has a new signed, authenticated-pull publication and pinned digest.
 
 The successful Enterprise bundle's [job summary](https://github.com/Stuhlmuller/homelab/actions/runs/40048058867#summary-120734188450) records these immutable references:
 
@@ -636,34 +624,6 @@ is the Pod budget, while the node working set includes host use. Separately,
 under allocatable. These snapshots do not measure enforcer peaks, host growth,
 restart overlap, image-pull space or cleanup. No reviewed placement has vacated
 the node; keep T022 and T027 blocked.
-
-Suspension would interrupt Dispatcharr's IPTV/EPG export and Langfuse's
-telemetry UI/ingestion; [LiteLLM](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/litellm/README.md)
-still requires Langfuse-attributed caller traces for its acceptance checks.
-Before relying on this capacity release, qualify caller behavior and complete
-the [recovery contracts](../guides/application-recovery.md): Langfuse needs coordinated
-PostgreSQL, ClickHouse, Valkey and raw-event S3 recovery plus encryption/salt
-secrets and a queue-loss decision. An October 25 read-only inventory found
-4,683,189,334 bytes of active ClickHouse parts and 827,069,112 bytes across
-1,857 Langfuse blob-bucket versions. Those alone exceed the 5 GiB whole-set
-limit in [`application-backup.py`](../../scripts/application-backup.py).
-The [blob IAM policy](../../IaC/terragrunt-catalog/modules/aws-langfuse-blob-storage/main.tf)
-lacks `ListBucketVersions` and `GetObjectVersion`; an exact independent copy
-needs a reviewed scoped grant and componentized publication. Dispatcharr needs
-a paired PostgreSQL and runtime-files set plus private provider credentials.
-Draft #1666 keeps its one-shot capture Job outside active GitOps. Including it
-would create the Job before a separate checker could prove a continuous writer
-fence; its commit-shaped `FENCE_REF` and pre/post Pod snapshots alone cannot
-exclude a transient writer. A protected capture path still needs a reviewed
-start gate, continuous Pod observation or equivalent durable audit through the
-capture window, exact Argo revision and Deployment identity/generation, both
-source PVC/PV identities, and a completed Job bound to an off-host checksummed
-manifest. No such fence receipt, approved backup-host mount, or offsite copy
-exists, so the paired publisher must keep rejecting Dispatcharr.
-Retained PVCs make a declarative pause reversible but are not independent
-backups. No suspension,
-relocation, taint, local claim, or permanent retirement is authorized by this
-review; T022, T027 and T035 stay open.
 
 ## Historical post-Traefik recovery capacity recheck
 

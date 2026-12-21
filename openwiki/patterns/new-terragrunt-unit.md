@@ -11,7 +11,6 @@ Use this checklist before adding or changing a Terragrunt unit.
 
 ## Read First
 
-- `.agents/skills/terragrunt-workflows/SKILL.md`
 - [GitOps Flow](../architecture/gitops-flow.md)
 - [Validation Gates](../operations/validation-gates.md)
 - Nearby peer units in the same stack
@@ -39,23 +38,6 @@ Use this checklist before adding or changing a Terragrunt unit.
 9. Use `dependency` blocks only when the unit must consume another unit's
    outputs.
 10. Format and validate the smallest affected scope before planning or applying.
-
-The repository-local Application module fixes its API-owned computed fields:
-metadata annotations/labels, destination name, and qualifying multi-source
-chart/ref/directory paths. Callers supply the manifest, with no unused computed
-field override. The SSM-backed Kubernetes Secret module likewise fixes `Opaque`
-and rejects empty or `REPLACE_ME` values; ephemeral reads, write-only data and
-the caller's rotation revision remain unchanged. See the
-[Application module](../../IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf)
-and [Secret module](../../IaC/terragrunt-catalog/modules/kubernetes-secret-from-ssm/main.tf).
-In default ownership mode, omit `spec.source.helm.parameters` from the manifest
-to keep controller-owned runtime overrides out of Terraform's apply payload.
-The staged Tailscale CI API proxy follows this path without creating an
-ImageUpdater; the actual-provider regression covers retaining runtime
-`enabled` and `image.digest` Helm parameters across a source edit.
-The native HCL regression `scripts/ci/argocd-computed-fields-test.py` covers
-omitted, null, dot and explicit source paths. Use explicit null comparisons:
-OpenTofu's `contains` rejects a null search value, even in a list containing null.
 
 ## Knowledge-Base Update
 

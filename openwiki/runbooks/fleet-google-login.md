@@ -103,17 +103,6 @@ Its default is a dry run with no credential or service access. It prints fixed
 diagnostics on credential-bearing failures; inspect pending MDM commands before
 retrying an uncertain write.
 
-```sh
-python3 -I scripts/ci/fleet-google-login-test.py
-python3 -I scripts/fleet-google-login.py validate
-python3 -I scripts/fleet-google-login.py store \
-  --credential-file /absolute/private/google-oauth.json --execute
-python3 -I scripts/fleet-google-login.py install-profile \
-  --password-file /absolute/private/fleet-admin-password --execute
-python3 -I scripts/fleet-google-login.py install-software \
-  --package-file /absolute/private/XCreds-5.9.1-9157.pkg --execute
-```
-
 The credential input must be an owner-only regular file outside the checkout.
 The operator reads SSM without printing its value, builds the profile in memory
 and uses the existing exact-local-Mac Fleet delivery helper. After pilot
@@ -171,12 +160,6 @@ path using the installed vendor command
 local login, and only then remove its managed profile. Preserve users and homes.
 For a remote Mac, verify native login on that exact device after the vendor
 rollback, then run the operator from the trusted machine:
-
-```sh
-python3 -I scripts/fleet-google-login.py remove-profile \
-  --host-id <Fleet-Mac-ID> --native-login-restored \
-  --password-file /absolute/private/fleet-admin-password --execute
-```
 
 The explicit attestation is required because the operator cannot inspect a remote
 Mac's login authorization database; Fleet still verifies platform and enrollment.

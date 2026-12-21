@@ -14,20 +14,6 @@ configuration. This note does not claim live activation. See
 
 ## Product and version boundaries
 
-The products are **Octelium** and **Cordium**. The repository's console is
-`https://console.stinkyboi.com`; developer access is
-`https://cordium.stinkyboi.com`, with applications below
-`*.cordium.stinkyboi.com`. These names are checked by
-`scripts/octelium-e2e-check.sh`.
-
-Repository pins are Octelium Core **0.35.0**
-(`scripts/octelium-cluster-bootstrap.sh`), Enterprise **0.22.0**
-(`scripts/octelium-enterprise-package.sh`), and Cordium **0.12.7**
-([archived runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/cordium/README.md)). Upstream Cordium's latest release
-was **0.14.0**, published August 29. Current `/latest/` documentation is a
-capability reference, not proof every field works on the deployed versions.
-[Official Cordium release](https://github.com/octelium/cordium/releases/tag/v0.14.0).
-
 ## Supported capabilities and useful homelab applications
 
 | Capability | Finding and application |

@@ -9,15 +9,6 @@ tags: [homelab, operations]
 
 ## AgentBox network qualification
 
-The [container trial](../../scripts/ci/cilium-migration-check.py) uses a
-dedicated disposable Kind cluster. Run it with
-`nix develop --command python3 -I scripts/ci/cilium-migration-check.py` on
-a Linux host with Docker. The pilot trial retains its original AgentBox overlay;
-the staged manual Application now selects the separate coexistence overlay.
-The [operator runbook](../guides/agentbox-pilot.md#container-only-pilot-on-acer)
-owns attachment, admission and verification. Keep the primary network
-and policy outside automatic sync.
-
 The mixed-overlay trial loads its
 [pilot fixture](../../clusters/homelab/platform/cilium/fixtures/agentbox/agentbox-isolation.yaml)
 in Kind. The fixture keeps the original namespace deny and the runtime
@@ -128,14 +119,6 @@ the saved baseline and investigate residual devices before readmission.
 
 ## Protected route preflight
 
-The [migration workflow](../../.github/workflows/cilium-migration-check.yml)
-runs disposable coexistence and egress trials on matching pull requests and
-pushes. Its protected preflight runs only on a push to `main` in
-`Stuhlmuller/homelab` whose head commit message contains `[cilium-preflight]`
-and whose changed paths match the workflow filter. This README matches
-`clusters/homelab/platform/cilium/**`. A wiki-only merge does not trigger it.
-Preserve the markers in the reviewed squash commit when merging.
-
 For initial installation, include `[cilium-preflight]` in the squash title or
 body. That mode requires an absent Cilium DaemonSet. For an installed acer
 pilot, put both `[cilium-preflight]` and `[acer-pilot]` on the first line of
@@ -236,16 +219,6 @@ Keep the protected job on the reviewed main revision until its receipt and
 temporary reader cleanup have been verified. Repeat the comparison if main
 changes before activation. Capture both resource lists in a private operator
 directory outside Git with the direct LAN context selected.
-
-```sh
-set -eu
-umask 077
-evidence="$(mktemp -d)"
-kubectl get pods -A -o json >"$evidence/pods.json"
-kubectl get ciliumendpoints -A -o json >"$evidence/endpoints.json"
-python3 -I scripts/cilium-cutover-check.py --cidr 10.245.0.0/16 \
-  --pods "$evidence/pods.json" --endpoints "$evidence/endpoints.json"
-```
 
 If a held workload has no running Pods, record its retained state and
 recovery point separately. Do not start a paused workload to satisfy this
@@ -424,14 +397,7 @@ check has `stage=cilium-route-preflight`, `phase=route-check`,
 `exitCode=0` and `verified=true`. Keep node route inventories private.
 Track the actual first sync and its live acceptance in the pilot issue.
 
-
 ## Gates from active pilot to first worker
-
-Use authenticated direct LAN access for operator maintenance and recovery once
-proven. On macOS, inspect routes without stopping Tailscale or changing its
-preferences. The addresses below come from the
-[reviewed node inventory](../../scripts/config/platform-maintenance.json).
-Recheck it before execution.
 
 ```sh
 networksetup -listallhardwareports
@@ -475,11 +441,6 @@ Hosted runners still depend on the approved Connector and API proxy.
    For an evacuation, verify replacement capacity and surviving dependencies
    before draining. Treat the sole control plane separately. Confirm API and
    hosted runner access before and after touching the Connector node.
-
-The [protected evacuation helper](../../scripts/cilium-evacuate-worker.py)
-targets `zimaboard-2`, requires automatic sync and rejects existing
-CiliumNodeConfigs. Review and test the operator path for the intended node
-and overlay before any drain. Keep the protected checks intact.
 
 ## Protect AgentBox during overlay migration
 
@@ -555,17 +516,6 @@ Stop on drift.
    Run the read-only check from reviewed main and verify the saved quota, PVC
    and PV UIDs. Keep snapshots and command output private.
 
-   ```sh
-   umask 077
-   evidence="$(mktemp -d)"
-   kubectl get pods -A -o json >"$evidence/pods.json"
-   kubectl get ciliumendpoints -A -o json >"$evidence/endpoints.json"
-   admission=validatingadmissionpolicy,validatingadmissionpolicybinding
-   kubectl get "quota,sts,deploy,$admission" -A -o json >"$evidence/hold.json"
-   python3 -I scripts/cilium-cutover-check.py --pods "$evidence/pods.json" \
-     --endpoints "$evidence/endpoints.json" --agentbox-hold "$evidence/hold.json"
-   ```
-
    Require zero CiliumEndpoints, zero pilot-network Pods, reconciled zero pilot
    replicas, the admission hold and both effective Pod quotas. The optional
    inference Deployment can be absent while the admission hold stays enforced.
@@ -618,19 +568,6 @@ steady-state chart before removing the migration selector.
 
 ## In-place handoff
 
-Use this local path for the approved downtime window in
-[#2467](https://github.com/Stuhlmuller/homelab/issues/2467#issuecomment-7742598992).
-It follows the [no-reboot trial](../../scripts/ci/cilium-migration-check.py).
-Run the first check from clean, reviewed, current main before creating the
-selector object. Keep output private.
-
-```sh
-nix develop --command python3 -I scripts/cilium-evacuate-worker.py \
-  --check --allow-downtime --expected-sha "$(git rev-parse HEAD)"
-kubectl create --dry-run=server --validate=strict \
-  -f clusters/homelab/platform/cilium/node-migration.yaml
-```
-
 1. Verify authenticated Kubernetes and Talos access over the direct LAN,
    the protected receipt for coexistence, the hosted round trip, cached
    installers and working cross-node traffic. Record boot IDs, CNI file
@@ -673,11 +610,6 @@ while other nodes use it. Record evidence and any exceptions in #2467.
 
 For evacuation with service continuity, inspect first-worker readiness:
 
-```sh
-nix develop --command python3 -I scripts/cilium-evacuate-worker.py \
-  --check --expected-sha "$(git rev-parse HEAD)"
-```
-
 Run from exact current `main` after the manual four-node coexistence sync.
 This mode targets `zimaboard-0`, requires migration, homelab and coexistence
 values in order, and refuses any NodeConfig or migration
@@ -693,14 +625,6 @@ capacity, functional traffic, backup integrity, rollback or direct LAN recovery.
 Accept those separately before maintenance. The protected evacuation mode and
 its fixed `zimaboard-2` target are unchanged. The local check never performs a live drain.
 
-1. Run the disposable [Cilium coexistence trial](../../scripts/ci/cilium-migration-check.py)
-   for Flannel, thick Multus, Istio ambient and Cilium. It verifies cross-overlay Pod and
-   Service connectivity, DNS, and the interface and IP of a synthetic Multus
-   secondary attachment. On the migrated worker and again after rollback,
-   a fresh ambient Pod must accept all three clients before policy. Require
-   inbound ztunnel policy rejections for plaintext under strict mTLS and
-   for an unlisted identity under the workload allowlist. Verify the allowed
-   identity and reverse DNS-backed Service path still work.
 2. Publish and admit the exact chart images through the Harbor image pipeline.
    Register the suspended Application through GitOps, then implement the protected
    node-by-node cutover and rollback. For drains check eviction feasibility. Retain
@@ -724,12 +648,6 @@ its fixed `zimaboard-2` target are unchanged. The local check never performs a l
    Talos access from a tailnet client. Keep evacuation on hold until these
    checks pass. A full worker drain would evict the proxy before its
    replacement is ready.
-
-   The [protected evacuation](../../scripts/cilium-evacuate-worker.py)
-   requires Cilium to have reconciled the exact reviewed `main` revision. It
-   checks for a Ready Connector proxy on a surviving node immediately before
-   live drain and rechecks afterward. Verify tailnet Talos access again before
-   completing a protected evacuation.
 
 3. Inventory effective egress and install explicit workload grants for DNS,
    API access, internal peers and approved external destinations. Verify
@@ -767,19 +685,6 @@ routes. Stop on any unexplained legacy address, attachment or lease.
 
 Keep snapshots on the private operator host. Repeat the Pod checks before
 and after each change. Do not publish raw manifests or machine configurations.
-
-```sh
-set -eu
-umask 077
-evidence="$(mktemp -d)"
-kubectl get pods -A -o json >"$evidence/pods.json"
-kubectl get ciliumendpoints -A -o json >"$evidence/endpoints.json"
-kubectl get network-attachment-definitions -A -o json >"$evidence/nads.json"
-python3 -I scripts/cilium-cutover-check.py --pods "$evidence/pods.json" \
-  --endpoints "$evidence/endpoints.json" --cidr 10.245.0.0/16
-talosctl -e 10.1.0.199 -n 10.1.0.199 get manifests 05-flannel -o json \
-  >"$evidence/flannel.json"
-```
 
 Save the Talos manifest before disabling generation. Afterward expect
 `05-flannel` to be absent. Compare the saved objects with their live
@@ -1087,18 +992,6 @@ qualification. Cilium still uses `enable-policy=default`, so enforcement affects
 every selected endpoint on the canary, including workloads with existing
 NetworkPolicies. Cluster-scoped policy selectors can select its endpoints too.
 
-The [protected route modes](../../scripts/cilium-route-preflight.py)
-qualify historical CNI, Service, audit and node-identity transitions. Their
-expected prior ConfigMap and upstream chart identity differ from the current
-Harbor audit baseline. The later modes also require zero NodeConfigs. Retain the
-accepted transition receipts. Use the operator-local verifier from a reviewed
-current-main checkout with the authenticated direct LAN context selected:
-
-```sh
-python3 -I scripts/cilium-route-preflight.py --inspect-policy-rollout \
-  --context "$lan_context" --expected-sha "$main_sha"
-```
-
 Run it before the first override and after each agent replacement. Pass
 `--enforcing-node zimaboard-0` after the first restart, then repeat the flag
 for every enforcing node as the rollout progresses. After rollback remove the
@@ -1209,11 +1102,6 @@ must have both directions selected.
 
 Use the checkout containing the new registration and its exact compared SHA:
 
-```sh
-python3 -I scripts/cilium-route-preflight.py --inspect-policy-rollout \
-  --context "$lan_context" --expected-sha "$main_sha" --permanent-phase staged
-```
-
 This requires a healthy OutOfSync six-file Harbor comparison above the
 successful five-file Harbor audit sync, shared audit enabled, all four exact
 overrides, and enforcement on every agent and workload endpoint. A shared
@@ -1223,13 +1111,6 @@ Stop if any node or required flow has lost its qualification.
 Manually sync `platform-cilium` at the verified comparison without pruning.
 Verify the ConfigMap now reads `"false"` and all saved agent and Envoy UIDs
 match. Run the post-sync check with the full remaining override inventory:
-
-```sh
-python3 -I scripts/cilium-route-preflight.py --inspect-policy-rollout \
-  --context "$lan_context" --expected-sha "$main_sha" --permanent-phase active \
-  --override-node zimaboard-0 --override-node zimaboard-1 \
-  --override-node zimaboard-2 --override-node acer
-```
 
 The post-sync check requires a healthy Synced six-file Harbor Application,
 shared audit disabled, and enforcement on all four nodes. Remove one exact

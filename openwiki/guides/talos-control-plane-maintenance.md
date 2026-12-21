@@ -389,11 +389,6 @@ The workload that triggered the pressure remains unconfirmed.
 From a trusted operator host with authenticated Talos and Kubernetes access,
 Git, jq, SQLite, curl, and access to the private Maintainerr URL:
 
-```sh
-scripts/recover-zimaboard-0.sh --preflight
-scripts/recover-zimaboard-0.sh --recover
-```
-
 Preflight checks the worker, its three peers, and Maintainerr's retained local
 volume. It refuses SQLite sidecars, reads the database twice, compares the
 copies, and runs SQLite integrity_check. Keep the printed private copy path

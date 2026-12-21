@@ -92,13 +92,6 @@ then run the following in the intended generated unit in a private terminal.
 nix develop --command terragrunt run -- plan -detailed-exitcode -lock-timeout=5m
 ```
 
-Exit 0 is clean, 2 indicates changes and 1 indicates failure. Resolve
-authentication or locking errors before interpreting drift. Follow the
-[unit unlock skill](../../.agents/skills/terragrunt-state-unlock/SKILL.md)
-for [state unlock](https://docs.gruntwork.io/2.0/docs/pipelines/guides/unlock/) and the
-[pipeline secrets skill](../../.agents/skills/homelab-pipeline-secrets/SKILL.md)
-for identity changes.
-
 ## Activation checklist
 
 Keep the candidates inactive until a reviewed PR demonstrates all of these.

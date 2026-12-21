@@ -28,34 +28,6 @@ Credentials are read privately through existing approved custody, never chat.
 
 ## Operator acceptance helpers
 
-`python3 -I scripts/adguard-check.py --server <observed-ip>` is read-only and
-must bind Service UID/address, expected operator ownership, identity-verified online peer,
-config/source revisions, active filters and direct DNS results. A separate
-client mode records actual system resolver results with OS/client version,
-exit-node mode and cache method. Direct queries cannot impersonate client mode.
-
-`python3 -I scripts/adguard-dns-cutover.py --mode cutover --plan <private-saved-plan>`
-previews the exact current-main saved plan. `--execute` additionally reruns all
-required direct acceptance in the same invocation: <=300 monotonic seconds for
-the full set, <=60 seconds between successful completion and apply. Persisted
-receipts cannot authorize execution; reject future/negative times or clock
-regression. Bind checks to source/deployed/config revisions, Service UID/IP,
-full peer identity, plan SHA-256 and complete before/after DNS policy.
-Immediately re-read main/config/endpoint/live policy and plan bytes; mismatch
-requires a new plan/check run. Native state locks/stale-plan rejection remain.
-Permit only the intended DNS singleton update with fully known values, no
-unrelated resource changes, replacements or deletions. Check actual policy/state
-before any retry following an uncertain outcome.
-
-`python3 -I scripts/adguard-dns-cutover.py --mode rollback --plan <private-saved-plan>`
-previews deliberate restoration. `--execute` uses existing administrator access,
-clean current-main rollback source and an exact DNS-only saved plan. Validate
-captured prior policy against reviewed pre-cutover source; validate fresh live
-policy against recorded activated policy and exact plan before/after values.
-If live policy already matches the captured previous policy, report no-op without
-another write. Re-read current main/live policy/plan digest before applying,
-with the same 300-second validation and 60-second final-delay bounds.
-
 Rollback does not require a healthy AdGuard server, admin UI, active filter,
 online peer or unchanged failed Service. It must not invoke the normal cutover
 health gate. Missing prior-policy record, unrelated drift or administrator

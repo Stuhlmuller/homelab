@@ -12,16 +12,11 @@
 
 **Purpose**: Confirm the fixed migration snapshot and the current guard before changing code.
 
-- [X] T001 Inspect the 27 approved names, four legacy names, current Cloudflare helper, preflight, and mocked fixture in `scripts/config/tailscale-private-dns.json`, `scripts/tailscale-private-dns.sh`, `scripts/tailscale-private-dns-check.py`, and `scripts/ci/tailscale-private-dns-test.py`; keep the 27-name private inventory unchanged.
-
 ---
 
 ## Phase 2: Foundational (Shared Retirement Set)
 
 **Purpose**: Establish one validated 26-name public deletion set while retaining all 29 current private answers.
-
-- [X] T002 Add a failing test for the ordered 26 non-apex retirement names, fixed 27-name inventory digest, and excluded four legacy names in `scripts/ci/tailscale-private-dns-test.py`.
-- [X] T003 Derive and validate the exact 26-name retirement set from the fixed inventory, excluding only `stinkyboi.com`, in `scripts/tailscale-private-dns-check.py`; preserve private DNS for every approved name and HTTPS checks for the original 27 migration routes.
 
 **Checkpoint**: The preflight distinguishes public deletion targets from private resolver approvals.
 
@@ -33,10 +28,6 @@
 
 **Independent Test**: Mock a preview and execution, then confirm exactly the 26 owner names are queried and only their address records are removed; after live cutover, public authoritative and recursive answers are absent for those names and a concrete Cordium wildcard child.
 
-- [X] T004 [US1] Add a failing 26-name dry-run test that excludes the apex from `checked_names`, `baseline_records`, Cloudflare target queries, and maximum-TTL calculation in `scripts/ci/tailscale-private-dns-test.py`.
-- [X] T005 [US1] Use the validated 26-name set for Cloudflare queries, preview, baseline, TTL, DELETE, readback, and completion output in `scripts/tailscale-private-dns.sh`; keep direct private DNS for every approved name and HTTPS readiness on the original 27 migration routes.
-- [X] T006 [US1] Add mocked execution cases for A/AAAA/CNAME removal, absent individual records, empty baseline, and the Cordium wildcard owner in `scripts/ci/tailscale-private-dns-test.py`.
-
 **Checkpoint**: The guarded helper can retire the 26 exact owner names without selecting the apex.
 
 ---
@@ -47,9 +38,7 @@
 
 **Independent Test**: Mock a cutover with apex A/MX/TXT/CAA, NS/SOA, legacy, Mastodon, and other unrelated records; confirm none change, the current 29-name private checker still covers the apex, and read-only public DNS-01 readiness passes before and after live cutover.
 
-- [X] T007 [US2] Extend Cloudflare fixtures and assertions so apex A/MX/TXT/CAA, NS/SOA, four legacy names, Mastodon and other unrelated owners, plus non-address types at target owners survive execution in `scripts/ci/tailscale-private-dns-test.py`.
 - [X] T008 [P] [US2] Explain the preserved public zone, private apex, DNS-01 validation, and unrelated-name behavior; replace stale 27-name public-retirement wording with the 26-name boundary and keep legacy endpoints distinct in `openwiki/guides/networking-tailnet-ingress.md`, `clusters/homelab/platform/tailnet-dns/README.md`, `openwiki/guides/secrets-aws-ssm.md`, and `openwiki/guides/octelium.md`.
-- [X] T009 [US2] Verify resolver approval and apex coverage with `scripts/ci/tailnet-dns-check-test.py` and `scripts/ci/tailnet-dns-test.py`; the initial 27-name approval later expanded to 29 names.
 
 **Checkpoint**: Public preservation and private apex behavior are explicit and testable independently of live deletion.
 
@@ -61,26 +50,6 @@
 
 **Independent Test**: Reject a stale 27-name evidence file, missing caller decisions, changed or incomplete records, excess TTL, or a public wildcard/CNAME/child-delegation conflict before any DELETE; allow an unchanged partial subset to resume.
 
-- [X] T010 [US3] Add failing evidence and no-write tests for exact 26-name
-  `checked_names` and `off_tailnet`, old 27-name evidence rejection, missing
-  confirmations, a wrong-owner response for a selected exact-name query,
-  changed baseline including same-ID full-field drift during inspection,
-  incomplete Cloudflare pages, wrong Cloudflare-zone nameservers,
-  failed/non-authoritative TTL replies, excess TTL, deliberate zero-replica
-  route exceptions, and safe partial retry in
-  `scripts/ci/tailscale-private-dns-test.py`.
-- [X] T011 [US3] Require exact 26-name evidence membership and record-owner/type validation while keeping all 29 current private-client DNS checks and the original 27 migration HTTPS checks, with serving routes strict and deliberately stopped backends accepted only on matching reviewed/live zero replicas, in `scripts/tailscale-private-dns-check.py`.
-- [X] T012 [US3] Generate a fresh private evidence template with all 26 empty `off_tailnet` decisions and no apex target records in `scripts/tailscale-private-dns.sh`; reject historical 27-name templates rather than adapting them.
-- [X] T013 [US3] Inspect the complete paginated public wildcard/CNAME/NS
-  inventory, block on relevant child NS delegation or out-of-set covering
-  wildcard A/AAAA/CNAME, and check effective Cloudflare authoritative answers
-  for all 26 names plus a concrete Cordium child before any DELETE; re-read
-  every target's full fields immediately before the first DELETE; fail closed
-  on an unexpected source or incomplete inspection, preserve out-of-scope
-  records, and add no-write wildcard/CNAME/delegated-NS and same-ID drift
-  fixtures in `scripts/tailscale-private-dns.sh`,
-  `scripts/tailscale-private-dns-check.py`, and
-  `scripts/ci/tailscale-private-dns-test.py`.
 - [X] T014 [P] [US3] Update exact 26-name preview, reviewed-SHA execution,
   caller evidence, previous-TTL verification, partial retry, and
   private-resolver recovery in `openwiki/runbooks/traefik-cutover.md` and
@@ -105,19 +74,6 @@
 ## Phase 6: Polish, Delivery, and Live Acceptance
 
 **Purpose**: Validate and merge the reviewed code, then execute and verify the guarded cutover from `main`.
-
-- [X] T016 Run `bash -n scripts/tailscale-private-dns.sh`, `python3 -I scripts/ci/tailscale-private-dns-test.py`, `python3 -I scripts/ci/tailnet-dns-check-test.py`, `python3 -I scripts/ci/tailnet-dns-test.py`, and `nix develop --command bash scripts/ci/static-checks.sh --offline-verified`; record any unavailable gate in `specs/005-retire-public-app-dns/tasks.md` or the PR.
-
-**T016 validation (2026-10-18):** Bash syntax, 23 focused Cloudflare/preflight
-tests, 9 direct DNS checker tests, the Nix private DNS declaration test,
-ShellCheck, secret scan, OpenWiki check, and `git diff --check` passed. The
-required
-`nix develop --command bash scripts/ci/static-checks.sh --offline-verified`
-was attempted but stopped at `nix-cache-signature-test.py`:
-the `homelab-manifest-policy` Nix store output had no available substituter.
-The affected DNS checks above passed independently.
-
-- [X] T017 Review the changed helper, preflight, tests, runbooks, and OpenWiki pages, then merge their protected PR to `main` before any live DELETE; include `scripts/tailscale-private-dns.sh`, `scripts/tailscale-private-dns-check.py`, `scripts/ci/tailscale-private-dns-test.py`, and `openwiki/runbooks/traefik-cutover.md` in the review.
 
 **T017 delivery (2026-10-19):** PR #1410 merged through the protected path at
 `2f94bec3f4d42b4759bfe5cab566633eaa7cb6d3`; no public DNS records were
@@ -157,8 +113,6 @@ validation and previously pulled the reviewed image. Authenticated native
 Octelium and Cordium calls and both surviving callbacks passed. A private
 baseline preserved 51 public DNS comparisons, Cloudflare delegation, four
 Ready DNS-01/certificate resources, and their source references.
-
-- [X] T019 Run the reviewed dry-run from `scripts/tailscale-private-dns.sh` into `~/.local/state/homelab/app-subdomain-retirement.json`; review all 26 exact owner IDs/types, preserved public records, broader wildcard/CNAME/child-delegation conflicts, effective authoritative answers, and old maximum TTL before editing confirmation fields.
 
 **T019 preview (2026-10-25):** The current-main preview selected exactly 26
 unique non-apex A records, all pointing at the reviewed private Traefik IP,
@@ -253,18 +207,7 @@ deadline before and after deletion; monitor callback latency separately.
 
 ### Parallel Example: User Story 2
 
-```text
-Task A: T007 preservation fixtures in scripts/ci/tailscale-private-dns-test.py
-Task B: T008 public/private DNS explanation in openwiki/guides/networking-tailnet-ingress.md, clusters/homelab/platform/tailnet-dns/README.md, openwiki/guides/secrets-aws-ssm.md, and openwiki/guides/octelium.md
-```
-
 ### Parallel Example: User Story 3
-
-```text
-Task A: T010 safety fixtures in scripts/ci/tailscale-private-dns-test.py
-Task B: T014 cutover instructions in openwiki/runbooks/traefik-cutover.md and specs/004-tailnet-service-dns/ plus openwiki/runbooks/feature-validation/retire-public-app-dns-validation.md
-Task C: T015 OpenWiki context in openwiki/runbooks/tailnet-ingress.md and openwiki/architecture/
-```
 
 ## Implementation Strategy
 

@@ -33,22 +33,6 @@ the snapshot does not claim compatibility or publication.
 
 ## Coverage and completion rule
 
-The repaired `scripts/harbor-image-inventory.py` declaration scan emits 85
-named references across 76 repository families, plus seven digest-only chart
-pins the helper does not resolve: five cert-manager components, local-path
-provisioner and a BusyBox pin. Existing catalog digests can resolve those names.
-
-The checked-in automation enrollment currently contains the public Chainguard
-Python pilot with active public import and consumer enrollment paused. This is
-not the active workload denominator.
-Implementation must repair the
-parser, render the pinned charts in `scripts/config/harbor-image-charts.json`,
-collect read-only runtime images, and reconcile declarations, hooks, init
-containers, sidecars and operator-generated Pods. Each actual consumer gets an
-assessment keyed by application/resource/container, source digest, update owner,
-evidence and reconsideration condition. Historical catalog entries alone do
-not define scope. Completion requires zero unassessed active consumers.
-
 ## Candidate and exception matrix
 
 “Candidate” means access/packaging supports a runtime test, not that compatibility

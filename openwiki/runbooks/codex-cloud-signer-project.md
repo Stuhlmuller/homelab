@@ -13,10 +13,6 @@ The [deployment](../../clusters/homelab/apps/codex-cloud-signer/kustomization.ya
 
 Run the repository fixture from the root in the development shell.
 
-```sh
-python3 -I projects/codex-cloud-signer/codex-cloud-signer-test.py
-```
-
 ## Pull readers for operator jobs
 
 The signer, staged Bulldozer overlay and Renovate maintenance jobs use

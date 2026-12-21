@@ -58,7 +58,6 @@ revision and exercise the service. See the
 - **Set up a cluster** with the [Talos onboarding guide](openwiki/guides/homelab-onboarding.md) and
   [Argo CD bootstrap guide](openwiki/guides/argocd-bootstrap.md).
 - **Add a workload** with the [application onboarding guide](openwiki/guides/argocd-app-onboarding.md).
-- **Write custom code** for the homelab in [`projects/`](projects/README.md).
 - **Explore the architecture or find a runbook** through the
   [OpenWiki quickstart](openwiki/quickstart.md).
 

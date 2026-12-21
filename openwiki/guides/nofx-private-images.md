@@ -244,17 +244,6 @@ idle reader is the only Pod allowed to remain; quota usage may therefore show
 that one Pod. Do not read or copy the PVC before both Deployments are stopped
 and the quota rejection is proven.
 
-Capture the complete claim, including SQLite sidecars, with the existing
-operator S3 backup path. Keep the source, S3 versions and local backup. Restore
-into a separate namespace with its own quota, never mounting the production
-claim there. Run the offline backup verifier and the isolated application,
-SQLite integrity, ledger/order ownership and rollback checks before accepting
-the capture. Keep trading, callbacks and exchange egress disabled throughout.
-The existing
-[`application-backup.py` NOFX procedure](application-recovery.md#stopped-configuration-captures)
-publishes and retrieves a checksummed, create-only, versioned S3 set. Verify
-the writer fence and isolated restore separately.
-
 Resume after backup/restore acceptance passes and capacity is available for
 NOFX; Cilium status alone does not require keeping NOFX paused. In one reviewed
 source revision, remove `maintenance-quota.yaml`, restore both Deployment
@@ -265,7 +254,6 @@ PVC.
 
 ## Verify a stopped-source backup and isolated restore
 
-[`scripts/nofx-backup-verify.py`](../../scripts/nofx-backup-verify.py) is an offline,
 read-only acceptance check for an operator-managed copy of the stopped
 `/app/data` volume and its independent isolated restore. It does not create or
 publish a backup, restore files, access S3, or prove that live writers were
@@ -273,10 +261,6 @@ fenced. Stop the backend cleanly after the trader and simulation checks above an
 keep callbacks and trading disabled during the capture and restore.
 
 Run against the two read-only data roots.
-
-```sh
-python3 -I scripts/nofx-backup-verify.py SOURCE_TREE ISOLATED_RESTORE_TREE
-```
 
 Replace the uppercase arguments with operator-local paths. A verified result
 requires byte-for-byte file equality, matching file and directory modes, a
@@ -291,10 +275,6 @@ trees and the backup originals after the check. Verify offsite retention,
 secret recovery and service recovery separately.
 
 Run the synthetic checks locally.
-
-```sh
-python3 -I scripts/ci/nofx-backup-verify-test.py
-```
 
 ## Recovery token rotation and failure modes
 

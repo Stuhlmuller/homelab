@@ -7,16 +7,7 @@ tags: [homelab, guides]
 
 # Scheduled Talos Etcd Backups On macOS
 
-`scripts/talos-etcd-schedule.py` runs the existing
-[verified snapshot command](talos-etcd-backup.md) on the operator's Mac through
-a user LaunchAgent. It contacts only the authenticated Talos snapshot API at
-the repository's LAN endpoint. It does not change cluster configuration.
-
 ## Cadence And Storage
-
-The committed policy in
-[`scripts/config/talos-etcd-backup-schedule.json`](../../scripts/config/talos-etcd-backup-schedule.json)
-owns these choices:
 
 | Setting | Behavior |
 | --- | --- |
@@ -56,19 +47,6 @@ commit. Replace all example paths and `<reviewed-main-SHA>` below; these are
 operator-local references, not environment inputs. The backup root must
 already exist with mode `0700`; the installer creates the private runtime and
 its scheduled child. Never point the root at `/tmp` or a worktree.
-
-```sh
-git fetch origin main
-git switch --detach <reviewed-main-SHA>
-mkdir -m 700 /path/to/private-etcd-backups
-/absolute/path/to/python3 scripts/talos-etcd-schedule.py install \
-  --revision <reviewed-main-SHA> \
-  --runtime-directory /path/to/private-etcd-runtime \
-  --backup-root /path/to/private-etcd-backups \
-  --talosconfig /path/to/current-private-talosconfig \
-  --talosctl /opt/homebrew/bin/talosctl \
-  --python /absolute/path/to/python3
-```
 
 `mkdir` is a one-time setup step; skip it when the private root already exists.
 The installer checks HEAD, main ancestry, and exact tracked source bytes. It
@@ -163,11 +141,6 @@ unreviewed local policy edits as a workaround; change the committed policy and
 reinstall reviewed code.
 
 ## Validation And Sources
-
-```sh
-python3 scripts/ci/talos-etcd-backup-check.py
-python3 scripts/ci/talos-etcd-schedule-check.py
-```
 
 These checks use synthetic snapshots and mocked local services. They exercise
 age gating, offline status, missing/corrupt data, network and timeout failures,

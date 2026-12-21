@@ -34,15 +34,6 @@ human approval or publication-release gate.
 2. From a clean checkout of exact current main, validate then execute the
    helper separately on each eligible worker after coordinator release:
 
-   ```sh
-   nix develop --command python3 -I scripts/talos-nix-builder-seccomp.py \
-     --node 10.1.0.200 --talosconfig /path/to/private/talosconfig \
-     --talosctl /path/to/talosctl-1.11.3
-   # Only after explicit release: same command plus
-   # --execute --expected-sha <full-current-main-sha>
-   # Repeat separately for 10.1.0.201.
-   ```
-
    The helper preserves active/persistent configuration and all unrelated
    profiles, refuses configuration/boot races, validates strictly for metal,
    applies only the named profile with no reboot, then waits up to 30 seconds
@@ -53,12 +44,6 @@ human approval or publication-release gate.
    Let Argo reconcile main; verify exact revision, Synced/Healthy/Succeeded,
    Pod 1/1, actual OCI profile, capabilities, sandbox=true,
    require-sigs=true and memory.max=1073741824.
-4. After fresh four-node readiness/pressure/lease/metrics/headroom checks and
-   coordinator release, run exactly one existing `scripts/nix-cache.py
-   publish --linux` attempt. Keep the private key outside Git, record
-   Pod UID/attempt UUID/session, retain deadlines and owned cleanup, and
-   never restart after an observation timeout. Any terminal failure consumes
-   that authorization; report it without widening the profile or retrying.
 5. Completion requires both actual signed outputs and fresh CI substitution
    without check rebuild, plus fresh live plans/cluster checks.
 
@@ -123,7 +108,6 @@ capacity change. Do not restart Pods, reclaim host caches, move the workload,
 change other workloads, or lower the guard to manufacture acceptance. Keep
 actual publication, fresh signed substitutions and live checks as separate
 completion gates. This receipt is dated evidence; recheck live metrics.
-
 
 ## Signed publication and warm CI receipt
 

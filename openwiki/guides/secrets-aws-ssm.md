@@ -46,13 +46,6 @@ Microsoft Entra SSO parameters are managed by the
 tenant URLs, and generated client secrets come from the managed application
 registrations.
 
-`/homelab/entra/google-workspace-federation-metadata` is an operator-only
-SecureString. It holds the Google Workspace SAML issuer, redirect endpoint and
-signing certificate used by the Entra federation operator module. It has no
-Kubernetes consumer and is not granted to External Secrets readers. Populate it
-only with `scripts/entra-google-workspace-federation-metadata.py` from clean,
-signed current `main` after downloading Google Workspace metadata.
-
 The `IaC/homelab/us-west-2/shared/aws-ssm-parameters` stack also attaches the existing
 `external-secrets_aws-ssm-auth` user to the
 `homelab-ssm-parameter-readers` IAM group. Deterministic customer-managed
@@ -85,16 +78,6 @@ account is SSO-only. Separate ExternalSecrets keep the root and administrator
 credentials out of Fleet server Pods. Preserve the encryption key with MySQL
 backups. Platform APNs/WSTEP identities are additional enrollment prerequisites;
 see the [Fleet secret contract](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/fleet/README.md#secrets-and-storage).
-
-`/homelab/fleet/google-oauth` is a separate operator-only SecureString for the
-dedicated Google Workspace XCreds Web client JSON. It is excluded from External
-Secrets readers and has no Kubernetes consumer. After protected declaration and
-apply, `scripts/fleet-google-login.py store` validates an owner-only private
-JSON file and replaces the placeholder from clean, signed, current `main`.
-The same operator renders the device profile privately and sends it through
-Fleet to the exact local Mac. Rotation requires reapplying that profile on each
-configured Mac; SSM updates do not automatically refresh device profiles.
-See the [Google login runbook](../runbooks/fleet-google-login.md).
 
 The [aws-ssm ClusterSecretStore manifest](../../clusters/homelab/apps/external-secrets/cluster-secret-store.yaml)
 defines eligible namespaces. It includes the active `public-tunnel` and
@@ -145,35 +128,6 @@ owns the SMTP settings. The [current Mastodon guide](../workloads/inventory.md#m
 covers release and recovery. Verify delivery separately from secret transfer.
 
 ## OpenClaw Enterprise credential contract
-
-The fresh Enterprise installation uses only `/homelab/openclaw-enterprise/*`;
-none of the old `/homelab/openclaw/*` or LiteLLM values are aliases. The shared
-SSM unit generates the six internal values below in encrypted state and grants
-their exact parameter names to the External Secrets reader. The model key is a
-placeholder until the [local Enterprise rotation](repo-rules.md#local-credential-rotation).
-Block activation and provider probes while the placeholder remains. The
-[writer](../../scripts/litellm-provider-credential.py) checks OpenRouter
-authentication and writes only `/homelab/openclaw-enterprise/model-api-key`;
-it never copies the LiteLLM credential. Verify the SSM version receipt,
-advance the committed `OnChange` ExternalSecret revision, and check the target
-Secret and OCC `harnessAuth` binding. After reviewed activation, verify real
-inference from the Agent on that consumer revision. Authentication at
-`/api/v1/key` alone is not acceptance. Remove the temporary GitHub secret only
-after that end-to-end check succeeds.
-
-Before rotating a working key, retain its known-good owner copy privately until
-the replacement passes. If the first key fails a pre-activation check, keep
-[`activationEnabled: false`](../../scripts/config/openclaw-enterprise.json),
-replace the temporary GitHub input with a corrected owner key, and repeat the
-same protected workflow; do not activate or delete unverified input. If the
-first activation or an active rotation fails real inference, stop the Agent
-through reviewed reconciliation and use the same fixed workflow to restore the
-still-safe known-good owner key. If none exists or it is unsafe, use a corrected
-new owner key instead. Verify the newer SSM version, commit another
-ExternalSecret revision, reconcile the OCC Secret and Agent, and confirm real
-inference on the restored consumer revision before deleting the temporary
-GitHub input or revoking the failed key. Keep all key values out of git,
-dispatch inputs and logs.
 
 | SSM parameter suffix | Producer | Planned ExternalSecret target/key | Runtime consumer |
 | --- | --- | --- | --- |
@@ -314,10 +268,6 @@ key; never print or copy an old state body while checking it.
 After a reviewed `data_revision` bump reaches a clean `main`, rotate the key
 with the repository helper:
 
-```sh
-scripts/rotate-external-secrets-aws-key.sh <administrator-profile> <data_revision>
-```
-
 First apply `IaC/homelab/us-west-2/operator/github-actions-role-policy` and
 `IaC/homelab/us-west-2/shared/aws-ssm-parameters` so temporary-session use is denied and the reader
 can no longer read its own credential parameters. The helper refuses to create
@@ -440,11 +390,6 @@ key also occupies an IAM key slot.
 | policy-bot | `policy-bot-config` | `policy-bot-config` | `/homelab/policy-bot/github-app/integration-id`, `/homelab/policy-bot/github-app/webhook-secret`, `/homelab/policy-bot/github-app/private-key`, `/homelab/policy-bot/oauth/client-id`, `/homelab/policy-bot/oauth/client-secret`, `/homelab/policy-bot/sessions-key` |
 | bulldozer | `bulldozer-config` | `bulldozer-config` | `/homelab/bulldozer/github-app/integration-id`, `/homelab/bulldozer/github-app/webhook-secret`, `/homelab/bulldozer/github-app/private-key` |
 
-Bulldozer's dedicated App ID and private key enter the two fixed SSM paths only
-through the local `bulldozer-credential.py` writer after its placeholders
-exist. The webhook secret is generated by OpenTofu and must match GitHub App
-webhook settings. Its `OnChange` ExternalSecret needs a reviewed metadata change
-after credential injection; the Deployment remains at zero replicas until then.
 | renovate | `renovate` | `renovate` | `/homelab/renovate/github-app/issuer-id`, `/homelab/renovate/github-app/private-key` |
 | renovate acceptance (staged) | `renovate-acceptance` | `renovate-acceptance` | `/homelab/renovate/acceptance/github-app/issuer-id`, `/homelab/renovate/acceptance/github-app/private-key` |
 
@@ -817,13 +762,6 @@ apply of `IaC/homelab/us-west-2/shared/aws-ssm-parameters`. From the exact
 reviewed, clean remote
 `main`, use an existing operator SSO profile and the repo-owned manifest flow:
 
-```sh
-aws sso login --profile <operator-sso-profile>
-reviewed_main_sha=$(git rev-parse HEAD)
-python3 -I scripts/renovate-acceptance-app.py --profile <operator-sso-profile> \
-  --expected-sha "$reviewed_main_sha" create
-```
-
 Open the printed loopback URL on the same machine, create the App under the
 `Stuhlmuller` organization, then use the printed installation URL to install
 it on **all repositories**. The manifest requests repository read access for
@@ -836,21 +774,10 @@ memory and sends the PEM to SSM through AWS CLI stdin. It prints no key,
 token, or SSM value. Verify
 the completed installation from that same reviewed main:
 
-```sh
-python3 -I scripts/renovate-acceptance-app.py --profile <operator-sso-profile> \
-  --expected-sha "$reviewed_main_sha" verify
-```
-
 If intake stops after GitHub creates the App, keep the public App ID printed
 before either SSM write. If the private-key slot reached version 2 but the
 issuer slot remains the version-one placeholder, resume that exact App from
 the current reviewed main:
-
-```sh
-reviewed_main_sha=$(git rev-parse HEAD)
-python3 -I scripts/renovate-acceptance-app.py --profile <operator-sso-profile> \
-  --expected-sha "$reviewed_main_sha" --app-id <printed-public-app-id> resume
-```
 
 `resume` checks the stored key against that App's exact name, organization,
 read grants, and event policy before writing only the acceptance issuer slot.
@@ -869,17 +796,6 @@ App Secret `renovate-acceptance` at `/var/run/secrets/renovate-acceptance`;
 they cannot read the writer's `renovate` Secret. The inventory Job alone also
 mounts the one-shot review Secret described below. The intake accepts initial
 placeholders only. Rotation needs a separately reviewed path.
-
-The private acceptance review is a separate one-shot input that can exceed one
-SSM SecureString. After private owner, policy, and source review, use the
-guarded [operator command](../../scripts/renovate-acceptance-review.py) from
-current signed `main` to create the fixed, immutable
-`automation/renovate-acceptance-review` Secret. Only the staged inventory Job
-mounts it. The Job copies the input to the dedicated acer-local ledger before
-freezing its sample; the read-only App and review input remain separate.
-Retire the transient Secret after a successful inventory Job, or retract it
-before activation or after a terminal failure. Neither operation changes the
-private ledger. No additional SSM reader grant is needed for review delivery.
 
 ### Retire the temporary acceptance identity
 
@@ -1087,13 +1003,6 @@ there is no new namespace-wide SSM prefix grant. `automation/adguard-config`
 uses OnChange and an explicit revision marker. Its template emits only the
 bcrypt hash into initialized JSON configuration; no plaintext password enters
 Git or the AdGuard configuration. The username is `admin`.
-
-Changes to credential/configuration revisions need a declared rollout marker.
-The [AdGuard recovery helper](../../scripts/adguard-recovery.py) reads the exact
-protected parameter privately after checking the homelab AWS account and records
-only ARN/version metadata. Administrator recovery requires independent access to
-SSM and encrypted IaC state. The [app runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/adguard/README.md)
-describes private password files, isolated recovery and retention limits.
 
 ## Retired media backup
 

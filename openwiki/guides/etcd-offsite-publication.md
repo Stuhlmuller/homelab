@@ -11,13 +11,6 @@ For recurring attempts using this publisher and an existing AWS/SSO profile,
 see [Scheduled Etcd Offsite Attempts](etcd-offsite-schedule.md). The manual
 commands below remain unchanged.
 
-`scripts/etcd-offsite-backup.py` publishes one already verified local snapshot
-and manifest, then downloads their exact S3 versions and repeats offline
-checksum verification. It uses the
-[dedicated operator bucket](etcd-offsite-storage.md), whose apply and metadata
-verification must already have passed. No schedule, new AWS identity, or
-unattended credential mechanism is introduced.
-
 The account, region, and bucket come from
 [one committed destination file](../../IaC/homelab/us-west-2/operator/etcd-backup-storage.hcl), also
 consumed by the operator Terragrunt catalog. CLI options cannot choose another
@@ -40,13 +33,6 @@ role, or read Talos client configuration. Exported `AWS_*` credentials and
 configuration selectors are ignored. Fixed regional AWS service endpoints
 prevent profile endpoint settings from changing the destination; there is no
 endpoint override option in this helper.
-
-```sh
-python3 scripts/etcd-offsite-backup.py \
-  --aws-cli /absolute/path/to/aws --profile default publish \
-  --backup-directory "/path/to/private-backups/etcd-<completed-backup>" \
-  --destination /path/to/private-offsite-receipts
-```
 
 The helper first checks the embedded snapshot SHA-256 and manifest digest,
 then makes a private working copy. It creates an unpredictable unique prefix
@@ -80,14 +66,6 @@ directory, receipt, and any `.partial-retrieval-*` directories. It never deletes
 cloud objects or local recovery data. Inspect the retained receipt to identify
 the publication directory, then resume that exact attempt:
 
-```sh
-python3 scripts/etcd-offsite-backup.py \
-  --aws-cli /absolute/path/to/aws --profile default publish \
-  --backup-directory "/path/to/private-backups/etcd-<completed-backup>" \
-  --destination /path/to/private-offsite-receipts \
-  --resume-directory "/path/to/private-offsite-receipts/publication-<id>"
-```
-
 Resume requires the original and retained working copy to match. It checks
 already recorded immutable versions. If a put succeeded but its response was
 lost, the exact key is reused only after its current version's size, checksum,
@@ -103,13 +81,6 @@ session; it does not need a surviving local snapshot or manifest. Keep the
 receipt in an owned mode-0700 directory with mode 0600. Select a different
 durable output directory:
 
-```sh
-python3 scripts/etcd-offsite-backup.py \
-  --aws-cli /absolute/path/to/aws --profile default retrieve \
-  --publication-directory /path/to/private-recovery-metadata \
-  --destination /path/to/private-downloads
-```
-
 Each download names the recorded version ID and asks S3 for checksum metadata.
 The helper hashes downloaded bytes, verifies the embedded etcd checksum and
 manifest, and records a private `retrieval.json` before publishing a unique
@@ -124,10 +95,6 @@ downloaded copy for database restoration evidence; full recovery still needs
 the control-plane runbook and separately protected Talos recovery material.
 
 ## Validation
-
-```sh
-python3 scripts/ci/etcd-offsite-backup-check.py
-```
 
 Synthetic fixtures exercise conditional creation, partial failures, lost put
 responses, resume, changed local/remote bytes, private paths, wrong identities,

@@ -108,14 +108,6 @@ resources, while an omitted `path` makes it values-only. Changing that shape
 requires separate rendered/live verification.
 [Argo CD values-source behavior](https://argo-cd.readthedocs.io/en/release-3.4/user-guide/multiple_sources/#helm-value-files-from-external-git-repository)
 
-The existing
-[Harbor chart inventory check](../../scripts/ci/harbor-images-check.py)
-compares chart declarations with
-[reviewed inventory](../../scripts/config/harbor-image-charts.json).
-Keep its coverage when changing stack representation. Refresh the inventory
-only after rendering changed charts and satisfying the image-publication gates
-in [Harbor Private OCI Registry](../operations/harbor-oci.md). An inventory refresh alone does not verify images.
-
 ## Chart Update Coverage Finding
 
 Repository-configured Renovate coverage remains incomplete: [renovate.json](../../renovate.json)

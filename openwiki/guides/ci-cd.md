@@ -28,12 +28,7 @@ The following checks and GitHub protections govern automated runs and merges.
 | Condition | Executable owner |
 | --- | --- |
 | PR approval | `.policy.yml` and GitHub rulesets |
-| CI toolchain | [Shared setup action](../../.github/actions/setup-ci/action.yml) |
-| Static, security, and manifest validation | `scripts/ci/offline-validation.sh`, `scripts/ci/static-checks.sh`, `scripts/ci/conftest-policies.sh` |
-| Current-main and environment restrictions | Production workflows and `scripts/ci/terragrunt-current-main.sh` |
 | Tailnet enrollment and scoped credentials | [Kubernetes CI access](#kubernetes-ci-access) for hosted OIDC; [Harbor Mirror](harbor-tailscale-production.md) for its production read-only verifier identity |
-| Image publication and complete pulls | `scripts/ci/harbor-publish.sh` |
-| Mastodon database release readiness | `scripts/ci/mastodon-release-check.py` in the protected live-plan job |
 
 Change the owning executable check when changing a condition. A new rule in
 prose does not change pipeline behavior.
@@ -44,10 +39,6 @@ prose does not change pipeline behavior.
   formatting before the offline suite. The disposable gateway environment
   compiles Python modules on import and locates the Prisma schema without
   starting LiteLLM.
-- The runtime scope job compares Git trees with only the scope script checked
-  out. Each OpenClaw runtime test checks out its own inputs. When adding an
-  input, update both the path filter in `scripts/ci/validate-runtime-scope.sh`
-  and the matching checkout in `.github/workflows/validate.yml`.
 - AgentBox and Deluge cancel superseded image tests for the same PR. Production
   publication retains its own queue. Their PR checkouts include only the
   build and test inputs. Add new dependencies to the corresponding checkout
@@ -139,19 +130,6 @@ takes a non-canceling lock for its ref, then checks out current `main`. Each pub
 last tag, including intervening pushes. Repeated runs with no new releasable
 commits create no tag. The publisher job times out after 15 minutes.
 
-The release workflow selects Node from the
-[CI tool manifest](../../.github/actions/setup-ci/mise.toml) and verifies downloads
-against the [Linux runner lockfile](../../.github/actions/setup-ci/mise.lock).
-`package-lock.json` pins semantic-release and its plugins with integrity hashes. `npm ci --ignore-scripts` installs without a
-step token. Only publication receives `GITHUB_TOKEN`. Renovate's npm manager
-and lockfile maintenance propose updates through PRs. No npm package is published.
-
-After `npm ci --ignore-scripts`, run
-`nix develop --command python3 -I scripts/ci/release-test.py --runtime` to prove
-preview isolation, inclusion of intervening commits, and repeat-publication behavior
-against a disposable local remote. Confirm the first merged GitHub release run
-separately. Roll back by reverting the workflow and toolchain together.
-
 See [GitHub concurrency](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency)
 and [semantic-release CI](https://semantic-release.org/recipes/ci-configurations/github-actions/).
 
@@ -172,31 +150,11 @@ contract for Grafana.
 
 ## Security Model
 
-Workflow jobs select tools from the shared setup action. Review tool version
-changes in the [CI tool manifest](../../.github/actions/setup-ci/mise.toml) and
-run the affected jobs. Harbor receipt reuse requires byte-identical
-publication inputs, including the CI toolchain.
-
 GitHub Actions static validation allows 60 seconds per OpenTofu registry metadata
 request after repeated provider authentication-checksum download timeouts.
 This transport setting changes no infrastructure inputs, provider pins or
 checksum/signature verification. Existing retry and job limits still apply.
 
-GitHub Actions runs the [offline checks](../../scripts/ci/offline-validation.sh)
-directly on the runner. Provider initialization, live plans, and cluster
-checks run separately with their existing access controls.
-Public-image validation jobs use an isolated Docker client configuration for
-anonymous pulls of pinned images.
-
-- Pull-request validation runs without commit-status write permission. The
-  [native Chainguard receipt verifier](../../.github/workflows/harbor-native-chainguard-receipt-provenance.yml)
-  runs trusted `main` code on `main` pushes and on completed `Terragrunt Plan`
-  runs triggered by pull requests. It reads proposed receipt state as API data
-  and publishes only its provenance status for the exact eligible PR head.
-  GitHub can append the PR number to the run name. The verifier matches
-  workflow ID `282707870` and path `.github/workflows/terragrunt-plan.yml`
-  instead. If the workflow is moved or recreated, verify both fields against
-  the repository before updating the verifier, event tests and workflow pins.
 - The lint workflow is a lightweight changed-file gate that preserves the
   required `Lint` status context without replacing the repository's stricter
   static and Terragrunt gates. It runs the upstream Super-Linter action with
@@ -204,14 +162,6 @@ anonymous pulls of pinned images.
   lint runs for the same pull request.
 - Policy Bot reads `.policy.yml` from the target branch and passes its
   status with `requires.count: 0`. GitHub branch rules enforce required checks.
-- Codex review is optional on `main`. Check the live rules for the target
-  branch. Unless they require `Codex Code Review`, do not request or wait for
-  a Codex review to merge. Workflow changes still require peer review under
-  [AGENTS.md](../../AGENTS.md#cicd-rules-applies-to-all-agent-workflows).
-  [Verify Codex Code Review](../../.github/workflows/codex-review-gate.yml)
-  publishes a status for the current PR head. A completed review with zero
-  findings passes. Findings fail the status. A missing, stale, or incomplete
-  review leaves it pending. `github-iac` manages branch rules separately.
 - External GitHub Actions are pinned to full commit SHAs, checked by Conftest,
   and rejected by the repository when a workflow references a mutable tag.
 - The protected OpenClaw Enterprise startup and operations policies accept only
@@ -341,14 +291,6 @@ anonymous pulls of pinned images.
 
 ### Langfuse targeted apply
 
-Check that the `homelab` AppProject admits Langfuse’s sources and namespace,
-workload CRDs are established, the `aws-ssm` ClusterSecretStore is Ready, and
-the `nfs-default` StorageClass exists. Require `external-secrets`, `cert-manager`,
-`istio`, and `platform-storage` to be Synced and Healthy before production
-approval. The [protected runner](../../scripts/ci/terragrunt-apply.sh)
-reconciles the full shared SSM unit and Langfuse blob storage before the named
-Application. Both AWS units are excluded from automatic PR plans.
-
 From the root of a clean checkout in the Nix development shell, use an
 authorized operator AWS session to review both generated units. Substitute the
 full reviewed main SHA.
@@ -457,15 +399,6 @@ protected AFFiNE, Langfuse PostgreSQL, and n8n checkpoints use the
 identities use separate OIDC audiences. The protected Cilium route preflight
 also enrolls with the production identity. A reviewed main merge requests
 the check with a [short-lived Talos reader](repo-rules.md#cilium-route-preflight).
-
-For the Kubernetes jobs, [the runner helper](../../scripts/ci/install-kubeconfig.sh)
-writes a temporary runner kubeconfig for the dedicated Tailscale API proxy. The
-proxy authenticates the runner's tailnet identity, and
-[the access check](../../scripts/ci/tailscale-access-check.py) verifies its
-Kubernetes group and authorization. Inspect the enrollment and identity
-checks in the failing job before retrying an authorized workflow. Human
-operators use the direct LAN kubeconfig from the
-[control-plane onboarding guide](homelab-onboarding.md#control-plane-onboarding).
 
 Before the December 2026 cutover, the clientless Octelium `kubernetes-api-ci`
 Service used `OCTELIUM_CI_AUTH_TOKEN`. The private catalog dispatch had a
@@ -747,12 +680,6 @@ affected AzureAD unit. The `homelab-plan` and `homelab-production` environments
 use separate identities. Discovery errors stop the pipeline. For identity setup
 and recovery, see the [Entra provider runbook](entra-terraform-provider.md).
 
-The `Entra OIDC Verify` dispatch takes an exact current-main SHA and runs
-refresh-enabled no-change plans for all four Entra units under both protected
-identities. It applies nothing and cannot advance the full-apply checkpoint.
-Use it after the [provider bootstrap](entra-terraform-provider.md), then retain
-operator Terraform for changes beyond the CI permission boundary.
-
 ## Plan performance
 
 Each run discovers affected units once with `terragrunt find --filter-affected`.
@@ -777,10 +704,6 @@ are never stored in this cache. Local module edits are detected automatically;
 normal plans no longer force `--source-update`. Delete the provider cache to
 rebuild it, or revert the workflow/runner change to restore serial planning.
 
-Validate selection with `python3 -I scripts/ci/terragrunt-affected-units-test.py` and
-the existing plan-stage, stack, and apply fixtures. CI timings, including cold
-versus warm cache runs, are the evidence for the actual wall-clock improvement.
-
 ## Local Equivalents
 
 Exact provider versions live in module/template HCL. OpenTofu initialization
@@ -788,14 +711,6 @@ generates ignored local `.terraform.lock.hcl` files and checksums; CI does not
 require committed provider locks.
 
 Run local validation through the Nix development shell:
-
-```sh
-nix develop --command pre-commit install
-nix develop --command pre-commit run --all-files
-nix develop --command bash scripts/ci/static-checks.sh
-nix develop --command bash scripts/ci/terragrunt-plan.sh
-nix develop --command bash scripts/ci/conftest-policies.sh
-```
 
 The hooks run the PR lint checks on staged Bash, GitHub Actions, JSON,
 Markdown, Python, OpenTofu, Terragrunt, and YAML files using the Nix shell.
@@ -830,12 +745,6 @@ only in the trusted local session; do not paste them into GitHub.
 
 Only run apply after the same validation has passed and the change has been
 reviewed:
-
-```sh
-nix develop --command bash scripts/ci/static-checks.sh
-nix develop --command bash scripts/ci/conftest-policies.sh
-nix develop --command bash scripts/ci/terragrunt-apply.sh
-```
 
 Every full production apply compares against the latest successful historical
 push apply or full dispatch SHA. Rerunning after one or more failed applies

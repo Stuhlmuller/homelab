@@ -33,16 +33,6 @@ the live Helm image parameter.
 
 ## Native write-back canary
 
-The controller Application owns one canary ApplicationSet and one ImageUpdater.
-The updater follows Harbor's Docker Hub proxy for `curlimages/curl:latest`, a
-mutable channel that the publisher updates from its latest stable release, and
-uses the native `digest` strategy with direct Argo CD write-back. Git and
-Terraform contain no deployed version or digest. The ApplicationSet ignores
-the generated Application's Helm parameter override so controller updates
-persist. The [manifest checks](../../scripts/ci/conftest-policies.sh) run
-Conftest on the initial resources and again on a fully rendered Deployment
-with a synthetic digest.
-
 The Helm chart renders a dedicated ServiceAccount and strict network policies
 at bootstrap, but omits the Deployment until Image Updater writes a resolved
 digest. Any non-empty `image.ref` must match the exact Docker Hub Harbor proxy
@@ -242,11 +232,6 @@ For maintained source coverage, use the existing inventory helper with the
 installed Renovate package matching the version declared in its CronJob
 (use the [isolated native test setup](renovate.md#nix-and-oci-helm-update-ownership)):
 
-```sh
-nix develop --command python3 scripts/harbor-image-inventory.py \
-  --ownership-report /ABSOLUTE/TEMP/node_modules/renovate > /tmp/harbor-ownership.json
-```
-
 This diagnostic resolves the existing native enrollment policy and evaluates
 the repository's actual Renovate managers, file matching and package rules.
 It calls only the exported pure runner policy, never its credential-loading
@@ -309,11 +294,6 @@ Keep reports outside Git; they include public source identities and image refs.
 Before preparing enrollment, compare the Application's normal combined render
 (including chart hooks and companion manifests) with its resolved ownership
 inputs. The existing inventory helper has a diagnostic mode:
-
-```sh
-nix develop --command python3 scripts/harbor-image-inventory.py \
-  --enrollment-report APP --render /tmp/APP-render.yaml
-```
 
 Repeat `--render` for additional parts of that same Application. This mode uses
 only the supplied renders and validates current shared-unit ownership inputs
@@ -440,20 +420,6 @@ and revision. Enrollment covers only chart-listed values files under the
 companion path. Image Updater v1.3.0 selects the first supported renderer,
 so this layout delegates `spec.sources[0].helm.parameters`.
 
-The older filtered directory layout remains supported for the exact
-`.argocd-values-ref-placeholder.yaml` filter. Its clients disagree on whether
-to emit an empty `directory.jsonnet` object.
-[Kubernetes treats the sources list as a unit](https://kubernetes.io/docs/reference/using-api/server-side-apply/#custom-resources-and-server-side-apply).
-Even an empty object can then cause a conflict during an unrelated edit.
-Omitting the entire directory in a values-only reference avoids that ambiguity.
-
-If a registration apply conflicts, keep the sync hold and inspect the
-current source list privately. Compare the rendered parameters and values
-reference with the server dry run. Never force ownership to clear a conflict.
-Exercise the provider locally with
-`nix develop --command python3 -I scripts/ci/argocd-image-updater-provider-test.py`.
-After reconciliation confirm the same immutable pair and a no-change plan.
-
 Keep the Application's `helm.parameters` or `kustomize.images` collection
 **absent** from Git, including empty arrays. Put ordinary chart settings in
 values files. Existing configured override arrays must be removed through
@@ -554,25 +520,6 @@ requires publishing two digests behind an operator-selected tag, observing the
 second, and confirming an unrelated normal apply preserves it.
 
 ## Disposable BusyBox canary
-
-The reviewed `image-updater-canary` scope of the existing Harbor mirror
-workflow retags an already-mirrored Docker Hub BusyBox artifact as
-`harbor.stinkyboi.com/mirror/docker.io/library/busybox:issue-1846-canary`.
-The dedicated [inventory](../../scripts/config/harbor-image-updater-canary.json)
-selects artifact A initially. Before each alias write, the publisher completes
-an authenticated pull, verifies the digest, and rechecks current `main`.
-A creates an absent alias or verifies an existing A. B advances A or verifies
-an existing B. The publisher rejects all other transitions and uses a separate
-concurrency group for canary runs.
-
-After a protected merge, publish A by dispatching the selected scope on exact
-`main`. The [BusyBox canary](../../clusters/homelab/apps/image-updater-busybox-canary)
-uses a separate Application in the `automation` namespace and starts at zero
-replicas with enrollment paused. Its probes check that the BusyBox sleep
-process is running. The Deployment's digest-pin exception applies to this
-canary because the [image coverage check](../../scripts/ci/harbor-images-check.py)
-accepts the exact mutable alias on this path only when the selected BusyBox
-digest exists in the reviewed mirror catalog.
 
 Follow the [staged isolation runbook](../runbooks/image-automation.md)
 before activating the canary. Require the successful alias and digest receipt

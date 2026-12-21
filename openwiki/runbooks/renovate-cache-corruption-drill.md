@@ -39,16 +39,6 @@ suppressed in full dry-run mode and cannot prove this recovery path.
 
 ## Fault and recovery
 
-1. In a separate reviewed PR, add only `cache-corruption-drill.yaml` to the
-   Renovate Kustomization and set its Job `suspend: false` in the same change.
-   Render and inspect the fixed image, claim, mount/export guard, public key,
-   credential absence, and deny-all policy. Update the staged-phase assertions
-   in `scripts/ci/renovate-cache-corruption-drill-test.mjs` and
-   `scripts/ci/renovate-cache-capacity-drill-test.py` to the activation phase;
-   their staged absence assertions intentionally fail after activation.
-   Require the injector Job to succeed and record its UID. A missing/expired
-   key, wrong export, wrong volume size, or unexpected image version fails
-   before `cacache.put` writes anything.
 2. Remove the Job, ConfigMap, and NetworkPolicy from Kustomization and resume
    the hourly full dry-run CronJob through another reviewed PR. Update the
    phase assertions again. The next scheduled Pod must process every eligible

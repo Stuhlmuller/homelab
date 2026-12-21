@@ -34,11 +34,6 @@ credentials, PVCs, cluster APIs or AWS APIs were accessed. No rollout occurred.
 
 | Revision | Check | Result and limitation |
 | --- | --- | --- |
-| Main | `python3 -I scripts/ci/etcd-offsite-backup-check.py` | 16 tests passed; mocked publication, not an etcd or PVC restore |
-| Main | Database cases from `scripts/ci/octelium-restore-drill-test.py` | 10 passed in 10.468s on PostgreSQL 15.19; the manifest/render case was excluded because kubectl and yq were unavailable |
-| HOME-2 head | `python3 -I scripts/ci/application-backup-test.py` | 14 tests passed: interrupted upload, lost acknowledgement, corrupt download, completion-marker retry, wrong version, incomplete/checksum/path/symlink rejection, altered preparation, stale/future capture, paired fence attestation, six-media-set contract, retention plan and failure metrics |
-| HOME-2 head | `python3 -I scripts/ci/application-backup-restore-test.py --pg-bin /absolute/test-postgresql/bin` | Passed in 2.33s: real disposable PostgreSQL dump/restore, synthetic records/key bytes and paired upload hash; S3 mocked |
-| HOME-2 head | `python3 -I scripts/ci/application-backup-rules-test.py --rules-json /absolute/test-rules.json --promtool /absolute/promtool` | Five scenarios passed with Prometheus 2.42.0: absent, healthy, failed, stale capture, stopped checker |
 
 The current-main database cases verify source preservation, empty public output,
 private diagnostics, archive-created client/server console-output attempts,
@@ -59,28 +54,6 @@ The alert JSON was a PyYAML parse/JSON serialization of the unchanged candidate
 `recovery/application-backups/prometheusrule.yaml`.
 
 To reproduce the exact 10-case selection with those test dependencies available:
-
-```python
-import importlib.util
-import unittest
-
-spec = importlib.util.spec_from_file_location(
-    "drill", "scripts/ci/octelium-restore-drill-test.py")
-module = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(module)
-names = unittest.defaultTestLoader.getTestCaseNames(module.RestoreDrillTest)
-names.remove("test_manifest_declares_storage_credential_and_network_policy_contracts")
-result = unittest.TextTestRunner(verbosity=2).run(
-    unittest.TestSuite(module.RestoreDrillTest(name) for name in names))
-raise SystemExit(not result.wasSuccessful())
-```
-
-Run the full production-matched suite later with
-`nix develop --command python3 scripts/ci/octelium-restore-drill-test.py`.
-Nix, PostgreSQL 14.23, kubectl/yq rendering, full repository validation,
-application startup, real S3/IAM checks and live enforcement were not run.
-Socket-only PostgreSQL disables listening TCP; it does not prove outbound
-containment. The test servers stopped before this exercise finished.
 
 ## Recovery-readiness assessment
 

@@ -23,9 +23,6 @@ revalidate their historical runtime claims.
 ## Installed Integration
 
 [LangChain OpenWiki](https://github.com/langchain-ai/openwiki) 0.7.0 supplies the
-repository [OpenWiki skill](../../.agents/skills/openwiki/SKILL.md) and stdio MCP.
-[Mermaid diagrams](../../.agents/skills/mermaid-diagrams/SKILL.md) supports diagram
-authoring. The [quickstart](../quickstart.md) lists feature and bug-fix routes.
 
 For Codex, register `nix run github:Stuhlmuller/homelab#openwiki -- mcp --host codex`
 as the `openwiki` MCP server in your user settings. Allow 180 seconds for startup
@@ -64,11 +61,6 @@ scheduled wiki workflow is installed; the explicit repository policy in
 setup text claiming scheduled refreshes; it does not describe this repository.
 Keep the repository policy authoritative and verify root guidance after updates.
 
-Use [INSTRUCTIONS.md](../INSTRUCTIONS.md) as the repository-specific wiki
-contract. `.openwikiignore` excludes local secret material, generated state,
-caches from repository research. It does not replace
-secret hygiene or grant permission to read ignored/private files.
-
 Keep `type`, `title`, `description`, and `tags` frontmatter on authored pages.
 Use relative Markdown links, maintain quickstart routing when adding or moving
 pages, and link canonical sources instead of copying their runbooks. Native
@@ -76,12 +68,6 @@ OpenWiki owns indexes, Claims, provenance, and run metadata: do not invent
 verification timestamps or edit its control files by hand.
 
 ## Validate
-
-```sh
-nix develop --command python3 -I scripts/ci/openwiki-check.py --self-test
-nix develop --command python3 -I scripts/ci/openwiki-check.py
-git diff --check
-```
 
 The static CI gate runs the wiki check. It uses the existing Nix `yq` parser
 to reject malformed YAML and invalid metadata types, then checks local links,
@@ -96,10 +82,6 @@ Symlinks, binary files, and the checker's intentional negative fixtures are
 excluded. Run focused Markdown lint
 too. The explicit secret scanner covers `openwiki/` and `.codex/`
 alongside the existing source paths. The source probe test reads the migrated validation page:
-
-```sh
-nix develop --command python3 -I scripts/ci/istio-ambient-probe-check.py
-```
 
 Link checks prove navigation, not operational accuracy. Before calling a
 maintenance run complete, check native search/read on the affected topic and
@@ -162,11 +144,6 @@ This placement change retains the viewer and its existing route declarations.
 To publish updated pages, stage any new Markdown files, regenerate the viewer
 with the pinned exporter, and include the changed output in the wiki PR.
 The size check uses the normalized asset bytes that will be published.
-
-```sh
-nix shell .#openwiki --command python3 scripts/export-openwiki-site.py
-kubectl kustomize clusters/homelab/apps/openwiki >/tmp/openwiki-manifests.yaml
-```
 
 Argo CD rolls the deployment when the generated ConfigMap changes. Verify that
 the public viewer opens Quickstart and follows a link to another page. Revert

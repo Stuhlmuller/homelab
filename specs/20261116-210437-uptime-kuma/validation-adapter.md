@@ -2,18 +2,6 @@
 
 Implementation T008/T009/T014, 2026-11-17. No production mutation or credentials.
 
-- `node --test scripts/ci/uptime-kuma-test.js`: 16/16 pass. Covers first-owner
-  authority, existing-owner/invalid-login preservation, duplicate preflight,
-  uncertain successful add reread, resumable failure, settings/unowned record
-  preservation, explicit pause, second-run no-op, retirement/auth failure,
-  event-before-ack contract, native JSON fields and bounded form POST mapping.
-- `bash scripts/ci/uptime-kuma-integration.sh`: exit 0 against the exact pinned
-  2.5.11 image with UID1000, network none, read-only root and disposable data.
-  Verified bundled modules, loopback startup, two successful bootstraps,
-  wrong-password failure preserving owner, setup denial after owner exists,
-  graceful server exit before main, actual add/edit/resume/pause, unchanged
-  monitor ID, no duplicate and zero writes on second reconciliation, retention
-  30 while preserving unrelated settings.
 - Node syntax, shell syntax and whitespace checks pass.
 
 Pinned-source findings encoded in implementation: the server awaits `sendInfo`
@@ -75,27 +63,7 @@ a focused `verify-only` mode rechecks actual native observations and both
 verification interfaces without repeating the already-proven timed acceptance.
 The adapter is unchanged. Focused final result is recorded below when complete.
 
-Focused final result: `bash scripts/ci/uptime-kuma-integration.sh verify-only`
-**exited 0**. It re-proved native JSON-query negative cases, unauthorized admin
-access denial and once-with-watch behavior, then collected three actual healthy
-observations and passed both read-only verification function and real verify
-CLI. The focused watermark is captured before resuming the monitor, so its
-immediate first heartbeat counts; a post-resume watermark had incorrectly
-waited for a fourth heartbeat at the 180-second deadline.
-Final harness SHA256:
-`7a0a2e1d37fd7b3ea6ef3c7673f92af6df4b1d67b55d9754034f2f2db6fa825f`.
-Adapter remains the exact timed-run hash above. Unit suite **16/16 pass**;
-Node syntax, bash syntax, ShellCheck and diff whitespace checks pass.
-
 ## T035: UID/GID 10001 pinned runtime proof
-
-`bash scripts/ci/uptime-kuma-integration.sh verify-only` **exited 0** with
-runtime UID/GID **10001:10001**, dropped capabilities, read-only root filesystem
-and no network. A disposable volume is prepared separately with data/work owned
-by 10001:10001 (0750) and projected password/catalog files owned by root:10001
-(0440). Runtime assertions verify those owners/modes and actually read the
-projected credential and configuration. The generated SQLite database is owned
-by UID10001 and survives repeated bootstrap/server restarts in the fixture.
 
 At this UID, native setup/login, existing-owner preservation, wrong-password
 rejection, add/edit/resume/pause/no-op, retained IDs/settings, once alongside
@@ -114,7 +82,6 @@ Tested harness SHA256:
 Unchanged adapter SHA256:
 `8f371518adf600918ad0cb197e07e8db7841f7b187142761e6e9d23c778ddd90`.
 Bash syntax, ShellCheck and whitespace checks passed.
-
 
 ## T037 native ping validation
 

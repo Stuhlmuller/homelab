@@ -31,25 +31,12 @@ individual Application resource rows. No live repair was attempted.
 
 ## Corrected catalog synchronization
 
-The full local static gate failed image-rewrite-check.py because the admission
-catalog copy must equal the full Harbor catalog. Synchronized the copy without
-changing admission policy, then restarted the full static gate. Added the
-publication boundary to the authored Harbor wiki page. Current signed head:
-24b09c17d2acca36f7fc0cbc2f64ecab54bf2455. All three prerequisite commits have
-VALID GitHub signatures. Required CI must pass on this new head.
-
 The separate Harbor-core audit failed validation:remediation on the first head
 (run 43775557415/job 133000928925) and unchanged base main (run
 43687411060/job 132730663831). The existing open finding in
 openwiki/operations/harbor-oci.md records the same failure and owning next step:
 inspect the protected report, repair the runtime dependency, rerun its audit.
 No audit suppression or protection change was made.
-
-Focused repair verification passed: image-rewrite-check.py reports 225 reviewed
-sources; openwiki-check.py passes; git diff --check passes. Full local static
-validation remains running in exec session 40782, log
-/workspace/adguard-progress/image-static-repaired.log. It began before the wiki
-addition; the separate wiki check covers that later documentation change.
 
 Current exact-head repo job 133003668312 is in Verify Offline Nix Checks;
 Terragrunt static job 133003732669 is in Run Static Checks. All introduced
@@ -147,7 +134,6 @@ longer active after environment restart. Next inspect the protected failure
 through the declared diagnostic custody path, fix the owning cause, then retry
 publication with fresh current-main checks. Application consumption remains gated.
 
-
 ## OIDC restored; authenticated read diagnostics
 
 On 2026-11-17 UTC, the user confirmed the homelab AWS OIDC connection was
@@ -190,7 +176,6 @@ publisher failure and repair through its declared pipeline, then resume T031.
 No AdGuard deployment, DNS cutover, credential mutation or Notion write
 occurred. All earlier implementation validation remains applicable.
 
-
 ## Final scoped publication succeeded November 17, 2026
 
 This evidence supersedes the earlier pending T003 status. Protected PR1851
@@ -205,11 +190,3 @@ passed; copy job133953603823 reported matching digests and complete authenticate
 Harbor pulls at 2026-11-17T09:49:14Z. The fixed inventory contains AdGuard
 v0.107.80 and Python 3.14.7-alpine3.23 with their existing immutable digests.
 Both images retained the publisher's platform and digest checks.
-
-All seven publication bundle files in the consumer match the published revision:
-flake.nix, flake.lock, harbor-mirror.yml, harbor-publish.sh, install-kubeconfig.sh,
-harbor-images.json and harbor-adguard-images.json. The protected toolchain merge
-was incorporated through verified signed merge a339773baa7cf95299c9d31de19c2adeda938362.
-T003 and T047 are complete. The unrelated all-catalog diagnostic remains retained;
-it is not evidence against this successful scoped publication. No deployment,
-peer enrollment, credential repair or DNS cutover follows from image publication.

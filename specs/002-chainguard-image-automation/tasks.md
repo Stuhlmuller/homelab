@@ -45,33 +45,6 @@ live state. Reuse the existing Nix/toolchain and Spec Kit structure.
 **Purpose**: Establish complete inventory, strict shared data contracts and a
 declared credential lane before any story's operational activation.
 
-- [X] T003 Add the embedded Helm `image:`/`tag:` newline regression and
-  digest-only-pin cases to `scripts/ci/harbor-images-check-test.py`, importing
-  the inventory helper where necessary; reproduce the fabricated
-  `docker.io/library/tag:latest` result before fixing it.
-- [X] T004 Fix image extraction at its source in
-  `scripts/harbor-image-inventory.py`; preserve controller arguments, embedded
-  manifests and ordinary references, and pass T003 without hiding unresolved
-  chart pins or silently dropping real consumers.
-- [ ] T005 Complete the consumer-level assessment in
-  `specs/002-chainguard-image-automation/migration-inventory.md` using the fixed
-  helper, every pinned render from `scripts/config/harbor-image-charts.json`,
-  read-only live Pods and operator defaults; record exact resource/container and
-  desired-state file/field, current digest, architectures, owner, candidate
-  access, evidence and reconsideration condition for every exception.
-- [X] T006 [P] Add shared contract rejection cases in
-  `scripts/ci/image-automation-test.py` for duplicate/unknown fields, unsafe
-  paths/symlinks, ambiguous targets, unsupported recipes, missing platforms,
-  broad selectors and restricted-source/public-destination mappings.
-- [X] T007 Implement strict shared `check` validation in
-  `scripts/ci/image-automation.py` and initialize
-  `clusters/homelab/apps/harbor/image-automation.json` plus
-  `scripts/config/image-automation-state.json`; record T005 assessments with
-  separate migration/automation status, explicit ownership and paused updates.
-  Start with empty active import/update enrollments, without placeholder recipe
-  IDs. Import enrollment later requires an implemented release recipe; automatic
-  consumer enrollment additionally requires implemented workload/recovery
-  recipes.
 - [ ] T008 [P] Declare and deliver the narrow CI credential lane through
   `IaC/modules/aws-github-actions-role-policy/main.tf`,
   `IaC/modules/aws-github-actions-role-policy/variables.tf`,
@@ -97,18 +70,6 @@ unchanged cycles create no duplicate retained release or workload commit.
 
 ### Tests for US1
 
-- [X] T009 [P] [US1] Extend `scripts/ci/harbor-bootstrap-test.py` with
-  exact-name replication reconciliation, hourly schedule, import pause,
-  override/no-delete, destination flattening, credential redaction and
-  repeated-run idempotency.
-- [ ] T010 [P] [US1] Extend `scripts/ci/harbor-publish-test.py` for changed
-  source tags, partial blobs, mismatched index/child digests, missing platforms,
-  denied access and restricted copies; prove failed verification preserves
-  aliases/retained images. Add the pilot release-metadata recipe tests in
-  `scripts/ci/image-automation-test.py` now: unknown metadata, prerelease/dev
-  and downgrade rejection, stable-major and same-version rebuild eligibility.
-  These tests and their implementation are prerequisites of US1 acceptance.
-
 ### Implementation for US1
 
 - [X] T011 [US1] Reconcile exact literal Chainguard endpoint/repository pull
@@ -118,24 +79,11 @@ unchanged cycles create no duplicate retained release or workload commit.
   flattening. For actually entitled sources only, declare their SSM/ESO
   references and private project/pull-robot contracts before importing
   restricted content.
-- [X] T012 [US1] Implement the pilot release-metadata recipe and `verify` in
-  `scripts/ci/image-automation.py`, passing T010 before enrolling its import in
-  `clusters/homelab/apps/harbor/image-automation.json`. Reuse verified-copy
-  behavior from `scripts/ci/harbor-publish.sh`: capture immutable source/version
-  identity, verify stability, all required platforms and full consumer
-  downloads, retain `sha256-<hex>`, then advance `verified-stable` and emit a
-  trusted receipt. Preserve the manual publisher's current-main/reviewed-catalog
-  gate and no-deletion behavior. US1 must pass without any US2 workload recipe.
 - [ ] T013 [US1] Add `.github/workflows/image-automation.yml` with five-minute
   main-owned verification and bounded operation/app dispatch; use T008's narrow
   lane, existing Harbor connectivity/publication coordination, safe stage/error
   summaries and trusted artifacts. Leave promotion disabled; untrusted proposal
   code must never execute with publication credentials.
-- [X] T014 [US1] Extend `scripts/ci/harbor-images-check.py`,
-  `scripts/ci/harbor-render-check.py` and their existing tests to require
-  receipt-backed coverage for enrolled Harbor references; wire the focused
-  checks into `scripts/ci/static-checks.sh`, preserve custom-image exceptions,
-  and keep explicit Harbor refs compatible with existing Talos mirror rules.
 - [ ] T015 [US1] Validate and deliver the import-only slice through the existing
   reviewed Harbor/CI paths; record sanitized run IDs, source/destination/child
   digests, complete pulls, failure cases, two unchanged cycles and measured
@@ -156,21 +104,8 @@ passes its original scrape/function. Story completion additionally requires
 
 ### Tests for US2
 
-- [X] T016 [US2] Extend `scripts/ci/image-automation-test.py` with workload
-  compatibility cases for startup/utility/UID/path mismatches, coordinated
-  components, missing migration evidence and unsafe/unknown current-data
-  rollback. Reuse US1's implemented release eligibility checks; do not postpone
-  import release validation to this story.
-
 ### Implementation for US2
 
-- [X] T017 [US2] Implement fixed per-consumer preflight, health and current-data
-  compatibility recipes in `scripts/ci/image-automation.py` and bind their IDs
-  in `clusters/homelab/apps/harbor/image-automation.json`. Start with the
-  exporter; add coherent version/data migration checks only for assessed
-  consumers. Extend the existing US1 release recipes before importing any
-  additional image family; keep automatic enrollment disabled until all its
-  workload recipes pass.
 - [ ] T018 [US2] Publish the pilot digest before reviewing its source migration
   in `clusters/homelab/apps/harbor/vulnerability-exporter.yaml` and
   `clusters/homelab/apps/harbor/kustomization.yaml`; seed the retained legacy
@@ -240,11 +175,6 @@ failed scope/checks or a stale base produce no main write.
 
 ### Tests for US3
 
-- [X] T026 [P] [US3] Add promotion trust-boundary cases to
-  `scripts/ci/image-automation-test.py`: stale proposal trees, unauthorized
-  fields/symlinks, forged receipts or check producers, unsigned/wrong-parent
-  commits, main races, already-promoted idempotency and per-app overlap.
-
 ### Implementation for US3
 
 - [ ] T027 [P] [US3] Declare proposer/promoter GitHub App permissions and
@@ -261,11 +191,6 @@ failed scope/checks or a stale base produce no main write.
   grant its CI-only reads through T008's role, and verify Secret readiness and
   App installation permissions without printing credentials or trusting
   tombstones.
-- [ ] T029 [US3] Resolve controller v1.3.0 and chart 1.3.1 artifacts in
-  `scripts/config/harbor-images.json` and
-  `scripts/config/harbor-image-charts.json`; publish and fully verify the
-  controller's mirrored digest through the existing reviewed publisher before
-  any consuming controller revision reaches main.
 - [X] T030 [US3] Restore the shared application sources in
   `IaC/stacks/argocd-image-updater/stack.hcl`,
   `clusters/homelab/apps/argocd-image-updater/values.yaml` and
@@ -274,25 +199,10 @@ failed scope/checks or a stale base produce no main write.
   Git targets on main, pin T029's artifacts, restrict watching/RBAC to argocd,
   and keep replicas zero until configuration and credentials pass rendering/plan
   checks.
-- [X] T031 [US3] Implement deterministic `render`/`render --check` in
-  `scripts/ci/image-automation.py` and generate
-  `clusters/homelab/apps/argocd-image-updater/managed-images.yaml`; use exact
-  applications, platforms arrays, Helm/Kustomize targets and digest tracking of
-  `verified-stable`, API signed write-back to
-  `main:codex/image-updater-proposals`, and two-minute polling. Reject ambiguous
-  multi-source targets and seed reviewed proposal files with append-only CAS
-  commits on enrollment changes; never reset/force the branch.
 - [ ] T032 [US3] Transfer only enrolled image targets from Renovate in
   `renovate.json`; validate exclusive ownership while retaining chart updates,
   exceptions and unrelated dependencies. Render each app to prove target
   matching and retain its ownership evidence in enrollment.
-- [X] T033 [P] [US3] Implement candidate reconstruction in
-  `scripts/ci/image-automation.py` using trusted main B and explicit `update`,
-  `rollback` and `pause-reject` predicates from the data model. Routine updates
-  enforce pause/unresolved/candidate-rejection and release checks; recovery and
-  control-only writes bind the same application's failure and use their own
-  eligibility rules. Reconstruct only each operation's allowed fields, require
-  receipts for image changes, and reject unrelated/policy/executable edits.
 - [ ] T034 [P] [US3] Enable genuine candidate-push validation in
   `.github/workflows/validate.yml`, `.github/workflows/lint.yml`,
   `.github/workflows/terragrunt-plan.yml`, `.github/workflows/release.yml` and
@@ -300,12 +210,6 @@ failed scope/checks or a stale base produce no main write.
   release-dry-run, repo and analyze-actions checks, and prove an actual
   equivalent Analyze (python) CodeQL run. Adapt base comparisons, avoid
   privileged image-only plans, and never synthesize passing statuses.
-- [ ] T035 [US3] Implement signed API candidate creation and non-force promotion
-  in `scripts/ci/image-automation.py`: create C with sole parent/expected head
-  B, conventional message and verified signature; use an App token to trigger
-  real checks, verify exact SHA/App/workflow identity and success, then advance
-  main to that same C only while main is B. Rebuild/revalidate on races; never
-  cherry-pick, re-sign or force-push a validated candidate.
 - [X] T036 [US3] Add the independent Image Update Gate to
   `.github/workflows/image-automation.yml` using trusted-base validation;
   ordinary PRs receive a genuine configuration check, while automation must pass
@@ -376,39 +280,8 @@ automatic restore and no interruption to unrelated apps.
 
 ### Tests for US4
 
-- [X] T043 [P] [US4] Add operation-specific recovery cases in
-  `scripts/ci/image-automation-test.py`: one unresolved failure blocks `update`
-  but permits its safe retained-image `rollback` and control-only
-  `pause-reject`; unrelated failures/targets, operator pauses and unsafe/unknown
-  data deny rollback. Also cover failed validation/write/recovery, one-attempt
-  persistence, restart boundaries, reviewed resolution, unchanged rejection
-  after successful recovery and unaffected-app progress.
-
 ### Implementation for US4
 
-- [X] T044 [US4] Implement `observe` and native Deployment/status journaling in
-  `scripts/ci/image-automation.py`; bind exact C, per-app desired/actual index
-  and child digests, prior known-good, deadline and functional evidence. Use
-  `auto_merge: false`, `auto_inactive: false` and a journal-only task; reconcile
-  interrupted records, preserve prior success, and never treat pending/unknown
-  health as success or launch a second deployment path.
-- [X] T045 [US4] Implement durable pause/rejection and reviewed resolution in
-  `scripts/config/image-automation-state.json` and
-  `scripts/ci/image-automation.py`; record the failure/pause origin, block
-  routine updates even if pause commits fail, and permit only that failure's
-  bound recovery/control operations. `pause-reject` changes controls only and
-  cannot depend on failing image health or registry access. Operator pauses
-  remain protected; reviewed resume requires `resolved_deployment_id` and a
-  newly verified healthy baseline. All writes still require exact-C validation.
-- [X] T046 [US4] Implement `recover` in `scripts/ci/image-automation.py` with
-  the operation-specific rollback gate: bind the originating failed deployment
-  and exact retained known-good target, verify fresh current-data safety and
-  unchanged app state, and use the shared signed-candidate checks. The target
-  need not be newest; the originating unresolved failure cannot block it.
-  Persist one recovery attempt before ref advancement, deny unsafe/unknown or
-  operator-paused recovery, and never restore data. Successful recovery resolves
-  the originating failure while preserving rejected digests and existing pauses;
-  failed validation/write/health leads to bound pause/rejection and alert.
 - [ ] T047 [US4] Wire bounded observation, recovery and actionable Discord
   alerts in `.github/workflows/image-automation.yml` with T008's exact
   `/homelab/grafana/discord-webhook-url` read grant; report app,
@@ -448,11 +321,6 @@ notification outages are explicit blocking evidence, not successful acceptance.
 **Purpose**: Finish coverage, operating instructions and measurable acceptance;
 no new feature work or speculative infrastructure.
 
-- [X] T051 Reconcile all implementation gates in `scripts/ci/static-checks.sh`
-  and run the quickstart's full static/render, focused automation and relevant
-  Terragrunt/OpenTofu checks; verify no secrets, restricted public copies,
-  unauthorized bot writes or competing update owners, and record actual results
-  in `openwiki/runbooks/feature-validation/chainguard-image-automation-validation.md`.
 - [X] T052 Replace retirement guidance in
   `openwiki/guides/argocd-image-updater.md` and
   `clusters/homelab/apps/argocd-image-updater/README.md`; document the accepted

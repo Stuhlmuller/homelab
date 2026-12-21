@@ -78,13 +78,6 @@ Traefik README/routes, rather than older Octelium-default prose, own private
 app routing. Existing SSM store already permits monitoring; shared catalog
 supports generated password entries and exact reader grants.
 
-`scripts/ci/terragrunt-apply.sh` has an explicit targeted prerequisite lane for
-secret-bearing apps. Kuma must join that lane with its exact namespace/storage
-checks rather than assuming Application registration creates SSM values.
-Image skill requires catalog/publication before consuming source; implement a
-fixed Kuma scope with negative tests rather than publishing unrelated catalog
-entries or bypassing strict mirrors.
-
 ## XERJ and workflow coverage
 
 XERJ MCP tools and installed CLI were unavailable in this cloud environment;
@@ -115,7 +108,6 @@ Cross-binding live-WAL backup correctness remains an explicit integration test.
 
 The base GitHub CLI lacks --slurp; the repository Nix environment supplies the
 supported CLI. Nix execution requires the approved sandbox escalation here.
-
 
 ## P1 repair: restore execution fencing before native startup
 
@@ -181,7 +173,6 @@ and dedicated Job identity/mount assertions. The old network-none integration
 is useful storage evidence but is not proof of this repair. Exact details are
 in quickstart.md and contracts/native-api.md. No repaired implementation or live
 safety is claimed by this design checkpoint.
-
 
 ## High runtime UID correction (CKV_K8S_40)
 

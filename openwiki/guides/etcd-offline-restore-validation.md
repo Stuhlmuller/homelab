@@ -7,12 +7,6 @@ tags: [homelab, guides]
 
 # Offline Etcd Restore Validation
 
-`scripts/etcd-offline-restore-check.py` checks that a verified Talos backup can
-be parsed and restored into a new local etcd data directory. It runs only
-`etcdutl version`, `snapshot status`, and `snapshot restore`. It never extracts
-or starts the etcd server, opens a listener, contacts Talos/Kubernetes, or
-changes the source backup.
-
 This closes the database parsing and offline restoration check. It does not
 test control-plane startup, Kubernetes watches, application consistency, PVC
 recovery, or recovery after hardware loss. Those require the separately
@@ -57,14 +51,6 @@ directory outside every Git checkout and outside the source backup directory.
 Use durable private storage for retained evidence; `/tmp` is unsuitable.
 Allow space for a working snapshot, the restored database/WAL, and the tool.
 
-```sh
-mkdir -m 700 /path/to/private-etcd-restore-checks
-python3 scripts/etcd-offline-restore-check.py \
-  --backup-directory /path/to/private-etcd-backups/etcd-<UTC-time>-<unique-suffix> \
-  --destination /path/to/private-etcd-restore-checks \
-  --etcd-archive /path/to/private-etcd-tools/etcd-v3.6.5-darwin-arm64.zip
-```
-
 The command reuses the backup verifier for the embedded SHA-256 and manifest
 digest. It verifies a separate working copy, requires parsed hash/revision/key
 count/size to match the backup manifest, then runs checksum-enabled restore
@@ -97,10 +83,6 @@ disposes of it; this command is not a retention policy or an offsite backup.
 ## Validation Scope
 
 Run the behavioral fixtures without a real tool, database, or cluster:
-
-```sh
-python3 scripts/ci/etcd-offline-restore-check-test.py
-```
 
 They cover independent repeated outputs, exact offline commands, archive and
 snapshot corruption, private destinations, mismatched versions/metadata,

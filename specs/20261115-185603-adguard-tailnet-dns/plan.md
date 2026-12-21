@@ -219,10 +219,6 @@ Source changes:
 - `IaC/homelab/us-west-2/apps/adguard/`: shared Application registration.
 - `IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl`: credential.
 - `clusters/homelab/apps/traefik/` and `platform/tailnet-dns/`: private route/name.
-- `scripts/config/harbor-images.json`: prerequisite image inventory.
-- `scripts/adguard-check.py`, `scripts/adguard-dns-cutover.py`: new acceptance
-  and constrained saved-plan helper, with behavioral fixtures under `scripts/ci/`.
-- `scripts/ci/terragrunt-apply.sh` and tests: bounded registration/SSM path.
 - `IaC/terragrunt-catalog/modules/tailscale-access/main.tf`: final observed-IP cutover.
 - Relevant OpenWiki inventory, ingress, storage, secret and validation docs.
 
@@ -230,7 +226,6 @@ Source changes:
 
 No constitution exception. Separate app rollout and DNS cutover are necessary
 because the operator assigns the endpoint; verify its identity before activation. Existing source owners remain authoritative.
-
 
 ## Endpoint identity and evidence
 

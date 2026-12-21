@@ -13,13 +13,7 @@ The completed checkboxes below describe the original resolver delivery.
 
 **Purpose**: The consuming Argo Application must not reach `main` until the exact Codeberg image is present and pullable in Harbor. The unrelated full-catalog LiteLLM failure is not a reason to bypass publication.
 
-- [X] T001 Add `codeberg.org/k8s-gateway/k8s_gateway:1.9.0@sha256:0b556f261d46873d7d2e86e5d345bb99db30de6b3869b83e32d273a466e980e4` to `scripts/config/harbor-images.json` and create the one-entry `scripts/config/harbor-dns-images.json` scope.
 - [X] T002 [P] Add the Codeberg registry to the strict Talos mirror declaration in `clusters/homelab/talos/patches/harbor-mirrors.yaml` and its upstream recovery declaration in `clusters/homelab/talos/patches/harbor-mirrors-rollback.yaml`; do not apply a Talos change merely to pull the direct Harbor image.
-- [X] T003 Extend `scripts/ci/harbor-publish.sh` with the exact `mirror-dns` mode, Codeberg source allowlist, and one-entry catalog subset guard; accept no caller-supplied image or destination.
-- [X] T004 Extend `.github/workflows/harbor-mirror.yml` with fixed `dns` dispatch, update its matching OPA rule in `policy/workflows.rego` and tests in `policy/workflows_test.rego`, then refresh the publisher hash in those files and the workflow hash in `scripts/ci/offline-static-checks.sh`.
-- [X] T005 Add positive and negative tests for the DNS scope, Codeberg allowlist, subset guard, publication status pin, and Talos catalog coverage in `scripts/ci/harbor-publish-test.py`, `scripts/ci/harbor-images-check.py`, and `scripts/ci/talos-harbor-mirrors-test.py`.
-- [X] T006 Run the focused publisher, mirror-coverage, policy, and repository validation gates against `scripts/ci/harbor-publish-test.py`, `scripts/ci/harbor-images-check.py`, `policy/workflows_test.rego`, and `scripts/ci/offline-static-checks.sh`; merge a publisher-only reviewed PR containing T001–T005 before the DNS Application PR.
-- [X] T007 Dispatch `.github/workflows/harbor-mirror.yml` on the exact merged `main` SHA with `image_scope=dns`; require its successful copy and complete authenticated Harbor pull receipt for the pinned image before T014–T018 can merge.
 
 ---
 
@@ -28,8 +22,6 @@ The completed checkboxes below describe the original resolver delivery.
 **Purpose**: Declare the only allowed publication source, tailnet access and endpoint contract shared by the user stories.
 
 - [X] T008 [P] Admit the exact k8s_gateway OCI chart source and `tailnet-dns` destination namespace in `clusters/homelab/argocd/self-management/appproject.yaml`.
-- [X] T009 [P] Verify `scripts/config/tailscale-policy.json` already gives the Kubernetes operator ownership of `tag:homelab-ingress` and ordinary members a wildcard grant covering UDP/TCP 53; preserve the policy configuration.
-- [X] T010 Extend `scripts/ci/tailscale-access-check-test.py` to prove the existing ingress-tag ownership/member grant and that restricted CI tags receive no new DNS grant.
 - [X] T011 [P] Add the private-DNS approval label and `coredns.io/hostname` annotation with exactly the 27 migration names to `service.private` in `clusters/homelab/apps/traefik/values.yaml`; leave Traefik HTTPS routes, Fleet denial, Harbor registry listener, and Funnel routes unchanged.
 
 **Checkpoint**: Only one reviewed Traefik Service can publish the migration names, and the DNS proxy has an explicit tailnet trust path.
@@ -47,14 +39,8 @@ routes. Normal OS lookup acceptance waits for the owner's nameserver setting.
 - [X] T014 [P] [US1] Create the `tailnet-dns` namespace and supporting Kustomize source in `clusters/homelab/platform/tailnet-dns/namespace.yaml` and `clusters/homelab/platform/tailnet-dns/kustomization.yaml`.
 - [X] T015 [US1] Set the pinned `4.0.0` chart's CoreDNS A/AAAA `view`, Service-only k8s_gateway watch, private label selector, LoadBalancer-status IPv4 preference, 30-second TTL/cache, public fallthrough/other-type forwarding, two stateless replicas, restrictive Pod settings, direct Harbor image digest, and Tailscale UDP/TCP 53 Service in `clusters/homelab/platform/tailnet-dns/values.yaml`.
 - [X] T016 [P] [US1] Register a `main`-tracking multi-source Argo Application with Tailscale and Traefik dependencies in `IaC/stacks/tailnet-dns/stack.hcl` and `IaC/terragrunt.stack.hcl`.
-- [X] T017 [US1] Add the exact new OCI chart source/version to `scripts/config/harbor-image-charts.json`, using the rendered chart and its observed OCI digest as the review evidence.
-- [X] T018 [US1] Add a focused render/contract check in `scripts/ci/tailnet-dns-test.py` for the selected Service source, the initial 27-name migration fixture, one-label Cordium wildcard,
-  TCP/UDP 53, existing `tag:homelab-ingress`, Service-only RBAC, IPv4-only target, public query-type forwarding, pinned Harbor image, and no CoreDNS cluster-service replacement. Do not make
-  exact 27-name equality a permanent merge gate.
 - [X] T019 [P] [US1] Document bounded direct UDP/TCP queries, exact observed device identity and expected private A/AAAA answers in `openwiki/guides/networking-tailnet-ingress.md`; verify
   approved-name parity with the Traefik Service.
-- [X] T020 [US1] Cover successful direct answers, mismatched peer/Service IP, public-address leakage, missing wildcard answer, UDP/TCP failure, preserved public records, and a
-  later approved add/remove in `scripts/ci/tailnet-dns-check-test.py`.
 
 **Checkpoint**: The resolver can be rendered and directly verified without changing the tailnet DNS setting or public records.
 
@@ -66,11 +52,6 @@ routes. Normal OS lookup acceptance waits for the owner's nameserver setting.
 
 **Independent test**: Fixture changes that add, change, and remove a route/annotation pair pass only when both declarations agree. Unapproved Service, discovery-only Ingress, public-only route, duplicate, retired, and out-of-zone names fail. The rendered resolver watches only the selected Service; observe convergence on the first later reviewed live name change.
 
-- [X] T021 [US2] Implement route/annotation parity in `scripts/ci/tailnet-dns-test.py`, including fixture mutations for approved add/change/remove, mismatch, duplicate, retired, public-only,
-  Compass-only, and second selected Service. The continuing check accepts reviewed
-  name changes without editing the historical inventory.
-- [X] T022 [US2] Wire the continuing route/annotation parity and rendered resolver checks into `scripts/ci/static-checks.sh`, and the offline declaration and handoff-check tests into `scripts/ci/offline-checks.sh`.
-
 **Checkpoint**: A paired GitOps exposure change is the continuing approval action; DNS answer synchronization is controller-managed.
 
 ---
@@ -81,13 +62,6 @@ routes. Normal OS lookup acceptance waits for the owner's nameserver setting.
 
 **Independent test**: Mock Cloudflare API records and cutover evidence. Before owner handoff or with missing live baseline/TTL/off-tailnet acceptance, execution fails before writes. A valid preview lists only exact approved record IDs; execution deletes/readbacks only those records, preserving unrelated names and non-address types, and a retry resumes partial deletion safely.
 
-- [X] T023 [US3] Add an exact-main, fixed-27 retirement preflight and validated private evidence input to `scripts/tailscale-private-dns-check.py`; require owner DNS confirmation,
-  normal-client/HTTPS/critical-path acceptance, live baseline and maximum prior TTL, and apex/Cordium off-tailnet impact decision before any write.
-- [X] T024 [US3] Document the exact public-record scope and read-only baseline preparation in `scripts/tailscale-private-dns.sh` and `openwiki/guides/networking-tailnet-ingress.md`; preserve
-  non-address records and unrelated owners.
-- [X] T025 [US3] Add mocked precondition, exact-record, wildcard, partial-retry, unrelated-record, and no-republication cases in `scripts/ci/tailscale-private-dns-test.py` for
-  `scripts/tailscale-private-dns.sh` and `scripts/tailscale-private-dns-check.py`.
-
 **Checkpoint**: Retirement code is reviewable but remains unexecuted until the owner applies the restricted nameserver and later cutover gates pass.
 
 ---
@@ -96,9 +70,6 @@ routes. Normal OS lookup acceptance waits for the owner's nameserver setting.
 
 - [X] T026 [P] Explain architecture, DNS query behavior, on-demand tailnet-path health check, proxy recovery, restricted nameserver setting, exit-node option, record-retirement gates, cache wait, and fail-closed rollback in `clusters/homelab/platform/tailnet-dns/README.md`, `openwiki/guides/networking-tailnet-ingress.md`, and `openwiki/runbooks/traefik-cutover.md`.
 - [X] T027 Refresh the affected platform inventory/topology and validation notes through the repository's native OpenWiki update path for `openwiki/workloads/inventory.md`, `openwiki/architecture/cluster-topology.md`, and `openwiki/operations/validation-gates.md`; keep generated page provenance intact.
-- [X] T028 Run `python3 -I scripts/ci/tailnet-dns-test.py`, `python3 -I scripts/ci/tailnet-dns-check-test.py`,
-  `python3 -I scripts/ci/tailscale-private-dns-test.py`, Helm render, Kustomize build, the Nix flake/offline/static gates, affected Terragrunt formatting/saved plan, and live pre-apply validation from
-  `openwiki/runbooks/feature-validation/tailnet-service-dns-validation.md`; record any unavailable gate before live changes.
 - [X] T029 After the T007 Harbor receipt and T028 gates, merge the reviewed Application/Traefik/tooling PR into `main`, then apply `IaC/stacks/tailnet-dns/stack.hcl` through the declared Terragrunt/Argo path and inspect Application, Deployment, Pod, and Service status read-only.
 - [X] T030 From an authorized client, verify the fixed DNS proxy identity, direct UDP/TCP queries and the
   UDP/TCP, 27-name, apex mail, unrelated-public, and HTTPS checks in `openwiki/runbooks/feature-validation/tailnet-service-dns-validation.md` against the actual online Service/peer IPv4. Record the verified address
@@ -125,12 +96,8 @@ The owner confirmed the restricted nameserver was added. On 2026-10-18, normal O
 
 ## Parallel examples
 
-- **Foundation**: Implement `clusters/homelab/argocd/self-management/appproject.yaml`, `clusters/homelab/apps/traefik/values.yaml`; verify existing
-  `scripts/config/tailscale-policy.json` grants with shared tests.
 - **US1**: Draft `IaC/stacks/tailnet-dns/stack.hcl` while `clusters/homelab/platform/tailnet-dns/values.yaml` is rendered and the direct-query procedure is documented; reconcile
   names, image, and ports before T028.
-- **US3**: Implement the `scripts/tailscale-private-dns-check.py` preflight and `scripts/tailscale-private-dns.sh` deletion path as separate reviews, then test their combined
-  no-write and partial-retry behavior in `scripts/ci/tailscale-private-dns-test.py`.
 
 ## Implementation strategy
 

@@ -38,31 +38,7 @@ Merge completion is verified in GitHub and `main`; deployment acceptance remains
 separate. A durable runner must resume pending work after checks or dependencies
 change; instructions alone do not schedule another agent session.
 
-The [planner](../../scripts/pr-delivery.py) orders live PR dependencies and
-records checkout-local branch ownership and continuation. It resolves stacked
-base branches through same-repository open PRs or their merge history. Its output is
-advisory: protected merge still verifies signatures, reviews, integration
-identities, and activation gates. Check results preserve the issuing App, so a
-newer same-name result from another App cannot hide a required App's failure.
-Missing App attribution produces `inspect-check-issuers`; REST commit statuses
-alone cannot prove an App-bound requirement. Same-name status and check results
-must both pass. The
-[regression suite](../../scripts/ci/pr-delivery-test.py) exercises conflicting
-parents, restacking, missing checks, App attribution, and interrupted ownership; it runs in the
-repository offline gate and focused PR Delivery workflow. A Codex heartbeat
-provides recurring delivery using the authenticated agent runtime.
-
 ## Task Lifecycle
-
-The [lifecycle skill](../../.agents/skills/homelab-task-lifecycle/SKILL.md) and
-[issue form](../../.github/ISSUE_TEMPLATE/agent-task.yml) retain scope, owner,
-authority, dependencies, stage, evidence and next action across sessions.
-The [runbook](../guides/autonomous-task-lifecycle.md) extends existing PR
-delivery with revision-bound deployment and service-specific acceptance.
-Its read-only verifier rejects stale or incomplete rollout evidence; it does
-not supply functional acceptance or install a runner. Local atomic PR claims
-do not coordinate independent cloud clones. Keep one delivery owner and prove
-an actual scheduled wakeup before describing a task as unattended.
 
 [Research decisions](../guides/autonomous-development-research.md) distinguish
 documented mechanisms, author claims and deferred integration work.
@@ -108,29 +84,6 @@ defines the project principles used in constitution checks. Use
 `speckit-constitution` to amend them and keep the repository's `AGENTS.md`
 operational guidance in sync.
 
-Spec Kit updates must pass the existing Super-Linter Markdown and ShellCheck
-rules; imported upstream files are not exempt. Run
-`shellcheck -x -P SCRIPTDIR .specify/scripts/bash/*.sh` and
-`python3 -I scripts/ci/speckit-check.py` before pushing. The static gate runs
-the latter against temporary projects, including paths with spaces, stale
-shell variables, missing selection, and existing-plan preservation.
-For assessment content, also lint the new Markdown skills and command files
-and run the repository's pre-commit checks.
-Installation manifests retain upstream hashes
-so local compatibility edits remain detectable during upgrades.
-
 To roll back the assessment extension, revert its source, registry, and five
 skills together in a PR, then rerun the checks above. Keep any authored
 `.specify/assessments/` records.
-
-To roll back an upgrade, open a PR with `git revert <spec-kit-upgrade-commit>`
-and run the checks above. This restores the skills, `.specify` helpers,
-templates, and manifests together. To remove the initial installation, revert
-its squash commit; that also removes the smoke-check registration from
-`scripts/ci/static-checks.sh`. Keep authored `specs/` documents. Before either
-rollback, copy any `.specify/feature.json` to a private backup when it exists;
-do not commit the backup. Restore its `feature_directory` to the intended
-existing spec path after an upgrade rollback, then verify with
-`python3 .specify/scripts/python/check_prerequisites.py --json --paths-only`.
-For complete removal, remove a leftover untracked `.specify/feature.json`
-only after backing it up: `if [ -f .specify/feature.json ]; then rm .specify/feature.json; fi`.
