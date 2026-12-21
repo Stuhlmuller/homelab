@@ -1080,6 +1080,44 @@ Confirm the other agents and the shared ConfigMap against the saved baseline.
 One successful node qualifies that node. Keep shared audit enabled while other
 nodes remain unqualified.
 
+## Enable the host firewall
+
+The [enforcement values](../../clusters/homelab/platform/cilium/values-policy-enforcement.yaml)
+enable the [Cilium host firewall](https://docs.cilium.io/en/stable/security/host-firewall/).
+This loads the host datapath. Host-network Pods share the host identity.
+The workload policy does not isolate them. Verify host rules separately.
+The current agent handles IPv4 only. Check host IPv6 independently before
+claiming registry isolation.
+
+1. Check authenticated LAN access to Kubernetes and each Talos API, recent
+   backup and restore Jobs, QNAP canaries and all required service routes.
+   Require no active host policies, encryption or unrelated overrides.
+   Render all six chart inputs against the pinned Harbor chart. Only
+   `enable-host-firewall` in `cilium-config` may change. Keep both DaemonSets
+   on `OnDelete` and the Application on manual sync.
+2. First qualify one worker with a [per-node override](https://docs.cilium.io/en/stable/configuration/per-node-config/)
+   in `kube-system` matching only its hostname. Set only
+   `enable-host-firewall: "true"`. Preview the eviction and require the
+   current agent UID. Keep Envoy running. On December 21 the first worker
+   needed another 44 seconds after readiness to restore the host endpoint.
+3. Sync only the reviewed ConfigMap. Verify the shared setting before
+   removing the matching temporary override. The running canary already
+   has the desired setting. Replace remaining agents serially, control
+   plane last. Confirm the host firewall on the LAN uplink, all endpoints
+   Ready, workload enforcement in both directions, four reachable nodes,
+   service routes, QNAP and direct LAN recovery after each replacement.
+4. Stop on unexpected drops or connectivity loss. Before shared sync,
+   remove only the canary override and replace that agent. After sync,
+   restore the prior setting via a scoped override on the affected node,
+   replace its agent and revert the shared change through Git. Check
+   recovery before reverting another node. Remove temporary overrides
+   once the shared configuration matches.
+
+Apply host policies in a separate change. Host endpoint audit mode is lost
+on restart. Never leave a policy that could cut off recovery on restart.
+Check node-specific API, kubelet, Talos, tunnel, DNS, time, NFS and registry
+flows and preserve the manual emergency path.
+
 ## Make enforcement persistent
 
 Use the authenticated LAN Kubernetes and Talos paths. Before registering the
