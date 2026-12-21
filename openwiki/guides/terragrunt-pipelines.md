@@ -13,7 +13,12 @@ job includes Conftest and Checkov on per-unit JSON plans. The separate
 contracts. See [CI checks](ci-cd.md#terragrunt-plan-verification).
 
 The current [main workflow](../../.github/workflows/terragrunt-apply.yml)
-only invokes plan. Do not infer a production deployment from a green check.
+uses the production identities to plan changes since the push's previous
+SHA. Both steps use the same Git filter and private `plan.out` directory.
+Terragrunt supplies the matching binary to OpenTofu for each unit. A missing
+plan fails the apply. State locking is enabled for writes. No plans are
+uploaded. Production plans are generated after merge and are distinct from
+the PR plans scanned by Conftest and Checkov.
 
 The [root apply hooks](../../IaC/root.hcl) use Git directly because the
 previous shell guard was deleted. Fetch the canonical main branch into

@@ -942,7 +942,6 @@ private_live_output(run) if {
 }
 
 quiet_deploy_runs := {
-	`terragrunt --working-dir IaC/homelab/us-west-2 run --all --non-interactive --summary-per-unit --log-level stderr --log-format bare -- plan >/dev/null 2>&1`,
 	`kubectl config set-cluster homelab-ci --server=https://homelab-ci-api.tail67beb.ts.net >/dev/null 2>&1`,
 	`kubectl config set-credentials homelab-ci --username=tailscale >/dev/null 2>&1`,
 	`kubectl config set-context homelab-ci --cluster=homelab-ci --user=homelab-ci >/dev/null 2>&1`,
@@ -1285,7 +1284,7 @@ deny contains "Cilium route preflight requires the exact reviewed read-only prod
 approved_tailnet_kubernetes_workflow if {
 	expected := {
 		"Terragrunt Plan": "fe3d1a5ae9bfdacb011da2d78d2775b1b9b3e0ac8fc403d47fc1cd7d969b5a9c",
-		"Terragrunt Apply": "3465aabc79d5e1a35f52b7694cde67d54b29792bc44c904f3a964500c09b55f7",
+		"Terragrunt Apply": "ed59f63fb84b622382ed3373b1a84794a9e452f193876890a89d5cdf3a31eb64",
 		"AFFiNE Paired Checkpoint": "b0f8d64b1217c410ef848bb7ac60adaa3e0b7f0e8374d06f69d483ce4ce54c84",
 		"Langfuse PostgreSQL Checkpoint": "5d35d85164f69276e32f457ae31609bf52c2fdbed6d0642f7d6e5165d7cdf016",
 		"n8n Paired Checkpoint": "f0d29b24dbb2e1fcd25155909b0dcb2461783a71626dda0b1234bc3acbcc5be4",

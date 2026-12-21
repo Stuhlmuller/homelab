@@ -24,15 +24,21 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    defaults:
-      run:
-        shell: bash
     steps:
       - name: Checkout
         uses: chainguard-actions/actions-checkout@37298d8de412b35988dd165ffae45f45b329d365 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
+
+      - name: Cache OpenTofu providers
+        uses: chainguard-actions/actions-cache@46c2783c2418d3de33490be27a0d86c6268bc4fd # v6.1.0
+        with:
+          path: ~/.cache/terragrunt/providers
+          key: ${{ runner.os }}-tofu-1.11.8-${{ hashFiles('IaC/**/versions.tf', 'IaC/root.hcl') }}
+
+      - name: Prepare private plan directory
+        run: mkdir -m 700 "$RUNNER_TEMP/plan.out"
 
       - id: aws
         uses: aws-actions/configure-aws-credentials@e7f100cf4c008499ea8adda475de1042d6975c7b # v6.2.0
@@ -58,11 +64,38 @@ jobs:
           args: --accept-dns=false
 
       - name: Plan production units
-        env:
+        uses: gruntwork-io/terragrunt-action@8c1d96b76d445fd2e41475a3f0b63dcd1d9cc077 # v3.4.1
+        env: &production-credentials
           AWS_ACCESS_KEY_ID: ${{ steps.aws.outputs.aws-access-key-id }}
           AWS_SECRET_ACCESS_KEY: ${{ steps.aws.outputs.aws-secret-access-key }}
           AWS_SESSION_TOKEN: ${{ steps.aws.outputs.aws-session-token }}
           AWS_REGION: us-east-1
-        run: >-
-          terragrunt --working-dir IaC/homelab/us-west-2 run --all --non-interactive
-          --summary-per-unit --log-level stderr --log-format bare -- plan >/dev/null 2>&1
+          ARM_CLIENT_ID: ${{ secrets.AZUREAD_CLIENT_ID }}
+          ARM_TENANT_ID: ${{ secrets.AZUREAD_TENANT_ID }}
+          ARM_USE_OIDC: 'true'
+          ARM_USE_CLI: 'false'
+          ARM_USE_MSI: 'false'
+        with:
+          tg_version: '1.2.2'
+          tofu_version: '1.11.8'
+          tg_dir: IaC
+          tg_output_capture: '0'
+          tg_command: >-
+            run --all --parallelism 2 --summary-per-unit --log-level error
+            --filter [${{ github.event.before }}...HEAD]
+            --out-dir ${{ runner.temp }}/plan.out
+            -- plan -lock=false
+
+      - name: Apply saved production plans
+        uses: gruntwork-io/terragrunt-action@8c1d96b76d445fd2e41475a3f0b63dcd1d9cc077 # v3.4.1
+        env: *production-credentials
+        with:
+          tg_version: '1.2.2'
+          tofu_version: '1.11.8'
+          tg_dir: IaC
+          tg_output_capture: '0'
+          tg_command: >-
+            run --all --parallelism 1 --summary-per-unit --log-level error
+            --filter [${{ github.event.before }}...HEAD]
+            --out-dir ${{ runner.temp }}/plan.out
+            -- apply -lock-timeout=5m
