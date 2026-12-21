@@ -20,7 +20,9 @@ operator units, paused registrations and apps awaiting capacity or onboarding.
 Missing or paused registrations block the run. Each selected unit needs
 both an encrypted plan and its JSON rendering. Conftest checks KMS framing
 and plan policy. Checkov scans the JSON. Only the same runner can replay
-the checked binaries. Nothing is uploaded. If a check fails, correct the
+the checked binaries. No artifacts are uploaded. Four units can plan concurrently using the provider cache.
+Writes stay serial. Inspect unit outcomes and fixed error categories in
+the job summary steps. Raw output stays in the private runner directory. If a check fails, correct the
 cause and rerun current main. To suspend deployment, remove the production job
 through a PR. Reverting the workflow cannot undo completed writes.
 

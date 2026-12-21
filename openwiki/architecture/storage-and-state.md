@@ -901,31 +901,33 @@ n8n readiness, and the public callback. The hook is now removed; the explicit
 retained claim, 30-minute startup and liveness windows, and 120-second
 termination grace remain.
 
-### Pending n8n PostgreSQL upgrade
+### n8n PostgreSQL 18 migration
 
-After the statistics-storage fix deployed, n8n on `zimaboard-0` still failed
-database DNS lookups while unrelated node controllers restarted under high
-CPU, memory, and I/O pressure. The [n8n scheduling preference](../../clusters/homelab/apps/n8n/values.yaml)
-favors `zimaboard-1` and allows another node with enough capacity to run the
-pod. Its NFS PVC can mount across nodes, and the single-writer `Recreate`
-strategy is preserved. Verify database DNS and n8n readiness after relocation.
+The [database StatefulSet](../../clusters/homelab/apps/n8n-postgres/statefulset.yaml)
+uses PostgreSQL 18 on `data-n8n-postgres-18` to meet n8n's supported database
+range. Mount the volume at `/var/lib/postgresql` with PGDATA under `18/docker`.
+PostgreSQL 18 keeps statistics in shared memory. Keep the PostgreSQL 14
+claim `data-n8n-postgres-0` unmounted and protected from pruning.
 
-The 2026-11-17 investigation found n8n database ping timeouts alongside
-PostgreSQL 14 collector warnings and a collector waiting on file I/O. Database
-connections were mostly idle and CPU/memory use was low. The
-[database StatefulSet](../../clusters/homelab/apps/n8n-postgres/statefulset.yaml)
-places transient collector statistics on a bounded memory-backed `emptyDir`
-instead of NFS. Durable data and WAL stay on the original PVC. This targets
-collector stalls; it does not establish that all NFS latency is resolved.
-Remove `stats_temp_directory` during the future major upgrade: PostgreSQL 15+
-uses shared-memory statistics and no longer accepts that setting.
+The December 21 cutover to 18.6 matched all 157 table counts and 25
+sequence states, including 17 workflows and nine credentials.
 
-On 2026-10-05 PDT, `n8n-postgres` was still pinned to PostgreSQL 14.23 while
-n8n reported PostgreSQL 14 as unsupported (17+ supported; 16 compatibility
-only). Availability recovered, but schedule a reviewed major-version migration:
-take a logical database dump and n8n PVC backup, restore into PostgreSQL 17+
-instead of changing the major image in place, then verify SQL, n8n readiness,
-and the public webhook before retiring the old PVC.
+For a repeat migration, pause automated sync on both Applications. Rehearse a logical
+restore on the new claim in an isolated Pod listening only on a Unix socket.
+Fence n8n, confirm no clients remain, and repeat the dump and restore into a
+fresh database owned by n8n. Compare table counts, workflow and credential
+counts and sequence values. Stop the restore Pod before mounting the claim
+in production. Scale the old StatefulSet to zero and recreate it because
+removing its claim template is immutable. Verify SQL, service endpoints and
+n8n readiness before resuming automated sync.
+
+Before new writes, roll back by recreating the previous StatefulSet with
+the retained 14 claim. After writes resume, fence again and reconcile new
+data before reverting. Never start either major on the other's data directory.
+
+The [n8n scheduling preference](../../clusters/homelab/apps/n8n/values.yaml)
+favors `zimaboard-1` after database DNS failures under load on `zimaboard-0`.
+Check database DNS and readiness after relocation.
 
 The active n8n stack runs one replica. Adding the [maintenance fence](../../clusters/homelab/apps/n8n/maintenance-fence.values.yaml)
 to Helm `valueFiles` scales n8n to zero for a paired checkpoint. After the
@@ -934,11 +936,28 @@ the absence of writer Pods and Jobs, PostgreSQL readiness, and stable PVC/PV
 bindings across the database dump and PVC archive. Remove the overlay through
 GitOps when ending the maintenance window.
 
-The workflow uploads the PostgreSQL dump and PVC tar as exact versioned SSE-KMS objects,
-downloads and restores both in disposable runner storage, then publishes a
-checksum-bound manifest. A failed run reports a fixed phase label while
-keeping command output private. A successful live receipt binds both exact
-object versions and records the isolated restore.
+The [December 20 checkpoint](https://github.com/Stuhlmuller/homelab/actions/runs/50632350755)
+verified an offline restore of the PostgreSQL dump and PVC archive. The
+[workflow was removed](https://github.com/Stuhlmuller/homelab/pull/2984).
+A restore from that checkpoint loses subsequent changes. Capture a new
+paired backup before migrations when those changes must be preserved.
+
+The [n8n registration](../../IaC/homelab/us-west-2/apps/n8n/stack.hcl)
+delegates the n8n application image to [Argo CD Image Updater](../guides/argocd-image-updater.md#enroll-a-workload).
+It resolves the Harbor GHCR proxy's `stable` tag and writes the digest to the
+Helm source in Argo CD. This follows stable releases across major versions
+without a separate PR. The PostgreSQL server and wait container remain
+independently pinned. Check [v3 breaking changes](https://github.com/n8n-io/n8n-docs/blob/main/docs/changelog/v30-breaking-changes.md)
+and the database version before the first upgrade.
+
+Hold automated sync before the first handoff. Verify a restore-tested paired
+checkpoint and the candidate's database migration compatibility before
+activation. Check that the updater writes a digest for the n8n application
+container before releasing the sync hold. After sync, confirm the running
+image matches the approved digest, n8n is ready, and an existing callback
+workflow succeeds. For rollback, pause the updater before restoring the prior
+image. Restore the paired database and PVC checkpoint if the update migrated
+state incompatibly.
 
 `media-postgres` uses 30-minute startup and runtime liveness windows plus a
 120-second termination grace period. Its readiness and liveness probes execute

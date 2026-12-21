@@ -1044,7 +1044,7 @@ test_quiet_deploy_commands_must_withhold_both_streams_and_propagate_failure if {
 	every run in quiet_deploy_runs {
 		private_live_output(run)
 		every unsafe in [
-			replace(run, "/dev/null", "/dev/stdout"),
+			replace(replace(run, "/dev/null", "/dev/stdout"), "$RUNNER_TEMP/plan.out/", "/dev/stdout/"),
 			replace(replace(run, " 2>&1", ""), " 2>/dev/null", ""),
 			sprintf("%s || true", [run]),
 		] {
