@@ -31,10 +31,10 @@ locals {
           }
           syncOptions = ["CreateNamespace=true", "ServerSideApply=true"]
           retry = {
-            limit = "5"
+            limit = 5
             backoff = {
               duration    = "30s"
-              factor      = "2"
+              factor      = 2
               maxDuration = "2m"
             }
           }

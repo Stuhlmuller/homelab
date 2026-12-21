@@ -23,6 +23,13 @@ Never reuse an older plan after a revision change. A failed lookup stops
 the apply. Keep the hosted entrypoint disabled. The separate bootstrap
 Helm post-render check still needs its own repair before hosted bootstrap.
 
+Keep the retry limit and backoff factor in [shared Application defaults](../../IaC/stack-defaults.hcl)
+as integers. The Kubernetes API rejects quoted values in Application
+manifests even when HCL validation and plan policy checks pass. After
+generating the stack, compare the saved plan to live state and server
+dry-run the planned manifest. Retain application-specific retry overrides
+where the values differ. Roll out one approved unit at a time.
+
 The Tailscale access unit reads the [tailnet policy](../../scripts/config/tailscale-policy.json)
 during HCL validation. Keep this input when cleaning up scripts. For a
 policy-only change, run `terragrunt stack generate` in `IaC/`, then
