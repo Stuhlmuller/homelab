@@ -7,6 +7,11 @@ tags: [homelab, guides]
 
 # XERJ Reference Coding
 
+Start with the official registry or upstream catalog for the ecosystem and
+check whether a maintained upstream component meets the requirement. Reusing
+an official component keeps the implementation and its updates upstream.
+See the [reuse rule in AGENTS.md](../../AGENTS.md#root-cause-fixes-and-reusable-design).
+
 XERJ runs on the operator workstation. Its clones and indices live under
 `~/.xerj-code/`; it does not change the cluster. The flake pins the
 checksum-verified XERJ release. It can fetch the same pinned archive through
