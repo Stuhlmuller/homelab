@@ -1,0 +1,71 @@
+apiVersion: generators.external-secrets.io/v1alpha1
+kind: Password
+metadata:
+  name: devlake
+  namespace: monitoring
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+spec:
+  length: 128
+  symbols: 0
+  allowRepeat: true
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: devlake
+  namespace: monitoring
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: devlake
+    creationPolicy: Orphan
+    template:
+      engineVersion: v2
+      data:
+        root: '{{ .password | substr 0 32 }}'
+        lake: '{{ .password | substr 32 64 }}'
+        lake.env: |
+          DB_URL=mysql://lake:{{ .password | substr 32 64 }}@127.0.0.1:3306/lake?charset=utf8mb4&parseTime=True&loc=UTC
+          ENCRYPTION_SECRET={{ .password | substr 64 96 }}
+        reader: '{{ .password | substr 96 128 }}'
+        init.sql: |
+          CREATE DATABASE reporting;
+          GRANT ALL ON reporting.* TO 'lake'@'%';
+          CREATE USER 'dashboard'@'%' IDENTIFIED BY '{{ .password | substr 96 128 }}';
+          GRANT SELECT ON reporting.* TO 'dashboard'@'%';
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: devlake
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: devlake-mysql
+  namespace: monitoring
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: nfs-default
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: devlake
+  namespace: monitoring
+spec:
+  selector:
+    app.kubernetes.io/name: devlake
+  ports:
+    - name: tcp-mysql
+      port: 3306
+      targetPort: 3306
