@@ -46,20 +46,21 @@ spec:
           ports:
             - name: http
               containerPort: 3000
+          startupProbe:
+            httpGet: &homepageHealth
+              path: /api/healthcheck
+              port: http
+              httpHeaders:
+                - name: Host
+                  value: compass.stinkyboi.com
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 4
+            failureThreshold: 12
           readinessProbe:
-            httpGet:
-              path: /api/healthcheck
-              port: http
-              httpHeaders:
-                - name: Host
-                  value: compass.stinkyboi.com
+            httpGet: *homepageHealth
           livenessProbe:
-            httpGet:
-              path: /api/healthcheck
-              port: http
-              httpHeaders:
-                - name: Host
-                  value: compass.stinkyboi.com
+            httpGet: *homepageHealth
             initialDelaySeconds: 10
           resources:
             requests:
