@@ -32,3 +32,12 @@ patches:
               - harbor
               - envoy-gateway-system
               - media
+              - default
+              - kube-public
+              - kube-node-lease
+              - cilium-secrets
+              - github-actions-runner
+              - kagent-postgres-recovery
+              - crossplane-system
+              - nix-builder
+              - nofx

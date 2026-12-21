@@ -1307,3 +1307,20 @@ policies before activation.
 3. On any regression restore the last verified selector with the same
    resource and identity guards. Keep application rules in place. Verify
    connectivity and both enforcement directions at all four agents.
+
+### Protect idle namespaces before use
+
+The workload boundary also covers the default namespace, kube-public,
+kube-node-lease, cilium-secrets, github-actions-runner, the isolated Kagent
+PostgreSQL recovery namespace, Crossplane, Nix Builder and NOFX. This
+prevents a new Pod from inheriting unrestricted access while its service
+policies are absent. Node leases and Secret objects are outside the Pod
+selector.
+
+Before each addition confirm there are no active Pods or scheduled Jobs.
+Keep Crossplane, Nix Builder and NOFX scaled to zero. Preserve the NOFX
+quota and the recovery namespace's independent network isolation.
+Check the exact selector on all four agents, then recheck the API and
+node readiness. Revert only the added scope on failure. Before resuming
+any workload, qualify its identity, required peers, DNS and denied flows
+separately. Keep an empty allowlist until those dependencies are known.
