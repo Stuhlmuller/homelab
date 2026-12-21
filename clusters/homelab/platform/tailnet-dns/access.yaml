@@ -1,0 +1,39 @@
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: tailnet-dns
+  namespace: tailnet-dns
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: tailnet-dns
+      app.kubernetes.io/name: k8s-gateway
+  mtls:
+    mode: STRICT
+  portLevelMtls:
+    "1053":
+      mode: PERMISSIVE
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: tailnet-dns
+  namespace: tailnet-dns
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: tailnet-dns
+      app.kubernetes.io/name: k8s-gateway
+  action: ALLOW
+  rules:
+    # The two Tailscale proxies and AdGuard use native DNS behind Cilium.
+    - from:
+        - source:
+            notPrincipals: ["*"]
+      to:
+        - operation:
+            ports: ["1053"]
