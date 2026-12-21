@@ -1346,8 +1346,22 @@ cache. Harbor remains the only OCI proxy. The upstream
 archive has SHA-256
 `ea5d25130473c7cd0900b9e1e6a537e4178f668ad1125d7fc329c9cfd0e57b0c`.
 Use release and namespace `nora`. Render without the upstream test hook
-because it pulls BusyBox directly. Keep application registration and
-client access held pending protected planning and qualification.
+because it pulls BusyBox directly. The [application stack](../../IaC/homelab/us-west-2/apps/nora/stack.hcl)
+uses Harbor mirror/helm/nora with skipTests. The mirror pull matched
+the upstream archive byte for byte. Require protected planning before adoption.
+Confirm the existing nora-data claim keeps its volume and the Deployment
+keeps one writer. Revert the values to the tested digest for rollback.
+Keep Image Updater paused until a stable-only channel is verified. The
+[release workflow](https://github.com/getnora-io/nora/blob/main/.github/workflows/release.yml)
+tags latest on v* pushes.
+
+During isolated qualification, the QNAP claim survived a worker change.
+With upstream denied, npm, PyPI and Maven artifacts matched their cold hashes
+and pip installed idna 3.10 with an empty cache. Cilium denied direct client
+access to all three registries and GHCR. A 120-download cached run with
+six concurrent requests sampled about 9 MiB with no restarts. This is not
+a peak measurement. Keep production clients closed pending native npm
+and Maven installs, peak measurement and coverage of actual dependencies.
 
 1. Apply the reviewed [namespace and policies](../../clusters/homelab/apps/nora/kustomization.yaml)
    before a qualification installation. Confirm restricted Pod admission,
