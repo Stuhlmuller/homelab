@@ -15,8 +15,7 @@ inputs = {
     "../../argocd-image-updater/argocd",
   ]
   image_update = {
-    # Fleet 5 requires a successful migration on 4.95+ before the first write.
-    paused = true
+    paused = false
     images = [{
       alias            = "fleet"
       image_name       = "${local.image}:latest"
