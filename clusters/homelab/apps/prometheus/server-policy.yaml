@@ -119,12 +119,6 @@ spec:
             k8s:io.kubernetes.pod.namespace: harbor
             app.kubernetes.io/name: harbor
             app.kubernetes.io/instance: harbor
-            app.kubernetes.io/component: exporter
-            io.cilium.k8s.policy.serviceaccount: harbor-exporter
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: harbor
-            app.kubernetes.io/name: harbor
-            app.kubernetes.io/instance: harbor
             app.kubernetes.io/component: jobservice
             io.cilium.k8s.policy.serviceaccount: harbor-jobservice
         - matchLabels:
@@ -138,10 +132,16 @@ spec:
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: harbor
+            app.kubernetes.io/name: harbor
+            app.kubernetes.io/instance: harbor
+            app.kubernetes.io/component: exporter
+            io.cilium.k8s.policy.serviceaccount: harbor-exporter
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: harbor
             app.kubernetes.io/name: harbor-vulnerability-exporter
             io.cilium.k8s.policy.serviceaccount: harbor-vulnerability-exporter
       toPorts:
-        - ports: [{port: "8080", protocol: TCP}]
+        - ports: [{port: "15008", protocol: TCP}]
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: istio-system

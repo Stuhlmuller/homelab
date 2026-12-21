@@ -1,0 +1,71 @@
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: harbor-exporter
+  namespace: harbor
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: harbor
+      app.kubernetes.io/instance: harbor
+      app.kubernetes.io/component: exporter
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: harbor-exporter
+  namespace: harbor
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: harbor
+      app.kubernetes.io/instance: harbor
+      app.kubernetes.io/component: exporter
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: [cluster.local/ns/monitoring/sa/prometheus-kube-prometheus-prometheus]
+      to:
+        - operation:
+            ports: ["8001"]
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: harbor-vulnerability-exporter
+  namespace: harbor
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: harbor-vulnerability-exporter
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: harbor-vulnerability-exporter
+  namespace: harbor
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: harbor-vulnerability-exporter
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: [cluster.local/ns/monitoring/sa/prometheus-kube-prometheus-prometheus]
+      to:
+        - operation:
+            ports: ["8080"]
