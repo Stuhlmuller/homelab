@@ -1045,6 +1045,11 @@ cohorts. Kaplan-Meier half-life accounts for lines still present. Explicit
 Authorship trailers and known AI co-authors indicate attribution. Everything
 else stays unknown. Recheck using `python3 -B -m unittest` in the app directory.
 
+The MySQL driver initializer installs the hash-pinned PyMySQL wheel from
+NORA over ambient mTLS. Reconcile the NORA reader before restarting DevLake.
+If the install fails, verify the pinned wheel through NORA with a fresh pip
+cache and check both network policies. Keep direct registry access closed.
+
 The API stays inside one Pod. Only Grafana can query the reporting schema over
 the mesh. Recreate strategy protects the single MySQL writer. The retained
 `devlake-mysql-local` claim uses `/var/lib/devlake-mysql` on acer. Network storage
