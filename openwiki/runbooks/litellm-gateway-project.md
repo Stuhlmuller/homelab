@@ -36,7 +36,7 @@ for a database restore. They do not schedule backups or grant access to
 the production database. The December 21, 2026 rehearsal used PostgreSQL
 14.23 on a different worker from the live database. Its signed, encrypted
 operator copy provides a recovery point independent of the NAS. It does
-not establish daily coverage or validate an application or major upgrade.
+not establish daily coverage or validate an application upgrade.
 
 1. Follow the [recovery controls](../guides/application-recovery.md#isolated-restore-and-acceptance-record).
    Verify the operator signing and decryption key and retain a private
@@ -86,3 +86,29 @@ not establish daily coverage or validate an application or major upgrade.
    preconditions. Retain the signed receipt and encrypted checkpoint.
    Before reopening traffic, separately verify role credentials, provider
    decryption, authorized inference and rejection of revoked callers.
+
+### Testing a new PostgreSQL major
+
+On December 21, 2026 the same signed 14.23 checkpoint passed a second
+14.23 restore and a separate 18.6 restore, including crash recovery and
+integrity checks. Production stayed on 14.23. This tested the existing
+archive. Also rehearse a fresh dump with the target version's tools
+before cutover, as recommended in the [upgrade guide](https://www.postgresql.org/docs/18/upgrading.html).
+
+1. Complete the source-version rehearsal first. For the second run only,
+   substitute the verified Harbor candidate digest in a private copy of
+   the Pod before the server dry run. From the operator directory, use
+   `yq '.spec.containers[0].image = strenv(CANDIDATE)' scratch.yaml`
+   with the full digest-pinned reference exported as `CANDIDATE`.
+   Repeat all isolation, restore, restart and cleanup checks.
+2. Compare logical catalogs before installing test extensions. Match
+   columns by visible order and name, and defaults by column name.
+   Dropped columns leave gaps in source attribute numbers. Compare
+   nullability even when the target also records NOT NULL constraints.
+   Check types, collations, owners, constraints, indexes, sequences,
+   functions, triggers, extensions and effective grants with grantors.
+3. Review every difference. In this trial only the relation owners
+   gained [MAINTAIN](https://www.postgresql.org/docs/18/ddl-priv.html)
+   on their own relations. Stop on any unexplained grant or schema
+   change. Require the application checks above and a tested rollback
+   before promoting a candidate.
