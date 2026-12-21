@@ -194,7 +194,9 @@ Chainguard replication source, and Jobservice transfers its images from
 `cgr.dev` and its exact blob redirect host. Jobservice also pulls
 `n8n-io/n8n:stable` from `ghcr.io` and `pkg-containers.githubusercontent.com`
 every ten minutes. The native `n8n-stable` rule reuses the verified GHCR
-registry and preserves the path under the private `homelab` project.
+registry and preserves the public upstream path as `mirror/n8n-io/n8n`.
+The private `homelab` updater requires locally signed single-name images.
+Keep this third-party image in the upstream mirror.
 Listing all upstream tags through the proxy exceeded Image Updater’s
 ten-second timeout. Verify the local stable digest against GHCR before
 enrollment. To pause imports, disable the rule in bootstrap and reconcile.
@@ -849,6 +851,29 @@ sender egress. Confirm a successful new scan and a falling backlog before
 claiming recovery. Use the scheduled scanner and keep the alert enabled.
 For rollback, revert the two grants together through a protected PR and
 remove sender egress first.
+
+### Exporter transport
+
+Enroll just the [chart exporter](../../clusters/homelab/apps/harbor/values.yaml)
+and [vulnerability exporter](../../clusters/homelab/apps/harbor/vulnerability-exporter.yaml)
+in ambient mode. The [mesh rules](../../clusters/homelab/apps/harbor/exporter-mtls.yaml)
+require strict mTLS and the monitoring Prometheus service account on TCP
+8001 and 8080 respectively. The [Prometheus policy](../../clusters/homelab/apps/prometheus/server-policy.yaml)
+and [Harbor policy](../../clusters/homelab/apps/harbor/cilium-networkpolicy.yaml)
+allow the [HBONE tunnel](https://istio.io/latest/docs/ambient/usage/networkpolicy/)
+on TCP 15008. Reserve direct exporter ingress for the rewritten probe source
+169.254.7.127. Keep the separate Core, Registry and Jobservice metrics grants
+until those destinations join the mesh. Connections from the exporters to
+unmeshed backends still rely on Cilium.
+
+For a staged transition, add the tunnel and probe rules on both sides before
+enrolling each Pod. Require a fresh Prometheus up sample for both exporters
+and destination ztunnel counters with the Prometheus principal and
+`connection_security_policy="mutual_tls"`. Check positive traffic in both
+directions. Verify both replacement Pods are Ready, then remove temporary
+grants after Argo CD has applied both sets of policies. On rollback restore
+the narrow direct Prometheus grants before removing the enrollment labels.
+Check the two scrape targets and registry health after each transition.
 
 ### Scan observability
 

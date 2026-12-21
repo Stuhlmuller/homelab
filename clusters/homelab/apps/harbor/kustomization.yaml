@@ -23,6 +23,7 @@ resources:
   - cilium-networkpolicy.yaml
   - scan-backfill-policy.yaml
   - signer-policy.yaml
+  - exporter-mtls.yaml
   - networkpolicy.yaml
   - virtualservice.yaml
   - bootstrap-job.yaml

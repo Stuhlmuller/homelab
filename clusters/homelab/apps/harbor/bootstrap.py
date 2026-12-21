@@ -438,7 +438,7 @@ def reconcile_proxy_caches(client):
         if name == "proxy-ghcr":
             reconcile_pull_policy(client, pull_policy(
                 "n8n-stable", "Mirror the stable n8n channel for Argo CD Image Updater",
-                identifier, "n8n-io/n8n", "stable", "homelab", "0 */10 * * * *", paused=False,
+                identifier, "n8n-io/n8n", "stable", "mirror", "0 */10 * * * *", paused=False,
             ))
 
 

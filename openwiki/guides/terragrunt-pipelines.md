@@ -245,10 +245,12 @@ rejected a saved NORA plan on December 21 even though OpenTofu reported
 no changes. Image Updater had added its own finalizer to the observed object.
 The desired manifest omitted that field before and after refresh.
 
-Accept this difference only for a known no-op with identical before and
-after records, the exact ImageUpdater identity and the single observed
-controller finalizer. An explicit empty list is a different intent. Keep
-updates, deletions and ownership changes on the existing review path. If
+Require the exact ImageUpdater identity and single observed controller
+finalizer. A no-op must have identical records and no unknowns. The n8n
+registry handoff also required a spec update. Allow that case only when
+the desired spec changes, both records remain identical outside their
+specs and only the observed spec has unknown values. An explicit empty
+finalizer list, ownership changes and replacements still fail. If
 the controller changes its finalizer, inspect a new private plan before
 changing the check. Never remove a live finalizer to satisfy a plan check.
 
