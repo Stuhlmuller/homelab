@@ -189,7 +189,12 @@ requires STRICT for Grafana, Uptime Kuma and its own scrape and reloader
 traffic. The operator keeps its separate native TLS exception on TCP 10250
 for the control plane. The [Bulldozer overlay](../../clusters/homelab/apps/bulldozer-staged/kustomization.yaml)
 permits only the Traefik mesh principal on TCP 8080. Its Deployment stays at
-zero replicas.
+zero replicas. While paused, the registered
+[base policy](../../clusters/homelab/apps/bulldozer/networkpolicy.yaml)
+isolates both directions with no grants. The previous HBONE rule allowed
+any source to reach port 15008. Verify the base has no ingress or egress
+rules and the staged overlay still selects the dedicated service account
+before separately authorizing activation.
 
 Hold automatic sync for Prometheus before merge. Verify that the only
 difference is the server PeerAuthentication. Sync that object alone without

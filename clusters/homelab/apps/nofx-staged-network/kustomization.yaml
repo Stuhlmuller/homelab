@@ -4,14 +4,14 @@ resources:
   - ../nofx
   - cilium-networkpolicy.yaml
   - sender-egress.yaml
-# The legacy allowances would otherwise be additive with Cilium policy.
+# The staged Cilium policies own isolation during reactivation.
 patches:
   - target:
       group: networking.k8s.io
       version: v1
       kind: NetworkPolicy
       namespace: nofx
-      name: (nofx-frontend|nofx-backend|uptime-kuma-80|uptime-kuma-8080)
+      name: (nofx-frontend|nofx-backend)
     patch: |-
       apiVersion: networking.k8s.io/v1
       kind: NetworkPolicy
