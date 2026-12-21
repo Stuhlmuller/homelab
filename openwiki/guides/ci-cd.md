@@ -35,8 +35,7 @@ The following checks and GitHub protections govern automated runs and merges.
 The [repository check](../../.github/workflows/validate.yml) runs whitespace,
 tracked plan and state checks, Gitleaks on the revision diff, workflow Conftest
 policy, and offline OpenTofu role tests with
-[checksum-pinned tools](../../.github/ci-tools.sha256). Terragrunt Gate
-verifies the [Terragrunt checksum](../../.github/terragrunt.sha256) separately.
+[checksum-pinned tools](../../.github/ci-tools.sha256).
 See the [Terragrunt cutover status](terragrunt-pipelines.md) for live-plan scope
 and automatic production scope.
 
@@ -49,7 +48,7 @@ Change the owning executable check when changing a condition. A new rule in
 prose does not change pipeline behavior.
 
 - Required pull request checks remain automatic: Policy Bot, Lint, repository
-  validation, Python and Actions CodeQL, and Terragrunt Gate.
+  validation and Terragrunt Plan. Hosted code analysis is optional.
 - Repository validation checks whitespace before installing tools. The disposable gateway environment
   compiles Python modules on import and locates the Prisma schema without
   starting LiteLLM.
@@ -69,35 +68,20 @@ prose does not change pipeline behavior.
   dependency, update both sparse checkouts as needed and test the reduced
   trees. Static checks still use the full tree.
 - NOFX image builds and OpenClaw native configuration checks run after matching
-  changes land on `main` or through manual dispatch. The weekly CodeQL schedule
-  remains active.
+  changes land on `main` or through manual dispatch.
 
 - `Lint` runs on pull requests and invokes Super-Linter against changed files.
   Its job conclusion is the shared lightweight lint signal; it cannot write
   commit statuses, so pull-request code cannot forge the protected native
   Chainguard receipt provenance status. Repository-specific blocking checks
-  remain in `Terragrunt Gate` and `validate`.
-- [Terragrunt Validation](../../.github/workflows/terragrunt-plan.yml) runs
-  on pull requests targeting `main` and pushes to `main`. The required
-  `Terragrunt Gate` checks HCL formatting on every run. Changes to `IaC/`
-  also trigger stack generation and HCL validation. No path is blocked
-  solely because protected planning is unavailable.
-- The required `validate / repo` job runs the offline fixture and manifest
-  policy suites on pull requests and pushes to `main`. On pull requests it also runs static
-  checks, including Checkov and rendered Conftest policies, in parallel with
-  Terragrunt Validation.
-- `validate` compares the PR merge tree with the event's base commit before
-  scheduling the isolated image admission, network enforcement, and Harbor
-  Core runtime checks. Each check runs for its own inputs and shared CI toolchain
-  or workflow changes. All three run on `main` pushes and when PR scope is
-  unavailable.
-- On a push to `main`, [Terragrunt Apply](../../.github/workflows/terragrunt-apply.yml)
-  calls both [validate](../../.github/workflows/validate.yml) and Terragrunt Gate.
-  Both must succeed before the production job starts.
-  The serialized job uses `homelab-production` and checks current main
-  before setup and each unit write. See [scope and recovery](terragrunt-pipelines.md).
-  Production jobs enter the environment automatically without reviewer approval;
-  `github-iac` manages its exact `main` branch allowlist, excluding tags.
+  remain in `Terragrunt Plan` and `validate`.
+- [Terragrunt Plan](../../.github/workflows/terragrunt-plan.yml) runs on
+  same-repository PRs targeting `main`. Its required job includes both
+  Conftest and Checkov. Either scanner can fail the job.
+- [Repository validation](../../.github/workflows/validate.yml) checks workflow
+  contracts separately, including exact Tailnet workflow fingerprints.
+- [Terragrunt Apply](../../.github/workflows/terragrunt-apply.yml) directly applies
+  changed units from the previous main commit to HEAD in serial order. Policy checks run on PR plans only.
 
 Forked pull requests run repository validation and Conftest without gaining
 the protected AWS, Entra, or Kubernetes identities.
@@ -112,7 +96,7 @@ their own conditions.
 PR checks use a concurrency group for each pull request. When an update
 triggers the same check workflow, GitHub cancels its older queued or running
 run because the results apply to an earlier revision. Most PR checks run
-across base branches. CodeQL and the protected Terragrunt Plan check PRs
+across base branches. The protected Terragrunt Plan checks PRs
 targeting `main`. Push, scheduled and manually dispatched runs use separate
 groups where they share a workflow with these PR checks.
 
@@ -184,8 +168,7 @@ checksum/signature verification. Existing retry and job limits still apply.
   whether a maintenance stage may run.
 - The `main` ruleset requires pull requests and squash-only linear history,
   and blocks branch deletion and force pushes. The required checks in ruleset
-  `14700233` are `policy-bot: main`, `Lint`, `repo`, `Analyze (python)`,
-  `analyze-actions`, and `Terragrunt Gate`. `github-iac` owns this ruleset.
+  `14700233` are `policy-bot: main`, `Lint`, `repo` and `Terragrunt Plan`. `github-iac` owns this ruleset.
 - GitHub token permissions default to none. Jobs opt in to `contents: read`,
   and live Terragrunt jobs request `id-token: write`. No credentialed plan job
   can write to pull requests or another public GitHub surface.
@@ -327,16 +310,14 @@ full reviewed main SHA.
 
 Keep the plans, logs and cache private. Review shared SSM changes, including
 reader IAM, generated parameters and any existing parameters requiring adoption.
-The main push replans the approved units and checks saved plans before
-applying. After the protected run succeeds, use the
+The main push applies changed units directly. After the protected run succeeds, use the
 [Langfuse readiness checks](argocd-app-onboarding.md#langfuse-readiness).
 
-## Terragrunt Gate Verification
+## Terragrunt Plan verification
 
-Ruleset `14700233` requires both `repo` and `Terragrunt Gate`. Check
-that an IaC change runs both stack generation and HCL validation. For a
-manifest-only PR, verify both steps skip and formatting still runs.
-The gate provides offline validation only. Production planning and apply run downstream on main only.
+Check the required job on the PR head. Confirm both saved-plan scanner
+steps run after a successful plan. A PR without selected units has no
+plan files to scan. Verify policy enforcement with a known failing fixture.
 
 References:
 
@@ -396,7 +377,11 @@ own the CI enrollment contract. The trusted Terragrunt Plan job uses the
 `homelab-plan` identity with `tag:homelab-ci-plan`. Terragrunt Apply and the
 protected AFFiNE, Langfuse PostgreSQL, and n8n checkpoints use the
 `homelab-production` identity with `tag:homelab-ci-apply`. The plan and apply
-identities use separate OIDC audiences. The protected Cilium route preflight
+identities use separate OIDC audiences. The PR job must request the
+`/tailscale/plan` audience. Using the apply audience fails token exchange
+before Terragrunt starts. The PR job uses the existing AzureAD environment
+IDs and OIDC flags for Entra reads and a temporary runner kubeconfig for
+the Tailscale API proxy. The protected Cilium route preflight
 also enrolls with the production identity. A reviewed main merge requests
 the check with a [short-lived Talos reader](repo-rules.md#cilium-route-preflight).
 
@@ -682,18 +667,11 @@ and recovery, see the [Entra provider runbook](entra-terraform-provider.md).
 
 ## Plan performance
 
-Each run discovers affected units once with `terragrunt find --filter-affected`.
-Terragrunt tracks generated inputs, shared HCL, and local module sources.
-A changed catalog unit selects deployed instances with the same generated
-configuration. An empty comparison skips regular unit plans and applies.
-PR plans follow their existing allowlist, including exclusions for units that
-read secret material. Workflow and Terraform policy edits still run static
-checks.
-
-Plan and apply phases use exact paths from discovery to run in the current
-checkout, where Conftest can inspect saved plans. PR plans run up to two
-Argo CD units and four AzureAD units concurrently. Terragrunt preserves
-dependency ordering.
+Same-repository PRs plan from `IaC` using `[origin/main...HEAD]` and
+`.terragrunt-filters`. Terragrunt writes per-unit binaries and JSON under
+`$RUNNER_TEMP/plan.out`. Conftest and Checkov read each `tfplan.json` on
+the same runner. Neither scanner has input when no units are selected.
+Keep plan files and scanner output out of public logs and artifacts.
 
 Terragrunt's automatic OpenTofu provider cache and partial-parse cache avoid
 repeated downloads and include parsing. CI persists only provider binaries at

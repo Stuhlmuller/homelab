@@ -7,24 +7,18 @@ tags: [terragrunt, opentofu, ci, recovery]
 
 # Terragrunt pipelines and recovery
 
-The [Terragrunt Gate](../../.github/workflows/terragrunt-plan.yml) runs offline
-HCL formatting checks and generates and validates stacks for IaC changes.
-This keeps validation independent of the live planner. On pushes to `main`,
-[Terragrunt Apply](../../.github/workflows/terragrunt-apply.yml) requires
-the gate and [repository validation](../../.github/workflows/validate.yml)
-to succeed for the same commit before entering `homelab-production`. Pull requests cannot deploy.
+Plan and Apply read Terragrunt and OpenTofu versions from the root
+[`mise.toml`](../../mise.toml). Both provider cache keys include that file.
 
-The sorted [unit list](../../.github/workflows/templates/apply.filters)
-defines production scope. Review new entries separately. Exclude bootstrap,
-operator units, paused registrations and apps awaiting capacity or onboarding.
-Missing or paused registrations block the run. Each selected unit needs
-both an encrypted plan and its JSON rendering. Conftest checks KMS framing
-and plan policy. Checkov scans the JSON. Only the same runner can replay
-the checked binaries. No artifacts are uploaded. Four units can plan concurrently using the provider cache.
-Writes stay serial. Inspect unit outcomes and fixed error categories in
-the job summary steps. Raw output stays in the private runner directory. If a check fails, correct the
-cause and rerun current main. To suspend deployment, remove the production job
-through a PR. Reverting the workflow cannot undo completed writes.
+The required [Terragrunt Plan](../../.github/workflows/terragrunt-plan.yml)
+job includes Conftest and Checkov on per-unit JSON plans. The separate
+[repository check](../../.github/workflows/validate.yml) validates workflow
+contracts. See [CI checks](ci-cd.md#terragrunt-plan-verification).
+
+The current [main workflow](../../.github/workflows/terragrunt-apply.yml)
+applies units changed since the previous push SHA serially. OpenTofu computes
+changes during apply and waits up to five minutes for the state lock.
+The production job does not replay the PR plan or run policy scanners.
 
 The [root apply hooks](../../IaC/root.hcl) use Git directly because the
 previous shell guard was deleted. Fetch the canonical main branch into
@@ -104,7 +98,7 @@ workload set to cover shared changes. Check time and API load before adoption.
 - A trusted PR plans in `homelab-plan`. Forks get no cloud access. Keep
   secret materialization, SSM declarations and Langfuse storage out of PRs.
   Operator units stay local except the existing backup-storage plan exception.
-- Require peer review and `Terragrunt Gate` under ruleset 14700233. Re-plan
+- Require peer review and `Terragrunt Plan` under ruleset 14700233. Re-plan
   from the validated current main revision in `homelab-production`. Serialize
   writes. Use [the same scope and output directory](https://docs.terragrunt.com/reference/cli/commands/run/#out-dir)
   for plan and apply. Pass every JSON plan through Conftest before writing.
