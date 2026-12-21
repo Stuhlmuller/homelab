@@ -1915,13 +1915,22 @@ Harbor Core can use pod networking. The approved manual upstream exception
 is limited to first bootstrap and disaster recovery. Routine pulls use
 Harbor. A direct maintenance pull must never bypass the recovery gates.
 
-[Harbor values](../../clusters/homelab/apps/harbor/values.yaml) pin the custom
-core to `zimaboard-0` with the existing `IfNotPresent` policy. November 30
-read-only inspection found the desired digest cached on that Ready node while
-core on `zimaboard-1` could not pull it from the unavailable registry. This
-placement preserves the image and state; verify core readiness and the registry
-authentication response after reconciliation. A reset or cleared cache still
-requires independent recovery material; this does not establish cold bootstrap.
+[Harbor values](../../clusters/homelab/apps/harbor/values.yaml) allow Core on
+any amd64 worker outside the control plane. On December 21 only
+`zimaboard-0` had the deployed digest cached before the recovery check.
+With `IfNotPresent`, moving the only replica to a worker missing that digest
+can leave Core waiting for its own authentication service.
+
+Before moving Core, compare the Argo CD Application's `core.image.tag`
+with the Deployment and the running image ID. Require the same digest.
+While Harbor is healthy, repeat the
+[tokenless pull checks](../guides/repo-rules.md#harbor-nginx-recovery)
+on every eligible worker using the exact Core image and the `harbor-pull`
+reader. Keep the test Pods outside Service selectors. Require both `Always`
+and `Never` to exit zero with the expected digest. Remove each Pod before
+the next check. Repeat after digest changes or cache eviction. Verify Core
+readiness and registry authentication after reconciliation. A reset or
+cleared cache still requires independent recovery material.
 See [bootstrap and recovery](../guides/harbor-image-mirroring.md#bootstrap-and-recovery).
 The [historical ECR cold-pull check](../guides/harbor-image-mirroring.md#verify-a-historical-ecr-cold-core-pull)
 uses its exact publication receipt and a Ready worker's kubelet with the
