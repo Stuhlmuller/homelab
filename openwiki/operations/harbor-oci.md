@@ -1456,6 +1456,25 @@ Exercise an empty plugin directory, verify plugin signatures and check
 dashboard provisioning. To roll back, restore the prior consumer first,
 then remove its grants and disable raw serving. Keep the QNAP files.
 
+The [Grafana release](../../clusters/homelab/apps/grafana/values.yaml)
+uses the chart's dashboard URLs and Grafana's
+[versioned preinstall URLs](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#preinstall).
+All 18 default plugins plus Infinity use explicit versions. Grafana keeps
+signature verification with the key shipped in its image. Before changing
+the image, compare its default plugin set and embedded signing key against
+the staged files. Update the import checksums and NORA URLs together and
+repeat the empty-directory test. The operator must refresh this raw catalog
+until automated publication is available. Never enable unsigned plugins.
+
+The [egress policy](../../clusters/homelab/apps/grafana/egress-policy.yaml)
+allows the NORA service through HBONE. Preserve GitHub data and Entra login.
+Require a fresh dashboard download, all 19 plugin registrations, a successful
+health response and the private login route. Check logs for signature,
+provisioning and SQLite errors separately. The isolated test started on a
+fresh database. It does not validate the existing NFS-backed SQLite file.
+On failure retain the claim, restore the prior reviewed consumer and verify
+the original dashboards and login before withdrawing the reader.
+
 ### Harbor admission for application namespaces
 
 The [native binding](../../clusters/homelab/platform/image-policy/enforced-namespaces.yaml)
