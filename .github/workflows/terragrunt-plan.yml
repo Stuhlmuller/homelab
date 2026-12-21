@@ -103,7 +103,7 @@ jobs:
           tg_dir: IaC
           tg_output_capture: '0'
           tg_command: >-
-            run --all --parallelism 2 --summary-per-unit --log-level stderr
+            run --all --parallelism 2 --summary-per-unit --log-level error
             --filter [origin/main...HEAD]
             --out-dir ${{ runner.temp }}/plan.out
             --json-out-dir ${{ runner.temp }}/plan.out
