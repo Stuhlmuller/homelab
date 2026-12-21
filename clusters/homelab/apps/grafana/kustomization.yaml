@@ -4,6 +4,7 @@ namespace: monitoring
 resources:
   - local-storage.yaml
   - rollback-pvc.yaml
+  - backup-pvc.yaml
   - externalsecret.yaml
   - networkpolicy.yaml
   - egress-policy.yaml
