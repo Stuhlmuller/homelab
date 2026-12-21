@@ -916,8 +916,8 @@ Stage the [backend policies](../../clusters/homelab/apps/harbor/backend-access.y
 and [Prometheus transport](../../clusters/homelab/apps/prometheus/server-policy.yaml)
 before changing any of these templates. Core calls Jobservice and Trivy.
 Both call Core, and Jobservice calls Trivy. Treat these three as one
-cutover. Keep the registry on its existing ports until separately qualified.
-Its current egress policy has no Core grant.
+cutover. Qualify the registry separately because it serves the images
+needed to replace those components. Its egress policy has no Core grant.
 
 Compare the rendered HBONE clients and destinations on both sides with
 the Istio principals. Require seven clients on Core TCP 8080, Core alone
@@ -942,6 +942,10 @@ test. The registry uses Recreate, so check both pinned images on every
 eligible node before changing the Pod template. Verify registry and
 controller probes, a full pull against an independent digest, a scan,
 metrics and authenticated ztunnel identities. Preserve the original claim.
+Allow for a temporary interruption to pulls while the sole Pod restarts.
+Check both containers are Ready and the Service has one endpoint. If
+recovery fails, restore the previous registry template with the original
+image digests and claim. Restore the direct Cilium rules first if retired.
 
 The [namespace policies](../../clusters/homelab/apps/harbor/namespace.yaml)
 require STRICT mTLS and default-deny inbound access for mesh members.
@@ -954,7 +958,7 @@ and the retained backup claim.
 
 The bootstrap and scan Jobs use HBONE to Core on application port 8080.
 PostgreSQL still receives direct TCP 5432 traffic from its clients.
-Registry and Valkey also retain direct paths. Require authenticated HBONE
+Valkey also retains direct paths. Require authenticated HBONE
 evidence before calling those paths mesh encrypted.
 Keep namespace-wide enrollment off until the registry bootstrap and
 recovery paths work with every backend enrolled.
