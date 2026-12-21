@@ -831,15 +831,14 @@ with one active inventory. Serial collection sometimes exceeded the
 in parallel. Each has its own HTTP client and reads pages in order. Only
 a complete inventory replaces the previous totals.
 
-Core assembles these summaries. During the two-worker refresh, Core
-used nearly its full CPU and was throttled in more than nine out of ten
-scheduling periods in a five-minute sample. The first collection took
-665 seconds. The [Core resources](../../clusters/homelab/apps/harbor/values.yaml)
-reserve 750 millicores and allow bursts to 1,500. Check worker capacity
+Core assembles these summaries. With a 1,500 millicore limit, Core was
+throttled in 73% of scheduling periods in a five-minute sample and a
+collection took 723 seconds. The [Core resources](../../clusters/homelab/apps/harbor/values.yaml)
+reserve 750 millicores and allow bursts to two cores. Check worker capacity
 for a rolling update, including one extra Pod. Compare throttling, scrape
 health and consecutive completion times after the rollout. Require fresh
 totals for all six projects within the existing limit. If registry
-health or worker capacity regresses, revert both CPU settings together.
+health or worker capacity regresses, restore the 1,500 millicore limit.
 
 When extending the project list, hold Harbor and Prometheus automatic
 sync before merge. Sync the collector ConfigMap and its matching Deployment
