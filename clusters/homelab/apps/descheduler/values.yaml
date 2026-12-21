@@ -36,7 +36,8 @@ deschedulerPolicy:
                 homelab.stuhlmuller.dev/descheduler: portable
             nodeFit: true
         - name: RemovePodsViolatingInterPodAntiAffinity
-        - name: LowNodeUtilization
+        - &balanceByRequests
+          name: LowNodeUtilization
           args:
             thresholds:
               cpu: 70
@@ -53,3 +54,21 @@ deschedulerPolicy:
         deschedule:
           enabled:
             - RemovePodsViolatingInterPodAntiAffinity
+    # Only this restricted, PVC-free viewer can discard its NGINX scratch.
+    - name: viewer-scratch
+      pluginConfig:
+        - name: DefaultEvictor
+          args:
+            evictLocalStoragePods: true
+            ignorePvcPods: true
+            minReplicas: 1
+            nodeFit: true
+            labelSelector:
+              matchLabels:
+                app.kubernetes.io/name: openwiki
+                homelab.stuhlmuller.dev/descheduler: viewer-scratch
+        - *balanceByRequests
+      plugins:
+        balance:
+          enabled:
+            - LowNodeUtilization
