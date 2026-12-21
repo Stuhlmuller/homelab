@@ -32,16 +32,14 @@ database over HBONE, Deluge outside the mesh on TCP 8112, CoreDNS, and the
 metadata and artwork hosts in each app's Cilium policy over HTTPS.
 Keep private indexer credentials and URLs out of Git.
 
-Seerr allows a second ingress path for the dedicated Envoy pilot. Only
-TCP 5055 permits plaintext. Cilium checks the proxy namespace, Gateway
-owner labels and generated service account on this path. Kubelet HTTP
+Seerr requires strict mTLS on TCP 5055 and admits only the Traefik
+service account. The closed Envoy pilot has no backend grant. Kubelet HTTP
 probes use Istio's rewritten source `169.254.7.127/32` on TCP 5055.
 When loopback returns 200 but startup times out, check the destination
 endpoint for drops from that address. Verify all three probe paths and a
-ready Service endpoint before resuming the rollout. Envoy accepts
-TCP 10443 from the matching Tailscale service proxy and can reach CoreDNS,
-the controller's mTLS xDS listener and Seerr. Keep the Gateway and DNS
-switch separate. Confirm the generated identity before changing DNS.
+ready Service endpoint before resuming the rollout. If the pilot resumes,
+qualify the proxy's mesh identity before granting backend access or
+changing DNS.
 
 1. Save the Argo settings and confirm a successful Seerr backup. Hold
    automatic sync and retries for the affected Applications before merging.

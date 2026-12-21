@@ -85,8 +85,10 @@ verified:
 ## Gateway API migration
 
 The [Gateway API migration](https://github.com/Stuhlmuller/homelab/issues/2883)
-stages Envoy Gateway beside Traefik. The existing private DNS target remains
-active during the Seerr pilot. The Gateway API CRD Application is the
+closed without a Seerr cutover. Keep the private DNS target on Traefik.
+If the pilot resumes, verify the Envoy proxy can use strict mTLS and
+review both Cilium directions and the Seerr client identity before
+enabling the route. The Gateway API CRD Application is the
 sole owner of the shared CRDs. Sync it before the Envoy Gateway controller.
 Keep automatic pruning disabled for both Applications during the rollout.
 
