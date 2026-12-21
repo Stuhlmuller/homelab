@@ -82,7 +82,7 @@ jobs:
           sha256sum: 36ddd9b51be57ffc2990cf76323cfa13643bfbb1b8a969f6183fa164741cdef5
           use-cache: 'false'
           log-mode: quiet
-          args: --accept-dns=true
+          args: --accept-dns=false
 
       - name: Plan PR units
         id: plan
