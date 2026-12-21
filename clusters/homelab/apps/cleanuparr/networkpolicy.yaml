@@ -12,9 +12,6 @@ spec:
       podSelector:
         matchLabels:
           app.kubernetes.io/name: traefik
-    - namespaceSelector:
-        matchLabels:
-          kubernetes.io/metadata.name: octelium
     - podSelector:
         matchLabels:
           app.kubernetes.io/name: cleanuparr

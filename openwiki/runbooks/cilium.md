@@ -1583,6 +1583,12 @@ separately. Keep an empty allowlist until those dependencies are known.
 
 ### Paused clients and offline recovery
 
+Check namespace-only peers even when the client or server is absent.
+Recreating the retired Octelium namespace would have granted every Pod in
+it access to Bazarr and Cleanuparr. Keep the Traefik Pod selectors on
+both routes and verify the individual application and backup policies
+without starting the paused servers.
+
 Extend the same boundary to the AgentBox pilots, octelium-public,
 Cordium, Kagent, cilium-check-2467 and Mastodon. Preserve zero replicas
 and suspended jobs. Failed diagnostic Pods are historical records.
