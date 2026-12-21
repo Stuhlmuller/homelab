@@ -58,3 +58,49 @@ test_registration_matches_unit if {
 		"Argo registration does not match its saved unit" in mismatch
 	}
 }
+
+updater := {
+	"apiVersion": "argocd-image-updater.argoproj.io/v1alpha1",
+	"kind": "ImageUpdater",
+	"metadata": {"name": "test", "namespace": "argocd"},
+}
+
+observed_updater := object.union(updater, {"metadata": {"finalizers": ["resources-finalizer.argocd-image-updater.argoproj.io"]}})
+
+updater_noop := {
+	"actions": ["no-op"],
+	"before": {"manifest": updater, "object": observed_updater},
+	"after": {"manifest": updater, "object": observed_updater},
+	"after_unknown": {},
+}
+
+test_controller_finalizer_unchanged if {
+	plan := registration(application, application)
+	resource := {
+		"address": "kubernetes_manifest.image_updater[0]",
+		"mode": "managed",
+		"type": "kubernetes_manifest",
+		"change": updater_noop,
+	}
+	both := object.union(plan, {"resource_changes": array.concat(plan.resource_changes, [resource])})
+	violations := deny with input as both
+	count(violations) == 0
+}
+
+test_controller_finalizer_requires_exact_noop if {
+	every drift in [
+		{"actions": ["update"]},
+		{"after": {"object": {"metadata": {"finalizers": []}}}},
+		{"after": {"manifest": {"metadata": {"finalizers": []}}}},
+		{"after_unknown": {"object": {"metadata": {"finalizers": true}}}},
+		{"before": {"object": {"metadata": {"name": "other"}}}},
+		{"after": {"object": {"metadata": {"finalizers": ["other"]}}}},
+	] {
+		not valid_transition(object.union(updater_noop, drift), "test")
+	}
+	every extra in [{"finalizers": ["other"]}, {"finalizers": ["resources-finalizer.argocd-image-updater.argoproj.io", "other"]}, {"deletionTimestamp": "pending"}] {
+		body := object.union(observed_updater, {"metadata": extra})
+		side := {"manifest": updater, "object": body}
+		not valid_transition({"actions": ["no-op"], "before": side, "after": side, "after_unknown": {}}, "test")
+	}
+}
