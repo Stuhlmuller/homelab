@@ -192,6 +192,27 @@ pruning disabled. If the chart cannot render, keep both protections and
 revert the renderer through review. Confirm both connectors and all routes
 before clearing holds. Resume the updater only after the channel is healthy.
 
+## Media application channels
+
+The Sonarr, Prowlarr, Seerr and Maintainerr stacks give Image Updater only
+`controllers.<app>.containers.app.image` in app-template. Follow the GHCR
+proxy's `latest` digest across major versions. Check the publisher before
+changing a channel. [Sonarr](https://docs.linuxserver.io/images/docker-sonarr/)
+and [Prowlarr](https://docs.linuxserver.io/images/docker-prowlarr/) distinguish
+stable from development tags. [Seerr](https://docs.seerr.dev/getting-started/docker/)
+and [Maintainerr](https://github.com/Maintainerr/Maintainerr/blob/main/.github/workflows/release_5_publish.yml)
+publish releases to this tag. Keep the XML configuration steps on pinned
+BusyBox so they run independently of the application version.
+
+Check the media PostgreSQL restore verification for Sonarr and Prowlarr,
+plus current configuration backups. Hold automatic sync during the first
+write. Verify the first Helm source has the expected repository and
+`latest@sha256:…` before resuming. Check init exits, running image IDs and
+readiness. Keep zero-replica deployments scaled down and check their Pod
+templates instead. To recover, pause updates, hold sync and restore the
+previous image. Restore matching data before restart if migrations prevent
+a downgrade.
+
 ## AdGuard runtime updates
 
 AdGuard follows the Docker Hub proxy's stable channel with Kustomize digest

@@ -4,7 +4,20 @@ locals {
 
 inputs = {
   defaults     = local.shared.argocd_defaults
-  dependencies = ["../../cert-manager/argocd", "../../istio/argocd", "../../deluge/argocd", "../../media-postgres/argocd", "../../prowlarr/argocd", "../../platform-storage/argocd"]
+  dependencies = ["../../cert-manager/argocd", "../../istio/argocd", "../../deluge/argocd", "../../media-postgres/argocd", "../../prowlarr/argocd", "../../platform-storage/argocd", "../../argocd-image-updater/argocd"]
+  image_update = {
+    paused = false
+    images = [{
+      alias            = "sonarr"
+      image_name       = "harbor.stinkyboi.com/proxy-ghcr/linuxserver/sonarr:latest"
+      source_paths     = ["clusters/homelab/apps/sonarr/values.yaml"]
+      use_proxy_reader = true
+      helm = {
+        name = "controllers.sonarr.containers.app.image.repository"
+        tag  = "controllers.sonarr.containers.app.image.tag"
+      }
+    }]
+  }
   spec = {
     destination = {
       namespace = "media"
