@@ -706,6 +706,35 @@ controller reads that exact digest from Harbor. During initial warm-up the
 tag list is empty and existing overrides stay in place. Direct pulls and
 Git changes are outside this policy. Paused registrations remain paused.
 
+### Stable releases without a publisher channel
+
+For publishers with stable three-part version tags and an unsafe moving
+tag, use the adapter-only selector `stable-semver-1.2.3` or
+`stable-semver-v1.2.3` in the ImageUpdater. Set the suffix to the verified
+bootstrap version. Keep the real version and digest in the workload.
+The selector exists only on the loopback registry. The controller writes
+it with a digest and Kubernetes pulls that digest from Harbor. Never use
+the selector alone in a workload.
+
+[Native semver and digest strategies](https://argocd-image-updater.readthedocs.io/en/stable/basics/update-strategies/)
+are mutually exclusive. The adapter orders only canonical numeric triples
+matching the selected prefix, excluding previews, builds and variants.
+It verifies the highest release manifest and any numeric installed pin
+through Harbor. A missing installed tag must still resolve directly to
+the installed digest. A partial list, lower maximum, unknown override
+digest or missing live image blocks promotion. An exact Kustomize target
+with explicit force update may have an empty image summary at zero
+replicas. Verify its template pin against the selector floor before activation.
+
+Use an exact Application name, a Helm repository and tag mapping or an
+exact Kustomize image name. The seven-day wait applies to each newly
+selected release. History retains the release as a third field so live
+and pending override digests remain identifiable. After history loss,
+pause affected registrations and restore the history or reconcile to
+verified numeric pins before starting another full wait. Before rolling
+back the adapter, pause these registrations and restore their numeric
+pins. Confirm ordinary digest channels continue polling.
+
 ### Diagnose an empty tag list
 
 Check the registration's observed generation and last check time first.
@@ -721,7 +750,7 @@ For a matching digest channel, use the
 [adapter's history key](../../clusters/homelab/apps/argocd-image-updater/promotion.py).
 Hash the exact UTF-8 path `/v2/<repository>/manifests/<tag>` with SHA-256,
 excluding the hostname and trailing newline. In the `promotion` container,
-check `/history/<lowercase hex hash>` read-only. The first retained pair
+check `/history/<lowercase hex hash>` read-only. For ordinary channels the first retained pair
 contains the observation time in Unix seconds and the digest. Add 604800
 seconds to the timestamp to check eligibility. A missing record after
 a successful poll needs investigation even during warm-up. After eligibility,
