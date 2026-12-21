@@ -1,4 +1,4 @@
-# Apply through scripts/talos-harbor-mirrors.py after copying and verifying images.
+# Manual recovery only. See openwiki/guides/harbor-image-mirroring.md.
 # Recovery/bootstrap uses the rollback patch until Harbor and its ingress are ready.
 machine:
   registries:

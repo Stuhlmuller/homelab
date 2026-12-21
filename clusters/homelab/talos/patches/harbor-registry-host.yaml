@@ -1,4 +1,4 @@
-# Apply only through scripts/talos-harbor-mirrors.py --registry-host-only.
+# Verify the private Talos registry route in openwiki/guides/harbor-image-mirroring.md.
 # traefik/traefik-registry owns this fixed ClusterIP; upstream mirrors are unchanged.
 machine:
   network:

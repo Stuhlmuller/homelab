@@ -325,40 +325,50 @@ retain registry blobs together with Harbor database/encryption-key backups.
    `/path/to/private/harbor-mirror/harbor-mirror-registry-auth.json` at mode
    `0600`. It verifies exact current `main` before and after SSM read.
 
-4. From that clean checkout, render and strictly validate each existing machine
-   configuration with that credential. The helper defaults to inspection; use Talos client 1.11.3.
-   Restore the private client config at `.talos/talosconfig`, or pass an existing
-   private file explicitly with `--talosconfig /path/to/private/talosconfig` on
-   every command below. It never falls back to the user config or `TALOSCONFIG`;
-   an absent selected file stops before any network call. Never commit this file.
+4. Hold activation. The former Talos mirror helper is absent. Require
+   reviewed current main, full publication evidence, verified reader auth,
+   the [private route](#private-talos-registry-route) and
+   [independent recovery](#independent-talos-boot-qualification).
+5. Require Talos 1.11.3 strict metal validation with an explicit private
+   client file. Limit changes to owned mirrors and Harbor reader fields.
+   Preserve additional documents and check active and persistent state as
+   described below. Require no reboot, no drain, unchanged boot identity
+   and Ready status after each node. Proceed in order .202, .201, .200,
+   .199. Stop on the first failure.
+6. Compare the [effective resolver](https://github.com/siderolabs/talos/blob/v1.11.3/pkg/machinery/resources/cri/registries_config.go)
+   with the reviewed patch. Set `node` to one LAN address and `client` to
+   the absolute Talos client path. Use the development shell's yq and jq.
+   Run in a separate shell without tracing. Never dump the machine
+   configuration for this check. Parser diagnostics can include the input,
+   and the registry resource can contain credentials. The check emits only
+   a boolean. Any nonzero exit or missing output fails the check.
 
-   Before step 5, complete the [private Talos registry route](#private-talos-registry-route):
-   validate and execute `--registry-host-only` on each node, workers first,
-   then verify the owned `/etc/hosts` mapping. Keep strict mirrors unapplied
-   until that route and its native pull check pass.
+   ```bash
+   set -euo pipefail
+   : "${client:?private Talos client path required}" "${node:?one LAN address required}"
+   patch=clusters/homelab/talos/patches/harbor-mirrors.yaml
+   want=$(yq -o=json '.machine.registries.mirrors' "$patch")
+   /opt/homebrew/bin/talosctl --talosconfig "$client" -e "$node" -n "$node" \
+     get registryconfigs.cri.talos.dev registries -o json 2>/dev/null |
+     jq -se --argjson want "$want" '
+     length == 1 and .[0].metadata.id == "registries" and
+     ($want | type == "object" and length > 0) and
+     all($want | to_entries[];
+       .value.skipFallback == true and .value.overridePath == true and
+       .value.endpoints == ["https://harbor.stinkyboi.com/v2/mirror/" + .key]) and
+     .[0].spec.mirrors == ($want | with_entries(
+       .value = {skipFallback: true,
+         endpoints: [.value.endpoints[] | {endpoint: ., overridePath: true}]}))' 2>/dev/null
+   ```
 
-5. Apply one node at a time, workers first and the sole control plane last:
+   This checks the exact static map. An extra cache endpoint or wildcard
+   fails comparison. Qualify a local cache separately before changing
+   this gate. A match cannot prove authentication or a fresh pull.
 
-   Repeat for `.201`, `.200`, then `.199` only after the preceding node passes.
-   The helper requires successful publication of the same bundle, verifies destination
-   manifests with the dedicated mirror reader, preserves the full persistent machine
-   configuration, allows only registry-mirror and owned Harbor-auth differences, validates with `--mode metal --strict`, and
-   applies with `--mode no-reboot`. It checks configuration readback and node
-   readiness/boot identity, then requests `registry.k8s.io/pause:3.10` through
-   Talos's native `image pull --namespace system` using the selected client
-   config. Execution without the reader credential proceeds only when the
-   captured configuration already has valid `robot$mirror+pull` auth.
-   Rollback and dry-run do not pull images. It never drains, restarts or deletes
-   workloads.
-6. Audit every active node after strict-mirror rollout. The audit requires the
-   full reviewed SHA and Talos client 1.11.3, and exits nonzero unless the
-   strict mirror declaration, private Harbor hostname mapping, and
-   `robot$mirror+pull` credential shape all match. It prints no configuration
-   values or credentials and does not prove Harbor availability or a fresh pull.
-   `set -e` makes a failure on any node stop the fleet check.
-
-7. Verify every node's `registryconfigs` resource contains the committed
-   endpoints, `skipFallback: true`, and only the owned Harbor reader auth.
+7. Verify separately that every node uses only the owned
+   `robot$mirror+pull` reader. Keep credentials and raw diagnostics private.
+   Require a native Talos system pull of `registry.k8s.io/pause:3.10` and
+   unchanged node identity. Do not pull during dry runs or rollback.
    Keep `mirror` public until all node readbacks and native pulls pass. Then make
    its project metadata private through a separate reviewed bootstrap change;
    prove anonymous Harbor pulls fail and a previously uncached node pull still
@@ -398,10 +408,9 @@ create a protected publication receipt, or authorize Talos changes.
 
 ## Private Talos registry route
 
-Talos nodes do not join the tailnet. Before moving Harbor's public DNS to the
-mesh, apply the separate
-[`harbor-registry-host.yaml`](../../clusters/homelab/talos/patches/harbor-registry-host.yaml) through
-the existing helper's `--registry-host-only` mode. This maps only
+Talos nodes do not join the tailnet. The separate
+[`harbor-registry-host.yaml`](../../clusters/homelab/talos/patches/harbor-registry-host.yaml)
+maps only
 `harbor.stinkyboi.com` to the dedicated `traefik/traefik-registry` ClusterIP
 `10.96.0.50:443`. That address is explicitly reserved in the `10.96.0.0/12`
 Service CIDR; read-only inventory on 2026-10-10 found it unused. Cilium
@@ -413,15 +422,14 @@ The URL, TLS certificate name, Authorization header and bearer-token realm remai
 
 Do not infer mirror state from the DNS cutover. Run the active-node audit after
 strict-mirror rollout. This DNS cutover does
-**not** activate the strict mirror patch. The helper preserves unrelated host
-aliases, refuses a conflicting existing Harbor mapping, and validates that
-the complete machine configuration changes only `extraHostEntries`.
-Normal strict-mirror execution refuses to run until that exact per-node mapping
-is active; public DNS for the Harbor hostname is never an accepted fallback.
+**not** activate the strict mirror patch. Preserve unrelated host aliases,
+reject a conflicting Harbor mapping and require the machine configuration
+diff to contain only the owned `extraHostEntries` change. Require that
+exact mapping before activation. Public DNS is never an accepted fallback.
 
 Talos 1.11.3 can expose only the active `v1alpha1` machine-config resource after
 loading configuration from STATE at boot; `persistent` is populated by later
-configuration submissions. The helper reads the complete active document stream.
+configuration submissions. Preserve the complete active document stream.
 When `persistent` exists, both streams must agree, including additional documents;
 staged or try-mode differences fail closed. An absent persistent resource is
 accepted only for initial active resource version 1. Changed active state without
@@ -437,25 +445,17 @@ Pod on `zimaboard-0` also reached Harbor's existing ClusterIP and received the
 expected `/v2/` HTTP 401. This proves current node-to-ClusterIP connectivity;
 the new Traefik TLS route and uncached node pull still require live acceptance.
 
-After the Traefik registry Service, TLS certificate and mirrored pause image
-are ready, validate all nodes with the pinned Talos 1.11.3 executable and a
-private client configuration:
+Before changing the route, verify the fixed Service, TLS certificate,
+registry challenge, token issuance and rejection of dashboard paths through
+a bounded loopback port-forward. Verify the exact owned mapping in
+`/etc/hosts` and require a native Harbor pull on each node. Check registry
+logs to distinguish a new fetch from a cached result.
 
-From clean reviewed current `main`, repeat **one node at a time**, in that
-order, adding `--execute --expected-sha '<reviewed-main-sha>'`. Execution first
-checks the fixed Service and uses a bounded loopback port-forward to verify
-TLS, the registry challenge, token issuance, and rejection of dashboard paths.
-It applies with `--mode no-reboot`, checks configuration readback and node
-identity, then pulls `harbor.stinkyboi.com/mirror/registry.k8s.io/pause:3.10`
-through the node's native image API. Correlate a previously uncached pull with
-Harbor access logs; cached success alone is not transport evidence. Verify
-`talosctl ... read /etc/hosts` contains the exact mapping before moving DNS.
-
-`--registry-host-only --rollback` removes only the owned Harbor alias while
-preserving other aliases and every registry setting; execution still requires
-the reviewed main SHA. Keep the replacement route operational until rollback
-DNS is reachable. The ordinary `--rollback` mode remains the upstream mirror
-recovery path. An empty node needs an independent image source to start
+For a reviewed hostname rollback remove only the owned Harbor alias.
+Preserve all other aliases and registry settings. Keep the replacement
+route operational until rollback DNS is reachable. The mirror rollback
+patch is separate and limited to authorized manual disaster recovery.
+An empty node needs an independent image source to start
 Kubernetes, Traefik and Harbor. Follow [bootstrap and recovery](#bootstrap-and-recovery)
 before enabling any separately reviewed strict mirrors. Cached restarts do not
 prove cold bootstrap. This change has no image-cache deletion or workload
@@ -821,9 +821,9 @@ the parent or partition mapping is ambiguous.
 
 Keep strict mirrors held until the independent bootstrap guard passes and the
 reviewed publication bundle has its separate protected full-catalog receipt.
-The current apply guard rejects Harbor-dependent bootstrap routes. It has no
-mechanism to consume the cold-boot evidence or the cache verification result.
-A reviewed guard change must bind that evidence to the selected node,
+The deleted apply helper cannot enforce the bootstrap guard. Reject
+Harbor-dependent bootstrap routes until a reviewed replacement binds
+cold-boot and cache verification evidence to the selected node,
 recovery medium, current inventory and proposed mirror configuration.
 Do not bypass the guard, change `skipFallback`, or use the Harbor readback
 summary as publication evidence.

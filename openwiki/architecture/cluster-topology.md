@@ -770,6 +770,15 @@ is offline. Provisioning new claims on a cold installation requires the
 
 ## Mesh and bootstrap exceptions
 
+The [mesh default](../../clusters/homelab/apps/istio/mesh-mtls.yaml) requires
+mTLS for enrolled workloads even before a namespace defines its own policy.
+Keep it selectorless in the [Istio root namespace](https://istio.io/latest/docs/reference/config/security/peer_authentication/).
+It does not enroll Pods or authorize peers. Keep namespace inbound denies,
+service allowlists and narrow listener exceptions. Before changing the root
+policy, check the live mesh root, all ztunnels and the ingress gateway.
+Verify registry pulls, admission and private routes afterward. Revert only
+the root policy if these checks regress.
+
 The December 21 inventory compared running Pod redirection annotations with
 PeerAuthentication selectors. An exception records work still to qualify.
 It does not authorize unrestricted traffic. Keep Cilium ingress and egress
@@ -783,7 +792,7 @@ enforcement and the named peer rules during each transition.
 | CoreDNS, AdGuard and the tailnet gateway | DNS needs UDP as well as TCP. Verify both transports from cluster and tailnet clients. |
 | Tailscale proxies and operator, Envoy Gateway | Preserve private ingress, API proxy, DNS and recovery routing. Qualify each proxy class independently. |
 | Argo CD | Image Updater uses strict mTLS. ApplicationSet and notifications use [controller-specific enrollment](../guides/argocd-bootstrap.md#controller-mesh-access). Application controllers, Dex, Redis, repository server and server still need qualification. Preserve GitOps sync and login. |
-| Harbor | [Mesh enrollment](../operations/harbor-oci.md#harbor-mesh-boundaries) covers exporters, signing, bootstrap, scan backfill and PostgreSQL backup Jobs. Core, nginx, portal, registry, Jobservice, Trivy, PostgreSQL and Valkey remain outside the mesh. Test both registry bootstrap and internal clients. |
+| Harbor | [Mesh enrollment](../operations/harbor-oci.md#harbor-mesh-boundaries) covers nginx, exporters, signing, bootstrap, scan backfill and PostgreSQL backup Jobs. Core, portal, registry, Jobservice, Trivy, PostgreSQL and Valkey remain outside the mesh. Test both registry bootstrap and internal clients. |
 | Istio CNI, ztunnel, istiod and ingress gateway | These provide the dataplane and control services. Verify mesh startup and gateway TLS independently. |
 | Host network | Cilium, its Envoy and operators, Multus and the static Kubernetes control plane share node identities. See the [host firewall](../runbooks/cilium.md#enable-the-host-firewall). |
 

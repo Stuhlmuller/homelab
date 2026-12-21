@@ -1402,6 +1402,27 @@ on nodes with the `6gi-plus` label. Preserve the Rails
 encryption key with the recovery material and copy backups off the NAS for NAS
 failure recovery.
 
+### Immich and Sure restore checks
+
+After the scheduled Jobs finish, test one archive at a time in a tokenless
+Pod with no network access. Mount only the backup read-only. For Immich
+use the `postgres-dumps` subdirectory of the library claim. Use the deployed
+PostgreSQL image and a fresh memory-backed directory sized for the expanded
+database and WAL. Restrict PostgreSQL to a private Unix socket and preload
+`vchord.so` for Immich. Keep production credentials and data mounts out.
+
+Restore with `pg_restore --exit-on-error --no-owner --no-privileges`.
+Run `pg_amcheck --install-missing --heapallindexed --parent-check` on the
+scratch database and repeat after restart. Check migrations, expected
+extensions and invalid indexes. Check Immich assets for missing owners and
+empty paths. Extract Sure uploads beneath a private directory and compare
+with `tar --compare`. A restrictive umask changed two modes in the first
+trial. Preserve archived modes only inside the isolated directory.
+
+Both December 21 10:20 UTC sets passed these checks in [#2467](https://github.com/Stuhlmuller/homelab/issues/2467).
+Stop the scratch server and delete the Pod. Still verify media files,
+database grants, application decryption and writer exclusion before cutover.
+
 ### n8n checkpoint image sources
 
 The n8n Pod uses the automation GHCR and Docker Hub readers. PostgreSQL

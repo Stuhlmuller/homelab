@@ -24,6 +24,7 @@ resources:
   - scan-backfill-policy.yaml
   - signer-policy.yaml
   - exporter-mtls.yaml
+  - nginx-access.yaml
   - networkpolicy.yaml
   - virtualservice.yaml
   - bootstrap-job.yaml

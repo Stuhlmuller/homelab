@@ -173,7 +173,7 @@ Valkey. Core and nginx call the portal. None of these three backends opens
 outbound connections. The backup job needs PostgreSQL and CoreDNS only.
 Its archive uses the mounted backup volume.
 
-Nginx accepts Traefik, the Istio gateway and the bootstrap job on TCP 8080.
+Nginx accepts the Traefik identity on TCP 8080 through ambient mTLS.
 It resolves the portal and Core with CoreDNS and connects to both on TCP
 8080 after Service translation. The chart exporter accepts only Prometheus
 on TCP 8001 and calls Core, PostgreSQL, Valkey and CoreDNS. Neither needs
@@ -571,9 +571,9 @@ and test a cached-only start on each eligible node before replacement.
 Follow [manual nginx recovery](../guides/repo-rules.md#harbor-nginx-recovery)
 if the registry cannot serve its own image.
 
-Verify enforcement separately from policy presence. Harbor nginx's TCP/8080
-ingress requires the named service accounts and labels for the Istio
-gateway, Traefik and the local bootstrap job. Harbor component
+Verify enforcement separately from policy presence. Check the
+[nginx transport](#harbor-mesh-boundaries) from both Traefik replicas.
+Harbor component
 and vulnerability-exporter metrics ingress selects the labeled Prometheus Pod
 in `monitoring` on TCP/8001 and TCP/8080, respectively. Prove these paths on
 the isolated enforcing canary before activation. Traefik's Istio policy
@@ -868,6 +868,27 @@ For rollback, revert the two grants together through a protected PR and
 remove sender egress first.
 
 ### Harbor mesh boundaries
+
+Stage [nginx access](../../clusters/homelab/apps/harbor/nginx-access.yaml)
+before enrolling the nginx Pod template. Only the Traefik service account
+can use HBONE to reach nginx on TCP 8080. Cilium permits the rewritten
+kubelet probes from `169.254.7.127/32`. The bootstrap Job calls Core
+directly. The Istio gateway has no Harbor egress rule. Cilium permits
+Traefik to reach enrolled nginx Pods only on TCP 15008. Verify the
+private UI, registry challenge, token exchange and authenticated pulls.
+If rollback requires unenrolling nginx, first restore the previous direct
+TCP 8080 rules for Traefik on both sides through reviewed GitOps. Verify
+the rules before changing the Pod label. Keep the namespace defaults.
+
+For a preflight, start a tokenless copy of the pinned nginx template with
+the ambient label and the existing configuration. Omit the `release` label
+so neither the Service nor the ReplicaSet selects it. Verify that the
+EndpointSlice still contains only the serving Pod. From each Traefik replica
+check the isolated Pod on TCP 8080 with the registry Host header. Require
+the registry challenge, healthy API and both service account identities in
+inbound ztunnel logs. Remove the copy and repeat the checks through the
+normal listeners after rollout. The nginx connections to Core and the
+portal still use the Cilium application port rules.
 
 The [namespace policies](../../clusters/homelab/apps/harbor/namespace.yaml)
 require STRICT mTLS and default-deny inbound access for mesh members.
@@ -1915,13 +1936,22 @@ Harbor Core can use pod networking. The approved manual upstream exception
 is limited to first bootstrap and disaster recovery. Routine pulls use
 Harbor. A direct maintenance pull must never bypass the recovery gates.
 
-[Harbor values](../../clusters/homelab/apps/harbor/values.yaml) pin the custom
-core to `zimaboard-0` with the existing `IfNotPresent` policy. November 30
-read-only inspection found the desired digest cached on that Ready node while
-core on `zimaboard-1` could not pull it from the unavailable registry. This
-placement preserves the image and state; verify core readiness and the registry
-authentication response after reconciliation. A reset or cleared cache still
-requires independent recovery material; this does not establish cold bootstrap.
+[Harbor values](../../clusters/homelab/apps/harbor/values.yaml) allow Core on
+any amd64 worker outside the control plane. On December 21 only
+`zimaboard-0` had the deployed digest cached before the recovery check.
+With `IfNotPresent`, moving the only replica to a worker missing that digest
+can leave Core waiting for its own authentication service.
+
+Before moving Core, compare the Argo CD Application's `core.image.tag`
+with the Deployment and the running image ID. Require the same digest.
+While Harbor is healthy, repeat the
+[tokenless pull checks](../guides/repo-rules.md#harbor-nginx-recovery)
+on every eligible worker using the exact Core image and the `harbor-pull`
+reader. Keep the test Pods outside Service selectors. Require both `Always`
+and `Never` to exit zero with the expected digest. Remove each Pod before
+the next check. Repeat after digest changes or cache eviction. Verify Core
+readiness and registry authentication after reconciliation. A reset or
+cleared cache still requires independent recovery material.
 See [bootstrap and recovery](../guides/harbor-image-mirroring.md#bootstrap-and-recovery).
 The [historical ECR cold-pull check](../guides/harbor-image-mirroring.md#verify-a-historical-ecr-cold-core-pull)
 uses its exact publication receipt and a Ready worker's kubelet with the
