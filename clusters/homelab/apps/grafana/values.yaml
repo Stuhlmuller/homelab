@@ -41,9 +41,7 @@ extraSecretMounts:
     optional: false
 grafana.ini:
   database:
-    # Limit SQLite contention while preserving a second connection for migrations.
-    max_open_conn: 2
-    max_idle_conn: 2
+    # Keep the default pool. Readiness timed out with a two-connection cap.
     query_retries: 4
   analytics:
     check_for_updates: false

@@ -1513,10 +1513,11 @@ The isolated startup test returned 30 healthy responses with a maximum of
 ten-second cadence and three-failure threshold.
 On December 21 the NORA rollout registered all 19 plugins and served 30
 healthy responses, but alert evaluation and datasource reads still logged
-53 SQLite lock errors within ten minutes. Limit the
-[connection pool](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#max_open_conn)
-to two connections. An isolated Grafana 13.2.0 instance with this limit
-completed migrations, matched all 25 files and passed 30 health requests.
+53 SQLite lock errors within ten minutes. Keep the default
+[connection pool](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#max_open_conn).
+A two-connection cap passed 30 initial health requests but production
+later recorded 25 readiness timeouts and an HTTP 502. Verify sustained
+readiness during actual alert evaluations before changing the pool again.
 The startup probe gives plugin loading five minutes after container start.
 The previous rollout failed five liveness probes before opening HTTP.
 
