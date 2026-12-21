@@ -27,7 +27,9 @@ Work from the earliest actionable ancestor:
 2. Repair the cause, preserve both changes' intended behavior, and run the
    affected validation. Do not invent infrastructure intent to resolve a hunk.
 3. Push signed commits and obtain checks on the new head. Check all required
-   contexts and their configured Apps; absent checks are not passing checks.
+   contexts and their configured Apps. Open the check run links to confirm
+   they belong to the current PR head after a push. Treat absent required
+   checks as pending verification.
 4. Resolve addressed review threads and use the normal protected squash merge.
    Refresh head, base, dependencies, and operational holds before the mutation.
 5. Confirm GitHub reports merged and the verified merge commit reaches `main`.
