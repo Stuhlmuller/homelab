@@ -120,7 +120,8 @@ function renovatePolicy(token) {
     ],
     packageRules: [{
       description: 'Resolve Dev Container feature metadata via the existing GHCR proxy reader.',
-      matchRepositories: [`${owner}/renovate`],
+      matchRepositories: [`${owner}/personal-website`],
+      matchFileNames: ['.devcontainer/devcontainer.json'],
       matchManagers: ['devcontainer'],
       matchDepTypes: ['feature'],
       matchDatasources: ['docker'],

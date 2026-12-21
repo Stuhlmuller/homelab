@@ -423,7 +423,7 @@ test('runner routes approved Dev Container features through the existing GHCR re
     const content = JSON.stringify({ features: { [name + ':1']: {} } });
     const extracted = await extractPackageFile(manager, content, packageFile, {});
     const [dep] = extracted.deps;
-    const input = { manager, packageFile, ...dep, repository: 'Stuhlmuller/renovate', packageRules };
+    const input = { manager, packageFile, ...dep, repository: 'Stuhlmuller/personal-website', packageRules };
     const resolved = await applyPackageRules(input);
     assert.equal(resolved.depName, name);
     assert.equal(resolved.pinDigests, false);
@@ -431,7 +431,8 @@ test('runner routes approved Dev Container features through the existing GHCR re
       registryHost: 'https://harbor.stinkyboi.com:5443',
       dockerRepository: `proxy-ghcr/devcontainers/features/${feature}`,
     });
-    for (const patch of [{ repository: 'other/other' }, { manager: 'dockerfile' }, { depType: 'image' },
+    for (const patch of [{ repository: 'Stuhlmuller/renovate' }, { repository: 'other/other' },
+      { packageFile: '.devcontainer/other/devcontainer.json' }, { manager: 'dockerfile' }, { depType: 'image' },
       { depName: name + '-other', packageName: name + '-other' }]) {
       const other = await applyPackageRules({ ...input, ...patch });
       assert.equal(other.packageName ?? other.depName, patch.depName ?? name);
