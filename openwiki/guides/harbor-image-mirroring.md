@@ -579,10 +579,17 @@ after it finishes.
 
 ## Inactive workload images
 
-The [Bulldozer overlay](../../clusters/homelab/apps/bulldozer-staged/kustomization.yaml)
-rewrites the repository and inherits the base tag and digest. Argo still
-tracks the zero-replica base. The [Kagent database](../../clusters/homelab/apps/kagent/postgres.yaml)
-also stays at zero with automatic sync disabled. Keep the
+Argo tracks the zero-replica [Bulldozer Deployment](../../clusters/homelab/apps/bulldozer/deployment.yaml).
+It owns the Harbor Docker Hub proxy reference, digest and namespace pull reader.
+The [inactive overlay](../../clusters/homelab/apps/bulldozer-staged/kustomization.yaml)
+inherits them and stages only identity and network changes. Keep the base at
+zero until the dedicated GitHub App and its credentials are ready.
+
+The [Kagent database](../../clusters/homelab/apps/kagent/postgres.yaml)
+also stays at zero with automatic sync disabled. On December 21 the
+PostgreSQL 18.6-bookworm tag had moved. The pinned digest still resolved through
+Harbor and all 13 Linux amd64 layers matched. Preserve the pin until the database
+upgrade and recovery checks pass. Keep the
 [Traefik canary](../../clusters/homelab/apps/traefik/canary/kustomization.yaml)
 outside the live source. Rendering it is sufficient for this check.
 

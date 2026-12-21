@@ -791,9 +791,9 @@ All 38 chart sources in the live Applications used Harbor, including
 the tailnet resolver. Running Pods still referenced upstream images in
 19 container slots across Multus, Istio CNI, ztunnel and three static
 control-plane Pods. The ingress gateway template uses the injector's
-`auto` placeholder. Check its realized image. The paused Bulldozer and
-kagent PostgreSQL templates retain upstream references. Keep them at zero
-and verify Harbor replacements before resuming. See the
+`auto` placeholder. Check its realized image. Bulldozer and kagent PostgreSQL
+use pinned Harbor images in Git. Keep both at zero. Verify the live templates
+before resuming, especially kagent with automatic sync disabled. See the
 [bootstrap checks](../guides/harbor-image-mirroring.md) for cold recovery.
 
 ## Source Files
