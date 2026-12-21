@@ -21,7 +21,23 @@ spec:
   selector:
     matchLabels:
       app.kubernetes.io/instance: external-secrets
-      istio.io/dataplane-mode: ambient
+      app.kubernetes.io/name: external-secrets
+  action: DENY
+  rules:
+    - {}
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: external-secrets-cert-controller-deny-inbound
+  namespace: external-secrets
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: external-secrets
+      app.kubernetes.io/name: external-secrets-cert-controller
   action: DENY
   rules:
     - {}
