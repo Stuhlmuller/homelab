@@ -102,7 +102,7 @@ def restore_check(directory, destination, archive):
     directory = backup.private_directory(directory)
     record = backup.verify(directory)
     destination = backup.private_directory(destination)
-    if directory == destination or directory in destination.parents:
+    if destination.is_relative_to(directory):
         raise ValueError("restore destination must be outside the source backup")
     binary, provenance = release_archive(archive)
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")

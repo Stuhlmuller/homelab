@@ -51,7 +51,7 @@ spec:
             - name: harbor-proxy-ghcr-pull
           containers:
             - name: renovate
-              image: harbor.stinkyboi.com/proxy-ghcr/renovatebot/renovate:44.167.4@sha256:82f2a1375a48339c02f9a74b14f8468386c5c5e88ff10aa1674aae31df52969d
+              image: harbor.stinkyboi.com/proxy-ghcr/renovatebot/renovate:latest@sha256:82f2a1375a48339c02f9a74b14f8468386c5c5e88ff10aa1674aae31df52969d
               imagePullPolicy: IfNotPresent
               # Hold the remote lock for the lifetime of the vendor entrypoint.
               command: [/usr/bin/flock, --exclusive, --nonblock, --no-fork, /cache/renovate/.runner.lock]

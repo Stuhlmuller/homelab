@@ -990,6 +990,19 @@ AdGuard also has a Kuma workload-readiness monitor with exact Deployment metrics
 and freshness checks. This does not prove DNS filtering or successful client
 cutover; those remain separate acceptance checks.
 
+## Grafana SQLite storage
+
+Grafana runs on acer with the retained `grafana-local` claim. SQLite on NFS
+repeatedly blocked datasource queries and readiness checks. The chart requires
+an existing database so a missing mount cannot silently start a fresh instance.
+The original `grafana` claim holds the offline cutover copy, including the
+pre-v13 backup. It does not receive new writes.
+
+For recovery, stop the writer and preserve both copies. Compare files and run
+SQLite `PRAGMA integrity_check` on the restored database before restarting as
+UID 472. To roll back immediately, point the chart's existing claim at
+`grafana`. After new writes, reconcile those changes offline first.
+
 ## DevLake delivery metrics
 
 Grafana provisions [code survival](https://grafana.stinkyboi.com/d/main-survival)
@@ -1018,7 +1031,15 @@ Authorship trailers and known AI co-authors indicate attribution. Everything
 else stays unknown. Recheck using `python3 -B -m unittest` in the app directory.
 
 The API stays inside one Pod. Only Grafana can query the reporting schema over
-the mesh. Recreate strategy protects the single MySQL writer. Verify deployment
+the mesh. Recreate strategy protects the single MySQL writer. The retained
+`devlake-mysql-local` claim uses `/var/lib/devlake-mysql` on acer. Network storage
+stalled during initial schema creation. Preserve the old `devlake-mysql` NFS
+claim separately. It has no production history. Native sidecars gate the API on
+MySQL startup and the collector on API readiness to avoid startup races.
+Mount the full claim and set the MySQL data directory to
+`/var/lib/mysql/store/db`. The earlier subPath exposed a root-owned 0755
+directory. The verify-data initializer checks the shared mount as the database
+UID before MySQL starts. Verify deployment
 readiness, the collector revision log, and new sync records after a known sync.
 Before upgrades, take a consistent mysqldump of lake and reporting with routines,
 events and triggers using the mounted root credential. Keep the dump and matching

@@ -7,7 +7,7 @@ tags: [homelab, operations]
 
 # Cleanuparr
 
-Cleanuparr 2.11.3 observes the existing Sonarr, Radarr and Deluge download queue.
+[Cleanuparr](../guides/argocd-image-updater.md#bazarr-and-cleanuparr-runtime-updates) observes the existing Sonarr, Radarr and Deluge download queue.
 The initial deployment is dry-run only: it cannot automatically delete media
 through its scheduled jobs. An hourly public-torrent stall rule records strikes;
 168 consecutive hourly observations without progress are required. Private

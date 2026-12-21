@@ -4,7 +4,20 @@ locals {
 
 inputs = {
   defaults     = local.shared.argocd_defaults
-  dependencies = ["../../platform-storage/argocd", "../../external-secrets/argocd", "../../harbor/argocd"]
+  dependencies = ["../../platform-storage/argocd", "../../external-secrets/argocd", "../../harbor/argocd", "../../argocd-image-updater/argocd"]
+  image_update = {
+    paused = false
+    images = [{
+      alias            = "seerr"
+      image_name       = "harbor.stinkyboi.com/proxy-ghcr/seerr-team/seerr:latest"
+      source_paths     = ["clusters/homelab/apps/seerr/values.yaml"]
+      use_proxy_reader = true
+      helm = {
+        name = "controllers.seerr.containers.app.image.repository"
+        tag  = "controllers.seerr.containers.app.image.tag"
+      }
+    }]
+  }
   spec = {
     destination = {
       namespace = "media"

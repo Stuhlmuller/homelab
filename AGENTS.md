@@ -1,27 +1,10 @@
 # Homelab Agent Guide
 
-Read the [OpenWiki quickstart](openwiki/quickstart.md) for the task route, then
-consult the owning source, tests, and relevant runbooks. Use
+Start with the [OpenWiki quickstart](openwiki/quickstart.md). Use
 [reference coding](openwiki/guides/xerj-reference-coding.md) when nontrivial code
 has a relevant upstream or peer implementation.
 
-## Five required agent rules
-
-Apply all five rules to every homelab task, in the order shown. Complete each
-step before moving to the next. For read-only tasks, apply the same sequence
-to the analysis or proposal.
-
-1. **Question each requirement.** Confirm the goal, ask the user when a
-   requirement is unclear, and define how to verify the outcome.
-2. **Delete unnecessary work.** Remove redundant code or steps, including
-   work outside the immediate change when warranted. Verify affected callers
-   and recovery paths.
-3. **Simplify and optimize.** Fix the owning component, reuse existing
-   interfaces, and keep one source of truth for each decision.
-4. **Accelerate cycle time.** Measure where time goes and shorten the slow
-   steps while preserving validation.
-5. **Automate last.** Automate recurring work once the simpler process works
-   reliably. Verify repeat runs and rollback.
+## Homelab delivery
 
 Use an isolated Git worktree and run the focused checks in the
 [validation runbook](openwiki/guides/validation-runbook.md). Follow
@@ -30,26 +13,6 @@ through merge to `main` unless the user requests local work or PR preparation
 only. Verify the deployed revision and exercise the service when a change rolls
 out. Use the [task lifecycle guide](openwiki/guides/autonomous-task-lifecycle.md)
 for multistage work and handoffs.
-
-Open GitHub issues only when the user explicitly asks you to create them.
-Work, PRs, and handoffs can proceed without an issue.
-
-When acting as the Codex review bot, post exactly `👍` as a top-level PR comment
-only after approval and when there are no P0 or P1 review alerts. A reaction
-alone does not satisfy this requirement.
-
-## Root-cause fixes and reusable design
-
-Before writing custom code or adding a new dependency, always check the
-relevant official registries and upstream catalogs for reusable components.
-Prefer existing official packages, libraries, workflows, actions, charts, and
-modules wherever they meet the requirement. Write custom code only when no
-suitable official option meets the requirement. Record what you checked and
-why custom code is needed in the PR.
-
-Diagnose failures from read-only evidence. Make routine decisions independently
-and escalate missing authorization or significant scope changes. Validate the
-fix through the normal entry points and report material assumptions.
 
 ## Main defines desired state
 
@@ -70,14 +33,9 @@ changes and capture lasting changes in a PR.
 
 ## Repository OpenWiki Policy
 
-Update affected authored pages in `openwiki/` with the change. Explain the
-reason for changes to architecture or operations. Link new pages from wiki
-navigation and point source-tree guides to the canonical page. Record material
-findings with source context and a next step.
-
-Use normal file edits for authored pages. OpenWiki owns generated artifacts.
-If a search needs a workspace, use the matching repository workspace or follow
-the quickstart links locally. See the [OpenWiki skill](.agents/skills/openwiki/SKILL.md).
+Link new pages from wiki navigation and point source-tree guides to the
+canonical page in `openwiki/`. Use the homelab workspace for searches.
+See the [OpenWiki skill](.agents/skills/openwiki/SKILL.md).
 
 ## CI/CD Rules (applies to all agent workflows)
 

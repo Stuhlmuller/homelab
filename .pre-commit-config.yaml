@@ -10,7 +10,8 @@ repos:
         name: no saved OpenTofu plans or state
         entry: Saved OpenTofu plan and state files cannot be committed.
         language: fail
-        files: (^|/)(plan\.(out|json)|[^/]*\.plan|[^/]*tfplan[^/]*|[^/]*\.tfstate(\.[^/]*)?)$
+        # Terragrunt writes per-unit output under plan.out. Match directories and files.
+        files: (?i)(^|/)(plan\.(out|json)|[^/]*\.plan|[^/]*tfplan[^/]*|[^/]*\.tfstate(\.[^/]*)?)(/|$)
       - id: actionlint
         name: GitHub Actions lint
         entry: actionlint

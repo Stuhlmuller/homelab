@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
   - access.yaml
   - database.yaml
+  - local-storage.yaml
   - deployment.yaml
 configMapGenerator:
   - name: devlake-collector

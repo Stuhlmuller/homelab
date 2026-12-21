@@ -61,9 +61,12 @@ roll the gateway through GitOps to clear its cached AWS credentials.
 
 ## Gateway capacity and protected rollout check
 
-The staged LiteLLM values reserve 1 GiB and constrain the gateway to Acer,
-following memory pressure during overlapping unreserved Pods on the smallest
-worker. RollingUpdate and native PostgreSQL remain unchanged. The protected
+The LiteLLM gateway reserves 1 GiB on nodes labeled
+`homelab.stuhlmuller.dev/batch-memory=6gi-plus`. The previous Acer pin
+blocked a rolling update while Renovate occupied its batch slot. Keep the
+smallest worker excluded after earlier memory pressure. Verify gateway
+readiness and the private route after moves. RollingUpdate and native
+PostgreSQL remain unchanged. The protected
 capacity check requires fresh requested and actual memory evidence for sustainable
 surge capacity; the first replacement fitting does not prove future rollouts.
 The November 2 snapshot was short by at least 241.3 MiB of reservations for

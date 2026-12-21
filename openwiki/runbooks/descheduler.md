@@ -82,6 +82,22 @@ override, Ready Service endpoint and private health route after a move. A single
 Exclude database writers, system services, host devices and pinned workloads.
 Do not add the forced eviction annotation, which bypasses native filters.
 
+The [OpenWiki viewer](../operations/wiki-maintenance.md#public-viewer)
+uses a separate `viewer-scratch` profile. Descheduler 0.33 treats both
+[`emptyDir` and `hostPath`](https://github.com/kubernetes-sigs/descheduler/blob/v0.33.0/pkg/utils/pod.go)
+as local storage. Only the viewer with both enrollment and application
+labels may discard its 16 MiB NGINX temporary directory. Its namespace
+enforces restricted Pod security, which forbids host paths. The profile
+rejects PVCs. Both profiles share utilization thresholds and one eviction
+budget. Keep the default local storage protection on the portable profile.
+
+Before enrollment, start the same pinned viewer on another worker with an
+unmet readiness gate. Verify the trial endpoint stays unready. From the
+tokenless connector compare the Service and trial IP responses for `/` and
+`/graph.json` byte for byte. Remove the trial and verify the regular
+Service after rollout. Withdraw the label under the hold below if storage,
+namespace enforcement or the recovery check changes.
+
 The [Bazel cache](../guides/storage-nfs.md#bazel-build-cache) is a disposable
 single-writer cache. Its recovery test covers a cold start, a cross-worker
 read of retained content and the public route. Budget 32 MiB requested and

@@ -4,7 +4,20 @@ locals {
 
 inputs = {
   defaults     = local.shared.argocd_defaults
-  dependencies = ["../../platform-storage/argocd", "../../radarr/argocd", "../../sonarr/argocd", "../../deluge/argocd"]
+  dependencies = ["../../platform-storage/argocd", "../../radarr/argocd", "../../sonarr/argocd", "../../deluge/argocd", "../../argocd-image-updater/argocd"]
+  image_update = {
+    paused = false
+    images = [{
+      alias            = "cleanuparr"
+      image_name       = "harbor.stinkyboi.com/proxy-ghcr/cleanuparr/cleanuparr:latest"
+      source_paths     = ["clusters/homelab/apps/cleanuparr/values.yaml"]
+      use_proxy_reader = true
+      helm = {
+        name = "controllers.cleanuparr.containers.app.image.repository"
+        tag  = "controllers.cleanuparr.containers.app.image.tag"
+      }
+    }]
+  }
   spec = {
     destination = {
       namespace = "media"

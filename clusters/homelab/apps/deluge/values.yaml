@@ -2,10 +2,11 @@ serviceAccount:
   deluge: {}
 controllers:
   deluge:
+    replicas: 0
     defaultContainerOptions:
       image:
-        repository: harbor.stinkyboi.com/proxy-ghcr/linuxserver/deluge
-        tag: latest@sha256:0ac8716243944d28890565f759c7cedfc9e36a3fd5a827c9d0927abc0c8f97c9
+        repository: harbor.stinkyboi.com/mirror/linuxserver/deluge
+        tag: latest@sha256:9ec59d3d46e51240159e147aa7c54769573c5f7e30163b0f6a6818c9992c4f8c
     serviceAccount:
       identifier: deluge
     pod:

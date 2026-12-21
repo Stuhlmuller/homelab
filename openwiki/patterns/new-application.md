@@ -53,3 +53,14 @@ the [tailnet ingress runbook](../guides/networking-tailnet-ingress.md).
 
 Update [Workload Inventory](../workloads/inventory.md) and any affected architecture or runbook note in
 the same change.
+
+## Verify both ends of each connection
+
+Match DNS client identities in `clusters/homelab/platform/dns/networkpolicy.yaml`
+and Kubernetes API clients in
+`clusters/homelab/platform/cilium/workload-policy/control-plane-host-ingress.yaml`
+with the workload egress rules. Check namespace, service account, workload labels
+and port. DevLake's initial driver download stalled because CoreDNS denied its
+identity even though client egress allowed DNS. Verify resolution from the
+workload and its actual API operation after reconciliation. A server dry run
+validates resource shape only.

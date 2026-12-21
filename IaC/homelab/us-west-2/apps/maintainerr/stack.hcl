@@ -4,7 +4,20 @@ locals {
 
 inputs = {
   defaults     = local.shared.argocd_defaults
-  dependencies = ["../../platform-storage/argocd", "../../radarr/argocd", "../../sonarr/argocd"]
+  dependencies = ["../../platform-storage/argocd", "../../radarr/argocd", "../../sonarr/argocd", "../../argocd-image-updater/argocd"]
+  image_update = {
+    paused = false
+    images = [{
+      alias            = "maintainerr"
+      image_name       = "harbor.stinkyboi.com/proxy-ghcr/maintainerr/maintainerr:latest"
+      source_paths     = ["clusters/homelab/apps/maintainerr/values.yaml"]
+      use_proxy_reader = true
+      helm = {
+        name = "controllers.maintainerr.containers.app.image.repository"
+        tag  = "controllers.maintainerr.containers.app.image.tag"
+      }
+    }]
+  }
   spec = {
     destination = {
       namespace = "media"

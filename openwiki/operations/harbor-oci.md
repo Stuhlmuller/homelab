@@ -200,6 +200,21 @@ Keep this third-party image in the upstream mirror.
 Listing all upstream tags through the proxy exceeded Image Updater’s
 ten-second timeout. Verify the local stable digest against GHCR before
 enrollment. To pause imports, disable the rule in bootstrap and reconcile.
+The [native GHCR policies](../../clusters/homelab/apps/harbor/bootstrap.py)
+also copy only `latest` from LinuxServer Bazarr, Deluge, Prowlarr, Radarr and
+Sonarr into `mirror/linuxserver/<app>` and Renovate into
+`mirror/renovatebot/renovate`. Home Assistant and AFFiNE publish
+`stable` instead. Publishing a channel leaves any workload pause intact.
+Stagger these ten-minute schedules
+by one minute per repository. Bazarr repeatedly hit the proxy tag-list
+timeout even with digest tracking. The local repository lets Image Updater
+list the release channel without enumerating upstream build tags.
+
+Before switching a consumer, compare the mirror manifest digest against
+GHCR and verify the cluster platform pull. Keep the previous image until
+the updater confirms a successful check. To roll back, restore the prior
+consumer and disable the corresponding schedule without deleting artifacts.
+
 Registry uses CoreDNS and Valkey.
 The built-in Trivy adapter gets images from Core and uses Google Registry
 Mirror and GHCR for vulnerability and Java database updates. Trivy resolves
