@@ -124,7 +124,7 @@ observed generation, not registry access or successful image updates.
 
 The [Radarr stack](../../IaC/homelab/us-west-2/apps/radarr/stack.hcl) tracks
 [LinuxServer’s stable channel](https://docs.linuxserver.io/images/docker-radarr/)
-through `proxy-ghcr/linuxserver/radarr:latest`. This includes major releases.
+through `mirror/linuxserver/radarr:latest`. This includes major releases.
 The [chart values](../../clusters/homelab/apps/radarr/values.yaml) share the
 Radarr digest between PostgreSQL setup and the app through controller defaults.
 Directory preparation keeps its own pinned BusyBox image.
@@ -271,9 +271,10 @@ before clearing holds. Resume the updater only after the channel is healthy.
 ## Media application channels
 
 The Sonarr, Prowlarr, Seerr and Maintainerr stacks give Image Updater the
-application image in app-template. Follow the GHCR
-proxy’s `latest` digest across major versions. Keep the previous digest as
-a bootstrap pin until the first runtime override. Check the publisher before
+application image in app-template. Track `latest` across majors. Use the
+[LinuxServer release mirrors](../operations/harbor-oci.md) for Sonarr and
+Prowlarr and the GHCR proxy for Seerr and Maintainerr. Keep a verified
+bootstrap digest until the first runtime override. Check the publisher before
 changing a channel. [Sonarr](https://docs.linuxserver.io/images/docker-sonarr/)
 and [Prowlarr](https://docs.linuxserver.io/images/docker-prowlarr/) distinguish
 stable from development tags. [Seerr](https://docs.seerr.dev/getting-started/docker/)
@@ -300,8 +301,8 @@ for the first rollout, isolated recovery and rollback.
 
 ## Bazarr and Cleanuparr runtime updates
 
-Follow the GHCR proxy's `latest` tag for [Bazarr](https://docs.linuxserver.io/images/docker-bazarr/)
-and [Cleanuparr](https://github.com/Cleanuparr/Cleanuparr/blob/main/docs/docs/installation/versioning.mdx).
+Follow the mirrored `latest` tag for [Bazarr](https://docs.linuxserver.io/images/docker-bazarr/)
+and the GHCR proxy for [Cleanuparr](https://github.com/Cleanuparr/Cleanuparr/blob/main/docs/docs/installation/versioning.mdx).
 Both channels include major releases. Cleanuparr can also require a migration
 on a minor release. Keep the existing digest as a bootstrap pin and verify
 the current backup before starting either application.
@@ -310,7 +311,8 @@ The app-template chart supplies Bazarr's configuration init and application
 from one `controllers.bazarr.defaultContainerOptions.image` override. The
 explicit BusyBox setup image takes precedence. Cleanuparr uses only the app
 container override. Companion jobs retain separate pins. Keep both Deployments
-at zero replicas during enrollment. Check the rendered Pod templates and
+at zero replicas during enrollment. Image Updater skips images absent from
+the Application summary until a Pod reports them. Check the rendered Pod templates and
 verify the companion jobs against restored data before resuming either app.
 For rollback, pause write-back and hold sync before restoring the previous
 image and matching pre-migration data.

@@ -8,7 +8,6 @@ controllers:
     pod:
       imagePullSecrets:
         - name: harbor-proxy-dockerhub-pull
-        - name: harbor-proxy-ghcr-pull
       labels:
         istio.io/dataplane-mode: ambient
       automountServiceAccountToken: false
@@ -19,8 +18,8 @@ controllers:
     strategy: Recreate
     defaultContainerOptions:
       image:
-        repository: harbor.stinkyboi.com/proxy-ghcr/linuxserver/sonarr
-        tag: latest@sha256:82172b363f9eddc02aca544f880a044f2ceb9aaf190bc87e4454e2f705eb91d0
+        repository: harbor.stinkyboi.com/mirror/linuxserver/sonarr
+        tag: latest@sha256:cc6192b35a9e29b784f7ea5f5d0aed048efbecc31289283c502814c51cb56ec7
     initContainers:
       prepare-config:
         image:

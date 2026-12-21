@@ -149,7 +149,7 @@
     {
       "description": "Argo CD runtime digest ownership",
       "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/proxy-ghcr/linuxserver/radarr"],
+      "matchPackageNames": ["harbor.stinkyboi.com/mirror/linuxserver/radarr"],
       "matchFileNames": ["clusters/homelab/apps/radarr/values.yaml"],
       "enabled": false
     },
@@ -191,7 +191,7 @@
     {
       "description": "Argo CD runtime digest ownership",
       "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/proxy-ghcr/linuxserver/bazarr"],
+      "matchPackageNames": ["harbor.stinkyboi.com/mirror/linuxserver/bazarr"],
       "matchFileNames": ["clusters/homelab/apps/bazarr/values.yaml"],
       "enabled": false
     },
@@ -261,14 +261,14 @@
     {
       "description": "Argo CD runtime digest ownership",
       "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/proxy-ghcr/linuxserver/sonarr"],
+      "matchPackageNames": ["harbor.stinkyboi.com/mirror/linuxserver/sonarr"],
       "matchFileNames": ["clusters/homelab/apps/sonarr/values.yaml"],
       "enabled": false
     },
     {
       "description": "Argo CD runtime digest ownership",
       "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/proxy-ghcr/linuxserver/prowlarr"],
+      "matchPackageNames": ["harbor.stinkyboi.com/mirror/linuxserver/prowlarr"],
       "matchFileNames": ["clusters/homelab/apps/prowlarr/values.yaml"],
       "enabled": false
     },
