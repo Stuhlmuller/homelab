@@ -1516,9 +1516,11 @@ Cert-manager and External Secrets admission webhooks use API-server TLS
 outside ambient. Tailscale forwarding pods remain outside ambient. The
 enrolled Prometheus operator accepts API-server TLS on workload port
 10250 behind Service port 443. Traefik accepts non-mesh clients on 8000
-and 8443 for private ingress, 8080 for Funnel, 9443 for node registry
-TLS and 9000 for kubelet probes. These port exceptions retain Cilium
-and Istio authorization checks. Apply the workload exceptions before
+and 8443 for private ingress, 8080 for Funnel and 9443 for node registry
+TLS. Keep TCP 9000 strict. [Ambient kubelet probes](https://istio.io/latest/docs/ambient/usage/networkpolicy/)
+use the link-local source `169.254.7.127/32` allowed by NetworkPolicy.
+Verify successful readiness and liveness counters increase on both
+Traefik Pods without new failures. Apply the workload exceptions before
 namespace STRICT and reverse that order on rollback.
 
 After sync verify both Traefik pods, private routes, the registry TLS
