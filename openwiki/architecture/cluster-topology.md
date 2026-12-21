@@ -768,14 +768,33 @@ pulls through Harbor. Existing bound NFS claims can mount while the provisioner
 is offline. Provisioning new claims on a cold installation requires the
 [manual provisioner recovery path](../guides/repo-rules.md#qnap-provisioner-bootstrap-and-disaster-recovery).
 
-Traefik's registry listener uses the Istio ambient dataplane. Its
-[Istio control plane and CNI](../../IaC/homelab/us-west-2/apps/istio/stack.hcl),
-the [Tailscale operator and generated proxies](../../clusters/homelab/apps/tailscale/values.yaml),
-and the [tailnet DNS resolver](../../IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl)
-also use upstream pins. Argo CD fetches the resolver chart by its reviewed
-Codeberg OCI digest, so the tailnet publisher route can be rebuilt while
-Harbor is offline. See [image mirroring](../guides/harbor-image-mirroring.md)
-for the remaining bootstrap image and rollout checks.
+## Mesh and bootstrap exceptions
+
+The December 21 inventory compared running Pod redirection annotations with
+PeerAuthentication selectors. An exception records work still to qualify.
+It does not authorize unrestricted traffic. Keep Cilium ingress and egress
+enforcement and the named peer rules during each transition.
+
+| Workload | Boundary and next verification |
+| --- | --- |
+| Traefik | Ambient. Keep the explicit non-mesh ingress rules for proxies and node registry clients. Check the original ingress paths and cold image pulls before narrowing them. |
+| Prometheus operator | Ambient. Its admission endpoint also accepts the API server outside the mesh. Verify webhook TLS and Prometheus scrapes before changing port 10250. |
+| cert-manager and External Secrets webhooks, image rewrite and metrics-server | Preserve API admission and aggregation TLS. Test API reachability and serving certificates before enrollment. |
+| CoreDNS, AdGuard and the tailnet gateway | DNS needs UDP as well as TCP. Verify both transports from cluster and tailnet clients. |
+| Tailscale proxies and operator, Envoy Gateway | Preserve private ingress, API proxy, DNS and recovery routing. Qualify each proxy class independently. |
+| Argo CD | Image Updater uses strict mTLS. Application controllers, ApplicationSet, Dex, notifications, Redis, repository server and server still need qualification. Preserve GitOps sync and login. |
+| Harbor | [Exporter enrollment](../operations/harbor-oci.md#exporter-transport) covers metrics only. Core, nginx, portal, registry, Jobservice, Trivy, PostgreSQL and Valkey remain outside the mesh. Test both registry bootstrap and internal clients. |
+| Istio CNI, ztunnel, istiod and ingress gateway | These provide the dataplane and control services. Verify mesh startup and gateway TLS independently. |
+| Host network | Cilium, its Envoy and operators, Multus and the static Kubernetes control plane share node identities. See the [host firewall](../runbooks/cilium.md#enable-the-host-firewall). |
+
+All 38 chart sources in the live Applications used Harbor, including
+the tailnet resolver. Running Pods still referenced upstream images in
+19 container slots across Multus, Istio CNI, ztunnel and three static
+control-plane Pods. The ingress gateway template uses the injector's
+`auto` placeholder. Check its realized image. The paused Bulldozer and
+kagent PostgreSQL templates retain upstream references. Keep them at zero
+and verify Harbor replacements before resuming. See the
+[bootstrap checks](../guides/harbor-image-mirroring.md) for cold recovery.
 
 ## Source Files
 
