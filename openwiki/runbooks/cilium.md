@@ -1197,6 +1197,27 @@ fails, restore audit on Acer, revert only this policy through Git and
 remove the named resource after confirming the rollback. Leave worker
 enrollment intact. Host egress and IPv6 require separate verification.
 
+### Host egress dependencies
+
+Before restricting a host, compare Cilium connection tracking with
+`talosctl -n "$node" netstat -4 -p` and `netstat -6 -p` over the LAN.
+Forwarded Pod traffic can share the node address. Match the process and
+destination before granting host access. On December 21 all four nodes
+had a PID 1 connection to the address of
+[Talos discovery](https://docs.siderolabs.com/talos/v1.11/configure-your-talos-cluster/system-configuration/discovery)
+on TCP 443. Recheck DNS and `talosctl -n "$node" get members` on every
+node. Require all four members after reconnect. Keep the destination
+specific and verify IPv6 independently of the IPv4 host policy.
+
+Check `talosctl -n "$node" read /proc/mounts` privately. Record only
+`vers`, `proto`, `mountproto`, `mountport` and locking options for NFS.
+On December 21, 39 NFSv3 mounts used TCP for data and UDP 37542 for
+mountd. Five NFSv4.1 mounts used TCP with remote locking. A TCP 2049
+check alone misses [NFSv3 mount negotiation](https://man7.org/linux/man-pages/man5/nfs.5.html).
+Recheck QNAP rpcbind and mountd ports after NAS maintenance. Verify a
+fresh mount and read on disposable claims for both versions before
+moving to another node. Leave existing writer mounts intact.
+
 ## Make enforcement persistent
 
 Use the authenticated LAN Kubernetes and Talos paths. Before registering the
