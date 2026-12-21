@@ -37,6 +37,7 @@ spec:
         metadata:
           labels:
             app.kubernetes.io/name: media-postgres-restore-verification
+            istio.io/dataplane-mode: ambient
             app.kubernetes.io/part-of: homelab-media
         spec:
           serviceAccountName: media-postgres-restore-verification

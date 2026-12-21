@@ -84,6 +84,22 @@ jobs:
           log-mode: quiet
           args: --accept-dns=false
 
+      - name: Set the Tailscale interface resolver
+        run: sudo resolvectl dns tailscale0 100.100.100.100
+      - name: Route only the tailnet suffix to MagicDNS
+        run: sudo resolvectl domain tailscale0 '~tail67beb.ts.net'
+      - name: Keep public DNS on the runner resolver
+        run: sudo resolvectl default-route tailscale0 false
+
+      - name: Select the Tailscale API proxy
+        run: kubectl config set-cluster homelab-ci --server=https://homelab-ci-api.tail67beb.ts.net >/dev/null 2>&1
+      - name: Use the runner's Tailscale identity
+        run: kubectl config set-credentials homelab-ci --username=tailscale >/dev/null 2>&1
+      - name: Create the runner context
+        run: kubectl config set-context homelab-ci --cluster=homelab-ci --user=homelab-ci >/dev/null 2>&1
+      - name: Select the runner context
+        run: kubectl config use-context homelab-ci >/dev/null 2>&1
+
       - name: Plan PR units
         id: plan
         uses: gruntwork-io/terragrunt-action@8c1d96b76d445fd2e41475a3f0b63dcd1d9cc077 # v3.4.1
