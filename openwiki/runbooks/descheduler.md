@@ -92,6 +92,13 @@ on each destination. Check both ready endpoints, the disruption budget,
 private HTTPS and registry authentication after a move. To stop balancing,
 remove only the portable label under the hold below.
 
+The [Policy Bot replicas](policy-bot.md#availability-during-moves) each
+request 64 MiB and need 512 MiB physical headroom. Require two Ready
+endpoints on distinct hosts, the expected image digest and a disruption
+budget protecting one replica. Check the private UI, public callback and
+a real delivery against its GitHub commit status. Withdraw the portable
+label under the hold below before introducing writable storage.
+
 The [Harbor nginx frontend](../operations/harbor-oci.md#harbor-mesh-boundaries)
 mounts only its ConfigMap. Keep two replicas on distinct hosts and one
 available during voluntary disruptions. Allow a third host for surge,

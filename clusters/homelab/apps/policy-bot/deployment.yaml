@@ -19,6 +19,7 @@ spec:
       labels:
         app.kubernetes.io/name: policy-bot
         app.kubernetes.io/part-of: homelab-automation
+        homelab.stuhlmuller.dev/descheduler: portable
     spec:
       affinity:
         nodeAffinity:
