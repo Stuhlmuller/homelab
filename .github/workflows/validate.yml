@@ -29,11 +29,6 @@ jobs:
       - name: Check whitespace
         run: git diff --check ${{ github.event.pull_request.base.sha || github.event.before }} HEAD
 
-      - name: Detect IaC changes
-        id: iac
-        continue-on-error: true
-        run: git diff --quiet --no-renames ${{ github.event.pull_request.base.sha || github.event.before }} HEAD -- IaC/
-
       - name: Set up kubectl
         uses: chainguard-actions/azure-setup-kubectl@2ad05fe95cf506fce3592286a8696020596961d8 # v5.2.0
         with:
@@ -74,12 +69,6 @@ jobs:
           curl --fail --silent --show-error --location --retry 3
           --output tofu.tar.gz https://github.com/opentofu/opentofu/releases/download/v1.11.8/tofu_1.11.8_linux_amd64.tar.gz
 
-      - name: Download Terragrunt
-        working-directory: ${{ runner.temp }}
-        run: >-
-          curl --fail --silent --show-error --location --retry 3
-          https://github.com/gruntwork-io/terragrunt/releases/download/v1.2.2/terragrunt_linux_amd64 --output terragrunt
-
       - name: Verify downloaded tools
         working-directory: ${{ runner.temp }}
         run: sha256sum --check --strict "${{ github.workspace }}/.github/ci-tools.sha256"
@@ -104,10 +93,6 @@ jobs:
         working-directory: ${{ runner.temp }}
         run: sudo install -m 0755 -t /usr/local/bin tofu
 
-      - name: Install verified Terragrunt
-        working-directory: ${{ runner.temp }}
-        run: sudo install -m 0755 -t /usr/local/bin terragrunt
-
       - name: Scan changes for secrets
         run: gitleaks git --redact --no-banner --log-opts="${{ github.event.pull_request.base.sha || github.event.before }}..HEAD"
 
@@ -116,19 +101,6 @@ jobs:
 
       - name: Check workflow policy
         run: conftest test --policy policy --namespace main .github/workflows/*.yml
-
-      - name: Check HCL formatting
-        run: terragrunt hcl fmt --check
-
-      - name: Generate Terragrunt stack
-        if: steps.iac.outcome == 'failure'
-        working-directory: IaC
-        run: terragrunt stack generate
-
-      - name: Validate Terragrunt HCL
-        if: steps.iac.outcome == 'failure'
-        working-directory: IaC/homelab/us-west-2
-        run: terragrunt hcl validate
 
       - name: Initialize plan role without backend access
         working-directory: IaC/terragrunt-catalog/modules/aws-github-actions-plan-role

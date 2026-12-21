@@ -1396,11 +1396,30 @@ a full Maven build and coverage of actual dependencies.
 ### Harbor admission for application namespaces
 
 The [native binding](../../clusters/homelab/platform/image-policy/enforced-namespaces.yaml)
-rejects non-Harbor regular, init and ephemeral images by default, including
+rejects non-Harbor regular, init, ephemeral and volume images by default, including
 in new namespaces. OpenWiki and public-tunnel keep their independent deny
-bindings. Only kube-system and istio-system remain warning-only pending
-verified Multus, control plane and mesh bootstrap recovery. Keep warnings
-cluster-wide. The Pod policy cannot control static Pod pulls by kubelet.
+bindings. The [system policy](../../clusters/homelab/platform/image-policy/system-images.yaml)
+enforces the same boundary in kube-system and istio-system with these
+temporary bootstrap exceptions. Keep cluster-wide warnings for inventory.
+
+- The DaemonSet controller may create Multus 4.3.0 thick, Istio CNI and
+  ztunnel 1.27.3 distroless Pods using the listed upstream digests. Match
+  owner, account and container role, including the Multus init container.
+- A kubelet may report its own mirror Pods for API server, scheduler and
+  controller manager at v1.34.11. Admission cannot control the actual
+  static Pod pulls. Enforce registry routing separately on Talos.
+- Allow unchanged bootstrap images during metadata updates. No exception
+  applies to ephemeral containers or image volumes.
+
+Before a bootstrap upgrade, review the replacement digests or control
+plane version and the rollback set. Keep the previous pins until recovery
+works. Remove exceptions after verifying Harbor cold pulls and independent
+network recovery. Never widen a namespace to accommodate a new image.
+Check policy type warnings, dry-run Pod creation for both registries,
+and dry-run metadata updates on each bootstrap Pod. Verify a changed
+upstream reference fails. Check the next scheduled system Job and all
+DaemonSet readiness counts. If the new binding interferes with recovery,
+revert this change via Git and verify the global warning binding remains.
 
 Before rollout, inventory current templates and retained revisions. An old
 Job or revision with upstream references cannot start another Pod. Restore

@@ -7,12 +7,18 @@ tags: [terragrunt, opentofu, ci, recovery]
 
 # Terragrunt pipelines and recovery
 
-The [Terragrunt Gate](../../.github/workflows/terragrunt-plan.yml) checks PR scope.
-It blocks changes that require a live plan while the protected replacement is
-pending. The legacy hosted apply entrypoint depended on deleted scripts.
-Full HCL validation is also blocked by the Tailscale access operator unit’s
-reference to the deleted policy input. Review its desired policy source before
-resuming infrastructure delivery.
+The [Terragrunt Gate](../../.github/workflows/terragrunt-plan.yml) runs offline
+HCL formatting checks and generates and validates stacks for IaC changes.
+This keeps validation independent of the live planner. A passing gate
+does not authorize an apply. The hosted apply entrypoint remains disabled.
+
+The Tailscale access unit reads the [tailnet policy](../../scripts/config/tailscale-policy.json)
+during HCL validation. Keep this input when cleaning up scripts. For a
+policy-only change, run `terragrunt stack generate` in `IaC/`, then
+`terragrunt hcl validate` in `IaC/homelab/us-west-2/` because the policy
+lives outside the gate's IaC path. Review the live policy diff before
+any operator apply.
+
 The scripted workflow candidates were retired. The native CLI cutover remains
 tracked in [#2848](https://github.com/Stuhlmuller/homelab/issues/2848).
 Complete acceptance checks and obtain peer review before activation.
