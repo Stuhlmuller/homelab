@@ -38,6 +38,10 @@ Traefik retains its bootstrap digest until the first
 runtime override. Follow publisher releases across majors. Hold automatic
 sync before switching sources. Verify each resolved digest before resuming.
 
+- [Apache DevLake](https://github.com/apache/devlake/blob/main/.github/workflows/build.yml)
+  publishes `latest` for three-part release tags. Update only the `lake`
+  sidecar across majors. Verify the collector and MySQL after the Recreate
+  rollout. Their image pins remain independent.
 - [Immich](https://github.com/immich-app/immich/blob/main/.github/workflows/docker.yml)
   promotes the newest non-prerelease to `release`. Override only the server
   through Kustomize. Verify [library and database recovery](../runbooks/immich.md)

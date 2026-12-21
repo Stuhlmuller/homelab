@@ -135,6 +135,13 @@
     {
       "description": "Argo CD runtime digest ownership",
       "matchDatasources": ["docker"],
+      "matchPackageNames": ["harbor.stinkyboi.com/proxy-dockerhub/apache/devlake"],
+      "matchFileNames": ["clusters/homelab/apps/devlake/deployment.yaml"],
+      "enabled": false
+    },
+    {
+      "description": "Argo CD runtime digest ownership",
+      "matchDatasources": ["docker"],
       "matchPackageNames": ["harbor.stinkyboi.com/proxy-ghcr/linuxserver/radarr"],
       "matchFileNames": ["clusters/homelab/apps/radarr/values.yaml"],
       "enabled": false
