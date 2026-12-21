@@ -1063,7 +1063,9 @@ UID before MySQL starts. Verify deployment
 readiness, the collector revision log, and new sync records after a known sync.
 Before upgrades, take a consistent mysqldump of lake and reporting with routines,
 events and triggers using the mounted root credential. Keep the dump and matching
-DevLake Secret encrypted together outside Git. No scheduled backup is configured.
+DevLake Secret encrypted together outside Git. Use the
+[QNAP capture procedure](../guides/application-recovery.md#devlake-encrypted-checkpoint)
+before upgrades. No scheduled backup is configured.
 
 For the running v1.0.3 backend use `--single-transaction --quick --skip-lock-tables`
 and `--ignore-table=lake._devlake_locking_stub`. Preserve the stub definition
