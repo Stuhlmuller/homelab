@@ -1016,11 +1016,17 @@ retry the complete same input after an interrupted write before refreshing
 consumers. Advance OnChange revisions through GitOps and verify the service.
 To roll back, repeat with the previous valid input and refresh the consumer.
 
-## Staged Terragrunt entrypoints
+## Terragrunt entrypoints
 
-The [native CLI migration](terragrunt-pipelines.md) stages
-`terragrunt-plan.yml` and `terragrunt-apply.yml` under
-`.github/workflows/templates/` as inactive replacement files. They require
-no new secrets. The candidate uses the existing environment identities and
-a job-scoped GitHub token for read-only revision checks. Local operators
-handle stale locks, imports, bootstrap, retirement and state repair.
+[Plan](../../.github/workflows/terragrunt-plan.yml) checks changed units on
+pull requests and [Apply](../../.github/workflows/terragrunt-apply.yml)
+reconciles pushes to main. Terragrunt treats module test files as runtime
+inputs. Both jobs use Git to check whether the only changes are the two
+GitHub role `boundary.tftest.hcl` suites that the required
+[repo job](../../.github/workflows/validate.yml) runs without backend access.
+For a test-only diff, adding, deleting or changing a file type fails the job.
+Only edits to existing suites skip Terragrunt. Any other changed path or
+initial comparison error keeps normal selection and plan checks in place.
+
+Local operators handle stale locks, imports, bootstrap, retirement and state
+repair. See [Terragrunt pipelines and recovery](terragrunt-pipelines.md).

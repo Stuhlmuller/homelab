@@ -76,7 +76,22 @@ jobs:
       - name: Select the runner context
         run: kubectl config use-context homelab-ci >/dev/null 2>&1
 
+      # Only exit 0 proves the diff is confined to the two suites run by repo.
+      # A changed runtime file or a failed comparison keeps Terragrunt enabled.
+      - name: Check for an offline role-test-only change
+        id: role-tests-only
+        continue-on-error: true
+        run: >-
+          git diff --quiet --no-renames --ignore-submodules=none ${{ github.event.before }} HEAD -- .
+          ':(exclude,literal)IaC/terragrunt-catalog/modules/aws-github-actions-plan-role/boundary.tftest.hcl'
+          ':(exclude,literal)IaC/terragrunt-catalog/modules/aws-github-actions-apply-role/boundary.tftest.hcl'
+
+      - name: Require existing suites to remain regular files
+        if: steps.role-tests-only.outcome == 'success'
+        run: git diff --exit-code --no-renames --diff-filter=ADT --name-status ${{ github.event.before }} HEAD
+
       - name: Apply production units
+        if: steps.role-tests-only.outcome != 'success'
         uses: gruntwork-io/terragrunt-action@8c1d96b76d445fd2e41475a3f0b63dcd1d9cc077 # v3.4.1
         env:
           AWS_ACCESS_KEY_ID: ${{ steps.aws.outputs.aws-access-key-id }}
