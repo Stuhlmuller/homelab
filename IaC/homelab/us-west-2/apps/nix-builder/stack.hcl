@@ -6,6 +6,9 @@ inputs = {
   defaults = local.shared.argocd_defaults
   spec = {
     syncPolicy = {
+      automated = {
+        enabled = false
+      }
       syncOptions = ["CreateNamespace=false", "ServerSideApply=true"]
     }
   }
