@@ -1358,10 +1358,16 @@ tags latest on v* pushes.
 During isolated qualification, the QNAP claim survived a worker change.
 With upstream denied, npm, PyPI and Maven artifacts matched their cold hashes
 and pip installed idna 3.10 with an empty cache. Cilium denied direct client
-access to all three registries and GHCR. A 120-download cached run with
-six concurrent requests sampled about 9 MiB with no restarts. This is not
-a peak measurement. Keep production clients closed pending native npm
-and Maven installs, peak measurement and coverage of actual dependencies.
+access to all three registries and GHCR.
+Native npm installed is-odd 3.0.1 and its dependency through NORA.
+Maven validated a fresh junit-bom 5.10.2 import with strict checksums.
+After another worker change with upstream denied, both repeated with
+empty client caches and matching hashes. The container memory peak
+was 13.2 MiB through 120 cached downloads at concurrency six and
+17.9 MiB during offline replay on the second worker. No restarts.
+A cold npm install coincided with a missed readiness and liveness probe.
+Keep production clients closed pending sustained cold-load checks,
+a full Maven build and coverage of actual dependencies.
 
 1. Apply the reviewed [namespace and policies](../../clusters/homelab/apps/nora/kustomization.yaml)
    before a qualification installation. Confirm restricted Pod admission,
