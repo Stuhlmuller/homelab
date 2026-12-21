@@ -6,9 +6,11 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import textwrap
 import unittest
+from functools import cache
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -16,6 +18,23 @@ ROOT = Path(__file__).resolve().parents[2]
 SHA = "f76c27834ff987aa1dfad81d0c9ff273be7dd3cd"
 # checkov:skip=CKV_SECRET_6: Inert test sentinel for credential leak detection.
 SECRET_SENTINEL = "private-test-credential-must-never-appear"
+
+
+@cache
+def workflow_json(name):
+    path = ROOT / ".github/workflows" / name
+    return subprocess.check_output(["yq", "-o=json", ".", str(path)])
+
+
+def load_workflow(name):
+    # Cache only the conversion so mutations stay local to each test.
+    return json.loads(workflow_json(name))
+
+
+@cache
+def reviewed_catalog():
+    """Read-only reference for membership assertions, never a mutable test manifest."""
+    return json.loads((ROOT / "scripts/config/harbor-images.json").read_text())
 
 
 def harbor_source(reference):
@@ -310,11 +329,32 @@ class HarborPublicationGates(unittest.TestCase):
             "destination_error": destination_error,
             "forward_start_delay": forward_start_delay,
         }
-        mock = "#!/usr/bin/env python3\nFIXTURE = " + repr(fixture) + "\n" + textwrap.dedent('''\
+        # Skip site setup unless the interpreter path cannot fit in a shebang.
+        interpreter = f"{sys.executable} -S"
+        if any(char.isspace() for char in sys.executable) or len(os.fsencode(interpreter)) > 125:
+            interpreter = "/usr/bin/env python3"
+        mock = f"#!{interpreter}\nFIXTURE = {fixture!r}\n{self.transport_body()}"
+        for command in ("aws", "skopeo", "regctl", "docker", "kubectl", "sudo", "curl", "timeout", "cosign"):
+            path = self.root / "bin" / command
+            path.write_text(mock)
+            path.chmod(0o700)
+        # Readiness polling calls sleep up to 90 times. Record each delay
+        # without launching a Python interpreter for every simulated wait.
+        self.executable("sleep", f"""test "$#" -eq 1 || exit 96
+case "$1" in
+    ''|*[!0-9]*) exit 96 ;;
+esac
+printf '{{"command": "sleep", "args": ["%s"]}}\\n' "$1" >>'{self.calls}'
+""")
+        shutil.copyfile(ROOT / "scripts/ci/install-kubeconfig.sh", self.root / "scripts/ci/install-kubeconfig.sh")
+
+    @staticmethod
+    @cache
+    def transport_body():
+        return textwrap.dedent('''\
             import json
             import os
             from pathlib import Path
-            import signal
             import sys
             import time
 
@@ -394,6 +434,7 @@ class HarborPublicationGates(unittest.TestCase):
                         "status": {"containerStatuses": [{"name": "public-key", "state": {"terminated": {
                             "exitCode": 0, "message": "test public key\\n"}}}]}}]}))
                 elif "port-forward" in args:
+                    import signal
                     # Mock curl treats the atomic rename as readiness. A rejected
                     # main check can stop the forward immediately after that.
                     # Close the launch record before publishing the ready PID.
@@ -679,6 +720,7 @@ class HarborPublicationGates(unittest.TestCase):
                             marker = root / "regctl-forward-failed"
                             if not marker.exists():
                                 marker.touch()
+                                import signal
                                 os.kill(int((root / "forward-pid").read_text()), signal.SIGTERM)
                                 print("connection reset private-test-credential-must-never-appear", file=sys.stderr)
                                 raise SystemExit(22)
@@ -761,19 +803,6 @@ class HarborPublicationGates(unittest.TestCase):
             else:
                 raise SystemExit(94)
             ''')
-        for command in ("aws", "skopeo", "regctl", "docker", "kubectl", "sudo", "curl", "timeout", "cosign"):
-            path = self.root / "bin" / command
-            path.write_text(mock)
-            path.chmod(0o700)
-        # Readiness polling calls sleep up to 90 times. Record each delay
-        # without launching a Python interpreter for every simulated wait.
-        self.executable("sleep", f"""test "$#" -eq 1 || exit 96
-case "$1" in
-    ''|*[!0-9]*) exit 96 ;;
-esac
-printf '{{"command": "sleep", "args": ["%s"]}}\\n' "$1" >>'{self.calls}'
-""")
-        shutil.copyfile(ROOT / "scripts/ci/install-kubeconfig.sh", self.root / "scripts/ci/install-kubeconfig.sh")
 
     def assert_cleaned(self):
         self.assertFalse((self.root / "host-route").exists())
@@ -916,9 +945,7 @@ printf '{{"command": "sleep", "args": ["%s"]}}\\n' "$1" >>'{self.calls}'
         catalog = ROOT / "scripts/config/harbor-images.json"
         self.mirror_manifest = json.loads(catalog.read_text())
         expected = [image["source"] for image in self.mirror_manifest["images"]]
-        workflow = json.loads(subprocess.check_output([
-            "yq", "-o=json", ".", str(ROOT / ".github/workflows/harbor-mirror.yml"),
-        ], text=True))
+        workflow = load_workflow("harbor-mirror.yml")
         plan = next(step for step in workflow["jobs"]["static-policy"]["steps"] if step.get("id") == "plan")
         env = {**os.environ, "GITHUB_EVENT_NAME": "schedule", "GITHUB_SHA": "0" * 40,
                "GITHUB_STEP_SUMMARY": str(self.root / "plan"), "GITHUB_OUTPUT": str(self.root / "outputs")}
@@ -980,7 +1007,7 @@ printf '{{"command": "sleep", "args": ["%s"]}}\\n' "$1" >>'{self.calls}'
     def test_dns_scope_declares_one_fixed_reviewed_image(self):
         source = "codeberg.org/k8s-gateway/k8s_gateway:1.9.0@sha256:0b556f261d46873d7d2e86e5d345bb99db30de6b3869b83e32d273a466e980e4"
         selected = json.loads((ROOT / "scripts/config/harbor-dns-images.json").read_text())
-        catalog = json.loads((ROOT / "scripts/config/harbor-images.json").read_text())
+        catalog = reviewed_catalog()
         self.assertEqual(selected, {"images": [{"source": source}]})
         self.assertIn(selected["images"][0], catalog["images"])
 
@@ -1019,7 +1046,7 @@ printf '{{"command": "sleep", "args": ["%s"]}}\\n' "$1" >>'{self.calls}'
     def test_litellm_scope_pins_exact_amd64_child_and_consumer(self):
         source = "ghcr.io/berriai/litellm-database@sha256:2791e3241d7fa59ad942c54c237fb0d53a140b52fad2bd4b40c14a873dbc14a8"
         selected = json.loads((ROOT / "scripts/config/harbor-litellm-images.json").read_text())
-        catalog = json.loads((ROOT / "scripts/config/harbor-images.json").read_text())
+        catalog = reviewed_catalog()
         self.assertEqual(selected, {"images": [{"source": source}]})
         self.assertIn(selected["images"][0], catalog["images"])
         digest = source.split("@", 1)[1]
@@ -1048,7 +1075,7 @@ printf '{{"command": "sleep", "args": ["%s"]}}\\n' "$1" >>'{self.calls}'
     def test_prometheus_scope_declares_one_fixed_reviewed_image(self):
         source = "quay.io/prometheus/prometheus:v3.11.3-distroless@sha256:cff72a3f49918f41c4b5c8a6174dd8433036bebf7878120da538b3720ba3fa0d"
         selected = json.loads((ROOT / "scripts/config/harbor-prometheus-images.json").read_text())
-        catalog = json.loads((ROOT / "scripts/config/harbor-images.json").read_text())
+        catalog = reviewed_catalog()
         self.assertEqual(selected, {"images": [{"source": source}]})
         self.assertIn(selected["images"][0], catalog["images"])
 
@@ -1083,7 +1110,7 @@ printf '{{"command": "sleep", "args": ["%s"]}}\\n' "$1" >>'{self.calls}'
         source = "ghcr.io/home-assistant/home-assistant:2026.11.2@sha256:493a07e8f6530fc640223f4a0a5248f20a61ca2f718bb1d31efbf08a2c5ea28f"
         valid = {"source": source}
         selected = json.loads((ROOT / "scripts/config/harbor-home-assistant-images.json").read_text())
-        catalog = json.loads((ROOT / "scripts/config/harbor-images.json").read_text())
+        catalog = reviewed_catalog()
         self.assertEqual(selected, {"images": [valid]})
         self.assertIn(valid, catalog["images"])
         self.mirror_manifest = {"images": [valid]}
@@ -1107,7 +1134,7 @@ printf '{{"command": "sleep", "args": ["%s"]}}\\n' "$1" >>'{self.calls}'
         )
         entry = {"source": source}
         selected = json.loads((ROOT / "scripts/config/harbor-homepage-images.json").read_text())
-        catalog = json.loads((ROOT / "scripts/config/harbor-images.json").read_text())
+        catalog = reviewed_catalog()
         self.assertEqual(selected, {"images": [entry]})
         self.assertIn(entry, catalog["images"])
 
@@ -1133,7 +1160,7 @@ printf '{{"command": "sleep", "args": ["%s"]}}\\n' "$1" >>'{self.calls}'
         )
         entry = {"source": source}
         selected = json.loads((ROOT / "scripts/config/harbor-affine-images.json").read_text())
-        catalog = json.loads((ROOT / "scripts/config/harbor-images.json").read_text())
+        catalog = reviewed_catalog()
         self.assertEqual(selected, {"images": [entry]})
         self.assertIn(entry, catalog["images"])
 
@@ -1154,7 +1181,7 @@ printf '{{"command": "sleep", "args": ["%s"]}}\\n' "$1" >>'{self.calls}'
 
     def test_maintainerr_scope_requires_exact_catalog_and_protected_context(self):
         selected = json.loads((ROOT / "scripts/config/harbor-maintainerr-images.json").read_text())
-        catalog = json.loads((ROOT / "scripts/config/harbor-images.json").read_text())
+        catalog = reviewed_catalog()
         self.assertEqual(len(selected["images"]), 2)
         for entry in selected["images"]:
             self.assertIn(entry, catalog["images"])
@@ -1212,7 +1239,7 @@ printf '{{"command": "sleep", "args": ["%s"]}}\\n' "$1" >>'{self.calls}'
         )
         entry = {"source": source}
         selected = json.loads((ROOT / "scripts/config/harbor-cleanuparr-images.json").read_text())
-        catalog = json.loads((ROOT / "scripts/config/harbor-images.json").read_text())
+        catalog = reviewed_catalog()
         self.assertEqual(selected, {"images": [entry]})
         self.assertIn(entry, catalog["images"])
 
@@ -1272,7 +1299,7 @@ printf '{{"command": "sleep", "args": ["%s"]}}\\n' "$1" >>'{self.calls}'
         )
         entry = {"source": source}
         selected = json.loads((ROOT / "scripts/config/harbor-argocd-images.json").read_text())
-        catalog = json.loads((ROOT / "scripts/config/harbor-images.json").read_text())
+        catalog = reviewed_catalog()
         self.assertEqual(selected, {"images": [entry]})
         self.assertIn(entry, catalog["images"])
 
@@ -1347,7 +1374,7 @@ printf '{{"command": "sleep", "args": ["%s"]}}\\n' "$1" >>'{self.calls}'
     def test_uptime_kuma_scope_declares_one_fixed_reviewed_image(self):
         source = "docker.io/louislam/uptime-kuma:2.5.11@sha256:7554dba313c84e44fee921ef3b5626ba1c711e412e82815e8c957517026112a9"
         selected = json.loads((ROOT / "scripts/config/harbor-uptime-kuma-images.json").read_text())
-        catalog = json.loads((ROOT / "scripts/config/harbor-images.json").read_text())
+        catalog = reviewed_catalog()
         self.assertEqual(selected, {"images": [{"source": source}]})
         self.assertIn(selected["images"][0], catalog["images"])
 
@@ -1382,7 +1409,7 @@ printf '{{"command": "sleep", "args": ["%s"]}}\\n' "$1" >>'{self.calls}'
         source = 'docker.io/adguard/adguardhome:v0.107.80@sha256:e2e1b48c832f7705be915873f95de0d5114de573736441d7f2923a8a6293027c'
         init = {'source': 'docker.io/library/python:3.14.7-alpine3.23@sha256:218761489de417a6eb0808e264cbdd7043ec6659fe5a61898815e9848536541d'}
         selected = json.loads((ROOT / "scripts/config/harbor-adguard-images.json").read_text())
-        catalog = json.loads((ROOT / "scripts/config/harbor-images.json").read_text())
+        catalog = reviewed_catalog()
         self.assertEqual(selected, {"images": [{"source": source}, init]})
         for entry in selected["images"]:
             self.assertIn(entry, catalog["images"])
@@ -1419,7 +1446,7 @@ printf '{{"command": "sleep", "args": ["%s"]}}\\n' "$1" >>'{self.calls}'
     def test_cilium_scope_requires_the_complete_reviewed_bundle(self):
         selected = json.loads((ROOT / "scripts/config/harbor-cilium-images.json").read_text())
         self.assertEqual(len(selected["images"]), 3)
-        catalog = json.loads((ROOT / "scripts/config/harbor-images.json").read_text())
+        catalog = reviewed_catalog()
         for entry in selected["images"]:
             self.assertIn(entry, catalog["images"])
         self.mirror_manifest = selected
@@ -1643,7 +1670,7 @@ printf '{{"command": "sleep", "args": ["%s"]}}\\n' "$1" >>'{self.calls}'
 
     def test_harbor_runtime_scope_has_nine_reviewed_components(self):
         selected = json.loads((ROOT / "scripts/config/harbor-runtime-images.json").read_text())["images"]
-        catalog = json.loads((ROOT / "scripts/config/harbor-images.json").read_text())["images"]
+        catalog = reviewed_catalog()["images"]
         self.assertEqual(len(selected), 9)
         self.assertTrue(all(item in catalog and item["source"].startswith("docker.io/goharbor/")
                             and ":v2.15.4@" in item["source"] for item in selected))
@@ -1667,7 +1694,7 @@ printf '{{"command": "sleep", "args": ["%s"]}}\\n' "$1" >>'{self.calls}'
 
     def test_n8n_scope_rejects_unreviewed_digests_and_other_repositories(self):
         selected = json.loads((ROOT / "scripts/config/harbor-n8n-images.json").read_text())
-        catalog = json.loads((ROOT / "scripts/config/harbor-images.json").read_text())
+        catalog = reviewed_catalog()
         other = self.mirror_manifest["images"][0]
         self.assertEqual(len(selected["images"]), 1)
         self.assertIn(selected["images"][0], catalog["images"])
@@ -1683,7 +1710,7 @@ printf '{{"command": "sleep", "args": ["%s"]}}\\n' "$1" >>'{self.calls}'
 
     def test_renovate_scope_has_eight_reviewed_sources(self):
         selected = json.loads((ROOT / "scripts/config/harbor-renovate-images.json").read_text())["images"]
-        catalog = json.loads((ROOT / "scripts/config/harbor-images.json").read_text())["images"]
+        catalog = reviewed_catalog()["images"]
         self.assertEqual(len(selected), 8)
         self.assertTrue(all(item in catalog for item in selected))
         self.assertEqual(len({item["source"].split("@", 1)[0] for item in selected}), len(selected))
@@ -1802,7 +1829,7 @@ printf '{{"command": "sleep", "args": ["%s"]}}\\n' "$1" >>'{self.calls}'
 
     def test_traefik_scope_declares_ingress_and_native_node_pull_prerequisites(self):
         selected = json.loads((ROOT / "scripts/config/harbor-traefik-images.json").read_text())
-        catalog = json.loads((ROOT / "scripts/config/harbor-images.json").read_text())
+        catalog = reviewed_catalog()
         self.assertEqual(set(selected), {"images"})
         self.assertEqual(len(selected["images"]), 2)
         self.assertTrue(selected["images"][0]["source"].startswith("docker.io/library/traefik:"))
@@ -2986,9 +3013,7 @@ PYMOCK
 class PublishedDigestReport(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        workflow = json.loads(subprocess.check_output(
-            ["yq", "-o=json", ".", str(ROOT / ".github/workflows/nofx-images.yml")], text=True,
-        ))
+        workflow = load_workflow("nofx-images.yml")
         cls.job = workflow["jobs"]["published-digests"]
         cls.script = cls.job["steps"][1]["run"]
 
@@ -3117,11 +3142,7 @@ class NativeStagingTests(unittest.TestCase):
 class MirrorProjectQueue(unittest.TestCase):
 
     def test_public_mirrors_serialize_without_private_publication_queue(self):
-        def workflow(name):
-            return json.loads(subprocess.check_output([
-                "yq", "-o=json", ".", str(ROOT / ".github/workflows" / name),
-            ], text=True))
-        mirror = workflow("harbor-mirror.yml")
+        mirror = load_workflow("harbor-mirror.yml")
         ordinary_group = "harbor-mirror-production"
         self.assertEqual(mirror["concurrency"], {
             "group": ordinary_group,
@@ -3130,16 +3151,14 @@ class MirrorProjectQueue(unittest.TestCase):
         for name in ("nofx-images.yml", "harbor-core-images.yml", "agentbox-images.yml",
                      "openclaw-enterprise-images.yml", "deluge-vpn-image.yml", "harbor-helm-charts.yml"):
             with self.subTest(workflow=name):
-                publisher = workflow(name)
+                publisher = load_workflow(name)
                 self.assertNotIn("concurrency", publisher)
                 self.assertEqual(publisher["jobs"]["publish"]["concurrency"], {
                     "group": "harbor-packages-production", "queue": "max", "cancel-in-progress": False,
                 })
 
     def test_core_publication_is_a_protected_main_push_with_reviewed_gates(self):
-        workflow = json.loads(subprocess.check_output([
-            "yq", "-o=json", ".", str(ROOT / ".github/workflows/harbor-core-images.yml"),
-        ], text=True))
+        workflow = load_workflow("harbor-core-images.yml")
         self.assertEqual(workflow["on"], {"push": {"branches": ["main"]}})
         scope = workflow["jobs"]["scope"]
         self.assertEqual(scope["permissions"], {"actions": "read"})
@@ -3183,9 +3202,7 @@ class MirrorProjectQueue(unittest.TestCase):
             self.assertIn(gate, [step["name"] for step in scope["steps"]])
         for filename, job in (("harbor-core-images.yml", scope), ("nofx-images.yml", None)):
             if job is None:
-                nofx = json.loads(subprocess.check_output([
-                    "yq", "-o=json", ".", str(ROOT / ".github/workflows" / filename),
-                ], text=True))
+                nofx = load_workflow(filename)
                 job = nofx["jobs"]["test-build"]
             setup = next(step for step in job["steps"] if step["name"] == "Set Up Publication Test Tools")
             self.assertEqual(setup["with"]["tools"].split(), ["cosign", "yq"])
@@ -3199,9 +3216,7 @@ class MirrorProjectQueue(unittest.TestCase):
         self.assertEqual(upload["with"]["path"], "${{ runner.temp }}/harbor-core-published-image.gpg")
 
     def test_core_receipt_never_exposes_the_reference(self):
-        workflow = json.loads(subprocess.check_output([
-            "yq", "-o=json", ".", str(ROOT / ".github/workflows/harbor-core-images.yml"),
-        ], text=True))
+        workflow = load_workflow("harbor-core-images.yml")
         steps = workflow["jobs"]["publish"]["steps"]
         script = next(step["run"] for step in steps if step.get("id") == "publication")
         validate = workflow["jobs"]["published-digest"]["steps"][1]["run"]
@@ -3235,9 +3250,7 @@ class MirrorProjectQueue(unittest.TestCase):
             self.assertEqual((work / "harbor-core-published-image.gpg").read_bytes(), b"ciphertext")
 
     def test_complete_matrix_is_required_for_workflow_success(self):
-        workflow = json.loads(subprocess.check_output([
-            "yq", "-o=json", ".", str(ROOT / ".github/workflows/harbor-mirror.yml"),
-        ], text=True))
+        workflow = load_workflow("harbor-mirror.yml")
         jobs = workflow["jobs"]
         plan = next(step for step in jobs["static-policy"]["steps"] if step.get("id") == "plan")
         self.assertEqual(jobs["static-policy"]["outputs"], {
@@ -3297,7 +3310,7 @@ class MirrorProjectQueue(unittest.TestCase):
 class TailnetMirrorWorkflow(unittest.TestCase):
     def workflow(self):
         path = ROOT / ".github/workflows/harbor-mirror.yml"
-        return path, json.loads(subprocess.check_output(["yq", "-o=json", ".", str(path)], text=True))
+        return path, load_workflow(path.name)
 
     def test_production_only_native_oidc_tailnet_wiring(self):
         path, workflow = self.workflow()
@@ -3457,8 +3470,7 @@ class HarborPublicationSource(PublicationSourceFixture):
 
     def test_exporter_and_separate_publication_inputs_do_not_supersede_catalog_pulls(self):
         from fnmatch import fnmatchcase
-        workflow = json.loads(subprocess.check_output([
-            "yq", "-o=json", ".", str(ROOT / ".github/workflows/harbor-mirror.yml")], text=True))
+        workflow = load_workflow("harbor-mirror.yml")
         filters = workflow["on"]["push"]["paths"]
         for path in ("clusters/homelab/apps/harbor/vulnerability-exporter.yaml",
                      "openwiki/operations/harbor-oci.md",
@@ -3473,8 +3485,7 @@ class HarborPublicationSource(PublicationSourceFixture):
         self.assertNotEqual(self.verify("n8n").returncode, 0)
 
     def test_every_workflow_path_filter_is_bound_to_verification(self):
-        workflow = json.loads(subprocess.check_output([
-            "yq", "-o=json", ".", str(ROOT / ".github/workflows/harbor-mirror.yml")], text=True))
+        workflow = load_workflow("harbor-mirror.yml")
         for pattern in workflow["on"]["push"]["paths"]:
             path = pattern.replace("**", "subdir/input").replace("*", "change")
             with self.subTest(pattern=pattern):
@@ -3610,9 +3621,7 @@ class HarborPublicationSource(PublicationSourceFixture):
 
 class ProtectedMainMirrorWorkflow(unittest.TestCase):
     def test_catalog_source_checked_before_setup_and_again_before_fanout(self):
-        workflow = json.loads(subprocess.check_output([
-            "yq", "-o=json", ".", str(ROOT / ".github/workflows/harbor-mirror.yml"),
-        ], text=True))
+        workflow = load_workflow("harbor-mirror.yml")
         job = workflow["jobs"]["static-policy"]
         self.assertEqual(job["permissions"], {"contents": "read"})
         steps = job["steps"]
@@ -3628,9 +3637,7 @@ class ProtectedMainMirrorWorkflow(unittest.TestCase):
 
 
     def test_full_catalog_runs_on_reviewed_main_push_and_schedule(self):
-        workflow = json.loads(subprocess.check_output([
-            "yq", "-o=json", ".", str(ROOT / ".github/workflows/harbor-mirror.yml"),
-        ], text=True))
+        workflow = load_workflow("harbor-mirror.yml")
         self.assertEqual(workflow["on"]["push"]["branches"], ["main"])
         self.assertIn("schedule", workflow["on"])
         self.assertEqual(workflow["on"]["schedule"], [{"cron": "23 7 * * 0"}])

@@ -87,9 +87,8 @@ python3 -I scripts/ci/network-policy-ownership-test.py
 python3 -I scripts/ci/network-policy-cleanup-test.py
 python3 -I scripts/ci/envoy-gateway-prerequisite-test.py
 
-script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC1091 # Shared helper is linted separately.
-source "${script_dir}/terragrunt-filter-base.sh"
+source scripts/ci/terragrunt-filter-base.sh
 
 terragrunt_generate_stack
 
@@ -119,9 +118,19 @@ echo "::group::Operator OpenTofu validation"
   terragrunt --log-disable run --no-auto-init -- validate -no-color
   terragrunt --log-disable run --no-auto-init -- test -no-color
 )
-rg -Fq 'sid       = "DenyTemporarySessionCredentials"' IaC/terragrunt-catalog/modules/aws-github-actions-role-policy/main.tf
-rg -Fq 'variable = "aws:TokenIssueTime"' IaC/terragrunt-catalog/modules/aws-github-actions-role-policy/main.tf
-rg -Fq 'variable = "aws:ViaAWSService"' IaC/terragrunt-catalog/modules/aws-github-actions-role-policy/main.tf
+require_literals() {
+  local path="$1" contents literal
+  shift
+  contents="$(<"$path")"
+  for literal in "$@"; do
+    [[ "$contents" == *"$literal"* ]] || return 1
+  done
+}
+
+require_literals IaC/terragrunt-catalog/modules/aws-github-actions-role-policy/main.tf \
+  'sid       = "DenyTemporarySessionCredentials"' \
+  'variable = "aws:TokenIssueTime"' \
+  'variable = "aws:ViaAWSService"'
 for parameter in \
   '/homelab/external-secrets/aws-ssm/access-key-id' \
   '/homelab/external-secrets/aws-ssm/secret-access-key' \
@@ -173,30 +182,33 @@ fi
 rg -Fq 'local.user_principal_domain == var.required_verified_domain' IaC/terragrunt-catalog/modules/entra-verified-family-user/main.tf
 domain_attestation=IaC/terragrunt-catalog/modules/entra-domain-attestation
 rg -Fq '/entra-domain-attestation"' IaC/terragrunt-catalog/units/operator/entra-stuhlmuller-domain/terragrunt.hcl
-rg -Fq 'from = msgraph_resource_action.verify' "$domain_attestation/main.tf"
-rg -Fq 'destroy = false' "$domain_attestation/main.tf"
+require_literals "$domain_attestation/main.tf" \
+  'from = msgraph_resource_action.verify' \
+  'destroy = false'
 if rg -q '^[[:space:]]*(resource|module|import)[[:space:]]' "$domain_attestation" -g '*.tf'; then
   echo "The federated Entra domain attestation must remain read-only." >&2
   exit 1
 fi
-rg -Fq 'required_verified_domain = "stuhlmuller.net"' IaC/terragrunt-catalog/units/operator/entra-stuhlmuller-pilot-user/terragrunt.hcl
-rg -Fq 'user_principal_name      = "rodman.mac@stuhlmuller.net"' IaC/terragrunt-catalog/units/operator/entra-stuhlmuller-pilot-user/terragrunt.hcl
-rg -Fq '/modules/entra-retained-mac-pilot"' IaC/terragrunt-catalog/units/operator/entra-stuhlmuller-pilot-user/terragrunt.hcl
+require_literals IaC/terragrunt-catalog/units/operator/entra-stuhlmuller-pilot-user/terragrunt.hcl \
+  'required_verified_domain = "stuhlmuller.net"' \
+  'user_principal_name      = "rodman.mac@stuhlmuller.net"' \
+  '/modules/entra-retained-mac-pilot"'
 if rg -q '^[[:space:]]*(resource|import)[[:space:]]' IaC/terragrunt-catalog/modules/entra-retained-mac-pilot/*.tf; then
   echo "The retained Mac pilot must only read directory objects and forget legacy state." >&2
   exit 1
 fi
-rg -Fq 'homelab-emergency-admin' IaC/terragrunt-catalog/modules/entra-emergency-global-admin/main.tf
-rg -Fq '62e90394-69f5-4237-9190-012177145e10' IaC/terragrunt-catalog/modules/entra-emergency-global-admin/main.tf
-rg -Fq 'azuread_directory_role_assignment' IaC/terragrunt-catalog/modules/entra-emergency-global-admin/main.tf
-rg -Fq 'disable_password_expiration = true' IaC/terragrunt-catalog/modules/entra-emergency-global-admin/main.tf
+require_literals IaC/terragrunt-catalog/modules/entra-emergency-global-admin/main.tf \
+  'homelab-emergency-admin' \
+  '62e90394-69f5-4237-9190-012177145e10' \
+  'azuread_directory_role_assignment' \
+  'disable_password_expiration = true'
 gate_unit="IaC/homelab/us-west-2/operator/entra-emergency-global-admin"
 gate_config="$gate_unit/terragrunt.hcl"
 if rg -Fq 'feature "emergency_global_admin"' "$gate_config"; then
   echo "The emergency administrator activation must remain source-controlled." >&2
   exit 1
 fi
-gate_enabled="$(rg -o '^[[:space:]]*emergency_global_admin_enabled[[:space:]]*=[[:space:]]*(true|false)[[:space:]]*$' "$gate_config" | sed -E 's/.*=[[:space:]]*//; s/[[:space:]]*$//')"
+gate_enabled="$(rg -o --replace '$1' '^[[:space:]]*emergency_global_admin_enabled[[:space:]]*=[[:space:]]*(true|false)[[:space:]]*$' "$gate_config")"
 case "$gate_enabled" in
   true|false) ;;
   *)
@@ -204,9 +216,10 @@ case "$gate_enabled" in
     exit 1
     ;;
 esac
-rg -Fq 'if      = !local.emergency_global_admin_enabled' "$gate_config"
-rg -Fq 'no_run  = true' "$gate_config"
-rg -Fq 'actions = ["apply", "destroy"]' "$gate_config"
+require_literals "$gate_config" \
+  'if      = !local.emergency_global_admin_enabled' \
+  'no_run  = true' \
+  'actions = ["apply", "destroy"]'
 (
   terragrunt --working-dir "$gate_unit" --log-disable render --json --write=false --no-color \
     | jq -e --argjson enabled "$gate_enabled" '
@@ -236,8 +249,9 @@ EOF
   fi
 )
 python3 -I scripts/ci/entra-emergency-global-admin-plan-test.py
-rg -Fq 'from = msgraph_update_resource.mail' IaC/terragrunt-catalog/modules/entra-owner-mail/main.tf
-rg -Fq 'destroy = false' IaC/terragrunt-catalog/modules/entra-owner-mail/main.tf
+require_literals IaC/terragrunt-catalog/modules/entra-owner-mail/main.tf \
+  'from = msgraph_update_resource.mail' \
+  'destroy = false'
 for operator_unit in entra-stuhlmuller-domain entra-stuhlmuller-pilot-user entra-emergency-global-admin entra-owner-mail entra-google-workspace-federation; do
   (
     cd "IaC/homelab/us-west-2/operator/${operator_unit}"

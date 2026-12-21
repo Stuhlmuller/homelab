@@ -6,7 +6,8 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
 # Give the clone-based checks a disposable, credential-free Git repository.
-mkdir -p "$work/source"
+fixture_home="$work/home"
+mkdir -p "$work/source" "$fixture_home" "$work/tmp" "$work/config" "$work/cache"
 git -C "$root" archive HEAD | tar -xf - -C "$work/source"
 cd "$work/source"
 git init -q -b main
@@ -16,8 +17,6 @@ git -c user.name=Fixture -c user.email=fixture@example.invalid \
 
 # Fixtures create their own CI contexts. Avoid passing the real event, Git
 # config or runner credentials into their disposable repository.
-fixture_home="$work/home"
-mkdir -p "$fixture_home" "$work/tmp" "$work/config" "$work/cache"
 fixture_env=(env -i "PATH=$PATH" "HOME=$fixture_home" "TMPDIR=$work/tmp" "XDG_CONFIG_HOME=$work/config"
              "XDG_CACHE_HOME=$work/cache" LANG=C.UTF-8 GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null)
 "${fixture_env[@]}" bash scripts/ci/offline-checks.sh

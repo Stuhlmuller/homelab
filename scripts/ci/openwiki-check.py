@@ -31,9 +31,14 @@ def validate_frontmatter(text):
     frontmatter = FRONTMATTER.match(text)
     if not frontmatter:
         raise ValueError("missing frontmatter")
+    validate_header(frontmatter[1])
+
+
+@cache
+def validate_header(header):
     try:
         result = subprocess.run(
-            ["yq", "eval", "-o=json", ".", "-"], input=frontmatter[1],
+            ["yq", "eval", "-o=json", ".", "-"], input=header,
             capture_output=True, check=True, text=True,
         )
         fields = json.loads(result.stdout, object_pairs_hook=unique_keys)
@@ -61,13 +66,14 @@ def prose(text):
     lines = []
     fence = None
     for line in text.splitlines(keepends=True):
-        marker = re.match(r'^ {0,3}(`{3,}|~{3,})', line)
-        if marker and fence is None:
-            fence = marker[1]
-            lines.append("\n")
-        elif fence is not None:
-            if re.fullmatch(r' {0,3}' + re.escape(fence[0]) + r'{' + str(len(fence)) + r',}\s*', line):
+        if fence:
+            if fence.fullmatch(line):
                 fence = None
+            lines.append("\n")
+        elif marker := re.match(r'^ {0,3}(`{3,}|~{3,})', line):
+            opening = marker[1]
+            # A closing fence may repeat the same marker beyond the opening length.
+            fence = re.compile(r" {0,3}" + opening + opening[0] + r"*\s*")
             lines.append("\n")
         else:
             lines.append(line)
@@ -114,12 +120,18 @@ def check(root, *, allow_legacy_fixtures=False):
     edges = {page: set() for page in pages}
     errors = []
     heading_cache = {}
+    # Only reuse filesystem observations within this check.
+    resolve = cache(Path.resolve)
+    exists = cache(Path.exists)
     skills = root / ".agents/skills"
     documents = pages | {path: path.read_text() for path in sorted(skills.rglob("*.md"))}
     document_prose = {path: prose(text) for path, text in documents.items()}
     entry = wiki / "quickstart.md"
     if entry not in pages:
         errors.append("openwiki/quickstart.md: missing wiki entrypoint")
+
+    def location(relative, body, match):
+        return f"{relative}:{body.count(chr(10), 0, match.start()) + 1}"
 
     for page, text in documents.items():
         relative = page.relative_to(root)
@@ -139,10 +151,9 @@ def check(root, *, allow_legacy_fixtures=False):
             path = unquote(link.path)
             if any(char in path for char in "*?[]{}"):
                 continue
-            target = (page.parent / path).resolve() if path else page
-            location = f"{relative}:{body.count(chr(10), 0, match.start()) + 1}"
-            if not target.is_relative_to(root) or not target.exists():
-                errors.append(f"{location}: broken link {href}")
+            target = resolve(page.parent / path) if path else page
+            if not target.is_relative_to(root) or not exists(target):
+                errors.append(f"{location(relative, body, match)}: broken link {href}")
                 continue
             if page in pages and target in pages:
                 edges[page].add(target)
@@ -153,7 +164,7 @@ def check(root, *, allow_legacy_fixtures=False):
                         target_prose = prose(target.read_text())
                     heading_cache[target] = anchors(target_prose)
                 if unquote(link.fragment) not in heading_cache[target]:
-                    errors.append(f"{location}: broken heading anchor {href}")
+                    errors.append(f"{location(relative, body, match)}: broken heading anchor {href}")
 
     reached, pending = set(), [entry] if entry in pages else []
     while pending:
@@ -167,10 +178,6 @@ def check(root, *, allow_legacy_fixtures=False):
     if not (skills / "openwiki/SKILL.md").is_file():
         errors.append(".agents/skills/openwiki/SKILL.md: missing agent entrypoint")
     retired = root / "docs/knowledge-base"
-
-    @cache
-    def points_to_retired(candidate):
-        return candidate.resolve().is_relative_to(retired)
 
     sources = subprocess.run(
         ["git", "-C", str(root), "ls-files", "--cached", "--others", "--exclude-standard", "-z"],
@@ -192,7 +199,8 @@ def check(root, *, allow_legacy_fixtures=False):
         stale = re.search(r"(?<![\w./\\-])docs/knowledge-base(?=$|[^\w.-])", plain) or re.search(
             r"(?m)^docs/\r?\n(?:[ │]*[├└]── [^\r\n]*\r?\n)*[├└]── knowledge-base/", text,
         )
-        for target in targets:
+        # Repeated references in one source produce at most one stale-file error.
+        for target in dict.fromkeys(targets):
             try:
                 link = urlsplit(target)
             except ValueError:
@@ -213,7 +221,7 @@ def check(root, *, allow_legacy_fixtures=False):
                 continue
             else:
                 candidate = path.parent / unquote(link.path)
-            if points_to_retired(candidate):
+            if resolve(candidate).is_relative_to(retired):
                 stale = True
                 break
         if stale:

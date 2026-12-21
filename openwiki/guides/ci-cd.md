@@ -188,6 +188,15 @@ checks run separately with their existing access controls.
 Public-image validation jobs use an isolated Docker client configuration for
 anonymous pulls of pinned images.
 
+Conftest and Checkov use the same rendered Kagent backup, QNAP writer and
+Immich Valkey backup manifests. Each Checkov graph keeps its own workload
+and policy files. If a component moves, update the overlay selection in
+[`conftest-policies.sh`](../../scripts/ci/conftest-policies.sh) so the graph
+still contains the required nonempty manifests.
+
+The offline suite reuses identical OpenWiki headers and Harbor fixture inputs
+within a process. Start a fresh check after editing the source files.
+
 - Pull-request validation runs without commit-status write permission. The
   [native Chainguard receipt verifier](../../.github/workflows/harbor-native-chainguard-receipt-provenance.yml)
   runs trusted `main` code on `main` pushes and on completed `Terragrunt Plan`

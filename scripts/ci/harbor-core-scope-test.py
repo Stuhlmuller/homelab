@@ -86,13 +86,14 @@ class CorePublicationScopeTest(unittest.TestCase):
         api.assert_called_once()
 
     def test_scoped_inputs_cover_workflow_shared_files_and_top_level_glob(self):
+        base = self.base
         for path in (scope.WORKFLOW, ".github/actions/setup-ci/mise.lock", "scripts/ci/harbor-core-cache-test.py",
                      "scripts/ci/tailscale-access-check.py"):
             with self.subTest(path=path):
-                base = self.git("rev-parse", "HEAD")
                 head = self.commit(path, "updated input")
                 with patch.object(scope, "github_rows", return_value=[self.run_record(base)]):
                     self.assertTrue(scope.needs_publication(head, 2))
+                base = head
 
     def test_removed_scoped_input_needs_publication(self):
         source = "builds/harbor-core/fix.patch"
@@ -225,6 +226,8 @@ class CorePublicationScopeTest(unittest.TestCase):
                     scope.main()
         self.assertEqual(output.getvalue(), "")
 
+
+class ScopeDiagnosticsTest(unittest.TestCase):
     def test_history_failure_reports_only_safe_category(self):
         for failure, reason in (
             (HTTPError("private", 403, "private", {"X-RateLimit-Remaining": "0"}, None), "rate limit"),
