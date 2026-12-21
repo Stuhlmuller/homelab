@@ -2,6 +2,10 @@ serviceAccount:
   uptime-kuma: {}
 controllers:
   uptime-kuma:
+    defaultContainerOptions:
+      image:
+        repository: harbor.stinkyboi.com/proxy-dockerhub/louislam/uptime-kuma
+        tag: next@sha256:7554dba313c84e44fee921ef3b5626ba1c711e412e82815e8c957517026112a9
     serviceAccount:
       identifier: uptime-kuma
     strategy: Recreate
@@ -22,9 +26,6 @@ controllers:
           type: RuntimeDefault
     initContainers:
       01-ownership:
-        image:
-          repository: harbor.stinkyboi.com/proxy-dockerhub/louislam/uptime-kuma
-          tag: 2.5.11@sha256:7554dba313c84e44fee921ef3b5626ba1c711e412e82815e8c957517026112a9
         command:
         - sh
         - -ec
@@ -47,9 +48,6 @@ controllers:
             cpu: 200m
             memory: 256Mi
       02-bootstrap:
-        image:
-          repository: harbor.stinkyboi.com/proxy-dockerhub/louislam/uptime-kuma
-          tag: 2.5.11@sha256:7554dba313c84e44fee921ef3b5626ba1c711e412e82815e8c957517026112a9
         command:
         - node
         - /config/reconcile.js
@@ -68,9 +66,6 @@ controllers:
             - ALL
     containers:
       app:
-        image:
-          repository: harbor.stinkyboi.com/proxy-dockerhub/louislam/uptime-kuma
-          tag: 2.5.11@sha256:7554dba313c84e44fee921ef3b5626ba1c711e412e82815e8c957517026112a9
         command:
         - node
         - server/server.js
@@ -121,9 +116,6 @@ controllers:
               failureThreshold: 3
               timeoutSeconds: 5
       reconciler:
-        image:
-          repository: harbor.stinkyboi.com/proxy-dockerhub/louislam/uptime-kuma
-          tag: 2.5.11@sha256:7554dba313c84e44fee921ef3b5626ba1c711e412e82815e8c957517026112a9
         command:
         - node
         - /config/reconcile.js

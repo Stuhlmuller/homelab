@@ -4,7 +4,20 @@ locals {
 
 inputs = {
   defaults     = local.shared.argocd_defaults
-  dependencies = ["../../external-secrets/argocd", "../../cert-manager/argocd", "../../istio/argocd", "../../platform-storage/argocd", "../../prometheus/argocd", "../../traefik/argocd"]
+  dependencies = ["../../external-secrets/argocd", "../../cert-manager/argocd", "../../istio/argocd", "../../platform-storage/argocd", "../../prometheus/argocd", "../../traefik/argocd", "../../argocd-image-updater/argocd"]
+  image_update = {
+    paused = false
+    images = [{
+      alias            = "uptime-kuma"
+      image_name       = "harbor.stinkyboi.com/proxy-dockerhub/louislam/uptime-kuma:next"
+      source_paths     = ["clusters/homelab/apps/uptime-kuma/values.yaml"]
+      use_proxy_reader = true
+      helm = {
+        name = "controllers.uptime-kuma.defaultContainerOptions.image.repository"
+        tag  = "controllers.uptime-kuma.defaultContainerOptions.image.tag"
+      }
+    }]
+  }
   spec = {
     destination = {
       namespace = "monitoring"
