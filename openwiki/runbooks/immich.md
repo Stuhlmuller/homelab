@@ -7,7 +7,7 @@ tags: [homelab, operations]
 
 # Immich
 
-Immich v3.4.2 stores photos and videos on the retained QNAP-backed
+Immich stores photos and videos on the retained QNAP-backed
 `immich-library` claim. Its dedicated PostgreSQL 18 with VectorChord runs on
 `acer` with retained local storage. Valkey holds the job queue in memory.
 After a Valkey restart, requeue interrupted jobs from the Immich admin UI.
