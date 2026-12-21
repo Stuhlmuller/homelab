@@ -1,10 +1,21 @@
 locals {
+  image  = "harbor.stinkyboi.com/proxy-dockerhub/library/python"
   shared = read_terragrunt_config(find_in_parent_folders("stack-defaults.hcl")).locals
 }
 
 inputs = {
   defaults     = local.shared.argocd_defaults
-  dependencies = []
+  dependencies = ["../../argocd-image-updater/argocd"]
+  image_update = {
+    paused = false
+    images = [{
+      alias            = "canary"
+      image_name       = "${local.image}:alpine"
+      source_paths     = ["clusters/homelab/platform/storage/qnap-pvc-canary.yaml"]
+      use_proxy_reader = true
+      kustomize        = { name = local.image }
+    }]
+  }
   spec = {
     destination = {
       namespace = "kube-system"
@@ -14,6 +25,7 @@ inputs = {
         repoURL        = local.shared.repo_url
         path           = "clusters/homelab/platform/storage"
         targetRevision = local.shared.target_revision
+        kustomize      = {}
       }
     ]
     syncPolicy = {

@@ -13,7 +13,11 @@ workload versions or hashes to Git. Git source branches remain ordinary
 Application configuration; a Git branch is not an image tag.
 
 The upstream Helm chart runs one controller replica in `argocd`. The controller
-watches explicit `ImageUpdater` resources in that namespace.
+watches explicit `ImageUpdater` resources in that namespace. It checks each
+registration every ten minutes to match Harbor's scheduled imports. Allow
+one import and one check cycle plus transfer time before diagnosing a
+delayed release. Check controller logs for tag-list failures even when
+the registration reports Ready.
 The [controller image](../../clusters/homelab/apps/argocd-image-updater/values.yaml)
 uses the Quay proxy at its pinned digest. Before starting the controller,
 verify that the [Quay reader](../../clusters/homelab/apps/argocd-image-updater/proxy-readers-externalsecrets.yaml)
@@ -38,6 +42,10 @@ Traefik retains its bootstrap digest until the first
 runtime override. Follow publisher releases across majors. Hold automatic
 sync before switching sources. Verify each resolved digest before resuming.
 
+- [Apache DevLake](https://github.com/apache/devlake/blob/main/.github/workflows/build.yml)
+  publishes `latest` for three-part release tags. Update only the `lake`
+  sidecar across majors. Verify the collector and MySQL after the Recreate
+  rollout. Their image pins remain independent.
 - AFFiNE tracks `mirror/toeverything/affine:stable` across majors. Its paused
   Kustomize target uses the original `mirror/ghcr.io/toeverything/affine`
   name for both migration and server containers. Verify the Harbor digest
@@ -55,6 +63,11 @@ sync before switching sources. Verify each resolved digest before resuming.
   follows the official `latest` tag. Verify the candidate on every eligible
   node before cutover because Harbor depends on this ingress. Check both
   replicas and the Harbor route after rollout.
+
+The storage canary reader and writer follow the same
+[Python Alpine](https://github.com/docker-library/official-images/blob/master/library/python)
+release digest across majors. Check both hourly Jobs in `storage` after a
+change. The provisioner Applications keep their own image versions.
 
 For rollback, pause the registration and hold sync. Restore the previous
 digest and any matching pre-migration data before resuming.
@@ -207,6 +220,21 @@ for compatibility with the previous Kustomize source. If the renderer
 itself fails, restore the previous registration and manifests through a
 reviewed revert with pruning still protected. Verify the old service and
 its config before restoring pruning and resuming updates.
+
+## Deluge runtime updates
+
+[LinuxServer](https://docs.linuxserver.io/images/docker-deluge/) publishes
+stable Deluge releases, including majors, to `latest`. Track the exact release mirror
+under `mirror/linuxserver/deluge`. The chart's `defaultContainerOptions.image`
+keeps the daemon, metrics and port configuration containers on one version.
+BusyBox and Gluetun keep explicit, independent pins.
+
+Keep automated sync and image updates paused with zero replicas until the
+operator hold is released and catalog recovery verified. Confirm the bootstrap
+digest is available in Harbor. Restore one replica and automated sync through
+Git, then unpause updates once Argo CD reports the mirror repository. Check all three image IDs, VPN readiness, forwarded port and
+daemon metrics. For rollback, hold sync and pause updates before restoring
+the previous image and matching configuration.
 
 ## Cloudflared runtime updates
 

@@ -135,6 +135,13 @@
     {
       "description": "Argo CD runtime digest ownership",
       "matchDatasources": ["docker"],
+      "matchPackageNames": ["harbor.stinkyboi.com/proxy-dockerhub/apache/devlake"],
+      "matchFileNames": ["clusters/homelab/apps/devlake/deployment.yaml"],
+      "enabled": false
+    },
+    {
+      "description": "Argo CD runtime digest ownership",
+      "matchDatasources": ["docker"],
       "matchPackageNames": ["harbor.stinkyboi.com/mirror/ghcr.io/toeverything/affine"],
       "matchFileNames": ["clusters/homelab/apps/affine/deployment.yaml"],
       "enabled": false
@@ -205,8 +212,22 @@
     {
       "description": "Argo CD runtime digest ownership",
       "matchDatasources": ["docker"],
+      "matchPackageNames": ["harbor.stinkyboi.com/mirror/linuxserver/deluge"],
+      "matchFileNames": ["clusters/homelab/apps/deluge/values.yaml"],
+      "enabled": false
+    },
+    {
+      "description": "Argo CD runtime digest ownership",
+      "matchDatasources": ["docker"],
       "matchPackageNames": ["harbor.stinkyboi.com/proxy-dockerhub/fleetdm/fleet"],
       "matchFileNames": ["clusters/homelab/apps/fleet/deployment.yaml"],
+      "enabled": false
+    },
+    {
+      "description": "Argo CD runtime digest ownership",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["harbor.stinkyboi.com/proxy-dockerhub/library/python"],
+      "matchFileNames": ["clusters/homelab/platform/storage/qnap-pvc-canary.yaml"],
       "enabled": false
     },
     {

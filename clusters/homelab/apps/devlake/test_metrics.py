@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 from collect import deployment
-from survival import DAY, analyze, survival_curve
+from survival import DAY, Cohort, analyze, survival_curve
 
 
 class MetricsTest(unittest.TestCase):
@@ -65,6 +65,17 @@ class MetricsTest(unittest.TestCase):
             )
             self.assertEqual(cohorts[2].attribution, "Unknown")
             self.assertEqual(list(survival_curve(cohorts, now))[-1], (31 * DAY, 0))
+
+    def test_survival_censors_live_lines_after_same_age_deaths(self):
+        older = Cohort("old", 0, None, "Human", added=4)
+        older.deaths.update({3 * DAY: 1, 5 * DAY: 2})
+        recent = Cohort("new", 7 * DAY, None, "Human", added=2)
+
+        curve = list(survival_curve([older, recent], now=10 * DAY))
+        self.assertEqual([age for age, _ in curve], [3 * DAY, 5 * DAY])
+        # All six lines reach day three. Only three older lines reach day five.
+        self.assertAlmostEqual(curve[0][1], 5 / 6)
+        self.assertAlmostEqual(curve[1][1], (5 / 6) * (1 / 3))
 
     def test_sync(self):
         event = {

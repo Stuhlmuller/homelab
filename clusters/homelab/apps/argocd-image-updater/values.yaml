@@ -14,7 +14,8 @@ image:
   pullPolicy: Always
   tag: v1.3.0@sha256:cb009167015c6212ea21de55dd5734cf123d8b8e95f40ac09b1f1aa1839fad5b
 extraArgs:
-  - --interval=2m
+  # Harbor imports exact stable tags every ten minutes.
+  - --interval=10m
 config:
   log.level: info
 resources:
