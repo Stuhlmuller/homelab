@@ -46,6 +46,47 @@ create and download backups under **Settings → System → Backups**. Store
 the backup and its emergency kit away from the node. Restore a downloaded
 backup during onboarding on a replacement installation if the disk is lost.
 
+## Encrypted QNAP checkpoint
+
+The [retained backup claim](../../clusters/homelab/apps/home-assistant/recovery.yaml)
+stores operator-created, signed and encrypted whole-claim archives. Keep the
+native backup and emergency kit. The QNAP copy has no scheduled refresh.
+Before a change, test signing and decryption outside the cluster. Use a
+private workspace and record the exact release, claim UID and capture time.
+
+1. Hold automatic sync on this Application. Confirm a single writer and no
+   autoscaler. Scale it to zero and wait for clean termination. Verify no
+   other Pod mounts the claim. Use the [stopped capture procedure](../guides/application-recovery.md#stopped-configuration-captures).
+2. Use a tokenless operator Pod labeled
+   `app.kubernetes.io/name=home-assistant-recovery` outside Service selectors.
+   Verify Cilium isolation in both directions. Mount the source read-only
+   as UID 10001. Stream the complete tree, including hidden files and
+   SQLite sidecars, through the API into operator-side GPG signing and
+   encryption. Check the signature and archive contents before resuming.
+   No private key or plaintext configuration belongs on the backup volume.
+3. Remove the source reader, restore the original replica count, check
+   readiness and the HTTP route, then restore automatic sync. Use a
+   separate isolated Pod mounting only `home-assistant-backups`. Copy
+   ciphertext to a private staging directory, flush, verify SHA-256 and
+   link under a new digest-derived name without overwriting earlier copies.
+4. Mount the backup read-only on a different worker. Verify the hash and
+   signature again. Restore into bounded, network-isolated scratch with no
+   production mounts. Compare recorder counts and latest timestamps, check
+   SQLite integrity and start the matching build without external access.
+   Remove scratch and transfer Pods. Preserve original state on failure.
+   This test does not qualify SQLite WAL on network storage.
+
+On December 21 the local writer exited cleanly. The signed capture matched
+a second read, and a different worker retrieved identical ciphertext from
+QNAP. The restricted restore matched 33 files, the recorder's state, event
+and statistics counts and their latest timestamps. Both the restored UI
+and the unauthenticated API returned the expected 200 and 401 responses.
+The alerts coordinator timed out on DNS under isolation. SQLite passed
+integrity checks before startup and after shutdown. This exercise did
+not test the native emergency kit, integrations or NAS loss.
+
+## Application rollback
+
 Roll back application changes with a reviewed Git revert. Check compatibility
 before starting an older version against upgraded configuration or recorder
 state. Use a pre-upgrade backup if a downgrade needs older data.

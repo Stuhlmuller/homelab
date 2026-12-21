@@ -831,15 +831,21 @@ with one active inventory. Serial collection sometimes exceeded the
 in parallel. Each has its own HTTP client and reads pages in order. Only
 a complete inventory replaces the previous totals.
 
-Core assembles these summaries. During the two-worker refresh, Core
-used nearly its full CPU and was throttled in more than nine out of ten
-scheduling periods in a five-minute sample. The first collection took
-665 seconds. The [Core resources](../../clusters/homelab/apps/harbor/values.yaml)
-reserve 750 millicores and allow bursts to 1,500. Check worker capacity
+Core assembles these summaries. With a 1,500 millicore limit, Core was
+throttled in 73% of scheduling periods in a five-minute sample and a
+collection took 723 seconds. The [Core resources](../../clusters/homelab/apps/harbor/values.yaml)
+reserve 750 millicores and allow bursts to two cores. Check worker capacity
 for a rolling update, including one extra Pod. Compare throttling, scrape
 health and consecutive completion times after the rollout. Require fresh
 totals for all six projects within the existing limit. If registry
-health or worker capacity regresses, revert both CPU settings together.
+health or worker capacity regresses, restore the 1,500 millicore limit.
+
+After [the limit change](https://github.com/Stuhlmuller/homelab/pull/3146)
+on December 21, the first two full inventories took 493 and 440 seconds.
+All five scrape targets stayed up during both collections. Core also
+moved workers, so compare worker load as well as throttling on the next
+rollout. Check report coverage separately. Both fresh inventories still
+counted 28 unscanned image entries.
 
 When extending the project list, hold Harbor and Prometheus automatic
 sync before merge. Sync the collector ConfigMap and its matching Deployment
@@ -860,12 +866,14 @@ Missing, pending or failed platform reports count as unscanned.
 
 If backfill queues zero reports while unscanned counts persist, compare the
 current task states with Jobservice connection errors. Backfill skips
-existing reports, including failed attempts. Verify both Cilium grants for
-the Jobservice and PostgreSQL identities. Sync receiver ingress first, then
-sender egress. Confirm a successful new scan and a falling backlog before
-claiming recovery. Use the scheduled scanner and keep the alert enabled.
-For rollback, revert the two grants together through a protected PR and
-remove sender egress first.
+existing reports, including failed attempts. Verify Jobservice egress and
+PostgreSQL ingress on HBONE port 15008, then the Jobservice principal on
+application port 5432. Jobservice initializes its database context even
+with file logging. Confirm a successful new scan and a falling backlog
+before claiming recovery. Use the scheduled scanner and keep the alert enabled.
+If rollback is needed, restore the paired Cilium grants through a protected
+PR before reverting either store's enrollment. Keep strict mTLS in place
+for all enrolled workloads.
 
 ### Harbor mesh boundaries
 
@@ -887,21 +895,91 @@ EndpointSlice still contains only the serving Pod. From each Traefik replica
 check the isolated Pod on TCP 8080 with the registry Host header. Require
 the registry challenge, healthy API and both service account identities in
 inbound ztunnel logs. Remove the copy and repeat the checks through the
-normal listeners after rollout. The nginx connections to Core and the
-portal still use the Cilium application port rules.
+normal listeners after rollout. Verify nginx reaches Core and the portal
+over HBONE with the intended service account identities.
+
+The [portal transport policies](../../clusters/homelab/apps/harbor/portal-access.yaml)
+provide a separate path for ambient Pods. Roll the portal together with
+Core because Core probes it directly. Cilium permits HBONE to the ambient
+portal from nginx and Core. Istio checks their service accounts and allows
+only TCP 8080. There is no direct client rule for unlabeled portal Pods.
+
+For a rehearsal use the pinned portal template without the release label,
+with token mounting disabled and `istio.io/dataplane-mode: ambient`. Verify
+the Service endpoints stay unchanged. Compare the root page from nginx
+through the Service and the trial Pod IP. Require both authenticated
+identities in ztunnel logs and a healthy Harbor API. Remove the trial Pod.
+Repeat from enrolled Core before changing the serving template.
+
+On December 21 both nginx and a tokenless Core copy returned the original
+portal page from a separate worker. Inbound ztunnel records showed both
+client identities and the portal identity. Cilium denied direct TCP 8080
+from the non-mesh Core Pod to the trial. The production endpoint stayed
+unchanged. After Core joined ambient, both production clients returned
+identical page bytes from the Service and trial Pods on all other nodes.
+Both identities reached the portal over mTLS. Keep Core enrolled during
+[portal balancing](../runbooks/descheduler.md#enrollment).
+
+### Core, Jobservice and Trivy
+
+Stage the [backend policies](../../clusters/homelab/apps/harbor/backend-access.yaml)
+and [Prometheus transport](../../clusters/homelab/apps/prometheus/server-policy.yaml)
+before changing any of these templates. Core calls Jobservice and Trivy.
+Both call Core, and Jobservice calls Trivy. Treat these three as one
+cutover. Qualify the registry separately because it serves the images
+needed to replace those components. Its egress policy has no Core grant.
+
+Compare the rendered HBONE clients and destinations on both sides with
+the Istio principals. Require seven clients on Core TCP 8080, Core alone
+on Jobservice TCP 8080, and Core and Jobservice on Trivy TCP 8080.
+Only Prometheus may use TCP 8001 on Core and Jobservice. Test isolated
+copies without Service membership, application credentials or production
+volumes. Check all image digests on eligible hosts before restarting
+registry dependencies. Verify authenticated traffic, component health,
+both scrapes, scans, bootstrap and an image pull before retiring the old
+direct paths. The direct client and scrape grants have been removed.
+For rollback first restore the direct Cilium rules on both sides from
+the parent of the policy removal commit. Check both Applications are
+Synced and policies valid before reverting the affected templates together.
+
+### Registry transport
+
+The registry and its controller share one Pod. Stage the
+[registry rules](../../clusters/homelab/apps/harbor/registry-access.yaml) and
+Prometheus policies before enrollment. Test both Core and Jobservice on
+TCP 5000 and 8080 and Prometheus on TCP 8001. Require the wrong ports to
+be rejected. Use an isolated test Pod without the release label, production
+claim or credentials. Compare the Service endpoints before and during the
+test. The registry uses Recreate, so check both pinned images on every
+eligible node before changing the Pod template. Verify registry and
+controller probes, a full pull against an independent digest, a scan,
+metrics and authenticated ztunnel identities. Preserve the original claim.
+Allow for a temporary interruption to pulls while the sole Pod restarts.
+Check both containers are Ready and the Service has one endpoint. If
+recovery fails, restore the previous registry template with the original
+image digests and claim. Restore the direct Cilium rules first.
+
+### Scheduled jobs and data services
 
 The [namespace policies](../../clusters/homelab/apps/harbor/namespace.yaml)
 require STRICT mTLS and default-deny inbound access for mesh members.
 Enroll Pod templates individually. The bootstrap, historical scan and both
 PostgreSQL backup Jobs need no inbound connections. Verify both PostSync
 hooks and the next scheduled runs. Check the backup checksum result and
-confirm the scan account can still reach the Core API. For rollback remove
-the enrollment label only from affected Job templates. Keep the policies
-and the retained backup claim.
+confirm the scan account can still reach the Core API. For rollback restore
+the affected direct rules before removing any enrollment label. Keep the
+namespace policies and the retained backup claim.
 
-Core and PostgreSQL still receive direct traffic from outside the mesh.
-The Jobs use Cilium allowlists to those destinations on TCP 8080 and 5432.
-Require authenticated HBONE evidence before calling either path encrypted.
+The bootstrap and scan Jobs use HBONE to Core on application port 8080.
+PostgreSQL and Valkey require ambient mTLS on TCP 5432 and 6379 respectively.
+The [data policies](../../clusters/homelab/apps/harbor/data-access.yaml)
+select ambient destinations only for HBONE. Core, Jobservice and the chart
+exporter need both stores. The backup account needs only PostgreSQL.
+Registry and Trivy need only Valkey. Keep the TCP 6379 probe exception
+limited to the rewritten kubelet address. Test each writer separately,
+with a current verified backup and the original claim. Verify authenticated
+client traffic without direct Cilium grants on 5432 or 6379. Never run a second
+PostgreSQL Pod with the production Service selector for a rehearsal.
 Keep namespace-wide enrollment off until the registry bootstrap and
 recovery paths work with every backend enrolled.
 
@@ -1192,13 +1270,12 @@ full image download, and signature verification. A cold pull on
 [December 13 publication](https://github.com/Stuhlmuller/homelab/actions/runs/49155421579).
 
 The [External Secrets controller policy](../../clusters/homelab/apps/external-secrets/networkpolicy.yaml)
-permits the regional ECR API on TCP 443 for Harbor Core's hourly recovery
-token refresh. The name covers the regional API. IAM restricts the reader's
-actions. No registry or layer host is granted. The webhook and certificate
-controller have no such access. Check that `harbor-core-ecr-pull` in
-`harbor` reports Ready with a new refresh time after a policy change.
-Check the controller's DNS and HTTPS verdicts before retrying. A fresh token
-alone does not prove a recovery pull. Run recovery manually.
+keeps SSM access and excludes the ECR API during normal operation.
+[Manual recovery](../guides/harbor-image-mirroring.md#verify-a-historical-ecr-cold-core-pull)
+in an isolated environment can temporarily permit the controller to request
+a token for the independent bootstrap account. Production admission denies
+direct ECR Pods. Close that permission immediately after issuance.
+The token uses OnChange refresh and is removed after recovery.
 
 The [ECR reader](../../clusters/homelab/apps/harbor/core-bootstrap-pull.yaml)
 declares the API's `Retain` deletion policy and its default conversion,
@@ -1425,7 +1502,7 @@ See the [acceptance ledger](../evidence/openclaw-enterprise-acceptance.md).
 
 ### Non-OCI package cache qualification
 
-Stage [NORA](../../clusters/homelab/apps/nora/values.yaml) as a cluster-only
+[NORA](../../clusters/homelab/apps/nora/values.yaml) runs as a cluster-only
 cache. Harbor remains the only OCI proxy. The upstream
 [chart 0.4.34](https://github.com/getnora-io/helm-charts/releases/tag/nora-0.4.34)
 archive has SHA-256
@@ -1458,8 +1535,14 @@ After GitOps adoption, a Maven package build retrieved 193 files and
 ran the resulting JAR. Repeating from an empty client cache after a NORA
 restart with world egress denied produced the same JAR SHA-256. Container
 peaks were 91.8 MiB cold and 51.6 MiB offline. One pair of probe timeouts
-also occurred under cold Maven load. Test sustained traffic before enabling
-active production clients.
+also occurred under cold Maven load.
+
+The December 21 cross-worker cache test below returned HTTP 200 and the
+expected hashes for all 1,080 downloads. Istio recorded 1,080 authenticated
+connections without transport errors. The same Pod and QNAP claim stayed
+in use with no restarts or failed probes. Peak sampled working set was
+17.1 MiB. Median latency was 41 ms, p95 was 178 ms and the maximum was
+9.65 seconds. Include the slowest request when checking client timeouts.
 
 For a sustained cache check, use the tokenless `nora-check` client and
 six concurrent readers. Each reader fetches the cached is-number 7.0.0
@@ -1918,6 +2001,13 @@ every eligible node because the registry depends on Redis. Verify the
 [manual recovery procedure](../guides/repo-rules.md#harbor-valkey-recovery)
 before restarting Redis.
 
+After enrollment check the original PVC identity, successful RDB load,
+keyspace counts, persistence status and both probes. Confirm Core,
+Jobservice, registry, Trivy and the chart exporter reach Valkey through
+HBONE. Check registry pulls, the job queue and scan status. If rollback
+requires removing the Redis Pod label, verify the direct TCP 6379 rules
+are present on both sides first. Keep the original claim and digest.
+
 ## Core recovery placement
 
 Use the [read-only bootstrap image inventory](../guides/harbor-image-mirroring.md#independent-talos-boot-qualification)
@@ -1953,12 +2043,22 @@ the next check. Repeat after digest changes or cache eviction. Verify Core
 readiness and registry authentication after reconciliation. A reset or
 cleared cache still requires independent recovery material.
 See [bootstrap and recovery](../guides/harbor-image-mirroring.md#bootstrap-and-recovery).
+
+A later December 21 cache-only check failed on `acer` with
+`ErrImageNeverPull`. The Talos CRI list also lacked the Core digest.
+An authenticated pull restored it. All four nodes then passed paired
+`Always` and `Never` checks against the digest from Argo, the Deployment
+and the running container. The staged Talos Core cache matched both
+manifest paths and all 15 configuration and layer blobs. Check the
+cache again before any move. These checks do not establish cold boot.
+
 The [historical ECR cold-pull check](../guides/harbor-image-mirroring.md#verify-a-historical-ecr-cold-core-pull)
-uses its exact publication receipt and a Ready worker's kubelet with the
+requires an isolated environment that permits the exact Pod. It uses
+its publication receipt and a Ready worker's kubelet with the
 dedicated ServiceAccount. It verifies the live Application spec and Core image
 while Core or Argo sync is unhealthy. The proof records the exact image digest
-and tested worker. Verify a direct ECR route on every eligible Core worker
-before manual recovery.
+and tested worker. Limit the direct ECR route to the recovery worker
+during the authorized window.
 
 ## Maintainerr image prerequisite
 

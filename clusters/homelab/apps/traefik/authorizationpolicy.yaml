@@ -18,7 +18,6 @@ spec:
     "8000": {mode: PERMISSIVE} # tailnet HTTP
     "8080": {mode: PERMISSIVE} # Funnel
     "8443": {mode: PERMISSIVE} # private HTTPS
-    "9000": {mode: PERMISSIVE} # kubelet probes
     "9443": {mode: PERMISSIVE} # node registry TLS
 ---
 apiVersion: security.istio.io/v1
@@ -85,9 +84,3 @@ spec:
       to:
         - operation:
             ports: ["9443"]
-    - from:
-        - source:
-            notPrincipals: ["*"]
-      to:
-        - operation:
-            ports: ["9000"]

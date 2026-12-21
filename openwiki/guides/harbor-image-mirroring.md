@@ -567,24 +567,76 @@ independent publication and signature evidence.
 
 ### Verify a historical ECR cold Core pull
 
-Use this recovery check only with a retained ECR publication run and its
-`harbor-core-ecr-*` ExternalSecrets. The normal Harbor publication workflow
-does not publish to ECR. Existing ECR images and receipts remain available for
-manual disaster recovery.
+**Production admission rejects direct ECR Pods.** A December 21 server
+dry run with the bootstrap account confirmed that
+[`harbor-only-images-enforced`](../../clusters/homelab/platform/image-policy/enforced-namespaces.yaml)
+denies the Pod even when the Deployment digest check accepts the image.
+Never weaken admission or issue a token to work around this denial.
 
-Repeat with `--execute` after the server dry run succeeds. The helper checks
-the exact Git revision, the Harbor Application spec, and the live Core
-Deployment image. The proof works during a Core outage or an incomplete Argo
-sync. By default it uses the worker pinned by the current Deployment. Pass
-`--bootstrap-worker <worker-name>` to prove the pull on another Ready, schedulable
-amd64 worker, including when the current Deployment has no hostname selector.
+For current production recovery, stage the exact approved Harbor Core
+reference while Harbor is available. Use a private working directory and
+a temporary Docker config scoped to the existing homelab pull reader.
+Check that the reference matches the signed publication receipt and the
+live Deployment. Include the tag and digest so the Talos cache contains
+both the tag and digest paths. Remove the temporary credentials after use.
 
-The helper verifies the publication receipt, the worker's Talos identity and direct
-ECR route, and the absence of the digest from that worker's cache. It runs a
-short-lived Job with the dedicated Core ServiceAccount and verifies the exact
-image the kubelet pulled. The Job name depends on the worker and digest, so
-concurrent runs cannot create duplicate proof Jobs. The Job expires ten minutes
-after it finishes.
+```sh
+talosctl images cache-create --platform linux/amd64 --images=- \
+  --image-cache-path=core-cache < core-ref
+```
+
+Verify the wrapper, both manifest paths, architecture, config and every
+layer as described in [bootstrap and recovery](#bootstrap-and-recovery).
+Include that reference in the combined cache when building independent
+media. A single-image wrapper cannot recover a node. A successful
+`Never` test on a running worker proves only warm-cache availability.
+
+The historical direct pull below applies only in an isolated recovery
+environment whose existing admission policy permits it. First require
+a successful server dry run of the exact intended Pod and verify that
+admission preserved its image reference. Stop before requesting a token
+if that check fails.
+
+Only an authorized operator may activate ECR for a retained, verified
+publication digest during [manual recovery](repo-rules.md#harbor-core-bootstrap-and-disaster-recovery).
+Normal operation keeps the dedicated bootstrap account and SSM reader
+available but issues no ECR token. The operator manifests are excluded from
+the Harbor Kustomization.
+
+Confirm the context, reviewed revision, retained signature and publication
+receipt. Check that no other recovery is active. Stop on any existing
+operator resource or pull Secret. Check the reader is Ready, then create
+the temporary API permission and request one token.
+
+```sh
+recovery=clusters/homelab/apps/harbor/operator
+kubectl -n harbor wait --for=condition=Ready externalsecret/harbor-core-ecr-reader --timeout=60s
+kubectl create --dry-run=server -f "$recovery"
+kubectl create -f "$recovery/ecr-api.yaml"
+kubectl create -f "$recovery/ecr-token.yaml"
+kubectl -n harbor wait --for=condition=Ready externalsecret/harbor-core-ecr-pull --timeout=90s
+kubectl delete -f "$recovery/ecr-api.yaml"
+```
+
+Remove the temporary policy even if creation or reconciliation fails.
+Only remove resources created by this recovery. Check the token expiry
+annotation without displaying Secret data. The API exception grants no
+registry or layer traffic. Limit the independent emergency route to the
+chosen worker and retained artifact. Never enable automatic fallback.
+
+Compare the live Core image and Application spec with the receipt. For a
+cold test use a Ready worker without the digest cached. Run a volume-free,
+tokenless test Pod outside the Service selectors with the
+`harbor-core-bootstrap` account, the verified ECR digest, pull policy
+`Always` and a shell exit command. Require exit zero and a matching runtime
+digest. Record the worker and digest privately. Remove the Pod and close
+the emergency route. A token refresh alone proves no pull.
+
+After returning Core to its Harbor digest and normal account, or on abort
+with no recovery consumer, delete the temporary generator and ExternalSecret
+with `kubectl delete -f "$recovery/ecr-token.yaml" --ignore-not-found`.
+Verify the owned pull Secret disappears, the API exception is absent and
+the registry authentication challenge and authenticated Harbor pull pass.
 
 ## Inactive workload images
 
@@ -733,6 +785,32 @@ The Talos image cache controller discovers local
 `TALOS_` ISO/vfat media or an `IMAGECACHE` partition. The QNAP share is the
 archive location.
 
+The [retained claim](../../clusters/homelab/apps/harbor/pvc.yaml)
+`harbor/talos-recovery-cache` uses QNAP NFSv4.1. Record its bound PV's
+NFS path privately so a LAN operator can retrieve the archive when the
+cluster is down. Keep the archive digest independently of the NAS. Store
+only image cache files, requested names, digest map and checksums here.
+Keep machine configurations, credentials and backup data separate.
+
+Use a short-lived, tokenless Pod labeled
+`app.kubernetes.io/name=talos-recovery-cache` with no Service. The
+[network policy](../../clusters/homelab/apps/harbor/networkpolicy.yaml)
+isolates this transfer in both directions. Mount only this claim and
+transfer through the API. Use a new private directory and stage a partial
+file. Use `split -b 64m` and `kubectl cp --no-preserve` for each part
+in lexical order. Compare each part's SHA-256 on both ends, then append
+once using `dd bs=1048576 oflag=append conv=notrunc,fsync`. Check the
+assembled length before resuming an interrupted transfer. Start a new
+partial file if the prefix cannot be verified. On December 21, redirected
+stdin truncated the stream and a one-shot copy exhausted a 128 MiB
+container. The bounded transfer used a 384 MiB request and 768 MiB limit.
+Verify the complete SHA-256 against the operator copy before renaming it.
+Remove the writer, mount read-only on another node and compare the full
+archive hash again. Leave previous verified copies intact if a check fails.
+To recover, compare the LAN copy with the independent digest before
+extracting in an empty directory. Run `shasum -a 256 -c SHA256SUMS` there
+and repeat the checks below before booting.
+
 Repeat the read-only sizing check from an authenticated operator host.
 Set `node` to the direct LAN address of one node at a time.
 
@@ -763,6 +841,19 @@ the parent or partition mapping is ambiguous.
    building media. Check the installer separately and include the
    retained recovery Core image, any recovery-only aliases, matching
    configuration, and storage recovery material.
+
+   For the stock v1.11.3 installer, request
+   `harbor.stinkyboi.com/proxy-ghcr/siderolabs/installer:v1.11.3` with
+   the GHCR proxy reader. Pin the resolved digest and follow
+   [Sidero Labs' signature verification instructions](https://github.com/siderolabs/talos/blob/v1.11.3/website/content/v1.11/advanced/verifying-images.md)
+   against the pinned Harbor copy. Require the signed source repository
+   `ghcr.io/siderolabs/installer` and the exact digest. Confirm the installer
+   matches the target machine before use. Preserve any factory schematic
+   requirements. For each original name, copy only the corresponding
+   verified manifest subtree under the original registry and repository
+   path. Recheck both names against the same digest. The shared blob
+   directory needs no duplication.
+
 2. Record a private reviewed JSON digest map from trusted image metadata
    independent of the cache. Set `installer` to the installer reference and
    include that reference under `images`. Verify the installer provenance

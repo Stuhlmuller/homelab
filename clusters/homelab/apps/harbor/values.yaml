@@ -69,11 +69,26 @@ nginx:
     timeoutSeconds: 5
     failureThreshold: 3
 portal:
+  podLabels:
+    istio.io/dataplane-mode: ambient
+    homelab.stuhlmuller.dev/descheduler: portable
   image:
     repository: harbor.stinkyboi.com/proxy-dockerhub/goharbor/harbor-portal
     tag: v2.15.2@sha256:b811b67f7a7f6f1614e4bdf7478b207d13e8aa3f815ff6ad84f216a5098d213d
   serviceAccountName: harbor-portal
-  replicas: 1
+  replicas: 2
+  podDisruptionBudget:
+    enabled: true
+    minAvailable: 1
+  affinity:
+    podAntiAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        - topologyKey: kubernetes.io/hostname
+          labelSelector:
+            matchLabels:
+              app: harbor
+              component: portal
+              release: harbor
   resources:
     requests: {cpu: 25m, memory: 32Mi}
     limits: {cpu: 500m, memory: 128Mi}
@@ -84,6 +99,8 @@ portal:
     timeoutSeconds: 5
     failureThreshold: 3
 core:
+  podLabels:
+    istio.io/dataplane-mode: ambient
   nodeSelector:
     kubernetes.io/arch: amd64
   affinity:
@@ -106,7 +123,7 @@ core:
     {"auth_mode":"db_auth","self_registration":false,"project_creation_restriction":"adminonly"}
   resources:
     requests: {cpu: 750m, memory: 256Mi}
-    limits: {cpu: 1500m, memory: 768Mi}
+    limits: {cpu: "2", memory: 768Mi}
   startupProbe:
     timeoutSeconds: 5
     failureThreshold: 180
@@ -117,6 +134,8 @@ core:
     timeoutSeconds: 5
     failureThreshold: 6
 jobservice:
+  podLabels:
+    istio.io/dataplane-mode: ambient
   image:
     repository: harbor.stinkyboi.com/proxy-dockerhub/goharbor/harbor-jobservice
     tag: v2.15.2@sha256:f71a4452a095bcd2a8f0683648a3ae28415432df87ccfb00ec7625f3e340a598
@@ -136,6 +155,8 @@ jobservice:
     timeoutSeconds: 5
     failureThreshold: 6
 registry:
+  podLabels:
+    istio.io/dataplane-mode: ambient
   serviceAccountName: harbor-registry
   replicas: 1
   existingSecret: harbor-secrets
@@ -182,6 +203,8 @@ database:
   maxIdleConns: 5
   maxOpenConns: 20
 redis:
+  podLabels:
+    istio.io/dataplane-mode: ambient
   type: internal
   internal:
     image:
@@ -200,6 +223,8 @@ redis:
       timeoutSeconds: 5
       failureThreshold: 6
 trivy:
+  podLabels:
+    istio.io/dataplane-mode: ambient
   offlineScan: true
   enabled: true
   image:
@@ -227,6 +252,7 @@ trivy:
 exporter:
   podLabels:
     istio.io/dataplane-mode: ambient
+    homelab.stuhlmuller.dev/descheduler: portable
   image:
     repository: harbor.stinkyboi.com/proxy-dockerhub/goharbor/harbor-exporter
     tag: v2.15.2@sha256:e1b0a248f61aad5084c5d1612d5f1da89f99c23ce743eaf8cba913d6d00c0547

@@ -32,16 +32,14 @@ database over HBONE, Deluge outside the mesh on TCP 8112, CoreDNS, and the
 metadata and artwork hosts in each app's Cilium policy over HTTPS.
 Keep private indexer credentials and URLs out of Git.
 
-Seerr allows a second ingress path for the dedicated Envoy pilot. Only
-TCP 5055 permits plaintext. Cilium checks the proxy namespace, Gateway
-owner labels and generated service account on this path. Kubelet HTTP
+Seerr requires strict mTLS on TCP 5055 and admits only the Traefik
+service account. The closed Envoy pilot has no backend grant. Kubelet HTTP
 probes use Istio's rewritten source `169.254.7.127/32` on TCP 5055.
 When loopback returns 200 but startup times out, check the destination
 endpoint for drops from that address. Verify all three probe paths and a
-ready Service endpoint before resuming the rollout. Envoy accepts
-TCP 10443 from the matching Tailscale service proxy and can reach CoreDNS,
-the controller's mTLS xDS listener and Seerr. Keep the Gateway and DNS
-switch separate. Confirm the generated identity before changing DNS.
+ready Service endpoint before resuming the rollout. If the pilot resumes,
+qualify the proxy's mesh identity before granting backend access or
+changing DNS.
 
 1. Save the Argo settings and confirm a successful Seerr backup. Hold
    automatic sync and retries for the affected Applications before merging.
@@ -93,3 +91,28 @@ clean config directory owned by UID and GID 10001. Resume Seerr through GitOps
 and verify its setup state, account and library before re-enabling requests.
 To remove the workload, withdraw the route and registration through the same
 protected delivery path. Both claims are retained for operator recovery.
+
+## Isolated restore and storage decision
+
+The December 21 rehearsal found that the previous scheduled snapshot
+opened successfully but predated account, media and settings changes.
+Before a storage move, fence writes and capture a fresh pair from the
+existing backup Job template. Compare both file hashes, parse the settings,
+run SQLite integrity checks and compare counts for `user`, `media`,
+`media_request` and `migrations`. Check the public settings endpoint's
+initialization state, media server type and application title against the
+same checkpoint. HTTP 200 alone did not detect the stale copy.
+
+The fresh pair passed on another worker with memory-only scratch, no
+production mounts and no network access. After an abrupt process stop,
+a committed probe row survived and its uncommitted update rolled back.
+After removing the disposable probe table, integrity, counts and public
+settings matched again on restart. Never run the interruption test on the
+live database. External integrations were deliberately unreachable.
+
+The live database uses [SQLite WAL](https://www.sqlite.org/wal.html).
+Keep the writer local. For portability, rehearse the
+[Seerr PostgreSQL migration](https://docs.seerr.dev/extending-seerr/database-config/)
+on a disposable copy before changing either production path. Verify the
+loader version and column quoting, migrated records, settings persistence,
+old-writer exclusion and recovery of any writes made after handoff.

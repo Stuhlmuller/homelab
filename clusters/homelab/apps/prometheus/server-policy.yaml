@@ -115,20 +115,23 @@ spec:
             app.kubernetes.io/instance: harbor
             app.kubernetes.io/component: core
             io.cilium.k8s.policy.serviceaccount: harbor-core
+            istio.io/dataplane-mode: ambient
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: harbor
             app.kubernetes.io/name: harbor
             app.kubernetes.io/instance: harbor
             app.kubernetes.io/component: jobservice
             io.cilium.k8s.policy.serviceaccount: harbor-jobservice
+            istio.io/dataplane-mode: ambient
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: harbor
             app.kubernetes.io/name: harbor
             app.kubernetes.io/instance: harbor
             app.kubernetes.io/component: registry
             io.cilium.k8s.policy.serviceaccount: harbor-registry
+            istio.io/dataplane-mode: ambient
       toPorts:
-        - ports: [{port: "8001", protocol: TCP}]
+        - ports: [{port: "15008", protocol: TCP}]
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: harbor

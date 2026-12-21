@@ -20,3 +20,15 @@ service:
 deployment:
   annotations:
     argocd.argoproj.io/sync-wave: "1"
+  pod:
+    affinity:
+      nodeAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            preference:
+              matchExpressions:
+                - key: homelab.stuhlmuller.dev/batch-memory
+                  operator: In
+                  values: [6gi-plus]
+                - key: node-role.kubernetes.io/control-plane
+                  operator: DoesNotExist

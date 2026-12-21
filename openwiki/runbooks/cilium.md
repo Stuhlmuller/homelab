@@ -1151,7 +1151,8 @@ and Cilium TCP 4240. Only the API server and the selected metrics accounts
 need kubelet TCP 10250. CoreDNS and the tailnet DNS gateway use the Talos
 resolver on UDP and TCP 53. Audit caught the gateway's link-local DNS
 request on a worker. This stage leaves host egress and Acer unchanged.
-IPv6 has on-link addresses even without a default route. Test it separately.
+IPv6 can have on-link addresses even without a default route. Check the
+[physical uplink](#physical-uplink-ipv6) separately.
 
 For a new worker, first verify its label and endpoint identity. Set
 `PolicyAuditMode=Enabled` on only its reserved host endpoint before adding
@@ -1196,6 +1197,61 @@ runner request through the CI proxy independently. If a required path
 fails, restore audit on Acer, revert only this policy through Git and
 remove the named resource after confirming the rollback. Leave worker
 enrollment intact. Host egress and IPv6 require separate verification.
+
+### Physical uplink IPv6
+
+The IPv4-only Cilium firewall cannot filter native IPv6 on the LAN.
+Use the [worker patch](../../clusters/homelab/talos/patches/worker-lan-ipv6.yaml)
+for `enp2s0` and the [control plane patch](../../clusters/homelab/talos/patches/controlplane-lan-ipv6.yaml)
+for `enp2s0f0`. Leave loopback, tunnels and Pod interfaces alone. Check
+the interface name again after hardware changes or reinstalling Talos.
+
+Before each node, confirm direct IPv4 access and inspect Talos addresses,
+routes, resolvers and established sockets. Stop for an IPv6 dependency.
+Check actual EndpointSlice addresses as well as Service families. The
+headless kubelet Service declares dual stack but had only IPv4 endpoints.
+
+From the repository root set `node` to the node's LAN IPv4 address,
+`role` to `worker` or `controlplane`, and `dev` to the verified uplink.
+Review the dry run privately. Require only the one interface setting.
+
+```sh
+patch=clusters/homelab/talos/patches/${role}-lan-ipv6.yaml
+talosctl -e "$node" -n "$node" patch mc --mode=no-reboot --dry-run --patch @"$patch"
+talosctl -e "$node" -n "$node" patch mc --mode=no-reboot --patch @"$patch"
+talosctl -e "$node" -n "$node" read "/proc/sys/net/ipv6/conf/$dev/disable_ipv6"
+talosctl -e "$node" -n "$node" get addresses
+```
+
+Require `1`, no IPv6 address on the selected uplink, the original IPv4,
+four Talos members, Ready nodes, DNS, registry pulls and healthy kubelet
+scrapes. Roll one worker at a time and the control plane last. On failure
+stop and apply the matching `-rollback.yaml` with the same checks. On
+zimaboard-2 the live flag remained set after the 90-second Talos try
+window. Verify `0` explicitly and check link-local and advertised addresses
+separately. Router advertisements can arrive later. Recheck after a
+reboot before relying on the setting for cold recovery.
+
+### Host egress dependencies
+
+Before restricting a host, compare Cilium connection tracking with
+`talosctl -n "$node" netstat -4 -p` and `netstat -6 -p` over the LAN.
+Forwarded Pod traffic can share the node address. Match the process and
+destination before granting host access. On December 21 all four nodes
+had a PID 1 connection to the address of
+[Talos discovery](https://docs.siderolabs.com/talos/v1.11/configure-your-talos-cluster/system-configuration/discovery)
+on TCP 443. Recheck DNS and `talosctl -n "$node" get members` on every
+node. Require all four members after reconnect. Keep the destination
+specific and verify IPv6 independently of the IPv4 host policy.
+
+Check `talosctl -n "$node" read /proc/mounts` privately. Record only
+`vers`, `proto`, `mountproto`, `mountport` and locking options for NFS.
+On December 21, 39 NFSv3 mounts used TCP for data and UDP 37542 for
+mountd. Five NFSv4.1 mounts used TCP with remote locking. A TCP 2049
+check alone misses [NFSv3 mount negotiation](https://man7.org/linux/man-pages/man5/nfs.5.html).
+Recheck QNAP rpcbind and mountd ports after NAS maintenance. Verify a
+fresh mount and read on disposable claims for both versions before
+moving to another node. Leave existing writer mounts intact.
 
 ## Make enforcement persistent
 
@@ -1478,8 +1534,8 @@ its empty `kagent-private` allowlist with namespace STRICT. While these
 Applications are held, sync only `PeerAuthentication/default` in each
 namespace and `AuthorizationPolicy/mesh-default-deny` in media, without
 pruning. Preserve the existing drift and replica counts. Do not enable
-ambient on the entire media namespace. Seerr retains its workload-specific
-port 5055 exception. Check Seerr, Prowlarr, Radarr, Sonarr, both PostgreSQL
+ambient on the entire media namespace. Seerr requires strict mTLS even on
+port 5055. Check Seerr, Prowlarr, Radarr, Sonarr, both PostgreSQL
 instances and suspended Deluge Jobs before and after reconciliation.
 
 ### Controller and ingress exceptions
@@ -1495,9 +1551,11 @@ Cert-manager and External Secrets admission webhooks use API-server TLS
 outside ambient. Tailscale forwarding pods remain outside ambient. The
 enrolled Prometheus operator accepts API-server TLS on workload port
 10250 behind Service port 443. Traefik accepts non-mesh clients on 8000
-and 8443 for private ingress, 8080 for Funnel, 9443 for node registry
-TLS and 9000 for kubelet probes. These port exceptions retain Cilium
-and Istio authorization checks. Apply the workload exceptions before
+and 8443 for private ingress, 8080 for Funnel and 9443 for node registry
+TLS. Keep TCP 9000 strict. [Ambient kubelet probes](https://istio.io/latest/docs/ambient/usage/networkpolicy/)
+use the link-local source `169.254.7.127/32` allowed by NetworkPolicy.
+Verify successful readiness and liveness counters increase on both
+Traefik Pods without new failures. Apply the workload exceptions before
 namespace STRICT and reverse that order on rollback.
 
 After sync verify both Traefik pods, private routes, the registry TLS

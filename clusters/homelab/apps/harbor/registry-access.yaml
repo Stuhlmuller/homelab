@@ -1,0 +1,83 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: harbor-registry-ambient
+  namespace: harbor
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+specs:
+  - endpointSelector: &registry
+      matchLabels:
+        app.kubernetes.io/name: harbor
+        app.kubernetes.io/instance: harbor
+        app.kubernetes.io/component: registry
+        io.cilium.k8s.policy.serviceaccount: harbor-registry
+        istio.io/dataplane-mode: ambient
+    ingress:
+      - fromCIDR: [169.254.7.127/32]
+        toPorts:
+          - ports:
+              - {port: "5000", protocol: TCP}
+              - {port: "8080", protocol: TCP}
+      - fromEndpoints:
+          - &core
+            matchLabels:
+              app.kubernetes.io/name: harbor
+              app.kubernetes.io/instance: harbor
+              app.kubernetes.io/component: core
+              io.cilium.k8s.policy.serviceaccount: harbor-core
+              istio.io/dataplane-mode: ambient
+          - &jobservice
+            matchLabels:
+              app.kubernetes.io/name: harbor
+              app.kubernetes.io/instance: harbor
+              app.kubernetes.io/component: jobservice
+              io.cilium.k8s.policy.serviceaccount: harbor-jobservice
+              istio.io/dataplane-mode: ambient
+          - matchLabels:
+              k8s:io.kubernetes.pod.namespace: monitoring
+              app.kubernetes.io/name: prometheus
+              operator.prometheus.io/name: prometheus-kube-prometheus-prometheus
+              io.cilium.k8s.policy.serviceaccount: prometheus-kube-prometheus-prometheus
+        toPorts: &hbone
+          - ports: [{port: "15008", protocol: TCP}]
+  - endpointSelector: *core
+    egress: &toRegistry
+      - toEndpoints: [*registry]
+        toPorts: *hbone
+  - endpointSelector: *jobservice
+    egress: *toRegistry
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+  name: harbor-registry
+  namespace: harbor
+spec:
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/harbor/sa/harbor-core
+              - cluster.local/ns/harbor/sa/harbor-jobservice
+      to:
+        - operation:
+            ports:
+              - "5000"
+              - "8080"
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/monitoring/sa/prometheus-kube-prometheus-prometheus
+      to:
+        - operation:
+            ports:
+              - "8001"
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: registry
+      app.kubernetes.io/instance: harbor
+      app.kubernetes.io/name: harbor

@@ -1,0 +1,3 @@
+machine:
+  sysctls:
+    net.ipv6.conf.enp2s0f0.disable_ipv6: "1"
