@@ -8,6 +8,7 @@ resources:
   - secondary.yaml
   - pvc.yaml
   - networkpolicy.yaml
+  - access.yaml
 configMapGenerator:
   - name: adguard-init
     files: [init-config.py]

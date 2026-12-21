@@ -703,7 +703,14 @@ AdGuard is placed away from `zimaboard-2` to reserve memory for the planned
 Cilium agent and Envoy. Its NFS-backed work volume permits rescheduling to
 another eligible node. Its [primary DNS proxy](../../clusters/homelab/apps/adguard/service.yaml)
 uses the AdGuard proxy class to stay off the secondary proxy host. Verify
-filtering and both DNS transports after rescheduling.
+filtering and both DNS transports after rescheduling. Before enrolling
+[AdGuard](../../clusters/homelab/apps/adguard/access.yaml), sync the Traefik
+and tailnet DNS policies. Only Traefik may reach the admin listener over
+the mesh. AdGuard uses its own identity for private TCP resolution. Keep
+native DNS on port 53 for the two Tailscale proxies. Verify recovery from
+the mounted configuration with an empty work directory and keep the test
+out of ready Service endpoints. An open socket alone does not prove that
+filter rules have loaded.
 
 The [secondary private resolver](../guides/networking-tailnet-ingress.md#secondary-private-resolver)
 selects the same gateway Pods as the original through a distinct tailnet

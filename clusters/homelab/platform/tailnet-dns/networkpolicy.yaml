@@ -49,6 +49,7 @@ spec:
         - ports:
             - {port: "1053", protocol: UDP}
             - {port: "1053", protocol: TCP}
+            - {port: "15008", protocol: TCP}
     - fromEntities: [host]
       toPorts:
         - ports:
