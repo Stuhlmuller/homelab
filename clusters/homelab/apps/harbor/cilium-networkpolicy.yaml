@@ -539,7 +539,11 @@ spec:
         - ports:
             - {port: "6379", protocol: TCP}
     - toFQDNs:
-        # Scheduled n8n and Chainguard imports and their blob redirects.
+        # Exact Python Alpine imports use Registry V2, its token service and blob delivery.
+        - matchName: registry-1.docker.io
+        - matchName: auth.docker.io
+        - matchName: production.cloudfront.docker.com
+        # Scheduled GHCR and Chainguard imports and their blob redirects.
         - matchName: ghcr.io
         - matchName: pkg-containers.githubusercontent.com
         - matchName: cgr.dev
