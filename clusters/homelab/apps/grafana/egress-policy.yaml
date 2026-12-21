@@ -41,12 +41,16 @@ spec:
             io.cilium.k8s.policy.serviceaccount: prometheus-kube-prometheus-alertmanager
       toPorts:
         - ports: [{port: "15008", protocol: TCP}]
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: nora
+            app.kubernetes.io/name: nora
+            io.cilium.k8s.policy.serviceaccount: nora
+      toPorts:
+        - ports: [{port: "15008", protocol: TCP}]
     - toFQDNs:
         # Infinity's GitHub data source, Entra token exchange and signing keys.
         - matchName: api.github.com
         - matchName: login.microsoftonline.com
-        # Provisioned dashboard and pinned plugin downloads, including the plugin redirect.
-        - matchName: grafana.com
-        - matchName: storage.googleapis.com
       toPorts:
         - ports: [{port: "443", protocol: TCP}]

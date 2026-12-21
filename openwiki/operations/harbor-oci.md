@@ -1463,6 +1463,35 @@ Exercise an empty plugin directory, verify plugin signatures and check
 dashboard provisioning. To roll back, restore the prior consumer first,
 then remove its grants and disable raw serving. Keep the QNAP files.
 
+The [Grafana release](../../clusters/homelab/apps/grafana/values.yaml)
+uses the chart's dashboard URLs and Grafana's
+[versioned preinstall URLs](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#preinstall).
+All 18 default plugins plus Infinity use explicit versions. Grafana keeps
+signature verification with the key shipped in its image. Before changing
+the image, compare its default plugin set and embedded signing key against
+the staged files. Update the import checksums and NORA URLs together and
+repeat the empty-directory test. The operator must refresh this raw catalog
+until automated publication is available. Never enable unsigned plugins.
+
+The [egress policy](../../clusters/homelab/apps/grafana/egress-policy.yaml)
+allows the NORA service through HBONE. Preserve GitHub data and Entra login.
+Require a fresh dashboard download, all 19 plugin registrations, a successful
+health response and the private login route. Check logs for signature,
+provisioning and SQLite errors separately. The isolated test started on a
+fresh database. It does not validate the existing NFS-backed SQLite file.
+Grafana 13.2.0 had query retries disabled. The existing database produced
+47 lock errors in a 15-minute sample. Set the native
+[query retry limit](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#query_retries)
+to four. Leave transaction retries and the rollback journal unchanged.
+The isolated startup test returned 30 healthy responses with a maximum of
+3.2 seconds. Allow five seconds for the readiness check while retaining its
+ten-second cadence and three-failure threshold.
+Compare error counts, dashboard reads and health over another 15 minutes
+after rollout. Retry handling cannot guarantee safe SQLite locking across
+nodes. Preserve the single writer and keep it out of Descheduler.
+On failure retain the claim, restore the prior reviewed consumer and verify
+the original dashboards and login before withdrawing the reader.
+
 ### Harbor admission for application namespaces
 
 The [native binding](../../clusters/homelab/platform/image-policy/enforced-namespaces.yaml)
