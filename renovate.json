@@ -225,13 +225,6 @@
       "enabled": false
     },
     {
-      "description": "Regenerate the shared CI tool lock once for a grouped set of updates.",
-      "matchManagers": ["mise"],
-      "matchFileNames": [".github/actions/setup-ci/mise.toml"],
-      "groupName": "CI tools",
-      "separateMajorMinor": false
-    },
-    {
       "description": "Route canonical GHCR cache lookups to the project reader after applying image ownership rules.",
       "matchManagers": ["kubernetes", "helm-values", "kustomize"],
       "matchDatasources": ["docker"],

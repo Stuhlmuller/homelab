@@ -21,83 +21,116 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        uses: chainguard-actions/actions-checkout@37298d8de412b35988dd165ffae45f45b329d365 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Install pinned upstream tools
-        shell: bash
-        run: |
-          bin_dir="$(mktemp -d "$RUNNER_TEMP/tools.XXXXXX")"
-          download="$bin_dir/download"
-          while read -r checksum url name; do
-            curl --fail --silent --show-error --location --retry 3 --output "$download" "$url"
-            printf '%s  %s\n' "$checksum" "$download" | sha256sum --check --status
-            case "$url" in
-              *.tar.gz) tar --extract --gzip --file "$download" --directory "$bin_dir" "$name" ;;
-              *) install -m 0755 "$download" "$bin_dir/$name" ;;
-            esac
-          done <<'TOOLS'
-          59b354bedf0d761fb562404a8af3015a48415636382f975a2037ca81c0c6202f https://github.com/open-policy-agent/conftest/releases/download/v0.63.0/conftest_0.63.0_Linux_x86_64.tar.gz conftest
-          551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz gitleaks
-          7e2e9a7322ac35c82305b69e2f799e771bfa413f0ce860f5c7241d2b13908f11 https://github.com/opentofu/opentofu/releases/download/v1.11.8/tofu_1.11.8_linux_amd64.tar.gz tofu
-          1ba4ad11cf6ac277e8ba59a3fdceb8576778e22f6a24bedd542e91bad9f36491 https://github.com/gruntwork-io/terragrunt/releases/download/v1.2.2/terragrunt_linux_amd64 terragrunt
-          TOOLS
-          rm -- "$download"
-          echo "$bin_dir" >> "$GITHUB_PATH"
 
-      - name: Check whitespace and scan changes for secrets
-        id: changes
-        run: |
-          base_sha="$(jq -er --arg event "${GITHUB_EVENT_NAME}" '
-            (if $event == "pull_request" then .pull_request.base.sha else .before end) |
-            select(test("^[0-9a-f]{40}$"))
-          ' "${GITHUB_EVENT_PATH}")"
-          if [[ "${base_sha}" =~ ^0+$ ]]; then
-            base_sha="$(git hash-object -w -t tree /dev/null)"
-          fi
-          git diff --check "${base_sha}" HEAD
-          git diff --no-ext-diff "${base_sha}" HEAD | gitleaks stdin --redact --no-banner
-          iac_paths="$(git diff --name-only --no-renames "${base_sha}" HEAD -- IaC)"
-          if [[ -n "$iac_paths" ]]; then
-            echo "iac=true" >> "$GITHUB_OUTPUT"
-          fi
+      - name: Check whitespace
+        run: git diff --check ${{ github.event.pull_request.base.sha || github.event.before }} HEAD
+
+      - name: Detect IaC changes
+        id: iac
+        continue-on-error: true
+        run: git diff --quiet --no-renames ${{ github.event.pull_request.base.sha || github.event.before }} HEAD -- IaC/
+
+      - name: Set up Python
+        uses: chainguard-actions/actions-setup-python@69592d3de1d4199041afc168bd0ad50ad2b28eec # v6.2.0
+        with:
+          python-version: '3.13'
+
+      - name: Install pre-commit
+        run: python -m pip install pre-commit==4.5.1
 
       - name: Check tracked IaC artifacts
-        run: |
-          artifacts="$(git ls-files -- ':(glob)**/*.tfstate' ':(glob)**/*.tfstate.*' \
-            ':(glob)**/*.plan' ':(glob)**/*tfplan*' ':(glob)**/plan.out' ':(glob)**/plan.json')"
-          if [[ -n "$artifacts" ]]; then
-            echo "::error::Tracked OpenTofu plan or state file."
-            exit 1
-          fi
+        run: pre-commit run no-sensitive-iac-artifacts --all-files
+
+      - name: Download Conftest
+        working-directory: ${{ runner.temp }}
+        run: >-
+          curl --fail --silent --show-error --location --retry 3
+          --output conftest.tar.gz https://github.com/open-policy-agent/conftest/releases/download/v0.63.0/conftest_0.63.0_Linux_x86_64.tar.gz
+
+      - name: Download Gitleaks
+        working-directory: ${{ runner.temp }}
+        run: >-
+          curl --fail --silent --show-error --location --retry 3
+          --output gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+
+      - name: Download OpenTofu
+        working-directory: ${{ runner.temp }}
+        run: >-
+          curl --fail --silent --show-error --location --retry 3
+          --output tofu.tar.gz https://github.com/opentofu/opentofu/releases/download/v1.11.8/tofu_1.11.8_linux_amd64.tar.gz
+
+      - name: Download Terragrunt
+        working-directory: ${{ runner.temp }}
+        run: >-
+          curl --fail --silent --show-error --location --retry 3
+          https://github.com/gruntwork-io/terragrunt/releases/download/v1.2.2/terragrunt_linux_amd64 --output terragrunt
+
+      - name: Verify downloaded tools
+        working-directory: ${{ runner.temp }}
+        run: sha256sum --check --strict "${{ github.workspace }}/.github/ci-tools.sha256"
+
+      - name: Extract Conftest
+        working-directory: ${{ runner.temp }}
+        run: tar --extract --gzip --file conftest.tar.gz conftest
+
+      - name: Extract Gitleaks
+        working-directory: ${{ runner.temp }}
+        run: tar --extract --gzip --file gitleaks.tar.gz gitleaks
+
+      - name: Extract OpenTofu
+        working-directory: ${{ runner.temp }}
+        run: tar --extract --gzip --file tofu.tar.gz tofu
+
+      - name: Install verified scanners
+        working-directory: ${{ runner.temp }}
+        run: sudo install -m 0755 -t /usr/local/bin conftest gitleaks
+
+      - name: Install verified OpenTofu
+        working-directory: ${{ runner.temp }}
+        run: sudo install -m 0755 -t /usr/local/bin tofu
+
+      - name: Install verified Terragrunt
+        working-directory: ${{ runner.temp }}
+        run: sudo install -m 0755 -t /usr/local/bin terragrunt
+
+      - name: Scan changes for secrets
+        run: gitleaks git --redact --no-banner --log-opts="${{ github.event.pull_request.base.sha || github.event.before }}..HEAD"
+
+      - name: Verify policy tests
+        run: conftest verify --policy policy --policy .github/workflows/templates/plan-policy
 
       - name: Check workflow policy
-        run: |
-          conftest verify --policy policy
-          conftest test --policy policy --namespace main .github/workflows/*.yml .github/workflows/templates/*.yml
+        run: conftest test --policy policy --namespace main .github/workflows/*.yml
 
       - name: Check HCL formatting
         run: terragrunt hcl fmt --check
 
-      - name: Generate Terragrunt Stack
-        if: steps.changes.outputs.iac == 'true'
+      - name: Generate Terragrunt stack
+        if: steps.iac.outcome == 'failure'
         working-directory: IaC
         run: terragrunt stack generate
 
       - name: Validate Terragrunt HCL
-        if: steps.changes.outputs.iac == 'true'
+        if: steps.iac.outcome == 'failure'
         working-directory: IaC/homelab/us-west-2
         run: terragrunt hcl validate
 
+      - name: Initialize plan role without backend access
+        working-directory: IaC/terragrunt-catalog/modules/aws-github-actions-plan-role
+        run: tofu init -backend=false -input=false
+
       - name: Test plan role without backend access
         working-directory: IaC/terragrunt-catalog/modules/aws-github-actions-plan-role
-        run: |
-          tofu init -backend=false -input=false
-          tofu test
+        run: tofu test
+
+      - name: Initialize production role without backend access
+        working-directory: IaC/terragrunt-catalog/modules/aws-github-actions-apply-role
+        run: tofu init -backend=false -input=false
 
       - name: Test production role without backend access
         working-directory: IaC/terragrunt-catalog/modules/aws-github-actions-apply-role
-        run: |
-          tofu init -backend=false -input=false
-          tofu test
+        run: tofu test

@@ -23,7 +23,7 @@ jobs:
       contents: write # for creating releases
     steps:
       - name: Checkout code
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        uses: chainguard-actions/actions-checkout@37298d8de412b35988dd165ffae45f45b329d365 # v7.0.1
         with:
           # Resolve main after taking the publisher lock; coalesced pushes remain included.
           ref: refs/heads/main
@@ -31,7 +31,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up pinned Node.js
-        uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+        uses: chainguard-actions/actions-setup-node@60a70c7b6abd0ed3b7738418dc951cd75b45e0d0 # v6.2.0
         with:
           node-version: '24.15.0'
           package-manager-cache: false

@@ -33,7 +33,8 @@ The following checks and GitHub protections govern automated runs and merges.
 
 The [repository check](../../.github/workflows/validate.yml) runs whitespace,
 tracked plan and state checks, Gitleaks on the revision diff, workflow Conftest
-policy, HCL formatting, and offline OpenTofu role tests with pinned tools. It
+policy, HCL formatting, and offline OpenTofu role tests with
+[checksum-pinned tools](../../.github/ci-tools.sha256). It
 generates and validates the Terragrunt stack when the revision changes `IaC/`.
 See the [Terragrunt cutover status](terragrunt-pipelines.md) for live-plan scope
 and the hosted apply hold.

@@ -13,9 +13,9 @@ pending. The legacy hosted apply entrypoint depended on deleted scripts.
 Full HCL validation is also blocked by the Tailscale access operator unit’s
 reference to the deleted policy input. Review its desired policy source before
 resuming infrastructure delivery.
-The native CLI candidates remain staged for
-[#2848](https://github.com/Stuhlmuller/homelab/issues/2848). Complete their
-acceptance checks and obtain peer review before activation.
+The scripted workflow candidates were retired. The native CLI cutover remains
+tracked in [#2848](https://github.com/Stuhlmuller/homelab/issues/2848).
+Complete acceptance checks and obtain peer review before activation.
 
 ## How Gruntwork makes a deployment decision
 
@@ -170,7 +170,7 @@ The [policy outputs](../../IaC/terragrunt-catalog/modules/aws-github-actions-rol
 preserve both stored ARNs. Keep them until the policy unit can reconcile
 their removal independently. Never apply an output cleanup during role migration.
 
-The candidates wait for proxy readiness, check the endpoint and scoped tag,
+The replacement must verify proxy readiness, the endpoint, and the scoped tag,
 then exercise an empty JSON patch. Plan must succeed in server dry run and
 receive the specific admission denial otherwise. Apply requires administrative
 access. Test these commands with both protected identities before promotion.
@@ -190,26 +190,20 @@ plan. Keep the user, environment and trust unchanged while this blocks
 full plans for both role units before cutover. Do not suppress the finding or
 apply a partial plan.
 
-## Test the staged candidates
+## Validate replacement workflows
 
-The [PR candidate](../../.github/workflows/templates/terragrunt-plan.yml)
-plans all [allowed units](../../.github/workflows/templates/plan.filters)
-on every same-repository PR to main. The gate fails closed on forks.
-The [apply candidate](../../.github/workflows/templates/terragrunt-apply.yml)
-waits for the validation run for that main push before entering production.
-A missing run fails closed. It uses the same
-[production filters](../../.github/workflows/templates/apply.filters)
-for saving and applying plans. It omits bootstrap and operator work.
-The AWS action supplies temporary credentials only to Terragrunt steps.
-The GitHub token reads run and revision metadata. No new secrets are needed.
+The replacement must use pinned official actions and direct CLI calls.
+Retain the [plan filters](../../.github/workflows/templates/plan.filters),
+[apply filters](../../.github/workflows/templates/apply.filters), and
+[saved-plan policies](../../.github/workflows/templates/plan-policy/).
+Before adding a hosted entrypoint, verify that it fails closed on missing
+checks, preserves the separate protected identities, keeps plan JSON and logs
+private, and applies only the exact scanned binaries on the same runner.
 
-Run these checks from the repo root. Both workflow files should pass only
-in the inactive directory. The [workflow policy](../../policy/workflows.rego)
-checks the inactive directory, trigger, environment, OIDC scope, actions
-and scanner order. The active workflow contracts remain separate.
+Run the workflow and policy checks locally:
 
 ```sh
-actionlint .github/workflows/templates/*.yml
-conftest verify -p policy -p .github/workflows/templates/plan-policy
-conftest test -p policy .github/workflows/templates/*.yml
+actionlint
+conftest verify --policy policy --policy .github/workflows/templates/plan-policy
+conftest test --policy policy --namespace main .github/workflows/*.yml
 ```

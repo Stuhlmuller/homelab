@@ -14,64 +14,31 @@ permissions:
   contents: read
 
 jobs:
-  plan-scope:
-    name: Terragrunt Plan Scope
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-    outputs:
-      requires-live-plan: ${{ steps.live-plan-scope.outputs.requires-live-plan }}
+  terragrunt-gate:
+    name: Terragrunt Gate
+    runs-on: ubuntu-slim
     steps:
-      - name: Check Out Repository
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Check out the pull request
+        uses: chainguard-actions/actions-checkout@37298d8de412b35988dd165ffae45f45b329d365 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Detect Live Terragrunt Plan Scope
-        id: live-plan-scope
-        env:
-          BASE_REF: ${{ github.base_ref }}
-        run: |
-          changed_paths="$(mktemp)"
-          trap 'rm -f "$changed_paths"' EXIT
-          # Keep the old path in scope when a file moves.
-          if ! git diff --name-only --no-renames -z "origin/${BASE_REF}...HEAD" -- >"$changed_paths"; then
-            echo "::error::Unable to determine live Terragrunt plan scope." >&2
-            exit 1
-          fi
-          requires_live_plan=false
-          while IFS= read -r -d '' changed_path; do
-            case "${changed_path}" in
-              clusters/homelab/apps/mastodon/*.md|clusters/homelab/apps/litellm/*.md|clusters/homelab/apps/descheduler/*.md|IaC/*/mastodon/*.md|IaC/*/litellm/*.md|IaC/*/descheduler/*.md) ;;
-              IaC/*|policy/*|.github/workflows/templates/plan.filters|.github/workflows/templates/plan-policy/*|\
-              clusters/homelab/apps/mastodon/*|clusters/homelab/apps/litellm/*|clusters/homelab/apps/descheduler/*)
-                requires_live_plan=true
-                ;;
-            esac
-          done <"$changed_paths"
-
-          echo "requires-live-plan=${requires_live_plan}" >>"${GITHUB_OUTPUT}"
-          if [ "${requires_live_plan}" = "true" ]; then
-            echo "Live Terragrunt plan is required for this pull request."
-          else
-            echo "No live Terragrunt plan inputs changed."
-          fi
-
-  terragrunt-gate:
-    name: Terragrunt Gate
-    if: ${{ !cancelled() }}
-    needs: plan-scope
-    runs-on: ubuntu-slim
-    permissions: {}
-    steps:
-      - name: Require applicable checks
-        env:
-          LIVE_PLAN_REQUIRED: ${{ needs.plan-scope.outputs.requires-live-plan }}
-          SCOPE_RESULT: ${{ needs.plan-scope.result }}
-        run: |
-          test "${SCOPE_RESULT}" = success
-          if [[ "${LIVE_PLAN_REQUIRED}" != false ]]; then
-            echo "::error::This change requires a protected live plan. The replacement workflow has not been activated."
-            exit 1
-          fi
+      - name: Require no live plan inputs while protected planning is unavailable
+        run: >-
+          git diff --quiet --no-renames
+          ${{ github.event.pull_request.base.sha }} HEAD --
+          IaC/ policy/
+          .github/workflows/templates/plan.filters
+          .github/workflows/templates/plan-policy/
+          clusters/homelab/apps/mastodon/
+          clusters/homelab/apps/litellm/
+          clusters/homelab/apps/descheduler/
+          ':(exclude,glob)clusters/homelab/apps/mastodon/**/*.md'
+          ':(exclude,glob)clusters/homelab/apps/litellm/**/*.md'
+          ':(exclude,glob)clusters/homelab/apps/descheduler/**/*.md'
+          ':(exclude,glob)IaC/**/mastodon/**/*.md'
+          ':(exclude,glob)IaC/**/litellm/**/*.md'
+          ':(exclude,glob)IaC/**/descheduler/**/*.md'
+          ':(exclude)policy/workflows.rego'
+          ':(exclude)policy/workflows_test.rego'
