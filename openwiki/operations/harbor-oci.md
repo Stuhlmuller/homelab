@@ -1351,7 +1351,9 @@ client access held pending protected planning and qualification.
 
 1. Apply the reviewed [namespace and policies](../../clusters/homelab/apps/nora/kustomization.yaml)
    before a qualification installation. Confirm restricted Pod admission,
-   ambient enrollment, the GHCR proxy reader and both policy directions.
+   ambient enrollment and both policy directions. The scoped GHCR reader
+   copies only the Harbor pull secret from argocd. Keep nora outside the
+   shared AWS parameter store allowlist.
    Check the single writer uses the retained QNAP NFSv4.1 claim. The
    filesystem backend writes to /data on that claim.
 2. Use a tokenless nora-check Pod. Verify mTLS to port 4000 and denial

@@ -3,14 +3,11 @@ kind: ExternalSecret
 metadata:
   name: harbor-proxy-ghcr-pull
   namespace: nora
-  annotations:
-    argocd.argoproj.io/sync-wave: "-5"
-    homelab.stuhlmuller.dev/generated-secret-revision: "v1"
 spec:
-  refreshPolicy: OnChange
+  refreshInterval: 1h
   secretStoreRef:
     kind: ClusterSecretStore
-    name: aws-ssm
+    name: eso-harbor-proxy-ghcr-pull
   target:
     name: harbor-proxy-ghcr-pull
     creationPolicy: Owner
@@ -18,13 +15,12 @@ spec:
     template:
       engineVersion: v2
       type: kubernetes.io/dockerconfigjson
-      data:
-        .dockerconfigjson: >-
-          {"auths":{"harbor.stinkyboi.com/proxy-ghcr":{"username":"robot$proxy-ghcr+pull","password":{{ .password | toJson }},"auth":"{{ printf "robot$proxy-ghcr+pull:%s" .password | b64enc }}"}}}
+      mergePolicy: Merge
   data:
-    - secretKey: password
+    - secretKey: .dockerconfigjson
       remoteRef:
-        key: /homelab/harbor/proxy-ghcr-pull-password
         conversionStrategy: Default
         decodingStrategy: None
         metadataPolicy: None
+        key: harbor-proxy-ghcr-pull
+        property: .dockerconfigjson
