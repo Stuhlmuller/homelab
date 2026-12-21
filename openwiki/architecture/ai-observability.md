@@ -61,6 +61,11 @@ roll the gateway through GitOps to clear its cached AWS credentials.
 
 ## Gateway capacity and protected rollout check
 
+LiteLLM loads pricing from its Harbor image with `LITELLM_LOCAL_MODEL_COST_MAP=True`.
+The previous startup tried GitHub three times before using the same bundled
+data. Pricing now follows image upgrades. Confirm local provenance and no
+remote cost-map attempts after each upgrade.
+
 The LiteLLM gateway reserves 1 GiB on nodes labeled
 `homelab.stuhlmuller.dev/batch-memory=6gi-plus`. The previous Acer pin
 blocked a rolling update while Renovate occupied its batch slot. Keep the
