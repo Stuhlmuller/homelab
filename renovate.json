@@ -177,6 +177,13 @@
     {
       "description": "Argo CD runtime digest ownership",
       "matchDatasources": ["docker"],
+      "matchPackageNames": ["harbor.stinkyboi.com/proxy-dockerhub/fleetdm/fleet"],
+      "matchFileNames": ["clusters/homelab/apps/fleet/deployment.yaml"],
+      "enabled": false
+    },
+    {
+      "description": "Argo CD runtime digest ownership",
+      "matchDatasources": ["docker"],
       "matchPackageNames": ["harbor.stinkyboi.com/homelab/homelab-harbor-core"],
       "matchFileNames": ["clusters/homelab/apps/harbor/values.yaml"],
       "enabled": false
