@@ -930,6 +930,19 @@ both scrapes, scans, bootstrap and an image pull before retiring the old
 direct paths. For rollback restore the previous templates together while
 the direct rules are still available.
 
+### Registry transport
+
+The registry and its controller share one Pod. Stage the
+[registry rules](../../clusters/homelab/apps/harbor/registry-access.yaml) and
+Prometheus policies before enrollment. Test both Core and Jobservice on
+TCP 5000 and 8080 and Prometheus on TCP 8001. Require the wrong ports to
+be rejected. Use an isolated test Pod without the release label, production
+claim or credentials. Compare the Service endpoints before and during the
+test. The registry uses Recreate, so check both pinned images on every
+eligible node before changing the Pod template. Verify registry and
+controller probes, a full pull against an independent digest, a scan,
+metrics and authenticated ztunnel identities. Preserve the original claim.
+
 The [namespace policies](../../clusters/homelab/apps/harbor/namespace.yaml)
 require STRICT mTLS and default-deny inbound access for mesh members.
 Enroll Pod templates individually. The bootstrap, historical scan and both
