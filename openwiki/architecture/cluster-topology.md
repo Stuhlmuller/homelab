@@ -561,18 +561,19 @@ Talos manifest generation, the DaemonSet and each node's IPv4 and IPv6
 nftables tables have independent lifetimes. Verify all three layers before
 declaring Cilium the sole Service translator.
 
-The [staged workload default-deny policy](../../clusters/homelab/platform/cilium/workload-policy/workload-default-deny.yaml)
+The [workload default-deny policy](../../clusters/homelab/platform/cilium/workload-policy/workload-default-deny.yaml)
 extends both directions to namespaced Pod identities, including future Job
 Pods. It does not select reserved host or health identities. Use the
 [activation procedure](../runbooks/cilium.md#qualify-workload-default-deny)
-to verify intermittent jobs and qualify one scope at a time before the
-universal workload selector is reconciled. The [manual Argo rollout](../runbooks/cilium.md#manual-argo-rollout)
-starts with Home Assistant. Its dedicated project restricts cluster access
-to one policy name. Only the Kustomize overlay scopes that policy to the
-approved namespace. Parent reconciliation registers the child without
-activating the policy. For grouped reviews, [expand the list serially](../runbooks/cilium.md#expand-the-namespace-list-serially).
-The live selector must remain an ordered prefix of the reviewed list
-during maintenance. Argo applies the last namespace and verifies convergence.
+to verify intermittent jobs and qualify one scope at a time. The
+[manual Argo rollout](../runbooks/cilium.md#manual-argo-rollout) uses a
+dedicated project restricted to one policy name. Parent reconciliation
+registers the child without activating the policy. The final selector
+uses the Kubernetes Pod namespace label, so new namespaces start with
+both directions closed without an enrollment delay. Existing allow rules
+remain additive. Host networking and secondary interfaces require separate
+controls. Follow the [final transition](../runbooks/cilium.md#complete-the-workload-boundary)
+before syncing the universal selector.
 For [admission and backup traffic](../runbooks/cilium.md#verify-applications-with-scheduled-and-admission-traffic)
 include Helm hooks in the workload inventory. Some Jobs exist only at
 install time. Verify their service accounts and policy selectors from
