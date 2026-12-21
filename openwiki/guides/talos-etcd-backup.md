@@ -38,6 +38,9 @@ hardware loss; keep that existing private recovery material separately.
 
 ## Save A Backup
 
+Use [the backup tool](../../scripts/talos-etcd-backup.py) from the reviewed
+checkout. The CLI help lists the snapshot and offline-check options.
+
 Prerequisites: Python 3.9 or newer on Linux/macOS, a Talos client matching the
 cluster's minor version, the current private Talos client configuration, and
 authenticated connectivity to `10.1.0.199`. The homelab's Homebrew client at

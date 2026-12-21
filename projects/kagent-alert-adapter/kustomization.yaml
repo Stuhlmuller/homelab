@@ -1,0 +1,8 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources: []
+configMapGenerator:
+  - name: kagent-alert-adapter
+    namespace: kagent
+    files:
+      - alert-adapter.py
