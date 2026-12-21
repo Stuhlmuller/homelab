@@ -59,57 +59,32 @@ jobs:
         with:
           python-version: '3.13'
 
-      - name: Download Conftest
+      - name: Download Conftest, OpenTofu and Terragrunt
         working-directory: ${{ runner.temp }}
         run: >-
-          curl --fail --silent --show-error --location --retry 3
+          curl --parallel --fail-early --fail --silent --show-error --location --retry 3
           --output conftest.tar.gz https://github.com/open-policy-agent/conftest/releases/download/v0.63.0/conftest_0.63.0_Linux_x86_64.tar.gz
-
-      - name: Download Gitleaks
-        working-directory: ${{ runner.temp }}
-        run: >-
-          curl --fail --silent --show-error --location --retry 3
-          --output gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
-
-      - name: Download OpenTofu
-        working-directory: ${{ runner.temp }}
-        run: >-
-          curl --fail --silent --show-error --location --retry 3
           --output tofu.tar.gz https://github.com/opentofu/opentofu/releases/download/v1.11.8/tofu_1.11.8_linux_amd64.tar.gz
+          https://github.com/gruntwork-io/terragrunt/releases/download/v1.2.2/terragrunt_linux_amd64 --output terragrunt
 
       - name: Verify downloaded tools
         working-directory: ${{ runner.temp }}
-        run: sha256sum --check --strict "${{ github.workspace }}/.github/ci-tools.sha256"
+        run: >-
+          sha256sum --check --strict
+          "${{ github.workspace }}/.github/ci-tools.sha256"
+          "${{ github.workspace }}/.github/terragrunt.sha256"
 
       - name: Extract Conftest
         working-directory: ${{ runner.temp }}
         run: tar --extract --gzip --file conftest.tar.gz conftest
 
-      - name: Extract Gitleaks
-        working-directory: ${{ runner.temp }}
-        run: tar --extract --gzip --file gitleaks.tar.gz gitleaks
-
       - name: Extract OpenTofu
         working-directory: ${{ runner.temp }}
         run: tar --extract --gzip --file tofu.tar.gz tofu
 
-      - name: Install verified scanners
+      - name: Install verified tools
         working-directory: ${{ runner.temp }}
-        run: sudo install -m 0755 -t /usr/local/bin conftest gitleaks
-
-      - name: Install verified OpenTofu
-        working-directory: ${{ runner.temp }}
-        run: sudo install -m 0755 -t /usr/local/bin tofu
-
-      - name: Download Terragrunt
-        working-directory: ${{ runner.temp }}
-        run: >-
-          curl --fail --silent --show-error --location --retry 3
-          https://github.com/gruntwork-io/terragrunt/releases/download/v1.2.2/terragrunt_linux_amd64 --output terragrunt
-
-      - name: Verify Terragrunt
-        working-directory: ${{ runner.temp }}
-        run: sha256sum --check --strict "${{ github.workspace }}/.github/terragrunt.sha256"
+        run: sudo install -m 0755 -t /usr/local/bin conftest tofu
 
       - name: Install verified Terragrunt
         working-directory: ${{ runner.temp }}
@@ -257,7 +232,7 @@ jobs:
           mkdir -m 700 "$RUNNER_TEMP/plan.out"
 
       - name: Plan production units
-        env:
+        env: &production
           AWS_ACCESS_KEY_ID: ${{ steps.aws.outputs.aws-access-key-id }}
           AWS_SECRET_ACCESS_KEY: ${{ steps.aws.outputs.aws-secret-access-key }}
           AWS_SESSION_TOKEN: ${{ steps.aws.outputs.aws-session-token }}
@@ -305,16 +280,7 @@ jobs:
           find "$RUNNER_TEMP/plan.out" -type f -name tfplan.json -exec checkov --framework terraform_plan --skip-download --file {} + >/dev/null 2>&1
 
       - name: Apply production units
-        env:
-          AWS_ACCESS_KEY_ID: ${{ steps.aws.outputs.aws-access-key-id }}
-          AWS_SECRET_ACCESS_KEY: ${{ steps.aws.outputs.aws-secret-access-key }}
-          AWS_SESSION_TOKEN: ${{ steps.aws.outputs.aws-session-token }}
-          AWS_REGION: us-east-1
-          ARM_CLIENT_ID: ${{ secrets.AZUREAD_CLIENT_ID }}
-          ARM_TENANT_ID: ${{ secrets.AZUREAD_TENANT_ID }}
-          ARM_USE_OIDC: 'true'
-          ARM_USE_CLI: 'false'
-          ARM_USE_MSI: 'false'
+        env: *production
         run: >-
           terragrunt --working-dir IaC/homelab/us-west-2 run --all --no-stack-generate --tf-path tofu
           --filters-file "$GITHUB_WORKSPACE/.github/workflows/templates/apply.filters"

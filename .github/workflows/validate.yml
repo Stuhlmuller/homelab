@@ -70,7 +70,7 @@ jobs:
 
       - name: Verify downloaded tools
         working-directory: ${{ runner.temp }}
-        run: sha256sum --check --strict "${{ github.workspace }}/.github/ci-tools.sha256"
+        run: sha256sum --check --strict "${{ github.workspace }}/.github/ci-tools.sha256" "${{ github.workspace }}/.github/gitleaks.sha256"
 
       - name: Extract Conftest
         working-directory: ${{ runner.temp }}

@@ -93,7 +93,10 @@ prose does not change pipeline behavior.
   unavailable.
 - On a push to `main`, [Terragrunt Apply](../../.github/workflows/terragrunt-apply.yml)
   calls both [validate](../../.github/workflows/validate.yml) and Terragrunt Gate.
-  Both must succeed before the production job starts.
+  Both must succeed before the production job starts. Validation owns the
+  [Gitleaks check](../../.github/gitleaks.sha256). Production downloads Conftest,
+  OpenTofu and Terragrunt together and verifies all three before extraction.
+  Only the plan and apply steps share the production credential mapping.
   The serialized job uses `homelab-production` and checks current main
   before setup and each unit write. See [scope and recovery](terragrunt-pipelines.md).
   Production jobs enter the environment automatically without reviewer approval;
