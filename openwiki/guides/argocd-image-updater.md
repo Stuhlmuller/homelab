@@ -53,8 +53,11 @@ sync before switching sources. Verify each resolved digest before resuming.
 
 - [Bulldozer](https://github.com/palantir/bulldozer/blob/develop/.github/workflows/build.yml)
   publishes `latest` for version tags, including possible maintenance
-  releases from an older major. Keep writes paused until the channel
-  guarantees the newest stable release. Registration leaves replicas at zero.
+  releases from an older major. Select the highest stable numeric version
+  through [delayed promotion](#seven-day-promotion).
+  Force discovery of the exact Kustomize target while replicas remain at
+  zero. Keep the GitHub App and credential hold in place. Verify the
+  Application override and Deployment template before starting replicas.
 - [Apache DevLake](https://github.com/apache/devlake/blob/main/.github/workflows/build.yml)
   publishes `latest` for three-part release tags. Update only the `lake`
   sidecar across majors. Verify the collector and MySQL after the Recreate
@@ -77,8 +80,8 @@ sync before switching sources. Verify each resolved digest before resuming.
   kit for the separate native restore path.
 - [Sure](https://github.com/we-promise/sure/blob/main/.github/workflows/publish.yml)
   assigns `stable` to releases and uses `latest` for alpha builds. Keep the
-  initializer and server on the same digest. With zero replicas, expect
-  discovery to wait for an Application image summary after resumption.
+  initializer and server on the same digest. Use the exact Kustomize repository
+  for discovery while the server stays at zero replicas.
 - [Traefik](https://github.com/docker-library/official-images/blob/master/library/traefik)
   follows the official `latest` tag. Verify the candidate on every eligible
   node before cutover because Harbor depends on this ingress. Check both
@@ -331,11 +334,18 @@ The app-template chart supplies Bazarr's configuration init and application
 from one `controllers.bazarr.defaultContainerOptions.image` override. The
 explicit BusyBox setup image takes precedence. Cleanuparr uses only the app
 container override. Companion jobs retain separate pins. Keep both Deployments
-at zero replicas during enrollment. Image Updater skips images absent from
-the Application summary until a Pod reports them. Check the rendered Pod templates and
+at zero replicas during enrollment. Bazarr opts into discovery without
+a matching Pod. Check the rendered Pod templates and
 verify the companion jobs against restored data before resuming either app.
 For rollback, pause write-back and hold sync before restoring the previous
 image and matching pre-migration data.
+
+## Dispatcharr runtime updates
+
+[Dispatcharr releases](https://github.com/Dispatcharr/Dispatcharr/blob/main/.github/workflows/release.yml)
+publish `latest` to Docker Hub. Use that proxy for the zero-replica controller.
+The [branch build](https://github.com/Dispatcharr/Dispatcharr/blob/main/.github/workflows/docker-build.yml)
+also publishes GHCR `latest` from main. Keep Redis and PostgreSQL separate.
 
 ## OpenWiki runtime updates
 
@@ -561,10 +571,12 @@ verified pair. Before restoring sync, check the rendered Core diff and confirm
 that the admission rule still rejects a bare tag.
 
 For a chart with one combined image field use `helm = { spec = "image" }`.
-For charts that omit the workload until a digest is available, set
-`force_update = true` with a proxy reader and a combined Helm spec target.
-This lets the updater resolve an image absent from the Application summary.
-For Kustomize use `kustomize = { name = "ORIGINAL_IMAGE_NAME" }` instead.
+If no Pod reports the image, opt into [native discovery](https://argocd-image-updater.readthedocs.io/en/stable/configuration/images/)
+with `force_update = true` on that image. Use a public Harbor mirror or an
+approved proxy reader. Helm accepts one spec or a repository/tag pair.
+Kustomize requires the exact repository in `kustomize = { name = "ORIGINAL_IMAGE_NAME" }`.
+This setting leaves replicas, sync holds, paused tags and the seven-day
+promotion window unchanged.
 Set the same mutable tag in the referenced workload file. Each source path must
 contain exactly one occurrence of the selected repository with that tag; multiple
 occurrences of the same package in one file are rejected. Paths must belong to

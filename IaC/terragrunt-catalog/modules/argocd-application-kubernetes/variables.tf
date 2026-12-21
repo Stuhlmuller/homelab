@@ -98,9 +98,16 @@ variable "image_update" {
 
   validation {
     condition = var.image_update == null ? true : alltrue([for image in var.image_update.images :
-      !image.force_update || (image.use_proxy_reader && image.helm != null && image.helm.spec != null)
+      !image.force_update || (
+        (image.helm != null || try(image.kustomize.name == split(":", image.image_name)[0], false)) && (
+          image.use_proxy_reader || can(regex(
+            "^harbor[.]stinkyboi[.]com/mirror/[a-z0-9]+([._/-][a-z0-9]+)*:[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,127}$",
+            image.image_name
+          ))
+        )
+      )
     ])
-    error_message = "force_update requires an approved Harbor proxy reader and one combined Helm spec image target."
+    error_message = "force_update requires a Helm target or matching Kustomize repository, with a Harbor proxy reader or public mirror."
   }
 
 }

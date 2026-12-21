@@ -11,6 +11,7 @@ inputs = {
       alias            = "dispatcharr"
       image_name       = "harbor.stinkyboi.com/proxy-dockerhub/dispatcharr/dispatcharr:latest"
       source_paths     = ["clusters/homelab/apps/dispatcharr/values.yaml"]
+      force_update     = true
       use_proxy_reader = true
       helm = {
         name = "controllers.dispatcharr.defaultContainerOptions.image.repository"
