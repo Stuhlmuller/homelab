@@ -87,6 +87,8 @@ for different hostnames if their execution overlaps. The tokenless backup
 account needs only DNS and Sure PostgreSQL. Cilium allows its egress to CoreDNS
 on TCP/UDP 53 and the database over HBONE on TCP 15008.
 The namespace requires STRICT mTLS, including for new backup Pods.
+Check that `kubectl -n sure get peerauthentication` returns only the
+STRICT `default` policy. A workload override can change that requirement.
 The default authorization policy grants no inbound access to the backup
 account's Pods. The database admits only `sure` and `sure-backup` identities over HBONE. STRICT
 mTLS and Istio authorization verify the client principal and inner PostgreSQL
