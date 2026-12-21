@@ -36,6 +36,27 @@ The retained 1Gi `langfuse-migration-recovery` claim stores private recovery
 artifacts. Preserve it independently of application rollout and cleanup; it
 provides neither recurring backups nor an independent failure domain.
 
+## Bazel build cache
+
+The [Bazel cache](../../clusters/homelab/apps/public-tunnel/bazel-cache/resources.yaml)
+keeps up to 2 GB of reproducible build content on the retained 3 GiB
+bazel-cache-data claim in public-tunnel. Use one Recreate writer. The
+NFSv4.1 claim has no node affinity. Only the container layer and logs use
+node storage, capped at 128 MiB. A cold cache scan took about 19 seconds,
+so the startup probe allows three minutes before normal liveness checks.
+
+During qualification a loopback-only instance wrote a test CAS object on
+one worker. After it stopped, a second worker read the same bytes using
+the production image and UID. After rollout verify the Ready endpoint,
+the same object through the public CAS route and denial of unauthenticated
+writes. The public status path must remain closed. Verify replacement
+before enabling automatic eviction.
+
+Cache objects are disposable and have no backup requirement. For recovery,
+stop the writer, retain the old PV and attach a fresh claim. Builds refill
+the cache. To revert to local scratch, restore the previous volume and
+resource settings while keeping the PVC declared so Argo cannot prune it.
+
 ## NAS Configuration
 
 | Setting | Value |
