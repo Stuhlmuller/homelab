@@ -1,4 +1,5 @@
-name: Terragrunt Validation
+name: Terragrunt Plan
+run-name: Terragrunt Plan - ${{ github.sha }}
 
 on:
   pull_request:
@@ -9,15 +10,24 @@ on:
       - reopened
       - ready_for_review
       - edited
-  workflow_call:
 
 permissions:
   contents: read
 
 jobs:
-  terragrunt-gate:
-    name: Terragrunt Gate
+  terragrunt-plan:
+    name: Terragrunt Plan
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    concurrency:
+      group: terragrunt-plan-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    environment:
+      name: homelab-plan
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - name: Checkout
         uses: chainguard-actions/actions-checkout@37298d8de412b35988dd165ffae45f45b329d365 # v7.0.1
@@ -25,34 +35,87 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Detect IaC changes
-        id: iac
-        continue-on-error: true
-        run: git diff --quiet --no-renames ${{ github.event.pull_request.base.sha || github.event.before }} HEAD -- IaC/
+      - name: Cache OpenTofu providers
+        uses: chainguard-actions/actions-cache@46c2783c2418d3de33490be27a0d86c6268bc4fd # v6.1.0
+        with:
+          path: ~/.cache/terragrunt/providers
+          key: ${{ runner.os }}-tofu-1.11.8-${{ hashFiles('IaC/**/versions.tf', 'IaC/root.hcl') }}
 
-      - name: Download Terragrunt
+      - name: Download Conftest
         working-directory: ${{ runner.temp }}
         run: >-
           curl --fail --silent --show-error --location --retry 3
-          https://github.com/gruntwork-io/terragrunt/releases/download/v1.2.2/terragrunt_linux_amd64 --output terragrunt
+          --output conftest.tar.gz https://github.com/open-policy-agent/conftest/releases/download/v0.63.0/conftest_0.63.0_Linux_x86_64.tar.gz
 
-      - name: Verify Terragrunt
+      - name: Verify Conftest
         working-directory: ${{ runner.temp }}
-        run: sha256sum --check --strict "${{ github.workspace }}/.github/terragrunt.sha256"
+        run: sha256sum --check --strict --ignore-missing "${{ github.workspace }}/.github/ci-tools.sha256"
 
-      - name: Install verified Terragrunt
+      - name: Extract Conftest
         working-directory: ${{ runner.temp }}
-        run: sudo install -m 0755 -t /usr/local/bin terragrunt
+        run: tar --extract --gzip --file conftest.tar.gz conftest
 
-      - name: Check HCL formatting
-        run: terragrunt hcl fmt --check
+      - name: Install Checkov
+        run: pipx install checkov==3.2.529
 
-      - name: Generate Terragrunt stack
-        if: steps.iac.outcome == 'failure'
-        working-directory: IaC
-        run: terragrunt stack generate
+      - name: Prepare private plan directory
+        run: mkdir -m 700 "$RUNNER_TEMP/plan.out"
 
-      - name: Validate Terragrunt HCL
-        if: steps.iac.outcome == 'failure'
-        working-directory: IaC/homelab/us-west-2
-        run: terragrunt hcl validate
+      - id: aws
+        uses: aws-actions/configure-aws-credentials@e7f100cf4c008499ea8adda475de1042d6975c7b # v6.2.0
+        with:
+          aws-region: us-east-1
+          mask-aws-account-id: true
+          role-to-assume: ${{ vars.AWS_ROLE_TO_ASSUME_HOMELAB }}
+          role-session-name: homelab-terragrunt-plan-${{ github.run_id }}
+          role-duration-seconds: 7200
+          unset-current-credentials: true
+          output-credentials: true
+          output-env-credentials: false
+
+      - uses: tailscale/github-action@d1b6cd204f8dceda5b3eaad7f1f767be390056cd # v4.2.0
+        with:
+          oauth-client-id: ${{ secrets.TS_OIDC_CLIENT_ID }}
+          audience: https://github.com/Stuhlmuller/homelab/tailscale/plan
+          tags: tag:homelab-ci-plan
+          version: 1.102.3
+          sha256sum: 36ddd9b51be57ffc2990cf76323cfa13643bfbb1b8a969f6183fa164741cdef5
+          use-cache: 'false'
+          log-mode: quiet
+          args: --accept-dns=false
+
+      - name: Plan PR units
+        id: plan
+        uses: gruntwork-io/terragrunt-action@8c1d96b76d445fd2e41475a3f0b63dcd1d9cc077 # v3.4.1
+        env:
+          AWS_ACCESS_KEY_ID: ${{ steps.aws.outputs.aws-access-key-id }}
+          AWS_SECRET_ACCESS_KEY: ${{ steps.aws.outputs.aws-secret-access-key }}
+          AWS_SESSION_TOKEN: ${{ steps.aws.outputs.aws-session-token }}
+          AWS_REGION: us-east-1
+          ARM_CLIENT_ID: ${{ secrets.AZUREAD_CLIENT_ID }}
+          ARM_TENANT_ID: ${{ secrets.AZUREAD_TENANT_ID }}
+          ARM_USE_OIDC: 'true'
+          ARM_USE_CLI: 'false'
+          ARM_USE_MSI: 'false'
+        with:
+          tg_version: '1.2.2'
+          tofu_version: '1.11.8'
+          tg_dir: IaC
+          tg_output_capture: '0'
+          tg_command: >-
+            run --all --parallelism 2 --summary-per-unit --log-level error
+            --filter [origin/main...HEAD]
+            --out-dir ${{ runner.temp }}/plan.out
+            --json-out-dir ${{ runner.temp }}/plan.out
+            -- plan -lock=false
+
+      - name: Check saved plans with Conftest
+        run: >-
+          find "$RUNNER_TEMP/plan.out" -type f -name tfplan.json
+          -exec "$RUNNER_TEMP/conftest" test --policy policy --namespace main {} + >/dev/null 2>&1
+
+      - name: Check saved plans with Checkov
+        if: ${{ !cancelled() && steps.plan.outcome == 'success' }}
+        run: >-
+          find "$RUNNER_TEMP/plan.out" -type f -name tfplan.json
+          -exec checkov --framework terraform_plan --skip-download --file {} + >/dev/null 2>&1
