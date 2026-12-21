@@ -4,9 +4,6 @@ metadata:
   name: openwiki-strict-mtls
   namespace: openwiki
 spec:
-  selector:
-    matchLabels:
-      app.kubernetes.io/name: openwiki
   mtls:
     mode: STRICT
 ---

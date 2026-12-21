@@ -86,8 +86,5 @@ metadata:
   name: n8n-strict-mtls
   namespace: automation
 spec:
-  selector:
-    matchLabels:
-      app.kubernetes.io/name: n8n
   mtls:
     mode: STRICT
