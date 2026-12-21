@@ -706,6 +706,28 @@ controller reads that exact digest from Harbor. During initial warm-up the
 tag list is empty and existing overrides stay in place. Direct pulls and
 Git changes are outside this policy. Paused registrations remain paused.
 
+### Diagnose an empty tag list
+
+Check the registration's observed generation and last check time first.
+`Ready=True` alone can describe a paused registration or an Application
+with zero matching images. Check `ignoreTags` at registration and image
+level and compare `status.imagesManaged` with the live Application images.
+Count the **intersection** of matching images and unpaused channels. The
+two exclusion groups overlap. On December 21, 32 Ready registrations
+included seven paused and six with zero images, with three in both groups.
+That left 22 distinct active channels.
+
+For a matching digest channel, use the
+[adapter's history key](../../clusters/homelab/apps/argocd-image-updater/promotion.py).
+Hash the exact UTF-8 path `/v2/<repository>/manifests/<tag>` with SHA-256,
+excluding the hostname and trailing newline. In the `promotion` container,
+check `/history/<lowercase hex hash>` read-only. The first retained pair
+contains the observation time in Unix seconds and the digest. Add 604800
+seconds to the timestamp to check eligibility. A missing record after
+a successful poll needs investigation even during warm-up. After eligibility,
+verify the Application override, running image ID and service recovery
+before counting an upgrade as successful.
+
 Check the controller Pod's `promotion` container logs for history entries
 and successful tag requests. A missing or mismatched eligible manifest
 blocks that update. Check upstream availability and Harbor retention before

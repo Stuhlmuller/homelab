@@ -1440,6 +1440,16 @@ peaks were 91.8 MiB cold and 51.6 MiB offline. One pair of probe timeouts
 also occurred under cold Maven load. Test sustained traffic before enabling
 active production clients.
 
+For a sustained cache check, use the tokenless `nora-check` client and
+six concurrent readers. Each reader fetches the cached is-number 7.0.0
+tarball, idna 3.10 wheel and commons-lang3 3.14.0 JAR in sequence, checks
+each SHA-256 against the cold receipt and waits three seconds between
+rounds. Use 60 rounds per reader. Record HTTP status, latency, QNAP claim
+identity, peak sampled working set, readiness, failed probes and restarts.
+Correlate direct registry failures with Cilium policy drops on the client
+endpoint. A timeout alone cannot prove a denial. Repeat cold installs
+separately because a cache hit does not exercise upstream latency.
+
 The [OpenClaw reader](../../clusters/homelab/apps/nora/openclaw-reader.yaml)
 allows the paused ai/openclaw identity through HBONE to NORA port 4000.
 It has no publishing account. npm uses the cluster registry and replaces
