@@ -174,7 +174,7 @@
       "id": "descheduler",
       "lifecycle": "active",
       "source": "IaC/homelab/us-west-2/apps/descheduler/stack.hcl",
-      "reason": "Track successful half-hourly runs and retain the paused Deployment monitor for historical results.",
+      "reason": "Track successful scheduled runs and retain the paused Deployment monitor for historical results.",
       "monitorIds": [
         "descheduler-workloads",
         "descheduler-freshness"
@@ -1320,7 +1320,7 @@
     "timeoutSeconds": 10,
     "retries": 1,
     "enabled": true,
-    "meaning": "The half-hourly CronJob is enabled and succeeded within the last hour.",
+    "meaning": "The Descheduler CronJob is enabled and succeeded within the last hour.",
     "limitations": "A successful run can make zero evictions. Inspect the Job logs and replacement Pods to verify balancing.",
     "sourceSignals": [
       {
