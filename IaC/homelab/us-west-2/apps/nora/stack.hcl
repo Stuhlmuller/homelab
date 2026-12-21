@@ -35,11 +35,10 @@ inputs = {
     }]
   }
   image_update = {
-    # Upstream publishes latest for v* tags. Require stable-only promotion first.
-    paused = true
+    paused = false
     images = [{
       alias            = "nora"
-      image_name       = "harbor.stinkyboi.com/proxy-ghcr/getnora-io/nora:latest"
+      image_name       = "harbor.stinkyboi.com/proxy-ghcr/getnora-io/nora:stable-semver-1.4.15"
       use_proxy_reader = true
       source_paths     = ["clusters/homelab/apps/nora/values.yaml"]
       helm             = { name = "image.repository", tag = "image.tag" }
