@@ -564,7 +564,7 @@ TCP. It writes to `data-media-postgres-0` from any eligible node. The separate
 restore verifier uses the isolated retained `media-postgres-restore-nfs41`
 claim on the nondefault `qnap-nfs41-retain` class. This reusable class uses
 the verified QNAP provisioner with `nfsvers=4.1`, `hard`, `local_lock=none`, and
-`Retain`; it does not change the default NFSv3 class or either existing claim.
+`Retain`.
 
 The backup verifies each dump and its checksum in a hidden staging directory
 before renaming the set to its final timestamp. A failed check leaves earlier
