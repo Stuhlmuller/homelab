@@ -318,18 +318,25 @@ Policy Bot resolves through CoreDNS and uses HTTPS to GitHub and its API.
 LiteLLM uses CoreDNS, its own PostgreSQL service, Langfuse web and HTTPS
 to [OpenRouter](../../clusters/homelab/apps/litellm/values.yaml) and the
 [AWS Bedrock runtime in Oregon](https://docs.aws.amazon.com/general/latest/gr/bedrock.html).
-Keep direct OpenRouter HTTPS while the
-[egress waypoint](../../clusters/homelab/platform/istio-egress/waypoint.yaml)
-is staged. LiteLLM may also use HBONE on TCP 15008 to that gateway's
-`istio-egress/waypoint` identity. Keep automatic sync off for the waypoint.
-Apply the matching CoreDNS and Istiod grants first. Sync only the namespace,
+Route OpenRouter through the
+[egress waypoint](../../clusters/homelab/platform/istio-egress/waypoint.yaml).
+LiteLLM uses DNS capture and HBONE on TCP 15008 to the
+`istio-egress/waypoint` identity. Only the waypoint has direct OpenRouter
+HTTPS access. Keep automatic reconciliation enabled with pruning off.
+
+For bootstrap, hold automatic sync and apply the matching CoreDNS and
+Istiod grants first. Sync only the namespace,
 [Cilium policy](../../clusters/homelab/platform/istio-egress/networkpolicy.yaml)
 and Gateway. Match the Harbor proxy digest to ingress during Istio upgrades.
 Require a ready proxy, connected xDS and an accepted Gateway before syncing
 the authorization policy and then the ServiceEntry. Confirm LiteLLM DNS
 capture, successful OpenRouter calls via the waypoint and denial for other
-identities before removing the direct grant. If routing fails, withdraw
-the ServiceEntry first and verify direct calls before stopping the proxy.
+identities. Verify the actual inference connection in Envoy. A running
+client may retain an earlier address even after a fresh DNS probe succeeds.
+Cycle the gateway Pod if needed and check inference again. Restore sync
+after verification. For rollback restore the reviewed direct hostname
+grant first, hold sync, withdraw the ServiceEntry and verify direct calls
+before stopping the proxy.
 If Envoy reports no healthy upstream, compare waypoint DNS proxy denials
 and Cilium's FQDN cache with the Pod search list. Allow only the expected
 search queries to CoreDNS. Keep the HTTPS grant on the absolute name.

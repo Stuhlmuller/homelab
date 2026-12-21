@@ -18,7 +18,7 @@ inputs = {
     ]
     syncPolicy = {
       automated = {
-        enabled = false
+        enabled = true
         prune   = false
       }
       syncOptions = ["CreateNamespace=false", "ServerSideApply=true"]
@@ -26,7 +26,7 @@ inputs = {
     info = [
       {
         name  = "activation"
-        value = "disabled until Gateway API CRDs and LiteLLM DNS capture are verified; qualify waypoint traffic after sync"
+        value = "LiteLLM uses DNS capture and the OpenRouter waypoint. Verify inference and upstream connections after changes."
       }
     ]
   }
