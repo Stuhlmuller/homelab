@@ -3,7 +3,6 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - externalsecret.yaml
-  - homelab-reader.yaml
   - authorizationpolicy.yaml
   - server-networkpolicy.yaml
   - virtualservice-app.yaml
