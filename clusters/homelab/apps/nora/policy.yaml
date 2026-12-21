@@ -79,6 +79,7 @@ spec:
         - matchName: pypi.org
         - matchName: files.pythonhosted.org
         - matchName: repo1.maven.org
+        - matchName: rubygems.org
       toPorts:
         - ports:
             - {port: "443", protocol: TCP}

@@ -10,3 +10,4 @@ resources:
   - openclaw-reader.yaml
   - grafana-reader.yaml
   - devlake-reader.yaml
+  - renovate-reader.yaml

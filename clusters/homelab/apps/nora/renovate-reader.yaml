@@ -1,0 +1,38 @@
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: nora-renovate-reader
+  namespace: nora
+spec:
+  action: ALLOW
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: nora
+  rules:
+    - from:
+        - source:
+            principals: [cluster.local/ns/automation/sa/renovate]
+      to:
+        - operation:
+            ports: ["4000"]
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: nora-renovate-reader
+  namespace: nora
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: nora
+      io.cilium.k8s.policy.serviceaccount: nora
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: automation
+            io.cilium.k8s.policy.serviceaccount: renovate
+            app.kubernetes.io/name: renovate
+            app.kubernetes.io/part-of: homelab-automation
+            app.kubernetes.io/component: primary
+      toPorts:
+        - ports: [{port: "15008", protocol: TCP}]

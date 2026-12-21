@@ -7,6 +7,8 @@ const ghcrReaderPath = '/var/run/secrets/renovate-harbor-ghcr/config.json';
 const quayReaderPath = '/var/run/secrets/renovate-harbor-quay/config.json';
 const harborConfigPath = '/var/run/secrets/renovate-harbor/config.json';
 const harborHost = 'harbor.stinkyboi.com';
+const npmProxy = 'http://nora.nora.svc.cluster.local:4000/npm/';
+const gemsProxy = 'http://nora.nora.svc.cluster.local:4000/gems/';
 const api = 'https://api.github.com';
 const owner = 'Stuhlmuller';
 
@@ -119,6 +121,24 @@ function renovatePolicy(token) {
       'security:openssf-scorecard',
     ],
     packageRules: [{
+      description: 'Use NORA for npm metadata when no registry was extracted.',
+      matchDatasources: ['npm'],
+      defaultRegistryUrls: [npmProxy],
+    }, {
+      description: 'Replace explicit public npm URLs without redirecting private registries.',
+      matchDatasources: ['npm'],
+      matchRegistryUrls: ['https://registry.npmjs.org', 'https://registry.npmjs.org/'],
+      registryUrls: [npmProxy],
+    }, {
+      description: 'Use the NORA compact index for default RubyGems lookups.',
+      matchDatasources: ['rubygems'],
+      defaultRegistryUrls: [gemsProxy],
+    }, {
+      description: 'Route explicit public RubyGems lookups through NORA.',
+      matchDatasources: ['rubygems'],
+      matchRegistryUrls: ['https://rubygems.org', 'https://rubygems.org/'],
+      registryUrls: [gemsProxy],
+    }, {
       description: 'Resolve Dev Container feature metadata via the existing GHCR proxy reader.',
       matchRepositories: [`${owner}/renovate`],
       matchManagers: ['devcontainer'],

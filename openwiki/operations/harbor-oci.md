@@ -1577,7 +1577,11 @@ and the matching outbound rule together to revoke access.
 2. Use a tokenless nora-check Pod. Verify CoreDNS allows only
    the nora and nora-check accounts from this namespace. Confirm the
    service name resolves, then verify mTLS to port 4000 and denial
-   from any other identity. Test a cold npm, PyPI and Maven install.
+   from any other identity. Test a cold npm, PyPI, Maven and RubyGems install.
+   For [RubyGems](https://github.com/getnora-io/nora/blob/v1.4.15/nora-registry/src/registry/gems.rs)
+   check the compact index at `/gems/info/rake` and compare the SHA-256
+   of `/gems/gems/rake-13.2.1.gem` with the index checksum. Require the
+   same version and hash after restart with upstream access denied.
    Verify direct registry traffic fails for the client, Docker routes
    are disabled and anonymous writes fail. The empty password source
    provides no publishing account. Check metadata and archive URLs
