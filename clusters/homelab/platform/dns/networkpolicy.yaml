@@ -192,6 +192,14 @@ spec:
                 - nofx
                 - nofx-frontend
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: nora
+          matchExpressions:
+            - key: io.cilium.k8s.policy.serviceaccount
+              operator: In
+              values:
+                - nora
+                - nora-check
+        - matchLabels:
             k8s:io.kubernetes.pod.namespace: public-tunnel
             io.cilium.k8s.policy.serviceaccount: cloudflared
         - matchLabels:

@@ -1356,7 +1356,9 @@ client access held pending protected planning and qualification.
    shared AWS parameter store allowlist.
    Check the single writer uses the retained QNAP NFSv4.1 claim. The
    filesystem backend writes to /data on that claim.
-2. Use a tokenless nora-check Pod. Verify mTLS to port 4000 and denial
+2. Use a tokenless nora-check Pod. Verify CoreDNS allows only
+   the nora and nora-check accounts from this namespace. Confirm the
+   service name resolves, then verify mTLS to port 4000 and denial
    from any other identity. Test a cold npm, PyPI and Maven install.
    Verify direct registry traffic fails for the client, Docker routes
    are disabled and anonymous writes fail. The empty password source
