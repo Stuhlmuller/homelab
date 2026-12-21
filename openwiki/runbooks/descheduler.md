@@ -92,6 +92,15 @@ on each destination. Check both ready endpoints, the disruption budget,
 private HTTPS and registry authentication after a move. To stop balancing,
 remove only the portable label under the hold below.
 
+The [Harbor nginx frontend](../operations/harbor-oci.md#harbor-mesh-boundaries)
+mounts only its ConfigMap. Keep two replicas on distinct hosts and one
+available during voluntary disruptions. Allow a third host for surge,
+32 MiB requested and 128 MiB physical per Pod. Test the exact pinned
+image from both Traefik replicas on each destination, then verify
+registry authentication and pulls through the normal endpoint. To
+withdraw enrollment under the hold below, remove only the portable label.
+Keep both replicas and the disruption budget.
+
 The [Harbor chart exporter](../../clusters/homelab/apps/harbor/values.yaml)
 serves metrics only. It mounts a Secret and needs 64 MiB requested and
 256 MiB physical headroom. Before enrollment, run its pinned Pod template

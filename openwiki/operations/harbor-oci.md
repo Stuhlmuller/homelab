@@ -891,7 +891,7 @@ the rules before changing the Pod label. Keep the namespace defaults.
 For a preflight, start a tokenless copy of the pinned nginx template with
 the ambient label and the existing configuration. Omit the `release` label
 so neither the Service nor the ReplicaSet selects it. Verify that the
-EndpointSlice still contains only the serving Pod. From each Traefik replica
+EndpointSlice still contains only the original serving Pods. From each Traefik replica
 check the isolated Pod on TCP 8080 with the registry Host header. Require
 the registry challenge, healthy API and both service account identities in
 inbound ztunnel logs. Remove the copy and repeat the checks through the
