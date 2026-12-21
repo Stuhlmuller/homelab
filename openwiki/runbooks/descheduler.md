@@ -82,6 +82,16 @@ override, Ready Service endpoint and private health route after a move. A single
 Exclude database writers, system services, host devices and pinned workloads.
 Do not add the forced eviction annotation, which bypasses native filters.
 
+The [Harbor portal](../../clusters/homelab/apps/harbor/values.yaml)
+serves static files and mounts only configuration. Keep two replicas on
+different hosts with at least one available during voluntary disruptions.
+Reserve a third host for rolling updates and 32 MiB requested and 128 MiB
+physical headroom per Pod. Before enrollment, [compare the portal page
+from Core and nginx](../operations/harbor-oci.md#harbor-mesh-boundaries)
+on each destination. Check both ready endpoints, the disruption budget,
+private HTTPS and registry authentication after a move. To stop balancing,
+remove only the portable label under the hold below.
+
 The [Harbor chart exporter](../../clusters/homelab/apps/harbor/values.yaml)
 serves metrics only. It mounts a Secret and needs 64 MiB requested and
 256 MiB physical headroom. Before enrollment, run its pinned Pod template
