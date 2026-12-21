@@ -102,6 +102,8 @@ spec:
       app.kubernetes.io/instance: harbor
       app.kubernetes.io/component: portal
       io.cilium.k8s.policy.serviceaccount: harbor-portal
+    matchExpressions:
+      - {key: istio.io/dataplane-mode, operator: DoesNotExist}
   ingress:
     - fromEndpoints:
         - matchLabels:
@@ -177,6 +179,16 @@ spec:
       toPorts:
         - ports: [{port: "15008", protocol: TCP}]
   egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: harbor
+            app.kubernetes.io/name: harbor
+            app.kubernetes.io/instance: harbor
+            app.kubernetes.io/component: portal
+            io.cilium.k8s.policy.serviceaccount: harbor-portal
+            istio.io/dataplane-mode: ambient
+      toPorts:
+        - ports: [{port: "15008", protocol: TCP}]
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: kube-system
@@ -341,6 +353,16 @@ spec:
         - ports:
             - {port: "8001", protocol: TCP}
   egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: harbor
+            app.kubernetes.io/name: harbor
+            app.kubernetes.io/instance: harbor
+            app.kubernetes.io/component: portal
+            io.cilium.k8s.policy.serviceaccount: harbor-portal
+            istio.io/dataplane-mode: ambient
+      toPorts:
+        - ports: [{port: "15008", protocol: TCP}]
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: kube-system

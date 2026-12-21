@@ -890,6 +890,20 @@ inbound ztunnel logs. Remove the copy and repeat the checks through the
 normal listeners after rollout. The nginx connections to Core and the
 portal still use the Cilium application port rules.
 
+The [portal transport policies](../../clusters/homelab/apps/harbor/portal-access.yaml)
+stage a separate path for ambient Pods. Keep the serving portal unlabeled
+while Core still probes it directly. Cilium permits HBONE to the ambient
+portal from nginx and Core. Istio checks their service accounts and allows
+only TCP 8080. The direct ingress rule selects only unlabeled portal Pods.
+
+For a rehearsal use the pinned portal template without the release label,
+with token mounting disabled and `istio.io/dataplane-mode: ambient`. Verify
+the Service endpoints stay unchanged. Compare the root page from nginx
+through the Service and the trial Pod IP. Require both authenticated
+identities in ztunnel logs and a healthy Harbor API. Remove the trial Pod.
+Repeat from enrolled Core before changing the serving template. To roll
+back, restore the unlabeled template before withdrawing the mesh rules.
+
 The [namespace policies](../../clusters/homelab/apps/harbor/namespace.yaml)
 require STRICT mTLS and default-deny inbound access for mesh members.
 Enroll Pod templates individually. The bootstrap, historical scan and both
