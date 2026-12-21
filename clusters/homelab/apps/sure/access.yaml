@@ -1,3 +1,14 @@
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  namespace: sure
+  name: default
+  annotations:
+    argocd.argoproj.io/sync-wave: '-4'
+spec:
+  mtls:
+    mode: STRICT
+---
 apiVersion: v1
 kind: ServiceAccount
 metadata:

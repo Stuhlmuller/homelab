@@ -187,7 +187,13 @@ Ambient is intentionally not enabled for:
 The [Prometheus server policy](../../clusters/homelab/apps/prometheus/authorizationpolicy.yaml)
 requires STRICT for Grafana, Uptime Kuma and its own scrape and reloader
 traffic. The operator keeps its separate native TLS exception on TCP 10250
-for the control plane. The [Bulldozer overlay](../../clusters/homelab/apps/bulldozer-staged/kustomization.yaml)
+for the control plane. Its [certificate Jobs](../../clusters/homelab/apps/prometheus/operator-policy.yaml)
+require STRICT mTLS and accept no inbound connections. Verify both the
+create and patch hooks complete and a server-side PrometheusRule dry run
+passes. The operator shares the chart name with these Jobs, so retain
+the component selector when upgrading the chart.
+
+The [Bulldozer overlay](../../clusters/homelab/apps/bulldozer-staged/kustomization.yaml)
 permits only the Traefik mesh principal on TCP 8080. Its Deployment stays at
 zero replicas. While paused, the registered
 [base policy](../../clusters/homelab/apps/bulldozer/networkpolicy.yaml)
