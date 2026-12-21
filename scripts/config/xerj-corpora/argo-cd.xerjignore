@@ -1,7 +1,0 @@
-# Keep the reference index focused on implementation; the clone retains these paths.
-/argo-cd/resource_customizations/
-/argo-cd/docs/
-/argo-cd/ui/
-/argo-cd/hack/
-/argo-cd/test/
-/argo-cd/manifests/
