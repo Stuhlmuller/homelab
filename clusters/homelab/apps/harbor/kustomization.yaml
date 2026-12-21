@@ -27,6 +27,7 @@ resources:
   - nginx-access.yaml
   - portal-access.yaml
   - backend-access.yaml
+  - registry-access.yaml
   - networkpolicy.yaml
   - virtualservice.yaml
   - bootstrap-job.yaml
