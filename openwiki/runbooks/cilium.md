@@ -1170,6 +1170,33 @@ peer health remains available. A timeout alone is inconclusive. On failure
 restore host audit immediately, narrow the selector to previously qualified
 workers and verify recovery. Clear temporary audit mode once safe.
 
+### Control-plane host ingress
+
+The [control-plane policy](../../clusters/homelab/platform/cilium/workload-policy/control-plane-host-ingress.yaml)
+selects the control-plane role directly. Confirm only Acer matches and that
+its host endpoint carries the role. Keep TCP 50000 and 6443 reachable from
+the management LAN. Workers use TCP 50001 for Talos trust and 6443 for the
+API. Keep the resolver, DHCP, metrics, connector and peer grants in sync
+with their worker equivalents. Host-network clients share a node identity.
+
+For each new API client, mirror its Cilium egress selector on the receiving
+host, including namespace, service account and workload labels. Include
+short-lived jobs and the dedicated CI proxy. Never infer the full allowlist
+from active connections. Before enforcement compare observed API clients
+and running endpoint identities with the ingress entries for TCP 6443 in
+`cilium-dbg bpf policy get` on the host endpoint. On December 21 all 44
+listed running clients matched and the other 61 had no such identity grant.
+
+Sync the worker policy first and the control-plane policy separately.
+For a fresh rollout use host audit as above. Audit resets on agent restart.
+Verify API readiness, proxied kubelet health, fresh metrics, direct Talos
+and Talos through Acer to all workers. Require peer health and a Cilium
+deny verdict for LAN TCP 4240 after disabling audit. Check a protected
+runner request through the CI proxy independently. If a required path
+fails, restore audit on Acer, revert only this policy through Git and
+remove the named resource after confirming the rollback. Leave worker
+enrollment intact. Host egress and IPv6 require separate verification.
+
 ## Make enforcement persistent
 
 Use the authenticated LAN Kubernetes and Talos paths. Before registering the
