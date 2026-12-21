@@ -1192,13 +1192,11 @@ full image download, and signature verification. A cold pull on
 [December 13 publication](https://github.com/Stuhlmuller/homelab/actions/runs/49155421579).
 
 The [External Secrets controller policy](../../clusters/homelab/apps/external-secrets/networkpolicy.yaml)
-permits the regional ECR API on TCP 443 for Harbor Core's hourly recovery
-token refresh. The name covers the regional API. IAM restricts the reader's
-actions. No registry or layer host is granted. The webhook and certificate
-controller have no such access. Check that `harbor-core-ecr-pull` in
-`harbor` reports Ready with a new refresh time after a policy change.
-Check the controller's DNS and HTTPS verdicts before retrying. A fresh token
-alone does not prove a recovery pull. Run recovery manually.
+keeps SSM access and excludes the ECR API during normal operation.
+[Manual recovery](../guides/harbor-image-mirroring.md#verify-a-historical-ecr-cold-core-pull)
+temporarily permits the controller to request a token for the independent
+bootstrap account. Close that permission immediately after issuance.
+The token uses OnChange refresh and is removed after recovery.
 
 The [ECR reader](../../clusters/homelab/apps/harbor/core-bootstrap-pull.yaml)
 declares the API's `Retain` deletion policy and its default conversion,
@@ -1957,8 +1955,8 @@ The [historical ECR cold-pull check](../guides/harbor-image-mirroring.md#verify-
 uses its exact publication receipt and a Ready worker's kubelet with the
 dedicated ServiceAccount. It verifies the live Application spec and Core image
 while Core or Argo sync is unhealthy. The proof records the exact image digest
-and tested worker. Verify a direct ECR route on every eligible Core worker
-before manual recovery.
+and tested worker. Limit the direct ECR route to the recovery worker
+during the authorized window.
 
 ## Maintainerr image prerequisite
 
