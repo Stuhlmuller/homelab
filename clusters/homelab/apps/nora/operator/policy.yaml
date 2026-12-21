@@ -1,0 +1,28 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: nora-grafana-import
+  namespace: nora
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: nora-grafana-import
+      io.cilium.k8s.policy.serviceaccount: nora
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+            io.cilium.k8s.policy.serviceaccount: coredns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toFQDNs:
+        - matchName: grafana.com
+        - matchName: storage.googleapis.com
+      toPorts:
+        - ports: [{port: "443", protocol: TCP}]

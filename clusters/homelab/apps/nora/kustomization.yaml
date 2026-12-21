@@ -6,3 +6,4 @@ resources:
   - proxy-pull.yaml
   - policy.yaml
   - openclaw-reader.yaml
+  - grafana-reader.yaml

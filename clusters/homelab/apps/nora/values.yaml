@@ -30,7 +30,7 @@ config:
   server:
     public_url: http://nora.nora.svc.cluster.local:4000
   registries:
-    enable: [npm, pypi, maven]
+    enable: [npm, pypi, maven, raw]
   auth:
     enabled: true
     anonymous_read: true
