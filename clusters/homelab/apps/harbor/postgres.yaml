@@ -54,6 +54,7 @@ spec:
       labels:
         app.kubernetes.io/name: harbor-postgres
         app.kubernetes.io/part-of: harbor
+        istio.io/dataplane-mode: ambient
     spec:
       serviceAccountName: harbor-postgres
       automountServiceAccountToken: false

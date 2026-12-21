@@ -960,8 +960,8 @@ the affected direct rules before removing any enrollment label. Keep the
 namespace policies and the retained backup claim.
 
 The bootstrap and scan Jobs use HBONE to Core on application port 8080.
-PostgreSQL still receives direct TCP 5432 traffic from its clients.
-Valkey uses ambient mTLS on TCP 6379. The [data policies](../../clusters/homelab/apps/harbor/data-access.yaml)
+PostgreSQL and Valkey require ambient mTLS on TCP 5432 and 6379 respectively.
+The [data policies](../../clusters/homelab/apps/harbor/data-access.yaml)
 select ambient destinations only for HBONE. Core, Jobservice and the chart
 exporter need both stores. The backup account needs only PostgreSQL.
 Registry and Trivy need only Valkey. Keep the TCP 6379 probe exception
