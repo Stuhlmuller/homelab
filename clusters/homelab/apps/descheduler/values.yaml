@@ -1,7 +1,8 @@
 kind: CronJob
 suspend: true
 schedule: "*/15 * * * *"
-startingDeadlineSeconds: 120
+# The controller needed just over three minutes to regain leadership.
+startingDeadlineSeconds: 300
 # Place only the job on larger hosts. Leave the policy's node scope unrestricted.
 nodeSelector:
   homelab.stuhlmuller.dev/batch-memory: 6gi-plus

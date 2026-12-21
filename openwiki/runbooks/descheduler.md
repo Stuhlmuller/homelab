@@ -13,6 +13,15 @@ suspended so a missing registration cannot start evictions. It uses the eviction
 disruption budgets and checks node fit. The total limit is one Pod per run.
 The scheduler chooses the replacement node. A run need not move anything.
 
+Allow a missed start for five minutes within the 15-minute interval.
+During the December 21 restart the controller regained leadership at
+03:03:02 UTC, after the 03:00 start had expired under the former two-minute
+deadline. The 03:15 and 03:30 Jobs completed. The five-minute window
+covers that observed delay and leaves ten minutes before the next tick.
+Keep concurrency set to Forbid. After recovery compare the scheduled
+timestamp, actual start and completion. Longer outages can still skip a
+cycle. Wait for the next scheduled run instead of creating a second Job.
+
 The third Argo source renders only the [runner policy](../../clusters/homelab/apps/descheduler/networkpolicy.yaml).
 The Git values reference and chart overrides stay separate. Cilium matches
 the Descheduler account and both chart labels. Allow the local kubelet to
@@ -82,7 +91,7 @@ so suspend before changing enrollment or storage and repeat the checks.
 ## Temporary enrollment hold
 
 Use a trusted LAN operator session. Start between scheduled runs, outside
-the two-minute missed-start window. Check the Application revision against
+the five-minute missed-start window. Check the Application revision against
 reviewed `main`, its Helm overrides, rendered policy, Pod disruption budgets
 and current capacity. Keep private copies of the Application and CronJob
 UIDs and specs. Stop if a Job is active or another operator owns the hold.
