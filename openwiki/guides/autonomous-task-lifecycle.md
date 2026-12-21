@@ -9,7 +9,6 @@ tags: [homelab, guides]
 
 ## Record and resume
 
-Open GitHub issues only when the user explicitly requests issue creation.
 Use the task conversation or PR for progress and handoffs by default.
 
 Search existing issues, specs, PRs and active owners first. Reuse the record and
