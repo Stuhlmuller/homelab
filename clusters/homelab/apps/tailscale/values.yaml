@@ -17,9 +17,10 @@ operatorConfig:
   defaultTags:
     - tag:k8s-operator
 proxyConfig:
+  defaultProxyClass: harbor-proxy
   defaultTags: tag:k8s
   image:
-    repository: docker.io/tailscale/tailscale
+    repository: harbor.stinkyboi.com/proxy-dockerhub/tailscale/tailscale
     digest: sha256:8c42c4574ab066384fcb72f69e086a2ff1dd3652eb6f56856cee34bcf0d2f680
 apiServerProxyConfig:
   mode: "true"
