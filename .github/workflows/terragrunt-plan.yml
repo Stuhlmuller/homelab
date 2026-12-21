@@ -84,4 +84,4 @@ jobs:
           tg_command: >-
             run --all --parallelism 2 --summary-per-unit --log-level stderr
             --filter [origin/main...HEAD]
-            -- plan -lock=false -no-color
+            -- plan -lock=false
