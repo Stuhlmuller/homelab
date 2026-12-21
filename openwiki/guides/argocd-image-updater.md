@@ -481,6 +481,13 @@ not enroll a workload. The module emits the upstream v1.3.0
 alongside each reader. Otherwise the API defaults that settings block to
 `semver` and overrides the strategy on the parent.
 
+When switching to a public mirror, check the live image entry after apply.
+Removing the reader can leave a defaulted `commonUpdateSettings` block
+with `updateStrategy: semver`. Compare the image entry with the checked
+plan. For an image that inherits digest tracking, remove only the obsolete
+block after a server dry run with a precondition on the current spec.
+Verify the new generation and digest before resuming sync.
+
 The updater Application owns three ExternalSecrets in `argocd`, each reading
 one approved SSM parameter and creating the matching
 `harbor-<project>-pull` Docker config Secret. The pinned chart's namespaced
