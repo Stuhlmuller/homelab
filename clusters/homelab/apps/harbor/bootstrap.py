@@ -141,19 +141,28 @@ def desired_replication_policy(rule, source_registry_id, paused=None):
     validate_replication_policy({**CHAINGUARD_REPLICATION, "paused": paused, "rules": (rule,)})
     if type(source_registry_id) is not int or source_registry_id <= 0:
         raise BootstrapError("Chainguard source registry ID is required")
+    return pull_policy(
+        f"chainguard-{rule['repository'].split('/', 1)[1]}",
+        "Repository-managed Chainguard import; exact stable tag",
+        source_registry_id, rule["repository"], rule["source_tag"],
+        rule["destination"].split("/", 1)[0], CHAINGUARD_REPLICATION["schedule"], paused,
+    )
+
+
+def pull_policy(name, description, source_registry_id, repository, tag, namespace, schedule, paused):
     return {
-        "name": f"chainguard-{rule['repository'].split('/', 1)[1]}",
-        "description": "Repository-managed Chainguard import; exact stable tag",
-        "dest_namespace": rule["destination"].split("/", 1)[0],
+        "name": name,
+        "description": description,
+        "dest_namespace": namespace,
         "dest_namespace_replace_count": 0,
         "dest_registry": {"id": 0},
         "src_registry": {"id": source_registry_id},
-        "trigger": {"type": "scheduled", "trigger_settings": {"cron": "0 0 * * * *"}},
+        "trigger": {"type": "scheduled", "trigger_settings": {"cron": schedule}},
         "enabled": not paused,
         "replicate_deletion": False,
         "override": True,
-        "filters": [{"type": "name", "value": rule["repository"]},
-                     {"type": "tag", "value": rule["source_tag"]}],
+        "filters": [{"type": "name", "value": repository},
+                     {"type": "tag", "value": tag}],
     }
 
 
@@ -237,22 +246,30 @@ def reconcile_replication(client, policy):
     source = reconcile_registry(client, policy["source_registry"])
     for rule in policy["rules"]:
         desired = desired_replication_policy(rule, source["id"], policy["paused"])
-        query = urllib.parse.urlencode({"name": desired["name"]})
-        policies, _ = client.request("GET", "/replication/policies?" + query)
-        if not isinstance(policies, list) or len(policies) > 1:
-            raise BootstrapError("Chainguard replication policy is missing or ambiguous")
-        if not policies:
-            _, headers = client.request("POST", "/replication/policies", desired,
-                                        expected=(201,), json_response=False)
-            identifier = created_id(headers, "/replication/policies")
-        else:
-            current = policies[0]
-            identifier = positive_id(current.get("id"))
-            if not replication_matches(current, desired):
-                client.request("PUT", f"/replication/policies/{identifier}", desired, json_response=False)
-        verified, _ = client.request("GET", f"/replication/policies/{identifier}")
-        if not isinstance(verified, dict) or not replication_matches(verified, desired):
-            raise BootstrapError("Harbor replication policy verification failed")
+        reconcile_pull_policy(client, desired)
+
+
+def reconcile_pull_policy(client, desired):
+    query = urllib.parse.urlencode({"name": desired["name"]})
+    policies, headers = client.request("GET", "/replication/policies?" + query)
+    if policies is None and headers.get("X-Total-Count") == "0":
+        policies = []
+    if not isinstance(policies, list) or len(policies) > 1:
+        raise BootstrapError("Harbor replication policy is missing or ambiguous")
+    if not policies:
+        _, headers = client.request("POST", "/replication/policies", desired,
+                                    expected=(201,), json_response=False)
+        identifier = created_id(headers, "/replication/policies")
+    else:
+        current = policies[0]
+        if current.get("name") != desired["name"]:
+            raise BootstrapError("Harbor returned a different replication policy")
+        identifier = positive_id(current.get("id"))
+        if not replication_matches(current, desired):
+            client.request("PUT", f"/replication/policies/{identifier}", desired, json_response=False)
+    verified, _ = client.request("GET", f"/replication/policies/{identifier}")
+    if not isinstance(verified, dict) or not replication_matches(verified, desired):
+        raise BootstrapError("Harbor replication policy verification failed")
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -418,6 +435,11 @@ def reconcile_proxy_caches(client):
         if (verified is None or verified["registry_id"] != identifier
                 or any(verified["metadata"].get(key) != value for key, value in PROXY_METADATA.items())):
             raise BootstrapError("Harbor proxy project verification failed")
+        if name == "proxy-ghcr":
+            reconcile_pull_policy(client, pull_policy(
+                "n8n-stable", "Mirror the stable n8n channel for Argo CD Image Updater",
+                identifier, "n8n-io/n8n", "stable", "homelab", "0 */10 * * * *", paused=False,
+            ))
 
 
 def kubernetes_tag_artifact(client, repository, expected_digest, immutable=False):

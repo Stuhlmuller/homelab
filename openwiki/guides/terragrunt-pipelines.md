@@ -238,6 +238,20 @@ Before adding a hosted entrypoint, verify that it fails closed on missing
 checks, preserves the separate protected identities, keeps plan JSON and logs
 private, and applies only the exact scanned binaries on the same runner.
 
+### Controller-owned Image Updater finalizer
+
+The [registration check](../../.github/workflows/templates/plan-policy/identity.rego)
+rejected a saved NORA plan on December 21 even though OpenTofu reported
+no changes. Image Updater had added its own finalizer to the observed object.
+The desired manifest omitted that field before and after refresh.
+
+Accept this difference only for a known no-op with identical before and
+after records, the exact ImageUpdater identity and the single observed
+controller finalizer. An explicit empty list is a different intent. Keep
+updates, deletions and ownership changes on the existing review path. If
+the controller changes its finalizer, inspect a new private plan before
+changing the check. Never remove a live finalizer to satisfy a plan check.
+
 Run the workflow and policy checks locally:
 
 ```sh

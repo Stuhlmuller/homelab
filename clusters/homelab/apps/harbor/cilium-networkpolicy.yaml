@@ -535,7 +535,9 @@ spec:
         - ports:
             - {port: "6379", protocol: TCP}
     - toFQDNs:
-        # Scheduled Chainguard replication source and blob delivery.
+        # Scheduled n8n and Chainguard imports and their blob redirects.
+        - matchName: ghcr.io
+        - matchName: pkg-containers.githubusercontent.com
         - matchName: cgr.dev
         - matchName: 9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com
       toPorts:

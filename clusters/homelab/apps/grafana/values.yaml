@@ -17,6 +17,8 @@ downloadDashboardsImage:
   sha: 7c12af72ceb38b7432ab85e1a265cff6ae58e06f95539d539b654f2cfa64bb13
 deploymentStrategy:
   type: Recreate
+readinessProbe:
+  timeoutSeconds: 5
 resources:
   requests:
     memory: 768Mi
@@ -31,6 +33,16 @@ extraSecretMounts:
     readOnly: true
     optional: false
 grafana.ini:
+  database:
+    # Bound read retries while the single writer uses the existing NFS claim.
+    query_retries: 4
+  analytics:
+    check_for_updates: false
+    check_for_plugin_updates: false
+    reporting_enabled: false
+  plugins:
+    preinstall_auto_update: false
+    public_key_retrieval_disabled: true
   server:
     root_url: https://grafana.stinkyboi.com
   auth.azuread:
@@ -53,7 +65,25 @@ grafana.ini:
 podAnnotations:
   homelab.rst.io/alerting-provisioning-version: "26"
 plugins:
-  - yesoreyeram-infinity-datasource@4.0.0
+  - elasticsearch@12.10.0@http://nora.nora.svc.cluster.local:4000/raw/grafana/elasticsearch-12.10.0.zip
+  - grafana-advisor-app@1.1.4@http://nora.nora.svc.cluster.local:4000/raw/grafana/grafana-advisor-app-1.1.4.zip
+  - grafana-exploretraces-app@2.2.1@http://nora.nora.svc.cluster.local:4000/raw/grafana/grafana-exploretraces-app-2.2.1.zip
+  - grafana-lokiexplore-app@2.6.0@http://nora.nora.svc.cluster.local:4000/raw/grafana/grafana-lokiexplore-app-2.6.0.zip
+  - grafana-metricsdrilldown-app@2.5.1@http://nora.nora.svc.cluster.local:4000/raw/grafana/grafana-metricsdrilldown-app-2.5.1.zip
+  - grafana-postgresql-datasource@13.0.7@http://nora.nora.svc.cluster.local:4000/raw/grafana/grafana-postgresql-datasource-13.0.7.zip
+  - grafana-pyroscope-app@2.3.1@http://nora.nora.svc.cluster.local:4000/raw/grafana/grafana-pyroscope-app-2.3.1.zip
+  - grafana-pyroscope-datasource@13.0.11@http://nora.nora.svc.cluster.local:4000/raw/grafana/grafana-pyroscope-datasource-13.0.11.zip
+  - influxdb@13.2.0@http://nora.nora.svc.cluster.local:4000/raw/grafana/influxdb-13.2.0.zip
+  - jaeger@13.0.9@http://nora.nora.svc.cluster.local:4000/raw/grafana/jaeger-13.0.9.zip
+  - loki@13.2.6@http://nora.nora.svc.cluster.local:4000/raw/grafana/loki-13.2.6.zip
+  - mssql@13.1.0@http://nora.nora.svc.cluster.local:4000/raw/grafana/mssql-13.1.0.zip
+  - mysql@13.1.8@http://nora.nora.svc.cluster.local:4000/raw/grafana/mysql-13.1.8.zip
+  - opentsdb@13.0.9@http://nora.nora.svc.cluster.local:4000/raw/grafana/opentsdb-13.0.9.zip
+  - prometheus@13.3.2@http://nora.nora.svc.cluster.local:4000/raw/grafana/prometheus-13.3.2.zip
+  - stackdriver@12.7.0@http://nora.nora.svc.cluster.local:4000/raw/grafana/stackdriver-12.7.0.zip
+  - tempo@13.5.1@http://nora.nora.svc.cluster.local:4000/raw/grafana/tempo-13.5.1.zip
+  - yesoreyeram-infinity-datasource@4.0.0@http://nora.nora.svc.cluster.local:4000/raw/grafana/yesoreyeram-infinity-datasource-4.0.0.zip
+  - zipkin@12.4.13@http://nora.nora.svc.cluster.local:4000/raw/grafana/zipkin-12.4.13.zip
 defaultCurlOptions: "-sSfL"
 initChownData:
   enabled: false
@@ -180,24 +210,18 @@ dashboardProviders:
 dashboards:
   kubernetes:
     k8s-views-global:
-      gnetId: 15757
-      revision: 43
+      url: http://nora.nora.svc.cluster.local:4000/raw/grafana/15757-43.json
     k8s-views-namespaces:
-      gnetId: 15758
-      revision: 46
+      url: http://nora.nora.svc.cluster.local:4000/raw/grafana/15758-46.json
     k8s-views-pods:
-      gnetId: 15760
-      revision: 39
+      url: http://nora.nora.svc.cluster.local:4000/raw/grafana/15760-39.json
     k8s-system-api-server:
-      gnetId: 15761
-      revision: 21
+      url: http://nora.nora.svc.cluster.local:4000/raw/grafana/15761-21.json
     k8s-system-coredns:
-      gnetId: 15762
-      revision: 22
+      url: http://nora.nora.svc.cluster.local:4000/raw/grafana/15762-22.json
   monitoring:
     k8s-addons-prometheus:
-      gnetId: 19105
-      revision: 9
+      url: http://nora.nora.svc.cluster.local:4000/raw/grafana/19105-9.json
 dashboardsConfigMaps:
   homelab: grafana-dashboard-homelab-overview
 alerting:

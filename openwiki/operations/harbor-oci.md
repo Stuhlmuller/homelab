@@ -191,7 +191,14 @@ manifest alone cannot prove the current layer delivery path.
 
 Core also discovers the configured
 Chainguard replication source, and Jobservice transfers its images from
-`cgr.dev` and its exact blob redirect host. Registry uses CoreDNS and Valkey.
+`cgr.dev` and its exact blob redirect host. Jobservice also pulls
+`n8n-io/n8n:stable` from `ghcr.io` and `pkg-containers.githubusercontent.com`
+every ten minutes. The native `n8n-stable` rule reuses the verified GHCR
+registry and preserves the path under the private `homelab` project.
+Listing all upstream tags through the proxy exceeded Image Updater’s
+ten-second timeout. Verify the local stable digest against GHCR before
+enrollment. To pause imports, disable the rule in bootstrap and reconcile.
+Registry uses CoreDNS and Valkey.
 The built-in Trivy adapter gets images from Core and uses Google Registry
 Mirror and GHCR for vulnerability and Java database updates. Trivy resolves
 dependencies offline so Harbor has no direct Maven Central access. Java
@@ -1411,6 +1418,79 @@ and the matching outbound rule together to revoke access.
    Recover from Git and upstream, retaining the original claim until the
    replacement is verified. On failure stop the test and scale the
    instance to zero. Keep direct upstream access closed for clients.
+
+### Grafana artifact import
+
+NORA 1.4.15 serves [raw files](https://github.com/getnora-io/nora/blob/v1.4.15/nora-registry/src/registry/raw.rs)
+from local storage. It has no raw upstream. Its native import sources are
+Artifactory and Nexus. The [operator overlay](../../clusters/homelab/apps/nora/operator/kustomization.yaml)
+uses the NORA identity to stage versioned Grafana downloads. It is outside
+the Argo resource list. The temporary policy grants this importer DNS and
+HTTPS to Grafana and its storage redirect. The main server gains no new
+upstream access. Its [reader policy](../../clusters/homelab/apps/nora/grafana-reader.yaml)
+requires Grafana's namespace and service account over ambient mTLS.
+NORA also exposes its other enabled formats to authenticated mesh readers.
+No publishing credentials are issued.
+
+From a trusted LAN checkout confirm that nora-data is Bound to the retained
+QNAP claim. Check no other import is active. Review the [SHA-256 list](../../clusters/homelab/apps/nora/operator/grafana.sha256)
+against trusted dashboard revisions and signed linux/amd64 plugin manifests.
+Each plugin filename is its ID and version. Each dashboard uses ID and
+revision. The [importer](../../clusters/homelab/apps/nora/operator/import-grafana.py)
+mounts only storage/raw/grafana. It checks existing files and links each
+verified download without replacing any prior object. The dedicated QNAP
+export maps the importer and NORA to the same NAS owner. Require that
+mapping before importing. After checksum verification, keep each file at
+mode 0600. Reject symbolic links and multiply linked files. Confirm reads
+from another worker after a permission or export change.
+
+```sh
+overlay=clusters/homelab/apps/nora/operator
+kubectl create --dry-run=server -k "$overlay"
+kubectl create -k "$overlay"
+kubectl -n nora wait job/nora-grafana-import --for=condition=complete --timeout=15m
+kubectl -n nora logs job/nora-grafana-import
+kubectl delete -k "$overlay"
+```
+
+Always remove the temporary Job, input ConfigMap and policy after inspecting
+the result, including on failure. Confirm the overlay still matches the
+one created. Never delete the PVC. A mismatch stops the import. Investigate
+it before retrying. Require every file to match over HTTP at
+`http://nora.nora.svc.cluster.local:4000/raw/grafana/<filename>` from an
+allowed reader with direct registry access blocked before switching Grafana.
+Exercise an empty plugin directory, verify plugin signatures and check
+dashboard provisioning. To roll back, restore the prior consumer first,
+then remove its grants and disable raw serving. Keep the QNAP files.
+
+The [Grafana release](../../clusters/homelab/apps/grafana/values.yaml)
+uses the chart's dashboard URLs and Grafana's
+[versioned preinstall URLs](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#preinstall).
+All 18 default plugins plus Infinity use explicit versions. Grafana keeps
+signature verification with the key shipped in its image. Before changing
+the image, compare its default plugin set and embedded signing key against
+the staged files. Update the import checksums and NORA URLs together and
+repeat the empty-directory test. The operator must refresh this raw catalog
+until automated publication is available. Never enable unsigned plugins.
+
+The [egress policy](../../clusters/homelab/apps/grafana/egress-policy.yaml)
+allows the NORA service through HBONE. Preserve GitHub data and Entra login.
+Require a fresh dashboard download, all 19 plugin registrations, a successful
+health response and the private login route. Check logs for signature,
+provisioning and SQLite errors separately. The isolated test started on a
+fresh database. It does not validate the existing NFS-backed SQLite file.
+Grafana 13.2.0 had query retries disabled. The existing database produced
+47 lock errors in a 15-minute sample. Set the native
+[query retry limit](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#query_retries)
+to four. Leave transaction retries and the rollback journal unchanged.
+The isolated startup test returned 30 healthy responses with a maximum of
+3.2 seconds. Allow five seconds for the readiness check while retaining its
+ten-second cadence and three-failure threshold.
+Compare error counts, dashboard reads and health over another 15 minutes
+after rollout. Retry handling cannot guarantee safe SQLite locking across
+nodes. Preserve the single writer and keep it out of Descheduler.
+On failure retain the claim, restore the prior reviewed consumer and verify
+the original dashboards and login before withdrawing the reader.
 
 ### Harbor admission for application namespaces
 

@@ -944,13 +944,14 @@ paired backup before migrations when those changes must be preserved.
 
 The [n8n registration](../../IaC/homelab/us-west-2/apps/n8n/stack.hcl)
 delegates the n8n application image to [Argo CD Image Updater](../guides/argocd-image-updater.md#enroll-a-workload).
-It resolves the Harbor GHCR proxy's `stable` tag and writes the digest to the
+It resolves the [private Harbor replica](../operations/harbor-oci.md) of
+`n8n-io/n8n:stable` and writes the digest to the
 Helm source in Argo CD. This follows stable releases across major versions
 without a separate PR. The PostgreSQL server and wait container remain
 independently pinned. Check [v3 breaking changes](https://github.com/n8n-io/n8n-docs/blob/main/docs/changelog/v30-breaking-changes.md)
 and the database version before the first upgrade.
 
-Hold automated sync before the first handoff. Verify a restore-tested paired
+Verify the replica matches GHCR and hold sync during the first handoff. Verify a restore-tested paired
 checkpoint and the candidate's database migration compatibility before
 activation. Check that the updater writes a digest for the n8n application
 container before releasing the sync hold. After sync, confirm the running
