@@ -12,6 +12,8 @@ image:
   repository: harbor.stinkyboi.com/proxy-quay/jetstack/cert-manager-controller
   digest: sha256:6c13d61e0348a5bc3477f8ea9a928624300b30d19b1c72a7d2b90372fc713db4
 webhook:
+  podLabels:
+    istio.io/dataplane-mode: ambient
   replicaCount: 2
   strategy:
     type: RollingUpdate

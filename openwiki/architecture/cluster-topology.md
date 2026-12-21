@@ -788,7 +788,8 @@ enforcement and the named peer rules during each transition.
 | --- | --- |
 | Traefik | Ambient. Keep the explicit non-mesh ingress rules for proxies and node registry clients. Check the original ingress paths and cold image pulls before narrowing them. |
 | Prometheus operator | Ambient. Its admission endpoint also accepts the API server outside the mesh. Verify webhook TLS and Prometheus scrapes before changing port 10250. |
-| cert-manager and External Secrets webhooks, image rewrite and metrics-server | Preserve API admission and aggregation TLS. Test API reachability and serving certificates before enrollment. |
+| [cert-manager webhook](../../clusters/homelab/apps/cert-manager/webhook-access.yaml) | Ambient with strict mTLS except for the API server's native admission TLS on Pod port 10250. Cilium restricts callers to the control plane and probe traffic to 6080. Require both endpoints and a server-side Certificate dry run with validation enabled after rollout. If admission fails, remove the webhook ambient label before reverting policy. |
+| External Secrets webhook, image rewrite and metrics-server | Preserve API admission and aggregation TLS. Test API reachability and serving certificates before enrollment. |
 | CoreDNS, AdGuard and the tailnet gateway | DNS needs UDP as well as TCP. Verify both transports from cluster and tailnet clients. |
 | Tailscale proxies and operator | Preserve private ingress, API proxy, DNS and recovery routing. Qualify each proxy class independently. |
 | [Envoy Gateway controller](../../clusters/homelab/platform/envoy-gateway/values.yaml) | Prefer larger workers to free control-plane memory while retaining fallback placement. After a move, verify lease ownership, GatewayClass acceptance and a new HTTP 200 from the topology webhook. Binding alone can succeed when the webhook fails open. |
