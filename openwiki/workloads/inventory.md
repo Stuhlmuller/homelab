@@ -992,11 +992,21 @@ cutover; those remain separate acceptance checks.
 
 ## DevLake delivery metrics
 
+Grafana provisions [code survival](https://grafana.stinkyboi.com/d/main-survival)
+and [delivery](https://grafana.stinkyboi.com/d/delivery-syncs) in Homelab.
+Deploy the DevLake reader Secret before Grafana starts. The reader is optional
+to keep existing dashboards available during recovery. Restart Grafana after
+restoring the reader and check both dashboards for fresh samples. Revert the
+Grafana provisioning change before retiring DevLake.
+
 DevLake records Argo CD sync completions through its webhook plugin. A collector
 lists only Events in the Argo CD namespace every 30 seconds. Each completion UID
 and occurrence count identifies an observation for replay. Aggregated events
 between polls and outages longer than Event retention can lose observations.
-Collection starts with retained Events. Failed syncs proxy change failures.
+Historical syncs before the first retained Event use observed positive increments
+of the Prometheus argocd_app_sync_total counter, excluding dry runs. Scrape time
+approximates completion. Counter resets and initial values are excluded. These
+rows have unknown revisions and do not count toward lead time. Failed syncs proxy change failures.
 Recovery ends at the next successful sync of that app. Lead time measures the
 deployed first-parent revision from commit on main to sync completion.
 
