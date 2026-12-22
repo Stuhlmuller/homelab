@@ -29,6 +29,12 @@ changes and capture lasting changes in a PR.
   its own Tailscale machine and use [Kubernetes Gateway API](openwiki/runbooks/tailnet-ingress.md#gateway-api-migration)
   for private HTTPS with tailnet split DNS. Keep internal services cluster-only.
   Document storage, backup, and restore for stateful workloads.
+- Publish each new user-facing app in Compass through its canonical HTTPRoute
+  or Ingress. Include `../../components/compass` in the app Kustomization or set
+  `gethomepage.dev/enabled: "true"` in the chart's route annotations. In mixed
+  overlays set it to `"false"` on internal, callback and secondary routes.
+  Remove the matching static Homepage card at cutover and preserve its name,
+  group, icon and HTTPS URL with `gethomepage.dev/*` annotations.
 - Commit maintained configuration, reproducible generators, and deterministic
   test inputs. Keep generated output and operator receipts outside Git.
 
