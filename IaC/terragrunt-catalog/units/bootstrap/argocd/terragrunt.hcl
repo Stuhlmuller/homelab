@@ -41,6 +41,9 @@ locals {
   argocd_metrics = {
     enabled = true
   }
+  api_controller_labels = {
+    "istio.io/dataplane-mode" = "ambient"
+  }
 }
 
 # Preserve the reviewed provider selection while using the pinned catalog module.
@@ -194,12 +197,14 @@ inputs = {
       }
 
       notifications = {
+        podLabels = local.api_controller_labels
         image = {
           repository = "harbor.stinkyboi.com/mirror/quay.io/argoproj/argocd"
         }
       }
 
       applicationSet = {
+        podLabels = local.api_controller_labels
         # Single replica with leader election disabled. Avoid overlapping reconcilers.
         deploymentStrategy = {
           type = "Recreate"

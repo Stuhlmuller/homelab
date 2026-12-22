@@ -33,6 +33,21 @@ controller release and adopts existing root resources in place. Those
 resources have Helm's keep annotation so they survive registration release
 deletion.
 
+## Controller mesh access
+
+The chart enrolls ApplicationSet and notifications through their Pod labels.
+Both watch the Kubernetes API. Neither accepts inbound calls under the current
+configuration. The self-management Application enforces strict mTLS and denies
+inbound requests to these two controllers. Keep the namespace unlabeled so
+login, Redis, rendering and sync remain independent of this rollout.
+
+After a bootstrap update, verify both Deployments are available, each Pod has
+`ambient.istio.io/redirection=enabled`, and the `image-updater-canary`
+ApplicationSet reports `ResourcesUpToDate=True`. Check controller logs for API
+watch failures. Before enabling an ApplicationSet webhook, qualify its caller
+and port in both Cilium and Istio. Roll back the two chart labels through the
+bootstrap stack if the watches fail.
+
 After validating the plan, run `terragrunt apply` in the generated unit
 from the reviewed workstation checkout to install both releases. See the
 [Terragrunt workflow](ci-cd.md) for the CI path.
