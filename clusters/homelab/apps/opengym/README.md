@@ -1,7 +1,7 @@
 # openGym
 
 [openGym](https://github.com/DuarteSantos8/openGym) is available at
-https://gym.stinkyboi.com on the homelab tailnet. The dedicated
+[gym.stinkyboi.com](https://gym.stinkyboi.com) on the homelab tailnet. The dedicated
 `homelab-opengym` Tailscale machine forwards to an HTTPS Envoy Gateway.
 The Gateway uses a cert-manager DNS-01 certificate. Private split DNS
 publishes the machine address from the Gateway's LoadBalancer Service.

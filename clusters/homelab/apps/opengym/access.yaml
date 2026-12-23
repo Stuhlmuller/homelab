@@ -1,3 +1,4 @@
+---
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
@@ -45,7 +46,10 @@ metadata:
 spec:
   gatewayClassName: envoy-gateway
   infrastructure:
-    parametersRef: {group: gateway.envoyproxy.io, kind: EnvoyProxy, name: opengym}
+    parametersRef:
+      group: gateway.envoyproxy.io
+      kind: EnvoyProxy
+      name: opengym
   listeners:
     - name: https
       hostname: gym.stinkyboi.com
