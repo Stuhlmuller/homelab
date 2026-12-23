@@ -21,6 +21,59 @@ AWS-managed key does not have a customizable customer key policy.
 Confidential historical recovery copies remain outside the repository. See
 [state encryption and recovery](../operations/state-encryption.md).
 
+## Manual synchronization
+
+Use `refreshPolicy: OnChange` for static SSM credentials. ESO reads them at
+initial reconciliation and when the ExternalSecret metadata or spec changes.
+Updating a Standard SecureString in SSM does not trigger synchronization.
+
+1. Follow the service's rotation procedure. Write and verify all replacement
+   SSM parameter versions before refreshing any consumers. Keep the previous
+   credential usable until the new one passes service verification.
+2. Record `status.refreshTime` for every affected ExternalSecret. Advance its
+   `homelab.stuhlmuller.dev/generated-secret-revision` annotation through GitOps,
+   or annotate the live ExternalSecret once for an operator-led rotation.
+
+   ```sh
+   kubectl -n "$namespace" annotate externalsecret "$external_secret" \
+     force-sync="$(date -u +%Y-%m-%dT%H:%M:%SZ)" --overwrite
+   kubectl -n "$namespace" get externalsecret "$external_secret" \
+     -o jsonpath='{.status.refreshTime}{"\n"}{.status.conditions[?(@.type=="Ready")].status}{"\n"}'
+   ```
+
+3. Wait for `Ready=True` and a refresh time later than the credential write
+   and previous refresh. Repeat for every projection. Inspect ExternalSecret
+   status and events if synchronization fails. Keep Secret data out of logs.
+4. Restart only consumers that need a restart to load updated credentials and
+   verify the service or authenticated pull before retiring the previous
+   credential. For Harbor's ECR bootstrap, sync the IAM reader credentials
+   first. Issue a token only when the [ECR recovery procedure](harbor-image-mirroring.md#verify-a-historical-ecr-cold-core-pull)
+   calls for one.
+   For rollback, restore the previous valid credential and synchronize again.
+
+Keep `automation/renovate` on its hourly SSM refresh. The
+[ESO recovery procedure](repo-rules.md#external-secrets-bootstrap-and-disaster-recovery)
+checks that its refresh time advances without operator intervention.
+
+### KMS request accounting
+
+Use Cost Explorer for the AWS Key Management Service, grouped by usage type
+and operation. Sum request units across regions and track recurring key fees
+separately. For service attribution, sample KMS events in CloudTrail by
+caller and encryption context. Include direct OpenTofu KMS data-key generation
+and decryption, S3 SSE-KMS activity for state and backups, and other callers.
+S3 Bucket Keys reduce calls, so S3 object request counts alone cannot estimate
+KMS usage. Keep the OpenTofu encryption and backup configuration in place.
+
+For ESO, estimate one KMS decrypt per Standard SecureString read. Multiply
+the number of references per live ExternalSecret by its scheduled refreshes.
+Count shared components per deployed instance and exclude dormant manifests
+from the live estimate. The hourly Renovate canary accounts for about 1,440
+decrypts per 30 days. Initial reconciliations, manual syncs and retries add
+variable usage. Compare completed billing periods using the account-wide
+20,000-request allowance. Check total AWS charges against the monthly budget
+separately from the request count.
+
 ## Placeholder Rules
 
 - Parameter paths use the copyable public prefix `/homelab/<app>/<name>`.
@@ -442,10 +495,8 @@ Terragrunt-generated internal values:
 workload consumer. OpenClaw uses only its distinct
 `/homelab/openclaw/litellm-app-token` caller key.
 
-To reduce KMS decrypt calls, Renovate, the kagent PR publisher and both
-AgentBox pilot pull Secrets poll SSM hourly. For urgent rotation, annotate
-each affected ExternalSecret with `force-sync` set to a fresh timestamp.
-Verify a newer refresh time and Ready condition before retiring old credentials.
+See [manual synchronization](#manual-synchronization) for SSM credential
+rotations and the periodic Renovate recovery check.
 
 LiteLLM batches Langfuse spans for up to 15 seconds and limits individual
 span attribute strings to 16,384 characters. Large tool schemas or prompts

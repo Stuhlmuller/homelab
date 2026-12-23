@@ -1019,7 +1019,8 @@ Bulldozer needs OpenSSL and NOFX needs a running Docker engine.
 
 Verify SSM versions and ExternalSecret readiness. For multi-parameter writes,
 retry the complete same input after an interrupted write before refreshing
-consumers. Advance OnChange revisions through GitOps and verify the service.
+consumers. Follow [manual synchronization](secrets-aws-ssm.md#manual-synchronization)
+for every OnChange projection and verify the service.
 To roll back, repeat with the previous valid input and refresh the consumer.
 
 ## Staged Terragrunt entrypoints

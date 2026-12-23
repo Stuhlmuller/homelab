@@ -46,7 +46,8 @@ The data path is:
    scopes, and authenticated pulls of both fixed image digests.
 3. It updates the existing SSM SecureString
    `/homelab/nofx/ghcr-read-token` in `us-west-2`, encrypted with `alias/aws/ssm`.
-4. External Secrets refreshes `nofx/nofx-registry-auth` every five minutes.
+4. [Manually synchronize](secrets-aws-ssm.md#manual-synchronization)
+   `nofx/nofx-registry-auth` after the write.
    The target type is `kubernetes.io/dockerconfigjson`, scoped to `ghcr.io`.
 5. A reviewed GHCR rollback attaches this Secret through `imagePullSecrets`
    together with both GHCR image references. NOFX containers receive neither
@@ -74,6 +75,7 @@ enter the checkout or uploaded artifacts. This uses AWS CLI's documented
 Do not substitute `/dev/stdin`: the reproduced CLI input parsing failure occurs
 before AWS receives the write.
 
+After provisioning or rotation, manually synchronize `nofx/nofx-registry-auth`.
 Before any GHCR rollback, require credential writer success, ExternalSecret
 `Ready=True`, and `status.refreshTime` later than credential injection. `Ready`
 alone can describe the old placeholder; its transition timestamp need not change
