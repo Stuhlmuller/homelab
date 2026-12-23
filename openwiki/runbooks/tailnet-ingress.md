@@ -480,6 +480,9 @@ proxies, and the paired AdGuard and tailnet DNS Service proxies can also reach
 their own backends on translated Pod ports. Each grant binds the Tailscale
 namespace and service account to the workload or the operator's parent labels.
 
+The [shared relay component](../../clusters/homelab/components/tailscale-relay-egress/kustomization.yaml)
+also applies the IPv4 DERP and STUN allowlist to openGym's dedicated Service proxy.
+
 Each parent has one independently reconciled policy. Verify Cilium audit
 mode on every agent before applying these two-direction policies. Hold
 Tailscale automatic sync during a batch. Reconcile one resource, verify its
