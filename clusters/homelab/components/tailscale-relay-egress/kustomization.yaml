@@ -7,4 +7,4 @@ patches:
       group: cilium.io
       version: v2
       kind: CiliumNetworkPolicy
-      name: tailscale-(operator|ci-api|private-ingress|seerr|opengym|n8n-webhook|policy-bot-hook|bulldozer-hook|codex-signer|adguard-dns(-secondary)?|tailnet-dns(-secondary)?|exit-node)-internal
+      name: tailscale-(service-proxy-relay-egress|(operator|ci-api|private-ingress|seerr|opengym|n8n-webhook|policy-bot-hook|bulldozer-hook|codex-signer|adguard-dns(-secondary)?|tailnet-dns(-secondary)?|exit-node)-internal)

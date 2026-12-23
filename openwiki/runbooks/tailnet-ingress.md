@@ -480,8 +480,14 @@ proxies, and the paired AdGuard and tailnet DNS Service proxies can also reach
 their own backends on translated Pod ports. Each grant binds the Tailscale
 namespace and service account to the workload or the operator's parent labels.
 
-The [shared relay component](../../clusters/homelab/components/tailscale-relay-egress/kustomization.yaml)
-also applies the IPv4 DERP and STUN allowlist to openGym's dedicated Service proxy.
+The [Tailscale Service proxy policy](../../clusters/homelab/apps/tailscale/service-proxy-relay-egress.yaml)
+grants operator-managed Service proxies access to the
+[shared IPv4 relay allowlist](../../clusters/homelab/components/tailscale-relay-egress/kustomization.yaml)
+by default. It selects the managed Service proxy identity in the `tailscale`
+namespace and allows DERP on TCP 443 and STUN on UDP 3478. Each app still
+defines its own backend access and default-deny behavior. Existing
+per-proxy relay grants remain in place so those policies can reconcile
+independently.
 
 Each parent has one independently reconciled policy. Verify Cilium audit
 mode on every agent before applying these two-direction policies. Hold

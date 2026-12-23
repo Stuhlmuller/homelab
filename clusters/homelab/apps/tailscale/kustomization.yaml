@@ -9,6 +9,7 @@ resources:
   - exit-node-connector.yaml
   - ci-rbac.yaml
   - cilium-networkpolicy.yaml
+  - service-proxy-relay-egress.yaml
   - operator-mtls.yaml
 patches:
   # The operator's in-process API proxy needs DERP, with no STUN grant.
