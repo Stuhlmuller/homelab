@@ -23,6 +23,9 @@ spec:
   provider:
     type: Kubernetes
     kubernetes:
+      envoyDeployment:
+        container:
+          image: harbor.stinkyboi.com/mirror/docker.io/envoyproxy/envoy:7369b033550a14997e5d698677b7b51f0210a80754f5d084c5caa1a78268267b@sha256:7369b033550a14997e5d698677b7b51f0210a80754f5d084c5caa1a78268267b
       envoyService:
         name: opengym-tailnet
         type: LoadBalancer
@@ -60,7 +63,9 @@ spec:
       tls:
         mode: Terminate
         certificateRefs:
-          - name: opengym-gateway-tls
+          - group: ""
+            kind: Secret
+            name: opengym-gateway-tls
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
@@ -73,8 +78,13 @@ metadata:
     gethomepage.dev/description: Workouts and body-weight tracking
 spec:
   parentRefs:
-    - {name: opengym, sectionName: https}
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: opengym
+      sectionName: https
   hostnames: [gym.stinkyboi.com]
   rules:
-    - backendRefs:
-        - {name: opengym, port: 80}
+    - matches:
+        - path: {type: PathPrefix, value: /}
+      backendRefs:
+        - {group: "", kind: Service, name: opengym, port: 80, weight: 1}
