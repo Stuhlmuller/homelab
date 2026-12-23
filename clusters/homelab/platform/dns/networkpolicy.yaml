@@ -75,6 +75,11 @@ spec:
             k8s:io.kubernetes.pod.namespace: envoy-gateway-system
             io.cilium.k8s.policy.serviceaccount: envoy-media-seerr-c67500b0
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+            k8s:gateway.envoyproxy.io/owning-gateway-name: opengym
+            k8s:gateway.envoyproxy.io/owning-gateway-namespace: opengym
+            io.cilium.k8s.policy.serviceaccount: envoy-opengym-opengym-d78c9d93
+        - matchLabels:
             k8s:io.kubernetes.pod.namespace: external-secrets
             io.cilium.k8s.policy.serviceaccount: external-secrets
         - matchLabels:
