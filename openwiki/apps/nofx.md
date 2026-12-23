@@ -208,8 +208,9 @@ contract from AWS SSM:
 - `/homelab/nofx/harbor-pull-password` provides the read-only Harbor robot through
   the `harbor-pull` image pull Secret, without exposing it to app containers.
 - `/homelab/nofx/ghcr-read-token` is externally issued with only `read:packages`.
-  The separate `nofx-registry-auth` ExternalSecret refreshes every five minutes
-  into a retained recovery Docker config Secret, without mounting it in NOFX.
+  [Manually synchronize](../guides/secrets-aws-ssm.md#manual-synchronization)
+  `nofx-registry-auth` after rotation. It renders a retained Docker config
+  Secret for recovery pulls.
 
 The canonical NOFX hostname uses the tailnet resolver and private Traefik.
 NOFX keeps its app login and has no Funnel route. Its old Istio

@@ -506,8 +506,8 @@ gate remains disabled; these permissions are source intent, not live access.
   The retained GHCR recovery path uses a separate, externally issued
   `/homelab/nofx/ghcr-read-token`. The protected `NOFX Registry Credential`
   workflow validates a dedicated classic PAT with only `read:packages` before
-  updating that exact SecureString. `nofx-registry-auth` refreshes every five
-  minutes and renders a kubelet-only Docker config Secret. A GHCR rollback must
+  updating that exact SecureString. [Manually synchronize](../guides/secrets-aws-ssm.md#manual-synchronization)
+  `nofx-registry-auth` to render the kubelet-only Docker config Secret. A GHCR rollback must
   switch image references and pull Secret together after authenticated pulls
   and a fresh successful Secret refresh. Bootstrap
   PR #1031 retained upstream images while establishing this credential path;
