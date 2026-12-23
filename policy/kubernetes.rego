@@ -401,9 +401,17 @@ reviewed_tailnet_gateway if {
 			"port": 443,
 			"protocol": "HTTPS",
 			"allowedRoutes": {"namespaces": {"from": "Same"}},
-			"tls": {"mode": "Terminate", "certificateRefs": [{"name": sprintf("%s-gateway-tls", [name])}]},
+			"tls": {"mode": "Terminate", "certificateRefs": [tailnet_certificate_ref(name)]},
 		}],
 	}
+}
+
+tailnet_certificate_ref("seerr") := {"name": "seerr-gateway-tls"}
+
+tailnet_certificate_ref("opengym") := {
+	"group": "",
+	"kind": "Secret",
+	"name": "opengym-gateway-tls",
 }
 
 deny contains msg if {
@@ -419,21 +427,31 @@ reviewed_tailnet_proxy(name, route) if {
 	input.apiVersion == "gateway.envoyproxy.io/v1alpha1"
 	input.spec == {"provider": {
 		"type": "Kubernetes",
-		"kubernetes": {"envoyService": object.union(
-			{
-				"name": sprintf("%s-tailnet", [name]),
-				"type": "LoadBalancer",
-				"loadBalancerClass": "tailscale",
-				"allocateLoadBalancerNodePorts": false,
-				"annotations": {
-					"tailscale.com/hostname": sprintf("homelab-%s", [name]),
-					"tailscale.com/proxy-class": "harbor-proxy",
-					"tailscale.com/tags": "tag:homelab-ingress",
+		"kubernetes": object.union(
+			{"envoyService": object.union(
+				{
+					"name": sprintf("%s-tailnet", [name]),
+					"type": "LoadBalancer",
+					"loadBalancerClass": "tailscale",
+					"allocateLoadBalancerNodePorts": false,
+					"annotations": {
+						"tailscale.com/hostname": sprintf("homelab-%s", [name]),
+						"tailscale.com/proxy-class": "harbor-proxy",
+						"tailscale.com/tags": "tag:homelab-ingress",
+					},
 				},
-			},
-			tailnet_dns_service(name, route),
-		)},
+				tailnet_dns_service(name, route),
+			)},
+			tailnet_envoy_deployment(name),
+		),
 	}}
+}
+
+tailnet_envoy_deployment("seerr") := {}
+
+tailnet_envoy_deployment("opengym") := {"envoyDeployment": {"container": {"image": image}}} if {
+	image := input.spec.provider.kubernetes.envoyDeployment.container.image
+	regex.match(`^harbor\.stinkyboi\.com/mirror/docker\.io/envoyproxy/envoy(?::[a-zA-Z0-9_.-]+)?@sha256:[0-9a-f]{64}$`, image)
 }
 
 tailnet_dns_service("seerr", _) := {}
