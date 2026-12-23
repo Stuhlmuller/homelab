@@ -153,7 +153,7 @@ deny contains msg if {
 	not octelium_access_plane
 	not reviewed_funnel_ingress
 	not internal_waypoint_gateway
-	not seerr_tailnet_gateway
+	not reviewed_tailnet_gateway
 	kind := object.get(input, "kind", "<unknown>")
 	name := object.get(object.get(input, "metadata", {}), "name", "<unknown>")
 	msg := sprintf("%s %q exposes a public route and must declare homelab.rst.io/access-plane=octelium", [kind, name])
@@ -376,54 +376,71 @@ internal_waypoint_gateway if {
 
 # This pilot owns one HTTPS listener. Envoy resolves the local parameters
 # reference before it provisions the data plane.
-seerr_tailnet_gateway if {
+tailnet_gateways := {
+	"seerr": {"namespace": "media", "hostname": "seerr.stinkyboi.com"},
+	"opengym": {"namespace": "opengym", "hostname": "gym.stinkyboi.com"},
+}
+
+reviewed_tailnet_gateway if {
+	name := input.metadata.name
+	route := tailnet_gateways[name]
 	input.apiVersion == "gateway.networking.k8s.io/v1"
 	input.kind == "Gateway"
-	input.metadata.namespace == "media"
-	input.metadata.name == "seerr"
+	input.metadata.namespace == route.namespace
 	input.metadata.annotations["homelab.rst.io/access-plane"] == "tailscale"
 	input.spec == {
 		"gatewayClassName": "envoy-gateway",
 		"infrastructure": {"parametersRef": {
 			"group": "gateway.envoyproxy.io",
 			"kind": "EnvoyProxy",
-			"name": "seerr",
+			"name": name,
 		}},
 		"listeners": [{
 			"name": "https",
-			"hostname": "seerr.stinkyboi.com",
+			"hostname": route.hostname,
 			"port": 443,
 			"protocol": "HTTPS",
 			"allowedRoutes": {"namespaces": {"from": "Same"}},
-			"tls": {"mode": "Terminate", "certificateRefs": [{"name": "seerr-gateway-tls"}]},
+			"tls": {"mode": "Terminate", "certificateRefs": [{"name": sprintf("%s-gateway-tls", [name])}]},
 		}],
 	}
 }
 
 deny contains msg if {
 	input.kind == "EnvoyProxy"
-	input.metadata.namespace == "media"
-	input.metadata.name == "seerr"
-	not seerr_tailnet_proxy
-	msg := "Seerr EnvoyProxy must use only its standalone Tailscale LoadBalancer without NodePorts"
+	name := input.metadata.name
+	route := tailnet_gateways[name]
+	input.metadata.namespace == route.namespace
+	not reviewed_tailnet_proxy(name, route)
+	msg := sprintf("%s EnvoyProxy must use only its standalone Tailscale LoadBalancer without NodePorts", [name])
 }
 
-seerr_tailnet_proxy if {
+reviewed_tailnet_proxy(name, route) if {
 	input.apiVersion == "gateway.envoyproxy.io/v1alpha1"
 	input.spec == {"provider": {
 		"type": "Kubernetes",
-		"kubernetes": {"envoyService": {
-			"name": "seerr-tailnet",
-			"type": "LoadBalancer",
-			"loadBalancerClass": "tailscale",
-			"allocateLoadBalancerNodePorts": false,
-			"annotations": {
-				"tailscale.com/hostname": "homelab-seerr",
-				"tailscale.com/proxy-class": "harbor-proxy",
-				"tailscale.com/tags": "tag:homelab-ingress",
+		"kubernetes": {"envoyService": object.union(
+			{
+				"name": sprintf("%s-tailnet", [name]),
+				"type": "LoadBalancer",
+				"loadBalancerClass": "tailscale",
+				"allocateLoadBalancerNodePorts": false,
+				"annotations": {
+					"tailscale.com/hostname": sprintf("homelab-%s", [name]),
+					"tailscale.com/proxy-class": "harbor-proxy",
+					"tailscale.com/tags": "tag:homelab-ingress",
+				},
 			},
-		}},
+			tailnet_dns_service(name, route),
+		)},
 	}}
+}
+
+tailnet_dns_service("seerr", _) := {}
+
+tailnet_dns_service("opengym", route) := {
+	"annotations": {"coredns.io/hostname": route.hostname},
+	"labels": {"homelab.rst.io/private-dns": "approved"},
 }
 
 public_external_route if {
@@ -442,6 +459,7 @@ public_external_route if {
 }
 
 external_secret_allowed_prefixes := {
+	"opengym": set(),
 	"home-assistant": {"harbor-proxy-ghcr-pull"},
 	"nora": {"harbor-proxy-ghcr-pull"},
 	"traefik": {"harbor-proxy-dockerhub-pull"},
@@ -486,6 +504,7 @@ deny contains msg if {
 	# Keep workload pull keys out of the namespace-wide prefix list.
 	name := object.get(metadata, "name", "<unknown>")
 	readers := {
+		"opengym": {"harbor-proxy-ghcr-pull": "/homelab/harbor/proxy-ghcr-pull-password"},
 		"openclaw-system": {"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password"},
 		"sure": {
 			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
@@ -504,9 +523,7 @@ deny contains msg if {
 			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
 			"harbor-proxy-ghcr-pull": "/homelab/harbor/proxy-ghcr-pull-password",
 		},
-		"langfuse": {
-			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
-		},
+		"langfuse": {"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password"},
 		"kagent": {
 			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
 			"harbor-proxy-ghcr-pull": "/homelab/harbor/proxy-ghcr-pull-password",
@@ -515,12 +532,8 @@ deny contains msg if {
 			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
 			"harbor-proxy-ghcr-pull": "/homelab/harbor/proxy-ghcr-pull-password",
 		},
-		"fleet": {
-			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
-		},
-		"cert-manager": {
-			"harbor-proxy-quay-pull": "/homelab/harbor/proxy-quay-pull-password",
-		},
+		"fleet": {"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password"},
+		"cert-manager": {"harbor-proxy-quay-pull": "/homelab/harbor/proxy-quay-pull-password"},
 		"ai": {
 			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
 			"harbor-proxy-ghcr-pull": "/homelab/harbor/proxy-ghcr-pull-password",

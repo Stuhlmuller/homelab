@@ -301,6 +301,13 @@ spec:
             k8s:io.kubernetes.pod.namespace: tailscale
             io.cilium.k8s.policy.serviceaccount: proxies
             k8s:tailscale.com/managed: "true"
+            k8s:tailscale.com/parent-resource: opengym-tailnet
+            k8s:tailscale.com/parent-resource-ns: envoy-gateway-system
+            k8s:tailscale.com/parent-resource-type: svc
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: tailscale
+            io.cilium.k8s.policy.serviceaccount: proxies
+            k8s:tailscale.com/managed: "true"
             k8s:tailscale.com/parent-resource: tailnet-dns
             k8s:tailscale.com/parent-resource-ns: tailnet-dns
             k8s:tailscale.com/parent-resource-type: svc

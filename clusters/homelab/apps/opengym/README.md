@@ -1,0 +1,40 @@
+# openGym
+
+[openGym](https://github.com/DuarteSantos8/openGym) is available at
+[gym.stinkyboi.com](https://gym.stinkyboi.com) on the homelab tailnet. The dedicated
+`homelab-opengym` Tailscale machine forwards to an HTTPS Envoy Gateway.
+The Gateway uses a cert-manager DNS-01 certificate. Private split DNS
+publishes the machine address from the Gateway's LoadBalancer Service.
+Compass discovers the canonical HTTPRoute.
+
+openGym binds passkeys to `gym.stinkyboi.com`. Keep the hostname and HTTPS
+origin stable when upgrading or restoring. Any tailnet client permitted
+to reach the endpoint can register its own openGym profile. The app uses
+the upstream passkey login and defaults for account creation.
+
+The API and web containers share a pod and use the same digest-pinned
+upstream release through Harbor's GHCR cache. External Secrets supplies
+the namespace's pull-only reader. The Service targets nginx on 8080.
+nginx forwards the API over loopback, and workload policy only allows
+the dedicated Envoy proxy to reach nginx.
+
+The single API writer uses a retained 5 GiB `nfs-default` claim mounted at
+`/data`. Back up the whole directory, including users, passkeys, the session
+secret and media uploads. Stop the writer through GitOps for a consistent
+backup or restore. Store the archive in a restricted, off-NAS location.
+Restore into the retained claim while the writer is stopped, then verify
+account sign-in and workout history on the same hostname. There is no scheduled
+backup for this workload.
+
+Sync the reviewed `control-plane-host-ingress` resource through the
+`workload-boundary` Application so the dedicated Tailscale proxy can reach
+the Kubernetes API. After the Terragrunt registration and Argo sync, check the Deployment,
+claim, Certificate and Gateway status and confirm the HTTPRoute reports
+`Accepted=True` and `ResolvedRefs=True`. From the tailnet, verify the new
+device's address matches split DNS and check both the UI and
+`https://gym.stinkyboi.com/api/health` with TLS verification enabled. The API
+health check writes a temporary file on the claim. Verify passkey
+registration and sign-in in a browser.
+
+Roll back image updates through GitOps with both container versions together.
+Keep the namespace and retained claim during rollback.
