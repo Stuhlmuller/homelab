@@ -7,13 +7,6 @@ http:
       rule: Host(`sure.stinkyboi.com`) && !PathRegexp(`(?i)^/+(registration|api/+v1/+auth/+signup)([/.]|$)`)
       tls: {}
       service: sure
-    immich:
-      entryPoints: [websecure]
-      # First administrator setup and pre-admin restore require an operator port-forward.
-      rule: Host(`immich.stinkyboi.com`) && !PathRegexp(`(?i)^/+api/+(auth/+admin-sign-up|admin/+database-backups/+start-restore)(/|$)`)
-      middlewares: [reject-ambiguous-paths]
-      service: immich
-      tls: {}
     affine:
       entryPoints: [websecure]
       rule: Host(`affine.stinkyboi.com`)
@@ -172,10 +165,6 @@ http:
       loadBalancer:
         servers:
           - url: http://sure.sure.svc.cluster.local:3000
-    immich:
-      loadBalancer:
-        servers:
-          - url: http://immich.immich.svc.cluster.local:2283
     codex-cloud-signer:
       loadBalancer:
         servers:

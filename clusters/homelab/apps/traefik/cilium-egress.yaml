@@ -53,10 +53,6 @@ spec:
             io.cilium.k8s.policy.serviceaccount: home-assistant
             k8s:istio.io/dataplane-mode: ambient
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: immich
-            k8s:app.kubernetes.io/name: immich
-            io.cilium.k8s.policy.serviceaccount: immich
-        - matchLabels:
             k8s:io.kubernetes.pod.namespace: langfuse
             k8s:app.kubernetes.io/name: langfuse
             io.cilium.k8s.policy.serviceaccount: langfuse

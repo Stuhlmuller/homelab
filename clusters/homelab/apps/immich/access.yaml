@@ -59,7 +59,6 @@ spec:
     - from:
         - source:
             principals:
-              - cluster.local/ns/traefik/sa/traefik
               - cluster.local/ns/envoy-gateway-system/sa/envoy-immich-immich-22f06236
       to:
         - operation:
@@ -144,10 +143,6 @@ spec:
       io.cilium.k8s.policy.serviceaccount: immich
   ingress:
     - fromEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: traefik
-            app.kubernetes.io/name: traefik
-            io.cilium.k8s.policy.serviceaccount: traefik
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: envoy-gateway-system
             gateway.envoyproxy.io/owning-gateway-name: immich
