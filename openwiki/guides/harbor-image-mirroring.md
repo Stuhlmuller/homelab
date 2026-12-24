@@ -946,6 +946,17 @@ separate kubeconfig. Block external traffic before first boot. Expose
 only loopback management ports. Never attach a host disk or production
 volume. Keep the cache attached across installation and reboot.
 
+On both emulated nodes, Talos v1.11.3 finished installing but stopped
+at `kexec_core: Starting new kernel`. Check for a new boot and a
+responding Talos API first. Only restart a disposable VM after its
+console confirms successful installation and `sync done`. Verify the
+VM's disk and read-only ISO in the QEMU monitor. Boot the same virtual
+disk without the installer kernel or initramfs. Keep the ISO attached
+and the network isolated. Bootstrap each new cluster only once.
+If kubelet registration returns EOF on port 7445, check
+`talosctl get kubeprismstatuses` and wait for the local proxy to become
+healthy before diagnosing the node or changing its configuration.
+
 1. Enable `machine.features.imageCache.localEnabled`. Check the ready
    cache root `/system/imagecache/iso/imagecache` and local registry
    requests before bootstrapping the new control plane once.
