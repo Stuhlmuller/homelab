@@ -137,6 +137,15 @@ function renovatePolicy(token) {
       matchRegistryUrls: ['https://rubygems.org', 'https://rubygems.org/'],
       registryUrls: [gemsProxy],
     }, {
+      description: 'Read stable Ruby interpreter versions from the Git tags used by ruby/setup-ruby.',
+      matchRepositories: [`${owner}/personal-website`],
+      matchDatasources: ['ruby-version'],
+      matchDepNames: ['ruby'],
+      overrideDatasource: 'git-tags',
+      overridePackageName: 'https://github.com/ruby/ruby-builder.git',
+      extractVersion: '^ruby-(?<version>[0-9]+[.][0-9]+[.][0-9]+)$',
+      versioning: 'ruby',
+    }, {
       description: 'Resolve Dev Container feature metadata via the existing GHCR proxy reader.',
       matchRepositories: [`${owner}/renovate`],
       matchManagers: ['devcontainer'],
