@@ -94,5 +94,7 @@ spec:
               - matchPattern: "*"
     - toFQDNs:
         - matchName: adguardteam.github.io
+        # Safe Browsing checks use AdGuard family DNS over HTTPS.
+        - matchName: family.adguard-dns.com
       toPorts:
         - ports: [{port: "443", protocol: TCP}]
