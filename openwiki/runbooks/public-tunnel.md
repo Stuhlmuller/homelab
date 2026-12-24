@@ -67,6 +67,22 @@ The cache route points to the `bazel-cache` Service in `public-tunnel`.
 Its password inherits the same managed generator used during the handoff.
 Check the Service, Deployment, and Secret before changing the cache route.
 
+Image Updater tracks stable Bazel Remote releases through Harbor's Quay
+proxy. The moving `latest` tag differed from the highest stable release at
+enrollment. Keep the [bootstrap pin](../../clusters/homelab/apps/public-tunnel/bazel-cache/deployment.yaml)
+until the [seven-day wait](../guides/argocd-image-updater.md#stable-releases-without-a-publisher-channel)
+passes. Verify both images reconcile and only the cache Deployment changes
+when `bazelCache.image.tag` advances. Require a ready cache, two ready
+connectors, a successful empty CAS read and HTTP 404 on public `/status`.
+
+For rollback, pause the shared updater and automated sync as described
+in the [connector procedure](../guides/argocd-image-updater.md#cloudflared-runtime-updates).
+Preserve `image.ref` and the cache claim. Restore the verified prior cache
+tag and digest or remove only the two `bazelCache.image.*` overrides to
+return to the reviewed bootstrap pin. Compare the render and sync only
+the cache Deployment without pruning. Repeat the route checks before
+resuming both controllers.
+
 ## Harbor Docker Hub reader
 
 The [ExternalSecret](../../clusters/homelab/apps/public-tunnel/harbor-pull-secret.yaml) projects the existing

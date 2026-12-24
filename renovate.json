@@ -388,6 +388,13 @@
     {
       "description": "Argo CD runtime digest ownership",
       "matchDatasources": ["docker"],
+      "matchPackageNames": ["harbor.stinkyboi.com/proxy-quay/bazel-remote/bazel-remote"],
+      "matchFileNames": ["clusters/homelab/apps/public-tunnel/bazel-cache/deployment.yaml"],
+      "enabled": false
+    },
+    {
+      "description": "Argo CD runtime digest ownership",
+      "matchDatasources": ["docker"],
       "matchPackageNames": ["harbor.stinkyboi.com/proxy-dockerhub/palantirtechnologies/policy-bot"],
       "matchFileNames": ["clusters/homelab/apps/policy-bot/values.yaml"],
       "enabled": false

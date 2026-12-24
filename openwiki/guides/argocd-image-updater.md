@@ -276,7 +276,8 @@ the running image IDs, two Ready replicas and active sessions on each Pod
 as described in the [connector runbook](../runbooks/public-tunnel.md#harbor-docker-hub-reader).
 Exercise the public routes, including the empty Bazel CAS object and blocked
 status endpoint. Check that a hard refresh and registration plan preserve
-the override. The cache has a separate owner.
+the override. The same registration manages the [Bazel cache](../runbooks/public-tunnel.md#bazel-cache-backend)
+with separate Helm parameters. Preserve those during connector recovery.
 
 For recovery, hold automated sync and pause the updater. Record the existing
 Application UID, resource version, complete sources and verified prior digest

@@ -1,0 +1,14 @@
+# {{- $deployment := required "missing Bazel cache Deployment" (.Files.Get "bazel-cache/deployment.yaml") | fromYaml }}
+# {{- $container := first $deployment.spec.template.spec.containers }}
+# {{- $image := .Values.bazelCache.image }}
+# {{- if or (ne $container.name "bazel-remote") (ne $image.repository "harbor.stinkyboi.com/proxy-quay/bazel-remote/bazel-remote") }}
+# {{- fail "Bazel cache requires the Harbor Quay proxy" }}
+# {{- end }}
+# {{- if $image.tag }}
+# {{- $_ := set $container "image" (printf "%s:%s" $image.repository $image.tag) }}
+# {{- end }}
+# {{- $prefix := printf "%s:" $image.repository }}
+# {{- if not (and (hasPrefix $prefix $container.image) (regexMatch "^(stable-semver-)?v[0-9]+\\.[0-9]+\\.[0-9]+@sha256:[0-9a-f]{64}$" (trimPrefix $prefix $container.image))) }}
+# {{- fail "Bazel cache requires a digest-pinned stable release" }}
+# {{- end }}
+# {{ toYaml $deployment | nindent 0 }}

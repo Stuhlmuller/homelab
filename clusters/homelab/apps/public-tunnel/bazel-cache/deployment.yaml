@@ -1,0 +1,93 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bazel-cache
+  namespace: public-tunnel
+  labels:
+    app.kubernetes.io/name: bazel-cache
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: bazel-cache
+  template:
+    metadata:
+      labels:
+        istio.io/dataplane-mode: ambient
+        app.kubernetes.io/name: bazel-cache
+        homelab.stuhlmuller.dev/descheduler: portable
+    spec:
+      serviceAccountName: bazel-cache
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      imagePullSecrets:
+        - name: harbor-proxy-quay-pull
+      containers:
+        - name: bazel-remote
+          image: harbor.stinkyboi.com/proxy-quay/bazel-remote/bazel-remote:v2.6.4@sha256:10285c1183e606679eb450b725c2495c055a45eb532a6c80f6b6f9771f6d2f67
+          args:
+            - --dir=/data
+            - --max_size=2
+            - --http_address=0.0.0.0:8080
+            - --grpc_address=none
+            - --profile_address=none
+            - --htpasswd_file=/auth/htpasswd
+            - --allow_unauthenticated_reads
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          # The first NFS directory scan took 19 seconds on an empty claim.
+          startupProbe:
+            httpGet:
+              path: /status
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 36
+          readinessProbe:
+            httpGet:
+              path: /status
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /status
+              port: http
+          resources:
+            requests:
+              cpu: 25m
+              memory: 32Mi
+              ephemeral-storage: 16Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+              ephemeral-storage: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: cache
+              mountPath: /data
+            - name: auth
+              mountPath: /auth
+              readOnly: true
+      volumes:
+        - name: cache
+          persistentVolumeClaim:
+            claimName: bazel-cache-data
+        - name: auth
+          secret:
+            secretName: bazel-cache-auth
