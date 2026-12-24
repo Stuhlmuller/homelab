@@ -202,6 +202,7 @@ async function config() {
   ];
   return {
     ...renovatePolicy(await installationToken()),
+    internalHostAccess: 'block',
     hostRules,
   };
 }
