@@ -15,12 +15,8 @@ rendered manifests, then let Argo CD converge them.
 
 ## Current Boundary
 
-The live audit on 2026-05-24 found kube-flannel as the only CNI DaemonSet.
-Flannel provides pod networking, but it does not enforce Kubernetes
-`NetworkPolicy`. The firewall-only kube-router source is staged with automatic
-sync disabled and no admitted node; until it passes the canary gates below,
-`NetworkPolicy` objects are documentation placeholders rather than a reliable
-isolation control.
+Cilium provides pod networking and network policy. Check the effective
+enforcement mode and traffic verdicts on each node before relying on isolation.
 
 Current entry points and controls are:
 
@@ -328,14 +324,11 @@ pattern with one that does not require privileged namespace admission.
 
 ## Staged NetworkPolicy enforcement
 
-[`clusters/homelab/platform/network-policy/`](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/platform/network-policy/README.md)
-owns the pinned kube-router firewall DaemonSet, isolated canary fixtures and
-ownership-limited cleanup. It leaves Flannel as the CNI and kube-proxy as the
-service proxy. The Argo registrations are dormant; no node is selected or
-tainted. The [policy review](../evidence/openclaw-enterprise-policy-review.json)
-still has unqualified source-bound generated policies and broad egress findings. The
-[acceptance ledger](../evidence/openclaw-enterprise-acceptance.md) records why no
-existing node safely admits the isolated canary.
+The kube-router enforcer, canary and cleanup Applications are retired.
+The historical qualification notes below describe the former Flannel design.
+Use Cilium for current traffic tests and preserve existing policy boundaries.
+The [Enterprise review](../evidence/openclaw-enterprise-policy-review.json)
+records outstanding workload-specific egress findings.
 
 ### Private ingress on an existing worker (candidate, 2026-11-01)
 
@@ -686,9 +679,7 @@ local storage, and prove allowed and denied traffic plus restart, API-loss,
 IP-reuse and reboot behavior on that node. Preserve DNS, API, mesh HBONE,
 webhook, NFS and recovery access. A candidate fixture's narrow deny result
 does not make the stock Enterprise agent's broad public TCP/443 egress a
-domain allowlist. Follow the [canary and cleanup runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/platform/network-policy/README.md)
-before expanding enforcement; deleting the DaemonSet alone may leave firewall
-rules behind.
+domain allowlist.
 
 Nine [source-owned DNS policies](../evidence/openclaw-enterprise-policy-review.json)
 require CoreDNS Pods labeled `k8s-app=kube-dns` in `kube-system`; six were
