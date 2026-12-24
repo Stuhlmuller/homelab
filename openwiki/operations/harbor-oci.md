@@ -827,7 +827,12 @@ namespace. The collector publishes successful Linux amd64 scans, including
 zeros, under the manifest and parent index digests. Revisit that mapping
 before adding other node architectures. Only the join metric carries a digest.
 Missing matches across the entire cluster and query errors still alert.
-Check scan coverage separately for unmatched images.
+Harbor may store a trimmed proxy index. The exporter reads image IDs from
+kube-state-metrics over mTLS, verifies the original index bytes by digest
+through Harbor Core and matches its unique Linux amd64 child against each
+fresh inventory. Only immutable mappings are cached. The independent
+`HarborRunningImageScanMissing` warning covers unmatched running digests
+after 25 minutes, including missing, pending and failed scans.
 
 The collector attempts refreshes every five minutes
 with one active inventory. Serial collection sometimes exceeded the

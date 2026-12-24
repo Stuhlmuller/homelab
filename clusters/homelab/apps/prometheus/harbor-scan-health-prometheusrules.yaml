@@ -74,6 +74,33 @@ spec:
               successful report for 25 minutes. Triage Harbor scan jobs and
               backfill; this signal reports coverage, not CVE severity.
             runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/operations/harbor-oci.md#scan-observability
+        - alert: HarborRunningImageScanMissing
+          expr: |
+            count by (namespace) (
+              max by (namespace, digest) (
+                label_replace(
+                  (
+                    kube_pod_container_info
+                    and on (namespace, uid, container) (kube_pod_container_status_running == 1)
+                  ) or (
+                    kube_pod_init_container_info
+                    and on (namespace, uid, container) (kube_pod_init_container_status_running == 1)
+                  ),
+                  "digest", "$1", "image_id", ".*(sha256:[0-9a-f]{64})"
+                )
+              )
+              unless on (digest) harbor_image_critical_vulnerabilities
+            )
+            and on () (time() - max(harbor_vulnerability_collector_last_successful_timestamp_seconds) <= 660)
+          for: 25m
+          labels:
+            severity: warning
+          annotations:
+            summary: Running images lack successful Harbor scans.
+            description: >-
+              Check running image IDs in {{ $labels.namespace }} against the Linux amd64
+              manifests, proxy index resolution and Harbor scan status.
+            runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/operations/harbor-oci.md#scan-observability
         - alert: GrafanaRuleEvaluationFailures
           expr: sum(increase(grafana_alerting_rule_evaluation_failures_total[5m])) > 0
           for: 10m
