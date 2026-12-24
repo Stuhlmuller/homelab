@@ -80,8 +80,13 @@ not establish daily coverage or validate an application upgrade.
    the bootstrap name in the public schema REVOKE only after that check.
 6. Compare schema, complete COPY records by table including duplicates,
    sequences and [import markers](../guides/secrets-aws-ssm.md#litellm-native-key-and-provider-recovery).
-   Repeat after an abrupt stop and WAL recovery in scratch only. Run
-   `pg_amcheck`, stop cleanly and run `pg_checksums --check`.
+   Repeat after an abrupt stop and WAL recovery in scratch only. On
+   `pg_ctl start`, repeat the original `-o` options, including
+   `-k /scratch/socket -c listen_addresses=''` and the scratch resource
+   settings. A bare start tried to open TCP sockets and failed under
+   seccomp. Keep the profile in place. Verify `SHOW listen_addresses`
+   returns an empty value over the Unix socket. Run `pg_amcheck`, stop
+   cleanly and run `pg_checksums --check`.
    Delete only the verified temporary Pod and namespace with UID
    preconditions. Retain the signed receipt and encrypted checkpoint.
    Before reopening traffic, separately verify role credentials, provider
@@ -91,9 +96,12 @@ not establish daily coverage or validate an application upgrade.
 
 On December 21, 2026 the same signed 14.23 checkpoint passed a second
 14.23 restore and a separate 18.6 restore, including crash recovery and
-integrity checks. Production stayed on 14.23. This tested the existing
-archive. Also rehearse a fresh dump with the target version's tools
-before cutover, as recommended in the [upgrade guide](https://www.postgresql.org/docs/18/upgrading.html).
+integrity checks. On December 24 a fresh signed, encrypted dump from 14.23
+using the PostgreSQL 18.7 client passed the 18.6 restore, catalog, data,
+crash recovery and integrity checks. Production stayed on 14.23. Application
+startup and login against the new major still need testing. Repeat the
+fresh dump rehearsal with the target major's tools before cutover, as
+recommended in the [upgrade guide](https://www.postgresql.org/docs/18/upgrading.html).
 
 1. Complete the source-version rehearsal first. For the second run only,
    substitute the verified Harbor candidate digest in a private copy of
