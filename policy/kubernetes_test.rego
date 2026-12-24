@@ -67,7 +67,7 @@ seerr_gateway_fixture(parameters_name) := {
 			"port": 443,
 			"protocol": "HTTPS",
 			"allowedRoutes": {"namespaces": {"from": "Same"}},
-			"tls": {"mode": "Terminate", "certificateRefs": [{"name": "seerr-gateway-tls"}]},
+			"tls": {"mode": "Terminate", "certificateRefs": [{"name": "seerr-gateway-tls", "kind": "Secret", "group": ""}]},
 		}],
 	},
 }
@@ -78,17 +78,26 @@ seerr_proxy_fixture(load_balancer_class, nodeports) := {
 	"metadata": {"name": "seerr", "namespace": "media"},
 	"spec": {"provider": {
 		"type": "Kubernetes",
-		"kubernetes": {"envoyService": {
-			"name": "seerr-tailnet",
-			"type": "LoadBalancer",
-			"loadBalancerClass": load_balancer_class,
-			"allocateLoadBalancerNodePorts": nodeports,
-			"annotations": {
-				"tailscale.com/hostname": "homelab-seerr",
-				"tailscale.com/proxy-class": "harbor-proxy",
-				"tailscale.com/tags": "tag:homelab-ingress",
+		"kubernetes": {
+			"envoyDeployment": {
+				"pod": {"labels": {"istio.io/dataplane-mode": "ambient"}},
+				"container": {
+					"image": "harbor.stinkyboi.com/mirror/docker.io/envoyproxy/envoy@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+					"resources": {"requests": {"cpu": "100m", "memory": "128Mi"}},
+				},
 			},
-		}},
+			"envoyService": {
+				"name": "seerr-tailnet",
+				"type": "LoadBalancer",
+				"loadBalancerClass": load_balancer_class,
+				"allocateLoadBalancerNodePorts": nodeports,
+				"annotations": {
+					"tailscale.com/hostname": "homelab-seerr",
+					"tailscale.com/proxy-class": "harbor-proxy",
+					"tailscale.com/tags": "tag:homelab-ingress",
+				},
+			},
+		},
 	}},
 }
 

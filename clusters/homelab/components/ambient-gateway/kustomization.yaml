@@ -1,0 +1,44 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - resources.yaml
+# Each app supplies a single canonical HTTPRoute. The Service stays out
+# of private DNS until the dedicated endpoint passes qualification.
+replacements:
+  - source: {kind: HTTPRoute, fieldPath: metadata.namespace}
+    targets:
+      - select: {kind: Certificate}
+        fieldPaths: [metadata.namespace]
+        options: {create: true}
+      - select: {kind: Gateway}
+        fieldPaths: [metadata.namespace]
+        options: {create: true}
+      - select: {kind: EnvoyProxy}
+        fieldPaths: [metadata.namespace]
+        options: {create: true}
+  - source: {kind: HTTPRoute, fieldPath: metadata.name}
+    targets:
+      - select: {kind: Gateway}
+        fieldPaths: [metadata.name, spec.infrastructure.parametersRef.name]
+      - select: {kind: EnvoyProxy}
+        fieldPaths: [metadata.name]
+      - select: {kind: Certificate}
+        fieldPaths: [metadata.name]
+      - select: {kind: Certificate}
+        fieldPaths: [spec.secretName]
+        options: {delimiter: '-', index: 0}
+      - select: {kind: Gateway}
+        fieldPaths: [spec.listeners.0.tls.certificateRefs.0.name]
+        options: {delimiter: '-', index: 0}
+      - select: {kind: EnvoyProxy}
+        fieldPaths: [spec.provider.kubernetes.envoyService.name]
+        options: {delimiter: '-', index: 0}
+      - select: {kind: EnvoyProxy}
+        fieldPaths: ["spec.provider.kubernetes.envoyService.annotations.[tailscale.com/hostname]"]
+        options: {delimiter: '-', index: 1}
+  - source: {kind: HTTPRoute, fieldPath: spec.hostnames.0}
+    targets:
+      - select: {kind: Certificate}
+        fieldPaths: [spec.dnsNames.0]
+      - select: {kind: Gateway}
+        fieldPaths: [spec.listeners.0.hostname]
