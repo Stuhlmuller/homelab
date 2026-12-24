@@ -2,6 +2,31 @@ unit "aws_ssm_parameters" {
   source                  = "${dirname(find_in_parent_folders("root.hcl"))}/terragrunt-catalog/units/live/aws-ssm-parameters"
   path                    = "aws-ssm-parameters"
   no_dot_terragrunt_stack = true
+  values = {
+    identity_parameters = {
+      "/homelab/pocket-id/encryption-key" = {
+        description = "Pocket ID persistent encryption key material. Retain with database recovery points."
+        generated = {
+          length  = 48
+          special = false
+        }
+      }
+      "/homelab/pocket-id/postgres-admin-password" = {
+        description = "Pocket ID PostgreSQL bootstrap owner only."
+        generated = {
+          length  = 40
+          special = false
+        }
+      }
+      "/homelab/pocket-id/postgres-app-password" = {
+        description = "Pocket ID dedicated PostgreSQL application role."
+        generated = {
+          length  = 40
+          special = false
+        }
+      }
+    }
+  }
 }
 
 unit "kubernetes_node_labels" {

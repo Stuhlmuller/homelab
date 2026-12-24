@@ -104,7 +104,11 @@ resource "helm_release" "root_registration" {
     precondition {
       condition = alltrue([
         for ref in data.http.registration_main :
-        ref.status_code == 200 && try(jsondecode(ref.response_body).object.sha, null) == "${local.root_config.locals.apply_revision}"
+        ref.status_code == 200 && try(
+          jsondecode(ref.response_body).ref == ${jsonencode(values.registration_ref)} &&
+          jsondecode(ref.response_body).object.sha == "${local.root_config.locals.apply_revision}",
+          false
+        )
       ])
       error_message = "Cannot confirm the reviewed commit is still main after the controller upgrade."
     }

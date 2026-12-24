@@ -1023,7 +1023,7 @@ and logical backups. Rails and Sidekiq read their mounted credentials at startup
 
 ## Pocket ID recovery boundary
 
-The [SSM catalog](../../IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl)
+The [shared SSM stack](../../IaC/homelab/us-west-2/shared/terragrunt.stack.hcl)
 stages three generated SecureStrings under `/homelab/pocket-id/`.
 Keep `postgres-admin-password` with the database, use
 `postgres-app-password` for the application role, and retain

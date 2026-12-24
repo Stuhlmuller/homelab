@@ -28,8 +28,8 @@ must identify this repository and its full commit SHA. Local operators
 use HEAD. Use a dedicated worktree without concurrent fetches. If main
 moves, refresh the checkout and regenerate and rescan the saved plan.
 Never reuse an older plan after a revision change. A failed lookup stops
-the apply. The separate bootstrap
-Helm post-render check still needs its own repair before hosted bootstrap.
+the apply. The [root registration check](#argo-cd-root-registration) repeats
+the revision comparison after the controller upgrade.
 
 During a multi-source Argo CD sync, the Application can temporarily contain
 `operation.sync.sources`. In [Radarr Apply](https://github.com/Stuhlmuller/homelab/actions/runs/50746326733)
@@ -154,9 +154,9 @@ For expansion beyond the reviewed list, demonstrate the relevant controls below.
 - Prove Argo registration identity, deletion and finalizer safety. Compare
   base and head generated inventories, including moves, before permitting a
   missing unit. Verify dependency order for new units and production secrets.
-- Replace the [per-write guard](../../IaC/root.hcl) and
-  [bootstrap post-render guard](../../IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl)
-  with equivalent native controls. Test a main advance between two writes.
+- Verify the [per-write guard](../../IaC/root.hcl) and
+  [bootstrap revision guard](../../IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl)
+  by testing a main advance between two writes.
   A job-start SHA check alone is insufficient.
 - Confirm exact-revision static checks, one-day ciphertext retention, KMS plan
   encryption, lock permissions, environment review and required check names.

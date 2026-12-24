@@ -60,7 +60,7 @@ inputs = {
     "/homelab/litellm/bedrock-credentials",
   ]
 
-  parameters = {
+  parameters = merge(values.identity_parameters, {
     "/homelab/adguard/admin-password" = {
       description   = "AdGuard Home administrator password; reconstruct config from Git and this retained credential."
       reader_access = true
@@ -884,27 +884,6 @@ inputs = {
       }
       initial_value = local.placeholder
     }
-    "/homelab/pocket-id/encryption-key" = {
-      description = "Pocket ID persistent encryption key material. Retain with database recovery points."
-      generated = {
-        length  = 48
-        special = false
-      }
-    }
-    "/homelab/pocket-id/postgres-admin-password" = {
-      description = "Pocket ID PostgreSQL bootstrap owner only."
-      generated = {
-        length  = 40
-        special = false
-      }
-    }
-    "/homelab/pocket-id/postgres-app-password" = {
-      description = "Pocket ID dedicated PostgreSQL application role."
-      generated = {
-        length  = 40
-        special = false
-      }
-    }
     "/homelab/sure/postgres-admin-password" = {
       description = "Sure PostgreSQL administrator password for initialization and logical backup."
       generated = {
@@ -1027,5 +1006,5 @@ inputs = {
       }
       initial_value = local.placeholder
     }
-  }
+  })
 }
