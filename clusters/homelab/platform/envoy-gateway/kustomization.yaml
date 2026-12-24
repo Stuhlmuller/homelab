@@ -5,3 +5,4 @@ resources:
   - controller-access.yaml
   - gatewayclass.yaml
   - seerr-networkpolicy.yaml
+  - private-listeners.yaml
