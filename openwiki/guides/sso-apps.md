@@ -26,8 +26,8 @@ cannot create a session inside an application that needs one.
 | Application and observed version | Existing access | Native OIDC and licensing | Trusted user header | Gateway, seamless access and client constraints |
 | --- | --- | --- | --- | --- |
 | [Compass dashboard](../runbooks/homepage.md), Homepage 2.10.0, `4bc3722255a9` | Private Traefik, open to existing tailnet clients | Native OIDC tested | No user mapping needed | Keep dashboard open. Each linked app controls its own login. |
-| [AFFiNE](../../clusters/homelab/apps/affine/configmap.yaml) 0.27.0, `93e7a89e6bcc` | Local accounts. Signup and OAuth signup disabled. | [Built-in OIDC provider](https://github.com/toeverything/AFFiNE/blob/v0.27.0/packages/backend/server/src/plugins/oauth/config.ts) with configurable claims. No paid prerequisite identified in the schema. | Unverified. | Native candidate after existing-user binding and Desktop login tests. Avoid browser challenges for GraphQL, Socket.IO, blobs, MCP and sync. Verify the same workspace ID and ownership from desktop and web. |
-| [Langfuse](../../clusters/homelab/apps/langfuse/values.yaml) 4.35.0, web `a5d8d2457702` | NextAuth email/password and bootstrap user. Project keys for ingestion. | [v4 custom OAuth provider](https://langfuse.com/self-hosting/security/authentication-and-sso) supports an issuer and OIDC scopes. No paid prerequisite listed for basic provider configuration. Verify enforcement entitlements separately. | Unverified. | Native candidate. Keep organization and project permissions. Do not enable automatic email linking globally. Preserve SDK, OTLP, API and LiteLLM ingestion paths with native keys. A blanket redirect breaks traces. |
+| [AFFiNE](../../clusters/homelab/apps/affine/configmap.yaml) 0.27.0, `93e7a89e6bcc` | Local accounts and restricted OAuth signup. | [Built-in OIDC provider](https://github.com/toeverything/AFFiNE/blob/v0.27.0/packages/backend/server/src/plugins/oauth/config.ts) with configurable claims. No paid prerequisite identified in the schema. | Unverified. | [Pocket ID](#local-workspace-sign-in) with verified email. Test existing-user binding and Desktop login. Avoid browser challenges for GraphQL, Socket.IO, blobs, MCP and sync. Verify the same workspace ID and ownership from desktop and web. |
+| [Langfuse](../../clusters/homelab/apps/langfuse/values.yaml) 4.105.0, web `14eefe28e9c0` | NextAuth email/password and bootstrap user. Project keys for ingestion. | [v4 custom OAuth provider](https://langfuse.com/self-hosting/security/authentication-and-sso) supports an issuer and OIDC scopes. No paid prerequisite listed for basic provider configuration. Verify enforcement entitlements separately. | Unverified. | [Pocket ID](#local-workspace-sign-in) with registration closed. Keep organization and project permissions. Do not enable automatic email linking globally. Preserve SDK, OTLP, API and LiteLLM ingestion paths with native keys. A blanket redirect breaks traces. |
 | [LiteLLM](../../clusters/homelab/apps/litellm/values.yaml) `d8cd8c5b8bde` | Native administration and master key, per-caller inference keys. | [Admin UI OIDC requires Enterprise](https://docs.litellm.ai/docs/proxy/admin_ui_sso). License and binary version unconfirmed. | Unverified. | Retain native login. An additional UI gate still leaves a second login. Keep inference, streaming, API authorization and management permissions intact. Verify direct callers and Langfuse attribution independently. |
 | [n8n](../../clusters/homelab/apps/n8n/) 3.6.8, `e58f2e66fe8f` | Native user management. Live public settings reported OIDC, LDAP and SAML login disabled and OIDC entitlement false. | [Self-hosted Enterprise](https://docs.n8n.io/user-management/oidc/) required for OIDC. | Unverified. | No seamless editor login with current features. Keep the editor session, push connection, API keys, OAuth callbacks, scheduled work and restricted self-API. Preserve [Funnel path controls](../runbooks/tailnet-ingress.md) and the blocked unsigned Emergency Bot path. |
 | [Fleet](../runbooks/fleet-free-entra.md) `d275699e4c96` | Entra console SAML and separate recovery user in the site contract. Device identity and MDM enrollment are independent. | [Fleet console SSO](https://fleetdm.com/guides/sso) uses SAML, supported in Fleet Free. No verified direct Pocket ID OIDC binding. | Unverified. | Keep Entra and emergency login. Do not challenge enrollment, check-in, Desktop, API or public device traffic. Preserve first-admin setup denial. Mac login and console sign-in have different owners. |
@@ -71,3 +71,29 @@ For a fresh check compare the configured and running image references with
 Check the application version in its UI where available. Recheck provider
 capabilities after an image update. No paid identity feature, account link,
 header trust or emergency access has been activated by this assessment.
+
+## Local workspace sign-in
+
+The [AFFiNE configuration](../../clusters/homelab/apps/affine/configmap.yaml)
+uses the built-in OIDC provider. Its [callback](https://github.com/toeverything/AFFiNE/blob/v0.27.0/packages/backend/server/src/plugins/oauth/providers/oidc.ts)
+requires a verified email when the issuer supplies the verification flag.
+Verify ownership of the address before granting `affine-pilot`. Existing
+users should check that their workspace and owner identity are unchanged.
+OAuth registration is enabled for assigned identities. Password signup
+remains closed. The startup container writes the client credential only
+to the memory-backed configuration. Roll back the Deployment and ConfigMap
+together.
+
+The [Langfuse web Deployment](../../clusters/homelab/apps/langfuse/values.yaml)
+uses the [custom provider](https://github.com/langfuse/langfuse/blob/v4.105.0/packages/shared/src/server/auth/customSsoProvider.ts)
+and the `langfuse-pilot` group. The worker receives no OAuth credentials.
+Keep general registration closed and automatic email linking disabled.
+[Langfuse checks signup restrictions](https://github.com/langfuse/langfuse/blob/v4.105.0/web/src/server/auth.ts)
+during OAuth user creation too. Group membership cannot create a local
+account under that policy. Test linking with an existing signed-in user.
+Keep the password login for recovery. Revert the custom provider settings
+to roll back. Preserve SDK ingestion and project keys.
+
+Verify the exact callback, PKCE challenge and a completed user login
+before depending on either provider. Confirm an unassigned account cannot
+authorize. Existing application sessions may outlive group membership.

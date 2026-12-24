@@ -31,9 +31,16 @@ data:
         "listenAddr": "0.0.0.0",
         "port": 3010
       },
+      "oauth": {
+        "providers.oidc": {
+          "clientId": "homelab-affine",
+          "issuer": "https://id.stinkyboi.com",
+          "args": {"scope": "openid profile email"}
+        }
+      },
       "auth": {
         "allowSignup": false,
-        "allowSignupForOauth": false,
+        "allowSignupForOauth": true,
         "requireEmailDomainVerification": false,
         "requireEmailVerification": false,
         "passwordRequirements": {
