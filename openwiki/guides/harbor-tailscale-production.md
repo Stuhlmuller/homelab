@@ -7,6 +7,12 @@ tags: [homelab, guides]
 
 # Harbor access through Tailscale
 
+The production verifier was [removed in #2984](https://github.com/Stuhlmuller/homelab/pull/2984).
+There is no scheduled receipt. Keep [mirror activation](harbor-image-mirroring.md#delivery)
+on hold until the replacement verifies the entire reviewed catalog in
+`homelab-production`. The identity and cleanup rules below describe the
+requirements for that replacement.
+
 ## Identity and access
 
 The workflow is restricted to `Stuhlmuller/homelab` on `main` and the
@@ -18,9 +24,8 @@ enables subnet routes during enrollment. Passing a second route flag breaks
 the join. Keep DNS off during enrollment, then immediately use `tailscale set`
 to disable subnet routes and enable tailnet DNS. Check the effective settings,
 absence of an exit node, Tailnet Lock status and assigned tag before loading
-cloud credentials. The workflow then assumes the existing AWS role and reads only the
-Harbor mirror pull credential from SSM. It does not receive the mirror publisher
-credential.
+cloud credentials. Assume the existing AWS role and read only the Harbor
+mirror pull credential from SSM. Exclude the publisher credential.
 
 The `apply` tag retains the existing broad ACL grants and Kubernetes
 cluster-admin binding. This job has no kubeconfig and makes no Kubernetes API
@@ -37,19 +42,42 @@ stop Harbor alone.
 
 ## Verification and recovery
 
-The job confirms the authenticated Tailnet tag, then verifies the Harbor
-registry challenge and fixed digest aliases before completing each catalog
-batch. The read-only Harbor robot pulls every image and platform. The receipt
-job succeeds only if the plan and every sequential batch succeed. The runner
-logs out of Tailscale in an `always()` cleanup step. The hosted runner is
-otherwise ephemeral.
+Confirm the authenticated tailnet tag and require the strict HTTPS registry
+challenge before using the pull robot. Keep the runner ephemeral and log
+out of Tailscale in an `always()` cleanup step. Repair missing content
+through the approved import path. Never broaden access or fetch upstream
+as a fallback.
 
-A protected-main revert stops future verification runs. Repair missing Harbor
-artifacts through the separately approved import path, then allow the next
-protected-main run or weekly check to establish a new full-catalog receipt.
-Do not restore the retired static-key workflow or broaden Tailnet access as a
-fallback. A source merge or successful subset check does not establish full
-catalog coverage.
+### Local batch rehearsal
+
+Use a new private directory and an isolated, short-lived pull auth file.
+Derive both inputs from the same [reviewed catalog](../../clusters/homelab/platform/image-policy/images.json).
+In the [Skopeo sync YAML](https://github.com/containers/skopeo/blob/main/docs/skopeo-sync.1.md),
+use only `harbor.stinkyboi.com`. Under `images`, prefix each source repository
+with `mirror/`. List its source tag when present and the digest hex as a
+second tag. Never use an empty tag list. Deduplicate identical aliases
+and reject conflicting digests.
+
+For each alias, put the catalog SHA-256 hex, two spaces and the literal
+path `images/harbor.stinkyboi.com/mirror/REPOSITORY:TAG/manifest.json`
+in `expected.sha256`. Check full alias coverage against the catalog before
+running. Never derive the expected checksums from downloaded content.
+
+```sh
+skopeo sync --src yaml --dest dir --src-authfile "$AUTHFILE" \
+  --all --preserve-digests --scoped sync.yaml images
+sha256sum --check --strict --quiet expected.sha256
+```
+
+Require both commands to succeed. Use a separate destination for
+`--dry-run`, which can create directories and prevent the real copy.
+Remove the temporary auth file and downloads after testing.
+
+On December 24 the dry run covered 223 entries and 408 distinct aliases
+in 32 batches. The live sample verified both aliases of an index with ten
+child manifests, including attestations, configs and layers. Wrong digests,
+missing aliases and malformed checksum lines failed. A sample or dry run
+cannot establish full coverage. Require every protected batch to pass.
 
 ## Existing verification/access limits
 
