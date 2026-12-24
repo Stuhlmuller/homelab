@@ -18,6 +18,11 @@ inputs = {
     }]
   }
   spec = {
+    syncPolicy = {
+      automated = {
+        enabled = true
+      }
+    }
     destination = {
       namespace = "media"
     }
