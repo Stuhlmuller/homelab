@@ -61,6 +61,7 @@ spec:
         - matchName: api.themoviedb.org
         - matchName: image.tmdb.org
         - matchName: api.github.com
+        - matchName: discord.com
       toPorts:
         - ports: [{port: "443", protocol: TCP}]
     - toCIDR:
