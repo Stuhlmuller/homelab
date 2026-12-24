@@ -53,13 +53,17 @@ out this Pod label on a new cluster, sync both Prometheus and Argo CD
 self-management. Cilium must allow the [mesh tunnel](https://istio.io/latest/docs/ambient/usage/networkpolicy/)
 on TCP 15008 in both directions of the scrape policy. Namespace STRICT and
 the controller's Istio policy admit only the Prometheus identity on TCP 8082.
-Keep the direct scrape path for old replicas during the rolling update.
-Verify both targets report fresh successful scrapes after enrollment before
-removing direct scrape grants. Preserve the kubelet readiness probe.
+Prometheus reaches both controllers through the tunnel. Preserve the kubelet
+readiness probe. Verify fresh successful scrapes from both replicas.
 Check that a normal refresh advances the reconciliation timestamp and that
 the controller can still render applications and use Redis. If either fails,
-revert the controller Pod label through the bootstrap stack. Keep the scrape
-policies in place while the previous replicas return.
+restore the scoped direct scrape grants on both ends before reverting the
+controller Pod label through the bootstrap stack.
+
+Before enrolling the API server, check the existing Traefik and Prometheus
+clients. Their tunnel grants select ambient server Pods only. Istio limits
+Traefik to TCP 8080 and Prometheus to TCP 8083. Keep the old paths until
+the original HTTPS login route, full health check and fresh metrics pass.
 
 After validating the plan, run `terragrunt apply` in the generated unit
 from the reviewed workstation checkout to install both releases. See the
