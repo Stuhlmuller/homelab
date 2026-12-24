@@ -41,6 +41,25 @@ spec:
           env:
             - name: HOMEPAGE_ALLOWED_HOSTS
               value: compass.stinkyboi.com
+            # Homepage v2 reads these at startup. Keep cookie and client keys separate.
+            - name: HOMEPAGE_AUTH_ENABLED
+              value: "true"
+            - name: HOMEPAGE_EXTERNAL_URL
+              value: https://compass.stinkyboi.com
+            - name: HOMEPAGE_AUTH_SECRET
+              valueFrom:
+                secretKeyRef: {name: compass-session, key: password}
+            - name: HOMEPAGE_OIDC_ISSUER
+              value: https://id.stinkyboi.com
+            - name: HOMEPAGE_OIDC_CLIENT_ID
+              value: homelab-compass
+            - name: HOMEPAGE_OIDC_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef: {name: compass-oidc, key: password}
+            - name: HOMEPAGE_OIDC_NAME
+              value: Pocket ID
+            - name: HOMEPAGE_OIDC_AUTO_LOGIN
+              value: "true"
             - name: LOG_TARGETS
               value: stdout
           ports:

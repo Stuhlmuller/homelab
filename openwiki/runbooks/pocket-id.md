@@ -79,7 +79,7 @@ Keep the [matching key](../architecture/secrets-and-identity.md#pocket-id-recove
 and its recovery permissions separate from dumps.
 
 ```sh
-kubectl -n pocket-id get job pocket-id-enrolled-restore
+kubectl -n pocket-id get job pocket-id-pilot-restore
 kubectl -n pocket-id get cronjob pocket-id-postgres-backup
 kubectl -n pocket-id get prometheusrule pocket-id
 ```
@@ -174,3 +174,15 @@ uses the initial setup audit event and two distinct credentials to identify
 the owner. It creates restricted groups, pins callback URLs and excludes
 all other accounts. It stops on membership drift. Revoke the client in
 Pocket ID before removing its credentials if rolling back.
+
+## Pilot status
+
+Compass uses [native OIDC](../guides/sso-apps.md#dashboard-pilot-decision).
+Grafana has a restricted client and HTTPS discovery. The configured Grafana
+admin credential returned 401 for the users API during the pilot. Verify
+recovery access and existing account ownership before enabling Generic OAuth.
+Keep Entra and local access available. Avoid email-only identity linking.
+
+The first populated restore preceded the second passkey and client setup.
+The post-registration restore Job repeats the scratch check for this state.
+A successful restore cannot demonstrate physical access to either passkey.

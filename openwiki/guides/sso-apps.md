@@ -25,7 +25,7 @@ cannot create a session inside an application that needs one.
 
 | Application and observed version | Existing access | Native OIDC and licensing | Trusted user header | Gateway, seamless access and client constraints |
 | --- | --- | --- | --- | --- |
-| [Compass dashboard](../runbooks/homepage.md), Homepage 2.10.0, `4bc3722255a9` | Private Traefik. Dashboard HTML served without a session. | [Included with this release](https://github.com/gethomepage/homepage/blob/v2.10.0/docs/installation/index.md). Automatic provider redirect available. | No documented user mapping. | Seamless native candidate. Envoy OIDC can instead gate the entire site, including widget APIs, if native configuration cannot be used. Keep Kubernetes discovery and health probes independent. Never require both login gates. |
+| [Compass dashboard](../runbooks/homepage.md), Homepage 2.10.0, `4bc3722255a9` | Private Traefik. Native Pocket ID pilot through the private route. | [Included with this release](https://github.com/gethomepage/homepage/blob/v2.10.0/docs/installation/index.md). Automatic provider redirect available. | No documented user mapping. | Seamless native candidate. Envoy OIDC can instead gate the entire site, including widget APIs, if native configuration cannot be used. Keep Kubernetes discovery and health probes independent. Never require both login gates. |
 | [AFFiNE](../../clusters/homelab/apps/affine/configmap.yaml) 0.27.0, `93e7a89e6bcc` | Local accounts. Signup and OAuth signup disabled. | [Built-in OIDC provider](https://github.com/toeverything/AFFiNE/blob/v0.27.0/packages/backend/server/src/plugins/oauth/config.ts) with configurable claims. No paid prerequisite identified in the schema. | Unverified. | Native candidate after existing-user binding and Desktop login tests. Avoid browser challenges for GraphQL, Socket.IO, blobs, MCP and sync. Verify the same workspace ID and ownership from desktop and web. |
 | [Langfuse](../../clusters/homelab/apps/langfuse/values.yaml) 4.35.0, web `a5d8d2457702` | NextAuth email/password and bootstrap user. Project keys for ingestion. | [v4 custom OAuth provider](https://langfuse.com/self-hosting/security/authentication-and-sso) supports an issuer and OIDC scopes. No paid prerequisite listed for basic provider configuration. Verify enforcement entitlements separately. | Unverified. | Native candidate. Keep organization and project permissions. Do not enable automatic email linking globally. Preserve SDK, OTLP, API and LiteLLM ingestion paths with native keys. A blanket redirect breaks traces. |
 | [LiteLLM](../../clusters/homelab/apps/litellm/values.yaml) `d8cd8c5b8bde` | Native administration and master key, per-caller inference keys. | [Admin UI OIDC requires Enterprise](https://docs.litellm.ai/docs/proxy/admin_ui_sso). License and binary version unconfirmed. | Unverified. | Retain native login. An additional UI gate still leaves a second login. Keep inference, streaming, API authorization and management permissions intact. Verify direct callers and Langfuse attribution independently. |
@@ -39,9 +39,21 @@ cannot create a session inside an application that needs one.
 
 The existing `compass.stinkyboi.com` URL, Argo application and Service identify
 Homepage. Preserve all three. The served version component identified 2.10.0.
-For native OIDC the exact callback is
+The [native pilot](../../clusters/homelab/apps/homepage/templates/deployment.yaml)
+uses the confidential `homelab-compass` client with PKCE and a separate
+[session secret](../../clusters/homelab/apps/homepage/templates/compass-session.yaml).
+The exact callback is
 `https://compass.stinkyboi.com/api/auth/callback/homepage-oidc`.
-Assign only dashboard readers to that Pocket ID client. Homepage accepts
+Only members of `compass-pilot` can authorize the client. Initially only
+the original owner belongs to that group. Open registration at the issuer
+does not grant dashboard access. Keep discovery and `/api/healthcheck`
+independent of browser authentication. Verify signed-out requests to
+`/api/services` cannot read the dashboard. Use a fresh browser to verify
+a member can reach the dashboard and a nonmember cannot. Group removal
+does not revoke an existing Homepage session. To roll back, restore the
+prior Deployment through GitOps while retaining the private Tailscale route.
+That restores dashboard access to all previously admitted tailnet clients.
+ Homepage accepts
 every user authorized by its provider. A visible dashboard card grants no
 rights on the linked site. Verify a denied user cannot load widget data.
 

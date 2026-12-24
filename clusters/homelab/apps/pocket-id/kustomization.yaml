@@ -32,5 +32,5 @@ replacements:
       name: pocket-id-postgres-backup
       fieldPath: spec.jobTemplate.spec
     targets:
-      - select: {kind: Job, name: pocket-id-enrolled-restore}
+      - select: {kind: Job, name: pocket-id-pilot-restore}
         fieldPaths: [spec]
