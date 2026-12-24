@@ -1337,6 +1337,15 @@ mount read-only. Never attach the live data claim. Copy the deployed
 template. The Docker Hub proxy requires `harbor-proxy-dockerhub-pull` on
 a cold worker. Keep credentials out of the container environment.
 
+For the disposable Pod, request `500m` CPU and set the CPU limit to `1`.
+The original `50m` request and `500m` limit produced inconsistent results
+on a busy worker. The verifier used about `890m` during a successful
+rehearsal. Keep the client timeout and integrity checks unchanged.
+The 300-second timeout covers the native client only. Allow time for
+archive extraction, fencing and final database checks within the Pod
+deadline. Treat any failed attempt as unverified until a fresh clone of
+the same archive passes all checks.
+
 Start the verifier container with a bounded sleep. Check the actual image
 digest and ConfigMaps against the reviewed version. Require the Cilium
 endpoint to enforce both directions with audit disabled and verify the
