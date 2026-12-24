@@ -130,7 +130,7 @@ It has no publishing credentials. Renovate resolves npm through `.npmrc`
 before checking `defaultRegistryUrls`. Keep `npmrcMerge` enabled to retain
 repository settings. Test both a package manifest and a GitHub Actions
 workflow that pins semantic-release without a package manifest.
-Check package manager subprocesses and the Ruby release website separately.
+Check package manager subprocesses separately.
 
 Sync the NORA reader and verify the cache before the primary egress policy
 and runner config. Test cold and repeated npm and RubyGems lookups through
@@ -138,6 +138,9 @@ NORA with direct access denied. Check the compact index under
 `/gems/info/<name>` after the initial RubyGems API lookup. Track the
 [Ruby interpreter](https://docs.renovatebot.com/modules/datasource/ruby-version/)
 separately because its datasource does not accept a custom registry.
+For the personal website, compare the Gemfile range and setup-ruby pin
+against stable [Ruby builder Git tags](https://github.com/ruby/ruby-builder/tags).
+Only version metadata comes from Git. Keep RubyGems traffic on NORA.
 [Renovate host rules](https://docs.renovatebot.com/configuration-options/#hostrules)
 can return cached results. Check the NORA request and each repository's
 finish result even when the Job succeeds. For rollback restore the runner
@@ -236,7 +239,7 @@ reference used for pulls keeps its original host and repository. Check the
 next scheduled dry run for authenticated tag and manifest responses and
 confirm that disabled dependencies still have no Renovate updates.
 
-The in-cluster runner also sends the companion Renovate repository's
+The in-cluster runner also sends the personal website's
 Terraform and AWS CLI Dev Container feature lookups to the existing GHCR
 reader on port 5443. Only the two exact feature names match. The manager
 retains the original feature keys. Confirm authenticated tag and manifest
