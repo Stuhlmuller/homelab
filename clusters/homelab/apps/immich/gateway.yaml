@@ -24,7 +24,6 @@ metadata:
   name: immich
   namespace: immich
   annotations:
-    gethomepage.dev/enabled: "false"
     gethomepage.dev/name: Immich
     gethomepage.dev/group: Media
     gethomepage.dev/icon: immich.png
