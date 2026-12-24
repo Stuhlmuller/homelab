@@ -236,6 +236,15 @@ Harbor uses the request host and port in its [token challenge](https://github.co
 The GHCR challenge stays on port 5443 for `/service/token`.
 Renovate sends the reader selected by the originating `/v2/` URL.
 The Quay challenge stays on port 5445. Neither added port has a public or tailnet route.
+
+Test each challenge with a fresh connection (`Connection: close` on the
+initial request). Connection reuse can hide a blocked token lookup.
+Keep `internalHostAccess` set to `block`. The Docker rules permit the
+[`/service/token?scope=` query](https://github.com/renovatebot/renovate/blob/45.44.5/lib/modules/datasource/docker/common.ts#L215-L246)
+on each registry origin without adding credentials to those rules.
+Verify a bearer token, a nonempty tag list and a manifest on each port.
+Recheck the query prefix when upgrading Renovate.
+
 For Kubernetes, Helm values and Kustomize inputs under `clusters/homelab`,
 apply image ownership exclusions first. The last two rules route
 `proxy-ghcr` and `proxy-quay` metadata requests to their respective ports. The image
