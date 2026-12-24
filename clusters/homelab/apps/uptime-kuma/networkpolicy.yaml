@@ -216,9 +216,6 @@ spec:
   ingress:
     - fromEndpoints:
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: traefik
-            io.cilium.k8s.policy.serviceaccount: traefik
-        - matchLabels:
             k8s:io.kubernetes.pod.namespace: envoy-gateway-system
             io.cilium.k8s.policy.serviceaccount: envoy-monitoring-uptime-kuma-27777bf7
       toPorts:

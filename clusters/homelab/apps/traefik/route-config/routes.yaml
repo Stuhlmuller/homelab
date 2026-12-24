@@ -14,11 +14,6 @@ http:
       middlewares: [reject-ambiguous-paths]
       service: immich
       tls: {}
-    uptime-kuma:
-      entryPoints: [websecure]
-      rule: Host(`uptime-kuma.stinkyboi.com`)
-      service: uptime-kuma
-      tls: {}
     adguard:
       entryPoints: [websecure]
       rule: Host(`adguard.stinkyboi.com`)
@@ -64,13 +59,6 @@ http:
       entryPoints: [websecure]
       rule: Host(`dispatcharr.stinkyboi.com`)
       service: dispatcharr
-      tls: {}
-    fleet:
-      entryPoints: [websecure]
-      # Excluding setup leaves no matching router, so Traefik returns 404.
-      rule: Host(`fleet.stinkyboi.com`) && !PathRegexp(`^/(api/(v1/)?)?setup(/|$)`)
-      middlewares: [reject-ambiguous-paths]
-      service: fleet
       tls: {}
     grafana:
       entryPoints: [websecure]
@@ -198,10 +186,6 @@ http:
       loadBalancer:
         servers:
           - url: http://immich.immich.svc.cluster.local:2283
-    uptime-kuma:
-      loadBalancer:
-        servers:
-          - url: http://uptime-kuma.monitoring.svc.cluster.local:3001
     adguard:
       loadBalancer:
         servers:
@@ -242,10 +226,6 @@ http:
       loadBalancer:
         servers:
           - url: http://dispatcharr.media.svc.cluster.local:9191
-    fleet:
-      loadBalancer:
-        servers:
-          - url: http://fleet.fleet.svc.cluster.local:8080
     grafana:
       loadBalancer:
         servers:
