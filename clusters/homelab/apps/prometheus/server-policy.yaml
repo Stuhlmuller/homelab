@@ -81,6 +81,12 @@ spec:
             app.kubernetes.io/name: prometheus
             operator.prometheus.io/name: prometheus-kube-prometheus-prometheus
             io.cilium.k8s.policy.serviceaccount: prometheus-kube-prometheus-prometheus
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: argocd
+            app.kubernetes.io/name: argocd-application-controller
+            app.kubernetes.io/instance: argocd
+            io.cilium.k8s.policy.serviceaccount: argocd-application-controller
+            istio.io/dataplane-mode: ambient
       toPorts:
         - ports: [{port: "15008", protocol: TCP}]
     # Direct scrapes for workloads outside the mesh.
