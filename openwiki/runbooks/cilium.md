@@ -1186,15 +1186,16 @@ workers and verify recovery. Clear temporary audit mode once safe.
 ### Worker host egress
 
 The [worker egress policy](../../clusters/homelab/platform/cilium/workload-policy/worker-host-egress.yaml)
-requires both the existing worker label for `zimaboard-2` and
+requires both a listed ZimaBoard worker label and
 `homelab.stuhlmuller.dev/host-egress=pilot`. Keep that second label
-absent during registration. Confirm zero matches before and after
-syncing just this policy. Existing host ingress must stay enforced.
+absent during registration. Confirm the enrolled worker set stays
+unchanged when syncing just this policy. Keep host ingress enforced.
 
 Change `host_egress_pilots` in the [live shared stack](../../IaC/homelab/us-west-2/shared/terragrunt.stack.hcl)
 for enrollment or rollback. The workflow excludes catalog-only edits.
 Confirm the plan selects `kubernetes-node-labels` and check the actual
-Node label after apply. An empty list withdraws all pilots.
+Node label after apply. Add or remove one worker at a time and preserve
+all other enrolled workers. An empty list withdraws all pilots.
 
 Before enrolling the worker through the node label unit, verify direct
 LAN recovery, the offline cache and a cold pull through Harbor. Compare
@@ -1222,7 +1223,10 @@ rpcbind and mountd grants after the last NFSv3 client migrates.
 3. Check fresh kubelet readiness probes for Istio CNI on TCP 8000 and
    ztunnel on TCP 15021. Both probes failed during the first pilot even
    while the node reported Ready. Require allow verdicts for both agents
-   and check for new probe failures after the policy regenerates.
+   and check for new probe failures after the policy regenerates. Check
+   local CoreDNS (8080 and 8181), waypoint and ingress gateway (15021)
+   and istiod (8080) when present. Verify their Cilium identities and
+   probe ports after upgrades or rescheduling.
    Require new worker connections to the API and trust service on TCP
    6443 and 50001. Verify a denied worker connection to control-plane
    TCP 50000 with an egress deny verdict. Verify direct and proxied

@@ -11,7 +11,7 @@ spec:
     matchExpressions:
       - key: homelab.stuhlmuller.dev/host-policy
         operator: In
-        values: [zimaboard-2]
+        values: [zimaboard-0, zimaboard-1, zimaboard-2]
       - key: node-role.kubernetes.io/control-plane
         operator: DoesNotExist
   enableDefaultDeny:
@@ -35,6 +35,40 @@ spec:
       toPorts:
         - ports:
             - {port: "15021", protocol: TCP}
+    # Kubelet also probes these workloads directly after rescheduling.
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            io.cilium.k8s.policy.serviceaccount: coredns
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - {port: "8080", protocol: TCP}
+            - {port: "8181", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: istio-egress
+            io.cilium.k8s.policy.serviceaccount: waypoint
+            k8s:gateway.networking.k8s.io/gateway-name: waypoint
+      toPorts:
+        - ports:
+            - {port: "15021", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: istio-system
+            io.cilium.k8s.policy.serviceaccount: istio-ingressgateway
+            k8s:app: istio-ingressgateway
+      toPorts:
+        - ports:
+            - {port: "15021", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: istio-system
+            io.cilium.k8s.policy.serviceaccount: istiod
+            k8s:app: istiod
+      toPorts:
+        - ports:
+            - {port: "8080", protocol: TCP}
     # Talos also uses the control-plane tunnel address for the API.
     # Only the LAN address carries the kube-apiserver identity.
     - toNodes:
