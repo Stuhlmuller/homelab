@@ -12,7 +12,6 @@ spec:
   - from:
     - source:
         principals:
-        - cluster.local/ns/traefik/sa/traefik
         - cluster.local/ns/envoy-gateway-system/sa/envoy-monitoring-uptime-kuma-27777bf7
     to:
     - operation:

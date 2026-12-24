@@ -14,11 +14,6 @@ http:
       middlewares: [reject-ambiguous-paths]
       service: immich
       tls: {}
-    uptime-kuma:
-      entryPoints: [websecure]
-      rule: Host(`uptime-kuma.stinkyboi.com`)
-      service: uptime-kuma
-      tls: {}
     adguard:
       entryPoints: [websecure]
       rule: Host(`adguard.stinkyboi.com`)
@@ -198,10 +193,6 @@ http:
       loadBalancer:
         servers:
           - url: http://immich.immich.svc.cluster.local:2283
-    uptime-kuma:
-      loadBalancer:
-        servers:
-          - url: http://uptime-kuma.monitoring.svc.cluster.local:3001
     adguard:
       loadBalancer:
         servers:
