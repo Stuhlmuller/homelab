@@ -55,6 +55,7 @@ inputs = {
     "/homelab/grafana/azuread/allowed-organizations",
     "/homelab/langfuse/s3-access-key-id",
     "/homelab/langfuse/s3-secret-access-key",
+    "/homelab/harbor/dhi-pull-token",
     "/homelab/harbor/ecr-pull/access-key-id",
     "/homelab/harbor/ecr-pull/secret-access-key",
     "/homelab/litellm/bedrock-credentials",
