@@ -17,7 +17,6 @@ inputs = {
         helm = {
           releaseName = "metrics-server"
           valuesObject = {
-            args = ["--kubelet-insecure-tls"]
             podLabels = {
               "istio.io/dataplane-mode" = "ambient"
             }

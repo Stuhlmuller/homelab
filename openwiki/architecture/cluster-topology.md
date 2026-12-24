@@ -808,12 +808,12 @@ enforcement and the named peer rules during each transition.
 | [cert-manager webhook](../../clusters/homelab/apps/cert-manager/webhook-access.yaml) | Ambient with strict mTLS except for the API server's native admission TLS on Pod port 10250. Allow for local source rewriting as described above. Require both endpoints and a server-side Certificate dry run with validation enabled after rollout. If admission fails, remove the webhook ambient label before reverting policy. |
 | [External Secrets webhook](../../clusters/homelab/apps/external-secrets/webhook-access.yaml) | Two admission replicas on distinct hosts, with one available during voluntary eviction. Keep the reconciler single-writer. Account for local source rewriting on 10250 and readiness on 8081. Check server-side ExternalSecret admission, both webhook CA registrations and store readiness after a move. Remove webhook enrollment before reverting policy. |
 | [Image rewrite](../runbooks/image-rewrite-project.md) | Pod-level ambient enrollment. The API server and kubelet use native HTTPS on 9443 behind Cilium source restrictions. |
-| [metrics-server](../../clusters/homelab/apps/metrics-server/access.yaml) | Ambient with native aggregation TLS and kubelet HTTPS probes on 10250. The chart uses the existing self-signed ClusterIssuer. After rollout and renewal check the injected APIService CA, TLS verification, availability and fresh metrics for every node. If aggregation fails, revert chart values before removing mesh policy. Outbound kubelet certificate verification remains disabled until every node presents a trusted certificate with its internal IP in the SANs. |
+| [metrics-server](../../clusters/homelab/apps/metrics-server/access.yaml) | Ambient with native aggregation TLS and kubelet HTTPS probes on 10250. The chart uses the existing self-signed ClusterIssuer. After rollout and renewal check the injected APIService CA, TLS verification, availability and fresh metrics for every node. If aggregation fails, revert chart values before removing mesh policy. Outbound connections verify the [kubelet serving certificate](#kubelet-serving-certificates) against the cluster CA and node IP. |
 | [Tailnet DNS gateway](../../clusters/homelab/platform/tailnet-dns/access.yaml) | Ambient with DNS capture disabled to preserve upstream and Talos lookups. The two tailnet proxies use native TCP and UDP on 1053. AdGuard uses UDP and mesh TCP. Test both transports through all four resolvers. Two separate hosts serve DNS and a surge needs a third host. Roll back enrollment before removing probe access. |
-| AdGuard | Ambient with DNS capture disabled. Native TCP and UDP on 53 are restricted to the two Tailscale proxies. Restore the direct paths before reverting enrollment. |
+| AdGuard | Ambient with DNS capture disabled. Native TCP and UDP on 53 are restricted to the two Tailscale proxies. If public lookups stall, compare the [Safe Browsing HTTPS allowlist](../../clusters/homelab/apps/adguard/networkpolicy.yaml) with the [published Family Protection addresses](https://adguard-dns.io/en/blog/adguard-dns-new-addresses.html). Restore the direct paths before reverting enrollment. |
 | CoreDNS | DNS needs UDP as well as TCP. Verify both transports from cluster clients. |
 | Tailscale proxies and operator | Preserve private ingress, API proxy, DNS and recovery routing. Qualify each proxy class independently. |
-| [Envoy Gateway controller](../../clusters/homelab/platform/envoy-gateway/values.yaml) | Prefer larger workers with fallback placement. [Ambient policy](../../clusters/homelab/platform/envoy-gateway/controller-access.yaml) preserves native admission TLS on 9443 and native xDS mutual TLS on 18000 behind per-port Cilium allowlists. Check lease ownership, GatewayClass acceptance and a new topology webhook HTTP 200 since binding fails open. Verify xDS on proxy activation. |
+| [Envoy Gateway controller](../../clusters/homelab/platform/envoy-gateway/values.yaml) | Prefer larger workers with fallback placement. [Ambient policy](../../clusters/homelab/platform/envoy-gateway/controller-access.yaml) allows native admission TLS on 9443. Native xDS mutual TLS on 18000 also requires ambient mTLS from an approved proxy identity. Cilium permits the tunnel on 15008. Check lease ownership, GatewayClass acceptance and a new topology webhook HTTP 200 since binding fails open. Verify xDS on proxy activation. |
 | Argo CD | Image Updater, ApplicationSet, notifications, both application controllers, the API server, Dex, the repository server and Redis use [workload-specific enrollment](../guides/argocd-bootstrap.md#controller-mesh-access). Verify GitOps sync and login after changes. |
 | Harbor | [Mesh enrollment](../operations/harbor-oci.md#harbor-mesh-boundaries) covers nginx, Core, portal, registry, Jobservice, Trivy, Valkey, PostgreSQL, exporters, signing, bootstrap, scan backfill and PostgreSQL backup Jobs. Test both registry bootstrap and internal clients. |
 | Istio CNI, ztunnel, istiod and ingress gateway | These provide the dataplane and control services. Verify mesh startup and gateway TLS independently. |
@@ -827,6 +827,26 @@ control-plane Pods. The ingress gateway template uses the injector's
 use pinned Harbor images in Git. Keep both at zero. Verify the live templates
 before resuming, especially kagent with automatic sync disabled. See the
 [bootstrap checks](../guides/harbor-image-mirroring.md) for cold recovery.
+
+### Kubelet serving certificates
+
+Apply the [Talos patch](../../clusters/homelab/talos/patches/kubelet-serving-certificates.yaml)
+to one node at a time, workers first. Use a timed trial and confirm the
+verified configuration with a no-reboot apply before the deadline. Repeating
+an identical patch can skip the apply. Check persistence after the deadline.
+
+Kubelets request renewals automatically. **Approval is manual.** Check
+`kubectl get csr` for pending requests before expiry. Follow the
+[Kubernetes serving certificate checks](https://kubernetes.io/docs/reference/access-authn-authz/kubelet-tls-bootstrapping/).
+Require the kubelet-serving signer, matching node requester and subject,
+server-only usages and only the DNS name and internal IP independently
+verified through Talos. Inspect the decoded request and verify its signature.
+Approve only that named request. Compare the issued certificate with the
+live peer on TCP 10250 from the metrics-server network path. Verify the
+cluster CA, IP, Ready condition and fresh resource metrics on every node.
+If a trial fails, let it revert. For a confirmed change, restore metrics
+compatibility before applying the [rollback](../../clusters/homelab/talos/patches/kubelet-serving-certificates-rollback.yaml)
+to the affected node.
 
 ## Source Files
 
