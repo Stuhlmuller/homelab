@@ -641,6 +641,19 @@ test_immich_database_secrets_are_exact_and_namespace_scoped if {
 	contains(key_msg, "outside its allowed application prefixes")
 }
 
+test_pocket_id_secrets_are_exact_and_namespace_scoped if {
+	every key in {"/homelab/pocket-id/postgres-admin-password", "/homelab/pocket-id/postgres-app-password", "/homelab/pocket-id/encryption-key"} {
+		allowed := deny with input as oce_secret("pocket-id", key)
+		count(allowed) == 0
+		wrong_namespace := deny with input as oce_secret("ai", key)
+		some namespace_msg in wrong_namespace
+		contains(namespace_msg, "outside its allowed application prefixes")
+	}
+	wrong_key := deny with input as oce_secret("pocket-id", "/homelab/pocket-id/postgres-app-password-extra")
+	some key_msg in wrong_key
+	contains(key_msg, "outside its allowed application prefixes")
+}
+
 test_sure_secrets_are_exact_and_namespace_scoped if {
 	every key in {"/homelab/sure/postgres-admin-password", "/homelab/sure/postgres-app-password", "/homelab/sure/secret-key-base"} {
 		allowed := deny with input as oce_secret("sure", key)

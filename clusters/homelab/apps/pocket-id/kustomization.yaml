@@ -1,0 +1,35 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: pocket-id
+components:
+  - ../../components/ambient-gateway
+  - ../../components/compass
+  - ../../components/harbor-readers/dockerhub
+  - ../../components/harbor-readers/ghcr
+  - ../../components/exclusive-batch
+resources:
+  - namespace.yaml
+  - storage.yaml
+  - externalsecret.yaml
+  - postgres.yaml
+  - server.yaml
+  - httproute.yaml
+  - access.yaml
+  - backup.yaml
+  - verify.yaml
+  - alerts.yaml
+configMapGenerator:
+  - name: pocket-id-postgres-init
+    files:
+      - 99-pocket-id.sql
+    options:
+      annotations:
+        argocd.argoproj.io/sync-wave: '-2'
+replacements:
+  - source:
+      kind: CronJob
+      name: pocket-id-postgres-backup
+      fieldPath: spec.jobTemplate.spec
+    targets:
+      - select: {kind: Job, name: pocket-id-first-restore}
+        fieldPaths: [spec]

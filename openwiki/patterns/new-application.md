@@ -64,3 +64,16 @@ and port. DevLake's initial driver download stalled because CoreDNS denied its
 identity even though client egress allowed DNS. Verify resolution from the
 workload and its actual API operation after reconciliation. A server dry run
 validates resource shape only.
+
+## Sign-in defaults
+
+Use the [compatibility matrices](../runbooks/pocket-id.md#application-rollout)
+before publication. Prefer a dedicated native OIDC client with exact HTTPS
+callbacks, assignment to an app-specific group and a stable subject binding.
+Preserve local recovery and machine authentication. Keep a new browser route
+private and closed until its authorization boundary is tested. For an app
+without OIDC, isolate browser access behind a route-specific Envoy policy.
+Only accept identity headers from an authenticated gateway that removes
+client-supplied values and replaces them from verified claims. If the app
+cannot trust those headers, retain its native login. Split callbacks and
+machine endpoints by explicit host, method and path with their own checks.

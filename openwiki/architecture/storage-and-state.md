@@ -1429,3 +1429,9 @@ The n8n Pod uses the automation GHCR and Docker Hub readers. PostgreSQL
 and the read-only BusyBox checkpoint Job use the Docker Hub reader.
 Check reader readiness before maintenance. Changes to the reader manifest
 or checkpoint script require updating both trusted-source hash lists.
+
+## Pocket ID
+
+[Recovery procedure](../runbooks/pocket-id.md#backup-and-recovery).
+Both database and archive claims use the same NAS. Retain the original SSM
+encryption key independently and test an isolated restore before migration.

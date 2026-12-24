@@ -516,6 +516,7 @@ external_secret_allowed_prefixes := {
 	"fleet": {"/homelab/fleet/"},
 	"harbor": {"/homelab/harbor/"},
 	"immich": {"/homelab/immich/postgres-admin-password", "/homelab/immich/postgres-app-password"},
+	"pocket-id": {"/homelab/pocket-id/postgres-admin-password", "/homelab/pocket-id/postgres-app-password", "/homelab/pocket-id/encryption-key"},
 	"sure": {"/homelab/sure/postgres-admin-password", "/homelab/sure/postgres-app-password", "/homelab/sure/secret-key-base"},
 	"kagent": {"/homelab/kagent/litellm-token", "/homelab/kagent/postgres-password"},
 	"langfuse": {"/homelab/langfuse/"},
@@ -543,6 +544,10 @@ deny contains msg if {
 	readers := {
 		"opengym": {"harbor-proxy-ghcr-pull": "/homelab/harbor/proxy-ghcr-pull-password"},
 		"openclaw-system": {"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password"},
+		"pocket-id": {
+			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
+			"harbor-proxy-ghcr-pull": "/homelab/harbor/proxy-ghcr-pull-password",
+		},
 		"sure": {
 			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
 			"harbor-proxy-ghcr-pull": "/homelab/harbor/proxy-ghcr-pull-password",
