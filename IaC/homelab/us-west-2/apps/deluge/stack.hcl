@@ -55,7 +55,7 @@ inputs = {
     info = [
       {
         name  = "rollout"
-        value = "one writer on local config; verify VPN and catalog after sync"
+        value = "one writer on deluge-config-local; verify VPN, HTTP and RPC after sync; preserve archives"
       }
     ]
   }
