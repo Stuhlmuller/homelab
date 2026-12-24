@@ -152,10 +152,8 @@ container logs and NAS latency before migrating dependent logins.
 
 ## Pilot registration
 
-External Secrets generates independent, create-once passwords for the
-[Grafana](../../clusters/homelab/apps/grafana/grafana-oidc.yaml) and
-[Compass](../../clusters/homelab/apps/homepage/templates/compass-oidc.yaml)
-confidential clients. Deleting either Secret generates a different value
+External Secrets generates a create-once password for the
+[Grafana client](../../clusters/homelab/apps/grafana/grafana-oidc.yaml). Deleting its Secret generates a different value
 and requires coordinated client rotation. Never print a value or commit it.
 
 The steady state has no static API key. For disaster recovery, review the
@@ -164,9 +162,9 @@ before restoring its temporary mount. During registration only, the issuer mount
 `STATIC_API_KEY_FILE`. This grants administrative API scopes. Remove the
 mount, file reference, generator and ExternalSecret together immediately
 after registration or on failure. Confirm the issuer restarts without
-that reference and the generated Secret disappears. The [Compass worker](../../clusters/homelab/apps/homepage/cilium-networkpolicy.yaml)
-can now use the same HTTPS issuer as Grafana over its own mesh identity.
-The login paths of both apps remain unchanged during registration.
+that reference and the generated Secret disappears. For the one-time retirement, run
+`python3 scripts/pocket-id-pilot.py --retire-compass` after rolling back
+the dashboard. This disables the managed client and revokes its secrets.
 
 Run `python3 scripts/pocket-id-pilot.py` during this window from an
 authorized Kubernetes context. The [registration script](../../scripts/pocket-id-pilot.py)
@@ -177,7 +175,7 @@ Pocket ID before removing its credentials if rolling back.
 
 ## Pilot status
 
-Compass uses [native OIDC](../guides/sso-apps.md#dashboard-pilot-decision).
+Compass [keeps its existing tailnet access](../guides/sso-apps.md#dashboard-pilot-decision).
 Grafana has a restricted client and HTTPS discovery. The configured Grafana
 admin credential returned 401 for the users API during the pilot. Verify
 recovery access and existing account ownership before enabling Generic OAuth.

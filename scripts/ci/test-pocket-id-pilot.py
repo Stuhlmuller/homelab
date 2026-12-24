@@ -8,6 +8,13 @@ pilot = runpy.run_path(str(Path(__file__).resolve().parents[1] / "pocket-id-pilo
 
 
 class PilotTest(unittest.TestCase):
+    def test_compass_rejects_different_callback(self):
+        def read_only(path):
+            return {"notes": pilot["MARKER"], "callbackURLs": ["https://other.invalid"]}
+
+        with self.assertRaisesRegex(ValueError, "registration"):
+            pilot["retire_compass"](read_only)
+
     def test_unexpected_member(self):
         group = {
             "name": "grafana-pilot", "id": "g", "notes": pilot["MARKER"],
