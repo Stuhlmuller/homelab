@@ -6,6 +6,8 @@ resources:
   - gatewayclass.yaml
   - seerr-networkpolicy.yaml
   - private-listeners.yaml
+  - pocket-id
+  - pocket-id-bootstrap.yaml
   - uptime-kuma
   - immich
   - fleet

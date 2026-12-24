@@ -1,0 +1,13 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: pocket-id-tailnet
+  namespace: envoy-gateway-system
+  annotations:
+    homelab.rst.io/proxy-service-account: envoy-pocket-id-pocket-id-5d82c5fb
+spec:
+  podSelector:
+    matchLabels:
+      gateway.envoyproxy.io/owning-gateway-name: pocket-id
+      gateway.envoyproxy.io/owning-gateway-namespace: pocket-id
+  policyTypes: [Ingress, Egress]
