@@ -115,6 +115,10 @@ langfuse:
       livenessProbe:
         initialDelaySeconds: 180
       pod:
+        additionalEnv:
+          # The legacy usage report requires system.query_log, disabled in clickhouse-log-quarantine.xml.
+          - name: QUEUE_CONSUMER_V4_LEGACY_API_USAGE_QUEUE_IS_ENABLED
+            value: "false"
         affinity:
           nodeAffinity:
             requiredDuringSchedulingIgnoredDuringExecution:
