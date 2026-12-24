@@ -32,12 +32,14 @@ langfuse:
       telemetryEnabled: false
       signUpDisabled: true
     image:
-      tag: 4.35.0@sha256:a5d8d2457702ab7e051bc0788d73871970caebd10aae6635e87cfb736e4067cd
+      tag: 4.105.0@sha256:14eefe28e9c080dc89a85e696b01f7916896b6923081a2f74f2d609a71820e87
       pullPolicy: IfNotPresent
     web:
       image:
-        repository: harbor.stinkyboi.com/mirror/docker.langfuse.com/langfuse/langfuse
-        tag: 4.35.0@sha256:a5d8d2457702ab7e051bc0788d73871970caebd10aae6635e87cfb736e4067cd
+        pullSecrets:
+          - name: harbor-proxy-dockerhub-pull
+        repository: harbor.stinkyboi.com/proxy-dockerhub/langfuse/langfuse
+        tag: 4.105.0@sha256:14eefe28e9c080dc89a85e696b01f7916896b6923081a2f74f2d609a71820e87
       replicas: 1
       # Chart 2.1.1 has no web startupProbe; migrations run before HTTP starts.
       livenessProbe:
@@ -100,7 +102,7 @@ langfuse:
         pullSecrets:
           - name: harbor-proxy-dockerhub-pull
         repository: harbor.stinkyboi.com/proxy-dockerhub/langfuse/langfuse-worker
-        tag: 4.35.0@sha256:5e35e625a214dd868bb22adad90fc52e8f83cc856c3750e47f9a922622c207fb
+        tag: 4.105.0@sha256:fe46d6eee9927af6434782fd02cb42a75cce64c317abb2fe270575051d7c3ea6
         pullPolicy: IfNotPresent
       replicas: 1
       resources:
