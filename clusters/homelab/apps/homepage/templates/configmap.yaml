@@ -7,6 +7,7 @@ data:
   bookmarks.yaml: "[]"
   widgets.yaml: "[]"
   docker.yaml: "{}"
+  proxmox.yaml: "{}"
   custom.css: ""
   custom.js: ""
   settings.yaml: |
