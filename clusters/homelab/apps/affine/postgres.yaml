@@ -65,7 +65,7 @@ spec:
         - name: harbor-proxy-dockerhub-pull
       initContainers:
         - name: require-real-password
-          image: harbor.stinkyboi.com/proxy-dockerhub/pgvector/pgvector:0.8.1-pg16-bookworm@sha256:16e62164a405447dca191079a924ee5b8a9dbf04fe53128701ffbea857b37782
+          image: harbor.stinkyboi.com/proxy-dockerhub/pgvector/pgvector:0.8.7-pg16-bookworm@sha256:018b4a92e634c3a5715f613dd43497e3d8028ae051be7ba6fd127bcffb0e7957
           imagePullPolicy: IfNotPresent
           command:
             - /bin/sh
@@ -94,7 +94,7 @@ spec:
               readOnly: true
       containers:
         - name: postgres
-          image: harbor.stinkyboi.com/proxy-dockerhub/pgvector/pgvector:0.8.1-pg16-bookworm@sha256:16e62164a405447dca191079a924ee5b8a9dbf04fe53128701ffbea857b37782
+          image: harbor.stinkyboi.com/proxy-dockerhub/pgvector/pgvector:0.8.7-pg16-bookworm@sha256:018b4a92e634c3a5715f613dd43497e3d8028ae051be7ba6fd127bcffb0e7957
           imagePullPolicy: IfNotPresent
           args:
             # Keep synchronous durability, but reduce checkpoint frequency,

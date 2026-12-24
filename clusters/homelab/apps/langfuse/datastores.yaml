@@ -51,7 +51,7 @@ spec:
         - name: harbor-proxy-dockerhub-pull
       containers:
         - name: postgres
-          image: harbor.stinkyboi.com/proxy-dockerhub/pgvector/pgvector:pg17@sha256:ac08538c6f8b9904c33c8224c5e5706dbe760aca29db1d096972b4052c22a75d
+          image: harbor.stinkyboi.com/proxy-dockerhub/pgvector/pgvector:0.8.7-pg17-bookworm@sha256:0a547a6067fdea4eec4cfb0887c4ddae2e91b1932cecc071541c14ee318312ce
           securityContext:
             runAsNonRoot: true
             runAsUser: 65534
