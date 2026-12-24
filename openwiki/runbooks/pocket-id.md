@@ -207,3 +207,22 @@ uses PKCE, signed ID tokens and the client-specific group claim. Revert
 the Generic OAuth section and matching mount together to roll back.
 The configured Grafana admin credential returned 401 for the users API
 during initial discovery. Verify local recovery before removing Entra.
+
+## Additional native clients
+
+The [registration script](../../scripts/pocket-id-pilot.py) accepts
+`--app immich --app affine --app langfuse` during the short provisioning
+window. Each app owns its generated Secret and a dedicated restricted
+client with explicit HTTPS callbacks and PKCE. The initial member is
+the original enrolled owner. Subsequent assignments belong in the
+corresponding Pocket ID group. The bootstrap script stops if it finds
+other members and never replaces the membership list of a populated group.
+Remove the temporary key and confirm the issuer has restarted afterward.
+
+Check discovery and JWKS from each web pod over the dedicated
+[issuer gateway](../../clusters/homelab/platform/envoy-gateway/pocket-id/kustomization.yaml).
+The Langfuse worker has no grant. A failed discovery check should be
+diagnosed against the source egress rule and destination service identity.
+To withdraw an integration, restore its previous application configuration
+first, then disable its client and remove its credential and network grants.
+Open dashboards retain their existing network access.

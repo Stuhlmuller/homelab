@@ -1,4 +1,4 @@
-"""Register the private Grafana client using Pocket ID v3.3's admin API."""
+"""Register restricted native clients using Pocket ID v3.3's admin API."""
 
 import argparse
 import base64
@@ -6,7 +6,14 @@ import json
 import subprocess
 
 PILOTS = {
-    "grafana": "https://grafana.stinkyboi.com/login/generic_oauth",
+    "grafana": ["https://grafana.stinkyboi.com/login/generic_oauth"],
+    "affine": ["https://affine.stinkyboi.com/oauth/callback"],
+    "langfuse": ["https://langfuse.stinkyboi.com/api/auth/callback/custom"],
+    "immich": [
+        "https://immich.stinkyboi.com/auth/login",
+        "https://immich.stinkyboi.com/user-settings",
+        "https://immich.stinkyboi.com/api/oauth/mobile-redirect",
+    ],
 }
 MARKER = "Managed by homelab scripts/pocket-id-pilot.py"
 
@@ -42,9 +49,11 @@ def register(api, app, owner, secret):
     path = "clients/" + client_id
     desired = {
         "id": client_id, "name": app.title(), "notes": MARKER,
-        "callbackURLs": [PILOTS[app]], "isPublic": False, "isGroupRestricted": True,
+        "callbackURLs": PILOTS[app], "isPublic": False, "isGroupRestricted": True,
         "pkceEnabled": True, "deviceCodeEnabled": False, "skipConsent": False,
     }
+    if app != "grafana":
+        desired["tokenSigningAlg"] = "RS256"
     if not any(c["id"] == client_id for c in api("clients")["data"]):
         created = api("clients", "POST", desired)
         initial = created.get("createdSecret")
@@ -86,6 +95,7 @@ def retire_compass(api):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--retire-compass", action="store_true")
+    parser.add_argument("--app", choices=sorted(PILOTS), action="append")
     args = parser.parse_args()
     key = password("pocket-id", "pilot-bootstrap")
 
@@ -118,8 +128,9 @@ def main():
     users = [u for u in api("users")["data"] if u["id"] == owner]
     if len(users) != 1 or not users[0]["isAdmin"] or users[0].get("disabled"):
         raise ValueError("Expected the original enrolled administrator")
-    for app in PILOTS:
-        register(api, app, users[0]["id"], password("monitoring", app + "-oidc"))
+    for app in args.app or ["grafana"]:
+        namespace = "monitoring" if app == "grafana" else app
+        register(api, app, users[0]["id"], password(namespace, app + "-oidc"))
 
 
 if __name__ == "__main__":
