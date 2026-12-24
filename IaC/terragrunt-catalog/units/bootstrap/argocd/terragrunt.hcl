@@ -205,6 +205,7 @@ inputs = {
       }
 
       redis = {
+        podLabels = local.ambient_pod_labels
         image = {
           repository = "harbor.stinkyboi.com/mirror/ecr-public.aws.com/docker/library/redis"
         }
