@@ -12,6 +12,32 @@ spec:
     - name: homelab.argocd
       interval: 1m
       rules:
+        # Remove the corresponding entry before approving a first sync.
+        - record: homelab_argocd:staged_app:info
+          expr: |
+            argocd_app_info{namespace="argocd",exported_namespace="argocd",name=~"platform-network-policy(-cleanup)?|platform-agentbox-kata|openclaw-enterprise(-foundation)?|codex-cloud-signer"}
+        - record: homelab_argocd:expected_inactive:info
+          expr: |
+            homelab_argocd:staged_app:info{
+              autosync_enabled="false",health_status="Missing",sync_status="OutOfSync",
+              dest_server="https://kubernetes.default.svc"
+            }
+            and (
+              argocd_app_info{name=~"platform-network-policy(-cleanup)?",project="homelab",dest_namespace="kube-system",repo="https://github.com/stuhlmuller/homelab"}
+              or argocd_app_info{name="platform-agentbox-kata",project="agentbox-pilot",dest_namespace="agentbox-storage",repo="https://github.com/stuhlmuller/homelab"}
+              or argocd_app_info{name="codex-cloud-signer",project="homelab-workloads",dest_namespace="automation",repo="https://github.com/stuhlmuller/homelab"}
+              or argocd_app_info{name="openclaw-enterprise-foundation",project="openclaw-enterprise",dest_namespace="openclaw-system",repo="https://github.com/stuhlmuller/homelab"}
+              or argocd_app_info{name="openclaw-enterprise",project="openclaw-enterprise",dest_namespace="openclaw-system",repo="https://github.com/openclaw/openclaw-enterprise"}
+            )
+            unless on (namespace, exported_namespace, name) (argocd_app_sync_total{dry_run="false"} > 0)
+        - alert: ArgoCDStagedApplicationChanged
+          expr: homelab_argocd:staged_app:info unless homelab_argocd:expected_inactive:info
+          labels:
+            severity: critical
+            managed_by: prometheus-rule
+          annotations:
+            summary: Staged Argo CD application {{ $labels.name }} left its expected inactive state.
+            description: Check for a sync attempt, unexpected activation or a change in project, source or destination before reconciling this application.
         - alert: ArgoCDApplicationMetricsMissing
           expr: absent(argocd_app_info)
           for: 10m
@@ -23,7 +49,7 @@ spec:
             description: The argocd_app_info metric has been absent for at least 10 minutes, so Argo CD application health and sync alerts may be blind.
             runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/operations/monitoring-resource-requests.md#argo-cd-application-metrics-alert
         - alert: ArgoCDApplicationUnhealthy
-          expr: argocd_app_info{health_status=~"Degraded|Missing|Unknown"} == 1
+          expr: argocd_app_info{health_status=~"Degraded|Missing|Unknown"} == 1 unless homelab_argocd:expected_inactive:info
           for: 10m
           labels:
             severity: critical
@@ -43,7 +69,7 @@ spec:
             description: Argo CD reports application {{ $labels.name }} in project {{ $labels.project }} as Progressing for at least 30 minutes.
             runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/guides/validation-runbook.md
         - alert: ArgoCDApplicationOutOfSync
-          expr: argocd_app_info{sync_status="OutOfSync"} == 1
+          expr: argocd_app_info{sync_status="OutOfSync"} == 1 unless homelab_argocd:expected_inactive:info
           for: 30m
           labels:
             severity: warning
