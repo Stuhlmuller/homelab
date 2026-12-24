@@ -30,7 +30,9 @@ spec:
   rules:
     - from:
         - source:
-            principals: [cluster.local/ns/traefik/sa/traefik]
+            principals:
+              - cluster.local/ns/traefik/sa/traefik
+              - cluster.local/ns/envoy-gateway-system/sa/envoy-automation-adguard-admin-2678c401
       to:
         - operation:
             ports: ["3000"]
