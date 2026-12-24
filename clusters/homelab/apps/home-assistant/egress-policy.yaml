@@ -39,3 +39,12 @@ spec:
         - ports:
             - {port: "53", protocol: UDP}
             - {port: "53", protocol: TCP}
+    # Local control uses device-specific ports. Narrow after LAN segmentation (#3319).
+    - toCIDR: [10.1.0.0/24]
+    # Discovery groups are outside the LAN prefix. Keep each protocol on its own port.
+    - toCIDR: [224.0.0.251/32]
+      toPorts:
+        - ports: [{port: "5353", protocol: UDP}]
+    - toCIDR: [239.255.255.250/32]
+      toPorts:
+        - ports: [{port: "1900", protocol: UDP}]
