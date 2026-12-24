@@ -95,6 +95,9 @@ jobs:
       - name: Scan changes for secrets
         run: gitleaks git --redact --no-banner --log-opts="${{ github.event.pull_request.base.sha || github.event.before }}..HEAD"
 
+      - name: Reject unexpected Pocket ID pilot membership
+        run: python3 scripts/ci/test-pocket-id-pilot.py
+
       - name: Verify policy tests
         run: conftest verify --policy policy
 

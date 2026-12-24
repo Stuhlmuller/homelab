@@ -164,3 +164,10 @@ mount, file reference, generator and ExternalSecret together immediately
 after registration or on failure. Confirm the issuer restarts without
 that reference and the generated Secret disappears. The login paths of
 both apps remain unchanged during registration.
+
+Run `python3 scripts/pocket-id-pilot.py` during this window from an
+authorized Kubernetes context. The [registration script](../../scripts/pocket-id-pilot.py)
+uses the initial setup audit event and two distinct credentials to identify
+the owner. It creates restricted groups, pins callback URLs and excludes
+all other accounts. It stops on membership drift. Revoke the client in
+Pocket ID before removing its credentials if rolling back.
