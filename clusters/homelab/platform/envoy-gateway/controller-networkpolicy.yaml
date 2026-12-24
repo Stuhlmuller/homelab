@@ -72,14 +72,8 @@ spec:
             io.cilium.k8s.policy.serviceaccount: envoy-home-assistant-home-assistant-3e9ecbc0
       toPorts:
         - ports: [{port: "15008", protocol: TCP}]
-    - fromEndpoints:
-        - matchLabels:
-            gateway.envoyproxy.io/owning-gateway-name: oce-private-gateway
-            gateway.envoyproxy.io/owning-gateway-namespace: openclaw-system
-            io.cilium.k8s.policy.serviceaccount: >-
-              envoy-openclaw-system-oce-private-gateway-654a256b
-      toPorts:
-        - ports: [{port: "18000", protocol: TCP}]
+    # Before resuming OpenClaw Enterprise, enroll its proxy in ambient
+    # and allow its exact identity in both controller policies.
   egress:
     - toEntities: [kube-apiserver]
       toPorts:
