@@ -4,7 +4,6 @@ metadata:
   name: harbor
   namespace: harbor
   annotations:
-    gethomepage.dev/enabled: "false"
     gethomepage.dev/name: Harbor
     gethomepage.dev/group: Platform
     gethomepage.dev/icon: harbor.png
