@@ -39,8 +39,8 @@ kubectl -n pocket-id get secret enrollment -o jsonpath='{.data.password}' | base
 ```
 
 The generator replaces the password every 15 minutes. If prompted again,
-copy the current value. The first successful refresh at or after 07:00 UTC
-on 2026-12-24 replaces the verifier and clears the readable password.
+copy the current value. The first successful refresh at or after 17:40 UTC
+on 2026-12-25 replaces the verifier and clears the readable password.
 If the controller stops, the previous verifier persists. Check the
 ExternalSecret refresh time and policy status before assuming expiry.
 
