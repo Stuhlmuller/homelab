@@ -77,3 +77,6 @@ Only accept identity headers from an authenticated gateway that removes
 client-supplied values and replaces them from verified claims. If the app
 cannot trust those headers, retain its native login. Split callbacks and
 machine endpoints by explicit host, method and path with their own checks.
+
+Use the [integration examples](../guides/oidc-integration.md) for client
+values, browser policies, claim mapping and narrow callback matches.

@@ -1,0 +1,23 @@
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: browser-oidc
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: browser
+  oidc:
+    provider:
+      issuer: https://id.stinkyboi.com
+      authorizationEndpoint: https://id.stinkyboi.com/authorize
+      tokenEndpoint: https://id.stinkyboi.com/api/oidc/token
+      endSessionEndpoint: https://id.stinkyboi.com/api/oidc/end-session
+    clientIDRef: {name: browser.oidc}
+    clientSecret: {name: browser.oidc}
+    scopes: [openid, profile, email]
+    redirectURL: https://browser.invalid/oauth2/callback
+    logoutPath: /oauth2/logout
+    cookieConfig: {sameSite: Lax}
+    forwardAccessToken: false
+    refreshToken: false
