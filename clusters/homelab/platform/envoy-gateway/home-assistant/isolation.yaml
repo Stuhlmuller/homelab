@@ -1,0 +1,13 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: home-assistant-tailnet
+  namespace: envoy-gateway-system
+  annotations:
+    homelab.rst.io/proxy-service-account: envoy-home-assistant-home-assistant-3e9ecbc0
+spec:
+  podSelector:
+    matchLabels:
+      gateway.envoyproxy.io/owning-gateway-name: home-assistant
+      gateway.envoyproxy.io/owning-gateway-namespace: home-assistant
+  policyTypes: [Ingress, Egress]

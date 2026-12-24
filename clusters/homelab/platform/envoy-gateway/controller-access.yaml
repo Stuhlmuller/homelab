@@ -37,7 +37,12 @@ spec:
   rules:
     - from:
         - source:
-            principals: [cluster.local/ns/envoy-gateway-system/sa/envoy-media-seerr-c67500b0]
+            principals:
+              - cluster.local/ns/envoy-gateway-system/sa/envoy-media-seerr-c67500b0
+              - cluster.local/ns/envoy-gateway-system/sa/envoy-monitoring-uptime-kuma-27777bf7
+              - cluster.local/ns/envoy-gateway-system/sa/envoy-immich-immich-22f06236
+              - cluster.local/ns/envoy-gateway-system/sa/envoy-fleet-fleet-fe49be7f
+              - cluster.local/ns/envoy-gateway-system/sa/envoy-home-assistant-home-assistant-3e9ecbc0
       to:
         - operation:
             ports: ["18000"]
