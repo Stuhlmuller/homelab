@@ -127,11 +127,12 @@ Repeat the same checks before restoring automatic sync. See
 The earlier Phase 2a cutover routed the Octelium API and Harbor through
 Traefik. The Octelium API rewrite and temporary bridge grant were later
 removed. The current [Corefile](../../clusters/homelab/platform/dns/coredns-configmap.yaml)
-rewrites only `harbor.stinkyboi.com` to
-`traefik-private.traefik.svc.cluster.local`. Clients retain the canonical
-Harbor TLS name and SNI. Public DNS forwarding uses `1.1.1.1` and `1.0.0.1`.
+rewrites `harbor.stinkyboi.com` and `id.stinkyboi.com` to the
+`harbor-tailnet` and `pocket-id-tailnet` Services in `envoy-gateway-system`.
+Clients keep canonical TLS names and SNI. Public DNS forwarding uses
+`1.1.1.1` and `1.0.0.1`.
 
-Converge Traefik, its certificate and the Harbor backend before applying a
+Converge the dedicated gateways, certificates and backends before applying a
 Corefile change. Verify the expected private Service address, canonical TLS,
 and an authenticated Harbor pull through the affected Pod path. Verify Talos
 node pulls through their separately guarded registry-only host mapping. Use

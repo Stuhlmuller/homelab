@@ -39,7 +39,17 @@ After registration, confirm authenticated GET returns 404, then remove
 the temporary policy, generator, ExternalSecret, UI route and header
 filter together. For rollback, close ingress first.
 
-Enable the Compass card after recovery testing. Confirm authorized and
+Compass links to the issuer. The [Grafana pilot](../../clusters/homelab/apps/grafana/egress-policy.yaml)
+uses [cluster DNS](../../clusters/homelab/platform/dns/coredns-configmap.yaml)
+and the [dedicated listener](../../clusters/homelab/platform/envoy-gateway/pocket-id/kustomization.yaml).
+Verify discovery from the actual Grafana pod before enabling login.
+
+```sh
+kubectl -n monitoring exec deploy/grafana -- curl -fsS https://id.stinkyboi.com/.well-known/openid-configuration
+```
+
+Expect the canonical HTTPS issuer. Revert the paired mesh rules to revoke
+the pilot network path. Confirm authorized and
 denied clients against actual grants. Tailscale still needs its independent
 login. Keep Entra, Argo CD recovery, Harbor image pulls, AWS and External
 Secrets outside any dependency on this issuer.

@@ -62,3 +62,10 @@ spec:
         - matchName: login.microsoftonline.com
       toPorts:
         - ports: [{port: "443", protocol: TCP}]
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+            gateway.envoyproxy.io/owning-gateway-name: pocket-id
+            io.cilium.k8s.policy.serviceaccount: envoy-pocket-id-pocket-id-5d82c5fb
+      toPorts:
+        - ports: [{port: "15008", protocol: TCP}]

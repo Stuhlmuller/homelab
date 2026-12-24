@@ -9,7 +9,7 @@ metadata:
     app.kubernetes.io/part-of: homelab
   annotations:
     argocd.argoproj.io/sync-options: Prune=false,Delete=false
-    homelab.rst.io/managed-reason: "Use stable public resolvers and route Harbor through internal Traefik."
+    homelab.rst.io/managed-reason: "Use stable public resolvers and route Harbor and Pocket ID through dedicated gateways."
 data:
   Corefile: |
     .:53 {
@@ -24,6 +24,7 @@ data:
         prometheus :9153
 
         rewrite name exact harbor.stinkyboi.com harbor-tailnet.envoy-gateway-system.svc.cluster.local
+        rewrite name exact id.stinkyboi.com pocket-id-tailnet.envoy-gateway-system.svc.cluster.local
         kubernetes cluster.local in-addr.arpa ip6.arpa {
             pods insecure
             fallthrough in-addr.arpa ip6.arpa
