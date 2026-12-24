@@ -23,9 +23,11 @@ with its own OIDC policy.
 The [first signup](https://github.com/pocket-id/pocket-id/blob/v3.3.0/backend/internal/usersignup/service.go)
 creates an administrator. The dedicated Gateway publishes private DNS for
 `id.stinkyboi.com`. The [temporary Envoy policy](../../clusters/homelab/apps/pocket-id/enrollment.yaml)
-requires HTTP Basic authentication on the whole route. Keep the network
-deny in place until an unauthenticated HTTPS request through the operator
-tunnel returns 401 and an authenticated request reaches setup.
+requires HTTP Basic authentication on the whole route. The [Cilium exception](../../clusters/homelab/platform/envoy-gateway/pocket-id-bootstrap.yaml)
+permits the dedicated proxy after the Basic challenge is verified.
+Remove the entire matchExpressions entry and sync the policy to deny
+all Tailscale sources again. Test for 401 on both the setup page and
+the API before reopening the listener after recovery.
 
 On an authorized Mac connected to Tailscale, copy the temporary password
 directly to the clipboard. Use a private browser window for
@@ -125,3 +127,12 @@ state before enabling a client. See the
 [client and policy examples](../guides/oidc-integration.md).
 A restore to an empty user table reopens first signup, so reinstate
 the enrollment deny before any disaster recovery.
+
+## Enrollment observations
+
+Before opening the dedicated proxy, HTTPS returned 401 for both
+`/signup/setup` and `/api/signup/setup`. Authenticated requests returned
+200 and 204 respectively. The [database probes](../../clusters/homelab/apps/pocket-id/postgres.yaml)
+also reported intermittent one-second timeouts. The database had no
+restarts, while the issuer had five previous restarts. Inspect previous
+container logs and NAS latency before migrating dependent logins.
