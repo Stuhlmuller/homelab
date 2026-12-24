@@ -68,11 +68,14 @@ validates resource shape only.
 ## Sign-in defaults
 
 Use the [compatibility matrices](../runbooks/pocket-id.md#application-rollout)
-before publication. Prefer a dedicated native OIDC client with exact HTTPS
+before publication. Leave applications already open to their intended
+tailnet audience free of new login prompts. For apps with an existing
+login, use Pocket ID to replace that sign-in for assigned local users.
+Prefer a dedicated native OIDC client with exact HTTPS
 callbacks, assignment to an app-specific group and a stable subject binding.
 Preserve local recovery and machine authentication. Keep a new browser route
 private and closed until its authorization boundary is tested. For an app
-without OIDC, isolate browser access behind a route-specific Envoy policy.
+without OIDC, use an Envoy policy only if it replaces an existing login.
 Only accept identity headers from an authenticated gateway that removes
 client-supplied values and replaces them from verified claims. If the app
 cannot trust those headers, retain its native login. Split callbacks and

@@ -1,12 +1,12 @@
-"""Register the two private OIDC pilots using Pocket ID v3.3's admin API."""
+"""Register the private Grafana client using Pocket ID v3.3's admin API."""
 
+import argparse
 import base64
 import json
 import subprocess
 
 PILOTS = {
     "grafana": "https://grafana.stinkyboi.com/login/generic_oauth",
-    "compass": "https://compass.stinkyboi.com/api/auth/callback/homepage-oidc",
 }
 MARKER = "Managed by homelab scripts/pocket-id-pilot.py"
 
@@ -65,7 +65,28 @@ def register(api, app, owner, secret):
     print(app, "restricted client and pilot group verified")
 
 
+def retire_compass(api):
+    path = "clients/homelab-compass"
+    client = api(path)
+    if client["notes"] != MARKER or client["callbackURLs"] != [
+        "https://compass.stinkyboi.com/api/auth/callback/homepage-oidc"
+    ]:
+        raise ValueError("Unexpected Compass registration")
+    if not client["disabled"]:
+        api(path, "PATCH", {"disabled": True})
+    if not api(path)["disabled"]:
+        raise ValueError("Compass client still active")
+    for key in api(path + "/secrets") or []:
+        api(path + "/secrets/" + key["id"], "DELETE")
+    if api(path + "/secrets"):
+        raise ValueError("Compass still has credentials")
+    print("Compass client disabled and credentials retired")
+
+
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--retire-compass", action="store_true")
+    args = parser.parse_args()
     key = password("pocket-id", "pilot-bootstrap")
 
     def api(path, method="GET", payload=None):
@@ -81,6 +102,9 @@ def main():
         if code not in ("200", "201", "204"):
             raise ValueError(f"{method} {path.split('/')[0]} failed with HTTP {code}")
         return json.loads(body) if body else None
+
+    if args.retire_compass:
+        return retire_compass(api)
 
     # Bind to the original setup subject even if other admins are added.
     owner = subprocess.check_output([

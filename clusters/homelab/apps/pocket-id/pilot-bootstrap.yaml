@@ -1,8 +1,7 @@
 apiVersion: generators.external-secrets.io/v1alpha1
 kind: Password
 metadata:
-  namespace: monitoring
-  name: compass-session
+  name: pilot-bootstrap
   annotations:
     argocd.argoproj.io/sync-wave: "-4"
 spec:
@@ -15,14 +14,13 @@ spec:
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
-  namespace: monitoring
-  name: compass-session
+  name: pilot-bootstrap
   annotations:
     argocd.argoproj.io/sync-wave: "-3"
 spec:
   refreshPolicy: CreatedOnce
   target:
-    name: compass-session
+    name: pilot-bootstrap
     creationPolicy: Owner
     deletionPolicy: Retain
   dataFrom:
@@ -30,4 +28,4 @@ spec:
         generatorRef:
           apiVersion: generators.external-secrets.io/v1alpha1
           kind: Password
-          name: compass-session
+          name: pilot-bootstrap
