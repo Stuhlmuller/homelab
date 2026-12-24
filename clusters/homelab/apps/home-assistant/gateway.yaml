@@ -16,6 +16,9 @@ spec:
       name: home-assistant
       sectionName: https
   hostnames: [home.stinkyboi.com]
+  # Home Assistant stores exact trusted proxy IPs on its retained claim.
+  # After Envoy moves, use the recovery tunnel and replace the retired /32
+  # under Settings → System → Network → HTTP server before confirming restart.
   rules:
     - matches:
         - path: {type: PathPrefix, value: /}
