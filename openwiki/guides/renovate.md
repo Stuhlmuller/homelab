@@ -239,7 +239,7 @@ reference used for pulls keeps its original host and repository. Check the
 next scheduled dry run for authenticated tag and manifest responses and
 confirm that disabled dependencies still have no Renovate updates.
 
-The in-cluster runner also sends the companion Renovate repository's
+The in-cluster runner also sends the personal website's
 Terraform and AWS CLI Dev Container feature lookups to the existing GHCR
 reader on port 5443. Only the two exact feature names match. The manager
 retains the original feature keys. Confirm authenticated tag and manifest

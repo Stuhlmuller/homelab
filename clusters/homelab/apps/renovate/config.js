@@ -147,7 +147,7 @@ function renovatePolicy(token) {
       versioning: 'ruby',
     }, {
       description: 'Resolve Dev Container feature metadata via the existing GHCR proxy reader.',
-      matchRepositories: [`${owner}/renovate`],
+      matchRepositories: [`${owner}/personal-website`],
       matchManagers: ['devcontainer'],
       matchDepTypes: ['feature'],
       matchDatasources: ['docker'],
