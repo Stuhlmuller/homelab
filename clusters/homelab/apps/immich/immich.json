@@ -6,5 +6,16 @@
     "database": {
       "enabled": false
     }
+  },
+  "oauth": {
+    "enabled": true,
+    "issuerUrl": "https://id.stinkyboi.com",
+    "clientId": "homelab-immich",
+    "scope": "openid",
+    "buttonText": "Sign in with Pocket ID",
+    "autoRegister": false,
+    "autoLaunch": false,
+    "mobileOverrideEnabled": true,
+    "mobileRedirectUri": "https://immich.stinkyboi.com/api/oauth/mobile-redirect"
   }
 }
