@@ -4,7 +4,6 @@ metadata:
   name: pocket-id
   namespace: pocket-id
   annotations:
-    gethomepage.dev/enabled: "false"
     gethomepage.dev/name: Pocket ID
     gethomepage.dev/group: Infrastructure
     gethomepage.dev/icon: pocket-id.png
