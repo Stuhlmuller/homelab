@@ -1,0 +1,107 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  namespace: pocket-id
+  name: pocket-id-postgres-backup
+  labels:
+    homelab.stuhlmuller.dev/batch: exclusive
+spec:
+  schedule: '35 11 * * *'
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 3600
+      backoffLimit: 1
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: pocket-id-backup
+        spec:
+          nodeSelector:
+            homelab.stuhlmuller.dev/batch-memory: 6gi-plus
+          serviceAccountName: pocket-id-backup
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          securityContext:
+            fsGroup: 65534
+            runAsUser: 65534
+            runAsGroup: 65534
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
+          imagePullSecrets:
+            - name: harbor-proxy-dockerhub-pull
+          containers:
+            - name: backup
+              image: harbor.stinkyboi.com/proxy-dockerhub/library/postgres:18.6-bookworm@sha256:afc7e2d441324c0388fa80c3d24f733b4194a4eb7f47dd8ee2b08eb1a24a647c
+              imagePullPolicy: Always
+              command:
+                - /bin/sh
+                - -ec
+                - |
+                  umask 077
+                  if ! PGPASSWORD="$(cat /run/pocket-id-secrets/POSTGRES_PASSWORD 2>/dev/null)" ||
+                    [ -z "$PGPASSWORD" ]; then
+                    echo 'Pocket ID backup database credential is unavailable.' >&2
+                    exit 1
+                  fi
+                  export PGPASSWORD
+                  attempt=1
+                  until PGCONNECT_TIMEOUT=3 timeout -k 1s 4s psql \
+                    -XAtqw --host=pocket-id-postgres --username=pocketid --dbname=pocketid \
+                    -v ON_ERROR_STOP=1 --command='SELECT 1' </dev/null >/dev/null 2>&1; do
+                    if [ "$attempt" -eq 5 ]; then
+                      echo 'Pocket ID backup could not establish an authenticated database connection.' >&2
+                      exit 1
+                    fi
+                    sleep "$attempt"
+                    attempt=$((attempt + 1))
+                  done
+
+                  export PGCONNECT_TIMEOUT=5
+                  timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
+                  backup="/backups/pocket-id-${timestamp}"
+                  temporary="$(mktemp -d /backups/.pocket-id-XXXXXX)"
+                  trap 'rm -rf "$temporary"' EXIT
+                  pg_dump --host=pocket-id-postgres --username=pocketid --no-password \
+                    --format=custom --file="$temporary/database.dump" pocketid
+                  unset PGPASSWORD
+                  # Exercise a complete restore without a TCP listener or production DSN.
+                  export PGHOST=/scratch PGUSER=pocketid PGDATA=/scratch/db
+                  initdb -D "$PGDATA" -U pocketid --auth-local=trust --auth-host=reject >/dev/null
+                  pg_ctl -D "$PGDATA" -o "-k /scratch -c listen_addresses=''" -w start
+                  pg_restore -e --no-owner --no-privileges -d postgres "$temporary/database.dump"
+                  psql -Xq -v ON_ERROR_STOP=1 -d postgres -c \
+                    'SELECT 1 FROM users, webauthn_credentials, clients, user_groups, storage LIMIT 0' >/dev/null
+                  pg_ctl -D "$PGDATA" -w stop
+                  (cd "$temporary" && sha256sum database.dump > SHA256SUMS)
+                  mv -T "$temporary" "$backup"
+                  find /backups -mindepth 1 -maxdepth 1 -type d -name 'pocket-id-*' -mtime +14 -exec rm -rf -- {} +
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              resources:
+                requests: {cpu: 50m, memory: 32Mi}
+                limits: {cpu: "1", memory: 512Mi}
+              volumeMounts:
+                - name: scratch
+                  mountPath: /scratch
+                - name: backups
+                  mountPath: /backups
+                - name: credentials
+                  mountPath: /run/pocket-id-secrets
+                  readOnly: true
+          volumes:
+            - name: scratch
+              emptyDir: {sizeLimit: 3Gi}
+            - name: backups
+              persistentVolumeClaim:
+                claimName: pocket-id-backup
+            - name: credentials
+              secret:
+                secretName: pocket-id-postgres-app

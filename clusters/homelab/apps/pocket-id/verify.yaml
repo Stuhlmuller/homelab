@@ -1,0 +1,9 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: pocket-id-first-restore
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+  labels:
+    homelab.stuhlmuller.dev/batch: exclusive
+spec: {}

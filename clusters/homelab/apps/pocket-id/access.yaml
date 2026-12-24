@@ -1,0 +1,224 @@
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  namespace: pocket-id
+  name: default
+  annotations:
+    argocd.argoproj.io/sync-wave: '-4'
+spec:
+  mtls:
+    mode: STRICT
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  namespace: pocket-id
+  name: pocket-id
+  annotations:
+    argocd.argoproj.io/sync-wave: '-4'
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  namespace: pocket-id
+  name: pocket-id-postgres
+  annotations:
+    argocd.argoproj.io/sync-wave: '-4'
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  namespace: pocket-id
+  name: pocket-id-backup
+  annotations:
+    argocd.argoproj.io/sync-wave: '-4'
+automountServiceAccountToken: false
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  namespace: pocket-id
+  name: pocket-id-default-deny
+  annotations:
+    argocd.argoproj.io/sync-wave: '-4'
+spec: {}
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  namespace: pocket-id
+  name: pocket-id-ingress
+  annotations:
+    argocd.argoproj.io/sync-wave: '-4'
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: pocket-id
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: [cluster.local/ns/envoy-gateway-system/sa/envoy-pocket-id-pocket-id-5d82c5fb]
+      to:
+        - operation:
+            ports: ['1411']
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  namespace: pocket-id
+  name: pocket-id-postgres
+  annotations:
+    argocd.argoproj.io/sync-wave: '-4'
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: pocket-id-postgres
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: [cluster.local/ns/pocket-id/sa/pocket-id, cluster.local/ns/pocket-id/sa/pocket-id-backup]
+      to:
+        - operation:
+            ports: ['5432']
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  namespace: pocket-id
+  name: pocket-id-postgres
+  annotations:
+    argocd.argoproj.io/sync-wave: '-4'
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: pocket-id-postgres
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress: []
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  namespace: pocket-id
+  name: pocket-id-postgres-ambient
+  annotations:
+    argocd.argoproj.io/sync-wave: '-4'
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: pocket-id
+      app.kubernetes.io/name: pocket-id-postgres
+      io.cilium.k8s.policy.serviceaccount: pocket-id-postgres
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: pocket-id
+            app.kubernetes.io/name: pocket-id
+            io.cilium.k8s.policy.serviceaccount: pocket-id
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: pocket-id
+            app.kubernetes.io/name: pocket-id-backup
+            io.cilium.k8s.policy.serviceaccount: pocket-id-backup
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  namespace: pocket-id
+  name: pocket-id-backup-egress
+  annotations:
+    argocd.argoproj.io/sync-wave: '-4'
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: pocket-id
+      app.kubernetes.io/name: pocket-id-backup
+      io.cilium.k8s.policy.serviceaccount: pocket-id-backup
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+            io.cilium.k8s.policy.serviceaccount: coredns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: pocket-id
+            app.kubernetes.io/name: pocket-id-postgres
+            io.cilium.k8s.policy.serviceaccount: pocket-id-postgres
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  namespace: pocket-id
+  name: pocket-id-backup
+  annotations:
+    argocd.argoproj.io/sync-wave: '-4'
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: pocket-id-backup
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress: []
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  namespace: pocket-id
+  name: pocket-id-web
+  annotations:
+    argocd.argoproj.io/sync-wave: '-4'
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: pocket-id
+      app.kubernetes.io/name: pocket-id
+      io.cilium.k8s.policy.serviceaccount: pocket-id
+  enableDefaultDeny:
+    ingress: true
+    egress: true
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+            gateway.envoyproxy.io/owning-gateway-name: pocket-id
+            io.cilium.k8s.policy.serviceaccount: envoy-pocket-id-pocket-id-5d82c5fb
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}
+    - fromCIDR:
+        - 169.254.7.127/32
+      toPorts:
+        - ports:
+            - {port: "1411", protocol: TCP}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+            io.cilium.k8s.policy.serviceaccount: coredns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: pocket-id
+            app.kubernetes.io/name: pocket-id-postgres
+            io.cilium.k8s.policy.serviceaccount: pocket-id-postgres
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}

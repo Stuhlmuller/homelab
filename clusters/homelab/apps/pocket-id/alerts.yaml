@@ -1,0 +1,25 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: pocket-id
+  labels:
+    homelab.stuhlmuller.dev/cluster: homelab
+spec:
+  groups:
+    - name: pocket-id
+      rules:
+        - alert: PocketIDUnavailable
+          expr: |
+            (max(kube_deployment_status_replicas_available{namespace="pocket-id",deployment="pocket-id"}) or vector(0)) < 1
+            or (max(kube_statefulset_status_replicas_ready{namespace="pocket-id",statefulset="pocket-id-postgres"}) or vector(0)) < 1
+          for: 5m
+          labels: {severity: critical}
+          annotations:
+            summary: Pocket ID or its database is unavailable. Use independent admin access.
+        - alert: PocketIDRestoreOverdue
+          expr: |
+            time() - (max(kube_cronjob_status_last_successful_time{namespace="pocket-id",cronjob="pocket-id-postgres-backup"}) or max(kube_cronjob_created{namespace="pocket-id",cronjob="pocket-id-postgres-backup"}) or vector(0)) > 93600
+          for: 10m
+          labels: {severity: warning}
+          annotations:
+            summary: Check the Pocket ID backup and restore Job before relying on its archive.

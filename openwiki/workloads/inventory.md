@@ -1089,3 +1089,10 @@ MySQL instance before starting the backend and collector. Verify the newest
 sync and cohort dates before resuming. Git history rebuilds from main. Expired
 events require the dump. Revert the registration to roll back, retaining the
 PVC and orphaned Secret.
+
+## Pocket ID
+
+[Private identity service](../runbooks/pocket-id.md) in `pocket-id`.
+PostgreSQL and verified logical archives use separate retained claims.
+The first enrollment listener is isolated from Tailscale. Existing apps
+keep their current authentication until recovery and pilot testing.
