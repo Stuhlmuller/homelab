@@ -1191,6 +1191,11 @@ requires both the existing worker label for `zimaboard-2` and
 absent during registration. Confirm zero matches before and after
 syncing just this policy. Existing host ingress must stay enforced.
 
+Change `host_egress_pilots` in the [live shared stack](../../IaC/homelab/us-west-2/shared/terragrunt.stack.hcl)
+for enrollment or rollback. The workflow excludes catalog-only edits.
+Confirm the plan selects `kubernetes-node-labels` and check the actual
+Node label after apply. An empty list withdraws all pilots.
+
 Before enrolling the worker through the node label unit, verify direct
 LAN recovery, the offline cache and a cold pull through Harbor. Compare
 the Talos hosts entry with the registry Service and its backend port.

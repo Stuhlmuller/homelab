@@ -22,7 +22,7 @@ inputs = {
     for node in ["acer", "zimaboard-0", "zimaboard-1", "zimaboard-2"] : node => merge(
       node != "zimaboard-2" ? { "homelab.stuhlmuller.dev/batch-memory" = "6gi-plus" } : {},
       node != "acer" ? { "homelab.stuhlmuller.dev/host-policy" = node } : {},
-      node == "zimaboard-2" ? { "homelab.stuhlmuller.dev/host-egress" = "pilot" } : {},
+      node != "acer" && contains(values.host_egress_pilots, node) ? { "homelab.stuhlmuller.dev/host-egress" = "pilot" } : {},
     )
   }
 }

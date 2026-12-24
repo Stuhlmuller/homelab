@@ -33,6 +33,10 @@ unit "kubernetes_node_labels" {
   source                  = "${dirname(find_in_parent_folders("root.hcl"))}/terragrunt-catalog/units/live/kubernetes-node-labels"
   path                    = "kubernetes-node-labels"
   no_dot_terragrunt_stack = true
+  # The protected change filter excludes catalog-only edits.
+  values = {
+    host_egress_pilots = ["zimaboard-2"]
+  }
 }
 
 unit "kubernetes_secrets_external_secrets_aws_ssm_auth" {
