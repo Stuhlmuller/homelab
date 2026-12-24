@@ -469,7 +469,7 @@ tailnet_envoy_deployment("opengym") := {"envoyDeployment": {"container": {"image
 	regex.match(`^harbor\.stinkyboi\.com/mirror/docker\.io/envoyproxy/envoy(?::[a-zA-Z0-9_.-]+)?@sha256:[0-9a-f]{64}$`, image)
 }
 
-staged_gateways := {"pocket-id", "home-assistant", "immich"}
+staged_gateways := {"home-assistant", "immich"}
 
 tailnet_dns_service(name, _) := {} if name in staged_gateways
 

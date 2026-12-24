@@ -21,33 +21,33 @@ with its own OIDC policy.
 ## First enrollment
 
 The [first signup](https://github.com/pocket-id/pocket-id/blob/v3.3.0/backend/internal/usersignup/service.go)
-creates an administrator. A hidden dashboard card or missing DNS record
-cannot protect it. Confirm the Cilium bootstrap deny and test denial from
-the tailnet before using a loopback tunnel on a trusted admin machine.
+creates an administrator. The dedicated Gateway publishes private DNS for
+`id.stinkyboi.com`. The [temporary Envoy policy](../../clusters/homelab/apps/pocket-id/enrollment.yaml)
+requires HTTP Basic authentication on the whole route. Keep the network
+deny in place until an unauthenticated HTTPS request through the operator
+tunnel returns 401 and an authenticated request reaches setup.
+
+On an authorized Mac connected to Tailscale, copy the temporary password
+directly to the clipboard. Use a private browser window for
+[setup](https://id.stinkyboi.com/signup/setup) and enter `enroll` in the
+browser prompt. Paste the password, then clear the clipboard.
 
 ```sh
-kubectl -n envoy-gateway-system get cnp pocket-id-bootstrap
-kubectl -n pocket-id get gateway,httproute,certificate,externalsecret,pod,job
-kubectl -n envoy-gateway-system port-forward svc/pocket-id-tailnet 8443:443
+kubectl -n pocket-id get secret enrollment -o jsonpath='{.data.password}' | base64 -D | pbcopy
 ```
 
-In a second terminal, verify the certificate and issuer. On macOS, use a
-temporary Chrome profile to preserve the exact HTTPS origin and WebAuthn
-relying party. Close the profile and stop forwarding when finished.
+The generator replaces the password every 15 minutes. If prompted again,
+copy the current value. The first successful refresh at or after 07:00 UTC
+on 2026-12-24 replaces the verifier and clears the readable password.
+If the controller stops, the previous verifier persists. Check the
+ExternalSecret refresh time and policy status before assuming expiry.
 
-```sh
-curl --fail --connect-to id.stinkyboi.com:443:127.0.0.1:8443 \
-  https://id.stinkyboi.com/.well-known/openid-configuration
-open -na 'Google Chrome' --args --user-data-dir="$(mktemp -d)" \
-  --host-resolver-rules="MAP id.stinkyboi.com 127.0.0.1:8443" \
-  https://id.stinkyboi.com/signup/setup
-```
-
-Enroll the owner and a second independently stored passkey. Test both in
-fresh sessions, verify setup is closed and disable public signup. Keep a
-separate recovery administrator. Only after this, remove the bootstrap
-deny through GitOps, test the machine with curl --resolve, then add
-`publish-gateway` and enable the Compass card. Confirm authorized and
+Create the owner account, enroll two independent passkeys and verify
+setup closes. Before retiring temporary authentication, confirm the
+authenticated setup API returns 404, test both keys and disable public
+signup. Remove the enrollment resources and Authorization header removal
+together through GitOps. For rollback, restore the Cilium deny first.
+Enable the Compass card after recovery testing. Confirm authorized and
 denied clients against actual grants. Tailscale still needs its independent
 login. Keep Entra, Argo CD recovery, Harbor image pulls, AWS and External
 Secrets outside any dependency on this issuer.
