@@ -461,9 +461,7 @@ tailnet_envoy_deployment("opengym") := {"envoyDeployment": {"container": {"image
 	regex.match(`^harbor\.stinkyboi\.com/mirror/docker\.io/envoyproxy/envoy(?::[a-zA-Z0-9_.-]+)?@sha256:[0-9a-f]{64}$`, image)
 }
 
-tailnet_dns_service("seerr", _) := {}
-
-tailnet_dns_service("opengym", route) := {
+tailnet_dns_service(_, route) := {
 	"annotations": {"coredns.io/hostname": route.hostname},
 	"labels": {"homelab.rst.io/private-dns": "approved"},
 }

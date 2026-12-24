@@ -88,11 +88,13 @@ seerr_proxy_fixture(load_balancer_class, nodeports) := {
 			},
 			"envoyService": {
 				"name": "seerr-tailnet",
+				"labels": {"homelab.rst.io/private-dns": "approved"},
 				"type": "LoadBalancer",
 				"loadBalancerClass": load_balancer_class,
 				"allocateLoadBalancerNodePorts": nodeports,
 				"annotations": {
 					"tailscale.com/hostname": "homelab-seerr",
+					"coredns.io/hostname": "seerr.stinkyboi.com",
 					"tailscale.com/proxy-class": "harbor-proxy",
 					"tailscale.com/tags": "tag:homelab-ingress",
 				},
