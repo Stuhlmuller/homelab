@@ -1151,14 +1151,15 @@ alerting:
                     type: prometheus
                     uid: prometheus
                   editorMode: code
-                  expr: argocd_app_info{health_status=~"Degraded|Missing|Unknown"}
+                  expr: argocd_app_info{health_status=~"Degraded|Missing|Unknown"} unless homelab_argocd:expected_inactive:info
                   instant: true
                   intervalMs: 1000
                   legendFormat: Unhealthy application
                   maxDataPoints: 43200
                   range: false
                   refId: A
-              - refId: B
+              - &argoReduce
+                refId: B
                 datasourceUid: __expr__
                 relativeTimeRange:
                   from: 0
@@ -1173,7 +1174,8 @@ alerting:
                   reducer: last
                   refId: B
                   type: reduce
-              - refId: C
+              - &argoThreshold
+                refId: C
                 datasourceUid: __expr__
                 relativeTimeRange:
                   from: 0
@@ -1208,6 +1210,36 @@ alerting:
             for: 10m
             annotations:
               summary: One or more Argo CD Applications are not Healthy.
+              runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/guides/validation-runbook.md
+            labels:
+              severity: critical
+              managed_by: grafana-provisioning
+          - uid: homelab-argocd-staged-changed
+            title: Staged Argo CD application left its inactive state
+            condition: C
+            data:
+              - refId: A
+                datasourceUid: prometheus
+                relativeTimeRange: {from: 600, to: 0}
+                model:
+                  datasource: {type: prometheus, uid: prometheus}
+                  editorMode: code
+                  expr: homelab_argocd:staged_app:info unless homelab_argocd:expected_inactive:info
+                  instant: true
+                  intervalMs: 1000
+                  legendFormat: Staged application changed
+                  maxDataPoints: 43200
+                  range: false
+                  refId: A
+              - *argoReduce
+              - *argoThreshold
+            dashboardUid: argocd-overview
+            panelId: 4
+            noDataState: OK
+            execErrState: Alerting
+            for: 0s
+            annotations:
+              summary: Check the staged application for unexpected activation, a sync attempt or changed configuration.
               runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/guides/validation-runbook.md
             labels:
               severity: critical
@@ -1301,7 +1333,7 @@ alerting:
                     type: prometheus
                     uid: prometheus
                   editorMode: code
-                  expr: argocd_app_info{sync_status="OutOfSync"}
+                  expr: argocd_app_info{sync_status="OutOfSync"} unless homelab_argocd:expected_inactive:info
                   instant: true
                   intervalMs: 1000
                   legendFormat: Out-of-sync application
