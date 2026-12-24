@@ -38,6 +38,7 @@ inputs = {
               }
             }
             image = {
+              pullPolicy = "IfNotPresent"
               repository = "harbor.stinkyboi.com/mirror/dhi.io/metrics-server"
               tag        = "0.9.2-debian13@sha256:c6ecd1ae023ada723daceee5b53a3a2f585d61959f1b595f4e69d60505048ac3"
             }
