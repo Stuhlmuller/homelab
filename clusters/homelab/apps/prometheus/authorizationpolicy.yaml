@@ -68,6 +68,7 @@ spec:
         - source:
             principals:
               - cluster.local/ns/monitoring/sa/prometheus-kube-prometheus-prometheus
+              - cluster.local/ns/harbor/sa/harbor-vulnerability-exporter
       to:
         - operation:
             ports: ["8080"]
