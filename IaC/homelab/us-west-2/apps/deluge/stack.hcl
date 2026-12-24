@@ -5,7 +5,7 @@ locals {
 inputs = {
   defaults     = local.shared.argocd_defaults
   dependencies = ["../../external-secrets/argocd", "../../cert-manager/argocd", "../../istio/argocd", "../../platform-storage/argocd", "../../argocd-image-updater/argocd"]
-  image_update = {
+  image_update_handoff = {
     paused = true
     images = [{
       alias        = "deluge"
