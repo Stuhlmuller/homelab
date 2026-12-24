@@ -39,6 +39,8 @@ spec:
         - source:
             principals:
               - cluster.local/ns/envoy-gateway-system/sa/envoy-media-seerr-c67500b0
+              - cluster.local/ns/envoy-gateway-system/sa/envoy-harbor-harbor-2e8f87cc
+              - cluster.local/ns/envoy-gateway-system/sa/envoy-automation-adguard-admin-2678c401
               - cluster.local/ns/envoy-gateway-system/sa/envoy-monitoring-uptime-kuma-27777bf7
               - cluster.local/ns/envoy-gateway-system/sa/envoy-immich-immich-22f06236
               - cluster.local/ns/envoy-gateway-system/sa/envoy-fleet-fleet-fe49be7f
