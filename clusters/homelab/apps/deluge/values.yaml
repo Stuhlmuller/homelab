@@ -2,7 +2,7 @@ serviceAccount:
   deluge: {}
 controllers:
   deluge:
-    replicas: 0
+    replicas: 1
     defaultContainerOptions:
       image:
         repository: harbor.stinkyboi.com/mirror/linuxserver/deluge

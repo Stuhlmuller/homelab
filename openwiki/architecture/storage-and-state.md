@@ -662,7 +662,7 @@ bytes, inodes, depletion rate and recent node I/O pressure in the
 [EPHEMERAL monitoring runbook](../guides/talos-ephemeral-monitoring.md).
 Device latency, error and wear telemetry remains a separate acceptance item.
 
-Media-library paths are separate from app state. Deluge is paused. Its local volume
+Media-library paths are separate from app state. Deluge runs one replica. Its local volume
 remains authoritative. Radarr and Sonarr write active config to their QNAP
 claims and use separate NFS claims for nightly archives. Their media paths
 use static PV/PVC pairs against the QNAP `/media` export for downloads,
@@ -1001,10 +1001,12 @@ records the probe settings, backup schedule and isolated restore candidate.
 The current procedure for approved historical data is
 [Retained Octelium archives](../guides/application-recovery.md#retained-octelium-archives).
 
-The Deluge Deployment is scaled to zero. The backup and restore-verification
-CronJobs are suspended. Preserve the source, archives and media. A successful
-startup alone cannot validate transfer data. Keep the writer paused until
-the transfer checks and recovery pass.
+Deluge runs one replica on its original local config with automatic sync.
+The backup and restore schedules remain suspended to preserve existing
+archives from retention cleanup. No new scheduled backups run during this
+hold. Check VPN health, HTTP and daemon RPC after sync. Recheck any
+unverified payloads before trusting them. To stop the writer, set the
+[replica count](../../clusters/homelab/apps/deluge/values.yaml) to zero through GitOps.
 
 Deluge's authoritative 5 Gi config volume is a retained static `hostPath` PV at
 `/var/lib/deluge`, pinned to `zimaboard-0`. The initial guarded cold copy took
