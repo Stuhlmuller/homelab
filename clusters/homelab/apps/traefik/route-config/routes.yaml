@@ -14,11 +14,6 @@ http:
       middlewares: [reject-ambiguous-paths]
       service: immich
       tls: {}
-    adguard:
-      entryPoints: [websecure]
-      rule: Host(`adguard.stinkyboi.com`)
-      service: adguard
-      tls: {}
     affine:
       entryPoints: [websecure]
       rule: Host(`affine.stinkyboi.com`)
@@ -193,10 +188,6 @@ http:
       loadBalancer:
         servers:
           - url: http://immich.immich.svc.cluster.local:2283
-    adguard:
-      loadBalancer:
-        servers:
-          - url: http://adguard-admin.automation.svc.cluster.local:3000
     codex-cloud-signer:
       loadBalancer:
         servers:
