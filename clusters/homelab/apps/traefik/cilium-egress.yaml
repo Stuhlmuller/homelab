@@ -73,11 +73,6 @@ spec:
             io.cilium.k8s.policy.serviceaccount: litellm
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: automation
-            k8s:app.kubernetes.io/name: adguard
-            io.cilium.k8s.policy.serviceaccount: adguard
-            k8s:istio.io/dataplane-mode: ambient
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: automation
             k8s:app.kubernetes.io/name: n8n
             io.cilium.k8s.policy.serviceaccount: n8n
         - matchLabels:
