@@ -1182,6 +1182,11 @@ syncing just this policy. Existing host ingress must stay enforced.
 Before enrolling the worker through the node label unit, verify direct
 LAN recovery, the offline cache and a cold pull through Harbor. Compare
 the Talos hosts entry with the registry Service and its backend port.
+Compare the worker's established API connections in `talosctl netstat`
+with `cilium-dbg bpf ipcache list` and `cilium-dbg identity get`.
+Require the control-plane role on both the LAN and tunnel identities.
+On December 24 Talos used the tunnel for TCP 6443 while Multus used
+the LAN address. Only the latter carried `reserved:kube-apiserver`.
 Check DNS, NTP, discovery, DHCP, Cilium health and tunnel traffic.
 [Host DNS policy](https://docs.cilium.io/en/stable/security/policy/host/)
 depends on the Cilium DNS proxy. Pre-pull the agent before any restart.
