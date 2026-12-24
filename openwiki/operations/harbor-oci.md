@@ -179,7 +179,8 @@ It resolves the portal and Core with CoreDNS and connects to both on TCP
 on TCP 8001 and calls Core, PostgreSQL, Valkey and CoreDNS. Neither needs
 internet access. The separate scan collector accepts
 only the Prometheus service account on TCP 8080. It calls Core on TCP 8080
-and CoreDNS on UDP and TCP 53. Each peer must match its namespace,
+and kube-state-metrics on TCP 8080, and uses CoreDNS on UDP and TCP 53.
+Each peer must match its namespace,
 workload labels and service account.
 
 Core uses Docker Hub, GHCR, and Quay for proxy-cache misses, including their
@@ -837,8 +838,11 @@ after 25 minutes, including missing, pending and failed scans.
 The collector attempts refreshes every five minutes
 with one active inventory. Serial collection sometimes exceeded the
 11-minute freshness limit. Two workers can now read different repositories
-in parallel. Each has its own HTTP client and reads pages in order. Only
-a complete inventory replaces the previous totals.
+in parallel. Both read pages in order and share one in-memory Harbor
+session per inventory. Repeating Basic authentication took over two seconds
+per request during rollout. Verify private project access after login and
+logout after each inventory, including on failure. Only a complete inventory
+replaces the previous totals.
 
 Core assembles these summaries. With a 1,500 millicore limit, Core was
 throttled in 73% of scheduling periods in a five-minute sample and a
