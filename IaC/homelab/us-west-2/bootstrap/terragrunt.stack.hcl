@@ -3,6 +3,7 @@ unit "bootstrap_argocd" {
   path                    = "argocd"
   no_dot_terragrunt_stack = true
   values = {
+    registration_ref     = "refs/heads/main"
     registration_ref_url = "https://api.github.com/repos/Stuhlmuller/homelab/git/ref/heads/main"
   }
 }
