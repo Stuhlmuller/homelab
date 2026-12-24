@@ -101,3 +101,27 @@ passkey where consent and reauthentication policy permit. Compare account
 IDs and ownership, try forged headers and direct Service access from an
 untrusted workload, then repeat API, webhook, mobile and WebSocket tests.
 Leave Argo CD and Harbor until these paths and recovery work.
+
+## Enrollment checkpoint
+
+[Registration](https://github.com/Stuhlmuller/homelab/pull/3232) applied
+at `7c2bb835`. The initial restore Job completed and Prometheus evaluated
+both rules. HTTPS discovery and initial setup responded through Envoy
+over a loopback tunnel. The certificate and Gateway were ready. The
+operator tunnel requires access to the Kubernetes API independent of
+the issuer. An HTTP proxy may intercept curl even with --connect-to.
+For a local TLS check with the tunnel open, use the exact server name.
+
+```sh
+printf 'GET /.well-known/openid-configuration HTTP/1.1\r\nHost: id.stinkyboi.com\r\nConnection: close\r\n\r\n' |
+  openssl s_client -quiet -connect 127.0.0.1:8443 -servername id.stinkyboi.com \
+    -verify_hostname id.stinkyboi.com -verify_return_error
+```
+
+The first archive predates administrator enrollment. It does not test
+passkey recovery. After the owner confirms independent keys, verify
+`GET /api/signup/setup` returns 404. Repeat recovery against populated
+state before enabling a client. See the
+[client and policy examples](../guides/oidc-integration.md).
+A restore to an empty user table reopens first signup, so reinstate
+the enrollment deny before any disaster recovery.
