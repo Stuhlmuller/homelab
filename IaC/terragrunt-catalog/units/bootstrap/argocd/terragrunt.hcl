@@ -35,7 +35,7 @@ locals {
   argocd_metrics = {
     enabled = true
   }
-  api_controller_labels = {
+  ambient_pod_labels = {
     "istio.io/dataplane-mode" = "ambient"
   }
 }
@@ -188,7 +188,8 @@ inputs = {
       }
 
       dex = {
-        enabled = true
+        enabled   = true
+        podLabels = local.ambient_pod_labels
         image = {
           repository = "harbor.stinkyboi.com/mirror/ghcr.io/dexidp/dex"
         }
@@ -216,14 +217,14 @@ inputs = {
       }
 
       notifications = {
-        podLabels = local.api_controller_labels
+        podLabels = local.ambient_pod_labels
         image = {
           repository = "harbor.stinkyboi.com/mirror/quay.io/argoproj/argocd"
         }
       }
 
       applicationSet = {
-        podLabels = local.api_controller_labels
+        podLabels = local.ambient_pod_labels
         # Single replica with leader election disabled. Avoid overlapping reconcilers.
         deploymentStrategy = {
           type = "Recreate"
@@ -234,7 +235,7 @@ inputs = {
       }
 
       controller = {
-        podLabels = local.api_controller_labels
+        podLabels = local.ambient_pod_labels
         image = {
           repository = "harbor.stinkyboi.com/mirror/quay.io/argoproj/argocd"
         }
@@ -247,6 +248,7 @@ inputs = {
       }
 
       repoServer = {
+        podLabels = local.ambient_pod_labels
         image = {
           repository = "harbor.stinkyboi.com/mirror/quay.io/argoproj/argocd"
         }
@@ -261,7 +263,7 @@ inputs = {
       }
 
       server = {
-        podLabels = local.api_controller_labels
+        podLabels = local.ambient_pod_labels
         image = {
           repository = "harbor.stinkyboi.com/mirror/quay.io/argoproj/argocd"
         }
