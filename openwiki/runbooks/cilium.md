@@ -1290,6 +1290,17 @@ the webhooks. Repeat the worker probe, Harbor, registry denial and QNAP
 checks. If a required path fails, remove only the control-plane egress
 label, reconcile its owner and confirm ingress remains enforced.
 
+Capture established API sessions privately before enrollment with
+`talosctl netstat -6 -p` as well as `-4 -p`. The dual-stack listener
+reports IPv4 clients in the IPv6 table. On December 24 Cilium dropped
+replies on twelve existing TCP 6443 connections during enrollment.
+All eleven client addresses reconnected and kube-state-metrics restarted.
+Compare denied reply destinations and ports with the original sessions.
+Require fresh connections from affected clients, renewed node leases,
+healthy controllers and current Prometheus samples for every node.
+Roll back if new sessions fail or clients stay disconnected. Keep
+ephemeral client ports closed to new host connections.
+
 ### Physical uplink IPv6
 
 The IPv4-only Cilium firewall cannot filter native IPv6 on the LAN.
