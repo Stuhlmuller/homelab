@@ -13,7 +13,7 @@ imagePullSecrets:
 image:
   repository: harbor.stinkyboi.com/proxy-quay/argoprojlabs/argocd-image-updater
   pullPolicy: Always
-  tag: v1.3.0@sha256:cb009167015c6212ea21de55dd5734cf123d8b8e95f40ac09b1f1aa1839fad5b
+  tag: v1.5.1@sha256:1aa142861c402c0a05485d5f7ce62f97756b99529797b17f3ae7889192a4aec2
 extraArgs:
   # Harbor imports exact stable tags every ten minutes.
   - --interval=10m
