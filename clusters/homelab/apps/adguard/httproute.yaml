@@ -1,0 +1,24 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: adguard-admin
+  namespace: automation
+  annotations:
+    gethomepage.dev/enabled: "false"
+    gethomepage.dev/name: AdGuard Home
+    gethomepage.dev/group: Platform
+    gethomepage.dev/icon: adguard-home.png
+    gethomepage.dev/description: DNS filtering and resolver settings
+    gethomepage.dev/href: https://adguard.stinkyboi.com
+spec:
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: adguard-admin
+      sectionName: https
+  hostnames: [adguard.stinkyboi.com]
+  rules:
+    - matches:
+        - path: {type: PathPrefix, value: /}
+      backendRefs:
+        - {group: "", kind: Service, name: adguard-admin, port: 3000, weight: 1}

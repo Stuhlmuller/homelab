@@ -50,6 +50,11 @@ spec:
             k8s:io.kubernetes.pod.namespace: traefik
             io.cilium.k8s.policy.serviceaccount: traefik
             k8s:app.kubernetes.io/name: traefik
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+            k8s:gateway.envoyproxy.io/owning-gateway-name: adguard-admin
+            k8s:gateway.envoyproxy.io/owning-gateway-namespace: automation
+            io.cilium.k8s.policy.serviceaccount: envoy-automation-adguard-admin-2678c401
       toPorts:
         - ports: [{port: "15008", protocol: TCP}]
     - fromCIDR: [169.254.7.127/32]
