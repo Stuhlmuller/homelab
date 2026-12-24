@@ -190,6 +190,11 @@ async function config() {
   const hostRules = [
     { matchHost: npmProxy, allowInternal: true },
     { matchHost: gemsProxy, allowInternal: true },
+    // A fresh token connection gets its own internal-host check. Keep reader
+    // credentials on /v2/ and match only Harbor's scoped Docker token query.
+    { hostType: 'docker', matchHost: `https://${harborHost}/service/token?scope=`, allowInternal: true },
+    { hostType: 'docker', matchHost: `https://${harborHost}:5443/service/token?scope=`, allowInternal: true },
+    { hostType: 'docker', matchHost: `https://${harborHost}:5445/service/token?scope=`, allowInternal: true },
     harborHostRule(harborConfigPath, 'proxy-dockerhub', `https://${harborHost}`, 'Docker Hub'),
     harborHostRule(ghcrReaderPath, 'proxy-ghcr', `https://${harborHost}:5443`, 'GHCR'),
     harborHostRule(quayReaderPath, 'proxy-quay', `https://${harborHost}:5445`, 'Quay'),
