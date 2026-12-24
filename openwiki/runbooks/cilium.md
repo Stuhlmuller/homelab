@@ -1171,6 +1171,44 @@ peer health remains available. A timeout alone is inconclusive. On failure
 restore host audit immediately, narrow the selector to previously qualified
 workers and verify recovery. Clear temporary audit mode once safe.
 
+### Worker host egress
+
+The [worker egress policy](../../clusters/homelab/platform/cilium/workload-policy/worker-host-egress.yaml)
+requires both the existing worker label for `zimaboard-2` and
+`homelab.stuhlmuller.dev/host-egress=pilot`. Keep that second label
+absent during registration. Confirm zero matches before and after
+syncing just this policy. Existing host ingress must stay enforced.
+
+Before enrolling the worker through the node label unit, verify direct
+LAN recovery, the offline cache and a cold pull through Harbor. Compare
+the Talos hosts entry with the registry Service and its backend port.
+Check DNS, NTP, discovery, DHCP, Cilium health and tunnel traffic.
+[Host DNS policy](https://docs.cilium.io/en/stable/security/policy/host/)
+depends on the Cilium DNS proxy. Pre-pull the agent before any restart.
+Recheck QNAP mountd against active mounts and a fresh legacy mount.
+UDP 37542 was observed on December 24 and can change. Remove the
+rpcbind and mountd grants after the last NFSv3 client migrates.
+
+1. Keep an independent recovery session open. Confirm the worker host
+   endpoint carries both labels and the control plane is excluded.
+   Audit mode affects existing ingress too and resets on agent restart.
+   Use it only in isolation when ingress protection must stay active.
+2. Wait for the reserved host endpoint to return to `ready` with policy
+   `both`. Check the latest regeneration and fresh policy verdicts.
+   In the isolated trial the audit flag changed before the BPF reload,
+   and a new connection still received an audit verdict.
+3. Require new worker connections to the API and trust service on TCP
+   6443 and 50001. Verify a denied worker connection to control-plane
+   TCP 50000 with an egress deny verdict. Verify direct and proxied
+   Talos access to the worker, kubelet, DNS, a cross-node Harbor
+   challenge, storage remounts and application health. The isolated
+   test covered the node ports and cross-node challenge with synthetic
+   services. Production DNS, storage and registry paths need live proof.
+4. On failure remove only the egress pilot label, reconcile the label
+   unit and verify `ingress` remains enforced. Recheck both Talos paths
+   using fresh requests. A pre-existing proxy connection stalled in the
+   egress-only trial and recovered after rollback and reconnection.
+
 ### Control-plane host ingress
 
 The [control-plane policy](../../clusters/homelab/platform/cilium/workload-policy/control-plane-host-ingress.yaml)
@@ -1359,7 +1397,7 @@ in [#2467](https://github.com/Stuhlmuller/homelab/issues/2467).
 ### Manual Argo rollout
 
 The [dedicated project and Application](../../clusters/homelab/argocd/self-management/workload-boundary.yaml)
-let the parent register a manual child. The project admits the two named
+let the parent register a manual child. The project admits the named
 cluster policies and excludes all namespaced resources. The destination
 namespace does not restrict a cluster policy. The rendered selector does.
 Keep sync, pruning, self-healing and retries disabled for this rollout.
@@ -1368,7 +1406,7 @@ Do not apply the raw qualification fixture. It targets every namespace.
 The [overlay](../../clusters/homelab/platform/cilium/workload-policy/kustomization.yaml) now renders the full selector.
 For the original staged rollout, Home Assistant was first.
 It has a single controller, deny-all ingress and only CoreDNS egress.
-Check the current main revision, both rendered resources and the
+Check the current main revision, all rendered resources and the
 Application diff before syncing. Check the workload and worker selectors
 independently. Reject extra grants or pending deletions.
 
