@@ -54,6 +54,18 @@ denied clients against actual grants. Tailscale still needs its independent
 login. Keep Entra, Argo CD recovery, Harbor image pulls, AWS and External
 Secrets outside any dependency on this issuer.
 
+## Server updates
+
+Image Updater tracks stable `vX.Y.Z` releases across majors through the
+Harbor GHCR proxy. The [seven-day promotion window](../guides/argocd-image-updater.md#seven-day-promotion)
+starts when the adapter verifies the release. Keep the numeric bootstrap
+pin in `server.yaml`. PostgreSQL and the backup jobs upgrade separately.
+
+After promotion, check the issuer discovery document and compare its
+signing key IDs with the pre-upgrade set. If recovery is needed, pause
+the registration and hold sync before restoring the previous digest.
+Check schema compatibility before starting an older server.
+
 ## Backup and recovery
 
 The [backup workload](../../clusters/homelab/apps/pocket-id/backup.yaml)

@@ -157,6 +157,13 @@
     {
       "description": "Argo CD runtime digest ownership",
       "matchDatasources": ["docker"],
+      "matchPackageNames": ["harbor.stinkyboi.com/proxy-ghcr/pocket-id/pocket-id"],
+      "matchFileNames": ["clusters/homelab/apps/pocket-id/server.yaml"],
+      "enabled": false
+    },
+    {
+      "description": "Argo CD runtime digest ownership",
+      "matchDatasources": ["docker"],
       "matchPackageNames": ["harbor.stinkyboi.com/proxy-dockerhub/palantirtechnologies/bulldozer"],
       "matchFileNames": ["clusters/homelab/apps/bulldozer/deployment.yaml"],
       "enabled": false

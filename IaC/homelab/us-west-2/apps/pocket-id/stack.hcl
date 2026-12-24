@@ -1,5 +1,6 @@
 locals {
   shared = read_terragrunt_config(find_in_parent_folders("stack-defaults.hcl")).locals
+  image  = "harbor.stinkyboi.com/proxy-ghcr/pocket-id/pocket-id"
 }
 
 inputs = {
@@ -11,7 +12,18 @@ inputs = {
     "../../istio/argocd",
     "../../platform-storage/argocd",
     "../../platform-envoy-gateway/argocd",
+    "../../argocd-image-updater/argocd",
   ]
+  image_update = {
+    paused = false
+    images = [{
+      alias            = "pocket-id"
+      image_name       = "${local.image}:stable-semver-v3.3.0"
+      source_paths     = ["clusters/homelab/apps/pocket-id/server.yaml"]
+      use_proxy_reader = true
+      kustomize        = { name = local.image }
+    }]
+  }
   spec = {
     sources = [{
       repoURL        = local.shared.argocd_defaults.repo_url
