@@ -1080,6 +1080,18 @@ Confirm the other agents and the shared ConfigMap against the saved baseline.
 One successful node qualifies that node. Keep shared audit enabled while other
 nodes remain unqualified.
 
+### Verify registry denials in ambient mode
+
+Start `cilium-dbg monitor --related-to "$endpoint" --type drop --type policy-verdict`
+in the Cilium agent on the client node before testing. Use the client's
+current Cilium endpoint ID. In the December 24 NORA check, a TCP
+connection succeeded locally even
+when Cilium dropped the outbound SYN. Require a failed TLS handshake and
+an egress deny verdict for the same destination address and port. Check
+the resolved addresses for each attempt. For an ambient service, look for
+the backend Pod address on TCP 15008. From the same client, verify a
+package response through NORA to rule out a general connectivity failure.
+
 ## Enable the host firewall
 
 The [enforcement values](../../clusters/homelab/platform/cilium/values-policy-enforcement.yaml)

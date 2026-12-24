@@ -809,9 +809,15 @@ container. The bounded transfer used a 384 MiB request and 768 MiB limit.
 Verify the complete SHA-256 against the operator copy before renaming it.
 Remove the writer, mount read-only on another node and compare the full
 archive hash again. Leave previous verified copies intact if a check fails.
-To recover, compare the LAN copy with the independent digest before
-extracting in an empty directory. Run `shasum -a 256 -c SHA256SUMS` there
-and repeat the checks below before booting.
+
+Compare the LAN copy with the independent digest before use. For a tar
+archive, extract into an empty directory and check the contents there
+with `shasum -a 256 -c SHA256SUMS`. For a cache ISO, compare the NAS
+`SHA256SUMS` with the independent copy, then check both `full.iso` and
+`expected.json` with the same command in the download directory. Attach
+the ISO read-only as a data disk alongside the verified boot media.
+Repeat the inventory checks below before booting. If a rollout has changed
+any required digest, retain the tested version and qualify a new image.
 
 Repeat the read-only sizing check from an authenticated operator host.
 Set `node` to the direct LAN address of one node at a time.
@@ -951,8 +957,11 @@ volume. Keep the cache attached across installation and reboot.
 The December 24 control-plane rehearsal matched all 22 container and
 init-container image slots, passed the seven-component health check and
 verified the client policy transitions. It used empty storage and no
-Istio mesh. Worker recovery, production data restore, mesh enrollment
-and per-node mirror activation remain separate checks.
+Istio mesh. A second VM joined from a blank worker disk using the same
+cache and matched all ten worker image slots. The ISO and its digest map
+passed read-only verification on a second physical node over NFSv4.1.
+Production data restore, mesh enrollment and per-node mirror activation
+remain separate checks.
 
 Keep strict mirrors held until the independent bootstrap guard passes and the
 reviewed publication bundle has its separate protected full-catalog receipt.
