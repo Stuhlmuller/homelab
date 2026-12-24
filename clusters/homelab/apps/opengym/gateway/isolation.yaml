@@ -1,0 +1,14 @@
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: opengym-tailnet
+  namespace: envoy-gateway-system
+  annotations:
+    homelab.rst.io/proxy-service-account: envoy-opengym-opengym-d78c9d93
+spec:
+  podSelector:
+    matchLabels:
+      gateway.envoyproxy.io/owning-gateway-name: opengym
+      gateway.envoyproxy.io/owning-gateway-namespace: opengym
+  policyTypes: [Ingress, Egress]

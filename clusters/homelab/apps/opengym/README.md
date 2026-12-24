@@ -16,7 +16,15 @@ The API and web containers share a pod and use the same digest-pinned
 upstream release through Harbor's GHCR cache. External Secrets supplies
 the namespace's pull-only reader. The Service targets nginx on 8080.
 nginx forwards the API over loopback, and workload policy only allows
-the dedicated Envoy proxy to reach nginx.
+the dedicated Envoy proxy to reach nginx. The proxy and backend use ambient
+mTLS. Port 10443 accepts native client TLS from the dedicated Tailscale
+proxy because that hop does not originate Istio mTLS. Cilium restricts
+the sender. Istio authorizes the Envoy identity on backend port 8080
+and controller port 18000.
+
+Readiness checks the writable QNAP mount through `/api/health`. API
+liveness uses `/api/config` so a storage write failure alone does not
+restart the writer. A blocked event loop can still trigger a restart.
 
 The single API writer uses a retained 5 GiB `nfs-default` claim mounted at
 `/data`. Back up the whole directory, including users, passkeys, the session
