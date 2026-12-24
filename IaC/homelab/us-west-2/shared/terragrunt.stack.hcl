@@ -35,7 +35,7 @@ unit "kubernetes_node_labels" {
   no_dot_terragrunt_stack = true
   # The protected change filter excludes catalog-only edits.
   values = {
-    host_egress_pilots = ["zimaboard-2"]
+    host_egress_pilots = ["zimaboard-0", "zimaboard-2"]
   }
 }
 
