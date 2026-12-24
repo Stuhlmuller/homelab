@@ -35,6 +35,12 @@ spec:
       control-plane: envoy-gateway
   action: ALLOW
   rules:
+    - from:
+        - source:
+            principals: [cluster.local/ns/envoy-gateway-system/sa/envoy-media-seerr-c67500b0]
+      to:
+        - operation:
+            ports: ["18000"]
     # Cilium selects the API server and staged native xDS clients per port.
     - from:
         - source:

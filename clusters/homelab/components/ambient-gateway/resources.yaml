@@ -1,0 +1,67 @@
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: app
+spec:
+  secretName: app-gateway-tls
+  privateKey:
+    rotationPolicy: Always
+  dnsNames: [app.invalid]
+  issuerRef:
+    group: cert-manager.io
+    kind: ClusterIssuer
+    name: letsencrypt-cloudflare
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: app
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyDeployment:
+        pod:
+          labels:
+            istio.io/dataplane-mode: ambient
+        container:
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+          image: harbor.stinkyboi.com/mirror/docker.io/envoyproxy/envoy:7369b033550a14997e5d698677b7b51f0210a80754f5d084c5caa1a78268267b@sha256:7369b033550a14997e5d698677b7b51f0210a80754f5d084c5caa1a78268267b
+      envoyService:
+        name: app-tailnet
+        type: LoadBalancer
+        loadBalancerClass: tailscale
+        allocateLoadBalancerNodePorts: false
+        annotations:
+          tailscale.com/hostname: homelab-app
+          tailscale.com/proxy-class: harbor-proxy
+          tailscale.com/tags: tag:homelab-ingress
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: app
+  annotations:
+    homelab.rst.io/access-plane: tailscale
+spec:
+  gatewayClassName: envoy-gateway
+  infrastructure:
+    parametersRef:
+      group: gateway.envoyproxy.io
+      kind: EnvoyProxy
+      name: app
+  listeners:
+    - name: https
+      hostname: app.invalid
+      port: 443
+      protocol: HTTPS
+      allowedRoutes:
+        namespaces: {from: Same}
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - group: ""
+            kind: Secret
+            name: app-gateway-tls

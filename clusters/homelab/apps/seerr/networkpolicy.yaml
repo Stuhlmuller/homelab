@@ -34,6 +34,11 @@ spec:
             k8s:io.kubernetes.pod.namespace: traefik
             k8s:app.kubernetes.io/name: traefik
             io.cilium.k8s.policy.serviceaccount: traefik
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+            k8s:gateway.envoyproxy.io/owning-gateway-name: seerr
+            k8s:gateway.envoyproxy.io/owning-gateway-namespace: media
+            io.cilium.k8s.policy.serviceaccount: envoy-media-seerr-c67500b0
       toPorts:
         - ports: [{port: "15008", protocol: TCP}]
     # Istio rewrites kubelet health probes to this single link-local source.
@@ -107,7 +112,9 @@ spec:
   rules:
     - from:
         - source:
-            principals: [cluster.local/ns/traefik/sa/traefik]
+            principals:
+              - cluster.local/ns/traefik/sa/traefik
+              - cluster.local/ns/envoy-gateway-system/sa/envoy-media-seerr-c67500b0
       to:
         - operation:
             ports: ["5055"]

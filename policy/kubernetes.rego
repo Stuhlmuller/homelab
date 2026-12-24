@@ -374,7 +374,7 @@ internal_waypoint_gateway if {
 	input.spec.listeners == [{"name": "mesh", "port": 15008, "protocol": "HBONE"}]
 }
 
-# This pilot owns one HTTPS listener. Envoy resolves the local parameters
+# Each private Gateway owns one HTTPS listener. Envoy resolves the local parameters
 # reference before it provisions the data plane.
 tailnet_gateways := {
 	"seerr": {"namespace": "media", "hostname": "seerr.stinkyboi.com"},
@@ -406,12 +406,10 @@ reviewed_tailnet_gateway if {
 	}
 }
 
-tailnet_certificate_ref("seerr") := {"name": "seerr-gateway-tls"}
-
-tailnet_certificate_ref("opengym") := {
+tailnet_certificate_ref(name) := {
 	"group": "",
 	"kind": "Secret",
-	"name": "opengym-gateway-tls",
+	"name": sprintf("%s-gateway-tls", [name]),
 }
 
 deny contains msg if {
@@ -447,7 +445,16 @@ reviewed_tailnet_proxy(name, route) if {
 	}}
 }
 
-tailnet_envoy_deployment("seerr") := {}
+tailnet_envoy_deployment("seerr") := {"envoyDeployment": {
+	"pod": {"labels": {"istio.io/dataplane-mode": "ambient"}},
+	"container": {
+		"image": image,
+		"resources": {"requests": {"cpu": "100m", "memory": "128Mi"}},
+	},
+}} if {
+	image := input.spec.provider.kubernetes.envoyDeployment.container.image
+	regex.match(`^harbor\.stinkyboi\.com/mirror/docker\.io/envoyproxy/envoy(?::[a-zA-Z0-9_.-]+)?@sha256:[0-9a-f]{64}$`, image)
+}
 
 tailnet_envoy_deployment("opengym") := {"envoyDeployment": {"container": {"image": image}}} if {
 	image := input.spec.provider.kubernetes.envoyDeployment.container.image
