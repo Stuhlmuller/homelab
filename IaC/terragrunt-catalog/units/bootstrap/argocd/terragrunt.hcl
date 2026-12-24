@@ -10,12 +10,6 @@ locals {
     for filename in ["appproject.yaml", "workloads-appproject.yaml", "application.yaml"] :
     yamldecode(file("${local.self_management_dir}/${filename}"))
   ]
-  root_registration_postrender_args = [
-    "-ec",
-    "if [[ \"$GITHUB_REF\" == refs/heads/main ]]; then bash \"$1\"; fi; exec cat",
-    "argocd-root-registration",
-    "${get_parent_terragrunt_dir()}/../scripts/ci/terragrunt-current-main.sh",
-  ]
   root_release_values = {
     itemTemplates = [{
       template = "{{ toYaml .manifest }}"
@@ -53,6 +47,10 @@ generate "provider_versions" {
   contents  = <<EOF
 terraform {
   required_providers {
+    http = {
+      source  = "hashicorp/http"
+      version = "3.6.3"
+    }
     helm = {
       source  = "hashicorp/helm"
       version = "3.2.0"
@@ -78,6 +76,19 @@ generate "root_registration" {
   path      = "root-registration.tf"
   if_exists = "overwrite_terragrunt"
   contents  = <<EOF
+# Resolve the public ref at apply time, after any controller upgrade.
+# timestamp() defers the read even when the controller has no changes.
+data "http" "registration_main" {
+  count      = ${local.root_config.locals.hosted_apply ? 1 : 0}
+  depends_on = [helm_release.this]
+  url        = ${jsonencode(values.registration_ref_url)}
+  request_headers = {
+    "Cache-Control" = "no-cache"
+    "X-Request-ID"  = timestamp()
+  }
+  request_timeout_ms = 15000
+}
+
 resource "helm_release" "root_registration" {
   depends_on = [helm_release.this]
 
@@ -89,10 +100,14 @@ resource "helm_release" "root_registration" {
   take_ownership = true
   values         = [${jsonencode(yamlencode(local.root_release_values))}]
 
-  # The controller release can take long enough for the reviewed main SHA to advance.
-  postrender = {
-    binary_path = "bash"
-    args        = ${jsonencode(local.root_registration_postrender_args)}
+  lifecycle {
+    precondition {
+      condition = alltrue([
+        for ref in data.http.registration_main :
+        ref.status_code == 200 && try(jsondecode(ref.response_body).object.sha, null) == "${local.root_config.locals.apply_revision}"
+      ])
+      error_message = "Cannot confirm the reviewed commit is still main after the controller upgrade."
+    }
   }
 }
 EOF
