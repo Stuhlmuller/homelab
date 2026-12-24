@@ -3,6 +3,7 @@ kind: Kustomization
 namespace: pocket-id
 components:
   - ../../components/ambient-gateway
+  - ../../components/publish-gateway
   - ../../components/compass
   - ../../components/harbor-readers/dockerhub
   - ../../components/harbor-readers/ghcr
@@ -14,6 +15,7 @@ resources:
   - postgres.yaml
   - server.yaml
   - httproute.yaml
+  - enrollment.yaml
   - access.yaml
   - backup.yaml
   - verify.yaml
