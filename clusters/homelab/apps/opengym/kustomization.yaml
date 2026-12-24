@@ -4,6 +4,7 @@ kind: Kustomization
 components:
   - ../../components/ambient-gateway
   - ../../components/publish-gateway
+  - ../../components/portable-gateway
   - ../../components/mesh-default-deny-from-namespace
   - ../../components/compass
   - ../../components/tailscale-relay-egress
