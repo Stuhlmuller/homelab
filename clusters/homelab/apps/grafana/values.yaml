@@ -300,7 +300,7 @@ alerting:
         interval: 1m
         rules:
           - uid: homelab-harbor-critical-cves
-            title: Harbor image scan reports critical CVEs
+            title: Running homelab images have critical Harbor findings
             condition: C
             data:
               - refId: A
@@ -313,9 +313,25 @@ alerting:
                     type: prometheus
                     uid: prometheus
                   editorMode: code
-                  # Keep a healthy zero-valued series distinct from missing
-                  # collector telemetry, which noDataState treats as alerting.
-                  expr: harbor_vulnerability_critical_total
+                  # Match actual running container IDs to completed scans. Keep
+                  # zero scans so total telemetry loss still triggers NoData.
+                  expr: |
+                    sum by (namespace) (
+                      max by (namespace, digest) (
+                        label_replace(
+                          (
+                            kube_pod_container_info
+                            and on (namespace, uid, container) (kube_pod_container_status_running == 1)
+                          ) or (
+                            kube_pod_init_container_info
+                            and on (namespace, uid, container) (kube_pod_init_container_status_running == 1)
+                          ),
+                          "digest", "$1", "image_id", ".*(sha256:[0-9a-f]{64})"
+                        )
+                      )
+                      * on (digest) group_left
+                      max by (digest) (harbor_image_critical_vulnerabilities)
+                    )
                   instant: true
                   intervalMs: 1000
                   legendFormat: Harbor critical CVEs
@@ -369,8 +385,8 @@ alerting:
             execErrState: Alerting
             for: 5m
             annotations:
-              summary: Harbor completed image scans report one or more critical CVEs.
-              description: The alert is grouped by Harbor project. Triage the affected image scan in Harbor; the metric intentionally omits artifact, digest, and CVE labels.
+              summary: Harbor reports critical vulnerabilities in a running image.
+              description: Check the running container image IDs in the affected namespace against Harbor Linux amd64 scans. Each image digest counts once per namespace.
               runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/operations/harbor-oci.md#image-scanning
             labels:
               severity: critical
