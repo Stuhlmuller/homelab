@@ -1,0 +1,7 @@
+# Apply to one node at a time. Verify the kubelet-serving request's node
+# identity, server usages and SANs against Talos and Kubernetes before approval.
+# Check the live certificate and fresh metrics before advancing.
+machine:
+  kubelet:
+    extraConfig:
+      serverTLSBootstrap: true
