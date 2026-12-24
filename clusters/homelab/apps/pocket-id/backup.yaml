@@ -76,6 +76,11 @@ spec:
                   pg_restore -e --no-owner --no-privileges -d postgres "$temporary/database.dump"
                   psql -Xq -v ON_ERROR_STOP=1 -d postgres -c \
                     'SELECT 1 FROM users, webauthn_credentials, clients, user_groups, storage LIMIT 0' >/dev/null
+                  # Check the restored copy without printing account or credential data.
+                  admin_key="$(psql -XAtq -v ON_ERROR_STOP=1 -d postgres -c '
+                    SELECT EXISTS (SELECT FROM users u JOIN webauthn_credentials w
+                      ON w.user_id = u.id WHERE u.is_admin)')"
+                  echo "Restored administrator with registered passkey: $admin_key"
                   pg_ctl -D "$PGDATA" -w stop
                   (cd "$temporary" && sha256sum database.dump > SHA256SUMS)
                   mv -T "$temporary" "$backup"

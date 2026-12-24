@@ -995,19 +995,10 @@ test_kuma_recursive_ownership_denied if {
 	"Kuma ownership init must only own the initial data mount root" in denied
 }
 
-test_enrollment_ui_rejects_writes_and_setup_api if {
-	rule := {
-		"filters": [{"type": "RequestHeaderModifier", "requestHeaderModifier": {"remove": ["Authorization"]}}],
-		"backendRefs": [{"group": "", "kind": "Service", "name": "pocket-id", "port": 1411, "weight": 1}],
+test_rejects_retired_enrollment_route if {
+	violations := deny with input as {
+		"kind": "HTTPRoute",
+		"metadata": {"namespace": "pocket-id", "name": "enrollment-ui"},
 	}
-	page := {"type": "Exact", "value": "/signup/setup"}
-	enrollment_ui_rule(object.union(rule, {"matches": [{"method": "GET", "path": page}]}))
-	every matches in [[], [{"path": page}], [{"method": "POST", "path": page}], [{"method": "GET", "path": {"type": "Exact", "value": "/api/signup/setup"}}]] {
-		violations := deny with input as {
-			"kind": "HTTPRoute",
-			"metadata": {"namespace": "pocket-id", "name": "enrollment-ui"},
-			"spec": {"rules": [object.union(rule, {"matches": matches})]},
-		}
-		"Pocket ID enrollment UI must only serve approved GET requests" in violations
-	}
+	"Pocket ID temporary enrollment route must stay retired" in violations
 }
