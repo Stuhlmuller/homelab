@@ -18,11 +18,6 @@ inputs = {
     }]
   }
   spec = {
-    syncPolicy = {
-      automated = {
-        enabled = false
-      }
-    }
     destination = {
       namespace = "media"
     }
@@ -55,7 +50,7 @@ inputs = {
     info = [
       {
         name  = "rollout"
-        value = "sync held at zero replicas; verify catalog recovery and VPN before resuming"
+        value = "one writer on local config; verify VPN and catalog after sync"
       }
     ]
   }

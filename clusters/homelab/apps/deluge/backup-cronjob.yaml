@@ -11,6 +11,7 @@ metadata:
     app.kubernetes.io/part-of: homelab-media
     homelab.stuhlmuller.dev/batch: exclusive
 spec:
+  suspend: true
   schedule: "30 3 * * *"
   timeZone: America/Los_Angeles
   concurrencyPolicy: Forbid
