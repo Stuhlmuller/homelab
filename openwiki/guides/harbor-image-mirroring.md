@@ -195,9 +195,15 @@ step gives Talos the pull credential before project privacy changes; workloads
 do not receive it.
 
 The normal mirror retains artifacts independently of upstream tags and
-deletion. It is separate from Harbor proxy caches. The protected
-`harbor-mirror.yml` workflow reads the catalog from Git and the image bytes
-from Harbor. Every digest-named tag and reviewed source alias must already
+deletion. It is separate from Harbor proxy caches.
+
+**Publication hold.** [PR #2984](https://github.com/Stuhlmuller/homelab/pull/2984)
+removed `harbor-mirror.yml` and the Talos apply helper. The workflow and
+batch instructions below describe the former process. Do not use an old
+run to authorize new mirrors. A protected replacement must verify the
+current reviewed catalog against Harbor before activation.
+
+Every digest-named tag and reviewed source alias must already
 resolve to the catalog digest. The verifier uses the project reader to pull
 every platform into a fresh temporary directory. Missing artifacts, tag
 mismatches and incomplete reads stop verification. The runner cannot fetch
@@ -252,12 +258,8 @@ retain registry blobs together with Harbor database/encryption-key backups.
    Synced/Healthy before publication. The parameter alone does not create a
    Harbor robot, enable authenticated receipts, or change Talos.
 2. Review the catalog and verifier together. Inspect the protected workflow,
-   revision and reported scope before relying on a receipt.
-
-   ```sh
-   gh run list --workflow harbor-mirror.yml --branch main \
-     --json headSha,displayTitle,event,conclusion,url
-   ```
+   revision and reported scope before relying on a receipt. Stop if the
+   workflow or catalog is absent from the reviewed revision.
 
    Require every planned batch to finish in the protected production
    environment. A prior component receipt cannot establish full coverage.
@@ -909,6 +911,48 @@ the parent or partition mapping is ambiguous.
    covers every node's requested images. Boot readiness still requires an
    isolated cold start with a Talos-readable local cache. Preserve live node
    caches and disks.
+
+#### Rehearse the cache without a production node
+
+Build the data ISO from a directory containing only the verified
+`imagecache/` tree. Keep the kernel, initramfs and machine configuration
+separate. Use fresh output paths and retain the checksum off the NAS.
+
+```sh
+xorriso -as mkisofs -R -iso-level 3 -V TALOS_CACHE -o full.iso merged
+xorriso -indev full.iso -compare_r merged /
+shasum -a 256 full.iso >full.iso.sha256
+shasum -a 256 -c full.iso.sha256
+```
+
+Attach the ISO read-only to an isolated amd64 VM with a blank virtual
+disk. Use a verified Talos kernel and initramfs, disposable PKI and a
+separate kubeconfig. Block external traffic before first boot. Expose
+only loopback management ports. Never attach a host disk or production
+volume. Keep the cache attached across installation and reboot.
+
+1. Enable `machine.features.imageCache.localEnabled`. Check the ready
+   cache root `/system/imagecache/iso/imagecache` and local registry
+   requests before bootstrapping the new control plane once.
+2. Match Cilium's device, API endpoint and IPAM pool to the VM. Verify
+   the agent, operator and Envoy, both Multus image slots, a new Pod
+   interface and ready CoreDNS endpoints. A Ready node alone missed
+   endpoint creation timeouts during emulated BPF compilation.
+3. Start a disposable PostgreSQL instance. Wait for SQL readiness and
+   service DNS before starting Harbor with empty storage. Wait for Core
+   before diagnosing Jobservice retries. Check every enabled component
+   under `/api/v2.0/health` and require HTTP 401 with a Bearer challenge
+   on `/v2/`. A proxy response alone can hide an unhealthy Jobservice.
+4. From a disposable client, confirm both services are reachable. Allow
+   only cluster DNS and verify both connections fail. Allow just Harbor
+   NGINX on TCP 8080 and repeat through the Service on port 80. Require
+   the challenge again and continued denial of PostgreSQL on TCP 5432.
+
+The December 24 control-plane rehearsal matched all 22 container and
+init-container image slots, passed the seven-component health check and
+verified the client policy transitions. It used empty storage and no
+Istio mesh. Worker recovery, production data restore, mesh enrollment
+and per-node mirror activation remain separate checks.
 
 Keep strict mirrors held until the independent bootstrap guard passes and the
 reviewed publication bundle has its separate protected full-catalog receipt.
