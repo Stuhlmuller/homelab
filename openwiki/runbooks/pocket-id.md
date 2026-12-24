@@ -149,3 +149,25 @@ Before opening the dedicated proxy, HTTPS returned 401 for both
 also reported intermittent one-second timeouts. The database had no
 restarts, while the issuer had five previous restarts. Inspect previous
 container logs and NAS latency before migrating dependent logins.
+
+## Pilot registration
+
+External Secrets generates independent, create-once passwords for the
+[Grafana](../../clusters/homelab/apps/grafana/grafana-oidc.yaml) and
+[Compass](../../clusters/homelab/apps/homepage/templates/compass-oidc.yaml)
+confidential clients. Deleting either Secret generates a different value
+and requires coordinated client rotation. Never print a value or commit it.
+
+During registration only, the issuer mounts a separate generated key via
+`STATIC_API_KEY_FILE`. This grants administrative API scopes. Remove the
+mount, file reference, generator and ExternalSecret together immediately
+after registration or on failure. Confirm the issuer restarts without
+that reference and the generated Secret disappears. The login paths of
+both apps remain unchanged during registration.
+
+Run `python3 scripts/pocket-id-pilot.py` during this window from an
+authorized Kubernetes context. The [registration script](../../scripts/pocket-id-pilot.py)
+uses the initial setup audit event and two distinct credentials to identify
+the owner. It creates restricted groups, pins callback URLs and excludes
+all other accounts. It stops on membership drift. Revoke the client in
+Pocket ID before removing its credentials if rolling back.
