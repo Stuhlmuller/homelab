@@ -5,6 +5,7 @@ components:
   - ../../components/backup-mtls
   - ../../components/exclusive-batch
 resources:
+  - grafana-oidc.yaml
   - backup.yaml
   - local-storage.yaml
   - rollback-pvc.yaml
