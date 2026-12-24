@@ -1219,7 +1219,11 @@ rpcbind and mountd grants after the last NFSv3 client migrates.
    `both`. Check the latest regeneration and fresh policy verdicts.
    In the isolated trial the audit flag changed before the BPF reload,
    and a new connection still received an audit verdict.
-3. Require new worker connections to the API and trust service on TCP
+3. Check fresh kubelet readiness probes for Istio CNI on TCP 8000 and
+   ztunnel on TCP 15021. Both probes failed during the first pilot even
+   while the node reported Ready. Require allow verdicts for both agents
+   and check for new probe failures after the policy regenerates.
+   Require new worker connections to the API and trust service on TCP
    6443 and 50001. Verify a denied worker connection to control-plane
    TCP 50000 with an egress deny verdict. Verify direct and proxied
    Talos access to the worker, kubelet, DNS, a cross-node Harbor

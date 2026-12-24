@@ -18,6 +18,23 @@ spec:
     ingress: false
     egress: true
   egress:
+    # Kubelet probes these two node agents directly, outside the ambient mesh.
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: istio-system
+            io.cilium.k8s.policy.serviceaccount: istio-cni
+            k8s:k8s-app: istio-cni-node
+      toPorts:
+        - ports:
+            - {port: "8000", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: istio-system
+            io.cilium.k8s.policy.serviceaccount: ztunnel
+            k8s:app: ztunnel
+      toPorts:
+        - ports:
+            - {port: "15021", protocol: TCP}
     # Talos also uses the control-plane tunnel address for the API.
     # Only the LAN address carries the kube-apiserver identity.
     - toNodes:
