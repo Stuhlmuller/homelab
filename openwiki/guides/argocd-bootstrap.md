@@ -62,8 +62,21 @@ controller Pod label through the bootstrap stack.
 
 The API server uses the same chart label. Before rolling it out, check the
 Traefik and Prometheus tunnel grants for ambient server Pods. Istio limits
-Traefik to TCP 8080 and Prometheus to TCP 8083. Keep the old paths until
-the original HTTPS login route, full health check and fresh metrics pass.
+Traefik to TCP 8080 and Prometheus to TCP 8083. Restore the direct grants
+on both ends before reverting the label. Test the original HTTPS login
+redirect, full health endpoint and fresh metrics after every transition.
+
+Sync self-management, Prometheus, Traefik and the Envoy Gateway policies
+before enrolling Dex and the repository server. Check Dex discovery and
+signing keys through the original HTTPS host, a fresh Git render and a
+Harbor chart render. Confirm the tunnel identifies each caller. The API
+server alone may call Dex. Only the API server and application controllers
+may call the renderer. Prometheus has a separate metrics grant.
+
+Enroll Redis last, once all three client identities use the mesh. Retain
+the old ports during the transition, then remove direct grants on both
+ends after successful refreshes and a full API health check. Restore those
+grants before rolling back the corresponding chart labels.
 
 After validating the plan, run `terragrunt apply` in the generated unit
 from the reviewed workstation checkout to install both releases. See the

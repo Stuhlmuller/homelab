@@ -42,10 +42,12 @@ spec:
       app.kubernetes.io/name: traefik
   action: ALLOW
   rules:
-    # Image Updater uses the private HTTPS listener via the Harbor DNS rewrite.
+    # Argo CD clients use this private HTTPS listener for Harbor.
     - from:
         - source:
-            principals: ["cluster.local/ns/argocd/sa/argocd-image-updater"]
+            principals:
+              - cluster.local/ns/argocd/sa/argocd-image-updater
+              - cluster.local/ns/argocd/sa/argocd-repo-server
       to:
         - operation:
             ports: ["8443"]
