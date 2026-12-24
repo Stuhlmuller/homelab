@@ -2,6 +2,8 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: home-assistant
 components:
+  - ../../components/ambient-gateway
+  - ../../components/compass
   - ../../components/mesh-default-deny
 resources:
   - local-storage.yaml
@@ -10,3 +12,4 @@ resources:
   - serviceaccount.yaml
   - egress-policy.yaml
   - access.yaml
+  - gateway.yaml

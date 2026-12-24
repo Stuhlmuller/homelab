@@ -58,7 +58,9 @@ spec:
   rules:
     - from:
         - source:
-            principals: [cluster.local/ns/traefik/sa/traefik]
+            principals:
+              - cluster.local/ns/traefik/sa/traefik
+              - cluster.local/ns/envoy-gateway-system/sa/envoy-immich-immich-22f06236
       to:
         - operation:
             ports: ['2283']
@@ -146,6 +148,11 @@ spec:
             k8s:io.kubernetes.pod.namespace: traefik
             app.kubernetes.io/name: traefik
             io.cilium.k8s.policy.serviceaccount: traefik
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+            gateway.envoyproxy.io/owning-gateway-name: immich
+            gateway.envoyproxy.io/owning-gateway-namespace: immich
+            io.cilium.k8s.policy.serviceaccount: envoy-immich-immich-22f06236
       toPorts:
         - ports:
             - {port: "15008", protocol: TCP}

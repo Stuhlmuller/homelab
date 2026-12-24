@@ -2,6 +2,8 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: immich
 components:
+  - ../../components/ambient-gateway
+  - ../../components/compass
   - ../../components/exclusive-batch
 resources:
   - namespace.yaml
@@ -11,6 +13,7 @@ resources:
   - server.yaml
   - valkey.yaml
   - access.yaml
+  - gateway.yaml
   - backup.yaml
 configMapGenerator:
   - name: immich-config
