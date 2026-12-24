@@ -38,7 +38,7 @@ spec:
         - name: harbor-proxy-dockerhub-pull
       containers:
         - name: assemble
-          image: harbor.stinkyboi.com/proxy-dockerhub/library/python:ab62bdaec8f090e565b8c76a8cac990229c28a42725f356cc32d9f4dea29806d@sha256:ab62bdaec8f090e565b8c76a8cac990229c28a42725f356cc32d9f4dea29806d
+          image: harbor.stinkyboi.com/proxy-dockerhub/library/python:3.13-bookworm@sha256:ab62bdaec8f090e565b8c76a8cac990229c28a42725f356cc32d9f4dea29806d
           imagePullPolicy: IfNotPresent
           command: [python3, -I, -B, /usr/local/bin/renovate-acceptance-schedule-assemble.py]
           args:
