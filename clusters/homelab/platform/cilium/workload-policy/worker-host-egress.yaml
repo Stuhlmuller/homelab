@@ -18,7 +18,11 @@ spec:
     ingress: false
     egress: true
   egress:
-    - toEntities: [kube-apiserver]
+    # Talos also uses the control-plane tunnel address for the API.
+    # Only the LAN address carries the kube-apiserver identity.
+    - toNodes:
+        - matchLabels:
+            node-role.kubernetes.io/control-plane: ""
       toPorts:
         - ports:
             - {port: "6443", protocol: TCP}
