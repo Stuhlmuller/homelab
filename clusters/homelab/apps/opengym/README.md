@@ -22,6 +22,12 @@ proxy because that hop does not originate Istio mTLS. Cilium restricts
 the sender. Istio authorizes the Envoy identity on backend port 8080
 and controller port 18000.
 
+Only the stateless Envoy proxy opts into Descheduler. It prefers nodes
+without the Renovate capacity label. A cross-node replacement briefly
+interrupted HTTPS before the UI and `/api/health` returned 200 again.
+Remove `portable-gateway` from the app's components to withdraw the proxy
+from balancing. Leave the API writer and its claim in place.
+
 Readiness checks the writable QNAP mount through `/api/health`. API
 liveness uses `/api/config` so a storage write failure alone does not
 restart the writer. A blocked event loop can still trigger a restart.
