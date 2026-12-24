@@ -5,3 +5,4 @@ resources:
   - worker-host-ingress.yaml
   - worker-host-egress.yaml
   - control-plane-host-ingress.yaml
+  - control-plane-host-egress.yaml

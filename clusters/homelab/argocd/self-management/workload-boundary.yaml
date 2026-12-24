@@ -25,6 +25,9 @@ spec:
     - group: cilium.io
       kind: CiliumClusterwideNetworkPolicy
       name: control-plane-host-ingress
+    - group: cilium.io
+      kind: CiliumClusterwideNetworkPolicy
+      name: control-plane-host-egress
   namespaceResourceBlacklist:
     - {group: "*", kind: "*"}
 ---
