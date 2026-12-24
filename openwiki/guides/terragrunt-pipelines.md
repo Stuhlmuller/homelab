@@ -272,3 +272,13 @@ actionlint
 conftest verify --policy policy --policy .github/workflows/templates/plan-policy
 conftest test --policy policy --namespace main .github/workflows/*.yml
 ```
+
+## Argo CD root registration
+
+The [bootstrap unit](../../IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl)
+rechecks GitHub's public main ref after the controller release in hosted
+applies. This covers the time since the native Git hooks ran. OpenTofu
+defers the HTTP read to apply. A stale revision, lookup failure or invalid
+response prevents root registration. Inspect the protected run and compare
+its SHA with main before retrying. The old post-render script was removed
+and cannot run in Terragrunt's isolated checkout.
