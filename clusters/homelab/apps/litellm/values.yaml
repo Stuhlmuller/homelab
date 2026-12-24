@@ -21,6 +21,15 @@ resources:
     memory: 1Gi
 nodeSelector:
   homelab.stuhlmuller.dev/batch-memory: 6gi-plus
+# Prefer workers so the hourly Renovate job can use its verified node.
+affinity:
+  nodeAffinity:
+    preferredDuringSchedulingIgnoredDuringExecution:
+      - weight: 100
+        preference:
+          matchExpressions:
+            - key: homelab.stuhlmuller.dev/renovate-capacity
+              operator: DoesNotExist
 serviceAccount:
   create: true
   name: litellm
