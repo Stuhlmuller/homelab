@@ -377,6 +377,7 @@ internal_waypoint_gateway if {
 # Each private Gateway owns one HTTPS listener. Envoy resolves the local parameters
 # reference before it provisions the data plane.
 tailnet_gateways := {
+	"pocket-id": {"namespace": "pocket-id", "hostname": "id.stinkyboi.com"},
 	"adguard-admin": {"namespace": "automation", "hostname": "adguard.stinkyboi.com"},
 	"uptime-kuma": {"namespace": "monitoring", "hostname": "uptime-kuma.stinkyboi.com"},
 	"immich": {"namespace": "immich", "hostname": "immich.stinkyboi.com"},
@@ -467,7 +468,7 @@ tailnet_envoy_deployment("opengym") := {"envoyDeployment": {"container": {"image
 	regex.match(`^harbor\.stinkyboi\.com/mirror/docker\.io/envoyproxy/envoy(?::[a-zA-Z0-9_.-]+)?@sha256:[0-9a-f]{64}$`, image)
 }
 
-staged_gateways := {"home-assistant", "immich"}
+staged_gateways := {"pocket-id", "home-assistant", "immich"}
 
 tailnet_dns_service(name, _) := {} if name in staged_gateways
 

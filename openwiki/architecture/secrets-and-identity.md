@@ -1031,3 +1031,11 @@ Keep `postgres-admin-password` with the database, use
 independently of the cluster. Losing that key can make a healthy PostgreSQL
 backup unusable. Reverting a consumer should leave these parameters intact.
 Their creation alone activates no login flows.
+
+The [listener policy](../../clusters/homelab/platform/envoy-gateway/pocket-id-bootstrap.yaml)
+blocks the Tailscale namespace during first enrollment. All tailnet members
+can otherwise reach the standard ingress tag and the first signup creates an
+administrator. The [private Gateway policies](../../clusters/homelab/platform/envoy-gateway/pocket-id/)
+reserve the dedicated proxy identity. Verify the deny is effective before
+starting the issuer. Use operator loopback access for the first passkey.
+Keep the issuer itself free of OIDC policies to avoid a circular login.

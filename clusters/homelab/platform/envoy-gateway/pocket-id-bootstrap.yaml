@@ -1,0 +1,17 @@
+---
+# The first signup creates an administrator. Only the operator's loopback
+# port-forward may reach the listener until enrollment is verified.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: pocket-id-bootstrap
+  namespace: envoy-gateway-system
+spec:
+  endpointSelector:
+    matchLabels:
+      gateway.envoyproxy.io/owning-gateway-name: pocket-id
+      gateway.envoyproxy.io/owning-gateway-namespace: pocket-id
+  ingressDeny:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: tailscale
