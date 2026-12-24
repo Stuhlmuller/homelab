@@ -151,6 +151,10 @@ spec:
             app: istio-ingressgateway
             istio: ingressgateway
             io.cilium.k8s.policy.serviceaccount: istio-ingressgateway
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: istio-egress
+            k8s:gateway.networking.k8s.io/gateway-name: waypoint
+            io.cilium.k8s.policy.serviceaccount: waypoint
       toPorts:
         - ports: [{port: "15090", protocol: TCP}]
     - toEndpoints:

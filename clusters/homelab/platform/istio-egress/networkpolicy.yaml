@@ -13,6 +13,14 @@ spec:
   ingress:
     - fromEndpoints:
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            k8s:app.kubernetes.io/name: prometheus
+            k8s:operator.prometheus.io/name: prometheus-kube-prometheus-prometheus
+            io.cilium.k8s.policy.serviceaccount: prometheus-kube-prometheus-prometheus
+      toPorts:
+        - ports: [{port: "15090", protocol: TCP}]
+    - fromEndpoints:
+        - matchLabels:
             k8s:io.kubernetes.pod.namespace: ai
             k8s:app.kubernetes.io/name: litellm
             io.cilium.k8s.policy.serviceaccount: litellm
