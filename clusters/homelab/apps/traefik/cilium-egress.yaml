@@ -94,10 +94,6 @@ spec:
             io.cilium.k8s.policy.serviceaccount: radarr
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: media
-            k8s:app.kubernetes.io/name: seerr
-            io.cilium.k8s.policy.serviceaccount: seerr
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: media
             k8s:app.kubernetes.io/name: sonarr
             io.cilium.k8s.policy.serviceaccount: sonarr
         - matchLabels:
