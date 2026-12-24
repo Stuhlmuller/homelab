@@ -789,6 +789,9 @@ retrying. Proxy projects must retain superseded digests through the wait.
 A new private project needs an updater-only Docker auth entry for
 `127.0.0.1:5080` alongside the Harbor entry in its Argo CD pull Secret.
 The controller exchanges credentials directly with Harbor over HTTPS.
+Check the controller's cycle results for skipped images and credential
+errors even when the registration reports Ready. Confirm an observation
+for each new channel in the promotion history before starting its wait.
 
 Keep the single replica and Recreate strategy. The retained
 `image-promotion-history` PVC contains disposable timing data. If lost,
