@@ -1,5 +1,6 @@
 # Harbor chart 1.19.2 with the verified Harbor 2.15.4 custom core.
-# Core uses the private registry; recovery requires the retained upstream reference.
+# DHI Community 2.15.5 and nginx 1.31.11, mirrored by linux/amd64 digest.
+# Keep patched Core until repeated OCI children and cold proxy headers pass.
 expose:
   type: clusterIP
   tls:
@@ -56,8 +57,8 @@ nginx:
     istio.io/dataplane-mode: ambient
     homelab.stuhlmuller.dev/descheduler: portable
   image:
-    repository: harbor.stinkyboi.com/proxy-dockerhub/goharbor/nginx-photon
-    tag: v2.15.5@sha256:b713892116929b074ee6bef656ac9246218f01b5ac88fd08f5468e7d4e83fe79
+    repository: harbor.stinkyboi.com/homelab/dhi/nginx
+    tag: 334e49036ea86284b106208690398f44439885d67980f28833c3ad8f5cff9043@sha256:334e49036ea86284b106208690398f44439885d67980f28833c3ad8f5cff9043
   serviceAccountName: harbor-nginx
   replicas: 2
   podDisruptionBudget:
@@ -86,8 +87,8 @@ portal:
     istio.io/dataplane-mode: ambient
     homelab.stuhlmuller.dev/descheduler: portable
   image:
-    repository: harbor.stinkyboi.com/proxy-dockerhub/goharbor/harbor-portal
-    tag: v2.15.5@sha256:30cae17b1d46d371ed6447ceda12a7ad3ce411fe60f19864d8bf9a9e59ea55b6
+    repository: harbor.stinkyboi.com/homelab/dhi/harbor-portal
+    tag: 42acdddd9e3cf37f437ff2bd9fca1705301e15e618aa3abcb80b4140a1017180@sha256:42acdddd9e3cf37f437ff2bd9fca1705301e15e618aa3abcb80b4140a1017180
   serviceAccountName: harbor-portal
   replicas: 2
   podDisruptionBudget:
@@ -150,8 +151,8 @@ jobservice:
   podLabels:
     istio.io/dataplane-mode: ambient
   image:
-    repository: harbor.stinkyboi.com/proxy-dockerhub/goharbor/harbor-jobservice
-    tag: v2.15.5@sha256:dd5cb3fac57a0cce8e37f208803d6075f00f45322038599098602b582afdfd96
+    repository: harbor.stinkyboi.com/homelab/dhi/harbor-jobservice
+    tag: 7fde30c115dd421da411017d5725c42608e7a86d04dc879ab749ff2cfc1e596e@sha256:7fde30c115dd421da411017d5725c42608e7a86d04dc879ab749ff2cfc1e596e
   serviceAccountName: harbor-jobservice
   replicas: 1
   existingSecret: harbor-secrets
@@ -180,8 +181,8 @@ registry:
     existingSecret: harbor-secrets
   registry:
     image:
-      repository: harbor.stinkyboi.com/proxy-dockerhub/goharbor/registry-photon
-      tag: v2.15.5@sha256:ea74a645fa2281e75640d203d320d76233c2541f49efe7ee20e369c0a07d9ece
+      repository: harbor.stinkyboi.com/homelab/dhi/harbor-registry
+      tag: b347b5a50b6f8c1fcb1be96ce68acbee26b7403f4c8cb476b21c53c88f933f02@sha256:b347b5a50b6f8c1fcb1be96ce68acbee26b7403f4c8cb476b21c53c88f933f02
     resources:
       requests: {cpu: 50m, memory: 128Mi}
       limits: {cpu: "1", memory: 512Mi}
@@ -193,8 +194,8 @@ registry:
       failureThreshold: 6
   controller:
     image:
-      repository: harbor.stinkyboi.com/proxy-dockerhub/goharbor/harbor-registryctl
-      tag: v2.15.5@sha256:42b911eb7742bb2d08d9ca4732cf0e5b62a83f815d9b57d894e5ed53a49fa3d4
+      repository: harbor.stinkyboi.com/homelab/dhi/harbor-registryctl
+      tag: af97ed8f423ff2a857598ffbab0638c429d45a09303c2ce0ed29f64b3d078ec6@sha256:af97ed8f423ff2a857598ffbab0638c429d45a09303c2ce0ed29f64b3d078ec6
     resources:
       requests: {cpu: 25m, memory: 64Mi}
       limits: {cpu: 500m, memory: 256Mi}
@@ -221,8 +222,8 @@ redis:
   type: internal
   internal:
     image:
-      repository: harbor.stinkyboi.com/proxy-dockerhub/goharbor/valkey-photon
-      tag: v2.15.5@sha256:2083c33ee8c590a5c03ead3a70c28a80cd2d0bae27b355d6f73ad378a46192c2
+      repository: harbor.stinkyboi.com/homelab/dhi/harbor-redis
+      tag: 7741ab5fffd2593daa0f9c89f1769a633a8b3ae35130bd23d2f38b635fb34062@sha256:7741ab5fffd2593daa0f9c89f1769a633a8b3ae35130bd23d2f38b635fb34062
     serviceAccountName: harbor-valkey
     # Trivy holds reports for an hour. Reserve the working set and leave
     # headroom for concurrent reports and Valkey snapshot copy-on-write.
@@ -241,8 +242,8 @@ trivy:
   offlineScan: true
   enabled: true
   image:
-    repository: harbor.stinkyboi.com/proxy-dockerhub/goharbor/trivy-adapter-photon
-    tag: v2.15.5@sha256:8ef090a587144fe86b6dc262a2ef1e0c7ec33d4baaba0c6e5b10b92e5b58de07
+    repository: harbor.stinkyboi.com/homelab/dhi/harbor-trivy-adapter
+    tag: 4975043fc1a8f33263fd9df0705cdd7ebb4bbef67bf6c3ee74453669917f1ad5@sha256:4975043fc1a8f33263fd9df0705cdd7ebb4bbef67bf6c3ee74453669917f1ad5
   serviceAccountName: harbor-trivy
   replicas: 1
   affinity:
@@ -267,8 +268,8 @@ exporter:
     istio.io/dataplane-mode: ambient
     homelab.stuhlmuller.dev/descheduler: portable
   image:
-    repository: harbor.stinkyboi.com/proxy-dockerhub/goharbor/harbor-exporter
-    tag: v2.15.5@sha256:8f220ec6a6985d2febbf1b8a3ea4b01fe8f4e2819e8e8dae8f3daef9935d2270
+    repository: harbor.stinkyboi.com/homelab/dhi/harbor-exporter
+    tag: 84c7bd71894c198142063a3d84f6ff5396732db0a856dbf13e68c4ace66d1f4c@sha256:84c7bd71894c198142063a3d84f6ff5396732db0a856dbf13e68c4ace66d1f4c
   serviceAccountName: harbor-exporter
   resources:
     requests: {cpu: 25m, memory: 64Mi}
