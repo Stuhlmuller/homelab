@@ -21,40 +21,24 @@ with its own OIDC policy.
 ## First enrollment
 
 The [first signup](https://github.com/pocket-id/pocket-id/blob/v3.3.0/backend/internal/usersignup/service.go)
-creates an administrator. The dedicated Gateway publishes private DNS for
-`id.stinkyboi.com`. The [temporary Envoy policy](../../clusters/homelab/apps/pocket-id/enrollment.yaml)
-requires HTTP Basic authentication on the catch-all route, including all
-writes and the setup API. The [UI route](../../clusters/homelab/apps/pocket-id/enrollment-ui/route.yaml)
-lets tailnet clients load the setup shell, assets, public configuration
-and session probe with GET. Pocket ID still checks its session cookie.
-This keeps a signed-out session probe from triggering Basic prompts on
-each asset. The [Cilium exception](../../clusters/homelab/platform/envoy-gateway/pocket-id-bootstrap.yaml)
-permits the dedicated proxy after the Basic challenge is verified.
-Remove the entire matchExpressions entry and sync the policy to deny
-all Tailscale sources again. Before reopening after recovery, expect 200 on the setup
-page and 401 on unauthenticated GET and POST to `/api/signup/setup`.
-Use an empty JSON object for the negative POST test.
+creates an administrator. The enrolled issuer uses Pocket ID passkeys at
+[the private hostname](https://id.stinkyboi.com/) over Tailscale. The
+temporary password and UI route are retired. The main HTTPRoute passes
+Authorization through for native clients. Keep public signups disabled.
+Register a second independent passkey and verify both in fresh sessions
+before relying on the issuer for other applications.
 
-On an authorized Mac connected to Tailscale, copy the temporary password
-directly to the clipboard. Use a private browser window for
-[setup](https://id.stinkyboi.com/signup/setup) and enter `enroll` in the
-browser prompt. Paste the password, then clear the clipboard.
+**Before starting with an empty database**, remove the entire
+`matchExpressions` entry from the [Cilium deny](../../clusters/homelab/platform/envoy-gateway/pocket-id-bootstrap.yaml)
+through GitOps and verify the private listener is unreachable. Restore
+the [temporary enrollment manifests](https://github.com/Stuhlmuller/homelab/tree/431b22a8dd2789aecc7ce4cd22788aceb74de545/clusters/homelab/apps/pocket-id)
+with a fresh expiry and the corresponding policy tests through a reviewed
+change. Verify unauthenticated GET and POST to `/api/signup/setup` return
+401 through a Gateway tunnel before restoring the dedicated proxy exception.
+After registration, confirm authenticated GET returns 404, then remove
+the temporary policy, generator, ExternalSecret, UI route and header
+filter together. For rollback, close ingress first.
 
-```sh
-kubectl -n pocket-id get secret enrollment -o jsonpath='{.data.password}' | base64 -D | pbcopy
-```
-
-The generator replaces the password every 15 minutes. If prompted again,
-copy the current value. The first successful refresh at or after 17:40 UTC
-on 2026-12-25 replaces the verifier and clears the readable password.
-If the controller stops, the previous verifier persists. Check the
-ExternalSecret refresh time and policy status before assuming expiry.
-
-Create the owner account, enroll two independent passkeys and verify
-setup closes. Before retiring temporary authentication, confirm the
-authenticated setup API returns 404, test both keys and disable public
-signup. Remove the enrollment resources, enrollment-ui component and Authorization header removal
-together through GitOps. For rollback, restore the Cilium deny first.
 Enable the Compass card after recovery testing. Confirm authorized and
 denied clients against actual grants. Tailscale still needs its independent
 login. Keep Entra, Argo CD recovery, Harbor image pulls, AWS and External
@@ -75,7 +59,7 @@ Check schema compatibility before starting an older server.
 ## Backup and recovery
 
 The [backup workload](../../clusters/homelab/apps/pocket-id/backup.yaml)
-runs at 11:35 UTC and once after initialization. It restores a custom dump
+runs at 11:35 UTC and once after enrollment. It restores a custom dump
 into a socket-only scratch server and queries identity tables before
 publishing the checksum and archive. The daily target is at most 24 hours
 of lost changes. Retention is about two weeks. Both retained claims share
@@ -85,12 +69,12 @@ Keep the [matching key](../architecture/secrets-and-identity.md#pocket-id-recove
 and its recovery permissions separate from dumps.
 
 ```sh
-kubectl -n pocket-id get job pocket-id-first-restore
+kubectl -n pocket-id get job pocket-id-enrolled-restore
 kubectl -n pocket-id get cronjob pocket-id-postgres-backup
 kubectl -n pocket-id get prometheusrule pocket-id
 ```
 
-Expect a complete Job, recent daily success after the first schedule and
+Expect a complete Job with `Restored administrator with registered passkey: t` in its logs, recent daily success after the first schedule and
 loaded availability and backup alerts. On failure inspect Job events and
 PVC capacity. Retain the last verified dump. A schema check alone cannot
 prove that saved passkeys and signing keys work.
@@ -138,10 +122,11 @@ printf 'GET /.well-known/openid-configuration HTTP/1.1\r\nHost: id.stinkyboi.com
     -verify_hostname id.stinkyboi.com -verify_return_error
 ```
 
-The first archive predates administrator enrollment. It does not test
-passkey recovery. After the owner confirms independent keys, verify
-`GET /api/signup/setup` returns 404. Repeat recovery against populated
-state before enabling a client. See the
+The first archive predates administrator enrollment. The enrolled restore
+Job checks for an administrator linked to a credential in the scratch
+database. A false result still preserves the backup for recovery.
+Verify `GET /api/signup/setup` returns 404 and test independent passkeys
+before enabling a client. See the
 [client and policy examples](../guides/oidc-integration.md).
 A restore to an empty user table reopens first signup, so reinstate
 the enrollment deny before any disaster recovery.
