@@ -55,13 +55,6 @@ http:
       rule: Host(`dispatcharr.stinkyboi.com`)
       service: dispatcharr
       tls: {}
-    fleet:
-      entryPoints: [websecure]
-      # Excluding setup leaves no matching router, so Traefik returns 404.
-      rule: Host(`fleet.stinkyboi.com`) && !PathRegexp(`^/(api/(v1/)?)?setup(/|$)`)
-      middlewares: [reject-ambiguous-paths]
-      service: fleet
-      tls: {}
     grafana:
       entryPoints: [websecure]
       rule: Host(`grafana.stinkyboi.com`)
@@ -224,10 +217,6 @@ http:
       loadBalancer:
         servers:
           - url: http://dispatcharr.media.svc.cluster.local:9191
-    fleet:
-      loadBalancer:
-        servers:
-          - url: http://fleet.fleet.svc.cluster.local:8080
     grafana:
       loadBalancer:
         servers:
