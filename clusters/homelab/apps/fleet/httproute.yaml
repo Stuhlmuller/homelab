@@ -24,7 +24,6 @@ metadata:
   name: fleet
   namespace: fleet
   annotations:
-    gethomepage.dev/enabled: "false"
     gethomepage.dev/name: Fleet
     gethomepage.dev/group: Platform
     gethomepage.dev/icon: fleetdm.png

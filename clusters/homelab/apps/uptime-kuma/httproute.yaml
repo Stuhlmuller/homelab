@@ -4,7 +4,6 @@ metadata:
   name: uptime-kuma
   namespace: monitoring
   annotations:
-    gethomepage.dev/enabled: "false"
     gethomepage.dev/name: Uptime Kuma
     gethomepage.dev/group: Observability
     gethomepage.dev/icon: uptime-kuma.png
