@@ -230,6 +230,13 @@ inputs = {
         image = {
           repository = "harbor.stinkyboi.com/mirror/quay.io/argoproj/argocd"
         }
+        # Reserve CPU for the full health check during concurrent manifest renders.
+        resources = {
+          requests = {
+            cpu    = "600m"
+            memory = "320Mi"
+          }
+        }
         metrics = local.argocd_metrics
       }
 
