@@ -377,8 +377,7 @@
       "matchManagers": ["custom.regex"],
       "matchDatasources": ["docker"],
       "matchFileNames": [
-        "/^IaC/homelab/us-west-2/apps/[^/]+/stack\\.hcl$/",
-        "/^IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt\\.hcl$/"
+        "/^IaC/homelab/us-west-2/apps/[^/]+/stack\\.hcl$/"
       ],
       "pinDigests": false
     },
@@ -422,8 +421,7 @@
     {
       "customType": "regex",
       "managerFilePatterns": [
-        "/^IaC/homelab/us-west-2/apps/[^/]+/stack\\.hcl$/",
-        "/^IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt\\.hcl$/"
+        "/^IaC/homelab/us-west-2/apps/[^/]+/stack\\.hcl$/"
       ],
       "matchStrings": [
         "repoURL\\s*=\\s*\"(?<registryUrl>https://[^\"\\s]+)\"\\s+chart\\s*=\\s*\"(?<chart>[^\"\\s]+)\"[^{}]*?targetRevision\\s*=\\s*\"(?<currentValue>[^\"\\s]+)\"",
@@ -433,6 +431,19 @@
       "datasourceTemplate": "{{#if registryUrl}}helm{{else}}docker{{/if}}",
       "depNameTemplate": "{{#if registryUrl}}{{{chart}}}{{else}}{{{repository}}}/{{{chart}}}{{/if}}",
       "versioningTemplate": "{{#if registryUrl}}helm{{else}}docker{{/if}}"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt\\.hcl$/"
+      ],
+      "matchStrings": [
+        "repository\\s*=\\s*\"https://argoproj[.]github[.]io/argo-helm\"\\s+chart\\s*=\\s*\"(?<depName>argo-cd|argocd-apps)\"\\s+(?:chart_)?version\\s*=\\s*\"(?<currentValue>[^\"\\s]+)\""
+      ],
+      "datasourceTemplate": "git-tags",
+      "packageNameTemplate": "https://github.com/argoproj/argo-helm.git",
+      "extractVersionTemplate": "^{{{depName}}}-(?<version>[0-9]+[.][0-9]+[.][0-9]+)$",
+      "versioningTemplate": "helm"
     }
   ]
 }
