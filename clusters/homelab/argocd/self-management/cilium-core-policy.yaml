@@ -132,6 +132,14 @@ spec:
       toPorts:
         - ports:
             - {port: "15008", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+            gateway.envoyproxy.io/owning-gateway-name: harbor
+            gateway.envoyproxy.io/owning-gateway-namespace: harbor
+            io.cilium.k8s.policy.serviceaccount: envoy-harbor-harbor-2e8f87cc
+      toPorts:
+        - ports: [{port: "15008", protocol: TCP}]
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -393,6 +401,14 @@ spec:
       toPorts:
         - ports:
             - {port: "8443", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+            gateway.envoyproxy.io/owning-gateway-name: harbor
+            gateway.envoyproxy.io/owning-gateway-namespace: harbor
+            io.cilium.k8s.policy.serviceaccount: envoy-harbor-harbor-2e8f87cc
+      toPorts:
+        - ports: [{port: "10443", protocol: TCP}]
     - toFQDNs:
         - matchName: github.com
       toPorts:
