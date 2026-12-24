@@ -8,8 +8,8 @@ admin:
 image:
   registry: harbor.stinkyboi.com
   repository: proxy-dockerhub/grafana/grafana
-  tag: 13.2.0
-  sha: 3fd54ae1214669f8355f065ec9f6445d5279a3d77095ab048ca045685272429b
+  tag: 13.4.1
+  sha: 4c61e02df419420fefa6ce4ca229ac90fd3b41eb07ecd80b7607bdd50bdc11c1
 downloadDashboardsImage:
   registry: harbor.stinkyboi.com
   repository: proxy-dockerhub/curlimages/curl
