@@ -50,6 +50,7 @@ spec:
       toPorts:
         - ports:
             - {port: "8081", protocol: TCP}
+            - {port: "15008", protocol: TCP}
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: argocd
@@ -59,6 +60,7 @@ spec:
       toPorts:
         - ports:
             - {port: "6379", protocol: TCP}
+            - {port: "15008", protocol: TCP}
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -93,6 +95,7 @@ spec:
       toPorts:
         - ports:
             - {port: "6379", protocol: TCP}
+            - {port: "15008", protocol: TCP}
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -230,7 +233,6 @@ spec:
             io.cilium.k8s.policy.serviceaccount: prometheus-kube-prometheus-prometheus
       toPorts:
         - ports:
-            - {port: "8083", protocol: TCP}
             - {port: "15008", protocol: TCP}
     - fromEndpoints:
         - matchLabels:
@@ -240,20 +242,6 @@ spec:
             io.cilium.k8s.policy.serviceaccount: traefik
       toPorts:
         - ports: [{port: "15008", protocol: TCP}]
-    - fromEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: traefik
-            app.kubernetes.io/name: traefik
-            app.kubernetes.io/instance: traefik
-            io.cilium.k8s.policy.serviceaccount: traefik
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: istio-system
-            app.kubernetes.io/name: istio-ingressgateway
-            app.kubernetes.io/instance: istio-ingressgateway
-            io.cilium.k8s.policy.serviceaccount: istio-ingressgateway
-      toPorts:
-        - ports:
-            - {port: "8080", protocol: TCP}
   egress:
     - toEndpoints:
         - matchLabels:
@@ -277,6 +265,7 @@ spec:
       toPorts:
         - ports:
             - {port: "8081", protocol: TCP}
+            - {port: "15008", protocol: TCP}
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: argocd
@@ -286,6 +275,7 @@ spec:
       toPorts:
         - ports:
             - {port: "6379", protocol: TCP}
+            - {port: "15008", protocol: TCP}
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: argocd
@@ -295,6 +285,7 @@ spec:
       toPorts:
         - ports:
             - {port: "5556", protocol: TCP}
+            - {port: "15008", protocol: TCP}
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -319,6 +310,7 @@ spec:
       toPorts:
         - ports:
             - {port: "5556", protocol: TCP}
+            - {port: "15008", protocol: TCP}
   egress:
     - toEndpoints:
         - matchLabels:
@@ -358,6 +350,9 @@ spec:
   enableDefaultDeny:
     egress: true
   ingress:
+    - fromCIDR: [169.254.7.127/32]
+      toPorts:
+        - ports: [{port: "8084", protocol: TCP}]
     - fromEntities: [host]
       toPorts:
         - ports:
@@ -370,6 +365,7 @@ spec:
       toPorts:
         - ports:
             - {port: "8084", protocol: TCP}
+            - {port: "15008", protocol: TCP}
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: argocd
@@ -384,6 +380,7 @@ spec:
       toPorts:
         - ports:
             - {port: "8081", protocol: TCP}
+            - {port: "15008", protocol: TCP}
   egress:
     - toEndpoints:
         - matchLabels:
@@ -406,7 +403,8 @@ spec:
       toPorts:
         - ports:
             - {port: "6379", protocol: TCP}
-    # CoreDNS rewrites the Harbor hostname to the private Traefik Service.
+            - {port: "15008", protocol: TCP}
+    # Preserve both Harbor paths while the private Gateway replaces Traefik.
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: traefik
@@ -416,6 +414,7 @@ spec:
       toPorts:
         - ports:
             - {port: "8443", protocol: TCP}
+            - {port: "15008", protocol: TCP}
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: envoy-gateway-system
@@ -424,6 +423,7 @@ spec:
             io.cilium.k8s.policy.serviceaccount: envoy-harbor-harbor-2e8f87cc
       toPorts:
         - ports: [{port: "10443", protocol: TCP}]
+        - ports: [{port: "15008", protocol: TCP}]
     - toFQDNs:
         - matchName: github.com
       toPorts:

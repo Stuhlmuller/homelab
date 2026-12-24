@@ -11,7 +11,7 @@ patches:
           k8s:io.kubernetes.pod.namespace: harbor
           k8s:app.kubernetes.io/name: harbor
           io.cilium.k8s.policy.serviceaccount: harbor-nginx
-      # The repo server speaks native TLS. Image Updater uses ambient HBONE.
+      # Retain native TLS for old repo-server pods during ambient enrollment.
       - op: add
         path: /spec/ingress/-
         value:
@@ -23,6 +23,7 @@ patches:
                 io.cilium.k8s.policy.serviceaccount: argocd-repo-server
           toPorts:
             - ports: [{port: "10443", protocol: TCP}]
+            - ports: [{port: "15008", protocol: TCP}]
       - op: add
         path: /spec/ingress/-
         value:
@@ -41,7 +42,9 @@ patches:
         value:
           from:
             - source:
-                principals: [cluster.local/ns/argocd/sa/argocd-image-updater]
+                principals:
+                  - cluster.local/ns/argocd/sa/argocd-image-updater
+                  - cluster.local/ns/argocd/sa/argocd-repo-server
           to:
             - operation:
                 ports: ["10443"]
