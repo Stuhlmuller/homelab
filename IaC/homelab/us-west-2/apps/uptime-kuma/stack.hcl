@@ -49,7 +49,7 @@ inputs = {
     ]
     info = [{
       name  = "rollout"
-      value = "private uptime monitoring; retained local SQLite and NFS backup; require pinned image publication before registration"
+      value = "Private uptime monitoring uses local SQLite and NFS backups. Verify a fenced restore before changing the DHI runtime. Keep the Python backup image independently pinned."
     }]
   }
 }
