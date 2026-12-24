@@ -1326,8 +1326,31 @@ within the 900-second Job. A timeout fails verification. Compare the archive
 digest and both counts privately against the backup receipt. Keep live SQLite
 on its original worker during a cross-worker rehearsal.
 
-The [runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/uptime-kuma/README.md) distinguishes
-this version-bound execution fence from a network sandbox or production restore.
+### Cross-node Kuma restore
+
+The completed bootstrap Job retains its original image. For a new rehearsal,
+use the [restore template](../../clusters/homelab/apps/uptime-kuma/restore-verification-job.yaml)
+as a disposable Pod on a different worker. Keep the restore service account,
+disabled API token and bounded scratch volumes. Set the backup claim and
+mount read-only. Never attach the live data claim. Copy the deployed
+`app` image including its digest and `imagePullSecrets` from the Pod
+template. The Docker Hub proxy requires `harbor-proxy-dockerhub-pull` on
+a cold worker. Keep credentials out of the container environment.
+
+Start the verifier container with a bounded sleep. Check the actual image
+digest and ConfigMaps against the reviewed version. Require the Cilium
+endpoint to enforce both directions with audit disabled and verify the
+policy map grants no egress. Run the template's `backup.py verify` command
+inside the container. Compare its private JSON result with the successful
+backup Job's receipt for that archive. Require equal checksums, monitor
+counts and heartbeat counts. Delete only the matching disposable Pod and
+confirm the backup claim stays bound and the original writer stays ready.
+
+On December 24 the 2.5.13 clone passed native login, monitor and history
+checks on a different worker. Its receipt matched the scheduled QNAP
+backup. The live database still had WAL and shared-memory files.
+The [execution fence checks](../runbooks/feature-validation/uptime-kuma-validation.md)
+and Cilium isolation remain separate requirements.
 Recovery requires a reviewed writer-fenced operation with matching schema/image.
 Local disk and NAS are separate failure domains, not HA or off-site recovery;
 nominal RPO is 24 hours plus scheduling delay. Declared jobs and local proof do
