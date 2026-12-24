@@ -190,9 +190,7 @@ inputs = {
       dex = {
         enabled   = true
         podLabels = local.ambient_pod_labels
-        image = {
-          repository = "harbor.stinkyboi.com/mirror/ghcr.io/dexidp/dex"
-        }
+        image     = values.dex_image
         initImage = {
           repository = "harbor.stinkyboi.com/mirror/quay.io/argoproj/argocd"
         }
@@ -205,10 +203,10 @@ inputs = {
       }
 
       redis = {
-        podLabels = local.ambient_pod_labels
-        image = {
-          repository = "harbor.stinkyboi.com/mirror/ecr-public.aws.com/docker/library/redis"
-        }
+        # DHI uses tini as its entrypoint. The chart supplies only server flags.
+        extraArgs                    = ["redis-server"]
+        podLabels                    = local.ambient_pod_labels
+        image                        = values.redis_image
         automountServiceAccountToken = false
         serviceAccount = {
           create                       = true
