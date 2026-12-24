@@ -124,3 +124,36 @@ Reject other verbs and paths, bad signatures and expired requests.
 Keep existing Funnel hosts and controls unchanged. Test WebSocket upgrades
 and API failures without browser redirects. Never exempt a whole API prefix
 or treat the presence of an Authorization header as authentication.
+
+## Declarative client assignments
+
+The [client module](../../IaC/terragrunt-catalog/modules/pocket-id-clients/)
+uses the [official provider](https://github.com/pocket-id/terraform-provider-pocketid/tree/v3.1.0/docs/resources).
+It has no active stack during enrollment. Configure the provider in a
+separate authenticated stack after independent issuer recovery works.
+Keep its token out of git and limit access to encrypted state. Map the
+sensitive credentials output directly into SecureStrings consumed by ESO.
+Do not publish the client secret as a root output.
+
+```hcl
+applications = {
+  grafana-pilot = {
+    name     = "Grafana pilot"
+    callback = "https://grafana.stinkyboi.com/login/generic_oauth"
+  }
+  compass-pilot = {
+    name     = "Compass pilot"
+    callback = "https://compass.stinkyboi.com/api/auth/callback/homepage-oidc"
+  }
+}
+```
+
+Each client gets one dedicated group. Empty client access lists would
+allow every user. The defaults create no users and do not skip consent.
+Supply private membership data only for accounts whose entire group list
+is managed here. Never import a recovery administrator. Keep a client
+disabled until PKCE, exact redirect and membership tests are ready.
+Setting `enabled = false` stops new logins. Check existing sessions separately.
+
+Run `tofu init -backend=false`, `tofu validate` and `tofu test` in the
+module directory to check the provider schema and mocked client plans.
