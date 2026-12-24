@@ -23,11 +23,17 @@ with its own OIDC policy.
 The [first signup](https://github.com/pocket-id/pocket-id/blob/v3.3.0/backend/internal/usersignup/service.go)
 creates an administrator. The dedicated Gateway publishes private DNS for
 `id.stinkyboi.com`. The [temporary Envoy policy](../../clusters/homelab/apps/pocket-id/enrollment.yaml)
-requires HTTP Basic authentication on the whole route. The [Cilium exception](../../clusters/homelab/platform/envoy-gateway/pocket-id-bootstrap.yaml)
+requires HTTP Basic authentication on the catch-all route, including all
+writes and the setup API. The [UI route](../../clusters/homelab/apps/pocket-id/enrollment-ui/route.yaml)
+lets tailnet clients load the setup shell, assets, public configuration
+and session probe with GET. Pocket ID still checks its session cookie.
+This keeps a signed-out session probe from triggering Basic prompts on
+each asset. The [Cilium exception](../../clusters/homelab/platform/envoy-gateway/pocket-id-bootstrap.yaml)
 permits the dedicated proxy after the Basic challenge is verified.
 Remove the entire matchExpressions entry and sync the policy to deny
-all Tailscale sources again. Test for 401 on both the setup page and
-the API before reopening the listener after recovery.
+all Tailscale sources again. Before reopening after recovery, expect 200 on the setup
+page and 401 on unauthenticated GET and POST to `/api/signup/setup`.
+Use an empty JSON object for the negative POST test.
 
 On an authorized Mac connected to Tailscale, copy the temporary password
 directly to the clipboard. Use a private browser window for
@@ -47,7 +53,7 @@ ExternalSecret refresh time and policy status before assuming expiry.
 Create the owner account, enroll two independent passkeys and verify
 setup closes. Before retiring temporary authentication, confirm the
 authenticated setup API returns 404, test both keys and disable public
-signup. Remove the enrollment resources and Authorization header removal
+signup. Remove the enrollment resources, enrollment-ui component and Authorization header removal
 together through GitOps. For rollback, restore the Cilium deny first.
 Enable the Compass card after recovery testing. Confirm authorized and
 denied clients against actual grants. Tailscale still needs its independent

@@ -719,3 +719,35 @@ adguard_secret_key(key) if {
 	input.metadata.name == "adguard-config"
 	key == "/homelab/adguard/admin-password"
 }
+
+# Only these GETs may use the secondary route during first-admin enrollment.
+enrollment_read(match) if {
+	match.method == "GET"
+	match.path in {
+		{"type": "Exact", "value": "/"},
+		{"type": "Exact", "value": "/signup/setup"},
+		{"type": "Exact", "value": "/api/users/me"},
+		{"type": "Exact", "value": "/api/application-configuration"},
+		{"type": "Exact", "value": "/favicon.ico"},
+		{"type": "PathPrefix", "value": "/api/application-assets"},
+		{"type": "PathPrefix", "value": "/_app"},
+		{"type": "PathPrefix", "value": "/img"},
+	}
+}
+
+enrollment_ui_rule(rule) if {
+	count(rule.matches) > 0
+	every match in rule.matches {
+		enrollment_read(match)
+	}
+	rule.filters == [{"type": "RequestHeaderModifier", "requestHeaderModifier": {"remove": ["Authorization"]}}]
+	rule.backendRefs == [{"group": "", "kind": "Service", "name": "pocket-id", "port": 1411, "weight": 1}]
+}
+
+deny contains "Pocket ID enrollment UI must only serve approved GET requests" if {
+	input.kind == "HTTPRoute"
+	input.metadata.namespace == "pocket-id"
+	input.metadata.name != "pocket-id"
+	some rule in input.spec.rules
+	not enrollment_ui_rule(rule)
+}
