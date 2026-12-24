@@ -544,27 +544,6 @@
       ]
     },
     {
-      "id": "platform-network-policy",
-      "lifecycle": "staged",
-      "source": "IaC/homelab/us-west-2/apps/platform-network-policy/stack.hcl",
-      "reason": "Automatic sync disabled until canary and lifecycle qualification pass.",
-      "monitorIds": []
-    },
-    {
-      "id": "platform-network-policy-canary",
-      "lifecycle": "staged",
-      "source": "clusters/homelab/platform/network-policy/canary/kustomization.yaml",
-      "reason": "Committed kustomization resources are empty; dormant canary fixtures are not a running app.",
-      "monitorIds": []
-    },
-    {
-      "id": "platform-network-policy-cleanup",
-      "lifecycle": "staged",
-      "source": "IaC/homelab/us-west-2/apps/platform-network-policy-cleanup/stack.hcl",
-      "reason": "Automatic sync disabled; cleanup is an operator-triggered dormant operation.",
-      "monitorIds": []
-    },
-    {
       "id": "platform-storage",
       "lifecycle": "configuration-only",
       "source": "IaC/homelab/us-west-2/apps/platform-storage/stack.hcl",

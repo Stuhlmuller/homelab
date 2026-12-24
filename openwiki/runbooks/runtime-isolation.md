@@ -1,7 +1,7 @@
 ---
 type: runbook
 title: "Runtime Isolation"
-description: "Current Pod Security and Istio boundaries, plus dormant firewall-only kube-router NetworkPolicy prerequisites and canary gates."
+description: "Current Pod Security and Istio boundaries, plus Cilium policy verification and historical canary findings."
 tags: ["runbook", "security", "kubernetes"]
 sources:
   - id: openwiki-source-3f6d0b26d6634f9dca554267
@@ -108,7 +108,11 @@ label. No enforcing canary has tested the flows. Recheck live Service selectors,
 EndpointSlices, and Pod labels, then prove allowed paths, Service translation,
 ambient HBONE, kubelet probes, and denied peers before activation.
 
-## Egress enforcement prerequisite
+## Historical egress enforcement prerequisite
+
+The following Flannel-era procedure is archived. The kube-router registrations
+were retired after migration to Cilium. Do not run the legacy cleanup against
+the current cluster.
 
 The 2026-10-12 read-only audit found all Flannel and ztunnel instances Ready,
 but readiness does not add egress enforcement. Gateway API CRDs and a

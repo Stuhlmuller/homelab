@@ -55,28 +55,10 @@ Use the [current application lookup](../guides/argocd-app-onboarding.md#inspect-
 for the full dependency paths, destination, AppProject and desired sync policy,
 then compare the registered Application before requesting a rollout.
 
-The OpenClaw Enterprise prerequisites use dormant platform registrations.
-`platform-network-policy` has no selected node; its canary and cleanup
-Applications also have automatic sync and prune disabled. Their workflow must
-first admit a measured tainted node, publish fixture images, qualify policy
-traffic and prove ownership-limited cleanup. `platform-envoy-gateway` likewise
-stays unsynced until the shared Gateway/Envoy CRDs, mirrored images and private
-route are qualified. The CRD Helm source is the single shared CRD owner and
-must become ready before its controller source. Registration alone neither
-enforces policies nor serves an Enterprise route.
-
-After the traffic probe, two reviewed GitOps commits prune the fixtures and
-then the enforcer; each may include native OpenWiki metadata. Apply the
-fixture prune and verify the live `network-policy-canary` namespace and all
-fixture workloads are absent before ownership capture. Keep the emptied
-canary Application automated with `allowEmpty` through cleanup and node
-release; disable automatic sync afterward. The cleanup Application then
-syncs a reviewed Pod to the admitted node; private capture and owner approval
-gate rule deletion. Capture through release require assigned Pods to match
-the reviewed system DaemonSet identities plus that cleanup Pod while it runs.
-After deletion, release rechecks that only the reviewed system Pods remain
-before removing the taint; a system Pod restart blocks this immutable
-placement path pending reviewed recovery.
+Cilium enforces network policy. The former kube-router enforcer, canary and
+cleanup registrations are retired. Qualify Enterprise traffic against the
+[current isolation controls](../guides/runtime-isolation.md#current-boundary).
+The shared Gateway CRDs must be ready before the Envoy controller.
 
 See [GitOps Flow](../architecture/gitops-flow.md), [Workload Inventory](../workloads/inventory.md), and
 [New Application Pattern](../patterns/new-application.md).
