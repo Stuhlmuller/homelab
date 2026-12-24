@@ -433,20 +433,19 @@ reviewed_tailnet_proxy(name, route) if {
 	input.spec == {"provider": {
 		"type": "Kubernetes",
 		"kubernetes": object.union(
-			{"envoyService": object.union(
-				{
-					"name": sprintf("%s-tailnet", [name]),
-					"type": "LoadBalancer",
-					"loadBalancerClass": "tailscale",
-					"allocateLoadBalancerNodePorts": false,
-					"annotations": {
-						"tailscale.com/hostname": sprintf("homelab-%s", [name]),
-						"tailscale.com/proxy-class": "harbor-proxy",
-						"tailscale.com/tags": "tag:homelab-ingress",
-					},
+			{"envoyService": {
+				"name": sprintf("%s-tailnet", [name]),
+				"type": "LoadBalancer",
+				"loadBalancerClass": "tailscale",
+				"allocateLoadBalancerNodePorts": false,
+				"labels": {"homelab.rst.io/private-dns": "approved"},
+				"annotations": {
+					"coredns.io/hostname": route.hostname,
+					"tailscale.com/hostname": sprintf("homelab-%s", [name]),
+					"tailscale.com/proxy-class": "harbor-proxy",
+					"tailscale.com/tags": "tag:homelab-ingress",
 				},
-				tailnet_dns_service(name, route),
-			)},
+			}},
 			tailnet_envoy_deployment(name),
 		),
 	}}
@@ -467,17 +466,6 @@ tailnet_envoy_deployment(name) := {"envoyDeployment": {
 tailnet_envoy_deployment("opengym") := {"envoyDeployment": {"container": {"image": image}}} if {
 	image := input.spec.provider.kubernetes.envoyDeployment.container.image
 	regex.match(`^harbor\.stinkyboi\.com/mirror/docker\.io/envoyproxy/envoy(?::[a-zA-Z0-9_.-]+)?@sha256:[0-9a-f]{64}$`, image)
-}
-
-staged_gateways := {"home-assistant"}
-
-tailnet_dns_service(name, _) := {} if name in staged_gateways
-
-tailnet_dns_service(name, route) := {
-	"annotations": {"coredns.io/hostname": route.hostname},
-	"labels": {"homelab.rst.io/private-dns": "approved"},
-} if {
-	not name in staged_gateways
 }
 
 public_external_route if {
