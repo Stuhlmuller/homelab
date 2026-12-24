@@ -4,7 +4,6 @@ metadata:
   name: seerr
   namespace: media
   annotations:
-    gethomepage.dev/enabled: "false"
     gethomepage.dev/name: Seerr
     gethomepage.dev/group: Media
     gethomepage.dev/icon: seerr.png

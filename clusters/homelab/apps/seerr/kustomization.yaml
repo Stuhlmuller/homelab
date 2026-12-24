@@ -3,6 +3,7 @@ kind: Kustomization
 namespace: media
 components:
   - ../../components/ambient-gateway
+  - ../../components/publish-gateway
   - ../../components/compass
   - ../../components/backup-mtls
 resources:
