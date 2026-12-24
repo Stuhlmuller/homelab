@@ -126,8 +126,11 @@ disables that host for npm lookups before transport. Cilium remains the
 network boundary. The primary runner uses [NORA](../../clusters/homelab/apps/nora/renovate-reader.yaml)
 for default and explicit public npm and RubyGems metadata. Keep private registries
 separate. The mesh reader can read other enabled formats on that port.
-It has no publishing credentials. These rules do not configure package
-manager subprocesses or the Ruby release website.
+It has no publishing credentials. Renovate resolves npm through `.npmrc`
+before checking `defaultRegistryUrls`. Keep `npmrcMerge` enabled to retain
+repository settings. Test both a package manifest and a GitHub Actions
+workflow that pins semantic-release without a package manifest.
+Check package manager subprocesses and the Ruby release website separately.
 
 Sync the NORA reader and verify the cache before the primary egress policy
 and runner config. Test cold and repeated npm and RubyGems lookups through
