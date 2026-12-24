@@ -1020,3 +1020,14 @@ for the Rails encryption key and for dedicated database owner and administrator
 roles. External Secrets can read only the declared names for the Sure namespace.
 The database administrator credential is mounted for PostgreSQL initialization
 and logical backups. Rails and Sidekiq read their mounted credentials at startup.
+
+## Pocket ID recovery boundary
+
+The [SSM catalog](../../IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl)
+stages three generated SecureStrings under `/homelab/pocket-id/`.
+Keep `postgres-admin-password` with the database, use
+`postgres-app-password` for the application role, and retain
+`encryption-key` across restores. Preserve its version and KMS access
+independently of the cluster. Losing that key can make a healthy PostgreSQL
+backup unusable. Reverting a consumer should leave these parameters intact.
+Their creation alone activates no login flows.
