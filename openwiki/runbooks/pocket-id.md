@@ -226,3 +226,17 @@ diagnosed against the source egress rule and destination service identity.
 To withdraw an integration, restore its previous application configuration
 first, then disable its client and remove its credential and network grants.
 Open dashboards retain their existing network access.
+
+### Immich
+
+Grant `immich-pilot` only to approved users. Sign in to the existing
+Immich account with its password, open [User Settings](https://immich.stinkyboi.com/user-settings)
+and link Pocket ID under OAuth. Verify in a private window with the
+Pocket ID button. For a new member, provision their photo account first.
+The [configuration](../../clusters/homelab/apps/immich/immich.json) requests
+only `openid`. Immich [links by email](https://github.com/immich-app/immich/blob/v3.4.2/server/src/services/auth.service.ts)
+even with automatic registration off, so do not add the email scope.
+The HTTPS mobile redirect forwards to the native app. Keep password
+login for recovery and verify the library and background uploads after
+linking. The init container combines the config and generated secret in
+memory. Restore the prior server and JSON together to roll back.

@@ -40,9 +40,35 @@ spec:
           type: RuntimeDefault
       imagePullSecrets:
         - name: harbor-proxy-ghcr-pull
+      initContainers:
+        # Build the native config in memory. Keep the generated key out of the ConfigMap.
+        - name: configure-oidc
+          image: &immichImage harbor.stinkyboi.com/proxy-ghcr/immich-app/immich-server:v3.4.2@sha256:fc880c1bf665b4aab1e74c15e56ab871225989cd546536e6b77e771869af06bd
+          imagePullPolicy: Always
+          command: [node, -e]
+          args:
+            - |
+              const fs = require('node:fs');
+              const cfg = JSON.parse(fs.readFileSync('/source/immich.json', 'utf8'));
+              const key = fs.readFileSync('/credentials/password', 'utf8');
+              if (!/^[A-Za-z0-9]{48}$/.test(key)) throw Error('Invalid OIDC credential');
+              cfg.oauth.clientSecret = key;
+              fs.writeFileSync('/output/immich.json', JSON.stringify(cfg), {mode: 0o400});
+          resources:
+            requests: {cpu: 20m, memory: 64Mi}
+            limits: {cpu: "1", memory: 128Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - {name: config, mountPath: /source, readOnly: true}
+            - {name: oidc-secret, mountPath: /credentials, readOnly: true}
+            - {name: oidc-config, mountPath: /output}
       containers:
         - name: server
-          image: harbor.stinkyboi.com/proxy-ghcr/immich-app/immich-server:v3.4.2@sha256:fc880c1bf665b4aab1e74c15e56ab871225989cd546536e6b77e771869af06bd
+          image: *immichImage
           imagePullPolicy: Always
           env:
             - name: IMMICH_CONFIG_FILE
@@ -84,7 +110,7 @@ spec:
           volumeMounts:
             - name: library
               mountPath: /data
-            - name: config
+            - name: oidc-config
               mountPath: /etc/immich
               readOnly: true
             - name: credentials
@@ -93,6 +119,10 @@ spec:
             - name: tmp
               mountPath: /tmp
       volumes:
+        - name: oidc-secret
+          secret: {secretName: immich-oidc, defaultMode: 0444}
+        - name: oidc-config
+          emptyDir: {medium: Memory, sizeLimit: 1Mi}
         - name: library
           persistentVolumeClaim:
             claimName: immich-library
