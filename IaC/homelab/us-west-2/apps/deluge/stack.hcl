@@ -6,6 +6,7 @@ inputs = {
   defaults     = local.shared.argocd_defaults
   dependencies = ["../../external-secrets/argocd", "../../cert-manager/argocd", "../../istio/argocd", "../../platform-storage/argocd", "../../argocd-image-updater/argocd"]
   image_update = {
+    # Sync the workload independently while keeping the recovery image pinned.
     paused = true
     images = [{
       alias        = "deluge"
