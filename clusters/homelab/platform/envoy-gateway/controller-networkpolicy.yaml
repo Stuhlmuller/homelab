@@ -43,6 +43,14 @@ spec:
             gateway.envoyproxy.io/owning-gateway-namespace: media
             io.cilium.k8s.policy.serviceaccount: envoy-media-seerr-c67500b0
         - matchLabels:
+            gateway.envoyproxy.io/owning-gateway-name: harbor
+            gateway.envoyproxy.io/owning-gateway-namespace: harbor
+            io.cilium.k8s.policy.serviceaccount: envoy-harbor-harbor-2e8f87cc
+        - matchLabels:
+            gateway.envoyproxy.io/owning-gateway-name: adguard-admin
+            gateway.envoyproxy.io/owning-gateway-namespace: automation
+            io.cilium.k8s.policy.serviceaccount: envoy-automation-adguard-admin-2678c401
+        - matchLabels:
             gateway.envoyproxy.io/owning-gateway-name: uptime-kuma
             gateway.envoyproxy.io/owning-gateway-namespace: monitoring
             io.cilium.k8s.policy.serviceaccount: envoy-monitoring-uptime-kuma-27777bf7

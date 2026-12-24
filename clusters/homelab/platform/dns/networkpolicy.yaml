@@ -76,6 +76,12 @@ spec:
             io.cilium.k8s.policy.serviceaccount: envoy-media-seerr-c67500b0
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+            io.cilium.k8s.policy.serviceaccount: envoy-harbor-harbor-2e8f87cc
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+            io.cilium.k8s.policy.serviceaccount: envoy-automation-adguard-admin-2678c401
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
             io.cilium.k8s.policy.serviceaccount: envoy-monitoring-uptime-kuma-27777bf7
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: envoy-gateway-system
