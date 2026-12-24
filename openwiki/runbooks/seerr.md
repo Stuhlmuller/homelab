@@ -22,6 +22,14 @@ Configure Radarr at `http://radarr.media.svc.cluster.local:7878` and Sonarr at
 `http://sonarr.media.svc.cluster.local:8989`. Enter each application's API key
 in Seerr over private HTTPS and keep credentials out of Git.
 
+## Discord notifications
+
+The [Seerr egress policy](../../clusters/homelab/apps/seerr/networkpolicy.yaml)
+allows the application to reach `discord.com` on TCP 443. Enter the webhook
+URL under **Settings → Notifications → Discord**. Keep the URL private
+because it contains the webhook token. After Argo CD syncs the policy, send
+a test notification and confirm it appears in the intended channel.
+
 ## Private network policy and rollout
 
 Traefik calls Seerr, Radarr and Sonarr over HBONE on TCP 15008. Seerr uses

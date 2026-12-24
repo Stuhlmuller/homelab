@@ -884,6 +884,27 @@ inputs = {
       }
       initial_value = local.placeholder
     }
+    "/homelab/pocket-id/encryption-key" = {
+      description = "Pocket ID persistent encryption key material. Retain with database recovery points."
+      generated = {
+        length  = 48
+        special = false
+      }
+    }
+    "/homelab/pocket-id/postgres-admin-password" = {
+      description = "Pocket ID PostgreSQL bootstrap owner only."
+      generated = {
+        length  = 40
+        special = false
+      }
+    }
+    "/homelab/pocket-id/postgres-app-password" = {
+      description = "Pocket ID dedicated PostgreSQL application role."
+      generated = {
+        length  = 40
+        special = false
+      }
+    }
     "/homelab/sure/postgres-admin-password" = {
       description = "Sure PostgreSQL administrator password for initialization and logical backup."
       generated = {

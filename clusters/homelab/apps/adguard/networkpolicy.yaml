@@ -47,10 +47,6 @@ spec:
             - {port: "53", protocol: TCP}
     - fromEndpoints:
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: traefik
-            io.cilium.k8s.policy.serviceaccount: traefik
-            k8s:app.kubernetes.io/name: traefik
-        - matchLabels:
             k8s:io.kubernetes.pod.namespace: envoy-gateway-system
             k8s:gateway.envoyproxy.io/owning-gateway-name: adguard-admin
             k8s:gateway.envoyproxy.io/owning-gateway-namespace: automation

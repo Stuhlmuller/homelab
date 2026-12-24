@@ -51,6 +51,10 @@ spec:
             gateway.envoyproxy.io/owning-gateway-namespace: automation
             io.cilium.k8s.policy.serviceaccount: envoy-automation-adguard-admin-2678c401
         - matchLabels:
+            gateway.envoyproxy.io/owning-gateway-name: pocket-id
+            gateway.envoyproxy.io/owning-gateway-namespace: pocket-id
+            io.cilium.k8s.policy.serviceaccount: envoy-pocket-id-pocket-id-5d82c5fb
+        - matchLabels:
             gateway.envoyproxy.io/owning-gateway-name: uptime-kuma
             gateway.envoyproxy.io/owning-gateway-namespace: monitoring
             io.cilium.k8s.policy.serviceaccount: envoy-monitoring-uptime-kuma-27777bf7

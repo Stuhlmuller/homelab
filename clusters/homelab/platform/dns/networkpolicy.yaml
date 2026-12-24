@@ -82,6 +82,9 @@ spec:
             io.cilium.k8s.policy.serviceaccount: envoy-automation-adguard-admin-2678c401
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+            io.cilium.k8s.policy.serviceaccount: envoy-pocket-id-pocket-id-5d82c5fb
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
             io.cilium.k8s.policy.serviceaccount: envoy-monitoring-uptime-kuma-27777bf7
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: envoy-gateway-system
@@ -230,6 +233,14 @@ spec:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: public-tunnel
             io.cilium.k8s.policy.serviceaccount: cloudflared
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: pocket-id
+          matchExpressions:
+            - key: io.cilium.k8s.policy.serviceaccount
+              operator: In
+              values:
+                - pocket-id
+                - pocket-id-backup
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: sure
           matchExpressions:
