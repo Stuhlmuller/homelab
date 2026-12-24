@@ -4,7 +4,6 @@ metadata:
   name: home-assistant
   namespace: home-assistant
   annotations:
-    gethomepage.dev/enabled: "false"
     gethomepage.dev/name: Home Assistant
     gethomepage.dev/group: Home
     gethomepage.dev/icon: home-assistant.png

@@ -3,6 +3,7 @@ kind: Kustomization
 namespace: home-assistant
 components:
   - ../../components/ambient-gateway
+  - ../../components/publish-gateway
   - ../../components/compass
   - ../../components/mesh-default-deny
 resources:
