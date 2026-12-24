@@ -130,7 +130,11 @@ It has no publishing credentials. Renovate resolves npm through `.npmrc`
 before checking `defaultRegistryUrls`. Keep `npmrcMerge` enabled to retain
 repository settings. Test both a package manifest and a GitHub Actions
 workflow that pins semantic-release without a package manifest.
-Check package manager subprocesses separately.
+Check package manager subprocesses separately. Containerbase installs npm
+outside the checkout. Keep its [registry replacement](https://github.com/containerbase/base/blob/15.1.52/src/cli/tools/node/utils.ts)
+in Renovate's [child environment](https://docs.renovatebot.com/self-hosted-configuration/#customenvvariables)
+limited to the public npm URL. In a disposable runner with an empty tool cache,
+install a missing npm version and verify the tarball came through NORA.
 
 Sync the NORA reader and verify the cache before the primary egress policy
 and runner config. Test cold and repeated npm and RubyGems lookups through

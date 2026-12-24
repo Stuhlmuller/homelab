@@ -122,6 +122,11 @@ function renovatePolicy(token) {
     ],
     npmrc: `registry=${npmProxy}\n`,
     npmrcMerge: true,
+    // Containerbase installs npm outside the repository's .npmrc.
+    customEnvVariables: {
+      URL_REPLACE_1_FROM: 'https://registry.npmjs.org/',
+      URL_REPLACE_1_TO: npmProxy,
+    },
     packageRules: [{
       description: 'Replace explicit public npm URLs without redirecting private registries.',
       matchDatasources: ['npm'],
