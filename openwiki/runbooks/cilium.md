@@ -1264,7 +1264,28 @@ deny verdict for LAN TCP 4240 after disabling audit. Check a protected
 runner request through the CI proxy independently. If a required path
 fails, restore audit on Acer, revert only this policy through Git and
 remove the named resource after confirming the rollback. Leave worker
-enrollment intact. Host egress and IPv6 require separate verification.
+enrollment intact. Verify host egress and IPv6 separately.
+
+### Control-plane host egress
+
+The [control-plane policy](../../clusters/homelab/platform/cilium/workload-policy/control-plane-host-egress.yaml)
+requires the role and `homelab.stuhlmuller.dev/host-egress=control-plane`.
+Register it without that label. Verify zero matches and a valid policy
+before enrolling Acer. Leave all three worker labels unchanged.
+
+Check every admission and conversion webhook and aggregated API against
+its EndpointSlice backend port and Cilium identity. Crossplane is paused.
+Review its webhook before resuming it or deleting protected resources.
+The three remote nodes share one identity. Confirm peer membership before
+granting kubelet and Talos access. Recheck the active DNS upstream and
+time server on Acer independently of the workers.
+
+Keep authenticated LAN sessions open to Talos and Kubernetes. Before and
+after enrollment verify API readiness, etcd, proxied kubelet and Talos
+requests to each worker, fresh metrics and server-side dry runs through
+the webhooks. Repeat the worker probe, Harbor, registry denial and QNAP
+checks. If a required path fails, remove only the control-plane egress
+label, reconcile its owner and confirm ingress remains enforced.
 
 ### Physical uplink IPv6
 
