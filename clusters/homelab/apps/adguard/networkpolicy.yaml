@@ -95,7 +95,11 @@ spec:
               - matchPattern: "*"
     - toFQDNs:
         - matchName: adguardteam.github.io
-        # Safe Browsing checks use AdGuard family DNS over HTTPS.
-        - matchName: family.adguard-dns.com
+      toPorts:
+        - ports: [{port: "443", protocol: TCP}]
+    # Safe Browsing can retain family.adguard-dns.com beyond Cilium's DNS TTL.
+    # Keep HTTPS limited to the published Family Protection addresses.
+    # https://adguard-dns.io/en/blog/adguard-dns-new-addresses.html
+    - toCIDR: [94.140.14.15/32, 94.140.15.16/32]
       toPorts:
         - ports: [{port: "443", protocol: TCP}]
