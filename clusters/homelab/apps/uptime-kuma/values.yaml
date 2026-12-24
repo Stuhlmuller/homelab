@@ -4,14 +4,12 @@ controllers:
   uptime-kuma:
     defaultContainerOptions:
       image:
-        repository: harbor.stinkyboi.com/proxy-dockerhub/louislam/uptime-kuma
-        tag: next@sha256:7554dba313c84e44fee921ef3b5626ba1c711e412e82815e8c957517026112a9
+        repository: harbor.stinkyboi.com/mirror/dhi.io/uptime-kuma
+        tag: 2.5.13-debian13@sha256:a21494eab2393cd10d321cb67c4aaa1d533f31a59597f05c92346d7af40eb6be
     serviceAccount:
       identifier: uptime-kuma
     strategy: Recreate
     pod:
-      imagePullSecrets:
-        - name: harbor-proxy-dockerhub-pull
       annotations:
         homelab.rst.io/acceptance-rollout: "20261117-prowlarr-ping-history"
       automountServiceAccountToken: false
@@ -26,6 +24,10 @@ controllers:
           type: RuntimeDefault
     initContainers:
       01-ownership:
+        # The hardened application image has no shell or ownership tools.
+        image:
+          repository: harbor.stinkyboi.com/mirror/dhi.io/busybox
+          tag: 1.37.0-alpine3.24@sha256:e036b5df374f46ae9ad7ae880fe1fd2497299911d59db593df726e85e39b65b2
         command:
         - sh
         - -ec
