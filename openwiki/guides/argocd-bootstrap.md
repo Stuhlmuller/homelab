@@ -48,6 +48,14 @@ watch failures. Before enabling an ApplicationSet webhook, qualify its caller
 and port in both Cilium and Istio. Roll back the two chart labels through the
 bootstrap stack if the watches fail.
 
+Before enrolling the application controller, sync both Prometheus and Argo CD
+self-management. Cilium must allow the [mesh tunnel](https://istio.io/latest/docs/ambient/usage/networkpolicy/)
+on TCP 15008 in both directions of the scrape policy. Namespace STRICT and
+the controller's Istio policy admit only the Prometheus identity on TCP 8082.
+Keep the direct scrape path for old replicas during the rolling update.
+Verify both targets report fresh successful scrapes after enrollment before
+removing direct scrape grants. Preserve the kubelet readiness probe.
+
 After validating the plan, run `terragrunt apply` in the generated unit
 from the reviewed workstation checkout to install both releases. See the
 [Terragrunt workflow](ci-cd.md) for the CI path.

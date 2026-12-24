@@ -2,8 +2,20 @@ apiVersion: batch/v1
 kind: Job
 metadata:
   name: pocket-id-first-restore
+  namespace: pocket-id
   annotations:
     argocd.argoproj.io/sync-wave: "2"
   labels:
     homelab.stuhlmuller.dev/batch: exclusive
-spec: {}
+# Kustomize copies the complete Job spec from pocket-id-postgres-backup.
+spec:
+  template:
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        fsGroup: 65534
+        runAsUser: 65534
+        runAsGroup: 65534
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault

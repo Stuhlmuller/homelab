@@ -16,6 +16,9 @@ spec:
       toPorts:
         - ports:
             - {port: "8082", protocol: TCP}
+    - fromCIDR: [169.254.7.127/32]
+      toPorts:
+        - ports: [{port: "8082", protocol: TCP}]
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: monitoring
@@ -24,6 +27,7 @@ spec:
       toPorts:
         - ports:
             - {port: "8082", protocol: TCP}
+            - {port: "15008", protocol: TCP}
   egress:
     - toEndpoints:
         - matchLabels:
