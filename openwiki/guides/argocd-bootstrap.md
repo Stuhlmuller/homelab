@@ -39,7 +39,7 @@ The chart enrolls ApplicationSet and notifications through their Pod labels.
 Both watch the Kubernetes API. Neither accepts inbound calls under the current
 configuration. The self-management Application enforces strict mTLS and denies
 inbound requests to these two controllers. Keep the namespace unlabeled so
-login, Redis, rendering and sync remain independent of this rollout.
+login, Redis and rendering can be qualified separately.
 
 After a bootstrap update, verify both Deployments are available, each Pod has
 `ambient.istio.io/redirection=enabled`, and the `image-updater-canary`
@@ -48,13 +48,18 @@ watch failures. Before enabling an ApplicationSet webhook, qualify its caller
 and port in both Cilium and Istio. Roll back the two chart labels through the
 bootstrap stack if the watches fail.
 
-Before enrolling the application controller, sync both Prometheus and Argo CD
+The chart also enrolls both application controller replicas. Before rolling
+out this Pod label on a new cluster, sync both Prometheus and Argo CD
 self-management. Cilium must allow the [mesh tunnel](https://istio.io/latest/docs/ambient/usage/networkpolicy/)
 on TCP 15008 in both directions of the scrape policy. Namespace STRICT and
 the controller's Istio policy admit only the Prometheus identity on TCP 8082.
 Keep the direct scrape path for old replicas during the rolling update.
 Verify both targets report fresh successful scrapes after enrollment before
 removing direct scrape grants. Preserve the kubelet readiness probe.
+Check that a normal refresh advances the reconciliation timestamp and that
+the controller can still render applications and use Redis. If either fails,
+revert the controller Pod label through the bootstrap stack. Keep the scrape
+policies in place while the previous replicas return.
 
 After validating the plan, run `terragrunt apply` in the generated unit
 from the reviewed workstation checkout to install both releases. See the
