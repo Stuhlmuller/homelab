@@ -60,8 +60,8 @@ the controller can still render applications and use Redis. If either fails,
 restore the scoped direct scrape grants on both ends before reverting the
 controller Pod label through the bootstrap stack.
 
-Before enrolling the API server, check the existing Traefik and Prometheus
-clients. Their tunnel grants select ambient server Pods only. Istio limits
+The API server uses the same chart label. Before rolling it out, check the
+Traefik and Prometheus tunnel grants for ambient server Pods. Istio limits
 Traefik to TCP 8080 and Prometheus to TCP 8083. Keep the old paths until
 the original HTTPS login route, full health check and fresh metrics pass.
 
