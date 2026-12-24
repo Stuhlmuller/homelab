@@ -17,6 +17,28 @@
   "pinDigests": true,
   "packageRules": [
     {
+      "description": "Discover stable Terraform provider versions from publisher tags without opening registry egress.",
+      "matchManagers": ["terraform"],
+      "matchDepTypes": ["required_provider"],
+      "matchDatasources": ["terraform-provider"],
+      "matchFileNames": ["IaC/terragrunt-catalog/modules/**/*.tf"],
+      "matchPackageNames": [
+        "hashicorp/aws",
+        "hashicorp/azuread",
+        "hashicorp/helm",
+        "hashicorp/kubernetes",
+        "hashicorp/random",
+        "hashicorp/tls",
+        "microsoft/msgraph",
+        "pocket-id/pocketid",
+        "tailscale/tailscale"
+      ],
+      "overrideDatasource": "git-tags",
+      "overridePackageName": "https://github.com/{{{replace \"/\" \"/terraform-provider-\" packageName}}}.git",
+      "extractVersion": "^v(?<version>[0-9]+[.][0-9]+[.][0-9]+)$",
+      "versioning": "hashicorp"
+    },
+    {
       "description": "Read nofxaios/nofx/nofx-backend release metadata through the Harbor GHCR proxy.",
       "matchManagers": ["dockerfile"],
       "matchDatasources": ["docker"],
