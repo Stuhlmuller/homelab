@@ -452,18 +452,28 @@ reviewed_tailnet_proxy(name, route) if {
 }
 
 tailnet_envoy_deployment(name) := {"envoyDeployment": {
-	"pod": {"labels": {"istio.io/dataplane-mode": "ambient"}},
+	"pod": pod,
 	"container": {
 		"image": image,
 		"resources": {"requests": {"cpu": "100m", "memory": "128Mi"}},
 	},
 }} if {
-	name != "opengym"
-	image := input.spec.provider.kubernetes.envoyDeployment.container.image
-	regex.match(`^harbor\.stinkyboi\.com/mirror/docker\.io/envoyproxy/envoy(?::[a-zA-Z0-9_.-]+)?@sha256:[0-9a-f]{64}$`, image)
-}
-
-tailnet_envoy_deployment("opengym") := {"envoyDeployment": {"container": {"image": image}}} if {
+	pod := object.get(
+		{"opengym": {
+			"labels": {
+				"istio.io/dataplane-mode": "ambient",
+				"homelab.stuhlmuller.dev/descheduler": "portable",
+			},
+			"affinity": {"nodeAffinity": {"preferredDuringSchedulingIgnoredDuringExecution": [{
+				"weight": 100,
+				"preference": {"matchExpressions": [{
+					"key": "homelab.stuhlmuller.dev/renovate-capacity",
+					"operator": "DoesNotExist",
+				}]},
+			}]}},
+		}},
+		name, {"labels": {"istio.io/dataplane-mode": "ambient"}},
+	)
 	image := input.spec.provider.kubernetes.envoyDeployment.container.image
 	regex.match(`^harbor\.stinkyboi\.com/mirror/docker\.io/envoyproxy/envoy(?::[a-zA-Z0-9_.-]+)?@sha256:[0-9a-f]{64}$`, image)
 }
