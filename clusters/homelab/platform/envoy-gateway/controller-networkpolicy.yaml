@@ -36,12 +36,28 @@ spec:
             node-role.kubernetes.io/control-plane: ""
       toPorts:
         - ports: [{port: "9443", protocol: TCP}]
-    # Ambient carries the Seerr proxy’s native xDS connection over HBONE.
+    # Ambient carries private proxies’ native xDS connection over HBONE.
     - fromEndpoints:
         - matchLabels:
             gateway.envoyproxy.io/owning-gateway-name: seerr
             gateway.envoyproxy.io/owning-gateway-namespace: media
             io.cilium.k8s.policy.serviceaccount: envoy-media-seerr-c67500b0
+        - matchLabels:
+            gateway.envoyproxy.io/owning-gateway-name: uptime-kuma
+            gateway.envoyproxy.io/owning-gateway-namespace: monitoring
+            io.cilium.k8s.policy.serviceaccount: envoy-monitoring-uptime-kuma-27777bf7
+        - matchLabels:
+            gateway.envoyproxy.io/owning-gateway-name: immich
+            gateway.envoyproxy.io/owning-gateway-namespace: immich
+            io.cilium.k8s.policy.serviceaccount: envoy-immich-immich-22f06236
+        - matchLabels:
+            gateway.envoyproxy.io/owning-gateway-name: fleet
+            gateway.envoyproxy.io/owning-gateway-namespace: fleet
+            io.cilium.k8s.policy.serviceaccount: envoy-fleet-fleet-fe49be7f
+        - matchLabels:
+            gateway.envoyproxy.io/owning-gateway-name: home-assistant
+            gateway.envoyproxy.io/owning-gateway-namespace: home-assistant
+            io.cilium.k8s.policy.serviceaccount: envoy-home-assistant-home-assistant-3e9ecbc0
       toPorts:
         - ports: [{port: "15008", protocol: TCP}]
     - fromEndpoints:

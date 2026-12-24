@@ -1,0 +1,40 @@
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: APP-tailnet
+  namespace: envoy-gateway-system
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: envoy
+      app.kubernetes.io/managed-by: envoy-gateway
+      istio.io/dataplane-mode: ambient
+      gateway.envoyproxy.io/owning-gateway-name: APP
+  mtls:
+    mode: STRICT
+  portLevelMtls:
+    # Tailscale forwards client TLS unchanged. Envoy terminates it here.
+    "10443":
+      mode: PERMISSIVE
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: APP-tailnet
+  namespace: envoy-gateway-system
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: envoy
+      app.kubernetes.io/managed-by: envoy-gateway
+      istio.io/dataplane-mode: ambient
+      gateway.envoyproxy.io/owning-gateway-name: APP
+  action: ALLOW
+  rules:
+    # The per-Gateway Cilium policy selects the dedicated Service proxy.
+    - from:
+        - source:
+            notPrincipals: ["*"]
+      to:
+        - operation:
+            ports: ["10443"]

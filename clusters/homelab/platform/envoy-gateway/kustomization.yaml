@@ -6,3 +6,7 @@ resources:
   - gatewayclass.yaml
   - seerr-networkpolicy.yaml
   - private-listeners.yaml
+  - uptime-kuma
+  - immich
+  - fleet
+  - home-assistant

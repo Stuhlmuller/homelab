@@ -1,0 +1,55 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - network.yaml
+  - listeners.yaml
+# Bind both ends of the tunnel to the same Gateway as the isolation policy.
+replacements:
+  - source: {kind: NetworkPolicy, fieldPath: metadata.name}
+    targets:
+      - select: {namespace: envoy-gateway-system}
+        fieldPaths: [metadata.name]
+      - select: {kind: CiliumNetworkPolicy, namespace: envoy-gateway-system}
+        fieldPaths:
+          - spec.ingress.1.fromEndpoints.0.matchLabels.[k8s:tailscale.com/parent-resource]
+      - select: {namespace: tailscale}
+        fieldPaths:
+          - spec.endpointSelector.matchLabels.[k8s:tailscale.com/parent-resource]
+  - source:
+      kind: NetworkPolicy
+      fieldPath: spec.podSelector.matchLabels.[gateway.envoyproxy.io/owning-gateway-name]
+    targets:
+      - select: {namespace: tailscale}
+        fieldPaths: [metadata.name]
+        options: {delimiter: "-", index: 1}
+      - select: {namespace: tailscale}
+        fieldPaths:
+          - spec.egress.4.toEndpoints.0.matchLabels.[k8s:gateway.envoyproxy.io/owning-gateway-name]
+      - select: {kind: CiliumNetworkPolicy, namespace: envoy-gateway-system}
+        fieldPaths:
+          - spec.endpointSelector.matchLabels.[gateway.envoyproxy.io/owning-gateway-name]
+          - spec.egress.2.toEndpoints.0.matchLabels.[k8s:app.kubernetes.io/name]
+          - spec.egress.2.toEndpoints.0.matchLabels.[io.cilium.k8s.policy.serviceaccount]
+      - select: {kind: PeerAuthentication}
+        fieldPaths: &listener
+          - spec.selector.matchLabels.[gateway.envoyproxy.io/owning-gateway-name]
+      - select: {kind: AuthorizationPolicy}
+        fieldPaths: *listener
+  - source:
+      kind: NetworkPolicy
+      fieldPath: spec.podSelector.matchLabels.[gateway.envoyproxy.io/owning-gateway-namespace]
+    targets:
+      - select: {namespace: tailscale}
+        fieldPaths:
+          - spec.egress.4.toEndpoints.0.matchLabels.[k8s:gateway.envoyproxy.io/owning-gateway-namespace]
+      - select: {kind: CiliumNetworkPolicy, namespace: envoy-gateway-system}
+        fieldPaths:
+          - spec.endpointSelector.matchLabels.[gateway.envoyproxy.io/owning-gateway-namespace]
+          - spec.egress.2.toEndpoints.0.matchLabels.[k8s:io.kubernetes.pod.namespace]
+  - source:
+      kind: NetworkPolicy
+      fieldPath: metadata.annotations.[homelab.rst.io/proxy-service-account]
+    targets:
+      - select: {kind: CiliumNetworkPolicy, namespace: envoy-gateway-system}
+        fieldPaths:
+          - spec.endpointSelector.matchLabels.[io.cilium.k8s.policy.serviceaccount]

@@ -1,0 +1,13 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: uptime-kuma-tailnet
+  namespace: envoy-gateway-system
+  annotations:
+    homelab.rst.io/proxy-service-account: envoy-monitoring-uptime-kuma-27777bf7
+spec:
+  podSelector:
+    matchLabels:
+      gateway.envoyproxy.io/owning-gateway-name: uptime-kuma
+      gateway.envoyproxy.io/owning-gateway-namespace: monitoring
+  policyTypes: [Ingress, Egress]
