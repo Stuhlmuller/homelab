@@ -158,12 +158,15 @@ External Secrets generates independent, create-once passwords for the
 confidential clients. Deleting either Secret generates a different value
 and requires coordinated client rotation. Never print a value or commit it.
 
-During registration only, the issuer mounts a separate generated key via
+The steady state has no static API key. For disaster recovery, review the
+[registration change](https://github.com/Stuhlmuller/homelab/pull/3311)
+before restoring its temporary mount. During registration only, the issuer mounts a separate generated key via
 `STATIC_API_KEY_FILE`. This grants administrative API scopes. Remove the
 mount, file reference, generator and ExternalSecret together immediately
 after registration or on failure. Confirm the issuer restarts without
-that reference and the generated Secret disappears. The login paths of
-both apps remain unchanged during registration.
+that reference and the generated Secret disappears. The [Compass worker](../../clusters/homelab/apps/homepage/cilium-networkpolicy.yaml)
+can now use the same HTTPS issuer as Grafana over its own mesh identity.
+The login paths of both apps remain unchanged during registration.
 
 Run `python3 scripts/pocket-id-pilot.py` during this window from an
 authorized Kubernetes context. The [registration script](../../scripts/pocket-id-pilot.py)
