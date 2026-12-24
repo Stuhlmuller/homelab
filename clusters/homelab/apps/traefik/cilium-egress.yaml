@@ -91,6 +91,12 @@ spec:
             k8s:io.kubernetes.pod.namespace: media
             k8s:app.kubernetes.io/name: sonarr
             io.cilium.k8s.policy.serviceaccount: sonarr
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: argocd
+            k8s:app.kubernetes.io/name: argocd-server
+            k8s:app.kubernetes.io/instance: argocd
+            io.cilium.k8s.policy.serviceaccount: argocd-server
+            k8s:istio.io/dataplane-mode: ambient
       toPorts:
         - ports: [{port: "15008", protocol: TCP}]
     # Direct upstreams use the translated Pod port after Service routing.
