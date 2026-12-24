@@ -101,15 +101,6 @@ spec:
             istio.io/dataplane-mode: ambient
       toPorts:
         - ports: [{port: "15008", protocol: TCP}]
-    # Direct scrapes for workloads outside the mesh.
-    - toEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: argocd
-            app.kubernetes.io/name: argocd-repo-server
-            app.kubernetes.io/instance: argocd
-            io.cilium.k8s.policy.serviceaccount: argocd-repo-server
-      toPorts:
-        - ports: [{port: "8084", protocol: TCP}]
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: harbor

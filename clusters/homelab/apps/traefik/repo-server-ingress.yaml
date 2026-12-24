@@ -17,7 +17,5 @@ spec:
             app.kubernetes.io/instance: argocd
       toPorts:
         - ports:
-            - port: "8443"
-              protocol: TCP
             - port: "15008"
               protocol: TCP

@@ -73,10 +73,13 @@ Harbor chart render. Confirm the tunnel identifies each caller. The API
 server alone may call Dex. Only the API server and application controllers
 may call the renderer. Prometheus has a separate metrics grant.
 
-Enroll Redis last, once all three client identities use the mesh. Retain
-the old ports during the transition, then remove direct grants on both
-ends after successful refreshes and a full API health check. Restore those
-grants before rolling back the corresponding chart labels.
+Enroll Redis last, once all three client identities use the mesh. Verify
+the API server, repository server and both controller replicas reach the
+Redis authentication challenge without credentials. The notifications
+controller must receive no response. Check the tunnel byte counters and
+identities because a local TCP handshake can succeed before authorization.
+Verify fresh renders and full API health. Restore scoped direct grants at
+both ends before rolling back the corresponding chart labels.
 
 After validating the plan, run `terragrunt apply` in the generated unit
 from the reviewed workstation checkout to install both releases. See the
