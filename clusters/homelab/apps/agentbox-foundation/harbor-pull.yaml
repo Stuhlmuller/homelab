@@ -7,6 +7,7 @@ metadata:
     argocd.argoproj.io/sync-wave: "-5"
 spec:
   refreshPolicy: OnChange
+  refreshInterval: 1h
   secretStoreRef:
     kind: ClusterSecretStore
     name: aws-ssm
@@ -38,6 +39,7 @@ metadata:
     argocd.argoproj.io/sync-wave: "-5"
 spec:
   refreshPolicy: OnChange
+  refreshInterval: 1h
   secretStoreRef:
     kind: ClusterSecretStore
     name: aws-ssm
