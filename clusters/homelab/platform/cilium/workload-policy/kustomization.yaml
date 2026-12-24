@@ -3,4 +3,5 @@ kind: Kustomization
 resources:
   - workload-default-deny.yaml
   - worker-host-ingress.yaml
+  - worker-host-egress.yaml
   - control-plane-host-ingress.yaml

@@ -1,0 +1,84 @@
+---
+# The existing host-policy label alone must never activate worker egress.
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: worker-host-egress
+spec:
+  nodeSelector:
+    matchLabels:
+      homelab.stuhlmuller.dev/host-egress: pilot
+    matchExpressions:
+      - key: homelab.stuhlmuller.dev/host-policy
+        operator: In
+        values: [zimaboard-2]
+      - key: node-role.kubernetes.io/control-plane
+        operator: DoesNotExist
+  enableDefaultDeny:
+    ingress: false
+    egress: true
+  egress:
+    - toEntities: [kube-apiserver]
+      toPorts:
+        - ports:
+            - {port: "6443", protocol: TCP}
+            - {port: "50001", protocol: TCP}
+    - toEntities: [remote-node]
+      toPorts:
+        - ports:
+            - {port: "8473", protocol: UDP}
+    - toEntities: [remote-node, health]
+      toPorts:
+        - ports:
+            - {port: "4240", protocol: TCP}
+    - toEntities: [remote-node, health]
+      icmps:
+        - fields:
+            - {family: IPv4, type: 8}
+    - toCIDR: [10.1.0.1/32, 255.255.255.255/32]
+      toPorts:
+        - ports:
+            - {port: "67", protocol: UDP}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            io.cilium.k8s.policy.serviceaccount: coredns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+    - toCIDR: [1.1.1.3/32, 1.0.0.3/32]
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toFQDNs:
+        - matchName: discovery.talos.dev
+      toPorts:
+        - ports:
+            - {port: "443", protocol: TCP}
+    - toFQDNs:
+        - matchName: time.cloudflare.com
+      toPorts:
+        - ports:
+            - {port: "123", protocol: UDP}
+    # Socket load balancing selects the Harbor registry Service backend.
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: traefik
+            io.cilium.k8s.policy.serviceaccount: traefik
+            app.kubernetes.io/name: traefik
+      toPorts:
+        - ports:
+            - {port: "9443", protocol: TCP}
+    - toCIDR: [10.1.0.2/32]
+      toPorts:
+        - ports:
+            - {port: "2049", protocol: TCP}
+            # Legacy NFSv3 only. Recheck mountd after every NAS restart.
+            - {port: "111", protocol: TCP}
+            - {port: "111", protocol: UDP}
+            - {port: "37542", protocol: UDP}
