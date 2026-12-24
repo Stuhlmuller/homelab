@@ -23,6 +23,7 @@ inputs = {
       node != "zimaboard-2" ? { "homelab.stuhlmuller.dev/batch-memory" = "6gi-plus" } : {},
       node != "acer" ? { "homelab.stuhlmuller.dev/host-policy" = node } : {},
       node != "acer" && contains(values.host_egress_pilots, node) ? { "homelab.stuhlmuller.dev/host-egress" = "pilot" } : {},
+      node == "acer" && values.control_plane_host_egress ? { "homelab.stuhlmuller.dev/host-egress" = "control-plane" } : {},
     )
   }
 }

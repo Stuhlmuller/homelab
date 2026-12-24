@@ -1271,7 +1271,10 @@ enrollment intact. Verify host egress and IPv6 separately.
 The [control-plane policy](../../clusters/homelab/platform/cilium/workload-policy/control-plane-host-egress.yaml)
 requires the role and `homelab.stuhlmuller.dev/host-egress=control-plane`.
 Register it without that label. Verify zero matches and a valid policy
-before enrolling Acer. Leave all three worker labels unchanged.
+before enrolling Acer. Set `control_plane_host_egress` in the
+[live shared stack](../../IaC/homelab/us-west-2/shared/terragrunt.stack.hcl)
+to `true` for enrollment or `false` for rollback. Require one in-place
+label change on Acer. Leave all three worker labels unchanged.
 
 Check every admission and conversion webhook and aggregated API against
 its EndpointSlice backend port and Cilium identity. Crossplane is paused.
