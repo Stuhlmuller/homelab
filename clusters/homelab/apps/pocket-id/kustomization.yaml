@@ -9,7 +9,6 @@ components:
   - ../../components/harbor-readers/ghcr
   - ../../components/exclusive-batch
 resources:
-  - pilot-bootstrap.yaml
   - namespace.yaml
   - storage.yaml
   - externalsecret.yaml
