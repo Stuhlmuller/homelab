@@ -11,7 +11,6 @@ patches:
           k8s:io.kubernetes.pod.namespace: harbor
           k8s:app.kubernetes.io/name: harbor
           io.cilium.k8s.policy.serviceaccount: harbor-nginx
-      # Retain native TLS for old repo-server pods during ambient enrollment.
       - op: add
         path: /spec/ingress/-
         value:
@@ -21,13 +20,6 @@ patches:
                 app.kubernetes.io/name: argocd-repo-server
                 app.kubernetes.io/instance: argocd
                 io.cilium.k8s.policy.serviceaccount: argocd-repo-server
-          toPorts:
-            - ports: [{port: "10443", protocol: TCP}]
-            - ports: [{port: "15008", protocol: TCP}]
-      - op: add
-        path: /spec/ingress/-
-        value:
-          fromEndpoints:
             - matchLabels:
                 k8s:io.kubernetes.pod.namespace: argocd
                 app.kubernetes.io/name: argocd-image-updater
