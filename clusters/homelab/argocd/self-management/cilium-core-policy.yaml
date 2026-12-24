@@ -128,15 +128,6 @@ spec:
             - {port: "6443", protocol: TCP}
     - toEndpoints:
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: traefik
-            app.kubernetes.io/name: traefik
-            app.kubernetes.io/instance: traefik
-            io.cilium.k8s.policy.serviceaccount: traefik
-      toPorts:
-        - ports:
-            - {port: "15008", protocol: TCP}
-    - toEndpoints:
-        - matchLabels:
             k8s:io.kubernetes.pod.namespace: envoy-gateway-system
             gateway.envoyproxy.io/owning-gateway-name: harbor
             gateway.envoyproxy.io/owning-gateway-namespace: harbor
@@ -391,16 +382,6 @@ spec:
             app.kubernetes.io/name: argocd-redis
             app.kubernetes.io/instance: argocd
             io.cilium.k8s.policy.serviceaccount: argocd-redis
-      toPorts:
-        - ports:
-            - {port: "15008", protocol: TCP}
-    # Preserve both Harbor paths while the private Gateway replaces Traefik.
-    - toEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: traefik
-            app.kubernetes.io/name: traefik
-            app.kubernetes.io/instance: traefik
-            io.cilium.k8s.policy.serviceaccount: traefik
       toPorts:
         - ports:
             - {port: "15008", protocol: TCP}

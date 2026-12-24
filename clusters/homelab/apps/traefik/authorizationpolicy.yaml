@@ -42,15 +42,6 @@ spec:
       app.kubernetes.io/name: traefik
   action: ALLOW
   rules:
-    # Argo CD clients use this private HTTPS listener for Harbor.
-    - from:
-        - source:
-            principals:
-              - cluster.local/ns/argocd/sa/argocd-image-updater
-              - cluster.local/ns/argocd/sa/argocd-repo-server
-      to:
-        - operation:
-            ports: ["8443"]
     - from:
         - source:
             notPrincipals: ["*"]

@@ -60,11 +60,6 @@ http:
       rule: Host(`grafana.stinkyboi.com`)
       service: grafana
       tls: {}
-    harbor:
-      entryPoints: [websecure]
-      rule: Host(`harbor.stinkyboi.com`)
-      service: harbor
-      tls: {}
     home-assistant:
       entryPoints: [websecure]
       rule: Host(`home.stinkyboi.com`)
