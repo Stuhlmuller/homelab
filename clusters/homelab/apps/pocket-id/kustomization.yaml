@@ -8,7 +8,6 @@ components:
   - ../../components/harbor-readers/dockerhub
   - ../../components/harbor-readers/ghcr
   - ../../components/exclusive-batch
-  - enrollment-ui
 resources:
   - namespace.yaml
   - storage.yaml
@@ -16,7 +15,6 @@ resources:
   - postgres.yaml
   - server.yaml
   - httproute.yaml
-  - enrollment.yaml
   - access.yaml
   - backup.yaml
   - verify.yaml
@@ -34,5 +32,5 @@ replacements:
       name: pocket-id-postgres-backup
       fieldPath: spec.jobTemplate.spec
     targets:
-      - select: {kind: Job, name: pocket-id-first-restore}
+      - select: {kind: Job, name: pocket-id-enrolled-restore}
         fieldPaths: [spec]
