@@ -61,7 +61,7 @@ spec:
         - name: harbor-proxy-dockerhub-pull
       containers:
         - name: redis
-          image: harbor.stinkyboi.com/proxy-dockerhub/library/redis:8.2.1-bookworm@sha256:be12e65091d989f16a072bf985e42438d513fb2c20fb1e24366d89fa7a0193ff
+          image: harbor.stinkyboi.com/proxy-dockerhub/library/redis:8.2.13-bookworm@sha256:a99021b1e36a5820dbd79c04eba297494feeb9e7840f340da0cbbcd0f245ba07
           imagePullPolicy: IfNotPresent
           command:
             - /bin/sh
