@@ -39,7 +39,7 @@ metadata:
     argocd.argoproj.io/sync-wave: "-4"
 automountServiceAccountToken: false
 imagePullSecrets:
-  - name: harbor-proxy-dockerhub-pull
+  - name: harbor-pull
 ---
 apiVersion: v1
 kind: ServiceAccount
@@ -50,7 +50,7 @@ metadata:
     argocd.argoproj.io/sync-wave: "-4"
 automountServiceAccountToken: false
 imagePullSecrets:
-  - name: harbor-proxy-dockerhub-pull
+  - name: harbor-pull
 ---
 apiVersion: v1
 kind: ServiceAccount
@@ -61,7 +61,7 @@ metadata:
     argocd.argoproj.io/sync-wave: "-4"
 automountServiceAccountToken: false
 imagePullSecrets:
-  - name: harbor-proxy-dockerhub-pull
+  - name: harbor-pull
 ---
 apiVersion: v1
 kind: ServiceAccount
@@ -72,7 +72,7 @@ metadata:
     argocd.argoproj.io/sync-wave: "-4"
 automountServiceAccountToken: false
 imagePullSecrets:
-  - name: harbor-proxy-dockerhub-pull
+  - name: harbor-pull
 ---
 apiVersion: v1
 kind: ServiceAccount
@@ -117,7 +117,7 @@ metadata:
     argocd.argoproj.io/sync-wave: "-4"
 automountServiceAccountToken: false
 imagePullSecrets:
-  - name: harbor-proxy-dockerhub-pull
+  - name: harbor-pull
 
 ---
 apiVersion: v1
@@ -129,7 +129,7 @@ metadata:
     argocd.argoproj.io/sync-wave: "-4"
 automountServiceAccountToken: false
 imagePullSecrets:
-  - name: harbor-proxy-dockerhub-pull
+  - name: harbor-pull
 
 ---
 apiVersion: v1
@@ -141,4 +141,4 @@ metadata:
     argocd.argoproj.io/sync-wave: "-4"
 automountServiceAccountToken: false
 imagePullSecrets:
-  - name: harbor-proxy-dockerhub-pull
+  - name: harbor-pull

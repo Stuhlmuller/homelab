@@ -845,14 +845,15 @@ stopping it, pause publication, confirm idle workers and verify the exact
 `registry.registry.image` and `registry.controller.image` references in
 [the chart values](../../clusters/homelab/apps/harbor/values.yaml) on every
 eligible node. Use the tokenless pull checks in [nginx recovery](#harbor-nginx-recovery)
-for both images. Require the cached-only checks again if GC ran. Keep
+with `registry --version` and `harbor-registryctl -h`, respectively.
+Require the cached-only checks again if GC ran. Keep
 `IfNotPresent`. Do not start another writer while the old mount is active.
 
 For manual bootstrap or disaster recovery, hold automated sync. Choose a
 single node with both verified cache entries. If either is missing across
 the available nodes, follow the same local disaster recovery procedure as
-nginx for `docker.io/goharbor/registry-photon@sha256:DIGEST` and
-`docker.io/goharbor/harbor-registryctl@sha256:DIGEST`, each with its own
+nginx for `dhi.io/harbor-registry@sha256:DIGEST` and
+`dhi.io/harbor-registryctl@sha256:DIGEST`, each with its own
 reviewed digest. Verify the cache identities before temporarily selecting
 the node and cached references. Never put these overrides in CI or enable
 upstream fallback. Preserve the original volume and binding.
@@ -866,10 +867,10 @@ node. Never substitute an empty registry or delete its claim.
 ## Harbor nginx recovery
 
 The registry needs nginx to serve its own image. Before an nginx change,
-verify the single replica can surge by one with zero unavailable. Check the
-proxy reader is Ready. On each eligible node, run a disposable Pod with the
+verify the deployment can surge by one with zero unavailable. Check the
+`harbor-pull` reader is Ready. On each eligible node, run a disposable Pod with the
 exact [chart image](../../clusters/homelab/apps/harbor/values.yaml), no volumes,
-no API token and only `/bin/sh -ec 'exit 0'`. Use the Docker Hub proxy reader
+no API token and only `nginx -v`. Use `harbor-pull`
 for an `Always` pull, then repeat with `Never`. Require exit zero and the
 expected image digest for both. Remove each test Pod before proceeding.
 
@@ -878,8 +879,10 @@ for the exact Harbor reference and digest. Temporarily place the singleton
 on a verified node with `IfNotPresent`. Caches can be garbage-collected.
 If every copy is missing, use the manual bootstrap or disaster recovery
 path only. On one recovery node with an independent trusted upstream route,
-run `talosctl -n NODE image pull docker.io/goharbor/nginx-photon@sha256:DIGEST`
-using the reviewed digest. Verify it locally and temporarily use that cached
+repeat the disposable Pod check with `dhi.io/nginx@sha256:DIGEST` and a
+temporary read-only Docker pull secret. Use the linux/amd64 digest from
+the chart values. Remove the secret after the pull. Verify the local
+digest and temporarily use that cached
 reference for nginx on that node. Stop on a mismatch. Keep the override
 private and out of CI. Never enable upstream fallback.
 
