@@ -13,6 +13,13 @@ spec:
     requests:
       storage: 5Gi
 ---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: opengym
+  namespace: opengym
+automountServiceAccountToken: false
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -29,7 +36,9 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: opengym
+        istio.io/dataplane-mode: ambient
     spec:
+      serviceAccountName: opengym
       automountServiceAccountToken: false
       imagePullSecrets:
         - name: harbor-proxy-ghcr-pull
@@ -55,8 +64,12 @@ spec:
             - {name: ORIGIN, value: "https://gym.stinkyboi.com"}
           readinessProbe:
             httpGet: {path: /api/health, port: 3000}
+            timeoutSeconds: 5
           livenessProbe:
-            httpGet: {path: /api/health, port: 3000}
+            # A failed NAS write should take the writer out of service, not restart it.
+            httpGet: {path: /api/config, port: 3000}
+            timeoutSeconds: 5
+            failureThreshold: 9
             initialDelaySeconds: 30
           resources:
             requests: {cpu: 50m, memory: 128Mi}
@@ -81,6 +94,7 @@ spec:
             - {name: web, containerPort: 8080}
           readinessProbe:
             httpGet: {path: /api/health, port: web}
+            timeoutSeconds: 5
           livenessProbe:
             httpGet: {path: /, port: web}
           resources:

@@ -2,14 +2,18 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 components:
+  - ../../components/ambient-gateway
+  - ../../components/publish-gateway
+  - ../../components/mesh-default-deny-from-namespace
   - ../../components/compass
   - ../../components/tailscale-relay-egress
   - ../../components/harbor-readers/ghcr
 resources:
   - namespace.yaml
   - workload.yaml
-  - access.yaml
-  - gateway-networkpolicy.yaml
+  - httproute.yaml
+  - gateway
+  - networkpolicy.yaml
 patches:
   - target:
       group: external-secrets.io
