@@ -819,13 +819,17 @@ projects alongside `homelab` and `mirror`. Its per-project coverage gauge
 counts scannable platform manifests without a successful report, including
 pending and failed scans. [Pull-through cache runbook](../guides/harbor-image-mirroring.md#pull-through-cache-projects)
 
-Grafana receives `harbor_vulnerability_critical_total` from the repository-owned
-Harbor vulnerability collector. It queries completed scan summaries for all
-six expected projects (`homelab`, `mirror`, `agentbox`, `proxy-dockerhub`,
-`proxy-ghcr`, `proxy-quay`) and emits aggregate counts per project, without artifact
-names, digests, CVE IDs, or credentials in metrics. The Grafana rule alerts at
-critical severity after five minutes for a nonzero count; absent data and
-evaluation errors also alert. The collector attempts refreshes every five minutes
+The security dashboard retains registry-wide `harbor_vulnerability_critical_total`
+and unscanned counts for all six projects. Grafana's five-minute critical
+alert joins `harbor_image_critical_vulnerabilities` to kube-state-metrics
+running regular and init containers by image ID. Each digest counts once per
+namespace. The collector publishes successful Linux amd64 scans, including
+zeros, under the manifest and parent index digests. Revisit that mapping
+before adding other node architectures. Only the join metric carries a digest.
+Missing matches across the entire cluster and query errors still alert.
+Check scan coverage separately for unmatched images.
+
+The collector attempts refreshes every five minutes
 with one active inventory. Serial collection sometimes exceeded the
 11-minute freshness limit. Two workers can now read different repositories
 in parallel. Each has its own HTTP client and reads pages in order. Only
