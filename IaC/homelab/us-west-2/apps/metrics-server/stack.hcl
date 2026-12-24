@@ -38,8 +38,9 @@ inputs = {
               }
             }
             image = {
-              repository = "harbor.stinkyboi.com/mirror/registry.k8s.io/metrics-server/metrics-server"
-              tag        = "v0.8.1@sha256:b2d2efaf5ac3b366ed0f839d2412a2c4279d4fc2a2a733f12c52133faed36c41"
+              pullPolicy = "IfNotPresent"
+              repository = "harbor.stinkyboi.com/mirror/dhi.io/metrics-server"
+              tag        = "0.9.2-debian13@sha256:c6ecd1ae023ada723daceee5b53a3a2f585d61959f1b595f4e69d60505048ac3"
             }
           }
         }

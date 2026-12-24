@@ -30,6 +30,7 @@ spec:
         runAsNonRoot: true
         runAsUser: 10001
         runAsGroup: 10001
+        fsGroup: 10001
         seccompProfile:
           type: RuntimeDefault
       imagePullSecrets:
@@ -38,9 +39,34 @@ spec:
         - name: homepage
           image: 'harbor.stinkyboi.com/proxy-ghcr/gethomepage/homepage@sha256:{{ last (splitList "sha256:" $image) }}'
           imagePullPolicy: Always
+          # Homepage 2.10 only accepts auth keys in its process environment.
+          # Keep the image entrypoint and the two CreatedOnce keys intact.
+          args:
+            - /bin/sh
+            - -ec
+            - |
+              HOMEPAGE_AUTH_SECRET="$(cat /run/compass/session)"
+              HOMEPAGE_OIDC_CLIENT_SECRET="$(cat /run/compass/oidc)"
+              test -n "$HOMEPAGE_AUTH_SECRET"
+              test -n "$HOMEPAGE_OIDC_CLIENT_SECRET"
+              export HOMEPAGE_AUTH_SECRET HOMEPAGE_OIDC_CLIENT_SECRET
+              exec node server.js
           env:
             - name: HOMEPAGE_ALLOWED_HOSTS
               value: compass.stinkyboi.com
+            # Homepage v2 reads these at startup. Keep cookie and client keys separate.
+            - name: HOMEPAGE_AUTH_ENABLED
+              value: "true"
+            - name: HOMEPAGE_EXTERNAL_URL
+              value: https://compass.stinkyboi.com
+            - name: HOMEPAGE_OIDC_ISSUER
+              value: https://id.stinkyboi.com
+            - name: HOMEPAGE_OIDC_CLIENT_ID
+              value: homelab-compass
+            - name: HOMEPAGE_OIDC_NAME
+              value: Pocket ID
+            - name: HOMEPAGE_OIDC_AUTO_LOGIN
+              value: "true"
             - name: LOG_TARGETS
               value: stdout
           ports:
@@ -75,6 +101,9 @@ spec:
             capabilities:
               drop: [ALL]
           volumeMounts:
+            - name: auth
+              mountPath: /run/compass
+              readOnly: true
             - name: config
               mountPath: /app/config
               readOnly: true
@@ -82,6 +111,16 @@ spec:
               mountPath: /var/run/secrets/kubernetes.io/serviceaccount
               readOnly: true
       volumes:
+        - name: auth
+          projected:
+            defaultMode: 0440
+            sources:
+              - secret:
+                  name: compass-session
+                  items: [{key: password, path: session}]
+              - secret:
+                  name: compass-oidc
+                  items: [{key: password, path: oidc}]
         - name: config
           configMap:
             name: homepage-config

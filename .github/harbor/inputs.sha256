@@ -1,4 +1,4 @@
-9267071e5cacb2e87b992ace904c25c7f2a8d17e30d4e2901fcc53961b1eb3f8  clusters/homelab/platform/image-policy/images.json
+510aa56059ab7cf3e48a852f7d853b946f9e95fc88bbafeab124c33ce0f661bb  clusters/homelab/platform/image-policy/images.json
 cbcce4379cb483a6de4418757d7f60d16d42f86e37771d5e26e99547a32b5f64  .github/harbor/cue.sha256
 99da652c0afe72d7d56a61f48fc1e6fd4d3e6e5fa49f58a382ac3fba5a59fc8e  .github/harbor/identity.schema.json
 2ff4c28ad75b6a714bf1a97a24fc8131e78a0f02c727bbcca1dda313cb0f66e8  .github/harbor/lock.schema.json
@@ -33,7 +33,7 @@ d8d39dab5cff272ef80e7bb071235a385add3057144abbc0aa0f2d75aafa3c7d  .github/harbor
 267849bf9031fb82341a48903e078e2609141352681640d7030409a5e2cb4c12  .github/harbor/batches/28/sync.yaml
 0815e757c97d264c81b0e19ade350a142998e0fb09d7521db532178e98c1b55f  .github/harbor/batches/29/sync.yaml
 9ba1c4f83d8a4d034c042bae315c827ede9d39dde8c2c6351a7d0e526b93c171  .github/harbor/batches/30/sync.yaml
-aa7a026051e41049f8bbb1316663090d4e78074c866f0a66b0aadc5787fca1ae  .github/harbor/batches/31/sync.yaml
+111077f4ac1dfcabc0f874997c1f8386dfa83cf363942d92f9354ec122d1b5dc  .github/harbor/batches/31/sync.yaml
 b16379811a645578e6898b5881f8e16ae1e3146487c89fd8e5fc6876519f5d8c  .github/harbor/batches/32/sync.yaml
 1a4c18b1e10b5c5cd1d85a5e7197698c34ce499c101e4f096f47986aac779d4f  .github/harbor/batches/01/expected.sha256
 8f05fe656168abc56a431ac9958165582d29f8dd648e866205326d31a09b7340  .github/harbor/batches/02/expected.sha256
@@ -65,5 +65,5 @@ dae7828a1de533c399bedaf17ffffe5d348f8cc2ef21bfc213b52822e330fc59  .github/harbor
 2ffc44ffde1bf914068ab2c9b4738418d018b17a4a31bdaacf79443170cc776b  .github/harbor/batches/28/expected.sha256
 a39af73581c734516c7a4a3085c582b6fccd188ecd6a862884f3866735e5655c  .github/harbor/batches/29/expected.sha256
 ca0bcff39cbbda5b0f0badeca9166040eb8e6b6da9868fa066450ccfcc7efe2e  .github/harbor/batches/30/expected.sha256
-2a27d61393625cc8275beaa323c756f12cce17b8881a49890e56d8445f67e099  .github/harbor/batches/31/expected.sha256
+a04d8c2f4803518f4b30f7c83e5d480d5032b4d9de364fbd65e80ae458bc8081  .github/harbor/batches/31/expected.sha256
 e1e03735ef76db1698021d0545f2a4edb9d14de6a5e9602e7a656c08526d8f3b  .github/harbor/batches/32/expected.sha256

@@ -1,9 +1,6 @@
 ---
 harbor.stinkyboi.com:
   images:
-    mirror/docker.io/cloudnativelabs/kube-router:
-      - "64da9a538d29e13780e256ce3897a52932a68657793bef009063bbeb2762146a"
-      - "v2.11.1"
     mirror/docker.io/library/postgres:
       - "70b9c8977b5fb87bd55c9e29472d778d76d56a6266143d47259da13d78a72afa"
     mirror/docker.io/valkey/valkey:

@@ -15,7 +15,7 @@ spec:
         # Remove the corresponding entry before approving a first sync.
         - record: homelab_argocd:staged_app:info
           expr: |
-            argocd_app_info{namespace="argocd",exported_namespace="argocd",name=~"platform-network-policy(-cleanup)?|platform-agentbox-kata|openclaw-enterprise(-foundation)?|codex-cloud-signer"}
+            argocd_app_info{namespace="argocd",exported_namespace="argocd",name=~"platform-agentbox-kata|openclaw-enterprise(-foundation)?|codex-cloud-signer"}
         - record: homelab_argocd:expected_inactive:info
           expr: |
             homelab_argocd:staged_app:info{
@@ -23,8 +23,7 @@ spec:
               dest_server="https://kubernetes.default.svc"
             }
             and (
-              argocd_app_info{name=~"platform-network-policy(-cleanup)?",project="homelab",dest_namespace="kube-system",repo="https://github.com/stuhlmuller/homelab"}
-              or argocd_app_info{name="platform-agentbox-kata",project="agentbox-pilot",dest_namespace="agentbox-storage",repo="https://github.com/stuhlmuller/homelab"}
+              argocd_app_info{name="platform-agentbox-kata",project="agentbox-pilot",dest_namespace="agentbox-storage",repo="https://github.com/stuhlmuller/homelab"}
               or argocd_app_info{name="codex-cloud-signer",project="homelab-workloads",dest_namespace="automation",repo="https://github.com/stuhlmuller/homelab"}
               or argocd_app_info{name="openclaw-enterprise-foundation",project="openclaw-enterprise",dest_namespace="openclaw-system",repo="https://github.com/stuhlmuller/homelab"}
               or argocd_app_info{name="openclaw-enterprise",project="openclaw-enterprise",dest_namespace="openclaw-system",repo="https://github.com/openclaw/openclaw-enterprise"}

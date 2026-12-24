@@ -84,7 +84,7 @@ jobs:
       - name: Require reviewed input list
         run: >-
           sha256sum .github/harbor/inputs.sha256 |
-          grep -Fx '414018f899f6d5f7aa48cdce0bef8d954bde2800bb1bf99aadd6ce589d291014  .github/harbor/inputs.sha256'
+          grep -Fx '7ddb48b62633fc5045a4927a1240dc7f9a30fd42b71f001954a251d37837e2eb  .github/harbor/inputs.sha256'
 
       - name: Check catalog, batch definitions and expected digests
         run: sha256sum --check --strict --quiet .github/harbor/inputs.sha256
@@ -216,7 +216,7 @@ jobs:
         run: sudo tailscale logout >/dev/null 2>&1
 
   receipt:
-    name: Full Harbor catalog (223 entries, 408 aliases, 32 batches)
+    name: Full Harbor catalog (222 entries, 406 aliases, 32 batches)
     needs: [validate, verify]
     runs-on: ubuntu-24.04
     timeout-minutes: 10

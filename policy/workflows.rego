@@ -1234,7 +1234,7 @@ approved_tailnet_harbor_mirror if {
 	# Normalize YAML 1.1 event-key spelling without accepting mixed aliases.
 	count({"on", "true", true} & object.keys(input)) == 1
 	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
-	crypto.sha256(json.marshal(canonical)) == "d7d81e0a5f1c7320f658fe2749a38a98efe003e6452b826d91acc7759ab332a0"
+	crypto.sha256(json.marshal(canonical)) == "2bacb49680547ef0f173f26a08ca74e8fbe3992b88d1400a867b16fac73ff1ec"
 }
 
 tailnet_workflow_requested if {
