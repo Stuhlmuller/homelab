@@ -1,0 +1,6 @@
+# Restore the previous serving mode on the affected node only. Restore
+# metrics-server compatibility first if it already requires the cluster CA.
+machine:
+  kubelet:
+    extraConfig:
+      serverTLSBootstrap: false
