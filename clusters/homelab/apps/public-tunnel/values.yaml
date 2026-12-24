@@ -2,3 +2,7 @@ image:
   repository: harbor.stinkyboi.com/proxy-dockerhub/cloudflare/cloudflared
   tag: latest
   ref: ""
+bazelCache:
+  image:
+    repository: harbor.stinkyboi.com/proxy-quay/bazel-remote/bazel-remote
+    tag: ""
