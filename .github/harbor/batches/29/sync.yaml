@@ -1,0 +1,23 @@
+---
+harbor.stinkyboi.com:
+  images:
+    mirror/cgr.dev/chainguard/go:
+      - "9540b140744c9f17f0752d19374fa4b26fd27fc79f3c07fc4cd2307187d9ada5"
+      - "latest"
+    mirror/docker.io/goharbor/harbor-core:
+      - "7d2ba5304a729887cdec7cb222a82b500278423de230ae5150c386a6c332b112"
+      - "v2.15.4"
+    mirror/docker.io/goharbor/valkey-photon:
+      - "bb022e8f236f56f53cee7bb1f609595e497da67d829048e0af2284f97e6eb54f"
+      - "v2.15.4"
+    mirror/ghcr.io/gethomepage/homepage:
+      - "019d8f063a7299e7c1c51ee4a70b692291809af3244894fbec2c2ac7d1f71b18"
+      - "v2.8.0"
+    mirror/ghcr.io/siderolabs/installer:
+      - "3d2ba1f1a45cbfd01e65cd9aa545c09eb789e626a3879595a35b344cdf0da735"
+      - "v1.13.11"
+    mirror/ghcr.io/we-promise/sure:
+      - "2026.12.9"
+      - "e0b7770bfcbeb6ea02a9508bd53b12ee20822c1c43111c7e73a204210ab99d67"
+    mirror/quay.io/jetstack/cert-manager-webhook:
+      - "a61e817632cebed3bb59a189327e786fa3fdd7597167d994a1848d98fd55848f"

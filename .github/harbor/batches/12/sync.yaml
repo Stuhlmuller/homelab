@@ -1,0 +1,23 @@
+---
+harbor.stinkyboi.com:
+  images:
+    mirror/docker.io/goharbor/harbor-jobservice:
+      - "f71a4452a095bcd2a8f0683648a3ae28415432df87ccfb00ec7625f3e340a598"
+      - "v2.15.2"
+    mirror/docker.io/goharbor/harbor-portal:
+      - "01edf478505b21dba23a83c095f6ecac0c1e705690093edbab41e9a4d6754a75"
+      - "v2.15.4"
+    mirror/docker.io/palantirtechnologies/policy-bot:
+      - "1.42.1"
+      - "1d9a1be9ffc3b7c807dc694f2de9bd057b662d5f07787c5b22e0c5624184fc63"
+    mirror/ghcr.io/actions/actions-runner:
+      - "2.338.0"
+      - "4ffadc0002b2581327e06101fc8c06cd189232baf79fe561fac9caeb76f5e807"
+    mirror/ghcr.io/dexidp/dex:
+      - "8499afd690c437f52301efd2b05b2455da5bd2dfc20332cd697dc9937f808462"
+      - "v2.45.1"
+    mirror/ghcr.io/external-secrets/external-secrets:
+      - "e4ca217803202017da604dc2e7627d37c32ed57bd70e34585dbcd39b065ea23f"
+      - "v2.0.1"
+    mirror/ghcr.io/toeverything/affine:
+      - "93e7a89e6bcc29dd28c528138f50333d0952795ceb1a69e4ceceff2a7f3a612f"

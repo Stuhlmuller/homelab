@@ -942,6 +942,7 @@ private_live_output(run) if {
 }
 
 quiet_deploy_runs := {
+	`aws ssm get-parameter --region us-west-2 --with-decryption --name /homelab/harbor/mirror-robot-pull-password --query Parameter.Value --output text 2>/dev/null | skopeo login --authfile "$RUNNER_TEMP/reader.json" --username "robot\$mirror+pull" --password-stdin harbor.stinkyboi.com >/dev/null 2>&1`,
 	`kubectl config set-cluster homelab-ci --server=https://homelab-ci-api.tail67beb.ts.net >/dev/null 2>&1`,
 	`kubectl config set-credentials homelab-ci --username=tailscale >/dev/null 2>&1`,
 	`kubectl config set-context homelab-ci --cluster=homelab-ci --user=homelab-ci >/dev/null 2>&1`,
@@ -1225,17 +1226,15 @@ workflow_env_value(key) := value if {
 	value := sprintf("%v", [object.get(env, key, "")])
 }
 
-# Allow only the reviewed full-catalog verification on main pushes and schedules.
-# Any changed workflow must be reviewed with its policy contract again.
-# Match the workflow's safe-failure diagnostic to this reviewed publisher source.
-# harbor-publish.sh SHA-256: fde1a5400efc61c5e60d4daf000efb20c42617109ca119523ec8fe2b64e14c8d
+# Match the entire protected push workflow, including its catalog checksum list.
+# Changing any batch or runner check requires review of the new contract.
 approved_tailnet_harbor_mirror if {
-	input.name == "Mirror Kubernetes Images To Harbor"
+	input.name == "Verify Harbor Catalog"
 
 	# Normalize YAML 1.1 event-key spelling without accepting mixed aliases.
 	count({"on", "true", true} & object.keys(input)) == 1
 	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
-	crypto.sha256(json.marshal(canonical)) == "f4b04908eaba7c3a28235ae09a066fa28c7478ba0ad61fdcb0ea2eb7bdb8650d"
+	crypto.sha256(json.marshal(canonical)) == "d7d81e0a5f1c7320f658fe2749a38a98efe003e6452b826d91acc7759ab332a0"
 }
 
 tailnet_workflow_requested if {

@@ -1,0 +1,23 @@
+---
+harbor.stinkyboi.com:
+  images:
+    mirror/docker.io/envoyproxy/envoy:
+      - "8146b97ee61a42cd216514709e4e3198af75f014974e3d9f310aef9c901fcbdf"
+      - "v1.38.0"
+    mirror/docker.io/fleetdm/fleet:
+      - "0686cf737955ab80f435665bdfd3f49c275c93fbe8fec0ca73b7eb48ad2d218c"
+    mirror/docker.io/istio/proxyv2:
+      - "1.30.6-distroless"
+      - "1ba7b0120d93cc25db3972f24b4735231bd06fb275e204e32192b3787d5828b0"
+    mirror/docker.io/istio/ztunnel:
+      - "1.28.10-distroless"
+      - "2ed633b0f4957f58af77bd78a809add5df5d7ca76ad49b3f3dc0da2bd86d9636"
+    mirror/docker.io/library/redis:
+      - "7958cfbb9d152f87dadfbc89f1b0b15938f0b81ff8982feb327476f4911935c3"
+      - "8.10.3-alpine"
+    mirror/ghcr.io/home-assistant/home-assistant:
+      - "2026.11.2"
+      - "493a07e8f6530fc640223f4a0a5248f20a61ca2f718bb1d31efbf08a2c5ea28f"
+    mirror/quay.io/prometheus-operator/prometheus-config-reloader:
+      - "693faa0b87243cddca2cffb13586e4e2778b0cdf319cb2e601ba7af3fd19ef7d"
+      - "v0.90.1"

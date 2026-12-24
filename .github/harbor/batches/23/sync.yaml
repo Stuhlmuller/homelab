@@ -1,0 +1,22 @@
+---
+harbor.stinkyboi.com:
+  images:
+    mirror/docker.io/cloudflare/cloudflared:
+      - "072c067d25ccbe61d46e18f0d0723255f2bb5304f7317caa95b27031520ff92c"
+      - "2026.9.3"
+    mirror/docker.io/goharbor/harbor-portal:
+      - "b811b67f7a7f6f1614e4bdf7478b207d13e8aa3f815ff6ad84f216a5098d213d"
+      - "v2.15.2"
+    mirror/docker.io/istio/proxyv2:
+      - "0345f935fb36189a658da88ecac0be6b12f8bf324caad33c08cb083fea286a34"
+      - "1.29.9-distroless"
+    mirror/ghcr.io/linuxserver/bazarr:
+      - "946dc8c5bb5331418eac60050cf40a63cb8f66ac039841dda493870e3559799c"
+    mirror/ghcr.io/n8n-io/n8n:
+      - "b73045abaddb40cb4024e86eea1b1f69093501a7339f685a4cd486b7743d23ae"
+    mirror/quay.io/cilium/cilium:
+      - "aa72499f075ad729947ea91b026218aceba24f1a8e4534bf36b8368c7c561526"
+      - "v1.20.5"
+    mirror/quay.io/prometheus/prometheus:
+      - "cff72a3f49918f41c4b5c8a6174dd8433036bebf7878120da538b3720ba3fa0d"
+      - "v3.11.3-distroless"

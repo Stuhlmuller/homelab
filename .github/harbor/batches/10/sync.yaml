@@ -1,0 +1,24 @@
+---
+harbor.stinkyboi.com:
+  images:
+    mirror/docker.io/goharbor/registry-photon:
+      - "c4ebef61ceb50a3d8bc21d149bc280422db20a1e69df317b64b74098c3615855"
+      - "v2.15.2"
+    mirror/docker.io/nixos/nix:
+      - "2.35.2"
+      - "7a007c766426c1877758ddc5cb87a965ac131fc78c582ce0083d922d51ae945c"
+    mirror/docker.io/tailscale/k8s-operator:
+      - "d86a8be7ad9d38714968f5d4e010ba8dad30c8f672736ef94eda9b250febeb12"
+      - "v1.102.3"
+    mirror/ghcr.io/k8snetworkplumbingwg/multus-cni:
+      - "2b9671447f3ea4e7e56730843dbf59445b9307246f393b61386b896d56ae51c9"
+      - "v4.3.0-thick"
+    mirror/registry.k8s.io/descheduler/descheduler:
+      - "de38c88dcb1e7d822c4bd320551cc55e541c160c6ba380d99772949b0c967ab0"
+      - "v0.33.0"
+    mirror/registry.k8s.io/kube-apiserver:
+      - "32abf8e4e2ae679b35c719a04902c2ae1a98a5b8648ac034a4672e39660f8a73"
+      - "v1.35.9"
+    mirror/registry.k8s.io/kubectl:
+      - "59bafa07ff3a6d4b417e7633ddb9d79a9606ca98bf64bac080b3e65748669250"
+      - "v1.34.1"

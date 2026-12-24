@@ -1,0 +1,23 @@
+---
+harbor.stinkyboi.com:
+  images:
+    mirror/cgr.dev/chainguard/curl:
+      - "1ae9c91ba0a389b8c6a001fd9b786f4561545165a7e1c715ee21a9fdee2b1a5c"
+      - "latest"
+    mirror/docker.io/goharbor/registry-photon:
+      - "dc0cb388a6445c69c8a0c406679290d2991c9698833d9e6e86a23bdfaf2f83c3"
+      - "v2.15.4"
+    mirror/docker.io/istio/proxyv2:
+      - "0ff2299890e3e5b9fe0e38391b048c0788900f69af27306a7aef3036a59220e1"
+      - "1.27.3-distroless"
+    mirror/docker.io/library/postgres:
+      - "17.5-bookworm"
+      - "fbcea1bd13b6a882cd6caa6b58db3ae5c102efe50ec625b3e2a5cbc50db5bfe4"
+    mirror/docker.io/library/redis:
+      - "520775a41a63e77e06c73e35d2fd9cc15921a609516818796b4ecbb813078bc7"
+    mirror/docker.io/tailscale/tailscale:
+      - "8c42c4574ab066384fcb72f69e086a2ff1dd3652eb6f56856cee34bcf0d2f680"
+      - "v1.102.3"
+    mirror/registry.k8s.io/coredns/coredns:
+      - "986f04c2e15e147d00bdd51e8c51bcef3644b13ff806be7d2ff1b261d6dfbae1"
+      - "v1.12.4"

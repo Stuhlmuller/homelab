@@ -1,0 +1,22 @@
+---
+harbor.stinkyboi.com:
+  images:
+    mirror/cgr.dev/chainguard/node:
+      - "51042bb0c3f282bc5694e8c9b3a06847ef847d566115f91dee6ad2cd88a7d26e"
+      - "latest"
+    mirror/docker.io/cloudflare/cloudflared:
+      - "2026.9.1"
+      - "b269e8abd07a5bf6f3f4be65d5050b2174eca89c56a0241a8ff32a16aec454e4"
+    mirror/docker.io/goharbor/harbor-jobservice:
+      - "f143578ef30e2be5c48873298257ed0fca31545025958c534e536a06765d2b82"
+      - "v2.15.4"
+    mirror/docker.io/library/postgres:
+      - "bbf83594798e144bff365a9c191c5d779f181fb3135902064ab8ff11918020fc"
+    mirror/docker.io/library/python:
+      - "a3799099b64fd333f262768c7a64733f6e4edb7bc569813710a100214bdcf278"
+    mirror/ghcr.io/kagent-dev/kagent/golang-adk:
+      - "0.10.6"
+      - "8afb90938d01ab0b2d222d77a2e94136237286f7a0eb06acace6d2fe8626ad29"
+    mirror/ghcr.io/mastodon/mastodon-streaming:
+      - "a239a39b79b2b78903378b02fa947abeff78146f6b8c9c27f856e5269425653b"
+      - "v4.7.3"

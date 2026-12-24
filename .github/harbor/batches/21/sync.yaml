@@ -1,0 +1,24 @@
+---
+harbor.stinkyboi.com:
+  images:
+    mirror/docker.io/curlimages/curl:
+      - "58adaa4e8dca9c988bae2aba4ab3434a0bb2da16bbe3f92dec39ec7785166777"
+      - "8.22.0"
+    mirror/docker.io/envoyproxy/gateway:
+      - "9d67017c442a70e6ae9f1a358e6c80eb653c67c2e40823d9a991e0daf37ba926"
+      - "v1.9.2"
+    mirror/ghcr.io/linuxserver/bazarr:
+      - "1.6.2"
+      - "fb0437897eaa7f96cf6ac42f795f8dcc208d34ec969eac5d366454e767304eb9"
+    mirror/ghcr.io/pocket-id/pocket-id:
+      - "61e663242502fd0db1207219b3837ac08e6cfa3b82c5391b22852a5fd758aa75"
+      - "v3.3.0"
+    mirror/ghcr.io/toeverything/affine:
+      - "0.27.0"
+      - "cc309913620e153f7aaea47cd40d1eff993030cf2b2df8f88270663459db37c9"
+    mirror/quay.io/argoprojlabs/argocd-image-updater:
+      - "cb009167015c6212ea21de55dd5734cf123d8b8e95f40ac09b1f1aa1839fad5b"
+      - "v1.3.0"
+    mirror/quay.io/jetstack/cert-manager-startupapicheck:
+      - "edbbd82da8e9110bc2f2ee8b4a6ef0155cbc097c0dbc0b85f8b6cd2f8c96edb3"
+      - "v1.20.5"

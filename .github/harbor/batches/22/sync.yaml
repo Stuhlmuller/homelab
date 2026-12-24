@@ -1,0 +1,24 @@
+---
+harbor.stinkyboi.com:
+  images:
+    mirror/docker.io/istio/install-cni:
+      - "1.29.9-distroless"
+      - "bb442a7b3e4f1e595e31bf2dbaab11f4f74bfc996293cb74901ebe22b5e83b3b"
+    mirror/docker.io/library/python:
+      - "218761489de417a6eb0808e264cbdd7043ec6659fe5a61898815e9848536541d"
+      - "3.14.7-alpine3.23"
+    mirror/docker.io/pgvector/pgvector:
+      - "cf134a767f474095eeba57e0117be8e568e011a63f33fbf252f14c9b760f8e6f"
+      - "pg17"
+    mirror/ghcr.io/kagent-dev/kagent/app:
+      - "0.10.6"
+      - "d8e8d6a53a35884c4889acf64483fd151efb17be79ace3ce5463a72379e4b5ef"
+    mirror/ghcr.io/n8n-io/n8n:
+      - "3.5.0"
+      - "cbc1b633ca02c086a4dd66d21edb6a5a0b2cec43f9399c85fc8179bcd5801790"
+    mirror/quay.io/jetstack/cert-manager-controller:
+      - "62df7490e10bc668edc34d4083a5439b4b684073eb78ddadf58cf35e655d8298"
+      - "v1.20.5"
+    mirror/registry.k8s.io/kube-scheduler:
+      - "d96574ba699bc887eeefcc05d9f7828b4df5ba75feac6f20b98097aa85d1ed22"
+      - "v1.35.9"

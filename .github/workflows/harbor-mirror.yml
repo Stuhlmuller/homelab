@@ -1,0 +1,231 @@
+---
+# description: Verify every catalog alias and platform with the Harbor pull robot.
+name: Verify Harbor Catalog
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/harbor-mirror.yml
+      - .github/harbor/**
+      - clusters/homelab/platform/image-policy/images.json
+
+permissions:
+  contents: read
+
+concurrency:
+  group: harbor-catalog-production
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  validate:
+    if: github.repository == 'Stuhlmuller/homelab' && github.ref == 'refs/heads/main' && github.event_name == 'push'
+    uses: Stuhlmuller/homelab/.github/workflows/validate.yml@756326aec45de13e9e7fc627ce13fa4878b6ca19
+
+  verify:
+    name: Verify Harbor batch ${{ matrix.batch }}
+    needs: validate
+    if: github.repository == 'Stuhlmuller/homelab' && github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    environment:
+      name: homelab-production
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      fail-fast: true
+      max-parallel: 2
+      matrix:
+        batch:
+          - '01'
+          - '02'
+          - '03'
+          - '04'
+          - '05'
+          - '06'
+          - '07'
+          - '08'
+          - '09'
+          - '10'
+          - '11'
+          - '12'
+          - '13'
+          - '14'
+          - '15'
+          - '16'
+          - '17'
+          - '18'
+          - '19'
+          - '20'
+          - '21'
+          - '22'
+          - '23'
+          - '24'
+          - '25'
+          - '26'
+          - '27'
+          - '28'
+          - '29'
+          - '30'
+          - '31'
+          - '32'
+    steps:
+      - &checkout
+        name: Check out protected revision
+        uses: chainguard-actions/actions-checkout@37298d8de412b35988dd165ffae45f45b329d365 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Require reviewed input list
+        run: >-
+          sha256sum .github/harbor/inputs.sha256 |
+          grep -Fx '414018f899f6d5f7aa48cdce0bef8d954bde2800bb1bf99aadd6ce589d291014  .github/harbor/inputs.sha256'
+
+      - name: Check catalog, batch definitions and expected digests
+        run: sha256sum --check --strict --quiet .github/harbor/inputs.sha256
+
+      - &fetch_main
+        name: Fetch current protected history
+        run: git fetch --quiet --no-tags https://github.com/Stuhlmuller/homelab.git refs/heads/main
+
+      - &ancestry
+        name: Require protected ancestry
+        run: git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD
+
+      - &fresh
+        name: Reject superseded verification inputs
+        run: >-
+          git rev-list --count --full-history "$GITHUB_SHA..FETCH_HEAD" --
+          .github/harbor .github/workflows/harbor-mirror.yml
+          clusters/homelab/platform/image-policy/images.json
+          scripts/config/tailscale-policy.json policy/workflows.rego
+          'IaC/terragrunt-catalog/*/aws-github-actions-*'
+          'IaC/terragrunt-catalog/*/aws-ssm-parameters*' |
+          grep -Fx 0
+
+      - name: Download CUE for JSON Schema validation
+        working-directory: ${{ runner.temp }}
+        run: >-
+          curl --fail --silent --show-error --location --proto '=https'
+          --output cue.tar.gz https://github.com/cue-lang/cue/releases/download/v0.18.1/cue_v0.18.1_linux_amd64.tar.gz
+
+      - name: Verify CUE distribution
+        working-directory: ${{ runner.temp }}
+        run: sha256sum --check --strict "$GITHUB_WORKSPACE/.github/harbor/cue.sha256"
+
+      - name: Extract verified validator
+        working-directory: ${{ runner.temp }}
+        run: tar --extract --gzip --file cue.tar.gz cue
+
+      - name: Join production tailnet
+        id: join
+        uses: tailscale/github-action@d1b6cd204f8dceda5b3eaad7f1f767be390056cd # v4.2.0
+        with:
+          oauth-client-id: ${{ secrets.TS_OIDC_CLIENT_ID }}
+          audience: https://github.com/Stuhlmuller/homelab/tailscale/apply
+          tags: tag:homelab-ci-apply
+          version: 1.102.3
+          sha256sum: 36ddd9b51be57ffc2990cf76323cfa13643bfbb1b8a969f6183fa164741cdef5
+          use-cache: 'false'
+          log-mode: quiet
+          args: --accept-dns=false
+
+      - name: Use tailnet DNS without subnet routes
+        run: sudo tailscale set --accept-routes=false --accept-dns=true
+
+      - name: Check DNS, routes and absence of an exit node
+        run: >-
+          sudo tailscale debug prefs 2>/dev/null |
+          "$RUNNER_TEMP/cue" vet -c jsonschema: .github/harbor/preferences.schema.json json: - >/dev/null 2>&1
+
+      - name: Require a signed node when Tailnet Lock is enabled
+        run: >-
+          sudo tailscale lock status --json 2>/dev/null |
+          "$RUNNER_TEMP/cue" vet -c jsonschema: .github/harbor/lock.schema.json json: - >/dev/null 2>&1
+
+      - name: Require the production tag only
+        run: >-
+          sudo tailscale status --json --peers=false 2>/dev/null |
+          "$RUNNER_TEMP/cue" vet -c jsonschema: .github/harbor/identity.schema.json json: - >/dev/null 2>&1
+
+      - name: Require the Harbor HTTPS challenge over the tailnet
+        run: >-
+          curl --silent --ipv4 --max-time 20 --noproxy '*' --output /dev/null
+          --write-out '%{remote_ip} %{response_code} %header{www-authenticate}\n'
+          https://harbor.stinkyboi.com/v2/ |
+          grep -Ex '100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.[0-9]+\.[0-9]+ 401 Bearer realm="https://harbor\.stinkyboi\.com/service/token",service="harbor-registry"' >/dev/null
+
+      - *fetch_main
+      - *ancestry
+      - *fresh
+
+      - name: Assume a read-only session for the mirror reader
+        uses: chainguard-actions/aws-actions-configure-aws-credentials@2ea09546a514e2cbdbe87dd880db44555f7d3508 # v6.2.0
+        with:
+          aws-region: us-west-2
+          mask-aws-account-id: true
+          role-to-assume: ${{ vars.AWS_ROLE_TO_ASSUME_HOMELAB }}
+          role-session-name: harbor-read-${{ github.run_id }}-${{ matrix.batch }}
+          role-duration-seconds: 900
+          unset-current-credentials: true
+          output-env-credentials: false
+          output-credentials: true
+          inline-session-policy: >-
+            {"Version":"2012-10-17","Statement":[
+              {"Effect":"Allow","Action":"ssm:GetParameter",
+               "Resource":"arn:aws:ssm:us-west-2:*:parameter/homelab/harbor/mirror-robot-pull-password"},
+              {"Effect":"Allow","Action":"kms:Decrypt","Resource":"*",
+               "Condition":{"StringEquals":{"kms:ViaService":"ssm.us-west-2.amazonaws.com"},
+                            "StringLike":{"kms:EncryptionContext:PARAMETER_ARN":"arn:aws:ssm:us-west-2:*:parameter/homelab/harbor/mirror-robot-pull-password"}}}
+            ]}
+        id: aws
+
+      - name: Authenticate the mirror pull robot
+        env:
+          AWS_ACCESS_KEY_ID: ${{ steps.aws.outputs.aws-access-key-id }}
+          AWS_SECRET_ACCESS_KEY: ${{ steps.aws.outputs.aws-secret-access-key }}
+          AWS_SESSION_TOKEN: ${{ steps.aws.outputs.aws-session-token }}
+        run: >-
+          aws ssm get-parameter --region us-west-2 --with-decryption
+          --name /homelab/harbor/mirror-robot-pull-password --query Parameter.Value --output text 2>/dev/null |
+          skopeo login --authfile "$RUNNER_TEMP/reader.json" --username "robot\$mirror+pull"
+          --password-stdin harbor.stinkyboi.com >/dev/null 2>&1
+
+      - name: Read every platform from Harbor
+        working-directory: .github/harbor/batches/${{ matrix.batch }}
+        run: >-
+          skopeo sync --src yaml --dest dir --src-tls-verify=true
+          --src-authfile "$RUNNER_TEMP/reader.json" --all --preserve-digests
+          --scoped sync.yaml images >/dev/null 2>&1
+
+      - name: Require every alias to match its reviewed digest
+        working-directory: .github/harbor/batches/${{ matrix.batch }}
+        run: sha256sum --check --strict --quiet expected.sha256
+
+      - name: Remove mirror reader
+        if: always() && steps.aws.outcome == 'success'
+        run: rm -f -- "$RUNNER_TEMP/reader.json"
+
+      - name: Leave production tailnet
+        if: always() && steps.join.outcome == 'success'
+        run: sudo tailscale logout >/dev/null 2>&1
+
+  receipt:
+    name: Full Harbor catalog (223 entries, 408 aliases, 32 batches)
+    needs: [validate, verify]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: homelab-production
+    permissions:
+      contents: read
+    steps:
+      - *checkout
+      - *fetch_main
+      - *ancestry
+      - *fresh

@@ -1,0 +1,23 @@
+---
+harbor.stinkyboi.com:
+  images:
+    mirror/docker.io/goharbor/harbor-exporter:
+      - "e1b0a248f61aad5084c5d1612d5f1da89f99c23ce743eaf8cba913d6d00c0547"
+      - "v2.15.2"
+    mirror/docker.io/goharbor/nginx-photon:
+      - "7eff0287d5ad0f35754e162c8481ced04bbde107153ce586cefb15ee74fa1311"
+      - "v2.15.4"
+    mirror/docker.io/library/postgres:
+      - "14.23-bookworm"
+      - "f819dd96de74db3de87d13f0a4fbcdfbdc4f4ca37ed6e0807bf73848170eae3d"
+    mirror/docker.io/pgvector/pgvector:
+      - "0.8.1-pg16-bookworm"
+      - "33198da2828a14c30348d2ccb4750833d5ed9a44c88d840a0e523d7417120337"
+    mirror/ghcr.io/external-secrets/external-secrets:
+      - "6888f243e5f8f7592c6d7fae2a5547c9e33531441b47b53807b9093b25a00e31"
+      - "v2.15.0"
+    mirror/ghcr.io/linuxserver/bazarr:
+      - "8b30e81c4aec2991f469e78fae8afaa89ecc9b21a80e3897f50427216b55470c"
+    mirror/registry.k8s.io/kube-apiserver:
+      - "c7aac63a5f4154da416802b1ecb3f5349d9eade8f3cc3dcf57efb5ed0f685e69"
+      - "v1.34.11"

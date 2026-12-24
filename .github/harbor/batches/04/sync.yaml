@@ -1,0 +1,22 @@
+---
+harbor.stinkyboi.com:
+  images:
+    mirror/cgr.dev/chainguard/python:
+      - "1c4deeea85db49ab5f6bcd9e7fc0bf3fd8439e99f7bde45330f40400685eb394"
+    mirror/docker.io/adinhodovic/compass:
+      - "0.9.0"
+      - "f8f99955b60d3b5d0f2747d5a911d1b03c8ca1aff8f6aa592d1cc7fa2d8020c0"
+    mirror/docker.io/istio/ztunnel:
+      - "1.27.3-distroless"
+      - "3837029816e78cb6fc88d928dc5c6c58522ab9346772a1409b7f7da00d9de4ce"
+    mirror/docker.io/library/redis:
+      - "be12e65091d989f16a072bf985e42438d513fb2c20fb1e24366d89fa7a0193ff"
+    mirror/docker.io/louislam/uptime-kuma:
+      - "2.5.11"
+      - "7554dba313c84e44fee921ef3b5626ba1c711e412e82815e8c957517026112a9"
+    mirror/ghcr.io/jkroepke/kube-webhook-certgen:
+      - "1.8.2"
+      - "e133b64c08377a107298ac3352504bd3cd21f13282bc2aac099a88a7888b3f54"
+    mirror/registry.k8s.io/networking/kube-network-policies:
+      - "c671f98e444825d57c590c92da1b5e66070917c4d3dff1f9279775e6b73254fe"
+      - "v1.1.2"

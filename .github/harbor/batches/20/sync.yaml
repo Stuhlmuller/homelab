@@ -1,0 +1,23 @@
+---
+harbor.stinkyboi.com:
+  images:
+    mirror/docker.io/goharbor/harbor-registryctl:
+      - "30bd1ace4e3bb390d75b84673f98ddb4a69fcc6d116932ea764391df01943fb7"
+      - "v2.15.4"
+    mirror/docker.io/library/traefik:
+      - "575fa15b135078fe5e50aa847987d96dbddd7b093c172429618404df73f3fa7c"
+      - "v3.7.14"
+    mirror/ghcr.io/cleanuparr/cleanuparr:
+      - "2.11.3"
+      - "cdfeff21366be8a1018b90af9e98467f555ace2b738a5a50961546bdf673c1f5"
+    mirror/quay.io/argoproj/argocd:
+      - "c612d570cb6d6ff29afb72932c1bfe98a1ecc234df50f8ea4873fb7066e760fc"
+      - "v3.4.2"
+    mirror/quay.io/jetstack/cert-manager-cainjector:
+      - "d08d2695ad3714ba42a04c07f3a15fef6e1accd02716a5ac66ba1fa8f99afca6"
+      - "v1.20.5"
+    mirror/quay.io/jetstack/cert-manager-controller:
+      - "6c13d61e0348a5bc3477f8ea9a928624300b30d19b1c72a7d2b90372fc713db4"
+    mirror/quay.io/prometheus/alertmanager:
+      - "51a825c2a40acc3e338fdd00d622e01ec090f72be2b3ea46be0839cd47a4d286"
+      - "v0.32.1"

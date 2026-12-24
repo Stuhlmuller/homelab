@@ -1,0 +1,22 @@
+---
+harbor.stinkyboi.com:
+  images:
+    mirror/docker.io/goharbor/harbor-core:
+      - "d7b780d23721a000f0fb8e181add6675eafa336de5d033b77fd7da0c171ff7f7"
+      - "v2.15.2"
+    mirror/docker.io/library/postgres:
+      - "7d3852670a11f0cb9cb1cd50916dc02a0021143fb22d96b78eeef26348abe55c"
+    mirror/ghcr.io/dispatcharr/dispatcharr:
+      - "f81924fa3dbfeb463b3908be7e086bf58aacbd2ba56062bfb555ee3a471acf8f"
+    mirror/ghcr.io/kagent-dev/kagent/skills-init:
+      - "0.10.6"
+      - "aa687d91e2e55095307524674f6ba093ade04ee5b335700fd106642a93e786b9"
+    mirror/ghcr.io/siderolabs/installer:
+      - "628028e819d7753a97837fbf4c75692a217c302b5e3507cca2fec52dceb41630"
+      - "v1.12.12"
+    mirror/lscr.io/linuxserver/prowlarr:
+      - "2.5.2"
+      - "aaa16ba7d66e413db6d0358d3b6c68d833578ba7f176f24a51807181e7637fce"
+    mirror/registry.k8s.io/kube-controller-manager:
+      - "cbb63968eb76f6a167b075a12132d690bb2be11a25088fc0ac549d6aa6f8035f"
+      - "v1.34.11"

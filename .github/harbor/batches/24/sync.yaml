@@ -1,0 +1,23 @@
+---
+harbor.stinkyboi.com:
+  images:
+    mirror/cgr.dev/chainguard/python:
+      - "dbf4eef72b07e2112cc104eec4fed2ddf58d2a7e2e488283371f96bab9b94ae8"
+      - "latest"
+    mirror/docker.io/library/mysql:
+      - "6ea90827b1100f8f2ae306a539f86d2c264a26ed435a2a9f75551dd5c3aeb242"
+      - "8.4.11"
+    mirror/docker.io/library/redis:
+      - "becdda6c7f4b3fb42e42fd7f120bbf5c54c4caaaf16f26da24e4563d2c1f0576"
+    mirror/factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:
+      - "ac4159f8c36dabd29ea65a8dfe500ed8ef5840711c363a28c18dd0de191e6d02"
+      - "v1.14.4"
+    mirror/ghcr.io/mastodon/mastodon:
+      - "0bf26ebfb7d694bddd2fcf0c5769642ac29d997eb42169c540963cf0f27ee6ca"
+      - "v4.7.3"
+    mirror/ghcr.io/multica-ai/multica-backend:
+      - "d7a11917ee768aabc2cab34e89b6897de1c45b321ca44a6c5e5e33e223276f66"
+      - "v0.4.29"
+    mirror/lscr.io/linuxserver/deluge:
+      - "2.2.0-ls387"
+      - "e2a537991884a514b64d7adf857e39b5e9239a1c76e52114e52bf10707dde772"

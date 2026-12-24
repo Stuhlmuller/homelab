@@ -1,0 +1,23 @@
+---
+harbor.stinkyboi.com:
+  images:
+    mirror/docker.io/curlimages/curl:
+      - "7c12af72ceb38b7432ab85e1a265cff6ae58e06f95539d539b654f2cfa64bb13"
+      - "8.21.0"
+    mirror/docker.io/pgvector/pgvector:
+      - "16e62164a405447dca191079a924ee5b8a9dbf04fe53128701ffbea857b37782"
+    mirror/ghcr.io/immich-app/immich-server:
+      - "fc880c1bf665b4aab1e74c15e56ab871225989cd546536e6b77e771869af06bd"
+      - "v3.4.2"
+    mirror/ghcr.io/immich-app/postgres:
+      - "18-vectorchord1.1.1"
+      - "f7388adc1e3414800a71506528917f4f5615249f5fe7a872b1e1431e01b72ad7"
+    mirror/ghcr.io/siderolabs/kubelet:
+      - "40c4200b8163a952bbde447febd9822cb986b70ec785f39c4cfcb8e377b05b55"
+      - "v1.35.9"
+    mirror/ghcr.io/stefanprodan/podinfo:
+      - "0c73d438b0fe28c1d52bac0d6aafa04efe2023910378c4b436e234f56b6e9b99"
+      - "6.9.3"
+    mirror/lscr.io/linuxserver/radarr:
+      - "6.3.0"
+      - "fe051413dfd91b383ba04910552e83fb0306895fefee275c48dafe7bb90807dc"

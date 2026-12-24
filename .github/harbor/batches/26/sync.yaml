@@ -1,0 +1,23 @@
+---
+harbor.stinkyboi.com:
+  images:
+    mirror/cgr.dev/chainguard/redis:
+      - "deddaf0f4b0b81113096bd0ff91bd0f20edc9c7314aaa6276266d8854da33902"
+      - "latest"
+    mirror/docker.io/clickhouse/clickhouse-server:
+      - "26.4"
+      - "c7796a1335d14385c052f10061cf719f4a368a908432ec25980860b1333e9ccd"
+    mirror/docker.io/goharbor/valkey-photon:
+      - "7337783e8148f01a25b113f5c7b1d640f78b1860fcaf80a33d0dbb294f7b99d0"
+      - "v2.15.2"
+    mirror/docker.langfuse.com/langfuse/langfuse:
+      - "4.35.0"
+      - "a5d8d2457702ab7e051bc0788d73871970caebd10aae6635e87cfb736e4067cd"
+    mirror/ghcr.io/n8n-io/n8n:
+      - "d02752c6ab446ae9db8deec2f9cc887c378f77cdcad31650814df936b7386dfb"
+    mirror/quay.io/cilium/cilium-envoy:
+      - "bdef13043ebaa7b9dcd8e3a86be41080bb5369e017cd759a12daf89e2b8fafe7"
+      - "v1.39.6-1794557904-dee711ff0e84b106edd0abcdd71961af1b870359"
+    mirror/registry.k8s.io/kube-state-metrics/kube-state-metrics:
+      - "1545919b72e3ae035454fc054131e8d0f14b42ef6fc5b2ad5c751cafa6b2130e"
+      - "v2.18.0"

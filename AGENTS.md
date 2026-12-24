@@ -58,6 +58,9 @@ See the [OpenWiki skill](.agents/skills/openwiki/SKILL.md).
 Run the workflow checks in the [validation runbook](openwiki/guides/validation-runbook.md) before committing workflow changes. See
 [workflow headers](openwiki/guides/repo-rules.md#7-documentation) and the
 [CI/CD guide](openwiki/guides/ci-cd.md).
+For [Harbor catalog verification](.github/workflows/harbor-mirror.yml),
+review the [batch inputs and receipt](openwiki/guides/harbor-tailscale-production.md#protected-catalog-check)
+before approving a change to the workflow contract.
 
 <!-- BEGIN USER-SPECIFIED: Do not modify -->
 These CI/CD rules were defined through a structured grilling process and must not be altered without re‑running the same decision protocol. Any changes to the eight numbered rules require a new review cycle.

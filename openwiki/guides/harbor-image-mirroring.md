@@ -198,10 +198,10 @@ The normal mirror retains artifacts independently of upstream tags and
 deletion. It is separate from Harbor proxy caches.
 
 **Publication hold.** [PR #2984](https://github.com/Stuhlmuller/homelab/pull/2984)
-removed `harbor-mirror.yml` and the Talos apply helper. The workflow and
-batch instructions below describe the former process. Do not use an old
-run to authorize new mirrors. A protected replacement must verify the
-current reviewed catalog against Harbor before activation.
+removed the original workflow and Talos apply helper. The replacement
+[protected catalog check](harbor-tailscale-production.md#protected-catalog-check)
+only reads Harbor. Require a successful full receipt for the current inputs
+and separate recovery evidence before any node change.
 
 Every digest-named tag and reviewed source alias must already
 resolve to the catalog digest. The verifier uses the project reader to pull
@@ -212,14 +212,19 @@ through an approved Harbor project and verify its source and destination
 digests before retrying. Leave the consumer unchanged if no approved
 project supports the source.
 
-The planner records the scope, image count and batch count. Up to four
-batches run together with at most seven images per batch. Compare completion
+The reviewed matrix runs two batches at once with up to seven catalog
+entries per batch. Compare completion
 times, successful blob bytes per minute and the registry and node memory
 headroom with the previous serial run. Check pressure, restarts, throttling,
 timeouts and HTTP 5xx while watching ordinary pulls. If load threatens
 service health, stop the run and reduce `max-parallel` through protected
 review. Repeat the full check after changing the workflow. Do not count an
 interrupted, skipped or failed matrix as verification.
+
+### Historical publisher behavior
+
+The following retry and upload behavior belonged to the removed publisher.
+The read-only workflow stops on a failed copy.
 
 Authenticated OCI-index pulls retry classified transport and Harbor HTTP 5xx
 read failures up to five times, with 2/4/8/16-second delays. Other authenticated

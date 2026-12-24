@@ -1,0 +1,23 @@
+---
+harbor.stinkyboi.com:
+  images:
+    mirror/cgr.dev/chainguard/cosign:
+      - "3fad8be83b93869051c08bb98f36612afe81dabe06c288e70e41ce09a037ba18"
+      - "latest"
+    mirror/cgr.dev/chainguard/python:
+      - "a60f60d6c19d4a9244ad739fbab8927df8f885a7779bfb160f842d7970a7a334"
+    mirror/docker.io/grafana/grafana:
+      - "13.2.0"
+      - "3fd54ae1214669f8355f065ec9f6445d5279a3d77095ab048ca045685272429b"
+    mirror/docker.io/istio/pilot:
+      - "1.30.6-distroless"
+      - "c5cf6e6e43da9b0aac94b68bd38b6d74ac2c27f9de44b8c8bdcc4f5c9b735ef5"
+    mirror/ghcr.io/multica-ai/multica-web:
+      - "2aba8c3507fb869c1562eca50cc27e5a696bdca8880678c8c8ccecc113572e4f"
+      - "v0.4.29"
+    mirror/ghcr.io/siderolabs/kubelet:
+      - "d30a104cc43649aff40f94b00a935b75c4f0a17ae2317f5fabf43974c7055616"
+      - "v1.34.11"
+    mirror/registry.k8s.io/kube-proxy:
+      - "ab8219b43a5ddbafad58bf901509c29994e79fcd7e3b6c47f67f0af790328d89"
+      - "v1.34.11"

@@ -1,0 +1,24 @@
+---
+harbor.stinkyboi.com:
+  images:
+    mirror/docker.io/istio/pilot:
+      - "1.28.10-distroless"
+      - "cc661a8540a2cc459a29ba9ba832df542afcae90b52833ca81225b55f4def752"
+    mirror/docker.io/valkey/valkey:
+      - "4436c94fc34ce4af0354b9379d433a1f258998fb955f995c89822f98c14a8cab"
+      - "8.0"
+    mirror/ghcr.io/n8n-io/n8n:
+      - "3.3.0"
+      - "e06707c78ef5adb302b47909f8fee5caf8d389a7e5f3f0e03165214f6178565e"
+    mirror/ghcr.io/nofxaios/nofx/nofx-frontend:
+      - "6c1e56336433e82eb5e750034d2991a8dbebd89a6b19119c4b12601ef1842887"
+      - "stable"
+    mirror/ghcr.io/sigstore/cosign/cosign:
+      - "de9c65609e6bde17e6b48de485ee788407c9502fa08b8f4459f595b21f56cd00"
+      - "v3.0.6"
+    mirror/registry.k8s.io/kube-proxy:
+      - "d08adb0c8c2c68075f1e6fa6c4c82880c5af54c1686ac20d22af612082c32a31"
+      - "v1.35.9"
+    mirror/registry.k8s.io/pause:
+      - "3.10"
+      - "ee6521f290b2168b6e0935a181d4cff9be1ac3f505666ef0e3c98fae8199917a"

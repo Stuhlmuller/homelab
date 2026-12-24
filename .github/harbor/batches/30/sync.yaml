@@ -1,0 +1,24 @@
+---
+harbor.stinkyboi.com:
+  images:
+    mirror/cgr.dev/chainguard/node:
+      - "f3ff59f82002e261f6ccc1eb3e876df19666502a0e16b7f535690e1d26895ae9"
+      - "latest-dev"
+    mirror/codeberg.org/k8s-gateway/k8s_gateway:
+      - "0b556f261d46873d7d2e86e5d345bb99db30de6b3869b83e32d273a466e980e4"
+      - "1.9.0"
+    mirror/docker.io/goharbor/harbor-registryctl:
+      - "223d5cb49d5dbf0ba4ae022e7dd9775fa459904112dc12084d3aaa36c1408362"
+      - "v2.15.2"
+    mirror/docker.io/library/postgres:
+      - "18.4-bookworm"
+      - "882236b897e39051d2368c5ccc6cda944904723506b2dfc97f2a8f5bc9afa382"
+    mirror/docker.io/valkey/valkey:
+      - "418652cfb58ef879d4978c33553735d7147016032d5aefaa14c828e611eb9dfd"
+      - "9"
+    mirror/ghcr.io/qdm12/gluetun:
+      - "fa19cc76b2af13d57a8d3dc3066f2ada061b1c761b8aecf989b3877c0486e027"
+      - "v3.41.3"
+    mirror/ghcr.io/siderolabs/installer:
+      - "f4f6b6f6e515c9fbbd68e0effc78e549827a5d316df8a3476206c44f009ae4a5"
+      - "v1.11.6"

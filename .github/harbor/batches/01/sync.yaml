@@ -1,0 +1,19 @@
+---
+harbor.stinkyboi.com:
+  images:
+    mirror/cgr.dev/chainguard/busybox:
+      - "f7d9063f22547e726221275158930e5033be3c6d8340c6867afb7d0d779fad8d"
+      - "latest"
+    mirror/cgr.dev/chainguard/static:
+      - "fe55470f22d3259488d9d3739168d8f04da67755f0b69382bc26eda4a7d3d327"
+      - "latest"
+    mirror/docker.io/library/busybox:
+      - "1.28"
+      - "141c253bc4c3fd0a201d32dc1f493bcf3fff003b6df416dea4f41046e0f37d47"
+    mirror/docker.io/queeup/upnpc-container:
+      - "2d8a0d395f4e653943abd87324096842eb884409bb31f2a8d743a871592dcb87"
+      - "5bf14ccbe1cac2994e34c01bc6a677010e68e28705c6176a9ef7b3ebfbf5bec6"
+      - "v2.3.3-r2"
+    mirror/ghcr.io/openclaw/openclaw:
+      - "2026.9.2"
+      - "a8604855b76cd613cbaa45d6db093dc017b09a2faea5dc9cee023fb7ac262250"

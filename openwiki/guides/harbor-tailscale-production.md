@@ -7,11 +7,51 @@ tags: [homelab, guides]
 
 # Harbor access through Tailscale
 
-The production verifier was [removed in #2984](https://github.com/Stuhlmuller/homelab/pull/2984).
-There is no scheduled receipt. Keep [mirror activation](harbor-image-mirroring.md#delivery)
-on hold until the replacement verifies the entire reviewed catalog in
-`homelab-production`. The identity and cleanup rules below describe the
-requirements for that replacement.
+## Protected catalog check
+
+[Verify Harbor Catalog](../../.github/workflows/harbor-mirror.yml) replaces
+the verifier [removed in #2984](https://github.com/Stuhlmuller/homelab/pull/2984).
+A push to `main` changing the workflow, [inputs](../../.github/harbor)
+or catalog runs repository validation followed by 32 production batches.
+There is no scheduled or manual trigger. Keep [mirror activation](harbor-image-mirroring.md#delivery)
+on hold until every batch and the final **Full Harbor catalog** job succeed
+in one run. Record the revision and run URL privately. A cancellation,
+skipped job or earlier run with different inputs cannot qualify a cutover.
+
+Two batches run concurrently. Each reads at most seven catalog entries,
+including all platforms for each distinct tag. Budget around 115 GiB of
+transfer for the current set. Watch Harbor latency, 5xx responses, node
+pressure and ordinary pulls. Cancel on service degradation. No job
+publishes images, changes nodes or uploads logs or registry content.
+
+### Updating the catalog
+
+Update the [batch fixtures](../../.github/harbor/batches) with the catalog
+in the same PR. Keep a repository and digest pair together with all its
+aliases, using the format below. Compare the union of expected paths and
+digests with the catalog in both directions. Reject missing, extra,
+duplicate or conflicting aliases and any registry other than Harbor.
+Test each batch with Skopeo in a separate empty destination. Update the
+matrix and receipt counts if coverage changes.
+
+From the checkout root, refresh the input list in byte order and review
+the resulting diff. The list binds the catalog, both files for every
+batch, the JSON schemas and the CUE distribution checksum.
+
+```sh
+export LC_ALL=C
+sha256sum clusters/homelab/platform/image-policy/images.json \
+  .github/harbor/cue.sha256 .github/harbor/*.schema.json \
+  .github/harbor/batches/*/sync.yaml .github/harbor/batches/*/expected.sha256 \
+  > .github/harbor/inputs.sha256
+sha256sum .github/harbor/inputs.sha256
+```
+
+Review that hash in the workflow before updating the complete canonical
+workflow digest in [Conftest](../../policy/workflows.rego). Require operator
+peer review and both positive and negative tests. Never update a digest
+just to silence a failure. Check inputs before joining, before assuming
+the read session and again for the final receipt.
 
 ## Identity and access
 

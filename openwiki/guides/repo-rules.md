@@ -681,6 +681,16 @@ label or revert both selectors together. Keep account setup manual.
   - `description:` (short purpose)
 - The header must be documented in `openwiki/guides/repo-rules.md` and referenced in the `AGENTS.md` file.
 
+[Verify Harbor Catalog](../../.github/workflows/harbor-mirror.yml) checks
+every platform after a protected push changes the verifier, its fixtures or
+the catalog. The workflow uses `contents: read` and calls the existing
+revision-pinned reusable validation workflow. Only the production matrix
+requests `id-token: write`. The job reuses the apply OIDC identities and
+passes the existing temporary AWS credential variables only to the reader
+login step. No new secrets, environment variables or dispatch inputs.
+See [the read-only limits](harbor-tailscale-production.md#protected-catalog-check)
+before reviewing the exact workflow digest.
+
 ## 8. CI checks
 - All CI jobs run in the **`homelab-plan`** or **`homelab-production`** environments as appropriate, using OIDC‑derived credentials.
 

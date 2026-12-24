@@ -1,0 +1,23 @@
+---
+harbor.stinkyboi.com:
+  images:
+    mirror/cgr.dev/chainguard/valkey:
+      - "52e142902ab8edd43a7202e2f8422a6c87932d0bb29f89edf93e879e0450d3f1"
+      - "latest"
+    mirror/docker.io/istio/ztunnel:
+      - "1.29.9-distroless"
+      - "1.30.6-distroless"
+      - "140b48374e7480c6e0f842efd713608d139598f671e0512106681b90dba23671"
+      - "f01aeb51323b715b840f7018edb904d2a60176b7ddc63708b01953dce6ca8fca"
+    mirror/docker.io/library/python:
+      - "073ffebb96ae4d0ed73ccad59f08c47bd84af8a79f5258130f8458ac50ad9ff4"
+      - "3.13-bookworm"
+    mirror/docker.io/palantirtechnologies/bulldozer:
+      - "1.19.3"
+      - "fceda09f589dd5d04a70886d9795e3c1c287cbc2a6065258fd41bb911ff5e0ca"
+    mirror/docker.io/palantirtechnologies/policy-bot:
+      - "1.41.1"
+      - "1babe4d474db1ed7184146fbd2d332138c30121b2f860451347d9dbb825f5a20"
+    mirror/public.ecr.aws/rolesanywhere/credential-helper:
+      - "8f366a68499d06097d0ddb78f882298f17997eeb7171fc3f5e59ebc8c58ec46a"
+      - "latest"
