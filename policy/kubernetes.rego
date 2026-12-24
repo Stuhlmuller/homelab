@@ -377,6 +377,10 @@ internal_waypoint_gateway if {
 # Each private Gateway owns one HTTPS listener. Envoy resolves the local parameters
 # reference before it provisions the data plane.
 tailnet_gateways := {
+	"uptime-kuma": {"namespace": "monitoring", "hostname": "uptime-kuma.stinkyboi.com"},
+	"immich": {"namespace": "immich", "hostname": "immich.stinkyboi.com"},
+	"fleet": {"namespace": "fleet", "hostname": "fleet.stinkyboi.com"},
+	"home-assistant": {"namespace": "home-assistant", "hostname": "home.stinkyboi.com"},
 	"seerr": {"namespace": "media", "hostname": "seerr.stinkyboi.com"},
 	"opengym": {"namespace": "opengym", "hostname": "gym.stinkyboi.com"},
 }
@@ -445,13 +449,14 @@ reviewed_tailnet_proxy(name, route) if {
 	}}
 }
 
-tailnet_envoy_deployment("seerr") := {"envoyDeployment": {
+tailnet_envoy_deployment(name) := {"envoyDeployment": {
 	"pod": {"labels": {"istio.io/dataplane-mode": "ambient"}},
 	"container": {
 		"image": image,
 		"resources": {"requests": {"cpu": "100m", "memory": "128Mi"}},
 	},
 }} if {
+	name != "opengym"
 	image := input.spec.provider.kubernetes.envoyDeployment.container.image
 	regex.match(`^harbor\.stinkyboi\.com/mirror/docker\.io/envoyproxy/envoy(?::[a-zA-Z0-9_.-]+)?@sha256:[0-9a-f]{64}$`, image)
 }
@@ -461,9 +466,15 @@ tailnet_envoy_deployment("opengym") := {"envoyDeployment": {"container": {"image
 	regex.match(`^harbor\.stinkyboi\.com/mirror/docker\.io/envoyproxy/envoy(?::[a-zA-Z0-9_.-]+)?@sha256:[0-9a-f]{64}$`, image)
 }
 
-tailnet_dns_service(_, route) := {
+staged_gateways := {"uptime-kuma", "fleet", "home-assistant", "immich"}
+
+tailnet_dns_service(name, _) := {} if name in staged_gateways
+
+tailnet_dns_service(name, route) := {
 	"annotations": {"coredns.io/hostname": route.hostname},
 	"labels": {"homelab.rst.io/private-dns": "approved"},
+} if {
+	not name in staged_gateways
 }
 
 public_external_route if {
