@@ -12,6 +12,7 @@ resources:
   - serviceaccount.yaml
   - externalsecret.yaml
   - harbor-pull-secret.yaml
+  - dhi-pull.yaml
   - proxy-pull.yaml
   - core-bootstrap-pull.yaml
   - core-pull.yaml
