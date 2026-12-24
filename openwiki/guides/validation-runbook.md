@@ -35,16 +35,24 @@ Kustomize overlay. Rendering the full set catches missing shared components
 even when their consumers were untouched. Run `nix flake check` to render those
 overlays and Argo CD self-management alongside the offline tests. Stage new
 files first so the flake includes them. To check the working tree directly,
-including untracked files, run the following command.
+including untracked files, run this from the repository root. Each directory
+must contain at least one overlay. The loop stops at the first render error.
 
 ```sh
-for overlay in clusters/homelab/{platform,apps,argocd}/*; do
-  test -f "$overlay/kustomization.yaml" || continue
-  echo "rendering $overlay"
-  if ! kubectl kustomize "$overlay" >/dev/null; then
-    exit 1
-  fi
-done
+(
+  for area in apps platform argocd; do
+    root="clusters/homelab/$area"
+    for manifest in "$root"/*/kustomization.yaml; do
+      if [ ! -f "$manifest" ]; then
+        echo "No overlays found under $root" >&2
+        exit 1
+      fi
+      overlay=${manifest%/*}
+      echo "rendering $overlay"
+      kubectl kustomize "$overlay" >/dev/null || exit 1
+    done
+  done
+)
 ```
 
 Run the server-side diff for the changed overlay. Replace `SERVICE` or `APP`
