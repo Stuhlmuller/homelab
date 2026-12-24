@@ -261,6 +261,7 @@ inputs = {
       }
 
       server = {
+        podLabels = local.api_controller_labels
         image = {
           repository = "harbor.stinkyboi.com/mirror/quay.io/argoproj/argocd"
         }
