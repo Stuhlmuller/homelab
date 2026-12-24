@@ -234,7 +234,7 @@ spec:
         - name: harbor-proxy-dockerhub-pull
       containers:
         - name: quiesce
-          image: harbor.stinkyboi.com/proxy-dockerhub/library/python:218761489de417a6eb0808e264cbdd7043ec6659fe5a61898815e9848536541d@sha256:218761489de417a6eb0808e264cbdd7043ec6659fe5a61898815e9848536541d
+          image: harbor.stinkyboi.com/proxy-dockerhub/library/python:3.14.7-alpine3.23@sha256:218761489de417a6eb0808e264cbdd7043ec6659fe5a61898815e9848536541d
           command: [python3, -I, -B, /scripts/quiesce.py]
           securityContext:
             allowPrivilegeEscalation: false
