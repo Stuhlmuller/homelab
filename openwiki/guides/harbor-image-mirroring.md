@@ -136,7 +136,16 @@ outside the admission allowlist after the alias moves. Use the retained
 digest-tagged reference for that version. Only the current tagged Python and
 curl rows select native imports.
 
-Native Harbor replication is currently limited to
+Harbor pulls the Docker Hardened Images listed in `DHI_CHANNELS` in
+`clusters/homelab/apps/harbor/bootstrap.py` hourly. Each rule tracks one
+moving major-version and OS tag in its existing destination repository.
+Deployment digests stay pinned. After rotating the read-only Docker token
+in SSM, allow up to one hour for `harbor-dhi-pull` to refresh and four more
+for `harbor-dhi-sync` to update the registry credential and reconcile rules.
+Removing an entry leaves the existing Harbor rule in place. Disable that
+rule separately when retiring a channel.
+
+Native Chainguard replication covers
 `cgr.dev/chainguard/python:latest` and `cgr.dev/chainguard/curl:latest`, which
 it imports into private `homelab/chainguard/python:latest` and
 `homelab/chainguard/curl:latest` repositories. After bootstrap has reconciled

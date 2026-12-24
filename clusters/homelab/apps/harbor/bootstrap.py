@@ -174,6 +174,65 @@ def read_replication_policy(path=None):
     return policy
 
 
+# Moving runtime tags stay separate from deployment pins and versioned rollback tags.
+DHI_CHANNELS = (
+    ("harbor-core", "2-debian13", "homelab/dhi"),
+    ("harbor-exporter", "2-debian13", "homelab/dhi"),
+    ("harbor-jobservice", "2-debian13", "homelab/dhi"),
+    ("harbor-portal", "2-debian13", "homelab/dhi"),
+    ("harbor-redis", "2-debian13", "homelab/dhi"),
+    ("harbor-registry", "2-debian13", "homelab/dhi"),
+    ("harbor-registryctl", "2-debian13", "homelab/dhi"),
+    ("harbor-trivy-adapter", "2-debian13", "homelab/dhi"),
+    ("nginx", "1-debian13", "homelab/dhi"),
+    ("alertmanager", "0-debian13", "mirror/dhi.io"),
+    ("busybox", "1-alpine3.24", "mirror/dhi.io"),
+    ("coredns", "1-debian13", "mirror/dhi.io"),
+    ("dex", "2-debian13", "mirror/dhi.io"),
+    ("external-secrets", "2-debian13", "mirror/dhi.io"),
+    ("kube-state-metrics", "2-debian13", "mirror/dhi.io"),
+    ("metrics-server", "0-debian13", "mirror/dhi.io"),
+    ("prometheus", "3-debian13", "mirror/dhi.io"),
+    ("redis", "8-alpine3.24", "mirror/dhi.io"),
+    ("uptime-kuma", "2-debian13", "mirror/dhi.io"),
+)
+
+
+def reconcile_dhi(client):
+    try:
+        config = json.loads(Path("/dhi/.dockerconfigjson").read_text(encoding="utf-8"))
+        auth = config["auths"]["dhi.io"]["auth"]
+        user, _, token = base64.b64decode(auth, validate=True).decode().partition(":")
+        if not user or not token or any(c.isspace() for c in user + token):
+            raise ValueError
+    except (OSError, KeyError, ValueError, TypeError):
+        raise BootstrapError("Invalid DHI pull credential") from None
+
+    desired = {"name": "dhi.io", "url": "https://dhi.io", "type": "docker-registry", "insecure": False}
+    registry = find_registry(client, desired["name"])
+    if registry is None:
+        credential = {"type": "basic", "access_key": user, "access_secret": token}
+        identifier = create_registry(client, {**desired, "credential": credential})
+    else:
+        identifier = registry["id"]
+        current, _ = client.request("GET", f"/registries/{identifier}")
+        if not registry_matches(current, desired) or current.get("ca_certificate"):
+            raise BootstrapError("Unexpected DHI registry endpoint or trust settings")
+        # Harbor masks secrets on read and uses flat credential fields for updates.
+        client.request("PUT", f"/registries/{identifier}",
+                       {"credential_type": "basic", "access_key": user, "access_secret": token},
+                       json_response=False)
+    verified, _ = client.request("GET", f"/registries/{identifier}")
+    if not registry_matches(verified, desired) or verified.get("ca_certificate"):
+        raise BootstrapError("DHI registry verification failed")
+
+    for index, (repository, tag, namespace) in enumerate(DHI_CHANNELS):
+        reconcile_pull_policy(client, pull_policy(
+            f"dhi-{repository}-stable", f"Mirror dhi.io/{repository}:{tag}",
+            identifier, repository, tag, namespace, f"0 {index * 3 + 1} * * * *", paused=False,
+        ))
+
+
 def desired_registry(name):
     if name not in ("cgr.dev", "registry-1.docker.io"):
         raise BootstrapError("unsupported replication registry")
@@ -820,6 +879,11 @@ def main(args=()):
     backfill = tuple(args) == ("--backfill-scans",)
     operation = "Harbor scan backfill" if backfill else "Harbor bootstrap"
     try:
+        if tuple(args) == ("--sync-dhi",):
+            operation = "Harbor DHI sync"
+            reconcile_dhi(Client(read_secret("admin-password")))
+            print(f"Verified DHI registry and {len(DHI_CHANNELS)} scheduled pull policies.")
+            return 0
         if backfill:
             client = Client(read_secret("admin-password"))
             project = read_project(client, "homelab")
