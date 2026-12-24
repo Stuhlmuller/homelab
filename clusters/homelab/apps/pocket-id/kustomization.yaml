@@ -8,6 +8,7 @@ components:
   - ../../components/harbor-readers/dockerhub
   - ../../components/harbor-readers/ghcr
   - ../../components/exclusive-batch
+  - enrollment-ui
 resources:
   - namespace.yaml
   - storage.yaml
