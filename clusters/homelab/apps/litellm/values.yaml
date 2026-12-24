@@ -5,6 +5,7 @@ image:
   tag: main-stable@sha256:2791e3241d7fa59ad942c54c237fb0d53a140b52fad2bd4b40c14a873dbc14a8
 # Batch Langfuse exports and bound oversized tool/prompt attributes.
 envVars:
+  HOME: /home/nonroot
   # The pinned image carries pricing data. Do not fetch it from GitHub at startup.
   LITELLM_LOCAL_MODEL_COST_MAP: "True"
   OTEL_BSP_SCHEDULE_DELAY: "15000"
@@ -35,6 +36,11 @@ serviceAccount:
   name: litellm
   automount: false
 podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+  # Give the gateway group read access to the owner-only Bedrock projection.
+  fsGroup: 65532
   seccompProfile:
     type: RuntimeDefault
 securityContext:
@@ -80,7 +86,7 @@ volumeMounts:
     mountPath: /var/run/secrets/litellm-postgres
     readOnly: true
   - name: bedrock
-    mountPath: /root/.aws
+    mountPath: /home/nonroot/.aws
     readOnly: true
 masterkeySecretName: litellm-provider-keys
 masterkeySecretKey: LITELLM_MASTER_KEY
