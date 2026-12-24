@@ -7,7 +7,8 @@ tags: [identity, gateway, oidc]
 
 # Choosing an application sign-in boundary
 
-Start with one confidential client per app and exact HTTPS redirects.
+Only replace existing logins. Keep apps already open within Tailscale
+on their current network boundary. Start with one confidential client per app and exact HTTPS redirects.
 Assign an explicit allowed group at Pocket ID. An unrestricted client admits
 unassigned users. Keep administrators separate from app membership. Map
 the immutable issuer and subject to an existing account only with proof of
@@ -15,33 +16,14 @@ ownership. Test a nonmember and a removed member through session expiry.
 
 ## Native client
 
-Use code flow with PKCE where supported. Discover endpoints from
-[the issuer](https://id.stinkyboi.com/.well-known/openid-configuration).
-For a Grafana pilot merge these keys into the existing Helm values and add
-an ExternalSecret volume at the indicated path. Retain Azure AD and the
-local form. The example restricts sign-in to already linked pilot viewers.
-Never turn an existing editor into a viewer during testing.
-
-```yaml
-grafana.ini:
-  auth.generic_oauth:
-    enabled: true
-    name: Pocket ID
-    allow_sign_up: false
-    auto_login: false
-    use_pkce: true
-    client_id: $__file{/etc/secrets/grafana.oidc/client-id}
-    client_secret: $__file{/etc/secrets/grafana.oidc/client-secret}
-    scopes: openid profile email groups
-    auth_url: https://id.stinkyboi.com/authorize
-    token_url: https://id.stinkyboi.com/api/oidc/token
-    api_url: https://id.stinkyboi.com/api/oidc/userinfo
-    groups_attribute_path: groups
-    allowed_groups: grafana-pilot
-    role_attribute_path: contains(groups[*], 'grafana-pilot') && 'Viewer'
-    role_attribute_strict: true
-    allow_assign_grafana_admin: false
-```
+Use [Grafana](../../clusters/homelab/apps/grafana/values.yaml) as the
+working example for [local onboarding](../runbooks/pocket-id.md#local-onboarding).
+Its confidential client uses authorization code flow with PKCE, the
+`sub` login, signature checks against the issuer JWKS and the restricted
+`client_groups` scope. Grafana permits only `grafana-pilot` and maps it
+to Viewer. Automatic login stays off to preserve Entra and local recovery.
+New users need an email address and explicit membership. Verify the
+callback, group rejection and role after login with a test account.
 
 Verify group scope and claim names on the actual client. Test discovery,
 JWKS and token access from the application's service identity through the

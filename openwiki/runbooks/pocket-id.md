@@ -173,14 +173,37 @@ the owner. It creates restricted groups, pins callback URLs and excludes
 all other accounts. It stops on membership drift. Revoke the client in
 Pocket ID before removing its credentials if rolling back.
 
-## Pilot status
+## Local onboarding
 
-Compass [keeps its existing tailnet access](../guides/sso-apps.md#dashboard-pilot-decision).
-Grafana has a restricted client and HTTPS discovery. The configured Grafana
-admin credential returned 401 for the users API during the pilot. Verify
-recovery access and existing account ownership before enabling Generic OAuth.
-Keep Entra and local access available. Avoid email-only identity linking.
+Network access and application accounts are separate. A new user needs
+access to the appropriate tailnet destinations. Pocket ID issues local
+credentials for integrated applications. No Entra account or organization
+invitation is needed for the Pocket ID login.
 
-The first populated restore preceded the second passkey and client setup.
-The post-registration restore Job repeats the scratch check for this state.
-A successful restore cannot demonstrate physical access to either passkey.
+1. While self-registration is open, the user visits
+   [Pocket ID signup](https://id.stinkyboi.com/signup), supplies a unique
+   email and registers a passkey. Add a backup passkey under
+   [Account](https://id.stinkyboi.com/settings/account).
+2. The administrator confirms the person's identity and exact account
+   before assigning any access. In [User Groups](https://id.stinkyboi.com/settings/admin/user-groups)
+   add approved Grafana readers to `grafana-pilot`. Keep the client
+   group restriction enabled. Signup alone grants no Grafana access.
+3. At [Grafana](https://grafana.stinkyboi.com/login) choose **Pocket ID**.
+   The first successful authorization creates a Viewer. Return users
+   use the same Pocket ID subject. A browser with an active Pocket ID
+   session can reuse it when consent and reauthentication allow.
+4. An existing Entra or local user should continue with their existing
+   method until account linking is verified. A matching email alone
+   cannot establish ownership. Stop on a collision and check the original
+   user ID, permissions and dashboard ownership before migrating.
+5. To offboard, remove the group membership and revoke the application's
+   active sessions. A group change alone does not invalidate issued cookies.
+
+Compass and other dashboards already open on the tailnet keep their
+existing access rules. A dashboard link grants no rights on the target.
+
+The [Grafana configuration](../../clusters/homelab/apps/grafana/values.yaml)
+uses PKCE, signed ID tokens and the client-specific group claim. Revert
+the Generic OAuth section and matching mount together to roll back.
+The configured Grafana admin credential returned 401 for the users API
+during initial discovery. Verify local recovery before removing Entra.

@@ -33,6 +33,12 @@ automountServiceAccountToken: false
 annotations:
   argocd.argoproj.io/sync-options: Replace=true
 extraSecretMounts:
+  - name: grafana-oidc
+    secretName: grafana-oidc
+    defaultMode: 0440
+    mountPath: /etc/secrets/grafana-oidc
+    readOnly: true
+    optional: false
   - name: grafana-azuread-sso
     secretName: grafana-azuread-sso
     defaultMode: 0440
@@ -54,6 +60,28 @@ grafana.ini:
     public_key_retrieval_disabled: true
   server:
     root_url: https://grafana.stinkyboi.com
+  auth:
+    oauth_allow_insecure_email_lookup: false
+  auth.generic_oauth:
+    enabled: true
+    name: Pocket ID
+    auto_login: false
+    allow_sign_up: true
+    client_id: homelab-grafana
+    client_secret: $__file{/etc/secrets/grafana-oidc/password}
+    scopes: openid profile email client_groups
+    auth_url: https://id.stinkyboi.com/authorize
+    token_url: https://id.stinkyboi.com/api/oidc/token
+    api_url: https://id.stinkyboi.com/api/oidc/userinfo
+    use_pkce: true
+    validate_id_token: true
+    jwk_set_url: https://id.stinkyboi.com/.well-known/jwks.json
+    login_attribute_path: sub
+    groups_attribute_path: client_groups
+    allowed_groups: grafana-pilot
+    role_attribute_path: contains(client_groups[*], 'grafana-pilot') && 'Viewer'
+    role_attribute_strict: true
+    allow_assign_grafana_admin: false
   auth.azuread:
     name: Entra ID
     enabled: true

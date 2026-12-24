@@ -49,7 +49,6 @@ spec:
             - {name: FIDO_CMDS_URL, value: disabled}
             - {name: ENCRYPTION_KEY_FILE, value: /run/identity/encryption-key}
             - {name: DB_CONNECTION_STRING_FILE, value: /run/identity/database}
-            - {name: STATIC_API_KEY_FILE, value: /run/pilot/password}
           ports:
             - {name: http, containerPort: 1411}
           startupProbe:
@@ -72,13 +71,10 @@ spec:
             capabilities: {drop: [ALL]}
           volumeMounts:
             - {name: credentials, mountPath: /run/identity, readOnly: true}
-            - {name: pilot, mountPath: /run/pilot, readOnly: true}
             - {name: data, mountPath: /app/data}
             - {name: cache, mountPath: /app/cache}
             - {name: tmp, mountPath: /tmp}
       volumes:
-        - name: pilot
-          secret: {secretName: pilot-bootstrap, defaultMode: 0440}
         - name: credentials
           secret: {secretName: pocket-id-runtime, defaultMode: 0440}
         - name: data
