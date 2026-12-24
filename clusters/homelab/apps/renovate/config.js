@@ -120,11 +120,9 @@ function renovatePolicy(token) {
       'schedule:automergeDaily',
       'security:openssf-scorecard',
     ],
+    npmrc: `registry=${npmProxy}\n`,
+    npmrcMerge: true,
     packageRules: [{
-      description: 'Use NORA for npm metadata when no registry was extracted.',
-      matchDatasources: ['npm'],
-      defaultRegistryUrls: [npmProxy],
-    }, {
       description: 'Replace explicit public npm URLs without redirecting private registries.',
       matchDatasources: ['npm'],
       matchRegistryUrls: ['https://registry.npmjs.org', 'https://registry.npmjs.org/'],
@@ -176,6 +174,8 @@ async function config() {
     throw new Error('Renovate cache volume is unavailable or full');
   }
   const hostRules = [
+    { matchHost: npmProxy, allowInternal: true },
+    { matchHost: gemsProxy, allowInternal: true },
     harborHostRule(harborConfigPath, 'proxy-dockerhub', `https://${harborHost}`, 'Docker Hub'),
     harborHostRule(ghcrReaderPath, 'proxy-ghcr', `https://${harborHost}:5443`, 'GHCR'),
     harborHostRule(quayReaderPath, 'proxy-quay', `https://${harborHost}:5445`, 'Quay'),
