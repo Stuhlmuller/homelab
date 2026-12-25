@@ -113,6 +113,12 @@ controllers:
             assert_single_config_tag PostgresHost "$PROWLARR_POSTGRES_HOST"
             assert_single_config_tag PostgresMainDb "$PROWLARR_POSTGRES_MAIN_DB"
             assert_single_config_tag PostgresLogDb "$PROWLARR_POSTGRES_LOG_DB"
+            # Delegate the UI challenge to the gateway. Pocket ID supplies the
+            # authenticated identity, so Prowlarr itself no longer shows Forms.
+            set_config_tag AuthenticationMethod External
+            set_config_tag AuthenticationRequired Enabled
+            assert_single_config_tag AuthenticationMethod External
+            assert_single_config_tag AuthenticationRequired Enabled
         securityContext:
           runAsGroup: 1000
           runAsUser: 1000
@@ -122,6 +128,8 @@ controllers:
           TZ: America/Los_Angeles
           PUID: "1000"
           PGID: "1000"
+          PROWLARR__AUTH__METHOD: External
+          PROWLARR__AUTH__REQUIRED: Enabled
         probes:
           startup:
             enabled: true

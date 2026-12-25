@@ -170,11 +170,11 @@ controllers:
             remove_config_tag AuthenticationEnabled
             remove_config_tag AuthenticationType
             set_config_tag AuthenticationMethod External
-            set_config_tag AuthenticationRequired DisabledForLocalAddresses
+            set_config_tag AuthenticationRequired Enabled
             assert_absent_config_tag AuthenticationEnabled
             assert_absent_config_tag AuthenticationType
             assert_single_config_tag AuthenticationMethod External
-            assert_single_config_tag AuthenticationRequired DisabledForLocalAddresses
+            assert_single_config_tag AuthenticationRequired Enabled
             mv -f "$config" /config/config.xml
         securityContext:
           allowPrivilegeEscalation: false
@@ -202,7 +202,7 @@ controllers:
           UMASK: "077"
           DELUGE_URL: http://deluge.media.svc.cluster.local:8112
           SONARR__AUTH__METHOD: External
-          SONARR__AUTH__REQUIRED: DisabledForLocalAddresses
+          SONARR__AUTH__REQUIRED: Enabled
         probes:
           startup:
             enabled: true
