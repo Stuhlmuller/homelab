@@ -6,6 +6,9 @@ on:
   push:
     branches:
       - main
+  schedule:
+    - cron: '0 12 * * *'
+# 4am Pacific Time (UTC-8, standard time)
 
 permissions:
   contents: read
@@ -13,7 +16,7 @@ permissions:
 jobs:
   terragrunt-apply:
     name: Terragrunt Apply
-    if: github.repository == 'Stuhlmuller/homelab' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.repository == 'Stuhlmuller/homelab' && (github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main'
     concurrency:
       group: terragrunt-apply-production
       cancel-in-progress: false
@@ -93,5 +96,5 @@ jobs:
           tg_output_capture: '0'
           tg_command: >-
             run --all --parallelism 1 --summary-per-unit --log-level error
-            --filter [${{ github.event.before }}...HEAD]
+            ${{ github.event_name == 'push' && format('--filter [{0}...HEAD]', github.event.before) || '' }}
             -- apply -lock-timeout=5m
