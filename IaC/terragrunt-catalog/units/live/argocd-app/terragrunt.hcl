@@ -36,7 +36,22 @@ locals {
   spec                 = try(local.stack_values.spec, {})
   sync_policy          = try(local.spec.syncPolicy, {})
   retry                = try(local.sync_policy.retry, {})
-  image_update         = try(local.stack_values.image_update, null)
+  # Per-app image_update wins when present (including an explicit null,
+  # which opts the application out); otherwise every application is
+  # enrolled automatically with a main image entry derived from its name.
+  image_update         = try(local.stack_values.image_update, {
+    paused = false
+    images = [{
+      alias            = local.name
+      image_name       = "harbor.stinkyboi.com/homelab/${local.name}:stable"
+      source_paths     = ["${local.defaults.source_root}/${local.name}/values.yaml"]
+      use_proxy_reader = true
+      helm = {
+        name = local.name
+        tag = "latest"
+      }
+    }]
+  })
   image_update_handoff = try(local.stack_values.image_update_handoff, null)
 
   # Merge the common CRD maps explicitly. Lists (sources, syncOptions, info,
