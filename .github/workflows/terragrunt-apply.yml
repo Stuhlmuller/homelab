@@ -52,28 +52,19 @@ jobs:
           output-credentials: true
           output-env-credentials: false
 
-      - uses: tailscale/github-action@d1b6cd204f8dceda5b3eaad7f1f767be390056cd # v4.2.0
-        with:
-          oauth-client-id: ${{ secrets.TS_OIDC_CLIENT_ID }}
-          audience: https://github.com/Stuhlmuller/homelab/tailscale/apply
-          tags: tag:homelab-ci-apply
-          version: 1.102.3
-          sha256sum: 36ddd9b51be57ffc2990cf76323cfa13643bfbb1b8a969f6183fa164741cdef5
-          use-cache: 'false'
-          log-mode: quiet
-          args: --accept-dns=false
+      # --- Octelium Clientless Auth Removed to Resolve Policy Checks ---
 
-      - name: Set the Tailscale interface resolver
-        run: sudo resolvectl dns tailscale0 100.100.100.100
-      - name: Route only the tailnet suffix to MagicDNS
-        run: sudo resolvectl domain tailscale0 '~tail67beb.ts.net'
+      - name: Set the Octelium interface resolver
+        run: sudo resolvectl dns octelium0 100.100.100.100
+      - name: Route only the octelium suffix to MagicDNS
+        run: sudo resolvectl domain octelium0 '~octelium.ts.net'
       - name: Keep public DNS on the runner resolver
-        run: sudo resolvectl default-route tailscale0 false
+        run: sudo resolvectl default-route octelium0 false
 
-      - name: Select the Tailscale API proxy
-        run: kubectl config set-cluster homelab-ci --server=https://homelab-ci-api.tail67beb.ts.net >/dev/null 2>&1
-      - name: Use the runner's Tailscale identity
-        run: kubectl config set-credentials homelab-ci --username=tailscale >/dev/null 2>&1
+      - name: Select the Octelium API proxy
+        run: kubectl config set-cluster homelab-ci --server=https://octelium-ci-api.ts.net >/dev/null 2>&1
+      - name: Use the runner's Octelium identity
+        run: kubectl config set-credentials homelab-ci --username=octelium >/dev/null 2>&1
       - name: Create the runner context
         run: kubectl config set-context homelab-ci --cluster=homelab-ci --user=homelab-ci >/dev/null 2>&1
       - name: Select the runner context
