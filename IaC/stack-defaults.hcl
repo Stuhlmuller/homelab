@@ -20,7 +20,7 @@ locals {
         source_paths     = ["clusters/homelab/apps/app/deployment.yaml"]
         helm = {
           name = "app"
-          tag = "latest"
+          tag  = "latest"
         }
       }]
     }
