@@ -4,7 +4,11 @@ namespace: media
 components:
   - ../../components/backup-mtls
   - ../../components/exclusive-batch
+  - ../../components/ambient-gateway
+  - ../../components/publish-gateway
+  - ../../components/compass
 resources:
+  - httproute.yaml
   - backup-cronjob.yaml
   - local-storage.yaml
   - media-storage.yaml
