@@ -18,7 +18,6 @@ locals {
         alias            = "main"
         image_name       = "harbor.stinkyboi.com/homelab/app:stable"
         source_paths     = ["clusters/homelab/apps/app/deployment.yaml"]
-        use_proxy_reader = true
         helm = {
           name = "app"
           tag = "latest"
