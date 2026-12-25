@@ -1,0 +1,26 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: openclaw
+  namespace: ai
+  annotations:
+    gethomepage.dev/name: OpenClaw
+    gethomepage.dev/group: AI and Automation
+    gethomepage.dev/icon: mdi-robot
+    gethomepage.dev/description: Local agent gateway. The link is retained for recovery.
+    gethomepage.dev/href: https://openclaw.stinkyboi.com
+spec:
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: openclaw
+      sectionName: https
+  hostnames:
+  - openclaw.stinkyboi.com
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - {group: "", kind: Service, name: openclaw, port: 8080, weight: 1}

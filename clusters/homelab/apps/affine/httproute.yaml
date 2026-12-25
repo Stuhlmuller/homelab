@@ -1,0 +1,26 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: affine
+  namespace: affine
+  annotations:
+    gethomepage.dev/name: Affine
+    gethomepage.dev/group: Productivity
+    gethomepage.dev/icon: affine.png
+    gethomepage.dev/description: Collaborative documents, whiteboards, and knowledge base.
+    gethomepage.dev/href: https://affine.stinkyboi.com
+spec:
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: affine
+      sectionName: https
+  hostnames:
+  - affine.stinkyboi.com
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - {group: "", kind: Service, name: affine, port: 3010, weight: 1}

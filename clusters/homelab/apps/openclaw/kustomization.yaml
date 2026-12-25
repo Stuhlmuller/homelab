@@ -2,8 +2,11 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: ai
 components:
-  - ../../../../projects/openclaw-proxy
+  - ../../components/ambient-gateway
+  - ../../components/publish-gateway
+  - ../../components/compass
 resources:
+  - httproute.yaml
   - runtime-storage.yaml
   - runtime-backup.yaml
   - retirement-storage.yaml
