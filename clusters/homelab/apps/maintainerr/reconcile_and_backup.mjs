@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /** Maintainerr 3.33.0 bootstrap. Never creates rules or deletes media. */
-import { readFile, mkdir, chmod, readdir, lstat, stat, rename, unlink } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, chmod, readdir, lstat, stat, rename, unlink } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 
 export const BASE = 'http://maintainerr.media.svc.cluster.local:6246';
 export const DO_NOTHING = 4;
+const SEERR_KEY = '/credentials/seerr-api-key';
 
 export class SafeError extends Error {}
 
@@ -42,6 +43,7 @@ export class Api {
 export function validateCollections(collections) {
   if (!Array.isArray(collections)) throw new SafeError('Unexpected collection response');
   for (const item of collections) {
+    if (!item || typeof item !== 'object') throw new SafeError('Unexpected collection entry');
     if (item.arrAction !== DO_NOTHING) {
       throw new SafeError('Unsafe collection action: only Do Nothing is permitted');
     }
@@ -67,10 +69,10 @@ export async function verify(api = new Api()) {
   if (settings.download_client_type !== null || settings.download_client_delete_data !== false) {
     throw new SafeError('Download-client deletion must remain disabled');
   }
-  return { mediaServerSelected: Boolean(settings.media_server_type) };
+  return { mediaServerType: settings.media_server_type };
 }
 
-export async function reconcile(api = new Api(), arr = '/arr') {
+export async function reconcile(api = new Api(), arr = '/arr', seerrKeyFile = SEERR_KEY) {
   // Inspect existing actions before granting additional Arr connectivity.
   validateCollections(await api.call('GET', '/api/collections'));
   await api.call('PATCH', '/api/settings', {
@@ -94,12 +96,29 @@ export async function reconcile(api = new Api(), arr = '/arr') {
       untagOnUnexclude: false,
     };
     await api.call('POST', '/api/settings/test/' + app, desired);
+    const desiredFields = Object.entries(desired);
+    if (desiredFields.every(([key, value]) => matches[0]?.[key] === value)) continue;
     await api.call(matches.length ? 'PUT' : 'POST',
       matches.length ? endpoint + '/' + matches[0].id : endpoint, desired);
     const saved = await api.call('GET', endpoint);
+    if (!Array.isArray(saved)) throw new SafeError('Unexpected Arr settings response');
     const managed = saved.filter(item => item.serverName === name);
-    if (managed.length !== 1 || managed[0].url !== desired.url || managed[0].tagExclusions || managed[0].untagOnUnexclude) {
+    if (managed.length !== 1 || !desiredFields.every(([key, value]) => managed[0][key] === value)) {
       throw new SafeError('Arr integration readback failed');
+    }
+  }
+
+  const api_key = await readFile(seerrKeyFile, 'utf8');
+  if (!api_key.trim()) throw new SafeError('Seerr API key is empty');
+  const seerr = { url: 'http://seerr.media.svc.cluster.local:5055', api_key };
+  const test = await api.call('POST', '/api/settings/test/seerr', seerr);
+  if (test?.status !== 'OK') throw new SafeError('Seerr connection test did not succeed');
+  const current = await api.call('GET', '/api/settings/seerr');
+  if (current?.url !== seerr.url || current.api_key !== seerr.api_key) {
+    await api.call('POST', '/api/settings/seerr', seerr);
+    const saved = await api.call('GET', '/api/settings/seerr');
+    if (saved?.url !== seerr.url || saved.api_key !== seerr.api_key) {
+      throw new SafeError('Seerr integration readback failed');
     }
   }
   return verify(api);
@@ -156,12 +175,28 @@ async function main() {
   const command = process.argv[2];
   if (command === 'backup') return backup();
   if (command === 'initial-backup') return backup(undefined, undefined, { prune: false });
-  if (!['reconcile', 'verify'].includes(command)) throw new SafeError('Usage: reconcile_and_backup.mjs reconcile|verify|backup|initial-backup');
-  const result = await (command === 'reconcile' ? reconcile() : verify());
+  if (command === 'stage-seerr-key') {
+    const settings = JSON.parse(await readFile('/seerr/settings.json', 'utf8'));
+    const key = settings?.main?.apiKey;
+    if (typeof key !== 'string' || !key.trim()) throw new SafeError('Seerr API key is missing');
+    return writeFile(SEERR_KEY, key, { mode: 0o440, flag: 'wx' });
+  }
+  if (!['reconcile', 'verify'].includes(command)) throw new SafeError('Usage: reconcile_and_backup.mjs reconcile|verify|backup|initial-backup|stage-seerr-key');
+  const api = new Api();
+  const result = await (command === 'reconcile' ? reconcile(api) : verify(api));
+  if (command === 'reconcile') console.log('Sonarr, Radarr and Seerr connections verified.');
   console.log('Maintainerr preserves all media; no rules or collections created.');
-  console.log(result.mediaServerSelected
-    ? 'Media server selected; library access must be verified separately.'
-    : 'Sonarr/Radarr configured; Plex authentication is still required for library setup.');
+  if (result.mediaServerType === 'plex') {
+    try {
+      const plex = await api.call('GET', '/api/settings/test/plex');
+      if (plex?.status === 'OK') return console.log('Plex library access verified.');
+    } catch (error) {
+      if (!(error instanceof SafeError)) throw error;
+    }
+    console.warn('Plex is configured, but its library connection failed.');
+  } else if (!result.mediaServerType) {
+    console.log('Authenticate with Plex in Maintainerr to complete media server setup.');
+  }
 }
 
 if (import.meta.main) {
