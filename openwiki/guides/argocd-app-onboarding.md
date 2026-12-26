@@ -4,14 +4,14 @@ title: "Argo CD App Onboarding"
 description: "Argo CD App Onboarding for the homelab."
 tags: [homelab, guides]
 generated: { by: "codex", at: "2026-12-26T05:38:31.103Z" }
-verified:
-  - by: openwiki/0.7.0
-    at: 2026-12-26T05:38:31.103Z
 sources:
   - id: openwiki-source-c1c0ddb8888e6bb3afb7497f
     resource: repo://clusters/homelab/apps/homepage/Chart.yaml
   - id: openwiki-source-73a7c8284b72bf33f0e62a8f
     resource: repo://IaC/homelab/us-west-2/apps/compass/stack.hcl
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T06:04:13.742Z
 ---
 
 <!-- markdownlint-disable MD013 -->

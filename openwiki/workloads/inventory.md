@@ -20,12 +20,12 @@ sources:
     resource: repo://clusters/homelab/apps/maintainerr/kustomization.yaml
   - id: openwiki-source-f5556484826ba58dc9603a8e
     resource: repo://clusters/homelab/apps/maintainerr/values.yaml
-  - id: openwiki-source-9909d58412f1a989bfab76c4
-    resource: repo://clusters/homelab/apps/mastodon/bootstrap-job.yaml
   - id: openwiki-source-7feddb235372986893da9fc8
     resource: repo://clusters/homelab/apps/mastodon/kustomization.yaml
-  - id: openwiki-source-dbeb78c2adb5040b8afe8540
-    resource: repo://clusters/homelab/apps/mastodon/migration.yaml
+  - id: openwiki-source-3a727494f93122c71dfaca09
+    resource: repo://clusters/homelab/apps/mastodon/owner-job.yaml
+  - id: openwiki-source-30d84870eadd1257533db780
+    resource: repo://clusters/homelab/apps/mastodon/prepare-database-job.yaml
   - id: openwiki-source-4301bd0984ddefae9a3aa9e4
     resource: repo://clusters/homelab/apps/mastodon/storage.yaml
   - id: openwiki-source-b7405e9378d7ba0db53f8842
@@ -93,7 +93,7 @@ sources:
 generated: { by: "codex", at: "2026-12-26T05:57:46.668Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T05:59:46.238Z
+    at: 2026-12-26T06:04:13.742Z
 ---
 
 # Workload Inventory
