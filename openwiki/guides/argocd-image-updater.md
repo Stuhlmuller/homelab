@@ -20,10 +20,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/seerr/stack.hcl
   - id: openwiki-source-c0298bf2a9abe434d64356e2
     resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf
-generated: { by: "codex", at: "2026-12-26T22:47:25.036Z" }
+generated: { by: "codex", at: "2026-12-26T23:50:28.677Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T22:47:25.036Z
+    at: 2026-12-26T23:50:28.677Z
 ---
 
 # Argo CD Image Updater
@@ -870,6 +870,7 @@ Before enabling another pgvector or Valkey consumer, register its own
 recovery requirement. An unknown active consumer holds that tag.
 Mastodon PostgreSQL (Docker Hub and DHI 18-debian13) waits for `mastodon-backup` and a successful
 `mastodon-restore-verification` started after that backup finished.
+The DHI PostgreSQL 18 tag also checks each active Harbor, LiteLLM, n8n and Pocket ID database backup and the media database backup and restore verification when active.
 These checks exclude [Redis queues](storage-nfs.md#mastodon-redis-recovery).
 OpenClaw runtime, Nix and Python images require `ai/openclaw-runtime-backup`.
 This covers the online SQLite copies. A Python tag shared with Harbor

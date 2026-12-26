@@ -65,11 +65,11 @@
       "completedRunId": "a24b6a2f-e1ca-4e2c-8643-16191c2f7077"
     },
     "/openwiki/guides/argocd-image-updater.md": {
-      "gitHead": "894310fcce5759b5da9b02c2612f8484b45be629",
-      "sourceFingerprint": "sha256:1d4a1ea260fae7505ec75611870b29e271d5d3ebb25de6699a1fab0d74ccf221",
-      "pageVersion": "sha256:d835a601c3f3e66dca5563fd5595fdfc027b0386a9bf6b6825d7c1413d56fca8",
+      "pageVersion": "sha256:48ac6ed885be0496b49fd9ee8763a3fa3d590d075d1c413d72a3d5f1ce86a616",
       "completedBy": "codex",
-      "completedRunId": "d6466b37-481e-4a8c-be10-c7ec55592306"
+      "completedRunId": "9be925d1-deef-4128-94e9-3496cbea65fd",
+      "gitHead": "d49c4f319b1e963542588d292a62d343b4fdd0ce",
+      "sourceFingerprint": "sha256:a6fa0b5af943c4da3d09bac593648b2f89efc76e6cfd2e63841ea7bd4e1482dc"
     },
     "/openwiki/guides/arr-playback-policy.md": {
       "gitHead": "a3d39823d95c85cdb216cc685beaf518b396cfc7",
@@ -114,11 +114,11 @@
       "completedRunId": "57a762fc-9edb-4b39-b5cb-8d0181753f81"
     },
     "/openwiki/guides/maintainerr.md": {
+      "gitHead": "1fd2bda98e09b3ea25b98e6a4604956d77629be4",
+      "sourceFingerprint": "sha256:ff258f5b28a35df8560f2e8896f45e7b0808cb6e26737705378497a62cb12f8c",
       "pageVersion": "sha256:433976f504a6c069ecfd4ad66ff30410a13e1745d815b3f2cd6c45336bb4ee55",
       "completedBy": "codex",
-      "completedRunId": "b45b4a43-f576-468d-b749-e3abd2b40562",
-      "gitHead": "1fd2bda98e09b3ea25b98e6a4604956d77629be4",
-      "sourceFingerprint": "sha256:ff258f5b28a35df8560f2e8896f45e7b0808cb6e26737705378497a62cb12f8c"
+      "completedRunId": "b45b4a43-f576-468d-b749-e3abd2b40562"
     },
     "/openwiki/guides/networking-tailnet-ingress.md": {
       "gitHead": "37c73dcba985794eb3e904703609bab769f93b6f",
