@@ -165,6 +165,11 @@ through `mirror/linuxserver/radarr:latest`. This includes major releases.
 The [chart values](../../clusters/homelab/apps/radarr/values.yaml) share the
 Radarr digest between PostgreSQL setup and the app through controller defaults.
 Directory preparation keeps its own pinned BusyBox image.
+The reviewed 7.1.2.11103 upgrade maps the old 7.0.3.10918 override to
+the new Git pin in both containers. Other overrides pass through unchanged.
+Remove the temporary tag templates once the controller has written the new
+digest and the old observation has aged out. Remove both templates before
+an intentional rollback to 7.0.3.
 
 Before first sync, verify the latest Radarr config backup and media PostgreSQL
 restore verification. Keep the verified bootstrap digest until the first
