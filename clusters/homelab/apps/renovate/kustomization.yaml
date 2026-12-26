@@ -14,6 +14,7 @@ resources:
   - acceptance-source-review-networkpolicy.yaml
   - acceptance-final-report-networkpolicy.yaml
   - cronjob.yaml
+  - helm-upgrades.yaml
   - externalsecret.yaml
   - harbor-ghcr-reader.yaml
   - local-cache-pvc.yaml
@@ -41,3 +42,29 @@ configMapGenerator:
   - name: renovate-cache-init
     files:
       - cache-init.cjs
+# Share the runner image, credentials and mounts before isolating the Helm cache.
+replacements:
+  - source:
+      kind: CronJob
+      name: renovate
+      fieldPath: spec.jobTemplate.spec.template.spec.containers
+    targets:
+      - select:
+          kind: CronJob
+          name: renovate-helm
+        fieldPaths: [spec.jobTemplate.spec.template.spec.containers]
+        options:
+          create: true
+  - source:
+      kind: CronJob
+      name: renovate
+      fieldPath: spec.jobTemplate.spec.template.spec.volumes
+    targets:
+      - select:
+          kind: CronJob
+          name: renovate-helm
+        fieldPaths: [spec.jobTemplate.spec.template.spec.volumes]
+        options:
+          create: true
+transformers:
+  - helm-settings.yaml
