@@ -312,6 +312,7 @@ def database_current(name, now):
 
 N8N = "mirror/n8n-io/n8n"
 LANGFUSE = "proxy-dockerhub/langfuse/langfuse"
+OPENCLAW = "proxy-ghcr/openclaw/openclaw"
 POCKET_ID = "proxy-ghcr/pocket-id/pocket-id"
 ARCHIVES = {
     **dict.fromkeys(
@@ -334,6 +335,7 @@ ARCHIVES = {
     POCKET_ID: ("pocket-id", "pocket-id-postgres-backup"),
     N8N: ("automation", "n8n-postgres-backup"),
     LANGFUSE: ("langfuse", "langfuse-backup"),
+    OPENCLAW: ("ai", "openclaw-runtime-backup"),
     "proxy-ghcr/berriai/litellm-database": ("ai", "litellm-postgres-backup"),
 }
 
@@ -551,7 +553,12 @@ def media_digest(name, candidate):
 
 # A tag resolves to a single digest for every active consumer, including
 # init containers. Unknown consumers must declare their recovery requirements.
+PYTHON = "proxy-dockerhub/library/python"
+PYTHON_HELPERS = {"adguard", "argocd-image-updater", "devlake", "platform-storage"}
 SHARED = {
+    OPENCLAW: {"openclaw"},
+    "proxy-dockerhub/nixos/nix": {"openclaw"},
+    PYTHON: PYTHON_HELPERS | {"openclaw", "harbor-runtime"},
     "mirror/docker.io/library/postgres": {"mastodon"},
     LANGFUSE: {"langfuse"},
     "proxy-dockerhub/langfuse/langfuse-worker": {"langfuse"},
@@ -571,6 +578,7 @@ SHARED = {
     "mirror/dhi.io/busybox": {"uptime-kuma"},
 }
 APPLICATION_ARCHIVES = {
+    "openclaw": OPENCLAW,
     "langfuse": LANGFUSE,
     "harbor-runtime": "homelab/homelab-harbor-core",
     "litellm-postgres": "proxy-ghcr/berriai/litellm-database",
@@ -597,6 +605,8 @@ def require_recovery(repository, tag, candidate, targets=None):
     if not media_backups_current(names & MEDIA, now):
         return None
     remaining = names - MEDIA - DATABASES.keys() - {"image-updater-canary"}
+    if repository == PYTHON:
+        remaining -= PYTHON_HELPERS
     if remaining - APPLICATION_ARCHIVES.keys():
         return None
     archives = {APPLICATION_ARCHIVES[name] for name in remaining}
