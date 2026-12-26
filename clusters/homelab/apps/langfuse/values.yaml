@@ -73,6 +73,7 @@ langfuse:
                       operator: In
                       values: [acer]
         additionalEnv:
+          - {name: LANGFUSE_LLM_CONNECTION_WHITELISTED_HOST, value: litellm.ai.svc.cluster.local}
           - {name: AUTH_DISABLE_USERNAME_PASSWORD, value: "true"}
           - {name: AUTH_CUSTOM_NAME, value: Pocket ID}
           - {name: AUTH_CUSTOM_CLIENT_ID, value: homelab-langfuse}
@@ -123,6 +124,7 @@ langfuse:
         initialDelaySeconds: 180
       pod:
         additionalEnv:
+          - {name: LANGFUSE_LLM_CONNECTION_WHITELISTED_HOST, value: litellm.ai.svc.cluster.local}
           # The legacy usage report requires system.query_log, disabled in clickhouse-log-quarantine.xml.
           - name: QUEUE_CONSUMER_V4_LEGACY_API_USAGE_QUEUE_IS_ENABLED
             value: "false"
