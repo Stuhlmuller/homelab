@@ -5,7 +5,7 @@ description: "Independent application recovery (HOME-2) for the homelab."
 tags: [homelab, guides]
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T07:53:42.181Z
+    at: 2026-12-26T07:56:08.300Z
 sources:
   - id: openwiki-source-0f4ce4b89941fe6815c85c87
     resource: repo://clusters/homelab/apps/dispatcharr/postgres-statefulset.yaml

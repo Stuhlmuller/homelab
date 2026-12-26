@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b18b1dea117e5668f8e05699fcc925a32af500813fde02a525071987741fd4c0",
+  "pageVersion": "sha256:0760bed15c967f6fe9b3cf43bcb22ac24149f9fba11d5af603ed6782cec9fb13",
   "claims": [
     {
       "id": "claim_a2d57ee08cae479fadd76536ea1f5918",
@@ -13,7 +13,7 @@
       ]
     },
     {
-      "id": "claim_622605607c134c288e4ec24b1726590d",
+      "id": "claim_1dea5441475b4d548a426d21ae77bc27",
       "statement": "Dispatcharr starts PostgreSQL 17 directly against the restored postgres-17-debian13/pgdata directory on its claim.",
       "evidence": [
         {
@@ -29,6 +29,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T07:53:42.181Z"
+    "at": "2026-12-26T07:56:08.300Z"
   }
 }
