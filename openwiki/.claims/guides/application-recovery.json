@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:2fbde3d09939aa271340047d9b0319f5fc67efd5705d752a87d84fc68a651c91",
+  "pageVersion": "sha256:b18b1dea117e5668f8e05699fcc925a32af500813fde02a525071987741fd4c0",
   "claims": [
     {
       "id": "claim_a2d57ee08cae479fadd76536ea1f5918",
@@ -11,10 +11,24 @@
           "version": "repo-lines-v1:sha256:40e851bc94876b50c186a1a8ae4727b1be0eda5385b350441ddf236daa3d884f:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMThkMjMyMzFmMTI2ZjE1YjNjMzY2MTRhMzQ1ZjU4Yzg1OTA3ZDQyZjc2NWZmZGJlN2MwMWY0YTBmMmZmYjk0NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDMxOTc3YjJlYzc5ZmVmYzUzY2JlNTQ5YjZkZTJmYTgxYjQyZDkxZDAxMzhjMWEyZjA4NWZlYWMwNTI4MWFlYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGIyMjQyY2U2OGUwY2YxZDBjN2QzNGJlMjlkYmFiNjhiYjQzZGY5MjY0MmU5NjMyNWYwMzBjNjNlZWZiYTlhYiJ9"
         }
       ]
+    },
+    {
+      "id": "claim_622605607c134c288e4ec24b1726590d",
+      "statement": "Dispatcharr starts PostgreSQL 17 directly against the restored postgres-17-debian13/pgdata directory on its claim.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/dispatcharr/postgres-statefulset.yaml#L144-L146",
+          "version": "repo-lines-v1:sha256:9682c578e7bec40e7f3836fbb08edaeca254a80270e5340e4ff12c0bd8d2595c:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTAzM2QxMmUxZDllMTVhYWFiZDFiMmUzZTk4ZTYyMDQwOGNlNDQ3M2EzNmY1NTBhM2E2NGI1YzBhYjdlYTdlZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDViYWRlZmRmN2UyNTEzZjVmNWNjM2Y5YjJmYzI4NWI1MzdhMmM2Y2NmZGMzZGQ3NDU4OTI4YWFhMmFkOWVhMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzU2NjgzNDdhOTMyZmRiOTJlYTdmYjVhYjkyMjA5YjZkMzFmZTY3MzZjMzEzZTk1NGU4MTRkOWM1NjYzNmU1NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjY2ODJiZDY0NmUyNzU5ZGZkOTZjODdlNDA3ZTg5MDQ3ZDJhNDAyMmI5MThkMjUzNzA1OTdiZjAxNGU2MWM5ZSJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/dispatcharr/postgres-statefulset.yaml#L79-L86",
+          "version": "repo-lines-v1:sha256:09e1265078572ff26b9856e4abc876eae8cea25d21fd9fbe91615b4ea9ffbd71:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWIxNjA3OWE5ODE0NGUxNDI0MWI3YzdlZWJmZTI0ZWRlOWQ5YWY1YzI1MzlmYWU0MDY2YjUwYzhkMGNjNzUyZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzIzMjZmNDVlYmU1OGNhNWI4N2VlYjAwMzU5ZWE4OTZiNDQ3NGQzNmM2ZWFkYjAwZjYzODJiMWYwNGNhMWI5ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTM0ODM2YWZmOWIyYmQ5NDgyMDQ1OGQ4N2U3ZWJjNWY4N2UwNjllYmExOGQwYmM2NDlhOWU1MWJjMWVjZGM4ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmU1ZGI0YzE5YmMzMDRiOTlkNTMyZWE0ZmNmYzAzYjlkZDAzZGQxOTQ4MTc1N2MzYTdmNGJiNjI4YWQxN2JiYSJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T06:36:40.477Z"
+    "at": "2026-12-26T07:53:42.181Z"
   }
 }

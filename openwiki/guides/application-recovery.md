@@ -5,8 +5,10 @@ description: "Independent application recovery (HOME-2) for the homelab."
 tags: [homelab, guides]
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:36:40.477Z
+    at: 2026-12-26T07:53:42.181Z
 sources:
+  - id: openwiki-source-0f4ce4b89941fe6815c85c87
+    resource: repo://clusters/homelab/apps/dispatcharr/postgres-statefulset.yaml
   - id: openwiki-source-41738fe6f6e5509f8b21ebde
     resource: repo://clusters/homelab/platform/storage/kagent-postgres-nfs41/kustomization.yaml
 generated: { by: "codex", at: "2026-12-26T06:36:40.477Z" }
@@ -61,7 +63,7 @@ require their own copies.
 | n8n (`apps/n8n`, `apps/n8n-postgres`) | NFS DB, config and file-backed state; no independent scheduled set | 24h / 8h | Quiesce workflows/webhook writers, pair dump and files, retain the exact credential encryption key; disable outbound workflows during drill |
 | Harbor (`apps/harbor`) | Active DB (`harbor-postgres-qnap`), logical backups and registry blobs use separate claims on the same QNAP; Acer claim is retained from the prior layout | 24h / 8h | Fence pushes/GC and pair a verified DB dump with matching blobs. Keep independent copies outside QNAP, restore the encryption key and signing Secret separately, and retain the public verification key. DB dump excludes the private signing key. See [Harbor storage and recovery](storage-nfs.md#harbor-oci-registry) |
 | Langfuse (`apps/langfuse`) | NFS PostgreSQL/ClickHouse/Valkey; S3 raw events expire after 30d; protected one-shot PostgreSQL checkpoint and isolated restore [passed on October 25, 2026](https://github.com/Stuhlmuller/homelab/actions/runs/40178714316) | 24h / 8h | Before a move or retirement, coordinate fresh stopped-writer PostgreSQL, ClickHouse, Valkey and raw-object-version captures; independently restore them with the application encryption/salt secrets and verify startup/ingestion. Decide queue losses. The PostgreSQL-only receipt and lifecycle-managed raw-event bucket do not establish whole-service recovery |
-| Dispatcharr (`apps/dispatcharr`) | NFS PostgreSQL and runtime files, paired publication dormant | 24h / 8h | Capture `globals.sql`, `dispatcharr.dump`, `data.tar` and a reviewed writer-fence attestation from one stopped state. A local encrypted checkpoint passed isolated PostgreSQL 17 and archive restoration. Supply role passwords from the matching ExternalSecret. Offsite publication and full application recovery remain unverified |
+| Dispatcharr (`apps/dispatcharr`) | NFS PostgreSQL and runtime files, paired publication dormant | 24h / 8h | Capture `globals.sql`, `dispatcharr.dump`, `data.tar` and a reviewed writer-fence attestation from one stopped state. A local encrypted checkpoint passed isolated PostgreSQL 17 and archive restoration. Restore logically into a fresh PostgreSQL 17 cluster at `postgres-17-debian13/pgdata` on the claim, using the matching ExternalSecret. The hardened server requires an initialized cluster. Keep the Bookworm `pgdata` separate because the collation library changed. Offsite publication and full application recovery remain unverified |
 | OpenClaw (legacy, stopped; `apps/openclaw`) | Three retained local mounts on one node, NAS workspace/config and an independently verified versioned off-NAS retirement archive | Original proposal 24h / 8h; current retained-recovery target unconfirmed | Keep original writers fenced and claims read-only. Recover exact archive versions into isolated scratch and verify all roots and both SQLite databases. See the [legacy acceptance record](../evidence/openclaw-enterprise-acceptance.md) |
 | NOFX (`apps/nofx`) | Runtime/config PVC, SQLite and simulation state, and sensitive API keys | 24h / 8h | Stop writers or use SQLite online backup API and preserve DB/WAL consistency. Disable trading and callbacks during a drill |
 | Home Assistant (`apps/home-assistant`) | Retained local `home-assistant-config` and manual [encrypted QNAP checkpoints](../runbooks/home-assistant.md#encrypted-qnap-checkpoint) | Not established | Keep the native backup and emergency kit. Prove an isolated restore and SQLite integrity before storage work. |
