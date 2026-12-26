@@ -168,7 +168,7 @@ image, or grant a person access. Live acceptance is still required.
 | --- | --- |
 | [Foundation](../../clusters/homelab/apps/agentbox-foundation/kustomization.yaml) | Two developer namespaces, test identities, quota, admission and network policy |
 | [Local-path application](../../clusters/homelab/apps/agentbox-foundation/local-path-application.yaml) | Separate, disabled provisioner and `agentbox-local` StorageClass |
-| [AppProject](../../clusters/homelab/argocd/self-management/agentbox-appproject.yaml) | Exact source repositories, namespace destinations and resource kinds |
+| [AppProject](../../clusters/homelab/argocd/self-management/agentbox-workspaces.yaml) | Exact source repositories, namespace destinations and resource kinds |
 | [Registration](../../IaC/homelab/us-west-2/apps/agentbox-foundation/stack.hcl) | Foundation Application with automatic sync, pruning, self-healing and retries disabled |
 
 The foundation and provisioner require separate manual syncs. The provisioner

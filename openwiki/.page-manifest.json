@@ -86,11 +86,11 @@
       "completedRunId": "b6879046-f2f6-4640-9a7e-340c4fe8d918"
     },
     "/openwiki/guides/harbor-image-mirroring.md": {
+      "gitHead": "79d37e876daaa2782bc18cf7f7c9c446c92fb89c",
+      "sourceFingerprint": "sha256:bbc936237d4fbb61e8fc8142b04b514c4d019041f3df887b5ab5be627c02ff7d",
       "pageVersion": "sha256:31da10266bde57d7dc5d7d85d744d91e532b751c8a8f228ab6955c3d72bf5620",
       "completedBy": "codex",
-      "completedRunId": "a7e078d1-d8c0-4aae-b5d5-730a64f52637",
-      "gitHead": "79d37e876daaa2782bc18cf7f7c9c446c92fb89c",
-      "sourceFingerprint": "sha256:bbc936237d4fbb61e8fc8142b04b514c4d019041f3df887b5ab5be627c02ff7d"
+      "completedRunId": "a7e078d1-d8c0-4aae-b5d5-730a64f52637"
     },
     "/openwiki/guides/kagent.md": {
       "gitHead": "c72c83fcbd0dc7661fcc54a45ba5343f1abd1aa5",
@@ -107,11 +107,11 @@
       "completedRunId": "0e338627-d250-4207-896a-2a430970b731"
     },
     "/openwiki/guides/networking-tailnet-ingress.md": {
+      "gitHead": "79d37e876daaa2782bc18cf7f7c9c446c92fb89c",
+      "sourceFingerprint": "sha256:bbc936237d4fbb61e8fc8142b04b514c4d019041f3df887b5ab5be627c02ff7d",
       "pageVersion": "sha256:31d83c8bb9cebfabd03eea71f9995230b6137412b9425a72879e3aae279c80ea",
       "completedBy": "codex",
-      "completedRunId": "a7e078d1-d8c0-4aae-b5d5-730a64f52637",
-      "gitHead": "79d37e876daaa2782bc18cf7f7c9c446c92fb89c",
-      "sourceFingerprint": "sha256:bbc936237d4fbb61e8fc8142b04b514c4d019041f3df887b5ab5be627c02ff7d"
+      "completedRunId": "a7e078d1-d8c0-4aae-b5d5-730a64f52637"
     },
     "/openwiki/guides/openclaw-enterprise-rollout.md": {
       "gitHead": "41577b87975b15746669c871ff70ddd55f97fcfc",
@@ -212,11 +212,11 @@
       "completedRunId": "c673c990-53ff-45a8-83f3-82cc417c17be"
     },
     "/openwiki/operations/harbor-oci.md": {
-      "gitHead": "79d37e876daaa2782bc18cf7f7c9c446c92fb89c",
-      "sourceFingerprint": "sha256:bbc936237d4fbb61e8fc8142b04b514c4d019041f3df887b5ab5be627c02ff7d",
-      "pageVersion": "sha256:5f6d24db1024002979a2342c0fccf47069d8b79302edf5dcd8f0b06eeb3706d4",
+      "pageVersion": "sha256:3b00d0736188427e827e1a67c565ce5a2d06f851081b7828403b53ab01cfabe6",
       "completedBy": "codex",
-      "completedRunId": "6707b1d5-cc96-4f38-bc5d-757d93f7e955"
+      "completedRunId": "4dde945e-bde5-4e8b-b546-c181061fe8d2",
+      "gitHead": "1e81f0e67d629f8604c394fde21eb81fb1a0b4f1",
+      "sourceFingerprint": "sha256:b9cf226d4dbe47b6c1731d8f96d115d0a6a6b3b730649a8ff1eb06982b08e979"
     },
     "/openwiki/operations/openclaw-personal-assistant.md": {
       "gitHead": "f6ca0e6e7f73800abae805b229be95dc57ec663c",
@@ -254,11 +254,11 @@
       "completedRunId": "c0438071-0a02-49d7-9b2c-a98ba19d006a"
     },
     "/openwiki/runbooks/argocd-app-onboarding.md": {
-      "gitHead": "79d37e876daaa2782bc18cf7f7c9c446c92fb89c",
-      "sourceFingerprint": "sha256:bbc936237d4fbb61e8fc8142b04b514c4d019041f3df887b5ab5be627c02ff7d",
-      "pageVersion": "sha256:e8588f7ec090a1385fee1fecb43c54235b88d4ceee407993342dcd67fb769b8e",
+      "pageVersion": "sha256:1611badb523d5f7516dc6c34a3b14fcc19145ab2543600668e04ff1b78d28187",
       "completedBy": "codex",
-      "completedRunId": "6707b1d5-cc96-4f38-bc5d-757d93f7e955"
+      "completedRunId": "4dde945e-bde5-4e8b-b546-c181061fe8d2",
+      "gitHead": "1e81f0e67d629f8604c394fde21eb81fb1a0b4f1",
+      "sourceFingerprint": "sha256:b9cf226d4dbe47b6c1731d8f96d115d0a6a6b3b730649a8ff1eb06982b08e979"
     },
     "/openwiki/runbooks/ci-cd.md": {
       "gitHead": "a101a6637dedc3171e9da3b5623c37e333f82a8e",
@@ -345,11 +345,11 @@
       "completedRunId": "00a7376b-f13c-4697-9c08-dd8e6bfd595a"
     },
     "/openwiki/runbooks/pocket-id.md": {
-      "gitHead": "c72c83fcbd0dc7661fcc54a45ba5343f1abd1aa5",
-      "sourceFingerprint": "sha256:fec9eeb9af931aadcbf7873ca5b53876bde8e7fe1634332a4046b2d5e2dcde06",
-      "pageVersion": "sha256:ce1fe60cbb20feec502130455a8df6a13eb8593ff886d7604ba8535466cf0f10",
+      "pageVersion": "sha256:c2544b08eb1c2e0dbab1a462c96fb90b0b47ff5a8be5dded8093bc70d8c0e53c",
       "completedBy": "codex",
-      "completedRunId": "0e338627-d250-4207-896a-2a430970b731"
+      "completedRunId": "4dde945e-bde5-4e8b-b546-c181061fe8d2",
+      "gitHead": "1e81f0e67d629f8604c394fde21eb81fb1a0b4f1",
+      "sourceFingerprint": "sha256:b9cf226d4dbe47b6c1731d8f96d115d0a6a6b3b730649a8ff1eb06982b08e979"
     },
     "/openwiki/runbooks/runtime-isolation.md": {
       "gitHead": "a3d39823d95c85cdb216cc685beaf518b396cfc7",

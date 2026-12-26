@@ -3,13 +3,13 @@ type: runbook
 title: "Pocket ID enrollment and recovery"
 description: "Private issuer bootstrap, application compatibility, restore checks and recovery."
 tags: [identity, gateway, recovery]
-verified:
-  - by: openwiki/0.7.0
-    at: 2026-12-26T06:34:41.285Z
 sources:
   - id: openwiki-source-f5556484826ba58dc9603a8e
     resource: repo://clusters/homelab/apps/maintainerr/values.yaml
 generated: { by: "codex", at: "2026-12-26T06:34:41.285Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T06:51:10.278Z
 ---
 
 # Pocket ID enrollment and recovery
@@ -339,6 +339,15 @@ separate Owner. The original account remains distinct. Verify the exact
 address and invited role before inviting others. Keep automatic email
 linking off. Check the [application notes](../guides/sso-apps.md)
 for recovery and test project access independently of authentication.
+
+### Uptime Kuma
+
+Use `--uptime-kuma` for the shared monitoring console. The [generated secret](../../clusters/homelab/apps/uptime-kuma/oidc.yaml)
+belongs to the dedicated Envoy gateway. Verify the sole callback
+`https://uptime-kuma.stinkyboi.com/oauth2/callback`, PKCE and the exact
+`monitoring-admins` assignment. Members can change every monitor and
+notification. Keep local authentication until the gateway protects the
+root, status pages and Socket.IO and direct access is denied.
 
 ## Initial group creation
 
