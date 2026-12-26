@@ -4,7 +4,7 @@ locals {
 
 inputs = {
   defaults     = local.shared.argocd_defaults
-  dependencies = ["../../istio/argocd"]
+  dependencies = ["../../istio/argocd", "../../argocd-image-updater/argocd"]
   spec = {
     destination = { namespace = "istio-system" }
     sources = [
