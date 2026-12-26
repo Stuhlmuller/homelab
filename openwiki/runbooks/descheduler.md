@@ -3,6 +3,15 @@ type: runbook
 title: "Portable workload balancing"
 description: "Portable workload balancing in the homelab."
 tags: [homelab, operations]
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T08:07:23.564Z
+sources:
+  - id: openwiki-source-2a833e89d94ac47cee876dae
+    resource: repo://clusters/homelab/apps/descheduler/values.yaml
+  - id: openwiki-source-67006b7380b95bcd184a23b1
+    resource: repo://IaC/homelab/us-west-2/apps/descheduler/stack.hcl
+generated: { by: "codex", at: "2026-12-26T08:07:23.564Z" }
 ---
 
 # Portable workload balancing
@@ -37,7 +46,8 @@ If the policy blocks normal work, restore the last verified audit setting
 for the affected workload before reverting the registration. Confirm removal
 of only the policy and recheck the regular schedule.
 
-The CronJob requests 256 MiB. Run it on a node labeled
+The CronJob requests 100m CPU and 144 MiB of memory. Keep the 256 MiB
+memory limit in the physical capacity budget. Run it on a node labeled
 `homelab.stuhlmuller.dev/batch-memory=6gi-plus` to leave room for replacement
 Pods on the small worker. This selector applies to the Job Pod only.
 All four nodes remain in the balancing policy and the capacity check.
@@ -54,6 +64,14 @@ Check placement before activation with
 If no eligible host remains, keep the CronJob suspended and restore capacity.
 
 ## Request sizing
+
+Before changing the runner request, compare the seven-day peak of
+`container_memory_max_usage_bytes` for the Descheduler container with
+the free memory requests on eligible nodes. Short Jobs can finish between
+scrapes. Test the rendered Job with `--dry-run` on a constrained worker
+between cycles. Verify the next scheduled run, including placement and
+any replacement Pod. Restore the previous request if the reduced reservation
+causes pressure or evictions of the runner.
 
 On 2026-12-20 the preceding seven days of Prometheus data included over
 39,800 working-set samples per container. The observed AFFiNE web maximum
