@@ -4,10 +4,11 @@ import path from 'node:path';
 
 process.umask(0o077);
 const destination = '/backup';
+const settingsPath = '/app/config/settings.json';
 const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
 const partial = await mkdtemp(path.join(destination, '.seerr-'));
 try {
-  const settings = await readFile('/app/config/settings.json');
+  const settings = await readFile(settingsPath);
   try {
     const config = JSON.parse(settings.toString('utf8'));
     if (!config || typeof config !== 'object' || Array.isArray(config)) {
@@ -31,10 +32,16 @@ try {
     if (check.prepare('PRAGMA integrity_check').get().integrity_check !== 'ok') {
       throw new Error('Seerr SQLite snapshot failed its integrity check');
     }
+    if (check.prepare('PRAGMA foreign_key_check').get()) {
+      throw new Error('Seerr SQLite snapshot contains broken references');
+    }
   } finally {
     check.close();
   }
   await chmod(snapshotPath, 0o600);
+  if (!settings.equals(await readFile(settingsPath))) {
+    throw new Error('Seerr settings changed during the snapshot');
+  }
   await rename(partial, path.join(destination, timestamp));
 } finally {
   await rm(partial, { recursive: true, force: true });

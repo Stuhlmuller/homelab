@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:484284e3808421af5d2cf1df559dba8cbf1f8c59ca3c8727d06724ad5830e05f",
+  "pageVersion": "sha256:a0edcf63c78cc3804fb4921314cca45618c494ad7f07453ec3b515383bc6c213",
   "claims": [
     {
       "id": "claim_c2dc46dbbe1843ca9afa5cfe77449424",
@@ -43,8 +43,8 @@
       "statement": "The backup checks settings JSON and SQLite integrity before publishing a timestamped directory.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/seerr/backup.mjs#L10-L41",
-          "version": "repo-lines-v1:sha256:aa8c4d48bc55a10632015dfe02278e529cb9bb2f7c41a5efcc09783fa2b2b0b7:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY0ZDg0ZjA0MWY4ZDkxZDc5MmFjNWY2NzdlMDY5ZjlhZTgyZGU4OTFiNzM4NGE4NDY4NzNjY2Y0YWVhMTc1MjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVhOTlkYmYwYjU4OTE4ZTIxNzEyNjVmNzNiYzNjMTQ5YWI3MDc3ZjJiN2VjMzgxMWQzYjdiMjUzM2ExOWQzMjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ3NTAxMzhjMzI3NzdlMzZiY2I4NWE3YzI0YmE0ZmI5NWU1ZGE5YzhiN2YzZTAyZDVlNDgwNGRmNDQxN2U5YjEifQ"
+          "resource": "repo://clusters/homelab/apps/seerr/backup.mjs#L10-L45",
+          "version": "repo-lines-v1:sha256:38d6b262a2531021fd69b82d40333579712caff66f7d3eeaad3aa35b91540295:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNhNTNiYTM1MDk2Njc2YzUyNDBjYzA4NDQ4M2ZlMDM1NjE3Zjk0ZjA5MGMyYTA5YTI4NjdjMDQwYWEzNjE5ZTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEyMDA4YWI4ZWI4ZjJiNDU5MTljMjQyMDI0MWNiYWMzNGVhZTQxYmFlMTg5OTgyMDBiZWY5ODA5MjY2NGQwZGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ1ZTQyYmU5NmI0MmZiZDRkNmY2YWE4NGY4ZDNhNzVjODA5ZTAwOTk3YmE1NGQ3OWE5YjIxYzUyNDU4ZDEwMzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlhZmJiNmZhYzlmOWFiYjljNmNkODZkNzM5NThlOTNhOWYxYzA5ZWRkY2IxNTYyMzRhZGQ0NTk0NmE3M2M0MDkifQ"
         }
       ]
     },
@@ -89,6 +89,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T08:14:44.344Z"
+    "at": "2026-12-26T13:54:52.507Z"
   }
 }
