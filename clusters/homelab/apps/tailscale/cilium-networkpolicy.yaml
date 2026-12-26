@@ -572,6 +572,10 @@ spec:
   ingress:
     - fromEntities: [none]
   egress:
+    # QNAP web administration over the advertised LAN route.
+    - toCIDR: [10.1.0.2/32]
+      toPorts:
+        - ports: [{port: "8080", protocol: TCP}]
     - toCIDR: [192.200.0.0/24]
       toPorts:
         - ports:
