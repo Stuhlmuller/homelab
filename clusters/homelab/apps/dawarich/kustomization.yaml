@@ -3,6 +3,7 @@ kind: Kustomization
 namespace: dawarich
 components:
   - ../../components/ambient-gateway
+  - ../../components/publish-gateway
   - ../../components/harbor-readers/dockerhub
 resources:
   - namespace.yaml

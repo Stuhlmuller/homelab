@@ -394,6 +394,7 @@ tailnet_gateways := {
 	"adguard-admin": {"namespace": "automation", "hostname": "adguard.stinkyboi.com"},
 	"uptime-kuma": {"namespace": "monitoring", "hostname": "uptime-kuma.stinkyboi.com"},
 	"immich": {"namespace": "immich", "hostname": "immich.stinkyboi.com"},
+	"dawarich": {"namespace": "dawarich", "hostname": "dawarich.stinkyboi.com"},
 	"fleet": {"namespace": "fleet", "hostname": "fleet.stinkyboi.com"},
 	"home-assistant": {"namespace": "home-assistant", "hostname": "home.stinkyboi.com"},
 	"seerr": {"namespace": "media", "hostname": "seerr.stinkyboi.com"},
@@ -526,6 +527,7 @@ external_secret_allowed_prefixes := {
 	"fleet": {"/homelab/fleet/"},
 	"harbor": {"/homelab/harbor/"},
 	"immich": {"/homelab/immich/postgres-admin-password", "/homelab/immich/postgres-app-password"},
+	"dawarich": {"/homelab/dawarich/postgres-password", "/homelab/dawarich/secret-key-base"},
 	"pocket-id": {"/homelab/pocket-id/postgres-admin-password", "/homelab/pocket-id/postgres-app-password", "/homelab/pocket-id/encryption-key"},
 	"sure": {"/homelab/sure/postgres-admin-password", "/homelab/sure/postgres-app-password", "/homelab/sure/secret-key-base"},
 	"langfuse": {"/homelab/langfuse/"},
@@ -569,6 +571,7 @@ deny contains msg if {
 			"harbor-proxy-ghcr-pull": "/homelab/harbor/proxy-ghcr-pull-password",
 		},
 		"langfuse": {"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password"},
+		"dawarich": {"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password"},
 		"immich": {
 			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
 			"harbor-proxy-ghcr-pull": "/homelab/harbor/proxy-ghcr-pull-password",
