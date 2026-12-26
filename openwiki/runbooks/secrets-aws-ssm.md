@@ -12,18 +12,14 @@ sources:
     resource: repo://clusters/homelab/apps/argocd-image-updater/values.yaml
   - id: openwiki-source-64bca48d4f10b0676e24742b
     resource: repo://clusters/homelab/apps/harbor/externalsecret.yaml
-  - id: openwiki-source-584942349e9deaf323c58e09
-    resource: repo://clusters/homelab/apps/openclaw-enterprise-foundation/externalsecret.yaml
-  - id: openwiki-source-500c19e4044fe1088cd60c0d
-    resource: repo://clusters/homelab/apps/openclaw-enterprise/values.yaml
   - id: openwiki-source-6680389f3ee90f86c4c9a782
     resource: repo://clusters/homelab/apps/renovate/externalsecret.yaml
   - id: openwiki-source-1f0ad12bbff1986d64be6620
     resource: repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-26T06:34:41.285Z" }
+generated: { by: "codex", at: "2026-12-26T07:03:58.984Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:34:41.285Z
+    at: 2026-12-26T07:03:58.984Z
 ---
 
 # AWS SSM Secret References
@@ -62,19 +58,6 @@ and 20:00 UTC Jobs each finished all eight eligible repositories with no
 reported errors. The legacy GitHub Action remains the only writer. Full App-policy parity, fault recovery,
 the old-writer workflow deletion, guarded Actions-key retirement, and cluster
 writer activation remain separate gates.
-
-## OpenClaw Enterprise model key
-
-The [foundation](../../clusters/homelab/apps/openclaw-enterprise-foundation/externalsecret.yaml)
-declares eight retained `OnChange` ExternalSecret targets across
-`openclaw-system` and `openclaw-agents`. `occ-database` templates separate
-application and migration URLs from generated passwords; both require
-PostgreSQL `verify-full` TLS against the declared retained root CA. The admin
-and backup passwords remain in separate Secrets. Rotation needs a committed
-`generated-secret-revision` advance and consumer verification. The manifests
-are declared under an auto-sync-disabled Application. Verify the dedicated
-model key separately from the chart's installation Secret. Source alone
-cannot prove materialization, certificate issuance or database readiness.
 
 ## Protected Talos access
 

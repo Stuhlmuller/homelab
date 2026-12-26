@@ -3,7 +3,7 @@ type: reference
 title: "OpenClaw Enterprise Acceptance Ledger"
 description: "OpenClaw Enterprise Acceptance Ledger for the homelab."
 tags: [homelab, evidence]
-generated: { by: "codex", at: "2026-12-26T05:57:46.668Z" }
+generated: { by: "codex", at: "2026-12-26T07:03:58.984Z" }
 sources:
   - id: openwiki-source-00d374aa17b82a33b8b28024
     resource: repo://clusters/homelab/apps/openclaw/runtime-backup.yaml
@@ -11,10 +11,12 @@ sources:
     resource: repo://clusters/homelab/apps/openclaw/values.yaml
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T05:57:46.668Z
+    at: 2026-12-26T07:03:58.984Z
 ---
 
 # OpenClaw Enterprise Acceptance Ledger
+
+Historical record only. The Enterprise rollout is retired. Pending gates are closed without activation.
 
 The shutdown and archive checks below record an earlier migration window.
 The legacy configuration now requests one replica and keeps scheduled backups
@@ -59,8 +61,8 @@ inventories, credentials, diagnostics, model prompts and backups stay private.
 | Envoy/Gateway API private route | Pending | — | Pending |
 | PostgreSQL roles/TLS and isolated restore | Pending | — | Pending |
 | Private browser access source | [access PR #1420](https://github.com/Stuhlmuller/homelab/pull/1420), `bd5bd437`; [installation PR #1424](https://github.com/Stuhlmuller/homelab/pull/1424), `e24dc89` | — | Source validated: authenticated Octelium console and post-auth redirect, opaque native-host private route and DNS/certificate from #1420; cookie and trusted-proxy declarations from #1424. Live URL cutover and browser/TLS/WebSocket acceptance remain pending. |
-| Scheduled complete new-state backup (T051) | [backup script](../../clusters/homelab/apps/openclaw-enterprise-foundation/backup.sh), [pinned Agent stop contract](https://github.com/openclaw/openclaw-enterprise/blob/33bb74590a749f37934da4502fca6035cd234a55/docs/reference/agents.md#L328-L334), [pinned recovery guide](https://github.com/openclaw/openclaw-enterprise/blob/33bb74590a749f37934da4502fca6035cd234a55/docs/guides/deploy/production-handoff.md#L108-L130) | — | Pending: no identity-checked producer across the separate operator/Agent PVC namespaces, tenant Secret value capture, in-cluster credential/protected publication path, or encrypted off-node mount. Supported stop clears the active revision and resume needs a new deployment; upstream has no general backup command and rejects live SQLite/PVC copies. At 2026-10-25 12:41 UTC, read-only `kubectl api-resources --api-group=snapshot.storage.k8s.io` returned no resources, so no VolumeSnapshotClass is available for an online snapshot path. No scheduled capture or independent restore receipt. |
-| Complete new-state recovery material (T049/T051) | [foundation recovery boundary](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/openclaw-enterprise-foundation/README.md), [packager](../../clusters/homelab/apps/openclaw-enterprise-foundation/backup.sh), [restore fixture](../../clusters/homelab/apps/openclaw-enterprise-foundation/restore-drill.yaml) | — | Blocked. The packager has no producer for the pinned chart's two bootstrap PVC files, the OCE-owned tenant Agent claim, tenant Secrets and metadata, operator journal, or gateway TLS material. No declared writer fence, encrypted off-node publisher, or complete isolated service restore exists. T049/T051 have no acceptance receipt. |
+| Scheduled complete new-state backup (T051) | [backup script](https://github.com/Stuhlmuller/homelab/blob/069f7393c75ef7c351316bdf0ab65c7aa899e1be/clusters/homelab/apps/openclaw-enterprise-foundation/backup.sh), [pinned Agent stop contract](https://github.com/openclaw/openclaw-enterprise/blob/33bb74590a749f37934da4502fca6035cd234a55/docs/reference/agents.md#L328-L334), [pinned recovery guide](https://github.com/openclaw/openclaw-enterprise/blob/33bb74590a749f37934da4502fca6035cd234a55/docs/guides/deploy/production-handoff.md#L108-L130) | — | Pending: no identity-checked producer across the separate operator/Agent PVC namespaces, tenant Secret value capture, in-cluster credential/protected publication path, or encrypted off-node mount. Supported stop clears the active revision and resume needs a new deployment; upstream has no general backup command and rejects live SQLite/PVC copies. At 2026-10-25 12:41 UTC, read-only `kubectl api-resources --api-group=snapshot.storage.k8s.io` returned no resources, so no VolumeSnapshotClass is available for an online snapshot path. No scheduled capture or independent restore receipt. |
+| Complete new-state recovery material (T049/T051) | [foundation recovery boundary](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/openclaw-enterprise-foundation/README.md), [packager](https://github.com/Stuhlmuller/homelab/blob/069f7393c75ef7c351316bdf0ab65c7aa899e1be/clusters/homelab/apps/openclaw-enterprise-foundation/backup.sh), [restore fixture](https://github.com/Stuhlmuller/homelab/blob/069f7393c75ef7c351316bdf0ab65c7aa899e1be/clusters/homelab/apps/openclaw-enterprise-foundation/restore-drill.yaml) | — | Blocked. The packager has no producer for the pinned chart's two bootstrap PVC files, the OCE-owned tenant Agent claim, tenant Secrets and metadata, operator journal, or gateway TLS material. No declared writer fence, encrypted off-node publisher, or complete isolated service restore exists. T049/T051 have no acceptance receipt. |
 | Enterprise install and hook failure matrix | Pending | — | Pending |
 | Inactive agent reconciliation and retry | Pending | — | Pending |
 | Model credential and real provider probe | Pending | — | Pending |
@@ -93,7 +95,7 @@ T051 NFS option remains unqualified. On 2026-10-25, read-only
 `octelium-postgres-0` Pod reported 718,305,492,992 bytes available on the
 QNAP `/homelab` export. [NFS claim sizes](../guides/storage-nfs.md) do not reserve
 or cap that space, so this sample does not admit retention. The current
-[packager](../../clusters/homelab/apps/openclaw-enterprise-foundation/backup.sh)
+[packager](https://github.com/Stuhlmuller/homelab/blob/069f7393c75ef7c351316bdf0ab65c7aa899e1be/clusters/homelab/apps/openclaw-enterprise-foundation/backup.sh)
 writes its dump and recovery material in plaintext to `/backup` before
 rename. NFSv3 `sec=sys` does not encrypt transport, QNAP at-rest encryption is
 unverified, and the same NAS is not an independent off-NAS copy. Encrypt before
@@ -442,9 +444,9 @@ for API, worker, database, Envoy and gateway is 4,096 MiB; co-locating that
 planning budget on `acer` exceeds its current unreserved requests by about
 2,294 MiB of *allocatable* RAM before startup, backup, enforcement and peak
 margins. This co-location is a planning scenario, not a selected placement.
-The [placement inputs](../../clusters/homelab/apps/openclaw-enterprise/profile-input.json)
+The [placement inputs](https://github.com/Stuhlmuller/homelab/blob/069f7393c75ef7c351316bdf0ab65c7aa899e1be/clusters/homelab/apps/openclaw-enterprise/profile-input.json)
 pin API/worker to `oce-role: control`, and the Envoy proxy shares that
-[control placement](../../clusters/homelab/apps/openclaw-enterprise/envoyproxy.yaml).
+[control placement](https://github.com/Stuhlmuller/homelab/blob/069f7393c75ef7c351316bdf0ab65c7aa899e1be/clusters/homelab/apps/openclaw-enterprise/envoyproxy.yaml).
 The [pinned upstream driver](https://github.com/openclaw/openclaw-enterprise/blob/33bb74590a749f37934da4502fca6035cd234a55/apps/controller/src/drivers/compute/kubernetes/index.ts)
 uses `runtime.nodeSelector` (`oce-role: agents`) for this Embedded Gateway;
 `gatewayNodeSelector` applies only to Dedicated Gateways. Its single Gateway
@@ -570,7 +572,7 @@ reservation and interrupt a public app. The proposed 10 GiB
 PostgreSQL and 10 GiB Embedded Gateway claims, plus 1 GiB bootstrap and 1 GiB
 journal claims, could use `acer`'s disk in principle; the separate 24 GiB
 restore scratch also needs admission. T035 has not created or bound those
-node-affine volumes. The current [profile input](../../clusters/homelab/apps/openclaw-enterprise/profile-input.json)
+node-affine volumes. The current [profile input](https://github.com/Stuhlmuller/homelab/blob/069f7393c75ef7c351316bdf0ab65c7aa899e1be/clusters/homelab/apps/openclaw-enterprise/profile-input.json)
 pins control Pods to `oce-role: control` but the Embedded Gateway to
 `oce-role: agents`; its Dedicated-only `gatewayNodeSelector` does not fix
 co-location. A reviewed selector change is required before Acer-only placement.

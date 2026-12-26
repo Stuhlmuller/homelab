@@ -18,14 +18,16 @@ sources:
     resource: repo://clusters/homelab/apps/harbor/scan-backfill-cronjob.yaml
   - id: openwiki-source-738da32a5c98c5c0390c9a2f
     resource: repo://clusters/homelab/apps/harbor/values.yaml
-  - id: openwiki-source-500c19e4044fe1088cd60c0d
-    resource: repo://clusters/homelab/apps/openclaw-enterprise/values.yaml
+  - id: openwiki-source-29559c425c091dedb9099502
+    resource: repo://clusters/homelab/apps/nora/openclaw-reader.yaml
+  - id: openwiki-source-df94d6406e64c190589692a0
+    resource: repo://clusters/homelab/apps/openclaw/networkpolicy.yaml
+  - id: openwiki-source-b26876230e53fd853d7bcbea
+    resource: repo://clusters/homelab/apps/openclaw/values.yaml
   - id: openwiki-source-52536621afbfff1f8abeed59
     resource: repo://clusters/homelab/apps/renovate/config.js
   - id: openwiki-source-c728e68797517895d00bd9f9
     resource: repo://clusters/homelab/apps/renovate/cronjob.yaml
-  - id: openwiki-source-1ab63006818d653aed251f6d
-    resource: repo://clusters/homelab/apps/traefik/authorizationpolicy.yaml
   - id: openwiki-source-ac4e5166b14da067a9c57d03
     resource: repo://clusters/homelab/apps/traefik/networkpolicy.yaml
   - id: openwiki-source-78f3fa3ecc86356e54f471bf
@@ -38,10 +40,10 @@ sources:
     resource: repo://clusters/homelab/platform/image-policy/kustomization.yaml
   - id: openwiki-source-39361a18d9768ea863a2c472
     resource: repo://clusters/homelab/talos/patches/harbor-registry-host.yaml
-generated: { by: "codex", at: "2026-12-26T06:34:41.285Z" }
+generated: { by: "codex", at: "2026-12-26T07:33:39.828Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:54:49.240Z
+    at: 2026-12-26T07:33:39.828Z
 ---
 
 # Harbor Private OCI Registry
@@ -56,9 +58,7 @@ single registry replica and a Recreate update strategy. Plan for interruption.
 The former GitHub publication workflows, candidate builds, catalog counts,
 copy retries and scan receipts below are historical. They cannot certify a
 current digest. Compare the declared repository and digest with the target
-platform, authenticated pull and scan result before promotion. For example,
-the [Enterprise controller](../../clusters/homelab/apps/openclaw-enterprise/values.yaml)
-pins its image separately from its installation Secret.
+platform, authenticated pull and scan result before promotion.
 
 [Multus and Istio bootstrap image staging](../guides/harbor-image-mirroring.md#multus-and-istio-traffic-bootstrap-images)
 keeps the active upstream references. The staged OnDelete paths also hold
@@ -1382,32 +1382,6 @@ flowchart TD
 Missing-artifact publication verifies source bytes before upload and independently
 checks the complete destination download.
 
-The pinned stock OpenClaw Enterprise controller and runtime pair has a signed
-protected publication with complete Harbor pulls. Protected
-[`all` run `40011909180`](https://github.com/Stuhlmuller/homelab/actions/runs/40011909180)
-passed the 214-image platform catalog with complete authenticated pulls.
-The source-declared four-image publisher builds the repository-owned journal
-operator from an exact clean `main` checkout before registry credentials, then
-signs and completely pulls the controller, runtime, CLI and operator images.
-Protected [run `40056484158`](https://github.com/Stuhlmuller/homelab/actions/runs/40056484158)
-passed all four authenticated pulls and signatures from source `fda0d68`; the
-selected disabled operator is pinned at
-`sha256:f0a2f2757218ebd1e09323cb360f787794bcbbd204d0179ebc1ed553ce8e1e08`.
-The protected workflow reports one fixed failure phase, including preflight
-and cleanup, in its job summary; private transport output stays withheld, and
-a failed run supplies no acceptance receipt.
-The [post-shutdown capacity receipt](../evidence/openclaw-enterprise-acceptance.md)
-also leaves isolated canary placement blocked; a mirror receipt cannot clear
-that independent gate.
-The Enterprise foundation Application is declared with automatic sync disabled,
-has not been applied, and deploys neither image.
-The separate dormant [chart candidate](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/openclaw-enterprise/README.md)
-references the published controller/runtime digests and overrides only the
-stock `oce-private-gateway` EnvoyProxy image with a mirrored digest. The
-catalog publication passed, but its local render comparison does not prove
-that any Enterprise Pod has pulled from Harbor.
-See the [acceptance ledger](../evidence/openclaw-enterprise-acceptance.md).
-
 ### Non-OCI package cache qualification
 
 [NORA](../../clusters/homelab/apps/nora/values.yaml) runs as a cluster-only
@@ -1482,16 +1456,29 @@ slowest request took 13.76 seconds. The client also verified the rake
 Cilium policy drops for the five package hosts and GHCR.
 
 The [OpenClaw reader](../../clusters/homelab/apps/nora/openclaw-reader.yaml)
-allows the paused ai/openclaw identity through HBONE to NORA port 4000.
+allows the ai/openclaw identity through HBONE to NORA port 4000.
 It has no publishing account. npm uses the cluster registry and replaces
-registry hosts in lockfile URLs. The pinned Discord 2026.9.5 archive
+registry hosts in lockfile URLs. The earlier Discord 2026.9.5 archive
 matched on two independent npm fetches. The pinned runtime already includes
 openssh-client, so fail closed if ssh-keygen is missing. Never fetch APT
-packages on startup. Keep OpenClaw at zero and sync only the reviewed
-network policies and zero-replica template. Its existing Nix toolbox still
-requires a prebuilt Harbor artifact before activation. No direct Nix,
-GitHub or package registry grant is part of this change. Remove the reader
-and the matching outbound rule together to revoke access.
+packages on startup. The [toolbox](../../clusters/homelab/apps/openclaw/values.yaml)
+uses a Harbor image and a signed Nix binary cache served from NORA raw
+storage. Git and GitHub API access remain separate from package downloads.
+Remove the reader and matching outbound rule together to revoke access.
+
+Keep each toolbox release in a new directory under `storage/raw/nix` on
+the retained NORA claim. Use `nix copy` with a file cache to stage the
+signed Linux outputs. Include the exact profile roots in `toolbox.paths`,
+one store path per line. Verify signatures and the full closure from an
+empty store. Compare all file hashes after transfer before renaming the
+staging directory. Never copy a running application's state or credentials.
+
+Test the new cache URL and path-list checksum together in a disposable
+client with external egress denied. Check a cold install, repeat with the
+local store populated and compare the installed tools and dependency paths.
+Change `NORA_NIX_CACHE` and `TOOLBOX_SHA256` together in Git. Preserve the
+prior cache for rollback. If the first release fails, restore the verified
+files or hold startup with direct package access blocked.
 
 1. Apply the reviewed [namespace and policies](../../clusters/homelab/apps/nora/kustomization.yaml)
    before a qualification installation. Confirm restricted Pod admission,

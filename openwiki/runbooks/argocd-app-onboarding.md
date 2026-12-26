@@ -4,26 +4,18 @@ title: "Argo CD App Onboarding"
 description: "Application registration through shared Terragrunt inputs, repository source ownership, and ordering versus runtime readiness."
 tags: ["runbook", "argocd", "applications"]
 sources:
-  - id: openwiki-source-b317d12efa5c998335ce47dc
-    resource: repo://clusters/homelab/apps/openclaw-enterprise-operator/kustomization.yaml
   - id: openwiki-source-00d374aa17b82a33b8b28024
     resource: repo://clusters/homelab/apps/openclaw/runtime-backup.yaml
   - id: openwiki-source-b26876230e53fd853d7bcbea
     resource: repo://clusters/homelab/apps/openclaw/values.yaml
-  - id: openwiki-source-9824f110ded8ce152ef180f9
-    resource: repo://clusters/homelab/argocd/self-management/kustomization.yaml
-  - id: openwiki-source-249f8996a9ec8263ee227cf0
-    resource: repo://IaC/homelab/us-west-2/apps/openclaw-enterprise-foundation/stack.hcl
-  - id: openwiki-source-1ce4e7c935caaec6b4eb2529
-    resource: repo://IaC/homelab/us-west-2/apps/openclaw-enterprise/stack.hcl
   - id: openwiki-source-0c00f6db8dd49d62511a3f75
     resource: repo://IaC/homelab/us-west-2/apps/openclaw/stack.hcl
   - id: openwiki-source-9c3fe2e8035c7eb9d09bfd26
     resource: repo://IaC/homelab/us-west-2/apps/platform-envoy-gateway/stack.hcl
-generated: { by: "codex", at: "2026-12-26T05:57:46.668Z" }
+generated: { by: "codex", at: "2026-12-26T07:26:23.750Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:54:49.240Z
+    at: 2026-12-26T07:26:23.750Z
 ---
 
 # Argo CD App Onboarding
@@ -42,16 +34,11 @@ for the full dependency paths, destination, AppProject and desired sync policy,
 then compare the registered Application before requesting a rollout.
 
 Cilium enforces network policy. The former kube-router enforcer, canary and
-cleanup registrations are retired. Qualify Enterprise traffic against the
-[current isolation controls](../guides/runtime-isolation.md#current-boundary).
+cleanup registrations are retired.
 The [Envoy controller](../../IaC/homelab/us-west-2/apps/platform-envoy-gateway/stack.hcl)
 depends on Gateway API CRDs, Istio and cert-manager.
 
-For OpenClaw, distinguish the self-managed Enterprise project from the
-foundation and chart registrations. Both disable automatic sync. The
-[journal operator bundle](../../clusters/homelab/apps/openclaw-enterprise-operator/kustomization.yaml)
-groups storage, RBAC, API settings and network policy. Its presence alone
-does not register an Application. The separate legacy stack still declares
+The standard OpenClaw stack declares
 one replica and a suspended backup. Its Argo CD registration enables automatic sync.
 
 See [GitOps Flow](../architecture/gitops-flow.md), [Workload Inventory](../workloads/inventory.md), and

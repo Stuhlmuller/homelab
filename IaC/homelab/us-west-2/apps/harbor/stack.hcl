@@ -11,7 +11,7 @@ inputs = {
         repoURL        = "harbor.stinkyboi.com/mirror/helm"
         chart          = "harbor"
         path           = "."
-        targetRevision = "1.19.2"
+        targetRevision = "1.20.0"
         helm = {
           releaseName = "harbor"
           valueFiles  = ["$values/clusters/homelab/apps/harbor/values.yaml"]
@@ -45,12 +45,16 @@ inputs = {
       {
         name  = "runbook"
         value = "https://github.com/Stuhlmuller/homelab/blob/main/openwiki/operations/harbor-oci.md#ownership-and-access"
+      },
+      {
+        name  = "chart handoff"
+        value = "https://github.com/Stuhlmuller/homelab/blob/main/openwiki/guides/argocd-image-updater.md#change-selectors-pause-and-edit-sources"
       }
     ]
   }
   # Before changing the chart, reconcile the pause in both saved and live state.
   # The Core digest lives in the Application source list owned by Image Updater.
-  image_update = {
+  image_update_handoff = {
     paused = true
     images = [{
       alias        = "core"

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:46901df6db824696483ca11975e9ef3ab9c652e407e066500ab4ce109e06dc27",
+  "pageVersion": "sha256:77bce06d31567374240604a90d09f2135effc5dc0ac0a5c7d1f4a4ba66e74187",
   "claims": [
     {
       "id": "claim_0a59e498ea474869b56bee24c9a1f386",
@@ -17,12 +17,8 @@
       "statement": "The registry listener uses TCP 9443 and restricts network sources to listed addresses including node and Cilium host IPs.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/traefik/authorizationpolicy.yaml#L51-L67",
-          "version": "repo-lines-v1:sha256:6e1f6791c7de9b5818f386bf101bfabc4012cfc4cb45cfb4d6276f42b49efe80:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzYTU5NjI3YTdjYzc0OGU0OWRjMGY4ZDg1MmIxYmY1NzhlOGYxYjJiM2Y1OTQyYTQ4MTIzMmFkNmQ4NjNkM2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY3MTdhMThiMjhkOGQ5NmMxMzA0YTBhNDlmYzI4YWFmZDUwZjhhM2IyNTM5ZTYzMGZjNzMyZDg1YzA0NzdkZjgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM4YTllNzRkYjAwZWI3NTQ5YTgxNjNlN2UwNTE2OTIzNjY5MTQyNzcxZmQxY2RhMjlmYmQzOTNkNzJhODRkYWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJkMTM1NDFmY2U5ODM4ZTFkNjBiYTRjNzI2YjgwMjQ5NmY4YTBmN2I2ZTM5MzRlODliNzJkNDc1YjBhNTRjZjkifQ"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/traefik/networkpolicy.yaml#L20-L32",
-          "version": "repo-lines-v1:sha256:3441e5830aa3420035078c63b75890f5c9a3f65594bda31737eb19dc159dffe7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk2ZTc1NmQ3YTE0ODJmNjRjYjQ3NmNjYTBjNDc0OTAxZDU3OTlmYmZkNTdhYzYxZDI2ZjdjNWIwN2Q4MTdiODciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlN2FmOGE0MGQ3ODgzYjBlYjQ5MTM1ZjYzN2IxZDE1MjE4YTMyOGQzYWIzYThjOGQzMjJjNDZlMzlhNDZmNTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEzOWJiZWFlMDRjOTQ2ODgxMjRkZDlhNDk2NzFiOTIwNjIxN2U0NGE0YmUzZmMyNmE5ZmZlNzVlODRmM2MyZTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI2ZDBkYzRkNTlhOTA4NDI5ZjZiNDczMzZlMTJmNDE0YWY4ZTM1MDU1NjNlMzJiMjVjMjM3ZDE3MjJhMWRlNjIifQ"
+          "resource": "repo://clusters/homelab/apps/traefik/networkpolicy.yaml#L12-L23",
+          "version": "repo-lines-v1:sha256:5cb1521fd73c85c020d6f87172cdcd81af5a5570b9de6eacc4560d9cfa6f0e6b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzYTU5NjI3YTdjYzc0OGU0OWRjMGY4ZDg1MmIxYmY1NzhlOGYxYjJiM2Y1OTQyYTQ4MTIzMmFkNmQ4NjNkM2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlN2FmOGE0MGQ3ODgzYjBlYjQ5MTM1ZjYzN2IxZDE1MjE4YTMyOGQzYWIzYThjOGQzMjJjNDZlMzlhNDZmNTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUwZTQ2MjcwM2ZhOTQ2ZWVkMDBjODlhOTRkNzMxN2M4ZWM4MDY4YTIwOTI2YTI1Mjk3OTUyOTg0ZWJhMTk0ZmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI2ZDBkYzRkNTlhOTA4NDI5ZjZiNDczMzZlMTJmNDE0YWY4ZTM1MDU1NjNlMzJiMjVjMjM3ZDE3MjJhMWRlNjIifQ"
         }
       ]
     },
@@ -103,16 +99,6 @@
       ]
     },
     {
-      "id": "claim_89190b43dbc541a481683f14a327fc0b",
-      "statement": "OpenClaw Enterprise pins the controller image by digest and uses a named installation Secret.",
-      "evidence": [
-        {
-          "resource": "repo://clusters/homelab/apps/openclaw-enterprise/values.yaml#L1-L6",
-          "version": "repo-lines-v1:sha256:91f20f4b382de9ad7f7adeec1e2162b99125b58a73db74bc79d00d0507b395f2:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjM0ZjRiMWRiYzg2NWU3ZTY5NDQ5N2Q5MGUyNzczMTIyM2RlMGY0OTJmOTg4YmIzNjBkOTNlYTc3MDRkMzZmNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjJkZjJjZWMxZmI2YzgwNDdiZjIwMDM4MGMzNzI5YzIzZWYxNThiMzgwZTI0MzNiMTYzMGViZjcxYWU2Y2ZjMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTIwN2YwZWNmNDg1NjFhZWQxOTEwMzMzM2RlYWY5YTRmYWM0MjkxOTBjZGY0NTk0MTNkOGYxNGQ4ZWE2ZTdjYSJ9"
-        }
-      ]
-    },
-    {
       "id": "claim_13da127738d247b7be8898b464a33e9a",
       "statement": "Harbor nginx authorizes Traefik and the dedicated Harbor Envoy principal on TCP 8080.",
       "evidence": [
@@ -155,10 +141,32 @@
           "version": "repo-lines-v1:sha256:59a44dc1c9fc99a96beae28f787648ad3dbc091f3c0bdc8b5ebc8da8ab99a41b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyNmNlZTk5YTc3N2QwZjFkZGY2YWFiNzU0M2Q4NzlhNGYxY2Y2ODFkNTc5ODg2YTJjNGFlYjAzNDkzYjQ5MDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU4MzI2MDJiNzc5MjUzMzBkODM0OWI4N2QyNjAxZWU0YmUwODUwNWE1MGU0OTZmMThiMmM1MDU5Y2M0MTVhNzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg2MzZiNDcyNDM2MmM2NGNlMDM4MWQ1M2NmOTI0ZThjMmM4NDYzYzY0OWI5N2YxZGI3YzYwOTg3MTRmMWM1YjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUzMGU2MDg5YzQ0ODAxNmZmZGNiOWY4NTBiODJlMzhiYzdmMGVhNjFmY2NmODNkNGFjNmNkYzA4NGQwMzM4MzMifQ"
         }
       ]
+    },
+    {
+      "id": "claim_1568c50a3e2245f9b9c3564980d0b852",
+      "statement": "OpenClaw downloads its pinned Nix profile from NORA raw storage and uses NORA for npm, with GitHub and API access separate from the Nix binary cache.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/nora/openclaw-reader.yaml#L1-L15",
+          "version": "repo-lines-v1:sha256:1303532c9009d5d44240de851411bfe72c6c20e642f0af6576e2cd49b1d016af:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI5NjAyNDhjYTBhYzlmZmU4ZTAwYzk5ZjAxMDg0ZmVhMTE2YWNmNGQ5NmUwYmRkMzBiYzFmNGQ4MTZiOTgwZWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5NzE2ZjgyYTYxNWFkODhlYTA0MWY5YmI4NGRiZWE0ZDhiMjU3MzBmYTMxY2QxYTc3MjkzNDhhYjYwY2M0ZTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFkZDIyMGY5NmM4MzQ2OWVlOTJlMTNlMzQwYWJjODU1ZjRlNjE5MWQ2YmYzYzI5Njc5MGQyZWRiZjQ2ZmViNWMifQ"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/openclaw/networkpolicy.yaml#L71-L83",
+          "version": "repo-lines-v1:sha256:292357733d3787c3b3ecb33bd0f5ff928b32a63521fcf9a52660d5de09538297:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgwZTExZGI1MjA3Y2I0OWU0NDExMDVjZjlmZmQ2ZjAxNTFkZTU3OWM2MDA2NTQ5NzI3YTc1Y2M0YjgwMDJiNjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyM2UwZjIwZjA2OWUxZDIzM2EzOTg3NzIxMGZlMDBiOTkwMjkyNGU0YWQ5ZWNkMzNkYWRhOGJjODhlODdmZmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhjOTJiYzkwNmI5MWUwODgzZGNhZTU2MjFhNWNmZTdjNWJiMmJjNzFkYjU4MmVkZDQzNGZiZmJiZDg1MjJkNjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZkODE2ODMxNWI2ZTQ0ZDE3NTQ1YTkyZWNiZDU5ZGZiZjMzMmMyNDRmMjM0MWE1ZjliNDQ4MGMwOTg4YjdiZjgifQ"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L134-L135",
+          "version": "repo-lines-v1:sha256:2f130029728d8bea6b44863042e9670b468ddcfc8f6db70838f8323ec1bd9dcb:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTlkZjAyOWZkMzc0NzQ1ODY0ZGIwODk0MzVjN2JkMTliZjQ4Zjk1MWVmN2EzODFmYzA5N2M2MjI2OWVjYWJjYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjRlNzAyZTZkODBjMjYzMDJkMWI5Mjk2YWI4ZDhiZjExZmQ3MDNiNjdiNmVhMTYxYTJlNmEzYTc5MjdmYjRjOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWUzNDBkNDk0Mjc2ZWMxM2Q2Mzc3NzJjZmMzMGIwMzNkZDcwMzM1YjhlYTE2YjFkNzAwYjMxNWJiYzA5OThhNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjQ1NTgwNTdkMGU0ZmYzYTg2MDQ2M2Y4NGQ3NWQ0OTMzZDQwYjExYzI0YTRjOWNjOGUxYWY0MTcwNmQ3Zjg5YSJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L39-L57",
+          "version": "repo-lines-v1:sha256:abdb39210dfce34c46a43b1dc3aae57cc90a75ddf6084d4934fb913ad37bac5e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc5ODQzZWFmNDY5ZjIzNTVkMTRiNWRjYmY2Y2U4OWRmZDg4YWJiNGQ3ZGNjMGNmZmU5MWNlYjllNDA1MzQxNTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4MWJmODE1OGViNDcwYjNhYTc1Y2E1NTllOWU4Y2EwZDZlYTY0NzM0OTA2N2VlZmI2NTc3N2I5ZDVmNDgyMDAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcyYWZhZWUxMjIzMDEwMzZjZjE5MWViYjYzNjc3N2RkZmJjZGYyY2ExZGY3YTk3MTI2ZDgwZTk4NjNhMmY5OTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZlOTBjZGRhYjliYmI3YzdjYTYwYzNiMTU0ODgzN2YwOTlkMDYzMmQ3ZTU1ZDViZjdiM2VmMjM2MDk5MzljMjcifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T06:54:49.240Z"
+    "at": "2026-12-26T07:33:39.828Z"
   }
 }
