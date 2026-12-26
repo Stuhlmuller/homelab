@@ -15,7 +15,7 @@ resources:
 configMapGenerator:
   - name: bazarr-bootstrap
     files:
-      - bootstrap.py
+      - bootstrap.py=reconcile_and_backup.py
       - profile.json
 generatorOptions:
   disableNameSuffixHash: true

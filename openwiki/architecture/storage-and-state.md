@@ -29,7 +29,7 @@ sources:
 generated: { by: "codex", at: "2026-12-26T05:57:46.668Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T05:57:46.668Z
+    at: 2026-12-26T06:04:13.742Z
 ---
 
 # Storage And State
@@ -604,7 +604,7 @@ verify a current snapshot at cutover. Load rows into the app-created schema,
 keep its migration revision, and reset sequences from the imported maxima.
 
 Cleanuparr follows the retained local configuration pattern on `zimaboard-0`.
-Its [bootstrap](../../clusters/homelab/apps/cleanuparr/bootstrap.py) enforces
+Its [bootstrap](../../clusters/homelab/apps/cleanuparr/reconcile_and_backup.py) enforces
 dry-run before enabling hourly public stalled-download observation. It mounts
 no media directories and leaves download/orphan cleanup disabled. Initial and
 daily backups use SQLite online snapshots, preserve account and data-protection

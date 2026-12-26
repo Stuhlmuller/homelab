@@ -23,10 +23,6 @@ spec:
             app.kubernetes.io/name: istio-ingressgateway
             io.cilium.k8s.policy.serviceaccount: istio-ingressgateway
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: fleet
-            app.kubernetes.io/name: fleet-bootstrap
-            io.cilium.k8s.policy.serviceaccount: fleet-bootstrap
-        - matchLabels:
             k8s:io.kubernetes.pod.namespace: monitoring
             app.kubernetes.io/name: uptime-kuma
             io.cilium.k8s.policy.serviceaccount: uptime-kuma
@@ -167,38 +163,3 @@ spec:
         - matchName: fleetdm.com
       toPorts:
         - ports: [{port: "443", protocol: TCP}]
----
-apiVersion: cilium.io/v2
-kind: CiliumNetworkPolicy
-metadata:
-  name: fleet-bootstrap-egress
-  namespace: fleet
-  annotations:
-    argocd.argoproj.io/sync-wave: "-2"
-spec:
-  endpointSelector:
-    matchLabels:
-      app.kubernetes.io/name: fleet-bootstrap
-      io.cilium.k8s.policy.serviceaccount: fleet-bootstrap
-  enableDefaultDeny: {ingress: true, egress: true}
-  ingress:
-    - fromEntities: [none]
-  egress:
-    - toEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: kube-system
-            k8s:k8s-app: kube-dns
-            io.cilium.k8s.policy.serviceaccount: coredns
-      toPorts:
-        - ports:
-            - {port: "53", protocol: UDP}
-            - {port: "53", protocol: TCP}
-    - toEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: fleet
-            app.kubernetes.io/name: fleet
-            app.kubernetes.io/component: server
-            io.cilium.k8s.policy.serviceaccount: fleet
-      toPorts:
-        - ports:
-            - {port: "15008", protocol: TCP}

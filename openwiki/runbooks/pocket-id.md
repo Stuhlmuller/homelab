@@ -30,7 +30,7 @@ Register a second independent passkey and verify both in fresh sessions
 before relying on the issuer for other applications.
 
 **Before starting with an empty database**, remove the entire
-`matchExpressions` entry from the [Cilium deny](../../clusters/homelab/platform/envoy-gateway/pocket-id-bootstrap.yaml)
+`matchExpressions` entry from the [Cilium deny](../../clusters/homelab/platform/envoy-gateway/pocket-id-listener-policy.yaml)
 through GitOps and verify the private listener is unreachable. Restore
 the [temporary enrollment manifests](https://github.com/Stuhlmuller/homelab/tree/431b22a8dd2789aecc7ce4cd22788aceb74de545/clusters/homelab/apps/pocket-id)
 with a fresh expiry and the corresponding policy tests through a reviewed

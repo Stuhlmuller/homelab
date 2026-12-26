@@ -36,7 +36,7 @@ Harbor and Homepage focused checks passed.
 
 ## Phase 2 · Foundations
 
-- [X] T004 [P] Declare distinct proxy reader credentials using `IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl` and wire them into `clusters/homelab/apps/harbor/externalsecret.yaml` and `clusters/homelab/apps/harbor/bootstrap-job.yaml`. Reuse the existing generation and rotation path.
+- [X] T004 [P] Declare distinct proxy reader credentials using `IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl` and wire them into `clusters/homelab/apps/harbor/externalsecret.yaml` and `clusters/homelab/apps/harbor/registry-reconciliation-job.yaml`. Reuse the existing generation and rotation path.
 
 ## Phase 3 · US1 · Start a workload with a new image (P1)
 
@@ -54,7 +54,7 @@ Harbor and Homepage focused checks passed.
 
 **Independent test** An existing retained digest gets a later successful report from a scheduled run while the workload revision stays constant.
 
-- [X] T010 [US2] Reconcile the daily native scan schedule and verify persisted type and cron in `clusters/homelab/apps/harbor/bootstrap.py`. Use the API in [contracts/harbor.md](contracts/harbor.md). Preserve the existing missing-report and SBOM backfill in `clusters/homelab/apps/harbor/scan-backfill-cronjob.yaml`. Depends on T009.
+- [X] T010 [US2] Reconcile the daily native scan schedule and verify persisted type and cron in `clusters/homelab/apps/harbor/reconcile_registry.py`. Use the API in [contracts/harbor.md](contracts/harbor.md). Preserve the existing missing-report and SBOM backfill in `clusters/homelab/apps/harbor/scan-backfill-cronjob.yaml`. Depends on T009.
 
 ## Phase 5 · US3 · See vulnerabilities across caches (P2)
 

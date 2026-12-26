@@ -11,4 +11,4 @@ configMapGenerator:
   - name: occ-postgres-bootstrap
     namespace: openclaw-system
     files:
-      - database-bootstrap.sql
+      - database-bootstrap.sql=initialize-roles.sql
