@@ -56,6 +56,10 @@ spec:
             k8s:io.kubernetes.pod.namespace: langfuse
             app.kubernetes.io/name: langfuse
             io.cilium.k8s.policy.serviceaccount: langfuse
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: langfuse
+            app.kubernetes.io/name: langfuse
+            io.cilium.k8s.policy.serviceaccount: langfuse-worker
       toPorts:
         - ports:
             - {port: "15008", protocol: TCP}

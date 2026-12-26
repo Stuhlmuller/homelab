@@ -27,6 +27,7 @@ spec:
               - cluster.local/ns/nofx/sa/nofx
               - cluster.local/ns/automation/sa/n8n
               - cluster.local/ns/langfuse/sa/langfuse
+              - cluster.local/ns/langfuse/sa/langfuse-worker
       to:
         - operation:
             ports: ["4000"]
