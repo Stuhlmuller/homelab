@@ -18,6 +18,9 @@ class RecoveryChecks(unittest.TestCase):
         self.destination = root / 'backups'
         self.scratch = root / 'scratch'
         self.scratch.mkdir(mode=0o700)
+        # Kubernetes fsGroup volumes can pass the setgid bit to new directories.
+        self.scratch.chmod(0o700)
+        self.config = {'localUid': os.getuid(), 'scratchRoot': str(self.scratch)}
         self.source = self.runtime / 'state/openclaw.sqlite'
         for path in (self.source, self.runtime / 'agents/main/agent/openclaw-agent.sqlite'):
             path.parent.mkdir(parents=True)
@@ -32,10 +35,9 @@ class RecoveryChecks(unittest.TestCase):
 
     def verify_both(self, failure=None):
         original = self.source.read_bytes()
-        config = {'localUid': os.getuid(), 'scratchRoot': str(self.scratch)}
         for check, args in (
                 (retirement.runtime_storage.backup, (self.runtime, self.destination)),
-                (retirement.verify_read_only_database, (self.source, config))):
+                (retirement.verify_read_only_database, (self.source, self.config))):
             with self.subTest(check=check.__name__):
                 if failure:
                     with self.assertRaisesRegex(RuntimeError, failure):
@@ -48,6 +50,12 @@ class RecoveryChecks(unittest.TestCase):
 
     def test_valid(self):
         self.verify_both()
+
+    def test_reject_shared_scratch(self):
+        self.scratch.chmod(0o750)
+        with self.assertRaisesRegex(ValueError, 'mode 0700'):
+            retirement.verify_read_only_database(self.source, self.config)
+        self.assertFalse(list(self.scratch.iterdir()))
 
     def test_check_violation(self):
         with closing(sqlite3.connect(self.source)) as db:
