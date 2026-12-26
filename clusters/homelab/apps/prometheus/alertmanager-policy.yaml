@@ -14,6 +14,11 @@ spec:
   ingress:
     - fromEndpoints:
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: argocd
+            app.kubernetes.io/name: argocd-image-updater
+            app.kubernetes.io/instance: argocd-image-updater
+            io.cilium.k8s.policy.serviceaccount: argocd-image-updater
+        - matchLabels:
             k8s:io.kubernetes.pod.namespace: monitoring
             app.kubernetes.io/name: prometheus
             operator.prometheus.io/name: prometheus-kube-prometheus-prometheus

@@ -115,6 +115,14 @@ spec:
   egress:
     - toEndpoints:
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: alertmanager
+            alertmanager: prometheus-kube-prometheus-alertmanager
+            io.cilium.k8s.policy.serviceaccount: prometheus-kube-prometheus-alertmanager
+      toPorts:
+        - ports: [{port: "15008", protocol: TCP}]
+    - toEndpoints:
+        - matchLabels:
             k8s:io.kubernetes.pod.namespace: kube-system
             k8s:k8s-app: kube-dns
             io.cilium.k8s.policy.serviceaccount: coredns
