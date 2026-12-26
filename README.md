@@ -41,6 +41,20 @@ across repositories. For homelab-specific changes, see the repository's
   pull requests. CI/CD validates changes and helps keep the lab aligned with
   `main`. See the [CI/CD guide](openwiki/guides/ci-cd.md).
 
+## Engineering notes from the media services
+
+- **Can the NAS transcode in real time?** A Roku rejected HEVC Main 10.
+  In that session, the NAS could
+  transcode only 0.39–0.57 seconds of video per second. The
+  [playback policy](openwiki/guides/arr-playback-policy.md) explains why
+  codec support matters even when a file fits the bandwidth budget.
+- **Can we trust a restore?** A Seerr snapshot passed integrity checks but
+  lacked recent changes. The [restore rehearsal](openwiki/runbooks/seerr.md#isolated-restore-and-storage-decision)
+  compared records and settings, then interrupted a write on a disposable copy.
+- **Which dependency failed?** The [Deluge exporter](openwiki/runbooks/deluge-metrics-project.md)
+  checks the daemon and VPN separately so an operator can distinguish a
+  failed query from an empty queue.
+
 ## Agents in the lab
 
 I use Codex to work on the lab. [OpenWiki](openwiki/quickstart.md) helps it

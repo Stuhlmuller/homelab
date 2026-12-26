@@ -7,9 +7,13 @@ tags: [homelab, guides]
 
 # QNAP Playback Policy
 
-The TS-451+ runs Plex on an Intel Celeron J1900. Prefer files the playback
-client can decode directly: H.264/AVC, SDR, at most 1080p. A small HEVC file
-can be harder to play than a larger H.264 file because conversion costs CPU.
+Plex on the QNAP TS-451+ has a limited CPU budget for real-time conversion.
+Start with the client's decoder support, then check the bitrate. On this
+Intel Celeron J1900, a small HEVC file that needs software transcoding can
+cost more CPU than a larger H.264 file the client plays directly. The target
+is H.264/AVC, SDR, up to 1080p.
+
+## Diagnosing buffering
 
 On October 28, 2026, read-only Plex logs showed a local Roku client rejecting
 HEVC Main 10 video. Plex decoded it in software and encoded H.264 with
@@ -34,7 +38,8 @@ allowlist of safe fields before display; never print download URLs or raw logs.
 
 ## Desired Settings
 
-the shared Sonarr/Radarr selection policy:
+Use the same selection policy in Sonarr and Radarr. These settings reduce
+the chance of transcoding. Verify the actual playback decision in Plex.
 
 - Require an explicit `x264`, `H.264`, or `AVC` release label.
 - Reject HEVC/x265, AV1, VP9, HDR/Dolby Vision/HLG, high bit depth, remux,
@@ -60,19 +65,16 @@ and [Servarr settings](https://wiki.servarr.com/sonarr/settings).
 
 ## Apply And Verify
 
-The repository-owned helper uses each app's API through its existing Pod.
-API keys remain inside the container. It updates settings only; it does not
-delete, replace, search for, or download media, or alter queued downloads.
-Foreign nonzero custom-format scores fail validation rather than weaken
-eligibility. Keep the snapshot private and outside this public repository.
+Treat this as an operator policy. The former settings helper is absent from
+this checkout. An Argo sync or Pod restart does not establish that the
+applications use these settings.
 
-Review the preview, merge the protected PR, and use a clean checkout of the
-exact current `main`:
-
-Execution requires a new snapshot file, records the previous settings before
-the first write, and reads back both applications. A second preview must show
-no remaining changes. This is an operator-applied application setting change;
-an Argo sync or Pod restart is not its delivery mechanism.
+Before changing either application, capture a private snapshot of its
+settings and review the proposed differences. Keep API keys inside the
+workload. Stop if unrelated custom-format scores could override the codec
+constraints. Preserve queued work and existing files. After a reviewed
+change, read both profiles back and verify a second comparison shows no
+remaining changes.
 
 Then verify a newly imported eligible file on the original client. Plex's
 playback dashboard should show direct video playback or stream copy, without
@@ -82,9 +84,8 @@ media. An already queued download retains its earlier selection.
 
 ## Rollback
 
-Keep the private snapshot until playback is accepted. This helper only tightens
-size limits: relaxing the JSON does not undo existing settings. Exact rollback
-requires a reviewed restore using the snapshot, including profile scores and
-the managed custom format. Do not upload the snapshot to git or restore
-settings through ad hoc API calls. The snapshot contains settings, not media
-files, database backups, or API keys.
+Keep the private snapshot until playback is accepted. Relaxing a size limit
+in a policy document cannot restore the previous profile. Use a reviewed
+restore of the saved limits, profile scores and managed custom format.
+Keep snapshots out of Git and verify both applications after rollback.
+A settings snapshot cannot recover media files or databases.

@@ -7,18 +7,24 @@ tags: [homelab, operations]
 
 # Cleanuparr
 
-[Cleanuparr](../guides/argocd-image-updater.md#bazarr-and-cleanuparr-runtime-updates) observes the existing Sonarr, Radarr and Deluge download queue.
-The initial deployment is dry-run only: it cannot automatically delete media
-through its scheduled jobs. An hourly public-torrent stall rule records strikes;
-168 consecutive hourly observations without progress are required. Private
-torrents are excluded. Strikes count observations, not elapsed age; manual
-runs can accumulate strikes faster than the hourly schedule. Download Cleaner, orphan removal, failed-import cleanup,
-metadata cleanup, Malware Blocker, Blacklist Synchronizer and Seeker are disabled.
+Cleanuparr monitors the Sonarr, Radarr and Deluge queues. Its
+[deployment](../../clusters/homelab/apps/cleanuparr/values.yaml) requests
+zero replicas. The [Kustomization](../../clusters/homelab/apps/cleanuparr/kustomization.yaml)
+retains backups but omits the HTTP reconciliation job while the app is paused.
+
+The [bootstrap](../../clusters/homelab/apps/cleanuparr/bootstrap.py) verifies
+dry-run mode before enabling scheduled observation. The hourly stall rule
+requires 168 consecutive observations without progress and excludes private
+torrents. Progress resets the counter. Manual runs can advance it faster,
+so 168 strikes do not prove a full week has elapsed. Download Cleaner,
+orphan removal, failed-import cleanup, metadata cleanup, Malware Blocker,
+Blacklist Synchronizer and Seeker remain disabled under this policy.
 
 ## Access and configuration
 
 The private Traefik/Tailscale route is <https://cleanuparr.stinkyboi.com>.
-First-account setup endpoints are excluded from that route. A PostSync job
+First-account setup endpoints are excluded from that route. The following
+steps describe the PostSync job when enabled. It
 creates a generated `homelab-admin` account and stores its credentials privately
 at `/config/bootstrap-admin.json` on the retained config claim. An authorized
 operator can read that file through the Kubernetes API; never paste it into Git,
@@ -36,8 +42,8 @@ The Cleanuparr Deployment mounts its own config and has no Arr file or media
 access. The QNAP config and derived credentials stay private.
 
 Bootstrap tests each integration, sets and verifies dry-run before enabling any
-job, and reconciles named managed entries without duplicates. Every Argo sync
-reasserts these settings. Enabling actual cleanup requires a separate reviewed
+job, and reconciles named managed entries without duplicates. Only syncs
+that run the hook reassert these settings. Actual cleanup requires a reviewed
 configuration change, verification of successful imports and seeding policy.
 Do not use missing hardlinks to classify orphans until the shared media mount
 layout has been corrected. This deployment does not repair existing duplicate
@@ -98,7 +104,8 @@ platform-storage, Sonarr, Radarr and Deluge; runtime also needs media-postgres,
 Traefik and private DNS. The Application uses the existing `homelab` project
 because it owns a static local PV and StorageClass.
 
-Run:
+To resume, review the replica count, reconciliation hook and both Kuma
+monitors together. Verify the next scheduled backup after recovery.
 
 Before merging an auto-synced hook change, verify Sonarr, Radarr, Deluge and
 media PostgreSQL readiness. Check that `sonarr-config-qnap` and
