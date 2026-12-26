@@ -163,7 +163,8 @@ locals {
           startswith(image.image_name, "harbor.stinkyboi.com/homelab/dhi/") ? {
             commonUpdateSettings = {
               updateStrategy = "digest"
-              pullSecret     = "pullsecret:argocd/harbor-homelab-pull"
+              # checkov:skip=CKV_SECRET_6: Image Updater references the Harbor pull Secret by namespace and name.
+              pullSecret = "pullsecret:argocd/harbor-homelab-pull"
             }
           } : {},
           { for key, value in {

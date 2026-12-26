@@ -210,6 +210,7 @@ run "private_dhi_and_signed_core" {
       local.image_updater_manifest.spec.applicationRefs[0].images[0].imagesVerification.enabled &&
       !can(local.image_updater_manifest.spec.applicationRefs[0].images[1].imagesVerification) &&
       alltrue([for image in local.image_updater_manifest.spec.applicationRefs[0].images :
+        # checkov:skip=CKV_SECRET_6: Image Updater references the Harbor pull Secret by namespace and name.
         image.commonUpdateSettings.pullSecret == "pullsecret:argocd/harbor-homelab-pull" &&
         image.commonUpdateSettings.updateStrategy == "digest"
       ])
