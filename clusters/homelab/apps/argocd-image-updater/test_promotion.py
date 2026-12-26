@@ -383,6 +383,11 @@ class MediaTests(unittest.TestCase):
         self.reconcile.assert_called_once()
         self.assertEqual(self.alert.call_count, 2)
 
+    def test_mismatched_override_blocks_promotion(self):
+        self.param["value"] = "latest@" + digest(b"unrelated")
+        self.assertIsNone(p.media_digest("sonarr", self.new))
+        self.reconcile.assert_not_called()
+
     def test_pause_after_timeout(self):
         p.media_digest("sonarr", self.new)
         self.now.return_value += 1800
