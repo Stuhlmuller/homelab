@@ -13,7 +13,7 @@ sources:
     resource: repo://AGENTS.md
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:10:24.539Z
+    at: 2026-12-26T06:39:30.162Z
 ---
 
 # Terragrunt pipelines and recovery
@@ -166,7 +166,7 @@ For expansion beyond the reviewed list, demonstrate the relevant controls below.
   base and head generated inventories, including moves, before permitting a
   missing unit. Verify dependency order for new units and production secrets.
 - Verify the [per-write guard](../../IaC/root.hcl) and
-  [bootstrap revision guard](../../IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl)
+  [bootstrap revision guard](../../IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl)
   by testing a main advance between two writes.
   A job-start SHA check alone is insufficient.
 - Confirm exact-revision static checks, one-day ciphertext retention, KMS plan
@@ -288,7 +288,7 @@ conftest test --policy policy --namespace main .github/workflows/*.yml
 
 ## Argo CD root registration
 
-The [bootstrap unit](../../IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl)
+The [bootstrap unit](../../IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl)
 rechecks GitHub's public main ref after the controller release in hosted
 applies. This covers the time since the native Git hooks ran. OpenTofu
 defers the HTTP read to apply. A stale revision, lookup failure or invalid
