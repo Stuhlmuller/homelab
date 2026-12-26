@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:f7721c8b99589fe6e834b1709788e6a7d0b916e9374c3414e946b2d427d78812",
+  "claims": [
+    {
+      "id": "claim_e2172f4d7f6f4e8ab4668d1cffe2ea41",
+      "statement": "The apply role can read Langfuse blob storage IAM user metadata and list its access keys.",
+      "evidence": [
+        {
+          "resource": "repo://IaC/terragrunt-catalog/modules/aws-github-actions-role-policy/main.tf#L94-L103",
+          "version": "repo-lines-v1:sha256:2ef1d6b24ca4df5f26ec10080915f7402d3dec4724afc86c5eab1d05b059201c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3Nzk2NGE5YjgyYTZhMjFiOGEwYjdmZmZmNzhlMTlhOGVhNmNhMTJlMTRmMmJlM2RlNzcxMWZjMTllNjk3YmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY0YzkxMWE4NThmNWQxOTViZTQzYjE3MzU4YzZkMDIyNjVlNmUzNmI5N2JkMGI3MjAzNTNlMWQxMmJmYTU0NmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE3ZGM4ZTU5MzUzMjI2YWNiZDMyZmQ3MzM1NDk0MmEzNjA2YmVlNTBjYTcxYjNlMmE5NWIzMDY2ZDIxMGE2M2MifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.0",
+    "at": "2026-12-26T07:27:35.095Z"
+  }
+}
