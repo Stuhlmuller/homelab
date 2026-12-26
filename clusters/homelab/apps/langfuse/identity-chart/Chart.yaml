@@ -4,4 +4,4 @@ version: 0.1.0
 dependencies:
   - name: langfuse
     version: 2.1.1
-    repository: oci://harbor.stinkyboi.com/mirror/helm
+    repository: oci://harbor.stinkyboi.com/proxy-ghcr/langfuse/langfuse-k8s/charts

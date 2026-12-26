@@ -26,7 +26,7 @@ inputs = {
     }
     sources = [
       {
-        repoURL        = "harbor.stinkyboi.com/mirror/helm"
+        repoURL        = "harbor.stinkyboi.com/proxy-ghcr/berriai"
         chart          = "litellm-helm"
         path           = "."
         targetRevision = "0.1.832"

@@ -8,7 +8,7 @@ inputs = {
   spec = {
     sources = [
       {
-        repoURL        = "harbor.stinkyboi.com/mirror/helm"
+        repoURL        = "harbor.stinkyboi.com/proxy-quay/jetstack/charts"
         chart          = "cert-manager"
         path           = "."
         targetRevision = "v1.20.3"

@@ -15,6 +15,8 @@ resources:
   - oidc-external-secret.yaml
   - harbor-helm-repository.yaml
   - harbor-ghcr-helm-credentials.yaml
+  - harbor-dockerhub-helm-credentials.yaml
+  - harbor-quay-helm-credentials.yaml
   - virtualservice.yaml
   - cilium-core-policy.yaml
   - controller-mtls.yaml

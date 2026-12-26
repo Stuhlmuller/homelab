@@ -11,7 +11,7 @@ inputs = {
     }
     sources = [
       {
-        repoURL        = "harbor.stinkyboi.com/mirror/helm"
+        repoURL        = "harbor.stinkyboi.com/proxy-quay/cilium/charts"
         chart          = "cilium"
         targetRevision = "1.20.5"
         helm = {

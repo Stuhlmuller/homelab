@@ -8,7 +8,7 @@ inputs = {
   spec = {
     sources = [
       {
-        repoURL        = "harbor.stinkyboi.com/mirror/helm"
+        repoURL        = "harbor.stinkyboi.com/proxy-ghcr/external-secrets/charts"
         chart          = "external-secrets"
         path           = "."
         targetRevision = "2.0.1"

@@ -11,7 +11,7 @@ inputs = {
     }
     sources = [
       {
-        repoURL        = "harbor.stinkyboi.com/mirror/helm"
+        repoURL        = "harbor.stinkyboi.com/proxy-ghcr/prometheus-community/charts"
         chart          = "kube-prometheus-stack"
         path           = "."
         targetRevision = "85.2.0"
