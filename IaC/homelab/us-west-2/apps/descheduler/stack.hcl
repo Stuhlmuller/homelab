@@ -5,6 +5,14 @@ locals {
 inputs = {
   defaults     = local.shared.argocd_defaults
   dependencies = ["../../prometheus/argocd"]
+  image_update = {
+    images = [{
+      alias        = "descheduler"
+      image_name   = "harbor.stinkyboi.com/mirror/dhi.io/descheduler:0.37-debian13"
+      source_paths = ["clusters/homelab/apps/descheduler/values.yaml"]
+      helm         = { name = "image.repository", tag = "image.tag" }
+    }]
+  }
   spec = {
     destination = {
       namespace = "kube-system"

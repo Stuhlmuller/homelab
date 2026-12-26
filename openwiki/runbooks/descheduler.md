@@ -5,13 +5,13 @@ description: "Portable workload balancing in the homelab."
 tags: [homelab, operations]
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T09:27:19.930Z
+    at: 2026-12-26T09:33:31.331Z
 sources:
   - id: openwiki-source-2a833e89d94ac47cee876dae
     resource: repo://clusters/homelab/apps/descheduler/values.yaml
   - id: openwiki-source-67006b7380b95bcd184a23b1
     resource: repo://IaC/homelab/us-west-2/apps/descheduler/stack.hcl
-generated: { by: "codex", at: "2026-12-26T09:27:19.930Z" }
+generated: { by: "codex", at: "2026-12-26T09:33:31.331Z" }
 ---
 
 # Portable workload balancing
@@ -215,6 +215,16 @@ Apply that same patch and compare both live specs with the originals.
 Check the freshness monitor and the next two scheduled runs.
 
 ## Validation and rollback
+
+Image Updater tracks the Harbor `0.37-debian13` channel through
+`image.repository` and `image.tag`. After the
+[promotion delay](../guides/argocd-image-updater.md#seven-day-promotion),
+compare the Application override, CronJob template and next Job's image.
+Verify the runtime image ID matches the approved index digest or the
+node's platform manifest within it. To recover, pause image updates and
+restore the previous repository, tag and digest. Keep the activation setting
+separate. Changing the runner channel also requires checking Kubernetes
+compatibility and the chart command.
 
 Run from the repository root in the development shell. The hardened image
 uses `/usr/local/bin/descheduler`. Its binary omits the minor version, so
