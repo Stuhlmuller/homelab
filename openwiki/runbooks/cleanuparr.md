@@ -3,16 +3,16 @@ type: runbook
 title: "Cleanuparr"
 description: "Queue observation, dry-run verification and recovery while the application is paused."
 tags: [homelab, operations]
-verified:
-  - by: openwiki/0.7.0
-    at: 2026-12-26T05:18:26.107Z
 sources:
-  - id: openwiki-source-d2b2d5010229c44659cd3a06
-    resource: repo://clusters/homelab/apps/cleanuparr/bootstrap.py
   - id: openwiki-source-7f9ff350ea064ae90ac1c51a
     resource: repo://clusters/homelab/apps/cleanuparr/kustomization.yaml
+  - id: openwiki-source-7e81703dd3cb7425c19d4118
+    resource: repo://clusters/homelab/apps/cleanuparr/reconcile_and_backup.py
   - id: openwiki-source-bca872e006a1f08e6b6788b5
     resource: repo://clusters/homelab/apps/cleanuparr/values.yaml
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T05:58:02.198Z
 ---
 
 # Cleanuparr

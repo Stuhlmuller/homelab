@@ -3,16 +3,16 @@ type: runbook
 title: "Maintainerr"
 description: "Paused library review, collection safeguards and SQLite recovery."
 tags: [homelab, guides]
-verified:
-  - by: openwiki/0.7.0
-    at: 2026-12-26T05:18:26.107Z
 sources:
-  - id: openwiki-source-0bb9ec6a28b06ebcd0f92422
-    resource: repo://clusters/homelab/apps/maintainerr/bootstrap.mjs
   - id: openwiki-source-7644a3926ea60bd8d6fb8efb
     resource: repo://clusters/homelab/apps/maintainerr/kustomization.yaml
+  - id: openwiki-source-c6e0f7c3022512add4072d25
+    resource: repo://clusters/homelab/apps/maintainerr/reconcile_and_backup.mjs
   - id: openwiki-source-f5556484826ba58dc9603a8e
     resource: repo://clusters/homelab/apps/maintainerr/values.yaml
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T05:58:02.198Z
 ---
 
 # Maintainerr

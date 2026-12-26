@@ -4,24 +4,24 @@ title: "OpenClaw personal assistant"
 description: "OpenClaw GitHub installation-token exchange, model routing, managed assistant behavior, and remaining deployment acceptance."
 tags: ["homelab", "navigation"]
 sources:
-  - id: openwiki-source-cce2f8f33e3b3639655d2b33
-    resource: repo://clusters/homelab/apps/openclaw/assistant/bootstrap.py
   - id: openwiki-source-1a1a01e3db3c30a111cb3145
     resource: repo://clusters/homelab/apps/openclaw/assistant/config.json
+  - id: openwiki-source-c57b21a36000ab1c2d16e210
+    resource: repo://clusters/homelab/apps/openclaw/assistant/install_sections.py
   - id: openwiki-source-00d374aa17b82a33b8b28024
     resource: repo://clusters/homelab/apps/openclaw/runtime-backup.yaml
   - id: openwiki-source-b26876230e53fd853d7bcbea
     resource: repo://clusters/homelab/apps/openclaw/values.yaml
-generated: { by: "codex", at: "2026-12-26T05:18:26.107Z" }
+generated: { by: "codex", at: "2026-12-26T05:58:02.198Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T05:18:26.107Z
+    at: 2026-12-26T05:58:02.198Z
 ---
 
 # OpenClaw personal assistant
 
 The [personal assistant](../../clusters/homelab/apps/openclaw/values.yaml)
-requests zero replicas and its [runtime backup](../../clusters/homelab/apps/openclaw/runtime-backup.yaml)
+requests one replica and its [runtime backup](../../clusters/homelab/apps/openclaw/runtime-backup.yaml)
 is suspended. The diagnostic results below describe earlier runs. Verify
 the running revision before using them to assess a resumed instance.
 

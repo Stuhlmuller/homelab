@@ -10,12 +10,12 @@ sources:
     resource: repo://clusters/homelab/apps/n8n/kustomization.yaml
   - id: openwiki-source-5eb041b69ecfffa36cf7ffbb
     resource: repo://clusters/homelab/apps/n8n/values.yaml
-  - id: openwiki-source-cce2f8f33e3b3639655d2b33
-    resource: repo://clusters/homelab/apps/openclaw/assistant/bootstrap.py
+  - id: openwiki-source-c57b21a36000ab1c2d16e210
+    resource: repo://clusters/homelab/apps/openclaw/assistant/install_sections.py
 generated: { by: "codex", at: "2026-12-26T05:18:26.107Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T05:18:26.107Z
+    at: 2026-12-26T05:58:02.198Z
 ---
 
 # AI observability

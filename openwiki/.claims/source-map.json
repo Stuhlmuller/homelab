@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1b27281b77bf79bc631b830a30fa54776bd851f4db0e2a8c0bea6297c39102e1",
+  "pageVersion": "sha256:20a86d690df8f664385509061193f794f87b4c35aaae04485718f9fc17f78530",
   "claims": [
     {
       "id": "claim_4aff76be2bce43f6bb08b2fe6c45c82d",
@@ -70,7 +70,7 @@
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/openclaw-enterprise-foundation/kustomization.yaml",
-          "version": "repo-file-v1:sha256:fa9eca04094132d030902cc41509425186b3a7b6f83ff4fccaccce727af0cbaf"
+          "version": "repo-file-v1:sha256:2dd8f41474d29f446c5d7ddc133b3b6aa56dd6be0399b8d6a26ccc36fdc204d2"
         }
       ]
     },
@@ -143,6 +143,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T05:38:31.103Z"
+    "at": "2026-12-26T05:58:02.198Z"
   }
 }

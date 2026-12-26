@@ -121,8 +121,8 @@ Applications staged until a reviewed release path restores protected sync and
 passes the [Enterprise rollout prerequisites](openclaw-enterprise-rollout.md).
 Selective sync and `ApplyOutOfSyncOnly` are outside the declared release path.
 
-The legacy `openclaw` Application remains registered for retained recovery,
-with its gateway at zero replicas and backup CronJob suspended. The separate
+The `openclaw` Application enables automatic sync and requests one gateway
+replica. Its backup CronJob remains suspended. The separate
 Enterprise journal-operator bundle is source-only and has no Argo or Terragrunt
 registration; its reconciliation stages remain disabled pending placement,
 image and private bootstrap-key proof.

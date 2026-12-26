@@ -7,7 +7,7 @@
 - [Media backup storage and workload identity](aws-media-backup.md) - Media backup storage and workload identity in the homelab.
 - [CI/CD](ci-cd.md) - PR checks, production apply boundaries and historical credential recovery.
 - [Retire Talos-managed kube-proxy](cilium-retire-kube-proxy.md) - Retire Talos-managed kube-proxy in the homelab.
-- [Cilium migration trial](cilium.md) - Cilium migration trial in the homelab.
+- [Cilium networking and policy](cilium.md) - Cilium networking and policy in the homelab.
 - [Cleanuparr](cleanuparr.md) - Queue observation, dry-run verification and recovery while the application is paused.
 - [codex-cloud-signer](codex-cloud-signer-project.md) - codex-cloud-signer in the homelab.
 - [Component runbooks](component-runbooks.md) - Operating procedures for workloads, platform services, and custom projects.

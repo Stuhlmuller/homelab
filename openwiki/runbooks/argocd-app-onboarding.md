@@ -23,7 +23,7 @@ sources:
 generated: { by: "codex", at: "2026-12-26T05:18:26.107Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T05:18:26.107Z
+    at: 2026-12-26T05:58:02.198Z
 ---
 
 # Argo CD App Onboarding
@@ -51,8 +51,8 @@ For OpenClaw, distinguish the self-managed Enterprise project from the
 foundation and chart registrations. Both disable automatic sync. The
 [journal operator bundle](../../clusters/homelab/apps/openclaw-enterprise-operator/kustomization.yaml)
 groups storage, RBAC, API settings and network policy. Its presence alone
-does not register an Application. The separate legacy stack still declares
-zero replicas and a suspended backup.
+does not register an Application. The separate legacy stack enables automatic sync and requests
+one replica with the backup schedule suspended.
 
 See [GitOps Flow](../architecture/gitops-flow.md), [Workload Inventory](../workloads/inventory.md), and
 [New Application Pattern](../patterns/new-application.md).
