@@ -17,7 +17,7 @@
       "groups": {
         "Model routing and tracing": ["litellm-workloads", "langfuse-http", "langfuse-workloads"],
         "Workflows": ["n8n-http", "n8n-workloads", "n8n-postgres-workloads", "home-assistant-workloads"],
-        "Agents": ["openclaw-workloads", "kagent-workloads"]
+        "Agents": ["openclaw-workloads"]
       }
     },
     {
@@ -272,9 +272,9 @@
     },
     {
       "id": "kagent",
-      "lifecycle": "active",
-      "source": "IaC/homelab/us-west-2/apps/kagent/stack.hcl",
-      "reason": "Monitor the active kagent runtime and require ready replicas.",
+      "lifecycle": "retired",
+      "source": "openwiki/guides/kagent.md",
+      "reason": "Retired. Keep the workload monitor paused to retain history.",
       "monitorIds": [
         "kagent-workloads"
       ]
@@ -1696,7 +1696,7 @@
     "intervalSeconds": 60,
     "timeoutSeconds": 10,
     "retries": 1,
-    "enabled": true,
+    "enabled": false,
     "meaning": "Every listed active workload has fresh, unique desired and available/ready signals; desired replicas must be positive.",
     "limitations": "Kubernetes readiness and current generation, not an end-to-end user transaction; missing/stale sources fail. ",
     "sourceSignals": [

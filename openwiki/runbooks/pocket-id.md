@@ -9,7 +9,7 @@ sources:
 generated: { by: "codex", at: "2026-12-26T06:34:41.285Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:54:31.373Z
+    at: 2026-12-26T07:00:31.440Z
 ---
 
 # Pocket ID enrollment and recovery
@@ -349,6 +349,19 @@ belongs to the dedicated Envoy gateway. Verify the sole callback
 notification. Keep local authentication until the gateway protects the
 root, status pages and Socket.IO and direct access is denied.
 
+Check that no external push monitors need this route. Confirm an authorized
+callback and WebSocket upgrade. From the reconciler on loopback, authenticate
+with the mounted administrator password. Read `getSettings` and send the
+complete settings object with only `disableAuth` changed to true via
+`setSettings`, supplying the password separately. Verify a fresh session,
+monitor reconciliation and backup. Keep the stored password for automation.
+
+Before removing the route policy, repeat with false and verify a fresh
+session needs the local password. Restored SQLite backups can already have
+automatic login enabled. Keep ingress closed during recovery until the
+policy and direct access checks pass. The generated callback file checks
+overlay consistency only.
+
 ## Initial group creation
 
 Restore groups and assignments from the verified database backup. For new
@@ -473,7 +486,7 @@ and [application](../guides/sso-apps.md) guides for the machine paths.
 | Deluge 9ec59d3d46e5 | Web password | Envoy OIDC plus Web login | media-admins | Shared | Retained | No | Owner still saw the Web password prompt | [Web sessions](https://github.com/deluge-torrent/deluge/blob/develop/deluge/ui/web/auth.py) require password validation. No verified proxy session adapter. Keep daemon RPC separate. |
 | AdGuard Home bf07bd1fcdc4 | Local admin | Envoy OIDC | infrastructure-admins | Shared | Disabled in runtime | Automatic for owner | Owner confirmed automatic access. Envoy logged the callback and nine successful control requests. Anonymous HTTPS challenged. Direct requests from Grafana timed out. | [Recovery](../guides/sso-platform.md#adguard-browser-boundary) restores the local challenge from SSM. |
 | Home Assistant 2026.12.3 | Local users | [OIDC component 1.4.0](home-assistant.md#pocket-id) | home-users | Yes | Recovery retained | Automatic redirect | Owner confirmed original dashboard. Second OIDC session on the same owner after disabling username matching. Local form available. | Verify Companion sessions. New subjects require explicit linking. |
-| Uptime Kuma 2.5.13 | Local admin | Retain | monitoring-admins proposed | Shared | Retained | No | Ready | The [reconciler](../../clusters/homelab/apps/uptime-kuma/reconcile.js) rejects disabled auth. Replace its login dependency and test [Socket.IO](https://github.com/louislam/uptime-kuma/wiki/Reverse-Proxy) before a gateway cutover. |
+| Uptime Kuma 2.5.13 | Local admin | Envoy OIDC | monitoring-admins | Shared | Retained pending verification | Pending | Isolated automatic session, machine login and password rollback passed | Verify the live [Socket.IO](https://github.com/louislam/uptime-kuma/wiki/Reverse-Proxy) session before switching the persistent setting. |
 | n8n e58f2e66fe8f | Local users | Retain | automation-admins proposed | Yes | Retained | No | OIDC login disabled | [OIDC](https://docs.n8n.io/user-management/oidc/) requires Enterprise. No verified editor session adapter. Preserve webhook paths and scheduled jobs. |
 | Seerr aadee014b40e | Plex and local | Retain | media-users proposed | Yes | Retained | No | Ready | [3.5.2 handlers](https://github.com/seerr-team/seerr/blob/v3.5.2/server/routes/auth.ts) have no generic callback. Wait for supported account mapping and preserve requests. |
 | LiteLLM 1.110.4 | Admin and keys | Retain | ai-admins proposed | Native roles | Retained | No | Nine counted users | [Free creation limit is five](../guides/sso-apps.md#litellm-identity-checks). Entitlement unverified. Preserve inference tokens and streams. |
@@ -504,7 +517,7 @@ destination membership against the original enrolled owner. Grafana
 uses both monitoring groups. Immich uses `photos-users`, AFFiNE uses
 `productivity-users` and Langfuse uses `ai-admins`. Assignment to Langfuse
 only permits authentication. Project rights still belong to Langfuse.
-AdGuard has a separate infrastructure client. Home Assistant uses `home-users`. openGym uses `gym-users`. All eleven active clients
+AdGuard has a separate infrastructure client. Home Assistant uses `home-users`. openGym uses `gym-users`. Uptime Kuma uses only `monitoring-admins`. All twelve active clients
 are confidential, group restricted and PKCE enabled. The latest restore
 includes AdGuard, Home Assistant and openGym.
 
