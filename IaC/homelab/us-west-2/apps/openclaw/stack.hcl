@@ -20,7 +20,7 @@ inputs = {
       helm             = { name = "controllers.openclaw.containers.proxy.image.repository", tag = "controllers.openclaw.containers.proxy.image.tag" }
       }, {
       alias            = "runtime-00-operator-toolbox"
-      image_name       = "harbor.stinkyboi.com/proxy-dockerhub/nixos/nix:2.35.2"
+      image_name       = "harbor.stinkyboi.com/proxy-dockerhub/nixos/nix:stable-semver-2.35.2"
       source_paths     = ["clusters/homelab/apps/openclaw/values.yaml"]
       use_proxy_reader = true
       helm             = { name = "controllers.openclaw.initContainers.00-operator-toolbox.image.repository", tag = "controllers.openclaw.initContainers.00-operator-toolbox.image.tag" }
