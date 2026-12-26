@@ -533,6 +533,32 @@ class MediaTests(unittest.TestCase):
                     self.job["spec"]["suspend"] = False
                     self.assertEqual(p.require_archive(repo, self.new), self.new)
 
+    def test_deluge_images_require_a_restore_after_the_backup(self):
+        targets = [("deluge", {}, False)]
+        for repo in (
+            "mirror/linuxserver/deluge",
+            "proxy-ghcr/qdm12/gluetun",
+            "proxy-dockerhub/library/busybox",
+        ):
+            with self.subTest(repo=repo):
+                self.assertEqual(
+                    p.require_recovery(repo, "tag", self.new, targets), self.new
+                )
+                p.kubernetes.assert_called_with(
+                    "/apis/batch/v1/namespaces/media/cronjobs/deluge-config-restore-verification"
+                )
+                with patch.dict(
+                    self.restore["status"],
+                    lastScheduleTime=self.job["status"]["lastSuccessfulTime"],
+                ):
+                    self.assertIsNone(
+                        p.require_recovery(repo, "tag", self.new, targets)
+                    )
+                with patch.dict(self.job["status"], lastScheduleTime=None):
+                    self.assertIsNone(
+                        p.require_recovery(repo, "tag", self.new, targets)
+                    )
+
     def test_helper_images_wait_for_all_active_consumers(self):
         for repo, names, jobs in (
             ("mirror/dhi.io/busybox", ["uptime-kuma"], ["uptime-kuma-backup"]),
@@ -730,6 +756,29 @@ class MediaTests(unittest.TestCase):
                     self.job["status"], lastSuccessfulTime="1970-01-01T00:00:02Z"
                 ):
                     self.assertIsNone(p.require_recovery(repo, tag, self.new, targets))
+
+    def test_hardened_postgres_requires_each_active_writer(self):
+        repo, tag = "mirror/dhi.io/postgres", "18-debian13"
+        databases = {"mastodon", "media-postgres"}
+        archives = {"harbor-runtime", "litellm-postgres", "n8n-postgres", "pocket-id"}
+        targets = [(name, {}, False) for name in databases | archives]
+        self.assertEqual(p.require_recovery(repo, tag, self.new, targets), self.new)
+        for target in targets:
+            writer = target[0]
+            check = "restore_current" if writer in databases else "archive_current"
+            key = p.APPLICATION_ARCHIVES.get(writer, writer)
+            with (
+                self.subTest(writer=writer),
+                patch.object(p, check, side_effect=lambda value, now: value != key),
+            ):
+                self.assertIsNone(p.require_recovery(repo, tag, self.new, targets))
+                others = targets.copy()
+                others.remove(target)
+                self.assertEqual(
+                    p.require_recovery(repo, tag, self.new, others), self.new
+                )
+        targets.append(("unknown", {}, False))
+        self.assertIsNone(p.require_recovery(repo, tag, self.new, targets))
 
     def test_restore_must_start_after_latest_backup(self):
         self.job["status"]["lastSuccessfulTime"] = "1970-01-01T00:00:03Z"

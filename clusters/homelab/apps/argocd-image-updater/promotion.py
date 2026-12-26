@@ -351,19 +351,23 @@ def backups_current(name, now):
 def media_backups_current(names, now):
     return all(
         latest_success(name + "-config-backup", now) is not None for name in names
-    ) and (not names - {"bazarr"} or database_current("media-postgres", now))
+    ) and (not names - {"bazarr"} or restore_current("media-postgres", now))
 
 
-DATABASES = {"media-postgres": "media", "mastodon": "mastodon"}
+RESTORE_JOBS = {
+    "media-postgres": ("media", "media-postgres"),
+    "mastodon": ("mastodon", "mastodon"),
+    "deluge": ("media", "deluge-config"),
+}
 
 
-def database_current(name, now):
-    namespace = DATABASES[name]
-    backup = latest_success(name + "-backup", now, namespace=namespace)
+def restore_current(name, now):
+    namespace, prefix = RESTORE_JOBS[name]
+    backup = latest_success(prefix + "-backup", now, namespace=namespace)
     return (
         backup is not None
         and latest_success(
-            name + "-restore-verification", now, after=backup, namespace=namespace
+            prefix + "-restore-verification", now, after=backup, namespace=namespace
         )
         is not None
     )
@@ -626,7 +630,14 @@ SHARED = {
     "proxy-dockerhub/nixos/nix": {"openclaw"},
     PYTHON: PYTHON_HELPERS | {"openclaw", "harbor-runtime"},
     "mirror/docker.io/library/postgres": {"mastodon"},
-    "mirror/dhi.io/postgres:18-debian13": {"mastodon"},
+    "mirror/dhi.io/postgres:18-debian13": {
+        "mastodon",
+        "harbor-runtime",
+        "litellm-postgres",
+        "media-postgres",
+        "n8n-postgres",
+        "pocket-id",
+    },
     LANGFUSE: {"langfuse"},
     "proxy-dockerhub/langfuse/langfuse-worker": {"langfuse"},
     "proxy-dockerhub/clickhouse/clickhouse-server": {"langfuse"},
@@ -641,7 +652,9 @@ SHARED = {
         "n8n-postgres",
         "pocket-id",
     },
-    "proxy-dockerhub/library/busybox": MEDIA | {"seerr", "maintainerr"},
+    "mirror/linuxserver/deluge": {"deluge"},
+    "proxy-ghcr/qdm12/gluetun": {"deluge"},
+    "proxy-dockerhub/library/busybox": MEDIA | {"seerr", "maintainerr", "deluge"},
     "proxy-dockerhub/curlimages/curl": {"grafana", "image-updater-canary"},
     "mirror/dhi.io/busybox": {"uptime-kuma"},
 }
@@ -670,11 +683,11 @@ def require_recovery(repository, tag, candidate, targets=None):
     if not names or names - allowed:
         return None
     now = time.time()
-    if not all(database_current(name, now) for name in names & DATABASES.keys()):
+    if not all(restore_current(name, now) for name in names & RESTORE_JOBS.keys()):
         return None
     if not media_backups_current(names & MEDIA, now):
         return None
-    remaining = names - MEDIA - DATABASES.keys() - {"image-updater-canary"}
+    remaining = names - MEDIA - RESTORE_JOBS.keys() - {"image-updater-canary"}
     if repository == PYTHON:
         remaining -= PYTHON_HELPERS
     if remaining - APPLICATION_ARCHIVES.keys():

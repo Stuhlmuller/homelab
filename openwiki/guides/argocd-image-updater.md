@@ -20,10 +20,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/seerr/stack.hcl
   - id: openwiki-source-c0298bf2a9abe434d64356e2
     resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf
-generated: { by: "codex", at: "2026-12-26T23:29:10.300Z" }
+generated: { by: "codex", at: "2026-12-26T23:55:25.609Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T23:53:51.644Z
+    at: 2026-12-26T23:55:25.609Z
 ---
 
 # Argo CD Image Updater
@@ -347,12 +347,11 @@ its config before restoring pruning and resuming updates.
 stable Deluge releases, including majors, to `latest`. Track the exact release mirror
 under `mirror/linuxserver/deluge`. The chart's `defaultContainerOptions.image`
 keeps the daemon, metrics and port configuration containers on one version.
-BusyBox and Gluetun keep explicit, independent pins.
-
-Keep automated sync and image updates paused with zero replicas until the
-operator hold is released and catalog recovery verified. Confirm the bootstrap
-digest is available in Harbor. Restore one replica and automated sync through
-Git, then unpause updates once Argo CD reports the mirror repository. Check all three image IDs, VPN readiness, forwarded port and
+BusyBox and Gluetun track their own pinned tags. All three targets require
+a successful scheduled `deluge-config-backup` followed by a successful
+`deluge-config-restore-verification` scheduled after the backup finished.
+Both must be current within 30 hours. Keep historical archives separate
+from daily rotation. Check all three image IDs, VPN readiness, forwarded port and
 daemon metrics. For rollback, hold sync and pause updates before restoring
 the previous image and matching configuration.
 
@@ -865,6 +864,7 @@ Before enabling another pgvector or Valkey consumer, register its own
 recovery requirement. An unknown active consumer holds that tag.
 Mastodon PostgreSQL (Docker Hub and DHI 18-debian13) waits for `mastodon-backup` and a successful
 `mastodon-restore-verification` started after that backup finished.
+The DHI PostgreSQL 18 tag also checks each active Harbor, LiteLLM, n8n and Pocket ID database backup and the media database backup and restore verification when active.
 These checks exclude [Redis queues](storage-nfs.md#mastodon-redis-recovery).
 OpenClaw runtime, Nix and Python images require `ai/openclaw-runtime-backup`.
 This covers the online SQLite copies. A Python tag shared with Harbor
