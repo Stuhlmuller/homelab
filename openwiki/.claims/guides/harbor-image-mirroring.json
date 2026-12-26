@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1cdcfae37405fda2a3ff89db8b723f58e13fb1a350e3755a0147f7fe8876c60f",
+  "pageVersion": "sha256:600141ff5f27f25203319b9ac5a3f7b0fd74c6a31acb23c58d802cebc22c86e5",
   "claims": [
     {
       "id": "claim_81442342ddfc49fa9db2d62dca214bb7",
@@ -11,10 +11,24 @@
           "version": "repo-lines-v1:sha256:d8c1436cbad0bccdecb8f66998a84001429ad43d3f9234c2a7ff023a8c7d4c1d:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjljYTg5MWJmZjdhYzFmN2NlYWFlNDBlZjA1MTA2NmJlOWVmZTQ3YjRlNDI4MWU4NmMzMTliZTJjNTVlYmNlNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWYwY2RiOTcyYTdiZmI3ZWQyNDZmOWZmNjcyMzg1ZTU1ZjQ5NjhmYzExMDQzZGM1YjY4NGQ1MWRmYTMxZGJjYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjgzZmI4MTE1YWI2YmY1MzQxYjg1YzkwZjZiN2VkZWVmYzBjZWQ5OTdmM2I1YjMxMzY3MDQ2NzRiZWZkZGNhMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGEzYTE2Nzg0Yjc4MTIyNjg5YTMwMzBlNjA2MTVhYzIyMGJkNTA4Y2UwNTUxYTIwYzU1N2ViZTg2N2IyNDZmZiJ9"
         }
       ]
+    },
+    {
+      "id": "claim_6666e5eaa11d4f64b698ee8595fe84f0",
+      "statement": "The PostgreSQL rule mirrors both 17-debian13 and 18-debian13 under mirror/dhi.io.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/harbor/reconcile_registry.py#L202-L202",
+          "version": "repo-lines-v1:sha256:9ca4149788fc97fdcf55014612c2f475405a145611a01a824aec6ca05509df46:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWNhNDE0OTc4OGZjOTdmZGNmNTUwMTQ2MTJjMmY0NzU0MDVhMTQ1NjExYTAxYTgyNGFlYzZjYTA1NTA5ZGY0NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWNhNDE0OTc4OGZjOTdmZGNmNTUwMTQ2MTJjMmY0NzU0MDVhMTQ1NjExYTAxYTgyNGFlYzZjYTA1NTA5ZGY0NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTE1YzJiOWU2MmRkZjkxMTVmMTgxMDU3ZTg2ZDM1MDJiMDQzOThlODQ0MjMwNGVjZTc0MGY3MTIwMmIyOWM3NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTk4YjA2M2Q5YjQ3ZTY1Mzc5NjI1NTcyY2NlMTk3NjY5ZDU3NjdlMTJjMThiZTA3NTY1MmI4Y2Q5ODFjZThkNSJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/harbor/reconcile_registry.py#L239-L243",
+          "version": "repo-lines-v1:sha256:4d9a9602692e18477fe7c9e958fcf064eb27764c0fbe72b552267f80bf2a42bd:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODYyNDA4YmU5OGMyYTE3M2FjYzJlNWIyZDA5YzdiMGQ5NDIxYTVlN2FmY2FhNmE0NzJmZGEwY2FjNWE4NzY0MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODhiOGQ0ZWVjYWY0ZDY3MDc1ZGVkNGIzNmE2MDVkOGJlNTg5MGM1ZWVmNDczYzM0YzE5YjU1ZDE2YzIzZTJiZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWI1NGZmYTQ2MjgzMTViY2Y4NDBjMGIwYTYzMDk2M2JlM2I5MzQxNTliNjU5NTU4OTgyNzJkYzFjYTk4NDAyZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzA3MWUwMGQ0MDFhOGM2NTdlZmNlMjQwNmFiZDVjNmQyZDljYTg4Y2I0YmZlMDVkYWNlMGVhZGQzZDc4YzZiNyJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T07:12:41.562Z"
+    "at": "2026-12-26T07:30:53.569Z"
   }
 }

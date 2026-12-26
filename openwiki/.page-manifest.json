@@ -93,11 +93,11 @@
       "completedRunId": "ee0d6bab-44d5-4c16-aad7-478d46a42714"
     },
     "/openwiki/guides/harbor-image-mirroring.md": {
-      "gitHead": "37c73dcba985794eb3e904703609bab769f93b6f",
-      "sourceFingerprint": "sha256:67c42275c82035887bcb18227cf62cdca1825955db1a8408ddc2be33a89e599e",
-      "pageVersion": "sha256:1cdcfae37405fda2a3ff89db8b723f58e13fb1a350e3755a0147f7fe8876c60f",
+      "pageVersion": "sha256:600141ff5f27f25203319b9ac5a3f7b0fd74c6a31acb23c58d802cebc22c86e5",
       "completedBy": "codex",
-      "completedRunId": "963f5950-e35c-4f98-8b13-8bb540ff6990"
+      "completedRunId": "579220a8-c0f3-497e-bc60-003f43b8b599",
+      "gitHead": "8612bc5d864b8e3668c957258c9ccc26a1ffd4c9",
+      "sourceFingerprint": "sha256:c234d7af820d6a189e47e8b37608b3fd29fe031af9e4b73f22fbcd18bc7bae45"
     },
     "/openwiki/guides/kagent.md": {
       "gitHead": "c72c83fcbd0dc7661fcc54a45ba5343f1abd1aa5",
