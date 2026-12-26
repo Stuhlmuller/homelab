@@ -15,8 +15,6 @@ inputs = {
   # Only the first Helm source receives parameters. Keep the datastore
   # Deployments in the wrapper, including the ClickHouse quarantine init.
   image_update = {
-    # Keep the current release during the PostgreSQL logical migration.
-    paused = true
     images = [{
       alias            = "langfuse"
       image_name       = "harbor.stinkyboi.com/proxy-dockerhub/langfuse/langfuse:4.105.0"
@@ -49,10 +47,6 @@ inputs = {
     }]
   }
   spec = {
-    # Allow the worker to yield its slot for post-restore backup verification.
-    syncPolicy = merge(local.shared.argocd_defaults.manifest.spec.syncPolicy, {
-      automated = merge(local.shared.argocd_defaults.manifest.spec.syncPolicy.automated, { enabled = false })
-    })
     sources = [
       {
         repoURL        = local.shared.repo_url
