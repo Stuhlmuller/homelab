@@ -82,6 +82,37 @@ def register(api, app, owner, secret, *, media=False):
     print(app, "restricted client and pilot group verified")
 
 
+# Assignment is separate from client enablement. Never reconcile UI changes.
+ACCESS_GROUPS = (
+    "homelab-admins", "homelab-users", "media-admins", "media-users",
+    "photos-users", "productivity-users", "automation-admins",
+    "monitoring-users", "monitoring-admins", "ai-users", "ai-admins",
+    "infrastructure-admins", "home-users", "gym-users", "finance-users",
+    "social-users", "trading-admins",
+)
+
+
+def bootstrap_groups(api, owner):
+    existing = {g["name"] for g in api("user-groups?limit=100")["data"]}
+    for name in ACCESS_GROUPS:
+        if name in existing:
+            # In particular, do not undo a deliberate owner revocation.
+            continue
+        created = api("user-groups", "POST", {
+            "name": name, "friendlyName": name.replace("-", " ").title(),
+            "notes": MARKER,
+        })
+        path = "user-groups/" + created["id"]
+        group = api(path)
+        if (group["name"] != name or group["notes"] != MARKER
+                or group["users"] or group["allowedClients"]):
+            raise ValueError("Unexpected assignment on new group")
+        api(path + "/users", "PUT", {"userIds": [owner]})
+        if [u["id"] for u in api(path)["users"] or []] != [owner]:
+            raise ValueError("Unexpected initial group membership")
+        print(name, "created with enrolled owner")
+
+
 def retire_compass(api):
     path = "clients/homelab-compass"
     client = api(path)
@@ -103,6 +134,7 @@ def retire_compass(api):
 def main():
     parser = argparse.ArgumentParser()
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--bootstrap-groups", action="store_true")
     mode.add_argument("--media-admins", action="store_true")
     mode.add_argument("--retire-compass", action="store_true")
     mode.add_argument("--app", choices=sorted(PILOTS), action="append")
@@ -138,6 +170,8 @@ def main():
     users = [u for u in api("users")["data"] if u["id"] == owner]
     if len(users) != 1 or not users[0]["isAdmin"] or users[0].get("disabled"):
         raise ValueError("Expected the original enrolled administrator")
+    if args.bootstrap_groups:
+        return bootstrap_groups(api, owner)
     if args.media_admins:
         for app in MEDIA:
             register(api, app, owner, password("media", app + ".oidc", "client-secret"), media=True)
