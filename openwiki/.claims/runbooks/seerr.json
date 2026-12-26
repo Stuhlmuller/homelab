@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:25285498253ca7b3ad56f2c1f602b370678bcd18ce71e09ded980f22279fafe6",
+  "pageVersion": "sha256:8eef41efcecee1fb52217657e8cb5f33bdbecf72ddb4d158b50b842f4a80bd4f",
   "claims": [
     {
       "id": "claim_c2dc46dbbe1843ca9afa5cfe77449424",
@@ -12,7 +12,7 @@
         },
         {
           "resource": "repo://clusters/homelab/apps/seerr/networkpolicy.yaml",
-          "version": "repo-file-v1:sha256:9462c578c837e457568eb6f31523521210a1dbe28b75e87a850c3a8351d181da"
+          "version": "repo-file-v1:sha256:5c17a0591a73489f7afdd588055a924774770d2d3381f5290a301ab9a708afdc"
         }
       ]
     },
@@ -47,10 +47,28 @@
           "version": "repo-lines-v1:sha256:aa8c4d48bc55a10632015dfe02278e529cb9bb2f7c41a5efcc09783fa2b2b0b7:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY0ZDg0ZjA0MWY4ZDkxZDc5MmFjNWY2NzdlMDY5ZjlhZTgyZGU4OTFiNzM4NGE4NDY4NzNjY2Y0YWVhMTc1MjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVhOTlkYmYwYjU4OTE4ZTIxNzEyNjVmNzNiYzNjMTQ5YWI3MDc3ZjJiN2VjMzgxMWQzYjdiMjUzM2ExOWQzMjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ3NTAxMzhjMzI3NzdlMzZiY2I4NWE3YzI0YmE0ZmI5NWU1ZGE5YzhiN2YzZTAyZDVlNDgwNGRmNDQxN2U5YjEifQ"
         }
       ]
+    },
+    {
+      "id": "claim_28586e5234004d2ba510a7eb468d978b",
+      "statement": "Seerr pins the Docker Hub OIDC preview through Harbor and registers a native Pocket ID client for media-users.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/seerr/values.yaml#L57-L58",
+          "version": "repo-lines-v1:sha256:fc3b0fee6d816547a4195b6118479d3f59c46bce75a35b444cf62e8c765ca7f7:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTc0NzcxMzJjYmU0ODAzY2E3YjM2Mzk1YzkyNDFjNTZhYTNiMGYyZTQ2ZDYzMjE0ZTMwNTVjZDkzODhmYTVkYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2QxZGU5OWFmMTA0M2UyOTJjNTc5ZTlmYTJmMjNjYjkwNzA4MjQ0ZTlmNjc4MDU4YWM2MTBkZWU2NzhlZjE3YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODFlZjQ1ZjFmMThhYmZiYTJhOWUwNDhjNzc1YjEzZjg3OTEyM2Y2YjZkZTI0MDIwZmM3YjkwZmEyYzg0ZjUyZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTQzYWU3MDcwMWUzZDdkM2U5MTUwMjg2YTlmMzkyZGJlMTkzYWE4NzY4Mjc0ZjNkZTc4MTM0YzY2OGRmNTcwYSJ9"
+        },
+        {
+          "resource": "repo://scripts/pocket-id-clients.py#L146-L148",
+          "version": "repo-lines-v1:sha256:dc3212642f4eaa1645c489c9452b80175449e0d538b1eea19c3a1209b991e528:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjFiOTgzNDJhNjU4ZjljOTEyYzNiNjZjNzk0MWM5MjI1YTQ0ZTIzYzMxZjZhNTdiNGU5NTNiOTUwMTIwNGQ0YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDY4ZDFhYTExMjg0ZDc4NDE1NTllZmUyOWM2Y2M0ZmU2MTNlZGExYWY4YTRhMTU2OGQwMmRjNzVhMmY3NDkwYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzYxNmE4NmZiNGIyYTU3YjFkNDAzNjE1NmQwMWVkMTZkMDA5YTU3YzFlYjQzOTY5MWE2Njc0MGNkZmVhZDBjNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzM1NjdjYWM3YTJiNzNmYmI5NDQxZjExMGY0ZGFiYTdmYzRlNjRlYzQyNDFlZTNjNDczZDIzOTkzMDc2ZjgyZiJ9"
+        },
+        {
+          "resource": "repo://scripts/pocket-id-clients.py#L8-L11",
+          "version": "repo-lines-v1:sha256:120bb4d3454e61f7dd58e35ec5a51d5973d6d357a44060905d72693604f28722:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmFiMWFmNjY2OTJlMTJkNWJmYTRhMTNkNGU1YmQxN2ZlYjkzY2ZjNDdhN2IxYWZjMTgyMDI2YTE4NDhmODIzZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjk0MTZlMDlmNzhiYTMxNmMwMzI1NjgyMTNiODU1ZWU3NTZlNDE1NjVkOTE4ZjA5NTE5YzgxZmQ2MjBmNDA2MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjdiOTM1ZmM5YmExZThlMWNiM2E1NTg3Y2QzMDdkN2ZiNGU5NjE4MGQ1NWZkZmRiYzRiZjhlMDIzODBkZDQ4YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2RmMzg4NDQ4YTM2MDgwODg4ZGU3MjQ1ODQ2ODNiNWU5ZTBkMDk5MTk5OGFmNzk0MzQ1ZDcyNjk2ZmU3OTRhMiJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T05:18:26.107Z"
+    "at": "2026-12-26T07:40:04.748Z"
   }
 }
