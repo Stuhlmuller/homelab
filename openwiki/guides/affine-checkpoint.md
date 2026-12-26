@@ -65,6 +65,10 @@ revision. Redis stays online during the window.
 
 ## Runtime image pulls
 
-PostgreSQL and Redis use `harbor-proxy-dockerhub-pull`. Keep dedicated
-replication for the AFFiNE server and migration image until the protected
-checkpoint gate is satisfied, including for a registry-only change.
+PostgreSQL and Redis use `harbor-proxy-dockerhub-pull`. The OIDC patch
+uses the existing `harbor-proxy-ghcr-pull` for all AFFiNE containers.
+The [0.27.0 to 0.27.2 comparison](https://github.com/toeverything/AFFiNE/compare/v0.27.0...v0.27.2)
+has identical Git objects for the server schema, SQL migrations and
+data migrations. Revert the Deployment and ConfigMap together to restore
+the original mirror pin and local sign-in. Keep automatic updates paused
+until paired recovery is verified for subsequent migrations.

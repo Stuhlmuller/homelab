@@ -64,7 +64,8 @@ sync before switching sources. Verify each resolved digest before resuming.
   rollout. Their image pins remain independent.
 - AFFiNE tracks `mirror/toeverything/affine:stable` across majors. Its paused
   Kustomize target uses the original `mirror/ghcr.io/toeverything/affine`
-  name for both migration and server containers. Verify the Harbor digest
+  name. Retarget it to the serving `proxy-ghcr/toeverything/affine` pin
+  when resuming automation. Verify the Harbor digest
   and restore PostgreSQL, blobs and configuration from the same checkpoint
   before enabling updates. Leave Redis and PostgreSQL image ownership separate.
 - [Immich](https://github.com/immich-app/immich/blob/main/.github/workflows/docker.yml)

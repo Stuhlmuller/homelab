@@ -26,7 +26,7 @@ cannot create a session inside an application that needs one.
 | Application and observed version | Existing access | Native OIDC and licensing | Trusted user header | Gateway, seamless access and client constraints |
 | --- | --- | --- | --- | --- |
 | [Compass dashboard](../runbooks/homepage.md), Homepage 2.10.0, `4bc3722255a9` | Private Traefik, open to existing tailnet clients | Native OIDC tested | No user mapping needed | Keep dashboard open. Each linked app controls its own login. |
-| [AFFiNE](../../clusters/homelab/apps/affine/configmap.yaml) 0.27.0, `93e7a89e6bcc` | Local accounts and restricted OAuth signup. | [Built-in OIDC provider](https://github.com/toeverything/AFFiNE/blob/v0.27.0/packages/backend/server/src/plugins/oauth/config.ts) with configurable claims. No paid prerequisite identified in the schema. | Unverified. | [Pocket ID](#local-workspace-sign-in) with verified email. Test existing-user binding and Desktop login. Avoid browser challenges for GraphQL, Socket.IO, blobs, MCP and sync. Verify the same workspace ID and ownership from desktop and web. |
+| [AFFiNE](../../clusters/homelab/apps/affine/configmap.yaml) 0.27.2, `69c70101cc80` | Local accounts and restricted OAuth signup. | [Built-in OIDC provider](https://github.com/toeverything/AFFiNE/blob/v0.27.2/packages/backend/server/src/plugins/oauth/config.ts) with configurable claims. No paid prerequisite identified in the schema. | Unverified. | [Pocket ID](#local-workspace-sign-in) with verified email. Test existing-user binding and Desktop login. Avoid browser challenges for GraphQL, Socket.IO, blobs, MCP and sync. Verify the same workspace ID and ownership from desktop and web. |
 | [Langfuse](../../clusters/homelab/apps/langfuse/values.yaml) 4.105.0, web `14eefe28e9c0` | NextAuth email/password and bootstrap user. Project keys for ingestion. | [v4 custom OAuth provider](https://langfuse.com/self-hosting/security/authentication-and-sso) supports an issuer and OIDC scopes. No paid prerequisite listed for basic provider configuration. Verify enforcement entitlements separately. | Unverified. | [Pocket ID](#local-workspace-sign-in) with registration closed. Keep organization and project permissions. Do not enable automatic email linking globally. Preserve SDK, OTLP, API and LiteLLM ingestion paths with native keys. A blanket redirect breaks traces. |
 | [LiteLLM](../../clusters/homelab/apps/litellm/values.yaml) `d8cd8c5b8bde` | Native administration and master key, per-caller inference keys. | [Admin UI OIDC requires Enterprise](https://docs.litellm.ai/docs/proxy/admin_ui_sso). License and binary version unconfirmed. | Unverified. | Retain native login. An additional UI gate still leaves a second login. Keep inference, streaming, API authorization and management permissions intact. Verify direct callers and Langfuse attribution independently. |
 | [n8n](../../clusters/homelab/apps/n8n/) 3.6.8, `e58f2e66fe8f` | Native user management. Live public settings reported OIDC, LDAP and SAML login disabled and OIDC entitlement false. | [Self-hosted Enterprise](https://docs.n8n.io/user-management/oidc/) required for OIDC. | Unverified. | No seamless editor login with current features. Keep the editor session, push connection, API keys, OAuth callbacks, scheduled work and restricted self-API. Preserve [Funnel path controls](../runbooks/tailnet-ingress.md) and the blocked unsigned Emergency Bot path. |
@@ -75,7 +75,11 @@ header trust or emergency access has been activated by this assessment.
 ## Local workspace sign-in
 
 The [AFFiNE configuration](../../clusters/homelab/apps/affine/configmap.yaml)
-uses the built-in OIDC provider. Its [callback](https://github.com/toeverything/AFFiNE/blob/v0.27.0/packages/backend/server/src/plugins/oauth/providers/oidc.ts)
+uses the built-in OIDC provider. Version 0.27.0 unregistered the provider
+after private discovery failed with `ssrf_blocked_error`. Version 0.27.2
+scopes `allowPrivateNetwork` to the configured issuer origin. Check the
+web sign-in page for OIDC after startup and verify the authorization
+redirect has the exact HTTPS callback and an S256 challenge. Its [callback](https://github.com/toeverything/AFFiNE/blob/v0.27.2/packages/backend/server/src/plugins/oauth/providers/oidc.ts)
 requires a verified email when the issuer supplies the verification flag.
 Verify ownership of the address before granting `affine-pilot`. Existing
 users should check that their workspace and owner identity are unchanged.
@@ -97,3 +101,12 @@ to roll back. Preserve SDK ingestion and project keys.
 Verify the exact callback, PKCE challenge and a completed user login
 before depending on either provider. Confirm an unassigned account cannot
 authorize. Existing application sessions may outlive group membership.
+
+### AFFiNE gateway health
+
+The dedicated Gateway reported `AddressNotAssigned` and Envoy logged
+xDS timeouts after the route was added. The private VirtualService still
+serves HTTPS. Reconcile the server and Service at wave 10 before the new
+Gateway and HTTPRoute at wave 20. Check controller and proxy network
+policies and Tailscale allocation before retiring the working route.
+A successful OAuth preflight alone cannot qualify the new listener.

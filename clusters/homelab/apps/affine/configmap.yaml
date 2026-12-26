@@ -35,6 +35,7 @@ data:
         "providers.oidc": {
           "clientId": "homelab-affine",
           "issuer": "https://id.stinkyboi.com",
+          "allowPrivateNetwork": true,
           "args": {"scope": "openid profile email"}
         }
       },
