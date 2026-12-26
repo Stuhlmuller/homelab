@@ -221,19 +221,9 @@ manifests and continued mirror discovery. Check a known upstream stable tag
 and digest, since a cached-only tag list can also return 200. A successful
 Job alone does not prove discovery. Keep logs and package names private.
 
-For the two NOFX build bases, the Harbor signing Job's Cosign image and
-Multus, disambiguate an OCI registry warning by extracting the dependency
-with the runner's pinned Renovate version. The repository package rules
-scope the lookup override to those exact files and packages. They keep
-the authored reference, version and digest update owner intact.
-
-The Kubernetes manager reads part of a Helm expression as an untagged
-image in four templates. That triggers a lookup for `latest`. The exact
-file and package rules skip only those prefixes in Homepage, Kagent
-PostgreSQL and Immich Valkey. Check the actual `image.ref` owner before
-changing a template. If it gains a literal image, remove its exclusion and
-run the native repository round trip. Verify the next scheduled Job no
-longer requests those synthetic tags and still resolves real dependencies.
+For the two NOFX build bases, the repository rules scope Harbor lookups
+to the exact Dockerfiles and packages. Check that Renovate still discovers
+both build inputs while skipping the Harbor signing Job and Multus images.
 
 The hourly runner selects the project reader from the HTTPS origin.
 Docker Hub uses `harbor.stinkyboi.com:443`, GHCR uses
@@ -252,12 +242,9 @@ on each registry origin without adding credentials to those rules.
 Verify a bearer token, a nonempty tag list and a manifest on each port.
 Recheck the query prefix when upgrading Renovate.
 
-For Kubernetes, Helm values and Kustomize inputs under `clusters/homelab`,
-apply image ownership exclusions first. The last two rules route
-`proxy-ghcr` and `proxy-quay` metadata requests to their respective ports. The image
-reference used for pulls keeps its original host and repository. Check the
-next scheduled dry run for authenticated tag and manifest responses and
-confirm that disabled dependencies still have no Renovate updates.
+Check the next scheduled dry run for zero proposed runtime image updates
+under `clusters/`. Verify chart version discovery separately because OCI
+charts also use the Docker datasource.
 
 The in-cluster runner also sends the personal website's
 Terraform and AWS CLI Dev Container feature lookups to the existing GHCR
