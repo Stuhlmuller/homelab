@@ -571,6 +571,7 @@ class MediaTests(unittest.TestCase):
         jobs = {
             "n8n-postgres": "automation/cronjobs/n8n-postgres-backup",
             "harbor-runtime": "harbor/cronjobs/harbor-postgres-backup",
+            "pocket-id": "pocket-id/cronjobs/pocket-id-postgres-backup",
         }
         targets = [(name, {}, True) for name in jobs]
         self.assertEqual(p.require_recovery(repo, tag, self.new, targets), self.new)

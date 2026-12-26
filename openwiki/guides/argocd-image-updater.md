@@ -20,10 +20,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/seerr/stack.hcl
   - id: openwiki-source-c0298bf2a9abe434d64356e2
     resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf
-generated: { by: "codex", at: "2026-12-26T22:28:32.222Z" }
+generated: { by: "codex", at: "2026-12-26T22:47:25.036Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T22:28:32.222Z
+    at: 2026-12-26T22:47:25.036Z
 ---
 
 # Argo CD Image Updater
@@ -859,9 +859,9 @@ Grafana uses `monitoring/grafana-backup`, Uptime Kuma uses
 [Pocket ID](../runbooks/pocket-id.md#backup-and-recovery) uses
 `pocket-id/pocket-id-postgres-backup` for issuer upgrades.
 [n8n](../architecture/storage-and-state.md#n8n-postgresql-18-migration)
-uses `automation/n8n-postgres-backup`. When Harbor and n8n share a CloudNativePG
-client tag, Image Updater requires successful backups from both this CronJob
-and `harbor/harbor-postgres-backup` before promoting it.
+uses `automation/n8n-postgres-backup`. For a shared CloudNativePG
+client tag, Image Updater checks each active consumer’s backup before promotion.
+These include the n8n and Pocket ID jobs above and `harbor/harbor-postgres-backup`.
 LiteLLM waits for the [database restore check](../../clusters/homelab/apps/litellm/backup/backup.yaml)
 in `ai/litellm-postgres-backup`. A successful dump alone cannot release the image.
 Langfuse web, worker, ClickHouse, pgvector (Docker Hub and DHI) and Valkey wait for the
