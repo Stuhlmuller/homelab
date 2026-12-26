@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:cde49ec0ed593c8ee4992bff364f4ce69c1b9b283f8956855e76536d4309c179",
+  "pageVersion": "sha256:07172876be6393aae7f744f1bb4b6362ebb12a31253db989f57a1c71a1987dae",
   "claims": [
     {
       "id": "claim_0c892e80af0141478bd286bcbb3f9366",
@@ -143,10 +143,20 @@
           "version": "repo-lines-v1:sha256:0c1fb2386dd18976c60d6747dae18ee9a455d602faff5408bd36763686f70a43:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE2NTNkOWRlYmUwODAyZmUzZmEyYTA4MWJmZDQ5ZWIzYTFhYjhlZDk4NGI5ZDAzNDlhOGQ5YjA1YzgyYjg0MTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI2YzIwNzllODg0ZGIzYjk1ODcxY2FkNTBkN2RhZmM0ODdiNDc5MmQwMTA0Y2NjMDY4ZDA0MjA2ZGE3ZjA1M2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc0MDYxNmQwMDg0MDY0YjNiMjdlZTQ2NmY5OGNjN2NhOTU0Y2FhMGNjOTZlMzFjZTU4MzQ2N2QxZWVjOWI0MGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdjNmI1NjVhYWU0ZmJiMDZhZmM2MTkxZTVlZTM5NjViZmIzZWNmMWExOGZlNjBiZDMxNDM2ZjFjNGJiYzRjMDMifQ"
         }
       ]
+    },
+    {
+      "id": "claim_87859a43a8e641e2b06182ac24090727",
+      "statement": "The target for an idle retained nfs-default archive is the provisioner’s NFSv4.1, hard, local_lock=none mount policy with Retain.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml#L27-L42",
+          "version": "repo-lines-v1:sha256:d5fcc481c20fc6abf4f9289b370a291bb3973b88f5f4bd1d11a8c4d22a6e1c1b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyZTA3MmFkMmQwNjdkOGFjYzBkMDg2NTAxNDA0MTJhNTEyMmFlMjIxOTliYjQ0ZWQwZjNmMTgwMTcyMWQ0YzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyM2MxMzNmOGFlZjFhYmQ3Y2Q3M2IyMGQ4ZDhkMzYwNzM2NzA5ZDM1MmVhYjI5YzYxYTdkMThhMDY3MTkwNzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM4NjhjMWNmOWM2N2NlZTVjY2ZkNzNjZmQ0MmY3NmEwYWJjYmFhNGMyNzQ5MWE4ZTAzMjFkYTM5ZGY4Zjk2ZGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVkMjJmNDVhMTJiMzQ2N2MwMDI0ODg2ZjIxYTVhZDM5ZDBiMjIxMTFiYmQ3ZTA1MzgxMTQ3NzVlMjNjZTFjNmUifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T19:38:12.806Z"
+    "at": "2026-12-26T19:48:53.410Z"
   }
 }

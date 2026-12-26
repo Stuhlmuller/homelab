@@ -30,10 +30,12 @@ sources:
     resource: repo://clusters/homelab/components/postgres-backup-restore/kustomization.yaml
   - id: openwiki-source-c50ee69ce892e92668474b0d
     resource: repo://clusters/homelab/platform/image-policy/backup-ownership.yaml
-generated: { by: "codex", at: "2026-12-26T19:38:12.806Z" }
+  - id: openwiki-source-b8e8b7405b7234a1ce62dc56
+    resource: repo://clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml
+generated: { by: "codex", at: "2026-12-26T19:48:53.410Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T19:38:12.806Z
+    at: 2026-12-26T19:48:53.410Z
 ---
 
 # NFS Storage
@@ -533,6 +535,33 @@ workload at a time and record the evidence against the reviewed revision.
 Use `qnap-nfs41-retain` for qualified migrations. Existing NFSv3 claims
 keep their original mounts until their individual cutover. Changing a
 StorageClass does not migrate bound volumes.
+
+### Retained backup archives
+
+For an idle, dynamically provisioned `nfs-default` archive, preserve the
+claim and directory. This procedure covers backup destinations only. Use
+the workload cutover above for active data, including database files.
+
+1. Work between scheduled runs, one volume at a time. Confirm `Bound`,
+   `Retain`, the expected claim UID, provisioner, export and path. Save the
+   PV privately. Check for other consumers and aliases of the same path.
+2. Mount the archive read-only with the backup identity. Record completed
+   filenames and SHA-256 digests privately. Verify dump checksums and
+   catalogs or test each tarball and extract its configuration. Stop on
+   any error. Confirm the reader has exited and no Pod or node still
+   mounts the directory.
+3. Use a JSON Patch testing the PV UID, resource version and original spec.
+   Replace only `/spec/mountOptions` with the [default class settings](#gitops-desired-state).
+   Require the server dry run to preserve the binding, path and every
+   other spec field. Recheck inactivity before submitting the same patch.
+4. On another node, verify the effective read-only mount has `vers=4.1`,
+   `hard` and `local_lock=none`. Repeat the checks and compare the complete
+   inventory. Verify the next scheduled write and restore separately.
+   A detached read cannot establish either.
+5. On mount or readback failure, stop consumers and verify unmounts.
+   Restore the saved options using fresh preconditions against the changed
+   PV, then repeat the original read. Stop on identity or content drift.
+   Never rebind the claim or change the NAS export for this operation.
 
 ### Local writers and retest conditions
 
