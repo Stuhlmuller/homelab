@@ -1,0 +1,4 @@
+images:
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    path: metadata/annotations/sidecar.istio.io\/proxyImage

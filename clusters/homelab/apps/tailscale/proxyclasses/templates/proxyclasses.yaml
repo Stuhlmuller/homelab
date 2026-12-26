@@ -1,17 +1,13 @@
+# Inherit both container images from the operator (PROXY_IMAGE).
 # {{- $proxy := .Values.proxyConfig | default dict }}
 # {{- $image := $proxy.image | default dict }}
 # {{- $repository := required "proxyConfig.image.repository is required" $image.repository }}
-# {{- $digest := required "proxyConfig.image.digest is required" $image.digest }}
-# {{- if not (and (kindIs "string" $digest) (regexMatch "^sha256:[0-9a-f]{64}$" $digest)) }}
-# {{- fail "proxyConfig.image.digest must be sha256 followed by 64 lowercase hexadecimal characters" }}
-# {{- end }}
 # {{- if ne $repository "harbor.stinkyboi.com/proxy-dockerhub/tailscale/tailscale" }}
 # {{- fail "unexpected proxyConfig.image.repository" }}
 # {{- end }}
 # {{- if ne $proxy.defaultProxyClass "harbor-proxy" }}
 # {{- fail "proxyConfig.defaultProxyClass must supply the Harbor pull secret via harbor-proxy" }}
 # {{- end }}
-# {{- $ref := printf "%s@%s" $repository $digest }}
 apiVersion: tailscale.com/v1alpha1
 kind: ProxyClass
 metadata:
@@ -24,10 +20,8 @@ spec:
       imagePullSecrets:
         - name: harbor-proxy-dockerhub-pull
       tailscaleInitContainer:
-        image: '{{ $ref }}'
         imagePullPolicy: Always
       tailscaleContainer:
-        image: '{{ $ref }}'
         imagePullPolicy: Always
 # {{- range $name, $namespace := dict "tailnet-dns" "tailnet-dns" "adguard-dns" "automation" }}
 # {{- range $suffix := list "" "-secondary" }}
@@ -57,10 +51,8 @@ spec:
                     operator: In
                     values: ['{{ $name }}', '{{ $name }}-secondary']
       tailscaleInitContainer:
-        image: '{{ $ref }}'
         imagePullPolicy: Always
       tailscaleContainer:
-        image: '{{ $ref }}'
         imagePullPolicy: Always
         resources:
           requests: {cpu: 20m, memory: 80Mi}
@@ -77,8 +69,6 @@ spec:
       imagePullSecrets:
         - name: harbor-proxy-dockerhub-pull
       tailscaleInitContainer:
-        image: '{{ $ref }}'
         imagePullPolicy: IfNotPresent
       tailscaleContainer:
-        image: '{{ $ref }}'
         imagePullPolicy: IfNotPresent

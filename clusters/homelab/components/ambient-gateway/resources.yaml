@@ -18,6 +18,8 @@ kind: EnvoyProxy
 metadata:
   name: app
 spec:
+  # Inherit the digest from the Envoy Gateway chart. Replace skips defaults.
+  mergeType: JSONMerge
   provider:
     type: Kubernetes
     kubernetes:
@@ -28,7 +30,6 @@ spec:
         container:
           resources:
             requests: {cpu: 90m, memory: 96Mi}
-          image: harbor.stinkyboi.com/mirror/docker.io/envoyproxy/envoy:7369b033550a14997e5d698677b7b51f0210a80754f5d084c5caa1a78268267b@sha256:7369b033550a14997e5d698677b7b51f0210a80754f5d084c5caa1a78268267b
       envoyService:
         name: app-tailnet
         type: LoadBalancer
