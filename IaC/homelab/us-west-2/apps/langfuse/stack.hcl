@@ -12,6 +12,8 @@ inputs = {
     "../../platform-storage/argocd",
     "../blob-storage"
   ]
+  # Only the first Helm source receives parameters. Keep the datastore
+  # Deployments in the wrapper, including the ClickHouse quarantine init.
   image_update = {
     images = [{
       alias            = "langfuse"
