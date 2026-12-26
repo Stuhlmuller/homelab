@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:fd035af4a9f93beb13e94b80cd1662c1366ce124364b29d6cea2b45deec671cf",
+  "pageVersion": "sha256:23780fce4932372083cda671bb481d4187435a19374eccdc9872b56f259e5097",
   "claims": [
     {
       "id": "claim_0fbeb92fdcbf49c1b760a2ad62165d41",
@@ -11,26 +11,22 @@
           "version": "repo-file-v1:sha256:919a7ef6b404c66666740a7409b40da24c882646386282218bdff8222f3a0855"
         },
         {
-          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L274-L278",
+          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L247-L251",
           "version": "repo-lines-v1:sha256:caf6a2d1577ee99e322eb11a2f0c89cfaa2e138ccdb0adcf759fa0770bcdd00f:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjY1OGMzN2IyOWZiNjFjYzdiYmY1ZDI2MjRmMjNhNTE4YWYwMGM4Y2MzNjhhMjNlODg2MzVlYzgxNTZlODFiNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzIxOWU0ZWY5OGM1YjRhYTg2N2I5ODEzOTgwNjUxNGNkNTk2MDdiZDQ0NGViZWEzYmIxY2ExNGNhMzFlNDJkZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTMwMmUwNTZlOTMzMDZjYWY0ZTExMjIxNjU3MzA5YTVkMDEwMjA5NTBhOWI4ZjdkYzBjNjBkNmNhOWEyNWFlNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWE3ZjllNTdjN2NjMWU4MTRlNWExMzExMGQ1OTg1ZDk3YzAyYzBlNzExOTI5NDBhYjcxMWFmNTk0MjExZWJjZSJ9"
         }
       ]
     },
     {
       "id": "claim_e6bc806bdfcd414b8ab72ef81b550061",
-      "statement": "OpenClaw bootstrap replaces provider/model maps and disables active OpenAI/Codex plugin and auth references while preserving private historical credentials; current values install the Discord plugin and no Codex CLI or code-mode host.",
+      "statement": "OpenClaw bootstrap replaces provider and model maps, disables active OpenAI and Codex plugin and auth references while preserving historical credentials, and pins the Discord plugin to the gateway version.",
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/openclaw/assistant/install_sections.py#L63-L83",
           "version": "repo-lines-v1:sha256:e3003c14e6737ec1e4458ca692292eca39b263e38bced3c9b199c888b650c395:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzY2I0NjBiNjczYjU1ZTE2Mzc2NWNmMTMyOTZkNTJjNmQwOWJlYzUxODI3ZTc5NGU2MDIwNzgyMjYxZDZjZjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhkZjZkM2JlYzIyYTFhZmVmNzlmZmFlODI0OTY3YzFjYzk3YTIxNDYxNTQyMTI1MzhkMWIxMjU4ZWQ0MGQ2MjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc3YzA5MDQ3NzM4NTNhY2FmZGFiMTMxZmE1N2I4OWI2YWMwYmM1NDQ0Y2U3NGRiOTU4M2Q1M2FiZTUxN2Y3MjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY1YmU3MjFkZTBhNzI5ODUwYTkyYThjNjZkYjA0NzAxZTdiN2NmN2RjYjRkMzRjYzYxODM5YjcwMGQwM2E4NDIifQ"
         },
         {
-          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L310-L355",
-          "version": "repo-lines-v1:sha256:17c317834760affc6a18de1e17eab1a232727c87ddde251a6c128f1ed298023a:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyYmI5Yzc4Nzk4ZjQ3NGY0MWY4YTcxZmM1MTY2MDhkNTAwNjRiMDIyNjI4NjhjNTBmOGYwYzg4ZTZjOWFhMTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRhZTdmZTQyZGI3ZWU4YmQ5ZmQ2MTUyZDE5ZmFlNmM2NGYzMzQ3N2RjZjllN2RiOTQyYzkwZjhjOTc4OGFkZTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU4Y2E0OWQwOTIyY2JkNWJiNTNhN2IwMmMxZjUzZGI0NTMxNjI5NTU2YWQ1OTJiOWY2ZjM1M2MzYTNlYmZkNDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI2YmFmZTBkOTg1YmQ5ZTkyMGZkNjQ3YzZlNGQ2NWE5NzU4NWEyMmU5NGYwM2JkZWEyNTNmYzVlY2UzMTllNWIifQ"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L44-L110",
-          "version": "repo-lines-v1:sha256:6c23438e325358871e249096770eb9ec2c749735d6bf69893facedf3f821edf8:eyJzZWxlY3RlZExpbmVDb3VudCI6NjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQwMDBkN2M5NTQ0NWE2NDUwMjhjYjJjYmViODM5Zjc2OWQwMTU5M2E5MDk1Y2FjNTk2N2RlODhjY2QwYWJkZGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzZTZlZTYyYzAzMDM0NjQxYTAwY2Q4YjlmYjdmZWM2N2Q4YmRkMzljZjkzN2MzZmI2Yzk2ZDQ5ZDA1NDZjYTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJmODMzMmMyYjVkNjJiODUyMTUzNWNhYTg1NDJkZmQ3YzZhNzA0NjEyY2QyYmJhZDRkNjY1ZTUwYmI0ZmU1Y2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhmMzY1ZWQ0ZjBjNGRkZjg3NWI1ZWQ0MjMyMjI0NDg2ODNhNGFkOTYyNTk3NGUxMjA3MGM2MGUyYWFlMDI1YmIifQ"
+          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L311-L329",
+          "version": "repo-lines-v1:sha256:15ebdc9a5bfcedbb56bebd2c4ff2cceb4598605ab358e66283a003dfa68d252f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyODI0NGM1ZTAzYzM2MmEyZTczYmI5NmIwZGZmZjBkZTc5NDRlYWJmN2EwYmM4NzI3ODg3MmJkNjkyZWY4MTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc2Zjg1OGE2NmU2YzMyOWFmYjA4MzlmNTkyODEyNDYwN2QwZGJmMGU3MjE4ODAzN2Y5NDAxNTZkZDkwMjZkZWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE5MGFiYTE2YjUxNjk1ZjM4Nzg5OGFhZDE2ZGM1NTZlNGQxMWE0ZDdmZTRmNTRmMzBmODI2OTAwZWRjZWM5MTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY3NDk3MmM4ZjM1NzFjMmI1NzA2ZWU0YzJmMDlmYmMwOWY1ZGNiZWQ2MTI4NTQ2NzA1MDQ1NGQzMzM1ZmYzZWMifQ"
         }
       ]
     },
@@ -47,10 +43,20 @@
           "version": "repo-lines-v1:sha256:2dfc8e8968b15f3ef2c51750b24941dddbf76d139f0f4cc67aef780a95111854:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5MDg1ZTUwMTM1OGQ0ZWQ4NmJlYjhhNWUwMDRkNjZmZTJhZjBlZGQyYWI3MTMzZjg0MmQ5NTdlZTYwNDNkNDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdiMzQyYjk3ZmRhMThmZmY0NDM3NGViMWQxMjdhZmExM2I3MDUyYjI2ZjZhZTNhMTg1OGVhOTgwODg3YWJlMGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYyZDkxYzZmODA2YTA4YTFlNGU4ZGIyYTAzOGE3N2UzMTkwMzBlYmQyYjk1M2NjNWQ2YmFlYWQwNjZlMzk4YjkifQ"
         }
       ]
+    },
+    {
+      "id": "claim_828ef9d06a04408684f84b365f538b0b",
+      "statement": "The toolbox requires a matching path-list checksum, copies signed store paths from NORA with default substituters disabled and creates its Nix profile offline.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L42-L57",
+          "version": "repo-lines-v1:sha256:094492cc0fb18fff20bb0f87dd6225340258900a92d72ac51fdd67346ed13ba3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdiMDc4NDhhNDM2NjY1NmIyYmE2MTk3YmUwMmI5MjA4MTQ1NDZmOWQ5YWQwYjUzMzllNGMyNmEyYzk0NjUxMTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4MWJmODE1OGViNDcwYjNhYTc1Y2E1NTllOWU4Y2EwZDZlYTY0NzM0OTA2N2VlZmI2NTc3N2I5ZDVmNDgyMDAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg2ZDM1ZDkyNzVlMjVjOGZhODMwMWNiM2VhYTJmOTc0YTJmOTY1NzBmMWZiYWU5OWJiMmM5NWIzMTI2Nzk3YjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZlOTBjZGRhYjliYmI3YzdjYTYwYzNiMTU0ODgzN2YwOTlkMDYzMmQ3ZTU1ZDViZjdiM2VmMjM2MDk5MzljMjcifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T06:04:13.742Z"
+    "at": "2026-12-26T07:06:30.091Z"
   }
 }

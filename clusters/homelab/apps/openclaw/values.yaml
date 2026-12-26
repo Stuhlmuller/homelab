@@ -40,48 +40,21 @@ controllers:
           repository: harbor.stinkyboi.com/proxy-dockerhub/nixos/nix
           tag: "2.35.2@sha256:7a007c766426c1877758ddc5cb87a965ac131fc78c582ce0083d922d51ae945c"
         env:
-          NIXPKGS_REF: github:NixOS/nixpkgs/29916453413845e54a65b8a1cf996842300cd299
+          NORA_NIX_CACHE: http://nora.nora.svc.cluster.local:4000/raw/nix/29916453-amd64
+          TOOLBOX_SHA256: 31c98cc8c7f72b3ccd1cd6f439857284b9dad741cf732db312e716b088f50820
         command:
           - /bin/sh
           - -ec
           - |
-            export NIX_CONFIG="experimental-features = nix-command flakes"
-            nix profile install --profile /toolbox/profile \
-              "$NIXPKGS_REF#actionlint" \
-              "$NIXPKGS_REF#argocd" \
-              "$NIXPKGS_REF#awscli2" \
-              "$NIXPKGS_REF#bash" \
-              "$NIXPKGS_REF#cloudflared" \
-              "$NIXPKGS_REF#conftest" \
-              "$NIXPKGS_REF#coreutils" \
-              "$NIXPKGS_REF#curl" \
-              "$NIXPKGS_REF#findutils" \
-              "$NIXPKGS_REF#gh" \
-              "$NIXPKGS_REF#git" \
-              "$NIXPKGS_REF#gitleaks" \
-              "$NIXPKGS_REF#gnugrep" \
-              "$NIXPKGS_REF#gnused" \
-              "$NIXPKGS_REF#gnutar" \
-              "$NIXPKGS_REF#gogcli" \
-              "$NIXPKGS_REF#gzip" \
-              "$NIXPKGS_REF#jq" \
-              "$NIXPKGS_REF#k9s" \
-              "$NIXPKGS_REF#kubernetes-helm" \
-              "$NIXPKGS_REF#kubectl" \
-              "$NIXPKGS_REF#kustomize" \
-              "$NIXPKGS_REF#nix" \
-              "$NIXPKGS_REF#opentofu" \
-              "$NIXPKGS_REF#openssh" \
-              "$NIXPKGS_REF#pre-commit" \
-              "$NIXPKGS_REF#ripgrep" \
-              "$NIXPKGS_REF#shellcheck" \
-              "$NIXPKGS_REF#shfmt" \
-              "$NIXPKGS_REF#sops" \
-              "$NIXPKGS_REF#talosctl" \
-              "$NIXPKGS_REF#terragrunt" \
-              "$NIXPKGS_REF#unzip" \
-              "$NIXPKGS_REF#yamllint" \
-              "$NIXPKGS_REF#yq-go"
+            export NIX_CONFIG="experimental-features = nix-command flakes
+            substituters =
+            require-sigs = true"
+            paths=$(mktemp)
+            trap 'rm -f "$paths"' EXIT
+            curl -fsS --connect-timeout 10 --max-time 60 "$NORA_NIX_CACHE/toolbox.paths" -o "$paths"
+            echo "$TOOLBOX_SHA256  $paths" | sha256sum -c -
+            xargs nix copy --from "$NORA_NIX_CACHE" < "$paths"
+            xargs nix profile add --offline --profile /toolbox/profile < "$paths"
             mkdir -p /nix-shared/store /nix-shared/var/nix
             cp -a /nix/store/. /nix-shared/store/
             cp -a /nix/var/nix/db /nix-shared/var/nix/db

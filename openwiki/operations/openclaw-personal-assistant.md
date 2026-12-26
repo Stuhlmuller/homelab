@@ -12,10 +12,10 @@ sources:
     resource: repo://clusters/homelab/apps/openclaw/runtime-backup.yaml
   - id: openwiki-source-b26876230e53fd853d7bcbea
     resource: repo://clusters/homelab/apps/openclaw/values.yaml
-generated: { by: "codex", at: "2026-12-26T05:57:46.668Z" }
+generated: { by: "codex", at: "2026-12-26T07:06:30.091Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:04:13.742Z
+    at: 2026-12-26T07:06:30.091Z
 ---
 
 # OpenClaw personal assistant
@@ -52,8 +52,11 @@ file-backed caller key; LiteLLM owns upstream OpenRouter authentication.
 Bootstrap replaces provider/model maps and disables OpenAI/Codex plugins and
 their active auth references. Private historical credentials and backups remain
 intact, but do not provide an active subscription recovery route. Bootstrap
-installs the Discord plugin at the pinned gateway version; the toolbox no
-longer installs a Codex CLI or code-mode host.
+installs the Discord plugin at the pinned gateway version. The toolbox
+checks the path-list digest, copies signed packages from the
+[NORA cache](harbor-oci.md) and creates the profile offline. The verified
+profile excludes the Codex CLI and code-mode host. If installation fails,
+check the cache and signatures before restarting the workload.
 
 September 7 owner request expands Claw from homelab operations to a natural
 Discord assistant, Google Calendar, and computer shopping on Facebook Marketplace.
