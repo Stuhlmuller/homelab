@@ -5,6 +5,24 @@ locals {
 inputs = {
   defaults     = local.shared.argocd_defaults
   dependencies = ["../../external-secrets/argocd", "../../istio/argocd", "../../platform-storage/argocd"]
+  image_update = {
+    images = [{
+      alias        = "prometheus"
+      image_name   = "harbor.stinkyboi.com/mirror/dhi.io/prometheus:3-debian13"
+      source_paths = ["clusters/homelab/apps/prometheus/values.yaml"]
+      helm         = { tag = "prometheus.prometheusSpec.image.tag" }
+      }, {
+      alias        = "alertmanager"
+      image_name   = "harbor.stinkyboi.com/mirror/dhi.io/alertmanager:0-debian13"
+      source_paths = ["clusters/homelab/apps/prometheus/values.yaml"]
+      helm         = { tag = "alertmanager.alertmanagerSpec.image.tag" }
+      }, {
+      alias        = "kube-state-metrics"
+      image_name   = "harbor.stinkyboi.com/mirror/dhi.io/kube-state-metrics:2-debian13"
+      source_paths = ["clusters/homelab/apps/prometheus/values.yaml"]
+      helm         = { tag = "kube-state-metrics.image.tag" }
+    }]
+  }
   spec = {
     destination = {
       namespace = "monitoring"

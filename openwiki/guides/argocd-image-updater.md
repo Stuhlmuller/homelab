@@ -24,6 +24,19 @@ verify that the [Quay reader](../../clusters/homelab/apps/argocd-image-updater/p
 has synced in `argocd`. Check the replacement Pod's image ID and pull events.
 For rollback, restore the previous mirror repository at the same digest.
 
+## Docker Hardened Images
+
+The seven-day promotion queue tracks 15 DHI channels across Harbor (eight),
+monitoring (three), Uptime Kuma (two), CoreDNS and Metrics Server. Keep the
+monitoring targets tag-only because their charts join the registry and
+repository. The eight private Harbor mirrors use the project pull reader.
+They are upstream images outside the local publisher’s signing scope.
+The custom Core build retains its separate signed `stable` registration.
+
+Keep DHI Core, External Secrets, Dex and standalone Redis mirrored only.
+The first two are candidates and the last two belong to the bootstrap Helm
+release. Renovate excludes all 19 channels.
+
 ## Cordium storage controller
 
 The Git-managed child Application uses a [native registration](../../clusters/homelab/platform/storage/cordium-image-updater.yaml)

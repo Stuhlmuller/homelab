@@ -15,6 +15,11 @@ inputs = {
         name = "controllers.uptime-kuma.defaultContainerOptions.image.repository"
         tag  = "controllers.uptime-kuma.defaultContainerOptions.image.tag"
       }
+      }, {
+      alias        = "busybox"
+      image_name   = "harbor.stinkyboi.com/mirror/dhi.io/busybox:1-alpine3.24"
+      source_paths = ["clusters/homelab/apps/uptime-kuma/values.yaml"]
+      helm         = { name = "controllers.uptime-kuma.initContainers.01-ownership.image.repository", tag = "controllers.uptime-kuma.initContainers.01-ownership.image.tag" }
     }]
   }
   spec = {

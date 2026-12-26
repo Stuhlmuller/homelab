@@ -186,3 +186,52 @@ run "mismatched_kustomize_repository" {
   }
   expect_failures = [var.image_update]
 }
+
+run "private_dhi_and_signed_core" {
+  command = plan
+  variables {
+    manifest = {
+      apiVersion = "argoproj.io/v1alpha1"
+      kind       = "Application"
+      metadata   = { namespace = "argocd", name = "harbor" }
+      spec       = { source = { path = "clusters/homelab/apps/harbor", helm = { releaseName = "harbor" } } }
+    }
+    image_update = {
+      images = [for name, channel in { core = "homelab-harbor-core:stable", portal = "dhi/harbor-portal:2-debian13" } : {
+        alias        = name
+        image_name   = "harbor.stinkyboi.com/homelab/${channel}"
+        source_paths = ["clusters/homelab/apps/harbor/values.yaml"]
+        helm         = { name = "${name}.image.repository", tag = "${name}.image.tag" }
+      }]
+    }
+  }
+  assert {
+    condition = (
+      local.image_updater_manifest.spec.applicationRefs[0].images[0].imagesVerification.enabled &&
+      !can(local.image_updater_manifest.spec.applicationRefs[0].images[1].imagesVerification) &&
+      alltrue([for image in local.image_updater_manifest.spec.applicationRefs[0].images :
+        image.commonUpdateSettings.pullSecret == "pullsecret:argocd/harbor-homelab-pull" &&
+        image.commonUpdateSettings.updateStrategy == "digest"
+      ])
+    )
+    error_message = "Keep the project reader on both images and the local signature requirement on Core."
+  }
+}
+
+run "split_registry_monitoring" {
+  command = plan
+  variables {
+    image_update = {
+      images = [{
+        alias        = "prometheus"
+        image_name   = "harbor.stinkyboi.com/mirror/dhi.io/prometheus:3-debian13"
+        source_paths = ["clusters/homelab/apps/test/values.yaml"]
+        helm         = { tag = "prometheus.prometheusSpec.image.tag" }
+      }]
+    }
+  }
+  assert {
+    condition     = keys(local.image_updater_manifest.spec.applicationRefs[0].images[0].manifestTargets.helm) == ["tag"]
+    error_message = "A split image registry must retain the repository from chart values."
+  }
+}

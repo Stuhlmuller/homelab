@@ -3,6 +3,19 @@ variable "manifest" {
   type        = any
 
   validation {
+    condition = var.image_update == null ? true : alltrue([for image in var.image_update.images :
+      !startswith(image.image_name, "harbor.stinkyboi.com/homelab/") || can(regex(
+        "^harbor\\.stinkyboi\\.com/homelab/[a-z0-9]+(([._]|__|-+)[a-z0-9]+)*:stable$",
+        image.image_name
+        )) || (
+        try(var.manifest.metadata.name, "") == "harbor" &&
+        can(regex("^harbor[.]stinkyboi[.]com/homelab/dhi/(nginx:1|harbor-(portal|jobservice|registry|registryctl|redis|trivy-adapter|exporter):2)-debian13$", image.image_name))
+      )
+    ])
+    error_message = "Only the Harbor Application may consume mirrored DHI components in homelab/dhi. Local builds require a signed stable channel."
+  }
+
+  validation {
     condition = var.image_update == null || (
       can(regex("^[a-z0-9]([-a-z0-9]*[a-z0-9])?$", var.manifest.metadata.name)) &&
       try(var.manifest.metadata.namespace, "") == "argocd"
@@ -38,16 +51,6 @@ variable "image_update" {
   default = null
 
   validation {
-    condition = var.image_update == null ? true : alltrue([for image in var.image_update.images :
-      !startswith(image.image_name, "harbor.stinkyboi.com/homelab/") || can(regex(
-        "^harbor\\.stinkyboi\\.com/homelab/[a-z0-9]+(([._]|__|-+)[a-z0-9]+)*:stable$",
-        image.image_name
-      ))
-    ])
-    error_message = "Signed homelab images require a single repository name and the verified stable channel."
-  }
-
-  validation {
     condition = var.image_update == null ? true : (
       length(var.image_update.images) > 0 &&
       length(distinct([for image in var.image_update.images : image.alias])) == length(var.image_update.images) &&
@@ -77,13 +80,15 @@ variable "image_update" {
         image.helm.spec != null ? (
           image.helm.spec != "" && image.helm.name == null && image.helm.tag == null
           ) : (
-          try(length(image.helm.name) > 0, false) && try(length(image.helm.tag) > 0, false) &&
+          (try(length(image.helm.name) > 0, false) || (
+            image.helm.name == null && can(regex("^harbor[.]stinkyboi[.]com/mirror/dhi[.]io/(prometheus|alertmanager|kube-state-metrics):", image.image_name))
+          )) && try(length(image.helm.tag) > 0, false) &&
           image.helm.name != image.helm.tag
         )
       )) &&
       (image.kustomize == null ? true : can(regex("^[^@[:space:]=]+$", image.kustomize.name)))
     ])
-    error_message = "Each image needs exactly one explicit Helm spec or name/tag mapping, or a Kustomize image name."
+    error_message = "Each image needs exactly one explicit Helm spec or name/tag mapping (tag only for split monitoring registries), or a Kustomize image name."
   }
 
   validation {
