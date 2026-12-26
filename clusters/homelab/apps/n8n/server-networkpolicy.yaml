@@ -86,6 +86,7 @@ spec:
         - matchName: blocklibrary.net
         - matchName: api.blocklibrary.net
         - matchName: api.telegram.org
+        - matchName: api.tailscale.com
         - matchName: www.reddit.com
         - matchName: oauth.reddit.com
         - matchName: discord.com
