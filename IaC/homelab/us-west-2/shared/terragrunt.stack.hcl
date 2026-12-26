@@ -4,6 +4,14 @@ unit "aws_ssm_parameters" {
   no_dot_terragrunt_stack = true
   values = {
     identity_parameters = {
+      "/homelab/harbor/proxy-codeberg-pull-password" = {
+        description = "Read-only Harbor robot credential for the private Codeberg proxy cache."
+        generated = {
+          length  = 32
+          special = false
+          prefix  = "Aa1"
+        }
+      }
       "/homelab/pocket-id/encryption-key" = {
         description = "Pocket ID persistent encryption key material. Retain with database recovery points."
         generated = {
