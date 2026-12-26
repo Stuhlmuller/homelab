@@ -1,0 +1,12 @@
+client_id: homelab-home-assistant
+client_secret: !include /run/home-identity/password
+discovery_url: https://id.stinkyboi.com/.well-known/openid-configuration
+display_name: Pocket ID
+roles:
+  user: home-users
+features:
+  force_https: true
+  require_existing_user: true
+  automatic_user_linking: false
+  automatic_person_creation: false
+  default_redirect: true

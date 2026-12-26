@@ -107,3 +107,19 @@ persistence:
       home-assistant:
         app:
           - path: /tmp
+  login:
+    type: configMap
+    name: home-assistant-login
+    advancedMounts:
+      home-assistant:
+        app:
+          - path: /run/home-login
+            readOnly: true
+  identity:
+    type: secret
+    name: home-assistant-oidc
+    advancedMounts:
+      home-assistant:
+        app:
+          - path: /run/home-identity
+            readOnly: true

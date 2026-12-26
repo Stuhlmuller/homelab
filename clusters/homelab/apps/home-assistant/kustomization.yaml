@@ -15,3 +15,11 @@ resources:
   - oidc.yaml
   - access.yaml
   - gateway.yaml
+configMapGenerator:
+  - name: home-assistant-login
+    files:
+      - login.yaml
+    options:
+      disableNameSuffixHash: true
+      annotations:
+        argocd.argoproj.io/sync-wave: "-1"
