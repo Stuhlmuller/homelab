@@ -371,6 +371,14 @@ upstream Helm chart. Before Argo CD owns Crossplane Provider, Composition, or
 managed-resource manifests, add the Crossplane-recommended Argo CD tracking and
 health settings to the repository-owned Argo CD configuration.
 
+The [Maintainerr AppProject][maintainerr-project] is reserved for the held
+acquisition workload. It allows the media namespace, the acquisition Git
+source and the existing OCI chart source. Its cluster permissions name only
+the workload's local volume and storage class. The active Application
+registration controls the live project and source selection.
+
+[maintainerr-project]: ../../clusters/homelab/argocd/self-management/maintainerr-appproject.yaml
+
 ## Dependency Rule
 
 Fleet runtime retirement removed the workload, ingress, and status checks via
