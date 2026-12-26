@@ -29,8 +29,8 @@ http:
       tls: {}
     compass:
       entryPoints: [websecure]
-      rule: Host(`compass.stinkyboi.com`) || Host(`stinkyboi.com`)
-      middlewares: [compass-apex]
+      rule: Host(`compass.stinkyboi.com`) || Host(`stinkyboi.com`) || Host(`www.stinkyboi.com`)
+      middlewares: [compass-redirect]
       service: compass
       tls: {}
     dispatcharr:
@@ -119,9 +119,9 @@ http:
       service: harbor
       tls: {}
   middlewares:
-    compass-apex:
+    compass-redirect:
       redirectRegex:
-        regex: '(?i)^https?://stinkyboi\.com\.?(?::[0-9]+)?(/.*)$'
+        regex: '(?i)^https?://(?:www\.)?stinkyboi\.com\.?(?::[0-9]+)?(/.*)$'
         replacement: 'https://compass.stinkyboi.com${1}'
         permanent: true
     codex-webhook-limit:
