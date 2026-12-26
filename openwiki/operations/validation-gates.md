@@ -933,14 +933,10 @@ Use these read-only checks after node recovery or an ambient configuration
 rollout. All must pass before closing the readiness finding; connector access
 alone is insufficient. Keep raw logs outside git.
 
-The [held 1.28.10 candidate](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/istio/README.md)
-is disabled and outside Argo. The offline static gate pins all six active
-1.27.3 chart source URLs and revisions, automated self-heal, and the candidate's
-replacement chart URL and archive hashes. All six declared active sources and
-the chart inventories now use `https://blob.istio.io/istio-release/charts` with
-unchanged 1.27.3 versions and package hashes. The old GCS AppProject entry stays
-for rollback until a scoped Terragrunt apply and live Argo source verification
-pass; this source gate is not a live upgrade receipt.
+The [archived Istio upgrade inventory](https://github.com/Stuhlmuller/homelab/blob/dd6b6e5d134487a672e077e072d5826cd1dfc77b/clusters/homelab/apps/istio/upgrade-1.28.10.json)
+was never an active chart source. Verify the [current registration](../../IaC/homelab/us-west-2/apps/istio/stack.hcl)
+and live Argo revisions before planning another upgrade. Recheck chart
+digests and compatibility for each release.
 
 Require every node Ready and both DaemonSets fully updated, observed, and
 available on every node, with no misscheduled instances:

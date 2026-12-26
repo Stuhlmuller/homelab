@@ -9,7 +9,7 @@ tags: [homelab, guides]
 
 Maintainerr reviews library metadata through APIs. The engineering constraint
 is to keep review separate from deletion. The
-[bootstrap](../../clusters/homelab/apps/maintainerr/bootstrap.mjs) checks
+[bootstrap](../../clusters/homelab/apps/maintainerr/reconcile_and_backup.mjs) checks
 existing collections before connecting Sonarr and Radarr. It creates no
 rules or collections. The application mounts its own state, with no direct
 mount of the media libraries.

@@ -351,14 +351,7 @@ records the phased cutover and the associated acceptance boundaries.
 ## Requested Applications
 
 The `istio` entry still uses 1.27.3 chart sources and automated self-heal.
-Its [1.28.10 candidate](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/istio/README.md) is
-disabled and outside Argo. It pins the replacement chart repository and
-archive hashes without changing the running mesh. The declared active 1.27.3
-sources and chart inventories now use `https://blob.istio.io/istio-release/charts`
-with unchanged versions and package hashes. Keep the old GCS AppProject entry
-for rollback until the scoped Terragrunt apply and live Argo source checks
-pass. The [offline gate](../operations/validation-gates.md#istio-ambient-recovery)
-checks those source declarations; it does not prove rollout.
+The disabled upgrade inventory is [archived](../operations/validation-gates.md#istio-ambient-recovery).
 
 | App                    | Namespace          | GitOps path                                     | Terragrunt path                             | State                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Depends on                                                                                                          |
 | ---------------------- | ------------------ | ----------------------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |

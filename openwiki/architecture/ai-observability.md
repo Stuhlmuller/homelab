@@ -378,7 +378,7 @@ and `openai/gpt-5.5` / `openai/gpt-6-astra` model and allowlist entries.
 The default used LiteLLM, but full subscription retirement was not established.
 The former bootstrap merged providers/models and appended to existing
 allowlists, so omitting old entries from the managed patch did not remove them.
-Current `assistant/bootstrap.py` replaces provider/model maps, restricts each
+Current `assistant/install_sections.py` replaces provider/model maps, restricts each
 configured agent to the gateway model, disables OpenAI/Codex plugins, and removes
 subscription auth-profile references. Original config and private credential
 files are retained, not revoked or erased. Offline regression covers legacy

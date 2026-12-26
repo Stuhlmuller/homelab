@@ -12,7 +12,7 @@ Cleanuparr monitors the Sonarr, Radarr and Deluge queues. Its
 zero replicas. The [Kustomization](../../clusters/homelab/apps/cleanuparr/kustomization.yaml)
 retains backups but omits the HTTP reconciliation job while the app is paused.
 
-The [bootstrap](../../clusters/homelab/apps/cleanuparr/bootstrap.py) verifies
+The [bootstrap](../../clusters/homelab/apps/cleanuparr/reconcile_and_backup.py) verifies
 dry-run mode before enabling scheduled observation. The hourly stall rule
 requires 168 consecutive observations without progress and excludes private
 torrents. Progress resets the counter. Manual runs can advance it faster,

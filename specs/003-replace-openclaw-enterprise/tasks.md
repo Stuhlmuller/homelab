@@ -117,7 +117,7 @@ model failure reporting, and deny unauthorized console/agent/workspace/secret ac
 ### US1 tests and implementation
 
 - [ ] T035 [P] [US1] Add `clusters/homelab/platform/storage/openclaw-enterprise.yaml` and wire its `kustomization.yaml`; use T022's verified node paths for distinct retained 10Gi PostgreSQL, 10Gi agent and 1Gi bootstrap allocations, explicit SQLite-compatible local classes and no NFS fallback or old-PVC adoption; let OCE own the eventual agent claim.
-- [x] T036 [US1] Add dedicated PostgreSQL 18.6, strict TLS and role bootstrap in `clusters/homelab/apps/openclaw-enterprise-foundation/postgres.yaml` and `database-bootstrap.sql`; isolate admin/migrator/app privileges, add `backup.sh` and `restore-drill.yaml` covering DB plus declared recovery material, and validate role/bootstrap/restore fixtures; live DB restore is T045 and
+- [x] T036 [US1] Add dedicated PostgreSQL 18.6, strict TLS and role bootstrap in `clusters/homelab/apps/openclaw-enterprise-foundation/postgres.yaml` and `initialize-roles.sql`; isolate admin/migrator/app privileges, add `backup.sh` and `restore-drill.yaml` covering DB plus declared recovery material, and validate role/bootstrap/restore fixtures; live DB restore is T045 and
   complete agent-state restore is T049.
 - [x] T037 [US1] Add `clusters/homelab/apps/openclaw-enterprise-foundation/namespace.yaml` and adjacent `externalsecret.yaml`, `networkpolicy.yaml` and `kustomization.yaml`; prepare `openclaw-system`/`openclaw-agents` outside ambient mesh, immutable candidate inputs, bootstrap retention and required scoped permissions; verify exact T005 secret projection/refresh and file-backed
   inputs wherever upstream supports them.
