@@ -26,7 +26,7 @@ inputs = {
       helm             = { name = "controllers.openclaw.initContainers.00-operator-toolbox.image.repository", tag = "controllers.openclaw.initContainers.00-operator-toolbox.image.tag" }
       }, {
       alias            = "runtime-01-runtime-storage"
-      image_name       = "harbor.stinkyboi.com/proxy-ghcr/openclaw/openclaw:2026.11.4"
+      image_name       = "harbor.stinkyboi.com/proxy-dockerhub/library/python:3.14.10-alpine3.23"
       source_paths     = ["clusters/homelab/apps/openclaw/values.yaml"]
       use_proxy_reader = true
       helm             = { name = "controllers.openclaw.initContainers.01-runtime-storage.image.repository", tag = "controllers.openclaw.initContainers.01-runtime-storage.image.tag" }
