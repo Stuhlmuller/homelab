@@ -718,6 +718,24 @@ test_argocd_can_read_only_its_exact_proxy_reader_parameters if {
 	}
 }
 
+test_argocd_dhi_scan_reader_has_one_secret_name_and_type if {
+	name := "harbor-proxy-dhi-scan"
+	key := "/homelab/harbor/proxy-dhi-scan-password"
+	reader := object.union(workload_secret("argocd", key), {
+		"metadata": {"namespace": "argocd", "name": name},
+		"spec": {
+			"target": {"name": name, "template": {"type": "Opaque"}},
+			"data": [{"secretKey": "password", "remoteRef": {"key": key}}],
+		},
+	})
+	allowed := deny with input as reader
+	count(allowed) == 0
+	wrong_target := object.union(reader, {"spec": {"target": {"name": "other"}}})
+	denied := deny with input as wrong_target
+	some msg in denied
+	contains(msg, "outside its allowed application prefixes")
+}
+
 test_image_updater_owned_reader_is_bound_to_one_secret if {
 	name := "harbor-homelab-pull"
 	key := "/homelab/harbor/robot-pull-password"

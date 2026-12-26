@@ -14,6 +14,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 HARBOR = "harbor.stinkyboi.com"
+DHI_PROXY = "proxy-dhi/"
+DHI_SCAN_AUTH = Path("/dhi-scan/auth")
 ACCOUNT = Path("/var/run/secrets/kubernetes.io/serviceaccount")
 STATE = Path("/history")
 WAIT = 7 * 86400
@@ -180,13 +182,70 @@ class HarborError(Exception):
     """Preserve Harbor's challenge and status on failed lookups."""
 
 
-def manifest_digest(base, tag, headers):
-    status, fields, data = fetch(HARBOR, base + tag, {**headers, "Accept": ACCEPT})
+def manifest(base, reference, headers):
+    status, fields, data = fetch(HARBOR, base + reference, {**headers, "Accept": ACCEPT})
     if status != 200:
         raise HarborError(status, fields, data)
     digest = fields["Docker-Content-Digest"]
     verified(data, digest)
-    return digest
+    return digest, data
+
+
+def manifest_digest(base, tag, headers):
+    return manifest(base, tag, headers)[0]
+
+
+def scanned_dhi(repository, digest):
+    if not re.fullmatch(r"proxy-dhi/[a-z0-9][a-z0-9-]*", repository) or not re.fullmatch(DIGEST, digest):
+        raise ValueError("invalid DHI artifact")
+    name = repository.removeprefix(DHI_PROXY)
+    path = f"/api/v2.0/projects/proxy-dhi/repositories/{name}/artifacts/{digest}?with_scan_overview=true"
+    status, _, data = fetch(
+        HARBOR, path, {"Authorization": "Basic " + DHI_SCAN_AUTH.read_text().strip()}
+    )
+    if status == 404:
+        return None
+    if status != 200:
+        raise ValueError("cannot read DHI artifact scan")
+    artifact = json.loads(data)
+    platform = artifact.get("extra_attrs") or {}
+    if artifact.get("digest") != digest or platform.get("os") != "linux" or platform.get("architecture") != "amd64":
+        raise ValueError("DHI artifact differs from the expected platform and digest")
+    return any(
+        scan.get("scan_status") == "Success"
+        and scan.get("complete_percent") == 100
+        and (scan.get("scanner") or {}).get("name") == "Trivy"
+        for scan in (artifact.get("scan_overview") or {}).values()
+    )
+
+
+def dhi_candidate(repository, tag, targets, headers):
+    base = "/v2/" + repository + "/manifests/"
+    status, fields, data = fetch(HARBOR, "/v2/" + repository + "/tags/list", headers)
+    if status != 200:
+        raise HarborError(status, fields, data)
+    if tag not in (json.loads(data)["tags"] or []):
+        return None
+    digest, raw = manifest(base, tag, headers)
+    content = json.loads(raw)
+    if "manifests" in content:
+        # Harbor cannot persist the upstream OCI index. Prime the exact runnable
+        # manifest and let Harbor fetch its dependencies and trigger Trivy.
+        digest, = [
+            item["digest"]
+            for item in content["manifests"]
+            if item.get("platform", {}).get("os") == "linux"
+            and item.get("platform", {}).get("architecture") == "amd64"
+        ]
+    recently_cached = scanned_dhi(repository, digest)
+    if recently_cached is None and manifest_digest(base, digest, headers) != digest:
+        raise ValueError("DHI proxy returned a different manifest")
+    candidate = select_digest(base + tag, time.time(), digest)
+    if not candidate or not (recently_cached if candidate == digest else scanned_dhi(repository, candidate)):
+        return None
+    # Preserve the recovery policy of the original replicated DHI channel.
+    mirror = "mirror/dhi.io/" + repository.removeprefix(DHI_PROXY)
+    return require_recovery(mirror, tag, candidate, targets)
 
 
 def stable_digest(repository, channel, targets, headers):
@@ -702,6 +761,10 @@ class Registry(BaseHTTPRequestHandler):
         if operation == "tags/list":
             eligible = []
             for tag, targets in channels(repository).items():
+                if repository.startswith(DHI_PROXY):
+                    if dhi_candidate(repository, tag, targets, headers):
+                        eligible.append(tag)
+                    continue
                 if tag.startswith(RELEASE):
                     if stable_digest(repository, tag, targets, headers):
                         eligible.append(tag)
@@ -721,7 +784,10 @@ class Registry(BaseHTTPRequestHandler):
             and not re.fullmatch(DIGEST, reference)
             and not re.fullmatch(SIGNATURE, reference)
         ):
-            if reference.startswith(RELEASE):
+            if repository.startswith(DHI_PROXY):
+                targets = channels(repository).get(reference)
+                reference = dhi_candidate(repository, reference, targets, headers) if targets else None
+            elif reference.startswith(RELEASE):
                 targets = channels(repository)[reference]
                 reference = stable_digest(repository, reference, targets, headers)
             else:
@@ -729,6 +795,9 @@ class Registry(BaseHTTPRequestHandler):
             if not reference:
                 return self.send_error(404)
             path = base + reference
+        if (repository.startswith(DHI_PROXY) and operation.startswith("manifests/")
+                and re.fullmatch(DIGEST, reference) and not scanned_dhi(repository, reference)):
+            return self.send_error(404)
         status, fields, data = fetch(HARBOR, path, headers)
         if (
             status == 200

@@ -36,6 +36,10 @@ volumes:
       items:
         - {key: registries.conf, path: registries.conf}
         - {key: promotion.py, path: promotion.py}
+  - name: dhi-scan
+    secret:
+      secretName: harbor-proxy-dhi-scan
+      optional: true
   - name: history
     persistentVolumeClaim:
       claimName: image-promotion-history
@@ -65,3 +69,4 @@ initContainers:
     volumeMounts:
       - {name: promotion, mountPath: /promotion, readOnly: true}
       - {name: history, mountPath: /history}
+      - {name: dhi-scan, mountPath: /dhi-scan, readOnly: true}
