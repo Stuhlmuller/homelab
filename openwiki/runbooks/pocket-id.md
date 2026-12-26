@@ -441,3 +441,19 @@ the signer, Bulldozer and Agentbox have no separate human login identified
 in this deployment. Keep registry, collector, webhook and workload credentials
 out of browser redirects. OpenClaw Enterprise has no active UI. Review its
 bootstrap administrator and machine identities separately before activation.
+
+## Replace pilot assignments
+
+After Grafana accepts both sets of roles, use the temporary generated
+API key with the [operator helper](../../scripts/pocket-id-pilot.py)
+for one client at a time. For example, run
+`python3 scripts/pocket-id-pilot.py --migrate-groups immich` and verify
+the assignment in Pocket ID. The same command accepts grafana, affine
+and langfuse. It replaces only the allowed groups on the restricted client.
+It requires both sides to contain only the original enrolled owner.
+The helper leaves accounts, credentials and group memberships alone.
+
+Use `--restore-pilot immich` to reverse that assignment while both
+sides still have identical owner-only membership. Once new users join,
+review access individually before changing a binding. Remove the
+temporary Secret and mount after migration.

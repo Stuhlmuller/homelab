@@ -113,6 +113,52 @@ def bootstrap_groups(api, owner):
         print(name, "created with enrolled owner")
 
 
+NATIVE_GROUPS = {
+    "grafana": ("monitoring-users", "monitoring-admins"),
+    "immich": ("photos-users",),
+    "affine": ("productivity-users",),
+    "langfuse": ("ai-admins",),
+}
+
+
+def migrate_groups(api, app, owner, rollback=False):
+    """Change only the allowed groups on one restricted, owner-only pilot."""
+    source = (app + "-pilot",)
+    target = NATIVE_GROUPS[app]
+    if rollback:
+        source, target = target, source
+    path = "clients/homelab-" + app
+
+    def bindings():
+        client = api(path)
+        if (client["notes"] != MARKER or client["disabled"] or client["isPublic"]
+                or not client["pkceEnabled"] or not client["isGroupRestricted"]
+                or sorted(client["callbackURLs"]) != sorted(PILOTS[app])):
+            raise ValueError("Unexpected native client configuration")
+        return {g["id"] for g in client["allowedUserGroups"]}
+
+    groups = {g["name"]: g["id"] for g in api("user-groups?limit=100")["data"]}
+    old = {groups[name] for name in source}
+    new = {groups[name] for name in target}
+    current = bindings()
+    if current == new:
+        print(app, "already assigned")
+        return
+    if current != old:
+        raise ValueError("Unexpected current group binding")
+    for name in source + target:
+        group = api("user-groups/" + groups[name])
+        if (group["name"] != name or group["notes"] != MARKER
+                or {u["id"] for u in group["users"] or []} != {owner}):
+            raise ValueError("Unexpected membership or unmanaged group")
+    if bindings() != old:
+        raise ValueError("Concurrent client change")
+    api(path + "/allowed-user-groups", "PUT", {"userGroupIds": sorted(new)})
+    if bindings() != new:
+        raise ValueError("Group assignment was not persisted")
+    print(app, "verified", *target)
+
+
 def retire_compass(api):
     path = "clients/homelab-compass"
     client = api(path)
@@ -134,6 +180,8 @@ def retire_compass(api):
 def main():
     parser = argparse.ArgumentParser()
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--migrate-groups", choices=sorted(NATIVE_GROUPS))
+    mode.add_argument("--restore-pilot", choices=sorted(NATIVE_GROUPS))
     mode.add_argument("--bootstrap-groups", action="store_true")
     mode.add_argument("--media-admins", action="store_true")
     mode.add_argument("--retire-compass", action="store_true")
@@ -170,6 +218,8 @@ def main():
     users = [u for u in api("users")["data"] if u["id"] == owner]
     if len(users) != 1 or not users[0]["isAdmin"] or users[0].get("disabled"):
         raise ValueError("Expected the original enrolled administrator")
+    if args.migrate_groups or args.restore_pilot:
+        return migrate_groups(api, args.migrate_groups or args.restore_pilot, owner, bool(args.restore_pilot))
     if args.bootstrap_groups:
         return bootstrap_groups(api, owner)
     if args.media_admins:
