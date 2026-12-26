@@ -18,16 +18,8 @@ inputs = {
         helm = {
           releaseName = "descheduler"
           valueFiles  = ["$values/clusters/homelab/apps/descheduler/values.yaml"]
-          parameters = [
-            {
-              name  = "kind"
-              value = "CronJob"
-            },
-            {
-              name  = "suspend"
-              value = "false"
-            }
-          ]
+          # Keep activation under Git control and reserve parameters for image overrides.
+          valuesObject = { suspend = false }
         }
       },
       {

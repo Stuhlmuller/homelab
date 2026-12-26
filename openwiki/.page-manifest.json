@@ -51,11 +51,11 @@
       "completedRunId": "ee0d6bab-44d5-4c16-aad7-478d46a42714"
     },
     "/openwiki/guides/application-recovery.md": {
+      "gitHead": "1ea7079599e66738443fd99f2651c7ba214487a3",
+      "sourceFingerprint": "sha256:96d6fd31335b23bb4235b6d11145e2c725d6195738e2703b4faa396e977e09b3",
       "pageVersion": "sha256:0b562e9c01f1a8b1ccfcacb113c11c7935436995fc1c2b5c4bd8d93f7f9bf91c",
       "completedBy": "codex",
-      "completedRunId": "fa085e3b-9fe6-409b-ac2c-a4d01b47827d",
-      "gitHead": "1ea7079599e66738443fd99f2651c7ba214487a3",
-      "sourceFingerprint": "sha256:96d6fd31335b23bb4235b6d11145e2c725d6195738e2703b4faa396e977e09b3"
+      "completedRunId": "fa085e3b-9fe6-409b-ac2c-a4d01b47827d"
     },
     "/openwiki/guides/argocd-app-onboarding.md": {
       "gitHead": "069f7393c75ef7c351316bdf0ab65c7aa899e1be",
@@ -65,11 +65,11 @@
       "completedRunId": "ee0d6bab-44d5-4c16-aad7-478d46a42714"
     },
     "/openwiki/guides/argocd-image-updater.md": {
+      "gitHead": "e06bf836478ed1db18c0532cfceedbdd7410c0ef",
+      "sourceFingerprint": "sha256:87dd378c9a22c06e2684a3acbb8bb8cef117f11a2b3db491aa16262ccd410bac",
       "pageVersion": "sha256:d5c19c95d7d8f2b81b0b58cc1fcb52226bb3ddba32ef8274bc78188709617dee",
       "completedBy": "codex",
-      "completedRunId": "10f51476-e67d-4461-95e6-998259777d48",
-      "gitHead": "e06bf836478ed1db18c0532cfceedbdd7410c0ef",
-      "sourceFingerprint": "sha256:87dd378c9a22c06e2684a3acbb8bb8cef117f11a2b3db491aa16262ccd410bac"
+      "completedRunId": "10f51476-e67d-4461-95e6-998259777d48"
     },
     "/openwiki/guides/arr-playback-policy.md": {
       "gitHead": "a3d39823d95c85cdb216cc685beaf518b396cfc7",
@@ -317,11 +317,11 @@
       "completedRunId": "c673c990-53ff-45a8-83f3-82cc417c17be"
     },
     "/openwiki/runbooks/descheduler.md": {
-      "gitHead": "7865833fb2da88aae8b60bacbd7770f660fb9eac",
-      "sourceFingerprint": "sha256:c2002e27748a3b9b902f88989846125e40170c30aeaf2953f4c678265e6a4de2",
-      "pageVersion": "sha256:842e3efb834267f1243558ce082ac12cc0972b4907f631925c01fa721c38bd08",
+      "pageVersion": "sha256:f6699ab407c2d4f41697703619854bf0f7d2f097636d5d56d5bad75f005513de",
       "completedBy": "codex",
-      "completedRunId": "3bd59e78-0f26-4c66-93d9-347720b1e305"
+      "completedRunId": "293ce091-5387-42da-a29d-36f5b16cd035",
+      "gitHead": "3d65639a2438c78c15b738f95617f999a332ce2b",
+      "sourceFingerprint": "sha256:b3fa81aea9f73f3f792dc4a9e0f61f5d497132c5b0d47102768a89f3345599c5"
     },
     "/openwiki/runbooks/feature-validation/retire-public-app-dns-cutover.md": {
       "gitHead": "37c73dcba985794eb3e904703609bab769f93b6f",
