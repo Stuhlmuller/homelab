@@ -6,6 +6,8 @@ tags: [media, seerr, restore]
 sources:
   - id: openwiki-source-b0f5f10bed10ce59debb3f73
     resource: repo://clusters/homelab/apps/seerr/backup-cronjob.yaml
+  - id: openwiki-source-f73e0e790899320eafa53319
+    resource: repo://clusters/homelab/apps/seerr/backup-pvc.yaml
   - id: openwiki-source-ff95f25900efd6e7c38f0c43
     resource: repo://clusters/homelab/apps/seerr/backup.mjs
   - id: openwiki-source-b705f2a3a43747a6c1922803
@@ -20,10 +22,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/seerr/stack.hcl
   - id: openwiki-source-2920a01be3fb4c9b893d1acd
     resource: repo://scripts/pocket-id-clients.py
-generated: { by: "codex", at: "2026-12-26T13:54:52.507Z" }
+generated: { by: "codex", at: "2026-12-26T19:35:29.212Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T13:54:52.507Z
+    at: 2026-12-26T19:35:29.212Z
 ---
 
 # Seerr
@@ -116,10 +118,15 @@ The [daily job](../../clusters/homelab/apps/seerr/backup-cronjob.yaml)
 runs at 06:15 Pacific. Its [backup procedure](../../clusters/homelab/apps/seerr/backup.mjs)
 checks the settings JSON and runs both `PRAGMA integrity_check` and
 [`PRAGMA foreign_key_check`](https://www.sqlite.org/pragma.html#pragma_foreign_key_check)
-on the online SQLite snapshot. It rereads the settings before publishing
-the pair to retained NFS. If the bytes differ, wait for configuration
+on the online SQLite snapshot in a 32 MiB memory volume. The job switches
+the snapshot out of WAL mode and closes it before copying it to QNAP.
+It requires a hard NFSv4.1 mount with remote locking, reads both files
+back and rereads the live settings before publishing the pair to
+`seerr-config-backups-nfs41`. If the live settings changed, wait for configuration
 changes to finish and retry. A failed check leaves existing backups intact.
-Archives older than 14 days are pruned after a successful publication.
+Archives older than 14 days are pruned on the new claim after a successful
+publication. The [original claim](../../clusters/homelab/apps/seerr/backup-pvc.yaml)
+`seerr-config-backups` stays available for recovery outside that rotation.
 Settings include account and integration secrets. Limit archive access to
 authorized operators.
 
@@ -135,7 +142,7 @@ restore. Preserve the current config directory for recovery, then restore
 clean config directory owned by UID and GID 10001. Resume Seerr through GitOps
 and verify its setup state, account and library before re-enabling requests.
 To remove the workload, withdraw the route and registration through the same
-protected delivery path. Both claims are retained for operator recovery.
+protected delivery path. Retain the local configuration and both backup claims.
 
 ## Isolated restore and storage decision
 

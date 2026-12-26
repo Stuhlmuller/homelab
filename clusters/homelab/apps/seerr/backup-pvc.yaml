@@ -15,3 +15,21 @@ spec:
   resources:
     requests:
       storage: 1Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: seerr-config-backups-nfs41
+  namespace: media
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+  labels:
+    app.kubernetes.io/name: seerr-config-backup
+    app.kubernetes.io/part-of: homelab-media
+spec:
+  accessModes: [ReadWriteMany]
+  storageClassName: qnap-nfs41-retain
+  resources:
+    requests:
+      storage: 1Gi
