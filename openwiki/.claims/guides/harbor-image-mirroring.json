@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:7e35947ae90469d0e0314d5dd9ec01319315723bbef90234c0875d38a70c0803",
+  "pageVersion": "sha256:600141ff5f27f25203319b9ac5a3f7b0fd74c6a31acb23c58d802cebc22c86e5",
   "claims": [
     {
       "id": "claim_81442342ddfc49fa9db2d62dca214bb7",
@@ -13,7 +13,7 @@
       ]
     },
     {
-      "id": "claim_7edc21a5beab41a49285ec6a20d67b5f",
+      "id": "claim_6666e5eaa11d4f64b698ee8595fe84f0",
       "statement": "The PostgreSQL rule mirrors both 17-debian13 and 18-debian13 under mirror/dhi.io.",
       "evidence": [
         {
@@ -29,6 +29,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T07:26:29.116Z"
+    "at": "2026-12-26T07:30:53.569Z"
   }
 }

@@ -535,8 +535,6 @@ external_secret_allowed_prefixes := {
 	"media": {"/homelab/deluge/", "/homelab/media-postgres/"},
 	"monitoring": {"/homelab/grafana/", "/homelab/uptime-kuma/admin-password", "/homelab/harbor/proxy-ghcr-pull-password"},
 	"nofx": {"/homelab/nofx/"},
-	"openclaw-agents": {"/homelab/openclaw-enterprise/model-api-key"},
-	"openclaw-system": {"/homelab/openclaw-enterprise/postgres-admin-password", "/homelab/openclaw-enterprise/postgres-migrator-password", "/homelab/openclaw-enterprise/postgres-app-password", "/homelab/openclaw-enterprise/postgres-backup-password", "/homelab/openclaw-enterprise/session-auth-secret", "/homelab/openclaw-enterprise/gateway-api-key"},
 	"cordium-runners": {"/homelab/cordium-runners/"},
 	"public-tunnel": {"/homelab/public-tunnel/cloudflare-tunnel-credentials-json", "/homelab/public-tunnel/cloudflare-tunnel-id", "/homelab/public-tunnel/bazel-cache-writer-password"},
 	"tailscale": {"/homelab/tailscale/"},
@@ -551,7 +549,6 @@ deny contains msg if {
 	name := object.get(metadata, "name", "<unknown>")
 	readers := {
 		"opengym": {"harbor-proxy-ghcr-pull": "/homelab/harbor/proxy-ghcr-pull-password"},
-		"openclaw-system": {"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password"},
 		"pocket-id": {
 			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
 			"harbor-proxy-ghcr-pull": "/homelab/harbor/proxy-ghcr-pull-password",

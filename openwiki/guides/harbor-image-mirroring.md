@@ -8,10 +8,10 @@ sources:
     resource: repo://clusters/homelab/apps/harbor/reconcile_registry.py
   - id: openwiki-source-849d359e3ab38b880496cf00
     resource: repo://clusters/homelab/platform/image-policy/images.json
-generated: { by: "codex", at: "2026-12-26T07:26:29.116Z" }
+generated: { by: "codex", at: "2026-12-26T07:30:53.569Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T07:26:29.116Z
+    at: 2026-12-26T07:30:53.569Z
 ---
 
 # Kubernetes images in Harbor

@@ -8,10 +8,6 @@ sources:
     resource: repo://clusters/homelab/argocd/self-management/cilium-core-policy.yaml
   - id: openwiki-source-78f3fa3ecc86356e54f471bf
     resource: repo://clusters/homelab/platform/envoy-gateway/harbor/kustomization.yaml
-  - id: openwiki-source-249f8996a9ec8263ee227cf0
-    resource: repo://IaC/homelab/us-west-2/apps/openclaw-enterprise-foundation/stack.hcl
-  - id: openwiki-source-1ce4e7c935caaec6b4eb2529
-    resource: repo://IaC/homelab/us-west-2/apps/openclaw-enterprise/stack.hcl
   - id: openwiki-source-7caf2808e7e765d8ee6ecc56
     resource: repo://IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl
   - id: openwiki-source-6e612a8a6f7d729d059f3093
@@ -22,10 +18,10 @@ sources:
     resource: repo://IaC/terragrunt-catalog/modules/tailscale-access/main.tf
   - id: openwiki-source-10c0c61cbb86e3690d1b2247
     resource: repo://specs/005-retire-public-app-dns/spec.md
-generated: { by: "codex", at: "2026-12-26T05:38:31.103Z" }
+generated: { by: "codex", at: "2026-12-26T07:03:58.984Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T05:38:31.103Z
+    at: 2026-12-26T07:03:58.984Z
 ---
 
 # GitOps Flow
@@ -351,12 +347,6 @@ repository, and revision. Each active app file loads those locals and passes
 exceptions and dependencies. The template derives the
 name, default namespace, and ordinary app source from the unit directory name.
 Map merging preserves inherited sync settings; lists replace rather than append.
-OpenClaw Enterprise has a scoped AppProject in the self-managed Argo CD source.
-That project can reconcile after merge, but the two Terragrunt-declared
-Applications are created only by a later protected apply. Both Applications
-disable automatic sync, pruning, self-heal, and retries. Registration alone does
-not establish foundation readiness; complete sync waits for storage, secret,
-capacity, and network-policy checks.
 See the [registration example](../guides/argocd-app-onboarding.md#register-with-shared-defaults)
 and [Helm Chart Organization](../patterns/helm-chart-organization.md). Bootstrap, self-management,
 and child-Application lifecycles keep their existing owners. The latter include

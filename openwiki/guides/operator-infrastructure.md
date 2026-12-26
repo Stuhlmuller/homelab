@@ -3,7 +3,13 @@ type: runbook
 title: "Operator-owned infrastructure"
 description: "Operator-owned infrastructure for the homelab."
 tags: [homelab, guides]
-generated: { by: "codex", at: "2026-12-26T06:34:41.285Z" }
+generated: { by: "codex", at: "2026-12-26T07:20:47.824Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T07:20:47.824Z
+sources:
+  - id: openwiki-source-da1c62ec7717f978964e0a11
+    resource: repo://IaC/terragrunt-catalog/modules/aws-github-actions-role-policy/main.tf
 ---
 
 # Operator-owned infrastructure
