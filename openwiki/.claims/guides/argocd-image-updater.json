@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d24b84031bc6cf53a72af8ab983d021a0be3c93c58ea89d1cbdc831f6ebe8531",
+  "pageVersion": "sha256:e1a20d1478584a5dfe21d5918c48f3eeb96d5239c591710db721b92dcaf270f3",
   "claims": [
     {
       "id": "claim_7ca3093989c54392a59aa3da83066a09",
@@ -27,11 +27,11 @@
       "statement": "Enrolled three-source Helm applications leave the image parameters and values directory Jsonnet defaults computed without forcing conflicts.",
       "evidence": [
         {
-          "resource": "repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf#L138-L141",
+          "resource": "repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf#L154-L157",
           "version": "repo-lines-v1:sha256:ffc667574acbfa5111d1e75ba9baa2039fb89371f42e3a89572c7698d9083f0b:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmRkMDM2M2FjNjg1MjU0ZjZjNjg1MTFlYmQ3OTU5OTUwOTFjM2I5OWRkNWMwYmJhYjhlZmU4NDg1ZmEyZjgyMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGViYTg5MDZkZDYxZGQ5NWI4NjhjNjBhNTllZDliMzY5NTNkZTAzNTRjNTU5NTAzMGFjYzE1ZTdmZDgzNTk4ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjZmYjBiMTlhY2M2MTFhZGUzNDc3ZTI0MWQyNzkzODQwMjYyNWE5NDBmNDE2N2QwODgwNGRmODViZjY1MjNiZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDljZWQwNmI3OTY0OGFiOGEwMWI3MDUyZGMxMTJlN2UyZGIyMDZiYWRjYzRmNjQ1N2ZjNmExZjk2OTVmMDkwOSJ9"
         },
         {
-          "resource": "repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf#L235-L235",
+          "resource": "repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf#L251-L251",
           "version": "repo-lines-v1:sha256:d0794673be3f5dc10f5aaaf220b78126a4176e85a6a75f6b795d97b5d3ea67c7:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDA3OTQ2NzNiZTNmNWRjMTBmNWFhYWYyMjBiNzgxMjZhNDE3NmU4NWE2YTc1ZjZiNzk1ZDk3YjVkM2VhNjdjNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDA3OTQ2NzNiZTNmNWRjMTBmNWFhYWYyMjBiNzgxMjZhNDE3NmU4NWE2YTc1ZjZiNzk1ZDk3YjVkM2VhNjdjNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTVjOTNlNjM0MTliMzA5YzAyM2Q5ODdlYWYwYmMxNzhhZjY0ZDRlNWYyNGU1NTVmOWI4ODBkN2FmZjJiNjQxMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjIsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGY3MzlhMDZjMWNiYjEyNDRlMzM2M2QzOGJjZjlmYTUwY2U4NGZlZDM5OWMyMTkzYTNjN2YwOGQ1OTkxOGIyYSJ9"
         }
       ]
@@ -41,12 +41,12 @@
       "statement": "The media adapter checks release ordering, health and each app’s own config backup across majors and rechecks recovery before returning a pending digest.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/argocd-image-updater/promotion.py#L272-L302",
-          "version": "repo-lines-v1:sha256:edff64f793935684de1af26c780478c9f372d4142411d71502d746aef50d343d:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJjZDIwMzA2YTM3ZDNkYjhmMjM1ZTNjY2Y4NDI4ODQyMDU3MzllNTg0MTNkMzg2Y2VjZmViMGYyYjFhNTBiNzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYzFmMTg4ZjE0MmVkN2E4MjQ2ODBiMjA3MTcyYzU1MTliYzYxNGE0OGZkYTdjZjE2N2VkYjhkZGY3OTk1NmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg3MzEzNzBiMmViMDQ2Y2Y5OTgzYmJjMDZkOTcyZDA2ZTM4ODNmMzkzNjJiOTY3ZWRiODg1Y2UxODdiMDlmMDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI2ZGQ2MTk4ZWQyMDFhZTFjNTU5YTBiMGMyNDI3Y2Q1NGNkODkwMjJkOWQwNjczMTQyYWRkZTM2ZDY5OTgwYzYifQ"
+          "resource": "repo://clusters/homelab/apps/argocd-image-updater/promotion.py#L288-L304",
+          "version": "repo-lines-v1:sha256:0c1ed382be4850fef009e0dd09d2d5743a53256488a81cae72640b6e5302f7b2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJmOWVmNGUxMjIwMTM0Yjk5YWE0NDcyYmIyM2Q1NTg4Zjc3ZDVlYTJjYWZlMTk2YTEzNjk3OTZjYmQ3MTZhZjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYzFmMTg4ZjE0MmVkN2E4MjQ2ODBiMjA3MTcyYzU1MTliYzYxNGE0OGZkYTdjZjE2N2VkYjhkZGY3OTk1NmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMyMWQ4NmQ0ZjA3NTE2ZDEyMDhkZWU2ZDdmMGI4NDVhYmJiMWM4Njg5MWFmZWYwZTM2YTExOWNhYjY0NDU3MzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI2ZGQ2MTk4ZWQyMDFhZTFjNTU5YTBiMGMyNDI3Y2Q1NGNkODkwMjJkOWQwNjczMTQyYWRkZTM2ZDY5OTgwYzYifQ"
         },
         {
-          "resource": "repo://clusters/homelab/apps/argocd-image-updater/promotion.py#L500-L515",
-          "version": "repo-lines-v1:sha256:f8908a8cf0ee65e591a023769991180bfa97273d09fec1da1e7d935ac18cb81f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhlYmRjZjE3NzQ0NjYwZmU4OTgwZjg4NGYxMTVkOGEwMTM0YzQzNzkxOTM3NzBmMTI5ODAyMzBhZWZiOGIzODIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIyMWE3MmIzMTA2ZDM1OGVmMWNhODAwOTg4Y2Y0MGRiMmFiOWMyMjcwYzhhMjc4NmFlOGYxZmE5OTA3MGI2NGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI4ZmY1M2Y4MWM0ZDBkM2VjNjg2MWEwZmQ5NmFmYzA0MmE3OTU0NDE3NWVmOGI2ZWVmZWMzYjVkNjExOTljMzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZlMjlmZmUxODY1ZWNhNjcxYWVjZTEzNjgyYzYxN2Q2MTU1MGY2ZTkwY2Q1ZjI2YTdhYjZmMzBjZGUwNTViMjcifQ"
+          "resource": "repo://clusters/homelab/apps/argocd-image-updater/promotion.py#L502-L518",
+          "version": "repo-lines-v1:sha256:ee197a930fa38a82aeca31a7d9391689423a07b30b26d8aad52ae82fb7a08269:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhlYmRjZjE3NzQ0NjYwZmU4OTgwZjg4NGYxMTVkOGEwMTM0YzQzNzkxOTM3NzBmMTI5ODAyMzBhZWZiOGIzODIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyMDc4MzkyZmZlOTM1MTNhNGNlYzA2MjQ2ODZhOTcyM2Y4MzgxYjM4YTNjNjBmYWQ0NmYzYjEwYTc2NjVlN2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI4ZmY1M2Y4MWM0ZDBkM2VjNjg2MWEwZmQ5NmFmYzA0MmE3OTU0NDE3NWVmOGI2ZWVmZWMzYjVkNjExOTljMzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE3MmY1ZmVjN2FkYmFkNjQ5ZTI0MmQyMzI4ZTY3Y2Y3NThiYTZmYmI3ZDVkNDhmODUxODgwODM2NDgzZjlhMzQifQ"
         }
       ]
     },
@@ -77,18 +77,32 @@
           "version": "repo-lines-v1:sha256:97fd6f2a4000c68678e559d63419e84af1e756d263cee52c1483148b11d6f388:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJjZDIwMzA2YTM3ZDNkYjhmMjM1ZTNjY2Y4NDI4ODQyMDU3MzllNTg0MTNkMzg2Y2VjZmViMGYyYjFhNTBiNzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc4N2JmYzVlYjMxYjI2MzE1Y2MzMWQ4ZGE4ZmU0MTg3ZmQ3MjkxMWMyMDg1ZGRhYTU5NmRlNjQ2M2Y0OTI4NmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg3MzEzNzBiMmViMDQ2Y2Y5OTgzYmJjMDZkOTcyZDA2ZTM4ODNmMzkzNjJiOTY3ZWRiODg1Y2UxODdiMDlmMDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAxOTQ0NDg5NGVhZWFlMjM4MTEyNWRkYWVjNzUzYWMwNDcwNzQyMzI5YjI5ZjE4ZmMzN2Y5YTI1MDg3NzE1M2QifQ"
         },
         {
-          "resource": "repo://clusters/homelab/apps/argocd-image-updater/promotion.py#L305-L328",
+          "resource": "repo://clusters/homelab/apps/argocd-image-updater/promotion.py#L307-L330",
           "version": "repo-lines-v1:sha256:5959cabe3ce5fd0925794bd55bde719c6faeeb713b47a3593a760975aa17b67f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1YjY0NDEyZGJkYzY4YTRjMWYwNGM5NjY1N2VjOWNhMGU4NDI4ZjIxOTNiNzI2YTM3ZDFiMDM0MjM3MGQzNjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ5N2UxOTk2MDRjYWIyZTNhYjk2YTczNTA5YzcyNjMzNTE3MmI5MDliYjQ1MWUzMDdjMTBmNWVhMTllNDg3NDQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhjYzRhN2QxY2M3OTZhYmEzZTQ2NzIzMzI3ZjUxN2U5ZjgxMTk4MmQyNTBmMDcwMjk4NmU0YjU3NjRhZDk1ODkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ1NWNiMDdhZjk1NDk5NDZhZWUzNjk2ZTk3YjZhYWZhZjM2ZjMzOTRmYWQyOGViNGM1NmZmMDhlMTAzNjU0ZGQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_410ed4c2b7db48de84773b0bfaaab533",
+      "statement": "PostgreSQL, curl and BusyBox promotion requires recognized consumers and checks the backups for all active applications sharing that tag.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/argocd-image-updater/promotion.py#L228-L228",
+          "version": "repo-lines-v1:sha256:233869f756bc6d1bcf93bfdd287e3a97aaa5a41afbae61081efdd214d5fd72c0:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjMzODY5Zjc1NmJjNmQxYmNmOTNiZmRkMjg3ZTNhOTdhYWE1YTQxYWZiYWU2MTA4MWVmZGQyMTRkNWZkNzJjMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjMzODY5Zjc1NmJjNmQxYmNmOTNiZmRkMjg3ZTNhOTdhYWE1YTQxYWZiYWU2MTA4MWVmZGQyMTRkNWZkNzJjMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjcyYjVlMzZlY2Q1M2I1ZjY5ZjE2NDA2MWM1OGM2ZGM3YTdlZjViNmMzODZiODA2YzFjYWM1Y2Y3NmIxYjBjOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTQzMmM0YzU0ZjJiNzU0MmJlM2NhNTE5ZWIzNjE4ODE0NGZkOWQ1MjQ4NjQ2MzNlZTIyZThhYjUwMDViOGY0ZCJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/argocd-image-updater/promotion.py#L527-L544",
-          "version": "repo-lines-v1:sha256:ed059f053de1e9dcd1f7f9cb0e516ec5b1e919e471dc932fb0fca16198f412b8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJkZGQ5M2I5ODUwYTI2M2E1ZjI0YjdmMzY4NDBhZTk1NjhmNjZlZDRjNDEwZTRmMTNiYjhmZDEyNjhjNmU1ZGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyMDc4MzkyZmZlOTM1MTNhNGNlYzA2MjQ2ODZhOTcyM2Y4MzgxYjM4YTNjNjBmYWQ0NmYzYjEwYTc2NjVlN2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMzNDUyYzA5MjA5ZWMyZjFjNWI5MTU3NmRiMzZkMjAxNTVjMzVlMWQ3NzI0Y2VjZmUzZWQxMjNiOGExYjVhYjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI5MmZhMGU5Y2U5MjA5ODM3YzRiMmJhMWM2ZTA4YjExYmUzNmQwNTk5MDAyZGYwM2E5ZjA2M2E5OTAxZmE4YTYifQ"
+          "resource": "repo://clusters/homelab/apps/argocd-image-updater/promotion.py#L531-L569",
+          "version": "repo-lines-v1:sha256:3a5e951722199d25e030db89a78d76a2ff15ca57bffbf82c9ba49928874ff47c:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg3OGEwOTM2MTkyNGY0NDkzNjg3YmFlN2ZhZjI5ODlhMmQ2ZTIyMTc4NGFlMzFlOThhYmM2NDI4OTU1MmE1ZDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljN2I4NzQ4YWU3MzMyYjk2Y2YyYTA1MzMyN2YwZTVlMTU5NGZiN2MyMjcxM2UzNWIwOWZmYzU0MWFhMTY0NTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE5NDQwNTMyOTQ5ZjA3MTA1ZmMyNGNhZWIyNjZhOGE4Y2Q4ZjA3MTQzNzRjNGNiMDI1YjU2OWFiOWM3ZjUyMWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY2YWMzYzJiYTAyODgxYWYzODljMDJjOWU1YjVlYWQ2OTFkZjdhMzRhNjk2OTgyYjNlZWRjZTg2NDFkMGYzYjgifQ"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/argocd-image-updater/promotion.py#L572-L577",
+          "version": "repo-lines-v1:sha256:df0250e74546b20a05afe8765f69652ccfe151cac499f48b8026f707d1595a34:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWE0NTZiY2M3ZThhOWU1NmEzZWVmYjE2YWI0NTI4OGUwZjMwN2MwMWU5YjA0NDA2MmQ5ODFjNzVhOTA4ODU3YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWZlN2I0ODUwN2ZjZWRhNmVjODQxOTk1ZWIxOGViMDY4MzExYjZiNDRlYmJjNWU0ZDliODIxY2E5MzIyOTk0YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzgxY2MzNDcxOGMzMzBjZDIyYTNmZTUwZThmYTVlZmYyYTkzM2QyYWJjZmFhM2RhMTE5MWYxNGY2NDkxYTU0ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWVjYjlkMmRhZmE3YjRhODIzNTQzZmMwNTk1ZGExZmQ3NThmM2FiZTQ1NjNkY2E3YTZhZWMyODBhMTNkMjkyNCJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T16:33:04.200Z"
+    "at": "2026-12-26T17:12:23.800Z"
   }
 }

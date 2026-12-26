@@ -225,7 +225,7 @@ def stable_digest(repository, channel, targets, headers):
     candidate = select_digest(
         base + channel, time.time(), digest, latest, installed, minimum
     )
-    return require_archive(repository, candidate)
+    return require_recovery(repository, channel, candidate, targets)
 
 
 MEDIA = {"radarr", "sonarr", "prowlarr", "bazarr"}
@@ -286,11 +286,13 @@ def latest_success(job, now, after=None, namespace="media"):
 
 
 def backups_current(name, now):
-    if latest_success(name + "-config-backup", now) is None:
-        return False
-    if name == "bazarr":
-        return True
-    return media_database_current(now)
+    return media_backups_current({name}, now)
+
+
+def media_backups_current(names, now):
+    return all(
+        latest_success(name + "-config-backup", now) is not None for name in names
+    ) and (not names - {"bazarr"} or media_database_current(now))
 
 
 def media_database_current(now):
@@ -524,28 +526,55 @@ def media_digest(name, candidate):
         return candidate
 
 
-def postgres_ready(repository, tag):
-    # The registry serves a single digest to all consumers of the same tag.
-    names = {name for name, _, _ in channels(repository).get(tag, ())}
-    if not names or names - {"media-postgres", "n8n", "n8n-postgres", "pocket-id"}:
-        return False
+# A tag resolves to a single digest for every active consumer, including
+# init containers. Unknown consumers must declare their recovery requirements.
+SHARED = {
+    "proxy-dockerhub/library/postgres": {
+        "media-postgres",
+        "n8n",
+        "n8n-postgres",
+        "pocket-id",
+    },
+    "proxy-dockerhub/library/busybox": MEDIA | {"seerr"},
+    "proxy-dockerhub/curlimages/curl": {"grafana", "image-updater-canary"},
+    "mirror/dhi.io/busybox": {"uptime-kuma"},
+}
+APPLICATION_ARCHIVES = {
+    "grafana": "proxy-dockerhub/grafana/grafana",
+    "uptime-kuma": "mirror/dhi.io/uptime-kuma",
+    "seerr": "proxy-dockerhub/seerr/seerr",
+    "n8n": N8N,
+    "n8n-postgres": N8N,
+    "pocket-id": POCKET_ID,
+}
+
+
+def require_recovery(repository, tag, candidate, targets=None):
+    if not candidate or repository not in SHARED:
+        return require_archive(repository, candidate)
+    if targets is None:
+        targets = channels(repository).get(tag, ())
+    names = {name for name, _, _ in targets}
+    if not names or names - SHARED[repository]:
+        return None
     now = time.time()
     if "media-postgres" in names and not media_database_current(now):
-        return False
-    if names & {"n8n", "n8n-postgres"} and not archive_current(N8N, now):
-        return False
-    return "pocket-id" not in names or archive_current(POCKET_ID, now)
+        return None
+    if not media_backups_current(names & MEDIA, now):
+        return None
+    remaining = names - MEDIA - {"media-postgres", "image-updater-canary"}
+    if remaining - APPLICATION_ARCHIVES.keys():
+        return None
+    archives = {APPLICATION_ARCHIVES[name] for name in remaining}
+    return candidate if all(archive_current(repo, now) for repo in archives) else None
 
 
 def delayed_digest(repository, tag, path, digest=None):
     candidate = select_digest(path, time.time(), digest)
-    if candidate and repository == "proxy-dockerhub/library/postgres":
-        if not postgres_ready(repository, tag):
-            return None
     name = repository.removeprefix("mirror/linuxserver/")
     if name in MEDIA and repository == "mirror/linuxserver/" + name:
         return media_digest(name, candidate) if tag == "latest" else None
-    return require_archive(repository, candidate)
+    return require_recovery(repository, tag, candidate)
 
 
 class Registry(BaseHTTPRequestHandler):

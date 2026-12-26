@@ -161,6 +161,29 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.resolve()
 
+    def test_stable_curl_checks_grafana_before_releasing_digest(self):
+        self.repo = "proxy-dockerhub/curlimages/curl"
+        self.name = p.HARBOR + "/" + self.repo
+        self.image["imageName"] = self.name + ":" + self.channel
+        self.summary[:] = [self.name + ":1.0.0@" + digest(b"1.0.0")]
+        self.registration["items"][0]["spec"]["applicationRefs"][0]["namePattern"] = (
+            "grafana"
+        )
+        with (
+            patch.object(
+                p, "current_images", return_value=["1.0.0@" + digest(b"1.0.0")]
+            ),
+            patch.object(p, "archive_current", return_value=False) as check,
+        ):
+            self.assertIsNone(self.resolve())
+            self.clock.return_value += p.WAIT
+            self.assertIsNone(self.resolve())
+            check.assert_called_once_with(
+                "proxy-dockerhub/grafana/grafana", self.clock.return_value
+            )
+            check.return_value = True
+            self.assertEqual(self.resolve(), digest(b"1.10.0"))
+
     def test_grafana_requires_current_archive_on_both_channels(self):
         self.repo = "proxy-dockerhub/grafana/grafana"
         self.name = p.HARBOR + "/" + self.repo
@@ -407,6 +430,53 @@ class MediaTests(unittest.TestCase):
                     lookup.assert_called_once_with(path)
                     self.job["spec"]["suspend"] = False
                     self.assertEqual(p.require_archive(repo, self.new), self.new)
+
+    def test_helper_images_wait_for_all_active_consumers(self):
+        for repo, names, jobs in (
+            ("mirror/dhi.io/busybox", ["uptime-kuma"], ["uptime-kuma-backup"]),
+            ("proxy-dockerhub/curlimages/curl", ["grafana"], ["grafana-backup"]),
+            (
+                "proxy-dockerhub/library/busybox",
+                ["bazarr", "radarr", "sonarr", "seerr"],
+                [
+                    "bazarr-config-backup",
+                    "radarr-config-backup",
+                    "sonarr-config-backup",
+                    "seerr-backup",
+                    "media-postgres-backup",
+                    "media-postgres-restore-verification",
+                ],
+            ),
+        ):
+            targets = [(name, {}, False) for name in names]
+            registrations = {
+                "shared": targets,
+                "latest": [("image-updater-canary", {}, False)],
+            }
+            with (
+                self.subTest(repo=repo),
+                patch.object(p, "channels", return_value=registrations),
+                patch.object(p, "select_digest", return_value=self.new),
+            ):
+                self.assertEqual(p.delayed_digest(repo, "shared", "path"), self.new)
+                lookup = p.kubernetes
+                for job in jobs:
+                    with patch.object(
+                        p,
+                        "kubernetes",
+                        side_effect=lambda path: (
+                            {"spec": {}, "status": {}}
+                            if path.endswith("/" + job)
+                            else lookup(path)
+                        ),
+                    ):
+                        self.assertIsNone(p.delayed_digest(repo, "shared", "path"))
+                        if "curlimages" in repo:
+                            self.assertEqual(
+                                p.delayed_digest(repo, "latest", "path"), self.new
+                            )
+                targets.append(("unknown", {}, False))
+                self.assertIsNone(p.delayed_digest(repo, "shared", "path"))
 
     def test_postgres_checks_all_consumers_of_only_the_requested_tag(self):
         repo = "proxy-dockerhub/library/postgres"
