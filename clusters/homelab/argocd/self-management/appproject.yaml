@@ -73,8 +73,6 @@ spec:
     - server: https://kubernetes.default.svc
       namespace: envoy-gateway-system
     - server: https://kubernetes.default.svc
-      namespace: fleet
-    - server: https://kubernetes.default.svc
       namespace: harbor
     - server: https://kubernetes.default.svc
       namespace: home-assistant
@@ -94,8 +92,6 @@ spec:
       namespace: immich
     - server: https://kubernetes.default.svc
       namespace: pocket-id
-    - server: https://kubernetes.default.svc
-      namespace: sure
     - server: https://kubernetes.default.svc
       namespace: mastodon
     - server: https://kubernetes.default.svc

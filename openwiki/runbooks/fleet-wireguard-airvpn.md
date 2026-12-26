@@ -7,7 +7,7 @@ tags: [homelab, operations]
 
 # WireGuard and AirVPN on family Apple devices
 
-> **Retired with Fleet:** the management server and check-in routes are being
+> **Retired with Fleet:** the management server and check-in routes have been
 > removed. The procedures below are historical and cannot deliver or remove
 > profiles while Fleet is offline. Retained Fleet backups may contain client
 > VPN keys; protect them as credential-bearing data.

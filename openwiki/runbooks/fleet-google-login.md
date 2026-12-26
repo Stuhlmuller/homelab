@@ -7,6 +7,10 @@ tags: [homelab, operations]
 
 # Google Workspace login on Fleet-managed Macs
 
+> Fleet is retired and its management routes have been removed. The remaining
+> setup and credential steps are historical and cannot be used to enroll or
+> update devices.
+
 ## Desired behavior and current state
 
 Fleet is the sole Mac MDM. XCreds supplies the macOS login window and local

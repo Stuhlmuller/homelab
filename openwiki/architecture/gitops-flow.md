@@ -238,7 +238,7 @@ Apply the operator policy before registering Traefik, then use protected
 Terragrunt Apply on exact current `main` and check Argo's observed revision.
 Application registration order alone does not establish certificate, proxy,
 Funnel, or application readiness. Verify the operator-owned proxy identity,
-policy grants and actual traffic. Fleet has only a private mesh target route.
+policy grants and actual traffic. Fleet's private mesh target route has been removed.
 
 Phase 2a changes internal CoreDNS routes and n8n's advertised Funnel URL, and
 removes the legacy public DNS helper and restoration workflow. External DNS
@@ -415,11 +415,11 @@ health settings to the repository-owned Argo CD configuration.
 
 ## Dependency Rule
 
-Fleet runtime retirement removes the workload, ingress, and status checks via
-GitOps while preserving its namespace and PVCs. The existing Argo registration
-stays until the first sync has pruned the workloads; its Terraform registration
-and Entra units are removed in the follow-up cleanup after live verification.
-The retained Fleet data is not automatically deleted.
+Fleet runtime retirement removed the workload, ingress, and status checks via
+GitOps at revision `6b13a6c`, then the follow-up removed its Argo registration
+and Entra units after the live prune was verified. Its namespace and PVCs
+remain retained and are no longer managed by an Argo Application. The retained
+Fleet data and recovery credentials are not automatically deleted.
 
 Terragrunt `dependencies` blocks order Application registration. They do not
 prove runtime readiness. A dependency is ready only when Argo CD reports the

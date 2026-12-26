@@ -252,13 +252,14 @@ captures are retained without automatic pruning. It grants no AWS access.
 
 ## Retired Fleet storage
 
-Fleet's runtime and ingress are being retired through GitOps. The namespace and
-its MySQL, Redis, and backup PVCs remain protected from pruning, and the PV
-reclaim policy is `Retain`; the NFS data is preserved without running the
-service. The latest scheduled MySQL backup was Complete during the 2026-12-26
-read-only inspection. It is on the same QNAP failure domain as the primary
-claims, and no off-NAS copy or restore is claimed. The separate Entra identity
-and application registrations remain until the runtime-prune sync is verified.
+Fleet's runtime and ingress were retired through GitOps at revision
+`6b13a6c`. The namespace and its MySQL, Redis, and backup PVCs remain Bound;
+their PV reclaim policy is `Retain`. The latest scheduled MySQL backup was
+Complete during the 2026-12-26 read-only inspection. It is on the same QNAP
+failure domain as the primary claims, and no off-NAS copy or restore is
+claimed. The application registration and Fleet Entra units are removed in
+the follow-up. Fleet SSM values remain managed while the data is retained;
+some are for possible recovery, and the retired runtime no longer reads them.
 
 Kubernetes persistent storage is backed by a QNAP NFS export.
 
@@ -1356,14 +1357,14 @@ before the claim becomes a runtime data path.
 
 ## Retired Sure storage
 
-Sure's Rails/Sidekiq, PostgreSQL, Redis, and backup workloads are being retired
-through GitOps. Its namespace and PostgreSQL, Redis, upload, and backup PVCs
-remain protected from pruning; the PV reclaim policy is `Retain`. The latest
-scheduled PostgreSQL/upload backup was Complete during the 2026-12-26
-read-only inspection. It shares the QNAP failure domain with the primary
-claims, and no off-NAS copy or restore is claimed. Keep the Rails encryption
-key and retained claims for recovery. The Sure Application registration stays
-until the runtime-prune sync is verified.
+Sure's Rails/Sidekiq, PostgreSQL, Redis, and backup workloads were retired
+through GitOps at revision `6b13a6c`. Its namespace and PostgreSQL, Redis,
+upload, and backup PVCs remain Bound; their PV reclaim policy is `Retain`.
+The latest scheduled PostgreSQL/upload backup was Complete during the
+2026-12-26 read-only inspection. It shares the QNAP failure domain with the
+primary claims, and no off-NAS copy or restore is claimed. Sure's application
+registration is removed in the follow-up. Its SSM credentials remain for
+possible recovery of the retained data.
 
 ### n8n checkpoint image sources
 
