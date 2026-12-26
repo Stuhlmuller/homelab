@@ -105,8 +105,8 @@ jobs:
       - name: Scan changes for secrets
         run: gitleaks git --redact --no-banner --log-opts="${{ github.event.pull_request.base.sha || github.event.before }}..HEAD"
 
-      - name: Reject unexpected Pocket ID pilot membership
-        run: python3 scripts/ci/test-pocket-id-pilot.py
+      - name: Reject unexpected Pocket ID client membership
+        run: python3 scripts/ci/test-pocket-id-clients.py
 
       - name: Test Terragrunt apply range safety
         run: python3 scripts/ci/test_terragrunt_apply_range.py
