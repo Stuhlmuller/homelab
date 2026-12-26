@@ -3,21 +3,19 @@ type: pattern
 title: "Helm Chart Organization"
 description: "Upstream Helm charts, local values, shared Terragrunt Application ownership, and the smallest source layout for deployment changes."
 tags: ["pattern", "helm", "argocd", "terragrunt"]
-generated: { by: "codex", at: "2026-10-20T19:18:26.448Z" }
+generated: { by: "codex", at: "2026-12-26T05:18:26.107Z" }
 sources:
-  - id: openwiki-source-d27624f754153b714543d8c4
-    resource: repo://clusters/homelab/apps/openclaw-enterprise/envoyproxy.yaml
-  - id: openwiki-source-7965c9b2bfe3b80fc14078ae
-    resource: repo://clusters/homelab/apps/openclaw-enterprise/kustomization.yaml
   - id: openwiki-source-1ce4e7c935caaec6b4eb2529
     resource: repo://IaC/homelab/us-west-2/apps/openclaw-enterprise/stack.hcl
-  - id: openwiki-source-6e612a8a6f7d729d059f3093
-    resource: repo://IaC/homelab/us-west-2/apps/traefik/stack.hcl
+  - id: openwiki-source-15c2f9890debd09f0fa081ee
+    resource: repo://IaC/homelab/us-west-2/apps/seerr/stack.hcl
+  - id: openwiki-source-ea70ffff5994ef7415ce5ca5
+    resource: repo://IaC/homelab/us-west-2/apps/seerr/terragrunt.stack.hcl
   - id: openwiki-source-9828d67d6c8e28f372b28e0d
     resource: repo://IaC/terragrunt-catalog/units/live/argocd-app/terragrunt.hcl
 verified:
   - by: openwiki/0.7.0
-    at: 2026-10-29T05:33:11.026Z
+    at: 2026-12-26T05:18:26.107Z
 ---
 
 # Helm Chart Organization
@@ -83,13 +81,10 @@ This is a repository design decision, not a claim that one layout fits every
 deployment. It preserves the existing chart behavior while concentrating
 repetition in the Application registration layer.
 
-The dormant [OpenClaw Enterprise candidate](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/openclaw-enterprise/README.md)
-keeps the pinned upstream chart intact. App-local `values.yaml` and reviewed
-`installation.yaml` supply site inputs; Kustomize holds lifecycle hook resources
-and a single EnvoyProxy image override. The focused renderer test compares
-profile output and rendered chart identities against the pinned upstream tree.
-The root Terragrunt stack declares a separate Enterprise Application with
-automatic sync disabled; its chart has not been synced.
+The [OpenClaw Enterprise registration](../../IaC/homelab/us-west-2/apps/openclaw-enterprise/stack.hcl)
+pins the upstream chart to a Git commit. A second source supplies app-local
+values and a third supplies companion resources. Automatic sync is disabled.
+Check the reconciled revision separately from the chart pin.
 
 ## Generated Output and Upgrade Checks
 

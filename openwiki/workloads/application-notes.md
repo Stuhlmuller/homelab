@@ -8,18 +8,14 @@ sources:
     resource: repo://clusters/homelab/apps/openclaw/assistant/config.json
   - id: openwiki-source-b26876230e53fd853d7bcbea
     resource: repo://clusters/homelab/apps/openclaw/values.yaml
+  - id: openwiki-source-c958193eeb53c54a55498c5c
+    resource: repo://clusters/homelab/apps/radarr/values.yaml
   - id: openwiki-source-8412fea3ae511bb478ea11c7
     resource: repo://clusters/homelab/apps/sonarr/values.yaml
-  - id: openwiki-source-4ca0ce872f200b18ae467a0e
-    resource: repo://openwiki/guides/arr-playback-policy.md
-  - id: openwiki-source-f46a174a7f12aaf8ef457c59
-    resource: repo://scripts/arr-playback-policy.py
-  - id: openwiki-source-10d0925efe2a75750e1903c5
-    resource: repo://scripts/config/arr-playback-policy.json
-generated: { by: "codex", at: "2026-10-29T22:24:46.227Z" }
+generated: { by: "codex", at: "2026-12-26T05:18:26.107Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-10-29T22:24:46.227Z
+    at: 2026-12-26T05:18:26.107Z
 ---
 
 # Application Notes
@@ -274,7 +270,8 @@ steady-state resources under Argo CD wherever the upstream lifecycle permits.
 
 ## OpenClaw
 
-The `2026.9.5` configuration pins the external Discord plugin to the gateway
+The [legacy deployment](../../clusters/homelab/apps/openclaw/values.yaml)
+requests zero replicas. Its `2026.9.5` configuration pins Discord to the gateway
 release and creates a verified `pre-2026.9.5` archive. Keep the earlier
 local-storage migration checkpoint. OpenAI/Codex plugins and active subscription
 auth references are disabled; historical credentials and state remain private
@@ -445,8 +442,9 @@ the cluster's remaining failover-capacity deficit remains open.
 
 ## Sonarr
 
-Sonarr uses `AuthenticationMethod=External` and
-`AuthenticationRequired=DisabledForLocalAddresses`. Like Radarr, its init
+The [Sonarr initializer](../../clusters/homelab/apps/sonarr/values.yaml)
+sets and verifies `AuthenticationMethod=External` and
+`AuthenticationRequired=Enabled`. Like Radarr, its init
 containers normalize `config.xml` under the private QNAP `active/` directory,
 which the app mounts at `/config`. The Sonarr backup CronJob writes archives
 to the separate `sonarr-config` claim. The previous local claim is retained.
@@ -494,12 +492,12 @@ Revert the policy change through GitOps to remove the indexer grant.
 
 ## QNAP media playback policy
 
-The existing QNAP TS-451+ uses a Celeron J1900. October 28 Plex logs showed
-HEVC Main 10 being decoded in software and converted to H.264 for a local Roku
-at only 0.39–0.57 times real time, causing buffering. An earlier release also
-carried HEVC and Dolby Vision/HDR labels; its exact failure is absent from the
-retained logs. Sonarr/Radarr had no codec filters, so resolution alone admitted
-both downloads.
+The [October 28 playback investigation](../guides/arr-playback-policy.md)
+records a Roku session that buffered during software conversion on the
+QNAP TS-451+. Keep that measurement separate from the current selection
+policy. Sonarr and Radarr share a downloads claim but mount separate
+libraries. Check import completion at `/tv` or `/movies` before testing
+direct playback on the client.
 
 ## Bazarr
 

@@ -3,6 +3,15 @@ type: runbook
 title: "Argo CD App Onboarding"
 description: "Argo CD App Onboarding for the homelab."
 tags: [homelab, guides]
+generated: { by: "codex", at: "2026-12-26T05:38:31.103Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T05:38:31.103Z
+sources:
+  - id: openwiki-source-c1c0ddb8888e6bb3afb7497f
+    resource: repo://clusters/homelab/apps/homepage/Chart.yaml
+  - id: openwiki-source-73a7c8284b72bf33f0e62a8f
+    resource: repo://IaC/homelab/us-west-2/apps/compass/stack.hcl
 ---
 
 <!-- markdownlint-disable MD013 -->
@@ -63,14 +72,14 @@ cross-namespace RoleBindings there.
 
 ## Applications
 
-- Requested workloads use the [app stacks](../../IaC/homelab/us-west-2/apps) for
-  registration and the rendered sources under [workload manifests](../../clusters/homelab/apps)
-  for their runtime configuration. For example, the `compass` stack sources
-  the [Homepage overlay](../../clusters/homelab/apps/homepage).
-- Shared support includes [CoreDNS](../../clusters/homelab/platform/dns),
-  [platform storage](../../clusters/homelab/platform/storage),
-  [media PostgreSQL](../../clusters/homelab/apps/media-postgres) and
-  [n8n PostgreSQL](../../clusters/homelab/apps/n8n-postgres). An Application's
+- Requested workloads use a Terragrunt stack for registration and an
+  application directory for runtime configuration. For example, the
+  [Compass stack](../../IaC/homelab/us-west-2/apps/compass/stack.hcl)
+  points to the [Homepage chart](../../clusters/homelab/apps/homepage/Chart.yaml).
+- Shared support includes [CoreDNS](../../clusters/homelab/platform/dns/kustomization.yaml),
+  [platform storage](../../clusters/homelab/platform/storage/kustomization.yaml),
+  [media PostgreSQL](../../clusters/homelab/apps/media-postgres/kustomization.yaml) and
+  [n8n PostgreSQL](../../clusters/homelab/apps/n8n-postgres/kustomization.yaml). An Application's
   destination namespace and the scope of its rendered resources are independent.
   For example, `platform-image-policy` and `platform-storage` target
   `kube-system` and manage cluster-scoped resources.

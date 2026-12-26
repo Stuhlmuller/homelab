@@ -1,714 +1,274 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4b46a7ba6f849990cc0692824ac21ce013db8f1e3ee159248ec5d421c738a9ff",
+  "pageVersion": "sha256:4d64c682a92b044103efacfeae13b8b2ebcbb7767e9904e2bd6b98796152f1d0",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
-      "statement": "Deluge shares a direct authenticated torrent-state RPC helper between startup/liveness probes and cached metrics while retaining the existing VPN and Web readiness gates and local-config/QNAP-download storage layout.",
+      "statement": "Deluge runs authenticated daemon checks and exposes cached metrics separately from the web listener.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/deluge/daemon-status.py",
-          "version": "repo-file-v1:sha256:4e0447410f1c132218fe77d21a0f32b298bbf91461f496c648b369ecf81bc25e"
+          "resource": "repo://clusters/homelab/apps/deluge/values.yaml#L244-L273",
+          "version": "repo-lines-v1:sha256:4c4d243e51041739062c9257a3cf67d03d163a674b44e7064012236feb1f786d:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFiZjQzOGYwODZmNmFhYWNjYWQzZDc3OWQzZjg0Y2U0MjEzNWE5ZjdiMDJkMjEyZGY4ZDZlNWFmZTMyMzEyNTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyYjllMzc3N2Q5MGE1NDkzNjFhNTE4OGZhOWIxYTM3M2NhM2IyNzY1MmFjODg3OTk2NmRkNmVlMWYwMWFmYzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJhZGYzYmIwOTAwZGVkNzk3MmEyNWNmYTdiZThjMjgwMGFkMjcxOWFhYjMzOGEyYWQyMjU2NTk5ZTFiMjFmNTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE5MjVmZWFiOTU4YWE2Y2E2OTY1ODc1ZDc1ZWNlODcyMGQ4YjY2NGU0MWYwOGNlNWJhNTc0NTVjMWY4OWMwNzQifQ"
         },
         {
-          "resource": "repo://clusters/homelab/apps/deluge/values.yaml",
-          "version": "repo-file-v1:sha256:de0a55269568fcbe9cc9ab9594fca5159bd1e4b471749fca7d3c04f2e191c26f"
+          "resource": "repo://clusters/homelab/apps/deluge/values.yaml#L293-L317",
+          "version": "repo-lines-v1:sha256:8b44bb37d29ff9e18c22fc3e3cabd3b1c021bfb5592b49193b4e882517090cea:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ1MzgyM2UxMDllZTE3NmJmZTg5ZmM0ZDZlNjc3NWE1ZWU4MDQ5MTFiMTY5Mzk0ZmExZTRlMWVmOTYyYjU4OTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQzYjU1MGJmOTFlZTQzMjZlYWRjMjc0NTc4NDgxYzQ4MmQ3NjgxMDA2NjhkMzNjMWIyNTFmYzgyYzJkZTkzM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhjNDU1MjczMzUyMzBlMWExY2UwMjA4ZWEzZDNkYzE5YTMxMWNhODk3YzA3NWY5NGZmMWQ3ZmE0ZTU0N2Y5ZDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc3ZmY2OGRiZWEwNWUwNGY3Mjk1ZjI3ZDQwODgwNjRmN2UyYTVmY2VlZGQ0ZmIxODUzNDVjNzUwZGQ4YjAwOWYifQ"
+        },
+        {
+          "resource": "repo://projects/deluge-metrics/daemon-status.py#L14-L27",
+          "version": "repo-lines-v1:sha256:63409ed5e761013dc70d0af28790c633e395b33395c478ab269ba40db7166f83:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0OGJjM2ZkYTAzYmMyODkzZTQzY2ZjYjgyYTc2MmVmOGIyM2I5NGIyOTAxMjdlYmVhZTBlNjExYzBjZDY4NzYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZjOWY1ZTc4OTU5ZTJkOTEyMjkxZGRiZWJkNDEyM2RmZTIxMWU1NzY0ODE3NGNkMDRmMzk2YmUyYTlmMDgwMDQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUwMjE2NTNlYjI0NmY1MWJiOTYxMDc5ZDg5OTAwZDhmZmZiMGU1MTZkYmMxMDZjMjcyZmY4MzUxZWU0NzI0MTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRmMjc2NTdiYmVmNzdmMWVmZTk5MjQwZTRkY2RmNDhhMjk0NDVmMzUzMjA3MTA3YTNlZjNkZDQzMjI2NDNkMjUifQ"
         }
       ]
     },
     {
       "id": "claim_b8332b3662c74fc595c3b0a4a2269a4b",
-      "statement": "Traefik is a stateless Argo CD ingress application dependent on cert-manager, Istio and Tailscale; the staged Tailscale operator configuration enables its authenticated Kubernetes API proxy.",
+      "statement": "Traefik separates private, callback and registry Services and depends on Tailscale, Istio, cert-manager and Image Updater.",
       "evidence": [
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/traefik/stack.hcl",
-          "version": "repo-file-v1:sha256:31a7947822d2961794068332bf01497b6cc9f494bb8f6c0286ecfec9e7a2b35e"
+          "resource": "repo://IaC/homelab/us-west-2/apps/traefik/stack.hcl#L5-L9",
+          "version": "repo-lines-v1:sha256:8886c5d409d8a4106efe5ab73a02950400e4c6052a34c4cc8adb4a752918ec19:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTcxM2MzZjgwYmI4OTQ1MDc5MjZmMWRlYjBmMWE0YTUwODMwMDEyNTk4MWVkMzczM2I4YmJjNThiOTkyM2VmNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWY1Y2QyZTc1ZDdiOTVmYzVhZjAxYjBkYTYyZTE4MzI0ZmM5MmU3NDJkODc2MTQ2N2Y4NTg2NmExMzYwMTU3NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjU5ZmVlYTJmOTc3YWRlMTIxYWY5YzA1ZGRkYmFhNDRmODI5MTE2ZjQ0MGMxYzI4MzczMjEyYjc0NjAyMDZkMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzJmMzVhYThjZGI0OTliNzVmOGUwNjJlMTQ5ZjAzNjczNmQyYTUyYWU5NmYzZjYwYjlhZGU3NTY0MzM4MDRjNiJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/tailscale/values.yaml",
-          "version": "repo-file-v1:sha256:030e893ac06659e2d3b7e4ddf98c9dd6fb47715b2a9f33ebb1da8fa575bac130"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/traefik/values.yaml",
-          "version": "repo-file-v1:sha256:669882b8e6f8b1732af6ecd4325eecce776522f7936e7725027de4f1bd393313"
+          "resource": "repo://clusters/homelab/apps/traefik/values.yaml#L99-L132",
+          "version": "repo-lines-v1:sha256:9c5199365a8e9e6f3f1d9f36108f7440d696adc04a521b82bfd32bf6b3dbd7b1:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MDRhOGI0YTI5MTA5NTk4MTU5NThiM2ZmYjE5NGY0ZDcyYTU4ZTIwZTBkYWZkNDEzYzY3NjgzNGM5MzM3ODciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA0YTYyYmFjNjljYmRmYTUzMDFhYjQ3M2Y4MGRhOGQ5MTkzMzJiM2MwYjBiNzMwM2ExNThkZmUwYWRiM2ExOGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU2ZmMwNGNmNDJkNmM5NjM2MDhiYTIzZjIwYzkyMTcwMGZhZTE3NTllYzQ1Yzg2MGVlZTc3MjU1NDcyNzIzMjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcxM2FhZGVmOTUyM2VmMzA5ZGU3NzlhNTA1ZDc2YzljYzI2MjdkZGI0NzJkODExYTlmNWY0ZGQ5YzQ3ODRkY2EifQ"
         }
       ]
     },
     {
       "id": "claim_ee8a0395031d4da0adcfa408edcd63dd",
-      "statement": "Image Updater has staged Helm/Kustomize source configured with zero replicas but no root Terragrunt Application registration; its runbook records the Application and Deployment as absent on 2026-10-10.",
+      "statement": "The updater combines a Helm chart with application-local resources and requests one replica.",
       "evidence": [
         {
           "resource": "repo://IaC/homelab/us-west-2/apps/argocd-image-updater/stack.hcl",
-          "version": "repo-file-v1:sha256:026a1c7562a1d4f1335f41c4285521aaa50b54da43592ca7a46a7926dd60b55e"
+          "version": "repo-file-v1:sha256:550cd9b79368aa3bdb8cf46cb1222ee4e753d29d5031529e71e5612d89518ada"
         },
         {
-          "resource": "repo://openwiki/guides/argocd-image-updater.md",
-          "version": "repo-file-v1:sha256:613274434f22e67acfce34bc82366b8abc2a1a2f30eada3668304f8fcfb5c171"
+          "resource": "repo://clusters/homelab/apps/argocd-image-updater/values.yaml#L1-L12",
+          "version": "repo-lines-v1:sha256:046e041c1508759331120ba3ea9c11158529a48b3da4e14d29fdbc3a1c1a64ed:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI0MWM5YTE0MTM1ZTE2NTcwZjU2ZGYyYzgwZmEzYmNjNzg1YjEzYjkyZjM2YzRjMzg0NzBjM2MwZjU2NjlkMGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyZTY1N2EzMmVhZmZlNGFhNGY3ZGU3OTk0NmZkZTdhNzkzNTBiN2M3ZmJjMTUzNzcyZWIxMzFiZWVhN2MzMmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjExNmQzNWUxYTc1NDRkMjkyOTI3Yzc0YzNmN2VhYjI3NmE0MWJhMDRkZGE4YjE2YWM3YzEwN2VjYmIxMmNiMWMifQ"
         }
       ]
     },
     {
       "id": "claim_3721ab9175c04691af669e80a24c966f",
-      "statement": "cert-manager's registered Application uses chart v1.20.3 and its versioned digest-pinned values, while rollback to v1.19.2 restores matching values from the documented pre-upgrade Git revision.",
+      "statement": "The cert-manager Application pins chart v1.20.3 via Harbor.",
       "evidence": [
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/cert-manager/stack.hcl",
-          "version": "repo-file-v1:sha256:607da59a2a06fd6d7a351378ebfc5985efe479f9ee895e25dc39a60721c433a7"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/cert-manager/values-v1.20.3.yaml",
-          "version": "repo-file-v1:sha256:fbc046734778d03b2710051c5ee61c775e66be3f20d5e57d70f434df2c2b1661"
-        },
-        {
-          "resource": "repo://openwiki/guides/rollback-argocd-apps.md#L39-L55",
-          "version": "repo-lines-v1:sha256:de8c2d79a1add616514d8c7ea0d41a6ce55ae0968df1bf17b9f4de9ff97a39f1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI2OTM2ZjczMWVkYTgyZDY0OGZiZTFjNjJlMThmMTI1OGE1OGQ0YTIyYTYyOWUwNTg3YWQ5MDRmNjQ2MjNjYjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgzNGRhNTllMzcxNzJjYmRmNjAzNzVkOTI3N2I0ZDA1MDM5MWE4N2YyNDc4YjE4ZWQwNDc2YjgxNjQ1OGZlMGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY3Mjc5MDk5OGRkNmFkNTUzOWUxMDNmODYzY2RiMTkxYjJkNzI1Y2RlYjA0Yjc1ZWMzYTlmZjdiYWJmNTVjMWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjllNzE2OWFhMmQ2ZmY2YjZlYTVkYzI3NTJkNzVhODRkYjhlM2JiMDc1MjhkYTE5ZTkyNWQxNGMyYTgwOGEyMDkifQ"
+          "resource": "repo://IaC/homelab/us-west-2/apps/cert-manager/stack.hcl#L9-L19",
+          "version": "repo-lines-v1:sha256:51dc7e00248fabd129a725267648a2d20bc41ec1ac4bbf71ab17c1c7cf7109e7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwZDZlNGNiNWIyNjQzYWI0NTBiMTVkMGIyYmI0YzI2ZmNkNDNmYzFkNTUxZTBhOWRhNDQ3YmM0NmIwODc4MDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5NzhlMjUwM2I4Y2YzN2EwNmY3ZDZmMGEzYTZiNmZlMzU2OTFmYmNhYjUwYjg3NzVjYWI2ZmFiYzcxYzU5MmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE3Mzc5NTIxNWE0YjRmZWQ0NTMzNWFkN2Q5N2NlMTY5NDI5ZWE4ZWIxNDc1NzBmMTQxZWZlMmNiMGY5ZGU2NGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMwZmRiMjg1ZDZjODM3ZjYzNTEwOWQ5ZDdmMzRjMDJiMGNiM2MwN2NhZTFkY2MwNWM0NWI1Mjg2OGVjOTU4MzcifQ"
         }
       ]
     },
     {
       "id": "claim_3ccf5c866bd8436cb9145831f0469cde",
-      "statement": "Phase2a routes internal Octelium API and Harbor DNS through Traefik, advertises n8n's Funnel webhook URL and declares Cordium bootstrap peers, while retaining runtime legacy routes and credentials until staged acceptance.",
+      "statement": "CoreDNS routes the Harbor hostname to the Envoy service.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/cordium/networkpolicy.yaml",
-          "version": "repo-file-v1:sha256:ce2aaa515e2443bdd25d00f0e6f459f59f4c1c94cd8b901456ad01734f153246"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/n8n/values.yaml#L65-L78",
-          "version": "repo-lines-v1:sha256:3f7f4515b26dcea4fdb5e62514cdf90c6272a9908e579cd045daf76bb12dc0ec:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjViMTU3NTE2MmUzYWExMDgyMTAyZDQ3ZjNhZDIyZDJhZGJjNzBiOWRmYmFlMGEwYWExNTBmYTU1NzJjMzI2ODkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU0YjIwYjA1NzRkMWQ4ODY3MzJjZTViY2E2ZTFjNmI1MzNkZDIyNjQzZWMxNjgxNWUxODE1ZjA1M2ViNGNmMzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc1NDc5NmIwZGM5OThkZWRkMjgxNWEzZDgwNTY3ZTM0ODAxNGVjN2FmMWIwMDgyNWYwMWM0OTI5MzQ5ZWMxODIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRjMWQ1YTQ2MmM5MThmNzcwYjRkNjA4YWJkYzFjNTI0MzU0YTNlZmIxYmU5NDUxMmUwMzY2YTNlMzA0OTM5M2UifQ"
-        },
-        {
-          "resource": "repo://openwiki/runbooks/traefik-cutover.md",
-          "version": "repo-file-v1:sha256:9162eeaa4c209ec37f7a6b38ef6b74eac620680f33b910b6ed61b054765b4997"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/traefik/networkpolicy.yaml",
-          "version": "repo-file-v1:sha256:f72a7cc4abffe677a2395d88775f7c04ea58cbc19cef0b27ab203f9bd6323bca"
-        },
-        {
           "resource": "repo://clusters/homelab/platform/dns/coredns-configmap.yaml#L25-L28",
-          "version": "repo-lines-v1:sha256:969e172d39403048da901010c99c4f58aae84f729e289496260abfa7f989fb5d:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmM4NzY2M2I0OWNiNmM1Y2ZjYWUyYjk4ODllN2YwNTM5MTRkMzEwN2M1YTM0NTFjNTQwZGQwODIxYmRmNjdjYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTM0Y2NkMDBlNjQ3Y2JmMjYyOWEzMzlkMTU3ZjJmODg2NWQxZDYzYzhmYmEyNWNjNjBiYTI4NThiZGQ1NjQ5NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWQyYTAyMzg4Yzg0YTZkMzhiMzM3MTk4YTk5MjYwMzQzOTUxYzgwNmJlNjVlMTk1Y2E1MThiMGY1Yzg1MWM1YyJ9"
+          "version": "repo-lines-v1:sha256:d0bf08f63ebeab6a9c266aadf854654b12e3d409566c9b07365b47b94c754290:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmM4NzY2M2I0OWNiNmM1Y2ZjYWUyYjk4ODllN2YwNTM5MTRkMzEwN2M1YTM0NTFjNTQwZGQwODIxYmRmNjdjYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTM0Y2NkMDBlNjQ3Y2JmMjYyOWEzMzlkMTU3ZjJmODg2NWQxZDYzYzhmYmEyNWNjNjBiYTI4NThiZGQ1NjQ5NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWQyYTAyMzg4Yzg0YTZkMzhiMzM3MTk4YTk5MjYwMzQzOTUxYzgwNmJlNjVlMTk1Y2E1MThiMGY1Yzg1MWM1YyJ9"
         }
       ]
     },
     {
       "id": "claim_ae53698aa9c64b9ebf0ff2796e4da4ea",
-      "statement": "Fleet's declared route stays private through Tailscale and Traefik with setup denied, while PolicyBot's fixed GitHub App callback migration requires Funnel preflight and a fresh signed delivery before legacy route retirement.",
+      "statement": "The retained Fleet route manifest describes a dedicated Gateway, independently of live route activation.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/fleet/README.md",
-          "version": "repo-file-v1:sha256:bee0f1fea45b62b3f31e65d0fe76381b952d4b511fdbca62ed1ba2ce4a525f83"
-        },
-        {
-          "resource": "repo://openwiki/runbooks/policy-bot.md",
-          "version": "repo-file-v1:sha256:093b66be8d9c1b7cb1aea7e43d4d1eb039d952c2eac8727e1d3f32051e10b58c"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/traefik/routes.yaml",
-          "version": "repo-file-v1:sha256:5c08f09a8498a34621a6abaff6e4da3066f91d4e149a20d1f4715fd43882e7bf"
-        }
-      ]
-    },
-    {
-      "id": "claim_d3ad6e00d31c4b56b2f6eefded8ee99e",
-      "statement": "The retained connector has temporary access only to Traefik port8443 by exact ambient principal and intended namespace-plus-pod selector, until connector retirement after acceptance.",
-      "evidence": [
-        {
-          "resource": "repo://clusters/homelab/apps/traefik/authorizationpolicy.yaml#L20-L27",
-          "version": "repo-lines-v1:sha256:896ef74b88bba93ad867e8df53e66e831d2a5c9b4f9ed656e8735644c102d86e:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjg0Yjg4MGY1MjY3YTA2MTEwMDhkZmE3MzgxM2MwZjFmYzhmZTIyYTk0NWE2MmY4NTdiMTJlYTI4NjkwZTI2NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTNhNTk2MjdhN2NjNzQ4ZTQ5ZGMwZjhkODUyYjFiZjU3OGU4ZjFiMmIzZjU5NDJhNDgxMjMyYWQ2ZDg2M2QzYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzhhOWU3NGRiMDBlYjc1NDlhODE2M2U3ZTA1MTY5MjM2NjkxNDI3NzFmZDFjZGEyOWZiZDM5M2Q3MmE4NGRhYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGU5OWQwYTMzYjJiNGY1MmI4ZTk5NmMwNzAxNTY0NGVmMTVhNmJiNmFkMGMxZTM5YzZhYmM0N2MxYjU3YjBjMSJ9"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/traefik/networkpolicy.yaml#L51-L61",
-          "version": "repo-lines-v1:sha256:f42c07f5f0c569cb61a04880b27dd926dbbd55a143cdedc009762e5d613d851a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJhNzVhNGM4N2M2ZTViYzI4NjhmY2M2NzY1NWE0ZDc2YWM4NTk1MDk0OTI0Njk4MDUyMjc4ZDdmZjBkNTM4NDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk2ZTc1NmQ3YTE0ODJmNjRjYjQ3NmNjYTBjNDc0OTAxZDU3OTlmYmZkNTdhYzYxZDI2ZjdjNWIwN2Q4MTdiODciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE4NjFjNTExMTc5YTY3ZmU2Yzk0MWU4YWFkNjk0MDI1ZDA2NTMwMTQxMTI2YzAwMGI0NWYwNDZlNjZhNjczZjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ1YmUxOGYwZTU2ODAzOWRkNTBjZjRhMjRiOTdiNmMwN2Y4NjIyNTA2YTZiNWU2M2NhYmFjZjI5MGQ4ZjE3MGQifQ"
+          "resource": "repo://clusters/homelab/apps/fleet/httproute.yaml#L22-L39",
+          "version": "repo-lines-v1:sha256:1f3621a5cbcdde7ebc12aeaf512398038d305fccd2d689847933af76d6c2d12e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0MDE0Nzc4NWRkOTNlM2E5YjA0OGIyNmM1NmMzOWMxNjYwODdiOTNkM2M5NDQ3Mzc2OTUzOTgxNmQ0MDc1YTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBhNDcxNTJlMjFkYzEwOTIwNTBiZDc5YzRlN2U4Y2FmZjNlZWRhOGI4ZTVmZmQxYjdjMzcyNzU2MTg2NDQ0ZjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg0ZDM4YjdhOWE1MzE5NTJmNWZmNzQzNmJkNDdmODQ5ZGQ0OGJjNWNkODljZjFjNmNmZWYyNTQ2ZDQ3MTA1NGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhjMGMyZTVhOTc0YmQxODI3OGM2NjNjMWU1YTdjYzA1ZjUwY2VjZjkzZTUzNzQwNzBlN2Q1OWZhMzcwNmNiNDgifQ"
         }
       ]
     },
     {
       "id": "claim_cc4545c330f04f4dabce546e874ee17a",
-      "statement": "Mastodon follows main through its shared Application stack, depends on SSM, External Secrets, cert-manager, Istio, public connector and platform storage, and routes its instance hostname to web port 3000 and streaming port 4000 while preserving the private apex portal.",
+      "statement": "Mastodon depends on secret, storage and network registrations with automatic sync disabled.",
       "evidence": [
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/mastodon/stack.hcl",
-          "version": "repo-file-v1:sha256:6418882babc82ea0a167dd2c187438e262b45d77f3f17f558e48fa110ed316ab"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/mastodon/virtualservice.yaml",
-          "version": "repo-file-v1:sha256:b69bed3b67567611f401e684703bdc7abb07da9d4bc2b1e8a78e7629741498f6"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/octelium-public/configmap.yaml",
-          "version": "repo-file-v1:sha256:9f7405f792e3bd2ecbc230427f52297cf45976becea26f0573701326c11b998f"
+          "resource": "repo://IaC/homelab/us-west-2/apps/mastodon/stack.hcl#L5-L20",
+          "version": "repo-lines-v1:sha256:006922c1eaea92d6b94aa74c7af4b2d239c59882b538c65a5d5cf11e460819d7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3MTNjM2Y4MGJiODk0NTA3OTI2ZjFkZWIwZjFhNGE1MDgzMDAxMjU5ODFlZDM3MzNiOGJiYzU4Yjk5MjNlZjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlNzAyYzI4MzljNjA2MjU3OTY2ZDBlMTM2MjIxMDc2NGM5ZGNiZDA5NjY2MzMzZDQzMzMwN2U5MTM1YTZkYzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI1OWZlZWEyZjk3N2FkZTEyMWFmOWMwNWRkZGJhYTQ0ZjgyOTExNmY0NDBjMWMyODM3MzIxMmI3NDYwMjA2ZDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ2NzUyZDU5Yzc3YzYzZDljNjQyMTY1NjA0MmI5ZDA2MWU1NjkwYmJlMjkzMWRlNWIxYmM2ZmQ2Y2FkNDI0ZGQifQ"
         }
       ]
     },
     {
       "id": "claim_bbfe3bc5163448b29e7b9c8edc6623cb",
-      "statement": "Mastodon retains local PostgreSQL and AOF Redis volumes on zimaboard-1, NAS media and checked nightly database backups with 14-day retention; shared NAS storage is not independent disaster recovery and recovery must preserve stable application keys.",
+      "statement": "Mastodon declares local PostgreSQL and Redis storage and retains backup and restore schedules.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/mastodon/README.md",
-          "version": "repo-file-v1:sha256:3f06bb80d49c772e159ce17033555ebef98aa0fbf26ff3011719ef200ecf72f5"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/mastodon/backup-cronjob.yaml",
-          "version": "repo-file-v1:sha256:1872feb27a159b2461b7aca426a774bef316f5ca9695e02ae75177b6e7dd021d"
+          "resource": "repo://clusters/homelab/apps/mastodon/kustomization.yaml",
+          "version": "repo-file-v1:sha256:82cf4a3a09f5a98e4b588766bfc930bf5ad9c35e71566ce3b8dec96904b3b89b"
         },
         {
           "resource": "repo://clusters/homelab/apps/mastodon/storage.yaml",
-          "version": "repo-file-v1:sha256:6e9af53bce03fc847823c6fbffc106d3b81ee557d16352c67e31c13e0b8bc037"
+          "version": "repo-file-v1:sha256:abeea4305b5f972a228162b1e786cacbe12eb797aec1c712ff8085604340cff7"
         }
       ]
     },
     {
       "id": "claim_6be4193694b64ff2842f394e7c033599",
-      "statement": "Mastodon orders schema preparation before idempotent owner bootstrap and Deployments, refuses SMTP placeholders, and separates declared registration from public DNS publication, which requires both Applications healthy at the reviewed revision.",
+      "statement": "Mastodon orders migration, bootstrap and application deployments in waves 1, 2 and 3 and sets client replicas to zero.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/mastodon/bootstrap-job.yaml",
-          "version": "repo-file-v1:sha256:299d6ac7748ff3d244917997ef84146f4df0272d55a57d212a6108ea287d977f"
+          "resource": "repo://clusters/homelab/apps/mastodon/bootstrap-job.yaml#L1-L13",
+          "version": "repo-lines-v1:sha256:51daffd742511b192cfb42b9c5b542fa6fbcb9ce0855dd8c73337dd9c6a56d0e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiMDQ0MjdlMmJjNWQzM2U2NzFiMTU3ZmFhYjAzNDdjYmZlYjYxYjI3NGI5YjcxMTZjZTkzNjM1MThiZWNlN2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEwMDRiNDc2ZGY3NWNkMTExNGE2NWYxMjlkNDMxMWVmMTk4MTYyZDczMTI4NTg3ZWRjOGYyYzA4OGYzODM1ZTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdjMjMwNDMzNzRlOTlmNjAxZGNlMTA3ODljMTY1NjBhZTE4M2UzYjViYzc1NzBjMDM4MGVmZWEzN2UxYmFjOGUifQ"
         },
         {
-          "resource": "repo://clusters/homelab/apps/mastodon/launch.rb",
-          "version": "repo-file-v1:sha256:ce3f684433ac10634ae164392a8d6a6a9e3b3aa2c3641751bbdb9e2d539218a8"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/mastodon/migration.yaml",
-          "version": "repo-file-v1:sha256:a5d7d8fca53a9b0dc8c7f019ad535a45216bf8809df9c7c6f3e83bcc480a09e2"
+          "resource": "repo://clusters/homelab/apps/mastodon/migration.yaml#L1-L13",
+          "version": "repo-lines-v1:sha256:67629afba2c90a92bd1e66b2a5e9bf60231c78c3c274416f0510aa971b745921:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiMDQ0MjdlMmJjNWQzM2U2NzFiMTU3ZmFhYjAzNDdjYmZlYjYxYjI3NGI5YjcxMTZjZTkzNjM1MThiZWNlN2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEwMDRiNDc2ZGY3NWNkMTExNGE2NWYxMjlkNDMxMWVmMTk4MTYyZDczMTI4NTg3ZWRjOGYyYzA4OGYzODM1ZTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdjMjMwNDMzNzRlOTlmNjAxZGNlMTA3ODljMTY1NjBhZTE4M2UzYjViYzc1NzBjMDM4MGVmZWEzN2UxYmFjOGUifQ"
         },
         {
           "resource": "repo://clusters/homelab/apps/mastodon/workloads.yaml",
-          "version": "repo-file-v1:sha256:ed2ef51b10a35e6f638d4ecd1670a69701a462562f399bf5a475ed97b784718a"
-        },
-        {
-          "resource": "repo://scripts/mastodon-public-dns.py#L51-L65",
-          "version": "repo-lines-v1:sha256:a3db34e670a0261935bd108c1cac35de4c7fbcacff549f6d1297a6c118800257:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNkNDA1MTNkMzk3ZjZkMDExYjI2NDBlYjI2MDQ2MmNmZDA2YzNlN2UwMmMyOTFiZmJkYmZlMTVjYTNhMmI2OGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYzNzIyY2FkNjg4ZDI2MWRjMmU2MjMzZGUwNzkyNDM3NjcwOGIwY2FhYWE1MzdhZDk4ZDZkN2YwNmYxYjY3NGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhkNmY5NmEyMWNhYmMyYmRhMTNlMDMwYzdjNTlmMDg3ZTk1OWRmMWNlNjIwNmVlMjUwMDEyMzEwYmY1ZWNhMWYifQ"
+          "version": "repo-file-v1:sha256:91c2858407bb346a1157701a547d85ce06b0303ea779a70a4a083138272d1717"
         }
       ]
     },
     {
       "id": "claim_558d8c79808d45099d6904e3b6819981",
-      "statement": "Langfuse web is a stateless Acer-pinned Pod with a 1280 MiB request and unchanged 2 GiB limit, freeing its former 2 GiB reservation on Cordium-eligible zimaboard-1; worker and CPU budgets are unchanged.",
+      "statement": "Langfuse web requests 1280 MiB, prefers acer, excludes zimaboard-2 and delays liveness by 600 seconds.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/langfuse/README.md",
-          "version": "repo-file-v1:sha256:918d0709abb84c3625e4c1da9368f1701d44bc8a0db0288c8ca63bdabd166613"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/langfuse/values.yaml",
-          "version": "repo-file-v1:sha256:57b3dda23a2024b739e261c593bf8249f304b040311fed69ba3896f095bd2fdd"
+          "resource": "repo://clusters/homelab/apps/langfuse/values.yaml#L42-L69",
+          "version": "repo-lines-v1:sha256:fc2c29166fc01cbc2cab770cd704f7d12a21172127aec92d7ac4808a5fbb5470:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyNzQ1NTk3ZGMwZmIwOTNhNmFjOTY1NjA1ZmUxM2QyZDI5MTgyMzliODdjODZlMTIyNTE0OTAzZjE0MWQzOGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVkYzgzYjMyYjZhYmQ3NWI3OGYzZTA3YTdjMjkyNjg4OGMxNzRhYjE2ZGEzNDYyYzJhZWNjMDBhNTMyMzM3YWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU2ZWVhMjZhMTYxN2EzNGE4ODM0ODk5YTUyNGE5MWJlNzEzMmRiMGI5MDBhZmY5ODA5ZTY1NTUxNmNjYzFlYzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwMTY5YjVmOWFlMzFkMWZmN2U3MTE4NTUxMjNjNGEyYzQ3NTBiY2IzOTIzMTBlYjBmYzVmY2VlYzBhNzM2MTkifQ"
         }
       ]
     },
     {
       "id": "claim_56296241228e41d3b304295ffedab73f",
-      "statement": "The root Terragrunt stack declares a platform image-policy Argo CD Application using Warn and Audit admission, with no storage or credentials; live audit evidence and any Deny promotion require separate acceptance.",
+      "statement": "Platform image policy combines a Warn/Audit binding with enforcing namespace bindings.",
       "evidence": [
         {
           "resource": "repo://IaC/homelab/us-west-2/apps/platform-image-policy/stack.hcl",
-          "version": "repo-file-v1:sha256:233cafd787d1f0ec8701d736c0c1fb3f81571c1b90e27022ee355efb2fe0bff3"
-        },
-        {
-          "resource": "repo://IaC/homelab/us-west-2/apps/platform-image-policy/terragrunt.stack.hcl",
-          "version": "repo-file-v1:sha256:473c210a9291d34f7d2988137240d09307391d63390ff726f48317426bb8a069"
+          "version": "repo-file-v1:sha256:8450777503eaef64742eff5dda119bcf473d07fdc92b58b8ba2361dd61fe6a3d"
         },
         {
           "resource": "repo://clusters/homelab/platform/image-policy/binding.yaml",
           "version": "repo-file-v1:sha256:c9ffa389cd458f804f5b3dd38db8d9120754311dc6dab226249e3d11347d5ebd"
-        }
-      ]
-    },
-    {
-      "id": "claim_68d0ca4adf4a4df59eba8e29ede7672e",
-      "statement": "The Cordium Actions runner pool remains disabled with no controller Deployment or published runner image; hosted selectors remain until isolation, private pull, canary, and cleanup acceptance pass.",
-      "evidence": [
-        {
-          "resource": "repo://.cordium/runner-pool.json",
-          "version": "repo-file-v1:sha256:49c9924d3f5f209b98c5ae9eadbe0658ec18dad78c0f5e57ebc3afcbfcb5cf54"
         },
         {
-          "resource": "repo://builds/cordium-runner/README.md",
-          "version": "repo-file-v1:sha256:9a28631c6f72a4520aa1bd21c526dff2e8afa8c8fe459044609e75eda45a1f59"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/cordium/kustomization.yaml",
-          "version": "repo-file-v1:sha256:d09ca03576463e5a566dcd5ba3cc2ae4c88f61a64826cefba1b766c1c335af90"
-        }
-      ]
-    },
-    {
-      "id": "claim_b68f78a5780c47d18357c3e5ddcde708",
-      "statement": "Fleet's Apple baseline operator remains host-scoped and retains Fleet as Mac MDM. Fleet-only Company Portal/Platform SSO is retired; console SAML is separate from owner conversion, which is currently blocked by the federated target domain.",
-      "evidence": [
-        {
-          "resource": "repo://openwiki/runbooks/fleet-free-entra.md",
-          "version": "repo-file-v1:sha256:666cac04c8a446019f22c1244e8d5dcc7a86f28aa36fe1f63b725aa6e6165b65"
-        },
-        {
-          "resource": "repo://scripts/entra-owner-conversion.py",
-          "version": "repo-file-v1:sha256:8f7a3be17c80ce8acc306ff6583c17c4c1421d0d67f70c99bcc818f1a198da3e"
-        },
-        {
-          "resource": "repo://scripts/fleet-free-setup.py",
-          "version": "repo-file-v1:sha256:f6cb84870480b22635c353901a2096767e80a05a54f32505075013f27c099bd7"
-        }
-      ]
-    },
-    {
-      "id": "claim_548f77abe2984dab8f5127f4ab94a867",
-      "statement": "The staged native Harbor Chainguard receipt covers private Python and curl imports but does not publish those images or migrate consumers; protected receipt and provenance gates remain prerequisites.",
-      "evidence": [
-        {
-          "resource": "repo://.github/workflows/harbor-native-chainguard-receipt.yml",
-          "version": "repo-file-v1:sha256:42bb79d20bdf4b53ab827004662804344a254e80af94303329f833e159cb52b1"
-        },
-        {
-          "resource": "repo://openwiki/guides/harbor-image-mirroring.md#L33-L92",
-          "version": "repo-lines-v1:sha256:65cbd1e0e84e88a995173b618b06ad474b1f1468ae3a0595380abec441b6ed8e:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVlNzgyOGZjNjM2MjBhMmU0NzM4YzY4ZWM0MjQxMjVkMDk1YWMzMWY0NGIyMDI1ZTY1OWNkMTI4NzM2M2UzYzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU5YTkyMmY1NzFmZTRkNmYwZTRjZWU2MDMwYWRkMmVmZDdiNWFlYmQxZjU3Mjg5NzNhMzA3YjhjYThjODIxNmEifQ"
+          "resource": "repo://clusters/homelab/platform/image-policy/enforced-namespaces.yaml",
+          "version": "repo-file-v1:sha256:75bf8305ccb372dc3825f5b4c7f5ce8676a8903cfba90c94a6ecd2cbf65c474d"
         }
       ]
     },
     {
       "id": "claim_c5d8577df3674b02a5ab90e556b69f6e",
-      "statement": "Tailnet DNS is a separate stateless Argo CD resolver in its own namespace, backed by CoreDNS and k8s_gateway, exposed through a distinct signed Tailscale DNS proxy; its pinned Harbor image must be published before rollout.",
+      "statement": "Tailnet DNS depends on Tailscale and Traefik and watches approved Services.",
       "evidence": [
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl",
-          "version": "repo-file-v1:sha256:2c442ef0ced3277bb330dbeb73ada6c0a6c471674e9801028da99de671a741d6"
+          "resource": "repo://IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl#L5-L11",
+          "version": "repo-lines-v1:sha256:e8ad9fa9d2f6995b2e48fb514a7c3003ba3372f3ba6d45e35433998f26b1f0d4:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTcxM2MzZjgwYmI4OTQ1MDc5MjZmMWRlYjBmMWE0YTUwODMwMDEyNTk4MWVkMzczM2I4YmJjNThiOTkyM2VmNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjU5ZmVlYTJmOTc3YWRlMTIxYWY5YzA1ZGRkYmFhNDRmODI5MTE2ZjQ0MGMxYzI4MzczMjEyYjc0NjAyMDZkMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjRmNTdkMDJhMDk5NzZjNGQ2NjMzZDk3YTMyOTdlNTVmYTQwZWMxMjliM2UyOWNiNTYzOTcxMzE4MjBkYTkxYiJ9"
         },
         {
-          "resource": "repo://clusters/homelab/platform/tailnet-dns/README.md",
-          "version": "repo-file-v1:sha256:b64e07313ff7420e21e481b8781546a7a89c8b0558354568af8b40c959f2f778"
-        },
-        {
-          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml",
-          "version": "repo-file-v1:sha256:cb74e07be1531ecddc6f791f28c02c4477621dd0e5bfe9337da4fff98aa6a4e0"
+          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L69-L75",
+          "version": "repo-lines-v1:sha256:8ac7ec6b35b4ab6c7d5924ea689a94b19ffa2e85e782e34b96930f0cb0a6241c:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzAyNzA0MzNkOTc4ODBjOWVjYTlmOTZkYjdmNTYzODM1Y2U2MzY3MDg4N2VhMGIzMzIyNTRlYzhjNTIxNmE3ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2YwMTQzNGU0YTM0OTUyYjA3YjM0ZWVhODUzYTc3MmRiMzAwZGJjMzgxNzY1YjdkMzZhYjVjZGMxMDUzY2I2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGMwYTNiNjE4NjE1NDlkYjFlYzMwMzRmNzVkYTA1NjdjZWNkOTNiZDQ2YTE0OWUwMTJlNmJiMGQ1NTQ2ZjQ1NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGZlMDY0ZGFjMTJlYmYxNjE4ZTAyYTUwYmU2MmFkYjI3ZjFjYjlmZmEzOWY2MmQ1MTU3ZDdkNzEzMjY0MzUxZCJ9"
         }
       ]
     },
     {
       "id": "claim_e86ce9046e874b32b67cf8d2377e22d4",
-      "statement": "Renovate declares an hourly UTC full-dry-run CronJob on acer with retained local cache of advisory 20 GiB capacity and the former NFS claim preserved, a tokenless ServiceAccount and Harbor registry alias. Signed delivery and the October 30 02:00/03:00 scheduled runs verified scoped reliability: each completed nine repositories with zero exits and no error or mutex markers. Credential transfer/grant retirement are complete; the legacy Action remains writer while Harbor discovery, T024/T042 recovery, full parity, cutover and seven-day migration acceptance stay open.",
+      "statement": "Renovate schedules hourly full dry runs with a retained NFSv4.1 cache.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/renovate/README.md#L1-L7",
-          "version": "repo-lines-v1:sha256:35b66f1c4e3dde01914dfeb0e0d1d0001d0c496a44e6b8998520828c0948a587:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTY3MTkzYmMxNjU0NzllNWMyNmJjMTA0M2MyZTE4MjJhNmEzYjA5MDNlZWVhOTg2YzQ0NDc3MmJhMTg2YjY2MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTUxMzZhZTZiYTZmZmE2ZDJmMTY5OTc1ZTFiNmVjMTI0ZmQ0NTBjZTZjYTkwZGI4NjgwMzAyMWZiMGE4NWVjZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTYxMWVjY2Q2NmUzOTgzZGEyODEwM2I3MjhhOWU1ZmMzNTU4ZjQyM2Y2Nzc5M2IzMzQ3YjNjNTgyOGIzOTY0MSJ9"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/renovate/README.md#L159-L186",
-          "version": "repo-lines-v1:sha256:2c2c72bf2566cbec956fe48e859ece5f8606e472455da90b81227fa440b98cae:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNlYmY4ODFiOWU2ZTVjZTk3NDM0MGQ0MTEzOTViYzkwMDk4YzA5NWY0OWE2ZjFmNzlkYWI3NzAyMjE1YzRlMzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyY2JhODZkOGRmZWQwMjJlNzIzYmJhYjdkN2JkY2U3MTYyM2M0NTIxMTVlYmNjOWI0M2QxZjNlMTBhMmM1YzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY1ZjNkMGM2ZThmYjNhYzY4ZTljMjJiM2JmYmEzZTIxYTlmZGRhOTlhNTFlNWQwYmI5OTU2MGMyNTBiZWY2YTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRkN2YzYjU0ZWY5NjUxZGU1NzZiNzk0OTg1YzVlODY4MTI2YTBiZTE4NzRhY2MwNzMxYjNiNjZkNmFhNmMyOWEifQ"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/renovate/README.md#L42-L104",
-          "version": "repo-lines-v1:sha256:035c5ad2274588b9097380a5a957546c625f1e1f205c7bfbaf16400da966fac4:eyJzZWxlY3RlZExpbmVDb3VudCI6NjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxMTRkNTU3NTJjMDliMzQwMDAyN2EzZjQyNTEwMjAyNmI5MzJhYWMzNjk2ZjQwZWJjODkzZDM4YWVmYzNiYWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3NWQzMDRmZTMwYmE1YzYxNWU4ZjliNjA0OTcxODYwODBkNWI0MzY1ZjdhZGY0NDRlMjQ4YWVmZThlNGJjNmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQwMWNjMWUyYWE5ZjA3ZDlkMGIwYTllODg0OWI1ZTM3NTQwZTU5NGEwYTZkZDVhOTk2OGNhZjk2MTg5Y2E1YTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI4MDU4ZjFmY2JmNDYxOTQ1MTE4NmY2MDFmZWNmMTc2MzVjOGViMDRhNzMyZjYxODkwNDBjODJkNjlmNzkzNTQifQ"
+          "resource": "repo://clusters/homelab/apps/renovate/config.js#L171-L178",
+          "version": "repo-lines-v1:sha256:a667a716fba5826c02c1871f3c712e4a074582b1b5e5cc0e7fbd59b6808c304a:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDI5MGFkOWQxOGQyMjk1ZWIyN2UxMTNjM2U2YzA0ZGRhYjAzYWE4M2Q3NzNkMzY5MzI4ZTEwMjA2NTEzMTAzZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDJhMmNiMjVhMTIyYjQ0MjIxYTYyMzRlYzY2MGE3YjVmYjdmOWJkZTdiM2I5ZTJiM2M1NTlhMGQ5NmZhYzczOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGMxOTdmOWJiM2Q5MzhlMzViNTFiNzI1ZDQxOWUyMGE1ZTExNjE4YzI2N2YzMTRiOGY3ZDc5ZmM0YmIyZTc2ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGZkNThmMjViYTRiZTRjYTFhYjRiOTBhOTMxYTQzZDMxZDE4OTRiZmI5YWExNTgyYWQ1ZGQyOTE5MDliOGM0ZCJ9"
         },
         {
           "resource": "repo://clusters/homelab/apps/renovate/cronjob.yaml",
-          "version": "repo-file-v1:sha256:52ee0ae7104bd60986e5b75c07ffbbf66c6fd0892cbff141b84f3de2310134a5"
+          "version": "repo-file-v1:sha256:aa0fc06f606c41151a7fdeb5b35b767a718855f25ebc2407d19099c1f8792226"
         },
         {
-          "resource": "repo://clusters/homelab/apps/renovate/local-cache-pvc.yaml",
-          "version": "repo-file-v1:sha256:d45efb2d6937aaf3bd9daa7a1815a80e87171e4fd4795485878dffb1374fa1fb"
-        },
-        {
-          "resource": "repo://specs/004-run-renovate-in-cluster/reliability-receipt.md#L157-L246",
-          "version": "repo-lines-v1:sha256:1bcb009a33f74f0cb52230b01398f41198aac78ab32ead58443f740249680aae:eyJzZWxlY3RlZExpbmVDb3VudCI6OTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlMDgwNmE4MTVmZjA0ODA0OTFhZjQ3MmMxNDhiNDk0ZjBhOTBlOTY3MWNmNTQwYjc5NTVhMWQzOWViZGFkMzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY4NjUyYmY3M2MwMGVlOGRjMDJjNjU1YzNhMjhiNDg5ZTgwYTY5MDE4MGZkMjgzMmFmZWY5NzM4NTcwZWViNmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkzNmE3YjUyZDQ5NWQ5NGUzNzk2ZDEwNDMxYmRiZDBjZTA0ZjBlMjc5NDFlMTU1YzJjOTI1ZWM5ZTU5NzY5YmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFlYjc4NmU5ZTkyODJlOWMwMzZiMTU5OWI3MmNjYTVlMjI1ZWNiMDA5ZDg5MDQzZGU2Mjg5NTViMWEzYmQzMTkifQ"
-        },
-        {
-          "resource": "repo://specs/004-run-renovate-in-cluster/tasks.md#L74-L79",
-          "version": "repo-lines-v1:sha256:6a422dff2fd537a33052320fecc2ebe4f2d29838f64d15a485b13f9ffb737c72:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTlkYmEzMDVkYTE0MjE5YTNjYjBlNTI1M2NmOGI0ZGJmNmZiZGUwYmFjNTdmZDA2OTA4OWJiNDhkMzk1YjFjNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWQxYmJhOWU2ODVlMDkyN2U4ZGI0NjE5ZjE1NWJiNmFlYzY4ZTVkM2ZmZWNiMmY3NTQ2Zjk3MGZkNGU1NDkxNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTYxMzRiMzdlMWQ3OGE0NDI0ZWYzYWI0MjQwNDE0NzU5MTRlZjMxZjBmYWJiOTY5NjVlZGQyNmYyMGRiMGFlMiJ9"
+          "resource": "repo://clusters/homelab/apps/renovate/nfs41-cache-pvc.yaml",
+          "version": "repo-file-v1:sha256:d33ca36c314fa722d36f87755e1023b7ad27e106f700406098294d170c801842"
         }
       ]
     },
     {
       "id": "claim_af434c04a9eb4187b151af1658217b9b",
-      "statement": "Legacy OpenClaw's gateway and backup writer are stopped by GitOps; local and NAS state and four PVC/PV identities remain. Protected off-NAS archive publication and separate multi-root restore verification passed, while compatible old-image boot remains pending. Enterprise activation remains disabled and current capacity admits no isolated canary.",
+      "statement": "The legacy OpenClaw deployment requests zero replicas and suspends runtime backups.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/openclaw/README.md",
-          "version": "repo-file-v1:sha256:1cf1d8be0fb7fb5184e7b2cba1d43a21210fa7123e54bc9dbb63ff55565253de"
+          "resource": "repo://clusters/homelab/apps/openclaw/runtime-backup.yaml#L9-L16",
+          "version": "repo-lines-v1:sha256:2d55c241124db40a1ad451e754de4a91e5cb8dcab7d8b3d7cbe34dae2bc54263:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWNmODNhZTk4NDk1OGM1NjFhYzk2NGMwNDc0MTIwNTRkOThiODhmZWI0YWE1NTgwZjA2Nzk4NmNiODcyYWNhMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTUzMTk0ODMwZDkwZWFjMDBlZmQ1ZmI4MzY4NjgxZDUwNjhiMWYwNzlkMTRhNmRkMzhlYTkzZGY5NmE5YTY5ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTU0MjExMzk5NzQwMzFjMzQ4MmNiOTljNzU4MzRlZDgwNzA3NjAwYWQ0M2ZhYjZhMjA4ZDA2ZjkyZTYzM2MxNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzFiMDBmN2U2ZjkwMGZjNTk0NzEzMjk0N2FhZmNhYzAzMGE0N2JlYWRhZDUwNDZhY2QxNDBjOWEzYWYxZDU4ZiJ9"
         },
         {
-          "resource": "repo://openwiki/evidence/openclaw-enterprise-acceptance.md",
-          "version": "repo-file-v1:sha256:0a046ab21c441248e44560fa55b954220c6efb2d2a8bc984b236bf33a31eb214"
-        },
-        {
-          "resource": "repo://scripts/config/openclaw-enterprise.json",
-          "version": "repo-file-v1:sha256:90f17d07895a3e57a1ba270c7a6bb7c64ad4c236b1fc302c204e2b3d7dbf415b"
+          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L1-L10",
+          "version": "repo-lines-v1:sha256:23fa9e965ed4a3f81c2f9410b329df65e044f5c898ec967b7cd9164579498e58:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5MDg1ZTUwMTM1OGQ0ZWQ4NmJlYjhhNWUwMDRkNjZmZTJhZjBlZGQyYWI3MTMzZjg0MmQ5NTdlZTYwNDNkNDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyNWIxODVhOTFlNjY1NTM4YzMyZTNiNGY5N2NlNmQ5MmRkNjc0YTMxODYyN2ZmYzM4NGM3Y2M5ZWVjM2RlZTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjViZTg1YmRhNDdlNDY4M2MyN2Y5Zjk0YjNjZTEzOTIwOTAwMGY5YjQ2ZTFkOWVkNzI1ZDkzZGRmYjJkZGNiMGEifQ"
         }
       ]
     },
     {
       "id": "claim_49dae6fe73894d9cbe7749c26f7ef825",
-      "statement": "The Enterprise platform branch registers NetworkPolicy, canary, cleanup and Envoy Gateway Argo Applications with automatic sync disabled; kube-router selects no node, canary fixtures stay empty before admission, and no private route or firewall enforcement is accepted from registration alone.",
+      "statement": "The Envoy Gateway Application depends on the Gateway API CRDs, Istio and cert-manager.",
       "evidence": [
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/platform-envoy-gateway/stack.hcl",
-          "version": "repo-file-v1:sha256:8d0d580140ed39bc371b9405cb7a30ac3ac617b77e73d70b85f7db69feffea60"
-        },
-        {
-          "resource": "repo://IaC/homelab/us-west-2/apps/platform-network-policy/stack.hcl",
-          "version": "repo-file-v1:sha256:07453ec42d446aa00a24edfb6b3b53ac157f9b77a39c0a3cd978a6324e82d23b"
-        },
-        {
-          "resource": "repo://openwiki/guides/argocd-app-onboarding.md",
-          "version": "repo-file-v1:sha256:efcea8c03a348042cb8e22051056a1032b4bd0bee6b43c4915d58779256a2461"
-        },
-        {
-          "resource": "repo://openwiki/evidence/openclaw-enterprise-acceptance.md",
-          "version": "repo-file-v1:sha256:0a046ab21c441248e44560fa55b954220c6efb2d2a8bc984b236bf33a31eb214"
+          "resource": "repo://IaC/homelab/us-west-2/apps/platform-envoy-gateway/stack.hcl#L5-L9",
+          "version": "repo-lines-v1:sha256:a2579adcd64893e993dcde21d46e9cb2d0e80793b1dd4ab606d38262761e07c8:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTcxM2MzZjgwYmI4OTQ1MDc5MjZmMWRlYjBmMWE0YTUwODMwMDEyNTk4MWVkMzczM2I4YmJjNThiOTkyM2VmNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjY3MDJjMDY1YjdmMWUxYzdhOGQyMDg3ZjAwOWE0ZWM2NDY1YmY4MWQxODgzY2EwYWJhMjhhZGVlNDYyZThmZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjU5ZmVlYTJmOTc3YWRlMTIxYWY5YzA1ZGRkYmFhNDRmODI5MTE2ZjQ0MGMxYzI4MzczMjEyYjc0NjAyMDZkMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjhhNzMwMmEwMDZlMDg5YjBkMzI0YzU2YjUwNjcyZjNhMjM2YzA4ZDU0YmIwY2JkMzQ5NGM1ZTVlOThmM2YxOCJ9"
         }
       ]
     },
     {
       "id": "claim_6ea097967f8f4bb9a330a1be2cbf70a1",
-      "statement": "LiteLLM's reviewed consumer pins the Linux amd64 child of a repeated-descriptor OCI index rejected by Harbor 2.15.2. Protected scoped run 39210811031 published that exact child before the consumer changed; all four observed nodes were amd64 on October 19. The revised catalog later passed protected all run 40011909180 with matching digests and complete authenticated Harbor pulls; arm64 still needs separate review before node expansion.",
+      "statement": "LiteLLM values use a digest-pinned image from Harbor's GHCR proxy.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/litellm/README.md",
-          "version": "repo-file-v1:sha256:d17f4dd191f38107aa4cfc513de05df88fba7aea063f9212d5fa743f515ccc9b"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/litellm/values.yaml",
-          "version": "repo-file-v1:sha256:6c2a4c6cbcf3e553821f915ae8890faf341f25c45b3aaa207f6826b16e29600d"
-        },
-        {
-          "resource": "repo://openwiki/evidence/openclaw-enterprise-acceptance.md",
-          "version": "repo-file-v1:sha256:0a046ab21c441248e44560fa55b954220c6efb2d2a8bc984b236bf33a31eb214"
-        },
-        {
-          "resource": "repo://openwiki/guides/harbor-image-mirroring.md",
-          "version": "repo-file-v1:sha256:3540a143ba8f81fceb3ee9a015aab044b553a78e4ca805315ca1cd2ed8ca4734"
+          "resource": "repo://clusters/homelab/apps/litellm/values.yaml#L1-L6",
+          "version": "repo-lines-v1:sha256:5d22794315cb21833e35ca0daf81d78a4bb72c2f90b1b8aa8cfc21b3cd164295:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGNiYTVhYjFiMTAxY2E2NGVjNTUzNWQwNGY4YmMzMGQwMDk2ZWMzMWUzNjFiMWNjM2RkMjM3YmFkZGJiODdkMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODhmODUyZjJjYjBmZmNmOGMyODYxMDZhMjhmM2U1MGJjNmZiMzEwNDgzYzcxY2NiNWEwZjg4MGU2NDU5NTg0MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTY1ZmJiNGJjZGFjNTZiNjY2ZDFiODUyMzFiNWM3YmNkMmRmODZiOWFkOWExNWRiZTE1ZDVkNzJkMTNhODZhYiJ9"
         }
       ]
     },
     {
       "id": "claim_765bd39c40034b66970cbee16651277f",
-      "statement": "OpenClaw Enterprise's source-declared, unsynced foundation prepares restricted system and tenant namespaces, RoleBindings, eight retained SSM projections, ingress denial, PostgreSQL certificates, and a dormant PostgreSQL 18.6 StatefulSet with 10Gi local claim template; no database, PVC, route or Installation workload is running from this source.",
+      "statement": "The Enterprise foundation declares PostgreSQL and ExternalSecrets under manual sync.",
       "evidence": [
         {
           "resource": "repo://IaC/homelab/us-west-2/apps/openclaw-enterprise-foundation/stack.hcl",
-          "version": "repo-file-v1:sha256:4458cb40b7b966a9ef35fd93ee525a2f03136025ca5119c26edf65813969fb46"
+          "version": "repo-file-v1:sha256:d68e6f3729eaf1173885058c41e96338a995b7a256b94f7ec6bf14bfd3d8a73c"
         },
         {
-          "resource": "repo://clusters/homelab/apps/openclaw-enterprise-foundation/README.md",
-          "version": "repo-file-v1:sha256:22fe8686a09771aff67128be40a28a1682029b82931eab6a5989e8922d877350"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/openclaw-enterprise-foundation/externalsecret.yaml",
-          "version": "repo-file-v1:sha256:13e2049fdb039f9b24df9c7d1c9aff6f9005fdf09adf981e95a8dfe1f88a4370"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/openclaw-enterprise-foundation/postgres.yaml",
-          "version": "repo-file-v1:sha256:5b01d9104cce65ef4cdd9d3b908c2269583dbf6550ec355c6918bc018987ea7a"
-        }
-      ]
-    },
-    {
-      "id": "claim_f738def33de0450c8e594ae7483883e1",
-      "statement": "Separate staged Octelium and Traefik declarations add an authenticated OpenClaw Enterprise console and exact opaque-Agent private API hosts while the old OpenClaw URL still targets the suspended legacy Service; no Enterprise access has passed live acceptance.",
-      "evidence": [
-        {
-          "resource": "repo://clusters/homelab/apps/traefik/routes.yaml",
-          "version": "repo-file-v1:sha256:5c08f09a8498a34621a6abaff6e4da3066f91d4e149a20d1f4715fd43882e7bf"
-        },
-        {
-          "resource": "repo://openwiki/examples/octelium/homelab-services.yaml",
-          "version": "repo-file-v1:sha256:ae866f2bb5498937d5732111d647a1e6ad3967e8a4bd5120522baa32f7cc1ed3"
-        },
-        {
-          "resource": "repo://openwiki/guides/openclaw-enterprise-rollout.md",
-          "version": "repo-file-v1:sha256:02b9361e381174ad15a53d8757409511e0e49ef1a86ff54450e738e4b224166d"
+          "resource": "repo://clusters/homelab/apps/openclaw-enterprise-foundation/kustomization.yaml",
+          "version": "repo-file-v1:sha256:fa9eca04094132d030902cc41509425186b3a7b6f83ff4fccaccce727af0cbaf"
         }
       ]
     },
     {
       "id": "claim_c0276db66dfe4a428c7de7fa5fb37afb",
-      "statement": "The dormant OpenClaw Enterprise stock-chart candidate declares reviewed Installation startup bytes, immutable Secret contract, Helm values and lifecycle hooks; separate auto-sync-disabled Terragrunt Applications declare foundation and chart registration but have not been applied or synced, and placement and database/storage gates prevent activation.",
+      "statement": "The Enterprise chart references a pinned upstream revision and local values with automatic sync disabled.",
       "evidence": [
-        {
-          "resource": "repo://IaC/homelab/us-west-2/apps/openclaw-enterprise-foundation/stack.hcl",
-          "version": "repo-file-v1:sha256:4458cb40b7b966a9ef35fd93ee525a2f03136025ca5119c26edf65813969fb46"
-        },
         {
           "resource": "repo://IaC/homelab/us-west-2/apps/openclaw-enterprise/stack.hcl",
-          "version": "repo-file-v1:sha256:a053314d7cea4f01f86316b97d3e01703992b2adf0e82d0a8c3aaaa5687b7de1"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/openclaw-enterprise/README.md",
-          "version": "repo-file-v1:sha256:6ab7376353fad6debdb7c743e5f8206bcd4bc3abeb33b3f7d319418baef76940"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/openclaw-enterprise/values.yaml",
-          "version": "repo-file-v1:sha256:b745c6866df832e1a7ba272f4ef8905612fe998babb83820920fa04aa4670ccb"
-        },
-        {
-          "resource": "repo://openwiki/guides/openclaw-enterprise-rollout.md",
-          "version": "repo-file-v1:sha256:02b9361e381174ad15a53d8757409511e0e49ef1a86ff54450e738e4b224166d"
-        }
-      ]
-    },
-    {
-      "id": "claim_dbff4878e83b486cbd0847a96ca87c45",
-      "statement": "Kiali's source-owned ingress policy replaces the operator-generated policy with an equivalent complete TCP 20001/9090 spec. The read-only recheck found the operator policy absent and source policy present; Octelium and Prometheus traffic, broad-source review, and isolated canary enforcement remain open.",
-      "evidence": [
-        {
-          "resource": "repo://clusters/homelab/apps/kiali/networkpolicy.yaml",
-          "version": "repo-file-v1:sha256:2dff6814ce25dc88d15c6873e7b54c6d7db50d5c2dc2fc1c45776ec10fca205e"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/kiali/values.yaml",
-          "version": "repo-file-v1:sha256:557a3962af051478d7953fd0b97868d01899a6b86cf2668cf12717a1417b69ab"
-        },
-        {
-          "resource": "repo://openwiki/evidence/openclaw-enterprise-policy-review.json",
-          "version": "repo-file-v1:sha256:ad8293f4ef9a4a0cfab546f12f29087f24adb656200b9ede12cee0fda6cf352c"
+          "version": "repo-file-v1:sha256:5f9c22674e3bc622f8cccf29a653794836c211b0d09613e18967482d99ee7212"
         }
       ]
     },
     {
       "id": "claim_69919faae29247d2ac5e32c6a1da02b4",
-      "statement": "Nine repository-owned DNS egress policies select CoreDNS Pods on TCP and UDP port 53; offline source checks pass while isolated-canary traffic qualification remains open.",
+      "statement": "Seerr allows both DNS transports to its CoreDNS peer.",
       "evidence": [
         {
-          "resource": "repo://openwiki/evidence/openclaw-enterprise-acceptance.md",
-          "version": "repo-file-v1:sha256:0a046ab21c441248e44560fa55b954220c6efb2d2a8bc984b236bf33a31eb214"
-        },
-        {
-          "resource": "repo://openwiki/evidence/openclaw-enterprise-policy-review.json",
-          "version": "repo-file-v1:sha256:ad8293f4ef9a4a0cfab546f12f29087f24adb656200b9ede12cee0fda6cf352c"
-        },
-        {
-          "resource": "repo://scripts/ci/offline-static-checks.sh",
-          "version": "repo-file-v1:sha256:69de99f266590569802a10af9e0d905c5d2543627249e684ad74f66362fd3bc9"
+          "resource": "repo://clusters/homelab/apps/seerr/networkpolicy.yaml#L43-L54",
+          "version": "repo-lines-v1:sha256:aeedd731ff6b12a0b34a3645d2a14cc95b39136eb3379e886de938c738b483a2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU0YzI1MTNjZDc5MWYxZDFlZDcwYmU2ODFkMzBkMGFmYmIwYzE3ZTEwYWI1Nzc1ZDRhOTNiNmE4YmIwZjgxNWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZiY2M0MmE4NGJkNDhiMDIxZWM0N2IxODZkZGIzOGIwOTUyMjIzNDAzZjM4YTZjY2I3OWJkYTQ2YWE4YmYzYWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjllZTIzNWExMzg0ZDNlYzk4ZDI1YjQyODRkZTlmZTc5NGRkY2ZhYTAyNDM4OGRhZjNiODhkOWE0MjhjNTAwNWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQxZjAzZWE5YmViYmUzYmMwOWQzMDc3NzE0ZTcwOWY3YzVkNGVkOWJhMjdiM2I2ZWQyMTVlZTFmY2JhNzM0ZWYifQ"
         }
       ]
     },
     {
       "id": "claim_45097a72ec12417780258f5431abd5ce",
-      "statement": "The source-only T018 pass narrows declared Cloudflared egress to labeled Istio and Octelium dataplane Pods, Harbor metrics ingress to Prometheus Pods, and Harbor nginx and Mastodon ingress to labeled gateway Pods; Harbor nginx retains Traefik and bootstrap peers, and Mastodon adds ambient HBONE TCP/15008. Flannel does not yet enforce these NetworkPolicies, so endpoint and traffic behavior require isolated-canary verification.",
+      "statement": "Cloudflared reaches OpenWiki and Bazel cache over HBONE, while the Harbor nginx grant selects Traefik and Envoy.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/harbor/networkpolicy.yaml",
-          "version": "repo-file-v1:sha256:3e5aac1ecc637b466942a902d45257fec79f9cd55c6259bb74f2ec7db7419227"
+          "resource": "repo://clusters/homelab/apps/harbor/nginx-access.yaml",
+          "version": "repo-file-v1:sha256:4fe2f46fa0c68ea0e81b2dece279897002c66b4bad1155367b4979cc0ccbfc7e"
         },
         {
-          "resource": "repo://clusters/homelab/apps/mastodon/networkpolicy.yaml",
-          "version": "repo-file-v1:sha256:b70f40f23e4716a435e4b9fa84babfdd578fb6cb4b72357162c3ceab2041f028"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/octelium-public/networkpolicy.yaml",
-          "version": "repo-file-v1:sha256:22487ad94034680e20936d33d7703a37858801be8e9e591aa719597f3542bff0"
-        },
-        {
-          "resource": "repo://openwiki/guides/runtime-isolation.md",
-          "version": "repo-file-v1:sha256:49c9f9bafd760da325b14f25af451f7bd16a9470cd0a2b6080b5ff1227c45f3a"
-        },
-        {
-          "resource": "repo://scripts/ci/network-policy-peers-test.py",
-          "version": "repo-file-v1:sha256:1127146f697fb21439b7a601129a48ad78bff12747d3c57f58516d6a00d2acb7"
-        }
-      ]
-    },
-    {
-      "id": "claim_08b85c651e184aabab1073f5789205d3",
-      "statement": "Renovate T022 is complete: scheduled 19:00 and 20:00 Pods hit the same public canary cache key, and after protected v0.0.2 publication the 21:00 scheduled run refreshed the record and selected a new canary branch proposal.",
-      "evidence": [
-        {
-          "resource": "repo://specs/004-run-renovate-in-cluster/tasks.md",
-          "version": "repo-file-v1:sha256:3784db9dd5c37d04f9bf2025be343b09757c7d40bd3394a88610accb85099d87"
-        },
-        {
-          "resource": "repo://specs/004-run-renovate-in-cluster/tasks.md#L74-L75",
-          "version": "repo-lines-v1:sha256:688e58fa7162abea026b2d4980cce4c2fb37392ab18f699405cc731f2cb4d6ba:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTlkYmEzMDVkYTE0MjE5YTNjYjBlNTI1M2NmOGI0ZGJmNmZiZGUwYmFjNTdmZDA2OTA4OWJiNDhkMzk1YjFjNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDVkOGY2M2E0YmQ0YTI4ZjNkYmRkYzU3ODBmOTAyZTg0NjIyOTEzY2Q3ZGM2ZjZmNDEzYWRjNzk4ZjFiODQ1OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWQxYmJhOWU2ODVlMDkyN2U4ZGI0NjE5ZjE1NWJiNmFlYzY4ZTVkM2ZmZWNiMmY3NTQ2Zjk3MGZkNGU1NDkxNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2I3Y2I3NzliNjgzZGJiODQxOWNmNDEzZWEwYzFlN2YzOWM0NjllOGJjM2YyMzJhNTA4MDE0MjBiMGMyZGU0YSJ9"
-        }
-      ]
-    },
-    {
-      "id": "claim_8b5c600e23284fbc994c8765a7e95b60",
-      "statement": "Renovate T045 is complete: retained 17:00 repository-tagged lookup failures and alerts recovered in the 18:00 Job; the 03:00 missed-slot drill fired RenovateHourlyCycleMissing, and the restored 04:00 scheduled Job succeeded after alert clearance.",
-      "evidence": [
-        {
-          "resource": "repo://specs/004-run-renovate-in-cluster/tasks.md",
-          "version": "repo-file-v1:sha256:3784db9dd5c37d04f9bf2025be343b09757c7d40bd3394a88610accb85099d87"
-        },
-        {
-          "resource": "repo://specs/004-run-renovate-in-cluster/tasks.md#L145-L146",
-          "version": "repo-lines-v1:sha256:06114a754a7662215d2c7c8d6f10990b4c72e9fad5ded30a6155cc8b62abc75c:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2IyMjg0NTM0MzBiNWE4YzlhODFlYmM5OWE4NjZiMWExNmM3MWIyMGUxMjczOGQ2Y2Y1YmI2MjY0MWFlN2Y0YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWU3YjgxYTQ2Zjc2YzRmYjFiNTU4ZjdkNjEyOTAwYTVjZjBlYTkyMzZkMTI4NTFiZjYwZGExZmM2YWZjMjBkZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmUzNGUxODFjY2M4ZjA3ODllMDEyNzAxNDA1ZDdkNGM0ZDMxMDcwZWQxNTcxNzYxODViZWZkZDQ2ZWEzZjhkOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzY0M2M1MTMwMzE1YmQyZmExNjMxYjI4NGRlNzg5MDRkMjM5OWM3YWUyMzBiMTk3ZjdjZjM0NDM0NmFhOGU0YiJ9"
-        }
-      ]
-    },
-    {
-      "id": "claim_a5f8cba223b046b2baacb669a1513c02",
-      "statement": "The 2026-10-20 13:07–13:15 UTC post-shutdown recheck leaves Enterprise placement blocked: the best worker has about 3,398 MiB unreserved versus a 4,096 MiB initial steady request and 9.74 GB root-filesystem space free; all workers have less than 10.74 GB for a new 10 GiB local claim under the existing /var/lib pattern, acer lacks the 2,304 MiB database-plus-gateway minimum, and unrelated Pods prevent NoSchedule taint isolation.",
-      "evidence": [
-        {
-          "resource": "repo://openwiki/evidence/openclaw-enterprise-acceptance.md#L374-L400",
-          "version": "repo-lines-v1:sha256:b544b50f0ce0c8aa2c97b77335a2fd89669e871bdd1b7f848d3f7d8530bc2a88:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0NDM0M2E2MDczNjZhNzE2N2JhZmQ0MTgxYjhiOGM4YmFlYzNiZjkzNDlkNzc1MDVhNTJkMDkwNDBlY2I1MmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU1OGUyYmYwNDlhMjViZGRiMWFlNDQxYzgxMjc0ZDU0MjQ4NjFiMDdmMTRmYTY4NzA3NGQ4MjBmZjRlMmFjNmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMwMjRhZGQ5M2I1NmNiMmM4MDJhMTYxM2QyNDMxMTI1YWY4MWFhZThiMTYxYzc0YjFjYzcyMzRhZjVhYzc0ODkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU2ZDNlMTE0NzUwZDE3OTU5NjFjODkxMWMxZTZmY2M0MWIxMTFkZTg1ZGU1ZWRkNWZhMjRmZjdkZTU2NWFlNjcifQ"
-        }
-      ]
-    },
-    {
-      "id": "claim_9baa40f2bf824b43b0a9aca5b14e7d94",
-      "statement": "Read-only expected-spec fixtures source-bind three Cordium policies at pinned v0.12.7, four Octelium Genesis policies at pinned v0.35.0, and ten Octelium Enterprise generated policies; all 17 complete specs are bound, while pinned generator-binary renders and live enforcement remain unverified.",
-      "evidence": [
-        {
-          "resource": "repo://clusters/homelab/apps/cordium-bootstrap/generated-networkpolicies.json",
-          "version": "repo-file-v1:sha256:2f6410a4d6dde1e6d5545692d1f7d91f812849749417cb8496e3b54b0f6d7ea0"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/octelium-enterprise/generated-networkpolicies.json",
-          "version": "repo-file-v1:sha256:c30a3a0191b7d423b30cf9b14444a2a2ad8ab2987632b0dc3597b4ae14ae45b2"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/octelium/generated-networkpolicies.json",
-          "version": "repo-file-v1:sha256:21fa8b28e09fef82aa93d143b531c14d0b201ad06170c625c06342b10c146ac7"
-        },
-        {
-          "resource": "repo://openwiki/evidence/openclaw-enterprise-policy-review.json",
-          "version": "repo-file-v1:sha256:ad8293f4ef9a4a0cfab546f12f29087f24adb656200b9ede12cee0fda6cf352c"
-        }
-      ]
-    },
-    {
-      "id": "claim_c80db162aa5f411599688eea41b7b37d",
-      "statement": "Pinned Cordium ws-main and Octelium svc-upstream constructors hardcode public IPv4 and IPv6 all-port egress without a configuration input; additive NetworkPolicies cannot narrow them. Reviewed upstream patches or forks, rebuilt pinned images, actual generator renders, and isolated canary traffic qualification remain required before enforcement.",
-      "evidence": [
-        {
-          "resource": "repo://openwiki/evidence/openclaw-enterprise-policy-review.json#L2017-L2055",
-          "version": "repo-lines-v1:sha256:8c5952af52df7631e445c933760ecf042da1de267f06838df66036e603264bb1:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlYWExNGIxYmQzN2JhOTYzYmU5YTExMjU1ZDViZmM2ZGNiZDdlYTc4MzhhY2Q0NjExNGYwMzVhNzdlZWRiMDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVkMWVkYmE5YjcwYjI3MmEzZTZkM2NhMDEwNDVkYTQ5M2E2ZmY2MjAwMzQ1ZGFlMWRiOTdjOWI5YWM3NTMyY2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQxZGZjMWIxOWZkMjIzNDIxZTA4YTYwNzgwNzU1YWMzZTY5N2M1YmIxOGM1NmNkNjA2YjY2ZWJmYTY1MjcxY2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNhZGNjZTBiMjk3MjdlZDFlNjViMmUyMjVjYmFmOTY1NDZjYWMwMWE1MTFhZmU4N2I1YjAwZTJhYjNhYTRjYmUifQ"
-        },
-        {
-          "resource": "repo://openwiki/guides/runtime-isolation.md#L178-L203",
-          "version": "repo-lines-v1:sha256:1aef65d9c5acad4e5e9ce7e85f6538c959810dde4af9afff3667d341f6243d08:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM1ZDczZmM1MmE0YmRhYzcxNTYyYzI3ZTdiNTYxOGU5NDNhZjM2OTY4ODZiODU5NTA5YmNkOWJlMTVlNzk0MDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyZTlkMzg5ZDJjYTkxMTlkMWZkMjY0MDljNzVmYzJhNThiOGE1MThmZGU4NTIzMmY3Y2RkNWE3YjM2NmYyZmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE0NDUwNzAyMjAxYmJhYzQ3MjcwNWY3MDU4NWM5ZjYyZTdiNzk4YTRmYjYzMjQ0NDE0NzQ2NDk0YTZmNjdmYjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRmMTYxZmRmNWRmNmE1NjYxMDdhMmYwYTdhMDBmYTAzYTIzYTViYTdmZDRhMTkyMDQxYWFiMWM3OGQ5M2FhMDMifQ"
-        }
-      ]
-    },
-    {
-      "id": "claim_177aaa90270b469cb95319ead02bf1a7",
-      "statement": "The protected Enterprise workflow invokes a pinned full-sync helper, but the committed unselected installation phase blocks Kubernetes sync. Reconcile, stop, and verification route through a source-bound exact-main one-shot Job dispatcher, yet the disabled operator gate prevents Job creation; restore and acceptance remain separately blocked. Offline fixtures check source, identity, and dependency ordering.",
-      "evidence": [
-        {
-          "resource": "repo://.github/workflows/openclaw-enterprise-operations.yml",
-          "version": "repo-file-v1:sha256:9b51da10d90073767e90f8fd6901ca2d05dcc9c4d7ff39026fb4d4fd46810fbf"
-        },
-        {
-          "resource": "repo://scripts/ci/openclaw-enterprise-journal-operator-test.py",
-          "version": "repo-file-v1:sha256:5610a0a5ec4ad00547c063588f47567d7f68aa7c85cfacc5b22babdcde63d0aa"
-        },
-        {
-          "resource": "repo://scripts/ci/openclaw-enterprise-stage.sh",
-          "version": "repo-file-v1:sha256:73fb944f151cb4f5e20e2a7c92125e03592f46564c93afe786bc0fe923020cd2"
-        },
-        {
-          "resource": "repo://scripts/config/openclaw-enterprise.json",
-          "version": "repo-file-v1:sha256:90f17d07895a3e57a1ba270c7a6bb7c64ad4c236b1fc302c204e2b3d7dbf415b"
-        }
-      ]
-    },
-    {
-      "id": "claim_8911c2014ec54c3ea616c5fd2a949369",
-      "statement": "An offline-tested Enterprise Installation binder can attest and bind the reviewed startup Secret. A fixed protected binding lane is declared, but hosted-runner delivery of its owner-controlled 0600 bootstrap key and any live binding receipt remain absent.",
-      "evidence": [
-        {
-          "resource": "repo://.github/workflows/openclaw-enterprise-operations.yml",
-          "version": "repo-file-v1:sha256:9b51da10d90073767e90f8fd6901ca2d05dcc9c4d7ff39026fb4d4fd46810fbf"
-        },
-        {
-          "resource": "repo://scripts/ci/openclaw-enterprise-bind-installation-test.py",
-          "version": "repo-file-v1:sha256:01c0a5ea9d09dee52723bf5a2944a38d630f205e8c3a9a7131eb692623be1b91"
-        },
-        {
-          "resource": "repo://scripts/openclaw-enterprise-bind-installation.py",
-          "version": "repo-file-v1:sha256:fedf388eaee3a30d53858e2e5141b6ed737307c7e9f8e7a0008588056a136996"
-        }
-      ]
-    },
-    {
-      "id": "claim_d1d962b833b04ae7a4921efec5f8d8dd",
-      "statement": "The source-only Enterprise reconciler journals one logical Namespace, Configuration and stopped Embedded Agent; its offline-tested active path guards a native-origin generation-2 update and second revision while preserving uncertain stop intent. A one-shot operator Job path and clean-source operator image recipe are staged, and protected publisher run 40056484158 signed and fully pulled the selected exact-source operator digest. No Job or Agent is live: activation is disabled, the distinct OpenRouter key is absent, and PV placement and bootstrap file proof remain pending.",
-      "evidence": [
-        {
-          "resource": "repo://.github/workflows/openclaw-enterprise-images.yml",
-          "version": "repo-file-v1:sha256:d55163c42044caef70d3b141068c43126ec0e6865f13bdd615475cb3781fc461"
-        },
-        {
-          "resource": "repo://builds/openclaw-enterprise/build-operator.sh",
-          "version": "repo-file-v1:sha256:f13433ae9373cb1e6a201408a326b0eccf2c7ce0e38c224509b0d22e8b94daa4"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/openclaw-enterprise-operator/README.md",
-          "version": "repo-file-v1:sha256:a3e3bf71df5df27bf59ff7ef84c42923641d99a0e454340f603fc7f28eaa7f62"
-        },
-        {
-          "resource": "repo://openwiki/evidence/openclaw-enterprise-acceptance.md",
-          "version": "repo-file-v1:sha256:0a046ab21c441248e44560fa55b954220c6efb2d2a8bc984b236bf33a31eb214"
-        },
-        {
-          "resource": "repo://scripts/ci/openclaw-enterprise-active-test.py",
-          "version": "repo-file-v1:sha256:2030cd2c47c73019487dd65a826bc18f7a25c014372e6d22f93f87f9e595ebaa"
-        },
-        {
-          "resource": "repo://scripts/ci/openclaw-enterprise-operator-image-test.py",
-          "version": "repo-file-v1:sha256:1ef8b8d531ae9d5fd475d851cb9375d9d843d6b410e4e1c5856ee2ea8f713b93"
-        },
-        {
-          "resource": "repo://scripts/config/openclaw-enterprise.json",
-          "version": "repo-file-v1:sha256:90f17d07895a3e57a1ba270c7a6bb7c64ad4c236b1fc302c204e2b3d7dbf415b"
-        }
-      ]
-    },
-    {
-      "id": "claim_5aceb6eb6a9e46dcb66332ead3a678fc",
-      "statement": "The dormant network-policy cleanup Application follows reviewed fixture and firewall removal commits. Live fixture resources block ownership stages, and private owner approval of a versioned snapshot gates rule deletion. Capture through release reject canary-node Pods outside reviewed system and cleanup Pod identities while cleanup runs; after cleanup Pod deletion, release rechecks only reviewed system Pods before taint removal. Changed system Pod UID after firewall removal requires separately reviewed recovery.",
-      "evidence": [
-        {
-          "resource": "repo://clusters/homelab/platform/network-policy/README.md",
-          "version": "repo-file-v1:sha256:43820b4068f5f523d6ef924a5c156421f529702a8c16d915ddc025198fe6bf7d"
-        },
-        {
-          "resource": "repo://scripts/network-policy-canary-node.py",
-          "version": "repo-file-v1:sha256:cf444c3fba8f1c4a64e598cb16f68d62eb3da36b8847d2e57ba03558d9a6fc40"
-        },
-        {
-          "resource": "repo://scripts/network-policy-cleanup.py",
-          "version": "repo-file-v1:sha256:72c0ddc5dd815d5c75f1dad3fba3fb86422835a5436f31b76e4d1fe0388bb79f"
-        },
-        {
-          "resource": "repo://scripts/network-policy-ownership.py",
-          "version": "repo-file-v1:sha256:e9bf6b3255d79dc5a49d6c9b3f24553214fbf5ba2f2f4f7b6b43db32b896f8f3"
-        }
-      ]
-    },
-    {
-      "id": "claim_81bdee7c95934798b867aa7abcb2408a",
-      "statement": "Pod inventory checks and firewall deletion are not atomic, so a Pod tolerating the isolation taint could arrive during deletion; live activation remains blocked until isolated placement excludes that arrival or a reviewed repository-owned isolation path is added.",
-      "evidence": [
-        {
-          "resource": "repo://clusters/homelab/platform/network-policy/README.md",
-          "version": "repo-file-v1:sha256:43820b4068f5f523d6ef924a5c156421f529702a8c16d915ddc025198fe6bf7d"
-        },
-        {
-          "resource": "repo://scripts/network-policy-cleanup.py",
-          "version": "repo-file-v1:sha256:72c0ddc5dd815d5c75f1dad3fba3fb86422835a5436f31b76e4d1fe0388bb79f"
+          "resource": "repo://clusters/homelab/apps/public-tunnel/cilium-policy.yaml#L53-L70",
+          "version": "repo-lines-v1:sha256:5be86c3068df6cad58b29de06dd8006c9de226feeecdc802b844f1297019c814:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3MjMyYzM4ZDU3M2U4YTY0ZjcxYjI0NjQwZTkxMjQ1NzZkNTkxNjUzN2NjYWJlZGMxMGMzZTAwNTg1OTgzY2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk2ZWZmMDdlMWIxYmVmOGEzMWI3MDZhNTYwYTM0M2FiZjlhZDM3ODhmM2IxN2U2MWNmYzcyOGZmZTllMDk1MzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJlMjJhZDFmNzMwMjgwN2ZjNDgwMTA0YWNhYjY0ZmMwYmZkMmUwYzYwODZmNmNiYzc2YTkyYmYyNmVjOWJmMGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc1M2U4ZWY2MjI2MmIyNzI5YTU5M2QxZTA1MzJkMjIyMzE2MTJmYWU5Y2FmYjIxYTk3MWFlNjJkZWIwOGQ0NmEifQ"
         }
       ]
     },
     {
       "id": "claim_006286d3b86c4ef88c852ec628513ff6",
-      "statement": "The Enterprise operator bundle is unregistered source that declares a retained 1Gi local journal claim, read-only proof RBAC, and private-network intent; the absent static PV and safe node placement prevent live admission.",
+      "statement": "The journal operator includes a retained local storage class and scoped reader role.",
       "evidence": [
-        {
-          "resource": "repo://clusters/homelab/apps/openclaw-enterprise-operator/README.md",
-          "version": "repo-file-v1:sha256:a3e3bf71df5df27bf59ff7ef84c42923641d99a0e454340f603fc7f28eaa7f62"
-        },
         {
           "resource": "repo://clusters/homelab/apps/openclaw-enterprise-operator/journal.yaml",
           "version": "repo-file-v1:sha256:49d2cf4bb55085c72ed748fdb5fffcacc4845392e0927e0d21c8a1031f953103"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/openclaw-enterprise-operator/networkpolicy.yaml",
-          "version": "repo-file-v1:sha256:b6297bac11316aac4d0c7ba1716c71de2493b8d552632a8d53f4e1a319e7d3ce"
         },
         {
           "resource": "repo://clusters/homelab/apps/openclaw-enterprise-operator/rbac.yaml",
@@ -717,120 +277,78 @@
       ]
     },
     {
-      "id": "claim_ce34030fb2a34d7881528f8d5831b832",
-      "statement": "The corrected 2026-10-23 check leaves Enterprise activation blocked. Embedded OpenClaw uses one 1,792 MiB Gateway on the agents selector with a 10 GiB local state claim; the 768 MiB Harness request is Dedicated-only. Only acer has disk for Gateway and database local claims, but their 2,304 MiB floor exceeds its 1,802 MiB free requests by 502 MiB. A 4,096 MiB co-located planning reservation, split peak margin, and isolated worker canary remain unadmitted.",
-      "evidence": [
-        {
-          "resource": "repo://clusters/homelab/apps/openclaw-enterprise/profile-input.json#L61-L66",
-          "version": "repo-lines-v1:sha256:1b65e73dec72885a328c8f136fc42bf9271f59d985c6eb416cb9ba6759d867f5:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGU0Y2VkYzhlMDQzYWU5MzdjMzk0NjJkYjczMDg3NTk1YTJmYmZjZDkxOTFlYjZhMmRjMzE5NThlNzdmM2ZkYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODRlNTc1MDJiNmFkZDk5Zjg3NWRmMDJkYzA3MjA0MTc0MGE1OTRhZmNiNWJmMGM3OTc4NmI0MGYzZjkxN2M1YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGNhNmE5NTEzMGY0Zjc0ZTQ0NDIzNmU3NTE4MzFmMDk0MmQ1ODhiMDdlOGNmYmNlMDExODg2OWQ2MzhlNjBjZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjIsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGY3MzlhMDZjMWNiYjEyNDRlMzM2M2QzOGJjZjlmYTUwY2U4NGZlZDM5OWMyMTkzYTNjN2YwOGQ1OTkxOGIyYSJ9"
-        },
-        {
-          "resource": "repo://openwiki/evidence/openclaw-enterprise-acceptance.md#L438-L497",
-          "version": "repo-lines-v1:sha256:a3930e4913321bdb1feca418ab206b541d1f12e9fe22c7eecfff3bd4781e7736:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZmMmY3YmE1YzU4N2JjMWI4OWZhMDFmZDEwNDRmZGQ4Mjk4MWU1MjAwMDZjMDQxZGM5MWE3NzI0MmU3MWIxNTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJkYzA4Mjg0ODBhMDFkZGUzNGY4MzRkMjY0ZTRkZDE3YzAyZjE4Y2Y4YWRhNWIwYmUxYjEyNmM5NDQ2ZTdlZmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzZDU2MGM5ZDEyNDYxN2YzOTg3ZjcyNTdiY2VlMjFjNmY1MjAxNWMyZDQ1ZGQ3YWIyMzU4YWJkZTM5MTZlZTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNjN2FhYTAzNjkyMDdlYjFkNzczNzZmYWNlODgxYzY3ZjRlY2Q1ZGUxMjc0NzVjYTAxYTk1YzUxMWYwOGRmYWUifQ"
-        },
-        {
-          "resource": "repo://specs/003-replace-openclaw-enterprise/research.md#L150-L153",
-          "version": "repo-lines-v1:sha256:7234126d60dc7803de8f87f9d6a8c991178998943c91ab8746e8948257708ef7:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzFjMDk2MTA5YzBjNjk1OGUzMjE3YzBhMDhmMzFiMzg4MTYzOTRhYjNjNzRmN2U4MzhlZjhiNTkwMTkwZGNmYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTM5YjcyZjM4MjYxMDcyNTBjNTdkZDY1OTBhNTY1MmNiNzk0MzE1YTExYzAzZDNmNzQxOTBhMTRlY2E2YjVkYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTc1NDYwNjAzNDVmYzBhM2FlNmY3NWI5MDNhMDc5YWQ5NmI1N2MzZTdmYzIwZDdlNTkyOTlmMmEzNDFhZDE4NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWViZGJiNTNkZWRlNTMxYTg5NmU0YWEyYjFkYzZlN2ZiOWRhZTIyZmY1M2RhOWE3N2U4ODdhOTY3YzI4YTg5YiJ9"
-        }
-      ]
-    },
-    {
       "id": "claim_d0294ea2ad664c5d91b923725fd4fc53",
-      "statement": "The dormant Enterprise backup candidate requires exactly one stopped-writer marker with a nonempty claim UID, but there is no scheduled backup, live UID proof, or sustained writer fence.",
+      "statement": "Enterprise backup checks writer stop and consistent recovery material.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/openclaw-enterprise-foundation/README.md",
-          "version": "repo-file-v1:sha256:22fe8686a09771aff67128be40a28a1682029b82931eab6a5989e8922d877350"
+          "resource": "repo://clusters/homelab/apps/openclaw-enterprise-foundation/backup.sh#L10-L38",
+          "version": "repo-lines-v1:sha256:6000a2028713bd0c1d247e9756c6e2fc81b13f48a65e7f75923b587b843cfa7a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM1NWU1MmY3N2Q0YjhlYTVhMWQwMDY4ZTM4OWU0MzcwOGY2MWFkMmRiM2I3N2FiZWRlZGVmNWYxYmMwMWNmMzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNmYTdiZjRhYjQwYjk2OGQ1M2FkNmU2YWQ5MDRiN2Q2ZGIzZDlhMjY0NjRmZDljN2ZlM2MyOTE3ZTViM2M0ZDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFlYWVjMWFjMTRiNzRlNzdhZGI2MTU2NGY1NjE4ZGVhMmRhNzkwOGFiYjUyNjNjZGYxOWVkOThkOTI3OGJjNjAifQ"
         },
         {
-          "resource": "repo://clusters/homelab/apps/openclaw-enterprise-foundation/backup.sh",
-          "version": "repo-file-v1:sha256:12d468da123124f2d1bfcf69e3daa6deef7c279240c0fc4c097b209b5a2cfd8d"
-        },
-        {
-          "resource": "repo://specs/003-replace-openclaw-enterprise/tasks.md",
-          "version": "repo-file-v1:sha256:1eb05dd5facaeda3619e28a1de9d2aee528ca8cc10745c74edf43f35723847ae"
+          "resource": "repo://clusters/homelab/apps/openclaw-enterprise-foundation/backup.sh#L70-L74",
+          "version": "repo-lines-v1:sha256:48728843c860f5925c79de043403d886133673d1e8dbc8351935e9cb051fdeed:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzg2ZjU1ZDNlOTdhZGJiMmJiMjY2Y2I3NzBiNGU4Y2M5YmJlOTNmZjZhYTkwZDkzYjkxMzQ0MzVhMjQ0NzI2MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjMxYzdkYmI5NDFiMjQ5NDNjNzczNTQzYWFmMzcyZTk3NTMxNGFhZjk0MmVjYjJhOGQ3YWVmNjUxMDExNjRhYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDE3MmIyNTBmOTVlMTlhYWFmNDdiZWFiNDVjZGQwYmIzMGZkNzFmNWFlNzdkYTRlZjUzNmVhYTBkZDY3NThmMSJ9"
         }
       ]
     },
     {
       "id": "claim_204e72b52f294fa5b27b973aa1c76d8d",
-      "statement": "The active Istio Application remains on 1.27.3 with automated self-heal, while the 1.28.10 chart candidate is disabled and outside the Argo source and Kustomize output.",
+      "statement": "The registered Istio charts use 1.27.3.",
       "evidence": [
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/istio/stack.hcl#L10-L111",
-          "version": "repo-lines-v1:sha256:4e533c510221d4e719f24af7d58c4c0de7d587882abdb20ab4c335a728996bb0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAyLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI1ZjhkMmQ5Y2RmZjJlODA4ZDMxZjI5NjhmYjRhMmY0NjEyNzlmZmUzYTFkNDgwODY1YjlhNzU0NmJjMzc0ZDIxIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIwNDhhOTA3ZjQ3MTk4M2UyMGFjMDYyNmNjMTA0YzU1YTdiZDhlZTlkNDAxNjUyOTIzYjI2MDUxZWQ0OTJjOGZiIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJkMzBjZGQ1ZDlkOTc2NmQyNWMzMjEyMDA0Yzc3Mzc2OGU5OTE4YjM4NjY2OTc5Mjg3NmRhZjE2MmJiOWMwMjFhIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiIyNjI2ZDJkYTZlYzU0ODRhN2JkNDBiN2U5ODk0NjdkNjI0MzQ0YjU3ODU5MmNkNmY1MWVlZDRjOThjYzdiYTFjIn0"
+          "resource": "repo://IaC/homelab/us-west-2/apps/istio/stack.hcl#L130-L137",
+          "version": "repo-lines-v1:sha256:47b4a53fcfcc8726d513dbecb55e026a657212d77e9a692869a05c2ed22b0146:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDk1YjhjNWJmODYzNzQzNjcxZGVmM2Y2MzBlYjIzMmQ1OWE3YTYzNGEwNzBmYzQzNmVlYzM3YTg2NzRlNmMzMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjNjZmYxZDQxNTNhNzhkYzgzZGE0ZjI1MjUyY2QxMDI1OTk3ZDAwODUzZGE5ZGQ1NDUwZWM3YzBhYWM2ZjcxNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjhhYjViZTM2YTgzNGNhYzA3MjMzMjQ5OTk0ZGMxZTk5NmNiNTgxY2RkMmVhODlmMGMwN2Y1ZjM2MGE4MmJhMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmY0YzM1ZjBkZDYzYjFkMDViN2MzOTQ3MTQzZGExZjNiOGI0YWY3MmZkZDFhYzNhMTAzYWJlNzAwNDlmMjQ2NiJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/istio/README.md#L1-L8",
-          "version": "repo-lines-v1:sha256:2646dc2bb6cef9f57f1da4bf64824406a954129b66b3282f52ffd15a255953e5:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzhjMTNmYmQ3NDlhYmI2YmZlYTA0MzgxZTk4NTBhY2M4YTI5ZWQxOTExMjU5M2Q2Zjc0NjMxNTVkMjg5YTljNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTAxMGFiNmUyOTE2MWE3NDE1NzQ3YzQ2ZTQ5YjFkMjdlZDdiMTMxYzNhM2YxZjkyMDExYTdlYzViMjBkYWQzMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTU3MDEyZjg3NjJkYjFlNGVjZjk2ZmJiOTY0MTg1NTU3ZjA1Y2FjZGRlZTNhZmYyYmZjNWExYjc4NWE1MTg1NiJ9"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/istio/upgrade-1.28.10.json#L1-L8",
-          "version": "repo-lines-v1:sha256:e130afa80c0e69f6c82a46a637279586dcc5fe4f9c5be89849172a73f4589bc3:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTZmYjA4ZmRhMWFjYjk1N2I2MTE2YmQzNzgxMWExZmU0MWEwMTYxMWMwNjMxZWRiZjc4NmQ2ODg5YTI3YTU1YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjljYTg5MWJmZjdhYzFmN2NlYWFlNDBlZjA1MTA2NmJlOWVmZTQ3YjRlNDI4MWU4NmMzMTliZTJjNTVlYmNlNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmU4MmU1MzVjNjVmMjEzMWMxNmM5ZGFlZmNmY2VlNDUzNzg3NDlkYjJmNTZmYzkwOWU0M2UwYjJkMTI3MTM0NiJ9"
+          "resource": "repo://IaC/homelab/us-west-2/apps/istio/stack.hcl#L34-L51",
+          "version": "repo-lines-v1:sha256:cc2c9fb46c43dfc91c9830d008c1a8cb2c009ab70567c2bdf2fd48497c2b6298:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5NWI4YzViZjg2Mzc0MzY3MWRlZjNmNjMwZWIyMzJkNTlhN2E2MzRhMDcwZmM0MzZlZWMzN2E4Njc0ZTZjMzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5Yjg1NmE0NDNhYzdhOWUwMGY5Y2FjNzk0N2RlZjZiOTEyNmM5NGY3NGNjZDQ3ZmJjZjM5MTZkMTFlOTA4MjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJhMzQ2MmNkNDIyZWQzZDY4Y2Y2YTczYWVlZjc3ZTI2MjUzODg3MjhlY2ZkZmYyYjgyZjlmYzRlMGEzZTRhODkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY2N2JhN2I4NzFlMGI4OGI1MDE4YmQzNDVjMjhjOGZmNGMyOTM1MTY5YjU2NTRmZWEwZTliYjVhYThjMDE2NzQifQ"
         }
       ]
     },
     {
       "id": "claim_02404d1353f440158d86843e10019538",
-      "statement": "The declared active Istio 1.27.3 sources and chart inventories use the replacement blob.istio.io repository with unchanged versions and package hashes. A scoped Terragrunt apply and live Argo source and unchanged-image verification remain required; the old GCS AppProject entry stays for rollback until that proof.",
+      "statement": "The Istio stack selects the Harbor proxy for its upstream chart sources.",
       "evidence": [
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/istio/stack.hcl#L10-L101",
-          "version": "repo-lines-v1:sha256:134e6a492740497bf76790789a7937af9ba6f519b577b4ced357d8a6401491cd:eyJzZWxlY3RlZExpbmVDb3VudCI6OTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmOGQyZDljZGZmMmU4MDhkMzFmMjk2OGZiNGEyZjQ2MTI3OWZmZTNhMWQ0ODA4NjViOWE3NTQ2YmMzNzRkMjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3MjVjYmIxMDYyZDhjODFmZGRhNTE2YzJiOGMyOTcyYzUwODk3MzNlNzJlYzZkODBkNjI5MWMzYzk2YzlhYzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQzMGNkZDVkOWQ5NzY2ZDI1YzMyMTIwMDRjNzczNzY4ZTk5MThiMzg2NjY5NzkyODc2ZGFmMTYyYmI5YzAyMWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUxNTBlMjAyOWIzOWI4MDA0ZThkMTM5OWFlYWJiZDc2OGI1OTIwMTlhZmRhODk0NTNiYzA4NTMwYjViNDA4MTgifQ"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/istio/README.md#L19-L25",
-          "version": "repo-lines-v1:sha256:513d314d9feb30f9ec9bab09492b1ba08c11c8784554ee7a5f176e5cb6246929:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWRlYjgwMjVhNDI2ODhhYzk5OTRlZWNhZTk0NGIxMzM0ZTQ4OGYxM2VkNjViMDY1MTBlNzQ0NjNkOTA5NTdjMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmJhMzFlOWYyZDcxNjg1NTQxM2Q1YWJhMzhiNmQ2NzQ5MTMzNTFhMzFlOGI2YjQzMjhmY2RhMzlkMTEzNWQxZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjE2ZTQ1MzM4YzU5ZjVhMWFmYjdjNmM4YzcwYWE2ZGRjNjkzNTRlNDM1MDFmOWJlMzY0MmQ5YjJjYjllYTljMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTk4ZDRlMzk5ZWUxZGU1YTM2MDBiZTI5N2I4ODVlY2JjOWRhYmUzNTA1NGU2YTNkY2QzMWZjNzI5MGMzZTk3OSJ9"
+          "resource": "repo://IaC/homelab/us-west-2/apps/istio/stack.hcl#L34-L51",
+          "version": "repo-lines-v1:sha256:cc2c9fb46c43dfc91c9830d008c1a8cb2c009ab70567c2bdf2fd48497c2b6298:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5NWI4YzViZjg2Mzc0MzY3MWRlZjNmNjMwZWIyMzJkNTlhN2E2MzRhMDcwZmM0MzZlZWMzN2E4Njc0ZTZjMzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5Yjg1NmE0NDNhYzdhOWUwMGY5Y2FjNzk0N2RlZjZiOTEyNmM5NGY3NGNjZDQ3ZmJjZjM5MTZkMTFlOTA4MjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJhMzQ2MmNkNDIyZWQzZDY4Y2Y2YTczYWVlZjc3ZTI2MjUzODg3MjhlY2ZkZmYyYjgyZjlmYzRlMGEzZTRhODkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY2N2JhN2I4NzFlMGI4OGI1MDE4YmQzNDVjMjhjOGZmNGMyOTM1MTY5YjU2NTRmZWEwZTliYjVhYThjMDE2NzQifQ"
         }
       ]
     },
     {
-      "id": "claim_ffb1a8164a9440458675366709c1ee0f",
-      "statement": "Enterprise stop and stopped verification require both the runtime response and an independent unfiltered raw PodList in the dedicated openclaw-agents tenant Namespace; it must have a resource version, no continuation page, and no Pods. Tenant RBAC grants pods/list, while uncertain or remaining Pods block stop completion.",
+      "id": "claim_dc87f6be18554afdb936258790202643",
+      "statement": "Seerr, Sonarr and Radarr opt into ambient at pod level.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/openclaw-enterprise-operator/rbac.yaml#L44-L68",
-          "version": "repo-lines-v1:sha256:ab9b76cd0cd928357694e3ddb42b3954d7b93bfc091bc6167935bf7a1f10d7af:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUzYTZkYzQ3NWIzYmM1MzUyMmNlZTEyMDFmMmNkNGFjNWFkMzM2NTVhYWQxNTg3MWI3Mzc3OWUwYWUxODZiMmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUzYTZkYzQ3NWIzYmM1MzUyMmNlZTEyMDFmMmNkNGFjNWFkMzM2NTVhYWQxNTg3MWI3Mzc3OWUwYWUxODZiMmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ5NWMyYTQ4MTU5MjNkYTllMzgyMmIxOTU1ZmMzOGVjMDNiNmQ5NDBjYmNhMzI4NTI4MjIwNDUwZTNhZTkyMmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIwODI0OTFmNWMxODI1MzFmMGQ0MWYzNDYzYjBhNWNkNTUzMWJjOGI0MDgzNWQ2Njc0Y2Q0MmI1MWIwZWNlMmMifQ"
+          "resource": "repo://clusters/homelab/apps/radarr/values.yaml#L8-L14",
+          "version": "repo-lines-v1:sha256:9f1a8b88991fd99ba731224bce5661e0a6a4d8528174c2a1688eb62f21b6fd8c:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzI1YjE4NWE5MWU2NjU1MzhjMzJlM2I0Zjk3Y2U2ZDkyZGQ2NzRhMzE4NjI3ZmZjMzg0YzdjYzllZWMzZGVlOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjlmZGU3YWI4MTgwNjYxMDFmNzEyMDI5MmFhOTE3ZTFhODhiMmE5NWI4NmI0Yjc0MzBkYjYyNmI3MjBhZjNjZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODQwMDU2MGUxNTdiNTgxNTdhNjMzMzdkMmNiYzJiY2U5YmFjOGU2YzQwYTBkYTBmNzQxOTQ0YmVjNjU1MjM2MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWU2NjcxOTI4MjNhODRjNjY0YzMzZGVjY2Q1YjIxYTFmNmJmMGI5NjI2NmVjODU2YmNjNmRlMzNmYmFjMTcyMCJ9"
         },
         {
-          "resource": "repo://scripts/openclaw-enterprise.py#L1665-L1670",
-          "version": "repo-lines-v1:sha256:69ab560cd31df25783ddea75db40eb67130e57255c11fdb5c2edb7c4ad177546:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTljNzE0OTdjZmM4MmU2ZmUwZmZmZjBiMDYyMzY1ZWY0OTcxNTM4OGE2NTQ3Yjk3YTEzMDBmN2VlYTI4ZjAyZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjZlMWE2ZDY3MTY0OGU0N2ZlMzJkMzBmZDMwYjljNjJhNTJkMmFkN2YzOWVlY2MyYzY3ZmFlMTEyNTJlMDIxNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDQzYmQ1ZWM0NzU5MzcxNTAwMGM1Y2JjOGM5ZjAxZjRlOTAxOTg1Y2RjOGRhNzFiZmQ0OTBkNjExMWEzOTkyYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWYyZTU2MGMyMTdmMzg0ZDk5MzQxMDM5YjNiZmEyZDcyMWZiNDViN2UzN2ZlYmQ5YmUxMmNmMmI5MzhhZmFlMyJ9"
+          "resource": "repo://clusters/homelab/apps/seerr/values.yaml#L12-L18",
+          "version": "repo-lines-v1:sha256:93b8beee6f58e3650acd2d0130e8aebecbb585957d5f8e7739459a9a43f511a1:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTg3ZjcyYmUzNGJiZjA3NTYzZTdiNjNiYzQ0YzRiNTcyYjkxMTcyN2YzNDMyNzNmMTdkZmNhN2FkMDY4YmNkMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2IzNDJiOTdmZGExOGZmZjQ0Mzc0ZWIxZDEyN2FmYTEzYjcwNTJiMjZmNmFlM2ExODU4ZWE5ODA4ODdhYmUwZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNjODI2ZjRjMzE2ODQ2NDBjNWI4ODJlOTAzMWQwNWFiOThhNzY0NTcwMzQ5MDg4YjVhMWRmOTA0MWMzZDQzNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmUzMjk2ZmI2ODljYWZjZTAyYWE3Y2ViZjQ4ZjQ1NWJiMjRlZDRkNGZjZGRlYzgxOTkzZDZiMjY4ZWVhYmQyOSJ9"
         },
         {
-          "resource": "repo://scripts/openclaw-enterprise.py#L1736-L1741",
-          "version": "repo-lines-v1:sha256:2d3af5e9ec43bd863e55a3e9c53982573b270a189e24ef6c98dcfe5141977aa9:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzEzZmFhN2IwMTlkMjJhNTk0NmVkYTlkZTY2YWE3ZTc3YzA3MjBlNTA0ZDcyYWQ0M2IwYzFkMWJmNDRjMTVmZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjY0YzkwNWE3ZDdhODFmNWFiZjUzZTFjMjg5YTRjZjJmZGY3MjlmNWRhMTk5ODllNWEwYzdlZjhjMzUyYmJlZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODBjZjRkMWIyODdhN2EzOWU0YzUwNmYyYTUzYTJiYjQxMzlkYTJiZmZkNmQwYWUwOGQxNjI1OTJlOTVkNmViYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjc2ZDM3MWJkNjkwMWI3OGRkN2I2YTEzMDA3MDljNTc5MzA5ZjQ3MDdhMmRkMzJlNjhmNTRhYzQ5OTJjM2QwMSJ9"
-        },
-        {
-          "resource": "repo://scripts/openclaw-enterprise.py#L404-L414",
-          "version": "repo-lines-v1:sha256:cab7b9d2a7da5b3c27f03667cd373f79b0933111e17007231c9a75b556b55853:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyZjNhNjM4NTBiNzAzNmU0ZjI2Zjg2ZWMxN2E5MzM1ZTA0MzkwN2Q2N2VhYzM0ODBlM2Y3YWYyZDE2NDZiNmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiZGU1ZTQ0MDFkZDU0MzYzNjc2OWIyZGNmYzQ5YzU0ZWRiYTA1OGJkNmEzNmNhMjNiMDJlZDA4MzUyYzUwNTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNmYWNmZDkxNGZiMWE4OWIyMjA0NzU5YzZmMTY4Yjc0MDNkYWU3YzlmYjZmMGI1NDgwZjczM2U0Yjk1ZDU4Y2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRkZDI4ZTIyYmRlM2QzNWM3NGRmMWNkOWU1ZGJlZjIyZmQzMzg0OGIwNDc2Mzk4MjYzYTU0ZGI5NzUyMTA5NmIifQ"
+          "resource": "repo://clusters/homelab/apps/sonarr/values.yaml#L8-L14",
+          "version": "repo-lines-v1:sha256:9f1a8b88991fd99ba731224bce5661e0a6a4d8528174c2a1688eb62f21b6fd8c:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzI1YjE4NWE5MWU2NjU1MzhjMzJlM2I0Zjk3Y2U2ZDkyZGQ2NzRhMzE4NjI3ZmZjMzg0YzdjYzllZWMzZGVlOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjlmZGU3YWI4MTgwNjYxMDFmNzEyMDI5MmFhOTE3ZTFhODhiMmE5NWI4NmI0Yjc0MzBkYjYyNmI3MjBhZjNjZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWU3YjJlNDljZWJhZWUwYWNmZWYwNmExY2I2ZGU0ZWJhYTljYzk0ZmI0NjI5Njk2OTBkOTkwN2RmNDhmYmU2YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWU2NjcxOTI4MjNhODRjNjY0YzMzZGVjY2Q1YjIxYTFmNmJmMGI5NjI2NmVjODU2YmNjNmRlMzNmYmFjMTcyMCJ9"
         }
       ]
     },
     {
-      "id": "claim_b345416484b1488e86ed70ba80449b40",
-      "statement": "The protected prepare-restore stage fetches exact versioned legacy archive objects into separate scratch. Runs 39942297939, 39951803625 and 39966041305 failed before receipt download or worker execution. The repaired source uses bounded exact-version S3 ranges, verified reader slices, append rollback, full-digest promotion and fixed public transfer subphases. Later guarded resume-restore run 40050057926 verified the cached archive and receipt and prepared a separate private NAS scratch recovery tree. T014 compatible boot remains pending; original PVCs and claims stay retained read-only.",
+      "id": "claim_451d342ff9f041dc90647c3bd7e10043",
+      "statement": "Maintainerr is paused with no reconciliation or backup jobs in its Kustomization.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/openclaw/README.md",
-          "version": "repo-file-v1:sha256:1cf1d8be0fb7fb5184e7b2cba1d43a21210fa7123e54bc9dbb63ff55565253de"
+          "resource": "repo://clusters/homelab/apps/maintainerr/kustomization.yaml",
+          "version": "repo-file-v1:sha256:35b1f079fabae7bcc5ef53b723662174aabd2d155e1265f7e272c62093b9dc2b"
         },
         {
-          "resource": "repo://openwiki/evidence/openclaw-enterprise-acceptance.md",
-          "version": "repo-file-v1:sha256:0a046ab21c441248e44560fa55b954220c6efb2d2a8bc984b236bf33a31eb214"
-        },
-        {
-          "resource": "repo://scripts/ci/openclaw-enterprise-download.py",
-          "version": "repo-file-v1:sha256:c32a6d36d561e9f3903193aae0bbbea0db66ee4bb19aa146be20ec55605a6708"
-        },
-        {
-          "resource": "repo://specs/003-replace-openclaw-enterprise/tasks.md",
-          "version": "repo-file-v1:sha256:1eb05dd5facaeda3619e28a1de9d2aee528ca8cc10745c74edf43f35723847ae"
+          "resource": "repo://clusters/homelab/apps/maintainerr/values.yaml#L1-L8",
+          "version": "repo-lines-v1:sha256:d761a4eaf1c50b77a7ad048feba67249f9bf935a25212bfa08cde0b8c07a0e10:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTkwODVlNTAxMzU4ZDRlZDg2YmViOGE1ZTAwNGQ2NmZlMmFmMGVkZDJhYjcxMzNmODQyZDk1N2VlNjA0M2Q0OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2NjYmYyOTgzMGM2NmU5ZDkzMmE2MmRhNDI0YWM2NDEwNmQ0ZjY0NWJhOTBlNGVmNWM4MTk1ZDZiYTViNzVhMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTY4YjRhOTFjZWFiYjdkZmZhMDk2NjUyMGZlNGU2MGU1NzQwMWEyNjg4N2NjNmQyNzk5NzdlNmU5NGIxZTQyOSJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-10-31T22:40:48.699Z"
+    "at": "2026-12-26T05:38:31.103Z"
   }
 }

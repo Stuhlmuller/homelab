@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:8af82f57e5e77aae65cda1b2c2af107f9c86a5c4452411caca00f2a3c81b7b15",
+  "claims": [
+    {
+      "id": "claim_6888cbf273b946e3a009be9584b1c026",
+      "statement": "The control-plane ownership patch disables built-in CoreDNS after platform-dns takeover and must stay out of initial bootstrap.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/talos/patches/controlplane-coredns-gitops-ownership.yaml",
+          "version": "repo-file-v1:sha256:fe5d6ac06f9878962ad39baa54a57d82e7be0f53c1fb363cbad2260ed8baefa3"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.0",
+    "at": "2026-12-26T05:38:31.103Z"
+  }
+}

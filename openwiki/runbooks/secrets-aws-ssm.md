@@ -4,40 +4,26 @@ title: "AWS SSM Secret References"
 description: "SSM and ExternalSecret contracts plus coordinated Multica PostgreSQL password rotation on an initialized persistent volume."
 tags: ["runbook", "secrets", "aws"]
 sources:
-  - id: openwiki-source-664c834cf8c51093d63fbef4
-    resource: repo://scripts/litellm-provider-credential.py
-  - id: openwiki-source-fd05994eb55b0e1cf42320bb
-    resource: repo://clusters/homelab/apps/harbor/bootstrap-job.yaml
+  - id: openwiki-source-e0b65a42f5873ab62a3cd082
+    resource: repo://clusters/homelab/apps/argocd-image-updater/kustomization.yaml
+  - id: openwiki-source-43413ec2068dd0ec052c1fea
+    resource: repo://clusters/homelab/apps/argocd-image-updater/proxy-readers-externalsecrets.yaml
+  - id: openwiki-source-f6d90292074ee837d918e89e
+    resource: repo://clusters/homelab/apps/argocd-image-updater/values.yaml
   - id: openwiki-source-64bca48d4f10b0676e24742b
     resource: repo://clusters/homelab/apps/harbor/externalsecret.yaml
   - id: openwiki-source-584942349e9deaf323c58e09
     resource: repo://clusters/homelab/apps/openclaw-enterprise-foundation/externalsecret.yaml
-  - id: openwiki-source-c728e68797517895d00bd9f9
-    resource: repo://clusters/homelab/apps/renovate/cronjob.yaml
+  - id: openwiki-source-500c19e4044fe1088cd60c0d
+    resource: repo://clusters/homelab/apps/openclaw-enterprise/values.yaml
   - id: openwiki-source-6680389f3ee90f86c4c9a782
     resource: repo://clusters/homelab/apps/renovate/externalsecret.yaml
-  - id: openwiki-source-8f8dab72ff0b7636d31aef4b
-    resource: repo://openwiki/guides/openclaw-enterprise-rollout.md
-  - id: openwiki-source-f19aa740c5d820d4dd28114e
-    resource: repo://openwiki/guides/operator-infrastructure.md
-  - id: openwiki-source-2170f836209310971c5e7b70
-    resource: repo://openwiki/guides/secrets-aws-ssm.md
-  - id: openwiki-source-249f8996a9ec8263ee227cf0
-    resource: repo://IaC/homelab/us-west-2/apps/openclaw-enterprise-foundation/stack.hcl
   - id: openwiki-source-1f0ad12bbff1986d64be6620
     resource: repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl
-  - id: openwiki-source-379810dcab1205ffb941d2cb
-    resource: repo://scripts/ci/platform-maintenance-stage.sh
-  - id: openwiki-source-13711977c9ca794932b4c8ee
-    resource: repo://scripts/config/platform-maintenance.json
-  - id: openwiki-source-7941d9a35910fdb69c63e9c1
-    resource: repo://scripts/openclaw-enterprise-bind-installation.py
-  - id: openwiki-source-fdfe98760ed73d2ac287a83c
-    resource: repo://scripts/openclaw-enterprise-startup.py
-generated: { by: "codex", at: "2026-10-23T18:25:34.713Z" }
+generated: { by: "codex", at: "2026-12-26T05:18:26.107Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-10-29T05:33:11.026Z
+    at: 2026-12-26T05:18:26.107Z
 ---
 
 # AWS SSM Secret References
@@ -48,12 +34,10 @@ Canonical runbook: [`openwiki/guides/secrets-aws-ssm.md`](../guides/secrets-aws-
 
 ## Image automation identities
 
-The Chainguard/Image Updater contract uses two future GitHub App identities:
-the proposer may write only `codex/image-updater-proposals`, while the promoter
-is used only by the reviewed `homelab-production` workflow for a non-force main
-update. Do not reuse the Terragrunt apply role or commit private keys. Add new
-SSM references and exact reader grants only in the companion governance change;
-until then the updater stays at zero replicas and no ExternalSecret is enabled.
+[Argo CD Image Updater](../../clusters/homelab/apps/argocd-image-updater/values.yaml)
+requests one controller replica. Its [reader configuration](../../clusters/homelab/apps/argocd-image-updater/proxy-readers-externalsecrets.yaml)
+uses External Secrets and the `aws-ssm` store. Check the registry reader
+separately from Renovate's GitHub App credentials.
 
 Commit SSM paths, ExternalSecret contracts, and safe placeholders only. Runtime
 values stay outside git; External Secrets materializes application credentials
@@ -81,16 +65,16 @@ writer activation remain separate gates.
 
 ## OpenClaw Enterprise model key
 
-The dormant [foundation](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/openclaw-enterprise-foundation/README.md)
+The [foundation](../../clusters/homelab/apps/openclaw-enterprise-foundation/externalsecret.yaml)
 declares eight retained `OnChange` ExternalSecret targets across
 `openclaw-system` and `openclaw-agents`. `occ-database` templates separate
 application and migration URLs from generated passwords; both require
 PostgreSQL `verify-full` TLS against the declared retained root CA. The admin
 and backup passwords remain in separate Secrets. Rotation needs a committed
 `generated-secret-revision` advance and consumer verification. The manifests
-are declared under an auto-sync-disabled Application but have not been synced;
-source alone proves no SSM value, projected
-Secret, issued certificate, or running database.
+are declared under an auto-sync-disabled Application. Verify the dedicated
+model key separately from the chart's installation Secret. Source alone
+cannot prove materialization, certificate issuance or database readiness.
 
 ## Protected Talos access
 
@@ -104,12 +88,11 @@ for current human access and upgrade procedures.
 
 ## Harbor native receipt prerequisite
 
-The generated `/homelab/harbor/robot-scan-password` parameter is present as a
-version 1 `SecureString`. Read-only IAM inspection confirmed its exact
-External Secrets reader grant, and a targeted plan from `main` at `f6506136`
-found no changes on 2026-10-18. The Harbor `OnChange` ExternalSecret still
-needs GitOps reconciliation and a successful PostSync bootstrap before the
-protected native receipt can run. See the [Harbor contract](../operations/harbor-oci.md).
+The [Harbor ExternalSecret](../../clusters/homelab/apps/harbor/externalsecret.yaml)
+reads `/homelab/harbor/robot-scan-password`. The October 18 inspection
+recorded version 1 and a matching reader grant at `f6506136`. Check current
+metadata, reconciliation and bootstrap results before relying on scanner
+access. See the [Harbor contract](../operations/harbor-oci.md).
 
 ## Multica PostgreSQL Password Rotation
 

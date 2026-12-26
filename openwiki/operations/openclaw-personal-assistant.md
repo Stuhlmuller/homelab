@@ -8,15 +8,22 @@ sources:
     resource: repo://clusters/homelab/apps/openclaw/assistant/bootstrap.py
   - id: openwiki-source-1a1a01e3db3c30a111cb3145
     resource: repo://clusters/homelab/apps/openclaw/assistant/config.json
+  - id: openwiki-source-00d374aa17b82a33b8b28024
+    resource: repo://clusters/homelab/apps/openclaw/runtime-backup.yaml
   - id: openwiki-source-b26876230e53fd853d7bcbea
     resource: repo://clusters/homelab/apps/openclaw/values.yaml
-generated: { by: "codex", at: "2026-10-10T23:00:00.726Z" }
+generated: { by: "codex", at: "2026-12-26T05:18:26.107Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-10-10T23:10:58.872Z
+    at: 2026-12-26T05:18:26.107Z
 ---
 
 # OpenClaw personal assistant
+
+The [personal assistant](../../clusters/homelab/apps/openclaw/values.yaml)
+requests zero replicas and its [runtime backup](../../clusters/homelab/apps/openclaw/runtime-backup.yaml)
+is suspended. The diagnostic results below describe earlier runs. Verify
+the running revision before using them to assess a resumed instance.
 
 Source: [archived runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/openclaw/README.md) and `assistant/`.
 

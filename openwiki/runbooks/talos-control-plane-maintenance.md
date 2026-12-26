@@ -8,41 +8,24 @@ sources:
     resource: repo://clusters/homelab/apps/langfuse/values.yaml
   - id: openwiki-source-5eb041b69ecfffa36cf7ffbb
     resource: repo://clusters/homelab/apps/n8n/values.yaml
-  - id: openwiki-source-e84e79af70aa76ff1e5928ad
-    resource: repo://openwiki/guides/argocd-node-pressure-2026-10-10.md
-  - id: openwiki-source-b1ffa4114052aa5dfacab93d
-    resource: repo://openwiki/guides/talos-control-plane-maintenance.md
   - id: openwiki-source-d15d8af567654cd0f94c3158
     resource: repo://IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl
-  - id: openwiki-source-2a039ed5aad5ca72f1f03c9a
-    resource: repo://scripts/ci/network-policy-registration-test.py
-  - id: openwiki-source-379810dcab1205ffb941d2cb
-    resource: repo://scripts/ci/platform-maintenance-stage.sh
-  - id: openwiki-source-719a8f57b80adfae662090ca
-    resource: repo://scripts/ci/platform-maintenance-test.py
-  - id: openwiki-source-13711977c9ca794932b4c8ee
-    resource: repo://scripts/config/platform-maintenance.json
-  - id: openwiki-source-79ade26d1f528d349dc08fed
-    resource: repo://scripts/network-policy-canary-node.py
-  - id: openwiki-source-1d91dece74882a3fae04c364
-    resource: repo://scripts/network-policy-cleanup.py
-  - id: openwiki-source-ba849f5dbd0942cee0b0087d
-    resource: repo://scripts/network-policy-ownership.py
-  - id: openwiki-source-cdfffc7b29677732b4694b38
-    resource: repo://scripts/platform-maintenance.py
-generated: { by: "codex", at: "2026-10-23T18:25:34.713Z" }
+  - id: openwiki-source-e784d7ab9b51fa7390780719
+    resource: repo://scripts/ci/etcd-offline-restore-check-test.py
+generated: { by: "codex", at: "2026-12-26T05:18:26.107Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-10-29T05:33:11.026Z
+    at: 2026-12-26T05:18:26.107Z
 ---
 
 # Talos Control-Plane Maintenance
 
 Canonical runbook: [`openwiki/guides/talos-control-plane-maintenance.md`](../guides/talos-control-plane-maintenance.md)
 
-The declared Talos minor-version and Kubernetes upgrade ladder is wired in
-source but inactive. Keep the historical patch audits separate from the
-unpassed placement, recovery, publication, and live upgrade gates below.
+Separate historical patch audits from current recovery evidence. The
+[offline restore tests](../../scripts/ci/etcd-offline-restore-check-test.py)
+check source preservation and reject inconsistent metadata before publication.
+They do not start a control plane. The former upgrade dispatch is retired.
 
 The incident-specific November 2 worker helper and its fixtures have been
 removed. That cleanup does not establish incident recovery; current incidents
@@ -121,24 +104,15 @@ Pod nodes and node pressure before treating that mitigation as live. The
 [Argo reconciliation incident](../guides/argocd-node-pressure-2026-10-10.md)
 records the second stall's exact timeline.
 
-One capacity risk remains outside this placement change: the
-[`n8n` controller](../../clusters/homelab/apps/n8n/values.yaml) has no node
-affinity, requests 512 MiB, and permits 2 GiB on a worker with 1.28 GiB
-allocatable. After the webhook migration, measure its steady and peak use and
-review placement or its memory budget through GitOps. Its `Recreate` rollout
-can register active hooks at startup, so verify the
-[callback route](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/n8n/README.md) before restarting it.
+The [n8n controller](../../clusters/homelab/apps/n8n/values.yaml) prefers
+`zimaboard-1` with weight 100. The scheduler can still place it on another
+worker. Compare the 768 MiB request and 2 GiB limit with current allocatable
+memory and observed peaks before maintenance. Check the webhook route before
+a Recreate rollout because startup can register active hooks.
 
-Other capacity follow-up remains after recovery. `zimaboard-1` scheduled requests
-were 82% of allocatable memory but limits were 627%; OpenClaw and the active
-Cordium workspace alone could exceed node capacity, while Octelium Enterprise
-used several 5 MiB or empty requests. Historically, `zimaboard-2` ran
-BestEffort Prometheus and Argo CD components on 1.28 GiB allocatable memory.
-Measure recovered usage, then correct requests, limits, or capacity in
-[`openclaw/values.yaml`](../../clusters/homelab/apps/openclaw/values.yaml),
-[`octelium-enterprise/resources.yaml`](https://github.com/Stuhlmuller/homelab/blob/830a6d7716d8e2bc0d48c44c028949ef52dcf649/clusters/homelab/apps/octelium-enterprise/resources.yaml),
-and [`prometheus/values.yaml`](../../clusters/homelab/apps/prometheus/values.yaml).
-Do not invent limits while metrics are unavailable.
+The earlier capacity review measured requests at 82% of allocatable memory
+on `zimaboard-1` and limits at 627%. That workload mix included retired
+services. Measure current pressure before changing resource budgets.
 
 The canonical runbook also owns the dated 2026-08-25 corrupt-object recovery.
 That recovery is exact-key and snapshot-first, with a Talos snapshot-restore

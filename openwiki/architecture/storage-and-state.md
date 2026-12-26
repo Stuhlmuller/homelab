@@ -6,60 +6,30 @@ tags: ["architecture", "storage", "stateful"]
 sources:
   - id: openwiki-source-3cae87753a0e502a1e05c1f3
     resource: repo://clusters/homelab/apps/openclaw-enterprise-foundation/backup.sh
-  - id: openwiki-source-489371bb6baef577dc131a87
-    resource: repo://clusters/homelab/apps/openclaw-enterprise-foundation/postgres-tls.yaml
-  - id: openwiki-source-4aa900d84e01409d13d834a6
-    resource: repo://clusters/homelab/apps/openclaw-enterprise-foundation/postgres.yaml
   - id: openwiki-source-4b551d11e16fb851a8676ce2
     resource: repo://clusters/homelab/apps/openclaw-enterprise-operator/journal.yaml
-  - id: openwiki-source-20275bab1ec480742e28a50f
-    resource: repo://clusters/homelab/apps/openclaw-enterprise/preflight.mjs
-  - id: openwiki-source-8918085c21c3a103803f7fbe
-    resource: repo://clusters/homelab/apps/openclaw-enterprise/profile-input.json
-  - id: openwiki-source-c0340a70f42e716d4daed12a
-    resource: repo://clusters/homelab/apps/renovate/cache-init.cjs
+  - id: openwiki-source-00d374aa17b82a33b8b28024
+    resource: repo://clusters/homelab/apps/openclaw/runtime-backup.yaml
+  - id: openwiki-source-b26876230e53fd853d7bcbea
+    resource: repo://clusters/homelab/apps/openclaw/values.yaml
   - id: openwiki-source-52536621afbfff1f8abeed59
     resource: repo://clusters/homelab/apps/renovate/config.js
   - id: openwiki-source-c728e68797517895d00bd9f9
     resource: repo://clusters/homelab/apps/renovate/cronjob.yaml
-  - id: openwiki-source-69fb134c80ee4cb4ba2ed124
-    resource: repo://clusters/homelab/apps/renovate/local-cache-pvc.yaml
-  - id: openwiki-source-caf6d77fd092a28e8583a6a2
-    resource: repo://clusters/homelab/apps/renovate/pvc.yaml
-  - id: openwiki-source-aa130e9d46ea963100bed0b3
-    resource: repo://clusters/homelab/platform/storage/renovate-cache-local.yaml
-  - id: openwiki-source-df5b234ace5ca38a67ae3b6b
-    resource: repo://openwiki/evidence/openclaw-enterprise-acceptance.md
-  - id: openwiki-source-8f8dab72ff0b7636d31aef4b
-    resource: repo://openwiki/guides/openclaw-enterprise-rollout.md
+  - id: openwiki-source-e37f66fb56bb8a73f03f9667
+    resource: repo://clusters/homelab/apps/renovate/dedicated-cache-pvc.yaml
+  - id: openwiki-source-c9b031fe359a7f1e47ab686b
+    resource: repo://clusters/homelab/apps/renovate/kustomization.yaml
+  - id: openwiki-source-110352ff5d4b0f02cfa8b6d1
+    resource: repo://clusters/homelab/apps/renovate/nfs41-cache-pvc.yaml
   - id: openwiki-source-249f8996a9ec8263ee227cf0
     resource: repo://IaC/homelab/us-west-2/apps/openclaw-enterprise-foundation/stack.hcl
-  - id: openwiki-source-d0de55404aabd71445d94e5a
-    resource: repo://scripts/ci/openclaw-enterprise-download.py
-  - id: openwiki-source-b3bdcadf54edf75020440bdd
-    resource: repo://scripts/ci/openclaw-enterprise-operations.sh
-  - id: openwiki-source-91161c3887f6aa107b3c0d6b
-    resource: repo://scripts/ci/openclaw-enterprise-recovery-test.py
-  - id: openwiki-source-38f54948f5bf90d0cb9bddb7
-    resource: repo://scripts/ci/openclaw-enterprise-stage.sh
-  - id: openwiki-source-b7865f8f7c461f149710edda
-    resource: repo://scripts/ci/renovate-cache-recovery-test.mjs
-  - id: openwiki-source-039f74d4187431e0344dd883
-    resource: repo://scripts/ci/renovate-cache-stats-log-test.mjs
-  - id: openwiki-source-9100b7266ad774f6eeda0265
-    resource: repo://scripts/ci/renovate-config-test.js
-  - id: openwiki-source-d2206c7f78c1ec59c3551c13
-    resource: repo://scripts/config/openclaw-enterprise.json
-  - id: openwiki-source-aa83e90c74e65ee6187dbbb5
-    resource: repo://specs/003-replace-openclaw-enterprise/research.md
-  - id: openwiki-source-4f1f492ff2ee386585deee86
-    resource: repo://specs/003-replace-openclaw-enterprise/tasks.md
-  - id: openwiki-source-2031a4cf1c03de6b7fcceacb
-    resource: repo://openwiki/exec-plans/active/renovate-in-cluster.md
-generated: { by: "codex", at: "2026-10-30T03:10:21.033Z" }
+  - id: openwiki-source-1f0ad12bbff1986d64be6620
+    resource: repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl
+generated: { by: "codex", at: "2026-12-26T05:38:31.103Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-10-30T03:10:21.033Z
+    at: 2026-12-26T05:50:18.178Z
 ---
 
 # Storage And State
@@ -251,6 +221,10 @@ operator SSO offsite cadence and post-write rollback. Completed and partial
 captures are retained without automatic pruning. It grants no AWS access.
 
 ## Retired Fleet storage
+
+The [SSM parameter catalog](../../IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl)
+retains Fleet and Sure database credentials independently of the retired
+workloads. Keep these recovery dependencies in scope when reviewing storage.
 
 Fleet's runtime and ingress were retired through GitOps at revision
 `6b13a6c`. The namespace and its MySQL, Redis, and backup PVCs remain Bound;
@@ -1031,6 +1005,15 @@ failures so stale catalog state cannot trigger a silent redownload.
 
 ## OpenClaw identity coordinator ownership
 
+The [legacy deployment](../../clusters/homelab/apps/openclaw/values.yaml)
+requests zero replicas and its [backup schedule](../../clusters/homelab/apps/openclaw/runtime-backup.yaml)
+is suspended. The separate [Enterprise foundation](../../IaC/homelab/us-west-2/apps/openclaw-enterprise-foundation/stack.hcl)
+disables automatic sync. Its [backup procedure](../../clusters/homelab/apps/openclaw-enterprise-foundation/backup.sh)
+requires a single stopped-writer marker and rejects changes during capture.
+The [operator journal](../../clusters/homelab/apps/openclaw-enterprise-operator/journal.yaml)
+requests 1 GiB of retained local storage. These declarations cannot prove
+that a backup ran or a journal is bound.
+
 The stopped legacy OpenClaw used a shared Pod-local coordinator directory owned by UID/GID `1000`,
 mode `0700`, because the NFS export reports anonymous ownership. Persistent
 state and recovery limits are documented in [OpenClaw Runtime State](../operations/openclaw-runtime-state.md).
@@ -1173,6 +1156,9 @@ The cache is rebuildable and contains private metadata. Restrict access
 to the cache and its logs. Keep credentials outside the cache.
 
 The CronJob forbids overlap and the writer takes an exclusive lock.
+The [storage probe](../../clusters/homelab/apps/renovate/config.js) flushes
+a 4 KiB file and removes it. Failure stops configuration loading. A successful
+probe only establishes that this small write succeeded.
 The `homelab.stuhlmuller.dev/renovate-capacity=verified` label limits
 placement to qualified nodes. Only `acer` qualified in the December 20
 check. Repeat the [portable cache procedure](../guides/renovate.md#portable-qnap-cache)
