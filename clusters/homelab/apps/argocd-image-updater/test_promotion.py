@@ -350,6 +350,25 @@ class MediaTests(unittest.TestCase):
         self.now.return_value = 1000
         self.assertEqual(p.media_digest("sonarr", self.new), self.new)
 
+    def test_every_media_app_requires_its_own_config_backup(self):
+        for name in p.MEDIA:
+            with self.subTest(name=name):
+                self.assertTrue(p.backups_current(name, 1000))
+                lookup = p.kubernetes
+                expected = (
+                    "/apis/batch/v1/namespaces/media/cronjobs/"
+                    + name
+                    + "-config-backup"
+                )
+                with patch.object(
+                    p,
+                    "kubernetes",
+                    side_effect=lambda path: (
+                        {"spec": {}, "status": {}} if path == expected else lookup(path)
+                    ),
+                ):
+                    self.assertFalse(p.backups_current(name, 1000))
+
     def test_restore_must_start_after_latest_backup(self):
         self.job["status"]["lastSuccessfulTime"] = "1970-01-01T00:00:03Z"
         for name in ("sonarr", "radarr", "prowlarr"):
