@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:258d23853fed5cd9a95909a08b579764ed6bd754a9671cafbe48329fe3c1ead8",
+  "pageVersion": "sha256:9d960db17ba7b4987f538476ba7e097c54754cdc25978d01341dccde6cefd7e3",
   "claims": [
     {
       "id": "claim_55b86ee1a2c84c38b6ee21ad09016edc",
@@ -13,7 +13,7 @@
       ]
     },
     {
-      "id": "claim_6c4abccce3454943b5cf559d4bf6e069",
+      "id": "claim_e92297ad9be748e9af67cad97798deb4",
       "statement": "The dedicated Kuma status route matches only GET and HEAD for /status, /api/status-page, /assets and the exact /icon.svg path.",
       "evidence": [
         {
@@ -25,6 +25,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T07:08:18.012Z"
+    "at": "2026-12-26T07:10:30.193Z"
   }
 }

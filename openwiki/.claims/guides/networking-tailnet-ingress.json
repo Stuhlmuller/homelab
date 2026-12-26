@@ -1,20 +1,20 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:31d83c8bb9cebfabd03eea71f9995230b6137412b9425a72879e3aae279c80ea",
+  "pageVersion": "sha256:6be62e122acca2a1c8821d15d970359bbaaef2918f1659eaff8731ddd8fc3183",
   "claims": [
     {
-      "id": "claim_d5bd8783a2de493dbd3bf285a9bb39a8",
-      "statement": "Kagent workload monitoring is disabled after retirement.",
+      "id": "claim_5b975b195e7a4c00a95073ab9a524f7e",
+      "statement": "Tailnet DNS restricts private lookups to approved names and Services.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/uptime-kuma/monitors.json#L274-L281",
-          "version": "repo-lines-v1:sha256:0d25cc64eb06d2516e1bcbea7fee7e7570e885258d8e0870a14bc7637152714f:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWZhZWZkNTc4NGMyZmJhYTk1MzRjYjVkY2M2MTEyMmEwYzIxMmIyMTNiYTM0NGFiNWRjMTZlNDBkNWU1YzlhOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWYwY2RiOTcyYTdiZmI3ZWQyNDZmOWZmNjcyMzg1ZTU1ZjQ5NjhmYzExMDQzZGM1YjY4NGQ1MWRmYTMxZGJjYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzJmNGQ4NTA3MjUwY2U5NDIwOGIwYzhjYTE1MzQxNTQ3YzE1NjAxNmRhNTFjMmU2NTM0ZDQ1OWI2MmFmNWJjMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTZjOTU1M2ZiZDFmOGE1OWE2NTg3OTMwMmIyYjUxYTFlZDViMzY4Y2Q3YmIyYWQxMjFlN2U4MjE3MmYzNjBkZSJ9"
+          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L55-L75",
+          "version": "repo-lines-v1:sha256:69311991dfd2d7ffb4c54967a89545533e1da483764f45c3dd0748d12f50e8f2:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVkYjIxZWFlNWFlMDQ0OTg1MzM5YzMxNjIwYWEyZDgxZTM4YTVjNDkxZTgyMTY0NWE2MTU0MGU2MjU3MmRkOGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmMDE0MzRlNGEzNDk1MmIwN2IzNGVlYTg1M2E3NzJkYjMwMGRiYzM4MTc2NWI3ZDM2YWI1Y2RjMTA1M2NiNmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM4MjZkYjI1MTRlY2JhZmJkZDBhMWFmMGNjYmM5YzVhMDBmODQyNWZhMWY4NDE5M2Y3NjM3YTQ1ZTZjZTFiZGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRmZTA2NGRhYzEyZWJmMTYxOGUwMmE1MGJlNjJhZGIyN2YxY2I5ZmZhMzlmNjJkNTE1N2Q3ZDcxMzI2NDM1MWQifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T06:47:56.287Z"
+    "at": "2026-12-26T06:58:31.153Z"
   }
 }
