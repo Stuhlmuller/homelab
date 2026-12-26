@@ -10,7 +10,7 @@ inputs = {
       "argocd.argoproj.io/compare-options" = "ServerSideDiff=true"
     }
   }
-  image_update = {
+  image_update_handoff = {
     paused = true
     images = [{
       alias            = "litellm"
@@ -21,6 +21,7 @@ inputs = {
     }]
   }
   spec = {
+    syncPolicy = { automated = { enabled = false } }
     destination = {
       namespace = "ai"
     }
@@ -29,7 +30,7 @@ inputs = {
         repoURL        = "harbor.stinkyboi.com/proxy-ghcr/berriai"
         chart          = "litellm-helm"
         path           = "."
-        targetRevision = "0.1.832"
+        targetRevision = "1.110.4"
         helm = {
           releaseName = "litellm"
           valueFiles  = ["$values/clusters/homelab/apps/litellm/values.yaml"]
