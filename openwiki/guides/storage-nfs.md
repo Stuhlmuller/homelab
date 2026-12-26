@@ -234,7 +234,7 @@ without changing the minute-17 cadence, shared claim or verification logic.
 The earlier worker-2 qualification and independent four-node evidence remain
 valid historical evidence; the hourly pair does not continuously test every node.
 Before rollout, refresh worker-1 requested and actual headroom, including the
-[Cilium coexistence agent, Envoy and operator reservations](../../clusters/homelab/platform/cilium/values-coexistence.yaml)
+[Cilium agent, Envoy and operator reservations](../../clusters/homelab/platform/cilium/values-steady.yaml)
 and overlapping scheduled Jobs. Keep the protected capacity checks intact.
 The reader and writer each use a tokenless ServiceAccount without
 RBAC bindings and share a deny-all NetworkPolicy. See the

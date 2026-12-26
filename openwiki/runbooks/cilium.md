@@ -39,7 +39,7 @@ Multus can regenerate `00-multus.conf` ahead of the Istio chain. The
 [pilot delegate](../../clusters/homelab/platform/cilium/agentbox-primary.yaml) runs Istio directly after Cilium,
 preserves Flannel's `cbr0` leases and attaches Cilium to the primary veth.
 The trial checks containerd's loaded plugins before and after Multus
-restarts. It requires both blocked HTTP exchanges and Cilium policy drops. [Cilium](../../clusters/homelab/platform/cilium/values-agentbox.yaml)
+restarts. It requires both blocked HTTP exchanges and Cilium policy drops. [Cilium](https://github.com/Stuhlmuller/homelab/blob/b530301e2cf735cb6c01a3f481a2ff0b3d11a53d/clusters/homelab/platform/cilium/values-agentbox.yaml)
 uses a separate pool for its host address and leaves Service translation to
 kube-proxy. The CI pilot fixture controls these endpoints.
 
@@ -62,20 +62,27 @@ cluster. A dummy client in Kind cannot establish acceptance of the live runtime.
 
 ## Overlay migration
 
-`values-migration.yaml` renders the initial overlay for chart 1.20.5.
-The `platform-cilium` registration orders migration, homelab and coexistence
-values, with automatic sync, pruning, self-heal and retries disabled. Registration
-does not change the running pilot. The trial values keep kube-proxy,
-disable Cilium policy enforcement during coexistence, and let Flannel and
-Multus own the active CNI configuration. Talos supplies cgroup v2 and agents
-run without the kernel-module loading capability.
+The current [registration](../../IaC/homelab/us-west-2/apps/platform-cilium/stack.hcl)
+uses all six values files in order. The first file supplies shared networking
+settings even though its name refers to migration. Never sync the historical
+coexistence configuration on the primary CNI. It disables policy enforcement.
+
+For offline reproduction of the earlier pilot or coexistence stage, extract
+the reviewed values into a private directory outside the checkout. Use a
+clone with the pinned commit available. Keep this archive with the recovery
+materials before any work that could interrupt repository access.
 
 ```sh
+set -eu
+historical=$(mktemp -d)
+base=clusters/homelab/platform/cilium
+git archive b530301e2cf735cb6c01a3f481a2ff0b3d11a53d -- "$base" | tar -x -C "$historical"
+base="$historical/$base"
 helm template cilium cilium --repo https://helm.cilium.io --version 1.20.5 \
   --namespace kube-system --kube-version 1.34.11 \
-  -f clusters/homelab/platform/cilium/values-migration.yaml \
-  -f clusters/homelab/platform/cilium/values-homelab.yaml \
-  -f clusters/homelab/platform/cilium/values-coexistence.yaml
+  -f "$base/values-migration.yaml" \
+  -f "$base/values-homelab.yaml" \
+  -f "$base/values-coexistence.yaml"
 ```
 
 The trial uses `10.245.0.0/16` as a second Pod CIDR and UDP 8473 for its VXLAN
@@ -228,14 +235,12 @@ access and check a real secondary interface before changing the next node.
 
 If an agent fails, stop the rollout and keep the other nodes unchanged.
 The old coexistence values alone select automatic rolling updates.
-Preserve both `OnDelete` strategies throughout recovery. Prepare a reviewed
-change to the [registration](../../IaC/homelab/us-west-2/apps/platform-cilium/stack.hcl)
-that selects the migration, homelab and coexistence files in order, then
-applies these overrides last. Include this final values file beside the
-chart overlays in the recovery PR. Keep automated sync disabled.
+Preserve both `OnDelete` strategies throughout recovery. Use the [archived values](#overlay-migration) to reproduce the historical
+rollback offline. Keep automated sync disabled. Any live recovery needs a
+separate review against the installed CNI and current policy requirements.
 
 Use the private directory above and set `chart` to the verified 1.20.5
-archive. Check the rendered strategies before changing the registration.
+archive. Check the rendered strategies before considering recovery.
 
 ```sh
 set -eu
@@ -250,8 +255,8 @@ envoy:
     type: OnDelete
     rollingUpdate: null
 ROLLBACK
-# Require the checksum-verified chart from the protected trial.
-base=clusters/homelab/platform/cilium
+# Use the checksum-verified trial chart and the extracted directory above.
+base="${historical:?Extract archived values first}/clusters/homelab/platform/cilium"
 helm template cilium "$chart" --namespace kube-system \
   -f "$base/values-migration.yaml" -f "$base/values-homelab.yaml" \
   -f "$base/values-coexistence.yaml" -f "$evidence/manual-restarts.yaml" \
@@ -444,7 +449,7 @@ Hosted runners still depend on the approved Connector and API proxy.
 
 ## Protect AgentBox during overlay migration
 
-[The pilot](../../clusters/homelab/platform/cilium/values-agentbox.yaml) enforces Cilium policy on a Multus delegate.
+[The pilot](https://github.com/Stuhlmuller/homelab/blob/b530301e2cf735cb6c01a3f481a2ff0b3d11a53d/clusters/homelab/platform/cilium/values-agentbox.yaml) enforces Cilium policy on a Multus delegate.
 [The migration overlay](../../clusters/homelab/platform/cilium/values-migration.yaml) disables policy during
 [coexistence](https://docs.cilium.io/en/stable/installation/k8s-install-migration/).
 Changing overlays with the pilot running would remove its egress controls.
