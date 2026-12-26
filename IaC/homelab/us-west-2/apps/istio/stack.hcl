@@ -36,6 +36,9 @@ inputs = {
         targetRevision = local.shared.target_revision
       }
     ]
+    syncPolicy = {
+      syncOptions = ["CreateNamespace=true", "ServerSideApply=true", "RespectIgnoreDifferences=true"]
+    }
     ignoreDifferences = [
       {
         group             = "admissionregistration.k8s.io"
