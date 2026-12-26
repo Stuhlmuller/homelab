@@ -547,7 +547,7 @@ For rollback, revert replica counts in Git before reverting automated sync.
 OpenClaw resolves its pinned toolbox through GitHub and the Nix cache using
 Cilium DNS tracking and named HTTPS destinations. Check the toolbox init logs
 for download errors. Kagent retries transient Argo health evaluation failures
-up to five times. The LiteLLM application reconciles the AgentBox inference
+up to five times with one to five minutes between retries. The LiteLLM application reconciles the AgentBox inference
 proxy in ai. The pilot identity and its egress policy remain in pilot A.
 
 Kagent must finish migrations and manager initialization before serving HTTP.
