@@ -43,8 +43,13 @@ def prepare_config(source, resolver=socket.getaddrinfo):
     return config
 
 
-def initialize(source, destination, resolver=socket.getaddrinfo):
+def initialize(source, destination, resolver=socket.getaddrinfo, *, gateway_callback=None):
     config = prepare_config(json.loads(Path(source).read_text()), resolver)
+    if gateway_callback is not None:
+        if gateway_callback != "https://adguard.stinkyboi.com/oauth2/callback":
+            raise ValueError("Unexpected gateway callback")
+        # Only the ephemeral runtime copy is userless. Keep the recovery hash.
+        config["users"] = []
     destination = Path(destination)
     temporary = None
     try:
@@ -65,9 +70,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", default="/run/secrets/adguard/config.json")
     parser.add_argument("--destination", default="/config/AdGuardHome.yaml")
+    parser.add_argument("--gateway-callback")
     args = parser.parse_args()
     try:
-        initialize(args.source, args.destination)
+        initialize(args.source, args.destination, gateway_callback=args.gateway_callback)
     except (OSError, ValueError, TypeError, KeyError, AttributeError):
         print("AdGuard configuration initialization failed; secret contents withheld", file=sys.stderr)
         return 1
