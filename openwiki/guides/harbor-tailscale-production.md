@@ -3,6 +3,13 @@ type: runbook
 title: "Harbor access through Tailscale"
 description: "Harbor access through Tailscale for the homelab."
 tags: [homelab, guides]
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T11:07:41.164Z
+sources:
+  - id: openwiki-source-3eda5d2b85501c78fc0ba02d
+    resource: repo://flake.nix
+generated: { by: "codex", at: "2026-12-26T11:07:41.164Z" }
 ---
 
 # Harbor access through Tailscale
@@ -47,6 +54,41 @@ challenge before using the pull robot. Keep the runner ephemeral and log
 out of Tailscale in an `always()` cleanup step. Repair missing content
 through the approved import path. Never broaden access or fetch upstream
 as a fallback.
+
+### Local OCI verification
+
+When the operator machine lacks a Skopeo trust policy, leave its trust
+settings intact. Use `regctl` from the development shell to check the
+[reviewed catalog](../../clusters/homelab/platform/image-policy/images.json)
+on the LAN. Use a private temporary `REGCTL_CONFIG`, an empty
+`DOCKER_CONFIG` and only the mirror project's pull robot. Pass the password
+to `regctl registry login` on standard input. Never log credentials.
+
+For each source, set `repo` to its registry and repository without a tag,
+`sha` to the reviewed SHA-256 hex and `layout` to a new empty absolute
+directory. Check the digest tag and any source tag against that same SHA.
+Reject conflicting aliases before starting. Run in a shell with
+`set -euo pipefail`.
+
+```sh
+image="harbor.stinkyboi.com/mirror/$repo"
+for alias in "$sha" "${source_tag:-}"; do
+  [ -n "$alias" ] || continue
+  test "$(regctl manifest head --require-digest \
+    --format '{{.GetDescriptor.Digest}}' "$image:$alias")" = "sha256:$sha"
+done
+regctl image copy --force-recursive "$image@sha256:$sha" "ocidir://$layout:verified"
+test "$(regctl manifest get --format raw-body "ocidir://$layout:verified" \
+  | shasum -a 256 | cut -d' ' -f1)" = "$sha"
+```
+
+The OCI layout can also contain referrer indexes. Select the unique
+`verified` tag instead of assuming the first descriptor is the image.
+Follow every platform manifest, configuration and layer from that root.
+Check each blob's byte length and SHA-256 against its parent descriptor.
+Fail on a missing or mismatched blob. Keep results private and remove
+temporary credentials and downloads after verification. A local pass does
+not authorize node mirror activation.
 
 ### Local batch rehearsal
 
