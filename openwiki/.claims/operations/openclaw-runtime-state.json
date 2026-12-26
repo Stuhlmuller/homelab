@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:7cf4e5212d9caac9c904dfee44d1661b320fbbc667e0f89b9f2f736666e63831",
+  "pageVersion": "sha256:6e39f74f4a0436ff81d9792365807b3fb96dd2743f0dc27fcd95ff7d4a4eb7f9",
   "claims": [
     {
       "id": "claim_838040346bb442c4847566af9f4b08e1",
@@ -19,10 +19,40 @@
           "version": "repo-lines-v1:sha256:94dae48f3bef7f0e5dbfbfa3e3742d2853f27533f56b194a6fdfc0b92dd3b2e9:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTkwODVlNTAxMzU4ZDRlZDg2YmViOGE1ZTAwNGQ2NmZlMmFmMGVkZDJhYjcxMzNmODQyZDk1N2VlNjA0M2Q0OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTg3ZjcyYmUzNGJiZjA3NTYzZTdiNjNiYzQ0YzRiNTcyYjkxMTcyN2YzNDMyNzNmMTdkZmNhN2FkMDY4YmNkMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGIzOTU3MGU2Nzc5YjgyZGM4YWMxODE1NzNiNzA0ZjFmMzZhYzMxNmY3MTI4ODY3NzUyZGVmMTA3YjkyNDQ4NCJ9"
         }
       ]
+    },
+    {
+      "id": "claim_d5081157156d433d8d2234951d66472f",
+      "statement": "The offline reader uses Python 3.14.10 Alpine 3.23.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/openclaw/retirement-reader.yaml#L61-L63",
+          "version": "repo-lines-v1:sha256:cb76298a56c61736bd5cce02465fbe0379a1d6952bdfbc26b205c8003759577a:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjEyMzhkMGM5ZTZiMWFkNmRiMGZmYTE4YmU2NGQzODg1MmJmZGY0ODliYTg3MmVlOGZmNDEwOTBhNWFiZGVmZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDE0MDkxMzBhYTc2NDFkNzExNzFmZTI2ZWU2YmU0ZTY4MjJlYmNjYjk1YzBlMGY2NWI5OTQyMTA3YzlhZWE0NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODE1YTg4OGU2MTA5ZDlhMGU1OWM2ZWExMTA4MjYzM2E3OGY4Yjc0N2YxYmEyYjIxYmJjMWNlYTU1MTA4NjdhMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGIxNTVmN2I3M2JlMmIzNzNlOTQzYzMzODFiNDliZDg4MDUzZWU0ZGRiZjM4NTZmMTBjMjFkODA4M2E2OTVjNiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_800deb57e7064d85b14ac5d351c1b294",
+      "statement": "The OpenClaw gateway permits 360 startup failures at five-second intervals.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L480-L489",
+          "version": "repo-lines-v1:sha256:06f20067fdbb892e182e5d1bd2825e7234f954ec764ed3867f041ac8a012d4cc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzZjUyZjcyNGM3ODEwZWY3ZjBhYzM1ODkyYTdlMjJhOTg1NWY5NDRhN2M0MjFhYmQ2YzM3Y2Y0ZWM1MTBkMmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdmM2JjOWY3MTQ5ZjY1ZWMxNzM4NGE0ZDc5OGFkNDU4ODBlM2M4ZGVlNDVmZWI1Yzg1ZGIxNjQ2N2U2YTIwNGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc3YWJjY2ZmNzQ4OWYyNGQxNmM0MDk0YTg3YjBjNDM5NWJmZDk3M2E3Zjg5OGZiOTg0OGVlZGY1NTkwMTI2NDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMxNTQ5MzI4MzYzMzRiYjg4YzMyNDZmMjI0ZGE1OWNkZTQzMDBmN2FjNTc4MWY4OWI4MzYzOGFmZjNhZDgyNzIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_4b72c4ebc37146b89c01e8f9ffcd48c5",
+      "statement": "The runtime verifier opens each database read-only and checks both integrity and foreign keys.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/openclaw/assistant/runtime-storage.py#L19-L26",
+          "version": "repo-lines-v1:sha256:4e9970de3303f101eb51e2ae7e9be2788e5bb56140bc61655bd3a4f89af3264c:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDcxMTQyMmIxOTMyZTExYTJlNDc1MjU1ZTAyMTVkZWNjMDEwYzBhNWFiNjBkYmZkZjNjNzVmNTdkZGUyMDQ2NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzQzM2Y2MWJhOTk1OTUzYmExZTY1ZWNhOTMzZmExNGY4OWY1NjE0ODA3Njk1NTcwZDMyYzkyNGI3ZDQ5MjQ4ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTM1ZGUwYjI5NDlkMmFiNWJhMGUyZTY2MDc4MzhjYjBhODVhNTVkM2M1ZWExYjFkYjFiNGM1MmUwYWYyZTYxYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWMxMmQ1YzRkOWVhYmJhZDY3MzE4NzU4MTIzMGQzMGI0ZDZkMGQyNGNlZWJlM2RlZWI3MGI2ZDYyMmM4NjFmOCJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T08:28:56.394Z"
+    "at": "2026-12-26T10:19:49.748Z"
   }
 }
