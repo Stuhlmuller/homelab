@@ -51,11 +51,11 @@
       "completedRunId": "ee0d6bab-44d5-4c16-aad7-478d46a42714"
     },
     "/openwiki/guides/application-recovery.md": {
-      "pageVersion": "sha256:2199c2f42f64691bbf6f3640f0a4e3a1924a24768da06db5be693b5063899352",
+      "pageVersion": "sha256:03bd8da909dec9172701a80e0cc93a65e91f6f90c63bce7b87f7acf787932397",
       "completedBy": "codex",
-      "completedRunId": "c7cd1778-01be-44c6-b882-82df625befef",
-      "gitHead": "12ae9b8b593d1110d763195e3f3f72c0b3bbf8ac",
-      "sourceFingerprint": "sha256:cb39973e93380c6926bb1673958f636b1efd56869da0978a4086f9a0db402ec5"
+      "completedRunId": "75a9526a-92b7-48bf-a047-84228ee8833f",
+      "gitHead": "ffaa93f3ba001d7018e8f0feed92081cb9d1f81a",
+      "sourceFingerprint": "sha256:ec0fbc0941f2ec86275b2b239321944b1a3ea84b9d5ee3b4e2cbb93a1a12cae1"
     },
     "/openwiki/guides/argocd-app-onboarding.md": {
       "gitHead": "a1f3e0afef73bf87e8702c6ad08cb66bb1a4a248",
