@@ -139,6 +139,10 @@ spec:
             app.kubernetes.io/component: valkey
             io.cilium.k8s.policy.serviceaccount: langfuse-valkey
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: ai
+            app.kubernetes.io/name: litellm
+            io.cilium.k8s.policy.serviceaccount: litellm
+        - matchLabels:
             k8s:io.kubernetes.pod.namespace: langfuse
             app.kubernetes.io/name: langfuse
             app.kubernetes.io/instance: langfuse
@@ -194,6 +198,10 @@ spec:
             app.kubernetes.io/instance: langfuse
             app.kubernetes.io/component: valkey
             io.cilium.k8s.policy.serviceaccount: langfuse-valkey
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: ai
+            app.kubernetes.io/name: litellm
+            io.cilium.k8s.policy.serviceaccount: litellm
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: langfuse
             app.kubernetes.io/name: langfuse
