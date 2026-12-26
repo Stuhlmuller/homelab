@@ -133,7 +133,8 @@ def main():
     if len(users) != 1 or not users[0]["isAdmin"] or users[0].get("disabled"):
         raise ValueError("Expected the original enrolled administrator")
     if args.adguard:
-        return register_adguard(api, owner)
+        register_adguard(api, owner)
+        return
     if args.media_admins:
         for app in MEDIA:
             register(api, app, owner, password("media", app + ".oidc", "client-secret"), media=True)
