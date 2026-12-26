@@ -16,12 +16,9 @@ command:
   - python
   - /etc/litellm-hooks/gateway.py
 numWorkers: 1
-# A second gateway cannot fit on the eligible workers during upgrades.
+# Wait for the old gateway to release its 1 GiB before scheduling a replacement.
 strategy:
-  type: RollingUpdate
-  rollingUpdate:
-    maxSurge: 0
-    maxUnavailable: 1
+  type: Recreate
 # Retain the existing gateway log level and Kubernetes probe timings.
 logLevel: ""
 livenessProbe:
