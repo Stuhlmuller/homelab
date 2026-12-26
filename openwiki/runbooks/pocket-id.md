@@ -317,6 +317,8 @@ ownership before restoring that marker on a fresh issuer.
    the user to the client group in the table. The previous pilot groups
    no longer grant access. Grant `media-admins` only
    to someone trusted to operate **all four** shared media consoles.
+   Grant `infrastructure-admins` only to trusted DNS administrators.
+   It grants full AdGuard console and control API access.
    General membership, including `homelab-users` and `homelab-admins`,
    is not a wildcard grant. A proposed binding grants nothing yet.
    Keep `photos-users`, `productivity-users`, `monitoring-users` and
@@ -375,7 +377,6 @@ against the pinned build before enabling it.
 | Application | Staged settings |
 | --- | --- |
 | Mastodon | `OIDC_ISSUER=https://id.stinkyboi.com`, `OIDC_DISCOVERY=true`, `OIDC_SCOPE=openid,profile,email`, `OIDC_UID_FIELD=sub`, `OIDC_USE_PKCE=true`, `OIDC_SECURITY_ASSUME_EMAIL_IS_VERIFIED=false`, `OIDC_REDIRECT_URI=https://mastodon.stinkyboi.com/auth/auth/openid_connect/callback` |
-| Sure | [Link only](https://github.com/we-promise/sure/blob/v2026.12.9/docs/hosting/oidc.md) with `AUTH_JIT_MODE=link_only`, `OIDC_ISSUER=https://id.stinkyboi.com`, `OIDC_REDIRECT_URI=https://sure.stinkyboi.com/auth/openid_connect/callback`. Confirm verified email and PKCE support first. |
 | Cleanuparr | Issuer `https://id.stinkyboi.com`, [callback](https://github.com/Cleanuparr/Cleanuparr/blob/v2.11.3/code/backend/Cleanuparr.Api/Features/Auth/Controllers/AuthController.cs) `https://cleanuparr.stinkyboi.com/api/auth/oidc/callback`. Link from the existing owner session. |
 | Dispatcharr | Keep reverse proxy auth disabled until the exact peer is known. Set `DISPATCHARR_TRUSTED_PROXIES` only for the isolated gateway, remove client `X-Forwarded-User` and inject the verified mapped username. Refuse unknown users. |
 | NOFX | Keep local JWT issuance and trading disabled while paused. No safe OIDC mapping established. |
@@ -384,12 +385,15 @@ against the pinned build before enabling it.
 
 ## Browser access audit
 
-Inventory from `7d7715a2` with follow-up checks through `140d7232` on 26 December 2026. Versions are live workload
+Inventory from `7d7715a2` with follow-up checks through `363471a8` on 26 December 2026. Versions are live workload
 image tags or 12-digit SHA-256 prefixes from Pod image IDs. For paused
 workloads the version is the configured image or build revision.
 “Ready” refers only to a web workload replica. Envoy counts describe the
 dedicated proxy, which may coexist with another route. No row passed the
 full authenticated acceptance tests. Recheck current routes before cutover.
+
+[Fleet and Sure were retired](https://github.com/Stuhlmuller/homelab/pull/3416).
+Neither has a live Argo CD Application. Leave their preserved data alone.
 
 “Proposed” describes an assignment that grants no access today.
 “Retain” means keep the previous mechanism. Individual identity means
@@ -402,27 +406,25 @@ and [application](../guides/sso-apps.md) guides for the machine paths.
 
 | Application and build | Previous login | New method or candidate | Pocket ID group | Individual identity | Local password | Seamless SSO | Live evidence | Remaining limitations |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Grafana 13.4.1 | Entra and local | [Generic OAuth](https://grafana.com/docs/grafana/latest/setup-grafana/configure-access/configure-authentication/generic-oauth/) | monitoring-users or monitoring-admins | Yes | Retained | Auto-start configured | Recovery session passed after restart | Verify role sync on a fresh Pocket ID login before retiring Entra. |
-| Immich 3.4.2 | Local | [OIDC](https://docs.immich.app/administration/oauth/) | photos-users | Yes | Retained | Automatic after linking | Admin linked, OAuth session present | Precreate and link with openid only. Check library ownership and mobile uploads. |
+| Grafana 13.4.1 | Entra and local | [Generic OAuth](https://grafana.com/docs/grafana/latest/setup-grafana/configure-access/configure-authentication/generic-oauth/) | monitoring-users or monitoring-admins | Yes | Retained | Automatic | Fresh Pocket ID login synced organization Admin on the existing ID. Local server admin passed after restart. | Preserve the separate Entra account and local Viewer until each replacement is verified. |
+| Immich 3.4.2 | Local | [OIDC](https://docs.immich.app/administration/oauth/) | photos-users | Yes | Retained | Automatic for owner | Admin linked, OAuth session present, owner reported automatic access | Precreate and link with openid only. Check library ownership and mobile uploads. |
 | AFFiNE 0.27.2 | Local | [OIDC](https://github.com/toeverything/AFFiNE/blob/v0.27.2/packages/backend/server/src/plugins/oauth/providers/oidc.ts) | productivity-users | Yes | Retained | Untested | Envoy 1/1 | The owner email was unverified. Verify control independently before binding, then compare workspace ownership and desktop sync. |
 | Langfuse 4.105.0 | Local | [Custom OIDC](https://langfuse.com/self-hosting/security/authentication-and-sso) | ai-admins | Yes | Retained | Untested | Both providers live, no linked account | Signup closed. Verify signed-in linking, organization roles and ingestion. |
 | Radarr 07d984c203ea | External | Envoy OIDC | media-admins | Shared | External | Partial | Owner callback and API 200 after retry | [Native OIDC](https://github.com/Radarr/Radarr/blob/v7.0.3.10918/src/Radarr.Http/Authentication/AuthenticationBuilderExtensions.cs) matches one owner. Test the timeout fix and revocation. |
-| Sonarr cc6192b35a9e | External | Envoy OIDC | media-admins | Shared | External | Untested | Browser reached issuer | [External mode](https://wiki.servarr.com/sonarr/faq-v4#forced-authentication) relies on isolation. Test SignalR and download clients. |
-| Prowlarr 1aa1afd6c105 | Forms | Envoy OIDC | media-admins | Shared | External | Untested | Browser reached issuer | [External](https://github.com/Prowlarr/Prowlarr/blob/v3.1.0.5799/src/NzbDrone.Core/Authentication/AuthenticationType.cs) is set on the live Deployment. Test direct access denial and indexer sync. |
-| Deluge 9ec59d3d46e5 | Web password | Envoy OIDC plus Web login | media-admins | Shared | Retained | No | Browser reached issuer | [Web sessions](https://github.com/deluge-torrent/deluge/blob/develop/deluge/ui/web/auth.py) require password validation. No verified proxy session adapter. Keep daemon RPC separate. |
-| AdGuard Home bf07bd1fcdc4 | Local admin | Envoy OIDC | infrastructure-admins | Shared | Disabled in runtime | Retest | Owner reached local form before cutover | [Recovery](../guides/sso-platform.md#adguard-browser-boundary) restores the local challenge from SSM. |
+| Sonarr cc6192b35a9e | External | Envoy OIDC | media-admins | Shared | External | Owner reported automatic access | No fresh exchange confirmed | [External mode](https://wiki.servarr.com/sonarr/faq-v4#forced-authentication) relies on isolation. Test SignalR and download clients. |
+| Prowlarr 1aa1afd6c105 | Forms | Envoy OIDC | media-admins | Shared | External | Owner reported automatic access | No fresh exchange confirmed | [External](https://github.com/Prowlarr/Prowlarr/blob/v3.1.0.5799/src/NzbDrone.Core/Authentication/AuthenticationType.cs) is set on the live Deployment. Test direct access denial and indexer sync. |
+| Deluge 9ec59d3d46e5 | Web password | Envoy OIDC plus Web login | media-admins | Shared | Retained | No | Owner still saw the Web password prompt | [Web sessions](https://github.com/deluge-torrent/deluge/blob/develop/deluge/ui/web/auth.py) require password validation. No verified proxy session adapter. Keep daemon RPC separate. |
+| AdGuard Home bf07bd1fcdc4 | Local admin | Envoy OIDC | infrastructure-admins | Shared | Disabled in runtime | Browser retest pending | Root and control API passed locally. Anonymous HTTPS challenged. Direct requests from Grafana timed out. | [Recovery](../guides/sso-platform.md#adguard-browser-boundary) restores the local challenge from SSM. |
 | Home Assistant 2026.12.3 | Local users | [OIDC component](https://github.com/christiaangoossens/hass-oidc-auth/blob/main/docs/configuration.md) candidate | home-users proposed | Yes | Retained | No | Ready | Test PKCE at `https://home.stinkyboi.com/auth/oidc/callback` with preverified username binding, owner recovery and Companion tokens before deployment. |
 | Uptime Kuma 2.5.13 | Local admin | Retain | monitoring-admins proposed | Shared | Retained | No | Ready | The [reconciler](../../clusters/homelab/apps/uptime-kuma/reconcile.js) rejects disabled auth. Replace its login dependency and test [Socket.IO](https://github.com/louislam/uptime-kuma/wiki/Reverse-Proxy) before a gateway cutover. |
 | n8n e58f2e66fe8f | Local users | Retain | automation-admins proposed | Yes | Retained | No | OIDC login disabled | [OIDC](https://docs.n8n.io/user-management/oidc/) requires Enterprise. No verified editor session adapter. Preserve webhook paths and scheduled jobs. |
 | Seerr aadee014b40e | Plex and local | Retain | media-users proposed | Yes | Retained | No | Ready | [3.5.2 handlers](https://github.com/seerr-team/seerr/blob/v3.5.2/server/routes/auth.ts) have no generic callback. Wait for supported account mapping and preserve requests. |
-| Fleet d275699e4c96 | Entra SAML | Retain | infrastructure-admins proposed | Yes | Recovery retained | No | Ready | Test a [Keycloak broker](https://www.keycloak.org/docs/latest/server_admin/) for [SAML](https://fleetdm.com/docs/deploy/single-sign-on-sso) NameID mapping before replacing Entra. Exclude device enrollment. |
 | LiteLLM 1.110.4 | Admin and keys | Retain | ai-admins proposed | Native roles | Retained | No | Nine counted users | [Free creation limit is five](../guides/sso-apps.md#litellm-identity-checks). Entitlement unverified. Preserve inference tokens and streams. |
 | openGym 1.4.7 | Local passkeys | Retain | gym-users proposed | Yes | Optional upstream | No | Ready | [WebAuthn](https://github.com/DuarteSantos8/openGym) profiles use a separate relying party. Wait for a provider that preserves profile IDs. |
 | Policy Bot 952eca30549c | GitHub OAuth | Retain | None | GitHub | None | No | Ready | [Delegated GitHub permissions](https://github.com/palantir/policy-bot#configuration) cannot come from a gateway. Preserve signed webhooks. |
 | Argo CD 3.4.14 | Dex Entra | [Dex OIDC](https://argo-cd.readthedocs.io/en/release-3.4/operator-manual/user-management/) candidate | infrastructure-admins proposed | Yes | Retain recovery | No | Server ready | Migrate last with explicit RBAC, CLI tests and independent recovery. |
 | Harbor core 42bf419c8ade | Database | [OIDC](https://goharbor.io/docs/2.15.0/administration/configure-authentication/oidc-auth/) candidate | infrastructure-admins proposed | Yes | Retained | No | Core ready | Non-admin local accounts block supported mode change. Verify project ownership, robot pulls and recovery last. |
 | Mastodon 4.7.3 | Local | [OmniAuth OIDC](https://github.com/mastodon/mastodon/blob/v4.7.3/config/initializers/3_omniauth.rb) candidate | social-users proposed | Yes | Retained | Untested | Paused | Preserve handles and federation. Exclude signed ActivityPub and mobile clients. |
-| Sure 2026.12.9 | Local | [OIDC](https://github.com/we-promise/sure/blob/v2026.12.9/.env.example) candidate | finance-users proposed | Yes | Retained | Untested | Paused | Verify family and financial ownership. Keep registration restricted. |
 | Dispatcharr edc4167e5fc3 | Local | [Proxy login](https://github.com/Dispatcharr/Dispatcharr/blob/main/apps/accounts/tests/test_reverse_proxy_auth.py) candidate | media-admins proposed | Yes | Retained | Untested | Paused | Verify build, strip incoming identity headers, trust only Envoy and keep NAS NodePort 31991 playback-only. |
 | Cleanuparr cdfeff21366b | Local | [OIDC](https://github.com/Cleanuparr/Cleanuparr/blob/v2.11.3/code/backend/Cleanuparr.Infrastructure/Features/Auth/OidcAuthService.cs) candidate | media-admins proposed | Verify owner | Retained | Untested | Paused | Confirm 2.11.3 support in image and preserve PostSync token login. |
 | NOFX a4d5dc78247d | Local and JWT | Retain | trading-admins proposed | Native accounts | Retained | No | Paused | No verified provider for trading sessions. Keep trading stopped. |
@@ -458,6 +460,13 @@ resolved the issuer through their Services over both UDP and TCP after
 cutover. A direct administration request from Grafana timed out. Verify
 nonmember rejection and existing clients before changing local passwords.
 The issuer restarted without the provisioning key.
+
+The owner reported automatic access to Immich, Sonarr and Prowlarr.
+An existing application cookie can produce the same result. To verify
+session reuse, clear cookies for the app alone, keep the issuer session
+and confirm a new client authorization and successful data request
+without a new passkey challenge. Repeat after revoking membership using
+a separate test account. Never revoke the only administrator to test denial.
 
 Home Assistant has one human owner. Its local username matched the
 issuer administrator during inventory. The [community integration](https://github.com/christiaangoossens/hass-oidc-auth/blob/v1.4.0/docs/configuration.md)
