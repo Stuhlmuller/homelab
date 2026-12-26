@@ -37,11 +37,12 @@ function harborHostRule(path, project, origin, label) {
   };
 }
 
-async function githubJson(path, authorization, method = 'GET') {
+async function githubJson(path, authorization, method = 'GET', body) {
   let response;
   try {
     response = await fetch(`${api}${path}`, {
       method,
+      body: JSON.stringify(body),
       headers: {
         Accept: 'application/vnd.github+json',
         Authorization: `Bearer ${authorization}`,
@@ -62,7 +63,7 @@ async function githubJson(path, authorization, method = 'GET') {
   }
 }
 
-async function installationToken() {
+async function installationToken(scope) {
   let issuer;
   let privateKey;
   try {
@@ -96,7 +97,7 @@ async function installationToken() {
     throw new Error('Renovate GitHub App installation does not cover the owner');
   }
 
-  const result = await githubJson(`/app/installations/${installation.id}/access_tokens`, jwt, 'POST');
+  const result = await githubJson(`/app/installations/${installation.id}/access_tokens`, jwt, 'POST', scope);
   const expiresAt = Date.parse(result?.expires_at);
   if (
     typeof result?.token !== 'string' || !result.token.startsWith('ghs_') ||
@@ -213,4 +214,6 @@ async function config() {
 }
 
 config.renovatePolicy = renovatePolicy;
+config.installationToken = installationToken;
+config.harborHostRule = harborHostRule;
 module.exports = config;

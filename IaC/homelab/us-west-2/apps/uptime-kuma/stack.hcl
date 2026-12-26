@@ -6,7 +6,8 @@ inputs = {
   defaults     = local.shared.argocd_defaults
   dependencies = ["../../external-secrets/argocd", "../../cert-manager/argocd", "../../istio/argocd", "../../platform-storage/argocd", "../../prometheus/argocd", "../../traefik/argocd", "../../argocd-image-updater/argocd"]
   image_update = {
-    paused = false
+    # Renovate owns both DHI pins in values.yaml.
+    paused = true
     images = [{
       alias        = "uptime-kuma"
       image_name   = "harbor.stinkyboi.com/mirror/dhi.io/uptime-kuma:2-debian13"

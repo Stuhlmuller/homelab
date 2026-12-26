@@ -1,0 +1,3 @@
+# Staged only. Verify compatibility before changing the running image.
+harbor.stinkyboi.com/homelab/dhi/harbor-core:2-debian13@sha256:286958e3f1d08b3c5c6769d4c7ac9bb00aaf003cc807fa59fc440fd62f675210
+harbor.stinkyboi.com/mirror/dhi.io/external-secrets:2-debian13@sha256:d488722c5b8efe7580be63bf5f2b10049ec1fa0b08b145e3b907a4c26ec5d218
