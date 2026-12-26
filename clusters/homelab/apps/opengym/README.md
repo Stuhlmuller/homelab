@@ -8,9 +8,12 @@ publishes the machine address from the Gateway's LoadBalancer Service.
 Compass discovers the canonical HTTPRoute.
 
 openGym binds passkeys to `gym.stinkyboi.com`. Keep the hostname and HTTPS
-origin stable when upgrading or restoring. Any tailnet client permitted
-to reach the endpoint can register its own openGym profile. The app uses
-the upstream passkey login and defaults for account creation.
+origin stable when upgrading or restoring. The [API](workload.yaml) uses Pocket ID with the
+`gym-users` group enforced at the issuer. Follow the
+[profile linking procedure](../../../../openwiki/runbooks/pocket-id.md#opengym)
+before using the provider button on the sign-in page.
+The native passkey remains available for recovery.
+The pod can reach CoreDNS and the dedicated issuer gateway.
 
 The API and web containers share a pod and use the same digest-pinned
 upstream release through Harbor's GHCR cache. External Secrets supplies
@@ -47,8 +50,7 @@ claim, Certificate and Gateway status and confirm the HTTPRoute reports
 `Accepted=True` and `ResolvedRefs=True`. From the tailnet, verify the new
 device's address matches split DNS and check both the UI and
 `https://gym.stinkyboi.com/api/health` with TLS verification enabled. The API
-health check writes a temporary file on the claim. Verify passkey
-registration and sign-in in a browser.
+health check writes a temporary file on the claim. Verify the existing passkey and linked profile in a browser.
 
 Roll back image updates through GitOps with both container versions together.
 Keep the namespace and retained claim during rollback.

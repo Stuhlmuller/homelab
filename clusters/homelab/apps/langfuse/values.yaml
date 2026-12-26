@@ -89,10 +89,6 @@ langfuse:
             value: Homelab
           - name: LANGFUSE_INIT_PROJECT_RETENTION
             value: "30"
-          - name: LANGFUSE_INIT_USER_EMAIL
-            value: operator@stinkyboi.com
-          - name: LANGFUSE_INIT_USER_NAME
-            value: Homelab operator
           - name: LANGFUSE_INIT_PROJECT_PUBLIC_KEY
             valueFrom:
               secretKeyRef:
@@ -103,11 +99,6 @@ langfuse:
               secretKeyRef:
                 name: langfuse-secrets
                 key: project-secret-key
-          - name: LANGFUSE_INIT_USER_PASSWORD
-            valueFrom:
-              secretKeyRef:
-                name: langfuse-secrets
-                key: init-user-password
     worker:
       image:
         pullSecrets:

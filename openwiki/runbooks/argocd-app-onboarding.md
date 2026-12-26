@@ -20,10 +20,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/openclaw/stack.hcl
   - id: openwiki-source-9c3fe2e8035c7eb9d09bfd26
     resource: repo://IaC/homelab/us-west-2/apps/platform-envoy-gateway/stack.hcl
-generated: { by: "codex", at: "2026-12-26T05:18:26.107Z" }
+generated: { by: "codex", at: "2026-12-26T05:57:46.668Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T05:18:26.107Z
+    at: 2026-12-26T06:04:13.742Z
 ---
 
 # Argo CD App Onboarding
@@ -52,7 +52,7 @@ foundation and chart registrations. Both disable automatic sync. The
 [journal operator bundle](../../clusters/homelab/apps/openclaw-enterprise-operator/kustomization.yaml)
 groups storage, RBAC, API settings and network policy. Its presence alone
 does not register an Application. The separate legacy stack still declares
-zero replicas and a suspended backup.
+one replica and a suspended backup. Its Argo CD registration enables automatic sync.
 
 See [GitOps Flow](../architecture/gitops-flow.md), [Workload Inventory](../workloads/inventory.md), and
 [New Application Pattern](../patterns/new-application.md).

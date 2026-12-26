@@ -12,10 +12,10 @@ sources:
     resource: repo://clusters/homelab/apps/radarr/values.yaml
   - id: openwiki-source-8412fea3ae511bb478ea11c7
     resource: repo://clusters/homelab/apps/sonarr/values.yaml
-generated: { by: "codex", at: "2026-12-26T05:18:26.107Z" }
+generated: { by: "codex", at: "2026-12-26T05:57:46.668Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T05:18:26.107Z
+    at: 2026-12-26T06:04:13.742Z
 ---
 
 # Application Notes
@@ -271,7 +271,7 @@ steady-state resources under Argo CD wherever the upstream lifecycle permits.
 ## OpenClaw
 
 The [legacy deployment](../../clusters/homelab/apps/openclaw/values.yaml)
-requests zero replicas. Its `2026.9.5` configuration pins Discord to the gateway
+requests one replica. Its `2026.9.5` configuration pins Discord to the gateway
 release and creates a verified `pre-2026.9.5` archive. Keep the earlier
 local-storage migration checkpoint. OpenAI/Codex plugins and active subscription
 auth references are disabled; historical credentials and state remain private
@@ -543,3 +543,14 @@ The emptyDir starts fresh and loses data on pod replacement. The staged QNAP cla
 AgentBox runs one runc box on acer with its original local claims. Only pilot A leaves
 the zero-pod Cilium maintenance hold. Check actual memory pressure alongside requests.
 For rollback, revert replica counts in Git before reverting automated sync.
+
+OpenClaw resolves its pinned toolbox through GitHub and the Nix cache using
+Cilium DNS tracking and named HTTPS destinations. Check the toolbox init logs
+for download errors. Kagent retries transient Argo health evaluation failures
+up to five times. The LiteLLM application reconciles the AgentBox inference
+proxy in ai. The pilot identity and its egress policy remain in pilot A.
+
+Kagent must finish migrations and manager initialization before serving HTTP.
+The controller gets three minutes to open its existing /health endpoint after
+the chart default restarted it during setup. Check controller logs and the
+startup probe events if the endpoint remains unavailable.

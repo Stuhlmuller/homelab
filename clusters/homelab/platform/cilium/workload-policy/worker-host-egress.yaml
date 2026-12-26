@@ -9,7 +9,7 @@ spec:
     matchExpressions:
       - key: homelab.stuhlmuller.dev/host-egress
         operator: In
-        values: [worker, pilot]
+        values: [worker]
       - key: homelab.stuhlmuller.dev/host-policy
         operator: In
         values: [zimaboard-0, zimaboard-1, zimaboard-2]

@@ -26,10 +26,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/openclaw-enterprise-foundation/stack.hcl
   - id: openwiki-source-1f0ad12bbff1986d64be6620
     resource: repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-26T05:38:31.103Z" }
+generated: { by: "codex", at: "2026-12-26T05:57:46.668Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T05:50:18.178Z
+    at: 2026-12-26T06:04:13.742Z
 ---
 
 # Storage And State
@@ -604,7 +604,7 @@ verify a current snapshot at cutover. Load rows into the app-created schema,
 keep its migration revision, and reset sequences from the imported maxima.
 
 Cleanuparr follows the retained local configuration pattern on `zimaboard-0`.
-Its [bootstrap](../../clusters/homelab/apps/cleanuparr/bootstrap.py) enforces
+Its [bootstrap](../../clusters/homelab/apps/cleanuparr/reconcile_and_backup.py) enforces
 dry-run before enabling hourly public stalled-download observation. It mounts
 no media directories and leaves download/orphan cleanup disabled. Initial and
 daily backups use SQLite online snapshots, preserve account and data-protection
@@ -1006,7 +1006,7 @@ failures so stale catalog state cannot trigger a silent redownload.
 ## OpenClaw identity coordinator ownership
 
 The [legacy deployment](../../clusters/homelab/apps/openclaw/values.yaml)
-requests zero replicas and its [backup schedule](../../clusters/homelab/apps/openclaw/runtime-backup.yaml)
+requests one replica and its [backup schedule](../../clusters/homelab/apps/openclaw/runtime-backup.yaml)
 is suspended. The separate [Enterprise foundation](../../IaC/homelab/us-west-2/apps/openclaw-enterprise-foundation/stack.hcl)
 disables automatic sync. Its [backup procedure](../../clusters/homelab/apps/openclaw-enterprise-foundation/backup.sh)
 requires a single stopped-writer marker and rejects changes during capture.

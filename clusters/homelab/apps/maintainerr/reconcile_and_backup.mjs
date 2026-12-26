@@ -156,7 +156,7 @@ async function main() {
   const command = process.argv[2];
   if (command === 'backup') return backup();
   if (command === 'initial-backup') return backup(undefined, undefined, { prune: false });
-  if (!['reconcile', 'verify'].includes(command)) throw new SafeError('Usage: bootstrap.mjs reconcile|verify|backup|initial-backup');
+  if (!['reconcile', 'verify'].includes(command)) throw new SafeError('Usage: reconcile_and_backup.mjs reconcile|verify|backup|initial-backup');
   const result = await (command === 'reconcile' ? reconcile() : verify());
   console.log('Maintainerr preserves all media; no rules or collections created.');
   console.log(result.mediaServerSelected

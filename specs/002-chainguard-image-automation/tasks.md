@@ -73,7 +73,7 @@ unchanged cycles create no duplicate retained release or workload commit.
 ### Implementation for US1
 
 - [X] T011 [US1] Reconcile exact literal Chainguard endpoint/repository pull
-  rules in `clusters/homelab/apps/harbor/bootstrap.py` and mount enrollment
+  rules in `clusters/homelab/apps/harbor/reconcile_registry.py` and mount enrollment
   through `clusters/homelab/apps/harbor/kustomization.yaml`; use hourly
   scheduled pulls, exact stable tags, override enabled, deletion disabled and no
   flattening. For actually entitled sources only, declare their SSM/ESO
@@ -117,9 +117,9 @@ passes its original scrape/function. Story completion additionally requires
   `clusters/homelab/apps/kiali/values.yaml` after publication; replace its
   shell/sleep loop with direct curl retry arguments and prove readiness timeout
   and failure behavior, or retain a precise failed-compatibility exception.
-- [ ] T020 [P] [US2] Migrate eligible Python bootstrap consumers in
-  `clusters/homelab/apps/harbor/bootstrap-job.yaml` and
-  `clusters/homelab/apps/fleet/bootstrap-job.yaml` after the exporter succeeds;
+- [ ] T020 [P] [US2] Migrate the Python registry reconciler in
+  `clusters/homelab/apps/harbor/registry-reconciliation-job.yaml`
+  after the exporter succeeds;
   verify idempotent original bootstrap behavior and mounted secrets, then define
   the exact updater target/group without changing unrelated containers.
 - [ ] T021 [US2] Migrate the assessed BusyBox consumers starting with

@@ -137,7 +137,7 @@ digest-tagged reference for that version. Only the current tagged Python and
 curl rows select native imports.
 
 Harbor pulls the Docker Hardened Images listed in `DHI_CHANNELS` in
-`clusters/homelab/apps/harbor/bootstrap.py` hourly. Each rule tracks one
+`clusters/homelab/apps/harbor/reconcile_registry.py` hourly. Each rule tracks one
 moving version and OS tag. Argo CD stays on the 3.4 series for chart compatibility.
 Deployment digests stay pinned. After rotating the read-only Docker token
 in SSM, allow up to one hour for `harbor-dhi-pull` to refresh and four more
@@ -984,6 +984,13 @@ healthy before diagnosing the node or changing its configuration.
    only cluster DNS and verify both connections fail. Allow just Harbor
    NGINX on TCP 8080 and repeat through the Service on port 80. Require
    the challenge again and continued denial of PostgreSQL on TCP 5432.
+5. Join a blank worker using the same read-only cache. Connect the VMs
+   through an isolated virtual switch with no external uplink. Keep
+   Harbor and PostgreSQL on the control plane. Verify the client runs on
+   the worker and repeat the last check across nodes. Confirm policy
+   drops on the worker so a broken route cannot pass as a denial.
+   Match each running and completed init container's image digest to
+   the independent inventory on both nodes.
 
 The December 24 control-plane rehearsal matched all 22 container and
 init-container image slots, passed the seven-component health check and
@@ -991,6 +998,10 @@ verified the client policy transitions. It used empty storage and no
 Istio mesh. A second VM joined from a blank worker disk using the same
 cache and matched all ten worker image slots. The ISO and its digest map
 passed read-only verification on a second physical node over NFSv4.1.
+On December 26 the repeat rehearsal passed the cross-node Harbor health
+and authentication checks while PostgreSQL stayed blocked. Both nodes'
+image digests matched the replacement cache inventory. A second physical
+node verified the replacement ISO and inventory read-only from QNAP.
 Production data restore, mesh enrollment and per-node mirror activation
 remain separate checks.
 
