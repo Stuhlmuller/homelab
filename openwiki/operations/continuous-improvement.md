@@ -84,7 +84,7 @@ organization-policy blocker is tracked below.
 ## Open Findings
 
 Treat incident timings and past reviewer settings as historical observations.
-For the worker incident, check the current [Argo CD placement rule](../../IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl)
+For the worker incident, check the current [Argo CD placement rule](../../IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl)
 excluding `zimaboard-2`. For approval issues, distinguish the
 [plan](../../.github/workflows/terragrunt-plan.yml) and
 [production](../../.github/workflows/terragrunt-apply.yml) environments.

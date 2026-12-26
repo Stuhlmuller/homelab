@@ -358,7 +358,7 @@ the check with a [short-lived Talos reader](repo-rules.md#cilium-route-preflight
 [Terragrunt Apply](../../.github/workflows/terragrunt-apply.yml) selects
 `homelab-ci` in the runner’s `~/.kube/config`, which both the
 [Kubernetes provider](../../IaC/kubernetes-provider.hcl) and the
-[bootstrap Helm provider](../../IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl)
+[bootstrap Helm provider](../../IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl)
 read. Only the tailnet suffix goes to MagicDNS. Check **Verify Kubernetes
 apply access** for a `yes` on the merge run. It checks permission to update
 Argo CD Applications without changing one, even when the push filter selects

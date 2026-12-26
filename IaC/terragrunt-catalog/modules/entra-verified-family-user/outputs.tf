@@ -1,5 +1,5 @@
 output "user_principal_name" {
-  description = "Pilot sign-in name for private credential handoff."
+  description = "Account sign-in name for private credential handoff."
   value       = azuread_user.this.user_principal_name
   sensitive   = true
 }

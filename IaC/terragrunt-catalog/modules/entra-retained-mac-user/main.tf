@@ -9,8 +9,8 @@ locals {
   ])
 }
 
-data "azuread_user" "pilot" {
-  object_id = var.pilot_object_id
+data "azuread_user" "user" {
+  object_id = var.user_object_id
 
   lifecycle {
     precondition {
@@ -22,18 +22,18 @@ data "azuread_user" "pilot" {
         !local.required_domain.initial,
         false
       )
-      error_message = "The retained pilot requires the verified, non-default and non-initial Federated domain."
+      error_message = "The retained user requires the verified, non-default and non-initial Federated domain."
     }
 
     postcondition {
       condition = (
-        self.object_id == var.pilot_object_id &&
+        self.object_id == var.user_object_id &&
         self.user_principal_name == var.user_principal_name &&
         self.account_enabled &&
         self.user_type == "Member" &&
         self.onpremises_sync_enabled != true
       )
-      error_message = "The registered object must remain the existing enabled cloud-only pilot Member with the exact UPN."
+      error_message = "The registered object must remain the existing enabled cloud-only Member with the exact UPN."
     }
   }
 }
@@ -56,7 +56,7 @@ removed {
 }
 
 output "user_principal_name" {
-  description = "The attested pilot identity."
-  value       = data.azuread_user.pilot.user_principal_name
+  description = "The attested user identity."
+  value       = data.azuread_user.user.user_principal_name
   sensitive   = true
 }

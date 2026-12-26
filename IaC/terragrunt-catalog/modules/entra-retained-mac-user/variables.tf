@@ -1,10 +1,10 @@
-variable "pilot_object_id" {
-  description = "Immutable directory object ID of the existing pilot."
+variable "user_object_id" {
+  description = "Immutable directory object ID of the existing user."
   type        = string
 }
 
 variable "user_principal_name" {
-  description = "Exact expected UPN of the existing pilot."
+  description = "Exact expected UPN of the existing user."
   type        = string
 }
 

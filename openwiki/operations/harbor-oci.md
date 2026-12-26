@@ -160,7 +160,7 @@ for the bootstrap chart's literal `global.image.tag`. The full catalog keeps
 v3.4.2 for rollback alongside v3.4.14. Use protected Harbor publication and
 authenticated pull verification before applying a new bootstrap image tag.
 
-The [Argo CD registration](../../IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl)
+The [Argo CD registration](../../IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl)
 selects Harbor for Dex and its Argo CD init container. Dex inherits the chart
 tag. The init container inherits the global Argo CD tag. Compare both mirror
 digests with the reviewed catalog and test a pull on each eligible node.
@@ -174,7 +174,7 @@ digests, successful Job completion, Redis readiness and a fresh Argo CD
 comparison after rollout.
 See [Redis recovery](../guides/repo-rules.md#argo-cd-redis-recovery).
 
-The [Argo CD bootstrap unit](../../IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl)
+The [Argo CD bootstrap unit](../../IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl)
 selects the Argo CD mirror independently for
 [notifications](../guides/repo-rules.md#argo-cd-notifications-recovery)
 and the [ApplicationSet controller](../guides/repo-rules.md#argo-cd-applicationset-recovery).
