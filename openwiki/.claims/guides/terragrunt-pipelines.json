@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:cce16b3e7db8741267b686d3e5da1206c1e270ee9a525bd0ab0c67a99b1e7a63",
+  "pageVersion": "sha256:c97bc5f89851369eaeaf66e15b21ea98b1ea16c4f1c957e6369c27810805afdf",
   "claims": [
     {
       "id": "claim_4737631516a14176a6d2a6c2803a868a",
@@ -11,10 +11,24 @@
           "version": "repo-lines-v1:sha256:67e7e56df6db858d4b6c04a6cb52767d7a2fa80c5a040646bf5480a6a102a36c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU4ZWMyZDlmZDYxYmZhMDdjMTMwY2EzOGM4YWE4OWNmMzA4NGZiNDRkNjJiYzJmMzRhNDljMzE2MjI3YzA4ODgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmNTg3ZDBjZjQ0MTNkNjgyYzI0ODMxMDdlNTkxMDEzMzcwNGM3YzM0M2Q4MGVjYTFjOWMxNTNmMWQ5ZDQ1MzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFkNmViZTdmYTYxMDM3NGIyMzU3NTJmMzNkOWZkOWJjMmQzODlmNjk1ZTIzNzUyOTRmMmZjODZiZmIwNGE4MWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
+    },
+    {
+      "id": "claim_24b7bf6224784a5d8346ee5dc6fe9ea9",
+      "statement": "Terragrunt workflow changes use the standard protected squash PR process without a separate approval requirement.",
+      "evidence": [
+        {
+          "resource": "repo://.policy.yml",
+          "version": "repo-file-v1:sha256:541c4699b2d88107fb1288961abe85cc75982b9abed48f6d570887e5269b93eb"
+        },
+        {
+          "resource": "repo://AGENTS.md#L69-L69",
+          "version": "repo-lines-v1:sha256:cfbc3034be4c5b5c917bcf834ce045c69f9045473d55a0273da4bdccf8903be9:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2ZiYzMwMzRiZTRjNWI1YzkxN2JjZjgzNGNlMDQ1YzY5ZjkwNDU0NzNkNTVhMDI3M2RhNGJkY2NmODkwM2JlOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2ZiYzMwMzRiZTRjNWI1YzkxN2JjZjgzNGNlMDQ1YzY5ZjkwNDU0NzNkNTVhMDI3M2RhNGJkY2NmODkwM2JlOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTY0YWEyNGE1NWE4ZDkzODVkYjdjMGI5YjAyNTRkMmIwYjhhOTViZDU1MGQ5MGYxMDJlM2FjZWRiOGZiMzI3YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDUxZTM0OWVmMDAzMTJjNTJlMzkwZmM4ZDZkZTY3NTQ1M2Y1ZTZmNTVjMDdmMWU5ZDNhODI3MWMyMDg1ZTcxMyJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T05:38:31.103Z"
+    "at": "2026-12-26T06:05:05.618Z"
   }
 }

@@ -3,6 +3,15 @@ type: runbook
 title: "Repo CI/CD Rules"
 description: "Repo CI/CD Rules for the homelab."
 tags: [homelab, guides]
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T06:05:05.618Z
+sources:
+  - id: openwiki-source-cb3a8a3b9e69747d8a6feacf
+    resource: repo://.policy.yml
+  - id: openwiki-source-8037e2358a2c4f9b2c722a11
+    resource: repo://AGENTS.md
+generated: { by: "codex", at: "2026-12-26T06:05:05.618Z" }
 ---
 
 # Repo CI/CD Rules
@@ -663,8 +672,10 @@ checks and approval gates in place when replacing an existing scripted step.
 - Any operation that previously used a dispatch must be performed locally or via a PR that targets `main`.
 
 ## 10. Review & approval
-- All changes to workflows, templates, or policy files must be reviewed by at least one other authorized operator before merging.
-- The `Terragrunt Gate` (ruleset `14700233`) must pass before any `Terragrunt Apply` job can succeed.
+
+Workflow, template and policy changes follow the same [merge rules](ci-cd.md#security-model)
+as other PRs. Squash merge when the required checks pass and GitHub allows it.
+Peer approval is optional. Production apply checks still run separately.
 
 ### Cilium route preflight
 
