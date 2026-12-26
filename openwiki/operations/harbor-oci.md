@@ -1558,6 +1558,13 @@ in use with no restarts or failed probes. Peak sampled working set was
 17.1 MiB. Median latency was 41 ms, p95 was 178 ms and the maximum was
 9.65 seconds. Include the slowest request when checking client timeouts.
 
+Use the cluster base URL `http://nora.nora.svc.cluster.local:4000`.
+The npm registry is `/npm/`, the [pip index](https://github.com/getnora-io/nora/blob/v1.4.15/nora-registry/src/registry/pypi.rs)
+is `/simple/`, the [Maven mirror](https://github.com/getnora-io/nora/blob/v1.4.15/nora-registry/src/registry/maven.rs)
+is `/maven2/` and the RubyGems source is `/gems/`. Requests under
+`/pypi/simple/` and `/maven/` returned 404 even with warm caches.
+Keep the client on the internal source when a lookup fails.
+
 For a sustained cache check, use the tokenless `nora-check` client and
 six concurrent readers. Each reader fetches the cached is-number 7.0.0
 tarball, idna 3.10 wheel and commons-lang3 3.14.0 JAR in sequence, checks
@@ -1565,8 +1572,19 @@ each SHA-256 against the cold receipt and waits three seconds between
 rounds. Use 60 rounds per reader. Record HTTP status, latency, QNAP claim
 identity, peak sampled working set, readiness, failed probes and restarts.
 Correlate direct registry failures with Cilium policy drops on the client
-endpoint. A timeout alone cannot prove a denial. Repeat cold installs
-separately because a cache hit does not exercise upstream latency.
+endpoint. Test the TLS handshake to each resolved address with the original
+hostname. In the ambient mesh a local TCP connect succeeded even while
+Cilium dropped the upstream SYN. A timeout alone cannot prove a denial.
+Repeat cold installs separately to exercise upstream latency.
+
+The December 26 cross-worker repeat returned HTTP 200 and matching hashes
+for all 1,080 downloads. It used a fresh metadata check and a first download
+of each archive as the comparison baseline. The NORA Pod and QNAP claim
+were unchanged. Peak sampled memory was 38 MiB with no restarts or observed
+readiness failures. Median latency was 61 ms, p95 was 235 ms and the
+slowest request took 13.76 seconds. The client also verified the rake
+13.2.1 archive against the compact index. Direct TLS probes failed with
+Cilium policy drops for the five package hosts and GHCR.
 
 The [OpenClaw reader](../../clusters/homelab/apps/nora/openclaw-reader.yaml)
 allows the paused ai/openclaw identity through HBONE to NORA port 4000.

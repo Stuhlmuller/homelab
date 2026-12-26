@@ -823,6 +823,13 @@ Verify the complete SHA-256 against the operator copy before renaming it.
 Remove the writer, mount read-only on another node and compare the full
 archive hash again. Leave previous verified copies intact if a check fails.
 
+Check the byte count on readback even if the copy command succeeds.
+On December 26 a read-only API stream ended 6,866,944 bytes early.
+Keep the NAS copy read-only. Verify the local prefix against the same
+byte range on the NAS before resuming from its exact byte offset.
+Assemble into a new local file and verify its full length and SHA-256.
+Start over if the prefix differs or the source changes.
+
 Compare the LAN copy with the independent digest before use. For a tar
 archive, extract into an empty directory and check the contents there
 with `shasum -a 256 -c SHA256SUMS`. For a cache ISO, compare the NAS
