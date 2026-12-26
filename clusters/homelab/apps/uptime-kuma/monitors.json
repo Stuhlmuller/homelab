@@ -5,7 +5,7 @@
       "slug": "media",
       "title": "Media",
       "groups": {
-        "Requests and library management": ["seerr-workloads", "bazarr-http", "bazarr-workloads", "radarr-http", "radarr-workloads", "sonarr-http", "sonarr-workloads"],
+        "Requests and library management": ["seerr-workloads", "bazarr-http", "bazarr-workloads", "radarr-http", "radarr-workloads", "sonarr-http", "sonarr-workloads", "maintainerr-http", "maintainerr-workloads"],
         "Indexers and downloads": ["prowlarr-http", "prowlarr-workloads", "deluge-daemon-vpn", "deluge-workloads"],
         "Database": ["media-postgres-workloads"],
         "Live TV": ["dispatcharr-workloads"]
