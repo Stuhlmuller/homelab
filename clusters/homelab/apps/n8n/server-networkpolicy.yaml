@@ -81,6 +81,8 @@ spec:
     - toFQDNs:
         - matchName: api.github.com
         - matchName: github.com
+        - matchName: api.n8n.io
+        - matchName: license.n8n.io
       toPorts:
         - ports:
             - {port: "443", protocol: TCP}
