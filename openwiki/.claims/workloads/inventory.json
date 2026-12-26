@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:7275d2102f7b5faebdc7fe838fb8a7bfc4dd6ddc852bbe58a868f82e90a03105",
+  "pageVersion": "sha256:676cbf1116ef673281994371f6963115c03787f677993d63b0e5e83f5e0053e1",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
@@ -83,8 +83,8 @@
       "statement": "Mastodon depends on secret, storage and network registrations with automatic sync disabled.",
       "evidence": [
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/mastodon/stack.hcl#L5-L20",
-          "version": "repo-lines-v1:sha256:006922c1eaea92d6b94aa74c7af4b2d239c59882b538c65a5d5cf11e460819d7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3MTNjM2Y4MGJiODk0NTA3OTI2ZjFkZWIwZjFhNGE1MDgzMDAxMjU5ODFlZDM3MzNiOGJiYzU4Yjk5MjNlZjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlNzAyYzI4MzljNjA2MjU3OTY2ZDBlMTM2MjIxMDc2NGM5ZGNiZDA5NjY2MzMzZDQzMzMwN2U5MTM1YTZkYzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI1OWZlZWEyZjk3N2FkZTEyMWFmOWMwNWRkZGJhYTQ0ZjgyOTExNmY0NDBjMWMyODM3MzIxMmI3NDYwMjA2ZDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ2NzUyZDU5Yzc3YzYzZDljNjQyMTY1NjA0MmI5ZDA2MWU1NjkwYmJlMjkzMWRlNWIxYmM2ZmQ2Y2FkNDI0ZGQifQ"
+          "resource": "repo://IaC/homelab/us-west-2/apps/mastodon/stack.hcl#L5-L19",
+          "version": "repo-lines-v1:sha256:331033575bc8396c6ab3838cee14b70ffa6d4048dbdb5f06361d3c125b0325f1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3MTNjM2Y4MGJiODk0NTA3OTI2ZjFkZWIwZjFhNGE1MDgzMDAxMjU5ODFlZDM3MzNiOGJiYzU4Yjk5MjNlZjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlNzAyYzI4MzljNjA2MjU3OTY2ZDBlMTM2MjIxMDc2NGM5ZGNiZDA5NjY2MzMzZDQzMzMwN2U5MTM1YTZkYzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI1OWZlZWEyZjk3N2FkZTEyMWFmOWMwNWRkZGJhYTQ0ZjgyOTExNmY0NDBjMWMyODM3MzIxMmI3NDYwMjA2ZDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ2NzUyZDU5Yzc3YzYzZDljNjQyMTY1NjA0MmI5ZDA2MWU1NjkwYmJlMjkzMWRlNWIxYmM2ZmQ2Y2FkNDI0ZGQifQ"
         }
       ]
     },
@@ -349,6 +349,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T06:10:24.539Z"
+    "at": "2026-12-26T06:10:50.932Z"
   }
 }

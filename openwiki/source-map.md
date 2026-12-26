@@ -38,10 +38,10 @@ sources:
     resource: repo://projects/deluge-metrics/daemon-metrics.py
   - id: openwiki-source-c930834bd7a98c0fced6f108
     resource: repo://projects/deluge-metrics/daemon-status.py
-generated: { by: "codex", at: "2026-12-26T05:18:26.107Z" }
+generated: { by: "codex", at: "2026-12-26T06:10:50.932Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:10:24.539Z
+    at: 2026-12-26T06:10:50.932Z
 ---
 
 # Source Map
@@ -70,7 +70,6 @@ desired state.
 | `clusters/homelab/platform/tailnet-dns/values.yaml`, and `IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl` | [Separate tailnet resolver ownership](runbooks/tailnet-ingress.md#cutover-utilities), [topology](architecture/cluster-topology.md#canonical-endpoints) |
 | `openwiki/runbooks/traefik-cutover.md` | [Ordered DNS, Mac, callback and CI acceptance](runbooks/tailnet-ingress.md#cutover-utilities) |
 | `openwiki/guides/networking-tailnet-ingress.md` | [Tailnet And App Ingress](runbooks/tailnet-ingress.md) |
-| `openwiki/guides/octelium.md` | [Octelium](runbooks/octelium.md) |
 | `IaC/terragrunt-catalog/modules/entra-owner-mail/` | [Retired owner-mail PATCH](architecture/secrets-and-identity.md) |
 | `openwiki/runbooks/fleet-free-entra.md` | [Retired Platform SSO boundary and historical identity evidence](architecture/secrets-and-identity.md#fleet-free-identity-boundaries) |
 | `openwiki/guides/rollback-argocd-apps.md` | [Argo CD App Rollback](runbooks/rollback.md) |

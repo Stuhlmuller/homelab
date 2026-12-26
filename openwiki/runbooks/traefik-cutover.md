@@ -3,6 +3,13 @@ type: runbook
 title: "Staged Tailscale cutover"
 description: "Staged Tailscale cutover in the homelab."
 tags: [homelab, operations]
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T06:10:50.932Z
+sources:
+  - id: openwiki-source-f6c097fc7c1bcd916f1799e6
+    resource: repo://clusters/homelab/apps/public-tunnel/configmap.yaml
+generated: { by: "codex", at: "2026-12-26T06:10:50.932Z" }
 ---
 
 # Staged Tailscale cutover
@@ -29,8 +36,7 @@ the five address records were gone after the 300-second TTL. Apex MX and TXT
 and the shared public records were preserved.
 
 The [shared public connector](public-tunnel.md) serves the retained
-routes. The legacy `octelium-public` Application keeps only its namespace
-while its registration dependencies are removed. The fixed native-record
+routes. The fixed native-record
 write mode is retired. The 26-name public record scope remains available for
 read-only preparation and verification.
 

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:366d984d2059d1d401e6b62cee45d99031b89f3a44a0dea2ede137d0ca6177cb",
+  "claims": [
+    {
+      "id": "claim_1a9b51122b3c4f9ca560f5bfc803b71a",
+      "statement": "The agent guide routes GitOps configuration to clusters/homelab and Terragrunt stacks to IaC.",
+      "evidence": [
+        {
+          "resource": "repo://AGENTS.md",
+          "version": "repo-file-v1:sha256:cbf6e169cdc57457eb33deaf5bb142fb13c99e4b71b50a8d9a4149e023623e9e"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.0",
+    "at": "2026-12-26T06:10:50.932Z"
+  }
+}

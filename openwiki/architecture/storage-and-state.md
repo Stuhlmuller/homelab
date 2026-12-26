@@ -26,10 +26,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/openclaw-enterprise-foundation/stack.hcl
   - id: openwiki-source-1f0ad12bbff1986d64be6620
     resource: repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-26T05:57:46.668Z" }
+generated: { by: "codex", at: "2026-12-26T06:10:50.932Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:04:13.742Z
+    at: 2026-12-26T06:10:50.932Z
 ---
 
 # Storage And State
@@ -769,36 +769,6 @@ that stage no live replacement was enabled; the later approved promotion and
 restart are recorded above. General backup and independent restore coverage
 remain unverified. See the
 [capture runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/langfuse/README.md#valkey-offline-capture-and-candidate-inspection).
-The Octelium Enterprise package stores are DuckDB-backed single-writer stores,
-so their Deployments must use `Recreate` rather than rolling updates.
-The resource-store manifest in `clusters/homelab/apps/octelium-enterprise`
-also declares `initContainers: []` and scoped
-`Replace=true,ServerSideApply=false`. Live inspection
-on 2026-10-06 found an obsolete init container retained under an earlier field
-manager despite Argo CD reporting Synced. Server-side dry runs with an empty
-list retained that container; a replacement dry run omitted it while preserving
-`Recreate` and the existing `octelium-rscstore` claim. The explicit apply-mode
-override also creates a desired-state difference when the old live resource
-already has `Replace=true`; an empty init list alone was reported Synced and
-did not trigger replacement.
-
-The [Multica retirement](../guides/storage-nfs.md#multica-retirement) keeps
-archives and snapshots outside the scope of live data removal.
-
-The latest rscstore recovery preserves the unreplayable 2026-08-26 DuckDB WAL
-by renaming it on the retained PVC before starting from the last valid
-checkpoint. A new completion marker leaves the earlier 2026-08-21 recovery
-artifacts untouched and makes retries read-only; quarantined WALs are not
-deleted automatically. Recovery fails closed rather than overwrite a dated
-quarantine if its completion marker is missing.
-
-On 2026-11-01, read-only inspection found one selected but unready Enterprise
-resource-store Pod. The source and live Deployment/PVC match; DuckDB WAL replay
-reports a missing schema. Keep the failed WAL and checkpoint. A new
-repository-owned one-shot recovery needs an immutable PVC capture and offline
-candidate validation first; do not edit the live PVC manually. See the
-[Enterprise README](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/octelium-enterprise/README.md)
-and the prior [WAL quarantine change](https://github.com/Stuhlmuller/homelab/commit/28b6d7cf8).
 
 The separate operator `octelium-rscstore-backup` unit retires the dedicated
 GitHub OIDC publisher after capture work ends. The saved plan revokes its trust
@@ -1018,15 +988,6 @@ The stopped legacy OpenClaw used a shared Pod-local coordinator directory owned 
 mode `0700`, because the NFS export reports anonymous ownership. Persistent
 state and recovery limits are documented in [OpenClaw Runtime State](../operations/openclaw-runtime-state.md).
 Keep the single-replica `Recreate` strategy and same-Pod writer boundary.
-
-The inactive Octelium restore candidate places its kubelet termination message
-under the image's root-only `/root` directory and refuses backup reads if that
-parent is searchable or the message writable by the restore UID. The root
-filesystem is read-only and all capabilities remain dropped. Kubernetes mounts
-termination messages writable even with a read-only root filesystem; changing
-the message filename alone does not close that output channel. Synthetic Talos
-activation proof must verify the inaccessible parent and an empty terminated
-message under the exact published image. See the [kubelet mount implementation](https://github.com/kubernetes/kubernetes/blob/v1.34.1/pkg/kubelet/kuberuntime/kuberuntime_container.go#L454-L483).
 
 ### Prometheus target on acer
 

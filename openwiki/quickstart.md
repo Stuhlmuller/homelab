@@ -6,10 +6,10 @@ tags: [homelab, navigation, agents]
 sources:
   - id: openwiki-source-8037e2358a2c4f9b2c722a11
     resource: repo://AGENTS.md
-generated: { by: "codex", at: "2026-12-26T05:18:26.107Z" }
+generated: { by: "codex", at: "2026-12-26T06:10:50.932Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T05:18:26.107Z
+    at: 2026-12-26T06:10:50.932Z
 ---
 
 # Homelab OpenWiki
@@ -70,7 +70,7 @@ when relocating guides. Let OpenWiki maintain Claims and indexes.
    page and section references. Without it:
 
    ```sh
-   rg -n -i 'octelium|grpc|transport' openwiki
+   rg -n -i 'tailnet|grpc|transport' openwiki
    rg -n '^## ' openwiki/architecture/cluster-topology.md
    ```
 

@@ -3,6 +3,13 @@ type: runbook
 title: "AWS SSM Secret References"
 description: "AWS SSM Secret References for the homelab."
 tags: [homelab, guides]
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T06:10:50.932Z
+sources:
+  - id: openwiki-source-62b4804f94bc9a36375f5db0
+    resource: repo://clusters/homelab/apps/external-secrets/cluster-secret-store.yaml
+generated: { by: "codex", at: "2026-12-26T06:10:50.932Z" }
 ---
 
 # AWS SSM Secret References
@@ -131,9 +138,7 @@ separately reviewed cleanup of retained Fleet data and backup recovery needs.
 
 The [aws-ssm ClusterSecretStore manifest](../../clusters/homelab/apps/external-secrets/cluster-secret-store.yaml)
 defines eligible namespaces. It includes the active `public-tunnel` and
-retains entries for `cordium-runners` and `octelium-public`. The retired
-`octelium`, `octelium-client`, and `octelium-storage` namespaces were removed
-from the list. Add a namespace in the same PR that adds its first
+`cordium-runners`. Add a namespace in the same PR that adds its first
 ExternalSecret.
 
 ## Tailscale CI credentials

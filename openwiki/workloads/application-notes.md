@@ -12,10 +12,10 @@ sources:
     resource: repo://clusters/homelab/apps/radarr/values.yaml
   - id: openwiki-source-8412fea3ae511bb478ea11c7
     resource: repo://clusters/homelab/apps/sonarr/values.yaml
-generated: { by: "codex", at: "2026-12-26T05:57:46.668Z" }
+generated: { by: "codex", at: "2026-12-26T06:10:50.932Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:10:24.539Z
+    at: 2026-12-26T06:10:50.932Z
 ---
 
 # Application Notes
@@ -152,8 +152,7 @@ runtime override, both application image IDs and playback on resumption.
 For rollback, pause updates and restore the matching database and files
 if migrations prevent a downgrade.
 
-When active, the app is available at `https://dispatcharr.stinkyboi.com` through
-the Octelium app access plane. Its
+When active, the app uses `https://dispatcharr.stinkyboi.com`. Its
 `data` PVC stores uploads and file-backed runtime data; accounts, including the
 first administrator, and database configuration live in the dedicated
 `dispatcharr-postgres` StatefulSet and PVC. Do not switch it to upstream
@@ -241,7 +240,7 @@ NodePort `31991` preserves source IP through `externalTrafficPolicy: Local`;
 the app is pinned to its current `acer` node so `10.1.0.199:31991` stays stable.
 Nginx permits only QNAP `10.1.0.2`, GET/HEAD and bounded M3U/XMLTV, HDHR,
 stream-UUID and logo-cache paths. It rejects arbitrary queries and overwrites
-forwarded headers; administrative access remains behind Octelium. This avoids
+forwarded headers. The endpoint excludes administrative access. This avoids
 relying on unenforced NetworkPolicies or exposing the app's full `9191` port.
 The endpoint has no failover while `acer` is unavailable. See the workload README
 for the test and rollback path.
@@ -433,7 +432,7 @@ present and that Prometheus is receiving `argocd_app_info`.
 Grafana persists provisioned alerts in its PVC-backed database. Retiring a
 rule requires `deleteRules` in `clusters/homelab/apps/grafana/values.yaml` and
 an alerting provisioning version bump; removing it from `groups` alone does
-not delete the existing rule. The retired Octelium UPnP rule uses this path.
+not delete the existing rule.
 
 [Monitoring Resource Requests](../operations/monitoring-resource-requests.md) records the September 2026
 memory measurements, explicit monitoring reservations, scheduling-fit model,
