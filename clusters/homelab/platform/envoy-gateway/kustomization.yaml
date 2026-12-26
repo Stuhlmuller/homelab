@@ -20,7 +20,6 @@ resources:
   - n8n
   - langfuse
   - deluge
-  - dispatcharr
   - maintainerr
   - prowlarr
   - radarr

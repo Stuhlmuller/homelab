@@ -87,7 +87,6 @@ spec:
                 - envoy-automation-n8n-5fc8cad7
                 - envoy-langfuse-langfuse-e85578e0
                 - envoy-media-deluge-7cd6f7ae
-                - envoy-media-dispatcharr-3b7ec8f1
                 - envoy-media-maintainerr-febc77d8
                 - envoy-media-prowlarr-0b4a5486
                 - envoy-media-radarr-f1e44e77
@@ -200,7 +199,6 @@ spec:
                 - bazarr
                 - bazarr-reconcile
                 - deluge
-                - dispatcharr
                 - maintainerr
                 - maintainerr-reconcile
                 - media-postgres-backup

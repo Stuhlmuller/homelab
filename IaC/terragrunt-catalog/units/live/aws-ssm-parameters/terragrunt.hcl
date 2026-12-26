@@ -735,7 +735,9 @@ inputs = {
       initial_value = local.placeholder
     }
     "/homelab/media-postgres/dispatcharr-app-password" = {
-      description = "Dedicated PostgreSQL password for Dispatcharr."
+      description         = "Retired Dispatcharr credential retained only for recovery."
+      reader_access       = false
+      reserve_reader_slot = true
       generated = {
         length  = 40
         special = false

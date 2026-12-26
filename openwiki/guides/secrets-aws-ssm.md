@@ -10,10 +10,10 @@ sources:
     resource: repo://clusters/homelab/apps/external-secrets/cluster-secret-store.yaml
   - id: openwiki-source-1f0ad12bbff1986d64be6620
     resource: repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-26T23:50:01.028Z" }
+generated: { by: "codex", at: "2026-12-26T23:54:43.027Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T23:52:21.745Z
+    at: 2026-12-26T23:54:43.027Z
 ---
 
 # AWS SSM Secret References
@@ -141,7 +141,8 @@ reads these values through External Secrets. Remove the parameters only with a
 separately reviewed cleanup of retained Fleet data and backup recovery needs.
 
 The [aws-ssm ClusterSecretStore manifest](../../clusters/homelab/apps/external-secrets/cluster-secret-store.yaml)
-defines eligible namespaces. It includes `public-tunnel`, `cordium-runners`, and `dawarich`. Add a namespace in the same PR that adds its first
+defines eligible namespaces. It includes `public-tunnel`, `cordium-runners`, and `dawarich`. Add a namespace
+in the same PR that adds its first
 ExternalSecret.
 
 ## Tailscale CI credentials
@@ -399,7 +400,6 @@ key also occupies an IAM key slot.
 | litellm | `litellm-app-keys`, `litellm-telemetry` | mounted only by LiteLLM | `/homelab/litellm/master-key`, `/homelab/litellm/openai-api-key`, `/homelab/openclaw/litellm-app-token`, `/homelab/{nofx,multica,n8n}/litellm-token`, `/homelab/langfuse/project-{public,secret}-key` |
 | deluge | `deluge-vpn` | `deluge-vpn` | `/homelab/deluge/vpn/wireguard-config` |
 | deluge active-active | `deluge-vpn-harbor-pull` | `deluge-vpn-harbor-pull` | `/homelab/deluge/harbor-pull-password` (generated Harbor pull alias) |
-| dispatcharr | `dispatcharr-postgres-env` | `dispatcharr-postgres-env` | `/homelab/media-postgres/dispatcharr-app-password` |
 | mastodon | `mastodon-datastores` | `mastodon-datastores` | `/homelab/mastodon/postgres-password`, `/homelab/mastodon/postgres-app-password`, `/homelab/mastodon/redis-password` |
 | mastodon | `mastodon-runtime` | `mastodon-runtime` | `/homelab/mastodon/postgres-app-password`, `/homelab/mastodon/redis-password`, `/homelab/mastodon/secret-key-base`, `/homelab/mastodon/encryption-primary-key`, `/homelab/mastodon/encryption-deterministic-key`, `/homelab/mastodon/encryption-salt`, `/homelab/mastodon/vapid-private-key`, `/homelab/mastodon/smtp-password` |
 | mastodon owner | `mastodon-runtime` | `mastodon-runtime` (Job-only file mount) | `/homelab/mastodon/admin-password` |

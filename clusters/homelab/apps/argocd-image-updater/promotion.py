@@ -155,19 +155,19 @@ def current_images(repository, targets):
             "/apis/argoproj.io/v1alpha1/namespaces/argocd/applications/" + name
         )
         summary = app["status"].get("summary", {}).get("images", [])
-        active = [ref[len(prefix) :] for ref in summary if ref.startswith(prefix)]
+        active = [ref.removeprefix(prefix) for ref in summary if ref.startswith(prefix)]
         renderer = image["manifestTargets"]
         spec = app["spec"]
         source = spec["sources"][0] if spec.get("sources") else spec["source"]
         if "kustomize" in renderer:
-            if renderer["kustomize"]["name"] != prefix[:-1]:
+            if renderer["kustomize"]["name"] != prefix.removesuffix(":"):
                 raise ValueError("expected exact Kustomize image")
             for override in source["kustomize"].get("images", []):
-                if override.startswith(prefix[:-1] + "="):
-                    target = override.split("=", 1)[1]
+                if override.startswith(prefix.removesuffix(":") + "="):
+                    target = override.partition("=")[2]
                     if not target.startswith(prefix):
                         raise ValueError("unexpected override repository")
-                    yield target[len(prefix) :]
+                    yield target.removeprefix(prefix)
         else:
             key = renderer["helm"]["tag"]
             for param in source["helm"].get("parameters", []):
@@ -624,7 +624,14 @@ SHARED = {
     "proxy-dockerhub/nixos/nix": {"openclaw"},
     PYTHON: PYTHON_HELPERS | {"openclaw", "harbor-runtime"},
     "mirror/docker.io/library/postgres": {"mastodon"},
-    "mirror/dhi.io/postgres:18-debian13": {"mastodon"},
+    "mirror/dhi.io/postgres:18-debian13": {
+        "mastodon",
+        "harbor-runtime",
+        "litellm-postgres",
+        "media-postgres",
+        "n8n-postgres",
+        "pocket-id",
+    },
     LANGFUSE: {"langfuse"},
     "proxy-dockerhub/langfuse/langfuse-worker": {"langfuse"},
     "proxy-dockerhub/clickhouse/clickhouse-server": {"langfuse"},
@@ -658,7 +665,6 @@ APPLICATION_ARCHIVES = {
 
 
 def require_recovery(repository, tag, candidate, targets=None):
-    # Dispatcharr uses a separate PostgreSQL 17 channel on the same mirror.
     allowed = SHARED.get(repository, SHARED.get(f"{repository}:{tag}"))
     if not candidate or allowed is None:
         return require_archive(repository, candidate)

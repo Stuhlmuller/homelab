@@ -67,10 +67,6 @@ spec:
             gateway.envoyproxy.io/owning-gateway-namespace: media
             io.cilium.k8s.policy.serviceaccount: envoy-media-deluge-7cd6f7ae
         - matchLabels:
-            gateway.envoyproxy.io/owning-gateway-name: dispatcharr
-            gateway.envoyproxy.io/owning-gateway-namespace: media
-            io.cilium.k8s.policy.serviceaccount: envoy-media-dispatcharr-3b7ec8f1
-        - matchLabels:
             gateway.envoyproxy.io/owning-gateway-name: maintainerr
             gateway.envoyproxy.io/owning-gateway-namespace: media
             io.cilium.k8s.policy.serviceaccount: envoy-media-maintainerr-febc77d8
