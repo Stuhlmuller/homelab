@@ -6,7 +6,6 @@ components:
   - ../../components/publish-gateway
   - ../../components/compass
 resources:
-  - database
   - agentbox-inference.yaml
   - httproute.yaml
   - namespace.yaml

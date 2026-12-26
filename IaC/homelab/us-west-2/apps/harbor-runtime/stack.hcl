@@ -5,6 +5,30 @@ locals {
 inputs = {
   defaults     = local.shared.argocd_defaults
   dependencies = ["../../argocd-image-updater/argocd", "../../harbor/argocd"]
+  image_update = {
+    images = [{
+      alias      = "postgres"
+      image_name = "harbor.stinkyboi.com/proxy-dockerhub/library/postgres:18.6-bookworm"
+      source_paths = [
+        "clusters/homelab/apps/harbor/runtime/backup-cronjob.yaml",
+        "clusters/homelab/apps/harbor/runtime/backup-job.yaml",
+        "clusters/homelab/apps/harbor/runtime/postgres.yaml"
+      ]
+      use_proxy_reader = true
+      kustomize        = { name = "harbor.stinkyboi.com/proxy-dockerhub/library/postgres" }
+      }, {
+      alias      = "python"
+      image_name = "harbor.stinkyboi.com/proxy-dockerhub/library/python:3.14.10-alpine3.23"
+      source_paths = [
+        "clusters/homelab/apps/harbor/runtime/dhi-sync-cronjob.yaml",
+        "clusters/homelab/apps/harbor/runtime/registry-reconciliation-job.yaml",
+        "clusters/homelab/apps/harbor/runtime/scan-backfill-cronjob.yaml",
+        "clusters/homelab/apps/harbor/runtime/vulnerability-exporter.yaml"
+      ]
+      use_proxy_reader = true
+      kustomize        = { name = "harbor.stinkyboi.com/proxy-dockerhub/library/python" }
+    }]
+  }
   spec = {
     sources = [{
       repoURL        = local.shared.repo_url
@@ -14,7 +38,7 @@ inputs = {
     }]
     destination = { namespace = "harbor" }
     syncPolicy = {
-      automated   = { enabled = false, prune = false, selfHeal = false }
+      automated   = { enabled = true, prune = false, selfHeal = true }
       syncOptions = ["CreateNamespace=false", "ServerSideApply=true"]
     }
   }
