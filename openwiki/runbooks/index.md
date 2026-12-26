@@ -31,12 +31,11 @@
 - [Homelab PR conflict resolver](kagent-pr-resolver-project.md) - Homelab PR conflict resolver in the homelab.
 - [Kagent QNAP PostgreSQL writer](kagent-qnap-writer.md) - Inactive single-writer component, independent seed approvals, POSIX exclusion and physically fenced recovery.
 - [litellm-gateway](litellm-gateway-project.md) - litellm-gateway in the homelab.
-- [Octelium](octelium.md) - Octelium access ownership, browser gRPC-Web versus native TLS transport, macOS API carrier, and reconnect failure evidence.
 - [Legacy OpenClaw volume jobs on Cilium](openclaw-cilium-offline.md) - Legacy OpenClaw volume jobs on Cilium in the homelab.
 - [OpenClaw Enterprise reconciler](openclaw-enterprise-project.md) - OpenClaw Enterprise reconciler in the homelab.
 - [OpenClaw gateway proxy](openclaw-proxy-project.md) - OpenClaw gateway proxy in the homelab.
 - [openwiki-viewer](openwiki-viewer-project.md) - openwiki-viewer in the homelab.
-- [Runbooks Index](overview.md) - Task routes through Talos onboarding, Argo CD, storage, secrets, Octelium access, validation, rollback, and recovery runbooks.
+- [Runbooks Index](overview.md) - Task routes through Talos onboarding, Argo CD, storage, secrets, ingress, validation, rollback, and recovery runbooks.
 - [Pocket ID enrollment and recovery](pocket-id.md) - Private issuer bootstrap, application compatibility, restore checks and recovery.
 - [Policy Bot runtime updates](policy-bot.md) - Policy Bot runtime updates in the homelab.
 - [Shared public Cloudflare tunnel](public-tunnel.md) - Shared public Cloudflare tunnel in the homelab.

@@ -36,10 +36,10 @@ sources:
     resource: repo://IaC/terragrunt-catalog/units/operator/entra-retained-mac-user/terragrunt.hcl
   - id: openwiki-source-a4ff1ea3fe1e8ea4c41d8c7e
     resource: repo://IaC/terragrunt-catalog/units/operator/tailscale-access/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-26T05:38:31.103Z" }
+generated: { by: "codex", at: "2026-12-26T06:10:50.932Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:10:05.694Z
+    at: 2026-12-26T06:32:55.672Z
 ---
 
 # Secrets And Identity
@@ -434,16 +434,7 @@ ownership and access checks before reconciliation.
   and a fresh successful Secret refresh. Bootstrap
   PR #1031 retained upstream images while establishing this credential path;
   see the [private-image runbook](../guides/nofx-private-images.md).
-- The former Octelium client bridge read `/homelab/octelium/client-auth-token`
-  through `octelium-client-auth` and rendered a versioned target Secret. The
-  bridge and reader are retired. Leave the retained token slot unseeded on
-  fresh installs.
-  Before the public connector handoff, Octelium access used the
-  `octelium-public-cloudflared-credentials` ExternalSecret in
-  `octelium-public`, sourced from
-  `/homelab/octelium/cloudflare-tunnel-credentials-json` and
-  `/homelab/octelium/cloudflare-tunnel-id`. The Cloudflare Tunnel credential
-  and UUID were provisioned outside Git. The canonical mesh DNS helper uses the scoped
+- The canonical mesh DNS helper uses the scoped
   cert-manager token. The n8n and Policy Bot Funnel registrations keep their
   existing credentials and require fresh delivery evidence when changed.
   Token values stay outside Git and workflow output.
@@ -644,8 +635,7 @@ absence through the existing TLS carrier.
 ## NOFX access boundary
 
 NOFX retains a private Traefik route while its replicas are at zero.
-The [former native reconciliation runbook](../guides/octelium-nofx-reconciliation.md)
-records the old `nofx.default` Octelium policy change. Use the
+Use the
 [current application route](../../clusters/homelab/apps/traefik/route-config/routes.yaml)
 and GitOps for routine reconciliation. The backend retains the tokenless `nofx`
 ServiceAccount; the frontend uses a separate tokenless `nofx-frontend` identity.

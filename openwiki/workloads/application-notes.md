@@ -4,6 +4,8 @@ title: "Application Notes"
 description: "Shared workload access and ownership rules, app-specific failure context, OpenClaw state, and Zimaboard resource constraints."
 tags: ["workloads", "apps", "platform"]
 sources:
+  - id: openwiki-source-21cdfa7ca4cec4203f744d6a
+    resource: repo://clusters/homelab/apps/kagent/cilium-network-policy.yaml
   - id: openwiki-source-1a1a01e3db3c30a111cb3145
     resource: repo://clusters/homelab/apps/openclaw/assistant/config.json
   - id: openwiki-source-b26876230e53fd853d7bcbea
@@ -12,10 +14,12 @@ sources:
     resource: repo://clusters/homelab/apps/radarr/values.yaml
   - id: openwiki-source-8412fea3ae511bb478ea11c7
     resource: repo://clusters/homelab/apps/sonarr/values.yaml
-generated: { by: "codex", at: "2026-12-26T05:57:46.668Z" }
+  - id: openwiki-source-19cf4cbf204a5d15b7bcaeca
+    resource: repo://clusters/homelab/platform/cilium/workload-policy/control-plane-host-ingress.yaml
+generated: { by: "codex", at: "2026-12-26T06:10:50.932Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:10:24.539Z
+    at: 2026-12-26T06:26:38.181Z
 ---
 
 # Application Notes
@@ -152,8 +156,7 @@ runtime override, both application image IDs and playback on resumption.
 For rollback, pause updates and restore the matching database and files
 if migrations prevent a downgrade.
 
-When active, the app is available at `https://dispatcharr.stinkyboi.com` through
-the Octelium app access plane. Its
+When active, the app uses `https://dispatcharr.stinkyboi.com`. Its
 `data` PVC stores uploads and file-backed runtime data; accounts, including the
 first administrator, and database configuration live in the dedicated
 `dispatcharr-postgres` StatefulSet and PVC. Do not switch it to upstream
@@ -241,7 +244,7 @@ NodePort `31991` preserves source IP through `externalTrafficPolicy: Local`;
 the app is pinned to its current `acer` node so `10.1.0.199:31991` stays stable.
 Nginx permits only QNAP `10.1.0.2`, GET/HEAD and bounded M3U/XMLTV, HDHR,
 stream-UUID and logo-cache paths. It rejects arbitrary queries and overwrites
-forwarded headers; administrative access remains behind Octelium. This avoids
+forwarded headers. The endpoint excludes administrative access. This avoids
 relying on unenforced NetworkPolicies or exposing the app's full `9191` port.
 The endpoint has no failover while `acer` is unavailable. See the workload README
 for the test and rollback path.
@@ -433,7 +436,7 @@ present and that Prometheus is receiving `argocd_app_info`.
 Grafana persists provisioned alerts in its PVC-backed database. Retiring a
 rule requires `deleteRules` in `clusters/homelab/apps/grafana/values.yaml` and
 an alerting provisioning version bump; removing it from `groups` alone does
-not delete the existing rule. The retired Octelium UPnP rule uses this path.
+not delete the existing rule.
 
 [Monitoring Resource Requests](../operations/monitoring-resource-requests.md) records the September 2026
 memory measurements, explicit monitoring reservations, scheduling-fit model,
@@ -547,10 +550,16 @@ For rollback, revert replica counts in Git before reverting automated sync.
 OpenClaw resolves its pinned toolbox through GitHub and the Nix cache using
 Cilium DNS tracking and named HTTPS destinations. Check the toolbox init logs
 for download errors. Kagent retries transient Argo health evaluation failures
-up to five times. The LiteLLM application reconciles the AgentBox inference
+up to five times with one to five minutes between retries. The LiteLLM application reconciles the AgentBox inference
 proxy in ai. The pilot identity and its egress policy remain in pilot A.
 
 Kagent must finish migrations and manager initialization before serving HTTP.
 The controller gets three minutes to open its existing /health endpoint after
 the chart default restarted it during setup. Check controller logs and the
 startup probe events if the endpoint remains unavailable.
+
+The Kagent controller needs both its Cilium API egress and a matching
+[control-plane ingress selector](../../clusters/homelab/platform/cilium/workload-policy/control-plane-host-ingress.yaml)
+for TCP 6443. Repeated SYN packets without replies after database migrations
+indicate a missing return path or host denial. Verify the controller identity
+and manager startup before changing probes.

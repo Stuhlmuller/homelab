@@ -12,10 +12,10 @@ sources:
     resource: repo://IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl
   - id: openwiki-source-e784d7ab9b51fa7390780719
     resource: repo://scripts/ci/etcd-offline-restore-check-test.py
-generated: { by: "codex", at: "2026-12-26T05:18:26.107Z" }
+generated: { by: "codex", at: "2026-12-26T06:20:57.227Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:10:05.694Z
+    at: 2026-12-26T06:32:55.672Z
 ---
 
 # Talos Control-Plane Maintenance
@@ -104,9 +104,8 @@ Pod nodes and node pressure before treating that mitigation as live. The
 [Argo reconciliation incident](../guides/argocd-node-pressure-2026-10-10.md)
 records the second stall's exact timeline.
 
-The [n8n controller](../../clusters/homelab/apps/n8n/values.yaml) prefers
-`zimaboard-1` with weight 100. The scheduler can still place it on another
-worker. Compare the 768 MiB request and 2 GiB limit with current allocatable
+Check which worker hosts the [n8n controller](../../clusters/homelab/apps/n8n/values.yaml)
+before draining a node. Compare the 768 MiB request and 2 GiB limit with current allocatable
 memory and observed peaks before maintenance. Check the webhook route before
 a Recreate rollout because startup can register active hooks.
 

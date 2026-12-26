@@ -109,8 +109,6 @@ spec:
     - server: https://kubernetes.default.svc
       namespace: nora
     - server: https://kubernetes.default.svc
-      namespace: octelium-public
-    - server: https://kubernetes.default.svc
       namespace: openwiki
     - server: https://kubernetes.default.svc
       namespace: public-tunnel

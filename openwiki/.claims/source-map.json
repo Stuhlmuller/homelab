@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:6a04b75d806a7be78b0d0ee98e8793c46b23fdc912a1842b78f85ac9e0b7c3e6",
+  "pageVersion": "sha256:de4447c424b4ea6994b7d234f5ad0becf4d34fcbfa7a53b65689115ed1d25ee2",
   "claims": [
     {
       "id": "claim_4aff76be2bce43f6bb08b2fe6c45c82d",
@@ -42,7 +42,7 @@
       "evidence": [
         {
           "resource": "repo://IaC/homelab/us-west-2/apps/mastodon/stack.hcl",
-          "version": "repo-file-v1:sha256:7834fe584e55ea10f91d006b37e567f1de1ec71043fd59afab47f49b1238f7b7"
+          "version": "repo-file-v1:sha256:9034140189bfeb9a12dc2dab308f950c5e6196d17a34cdfcbe0af9e39bf8ccaa"
         },
         {
           "resource": "repo://clusters/homelab/apps/mastodon/runtime-externalsecret.yaml",
@@ -143,6 +143,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T06:10:24.539Z"
+    "at": "2026-12-26T06:10:50.932Z"
   }
 }

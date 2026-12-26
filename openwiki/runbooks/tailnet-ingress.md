@@ -34,10 +34,10 @@ sources:
     resource: repo://clusters/homelab/platform/tailnet-dns/values.yaml
   - id: openwiki-source-10c0c61cbb86e3690d1b2247
     resource: repo://specs/005-retire-public-app-dns/spec.md
-generated: { by: "codex", at: "2026-12-26T05:38:31.103Z" }
+generated: { by: "codex", at: "2026-12-26T06:10:50.932Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:10:24.539Z
+    at: 2026-12-26T06:10:50.932Z
 ---
 
 # Tailnet And App Ingress
@@ -102,14 +102,6 @@ The [connector and cache policies](../../clusters/homelab/apps/public-tunnel/cil
 select each origin by workload identity. Public egress covers the global
 Cloudflare IPv4 tunnel endpoints on TCP and UDP 7844. Review address
 changes and [verify each workload separately](public-tunnel.md#connector-and-cache-policy).
-
-<!-- uptime-kuma-retired: octelium-public -->
-
-The `octelium-public` Application preserves its namespace while existing
-Terragrunt dependencies are rewired. The retired connector, runtime
-credentials, and duplicate Bazel cache have been removed. Kuma keeps the
-paused monitor history. Private application URLs continue to route through
-Traefik.
 
 Canonical desired state and validation:
 [Traefik README](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/traefik/README.md),

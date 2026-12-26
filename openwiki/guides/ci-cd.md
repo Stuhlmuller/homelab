@@ -3,15 +3,15 @@ type: runbook
 title: "CI/CD Pipeline"
 description: "CI/CD Pipeline for the homelab."
 tags: [homelab, guides]
-verified:
-  - by: openwiki/0.7.0
-    at: 2026-12-26T06:10:24.539Z
 sources:
   - id: openwiki-source-cb3a8a3b9e69747d8a6feacf
     resource: repo://.policy.yml
   - id: openwiki-source-8037e2358a2c4f9b2c722a11
     resource: repo://AGENTS.md
 generated: { by: "codex", at: "2026-12-26T06:10:24.539Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T06:32:55.672Z
 ---
 
 <!-- markdownlint-disable MD013 -->

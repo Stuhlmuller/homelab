@@ -93,6 +93,9 @@
                 < ${./builds/openwiki/durable-coverage.patch}
               makeWrapper ${pkgs.nodejs}/bin/node "$out/bin/openwiki" \
                 --add-flags "$out/libexec/openwiki/node_modules/openwiki/dist/cli/cli.js"
+              cp check-freshness.mjs "$out/libexec/openwiki/"
+              makeWrapper ${pkgs.nodejs}/bin/node "$out/bin/openwiki-check" \
+                --add-flags "$out/libexec/openwiki/check-freshness.mjs"
               runHook postInstall
             '';
             meta.mainProgram = "openwiki";
@@ -173,6 +176,11 @@
             type = "app";
             program = "${self.packages.${system}.openwiki}/bin/openwiki";
             meta.description = "Run the pinned OpenWiki MCP with repository agent-policy preservation";
+          };
+          openwiki-check = {
+            type = "app";
+            program = "${self.packages.${system}.openwiki}/bin/openwiki-check";
+            meta.description = "Check tracked OpenWiki pages and evidence locally without starting an update";
           };
           validate = {
             type = "app";
