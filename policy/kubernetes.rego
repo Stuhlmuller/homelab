@@ -377,6 +377,8 @@ internal_waypoint_gateway if {
 # Each private Gateway owns one HTTPS listener. Envoy resolves the local parameters
 # reference before it provisions the data plane.
 tailnet_gateways := {
+	"openclaw": {"namespace": "ai", "hostname": "openclaw.stinkyboi.com"},
+	"policy-bot": {"namespace": "automation", "hostname": "policy-bot.stinkyboi.com"},
 	"affine": {"namespace": "affine", "hostname": "affine.stinkyboi.com"},
 	"deluge": {"namespace": "media", "hostname": "deluge.stinkyboi.com"},
 	"dispatcharr": {"namespace": "media", "hostname": "dispatcharr.stinkyboi.com"},
@@ -466,28 +468,30 @@ tailnet_envoy_deployment(name) := {"envoyDeployment": {
 	"pod": pod,
 	"container": {
 		"image": image,
-		"resources": {"requests": {"cpu": "100m", "memory": "128Mi"}},
+		"resources": {"requests": {"cpu": "90m", "memory": "96Mi"}},
 	},
 }} if {
-	pod := object.get(
-		{"opengym": {
-			"labels": {
-				"istio.io/dataplane-mode": "ambient",
-				"homelab.stuhlmuller.dev/descheduler": "portable",
-			},
-			"affinity": {"nodeAffinity": {"preferredDuringSchedulingIgnoredDuringExecution": [{
-				"weight": 100,
-				"preference": {"matchExpressions": [{
-					"key": "homelab.stuhlmuller.dev/renovate-capacity",
-					"operator": "DoesNotExist",
-				}]},
-			}]}},
-		}},
-		name, {"labels": {"istio.io/dataplane-mode": "ambient"}},
-	)
+	pod := tailnet_envoy_pod(name)
 	image := input.spec.provider.kubernetes.envoyDeployment.container.image
 	regex.match(`^harbor\.stinkyboi\.com/mirror/docker\.io/envoyproxy/envoy(?::[a-zA-Z0-9_.-]+)?@sha256:[0-9a-f]{64}$`, image)
 }
+
+tailnet_envoy_pod(name) := pod if {
+	name in {"opengym", "uptime-kuma"}
+	pod := {
+		"labels": {
+			"istio.io/dataplane-mode": "ambient",
+			"homelab.stuhlmuller.dev/descheduler": "portable",
+		},
+		"affinity": {"nodeAffinity": {"preferredDuringSchedulingIgnoredDuringExecution": [{
+			"weight": 100,
+			"preference": {"matchExpressions": [{
+				"key": "homelab.stuhlmuller.dev/renovate-capacity",
+				"operator": "DoesNotExist",
+			}]},
+		}]}},
+	}
+} else := {"labels": {"istio.io/dataplane-mode": "ambient"}}
 
 public_external_route if {
 	input.kind == "VirtualService"
