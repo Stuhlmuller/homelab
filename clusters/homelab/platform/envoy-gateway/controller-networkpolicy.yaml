@@ -51,6 +51,10 @@ spec:
             gateway.envoyproxy.io/owning-gateway-namespace: ai
             io.cilium.k8s.policy.serviceaccount: envoy-ai-litellm-a0fea7b2
         - matchLabels:
+            gateway.envoyproxy.io/owning-gateway-name: openclaw
+            gateway.envoyproxy.io/owning-gateway-namespace: ai
+            io.cilium.k8s.policy.serviceaccount: envoy-ai-openclaw-0304d90e
+        - matchLabels:
             gateway.envoyproxy.io/owning-gateway-name: n8n
             gateway.envoyproxy.io/owning-gateway-namespace: automation
             io.cilium.k8s.policy.serviceaccount: envoy-automation-n8n-5fc8cad7
