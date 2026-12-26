@@ -121,11 +121,11 @@
       "completedRunId": "963f5950-e35c-4f98-8b13-8bb540ff6990"
     },
     "/openwiki/guides/operator-infrastructure.md": {
+      "gitHead": "9ab920f9381675c58fba19629bee616faa1ea782",
+      "sourceFingerprint": "sha256:f45e0a6cb02d3736ebeea89faafd5d47bf375e8560d7472fb8ad31573f23bdf6",
       "pageVersion": "sha256:948a53399e68362c126ba61dc13ba2632125b9053397bdee704055d8930890fd",
       "completedBy": "codex",
-      "completedRunId": "6d6ae8fd-d203-4c59-a68b-bd6e31e81378",
-      "gitHead": "9ab920f9381675c58fba19629bee616faa1ea782",
-      "sourceFingerprint": "sha256:f45e0a6cb02d3736ebeea89faafd5d47bf375e8560d7472fb8ad31573f23bdf6"
+      "completedRunId": "6d6ae8fd-d203-4c59-a68b-bd6e31e81378"
     },
     "/openwiki/guides/repo-rules.md": {
       "gitHead": "73dc8206e7adb1f194b2e6502a8f2763b7c27496",
@@ -275,11 +275,11 @@
       "completedRunId": "55878048-1b2b-4f77-beb3-8e2f7608db76"
     },
     "/openwiki/runbooks/ci-cd.md": {
+      "gitHead": "6b4a87c98f0b8b039da7c5a9e48299dc76d493f6",
+      "sourceFingerprint": "sha256:1211c1f3dd93768fc1fdeb795cd3ccb3b6373782c6a6f3f0a9ab01ad3b9c1053",
       "pageVersion": "sha256:18ea72b7988e03c141c13beb6ab8bbf17162279c231441c05a1bd67017ff193b",
       "completedBy": "codex",
-      "completedRunId": "4c9b7262-714a-49f2-8562-2f5fa38cf5c0",
-      "gitHead": "6b4a87c98f0b8b039da7c5a9e48299dc76d493f6",
-      "sourceFingerprint": "sha256:1211c1f3dd93768fc1fdeb795cd3ccb3b6373782c6a6f3f0a9ab01ad3b9c1053"
+      "completedRunId": "4c9b7262-714a-49f2-8562-2f5fa38cf5c0"
     },
     "/openwiki/runbooks/cilium.md": {
       "gitHead": "37c73dcba985794eb3e904703609bab769f93b6f",
@@ -401,11 +401,11 @@
       "completedRunId": "ee0d6bab-44d5-4c16-aad7-478d46a42714"
     },
     "/openwiki/runbooks/seerr.md": {
-      "pageVersion": "sha256:8eef41efcecee1fb52217657e8cb5f33bdbecf72ddb4d158b50b842f4a80bd4f",
+      "pageVersion": "sha256:9d8432d547a03e0dd63f90002029ee1538edc5138db545662d3ce066268c511f",
       "completedBy": "codex",
-      "completedRunId": "b073d36a-0139-4bd8-b212-38a5bf9da4e9",
-      "gitHead": "502a49ff20af55503344ab1c866996e235547b04",
-      "sourceFingerprint": "sha256:8681e5039d90b2105a25789c3952bf47d42ae3b144518b06a23043eab5fd84fe"
+      "completedRunId": "832cffa8-7c5c-4e98-90cb-84efb4b33699",
+      "gitHead": "8793e72d79bdc5c51dd2c5962dcc3a72c4bc91b6",
+      "sourceFingerprint": "sha256:bdbb4023d5bfa187d0b1e2159a507524395002f9f86cbbb8ed401a237a053fa1"
     },
     "/openwiki/runbooks/tailnet-ingress.md": {
       "gitHead": "559355cc68484c5fc536bb31af6db79c3f2d00a1",
