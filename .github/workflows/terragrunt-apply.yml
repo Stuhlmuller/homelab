@@ -1,4 +1,4 @@
-# description: Apply changed units directly on pushes to main.
+# description: Apply changed units on main pushes and reconcile all units nightly.
 name: Terragrunt Apply
 run-name: Terragrunt Apply - ${{ github.sha }}
 
@@ -95,6 +95,6 @@ jobs:
           tg_dir: IaC
           tg_output_capture: '0'
           tg_command: >-
-            run --all --parallelism 1 --summary-per-unit
+            run --all --parallelism 1 --summary-per-unit --log-level error
             ${{ github.event_name == 'push' && format('--filter [{0}...HEAD]', github.event.before) || '' }}
             -- apply -lock-timeout=5m
