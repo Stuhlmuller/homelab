@@ -44,7 +44,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: restore
-              image: harbor.stinkyboi.com/mirror/docker.io/library/postgres:18-bookworm@sha256:afc7e2d441324c0388fa80c3d24f733b4194a4eb7f47dd8ee2b08eb1a24a647c
+              image: harbor.stinkyboi.com/mirror/dhi.io/postgres:18-debian13@sha256:95ecf372e1e48ee94991d1bbb526d11726d9a713ecbb854578da4b569f83c0b5
               command: [/bin/sh, -ec]
               args:
                 - |
@@ -57,7 +57,11 @@ spec:
                   # Keep database contents and restore diagnostics out of public logs.
                   if ! /bin/sh -eu >/restore/private.log 2>&1 <<'RESTORE'
                     set -eu
-                    latest="$(find /backup/database -mindepth 1 -maxdepth 1 -type d -name '20*Z' | LC_ALL=C sort | tail -n 1)"
+                    export LC_ALL=C
+                    latest=
+                    for dir in /backup/database/20*Z; do
+                      if [ -d "$dir" ] && [ ! -L "$dir" ]; then latest=$dir; fi
+                    done
                     test -n "$latest"
                     (cd "$latest"; sha256sum --check SHA256SUMS)
                     mkdir /restore/socket
@@ -70,10 +74,12 @@ spec:
                       'CREATE ROLE mastodon_app NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS; ALTER DATABASE mastodon OWNER TO mastodon_app; ALTER SCHEMA public OWNER TO mastodon_app;'
                     pg_restore --exit-on-error --no-owner --no-comments --role=mastodon_app \
                       -h /restore/socket -U mastodon -d mastodon "$latest/mastodon.dump"
-                    psql -X -h /restore/socket -U mastodon -d mastodon -v ON_ERROR_STOP=1 -At -c \
-                      "SELECT count(*) > 100 FROM information_schema.tables WHERE table_schema='public'" | grep -qx t
-                    psql -X -h /restore/socket -U mastodon -d mastodon -v ON_ERROR_STOP=1 -At -c \
-                      "SELECT count(*)=1 FROM users u JOIN accounts a ON a.id=u.account_id JOIN user_roles r ON r.id=u.role_id WHERE a.username='rodman' AND a.domain IS NULL AND u.confirmed_at IS NOT NULL AND u.approved AND NOT u.disabled AND r.name='Owner'" | grep -qx t
+                    result=$(psql -X -h /restore/socket -U mastodon -d mastodon -v ON_ERROR_STOP=1 -At -c \
+                      "SELECT count(*) > 100 FROM information_schema.tables WHERE table_schema='public'")
+                    test "$result" = t
+                    result=$(psql -X -h /restore/socket -U mastodon -d mastodon -v ON_ERROR_STOP=1 -At -c \
+                      "SELECT count(*)=1 FROM users u JOIN accounts a ON a.id=u.account_id JOIN user_roles r ON r.id=u.role_id WHERE a.username='rodman' AND a.domain IS NULL AND u.confirmed_at IS NOT NULL AND u.approved AND NOT u.disabled AND r.name='Owner'")
+                    test "$result" = t
                     psql -X -h /restore/socket -U mastodon -d mastodon -v ON_ERROR_STOP=1 -At -c \
                       'SELECT count(*) FROM media_attachments' >/dev/null
                   RESTORE

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:c5e134f49aa292b6500156984f237c0d1499df4caaf63a98f9fdad274a3f494b",
+  "pageVersion": "sha256:55d9d52af74b087ffff246ae43572221bf4f3f7700b6d9a2e6e4c5b117d9a23b",
   "claims": [
     {
       "id": "claim_4aff76be2bce43f6bb08b2fe6c45c82d",
@@ -41,7 +41,7 @@
       "statement": "The Mastodon stack depends on SSM parameters and External Secrets, with runtime mapping in the workload.",
       "evidence": [
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/mastodon/stack.hcl#L42-L46",
+          "resource": "repo://IaC/homelab/us-west-2/apps/mastodon/stack.hcl#L37-L41",
           "version": "repo-lines-v1:sha256:bd497b9537ca67221e7cc6f5383b42723e159ffb53959ca83f91d84d5838d4a6:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjc1YjI5MzhhMDExNGM5MjdkZGUyMmVhMjEyOTFjZjM5NjJiOTE3NmJiYzJiMTkxMjBkY2JhOGIwNjQ3YzBkMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWI2MmY2MGQ4NTkwYTU3OWNmNDZmOGQ2NzM3OGM0YzU3MmI5NjJjZWNjZGI5MGM3YTVmN2I0MmI5NjA3ODJhNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDBkNWY0MzMyNTA2NTFlMzQ3ZDlkYTk1MDdlNGI5M2M4YjRiMjc2YjZmODc0ZGI5ZTdjY2UxOTU2YTgwNjdhMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDFmZDQ1YzQyZWEzNDI3YThlNTZmNzcwNWY3MmFhZWRlZGI1NGFjMjcwZjNlMDNmNTNlZTA5ZTkxMDI2MDJhMSJ9"
         },
         {
@@ -99,6 +99,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T20:37:50.971Z"
+    "at": "2026-12-26T20:46:43.244Z"
   }
 }
