@@ -564,6 +564,7 @@ SHARED = {
     "proxy-dockerhub/langfuse/langfuse-worker": {"langfuse"},
     "proxy-dockerhub/clickhouse/clickhouse-server": {"langfuse"},
     "proxy-dockerhub/pgvector/pgvector": {"langfuse"},
+    "mirror/dhi.io/pgvector": {"langfuse"},
     "proxy-dockerhub/valkey/valkey": {"langfuse"},
     "proxy-dockerhub/library/postgres": {
         "harbor-runtime",

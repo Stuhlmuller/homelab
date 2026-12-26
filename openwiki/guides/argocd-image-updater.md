@@ -20,10 +20,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/seerr/stack.hcl
   - id: openwiki-source-c0298bf2a9abe434d64356e2
     resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf
-generated: { by: "codex", at: "2026-12-26T19:04:27.806Z" }
+generated: { by: "codex", at: "2026-12-26T19:22:51.933Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T19:04:27.806Z
+    at: 2026-12-26T19:22:51.933Z
 ---
 
 # Argo CD Image Updater
@@ -862,7 +862,7 @@ Grafana uses `monitoring/grafana-backup`, Uptime Kuma uses
 uses `automation/n8n-postgres-backup`.
 LiteLLM waits for the [database restore check](../../clusters/homelab/apps/litellm/backup/backup.yaml)
 in `ai/litellm-postgres-backup`. A successful dump alone cannot release the image.
-Langfuse web, worker, ClickHouse, pgvector and Valkey wait for the
+Langfuse web, worker, ClickHouse, pgvector (Docker Hub and DHI) and Valkey wait for the
 [scheduled three-store restore](storage-nfs.md) in `langfuse/langfuse-backup`.
 Before enabling another pgvector or Valkey consumer, register its own
 recovery requirement. An unknown active consumer holds that tag.
