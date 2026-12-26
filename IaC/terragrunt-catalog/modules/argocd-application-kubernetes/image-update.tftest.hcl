@@ -84,7 +84,7 @@ run "normal_mirror" {
     image_update = {
       images = [{
         alias        = "app"
-        image_name   = "harbor.stinkyboi.com/mirror/n8n-io/n8n:stable"
+        image_name   = "harbor.stinkyboi.com/mirror/dhi.io/uptime-kuma:2-debian13"
         source_paths = ["clusters/homelab/apps/test/values.yaml"]
         helm         = { name = "image.repository", tag = "image.tag" }
       }]
@@ -92,9 +92,11 @@ run "normal_mirror" {
   }
   assert {
     condition = (
-      !can(local.image_updater_manifest.spec.applicationRefs[0].images[0].commonUpdateSettings)
+      local.image_updater_manifest.spec.applicationRefs[0].images[0].commonUpdateSettings.updateStrategy == "digest" &&
+      !can(local.image_updater_manifest.spec.applicationRefs[0].images[0].commonUpdateSettings.forceUpdate) &&
+      !can(local.image_updater_manifest.spec.applicationRefs[0].images[0].commonUpdateSettings.pullSecret)
     )
-    error_message = "Unforced mirror must inherit digest defaults"
+    error_message = "Unforced mirrors must explicitly select digest without requesting credentials"
   }
 }
 
