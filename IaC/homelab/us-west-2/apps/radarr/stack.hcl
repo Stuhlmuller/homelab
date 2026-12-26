@@ -5,8 +5,8 @@ locals {
 inputs = {
   defaults     = local.shared.argocd_defaults
   dependencies = ["../../cert-manager/argocd", "../../istio/argocd", "../../deluge/argocd", "../../media-postgres/argocd", "../../prowlarr/argocd", "../../platform-storage/argocd", "../../argocd-image-updater/argocd"]
-  image_update = {
-    paused = false
+  image_update_handoff = {
+    paused = true
     images = [{
       alias        = "radarr"
       image_name   = "harbor.stinkyboi.com/mirror/linuxserver/radarr:latest"
