@@ -12,10 +12,10 @@ sources:
     resource: repo://clusters/homelab/apps/openclaw/runtime-backup.yaml
   - id: openwiki-source-b26876230e53fd853d7bcbea
     resource: repo://clusters/homelab/apps/openclaw/values.yaml
-generated: { by: "codex", at: "2026-12-26T07:19:06.183Z" }
+generated: { by: "codex", at: "2026-12-26T07:21:57.600Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T07:19:06.183Z
+    at: 2026-12-26T07:21:57.600Z
 ---
 
 # OpenClaw personal assistant

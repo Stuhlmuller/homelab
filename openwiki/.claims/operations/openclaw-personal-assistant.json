@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e263a2c1d20ec6a58aa0e78236e555aa3ea0275698071ff05c0df7f6e181d0ae",
+  "pageVersion": "sha256:2927401c45e298284ad467fb6f30688bca5e1ea5de441acd4585ddd18d5a5430",
   "claims": [
     {
       "id": "claim_0fbeb92fdcbf49c1b760a2ad62165d41",
@@ -45,7 +45,7 @@
       ]
     },
     {
-      "id": "claim_03d5a9a4f77c47e6973d79e07de3959a",
+      "id": "claim_fb3262a489784231899af04e4c315506",
       "statement": "The toolbox requires a matching path-list checksum, copies signed store paths from NORA with default substituters disabled and creates its Nix profile offline.",
       "evidence": [
         {
@@ -57,6 +57,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T07:19:06.183Z"
+    "at": "2026-12-26T07:21:57.600Z"
   }
 }
