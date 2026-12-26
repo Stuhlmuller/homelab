@@ -428,6 +428,10 @@ class RecoveryWriteTests(unittest.TestCase):
                 "value": p.HARBOR + "/mirror/linuxserver/radarr",
             },
             {"name": root + "tag", "value": "latest@" + old},
+            {
+                "name": "controllers.radarr.initContainers.prepare-config.image.tag",
+                "value": "1.38.0@" + digest(b"busybox"),
+            },
         ]
         app = {
             "metadata": {"resourceVersion": "12"},
@@ -458,6 +462,10 @@ class RecoveryWriteTests(unittest.TestCase):
             conn.getresponse.return_value.status = 409
             with self.assertRaises(ValueError):
                 p.reconcile_override("radarr", app, old, running)
+            params.append(params[1])
+            with self.assertRaises(ValueError):
+                p.reconcile_override("radarr", app, old, running)
+            params.pop()
             params[0]["value"] = "unrelated"
             with self.assertRaises(ValueError):
                 p.reconcile_override("radarr", app, old, running)

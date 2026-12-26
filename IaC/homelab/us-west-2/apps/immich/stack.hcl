@@ -22,6 +22,18 @@ inputs = {
       source_paths     = ["clusters/homelab/apps/immich/server.yaml"]
       use_proxy_reader = true
       kustomize        = { name = local.image }
+      }, {
+      alias            = "postgres"
+      image_name       = "harbor.stinkyboi.com/proxy-ghcr/immich-app/postgres:18-vectorchord1.1.1"
+      source_paths     = ["clusters/homelab/apps/immich/backup.yaml", "clusters/homelab/apps/immich/postgres.yaml"]
+      use_proxy_reader = true
+      kustomize        = { name = "harbor.stinkyboi.com/proxy-ghcr/immich-app/postgres" }
+      }, {
+      alias            = "valkey"
+      image_name       = "harbor.stinkyboi.com/proxy-dockerhub/valkey/valkey:9"
+      source_paths     = ["clusters/homelab/apps/immich/valkey.yaml"]
+      use_proxy_reader = true
+      kustomize        = { name = "harbor.stinkyboi.com/proxy-dockerhub/valkey/valkey" }
     }]
   }
   spec = {

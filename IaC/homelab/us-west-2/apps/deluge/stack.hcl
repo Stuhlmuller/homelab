@@ -16,6 +16,24 @@ inputs = {
         name = "controllers.deluge.defaultContainerOptions.image.repository"
         tag  = "controllers.deluge.defaultContainerOptions.image.tag"
       }
+      }, {
+      alias            = "busybox"
+      image_name       = "harbor.stinkyboi.com/proxy-dockerhub/library/busybox:1.38.0"
+      source_paths     = ["clusters/homelab/apps/deluge/values.yaml"]
+      use_proxy_reader = true
+      helm = {
+        name = "controllers.deluge.initContainers.download-dirs.image.repository"
+        tag  = "controllers.deluge.initContainers.download-dirs.image.tag"
+      }
+      }, {
+      alias            = "gluetun"
+      image_name       = "harbor.stinkyboi.com/proxy-ghcr/qdm12/gluetun:v3.41.3"
+      source_paths     = ["clusters/homelab/apps/deluge/values.yaml"]
+      use_proxy_reader = true
+      helm = {
+        name = "controllers.deluge.initContainers.gluetun.image.repository"
+        tag  = "controllers.deluge.initContainers.gluetun.image.tag"
+      }
     }]
   }
   spec = {

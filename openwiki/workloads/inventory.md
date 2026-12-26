@@ -82,10 +82,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/traefik/stack.hcl
   - id: openwiki-source-c930834bd7a98c0fced6f108
     resource: repo://projects/deluge-metrics/daemon-status.py
-generated: { by: "codex", at: "2026-12-26T07:23:44.744Z" }
+generated: { by: "codex", at: "2026-12-26T08:14:05.129Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T07:58:31.911Z
+    at: 2026-12-26T08:14:05.129Z
 ---
 
 # Workload Inventory
@@ -627,7 +627,9 @@ path, and verify both are stopped with their CRDs and RBAC retained.
 
 The [Mastodon stack](../../IaC/homelab/us-west-2/apps/mastodon/stack.hcl)
 registers namespace `mastodon` from `clusters/homelab/apps/mastodon`, following
-`main`. The declared instance and account domain is
+`main`. Image Updater tracks PostgreSQL and Redis. Automatic sync remains
+disabled, so a digest override alone does not deploy a new Pod.
+The declared instance and account domain is
 `mastodon.stinkyboi.com`. The owner bootstrap preserves an existing matching
 account and the current instance domain.
 

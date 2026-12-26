@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:0a388ae961a4eff502503df68fa821999bafda28a17b50bfa1cdeb64decca84c",
+  "pageVersion": "sha256:e547098dbf6ab310c0b70e876f581729f86d64586ee3274d46947645244935fc",
   "claims": [
     {
       "id": "claim_4aff76be2bce43f6bb08b2fe6c45c82d",
@@ -41,8 +41,12 @@
       "statement": "The Mastodon stack depends on SSM parameters and External Secrets, with runtime mapping in the workload.",
       "evidence": [
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/mastodon/stack.hcl",
-          "version": "repo-file-v1:sha256:9034140189bfeb9a12dc2dab308f950c5e6196d17a34cdfcbe0af9e39bf8ccaa"
+          "resource": "repo://IaC/homelab/us-west-2/apps/mastodon/stack.hcl#L37-L41",
+          "version": "repo-lines-v1:sha256:bd497b9537ca67221e7cc6f5383b42723e159ffb53959ca83f91d84d5838d4a6:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjc1YjI5MzhhMDExNGM5MjdkZGUyMmVhMjEyOTFjZjM5NjJiOTE3NmJiYzJiMTkxMjBkY2JhOGIwNjQ3YzBkMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWI2MmY2MGQ4NTkwYTU3OWNmNDZmOGQ2NzM3OGM0YzU3MmI5NjJjZWNjZGI5MGM3YTVmN2I0MmI5NjA3ODJhNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDBkNWY0MzMyNTA2NTFlMzQ3ZDlkYTk1MDdlNGI5M2M4YjRiMjc2YjZmODc0ZGI5ZTdjY2UxOTU2YTgwNjdhMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDFmZDQ1YzQyZWEzNDI3YThlNTZmNzcwNWY3MmFhZWRlZGI1NGFjMjcwZjNlMDNmNTNlZTA5ZTkxMDI2MDJhMSJ9"
+        },
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/mastodon/stack.hcl#L7-L14",
+          "version": "repo-lines-v1:sha256:9afa445a6132ec3ff1f39a0bbbbca103ba4a7e802cad14e78399b28fd13d49c4:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmQ5NjkxZTRhYzk2ZDNiODJlNjMwODQwZmU5YmY3MmRlZDZlMDNmZGVhYTUwMmM4MTY4Njg0MGM4ZjI0OWM3OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzA2NDhmNzdmZDVhOWM2M2IzY2RkMGFmNDlkYWExMjk5MjIwYjc1NDFlODhjYTE3ZWZlMWE2YTExNGI5ZmYyYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmFhYTIwNWE2MzU4N2E3ZTc1ODY2ZjUzZTY3NmU2MDM1ZTlkNDExM2UyOWQyNTYwNTRkODJhZDMxOTlkMWMyOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjg2OGU1MGUwYmY4ZTFjOWM2N2Q1NmFjZTk5MTUzNjYxYjVkNTc5Zjc3ZDVhNGYwYTAxZGQ5MzE3NGRmOTI2NCJ9"
         },
         {
           "resource": "repo://clusters/homelab/apps/mastodon/runtime-externalsecret.yaml",
@@ -52,11 +56,15 @@
     },
     {
       "id": "claim_3290bd59dad34ea0b1b825a33da95272",
-      "statement": "The tailnet DNS stack registers the resolver with separate values and depends on Tailscale and Traefik.",
+      "statement": "The tailnet DNS stack registers the resolver with separate values and depends on Tailscale, Traefik and Image Updater.",
       "evidence": [
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl",
-          "version": "repo-file-v1:sha256:3ff867c989bae403bfd429a5943fe90df207865220339f916a6cbb5ef069267b"
+          "resource": "repo://IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl#L23-L28",
+          "version": "repo-lines-v1:sha256:eb0c37f05ff58a1a69b036e111ad9c11589438c0b304bbc32ca8898bf739423a:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2RkOTNmODljODhhOGQyYmYyODA2ZGU3OTE3OGQ4YzdiOGJjZjNiYmMzZjMwZmNmY2JhMTRhNjEzN2E4MDU1ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTMwMDAyMTc1YWI4ZjhhMTdhYmYzYzlhNDI1ZmZjZDVjZmE1Y2IwM2IzODdhODBmNmY4ZDZlNGE1MzM0OWYxOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjRmNTdkMDJhMDk5NzZjNGQ2NjMzZDk3YTMyOTdlNTVmYTQwZWMxMjliM2UyOWNiNTYzOTcxMzE4MjBkYTkxYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2ViYmMzMGZkYmNmZGI4YjM5N2M2NmFjMGUwYTg4YmNkYjc3Mzg4ZGI0ZDk2MWE1OWFjYWIxN2JiNTliYTZiYyJ9"
+        },
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl#L7-L14",
+          "version": "repo-lines-v1:sha256:d4a974c9969988a4fc29fe9c3d05bed63ca4df33c17d0cbab1c17b49819f3d8f:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzg1YmE0OGI5MTFlN2IwMzM3NjQzOGY4N2JjNGRmOTY5YWJiZTMyNjJlZmYyMGQ5MTBkMTcxNTYxMzYzZWVmYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODNiMTI0MjljMDQ1ZGIyMDg0NGViYTI5MDk4ZWRhODg3OGIwZThlN2FhNzVkYmRhOGExZTQwNTNkMDdmZTFkYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWUxNTk2MDE1YzYwZDAzYzk1OTc2NzhlYWJjNzRmMzNjOTJhZWVhNTAxY2Y3ZDcyMDQyMTI0MmRmYTBiMDFiMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjk2YjEyYWNhZmZmMTA5NGFhMDliOTdiY2UwYjU5NWE2YmEzODZiMWUxODY2MDkxM2YyNTE2MTRkZDhmZmViNyJ9"
         },
         {
           "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L55-L75",
@@ -83,7 +91,7 @@
       "statement": "The shared registration module selects Argo CD write-back for managed image updates.",
       "evidence": [
         {
-          "resource": "repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf#L129-L137",
+          "resource": "repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf#L142-L150",
           "version": "repo-lines-v1:sha256:02b76b171f0a827fd1bb7b4f7d8ea062e8674857c067345ad22e007c9bb7d01a:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzQ1ZjcyY2FlNGViMzNiNDEyMzNjNzEwM2RmOThhODljNzIwY2ZiYjhiZThkMmZlYTk5ZWE3NWI3ZDI0ZDNjOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzkwN2ZkMDM1MjgyMGE0YTk2MjkxMGQ4ZjAwNzU3MzFjNzFmMjBkOWZlNjU0MjJkYWQzNjhmYTljOTA1NDJkMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTg5ODk2NzFmZWVkOWNmOGM5NDc1MjkyYTk1M2QwNjlkYjMyOTIyNDI4MDQxMmI3ZTc0ZWU3NzEyMzYzN2QyYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzNlN2I0NmIzMzgyOTRlNDkzODc2M2I2ZWExMjY3ZjI3ZjhkNGZiZDNjOWU5OGZlZDI5Y2MzNDJmMWM2YTFlZSJ9"
         }
       ]
@@ -91,6 +99,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T07:03:58.984Z"
+    "at": "2026-12-26T08:14:05.129Z"
   }
 }

@@ -5,6 +5,19 @@ locals {
 inputs = {
   defaults     = local.shared.argocd_defaults
   dependencies = []
+  image_update = {
+    paused = false
+    images = [{
+      alias            = "controller"
+      image_name       = "harbor.stinkyboi.com/proxy-quay/argoprojlabs/argocd-image-updater:v1.5.1"
+      source_paths     = ["clusters/homelab/apps/argocd-image-updater/values.yaml"]
+      use_proxy_reader = true
+      helm = {
+        name = "image.repository"
+        tag  = "image.tag"
+      }
+    }]
+  }
   spec = {
     sources = [
       {

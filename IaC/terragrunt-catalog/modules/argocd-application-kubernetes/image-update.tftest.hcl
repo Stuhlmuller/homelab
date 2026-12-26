@@ -236,3 +236,37 @@ run "split_registry_monitoring" {
     error_message = "A split image registry must retain the repository from chart values."
   }
 }
+
+run "wrapper_helm_ownership" {
+  command = plan
+  variables {
+    manifest = {
+      apiVersion = "argoproj.io/v1alpha1"
+      kind       = "Application"
+      metadata   = { namespace = "argocd", name = "example" }
+      spec = {
+        sources = [
+          { repoURL = "https://example.org/repo", targetRevision = "main", path = "clusters/homelab/apps/example/identity-chart", helm = { valueFiles = ["../values.yaml"] } },
+          { repoURL = "https://example.org/repo", targetRevision = "main", path = "clusters/homelab/apps/example" }
+        ]
+      }
+    }
+    image_update = {
+      images = [{
+        alias        = "web"
+        image_name   = "harbor.stinkyboi.com/mirror/example/web:1"
+        source_paths = ["clusters/homelab/apps/example/values.yaml"]
+        helm         = { name = "web.image.repository", tag = "web.image.tag" }
+      }]
+    }
+  }
+  assert {
+    condition = (
+      contains(kubernetes_manifest.this.computed_fields, "spec.sources[0].helm.parameters") &&
+      !kubernetes_manifest.this.field_manager[0].force_conflicts &&
+      !can(local.application_manifest.spec.sources[0].helm.parameters) &&
+      !can(local.application_manifest.spec.sources[1].helm)
+    )
+    error_message = "Leave only the wrapper's runtime parameters under controller ownership."
+  }
+}

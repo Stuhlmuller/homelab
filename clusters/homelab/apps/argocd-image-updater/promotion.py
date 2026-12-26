@@ -322,7 +322,13 @@ def reconcile_override(name, app, old, running):
         root + "repository": f"{HARBOR}/mirror/linuxserver/{name}",
         root + "tag": "latest@" + old,
     }
-    if len(params) != 2 or {p["name"]: p["value"] for p in params} != expected:
+    # Image Updater can also own the prepare-config init container.
+    init = f"controllers.{name}.initContainers.prepare-config.image."
+    allowed = set(expected) | {init + "repository", init + "tag"}
+    names = [param["name"] for param in params]
+    if len(set(names)) != len(names) or not set(names) <= allowed:
+        raise ValueError("unexpected Helm parameters")
+    if {p["name"]: p["value"] for p in params if p["name"] in expected} != expected:
         raise ValueError("unexpected Helm overrides")
     index = next(i for i, param in enumerate(params) if param["name"] == root + "tag")
     field = f"/spec/sources/0/helm/parameters/{index}/value"
