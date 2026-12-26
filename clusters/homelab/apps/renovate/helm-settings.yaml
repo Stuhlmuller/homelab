@@ -1,0 +1,45 @@
+apiVersion: builtin
+kind: PatchTransformer
+metadata:
+  name: helm-upgrade-settings
+target:
+  kind: CronJob
+  name: renovate-helm
+patch: |-
+  apiVersion: batch/v1
+  kind: CronJob
+  metadata:
+    name: renovate-helm
+  spec:
+    jobTemplate:
+      spec:
+        template:
+          spec:
+            containers:
+              - name: renovate
+                securityContext:
+                  readOnlyRootFilesystem: true
+                resources:
+                  requests:
+                    memory: 768Mi
+                args:
+                  - /usr/local/sbin/renovate-entrypoint.sh
+                  - renovate
+                  - --autodiscover=false
+                  - --require-config=required
+                  - --enabled-managers=custom.regex,argocd
+                  - --include-paths=IaC/homelab/us-west-2/apps/metrics-server/stack.hcl,IaC/homelab/us-west-2/apps/descheduler/stack.hcl,IaC/homelab/us-west-2/apps/platform-crossplane/stack.hcl,IaC/homelab/us-west-2/apps/harbor/stack.hcl,IaC/homelab/us-west-2/apps/nora/stack.hcl,IaC/homelab/us-west-2/apps/tailscale/stack.hcl,clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml
+                  - --branch-prefix=renovate-helm/
+                  - --prune-stale-branches=false
+                  - '--dependency-dashboard={"enabled":false,"title":"Harbor Helm mirror upgrade dashboard"}'
+                  - --automerge=false
+                  - --pin-digests=false
+                  - --draft-p-r=true
+                  - --repository-cache=disabled
+                  - --dry-run=null
+                  - Stuhlmuller/homelab
+            volumes:
+              - name: cache
+                persistentVolumeClaim: null
+                emptyDir:
+                  sizeLimit: 1Gi
