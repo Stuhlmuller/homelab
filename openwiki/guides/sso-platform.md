@@ -111,3 +111,10 @@ Before removing the local challenge, test an authorized session and
 revocation, inspect control API callers and verify the only route to
 port 3000 is the dedicated Envoy identity. Revert the route policy before
 retiring the client only while local authentication is enabled.
+
+During the provisioning window, run
+`python3 scripts/pocket-id-pilot.py --adguard`. The helper expects only
+the enrolled owner in the managed infrastructure group. It checks the
+callback, PKCE and assigned group before installing the generated secret.
+Keep the client isolated from DNS traffic and test the browser policy
+before changing the application.
