@@ -515,6 +515,34 @@ class MediaTests(unittest.TestCase):
                 targets.append(("unknown", {}, False))
                 self.assertIsNone(p.delayed_digest(repo, "shared", "path"))
 
+    def test_langfuse_requires_scheduled_recovery_for_all_five_images(self):
+        targets = [("langfuse", {}, False)]
+        for image in (
+            "langfuse/langfuse",
+            "langfuse/langfuse-worker",
+            "clickhouse/clickhouse-server",
+            "pgvector/pgvector",
+            "valkey/valkey",
+        ):
+            repo = "proxy-dockerhub/" + image
+            with self.subTest(repo=repo):
+                self.assertEqual(
+                    p.require_recovery(repo, "tag", self.new, targets), self.new
+                )
+                p.kubernetes.assert_called_with(
+                    "/apis/batch/v1/namespaces/langfuse/cronjobs/langfuse-backup"
+                )
+                with patch.dict(self.job["status"], lastScheduleTime=None):
+                    self.assertIsNone(
+                        p.require_recovery(repo, "tag", self.new, targets)
+                    )
+                self.assertIsNone(p.require_recovery(repo, "tag", self.new, []))
+                self.assertIsNone(
+                    p.require_recovery(
+                        repo, "tag", self.new, targets + [("unknown", {}, False)]
+                    )
+                )
+
     def test_postgres_checks_all_consumers_of_only_the_requested_tag(self):
         repo = "proxy-dockerhub/library/postgres"
         shared = [("n8n-postgres", {}, False), ("pocket-id", {}, False)]

@@ -305,6 +305,7 @@ def media_database_current(now):
 
 
 N8N = "mirror/n8n-io/n8n"
+LANGFUSE = "proxy-dockerhub/langfuse/langfuse"
 POCKET_ID = "proxy-ghcr/pocket-id/pocket-id"
 ARCHIVES = {
     **dict.fromkeys(
@@ -326,6 +327,7 @@ ARCHIVES = {
     "proxy-dockerhub/seerr/seerr": ("media", "seerr-backup"),
     POCKET_ID: ("pocket-id", "pocket-id-postgres-backup"),
     N8N: ("automation", "n8n-postgres-backup"),
+    LANGFUSE: ("langfuse", "langfuse-backup"),
     "proxy-ghcr/berriai/litellm-database": ("ai", "litellm-postgres-backup"),
 }
 
@@ -544,6 +546,11 @@ def media_digest(name, candidate):
 # A tag resolves to a single digest for every active consumer, including
 # init containers. Unknown consumers must declare their recovery requirements.
 SHARED = {
+    LANGFUSE: {"langfuse"},
+    "proxy-dockerhub/langfuse/langfuse-worker": {"langfuse"},
+    "proxy-dockerhub/clickhouse/clickhouse-server": {"langfuse"},
+    "proxy-dockerhub/pgvector/pgvector": {"langfuse"},
+    "proxy-dockerhub/valkey/valkey": {"langfuse"},
     "proxy-dockerhub/library/postgres": {
         "harbor-runtime",
         "litellm-postgres",
@@ -557,6 +564,7 @@ SHARED = {
     "mirror/dhi.io/busybox": {"uptime-kuma"},
 }
 APPLICATION_ARCHIVES = {
+    "langfuse": LANGFUSE,
     "harbor-runtime": "homelab/homelab-harbor-core",
     "litellm-postgres": "proxy-ghcr/berriai/litellm-database",
     "grafana": "proxy-dockerhub/grafana/grafana",
