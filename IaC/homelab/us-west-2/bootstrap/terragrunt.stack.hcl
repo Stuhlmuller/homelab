@@ -5,7 +5,7 @@ unit "bootstrap_argocd" {
   values = {
     dex_image = {
       repository = "harbor.stinkyboi.com/mirror/dhi.io/dex"
-      tag        = "2.46.1-debian13@sha256:4363d89c66d7bf90282df086b093f2e71ce4741a8fce135b4309753ffd23d211"
+      tag        = "2-debian13@sha256:ceb143cb54daf584b69ff183d1546c442d3372fada2a98d51e258f244902ab5a"
     }
     redis_image = {
       repository = "harbor.stinkyboi.com/mirror/dhi.io/redis"
