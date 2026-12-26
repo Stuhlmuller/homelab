@@ -11,7 +11,7 @@ test("every enabled check is grouped, with AgentBox independently managed", () =
     const enabled = catalog.monitors.filter(m => m.enabled && !m.key.startsWith("agentbox-"));
     assert.deepEqual(covered.sort(), enabled.map(m => m.key).sort());
     const media = catalog.statusPages.find(page => page.slug === "media");
-    for (const app of ["radarr", "deluge", "sonarr", "seerr"]) {
+    for (const app of ["bazarr", "radarr", "deluge", "sonarr", "seerr"]) {
         assert.ok(Object.values(media.groups).flat().includes(app + "-workloads"));
     }
 });
@@ -49,14 +49,12 @@ test("Renovate stays monitored when its scheduled run is stale", () => {
     assert.equal(catalog.monitors.find(monitor => monitor.key === "renovate-workloads").enabled, true);
 });
 
-test("retired Sure and Fleet have no page memberships or active monitors", () => {
-    // Kuma retains the owned records and their history. Omitting a key stops reconciliation.
-    const retired = catalog.monitors.filter(monitor => /^(sure|fleet)-/.test(monitor.key));
-    assert.deepEqual(retired.map(monitor => monitor.key).sort(), ["fleet-http", "fleet-workloads", "sure-workloads"]);
-    assert.ok(retired.every(monitor => monitor.enabled === false));
-    assert.equal(catalog.apps.some(app => ["sure", "fleet"].includes(app.id)), false);
-    assert.equal(catalog.monitors.some(monitor =>
-        monitor.ownerAppIds?.some(appId => ["sure", "fleet"].includes(appId))), false);
+test("only current workload targets remain in the catalog", () => {
+    const openclaw = catalog.monitors.find(m => m.key === "openclaw-workloads");
+    assert.deepEqual(openclaw.workloads, [{ kind: "deployment", namespace: "ai", name: "openclaw" }]);
+    assert.ok(!JSON.stringify(openclaw).includes("retirement-reader"));
+    assert.ok(!catalog.monitors.some(m => /^(cleanuparr-|sure-|fleet-|multica-|media-backup-|descheduler-workloads$)/.test(m.key)));
+    assert.ok(!catalog.apps.some(app => ["sure", "fleet", "multica", "media-backup"].includes(app.id)));
     const grouped = catalog.statusPages.flatMap(page => Object.values(page.groups).flat());
     assert.equal(grouped.some(key => /^(sure|fleet)-/.test(key)), false);
     for (const key of ["radarr-workloads", "openclaw-workloads", "kagent-workloads", "agentbox-foundation-workloads", "renovate-workloads"]) {
