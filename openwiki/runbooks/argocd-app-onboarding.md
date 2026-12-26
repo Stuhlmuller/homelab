@@ -23,7 +23,7 @@ sources:
 generated: { by: "codex", at: "2026-12-26T05:57:46.668Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:41:57.643Z
+    at: 2026-12-26T06:50:43.659Z
 ---
 
 # Argo CD App Onboarding
