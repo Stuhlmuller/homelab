@@ -65,7 +65,7 @@ grafana.ini:
   auth.generic_oauth:
     enabled: true
     name: Pocket ID
-    auto_login: false
+    auto_login: true
     allow_sign_up: true
     client_id: homelab-grafana
     client_secret: $__file{/etc/secrets/grafana-oidc/password}
