@@ -5,11 +5,13 @@ description: "Argo CD Image Updater for the homelab."
 tags: [homelab, guides]
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:34:41.285Z
+    at: 2026-12-26T07:52:01.732Z
 sources:
   - id: openwiki-source-586287701f5fb195660044ae
     resource: repo://clusters/homelab/apps/bazarr/values.yaml
-generated: { by: "codex", at: "2026-12-26T06:34:41.285Z" }
+  - id: openwiki-source-15c2f9890debd09f0fa081ee
+    resource: repo://IaC/homelab/us-west-2/apps/seerr/stack.hcl
+generated: { by: "codex", at: "2026-12-26T07:52:01.732Z" }
 ---
 
 # Argo CD Image Updater
@@ -364,13 +366,14 @@ before clearing holds. Resume the updater only after the channel is healthy.
 The Sonarr, Prowlarr, Seerr and Maintainerr stacks give Image Updater the
 application image in app-template. Only Seerr and Maintainerr track across majors. Use the
 [LinuxServer release mirrors](../operations/harbor-oci.md) for Sonarr and
-Prowlarr and the GHCR proxy for Seerr and Maintainerr. Keep a verified
+Prowlarr and the GHCR proxy for Maintainerr. [Seerr](../runbooks/seerr.md)
+tracks `preview-new-oidc` through Harbor’s Docker Hub proxy. Keep a verified
 bootstrap digest until the first runtime override. Check the publisher before
 changing a channel. [Sonarr](https://docs.linuxserver.io/images/docker-sonarr/)
 and [Prowlarr](https://docs.linuxserver.io/images/docker-prowlarr/) distinguish
-stable from development tags. [Seerr](https://docs.seerr.dev/getting-started/docker/)
-and [Maintainerr](https://github.com/Maintainerr/Maintainerr/blob/main/.github/workflows/release_5_publish.yml)
-publish releases to this tag. Sonarr and Prowlarr use
+stable from development tags.
+[Maintainerr](https://github.com/Maintainerr/Maintainerr/blob/main/.github/workflows/release_5_publish.yml)
+publishes releases to `latest`. Sonarr and Prowlarr use
 `defaultContainerOptions.image` for both XML setup and the application.
 Seerr and Maintainerr update only `containers.app.image`.
 
