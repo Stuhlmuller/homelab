@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ad4d342c99e7226ce67aedc5e1a34ae9857e8c84a70651e80c3216e412e69d55",
+  "pageVersion": "sha256:0cf6bba75f5e9a06f03fa56b774b2b9dd8ba143403de918a9ece37cd8f31000a",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
@@ -131,7 +131,7 @@
       "statement": "Langfuse web requests 1280 MiB, prefers zimaboard-0 and zimaboard-1, excludes zimaboard-2 and delays liveness by 600 seconds.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/langfuse/values.yaml#L47-L75",
+          "resource": "repo://clusters/homelab/apps/langfuse/values.yaml#L54-L82",
           "version": "repo-lines-v1:sha256:0a1ac7367596620d5ab4caf449825b8de17a9bca4d152f10413c1f56c960f4ca:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyNzQ1NTk3ZGMwZmIwOTNhNmFjOTY1NjA1ZmUxM2QyZDI5MTgyMzliODdjODZlMTIyNTE0OTAzZjE0MWQzOGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyNDA0ZTFiMjg0M2M3NTMyMTM1MmYwZTVkNjM2Mzk4M2Q1ZmEwZTFiYmI4NmMyMzY4NWQ0MjI1YzRmMzk2MjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU2ZWVhMjZhMTYxN2EzNGE4ODM0ODk5YTUyNGE5MWJlNzEzMmRiMGI5MDBhZmY5ODA5ZTY1NTUxNmNjYzFlYzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE5NmUzZmFkZWRkOThmNTM3M2JjNmU3ZGRjYmYwNjk4YTY2YTU1MGUwODIxOWU5ZTI4ZmMzZTcwZmU1ODI0OTkifQ"
         }
       ]
@@ -229,7 +229,7 @@
       "statement": "Seerr allows both DNS transports to its CoreDNS peer.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/seerr/networkpolicy.yaml#L43-L54",
+          "resource": "repo://clusters/homelab/apps/seerr/networkpolicy.yaml#L47-L58",
           "version": "repo-lines-v1:sha256:aeedd731ff6b12a0b34a3645d2a14cc95b39136eb3379e886de938c738b483a2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU0YzI1MTNjZDc5MWYxZDFlZDcwYmU2ODFkMzBkMGFmYmIwYzE3ZTEwYWI1Nzc1ZDRhOTNiNmE4YmIwZjgxNWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZiY2M0MmE4NGJkNDhiMDIxZWM0N2IxODZkZGIzOGIwOTUyMjIzNDAzZjM4YTZjY2I3OWJkYTQ2YWE4YmYzYWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjllZTIzNWExMzg0ZDNlYzk4ZDI1YjQyODRkZTlmZTc5NGRkY2ZhYTAyNDM4OGRhZjNiODhkOWE0MjhjNTAwNWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQxZjAzZWE5YmViYmUzYmMwOWQzMDc3NzE0ZTcwOWY3YzVkNGVkOWJhMjdiM2I2ZWQyMTVlZTFmY2JhNzM0ZWYifQ"
         }
       ]
@@ -413,10 +413,20 @@
           "version": "repo-lines-v1:sha256:c4382629e95636a8059407f61dfac323b9935ba3b155bb59935394ebd27a7dc2:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmE5OGQ2OTY0NDk3NGRmNThlODE0MzE1MWVjNTFiZDhjMWE0NjJmOTUwM2QwMGFiYWQzNjFlOTYxN2JlOTczYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODc2MDViZDgyMjEzYjk3Y2QyMDUxMDQwMWNhMDkxMmZmN2Y4OWMxNzQ0Y2FjYTE0MzAwOWQ5NWQ2MDRmOWQ5YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzk0Y2YxZGVjNzJjZGU3OTExYTIyYjE1YzNlZTgxMGZhNTA5NDUxMGI0ZmVjZmQ3YzNmOTBkZWM1ZTA4ZjUwNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmRmYjRkYjM1NjhkMzMwYmRjMzZhZDk2Zjg2OWUzNTIyZTRlMGZkMjI1N2ZlZjRiMTA2MjFhNTEzN2I4ZmJiMSJ9"
         }
       ]
+    },
+    {
+      "id": "claim_d1c66e4d407c488a90cd23adc4a9e722",
+      "statement": "Dawarich declares three retained QNAP NFSv4.1 claims for PostgreSQL, Redis, and application storage, with requested capacities of 10 GiB, 1 GiB, and 5 GiB respectively.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/dawarich/storage.yaml#L1-L44",
+          "version": "repo-lines-v1:sha256:29ff569fe15b096c0a6cb8f69d96e7c4cf01f33c69be08f738c46b36edb55609:eyJzZWxlY3RlZExpbmVDb3VudCI6NDQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3NmFlMTQyNDI4ZTc1NGI2N2Q3ZDZlM2RmZGJlMWI0NDhmMGJhYzM1NWQ4ZmEyNGVjOTQ3MWUyMWQ5MGI0MzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhlN2I3NTRmMTQxZDdkMTNhNjRkNzdmODYzZmRhNzE3YjAyMzkwOWEwOTMzZDkxYTFjOWY3MWEwYzFkMDViNGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T20:46:43.244Z"
+    "at": "2026-12-26T23:52:21.745Z"
   }
 }

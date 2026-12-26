@@ -1,0 +1,66 @@
+apiVersion: v1
+kind: Service
+metadata:
+  namespace: dawarich
+  name: dawarich-redis
+spec:
+  selector:
+    app.kubernetes.io/name: dawarich-redis
+  ports:
+    - {name: tcp-redis, port: 6379}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  namespace: dawarich
+  name: dawarich-redis
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  serviceName: dawarich-redis
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: dawarich-redis
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: dawarich-redis
+    spec:
+      serviceAccountName: dawarich-redis
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: harbor-proxy-dockerhub-pull
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: redis
+          image: harbor.stinkyboi.com/proxy-dockerhub/library/redis:8-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
+          args: [redis-server, --save, "3600", "1", --appendonly, "no"]
+          ports:
+            - {name: redis, containerPort: 6379}
+          readinessProbe:
+            exec:
+              command: [redis-cli, -e, ping]
+          livenessProbe:
+            exec:
+              command: [redis-cli, -e, ping]
+          resources:
+            requests: {cpu: 25m, memory: 64Mi}
+            limits: {cpu: 250m, memory: 256Mi}
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - {name: data, mountPath: /data}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: dawarich-redis

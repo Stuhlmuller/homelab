@@ -114,11 +114,11 @@
       "completedRunId": "57a762fc-9edb-4b39-b5cb-8d0181753f81"
     },
     "/openwiki/guides/maintainerr.md": {
+      "gitHead": "1fd2bda98e09b3ea25b98e6a4604956d77629be4",
+      "sourceFingerprint": "sha256:ff258f5b28a35df8560f2e8896f45e7b0808cb6e26737705378497a62cb12f8c",
       "pageVersion": "sha256:433976f504a6c069ecfd4ad66ff30410a13e1745d815b3f2cd6c45336bb4ee55",
       "completedBy": "codex",
-      "completedRunId": "b45b4a43-f576-468d-b749-e3abd2b40562",
-      "gitHead": "1fd2bda98e09b3ea25b98e6a4604956d77629be4",
-      "sourceFingerprint": "sha256:ff258f5b28a35df8560f2e8896f45e7b0808cb6e26737705378497a62cb12f8c"
+      "completedRunId": "b45b4a43-f576-468d-b749-e3abd2b40562"
     },
     "/openwiki/guides/networking-tailnet-ingress.md": {
       "gitHead": "37c73dcba985794eb3e904703609bab769f93b6f",
@@ -149,11 +149,11 @@
       "completedRunId": "efb54b70-10da-44b9-ba70-ff9e1ff1ee51"
     },
     "/openwiki/guides/secrets-aws-ssm.md": {
-      "gitHead": "069f7393c75ef7c351316bdf0ab65c7aa899e1be",
-      "sourceFingerprint": "sha256:5ef33b711f38e7bae20405b319e1ad8223a38e17332414be90dd108da0ad09f5",
-      "pageVersion": "sha256:c99e294fdf0ce4265e3532a9f572faa325f3e3aa8f351feec4ab6dce14f36960",
+      "pageVersion": "sha256:6fd511f0a286ea984718728da80fd9620e95fde7636658520ae60e90afa264f9",
       "completedBy": "codex",
-      "completedRunId": "ee0d6bab-44d5-4c16-aad7-478d46a42714"
+      "completedRunId": "a0e4d239-2b11-4703-93c9-bc84aa1b8596",
+      "gitHead": "98dc7da31aebd8c3551428382a4fea18b3e1ae4b",
+      "sourceFingerprint": "sha256:ce5382e17db570d53fde58b0dcd2428b00048997e03642c4654623b8ae9f49fc"
     },
     "/openwiki/guides/sso-apps.md": {
       "gitHead": "37c73dcba985794eb3e904703609bab769f93b6f",
@@ -464,11 +464,11 @@
       "completedRunId": "9083e444-e77b-4fc9-a056-609b5f4fc807"
     },
     "/openwiki/workloads/inventory.md": {
-      "gitHead": "3fbf544b90822b8932dc778eaf7da30016cb69bd",
-      "sourceFingerprint": "sha256:26cbe08b10522aed17d516b5ceaee9fcb4083df50bbe33e492de93e49bc3c98b",
-      "pageVersion": "sha256:ad4d342c99e7226ce67aedc5e1a34ae9857e8c84a70651e80c3216e412e69d55",
+      "pageVersion": "sha256:0cf6bba75f5e9a06f03fa56b774b2b9dd8ba143403de918a9ece37cd8f31000a",
       "completedBy": "codex",
-      "completedRunId": "32753d9b-7b99-4f7a-a0a2-811d71122826"
+      "completedRunId": "a0e4d239-2b11-4703-93c9-bc84aa1b8596",
+      "gitHead": "98dc7da31aebd8c3551428382a4fea18b3e1ae4b",
+      "sourceFingerprint": "sha256:ce5382e17db570d53fde58b0dcd2428b00048997e03642c4654623b8ae9f49fc"
     }
   }
 }

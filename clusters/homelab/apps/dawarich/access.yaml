@@ -1,0 +1,162 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  namespace: dawarich
+  name: dawarich
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  namespace: dawarich
+  name: dawarich-postgres
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  namespace: dawarich
+  name: dawarich-redis
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+automountServiceAccountToken: false
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  namespace: dawarich
+  name: dawarich-strict
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+spec:
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  namespace: dawarich
+  name: dawarich-default-deny
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+spec: {}
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  namespace: dawarich
+  name: dawarich-gateway
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: dawarich
+  rules:
+    - from:
+        - source:
+            principals: [cluster.local/ns/envoy-gateway-system/sa/envoy-dawarich-dawarich-6ffef9fe]
+      to:
+        - operation:
+            ports: ["3000"]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  namespace: dawarich
+  name: dawarich-datastores
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+spec:
+  selector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values: [dawarich-postgres, dawarich-redis]
+  rules:
+    - from:
+        - source:
+            principals: [cluster.local/ns/dawarich/sa/dawarich]
+      to:
+        - operation:
+            ports: ["5432", "6379"]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  namespace: dawarich
+  name: dawarich-default-deny
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  namespace: dawarich
+  name: dawarich
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: dawarich
+      io.cilium.k8s.policy.serviceaccount: dawarich
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+            gateway.envoyproxy.io/owning-gateway-name: dawarich
+            gateway.envoyproxy.io/owning-gateway-namespace: dawarich
+            io.cilium.k8s.policy.serviceaccount: envoy-dawarich-dawarich-6ffef9fe
+      toPorts:
+        - ports: &hbone [{port: "15008", protocol: TCP}]
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+            io.cilium.k8s.policy.serviceaccount: coredns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: dawarich
+            app.kubernetes.io/name: dawarich-postgres
+            io.cilium.k8s.policy.serviceaccount: dawarich-postgres
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: dawarich
+            app.kubernetes.io/name: dawarich-redis
+            io.cilium.k8s.policy.serviceaccount: dawarich-redis
+      toPorts:
+        - ports: *hbone
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  namespace: dawarich
+  name: dawarich-datastores
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+spec:
+  endpointSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values: [dawarich-postgres, dawarich-redis]
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: dawarich
+            app.kubernetes.io/name: dawarich
+            io.cilium.k8s.policy.serviceaccount: dawarich
+      toPorts:
+        - ports: [{port: "15008", protocol: TCP}]

@@ -10,6 +10,7 @@ resources:
   - pocket-id-listener-policy.yaml
   - uptime-kuma
   - immich
+  - dawarich
   - home-assistant
   - adguard-admin
   - harbor

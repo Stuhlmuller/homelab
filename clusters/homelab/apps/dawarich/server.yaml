@@ -1,0 +1,113 @@
+apiVersion: v1
+kind: Service
+metadata:
+  namespace: dawarich
+  name: dawarich
+spec:
+  selector:
+    app.kubernetes.io/name: dawarich
+  ports:
+    - name: http
+      port: 3000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  namespace: dawarich
+  name: dawarich
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: dawarich
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: dawarich
+    spec:
+      serviceAccountName: dawarich
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60
+      imagePullSecrets:
+        - name: harbor-proxy-dockerhub-pull
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: dawarich
+          image: harbor.stinkyboi.com/proxy-dockerhub/freikin/dawarich:1.26.4@sha256:6c74f72f8739360f1df153febeb0b9e4151d245d618eaedbc5225d467d578742
+          command: [/bin/sh, -ec]
+          args:
+            - |
+              DATABASE_PASSWORD=$(cat /run/dawarich-secrets/DATABASE_PASSWORD)
+              SECRET_KEY_BASE=$(cat /run/dawarich-secrets/SECRET_KEY_BASE)
+              test -n "$DATABASE_PASSWORD" && test -n "$SECRET_KEY_BASE" || exit 1
+              export DATABASE_PASSWORD SECRET_KEY_BASE
+              exec web-entrypoint.sh bin/rails server -p 3000 -b 0.0.0.0
+          env:
+            - {name: PIDFILE, value: /tmp/dawarich.pid}
+            - {name: HOME, value: /tmp}
+            - {name: RAILS_ENV, value: production}
+            - {name: RAILS_LOG_TO_STDOUT, value: "true"}
+            - {name: RAILS_SERVE_STATIC_FILES, value: "true"}
+            - {name: SELF_HOSTED, value: "true"}
+            - {name: ALLOW_EMAIL_PASSWORD_REGISTRATION, value: "false"}
+            - {name: APPLICATION_HOSTS, value: "dawarich.stinkyboi.com,localhost,127.0.0.1"}
+            - {name: APPLICATION_URL, value: "https://dawarich.stinkyboi.com"}
+            - {name: APPLICATION_PROTOCOL, value: https}
+            - {name: DATABASE_HOST, value: dawarich-postgres}
+            - {name: DATABASE_NAME, value: dawarich}
+            - {name: DATABASE_USERNAME, value: postgres}
+            - {name: REDIS_URL, value: "redis://dawarich-redis:6379"}
+            - {name: SIDEKIQ_EMBEDDED, value: "true"}
+            - {name: WEB_CONCURRENCY, value: "0"}
+            - {name: BACKGROUND_PROCESSING_CONCURRENCY, value: "2"}
+          ports:
+            - {name: http, containerPort: 3000}
+          startupProbe:
+            exec:
+              command: [wget, -qO, /dev/null, "--header=X-Forwarded-Proto: https", "http://127.0.0.1:3000/api/v1/ready"]
+            periodSeconds: 10
+            failureThreshold: 60
+          readinessProbe:
+            exec:
+              command: [wget, -qO, /dev/null, "--header=X-Forwarded-Proto: https", "http://127.0.0.1:3000/api/v1/ready"]
+            periodSeconds: 10
+          livenessProbe:
+            exec:
+              command: [wget, -qO, /dev/null, "--header=X-Forwarded-Proto: https", "http://127.0.0.1:3000/api/v1/health"]
+            periodSeconds: 20
+          resources:
+            requests: {cpu: 150m, memory: 512Mi}
+            limits: {cpu: "1", memory: 2Gi}
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - {name: credentials, mountPath: /run/dawarich-secrets, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+            - {name: rails-tmp, mountPath: /var/app/tmp}
+            - {name: rails-log, mountPath: /var/app/log}
+            - {name: assets, mountPath: /var/app/public}
+            - {name: storage, mountPath: /var/app/storage}
+      volumes:
+        - name: credentials
+          secret:
+            secretName: dawarich
+            defaultMode: 0440
+        - {name: tmp, emptyDir: {}}
+        - {name: rails-tmp, emptyDir: {}}
+        - {name: rails-log, emptyDir: {}}
+        - name: assets
+          emptyDir: {}
+        - name: storage
+          persistentVolumeClaim:
+            claimName: dawarich-storage

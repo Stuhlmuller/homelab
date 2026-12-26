@@ -923,6 +923,20 @@ inputs = {
         special = false
       }
     }
+    "/homelab/dawarich/postgres-password" = {
+      description = "Dawarich dedicated PostgreSQL password."
+      generated = {
+        length  = 40
+        special = false
+      }
+    }
+    "/homelab/dawarich/secret-key-base" = {
+      description = "Dawarich Rails session and application encryption key."
+      generated = {
+        length  = 128
+        special = false
+      }
+    }
     "/homelab/immich/postgres-admin-password" = {
       description = "Immich dedicated PostgreSQL administrator password for initialization and logical backup."
       generated = {

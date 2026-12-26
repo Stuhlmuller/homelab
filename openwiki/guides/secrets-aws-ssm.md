@@ -4,14 +4,16 @@ title: "AWS SSM Secret References"
 description: "AWS SSM Secret References for the homelab."
 tags: [homelab, guides]
 sources:
+  - id: openwiki-source-486ffda29f4deb7d5a5b071e
+    resource: repo://clusters/homelab/apps/dawarich/externalsecret.yaml
   - id: openwiki-source-62b4804f94bc9a36375f5db0
     resource: repo://clusters/homelab/apps/external-secrets/cluster-secret-store.yaml
   - id: openwiki-source-1f0ad12bbff1986d64be6620
     resource: repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-26T07:03:58.984Z" }
+generated: { by: "codex", at: "2026-12-26T23:50:01.028Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T07:03:58.984Z
+    at: 2026-12-26T23:52:21.745Z
 ---
 
 # AWS SSM Secret References
@@ -139,8 +141,7 @@ reads these values through External Secrets. Remove the parameters only with a
 separately reviewed cleanup of retained Fleet data and backup recovery needs.
 
 The [aws-ssm ClusterSecretStore manifest](../../clusters/homelab/apps/external-secrets/cluster-secret-store.yaml)
-defines eligible namespaces. It includes the active `public-tunnel` and
-`cordium-runners`. Add a namespace in the same PR that adds its first
+defines eligible namespaces. It includes `public-tunnel`, `cordium-runners`, and `dawarich`. Add a namespace in the same PR that adds its first
 ExternalSecret.
 
 ## Tailscale CI credentials
@@ -362,6 +363,7 @@ key also occupies an IAM key slot.
 
 | App | ExternalSecret | Target Secret | SSM parameters |
 | --- | --- | --- | --- |
+| Dawarich | `dawarich/dawarich` | `DATABASE_PASSWORD`, `SECRET_KEY_BASE` | `/homelab/dawarich/postgres-password`, `/homelab/dawarich/secret-key-base` (generated) |
 | Immich | `immich/immich-postgres-admin`, `immich/immich-postgres-app` | `admin-password`, `app-password` | `/homelab/immich/postgres-admin-password`, `/homelab/immich/postgres-app-password` (generated) |
 | Retired Sure | No active ExternalSecrets | Retained for data recovery only | `/homelab/sure/postgres-admin-password`, `/homelab/sure/postgres-app-password`, `/homelab/sure/secret-key-base` (generated) |
 | Uptime Kuma | `monitoring/uptime-kuma-admin` | `uptime-kuma-admin` / `admin-password` | `/homelab/uptime-kuma/admin-password` (generated) |
