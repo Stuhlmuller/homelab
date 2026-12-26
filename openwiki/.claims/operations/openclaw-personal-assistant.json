@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e7c6ca00672900ba85acd42de6090c31a36f66548219a951d61df06cf9d1c31a",
+  "pageVersion": "sha256:e77b2b372b7a8cc9e3628215c6816bc30df1d04a1764efedbea49e2f162a3360",
   "claims": [
     {
       "id": "claim_0fbeb92fdcbf49c1b760a2ad62165d41",
@@ -53,10 +53,24 @@
           "version": "repo-lines-v1:sha256:094492cc0fb18fff20bb0f87dd6225340258900a92d72ac51fdd67346ed13ba3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdiMDc4NDhhNDM2NjY1NmIyYmE2MTk3YmUwMmI5MjA4MTQ1NDZmOWQ5YWQwYjUzMzllNGMyNmEyYzk0NjUxMTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4MWJmODE1OGViNDcwYjNhYTc1Y2E1NTllOWU4Y2EwZDZlYTY0NzM0OTA2N2VlZmI2NTc3N2I5ZDVmNDgyMDAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg2ZDM1ZDkyNzVlMjVjOGZhODMwMWNiM2VhYTJmOTc0YTJmOTY1NzBmMWZiYWU5OWJiMmM5NWIzMTI2Nzk3YjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZlOTBjZGRhYjliYmI3YzdjYTYwYzNiMTU0ODgzN2YwOTlkMDYzMmQ3ZTU1ZDViZjdiM2VmMjM2MDk5MzljMjcifQ"
         }
       ]
+    },
+    {
+      "id": "claim_3ecd3cf6ba9b4697b97e69564bcec4a3",
+      "statement": "The managed GitHub CLI rejects missing App IDs before requesting an installation token.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/openclaw/assistant/TOOLS.md#L32-L36",
+          "version": "repo-lines-v1:sha256:fa5213e0fc904df142de65c0e3ca0aeaf915f7ad9bcffe23148a971f6e22456f:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTEyNjcwMDYxZjMwYTc1MjU5N2UyZTgwMGRkMjczMTZmNWMzZjkwNDlhNzA4OTc1ZjI3ZGVmNjM1ZTRlMTRhMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTMwMjllOWJlMTIzOGNmMWVjNDZmNzNjODY0ODFjYTM1NjZmYzY4MTgxZWEyMDg0MzQ5NjRlMTg1YTc4OTNmMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDczNmQxYzNmNDQxYTIyNDA5NzM1Nzg1MDNlMDQyMWZkYzQ3MGVmMjI4M2Q1ZDhhZDAyMzhhYmIxZDBjZWVmNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjAxYTQ2ZjQ4MGIyOGEwNDQ2NzBkMjA2NjUwOTI4ZGNhN2UxOGVjMzcxM2EzNzM2ZjA0ZGM2MjZiZTYyZjYwZSJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/openclaw/assistant/gh#L9-L14",
+          "version": "repo-lines-v1:sha256:712b41e16a0335ca34cfd88b4488cf04122e8b1359e7451ab89e518e0574fdb6:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWFiZWJlNTJiNzIwNTU5OWI0OWM0NWZkZmI5OWZiZDBiNDA3MWJiMmU1NDAzZTg5NGE0ZWNmYzQ3NWJlNzEwMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdlNTc4OGQ1ZDlkNzNkMjRhODFkYmMwYTVhNzRiZmE4MmM5YzNiM2FmOTllNTJhZjc5NmU5MGI0NjhhOGEzZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzdhYzkyYzlhMjRlOTY1NDg4NTFlYmM0Mzg5Mzc1ZmYwZmFhNDczNDczMzMzNzEyMDVhYWVlZDM0ZWRiMTg3ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGE5ZjE2YTcxNDQzMGNiNGE0MWZmMzliZjg4M2UzNjNiOTY1N2ZmZjBiMmQ5MDQ3ZmVmMjcxNTQ4YmYxMDQ3ZCJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T07:33:39.828Z"
+    "at": "2026-12-26T12:02:39.928Z"
   }
 }
