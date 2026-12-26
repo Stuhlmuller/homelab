@@ -202,6 +202,10 @@ DHI_CHANNELS = (
     ("postgres", "{17,18}-debian13", "mirror/dhi.io"),
     ("pgvector", "pg{16,17}-debian13", "mirror/dhi.io"),
     ("descheduler", "0.37-debian13", "mirror/dhi.io"),
+    ("istio-pilot", "{1.31,1.32}-debian13", "mirror/dhi.io"),
+    ("istio-proxyv2", "{1.31,1.32}-debian13", "mirror/dhi.io"),
+    ("istio-install-cni", "{1.31,1.32}-debian13", "mirror/dhi.io"),
+    ("ztunnel", "{1.31,1.32}-debian13", "mirror/dhi.io"),
 )
 
 
