@@ -117,3 +117,17 @@ Source: [OpenClaw runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219
 See [OpenClaw bootstrap batching](openclaw-bootstrap-batching.md) for startup timing and configuration gates,
 [OpenClaw personal assistant](openclaw-personal-assistant.md) for assistant behavior, and
 [Storage And State](../architecture/storage-and-state.md) for backup limits.
+
+## Limits of read-only SQLite verification
+
+The [runtime verifier](../../clusters/homelab/apps/openclaw/assistant/runtime-storage.py)
+opens each database with `mode=ro`. In a synthetic SQLite 3.53.1 test,
+it rejected a missing index entry and a foreign key violation. A row
+violating `CHECK(octet_length(x)=2)` passed `PRAGMA integrity_check`
+in read-only mode. Opening the same fixture with `mode=rw` reported
+the violation. This finding concerns test coverage. It gives no evidence
+of a bad row in the retained databases.
+
+For a recovery rehearsal, repeat the negative test with the pinned verifier
+image. Check constraints on an isolated writable copy of the snapshot before
+relying on it for recovery. Keep the authoritative source mounted read-only.
