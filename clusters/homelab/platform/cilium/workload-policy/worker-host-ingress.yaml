@@ -14,6 +14,12 @@ spec:
     ingress: true
     egress: false
   ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            io.cilium.k8s.policy.serviceaccount: prometheus-kube-prometheus-prometheus
+      toPorts:
+        - ports: [{port: "9962", protocol: TCP}]
     # Match the dedicated exit connector's Talos recovery grant.
     - fromEndpoints:
         - matchLabels:

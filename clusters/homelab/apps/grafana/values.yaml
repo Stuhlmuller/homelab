@@ -78,10 +78,10 @@ grafana.ini:
     jwk_set_url: https://id.stinkyboi.com/.well-known/jwks.json
     login_attribute_path: sub
     groups_attribute_path: client_groups
-    allowed_groups: grafana-pilot monitoring-users monitoring-admins
+    allowed_groups: monitoring-users monitoring-admins
     role_attribute_path: >-
       contains(client_groups[*], 'monitoring-admins') && 'Admin' ||
-      (contains(client_groups[*], 'monitoring-users') || contains(client_groups[*], 'grafana-pilot')) && 'Viewer'
+      contains(client_groups[*], 'monitoring-users') && 'Viewer'
     role_attribute_strict: true
     allow_assign_grafana_admin: false
   auth.azuread:

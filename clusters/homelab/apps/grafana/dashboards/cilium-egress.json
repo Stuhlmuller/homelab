@@ -1,0 +1,49 @@
+{
+  "uid": "cilium-egress",
+  "title": "Cilium egress",
+  "tags": ["network", "cilium"],
+  "schemaVersion": 39,
+  "refresh": "30s",
+  "time": {"from": "now-6h", "to": "now"},
+  "panels": [
+    {
+      "id": 1,
+      "title": "Agent scrape health by node",
+      "type": "stat",
+      "gridPos": {"x": 0, "y": 0, "w": 24, "h": 4},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (node) (up{job=\"cilium-egress\"}) or 0 * group by (node) (kube_node_info)",
+          "instant": true,
+          "legendFormat": "{{node}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]},
+          "mappings": [{"type": "value", "options": {"0": {"text": "Down"}, "1": {"text": "Up"}}}]
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 2,
+      "title": "Outbound packets dropped by node and reason · rolling 5 minutes",
+      "description": "Estimated packet counts. Policy denied includes traffic blocked by network policy. Other reasons show datapath failures. Check scrape health before interpreting missing data.",
+      "type": "timeseries",
+      "gridPos": {"x": 0, "y": 4, "w": 24, "h": 14},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "node_reason:cilium_egress_drops:increase5m",
+          "legendFormat": "{{node}} · {{reason}}"
+        }
+      ],
+      "fieldConfig": {"defaults": {"min": 0, "decimals": 0}, "overrides": []},
+      "options": {"legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "max"]}}
+    }
+  ]
+}

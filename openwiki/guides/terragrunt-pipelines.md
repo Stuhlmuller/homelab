@@ -3,13 +3,17 @@ type: runbook
 title: "Terragrunt pipelines and recovery"
 description: "How Gruntwork selects changes, how homelab gates plans and applies, and what blocks the native CLI cutover."
 tags: [terragrunt, opentofu, ci, recovery]
-generated: { by: "codex", at: "2026-12-26T05:38:31.103Z" }
+generated: { by: "codex", at: "2026-12-26T06:10:24.539Z" }
 sources:
   - id: openwiki-source-885831275c8e751281369a80
     resource: repo://.github/workflows/terragrunt-plan.yml
+  - id: openwiki-source-cb3a8a3b9e69747d8a6feacf
+    resource: repo://.policy.yml
+  - id: openwiki-source-8037e2358a2c4f9b2c722a11
+    resource: repo://AGENTS.md
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:10:05.694Z
+    at: 2026-12-26T06:10:24.539Z
 ---
 
 # Terragrunt pipelines and recovery
@@ -71,7 +75,7 @@ any operator apply.
 
 The scripted workflow candidates were retired. The native CLI cutover remains
 tracked in [#2848](https://github.com/Stuhlmuller/homelab/issues/2848).
-Require peer review and the checks below before expanding production scope.
+Complete the checks below before expanding production scope.
 
 ## How Gruntwork makes a deployment decision
 
@@ -122,7 +126,7 @@ workload set to cover shared changes. Check time and API load before adoption.
 - A trusted PR plans in `homelab-plan`. Forks get no cloud access. Keep
   secret materialization, SSM declarations and Langfuse storage out of PRs.
   Operator units stay local except the existing backup-storage plan exception.
-- Require peer review and `Terragrunt Plan` under ruleset 14700233. Re-plan
+- Follow the [required PR checks and squash merge rules](ci-cd.md#security-model). Re-plan
   from the validated current main revision in `homelab-production`. Serialize
   writes. Use [the same scope and output directory](https://docs.terragrunt.com/reference/cli/commands/run/#out-dir)
   for plan and apply. Pass every JSON plan through Conftest before writing.
@@ -170,7 +174,7 @@ For expansion beyond the reviewed list, demonstrate the relevant controls below.
   Update workflow contract tests and callers together. Test fork denial,
   policy failure, stale revisions, a harmless trusted plan and protected
   apply, then verify no remaining diff.
-- Replace both top-level files together after peer review. GitHub
+- Replace both top-level files together in one PR. GitHub
   [does not load subdirectory workflows](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows).
   If verification fails, stop writes, review state and revert the cutover PR.
   Reverting source cannot undo an infrastructure write.

@@ -66,7 +66,7 @@ See the [OpenWiki skill](.agents/skills/openwiki/SKILL.md).
 5. **Plan artifacts** – Public GitHub Actions artifacts may retain only OpenTofu binary plans encrypted with the custom AWS KMS key, for one day after Conftest and Checkov pass. Keep JSON, logs and state private. Apply only the checked files on the same runner.
 6. **Policy checks** – Checkov, Super‑Linter, and Conftest cover all policy validation; no custom rego policies are added without review.
 7. **No dispatch‑only jobs** – All `workflow_dispatch` triggers are removed; operational work is done locally or via PR‑triggered workflows.
-8. **Review** – All workflow changes require peer review and must pass the `Terragrunt Gate` ruleset `14700233` before any `Terragrunt Apply` job can run.
+8. **Merge to main** – Use a squash PR under the [active ruleset](https://github.com/Stuhlmuller/homelab/rules/14700233). Once the [required checks](openwiki/guides/ci-cd.md#security-model) pass and GitHub allows the merge, proceed without waiting for peer approval, including for workflow, template and policy changes.
 
 Run the workflow checks in the [validation runbook](openwiki/guides/validation-runbook.md) before committing workflow changes. See
 [workflow headers](openwiki/guides/repo-rules.md#7-documentation) and the
