@@ -94,10 +94,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/traefik/stack.hcl
   - id: openwiki-source-c930834bd7a98c0fced6f108
     resource: repo://projects/deluge-metrics/daemon-status.py
-generated: { by: "codex", at: "2026-12-26T18:46:26.958Z" }
+generated: { by: "codex", at: "2026-12-26T19:57:03.933Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T19:41:40.018Z
+    at: 2026-12-26T19:57:03.933Z
 ---
 
 # Workload Inventory
@@ -375,7 +375,7 @@ caller rollouts still require fresh attributed Langfuse generations. See
 
 Langfuse web delays liveness checks by ten minutes for migrations. It
 requests `1280Mi` with a `2Gi` limit. Required affinity excludes
-`zimaboard-2`. The preference for `acer` still permits other eligible nodes.
+`zimaboard-2`. Web prefers the two larger workers and can fall back to `acer`.
 Web, worker and Valkey return to one replica after the October 10 offline AOF
 repair. A credential-free inspector was used for capture and approved promotion;
 Argo pruned it in a separate revision before this writer restart. The separate 1Gi
