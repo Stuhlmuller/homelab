@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ec56ca104a39dbef533615871b4428a5a45345c6bff7f5d1f78a2366b4de1ad2",
+  "pageVersion": "sha256:0b430ab796fb954146a5cd44a8e1518d241259287754319c8f7ba45625c9e45d",
   "claims": [
     {
       "id": "claim_0a59e498ea474869b56bee24c9a1f386",
@@ -84,7 +84,7 @@
         },
         {
           "resource": "repo://clusters/homelab/platform/image-policy/kustomization.yaml",
-          "version": "repo-file-v1:sha256:7f6d20005cc0f19695a8af4d2102e6d5b972c56288878bc6e76bffe7da101ba1"
+          "version": "repo-file-v1:sha256:36661cadcf6521d27df9c3d17fd8fa90f32818392198157407941584e7b49dca"
         }
       ]
     },
@@ -181,6 +181,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T18:25:43.485Z"
+    "at": "2026-12-26T18:35:21.688Z"
   }
 }

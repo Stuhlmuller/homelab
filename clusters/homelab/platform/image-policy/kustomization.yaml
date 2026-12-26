@@ -5,6 +5,7 @@ components:
 resources:
   - policy.yaml
   - binding.yaml
+  - backup-ownership.yaml
   - enforced-namespaces.yaml
   - system-images.yaml
   - harbor-core.yaml

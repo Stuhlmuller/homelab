@@ -30,11 +30,11 @@
       "completedRunId": "11d40310-ec0e-4ba5-a54a-a95c6ec8a317"
     },
     "/openwiki/architecture/secrets-and-identity.md": {
+      "gitHead": "38491f5b7618e8b6590e0b6471cf428525dd9e73",
+      "sourceFingerprint": "sha256:ec989d8deb5ee896c6c0b31e89daba013fa40e4ad02d319bff78bea25351cc2b",
       "pageVersion": "sha256:30ae5a5599e6124ffe182aba955d852268b121ca0cac9861b65820328a39c6e4",
       "completedBy": "codex",
-      "completedRunId": "63414349-5658-420b-81c2-bcb26f096dc4",
-      "gitHead": "38491f5b7618e8b6590e0b6471cf428525dd9e73",
-      "sourceFingerprint": "sha256:ec989d8deb5ee896c6c0b31e89daba013fa40e4ad02d319bff78bea25351cc2b"
+      "completedRunId": "63414349-5658-420b-81c2-bcb26f096dc4"
     },
     "/openwiki/architecture/storage-and-state.md": {
       "gitHead": "0e5dcfc6434a9be4e44fb9f8ab7cdcdc5140f8f0",
@@ -51,11 +51,11 @@
       "completedRunId": "7ddfa4b8-5bf6-4266-bb50-dfd3d08f37b0"
     },
     "/openwiki/guides/application-recovery.md": {
+      "gitHead": "12bf90c808e84df684506ff3b8175bb0899a7152",
+      "sourceFingerprint": "sha256:f96142d168e2075aeb45908b032f2ceb76fc7ce64b4753a4483c88cf4e8dc338",
       "pageVersion": "sha256:ae2b4ed4a0968522df1fe620ef247d33d8eec05c2026366345e036c84e64ca39",
       "completedBy": "codex",
-      "completedRunId": "75a9526a-92b7-48bf-a047-84228ee8833f",
-      "gitHead": "12bf90c808e84df684506ff3b8175bb0899a7152",
-      "sourceFingerprint": "sha256:f96142d168e2075aeb45908b032f2ceb76fc7ce64b4753a4483c88cf4e8dc338"
+      "completedRunId": "75a9526a-92b7-48bf-a047-84228ee8833f"
     },
     "/openwiki/guides/argocd-app-onboarding.md": {
       "gitHead": "a1f3e0afef73bf87e8702c6ad08cb66bb1a4a248",
@@ -65,11 +65,11 @@
       "completedRunId": "a24b6a2f-e1ca-4e2c-8643-16191c2f7077"
     },
     "/openwiki/guides/argocd-image-updater.md": {
+      "gitHead": "38491f5b7618e8b6590e0b6471cf428525dd9e73",
+      "sourceFingerprint": "sha256:ec989d8deb5ee896c6c0b31e89daba013fa40e4ad02d319bff78bea25351cc2b",
       "pageVersion": "sha256:de613fe3b2746ea8056493b16e05c6ae129bedefc28f610086d7db246872386b",
       "completedBy": "codex",
-      "completedRunId": "63414349-5658-420b-81c2-bcb26f096dc4",
-      "gitHead": "38491f5b7618e8b6590e0b6471cf428525dd9e73",
-      "sourceFingerprint": "sha256:ec989d8deb5ee896c6c0b31e89daba013fa40e4ad02d319bff78bea25351cc2b"
+      "completedRunId": "63414349-5658-420b-81c2-bcb26f096dc4"
     },
     "/openwiki/guides/arr-playback-policy.md": {
       "gitHead": "a3d39823d95c85cdb216cc685beaf518b396cfc7",
@@ -93,11 +93,11 @@
       "completedRunId": "ee0d6bab-44d5-4c16-aad7-478d46a42714"
     },
     "/openwiki/guides/harbor-image-mirroring.md": {
+      "gitHead": "38491f5b7618e8b6590e0b6471cf428525dd9e73",
+      "sourceFingerprint": "sha256:ec989d8deb5ee896c6c0b31e89daba013fa40e4ad02d319bff78bea25351cc2b",
       "pageVersion": "sha256:d308ce715dee03e55d26b63f546830774241984cce26212110c32f6f7d760196",
       "completedBy": "codex",
-      "completedRunId": "63414349-5658-420b-81c2-bcb26f096dc4",
-      "gitHead": "38491f5b7618e8b6590e0b6471cf428525dd9e73",
-      "sourceFingerprint": "sha256:ec989d8deb5ee896c6c0b31e89daba013fa40e4ad02d319bff78bea25351cc2b"
+      "completedRunId": "63414349-5658-420b-81c2-bcb26f096dc4"
     },
     "/openwiki/guides/harbor-tailscale-production.md": {
       "gitHead": "929ee74b48593dbb7da2f7e52f7cb46cafff7cf2",
@@ -135,11 +135,11 @@
       "completedRunId": "670cf927-a59e-45fc-a428-7c83111964e5"
     },
     "/openwiki/guides/repo-rules.md": {
+      "gitHead": "38491f5b7618e8b6590e0b6471cf428525dd9e73",
+      "sourceFingerprint": "sha256:ec989d8deb5ee896c6c0b31e89daba013fa40e4ad02d319bff78bea25351cc2b",
       "pageVersion": "sha256:8b6dcf7e3e6c5b19cc1ba37fcf9e9cbbd7b7dc98e84e0361ebeda79efcabdb64",
       "completedBy": "codex",
-      "completedRunId": "63414349-5658-420b-81c2-bcb26f096dc4",
-      "gitHead": "38491f5b7618e8b6590e0b6471cf428525dd9e73",
-      "sourceFingerprint": "sha256:ec989d8deb5ee896c6c0b31e89daba013fa40e4ad02d319bff78bea25351cc2b"
+      "completedRunId": "63414349-5658-420b-81c2-bcb26f096dc4"
     },
     "/openwiki/guides/runtime-isolation.md": {
       "gitHead": "11298f2f744cf01ea51a1c9fb525f16e5ad13701",
@@ -177,11 +177,11 @@
       "completedRunId": "d61ab1f5-285c-4ed8-a17a-3b49ec951683"
     },
     "/openwiki/guides/storage-nfs.md": {
-      "gitHead": "0e5dcfc6434a9be4e44fb9f8ab7cdcdc5140f8f0",
-      "sourceFingerprint": "sha256:5ab45ebcd09762ab84ab07af0e9d20d187f6c411801067080fb7cb40b4bd4b7f",
-      "pageVersion": "sha256:16e9ce84710f806243174eea75989bd3cf082afb70c7923489b6816d5df38864",
+      "pageVersion": "sha256:7b405840aa9d498b2097d6d6e519e8b73190e6326e3aa795a8397b82308d1bd3",
       "completedBy": "codex",
-      "completedRunId": "8393420b-902b-4731-987b-a98a912148d8"
+      "completedRunId": "ab533655-2f02-4942-be9f-4f60beb52008",
+      "gitHead": "a6d4a99dcc7ceadf9449b290da651360ffce57b6",
+      "sourceFingerprint": "sha256:d944b3f5cad3f545d2691ad890230009729bdbe539544d1f8a1380258b90e521"
     },
     "/openwiki/guides/talos-control-plane-maintenance.md": {
       "gitHead": "a101a6637dedc3171e9da3b5623c37e333f82a8e",
@@ -233,11 +233,11 @@
       "completedRunId": "c673c990-53ff-45a8-83f3-82cc417c17be"
     },
     "/openwiki/operations/harbor-oci.md": {
-      "pageVersion": "sha256:ec56ca104a39dbef533615871b4428a5a45345c6bff7f5d1f78a2366b4de1ad2",
+      "pageVersion": "sha256:0b430ab796fb954146a5cd44a8e1518d241259287754319c8f7ba45625c9e45d",
       "completedBy": "codex",
-      "completedRunId": "63414349-5658-420b-81c2-bcb26f096dc4",
-      "gitHead": "38491f5b7618e8b6590e0b6471cf428525dd9e73",
-      "sourceFingerprint": "sha256:ec989d8deb5ee896c6c0b31e89daba013fa40e4ad02d319bff78bea25351cc2b"
+      "completedRunId": "ab533655-2f02-4942-be9f-4f60beb52008",
+      "gitHead": "a6d4a99dcc7ceadf9449b290da651360ffce57b6",
+      "sourceFingerprint": "sha256:d944b3f5cad3f545d2691ad890230009729bdbe539544d1f8a1380258b90e521"
     },
     "/openwiki/operations/openclaw-personal-assistant.md": {
       "gitHead": "23227e92bf864fa8e4744aa0b23f5802de05d498",
