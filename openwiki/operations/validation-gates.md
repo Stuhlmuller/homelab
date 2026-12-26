@@ -34,10 +34,10 @@ sources:
     resource: repo://projects/deluge-metrics/deluge-daemon-status-test.py
   - id: openwiki-source-10c0c61cbb86e3690d1b2247
     resource: repo://specs/005-retire-public-app-dns/spec.md
-generated: { by: "codex", at: "2026-12-26T08:14:49.531Z" }
+generated: { by: "codex", at: "2026-12-26T10:23:34.590Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T08:14:49.531Z
+    at: 2026-12-26T10:23:34.590Z
 ---
 
 # Validation Gates
@@ -46,8 +46,9 @@ verified:
 
 For the checks that run today, inspect the [validation workflow](../../.github/workflows/validate.yml).
 It checks whitespace against the PR base or pre-push revision, renders app,
-platform and Argo CD self-management overlays, tests apply range selection and media recovery,
-and verifies workflow policy.
+platform and Argo CD self-management overlays, and verifies workflow policy.
+It tests apply range selection, image promotion, media recovery and OpenClaw
+snapshot validation.
 [Plan checks](../../.github/workflows/terragrunt-plan.yml) apply Conftest and
 Checkov to saved plans. [Local hooks](../../.pre-commit-config.yaml) include
 the text-file secret scan. Record any check that could not run.

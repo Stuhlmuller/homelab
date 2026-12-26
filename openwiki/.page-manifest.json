@@ -240,18 +240,18 @@
       "completedRunId": "f4c3520b-6a79-4e57-81a0-8048bc6447f9"
     },
     "/openwiki/operations/openclaw-runtime-state.md": {
-      "pageVersion": "sha256:6e39f74f4a0436ff81d9792365807b3fb96dd2743f0dc27fcd95ff7d4a4eb7f9",
+      "pageVersion": "sha256:20c0b7e8a18ac9a6235e3ddf72973c707363916b6159c4724f9f1fc8724b527e",
       "completedBy": "codex",
-      "completedRunId": "90eaecbe-d714-4ade-8a7f-b1c9a5e5fe7a",
-      "gitHead": "6d283a14078124a9782ffc1e30f6d0da6effc2b2",
-      "sourceFingerprint": "sha256:3f24c98f2f1db59749f6dd85f527afcc4dd5c713ca85c3ba72fdc6329e4ba228"
+      "completedRunId": "18d30d71-cd07-4d03-b47b-e6b87b4c07e4",
+      "gitHead": "fb3048093edec09e0760caeef5e90bc132cd753c",
+      "sourceFingerprint": "sha256:1c04124182510c3989d2a3d8e2494c9d9bdc52b13e1780305fa98e4c8b77dc01"
     },
     "/openwiki/operations/validation-gates.md": {
-      "gitHead": "11298f2f744cf01ea51a1c9fb525f16e5ad13701",
-      "sourceFingerprint": "sha256:ef2ae5b744a688d2888a1546fb5adbbbcd4916a2f395b8416dfcc446cc9d1cca",
-      "pageVersion": "sha256:c417470446ad312d8fd052cf8ea332a6d5eede2dee8574a578ad3d8791df5762",
+      "pageVersion": "sha256:8d32ba45abf74427b034151aa893c6defc189751a51b161423aba15b451671b7",
       "completedBy": "codex",
-      "completedRunId": "be1c1f0d-950e-4f53-8acc-5568bccdaf7d"
+      "completedRunId": "18d30d71-cd07-4d03-b47b-e6b87b4c07e4",
+      "gitHead": "fb3048093edec09e0760caeef5e90bc132cd753c",
+      "sourceFingerprint": "sha256:1c04124182510c3989d2a3d8e2494c9d9bdc52b13e1780305fa98e4c8b77dc01"
     },
     "/openwiki/operations/wiki-maintenance.md": {
       "gitHead": "955d8da6614c54d546c8bb5dcb70ba6bed194b8e",

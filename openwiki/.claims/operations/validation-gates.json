@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:c417470446ad312d8fd052cf8ea332a6d5eede2dee8574a578ad3d8791df5762",
+  "pageVersion": "sha256:8d32ba45abf74427b034151aa893c6defc189751a51b161423aba15b451671b7",
   "claims": [
     {
       "id": "claim_e34b7110aa27441f8c4013ef038b2c2a",
@@ -56,11 +56,11 @@
     },
     {
       "id": "claim_d241cdf1ec014386b9b591f2d4b4f425",
-      "statement": "Repository validation renders app, platform and Argo CD self-management overlays, tests media recovery and verifies workflow policy.",
+      "statement": "Repository validation renders app, platform and Argo CD self-management overlays, tests media recovery and OpenClaw snapshots, and verifies workflow policy.",
       "evidence": [
         {
-          "resource": "repo://.github/workflows/validate.yml#L134-L142",
-          "version": "repo-lines-v1:sha256:5d77a1595fc5ddb6bce2969b0e96d03f9b95ae3a6f8dc300c63153db16d5135d:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTY3NTlmODQ2N2IzMTg2OGM1ZmVlMWU0Yjc4NzBmNzkxODJjYzAyNmE4NDA4NDY2OTlhODZlNGJiODkzMjQ0MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjBiZDRiZDk0ZTY4OTM2YjdmYmNlNWY0N2ZlMzI5MWMxZDhkMDVmZWZhNmRhMWIwZmVlYTViZjVkNGNiYzlkMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjM0ODNiOTZkOWIyNDQyMDMwMDE2OGFiMGE1NzU3NTk2YjY4MTE5NTE2OThmMGJlYTM1YWYzN2YwZTYxYWJlMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGQ1YzFmMjE2NmVlMjIyNTFmOTNlYWJiNzgyNzc0YWZlYmUzNjBiMjExNzU4NDE2ODZlOTUzNGFmMTUyMThkOSJ9"
+          "resource": "repo://.github/workflows/validate.yml#L131-L146",
+          "version": "repo-lines-v1:sha256:def31a9d9d02f8675e0abd094176d2dabe9de759422fcef9209cda3bb7c836e1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyNmIyMmM2ZjUzN2YzMWM3NjE1MTZmMTViYTViYTE4OTczODhmZmJjYWJiYjQ0MTZjMTU0ZGY2ZDJkZDAzZTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIwYmQ0YmQ5NGU2ODkzNmI3ZmJjZTVmNDdmZTMyOTFjMWQ4ZDA1ZmVmYTZkYTFiMGZlZWE1YmY1ZDRjYmM5ZDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFkYzEwODExZjllY2ViMWEyNWZiMjFiNTNjNjAzNmUyZjExNDllMzYyNTQ2NGE0ODU1NTY2ZGQ5NDcxZjdmMzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRkNWMxZjIxNjZlZTIyMjUxZjkzZWFiYjc4Mjc3NGFmZWJlMzYwYjIxMTc1ODQxNjg2ZTk1MzRhZjE1MjE4ZDkifQ"
         },
         {
           "resource": "repo://.github/workflows/validate.yml#L53-L60",
@@ -173,6 +173,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T08:14:49.531Z"
+    "at": "2026-12-26T10:23:34.590Z"
   }
 }

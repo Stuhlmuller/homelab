@@ -5,17 +5,19 @@ description: "OpenClaw local SQLite and NFS ownership, Talos subPath mount failu
 tags: ["operations", "openclaw", "storage"]
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T10:19:49.748Z
+    at: 2026-12-26T10:23:34.590Z
 sources:
   - id: openwiki-source-c96446cc3f9fca597f351531
     resource: repo://clusters/homelab/apps/openclaw/assistant/runtime-storage.py
   - id: openwiki-source-ab3ca049e4829053c335f750
     resource: repo://clusters/homelab/apps/openclaw/retirement-reader.yaml
+  - id: openwiki-source-cceecc5563484f9bd562ec2b
+    resource: repo://clusters/homelab/apps/openclaw/retirement/retirement.py
   - id: openwiki-source-00d374aa17b82a33b8b28024
     resource: repo://clusters/homelab/apps/openclaw/runtime-backup.yaml
   - id: openwiki-source-b26876230e53fd853d7bcbea
     resource: repo://clusters/homelab/apps/openclaw/values.yaml
-generated: { by: "codex", at: "2026-12-26T08:28:56.394Z" }
+generated: { by: "codex", at: "2026-12-26T10:23:34.590Z" }
 ---
 
 # OpenClaw Runtime State
@@ -124,7 +126,7 @@ See [OpenClaw bootstrap batching](openclaw-bootstrap-batching.md) for startup ti
 ## Limits of read-only SQLite verification
 
 The [runtime verifier](../../clusters/homelab/apps/openclaw/assistant/runtime-storage.py)
-opens each database with `mode=ro`. In a synthetic SQLite 3.53.1 test,
+opens live databases with `mode=ro`. In a synthetic SQLite 3.53.1 test,
 it rejected a missing index entry and a foreign key violation. A row
 violating `CHECK(octet_length(x)=2)` passed `PRAGMA integrity_check`
 in read-only mode. Opening the same fixture with `mode=rw` reported
@@ -135,6 +137,10 @@ The offline reader uses Python 3.14.10 Alpine 3.23. Its SQLite 3.53.4 also
 missed the synthetic CHECK failure in read-only mode and detected it on a
 writable copy. The read-only verifier rejected the foreign key violation.
 
-For a recovery rehearsal, repeat the negative test with the pinned verifier
-image. Check constraints on an isolated writable copy of the snapshot before
-relying on it for recovery. Keep the authoritative source mounted read-only.
+The backup publisher checks the staged snapshot before publishing its manifest.
+The offline reader checks a private scratch copy including any WAL. Both open
+the copy with `mode=rw` and set `PRAGMA query_only=ON` to prevent SQL writes
+while checking integrity and foreign keys. Keep the source read-only.
+For a recovery rehearsal, run `python3 -B -m unittest` from
+`clusters/homelab/apps/openclaw` with the pinned verifier image. Confirm
+both paths reject invalid rows and accept the valid fixture.
