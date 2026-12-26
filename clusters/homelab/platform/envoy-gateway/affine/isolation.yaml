@@ -1,0 +1,13 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: affine-tailnet
+  namespace: envoy-gateway-system
+  annotations:
+    homelab.rst.io/proxy-service-account: envoy-affine-affine-ea40f3b5
+spec:
+  podSelector:
+    matchLabels:
+      gateway.envoyproxy.io/owning-gateway-name: affine
+      gateway.envoyproxy.io/owning-gateway-namespace: affine
+  policyTypes: [Ingress, Egress]

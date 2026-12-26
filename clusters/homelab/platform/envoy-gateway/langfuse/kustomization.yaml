@@ -1,0 +1,10 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources: [isolation.yaml]
+components: [../private]
+patches:
+  - target: {kind: CiliumNetworkPolicy, namespace: envoy-gateway-system}
+    patch: |-
+      - op: add
+        path: /spec/egress/2/toEndpoints/0/matchLabels/k8s:app.kubernetes.io~1component
+        value: web

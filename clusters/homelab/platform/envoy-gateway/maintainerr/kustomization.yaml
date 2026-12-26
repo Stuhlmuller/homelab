@@ -1,0 +1,10 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources: [isolation.yaml]
+components: [../private]
+patches:
+  - target: {kind: CiliumNetworkPolicy, namespace: envoy-gateway-system}
+    patch: |-
+      # Keep the private listener isolated while the workload is paused.
+      - op: remove
+        path: /spec/egress/2

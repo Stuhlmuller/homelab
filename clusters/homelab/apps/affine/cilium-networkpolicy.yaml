@@ -18,6 +18,11 @@ spec:
             app.kubernetes.io/name: traefik
             io.cilium.k8s.policy.serviceaccount: traefik
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+            k8s:gateway.envoyproxy.io/owning-gateway-name: affine
+            k8s:gateway.envoyproxy.io/owning-gateway-namespace: affine
+            io.cilium.k8s.policy.serviceaccount: envoy-affine-affine-ea40f3b5
+        - matchLabels:
             k8s:io.kubernetes.pod.namespace: istio-system
             app.kubernetes.io/name: istio-ingressgateway
             io.cilium.k8s.policy.serviceaccount: istio-ingressgateway

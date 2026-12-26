@@ -37,6 +37,17 @@ spec:
         - source:
             principals:
               - cluster.local/ns/envoy-gateway-system/sa/envoy-media-seerr-c67500b0
+              - cluster.local/ns/envoy-gateway-system/sa/envoy-affine-affine-ea40f3b5
+              - cluster.local/ns/envoy-gateway-system/sa/envoy-ai-litellm-a0fea7b2
+              - cluster.local/ns/envoy-gateway-system/sa/envoy-automation-n8n-5fc8cad7
+              - cluster.local/ns/envoy-gateway-system/sa/envoy-langfuse-langfuse-e85578e0
+              - cluster.local/ns/envoy-gateway-system/sa/envoy-media-deluge-7cd6f7ae
+              - cluster.local/ns/envoy-gateway-system/sa/envoy-media-dispatcharr-3b7ec8f1
+              - cluster.local/ns/envoy-gateway-system/sa/envoy-media-maintainerr-febc77d8
+              - cluster.local/ns/envoy-gateway-system/sa/envoy-media-prowlarr-0b4a5486
+              - cluster.local/ns/envoy-gateway-system/sa/envoy-media-radarr-f1e44e77
+              - cluster.local/ns/envoy-gateway-system/sa/envoy-media-sonarr-f3b53655
+              - cluster.local/ns/envoy-gateway-system/sa/envoy-monitoring-grafana-5b98bcd7
               - cluster.local/ns/envoy-gateway-system/sa/envoy-harbor-harbor-2e8f87cc
               - cluster.local/ns/envoy-gateway-system/sa/envoy-automation-adguard-admin-2678c401
               - cluster.local/ns/envoy-gateway-system/sa/envoy-pocket-id-pocket-id-5d82c5fb

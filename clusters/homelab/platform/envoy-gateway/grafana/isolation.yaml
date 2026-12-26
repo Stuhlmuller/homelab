@@ -1,0 +1,13 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: grafana-tailnet
+  namespace: envoy-gateway-system
+  annotations:
+    homelab.rst.io/proxy-service-account: envoy-monitoring-grafana-5b98bcd7
+spec:
+  podSelector:
+    matchLabels:
+      gateway.envoyproxy.io/owning-gateway-name: grafana
+      gateway.envoyproxy.io/owning-gateway-namespace: monitoring
+  policyTypes: [Ingress, Egress]

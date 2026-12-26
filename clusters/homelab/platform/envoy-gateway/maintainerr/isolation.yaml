@@ -1,0 +1,13 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: maintainerr-tailnet
+  namespace: envoy-gateway-system
+  annotations:
+    homelab.rst.io/proxy-service-account: envoy-media-maintainerr-febc77d8
+spec:
+  podSelector:
+    matchLabels:
+      gateway.envoyproxy.io/owning-gateway-name: maintainerr
+      gateway.envoyproxy.io/owning-gateway-namespace: media
+  policyTypes: [Ingress, Egress]

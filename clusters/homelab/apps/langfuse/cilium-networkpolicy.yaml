@@ -239,6 +239,11 @@ spec:
             app.kubernetes.io/instance: traefik
             io.cilium.k8s.policy.serviceaccount: traefik
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+            k8s:gateway.envoyproxy.io/owning-gateway-name: langfuse
+            k8s:gateway.envoyproxy.io/owning-gateway-namespace: langfuse
+            io.cilium.k8s.policy.serviceaccount: envoy-langfuse-langfuse-e85578e0
+        - matchLabels:
             k8s:io.kubernetes.pod.namespace: istio-system
             app.kubernetes.io/name: istio-ingressgateway
             app.kubernetes.io/instance: istio-ingressgateway

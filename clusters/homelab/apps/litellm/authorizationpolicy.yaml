@@ -21,6 +21,7 @@ spec:
             principals:
               - cluster.local/ns/istio-system/sa/istio-ingressgateway
               - cluster.local/ns/traefik/sa/traefik
+              - cluster.local/ns/envoy-gateway-system/sa/envoy-ai-litellm-a0fea7b2
               - cluster.local/ns/ai/sa/agentbox-inference
               - cluster.local/ns/ai/sa/openclaw
               - cluster.local/ns/nofx/sa/nofx
