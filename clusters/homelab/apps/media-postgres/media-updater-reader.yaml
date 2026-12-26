@@ -2,6 +2,7 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
   name: media-updater-reader
+  namespace: media
 rules:
   - apiGroups: [apps]
     resources: [deployments]
@@ -21,6 +22,7 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
   name: media-updater-reader
+  namespace: media
 subjects:
   - kind: ServiceAccount
     name: argocd-image-updater
