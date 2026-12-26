@@ -33,6 +33,7 @@ spec:
     - oci://codeberg.org/k8s-gateway/charts/k8s-gateway
     - ghcr.io/langfuse/langfuse-k8s/charts
     - harbor.stinkyboi.com/mirror/helm
+    - harbor.stinkyboi.com/proxy-codeberg/k8s-gateway/charts
     - harbor.stinkyboi.com/proxy-ghcr/argoproj/argo-helm
     - harbor.stinkyboi.com/proxy-dockerhub/envoyproxy
     - harbor.stinkyboi.com/proxy-ghcr/berriai
