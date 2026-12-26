@@ -39,7 +39,7 @@ run "keeps_raw_events_private_and_bounded" {
       aws_s3_bucket_lifecycle_configuration.langfuse.rule[0].expiration[0].days == 30 &&
       aws_s3_bucket_lifecycle_configuration.langfuse.rule[0].noncurrent_version_expiration[0].noncurrent_days == 7
     )
-    error_message = "Langfuse raw events must stay private, versioned, and bounded to the declared 30-day retention."
+    error_message = "Langfuse raw events must stay private, versioned, and bounded to the declared 30-day pilot retention."
   }
 
   assert {
