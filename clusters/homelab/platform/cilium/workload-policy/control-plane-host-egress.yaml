@@ -33,6 +33,14 @@ spec:
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: kube-system
+            io.cilium.k8s.policy.serviceaccount: vpa-recommender
+            app: vpa-recommender
+      toPorts:
+        - ports:
+            - {port: "8942", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
             io.cilium.k8s.policy.serviceaccount: coredns
             k8s:k8s-app: kube-dns
       toPorts:
