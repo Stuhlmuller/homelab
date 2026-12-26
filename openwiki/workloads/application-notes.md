@@ -343,18 +343,13 @@ Leave Cilium in audit until configured integrations have been tested.
 
 ## Deluge gateway follow-up
 
-On December 26, 2026, the existing [Istio route](../../clusters/homelab/apps/deluge/virtualservice.yaml)
-remained configured and the usual HTTPS URL served Deluge. VPN and RPC
-checks passed with 127 torrents and no daemon errors. This does not verify
-the contents of each download.
+The [Deluge HTTPRoute](../../clusters/homelab/apps/deluge/httproute.yaml)
+uses [media administrator SSO](../guides/sso-media.md#media-administrator-access).
+The dedicated Tailscale proxy initially timed out resolving the Kubernetes
+API until its network policy was reconciled. Check the proxy and gateway
+before investigating the Web password. Deluge uses port 8112 outside
+ambient mTLS. The daemon RPC and VPN keep their existing credentials.
 
-The [additional HTTPRoute](../../clusters/homelab/apps/deluge/httproute.yaml)
-was accepted, but its Gateway had no address and Argo CD timed out waiting
-for it. The Tailscale proxy logged Kubernetes DNS timeouts during startup.
-Check the [proxy policy](../../clusters/homelab/apps/tailscale/cilium-networkpolicy.yaml),
-control plane ingress, Envoy readiness and Deluge's permitted callers before
-switching traffic. Verify the new gateway directly over HTTPS and confirm
-unauthorized callers remain blocked. Keep the existing route during testing.
 
 ## Deluge VPN egress
 

@@ -33,10 +33,6 @@ spec:
     # Istio authorizes these HBONE callers on the application port.
     - fromEndpoints:
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: traefik
-            k8s:app.kubernetes.io/name: traefik
-            io.cilium.k8s.policy.serviceaccount: traefik
-        - matchLabels:
             k8s:io.kubernetes.pod.namespace: envoy-gateway-system
             k8s:gateway.envoyproxy.io/owning-gateway-name: radarr
             k8s:gateway.envoyproxy.io/owning-gateway-namespace: media
@@ -134,7 +130,6 @@ spec:
     - from:
         - source:
             principals:
-              - cluster.local/ns/traefik/sa/traefik
               - cluster.local/ns/envoy-gateway-system/sa/envoy-media-radarr-f1e44e77
               - cluster.local/ns/monitoring/sa/uptime-kuma
               - cluster.local/ns/media/sa/prowlarr

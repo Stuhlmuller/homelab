@@ -34,16 +34,10 @@ spec:
             - {port: "9797", protocol: TCP}
     - fromEndpoints:
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: traefik
-            io.cilium.k8s.policy.serviceaccount: traefik
-        - matchLabels:
             k8s:io.kubernetes.pod.namespace: envoy-gateway-system
             k8s:gateway.envoyproxy.io/owning-gateway-name: deluge
             k8s:gateway.envoyproxy.io/owning-gateway-namespace: media
             io.cilium.k8s.policy.serviceaccount: envoy-media-deluge-7cd6f7ae
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: istio-system
-            io.cilium.k8s.policy.serviceaccount: istio-ingressgateway
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: media
           matchExpressions:

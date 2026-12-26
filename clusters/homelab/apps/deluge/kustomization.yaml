@@ -20,7 +20,6 @@ resources:
   - networkpolicy.yaml
   - wireguard-egress.yaml
   - serviceaccounts.yaml
-  - virtualservice.yaml
   - oidc.yaml
 configMapGenerator:
   - name: deluge-catalog-recovery

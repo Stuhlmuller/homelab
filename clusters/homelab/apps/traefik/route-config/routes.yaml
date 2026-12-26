@@ -38,11 +38,6 @@ http:
       rule: Host(`compass.stinkyboi.com`)
       service: compass
       tls: {}
-    deluge:
-      entryPoints: [websecure]
-      rule: Host(`deluge.stinkyboi.com`)
-      service: deluge
-      tls: {}
     dispatcharr:
       entryPoints: [websecure]
       rule: Host(`dispatcharr.stinkyboi.com`)
@@ -97,21 +92,6 @@ http:
       entryPoints: [websecure]
       rule: Host(`policy-bot.stinkyboi.com`)
       service: policy-bot
-      tls: {}
-    prowlarr:
-      entryPoints: [websecure]
-      rule: Host(`prowlarr.stinkyboi.com`)
-      service: prowlarr
-      tls: {}
-    radarr:
-      entryPoints: [websecure]
-      rule: Host(`radarr.stinkyboi.com`)
-      service: radarr
-      tls: {}
-    sonarr:
-      entryPoints: [websecure]
-      rule: Host(`sonarr.stinkyboi.com`)
-      service: sonarr
       tls: {}
     n8n-webhook:
       entryPoints: [funnel]
@@ -188,10 +168,6 @@ http:
       loadBalancer:
         servers:
           - url: http://compass.monitoring.svc.cluster.local:8080
-    deluge:
-      loadBalancer:
-        servers:
-          - url: http://deluge.media.svc.cluster.local:8112
     dispatcharr:
       loadBalancer:
         servers:
@@ -246,15 +222,3 @@ http:
       loadBalancer:
         servers:
           - url: http://bulldozer.automation.svc.cluster.local:8080
-    prowlarr:
-      loadBalancer:
-        servers:
-          - url: http://prowlarr.media.svc.cluster.local:9696
-    radarr:
-      loadBalancer:
-        servers:
-          - url: http://radarr.media.svc.cluster.local:7878
-    sonarr:
-      loadBalancer:
-        servers:
-          - url: http://sonarr.media.svc.cluster.local:8989
