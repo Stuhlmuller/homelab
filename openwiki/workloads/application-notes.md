@@ -4,18 +4,24 @@ title: "Application Notes"
 description: "Shared workload access and ownership rules, app-specific failure context, OpenClaw state, and Zimaboard resource constraints."
 tags: ["workloads", "apps", "platform"]
 sources:
+  - id: openwiki-source-ca4271752d0cae359d7ce8c7
+    resource: repo://clusters/homelab/apps/homepage/templates/deployment.yaml
   - id: openwiki-source-1a1a01e3db3c30a111cb3145
     resource: repo://clusters/homelab/apps/openclaw/assistant/config.json
   - id: openwiki-source-b26876230e53fd853d7bcbea
     resource: repo://clusters/homelab/apps/openclaw/values.yaml
   - id: openwiki-source-c958193eeb53c54a55498c5c
     resource: repo://clusters/homelab/apps/radarr/values.yaml
+  - id: openwiki-source-c9b031fe359a7f1e47ab686b
+    resource: repo://clusters/homelab/apps/renovate/kustomization.yaml
   - id: openwiki-source-8412fea3ae511bb478ea11c7
     resource: repo://clusters/homelab/apps/sonarr/values.yaml
-generated: { by: "codex", at: "2026-12-26T07:16:10.934Z" }
+  - id: openwiki-source-3e203a00323f8ed0fc26d26c
+    resource: repo://clusters/homelab/argocd/self-management/renovate-priority.yaml
+generated: { by: "codex", at: "2026-12-26T07:22:52.690Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T07:16:10.934Z
+    at: 2026-12-26T07:22:52.690Z
 ---
 
 # Application Notes
@@ -556,3 +562,11 @@ A 28-minute wait left only 12 minutes of execution under the former deadline.
 Compare the Job start time with the container start time when diagnosing
 DeadlineExceeded. Keep Forbid concurrency and the cache lock. Check the next
 scheduled completion and the Software Delivery heartbeat together.
+
+The [two scheduled runners](../../clusters/homelab/apps/renovate/kustomization.yaml)
+use the [renovate-batch priority class](../../clusters/homelab/argocd/self-management/renovate-priority.yaml).
+They cannot preempt other pods. Default-priority services such as Grafana can
+preempt them. A disruption marked `DisruptionTarget` permits a replacement
+within the original deadline. Ordinary failures still count against the
+zero retry budget. [Compass](../../clusters/homelab/apps/homepage/templates/deployment.yaml)
+prefers nodes without the verified cache label to leave room for the hourly job.
