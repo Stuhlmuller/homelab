@@ -20,10 +20,10 @@ sources:
     resource: repo://clusters/homelab/apps/renovate/nfs41-cache-pvc.yaml
   - id: openwiki-source-1f0ad12bbff1986d64be6620
     resource: repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-26T07:26:23.750Z" }
+generated: { by: "codex", at: "2026-12-26T10:12:36.952Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T07:26:23.750Z
+    at: 2026-12-26T10:12:36.952Z
 ---
 
 # Storage And State
@@ -935,7 +935,10 @@ failures so stale catalog state cannot trigger a silent redownload.
 
 The [legacy deployment](../../clusters/homelab/apps/openclaw/values.yaml)
 requests one replica and its [backup schedule](../../clusters/homelab/apps/openclaw/runtime-backup.yaml)
-is suspended.
+is suspended. Both startup verification and backup run the same Python image.
+If SQLite reports an unknown `octet_length()` during an integrity check,
+verify that the checker supports the migrated schema before attempting a
+restore. Keep the integrity and foreign-key checks enabled.
 
 The stopped legacy OpenClaw used a shared Pod-local coordinator directory owned by UID/GID `1000`,
 mode `0700`, because the NFS export reports anonymous ownership. Persistent

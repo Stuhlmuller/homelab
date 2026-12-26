@@ -5,8 +5,10 @@ description: "OpenClaw local SQLite and NFS ownership, Talos subPath mount failu
 tags: ["operations", "openclaw", "storage"]
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T08:28:56.394Z
+    at: 2026-12-26T10:19:49.748Z
 sources:
+  - id: openwiki-source-c96446cc3f9fca597f351531
+    resource: repo://clusters/homelab/apps/openclaw/assistant/runtime-storage.py
   - id: openwiki-source-ab3ca049e4829053c335f750
     resource: repo://clusters/homelab/apps/openclaw/retirement-reader.yaml
   - id: openwiki-source-00d374aa17b82a33b8b28024
@@ -108,12 +110,31 @@ snapshot cache to `emptyDir` has no demonstrated NFS benefit; no filesystem
 change is proposed on this evidence.
 
 Separately, Kubernetes events record two startup-probe kills; one app attempt
-ran from 05:09:10 to 05:15:10 UTC before exit 137. The declared startup budget
-is now 900 seconds instead of six minutes; readiness and liveness are unchanged.
-This removes that premature termination boundary, not the native timeout.
+ran from 05:09:10 to 05:15:10 UTC before exit 137. On December 26, Kubernetes
+interrupted Doctor during session inspection with a 15-minute startup window.
+The gateway now allows 30 minutes for startup. Readiness and liveness settings
+remain unchanged.
 Require actual gateway responsiveness and Pod readiness after deployment.
 
 Source: [OpenClaw runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/openclaw/README.md).
 See [OpenClaw bootstrap batching](openclaw-bootstrap-batching.md) for startup timing and configuration gates,
 [OpenClaw personal assistant](openclaw-personal-assistant.md) for assistant behavior, and
 [Storage And State](../architecture/storage-and-state.md) for backup limits.
+
+## Limits of read-only SQLite verification
+
+The [runtime verifier](../../clusters/homelab/apps/openclaw/assistant/runtime-storage.py)
+opens each database with `mode=ro`. In a synthetic SQLite 3.53.1 test,
+it rejected a missing index entry and a foreign key violation. A row
+violating `CHECK(octet_length(x)=2)` passed `PRAGMA integrity_check`
+in read-only mode. Opening the same fixture with `mode=rw` reported
+the violation. This finding concerns test coverage. It gives no evidence
+of a bad row in the retained databases.
+
+The offline reader uses Python 3.14.10 Alpine 3.23. Its SQLite 3.53.4 also
+missed the synthetic CHECK failure in read-only mode and detected it on a
+writable copy. The read-only verifier rejected the foreign key violation.
+
+For a recovery rehearsal, repeat the negative test with the pinned verifier
+image. Check constraints on an isolated writable copy of the snapshot before
+relying on it for recovery. Keep the authoritative source mounted read-only.

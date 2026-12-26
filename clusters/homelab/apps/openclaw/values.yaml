@@ -84,8 +84,8 @@ controllers:
       01-runtime-storage:
         dependsOn: 00-operator-toolbox
         image:
-          repository: harbor.stinkyboi.com/proxy-ghcr/openclaw/openclaw
-          tag: "2026.11.4@sha256:f019ffc78c8866dc38c5e965e748a474989c0bdd132ed307a87ae606d829bd26"
+          repository: harbor.stinkyboi.com/proxy-dockerhub/library/python
+          tag: "3.14.10-alpine3.23@sha256:b89158e5d2a2d942d0d35130fbcc519237dc4471d9c710acecaa6d70f25b2606"
         securityContext:
           runAsUser: 1000
           runAsGroup: 1000
