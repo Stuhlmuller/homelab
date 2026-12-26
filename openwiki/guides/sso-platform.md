@@ -98,3 +98,16 @@ require a verified JWT principal. A successful OIDC redirect alone does
 not establish one. Verify issuer, audience, token source and group array
 before relying on claim rules. Reject spoofed headers and unassigned users
 even with an existing provider session.
+
+## AdGuard browser boundary
+
+The [generated credential](../../clusters/homelab/apps/adguard/oidc.yaml)
+belongs to the dedicated administration route. The browser client uses
+`https://adguard.stinkyboi.com/oauth2/callback` and
+`infrastructure-admins`. Its proxy can reach the issuer over ambient mTLS.
+Staging the credential and identity grants leaves the local administrator
+and API intact. Keep both DNS listeners independent of browser login.
+Before removing the local challenge, test an authorized session and
+revocation, inspect control API callers and verify the only route to
+port 3000 is the dedicated Envoy identity. Revert the route policy before
+retiring the client only while local authentication is enabled.
