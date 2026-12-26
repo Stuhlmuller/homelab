@@ -1,5 +1,6 @@
 imagePullSecrets:
   - name: harbor-proxy-dockerhub-pull
+# Chart 1.106.6 requires an operator that provisions per-proxy RBAC.
 operatorConfig:
   podLabels:
     istio.io/dataplane-mode: ambient
@@ -15,7 +16,7 @@ operatorConfig:
   hostname: homelab-tailscale-operator
   image:
     repository: harbor.stinkyboi.com/proxy-dockerhub/tailscale/k8s-operator
-    tag: v1.102.3@sha256:d86a8be7ad9d38714968f5d4e010ba8dad30c8f672736ef94eda9b250febeb12
+    tag: v1.106.6@sha256:b19cdc26d7e66fad97a70f1c79e332702bb116a835e473705a86a3f58b995580
   defaultTags:
     - tag:k8s-operator
 proxyConfig:
@@ -23,6 +24,6 @@ proxyConfig:
   defaultTags: tag:k8s
   image:
     repository: harbor.stinkyboi.com/proxy-dockerhub/tailscale/tailscale
-    tag: v1.102.3@sha256:8c42c4574ab066384fcb72f69e086a2ff1dd3652eb6f56856cee34bcf0d2f680
+    tag: v1.106.6@sha256:b6f00ab1c0a8423591e587847c58ac21f64c043fc644a161a7f85791dbd94f45
 apiServerProxyConfig:
   mode: "true"

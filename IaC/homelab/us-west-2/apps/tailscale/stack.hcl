@@ -9,14 +9,14 @@ inputs = {
     images = [
       {
         alias            = "operator"
-        image_name       = "harbor.stinkyboi.com/proxy-dockerhub/tailscale/k8s-operator:v1.102.3"
+        image_name       = "harbor.stinkyboi.com/proxy-dockerhub/tailscale/k8s-operator:v1.106.6"
         source_paths     = ["clusters/homelab/apps/tailscale/values.yaml"]
         use_proxy_reader = true
         helm             = { name = "operatorConfig.image.repository", tag = "operatorConfig.image.tag" }
       },
       {
         alias            = "proxy"
-        image_name       = "harbor.stinkyboi.com/proxy-dockerhub/tailscale/tailscale:v1.102.3"
+        image_name       = "harbor.stinkyboi.com/proxy-dockerhub/tailscale/tailscale:v1.106.6"
         source_paths     = ["clusters/homelab/apps/tailscale/values.yaml"]
         use_proxy_reader = true
         force_update     = true
