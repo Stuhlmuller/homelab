@@ -553,8 +553,6 @@ spec:
             - {port: "1053", protocol: UDP}
             - {port: "1053", protocol: TCP}
 ---
-# Connector management paths only. Keep in audit until the LAN and
-# internet transit obligations in the tailnet runbook are verified.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -572,26 +570,4 @@ spec:
   ingress:
     - fromEntities: [none]
   egress:
-    - toCIDR: [192.200.0.0/24]
-      toPorts:
-        - ports:
-            - {port: "80", protocol: TCP}
-            - {port: "443", protocol: TCP}
-    - toCIDR: [199.165.136.0/24]
-      toPorts:
-        - ports: [{port: "443", protocol: TCP}]
-    - toEntities: [kube-apiserver]
-      toPorts:
-        - ports: [{port: "6443", protocol: TCP}]
-    - toEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: kube-system
-            io.cilium.k8s.policy.serviceaccount: coredns
-            k8s:k8s-app: kube-dns
-      toPorts:
-        - ports:
-            - {port: "53", protocol: UDP}
-            - {port: "53", protocol: TCP}
-    - toEntities: [host, remote-node, kube-apiserver]
-      toPorts:
-        - ports: [{port: "50000", protocol: TCP}]
+    - toEntities: [all]

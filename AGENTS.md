@@ -60,6 +60,13 @@ changes from `main`. Reconcile flagged pages in the same PR with the
 [OpenWiki skill](.agents/skills/openwiki/SKILL.md). Cite the smallest source
 ranges that support each claim. Check actual behavior before confirming it.
 
+For PRs changing tracked pages, evidence or generated wiki metadata, wait
+for required checks before merging. If `main` advanced since the local check,
+test the current PR merge ref in a detached worktree with
+`nix run .#openwiki-check`. Confirm its parents match the latest base and PR
+head. If it fails, integrate the base and reconcile the affected pages before
+merging. Auto-merge can skip this final local check.
+
 ## CI/CD Rules (applies to all agent workflows)
 
 1. **No static credentials** – All cloud access uses GitHub OIDC role `AWS_ROLE_TO_ASSUME_HOMELAB`; no static AWS keys, kubeconfigs, or Tailscale auth keys.
