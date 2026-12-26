@@ -48,6 +48,7 @@ spec:
             principals:
               - cluster.local/ns/istio-system/sa/istio-ingressgateway
               - cluster.local/ns/traefik/sa/traefik
+              - cluster.local/ns/envoy-gateway-system/sa/envoy-ai-openclaw-0304d90e
               - cluster.local/ns/monitoring/sa/prometheus-kube-prometheus-alertmanager
       to:
         - operation:

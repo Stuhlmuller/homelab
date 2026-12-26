@@ -180,10 +180,11 @@ Check these paths separately when auditing ambient coverage.
 - CoreDNS handles bootstrap DNS, including UDP. Tailscale proxies terminate
   tailnet connections outside the mesh. Verify their Cilium rules separately.
   The [exit node](../../clusters/homelab/apps/tailscale/cilium-networkpolicy.yaml)
-  allows all destinations for forwarded traffic. Its default-deny flag
-  therefore does not prove egress isolation. Treat this as an open
-  exception to registry isolation. Test remote NAS management and cluster
-  recovery access before narrowing the connector policy.
+  allows public IPv4 transit and limits internal destinations separately.
+  Public transit can still reach package registries. Treat this as an open
+  exception to registry isolation. Verify remote NAS management separately
+  because the private LAN is excluded from the internet rule. Retest the
+  Kubernetes and Talos recovery paths after any connector policy change.
 - Istio CNI, istiod, ztunnel, the ingress gateway and the egress waypoint
   provide mesh infrastructure. Avoid redirecting their own traffic back
   through ambient capture.

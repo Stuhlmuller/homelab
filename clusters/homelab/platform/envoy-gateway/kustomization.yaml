@@ -15,6 +15,7 @@ resources:
   - harbor
   - affine
   - litellm
+  - openclaw
   - n8n
   - langfuse
   - deluge

@@ -46,6 +46,16 @@ spec:
         - ports:
             - {port: "53", protocol: UDP}
             - {port: "53", protocol: TCP}
+          rules:
+            dns:
+              - matchPattern: "*"
+    # Radio Browser SRV targets and the client's fallback host.
+    - toFQDNs:
+        - matchName: de1.api.radio-browser.info
+        - matchName: fi1.api.radio-browser.info
+        - matchName: all.api.radio-browser.info
+      toPorts:
+        - ports: [{port: "443", protocol: TCP}]
     # Local control uses device-specific ports. Narrow after LAN segmentation (#3319).
     - toCIDR: [10.1.0.0/24]
     # Discovery groups are outside the LAN prefix. Keep each protocol on its own port.
