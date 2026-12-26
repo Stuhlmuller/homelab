@@ -177,11 +177,11 @@
       "completedRunId": "d61ab1f5-285c-4ed8-a17a-3b49ec951683"
     },
     "/openwiki/guides/storage-nfs.md": {
+      "gitHead": "c804b3ba759458cc7db421b5de0b0e79691d7745",
+      "sourceFingerprint": "sha256:3fd7b1e86d1c3014b41afc655194f07e290e1bf076d3dc979ba997f6996ed63d",
       "pageVersion": "sha256:f7e1cac45c9d39dd092ca624b00723f855f75662984bc9389334e26279f8d240",
       "completedBy": "codex",
-      "completedRunId": "4f99e316-3ddd-4550-8743-99e4cc622fbc",
-      "gitHead": "c804b3ba759458cc7db421b5de0b0e79691d7745",
-      "sourceFingerprint": "sha256:3fd7b1e86d1c3014b41afc655194f07e290e1bf076d3dc979ba997f6996ed63d"
+      "completedRunId": "4f99e316-3ddd-4550-8743-99e4cc622fbc"
     },
     "/openwiki/guides/talos-control-plane-maintenance.md": {
       "gitHead": "a101a6637dedc3171e9da3b5623c37e333f82a8e",
@@ -464,11 +464,11 @@
       "completedRunId": "9083e444-e77b-4fc9-a056-609b5f4fc807"
     },
     "/openwiki/workloads/inventory.md": {
-      "pageVersion": "sha256:c494cc64076d3ff8f5ca1f931ffe212dd04478460358518aa4a5d5258c3fcca6",
+      "pageVersion": "sha256:4fb0a3c9dd4e822addde5600151ff63ce4035e50d7d5873ab0c5e8836e8bec8d",
       "completedBy": "codex",
-      "completedRunId": "4f99e316-3ddd-4550-8743-99e4cc622fbc",
-      "gitHead": "c804b3ba759458cc7db421b5de0b0e79691d7745",
-      "sourceFingerprint": "sha256:3fd7b1e86d1c3014b41afc655194f07e290e1bf076d3dc979ba997f6996ed63d"
+      "completedRunId": "c797b971-697e-4a41-9ec7-d5980a3940d1",
+      "gitHead": "c331390f6678f3573b6f861a62a3254c1b658986",
+      "sourceFingerprint": "sha256:4a4215c1b453ab54330753c63cfdbb7917a0b772b40186f115fb21f0fb85bda6"
     }
   }
 }

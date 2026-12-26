@@ -11,8 +11,18 @@ controllers:
       labels:
         istio.io/dataplane-mode: ambient
       automountServiceAccountToken: false
-      nodeSelector:
-        kubernetes.io/hostname: zimaboard-0
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            # Preserve the hourly Renovate slot without pinning the writer.
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: homelab.stuhlmuller.dev/batch-memory
+                    operator: In
+                    values: [6gi-plus]
+                  - key: homelab.stuhlmuller.dev/renovate-capacity
+                    operator: DoesNotExist
       annotations:
         homelab.rst.io/access-mode: "octelium"
     strategy: Recreate
@@ -213,7 +223,7 @@ controllers:
                   - /bin/sh
                   - -ec
                   - curl -fsS -o /dev/null http://127.0.0.1:8989/initialize.json
-              failureThreshold: 36
+              failureThreshold: 180
               periodSeconds: 5
               timeoutSeconds: 5
           readiness:
@@ -236,7 +246,7 @@ controllers:
                 command:
                   - /bin/sh
                   - -ec
-                  - curl -fsS -o /dev/null http://127.0.0.1:8989/initialize.json
+                  - curl -fsS -o /dev/null http://127.0.0.1:8989/ping
               failureThreshold: 3
               periodSeconds: 30
               timeoutSeconds: 5
