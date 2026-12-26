@@ -483,6 +483,9 @@ Terragrunt-generated internal values:
 - `/homelab/langfuse/salt`, `/homelab/langfuse/encryption-key`, `/homelab/langfuse/nextauth-secret`
 - `/homelab/langfuse/postgres-password`, `/homelab/langfuse/redis-password`, `/homelab/langfuse/clickhouse-password`
 - `/homelab/langfuse/project-public-key`, `/homelab/langfuse/project-secret-key`
+- `/homelab/langfuse/init-user-password` is a retired state tombstone.
+  Its replacement value has no consumer or reader grant. Use a fresh path
+  for [emergency owner recovery](sso-apps.md#emergency-langfuse-owner-recovery).
 - `/homelab/media-postgres/app-password`
 - `/homelab/n8n/encryption-key`
 - `/homelab/n8n/postgres-admin-password`
