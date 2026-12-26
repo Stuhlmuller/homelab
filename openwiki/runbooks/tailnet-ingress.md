@@ -10,6 +10,10 @@ sources:
     resource: repo://clusters/homelab/apps/n8n/values.yaml
   - id: openwiki-source-d190dbce4c50934f34b78ce1
     resource: repo://clusters/homelab/apps/nofx/networkpolicy.yaml
+  - id: openwiki-source-5d0a4d0100c5ee816f7e2425
+    resource: repo://clusters/homelab/apps/openclaw/httproute.yaml
+  - id: openwiki-source-cdd2c3f7d907288bec4257d4
+    resource: repo://clusters/homelab/apps/openclaw/kustomization.yaml
   - id: openwiki-source-f6c097fc7c1bcd916f1799e6
     resource: repo://clusters/homelab/apps/public-tunnel/configmap.yaml
   - id: openwiki-source-c728e68797517895d00bd9f9
@@ -26,6 +30,8 @@ sources:
     resource: repo://clusters/homelab/apps/traefik/route-config/routes.yaml
   - id: openwiki-source-cc574ebd8a3bf817cd4a4c4b
     resource: repo://clusters/homelab/apps/traefik/values.yaml
+  - id: openwiki-source-30703fd1ee18fa73b9d07dc5
+    resource: repo://clusters/homelab/components/publish-gateway/kustomization.yaml
   - id: openwiki-source-c071f0a75793c76e7f880496
     resource: repo://clusters/homelab/platform/dns/coredns-configmap.yaml
   - id: openwiki-source-bc5501a888006ce5c7f50d55
@@ -34,10 +40,10 @@ sources:
     resource: repo://clusters/homelab/platform/tailnet-dns/values.yaml
   - id: openwiki-source-10c0c61cbb86e3690d1b2247
     resource: repo://specs/005-retire-public-app-dns/spec.md
-generated: { by: "codex", at: "2026-12-26T06:58:31.153Z" }
+generated: { by: "codex", at: "2026-12-26T07:15:22.339Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:58:31.153Z
+    at: 2026-12-26T07:15:22.339Z
 ---
 
 # Tailnet And App Ingress
@@ -206,8 +212,10 @@ GitOps on a health regression and keep one backend serving during recovery.
 
 The private listener matches exact
 `agent-<32 hex>.agents.oce.stinkyboi.com` hostnames for the Enterprise API.
-The application checks the session and Agent permission. The
-`openclaw.stinkyboi.com` route still targets the suspended legacy Service.
+The application checks the session and Agent permission.
+The dedicated OpenClaw Gateway publishes `openclaw.stinkyboi.com` in private
+DNS. Keep that hostname off Traefik's Service even while its fallback route
+exists. Publishing both returns two addresses and can split traffic.
 The certificate covers the apex, `*.stinkyboi.com` and the Enterprise Agent
 wildcard. Current routing and TLS certificates have separate roles.
 
@@ -348,7 +356,7 @@ matching policies, endpoints and application listeners before testing.
 [Grafana](../../clusters/homelab/apps/grafana/networkpolicy.yaml) and
 [Uptime Kuma](../../clusters/homelab/apps/uptime-kuma/networkpolicy.yaml)
 accept Traefik over HBONE. Grafana also accepts its existing Istio gateway,
-Prometheus scrape and the paused OpenClaw client. Istio requires mTLS and
+Prometheus scrape and the OpenClaw client. Istio requires mTLS and
 limits those identities to TCP 3000 on Grafana or 3001 on Kuma. Only the
 rewritten local kubelet probe gets a direct application port grant.
 The legacy gateway retirement below remains separate.
