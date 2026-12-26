@@ -16,7 +16,7 @@ inputs = {
     }
     sources = [
       {
-        repoURL        = "harbor.stinkyboi.com/mirror/helm"
+        repoURL        = "harbor.stinkyboi.com/proxy-dockerhub/envoyproxy"
         chart          = "gateway-helm"
         path           = "."
         targetRevision = "v1.9.2"

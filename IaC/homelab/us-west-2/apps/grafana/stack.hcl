@@ -16,7 +16,7 @@ inputs = {
     }
     sources = [
       {
-        repoURL        = "harbor.stinkyboi.com/mirror/helm"
+        repoURL        = "harbor.stinkyboi.com/proxy-ghcr/grafana-community/helm-charts"
         chart          = "grafana"
         path           = "."
         targetRevision = "12.11.2"

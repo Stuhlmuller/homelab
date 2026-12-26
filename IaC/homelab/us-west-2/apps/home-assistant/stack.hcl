@@ -27,7 +27,7 @@ inputs = {
   spec = {
     sources = [
       {
-        repoURL        = "harbor.stinkyboi.com/mirror/helm"
+        repoURL        = "harbor.stinkyboi.com/proxy-ghcr/bjw-s-labs/helm"
         chart          = "app-template"
         path           = "."
         targetRevision = "4.4.0"

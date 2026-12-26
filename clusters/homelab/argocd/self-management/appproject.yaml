@@ -34,6 +34,17 @@ spec:
     - ghcr.io/langfuse/langfuse-k8s/charts
     - harbor.stinkyboi.com/mirror/helm
     - harbor.stinkyboi.com/proxy-ghcr/argoproj/argo-helm
+    - harbor.stinkyboi.com/proxy-dockerhub/envoyproxy
+    - harbor.stinkyboi.com/proxy-ghcr/berriai
+    - harbor.stinkyboi.com/proxy-ghcr/bjw-s-labs/helm
+    - harbor.stinkyboi.com/proxy-ghcr/external-secrets/charts
+    - harbor.stinkyboi.com/proxy-ghcr/grafana-community/helm-charts
+    - harbor.stinkyboi.com/proxy-ghcr/istio/release/charts
+    - harbor.stinkyboi.com/proxy-ghcr/kagent-dev/kagent/helm
+    - harbor.stinkyboi.com/proxy-ghcr/langfuse/langfuse-k8s/charts
+    - harbor.stinkyboi.com/proxy-ghcr/prometheus-community/charts
+    - harbor.stinkyboi.com/proxy-quay/cilium/charts
+    - harbor.stinkyboi.com/proxy-quay/jetstack/charts
     - docker.io/envoyproxy
   destinations:
     - server: https://kubernetes.default.svc

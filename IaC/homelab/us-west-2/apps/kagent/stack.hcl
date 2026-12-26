@@ -16,7 +16,7 @@ inputs = {
     }
     sources = [
       {
-        repoURL        = "harbor.stinkyboi.com/mirror/helm"
+        repoURL        = "harbor.stinkyboi.com/proxy-ghcr/kagent-dev/kagent/helm"
         chart          = "kagent-crds"
         path           = "."
         targetRevision = "0.10.6"
@@ -26,7 +26,7 @@ inputs = {
         }
       },
       {
-        repoURL        = "harbor.stinkyboi.com/mirror/helm"
+        repoURL        = "harbor.stinkyboi.com/proxy-ghcr/kagent-dev/kagent/helm"
         chart          = "kagent"
         path           = "."
         targetRevision = "0.10.6"

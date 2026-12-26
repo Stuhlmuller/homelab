@@ -32,7 +32,7 @@ inputs = {
     }
     sources = [
       {
-        repoURL        = "harbor.stinkyboi.com/mirror/helm"
+        repoURL        = "harbor.stinkyboi.com/proxy-ghcr/istio/release/charts"
         chart          = "base"
         path           = "."
         targetRevision = "1.27.3"
@@ -43,7 +43,7 @@ inputs = {
         }
       },
       {
-        repoURL        = "harbor.stinkyboi.com/mirror/helm"
+        repoURL        = "harbor.stinkyboi.com/proxy-ghcr/istio/release/charts"
         chart          = "istiod"
         path           = "."
         targetRevision = "1.27.3"
@@ -72,7 +72,7 @@ inputs = {
         }
       },
       {
-        repoURL        = "harbor.stinkyboi.com/mirror/helm"
+        repoURL        = "harbor.stinkyboi.com/proxy-ghcr/istio/release/charts"
         chart          = "cni"
         path           = "."
         targetRevision = "1.27.3"
@@ -89,7 +89,7 @@ inputs = {
         }, local.cni_image.on_delete ? { values = local.on_delete_values } : {})
       },
       {
-        repoURL        = "harbor.stinkyboi.com/mirror/helm"
+        repoURL        = "harbor.stinkyboi.com/proxy-ghcr/istio/release/charts"
         chart          = "ztunnel"
         path           = "."
         targetRevision = "1.27.3"
@@ -128,7 +128,7 @@ inputs = {
         }, local.ztunnel_image.on_delete ? { values = local.on_delete_values } : {})
       },
       {
-        repoURL        = "harbor.stinkyboi.com/mirror/helm"
+        repoURL        = "harbor.stinkyboi.com/proxy-ghcr/istio/release/charts"
         chart          = "gateway"
         path           = "."
         targetRevision = "1.27.3"
