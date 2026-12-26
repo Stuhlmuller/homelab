@@ -18,6 +18,15 @@ spec:
   hostnames:
   - radarr.stinkyboi.com
   rules:
+    # NAS capacity checks can exceed Envoy's default 15 second timeout.
+    - matches:
+        - path: {type: Exact, value: /api/v3/diskspace}
+          method: GET
+      timeouts:
+        request: 60s
+        backendRequest: 60s
+      backendRefs:
+        - {group: "", kind: Service, name: radarr, port: 7878, weight: 1}
     - matches:
         - path:
             type: PathPrefix
