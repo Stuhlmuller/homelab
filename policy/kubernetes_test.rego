@@ -40,6 +40,18 @@ test_rejects_seerr_proxy_with_nodeports_or_other_class if {
 	}
 }
 
+test_rejects_shadowing_the_parent_envoy_image if {
+	proxy := seerr_proxy_fixture("tailscale", false)
+	every patch in [
+		{"mergeType": "Replace"},
+		{"provider": {"kubernetes": {"envoyDeployment": {"container": {"image": "example.org/envoy:latest"}}}}},
+	] {
+		violations := deny with input as object.union(proxy, {"spec": patch})
+		some msg in violations
+		contains(msg, "standalone Tailscale LoadBalancer without NodePorts")
+	}
+}
+
 test_rejects_seerr_proxy_without_loadbalancer if {
 	violations := deny with input as {"kind": "EnvoyProxy", "metadata": {"name": "seerr", "namespace": "media"}}
 	some msg in violations
@@ -84,13 +96,12 @@ seerr_proxy_fixture(load_balancer_class, nodeports) := {
 	"apiVersion": "gateway.envoyproxy.io/v1alpha1",
 	"kind": "EnvoyProxy",
 	"metadata": {"name": "seerr", "namespace": "media"},
-	"spec": {"provider": {
+	"spec": {"mergeType": "JSONMerge", "provider": {
 		"type": "Kubernetes",
 		"kubernetes": {
 			"envoyDeployment": {
 				"pod": {"labels": {"istio.io/dataplane-mode": "ambient"}},
 				"container": {
-					"image": "harbor.stinkyboi.com/mirror/docker.io/envoyproxy/envoy@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
 					"resources": {"requests": {"cpu": "90m", "memory": "96Mi"}},
 				},
 			},
