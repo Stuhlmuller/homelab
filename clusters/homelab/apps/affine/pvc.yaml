@@ -55,3 +55,22 @@ spec:
   resources:
     requests:
       storage: 20Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: affine-postgres-pg16-hardened
+  namespace: affine
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+    argocd.argoproj.io/sync-wave: "-1"
+  labels:
+    app.kubernetes.io/name: affine-postgres
+    app.kubernetes.io/component: database
+    app.kubernetes.io/part-of: homelab-productivity
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: qnap-nfs41-retain
+  resources:
+    requests:
+      storage: 20Gi
