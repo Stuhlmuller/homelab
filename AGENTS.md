@@ -20,6 +20,13 @@ only. Verify the deployed revision and exercise the service when a change rolls
 out. Use the [task lifecycle guide](openwiki/guides/autonomous-task-lifecycle.md)
 for multistage work and handoffs.
 
+If a CI check or pre-commit hook blocks your work, you own the fix even when
+the failure is unrelated to your changes. First search open PRs for a fix.
+If one addresses the failure, stack your PR on its branch. Otherwise, have a
+subagent fix the failure in a separate PR and stack your PR on that branch.
+Rerun the failing check or hook, then follow the stack through merge, starting
+with the fix PR.
+
 ## Main defines desired state
 
 `main` is the source of truth for desired state. Reconcile temporary operator
