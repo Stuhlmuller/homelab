@@ -11,7 +11,7 @@ sources:
 generated: { by: "codex", at: "2026-12-26T11:07:41.164Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T11:07:41.164Z
+    at: 2026-12-26T18:25:43.485Z
 ---
 
 # Repo CI/CD Rules
@@ -866,7 +866,7 @@ last working replica and check registry and Core health before retrying.
 ## Harbor PostgreSQL recovery
 
 Harbor needs its database to serve authenticated pulls. First check the
-[declared database image](../../clusters/homelab/apps/harbor/postgres.yaml)
+[declared database image](../../clusters/homelab/apps/harbor/runtime/postgres.yaml)
 in each eligible worker cache using `talosctl -n NODE image list`. Keep
 clients stopped and hold sync for recovery. Select one verified worker
 and the original retained claim. Check that no earlier writer or mount

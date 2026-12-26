@@ -5,6 +5,7 @@ components:
   - ../../components/publish-gateway
   - ../../components/compass
 resources:
+  - backup
   - httproute.yaml
   - oidc.yaml
   - authorizationpolicy.yaml

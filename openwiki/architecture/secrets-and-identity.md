@@ -10,6 +10,8 @@ sources:
     resource: repo://clusters/homelab/apps/harbor/externalsecret.yaml
   - id: openwiki-source-9749edd762a130f624e47007
     resource: repo://clusters/homelab/apps/harbor/kustomization.yaml
+  - id: openwiki-source-93c9b5a007471e1f2e99cacc
+    resource: repo://clusters/homelab/apps/harbor/runtime/kustomization.yaml
   - id: openwiki-source-8547ae9691c6849e109e322b
     resource: repo://clusters/homelab/apps/mastodon/runtime-externalsecret.yaml
   - id: openwiki-source-c728e68797517895d00bd9f9
@@ -28,10 +30,10 @@ sources:
     resource: repo://IaC/terragrunt-catalog/units/operator/entra-retained-mac-user/terragrunt.hcl
   - id: openwiki-source-a4ff1ea3fe1e8ea4c41d8c7e
     resource: repo://IaC/terragrunt-catalog/units/operator/tailscale-access/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-26T07:16:50.388Z" }
+generated: { by: "codex", at: "2026-12-26T18:25:43.485Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T18:29:22.938Z
+    at: 2026-12-26T18:32:00.531Z
 ---
 
 # Secrets And Identity
@@ -700,7 +702,7 @@ Native-image activation waits for publication/scans, recovery clearance and
 ExternalSecret readiness. An `OnChange` annotation advance is required after
 credential rotation; upstream cold recovery remains.
 
-The [vulnerability exporter](../../clusters/homelab/apps/harbor/vulnerability-exporter.yaml)
+The [vulnerability exporter](../../clusters/homelab/apps/harbor/runtime/vulnerability-exporter.yaml)
 uses a dedicated tokenless ServiceAccount with the namespace-local
 `harbor/harbor-proxy-dockerhub-pull` kubelet reader.
 

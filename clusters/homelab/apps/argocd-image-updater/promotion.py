@@ -126,7 +126,7 @@ def channels(repository):
                 }
                 name, _, tag = image["imageName"].rpartition(":")
                 if (
-                    name == HARBOR + "/" + repository
+                    name == BOOTSTRAP.get(repository, HARBOR + "/" + repository)
                     and settings.get("updateStrategy") == "digest"
                     and "*" not in settings.get("ignoreTags", [])
                     and not re.fullmatch(SIGNATURE, tag)
@@ -545,6 +545,8 @@ def media_digest(name, candidate):
 # init containers. Unknown consumers must declare their recovery requirements.
 SHARED = {
     "proxy-dockerhub/library/postgres": {
+        "harbor-runtime",
+        "litellm-postgres",
         "media-postgres",
         "n8n",
         "n8n-postgres",
@@ -555,6 +557,8 @@ SHARED = {
     "mirror/dhi.io/busybox": {"uptime-kuma"},
 }
 APPLICATION_ARCHIVES = {
+    "harbor-runtime": "homelab/homelab-harbor-core",
+    "litellm-postgres": "proxy-ghcr/berriai/litellm-database",
     "grafana": "proxy-dockerhub/grafana/grafana",
     "uptime-kuma": "mirror/dhi.io/uptime-kuma",
     "seerr": "proxy-dockerhub/seerr/seerr",
@@ -590,6 +594,25 @@ def delayed_digest(repository, tag, path, digest=None):
     if name in MEDIA and repository == "mirror/linuxserver/" + name:
         return media_digest(name, candidate) if tag == "latest" else None
     return require_recovery(repository, tag, candidate)
+
+
+# Nodes must be able to start networking without a working in-cluster registry.
+# Only discovery uses the public mirror. Preserve upstream names in write-back.
+BOOTSTRAP = {
+    "istio/install-cni": "docker.io/istio/install-cni",
+    "istio/ztunnel": "docker.io/istio/ztunnel",
+    "k8snetworkplumbingwg/multus-cni": "ghcr.io/k8snetworkplumbingwg/multus-cni",
+}
+
+
+def bootstrap_headers(mirror):
+    # A client token scoped to the upstream name cannot read the mirror.
+    status, _, data = fetch(
+        HARBOR, "/service/token?service=harbor-registry&scope=repository:" + mirror + ":pull", {}
+    )
+    if status != 200:
+        raise ValueError("public mirror authorization failed")
+    return {"Accept": ACCEPT, "Authorization": "Bearer " + json.loads(data)["token"]}
 
 
 class Registry(BaseHTTPRequestHandler):
@@ -636,7 +659,12 @@ class Registry(BaseHTTPRequestHandler):
         if not match or ".." in path:
             return self.send_error(404)
         repository, operation = match.groups()
-        base = "/v2/" + repository + "/manifests/"
+        storage = repository
+        if repository in BOOTSTRAP:
+            storage = "mirror/" + BOOTSTRAP[repository]
+            headers = bootstrap_headers(storage)
+            path = "/v2/" + storage + "/" + operation
+        base = "/v2/" + storage + "/manifests/"
         if operation == "tags/list":
             eligible = []
             for tag, targets in channels(repository).items():

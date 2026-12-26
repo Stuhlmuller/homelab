@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:9d128075a07b5d24383f4bcbb00f3a8c25012534a592ce4f2bc24d338203226c",
+  "pageVersion": "sha256:376ae31a85c48b4bfac178ca56f261b31b4e526e6c7213476e58863050f301b9",
   "claims": [
     {
       "id": "claim_0a59e498ea474869b56bee24c9a1f386",
@@ -24,11 +24,15 @@
     },
     {
       "id": "claim_a6434f50ff3543fdb91030087a459c4f",
-      "statement": "Harbor includes its pull credential, DHI sync, scan backfill and vulnerability exporter resources.",
+      "statement": "Harbor declares the pull Secret in the parent and the exporter, scan backfill and DHI sync in the runtime Kustomization.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/harbor/kustomization.yaml",
-          "version": "repo-file-v1:sha256:632cd1cea5d7e86e0d88bb1359550be96bfa32d0d99d0ab1e7d09ead6813bcf0"
+          "resource": "repo://clusters/homelab/apps/harbor/kustomization.yaml#L13-L15",
+          "version": "repo-lines-v1:sha256:ab52364de8eb193672c02e8d430005cd223b32e472f11c3f3ce0ec53678aaf9a:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODI0NGU1ODIyMGZhN2Y0YTQyOTgwYWYwYzJlNzA1NDliMTc4MDM5M2Q3MmMyYmJkODU4Y2E3NWIzMjk1MWNkYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGY0NmUwNDA2Y2Y4Nzk3NGUyNDc4MDk0Y2MxYmJjYWY0MGU0NDVlOGE3NTEyZWM3OWFjNmIwOGJmNTFlZGFiMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmU3MTdjYTVjNTI5NzkzMTMzMzY5MTMxMjhmNGVlZGRkYzMzMmI3YzczMjE4YmM3ZjJhNTQwNDRjNTZkNzg2YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjBkMGFiZjYzZjVkODYxNTQwYmZkMjliYjQyNTAxZjc4ZTQ1OWVlNDNkZWYzYjQyYzRmNTQ4YWJjZTM1YjE2ZCJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/harbor/runtime/kustomization.yaml#L4-L13",
+          "version": "repo-lines-v1:sha256:5f23e6412b074d3bb3842cb1bd3cd6be1f1522007386a4e377b873b42f77c4b9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhMGRlNGU3MjI5YWMyMGYzYzQyMGZiNzg5Y2U0Yzc5YTY4YzJjN2JhYzFlYjgxNDJlM2RjODJlZDdiYTM2NDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljOWM1ODc1MDBhOGMzMGY2NmE0NjNkYzc3YWE3NDI1MmRiNDU1N2U0MGVhZDYyMjdiNDg4ZGVjY2ZkYTI2MjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE5MjA3NjU5MTQxZjAwOTBmMDIwNDM4NDc2MTE4NTk2YWIyY2Y2MWJiZjU0Mzg2MzNjMTUxMDgyZmMyZWMwOGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMyNjgzNGRjZmExMTI0MjY0NDZmMGU3NmM2ZjljZDY2ZjMyNjQ4ZDdiZGNiYWU1NmZkNDQzZTNkNTc1NjNjZGYifQ"
         }
       ]
     },
@@ -123,11 +127,11 @@
       "statement": "DHI synchronization runs every four hours in UTC and scan backfill runs at 05:15 Pacific. Both forbid overlap.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/harbor/dhi-sync-cronjob.yaml#L10-L14",
+          "resource": "repo://clusters/homelab/apps/harbor/runtime/dhi-sync-cronjob.yaml#L10-L14",
           "version": "repo-lines-v1:sha256:1897d52003c4851b5a67591b087bdf94cfde1f751b9e35de57116b5e87734a9c:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWU5MWU1MWNlNTM4ZWYxMjBlZTIwY2JkZjk0MTU4YmFjZTFjYzExNzkwNmY4NjRmZWQyZDk0ZTM3MTEwY2IyNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDRmYWM1ZWI2ZDU5NzU5ZGViZGZiM2VlNWFiYjEzMjk3Nzk3NTYzZTUwYmU2MjA1MjdhZjdhMDVhZDhmN2VkNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmVjZDE0MGY0ODc1NDRlMjBlZjBhYWFmZjExZmQ4NGQyZjNmMjI3NTQwNGI2MzE5YTEzNzE2YTljMGQxMjE0ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjc2ODRjOGM5ODMyMjQ1YWY2NzRkNTkwYzNlYmQ0MzQ0OTdmOTA0MTU3NTM4MWI5ZDVhMDgyYTEwYTc5NjIzMyJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/harbor/scan-backfill-cronjob.yaml#L10-L14",
+          "resource": "repo://clusters/homelab/apps/harbor/runtime/scan-backfill-cronjob.yaml#L10-L14",
           "version": "repo-lines-v1:sha256:c4eb9d505ae1f2881ccb6a6c936198f74847edd5874d20501a0768b9eda66acf:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWU5MWU1MWNlNTM4ZWYxMjBlZTIwY2JkZjk0MTU4YmFjZTFjYzExNzkwNmY4NjRmZWQyZDk0ZTM3MTEwY2IyNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDRmYWM1ZWI2ZDU5NzU5ZGViZGZiM2VlNWFiYjEzMjk3Nzk3NTYzZTUwYmU2MjA1MjdhZjdhMDVhZDhmN2VkNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmVjZDE0MGY0ODc1NDRlMjBlZjBhYWFmZjExZmQ4NGQyZjNmMjI3NTQwNGI2MzE5YTEzNzE2YTljMGQxMjE0ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjc2ODRjOGM5ODMyMjQ1YWY2NzRkNTkwYzNlYmQ0MzQ0OTdmOTA0MTU3NTM4MWI5ZDVhMDgyYTEwYTc5NjIzMyJ9"
         }
       ]
@@ -177,6 +181,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T18:29:22.938Z"
+    "at": "2026-12-26T18:32:00.531Z"
   }
 }

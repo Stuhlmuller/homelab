@@ -8,10 +8,6 @@
         description: Homelab service catalog and operator launchpad.
         icon: homepage.png
 - AI and Automation:
-    - OpenClaw (paused):
-        href: https://openclaw.stinkyboi.com
-        description: Local agent gateway. The link is retained for recovery.
-        icon: mdi-robot
     - Policy Bot:
         href: https://policy-bot.stinkyboi.com
         description: GitHub App policy evaluator and webhook receiver.
