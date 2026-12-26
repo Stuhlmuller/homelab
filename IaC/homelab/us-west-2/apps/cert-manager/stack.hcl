@@ -4,7 +4,28 @@ locals {
 
 inputs = {
   defaults     = local.shared.argocd_defaults
-  dependencies = ["../../external-secrets/argocd"]
+  dependencies = ["../../argocd-image-updater/argocd", "../../external-secrets/argocd"]
+  image_update = {
+    images = [{
+      alias            = "controller"
+      image_name       = "harbor.stinkyboi.com/proxy-quay/jetstack/cert-manager-controller:v1.20.5"
+      use_proxy_reader = true
+      source_paths     = ["clusters/homelab/apps/cert-manager/values-v1.20.3.yaml"]
+      helm             = { name = "image.repository", tag = "image.tag" }
+      }, {
+      alias            = "webhook"
+      image_name       = "harbor.stinkyboi.com/proxy-quay/jetstack/cert-manager-webhook:v1.20.5"
+      use_proxy_reader = true
+      source_paths     = ["clusters/homelab/apps/cert-manager/values-v1.20.3.yaml"]
+      helm             = { name = "webhook.image.repository", tag = "webhook.image.tag" }
+      }, {
+      alias            = "cainjector"
+      image_name       = "harbor.stinkyboi.com/proxy-quay/jetstack/cert-manager-cainjector:v1.20.5"
+      use_proxy_reader = true
+      source_paths     = ["clusters/homelab/apps/cert-manager/values-v1.20.3.yaml"]
+      helm             = { name = "cainjector.image.repository", tag = "cainjector.image.tag" }
+    }]
+  }
   spec = {
     sources = [
       {

@@ -10,7 +10,7 @@ podLabels:
   istio.io/dataplane-mode: ambient
 image:
   repository: harbor.stinkyboi.com/proxy-quay/jetstack/cert-manager-controller
-  digest: sha256:cf05e06ee68e1c6001ccab6dfe16144392a91b4be625cb8ec2cff4b70d8a5e40
+  tag: v1.20.5@sha256:cf05e06ee68e1c6001ccab6dfe16144392a91b4be625cb8ec2cff4b70d8a5e40
 webhook:
   podLabels:
     istio.io/dataplane-mode: ambient
@@ -47,7 +47,7 @@ webhook:
                 values: [6gi-plus]
   image:
     repository: harbor.stinkyboi.com/proxy-quay/jetstack/cert-manager-webhook
-    digest: sha256:d8a7adcc7f11ca375dac22a88ee872d360eee3743c0210f25ca4f24a53248c0a
+    tag: v1.20.5@sha256:d8a7adcc7f11ca375dac22a88ee872d360eee3743c0210f25ca4f24a53248c0a
 cainjector:
   podLabels:
     istio.io/dataplane-mode: ambient
@@ -69,7 +69,7 @@ cainjector:
                   - 6gi-plus
   image:
     repository: harbor.stinkyboi.com/proxy-quay/jetstack/cert-manager-cainjector
-    digest: sha256:1406c2b2b2e1ed364ca30d45512dc28fdd229559c4fdf22793d0132b4e30a864
+    tag: v1.20.5@sha256:1406c2b2b2e1ed364ca30d45512dc28fdd229559c4fdf22793d0132b4e30a864
 acmesolver:
   image:
     repository: harbor.stinkyboi.com/mirror/quay.io/jetstack/cert-manager-acmesolver
