@@ -21,7 +21,7 @@ sources:
 generated: { by: "codex", at: "2026-12-26T16:33:04.200Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T16:33:04.200Z
+    at: 2026-12-26T17:17:00.577Z
 ---
 
 # Argo CD Image Updater
@@ -863,8 +863,14 @@ or active job also holds promotion. Each application's reader role grants
 access only to its own CronJob. Check the [archive recovery procedure](../workloads/inventory.md)
 before reverting an image after a database migration.
 
-For `proxy-dockerhub/library/postgres`, check every active registration
-using the requested tag. A shared tag waits for all its consumers.
+For PostgreSQL, BusyBox and curl, check every active registration using
+the requested tag. A shared tag waits for all its consumers. The
+[native tag filters](https://argocd-image-updater.readthedocs.io/en/stable/configuration/images/)
+cannot check CronJob results, so the existing registry adapter checks
+helper images too. Grafana's curl and Uptime Kuma's BusyBox require their
+application archives. The media BusyBox tag requires Seerr's archive and
+each active media consumer's config backup, plus verified database recovery
+for PostgreSQL clients. The curl canary uses a separate tag.
 The media database requires its scheduled restore after its latest dump.
 n8n and Pocket ID each require their own successful restore. A missing or
 unknown consumer blocks that tag. Keep the database major migration
