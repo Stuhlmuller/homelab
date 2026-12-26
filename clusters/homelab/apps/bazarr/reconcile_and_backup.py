@@ -240,25 +240,46 @@ def backup(config=CONFIG, destination=Path("/backup"), *, prune=True):
     destination.mkdir(parents=True, exist_ok=True)
     stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
     final = destination / f"{stamp}.tar.gz"
-    with tempfile.TemporaryDirectory(prefix=".bazarr-", dir=destination) as directory:
+    settings = config / "config/config.yaml"
+    marker = config / ".homelab-profile"
+    with (tempfile.TemporaryDirectory(prefix=".bazarr-", dir=destination) as directory,
+          tempfile.TemporaryDirectory(prefix="snapshot-", dir="/tmp") as scratch):
         partial = Path(directory) / "backup.partial"
-        snapshot = Path(directory) / "bazarr.db"
+        snapshot = Path(scratch) / "bazarr.db"
+        saved = Path(scratch) / "config.yaml"
+        saved.write_bytes(settings.read_bytes())
+        if not load_yaml(saved).get("auth", {}).get("apikey"):
+            raise RuntimeError("Bazarr configuration is incomplete")
+        profile = marker.read_bytes() if marker.exists() else None
         source_path = config / "db/bazarr.db"
-        # SQLite transaction contexts do not close files before NFS cleanup.
+        # Keep the working database off NFS and publish a standalone file.
         with closing(sqlite3.connect(f"file:{source_path}?mode=ro", uri=True, timeout=30)) as source:
             with closing(sqlite3.connect(snapshot)) as target:
                 source.backup(target, pages=256, sleep=0.1)
-                if target.execute("PRAGMA integrity_check").fetchone() != ("ok",):
+                if target.execute("PRAGMA journal_mode=DELETE").fetchone() != ("delete",):
+                    raise RuntimeError("Bazarr snapshot still requires WAL")
+                if target.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
                     raise RuntimeError("Bazarr backup database integrity check failed")
+                if target.execute("PRAGMA foreign_key_check").fetchone() is not None:
+                    raise RuntimeError("Bazarr backup contains broken references")
+                if not target.execute("SELECT 1 FROM alembic_version WHERE version_num != ''").fetchone():
+                    raise RuntimeError("Bazarr migration revision is missing")
+        files = {"db/bazarr.db": snapshot, "config/config.yaml": saved}
+        if profile is not None:
+            files[marker.name] = Path(scratch) / marker.name
+            files[marker.name].write_bytes(profile)
         with tarfile.open(partial, "w:gz") as archive:
-            archive.add(snapshot, arcname="db/bazarr.db")
-            archive.add(config / "config/config.yaml", arcname="config/config.yaml")
-            marker = config / ".homelab-profile"
-            if marker.exists():
-                archive.add(marker, arcname=".homelab-profile")
+            for name, path in files.items():
+                archive.add(path, arcname=name)
         with tarfile.open(partial) as archive:
-            if not {"db/bazarr.db", "config/config.yaml"} <= set(archive.getnames()):
+            if archive.getnames() != list(files):
                 raise RuntimeError("Bazarr backup archive is incomplete")
+            for name, path in files.items():
+                with archive.extractfile(name) as actual, path.open("rb") as expected:
+                    if hashlib.file_digest(actual, "sha256").digest() != hashlib.file_digest(expected, "sha256").digest():
+                        raise RuntimeError("Bazarr backup readback failed")
+        if settings.read_bytes() != saved.read_bytes() or (marker.read_bytes() if marker.exists() else None) != profile:
+            raise RuntimeError("Bazarr settings changed during backup")
         # The exclusive-batch policy serializes both backup pods on the local-config node.
         if not prune and os.path.lexists(final):
             raise FileExistsError("Bazarr backup archive already exists")
