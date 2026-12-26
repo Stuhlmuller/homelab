@@ -11,6 +11,7 @@ rules:
   - apiGroups: [batch]
     resources: [cronjobs]
     resourceNames:
+      - prowlarr-config-backup
       - radarr-config-backup
       - sonarr-config-backup
       - bazarr-config-backup
