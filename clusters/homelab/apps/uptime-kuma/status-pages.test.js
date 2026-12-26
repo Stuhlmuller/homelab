@@ -32,7 +32,8 @@ test("Standard OpenClaw and AgentBox checks remain enabled", () => {
     assert.ok(Object.values(automation.groups).flat().includes("openclaw-workloads"));
     assert.ok(!Object.values(automation.groups).flat().includes("kagent-workloads"));
     assert.equal(monitors.get("agentbox-foundation-workloads").enabled, true);
-    assert.equal(monitors.get("kagent-workloads").enabled, false);
+    assert.equal(monitors.has("kagent-workloads"), false);
+    assert.ok(!catalog.apps.some(app => app.id === "kagent"));
 });
 
 test("Radarr probes and its Kuma monitor use the lightweight ping endpoint", () => {
