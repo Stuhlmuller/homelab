@@ -699,6 +699,15 @@ identity mismatches, replacements and proof borrowed from another unit fail befo
 apply. The actual-provider regression exercises this guard on both removal plans
 and the reenrollment plan; it does not prove live controller reconciliation.
 
+For the three-source Radarr layout, include `jsonnet = {}` alongside
+`include` in the values reference directory during handoff. Remove that
+explicit default when restoring enrollment. The enrolled module adds it
+automatically. Without the matching handoff default, the provider can
+conflict with the existing Helm override when it applies the atomic source
+array, even though the chart and release are unchanged. See the
+[failed registration](https://github.com/Stuhlmuller/homelab/actions/runs/51891253989)
+and [source alignment](https://github.com/Stuhlmuller/homelab/pull/3407).
+
 The two inputs are mutually exclusive. The handoff is only supported after the
 runtime collections were absent throughout enrolled desired configuration.
 
