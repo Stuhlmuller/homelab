@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b0dfeaa38f3a7a313d26b66e6ce1300d3b49c49c8a77a0abe7a5ab12088cab72",
+  "pageVersion": "sha256:433976f504a6c069ecfd4ad66ff30410a13e1745d815b3f2cd6c45336bb4ee55",
   "claims": [
     {
       "id": "claim_be89cb6f08ce47508302ec903fcce5fd",
@@ -21,8 +21,12 @@
       "statement": "The bootstrap rejects collections that allow external side effects or actions other than Do Nothing before configuring integrations.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/maintainerr/reconcile_and_backup.mjs#L42-L80",
-          "version": "repo-lines-v1:sha256:8d02c416026f34810395a0b27b1e9efb6bf541658b67d96c548a03e0e4ade5d8:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI3YTY0OWMwYzg1NDliN2FiOGRkN2E5OGE4ZDFjMzkzMDg0MmVjZTI3OGMxNjlhZDJlZDAyMGMxMDNjOGFlNzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhM2U0NmY5NDI3NmI2ZjZmNGVkMWYwMmFmNzhiZWY2YTJlZTFjNDM5ZGQ1NTg0Yjk3Mzk0ODMxMzIxNGQyYjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZiNTgwZTk2NGY4M2E0NzNmNDNkNDQzODQ2Mjk0OWQ2OGI1NjAwZmRhNzg3ZjE2Mzc0NWQwMGRlODljYmYzNmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRkMDJhNTI4MTQxYTQ5YmI1OWFkNTE1ZjU2MTg1MGI2MjU1NzQ3NWE0NWI5MTdkODNiMDY0ODIyMWFhY2IxNjYifQ"
+          "resource": "repo://clusters/homelab/apps/maintainerr/reconcile_and_backup.mjs#L43-L57",
+          "version": "repo-lines-v1:sha256:a2e4bc34baa2588271ad91032eb5e78d579178dcc74dc1b00765cbff4a52d29f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI3YTY0OWMwYzg1NDliN2FiOGRkN2E5OGE4ZDFjMzkzMDg0MmVjZTI3OGMxNjlhZDJlZDAyMGMxMDNjOGFlNzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZiNTgwZTk2NGY4M2E0NzNmNDNkNDQzODQ2Mjk0OWQ2OGI1NjAwZmRhNzg3ZjE2Mzc0NWQwMGRlODljYmYzNmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNmZGQ5MTgzZjU2YzA4Y2I3ZGYzNDQzNjk1MTYzYjJkOGI1ZDgyYjY2Yjg3ZWJjMWJhM2FhNDA3ODQ5Y2IyZTkifQ"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/maintainerr/reconcile_and_backup.mjs#L75-L83",
+          "version": "repo-lines-v1:sha256:81327964bb3c86ec6198c264ae48b16bbba20f433a94a3024f8168552ffd7248:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjk0NDEwMTNlYTE0YjkxOTEwZWI1YTlmYzU0NjYxMzRhMzMxOTMwNmJkMTZiOWRmMDBjODJlZGQ4NGYzYTg0YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTY2NGMwMzU0MDMyYjg3OGYwM2QwNDZlZGMzZTNmM2QxYWFlOTY4ODkwOGVmOTY4ZDYzMjZjYzIzZTNiYTQxNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjQxODQ0N2MwYTA3ZmE2ZDljYzNmZGQ3MzVjMTYyYjEzYjBkODJhNmNkNGI2NDBlMWVkNmE0YWQ2MjQzMDZiMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjgyMDY2ZjIxMTQ1NjI2MjRlNDJhM2Y4OTlmNTA0NTBkYjAxNjY0MWRhZGU2ZDg0YzYxNDYzNzNmOTQzZWU1NSJ9"
         }
       ]
     },
@@ -31,14 +35,50 @@
       "statement": "The backup implementation checks the online SQLite copy and limits pruning to the scheduled backup.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/maintainerr/reconcile_and_backup.mjs#L108-L159",
-          "version": "repo-lines-v1:sha256:20719140849ffbff5dc15e19cf5f90d800b196f407c539fe79e146f486b537c5:eyJzZWxlY3RlZExpbmVDb3VudCI6NTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyZGQ2MDM2ZjNlOTNlNTYxMzA0YWY3OWE0ZGQwODg5ZTcyODY0ZDJlMjlhZjkzNjc5Njk1MDBmZGQ5NjRjNWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI4MjFjZTVlYTI5MDlkMDgyN2M5Y2E3OWQ3MTgzOTcyMDAxMGEwY2E1MzlhYWVlNTRhYTYwMTUyMzJlYjNhZDUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA1ZWFhZGMzOGVhYWYzODVhMjUzY2U3ODRiYjliYjc3ZGIyZjNhODc4MDgzMjY4MTllNTQyNDkzMTM1ZmIyNDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFhOTdhZDgxOTA2Y2IxMDg4YTBkMmZjZTM2MjQ3NmZhOTBhYzAzZjc1ZWM2YzZiNjM4MDZiZDhmNjQ4YjQ2YTAifQ"
+          "resource": "repo://clusters/homelab/apps/maintainerr/reconcile_and_backup.mjs#L127-L172",
+          "version": "repo-lines-v1:sha256:ef32b8bdcf6a9d4ed344c90692a3166a788d5eb57e3eb96b7d71fff8228d32f6:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyZGQ2MDM2ZjNlOTNlNTYxMzA0YWY3OWE0ZGQwODg5ZTcyODY0ZDJlMjlhZjkzNjc5Njk1MDBmZGQ5NjRjNWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA1ZWFhZGMzOGVhYWYzODVhMjUzY2U3ODRiYjliYjc3ZGIyZjNhODc4MDgzMjY4MTllNTQyNDkzMTM1ZmIyNDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBhNzI0MmE5NTg1YjIzOGQ4ZDExYmRlODg1MTNkZGQ2MTAzMzhiOTNjNzcxMTNlOGRkZDA5MmM2NDU1OGMyMDcifQ"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/maintainerr/reconcile_and_backup.mjs#L174-L177",
+          "version": "repo-lines-v1:sha256:543f66db65bcb4cb1913289a3493b17d8d9c6a6e3d50ae2b04efd9181c2037d0:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2U4MjAwZWJkMTcwOWI2YTY3NWJlY2IzYmU5ZjM5ZTUzYmJhYzAyY2M5MjcyMzQ2MmMwNTQ2OGViMGRhNmExNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTdiMTkyZjU2MjEwNGM1MWE2NmU5NjRmODYyMmJmOTY4M2EyYzEyZTI1NWE4YTUzMmU3ZTc5OTkyMWNlYzE1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWRkN2ViNTBjZDZhODBmYTE4NDY5MjhlNGM0NzBhZjZjYzc0N2FiMzFlMzVmOWQ0NDgxNjU1MjI2NDdmOGMxOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTBkYjQ2NzUxODY1YmQ1MTNkMTUwMjZjMmM4NDhmYmZjN2YzYjg2YjY3NWQ5ZGZkNTczMTZkNDMyZDhlOWM5YyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_ec793034f23242049ddd5c50cd0a7e76",
+      "statement": "The Maintainerr PostSync job tests and reconciles Sonarr, Radarr and Seerr; only its init container mounts Seerr configuration and stages the API key in a memory-backed volume.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/maintainerr/reconcile-job.yaml#L105-L112",
+          "version": "repo-lines-v1:sha256:5acb67e81d9a92c8ee905e227510413f820d5b3c515ec060244f83bb40137185:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGVhMzM1Yzg1ZjZkYzhkMTY0ZTg5ZGQ3NjI2NGM5MjBjNDgwNDNkYmY1ZTMyZDIyOTJiZWUwZDM4YTNjOGMyNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzI3ZDlmYzY5ZjUwNzk5ZTQ1NTBhOTZjZjhiMDIzZDNhYzhkY2JjYWQzZDY5OWI4NWEzZDUyNmZiYjg3MDZhOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2FhZGRlYzAyZGVmMDEyMTZlNDBiMzA3YWNhOWE0MTEzNDMwMWQwNzA5ZmEzN2UyZjU5ZmM0MzM1MmNmM2RiMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGE4YmI2Mzc2NzhhNzRkOWJkNWZlZDExNzAwYzA0MTMzZDRiMWI3NDBkNTYwMmFkMzYxN2M1NWVjZWJiODliZCJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/maintainerr/reconcile-job.yaml#L38-L59",
+          "version": "repo-lines-v1:sha256:c8a1a8794b3273255fdcef7e1113c6330ffc330046dd64c7e7823f3658d0ddc6:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5YzVmMjFkZGNjODkzYTIzMjQ1YzlmYjg4ZTg2OTExODdiZjk1Y2VlOTY3ZGQzMGJlZDNjZjNjMTQxYWNjNGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNjMjIzYTlhZmJlN2YzNmU5YWQwMzA0YjA1NjQ3N2ZkY2MxZDI1ODY3YzE2MjNmNDU2YzIyMGE4ZjgyZThkNGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI4ZDYzMWM2ZTI0NzNmZWNmODBiNzRlNDE0ZGEyNGU3MjY1ZWIwZDU4M2RhOTE0MDg4ZmNhNTE1MGIwYTI3MDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI5NWY4YjNmMTk3NmJmMjA1MThjYTEwZWUyYTIxMjM1NzU2NDY4YWI1ZGY3MzU2YTcyMTk3MWIxNThjOGRkZDkifQ"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/maintainerr/reconcile_and_backup.mjs#L178-L182",
+          "version": "repo-lines-v1:sha256:af543fff28a847550ed8534aa885d670ccf4769c047eed5544574f636f3b5e37:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODM2OTRlYjA3YTQ5ZWE5YTI2YTdlYTA0OGFjMDlhMjc2ZWE3YjEzYzdmY2ExZjgzOGM5Y2QxOTIwMWJiMGEyOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzMwZjM2NmZkMzU5OTU0Y2MzYWI2MGNmZWYzZjM0ZDhhNjA0N2M1Y2IxZWE2ZDVhNTBlYTViOWNiOGRhNTM3OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmU3MzhkZjUzZTIxNWQxZjg3ZTZlYTY0YWU3YjUzZThiZjQ3NDI0OWFiYzBmNjk0NTFhOTc0ZjlkMzcyMDRiNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzcyODA4YmRhZDQ5MGFjZmIwYmVlYjlmZjI3MWVkNDlkZjRlNDgyOTdhOTRjZDI0NWUxNjY4MzU4MDQ1YzQ5MiJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/maintainerr/reconcile_and_backup.mjs#L84-L124",
+          "version": "repo-lines-v1:sha256:3e68c747aa08cbd9479a7a82fc2854d2b2cd53587ac43c1dd8edbb76e0a9856c:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyNWZmZmE5ZTFiNWRlNWU4ZmFhZDJhODM2NmRiYjg4NThhMDIwYTUwMjQyYjZkMzdjYTcwYjI4NTZjNjFiYTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhNTQ0NWFlOTllMDIyMGRlODEyMTYwNDhjNDk0M2Y2NTY5MDUyNGJkNDJhZmRmMjI5ZTI0NDk3Y2FmNDE0ZDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAzZmZkMmUwNTcxNmQxY2FjYmU0Mjg4YmZiMzc3YWViMGJkNzczNDkzYmE5Zjg5ZjM3ZmYxNGI1YTZjNGNhYjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEwODdmYTM0OWU0OGYyZmMzZmM5NjYyYmNiMmQzZmMzNzUwZDVlMTkyNzFlMDRhYzQxMDliOWE1M2ExZGY0ODgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_323a84b6eeb24bb49349f2dbc161e05a",
+      "statement": "The Maintainerr bootstrap checks Plex library connectivity if Plex is selected and reports failures separately from the managed integrations.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/maintainerr/reconcile_and_backup.mjs#L184-L199",
+          "version": "repo-lines-v1:sha256:efd3984c5f4b80a6fa8b6097767fdd4413498056079bb77404684e4c4ef89148:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhjMmQyY2JiZTdlY2JhNGEyNTcyNDg4YWNjMjAxNzI4YTg4OTE5ZTA0NDJlMzBmYjkwZmQ5NzFlMTA2ZjI5MjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQyM2I4NmUxMzg3YTQ1YWU0ZTVhMzNjNDgzMjdiZmU3NGNlMzg3OTM4OWI3NzY1MmViZWMwYTY3YjU2MDQ2OTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBhNzZlZjRlOWUzNGNmNmQ2MDQ2NWZiYTQ4Y2ZlYjM2NTVlMGQzMjBmNTRjNGU5ZjcwNWMyZTI2MjhjOTYwYjQifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T19:20:05.955Z"
+    "at": "2026-12-26T23:40:07.744Z"
   }
 }
