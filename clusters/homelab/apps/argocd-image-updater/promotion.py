@@ -1,4 +1,4 @@
-"""Pod-local read-only registry view for Image Updater's digest strategy."""
+"""Pod-local registry view for Image Updater's digest strategy."""
 
 import hashlib
 import json
@@ -307,8 +307,57 @@ def alert_pause(name):
         conn.close()
 
 
+def reconcile_override(name, app, old, running):
+    """Correct only the tag parameter when the desired digest is already running."""
+    if (
+        name not in MEDIA
+        or "operation" in app
+        or not all(re.fullmatch(DIGEST, d) for d in (old, running))
+    ):
+        raise ValueError("invalid media recovery")
+    source = app["spec"]["sources"][0]
+    params = source["helm"]["parameters"]
+    root = f"controllers.{name}.defaultContainerOptions.image."
+    expected = {
+        root + "repository": f"{HARBOR}/mirror/linuxserver/{name}",
+        root + "tag": "latest@" + old,
+    }
+    if len(params) != 2 or {p["name"]: p["value"] for p in params} != expected:
+        raise ValueError("unexpected Helm overrides")
+    index = next(i for i, param in enumerate(params) if param["name"] == root + "tag")
+    field = f"/spec/sources/0/helm/parameters/{index}/value"
+    changes = [
+        {
+            "op": "test",
+            "path": "/metadata/resourceVersion",
+            "value": app["metadata"]["resourceVersion"],
+        },
+        {"op": "test", "path": field, "value": "latest@" + old},
+        {"op": "replace", "path": field, "value": "latest@" + running},
+    ]
+    conn = HTTPSConnection(
+        "kubernetes.default.svc",
+        timeout=10,
+        context=ssl.create_default_context(cafile=str(ACCOUNT / "ca.crt")),
+    )
+    try:
+        conn.request(
+            "PATCH",
+            "/apis/argoproj.io/v1alpha1/namespaces/argocd/applications/" + name,
+            json.dumps(changes),
+            {
+                "Authorization": "Bearer " + (ACCOUNT / "token").read_text().strip(),
+                "Content-Type": "application/json-patch+json",
+            },
+        )
+        if conn.getresponse().status != 200:
+            raise ValueError("media override changed or rejected")
+    finally:
+        conn.close()
+
+
 def media_digest(name, candidate):
-    """Only advertise a rollback while the healthy baseline is still untouched."""
+    """Only roll back while the healthy baseline is still untouched."""
     with MEDIA_LOCK:
         path = STATE / f"media-{name}-v1.json"
         state = json.loads(path.read_text()) if path.exists() else {}
@@ -363,43 +412,53 @@ def media_digest(name, candidate):
         now = time.time()
         if state:
             previous, target = state["previous"], state["target"]
-            if healthy and current == desired == target and not state.get("rollback"):
+            if healthy and current == desired == target:
                 save()
                 return None
             failed = (
-                state.get("rollback")
-                or phase in ("Failed", "Error")
+                phase in ("Failed", "Error")
                 or observed["health"]["status"] == "Degraded"
                 or now - state["started"] >= 1800
             )
             if failed:
                 # A changed generation could have run migrations, even if the
                 # replacement is now unready. Never infer safety from a probe.
-                if (
-                    ready
-                    and identity == state["identity"]
-                    and current == previous
-                    and desired == target
-                    and phase in ("Failed", "Error")
-                    and "operation" not in app
-                    and now - state.get("rollback", now) < 1800
-                ):
-                    if "rollback" not in state:
-                        save(**state, rollback=now)
-                    return previous
+                # Persist quarantine first. A restart or failed conditional
+                # write must never cause a second attempt.
                 save(paused=True, failed=target, previous=previous)
-                alert_pause(name)
+                try:
+                    if (
+                        ready
+                        and identity == state["identity"]
+                        and current == previous
+                        and desired == target
+                        and phase in ("Failed", "Error")
+                        and "operation" not in app
+                        and app["metadata"]["uid"] == state["app_uid"]
+                        and observed["operationState"]
+                        .get("syncResult", {})
+                        .get("sources")
+                        == app["spec"]["sources"]
+                    ):
+                        reconcile_override(name, app, target, previous)
+                finally:
+                    alert_pause(name)
                 return None
             return target if healthy and current == desired == previous else None
-        # Git may advance the runtime before the stored Helm override. Allow
-        # the delayed channel to catch up to that exact healthy release.
+        # Upstream compares the proposed digest with the live image, so
+        # it skips a matching digest even when the parameter is stale.
+        # This exact reviewed Git transition already runs in both containers.
         if (
             healthy
-            and desired != current
-            and candidate == current
-            and re.fullmatch(DIGEST, desired)
+            and name == "radarr"
+            and "operation" not in app
+            and desired
+            == "sha256:07d984c203ea7f124d7382cf8155b3a84737f2d7877447259c9d20b69702d994"
+            and current
+            == "sha256:70ac2568d013c5dbdd19c4d44096aa21bf6bd4f72df1c0acbb5a032074b3ca3d"
         ):
-            return current if media_version(name, current)[0] == MEDIA[name] else None
+            reconcile_override(name, app, desired, current)
+            return None
         if not healthy or not candidate or desired != current or candidate == current:
             return None
         release = media_version(name, candidate)
@@ -414,7 +473,13 @@ def media_digest(name, candidate):
         if not backups_current(name, now):
             print("media backup stale", name, flush=True)
             return None
-        save(previous=current, target=candidate, identity=identity, started=now)
+        save(
+            previous=current,
+            target=candidate,
+            identity=identity,
+            started=now,
+            app_uid=app["metadata"]["uid"],
+        )
         return candidate
 
 

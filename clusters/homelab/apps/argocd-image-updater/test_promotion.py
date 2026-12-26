@@ -248,7 +248,9 @@ class MediaTests(unittest.TestCase):
             "name": "controllers.sonarr.defaultContainerOptions.image.tag",
             "value": "latest@" + self.old,
         }
+        self.reconcile = self.enterContext(patch.object(p, "reconcile_override"))
         self.app = {
+            "metadata": {"uid": "app-uid", "resourceVersion": "10"},
             "spec": {"sources": [{"helm": {"parameters": [self.param]}}]},
             "status": {
                 "health": {"status": "Healthy"},
@@ -349,21 +351,37 @@ class MediaTests(unittest.TestCase):
         self.assertIsNone(p.media_digest("sonarr", self.new))
         self.assertEqual(json.loads(next(p.STATE.glob("media-*.json")).read_text()), {})
 
-    def test_only_unchanged_deployment_can_recover(self):
+    def failed_sync(self):
         self.assertEqual(p.media_digest("sonarr", self.new), self.new)
         self.param["value"] = "latest@" + self.new
-        self.app["status"]["operationState"]["phase"] = "Failed"
-        self.assertEqual(p.media_digest("sonarr", self.new), self.old)
+        self.app["status"]["operationState"] = {
+            "phase": "Failed",
+            "syncResult": {"sources": self.app["spec"]["sources"]},
+        }
+
+    def test_changed_deployment_never_rolls_back(self):
+        self.failed_sync()
         self.deploy["metadata"]["generation"] += 1
         self.assertIsNone(p.media_digest("sonarr", self.new))
         self.deploy["metadata"]["generation"] -= 1
         self.assertIsNone(p.media_digest("sonarr", self.new))
+        self.reconcile.assert_not_called()
         self.assertEqual(self.alert.call_count, 2)
 
-    def test_git_upgrade_catch_up_only_after_wait(self):
-        self.container["image"] = self.container["image"].replace(self.old, self.new)
-        self.assertIsNone(p.media_digest("sonarr", self.old))
-        self.assertEqual(p.media_digest("sonarr", self.new), self.new)
+    def test_unrelated_sync_cannot_authorize_recovery(self):
+        self.failed_sync()
+        self.app["status"]["operationState"]["syncResult"] = {}
+        self.assertIsNone(p.media_digest("sonarr", self.new))
+        self.reconcile.assert_not_called()
+
+    def test_failed_write_is_not_retried(self):
+        self.failed_sync()
+        self.reconcile.side_effect = ValueError
+        with self.assertRaises(ValueError):
+            p.media_digest("sonarr", self.new)
+        self.assertIsNone(p.media_digest("sonarr", self.new))
+        self.reconcile.assert_called_once()
+        self.assertEqual(self.alert.call_count, 2)
 
     def test_pause_after_timeout(self):
         p.media_digest("sonarr", self.new)
@@ -372,10 +390,9 @@ class MediaTests(unittest.TestCase):
         self.alert.assert_called_once_with("sonarr")
 
     def test_recovered_digest_stays_quarantined(self):
-        self.assertEqual(p.media_digest("sonarr", self.new), self.new)
-        self.param["value"] = "latest@" + self.new
-        self.app["status"]["operationState"]["phase"] = "Failed"
-        self.assertEqual(p.media_digest("sonarr", self.new), self.old)
+        self.failed_sync()
+        self.assertIsNone(p.media_digest("sonarr", self.new))
+        self.reconcile.assert_called_once_with("sonarr", self.app, self.new, self.old)
         self.app["status"]["operationState"]["phase"] = "Succeeded"
         self.param["value"] = "latest@" + self.old
         self.assertIsNone(p.media_digest("sonarr", self.new))
@@ -394,3 +411,49 @@ class MediaTests(unittest.TestCase):
             conn.getresponse.return_value.status = 403
             with self.assertRaises(ValueError):
                 self.notify("bazarr")
+
+
+class RecoveryWriteTests(unittest.TestCase):
+    def test_only_the_existing_tag_is_replaced(self):
+        old, running = digest(b"old"), digest(b"running")
+        root = "controllers.radarr.defaultContainerOptions.image."
+        params = [
+            {
+                "name": root + "repository",
+                "value": p.HARBOR + "/mirror/linuxserver/radarr",
+            },
+            {"name": root + "tag", "value": "latest@" + old},
+        ]
+        app = {
+            "metadata": {"resourceVersion": "12"},
+            "spec": {"sources": [{"helm": {"parameters": params}}]},
+        }
+        with (
+            tempfile.TemporaryDirectory() as temp,
+            patch.object(p, "ACCOUNT", Path(temp)),
+            patch.object(p.ssl, "create_default_context"),
+            patch.object(p, "HTTPSConnection") as client,
+        ):
+            (Path(temp) / "token").write_text("fixture")
+            conn = client.return_value
+            conn.getresponse.return_value.status = 200
+            p.reconcile_override("radarr", app, old, running)
+            method, path, data, _ = conn.request.call_args.args
+            self.assertEqual(method, "PATCH")
+            self.assertTrue(path.endswith("/applications/radarr"))
+            field = "/spec/sources/0/helm/parameters/1/value"
+            self.assertEqual(
+                json.loads(data),
+                [
+                    {"op": "test", "path": "/metadata/resourceVersion", "value": "12"},
+                    {"op": "test", "path": field, "value": "latest@" + old},
+                    {"op": "replace", "path": field, "value": "latest@" + running},
+                ],
+            )
+            conn.getresponse.return_value.status = 409
+            with self.assertRaises(ValueError):
+                p.reconcile_override("radarr", app, old, running)
+            params[0]["value"] = "unrelated"
+            with self.assertRaises(ValueError):
+                p.reconcile_override("radarr", app, old, running)
+            self.assertEqual(conn.request.call_count, 2)
