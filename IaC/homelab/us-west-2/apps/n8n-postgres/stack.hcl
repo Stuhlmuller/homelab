@@ -14,7 +14,9 @@ inputs = {
       use_proxy_reader = true
       kustomize        = { name = "harbor.stinkyboi.com/proxy-dockerhub/library/postgres" }
       }, {
-      alias            = "backup"
+      alias = "backup"
+      # Argo CD omits the backup image between scheduled Jobs.
+      force_update     = true
       image_name       = "harbor.stinkyboi.com/proxy-ghcr/cloudnative-pg/postgresql:18.7-standard-trixie"
       source_paths     = ["clusters/homelab/apps/n8n-postgres/backup.yaml"]
       use_proxy_reader = true
