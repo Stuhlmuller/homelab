@@ -5,17 +5,23 @@ description: "Argo CD Image Updater for the homelab."
 tags: [homelab, guides]
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T12:51:48.004Z
+    at: 2026-12-26T14:20:01.396Z
 sources:
   - id: openwiki-source-b365e20c986837a0fe855cc6
     resource: repo://clusters/homelab/apps/argocd-image-updater/promotion.py
   - id: openwiki-source-586287701f5fb195660044ae
     resource: repo://clusters/homelab/apps/bazarr/values.yaml
+  - id: openwiki-source-4e11a629721f65afcf8b2ee6
+    resource: repo://clusters/homelab/apps/prowlarr/backup-cronjob.yaml
+  - id: openwiki-source-19f143b9621f8f0455857166
+    resource: repo://clusters/homelab/apps/prowlarr/kustomization.yaml
+  - id: openwiki-source-65bb3eb5bf691d623e111cc4
+    resource: repo://clusters/homelab/components/servarr-config-backup/kustomization.yaml
   - id: openwiki-source-15c2f9890debd09f0fa081ee
     resource: repo://IaC/homelab/us-west-2/apps/seerr/stack.hcl
   - id: openwiki-source-c0298bf2a9abe434d64356e2
     resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf
-generated: { by: "codex", at: "2026-12-26T12:51:48.004Z" }
+generated: { by: "codex", at: "2026-12-26T14:20:01.396Z" }
 ---
 
 # Argo CD Image Updater
@@ -183,7 +189,7 @@ The controller reads only the named media Deployments and backup CronJobs
 through the [media reader](../../clusters/homelab/apps/media-postgres/media-updater-reader.yaml).
 Require a healthy, synced Application and ready Deployment. Bazarr can
 update its template at zero replicas. Check config backups for Radarr,
-Sonarr and Bazarr, plus PostgreSQL backup and restore verification for
+Sonarr, Prowlarr and Bazarr, plus PostgreSQL backup and restore verification for
 the three Servarr apps. Each required CronJob must be enabled and idle.
 Its latest scheduled run must have succeeded within a 30-hour window
 measured from the scheduled time. The PostgreSQL verifier must be
@@ -192,6 +198,17 @@ holds updates until its verification succeeds. The adapter repeats
 these checks before returning a pending digest. CronJob timestamps
 establish ordering. Compare private backup IDs to prove which dump
 was restored during a migration.
+
+The [shared archive check](../../clusters/homelab/components/servarr-config-backup/kustomization.yaml)
+compares the archived `config.xml` with the mounted file before publication.
+The [Prowlarr backup](../../clusters/homelab/apps/prowlarr/backup-cronjob.yaml)
+runs daily at 06:40 Pacific. For recovery, stop the writer and preserve
+the current claim. Extract a verified archive from `local-backups/` on
+`prowlarr-config-backups` into an empty configuration volume. Keep the
+API key private. Restore the matching main and log databases from the
+verified media PostgreSQL backup. Local SQLite files in the archive
+are not the active databases. Before resuming upgrades, check the
+PostgreSQL connection, indexers and Sonarr and Radarr integrations.
 
 Each attempt records the last healthy digest and Deployment identity in
 `/history/media-<app>-v1.json`. Only a failed sync with the same ready

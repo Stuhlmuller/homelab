@@ -284,7 +284,7 @@ def backups_current(name, now):
             return None
         return finished
 
-    if name != "prowlarr" and latest_success(name + "-config-backup") is None:
+    if latest_success(name + "-config-backup") is None:
         return False
     if name == "bazarr":
         return True

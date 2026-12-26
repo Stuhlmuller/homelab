@@ -6,7 +6,7 @@ crds:
 
 replicaCount: 1
 podLabels:
-  homelab.rst.io/promotion-revision: media-v6
+  homelab.rst.io/promotion-revision: media-v7
   istio.io/dataplane-mode: ambient
 imagePullSecrets:
   - name: harbor-proxy-quay-pull

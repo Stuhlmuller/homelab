@@ -65,11 +65,11 @@
       "completedRunId": "ee0d6bab-44d5-4c16-aad7-478d46a42714"
     },
     "/openwiki/guides/argocd-image-updater.md": {
-      "gitHead": "8d10d91105470e77a0c9179f56e687c490553b66",
-      "sourceFingerprint": "sha256:0122e134006eb901d41ded03f15bd811678639387fe698e16abe09458cc5c4e0",
-      "pageVersion": "sha256:791d0d3346632c8f3a395d7308b4c634aa418f049becd5ad63aee65c7ae27369",
+      "pageVersion": "sha256:aeee4119db59eaea368e06885703f681d3617c695e3fd6e661cf4abe1532bf5d",
       "completedBy": "codex",
-      "completedRunId": "7a04f297-9fa5-40ec-80f7-6dcd759db5fa"
+      "completedRunId": "9a554335-d967-4ecd-b26b-2f7360b10ec8",
+      "gitHead": "29124cf952b47be66116829be4f3d3639bd60be8",
+      "sourceFingerprint": "sha256:92b17c70b60991b7aea5e3a7acd55c7907c047d46c1b79596a38b66aa1df557b"
     },
     "/openwiki/guides/arr-playback-policy.md": {
       "gitHead": "a3d39823d95c85cdb216cc685beaf518b396cfc7",
@@ -422,11 +422,11 @@
       "completedRunId": "99fbc415-8670-40a7-afc0-90c34fe477ba"
     },
     "/openwiki/runbooks/seerr.md": {
+      "gitHead": "27a4a11a155936fc28c6c33e1840ab2325e6d719",
+      "sourceFingerprint": "sha256:b17c1f6bf315006837137064497eafcd16c1ed1d723bdb8148106c26d96347bf",
       "pageVersion": "sha256:a0edcf63c78cc3804fb4921314cca45618c494ad7f07453ec3b515383bc6c213",
       "completedBy": "codex",
-      "completedRunId": "63ca0a31-cc04-4f63-a53c-c874df1d05eb",
-      "gitHead": "27a4a11a155936fc28c6c33e1840ab2325e6d719",
-      "sourceFingerprint": "sha256:b17c1f6bf315006837137064497eafcd16c1ed1d723bdb8148106c26d96347bf"
+      "completedRunId": "63ca0a31-cc04-4f63-a53c-c874df1d05eb"
     },
     "/openwiki/runbooks/tailnet-ingress.md": {
       "gitHead": "ddd132a5c81ec0b90b44dd580e86302036fa5797",

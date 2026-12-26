@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:791d0d3346632c8f3a395d7308b4c634aa418f049becd5ad63aee65c7ae27369",
+  "pageVersion": "sha256:aeee4119db59eaea368e06885703f681d3617c695e3fd6e661cf4abe1532bf5d",
   "claims": [
     {
       "id": "claim_7ca3093989c54392a59aa3da83066a09",
@@ -38,21 +38,39 @@
     },
     {
       "id": "claim_7361087815d5408f88821ece4634be53",
-      "statement": "The media adapter checks release ordering, health and backup currency across majors and checks recovery again before returning a pending digest.",
+      "statement": "The media adapter checks release ordering, health and each app’s own config backup across majors and rechecks recovery before returning a pending digest.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/argocd-image-updater/promotion.py#L271-L295",
-          "version": "repo-lines-v1:sha256:8c09bf5b38ad5e00822f7fd079cfa632a5a5589d8c8fd33a5e8a831f671e0c52:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJmOWVmNGUxMjIwMTM0Yjk5YWE0NDcyYmIyM2Q1NTg4Zjc3ZDVlYTJjYWZlMTk2YTEzNjk3OTZjYmQ3MTZhZjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJjMmZlMGE0OWYxMTFkOGZlYzg2YzBjYjZjZjRlMDE1MTYzZTk3NmY0ODBiZmJkMzQ2MWQzMmQ4MTAyMjlmNTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg3MzEzNzBiMmViMDQ2Y2Y5OTgzYmJjMDZkOTcyZDA2ZTM4ODNmMzkzNjJiOTY3ZWRiODg1Y2UxODdiMDlmMDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhjYzRhN2QxY2M3OTZhYmEzZTQ2NzIzMzI3ZjUxN2U5ZjgxMTk4MmQyNTBmMDcwMjk4NmU0YjU3NjRhZDk1ODkifQ"
+          "resource": "repo://clusters/homelab/apps/argocd-image-updater/promotion.py#L271-L296",
+          "version": "repo-lines-v1:sha256:66cd1c96848ba5c550739e6f2b345f492156788f74280bbc23caa16b3b9e9018:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJmOWVmNGUxMjIwMTM0Yjk5YWE0NDcyYmIyM2Q1NTg4Zjc3ZDVlYTJjYWZlMTk2YTEzNjk3OTZjYmQ3MTZhZjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYzFmMTg4ZjE0MmVkN2E4MjQ2ODBiMjA3MTcyYzU1MTliYzYxNGE0OGZkYTdjZjE2N2VkYjhkZGY3OTk1NmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg3MzEzNzBiMmViMDQ2Y2Y5OTgzYmJjMDZkOTcyZDA2ZTM4ODNmMzkzNjJiOTY3ZWRiODg1Y2UxODdiMDlmMDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ1NWNiMDdhZjk1NDk5NDZhZWUzNjk2ZTk3YjZhYWZhZjM2ZjMzOTRmYWQyOGViNGM1NmZmMDhlMTAzNjU0ZGQifQ"
         },
         {
           "resource": "repo://clusters/homelab/apps/argocd-image-updater/promotion.py#L468-L484",
           "version": "repo-lines-v1:sha256:ee197a930fa38a82aeca31a7d9391689423a07b30b26d8aad52ae82fb7a08269:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhlYmRjZjE3NzQ0NjYwZmU4OTgwZjg4NGYxMTVkOGEwMTM0YzQzNzkxOTM3NzBmMTI5ODAyMzBhZWZiOGIzODIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyMDc4MzkyZmZlOTM1MTNhNGNlYzA2MjQ2ODZhOTcyM2Y4MzgxYjM4YTNjNjBmYWQ0NmYzYjEwYTc2NjVlN2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI4ZmY1M2Y4MWM0ZDBkM2VjNjg2MWEwZmQ5NmFmYzA0MmE3OTU0NDE3NWVmOGI2ZWVmZWMzYjVkNjExOTljMzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE3MmY1ZmVjN2FkYmFkNjQ5ZTI0MmQyMzI4ZTY3Y2Y3NThiYTZmYmI3ZDVkNDhmODUxODgwODM2NDgzZjlhMzQifQ"
         }
       ]
+    },
+    {
+      "id": "claim_c47f525f933b46f38fa501912a1b668c",
+      "statement": "The Prowlarr backup reads the active claim read-only, writes a separate archive and compares the extracted configuration with the source before publication.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/prowlarr/backup-cronjob.yaml",
+          "version": "repo-file-v1:sha256:e026812f7a2ff85212f6b5b27c092103f9dc58e70f764cb8f1527e247e676499"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/prowlarr/kustomization.yaml",
+          "version": "repo-file-v1:sha256:453c42a0aaf3a04121300e6c3b22ff9ea9d7c24423bc3cd2d2c481be4834cae9"
+        },
+        {
+          "resource": "repo://clusters/homelab/components/servarr-config-backup/kustomization.yaml",
+          "version": "repo-file-v1:sha256:bea742d4960eaeeaf16f322d9751b503c1330fab3fb5fc2ffcbc33741ae3aad9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T12:51:48.004Z"
+    "at": "2026-12-26T14:20:01.396Z"
   }
 }
