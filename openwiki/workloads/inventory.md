@@ -98,10 +98,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/traefik/stack.hcl
   - id: openwiki-source-c930834bd7a98c0fced6f108
     resource: repo://projects/deluge-metrics/daemon-status.py
-generated: { by: "codex", at: "2026-12-26T20:07:11.304Z" }
+generated: { by: "codex", at: "2026-12-26T20:22:07.906Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T20:07:11.304Z
+    at: 2026-12-26T20:22:07.906Z
 ---
 
 # Workload Inventory
@@ -685,6 +685,9 @@ are not quotas. Media uses a retained 50 GiB NAS claim, while checked nightly da
 dumps use a separate 30 GiB NAS claim with 14-day retention. NAS media and
 backups share a failure domain; they are not independent disaster recovery.
 Preserve the database, media and stable encryption/signing keys during rollback.
+
+Mastodon reserves `mastodon-postgres-debian13-local` for a logical restore on
+`zimaboard-1`. Keep the active `mastodon-postgres-local` claim intact.
 
 The [Redis claims](../../clusters/homelab/apps/mastodon/storage.yaml)
 reserve separate retained NFSv4.1 targets for data and isolated restore.
