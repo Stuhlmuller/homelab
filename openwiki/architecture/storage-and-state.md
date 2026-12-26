@@ -26,10 +26,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/openclaw-enterprise-foundation/stack.hcl
   - id: openwiki-source-1f0ad12bbff1986d64be6620
     resource: repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-26T06:34:41.285Z" }
+generated: { by: "codex", at: "2026-12-26T06:36:40.477Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:34:41.285Z
+    at: 2026-12-26T06:46:29.276Z
 ---
 
 # Storage And State
@@ -96,7 +96,7 @@ LiteLLM uses `ai/data-litellm-postgres-0`, a 20 GiB NFS claim for its
 dedicated PostgreSQL database. Keep the complete database, recorded import
 markers, initialized role passwords and original master key together for
 [recovery](../guides/secrets-aws-ssm.md#litellm-native-key-and-provider-recovery).
-The original caller keys, Kagent key and OpenRouter credential have separate
+The original caller keys and OpenRouter credential have separate
 markers. Restoring them with the database preserves UI revocations, blocks and
 rotations across startup. The
 [original native-key rollout](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/litellm/README.md#october-10-2026-native-key-rollout)
@@ -183,8 +183,7 @@ indefinite unattended identity remain unresolved.
 
 ## Durable Storage
 
-Kagent still uses a 1Gi PostgreSQL `emptyDir`; replacing its database Pod loses
-the only source-configured copy. The #2467 operator rehearsal captured through
+Kagent is retired. The #2467 operator rehearsal captured through
 the existing PostgreSQL 18 local socket, published to the existing S3 backup
 infrastructure with approved operator SSO, retrieved exact immutable bytes and
 restored in a separate quota-bound namespace. The Unix-only Talos seccomp
@@ -198,10 +197,6 @@ mutual lock exclusion and PostgreSQL WAL recovery after an immediate stop.
 The [real recovery drill](https://github.com/Stuhlmuller/homelab/issues/2467#issuecomment-7725167963)
 matched the immutable S3 set before and after an immediate restart. Keep both
 claims and the recovery namespace. The writer target has no consumer.
-Node-loss fencing, restored application startup and final cutover remain open.
-Keep the current database Pod alive through final fenced capture, verified
-retrieval, restore and application acceptance. See
-[Kagent operator recovery](../guides/kagent.md#operator-capture-and-exact-version-retrieval).
 
 The shared publisher's Kagent `--create-only` mode supports safe retries after
 lost conditional-PUT responses. Only a confirmed existing-key conflict permits
@@ -210,15 +205,6 @@ match before success. Access errors, concurrent-delete conflicts and mismatches
 fail closed. This source change installs no AWS role, credential or schedule
 and changes no other workload's publication behavior. See the
 [publication contract](../guides/application-recovery.md#publication-and-retention-design).
-
-Kagent's [staged scheduled capture](../guides/kagent.md#inactive-scheduled-logical-capture)
-adds an unused backup component and suspended native CronJob with a separate
-retained QNAP claim. It uses the existing password file, dedicated tokenless
-identity and scoped database mTLS/HBONE policies. No active Kustomization
-references it. Synthetic capture/policy tests are separate from live acceptance;
-activation still needs storage qualification, a real capture/restore, monitoring,
-operator SSO offsite cadence and post-write rollback. Completed and partial
-captures are retained without automatic pruning. It grants no AWS access.
 
 ## Retired Fleet storage
 

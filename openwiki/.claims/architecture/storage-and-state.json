@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:7378084f93a2d6f18b44df7a4593437268096675bdc34eb4816366b0c5fb3429",
+  "pageVersion": "sha256:67f949a069fd2f58bf74b10d1647cfac7bd90609048a97a72329f62c0b816823",
   "claims": [
     {
       "id": "claim_811fecbf7d96434297a5c741d52e0d91",
       "statement": "Renovate mounts renovate-cache-nfs41 and runs as UID 12021.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/renovate/cronjob.yaml#L125-L129",
+          "resource": "repo://clusters/homelab/apps/renovate/cronjob.yaml#L126-L130",
           "version": "repo-lines-v1:sha256:d3d86e71015861483155af84b35d7bac7cf90c5e9610c41f3bfb222be446ed64:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjg0N2Q4NDk3YmZkMDI2N2YzNTY0NjUwZTkxOTExZjk3MzVhMWY0MTlmMWM0ZjhjMGQ4MmJjYzUyZjcyNWQ4YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2NjZWRiM2ZmYjk5NTUyZjQ3NTQ3ZTM1YjkzZjcyMDU3OWI3ZGEwMGZhOWUzZDVjYWQzYWQ1ODBmOWExNTMzMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmRkODUyYWJmYTQ0MjhkOGQwOTE4MzQ2NGM1MTVlYTg1NGUxYjU5MDc3YTNjMjM5MGI2MjA5NzcxMzg4MjI0YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDM0OTU2MTVkOTg0MmZkYmNmN2Q1NzMwMjliMzg2Mjk5ODI0NTJhMzE3NmIyYjk4NzUxZWY4MjFkZTg2Y2M1MSJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/renovate/cronjob.yaml#L42-L47",
+          "resource": "repo://clusters/homelab/apps/renovate/cronjob.yaml#L43-L48",
           "version": "repo-lines-v1:sha256:f3aa09726ff4afb3cdc9b60731d29e0b33250fbb56d4fc51fa86d74346df35f6:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTBhZTc0ZDhjY2RlMmI5Mjg3NTQzNDAxYWRiYmMwNDAzMmY3ZmNhMDYzMDczMGU4N2JjMjNmZDc5ZDM3OWZkMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmJkNTZlNDkxNzZhZDlkOTU1MjQ5YTRkODVjMWQzNjQwZmY0YTM3MzgxZmQ0Y2Q2ZTdmNTRmOTBlZmIyYjYwNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDJmOGQ4NzFkZTU2ZmU5YTkyYjE3NzU2OTAwY2RkMzZmYThjYzMyMWY2MTFjMTg0MDdiMGNlNWQ4MGRhNzY3ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzQ2YzQ3Y2JiMzA5MTIzN2JiOWQ1MzdmMWJiMmJkYmEyZGUzZTI4N2RkMTJjMmRhNDI4NGRhY2IwMmQ4NmU4MSJ9"
         }
       ]
@@ -103,7 +103,7 @@
       "statement": "The active job runs without the former root initializer and selects nodes labeled for verified Renovate capacity.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/renovate/cronjob.yaml#L34-L56",
+          "resource": "repo://clusters/homelab/apps/renovate/cronjob.yaml#L35-L57",
           "version": "repo-lines-v1:sha256:482588d58dcf20dad8f147562ed8cbab50b7c66ecdd097857ff818f3aa8ffd18:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc5ODBiNTI4NGM4NzYxN2Q1Y2Q5OGViYjNkNDM2OTNhMjY5MDM0OGM3YWVkNDFlMTEyYmIyODdkZTE4MTQ3NWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM2ZDA4N2IyYWM4ZTkzY2E5OTRhOGI3Mzc3MTAzMDA5NWZjZTgyZmUwNmY0NjY5YTA0YmUzMjcwMDQwMzI2M2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVkOTY3N2IwNDZiMTVkNTQzMzgwMjFkYTIyYmY3MDI1N2FlMTY3MTY2YmEyZmVkOTNiNDUzYTA2OGE5MjY4M2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY5OGQzYjdiOTAzODgxNWNjNGUzY2JmN2VmMGM4NDNhZTM3OWU4MDFmOTZlNjc0ZWQ4YTE3MTRkMDZkOTlkNmUifQ"
         }
       ]
@@ -125,6 +125,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T06:34:41.285Z"
+    "at": "2026-12-26T06:46:29.276Z"
   }
 }

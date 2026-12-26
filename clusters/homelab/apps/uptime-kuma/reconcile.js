@@ -152,7 +152,13 @@ async function login(client, password, allowSetup = false) {
 }
 async function retention(client, password) {
     const { data } = await client.request("getSettings");
-    if (data.disableAuth) throw new AdapterError("authentication-disabled");
+    // The overlay derives this file from the route policy. Verify live
+    // gateway enforcement separately before changing the SQLite setting.
+    const callback = "/config/gateway-callback";
+    if (data.disableAuth && (!fs.existsSync(callback) ||
+        fs.readFileSync(callback, "utf8") !== "https://uptime-kuma.stinkyboi.com/oauth2/callback")) {
+        throw new AdapterError("missing-gateway-policy");
+    }
     if (Number(data.keepDataPeriodDays) !== 30) {
         await client.request("setSettings", { ...data, keepDataPeriodDays: 30 }, password);
         return 1;

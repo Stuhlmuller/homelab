@@ -3,6 +3,13 @@ type: runbook
 title: "Independent application recovery (HOME-2)"
 description: "Independent application recovery (HOME-2) for the homelab."
 tags: [homelab, guides]
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T06:36:40.477Z
+sources:
+  - id: openwiki-source-41738fe6f6e5509f8b21ebde
+    resource: repo://clusters/homelab/platform/storage/kagent-postgres-nfs41/kustomization.yaml
+generated: { by: "codex", at: "2026-12-26T06:36:40.477Z" }
 ---
 
 # Independent application recovery (HOME-2)
@@ -49,7 +56,7 @@ require their own copies.
 | Media PostgreSQL (`apps/media-postgres`) | Six nightly DB dumps + globals to QNAP; active data on Acer | 24h / 8h | All six are required by publisher; separate `pg_dump` snapshots do not establish cross-database atomicity. Fence all media writers for coordinated app/config recovery |
 | Immich server (`apps/immich`) | QNAP library and daily PostgreSQL dumps on the same claim | Not established | Keep server updates paused until an [independent library and matching database restore](../runbooks/immich.md) verifies original assets in isolation. The daily dump alone cannot recover from NAS loss. |
 | Immich Valkey (`apps/immich`) | Volatile in-memory queue; new fenced RDB recovery set can use the existing versioned application-backup bucket | No loss accepted for the planned move / not established | Valkey restart loses queued work. Keep Immich paused; capture with remote `valkey-cli --rdb`, publish and retrieve the exact private RDB, check it with the pinned Valkey tools, restore in quota-bound isolation, and compare every key/type/value/TTL. A reviewed target transfer path and service cutover must pass before any Valkey roll. |
-| Kagent PostgreSQL (`apps/kagent`) | Ephemeral database; operator online capture, exact-version S3 retrieval and contained PostgreSQL 18 database restore passed in #2467 | Not established | Keep the current Pod and backups; the [scheduled producer](kagent.md#inactive-scheduled-logical-capture) is inactive/suspended, with no active durable target. QNAP scratch recovered the real set after a crash. Writer activation still requires fencing, restored application checks and rollback. See [Kagent operator recovery](kagent.md#operator-capture-and-exact-version-retrieval) |
+| Kagent (retired) | [Retained QNAP claims](../runbooks/kagent-postgres-storage.md) | Offline | Preserve both claims and archived backups. |
 | AFFiNE (`apps/affine`) | NFS PostgreSQL 16/pgvector, blobs and config; dormant [protected paired checkpoint](affine-checkpoint.md) | 24h / 8h | Paired publication adapter accepts `globals.sql`, `affine.dump`, `blobs.tar`, `config.tar`, `capture.json`; fence all writers and verify the fence live, then capture one window; preserve ECDSA signing key and extensions. Ephemeral Redis/queued work loss needs approval |
 | n8n (`apps/n8n`, `apps/n8n-postgres`) | NFS DB, config and file-backed state; no independent scheduled set | 24h / 8h | Quiesce workflows/webhook writers, pair dump and files, retain the exact credential encryption key; disable outbound workflows during drill |
 | Harbor (`apps/harbor`) | Active DB (`harbor-postgres-qnap`), logical backups and registry blobs use separate claims on the same QNAP; Acer claim is retained from the prior layout | 24h / 8h | Fence pushes/GC and pair a verified DB dump with matching blobs. Keep independent copies outside QNAP, restore the encryption key and signing Secret separately, and retain the public verification key. DB dump excludes the private signing key. See [Harbor storage and recovery](storage-nfs.md#harbor-oci-registry) |
@@ -404,7 +411,7 @@ the `kagent` logical-backup contract. The synthetic test is not a containment
 launcher for real archives. It validates the data path, not an Octelium server,
 Multica or Kagent application startup, or a complete live Kagent schema.
 
-Kagent also has an
+Kagent had an
 [operator capture and contained restore procedure](kagent.md#operator-capture-and-exact-version-retrieval)
 using the existing PostgreSQL container's Unix socket, approved operator SSO and
 a separately verified Unix-only seccomp boundary. Its #2467 database restore

@@ -4,8 +4,6 @@ title: "Application Notes"
 description: "Shared workload access and ownership rules, app-specific failure context, OpenClaw state, and Zimaboard resource constraints."
 tags: ["workloads", "apps", "platform"]
 sources:
-  - id: openwiki-source-21cdfa7ca4cec4203f744d6a
-    resource: repo://clusters/homelab/apps/kagent/cilium-network-policy.yaml
   - id: openwiki-source-1a1a01e3db3c30a111cb3145
     resource: repo://clusters/homelab/apps/openclaw/assistant/config.json
   - id: openwiki-source-b26876230e53fd853d7bcbea
@@ -14,12 +12,10 @@ sources:
     resource: repo://clusters/homelab/apps/radarr/values.yaml
   - id: openwiki-source-8412fea3ae511bb478ea11c7
     resource: repo://clusters/homelab/apps/sonarr/values.yaml
-  - id: openwiki-source-19cf4cbf204a5d15b7bcaeca
-    resource: repo://clusters/homelab/platform/cilium/workload-policy/control-plane-host-ingress.yaml
-generated: { by: "codex", at: "2026-12-26T06:10:50.932Z" }
+generated: { by: "codex", at: "2026-12-26T06:36:40.477Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:47:07.556Z
+    at: 2026-12-26T06:44:12.777Z
 ---
 
 # Application Notes
@@ -541,28 +537,16 @@ before considering backup acceptance complete.
 ## Agent runtime recovery
 
 Standard OpenClaw runs one replica on zimaboard-1 with its proxy component and retained PVC.
-Kagent resumes its controller, UI, assistant and original ephemeral PostgreSQL deployment.
-The emptyDir starts fresh and loses data on pod replacement. The staged QNAP claims stay isolated.
+Kagent is retired. Preserve its offline claims under platform storage.
 AgentBox runs one runc box on acer with its original local claims. Only pilot A leaves
 the zero-pod Cilium maintenance hold. Check actual memory pressure alongside requests.
 For rollback, revert replica counts in Git before reverting automated sync.
 
 OpenClaw resolves its pinned toolbox through GitHub and the Nix cache using
 Cilium DNS tracking and named HTTPS destinations. Check the toolbox init logs
-for download errors. Kagent retries transient Argo health evaluation failures
-up to five times with one to five minutes between retries. The LiteLLM application reconciles the AgentBox inference
+for download errors.
+The LiteLLM application reconciles the AgentBox inference
 proxy in ai. The pilot identity and its egress policy remain in pilot A.
-
-Kagent must finish migrations and manager initialization before serving HTTP.
-The controller gets three minutes to open its existing /health endpoint after
-the chart default restarted it during setup. Check controller logs and the
-startup probe events if the endpoint remains unavailable.
-
-The Kagent controller needs both its Cilium API egress and a matching
-[control-plane ingress selector](../../clusters/homelab/platform/cilium/workload-policy/control-plane-host-ingress.yaml)
-for TCP 6443. Repeated SYN packets without replies after database migrations
-indicate a missing return path or host denial. Verify the controller identity
-and manager startup before changing probes.
 
 ## Renovate scheduling
 

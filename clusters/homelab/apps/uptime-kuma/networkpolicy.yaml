@@ -5,6 +5,8 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: uptime-kuma
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
   namespace: monitoring
 spec:
   podSelector:
@@ -13,13 +15,7 @@ spec:
   policyTypes:
   - Ingress
   - Egress
-  ingress:
-  - from:
-    # Istio ambient rewrites local kubelet probes to this IPv4 address.
-    - ipBlock: {cidr: 169.254.7.127/32}
-    ports:
-    - protocol: TCP
-      port: 3001
+  ingress: []
   egress:
   - to:
     - namespaceSelector:
