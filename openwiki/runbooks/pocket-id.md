@@ -188,7 +188,7 @@ invitation is needed for the Pocket ID login.
    before assigning any access. In [User Groups](https://id.stinkyboi.com/settings/admin/user-groups)
    add approved Grafana readers to `grafana-pilot`. Keep the client
    group restriction enabled. Signup alone grants no Grafana access.
-3. At [Grafana](https://grafana.stinkyboi.com/login) choose **Pocket ID**.
+3. Open [Grafana](https://grafana.stinkyboi.com/login) to start Pocket ID automatically.
    The first successful authorization creates a Viewer. Return users
    use the same Pocket ID subject. A browser with an active Pocket ID
    session can reuse it when consent and reauthentication allow.
@@ -205,6 +205,14 @@ existing access rules. A dashboard link grants no rights on the target.
 The [Grafana configuration](../../clusters/homelab/apps/grafana/values.yaml)
 uses PKCE, signed ID tokens and the client-specific group claim. Revert
 the Generic OAuth section and matching mount together to roll back.
+Verify a fresh browser reaches Pocket ID via `/login/generic_oauth`.
+For recovery, the [provider chooser](https://grafana.stinkyboi.com/login?disableAutoLogin=true)
+keeps Entra available to administrators. A recently active local Viewer
+has no OAuth identity. Keep local access until the owner verifies its
+replacement and any API callers have service tokens. Never merge accounts
+on email alone. To restore the chooser as the default, set only Generic
+OAuth `auto_login` to false.
+
 The configured Grafana admin credential returned 401 for the users API
 during initial discovery. Verify local recovery before removing Entra.
 
