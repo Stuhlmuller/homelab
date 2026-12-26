@@ -237,6 +237,10 @@ spec:
                 - nora
                 - nora-check
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: opengym
+            io.cilium.k8s.policy.serviceaccount: opengym
+            app.kubernetes.io/name: opengym
+        - matchLabels:
             k8s:io.kubernetes.pod.namespace: public-tunnel
             io.cilium.k8s.policy.serviceaccount: cloudflared
         - matchLabels:
