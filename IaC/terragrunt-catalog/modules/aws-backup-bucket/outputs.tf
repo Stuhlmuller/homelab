@@ -9,7 +9,3 @@ output "bucket_arn" {
 output "region" {
   value = var.aws_region
 }
-
-output "publisher_role_arn" {
-  value = var.publisher == null ? null : aws_iam_role.publisher[0].arn
-}

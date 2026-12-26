@@ -28,31 +28,6 @@ variable "tags" {
   description = "Repository ownership and purpose tags."
 }
 
-variable "publisher" {
-  type = object({
-    role_name     = string
-    object_prefix = string
-    subject       = string
-    workflow      = string
-    ref           = string
-    repository_id = number
-  })
-  description = "Optional prefix-scoped GitHub OIDC publisher; null creates no identity."
-  default     = null
-
-  validation {
-    condition = var.publisher == null || (
-      can(regex("^[a-z0-9][a-z0-9-]{1,62}$", var.publisher.role_name)) &&
-      can(regex("^[a-z0-9-]+(/[a-z0-9-]+)+/$", var.publisher.object_prefix)) &&
-      can(regex("^repo:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+:environment:[A-Za-z0-9_.-]+$", var.publisher.subject)) &&
-      can(regex("^[A-Za-z][A-Za-z0-9 -]+$", var.publisher.workflow)) &&
-      var.publisher.ref == "refs/heads/main" &&
-      var.publisher.repository_id > 0
-    )
-    error_message = "A publisher needs a named role, path prefix, exact environment subject, workflow, main ref and repository ID."
-  }
-}
-
 variable "tier_application_archives" {
   type        = bool
   default     = false

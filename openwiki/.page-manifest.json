@@ -121,11 +121,11 @@
       "completedRunId": "963f5950-e35c-4f98-8b13-8bb540ff6990"
     },
     "/openwiki/guides/operator-infrastructure.md": {
-      "gitHead": "47c1e18b31409ce3010f1c3be12edd3325b9edfe",
-      "sourceFingerprint": "sha256:800a75f926543e74dc16586a86f3923046dd19dcff16d26126564d0e5743a7d9",
-      "pageVersion": "sha256:e43da8ea588dd82a69f58ccf004fc96ca9a52d2d8fc627de42e544d80af5deaa",
+      "pageVersion": "sha256:948a53399e68362c126ba61dc13ba2632125b9053397bdee704055d8930890fd",
       "completedBy": "codex",
-      "completedRunId": "749e39f9-26f8-4059-83da-dd480fa0f9e2"
+      "completedRunId": "6d6ae8fd-d203-4c59-a68b-bd6e31e81378",
+      "gitHead": "9ab920f9381675c58fba19629bee616faa1ea782",
+      "sourceFingerprint": "sha256:f45e0a6cb02d3736ebeea89faafd5d47bf375e8560d7472fb8ad31573f23bdf6"
     },
     "/openwiki/guides/repo-rules.md": {
       "gitHead": "73dc8206e7adb1f194b2e6502a8f2763b7c27496",
