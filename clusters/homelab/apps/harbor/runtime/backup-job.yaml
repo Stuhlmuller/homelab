@@ -13,6 +13,7 @@ metadata:
 spec:
   activeDeadlineSeconds: 600
   backoffLimit: 1
+  # Kustomize copies the scheduled backup Pod template here.
   template:
     metadata:
       labels:
@@ -32,50 +33,3 @@ spec:
         fsGroup: 65534
         seccompProfile:
           type: RuntimeDefault
-      containers:
-      - name: backup
-        image: harbor.stinkyboi.com/proxy-dockerhub/library/postgres:18.6-bookworm@sha256:afc7e2d441324c0388fa80c3d24f733b4194a4eb7f47dd8ee2b08eb1a24a647c
-        imagePullPolicy: IfNotPresent
-        command:
-        - /bin/sh
-        - /scripts/backup.sh
-        resources:
-          requests:
-            cpu: 25m
-            memory: 64Mi
-          limits:
-            cpu: 500m
-            memory: 512Mi
-        securityContext:
-          allowPrivilegeEscalation: false
-          readOnlyRootFilesystem: true
-          capabilities:
-            drop:
-            - ALL
-        volumeMounts:
-        - name: script
-          mountPath: /scripts
-          readOnly: true
-        - name: backup
-          mountPath: /backup
-        - name: auth
-          mountPath: /run/secrets/harbor
-          readOnly: true
-        - name: tmp
-          mountPath: /tmp
-      volumes:
-      - name: script
-        configMap:
-          name: harbor-backup
-      - name: backup
-        persistentVolumeClaim:
-          claimName: harbor-postgres-backup
-      - name: auth
-        secret:
-          secretName: harbor-secrets
-          defaultMode: 288
-          items:
-          - key: pgpass
-            path: pgpass
-      - name: tmp
-        emptyDir: {}
