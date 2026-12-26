@@ -118,6 +118,8 @@ spec:
         istio.io/dataplane-mode: ambient
     spec:
       serviceAccountName: vpa-recommender
+      imagePullSecrets:
+        - name: harbor-proxy-dhi-pull
       automountServiceAccountToken: false
       # Prefer the worker with room for the recommender and its restore job.
       # zimaboard-0 needs its last CPU slots for local backups and the NAS canary.
@@ -143,7 +145,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: recommender
-          image: harbor.stinkyboi.com/mirror/dhi.io/vpa-recommender:1-debian13@sha256:c3eb6083c008549f3c7b8241886850dbcd69e673381fbe86107553d6bb3da597
+          image: harbor.stinkyboi.com/proxy-dhi/vpa-recommender:1-debian13@sha256:a4f6b3ded3357d292cf8ed6a4dedb0a59e3e89afa67d9e007b5225066751fe74
           volumeMounts:
             - name: kubernetes-api
               mountPath: /var/run/secrets/kubernetes.io/serviceaccount
