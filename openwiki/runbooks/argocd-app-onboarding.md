@@ -12,10 +12,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/openclaw/stack.hcl
   - id: openwiki-source-9c3fe2e8035c7eb9d09bfd26
     resource: repo://IaC/homelab/us-west-2/apps/platform-envoy-gateway/stack.hcl
-generated: { by: "codex", at: "2026-12-26T08:27:29.450Z" }
+generated: { by: "codex", at: "2026-12-26T17:28:59.724Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T17:14:39.245Z
+    at: 2026-12-26T17:28:59.724Z
 ---
 
 # Argo CD App Onboarding
@@ -36,7 +36,7 @@ then compare the registered Application before requesting a rollout.
 Cilium enforces network policy. The former kube-router enforcer, canary and
 cleanup registrations are retired.
 The [Envoy controller](../../IaC/homelab/us-west-2/apps/platform-envoy-gateway/stack.hcl)
-depends on Gateway API CRDs, Istio and cert-manager.
+depends on Gateway API CRDs, Istio, cert-manager and Argo CD Image Updater.
 
 The standard OpenClaw stack declares
 one replica and a daily runtime backup. Its Argo CD registration enables automatic sync.

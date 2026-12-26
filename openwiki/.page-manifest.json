@@ -282,11 +282,11 @@
       "completedRunId": "5f231442-7b4f-496d-bff0-24b40621e36c"
     },
     "/openwiki/runbooks/argocd-app-onboarding.md": {
-      "gitHead": "23227e92bf864fa8e4744aa0b23f5802de05d498",
-      "sourceFingerprint": "sha256:a76053eb3196fd36a8d54242511732daff119ebf2cbdc51a44c23df2ffb72e4c",
-      "pageVersion": "sha256:7bf29a30e05ef68d397c34e3f09d884734fb9e4ad9b5c619e68418c4e85d75ca",
+      "pageVersion": "sha256:f4cc5a29e234d9f69e1320905d11e2d226ad7168b63241a61908ae7d31d4564e",
       "completedBy": "codex",
-      "completedRunId": "7ddfa4b8-5bf6-4266-bb50-dfd3d08f37b0"
+      "completedRunId": "f5b4035c-f62f-4610-ad0e-ee138e07b946",
+      "gitHead": "4cef760877a89c783056161b104094653418a8d9",
+      "sourceFingerprint": "sha256:f941675167752e9ce300010168c4432f9958a3ef0ca6212f737048c0234e0bca"
     },
     "/openwiki/runbooks/ci-cd.md": {
       "gitHead": "6b4a87c98f0b8b039da7c5a9e48299dc76d493f6",
@@ -464,11 +464,11 @@
       "completedRunId": "9083e444-e77b-4fc9-a056-609b5f4fc807"
     },
     "/openwiki/workloads/inventory.md": {
-      "gitHead": "23227e92bf864fa8e4744aa0b23f5802de05d498",
-      "sourceFingerprint": "sha256:a76053eb3196fd36a8d54242511732daff119ebf2cbdc51a44c23df2ffb72e4c",
-      "pageVersion": "sha256:3c211f43d1edd71c2ea67a9126a047a5f544737345e08ea5f753c1d19500c891",
+      "pageVersion": "sha256:633795ecd7547b0a2136040aacb3acfc0eaf66b854ae81819807c270eea86a63",
       "completedBy": "codex",
-      "completedRunId": "7ddfa4b8-5bf6-4266-bb50-dfd3d08f37b0"
+      "completedRunId": "f5b4035c-f62f-4610-ad0e-ee138e07b946",
+      "gitHead": "4cef760877a89c783056161b104094653418a8d9",
+      "sourceFingerprint": "sha256:f941675167752e9ce300010168c4432f9958a3ef0ca6212f737048c0234e0bca"
     }
   }
 }

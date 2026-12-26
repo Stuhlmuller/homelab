@@ -4,7 +4,7 @@ locals {
 
 inputs = {
   defaults     = local.shared.argocd_defaults
-  dependencies = ["../../tailscale/argocd"]
+  dependencies = ["../../argocd-image-updater/argocd", "../../tailscale/argocd"]
   image_update = {
     images = [{
       alias            = "api-proxy"

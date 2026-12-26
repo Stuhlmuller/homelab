@@ -4,7 +4,7 @@ locals {
 
 inputs = {
   defaults     = local.shared.argocd_defaults
-  dependencies = ["../../istio/argocd", "../../platform-gateway-api-crds/argocd"]
+  dependencies = ["../../argocd-image-updater/argocd", "../../istio/argocd", "../../platform-gateway-api-crds/argocd"]
   image_update = {
     images = [
       {
