@@ -36,10 +36,10 @@ sources:
     resource: repo://IaC/terragrunt-catalog/units/operator/entra-stuhlmuller-pilot-user/terragrunt.hcl
   - id: openwiki-source-a4ff1ea3fe1e8ea4c41d8c7e
     resource: repo://IaC/terragrunt-catalog/units/operator/tailscale-access/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-26T06:10:50.932Z" }
+generated: { by: "codex", at: "2026-12-26T06:34:41.285Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:10:50.932Z
+    at: 2026-12-26T06:34:41.285Z
 ---
 
 # Secrets And Identity
@@ -403,14 +403,6 @@ ownership and access checks before reconciliation.
   `https://bazarr.stinkyboi.com` relies on the Tailscale private Traefik listener
   for access. See the [Bazarr mounts](../../clusters/homelab/apps/bazarr/values.yaml)
   and [configure script](../../clusters/homelab/apps/bazarr/reconcile_and_backup.py).
-- Cleanuparr's PostSync init container uses QNAP guest UID 65534 to read the
-  two active Arr config files through read-only mounts. A bounded read-only
-  PostgreSQL query retrieves the single enabled Deluge client's password,
-  which Sonarr's HTTP API masks. The UID/GID 1000 reconciler mounts only the
-  two API keys and Deluge password from a memory-backed volume. Its generated
-  administrator credentials persist in the private config claim and backups.
-  The private Traefik route blocks first-account setup.
-  See the [Cleanuparr runbook](../runbooks/cleanuparr.md).
 - Dispatcharr's dedicated PostgreSQL password is generated at
   `/homelab/media-postgres/dispatcharr-app-password` and rendered by
   `dispatcharr-postgres-env`; IPTV provider credentials and playlist URLs
@@ -643,94 +635,7 @@ Strict ambient mTLS covers both workloads. Istio allows only the frontend
 identity to backend port 8080, ingressgateway/Traefik to frontend port 80, and
 Uptime Kuma to those same respective ports.
 
-## Fleet Free identity boundaries
-
-> Fleet and its Entra SAML application and pilot-user units have been retired.
-> The identity procedures below are historical and do not describe active
-> registrations. The names and private details are retained only as audit
-> context; Fleet's database and encryption credentials remain in SSM for
-> possible recovery of the retained storage.
-
-The Fleet-only Company Portal/Platform SSO pilot is retired. Its registration
-and owner-address details below are dated history, not a procedure to repeat
-or authorization for ad hoc identity changes. The separate owner conversion
-is currently blocked because `stuhlmuller.net` is federated with Google;
-Microsoft requires a nonfederated target UPN domain for cloud-only conversion.
-Its reviewed preparation, recovery administrator and attestation require a
-separate federation or target-domain change first. See the current
-[retirement boundary](../runbooks/fleet-free-entra.md#retired-platform-sso-pilot).
-
-The [WireGuard/AirVPN operator](../runbooks/fleet-wireguard-airvpn.md)
-accepts private owner-supplied client exports from outside git, separately per
-device. It builds the credential-bearing Apple profile in memory and sends it
-only to the selected device. Fleet command data, database backups, and device
-profiles/keychain can contain the VPN material and require credential-level
-protection. The public catalog contains only app links and a reporting policy;
-there is no global private-profile upload, Deluge secret reuse, or new SSM
-contract. Removing a device profile does not revoke its AirVPN client key.
-
-Its optional `--password-file` supplies the existing Fleet administrator's
-current password after rotation, replacing the bootstrap-secret source without
-fallback, login retries, or credential rotation. The owner-only `0600` UTF-8
-file must be outside the repository and at most 4096 bytes, with one password
-line; one final LF/CRLF is ignored and spaces are preserved. Dry runs read
-neither credential source. Omitting the option uses the initial administrator
-secret and works only while that password remains current.
-
-See the [Free Entra runbook](../runbooks/fleet-free-entra.md).
-Fleet-only Company Portal/Platform SSO is retired after the live pilot required
-licensed Intune enrollment. The repository retains its profile only for scoped
-removal. Mac and iPhone/iPad passcode baselines remain host-scoped Free MDM
-operations; neither synchronizes a local password with Entra.
-
-Console SAML is a separate `azuread-applications/fleet` Terragrunt unit. Its
-single-tenant enterprise application requires individual assignment, selects a
-Microsoft-generated signing certificate declaratively, and exposes only sensitive
-runtime metadata outputs. The initial Fleet administrator remains a recovery
-account; only the authorized Entra identity is precreated as an SSO administrator.
-JIT/SCIM provisioning stays disabled. The public native-client route continues
-without Octelium redirects; Fleet authenticates administrative requests.
-
-Read-only inspection found Entra Free and enabled Security Defaults. The
-owner remains the existing external Microsoft-account member. Fleet, Grafana
-and Octelium bind its immutable object ID. The blocked one-off conversion
-helper and manual portal exception have been removed; the federated
-`stuhlmuller.net` target remains unresolved. A future identity change needs
-fresh implementation and validation of federation, mappings and independent
-recovery access. The cloud-only recovery Global Administrator unit remains
-disabled by default.
-The Fleet console SAML target is `rodman@stuhlmuller.net`; the existing
-`rodman@stinkyboi.com` local administrator remains recovery-only. API topology
-readback does not prove the browser SAML callback or recovery login.
-The separate `rodman.mac@stuhlmuller.net` pilot had no role, group, license,
-mailbox or Fleet console assignment and was not a Platform SSO route. Its
-Terragrunt user unit is removed with Fleet.
-
-The separate `operator/entra-stuhlmuller-domain` unit now attests that
-`stuhlmuller.net` is verified, federated, non-default, and non-initial. The
-steady-state module forgets the completed verification action in the existing
-backend with `destroy = false`. It reads Graph and cannot replay the action.
-For a new managed domain, the separate bootstrap module reads the TXT record
-and enables its bodyless verification POST only after the DNS record is in
-place. This retains the Managed-only guard and the no-takeover default.
-
-The companion `operator/entra-stuhlmuller-pilot-user` unit attests the retained
-`rodman.mac@stuhlmuller.net` account by immutable object ID on the verified
-Federated domain. The steady-state module has only directory reads and
-non-destructive retirement of the former state bindings. It exports no
-credential. The older bootstrap module retains its Managed-only verification
-guard outside the active stack. The independent `stinkyboi.com` account stays
-in its existing Fleet unit.
-
 ## Google Workspace federation boundary
-
-The Fleet-only Company Portal/Platform SSO pilot is retired. Its registration
-and owner-address details below are dated history, not a procedure to repeat
-or authorization for ad hoc identity changes. The separate owner conversion
-is blocked by the current Google federation until a reviewed federation or
-target-domain change; preparation, recovery administrator and attestation
-remain required. See the current
-[retirement boundary](../runbooks/fleet-free-entra.md#retired-platform-sso-pilot).
 
 The [Google Workspace federation operator unit](../../IaC/terragrunt-catalog/units/operator/entra-google-workspace-federation/terragrunt.hcl)
 uses read-only Graph data to verify the sole SAML configuration for the already
@@ -741,27 +646,12 @@ The separate bootstrap module still requires a verified Managed domain.
 Google Workspace auto-provisioning creates the matching Entra users. The
 federation authenticates them. CI identities retain no domain-write access.
 
-The [October 6 registration incident](../runbooks/fleet-free-entra.md#registration-failure-and-historical-alias-release-evidence)
-found a deployed pilot UPN mismatch: the Mac attempted personal-account device
-registration while the cloud pilot still used `rodman.mac@stuhlmuller.net`.
-Merged PR #1202 already declared `rodman@stuhlmuller.net`; that operator-only
-change required a focused apply. The approved apply failed with
-`DirectoryUniquenessException`; the pilot retained its old UPN, nickname and
-password-change timestamp. The owner's existing mail/SMTP proxy uses the
-requested address, making it the leading conflict candidate, but Entra's audit
-did not name the conflicting property. The pilot-rename approval does not cover
-clearing owner aliases or converting that administrator; a separate owner-address
-migration was subsequently approved. The former registration failure and token-endpoint warning remain historical;
-Fleet-only PSSO must not be retried. The separate pilot user unit is removed
-with the Fleet identity cleanup.
-
 The [`operator/entra-owner-mail` unit](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/IaC/terragrunt-catalog/modules/entra-owner-mail/README.md)
 retires the historical mail-only Graph PATCH. Its `removed` block forgets only
 the retired Terraform state address after a separately reviewed plan; it does
 not write Graph or release the old SMTP alias. The blocked one-off owner
 conversion procedure has been removed; the federated target remains unresolved.
-Neither source cleanup nor the older successful mail plan proves conversion or
-any new Fleet login.
+Neither source cleanup nor the older successful mail plan proves conversion.
 
 ## Harbor registry identities
 
@@ -932,18 +822,6 @@ parameters. External Secrets projects separate files for the PostgreSQL
 administrator and the database owner. The web server mounts only the database
 owner credential. The administrator credential is scoped to PostgreSQL
 initialization and the logical backup job.
-
-## Sure
-
-Sure is retired. Its Argo CD registration and runtime are removed; the
-credentials listed below remain in SSM only for possible recovery of the
-retained PVCs and backups. No Sure ExternalSecrets remain active.
-
-[Sure](../runbooks/sure.md) uses generated SSM credentials
-for the Rails encryption key and for dedicated database owner and administrator
-roles. External Secrets can read only the declared names for the Sure namespace.
-The database administrator credential is mounted for PostgreSQL initialization
-and logical backups. Rails and Sidekiq read their mounted credentials at startup.
 
 ## Pocket ID recovery boundary
 

@@ -9,6 +9,7 @@ components:
 - ../../components/backup-mtls
 - ../../components/exclusive-batch
 resources:
+- oidc.yaml
 - httproute.yaml
 - local-storage.yaml
 - backup-pvc.yaml

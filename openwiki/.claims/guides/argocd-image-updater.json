@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:f4498e2a375291b7b2f1e5663d490720d773db45e3e7a612f30b0615772e3e21",
+  "claims": [
+    {
+      "id": "claim_7ca3093989c54392a59aa3da83066a09",
+      "statement": "Bazarr's default container image comes from the Harbor LinuxServer mirror and is pinned by digest.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/bazarr/values.yaml#L4-L8",
+          "version": "repo-lines-v1:sha256:85fe27918d2c33008006dde1f376ae2da475a7bf8de1f11ce4de343724d1531b:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2NjODE5MWMwZjJkMTI0NThkODllNGE5YTc3NzkxY2UxZDMwYjNlODg2MDdkMGJlMDkzOGZiOTMyZTYzNjBiNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODA4ZjM4NmQ0MTVjNjA4YTJhZDViNTJjYjhhZWE2MDhhYjcxMzQyNzUxNzljODlmODk0N2RjMDdhYjE0MjkwYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGFlNjU0Y2NiZGUwMjRhZTJlYzAxYzlkNDJhYTE4YTkyYzIxNjJmODliZGJjNmY0NmY1MTgwNmJiMDdjZTYwNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmYxNjIzZWE5ZTgwOWVmZDE5ODg3ZTAwZjBhNTQ3MTYwNjZlZDg3MWQ4MDgzZTRhNjEyNTc5MjY2ZGZjMjI0ZCJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.0",
+    "at": "2026-12-26T06:34:41.285Z"
+  }
+}
