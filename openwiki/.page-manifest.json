@@ -65,11 +65,11 @@
       "completedRunId": "a24b6a2f-e1ca-4e2c-8643-16191c2f7077"
     },
     "/openwiki/guides/argocd-image-updater.md": {
-      "gitHead": "8fd64033aee00e0adc7c730b1586ce741d760191",
-      "sourceFingerprint": "sha256:665ba4f95f0c8093e50ece31a1f262a4b808df2ae38f6415dbff7ef611ed2393",
-      "pageVersion": "sha256:9019d2eb0dda459fca74e0791511bfa45449c59b793b1519f50427fd0a600681",
+      "pageVersion": "sha256:e7a52d6c12c9052e99d1b05dd017023da68f411f5011c566cb13680f3e8ddf07",
       "completedBy": "codex",
-      "completedRunId": "7d810128-3c8d-4839-8238-71c084997f6d"
+      "completedRunId": "30651c30-466e-4ac3-ade8-7e5793eb394a",
+      "gitHead": "7a6d2a460ff8c112419df5cb331613673d7f439b",
+      "sourceFingerprint": "sha256:734945124d60c49b8d851c90b0c27e430c5d6efa153c2d3693b0ecd7576be3f8"
     },
     "/openwiki/guides/arr-playback-policy.md": {
       "gitHead": "a3d39823d95c85cdb216cc685beaf518b396cfc7",
@@ -254,11 +254,11 @@
       "completedRunId": "7ddfa4b8-5bf6-4266-bb50-dfd3d08f37b0"
     },
     "/openwiki/operations/validation-gates.md": {
+      "gitHead": "3fbf544b90822b8932dc778eaf7da30016cb69bd",
+      "sourceFingerprint": "sha256:26cbe08b10522aed17d516b5ceaee9fcb4083df50bbe33e492de93e49bc3c98b",
       "pageVersion": "sha256:195028233483a0908e015f2e75a8a41a37923aae99c3da6727a76e27784a3933",
       "completedBy": "codex",
-      "completedRunId": "32753d9b-7b99-4f7a-a0a2-811d71122826",
-      "gitHead": "3fbf544b90822b8932dc778eaf7da30016cb69bd",
-      "sourceFingerprint": "sha256:26cbe08b10522aed17d516b5ceaee9fcb4083df50bbe33e492de93e49bc3c98b"
+      "completedRunId": "32753d9b-7b99-4f7a-a0a2-811d71122826"
     },
     "/openwiki/operations/wiki-maintenance.md": {
       "gitHead": "955d8da6614c54d546c8bb5dcb70ba6bed194b8e",
@@ -429,11 +429,11 @@
       "completedRunId": "d6d96e78-c4c1-42fc-bdd2-a25e1a2a9124"
     },
     "/openwiki/runbooks/tailnet-ingress.md": {
+      "gitHead": "55781fe8ce941d27013eb3c605459467d9140007",
+      "sourceFingerprint": "sha256:1df816464651474a8ecf593b29a9ba06009aee24eb184c9849083ef27caab210",
       "pageVersion": "sha256:8b6c05be09b7632dc70916391a0098c550f0270e0ef26757182d8b8ad5e055e9",
       "completedBy": "codex",
-      "completedRunId": "b319bb5e-0a5b-4646-a28c-c7781891be46",
-      "gitHead": "55781fe8ce941d27013eb3c605459467d9140007",
-      "sourceFingerprint": "sha256:1df816464651474a8ecf593b29a9ba06009aee24eb184c9849083ef27caab210"
+      "completedRunId": "b319bb5e-0a5b-4646-a28c-c7781891be46"
     },
     "/openwiki/runbooks/talos-control-plane-maintenance.md": {
       "gitHead": "1a16575dc6cb379b184c0bc9804519f4bc200831",
@@ -450,11 +450,11 @@
       "completedRunId": "0e338627-d250-4207-896a-2a430970b731"
     },
     "/openwiki/source-map.md": {
+      "gitHead": "3fbf544b90822b8932dc778eaf7da30016cb69bd",
+      "sourceFingerprint": "sha256:26cbe08b10522aed17d516b5ceaee9fcb4083df50bbe33e492de93e49bc3c98b",
       "pageVersion": "sha256:55d9d52af74b087ffff246ae43572221bf4f3f7700b6d9a2e6e4c5b117d9a23b",
       "completedBy": "codex",
-      "completedRunId": "32753d9b-7b99-4f7a-a0a2-811d71122826",
-      "gitHead": "3fbf544b90822b8932dc778eaf7da30016cb69bd",
-      "sourceFingerprint": "sha256:26cbe08b10522aed17d516b5ceaee9fcb4083df50bbe33e492de93e49bc3c98b"
+      "completedRunId": "32753d9b-7b99-4f7a-a0a2-811d71122826"
     },
     "/openwiki/workloads/application-notes.md": {
       "gitHead": "556fad04f975120b71890500edcf5703f23b2999",
@@ -464,11 +464,11 @@
       "completedRunId": "9083e444-e77b-4fc9-a056-609b5f4fc807"
     },
     "/openwiki/workloads/inventory.md": {
+      "gitHead": "3fbf544b90822b8932dc778eaf7da30016cb69bd",
+      "sourceFingerprint": "sha256:26cbe08b10522aed17d516b5ceaee9fcb4083df50bbe33e492de93e49bc3c98b",
       "pageVersion": "sha256:ad4d342c99e7226ce67aedc5e1a34ae9857e8c84a70651e80c3216e412e69d55",
       "completedBy": "codex",
-      "completedRunId": "32753d9b-7b99-4f7a-a0a2-811d71122826",
-      "gitHead": "3fbf544b90822b8932dc778eaf7da30016cb69bd",
-      "sourceFingerprint": "sha256:26cbe08b10522aed17d516b5ceaee9fcb4083df50bbe33e492de93e49bc3c98b"
+      "completedRunId": "32753d9b-7b99-4f7a-a0a2-811d71122826"
     }
   }
 }

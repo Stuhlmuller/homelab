@@ -565,6 +565,26 @@ class MediaTests(unittest.TestCase):
                     )
                 )
 
+    def test_cloudnativepg_tools_require_n8n_recovery(self):
+        repository = "proxy-ghcr/cloudnative-pg/postgresql"
+        targets = [("n8n-postgres", {}, False)]
+
+        def promote():
+            return p.require_recovery(
+                repository, "18.7-standard-trixie", self.new, targets
+            )
+
+        with patch.object(p, "kubernetes", return_value=self.job) as lookup:
+            self.assertEqual(promote(), self.new)
+            lookup.assert_called_once_with(
+                "/apis/batch/v1/namespaces/automation/cronjobs/n8n-postgres-backup"
+            )
+            self.job["spec"]["suspend"] = True
+            self.assertIsNone(promote())
+            self.job["spec"]["suspend"] = False
+            targets.append(("unknown", {}, False))
+            self.assertIsNone(promote())
+
     def test_postgres_checks_all_consumers_of_only_the_requested_tag(self):
         repo = "proxy-dockerhub/library/postgres"
         shared = [("n8n-postgres", {}, False), ("pocket-id", {}, False)]
