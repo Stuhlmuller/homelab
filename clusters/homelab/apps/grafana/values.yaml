@@ -54,6 +54,8 @@ grafana.ini:
     check_for_plugin_updates: false
     reporting_enabled: false
   plugins:
+    # Skip the suggested catalog install while keeping the NORA preinstall list.
+    disable_plugins: grafana-assistantonboarding-app
     preinstall_auto_update: false
     public_key_retrieval_disabled: true
   server:
