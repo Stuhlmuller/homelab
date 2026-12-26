@@ -5,10 +5,12 @@ description: "AWS SSM Secret References for the homelab."
 tags: [homelab, guides]
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:20:57.227Z
+    at: 2026-12-26T06:26:38.181Z
 sources:
   - id: openwiki-source-62b4804f94bc9a36375f5db0
     resource: repo://clusters/homelab/apps/external-secrets/cluster-secret-store.yaml
+  - id: openwiki-source-1f0ad12bbff1986d64be6620
+    resource: repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl
 generated: { by: "codex", at: "2026-12-26T06:10:50.932Z" }
 ---
 

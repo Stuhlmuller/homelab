@@ -93,11 +93,11 @@
       "completedRunId": "b6879046-f2f6-4640-9a7e-340c4fe8d918"
     },
     "/openwiki/guides/secrets-aws-ssm.md": {
-      "pageVersion": "sha256:ae3e79006a968dc32c0a2a73487678814525e68aec17cb46543b4d91be303790",
+      "pageVersion": "sha256:e0bec693384c5b46e228b2b3e50aac7bf8ab8ac9f66f1dd93d278e605847c764",
       "completedBy": "codex",
-      "completedRunId": "00a7376b-f13c-4697-9c08-dd8e6bfd595a",
-      "gitHead": "955d8da6614c54d546c8bb5dcb70ba6bed194b8e",
-      "sourceFingerprint": "sha256:f606ef70d0394de26f6bbc00391a090fa8932747e3c1fffc6648bb7b191983e9"
+      "completedRunId": "03d0429c-20ab-40b9-83d4-705ede2ac1a1",
+      "gitHead": "25af061f54cfb442c4fbaa82298ddf3333a75859",
+      "sourceFingerprint": "sha256:554658bf6ec9556a369fecd568ef3c9045ae37a8f4f381b0d15b76967bc4f0b2"
     },
     "/openwiki/guides/sso-platform.md": {
       "gitHead": "a101a6637dedc3171e9da3b5623c37e333f82a8e",
@@ -177,11 +177,11 @@
       "completedRunId": "c0438071-0a02-49d7-9b2c-a98ba19d006a"
     },
     "/openwiki/operations/wiki-maintenance.md": {
+      "gitHead": "955d8da6614c54d546c8bb5dcb70ba6bed194b8e",
+      "sourceFingerprint": "sha256:f606ef70d0394de26f6bbc00391a090fa8932747e3c1fffc6648bb7b191983e9",
       "pageVersion": "sha256:9bf590c450d62305bd8651d6de8f79724b573864cf38f0da9a6a5746a4fe46ee",
       "completedBy": "codex",
-      "completedRunId": "00a7376b-f13c-4697-9c08-dd8e6bfd595a",
-      "gitHead": "955d8da6614c54d546c8bb5dcb70ba6bed194b8e",
-      "sourceFingerprint": "sha256:f606ef70d0394de26f6bbc00391a090fa8932747e3c1fffc6648bb7b191983e9"
+      "completedRunId": "00a7376b-f13c-4697-9c08-dd8e6bfd595a"
     },
     "/openwiki/patterns/helm-chart-organization.md": {
       "gitHead": "a3d39823d95c85cdb216cc685beaf518b396cfc7",
@@ -254,11 +254,11 @@
       "completedRunId": "c673c990-53ff-45a8-83f3-82cc417c17be"
     },
     "/openwiki/runbooks/overview.md": {
+      "gitHead": "955d8da6614c54d546c8bb5dcb70ba6bed194b8e",
+      "sourceFingerprint": "sha256:f606ef70d0394de26f6bbc00391a090fa8932747e3c1fffc6648bb7b191983e9",
       "pageVersion": "sha256:7b2f3c164daf523006e04ebc0a6bdc2d17c06b0aa21dc23d0229d7b77e29d9d6",
       "completedBy": "codex",
-      "completedRunId": "00a7376b-f13c-4697-9c08-dd8e6bfd595a",
-      "gitHead": "955d8da6614c54d546c8bb5dcb70ba6bed194b8e",
-      "sourceFingerprint": "sha256:f606ef70d0394de26f6bbc00391a090fa8932747e3c1fffc6648bb7b191983e9"
+      "completedRunId": "00a7376b-f13c-4697-9c08-dd8e6bfd595a"
     },
     "/openwiki/runbooks/runtime-isolation.md": {
       "gitHead": "a3d39823d95c85cdb216cc685beaf518b396cfc7",
@@ -289,11 +289,11 @@
       "completedRunId": "c0438071-0a02-49d7-9b2c-a98ba19d006a"
     },
     "/openwiki/runbooks/talos-control-plane-maintenance.md": {
+      "gitHead": "955d8da6614c54d546c8bb5dcb70ba6bed194b8e",
+      "sourceFingerprint": "sha256:f606ef70d0394de26f6bbc00391a090fa8932747e3c1fffc6648bb7b191983e9",
       "pageVersion": "sha256:0414503a57f168947fe22a9ed2a843398fa91001f72e19e0696ed2dd61ce471c",
       "completedBy": "codex",
-      "completedRunId": "00a7376b-f13c-4697-9c08-dd8e6bfd595a",
-      "gitHead": "955d8da6614c54d546c8bb5dcb70ba6bed194b8e",
-      "sourceFingerprint": "sha256:f606ef70d0394de26f6bbc00391a090fa8932747e3c1fffc6648bb7b191983e9"
+      "completedRunId": "00a7376b-f13c-4697-9c08-dd8e6bfd595a"
     },
     "/openwiki/runbooks/traefik-cutover.md": {
       "gitHead": "41577b87975b15746669c871ff70ddd55f97fcfc",
@@ -310,11 +310,11 @@
       "completedRunId": "c0438071-0a02-49d7-9b2c-a98ba19d006a"
     },
     "/openwiki/workloads/application-notes.md": {
-      "pageVersion": "sha256:f88cb386d1048a13825d099f0d5e9085bbd514f1502223bd55d37aade7806ada",
+      "pageVersion": "sha256:71aa97baa45f6bb9f70a0a7649c9274996372356ae79e080d61d1bd000f0e1ea",
       "completedBy": "codex",
-      "completedRunId": "00a7376b-f13c-4697-9c08-dd8e6bfd595a",
-      "gitHead": "955d8da6614c54d546c8bb5dcb70ba6bed194b8e",
-      "sourceFingerprint": "sha256:f606ef70d0394de26f6bbc00391a090fa8932747e3c1fffc6648bb7b191983e9"
+      "completedRunId": "03d0429c-20ab-40b9-83d4-705ede2ac1a1",
+      "gitHead": "25af061f54cfb442c4fbaa82298ddf3333a75859",
+      "sourceFingerprint": "sha256:554658bf6ec9556a369fecd568ef3c9045ae37a8f4f381b0d15b76967bc4f0b2"
     },
     "/openwiki/workloads/inventory.md": {
       "gitHead": "41577b87975b15746669c871ff70ddd55f97fcfc",

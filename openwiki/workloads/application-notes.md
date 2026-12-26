@@ -4,6 +4,8 @@ title: "Application Notes"
 description: "Shared workload access and ownership rules, app-specific failure context, OpenClaw state, and Zimaboard resource constraints."
 tags: ["workloads", "apps", "platform"]
 sources:
+  - id: openwiki-source-21cdfa7ca4cec4203f744d6a
+    resource: repo://clusters/homelab/apps/kagent/cilium-network-policy.yaml
   - id: openwiki-source-1a1a01e3db3c30a111cb3145
     resource: repo://clusters/homelab/apps/openclaw/assistant/config.json
   - id: openwiki-source-b26876230e53fd853d7bcbea
@@ -12,10 +14,12 @@ sources:
     resource: repo://clusters/homelab/apps/radarr/values.yaml
   - id: openwiki-source-8412fea3ae511bb478ea11c7
     resource: repo://clusters/homelab/apps/sonarr/values.yaml
+  - id: openwiki-source-19cf4cbf204a5d15b7bcaeca
+    resource: repo://clusters/homelab/platform/cilium/workload-policy/control-plane-host-ingress.yaml
 generated: { by: "codex", at: "2026-12-26T06:10:50.932Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:20:57.227Z
+    at: 2026-12-26T06:26:38.181Z
 ---
 
 # Application Notes
