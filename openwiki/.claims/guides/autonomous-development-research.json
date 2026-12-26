@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:32f420895ca30d4ebef910833bf53b2dc062db8db95f058ea4b77099f6c7f5f1",
+  "claims": [
+    {
+      "id": "claim_9991bb9ec5e248e3978d26e4a6f8f2fe",
+      "statement": "The repository requires signed commits and protected PR delivery.",
+      "evidence": [
+        {
+          "resource": "repo://AGENTS.md#L12-L18",
+          "version": "repo-lines-v1:sha256:0d135ffff65097a1aa39ca441010ccbf3f35733c83a23f5ac7928493d09e959b:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWNmZTU4YThlYWJmMTcyNjA2NDRhMDZhYzBmOWYzMzk0YzI0NDM2YjMzM2M2NmFjYTc3ZWQ4NmQ2YTExODhmZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWNmZDFjM2E3ODA3NTJiYmZkNDAzMTVhZTM5MjUyZGU2YjcwZGYyNThjZmM2OWE3NDgwY2U4MzlkOWM3OGE0MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjUyMzM1MzBhYThlYzkzNTY4ZThjZmM0NzkyMzlmNzNkNGUzYTIyODBmZTZlZDdhN2Q2MzhiMWUyYzdlMmM5NiJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.0",
+    "at": "2026-12-26T07:03:58.984Z"
+  }
+}

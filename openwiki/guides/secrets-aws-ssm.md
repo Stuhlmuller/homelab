@@ -8,10 +8,10 @@ sources:
     resource: repo://clusters/homelab/apps/external-secrets/cluster-secret-store.yaml
   - id: openwiki-source-1f0ad12bbff1986d64be6620
     resource: repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-26T06:36:40.477Z" }
+generated: { by: "codex", at: "2026-12-26T07:03:58.984Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:36:40.477Z
+    at: 2026-12-26T07:03:58.984Z
 ---
 
 # AWS SSM Secret References
@@ -184,43 +184,7 @@ The [runtime template](../../clusters/homelab/apps/mastodon/runtime-externalsecr
 owns the SMTP settings. The [current Mastodon guide](../workloads/inventory.md#mastodon)
 covers release and recovery. Verify delivery separately from secret transfer.
 
-## OpenClaw Enterprise credential contract
-
-| SSM parameter suffix | Producer | Planned ExternalSecret target/key | Runtime consumer |
-| --- | --- | --- | --- |
-| `postgres-admin-password` | OpenTofu generated | `openclaw-system/occ-postgres-admin` `password` | PostgreSQL bootstrap and isolated recovery |
-| `postgres-migrator-password` | OpenTofu generated | `openclaw-system/occ-postgres-migrator` `password` | Schema migration Job |
-| `postgres-app-password` | OpenTofu generated | `openclaw-system/occ-postgres-app` `password` | API and worker via limited `occ-database` URL |
-| `postgres-backup-password` | OpenTofu generated | `openclaw-system/occ-postgres-backup` `password` | Read-only logical backup job only |
-| `session-auth-secret` | OpenTofu generated 32-byte hex | `openclaw-system/occ-auth` `secret` | API and initialization bootstrap session signing |
-| `gateway-api-key` | OpenTofu generated | `openclaw-system/occ-private-gateway-key` `occ` | API/worker and private Envoy SecurityPolicy |
-| `model-api-key` | Protected owner injection | `openclaw-agents/occ-model-api-key` `api-key` | Protected reconciler registers the key as the fresh Agent's OCC `harnessAuth` Secret; OCE projects `OPENAI_API_KEY` only to that agent |
-
-The database container reads the three non-admin PostgreSQL passwords once to
-bootstrap their roles; the scheduled backup job receives only `occ_backup`.
-The dormant foundation declares exact TLS-verified application and migration
-URLs in `openclaw-system/occ-database` without mounting the admin, migrator or backup
-password in API/worker Pods. Its URL template relies on the committed
-alphanumeric-only password generator; change the template if that contract
-changes. All eight ExternalSecrets use `OnChange` and
-retained targets. A credential rotation requires advancing a committed revision,
-checking ExternalSecret readiness, then restarting only consumers that read the
-value once. A changed SSM value alone is not a rollout. Add `openclaw-system`
-and `openclaw-agents` to the `aws-ssm` ClusterSecretStore allow-list with their
-first ExternalSecrets; do not broaden the reader to a prefix wildcard.
-
-PostgreSQL roles read their generated passwords only during initial database
-bootstrap. Rotating any of those four SSM values also needs a declared role
-password update before affected clients restart. That update path is still
-pending; hold PostgreSQL password revisions until it exists and is tested.
-
-Bootstrap writes the initial administrator password and service key to the
-retained private bootstrap volume. Cert-manager owns the private gateway CA and
-listener certificate in separate Secrets; neither is an SSM password. Preserve
-the bootstrap files, CA Secret, auth key, gateway key, database roles and new
-agent state as one recovery set.
-
-The local model writer reads its key from private stdin. For the protected Cilium route preflight, the operator
+For the protected Cilium route preflight, the operator
 issues a one-hour `os:reader` client to `CILIUM_TALOSCONFIG_B64` in
 `homelab-production` and removes it after the job. The runner checks its
 role and expiration before reading Talos routes over the verified subnet.

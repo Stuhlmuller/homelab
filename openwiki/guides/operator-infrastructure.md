@@ -6,7 +6,7 @@ tags: [homelab, guides]
 generated: { by: "codex", at: "2026-12-26T07:27:35.095Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T07:27:35.095Z
+    at: 2026-12-26T07:30:33.515Z
 sources:
   - id: openwiki-source-da1c62ec7717f978964e0a11
     resource: repo://IaC/terragrunt-catalog/modules/aws-github-actions-role-policy/main.tf

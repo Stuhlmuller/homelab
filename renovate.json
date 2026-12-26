@@ -80,7 +80,7 @@
       "description": "Resolve docker.io/library/python build metadata through Harbor.",
       "matchManagers": ["dockerfile"],
       "matchDatasources": ["docker"],
-      "matchFileNames": ["builds/deluge-vpn/Dockerfile", "builds/openclaw-enterprise/operator.Dockerfile"],
+      "matchFileNames": ["builds/deluge-vpn/Dockerfile"],
       "matchPackageNames": ["docker.io/library/python"],
       "overridePackageName": "harbor.stinkyboi.com/proxy-dockerhub/library/python"
     },
@@ -115,14 +115,6 @@
       "matchFileNames": ["builds/harbor-core/Dockerfile"],
       "matchPackageNames": ["cgr.dev/chainguard/go"],
       "overridePackageName": "harbor.stinkyboi.com/mirror/cgr.dev/chainguard/go"
-    },
-    {
-      "description": "Resolve cgr.dev/chainguard/static build metadata through Harbor.",
-      "matchManagers": ["dockerfile"],
-      "matchDatasources": ["docker"],
-      "matchFileNames": ["builds/openclaw-enterprise/occ.Dockerfile"],
-      "matchPackageNames": ["cgr.dev/chainguard/static"],
-      "overridePackageName": "harbor.stinkyboi.com/mirror/cgr.dev/chainguard/static"
     },
     {
       "description": "Helm supplies image.ref at runtime. The template prefix has no literal version.",

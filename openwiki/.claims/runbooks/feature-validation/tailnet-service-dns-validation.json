@@ -1,20 +1,20 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:aa646242dd5495180c2f81b4038f33fec1c8822d0de0ee07fe9c5b6d9b38fa0d",
+  "pageVersion": "sha256:1ee0573bb63fb2fdf0b718106a9579a26655a7957e70f4ab479a4cc09a5a27a9",
   "claims": [
     {
       "id": "claim_fb5e0512fcc0401ebedba01edd953af4",
       "statement": "Tailnet DNS restricts private lookups to approved names and Services.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L55-L75",
-          "version": "repo-lines-v1:sha256:69311991dfd2d7ffb4c54967a89545533e1da483764f45c3dd0748d12f50e8f2:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVkYjIxZWFlNWFlMDQ0OTg1MzM5YzMxNjIwYWEyZDgxZTM4YTVjNDkxZTgyMTY0NWE2MTU0MGU2MjU3MmRkOGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmMDE0MzRlNGEzNDk1MmIwN2IzNGVlYTg1M2E3NzJkYjMwMGRiYzM4MTc2NWI3ZDM2YWI1Y2RjMTA1M2NiNmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM4MjZkYjI1MTRlY2JhZmJkZDBhMWFmMGNjYmM5YzVhMDBmODQyNWZhMWY4NDE5M2Y3NjM3YTQ1ZTZjZTFiZGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRmZTA2NGRhYzEyZWJmMTYxOGUwMmE1MGJlNjJhZGIyN2YxY2I5ZmZhMzlmNjJkNTE1N2Q3ZDcxMzI2NDM1MWQifQ"
+          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L55-L74",
+          "version": "repo-lines-v1:sha256:fbc8d3fee1c7ea5be1892df71b181232c4e565fd7bc44cbd3deddcd40f2de855:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVkYjIxZWFlNWFlMDQ0OTg1MzM5YzMxNjIwYWEyZDgxZTM4YTVjNDkxZTgyMTY0NWE2MTU0MGU2MjU3MmRkOGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmMDE0MzRlNGEzNDk1MmIwN2IzNGVlYTg1M2E3NzJkYjMwMGRiYzM4MTc2NWI3ZDM2YWI1Y2RjMTA1M2NiNmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM4MjZkYjI1MTRlY2JhZmJkZDBhMWFmMGNjYmM5YzVhMDBmODQyNWZhMWY4NDE5M2Y3NjM3YTQ1ZTZjZTFiZGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRmZTA2NGRhYzEyZWJmMTYxOGUwMmE1MGJlNjJhZGIyN2YxY2I5ZmZhMzlmNjJkNTE1N2Q3ZDcxMzI2NDM1MWQifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T06:58:31.153Z"
+    "at": "2026-12-26T07:12:41.562Z"
   }
 }

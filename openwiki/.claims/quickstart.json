@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b44f0a6bcb4726168d089ee8702f719b1dcee6ca30a11f5321065b8690b8c85e",
+  "pageVersion": "sha256:4b056feb637b96f294917e44711256d8d43cd32e42eff1009db3f30029339724",
   "claims": [
     {
       "id": "claim_17783eb55c0f49c2acf6b2db802c5486",
       "statement": "Repository guidance routes agents through quickstart, uses targeted lookup and requires generated Claims and indexes to remain under OpenWiki control.",
       "evidence": [
         {
-          "resource": "repo://AGENTS.md#L93-L106",
+          "resource": "repo://AGENTS.md#L103-L116",
           "version": "repo-lines-v1:sha256:56b7ebd3ecfbb5b80ca16698daa282d8ed6bb44ebc6c8c3fc8e9f100ea1e5b07:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmMTgwZjljMTI2OTAzYmNjMzMxYWE5NTQ1NmU0OTQ0NGE3ZDRkMDExZThhMmE4M2Y1ZGM4NzAyMzkxODEyZDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUzNmUyMjEyNjA4OTI2NzU2NzkxMGZhNWNjZmZkMzQ2YjExMzNmMzhkOGQyNjcxZWI3ZGRmNDVjNjZkYTE4YTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgwOTUwNzc1ODY5ZDM0ZWU4YmMzOWE5Yjc5OGNiYWYxZGE3NDU3YTRkMDRlMzhmZmUzZDQ4ZmExNjk4ZGNkYzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMwODlkZjkzZjhiYTU3YTRkZGJmZDhmMDEzOTYyYzM5NzhjZTRkYjY4MTk5YzRkYTY2NjY0OWIwOTk2Y2VkYTkifQ"
         }
       ]
@@ -25,6 +25,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T06:10:50.932Z"
+    "at": "2026-12-26T07:03:58.984Z"
   }
 }

@@ -13,7 +13,7 @@ sources:
 generated: { by: "codex", at: "2026-12-26T06:54:58.221Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T07:02:53.094Z
+    at: 2026-12-26T07:12:41.562Z
 ---
 
 # Home Assistant

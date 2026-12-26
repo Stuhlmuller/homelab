@@ -12,14 +12,6 @@ sources:
     resource: repo://clusters/homelab/apps/harbor/kustomization.yaml
   - id: openwiki-source-8547ae9691c6849e109e322b
     resource: repo://clusters/homelab/apps/mastodon/runtime-externalsecret.yaml
-  - id: openwiki-source-584942349e9deaf323c58e09
-    resource: repo://clusters/homelab/apps/openclaw-enterprise-foundation/externalsecret.yaml
-  - id: openwiki-source-9cb199d7fd0a511b7c7d689f
-    resource: repo://clusters/homelab/apps/openclaw-enterprise-foundation/namespace.yaml
-  - id: openwiki-source-0937bc5dca6b0bf79ccdb46a
-    resource: repo://clusters/homelab/apps/openclaw-enterprise-operator/rbac.yaml
-  - id: openwiki-source-500c19e4044fe1088cd60c0d
-    resource: repo://clusters/homelab/apps/openclaw-enterprise/values.yaml
   - id: openwiki-source-c728e68797517895d00bd9f9
     resource: repo://clusters/homelab/apps/renovate/cronjob.yaml
   - id: openwiki-source-6680389f3ee90f86c4c9a782
@@ -36,10 +28,10 @@ sources:
     resource: repo://IaC/terragrunt-catalog/units/operator/entra-retained-mac-user/terragrunt.hcl
   - id: openwiki-source-a4ff1ea3fe1e8ea4c41d8c7e
     resource: repo://IaC/terragrunt-catalog/units/operator/tailscale-access/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-26T06:36:40.477Z" }
+generated: { by: "codex", at: "2026-12-26T07:16:50.388Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T07:06:37.426Z
+    at: 2026-12-26T07:16:50.388Z
 ---
 
 # Secrets And Identity
@@ -241,29 +233,6 @@ store. Require a Ready condition and refresh time after the apply, as shown in
 the [operator runbook](../guides/operator-infrastructure.md#full-unit-reconciliation).
 See [AWS forward access sessions](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_forward_access_sessions.html)
 and [ViaAWSService](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html#condition-keys-viaawsservice).
-
-### Dormant OpenClaw Enterprise boundary
-
-The [foundation](../../clusters/homelab/apps/openclaw-enterprise-foundation/namespace.yaml)
-enforces restricted pod security in the system and agent namespaces.
-Its [ExternalSecrets](../../clusters/homelab/apps/openclaw-enterprise-foundation/externalsecret.yaml)
-include a separate model API key. The [controller values](../../clusters/homelab/apps/openclaw-enterprise/values.yaml)
-pin an image digest and reference an installation Secret. Verify that
-the referenced revision exists before attempting startup.
-
-`occ-database` templates separate `application-url` and `migration-url` keys
-from generated app and migrator passwords. Both URLs name the private
-`occ-postgres` Service and require `sslmode=verify-full` with the retained
-`occ-postgres-root` CA at `/etc/openclaw/database-ca/tls.crt`; the admin
-password is a separate target. cert-manager declares that CA and a server
-certificate for the Service DNS name. The dormant PostgreSQL StatefulSet and chart consumers are declared; storage
-prebinding, recovery acceptance, and live TLS verification remain pending.
-
-The [journal operator role](../../clusters/homelab/apps/openclaw-enterprise-operator/rbac.yaml)
-restricts the installation reader to get and list operations. The source
-alone cannot establish whether the bundle is installed, whether the key
-file is readable or whether the operator has been enabled. Retain separate
-ownership and access checks before reconciliation.
 
 ## Identity Notes
 

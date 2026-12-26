@@ -163,80 +163,8 @@ deny contains msg if {
 	startswith(uses, prefix)
 	not encrypted_harbor_diagnostic(job_name, job, step)
 	not native_receipt_artifact(job_name, job, step)
-	not encrypted_oce_diagnostic(job_name, job, step)
 	msg := sprintf("live workflow job %q step %d must not upload artifacts", [job_name, index])
 }
-
-deny contains msg if {
-	object.get(input, "name", "") == "OpenClaw Enterprise Operations"
-	not approved_openclaw_operations
-	msg := "OpenClaw Enterprise operations require exact protected stages, permissions, and script hashes"
-}
-
-deny contains msg if {
-	object.get(input, "name", "") == "OpenClaw Enterprise Operations"
-	not approved_openclaw_enterprise_operation
-	msg := "OpenClaw Enterprise stages require exact dispatch, current-main guard, serialized permission scope, and blocked helper hash"
-}
-
-deny contains msg if {
-	object.get(input, "name", "") == "OpenClaw Enterprise Startup Candidate"
-	not approved_openclaw_startup
-	msg := "OpenClaw Enterprise startup requires exact-main protected create, fixed source hash, and private output"
-}
-
-approved_openclaw_startup if {
-	dispatch := object.get(workflow_events, "workflow_dispatch", {})
-	count(object.keys(workflow_events)) == 1
-	protected_workflow_run_settings
-	count(dispatch.inputs) == 1
-	dispatch.inputs.expected_sha.required == true
-	input.permissions == {}
-	input.concurrency == {"group": "openclaw-enterprise-startup-production", "cancel-in-progress": false}
-	count(input.jobs) == 2
-	static := input.jobs["static-policy"]
-	static["runs-on"] == "ubuntu-24.04"
-	static.permissions == {"contents": "read"}
-	count(static.steps) == 4
-	static.steps[0].name == "Verify Dispatch Commit"
-	static.steps[0].env == {"ACTUAL_SHA": "${{ github.sha }}", "EXPECTED_SHA": "${{ inputs.expected_sha }}"}
-	contains(static.steps[0].run, `test "${ACTUAL_SHA}" = "${EXPECTED_SHA}"`)
-	static.steps[3].name == "Run Static Checks"
-	contains(static.steps[3].run, "nix develop --command bash scripts/ci/static-checks.sh --offline-verified")
-	job := input.jobs.startup
-	job.needs == ["static-policy"]
-	job.if == "github.repository == 'Stuhlmuller/homelab'"
-	job.environment.name == "homelab-production"
-	job.permissions == {"contents": "read"}
-	count(job.steps) == 4
-	[job.steps[0].name, job.steps[1].name, job.steps[2].name, job.steps[3].name] == ["Verify Current Main Before Credentials", "Check Out Repository", "Install Nix", "Create Or Attest Fixed Startup Secret"]
-	verify := job.steps[0]
-	verify.env == {"ACTUAL_SHA": "${{ github.sha }}", "EXPECTED_SHA": "${{ inputs.expected_sha }}", "GH_REPO": "${{ github.repository }}", "GH_TOKEN": "${{ github.token }}"}
-	trim(verify.run, "\n") == openclaw_startup_main_check
-	run := job.steps[3]
-	run.env == {"EXPECTED_SHA": "${{ inputs.expected_sha }}", "OCTELIUM_AUTH_TOKEN": "${{ secrets.OCTELIUM_CI_AUTH_TOKEN }}"}
-	trim(run.run, "\n") == openclaw_startup_private_run
-}
-
-openclaw_startup_main_check := `set -euo pipefail
-test "${ACTUAL_SHA}" = "${EXPECTED_SHA}"
-test "${ACTUAL_SHA}" = "$(gh api "repos/${GH_REPO}/git/ref/heads/main" --jq .object.sha)"`
-
-openclaw_startup_private_run := `set -euo pipefail
-private_log="$(mktemp)"
-trap 'rm -f "$private_log"' EXIT
-if ! nix develop --command bash >"$private_log" 2>&1 <<'EOF'
-set -euo pipefail
-umask 077
-bash scripts/ci/install-kubeconfig.sh
-sha256sum --check --status <<<'1fc1c95e83602d8513fd98afb5639bea0205ac8f9c435db0651a7bd6bd3c09f3  scripts/openclaw-enterprise-startup.py'
-python3 -I scripts/openclaw-enterprise-startup.py --execute --expected-sha "$EXPECTED_SHA"
-EOF
-then
-  echo "::error::Startup candidate blocked; private cluster diagnostics withheld."
-  exit 1
-fi
-echo "Reviewed startup Secret created or attested; private details withheld."`
 
 deny contains msg if {
 	object.get(input, "name", "") == "Platform Maintenance"
@@ -394,216 +322,6 @@ then
 fi
 echo "Platform stage completed; private receipts withheld."`
 
-approved_openclaw_operations if {
-	dispatch := object.get(workflow_events, "workflow_dispatch", {})
-	count(object.keys(workflow_events)) == 1
-	protected_workflow_run_settings
-	count(dispatch.inputs) == 6
-	dispatch.inputs.expected_sha.required == true
-	dispatch.inputs.legacy_stage.options == ["none", "inventory", "publish-inventory", "archive", "publish-archive", "verify", "prepare-restore", "resume-restore", "network-preflight", "publish-discord-cache", "transfer-discord-cache"]
-	dispatch.inputs.legacy_stage.default == "none"
-	dispatch.inputs.enterprise_stage.options == ["none", "bind-installation", "full-sync", "reconcile", "stop", "verification", "restore", "acceptance"]
-	dispatch.inputs.enterprise_stage.default == "none"
-	count(input.jobs) == 4
-	approved_openclaw_legacy_operation
-	approved_openclaw_enterprise_operation
-}
-
-approved_openclaw_legacy_operation if {
-	job := input.jobs.legacy
-	job["runs-on"] == "ubuntu-24.04"
-	job.needs == ["static-policy"]
-	job.environment.name == "homelab-production"
-	job.concurrency == {"group": "openclaw-enterprise-operations-production", "cancel-in-progress": false, "queue": "max"}
-	job["timeout-minutes"] == 360
-	job.permissions == {"actions": "read", "contents": "read", "id-token": "write"}
-	job.if == "github.repository == 'Stuhlmuller/homelab' && inputs.legacy_stage != 'none' && inputs.enterprise_stage == 'none'"
-	count(job.steps) == 8
-	[job.steps[0].name, job.steps[1].name, job.steps[2].name, job.steps[3].name, job.steps[4].name, job.steps[5].name, job.steps[6].name, job.steps[7].name] == ["Verify Current Main Commit Before Credentials", "Check Out Repository", "Install Nix", "Verify Prior Restore Run", "Verify Protected Inputs", "Verify AWS Role Input", "Configure AWS Credentials", "Run Legacy Stage"]
-	job.steps[0].env == {"ACTUAL_SHA": "${{ github.sha }}", "EXPECTED_SHA": "${{ inputs.expected_sha }}", "GH_REPO": "${{ github.repository }}", "GH_TOKEN": "${{ github.token }}"}
-	trim(job.steps[0].run, "\n") == platform_maintenance_main_check
-	job.steps[1].uses == "chainguard-actions/actions-checkout@9b08549f11b1cea64a914e482f95fa1413656505"
-	job.steps[1].with == {"fetch-depth": 0, "persist-credentials": false}
-	job.steps[2].uses == "chainguard-actions/cachix-install-nix-action@043d5ae37e81d3c6b1604becbdc6aefbdc9fa909"
-	job.steps[2].with == {"enable_kvm": false, "github_access_token": "${{ secrets.GITHUB_TOKEN }}"}
-	provenance := [step | step := job.steps[_]; step.name == "Verify Prior Restore Run"]
-	count(provenance) == 1
-	provenance[0] == job.steps[3]
-	provenance[0].env == {"RUN_STAGE": "${{ inputs.legacy_stage }}", "PRIOR_RUN_ID": "39988927652", "ARCHIVE_REF": "${{ inputs.archive_ref }}", "EXPECTED_SHA": "${{ inputs.expected_sha }}", "GH_TOKEN": "${{ github.token }}"}
-	trim(provenance[0].run, "\n") == openclaw_resume_provenance_run
-	credentials := [step | step := job.steps[_]; step.name == "Configure AWS Credentials"]
-	count(credentials) == 1
-	credentials[0] == job.steps[6]
-	credentials[0].if == "inputs.legacy_stage != 'network-preflight'"
-	credentials[0]["with"]["role-duration-seconds"] == 25200
-	job.steps[4].name == "Verify Protected Inputs"
-	job.steps[4].env == {"OCTELIUM_AUTH_TOKEN": "${{ secrets.OCTELIUM_CI_AUTH_TOKEN }}"}
-	trim(job.steps[4].run, "\n") == `test -n "$OCTELIUM_AUTH_TOKEN"`
-	job.steps[5].name == "Verify AWS Role Input"
-	job.steps[5].if == "inputs.legacy_stage != 'network-preflight'"
-	job.steps[5].env == {"AWS_APPLY_ROLE_ARN": "${{ vars.AWS_ROLE_TO_ASSUME_HOMELAB || secrets.AWS_ROLE_TO_ASSUME_HOMELAB }}"}
-	trim(job.steps[5].run, "\n") == `test -n "$AWS_APPLY_ROLE_ARN"`
-	some step in job.steps
-	step.name == "Run Legacy Stage"
-	step == job.steps[7]
-	step.env == {"RUN_STAGE": "${{ inputs.legacy_stage }}", "BASELINE_REF": "${{ inputs.baseline_ref }}", "ARCHIVE_REF": "${{ inputs.archive_ref }}", "CACHE_REF": "${{ inputs.cache_ref }}", "OPENCLAW_RESUME_PROVENANCE": "${{ runner.temp }}/oce-resume-provenance.json", "OCTELIUM_AUTH_TOKEN": "${{ secrets.OCTELIUM_CI_AUTH_TOKEN }}", "GH_REPO": "${{ github.repository }}", "GH_TOKEN": "${{ github.token }}"}
-	contains(step.run, `export OPENCLAW_PHASE_FILE="${RUNNER_TEMP}/openclaw-phase"`)
-	contains(step.run, "set -euo pipefail\numask 077\n")
-	contains(step.run, "if [[ \"$RUN_STAGE\" == resume-restore ]]; then\n  export PRIOR_RUN_ID=39988927652\nfi\n")
-	contains(step.run, `if [[ "$RUN_STAGE" == network-preflight ]]; then
-  printf '%s\n' network-nix-entry >"$OPENCLAW_PHASE_FILE"
-fi`)
-	contains(step.run, `if [[ "$RUN_STAGE" == network-preflight ]]; then
-  printf '%s\n' network-kubeconfig >"$OPENCLAW_PHASE_FILE"
-fi`)
-	contains(step.run, `if [[ "$RUN_STAGE" == network-preflight ]]; then
-  printf '%s\n' network-kubectl-version >"$OPENCLAW_PHASE_FILE"
-fi`)
-	contains(step.run, `if [[ "$RUN_STAGE" == network-preflight ]]; then
-  printf '%s\n' network-source >"$OPENCLAW_PHASE_FILE"
-fi`)
-	contains(step.run, concat("", [`sha256sum --check --status <<<'5961619fd0e633a144d4230617067e16c8c87a6ea6773e8e4de172317085eced  scripts/ci/openclaw-enterprise-operations.sh'`, "\n", `sha256sum --check --status <<<'ad8cc3e6a959d69adbe3116a2af3e4c226f08221e51d0610e8df5c27dc20cfc6  scripts/openclaw-archive-status.py'`, "\n", `sha256sum --check --status <<<'24e540b78832995a011f37441701dc98167dc905fafb391c098d43e6db41e278  scripts/ci/openclaw-legacy-netns-preflight.py'`, "\n", `sha256sum --check --status <<<'71dffb033928d510d91a252b056ce540c8a377314b44dafb2b732d6fa8822d79  scripts/ci/openclaw-enterprise-upload.py'`, "\n", `sha256sum --check --status <<<'c32a6d36d561e9f3903193aae0bbbea0db66ee4bb19aa146be20ec55605a6708  scripts/ci/openclaw-enterprise-download.py'`, "\n", `sha256sum --check --status <<<'be00c82ecc835d07b2a0da4b002ec075d81e998a6bf98a643269e89d218b3a59  scripts/openclaw-discord-offline-cache.py'`, "\n", `sha256sum --check --status <<<'97c41edc52cc7370f97433824f3d9211e9f1ae8497e52a80c7cf75191c6a5037  scripts/ci/openclaw-discord-cache-publication.py'`, "\n", `bash scripts/ci/openclaw-enterprise-operations.sh "$RUN_STAGE"`, "\n"]))
-}
-
-approved_openclaw_enterprise_operation if {
-	dispatch := object.get(workflow_events, "workflow_dispatch", {})
-	count(dispatch.inputs) == 6
-	dispatch.inputs.expected_sha.required == true
-	dispatch.inputs.enterprise_stage.options == ["none", "bind-installation", "full-sync", "reconcile", "stop", "verification", "restore", "acceptance"]
-	dispatch.inputs.enterprise_stage.default == "none"
-	input.permissions == {}
-	count(input.jobs) == 4
-	static := input.jobs["static-policy"]
-	static.permissions == {"contents": "read"}
-	count(static.steps) == 4
-	static.steps[0].env == {"ACTUAL_SHA": "${{ github.sha }}", "EXPECTED_SHA": "${{ inputs.expected_sha }}", "LEGACY_STAGE": "${{ inputs.legacy_stage }}", "ENTERPRISE_STAGE": "${{ inputs.enterprise_stage }}", "BASELINE_REF": "${{ inputs.baseline_ref }}", "ARCHIVE_REF": "${{ inputs.archive_ref }}", "CACHE_REF": "${{ inputs.cache_ref }}"}
-	trim(static.steps[0].run, "\n") == openclaw_dispatch_guard
-	contains(static.steps[3].run, "nix develop --command bash scripts/ci/static-checks.sh --offline-verified")
-	job := input.jobs.enterprise
-	job["runs-on"] == "ubuntu-24.04"
-	job["timeout-minutes"] == 150
-	job.needs == ["static-policy"]
-	job.if == "github.repository == 'Stuhlmuller/homelab' && inputs.legacy_stage == 'none' && inputs.enterprise_stage != 'none' && inputs.enterprise_stage != 'bind-installation'"
-	job.concurrency == {"group": "openclaw-enterprise-operations-production", "cancel-in-progress": false, "queue": "max"}
-	job.environment.name == "homelab-production"
-	job.permissions == {"contents": "read"}
-	count(job.steps) == 5
-	[job.steps[0].name, job.steps[1].name, job.steps[2].name, job.steps[3].name, job.steps[4].name] == ["Verify Current Main Commit Before Credentials", "Check Out Repository", "Install Nix", "Recheck Current Main Commit Before Enterprise Stage", "Run Fixed Enterprise Stage"]
-	job.steps[0].env == {"ACTUAL_SHA": "${{ github.sha }}", "EXPECTED_SHA": "${{ inputs.expected_sha }}", "GH_REPO": "${{ github.repository }}", "GH_TOKEN": "${{ github.token }}"}
-	trim(job.steps[0].run, "\n") == platform_maintenance_main_check
-	job.steps[1].uses == "chainguard-actions/actions-checkout@9b08549f11b1cea64a914e482f95fa1413656505"
-	job.steps[1].with["persist-credentials"] == false
-	job.steps[1].with["fetch-depth"] == 0
-	job.steps[2].uses == "chainguard-actions/cachix-install-nix-action@043d5ae37e81d3c6b1604becbdc6aefbdc9fa909"
-	job.steps[2].with == {"enable_kvm": false, "github_access_token": "${{ secrets.GITHUB_TOKEN }}"}
-	job.steps[3].env == job.steps[0].env
-	trim(job.steps[3].run, "\n") == platform_maintenance_main_check
-	job.steps[4].env == {"RUN_STAGE": "${{ inputs.enterprise_stage }}", "EXPECTED_SHA": "${{ inputs.expected_sha }}", "OCTELIUM_AUTH_TOKEN": "${{ secrets.OCTELIUM_CI_AUTH_TOKEN }}", "GH_REPO": "${{ github.repository }}", "GH_TOKEN": "${{ github.token }}"}
-	trim(job.steps[4].run, "\n") == openclaw_enterprise_stage_run
-	binding := input.jobs.binding
-	binding["runs-on"] == "ubuntu-24.04"
-	binding.needs == ["static-policy"]
-	binding.if == "github.repository == 'Stuhlmuller/homelab' && inputs.legacy_stage == 'none' && inputs.enterprise_stage == 'bind-installation'"
-	binding.concurrency == {"group": "openclaw-enterprise-operations-production", "cancel-in-progress": false, "queue": "max"}
-	binding.environment.name == "homelab-production"
-	binding.permissions == {"contents": "read"}
-	binding["timeout-minutes"] == 30
-	count(binding.steps) == 5
-	[binding.steps[0].name, binding.steps[1].name, binding.steps[2].name, binding.steps[3].name, binding.steps[4].name] == ["Verify Current Main Commit Before Credentials", "Check Out Repository", "Install Nix", "Recheck Current Main Commit Before Binding", "Bind Reviewed Installation"]
-	binding.steps[0].env == job.steps[0].env
-	trim(binding.steps[0].run, "\n") == platform_maintenance_main_check
-	binding.steps[1].uses == "chainguard-actions/actions-checkout@9b08549f11b1cea64a914e482f95fa1413656505"
-	binding.steps[1].with["persist-credentials"] == false
-	binding.steps[2].uses == "chainguard-actions/cachix-install-nix-action@043d5ae37e81d3c6b1604becbdc6aefbdc9fa909"
-	binding.steps[2].with.enable_kvm == false
-	binding.steps[3].env == job.steps[0].env
-	trim(binding.steps[3].run, "\n") == platform_maintenance_main_check
-	binding.steps[4].env == {"EXPECTED_SHA": "${{ inputs.expected_sha }}", "OCTELIUM_AUTH_TOKEN": "${{ secrets.OCTELIUM_CI_AUTH_TOKEN }}"}
-	trim(binding.steps[4].run, "\n") == openclaw_enterprise_binding_run
-}
-
-openclaw_dispatch_guard := `set -euo pipefail
-test "${ACTUAL_SHA}" = "${EXPECTED_SHA}"
-case "${LEGACY_STAGE}:${ENTERPRISE_STAGE}" in
-  inventory:none|publish-inventory:none|archive:none|publish-archive:none|verify:none|prepare-restore:none|resume-restore:none|network-preflight:none|publish-discord-cache:none|transfer-discord-cache:none|none:bind-installation|none:full-sync|none:reconcile|none:stop|none:verification|none:restore|none:acceptance) ;;
-  *) echo '::error::Choose exactly one fixed operation stage.'; exit 2 ;;
-esac
-if [[ "$ENTERPRISE_STAGE" != none ]]; then
-  test -z "$BASELINE_REF"
-  test -z "$ARCHIVE_REF"
-  test -z "$CACHE_REF"
-fi
-if [[ "$LEGACY_STAGE" != transfer-discord-cache ]]; then
-  test -z "$CACHE_REF"
-fi
-if [[ "$LEGACY_STAGE" == resume-restore ]]; then
-  test "$ARCHIVE_REF" = '9f64b56a15c8a1c1b81606e0fa751157b09f47fb/39501240221'
-  test -z "$BASELINE_REF"
-fi
-if [[ "$LEGACY_STAGE" == network-preflight ]]; then
-  test -z "$BASELINE_REF"
-  test -z "$ARCHIVE_REF"
-fi
-if [[ "$LEGACY_STAGE" == publish-discord-cache ]]; then
-  test -z "$BASELINE_REF"
-  test -z "$ARCHIVE_REF"
-  test -z "$CACHE_REF"
-fi
-if [[ "$LEGACY_STAGE" == transfer-discord-cache ]]; then
-  [[ "$CACHE_REF" =~ ^[0-9a-f]{40}/[1-9][0-9]*$ ]]
-  test -z "$BASELINE_REF"
-  test -z "$ARCHIVE_REF"
-fi`
-
-openclaw_resume_provenance_run := `set -euo pipefail
-if [[ "$RUN_STAGE" == resume-restore ]]; then
-  sha256sum --check --status <<<'ac9b3903723c7cede72cb01642b31cdd3a88b31c2cf2e4efe56e282d21af1555  scripts/ci/openclaw-enterprise-resume-provenance.py'
-  python3 -I scripts/ci/openclaw-enterprise-resume-provenance.py \
-    --prior-run-id "$PRIOR_RUN_ID" --archive-ref "$ARCHIVE_REF" \
-    --current-sha "$EXPECTED_SHA" \
-    --receipt "${RUNNER_TEMP}/oce-resume-provenance.json"
-fi`
-
-openclaw_enterprise_stage_run := `set -euo pipefail
-umask 077
-private_log="$(mktemp)"
-trap 'rm -f "$private_log"' EXIT
-if ! {
-  sha256sum --check --status <<<'83da6b67e62edd35f755da82ede14e162e15710d5a7f08654a60650ca883517e  scripts/ci/openclaw-enterprise-stage.sh' &&
-  sha256sum --check --status <<<'47624c882acab3cd45b05fee4de6790f9e8781edce0676c717c0023f62f1f29a  scripts/ci/openclaw-enterprise-journal-operator.py' &&
-  sha256sum --check --status <<<'93391ac322fc7cbf63e066a18473dfcfabbf511ceabe5362ad95122cd4d04a17  scripts/ci/openclaw-enterprise-full-sync.sh' &&
-  timeout 140m nix develop --command bash scripts/ci/openclaw-enterprise-stage.sh "$RUN_STAGE"
-} >"$private_log" 2>&1; then
-  echo '::error::Enterprise stage blocked; private diagnostics withheld.'
-  exit 1
-fi
-echo 'Enterprise stage passed; private receipts withheld.'`
-
-openclaw_enterprise_binding_run := `set -euo pipefail
-umask 077
-private_log="$(mktemp)"
-chmod 600 "$private_log"
-trap 'rm -f "$private_log"' EXIT
-if ! {
-  ulimit -f 1024 &&
-  sha256sum --check --status <<<'f436d9c2e28e57071ed0613e47941aa17ac721c804362adc6f68e8f80eab4240  scripts/openclaw-enterprise-bind-installation.py' &&
-  test "$(jq -r '.bootstrap.serviceKeyFile // empty' scripts/config/openclaw-enterprise.json)" = /private/openclaw-enterprise/bootstrap/initial-admin-service-key.json &&
-  test -f /private/openclaw-enterprise/bootstrap/initial-admin-service-key.json &&
-  test -s /private/openclaw-enterprise/bootstrap/initial-admin-service-key.json &&
-  test "$(stat -c '%u:%a' /private/openclaw-enterprise/bootstrap/initial-admin-service-key.json)" = "$(id -u):600" &&
-  test -n "$OCTELIUM_AUTH_TOKEN" &&
-  timeout 10m nix develop --command bash <<'EOF'
-set -euo pipefail
-umask 077
-bash scripts/ci/install-kubeconfig.sh
-python3 -I scripts/openclaw-enterprise-bind-installation.py --expected-sha "$EXPECTED_SHA" --credential-file /private/openclaw-enterprise/bootstrap/initial-admin-service-key.json
-EOF
-} >"$private_log" 2>&1; then
-  echo '::error::Enterprise Installation binding blocked; private diagnostics withheld.'
-  exit 1
-fi
-echo 'Enterprise Installation binding verified; private receipts withheld.'`
-
 encrypted_harbor_diagnostic(job_name, job, step) if {
 	job_name == "mirror"
 	some command in job.steps
@@ -618,26 +336,6 @@ harbor_encrypted_diagnostic_step := {
 	"with": {
 		"name": "harbor-publication-error-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.batch }}",
 		"path": "${{ runner.temp }}/harbor-publication-error.gpg",
-		"if-no-files-found": "ignore",
-		"retention-days": 1,
-		"include-hidden-files": false,
-	},
-}
-
-encrypted_oce_diagnostic(job_name, job, step) if {
-	job_name == "publish"
-	some command in job.steps
-	trim(object.get(command, "run", ""), "\n") == oce_image_private_run
-	step == oce_encrypted_diagnostic_step
-}
-
-oce_encrypted_diagnostic_step := {
-	"name": "Retain Only Encrypted Failure Diagnostic",
-	"if": "failure()",
-	"uses": "chainguard-actions/actions-upload-artifact@ebf8f2543b7189e9a67dcac1af8cabbc5d7a3fd6",
-	"with": {
-		"name": "oce-image-error-${{ github.run_id }}-${{ github.run_attempt }}",
-		"path": "${{ runner.temp }}/oce-image-error.gpg",
 		"if-no-files-found": "ignore",
 		"retention-days": 1,
 		"include-hidden-files": false,
@@ -1060,10 +758,6 @@ private_live_output(run) if {
 	trim(run, "\n") == native_receipt_private_run
 }
 
-private_live_output(run) if {
-	trim(run, "\n") == openclaw_enterprise_binding_run
-}
-
 native_receipt_private_run := `set -euo pipefail
 umask 077
 private_log="$(mktemp)"
@@ -1097,38 +791,6 @@ native_receipt_artifact(job_name, job, step) if {
 	object.get(options, "retention-days", 0) == 30
 	object.get(options, "include-hidden-files", true) == false
 }
-
-private_live_output(run) if {
-	trim(run, "\n") == oce_image_private_run
-}
-
-oce_image_private_run := `set -euo pipefail
-umask 077
-private_log="$(mktemp)"
-trap 'rm -f "$private_log"' EXIT
-if ! bash >"$private_log" 2>&1 <<'EOF'
-set -euo pipefail
-umask 077
-bash scripts/ci/harbor-publish.sh publish-openclaw-enterprise --tailscale-kubernetes
-EOF
-then
-  python3 -I scripts/ci/harbor-encrypt-diagnostic.py "$private_log" \
-    "$RUNNER_TEMP/oce-image-error.gpg" >/dev/null 2>&1 || true
-  phase=unclassified
-  if [[ -f "$GITHUB_STEP_SUMMARY" ]]; then
-    phase_line="$(tail -n 1 "$GITHUB_STEP_SUMMARY")"
-    if [[ "$phase_line" == "Enterprise image publication failed at phase: "* ]]; then
-      candidate="${phase_line#*phase: }"
-      case "$candidate" in
-        preflight|private-route|harbor-auth|cleanup|signing-prepare|signing-create|signing-wait|signing-key|signature-verify|receipt|push-controller|push-runtime|push-cli|push-operator|upload-verify-controller|upload-verify-runtime|upload-verify-cli|upload-verify-operator|authenticated-pull-controller|authenticated-pull-runtime|authenticated-pull-cli|authenticated-pull-operator)
-          phase="$candidate" ;;
-      esac
-    fi
-  fi
-  echo "::error::Enterprise image publication failed at phase: $phase; private transport and registry output withheld."
-  exit 1
-fi
-echo "Pinned Enterprise controller/runtime/CLI/operator images published, signed, and fully pulled; private output withheld."`
 
 harbor_mirror_private_run := `set -euo pipefail
 umask 077
@@ -1315,7 +977,6 @@ approved_tailnet_harbor_publishers if {
 		"Deluge VPN Image": "3edd4fec2e6f79bb03bf236dda14d0a2e9ddaa07886499be32a7f626f6bba3f5",
 		"Harbor Core Images": "cf7c665e2e80d8e0be30e180506861e7abfee9428b974e55cdb8be89a88e41e6",
 		"NOFX Images": "2cf3f8ed977607954d1d62507ade3cc00c62e6056004499461de73c917aa1b20",
-		"OpenClaw Enterprise Images": "5f2ae3c356507d23f72a2b44e2cdb62fb38bcbb4fad8058f48fda9fef162529f",
 		"Publish Reviewed Helm Charts To Harbor": "5367acfc9ce344b42435c8eb4c1a2b100efac249d6f07bcfdf46dbe827a4c0d0",
 		"Verify Native Chainguard Harbor Imports": "222cb064b8ae6625c5e6858f5df97348100da254ef241b5c8469a44bb91574d2",
 	}
