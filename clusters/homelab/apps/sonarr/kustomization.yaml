@@ -15,5 +15,4 @@ resources:
   - media-storage.yaml
   - networkpolicy.yaml
   - serviceaccounts.yaml
-  - virtualservice.yaml
   - oidc.yaml

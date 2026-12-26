@@ -64,18 +64,6 @@ spec:
             k8s:app.kubernetes.io/name: policy-bot
             io.cilium.k8s.policy.serviceaccount: policy-bot
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: media
-            k8s:app.kubernetes.io/name: prowlarr
-            io.cilium.k8s.policy.serviceaccount: prowlarr
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: media
-            k8s:app.kubernetes.io/name: radarr
-            io.cilium.k8s.policy.serviceaccount: radarr
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: media
-            k8s:app.kubernetes.io/name: sonarr
-            io.cilium.k8s.policy.serviceaccount: sonarr
-        - matchLabels:
             k8s:io.kubernetes.pod.namespace: argocd
             k8s:app.kubernetes.io/name: argocd-server
             k8s:app.kubernetes.io/instance: argocd
@@ -92,10 +80,3 @@ spec:
             k8s:istio: ingressgateway
       toPorts:
         - ports: [{port: "443", protocol: TCP}]
-    - toEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: media
-            k8s:app.kubernetes.io/name: deluge
-            io.cilium.k8s.policy.serviceaccount: deluge
-      toPorts:
-        - ports: [{port: "8112", protocol: TCP}]

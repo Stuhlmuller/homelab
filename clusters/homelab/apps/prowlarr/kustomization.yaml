@@ -9,5 +9,4 @@ components:
 resources:
   - httproute.yaml
   - networkpolicy.yaml
-  - virtualservice.yaml
   - oidc.yaml

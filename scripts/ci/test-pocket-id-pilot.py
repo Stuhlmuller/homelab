@@ -1,6 +1,7 @@
 """Registration must reject unexpected principals before granting access."""
 
 import runpy
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -19,6 +20,32 @@ class PilotTest(unittest.TestCase):
         for app in ("compass", "radarr", "sonarr", "prowlarr", "deluge", "seerr"):
             with self.subTest(app=app), self.assertRaisesRegex(ValueError, "Unsupported"):
                 pilot["register"](self.fail, app, "owner", "unused")
+
+    def test_media_gateways_have_no_direct_browser_routes(self):
+        import yaml
+
+        apps = Path(__file__).resolve().parents[2] / "clusters/homelab/apps"
+        routes = yaml.safe_load((apps / "traefik/route-config/routes.yaml").read_text())
+        for app in pilot["MEDIA"]:
+            with self.subTest(app=app):
+                host = f"{app}.stinkyboi.com"
+                self.assertNotIn(host, str(routes["http"]["routers"]))
+                resources = list(yaml.safe_load_all(subprocess.check_output(
+                    ["kubectl", "kustomize", str(apps / app)]
+                )))
+                self.assertFalse(any(obj["kind"] == "VirtualService" for obj in resources))
+                route, = [obj for obj in resources if obj["kind"] == "HTTPRoute"]
+                policy, = [obj["spec"] for obj in resources if obj["kind"] == "SecurityPolicy"]
+                self.assertEqual(route["spec"]["hostnames"], [host])
+                self.assertEqual(policy["targetRefs"], [{
+                    "group": "gateway.networking.k8s.io", "kind": "HTTPRoute",
+                    "name": route["metadata"]["name"],
+                }])
+                oidc = policy["oidc"]
+                self.assertEqual(oidc["provider"]["issuer"], "https://id.stinkyboi.com")
+                self.assertEqual(oidc["redirectURL"], f"https://{host}/oauth2/callback")
+                self.assertEqual(oidc["clientIDRef"], {"name": app + ".oidc"})
+                self.assertEqual(oidc["clientSecret"], oidc["clientIDRef"])
 
     def test_media_registration_scope(self):
         self.assertEqual(set(pilot["MEDIA"]), {"radarr", "sonarr", "prowlarr", "deluge"})

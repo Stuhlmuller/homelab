@@ -13,18 +13,10 @@ spec:
   ingress:
     - fromEndpoints:
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: traefik
-            k8s:app.kubernetes.io/name: traefik
-            io.cilium.k8s.policy.serviceaccount: traefik
-        - matchLabels:
             k8s:io.kubernetes.pod.namespace: envoy-gateway-system
             k8s:gateway.envoyproxy.io/owning-gateway-name: prowlarr
             k8s:gateway.envoyproxy.io/owning-gateway-namespace: media
             io.cilium.k8s.policy.serviceaccount: envoy-media-prowlarr-0b4a5486
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: istio-system
-            k8s:istio: ingressgateway
-            io.cilium.k8s.policy.serviceaccount: istio-ingressgateway
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: monitoring
             k8s:app.kubernetes.io/name: uptime-kuma
@@ -96,9 +88,7 @@ spec:
     - from:
         - source:
             principals:
-              - cluster.local/ns/traefik/sa/traefik
               - cluster.local/ns/envoy-gateway-system/sa/envoy-media-prowlarr-0b4a5486
-              - cluster.local/ns/istio-system/sa/istio-ingressgateway
               - cluster.local/ns/monitoring/sa/uptime-kuma
               - cluster.local/ns/media/sa/radarr
               - cluster.local/ns/media/sa/sonarr
