@@ -244,7 +244,7 @@
         "octelium/octeliumee-rscserver": "81f5b4d700b25faf90890d79befd526eed375694b6084de6374c1e9f0948a7fa",
         "octelium/octeliumee-rscstore": "962321945d3a49408e4049978c78969b498f1727dc566fbad386b6d29dfa8c98",
         "octelium/octeliumee-secretman": "149ba1bcf503716e2076c16d5092a989093d00e4f15df594a22ca01f151615a1"
-      },
+      }, "$comment": "checkov:skip=CKV_SECRET_6: SHA-256 of the secretman NetworkPolicy spec.",
       "method": "Independently derived complete NetworkPolicy specs from pinned v0.22.0 Enterprise Genesis constructors and common labels; each matched a fresh read-only live spec and the historical raw spec hash. The generator binary was not executed and this fixture is inventory input, not a deployed policy.",
       "status": "source shape bound for all ten Octelium Enterprise Genesis policies; ingress identity and canary traffic remain unqualified"
     }

@@ -94,8 +94,6 @@ repos:
         entry: checkov -d clusters --framework kubernetes
         files: ^clusters/.*\.ya?ml$
       - id: checkov_secrets
-        # Only reviewed public identifiers and a policy digest. Keep -f last.
-        args: [--baseline, .checkov.baseline, --output-baseline-as-skipped, -f]
         types: [text]
         always_run: false
 

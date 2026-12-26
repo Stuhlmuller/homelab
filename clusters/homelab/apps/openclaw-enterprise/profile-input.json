@@ -6,6 +6,7 @@
     "controllerImage": "harbor.stinkyboi.com/homelab/homelab-oce-controller@sha256:b3de708695efcd5797c188912085dc46bb1408fa320d8f4fa03db4f2a45a06b2",
     "authBaseUrl": "https://console.oce.stinkyboi.com",
     "adminEmail": "operator@oce.example.invalid",
+    "$comment": "checkov:skip=CKV_SECRET_6: Name of the bootstrap password claim.",
     "bootstrapPasswordClaimName": "occ-bootstrap-admin-password",
     "apiClients": [
       {
@@ -63,6 +64,7 @@
     "gatewayStorageClassName": "openclaw-enterprise-agent-local",
     "nodeSelector": {"oce-role": "agents"},
     "gatewayNodeSelector": {"oce-role": "control"},
+    "$comment": "checkov:skip=CKV_SECRET_6: Naming prefix for transport Secrets.",
     "transportSecretPrefix": "openclaw-agent-transport"
   }
 }

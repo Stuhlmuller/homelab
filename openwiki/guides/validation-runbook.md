@@ -23,12 +23,12 @@ OpenWiki generates two sections in the [root index](../index.md). The
 with a list. The index keeps all other Markdown rules. Authored pages still
 require a single title.
 
-The [Checkov baseline](../../.checkov.baseline) records public Secret and
-key names, a claim name, a transport prefix and a NetworkPolicy digest.
-Checkov matches the finding fingerprint and rule across files. Review the
-actual value before adding a fingerprint. To audit without the baseline,
-run `checkov --framework secrets --enable-secret-scan-all-files -f PATH`
-with the file path in place of `PATH`. Changed values are scanned again.
+Run `pre-commit run checkov_secrets -a` to scan tracked text files. For
+reviewed public names and policy digests, the reason follows
+`checkov:skip=CKV_SECRET_6` in a YAML comment or a JSON `$comment` field.
+Checkov reads the matching line and its immediate neighbors. Recheck the
+reason whenever those lines change and remove the directive if it no
+longer applies.
 
 ## Pre-Mutation Checks
 
