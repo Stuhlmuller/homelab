@@ -3,9 +3,6 @@ type: runbook
 title: "Home Assistant"
 description: "Home Assistant in the homelab."
 tags: [homelab, operations]
-verified:
-  - by: openwiki/0.7.0
-    at: 2026-12-26T06:57:27.022Z
 sources:
   - id: openwiki-source-67338dfd492481a17f2180d2
     resource: repo://clusters/homelab/apps/home-assistant/lan.yaml
@@ -14,6 +11,9 @@ sources:
   - id: openwiki-source-5c1dea0d739404e5d25de00c
     resource: repo://clusters/homelab/platform/multus/lan-dhcp.yaml
 generated: { by: "codex", at: "2026-12-26T06:54:58.221Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T06:58:50.997Z
 ---
 
 # Home Assistant

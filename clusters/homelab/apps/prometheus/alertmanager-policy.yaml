@@ -53,14 +53,6 @@ spec:
       toPorts:
         - ports:
             - {port: "443", protocol: TCP}
-    - toEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: kagent
-            app.kubernetes.io/name: kagent-alert-adapter
-            io.cilium.k8s.policy.serviceaccount: kagent-alert-adapter
-      toPorts:
-        - ports:
-            - {port: "15008", protocol: TCP}
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
