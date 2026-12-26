@@ -5,12 +5,14 @@ description: "Argo CD Image Updater for the homelab."
 tags: [homelab, guides]
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T08:07:01.028Z
+    at: 2026-12-26T08:30:29.038Z
 sources:
   - id: openwiki-source-586287701f5fb195660044ae
     resource: repo://clusters/homelab/apps/bazarr/values.yaml
   - id: openwiki-source-15c2f9890debd09f0fa081ee
     resource: repo://IaC/homelab/us-west-2/apps/seerr/stack.hcl
+  - id: openwiki-source-c0298bf2a9abe434d64356e2
+    resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf
 generated: { by: "codex", at: "2026-12-26T07:52:01.732Z" }
 ---
 
@@ -697,14 +699,14 @@ identity mismatches, replacements and proof borrowed from another unit fail befo
 apply. The actual-provider regression exercises this guard on both removal plans
 and the reenrollment plan; it does not prove live controller reconciliation.
 
-For the three-source Radarr layout, include `jsonnet = {}` alongside
-`include` in the values reference directory during handoff. Remove that
-explicit default when restoring enrollment. The enrolled module adds it
-automatically. Without the matching handoff default, the provider can
-conflict with the existing Helm override when it applies the atomic source
-array, even though the chart and release are unchanged. See the
-[failed registration](https://github.com/Stuhlmuller/homelab/actions/runs/51891253989)
-and [source alignment](https://github.com/Stuhlmuller/homelab/pull/3407).
+For a three-source chart, keep the values reference directory limited to
+its placeholder include. The module leaves Jsonnet defaults and the primary
+chart's image parameters computed during enrollment. Kubernetes compares the
+source list atomically. Adding an empty Jsonnet object can conflict with a
+different field manager even when the chart is unchanged. See the
+[cert-manager apply](https://github.com/Stuhlmuller/homelab/actions/runs/51921687745).
+Check the actual source list before handoff and preserve the existing
+directory shape. Keep conflict forcing disabled for enrolled Applications.
 
 The two inputs are mutually exclusive. The handoff is only supported after the
 runtime collections were absent throughout enrolled desired configuration.

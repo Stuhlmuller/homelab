@@ -4,7 +4,7 @@ locals {
 
 inputs = {
   defaults = local.shared.argocd_defaults
-  dependencies = [
+  dependencies = ["../../argocd-image-updater/argocd",
     "../../../shared/aws-ssm-parameters",
     "../../external-secrets/argocd",
     "../../cert-manager/argocd",
@@ -12,6 +12,21 @@ inputs = {
     "../../platform-storage/argocd",
     "../blob-storage"
   ]
+  image_update = {
+    images = [{
+      alias            = "langfuse"
+      image_name       = "harbor.stinkyboi.com/proxy-dockerhub/langfuse/langfuse:4.105.0"
+      source_paths     = ["clusters/homelab/apps/langfuse/values.yaml"]
+      use_proxy_reader = true
+      helm             = { name = "langfuse.langfuse.web.image.repository", tag = "langfuse.langfuse.web.image.tag" }
+      }, {
+      alias            = "langfuse-worker"
+      image_name       = "harbor.stinkyboi.com/proxy-dockerhub/langfuse/langfuse-worker:4.105.0"
+      source_paths     = ["clusters/homelab/apps/langfuse/values.yaml"]
+      use_proxy_reader = true
+      helm             = { name = "langfuse.langfuse.worker.image.repository", tag = "langfuse.langfuse.worker.image.tag" }
+    }]
+  }
   spec = {
     sources = [
       {

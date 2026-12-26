@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4bbcbbf0de352c62b839f031fb1b3f1e68f3a8bad8e4618994777f4099fcd1d6",
+  "pageVersion": "sha256:67e4ebdcf7dc611a4bdb4a2a4df1d56a288867cce61e1e319ffb83c5bdad8c75",
   "claims": [
     {
       "id": "claim_732731dc8626403ca02c2daf55b25d17",
@@ -17,8 +17,8 @@
       "statement": "Legacy OpenClaw retains a registration with auto-sync enabled, one replica and suspended backup.",
       "evidence": [
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/openclaw/stack.hcl#L5-L16",
-          "version": "repo-lines-v1:sha256:4988502b36d5088c850e89a1ef1d54eec729fcfd7d490c2ffa262a09b221fd89:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3MTNjM2Y4MGJiODk0NTA3OTI2ZjFkZWIwZjFhNGE1MDgzMDAxMjU5ODFlZDM3MzNiOGJiYzU4Yjk5MjNlZjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmY2UyODk5NWFkYzJmNTI1YmEwNzJmODIyOGYyODUxYWUyMjcxNjA2NjMyMWJkNzg4OTRlYWYzMTZhMGY2NDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI1OWZlZWEyZjk3N2FkZTEyMWFmOWMwNWRkZGJhYTQ0ZjgyOTExNmY0NDBjMWMyODM3MzIxMmI3NDYwMjA2ZDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMwYjcyZjIzY2YxZjdlYzMyMDk5M2M0YTBjYjMwMTUwNTI4YmJkM2EwNDY1ZWI1ZGFkNDBkYjdhN2JlYmU3YWIifQ"
+          "resource": "repo://IaC/homelab/us-west-2/apps/openclaw/stack.hcl#L42-L45",
+          "version": "repo-lines-v1:sha256:e1d4ebf2af216e965a271b33091488467249047a20c5bd2ee821924bc2ed4601:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDIwMmE3NmQ3ZDJkZGI0NWNkMTlmYmZiY2E5NWFmODE4ZmQ4MzM5OGRjODExNGIxMWY3Y2RkNzgzZTBjMmMwYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWI2MmY2MGQ4NTkwYTU3OWNmNDZmOGQ2NzM3OGM0YzU3MmI5NjJjZWNjZGI5MGM3YTVmN2I0MmI5NjA3ODJhNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWQyNDMxNDUwMmZiZDBiM2I2MWE3N2I4MmQwMWExYTdhNjEyOTIzNzQ3MTUxMzIyNzk0NTYzNDg5OTU3NDA0NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmJhNzRlYTYyNTNjMDY4NzEzNGE1N2JmNDhlMGNmNjdkN2E3MGQzZGFlMjBiYWRjYTBhOWMyMTQzMWFmY2U1OCJ9"
         },
         {
           "resource": "repo://clusters/homelab/apps/openclaw/runtime-backup.yaml#L10-L16",
@@ -33,6 +33,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T07:26:23.750Z"
+    "at": "2026-12-26T08:27:29.450Z"
   }
 }

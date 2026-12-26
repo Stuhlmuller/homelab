@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:16173566565e120c9e02f827158d9aa321bd4e6dd8bc34813c04f7dfe4a5b13b",
+  "pageVersion": "sha256:d5c19c95d7d8f2b81b0b58cc1fcb52226bb3ddba32ef8274bc78188709617dee",
   "claims": [
     {
       "id": "claim_7ca3093989c54392a59aa3da83066a09",
@@ -21,10 +21,24 @@
           "version": "repo-lines-v1:sha256:0c8dda92cdf1b5ba78fd7f86fd6006f57d75ead12f18930b6e5f30d6f3c43984:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTc2MjU5YjU5NDk3YmU4Y2I3NDE0Y2ExMjIxOTZhZjkyMDA5YjZhYzg1OGI5YmZkMTQ0NGE4NGE3ZDMwYjdiOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2M0YzQ2ZjkwYzY0NTc3MGZhNTkxYmFmMzhiYWViMmU3NWU2ZmFhZGVmN2M3NzM3ZWM4NDhkMWE2YmM0MmUyMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjg2OGU1MGUwYmY4ZTFjOWM2N2Q1NmFjZTk5MTUzNjYxYjVkNTc5Zjc3ZDVhNGYwYTAxZGQ5MzE3NGRmOTI2NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjBhYzRlY2JlYzVlYTI1YmMzMzliYTY1MGVhOWQ1NTViZWUyY2ZjZTJmMDE0NDE3ODFiZGRhZGJkMzAzZDg3ZiJ9"
         }
       ]
+    },
+    {
+      "id": "claim_e431368c2de343f8abcd228e40dd80b8",
+      "statement": "Enrolled three-source Helm applications leave the image parameters and values directory Jsonnet defaults computed without forcing conflicts.",
+      "evidence": [
+        {
+          "resource": "repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf#L138-L141",
+          "version": "repo-lines-v1:sha256:ffc667574acbfa5111d1e75ba9baa2039fb89371f42e3a89572c7698d9083f0b:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmRkMDM2M2FjNjg1MjU0ZjZjNjg1MTFlYmQ3OTU5OTUwOTFjM2I5OWRkNWMwYmJhYjhlZmU4NDg1ZmEyZjgyMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGViYTg5MDZkZDYxZGQ5NWI4NjhjNjBhNTllZDliMzY5NTNkZTAzNTRjNTU5NTAzMGFjYzE1ZTdmZDgzNTk4ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjZmYjBiMTlhY2M2MTFhZGUzNDc3ZTI0MWQyNzkzODQwMjYyNWE5NDBmNDE2N2QwODgwNGRmODViZjY1MjNiZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDljZWQwNmI3OTY0OGFiOGEwMWI3MDUyZGMxMTJlN2UyZGIyMDZiYWRjYzRmNjQ1N2ZjNmExZjk2OTVmMDkwOSJ9"
+        },
+        {
+          "resource": "repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf#L235-L235",
+          "version": "repo-lines-v1:sha256:d0794673be3f5dc10f5aaaf220b78126a4176e85a6a75f6b795d97b5d3ea67c7:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDA3OTQ2NzNiZTNmNWRjMTBmNWFhYWYyMjBiNzgxMjZhNDE3NmU4NWE2YTc1ZjZiNzk1ZDk3YjVkM2VhNjdjNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDA3OTQ2NzNiZTNmNWRjMTBmNWFhYWYyMjBiNzgxMjZhNDE3NmU4NWE2YTc1ZjZiNzk1ZDk3YjVkM2VhNjdjNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTVjOTNlNjM0MTliMzA5YzAyM2Q5ODdlYWYwYmMxNzhhZjY0ZDRlNWYyNGU1NTVmOWI4ODBkN2FmZjJiNjQxMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjIsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGY3MzlhMDZjMWNiYjEyNDRlMzM2M2QzOGJjZjlmYTUwY2U4NGZlZDM5OWMyMTkzYTNjN2YwOGQ1OTkxOGIyYSJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T08:07:01.028Z"
+    "at": "2026-12-26T08:30:29.038Z"
   }
 }

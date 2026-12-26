@@ -79,8 +79,7 @@ prometheusOperator:
   image:
     registry: harbor.stinkyboi.com
     repository: proxy-quay/prometheus-operator/prometheus-operator
-    tag: v0.90.1
-    sha: 52a6a92d915ea2fa94314748d99db7a94922e3fe63274f6182fc033b9126b573
+    tag: v0.90.1@sha256:52a6a92d915ea2fa94314748d99db7a94922e3fe63274f6182fc033b9126b573
   resources:
     requests:
       memory: 128Mi
@@ -88,8 +87,7 @@ prometheusOperator:
     image:
       registry: harbor.stinkyboi.com
       repository: proxy-quay/prometheus-operator/prometheus-config-reloader
-      tag: v0.90.1
-      sha: 693faa0b87243cddca2cffb13586e4e2778b0cdf319cb2e601ba7af3fd19ef7d
+      tag: v0.90.1@sha256:693faa0b87243cddca2cffb13586e4e2778b0cdf319cb2e601ba7af3fd19ef7d
     resources:
       requests:
         memory: 32Mi

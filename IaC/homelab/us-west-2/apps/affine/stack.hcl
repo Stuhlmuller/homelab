@@ -9,10 +9,23 @@ inputs = {
     # Keep the serving pin until a paired database and PVC restore is verified.
     paused = true
     images = [{
-      alias        = "affine"
-      image_name   = "harbor.stinkyboi.com/mirror/toeverything/affine:stable"
-      source_paths = ["clusters/homelab/apps/affine/deployment.yaml"]
-      kustomize    = { name = "harbor.stinkyboi.com/mirror/ghcr.io/toeverything/affine" }
+      alias            = "affine"
+      image_name       = "harbor.stinkyboi.com/proxy-ghcr/toeverything/affine:0.27.2"
+      source_paths     = ["clusters/homelab/apps/affine/deployment.yaml"]
+      use_proxy_reader = true
+      kustomize        = { name = "harbor.stinkyboi.com/proxy-ghcr/toeverything/affine" }
+      }, {
+      alias            = "postgres"
+      image_name       = "harbor.stinkyboi.com/proxy-dockerhub/pgvector/pgvector:0.8.7-pg16-bookworm"
+      source_paths     = ["clusters/homelab/apps/affine/postgres.yaml"]
+      use_proxy_reader = true
+      kustomize        = { name = "harbor.stinkyboi.com/proxy-dockerhub/pgvector/pgvector" }
+      }, {
+      alias            = "redis"
+      image_name       = "harbor.stinkyboi.com/proxy-dockerhub/library/redis:8.2.13-bookworm"
+      source_paths     = ["clusters/homelab/apps/affine/redis.yaml"]
+      use_proxy_reader = true
+      kustomize        = { name = "harbor.stinkyboi.com/proxy-dockerhub/library/redis" }
     }]
   }
   spec = {

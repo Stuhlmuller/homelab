@@ -41,7 +41,7 @@ locals {
       try(jsonencode(local.values_source.directory), "") == jsonencode({ include = ".argocd-values-ref-placeholder.yaml" }))
     ) &&
     length(setsubtract(try(keys(local.companion_source), []), ["repoURL", "targetRevision", "path"])) == 0 &&
-    can(regex("^clusters/homelab/apps/[a-z0-9][a-z0-9-]*$", local.companion_source.path)) &&
+    can(regex("^clusters/homelab/(apps|platform)/[a-z0-9][a-z0-9-]*$", local.companion_source.path)) &&
     try(length(local.values_source.repoURL) > 0 && local.values_source.repoURL == local.companion_source.repoURL, false) &&
     try(length(local.values_source.targetRevision) > 0 && local.values_source.targetRevision == local.companion_source.targetRevision, false) &&
     length(local.helm_value_files) > 0 &&
@@ -52,18 +52,34 @@ locals {
     ])
   )
 
-  # Argo's typed client serializes the empty Jsonnet options on the values
-  # reference. Kubernetes compares sources atomically, even for metadata edits.
-  # Include the exact default without accepting arbitrary renderer options.
-  application_manifest = jsondecode(local.enrolled && local.helm_with_companion && can(local.values_source.directory) ? jsonencode(merge(var.manifest, {
-    spec = merge(var.manifest.spec, {
-      sources = [
-        local.render_source,
-        merge(local.values_source, { directory = merge(local.values_source.directory, { jsonnet = {} }) }),
-        local.companion_source,
-      ]
-    })
-  })) : jsonencode(var.manifest))
+  # Sources are atomic. Injecting directory.jsonnet = {} changes ownership
+  # even when only the chart's image parameters should be computed.
+  application_manifest = var.manifest
+
+  # A local wrapper chart may read its parent overlay's values file.
+  # Its sibling manifests remain outside the Helm parameter boundary.
+  wrapper_overlay = try(
+    length(local.sources) == 2 && local.render_kind == "helm" &&
+    length(setsubtract(keys(local.values_source), ["repoURL", "targetRevision", "path"])) == 0 &&
+    local.render_source.repoURL == local.values_source.repoURL &&
+    local.render_source.targetRevision == local.values_source.targetRevision &&
+    can(regex("^clusters/homelab/apps/[a-z0-9-]+$", local.values_source.path)) &&
+    local.render_source.path == "${local.values_source.path}/identity-chart" &&
+    length(local.helm_value_files) == 1 && local.helm_value_files[0] == "../values.yaml", false
+  )
+
+  # Only the local Kustomize source contains VPA workloads. The second
+  # source selects one CRD from a commit-pinned upstream directory.
+  vpa_crd_companion = try(
+    length(local.sources) == 2 && local.render_kind == "kustomize" &&
+    local.render_source.path == "clusters/homelab/apps/vpa" &&
+    local.values_source.repoURL == "https://github.com/kubernetes/autoscaler.git" &&
+    can(regex("^[0-9a-f]{40}$", local.values_source.targetRevision)) &&
+    local.values_source.path == "vertical-pod-autoscaler/deploy" &&
+    jsonencode(local.values_source.directory) == jsonencode({ include = "vpa-v1-crd-gen.yaml" }) &&
+    length(setsubtract(keys(local.values_source), ["repoURL", "targetRevision", "path", "directory"])) == 0,
+    false
+  )
 
   valid_source_topology = (
     local.has_single_source != (length(local.sources) > 0) &&
@@ -72,7 +88,7 @@ locals {
     try(local.render_source.directory, null) == null &&
     try(var.manifest.spec.sourceHydrator, null) == null &&
     length(local.source_refs) == length(distinct(local.source_refs)) &&
-    (local.ref_only_sources || local.helm_with_companion)
+    (local.ref_only_sources || local.helm_with_companion || local.wrapper_overlay || local.vpa_crd_companion)
   )
 
   helm_parameter_names = flatten([for image in local.images :
@@ -96,7 +112,8 @@ locals {
   )
   valid_source_paths = alltrue([for image in local.images :
     alltrue([for path in image.source_paths :
-      (!local.helm_with_companion && try(startswith(path, "${local.render_source.path}/"), false)) ||
+      (local.wrapper_overlay && try(path == "${local.values_source.path}/values.yaml", false)) ||
+      (!local.wrapper_overlay && !local.helm_with_companion && try(startswith(path, "${local.render_source.path}/"), false)) ||
       contains(local.referenced_helm_value_paths, path)
     ])
   ])
@@ -120,7 +137,8 @@ locals {
   ] : []
   image_override_path = "${local.has_single_source ? "spec.source" : "spec.sources[0]"}.${local.render_kind == "helm" ? "helm.parameters" : "kustomize.images"}"
   computed_field_defaults = concat(
-    local.default_computed_fields, local.multi_source_computed_fields, local.enrolled ? [local.image_override_path] : []
+    local.default_computed_fields, local.multi_source_computed_fields, local.enrolled ? [local.image_override_path] : [],
+    local.enrolled && local.helm_with_companion && can(local.values_source.directory) ? ["spec.sources[1].directory.jsonnet"] : []
   )
 
   image_updater_manifest = local.enrolled ? {

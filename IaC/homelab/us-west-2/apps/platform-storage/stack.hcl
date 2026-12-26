@@ -28,11 +28,11 @@ inputs = {
         kustomize      = {}
       }
     ]
-    # Preserve only Image Updater's two Helm overrides on this child Application.
-    ignoreDifferences = [{
+    # Preserve only Image Updater's two Helm overrides on each provisioner.
+    ignoreDifferences = [for child in ["cordium-local-path-provisioner", "nfs-subdir-external-provisioner"] : {
       group     = "argoproj.io"
       kind      = "Application"
-      name      = "cordium-local-path-provisioner"
+      name      = child
       namespace = "argocd"
       jqPathExpressions = [
         ".spec.source.helm.parameters[]? | select(.name == \"image.repository\" or .name == \"image.tag\")"

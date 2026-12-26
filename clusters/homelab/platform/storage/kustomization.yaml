@@ -9,6 +9,7 @@ resources:
   - access.yaml
   - provisioner-networkpolicy.yaml
   - nfs-subdir-external-provisioner-application.yaml
+  - nfs-image-updater.yaml
   - qnap-nfs41-qualification.yaml
   - qnap-nfs41-retain.yaml
   - kagent-postgres-nfs41

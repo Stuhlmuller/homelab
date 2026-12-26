@@ -15,6 +15,15 @@ inputs = {
         name = "controllers.sonarr.defaultContainerOptions.image.repository"
         tag  = "controllers.sonarr.defaultContainerOptions.image.tag"
       }
+      }, {
+      alias            = "busybox"
+      image_name       = "harbor.stinkyboi.com/proxy-dockerhub/library/busybox:1.38.0"
+      source_paths     = ["clusters/homelab/apps/sonarr/values.yaml"]
+      use_proxy_reader = true
+      helm = {
+        name = "controllers.sonarr.initContainers.prepare-config.image.repository"
+        tag  = "controllers.sonarr.initContainers.prepare-config.image.tag"
+      }
     }]
   }
   spec = {

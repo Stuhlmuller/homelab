@@ -4,7 +4,40 @@ locals {
 
 inputs = {
   defaults     = local.shared.argocd_defaults
-  dependencies = ["../../external-secrets/argocd", "../../cert-manager/argocd", "../../istio/argocd", "../../litellm/argocd", "../../platform-storage/argocd"]
+  dependencies = ["../../argocd-image-updater/argocd", "../../external-secrets/argocd", "../../cert-manager/argocd", "../../istio/argocd", "../../litellm/argocd", "../../platform-storage/argocd"]
+  image_update = {
+    images = [{
+      alias            = "runtime-app"
+      image_name       = "harbor.stinkyboi.com/proxy-ghcr/openclaw/openclaw:2026.11.4"
+      source_paths     = ["clusters/homelab/apps/openclaw/values.yaml"]
+      use_proxy_reader = true
+      helm             = { name = "controllers.openclaw.containers.app.image.repository", tag = "controllers.openclaw.containers.app.image.tag" }
+      }, {
+      alias            = "runtime-proxy"
+      image_name       = "harbor.stinkyboi.com/proxy-ghcr/openclaw/openclaw:2026.11.4"
+      source_paths     = ["clusters/homelab/apps/openclaw/values.yaml"]
+      use_proxy_reader = true
+      helm             = { name = "controllers.openclaw.containers.proxy.image.repository", tag = "controllers.openclaw.containers.proxy.image.tag" }
+      }, {
+      alias            = "runtime-00-operator-toolbox"
+      image_name       = "harbor.stinkyboi.com/proxy-dockerhub/nixos/nix:2.35.2"
+      source_paths     = ["clusters/homelab/apps/openclaw/values.yaml"]
+      use_proxy_reader = true
+      helm             = { name = "controllers.openclaw.initContainers.00-operator-toolbox.image.repository", tag = "controllers.openclaw.initContainers.00-operator-toolbox.image.tag" }
+      }, {
+      alias            = "runtime-01-runtime-storage"
+      image_name       = "harbor.stinkyboi.com/proxy-ghcr/openclaw/openclaw:2026.11.4"
+      source_paths     = ["clusters/homelab/apps/openclaw/values.yaml"]
+      use_proxy_reader = true
+      helm             = { name = "controllers.openclaw.initContainers.01-runtime-storage.image.repository", tag = "controllers.openclaw.initContainers.01-runtime-storage.image.tag" }
+      }, {
+      alias            = "runtime-bootstrap-config"
+      image_name       = "harbor.stinkyboi.com/proxy-ghcr/openclaw/openclaw:2026.11.4"
+      source_paths     = ["clusters/homelab/apps/openclaw/values.yaml"]
+      use_proxy_reader = true
+      helm             = { name = "controllers.openclaw.initContainers.bootstrap-config.image.repository", tag = "controllers.openclaw.initContainers.bootstrap-config.image.tag" }
+    }]
+  }
   spec = {
     syncPolicy = {
       automated = {

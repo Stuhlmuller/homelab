@@ -1,0 +1,21 @@
+---
+apiVersion: argocd-image-updater.argoproj.io/v1alpha1
+kind: ImageUpdater
+metadata:
+  name: nfs-subdir-external-provisioner
+  namespace: argocd
+spec:
+  writeBackConfig:
+    method: argocd
+  applicationRefs:
+    - namePattern: nfs-subdir-external-provisioner
+      useAnnotations: false
+      images:
+        - alias: provisioner
+          imageName: harbor.stinkyboi.com/mirror/registry.k8s.io/sig-storage/nfs-subdir-external-provisioner:v4.0.2
+          commonUpdateSettings:
+            updateStrategy: digest
+          manifestTargets:
+            helm:
+              name: image.repository
+              tag: image.tag

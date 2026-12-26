@@ -9,7 +9,22 @@ inputs = {
     }
   }
   defaults     = local.shared.argocd_defaults
-  dependencies = ["../../external-secrets/argocd", "../../cert-manager/argocd", "../../istio/argocd", "../../prometheus/argocd", "../../platform-storage/argocd"]
+  dependencies = ["../../argocd-image-updater/argocd", "../../external-secrets/argocd", "../../cert-manager/argocd", "../../istio/argocd", "../../prometheus/argocd", "../../platform-storage/argocd"]
+  image_update = {
+    images = [{
+      alias            = "grafana"
+      image_name       = "harbor.stinkyboi.com/proxy-dockerhub/grafana/grafana:13.4.1"
+      source_paths     = ["clusters/homelab/apps/grafana/values.yaml"]
+      use_proxy_reader = true
+      helm             = { tag = "image.tag" }
+      }, {
+      alias            = "dashboards"
+      image_name       = "harbor.stinkyboi.com/proxy-dockerhub/curlimages/curl:8.21.0"
+      source_paths     = ["clusters/homelab/apps/grafana/values.yaml"]
+      use_proxy_reader = true
+      helm             = { tag = "downloadDashboardsImage.tag" }
+    }]
+  }
   spec = {
     destination = {
       namespace = "monitoring"

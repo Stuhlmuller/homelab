@@ -20,10 +20,10 @@ sources:
     resource: repo://IaC/terragrunt-catalog/modules/tailscale-access/main.tf
   - id: openwiki-source-10c0c61cbb86e3690d1b2247
     resource: repo://specs/005-retire-public-app-dns/spec.md
-generated: { by: "codex", at: "2026-12-26T07:03:58.984Z" }
+generated: { by: "codex", at: "2026-12-26T08:27:29.450Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T08:14:49.531Z
+    at: 2026-12-26T08:27:29.450Z
 ---
 
 # GitOps Flow
@@ -229,7 +229,8 @@ limits the original cutover to 26 non-apex names. Preserve the apex, mail,
 certificate validation and unrelated names. For the current set, inspect
 [resolver values](../../clusters/homelab/platform/tailnet-dns/values.yaml).
 Test private DNS and HTTPS before any further retirement.
-The `tailnet-dns` Terragrunt unit depends on Tailscale and Traefik; Argo owns its
+The `tailnet-dns` Terragrunt unit depends on Tailscale, Traefik and Image Updater.
+Image Updater controls the resolver digest. Argo CD owns its
 stateless CoreDNS/k8s_gateway chart and configuration. Keep the Cloudflare Tunnel Deployment,
 old native catalog, credentials, and CI transport through their separate
 [ingress acceptance gates](../runbooks/tailnet-ingress.md). The cutover runbook
