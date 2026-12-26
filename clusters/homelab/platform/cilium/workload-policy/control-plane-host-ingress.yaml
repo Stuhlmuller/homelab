@@ -74,6 +74,12 @@ spec:
     # scoped to their named parent resources.
     - fromEndpoints:
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kagent
+            io.cilium.k8s.policy.serviceaccount: kagent-controller
+            app.kubernetes.io/instance: kagent
+            app.kubernetes.io/name: kagent
+            app.kubernetes.io/component: controller
+        - matchLabels:
             k8s:io.kubernetes.pod.namespace: agentbox-storage
             io.cilium.k8s.policy.serviceaccount: agentbox-local-path-provisioner
             app.kubernetes.io/instance: agentbox-local-path-provisioner
