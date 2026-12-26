@@ -60,6 +60,20 @@ spec:
         - ports:
             - {port: "53", protocol: UDP}
             - {port: "53", protocol: TCP}
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toFQDNs:
+        - matchName: github.com
+        - matchName: api.github.com
+        - matchName: codeload.github.com
+        - matchName: cache.nixos.org
+        - matchName: channels.nixos.org
+        - matchName: discord.com
+        - matchName: gateway.discord.gg
+        - matchName: openrouter.ai
+      toPorts:
+        - ports: [{port: "443", protocol: TCP}]
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: nora
