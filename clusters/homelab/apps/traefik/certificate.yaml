@@ -10,7 +10,6 @@ spec:
   dnsNames:
     - stinkyboi.com
     - "*.stinkyboi.com"
-    - "*.agents.oce.stinkyboi.com"
   issuerRef:
     group: cert-manager.io
     kind: ClusterIssuer

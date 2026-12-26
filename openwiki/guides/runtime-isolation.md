@@ -3,13 +3,13 @@ type: runbook
 title: "Runtime Isolation"
 description: "Runtime Isolation for the homelab."
 tags: [homelab, guides]
-verified:
-  - by: openwiki/0.7.0
-    at: 2026-12-26T06:58:31.153Z
 sources:
   - id: openwiki-source-1ee5e8318203d9fd90fcc1aa
     resource: repo://clusters/homelab/apps/bazarr/backup-cronjob.yaml
-generated: { by: "codex", at: "2026-12-26T06:58:31.153Z" }
+generated: { by: "codex", at: "2026-12-26T07:12:41.562Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T07:12:41.562Z
 ---
 
 # Runtime Isolation
@@ -37,9 +37,7 @@ Current entry points and controls are:
 
 Most existing non-privileged runtime namespaces use the `baseline` Pod Security
 profile so new workloads cannot silently add privileged containers, host
-networking, hostPath mounts, or other host-level access. The staged Enterprise
-foundation declares `restricted` enforcement for `openclaw-system` and
-`openclaw-agents`; neither namespace is active until its Application is synced.
+networking, hostPath mounts, or other host-level access.
 Move a namespace to `privileged` only with the documented justification and
 owner below. Baseline namespaces warn and audit against the stricter
 `restricted` profile so future chart changes surface before becoming runtime
@@ -451,8 +449,8 @@ Stage it in reviewed source before cutting over:
    must have no public `fallthrough` or `forward`; prove the pinned resolver
    returns no address for absent or unready endpoints after its 30-second
    cache bound. Keep its allowlist, Traefik routes, and Service annotation in
-   sync. Include a concrete `*.agents.oce.stinkyboi.com` child in the positive DNS
-   tests. Run the negative tailnet probe immediately after test-peer withdrawal,
+   sync.
+   Run the negative tailnet probe immediately after test-peer withdrawal,
    before the old A record expires. Longer client caches make the TailVIP
    traffic test necessary even if DNS is withdrawn. The
    [CoreDNS rewrite](../../clusters/homelab/platform/dns/coredns-configmap.yaml)

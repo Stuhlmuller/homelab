@@ -4,10 +4,6 @@ title: "Storage And State"
 description: "Etcd recovery, QNAP NFS and local volumes, workload backup ownership, and unresolved storage and restore gates."
 tags: ["architecture", "storage", "stateful"]
 sources:
-  - id: openwiki-source-3cae87753a0e502a1e05c1f3
-    resource: repo://clusters/homelab/apps/openclaw-enterprise-foundation/backup.sh
-  - id: openwiki-source-4b551d11e16fb851a8676ce2
-    resource: repo://clusters/homelab/apps/openclaw-enterprise-operator/journal.yaml
   - id: openwiki-source-00d374aa17b82a33b8b28024
     resource: repo://clusters/homelab/apps/openclaw/runtime-backup.yaml
   - id: openwiki-source-b26876230e53fd853d7bcbea
@@ -22,14 +18,12 @@ sources:
     resource: repo://clusters/homelab/apps/renovate/kustomization.yaml
   - id: openwiki-source-110352ff5d4b0f02cfa8b6d1
     resource: repo://clusters/homelab/apps/renovate/nfs41-cache-pvc.yaml
-  - id: openwiki-source-249f8996a9ec8263ee227cf0
-    resource: repo://IaC/homelab/us-west-2/apps/openclaw-enterprise-foundation/stack.hcl
   - id: openwiki-source-1f0ad12bbff1986d64be6620
     resource: repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-26T06:36:40.477Z" }
+generated: { by: "codex", at: "2026-12-26T07:26:23.750Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T07:22:52.690Z
+    at: 2026-12-26T07:26:23.750Z
 ---
 
 # Storage And State
@@ -941,12 +935,7 @@ failures so stale catalog state cannot trigger a silent redownload.
 
 The [legacy deployment](../../clusters/homelab/apps/openclaw/values.yaml)
 requests one replica and its [backup schedule](../../clusters/homelab/apps/openclaw/runtime-backup.yaml)
-is suspended. The separate [Enterprise foundation](../../IaC/homelab/us-west-2/apps/openclaw-enterprise-foundation/stack.hcl)
-disables automatic sync. Its [backup procedure](../../clusters/homelab/apps/openclaw-enterprise-foundation/backup.sh)
-requires a single stopped-writer marker and rejects changes during capture.
-The [operator journal](../../clusters/homelab/apps/openclaw-enterprise-operator/journal.yaml)
-requests 1 GiB of retained local storage. These declarations cannot prove
-that a backup ran or a journal is bound.
+is suspended.
 
 The stopped legacy OpenClaw used a shared Pod-local coordinator directory owned by UID/GID `1000`,
 mode `0700`, because the NFS export reports anonymous ownership. Persistent

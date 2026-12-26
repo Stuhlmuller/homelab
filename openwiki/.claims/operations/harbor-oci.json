@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:dfaf12984705cde8d143848256a3e9868524eaf60d4907ba874fb60a033bac82",
+  "pageVersion": "sha256:bda81b9217aaed4c6bfbf690f29df8ae786187b06bf58a2f7dbd7a736877aa74",
   "claims": [
     {
       "id": "claim_0a59e498ea474869b56bee24c9a1f386",
@@ -17,12 +17,8 @@
       "statement": "The registry listener uses TCP 9443 and restricts network sources to listed addresses including node and Cilium host IPs.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/traefik/authorizationpolicy.yaml#L51-L67",
-          "version": "repo-lines-v1:sha256:6e1f6791c7de9b5818f386bf101bfabc4012cfc4cb45cfb4d6276f42b49efe80:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzYTU5NjI3YTdjYzc0OGU0OWRjMGY4ZDg1MmIxYmY1NzhlOGYxYjJiM2Y1OTQyYTQ4MTIzMmFkNmQ4NjNkM2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY3MTdhMThiMjhkOGQ5NmMxMzA0YTBhNDlmYzI4YWFmZDUwZjhhM2IyNTM5ZTYzMGZjNzMyZDg1YzA0NzdkZjgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM4YTllNzRkYjAwZWI3NTQ5YTgxNjNlN2UwNTE2OTIzNjY5MTQyNzcxZmQxY2RhMjlmYmQzOTNkNzJhODRkYWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJkMTM1NDFmY2U5ODM4ZTFkNjBiYTRjNzI2YjgwMjQ5NmY4YTBmN2I2ZTM5MzRlODliNzJkNDc1YjBhNTRjZjkifQ"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/traefik/networkpolicy.yaml#L20-L32",
-          "version": "repo-lines-v1:sha256:3441e5830aa3420035078c63b75890f5c9a3f65594bda31737eb19dc159dffe7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk2ZTc1NmQ3YTE0ODJmNjRjYjQ3NmNjYTBjNDc0OTAxZDU3OTlmYmZkNTdhYzYxZDI2ZjdjNWIwN2Q4MTdiODciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlN2FmOGE0MGQ3ODgzYjBlYjQ5MTM1ZjYzN2IxZDE1MjE4YTMyOGQzYWIzYThjOGQzMjJjNDZlMzlhNDZmNTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEzOWJiZWFlMDRjOTQ2ODgxMjRkZDlhNDk2NzFiOTIwNjIxN2U0NGE0YmUzZmMyNmE5ZmZlNzVlODRmM2MyZTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI2ZDBkYzRkNTlhOTA4NDI5ZjZiNDczMzZlMTJmNDE0YWY4ZTM1MDU1NjNlMzJiMjVjMjM3ZDE3MjJhMWRlNjIifQ"
+          "resource": "repo://clusters/homelab/apps/traefik/networkpolicy.yaml#L12-L23",
+          "version": "repo-lines-v1:sha256:5cb1521fd73c85c020d6f87172cdcd81af5a5570b9de6eacc4560d9cfa6f0e6b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzYTU5NjI3YTdjYzc0OGU0OWRjMGY4ZDg1MmIxYmY1NzhlOGYxYjJiM2Y1OTQyYTQ4MTIzMmFkNmQ4NjNkM2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlN2FmOGE0MGQ3ODgzYjBlYjQ5MTM1ZjYzN2IxZDE1MjE4YTMyOGQzYWIzYThjOGQzMjJjNDZlMzlhNDZmNTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUwZTQ2MjcwM2ZhOTQ2ZWVkMDBjODlhOTRkNzMxN2M4ZWM4MDY4YTIwOTI2YTI1Mjk3OTUyOTg0ZWJhMTk0ZmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI2ZDBkYzRkNTlhOTA4NDI5ZjZiNDczMzZlMTJmNDE0YWY4ZTM1MDU1NjNlMzJiMjVjMjM3ZDE3MjJhMWRlNjIifQ"
         }
       ]
     },
@@ -103,16 +99,6 @@
       ]
     },
     {
-      "id": "claim_89190b43dbc541a481683f14a327fc0b",
-      "statement": "OpenClaw Enterprise pins the controller image by digest and uses a named installation Secret.",
-      "evidence": [
-        {
-          "resource": "repo://clusters/homelab/apps/openclaw-enterprise/values.yaml#L1-L6",
-          "version": "repo-lines-v1:sha256:91f20f4b382de9ad7f7adeec1e2162b99125b58a73db74bc79d00d0507b395f2:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjM0ZjRiMWRiYzg2NWU3ZTY5NDQ5N2Q5MGUyNzczMTIyM2RlMGY0OTJmOTg4YmIzNjBkOTNlYTc3MDRkMzZmNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjJkZjJjZWMxZmI2YzgwNDdiZjIwMDM4MGMzNzI5YzIzZWYxNThiMzgwZTI0MzNiMTYzMGViZjcxYWU2Y2ZjMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTIwN2YwZWNmNDg1NjFhZWQxOTEwMzMzM2RlYWY5YTRmYWM0MjkxOTBjZGY0NTk0MTNkOGYxNGQ4ZWE2ZTdjYSJ9"
-        }
-      ]
-    },
-    {
       "id": "claim_13da127738d247b7be8898b464a33e9a",
       "statement": "Harbor nginx authorizes Traefik and the dedicated Harbor Envoy principal on TCP 8080.",
       "evidence": [
@@ -157,7 +143,7 @@
       ]
     },
     {
-      "id": "claim_52581d7677fe41528c3027ecfad787f3",
+      "id": "claim_cd951290e93c4f8cae060f652f4d39e3",
       "statement": "OpenClaw downloads its pinned Nix profile from NORA raw storage and uses NORA for npm, with GitHub and API access separate from the Nix binary cache.",
       "evidence": [
         {
@@ -181,6 +167,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T07:26:37.653Z"
+    "at": "2026-12-26T07:30:47.305Z"
   }
 }

@@ -523,19 +523,19 @@ test_allows_mastodon_owned_credentials if {
 }
 
 test_argocd_can_read_only_harbor_pull_robot_password if {
-	allowed := deny with input as oce_secret("argocd", "/homelab/harbor/mirror-robot-pull-password")
+	allowed := deny with input as workload_secret("argocd", "/homelab/harbor/mirror-robot-pull-password")
 	count(allowed) == 0
-	denied := deny with input as oce_secret("argocd", "/homelab/harbor/mirror-robot-push-password")
+	denied := deny with input as workload_secret("argocd", "/homelab/harbor/mirror-robot-push-password")
 	some msg in denied
 	contains(msg, "outside its allowed application prefixes")
 }
 
 test_agentbox_pilots_can_read_only_their_exact_project_pull_password if {
 	every namespace in {"agentbox-pilot-a", "agentbox-pilot-b"} {
-		allowed := deny with input as oce_secret(namespace, "/homelab/harbor/agentbox-robot-pull-password")
+		allowed := deny with input as workload_secret(namespace, "/homelab/harbor/agentbox-robot-pull-password")
 		count(allowed) == 0
 		every key in {"/homelab/harbor/agentbox-robot-push-password", "/homelab/harbor/robot-pull-password", "/homelab/harbor/robot-push-password", "/homelab/harbor/agentbox-robot-pull-password/other", "/homelab/harbor/agentbox-robot-pull-password-extra"} {
-			denied := deny with input as oce_secret(namespace, key)
+			denied := deny with input as workload_secret(namespace, key)
 			some msg in denied
 			contains(msg, "outside its allowed application prefixes")
 		}
@@ -566,36 +566,6 @@ test_allows_only_declared_renovate_app_keys if {
 	violations := deny with input as renovate_secret("/homelab/renovate/github-app/other-key")
 	some msg in violations
 	contains(msg, "outside its allowed application prefixes")
-}
-
-oce_secret(namespace, key) := {
-	"apiVersion": "external-secrets.io/v1",
-	"kind": "ExternalSecret",
-	"metadata": {"name": "oce", "namespace": namespace},
-	"spec": {
-		"secretStoreRef": {"kind": "ClusterSecretStore", "name": "aws-ssm"},
-		"data": [{"secretKey": "value", "remoteRef": {"key": key}}],
-	},
-}
-
-test_openclaw_enterprise_secret_names_are_exact_and_split_by_namespace if {
-	system := {"postgres-admin-password", "postgres-migrator-password", "postgres-app-password", "postgres-backup-password", "session-auth-secret", "gateway-api-key"}
-	every suffix in system {
-		key := sprintf("/homelab/openclaw-enterprise/%s", [suffix])
-		violations := deny with input as oce_secret("openclaw-system", key)
-		count(violations) == 0
-	}
-	agent_allowed := deny with input as oce_secret("openclaw-agents", "/homelab/openclaw-enterprise/model-api-key")
-	count(agent_allowed) == 0
-	system_denials := deny with input as oce_secret("openclaw-system", "/homelab/openclaw-enterprise/model-api-key")
-	some system_denial in system_denials
-	contains(system_denial, "outside its allowed application prefixes")
-	agent_denials := deny with input as oce_secret("openclaw-agents", "/homelab/openclaw-enterprise/postgres-admin-password")
-	some agent_denial in agent_denials
-	contains(agent_denial, "outside its allowed application prefixes")
-	unknown_denials := deny with input as oce_secret("openclaw-agents", "/homelab/openclaw-enterprise/other-key")
-	some unknown_denial in unknown_denials
-	contains(unknown_denial, "outside its allowed application prefixes")
 }
 
 test_allows_codex_funnel_callback if {
@@ -638,56 +608,56 @@ test_codex_signer_reads_only_four_exact_runtime_credentials if {
 
 test_immich_database_secrets_are_exact_and_namespace_scoped if {
 	every key in {"/homelab/immich/postgres-admin-password", "/homelab/immich/postgres-app-password"} {
-		allowed := deny with input as oce_secret("immich", key)
+		allowed := deny with input as workload_secret("immich", key)
 		count(allowed) == 0
-		wrong_namespace := deny with input as oce_secret("ai", key)
+		wrong_namespace := deny with input as workload_secret("ai", key)
 		some namespace_msg in wrong_namespace
 		contains(namespace_msg, "outside its allowed application prefixes")
 	}
-	wrong_key := deny with input as oce_secret("immich", "/homelab/immich/postgres-app-password-extra")
+	wrong_key := deny with input as workload_secret("immich", "/homelab/immich/postgres-app-password-extra")
 	some key_msg in wrong_key
 	contains(key_msg, "outside its allowed application prefixes")
 }
 
 test_pocket_id_secrets_are_exact_and_namespace_scoped if {
 	every key in {"/homelab/pocket-id/postgres-admin-password", "/homelab/pocket-id/postgres-app-password", "/homelab/pocket-id/encryption-key"} {
-		allowed := deny with input as oce_secret("pocket-id", key)
+		allowed := deny with input as workload_secret("pocket-id", key)
 		count(allowed) == 0
-		wrong_namespace := deny with input as oce_secret("ai", key)
+		wrong_namespace := deny with input as workload_secret("ai", key)
 		some namespace_msg in wrong_namespace
 		contains(namespace_msg, "outside its allowed application prefixes")
 	}
-	wrong_key := deny with input as oce_secret("pocket-id", "/homelab/pocket-id/postgres-app-password-extra")
+	wrong_key := deny with input as workload_secret("pocket-id", "/homelab/pocket-id/postgres-app-password-extra")
 	some key_msg in wrong_key
 	contains(key_msg, "outside its allowed application prefixes")
 }
 
 test_sure_secrets_are_exact_and_namespace_scoped if {
 	every key in {"/homelab/sure/postgres-admin-password", "/homelab/sure/postgres-app-password", "/homelab/sure/secret-key-base"} {
-		allowed := deny with input as oce_secret("sure", key)
+		allowed := deny with input as workload_secret("sure", key)
 		count(allowed) == 0
-		wrong_namespace := deny with input as oce_secret("ai", key)
+		wrong_namespace := deny with input as workload_secret("ai", key)
 		some namespace_msg in wrong_namespace
 		contains(namespace_msg, "outside its allowed application prefixes")
 	}
-	wrong_key := deny with input as oce_secret("sure", "/homelab/sure/postgres-app-password-extra")
+	wrong_key := deny with input as workload_secret("sure", "/homelab/sure/postgres-app-password-extra")
 	some key_msg in wrong_key
 	contains(key_msg, "outside its allowed application prefixes")
 }
 
 test_uptime_kuma_secret_is_exact_and_monitoring_only if {
-	allowed := deny with input as oce_secret("monitoring", "/homelab/uptime-kuma/admin-password")
+	allowed := deny with input as workload_secret("monitoring", "/homelab/uptime-kuma/admin-password")
 	count(allowed) == 0
-	wrong_key := deny with input as oce_secret("monitoring", "/homelab/uptime-kuma/other-password")
+	wrong_key := deny with input as workload_secret("monitoring", "/homelab/uptime-kuma/other-password")
 	some key_msg in wrong_key
 	contains(key_msg, "outside its allowed application prefixes")
-	wrong_namespace := deny with input as oce_secret("ai", "/homelab/uptime-kuma/admin-password")
+	wrong_namespace := deny with input as workload_secret("ai", "/homelab/uptime-kuma/admin-password")
 	some namespace_msg in wrong_namespace
 	contains(namespace_msg, "outside its allowed application prefixes")
 }
 
 test_homepage_can_read_only_its_exact_harbor_ghcr_pull_password if {
-	allowed := deny with input as oce_secret("monitoring", "/homelab/harbor/proxy-ghcr-pull-password")
+	allowed := deny with input as workload_secret("monitoring", "/homelab/harbor/proxy-ghcr-pull-password")
 	count(allowed) == 0
 	every key in {
 		"/homelab/harbor/proxy-ghcr-pull-password-extra",
@@ -695,11 +665,11 @@ test_homepage_can_read_only_its_exact_harbor_ghcr_pull_password if {
 		"/homelab/harbor/proxy-dockerhub-pull-password",
 		"/homelab/harbor/proxy-quay-pull-password",
 	} {
-		denied := deny with input as oce_secret("monitoring", key)
+		denied := deny with input as workload_secret("monitoring", key)
 		some msg in denied
 		contains(msg, "outside its allowed application prefixes")
 	}
-	denied := deny with input as oce_secret("ai", "/homelab/harbor/proxy-ghcr-pull-password")
+	denied := deny with input as workload_secret("ai", "/homelab/harbor/proxy-ghcr-pull-password")
 	some msg in denied
 	contains(msg, "outside its allowed application prefixes")
 }
@@ -711,7 +681,7 @@ test_argocd_can_read_only_its_exact_proxy_reader_parameters if {
 		"/homelab/harbor/proxy-ghcr-pull-password",
 		"/homelab/harbor/proxy-quay-pull-password",
 	} {
-		allowed := deny with input as oce_secret("argocd", key)
+		allowed := deny with input as workload_secret("argocd", key)
 		count(allowed) == 0
 	}
 	every key in {
@@ -720,7 +690,7 @@ test_argocd_can_read_only_its_exact_proxy_reader_parameters if {
 		"/homelab/harbor/robot-pull-password",
 		"/homelab/harbor/proxy-unknown-pull-password",
 	} {
-		denied := deny with input as oce_secret("argocd", key)
+		denied := deny with input as workload_secret("argocd", key)
 		some msg in denied
 		contains(msg, "outside its allowed application prefixes")
 	}
@@ -730,7 +700,7 @@ test_argocd_can_read_only_its_exact_proxy_reader_parameters if {
 		"/homelab/harbor/proxy-quay-pull-password",
 	} {
 		every namespace in {"monitoring", "ai", "automation"} {
-			denied := deny with input as oce_secret(namespace, key)
+			denied := deny with input as workload_secret(namespace, key)
 			some msg in denied
 			contains(msg, "outside its allowed application prefixes")
 		}
@@ -741,7 +711,7 @@ test_image_updater_owned_reader_is_bound_to_one_secret if {
 	name := "harbor-homelab-pull"
 	key := "/homelab/harbor/robot-pull-password"
 	publisher := "/homelab/harbor/robot-push-password"
-	reader := object.union(oce_secret("argocd", key), {
+	reader := object.union(workload_secret("argocd", key), {
 		"metadata": {"name": name},
 		"spec": {
 			"target": {"name": name, "template": {"type": "kubernetes.io/dockerconfigjson"}},
@@ -769,7 +739,7 @@ test_image_updater_owned_reader_is_bound_to_one_secret if {
 test_dockerhub_kubelet_reader_is_bound_to_one_secret if {
 	name := "harbor-proxy-dockerhub-pull"
 	key := "/homelab/harbor/proxy-dockerhub-pull-password"
-	base := oce_secret("automation", key)
+	base := workload_secret("automation", key)
 	reader := object.union(base, {
 		"metadata": {"name": name},
 		"spec": {
@@ -814,7 +784,7 @@ test_renovate_readers_are_bound_to_their_own_secrets if {
 renovate_reader_is_isolated(project, other) if {
 	name := sprintf("harbor-proxy-%s-pull", [project])
 	key := sprintf("/homelab/harbor/proxy-%s-pull-password", [project])
-	reader := object.union(oce_secret("automation", key), {
+	reader := object.union(workload_secret("automation", key), {
 		"metadata": {"name": name},
 		"spec": {
 			"target": {"name": name, "template": {"type": "kubernetes.io/dockerconfigjson"}},
@@ -857,7 +827,7 @@ test_seerr_ghcr_reader_is_bound_to_one_secret if {
 	name := "seerr-harbor-pull"
 	key := "/homelab/harbor/proxy-ghcr-pull-password"
 	other_reader := "/homelab/harbor/proxy-quay-pull-password"
-	reader := object.union(oce_secret("media", key), {
+	reader := object.union(workload_secret("media", key), {
 		"metadata": {"name": name},
 		"spec": {
 			"target": {"name": name, "template": {"type": "kubernetes.io/dockerconfigjson"}},
@@ -883,7 +853,7 @@ test_seerr_ghcr_reader_is_bound_to_one_secret if {
 test_tailscale_dockerhub_reader_is_bound_to_one_secret if {
 	name := "harbor-proxy-dockerhub-pull"
 	key := "/homelab/harbor/proxy-dockerhub-pull-password"
-	base := oce_secret("tailscale", key)
+	base := workload_secret("tailscale", key)
 	reader := object.union(base, {
 		"metadata": {"name": name},
 		"spec": {
@@ -928,7 +898,7 @@ test_tailscale_dockerhub_reader_is_bound_to_one_secret if {
 test_public_tunnel_dockerhub_reader_is_bound_to_one_secret if {
 	name := "harbor-proxy-dockerhub-pull"
 	key := "/homelab/harbor/proxy-dockerhub-pull-password"
-	base := oce_secret("public-tunnel", key)
+	base := workload_secret("public-tunnel", key)
 	reader := object.union(base, {
 		"metadata": {"name": name},
 		"spec": {
@@ -972,7 +942,7 @@ test_public_tunnel_dockerhub_reader_is_bound_to_one_secret if {
 
 test_retired_media_backup_secrets_are_denied if {
 	every key in {"/homelab/media-backup/ca-certificate", "/homelab/media-backup/ca-private-key", "/homelab/media-backup/repository-password"} {
-		denied := deny with input as oce_secret("media", key)
+		denied := deny with input as workload_secret("media", key)
 		some msg in denied
 		contains(msg, "outside its allowed application prefixes")
 	}
@@ -1011,4 +981,13 @@ test_rejects_retired_enrollment_route if {
 		"metadata": {"namespace": "pocket-id", "name": "enrollment-ui"},
 	}
 	"Pocket ID temporary enrollment route must stay retired" in violations
+}
+workload_secret(namespace, key) := {
+	"apiVersion": "external-secrets.io/v1",
+	"kind": "ExternalSecret",
+	"metadata": {"name": "oce", "namespace": namespace},
+	"spec": {
+		"secretStoreRef": {"kind": "ClusterSecretStore", "name": "aws-ssm"},
+		"data": [{"secretKey": "value", "remoteRef": {"key": key}}],
+	},
 }

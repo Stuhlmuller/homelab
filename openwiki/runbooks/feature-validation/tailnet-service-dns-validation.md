@@ -3,13 +3,13 @@ type: runbook
 title: "Quickstart: Validate Private Tailnet Service DNS"
 description: "Quickstart: Validate Private Tailnet Service DNS in the homelab."
 tags: [homelab, operations]
-verified:
-  - by: openwiki/0.7.0
-    at: 2026-12-26T06:58:31.153Z
 sources:
   - id: openwiki-source-11b0c1d09769ac6f8cf5b7b0
     resource: repo://clusters/homelab/platform/tailnet-dns/values.yaml
 generated: { by: "codex", at: "2026-12-26T06:58:31.153Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T07:12:41.562Z
 ---
 
 # Quickstart: Validate Private Tailnet Service DNS
