@@ -1,0 +1,110 @@
+{
+  "failed_checks": [
+    {
+      "file": "/clusters/homelab/apps/codex-cloud-signer/externalsecret.yaml",
+      "findings": [
+        {
+          "resource": "38abc48c1eb5838519ab0372fbf38f1eb0f3f73c",
+          "check_ids": [
+            "CKV_SECRET_6"
+          ]
+        },
+        {
+          "resource": "76816e3dd24434df5ee83ae03730fd126e9a65da",
+          "check_ids": [
+            "CKV_SECRET_6"
+          ]
+        },
+        {
+          "resource": "e5229383b430e8538a5ec397f8683456c0f6e967",
+          "check_ids": [
+            "CKV_SECRET_6"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/clusters/homelab/apps/immich/externalsecret.yaml",
+      "findings": [
+        {
+          "resource": "fc4b79ff2005c1bfacead828184f0c8aad8fd860",
+          "check_ids": [
+            "CKV_SECRET_6"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/clusters/homelab/apps/kagent/values.yaml",
+      "findings": [
+        {
+          "resource": "fd347c1608ae0b15a70ea8769284aeb44f70db4c",
+          "check_ids": [
+            "CKV_SECRET_6"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/clusters/homelab/apps/openclaw-enterprise/installation.yaml",
+      "findings": [
+        {
+          "resource": "b34905fb692e6b1b108a7dfa4d2c3b2b5ef683cd",
+          "check_ids": [
+            "CKV_SECRET_6"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/clusters/homelab/apps/openclaw-enterprise/profile-input.json",
+      "findings": [
+        {
+          "resource": "4c854688a8888c241dae89b2c0036f1014dd193b",
+          "check_ids": [
+            "CKV_SECRET_6"
+          ]
+        },
+        {
+          "resource": "b34905fb692e6b1b108a7dfa4d2c3b2b5ef683cd",
+          "check_ids": [
+            "CKV_SECRET_6"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/clusters/homelab/apps/pocket-id/externalsecret.yaml",
+      "findings": [
+        {
+          "resource": "d780042543b5df978df33c6ab77e9d6f18d299c3",
+          "check_ids": [
+            "CKV_SECRET_6"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/clusters/homelab/apps/uptime-kuma/externalsecret.yaml",
+      "findings": [
+        {
+          "resource": "fc4b79ff2005c1bfacead828184f0c8aad8fd860",
+          "check_ids": [
+            "CKV_SECRET_6"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/openwiki/evidence/openclaw-enterprise-policy-review.json",
+      "findings": [
+        {
+          "resource": "900d958341a77ac728b81edab1190560c72fd655",
+          "check_ids": [
+            "CKV_SECRET_6"
+          ]
+        }
+      ]
+    }
+  ]
+}
