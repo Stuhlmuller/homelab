@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d04cd98f0d304962fad442b6dcdb1a6bf0598e807da236b0b789c23d669bfab1",
+  "pageVersion": "sha256:83ee3a37626d6e4d8abd9e2d73349b754e2c7b00720b6c9a334963729d407cc4",
   "claims": [
     {
       "id": "claim_81442342ddfc49fa9db2d62dca214bb7",
@@ -21,7 +21,7 @@
           "version": "repo-lines-v1:sha256:9ca4149788fc97fdcf55014612c2f475405a145611a01a824aec6ca05509df46:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWNhNDE0OTc4OGZjOTdmZGNmNTUwMTQ2MTJjMmY0NzU0MDVhMTQ1NjExYTAxYTgyNGFlYzZjYTA1NTA5ZGY0NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWNhNDE0OTc4OGZjOTdmZGNmNTUwMTQ2MTJjMmY0NzU0MDVhMTQ1NjExYTAxYTgyNGFlYzZjYTA1NTA5ZGY0NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTE1YzJiOWU2MmRkZjkxMTVmMTgxMDU3ZTg2ZDM1MDJiMDQzOThlODQ0MjMwNGVjZTc0MGY3MTIwMmIyOWM3NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTk4YjA2M2Q5YjQ3ZTY1Mzc5NjI1NTcyY2NlMTk3NjY5ZDU3NjdlMTJjMThiZTA3NTY1MmI4Y2Q5ODFjZThkNSJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/harbor/reconcile_registry.py#L240-L244",
+          "resource": "repo://clusters/homelab/apps/harbor/reconcile_registry.py#L245-L249",
           "version": "repo-lines-v1:sha256:4d9a9602692e18477fe7c9e958fcf064eb27764c0fbe72b552267f80bf2a42bd:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODYyNDA4YmU5OGMyYTE3M2FjYzJlNWIyZDA5YzdiMGQ5NDIxYTVlN2FmY2FhNmE0NzJmZGEwY2FjNWE4NzY0MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODhiOGQ0ZWVjYWY0ZDY3MDc1ZGVkNGIzNmE2MDVkOGJlNTg5MGM1ZWVmNDczYzM0YzE5YjU1ZDE2YzIzZTJiZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWI1NGZmYTQ2MjgzMTViY2Y4NDBjMGIwYTYzMDk2M2JlM2I5MzQxNTliNjU5NTU4OTgyNzJkYzFjYTk4NDAyZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzA3MWUwMGQ0MDFhOGM2NTdlZmNlMjQwNmFiZDVjNmQyZDljYTg4Y2I0YmZlMDVkYWNlMGVhZGQzZDc4YzZiNyJ9"
         }
       ]
@@ -35,14 +35,24 @@
           "version": "repo-lines-v1:sha256:511f4f29d0f4f8e6096a871ecbd3691bf67b8832ea92cd521dacc9a151e598d3:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTExZjRmMjlkMGY0ZjhlNjA5NmE4NzFlY2JkMzY5MWJmNjdiODgzMmVhOTJjZDUyMWRhY2M5YTE1MWU1OThkMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTExZjRmMjlkMGY0ZjhlNjA5NmE4NzFlY2JkMzY5MWJmNjdiODgzMmVhOTJjZDUyMWRhY2M5YTE1MWU1OThkMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODY2NjcyYmMwMjAwMmFjMGZlYjJlOTI3ZGY4MjQwMjBkMGY0OWU5ZjgyODkwYmRkMGQ5MTZiZGZjMjEwYzY3MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTk4YjA2M2Q5YjQ3ZTY1Mzc5NjI1NTcyY2NlMTk3NjY5ZDU3NjdlMTJjMThiZTA3NTY1MmI4Y2Q5ODFjZThkNSJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/harbor/reconcile_registry.py#L240-L244",
+          "resource": "repo://clusters/homelab/apps/harbor/reconcile_registry.py#L245-L249",
           "version": "repo-lines-v1:sha256:4d9a9602692e18477fe7c9e958fcf064eb27764c0fbe72b552267f80bf2a42bd:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODYyNDA4YmU5OGMyYTE3M2FjYzJlNWIyZDA5YzdiMGQ5NDIxYTVlN2FmY2FhNmE0NzJmZGEwY2FjNWE4NzY0MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODhiOGQ0ZWVjYWY0ZDY3MDc1ZGVkNGIzNmE2MDVkOGJlNTg5MGM1ZWVmNDczYzM0YzE5YjU1ZDE2YzIzZTJiZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWI1NGZmYTQ2MjgzMTViY2Y4NDBjMGIwYTYzMDk2M2JlM2I5MzQxNTliNjU5NTU4OTgyNzJkYzFjYTk4NDAyZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzA3MWUwMGQ0MDFhOGM2NTdlZmNlMjQwNmFiZDVjNmQyZDljYTg4Y2I0YmZlMDVkYWNlMGVhZGQzZDc4YzZiNyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_70adaa8a14324716a219200932976960",
+      "statement": "Harbor retains the 16 GiB talos-recovery-cache-03 claim on qnap-nfs41-retain with pruning and deletion disabled.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/harbor/pvc.yaml#L121-L134",
+          "version": "repo-lines-v1:sha256:0aaf63a104a82be6490159759643662fdcb958bedaa5377aab2b75fbeba859b7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3NmFlMTQyNDI4ZTc1NGI2N2Q3ZDZlM2RmZGJlMWI0NDhmMGJhYzM1NWQ4ZmEyNGVjOTQ3MWUyMWQ5MGI0MzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU3ZDhlNWM0Y2YwNzk5MmVkMDk4ZWQ4NjljYjQ3YjczMTA3YTQwZjRmOTJkOGRjYWE0ZjkxMGY5ODRlMzMyZjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUzNGVjYzY1MTA1NWYwNWRhN2NkOGY5YjVhOWFhNjE5Y2UyMjMzZTVkMmE1OTBhZTI5YmVhOGRlNDM3MDgyZDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T08:03:23.964Z"
+    "at": "2026-12-26T15:43:28.411Z"
   }
 }

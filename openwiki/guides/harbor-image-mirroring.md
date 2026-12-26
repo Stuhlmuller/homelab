@@ -4,14 +4,16 @@ title: "Kubernetes images in Harbor"
 description: "Kubernetes images in Harbor for the homelab."
 tags: [homelab, guides]
 sources:
+  - id: openwiki-source-93cb1122cf4864509263c603
+    resource: repo://clusters/homelab/apps/harbor/pvc.yaml
   - id: openwiki-source-60cc4e199c90c71a9371d8d4
     resource: repo://clusters/homelab/apps/harbor/reconcile_registry.py
   - id: openwiki-source-849d359e3ab38b880496cf00
     resource: repo://clusters/homelab/platform/image-policy/images.json
-generated: { by: "codex", at: "2026-12-26T07:30:53.569Z" }
+generated: { by: "codex", at: "2026-12-26T15:43:28.411Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T08:03:23.964Z
+    at: 2026-12-26T15:43:28.411Z
 ---
 
 # Kubernetes images in Harbor
@@ -803,10 +805,15 @@ The Talos image cache controller discovers local
 `TALOS_` ISO/vfat media or an `IMAGECACHE` partition. The QNAP share is the
 archive location.
 
-Both [retained claims](../../clusters/homelab/apps/harbor/pvc.yaml)
-use QNAP NFSv4.1. Preserve `harbor/talos-recovery-cache` for rollback.
-Use `harbor/talos-recovery-cache-02` for new media. The original claim
-cannot expand. Before copying, check the existing files, ISO, digest map
+The [retained claims](../../clusters/homelab/apps/harbor/pvc.yaml)
+use QNAP NFSv4.1. Preserve `harbor/talos-recovery-cache` and
+`harbor/talos-recovery-cache-02` for rollback. Use the 16 GiB
+`harbor/talos-recovery-cache-03` for new media. The storage class cannot
+expand existing claims. Keep the boot and upgrade images together in one
+ISO because the [Talos 1.11.3 controller](https://github.com/siderolabs/talos/blob/v1.11.3/internal/app/machined/pkg/controllers/cri/image_cache_config.go#L330-L355)
+selects one ISO volume alongside the optional disk cache.
+
+Before copying, check the existing files, ISO, digest map
 and one staging part fit within the claim and available NAS space.
 Record the selected claim and its bound PV's NFS path privately so a
 LAN operator can retrieve the archive when the
