@@ -82,6 +82,7 @@ spec:
         - matchName: api.github.com
         - matchName: github.com
         - matchName: api.n8n.io
+        - matchName: api.tailscale.com
         - matchName: license.n8n.io
         - matchName: blocklibrary.net
         - matchName: api.blocklibrary.net
