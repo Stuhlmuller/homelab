@@ -29,6 +29,22 @@ function validate(catalog) {
             if (m.target.headers && !same(m.target.headers, { "Content-Type": "application/x-www-form-urlencoded" })) throw new AdapterError("invalid-headers");
         }
     }
+    const slugs = new Set();
+    const enabled = new Set(catalog.monitors.filter(m => m.enabled).map(m => m.key));
+    if (!Array.isArray(catalog.statusPages)) throw new AdapterError("invalid-status-pages");
+    for (const { slug, title, groups } of catalog.statusPages) {
+        if (typeof slug !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slugs.has(slug)
+            || !title?.trim() || !groups || Array.isArray(groups) || !Object.keys(groups).length) throw new AdapterError("invalid-status-page");
+        slugs.add(slug);
+        const seen = new Set();
+        for (const [name, members] of Object.entries(groups)) {
+            if (!name.trim() || !Array.isArray(members) || !members.length) throw new AdapterError("invalid-status-group");
+            for (const key of members) {
+                if (!enabled.has(key) || seen.has(key)) throw new AdapterError("invalid-page-monitor");
+                seen.add(key);
+            }
+        }
+    }
     return catalog;
 }
 function projection(m) {
@@ -64,6 +80,9 @@ function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
 class NativeClient {
     constructor(socket, deadline = 15000) {
         this.socket = socket; this.deadline = deadline; this.observations = new Map();
+        socket.on("statusPageList", list => {
+            this.pages = new Map(Object.values(list).map(config => [config.slug, config]));
+        });
         const remember = (id, samples) => {
             const known = new Map((this.observations.get(Number(id)) || []).map(item => [item.time, item]));
             for (const item of samples) known.set(item.time, item);
@@ -97,6 +116,13 @@ class NativeClient {
             const [, list] = await Promise.all([this.request("getMonitorList"), event]);
             return list;
         } finally { clearTimeout(timer); this.socket.off("monitorList", listener); }
+    }
+    async publicGroups(slug) {
+        const response = await fetch(new URL("/api/status-page/" + slug, this.socket.io.uri), {
+            redirect: "error", signal: AbortSignal.timeout(this.deadline),
+        });
+        if (!response.ok) throw new AdapterError("status-page-read-failed");
+        return (await response.json()).publicGroupList;
     }
     close() { this.socket.disconnect(); }
 }
@@ -133,8 +159,54 @@ async function retention(client, password) {
     }
     return 0;
 }
+// Kuma sends page configuration on login, but serves ordered groups over HTTP.
+function pageGroups(page, monitors) {
+    return Object.entries(page.groups).map(([name, keys]) => ({
+        name,
+        monitorList: keys.map(key => {
+            const monitor = monitors.get(key);
+            if (!monitor?.active || !monitor.id) throw new AdapterError("missing-page-monitor");
+            return { id: monitor.id, sendUrl: false };
+        }),
+    }));
+}
+function pageMarker(slug) { return `/* ${PREFIX}status-page:${slug} */`; }
+function assertPageOwner(config, slug) {
+    // The temporary title survives an interrupted add before the first save.
+    if (config.slug !== slug || (config.title !== pageMarker(slug) && config.customCSS !== pageMarker(slug))) {
+        throw new AdapterError("status-page-conflict");
+    }
+}
+async function pageMatches(client, page, config, groups) {
+    if (!config || config.title !== page.title || config.customCSS !== pageMarker(page.slug) || config.showTags) return false;
+    const actual = await client.publicGroups(page.slug);
+    return same(groups, actual.map(group => ({
+        name: group.name,
+        monitorList: group.monitorList.map(m => ({ id: m.id, sendUrl: Boolean(m.sendUrl || m.url) })),
+    })));
+}
+async function reconcilePages(client, pages, monitors) {
+    let saved = 0;
+    for (const page of pages) {
+        const groups = pageGroups(page, monitors);
+        const slug = page.slug;
+        if (!client.pages.has(slug)) await client.request("addStatusPage", pageMarker(slug), slug);
+        const { config } = await client.request("getStatusPage", slug);
+        assertPageOwner(config, slug);
+        if (await pageMatches(client, page, config, groups)) continue;
+        const next = { ...config, title: page.title, customCSS: pageMarker(slug), showTags: false };
+        await client.request("saveStatusPage", slug, next, config.icon, groups);
+        client.pages.set(slug, next);
+        saved++;
+    }
+    return saved;
+}
 async function reconcile(client, catalog, password) {
     validate(catalog);
+    if (!client.pages) throw new AdapterError("missing-status-page-list");
+    for (const { slug } of catalog.statusPages) {
+        if (client.pages.has(slug)) assertPageOwner(client.pages.get(slug), slug);
+    }
     let existing = owned(await client.list());
     const desiredKeys = new Set(catalog.monitors.map(m => m.key));
     // Removal must be an explicit disabled catalog record, never an implicit delete.
@@ -176,6 +248,7 @@ async function reconcile(client, catalog, password) {
             count[desired.active ? "resumed" : "paused"]++;
         }
     }
+    count.pagesSaved = await reconcilePages(client, catalog.statusPages, owned(await client.list()));
     return count;
 }
 function options(args) {
@@ -242,7 +315,12 @@ async function verify(client, catalog) {
             observations: samples.map(sample => ({ status: sample.status, time: sample.time })) });
     }
     const extra = [...records.keys()].filter(key => !catalog.monitors.some(m => m.key === key));
-    return { ok: extra.length === 0 && monitors.every(m => m.defined && m.observed), healthy: monitors.every(m => m.healthy), extra, monitors };
+    const pages = [];
+    for (const page of catalog.statusPages) {
+        const defined = await pageMatches(client, page, client.pages?.get(page.slug), pageGroups(page, records));
+        pages.push({ slug: page.slug, defined });
+    }
+    return { pages, ok: pages.every(p => p.defined) && extra.length === 0 && monitors.every(m => m.defined && m.observed), healthy: monitors.every(m => m.healthy), extra, monitors };
 }
 async function waitForSamples(client, id, desiredStatus, count, afterId, timeout = 180000, cancelled = () => false) {
     const started = Date.now();
