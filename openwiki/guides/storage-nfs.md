@@ -12,10 +12,14 @@ sources:
     resource: repo://clusters/homelab/apps/openclaw/runtime-backup.yaml
   - id: openwiki-source-b26876230e53fd853d7bcbea
     resource: repo://clusters/homelab/apps/openclaw/values.yaml
-generated: { by: "codex", at: "2026-12-26T08:28:56.394Z" }
+  - id: openwiki-source-c0344060fc035a0a61380bbf
+    resource: repo://clusters/homelab/apps/prowlarr/config-storage.yaml
+  - id: openwiki-source-92474bde813160a39df91250
+    resource: repo://clusters/homelab/apps/prowlarr/values.yaml
+generated: { by: "codex", at: "2026-12-26T11:00:52.667Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T08:28:56.394Z
+    at: 2026-12-26T11:00:52.667Z
 ---
 
 # NFS Storage
@@ -1099,7 +1103,7 @@ coverage and identifies retained recovery data for retired workloads.
 | media-postgres | Sonarr, Radarr, and Prowlarr PostgreSQL databases | static `media-postgres-local` on `acer`; retained `nfs-default` backup claim | Nightly role globals without password hashes, six custom-format dumps, and checksums on retained NFS; 14-day retention; nominal 24-hour RPO, but actual RPO is the newest verified set; Grafana warns after 30 hours without a verified success | Fence the writer with the repository recovery overlay, restore globals plus all six matching dumps, then restart the media apps | Preserve both claims; the NFS physical copy is stale after local writes begin |
 | immich | Immich Valkey job queue | Retained 1Gi RWO claim `immich-valkey-data-nfs41` on `qnap-nfs41-retain`; currently unmounted | Manual private versioned S3 RDB capture and exact-version restore; a daily retained-NFS RDB smoke-backup component is staged but disconnected and suspended. No automatic offsite producer or measured recurring RPO | Verify isolated restore, seed the retained claim, then separately prove NFS-backed Valkey recovery before mounting it in the workload | Keep the original in-memory queue, S3 version, backup claim and unused data claim until the separate cutover succeeds |
 | Octelium (retired) | Former PostgreSQL, Redis AOF and Enterprise package state | Retained QNAP backing data | PostgreSQL capture has ended | Follow the [retained archive procedure](application-recovery.md#retained-octelium-archives) for an approved historical recovery | Preserve retained data and S3 archive versions |
-| prowlarr | config, indexer refs, PostgreSQL app/log databases | `nfs-default` | NFS backup for config plus PostgreSQL logical dump | Restore config PVC and PostgreSQL databases before app sync and re-test app integrations | Preserve PVCs |
+| prowlarr | configuration and PostgreSQL app/log databases | [Retained QNAP NFSv4.1 configuration](../../clusters/homelab/apps/prowlarr/config-storage.yaml) and separate media PostgreSQL | Application ZIP on the same NAS plus PostgreSQL logical dump | Stop the single writer before restoring. Verify the archive, configuration and both databases before starting. Test the indexer integrations. | Keep the original `prowlarr` claim offline. Reconcile newer writes before any rollback. |
 | bazarr | local SQLite/config, generated subtitles on `media-tv` and `media-movies` | retained local config PV on `zimaboard-0`, separate retained NFS backup claim, shared static `/media` claims | Verified config/database backup to NFS; caption sidecars need NAS media backup coverage | Stop Bazarr through GitOps, restore a verified config/database archive to its local claim, restore caption files from media backups if needed, then verify both libraries | Preserve config/backup/media claims; reverting the app image does not reverse a database migration |
 | radarr | `radarr-config-qnap` `active/`, PostgreSQL app/log databases, movies and downloads | `nfs-default` config and archive claims, local `media-postgres`, and static `/media` PVs | Nightly verified config archive on `radarr-config` with 14-day retention and PostgreSQL logical dump. `/media` needs separate backup coverage | Restore to `radarr-config-qnap` using the [config recovery procedure](#radarr-and-sonarr-configuration-recovery) | Preserve the current config and retained `radarr-config-local` for recovery |
 | sonarr | `sonarr-config-qnap` `active/`, PostgreSQL app/log databases, TV and downloads | `nfs-default` config and archive claims, local `media-postgres`, and static `/media` PVs | Nightly verified config archive on `sonarr-config` with 14-day retention and PostgreSQL logical dump. `/media` needs separate backup coverage | Restore to `sonarr-config-qnap` using the [config recovery procedure](#radarr-and-sonarr-configuration-recovery) | Preserve the current config and retained `sonarr-config-local` for recovery |
