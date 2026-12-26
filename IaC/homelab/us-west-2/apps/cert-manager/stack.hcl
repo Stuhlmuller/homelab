@@ -5,6 +5,7 @@ locals {
 inputs = {
   defaults     = local.shared.argocd_defaults
   dependencies = ["../../argocd-image-updater/argocd", "../../external-secrets/argocd"]
+  # The chart is v1.20.3, but all three runtime pins match v1.20.5.
   image_update = {
     images = [{
       alias            = "controller"

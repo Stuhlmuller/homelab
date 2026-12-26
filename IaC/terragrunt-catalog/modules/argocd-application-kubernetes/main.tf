@@ -52,18 +52,9 @@ locals {
     ])
   )
 
-  # Argo's typed client serializes the empty Jsonnet options on the values
-  # reference. Kubernetes compares sources atomically, even for metadata edits.
-  # Include the exact default without accepting arbitrary renderer options.
-  application_manifest = jsondecode(local.enrolled && local.helm_with_companion && can(local.values_source.directory) ? jsonencode(merge(var.manifest, {
-    spec = merge(var.manifest.spec, {
-      sources = [
-        local.render_source,
-        merge(local.values_source, { directory = merge(local.values_source.directory, { jsonnet = {} }) }),
-        local.companion_source,
-      ]
-    })
-  })) : jsonencode(var.manifest))
+  # Sources are atomic. Injecting directory.jsonnet = {} changes ownership
+  # even when only the chart's image parameters should be computed.
+  application_manifest = var.manifest
 
   # A local wrapper chart may read its parent overlay's values file.
   # Its sibling manifests remain outside the Helm parameter boundary.
@@ -146,7 +137,8 @@ locals {
   ] : []
   image_override_path = "${local.has_single_source ? "spec.source" : "spec.sources[0]"}.${local.render_kind == "helm" ? "helm.parameters" : "kustomize.images"}"
   computed_field_defaults = concat(
-    local.default_computed_fields, local.multi_source_computed_fields, local.enrolled ? [local.image_override_path] : []
+    local.default_computed_fields, local.multi_source_computed_fields, local.enrolled ? [local.image_override_path] : [],
+    local.enrolled && local.helm_with_companion && can(local.values_source.directory) ? ["spec.sources[1].directory.jsonnet"] : []
   )
 
   image_updater_manifest = local.enrolled ? {
