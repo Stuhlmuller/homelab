@@ -83,6 +83,7 @@ spec:
         - matchName: github.com
         - matchName: api.n8n.io
         - matchName: license.n8n.io
+        - matchName: blocklibrary.net
       toPorts:
         - ports:
             - {port: "443", protocol: TCP}
