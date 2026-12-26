@@ -38,10 +38,10 @@ sources:
     resource: repo://clusters/homelab/platform/image-policy/kustomization.yaml
   - id: openwiki-source-39361a18d9768ea863a2c472
     resource: repo://clusters/homelab/talos/patches/harbor-registry-host.yaml
-generated: { by: "codex", at: "2026-12-26T05:38:31.103Z" }
+generated: { by: "codex", at: "2026-12-26T06:34:41.285Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:04:13.742Z
+    at: 2026-12-26T06:34:41.285Z
 ---
 
 # Harbor Private OCI Registry
@@ -1893,8 +1893,6 @@ existing harbor-pull Secret, and the core Deployment retains RollingUpdate.
 The [app runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/harbor/README.md) records recovery.
 
 ## Cilium image prerequisite
-
-## Cleanuparr image prerequisite
 
 ## Valkey memory during scanning
 

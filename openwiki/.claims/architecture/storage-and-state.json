@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b4c43603c967de9ce9285931f8c1a95f06a2946f0c745ad75730a5d8b3323574",
+  "pageVersion": "sha256:7378084f93a2d6f18b44df7a4593437268096675bdc34eb4816366b0c5fb3429",
   "claims": [
     {
       "id": "claim_811fecbf7d96434297a5c741d52e0d91",
@@ -117,7 +117,7 @@
           "version": "repo-lines-v1:sha256:7a9fc252df69367c6034c366b205656c88b8e46af70a4debeb089a384be64ec0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEwOWUwNTYzNmM2OWJkMzhjY2VmZWY2MTg3NTYzMzBiN2JmN2NhZTFjZTRiZDY1NWEyYjgxMmE5MDhmYWMxMDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjczMTBhOWQzNzQwM2Y4YWY3ZmU3M2E2OGU2ZjlkNzJlNTczNTFmYWFmNmQ2OGZkMTk4ZmEyZmRlYzg0ZjZmYmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5ODI2ZDA0MzVjNzc0NzVhNjFiMDQ3MzMwN2VlNzE5MjA0MGYxMjhkNTZlZjljZmI3NmU3NjBmZjE1NmE3ZGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMxMmYzNjVmYjA3YjcxYjcxZmQyNmNhODg3MTk4Njg3MDMwZGI0NzBmZjA0YTQ1YmUxM2U4NjY2N2M3NWYwOGMifQ"
         },
         {
-          "resource": "repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl#L888-L897",
+          "resource": "repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl#L891-L900",
           "version": "repo-lines-v1:sha256:f9e5478bbcb87e8c0243aee0b714b2ab8a240bc5a2e3adcb33e780d37bbc5103:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlkYzI0NmNjNDI5MmY3ZWM2ZGQ3OGI4OGRiMTc4YzExOWU4NjI5OTQyNjdjMTQ0MTM2MjZjMGI0Y2QzMDcyZGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFmOTRiOTljODAxM2Q3MGNmYWI1ZTBjNWY1OWVlMGU5ZTI3YjMzYmZjNWMxMTc1NTVjMDVhNTRmN2EyMzZhNzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY5NGY1ODJmMjkzM2Q5MmIxNjYwNGY4NzVjYTBmOTRlNzRhZjU4YmJiNjEyZWZkMmU0OGQ5YWMwOTc3MjUyZTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgzOTQ1ZGU1MTJlYzRiNTk4OGFjYjIwOTRjMDNiNWNjMzE3YjVmZjU2Y2U1NDE0Njc4YjJmOTQ4MTAwNzYwMTkifQ"
         }
       ]
@@ -125,6 +125,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T06:10:50.932Z"
+    "at": "2026-12-26T06:34:41.285Z"
   }
 }

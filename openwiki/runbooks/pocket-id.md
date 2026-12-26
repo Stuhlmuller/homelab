@@ -3,6 +3,13 @@ type: runbook
 title: "Pocket ID enrollment and recovery"
 description: "Private issuer bootstrap, application compatibility, restore checks and recovery."
 tags: [identity, gateway, recovery]
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T06:34:41.285Z
+sources:
+  - id: openwiki-source-f5556484826ba58dc9603a8e
+    resource: repo://clusters/homelab/apps/maintainerr/values.yaml
+generated: { by: "codex", at: "2026-12-26T06:34:41.285Z" }
 ---
 
 # Pocket ID enrollment and recovery
@@ -419,7 +426,6 @@ against the pinned build before enabling it.
 | Application | Staged settings |
 | --- | --- |
 | Mastodon | `OIDC_ISSUER=https://id.stinkyboi.com`, `OIDC_DISCOVERY=true`, `OIDC_SCOPE=openid,profile,email`, `OIDC_UID_FIELD=sub`, `OIDC_USE_PKCE=true`, `OIDC_SECURITY_ASSUME_EMAIL_IS_VERIFIED=false`, `OIDC_REDIRECT_URI=https://mastodon.stinkyboi.com/auth/auth/openid_connect/callback` |
-| Cleanuparr | Issuer `https://id.stinkyboi.com`, [callback](https://github.com/Cleanuparr/Cleanuparr/blob/v2.11.3/code/backend/Cleanuparr.Api/Features/Auth/Controllers/AuthController.cs) `https://cleanuparr.stinkyboi.com/api/auth/oidc/callback`. Link from the existing owner session. |
 | Dispatcharr | Keep reverse proxy auth disabled until the exact peer is known. Set `DISPATCHARR_TRUSTED_PROXIES` only for the isolated gateway, remove client `X-Forwarded-User` and inject the verified mapped username. Refuse unknown users. |
 | NOFX | Keep local JWT issuance and trading disabled while paused. No safe OIDC mapping established. |
 
@@ -468,11 +474,10 @@ and [application](../guides/sso-apps.md) guides for the machine paths.
 | Harbor core 42bf419c8ade | Database | [OIDC](https://goharbor.io/docs/2.15.0/administration/configure-authentication/oidc-auth/) candidate | infrastructure-admins proposed | Yes | Retained | No | Core ready | Non-admin local accounts block supported mode change. Verify project ownership, robot pulls and recovery last. |
 | Mastodon 4.7.3 | Local | [OmniAuth OIDC](https://github.com/mastodon/mastodon/blob/v4.7.3/config/initializers/3_omniauth.rb) candidate | social-users proposed | Yes | Retained | Untested | Paused | Preserve handles and federation. Exclude signed ActivityPub and mobile clients. |
 | Dispatcharr edc4167e5fc3 | Local | [Proxy login](https://github.com/Dispatcharr/Dispatcharr/blob/main/apps/accounts/tests/test_reverse_proxy_auth.py) candidate | media-admins proposed | Yes | Retained | Untested | Paused | Verify build, strip incoming identity headers, trust only Envoy and keep NAS NodePort 31991 playback-only. |
-| Cleanuparr cdfeff21366b | Local | [OIDC](https://github.com/Cleanuparr/Cleanuparr/blob/v2.11.3/code/backend/Cleanuparr.Infrastructure/Features/Auth/OidcAuthService.cs) candidate | media-admins proposed | Verify owner | Retained | Untested | Paused | Confirm 2.11.3 support in image and preserve PostSync token login. |
 | NOFX a4d5dc78247d | Local and JWT | Retain | trading-admins proposed | Native accounts | Retained | No | Paused | No verified provider for trading sessions. Keep trading stopped. |
 | OpenClaw 2026.9.5 | Token and pairing | [Trusted proxy](https://docs.openclaw.ai/gateway/trusted-proxy-auth) candidate | ai-admins proposed | Verify mapping | Token | Untested | Paused | Verify allowlist, origin, WebSockets and pairing. Preserve CLI access. |
 | Compass 4bc3722255a9 | Open on tailnet | Unchanged | None | Shared | None | N/A | Ready | Preserve dashboard access and independent checks on linked apps. |
-| Bazarr eadd15749fab, Maintainerr 89dc965ed21a, kagent 0.10.6 | Open on tailnet | Unchanged | None | Shared | None | N/A | Paused | Keep existing network restrictions. Do not activate for testing. |
+| Maintainerr 89dc965ed21a | Open on tailnet | Unchanged | None | Shared | None | N/A | Paused | Keep existing network restrictions. Do not activate for testing. |
 
 <!-- markdownlint-enable MD013 -->
 

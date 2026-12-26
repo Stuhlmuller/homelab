@@ -14,10 +14,10 @@ sources:
     resource: repo://clusters/homelab/platform/tailnet-dns/values.yaml
   - id: openwiki-source-d15d8af567654cd0f94c3158
     resource: repo://IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-26T06:10:50.932Z" }
+generated: { by: "codex", at: "2026-12-26T06:34:41.285Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:10:50.932Z
+    at: 2026-12-26T06:34:41.285Z
 ---
 
 <!-- markdownlint-disable MD013 -->
@@ -231,12 +231,6 @@ cannot share a host with each other or another exclusive batch workload.
 The [Sonarr config backup](../../clusters/homelab/apps/sonarr/backup-cronjob.yaml)
 also joins the group and selects `batch-memory=6gi-plus`. This applies only to
 the portable backup job. The Sonarr application keeps its existing placement.
-
-CleanUpArr's [initial PostSync backup](../../clusters/homelab/apps/cleanuparr/backup-job.yaml)
-and [daily backup](../../clusters/homelab/apps/cleanuparr/backup-cronjob.yaml)
-also join the group and remain pinned to `zimaboard-0`. The daily run is at
-05:22 Pacific, seven minutes after Bazarr's 04:45 start plus its 30-minute
-deadline. This preserves a short buffer without changing either job's deadline.
 
 Before applying the unit or replacing a node, run
 `kubectl get nodes -L homelab.stuhlmuller.dev/batch-memory -o wide` and

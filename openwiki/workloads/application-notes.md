@@ -567,3 +567,12 @@ and manager startup before changing probes.
 Terragrunt owns the Kagent Application registration. Reconcile that unit
 if the Application disappears. Argo self-healing corrects drift in its
 children while the registration exists. Pruning remains disabled.
+
+## Renovate scheduling
+
+The [hourly job](../../clusters/homelab/apps/renovate/cronjob.yaml) has a
+55-minute deadline including time pending on the verified cache node.
+A 28-minute wait left only 12 minutes of execution under the former deadline.
+Compare the Job start time with the container start time when diagnosing
+DeadlineExceeded. Keep Forbid concurrency and the cache lock. Check the next
+scheduled completion and the Software Delivery heartbeat together.
