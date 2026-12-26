@@ -8,16 +8,6 @@ controllers:
       imagePullSecrets:
         - name: harbor-proxy-dockerhub-pull
       automountServiceAccountToken: false
-      affinity:
-        nodeAffinity:
-          preferredDuringSchedulingIgnoredDuringExecution:
-            - weight: 100
-              preference:
-                matchExpressions:
-                  - key: kubernetes.io/hostname
-                    operator: In
-                    values:
-                      - zimaboard-1
       securityContext:
         runAsGroup: 1000
         runAsNonRoot: true
