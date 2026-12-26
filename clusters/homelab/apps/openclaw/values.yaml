@@ -85,7 +85,7 @@ controllers:
         dependsOn: 00-operator-toolbox
         image:
           repository: harbor.stinkyboi.com/proxy-ghcr/openclaw/openclaw
-          tag: "2026.9.5@sha256:ea298b62be8955d3ef750e2004a610dd90c3a30e5f9886e5d654d78a0c573218"
+          tag: "2026.11.4@sha256:f019ffc78c8866dc38c5e965e748a474989c0bdd132ed307a87ae606d829bd26"
         securityContext:
           runAsUser: 1000
           runAsGroup: 1000
@@ -115,7 +115,7 @@ controllers:
         dependsOn: 01-runtime-storage
         image:
           repository: harbor.stinkyboi.com/proxy-ghcr/openclaw/openclaw
-          tag: "2026.9.5@sha256:ea298b62be8955d3ef750e2004a610dd90c3a30e5f9886e5d654d78a0c573218"
+          tag: "2026.11.4@sha256:f019ffc78c8866dc38c5e965e748a474989c0bdd132ed307a87ae606d829bd26"
         resources:
           requests:
             cpu: 500m
@@ -170,8 +170,8 @@ controllers:
               had_existing_state=true
             fi
             backup_root=/data/openclaw-backups
-            backup_name=pre-2026.9.5
-            backup_marker="$OPENCLAW_STATE_DIR/.backup-verified-for-2026.9.5"
+            backup_name=pre-2026.11.4
+            backup_marker="$OPENCLAW_STATE_DIR/.backup-verified-for-2026.11.4"
             backup_dir="$backup_root/$backup_name"
             backup_staging="$backup_root/.$backup_name.partial"
             backup_archive=openclaw.tar.gz
@@ -184,7 +184,7 @@ controllers:
                 (cd "$1" && sha256sum -c "$backup_checksum")
             }
             if "$had_existing_state" && [ ! -s "$backup_marker" ]; then
-              echo "Creating or verifying offline pre-2026.9.5 OpenClaw backup"
+              echo "Creating or verifying offline pre-2026.11.4 OpenClaw backup"
               (
                 umask 077
                 mkdir -p "$backup_root"
@@ -238,7 +238,7 @@ controllers:
                   mv "$backup_staging" "$backup_dir"
                 fi
                 verify_backup_dir "$backup_dir"
-                printf 'verified pre-2026.9.5 archive\n' > "$backup_marker"
+                printf 'verified pre-2026.11.4 archive\n' > "$backup_marker"
               )
             fi
             mkdir -p "$OPENCLAW_STATE_DIR" "$OPENCLAW_WORKSPACE_DIR"
@@ -428,7 +428,7 @@ controllers:
             drop: [ALL]
         image:
           repository: harbor.stinkyboi.com/proxy-ghcr/openclaw/openclaw
-          tag: "2026.9.5@sha256:ea298b62be8955d3ef750e2004a610dd90c3a30e5f9886e5d654d78a0c573218"
+          tag: "2026.11.4@sha256:f019ffc78c8866dc38c5e965e748a474989c0bdd132ed307a87ae606d829bd26"
         env:
           OPENCLAW_HOME: /data/openclaw
           OPENCLAW_CONFIG_PATH: /data/openclaw/config/openclaw.json
@@ -517,7 +517,7 @@ controllers:
             drop: [ALL]
         image:
           repository: harbor.stinkyboi.com/proxy-ghcr/openclaw/openclaw
-          tag: "2026.9.5@sha256:ea298b62be8955d3ef750e2004a610dd90c3a30e5f9886e5d654d78a0c573218"
+          tag: "2026.11.4@sha256:f019ffc78c8866dc38c5e965e748a474989c0bdd132ed307a87ae606d829bd26"
         command:
           - python3
           - -u

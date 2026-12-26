@@ -44,10 +44,10 @@ sources:
     resource: repo://clusters/homelab/platform/image-policy/kustomization.yaml
   - id: openwiki-source-39361a18d9768ea863a2c472
     resource: repo://clusters/homelab/talos/patches/harbor-registry-host.yaml
-generated: { by: "codex", at: "2026-12-26T07:14:29.014Z" }
+generated: { by: "codex", at: "2026-12-26T07:19:06.183Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T07:14:29.014Z
+    at: 2026-12-26T07:19:06.183Z
 ---
 
 # Harbor Private OCI Registry
