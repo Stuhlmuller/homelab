@@ -4,6 +4,10 @@ title: "Tailnet And App Ingress"
 description: "Private ingress with per-app Tailscale machines and Kubernetes Gateway API, existing Traefik routes, and reviewed Funnel callbacks."
 tags: [runbook, networking, ingress]
 sources:
+  - id: openwiki-source-ab862fd0442e2a715e79720f
+    resource: repo://clusters/homelab/apps/maintainerr/httproute.yaml
+  - id: openwiki-source-7644a3926ea60bd8d6fb8efb
+    resource: repo://clusters/homelab/apps/maintainerr/kustomization.yaml
   - id: openwiki-source-a953c7d60cd7a8fdea7b14bd
     resource: repo://clusters/homelab/apps/mastodon/networkpolicy.yaml
   - id: openwiki-source-5eb041b69ecfffa36cf7ffbb
@@ -40,10 +44,10 @@ sources:
     resource: repo://clusters/homelab/platform/tailnet-dns/values.yaml
   - id: openwiki-source-10c0c61cbb86e3690d1b2247
     resource: repo://specs/005-retire-public-app-dns/spec.md
-generated: { by: "codex", at: "2026-12-26T07:23:44.744Z" }
+generated: { by: "codex", at: "2026-12-26T19:35:59.650Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T08:14:44.344Z
+    at: 2026-12-26T19:35:59.650Z
 ---
 
 # Tailnet And App Ingress
@@ -212,6 +216,8 @@ GitOps on a health regression and keep one backend serving during recovery.
 The dedicated OpenClaw Gateway publishes `openclaw.stinkyboi.com` in private
 DNS. Keep that hostname off Traefik's Service even while its fallback route
 exists. Publishing both returns two addresses and can split traffic.
+Maintainerr's hostname also belongs only on its dedicated Gateway Service.
+The former Traefik route cannot reach the mesh-protected backend.
 The certificate covers the apex and `*.stinkyboi.com`.
 The stateless Envoy proxy prefers workers to leave space for Renovate on acer.
 Its 50m CPU request covers a measured 8m peak over two-minute windows.
