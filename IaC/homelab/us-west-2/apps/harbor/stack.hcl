@@ -54,7 +54,7 @@ inputs = {
   }
   # Before changing the chart, reconcile the pause in both saved and live state.
   # The Core digest lives in the Application source list owned by Image Updater.
-  image_update_handoff = {
+  image_update = {
     paused = true
     images = [{
       alias        = "core"
