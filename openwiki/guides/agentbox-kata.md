@@ -17,7 +17,7 @@ has been performed by this change.
 
 | Source | Purpose |
 | --- | --- |
-| `clusters/homelab/platform/agentbox-kata/` | RuntimeClass with handler `kata`, 250m CPU / 130Mi memory overhead, and `agentbox.dev/kata-pilot=qualified` scheduling selector |
+| `clusters/homelab/platform/agentbox-kata/` | RuntimeClass with handler `kata`, 250m CPU / 130Mi memory overhead, and `agentbox.dev/kata-runtime=qualified` scheduling selector |
 | `IaC/homelab/us-west-2/apps/platform-agentbox-kata/` | Disabled Application in the `agentbox-pilot` project; depends on `agentbox-foundation` |
 | `clusters/homelab/talos/patches/agentbox-kata-node-label.yaml` | Dormant node label patch; it is not an extension installer |
 
