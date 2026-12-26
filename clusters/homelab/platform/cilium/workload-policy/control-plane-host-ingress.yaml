@@ -187,6 +187,10 @@ spec:
             app.kubernetes.io/name: descheduler
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: kube-system
+            io.cilium.k8s.policy.serviceaccount: vpa-recommender
+            app: vpa-recommender
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
             io.cilium.k8s.policy.serviceaccount: metrics-server
             app.kubernetes.io/instance: metrics-server
             app.kubernetes.io/name: metrics-server
