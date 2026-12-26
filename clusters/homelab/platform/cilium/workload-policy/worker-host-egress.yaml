@@ -6,9 +6,10 @@ metadata:
   name: worker-host-egress
 spec:
   nodeSelector:
-    matchLabels:
-      homelab.stuhlmuller.dev/host-egress: pilot
     matchExpressions:
+      - key: homelab.stuhlmuller.dev/host-egress
+        operator: In
+        values: [worker, pilot]
       - key: homelab.stuhlmuller.dev/host-policy
         operator: In
         values: [zimaboard-0, zimaboard-1, zimaboard-2]

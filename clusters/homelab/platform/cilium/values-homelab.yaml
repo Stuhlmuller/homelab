@@ -4,6 +4,8 @@ envoy:
   image:
     repository: harbor.stinkyboi.com/mirror/quay.io/cilium/cilium-envoy
 operator:
+  unmanagedPodWatcher:
+    restart: false
   image:
     repository: harbor.stinkyboi.com/mirror/quay.io/cilium/operator
   affinity:
@@ -15,3 +17,41 @@ operator:
                 operator: NotIn
                 values:
                   - zimaboard-2
+
+routingMode: tunnel
+tunnelProtocol: vxlan
+tunnelPort: 8473
+ipam:
+  mode: cluster-pool
+  operator:
+    clusterPoolIPv4PodCIDRList:
+      - 10.245.0.0/16
+
+bpf:
+  autoMount:
+    enabled: false
+  hostLegacyRouting: true
+
+cgroup:
+  autoMount:
+    enabled: false
+  hostRoot: /sys/fs/cgroup
+
+securityContext:
+  capabilities:
+    ciliumAgent:
+      - CHOWN
+      - KILL
+      - NET_ADMIN
+      - NET_RAW
+      - IPC_LOCK
+      - SYS_ADMIN
+      - SYS_RESOURCE
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+    cleanCiliumState:
+      - NET_ADMIN
+      - SYS_ADMIN
+      - SYS_RESOURCE
