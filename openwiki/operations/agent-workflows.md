@@ -3,21 +3,17 @@ type: workflow
 title: "Agent Workflows"
 description: "Focused homelab skills and Spec Kit planning, validation, and rollback."
 tags: [agents, skills, spec-kit]
-verified:
-  - by: openwiki/0.7.0
-    at: 2026-10-18T17:42:33.479Z
 sources:
-  - id: openwiki-source-b0a3b747268ffb4a3afe9b8b
-    resource: repo://.specify/extensions.yml
   - id: openwiki-source-06bb1be2fc0a5796cdc353ee
     resource: repo://.specify/extensions/assess/commands/speckit.assess.decide.md
   - id: openwiki-source-fca4dd6930b3588ec83f834f
     resource: repo://.specify/extensions/assess/commands/speckit.assess.research.md
   - id: openwiki-source-35a262cf1ec77a810a576502
     resource: repo://.specify/extensions/assess/extension.yml
-  - id: openwiki-source-23f4f29f42d3e5ba42a52b6a
-    resource: repo://.specify/extensions/assess/README.md
-generated: { by: "codex", at: "2026-10-18T17:42:33.479Z" }
+generated: { by: "codex", at: "2026-12-26T05:18:26.107Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T05:18:26.107Z
 ---
 
 # Agent Workflows
@@ -61,7 +57,7 @@ lists the corpora, local indexing commands, and search examples.
 Spec Kit 0.15.1 provides ten core `speckit-*` skills for specification,
 clarification, planning, task generation, analysis, implementation,
 convergence, checklists, constitution authoring, and issue creation.
-The local [`assess` extension](../../.specify/extensions/assess/README.md) adds
+The [assessment manifest](../../.specify/extensions/assess/extension.yml) declares
 five Codex skills for intake, research, problem definition, concept shaping,
 and a go / needs-clarification / kill decision. Its commands write to
 `.specify/assessments/<slug>/`; it registers no lifecycle hooks and hands a

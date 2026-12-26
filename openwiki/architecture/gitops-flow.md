@@ -4,12 +4,10 @@ title: "GitOps Flow"
 description: "Terragrunt registration, Argo CD runtime ownership, operator exceptions, shared stack inputs, and private OCI publication."
 tags: ["architecture", "argocd", "terragrunt"]
 sources:
-  - id: openwiki-source-8f628fd33437cf63e7f9b8c2
-    resource: repo://openwiki/runbooks/traefik-cutover.md
-  - id: openwiki-source-e26a7307e86732ce7e6a34b6
-    resource: repo://clusters/homelab/apps/traefik/route-config/routes.yaml
-  - id: openwiki-source-9824f110ded8ce152ef180f9
-    resource: repo://clusters/homelab/argocd/self-management/kustomization.yaml
+  - id: openwiki-source-5d31585310bbb03049964f8b
+    resource: repo://clusters/homelab/argocd/self-management/cilium-core-policy.yaml
+  - id: openwiki-source-78f3fa3ecc86356e54f471bf
+    resource: repo://clusters/homelab/platform/envoy-gateway/harbor/kustomization.yaml
   - id: openwiki-source-249f8996a9ec8263ee227cf0
     resource: repo://IaC/homelab/us-west-2/apps/openclaw-enterprise-foundation/stack.hcl
   - id: openwiki-source-1ce4e7c935caaec6b4eb2529
@@ -22,22 +20,12 @@ sources:
     resource: repo://IaC/root.hcl
   - id: openwiki-source-5edf712b7916c34ad7d2c410
     resource: repo://IaC/terragrunt-catalog/modules/tailscale-access/main.tf
-  - id: openwiki-source-d15d8af567654cd0f94c3158
-    resource: repo://IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl
-  - id: openwiki-source-a4ff1ea3fe1e8ea4c41d8c7e
-    resource: repo://IaC/terragrunt-catalog/units/operator/tailscale-access/terragrunt.hcl
-  - id: openwiki-source-8564baaf10e1673a998e5188
-    resource: repo://scripts/ci/terragrunt-apply.sh
-  - id: openwiki-source-181c84b7cc75d240ee7654cc
-    resource: repo://scripts/ci/terragrunt-current-main.sh
-  - id: openwiki-source-111e7fc5206f50a28e4daf9c
-    resource: repo://openwiki/runbooks/feature-validation/retire-public-app-dns-cutover.md
-  - id: openwiki-source-c7293ec8244333b0db0a401c
-    resource: repo://specs/005-retire-public-app-dns/data-model.md
-generated: { by: "codex", at: "2026-10-29T05:33:11.026Z" }
+  - id: openwiki-source-10c0c61cbb86e3690d1b2247
+    resource: repo://specs/005-retire-public-app-dns/spec.md
+generated: { by: "codex", at: "2026-12-26T05:38:31.103Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-10-29T05:33:11.026Z
+    at: 2026-12-26T05:38:31.103Z
 ---
 
 # GitOps Flow
@@ -102,12 +90,10 @@ consumes a partial list. Valid empty inventories and historical unit identities
 remain supported. The [scope comparison runbook](../guides/ci-cd.md)
 describes validation and recovery through source or checkout repair.
 
-The protected production apply checks the current `main` commit before each
-state write. The root Terragrunt `before_hook` repeats the check for every unit
-in a multi-unit apply. A later unit stops if `main` advances while the workflow
-runs. The Argo CD install unit installs its root registration release after the
-controller release becomes ready. The registration release rechecks `main`
-before submitting the root resources. The
+Before each apply, the [root hooks](../../IaC/root.hcl) fetch `main` and
+check ancestry in both directions. This rejects a stale revision and an
+unmerged local descendant. A tracked difference also stops the apply.
+The
 [bootstrap Helm module](../../IaC/terragrunt-catalog/modules/helm-release/main.tf)
 exposes the settings used by the controller release and retains `helm_release.this`
 as its state address. The bootstrap unit declares the root registration release
@@ -240,15 +226,11 @@ Application registration order alone does not establish certificate, proxy,
 Funnel, or application readiness. Verify the operator-owned proxy identity,
 policy grants and actual traffic. Fleet's private mesh target route has been removed.
 
-Phase 2a changes internal CoreDNS routes and n8n's advertised Funnel URL, and
-removes the legacy public DNS helper and restoration workflow. External DNS
-writes remain behind the guarded [feature 005 cutover](../runbooks/feature-validation/retire-public-app-dns-cutover.md)
-for the 26 approved non-apex names from the original migration set. The
-resolver serves all 29 current private names, including two later staged
-Enterprise names. The cutover preserves the public apex, mail, certificate
-validation, and unrelated public names. It follows the separate
-`tailnet-dns` Application reaching Synced/Healthy, verifying its Tailscale DNS
-proxy, and the owner setting its observed IP as a restricted tailnet nameserver.
+The [public DNS retirement specification](../../specs/005-retire-public-app-dns/spec.md)
+limits the original cutover to 26 non-apex names. Preserve the apex, mail,
+certificate validation and unrelated names. For the current set, inspect
+[resolver values](../../clusters/homelab/platform/tailnet-dns/values.yaml).
+Test private DNS and HTTPS before any further retirement.
 The `tailnet-dns` Terragrunt unit depends on Tailscale and Traefik; Argo owns its
 stateless CoreDNS/k8s_gateway chart and configuration. Keep the Cloudflare Tunnel Deployment,
 old native catalog, credentials, and CI transport through their separate
@@ -287,32 +269,24 @@ and Image Updater, plus the API server, Dex and Repo Server. Install
 Cilium and its CRDs before reconciling these rules. The identity grants
 precede the deny baseline. The controller calls the Kubernetes API, Repo
 Server and Redis. Prometheus reads its metrics. Redis accepts only the two
-Argo servers and the application controller. Image Updater reads Harbor via
-[private Traefik](../../clusters/homelab/apps/traefik/image-updater-ingress.yaml)
-and writes runtime parameters through the Kubernetes API. It needs no
-direct upstream registry or Git write access for these applications.
+Argo servers and the application controller. Image Updater reads Harbor
+through its dedicated Envoy Gateway and writes runtime parameters through
+the Kubernetes API. It needs no direct upstream registry or Git write
+access for these applications.
 
-Only the updater Pods join ambient through this chart change. Their
-[Istio policies](../../clusters/homelab/apps/argocd-image-updater/controller-access.yaml)
-require strict mTLS and deny inbound calls. Cilium allows the rewritten
-kubelet probe, DNS, the Kubernetes API and HBONE to Traefik on TCP 15008.
-[Traefik](../../clusters/homelab/apps/traefik/authorizationpolicy.yaml)
-accepts the updater principal only on 8443. CoreDNS resolves Harbor to
-the private Service. This shared HTTPS listener also serves other names.
-Neither the port rule nor the service identity filters HTTP hosts or paths.
+The [gateway grants](../../clusters/homelab/platform/envoy-gateway/harbor/kustomization.yaml)
+match Image Updater and Repo Server by labels and service account. Check
+both directions of the HBONE connection on TCP 15008 and the authorized
+principals. The [updater policies](../../clusters/homelab/apps/argocd-image-updater/controller-access.yaml)
+require strict mTLS and deny inbound calls.
 
-Before merging, pause automatic sync on Image Updater and Traefik. Confirm
-self-management has no other applicable changes and the bootstrap ConfigMap
-still has `Prune=false`. Let self-management install the updater's Cilium
-rule. Registry reads may pause. Selectively sync Traefik's authorization
-and updater ingress, both updater Istio policies, then its Deployment.
-Keep pruning off. Check the rollout, kubelet probe, ambient enrollment,
-Cilium directions and ports, an authenticated Traefik connection, and a
-successful scheduled Harbor lookup. Check the existing canary override.
-Restore automatic sync only at the expected revision with no pending changes.
-For rollback, hold both apps, revert the batch through protected delivery,
-restore the previous updater template and TCP 8443 grants, then remove
-only unused mesh policies. Recheck Harbor reads and write-back.
+Before a coordinated policy rollout, hold automatic sync for the affected
+applications and check the bootstrap ConfigMap still has `Prune=false`.
+Apply the destination grants before the client policies. Keep pruning off.
+Verify the kubelet probe, mesh enrollment, an authenticated Harbor lookup
+and the existing canary override. If a check fails, revert through protected
+delivery and restore the previous grants before removing unused policies.
+Recheck reads and write-back before restoring sync.
 
 The Argo CD chart runs a short-lived Redis secret initializer before install
 and upgrade. Its dedicated Job identity can reach the Kubernetes API on TCP
@@ -330,15 +304,9 @@ The DNS wildcard lets the Cilium proxy learn answers. It grants no separate
 HTTPS access. Repo Server accepts rendering calls from the API server and
 application controllers. Prometheus and local health checks use 8084.
 
-Repo Server's egress rules cover CoreDNS, Argo CD Redis, HTTPS to the
-declared Git host, and the private Traefik HTTPS endpoint used by Harbor.
-Keep Cilium in audit mode while sources still use direct upstream chart
-repositories. Before enforcement, migrate those sources to verified
-[Harbor packages](../guides/harbor-image-mirroring.md#helm-charts) and
-check the matching [Traefik ingress grant](../../clusters/homelab/apps/traefik/repo-server-ingress.yaml).
-The grant matches the Repo Server service account and pod labels on TCP 8443.
-It does not restrict HTTP paths or TLS hostnames on that shared listener.
-Sync this grant before the Repo Server policy. Verify Harbor resolves to the
+Repo Server needs CoreDNS, Redis, Git HTTPS and the Harbor gateway.
+Check its [egress rules](../../clusters/homelab/argocd/self-management/cilium-core-policy.yaml)
+alongside the receiver grants. Verify Harbor resolves to the
 private Service, TLS validates, and the registry challenges anonymous requests. Confirm repository access and fresh
 Git and chart renders over the new paths, including self-management and an
 authenticated Harbor chart fetch. Confirm chart downloads stay on the private

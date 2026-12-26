@@ -3,13 +3,13 @@ type: overview
 title: "Homelab OpenWiki"
 description: "Task routes to homelab architecture, workload owners, bug diagnosis, validation, and agent skills."
 tags: [homelab, navigation, agents]
+sources:
+  - id: openwiki-source-8037e2358a2c4f9b2c722a11
+    resource: repo://AGENTS.md
+generated: { by: "codex", at: "2026-12-26T05:18:26.107Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-10-07T03:28:13.795Z
-sources:
-  - id: openwiki-source-22e2bb4f70068fd836cc9813
-    resource: repo://scripts/ci/openwiki-check.py
-generated: { by: "codex", at: "2026-10-07T03:28:13.795Z" }
+    at: 2026-12-26T05:18:26.107Z
 ---
 
 # Homelab OpenWiki
@@ -32,8 +32,11 @@ Generated indexes: [root](index.md), [apps](apps/index.md),
 - [Operational evidence](evidence/index.md)
 - [Active and completed execution plans](exec-plans/index.md)
 
-Add or update homelab documentation in OpenWiki. Link new pages from the
-relevant overview and include links to the code that implements the behavior.
+Link new pages from the relevant overview. For evidence, follow
+[repository ownership](../AGENTS.md) to `IaC/` for Terragrunt and OpenTofu
+or `clusters/homelab/` for GitOps and Talos configuration. Use the
+[move procedure](operations/wiki-maintenance.md#evidence-after-a-move)
+when relocating guides. Let OpenWiki maintain Claims and indexes.
 
 ## Find Task Context
 

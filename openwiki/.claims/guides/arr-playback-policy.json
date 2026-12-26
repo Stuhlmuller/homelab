@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:6a915ae79d4e76972a68b4c78ed7fe29530214852ca35618fabbb5e0bf82e5b6",
+  "claims": [
+    {
+      "id": "claim_2eb6a7cc917749daa703e1b51fcb3b28",
+      "statement": "Sonarr and Radarr share the downloads claim but mount separate TV and movie libraries.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/radarr/values.yaml#L272-L287",
+          "version": "repo-lines-v1:sha256:af656188c62d14b548152263f3dfd4818f1fa2f8fe93f508d5eca8cf3c9c2cd7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJlYjc0MjNkMmUzMzE0NjJlMWE3ZDE4M2ZjMGI2ZWRmMmFhMmFjNTE2NDhhOWI3YjQ2ZWZiNDFmOTJjMmM0ZTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5NDI1Y2ZhNDdkOTYwMjI0OWVlMDZhN2FmZjc2NjU0YmNjYjZiMDJkZDAxMjkxZjc0NzRjMzExMmQ3ZDIyMDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVhNDM2MjEwNjlmOTNhNWM1Y2I1YzQxODdkNzI3YzNjNDU5ZGJjZmM3MWRlYmE2MmUzNzRhZGY2Zjc1MWM3NmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwY2Y3NmVkMDgyMzZiNTUwMDUxMmJjYTc1NDk3MzhkMDlmMTE5Y2ExYjc0ZTM1MWQyNjNhZDJiMjFiZTA2N2QifQ"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/sonarr/values.yaml#L272-L287",
+          "version": "repo-lines-v1:sha256:564937c3dd36130178bad0eef6926c2806d4b9c1fdd98f0b6d4de8c44a5ddccf:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJlYjc0MjNkMmUzMzE0NjJlMWE3ZDE4M2ZjMGI2ZWRmMmFhMmFjNTE2NDhhOWI3YjQ2ZWZiNDFmOTJjMmM0ZTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5NDI1Y2ZhNDdkOTYwMjI0OWVlMDZhN2FmZjc2NjU0YmNjYjZiMDJkZDAxMjkxZjc0NzRjMzExMmQ3ZDIyMDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVhNDM2MjEwNjlmOTNhNWM1Y2I1YzQxODdkNzI3YzNjNDU5ZGJjZmM3MWRlYmE2MmUzNzRhZGY2Zjc1MWM3NmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwY2Y3NmVkMDgyMzZiNTUwMDUxMmJjYTc1NDk3MzhkMDlmMTE5Y2ExYjc0ZTM1MWQyNjNhZDJiMjFiZTA2N2QifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.0",
+    "at": "2026-12-26T05:18:26.107Z"
+  }
+}

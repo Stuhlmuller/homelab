@@ -28,7 +28,12 @@ repos:
         entry: markdownlint --config .github/linters/.markdown-lint.yml
         language: system
         types: [markdown]
-        exclude: ^openwiki/index\.md$
+        exclude: ^openwiki/(runbooks/)?index\.md$
+      - id: openwiki-evidence
+        name: OpenWiki evidence must cite repository sources outside generated output
+        language: pygrep
+        files: ^openwiki/\.claims/.*\.json$
+        entry: '(?i)"resource"\s*:\s*"repo://(?:\./)*(?:openwiki|\.git)(?:/|#|")'
       # OpenWiki generates two H1 sections. Validate both in place of MD025.
       - id: openwiki-index-headings
         name: OpenWiki root index structure
@@ -36,10 +41,16 @@ repos:
         files: ^openwiki/index\.md$
         args: [--multiline, --negate]
         entry: '\A---\nokf_version: "0\.2"\n---\n\n# Files\n\n(?:- .+\n)+\n# Directories\n\n(?:- .+\n)+\Z'
+      - id: openwiki-runbook-index-headings
+        name: OpenWiki runbook index structure
+        language: pygrep
+        files: ^openwiki/runbooks/index\.md$
+        args: [--multiline, --negate]
+        entry: '\A# Files\n\n(?:- .+\n)+\n# Directories\n\n(?:- .+\n)+\Z'
       - id: markdownlint-openwiki-index
-        name: OpenWiki root index Markdown lint
+        name: OpenWiki mixed index Markdown lint
         language: system
-        files: ^openwiki/index\.md$
+        files: ^openwiki/(runbooks/)?index\.md$
         entry: markdownlint --config .github/linters/.markdown-lint.yml --disable MD025 --
       - id: ruff
         name: Python lint

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:916fb2baa8c9d866cadea347abb23ce55109ecaa096f9c8c0435384ba14da910",
+  "claims": [
+    {
+      "id": "claim_55b86ee1a2c84c38b6ee21ad09016edc",
+      "statement": "The Uptime Kuma HTTPRoute attaches to the named gateway and forwards to the application on port 3001.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/uptime-kuma/httproute.yaml",
+          "version": "repo-file-v1:sha256:d3930973d2dbc67f5b8fe14319f4d155c433b03f0391c7ade8fa67082e01c91f"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.0",
+    "at": "2026-12-26T05:38:31.103Z"
+  }
+}

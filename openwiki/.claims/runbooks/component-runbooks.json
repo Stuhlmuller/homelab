@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:0a85b587c9bd8f0f7eeedd1db462cc26d2d716e8dfd077c56943b1b801f01d21",
+  "claims": [
+    {
+      "id": "claim_6f89865f7ead46b0a5a13d6b2cd93b13",
+      "statement": "Seerr checks the SQLite snapshot before publishing it, while Deluge reports separate daemon and VPN health.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/seerr/backup.mjs#L24-L39",
+          "version": "repo-lines-v1:sha256:0fb679220b538fad03da3980e63d391e1e98474607a6daac1b6f4d9ce9358c63:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA2NTk1ZjRlZTVmZjYzZDUwOTUwNDE5ZGMzNDQxNDUxMzg1MWRjOTczNmZkMTdhNGY3YmZhOTMwYjI2MWI2ZjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhY2JlNmU5ZTQ2NjFiMzA0MWIzNzFkZmM2NmJkYzcxNjY4NzZlMTZmOGUzZmM5NDRmNzFjMTBhOTVlNmFjMTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc5OTY0MTJmZDRkYTVhNzY4NGFjNTM2OTdiNTc4YjhhNzhkMDVhMGY3N2ZmZjA0ZjA5N2E5MWUzYTAwNTk0ZGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIxZGRjOGJmMjBjZjQ2ZTQwNjIwMDMzNmI1NGY1MDU3ZTAxNjc0YjQyOTM2MjI0ODEzNjI0NmVlOWNmNDc3NzQifQ"
+        },
+        {
+          "resource": "repo://projects/deluge-metrics/daemon-metrics.py#L51-L65",
+          "version": "repo-lines-v1:sha256:7336e14e3a3001a8135fd8e9efa3658c51a36a9bb96f995dba6dc4ee488ae061:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUzZDM1MGM1NGYwYjY3OWJhM2IyNmViM2E0NjFmMGNlZjI0MWNlZDUyMTI2ZDNjZGU3ZGIwOThlY2FjNjA4NDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4N2ZlNTU0ZjVlZTVhMGYzZmRmMzYwZDViMWFlY2M3ZWJkYjgxMmViN2ViNjk1NDE4ZGE4MDk3ZWZiYWM1ODAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI0NzYxMTdiMjc4YzhkMjZjN2ZkODYwMzIyMjE3YTQwM2E3NjMyZDY5N2I4NmMyNGMwZGVhOGEzNThiYzJhZmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY1NDg3Yjc4ZjQ0MWQzMjdmMWU5ODA5Yzk3MjllOTY3NmVlNmRiYzk3YTM4OTgwNjIxMDY5MGRmYjA5NWUwN2QifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.0",
+    "at": "2026-12-26T05:18:26.107Z"
+  }
+}

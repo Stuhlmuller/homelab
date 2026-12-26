@@ -3,6 +3,13 @@ type: guide
 title: "Platform sign-on compatibility"
 description: "Browser identity, machine access and recovery boundaries for the platform services."
 tags: [homelab, guides, authentication]
+generated: { by: "codex", at: "2026-12-26T05:38:31.103Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T05:38:31.103Z
+sources:
+  - id: openwiki-source-5ab9fc734a605a708901b1cd
+    resource: repo://clusters/homelab/apps/uptime-kuma/httproute.yaml
 ---
 
 # Platform sign-on compatibility
@@ -78,9 +85,10 @@ mode change. Reverting Helm values alone may leave changed identities in SQL.
 
 ## Verify the actual enforcement point
 
-The [Traefik routes](../../clusters/homelab/apps/traefik/routes.yaml)
-(build 1b619d8d1a5b) overlap Envoy HTTPRoutes for AdGuard, Fleet, Home
-Assistant and Uptime Kuma. Test each hostname against both listeners with
+Compare the [Traefik routes](../../clusters/homelab/apps/traefik/route-config/routes.yaml)
+with each dedicated Gateway. For example, [Uptime Kuma](../../clusters/homelab/apps/uptime-kuma/httproute.yaml)
+uses its own Gateway and Service port 3001. Earlier overlap observations
+included Fleet, which has since retired. Test any remaining listeners with
 the same TLS server name. Changing DNS alone leaves a possible alternate
 path. Check the direct Service from an unrelated workload and verify that
 Cilium and Istio allow only intended principals, ports and machine clients.

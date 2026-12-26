@@ -1,58 +1,61 @@
-# Full Guides and Runbooks
+# Files
 
-Read the detailed procedures for provisioning, operating, and recovering the homelab.
-
-- [AFFiNE paired checkpoint](affine-checkpoint.md)
-- [AgentBox Kata pilot](agentbox-kata.md)
-- [AgentBox Kubernetes pilot](agentbox-pilot.md)
-- [Independent application recovery (HOME-2)](application-recovery.md)
-- [Argo CD App Onboarding](argocd-app-onboarding.md)
-- [Argo CD Bootstrap Runbook](argocd-bootstrap.md)
-- [Argo CD Image Updater](argocd-image-updater.md)
-- [Argo CD Reconciliation Stall: 2026-10-10](argocd-node-pressure-2026-10-10.md)
-- [QNAP Playback Policy](arr-playback-policy.md)
-- [Autonomous development research and decisions](autonomous-development-research.md)
-- [Autonomous task lifecycle](autonomous-task-lifecycle.md)
-- [Homelab Bazel remote cache](bazel-cache.md)
-- [CI/CD Pipeline](ci-cd.md)
-- [Cordium CI retirement](cordium-ci.md)
-- [Staged active-active AirVPN for Deluge](deluge-active-active-vpn.md)
-- [Entra provider authentication](entra-terraform-provider.md)
-- [Offline Etcd Restore Validation](etcd-offline-restore-validation.md)
-- [Manual Etcd Offsite Publication](etcd-offsite-publication.md)
-- [Scheduled Etcd Offsite Attempts On macOS](etcd-offsite-schedule.md)
-- [Dedicated Etcd Offsite Storage](etcd-offsite-storage.md)
-- [Kubernetes images in Harbor](harbor-image-mirroring.md)
-- [Harbor access through Tailscale](harbor-tailscale-production.md)
-- [Homelab Onboarding](homelab-onboarding.md)
-- [Image Automation](image-automation.md)
-- [Internal images and pod egress](image-egress-hardening.md)
-- [kagent](kagent.md)
-- [Kubernetes 1.34.11 Maintenance, 2026-09-07](kubernetes-1.34.11-maintenance-2026-09-07.md)
-- [Kubernetes GitOps monorepo layout review](kubernetes-monorepo-layout-review.md)
-- [Maintainerr](maintainerr.md)
-- [Media cloud backup retirement](media-cloud-backup.md)
-- [Tailscale And Traefik Ingress](networking-tailnet-ingress.md)
-- [Nix builder seccomp profile](nix-builder-seccomp.md)
-- [Signed offline check cache](nix-cache.md)
-- [NOFX agent competition](nofx-agent-competition.md)
-- [Private NOFX images](nofx-private-images.md)
-- [Former NOFX catalog reconciliation](octelium-nofx-reconciliation.md)
-- [Octelium Access Plane](octelium.md)
-- [OpenClaw Enterprise Replacement](openclaw-enterprise-rollout.md)
-- [Operator-owned infrastructure](operator-infrastructure.md)
-- [PostgreSQL 17 pgvector update](pgvector-pg17-update.md)
-- [PR delivery](pr-delivery.md)
-- [Operate Renovate](renovate.md)
-- [Repo CI/CD Rules](repo-rules.md)
-- [Argo CD App Rollback](rollback-argocd-apps.md)
-- [Runtime Isolation](runtime-isolation.md)
-- [AWS SSM Secret References](secrets-aws-ssm.md)
-- [Shared OpenTofu state and plan encryption](state-encryption.md)
-- [NFS Storage](storage-nfs.md)
-- [Talos Control-Plane Maintenance](talos-control-plane-maintenance.md)
-- [Talos EPHEMERAL filesystem monitoring](talos-ephemeral-monitoring.md)
-- [Talos Etcd Backup](talos-etcd-backup.md)
-- [Scheduled Talos Etcd Backups On macOS](talos-etcd-schedule.md)
-- [Validation Runbook](validation-runbook.md)
-- [XERJ Reference Coding](xerj-reference-coding.md)
+- [AFFiNE paired checkpoint](affine-checkpoint.md) - AFFiNE paired checkpoint for the homelab.
+- [AgentBox Kata pilot](agentbox-kata.md) - AgentBox Kata pilot for the homelab.
+- [AgentBox Kubernetes pilot](agentbox-pilot.md) - AgentBox Kubernetes pilot for the homelab.
+- [Independent application recovery (HOME-2)](application-recovery.md) - Independent application recovery (HOME-2) for the homelab.
+- [Argo CD App Onboarding](argocd-app-onboarding.md) - Argo CD App Onboarding for the homelab.
+- [Argo CD Bootstrap Runbook](argocd-bootstrap.md) - Argo CD Bootstrap Runbook for the homelab.
+- [Argo CD Image Updater](argocd-image-updater.md) - Argo CD Image Updater for the homelab.
+- [Argo CD Reconciliation Stall: 2026-10-10](argocd-node-pressure-2026-10-10.md) - Argo CD Reconciliation Stall: 2026-10-10 for the homelab.
+- [QNAP Playback Policy](arr-playback-policy.md) - QNAP Playback Policy for the homelab.
+- [Autonomous development research and decisions](autonomous-development-research.md) - Autonomous development research and decisions for the homelab.
+- [Autonomous task lifecycle](autonomous-task-lifecycle.md) - Autonomous task lifecycle for the homelab.
+- [Homelab Bazel remote cache](bazel-cache.md) - Homelab Bazel remote cache for the homelab.
+- [CI/CD Pipeline](ci-cd.md) - CI/CD Pipeline for the homelab.
+- [Cordium CI retirement](cordium-ci.md) - Cordium CI retirement for the homelab.
+- [Staged active-active AirVPN for Deluge](deluge-active-active-vpn.md) - Staged active-active AirVPN for Deluge for the homelab.
+- [Entra provider authentication](entra-terraform-provider.md) - Entra provider authentication for the homelab.
+- [Offline Etcd Restore Validation](etcd-offline-restore-validation.md) - Offline Etcd Restore Validation for the homelab.
+- [Manual Etcd Offsite Publication](etcd-offsite-publication.md) - Manual Etcd Offsite Publication for the homelab.
+- [Scheduled Etcd Offsite Attempts On macOS](etcd-offsite-schedule.md) - Scheduled Etcd Offsite Attempts On macOS for the homelab.
+- [Dedicated Etcd Offsite Storage](etcd-offsite-storage.md) - Dedicated Etcd Offsite Storage for the homelab.
+- [Kubernetes images in Harbor](harbor-image-mirroring.md) - Kubernetes images in Harbor for the homelab.
+- [Harbor access through Tailscale](harbor-tailscale-production.md) - Harbor access through Tailscale for the homelab.
+- [Homelab Onboarding](homelab-onboarding.md) - Homelab Onboarding for the homelab.
+- [Image Automation](image-automation.md) - Image Automation for the homelab.
+- [Internal images and pod egress](image-egress-hardening.md) - Internal images and pod egress for the homelab.
+- [kagent](kagent.md) - kagent for the homelab.
+- [Kubernetes 1.34.11 Maintenance, 2026-09-07](kubernetes-1.34.11-maintenance-2026-09-07.md) - Kubernetes 1.34.11 Maintenance, 2026-09-07 for the homelab.
+- [Kubernetes GitOps monorepo layout review](kubernetes-monorepo-layout-review.md) - Kubernetes GitOps monorepo layout review for the homelab.
+- [Maintainerr](maintainerr.md) - Paused library review, collection safeguards and SQLite recovery.
+- [Media cloud backup retirement](media-cloud-backup.md) - Media cloud backup retirement for the homelab.
+- [Tailscale And Traefik Ingress](networking-tailnet-ingress.md) - Per-app Tailscale machines and Kubernetes Gateway API for new routes, plus existing Traefik and Funnel operations.
+- [Nix builder seccomp profile](nix-builder-seccomp.md) - Nix builder seccomp profile for the homelab.
+- [Signed offline check cache](nix-cache.md) - Signed offline check cache for the homelab.
+- [NOFX agent competition](nofx-agent-competition.md) - NOFX agent competition for the homelab.
+- [Private NOFX images](nofx-private-images.md) - Private NOFX images for the homelab.
+- [Former NOFX catalog reconciliation](octelium-nofx-reconciliation.md) - Former NOFX catalog reconciliation for the homelab.
+- [Octelium Access Plane](octelium.md) - Octelium Access Plane for the homelab.
+- [Choosing an application sign-in boundary](oidc-integration.md) - Pocket ID clients, native authentication, browser policy and machine exceptions.
+- [OpenClaw Enterprise Replacement](openclaw-enterprise-rollout.md) - OpenClaw Enterprise Replacement for the homelab.
+- [Operator-owned infrastructure](operator-infrastructure.md) - Operator-owned infrastructure for the homelab.
+- [PostgreSQL 17 pgvector update](pgvector-pg17-update.md) - PostgreSQL 17 pgvector update for the homelab.
+- [PR delivery](pr-delivery.md) - PR delivery for the homelab.
+- [Operate Renovate](renovate.md) - Operate Renovate for the homelab.
+- [Repo CI/CD Rules](repo-rules.md) - Repo CI/CD Rules for the homelab.
+- [Argo CD App Rollback](rollback-argocd-apps.md) - Argo CD App Rollback for the homelab.
+- [Runtime Isolation](runtime-isolation.md) - Runtime Isolation for the homelab.
+- [AWS SSM Secret References](secrets-aws-ssm.md) - AWS SSM Secret References for the homelab.
+- [SSO compatibility for the dashboard, productivity and AI](sso-apps.md) - Live application identities, sign-in options and client exceptions for Pocket ID.
+- [Media sign-in compatibility](sso-media.md) - Live media authentication, client exceptions and candidates for Pocket ID.
+- [Platform sign-on compatibility](sso-platform.md) - Browser identity, machine access and recovery boundaries for the platform services.
+- [Shared OpenTofu state and plan encryption](state-encryption.md) - Shared OpenTofu state and plan encryption for the homelab.
+- [NFS Storage](storage-nfs.md) - NFS Storage for the homelab.
+- [Talos Control-Plane Maintenance](talos-control-plane-maintenance.md) - Talos Control-Plane Maintenance for the homelab.
+- [Talos EPHEMERAL filesystem monitoring](talos-ephemeral-monitoring.md) - Talos EPHEMERAL filesystem monitoring for the homelab.
+- [Talos Etcd Backup](talos-etcd-backup.md) - Talos Etcd Backup for the homelab.
+- [Scheduled Talos Etcd Backups On macOS](talos-etcd-schedule.md) - Scheduled Talos Etcd Backups On macOS for the homelab.
+- [Terragrunt pipelines and recovery](terragrunt-pipelines.md) - How Gruntwork selects changes, how homelab gates plans and applies, and what blocks the native CLI cutover.
+- [Validation Runbook](validation-runbook.md) - Validation Runbook for the homelab.
+- [XERJ Reference Coding](xerj-reference-coding.md) - XERJ Reference Coding for the homelab.
