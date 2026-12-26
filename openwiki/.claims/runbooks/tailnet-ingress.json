@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:36b5f44667de0917c7ccca5e0703e2dbe3eea0d684423b32135cfe44c9d26fbc",
+  "pageVersion": "sha256:8b6c05be09b7632dc70916391a0098c550f0270e0ef26757182d8b8ad5e055e9",
   "claims": [
     {
       "id": "claim_2f47141350cc4647a283d38719ccb3b4",
@@ -175,10 +175,28 @@
           "version": "repo-lines-v1:sha256:516b4c21b7aaaba32c393cee5bef330addf350107a01b51a33f8e00768cf65c8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI5Y2RiOWFjMzZlNmRjZDNjNzIwYTllMjlkNjNjMDIxYjkzYjcyNGY4NDRmODA1MWNjMjIzNTg4ZGMyZDdhZmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEyMjM4OGNmZThkZGRlZjZiZTc4MmIxZWEzYTQ0MGI0NDc0ODUyNjNiNGYwODQ2NGNjNzkyYWVkZjI1NWM5MDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE5NzhiYzM3YjI0OWM1ZGExM2JjNWI4NDg5ZmNhOWFhZTU5MzNjMmU4NzY2YWY4ZjMyNjhlZDRiZThiYjhjYzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
+    },
+    {
+      "id": "claim_38dd992e077a49de87355f2583313ecc",
+      "statement": "The AdGuard initializer and the storage canary both register the Harbor Docker Hub proxy's Python Alpine channel with Image Updater.",
+      "evidence": [
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/adguard/stack.hcl#L26-L30",
+          "version": "repo-lines-v1:sha256:748e798e34a6b121780c0ebfac506051b2f2987c57fa8dc3b16baea3607ec005:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjZkZTY5NDM4YjdhMWM5MmI2Y2JlYTAzYjMwY2U4ZmMzZDU1MWY2MDg0NzcyYTU3NzY4YzdhZjc4MmQwYjU0ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjAzNWVjZWQwOTRiNWFiNzdjODE3MjIzOTJjZjcwZmQzMWE5YzM1ZWFkN2ZkZjU4Yjg3ZGZmMGQ3YWU5NmFlZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmJiYTk5ZjViZGRiZjdmMDdkMDY1MjgwMDVhMWIxOTRmMzc2N2JjNzYyZmExNzU2MzJhNDMzZGUxNDIxMmZhNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWQyNDMxNDUwMmZiZDBiM2I2MWE3N2I4MmQwMWExYTdhNjEyOTIzNzQ3MTUxMzIyNzk0NTYzNDg5OTU3NDA0NyJ9"
+        },
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/platform-storage/stack.hcl#L12-L16",
+          "version": "repo-lines-v1:sha256:f1ca54f47421e4bf52c657850db947eb30643c1c8efd17eac254da65f1cd5ee5:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjg5ZjIxMDE2YjU2NWY2MGE4ZmIwZGU2NWIxNzMzNTc5NDA0NWY3ODdkM2U4MmZiODIzODkxM2U0NGI2YzNjNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDllOTA2NDc3OWYxMjU1ZDNhMzQ5NjA2MDA3MThhMmY5MjBkOGQ4MjcwY2VkYjc2MDA4MWUwMWQ5MmQ2YzUxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjg2OGU1MGUwYmY4ZTFjOWM2N2Q1NmFjZTk5MTUzNjYxYjVkNTc5Zjc3ZDVhNGYwYTAxZGQ5MzE3NGRmOTI2NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWQyNDMxNDUwMmZiZDBiM2I2MWE3N2I4MmQwMWExYTdhNjEyOTIzNzQ3MTUxMzIyNzk0NTYzNDg5OTU3NDA0NyJ9"
+        },
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/platform-storage/stack.hcl#L2-L2",
+          "version": "repo-lines-v1:sha256:e9aeeaec6f437e60e9f73256b58afefa7c641996a51f511d65aa081221c9c759:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTlhZWVhZWM2ZjQzN2U2MGU5ZjczMjU2YjU4YWZlZmE3YzY0MTk5NmE1MWY1MTFkNjVhYTA4MTIyMWM5Yzc1OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTlhZWVhZWM2ZjQzN2U2MGU5ZjczMjU2YjU4YWZlZmE3YzY0MTk5NmE1MWY1MTFkNjVhYTA4MTIyMWM5Yzc1OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjEsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDBiMzgzYjE1NDNiOTFhZGU3MjUyYzA5NmNmMGU0NDkwMTA4NDk3NzMwZWE2Y2QxMDIzYWNmMDJmMjdmZjRmZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjU5ZmVlYTJmOTc3YWRlMTIxYWY5YzA1ZGRkYmFhNDRmODI5MTE2ZjQ0MGMxYzI4MzczMjEyYjc0NjAyMDZkMyJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T19:41:40.018Z"
+    "at": "2026-12-26T20:42:50.069Z"
   }
 }

@@ -42,12 +42,16 @@ sources:
     resource: repo://clusters/homelab/platform/tailnet-dns/secondary.yaml
   - id: openwiki-source-11b0c1d09769ac6f8cf5b7b0
     resource: repo://clusters/homelab/platform/tailnet-dns/values.yaml
+  - id: openwiki-source-421df7c5b165f405b1e593c4
+    resource: repo://IaC/homelab/us-west-2/apps/adguard/stack.hcl
+  - id: openwiki-source-5468c1818da014a646ad7cc8
+    resource: repo://IaC/homelab/us-west-2/apps/platform-storage/stack.hcl
   - id: openwiki-source-10c0c61cbb86e3690d1b2247
     resource: repo://specs/005-retire-public-app-dns/spec.md
 generated: { by: "codex", at: "2026-12-26T19:35:59.650Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T19:41:40.018Z
+    at: 2026-12-26T20:42:50.069Z
 ---
 
 # Tailnet And App Ingress
@@ -735,7 +739,12 @@ including major releases. Image Updater writes an immutable digest to
 `spec.sources[0].kustomize.images` on the Application. The
 [admission policy](../../clusters/homelab/platform/image-policy/adguard.yaml)
 requires a digest from the exact Harbor repository before Kubernetes accepts
-the Deployment. Git carries the channel and the independent Python init pin.
+the Deployment. Git keeps the Python initializer's recovery pin. Its separate
+Image Updater registration follows the Docker Hub proxy's `python:alpine`
+channel, including major releases. The storage canary shares this channel,
+so check the existing observation time before enrollment. Verify the exact
+candidate with synthetic configuration, then check public and private DNS
+over UDP and TCP on both Service addresses after rollout.
 
 The stack inherits automatic reconciliation. Admission rejects an unresolved
 channel, so install the policy and its binding before restoring the writer.
