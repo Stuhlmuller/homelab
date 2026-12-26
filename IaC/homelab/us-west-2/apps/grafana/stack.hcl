@@ -19,7 +19,7 @@ inputs = {
       helm             = { tag = "image.tag" }
       }, {
       alias            = "dashboards"
-      image_name       = "harbor.stinkyboi.com/proxy-dockerhub/curlimages/curl:8.21.0"
+      image_name       = "harbor.stinkyboi.com/proxy-dockerhub/curlimages/curl:stable-semver-8.21.0"
       source_paths     = ["clusters/homelab/apps/grafana/values.yaml"]
       use_proxy_reader = true
       helm             = { tag = "downloadDashboardsImage.tag" }
