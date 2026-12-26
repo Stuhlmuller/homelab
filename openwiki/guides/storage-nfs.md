@@ -8,6 +8,10 @@ sources:
     resource: repo://clusters/homelab/apps/bazarr/values.yaml
   - id: openwiki-source-653e94c230cb8a02b742f512
     resource: repo://clusters/homelab/apps/deluge/values.yaml
+  - id: openwiki-source-7d61bf12236892372d9894ad
+    resource: repo://clusters/homelab/apps/langfuse/identity-chart/templates/datastores.yaml
+  - id: openwiki-source-3a62d87075f123b82d7e0038
+    resource: repo://clusters/homelab/apps/langfuse/identity-chart/templates/local-storage.tpl
   - id: openwiki-source-6813c0ef0ae86abaeb225df1
     resource: repo://clusters/homelab/apps/media-postgres/verify-restore.sh
   - id: openwiki-source-00d374aa17b82a33b8b28024
@@ -19,7 +23,7 @@ sources:
 generated: { by: "codex", at: "2026-12-26T17:14:39.245Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T17:14:39.245Z
+    at: 2026-12-26T17:30:11.795Z
 ---
 
 # NFS Storage
@@ -41,13 +45,36 @@ Any retained QNAP archives still depend on the NAS. For approved recovery
 from a historical QNAP or S3 set, see
 [Retained Octelium archives](application-recovery.md#retained-octelium-archives).
 
-Langfuse chart `2.1.1` directly runs single-replica PostgreSQL (`20Gi`),
-Valkey (`8Gi`), and ClickHouse (`100Gi`) on retained `nfs-default` PVCs; no
-database operator is installed. Its dedicated raw-event S3 bucket expires
-objects after 30 days. There is no automatic logical backup or restore job for
-these datastores. The retained PVCs and S3 lifecycle are not independent
-recovery copies, so record and test a manual restore procedure before claiming
-backup/restore readiness for `https://langfuse.stinkyboi.com`.
+Langfuse uses retained single-writer volumes on the Acer SSD for PostgreSQL
+(20Gi), Valkey (8Gi) and ClickHouse (100Gi). Check that each
+`langfuse-<store>-local` claim mounts XFS on Acer under
+`/var/lib/kubelet/langfuse-<store>-local`. Capacity is not a quota. Fresh
+directories must be empty, owned by 65534:65534 and mode 0700 before restore.
+Keep the original `langfuse-<store>-data` NFS claims offline. They become
+stale with the first local write. Loss of Acer stops all three services.
+
+**Manual Langfuse recovery.** Pause Langfuse Argo CD auto-sync, stop web
+then worker and verify no app clients remain. Preserve the matching secret
+versions, images and S3 objects. Export PostgreSQL with `pg_dump -Fc` as
+`langfuse`, run ClickHouse `BACKUP DATABASE default` to a unique ZIP under
+its allowed backups directory, and stop Valkey cleanly before copying all of
+`/data` including the multipart AOF. Keep a private, checksummed set off
+Acer. Verify copies against their sources. There is no scheduled database
+backup. Recovery is limited to the last tested set. Raw events expire from
+S3 after 30 days and cannot replace database backups.
+
+Stop existing database writers before changing claims. Restore into empty
+volumes with the same pinned images and app clients still stopped. Use
+`pg_restore --single-transaction --exit-on-error` into a fresh Langfuse
+database, `RESTORE DATABASE default` from the matching ZIP and a complete
+Valkey directory copy before startup. Check table and project counts,
+event counts and timestamps, AOF integrity, queue persistence and readiness.
+Before accepting writes, a failed restore can return to the untouched source
+claims. After writes resume, fence again and restore a fresh set to new
+volumes. Never revert to stale claims or overwrite the last good copy.
+Reconcile Git, restore auto-sync, verify web and worker, then check trace
+ingestion and queue errors.
+
 The retained 1Gi `langfuse-migration-recovery` claim stores private recovery
 artifacts. Preserve it independently of application rollout and cleanup; it
 provides neither recurring backups nor an independent failure domain.

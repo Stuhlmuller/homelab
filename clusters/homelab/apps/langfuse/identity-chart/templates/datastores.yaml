@@ -5,7 +5,7 @@ metadata:
   namespace: langfuse
   annotations:
     argocd.argoproj.io/sync-wave: "-1"
-    checkov.io/skip1: CKV_K8S_40=QNAP all-squash maps NFS ownership to UID 65534.
+    checkov.io/skip1: CKV_K8S_40=Preserve restored database ownership at UID 65534.
   labels:
     app.kubernetes.io/name: langfuse
     app.kubernetes.io/instance: langfuse
@@ -105,7 +105,7 @@ spec:
                 path: postgres-password
         - name: data
           persistentVolumeClaim:
-            claimName: langfuse-postgres-data
+            claimName: langfuse-postgres-local
         - name: tmp
           emptyDir: {}
         - name: runtime
@@ -138,16 +138,6 @@ spec:
         app.kubernetes.io/instance: langfuse
         app.kubernetes.io/component: valkey
     spec:
-      nodeSelector:
-        homelab.stuhlmuller.dev/batch-memory: 6gi-plus
-      affinity:
-        nodeAffinity:
-          preferredDuringSchedulingIgnoredDuringExecution:
-            - weight: 100
-              preference:
-                matchExpressions:
-                  - key: node-role.kubernetes.io/control-plane
-                    operator: DoesNotExist
       terminationGracePeriodSeconds: 120
       serviceAccountName: langfuse-valkey
       automountServiceAccountToken: false
@@ -189,7 +179,7 @@ spec:
           resources:
             requests:
               cpu: 100m
-              memory: 80Mi
+              memory: 64Mi
             limits:
               cpu: 500m
               memory: 512Mi
@@ -208,7 +198,7 @@ spec:
                 path: valkey.conf
         - name: data
           persistentVolumeClaim:
-            claimName: langfuse-valkey-data
+            claimName: langfuse-valkey-local
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -350,7 +340,7 @@ spec:
           emptyDir: {}
         - name: data
           persistentVolumeClaim:
-            claimName: langfuse-clickhouse-data
+            claimName: langfuse-clickhouse-local
         - name: logs
           emptyDir: {}
         - name: log-quarantine
