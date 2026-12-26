@@ -197,10 +197,16 @@ DHI_CHANNELS = (
     ("redis", "8-alpine3.24", "mirror/dhi.io"),
     ("uptime-kuma", "2-debian13", "mirror/dhi.io"),
     ("argocd", "3.4-debian13", "mirror/dhi.io"),
+    ("mysql", "8.4-debian13", "mirror/dhi.io"),
 )
 
 
 def reconcile_dhi(client):
+    # Preserve the original three-minute offsets, then fill unused minutes.
+    minutes = (*range(1, 60, 3), *range(2, 60, 3), *range(0, 60, 3))
+    if len(DHI_CHANNELS) > len(minutes):
+        raise BootstrapError("No free hourly DHI replication slot")
+
     try:
         config = json.loads(Path("/dhi/.dockerconfigjson").read_text(encoding="utf-8"))
         auth = config["auths"]["dhi.io"]["auth"]
@@ -231,7 +237,7 @@ def reconcile_dhi(client):
     for index, (repository, tag, namespace) in enumerate(DHI_CHANNELS):
         reconcile_pull_policy(client, pull_policy(
             f"dhi-{repository}-stable", f"Mirror dhi.io/{repository}:{tag}",
-            identifier, repository, tag, namespace, f"0 {index * 3 + 1} * * * *", paused=False,
+            identifier, repository, tag, namespace, f"0 {minutes[index]} * * * *", paused=False,
         ))
 
 
