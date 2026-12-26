@@ -12,7 +12,6 @@ resources:
   - readers/affine
   - readers/ai
   - readers/cert-manager
-  - readers/fleet
   - readers/harbor
   - readers/immich
   - readers/kagent
@@ -21,4 +20,3 @@ resources:
   - readers/media
   - readers/monitoring
   - readers/public-tunnel
-  - readers/sure

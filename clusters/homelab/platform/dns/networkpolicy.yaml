@@ -108,9 +108,6 @@ spec:
             io.cilium.k8s.policy.serviceaccount: envoy-immich-immich-22f06236
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: envoy-gateway-system
-            io.cilium.k8s.policy.serviceaccount: envoy-fleet-fleet-fe49be7f
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
             io.cilium.k8s.policy.serviceaccount: envoy-home-assistant-home-assistant-3e9ecbc0
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: envoy-gateway-system
@@ -120,15 +117,6 @@ spec:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: external-secrets
             io.cilium.k8s.policy.serviceaccount: external-secrets
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: fleet
-          matchExpressions:
-            - key: io.cilium.k8s.policy.serviceaccount
-              operator: In
-              values:
-                - fleet
-                - fleet-backup
-                - fleet-bootstrap
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: harbor
           matchExpressions:
@@ -258,14 +246,6 @@ spec:
               values:
                 - pocket-id
                 - pocket-id-backup
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: sure
-          matchExpressions:
-            - key: io.cilium.k8s.policy.serviceaccount
-              operator: In
-              values:
-                - sure
-                - sure-backup
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: tailscale
           matchExpressions:

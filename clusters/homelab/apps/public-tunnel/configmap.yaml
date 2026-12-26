@@ -25,11 +25,6 @@ data:
           httpHostHeader: mastodon.stinkyboi.com
       - hostname: mastodon.stinkyboi.com
         service: http_status:404
-      - hostname: fleet.stinkyboi.com
-        service: https://istio-ingressgateway.istio-system.svc.cluster.local:443
-        originRequest:
-          originServerName: fleet.stinkyboi.com
-          httpHostHeader: fleet.stinkyboi.com
       - hostname: n8n-webhook.stinkyboi.com
         service: https://istio-ingressgateway.istio-system.svc.cluster.local:443
         originRequest:

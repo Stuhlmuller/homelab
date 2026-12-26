@@ -107,10 +107,6 @@ spec:
             gateway.envoyproxy.io/owning-gateway-namespace: immich
             io.cilium.k8s.policy.serviceaccount: envoy-immich-immich-22f06236
         - matchLabels:
-            gateway.envoyproxy.io/owning-gateway-name: fleet
-            gateway.envoyproxy.io/owning-gateway-namespace: fleet
-            io.cilium.k8s.policy.serviceaccount: envoy-fleet-fleet-fe49be7f
-        - matchLabels:
             gateway.envoyproxy.io/owning-gateway-name: home-assistant
             gateway.envoyproxy.io/owning-gateway-namespace: home-assistant
             io.cilium.k8s.policy.serviceaccount: envoy-home-assistant-home-assistant-3e9ecbc0

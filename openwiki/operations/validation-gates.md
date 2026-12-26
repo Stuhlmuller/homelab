@@ -1580,11 +1580,15 @@ handling. They verify the old authorization and convergence contract.
 For current NOFX incidents, verify the private Traefik route and NOFX login.
 Reconcile application desired state through GitOps.
 
-## Fleet device management rollout
+## Historical Fleet device management rollout
 
-Fleet-only Company Portal and Platform SSO acceptance is retired. The dated
-pilot records below do not authorize repeating that unsupported enrollment.
-Use the current [Fleet boundary](../runbooks/fleet-free-entra.md#retired-platform-sso-pilot).
+Fleet's runtime and ingress are being retired. The acceptance procedures below
+record past Fleet behavior and do not describe a live service or authorize a
+new rollout. The namespace and retained PVCs remain for recovery; see the
+[retirement storage note](../architecture/storage-and-state.md#retired-fleet-storage).
+
+Fleet-only Company Portal and Platform SSO acceptance was retired before the
+Fleet runtime retirement. The dated pilot records below remain historical.
 
 Use optional `--password-file` for the existing administrator's current
 password on policy or device execution, including removal, after the bootstrap
