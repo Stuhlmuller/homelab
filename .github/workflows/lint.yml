@@ -35,6 +35,7 @@ jobs:
           VALIDATE_TERRAGRUNT: true
           VALIDATE_YAML: true
           # OpenWiki generates Files and Directories as sibling H1s.
+          STRIP_DEFAULT_WORKSPACE_FOR_REGEX: true
           FILTER_REGEX_EXCLUDE: '^openwiki/(runbooks/)?index\.md$'
 
       - name: Lint generated OpenWiki indexes
@@ -46,5 +47,6 @@ jobs:
           ENABLE_GITHUB_PULL_REQUEST_SUMMARY_COMMENT: false
           ENABLE_GITHUB_ACTIONS_STEP_SUMMARY: false
           VALIDATE_MARKDOWN: true
+          STRIP_DEFAULT_WORKSPACE_FOR_REGEX: true
           FILTER_REGEX_INCLUDE: '^openwiki/(runbooks/)?index\.md$'
           MARKDOWN_CONFIG_FILE: .markdown-openwiki.yml
