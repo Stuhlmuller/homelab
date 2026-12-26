@@ -25,6 +25,10 @@
   ],
   "packageRules": [
     {
+      "matchPackageNames": ["harbor.stinkyboi.com/mirror/dhi.io/uptime-kuma"],
+      "enabled": false
+    },
+    {
       "matchUpdateTypes": [
         "major",
         "minor",
