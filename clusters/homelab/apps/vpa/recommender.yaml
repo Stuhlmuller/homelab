@@ -146,9 +146,9 @@ spec:
             readOnlyRootFilesystem: true
             capabilities: {drop: [ALL]}
           resources:
-            # Leave space for Descheduler and a replacement Pod. Recheck
-            # the memory peak when expanding beyond the three current targets.
-            requests: {cpu: 50m, memory: 200Mi}
+            # Peak 49 MiB rounded up for three targets. Leave room for the
+            # restore verifier and remeasure before adding more targets.
+            requests: {cpu: 50m, memory: 80Mi}
             limits: {cpu: 200m, memory: 1000Mi}
           ports:
             - {name: prometheus, containerPort: 8942}
