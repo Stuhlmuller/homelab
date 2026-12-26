@@ -65,11 +65,11 @@
       "completedRunId": "ee0d6bab-44d5-4c16-aad7-478d46a42714"
     },
     "/openwiki/guides/argocd-image-updater.md": {
-      "gitHead": "929ee74b48593dbb7da2f7e52f7cb46cafff7cf2",
-      "sourceFingerprint": "sha256:dd5dca23443b416d33b827e022b271186f0981432762e1832cd55ee7cdde7522",
-      "pageVersion": "sha256:d5c19c95d7d8f2b81b0b58cc1fcb52226bb3ddba32ef8274bc78188709617dee",
+      "pageVersion": "sha256:02421f9316f00acb8ebf48101ca83d793e47fe7deefab4e258684462183776d7",
       "completedBy": "codex",
-      "completedRunId": "10f51476-e67d-4461-95e6-998259777d48"
+      "completedRunId": "68934e09-a132-4b8a-adfa-8674e4c5e5a7",
+      "gitHead": "1eb8c8d750974b5fd73d5c7cb7827960b413dbe5",
+      "sourceFingerprint": "sha256:49177cfd60eb96dde05a1b9c322fb2b03ec3edb5717c61f1b1a7c5ce91afd6bb"
     },
     "/openwiki/guides/arr-playback-policy.md": {
       "gitHead": "a3d39823d95c85cdb216cc685beaf518b396cfc7",
@@ -240,11 +240,11 @@
       "completedRunId": "f4c3520b-6a79-4e57-81a0-8048bc6447f9"
     },
     "/openwiki/operations/openclaw-personal-assistant.md": {
+      "gitHead": "890b58883089fdf3aac5517b335d9bfa82f99f2d",
+      "sourceFingerprint": "sha256:079a026bee8df095e33e279f3aa22abdf2342d5dda425225b420e8c0c318b468",
       "pageVersion": "sha256:e77b2b372b7a8cc9e3628215c6816bc30df1d04a1764efedbea49e2f162a3360",
       "completedBy": "codex",
-      "completedRunId": "ae716f0e-90ff-4a51-9a44-2b20f5926a6f",
-      "gitHead": "890b58883089fdf3aac5517b335d9bfa82f99f2d",
-      "sourceFingerprint": "sha256:079a026bee8df095e33e279f3aa22abdf2342d5dda425225b420e8c0c318b468"
+      "completedRunId": "ae716f0e-90ff-4a51-9a44-2b20f5926a6f"
     },
     "/openwiki/operations/openclaw-runtime-state.md": {
       "gitHead": "556fad04f975120b71890500edcf5703f23b2999",

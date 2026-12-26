@@ -320,7 +320,7 @@ class MediaTests(unittest.TestCase):
         )
 
     def test_version_and_backup_gates(self):
-        for label in ("5.0.0.1-ls1", "4.0.19.3000-ls8"):
+        for label in ("3.9.9.9999-ls9", "4.0.19.3000-ls8", "4.0.20.3014-ls10"):
             self.labels = dict.fromkeys(self.labels, label)
             self.assertIsNone(p.media_digest("sonarr", self.new))
         for label in ("4.0.21.3-beta-ls1", "4.0.21.3-ls1"):
@@ -329,7 +329,7 @@ class MediaTests(unittest.TestCase):
                 p.media_digest("sonarr", self.new)
         self.labels = dict.fromkeys(self.labels, "v1.6.3-ls378")
         self.assertEqual(p.media_version("bazarr", self.new), (1, 6, 3, 378))
-        self.labels = dict.fromkeys(self.labels, "4.0.21.1-ls11")
+        self.labels = dict.fromkeys(self.labels, "5.0.0.1-ls1")
         self.job["spec"]["suspend"] = True
         self.assertIsNone(p.media_digest("sonarr", self.new))
         self.job["spec"]["suspend"] = False
