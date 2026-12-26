@@ -55,7 +55,10 @@ depend on them.
 
 Link new pages from wiki navigation and point source-tree guides to the
 canonical page in `openwiki/`. Use the homelab workspace for searches.
-See the [OpenWiki skill](.agents/skills/openwiki/SKILL.md).
+Run `nix run .#openwiki-check` locally before committing and after integrating
+changes from `main`. Reconcile flagged pages in the same PR with the
+[OpenWiki skill](.agents/skills/openwiki/SKILL.md). Cite the smallest source
+ranges that support each claim. Check actual behavior before confirming it.
 
 ## CI/CD Rules (applies to all agent workflows)
 

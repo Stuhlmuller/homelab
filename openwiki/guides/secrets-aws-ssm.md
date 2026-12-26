@@ -5,7 +5,7 @@ description: "AWS SSM Secret References for the homelab."
 tags: [homelab, guides]
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:10:50.932Z
+    at: 2026-12-26T06:20:57.227Z
 sources:
   - id: openwiki-source-62b4804f94bc9a36375f5db0
     resource: repo://clusters/homelab/apps/external-secrets/cluster-secret-store.yaml
