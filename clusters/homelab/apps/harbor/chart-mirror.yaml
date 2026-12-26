@@ -1,0 +1,143 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: harbor-chart-mirror
+  namespace: harbor
+automountServiceAccountToken: false
+imagePullSecrets:
+  - name: harbor-proxy-ghcr-pull
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: harbor-chart-mirror
+  namespace: harbor
+spec:
+  refreshPolicy: OnChange
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: aws-ssm
+  target:
+    name: harbor-chart-mirror
+    template:
+      engineVersion: v2
+      data:
+        config.json: >-
+          {"auths":{"harbor.stinkyboi.com":{"auth":"{{ printf "robot$mirror+publisher:%s" .password | b64enc }}"}}}
+  data:
+    - secretKey: password
+      remoteRef:
+        key: /homelab/harbor/mirror-robot-push-password
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: harbor-chart-mirror
+  namespace: harbor
+spec:
+  endpointSelector:
+    matchLabels:
+      io.cilium.k8s.policy.serviceaccount: harbor-chart-mirror
+      app.kubernetes.io/name: harbor-chart-mirror
+  enableDefaultDeny:
+    ingress: true
+    egress: true
+  ingress: []
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+            io.cilium.k8s.policy.serviceaccount: coredns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: traefik
+            app.kubernetes.io/name: traefik
+            app.kubernetes.io/instance: traefik
+            app.kubernetes.io/controller: traefik
+            io.cilium.k8s.policy.serviceaccount: traefik
+      toPorts:
+        - ports: [{port: "15008", protocol: TCP}]
+    - toFQDNs:
+        - matchName: kubernetes-sigs.github.io
+        - matchName: github.com
+        - matchName: release-assets.githubusercontent.com
+      toPorts:
+        - ports: [{port: "443", protocol: TCP}]
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: harbor-chart-mirror
+  namespace: harbor
+  labels:
+    homelab.stuhlmuller.dev/batch: exclusive
+spec:
+  schedule: "20 4 * * *"
+  timeZone: Etc/UTC
+  suspend: true
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 1800
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 600
+      backoffLimit: 1
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: harbor-chart-mirror
+            istio.io/dataplane-mode: ambient
+        spec:
+          serviceAccountName: harbor-chart-mirror
+          automountServiceAccountToken: false
+          hostAliases:
+            - ip: "10.96.0.50"
+              hostnames: [harbor.stinkyboi.com]
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            fsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: flux-mirror
+              image: harbor.stinkyboi.com/proxy-ghcr/fluxcd/flux-mirror:v0.17.0@sha256:295d2afd15c8d631f86ac0b2aedba8e4f06e0d04a600473b8660e12d9fe8b5bc
+              imagePullPolicy: IfNotPresent
+              args: [sync, /config/charts.yaml, --no-progress]
+              env:
+                - name: DOCKER_CONFIG
+                  value: /auth
+              resources:
+                requests: {cpu: 50m, memory: 64Mi}
+                limits: {cpu: 500m, memory: 256Mi}
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              volumeMounts:
+                - {name: config, mountPath: /config, readOnly: true}
+                - {name: auth, mountPath: /auth, readOnly: true}
+                - {name: tmp, mountPath: /tmp}
+          volumes:
+            - name: config
+              configMap:
+                name: harbor-chart-mirror
+            - name: auth
+              secret:
+                secretName: harbor-chart-mirror
+                defaultMode: 0440
+            - name: tmp
+              emptyDir:
+                sizeLimit: 128Mi

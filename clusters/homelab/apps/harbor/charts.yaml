@@ -1,0 +1,8 @@
+apiVersion: mirror.plugin.fluxcd.io/v1beta2
+kind: Config
+charts:
+  - name: metrics-server
+    source: https://kubernetes-sigs.github.io/metrics-server/
+    destination: oci://harbor.stinkyboi.com/mirror/helm
+    version: ">=3.13.1 <=3.14.0"
+    limit: 2

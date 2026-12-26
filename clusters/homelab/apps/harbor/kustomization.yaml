@@ -14,6 +14,7 @@ resources:
   - harbor-pull-secret.yaml
   - dhi-pull.yaml
   - dhi-sync-cronjob.yaml
+  - chart-mirror.yaml
   - proxy-pull.yaml
   - core-bootstrap-pull.yaml
   - core-pull.yaml
@@ -39,6 +40,10 @@ resources:
   - virtualservice.yaml
   - bootstrap-job.yaml
 configMapGenerator:
+  - name: harbor-chart-mirror
+    namespace: harbor
+    files:
+      - charts.yaml
   - name: harbor-bootstrap
     namespace: harbor
     files:
