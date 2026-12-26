@@ -392,6 +392,11 @@ class MediaTests(unittest.TestCase):
             ("proxy-dockerhub/grafana/grafana", "monitoring", "grafana-backup"),
             ("mirror/dhi.io/uptime-kuma", "monitoring", "uptime-kuma-backup"),
             ("proxy-dockerhub/seerr/seerr", "media", "seerr-backup"),
+            (
+                "proxy-ghcr/pocket-id/pocket-id",
+                "pocket-id",
+                "pocket-id-postgres-backup",
+            ),
         ):
             with self.subTest(repo=repo):
                 path = f"/apis/batch/v1/namespaces/{namespace}/cronjobs/{job}"

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:460a021ff3d2e02935d2cb39fe022276b88b977358ac90e7fb6ba917c00b960d",
+  "pageVersion": "sha256:05c6cd655c5290e3633a7ec68b14769add48d58a4cc0a6da5506b85cebffbd23",
   "claims": [
     {
       "id": "claim_eebb6e260d1b42ba921ae81721b86b1e",
@@ -21,10 +21,38 @@
           "version": "repo-lines-v1:sha256:81bbdb01ac8336f8c257f1238ea229a22c12733e98203f69d2146cdc04616f73:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFiZTRhMTk4ZjFjMmY0NTFhMmU3YWVhMDQ3MWI1NDA1MzY5MWQ0MWMzZDczZjQ4MTE1ZmEyNDE0NTQ1MGM2MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzg5M2RkYWM3OGUyNTQyZjZkNzZiOWY4MDgyZWNiYmY3YTdiZTk3NTRkOTM2ZTkxYWRjYjY1MWZmYzE2MjIwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODhjZGVlMGVkMTlkYTMxMWZkYmYwNDZjOGY5YzgxODcwOGFhNjA4MjJiYTkyNGI2YzQxNDhmNGVkYjE1OTRhMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjIsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODNiMjNkNGRlZDRhNmU2YWRmOTY1YmI0NDU1ZTU0ZjA0YWZhNTZiYzFiMzA5MDQyNGU0MmQ0ZTZkYjI0MmE5YiJ9"
         }
       ]
+    },
+    {
+      "id": "claim_e048cbed8dbc4f5f91942cfa1c5d59f3",
+      "statement": "Pocket ID keeps the archive and fails before rotation if its scratch restore lacks an administrator passkey.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/pocket-id/backup.yaml#L104-L112",
+          "version": "repo-lines-v1:sha256:8be4f81e21567f4239a740183d4f59d5e8fff6a32a83129d96f7adbc122e8591:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFmODlkMTEzMGU5N2RjNzliMTAyYWFhODhmYTg4MDI1ZGI5MzE5YjU2YmJlZWM0ZmIxM2I4NzllOWRiZDhmOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjU4Nzk0NjM5OWViYzI5NzkzZmUyMjgzMWFlMTY2YjU4Zjc3ODU3MzFkMzdjYzc0ZTBlZjkyM2RjYmE0ZjQ4YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjEzNjg2YjU3YmExZDlmYWQ2ODRlYmUzMGViYzhjN2RkODYwZWRkNGZlZGExYWMxMmVkZmM2ZjJiMzRjODE1YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzhjNmEzMWYzMTVkMmRhMWE1YzVmOWFkNWI3N2U0NWUzZGM5ZGQ1NmE0OGU4ZWNhYzVmOWFhMTQzOTQ0MGY1MyJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/pocket-id/backup.yaml#L89-L92",
+          "version": "repo-lines-v1:sha256:f2c7abcf6ec988308889ad3823c57e618357d7f9f196e431cceda2e973eb3f93:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDU5ZDAyOGNjZjU4MDZkNjk4YzU5NGUzNjBkOTg4MWIxZDk3MmI2YTQ3NGE1MTRhMmI3ZTlmY2EzY2ZiZDQ0ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmQxYzA3NzI3NzA3OTczZjgzNjNmNmFlY2I4M2MyODVhYjk4ZWNhZjQ5YWEzOGM5ZjMwZWZjZmUxMGYyOGFhMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjU5NTQ0OGM3ODk4YTlkOTUwMDRlMzZlZGE0NmY3NjhjN2I3NzZiMDFlNGZkMDkwOTZiOWUwYjk0MTg5YmU4OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDFjOTUzZDhlYTMzN2IwOWU5MjY3ZjVlZWE3MTFkZWExYTYxZWJiZTkxZmE2NDBkZmExNmZhNTJhMjVmN2Q3ZCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_4e3873b69acd4ef5b9f6e24e8808123b",
+      "statement": "Pocket ID writes new backups to pocket-id-backup-nfs41 on the retained NFSv4.1 class.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/pocket-id/backup.yaml#L132-L134",
+          "version": "repo-lines-v1:sha256:47ed60b64ca77a10289a63b7b8d07cbc9b732ded51d0f2c50fbab2b0d69ee9fd:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGVhYzJmYmNjMTM4MTdhM2I1MzFjMDRiNDU4OTIxZWU3MDk5NWE2OWYxZGY1YzlhNGJjNjcyNDliNzE3ZGJhYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWM5M2FhZWYxMmQxZWZlMzhjMjg1ZTZkMjMyOTBmZGU3MzE2ZDgzNzNhNmM2MjEyNjJkZDViY2Q5MGZjNGM1NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2ZkYWNhYjFmYjVmNzJmNjkyODAzYmQwOGM1NGJlN2Y0NDI1ZTc0NmVlNGI1ODZjMDI5MWJmM2I4ZTZkYTA3YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTUxZGEyMTU0NzY5ZTgyZmZmNjVhMGQ3ZTc3ZjVmZDc3Njc0ODNlY2IxNGI3ZDA0MmJkOTFmZjBjNzM2OTU4YiJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/pocket-id/storage.yaml#L34-L41",
+          "version": "repo-lines-v1:sha256:359866c9acae56a4cac42d0c7cac3655142591a9c0cbebdcd56e162cdf1ca16a:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmE4MjlmYzM1NDQxYzQ1NTQyMmQwODBjZmE2YzAyZmIxMmUxM2Q2YzU4MDA5NzkzMDUwZWIxMzM5ZDE3MTIwYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTEyNjFhNjE1OTM1ODgyMzlkNTNhNjhlZGI4OWI0NTk5MGYwOTg1NzU0ZjgyZDI3ZDZmYjMwMzhhZDJmNTY2NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzA5NzY2Nzc3Y2YwMmVlNjY1MGVhYjQyYjBmMDg2NTUxZmI5ZmJlMTg3Njg4NzUyZTk5ODY5NjQ2ODkxM2FhNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmRjYzgyYmQ0YWJkMmZlN2YyZTZhYjdhMzlhYjBiOGM1OTFhZmJhZDcyOWE3MWViNTE4NjkyZDdmNzhjYzA3ZiJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T07:16:50.388Z"
+    "at": "2026-12-26T16:21:26.378Z"
   }
 }

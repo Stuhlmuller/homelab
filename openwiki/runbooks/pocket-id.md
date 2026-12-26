@@ -6,12 +6,16 @@ tags: [identity, gateway, recovery]
 sources:
   - id: openwiki-source-f5556484826ba58dc9603a8e
     resource: repo://clusters/homelab/apps/maintainerr/values.yaml
+  - id: openwiki-source-a6451704296b17755b79f5a7
+    resource: repo://clusters/homelab/apps/pocket-id/backup.yaml
+  - id: openwiki-source-fb09ae83b79d9ab1c8a2c162
+    resource: repo://clusters/homelab/apps/pocket-id/storage.yaml
   - id: openwiki-source-1a87d5e6e475cb365af108da
     resource: repo://clusters/homelab/apps/uptime-kuma/status-pages/httproute.yaml
-generated: { by: "codex", at: "2026-12-26T07:16:50.388Z" }
+generated: { by: "codex", at: "2026-12-26T16:21:26.378Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T07:16:50.388Z
+    at: 2026-12-26T16:21:26.378Z
 ---
 
 # Pocket ID enrollment and recovery
@@ -79,17 +83,19 @@ Check schema compatibility before starting an older server.
 ## Backup and recovery
 
 The [backup workload](../../clusters/homelab/apps/pocket-id/backup.yaml)
-runs at 11:35 UTC and once after enrollment. It restores a custom dump
+runs at 11:35 UTC and once on deployment of the credential restore Job.
+New archives use `pocket-id-backup-nfs41` on retained QNAP NFSv4.1.
+Keep `pocket-id-backup` for earlier archives. The Job restores a custom dump
 into a socket-only scratch server and queries identity tables before
 publishing the checksum and archive. The daily target is at most 24 hours
-of lost changes. Retention is about two weeks. Both retained claims share
+of lost changes. Retention is about two weeks. All three claims share
 the QNAP failure domain. An encrypted independent copy and a successful
 post-enrollment recovery rehearsal remain necessary for NAS loss.
 Keep the [matching key](../architecture/secrets-and-identity.md#pocket-id-recovery-boundary)
 and its recovery permissions separate from dumps.
 
 ```sh
-kubectl -n pocket-id get job pocket-id-access-restore
+kubectl -n pocket-id get job pocket-id-credential-restore
 kubectl -n pocket-id get cronjob pocket-id-postgres-backup
 kubectl -n pocket-id get prometheusrule pocket-id
 ```
@@ -104,7 +110,7 @@ Retain the last verified dump. A schema check alone cannot
 prove that saved passkeys and signing keys work.
 
 For recovery, close ingress, suspend backups and scale the issuer to zero
-in git. Preserve both PVCs. Use a fresh isolated PostgreSQL 18 claim with
+in Git. Preserve all three PVCs. Use a fresh isolated PostgreSQL 18 claim with
 the same role initialization. Mount a verified archive read-only in a
 recovery Job, verify `sha256sum -c SHA256SUMS` in its directory, then
 run `pg_restore --exit-on-error --no-owner --no-privileges -U pocketid -d pocketid database.dump`
@@ -148,7 +154,9 @@ printf 'GET /.well-known/openid-configuration HTTP/1.1\r\nHost: id.stinkyboi.com
 
 The first archive predates administrator enrollment. The enrolled restore
 Job checks for an administrator linked to a credential in the scratch
-database. A false result still preserves the backup for recovery.
+database. If that check fails, the Job retains the new dump, skips expiry
+of earlier backups and fails. A failed daily run holds [issuer promotion](../guides/argocd-image-updater.md#application-backup-hold)
+until a successful scheduled restore. The one-time Job cannot clear that hold.
 Verify `GET /api/signup/setup` returns 404 and test independent passkeys
 before enabling a client. See the
 [client and policy examples](../guides/oidc-integration.md).

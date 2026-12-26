@@ -65,11 +65,11 @@
       "completedRunId": "a24b6a2f-e1ca-4e2c-8643-16191c2f7077"
     },
     "/openwiki/guides/argocd-image-updater.md": {
-      "pageVersion": "sha256:bba795298c93147498813b2d69bebbd609d3106ce559dd85898f902b81f966a2",
+      "pageVersion": "sha256:1bff1a67ef0cb7ad47c4eff482ac870c37d8741bad2e0e85ccfa2566b502c8e3",
       "completedBy": "codex",
-      "completedRunId": "7f572542-7aa8-4820-9795-8f0fa0d48040",
-      "gitHead": "78a632bd6b2331991ac2649586a93dbee9199006",
-      "sourceFingerprint": "sha256:80ce296d74b2356c2dde19a0c23f38a7b620852bb79b55cd40793406761ab870"
+      "completedRunId": "69a2786a-7d60-4b92-b14b-986aa4f556ea",
+      "gitHead": "bc77b83c4dbd6abdb3a6ea13d24ab6a849aab2fc",
+      "sourceFingerprint": "sha256:fe88cedfa96e6d613cbe5873d6c7fa78974e449d374285f95ef019ef0c3aee07"
     },
     "/openwiki/guides/arr-playback-policy.md": {
       "gitHead": "a3d39823d95c85cdb216cc685beaf518b396cfc7",
@@ -401,11 +401,11 @@
       "completedRunId": "00a7376b-f13c-4697-9c08-dd8e6bfd595a"
     },
     "/openwiki/runbooks/pocket-id.md": {
-      "gitHead": "9d0c3d1afe10771e88cb19515317020c8e07400e",
-      "sourceFingerprint": "sha256:c1462024fea80dad282e8f8aa468065cf4f55b50664de95969ed3710d5603803",
-      "pageVersion": "sha256:460a021ff3d2e02935d2cb39fe022276b88b977358ac90e7fb6ba917c00b960d",
+      "pageVersion": "sha256:05c6cd655c5290e3633a7ec68b14769add48d58a4cc0a6da5506b85cebffbd23",
       "completedBy": "codex",
-      "completedRunId": "d61ab1f5-285c-4ed8-a17a-3b49ec951683"
+      "completedRunId": "69a2786a-7d60-4b92-b14b-986aa4f556ea",
+      "gitHead": "bc77b83c4dbd6abdb3a6ea13d24ab6a849aab2fc",
+      "sourceFingerprint": "sha256:fe88cedfa96e6d613cbe5873d6c7fa78974e449d374285f95ef019ef0c3aee07"
     },
     "/openwiki/runbooks/runtime-isolation.md": {
       "gitHead": "069f7393c75ef7c351316bdf0ab65c7aa899e1be",
