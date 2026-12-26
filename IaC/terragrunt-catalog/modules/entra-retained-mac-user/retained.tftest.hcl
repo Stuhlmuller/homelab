@@ -16,7 +16,7 @@ mock_provider "azuread" {
 
   mock_data "azuread_user" {
     defaults = {
-      user_principal_name     = "pilot@example.net"
+      user_principal_name     = "user@example.net"
       account_enabled         = true
       user_type               = "Member"
       onpremises_sync_enabled = false
@@ -25,17 +25,17 @@ mock_provider "azuread" {
 }
 
 variables {
-  pilot_object_id          = "00000000-0000-0000-0000-000000000001"
-  user_principal_name      = "pilot@example.net"
+  user_object_id           = "00000000-0000-0000-0000-000000000001"
+  user_principal_name      = "user@example.net"
   required_verified_domain = "example.net"
 }
 
-run "attests_existing_pilot_without_managed_state" {
+run "attests_existing_user_without_managed_state" {
   command = plan
 
   assert {
-    condition     = nonsensitive(output.user_principal_name) == "pilot@example.net"
-    error_message = "The state-empty plan must attest the existing pilot."
+    condition     = nonsensitive(output.user_principal_name) == "user@example.net"
+    error_message = "The state-empty plan must attest the existing user."
   }
 }
 
@@ -58,18 +58,18 @@ run "rejects_non_federated_domain" {
     }
   }
 
-  expect_failures = [data.azuread_user.pilot]
+  expect_failures = [data.azuread_user.user]
 }
 
-run "rejects_unexpected_pilot_upn" {
+run "rejects_unexpected_user_upn" {
   command = plan
 
   override_data {
-    target = data.azuread_user.pilot
+    target = data.azuread_user.user
     values = {
       user_principal_name = "different@example.net"
     }
   }
 
-  expect_failures = [data.azuread_user.pilot]
+  expect_failures = [data.azuread_user.user]
 }

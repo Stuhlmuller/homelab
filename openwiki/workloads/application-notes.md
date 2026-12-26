@@ -12,10 +12,10 @@ sources:
     resource: repo://clusters/homelab/apps/radarr/values.yaml
   - id: openwiki-source-8412fea3ae511bb478ea11c7
     resource: repo://clusters/homelab/apps/sonarr/values.yaml
-generated: { by: "codex", at: "2026-12-26T06:36:40.477Z" }
+generated: { by: "codex", at: "2026-12-26T07:16:10.934Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:44:12.777Z
+    at: 2026-12-26T07:16:10.934Z
 ---
 
 # Application Notes
@@ -270,8 +270,8 @@ steady-state resources under Argo CD wherever the upstream lifecycle permits.
 ## OpenClaw
 
 The [legacy deployment](../../clusters/homelab/apps/openclaw/values.yaml)
-requests one replica. Its `2026.9.5` configuration pins Discord to the gateway
-release and creates a verified `pre-2026.9.5` archive. Keep the earlier
+requests one replica. Its `2026.11.4` configuration pins Discord to the gateway
+release and creates a verified `pre-2026.11.4` archive. Keep the earlier
 local-storage migration checkpoint. OpenAI/Codex plugins and active subscription
 auth references are disabled; historical credentials and state remain private
 rollback material. Verify the managed one-hour timeout, Discord, a real turn

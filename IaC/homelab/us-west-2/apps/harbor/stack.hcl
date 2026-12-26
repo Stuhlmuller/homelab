@@ -11,7 +11,7 @@ inputs = {
         repoURL        = "harbor.stinkyboi.com/mirror/helm"
         chart          = "harbor"
         path           = "."
-        targetRevision = "1.20.0"
+        targetRevision = "1.19.2"
         helm = {
           releaseName = "harbor"
           valueFiles  = ["$values/clusters/homelab/apps/harbor/values.yaml"]
@@ -48,8 +48,10 @@ inputs = {
       }
     ]
   }
+  # Before changing the chart, reconcile the pause in both saved and live state.
+  # The Core digest lives in the Application source list owned by Image Updater.
   image_update = {
-    paused = false
+    paused = true
     images = [{
       alias        = "core"
       image_name   = "harbor.stinkyboi.com/homelab/homelab-harbor-core:stable"
