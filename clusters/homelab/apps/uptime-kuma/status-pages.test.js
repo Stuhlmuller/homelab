@@ -16,8 +16,8 @@ test("every enabled check is grouped, with AgentBox independently managed", () =
     }
 });
 
-test("stopped OpenClaw, Kagent and AgentBox checks remain enabled", () => {
-    const suspended = new Map(catalog.apps.map(app => [app.id, app]).filter(([id]) =>
+test("Standard OpenClaw, Kagent and AgentBox checks remain enabled", () => {
+    const active = new Map(catalog.apps.map(app => [app.id, app]).filter(([id]) =>
         ["openclaw", "kagent", "agentbox-foundation"].includes(id)));
     const monitors = new Map(catalog.monitors.map(monitor => [monitor.key, monitor]));
     for (const [appId, monitorKey] of [
@@ -25,9 +25,9 @@ test("stopped OpenClaw, Kagent and AgentBox checks remain enabled", () => {
         ["kagent", "kagent-workloads"],
         ["agentbox-foundation", "agentbox-foundation-workloads"],
     ]) {
-        assert.equal(suspended.get(appId).lifecycle, "suspended");
+        assert.equal(active.get(appId).lifecycle, "active");
         assert.equal(monitors.get(monitorKey).enabled, true);
-        assert.ok(suspended.get(appId).reason.includes("zero replicas"));
+        assert.ok(active.get(appId).reason.includes("ready replicas"));
     }
     const automation = catalog.statusPages.find(page => page.slug === "automation");
     for (const key of ["openclaw-workloads", "kagent-workloads"]) {

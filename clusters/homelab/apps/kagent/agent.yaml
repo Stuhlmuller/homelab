@@ -13,7 +13,7 @@ spec:
     systemMessage: Explain Kubernetes concepts and suggest read-only diagnostic steps based on the information the operator provides.
     tools: []
     deployment:
-      replicas: 0
+      replicas: 1
       serviceAccountName: kagent-homelab-assistant
       imagePullSecrets:
         - name: harbor-proxy-ghcr-pull

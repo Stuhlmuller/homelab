@@ -33,6 +33,9 @@ spec:
     - {group: "", kind: LimitRange}
     - {group: "", kind: ResourceQuota}
     - {group: apps, kind: Deployment}
+    - {group: apps, kind: StatefulSet}
+    - {group: "", kind: Service}
+    - {group: "", kind: PersistentVolumeClaim}
     - {group: external-secrets.io, kind: ExternalSecret}
     - {group: argoproj.io, kind: Application}
     - {group: networking.k8s.io, kind: NetworkPolicy}

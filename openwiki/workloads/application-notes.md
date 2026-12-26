@@ -536,3 +536,12 @@ by a regression test. Explicit connection closure now precedes archiving and
 cleanup. Open-file NFS cleanup failure fits the live evidence; the original
 errno was not retained. Require a successful hook with a verified archive
 before considering backup acceptance complete.
+
+## Agent runtime recovery
+
+Standard OpenClaw runs one replica on zimaboard-1 with its proxy component and retained PVC.
+Kagent resumes its controller, UI, assistant and original ephemeral PostgreSQL deployment.
+The emptyDir starts fresh and loses data on pod replacement. The staged QNAP claims stay isolated.
+AgentBox runs one runc box on acer with its original local claims. Only pilot A leaves
+the zero-pod Cilium maintenance hold. Check actual memory pressure alongside requests.
+For rollback, revert replica counts in Git before reverting automated sync.
