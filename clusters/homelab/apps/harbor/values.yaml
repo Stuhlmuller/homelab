@@ -88,7 +88,7 @@ portal:
     homelab.stuhlmuller.dev/descheduler: portable
   image:
     repository: harbor.stinkyboi.com/homelab/dhi/harbor-portal
-    tag: 42acdddd9e3cf37f437ff2bd9fca1705301e15e618aa3abcb80b4140a1017180@sha256:42acdddd9e3cf37f437ff2bd9fca1705301e15e618aa3abcb80b4140a1017180
+    tag: 2-debian13@sha256:27b77b74abadaabf6d970834e5b37ca325c6a55b3e6be1fda17ddd73e5db3ced
   serviceAccountName: harbor-portal
   replicas: 2
   podDisruptionBudget:
@@ -152,7 +152,7 @@ jobservice:
     istio.io/dataplane-mode: ambient
   image:
     repository: harbor.stinkyboi.com/homelab/dhi/harbor-jobservice
-    tag: 7fde30c115dd421da411017d5725c42608e7a86d04dc879ab749ff2cfc1e596e@sha256:7fde30c115dd421da411017d5725c42608e7a86d04dc879ab749ff2cfc1e596e
+    tag: 2-debian13@sha256:f52ca6a90b2f805609e01791d3bdbd5baa19edf3813a475ee60b2bf4fd2f35e9
   serviceAccountName: harbor-jobservice
   replicas: 1
   existingSecret: harbor-secrets
@@ -182,7 +182,7 @@ registry:
   registry:
     image:
       repository: harbor.stinkyboi.com/homelab/dhi/harbor-registry
-      tag: b347b5a50b6f8c1fcb1be96ce68acbee26b7403f4c8cb476b21c53c88f933f02@sha256:b347b5a50b6f8c1fcb1be96ce68acbee26b7403f4c8cb476b21c53c88f933f02
+      tag: 2-debian13@sha256:8eb8c93b65ccff185adc9485db91f0dd1664cffdcceba983b5c6fe72e3465c21
     resources:
       requests: {cpu: 50m, memory: 128Mi}
       limits: {cpu: "1", memory: 512Mi}
@@ -195,7 +195,7 @@ registry:
   controller:
     image:
       repository: harbor.stinkyboi.com/homelab/dhi/harbor-registryctl
-      tag: af97ed8f423ff2a857598ffbab0638c429d45a09303c2ce0ed29f64b3d078ec6@sha256:af97ed8f423ff2a857598ffbab0638c429d45a09303c2ce0ed29f64b3d078ec6
+      tag: 2-debian13@sha256:1a7f3ff26990933053f1178d23217570ad8a83a30e71e01727eebc895eb12e91
     resources:
       requests: {cpu: 25m, memory: 64Mi}
       limits: {cpu: 500m, memory: 256Mi}
@@ -223,7 +223,7 @@ redis:
   internal:
     image:
       repository: harbor.stinkyboi.com/homelab/dhi/harbor-redis
-      tag: 7741ab5fffd2593daa0f9c89f1769a633a8b3ae35130bd23d2f38b635fb34062@sha256:7741ab5fffd2593daa0f9c89f1769a633a8b3ae35130bd23d2f38b635fb34062
+      tag: 2-debian13@sha256:bf7eaa5ac834d1c86b540827bd6dd47456cedf2a1411f3ee573336c2a0620f01
     serviceAccountName: harbor-valkey
     # Trivy holds reports for an hour. Reserve the working set and leave
     # headroom for concurrent reports and Valkey snapshot copy-on-write.
@@ -243,7 +243,7 @@ trivy:
   enabled: true
   image:
     repository: harbor.stinkyboi.com/homelab/dhi/harbor-trivy-adapter
-    tag: 4975043fc1a8f33263fd9df0705cdd7ebb4bbef67bf6c3ee74453669917f1ad5@sha256:4975043fc1a8f33263fd9df0705cdd7ebb4bbef67bf6c3ee74453669917f1ad5
+    tag: 2-debian13@sha256:c6a6e83138ba88f7c0fbd84f65bf270da621211b5516992a17380ab534e787c0
   serviceAccountName: harbor-trivy
   replicas: 1
   affinity:
@@ -269,7 +269,7 @@ exporter:
     homelab.stuhlmuller.dev/descheduler: portable
   image:
     repository: harbor.stinkyboi.com/homelab/dhi/harbor-exporter
-    tag: 84c7bd71894c198142063a3d84f6ff5396732db0a856dbf13e68c4ace66d1f4c@sha256:84c7bd71894c198142063a3d84f6ff5396732db0a856dbf13e68c4ace66d1f4c
+    tag: 2-debian13@sha256:a17f970e7b01aa0ebaf57f4cb625acd29a89bae11cd1ef440be600c6be4f4cd5
   serviceAccountName: harbor-exporter
   resources:
     requests: {cpu: 25m, memory: 64Mi}
