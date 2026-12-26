@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:9a3723fc63d38c2171f480e9f301b52a500eed764a11e0b98d89aa657db4e761",
+  "claims": [
+    {
+      "id": "claim_13dd1bdf5ee44a2096d3ed4090d8b13e",
+      "statement": "The manual workflow checks protected main, plans seven rows per batch and verifies aliases and full pulls with a production reader.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/harbor-catalog.yml#L111-L155",
+          "version": "repo-lines-v1:sha256:063a773738b94c87c52bcf3caf7fa4e59b0e89cc9dc04262ab6f2933438f7a76:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUzMmE1ZWExNTdjYTU4NTA2MjA0NmY3OGZhZWU2YjMxMTM4YjhiMGQ1NDU2MzkxNjhhOTQxZTZhYTRjYTM3YmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQyOWIxMzhlZWUzMjI5MGQwNjRkMmRkYzNiMGNhM2Q3MzA1NzZiYjYyZGEyZDZjOTIyMWVmZmNiN2FhMjk2NWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhhYTJkMDVlM2I4MmNkM2FhYjZjMzRlNmYyNGRiMTZkODZlZjU4NjRhNDAxMDA3ZGI0MjI1ZjdmMjBkZjE1YjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAyODBmNGQzZDBmYjY4MTY1ZDAxYjI0NTIzNGE5NWM1YTEyM2Q2M2EyZmQ5YjkyMjg0NTc2MDZmMmQ2YmQwNTkifQ"
+        },
+        {
+          "resource": "repo://.github/workflows/harbor-catalog.yml#L37-L60",
+          "version": "repo-lines-v1:sha256:8b875a82d57b28ea5102d940a0e73c8ce669ebddae884bc5061158b9605a0377:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZhOWNhNDJjOTlkMjZkMGRlZmM1YzU5ZDVhNTQzYWMzYzlmNjAwOGJiMmVkNjMyZGM0MmZiOThkYTgwMjhkMGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ4MjNmZmMxNDY2ZjM4ZGFkMmVhZDk0YjA0NzNiNzk3NmI3ODcwYTg4YzBlM2RkNjZmZDI5YjY2MDJmNjk2MzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjExMDJhN2ZhOTYzZDc4ZTdkYmNhNzIwZTQ1NjVjZWRiZGE5MWE4OTU2M2ZmYjExZjAxNTM3YzE5MDgxOGI5YWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI4MDdkMGRkYzcyNDI4ODNjMWE4ZWNlYzY1YzM4NzhmNzU1YzQ1OTA5MWVjNGZlZTlhMTMwZDk0ZGIzY2ZhYjIifQ"
+        },
+        {
+          "resource": "repo://.github/workflows/harbor-catalog.yml#L4-L20",
+          "version": "repo-lines-v1:sha256:62ca917a6c5ab58840861583c2f06397b2aa2fbebf4f52fc42d485ba92bcff46:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5NmRjNDgxNDlmNWE4M2QxZWQ2ZGJiMzliYmM3ZTJiOTAyYWEzZDM0ZDZiZDVhZTRiMjkxYjY4ZGYwY2E3OWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA3NmYzZTE4OGU0ZmRmYzk4ZDE4OGYwZmIwY2I2MjU0YWJiZjM3NjI5Nzc0YWNkYWJlMmQyYmM0ZjA5MGQ5Y2EiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZhZDcyZDcwZWY2MTY3MWQxZDI0MDA5YzY1YTg5MTk1NTkzNDQwNDZkYTJlZTA5N2IzMjU5NTA5MGVhMzg5NWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEzNjZkOGFmMDBjZTcwODhlZTcwMTczODE0ODllNzJiMzg4NDJhZDJmZTdjMGM0OGIyYWQyOGNlYWRiYTFhMWMifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.0",
+    "at": "2026-12-26T10:41:07.698Z"
+  }
+}

@@ -902,17 +902,15 @@ workflow_env_value(key) := value if {
 	value := sprintf("%v", [object.get(env, key, "")])
 }
 
-# Allow only the reviewed full-catalog verification on main pushes and schedules.
+# Allow only the reviewed manual, read-only catalog verification on protected main.
 # Any changed workflow must be reviewed with its policy contract again.
-# Match the workflow's safe-failure diagnostic to this reviewed publisher source.
-# harbor-publish.sh SHA-256: fde1a5400efc61c5e60d4daf000efb20c42617109ca119523ec8fe2b64e14c8d
 approved_tailnet_harbor_mirror if {
-	input.name == "Mirror Kubernetes Images To Harbor"
+	input.name == "Verify Harbor catalog"
 
 	# Normalize YAML 1.1 event-key spelling without accepting mixed aliases.
 	count({"on", "true", true} & object.keys(input)) == 1
 	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
-	crypto.sha256(json.marshal(canonical)) == "f4b04908eaba7c3a28235ae09a066fa28c7478ba0ad61fdcb0ea2eb7bdb8650d"
+	crypto.sha256(json.marshal(canonical)) == "1d39f581eace7b367554aaeea85a9525b0ded8338ebb4689f644069fee9579b3"
 }
 
 tailnet_workflow_requested if {
