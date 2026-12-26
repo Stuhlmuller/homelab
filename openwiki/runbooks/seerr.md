@@ -5,7 +5,7 @@ description: "Envoy access, mesh authorization and paired SQLite and settings re
 tags: [media, seerr, restore]
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T07:40:04.748Z
+    at: 2026-12-26T07:51:04.684Z
 sources:
   - id: openwiki-source-b0f5f10bed10ce59debb3f73
     resource: repo://clusters/homelab/apps/seerr/backup-cronjob.yaml
@@ -19,9 +19,11 @@ sources:
     resource: repo://clusters/homelab/apps/seerr/networkpolicy.yaml
   - id: openwiki-source-9dd0dab78c183536d3dad5c2
     resource: repo://clusters/homelab/apps/seerr/values.yaml
+  - id: openwiki-source-15c2f9890debd09f0fa081ee
+    resource: repo://IaC/homelab/us-west-2/apps/seerr/stack.hcl
   - id: openwiki-source-2920a01be3fb4c9b893d1acd
     resource: repo://scripts/pocket-id-clients.py
-generated: { by: "codex", at: "2026-12-26T07:40:04.748Z" }
+generated: { by: "codex", at: "2026-12-26T07:51:04.684Z" }
 ---
 
 # Seerr
@@ -35,8 +37,9 @@ cannot tell you whether an integration works or a restore is current.
 
 The [Helm values](../../clusters/homelab/apps/seerr/values.yaml) pin the
 OIDC preview by digest through Harbor's Docker Hub cache. The backup job
-still uses the stable GHCR image. Keep image updates paused until the
-target release supports linked accounts and its migrations are verified.
+still uses the stable GHCR image. The [image updater](../../IaC/homelab/us-west-2/apps/seerr/stack.hcl)
+tracks `preview-new-oidc` by digest. Before switching channels, verify the
+target release supports linked accounts and test its migrations.
 
 Register the confidential client with `scripts/pocket-id-clients.py --seerr`
 using the [registration procedure](pocket-id.md#client-registration).
