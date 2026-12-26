@@ -91,9 +91,13 @@ controllers:
             enabled: true
             custom: true
             spec:
-              httpGet:
-                path: /
-                port: 3001
+              exec:
+                command:
+                - node
+                - -e
+                - >-
+                  fetch("http://127.0.0.1:3001/", { signal: AbortSignal.timeout(4000) })
+                  .then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))
               periodSeconds: 5
               failureThreshold: 60
               timeoutSeconds: 5
@@ -101,9 +105,13 @@ controllers:
             enabled: true
             custom: true
             spec:
-              httpGet:
-                path: /
-                port: 3001
+              exec:
+                command:
+                - node
+                - -e
+                - >-
+                  fetch("http://127.0.0.1:3001/", { signal: AbortSignal.timeout(4000) })
+                  .then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))
               periodSeconds: 10
               failureThreshold: 3
               timeoutSeconds: 5
@@ -111,9 +119,13 @@ controllers:
             enabled: true
             custom: true
             spec:
-              httpGet:
-                path: /
-                port: 3001
+              exec:
+                command:
+                - node
+                - -e
+                - >-
+                  fetch("http://127.0.0.1:3001/", { signal: AbortSignal.timeout(4000) })
+                  .then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))
               periodSeconds: 30
               failureThreshold: 3
               timeoutSeconds: 5
