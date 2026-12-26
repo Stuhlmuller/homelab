@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:55d9d52af74b087ffff246ae43572221bf4f3f7700b6d9a2e6e4c5b117d9a23b",
+  "pageVersion": "sha256:74fc231a8b3bfd90eab66c86cbdd4e0b1f3d61afe98db0ffb0e828241361daed",
   "claims": [
     {
       "id": "claim_4aff76be2bce43f6bb08b2fe6c45c82d",
@@ -31,7 +31,7 @@
       "statement": "Traefik route configuration maps named hosts to private application Services.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/traefik/route-config/routes.yaml#L60-L73",
+          "resource": "repo://clusters/homelab/apps/traefik/route-config/routes.yaml#L55-L68",
           "version": "repo-lines-v1:sha256:2133159cd46ce0f0e21734e9a2066b39a2bdd605c3db01b35593f4d9422a4eb0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzYTE0NTM1MWQ3MmExMzBiNWI3M2ViOTFlYmJjYWQzMDhkMjYyY2UxYzlmZTdjMzE2MWI2MzVlOWM4ODU0NzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiZjMwMWJhMjM5ZGY2NjhkOWJlM2U5ZDFhMTdjZmMwYTczYmM4MWY4MjdmMzAxODU3MjIxZTY4YmU5NWI2ODYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNlMzQwNGE0MjIwMTU5Mjk3MTUxY2FmZDFjNzk2ZmQyZjRhNDkwMGJkY2Q0M2ZlMzQ2ODk3ODQxODhhZjNkMDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZkNzQyMDA5OTc0ZDUxZTc4NjVmZmRkYzBhNzJhYTA1Y2RhNDBhZGIxNzk5MmM5YTljZmQzMDc4MGIxMGU2OTEifQ"
         }
       ]
@@ -68,7 +68,7 @@
         },
         {
           "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L55-L75",
-          "version": "repo-lines-v1:sha256:d716e0bdaf4a8a8b71a5b5dfe56db211e2435cb2879b5fc0b8d8db27c7e774b3:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVkYjIxZWFlNWFlMDQ0OTg1MzM5YzMxNjIwYWEyZDgxZTM4YTVjNDkxZTgyMTY0NWE2MTU0MGU2MjU3MmRkOGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRjNTk1M2RiYjIxNTQ4ZDU1NzAyMDVjODZjODdkMjhlNDVjZmY5MTA2ZjhhYmUzZWIxMzdkMDE5MTdkYTJhZjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM4MjZkYjI1MTRlY2JhZmJkZDBhMWFmMGNjYmM5YzVhMDBmODQyNWZhMWY4NDE5M2Y3NjM3YTQ1ZTZjZTFiZGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIyNjQzODNmMjQxYzk2NjYwZDU2NjQyNWI5ZGFiY2NiMGEyY2Q1OWQ4NjJhNzNmY2I1YWY4ODNkN2M4ZTI2ZDAifQ"
+          "version": "repo-lines-v1:sha256:aa1584063ffabae17fabd825d42883b486a6852a58fbfea2ba746f6847deff00:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVkYjIxZWFlNWFlMDQ0OTg1MzM5YzMxNjIwYWEyZDgxZTM4YTVjNDkxZTgyMTY0NWE2MTU0MGU2MjU3MmRkOGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRjNTk1M2RiYjIxNTQ4ZDU1NzAyMDVjODZjODdkMjhlNDVjZmY5MTA2ZjhhYmUzZWIxMzdkMDE5MTdkYTJhZjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM4MjZkYjI1MTRlY2JhZmJkZDBhMWFmMGNjYmM5YzVhMDBmODQyNWZhMWY4NDE5M2Y3NjM3YTQ1ZTZjZTFiZGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIyNjQzODNmMjQxYzk2NjYwZDU2NjQyNWI5ZGFiY2NiMGEyY2Q1OWQ4NjJhNzNmY2I1YWY4ODNkN2M4ZTI2ZDAifQ"
         }
       ]
     },
@@ -99,6 +99,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T20:46:43.244Z"
+    "at": "2026-12-26T23:29:10.300Z"
   }
 }

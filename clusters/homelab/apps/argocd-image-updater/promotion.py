@@ -624,7 +624,14 @@ SHARED = {
     "proxy-dockerhub/nixos/nix": {"openclaw"},
     PYTHON: PYTHON_HELPERS | {"openclaw", "harbor-runtime"},
     "mirror/docker.io/library/postgres": {"mastodon"},
-    "mirror/dhi.io/postgres:18-debian13": {"mastodon"},
+    "mirror/dhi.io/postgres:18-debian13": {
+        "mastodon",
+        "harbor-runtime",
+        "litellm-postgres",
+        "media-postgres",
+        "n8n-postgres",
+        "pocket-id",
+    },
     LANGFUSE: {"langfuse"},
     "proxy-dockerhub/langfuse/langfuse-worker": {"langfuse"},
     "proxy-dockerhub/clickhouse/clickhouse-server": {"langfuse"},
@@ -658,7 +665,6 @@ APPLICATION_ARCHIVES = {
 
 
 def require_recovery(repository, tag, candidate, targets=None):
-    # Dispatcharr uses a separate PostgreSQL 17 channel on the same mirror.
     allowed = SHARED.get(repository, SHARED.get(f"{repository}:{tag}"))
     if not candidate or allowed is None:
         return require_archive(repository, candidate)

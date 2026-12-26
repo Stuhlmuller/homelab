@@ -27,11 +27,6 @@ http:
       middlewares: [compass-redirect]
       service: compass
       tls: {}
-    dispatcharr:
-      entryPoints: [websecure]
-      rule: Host(`dispatcharr.stinkyboi.com`)
-      service: dispatcharr
-      tls: {}
     grafana:
       entryPoints: [websecure]
       rule: Host(`grafana.stinkyboi.com`)
@@ -144,10 +139,6 @@ http:
       loadBalancer:
         servers:
           - url: http://compass.monitoring.svc.cluster.local:8080
-    dispatcharr:
-      loadBalancer:
-        servers:
-          - url: http://dispatcharr.media.svc.cluster.local:9191
     grafana:
       loadBalancer:
         servers:

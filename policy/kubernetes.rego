@@ -381,7 +381,6 @@ tailnet_gateways := {
 	"policy-bot": {"namespace": "automation", "hostname": "policy-bot.stinkyboi.com"},
 	"affine": {"namespace": "affine", "hostname": "affine.stinkyboi.com"},
 	"deluge": {"namespace": "media", "hostname": "deluge.stinkyboi.com"},
-	"dispatcharr": {"namespace": "media", "hostname": "dispatcharr.stinkyboi.com"},
 	"grafana": {"namespace": "monitoring", "hostname": "grafana.stinkyboi.com"},
 	"langfuse": {"namespace": "langfuse", "hostname": "langfuse.stinkyboi.com"},
 	"litellm": {"namespace": "ai", "hostname": "litellm.stinkyboi.com"},
@@ -438,7 +437,7 @@ deny contains msg if {
 	route := tailnet_gateways[name]
 	input.metadata.namespace == route.namespace
 	not reviewed_tailnet_proxy(name, route)
-	msg := sprintf("%s EnvoyProxy must use only its standalone Tailscale LoadBalancer without NodePorts", [name])
+	msg := sprintf("%s EnvoyProxy must use only its standalone Tailscale LoadBalancer without NodePorts and match the reviewed Pod labels, affinity and resource requests", [name])
 }
 
 reviewed_tailnet_proxy(name, route) if {
@@ -474,7 +473,7 @@ tailnet_envoy_deployment(name) := {"envoyDeployment": {
 }
 
 tailnet_envoy_pod(name) := pod if {
-	name in {"n8n", "opengym", "uptime-kuma"}
+	name in {"grafana", "langfuse", "litellm", "n8n", "opengym", "uptime-kuma"}
 	pod := {
 		"labels": {
 			"istio.io/dataplane-mode": "ambient",
