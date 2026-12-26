@@ -12,16 +12,16 @@ sources:
     resource: repo://clusters/homelab/apps/openclaw/runtime-backup.yaml
   - id: openwiki-source-b26876230e53fd853d7bcbea
     resource: repo://clusters/homelab/apps/openclaw/values.yaml
-generated: { by: "codex", at: "2026-12-26T05:18:26.107Z" }
+generated: { by: "codex", at: "2026-12-26T05:57:46.668Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T05:18:26.107Z
+    at: 2026-12-26T05:57:46.668Z
 ---
 
 # OpenClaw personal assistant
 
 The [personal assistant](../../clusters/homelab/apps/openclaw/values.yaml)
-requests zero replicas and its [runtime backup](../../clusters/homelab/apps/openclaw/runtime-backup.yaml)
+requests one replica and its [runtime backup](../../clusters/homelab/apps/openclaw/runtime-backup.yaml)
 is suspended. The diagnostic results below describe earlier runs. Verify
 the running revision before using them to assess a resumed instance.
 
