@@ -342,24 +342,7 @@
             yq-go
           ];
           checkovPackages = pkgs.lib.optionals (system != "x86_64-darwin") [
-            # Checkov 3.2.529 misclassifies multi-document YAML and drops
-            # component-only builds. Scan the same Helm values as Argo CD.
-            (pkgs.checkov.overridePythonAttrs (old: {
-              # Terragrunt uses "if" as an attribute as well as a filter.
-              dependencies = map (
-                dep:
-                if dep.pname or "" == "bc-python-hcl2" then
-                  dep.overridePythonAttrs (hcl: {
-                    postPatch = (hcl.postPatch or "") + ''
-                      substituteInPlace hcl2/hcl2.lark \
-                        --replace-fail 'identifier : /' '!identifier : "if" | /'
-                    '';
-                  })
-                else
-                  dep
-              ) old.dependencies;
-              patches = (old.patches or [ ]) ++ [ ./builds/checkov/runner.patch ];
-            }))
+            pkgs.checkov
           ];
           # PostgreSQL restore fixtures require a real non-C locale on Linux.
           localePackages = pkgs.lib.optionals pkgs.stdenv.isLinux [ pkgs.glibcLocales ];
