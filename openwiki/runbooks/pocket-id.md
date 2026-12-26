@@ -242,6 +242,12 @@ Open dashboards retain their existing network access.
 
 ### Immich
 
+The sole active administrator had a linked OAuth identity and an OAuth
+session before [automatic login](https://github.com/immich-app/immich/blob/v3.4.2/docs/docs/administration/oauth.md#auto-launch)
+was enabled. Restore `autoLaunch: false` in immich.json to undo the redirect.
+For recovery or initial linking, open the
+[local login](https://immich.stinkyboi.com/auth/login?autoLaunch=0).
+
 Grant `immich-pilot` only to approved users. Sign in to the existing
 Immich account with its password, open [User Settings](https://immich.stinkyboi.com/user-settings)
 and link Pocket ID under OAuth. Verify in a private window with the
@@ -381,9 +387,9 @@ and [application](../guides/sso-apps.md) guides for the machine paths.
 | Application and build | Previous login | New method or candidate | Pocket ID group | Individual identity | Local password | Seamless SSO | Live evidence | Remaining limitations |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Grafana 13.4.1 | Entra and local | [Generic OAuth](https://grafana.com/docs/grafana/latest/setup-grafana/configure-access/configure-authentication/generic-oauth/) | grafana-pilot | Yes | Retained | Auto-start configured | Issuer discovery from pod passed | Viewer only. Verify account IDs, dashboard ownership, admin recovery and Entra role parity. |
-| Immich 3.4.2 | Local | [OIDC](https://docs.immich.app/administration/oauth/) | immich-pilot | Yes | Retained | Manual link first | OAuth enabled, auto-launch off | Precreate and link with openid only. Check library ownership and mobile uploads. |
+| Immich 3.4.2 | Local | [OIDC](https://docs.immich.app/administration/oauth/) | immich-pilot | Yes | Retained | Automatic after linking | Admin linked, OAuth session present | Precreate and link with openid only. Check library ownership and mobile uploads. |
 | AFFiNE 0.27.2 | Local | [OIDC](https://github.com/toeverything/AFFiNE/blob/v0.27.2/packages/backend/server/src/plugins/oauth/providers/oidc.ts) | affine-pilot | Yes | Retained | Untested | Envoy 1/1 | The owner email was unverified. Verify control independently before binding, then compare workspace ownership and desktop sync. |
-| Langfuse 4.105.0 | Local | [Custom OIDC](https://langfuse.com/self-hosting/security/authentication-and-sso) | langfuse-pilot | Yes | Retained | Untested | Custom and credential providers live | Signup closed. Verify signed-in linking, organization roles and ingestion. |
+| Langfuse 4.105.0 | Local | [Custom OIDC](https://langfuse.com/self-hosting/security/authentication-and-sso) | langfuse-pilot | Yes | Retained | Untested | Both providers live, no linked account | Signup closed. Verify signed-in linking, organization roles and ingestion. |
 | Radarr 07d984c203ea | External | Envoy OIDC | media-admins | Shared | External | Partial | Owner callback and API 200 after retry | [Native OIDC](https://github.com/Radarr/Radarr/blob/v7.0.3.10918/src/Radarr.Http/Authentication/AuthenticationBuilderExtensions.cs) matches one owner. Prove gateway isolation and Seerr API access. |
 | Sonarr cc6192b35a9e | External | Envoy OIDC | media-admins | Shared | External | Untested | Anonymous redirect only | [External mode](https://wiki.servarr.com/sonarr/faq-v4#forced-authentication) relies on isolation. Test SignalR and download clients. |
 | Prowlarr 1aa1afd6c105 | Forms | Envoy OIDC | media-admins | Shared | External | Untested | Anonymous redirect only | [External](https://github.com/Prowlarr/Prowlarr/blob/v3.1.0.5799/src/NzbDrone.Core/Authentication/AuthenticationType.cs) is set on the live Deployment. Test direct access denial and indexer sync. |
@@ -394,7 +400,7 @@ and [application](../guides/sso-apps.md) guides for the machine paths.
 | n8n e58f2e66fe8f | Local users | Retain | automation-admins proposed | Yes | Retained | No | OIDC login disabled | [OIDC](https://docs.n8n.io/user-management/oidc/) requires Enterprise. No verified editor session adapter. Preserve webhook paths and scheduled jobs. |
 | Seerr aadee014b40e | Plex and local | Retain | media-users proposed | Yes | Retained | No | Ready | [3.5.2 handlers](https://github.com/seerr-team/seerr/blob/v3.5.2/server/routes/auth.ts) have no generic callback. Wait for supported account mapping and preserve requests. |
 | Fleet d275699e4c96 | Entra SAML | Retain | infrastructure-admins proposed | Yes | Recovery retained | No | Ready | Test a [Keycloak broker](https://www.keycloak.org/docs/latest/server_admin/) for [SAML](https://fleetdm.com/docs/deploy/single-sign-on-sso) NameID mapping before replacing Entra. Exclude device enrollment. |
-| LiteLLM d8cd8c5b8bde | Admin and keys | Retain | ai-admins proposed | Native roles | Retained | No | Envoy 1/1 | [UI OIDC](https://docs.litellm.ai/docs/proxy/admin_ui_sso) entitlement unverified. Preserve inference tokens and streams. |
+| LiteLLM 1.110.4 | Admin and keys | Retain | ai-admins proposed | Native roles | Retained | No | Envoy 1/1 | [UI OIDC](https://docs.litellm.ai/docs/proxy/admin_ui_sso) entitlement unverified. Preserve inference tokens and streams. |
 | openGym 1.4.7 | Local passkeys | Retain | gym-users proposed | Yes | Optional upstream | No | Ready | [WebAuthn](https://github.com/DuarteSantos8/openGym) profiles use a separate relying party. Wait for a provider that preserves profile IDs. |
 | Policy Bot 952eca30549c | GitHub OAuth | Retain | None | GitHub | None | No | Ready | [Delegated GitHub permissions](https://github.com/palantir/policy-bot#configuration) cannot come from a gateway. Preserve signed webhooks. |
 | Argo CD 3.4.14 | Dex Entra | [Dex OIDC](https://argo-cd.readthedocs.io/en/release-3.4/operator-manual/user-management/) candidate | infrastructure-admins proposed | Yes | Retain recovery | No | Server ready | Migrate last with explicit RBAC, CLI tests and independent recovery. |
