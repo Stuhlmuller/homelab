@@ -3,6 +3,13 @@ type: runbook
 title: "Runtime Isolation"
 description: "Runtime Isolation for the homelab."
 tags: [homelab, guides]
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T06:58:31.153Z
+sources:
+  - id: openwiki-source-1ee5e8318203d9fd90fcc1aa
+    resource: repo://clusters/homelab/apps/bazarr/backup-cronjob.yaml
+generated: { by: "codex", at: "2026-12-26T06:58:31.153Z" }
 ---
 
 # Runtime Isolation
@@ -512,9 +519,9 @@ implemented, so these stages are a design, not authority to evacuate a node.
    data. Their scheduler-effective requests total about 2,640 MiB, enough to
    close the 1,315 MiB destination request deficit at this snapshot.
 2. Set `successfulJobsHistoryLimit: 0` in the Bazarr, Deluge, Radarr, Sonarr,
-   Harbor, Octelium storage, and Fleet `backup-cronjob.yaml` sources. Verify
-   the controllers remove all 19 retained successful Jobs and Pods. Keep
-   Fleet, Harbor, and Octelium backups running only if their dependencies
+   and Harbor `backup-cronjob.yaml` sources. Verify
+   the controllers remove retained successful Jobs and Pods. Keep
+   Harbor backups running only if their dependencies
    remain healthy through the planned outage; otherwise verify a recent
    backup, suspend the schedule, and resume it after recovery. If
    reconciliation does not remove the completed Pods, add a reviewed,

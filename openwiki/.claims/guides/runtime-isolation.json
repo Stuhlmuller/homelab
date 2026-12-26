@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:5b31035e4d5f0b8b7c841051561d64ac01f280ff7ff5c8a3268e4c125fb295f5",
+  "claims": [
+    {
+      "id": "claim_c8735700d7294a9f961fcbddeb756152",
+      "statement": "Bazarr uses a dedicated configuration backup CronJob.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/bazarr/backup-cronjob.yaml#L1-L14",
+          "version": "repo-lines-v1:sha256:06036d43c8c5892d97fcb87fa0fc84f51a86c22dcdfb16e060280fa84b288604:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiMDQ0MjdlMmJjNWQzM2U2NzFiMTU3ZmFhYjAzNDdjYmZlYjYxYjI3NGI5YjcxMTZjZTkzNjM1MThiZWNlN2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmOTBiNDhmOWVhMDg4MzcxZjY1ZDkyYjE5OGUyOWQxMGUzMWYzYWYyZjNhOTI4Zjk4Yzk5M2YwZDYzZmI0OWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ0NjgzZmE0MzE4MTU5ZDc2Y2M3MGE4ZTdmMmJhMDU5ZjIyZDJjYTdlZjdlY2I3MzFjZWJhZjg3NWE1OWIwYjEifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.0",
+    "at": "2026-12-26T06:58:31.153Z"
+  }
+}

@@ -6,10 +6,10 @@ tags: [homelab, operations]
 sources:
   - id: openwiki-source-899dfb66ff59445f4f999317
     resource: repo://clusters/homelab/apps/bazarr/reconcile-access.yaml
-generated: { by: "codex", at: "2026-12-26T06:56:16.645Z" }
+generated: { by: "codex", at: "2026-12-26T06:58:31.153Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:56:16.645Z
+    at: 2026-12-26T06:58:31.153Z
 ---
 
 # Cilium networking and policy
@@ -1572,9 +1572,7 @@ the original claims, schedules and backup files intact.
 
 - Check the OpenWiki Service over a loopback port-forward and verify its
   public tunnel origin separately. Record any pre-existing DNS gap.
-- Request Immich's `/api/server/ping` and Fleet's `/healthz`. Verify both
-  readers and database Pods retain their identities. Include Fleet's
-  initial backup hook in the comparison. Do not replay that hook.
+- Request Immich's `/api/server/ping` and verify the reader and database Pods retain their identities.
 - Render cert-manager's post-install startup API check with its dedicated
   service account. Verify its policy selects the Job and allows the
   Kubernetes API. Use server-side dry runs for certificate admission.
@@ -1584,13 +1582,11 @@ the original claims, schedules and backup files intact.
 
 ### Verify storage and registry traffic
 
-Continue the same serial expansion through Sure, storage and Harbor.
+Continue the same serial expansion through storage and Harbor.
 Check both directions on each managed endpoint before changing the
 namespace selector. Record the previous selector and resource version.
 Use the rollback procedure above on any regression.
 
-- Keep the Sure web Deployment at zero. Check PostgreSQL, Redis and the
-  scheduled backup identity and result without starting the web client.
 - Compare the NFS provisioner chart and the platform storage overlay.
   Check the provisioner and both canary Jobs. The reader and writer
   need mounted files and have no Pod network grants. Confirm both

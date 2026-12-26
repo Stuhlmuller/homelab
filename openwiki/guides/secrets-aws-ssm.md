@@ -3,15 +3,15 @@ type: runbook
 title: "AWS SSM Secret References"
 description: "AWS SSM Secret References for the homelab."
 tags: [homelab, guides]
-verified:
-  - by: openwiki/0.7.0
-    at: 2026-12-26T06:26:38.181Z
 sources:
   - id: openwiki-source-62b4804f94bc9a36375f5db0
     resource: repo://clusters/homelab/apps/external-secrets/cluster-secret-store.yaml
   - id: openwiki-source-1f0ad12bbff1986d64be6620
     resource: repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-26T06:10:50.932Z" }
+generated: { by: "codex", at: "2026-12-26T06:36:40.477Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T06:36:40.477Z
 ---
 
 # AWS SSM Secret References
@@ -279,7 +279,7 @@ LiteLLM's database-key migration adds generated
 `ai/litellm-postgres-auth` supplies both only to PostgreSQL;
 `ai/litellm-postgres-client` exposes only the file-mounted app password to the
 gateway. Both use `OnChange`. Separate durable markers track the original
-caller-key import, the Kagent import and the OpenRouter credential import.
+caller-key import and the OpenRouter credential import.
 After import, coordinate caller refresh with database key rotation. The import
 markers preserve UI blocks, rotations and deletions across restarts.
 
@@ -441,8 +441,6 @@ key also occupies an IAM key slot.
 | langfuse | `langfuse-secrets` | `langfuse-secrets` | `/homelab/langfuse/*`, including app keys and S3 runtime credentials |
 | n8n-postgres | `n8n-postgres-auth`, `n8n-postgres-client` | `n8n-postgres-auth`, `n8n-postgres-client` | `/homelab/n8n/postgres-admin-password`, `/homelab/n8n/postgres-app-password` |
 | openclaw | `openclaw-secrets` | `openclaw-secrets` | `/homelab/openclaw/app-secret`, `/homelab/openclaw/litellm-app-token`, `/homelab/openclaw/discord-bot-token`, `/homelab/openclaw/grafana/username`, `/homelab/openclaw/grafana/password` |
-| kagent PR publisher (automation) | `kagent-pr-publisher` | Mounted files | `/homelab/kagent-pr-resolver/github-app/issuer-id`, `/homelab/kagent-pr-resolver/github-app/private-key` |
-| kagent | `kagent-litellm`, `kagent-postgres` | Same as ExternalSecrets | `/homelab/kagent/litellm-token`, `/homelab/kagent/postgres-password` |
 | n8n | `n8n-secrets` | `n8n-secrets` | `/homelab/n8n/encryption-key`, `/homelab/n8n/litellm-token`, plus `n8n-postgres-client` from `n8n-postgres` |
 | policy-bot | `policy-bot-config` | `policy-bot-config` | `/homelab/policy-bot/github-app/integration-id`, `/homelab/policy-bot/github-app/webhook-secret`, `/homelab/policy-bot/github-app/private-key`, `/homelab/policy-bot/oauth/client-id`, `/homelab/policy-bot/oauth/client-secret`, `/homelab/policy-bot/sessions-key` |
 | bulldozer | `bulldozer-config` | `bulldozer-config` | `/homelab/bulldozer/github-app/integration-id`, `/homelab/bulldozer/github-app/webhook-secret`, `/homelab/bulldozer/github-app/private-key` |
