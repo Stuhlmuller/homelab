@@ -12,10 +12,10 @@ sources:
     resource: repo://clusters/homelab/apps/maintainerr/reconcile-job.yaml
   - id: openwiki-source-f5556484826ba58dc9603a8e
     resource: repo://clusters/homelab/apps/maintainerr/values.yaml
-generated: { by: "codex", at: "2026-12-26T23:40:07.744Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T23:55:25.609Z
+    at: 2026-12-26T23:54:48.968Z
+generated: { by: "codex", at: "2026-12-26T23:40:07.744Z" }
 ---
 
 # Maintainerr
