@@ -796,9 +796,13 @@ The Talos image cache controller discovers local
 `TALOS_` ISO/vfat media or an `IMAGECACHE` partition. The QNAP share is the
 archive location.
 
-The [retained claim](../../clusters/homelab/apps/harbor/pvc.yaml)
-`harbor/talos-recovery-cache` uses QNAP NFSv4.1. Record its bound PV's
-NFS path privately so a LAN operator can retrieve the archive when the
+Both [retained claims](../../clusters/homelab/apps/harbor/pvc.yaml)
+use QNAP NFSv4.1. Preserve `harbor/talos-recovery-cache` for rollback.
+Use `harbor/talos-recovery-cache-02` for new media. The original claim
+cannot expand. Before copying, check the existing files, ISO, digest map
+and one staging part fit within the claim and available NAS space.
+Record the selected claim and its bound PV's NFS path privately so a
+LAN operator can retrieve the archive when the
 cluster is down. Keep the archive digest independently of the NAS. Store
 only image cache files, requested names, digest map and checksums here.
 Keep machine configurations, credentials and backup data separate.
