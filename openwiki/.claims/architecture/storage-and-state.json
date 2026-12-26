@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1245965598d990494f71c2741e4c049a1d9f5a5320f7cd0f8c995ccc84c59bdf",
+  "pageVersion": "sha256:29b92ed9dfe3d4cb35160e5ca09e37c581d1a3f8099ff6e27c73e4709fdd57f3",
   "claims": [
     {
       "id": "claim_811fecbf7d96434297a5c741d52e0d91",
@@ -121,11 +121,11 @@
       "statement": "The daily n8n PostgreSQL backup restores in memory, checks workflow, credential and user data, and writes to n8n-postgres-backup-nfs41.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/n8n-postgres/backup.yaml#L44-L50",
+          "resource": "repo://clusters/homelab/apps/n8n-postgres/backup.yaml#L45-L51",
           "version": "repo-lines-v1:sha256:7e6327cb250a2fe85703162c27a86f0b21d2a4cd61662b70bbc56c11d70ce083:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmQ0YzU4YTdlYzYwYzNiMTZkNWJjMTRmMzcxOWQ5OGNiN2I0YWQ5Njg2YzE2OTAwMDZjY2FhZjFiN2I5NTEzNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDVlMWJmNmI2Yjg2M2Q2YjI0NDI3ZDgwMGI0MzZiNTI5NDExZjhhZTZhMzRkOGI1MzVhMzBiY2RhZWVkZjQ3ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2E4YjNiNzUxOWI1YTA4NGRjZTZmNjJkMzlhMDQzZTM1ZGUxNmJhYjdiODg3ZmJkN2I0NjJkMzYyMTMzMWVmYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzhjNmEzMWYzMTVkMmRhMWE1YzVmOWFkNWI3N2U0NWUzZGM5ZGQ1NmE0OGU4ZWNhYzVmOWFhMTQzOTQ0MGY1MyJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/n8n-postgres/backup.yaml#L69-L72",
+          "resource": "repo://clusters/homelab/apps/n8n-postgres/backup.yaml#L70-L73",
           "version": "repo-lines-v1:sha256:2348fb37549ee05a8249f4969fe091be53116f56c883f674519469d8d178dc4e:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTI0ZTJhOGViMWU4ZWRiMmE4YWRhZDk4MDYwYjdhNWM5OTllM2VlYzhkZDZlY2Q0ZWMxNTBhNmFhNGUxYTgzOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjQzYWZmODgwMWI0YTkwMzg4YzE1ZGJjY2FjM2M1M2NjMzgyOTRhYzNlMzM2ODdjMmZlOWQwMTIyMzkyMTRlMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGNlZWU4NzQxYmY3MjUzZDA2NWQxOTQ1NjdiYjU5OTk5YmQ4NzEwNmMzZjY2OGEwZDlmMmM3N2ZlZDE1OTljNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzY1MmQwZDlmMzIwMDZlNDQ0MGYyMWM3MzRkNzU1MzRlY2ViOWIzOGI5ZjA4ZmI1YmQ3MmRlZGU0MTI5OWZjZSJ9"
         },
         {
@@ -245,6 +245,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T20:07:11.304Z"
+    "at": "2026-12-26T22:15:59.958Z"
   }
 }
