@@ -4,8 +4,9 @@ unit "bootstrap_argocd" {
   no_dot_terragrunt_stack = true
   values = {
     argocd_image = {
-      repository = "harbor.stinkyboi.com/mirror/dhi.io/argocd"
-      tag        = "3.4-debian13@sha256:d914a19bb30a7e430a483cde19b6a76a34faf1bcf9a76fb08f1c1c5674afad87"
+      repository      = "harbor.stinkyboi.com/mirror/dhi.io/argocd"
+      imagePullPolicy = "IfNotPresent"
+      tag             = "3.4-debian13@sha256:d914a19bb30a7e430a483cde19b6a76a34faf1bcf9a76fb08f1c1c5674afad87"
     }
     dex_image = {
       repository = "harbor.stinkyboi.com/mirror/dhi.io/dex"
