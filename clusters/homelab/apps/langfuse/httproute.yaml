@@ -1,0 +1,26 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: langfuse
+  namespace: langfuse
+  annotations:
+    gethomepage.dev/name: Langfuse
+    gethomepage.dev/group: Observability
+    gethomepage.dev/icon: mdi-chart-line
+    gethomepage.dev/description: LLM tracing, token usage, and prompt logs.
+    gethomepage.dev/href: https://langfuse.stinkyboi.com
+spec:
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: langfuse
+      sectionName: https
+  hostnames:
+  - langfuse.stinkyboi.com
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - {group: "", kind: Service, name: langfuse-web, port: 3000, weight: 1}

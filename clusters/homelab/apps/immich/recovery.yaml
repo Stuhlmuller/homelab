@@ -1,0 +1,42 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: immich-recovery-local
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+    argocd.argoproj.io/sync-wave: '-2'
+spec:
+  accessModes: [ReadWriteOnce]
+  capacity:
+    storage: 12Gi
+  claimRef:
+    name: immich-recovery-local
+    namespace: immich
+  hostPath:
+    path: /var/lib/immich-recovery
+    type: DirectoryOrCreate
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values: [acer]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: immich-recovery-local
+  namespace: immich
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+    argocd.argoproj.io/sync-wave: '-2'
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 12Gi
+  storageClassName: ""
+  volumeName: immich-recovery-local

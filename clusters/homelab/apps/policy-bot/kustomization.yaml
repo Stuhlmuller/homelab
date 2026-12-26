@@ -1,0 +1,17 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: automation
+components:
+  - ../../components/ambient-gateway
+  - ../../components/publish-gateway
+  - ../../components/compass
+resources:
+  - httproute.yaml
+  - service.yaml
+  - serviceaccount.yaml
+  - deployment.yaml
+  - externalsecret.yaml
+  - networkpolicy.yaml
+  - authorizationpolicy.yaml
+  - virtualservice.yaml
+  - virtualservice-webhook.yaml

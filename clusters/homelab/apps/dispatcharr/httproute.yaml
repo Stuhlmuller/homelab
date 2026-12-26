@@ -1,0 +1,26 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: dispatcharr
+  namespace: media
+  annotations:
+    gethomepage.dev/name: Dispatcharr
+    gethomepage.dev/group: Media
+    gethomepage.dev/icon: dispatcharr.png
+    gethomepage.dev/description: IPTV and program guide manager. The link is retained for recovery.
+    gethomepage.dev/href: https://dispatcharr.stinkyboi.com
+spec:
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: dispatcharr
+      sectionName: https
+  hostnames:
+  - dispatcharr.stinkyboi.com
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - {group: "", kind: Service, name: dispatcharr, port: 9191, weight: 1}

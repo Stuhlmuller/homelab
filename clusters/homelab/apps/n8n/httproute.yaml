@@ -1,0 +1,26 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: n8n
+  namespace: automation
+  annotations:
+    gethomepage.dev/name: n8n
+    gethomepage.dev/group: AI and Automation
+    gethomepage.dev/icon: n8n.png
+    gethomepage.dev/description: Workflow automation editor and execution UI.
+    gethomepage.dev/href: https://n8n.stinkyboi.com
+spec:
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: n8n
+      sectionName: https
+  hostnames:
+  - n8n.stinkyboi.com
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - {group: "", kind: Service, name: n8n, port: 5678, weight: 1}
