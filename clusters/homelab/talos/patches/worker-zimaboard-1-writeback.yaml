@@ -1,0 +1,6 @@
+# Start background writeback at 16 MiB and throttle writers at 64 MiB.
+# Percentage defaults can queue hundreds of MiB on the shared eMMC.
+machine:
+  sysctls:
+    vm.dirty_background_bytes: "16777216"
+    vm.dirty_bytes: "67108864"
