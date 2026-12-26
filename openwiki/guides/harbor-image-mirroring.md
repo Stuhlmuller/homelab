@@ -137,7 +137,7 @@ digest-tagged reference for that version. Only the current tagged Python and
 curl rows select native imports.
 
 Harbor pulls the Docker Hardened Images listed in `DHI_CHANNELS` in
-`clusters/homelab/apps/harbor/bootstrap.py` hourly. Each rule tracks one
+`clusters/homelab/apps/harbor/reconcile_registry.py` hourly. Each rule tracks one
 moving version and OS tag. Argo CD stays on the 3.4 series for chart compatibility.
 Deployment digests stay pinned. After rotating the read-only Docker token
 in SSM, allow up to one hour for `harbor-dhi-pull` to refresh and four more

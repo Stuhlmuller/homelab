@@ -3,7 +3,7 @@ type: runbook
 title: "Terragrunt pipelines and recovery"
 description: "How Gruntwork selects changes, how homelab gates plans and applies, and what blocks the native CLI cutover."
 tags: [terragrunt, opentofu, ci, recovery]
-generated: { by: "codex", at: "2026-12-26T06:05:05.618Z" }
+generated: { by: "codex", at: "2026-12-26T06:10:24.539Z" }
 sources:
   - id: openwiki-source-885831275c8e751281369a80
     resource: repo://.github/workflows/terragrunt-plan.yml
@@ -13,7 +13,7 @@ sources:
     resource: repo://AGENTS.md
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:05:05.618Z
+    at: 2026-12-26T06:10:24.539Z
 ---
 
 # Terragrunt pipelines and recovery

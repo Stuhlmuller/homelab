@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:c97bc5f89851369eaeaf66e15b21ea98b1ea16c4f1c957e6369c27810805afdf",
+  "pageVersion": "sha256:c34e5984d94181e05e0b3cba9e3a4db9483cc0757f548dcb874a7fce08e56d6e",
   "claims": [
     {
       "id": "claim_4737631516a14176a6d2a6c2803a868a",
@@ -13,7 +13,7 @@
       ]
     },
     {
-      "id": "claim_24b7bf6224784a5d8346ee5dc6fe9ea9",
+      "id": "claim_0a0d839f6ed54e6f8ba17df1487045a3",
       "statement": "Terragrunt workflow changes use the standard protected squash PR process without a separate approval requirement.",
       "evidence": [
         {
@@ -29,6 +29,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T06:05:05.618Z"
+    "at": "2026-12-26T06:10:24.539Z"
   }
 }

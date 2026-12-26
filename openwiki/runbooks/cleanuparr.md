@@ -3,16 +3,16 @@ type: runbook
 title: "Cleanuparr"
 description: "Queue observation, dry-run verification and recovery while the application is paused."
 tags: [homelab, operations]
-verified:
-  - by: openwiki/0.7.0
-    at: 2026-12-26T05:18:26.107Z
 sources:
-  - id: openwiki-source-d2b2d5010229c44659cd3a06
-    resource: repo://clusters/homelab/apps/cleanuparr/bootstrap.py
   - id: openwiki-source-7f9ff350ea064ae90ac1c51a
     resource: repo://clusters/homelab/apps/cleanuparr/kustomization.yaml
+  - id: openwiki-source-7e81703dd3cb7425c19d4118
+    resource: repo://clusters/homelab/apps/cleanuparr/reconcile_and_backup.py
   - id: openwiki-source-bca872e006a1f08e6b6788b5
     resource: repo://clusters/homelab/apps/cleanuparr/values.yaml
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T06:04:13.742Z
 ---
 
 # Cleanuparr
@@ -22,7 +22,7 @@ Cleanuparr monitors the Sonarr, Radarr and Deluge queues. Its
 zero replicas. The [Kustomization](../../clusters/homelab/apps/cleanuparr/kustomization.yaml)
 retains backups but omits the HTTP reconciliation job while the app is paused.
 
-The [bootstrap](../../clusters/homelab/apps/cleanuparr/bootstrap.py) verifies
+The [bootstrap](../../clusters/homelab/apps/cleanuparr/reconcile_and_backup.py) verifies
 dry-run mode before enabling scheduled observation. The hourly stall rule
 requires 168 consecutive observations without progress and excludes private
 torrents. Progress resets the counter. Manual runs can advance it faster,

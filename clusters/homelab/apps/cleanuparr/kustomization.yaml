@@ -16,7 +16,7 @@ components:
 configMapGenerator:
 - name: cleanuparr-bootstrap
   files:
-  - bootstrap.py
+  - bootstrap.py=reconcile_and_backup.py
 generatorOptions:
   disableNameSuffixHash: true
   annotations:

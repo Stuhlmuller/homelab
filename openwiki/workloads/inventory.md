@@ -20,12 +20,12 @@ sources:
     resource: repo://clusters/homelab/apps/maintainerr/kustomization.yaml
   - id: openwiki-source-f5556484826ba58dc9603a8e
     resource: repo://clusters/homelab/apps/maintainerr/values.yaml
-  - id: openwiki-source-9909d58412f1a989bfab76c4
-    resource: repo://clusters/homelab/apps/mastodon/bootstrap-job.yaml
   - id: openwiki-source-7feddb235372986893da9fc8
     resource: repo://clusters/homelab/apps/mastodon/kustomization.yaml
-  - id: openwiki-source-dbeb78c2adb5040b8afe8540
-    resource: repo://clusters/homelab/apps/mastodon/migration.yaml
+  - id: openwiki-source-3a727494f93122c71dfaca09
+    resource: repo://clusters/homelab/apps/mastodon/owner-job.yaml
+  - id: openwiki-source-30d84870eadd1257533db780
+    resource: repo://clusters/homelab/apps/mastodon/prepare-database-job.yaml
   - id: openwiki-source-4301bd0984ddefae9a3aa9e4
     resource: repo://clusters/homelab/apps/mastodon/storage.yaml
   - id: openwiki-source-b7405e9378d7ba0db53f8842
@@ -93,7 +93,7 @@ sources:
 generated: { by: "codex", at: "2026-12-26T05:57:46.668Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T05:59:46.238Z
+    at: 2026-12-26T06:10:24.539Z
 ---
 
 # Workload Inventory
@@ -280,14 +280,7 @@ records the phased cutover and the associated acceptance boundaries.
 ## Requested Applications
 
 The `istio` entry still uses 1.27.3 chart sources and automated self-heal.
-Its [1.28.10 candidate](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/istio/README.md) is
-disabled and outside Argo. It pins the replacement chart repository and
-archive hashes without changing the running mesh. The declared active 1.27.3
-sources and chart inventories now use `https://blob.istio.io/istio-release/charts`
-with unchanged versions and package hashes. Keep the old GCS AppProject entry
-for rollback until the scoped Terragrunt apply and live Argo source checks
-pass. The [offline gate](../operations/validation-gates.md#istio-ambient-recovery)
-checks those source declarations; it does not prove rollout.
+The disabled [upgrade inventory](https://github.com/Stuhlmuller/homelab/blob/dd6b6e5d134487a672e077e072d5826cd1dfc77b/clusters/homelab/apps/istio/upgrade-1.28.10.json) is archived.
 
 | App                    | Namespace          | GitOps path                                     | Terragrunt path                             | State                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Depends on                                                                                                          |
 | ---------------------- | ------------------ | ----------------------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |

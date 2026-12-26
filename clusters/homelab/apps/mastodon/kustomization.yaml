@@ -19,8 +19,8 @@ resources:
   - configmap.yaml
   - runtime-externalsecret.yaml
   - database-role-job.yaml
-  - migration.yaml
-  - bootstrap-job.yaml
+  - prepare-database-job.yaml
+  - owner-job.yaml
   - workloads.yaml
   - virtualservice.yaml
   - authorizationpolicy.yaml
@@ -61,4 +61,4 @@ configMapGenerator:
         argocd.argoproj.io/sync-wave: '-2'
     files:
       - launch.rb
-      - bootstrap.rb
+      - bootstrap.rb=ensure_owner.rb

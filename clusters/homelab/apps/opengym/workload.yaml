@@ -62,6 +62,18 @@ spec:
             - {name: DATA_DIR, value: /data}
             - {name: RP_ID, value: gym.stinkyboi.com}
             - {name: ORIGIN, value: "https://gym.stinkyboi.com"}
+            - {name: INVITE_ONLY, value: "1"}
+            - {name: OIDC_ISSUER, value: "https://id.stinkyboi.com"}
+            - {name: OIDC_CLIENT_ID, value: homelab-opengym}
+            - name: OIDC_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: opengym-oidc
+                  key: password
+            - {name: OIDC_LABEL, value: Pocket ID}
+            - {name: OIDC_SCOPES, value: "openid profile"}
+            - {name: OIDC_REDIRECT_URI, value: "https://gym.stinkyboi.com/api/oidc/callback"}
+            - {name: OIDC_EMAIL_LINKING, value: "0"}
           readinessProbe:
             httpGet: {path: /api/health, port: 3000}
             timeoutSeconds: 5

@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:58d1ea9007046bd7adf0868530a51950410e7cf46d89466a1b9f6b6abf45e023",
+  "pageVersion": "sha256:2d2fd129dc54dc77271b53c2480448de5793603ed1b149c60cd83ad268a8ee06",
   "claims": [
     {
-      "id": "claim_35802f5ef0ec4647a79d5d5b0cddc42e",
+      "id": "claim_4fc0664b43324f05af2bdc93441f9a1c",
       "statement": "Workflow, template and policy PRs follow the same check and squash requirements as other PRs without mandatory peer approval.",
       "evidence": [
         {
@@ -19,6 +19,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T06:05:05.618Z"
+    "at": "2026-12-26T06:10:24.539Z"
   }
 }

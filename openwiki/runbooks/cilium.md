@@ -1194,7 +1194,7 @@ workers and verify recovery. Clear temporary audit mode once safe.
 
 The [worker egress policy](../../clusters/homelab/platform/cilium/workload-policy/worker-host-egress.yaml)
 requires both a listed ZimaBoard worker label and
-`homelab.stuhlmuller.dev/host-egress=worker` or the existing `pilot` value.
+`homelab.stuhlmuller.dev/host-egress=worker`.
 Keep that second label
 absent during registration. Confirm the enrolled worker set stays
 unchanged when syncing just this policy. Keep host ingress enforced.

@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:6e9d686db6a71fdf7f70c98fb0c72e2399258818f554a9e79756fe299071ecac",
+  "pageVersion": "sha256:4ba47659fcade8b25b71d7b4966866c276f66e4666bd420f329f648e4766e88b",
   "claims": [
     {
-      "id": "claim_34304a0834e64b16b6d45c5d5e1dcbdb",
+      "id": "claim_2f35fbd3e3cc4a588a634900236c8bef",
       "statement": "Homelab directs agents to squash eligible PRs after required checks pass. Policy Bot requires zero approvals.",
       "evidence": [
         {
@@ -19,6 +19,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T06:05:05.618Z"
+    "at": "2026-12-26T06:10:24.539Z"
   }
 }

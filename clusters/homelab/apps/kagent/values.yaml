@@ -11,6 +11,13 @@ database:
 
 controller:
   replicas: 1
+  startupProbe:
+    httpGet:
+      path: /health
+      port: http
+    periodSeconds: 5
+    timeoutSeconds: 3
+    failureThreshold: 36
   affinity:
     nodeAffinity:
       preferredDuringSchedulingIgnoredDuringExecution:

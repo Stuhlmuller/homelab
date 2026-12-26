@@ -10,7 +10,7 @@
 ## Workload authentication
 
 **Decision.** Reuse project-level robot reconciliation and SSM-backed ExternalSecrets. Create a distinct pull-only robot for each required proxy project. After verifying proxy registry bindings, reconcile the robots separately from standard-project creation. Distribute each credential only to consuming namespaces and reference it on eligible Pod templates.
-For a multi-project Pod, use separate project-specific Secret entries, verifying credential matching through kubelet. [Existing robot logic](../../clusters/homelab/apps/harbor/bootstrap.py) · [Secret pattern](../../clusters/homelab/apps/harbor/harbor-pull-secret.yaml)
+For a multi-project Pod, use separate project-specific Secret entries, verifying credential matching through kubelet. [Existing robot logic](../../clusters/homelab/apps/harbor/reconcile_registry.py) · [Secret pattern](../../clusters/homelab/apps/harbor/harbor-pull-secret.yaml)
 
 **Rationale and alternatives.** The existing homelab and mirror robots have different project boundaries. A global reader or shared administrative credential would broaden workload access. Preserve existing SSM generation and rotation ownership.
 
