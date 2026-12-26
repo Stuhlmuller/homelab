@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4d64c682a92b044103efacfeae13b8b2ebcbb7767e9904e2bd6b98796152f1d0",
+  "pageVersion": "sha256:765974284aa46955b6910f5a9ff2d49f2455dc3eb2d9f53160d2c0c5442e7b5b",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
@@ -30,7 +30,7 @@
         },
         {
           "resource": "repo://clusters/homelab/apps/traefik/values.yaml#L99-L132",
-          "version": "repo-lines-v1:sha256:9c5199365a8e9e6f3f1d9f36108f7440d696adc04a521b82bfd32bf6b3dbd7b1:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MDRhOGI0YTI5MTA5NTk4MTU5NThiM2ZmYjE5NGY0ZDcyYTU4ZTIwZTBkYWZkNDEzYzY3NjgzNGM5MzM3ODciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA0YTYyYmFjNjljYmRmYTUzMDFhYjQ3M2Y4MGRhOGQ5MTkzMzJiM2MwYjBiNzMwM2ExNThkZmUwYWRiM2ExOGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU2ZmMwNGNmNDJkNmM5NjM2MDhiYTIzZjIwYzkyMTcwMGZhZTE3NTllYzQ1Yzg2MGVlZTc3MjU1NDcyNzIzMjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcxM2FhZGVmOTUyM2VmMzA5ZGU3NzlhNTA1ZDc2YzljYzI2MjdkZGI0NzJkODExYTlmNWY0ZGQ5YzQ3ODRkY2EifQ"
+          "version": "repo-lines-v1:sha256:5c4f28aaf9ba66d1f6de217a7ac6a91312c021107b225a3a8f0b891a14fa2893:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MDRhOGI0YTI5MTA5NTk4MTU5NThiM2ZmYjE5NGY0ZDcyYTU4ZTIwZTBkYWZkNDEzYzY3NjgzNGM5MzM3ODciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA0YTYyYmFjNjljYmRmYTUzMDFhYjQ3M2Y4MGRhOGQ5MTkzMzJiM2MwYjBiNzMwM2ExNThkZmUwYWRiM2ExOGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU2ZmMwNGNmNDJkNmM5NjM2MDhiYTIzZjIwYzkyMTcwMGZhZTE3NTllYzQ1Yzg2MGVlZTc3MjU1NDcyNzIzMjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcxM2FhZGVmOTUyM2VmMzA5ZGU3NzlhNTA1ZDc2YzljYzI2MjdkZGI0NzJkODExYTlmNWY0ZGQ5YzQ3ODRkY2EifQ"
         }
       ]
     },
@@ -69,22 +69,12 @@
       ]
     },
     {
-      "id": "claim_ae53698aa9c64b9ebf0ff2796e4da4ea",
-      "statement": "The retained Fleet route manifest describes a dedicated Gateway, independently of live route activation.",
-      "evidence": [
-        {
-          "resource": "repo://clusters/homelab/apps/fleet/httproute.yaml#L22-L39",
-          "version": "repo-lines-v1:sha256:1f3621a5cbcdde7ebc12aeaf512398038d305fccd2d689847933af76d6c2d12e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0MDE0Nzc4NWRkOTNlM2E5YjA0OGIyNmM1NmMzOWMxNjYwODdiOTNkM2M5NDQ3Mzc2OTUzOTgxNmQ0MDc1YTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBhNDcxNTJlMjFkYzEwOTIwNTBiZDc5YzRlN2U4Y2FmZjNlZWRhOGI4ZTVmZmQxYjdjMzcyNzU2MTg2NDQ0ZjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg0ZDM4YjdhOWE1MzE5NTJmNWZmNzQzNmJkNDdmODQ5ZGQ0OGJjNWNkODljZjFjNmNmZWYyNTQ2ZDQ3MTA1NGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhjMGMyZTVhOTc0YmQxODI3OGM2NjNjMWU1YTdjYzA1ZjUwY2VjZjkzZTUzNzQwNzBlN2Q1OWZhMzcwNmNiNDgifQ"
-        }
-      ]
-    },
-    {
       "id": "claim_cc4545c330f04f4dabce546e874ee17a",
       "statement": "Mastodon depends on secret, storage and network registrations with automatic sync disabled.",
       "evidence": [
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/mastodon/stack.hcl#L5-L20",
-          "version": "repo-lines-v1:sha256:006922c1eaea92d6b94aa74c7af4b2d239c59882b538c65a5d5cf11e460819d7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3MTNjM2Y4MGJiODk0NTA3OTI2ZjFkZWIwZjFhNGE1MDgzMDAxMjU5ODFlZDM3MzNiOGJiYzU4Yjk5MjNlZjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlNzAyYzI4MzljNjA2MjU3OTY2ZDBlMTM2MjIxMDc2NGM5ZGNiZDA5NjY2MzMzZDQzMzMwN2U5MTM1YTZkYzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI1OWZlZWEyZjk3N2FkZTEyMWFmOWMwNWRkZGJhYTQ0ZjgyOTExNmY0NDBjMWMyODM3MzIxMmI3NDYwMjA2ZDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ2NzUyZDU5Yzc3YzYzZDljNjQyMTY1NjA0MmI5ZDA2MWU1NjkwYmJlMjkzMWRlNWIxYmM2ZmQ2Y2FkNDI0ZGQifQ"
+          "resource": "repo://IaC/homelab/us-west-2/apps/mastodon/stack.hcl#L5-L19",
+          "version": "repo-lines-v1:sha256:331033575bc8396c6ab3838cee14b70ffa6d4048dbdb5f06361d3c125b0325f1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3MTNjM2Y4MGJiODk0NTA3OTI2ZjFkZWIwZjFhNGE1MDgzMDAxMjU5ODFlZDM3MzNiOGJiYzU4Yjk5MjNlZjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlNzAyYzI4MzljNjA2MjU3OTY2ZDBlMTM2MjIxMDc2NGM5ZGNiZDA5NjY2MzMzZDQzMzMwN2U5MTM1YTZkYzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI1OWZlZWEyZjk3N2FkZTEyMWFmOWMwNWRkZGJhYTQ0ZjgyOTExNmY0NDBjMWMyODM3MzIxMmI3NDYwMjA2ZDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ2NzUyZDU5Yzc3YzYzZDljNjQyMTY1NjA0MmI5ZDA2MWU1NjkwYmJlMjkzMWRlNWIxYmM2ZmQ2Y2FkNDI0ZGQifQ"
         }
       ]
     },
@@ -94,7 +84,7 @@
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/mastodon/kustomization.yaml",
-          "version": "repo-file-v1:sha256:82cf4a3a09f5a98e4b588766bfc930bf5ad9c35e71566ce3b8dec96904b3b89b"
+          "version": "repo-file-v1:sha256:144439805984e969d8ac5f75775747fda91b4d5db44ea025faf74d3ac00358f1"
         },
         {
           "resource": "repo://clusters/homelab/apps/mastodon/storage.yaml",
@@ -107,11 +97,11 @@
       "statement": "Mastodon orders migration, bootstrap and application deployments in waves 1, 2 and 3 and sets client replicas to zero.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/mastodon/bootstrap-job.yaml#L1-L13",
+          "resource": "repo://clusters/homelab/apps/mastodon/owner-job.yaml#L1-L13",
           "version": "repo-lines-v1:sha256:51daffd742511b192cfb42b9c5b542fa6fbcb9ce0855dd8c73337dd9c6a56d0e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiMDQ0MjdlMmJjNWQzM2U2NzFiMTU3ZmFhYjAzNDdjYmZlYjYxYjI3NGI5YjcxMTZjZTkzNjM1MThiZWNlN2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEwMDRiNDc2ZGY3NWNkMTExNGE2NWYxMjlkNDMxMWVmMTk4MTYyZDczMTI4NTg3ZWRjOGYyYzA4OGYzODM1ZTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdjMjMwNDMzNzRlOTlmNjAxZGNlMTA3ODljMTY1NjBhZTE4M2UzYjViYzc1NzBjMDM4MGVmZWEzN2UxYmFjOGUifQ"
         },
         {
-          "resource": "repo://clusters/homelab/apps/mastodon/migration.yaml#L1-L13",
+          "resource": "repo://clusters/homelab/apps/mastodon/prepare-database-job.yaml#L1-L13",
           "version": "repo-lines-v1:sha256:67629afba2c90a92bd1e66b2a5e9bf60231c78c3c274416f0510aa971b745921:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiMDQ0MjdlMmJjNWQzM2U2NzFiMTU3ZmFhYjAzNDdjYmZlYjYxYjI3NGI5YjcxMTZjZTkzNjM1MThiZWNlN2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEwMDRiNDc2ZGY3NWNkMTExNGE2NWYxMjlkNDMxMWVmMTk4MTYyZDczMTI4NTg3ZWRjOGYyYzA4OGYzODM1ZTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdjMjMwNDMzNzRlOTlmNjAxZGNlMTA3ODljMTY1NjBhZTE4M2UzYjViYzc1NzBjMDM4MGVmZWEzN2UxYmFjOGUifQ"
         },
         {
@@ -182,7 +172,7 @@
     },
     {
       "id": "claim_af434c04a9eb4187b151af1658217b9b",
-      "statement": "The legacy OpenClaw deployment requests zero replicas and suspends runtime backups.",
+      "statement": "The legacy OpenClaw deployment requests one replica and suspends runtime backups.",
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/openclaw/runtime-backup.yaml#L9-L16",
@@ -190,7 +180,7 @@
         },
         {
           "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L1-L10",
-          "version": "repo-lines-v1:sha256:23fa9e965ed4a3f81c2f9410b329df65e044f5c898ec967b7cd9164579498e58:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5MDg1ZTUwMTM1OGQ0ZWQ4NmJlYjhhNWUwMDRkNjZmZTJhZjBlZGQyYWI3MTMzZjg0MmQ5NTdlZTYwNDNkNDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyNWIxODVhOTFlNjY1NTM4YzMyZTNiNGY5N2NlNmQ5MmRkNjc0YTMxODYyN2ZmYzM4NGM3Y2M5ZWVjM2RlZTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjViZTg1YmRhNDdlNDY4M2MyN2Y5Zjk0YjNjZTEzOTIwOTAwMGY5YjQ2ZTFkOWVkNzI1ZDkzZGRmYjJkZGNiMGEifQ"
+          "version": "repo-lines-v1:sha256:164fc6596d6d015183cde7203e49fea46d762de0269b3c7e10104b7c42c63955:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5MDg1ZTUwMTM1OGQ0ZWQ4NmJlYjhhNWUwMDRkNjZmZTJhZjBlZGQyYWI3MTMzZjg0MmQ5NTdlZTYwNDNkNDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyNWIxODVhOTFlNjY1NTM4YzMyZTNiNGY5N2NlNmQ5MmRkNjc0YTMxODYyN2ZmYzM4NGM3Y2M5ZWVjM2RlZTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjViZTg1YmRhNDdlNDY4M2MyN2Y5Zjk0YjNjZTEzOTIwOTAwMGY5YjQ2ZTFkOWVkNzI1ZDkzZGRmYjJkZGNiMGEifQ"
         }
       ]
     },
@@ -224,7 +214,7 @@
         },
         {
           "resource": "repo://clusters/homelab/apps/openclaw-enterprise-foundation/kustomization.yaml",
-          "version": "repo-file-v1:sha256:fa9eca04094132d030902cc41509425186b3a7b6f83ff4fccaccce727af0cbaf"
+          "version": "repo-file-v1:sha256:2dd8f41474d29f446c5d7ddc133b3b6aa56dd6be0399b8d6a26ccc36fdc204d2"
         }
       ]
     },
@@ -349,6 +339,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T05:38:31.103Z"
+    "at": "2026-12-26T06:34:41.285Z"
   }
 }

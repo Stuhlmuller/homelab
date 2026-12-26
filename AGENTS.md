@@ -55,7 +55,17 @@ depend on them.
 
 Link new pages from wiki navigation and point source-tree guides to the
 canonical page in `openwiki/`. Use the homelab workspace for searches.
-See the [OpenWiki skill](.agents/skills/openwiki/SKILL.md).
+Run `nix run .#openwiki-check` locally before committing and after integrating
+changes from `main`. Reconcile flagged pages in the same PR with the
+[OpenWiki skill](.agents/skills/openwiki/SKILL.md). Cite the smallest source
+ranges that support each claim. Check actual behavior before confirming it.
+
+For PRs changing tracked pages, evidence or generated wiki metadata, wait
+for required checks before merging. If `main` advanced since the local check,
+test the current PR merge ref in a detached worktree with
+`nix run .#openwiki-check`. Confirm its parents match the latest base and PR
+head. If it fails, integrate the base and reconcile the affected pages before
+merging. Auto-merge can skip this final local check.
 
 ## CI/CD Rules (applies to all agent workflows)
 
@@ -66,7 +76,7 @@ See the [OpenWiki skill](.agents/skills/openwiki/SKILL.md).
 5. **Plan artifacts** – Public GitHub Actions artifacts may retain only OpenTofu binary plans encrypted with the custom AWS KMS key, for one day after Conftest and Checkov pass. Keep JSON, logs and state private. Apply only the checked files on the same runner.
 6. **Policy checks** – Checkov, Super‑Linter, and Conftest cover all policy validation; no custom rego policies are added without review.
 7. **No dispatch‑only jobs** – All `workflow_dispatch` triggers are removed; operational work is done locally or via PR‑triggered workflows.
-8. **Review** – All workflow changes require peer review and must pass the `Terragrunt Gate` ruleset `14700233` before any `Terragrunt Apply` job can run.
+8. **Merge to main** – Use a squash PR under the [active ruleset](https://github.com/Stuhlmuller/homelab/rules/14700233). Once the [required checks](openwiki/guides/ci-cd.md#security-model) pass and GitHub allows the merge, proceed without waiting for peer approval, including for workflow, template and policy changes.
 
 Run the workflow checks in the [validation runbook](openwiki/guides/validation-runbook.md) before committing workflow changes. See
 [workflow headers](openwiki/guides/repo-rules.md#7-documentation) and the

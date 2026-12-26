@@ -11,6 +11,12 @@ spec:
     ingress: true
     egress: false
   ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            io.cilium.k8s.policy.serviceaccount: prometheus-kube-prometheus-prometheus
+      toPorts:
+        - ports: [{port: "9962", protocol: TCP}]
     # Match the dedicated exit connector's Talos recovery grant.
     - fromEndpoints:
         - matchLabels:
@@ -67,6 +73,12 @@ spec:
     # Mirror the API clients' egress selectors. Keep shared proxy accounts
     # scoped to their named parent resources.
     - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kagent
+            io.cilium.k8s.policy.serviceaccount: kagent-controller
+            app.kubernetes.io/instance: kagent
+            app.kubernetes.io/name: kagent
+            app.kubernetes.io/component: controller
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: agentbox-storage
             io.cilium.k8s.policy.serviceaccount: agentbox-local-path-provisioner
@@ -310,6 +322,7 @@ spec:
                 - immich-tailnet
                 - langfuse-tailnet
                 - litellm-tailnet
+                - openclaw-tailnet
                 - maintainerr-tailnet
                 - n8n-tailnet
                 - pocket-id-tailnet

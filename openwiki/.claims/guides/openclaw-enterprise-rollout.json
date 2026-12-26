@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:9ac64a4ceef0deba5066fd325ce39eb06de2f545f48196395c1f2f8a1b9e623c",
+  "claims": [
+    {
+      "id": "claim_1d7d9bb345794e4f94db6cd88ece5b34",
+      "statement": "OpenClaw Enterprise pins the upstream Helm chart to a Git commit.",
+      "evidence": [
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/openclaw-enterprise/stack.hcl",
+          "version": "repo-file-v1:sha256:5f9c22674e3bc622f8cccf29a653794836c211b0d09613e18967482d99ee7212"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.0",
+    "at": "2026-12-26T06:10:50.932Z"
+  }
+}

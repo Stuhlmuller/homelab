@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:92606d29f3460a4ee8b9b86990ca1483d8c8a2fc0d256c209fd4513ca3ded885",
+  "pageVersion": "sha256:71c900f7df02b7f01ee7da9efbcd123e7deec915b8199aaf162a8543389e6f4c",
   "claims": [
     {
       "id": "claim_364a8fb15652470e9e4de9f0fa4ba2bd",
@@ -21,7 +21,7 @@
           "version": "repo-lines-v1:sha256:54e37e0201afa8f7ca5b68dfd0040a08fa0a8269070fd3a7eac236121683ffa6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQwMjdhNjdiNDY3NTIzZjIwYzgwMmViODcxYzY5YjkyYTc0YWRmZTVjMTdkODIwYTQ1OGM3YWNjZGQ3YmQyN2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNjJmNjBkODU5MGE1NzljZjQ2ZjhkNjczNzhjNGM1NzJiOTYyY2VjY2RiOTBjN2E1ZjdiNDJiOTYwNzgyYTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIxNjFiMjcyZmRjZmYzMjdhMjkyNWQ3YzdjOTVmOGE2MzM2MGQ3M2VkYTc1MTY1MDA1YTRlODcyYjAxNTQ5ZGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI2MmVlNDJkNzc2NTlhZjA4NGFiOTIwYTc1YWFlOWM2OWNhZmI3ZGMyZjdkMmYxYmYyZGI5OGFjNDZiMTUzZjIifQ"
         },
         {
-          "resource": "repo://clusters/homelab/apps/langfuse/values.yaml#L132-L139",
+          "resource": "repo://clusters/homelab/apps/langfuse/values.yaml#L124-L131",
           "version": "repo-lines-v1:sha256:89677d8f7a44a813f893e99a62f87467e803f95f468ca20ee366639bba05f489:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjRlZTRlZmM5N2Q5NTQyYmEzM2I1NWMzN2UwYWM3MzM4NGE3NTdhZDM2OGM4ODk4OTBlMTJhYzgwODhkNjFiYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzBlMTRjMTI5ZmYzOTQ4YjUzMjc2YzFjYmExYjI2NDI2ZjM1MThkNjZmODRlOTNiMzljNTVhNzAwMTNiNWQzMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzZjZWZhNGZhOGFjZTk0Zjg5YTdiYTVlMWI5YmNjMGY3YjVmOWNjYTcyMDRiMzEyZmI1ZWU5ODNiODhlZmRmMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzBhNmFkZjM3ZGU0NDIzYWI3NmY3YzQxNjM4YzMzNWJkZjBjODlhODRmN2E3M2UxOThlNDk5YjY0ZWE3MjFjNSJ9"
         }
       ]
@@ -63,6 +63,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T05:38:31.103Z"
+    "at": "2026-12-26T06:34:41.285Z"
   }
 }

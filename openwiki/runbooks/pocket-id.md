@@ -3,6 +3,13 @@ type: runbook
 title: "Pocket ID enrollment and recovery"
 description: "Private issuer bootstrap, application compatibility, restore checks and recovery."
 tags: [identity, gateway, recovery]
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T06:34:41.285Z
+sources:
+  - id: openwiki-source-f5556484826ba58dc9603a8e
+    resource: repo://clusters/homelab/apps/maintainerr/values.yaml
+generated: { by: "codex", at: "2026-12-26T06:34:41.285Z" }
 ---
 
 # Pocket ID enrollment and recovery
@@ -30,7 +37,7 @@ Register a second independent passkey and verify both in fresh sessions
 before relying on the issuer for other applications.
 
 **Before starting with an empty database**, remove the entire
-`matchExpressions` entry from the [Cilium deny](../../clusters/homelab/platform/envoy-gateway/pocket-id-bootstrap.yaml)
+`matchExpressions` entry from the [Cilium deny](../../clusters/homelab/platform/envoy-gateway/pocket-id-listener-policy.yaml)
 through GitOps and verify the private listener is unreachable. Restore
 the [temporary enrollment manifests](https://github.com/Stuhlmuller/homelab/tree/431b22a8dd2789aecc7ce4cd22788aceb74de545/clusters/homelab/apps/pocket-id)
 with a fresh expiry and the corresponding policy tests through a reviewed
@@ -86,12 +93,12 @@ kubectl -n pocket-id get prometheusrule pocket-id
 ```
 
 Expect a complete Job with `Restored administrator with registered passkey: t` in its logs, recent daily success after the first schedule and
-loaded availability and backup alerts. On failure inspect Job events and
+loaded availability and backup alerts. On failure inspect Job events and PVC capacity.
 Compare the active client and restricted PKCE client counts with live
 assignments, including groups and memberships. The old pilot query only
 counted Grafana and Compass. Keep the archive even if authorization has
 drifted and investigate the discrepancy before promoting a recovery.
-PVC capacity. Retain the last verified dump. A schema check alone cannot
+Retain the last verified dump. A schema check alone cannot
 prove that saved passkeys and signing keys work.
 
 For recovery, close ingress, suspend backups and scale the issuer to zero
@@ -232,14 +239,14 @@ Changing the bootstrap Secret alone does not update an existing database.
 
 Grafana accepts `monitoring-users` as Viewer and `monitoring-admins` as
 organization Admin when assigned to its client. Admin takes precedence.
-Keep server administration separate. The unbound `grafana-pilot`
-group is only a rollback option. For rollback restore the old client binding before reverting
-the mapping.
+Keep server administration separate. The old Viewer group is no longer
+accepted. For rollback, restore the previous Grafana mapping and verify
+local login before changing the issuer binding.
 
 ## Additional native clients
 
 The [registration script](../../scripts/pocket-id-clients.py) accepts
-`--app immich --app affine --app langfuse` during the short provisioning
+`--app immich --app affine --app langfuse --app home-assistant --app opengym` during the short provisioning
 window. Each app owns its generated Secret and a dedicated restricted
 client with explicit HTTPS callbacks and PKCE. The initial member is
 the original enrolled owner. Subsequent assignments belong in the
@@ -275,6 +282,38 @@ login for recovery and verify the library and background uploads after
 linking. The init container combines the config and generated secret in
 memory. Restore the prior server and JSON together to roll back.
 
+### openGym
+
+The [API](../../clusters/homelab/apps/opengym/workload.yaml) uses
+`homelab-opengym` with the sole callback
+`https://gym.stinkyboi.com/api/oidc/callback`. Only the API container
+receives the generated credential. The issuer restricts it to `gym-users`.
+
+1. The original passkey profile opened after a fresh Pocket ID login.
+   Keep both sign-in methods available. For another existing profile,
+   sign in with its passkey and link from Settings → Account before
+   using the provider button on the login screen. Verify the original
+   history. Never match accounts by email.
+2. For a new user, confirm identity and assign `gym-users`. Choose
+   **Sign in with Pocket ID** at [openGym](https://gym.stinkyboi.com/)
+   or open the [direct login](https://gym.stinkyboi.com/api/oidc/start).
+   The [group rule](https://github.com/DuarteSantos8/openGym/blob/v1.4.7/api/oidc/accounts.js)
+   acts as the invitation on first OIDC login. The app requests the
+   groups claim and creates a standard profile. Keep role mapping off
+   and first-user administration disabled. Local signup requires an
+   invitation. Guest data stays on the device.
+3. To offboard, remove `gym-users` and separately disable the app
+   profile and revoke local credentials, sessions and paired devices.
+   Group removal blocks new provider authorization but cannot invalidate
+   a local passkey. The original profile is not an administrator.
+   Arrange application administration before expanding membership if
+   central revocation of local access is required.
+4. To withdraw new OIDC enrollment, remove `OIDC_ALLOWED_GROUPS` while
+   keeping `INVITE_ONLY=1` and enforcing the group at the issuer.
+   For full rollback verify passkey access for each user first, remove
+   the OIDC settings and restart the API before disabling the client.
+   Preserve the profile database, session secret, RP ID and origin.
+
 ### Registration boundaries and linking
 
 The [registration tests](../../scripts/ci/test-pocket-id-pilot.py) reject
@@ -289,11 +328,17 @@ For AFFiNE, the issuer currently has SMTP and automatic email verification
 disabled. Independently verify control of the exact address before an
 administrator records that verification in [Users](https://id.stinkyboi.com/settings/admin/users).
 AFFiNE rejects an explicit false verification claim. Preserve that check.
-For Langfuse, keep password signup closed. An existing user needs to
-initiate OAuth while signed in to the original account and verify their
-project memberships. Stop if the application signs them out or reports
-a collision. Check the [application notes](../guides/sso-apps.md)
-before assigning more users.
+The owner confirmed account control and authorized verification after
+independent confirmation of the mailbox. Only that account was marked
+verified. After the OIDC callback the original user retained both active
+workspace ownerships. A second account still needs local access.
+
+For Langfuse, [provider signup is enabled and password login is disabled](https://github.com/Stuhlmuller/homelab/pull/3439).
+The enrolled Pocket ID user accepted an organization invitation as a
+separate Owner. The original account remains distinct. Verify the exact
+address and invited role before inviting others. Keep automatic email
+linking off. Check the [application notes](../guides/sso-apps.md)
+for recovery and test project access independently of authentication.
 
 ## Initial group creation
 
@@ -341,7 +386,7 @@ ownership before restoring that marker on a fresh issuer.
 
 ## Access checks after group creation
 
-The access restore covered eight active confidential clients with restricted groups
+The initial access restore covered eight active confidential clients with restricted groups
 and PKCE, plus the disabled Compass client. Each active callback was an
 exact HTTPS URL. No native client forced reauthentication. First use
 can still prompt for consent. All four media hosts challenged
@@ -355,7 +400,11 @@ Verify the new disk capacity deadline with a real session.
 The [restore rehearsal](https://github.com/Stuhlmuller/homelab/pull/3377)
 completed with two original owner passkeys, eight active clients, eight
 restricted PKCE clients with bindings, 22 groups and 22 memberships.
-The issuer restarted without the temporary API key. These counts do
+After the three additional registrations, a new dump restored on
+26 December 2026 into socket-only PostgreSQL. It contained two owner
+passkeys, eleven active clients, eleven restricted PKCE clients with
+bindings, 22 groups and 22 memberships. The issuer restarted without
+the temporary API key and automatic sync resumed. These counts do
 not test recovered signing keys, passkey assertions or loss of the NAS.
 
 Authenticated status requests from Prowlarr to both Radarr and Sonarr
@@ -377,7 +426,6 @@ against the pinned build before enabling it.
 | Application | Staged settings |
 | --- | --- |
 | Mastodon | `OIDC_ISSUER=https://id.stinkyboi.com`, `OIDC_DISCOVERY=true`, `OIDC_SCOPE=openid,profile,email`, `OIDC_UID_FIELD=sub`, `OIDC_USE_PKCE=true`, `OIDC_SECURITY_ASSUME_EMAIL_IS_VERIFIED=false`, `OIDC_REDIRECT_URI=https://mastodon.stinkyboi.com/auth/auth/openid_connect/callback` |
-| Cleanuparr | Issuer `https://id.stinkyboi.com`, [callback](https://github.com/Cleanuparr/Cleanuparr/blob/v2.11.3/code/backend/Cleanuparr.Api/Features/Auth/Controllers/AuthController.cs) `https://cleanuparr.stinkyboi.com/api/auth/oidc/callback`. Link from the existing owner session. |
 | Dispatcharr | Keep reverse proxy auth disabled until the exact peer is known. Set `DISPATCHARR_TRUSTED_PROXIES` only for the isolated gateway, remove client `X-Forwarded-User` and inject the verified mapped username. Refuse unknown users. |
 | NOFX | Keep local JWT issuance and trading disabled while paused. No safe OIDC mapping established. |
 
@@ -408,29 +456,28 @@ and [application](../guides/sso-apps.md) guides for the machine paths.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Grafana 13.4.1 | Entra and local | [Generic OAuth](https://grafana.com/docs/grafana/latest/setup-grafana/configure-access/configure-authentication/generic-oauth/) | monitoring-users or monitoring-admins | Yes | Retained | Automatic | Fresh Pocket ID login synced organization Admin on the existing ID. Local server admin passed after restart. | Preserve the separate Entra account and local Viewer until each replacement is verified. |
 | Immich 3.4.2 | Local | [OIDC](https://docs.immich.app/administration/oauth/) | photos-users | Yes | Retained | Automatic for owner | Admin linked, OAuth session present, owner reported automatic access | Precreate and link with openid only. Check library ownership and mobile uploads. |
-| AFFiNE 0.27.2 | Local | [OIDC](https://github.com/toeverything/AFFiNE/blob/v0.27.2/packages/backend/server/src/plugins/oauth/providers/oidc.ts) | productivity-users | Yes | Retained | Untested | Envoy 1/1 | The owner email was unverified. Verify control independently before binding, then compare workspace ownership and desktop sync. |
-| Langfuse 4.105.0 | Local | [Custom OIDC](https://langfuse.com/self-hosting/security/authentication-and-sso) | ai-admins | Yes | Retained | Untested | Both providers live, no linked account | Signup closed. Verify signed-in linking, organization roles and ingestion. |
+| AFFiNE 0.27.2 | Local | [OIDC](https://github.com/toeverything/AFFiNE/blob/v0.27.2/packages/backend/server/src/plugins/oauth/providers/oidc.ts) | productivity-users | Yes | Retained | Provider button | Owner opened the correct workspace. Both original workspace IDs and Owner roles matched. | Another active account has no linked provider. Check desktop sync before retiring local access. |
+| Langfuse 4.105.0 | Local | [Custom OIDC](https://langfuse.com/self-hosting/security/authentication-and-sso) | ai-admins | Yes | Disabled | Provider button | OIDC account joined the existing organization as Owner with one project. | Distinct original owner. Verify ingestion and recovery. |
 | Radarr 07d984c203ea | External | Envoy OIDC | media-admins | Shared | External | Partial | Owner callback and API 200 after retry | [Native OIDC](https://github.com/Radarr/Radarr/blob/v7.0.3.10918/src/Radarr.Http/Authentication/AuthenticationBuilderExtensions.cs) matches one owner. Test the timeout fix and revocation. |
 | Sonarr cc6192b35a9e | External | Envoy OIDC | media-admins | Shared | External | Owner reported automatic access | No fresh exchange confirmed | [External mode](https://wiki.servarr.com/sonarr/faq-v4#forced-authentication) relies on isolation. Test SignalR and download clients. |
 | Prowlarr 1aa1afd6c105 | Forms | Envoy OIDC | media-admins | Shared | External | Owner reported automatic access | No fresh exchange confirmed | [External](https://github.com/Prowlarr/Prowlarr/blob/v3.1.0.5799/src/NzbDrone.Core/Authentication/AuthenticationType.cs) is set on the live Deployment. Test direct access denial and indexer sync. |
 | Deluge 9ec59d3d46e5 | Web password | Envoy OIDC plus Web login | media-admins | Shared | Retained | No | Owner still saw the Web password prompt | [Web sessions](https://github.com/deluge-torrent/deluge/blob/develop/deluge/ui/web/auth.py) require password validation. No verified proxy session adapter. Keep daemon RPC separate. |
 | AdGuard Home bf07bd1fcdc4 | Local admin | Envoy OIDC | infrastructure-admins | Shared | Disabled in runtime | Automatic for owner | Owner confirmed automatic access. Envoy logged the callback and nine successful control requests. Anonymous HTTPS challenged. Direct requests from Grafana timed out. | [Recovery](../guides/sso-platform.md#adguard-browser-boundary) restores the local challenge from SSM. |
-| Home Assistant 2026.12.3 | Local users | [OIDC component 1.4.0](home-assistant.md#pocket-id) | home-users | Yes | Recovery retained | Owner test pending | Client registered. Discovery and JWKS passed. | Confirm the same owner, fallback and Companion sessions. New subjects require explicit linking. |
+| Home Assistant 2026.12.3 | Local users | [OIDC component 1.4.0](home-assistant.md#pocket-id) | home-users | Yes | Recovery retained | Automatic redirect | Owner confirmed original dashboard. Second OIDC session on the same owner after disabling username matching. Local form available. | Verify Companion sessions. New subjects require explicit linking. |
 | Uptime Kuma 2.5.13 | Local admin | Retain | monitoring-admins proposed | Shared | Retained | No | Ready | The [reconciler](../../clusters/homelab/apps/uptime-kuma/reconcile.js) rejects disabled auth. Replace its login dependency and test [Socket.IO](https://github.com/louislam/uptime-kuma/wiki/Reverse-Proxy) before a gateway cutover. |
 | n8n e58f2e66fe8f | Local users | Retain | automation-admins proposed | Yes | Retained | No | OIDC login disabled | [OIDC](https://docs.n8n.io/user-management/oidc/) requires Enterprise. No verified editor session adapter. Preserve webhook paths and scheduled jobs. |
 | Seerr aadee014b40e | Plex and local | Retain | media-users proposed | Yes | Retained | No | Ready | [3.5.2 handlers](https://github.com/seerr-team/seerr/blob/v3.5.2/server/routes/auth.ts) have no generic callback. Wait for supported account mapping and preserve requests. |
 | LiteLLM 1.110.4 | Admin and keys | Retain | ai-admins proposed | Native roles | Retained | No | Nine counted users | [Free creation limit is five](../guides/sso-apps.md#litellm-identity-checks). Entitlement unverified. Preserve inference tokens and streams. |
-| openGym 1.4.7 | Local passkeys | Native OIDC candidate | gym-users proposed | Yes | Password off | Pending | Deployed API includes OIDC. One existing profile. | Use [authenticated linking](../guides/sso-apps.md) and preserve passkey recovery. |
+| openGym 1.4.7 | Local passkeys | Native OIDC | gym-users | Yes | Password off, passkey retained | Provider button | Private Safari callback and original profile confirmed. No duplicate. | Revoke local credentials separately. Verify mobile pairing and new enrollment. |
 | Policy Bot 952eca30549c | GitHub OAuth | Retain | None | GitHub | None | No | Ready | [Delegated GitHub permissions](https://github.com/palantir/policy-bot#configuration) cannot come from a gateway. Preserve signed webhooks. |
 | Argo CD 3.4.14 | Dex Entra | [Dex OIDC](https://argo-cd.readthedocs.io/en/release-3.4/operator-manual/user-management/) candidate | infrastructure-admins proposed | Yes | Retain recovery | No | Server ready | Migrate last with explicit RBAC, CLI tests and independent recovery. |
 | Harbor core 42bf419c8ade | Database | [OIDC](https://goharbor.io/docs/2.15.0/administration/configure-authentication/oidc-auth/) candidate | infrastructure-admins proposed | Yes | Retained | No | Core ready | Non-admin local accounts block supported mode change. Verify project ownership, robot pulls and recovery last. |
 | Mastodon 4.7.3 | Local | [OmniAuth OIDC](https://github.com/mastodon/mastodon/blob/v4.7.3/config/initializers/3_omniauth.rb) candidate | social-users proposed | Yes | Retained | Untested | Paused | Preserve handles and federation. Exclude signed ActivityPub and mobile clients. |
 | Dispatcharr edc4167e5fc3 | Local | [Proxy login](https://github.com/Dispatcharr/Dispatcharr/blob/main/apps/accounts/tests/test_reverse_proxy_auth.py) candidate | media-admins proposed | Yes | Retained | Untested | Paused | Verify build, strip incoming identity headers, trust only Envoy and keep NAS NodePort 31991 playback-only. |
-| Cleanuparr cdfeff21366b | Local | [OIDC](https://github.com/Cleanuparr/Cleanuparr/blob/v2.11.3/code/backend/Cleanuparr.Infrastructure/Features/Auth/OidcAuthService.cs) candidate | media-admins proposed | Verify owner | Retained | Untested | Paused | Confirm 2.11.3 support in image and preserve PostSync token login. |
 | NOFX a4d5dc78247d | Local and JWT | Retain | trading-admins proposed | Native accounts | Retained | No | Paused | No verified provider for trading sessions. Keep trading stopped. |
 | OpenClaw 2026.9.5 | Token and pairing | [Trusted proxy](https://docs.openclaw.ai/gateway/trusted-proxy-auth) candidate | ai-admins proposed | Verify mapping | Token | Untested | Paused | Verify allowlist, origin, WebSockets and pairing. Preserve CLI access. |
 | Compass 4bc3722255a9 | Open on tailnet | Unchanged | None | Shared | None | N/A | Ready | Preserve dashboard access and independent checks on linked apps. |
-| Bazarr eadd15749fab, Maintainerr 89dc965ed21a, kagent 0.10.6 | Open on tailnet | Unchanged | None | Shared | None | N/A | Paused | Keep existing network restrictions. Do not activate for testing. |
+| Maintainerr 89dc965ed21a | Open on tailnet | Unchanged | None | Shared | None | N/A | Paused | Keep existing network restrictions. Do not activate for testing. |
 
 <!-- markdownlint-enable MD013 -->
 
@@ -448,9 +495,9 @@ destination membership against the original enrolled owner. Grafana
 uses both monitoring groups. Immich uses `photos-users`, AFFiNE uses
 `productivity-users` and Langfuse uses `ai-admins`. Assignment to Langfuse
 only permits authentication. Project rights still belong to Langfuse.
-AdGuard has a separate infrastructure client. Home Assistant uses `home-users`. All ten active clients
-are confidential, group restricted and PKCE enabled. The restore evidence
-above predates the AdGuard and Home Assistant registrations.
+AdGuard has a separate infrastructure client. Home Assistant uses `home-users`. openGym uses `gym-users`. All eleven active clients
+are confidential, group restricted and PKCE enabled. The latest restore
+includes AdGuard, Home Assistant and openGym.
 
 Both AFFiNE preflight and Langfuse sign-in generated S256 challenges with
 the registered HTTPS callback. Check the provider session and application
@@ -475,11 +522,14 @@ Use `--app home-assistant` during client registration. The sole allowed
 callback is `https://home.stinkyboi.com/auth/oidc/callback`. Check that
 `home-users` contains only the verified owner before first linking.
 
-Home Assistant has one human owner. Its local username matched the
-issuer administrator during inventory. The [community integration](https://github.com/christiaangoossens/hass-oidc-auth/blob/v1.4.0/docs/configuration.md)
-can link by username and bypass local MFA. Confirm control of both
-accounts before a temporary owner-only migration. Keep automatic linking
-off for ordinary users.
+The owner independently confirmed both accounts and the original
+dashboard after sign-in. A second sign-in after disabling username matching opened the same dashboard.
+The sole owner has local and OIDC credentials.
+The [community integration](https://github.com/christiaangoossens/hass-oidc-auth/blob/v1.4.0/docs/configuration.md)
+uses the issuer and subject for returning logins. Keep username matching
+disabled after linking because it can bypass local MFA.
+Use the [Home Assistant recovery procedure](home-assistant.md#pocket-id)
+when changing the provider.
 
 For an existing migrated client, use the group administration UI.
 The registration command verifies the current group bindings and rejects

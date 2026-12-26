@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:ce1fe60cbb20feec502130455a8df6a13eb8593ff886d7604ba8535466cf0f10",
+  "claims": [
+    {
+      "id": "claim_eebb6e260d1b42ba921ae81721b86b1e",
+      "statement": "Maintainerr is configured with zero replicas.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/maintainerr/values.yaml#L1-L6",
+          "version": "repo-lines-v1:sha256:44eb15f64e56b5084253fb34fa2ecfdcc6b3003180303cdaa82305a4e7401d50:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTkwODVlNTAxMzU4ZDRlZDg2YmViOGE1ZTAwNGQ2NmZlMmFmMGVkZDJhYjcxMzNmODQyZDk1N2VlNjA0M2Q0OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODQyZDU0NmMxNWRhMzU4NzcyNjI0OTU3YzA4MDY2YmU1NTNiOTdlZTJiZjgxZDc1MzBjODk4MWEzMzQyNDI3YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTA1MjEwNjU4ZjBhNjlhMTU1YTYwN2JhODJlYzhmN2UxNDcxZjk5MDNlYmY4ZWYyYmE5NGQ3Nzc3ODU5Y2M2NiJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.0",
+    "at": "2026-12-26T06:34:41.285Z"
+  }
+}

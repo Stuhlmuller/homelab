@@ -3,6 +3,13 @@ type: runbook
 title: "Cilium networking and policy"
 description: "Cilium networking and policy in the homelab."
 tags: [homelab, operations]
+sources:
+  - id: openwiki-source-a20dbb4459d7cf09b7181fc5
+    resource: repo://clusters/homelab/apps/bazarr/networkpolicy.yaml
+generated: { by: "codex", at: "2026-12-26T06:34:41.285Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T06:34:41.285Z
 ---
 
 # Cilium networking and policy
@@ -1194,7 +1201,7 @@ workers and verify recovery. Clear temporary audit mode once safe.
 
 The [worker egress policy](../../clusters/homelab/platform/cilium/workload-policy/worker-host-egress.yaml)
 requires both a listed ZimaBoard worker label and
-`homelab.stuhlmuller.dev/host-egress=worker` or the existing `pilot` value.
+`homelab.stuhlmuller.dev/host-egress=worker`.
 Keep that second label
 absent during registration. Confirm the enrolled worker set stays
 unchanged when syncing just this policy. Keep host ingress enforced.
@@ -1542,7 +1549,7 @@ The [backup component](../../clusters/homelab/components/backup-mtls/kustomizati
 enrolls the scheduled backup Pod in ambient mode. It uses the Pod's existing
 `app.kubernetes.io/name` for both the strict mTLS selector and the inbound
 deny policy. These jobs serve no clients. Use the component only in an app
-with one CronJob, as in Bazarr, Cleanuparr, Maintainerr, Radarr, Seerr, Sonarr
+with one CronJob, as in Bazarr, Maintainerr, Radarr, Seerr, Sonarr
 and Uptime Kuma. The policies also cover enrolled initial backup Pods sharing
 that label. Do not recreate completed Jobs to enroll them.
 
@@ -1696,11 +1703,9 @@ separately. Keep an empty allowlist until those dependencies are known.
 
 Check namespace-only peers even when the client or server is absent.
 Recreating the retired Octelium namespace would have granted every Pod in
-it access to Bazarr and Cleanuparr. Keep the Traefik Pod selectors on
-both routes and verify the individual application and backup policies
-without starting the paused servers.
+it access to Bazarr. Keep the Traefik Pod selector and verify the application and backup policies.
 
-Extend the same boundary to the AgentBox pilots, octelium-public,
+Extend the same boundary to the AgentBox pilots,
 Cordium, Kagent, cilium-check-2467 and Mastodon. Preserve zero replicas
 and suspended jobs. Failed diagnostic Pods are historical records.
 Mastodon's active PostgreSQL and Redis Pods already have bidirectional

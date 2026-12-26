@@ -13,7 +13,7 @@ tests:
         values: '0x31 1x3'
       - series: 'argocd_app_info{namespace="argocd",exported_namespace="argocd",name="openclaw-enterprise-foundation",health_status="Healthy",sync_status="Synced",autosync_enabled="false"}'
         values: '1x35'
-      - series: 'argocd_app_info{namespace="argocd",exported_namespace="argocd",name="platform-agentbox-kata",project="agentbox-pilot",dest_namespace="agentbox-storage",repo="https://github.com/stuhlmuller/homelab",dest_server="https://kubernetes.default.svc",health_status="Missing",sync_status="OutOfSync",autosync_enabled="true"}'
+      - series: 'argocd_app_info{namespace="argocd",exported_namespace="argocd",name="platform-agentbox-kata",project="agentbox-workspaces",dest_namespace="agentbox-storage",repo="https://github.com/stuhlmuller/homelab",dest_server="https://kubernetes.default.svc",health_status="Missing",sync_status="OutOfSync",autosync_enabled="true"}'
         values: '1x35'
     promql_expr_test:
       - expr: count by (name) (ALERTS{alertstate="firing",alertname=~"ArgoCDApplicationUnhealthy|ArgoCDApplicationOutOfSync"})

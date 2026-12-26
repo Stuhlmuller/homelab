@@ -16,7 +16,7 @@ resources:
   - dhi-sync-cronjob.yaml
   - chart-mirror.yaml
   - proxy-pull.yaml
-  - core-bootstrap-pull.yaml
+  - core-ecr-pull.yaml
   - core-pull.yaml
   - token-certificate.yaml
   - image-signing-certificate.yaml
@@ -38,7 +38,7 @@ resources:
   - data-access.yaml
   - networkpolicy.yaml
   - virtualservice.yaml
-  - bootstrap-job.yaml
+  - registry-reconciliation-job.yaml
 configMapGenerator:
   - name: harbor-chart-mirror
     namespace: harbor
@@ -47,7 +47,7 @@ configMapGenerator:
   - name: harbor-bootstrap
     namespace: harbor
     files:
-      - bootstrap.py
+      - bootstrap.py=reconcile_registry.py
   - name: harbor-backup
     namespace: harbor
     files:

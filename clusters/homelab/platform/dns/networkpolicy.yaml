@@ -82,6 +82,7 @@ spec:
               values:
                 - envoy-affine-affine-ea40f3b5
                 - envoy-ai-litellm-a0fea7b2
+                - envoy-ai-openclaw-0304d90e
                 - envoy-automation-n8n-5fc8cad7
                 - envoy-langfuse-langfuse-e85578e0
                 - envoy-media-deluge-7cd6f7ae
@@ -199,7 +200,7 @@ spec:
               operator: In
               values:
                 - bazarr
-                - cleanuparr
+                - bazarr-reconcile
                 - deluge
                 - dispatcharr
                 - maintainerr
@@ -236,6 +237,10 @@ spec:
               values:
                 - nora
                 - nora-check
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: opengym
+            io.cilium.k8s.policy.serviceaccount: opengym
+            app.kubernetes.io/name: opengym
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: public-tunnel
             io.cilium.k8s.policy.serviceaccount: cloudflared

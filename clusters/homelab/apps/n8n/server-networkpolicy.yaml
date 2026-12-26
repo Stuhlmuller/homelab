@@ -81,6 +81,15 @@ spec:
     - toFQDNs:
         - matchName: api.github.com
         - matchName: github.com
+        - matchName: api.n8n.io
+        - matchName: license.n8n.io
+        - matchName: blocklibrary.net
+        - matchName: api.blocklibrary.net
+        - matchName: api.telegram.org
+        - matchName: www.reddit.com
+        - matchName: oauth.reddit.com
+        - matchName: discord.com
+        - matchName: api.pinterest.com
       toPorts:
         - ports:
             - {port: "443", protocol: TCP}

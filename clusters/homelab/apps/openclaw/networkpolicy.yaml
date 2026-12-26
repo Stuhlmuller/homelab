@@ -39,6 +39,11 @@ spec:
   ingress:
     - fromEndpoints:
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+            k8s:gateway.envoyproxy.io/owning-gateway-name: openclaw
+            k8s:gateway.envoyproxy.io/owning-gateway-namespace: ai
+            io.cilium.k8s.policy.serviceaccount: envoy-ai-openclaw-0304d90e
+        - matchLabels:
             k8s:io.kubernetes.pod.namespace: traefik
             io.cilium.k8s.policy.serviceaccount: traefik
         - matchLabels:
@@ -60,6 +65,20 @@ spec:
         - ports:
             - {port: "53", protocol: UDP}
             - {port: "53", protocol: TCP}
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toFQDNs:
+        - matchName: github.com
+        - matchName: api.github.com
+        - matchName: codeload.github.com
+        - matchName: cache.nixos.org
+        - matchName: channels.nixos.org
+        - matchName: discord.com
+        - matchName: gateway.discord.gg
+        - matchName: openrouter.ai
+      toPorts:
+        - ports: [{port: "443", protocol: TCP}]
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: nora

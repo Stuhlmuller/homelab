@@ -42,10 +42,10 @@ sources:
     resource: repo://projects/deluge-metrics/deluge-daemon-status-test.py
   - id: openwiki-source-10c0c61cbb86e3690d1b2247
     resource: repo://specs/005-retire-public-app-dns/spec.md
-generated: { by: "codex", at: "2026-12-26T05:38:31.103Z" }
+generated: { by: "codex", at: "2026-12-26T06:34:41.285Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T05:38:31.103Z
+    at: 2026-12-26T06:34:41.285Z
 ---
 
 # Validation Gates
@@ -265,9 +265,7 @@ Before an authorized restart, qualify one backend at a time. Verify ambient
 enrollment, strict mTLS, the existing clients' ALLOW rules, and remove legacy
 plaintext reconciliation grants. A first ALLOW policy can block other clients.
 Apply destination grants before the Job and test both the permitted port and
-a denied identity. Bazarr validates keys against Sonarr and Radarr. Cleanuparr
-also needs a read-only PostgreSQL query from an init container. Verify tunnel
-readiness during init before enabling that hook. Maintainerr only contacts
+a denied identity. Bazarr validates keys against Sonarr and Radarr. Maintainerr only contacts
 its own API. On failure, stop the hook, wait for its Pod to exit, then revert
 its grants and account without changing shared policies or storage.
 
@@ -275,7 +273,7 @@ The private DNS readiness checker accepts AFFiNE HTTP 500, 502, or 503 and
 legacy OpenClaw HTTP 500 or 502 only when each reviewed declaration and live
 Deployment specify zero replicas and no live replicas remain. The [routine
 route check](../guides/networking-tailnet-ingress.md#routine-route-verification)
-reports HTTP 502 or 503 for paused Bazarr, Cleanuparr, Dispatcharr,
+reports HTTP 502 or 503 for paused Dispatcharr,
 Maintainerr, Immich, Radarr and Sonarr only after verifying the route, source,
 live Deployment, Service, absence of Pods and empty owned EndpointSlices.
 Routine checks report unexpected backend status codes after probing the
@@ -469,8 +467,7 @@ The one-off owner-conversion helper and fixture have been removed. The
 recovery-admin plan test still keeps its unit disabled by default and rejects
 unrelated provider actions. Immutable-ID OIDC checks remain active; cleanup
 does not resolve the federated owner target or establish a successful login.
-See the [provider contract](../guides/entra-terraform-provider.md) and
-[Fleet runbook](../runbooks/fleet-free-entra.md).
+See the [provider contract](../guides/entra-terraform-provider.md).
 
 ## GitHub Workflow Checks
 
@@ -566,8 +563,7 @@ error recurs, follow the [recorded recovery finding](../guides/ci-cd.md#harbor-p
 The separate reviewed owner operator plan later applied, with fresh owner
 Octelium sessions verified before and after the mail change. The old SMTP alias
 remained secondary, so the pilot rename was not retried. This operator execution
-does not satisfy or bypass the protected CI plan gate; see the
-[dated migration outcome](../runbooks/fleet-free-entra.md#owner-address-migration-alias-release-blocked).
+does not satisfy or bypass the protected CI plan gate.
 
 The Tunnel DNS workflow is also bound to an explicit reviewed main SHA and
 included in that closed credentialed-workflow inventory. It uses only the
@@ -658,14 +654,6 @@ dig +short A iptorrents.com @1.1.1.1
 kubectl -n kube-system get configmap coredns -o yaml
 kubectl -n media exec deployment/prowlarr -c app -- getent ahostsv4 iptorrents.com
 ```
-
-## Dormant Octelium resource-store capture
-
-## Octelium Cutover Checks
-
-The [historical cutover checks](https://github.com/Stuhlmuller/homelab/blob/830a6d7716d8e2bc0d48c44c028949ef52dcf649/openwiki/operations/validation-gates.md#octelium-cutover-checks)
-cover the retired Octelium installation. The [retirement runbook](../runbooks/octelium.md#application-retirement)
-records the named Application removals and retained storage.
 
 ## Istio Ambient Recovery
 
@@ -995,11 +983,9 @@ working-tree Gitleaks scan still covers the complete checkout.
 
 On October 7, [full apply run 37586972225](https://github.com/Stuhlmuller/homelab/actions/runs/37586972225)
 succeeded at signed `main` commit `f47cf006e1108f2c1d13f7d002b0611fcdfc22df`.
-That revision is now the checkpoint. The focused Fleet identity operator path
-and Entra OIDC verification do not advance this checkpoint. Later recovery
+That revision is now the checkpoint. Targeted Entra OIDC verification do not advance this checkpoint. Later recovery
 still requires a reviewed successful full apply across its outstanding range;
-never relabel a targeted run or manually skip an unapplied range. See the
-[Fleet Free identity runbook](../runbooks/fleet-free-entra.md#repository-operator-workflow).
+never relabel a targeted run or manually skip an unapplied range.
 
 GitHub-hosted live jobs depend on the Octelium clientless Kubernetes route. If
 that route is the failed dependency, restore reviewed
@@ -1289,11 +1275,6 @@ integrity and direct-mount identity. It refuses missing databases and requires
 a reviewed restore. Configuration and assistant checks preserve unrelated
 state and remain idempotent.
 
-## Octelium PostgreSQL Restore Drill
-
-The [historical restore drill](https://github.com/Stuhlmuller/homelab/blob/830a6d7716d8e2bc0d48c44c028949ef52dcf649/openwiki/operations/validation-gates.md#octelium-postgresql-restore-drill)
-describes the retained PostgreSQL backup format and former restore workload.
-
 ## OpenClaw container privilege gate
 
 The app, bootstrap, and proxy declare UID/GID 1000, non-root execution, no
@@ -1314,156 +1295,8 @@ simulation using the default OKX US public feed. Legacy saved runs retain
 Binance. The September 14 storage rollout was `Synced`/`Healthy` but hit Binance
 HTTP 451 on a new backtest; it did not satisfy this functional gate.
 
-The [former NOFX catalog reconciler](../guides/octelium-nofx-reconciliation.md)
-is historical. Its documented caller checked exact reviewed main and a clean
-checkout before Nix evaluated the flake. The retained fixtures cover the
-helper's redundant exact-main guard, isolated Python startup, pinned CLI and
-checksum checks on Linux and Darwin, native apply errors, and missing-Service
-handling. They verify the old authorization and convergence contract.
-
 For current NOFX incidents, verify the private Traefik route and NOFX login.
 Reconcile application desired state through GitOps.
-
-## Historical Fleet device management rollout
-
-Fleet's runtime and ingress are being retired. The acceptance procedures below
-record past Fleet behavior and do not describe a live service or authorize a
-new rollout. The namespace and retained PVCs remain for recovery; see the
-[retirement storage note](../architecture/storage-and-state.md#retired-fleet-storage).
-
-Fleet-only Company Portal and Platform SSO acceptance was retired before the
-Fleet runtime retirement. The dated pilot records below remain historical.
-
-Use optional `--password-file` for the existing administrator's current
-password on policy or device execution, including removal, after the bootstrap
-password has rotated. Local validation must reject an unsafe credential file
-before authentication. This path changes no password and preserves session
-revocation; see the runbook for its owner-only file contract.
-
-On 2026-10-05 UTC, read-only `DeviceInformation` queries returned matching device
-UDIDs for the enrolled local Mac and iPhone. No VPN profiles were installed;
-the inspection session was revoked. This validates the enrollment guard only.
-
-Entra provider authentication has its own
-[operator bootstrap and CI acceptance gates](../guides/entra-terraform-provider.md).
-Check the encrypted operator plan against exact application names, federation
-subjects, read/owned-app permissions and retained human ownership. Reject
-credentials, directory roles, licenses and unreviewed tenant-wide write grants.
-Validate both GitHub environment protections before publishing identity
-selectors. A human-operator plan does not prove GitHub OIDC or claims-assignment
-refresh works; require actual CI runs for both identities and fresh no-change
-plans. Keep private identity and authentication evidence out of public logs.
-
-The [Free Entra acceptance checklist](../runbooks/fleet-free-entra.md)
-separates console SAML from host-scoped Apple baselines. Fleet-only Company
-Portal/Platform SSO is retired; the profile operator can remove its owned
-profile but cannot install it. The operator is dry-run by default and validates
-Apple profiles through `configuration_profiles/batch?dry_run=true` without
-global assignment. Require exact device identity, acknowledged installation,
-unrelated-profile retention and session revocation. The blocked one-off Entra
-owner conversion procedure has been removed. Immutable-ID references and the
-disabled recovery-admin unit remain unchanged. Fleet console
-SAML still needs a real browser callback and independent recovery login; API
-readback, Argo health and source tests do not establish live acceptance.
-
-The [Fleet policy](../../clusters/homelab/apps/fleet/networkpolicy.yaml)
-admits ambient kubelet checks from `169.254.7.127/32` on TCP 8080.
-Verify both HTTP probes and the Cilium ingress verdict after changes to the
-Fleet Pod or the mesh. Keep the existing client identities unchanged.
-
-Fleet adds bootstrap API regression tests for closed first-admin setup,
-administrator identity validation, token revocation and credential redaction.
-Backup tests cover dump and checksum failures, atomic publication, collision
-handling, retention and matching scheduled/PostSync Pod contracts. Rendered
-backup checks preserve the `6gi-plus` selector and verify required cross-namespace
-anti-affinity on both the nightly CronJob and the PostSync Job. The MySQL
-server and dump client both permit 512 MiB packets for stored MDM packages.
-
-The targeted protected apply validates existing platform readiness before shared
-SSM/IAM reconciliation and Fleet registration. The fixed Fleet mirror inventory
-must match the application's rendered images exactly and remain a subset of the
-full reviewed inventory; scoped publication retains digest and complete authenticated
-Harbor-pull verification. Require published Harbor digests,
-ready workloads and secrets, Bound claims, the pinned public version, blocked
-setup aliases, authenticated administrator access and the PostSync backup's
-verified-publication log. Nightly recurrence, offsite recovery, actual device
-enrollment and reversible profile delivery are separate gates. See the
-[Fleet runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/fleet/README.md#rollout-and-validation).
-
-On October 3, the reviewed scoped mirror, targeted apply, DNS reconciliation,
-public administrator/API checks and initial backup passed; the Fleet runbook
-records their workflow IDs. Omitted ExternalSecret server defaults caused
-repeated Argo self-healing, so Fleet now declares refresh interval, remote-ref
-strategies and template merge policy explicitly, matching the live API defaults.
-
-The [Apple acceptance record](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/fleet/README.md#apple-activation-and-device-acceptance-2026-10-03)
-confirms active APNs, a user-approved Mac, a freshly acknowledged MDM query and
-verified temporary profile installation/removal with baseline profiles retained.
-Free enrollment uses **Personal (BYOD)** through `/enroll`; the administrator
-manual-profile endpoint requires Premium and returns HTTP 402. iOS inventory
-and command acceptance remain pending; the runbook owns detailed evidence,
-the observed unexplained push delay and certificate renewal metadata. The
-[profile verifier](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/fleet/README.md#verify-reversible-profile-delivery-on-this-mac)
-defaults to a preview; `--execute` targets only the exact local Mac and requires
-verified removal of its temporary profile while retaining the baseline.
-
-Sandboxed `profiles status -type enrollment` can falsely report **No**. Verify
-through an approved local read outside the sandbox before diagnosing
-unenrollment, and privately match serial/hardware UUID to the exact Fleet host.
-Keep device identifiers, certificates and secrets out of git.
-Compare agent heartbeat with MDM check-in/acknowledgement when diagnosing
-delivery delays; do not duplicate writes while a command remains pending.
-
-The October 3 Free/Entra pilot merged in [PR #1152](https://github.com/Stuhlmuller/homelab/pull/1152)
-and applied the two focused Entra units without modifying existing identities
-or adding licenses. Mac baseline and native PSSO profile installation passed
-MDM acknowledgement, exact identifier/UUID readback and unrelated-profile
-retention. Local inspection retained user-approved Fleet MDM, FileVault and the
-existing secure token; screen-lock delay became immediate. Managed screensaver
-preferences read back `idleTime=300`, `askForPassword=1`, and
-`askForPasswordDelay=0` (display-sleep timers are separate). A supported host
-refetch produced fresh inventory and a passing FileVault SQL policy result.
-Company Portal, PSSO registration and password/login acceptance were unproven;
-the Fleet-only route was subsequently retired.
-
-The first real console SAML callback returned `account_disabled`: Fleet matched
-the signed NameID to the existing password-login account, whose SSO flag is
-deliberately false. Settings readback alone had not detected this external-MSA
-identity mapping difference. Preserve recovery access and correct the dedicated
-Entra application's claim mapping through the SAML module; retest the browser
-callback after apply.
-
-Read-only Fleet inspection on 2026-10-06 UTC confirmed the managed **Family Mac
-security baseline** appeared on the iPhone with installation status `failed`:
-`MCInstallationErrorDomain (4035): Invalid profile target` and
-`MCProfileErrorDomain (1015): The target device does not match this platform`.
-This confirms Apple rejected that installation; Fleet's global assignment is
-still visible. The same catalog profile was `verified` on one Mac and `pending`
-on another. No profile settings were changed, and the operator session was
-revoked. A fresh device `ProfileList` was not requested during this inspection.
-See the [Mac-only migration](../runbooks/fleet-free-entra.md#mac-only-baseline-through-individual-installs)
-before treating a visible Fleet assignment as installed configuration or
-removing the catalog entry, which also removes Mac assignment.
-
-The owner then selected individual Mac installs with no global baseline
-assignment. The operator now rejects global upload before credential access;
-`mac-baseline --host-id <MAC_FLEET_ID>` requires an enrolled `darwin` host.
-The replacement preserves every security setting but uses distinct profile and
-payload identities so delayed global removals cannot erase it. The 51-test
-setup suite checks phone exclusion, host identity/enrollment, unchanged settings,
-unrelated-profile retention and guarded catalog removal. The Apple API/MDM
-suite (17 tests), dependent AirVPN suite (24 tests), both operator dry runs and
-`git diff --check` passed. Live migration requires acknowledged replacement
-installation before removing existing Mac protection; these tests alone do not
-establish device delivery or removal of the iPhone assignment.
-
-An external Python `urllib` probe with its default user agent received HTTP 403
-with a Cloudflare response header. The same endpoint returned 200 for curl, the
-browser and an identified `Fleet-verification/1.0` client; authenticated API
-checks passed with that client. The exact edge rule was not identified or
-changed. If a device client receives 403, inspect edge events and capture any
-needed exception in desired state; this probe does not establish device
-enrollment compatibility.
 
 ## Langfuse web placement and capacity gate
 
@@ -1625,11 +1458,6 @@ Terragrunt format/parser check and static native HCL validation. The Secrets hoo
 and static secret scan still inspect both; all Terraform modules and other HCL
 files retain their Diff scans. No backend key or emergency-admin guard is changed.
 Remove this narrow compatibility split when the pinned parser supports both.
-The Diff hook also routes exactly
-`openwiki/examples/octelium/homelab-services.yaml` to its existing native Octelium
-parser/CEL and multi-document YAML checks. Checkov mistakes its `Resources`
-attribute names for CloudFormation and rejects the valid document stream. The
-Secrets hook still scans the complete catalog; no scanner diagnostic is ignored.
 The Cordium controller image reports bounded main-loop progress through its
 read-only health command; it never restarts active jobs. Activation and live
 probe behavior remain separate rollout acceptance.

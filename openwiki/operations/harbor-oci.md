@@ -38,10 +38,10 @@ sources:
     resource: repo://clusters/homelab/platform/image-policy/kustomization.yaml
   - id: openwiki-source-39361a18d9768ea863a2c472
     resource: repo://clusters/homelab/talos/patches/harbor-registry-host.yaml
-generated: { by: "codex", at: "2026-12-26T05:38:31.103Z" }
+generated: { by: "codex", at: "2026-12-26T06:34:41.285Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T05:38:31.103Z
+    at: 2026-12-26T06:34:41.285Z
 ---
 
 # Harbor Private OCI Registry
@@ -103,7 +103,7 @@ Keep this third-party image in the upstream mirror.
 Listing all upstream tags through the proxy exceeded Image Updater’s
 ten-second timeout. Verify the local stable digest against GHCR before
 enrollment. To pause imports, disable the rule in bootstrap and reconcile.
-The [native GHCR policies](../../clusters/homelab/apps/harbor/bootstrap.py)
+The [native GHCR policies](../../clusters/homelab/apps/harbor/reconcile_registry.py)
 also copy only `latest` from LinuxServer Bazarr, Deluge, Prowlarr, Radarr and
 Sonarr into `mirror/linuxserver/<app>` and Renovate into
 `mirror/renovatebot/renovate`. Home Assistant and AFFiNE publish
@@ -319,7 +319,7 @@ and an empty default `library` project. The `homelab` project required
 authentication. The existing project boundary preserves upstream paths in
 `mirror` and keeps private builds and Chainguard verification imports in
 `homelab`. Bootstrap uses separate project-scoped pull and publisher robots.
-See [project bootstrap](../../clusters/homelab/apps/harbor/bootstrap.py).
+See [project bootstrap](../../clusters/homelab/apps/harbor/reconcile_registry.py).
 
 The audit also found that the chart publisher's preflight rejected the
 inventory because Cilium `1.20.5` lacked a checksum. The package inventory
@@ -696,7 +696,7 @@ generation. The [historical backfill CronJob](../../clusters/homelab/apps/harbor
 submits missing reports of each type for retained private `homelab` images at
 05:15 Pacific daily. It verifies private project scan policy, leaves existing
 reports and active scans alone, and excludes signatures and attestations.
-On a dropped connection or HTTP 502–504, the [API client](../../clusters/homelab/apps/harbor/bootstrap.py)
+On a dropped connection or HTTP 502–504, the [API client](../../clusters/homelab/apps/harbor/reconcile_registry.py)
 retries only the interrupted list page after one and two seconds. Changed
 totals, duplicate IDs and invalid responses still stop inventory. Writes are
 never replayed by the page reader. Check the Job and completed reports separately.
@@ -1185,7 +1185,7 @@ a token for the independent bootstrap account. Production admission denies
 direct ECR Pods. Close that permission immediately after issuance.
 The token uses OnChange refresh and is removed after recovery.
 
-The [ECR reader](../../clusters/homelab/apps/harbor/core-bootstrap-pull.yaml)
+The [ECR reader](../../clusters/homelab/apps/harbor/core-ecr-pull.yaml)
 declares the API's `Retain` deletion policy and its default conversion,
 decoding, and metadata behavior on both SSM references. The Harbor render
 check requires these fields so API defaulting keeps the live resource aligned
@@ -1893,8 +1893,6 @@ existing harbor-pull Secret, and the core Deployment retains RollingUpdate.
 The [app runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/harbor/README.md) records recovery.
 
 ## Cilium image prerequisite
-
-## Cleanuparr image prerequisite
 
 ## Valkey memory during scanning
 

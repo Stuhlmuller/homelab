@@ -91,7 +91,7 @@ seerr_proxy_fixture(load_balancer_class, nodeports) := {
 				"pod": {"labels": {"istio.io/dataplane-mode": "ambient"}},
 				"container": {
 					"image": "harbor.stinkyboi.com/mirror/docker.io/envoyproxy/envoy@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-					"resources": {"requests": {"cpu": "100m", "memory": "128Mi"}},
+					"resources": {"requests": {"cpu": "90m", "memory": "96Mi"}},
 				},
 			},
 			"envoyService": {

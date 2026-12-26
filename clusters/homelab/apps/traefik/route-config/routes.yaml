@@ -21,16 +21,10 @@ http:
       rule: Host(`maintainerr.stinkyboi.com`)
       service: maintainerr
       tls: {}
-    cleanuparr:
-      entryPoints: [websecure]
-      rule: Host(`cleanuparr.stinkyboi.com`) && !PathRegexp(`(?i)^/+api/+auth/+setup(/|$)`)
-      middlewares: [reject-ambiguous-paths]
-      service: cleanuparr
-      tls: {}
     compass:
       entryPoints: [websecure]
-      rule: Host(`compass.stinkyboi.com`) || Host(`stinkyboi.com`)
-      middlewares: [compass-apex]
+      rule: Host(`compass.stinkyboi.com`) || Host(`stinkyboi.com`) || Host(`www.stinkyboi.com`)
+      middlewares: [compass-redirect]
       service: compass
       tls: {}
     dispatcharr:
@@ -119,9 +113,9 @@ http:
       service: harbor
       tls: {}
   middlewares:
-    compass-apex:
+    compass-redirect:
       redirectRegex:
-        regex: '(?i)^https?://stinkyboi\.com\.?(?::[0-9]+)?(/.*)$'
+        regex: '(?i)^https?://(?:www\.)?stinkyboi\.com\.?(?::[0-9]+)?(/.*)$'
         replacement: 'https://compass.stinkyboi.com${1}'
         permanent: true
     codex-webhook-limit:
@@ -156,10 +150,6 @@ http:
       loadBalancer:
         servers:
           - url: http://maintainerr.media.svc.cluster.local:6246
-    cleanuparr:
-      loadBalancer:
-        servers:
-          - url: http://cleanuparr.media.svc.cluster.local:11011
     compass:
       loadBalancer:
         servers:

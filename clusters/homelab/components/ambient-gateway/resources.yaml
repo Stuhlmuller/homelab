@@ -27,7 +27,7 @@ spec:
             istio.io/dataplane-mode: ambient
         container:
           resources:
-            requests: {cpu: 100m, memory: 128Mi}
+            requests: {cpu: 90m, memory: 96Mi}
           image: harbor.stinkyboi.com/mirror/docker.io/envoyproxy/envoy:7369b033550a14997e5d698677b7b51f0210a80754f5d084c5caa1a78268267b@sha256:7369b033550a14997e5d698677b7b51f0210a80754f5d084c5caa1a78268267b
       envoyService:
         name: app-tailnet

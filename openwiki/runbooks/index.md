@@ -7,16 +7,12 @@
 - [Media backup storage and workload identity](aws-media-backup.md) - Media backup storage and workload identity in the homelab.
 - [CI/CD](ci-cd.md) - PR checks, production apply boundaries and historical credential recovery.
 - [Retire Talos-managed kube-proxy](cilium-retire-kube-proxy.md) - Retire Talos-managed kube-proxy in the homelab.
-- [Cilium migration trial](cilium.md) - Cilium migration trial in the homelab.
-- [Cleanuparr](cleanuparr.md) - Queue observation, dry-run verification and recovery while the application is paused.
+- [Cilium networking and policy](cilium.md) - Cilium networking and policy in the homelab.
 - [codex-cloud-signer](codex-cloud-signer-project.md) - codex-cloud-signer in the homelab.
 - [Component runbooks](component-runbooks.md) - Operating procedures for workloads, platform services, and custom projects.
 - [Deluge metrics](deluge-metrics-project.md) - Diagnose RPC failures, VPN failures and cached zero counts.
 - [Deluge VPN](deluge-vpn-project.md) - Default Gluetun egress and isolation checks for the staged dual-gateway design.
 - [Portable workload balancing](descheduler.md) - Portable workload balancing in the homelab.
-- [Fleet Free and Microsoft Entra for family devices](fleet-free-entra.md) - Fleet Free and Microsoft Entra for family devices in the homelab.
-- [Google Workspace login on Fleet-managed Macs](fleet-google-login.md) - Google Workspace login on Fleet-managed Macs in the homelab.
-- [WireGuard and AirVPN on family Apple devices](fleet-wireguard-airvpn.md) - WireGuard and AirVPN on family Apple devices in the homelab.
 - [harbor-vulnerability-exporter](harbor-vulnerability-exporter-project.md) - harbor-vulnerability-exporter in the homelab.
 - [Home Assistant](home-assistant.md) - Home Assistant in the homelab.
 - [Homelab Onboarding](homelab-onboarding.md) - Canonical Talos control-plane, Kubernetes API, and QNAP endpoints with links to cluster onboarding and maintenance.
@@ -31,12 +27,11 @@
 - [Homelab PR conflict resolver](kagent-pr-resolver-project.md) - Homelab PR conflict resolver in the homelab.
 - [Kagent QNAP PostgreSQL writer](kagent-qnap-writer.md) - Inactive single-writer component, independent seed approvals, POSIX exclusion and physically fenced recovery.
 - [litellm-gateway](litellm-gateway-project.md) - litellm-gateway in the homelab.
-- [Octelium](octelium.md) - Octelium access ownership, browser gRPC-Web versus native TLS transport, macOS API carrier, and reconnect failure evidence.
 - [Legacy OpenClaw volume jobs on Cilium](openclaw-cilium-offline.md) - Legacy OpenClaw volume jobs on Cilium in the homelab.
 - [OpenClaw Enterprise reconciler](openclaw-enterprise-project.md) - OpenClaw Enterprise reconciler in the homelab.
 - [OpenClaw gateway proxy](openclaw-proxy-project.md) - OpenClaw gateway proxy in the homelab.
 - [openwiki-viewer](openwiki-viewer-project.md) - openwiki-viewer in the homelab.
-- [Runbooks Index](overview.md) - Task routes through Talos onboarding, Argo CD, storage, secrets, Octelium access, validation, rollback, and recovery runbooks.
+- [Runbooks Index](overview.md) - Task routes through Talos onboarding, Argo CD, storage, secrets, ingress, validation, rollback, and recovery runbooks.
 - [Pocket ID enrollment and recovery](pocket-id.md) - Private issuer bootstrap, application compatibility, restore checks and recovery.
 - [Policy Bot runtime updates](policy-bot.md) - Policy Bot runtime updates in the homelab.
 - [Shared public Cloudflare tunnel](public-tunnel.md) - Shared public Cloudflare tunnel in the homelab.
@@ -44,10 +39,9 @@
 - [Dedicated Renovate package-cache corruption drill](renovate-cache-corruption-drill.md) - Dedicated Renovate package-cache corruption drill in the homelab.
 - [Argo CD App Rollback](rollback.md) - Repository-owned Argo CD rollback and the separate backup and restore decision required for persistent application data.
 - [Runtime Isolation](runtime-isolation.md) - Current Pod Security and Istio boundaries, plus Cilium policy verification and historical canary findings.
-- [AWS SSM Secret References](secrets-aws-ssm.md) - SSM and ExternalSecret contracts plus coordinated Multica PostgreSQL password rotation on an initialized persistent volume.
+- [AWS SSM Secret References](secrets-aws-ssm.md) - SSM and ExternalSecret contracts
 - [Seerr](seerr.md) - Envoy access, mesh authorization and paired SQLite and settings recovery.
 - [NFS Storage](storage-nfs.md) - QNAP NFS exports, default StorageClass and media volumes, with provisioning, persistence, backup, and restore validation.
-- [Sure retirement and retained data](sure.md) - Retirement status and retained data for the Sure finance app.
 - [Tailnet And App Ingress](tailnet-ingress.md) - Private ingress with per-app Tailscale machines and Kubernetes Gateway API, existing Traefik routes, and reviewed Funnel callbacks.
 - [Staged CI API proxy registration](tailscale-ci-api-proxy-registration.md) - Staged CI API proxy registration in the homelab.
 - [Dedicated CI Kubernetes API proxy](tailscale-ci-api-proxy.md) - Dedicated CI Kubernetes API proxy in the homelab.
