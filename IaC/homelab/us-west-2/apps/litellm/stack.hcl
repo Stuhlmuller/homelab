@@ -11,7 +11,7 @@ inputs = {
     }
   }
   image_update = {
-    paused = false
+    paused = true
     images = [{
       alias            = "litellm"
       image_name       = "harbor.stinkyboi.com/proxy-ghcr/berriai/litellm-database:main-stable"
@@ -29,7 +29,7 @@ inputs = {
         repoURL        = "harbor.stinkyboi.com/proxy-ghcr/berriai"
         chart          = "litellm-helm"
         path           = "."
-        targetRevision = "1.110.4"
+        targetRevision = "0.1.832"
         helm = {
           releaseName = "litellm"
           valueFiles  = ["$values/clusters/homelab/apps/litellm/values.yaml"]
