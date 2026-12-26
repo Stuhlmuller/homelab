@@ -387,6 +387,21 @@ class MediaTests(unittest.TestCase):
         self.now.return_value = 1000
         self.assertEqual(p.media_digest("sonarr", self.new), self.new)
 
+    def test_archive_check_uses_only_the_matching_job(self):
+        for repo, namespace, job in (
+            ("proxy-dockerhub/grafana/grafana", "monitoring", "grafana-backup"),
+            ("mirror/dhi.io/uptime-kuma", "monitoring", "uptime-kuma-backup"),
+            ("proxy-dockerhub/seerr/seerr", "media", "seerr-backup"),
+        ):
+            with self.subTest(repo=repo):
+                path = f"/apis/batch/v1/namespaces/{namespace}/cronjobs/{job}"
+                with patch.object(p, "kubernetes", return_value=self.job) as lookup:
+                    self.job["spec"]["suspend"] = True
+                    self.assertIsNone(p.require_archive(repo, self.new))
+                    lookup.assert_called_once_with(path)
+                    self.job["spec"]["suspend"] = False
+                    self.assertEqual(p.require_archive(repo, self.new), self.new)
+
     def test_every_media_app_requires_its_own_config_backup(self):
         for name in p.MEDIA:
             with self.subTest(name=name):

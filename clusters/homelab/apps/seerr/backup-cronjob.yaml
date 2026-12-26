@@ -71,4 +71,4 @@ spec:
                 claimName: seerr-config-backups
             - name: script
               configMap:
-                name: seerr-backup
+                name: seerr-backup-script
