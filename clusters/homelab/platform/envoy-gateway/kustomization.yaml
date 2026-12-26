@@ -10,7 +10,6 @@ resources:
   - pocket-id-bootstrap.yaml
   - uptime-kuma
   - immich
-  - fleet
   - home-assistant
   - adguard-admin
   - harbor

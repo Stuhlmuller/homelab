@@ -132,13 +132,13 @@ change to restore the old target if the new endpoint fails.
 The [native ingress retirement](traefik-cutover.md#octelium-native-ingress-retirement)
 records the withdrawal of private Octelium and Cordium control names and the
 dedicated Istio API gateway. Private application HTTPS uses Traefik on
-Tailscale. Fleet has a separate configured public Cloudflare path for device
-check-in.
+Tailscale. Fleet's public device check-in path is retired with the Fleet
+runtime; enrolled devices can no longer check in.
 
 The [shared public connector](public-tunnel.md)
 serves the retained routes with two replicas following the native DNS cutover.
 It keeps the existing tunnel identity, Istio origins and route restrictions for
-Mastodon federation, Fleet, and the n8n and Policy Bot public webhooks. The
+Mastodon federation and the n8n and Policy Bot public webhooks. The
 shared Bazel cache runs in `public-tunnel`. The connector map retains the
 OpenWiki origin. DNS publication is a separate declaration.
 The [connector and cache policies](../../clusters/homelab/apps/public-tunnel/cilium-policy.yaml)
@@ -186,7 +186,7 @@ Separate listeners prevent public callbacks from selecting private routers.
 `traefik-private` receives mesh traffic for the existing private custom hostnames;
 cert-manager supplies their public-trust TLS certificate. `homelab-ingress` is
 the Tailscale device name. Explicit file-provider routes select fixed Services;
-Traefik does not discover arbitrary workloads. Fleet's setup paths remain denied.
+Traefik does not discover arbitrary workloads. Fleet's routes are being removed.
 
 During the 2026-10-27 ztunnel bootstrap outage on `zimaboard-0`,
 [#1703](https://github.com/Stuhlmuller/homelab/pull/1703) moved the only Traefik

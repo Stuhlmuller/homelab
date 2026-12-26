@@ -53,7 +53,6 @@ spec:
               - cluster.local/ns/envoy-gateway-system/sa/envoy-pocket-id-pocket-id-5d82c5fb
               - cluster.local/ns/envoy-gateway-system/sa/envoy-monitoring-uptime-kuma-27777bf7
               - cluster.local/ns/envoy-gateway-system/sa/envoy-immich-immich-22f06236
-              - cluster.local/ns/envoy-gateway-system/sa/envoy-fleet-fleet-fe49be7f
               - cluster.local/ns/envoy-gateway-system/sa/envoy-home-assistant-home-assistant-3e9ecbc0
       to:
         - operation:

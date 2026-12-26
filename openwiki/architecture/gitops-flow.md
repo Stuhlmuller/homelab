@@ -415,20 +415,11 @@ health settings to the repository-owned Argo CD configuration.
 
 ## Dependency Rule
 
-Fleet's targeted protected `argocd_app=fleet` apply reconciles shared SSM
-credentials/IAM before registering only Fleet. It requires the existing
-AppProject, secret store and platform dependencies to permit Fleet first;
-it does not advance the full-apply checkpoint. This avoids unrelated AzureAD
-changes during a deliberately scoped rollout. The earlier Azure credential gap
-is resolved; [full apply 37586972225](https://github.com/Stuhlmuller/homelab/actions/runs/37586972225)
-advanced the current checkpoint. Mirror the reviewed Fleet/MySQL/Redis/bootstrap
-digests to Harbor with the fixed `image_scope=fleet` dispatch before registering
-the new app. The old public-DNS restoration workflow is removed; move Fleet's
-existing hostname to private mesh addresses through the guarded
-[DNS cutover](../runbooks/traefik-cutover.md). Fleet has no Funnel
-route. The app's internal PostSync bootstrap creates its first administrator,
-followed by a verified database backup; both setup API aliases remain blocked. See the
-[Fleet rollout](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/fleet/README.md#rollout-and-validation).
+Fleet runtime retirement removes the workload, ingress, and status checks via
+GitOps while preserving its namespace and PVCs. The existing Argo registration
+stays until the first sync has pruned the workloads; its Terraform registration
+and Entra units are removed in the follow-up cleanup after live verification.
+The retained Fleet data is not automatically deleted.
 
 Terragrunt `dependencies` blocks order Application registration. They do not
 prove runtime readiness. A dependency is ready only when Argo CD reports the

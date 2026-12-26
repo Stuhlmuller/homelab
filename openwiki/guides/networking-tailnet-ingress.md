@@ -272,7 +272,7 @@ out of client settings until it passes.
 | Policy Bot webhook | `policy-bot-hook.tail67beb.ts.net` | Funnel GitHub App callback |
 | Bulldozer webhook | `bulldozer-hook.tail67beb.ts.net` | Funnel GitHub App callback |
 | Codex Signer webhook | `codex-signer.tail67beb.ts.net` | Funnel POST to `/webhooks/tailscale` |
-| Shared public connector | Configured hostnames in the [Cloudflare ingress map](../../clusters/homelab/apps/public-tunnel/configmap.yaml) | Scoped Mastodon federation, Fleet, retained Cloudflare callbacks, and other separately declared origins |
+| Shared public connector | Configured hostnames in the [Cloudflare ingress map](../../clusters/homelab/apps/public-tunnel/configmap.yaml) | Scoped Mastodon federation, retained Cloudflare callbacks, and other separately declared origins |
 
 [`routes.yaml`](../../clusters/homelab/apps/traefik/route-config/routes.yaml) owns
 the explicit Traefik entrypoints, hosts and backends. Both overlays generate
@@ -399,17 +399,17 @@ The [October 25 cutover record](../../specs/005-retire-public-app-dns/tasks.md)
 records retirement of the Codex Review Helper hook. Keep its ID and callback
 path absent from the GitHub registration inventory and its workflow unpublished.
 
-## Fleet And Future Public Routes
+## Retired Fleet routes
 
-Fleet's private Traefik route denies first-admin setup. The internal
-bootstrap Job owns the first account. The shared public connector retains
-its separate Fleet route for device check-in. Fleet authenticates its users
-and devices on each supported path. Verify check-in after routing changes.
+Fleet's private route, public device check-in route, and tailnet DNS entry are
+being removed with the Fleet runtime. Fleet devices can no longer check in;
+the retained database and backups remain on NFS for recovery. See the
+[retired Fleet storage note](../architecture/storage-and-state.md#retired-fleet-storage).
 
 Future public routes require a reviewed callback purpose, exact paths,
 authentication/signature contract, exposed-data assessment, and rollback path.
 They must use the isolated Funnel listener; application Host headers cannot
-select private routers there. No Fleet route binds to Funnel.
+select private routers there.
 
 ## Harbor OCI clients
 
@@ -434,7 +434,7 @@ Deployment, administrator route or persistent data.
 
 ## Acceptance And Rollback
 
-Verify the affected private hosts, Fleet check-in, per-node Harbor pulls,
+Verify the affected private hosts, per-node Harbor pulls,
 CI identity and admission checks, and delivery on changed callbacks. Keep
 the scope of each live check tied to the corresponding route. Restore
 repository-owned desired state through a reviewed change. See the
