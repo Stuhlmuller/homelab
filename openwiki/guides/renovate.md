@@ -29,20 +29,9 @@ Traefik route.
 
 ## Docker Hardened Image pins
 
-The separate `renovate-dhi` CronJob checks Harbor at minute 42 each hour.
-It requests a GitHub App token for homelab only. Its
-[repository configuration](../../clusters/homelab/apps/renovate/dhi.json) limits updates
-to DHI digests and uses a separate `renovate-dhi/` branch prefix. Pull
-requests use GitHub auto-merge subject to branch protection. The general
-runner stays in dry-run mode.
-
-Match each channel in Harbor’s `DHI_CHANNELS` to one pin in the included
-files. When promoting a staged image, move its reference from
-[dhi-candidates.txt](../../clusters/homelab/apps/harbor/dhi-candidates.txt)
-to its workload and include that file in the DHI configuration. Give each pin one writer.
-Argo CD Image Updater owns the Uptime Kuma app image through the seven-day
-promotion queue. Renovate excludes that package and updates its BusyBox init image. To stop new DHI proposals, suspend
-only `renovate-dhi` and check outstanding pull requests for auto-merge.
+Renovate excludes Harbor’s `homelab/dhi` and `mirror/dhi.io` images.
+Use [Image Updater](argocd-image-updater.md) for runtime digest promotion.
+Keep bootstrap pins in Git until their workloads have Application owners.
 
 ## Runner image updates
 
