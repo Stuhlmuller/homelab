@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:feb9a8550c758223b68dd7a04d94241167987b0402d02a8a48e787085cfebcb5",
+  "pageVersion": "sha256:70ea71a5fe5d0a0a664e63f00f994445352260230a649337c207327982864a87",
   "claims": [
     {
       "id": "claim_81d091bfd2d74d578b85cb519e8ce854",
@@ -71,10 +71,34 @@
           "version": "repo-lines-v1:sha256:564937c3dd36130178bad0eef6926c2806d4b9c1fdd98f0b6d4de8c44a5ddccf:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJlYjc0MjNkMmUzMzE0NjJlMWE3ZDE4M2ZjMGI2ZWRmMmFhMmFjNTE2NDhhOWI3YjQ2ZWZiNDFmOTJjMmM0ZTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5NDI1Y2ZhNDdkOTYwMjI0OWVlMDZhN2FmZjc2NjU0YmNjYjZiMDJkZDAxMjkxZjc0NzRjMzExMmQ3ZDIyMDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVhNDM2MjEwNjlmOTNhNWM1Y2I1YzQxODdkNzI3YzNjNDU5ZGJjZmM3MWRlYmE2MmUzNzRhZGY2Zjc1MWM3NmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwY2Y3NmVkMDgyMzZiNTUwMDUxMmJjYTc1NDk3MzhkMDlmMTE5Y2ExYjc0ZTM1MWQyNjNhZDJiMjFiZTA2N2QifQ"
         }
       ]
+    },
+    {
+      "id": "claim_622b9e90d2f94cac8b4e1c3232267016",
+      "statement": "Both scheduled Renovate runners use a negative, non-preempting priority class and ignore DisruptionTarget failures for their retry budget.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/renovate/kustomization.yaml",
+          "version": "repo-file-v1:sha256:203d32749dd6257aa488d5c5af30ca38d7490a98ef66089f97b3c1b196881d71"
+        },
+        {
+          "resource": "repo://clusters/homelab/argocd/self-management/renovate-priority.yaml",
+          "version": "repo-file-v1:sha256:6eab7354b52060c47a39c0211a56555914016046cdf62ee565c9124b3e6bc79d"
+        }
+      ]
+    },
+    {
+      "id": "claim_72aec1bd3d16451f9c0741ef8f5157cb",
+      "statement": "Compass prefers nodes without the Renovate capacity label.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/homepage/templates/deployment.yaml",
+          "version": "repo-file-v1:sha256:1c678ef855c91d76cbd0519213e369b0a5c866a868bbc8e1fa23468f4a6c9cb5"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T07:16:10.934Z"
+    "at": "2026-12-26T07:22:52.690Z"
   }
 }
