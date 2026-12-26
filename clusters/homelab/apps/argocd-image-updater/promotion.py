@@ -7,7 +7,8 @@ import re
 import ssl
 import threading
 import time
-from http.client import HTTPException, HTTPSConnection
+from datetime import UTC, datetime, timedelta
+from http.client import HTTPConnection, HTTPException, HTTPSConnection
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -226,6 +227,205 @@ def stable_digest(repository, channel, targets, headers):
     )
 
 
+# Raising a major or resuming a failed rollout requires a Git change.
+MEDIA = {"radarr": 7, "sonarr": 4, "prowlarr": 3, "bazarr": 1}
+MEDIA_LOCK = threading.Lock()
+
+
+def media_version(name, digest):
+    """Require the same stable LinuxServer release on both Linux platforms."""
+    if not re.fullmatch(DIGEST, digest):
+        raise ValueError("missing media digest")
+
+    def artifact(ref):
+        if not re.fullmatch(DIGEST, ref):
+            raise ValueError("invalid child digest")
+        path = f"/api/v2.0/projects/mirror/repositories/linuxserver%252F{name}/artifacts/{ref}"
+        status, _, data = fetch(HARBOR, path, {})
+        result = json.loads(data)
+        if status != 200 or result["digest"] != ref:
+            raise ValueError("missing Harbor artifact")
+        return result
+
+    versions = {}
+    for item in artifact(digest)["references"]:
+        platform = item["platform"]
+        arch = platform["architecture"]
+        if platform["os"] != "linux" or arch not in ("amd64", "arm64"):
+            continue
+        labels = artifact(item["child_digest"])["extra_attrs"]["config"]["Labels"]
+        label = labels["org.opencontainers.image.version"]
+        pattern = (
+            r"v?(\d+\.\d+\.\d+)-ls(\d+)"
+            if name == "bazarr"
+            else r"(\d+\.\d+\.\d+\.\d+)-ls(\d+)"
+        )
+        match = re.fullmatch(pattern, label, re.ASCII)
+        if not match or arch in versions:
+            raise ValueError("ambiguous or non-stable media release")
+        versions[arch] = tuple(map(int, match[1].split("."))) + (int(match[2]),)
+    if len(versions) != 2 or versions["amd64"] != versions["arm64"]:
+        raise ValueError("missing or inconsistent platform versions")
+    return versions["amd64"]
+
+
+def backups_current(name, now):
+    jobs = [] if name == "prowlarr" else [name + "-config-backup"]
+    if name != "bazarr":
+        jobs.extend(["media-postgres-backup", "media-postgres-restore-verification"])
+    for job in jobs:
+        obj = kubernetes("/apis/batch/v1/namespaces/media/cronjobs/" + job)
+        last = datetime.fromisoformat(obj["status"]["lastSuccessfulTime"])
+        if obj["spec"].get("suspend") or not 0 <= now - last.timestamp() <= 30 * 3600:
+            return False
+    return True
+
+
+def alert_pause(name):
+    """Refresh a bounded alert via the existing Alertmanager Discord receiver."""
+    conn = HTTPConnection(
+        "prometheus-kube-prometheus-alertmanager.monitoring.svc", 9093, timeout=5
+    )
+    alert = {
+        "labels": {
+            "alertname": name.capitalize() + "ImageUpdatePaused",
+            "namespace": "media",
+            "severity": "critical",
+        },
+        "endsAt": (datetime.now(UTC) + timedelta(minutes=30)).isoformat(),
+    }
+    try:
+        conn.request(
+            "POST",
+            "/api/v2/alerts",
+            json.dumps([alert]),
+            {"Content-Type": "application/json"},
+        )
+        if conn.getresponse().status != 200:
+            raise ValueError("Alertmanager rejected pause")
+    finally:
+        conn.close()
+
+
+def media_digest(name, candidate):
+    """Only advertise a rollback while the healthy baseline is still untouched."""
+    with MEDIA_LOCK:
+        path = STATE / f"media-{name}-v1.json"
+        state = json.loads(path.read_text()) if path.exists() else {}
+
+        def save(**record):
+            tmp = path.with_suffix(".tmp")
+            with tmp.open("w") as stream:
+                json.dump(record, stream)
+                stream.flush()
+                os.fsync(stream.fileno())
+            tmp.replace(path)
+            print("media", name, record, flush=True)
+
+        if state.get("paused"):
+            alert_pause(name)
+            return None
+        app = kubernetes(
+            "/apis/argoproj.io/v1alpha1/namespaces/argocd/applications/" + name
+        )
+        deploy = kubernetes("/apis/apps/v1/namespaces/media/deployments/" + name)
+        meta, spec, status = deploy["metadata"], deploy["spec"], deploy["status"]
+        identity = [meta["uid"], meta["generation"]]
+        replicas = spec["replicas"]
+        ready = (
+            status["observedGeneration"] == meta["generation"]
+            and replicas
+            == status.get("readyReplicas", 0)
+            == status.get("updatedReplicas", 0)
+            == status.get("replicas", 0)
+            and (replicas == 1 or (name == "bazarr" and replicas == 0))
+        )
+        images = spec["template"]["spec"]["containers"]
+        (image,) = [c["image"] for c in images if c["name"] == "app"]
+        prefix = f"{HARBOR}/mirror/linuxserver/{name}:latest@"
+        current = image.removeprefix(prefix)
+        if not re.fullmatch(DIGEST, current) or current == image:
+            raise ValueError("unexpected media runtime image")
+        params = app["spec"]["sources"][0]["helm"].get("parameters", [])
+        key = f"controllers.{name}.defaultContainerOptions.image.tag"
+        desired = next(
+            (p["value"].removeprefix("latest@") for p in params if p["name"] == key),
+            current,
+        )
+        observed = app["status"]
+        phase = observed.get("operationState", {}).get("phase")
+        healthy = (
+            ready
+            and observed["sync"]["status"] == "Synced"
+            and observed["health"]["status"] == "Healthy"
+            and phase == "Succeeded"
+        )
+        now = time.time()
+        if state:
+            previous, target = state["previous"], state["target"]
+            if healthy and current == desired == target and not state.get("rollback"):
+                save()
+                return None
+            failed = (
+                state.get("rollback")
+                or phase in ("Failed", "Error")
+                or observed["health"]["status"] == "Degraded"
+                or now - state["started"] >= 1800
+            )
+            if failed:
+                # A changed generation could have run migrations, even if the
+                # replacement is now unready. Never infer safety from a probe.
+                if (
+                    ready
+                    and identity == state["identity"]
+                    and current == previous
+                    and desired == target
+                    and phase in ("Failed", "Error")
+                    and "operation" not in app
+                    and now - state.get("rollback", now) < 1800
+                ):
+                    if "rollback" not in state:
+                        save(**state, rollback=now)
+                    return previous
+                save(paused=True, failed=target, previous=previous)
+                alert_pause(name)
+                return None
+            return target if healthy and current == desired == previous else None
+        # Git may advance the runtime before the stored Helm override. Allow
+        # the delayed channel to catch up to that exact healthy release.
+        if (
+            healthy
+            and desired != current
+            and candidate == current
+            and re.fullmatch(DIGEST, desired)
+        ):
+            return current if media_version(name, current)[0] == MEDIA[name] else None
+        if not healthy or not candidate or desired != current or candidate == current:
+            return None
+        release = media_version(name, candidate)
+        installed = media_version(name, current)
+        if (
+            release[0] != MEDIA[name]
+            or installed[0] != MEDIA[name]
+            or release <= installed
+        ):
+            print("media review required", name, installed, release, flush=True)
+            return None
+        if not backups_current(name, now):
+            print("media backup stale", name, flush=True)
+            return None
+        save(previous=current, target=candidate, identity=identity, started=now)
+        return candidate
+
+
+def delayed_digest(repository, tag, path, digest=None):
+    candidate = select_digest(path, time.time(), digest)
+    name = repository.removeprefix("mirror/linuxserver/")
+    if name in MEDIA and repository == "mirror/linuxserver/" + name:
+        return media_digest(name, candidate) if tag == "latest" else None
+    return candidate
+
+
 class Registry(BaseHTTPRequestHandler):
     def reply(self, status, headers, data):
         self.send_response(status)
@@ -279,7 +479,7 @@ class Registry(BaseHTTPRequestHandler):
                         eligible.append(tag)
                     continue
                 digest = manifest_digest(base, tag, headers)
-                if select_digest(base + tag, time.time(), digest):
+                if delayed_digest(repository, tag, base + tag, digest):
                     eligible.append(tag)
             return self.reply(
                 200,
@@ -297,7 +497,7 @@ class Registry(BaseHTTPRequestHandler):
                 targets = channels(repository)[reference]
                 reference = stable_digest(repository, reference, targets, headers)
             else:
-                reference = select_digest(path, time.time())
+                reference = delayed_digest(repository, reference, path)
             if not reference:
                 return self.send_error(404)
             path = base + reference
