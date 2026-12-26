@@ -7,49 +7,7 @@
         href: https://compass.stinkyboi.com
         description: Homelab service catalog and operator launchpad.
         icon: homepage.png
-- Media:
-    - Deluge:
-        href: https://deluge.stinkyboi.com
-        description: Torrent client available through private Tailscale access.
-        icon: deluge.png
-    - Dispatcharr (paused):
-        href: https://dispatcharr.stinkyboi.com
-        description: IPTV and program guide manager. The link is retained for recovery.
-        icon: dispatcharr.png
-    - Maintainerr:
-        href: https://maintainerr.stinkyboi.com
-        description: Media review through private Tailscale access; automatic deletion disabled.
-        icon: maintainerr.png
-    - Prowlarr:
-        href: https://prowlarr.stinkyboi.com
-        description: Indexer manager for the media stack.
-        icon: prowlarr.png
-    - Radarr:
-        href: https://radarr.stinkyboi.com
-        description: Movie library automation.
-        icon: radarr.png
-    - Sonarr:
-        href: https://sonarr.stinkyboi.com
-        description: TV library automation.
-        icon: sonarr.png
-- Observability:
-    - Grafana:
-        href: https://grafana.stinkyboi.com
-        description: Dashboards, alerts, and homelab observability.
-        icon: grafana.png
-    - Langfuse:
-        href: https://langfuse.stinkyboi.com
-        description: LLM tracing, token usage, and prompt logs.
-        icon: mdi-chart-line
 - AI and Automation:
-    - LiteLLM:
-        href: https://litellm.stinkyboi.com
-        description: AI model gateway used by homelab agents.
-        icon: sh-litellm.png
-    - n8n:
-        href: https://n8n.stinkyboi.com
-        description: Workflow automation editor and execution UI.
-        icon: n8n.png
     - OpenClaw (paused):
         href: https://openclaw.stinkyboi.com
         description: Local agent gateway. The link is retained for recovery.
