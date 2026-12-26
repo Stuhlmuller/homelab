@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ec50bb9a253171dffe2362d237a66c099ab909b0bb0b1670ee30459e847818a0",
+  "pageVersion": "sha256:635655cdb6380d395002eb823f7166f5c1777df26d8b42ab8700e3096da02f7a",
   "claims": [
     {
       "id": "claim_0c892e80af0141478bd286bcbb3f9366",
@@ -62,7 +62,7 @@
     },
     {
       "id": "claim_6fa5742f4af742a4b608c2487c23c379",
-      "statement": "Langfuse PostgreSQL, ClickHouse and Valkey mount retained local volumes pinned to acer.",
+      "statement": "Langfuse PostgreSQL, ClickHouse and Valkey mount retained local volumes pinned to acer. The separate 20Gi langfuse-postgres-debian13-local claim is reserved for logical restores.",
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/langfuse/identity-chart/templates/datastores.yaml#L105-L108",
@@ -78,7 +78,7 @@
         },
         {
           "resource": "repo://clusters/homelab/apps/langfuse/identity-chart/templates/local-storage.tpl#L11-L56",
-          "version": "repo-lines-v1:sha256:8ef9e41745cd01e978ab97147632d90e59beef998ef40876b01ba5a9c7d1dd74:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI2OTI4MjI1OGVhN2JkODlmYmFkYjJhNjMyY2M5NDNmM2UxMGQwZTg4ZDEyNDViZTNkNmJiZTE1MjMzZWIxMTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJjM2VkZjJlYzRlOGRiYWVjYTg5OTJmYmMwMWE3NzdiNmQ5NTFlMTYzZDEzMWU5NmRmMTUzY2NkNThkZmRiYTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVlYjcwMmYyYWE5ZDcwODUxOTc3ODAxMzlmM2E2OTA3YTUxM2M4NzQxYTU1Y2ZiMjEzNjMwNzk5NDIzNWI0NTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "version": "repo-lines-v1:sha256:214b7e080ae99d5f33d5f38e141d17d130b86f66ea8f586789624e9b49ab2446:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQwYjI4NTNmYzI3N2VhYzMyMjIzZGNkNGE2ODdhYTU0MTQyMGM2ZTMwN2ZkM2JlMjBhOTRiMmE2N2UzNmQxMWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJjM2VkZjJlYzRlOGRiYWVjYTg5OTJmYmMwMWE3NzdiNmQ5NTFlMTYzZDEzMWU5NmRmMTUzY2NkNThkZmRiYTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVlYjcwMmYyYWE5ZDcwODUxOTc3ODAxMzlmM2E2OTA3YTUxM2M4NzQxYTU1Y2ZiMjEzNjMwNzk5NDIzNWI0NTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -143,6 +143,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T18:37:24.286Z"
+    "at": "2026-12-26T19:09:08.105Z"
   }
 }
