@@ -37,11 +37,11 @@
       "completedRunId": "d61ab1f5-285c-4ed8-a17a-3b49ec951683"
     },
     "/openwiki/architecture/storage-and-state.md": {
+      "gitHead": "8b0ea8e2f02dfe22b38e418ac650039a2cd2e7fa",
+      "sourceFingerprint": "sha256:3b70e3e846b7b1e54379dcad0461cb82db0dd9a918f54ee03fc917cc8abcfaed",
       "pageVersion": "sha256:c478ad91e34f370d1fe8617fd70433dfe7c2528eaffdae012cb76406ff3555d7",
       "completedBy": "codex",
-      "completedRunId": "30cb0b41-accc-40d5-8f6d-cd495966a7ab",
-      "gitHead": "8b0ea8e2f02dfe22b38e418ac650039a2cd2e7fa",
-      "sourceFingerprint": "sha256:3b70e3e846b7b1e54379dcad0461cb82db0dd9a918f54ee03fc917cc8abcfaed"
+      "completedRunId": "30cb0b41-accc-40d5-8f6d-cd495966a7ab"
     },
     "/openwiki/evidence/openclaw-enterprise-acceptance.md": {
       "gitHead": "069f7393c75ef7c351316bdf0ab65c7aa899e1be",
@@ -93,11 +93,11 @@
       "completedRunId": "ee0d6bab-44d5-4c16-aad7-478d46a42714"
     },
     "/openwiki/guides/harbor-image-mirroring.md": {
-      "gitHead": "3ffa6eca8948bafbbceae9eb4e954f3d3a084b09",
-      "sourceFingerprint": "sha256:0c95aead58b515e5b5b80a63cadf50d28740b3045e91733ddbf2e59134dc27a6",
-      "pageVersion": "sha256:d04cd98f0d304962fad442b6dcdb1a6bf0598e807da236b0b789c23d669bfab1",
+      "pageVersion": "sha256:83ee3a37626d6e4d8abd9e2d73349b754e2c7b00720b6c9a334963729d407cc4",
       "completedBy": "codex",
-      "completedRunId": "03321345-2d9c-49f3-ace6-47411d8c6887"
+      "completedRunId": "ff7d85dd-a206-495e-a705-7b52df7ce865",
+      "gitHead": "8c831ee46c751de773d9674ec47a3069aa6c911c",
+      "sourceFingerprint": "sha256:4bd040a2b8e8ddaf261789e6ba16dd2d1bccae62e855e80f3ef10699935ac1c3"
     },
     "/openwiki/guides/harbor-tailscale-production.md": {
       "gitHead": "929ee74b48593dbb7da2f7e52f7cb46cafff7cf2",
