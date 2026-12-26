@@ -370,6 +370,7 @@ def database_current(name, now):
 
 
 N8N = "mirror/n8n-io/n8n"
+MAINTAINERR = "proxy-ghcr/maintainerr/maintainerr"
 LANGFUSE = "proxy-dockerhub/langfuse/langfuse"
 OPENCLAW = "proxy-ghcr/openclaw/openclaw"
 POCKET_ID = "proxy-ghcr/pocket-id/pocket-id"
@@ -393,6 +394,7 @@ ARCHIVES = {
     "proxy-dockerhub/seerr/seerr": ("media", "seerr-backup"),
     POCKET_ID: ("pocket-id", "pocket-id-postgres-backup"),
     N8N: ("automation", "n8n-postgres-backup"),
+    MAINTAINERR: ("media", "maintainerr-config-backup"),
     LANGFUSE: ("langfuse", "langfuse-backup"),
     OPENCLAW: ("ai", "openclaw-runtime-backup"),
     "proxy-ghcr/berriai/litellm-database": ("ai", "litellm-postgres-backup"),
@@ -639,7 +641,7 @@ SHARED = {
         "n8n-postgres",
         "pocket-id",
     },
-    "proxy-dockerhub/library/busybox": MEDIA | {"seerr"},
+    "proxy-dockerhub/library/busybox": MEDIA | {"seerr", "maintainerr"},
     "proxy-dockerhub/curlimages/curl": {"grafana", "image-updater-canary"},
     "mirror/dhi.io/busybox": {"uptime-kuma"},
 }
@@ -651,6 +653,7 @@ APPLICATION_ARCHIVES = {
     "grafana": "proxy-dockerhub/grafana/grafana",
     "uptime-kuma": "mirror/dhi.io/uptime-kuma",
     "seerr": "proxy-dockerhub/seerr/seerr",
+    "maintainerr": MAINTAINERR,
     "n8n": N8N,
     "n8n-postgres": N8N,
     "pocket-id": POCKET_ID,

@@ -512,6 +512,7 @@ class MediaTests(unittest.TestCase):
             ("proxy-dockerhub/grafana/grafana", "monitoring", "grafana-backup"),
             ("mirror/dhi.io/uptime-kuma", "monitoring", "uptime-kuma-backup"),
             ("proxy-dockerhub/seerr/seerr", "media", "seerr-backup"),
+            ("proxy-ghcr/maintainerr/maintainerr", "media", "maintainerr-config-backup"),
             ("mirror/n8n-io/n8n", "automation", "n8n-postgres-backup"),
             ("proxy-ghcr/berriai/litellm-database", "ai", "litellm-postgres-backup"),
             ("homelab/homelab-harbor-core", "harbor", "harbor-postgres-backup"),
@@ -538,12 +539,13 @@ class MediaTests(unittest.TestCase):
             ("proxy-dockerhub/curlimages/curl", ["grafana"], ["grafana-backup"]),
             (
                 "proxy-dockerhub/library/busybox",
-                ["bazarr", "radarr", "sonarr", "seerr"],
+                ["bazarr", "radarr", "sonarr", "seerr", "maintainerr"],
                 [
                     "bazarr-config-backup",
                     "radarr-config-backup",
                     "sonarr-config-backup",
                     "seerr-backup",
+                    "maintainerr-config-backup",
                     "media-postgres-backup",
                     "media-postgres-restore-verification",
                 ],
