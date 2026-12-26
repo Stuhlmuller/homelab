@@ -13,7 +13,7 @@ inputs = {
   image_update = {
     images = [{
       alias            = "grafana"
-      image_name       = "harbor.stinkyboi.com/proxy-dockerhub/grafana/grafana:13.4.1"
+      image_name       = "harbor.stinkyboi.com/proxy-dockerhub/grafana/grafana:stable-semver-13.4.1"
       source_paths     = ["clusters/homelab/apps/grafana/values.yaml"]
       use_proxy_reader = true
       helm             = { tag = "image.tag" }

@@ -222,9 +222,10 @@ def stable_digest(repository, channel, targets, headers):
                 raise ValueError("installed release mismatch")
     if version(latest) < minimum:
         raise ValueError("release below installed version")
-    return select_digest(
+    candidate = select_digest(
         base + channel, time.time(), digest, latest, installed, minimum
     )
+    return require_archive(repository, candidate)
 
 
 MEDIA = {"radarr", "sonarr", "prowlarr", "bazarr"}
@@ -269,8 +270,8 @@ def media_version(name, digest):
 
 
 def backups_current(name, now):
-    def latest_success(job, after=None):
-        obj = kubernetes("/apis/batch/v1/namespaces/media/cronjobs/" + job)
+    def latest_success(job, after=None, namespace="media"):
+        obj = kubernetes(f"/apis/batch/v1/namespaces/{namespace}/cronjobs/{job}")
         status = obj.get("status", {})
         if obj["spec"].get("suspend") or status.get("active"):
             return None
@@ -284,6 +285,8 @@ def backups_current(name, now):
             return None
         return finished
 
+    if name == "grafana":
+        return latest_success("grafana-backup", namespace="monitoring") is not None
     if latest_success(name + "-config-backup") is None:
         return False
     if name == "bazarr":
@@ -294,6 +297,13 @@ def backups_current(name, now):
         and latest_success("media-postgres-restore-verification", after=backup)
         is not None
     )
+
+
+def require_archive(repository, candidate):
+    if candidate and repository == "proxy-dockerhub/grafana/grafana":
+        if not backups_current("grafana", time.time()):
+            return None
+    return candidate
 
 
 def alert_pause(name):
@@ -497,7 +507,7 @@ def delayed_digest(repository, tag, path, digest=None):
     name = repository.removeprefix("mirror/linuxserver/")
     if name in MEDIA and repository == "mirror/linuxserver/" + name:
         return media_digest(name, candidate) if tag == "latest" else None
-    return candidate
+    return require_archive(repository, candidate)
 
 
 class Registry(BaseHTTPRequestHandler):
