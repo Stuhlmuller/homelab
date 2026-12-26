@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:49d6fc46ee091d74c259a58e9736938912fc10dcbb89bad2e2c99f85a5285ea7",
+  "pageVersion": "sha256:3543e89c43a9585b484bc6a648d8571e1cd10b992df0a5bc0ec4921cfb51237f",
   "claims": [
     {
       "id": "claim_732731dc8626403ca02c2daf55b25d17",
@@ -26,7 +26,7 @@
         },
         {
           "resource": "repo://clusters/homelab/argocd/self-management/kustomization.yaml",
-          "version": "repo-file-v1:sha256:c740c15f26b5f91650fb87773558bb282d9e507a366fb905ca7a9d857ec90d4b"
+          "version": "repo-file-v1:sha256:c5b07d3e5d48abfb04d2928ea28445447d1a492e3cac8b6b173f4fb665575053"
         }
       ]
     },
@@ -61,6 +61,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T06:04:13.742Z"
+    "at": "2026-12-26T06:41:57.643Z"
   }
 }

@@ -5,7 +5,7 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "-10"
   labels:
-    agentbox.dev/developer-boundary: pilot
+    agentbox.dev/developer-boundary: workspace
     istio.io/dataplane-mode: ambient
     pod-security.kubernetes.io/enforce: baseline
     pod-security.kubernetes.io/enforce-version: latest
@@ -21,7 +21,7 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "-10"
   labels:
-    agentbox.dev/developer-boundary: pilot
+    agentbox.dev/developer-boundary: workspace
     pod-security.kubernetes.io/enforce: baseline
     pod-security.kubernetes.io/enforce-version: latest
     pod-security.kubernetes.io/audit: restricted
@@ -37,7 +37,7 @@ metadata:
     argocd.argoproj.io/sync-wave: "-10"
     homelab.rst.io/privileged-namespace-justification: >-
       Dedicated Rancher local-path helpers need hostPath access to create and
-      remove AgentBox volumes on qualified pilot nodes. Developer identities
+      remove AgentBox volumes on qualified workspace nodes. Developer identities
       have no access to this namespace or its provisioner service account.
   labels:
     istio.io/dataplane-mode: ambient
