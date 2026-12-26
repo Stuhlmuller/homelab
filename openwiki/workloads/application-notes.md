@@ -553,3 +553,9 @@ Kagent must finish migrations and manager initialization before serving HTTP.
 The controller gets three minutes to open its existing /health endpoint after
 the chart default restarted it during setup. Check controller logs and the
 startup probe events if the endpoint remains unavailable.
+
+The Kagent controller needs both its Cilium API egress and a matching
+[control-plane ingress selector](../../clusters/homelab/platform/cilium/workload-policy/control-plane-host-ingress.yaml)
+for TCP 6443. Repeated SYN packets without replies after database migrations
+indicate a missing return path or host denial. Verify the controller identity
+and manager startup before changing probes.
