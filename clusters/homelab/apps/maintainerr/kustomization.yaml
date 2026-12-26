@@ -8,3 +8,5 @@ components:
 resources:
   - httproute.yaml
   - local-storage.yaml
+  - backup-pvc.yaml
+  - qnap-storage.yaml
