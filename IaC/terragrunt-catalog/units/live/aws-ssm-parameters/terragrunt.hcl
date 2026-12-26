@@ -651,14 +651,6 @@ inputs = {
       }
       initial_value = local.placeholder
     }
-    "/homelab/langfuse/init-user-password" = {
-      description = "Initial Langfuse operator password. Rotate in Langfuse after first login."
-      generated = {
-        length  = 40
-        special = false
-      }
-      initial_value = local.placeholder
-    }
     "/homelab/deluge/vpn/wireguard-private-key" = {
       description   = "Deluge AirVPN WireGuard private key."
       initial_value = local.placeholder
