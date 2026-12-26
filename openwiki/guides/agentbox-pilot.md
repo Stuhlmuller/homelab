@@ -206,7 +206,7 @@ scheduler placement. It validates both StatefulSet templates and resulting
 Pods. Workloads cannot select a PriorityClass or supply nonzero numeric priority;
 the API server's normal default of numeric zero remains allowed. RuntimeClass
 scheduling requires a worker labeled
-`agentbox.dev/kata-pilot=qualified`; this change labels no node. Baseline Pod
+`agentbox.dev/kata-runtime=qualified`; this change labels no node. Baseline Pod
 Security permits the provider's root initialization and root supervisor while
 blocking privileged containers, host namespaces and direct hostPath volumes.
 An additional volume-source allowlist admits only PVC mounts, preventing inline
@@ -447,7 +447,7 @@ not prevent preemption of negative-priority workloads.
 
 After an ordinary provider box starts, use its developer context for these
 server dry runs against the existing StatefulSet. Both requests must be denied
-by `agentbox-pilot-workloads`, and the stored workload must remain unchanged:
+by `agentbox-workspace-workloads`, and the stored workload must remain unchanged:
 
 ```sh
 kubectl --context YOUR_SCOPED_CONTEXT -n agentbox-pilot-a \

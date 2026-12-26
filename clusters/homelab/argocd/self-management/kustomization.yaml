@@ -10,6 +10,7 @@ resources:
   - workloads-appproject.yaml
   - openclaw-enterprise-appproject.yaml
   - agentbox-appproject.yaml
+  - agentbox-workspaces.yaml
   - agentbox-storage-policy-appproject.yaml
   - application.yaml
   - oidc-external-secret.yaml
