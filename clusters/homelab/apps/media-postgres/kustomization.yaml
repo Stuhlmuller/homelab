@@ -9,6 +9,7 @@ resources:
   - externalsecret.yaml
   - initdb-configmap.yaml
   - local-storage.yaml
+  - media-updater-reader.yaml
   - networkpolicy.yaml
   - qnap-storage.yaml
   - qnap-restore-nfs41-storage.yaml

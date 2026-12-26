@@ -50,7 +50,7 @@ inputs = {
     info = [
       {
         name  = "rollout"
-        value = "Argo CD Image Updater follows LinuxServer stable including majors. Verify Radarr config and media PostgreSQL recovery plus Deluge and Prowlarr health."
+        value = "Argo CD Image Updater follows stable Radarr 7 releases. Verify Radarr config and media PostgreSQL recovery plus Deluge and Prowlarr health."
       }
     ]
   }

@@ -233,3 +233,164 @@ class ReleaseTests(unittest.TestCase):
         self.settings["ignoreTags"] = ["*"]
         self.assertEqual(json.loads(get("tags/list"))["tags"], [])
         get("manifests/" + self.channel, 503)
+
+
+class MediaTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.enterContext(patch.object(p, "STATE", Path(temp.name)))
+        self.notify = p.alert_pause
+        self.alert = self.enterContext(patch.object(p, "alert_pause"))
+        self.now = self.enterContext(patch.object(p.time, "time", return_value=1000))
+        self.old, self.new = digest(b"old"), digest(b"new")
+        self.param = {
+            "name": "controllers.sonarr.defaultContainerOptions.image.tag",
+            "value": "latest@" + self.old,
+        }
+        self.app = {
+            "spec": {"sources": [{"helm": {"parameters": [self.param]}}]},
+            "status": {
+                "health": {"status": "Healthy"},
+                "sync": {"status": "Synced"},
+                "operationState": {"phase": "Succeeded"},
+            },
+        }
+        self.container = {
+            "name": "app",
+            "image": p.HARBOR + "/mirror/linuxserver/sonarr:latest@" + self.old,
+        }
+        self.deploy = {
+            "metadata": {"uid": "uid", "generation": 1},
+            "spec": {
+                "replicas": 1,
+                "template": {"spec": {"containers": [self.container]}},
+            },
+            "status": {
+                "observedGeneration": 1,
+                "readyReplicas": 1,
+                "updatedReplicas": 1,
+                "replicas": 1,
+            },
+        }
+        self.job = {
+            "spec": {},
+            "status": {"lastSuccessfulTime": "1970-01-01T00:00:01Z"},
+        }
+        self.enterContext(
+            patch.object(
+                p,
+                "kubernetes",
+                side_effect=lambda path: (
+                    self.job
+                    if "cronjobs/" in path
+                    else self.deploy
+                    if "deployments/" in path
+                    else self.app
+                ),
+            )
+        )
+        self.labels = {
+            digest(b"amd64"): "4.1.0.1234-ls3",
+            digest(b"arm64"): "4.1.0.1234-ls3",
+        }
+        self.enterContext(patch.object(p, "fetch", side_effect=self.harbor))
+
+    def harbor(self, host, path, headers):
+        key = path.split("/")[-1]
+        if key in (self.old, self.new):
+            refs = [
+                {
+                    "platform": {"architecture": arch, "os": "linux"},
+                    "child_digest": digest(arch.encode())
+                    if key == self.new
+                    else digest(b"previous"),
+                }
+                for arch in ("amd64", "arm64")
+            ]
+            return 200, {}, json.dumps({"digest": key, "references": refs}).encode()
+        label = "4.0.20.3014-ls10" if key == digest(b"previous") else self.labels[key]
+        config = {"Labels": {"org.opencontainers.image.version": label}}
+        return (
+            200,
+            {},
+            json.dumps({"digest": key, "extra_attrs": {"config": config}}).encode(),
+        )
+
+    def test_version_and_backup_gates(self):
+        for label in ("5.0.0.1-ls1", "4.0.19.3000-ls8"):
+            self.labels = dict.fromkeys(self.labels, label)
+            self.assertIsNone(p.media_digest("sonarr", self.new))
+        for label in ("4.0.21.3-beta-ls1", "4.0.21.3-ls1"):
+            self.labels[digest(b"arm64")] = label
+            with self.assertRaises(ValueError):
+                p.media_digest("sonarr", self.new)
+        self.labels = dict.fromkeys(self.labels, "v1.6.3-ls378")
+        self.assertEqual(p.media_version("bazarr", self.new), (1, 6, 3, 378))
+        self.labels = dict.fromkeys(self.labels, "4.0.21.1-ls11")
+        self.job["spec"]["suspend"] = True
+        self.assertIsNone(p.media_digest("sonarr", self.new))
+        self.job["spec"]["suspend"] = False
+        self.now.return_value = 110000
+        self.assertIsNone(p.media_digest("sonarr", self.new))
+        self.now.return_value = 1000
+        self.assertEqual(p.media_digest("sonarr", self.new), self.new)
+
+    def test_delayed_release_and_completion(self):
+        repo = "mirror/linuxserver/sonarr"
+        path = "/v2/" + repo + "/manifests/latest"
+        self.assertIsNone(p.delayed_digest(repo, "latest", path, self.new))
+        self.now.return_value += p.WAIT
+        self.job["status"]["lastSuccessfulTime"] = "1970-01-08T00:00:01Z"
+        self.assertEqual(p.delayed_digest(repo, "latest", path, self.new), self.new)
+        self.assertEqual(p.delayed_digest(repo, "latest", path), self.new)
+        self.param["value"] = "latest@" + self.new
+        self.container["image"] = self.container["image"].replace(self.old, self.new)
+        self.assertIsNone(p.media_digest("sonarr", self.new))
+        self.assertEqual(json.loads(next(p.STATE.glob("media-*.json")).read_text()), {})
+
+    def test_only_unchanged_deployment_can_recover(self):
+        self.assertEqual(p.media_digest("sonarr", self.new), self.new)
+        self.param["value"] = "latest@" + self.new
+        self.app["status"]["operationState"]["phase"] = "Failed"
+        self.assertEqual(p.media_digest("sonarr", self.new), self.old)
+        self.deploy["metadata"]["generation"] += 1
+        self.assertIsNone(p.media_digest("sonarr", self.new))
+        self.deploy["metadata"]["generation"] -= 1
+        self.assertIsNone(p.media_digest("sonarr", self.new))
+        self.assertEqual(self.alert.call_count, 2)
+
+    def test_git_upgrade_catch_up_only_after_wait(self):
+        self.container["image"] = self.container["image"].replace(self.old, self.new)
+        self.assertIsNone(p.media_digest("sonarr", self.old))
+        self.assertEqual(p.media_digest("sonarr", self.new), self.new)
+
+    def test_pause_after_timeout(self):
+        p.media_digest("sonarr", self.new)
+        self.now.return_value += 1800
+        self.assertIsNone(p.media_digest("sonarr", self.new))
+        self.alert.assert_called_once_with("sonarr")
+
+    def test_recovered_digest_stays_quarantined(self):
+        self.assertEqual(p.media_digest("sonarr", self.new), self.new)
+        self.param["value"] = "latest@" + self.new
+        self.app["status"]["operationState"]["phase"] = "Failed"
+        self.assertEqual(p.media_digest("sonarr", self.new), self.old)
+        self.app["status"]["operationState"]["phase"] = "Succeeded"
+        self.param["value"] = "latest@" + self.old
+        self.assertIsNone(p.media_digest("sonarr", self.new))
+        self.assertIsNone(p.media_digest("sonarr", self.new))
+
+    def test_alert_delivery(self):
+        with patch.object(p, "HTTPConnection") as client:
+            conn = client.return_value
+            conn.getresponse.return_value.status = 200
+            self.notify("radarr")
+            method, path, data, _ = conn.request.call_args.args
+            self.assertEqual((method, path), ("POST", "/api/v2/alerts"))
+            self.assertEqual(
+                json.loads(data)[0]["labels"]["alertname"], "RadarrImageUpdatePaused"
+            )
+            conn.getresponse.return_value.status = 403
+            with self.assertRaises(ValueError):
+                self.notify("bazarr")

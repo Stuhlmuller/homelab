@@ -41,6 +41,7 @@ spec:
         - source:
             principals:
               - cluster.local/ns/monitoring/sa/grafana
+              - cluster.local/ns/argocd/sa/argocd-image-updater
       to:
         - operation:
             ports: ["9093"]

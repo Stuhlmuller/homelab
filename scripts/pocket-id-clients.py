@@ -54,11 +54,29 @@ def register(api, app, owner, secret, *, media=False):
     if {u["id"] for u in group["users"] or []} != {owner}:
         raise ValueError("Unexpected pilot membership")
 
+    callbacks = [f"https://{app}.stinkyboi.com/oauth2/callback"] if media else NATIVE_CLIENTS[app]
+    provision_client(api, app, secret, group, callbacks)
+
+
+def register_adguard(api, owner):
+    groups = [g for g in api("user-groups?limit=100")["data"]
+              if g["name"] == "infrastructure-admins"]
+    if len(groups) != 1:
+        raise ValueError("Expected infrastructure administrators group")
+    group = api("user-groups/" + groups[0]["id"])
+    if (group["name"] != "infrastructure-admins" or group["notes"] != MARKER
+            or {u["id"] for u in group["users"] or []} != {owner}):
+        raise ValueError("Unexpected infrastructure administrators")
+    provision_client(api, "adguard-admin", password("automation", "adguard-admin.oidc", "client-secret"),
+                     group, ["https://adguard.stinkyboi.com/oauth2/callback"])
+
+
+def provision_client(api, app, secret, group, callbacks):
     client_id = "homelab-" + app
     path = "clients/" + client_id
     desired = {
         "id": client_id, "name": app.title(), "notes": MARKER,
-        "callbackURLs": [f"https://{app}.stinkyboi.com/oauth2/callback"] if media else NATIVE_CLIENTS[app], "isPublic": False, "isGroupRestricted": True,
+        "callbackURLs": callbacks, "isPublic": False, "isGroupRestricted": True,
         "pkceEnabled": True, "deviceCodeEnabled": False, "skipConsent": False,
     }
     if app != "grafana":
@@ -86,6 +104,7 @@ def register(api, app, owner, secret, *, media=False):
 def main():
     parser = argparse.ArgumentParser()
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--adguard", action="store_true")
     mode.add_argument("--media-admins", action="store_true")
     mode.add_argument("--app", choices=sorted(NATIVE_CLIENTS), action="append")
     args = parser.parse_args()
@@ -117,6 +136,8 @@ def main():
     users = [u for u in api("users")["data"] if u["id"] == owner]
     if len(users) != 1 or not users[0]["isAdmin"] or users[0].get("disabled"):
         raise ValueError("Expected the original enrolled administrator")
+    if args.adguard:
+        return register_adguard(api, owner)
     if args.media_admins:
         for app in MEDIA:
             register(api, app, owner, password("media", app + ".oidc", "client-secret"), media=True)

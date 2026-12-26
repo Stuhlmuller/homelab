@@ -157,11 +157,45 @@ Uptime Kuma monitors the declared controller Deployment in `argocd` using the
 existing fresh Prometheus workload-health signals. This covers readiness and
 observed generation, not registry access or successful image updates.
 
+## Media update policy
+
+The existing digest registrations for Radarr 7, Sonarr 4, Prowlarr 3 and
+Bazarr 1 use the [promotion adapter](../../clusters/homelab/apps/argocd-image-updater/promotion.py).
+After seven days the adapter compares the installed digest with the candidate.
+It checks Harbor's LinuxServer version labels for Linux amd64 and arm64.
+Both platforms must agree on a stable version. Newer builds, patches and
+minor releases within the approved major qualify. A major upgrade needs
+a PR that updates the Git pin, accounts for the live Helm override and
+changes the major in `MEDIA`. Check application migrations before merging.
+
+The controller reads only the named media Deployments and backup CronJobs
+through the [media reader](../../clusters/homelab/apps/media-postgres/media-updater-reader.yaml).
+Require a healthy, synced Application and ready Deployment. Bazarr can
+update its template at zero replicas. Check config backups for Radarr,
+Sonarr and Bazarr, plus PostgreSQL backup and restore verification for
+the three Servarr apps. Successful Jobs must be at most 30 hours old.
+
+Each attempt records the last healthy digest and Deployment identity in
+`/history/media-<app>-v1.json`. Only a failed sync with the same ready
+Deployment UID, generation and previous image permits automatic write-back
+of the previous digest. A changed generation can mean a migration ran.
+Degraded health, failed recovery or 30 minutes without convergence pauses
+the channel. Check the promotion log and the app's ImageUpdatePaused alert
+in Alertmanager, which routes to Discord. The adapter refreshes the alert
+each poll. It expires after 30 minutes without a refresh.
+
+For recovery, hold the registration and check the actual database schema,
+config and image. Restore matching data if needed. After verifying the
+healthy baseline, use a PR to select a new journal generation for that
+app and exclude the failed release before resuming. Retain the old journal.
+Bump the promotion revision Pod label whenever the adapter code changes.
+Run `python3 -B -m unittest` in the updater directory before rollout.
+
 ## Radarr runtime updates
 
 The [Radarr stack](../../IaC/homelab/us-west-2/apps/radarr/stack.hcl) tracks
 [LinuxServer’s stable channel](https://docs.linuxserver.io/images/docker-radarr/)
-through `mirror/linuxserver/radarr:latest`. This includes major releases.
+through `mirror/linuxserver/radarr:latest`. The media policy holds major releases for review.
 The [chart values](../../clusters/homelab/apps/radarr/values.yaml) share the
 Radarr digest between PostgreSQL setup and the app through controller defaults.
 Directory preparation keeps its own pinned BusyBox image.
@@ -314,7 +348,7 @@ before clearing holds. Resume the updater only after the channel is healthy.
 ## Media application channels
 
 The Sonarr, Prowlarr, Seerr and Maintainerr stacks give Image Updater the
-application image in app-template. Track `latest` across majors. Use the
+application image in app-template. Only Seerr and Maintainerr track across majors. Use the
 [LinuxServer release mirrors](../operations/harbor-oci.md) for Sonarr and
 Prowlarr and the GHCR proxy for Seerr and Maintainerr. Keep a verified
 bootstrap digest until the first runtime override. Check the publisher before
@@ -346,7 +380,7 @@ for the first rollout, isolated recovery and rollback.
 
 Follow the mirrored `latest` tag for [Bazarr](https://docs.linuxserver.io/images/docker-bazarr/)
 and the GHCR proxy for [Cleanuparr](https://github.com/Cleanuparr/Cleanuparr/blob/main/docs/docs/installation/versioning.mdx).
-Both channels include major releases. Cleanuparr can also require a migration
+Only Cleanuparr follows major releases automatically. Cleanuparr can also require a migration
 on a minor release. Keep the existing digest as a bootstrap pin and verify
 the current backup before starting either application.
 

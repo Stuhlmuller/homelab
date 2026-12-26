@@ -98,6 +98,10 @@ jobs:
       - name: Reject unexpected Pocket ID pilot membership
         run: python3 scripts/ci/test-pocket-id-pilot.py
 
+      - name: Test image promotion and media recovery
+        working-directory: clusters/homelab/apps/argocd-image-updater
+        run: python3 -B -m unittest
+
       - name: Verify policy tests
         run: conftest verify --policy policy
 

@@ -1,0 +1,36 @@
+apiVersion: generators.external-secrets.io/v1alpha1
+kind: Password
+metadata:
+  name: adguard-admin-oidc
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+spec:
+  length: 48
+  digits: 10
+  symbols: 0
+  allowRepeat: true
+  noUpper: false
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: adguard-admin.oidc
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: adguard-admin.oidc
+    template:
+      type: Opaque
+      data:
+        client-id: homelab-adguard-admin
+        client-secret: "{{ .password }}"
+    creationPolicy: Owner
+    deletionPolicy: Retain
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: adguard-admin-oidc
