@@ -14,7 +14,7 @@ The report and proof jobs must agree on that exact image reference.
 The [Renovate Application](../../IaC/homelab/us-west-2/apps/renovate/stack.hcl)
 runs in the `automation` namespace. The [CronJob](../../clusters/homelab/apps/renovate/cronjob.yaml)
 starts hourly in UTC, forbids overlap, allows a start up to 15 minutes late,
-and caps each Job at 40 minutes. The [global config](../../clusters/homelab/apps/renovate/config.js)
+and caps each Job at 55 minutes. The [global config](../../clusters/homelab/apps/renovate/config.js)
 currently runs full dry runs. The legacy [companion workflow](https://github.com/Stuhlmuller/renovate/actions/workflows/renovate.yml)
 is still configured to write. Track activation and verification in the
 [migration plan](../exec-plans/active/renovate-in-cluster.md).
@@ -246,8 +246,8 @@ Check the next scheduled dry run for zero proposed runtime image updates
 under `clusters/`. Verify chart version discovery separately because OCI
 charts also use the Docker datasource.
 
-The in-cluster runner also sends the personal website's
-Terraform and AWS CLI Dev Container feature lookups to the existing GHCR
+For all repositories in the configured organization, the in-cluster runner
+sends Terraform and AWS CLI Dev Container feature lookups to the existing GHCR
 reader on port 5443. Only the two exact feature names match. The manager
 retains the original feature keys. Confirm authenticated tag and manifest
 reads and check the next scheduled run for token warnings. This rule
