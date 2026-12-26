@@ -3,14 +3,27 @@ type: operation
 title: "OpenClaw Runtime State"
 description: "OpenClaw local SQLite and NFS ownership, Talos subPath mount failures, identity locks, backup checks, and recovery limits."
 tags: ["operations", "openclaw", "storage"]
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T08:28:56.394Z
+sources:
+  - id: openwiki-source-ab3ca049e4829053c335f750
+    resource: repo://clusters/homelab/apps/openclaw/retirement-reader.yaml
+  - id: openwiki-source-00d374aa17b82a33b8b28024
+    resource: repo://clusters/homelab/apps/openclaw/runtime-backup.yaml
+  - id: openwiki-source-b26876230e53fd853d7bcbea
+    resource: repo://clusters/homelab/apps/openclaw/values.yaml
+generated: { by: "codex", at: "2026-12-26T08:28:56.394Z" }
 ---
 
 # OpenClaw Runtime State
 
-The legacy gateway is stopped and its backup CronJob is suspended. The
+The [gateway](../../clusters/homelab/apps/openclaw/values.yaml) requests
+one replica. Its scheduled runtime backup is suspended. Treat the claims
+as in use even before readiness because initialization mounts them. The
 retained `openclaw` NFS claim holds configuration, workspace, archived
 transcripts and historical SQLite snapshots. A separate NAS claim stages the
-retirement archive. The retirement reader mounts the original NAS claim and
+retirement archive. When enabled, the retirement reader mounts the original NAS claim and
 three local claims read-only. Those local PVs share one host path tree on
 `zimaboard-1` and hold runtime files, global state, agent SQLite databases and
 native Codex state. Restoring the versioned off-NAS archive into separate
@@ -23,12 +36,16 @@ The [retirement reader](../../clusters/homelab/apps/openclaw/retirement-reader.y
 is declared at zero replicas for the temporary
 [#2467 Cilium capacity window](https://github.com/Stuhlmuller/homelab/issues/2467).
 This releases `128Mi` and `25m` of requests on `zimaboard-1` after the Pod
-terminates; its physical memory gain must be measured separately. Keep the
-legacy gateway stopped and its backup CronJob suspended. Keep all three local
+terminates. Measure physical memory separately. Keep all three local
 claims, the original `openclaw` NAS claim and `openclaw-retirement-archive`
 bound, with their existing contents, retention and access modes intact.
 
-Before stopping this idle reader, check for attached sessions, active
+The following checks apply only during a retirement or restore window.
+Fence the gateway, including initialization, and verify the backup writer
+is inactive before starting a reader operation. Never infer writer status
+from the reader scale or the backup schedule.
+
+Before stopping an active reader, check for attached sessions, active
 processes and queued or running archive, restore or cache operations. Its
 `/private` and `/tmp` share an `emptyDir`. Stop if there are scratch files to
 preserve. Require the stopped gateway and backup writer, no other claim
@@ -42,8 +59,8 @@ unchanged stopped gateway and backup writer. Retirement status, archive and
 cache-transfer tools require one Ready reader and intentionally fail closed
 during this hold; do not bypass their checks or start dependent operations.
 
-Resume the reader after the Cilium capacity window closes and before any
-dependent operation. Restore only this Deployment to one replica through a
+Resume the reader only for an approved operation after fencing the writers
+and checking capacity. Restore only this Deployment to one replica through a
 protected PR, first checking `zimaboard-1` has room for its requests, measured
 startup demand and current batch/network reservations. Verify GitOps sync,
 the Ready reader on `zimaboard-1`, original claim bindings and read-only source

@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:7cf4e5212d9caac9c904dfee44d1661b320fbbc667e0f89b9f2f736666e63831",
+  "claims": [
+    {
+      "id": "claim_838040346bb442c4847566af9f4b08e1",
+      "statement": "The gateway requests one replica while the retirement reader requests zero and the scheduled runtime backup is suspended.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/openclaw/retirement-reader.yaml#L10-L15",
+          "version": "repo-lines-v1:sha256:dcae3ac7c126b2dcb5a9a438da3d880c7ce2b8c823df791fbb255e6552f82219:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjQwNDk0NWFmYTBkOTJmZmUyZWU0NTEwMjFkOWY5YzkxNjM4NWMwZmNjMDVmODE5NTRkNTJmOGYwNjZhZDRhNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzlhY2Q5YTI4YzVlNWE2NGU3MTJmNDc5NmUyNTBmMzMyYmM5M2Q4MjQ1OGY0OWJkMGI2NWY0MGUyMjE5MzZlNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzJkY2RkZmQ0MDBlZTRmZDA4NzU2ZTY0ODYzNjdkZjE2MzE0ZDQ4MDBhODIwYWY2NzEyYjY2N2M5NWJhMjNiZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGNiMjEwYjQwNGQ2Njc2YjkxMTkzYWVjN2EzMzRlNWQyNzQzZWNhYzNhMWRiYTRlNTg4YmRlMWFhNGQ2MDcyMyJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/openclaw/runtime-backup.yaml#L10-L14",
+          "version": "repo-lines-v1:sha256:f7f8739c36e0aae0b0c0be15d2da3ba266fca7a5a34a288f68977bd220734358:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDUzMjFlN2IwMGNiY2ZjYTZhZTA4N2EwYTYwMzYyMjdiMDY2MjgxMTQ5MDU1M2M3ZDYwMDc0N2U4OGZjZTY0MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDQ1NWQ5NDZhMTIyMzhhNjc3NTgxYzdjNzc5NzBhYjg1MzNhYjViNGUxYzZkZTcyMmI3YjQzMzFjNzdjZmYyYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGM5NTg4ZjMwNWY5ZTRkZmMwOWY3NGUyNGY1M2U2MWU5YWEyZjllNWVjOWM4YjJiM2MxYmQ0ZDliZDNkMDdiMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDQ2ODNmYTQzMTgxNTlkNzZjYzcwYThlN2YyYmEwNTlmMjJkMmNhN2VmN2VjYjczMWNlYmFmODc1YTU5YjBiMSJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L1-L9",
+          "version": "repo-lines-v1:sha256:94dae48f3bef7f0e5dbfbfa3e3742d2853f27533f56b194a6fdfc0b92dd3b2e9:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTkwODVlNTAxMzU4ZDRlZDg2YmViOGE1ZTAwNGQ2NmZlMmFmMGVkZDJhYjcxMzNmODQyZDk1N2VlNjA0M2Q0OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTg3ZjcyYmUzNGJiZjA3NTYzZTdiNjNiYzQ0YzRiNTcyYjkxMTcyN2YzNDMyNzNmMTdkZmNhN2FkMDY4YmNkMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGIzOTU3MGU2Nzc5YjgyZGM4YWMxODE1NzNiNzA0ZjFmMzZhYzMxNmY3MTI4ODY3NzUyZGVmMTA3YjkyNDQ4NCJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.0",
+    "at": "2026-12-26T08:28:56.394Z"
+  }
+}
