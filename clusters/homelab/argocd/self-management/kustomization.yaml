@@ -14,6 +14,8 @@ resources:
   - application.yaml
   - oidc-external-secret.yaml
   - harbor-helm-repository.yaml
+  # The Git-hosted wrapper needs a registered repository for helm dependency build.
+  - harbor-langfuse-helm-repository.yaml
   - harbor-codeberg-helm-credentials.yaml
   - harbor-ghcr-helm-credentials.yaml
   - harbor-dockerhub-helm-credentials.yaml
