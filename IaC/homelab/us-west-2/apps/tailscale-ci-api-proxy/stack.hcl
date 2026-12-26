@@ -4,7 +4,16 @@ locals {
 
 inputs = {
   defaults     = local.shared.argocd_defaults
-  dependencies = ["../../tailscale/argocd"]
+  dependencies = ["../../argocd-image-updater/argocd", "../../tailscale/argocd"]
+  image_update = {
+    images = [{
+      alias            = "api-proxy"
+      image_name       = "harbor.stinkyboi.com/proxy-dockerhub/tailscale/k8s-proxy:v1.102.3"
+      source_paths     = ["clusters/homelab/apps/tailscale/ci-api-proxy/values.yaml"]
+      use_proxy_reader = true
+      helm             = { spec = "image.digest" }
+    }]
+  }
   spec = {
     project = "homelab"
     destination = {

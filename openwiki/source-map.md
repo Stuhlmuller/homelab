@@ -6,14 +6,6 @@ tags: [knowledge-base, source-map]
 sources:
   - id: openwiki-source-8547ae9691c6849e109e322b
     resource: repo://clusters/homelab/apps/mastodon/runtime-externalsecret.yaml
-  - id: openwiki-source-bf69918d51d510f8b19906f1
-    resource: repo://clusters/homelab/apps/openclaw-enterprise-foundation/kustomization.yaml
-  - id: openwiki-source-4b551d11e16fb851a8676ce2
-    resource: repo://clusters/homelab/apps/openclaw-enterprise-operator/journal.yaml
-  - id: openwiki-source-0937bc5dca6b0bf79ccdb46a
-    resource: repo://clusters/homelab/apps/openclaw-enterprise-operator/rbac.yaml
-  - id: openwiki-source-7965c9b2bfe3b80fc14078ae
-    resource: repo://clusters/homelab/apps/openclaw-enterprise/kustomization.yaml
   - id: openwiki-source-c958193eeb53c54a55498c5c
     resource: repo://clusters/homelab/apps/radarr/values.yaml
   - id: openwiki-source-8412fea3ae511bb478ea11c7
@@ -24,10 +16,6 @@ sources:
     resource: repo://clusters/homelab/platform/tailnet-dns/values.yaml
   - id: openwiki-source-81eb22463f7e995fa8bd3b58
     resource: repo://IaC/homelab/us-west-2/apps/mastodon/stack.hcl
-  - id: openwiki-source-249f8996a9ec8263ee227cf0
-    resource: repo://IaC/homelab/us-west-2/apps/openclaw-enterprise-foundation/stack.hcl
-  - id: openwiki-source-1ce4e7c935caaec6b4eb2529
-    resource: repo://IaC/homelab/us-west-2/apps/openclaw-enterprise/stack.hcl
   - id: openwiki-source-7caf2808e7e765d8ee6ecc56
     resource: repo://IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl
   - id: openwiki-source-c0298bf2a9abe434d64356e2
@@ -38,10 +26,10 @@ sources:
     resource: repo://projects/deluge-metrics/daemon-metrics.py
   - id: openwiki-source-c930834bd7a98c0fced6f108
     resource: repo://projects/deluge-metrics/daemon-status.py
-generated: { by: "codex", at: "2026-12-26T05:18:26.107Z" }
+generated: { by: "codex", at: "2026-12-26T08:27:29.450Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:04:13.742Z
+    at: 2026-12-26T20:46:43.244Z
 ---
 
 # Source Map
@@ -67,12 +55,10 @@ desired state.
 | `openwiki/guides/image-automation.md` | [Image Automation](runbooks/image-automation.md) |
 | `openwiki/guides/ci-cd.md` | [CI/CD](runbooks/ci-cd.md) |
 | `clusters/homelab/apps/traefik/route-config/routes.yaml` | [Staged mesh ingress and callbacks](runbooks/tailnet-ingress.md) |
-| `clusters/homelab/platform/tailnet-dns/values.yaml`, and `IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl` | [Separate tailnet resolver ownership](runbooks/tailnet-ingress.md#cutover-utilities), [topology](architecture/cluster-topology.md#canonical-endpoints) |
+| `clusters/homelab/platform/tailnet-dns/values.yaml`, and `IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl` | [Tailnet resolver and image ownership](runbooks/tailnet-ingress.md#cutover-utilities), [topology](architecture/cluster-topology.md#canonical-endpoints) |
 | `openwiki/runbooks/traefik-cutover.md` | [Ordered DNS, Mac, callback and CI acceptance](runbooks/tailnet-ingress.md#cutover-utilities) |
 | `openwiki/guides/networking-tailnet-ingress.md` | [Tailnet And App Ingress](runbooks/tailnet-ingress.md) |
-| `openwiki/guides/octelium.md` | [Octelium](runbooks/octelium.md) |
 | `IaC/terragrunt-catalog/modules/entra-owner-mail/` | [Retired owner-mail PATCH](architecture/secrets-and-identity.md) |
-| `openwiki/runbooks/fleet-free-entra.md` | [Retired Platform SSO boundary and historical identity evidence](architecture/secrets-and-identity.md#fleet-free-identity-boundaries) |
 | `openwiki/guides/rollback-argocd-apps.md` | [Argo CD App Rollback](runbooks/rollback.md) |
 | `openwiki/guides/runtime-isolation.md` | [Runtime Isolation](runbooks/runtime-isolation.md) |
 | `openwiki/guides/secrets-aws-ssm.md` | [AWS SSM Secret References](runbooks/secrets-aws-ssm.md) |
@@ -85,15 +71,9 @@ desired state.
 | Source | Wiki page |
 | --- | --- |
 | `clusters/homelab/apps/` | [Application Notes](workloads/application-notes.md) |
-| `clusters/homelab/apps/openclaw-enterprise-foundation/` | [Namespace, database, secrets and TLS](architecture/secrets-and-identity.md#dormant-openclaw-enterprise-boundary) |
-| `clusters/homelab/apps/openclaw-enterprise/` | [Chart, hooks and Envoy resources](patterns/helm-chart-organization.md) |
-| `clusters/homelab/apps/openclaw-enterprise-operator/` | [Journal storage and reader permissions](runbooks/argocd-app-onboarding.md) |
 | `clusters/homelab/apps/mastodon/runtime-externalsecret.yaml` | [Mastodon runtime credentials](architecture/secrets-and-identity.md#mastodon-credential-boundary) |
 | `clusters/homelab/platform/` | [Application Notes](workloads/application-notes.md) |
 | `IaC/homelab/us-west-2/apps/` | [Argo CD App Onboarding](runbooks/argocd-app-onboarding.md) |
-
-Both Enterprise stack registrations disable automatic sync. Verify the
-registered Applications before inferring live state from these directories.
 
 ## Task lifecycle
 

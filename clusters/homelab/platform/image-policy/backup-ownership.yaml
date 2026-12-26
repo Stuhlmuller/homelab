@@ -1,0 +1,33 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: scheduled-backup-ownership
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["batch"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["jobs"]
+  matchConditions:
+    - name: changed-owners
+      expression: >-
+        has(object.metadata.ownerReferences) &&
+        (oldObject == null || !has(oldObject.metadata.ownerReferences) ||
+         object.metadata.ownerReferences != oldObject.metadata.ownerReferences)
+    - name: recovery-job
+      expression: >-
+        object.metadata.ownerReferences.exists(owner, owner.kind == 'CronJob' &&
+          (owner.name.endsWith('-backup') || owner.name.endsWith('-restore-verification')))
+  validations:
+    - expression: request.userInfo.username == 'system:serviceaccount:kube-system:cronjob-controller'
+      message: Remove metadata.ownerReferences from manual recovery Jobs to preserve scheduled backup status.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: scheduled-backup-ownership
+spec:
+  policyName: scheduled-backup-ownership
+  validationActions: [Deny, Audit]

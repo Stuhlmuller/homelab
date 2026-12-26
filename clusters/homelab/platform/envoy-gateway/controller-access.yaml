@@ -39,6 +39,7 @@ spec:
               - cluster.local/ns/envoy-gateway-system/sa/envoy-media-seerr-c67500b0
               - cluster.local/ns/envoy-gateway-system/sa/envoy-affine-affine-ea40f3b5
               - cluster.local/ns/envoy-gateway-system/sa/envoy-ai-litellm-a0fea7b2
+              - cluster.local/ns/envoy-gateway-system/sa/envoy-ai-openclaw-0304d90e
               - cluster.local/ns/envoy-gateway-system/sa/envoy-automation-n8n-5fc8cad7
               - cluster.local/ns/envoy-gateway-system/sa/envoy-langfuse-langfuse-e85578e0
               - cluster.local/ns/envoy-gateway-system/sa/envoy-media-deluge-7cd6f7ae

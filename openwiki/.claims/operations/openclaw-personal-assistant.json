@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:fd035af4a9f93beb13e94b80cd1662c1366ce124364b29d6cea2b45deec671cf",
+  "pageVersion": "sha256:aad2944e8363d8c03d0d735005522dbbcb0a112c31dfcd06c9117d3dba1041af",
   "claims": [
     {
       "id": "claim_0fbeb92fdcbf49c1b760a2ad62165d41",
@@ -11,46 +11,84 @@
           "version": "repo-file-v1:sha256:919a7ef6b404c66666740a7409b40da24c882646386282218bdff8222f3a0855"
         },
         {
-          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L274-L278",
+          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L262-L266",
           "version": "repo-lines-v1:sha256:caf6a2d1577ee99e322eb11a2f0c89cfaa2e138ccdb0adcf759fa0770bcdd00f:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjY1OGMzN2IyOWZiNjFjYzdiYmY1ZDI2MjRmMjNhNTE4YWYwMGM4Y2MzNjhhMjNlODg2MzVlYzgxNTZlODFiNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzIxOWU0ZWY5OGM1YjRhYTg2N2I5ODEzOTgwNjUxNGNkNTk2MDdiZDQ0NGViZWEzYmIxY2ExNGNhMzFlNDJkZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTMwMmUwNTZlOTMzMDZjYWY0ZTExMjIxNjU3MzA5YTVkMDEwMjA5NTBhOWI4ZjdkYzBjNjBkNmNhOWEyNWFlNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWE3ZjllNTdjN2NjMWU4MTRlNWExMzExMGQ1OTg1ZDk3YzAyYzBlNzExOTI5NDBhYjcxMWFmNTk0MjExZWJjZSJ9"
         }
       ]
     },
     {
       "id": "claim_e6bc806bdfcd414b8ab72ef81b550061",
-      "statement": "OpenClaw bootstrap replaces provider/model maps and disables active OpenAI/Codex plugin and auth references while preserving private historical credentials; current values install the Discord plugin and no Codex CLI or code-mode host.",
+      "statement": "OpenClaw bootstrap replaces provider and model maps, disables active OpenAI and Codex plugin and auth references while preserving historical credentials, and pins the Discord plugin to the gateway version.",
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/openclaw/assistant/install_sections.py#L63-L83",
           "version": "repo-lines-v1:sha256:e3003c14e6737ec1e4458ca692292eca39b263e38bced3c9b199c888b650c395:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzY2I0NjBiNjczYjU1ZTE2Mzc2NWNmMTMyOTZkNTJjNmQwOWJlYzUxODI3ZTc5NGU2MDIwNzgyMjYxZDZjZjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhkZjZkM2JlYzIyYTFhZmVmNzlmZmFlODI0OTY3YzFjYzk3YTIxNDYxNTQyMTI1MzhkMWIxMjU4ZWQ0MGQ2MjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc3YzA5MDQ3NzM4NTNhY2FmZGFiMTMxZmE1N2I4OWI2YWMwYmM1NDQ0Y2U3NGRiOTU4M2Q1M2FiZTUxN2Y3MjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY1YmU3MjFkZTBhNzI5ODUwYTkyYThjNjZkYjA0NzAxZTdiN2NmN2RjYjRkMzRjYzYxODM5YjcwMGQwM2E4NDIifQ"
         },
         {
-          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L310-L355",
-          "version": "repo-lines-v1:sha256:17c317834760affc6a18de1e17eab1a232727c87ddde251a6c128f1ed298023a:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyYmI5Yzc4Nzk4ZjQ3NGY0MWY4YTcxZmM1MTY2MDhkNTAwNjRiMDIyNjI4NjhjNTBmOGYwYzg4ZTZjOWFhMTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRhZTdmZTQyZGI3ZWU4YmQ5ZmQ2MTUyZDE5ZmFlNmM2NGYzMzQ3N2RjZjllN2RiOTQyYzkwZjhjOTc4OGFkZTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU4Y2E0OWQwOTIyY2JkNWJiNTNhN2IwMmMxZjUzZGI0NTMxNjI5NTU2YWQ1OTJiOWY2ZjM1M2MzYTNlYmZkNDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI2YmFmZTBkOTg1YmQ5ZTkyMGZkNjQ3YzZlNGQ2NWE5NzU4NWEyMmU5NGYwM2JkZWEyNTNmYzVlY2UzMTllNWIifQ"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L44-L110",
-          "version": "repo-lines-v1:sha256:6c23438e325358871e249096770eb9ec2c749735d6bf69893facedf3f821edf8:eyJzZWxlY3RlZExpbmVDb3VudCI6NjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQwMDBkN2M5NTQ0NWE2NDUwMjhjYjJjYmViODM5Zjc2OWQwMTU5M2E5MDk1Y2FjNTk2N2RlODhjY2QwYWJkZGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzZTZlZTYyYzAzMDM0NjQxYTAwY2Q4YjlmYjdmZWM2N2Q4YmRkMzljZjkzN2MzZmI2Yzk2ZDQ5ZDA1NDZjYTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJmODMzMmMyYjVkNjJiODUyMTUzNWNhYTg1NDJkZmQ3YzZhNzA0NjEyY2QyYmJhZDRkNjY1ZTUwYmI0ZmU1Y2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhmMzY1ZWQ0ZjBjNGRkZjg3NWI1ZWQ0MjMyMjI0NDg2ODNhNGFkOTYyNTk3NGUxMjA3MGM2MGUyYWFlMDI1YmIifQ"
+          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L326-L344",
+          "version": "repo-lines-v1:sha256:15ebdc9a5bfcedbb56bebd2c4ff2cceb4598605ab358e66283a003dfa68d252f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyODI0NGM1ZTAzYzM2MmEyZTczYmI5NmIwZGZmZjBkZTc5NDRlYWJmN2EwYmM4NzI3ODg3MmJkNjkyZWY4MTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc2Zjg1OGE2NmU2YzMyOWFmYjA4MzlmNTkyODEyNDYwN2QwZGJmMGU3MjE4ODAzN2Y5NDAxNTZkZDkwMjZkZWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE5MGFiYTE2YjUxNjk1ZjM4Nzg5OGFhZDE2ZGM1NTZlNGQxMWE0ZDdmZTRmNTRmMzBmODI2OTAwZWRjZWM5MTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY3NDk3MmM4ZjM1NzFjMmI1NzA2ZWU0YzJmMDlmYmMwOWY1ZGNiZWQ2MTI4NTQ2NzA1MDQ1NGQzMzM1ZmYzZWMifQ"
         }
       ]
     },
     {
       "id": "claim_0c5f234755054bc1b55033b40beb4fcf",
-      "statement": "The personal assistant deployment requests one replica and its runtime backup CronJob is suspended.",
+      "statement": "The personal assistant deployment requests one replica and its runtime backup CronJob runs daily.",
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/openclaw/runtime-backup.yaml#L1-L16",
-          "version": "repo-lines-v1:sha256:a93f30f0442e32a0692cedb517d9882af6b2e531627da49d5cd40f64fafb77d3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiMDQ0MjdlMmJjNWQzM2U2NzFiMTU3ZmFhYjAzNDdjYmZlYjYxYjI3NGI5YjcxMTZjZTkzNjM1MThiZWNlN2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1MzE5NDgzMGQ5MGVhYzAwZWZkNWZiODM2ODY4MWQ1MDY4YjFmMDc5ZDE0YTZkZDM4ZWE5M2RmOTZhOWE2OWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMxYjAwZjdlNmY5MDBmYzU5NDcxMzI5NDdhYWZjYWMwMzBhNDdiZWFkYWQ1MDQ2YWNkMTQwYzlhM2FmMWQ1OGYifQ"
+          "version": "repo-lines-v1:sha256:ac6a532bf90c4c41139c40ce27bd8b9b300f900e64af599b6284293a174ce570:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiMDQ0MjdlMmJjNWQzM2U2NzFiMTU3ZmFhYjAzNDdjYmZlYjYxYjI3NGI5YjcxMTZjZTkzNjM1MThiZWNlN2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1MzE5NDgzMGQ5MGVhYzAwZWZkNWZiODM2ODY4MWQ1MDY4YjFmMDc5ZDE0YTZkZDM4ZWE5M2RmOTZhOWE2OWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMxYjAwZjdlNmY5MDBmYzU5NDcxMzI5NDdhYWZjYWMwMzBhNDdiZWFkYWQ1MDQ2YWNkMTQwYzlhM2FmMWQ1OGYifQ"
         },
         {
           "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L1-L12",
           "version": "repo-lines-v1:sha256:2dfc8e8968b15f3ef2c51750b24941dddbf76d139f0f4cc67aef780a95111854:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5MDg1ZTUwMTM1OGQ0ZWQ4NmJlYjhhNWUwMDRkNjZmZTJhZjBlZGQyYWI3MTMzZjg0MmQ5NTdlZTYwNDNkNDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdiMzQyYjk3ZmRhMThmZmY0NDM3NGViMWQxMjdhZmExM2I3MDUyYjI2ZjZhZTNhMTg1OGVhOTgwODg3YWJlMGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYyZDkxYzZmODA2YTA4YTFlNGU4ZGIyYTAzOGE3N2UzMTkwMzBlYmQyYjk1M2NjNWQ2YmFlYWQwNjZlMzk4YjkifQ"
         }
       ]
+    },
+    {
+      "id": "claim_23569337713141fb987f36f04749c512",
+      "statement": "The toolbox requires a matching path-list checksum, copies signed store paths from NORA with default substituters disabled and creates its Nix profile offline.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L42-L57",
+          "version": "repo-lines-v1:sha256:094492cc0fb18fff20bb0f87dd6225340258900a92d72ac51fdd67346ed13ba3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdiMDc4NDhhNDM2NjY1NmIyYmE2MTk3YmUwMmI5MjA4MTQ1NDZmOWQ5YWQwYjUzMzllNGMyNmEyYzk0NjUxMTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4MWJmODE1OGViNDcwYjNhYTc1Y2E1NTllOWU4Y2EwZDZlYTY0NzM0OTA2N2VlZmI2NTc3N2I5ZDVmNDgyMDAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg2ZDM1ZDkyNzVlMjVjOGZhODMwMWNiM2VhYTJmOTc0YTJmOTY1NzBmMWZiYWU5OWJiMmM5NWIzMTI2Nzk3YjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZlOTBjZGRhYjliYmI3YzdjYTYwYzNiMTU0ODgzN2YwOTlkMDYzMmQ3ZTU1ZDViZjdiM2VmMjM2MDk5MzljMjcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_3ecd3cf6ba9b4697b97e69564bcec4a3",
+      "statement": "The managed GitHub CLI rejects missing App IDs before requesting an installation token.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/openclaw/assistant/TOOLS.md#L32-L36",
+          "version": "repo-lines-v1:sha256:fa5213e0fc904df142de65c0e3ca0aeaf915f7ad9bcffe23148a971f6e22456f:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTEyNjcwMDYxZjMwYTc1MjU5N2UyZTgwMGRkMjczMTZmNWMzZjkwNDlhNzA4OTc1ZjI3ZGVmNjM1ZTRlMTRhMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTMwMjllOWJlMTIzOGNmMWVjNDZmNzNjODY0ODFjYTM1NjZmYzY4MTgxZWEyMDg0MzQ5NjRlMTg1YTc4OTNmMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDczNmQxYzNmNDQxYTIyNDA5NzM1Nzg1MDNlMDQyMWZkYzQ3MGVmMjI4M2Q1ZDhhZDAyMzhhYmIxZDBjZWVmNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjAxYTQ2ZjQ4MGIyOGEwNDQ2NzBkMjA2NjUwOTI4ZGNhN2UxOGVjMzcxM2EzNzM2ZjA0ZGM2MjZiZTYyZjYwZSJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/openclaw/assistant/gh#L9-L14",
+          "version": "repo-lines-v1:sha256:712b41e16a0335ca34cfd88b4488cf04122e8b1359e7451ab89e518e0574fdb6:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWFiZWJlNTJiNzIwNTU5OWI0OWM0NWZkZmI5OWZiZDBiNDA3MWJiMmU1NDAzZTg5NGE0ZWNmYzQ3NWJlNzEwMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdlNTc4OGQ1ZDlkNzNkMjRhODFkYmMwYTVhNzRiZmE4MmM5YzNiM2FmOTllNTJhZjc5NmU5MGI0NjhhOGEzZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzdhYzkyYzlhMjRlOTY1NDg4NTFlYmM0Mzg5Mzc1ZmYwZmFhNDczNDczMzMzNzEyMDVhYWVlZDM0ZWRiMTg3ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGE5ZjE2YTcxNDQzMGNiNGE0MWZmMzliZjg4M2UzNjNiOTY1N2ZmZjBiMmQ5MDQ3ZmVmMjcxNTQ4YmYxMDQ3ZCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_3602a53a6ff94880b66cf6dedcdc264a",
+      "statement": "OpenClaw rejects duplicate managed markers while preparing all four workspace sections, before writing workspace updates.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/openclaw/assistant/install_sections.py#L10-L12",
+          "version": "repo-lines-v1:sha256:0f07513d126f686792d0be6f300d77e7632a7b604c8d6489c79e4b43fcd65471:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWZiYzc1NDQ4ZTA3MmUwZThjYjJjZDQ3NTg3NTE0NDY1MWU0ZWRiNzljODJkZWFhZTY1YzcxY2YzYjY4MDQxNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzJjMDYyZjNjYWIxN2NiNzE2MmVkYzJlZjU4ZTJjZmU4NzdlMWI3M2NiMmI2NDU4YzIyZjUwZjE1ZmI0MTlmNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNThmZDBjZDRiNTkzMTA0MzdiODViYmIxNWIyYTBmOWM3MzZjNTM4ZjcyMGRlM2E1MTNlNjcxMzNjMmQ4OGZkYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTgxYjA4ZmRkYWZkMjNkNDkwYzA3MTQ5YmMwMTRlYjc0MjdiMWYxNzBhNGQxMzk3NjhlZjZkMWE3ZTBhYzdjMiJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/openclaw/assistant/install_sections.py#L25-L33",
+          "version": "repo-lines-v1:sha256:af3e4ff47738dd3fdb8759201dbcc01f4bd1cb5d7d9de4c75900a15836a9b2de:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmM1NzZiODVhZTYwOWQ3YzI0NTQ4NDMyYzA2YWZjY2NiZDFlZTllMWU1MTY2Yjg4N2ZkYzVhMmYwZWJhMmY0OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODJkNGE0NmNkMDljM2Q3YzNjMGI1ZGIxMTJhOGNiZGRhMzA5ZWFiMTk1NzMzYTQyN2IwODI1YzBiMmU2ZDJmMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWFhMmE5ZTc0NDNiZjUxNWIwZjc2NjAyMTY1OTMyMWM4OGUxMmVjOGVhMGM1MDYwY2Q3MWI3ZTdjZGM3OTNjMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmI4NGE2MjIyZmExNTJlMjJhMGFlYzk2MGE1NTFiOGZmNmQ5ODFhZmY0NjlkZDU4YmMyYTI5MjBhMGNiZjAzMyJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/openclaw/assistant/install_sections.py#L93-L108",
+          "version": "repo-lines-v1:sha256:cf3346408b9475632f94c0252472d2f20e14a2ffe42c6d81097411e43a76337b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExYmM0MjE2NjVkNDNjMmI5NDc4ZmJiMWY3YWMwYTdlZGQ4N2M4NmY3MmNmMTRlNDY2YTFiMWVkZDlkMzQwNjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdjMjAzOWQ4Njc5ZTJiNDhhYjI3NzFmMzM0NDAzMmE2NGJjYWIzMDliNTUyNTNmZjdiOThiY2QwZWNmMDgwMDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg3ODFjMTVmMWNkNTM2MWRhNjQ1MDM5ZTdlMTFhMmUxMmQ0ZDcxNmFkNGIzZmExYTkxYmI1NGJjZjFmNzM4NmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFkYjdhMWUzYjc0YWE5M2Q5YzZiNTllNzkwN2RjNTEzNGEzOGQ2NWE2M2VlNTg1OTU1MGVjMTk4YmIwYWQ5OGMifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T06:04:13.742Z"
+    "at": "2026-12-26T22:08:54.473Z"
   }
 }

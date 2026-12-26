@@ -4,10 +4,20 @@ title: "Storage And State"
 description: "Etcd recovery, QNAP NFS and local volumes, workload backup ownership, and unresolved storage and restore gates."
 tags: ["architecture", "storage", "stateful"]
 sources:
-  - id: openwiki-source-3cae87753a0e502a1e05c1f3
-    resource: repo://clusters/homelab/apps/openclaw-enterprise-foundation/backup.sh
-  - id: openwiki-source-4b551d11e16fb851a8676ce2
-    resource: repo://clusters/homelab/apps/openclaw-enterprise-operator/journal.yaml
+  - id: openwiki-source-debc152465ad88e8bede1ff7
+    resource: repo://clusters/homelab/apps/deluge/prepare-restore-rehearsal.py
+  - id: openwiki-source-da0580e7105031c273de370a
+    resource: repo://clusters/homelab/apps/deluge/restore-verification.yaml
+  - id: openwiki-source-57ae8a9600db5322502dd569
+    resource: repo://clusters/homelab/apps/langfuse/backup/backup.yaml
+  - id: openwiki-source-7d61bf12236892372d9894ad
+    resource: repo://clusters/homelab/apps/langfuse/identity-chart/templates/datastores.yaml
+  - id: openwiki-source-3a62d87075f123b82d7e0038
+    resource: repo://clusters/homelab/apps/langfuse/identity-chart/templates/local-storage.tpl
+  - id: openwiki-source-0ca1699ce2433b37da006c26
+    resource: repo://clusters/homelab/apps/litellm/backup/backup.yaml
+  - id: openwiki-source-2d4c09c2f477ca07efa9901c
+    resource: repo://clusters/homelab/apps/n8n-postgres/backup.yaml
   - id: openwiki-source-00d374aa17b82a33b8b28024
     resource: repo://clusters/homelab/apps/openclaw/runtime-backup.yaml
   - id: openwiki-source-b26876230e53fd853d7bcbea
@@ -22,14 +32,18 @@ sources:
     resource: repo://clusters/homelab/apps/renovate/kustomization.yaml
   - id: openwiki-source-110352ff5d4b0f02cfa8b6d1
     resource: repo://clusters/homelab/apps/renovate/nfs41-cache-pvc.yaml
-  - id: openwiki-source-249f8996a9ec8263ee227cf0
-    resource: repo://IaC/homelab/us-west-2/apps/openclaw-enterprise-foundation/stack.hcl
+  - id: openwiki-source-ca1f85ab40030980b0324d34
+    resource: repo://clusters/homelab/apps/uptime-kuma/backup-cronjob.yaml
+  - id: openwiki-source-b7ea367418cfd626e3edc022
+    resource: repo://clusters/homelab/apps/uptime-kuma/backup-pvc.yaml
+  - id: openwiki-source-04538005944e7adc2f3ba989
+    resource: repo://clusters/homelab/components/postgres-backup-restore/kustomization.yaml
   - id: openwiki-source-1f0ad12bbff1986d64be6620
     resource: repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-26T05:57:46.668Z" }
+generated: { by: "codex", at: "2026-12-26T22:15:59.958Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:04:13.742Z
+    at: 2026-12-26T22:15:59.958Z
 ---
 
 # Storage And State
@@ -96,12 +110,27 @@ LiteLLM uses `ai/data-litellm-postgres-0`, a 20 GiB NFS claim for its
 dedicated PostgreSQL database. Keep the complete database, recorded import
 markers, initialized role passwords and original master key together for
 [recovery](../guides/secrets-aws-ssm.md#litellm-native-key-and-provider-recovery).
-The original caller keys, Kagent key and OpenRouter credential have separate
+The original caller keys and OpenRouter credential have separate
 markers. Restoring them with the database preserves UI revocations, blocks and
 rotations across startup. The
 [original native-key rollout](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/litellm/README.md#october-10-2026-native-key-rollout)
 records live key listing, revocation and attributed generations. A current
 independent database restore still requires its own evidence.
+
+The [LiteLLM backup](../../clusters/homelab/apps/litellm/backup/backup.yaml)
+runs daily at 18:24 UTC with the application role. It uses the same
+[restore check](../../clusters/homelab/components/postgres-backup-restore/kustomization.yaml)
+as n8n. The Job restores into memory over a Unix socket and checks for
+users, verification tokens and spend history before rotating archives.
+Keep the retained `litellm-postgres-backup-nfs41` claim private. Its
+roughly two weeks of dumps share the database's NAS failure domain.
+
+For recovery, verify `SHA256SUMS`, then load `database.dump` into a fresh
+isolated database with `pg_restore --exit-on-error --no-owner --no-privileges`.
+Use the matching application role and verify the three data checks above.
+Rehearse key access and revocation with the matching secrets before
+switching traffic. If the scheduled check fails, preserve the original
+database and archives and inspect the Job status and scratch memory limit.
 
 During the final October 10 check, `zimaboard-2` became unreachable and its
 terminating `n8n-postgres-0` left n8n at 0/1 Ready while both Argo Applications
@@ -183,8 +212,7 @@ indefinite unattended identity remain unresolved.
 
 ## Durable Storage
 
-Kagent still uses a 1Gi PostgreSQL `emptyDir`; replacing its database Pod loses
-the only source-configured copy. The #2467 operator rehearsal captured through
+Kagent is retired. The #2467 operator rehearsal captured through
 the existing PostgreSQL 18 local socket, published to the existing S3 backup
 infrastructure with approved operator SSO, retrieved exact immutable bytes and
 restored in a separate quota-bound namespace. The Unix-only Talos seccomp
@@ -198,10 +226,6 @@ mutual lock exclusion and PostgreSQL WAL recovery after an immediate stop.
 The [real recovery drill](https://github.com/Stuhlmuller/homelab/issues/2467#issuecomment-7725167963)
 matched the immutable S3 set before and after an immediate restart. Keep both
 claims and the recovery namespace. The writer target has no consumer.
-Node-loss fencing, restored application startup and final cutover remain open.
-Keep the current database Pod alive through final fenced capture, verified
-retrieval, restore and application acceptance. See
-[Kagent operator recovery](../guides/kagent.md#operator-capture-and-exact-version-retrieval).
 
 The shared publisher's Kagent `--create-only` mode supports safe retries after
 lost conditional-PUT responses. Only a confirmed existing-key conflict permits
@@ -210,15 +234,6 @@ match before success. Access errors, concurrent-delete conflicts and mismatches
 fail closed. This source change installs no AWS role, credential or schedule
 and changes no other workload's publication behavior. See the
 [publication contract](../guides/application-recovery.md#publication-and-retention-design).
-
-Kagent's [staged scheduled capture](../guides/kagent.md#inactive-scheduled-logical-capture)
-adds an unused backup component and suspended native CronJob with a separate
-retained QNAP claim. It uses the existing password file, dedicated tokenless
-identity and scoped database mTLS/HBONE policies. No active Kustomization
-references it. Synthetic capture/policy tests are separate from live acceptance;
-activation still needs storage qualification, a real capture/restore, monitoring,
-operator SSO offsite cadence and post-write rollback. Completed and partial
-captures are retained without automatic pruning. It grants no AWS access.
 
 ## Retired Fleet storage
 
@@ -603,28 +618,6 @@ Bazarr restarted against the imported database. Stop the SQLite writer and
 verify a current snapshot at cutover. Load rows into the app-created schema,
 keep its migration revision, and reset sequences from the imported maxima.
 
-Cleanuparr follows the retained local configuration pattern on `zimaboard-0`.
-Its [bootstrap](../../clusters/homelab/apps/cleanuparr/reconcile_and_backup.py) enforces
-dry-run before enabling hourly public stalled-download observation. It mounts
-no media directories and leaves download/orphan cleanup disabled. Initial and
-daily backups use SQLite online snapshots, preserve account and data-protection
-files, and retain 14 days of archives on NFS. For closed WAL databases without
-sidecars, the backup validates a private scratch copy before opening it with
-SQLite. The source stays read-only. Active WAL snapshots still use SQLite on
-the source. The initial PostSync and 05:22
-Pacific daily jobs join the shared exclusive-batch component; the daily slot
-starts seven minutes after Bazarr's 30-minute 04:45 backup window. This is source intent; the
-[runbook](../runbooks/cleanuparr.md) defines live acceptance
-and recovery. A shared media mount/hardlink migration remains separate work.
-
-The retained [QNAP config claim](../../clusters/homelab/apps/cleanuparr/config-pvc.yaml)
-is staged for a separate cutover. A rehearsal with the deployed Cleanuparr and
-PostgreSQL image digests matched per-table row counts across all three databases
-and verified that reimport refuses a populated target. The app and its backup
-jobs still use the local claim. The cutover needs a writable scratch copy of
-the final stopped-writer SQLite snapshot, a dedicated PostgreSQL database on
-QNAP, and private config-file permissions under QNAP guest mapping.
-
 ## Stateful Workload Gate
 
 Use QNAP NFSv4.1 on existing hardware for this migration. The
@@ -698,13 +691,16 @@ for capacity and resume checks.
 
 Langfuse runs chart `2.1.1` in its own `langfuse` namespace for traces, token
 usage, and prompt logs. The overlay directly runs single-replica PostgreSQL
-(`20Gi`), Valkey (`8Gi`), and ClickHouse (`100Gi`) on retained `nfs-default`
-PVCs; it does not install a database operator. A dedicated S3 bucket shared by
+(`20Gi`), Valkey (`8Gi`), and ClickHouse (`100Gi`) on retained Acer SSD
+volumes. PostgreSQL uses `langfuse-postgres-debian13-local`. Keep the old
+`langfuse-postgres-local` volume offline after cutover.
+A dedicated S3 bucket shared by
 raw events, uploaded media and batch exports expires all objects after 30 days
 (noncurrent versions after 7 days), including media links and export downloads.
-Neither that lifecycle policy nor the retained
-PVCs is an independent backup: no automatic logical backup is configured, and
-restore coverage remains unverified.
+The [daily database backup](../guides/storage-nfs.md#langfuse-daily-backups)
+restores each store in isolation before publishing one checksummed QNAP set.
+It excludes S3 objects and secrets.
+
 The [identity chart](../../clusters/homelab/apps/langfuse/identity-chart/Chart.yaml)
 uses the same Harbor chart as a dependency. Its account helper keeps web on
 `langfuse` and assigns only the worker to `langfuse-worker`. The outer key
@@ -769,36 +765,6 @@ that stage no live replacement was enabled; the later approved promotion and
 restart are recorded above. General backup and independent restore coverage
 remain unverified. See the
 [capture runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/langfuse/README.md#valkey-offline-capture-and-candidate-inspection).
-The Octelium Enterprise package stores are DuckDB-backed single-writer stores,
-so their Deployments must use `Recreate` rather than rolling updates.
-The resource-store manifest in `clusters/homelab/apps/octelium-enterprise`
-also declares `initContainers: []` and scoped
-`Replace=true,ServerSideApply=false`. Live inspection
-on 2026-10-06 found an obsolete init container retained under an earlier field
-manager despite Argo CD reporting Synced. Server-side dry runs with an empty
-list retained that container; a replacement dry run omitted it while preserving
-`Recreate` and the existing `octelium-rscstore` claim. The explicit apply-mode
-override also creates a desired-state difference when the old live resource
-already has `Replace=true`; an empty init list alone was reported Synced and
-did not trigger replacement.
-
-The [Multica retirement](../guides/storage-nfs.md#multica-retirement) keeps
-archives and snapshots outside the scope of live data removal.
-
-The latest rscstore recovery preserves the unreplayable 2026-08-26 DuckDB WAL
-by renaming it on the retained PVC before starting from the last valid
-checkpoint. A new completion marker leaves the earlier 2026-08-21 recovery
-artifacts untouched and makes retries read-only; quarantined WALs are not
-deleted automatically. Recovery fails closed rather than overwrite a dated
-quarantine if its completion marker is missing.
-
-On 2026-11-01, read-only inspection found one selected but unready Enterprise
-resource-store Pod. The source and live Deployment/PVC match; DuckDB WAL replay
-reports a missing schema. Keep the failed WAL and checkpoint. A new
-repository-owned one-shot recovery needs an immutable PVC capture and offline
-candidate validation first; do not edit the live PVC manually. See the
-[Enterprise README](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/octelium-enterprise/README.md)
-and the prior [WAL quarantine change](https://github.com/Stuhlmuller/homelab/commit/28b6d7cf8).
 
 The separate operator `octelium-rscstore-backup` unit retires the dedicated
 GitHub OIDC publisher after capture work ends. The saved plan revokes its trust
@@ -859,6 +825,18 @@ data before reverting. Never start either major on the other's data directory.
 The [n8n scheduling preference](../../clusters/homelab/apps/n8n/values.yaml)
 favors `zimaboard-1` after database DNS failures under load on `zimaboard-0`.
 Check database DNS and readiness after relocation.
+
+The [daily database backup](../../clusters/homelab/apps/n8n-postgres/backup.yaml)
+runs at 16:42 UTC. The CloudNativePG client tracks a separate image from the
+server so backup tools can upgrade without restarting PostgreSQL. The Job
+restores the dump over a Unix socket in memory,
+checks for workflows, users and credential records, and keeps about two
+weeks of archives on `n8n-postgres-backup-nfs41`. If a data check fails,
+the Job preserves the dump and skips rotation. Inspect Job events, the
+scratch memory limit and the last successful restore before upgrading.
+Verify `SHA256SUMS` before restoring into an empty isolated database.
+The archive shares the NAS failure domain and excludes the runtime PVC
+and encryption key. Keep the paired checkpoint procedure for migrations.
 
 The active n8n stack runs one replica. Adding the [maintenance fence](../../clusters/homelab/apps/n8n/maintenance-fence.values.yaml)
 to Helm `valueFiles` scales n8n to zero for a paired checkpoint. After the
@@ -937,11 +915,13 @@ on `nfs-default` (NFSv3), matching the earlier #2287 proposal. A separate
 retained 5 GiB `deluge-config-nfs41` claim reserves the `qnap-nfs41-retain`
 class without a workload consumer. A separate retained 1 GiB
 `deluge-restore-scratch-nfs41` claim is reserved for an operator-run isolated
-restore. The existing restore helper's opt-in `--require-nfs41` checks the
-scratch mount contract. The suspended NFSv3 restore omits the flag.
+restore. The helper requires a read-only archive and writable scratch on
+hard NFSv4.1 with remote locking. For one-time rehearsals, `--require-nfs41`
+also requires an empty destination.
 The Deployment and backup templates still reference `deluge-config-local`.
-When enabled, the 03:50 Pacific verification Job restores the
-current archive into the separate `deluge-restore-scratch` QNAP claim. It starts
+The 03:50 Pacific verification Job restores the current archive into
+`deluge-daily-restore-nfs41`. Keep the original `deluge-restore-scratch`
+claim for recovery. The verifier starts
 the pinned Deluge image with the QNAP launcher and checks the expected torrent
 count via authenticated RPC, then checks HTTP readiness and reports elapsed
 startup time. The first init container confines IPv4 and IPv6 to loopback
@@ -1007,26 +987,15 @@ failures so stale catalog state cannot trigger a silent redownload.
 
 The [legacy deployment](../../clusters/homelab/apps/openclaw/values.yaml)
 requests one replica and its [backup schedule](../../clusters/homelab/apps/openclaw/runtime-backup.yaml)
-is suspended. The separate [Enterprise foundation](../../IaC/homelab/us-west-2/apps/openclaw-enterprise-foundation/stack.hcl)
-disables automatic sync. Its [backup procedure](../../clusters/homelab/apps/openclaw-enterprise-foundation/backup.sh)
-requires a single stopped-writer marker and rejects changes during capture.
-The [operator journal](../../clusters/homelab/apps/openclaw-enterprise-operator/journal.yaml)
-requests 1 GiB of retained local storage. These declarations cannot prove
-that a backup ran or a journal is bound.
+runs daily at 04:25 America/Los_Angeles. Both startup verification and backup run the same Python image.
+If SQLite reports an unknown `octet_length()` during an integrity check,
+verify that the checker supports the migrated schema before attempting a
+restore. Keep the integrity and foreign-key checks enabled.
 
 The stopped legacy OpenClaw used a shared Pod-local coordinator directory owned by UID/GID `1000`,
 mode `0700`, because the NFS export reports anonymous ownership. Persistent
 state and recovery limits are documented in [OpenClaw Runtime State](../operations/openclaw-runtime-state.md).
 Keep the single-replica `Recreate` strategy and same-Pod writer boundary.
-
-The inactive Octelium restore candidate places its kubelet termination message
-under the image's root-only `/root` directory and refuses backup reads if that
-parent is searchable or the message writable by the restore UID. The root
-filesystem is read-only and all capabilities remain dropped. Kubernetes mounts
-termination messages writable even with a read-only root filesystem; changing
-the message filename alone does not close that output channel. Synthetic Talos
-activation proof must verify the inaccessible parent and an empty terminated
-message under the exact published image. See the [kubelet mount implementation](https://github.com/kubernetes/kubernetes/blob/v1.34.1/pkg/kubelet/kuberuntime/kuberuntime_container.go#L454-L483).
 
 ### Prometheus target on acer
 
@@ -1212,8 +1181,13 @@ No operational RPO/RTO or application recovery is proven by synthetic tests.
 [Kuma storage](../../clusters/homelab/apps/uptime-kuma/local-storage.yaml)
 declares retained `uptime-kuma-local`, a 5Gi local SQLite/config PVC on `acer`
 at `/var/lib/uptime-kuma`. Recreate and a single reconciler preserve the writer
-boundary; the hostPath capacity is not an enforced quota. NFS is only the
-5Gi `uptime-kuma-backups` archive destination, never the live SQLite database.
+boundary. The hostPath capacity is not an enforced quota. The
+[scheduled backup](../../clusters/homelab/apps/uptime-kuma/backup-cronjob.yaml)
+writes to the 5Gi `uptime-kuma-backups-nfs41` claim on QNAP. Keep the
+[original claim](../../clusters/homelab/apps/uptime-kuma/backup-pvc.yaml)
+`uptime-kuma-backups` for rollback and the completed bootstrap Jobs.
+Changing the schedule's destination leaves earlier archives in place.
+Use the claim containing the selected backup when rehearsing recovery.
 
 [The backup implementation](../../clusters/homelab/apps/uptime-kuma/backup.py)
 uses SQLite's online backup through a read-only source mount, integrity checks,
@@ -1250,16 +1224,24 @@ on its original worker during a cross-worker rehearsal.
 
 ### Cross-node Kuma restore
 
-The completed bootstrap Job retains its original image. For a new rehearsal,
+The completed bootstrap Job retains its original image and claim.
+For a new rehearsal,
 use the [restore template](../../clusters/homelab/apps/uptime-kuma/restore-verification-job.yaml)
 as a disposable Pod on a different worker. Keep the restore service account,
 disabled API token and bounded scratch volumes. Set the backup claim and
-mount read-only. Never attach the live data claim. Copy the deployed
-`app` image including its digest and `imagePullSecrets` from the Pod
-template. The Docker Hub proxy requires `harbor-proxy-dockerhub-pull` on
-a cold worker. Keep credentials out of the container environment.
+mount read-only. Never attach the live data claim. The archive manifest's
+`imageDigest` identifies the backup tool. Check the deployed `app` image
+and digest separately. The 2.5.13 DHI application image lacks Python.
+Running the bootstrap Job's Python command in that image fails.
 
-For the disposable Pod, request `500m` CPU and set the CPU limit to `1`.
+Use two containers sharing only bounded scratch storage. Give the Python
+helper the backup code and read-only archive. Give the deployed application
+image the reconciler and read-only password file. Use the deployed image
+pull settings plus `harbor-proxy-dockerhub-pull` for the pinned Python
+helper. Keep credentials out of the container environment.
+
+For the disposable Pod, split the `500m` CPU request between the helper
+(`100m`) and application (`400m`). Give each a CPU limit of `1`.
 The original `50m` request and `500m` limit produced inconsistent results
 on a busy worker. The verifier used about `890m` during a successful
 rehearsal. Keep the client timeout and integrity checks unchanged.
@@ -1268,18 +1250,34 @@ archive extraction, fencing and final database checks within the Pod
 deadline. Treat any failed attempt as unverified until a fresh clone of
 the same archive passes all checks.
 
-Start the verifier container with a bounded sleep. Check the actual image
-digest and ConfigMaps against the reviewed version. Require the Cilium
+Start both containers with a bounded sleep. Check the actual image
+digests and ConfigMaps against the reviewed versions. Require the Cilium
 endpoint to enforce both directions with audit disabled and verify the
-policy map grants no egress. Run the template's `backup.py verify` command
-inside the container. Compare its private JSON result with the successful
+policy map grants no egress. Split the existing
+[verification procedure](../../clusters/homelab/apps/uptime-kuma/backup.py)
+across the two runtimes.
+
+1. In Python, run `restore` into an empty directory, check foreign keys
+   and run `fence_clone`. Stop on any schema or fence failure. Retain the
+   returned evidence and expected monitor IDs privately.
+2. In the application container, start the fenced clone on loopback only
+   with the restricted environment from `_verify_clone`. Run its Node
+   client against the clone. Require native login, matching monitor IDs,
+   inactive monitors and visible history. Stop the server before proceeding.
+3. In Python, compare `summary` with the manifest, recheck foreign keys
+   and `assert_fence`, and compare the protected table hashes using
+   `_verify_clone`'s rules. Recompute the archive digest.
+
+Compare the private result with the successful
 backup Job's receipt for that archive. Require equal checksums, monitor
 counts and heartbeat counts. Delete only the matching disposable Pod and
 confirm the backup claim stays bound and the original writer stays ready.
 
-On December 24 the 2.5.13 clone passed native login, monitor and history
-checks on a different worker. Its receipt matched the scheduled QNAP
-backup. The live database still had WAL and shared-memory files.
+On December 26 a Python 3.13 helper and the 2.5.13 DHI application
+restored a scheduled backup from the original QNAP claim on a different
+worker. Native login, monitor and history checks passed. The archive,
+monitor and heartbeat results matched the backup receipt after shutdown.
+The live database still uses local storage.
 The [execution fence checks](../runbooks/feature-validation/uptime-kuma-validation.md)
 and Cilium isolation remain separate requirements.
 Recovery requires a reviewed writer-fenced operation with matching schema/image.

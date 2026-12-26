@@ -3,6 +3,17 @@ type: runbook
 title: "Cilium networking and policy"
 description: "Cilium networking and policy in the homelab."
 tags: [homelab, operations]
+sources:
+  - id: openwiki-source-899dfb66ff59445f4f999317
+    resource: repo://clusters/homelab/apps/bazarr/reconcile-access.yaml
+  - id: openwiki-source-ad3afa64bb7c2940c7e027a0
+    resource: repo://clusters/homelab/apps/deluge/backup-cronjob.yaml
+  - id: openwiki-source-da0580e7105031c273de370a
+    resource: repo://clusters/homelab/apps/deluge/restore-verification.yaml
+generated: { by: "codex", at: "2026-12-26T06:58:31.153Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T18:15:34.611Z
 ---
 
 # Cilium networking and policy
@@ -1542,7 +1553,7 @@ The [backup component](../../clusters/homelab/components/backup-mtls/kustomizati
 enrolls the scheduled backup Pod in ambient mode. It uses the Pod's existing
 `app.kubernetes.io/name` for both the strict mTLS selector and the inbound
 deny policy. These jobs serve no clients. Use the component only in an app
-with one CronJob, as in Bazarr, Cleanuparr, Maintainerr, Radarr, Seerr, Sonarr
+with one CronJob, as in Bazarr, Maintainerr, Radarr, Seerr, Sonarr
 and Uptime Kuma. The policies also cover enrolled initial backup Pods sharing
 that label. Do not recreate completed Jobs to enroll them.
 
@@ -1565,9 +1576,7 @@ the original claims, schedules and backup files intact.
 
 - Check the OpenWiki Service over a loopback port-forward and verify its
   public tunnel origin separately. Record any pre-existing DNS gap.
-- Request Immich's `/api/server/ping` and Fleet's `/healthz`. Verify both
-  readers and database Pods retain their identities. Include Fleet's
-  initial backup hook in the comparison. Do not replay that hook.
+- Request Immich's `/api/server/ping` and verify the reader and database Pods retain their identities.
 - Render cert-manager's post-install startup API check with its dedicated
   service account. Verify its policy selects the Job and allows the
   Kubernetes API. Use server-side dry runs for certificate admission.
@@ -1577,13 +1586,11 @@ the original claims, schedules and backup files intact.
 
 ### Verify storage and registry traffic
 
-Continue the same serial expansion through Sure, storage and Harbor.
+Continue the same serial expansion through storage and Harbor.
 Check both directions on each managed endpoint before changing the
 namespace selector. Record the previous selector and resource version.
 Use the rollback procedure above on any regression.
 
-- Keep the Sure web Deployment at zero. Check PostgreSQL, Redis and the
-  scheduled backup identity and result without starting the web client.
 - Compare the NFS provisioner chart and the platform storage overlay.
   Check the provisioner and both canary Jobs. The reader and writer
   need mounted files and have no Pod network grants. Confirm both
@@ -1647,7 +1654,7 @@ namespace and `AuthorizationPolicy/mesh-default-deny` in media, without
 pruning. Preserve the existing drift and replica counts. Do not enable
 ambient on the entire media namespace. Seerr requires strict mTLS even on
 port 5055. Check Seerr, Prowlarr, Radarr, Sonarr, both PostgreSQL
-instances and suspended Deluge Jobs before and after reconciliation.
+instances and scheduled Deluge Jobs before and after reconciliation.
 
 ### Controller and ingress exceptions
 
@@ -1696,11 +1703,11 @@ separately. Keep an empty allowlist until those dependencies are known.
 
 Check namespace-only peers even when the client or server is absent.
 Recreating the retired Octelium namespace would have granted every Pod in
-it access to Bazarr and Cleanuparr. Keep the Traefik Pod selectors on
-both routes and verify the individual application and backup policies
-without starting the paused servers.
+it access to Bazarr. The [Bazarr policies](../../clusters/homelab/apps/bazarr/reconcile-access.yaml)
+restrict Traefik by namespace, Pod label and service account. Verify the
+application and backup policies independently.
 
-Extend the same boundary to the AgentBox pilots, octelium-public,
+Extend the same boundary to the AgentBox pilots,
 Cordium, Kagent, cilium-check-2467 and Mastodon. Preserve zero replicas
 and suspended jobs. Failed diagnostic Pods are historical records.
 Mastodon's active PostgreSQL and Redis Pods already have bidirectional

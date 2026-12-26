@@ -14,7 +14,7 @@ inputs = {
         repoURL        = "harbor.stinkyboi.com/mirror/helm"
         chart          = "crossplane"
         path           = "."
-        targetRevision = "2.3.3"
+        targetRevision = "2.5.0"
         helm = {
           releaseName = "crossplane"
           # No packages or compositions installed; retain CRDs/RBAC in standby.

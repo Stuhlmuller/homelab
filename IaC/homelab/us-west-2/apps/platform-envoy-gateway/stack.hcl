@@ -4,11 +4,27 @@ locals {
 
 inputs = {
   defaults     = local.shared.argocd_defaults
-  dependencies = ["../../istio/argocd", "../../cert-manager/argocd", "../../platform-gateway-api-crds/argocd"]
+  dependencies = ["../../argocd-image-updater/argocd", "../../istio/argocd", "../../cert-manager/argocd", "../../platform-gateway-api-crds/argocd"]
   metadata = {
     annotations = {
       "argocd.argoproj.io/compare-options" = "ServerSideDiff=true"
     }
+  }
+  image_update = {
+    images = [
+      {
+        alias        = "gateway"
+        image_name   = "harbor.stinkyboi.com/mirror/docker.io/envoyproxy/gateway:v1.9.2"
+        source_paths = ["clusters/homelab/platform/envoy-gateway/values.yaml"]
+        helm         = { spec = "global.images.envoyGateway.image" }
+      },
+      {
+        alias        = "envoy"
+        image_name   = "harbor.stinkyboi.com/mirror/docker.io/envoyproxy/envoy:distroless-v1.39.3"
+        source_paths = ["clusters/homelab/platform/envoy-gateway/values.yaml"]
+        helm         = { spec = "global.images.envoyProxy.image" }
+      }
+    ]
   }
   spec = {
     destination = {

@@ -9,5 +9,4 @@ resources:
   - externalsecret.yaml
   - postgres-networkpolicy.yaml
   - postgres-service.yaml
-  - postgres-statefulset.yaml
   - virtualservice.yaml

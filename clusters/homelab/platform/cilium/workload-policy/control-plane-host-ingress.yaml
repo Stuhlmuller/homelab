@@ -21,7 +21,6 @@ spec:
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: tailscale
-            io.cilium.k8s.policy.serviceaccount: proxies
             k8s:tailscale.com/managed: "true"
             k8s:tailscale.com/parent-resource-type: connector
             k8s:tailscale.com/parent-resource: homelab-exit-node
@@ -187,6 +186,10 @@ spec:
             app.kubernetes.io/name: descheduler
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: kube-system
+            io.cilium.k8s.policy.serviceaccount: vpa-recommender
+            app: vpa-recommender
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
             io.cilium.k8s.policy.serviceaccount: metrics-server
             app.kubernetes.io/instance: metrics-server
             app.kubernetes.io/name: metrics-server
@@ -233,21 +236,18 @@ spec:
             k8s:app.kubernetes.io/name: k8s-gateway
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: tailscale
-            io.cilium.k8s.policy.serviceaccount: proxies
             k8s:tailscale.com/managed: "true"
             k8s:tailscale.com/parent-resource: adguard-dns
             k8s:tailscale.com/parent-resource-ns: automation
             k8s:tailscale.com/parent-resource-type: svc
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: tailscale
-            io.cilium.k8s.policy.serviceaccount: proxies
             k8s:tailscale.com/managed: "true"
             k8s:tailscale.com/parent-resource: adguard-dns-secondary
             k8s:tailscale.com/parent-resource-ns: automation
             k8s:tailscale.com/parent-resource-type: svc
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: tailscale
-            io.cilium.k8s.policy.serviceaccount: proxies
             k8s:tailscale.com/managed: "true"
             k8s:tailscale.com/parent-resource: bulldozer-hook
             k8s:tailscale.com/parent-resource-ns: traefik
@@ -260,20 +260,17 @@ spec:
             k8s:tailscale.com/parent-resource-type: proxygroup
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: tailscale
-            io.cilium.k8s.policy.serviceaccount: proxies
             k8s:tailscale.com/managed: "true"
             k8s:tailscale.com/parent-resource: codex-signer
             k8s:tailscale.com/parent-resource-ns: traefik
             k8s:tailscale.com/parent-resource-type: ingress
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: tailscale
-            io.cilium.k8s.policy.serviceaccount: proxies
             k8s:tailscale.com/managed: "true"
             k8s:tailscale.com/parent-resource: homelab-exit-node
             k8s:tailscale.com/parent-resource-type: connector
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: tailscale
-            io.cilium.k8s.policy.serviceaccount: proxies
             k8s:tailscale.com/managed: "true"
             k8s:tailscale.com/parent-resource: n8n-webhook
             k8s:tailscale.com/parent-resource-ns: traefik
@@ -284,21 +281,18 @@ spec:
             k8s:app: operator
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: tailscale
-            io.cilium.k8s.policy.serviceaccount: proxies
             k8s:tailscale.com/managed: "true"
             k8s:tailscale.com/parent-resource: policy-bot-hook
             k8s:tailscale.com/parent-resource-ns: traefik
             k8s:tailscale.com/parent-resource-type: ingress
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: tailscale
-            io.cilium.k8s.policy.serviceaccount: proxies
             k8s:tailscale.com/managed: "true"
             k8s:tailscale.com/parent-resource: traefik-private
             k8s:tailscale.com/parent-resource-ns: traefik
             k8s:tailscale.com/parent-resource-type: svc
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: tailscale
-            io.cilium.k8s.policy.serviceaccount: proxies
             k8s:tailscale.com/managed: "true"
             k8s:tailscale.com/parent-resource-ns: envoy-gateway-system
             k8s:tailscale.com/parent-resource-type: svc
@@ -316,6 +310,7 @@ spec:
                 - immich-tailnet
                 - langfuse-tailnet
                 - litellm-tailnet
+                - openclaw-tailnet
                 - maintainerr-tailnet
                 - n8n-tailnet
                 - pocket-id-tailnet
@@ -326,21 +321,18 @@ spec:
                 - uptime-kuma-tailnet
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: tailscale
-            io.cilium.k8s.policy.serviceaccount: proxies
             k8s:tailscale.com/managed: "true"
             k8s:tailscale.com/parent-resource: opengym-tailnet
             k8s:tailscale.com/parent-resource-ns: envoy-gateway-system
             k8s:tailscale.com/parent-resource-type: svc
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: tailscale
-            io.cilium.k8s.policy.serviceaccount: proxies
             k8s:tailscale.com/managed: "true"
             k8s:tailscale.com/parent-resource: tailnet-dns
             k8s:tailscale.com/parent-resource-ns: tailnet-dns
             k8s:tailscale.com/parent-resource-type: svc
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: tailscale
-            io.cilium.k8s.policy.serviceaccount: proxies
             k8s:tailscale.com/managed: "true"
             k8s:tailscale.com/parent-resource: tailnet-dns-secondary
             k8s:tailscale.com/parent-resource-ns: tailnet-dns

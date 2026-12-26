@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:244d0a77dd0fd9d5a8e9812afa29d98e970cfa4d02246db8ba2daba2bf0b3cc3",
+  "pageVersion": "sha256:ad4d342c99e7226ce67aedc5e1a34ae9857e8c84a70651e80c3216e412e69d55",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
@@ -30,7 +30,7 @@
         },
         {
           "resource": "repo://clusters/homelab/apps/traefik/values.yaml#L99-L132",
-          "version": "repo-lines-v1:sha256:4bcea67c80cb22ad7bc71c03fb56ff697747b2929def38373e5f02b0119f3adc:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MDRhOGI0YTI5MTA5NTk4MTU5NThiM2ZmYjE5NGY0ZDcyYTU4ZTIwZTBkYWZkNDEzYzY3NjgzNGM5MzM3ODciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA0YTYyYmFjNjljYmRmYTUzMDFhYjQ3M2Y4MGRhOGQ5MTkzMzJiM2MwYjBiNzMwM2ExNThkZmUwYWRiM2ExOGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU2ZmMwNGNmNDJkNmM5NjM2MDhiYTIzZjIwYzkyMTcwMGZhZTE3NTllYzQ1Yzg2MGVlZTc3MjU1NDcyNzIzMjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcxM2FhZGVmOTUyM2VmMzA5ZGU3NzlhNTA1ZDc2YzljYzI2MjdkZGI0NzJkODExYTlmNWY0ZGQ5YzQ3ODRkY2EifQ"
+          "version": "repo-lines-v1:sha256:659b2ac316fcf93337cf8d6788d3e2ac8cd1526a8cb54deaba10fcdee7a57051:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MDRhOGI0YTI5MTA5NTk4MTU5NThiM2ZmYjE5NGY0ZDcyYTU4ZTIwZTBkYWZkNDEzYzY3NjgzNGM5MzM3ODciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA0YTYyYmFjNjljYmRmYTUzMDFhYjQ3M2Y4MGRhOGQ5MTkzMzJiM2MwYjBiNzMwM2ExNThkZmUwYWRiM2ExOGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU2ZmMwNGNmNDJkNmM5NjM2MDhiYTIzZjIwYzkyMTcwMGZhZTE3NTllYzQ1Yzg2MGVlZTc3MjU1NDcyNzIzMjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcxM2FhZGVmOTUyM2VmMzA5ZGU3NzlhNTA1ZDc2YzljYzI2MjdkZGI0NzJkODExYTlmNWY0ZGQ5YzQ3ODRkY2EifQ"
         }
       ]
     },
@@ -39,12 +39,16 @@
       "statement": "The updater combines a Helm chart with application-local resources and requests one replica.",
       "evidence": [
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/argocd-image-updater/stack.hcl",
-          "version": "repo-file-v1:sha256:550cd9b79368aa3bdb8cf46cb1222ee4e753d29d5031529e71e5612d89518ada"
+          "resource": "repo://IaC/homelab/us-west-2/apps/argocd-image-updater/stack.hcl#L31-L36",
+          "version": "repo-lines-v1:sha256:0b860be50110596cd94cce48559c8282d19e03cc68d937fb39593ba3d64a52f3:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzA2ZTgwN2NlMWMyYjk1YzQ4N2EyY2ZjMmQyMzE3ZjIzYTU0MjBmODM0ZTZjMjI1OTRmM2UwN2Y3ZTY3NTg4NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzk4M2ZjMTQ4M2FlZjk1ZjcyNDk5MGE3NzVmZDI5OTkxODVlM2RiMDc1MjMyMzIwZjAxMWI2MDIzYzgwY2U1OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzFlNTNkOTI3NjVlMGU5NmZhMTgxNDFmNWU3NmQ1M2I2NWMyZDU3ZDE4YTM4MTE4Y2Y0MmFlYWFjYjY2ZjAyMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2ViYmMzMGZkYmNmZGI4YjM5N2M2NmFjMGUwYTg4YmNkYjc3Mzg4ZGI0ZDk2MWE1OWFjYWIxN2JiNTliYTZiYyJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/argocd-image-updater/values.yaml#L1-L12",
-          "version": "repo-lines-v1:sha256:046e041c1508759331120ba3ea9c11158529a48b3da4e14d29fdbc3a1c1a64ed:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI0MWM5YTE0MTM1ZTE2NTcwZjU2ZGYyYzgwZmEzYmNjNzg1YjEzYjkyZjM2YzRjMzg0NzBjM2MwZjU2NjlkMGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyZTY1N2EzMmVhZmZlNGFhNGY3ZGU3OTk0NmZkZTdhNzkzNTBiN2M3ZmJjMTUzNzcyZWIxMzFiZWVhN2MzMmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjExNmQzNWUxYTc1NDRkMjkyOTI3Yzc0YzNmN2VhYjI3NmE0MWJhMDRkZGE4YjE2YWM3YzEwN2VjYmIxMmNiMWMifQ"
+          "resource": "repo://IaC/homelab/us-west-2/apps/argocd-image-updater/stack.hcl#L48-L51",
+          "version": "repo-lines-v1:sha256:453de2a96408aeefbfc8a6fa0e870f25f7ea5e36d061787ca51f08d6f57967b3:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDk1YjhjNWJmODYzNzQzNjcxZGVmM2Y2MzBlYjIzMmQ1OWE3YTYzNGEwNzBmYzQzNmVlYzM3YTg2NzRlNmMzMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzgxMGYzYTIxNzZiZTIwMjEzN2Y3YWRiNTAwZTdkNGZkMGE3ODI5OGY4YjM1YzZhNTdiZDk4ODU1NTMzMGY3MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDY4M2Q3ZWNhODllZTUxMmUzYTgwNDlkYjVjMGY4ZTJkMzBmZDQzNGY1M2UxYWQ4NmVhNzM1YjIyOTM4OGMxMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTQ3MWRiNzY1MmU1MTBkNTYwNjVjZTY0ZmJkNWQwMDNmZDVkODk3NThlNGQ1MjNlNjU2NTE4NzBhNjFiMjM4NCJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/argocd-image-updater/values.yaml#L7-L7",
+          "version": "repo-lines-v1:sha256:5495eb6991f7c134fc9ab2dce6c3a537e06a3f39dd229ee4202343f5e5ddb04c:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTQ5NWViNjk5MWY3YzEzNGZjOWFiMmRjZTZjM2E1MzdlMDZhM2YzOWRkMjI5ZWU0MjAyMzQzZjVlNWRkYjA0YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTQ5NWViNjk5MWY3YzEzNGZjOWFiMmRjZTZjM2E1MzdlMDZhM2YzOWRkMjI5ZWU0MjAyMzQzZjVlNWRkYjA0YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzViMWYyMTM4MTE5MjkxODM3NjBjMjcwYjdkNTEzZTJmZjI4ZjU3MWU3NTkxZGU0NjBhNzBjOWY4OTA3OTk0NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmY5ZDc3NjI4NTY1YzNmNzQ5MWUxNTQxOTEzZjFlZjhmMDFhODhmM2U1ZjBiNTAyMmZjYjNhZDA0MDM5YjQ3YSJ9"
         }
       ]
     },
@@ -53,7 +57,7 @@
       "statement": "The cert-manager Application pins chart v1.20.3 via Harbor.",
       "evidence": [
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/cert-manager/stack.hcl#L9-L19",
+          "resource": "repo://IaC/homelab/us-west-2/apps/cert-manager/stack.hcl#L31-L41",
           "version": "repo-lines-v1:sha256:51dc7e00248fabd129a725267648a2d20bc41ec1ac4bbf71ab17c1c7cf7109e7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwZDZlNGNiNWIyNjQzYWI0NTBiMTVkMGIyYmI0YzI2ZmNkNDNmYzFkNTUxZTBhOWRhNDQ3YmM0NmIwODc4MDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5NzhlMjUwM2I4Y2YzN2EwNmY3ZDZmMGEzYTZiNmZlMzU2OTFmYmNhYjUwYjg3NzVjYWI2ZmFiYzcxYzU5MmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE3Mzc5NTIxNWE0YjRmZWQ0NTMzNWFkN2Q5N2NlMTY5NDI5ZWE4ZWIxNDc1NzBmMTQxZWZlMmNiMGY5ZGU2NGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMwZmRiMjg1ZDZjODM3ZjYzNTEwOWQ5ZDdmMzRjMDJiMGNiM2MwN2NhZTFkY2MwNWM0NWI1Mjg2OGVjOTU4MzcifQ"
         }
       ]
@@ -69,36 +73,38 @@
       ]
     },
     {
-      "id": "claim_ae53698aa9c64b9ebf0ff2796e4da4ea",
-      "statement": "The retained Fleet route manifest describes a dedicated Gateway, independently of live route activation.",
-      "evidence": [
-        {
-          "resource": "repo://clusters/homelab/apps/fleet/httproute.yaml#L22-L39",
-          "version": "repo-lines-v1:sha256:1f3621a5cbcdde7ebc12aeaf512398038d305fccd2d689847933af76d6c2d12e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0MDE0Nzc4NWRkOTNlM2E5YjA0OGIyNmM1NmMzOWMxNjYwODdiOTNkM2M5NDQ3Mzc2OTUzOTgxNmQ0MDc1YTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBhNDcxNTJlMjFkYzEwOTIwNTBiZDc5YzRlN2U4Y2FmZjNlZWRhOGI4ZTVmZmQxYjdjMzcyNzU2MTg2NDQ0ZjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg0ZDM4YjdhOWE1MzE5NTJmNWZmNzQzNmJkNDdmODQ5ZGQ0OGJjNWNkODljZjFjNmNmZWYyNTQ2ZDQ3MTA1NGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhjMGMyZTVhOTc0YmQxODI3OGM2NjNjMWU1YTdjYzA1ZjUwY2VjZjkzZTUzNzQwNzBlN2Q1OWZhMzcwNmNiNDgifQ"
-        }
-      ]
-    },
-    {
       "id": "claim_cc4545c330f04f4dabce546e874ee17a",
       "statement": "Mastodon depends on secret, storage and network registrations with automatic sync disabled.",
       "evidence": [
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/mastodon/stack.hcl#L5-L20",
-          "version": "repo-lines-v1:sha256:006922c1eaea92d6b94aa74c7af4b2d239c59882b538c65a5d5cf11e460819d7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3MTNjM2Y4MGJiODk0NTA3OTI2ZjFkZWIwZjFhNGE1MDgzMDAxMjU5ODFlZDM3MzNiOGJiYzU4Yjk5MjNlZjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlNzAyYzI4MzljNjA2MjU3OTY2ZDBlMTM2MjIxMDc2NGM5ZGNiZDA5NjY2MzMzZDQzMzMwN2U5MTM1YTZkYzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI1OWZlZWEyZjk3N2FkZTEyMWFmOWMwNWRkZGJhYTQ0ZjgyOTExNmY0NDBjMWMyODM3MzIxMmI3NDYwMjA2ZDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ2NzUyZDU5Yzc3YzYzZDljNjQyMTY1NjA0MmI5ZDA2MWU1NjkwYmJlMjkzMWRlNWIxYmM2ZmQ2Y2FkNDI0ZGQifQ"
+          "resource": "repo://IaC/homelab/us-west-2/apps/mastodon/stack.hcl#L37-L41",
+          "version": "repo-lines-v1:sha256:bd497b9537ca67221e7cc6f5383b42723e159ffb53959ca83f91d84d5838d4a6:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjc1YjI5MzhhMDExNGM5MjdkZGUyMmVhMjEyOTFjZjM5NjJiOTE3NmJiYzJiMTkxMjBkY2JhOGIwNjQ3YzBkMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWI2MmY2MGQ4NTkwYTU3OWNmNDZmOGQ2NzM3OGM0YzU3MmI5NjJjZWNjZGI5MGM3YTVmN2I0MmI5NjA3ODJhNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDBkNWY0MzMyNTA2NTFlMzQ3ZDlkYTk1MDdlNGI5M2M4YjRiMjc2YjZmODc0ZGI5ZTdjY2UxOTU2YTgwNjdhMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDFmZDQ1YzQyZWEzNDI3YThlNTZmNzcwNWY3MmFhZWRlZGI1NGFjMjcwZjNlMDNmNTNlZTA5ZTkxMDI2MDJhMSJ9"
+        },
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/mastodon/stack.hcl#L7-L14",
+          "version": "repo-lines-v1:sha256:9afa445a6132ec3ff1f39a0bbbbca103ba4a7e802cad14e78399b28fd13d49c4:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmQ5NjkxZTRhYzk2ZDNiODJlNjMwODQwZmU5YmY3MmRlZDZlMDNmZGVhYTUwMmM4MTY4Njg0MGM4ZjI0OWM3OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzA2NDhmNzdmZDVhOWM2M2IzY2RkMGFmNDlkYWExMjk5MjIwYjc1NDFlODhjYTE3ZWZlMWE2YTExNGI5ZmYyYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmFhYTIwNWE2MzU4N2E3ZTc1ODY2ZjUzZTY3NmU2MDM1ZTlkNDExM2UyOWQyNTYwNTRkODJhZDMxOTlkMWMyOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjg2OGU1MGUwYmY4ZTFjOWM2N2Q1NmFjZTk5MTUzNjYxYjVkNTc5Zjc3ZDVhNGYwYTAxZGQ5MzE3NGRmOTI2NCJ9"
         }
       ]
     },
     {
       "id": "claim_bbfe3bc5163448b29e7b9c8edc6623cb",
-      "statement": "Mastodon declares local PostgreSQL and Redis storage and retains backup and restore schedules.",
+      "statement": "Mastodon declares local PostgreSQL and Redis storage and retains backup and restore schedules. The separate 3Gi mastodon-postgres-debian13-local claim is the logical restore target for the hardened PostgreSQL 18 server.",
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/mastodon/kustomization.yaml",
-          "version": "repo-file-v1:sha256:144439805984e969d8ac5f75775747fda91b4d5db44ea025faf74d3ac00358f1"
+          "version": "repo-file-v1:sha256:a3ac23cc9aba595e139d9e189cb72921134bbcc5fe79ae77494e3e3b4769c4a0"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/mastodon/postgres.yaml#L163-L165",
+          "version": "repo-lines-v1:sha256:42315440e5bacd3b147b77db0aa9141a53f1bd286f56723fbf3d4c132690a57b:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2QyOTRkMGFmNGUxM2QxM2I0ZDNhYzc0NWNkZmI0MDhiMDBmYjIzMmU3OTY2ODI3NzZhYjY0ZmEwNjYxMjhmMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjU1ZWM2ZTQzN2FkNDc4OTk4MDY1NzhiODUyM2M1MGRmYzIwNmRhYzNiMjkxNWE2ZWZhOTU0MjQ0ZGFiYjhhMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTc0MGZmM2MzZTI4NmUyMWJjZWM4YjZhNzFhYzhkYzY4OTAxOTFhNDUxMjBjZDZhYzkwODNhN2Y3YWEzMWU3MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzhkNjc1NmExZTEyYTQ4MzgwYjg1ZjBmNTk3ODc4OTkxODMwYTBhNDA1MTBmN2QzMzU5YmJkMWUwNmI0ZjRlZSJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/mastodon/postgres.yaml#L79-L89",
+          "version": "repo-lines-v1:sha256:7e002a78996283c84cb0a5f784c51442b66d3430ef1f8fc7edbb1edc74468791:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3ZTViNDZkNDM3NDE2Y2Y0YjMxM2Y4ZTNkYzNjM2U2MGZmYWUxZDQ1NWJiYTlhYmIwZTNhY2E0NmYxMzEwMDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdkYmNhZjhhNWFiZjRiZjhlMGZkMThkNTdiYjg1NjhkZjBmMTYxMmNjYzNjMWEwNmQ0MGQ0MmY5YWJlYzg3M2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkzNDgzNmFmZjliMmJkOTQ4MjA0NThkODdlN2ViYzVmODdlMDY5ZWJhMThkMGJjNjQ5YTllNTFiYzFlY2RjOGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJlNWRiNGMxOWJjMzA0Yjk5ZDUzMmVhNGZjZmMwM2I5ZGQwM2RkMTk0ODE3NTdjM2E3ZjRiYjYyOGFkMTdiYmEifQ"
         },
         {
           "resource": "repo://clusters/homelab/apps/mastodon/storage.yaml",
-          "version": "repo-file-v1:sha256:abeea4305b5f972a228162b1e786cacbe12eb797aec1c712ff8085604340cff7"
+          "version": "repo-file-v1:sha256:c8c8ceab9f6358ad588b6c0e9fce19afa6af3ac6958a2f8df90fac2cabc8652d"
         }
       ]
     },
@@ -122,11 +128,11 @@
     },
     {
       "id": "claim_558d8c79808d45099d6904e3b6819981",
-      "statement": "Langfuse web requests 1280 MiB, prefers acer, excludes zimaboard-2 and delays liveness by 600 seconds.",
+      "statement": "Langfuse web requests 1280 MiB, prefers zimaboard-0 and zimaboard-1, excludes zimaboard-2 and delays liveness by 600 seconds.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/langfuse/values.yaml#L42-L69",
-          "version": "repo-lines-v1:sha256:fc2c29166fc01cbc2cab770cd704f7d12a21172127aec92d7ac4808a5fbb5470:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyNzQ1NTk3ZGMwZmIwOTNhNmFjOTY1NjA1ZmUxM2QyZDI5MTgyMzliODdjODZlMTIyNTE0OTAzZjE0MWQzOGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVkYzgzYjMyYjZhYmQ3NWI3OGYzZTA3YTdjMjkyNjg4OGMxNzRhYjE2ZGEzNDYyYzJhZWNjMDBhNTMyMzM3YWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU2ZWVhMjZhMTYxN2EzNGE4ODM0ODk5YTUyNGE5MWJlNzEzMmRiMGI5MDBhZmY5ODA5ZTY1NTUxNmNjYzFlYzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwMTY5YjVmOWFlMzFkMWZmN2U3MTE4NTUxMjNjNGEyYzQ3NTBiY2IzOTIzMTBlYjBmYzVmY2VlYzBhNzM2MTkifQ"
+          "resource": "repo://clusters/homelab/apps/langfuse/values.yaml#L47-L75",
+          "version": "repo-lines-v1:sha256:0a1ac7367596620d5ab4caf449825b8de17a9bca4d152f10413c1f56c960f4ca:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyNzQ1NTk3ZGMwZmIwOTNhNmFjOTY1NjA1ZmUxM2QyZDI5MTgyMzliODdjODZlMTIyNTE0OTAzZjE0MWQzOGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyNDA0ZTFiMjg0M2M3NTMyMTM1MmYwZTVkNjM2Mzk4M2Q1ZmEwZTFiYmI4NmMyMzY4NWQ0MjI1YzRmMzk2MjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU2ZWVhMjZhMTYxN2EzNGE4ODM0ODk5YTUyNGE5MWJlNzEzMmRiMGI5MDBhZmY5ODA5ZTY1NTUxNmNjYzFlYzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE5NmUzZmFkZWRkOThmNTM3M2JjNmU3ZGRjYmYwNjk4YTY2YTU1MGUwODIxOWU5ZTI4ZmMzZTcwZmU1ODI0OTkifQ"
         }
       ]
     },
@@ -150,15 +156,19 @@
     },
     {
       "id": "claim_c5d8577df3674b02a5ab90e556b69f6e",
-      "statement": "Tailnet DNS depends on Tailscale and Traefik and watches approved Services.",
+      "statement": "Tailnet DNS depends on Tailscale, Traefik and Image Updater and watches approved Services.",
       "evidence": [
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl#L5-L11",
-          "version": "repo-lines-v1:sha256:e8ad9fa9d2f6995b2e48fb514a7c3003ba3372f3ba6d45e35433998f26b1f0d4:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTcxM2MzZjgwYmI4OTQ1MDc5MjZmMWRlYjBmMWE0YTUwODMwMDEyNTk4MWVkMzczM2I4YmJjNThiOTkyM2VmNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjU5ZmVlYTJmOTc3YWRlMTIxYWY5YzA1ZGRkYmFhNDRmODI5MTE2ZjQ0MGMxYzI4MzczMjEyYjc0NjAyMDZkMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjRmNTdkMDJhMDk5NzZjNGQ2NjMzZDk3YTMyOTdlNTVmYTQwZWMxMjliM2UyOWNiNTYzOTcxMzE4MjBkYTkxYiJ9"
+          "resource": "repo://IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl#L23-L28",
+          "version": "repo-lines-v1:sha256:eb0c37f05ff58a1a69b036e111ad9c11589438c0b304bbc32ca8898bf739423a:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2RkOTNmODljODhhOGQyYmYyODA2ZGU3OTE3OGQ4YzdiOGJjZjNiYmMzZjMwZmNmY2JhMTRhNjEzN2E4MDU1ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTMwMDAyMTc1YWI4ZjhhMTdhYmYzYzlhNDI1ZmZjZDVjZmE1Y2IwM2IzODdhODBmNmY4ZDZlNGE1MzM0OWYxOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjRmNTdkMDJhMDk5NzZjNGQ2NjMzZDk3YTMyOTdlNTVmYTQwZWMxMjliM2UyOWNiNTYzOTcxMzE4MjBkYTkxYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2ViYmMzMGZkYmNmZGI4YjM5N2M2NmFjMGUwYTg4YmNkYjc3Mzg4ZGI0ZDk2MWE1OWFjYWIxN2JiNTliYTZiYyJ9"
         },
         {
-          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L69-L75",
-          "version": "repo-lines-v1:sha256:8ac7ec6b35b4ab6c7d5924ea689a94b19ffa2e85e782e34b96930f0cb0a6241c:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzAyNzA0MzNkOTc4ODBjOWVjYTlmOTZkYjdmNTYzODM1Y2U2MzY3MDg4N2VhMGIzMzIyNTRlYzhjNTIxNmE3ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2YwMTQzNGU0YTM0OTUyYjA3YjM0ZWVhODUzYTc3MmRiMzAwZGJjMzgxNzY1YjdkMzZhYjVjZGMxMDUzY2I2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGMwYTNiNjE4NjE1NDlkYjFlYzMwMzRmNzVkYTA1NjdjZWNkOTNiZDQ2YTE0OWUwMTJlNmJiMGQ1NTQ2ZjQ1NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGZlMDY0ZGFjMTJlYmYxNjE4ZTAyYTUwYmU2MmFkYjI3ZjFjYjlmZmEzOWY2MmQ1MTU3ZDdkNzEzMjY0MzUxZCJ9"
+          "resource": "repo://IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl#L7-L14",
+          "version": "repo-lines-v1:sha256:d4a974c9969988a4fc29fe9c3d05bed63ca4df33c17d0cbab1c17b49819f3d8f:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzg1YmE0OGI5MTFlN2IwMzM3NjQzOGY4N2JjNGRmOTY5YWJiZTMyNjJlZmYyMGQ5MTBkMTcxNTYxMzYzZWVmYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODNiMTI0MjljMDQ1ZGIyMDg0NGViYTI5MDk4ZWRhODg3OGIwZThlN2FhNzVkYmRhOGExZTQwNTNkMDdmZTFkYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWUxNTk2MDE1YzYwZDAzYzk1OTc2NzhlYWJjNzRmMzNjOTJhZWVhNTAxY2Y3ZDcyMDQyMTI0MmRmYTBiMDFiMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjk2YjEyYWNhZmZmMTA5NGFhMDliOTdiY2UwYjU5NWE2YmEzODZiMWUxODY2MDkxM2YyNTE2MTRkZDhmZmViNyJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L68-L74",
+          "version": "repo-lines-v1:sha256:8ac7ec6b35b4ab6c7d5924ea689a94b19ffa2e85e782e34b96930f0cb0a6241c:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzAyNzA0MzNkOTc4ODBjOWVjYTlmOTZkYjdmNTYzODM1Y2U2MzY3MDg4N2VhMGIzMzIyNTRlYzhjNTIxNmE3ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2YwMTQzNGU0YTM0OTUyYjA3YjM0ZWVhODUzYTc3MmRiMzAwZGJjMzgxNzY1YjdkMzZhYjVjZGMxMDUzY2I2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjM2MDRiNTU1YTc1NTk0OWU5ODczNjI0ODc5YjBiMzdkNmNhZTkzNDUxYzgyMjg1MzNhODg3NjNlOWM5ZDc2YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGZlMDY0ZGFjMTJlYmYxNjE4ZTAyYTUwYmU2MmFkYjI3ZjFjYjlmZmEzOWY2MmQ1MTU3ZDdkNzEzMjY0MzUxZCJ9"
         }
       ]
     },
@@ -172,7 +182,7 @@
         },
         {
           "resource": "repo://clusters/homelab/apps/renovate/cronjob.yaml",
-          "version": "repo-file-v1:sha256:aa0fc06f606c41151a7fdeb5b35b767a718855f25ebc2407d19099c1f8792226"
+          "version": "repo-file-v1:sha256:9bc9470240b1b4baec9870c1d85fa43a1a2d1b10a37414fc5b66733500aed993"
         },
         {
           "resource": "repo://clusters/homelab/apps/renovate/nfs41-cache-pvc.yaml",
@@ -182,11 +192,11 @@
     },
     {
       "id": "claim_af434c04a9eb4187b151af1658217b9b",
-      "statement": "The legacy OpenClaw deployment requests one replica and suspends runtime backups.",
+      "statement": "The legacy OpenClaw deployment requests one replica and schedules daily runtime backups.",
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/openclaw/runtime-backup.yaml#L9-L16",
-          "version": "repo-lines-v1:sha256:2d55c241124db40a1ad451e754de4a91e5cb8dcab7d8b3d7cbe34dae2bc54263:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWNmODNhZTk4NDk1OGM1NjFhYzk2NGMwNDc0MTIwNTRkOThiODhmZWI0YWE1NTgwZjA2Nzk4NmNiODcyYWNhMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTUzMTk0ODMwZDkwZWFjMDBlZmQ1ZmI4MzY4NjgxZDUwNjhiMWYwNzlkMTRhNmRkMzhlYTkzZGY5NmE5YTY5ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTU0MjExMzk5NzQwMzFjMzQ4MmNiOTljNzU4MzRlZDgwNzA3NjAwYWQ0M2ZhYjZhMjA4ZDA2ZjkyZTYzM2MxNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzFiMDBmN2U2ZjkwMGZjNTk0NzEzMjk0N2FhZmNhYzAzMGE0N2JlYWRhZDUwNDZhY2QxNDBjOWEzYWYxZDU4ZiJ9"
+          "version": "repo-lines-v1:sha256:2483aedc124e14303914558e6ef9853f567df5d77a30e3279af9ab9adc255d24:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWNmODNhZTk4NDk1OGM1NjFhYzk2NGMwNDc0MTIwNTRkOThiODhmZWI0YWE1NTgwZjA2Nzk4NmNiODcyYWNhMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTUzMTk0ODMwZDkwZWFjMDBlZmQ1ZmI4MzY4NjgxZDUwNjhiMWYwNzlkMTRhNmRkMzhlYTkzZGY5NmE5YTY5ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTU0MjExMzk5NzQwMzFjMzQ4MmNiOTljNzU4MzRlZDgwNzA3NjAwYWQ0M2ZhYjZhMjA4ZDA2ZjkyZTYzM2MxNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzFiMDBmN2U2ZjkwMGZjNTk0NzEzMjk0N2FhZmNhYzAzMGE0N2JlYWRhZDUwNDZhY2QxNDBjOWEzYWYxZDU4ZiJ9"
         },
         {
           "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L1-L10",
@@ -196,11 +206,11 @@
     },
     {
       "id": "claim_49dae6fe73894d9cbe7749c26f7ef825",
-      "statement": "The Envoy Gateway Application depends on the Gateway API CRDs, Istio and cert-manager.",
+      "statement": "The Envoy Gateway registration depends on Image Updater, Istio, cert-manager and the Gateway API CRDs.",
       "evidence": [
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/platform-envoy-gateway/stack.hcl#L5-L9",
-          "version": "repo-lines-v1:sha256:a2579adcd64893e993dcde21d46e9cb2d0e80793b1dd4ab606d38262761e07c8:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTcxM2MzZjgwYmI4OTQ1MDc5MjZmMWRlYjBmMWE0YTUwODMwMDEyNTk4MWVkMzczM2I4YmJjNThiOTkyM2VmNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjY3MDJjMDY1YjdmMWUxYzdhOGQyMDg3ZjAwOWE0ZWM2NDY1YmY4MWQxODgzY2EwYWJhMjhhZGVlNDYyZThmZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjU5ZmVlYTJmOTc3YWRlMTIxYWY5YzA1ZGRkYmFhNDRmODI5MTE2ZjQ0MGMxYzI4MzczMjEyYjc0NjAyMDZkMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjhhNzMwMmEwMDZlMDg5YjBkMzI0YzU2YjUwNjcyZjNhMjM2YzA4ZDU0YmIwY2JkMzQ5NGM1ZTVlOThmM2YxOCJ9"
+          "resource": "repo://IaC/homelab/us-west-2/apps/platform-envoy-gateway/stack.hcl#L7-L7",
+          "version": "repo-lines-v1:sha256:7bd3eee9ed69aa2b0891ba3375abb6aadbcf6c1cb1e22380fe7cd05b7cbfd815:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2JkM2VlZTllZDY5YWEyYjA4OTFiYTMzNzVhYmI2YWFkYmNmNmMxY2IxZTIyMzgwZmU3Y2QwNWI3Y2JmZDgxNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2JkM2VlZTllZDY5YWEyYjA4OTFiYTMzNzVhYmI2YWFkYmNmNmMxY2IxZTIyMzgwZmU3Y2QwNWI3Y2JmZDgxNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWUxNTk2MDE1YzYwZDAzYzk1OTc2NzhlYWJjNzRmMzNjOTJhZWVhNTAxY2Y3ZDcyMDQyMTI0MmRmYTBiMDFiMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjBkODBkNTg1MTI1MGI0YmY3NDEzYmQyNjQ4MjNhYzNhZDI5NGNmMjgzZDJmMmFhZTlkNmU4OWYxNTU1NTBkMSJ9"
         }
       ]
     },
@@ -211,30 +221,6 @@
         {
           "resource": "repo://clusters/homelab/apps/litellm/values.yaml#L1-L6",
           "version": "repo-lines-v1:sha256:5d22794315cb21833e35ca0daf81d78a4bb72c2f90b1b8aa8cfc21b3cd164295:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGNiYTVhYjFiMTAxY2E2NGVjNTUzNWQwNGY4YmMzMGQwMDk2ZWMzMWUzNjFiMWNjM2RkMjM3YmFkZGJiODdkMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODhmODUyZjJjYjBmZmNmOGMyODYxMDZhMjhmM2U1MGJjNmZiMzEwNDgzYzcxY2NiNWEwZjg4MGU2NDU5NTg0MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTY1ZmJiNGJjZGFjNTZiNjY2ZDFiODUyMzFiNWM3YmNkMmRmODZiOWFkOWExNWRiZTE1ZDVkNzJkMTNhODZhYiJ9"
-        }
-      ]
-    },
-    {
-      "id": "claim_765bd39c40034b66970cbee16651277f",
-      "statement": "The Enterprise foundation declares PostgreSQL and ExternalSecrets under manual sync.",
-      "evidence": [
-        {
-          "resource": "repo://IaC/homelab/us-west-2/apps/openclaw-enterprise-foundation/stack.hcl",
-          "version": "repo-file-v1:sha256:d68e6f3729eaf1173885058c41e96338a995b7a256b94f7ec6bf14bfd3d8a73c"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/openclaw-enterprise-foundation/kustomization.yaml",
-          "version": "repo-file-v1:sha256:2dd8f41474d29f446c5d7ddc133b3b6aa56dd6be0399b8d6a26ccc36fdc204d2"
-        }
-      ]
-    },
-    {
-      "id": "claim_c0276db66dfe4a428c7de7fa5fb37afb",
-      "statement": "The Enterprise chart references a pinned upstream revision and local values with automatic sync disabled.",
-      "evidence": [
-        {
-          "resource": "repo://IaC/homelab/us-west-2/apps/openclaw-enterprise/stack.hcl",
-          "version": "repo-file-v1:sha256:5f9c22674e3bc622f8cccf29a653794836c211b0d09613e18967482d99ee7212"
         }
       ]
     },
@@ -263,54 +249,54 @@
       ]
     },
     {
-      "id": "claim_006286d3b86c4ef88c852ec628513ff6",
-      "statement": "The journal operator includes a retained local storage class and scoped reader role.",
-      "evidence": [
-        {
-          "resource": "repo://clusters/homelab/apps/openclaw-enterprise-operator/journal.yaml",
-          "version": "repo-file-v1:sha256:49d2cf4bb55085c72ed748fdb5fffcacc4845392e0927e0d21c8a1031f953103"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/openclaw-enterprise-operator/rbac.yaml",
-          "version": "repo-file-v1:sha256:689536c34469f4160f3513dad5445ffa65c57113a03501f03aa4e9ab48cf3303"
-        }
-      ]
-    },
-    {
-      "id": "claim_d0294ea2ad664c5d91b923725fd4fc53",
-      "statement": "Enterprise backup checks writer stop and consistent recovery material.",
-      "evidence": [
-        {
-          "resource": "repo://clusters/homelab/apps/openclaw-enterprise-foundation/backup.sh#L10-L38",
-          "version": "repo-lines-v1:sha256:6000a2028713bd0c1d247e9756c6e2fc81b13f48a65e7f75923b587b843cfa7a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM1NWU1MmY3N2Q0YjhlYTVhMWQwMDY4ZTM4OWU0MzcwOGY2MWFkMmRiM2I3N2FiZWRlZGVmNWYxYmMwMWNmMzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNmYTdiZjRhYjQwYjk2OGQ1M2FkNmU2YWQ5MDRiN2Q2ZGIzZDlhMjY0NjRmZDljN2ZlM2MyOTE3ZTViM2M0ZDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFlYWVjMWFjMTRiNzRlNzdhZGI2MTU2NGY1NjE4ZGVhMmRhNzkwOGFiYjUyNjNjZGYxOWVkOThkOTI3OGJjNjAifQ"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/openclaw-enterprise-foundation/backup.sh#L70-L74",
-          "version": "repo-lines-v1:sha256:48728843c860f5925c79de043403d886133673d1e8dbc8351935e9cb051fdeed:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzg2ZjU1ZDNlOTdhZGJiMmJiMjY2Y2I3NzBiNGU4Y2M5YmJlOTNmZjZhYTkwZDkzYjkxMzQ0MzVhMjQ0NzI2MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjMxYzdkYmI5NDFiMjQ5NDNjNzczNTQzYWFmMzcyZTk3NTMxNGFhZjk0MmVjYjJhOGQ3YWVmNjUxMDExNjRhYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDE3MmIyNTBmOTVlMTlhYWFmNDdiZWFiNDVjZGQwYmIzMGZkNzFmNWFlNzdkYTRlZjUzNmVhYTBkZDY3NThmMSJ9"
-        }
-      ]
-    },
-    {
       "id": "claim_204e72b52f294fa5b27b973aa1c76d8d",
       "statement": "The registered Istio charts use 1.27.3.",
       "evidence": [
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/istio/stack.hcl#L130-L137",
-          "version": "repo-lines-v1:sha256:47b4a53fcfcc8726d513dbecb55e026a657212d77e9a692869a05c2ed22b0146:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDk1YjhjNWJmODYzNzQzNjcxZGVmM2Y2MzBlYjIzMmQ1OWE3YTYzNGEwNzBmYzQzNmVlYzM3YTg2NzRlNmMzMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjNjZmYxZDQxNTNhNzhkYzgzZGE0ZjI1MjUyY2QxMDI1OTk3ZDAwODUzZGE5ZGQ1NDUwZWM3YzBhYWM2ZjcxNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjhhYjViZTM2YTgzNGNhYzA3MjMzMjQ5OTk0ZGMxZTk5NmNiNTgxY2RkMmVhODlmMGMwN2Y1ZjM2MGE4MmJhMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmY0YzM1ZjBkZDYzYjFkMDViN2MzOTQ3MTQzZGExZjNiOGI0YWY3MmZkZDFhYzNhMTAzYWJlNzAwNDlmMjQ2NiJ9"
+          "resource": "repo://IaC/homelab/us-west-2/apps/istio-cni/stack.hcl#L20-L23",
+          "version": "repo-lines-v1:sha256:9c08e3791ae0223801c51fb23d8329e8e8dc12000897f6a8a4e13691220a0f98:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjVhZjc5NjUzNjE2Njg2ZThhNDcyYjZhY2MzZDkxZjg5YmZhM2ZjZWU0MWEzNWY0ZmViMzdkNTE4OGY4ZTFkOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDQ4YTkwN2Y0NzE5ODNlMjBhYzA2MjZjYzEwNGM1NWE3YmQ4ZWU5ZDQwMTY1MjkyM2IyNjA1MWVkNDkyYzhmYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzczYjU4OTI1MjU5NGIxYzBlM2NiYjY4YWVhNTgxMDg2NmM4ZDRhNThhMTY1N2RiZDZiZDgzYjZkZDVjZDVhOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjA2MTI0NTM4YjFhMDAxOTllNzk3NWIxYjNiNTRlOTJmNmFhNGY3MGIzMDFiZmY3YWYyMjI5YjIwZWVhMTY2NiJ9"
         },
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/istio/stack.hcl#L34-L51",
-          "version": "repo-lines-v1:sha256:cc2c9fb46c43dfc91c9830d008c1a8cb2c009ab70567c2bdf2fd48497c2b6298:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5NWI4YzViZjg2Mzc0MzY3MWRlZjNmNjMwZWIyMzJkNTlhN2E2MzRhMDcwZmM0MzZlZWMzN2E4Njc0ZTZjMzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5Yjg1NmE0NDNhYzdhOWUwMGY5Y2FjNzk0N2RlZjZiOTEyNmM5NGY3NGNjZDQ3ZmJjZjM5MTZkMTFlOTA4MjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJhMzQ2MmNkNDIyZWQzZDY4Y2Y2YTczYWVlZjc3ZTI2MjUzODg3MjhlY2ZkZmYyYjgyZjlmYzRlMGEzZTRhODkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY2N2JhN2I4NzFlMGI4OGI1MDE4YmQzNDVjMjhjOGZmNGMyOTM1MTY5YjU2NTRmZWEwZTliYjVhYThjMDE2NzQifQ"
+          "resource": "repo://IaC/homelab/us-west-2/apps/istio-gateway/stack.hcl#L20-L23",
+          "version": "repo-lines-v1:sha256:e685d315091ffbffbb513e94b7d3e58d9b4f7613e3e8476e9032c4832d9ee6d2:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjVhZjc5NjUzNjE2Njg2ZThhNDcyYjZhY2MzZDkxZjg5YmZhM2ZjZWU0MWEzNWY0ZmViMzdkNTE4OGY4ZTFkOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDQ4YTkwN2Y0NzE5ODNlMjBhYzA2MjZjYzEwNGM1NWE3YmQ4ZWU5ZDQwMTY1MjkyM2IyNjA1MWVkNDkyYzhmYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzczYjU4OTI1MjU5NGIxYzBlM2NiYjY4YWVhNTgxMDg2NmM4ZDRhNThhMTY1N2RiZDZiZDgzYjZkZDVjZDVhOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzBkN2E4YTFhMDIzZTU4ZjZlYzdjYWEwNDM0Mjc0Y2IyZTExNjA1N2ZiY2U4YzI0M2Y4OGU2MjNjY2Y4N2Q0OSJ9"
+        },
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/istio-ztunnel/stack.hcl#L20-L23",
+          "version": "repo-lines-v1:sha256:259d6a34ec1f3484a8e0460b132f48b62112e76841fc78da73012485cc63e737:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjVhZjc5NjUzNjE2Njg2ZThhNDcyYjZhY2MzZDkxZjg5YmZhM2ZjZWU0MWEzNWY0ZmViMzdkNTE4OGY4ZTFkOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDQ4YTkwN2Y0NzE5ODNlMjBhYzA2MjZjYzEwNGM1NWE3YmQ4ZWU5ZDQwMTY1MjkyM2IyNjA1MWVkNDkyYzhmYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzczYjU4OTI1MjU5NGIxYzBlM2NiYjY4YWVhNTgxMDg2NmM4ZDRhNThhMTY1N2RiZDZiZDgzYjZkZDVjZDVhOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTczMDlkNDgyM2I3YTg5NjYwYWRiNTFkMzgyYzFkYzExZmRlNDAxNmFhZTVmZjNmNzEzY2JlOWJmODg0YzRhMiJ9"
+        },
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/istio/stack.hcl#L14-L17",
+          "version": "repo-lines-v1:sha256:f5c5d9326e44f12dd9f27eab86b42af004c60178f79834bd1eb3dd47797005fe:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjVhZjc5NjUzNjE2Njg2ZThhNDcyYjZhY2MzZDkxZjg5YmZhM2ZjZWU0MWEzNWY0ZmViMzdkNTE4OGY4ZTFkOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDQ4YTkwN2Y0NzE5ODNlMjBhYzA2MjZjYzEwNGM1NWE3YmQ4ZWU5ZDQwMTY1MjkyM2IyNjA1MWVkNDkyYzhmYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzBiNzJmMjNjZjFmN2VjMzIwOTkzYzRhMGNiMzAxNTA1MjhiYmQzYTA0NjVlYjVkYWQ0MGRiN2E3YmViZTdhYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmEyZWNjYmRmNTgxMjFhNzg3MWMzZjY0MDYxNzRiNDQ1YTI4OWEyZGZlYWI0ZDZjNTJhYjQ1NzA3MGZhMWYzMiJ9"
+        },
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/istiod/stack.hcl#L20-L23",
+          "version": "repo-lines-v1:sha256:c4003547a0ba09768f4a10e0116adc24a4b0b40ef6a61cfed26c2f26cce9272c:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjVhZjc5NjUzNjE2Njg2ZThhNDcyYjZhY2MzZDkxZjg5YmZhM2ZjZWU0MWEzNWY0ZmViMzdkNTE4OGY4ZTFkOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDQ4YTkwN2Y0NzE5ODNlMjBhYzA2MjZjYzEwNGM1NWE3YmQ4ZWU5ZDQwMTY1MjkyM2IyNjA1MWVkNDkyYzhmYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzczYjU4OTI1MjU5NGIxYzBlM2NiYjY4YWVhNTgxMDg2NmM4ZDRhNThhMTY1N2RiZDZiZDgzYjZkZDVjZDVhOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTI4ZWZkNTUwNDMzOWY3NGIwZjJiNmVjODBmODY0ZjBlM2FiYjA1ZDk5MmI0MjgyMzBkMTFmZDBhZjVmMmVhNSJ9"
         }
       ]
     },
     {
       "id": "claim_02404d1353f440158d86843e10019538",
-      "statement": "The Istio stack selects the Harbor proxy for its upstream chart sources.",
+      "statement": "The Istio base Application selects the Harbor proxy for its upstream chart sources.",
       "evidence": [
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/istio/stack.hcl#L34-L51",
-          "version": "repo-lines-v1:sha256:cc2c9fb46c43dfc91c9830d008c1a8cb2c009ab70567c2bdf2fd48497c2b6298:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5NWI4YzViZjg2Mzc0MzY3MWRlZjNmNjMwZWIyMzJkNTlhN2E2MzRhMDcwZmM0MzZlZWMzN2E4Njc0ZTZjMzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5Yjg1NmE0NDNhYzdhOWUwMGY5Y2FjNzk0N2RlZjZiOTEyNmM5NGY3NGNjZDQ3ZmJjZjM5MTZkMTFlOTA4MjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJhMzQ2MmNkNDIyZWQzZDY4Y2Y2YTczYWVlZjc3ZTI2MjUzODg3MjhlY2ZkZmYyYjgyZjlmYzRlMGEzZTRhODkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY2N2JhN2I4NzFlMGI4OGI1MDE4YmQzNDVjMjhjOGZmNGMyOTM1MTY5YjU2NTRmZWEwZTliYjVhYThjMDE2NzQifQ"
+          "resource": "repo://IaC/homelab/us-west-2/apps/istio-cni/stack.hcl#L20-L23",
+          "version": "repo-lines-v1:sha256:9c08e3791ae0223801c51fb23d8329e8e8dc12000897f6a8a4e13691220a0f98:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjVhZjc5NjUzNjE2Njg2ZThhNDcyYjZhY2MzZDkxZjg5YmZhM2ZjZWU0MWEzNWY0ZmViMzdkNTE4OGY4ZTFkOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDQ4YTkwN2Y0NzE5ODNlMjBhYzA2MjZjYzEwNGM1NWE3YmQ4ZWU5ZDQwMTY1MjkyM2IyNjA1MWVkNDkyYzhmYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzczYjU4OTI1MjU5NGIxYzBlM2NiYjY4YWVhNTgxMDg2NmM4ZDRhNThhMTY1N2RiZDZiZDgzYjZkZDVjZDVhOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjA2MTI0NTM4YjFhMDAxOTllNzk3NWIxYjNiNTRlOTJmNmFhNGY3MGIzMDFiZmY3YWYyMjI5YjIwZWVhMTY2NiJ9"
+        },
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/istio-gateway/stack.hcl#L20-L23",
+          "version": "repo-lines-v1:sha256:e685d315091ffbffbb513e94b7d3e58d9b4f7613e3e8476e9032c4832d9ee6d2:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjVhZjc5NjUzNjE2Njg2ZThhNDcyYjZhY2MzZDkxZjg5YmZhM2ZjZWU0MWEzNWY0ZmViMzdkNTE4OGY4ZTFkOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDQ4YTkwN2Y0NzE5ODNlMjBhYzA2MjZjYzEwNGM1NWE3YmQ4ZWU5ZDQwMTY1MjkyM2IyNjA1MWVkNDkyYzhmYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzczYjU4OTI1MjU5NGIxYzBlM2NiYjY4YWVhNTgxMDg2NmM4ZDRhNThhMTY1N2RiZDZiZDgzYjZkZDVjZDVhOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzBkN2E4YTFhMDIzZTU4ZjZlYzdjYWEwNDM0Mjc0Y2IyZTExNjA1N2ZiY2U4YzI0M2Y4OGU2MjNjY2Y4N2Q0OSJ9"
+        },
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/istio-ztunnel/stack.hcl#L20-L23",
+          "version": "repo-lines-v1:sha256:259d6a34ec1f3484a8e0460b132f48b62112e76841fc78da73012485cc63e737:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjVhZjc5NjUzNjE2Njg2ZThhNDcyYjZhY2MzZDkxZjg5YmZhM2ZjZWU0MWEzNWY0ZmViMzdkNTE4OGY4ZTFkOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDQ4YTkwN2Y0NzE5ODNlMjBhYzA2MjZjYzEwNGM1NWE3YmQ4ZWU5ZDQwMTY1MjkyM2IyNjA1MWVkNDkyYzhmYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzczYjU4OTI1MjU5NGIxYzBlM2NiYjY4YWVhNTgxMDg2NmM4ZDRhNThhMTY1N2RiZDZiZDgzYjZkZDVjZDVhOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTczMDlkNDgyM2I3YTg5NjYwYWRiNTFkMzgyYzFkYzExZmRlNDAxNmFhZTVmZjNmNzEzY2JlOWJmODg0YzRhMiJ9"
+        },
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/istio/stack.hcl#L14-L17",
+          "version": "repo-lines-v1:sha256:f5c5d9326e44f12dd9f27eab86b42af004c60178f79834bd1eb3dd47797005fe:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjVhZjc5NjUzNjE2Njg2ZThhNDcyYjZhY2MzZDkxZjg5YmZhM2ZjZWU0MWEzNWY0ZmViMzdkNTE4OGY4ZTFkOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDQ4YTkwN2Y0NzE5ODNlMjBhYzA2MjZjYzEwNGM1NWE3YmQ4ZWU5ZDQwMTY1MjkyM2IyNjA1MWVkNDkyYzhmYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzBiNzJmMjNjZjFmN2VjMzIwOTkzYzRhMGNiMzAxNTA1MjhiYmQzYTA0NjVlYjVkYWQ0MGRiN2E3YmViZTdhYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmEyZWNjYmRmNTgxMjFhNzg3MWMzZjY0MDYxNzRiNDQ1YTI4OWEyZGZlYWI0ZDZjNTJhYjQ1NzA3MGZhMWYzMiJ9"
+        },
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/istiod/stack.hcl#L20-L23",
+          "version": "repo-lines-v1:sha256:c4003547a0ba09768f4a10e0116adc24a4b0b40ef6a61cfed26c2f26cce9272c:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjVhZjc5NjUzNjE2Njg2ZThhNDcyYjZhY2MzZDkxZjg5YmZhM2ZjZWU0MWEzNWY0ZmViMzdkNTE4OGY4ZTFkOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDQ4YTkwN2Y0NzE5ODNlMjBhYzA2MjZjYzEwNGM1NWE3YmQ4ZWU5ZDQwMTY1MjkyM2IyNjA1MWVkNDkyYzhmYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzczYjU4OTI1MjU5NGIxYzBlM2NiYjY4YWVhNTgxMDg2NmM4ZDRhNThhMTY1N2RiZDZiZDgzYjZkZDVjZDVhOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTI4ZWZkNTUwNDMzOWY3NGIwZjJiNmVjODBmODY0ZjBlM2FiYjA1ZDk5MmI0MjgyMzBkMTFmZDBhZjVmMmVhNSJ9"
         }
       ]
     },
@@ -319,36 +305,118 @@
       "statement": "Seerr, Sonarr and Radarr opt into ambient at pod level.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/radarr/values.yaml#L8-L14",
-          "version": "repo-lines-v1:sha256:9f1a8b88991fd99ba731224bce5661e0a6a4d8528174c2a1688eb62f21b6fd8c:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzI1YjE4NWE5MWU2NjU1MzhjMzJlM2I0Zjk3Y2U2ZDkyZGQ2NzRhMzE4NjI3ZmZjMzg0YzdjYzllZWMzZGVlOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjlmZGU3YWI4MTgwNjYxMDFmNzEyMDI5MmFhOTE3ZTFhODhiMmE5NWI4NmI0Yjc0MzBkYjYyNmI3MjBhZjNjZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODQwMDU2MGUxNTdiNTgxNTdhNjMzMzdkMmNiYzJiY2U5YmFjOGU2YzQwYTBkYTBmNzQxOTQ0YmVjNjU1MjM2MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWU2NjcxOTI4MjNhODRjNjY0YzMzZGVjY2Q1YjIxYTFmNmJmMGI5NjI2NmVjODU2YmNjNmRlMzNmYmFjMTcyMCJ9"
+          "resource": "repo://clusters/homelab/apps/radarr/values.yaml#L8-L13",
+          "version": "repo-lines-v1:sha256:eabc85ddd53353730f241358962ede4a49649bd1de1ed00f772f71b43132c130:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzI1YjE4NWE5MWU2NjU1MzhjMzJlM2I0Zjk3Y2U2ZDkyZGQ2NzRhMzE4NjI3ZmZjMzg0YzdjYzllZWMzZGVlOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGI3NzJhY2M3ZmM0ZDRlZDM4MGJmOWJkMDJmODhlNjk2ODMzYmJiY2NhYjA1Y2JiOGRlOThkOGQ4ZDM3YWMxOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODQwMDU2MGUxNTdiNTgxNTdhNjMzMzdkMmNiYzJiY2U5YmFjOGU2YzQwYTBkYTBmNzQxOTQ0YmVjNjU1MjM2MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2I2ZjZiOWJiZDY0Njc5MjJkYWQxN2QxZDQ0NTdiNjhlZDE5NjkwMWZiNDI1NTdlYjA4ZTA0MDA5M2QxMDYzMSJ9"
         },
         {
           "resource": "repo://clusters/homelab/apps/seerr/values.yaml#L12-L18",
           "version": "repo-lines-v1:sha256:93b8beee6f58e3650acd2d0130e8aebecbb585957d5f8e7739459a9a43f511a1:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTg3ZjcyYmUzNGJiZjA3NTYzZTdiNjNiYzQ0YzRiNTcyYjkxMTcyN2YzNDMyNzNmMTdkZmNhN2FkMDY4YmNkMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2IzNDJiOTdmZGExOGZmZjQ0Mzc0ZWIxZDEyN2FmYTEzYjcwNTJiMjZmNmFlM2ExODU4ZWE5ODA4ODdhYmUwZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNjODI2ZjRjMzE2ODQ2NDBjNWI4ODJlOTAzMWQwNWFiOThhNzY0NTcwMzQ5MDg4YjVhMWRmOTA0MWMzZDQzNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmUzMjk2ZmI2ODljYWZjZTAyYWE3Y2ViZjQ4ZjQ1NWJiMjRlZDRkNGZjZGRlYzgxOTkzZDZiMjY4ZWVhYmQyOSJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/sonarr/values.yaml#L8-L14",
-          "version": "repo-lines-v1:sha256:9f1a8b88991fd99ba731224bce5661e0a6a4d8528174c2a1688eb62f21b6fd8c:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzI1YjE4NWE5MWU2NjU1MzhjMzJlM2I0Zjk3Y2U2ZDkyZGQ2NzRhMzE4NjI3ZmZjMzg0YzdjYzllZWMzZGVlOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjlmZGU3YWI4MTgwNjYxMDFmNzEyMDI5MmFhOTE3ZTFhODhiMmE5NWI4NmI0Yjc0MzBkYjYyNmI3MjBhZjNjZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWU3YjJlNDljZWJhZWUwYWNmZWYwNmExY2I2ZGU0ZWJhYTljYzk0ZmI0NjI5Njk2OTBkOTkwN2RmNDhmYmU2YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWU2NjcxOTI4MjNhODRjNjY0YzMzZGVjY2Q1YjIxYTFmNmJmMGI5NjI2NmVjODU2YmNjNmRlMzNmYmFjMTcyMCJ9"
+          "resource": "repo://clusters/homelab/apps/sonarr/values.yaml#L8-L13",
+          "version": "repo-lines-v1:sha256:eabc85ddd53353730f241358962ede4a49649bd1de1ed00f772f71b43132c130:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzI1YjE4NWE5MWU2NjU1MzhjMzJlM2I0Zjk3Y2U2ZDkyZGQ2NzRhMzE4NjI3ZmZjMzg0YzdjYzllZWMzZGVlOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGI3NzJhY2M3ZmM0ZDRlZDM4MGJmOWJkMDJmODhlNjk2ODMzYmJiY2NhYjA1Y2JiOGRlOThkOGQ4ZDM3YWMxOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWU3YjJlNDljZWJhZWUwYWNmZWYwNmExY2I2ZGU0ZWJhYTljYzk0ZmI0NjI5Njk2OTBkOTkwN2RmNDhmYmU2YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTQ4ODEzZmIxOTYyOTI5MmM2MTg3ZjM5N2ZiMzNhNThiMjZkYzk0ZDM3ZWZkMzYzM2M5ZGNkNTJiYTNiZmQyOSJ9"
         }
       ]
     },
     {
       "id": "claim_451d342ff9f041dc90647c3bd7e10043",
-      "statement": "Maintainerr is paused with no reconciliation or backup jobs in its Kustomization.",
+      "statement": "Maintainerr requests one replica and declares reconciliation and SQLite backup jobs in its Kustomization.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/maintainerr/kustomization.yaml",
-          "version": "repo-file-v1:sha256:35b1f079fabae7bcc5ef53b723662174aabd2d155e1265f7e272c62093b9dc2b"
+          "resource": "repo://clusters/homelab/apps/maintainerr/kustomization.yaml#L12-L17",
+          "version": "repo-lines-v1:sha256:741c0a33af953aa5b9fe1d100670b8d7214f6f7cf4752f29c798ed3f63056b29:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzVhZGY5ZmNjNWE0MmQxZmE3M2JjYTJjZDNlOTAxNmIwYjEyNzg0Yjk2NDQ1Mjk1ZTY1NjE4MDIyNjcxNGQwZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzI5YTViMGIyYWVlNmRjMzQ2YjQ2NjRlNDg5YzhmYWI1NTJhNzQzYTIzOTMwZGNkNDM1MmMxMzc3YWQ0NGFjNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjZmNGY3ZTVhNTc4NjJkNDZmNjhjMjRlMTNiN2FhOTg2MGViZDY5YWZhZGYyNzQyMDUzOTIzYTkxZjNlZDE4ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGY5M2E4NzBlYWQ5MmI1NTlhNTM5MGFlYzE2YWYxNDAyMGFhODllZmIyNTRlZTQxMmU2NzBhY2E2MTdlYWNhNCJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/maintainerr/values.yaml#L1-L8",
-          "version": "repo-lines-v1:sha256:d761a4eaf1c50b77a7ad048feba67249f9bf935a25212bfa08cde0b8c07a0e10:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTkwODVlNTAxMzU4ZDRlZDg2YmViOGE1ZTAwNGQ2NmZlMmFmMGVkZDJhYjcxMzNmODQyZDk1N2VlNjA0M2Q0OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2NjYmYyOTgzMGM2NmU5ZDkzMmE2MmRhNDI0YWM2NDEwNmQ0ZjY0NWJhOTBlNGVmNWM4MTk1ZDZiYTViNzVhMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTY4YjRhOTFjZWFiYjdkZmZhMDk2NjUyMGZlNGU2MGU1NzQwMWEyNjg4N2NjNmQyNzk5NzdlNmU5NGIxZTQyOSJ9"
+          "resource": "repo://clusters/homelab/apps/maintainerr/values.yaml#L3-L5",
+          "version": "repo-lines-v1:sha256:8a65d7f822cb608d8ab84cff2c01f49fd6e401ce1da54511797fe20eb05465bc:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGQ0MGYzM2YyNDcyOTMzZGMzNjVmYmNkZWNkNzkzZDg1ZTNjMGU0YWVlMDA3OTIwNmJhNjIwMTNlM2VjYzk5MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2U0MDRiNDE3M2MyNGFkNjY0MmMyN2U3MzljOTgyYjUwMmUzOGQ1NGU3NjA2YjhhNTJkMDM3N2MzNWM0MTIzZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWM2OWY3ODgwZGY3ZGE4ZGQxNjdiYjlkZTNiNTBhYTk4ZDU0NDNhMzZmNGQ0ZTg1YTczNTBiNWE3YWQ5Y2NjMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTY4NTJiOWVhMDUzMDQzZDcwZDJiY2I3ZTVjODdlNzQ5N2Y0ZDgyZjEyZWRmZDdjZGI2MGFiOTRlNzgwMjU5MiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_08f3bb581d9c46a09648854a01f1de61",
+      "statement": "OpenClaw publishes its dedicated Gateway in private DNS instead of the shared Traefik address.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/openclaw/httproute.yaml#L13-L19",
+          "version": "repo-lines-v1:sha256:d5fb4a41238cbd56a4649e7c404f10a51938b3601b4395c204b3a16a3b845cb6:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTNhZmZjYjcxNDkwYzUzODU3NjA5NzYyMmY1MGQ2NzRlN2RjZTNmMzM5Nzk1MjEzZTA5N2JhNWFlZTliMzYwZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTY3YmVhZWU2ZjY4NGQ5MTJlYmQ5NTIxYTcyMzQyYTc1ZGY5ZWFjNzQxZDNhYzYyZGRiNzJiY2Y3MGNlZWViMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2QzYWFlMzI0YzZhMjIxOWQyOWY1NTkyOWFlNzc1ZGVjODlmNDk4NzIyYzhiOWZmMDhhMGFiM2M4NjgwZDQ0YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjNjNDExOGRjMzA3ODI3ZWQ2MTMyMzk4MDEyN2FlNWM2ZmMzZDc2M2Q2NzRmODJiMTNhYjA1YzI1ZDMzOGRkNCJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/openclaw/kustomization.yaml#L4-L9",
+          "version": "repo-lines-v1:sha256:bf95db77bb1d47e69ecb4cd3ae3f8e41a9915ae406c5533a78b593aeed12f468:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjg2NWE2YWQ1YWZkNzBkMGE3MjU5MzY4ZDRhYTY2YWYzNjhlNjFjMTc2NThlOTM2YTAyYmUyYTg1YjIxYjBiYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDY1ZGUzNDA3M2MwMmJhNGM1MWQ3OWM4MDU4YWU3YzgwYmQzNzU0MmRiOGFmMWIxOTRhMDA5NDVkOGExYWZhMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDZlOGQyOTcxMDI0ZmVjNWNiOWQxMmU3MzdlZDEyZjhhMDBlNTk0NzUwOGIyNmMzNGUyMjJhMDIyZGNjYTY3NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTk0NmNmNmUwN2RkZTRmYTA2YzUxNzY5ZDA2MWJmODM0YWQ2MDdiMjIzNjU4OTc2ZWFmZDY3MDg0N2U0ZGRmOCJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/traefik/values.yaml#L105-L112",
+          "version": "repo-lines-v1:sha256:f9ea26f5dcd6cb347b6098fae969303f2eecdde3a9862378c3b0378a0f107552:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzhhMjRjZjY5MmJjMmM1MDhmNmQ4OTc2N2NmMmMzZGFjMzUyZjVjYjIzNWNmMDVkZWJiMzYyNmU1NzM4NTcyYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzQ3NDBmNmQ3ZTg2YjQzZjhjZDllMTMzMTBjODRiMTRkNTE0ZjBmYWRhYTM5NzU0YjUxYzNjODIxMzU4Yzc4ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjBmMmVjNWFlNGExZGIwMDJiYTdmMDE4MTI3YTY0YmRjYzUwOGVjM2U5YjU4NTExMDdhN2NlMjlmZDg2ZGUwMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTM4ZTE1ZmRjZTIxZDA2NDBmNGUyYzhhNWUxMjYzMWFkMzA2NmQxODRjZTRmMjI1N2JlYjAxZTA0OGUzMTUyMSJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/components/publish-gateway/kustomization.yaml#L5-L17",
+          "version": "repo-lines-v1:sha256:516b4c21b7aaaba32c393cee5bef330addf350107a01b51a33f8e00768cf65c8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI5Y2RiOWFjMzZlNmRjZDNjNzIwYTllMjlkNjNjMDIxYjkzYjcyNGY4NDRmODA1MWNjMjIzNTg4ZGMyZDdhZmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEyMjM4OGNmZThkZGRlZjZiZTc4MmIxZWEzYTQ0MGI0NDc0ODUyNjNiNGYwODQ2NGNjNzkyYWVkZjI1NWM5MDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE5NzhiYzM3YjI0OWM1ZGExM2JjNWI4NDg5ZmNhOWFhZTU5MzNjMmU4NzY2YWY4ZjMyNjhlZDRiZThiYjhjYzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_38f8cb1e196e463791fcfbc54399d997",
+      "statement": "Prowlarr uses one Recreate replica with retained QNAP NFSv4.1 configuration and prefers large workers without the Renovate capacity label.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/prowlarr/config-storage.yaml#L19-L34",
+          "version": "repo-lines-v1:sha256:babd543177d15b9224b5c03ae28cde28a4b32d5af4433c2821927773c4f2e2f7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyOTk3OWRhMWVjZjcwNWEzOWJjYjBkOWVjMjkzYjFjYWE5YzYyMTRmY2I3YmNjMDBhOWUwMDI2N2M1YjdkNTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhlN2I3NTRmMTQxZDdkMTNhNjRkNzdmODYzZmRhNzE3YjAyMzkwOWEwOTMzZDkxYTFjOWY3MWEwYzFkMDViNGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk4M2ZmMDUwZTFjNWM2NzhjNDY2MTNkMjExNzBlMDRiYWVkODE0NWQxZjU4ODZkNGFlZGRkYWYwZmI3OTkxY2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/prowlarr/values.yaml#L196-L205",
+          "version": "repo-lines-v1:sha256:04b0c39d91035ee7541b09d4a167180590fbc3671f6360cd45dacfd5a2c79596:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRlOWU2MjE2YTk0NWNmM2M1ZGQ0NzY1NWY1ZDgyZTcxMmJkMTA3MTBiNDNmOTdlZWFhNTgxOWIxMjUxMzE5NTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM5ODBkOWMzMDc1ZGM4YmI5ZDNkYzY0MDdkZmNiMDlhMzRiYjhkNjk2ZjgzNDAyZTJmOGZjM2JhNmRmZDU0YTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI1YzNlNzczNzg0OTBkOTkxZDgzMjMxNjgyYTAyMjBmYzJiODFhZmRjYmE5YTUzYjUzNmQxMDUzZWQzZDUzNGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/prowlarr/values.yaml#L4-L24",
+          "version": "repo-lines-v1:sha256:4873565a706fb4c63b0e9df817805c2f6119283d3863481d65fb35c9f91aa8c3:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ1MjdlZDlkNTVkN2ZlZmEwODhlOGM5N2ZjYmIwYzExOTdiNmM0OTEzNjE4ZDFmZmU4ZDljNDRjZTk5MmIxZGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJmNDkxM2U4N2M3OWJlODJmYmQzNjFmMGVlNmQ3NDc3YjgwNzg3ZjBiZjUxYzIzMDE2ZjM0MzkyNjg5YjVmNmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY3MGQ4NDllNzMzNzU3ZmY2Yzk2M2YzMTUwNWRlNTc3MjA4Y2Y2YjYxMTZlZWE1ZjhhMzI0YTk0YTBiNTEzMWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBkMzZlNDE4MmIyMTUxNjU4NjAxNmY5ZmFhZGVlNGFhODY1MzA3NGI0ZDYwMTEyYWMwNWJhZjdkMDgxZTUzNTEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ad318be73cbc415f8697e5beb1d8bf51",
+      "statement": "sonarr prefers larger nodes without the Renovate capacity label.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/sonarr/values.yaml#L14-L25",
+          "version": "repo-lines-v1:sha256:94098dff16d71e642170f8ed04eb437608974b63451820fbc03721aa7bf88bd1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyNDY3MmY2MjhjMGVlNzE5OWM4NThlY2RhMzc2YWVhOTlmODZkNGMyN2NjOWU3MmE4ZWM1NmRjOWNkN2Q4NTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJmNDkxM2U4N2M3OWJlODJmYmQzNjFmMGVlNmQ3NDc3YjgwNzg3ZjBiZjUxYzIzMDE2ZjM0MzkyNjg5YjVmNmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNjMWQyYzlhN2VmMzczZmY3MmIzNmE2OWFiMWJkZjY0NGM5MzNhYmVhNmIyZDY5OTI4OWExZWNhN2E5MGQ0MGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA0YmZkOWNkZWMzZTVjYzMxYzNhMmVjOTU5YTc4MmNmNmIzZmQxNzc5ZTVhNTE0MmFhYTRkNTU5MmRmOWE4MjEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_088be50e9b414643b92c6fd95718e173",
+      "statement": "radarr prefers larger nodes without the Renovate capacity label.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/radarr/values.yaml#L14-L25",
+          "version": "repo-lines-v1:sha256:94098dff16d71e642170f8ed04eb437608974b63451820fbc03721aa7bf88bd1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyNDY3MmY2MjhjMGVlNzE5OWM4NThlY2RhMzc2YWVhOTlmODZkNGMyN2NjOWU3MmE4ZWM1NmRjOWNkN2Q4NTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJmNDkxM2U4N2M3OWJlODJmYmQzNjFmMGVlNmQ3NDc3YjgwNzg3ZjBiZjUxYzIzMDE2ZjM0MzkyNjg5YjVmNmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNjMWQyYzlhN2VmMzczZmY3MmIzNmE2OWFiMWJkZjY0NGM5MzNhYmVhNmIyZDY5OTI4OWExZWNhN2E5MGQ0MGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA0YmZkOWNkZWMzZTVjYzMxYzNhMmVjOTU5YTc4MmNmNmIzZmQxNzc5ZTVhNTE0MmFhYTRkNTU5MmRmOWE4MjEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2189404fafc7404981b13a76ae391f4f",
+      "statement": "Deluge's daily restore uses a separate 2 GiB NFSv4.1 claim and verifies archive and scratch mount options before extraction.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/deluge/prepare-restore-rehearsal.py#L153-L163",
+          "version": "repo-lines-v1:sha256:ffa06409289bd2fb37537ddb6eb0e54f60090610e2da7ee1e6459b8aa05e4868:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5ODgwMmNhZDg2YWE5MzZkNGViY2Q2MmIzMTUzOGM2NmY1Y2Y3Nzc0ZjViMjY0OGY4ZTI3OGZmOTU2NDM4NzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ2ZTE1NDA5NTRjZWZjNWE0NWQ1OTI4MDZjZTZkNmY3Y2FkMTI3NGMyMjcwMjFjNzgyMDFlYTk0MDQwZDNiZDQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQyMjFmY2M1YmU1ODI4NTg4Y2RjYTBhYzZhYTZiZDc2N2ZjYzAxYzM0ZDgxZWUyN2EyZDY5NjI5ZDc2ZTFmZDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRmNjY0NmU5Y2VkNGFjMjA1ZTA3MjQ5ZDkzMGZiZGNmYmY2OWQzMDBkNDgwZWJmZTU0MTI4YWZjOWU1M2NlNGEifQ"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/deluge/restore-verification.yaml#L183-L189",
+          "version": "repo-lines-v1:sha256:9daab525f4052cb4f62ae3fb0f1106e99489ce899862c18031f31bafae9b8732:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGQzMzZmZTE4MDlkYjNjYTg4YjA4NWY4ZGFmOTY0NmRiOTZhYjBmZjlhZjg5OTQ2NTUxNDM4ZDI2MDAyOTk5NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDQ4ZTM3YTljODE0NjhhODQ0NWFkYjBiZDQ5ZDllNmJkYzExOWY4ZTAxNTAyMzY2MGMwZmEwZjg2ZTllOGNkNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmY2Zjk1MjA2MTRkZjE5NDY0NjkwMmU5ZjRjZjc3MWI1ZGY3YjU2ZWRmMGUzYTQ0ZjFmYWFjNGIwNjBiYzMzNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTQ1OWE2NjQ5OTUzNDJmNjVmZDY1ZTVhZDY3NGIxZmU2YjkwMzdhMDAxZDEwMGI1Njc4OTU4OTFiZTk1OTgxOCJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/deluge/restore-verification.yaml#L21-L34",
+          "version": "repo-lines-v1:sha256:e630408badf202feaa2db05d7402ad08d76ff011ab8e6f06f5f968a76d9f0696:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0N2Y4ZWZmZjgwNTZlNmU4YmI1M2Y3MThlOTQ5OGIwYjg2OWNlNDhjYzM3OWFhYjAwNDk0N2ExYjAwZWFlM2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ3ZjI4Y2Y1NjRkMWY0MzI1ZDZmZTQzMDdiZDYzZTdhOWQwMTY2OGQzOTE5NzVmZGRmMTZiYmFjMTZiZWQ3NDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcwOTc2Njc3N2NmMDJlZTY2NTBlYWI0MmIwZjA4NjU1MWZiOWZiZTE4NzY4ODc1MmU5OTg2OTY0Njg5MTNhYTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJiMzZmMDg0NTJmMmY1MTQ3M2ZjNTViNDMyMzM4Y2Q0NzNkNzliNmY3YTQ2ZTg0ZWFlZmZjZmQzY2RhYWU3OWUifQ"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/deluge/restore-verification.yaml#L53-L55",
+          "version": "repo-lines-v1:sha256:c4382629e95636a8059407f61dfac323b9935ba3b155bb59935394ebd27a7dc2:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmE5OGQ2OTY0NDk3NGRmNThlODE0MzE1MWVjNTFiZDhjMWE0NjJmOTUwM2QwMGFiYWQzNjFlOTYxN2JlOTczYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODc2MDViZDgyMjEzYjk3Y2QyMDUxMDQwMWNhMDkxMmZmN2Y4OWMxNzQ0Y2FjYTE0MzAwOWQ5NWQ2MDRmOWQ5YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzk0Y2YxZGVjNzJjZGU3OTExYTIyYjE1YzNlZTgxMGZhNTA5NDUxMGI0ZmVjZmQ3YzNmOTBkZWM1ZTA4ZjUwNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmRmYjRkYjM1NjhkMzMwYmRjMzZhZDk2Zjg2OWUzNTIyZTRlMGZkMjI1N2ZlZjRiMTA2MjFhNTEzN2I4ZmJiMSJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T06:04:13.742Z"
+    "at": "2026-12-26T20:46:43.244Z"
   }
 }

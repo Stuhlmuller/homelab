@@ -3,6 +3,7 @@ type: runbook
 title: "Entra provider authentication"
 description: "Entra provider authentication for the homelab."
 tags: [homelab, guides]
+generated: { by: "codex", at: "2026-12-26T06:34:41.285Z" }
 ---
 
 # Entra provider authentication
@@ -38,7 +39,7 @@ changes and user/application assignments remain reviewed **operator Terraform
 operations**, using the existing state and modules. Do not grant tenant-wide
 write powers merely to make a CI apply succeed. In particular,
 `AppRoleAssignment.ReadWrite.All` can grant API permissions and elevate its own
-principal; it is not limited to assigning Fleet administrators.
+principal; it is not limited to assigning administrators.
 
 ## Custom-domain and Mac-pilot boundary
 
@@ -86,11 +87,7 @@ refresh, impersonate the operator or call a write-capable planner read-only.
 
 ## Stable ownership
 
-Fleet declares human and automation owners explicitly. It no longer derives
-ownership from the currently authenticated Terraform principal. Every human
-owner and Fleet SAML assignment resolves the existing Entra object by immutable
-object ID; map keys preserve Terraform state addresses and are not sign-in
-names. Grafana and Octelium retain their pinned catalog module; a generated
+Grafana retains its pinned catalog module. A generated
 `ownership_override.tf` changes only its existing `owners` attribute using the
 same object-ID lookup. The override preserves every other attribute and nested
 block. A separate `azuread_application_owner` resource is incompatible with the
@@ -151,9 +148,7 @@ A future implementation must reconcile that constraint and dependent SAML
 mappings; the removed one-off procedure is no longer an execution path.
 
 Before converting the existing external owner, create and successfully test an
-independent cloud-only Global Administrator. This is the tenant recovery path;
-it is not a Fleet account or a substitute for the local Fleet recovery
-administrator. The focused
+independent cloud-only Global Administrator. The focused
 `operator/entra-emergency-global-admin` unit declares the account and its
 permanent role assignment. Its source-controlled
 `emergency_global_admin_enabled` literal defaults to false, excluding direct and
@@ -161,12 +156,10 @@ run --all apply/destroy operations. After explicit authorization, set it true
 only through a separate signed, reviewed change and apply its reviewed saved
 plan; then test its independent login and restore the literal to false in a
 separate signed change. The retired conversion helper is not needed for
-provider authentication or routine recovery-account validation. See the
-[Fleet runbook](../runbooks/fleet-free-entra.md) for the preserved
-console SAML and local recovery account boundaries.
+provider authentication or routine recovery-account validation.
 
 A federation or CI permission failure does not require recreating applications,
-resetting family passwords or changing Fleet authentication. Correct trust or
+resetting family passwords. Correct trust or
 permissions through the operator unit and repeat the actual CI check. Client and
 tenant selector publication is idempotent; never print their values to diagnose
 a mismatch.
@@ -179,9 +172,6 @@ is guarded by `prevent_destroy` and is not routine rollback.
 An Entra-only verification does not advance the full homelab apply checkpoint.
 The successful [full apply run 37586972225](https://github.com/Stuhlmuller/homelab/actions/runs/37586972225)
 advanced it to signed `main` commit `f47cf006e1108f2c1d13f7d002b0611fcdfc22df`.
-The Fleet-only Mac Platform SSO and password-sync pilot is retired. Console SAML
-and the supported Apple baselines have separate acceptance checks in the
-[Fleet runbook](../runbooks/fleet-free-entra.md).
 
 References:
 

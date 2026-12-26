@@ -43,7 +43,7 @@ spec:
           matchExpressions:
             - key: io.cilium.k8s.policy.serviceaccount
               operator: In
-              values: [sonarr, radarr, cleanuparr]
+              values: [sonarr, radarr]
       toPorts:
         - ports:
             - {port: "8112", protocol: TCP}

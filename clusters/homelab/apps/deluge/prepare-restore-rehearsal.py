@@ -18,7 +18,7 @@ MAX_MEMBERS = 10_000
 ARCHIVE_NAME = re.compile(r"[0-9]{8}T[0-9]{6}Z\.tar\.gz")
 
 
-def require_nfs41_mount(mountinfo, mountpoint="/scratch"):
+def require_nfs41_mount(mountinfo, mountpoint="/scratch", *, readonly=False):
     matches = []
     for line in mountinfo.splitlines():
         before, separator, after = line.partition(" - ")
@@ -45,14 +45,15 @@ def require_nfs41_mount(mountinfo, mountpoint="/scratch"):
             else:
                 flags.add(option)
         versions = [key for key in ("vers", "nfsvers") if key in values]
-        writable = ("rw" in mount_options and "rw" in super_options
-                    and "ro" not in mount_options and "ro" not in super_options)
+        # A read-only bind can have a writable NFS superblock.
+        access = (("ro" in mount_options and "rw" not in mount_options) if readonly else
+                  ("rw" in mount_options and "rw" in super_options and "ro" not in flags))
         if (right[0] not in ("nfs", "nfs4") or len(versions) != 1
                 or values[versions[0]] != "4.1" or "hard" not in flags
-                or not writable or "nolock" in flags
+                or not access or "nolock" in flags
                 or any(flag.startswith("soft") for flag in flags)
                 or values.get("local_lock") != "none"):
-            raise ValueError("restore target is not hard, writable NFSv4.1 with remote locks")
+            raise ValueError(f"unexpected access or NFSv4.1 options on {mountpoint}")
         matches.append(path)
     if len(matches) != 1:
         raise ValueError("restore target must have exactly one NFS mount")
@@ -83,12 +84,16 @@ def restore(source, scratch, *, fresh):
     destination = scratch / "config"
     if destination.is_symlink():
         raise ValueError("unexpected rehearsal path")
+    started = scratch / ".rehearsal-started"
     if fresh:
         require_empty_scratch(scratch)
         # Exclusive across operator retries. Preserve the marker even on failure.
-        (scratch / ".rehearsal-started").mkdir(mode=0o700)
-    elif destination.exists():
-        shutil.rmtree(destination)
+        started.mkdir(mode=0o700)
+    elif started.exists() or started.is_symlink():
+        raise ValueError("operator rehearsal scratch is reserved")
+    previous = scratch / ".previous"
+    if previous.exists() or previous.is_symlink():
+        raise ValueError("unresolved earlier restore")
     with tempfile.TemporaryDirectory(prefix=".restore-", dir=scratch) as staging:
         target = Path(staging) / "config"
         target.mkdir(mode=0o700)
@@ -111,9 +116,17 @@ def restore(source, scratch, *, fresh):
         count = sum(path.is_file() for path in (target / "state").glob("*.torrent"))
         (target / ".rehearsal-torrent-count").write_text(f"{count}\n", encoding="ascii")
         target.chmod(0o700)
-        if fresh and (destination.exists() or destination.is_symlink()):
-            raise ValueError("a second writer changed the restore destination")
+        # Keep the previous rehearsal until the replacement passes validation.
+        replacing = destination.exists() or destination.is_symlink()
+        if replacing:
+            marker = destination / ".rehearsal-torrent-count"
+            if (fresh or destination.is_symlink() or marker.is_symlink() or not marker.is_file()
+                    or not re.fullmatch(rb"[0-9]{1,5}\n", marker.read_bytes())):
+                raise ValueError("unexpected data in restore destination")
+            destination.rename(previous)
         target.rename(destination)
+        if replacing:
+            shutil.rmtree(previous)
 
 
 def require_empty_scratch(scratch):
@@ -126,7 +139,7 @@ def require_empty_scratch(scratch):
 def parse_args(argv=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("--require-nfs41", action="store_true",
-                        help="refuse to restore unless /scratch is hard NFSv4.1 with remote locks")
+                        help="require fresh, empty NFSv4.1 scratch for a one-time rehearsal")
     parser.add_argument("--archive-name", help="exact completed backup filename")
     parser.add_argument("--archive-sha256", help="SHA-256 of the selected offline backup")
     args = parser.parse_args(argv)
@@ -140,12 +153,14 @@ def parse_args(argv=None):
 def main(argv=None):
     args = parse_args(argv)
     os.umask(0o077)
-    if args.require_nfs41:
-        try:
-            require_nfs41_mount(Path("/proc/self/mountinfo").read_text(encoding="utf-8"))
+    try:
+        mounts = Path("/proc/self/mountinfo").read_text(encoding="utf-8")
+        require_nfs41_mount(mounts)
+        require_nfs41_mount(mounts, "/backup", readonly=True)
+        if args.require_nfs41:
             require_empty_scratch(Path("/scratch"))
-        except (OSError, ValueError) as error:
-            raise SystemExit(f"NFSv4.1 Deluge restore rehearsal refused: {error}") from None
+    except (OSError, ValueError) as error:
+        raise SystemExit(f"NFSv4.1 Deluge restore rehearsal refused: {error}") from None
     today = datetime.now(timezone.utc).strftime("%Y%m%d")
     try:
         archive_dir = Path("/backup/local-backups")

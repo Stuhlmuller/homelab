@@ -11,7 +11,7 @@ spec:
         operations: [CREATE, UPDATE]
         resources: [pods]
   matchConditions:
-    - name: pilot-network-requested
+    - name: multus-network-requested
       expression: >-
         (request.namespace == 'ai' && has(object.spec.serviceAccountName) &&
          object.spec.serviceAccountName == 'agentbox-inference') ||
@@ -37,7 +37,7 @@ spec:
           object.metadata.annotations['ambient.istio.io/dns-capture'] == 'true' &&
           !('v1.multus-cni.io/default-network' in object.metadata.annotations))) &&
         !('k8s.v1.cni.cncf.io/networks' in object.metadata.annotations)
-      message: Use the ambient default network for inference. Only the rollback pilot may use its old attachment.
+      message: Use the ambient default network for inference. Only the rollback workspace may use its old attachment.
 ---
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicyBinding

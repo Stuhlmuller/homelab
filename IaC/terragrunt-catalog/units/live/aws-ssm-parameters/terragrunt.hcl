@@ -652,9 +652,12 @@ inputs = {
       initial_value = local.placeholder
     }
     "/homelab/langfuse/init-user-password" = {
-      description = "Initial Langfuse operator password. Rotate in Langfuse after first login."
+      description         = "Retired Langfuse bootstrap credential. Unused state tombstone without workload access."
+      reader_access       = false
+      reserve_reader_slot = true
+      # Replace the former 40-character password without deleting the protected parameter.
       generated = {
-        length  = 40
+        length  = 48
         special = false
       }
       initial_value = local.placeholder
@@ -740,50 +743,64 @@ inputs = {
       initial_value = local.placeholder
     }
     "/homelab/openclaw-enterprise/postgres-admin-password" = {
-      description = "OpenClaw Enterprise PostgreSQL bootstrap administrator password; database container and recovery only."
+      description         = "Retired Enterprise credential retained only as an SSM state tombstone."
+      reader_access       = false
+      reserve_reader_slot = true
       generated = {
         length  = 40
         special = false
       }
     }
     "/homelab/openclaw-enterprise/postgres-migrator-password" = {
-      description = "OpenClaw Enterprise schema migrator password; initialization job only."
+      description         = "Retired Enterprise credential retained only as an SSM state tombstone."
+      reader_access       = false
+      reserve_reader_slot = true
       generated = {
         length  = 40
         special = false
       }
     }
     "/homelab/openclaw-enterprise/postgres-app-password" = {
-      description = "OpenClaw Enterprise API and worker PostgreSQL application password."
+      description         = "Retired Enterprise credential retained only as an SSM state tombstone."
+      reader_access       = false
+      reserve_reader_slot = true
       generated = {
         length  = 40
         special = false
       }
     }
     "/homelab/openclaw-enterprise/postgres-backup-password" = {
-      description = "OpenClaw Enterprise read-only PostgreSQL backup password; role bootstrap and backup job only."
+      description         = "Retired Enterprise credential retained only as an SSM state tombstone."
+      reader_access       = false
+      reserve_reader_slot = true
       generated = {
         length  = 40
         special = false
       }
     }
     "/homelab/openclaw-enterprise/session-auth-secret" = {
-      description = "Stable OpenClaw Enterprise session signing secret; retain with database recovery material."
+      description         = "Retired Enterprise credential retained only as an SSM state tombstone."
+      reader_access       = false
+      reserve_reader_slot = true
       generated = {
         kind   = "hex"
         length = 32
       }
     }
     "/homelab/openclaw-enterprise/gateway-api-key" = {
-      description = "OpenClaw Enterprise private Envoy gateway API identity; API and Envoy policy only."
+      description         = "Retired Enterprise credential retained only as an SSM state tombstone."
+      reader_access       = false
+      reserve_reader_slot = true
       generated = {
         length  = 48
         special = false
       }
     }
     "/homelab/openclaw-enterprise/model-api-key" = {
-      description   = "Fresh OpenClaw Enterprise agent OpenRouter key through OCE OpenAI-compatible transport; supplied through a protected workflow."
-      initial_value = local.placeholder
+      description         = "Retired Enterprise credential retained only as an SSM state tombstone."
+      reader_access       = false
+      reserve_reader_slot = true
+      initial_value       = local.placeholder
     }
     "/homelab/nofx/ghcr-read-token" = {
       description   = "Dedicated classic GitHub PAT with read:packages only for private NOFX image pulls."

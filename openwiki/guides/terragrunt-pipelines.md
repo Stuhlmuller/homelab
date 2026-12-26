@@ -3,13 +3,17 @@ type: runbook
 title: "Terragrunt pipelines and recovery"
 description: "How Gruntwork selects changes, how homelab gates plans and applies, and what blocks the native CLI cutover."
 tags: [terragrunt, opentofu, ci, recovery]
-generated: { by: "codex", at: "2026-12-26T05:38:31.103Z" }
-verified:
-  - by: openwiki/0.7.0
-    at: 2026-12-26T05:38:31.103Z
+generated: { by: "codex", at: "2026-12-26T07:52:08.601Z" }
 sources:
   - id: openwiki-source-885831275c8e751281369a80
     resource: repo://.github/workflows/terragrunt-plan.yml
+  - id: openwiki-source-cb3a8a3b9e69747d8a6feacf
+    resource: repo://.policy.yml
+  - id: openwiki-source-8037e2358a2c4f9b2c722a11
+    resource: repo://AGENTS.md
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T07:57:10.127Z
 ---
 
 # Terragrunt pipelines and recovery
@@ -71,7 +75,7 @@ any operator apply.
 
 The scripted workflow candidates were retired. The native CLI cutover remains
 tracked in [#2848](https://github.com/Stuhlmuller/homelab/issues/2848).
-Require peer review and the checks below before expanding production scope.
+Complete the checks below before expanding production scope.
 
 ## How Gruntwork makes a deployment decision
 
@@ -122,7 +126,7 @@ workload set to cover shared changes. Check time and API load before adoption.
 - A trusted PR plans in `homelab-plan`. Forks get no cloud access. Keep
   secret materialization, SSM declarations and Langfuse storage out of PRs.
   Operator units stay local except the existing backup-storage plan exception.
-- Require peer review and `Terragrunt Plan` under ruleset 14700233. Re-plan
+- Follow the [required PR checks and squash merge rules](ci-cd.md#security-model). Re-plan
   from the validated current main revision in `homelab-production`. Serialize
   writes. Use [the same scope and output directory](https://docs.terragrunt.com/reference/cli/commands/run/#out-dir)
   for plan and apply. Pass every JSON plan through Conftest before writing.
@@ -162,7 +166,7 @@ For expansion beyond the reviewed list, demonstrate the relevant controls below.
   base and head generated inventories, including moves, before permitting a
   missing unit. Verify dependency order for new units and production secrets.
 - Verify the [per-write guard](../../IaC/root.hcl) and
-  [bootstrap revision guard](../../IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl)
+  [bootstrap revision guard](../../IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl)
   by testing a main advance between two writes.
   A job-start SHA check alone is insufficient.
 - Confirm exact-revision static checks, one-day ciphertext retention, KMS plan
@@ -170,7 +174,7 @@ For expansion beyond the reviewed list, demonstrate the relevant controls below.
   Update workflow contract tests and callers together. Test fork denial,
   policy failure, stale revisions, a harmless trusted plan and protected
   apply, then verify no remaining diff.
-- Replace both top-level files together after peer review. GitHub
+- Replace both top-level files together in one PR. GitHub
   [does not load subdirectory workflows](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows).
   If verification fails, stop writes, review state and revert the cutover PR.
   Reverting source cannot undo an infrastructure write.
@@ -186,8 +190,10 @@ and fail on missing output. Only [Conftest](https://www.conftest.dev/) and
 [Checkov](https://www.checkov.io/7.Scan%20Examples/Terraform%20Plan%20Scanning.html)
 evaluate those JSON files. Conftest loads the existing plan rules and
 candidate rules for malformed plans, destructive actions, imports and moves.
-Checkov runs only its `terraform_plan` framework. Neither scanner receives
-source trees, state, supplemental data or backend credentials as input.
+Checkov runs only its `terraform_plan` framework. The [PR workflow](../../.github/workflows/terragrunt-plan.yml#L139-L142)
+binds application backup plans to their owning module for source enrichment.
+The only local exception here is the [retired publisher metadata check](operator-infrastructure.md#retired-publisher-metadata-grants).
+Keep other plans JSON-only and never provide state or backend credentials to scanners.
 Keep raw provider output private because even sensitive values appear in
 JSON. Public logs show stack generation, proxy setup, Conftest findings,
 Checkov summaries and failed check IDs. Terragrunt's JSON run report
@@ -242,10 +248,9 @@ encrypted plan passed both scanners with exactly three creates. The
 separates trust and attachment from policy administration. The original
 unit planned zero changes before the split. Checkov 3.2.529 still rejects its unchanged External
 Secrets IAM user under `CKV_AWS_273`. Its source exception is absent from the
-plan. Keep the user, environment and trust unchanged while this blocks
-[#2848](https://github.com/Stuhlmuller/homelab/issues/2848). Require fresh
-full plans for both role units before cutover. Do not suppress the finding or
-apply a partial plan.
+plan. Keep the user, environment and trust unchanged. Require fresh full
+plans for both role units before cutover. The publisher cleanup exception
+does not authorize suppressing this finding during cutover or applying a partial plan.
 
 ## Validate replacement workflows
 
@@ -284,7 +289,7 @@ conftest test --policy policy --namespace main .github/workflows/*.yml
 
 ## Argo CD root registration
 
-The [bootstrap unit](../../IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl)
+The [bootstrap unit](../../IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl)
 rechecks GitHub's public main ref after the controller release in hosted
 applies. This covers the time since the native Git hooks ran. OpenTofu
 defers the HTTP read to apply. A stale revision, lookup failure or invalid

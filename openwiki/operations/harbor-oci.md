@@ -4,8 +4,8 @@ title: "Harbor OCI"
 description: "Harbor ownership, immutable image publication, scanning, recovery and acceptance boundaries."
 tags: [harbor, images, registry, security]
 sources:
-  - id: openwiki-source-4ccccf6b6df78494ea489afa
-    resource: repo://clusters/homelab/apps/harbor/dhi-sync-cronjob.yaml
+  - id: openwiki-source-8a2377ac2fdb82f6c06118c7
+    resource: repo://clusters/homelab/apps/harbor/chart-mirror.yaml
   - id: openwiki-source-74e567bdbfbffb71b0609632
     resource: repo://clusters/homelab/apps/harbor/exporter-mtls.yaml
   - id: openwiki-source-64bca48d4f10b0676e24742b
@@ -14,18 +14,26 @@ sources:
     resource: repo://clusters/homelab/apps/harbor/kustomization.yaml
   - id: openwiki-source-f0c31030eecc89c23d45bff8
     resource: repo://clusters/homelab/apps/harbor/nginx-access.yaml
-  - id: openwiki-source-dc77efc38f6e646e60c96fa9
-    resource: repo://clusters/homelab/apps/harbor/scan-backfill-cronjob.yaml
+  - id: openwiki-source-a2a95fd859ec504adc390be8
+    resource: repo://clusters/homelab/apps/harbor/runtime/dhi-sync-cronjob.yaml
+  - id: openwiki-source-93c9b5a007471e1f2e99cacc
+    resource: repo://clusters/homelab/apps/harbor/runtime/kustomization.yaml
+  - id: openwiki-source-f6e9ebcad20c0b99f902d383
+    resource: repo://clusters/homelab/apps/harbor/runtime/scan-backfill-cronjob.yaml
   - id: openwiki-source-738da32a5c98c5c0390c9a2f
     resource: repo://clusters/homelab/apps/harbor/values.yaml
-  - id: openwiki-source-500c19e4044fe1088cd60c0d
-    resource: repo://clusters/homelab/apps/openclaw-enterprise/values.yaml
+  - id: openwiki-source-29559c425c091dedb9099502
+    resource: repo://clusters/homelab/apps/nora/openclaw-reader.yaml
+  - id: openwiki-source-1356c650baf20e0a5869c566
+    resource: repo://clusters/homelab/apps/nora/values.yaml
+  - id: openwiki-source-df94d6406e64c190589692a0
+    resource: repo://clusters/homelab/apps/openclaw/networkpolicy.yaml
+  - id: openwiki-source-b26876230e53fd853d7bcbea
+    resource: repo://clusters/homelab/apps/openclaw/values.yaml
   - id: openwiki-source-52536621afbfff1f8abeed59
     resource: repo://clusters/homelab/apps/renovate/config.js
   - id: openwiki-source-c728e68797517895d00bd9f9
     resource: repo://clusters/homelab/apps/renovate/cronjob.yaml
-  - id: openwiki-source-1ab63006818d653aed251f6d
-    resource: repo://clusters/homelab/apps/traefik/authorizationpolicy.yaml
   - id: openwiki-source-ac4e5166b14da067a9c57d03
     resource: repo://clusters/homelab/apps/traefik/networkpolicy.yaml
   - id: openwiki-source-78f3fa3ecc86356e54f471bf
@@ -38,17 +46,19 @@ sources:
     resource: repo://clusters/homelab/platform/image-policy/kustomization.yaml
   - id: openwiki-source-39361a18d9768ea863a2c472
     resource: repo://clusters/homelab/talos/patches/harbor-registry-host.yaml
-generated: { by: "codex", at: "2026-12-26T05:38:31.103Z" }
+  - id: openwiki-source-e92c96f4bbaf34c13dc8939e
+    resource: repo://IaC/homelab/us-west-2/apps/harbor-runtime/stack.hcl
+generated: { by: "codex", at: "2026-12-26T19:09:50.710Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:04:13.742Z
+    at: 2026-12-26T19:09:50.710Z
 ---
 
 # Harbor Private OCI Registry
 
 For current scheduled work, start with the [Harbor Kustomization](../../clusters/homelab/apps/harbor/kustomization.yaml).
-[DHI sync](../../clusters/homelab/apps/harbor/dhi-sync-cronjob.yaml) runs at
-minute 12 every four hours UTC. [Scan backfill](../../clusters/homelab/apps/harbor/scan-backfill-cronjob.yaml)
+[DHI sync](../../clusters/homelab/apps/harbor/runtime/dhi-sync-cronjob.yaml) runs at
+minute 12 every four hours UTC. [Scan backfill](../../clusters/homelab/apps/harbor/runtime/scan-backfill-cronjob.yaml)
 runs at 05:15 Pacific. Each forbids overlapping runs of the same job.
 The [chart values](../../clusters/homelab/apps/harbor/values.yaml) request a
 single registry replica and a Recreate update strategy. Plan for interruption.
@@ -56,9 +66,7 @@ single registry replica and a Recreate update strategy. Plan for interruption.
 The former GitHub publication workflows, candidate builds, catalog counts,
 copy retries and scan receipts below are historical. They cannot certify a
 current digest. Compare the declared repository and digest with the target
-platform, authenticated pull and scan result before promotion. For example,
-the [Enterprise controller](../../clusters/homelab/apps/openclaw-enterprise/values.yaml)
-pins its image separately from its installation Secret.
+platform, authenticated pull and scan result before promotion.
 
 [Multus and Istio bootstrap image staging](../guides/harbor-image-mirroring.md#multus-and-istio-traffic-bootstrap-images)
 keeps the active upstream references. The staged OnDelete paths also hold
@@ -103,7 +111,7 @@ Keep this third-party image in the upstream mirror.
 Listing all upstream tags through the proxy exceeded Image Updater’s
 ten-second timeout. Verify the local stable digest against GHCR before
 enrollment. To pause imports, disable the rule in bootstrap and reconcile.
-The [native GHCR policies](../../clusters/homelab/apps/harbor/reconcile_registry.py)
+The [native GHCR policies](../../clusters/homelab/apps/harbor/runtime/reconcile_registry.py)
 also copy only `latest` from LinuxServer Bazarr, Deluge, Prowlarr, Radarr and
 Sonarr into `mirror/linuxserver/<app>` and Renovate into
 `mirror/renovatebot/renovate`. Home Assistant and AFFiNE publish
@@ -160,7 +168,7 @@ for the bootstrap chart's literal `global.image.tag`. The full catalog keeps
 v3.4.2 for rollback alongside v3.4.14. Use protected Harbor publication and
 authenticated pull verification before applying a new bootstrap image tag.
 
-The [Argo CD registration](../../IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl)
+The [Argo CD registration](../../IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl)
 selects Harbor for Dex and its Argo CD init container. Dex inherits the chart
 tag. The init container inherits the global Argo CD tag. Compare both mirror
 digests with the reviewed catalog and test a pull on each eligible node.
@@ -174,7 +182,7 @@ digests, successful Job completion, Redis readiness and a fresh Argo CD
 comparison after rollout.
 See [Redis recovery](../guides/repo-rules.md#argo-cd-redis-recovery).
 
-The [Argo CD bootstrap unit](../../IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl)
+The [Argo CD bootstrap unit](../../IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl)
 selects the Argo CD mirror independently for
 [notifications](../guides/repo-rules.md#argo-cd-notifications-recovery)
 and the [ApplicationSet controller](../guides/repo-rules.md#argo-cd-applicationset-recovery).
@@ -206,6 +214,12 @@ subsequent Kubernetes inventory found none of the reviewed pods. The cleanup
 preserved active pods, recent failures, and Job history.
 
 ## Helm chart publication
+
+Check the `harbor-chart-mirror` CronJob in `harbor-runtime` for the
+publisher image and schedule. [Image Updater](../../IaC/homelab/us-west-2/apps/harbor-runtime/stack.hcl)
+tracks stable Flux Mirror releases through Harbor. The parent `harbor`
+Application owns the chart catalog, credentials and network policy.
+Updating the publisher leaves the chart versions in the catalog unchanged.
 
 The [Istio sources](../../IaC/homelab/us-west-2/apps/istio/stack.hcl),
 [cert-manager](../../IaC/homelab/us-west-2/apps/cert-manager/stack.hcl) and
@@ -319,7 +333,7 @@ and an empty default `library` project. The `homelab` project required
 authentication. The existing project boundary preserves upstream paths in
 `mirror` and keeps private builds and Chainguard verification imports in
 `homelab`. Bootstrap uses separate project-scoped pull and publisher robots.
-See [project bootstrap](../../clusters/homelab/apps/harbor/reconcile_registry.py).
+See [project bootstrap](../../clusters/homelab/apps/harbor/runtime/reconcile_registry.py).
 
 The audit also found that the chart publisher's preflight rejected the
 inventory because Cilium `1.20.5` lacked a checksum. The package inventory
@@ -372,16 +386,18 @@ had one ready EndpointSlice backend, the ambient Traefik Pod on `zimaboard-0`,
 where ztunnel remained unready. This supports the bootstrap-loop diagnosis but
 does not prove its cause or recovery; the successful 06:00 Job used
 `IfNotPresent` on `zimaboard-1` and did not establish a fresh Harbor pull.
-The [Istio stack](../../IaC/homelab/us-west-2/apps/istio/stack.hcl)
-now declares the upstream Docker Hub ztunnel reference at the same digest as
+The [ztunnel values](../../clusters/homelab/apps/istio/ztunnel.yaml)
+declare the upstream Docker Hub ztunnel reference at the same digest as
 the Harbor image. Read-only Talos inspection found no active `docker.io`
 mirror, so the strict mirror rollout remains held; it would send this
-bootstrap pull back through Harbor. This is reviewed desired state, not a
-recovery receipt. After protected merge and targeted Terragrunt Apply, require
-Istio Synced/Healthy, ztunnel Ready on all four nodes, and a later scheduled
-Renovate dry run without Harbor token or image-pull errors. The
-[Istio runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/istio/README.md#ztunnel-bootstrap-image)
-keeps the reviewed rollback path.
+bootstrap pull back through Harbor. The updater discovers Multus, Istio CNI and ztunnel through the
+[public mirror](../../clusters/homelab/apps/argocd-image-updater/promotion.py)
+while nodes retain the upstream pull names. Keep the seven-day delay.
+Before restarting a node, confirm the selected digest is available upstream
+and pre-pull it on every node. The OnDelete strategy stages template changes.
+Replace one Pod at a time and verify node readiness, DNS and ambient traffic
+before continuing. On failure pause the affected updater, restore the last
+working Application image override and verify recovery before resuming.
 
 The Istiod chart uses `pilot.image` for the discovery container. Only
 this parameter selects the mirrored pilot image. Check the authenticated
@@ -394,7 +410,7 @@ warning for missing seccomp. Qualify `RuntimeDefault` separately with
 discovery, injection and connectivity checks before enforcing it.
 
 The ingress gateway chart leaves the proxy image as `auto`. The
-[Istio registration](../../IaC/homelab/us-west-2/apps/istio/stack.hcl)
+[gateway registration](../../IaC/homelab/us-west-2/apps/istio-gateway/stack.hcl)
 sets `sidecar.istio.io/proxyImage` on the gateway Pod template. The injector
 uses the Harbor mirror of the existing proxy digest. Test a strict Pod
 server dry run after rendering and confirm the injected image and gateway
@@ -692,11 +708,11 @@ The chart enables Trivy with a retained 5 Gi cache. The repository-owned
 PostSync bootstrap sets and verifies `auto_scan: "true"` and
 `auto_sbom_generation: "true"` for the `homelab` and `mirror` projects on
 creation and subsequent syncs. New image pushes trigger scans and SBOM
-generation. The [historical backfill CronJob](../../clusters/homelab/apps/harbor/scan-backfill-cronjob.yaml)
+generation. The [historical backfill CronJob](../../clusters/homelab/apps/harbor/runtime/scan-backfill-cronjob.yaml)
 submits missing reports of each type for retained private `homelab` images at
 05:15 Pacific daily. It verifies private project scan policy, leaves existing
 reports and active scans alone, and excludes signatures and attestations.
-On a dropped connection or HTTP 502–504, the [API client](../../clusters/homelab/apps/harbor/reconcile_registry.py)
+On a dropped connection or HTTP 502–504, the [API client](../../clusters/homelab/apps/harbor/runtime/reconcile_registry.py)
 retries only the interrupted list page after one and two seconds. Changed
 totals, duplicate IDs and invalid responses still stop inventory. Writes are
 never replayed by the page reader. Check the Job and completed reports separately.
@@ -899,7 +915,7 @@ recovery paths work with every backend enrolled.
 ### Exporter transport
 
 Enroll the [chart exporter](../../clusters/homelab/apps/harbor/values.yaml)
-and [vulnerability exporter](../../clusters/homelab/apps/harbor/vulnerability-exporter.yaml)
+and [vulnerability exporter](../../clusters/homelab/apps/harbor/runtime/vulnerability-exporter.yaml)
 in ambient mode. The [mesh rules](../../clusters/homelab/apps/harbor/exporter-mtls.yaml)
 require strict mTLS and the monitoring Prometheus service account on TCP
 8001 and 8080 respectively. The [Prometheus policy](../../clusters/homelab/apps/prometheus/server-policy.yaml)
@@ -1152,7 +1168,7 @@ holds the ServiceAccount pull reference. Merge that reference
 only with reviewed publication/scans, recovery clearance and ExternalSecret
 readiness; preserve cold-bootstrap/rollback access.
 
-The [vulnerability exporter](../../clusters/homelab/apps/harbor/vulnerability-exporter.yaml)
+The [vulnerability exporter](../../clusters/homelab/apps/harbor/runtime/vulnerability-exporter.yaml)
 pulls its pinned Python digest through `proxy-dockerhub` with `IfNotPresent`.
 Its tokenless ServiceAccount uses the namespace-local Docker Hub proxy reader.
 Scrapes serve the cached inventory and start a background collector only when
@@ -1382,32 +1398,6 @@ flowchart TD
 Missing-artifact publication verifies source bytes before upload and independently
 checks the complete destination download.
 
-The pinned stock OpenClaw Enterprise controller and runtime pair has a signed
-protected publication with complete Harbor pulls. Protected
-[`all` run `40011909180`](https://github.com/Stuhlmuller/homelab/actions/runs/40011909180)
-passed the 214-image platform catalog with complete authenticated pulls.
-The source-declared four-image publisher builds the repository-owned journal
-operator from an exact clean `main` checkout before registry credentials, then
-signs and completely pulls the controller, runtime, CLI and operator images.
-Protected [run `40056484158`](https://github.com/Stuhlmuller/homelab/actions/runs/40056484158)
-passed all four authenticated pulls and signatures from source `fda0d68`; the
-selected disabled operator is pinned at
-`sha256:f0a2f2757218ebd1e09323cb360f787794bcbbd204d0179ebc1ed553ce8e1e08`.
-The protected workflow reports one fixed failure phase, including preflight
-and cleanup, in its job summary; private transport output stays withheld, and
-a failed run supplies no acceptance receipt.
-The [post-shutdown capacity receipt](../evidence/openclaw-enterprise-acceptance.md)
-also leaves isolated canary placement blocked; a mirror receipt cannot clear
-that independent gate.
-The Enterprise foundation Application is declared with automatic sync disabled,
-has not been applied, and deploys neither image.
-The separate dormant [chart candidate](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/openclaw-enterprise/README.md)
-references the published controller/runtime digests and overrides only the
-stock `oce-private-gateway` EnvoyProxy image with a mirrored digest. The
-catalog publication passed, but its local render comparison does not prove
-that any Enterprise Pod has pulled from Harbor.
-See the [acceptance ledger](../evidence/openclaw-enterprise-acceptance.md).
-
 ### Non-OCI package cache qualification
 
 [NORA](../../clusters/homelab/apps/nora/values.yaml) runs as a cluster-only
@@ -1482,16 +1472,29 @@ slowest request took 13.76 seconds. The client also verified the rake
 Cilium policy drops for the five package hosts and GHCR.
 
 The [OpenClaw reader](../../clusters/homelab/apps/nora/openclaw-reader.yaml)
-allows the paused ai/openclaw identity through HBONE to NORA port 4000.
+allows the ai/openclaw identity through HBONE to NORA port 4000.
 It has no publishing account. npm uses the cluster registry and replaces
-registry hosts in lockfile URLs. The pinned Discord 2026.9.5 archive
+registry hosts in lockfile URLs. The earlier Discord 2026.9.5 archive
 matched on two independent npm fetches. The pinned runtime already includes
 openssh-client, so fail closed if ssh-keygen is missing. Never fetch APT
-packages on startup. Keep OpenClaw at zero and sync only the reviewed
-network policies and zero-replica template. Its existing Nix toolbox still
-requires a prebuilt Harbor artifact before activation. No direct Nix,
-GitHub or package registry grant is part of this change. Remove the reader
-and the matching outbound rule together to revoke access.
+packages on startup. The [toolbox](../../clusters/homelab/apps/openclaw/values.yaml)
+uses a Harbor image and a signed Nix binary cache served from NORA raw
+storage. Git and GitHub API access remain separate from package downloads.
+Remove the reader and matching outbound rule together to revoke access.
+
+Keep each toolbox release in a new directory under `storage/raw/nix` on
+the retained NORA claim. Use `nix copy` with a file cache to stage the
+signed Linux outputs. Include the exact profile roots in `toolbox.paths`,
+one store path per line. Verify signatures and the full closure from an
+empty store. Compare all file hashes after transfer before renaming the
+staging directory. Never copy a running application's state or credentials.
+
+Test the new cache URL and path-list checksum together in a disposable
+client with external egress denied. Check a cold install, repeat with the
+local store populated and compare the installed tools and dependency paths.
+Change `NORA_NIX_CACHE` and `TOOLBOX_SHA256` together in Git. Preserve the
+prior cache for rollback. If the first release fails, restore the verified
+files or hold startup with direct package access blocked.
 
 1. Apply the reviewed [namespace and policies](../../clusters/homelab/apps/nora/kustomization.yaml)
    before a qualification installation. Confirm restricted Pod admission,
@@ -1503,7 +1506,8 @@ and the matching outbound rule together to revoke access.
 2. Use a tokenless nora-check Pod. Verify CoreDNS allows only
    the nora and nora-check accounts from this namespace. Confirm the
    service name resolves, then verify mTLS to port 4000 and denial
-   from any other identity. Test a cold npm, PyPI, Maven and RubyGems install.
+   from identities outside the reader allowlist. Test a cold npm, PyPI,
+   Maven and RubyGems install.
    For [RubyGems](https://github.com/getnora-io/nora/blob/v1.4.15/nora-registry/src/registry/gems.rs)
    check the compact index at `/gems/info/rake` and compare the SHA-256
    of `/gems/gems/rake-13.2.1.gem` with the index checksum. Require the
@@ -1514,12 +1518,47 @@ and the matching outbound rule together to revoke access.
    for redirects outside the cache.
 3. Record package hashes, concurrent peak memory and restarts. Restart
    on a different node and repeat with empty client caches and upstream
-   access temporarily denied to NORA. Compare hashes before allowing any
-   production identity. Restore the exact upstream policy after the test.
+   access temporarily denied to the test instance. Compare hashes before
+   allowing a new production identity. Restore the exact upstream policy
+   after the test.
 4. Cache content is disposable. Never publish original artifacts there.
    Recover from Git and upstream, retaining the original claim until the
    replacement is verified. On failure stop the test and scale the
-   instance to zero. Keep direct upstream access closed for clients.
+   test instance to zero. Keep direct upstream access closed for clients.
+
+### RubyGems recovery check
+
+The [NORA configuration](../../clusters/homelab/apps/nora/values.yaml)
+enables RubyGems on retained QNAP storage. Keep the live cache serving
+existing readers. Give the test instance a
+unique instance label outside the production Service selector and an empty
+QNAP subdirectory mounted at `/data`. Use the same NORA image, configuration
+and service account. Confirm the production endpoints are unchanged. Set
+`NORA_URL` to the test instance's internal HTTP URL on port 4000 over the
+ambient mesh. Run this in a fresh tokenless client on each pass.
+
+```sh
+set -eu
+HOME=$(mktemp -d)
+export HOME GEM_HOME="$HOME/gems" GEM_PATH="$HOME/gems"
+gem install --norc --no-document --clear-sources \
+  --source "${NORA_URL:?}/gems/" --version 13.3.0 rake
+sha256sum "$GEM_HOME/cache/rake-13.3.0.gem"
+```
+
+Compare the hash with the 13.3.0 entry in `/gems/info/rake` from the
+cold pass before running `ruby "$GEM_HOME/bin/rake" --version`. Stop the
+test writer and confirm its Pod is gone. Deny external egress only for
+the test instance before reopening the same directory on a different node.
+Check the realized Cilium deny and verify an uncached archive fails with
+policy drops. Repeat the install and compare both hashes and versions.
+Remove the test Pods before removing their temporary deny policy.
+
+The cross-node check passed with NORA 1.4.15 and RubyGems 4.0.16.
+The compact package entry alone does not prove installation works.
+`/gems/versions` returned 404 and the installer fetched the full index.
+The client exceeded a 256 MiB limit. A 1 GiB client limit worked for
+both passes. Measure the client separately from the cache server.
 
 ### Grafana artifact import
 
@@ -1893,8 +1932,6 @@ existing harbor-pull Secret, and the core Deployment retains RollingUpdate.
 The [app runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/harbor/README.md) records recovery.
 
 ## Cilium image prerequisite
-
-## Cleanuparr image prerequisite
 
 ## Valkey memory during scanning
 

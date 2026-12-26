@@ -22,7 +22,7 @@ registry integration changes live Harbor desired state when merged; the
 disabled pilot Applications do not make that integration dormant.
 
 The staged [RuntimeClass](../../clusters/homelab/platform/agentbox-kata/runtimeclass.yaml)
-selects only `agentbox.dev/kata-pilot=qualified` workers and uses the official
+selects only `agentbox.dev/kata-runtime=qualified` workers and uses the official
 `kata` handler with 250m CPU / 130Mi memory overhead. Its
 [Application](../../IaC/homelab/us-west-2/apps/platform-agentbox-kata/stack.hcl)
 has automated synchronization, pruning and self-healing disabled. No worker is

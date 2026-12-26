@@ -50,7 +50,10 @@ revision. Redis stays online during the window.
    Run `pg_amcheck --install-missing`, compare workspace counts and verify
    `vector` and `pgcrypto`. For each completed, undeleted row in `blobs`,
    verify a regular file at `blobs/blobs/<workspace_id>/<key>` in the reader
-   archive. Compare byte size and the unpadded base64url SHA-256 key.
+   archive. Use the exact stored key for the filename, including any trailing
+   `=`. Compare byte size and compute the unpadded base64url SHA-256 of the
+   file. Accept only that digest or that digest followed by one `=` as the
+   stored key.
    Reject unsafe paths and links. Verify the config archive too.
 
 6. Record the capture ID, versioned recovery locator, checksums, binding

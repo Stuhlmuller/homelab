@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:daba4d30ce029fded779f2bfa9c965d461b110004014cb2b74531068621a6ad5",
+  "pageVersion": "sha256:d1a38a0c4e8932bb3bbe925231d5acb4e36d5b6d32e10e1ce8aaefc324d622bf",
   "claims": [
     {
       "id": "claim_387c6dac73fc4932ade43a20ef912aef",
@@ -22,10 +22,10 @@
         },
         {
           "resource": "repo://clusters/homelab/apps/n8n/kustomization.yaml",
-          "version": "repo-file-v1:sha256:a527a7718dbd462cd8e7621e25781b209c35feb971dbae55483e9add2268aee8"
+          "version": "repo-file-v1:sha256:ddf93cdf40f924dd91c8e581182f8d5f87b0cbd320a53273844da69d0c71cf42"
         },
         {
-          "resource": "repo://clusters/homelab/apps/n8n/values.yaml#L101-L105",
+          "resource": "repo://clusters/homelab/apps/n8n/values.yaml#L91-L95",
           "version": "repo-lines-v1:sha256:8c10c990d0203d1f5690472574c736a33f766f10b48076e743240327c7cf9a9c:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWZkYTBiMDAwNGJlMjNlYTNmMWY3ZjVjNzgyY2NlM2MzMDhjNTg4NTE1ZTI4ZWE3ZTk2YWU2YjkxMGViOTgxZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDc1OGM1ODZhNmJhM2JiMjYzNDNlMjczMTExYWQxZDk2ZWQ5ZTNiZGY1MDdmNTRkMWIwZmZhNGYyMWU5MGM4NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjVhODhhYWIyYzgzY2QzMDVjZTI4NzU4NTI5N2FjNmRkMzk2OTdmMTE3OThiYmRmZmNkOWIyZWI1ZmJlYTgyMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTFiYzM3YWMyNWQzMGVkYzI2ODM5MmE0ZjhjZjM5YzY5NjgxZGYzOWYxZmM1ZDBkYTNkMDJhZmJkZjUyNTEyZSJ9"
         }
       ]
@@ -33,6 +33,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T06:04:13.742Z"
+    "at": "2026-12-26T22:55:40.920Z"
   }
 }

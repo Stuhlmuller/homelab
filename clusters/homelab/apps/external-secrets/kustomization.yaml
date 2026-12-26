@@ -14,7 +14,6 @@ resources:
   - readers/cert-manager
   - readers/harbor
   - readers/immich
-  - readers/kagent
   - readers/langfuse
   - readers/mastodon
   - readers/media

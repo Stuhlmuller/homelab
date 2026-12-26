@@ -3,6 +3,21 @@ type: runbook
 title: "Runtime Isolation"
 description: "Runtime Isolation for the homelab."
 tags: [homelab, guides]
+sources:
+  - id: openwiki-source-1ee5e8318203d9fd90fcc1aa
+    resource: repo://clusters/homelab/apps/bazarr/backup-cronjob.yaml
+  - id: openwiki-source-31eaef9372f9ace269e39a48
+    resource: repo://clusters/homelab/apps/descheduler/networkpolicy.yaml
+  - id: openwiki-source-2a833e89d94ac47cee876dae
+    resource: repo://clusters/homelab/apps/descheduler/values.yaml
+  - id: openwiki-source-5a472549ce162182233f39dd
+    resource: repo://clusters/homelab/apps/tailscale/cilium-networkpolicy.yaml
+  - id: openwiki-source-c06d134d2203a036adc26b36
+    resource: repo://clusters/homelab/apps/vpa/recommender.yaml
+generated: { by: "codex", at: "2026-12-26T08:28:56.394Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T18:46:26.958Z
 ---
 
 # Runtime Isolation
@@ -30,9 +45,7 @@ Current entry points and controls are:
 
 Most existing non-privileged runtime namespaces use the `baseline` Pod Security
 profile so new workloads cannot silently add privileged containers, host
-networking, hostPath mounts, or other host-level access. The staged Enterprise
-foundation declares `restricted` enforcement for `openclaw-system` and
-`openclaw-agents`; neither namespace is active until its Application is synced.
+networking, hostPath mounts, or other host-level access.
 Move a namespace to `privileged` only with the documented justification and
 owner below. Baseline namespaces warn and audit against the stricter
 `restricted` profile so future chart changes surface before becoming runtime
@@ -73,11 +86,8 @@ readiness, endpoint and traffic checks again. Removing a preference does not
 force the replacement back to its earlier node. Keep HPA, PDB, resources,
 images and mTLS policy intact throughout recovery.
 
-Image ownership stays in the Istio [stack's `pilot.image` Helm parameter](../../IaC/homelab/us-west-2/apps/istio/stack.hcl).
-That parameter takes precedence over the values file. A later explicit Harbor
-reference therefore requires a separate Terragrunt-owned Application change,
-using the existing catalog's exact tag/digest and reviewed publication/pull
-evidence. Preserve the cold-start recovery path because Harbor's registry listener
+Image Updater controls the [Istiod pilot image](../../IaC/homelab/us-west-2/apps/istiod/stack.hcl) through the Helm parameter `pilot.image`.
+Preserve the cold-start recovery path because Harbor's registry listener
 uses this ambient dataplane. Existing Talos registry mirrors can route an
 upstream image reference through Harbor without changing its declared identity.
 
@@ -91,11 +101,9 @@ is known well enough to enforce with Layer 4 identity policy:
 - `affine` has a namespace default-deny policy, allows the private Traefik
   principal and retains an Istio gateway grant to the server. Only the `affine`
   service account can reach its PostgreSQL and Redis pods.
-- `automation` and `monitoring` are ambient-enrolled, but enforcement starts
-  with selected workload policies instead of a namespace default-deny. Policy
-  Bot callback traffic, monitoring operator webhooks, and other controller
-  paths need live source-identity validation before those namespaces move to
-  full default-deny.
+- `monitoring` has a [namespace default deny](../../clusters/homelab/apps/prometheus/kustomization.yaml).
+  `automation` uses workload-specific Istio authorization. Check callback
+  and controller identities before changing those grants.
 
 Selected repository-declared authorization grants are below. A retained
 compatibility grant describes what a policy permits. The [route inventory](networking-tailnet-ingress.md#route-inventory)
@@ -108,7 +116,7 @@ owns which entry points serve traffic.
 | `affine-postgres`, `affine-redis` | `affine` | `cluster.local/ns/affine/sa/affine` | AFFiNE server and migration access to dedicated state services. |
 | `litellm` | `ai` | `cluster.local/ns/traefik/sa/traefik` | Private ingress to the model gateway. |
 | `litellm` | `ai` | `cluster.local/ns/istio-system/sa/istio-ingressgateway` | Retained gateway grant. |
-| `litellm` | `ai` | `cluster.local/ns/ai/sa/openclaw` | Retained grant for the paused legacy OpenClaw workload. |
+| `litellm` | `ai` | `cluster.local/ns/ai/sa/openclaw` | OpenClaw model requests. |
 | `n8n` | `automation` | `cluster.local/ns/traefik/sa/traefik` | Private editor access and the declared Funnel callback paths. |
 | `n8n` | `automation` | `cluster.local/ns/istio-system/sa/istio-ingressgateway` | Gateway hop for reviewed shared-connector callbacks. |
 | `n8n` | `automation` | `cluster.local/ns/automation/sa/n8n` | Authenticated n8n workflows calling the same instance through its in-cluster Service. |
@@ -167,16 +175,60 @@ in place. Web and worker still share an account and the stores currently
 use the default account. Update the Cilium selectors alongside any future
 identity change, one backed-up writer at a time.
 
-Ambient is intentionally not enabled for:
+### Mesh enrollment and listener exceptions
 
-- `media`, because Deluge Gluetun/WireGuard and the current media app traffic
-  model still need a repo-owned waypoint or equivalent policy design before
-  re-enrollment;
-- `argocd`, `cert-manager`, `external-secrets`, and `storage`, because their
-  API server, webhook, NFS, and controller paths need separate validation;
-- `istio-system`, `octelium`, `octelium-client`, and `tailscale`, because they
-  are privileged networking infrastructure rather than ordinary application
-  namespaces.
+The [mesh default](../../clusters/homelab/apps/istio/mesh-mtls.yaml) requires
+STRICT mTLS. Check the Pod annotation `ambient.istio.io/redirection=enabled`
+and the ztunnel workload inventory before counting a workload as enrolled.
+Argo CD, cert-manager, External Secrets, metrics-server, image-rewrite,
+Descheduler and the VPA recommender opt in at the Pod level. The `storage`
+namespace opts in directly.
+
+Check the [Descheduler](../../clusters/homelab/apps/descheduler/networkpolicy.yaml)
+while its short Job is running. Both it and the
+[VPA recommender](../../clusters/homelab/apps/vpa/recommender.yaml) require
+STRICT peer authentication and allow no inbound mesh clients. Cilium
+permits local kubelet probes and API server egress. Verify the Job reads
+metrics and the VPA status update times advance after each rollout.
+
+Check these paths separately when auditing ambient coverage.
+
+- Deluge shares its network namespace with Gluetun for WireGuard. Check
+  the VPN route and kill switch before changing traffic capture.
+- CoreDNS handles bootstrap DNS, including UDP. Tailscale proxies terminate
+  tailnet connections outside the mesh. Verify their Cilium rules separately.
+  The [exit node](../../clusters/homelab/apps/tailscale/cilium-networkpolicy.yaml)
+  allows public IPv4 transit and limits internal destinations separately.
+  Public transit can still reach package registries. Treat this as an open
+  exception to registry isolation. The private LAN is excluded from that rule.
+  A separate grant permits QNAP management on TCP 8080 only. Verify the
+  operator session separately from the login page response. Retest the
+  Kubernetes and Talos recovery paths after any connector policy change.
+- Istio CNI, istiod, ztunnel, the ingress gateway and the egress waypoint
+  provide mesh infrastructure. Avoid redirecting their own traffic back
+  through ambient capture.
+- Host-network Pods share the node firewall. Check both directions on
+  the Cilium host endpoint on each node and confirm audit mode is off.
+  A host rule applies to the node and cannot identify an individual Pod.
+
+The following workload ports accept connections without Istio mTLS.
+Keep the source restrictions and any native TLS checks in place.
+
+| Listener | Workload TCP port | Reason |
+| --- | --- | --- |
+| AdGuard | 53 | DNS clients outside the mesh |
+| Tailnet DNS | 1053 | DNS clients outside the mesh |
+| cert-manager and External Secrets | 10250 | API server admission TLS |
+| Prometheus operator | 10250 | API server admission TLS |
+| metrics-server | 10250 | Kubernetes aggregated API TLS |
+| Envoy Gateway controller and image-rewrite | 9443 | API server admission TLS |
+| Private Envoy listeners | 10443 | HTTPS from tailnet proxies |
+| [Traefik](../../clusters/homelab/apps/traefik/authorizationpolicy.yaml) | 8000, 8080, 8443, 9443 | Tailnet HTTP, Funnel, private HTTPS and node registry TLS respectively |
+
+Compare this list with `kubectl get peerauthentication -A -o yaml`.
+Inspect each `portLevelMtls` override and its selector. A STRICT summary
+can hide a PERMISSIVE port. Confirm the selector matches a live workload
+and test both an authorized source and an unrelated client.
 
 ### Prometheus and Bulldozer strict mTLS
 
@@ -411,8 +463,8 @@ Stage it in reviewed source before cutting over:
    must have no public `fallthrough` or `forward`; prove the pinned resolver
    returns no address for absent or unready endpoints after its 30-second
    cache bound. Keep its allowlist, Traefik routes, and Service annotation in
-   sync. Include a concrete `*.agents.oce.stinkyboi.com` child in the positive DNS
-   tests. Run the negative tailnet probe immediately after test-peer withdrawal,
+   sync.
+   Run the negative tailnet probe immediately after test-peer withdrawal,
    before the old A record expires. Longer client caches make the TailVIP
    traffic test necessary even if DNS is withdrawn. The
    [CoreDNS rewrite](../../clusters/homelab/platform/dns/coredns-configmap.yaml)
@@ -479,9 +531,9 @@ implemented, so these stages are a design, not authority to evacuate a node.
    data. Their scheduler-effective requests total about 2,640 MiB, enough to
    close the 1,315 MiB destination request deficit at this snapshot.
 2. Set `successfulJobsHistoryLimit: 0` in the Bazarr, Deluge, Radarr, Sonarr,
-   Harbor, Octelium storage, and Fleet `backup-cronjob.yaml` sources. Verify
-   the controllers remove all 19 retained successful Jobs and Pods. Keep
-   Fleet, Harbor, and Octelium backups running only if their dependencies
+   and Harbor `backup-cronjob.yaml` sources. Verify
+   the controllers remove retained successful Jobs and Pods. Keep
+   Harbor backups running only if their dependencies
    remain healthy through the planned outage; otherwise verify a recent
    backup, suspend the schedule, and resume it after recovery. If
    reconciliation does not remove the completed Pods, add a reviewed,

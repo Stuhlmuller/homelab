@@ -443,7 +443,7 @@ deny contains msg if {
 
 reviewed_tailnet_proxy(name, route) if {
 	input.apiVersion == "gateway.envoyproxy.io/v1alpha1"
-	input.spec == {"provider": {
+	input.spec == {"mergeType": "JSONMerge", "provider": {
 		"type": "Kubernetes",
 		"kubernetes": object.union(
 			{"envoyService": {
@@ -467,13 +467,10 @@ reviewed_tailnet_proxy(name, route) if {
 tailnet_envoy_deployment(name) := {"envoyDeployment": {
 	"pod": pod,
 	"container": {
-		"image": image,
 		"resources": {"requests": {"cpu": "90m", "memory": "96Mi"}},
 	},
 }} if {
 	pod := tailnet_envoy_pod(name)
-	image := input.spec.provider.kubernetes.envoyDeployment.container.image
-	regex.match(`^harbor\.stinkyboi\.com/mirror/docker\.io/envoyproxy/envoy(?::[a-zA-Z0-9_.-]+)?@sha256:[0-9a-f]{64}$`, image)
 }
 
 tailnet_envoy_pod(name) := pod if {
@@ -518,31 +515,24 @@ external_secret_allowed_prefixes := {
 	"nix-builder": {"harbor-proxy-dockerhub-pull"},
 	"cordium-storage": {"harbor-proxy-dockerhub-pull"},
 	"agentbox-storage": {"harbor-proxy-dockerhub-pull"},
-	"ai": {"/homelab/litellm/", "/homelab/multica/", "/homelab/openclaw/", "/homelab/nofx/litellm-token", "/homelab/n8n/litellm-token", "/homelab/kagent/litellm-token", "/homelab/grafana/openclaw-alert-hook-token", "/homelab/langfuse/project-public-key", "/homelab/langfuse/project-secret-key"},
+	"ai": {"/homelab/litellm/", "/homelab/multica/", "/homelab/openclaw/", "/homelab/nofx/litellm-token", "/homelab/n8n/litellm-token", "/homelab/grafana/openclaw-alert-hook-token", "/homelab/langfuse/project-public-key", "/homelab/langfuse/project-secret-key"},
 	"affine": {"/homelab/affine/"},
 	"agentbox-pilot-a": {"/homelab/harbor/agentbox-robot-pull-password"},
 	"agentbox-pilot-b": {"/homelab/harbor/agentbox-robot-pull-password"},
 	"mastodon": {"/homelab/mastodon/"},
 	"argocd": {"/homelab/argocd/", "/homelab/harbor/mirror-robot-pull-password", "/homelab/harbor/proxy-codeberg-pull-password", "/homelab/harbor/proxy-dockerhub-pull-password", "/homelab/harbor/proxy-ghcr-pull-password", "/homelab/harbor/proxy-quay-pull-password"},
-	"automation": {"/homelab/kagent-pr-resolver/github-app/issuer-id", "/homelab/kagent-pr-resolver/github-app/private-key", "/homelab/n8n/", "/homelab/policy-bot/", "/homelab/bulldozer/github-app/", "/homelab/renovate/github-app/issuer-id", "/homelab/renovate/github-app/private-key"},
+	"automation": {"/homelab/n8n/", "/homelab/policy-bot/", "/homelab/bulldozer/github-app/", "/homelab/renovate/github-app/issuer-id", "/homelab/renovate/github-app/private-key"},
 	"cert-manager": {"/homelab/cert-manager/"},
 	"fleet": {"/homelab/fleet/"},
 	"harbor": {"/homelab/harbor/"},
 	"immich": {"/homelab/immich/postgres-admin-password", "/homelab/immich/postgres-app-password"},
 	"pocket-id": {"/homelab/pocket-id/postgres-admin-password", "/homelab/pocket-id/postgres-app-password", "/homelab/pocket-id/encryption-key"},
 	"sure": {"/homelab/sure/postgres-admin-password", "/homelab/sure/postgres-app-password", "/homelab/sure/secret-key-base"},
-	"kagent": {"/homelab/kagent/litellm-token", "/homelab/kagent/postgres-password"},
 	"langfuse": {"/homelab/langfuse/"},
 	"media": {"/homelab/deluge/", "/homelab/media-postgres/"},
 	"monitoring": {"/homelab/grafana/", "/homelab/uptime-kuma/admin-password", "/homelab/harbor/proxy-ghcr-pull-password"},
 	"nofx": {"/homelab/nofx/"},
-	"octelium": {"/homelab/cordium/"},
-	"openclaw-agents": {"/homelab/openclaw-enterprise/model-api-key"},
-	"openclaw-system": {"/homelab/openclaw-enterprise/postgres-admin-password", "/homelab/openclaw-enterprise/postgres-migrator-password", "/homelab/openclaw-enterprise/postgres-app-password", "/homelab/openclaw-enterprise/postgres-backup-password", "/homelab/openclaw-enterprise/session-auth-secret", "/homelab/openclaw-enterprise/gateway-api-key"},
 	"cordium-runners": {"/homelab/cordium-runners/"},
-	"octelium-client": {"/homelab/octelium/"},
-	"octelium-public": {"/homelab/octelium/"},
-	"octelium-storage": {"/homelab/octelium/"},
 	"public-tunnel": {"/homelab/public-tunnel/cloudflare-tunnel-credentials-json", "/homelab/public-tunnel/cloudflare-tunnel-id", "/homelab/public-tunnel/bazel-cache-writer-password"},
 	"tailscale": {"/homelab/tailscale/"},
 }
@@ -556,7 +546,6 @@ deny contains msg if {
 	name := object.get(metadata, "name", "<unknown>")
 	readers := {
 		"opengym": {"harbor-proxy-ghcr-pull": "/homelab/harbor/proxy-ghcr-pull-password"},
-		"openclaw-system": {"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password"},
 		"pocket-id": {
 			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
 			"harbor-proxy-ghcr-pull": "/homelab/harbor/proxy-ghcr-pull-password",
@@ -579,10 +568,6 @@ deny contains msg if {
 			"harbor-proxy-ghcr-pull": "/homelab/harbor/proxy-ghcr-pull-password",
 		},
 		"langfuse": {"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password"},
-		"kagent": {
-			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
-			"harbor-proxy-ghcr-pull": "/homelab/harbor/proxy-ghcr-pull-password",
-		},
 		"immich": {
 			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
 			"harbor-proxy-ghcr-pull": "/homelab/harbor/proxy-ghcr-pull-password",

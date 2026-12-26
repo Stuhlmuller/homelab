@@ -8,13 +8,11 @@ admin:
 image:
   registry: harbor.stinkyboi.com
   repository: proxy-dockerhub/grafana/grafana
-  tag: 13.4.1
-  sha: 4c61e02df419420fefa6ce4ca229ac90fd3b41eb07ecd80b7607bdd50bdc11c1
+  tag: 13.4.1@sha256:5733544633c2af3000acf7cb689848aaa9a87f8562d15e3f27b3f0f1341263a7
 downloadDashboardsImage:
   registry: harbor.stinkyboi.com
   repository: proxy-dockerhub/curlimages/curl
-  tag: 8.21.0
-  sha: 7c12af72ceb38b7432ab85e1a265cff6ae58e06f95539d539b654f2cfa64bb13
+  tag: 8.21.0@sha256:7c12af72ceb38b7432ab85e1a265cff6ae58e06f95539d539b654f2cfa64bb13
 deploymentStrategy:
   type: Recreate
 startupProbe:
@@ -56,6 +54,8 @@ grafana.ini:
     check_for_plugin_updates: false
     reporting_enabled: false
   plugins:
+    # Skip the suggested catalog install while keeping the NORA preinstall list.
+    disable_plugins: grafana-assistantonboarding-app
     preinstall_auto_update: false
     public_key_retrieval_disabled: true
   server:
@@ -128,7 +128,7 @@ initChownData:
   enabled: false
 extraInitContainers:
   - name: verify-migrated-database
-    image: harbor.stinkyboi.com/proxy-dockerhub/library/busybox:1.38.0@sha256:fd7dc98638c8e305f4dc34e979f1c0fdfdcaeb0fbf8fcff77ae834b6da3d7e6e
+    image: '{{ .Values.image.registry }}/{{ .Values.image.repository }}:{{ .Values.image.tag }}'
     imagePullPolicy: IfNotPresent
     command: [test, -s, /var/lib/grafana/grafana.db]
     securityContext:
@@ -143,6 +143,7 @@ extraInitContainers:
     volumeMounts:
       - name: storage
         mountPath: /var/lib/grafana
+        readOnly: true
 serviceMonitor:
   enabled: true
   interval: 30s
@@ -315,8 +316,6 @@ alerting:
   rules.yaml:
     apiVersion: 1
     deleteRules:
-      - orgId: 1
-        uid: homelab-octelium-api-upnp-stale
       - orgId: 1
         uid: homelab-deluge-unavailable
       - orgId: 1
@@ -1188,7 +1187,7 @@ alerting:
                   maxDataPoints: 43200
                   range: false
                   refId: A
-              - &argoReduce
+              - &lastValue
                 refId: B
                 datasourceUid: __expr__
                 relativeTimeRange:
@@ -1204,7 +1203,7 @@ alerting:
                   reducer: last
                   refId: B
                   type: reduce
-              - &argoThreshold
+              - &aboveZero
                 refId: C
                 datasourceUid: __expr__
                 relativeTimeRange:
@@ -1261,8 +1260,8 @@ alerting:
                   maxDataPoints: 43200
                   range: false
                   refId: A
-              - *argoReduce
-              - *argoThreshold
+              - *lastValue
+              - *aboveZero
             dashboardUid: argocd-overview
             panelId: 4
             noDataState: OK
@@ -1274,6 +1273,71 @@ alerting:
             labels:
               severity: critical
               managed_by: grafana-provisioning
+          - uid: langfuse-backup-failed
+            title: Langfuse backup or restore verification failed
+            condition: C
+            data:
+              - refId: A
+                datasourceUid: prometheus
+                relativeTimeRange: {from: 600, to: 0}
+                model:
+                  datasource: {type: prometheus, uid: prometheus}
+                  editorMode: code
+                  # Include pending failures and reuse the proven newer-success filter.
+                  expr: |
+                    max by (job_name) (
+                      ALERTS{alertname="KubeJobFailed",namespace="langfuse"}
+                      and on (namespace, job_name)
+                      homelab_job:current_cronjob_owner:info{namespace="langfuse",owner_name="langfuse-backup"}
+                    )
+                  instant: true
+                  range: false
+                  refId: A
+              - *lastValue
+              - *aboveZero
+            noDataState: OK
+            execErrState: Alerting
+            for: 0s
+            annotations:
+              summary: The Langfuse backup Job failed before completing all restore checks.
+              description: Inspect the clickhouse, valkey and backup container logs. Confirm a new verified QNAP set before relying on recovery.
+              runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/guides/storage-nfs.md#langfuse-daily-backups
+            labels: &langfuseBackup
+              severity: warning
+              managed_by: grafana-provisioning
+              app: langfuse
+              namespace: langfuse
+              cronjob: langfuse-backup
+          - uid: langfuse-backup-stale
+            title: Langfuse verified backup overdue
+            condition: C
+            data:
+              - refId: A
+                datasourceUid: prometheus
+                relativeTimeRange: {from: 600, to: 0}
+                model:
+                  datasource: {type: prometheus, uid: prometheus}
+                  editorMode: code
+                  # Keep checking suspended schedules. Missing or invalid timestamps fail closed.
+                  expr: |
+                    time() - (
+                      max(kube_cronjob_status_last_successful_time{
+                        job="kube-state-metrics",namespace="langfuse",cronjob="langfuse-backup"
+                      } > 0 <= time()) or vector(0)
+                    ) > bool 30 * 60 * 60
+                  instant: true
+                  range: false
+                  refId: A
+              - *lastValue
+              - *aboveZero
+            noDataState: Alerting
+            execErrState: Alerting
+            for: 0s
+            annotations:
+              summary: No verified Langfuse backup in the last 30 hours.
+              description: Check the CronJob, Acer scheduling, QNAP mount and last successful timestamp. Missing or invalid success metrics also trigger this alert.
+              runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/guides/storage-nfs.md#langfuse-daily-backups
+            labels: *langfuseBackup
           - uid: homelab-argocd-app-progressing-stuck
             title: Argo CD application stuck progressing
             condition: C

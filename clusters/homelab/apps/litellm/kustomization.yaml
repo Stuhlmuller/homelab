@@ -1,6 +1,7 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 components:
+  - ../../../../projects/litellm-gateway
   - ../../components/ambient-gateway
   - ../../components/publish-gateway
   - ../../components/compass
@@ -13,7 +14,6 @@ resources:
   - server-networkpolicy.yaml
   - virtualservice.yaml
   - postgres-serviceaccount.yaml
-  - postgres-statefulset.yaml
   - postgres-service.yaml
   - postgres-initdb-configmap.yaml
   - postgres-externalsecret.yaml

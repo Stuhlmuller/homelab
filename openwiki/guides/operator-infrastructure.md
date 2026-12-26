@@ -3,6 +3,15 @@ type: runbook
 title: "Operator-owned infrastructure"
 description: "Operator-owned infrastructure for the homelab."
 tags: [homelab, guides]
+generated: { by: "codex", at: "2026-12-26T07:52:08.601Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T17:28:16.235Z
+sources:
+  - id: openwiki-source-001f802d0fb7e135696b08da
+    resource: repo://IaC/homelab/us-west-2/operator/terragrunt.stack.hcl
+  - id: openwiki-source-da1c62ec7717f978964e0a11
+    resource: repo://IaC/terragrunt-catalog/modules/aws-github-actions-role-policy/main.tf
 ---
 
 # Operator-owned infrastructure
@@ -58,11 +67,6 @@ old action in OpenTofu state using `destroy = false`; it cannot write to Graph.
 The separate `entra-domain-verification` catalog module remains available for
 a new managed domain after its DNS owner publishes the TXT record.
 
-The companion `entra-stuhlmuller-pilot-user` unit retains only the isolated
-`rodman.mac@stuhlmuller.net` cloud user, with no group, role, license,
-Fleet-console assignment, mailbox, or effect on other accounts. It must not
-create or rename `rodman@stuhlmuller.net`.
-
 `entra-emergency-global-admin` declares one cloud-only
 `homelab-emergency-admin@<tenant>.onmicrosoft.com` recovery account and its
 permanent Global Administrator assignment. Its source-controlled
@@ -72,21 +76,15 @@ may set it true after explicit authorization; its reviewed plan must create only
 the user, bootstrap password, and assignment. Test a fresh login, then restore
 the literal to false without changing the protected resources before conversion.
 
-Fleet, Grafana and Octelium retain immutable owner object-ID references. The
+Grafana retains immutable owner object-ID references. The
 blocked one-off external-to-internal conversion helper and portal exception
-have been removed. The federated target remains unresolved; see the
-[Fleet Free runbook](../runbooks/fleet-free-entra.md). No identity
+have been removed. The federated target remains unresolved. No identity
 or recovery-account state changes as part of that source cleanup.
 
 ## Media backup storage and certificate federation
 
-`IaC/homelab/us-west-2/operator/media-backup-storage` owns the dedicated S3
-bucket, IAM Roles Anywhere trust anchor/profile/role, CA and encrypted SSM
-parameters for media backups. It requires an existing federated administrator
-session. The workload CI role checks the resulting runtime contract and grants
-External Secrets access to the exact parameter paths; it cannot administer the
-identity or apply this operator unit. Follow the private saved-plan procedure
-and recovery guidance in [media cloud backup](media-cloud-backup.md).
+The [retired media uploader](media-cloud-backup.md) has no operator unit.
+The application and etcd backup units have separate storage and identities.
 
 ## Etcd Offsite Backup Storage
 
@@ -134,10 +132,8 @@ The permission grant is limited to the ten exact managed-policy slots
 `homelab-ssm-parameter-reader-00` through `-09` and attachments to the exact
 `homelab-ssm-parameter-readers` group, plus `kms:DescribeKey` on the resolved
 current runtime-secret key. It also allows read-only IAM metadata for the exact
-`homelab/homelab-langfuse-s3` user and
-`homelab-oce-recovery-publisher-boundary` policy and the provider's four IAM
-role metadata reads on the exact `homelab-oce-recovery-publisher` role, so
-protected plans can refresh those resources. The grant adds no cryptographic,
+`homelab/homelab-langfuse-s3` user.
+The grant adds no cryptographic,
 key-administration, or IAM write actions. The role cannot manage this bootstrap
 policy, its own attachment, or another role.
 
@@ -191,11 +187,52 @@ terragrunt run -- state rm -lock-timeout=5m aws_iam_role.github_actions aws_iam_
 Check both full plans for zero changes. Compare every retained managed
 resource and ID against the backup, including the External Secrets user,
 boundary and attachments. The existing user still triggers CKV_AWS_273 on
-the policy unit. That finding blocks applying that unit. No apply is part
+the policy unit. That finding blocks any apply during handoff. No apply is part
 of the handoff. If import fails before release, remove only new destination
 bindings after verifying original ownership. After release, keep the freeze
 until verified imports restore the intended ownership. Never push an old
 snapshot over a newer state or revert the code alone.
+
+### Retired publisher metadata grants
+
+Only for the local `github-actions-role-policy` cleanup after [#3526](https://github.com/Stuhlmuller/homelab/pull/3526),
+verify the publisher role and boundary are absent. Use a full encrypted saved
+plan from clean current `main` and its private `show -json` output. Confirm the
+[existing controller identity](../../IaC/terragrunt-catalog/modules/aws-github-actions-role-policy/main.tf#L169-L190)
+has its expected boundary, no console login and no direct policies. Stop on
+drift or any grant outside the two read-only statements for the deleted role
+and boundary. Keep the role handoff and all other plans under their normal gates.
+
+From the repository root, set `PLAN_JSON` to the private file. Require this
+comparison to return true, Conftest to pass, and Checkov 3.2.529 to report
+only the existing `CKV_AWS_273` exception on `aws_iam_user.external_secrets`
+with zero failures. Never use a global skip or a targeted plan.
+
+```sh
+jq -e '
+[.resource_changes[] | select(.change.actions != ["no-op"])] as $changes
+| $changes[0] as $r
+| ($r.change.before.policy | fromjson) as $old
+| ($r.change.after.policy | fromjson) as $new
+| ["ReadRecoveryPublisherBoundary", "ReadRecoveryPublisherRole"] as $ids
+| ($old.Statement | map(select(.Sid as $s | $ids | index($s)))) as $removed
+| ($changes | length) == 1
+  and $r.address == "aws_iam_policy.parameter_reader_administration"
+  and $r.change.actions == ["update"]
+  and ($r.change.after_unknown == {})
+  and (($r.change.before | del(.policy)) == ($r.change.after | del(.policy)))
+  and ($removed | map(.Sid) | sort) == $ids
+  and all($removed[]; .Effect == "Allow")
+  and ($old | .Statement -= $removed) == $new
+  and any(.resource_changes[]; .address == "aws_iam_user.external_secrets" and .change.actions == ["no-op"])
+' "$PLAN_JSON"
+conftest test --policy policy --namespace main "$PLAN_JSON"
+checkov --framework terraform_plan --skip-download --repo-root-for-plan-enrichment IaC/terragrunt-catalog/modules/aws-github-actions-role-policy --file "$PLAN_JSON"
+```
+
+Apply only the exact scanned binary after protected merge. Verify the live
+policy against its planned document and require a fresh no-change plan.
+Once the grants are gone, the comparison fails closed.
 
 ### Trust-only rollout
 

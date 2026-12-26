@@ -9,8 +9,12 @@ tags: [homelab, guides]
 
 ## Container-only pilot on acer
 
-The operator pilot is paused during the Cilium primary-CNI transition.
-The AgentBox StatefulSet and inference Deployment both specify zero replicas.
+The operator pilot runs one workspace. The inference proxy stays at zero
+replicas during the Cilium transition. The agent requests 160 MiB, about 1.5 times
+its observed three-hour peak of 106 MiB, and retains its 2 GiB limit.
+This frees 352 MiB for scheduling the hourly Renovate job on acer.
+Check the working set again during interactive use. Revert the request if
+sustained demand exceeds it and repeat the initializer release below.
 Both PVCs remain retained. Keep `agentbox-pilot-b` closed and leave the Kata
 Application disabled.
 The earlier worker qualification and developer onboarding plan below is
@@ -168,7 +172,7 @@ image, or grant a person access. Live acceptance is still required.
 | --- | --- |
 | [Foundation](../../clusters/homelab/apps/agentbox-foundation/kustomization.yaml) | Two developer namespaces, test identities, quota, admission and network policy |
 | [Local-path application](../../clusters/homelab/apps/agentbox-foundation/local-path-application.yaml) | Separate, disabled provisioner and `agentbox-local` StorageClass |
-| [AppProject](../../clusters/homelab/argocd/self-management/agentbox-appproject.yaml) | Exact source repositories, namespace destinations and resource kinds |
+| [AppProject](../../clusters/homelab/argocd/self-management/agentbox-workspaces.yaml) | Exact source repositories, namespace destinations and resource kinds |
 | [Registration](../../IaC/homelab/us-west-2/apps/agentbox-foundation/stack.hcl) | Foundation Application with automatic sync, pruning, self-healing and retries disabled |
 
 The foundation and provisioner require separate manual syncs. The provisioner
@@ -206,7 +210,7 @@ scheduler placement. It validates both StatefulSet templates and resulting
 Pods. Workloads cannot select a PriorityClass or supply nonzero numeric priority;
 the API server's normal default of numeric zero remains allowed. RuntimeClass
 scheduling requires a worker labeled
-`agentbox.dev/kata-pilot=qualified`; this change labels no node. Baseline Pod
+`agentbox.dev/kata-runtime=qualified`; this change labels no node. Baseline Pod
 Security permits the provider's root initialization and root supervisor while
 blocking privileged containers, host namespaces and direct hostPath volumes.
 An additional volume-source allowlist admits only PVC mounts, preventing inline
@@ -296,7 +300,7 @@ that prerequisite through the existing reviewed private-plan path before
 merging the Harbor consumers. Ordinary PR plans omit this secret-bearing unit
 and cannot prove the parameters exist.
 
-The [Harbor bootstrap](../../clusters/homelab/apps/harbor/reconcile_registry.py) reconciles
+The [Harbor bootstrap](../../clusters/homelab/apps/harbor/runtime/reconcile_registry.py) reconciles
 the private project and its `robot$agentbox+publisher` and `robot$agentbox+pull`
 identities. The existing Harbor ExternalSecret refreshes on source changes;
 password rotation needs a new generated-secret revision followed by bootstrap
@@ -447,7 +451,7 @@ not prevent preemption of negative-priority workloads.
 
 After an ordinary provider box starts, use its developer context for these
 server dry runs against the existing StatefulSet. Both requests must be denied
-by `agentbox-pilot-workloads`, and the stored workload must remain unchanged:
+by `agentbox-workspace-workloads`, and the stored workload must remain unchanged:
 
 ```sh
 kubectl --context YOUR_SCOPED_CONTEXT -n agentbox-pilot-a \

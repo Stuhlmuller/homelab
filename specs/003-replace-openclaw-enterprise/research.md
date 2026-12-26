@@ -57,9 +57,8 @@ Talos 1.14 uses the image factory's `metal-installer` path. Preserve the verifie
 machine schematic, extensions, disk identity, and authenticated client access.
 The current repository has no version-upgrade helper/workflow; create a narrow
 maintenance lane before any node changes. Existing mirror helpers are not that lane.
-The existing `talos-api.homelab` Octelium TCP policy allows only the owner's
-human session ([service policy](../../openwiki/examples/octelium/homelab-services.yaml));
-the protected CI workload has no Talos transport yet. The maintenance workflow
+At the time of this assessment, the protected CI workload had no Talos
+transport. The maintenance workflow
 must declare and validate a scoped CI route with authenticated Talos mTLS, while
 retaining the direct LAN recovery path, before any upgrade stage is enabled.
 

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:b667a818c71f2c1697ad23eaaa6fbb7b59db38a866c1bcba14f3d466a96417e2",
+  "claims": [
+    {
+      "id": "claim_a62108f94bf349c19c5fc7708934c1a9",
+      "statement": "The shared public-tunnel connector configures routes for public origins.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/public-tunnel/configmap.yaml",
+          "version": "repo-file-v1:sha256:bbec82d31618f953c835d4fcbb1f294865cc8ac58e467f213962e71d95360d0b"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.0",
+    "at": "2026-12-26T06:34:41.285Z"
+  }
+}

@@ -3,6 +3,17 @@ type: runbook
 title: "Kubernetes images in Harbor"
 description: "Kubernetes images in Harbor for the homelab."
 tags: [homelab, guides]
+sources:
+  - id: openwiki-source-93cb1122cf4864509263c603
+    resource: repo://clusters/homelab/apps/harbor/pvc.yaml
+  - id: openwiki-source-c0bc3ddad922389c4ed7d0f5
+    resource: repo://clusters/homelab/apps/harbor/runtime/reconcile_registry.py
+  - id: openwiki-source-849d359e3ab38b880496cf00
+    resource: repo://clusters/homelab/platform/image-policy/images.json
+generated: { by: "codex", at: "2026-12-26T18:25:43.485Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T18:25:43.485Z
 ---
 
 # Kubernetes images in Harbor
@@ -137,8 +148,10 @@ digest-tagged reference for that version. Only the current tagged Python and
 curl rows select native imports.
 
 Harbor pulls the Docker Hardened Images listed in `DHI_CHANNELS` in
-`clusters/homelab/apps/harbor/reconcile_registry.py` hourly. Each rule tracks one
-moving version and OS tag. Argo CD stays on the 3.4 series for chart compatibility.
+`clusters/homelab/apps/harbor/runtime/reconcile_registry.py` hourly. The PostgreSQL rule
+tracks `17-debian13` and `18-debian13`. The pgvector rule tracks
+`pg16-debian13` and `pg17-debian13`. Argo CD stays on the 3.4 series for
+chart compatibility.
 Deployment digests stay pinned. After rotating the read-only Docker token
 in SSM, allow up to one hour for `harbor-dhi-pull` to refresh and four more
 for `harbor-dhi-sync` to update the registry credential and reconcile rules.
@@ -657,11 +670,7 @@ The [inactive overlay](../../clusters/homelab/apps/bulldozer-staged/kustomizatio
 inherits them and stages only identity and network changes. Keep the base at
 zero until the dedicated GitHub App and its credentials are ready.
 
-The [Kagent database](../../clusters/homelab/apps/kagent/postgres.yaml)
-also stays at zero with automatic sync disabled. On December 21 the
-PostgreSQL 18.6-bookworm tag had moved. The pinned digest still resolved through
-Harbor and all 13 Linux amd64 layers matched. Preserve the pin until the database
-upgrade and recovery checks pass. Keep the
+Keep the
 [Traefik canary](../../clusters/homelab/apps/traefik/canary/kustomization.yaml)
 outside the live source. Rendering it is sufficient for this check.
 
@@ -669,7 +678,7 @@ Before separately authorized activation, verify the catalog entry and
 hash both the mirrored tag and digest manifest bytes. Check a cold pull
 on the eligible node and repeat the namespace inventory below. If either
 reference differs, keep the workload inactive and revert its source change.
-Do not sync Kagent's pending changes or start the canary for image validation.
+Do not start the canary for image validation.
 
 ## Read-only namespace admission preflight
 
@@ -796,10 +805,15 @@ The Talos image cache controller discovers local
 `TALOS_` ISO/vfat media or an `IMAGECACHE` partition. The QNAP share is the
 archive location.
 
-Both [retained claims](../../clusters/homelab/apps/harbor/pvc.yaml)
-use QNAP NFSv4.1. Preserve `harbor/talos-recovery-cache` for rollback.
-Use `harbor/talos-recovery-cache-02` for new media. The original claim
-cannot expand. Before copying, check the existing files, ISO, digest map
+The [retained claims](../../clusters/homelab/apps/harbor/pvc.yaml)
+use QNAP NFSv4.1. Preserve `harbor/talos-recovery-cache` and
+`harbor/talos-recovery-cache-02` for rollback. Use the 16 GiB
+`harbor/talos-recovery-cache-03` for new media. The storage class cannot
+expand existing claims. Keep the boot and upgrade images together in one
+ISO because the [Talos 1.11.3 controller](https://github.com/siderolabs/talos/blob/v1.11.3/internal/app/machined/pkg/controllers/cri/image_cache_config.go#L330-L355)
+selects one ISO volume alongside the optional disk cache.
+
+Before copying, check the existing files, ISO, digest map
 and one staging part fit within the claim and available NAS space.
 Record the selected claim and its bound PV's NFS path privately so a
 LAN operator can retrieve the archive when the
@@ -1255,24 +1269,11 @@ completes an authenticated Harbor pull. Keep v3.4.2 available for rollback.
 successful full-catalog protected-main publication before the reviewed
 bootstrap apply. Confirm the patched components are ready after apply.
 
-## Cleanuparr publication scope
-
-Verify the Cleanuparr 2.11.3 multi-platform image in the full catalog before
-registering the consuming workload. Require an authenticated Harbor pull.
-
-The upstream index includes Linux amd64 and arm64. This prerequisite changes
-no running workload or cleanup policy.
-
 ## Maintainerr publication scope
 
 The full catalog includes the Maintainerr workload image and
 its BusyBox init container. The publisher checks both pins against the full
 inventory and verifies each image with an authenticated pull from Harbor.
-
-## Sure
-
-The full catalog includes the pinned Sure, PostgreSQL, and Redis
-images. Require a fresh authenticated Harbor pull for all three entries.
 
 ## Namespace pull readers
 

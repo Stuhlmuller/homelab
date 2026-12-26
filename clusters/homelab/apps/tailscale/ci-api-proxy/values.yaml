@@ -3,4 +3,5 @@ enabled: false
 # Supply the independently admitted Harbor k8s-proxy digest at render time.
 # Do not substitute the operator's shared tailscale/tailscale image.
 image:
+  # Image Updater writes the approved repository:tag@digest to this same field.
   digest: ""

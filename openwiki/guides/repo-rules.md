@@ -3,6 +3,15 @@ type: runbook
 title: "Repo CI/CD Rules"
 description: "Repo CI/CD Rules for the homelab."
 tags: [homelab, guides]
+sources:
+  - id: openwiki-source-cb3a8a3b9e69747d8a6feacf
+    resource: repo://.policy.yml
+  - id: openwiki-source-8037e2358a2c4f9b2c722a11
+    resource: repo://AGENTS.md
+generated: { by: "codex", at: "2026-12-26T11:07:41.164Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T18:25:43.485Z
 ---
 
 # Repo CI/CD Rules
@@ -29,6 +38,7 @@ tags: [homelab, guides]
 - All operational dispatches must be documented in `openwiki/guides/repo-rules.md` with owner, purpose, and authorization requirements.
 - Storage operators run the [dedicated QNAP rehearsal](storage-nfs.md#cross-node-rehearsal-on-the-dedicated-export) locally after authorizing the export. Keep the test mounts outside GitOps and CI.
 - Run the [NORA Grafana import](../operations/harbor-oci.md#grafana-artifact-import) from a LAN checkout. Remove its temporary egress policy after each run.
+- Run [Harbor OCI verification](harbor-tailscale-production.md#local-oci-verification) locally with the project reader. Keep manual pulls and receipts outside CI.
 
 ### Descheduler enrollment maintenance
 
@@ -663,8 +673,10 @@ checks and approval gates in place when replacing an existing scripted step.
 - Any operation that previously used a dispatch must be performed locally or via a PR that targets `main`.
 
 ## 10. Review & approval
-- All changes to workflows, templates, or policy files must be reviewed by at least one other authorized operator before merging.
-- The `Terragrunt Gate` (ruleset `14700233`) must pass before any `Terragrunt Apply` job can succeed.
+
+Workflow, template and policy changes follow the same [merge rules](ci-cd.md#security-model)
+as other PRs. Squash merge when the required checks pass and GitHub allows it.
+Peer approval is optional. Production apply checks still run separately.
 
 ### Cilium route preflight
 
@@ -854,7 +866,7 @@ last working replica and check registry and Core health before retrying.
 ## Harbor PostgreSQL recovery
 
 Harbor needs its database to serve authenticated pulls. First check the
-[declared database image](../../clusters/homelab/apps/harbor/postgres.yaml)
+[declared database image](../../clusters/homelab/apps/harbor/runtime/postgres.yaml)
 in each eligible worker cache using `talosctl -n NODE image list`. Keep
 clients stopped and hold sync for recovery. Select one verified worker
 and the original retained claim. Check that no earlier writer or mount

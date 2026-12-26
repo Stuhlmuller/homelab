@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:eedd5e16bf24dc8724b322be11f800e46e6673a70f54bd50c6d336bc808d7871",
+  "pageVersion": "sha256:2b3fd601e0c1b47417978443cada6e1814fd5ae2c47e51c40dbe904d48d9c4ad",
   "claims": [
     {
       "id": "claim_0f406983655244d4a8a09171533840a5",
@@ -24,11 +24,15 @@
     },
     {
       "id": "claim_631d627ab70d4b1b8bf926885a007682",
-      "statement": "The tailnet DNS application depends on Tailscale and Traefik.",
+      "statement": "The tailnet DNS application depends on Tailscale, Traefik and Image Updater.",
       "evidence": [
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl#L5-L14",
-          "version": "repo-lines-v1:sha256:46a46576f8fffe6fc591c8c3bacfe4d33f9513556a5bfb52804169d1646a183d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3MTNjM2Y4MGJiODk0NTA3OTI2ZjFkZWIwZjFhNGE1MDgzMDAxMjU5ODFlZDM3MzNiOGJiYzU4Yjk5MjNlZjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI4ZGMwNTkyZmQzNzZmNzU0NDg5ODJlODJlOGEwZTA5NzdlMGQyMTVmYzcxOTRlMzU1YTBmZTAzODQzMzRjMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI1OWZlZWEyZjk3N2FkZTEyMWFmOWMwNWRkZGJhYTQ0ZjgyOTExNmY0NDBjMWMyODM3MzIxMmI3NDYwMjA2ZDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc5ZTFlOTFkZDU4NGYwYTA1NzEzZDQ1YzIzNDEwY2U3Mjg1OTkxMWViZDRjOTlkN2RlNTUwM2U4OGNkMDU3YTcifQ"
+          "resource": "repo://IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl#L23-L28",
+          "version": "repo-lines-v1:sha256:eb0c37f05ff58a1a69b036e111ad9c11589438c0b304bbc32ca8898bf739423a:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2RkOTNmODljODhhOGQyYmYyODA2ZGU3OTE3OGQ4YzdiOGJjZjNiYmMzZjMwZmNmY2JhMTRhNjEzN2E4MDU1ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTMwMDAyMTc1YWI4ZjhhMTdhYmYzYzlhNDI1ZmZjZDVjZmE1Y2IwM2IzODdhODBmNmY4ZDZlNGE1MzM0OWYxOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjRmNTdkMDJhMDk5NzZjNGQ2NjMzZDk3YTMyOTdlNTVmYTQwZWMxMjliM2UyOWNiNTYzOTcxMzE4MjBkYTkxYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2ViYmMzMGZkYmNmZGI4YjM5N2M2NmFjMGUwYTg4YmNkYjc3Mzg4ZGI0ZDk2MWE1OWFjYWIxN2JiNTliYTZiYyJ9"
+        },
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl#L7-L14",
+          "version": "repo-lines-v1:sha256:d4a974c9969988a4fc29fe9c3d05bed63ca4df33c17d0cbab1c17b49819f3d8f:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzg1YmE0OGI5MTFlN2IwMzM3NjQzOGY4N2JjNGRmOTY5YWJiZTMyNjJlZmYyMGQ5MTBkMTcxNTYxMzYzZWVmYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODNiMTI0MjljMDQ1ZGIyMDg0NGViYTI5MDk4ZWRhODg3OGIwZThlN2FhNzVkYmRhOGExZTQwNTNkMDdmZTFkYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWUxNTk2MDE1YzYwZDAzYzk1OTc2NzhlYWJjNzRmMzNjOTJhZWVhNTAxY2Y3ZDcyMDQyMTI0MmRmYTBiMDFiMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjk2YjEyYWNhZmZmMTA5NGFhMDliOTdiY2UwYjU5NWE2YmEzODZiMWUxODY2MDkxM2YyNTE2MTRkZDhmZmViNyJ9"
         }
       ]
     },
@@ -47,22 +51,8 @@
       "statement": "Terragrunt before-apply hooks fetch main, require ancestry in both directions and check the working tree against the reviewed revision.",
       "evidence": [
         {
-          "resource": "repo://IaC/root.hcl#L99-L120",
+          "resource": "repo://IaC/root.hcl#L97-L118",
           "version": "repo-lines-v1:sha256:de926c6d253ca27234c6a5025340b253ccdee633d26ab2ec410106bbff03f902:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjNjE2MWZiZmU1YjM2ZTA4MGFhOThlMGI4MDQzNGIyZjUzNDczN2EzMzEyYmVhYWNkYjkxMjU5OGYxZDUwZmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIzOGQzMjk0MWM5YmE0NWMzZWJjZmYwYzkyNmQxZmQwMWFiYjliZDQ4MGNhYjc3Y2ZmY2ZhNGQ1MGU2MjQzMjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEyYjk2ZWNiNGVkMjA4OWQ3N2EyYTc4MDUwODBjNTdiY2U0ZjQ2ZmJhODYxYjlhOGQyOTNmOWEzMDgzMzZiMmUifQ"
-        }
-      ]
-    },
-    {
-      "id": "claim_47a9c9bf81fa48daacf8c28959e04afd",
-      "statement": "Both OpenClaw Enterprise registrations use the dedicated project and the chart depends on its foundation.",
-      "evidence": [
-        {
-          "resource": "repo://IaC/homelab/us-west-2/apps/openclaw-enterprise-foundation/stack.hcl#L11-L24",
-          "version": "repo-lines-v1:sha256:9e95157e0c436b1e522aaf4b79402843d9bc98fbc813b374a18da25801a20274:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyNTY3NzJlZjA0MTM1ZGQyNWY1YTViYWY1MTQ1MzI0MzAzYzAzZmI3ZTUyODAzYjU1ODRjOGQ4ZGI0YWZjZTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQwMzA3MTQ1ZTU2MDE4ZjY5YzYyOTU4OTcwOTYyN2EwMzAxOTVjZWQ1MDNjYTk2MDQ3NTNjNTljNzM0ODA0YzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFmMDIwZGNiNzg3NGI0MmFhYjU2M2JlYTBjZWZlYjZlZTY0YTU3NGY5OGQ1OWU3MDczZDUwNmQ4MDVmNTAzMjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgzMjE3MWZjZWQzOWViNzkyZjZmYjJkYzY3NWY3NjZhZWE3YTFiZGNiZGIzZWQ0N2JmNTdiM2E4YjczMTJiYjcifQ"
-        },
-        {
-          "resource": "repo://IaC/homelab/us-west-2/apps/openclaw-enterprise/stack.hcl#L5-L17",
-          "version": "repo-lines-v1:sha256:e65580c8748294c1f121679ea6706fee0a73e29aa548b18da70c0d6ec7623908:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3MTNjM2Y4MGJiODk0NTA3OTI2ZjFkZWIwZjFhNGE1MDgzMDAxMjU5ODFlZDM3MzNiOGJiYzU4Yjk5MjNlZjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdkMTZiMzk3MzdkYjEyMGQwNmFhZDk0YzI2MDg5ODRkMjM2N2IwNTUzZDIyNTQ1MDcxNGYzMDYzMjZjNGVkMDUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI1OWZlZWEyZjk3N2FkZTEyMWFmOWMwNWRkZGJhYTQ0ZjgyOTExNmY0NDBjMWMyODM3MzIxMmI3NDYwMjA2ZDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgwYjU2ZjU5YTY4YmEzZjkwNDM4MWIxMDk2ZTk2MWViZmQ1MTIxZTMwNTFlZGZmZmU1ZGIyYTVjNzcxNDk1NjQifQ"
         }
       ]
     },
@@ -93,10 +83,20 @@
           "version": "repo-lines-v1:sha256:59a44dc1c9fc99a96beae28f787648ad3dbc091f3c0bdc8b5ebc8da8ab99a41b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyNmNlZTk5YTc3N2QwZjFkZGY2YWFiNzU0M2Q4NzlhNGYxY2Y2ODFkNTc5ODg2YTJjNGFlYjAzNDkzYjQ5MDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU4MzI2MDJiNzc5MjUzMzBkODM0OWI4N2QyNjAxZWU0YmUwODUwNWE1MGU0OTZmMThiMmM1MDU5Y2M0MTVhNzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg2MzZiNDcyNDM2MmM2NGNlMDM4MWQ1M2NmOTI0ZThjMmM4NDYzYzY0OWI5N2YxZGI3YzYwOTg3MTRmMWM1YjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUzMGU2MDg5YzQ0ODAxNmZmZGNiOWY4NTBiODJlMzhiYzdmMGVhNjFmY2NmODNkNGFjNmNkYzA4NGQwMzM4MzMifQ"
         }
       ]
+    },
+    {
+      "id": "claim_480a6392b44a40d299b423ad77c7eee6",
+      "statement": "The Maintainerr project permits the acquisition Git source and existing OCI chart in the media namespace, with cluster access limited to the named local volume and storage class.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/argocd/self-management/maintainerr-appproject.yaml#L8-L23",
+          "version": "repo-lines-v1:sha256:69cb2e484e83a1d4e8888238967eb54ec7645372cc33255f126a691b60c6b8bf:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUzMTI4ODI4ZTg4NjBiYzdlYWVmYzJkODA0M2VkYjc3ZmY0MWRmY2IxNGU5NmZhNjFkYzhmYjFlYTE2MjBiNzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAyN2U0M2RmZWQyNjVmMjAzZmRmYThjMGRjYWE1Zjc0OTg4Njc3NjNkNTk2NzcxOTZmNzRhNzdiODA3MmM5NWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE1Yjc4YjQwMTdlYmE4MWE3ZjRmNTkzOGM4ZGRjZmUxOGU0MjllMmJjNjY2NzUxOWI3YjJkZTI4OTVkNTg4MDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI3OTg0M2JkZjM3MzEzMjQ0MjQ3ZGZmZGNhZWJiZmIxNzdjNTMwNDQ0NzRkOTUyNjMxNDQwYWRiNWU5OGMzNDMifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T05:38:31.103Z"
+    "at": "2026-12-26T08:27:29.450Z"
   }
 }

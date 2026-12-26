@@ -214,7 +214,7 @@ the `oce.stinkyboi.com` session cookie.
 | FR-009/010, SC-004 | API lost-response/CAS fixtures, permissions/secret scans, full-sync retry tests |
 | FR-011/012, SC-004/005 | Stopped-writer migration failure tests, isolated restores, 24h observation |
 
-[quickstart.md](../../openwiki/runbooks/feature-validation/replace-openclaw-enterprise-validation.md) specifies commands and expected outcomes. Extend
+[quickstart.md](https://github.com/Stuhlmuller/homelab/blob/32d0347832a8e734b3cdb6dce513f685e34803ee/openwiki/runbooks/feature-validation/replace-openclaw-enterprise-validation.md) specifies commands and expected outcomes. Extend
 existing static/Conftest gates rather than create a parallel validation framework.
 Source changes include workload/recovery runbooks, secret matrix, runtime-isolation
 and upgrade docs; update affected generated wiki through its approved maintenance

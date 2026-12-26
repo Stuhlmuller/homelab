@@ -9,7 +9,7 @@ tags: [homelab, operations]
 
 The active OpenClaw Argo source points at the sibling `openclaw` directory. This staged
 overlay renders the same objects with dedicated tokenless service accounts and
-bidirectional Cilium denies for the suspended runtime backup and zero-replica
+bidirectional Cilium denies for the daily runtime backup and zero-replica
 retirement reader. Both Pods stay outside Istio ambient.
 
 The [legacy stack](../../IaC/homelab/us-west-2/apps/openclaw/stack.hcl)

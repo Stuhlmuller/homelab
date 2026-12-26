@@ -11,8 +11,18 @@ controllers:
       labels:
         istio.io/dataplane-mode: ambient
       automountServiceAccountToken: false
-      nodeSelector:
-        kubernetes.io/hostname: zimaboard-0
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            # Preserve the hourly Renovate slot without pinning the writer.
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: homelab.stuhlmuller.dev/batch-memory
+                    operator: In
+                    values: [6gi-plus]
+                  - key: homelab.stuhlmuller.dev/renovate-capacity
+                    operator: DoesNotExist
       annotations:
         homelab.rst.io/access-mode: "octelium"
     strategy: Recreate
@@ -203,6 +213,7 @@ controllers:
           DELUGE_URL: http://deluge.media.svc.cluster.local:8112
           RADARR__AUTH__METHOD: External
           RADARR__AUTH__REQUIRED: Enabled
+          RADARR__LOG__LEVEL: info
         probes:
           startup:
             enabled: true
@@ -213,7 +224,7 @@ controllers:
                   - /bin/sh
                   - -ec
                   - curl -fsS -o /dev/null http://127.0.0.1:7878/ping
-              failureThreshold: 36
+              failureThreshold: 180
               periodSeconds: 5
               timeoutSeconds: 5
           readiness:

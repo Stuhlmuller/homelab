@@ -113,3 +113,14 @@ repos:
     rev: 0703f40666c15722d5402120b1bbd61bc3503772
     hooks:
       - id: zizmor
+
+  # Local commits only. A source deletion can invalidate evidence on any page.
+  - repo: local
+    hooks:
+      - id: openwiki-freshness
+        name: OpenWiki source and page freshness
+        language: system
+        entry: nix run --no-write-lock-file .#openwiki-check
+        stages: [pre-commit]
+        always_run: true
+        pass_filenames: false

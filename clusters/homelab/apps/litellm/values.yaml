@@ -16,7 +16,19 @@ command:
   - python
   - /etc/litellm-hooks/gateway.py
 numWorkers: 1
-# Keep the measured reservation and allow surge placement on larger workers.
+# Wait for the old gateway to release its 1 GiB before scheduling a replacement.
+strategy:
+  type: Recreate
+# Retain the existing gateway log level and Kubernetes probe timings.
+logLevel: ""
+livenessProbe:
+  periodSeconds: 10
+  timeoutSeconds: 1
+  failureThreshold: 3
+readinessProbe:
+  timeoutSeconds: 1
+startupProbe:
+  timeoutSeconds: 1
 resources:
   requests:
     memory: 1Gi
@@ -52,7 +64,7 @@ service:
   type: ClusterIP
   port: 4000
 podAnnotations:
-  homelab.stuhlmuller.dev/app-identity-revision: "14"
+  homelab.stuhlmuller.dev/app-identity-revision: "15"
   ambient.istio.io/dns-capture: "true"
 volumes:
   - name: app-identity

@@ -1,5 +1,5 @@
-unit "bootstrap_argocd" {
-  source                  = "${dirname(find_in_parent_folders("root.hcl"))}/terragrunt-catalog/units/bootstrap/argocd"
+unit "argocd_control_plane" {
+  source                  = "${dirname(find_in_parent_folders("root.hcl"))}/terragrunt-catalog/units/live/argocd-control-plane"
   path                    = "argocd"
   no_dot_terragrunt_stack = true
   values = {

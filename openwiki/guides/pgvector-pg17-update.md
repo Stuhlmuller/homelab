@@ -9,7 +9,7 @@ tags: [homelab, guides]
 
 [Renovate PR #1143](https://github.com/Stuhlmuller/homelab/pull/1143)
 merged in October 2026. The historical comparison below describes that
-release. Use the current [Langfuse datastore](../../clusters/homelab/apps/langfuse/datastores.yaml)
+release. Use the current [Langfuse datastore](../../clusters/homelab/apps/langfuse/identity-chart/templates/datastores.yaml)
 and verified backups for any new rollout. [Multica](storage-nfs.md#multica-retirement)
 is retired and has no active database to upgrade.
 

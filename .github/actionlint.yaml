@@ -35,6 +35,3 @@ paths:
   .github/workflows/nofx-images.yml:
     ignore:
       - '^unexpected key "queue" for "concurrency" section'
-  .github/workflows/openclaw-enterprise-images.yml:
-    ignore:
-      - '^unexpected key "queue" for "concurrency" section'

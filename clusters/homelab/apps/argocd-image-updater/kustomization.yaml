@@ -3,6 +3,7 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - controller-access.yaml
+  - agentbox-provisioner.yaml
   - promotion-storage.yaml
   - canary-enrollment.yaml
   - proxy-readers-externalsecrets.yaml

@@ -2,4 +2,4 @@
 # This labels a node; it does not install Kata. See openwiki/guides/agentbox-kata.md.
 machine:
   nodeLabels:
-    agentbox.dev/kata-pilot: qualified
+    agentbox.dev/kata-runtime: qualified

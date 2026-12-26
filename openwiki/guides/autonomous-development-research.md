@@ -3,6 +3,13 @@ type: runbook
 title: "Autonomous development research and decisions"
 description: "Autonomous development research and decisions for the homelab."
 tags: [homelab, guides]
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T07:03:58.984Z
+sources:
+  - id: openwiki-source-8037e2358a2c4f9b2c722a11
+    resource: repo://AGENTS.md
+generated: { by: "codex", at: "2026-12-26T07:03:58.984Z" }
 ---
 
 # Autonomous development research and decisions
@@ -31,8 +38,6 @@ Existing [issue #815](https://github.com/Stuhlmuller/homelab/issues/815) tracks
 applying reviewed plan artifacts; [issue #889](https://github.com/Stuhlmuller/homelab/issues/889)
 tracks runtime dependency health. Their historical details need current source
 verification before repair; open issues alone do not prove every finding remains.
-The [Enterprise candidate](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/openclaw-enterprise/README.md)
-has explicit activation/recovery gates. Preserve those gates and deferred work.
 
 ## Research evidence
 

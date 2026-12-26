@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:7ec832fc26a169ece694cec19b6404fcbf6e5da1a72248bf1ac45c33dd7b5a2c",
+  "claims": [
+    {
+      "id": "claim_249419be522f46b491000013e0409558",
+      "statement": "The development shell includes regctl and Skopeo.",
+      "evidence": [
+        {
+          "resource": "repo://flake.nix#L338-L344",
+          "version": "repo-lines-v1:sha256:f55f44b557239b13fcc51746d32f5ac0b8714fcc20fc194bc51ccc88e1c934d1:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWRhZWNmYjM2MjA3MDdkYTNmZDAzZGQ4YjU3NTA5NzZmZjk1NjNjYjI1NzU4NWQ1MTNiYzk0NGNhMGFiMjhhNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWI5ZWJkMGYxZmI0MjZiOGYwMTE1ZDMyYjZkNmM0NjRlMGI4ODllOWNkYmIzZGNkMzBhN2FkMTM4MDcyY2U5OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjVjMmNhMGY2ODQzZWJhYmQxODgyMjA4M2M5MmEzZDQzMjIyNDJmNzgwYzM1Nzg2Y2FjZDQzMmJjYmUyZWI1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjZhMWE0YzhkODdkMDhjNmQyNTk4YzMwYTlhNzcwMWJkNTEyMTJhZTdhNTczYzRlZWQxZjM3ZDZlNWM5ODIzYyJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.0",
+    "at": "2026-12-26T11:07:41.164Z"
+  }
+}

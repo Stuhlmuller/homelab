@@ -28,17 +28,14 @@
 - [kagent](kagent.md) - kagent for the homelab.
 - [Kubernetes 1.34.11 Maintenance, 2026-09-07](kubernetes-1.34.11-maintenance-2026-09-07.md) - Kubernetes 1.34.11 Maintenance, 2026-09-07 for the homelab.
 - [Kubernetes GitOps monorepo layout review](kubernetes-monorepo-layout-review.md) - Kubernetes GitOps monorepo layout review for the homelab.
-- [Maintainerr](maintainerr.md) - Paused library review, collection safeguards and SQLite recovery.
+- [Maintainerr](maintainerr.md) - Private library review, collection safeguards and SQLite recovery.
 - [Media cloud backup retirement](media-cloud-backup.md) - Media cloud backup retirement for the homelab.
 - [Tailscale And Traefik Ingress](networking-tailnet-ingress.md) - Per-app Tailscale machines and Kubernetes Gateway API for new routes, plus existing Traefik and Funnel operations.
 - [Nix builder seccomp profile](nix-builder-seccomp.md) - Nix builder seccomp profile for the homelab.
 - [Signed offline check cache](nix-cache.md) - Signed offline check cache for the homelab.
 - [NOFX agent competition](nofx-agent-competition.md) - NOFX agent competition for the homelab.
 - [Private NOFX images](nofx-private-images.md) - Private NOFX images for the homelab.
-- [Former NOFX catalog reconciliation](octelium-nofx-reconciliation.md) - Former NOFX catalog reconciliation for the homelab.
-- [Octelium Access Plane](octelium.md) - Octelium Access Plane for the homelab.
 - [Choosing an application sign-in boundary](oidc-integration.md) - Pocket ID clients, native authentication, browser policy and machine exceptions.
-- [OpenClaw Enterprise Replacement](openclaw-enterprise-rollout.md) - OpenClaw Enterprise Replacement for the homelab.
 - [Operator-owned infrastructure](operator-infrastructure.md) - Operator-owned infrastructure for the homelab.
 - [PostgreSQL 17 pgvector update](pgvector-pg17-update.md) - PostgreSQL 17 pgvector update for the homelab.
 - [PR delivery](pr-delivery.md) - PR delivery for the homelab.

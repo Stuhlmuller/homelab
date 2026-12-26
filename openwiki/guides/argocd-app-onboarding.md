@@ -3,15 +3,23 @@ type: runbook
 title: "Argo CD App Onboarding"
 description: "Argo CD App Onboarding for the homelab."
 tags: [homelab, guides]
-generated: { by: "codex", at: "2026-12-26T05:38:31.103Z" }
+generated: { by: "codex", at: "2026-12-26T14:56:42.006Z" }
 sources:
+  - id: openwiki-source-1ee5e8318203d9fd90fcc1aa
+    resource: repo://clusters/homelab/apps/bazarr/backup-cronjob.yaml
+  - id: openwiki-source-e00c8be867028c4e639f4a36
+    resource: repo://clusters/homelab/apps/bazarr/backup-job.yaml
+  - id: openwiki-source-88698cc1acff359da3122966
+    resource: repo://clusters/homelab/apps/bazarr/backup-pvc.yaml
+  - id: openwiki-source-b6dd38ba520a255928e59a08
+    resource: repo://clusters/homelab/apps/bazarr/reconcile_and_backup.py
   - id: openwiki-source-c1c0ddb8888e6bb3afb7497f
     resource: repo://clusters/homelab/apps/homepage/Chart.yaml
   - id: openwiki-source-73a7c8284b72bf33f0e62a8f
     resource: repo://IaC/homelab/us-west-2/apps/compass/stack.hcl
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:04:13.742Z
+    at: 2026-12-26T14:56:42.006Z
 ---
 
 <!-- markdownlint-disable MD013 -->
@@ -62,14 +70,6 @@ the existing endpoint operational, move clients back and verify them before
 retiring any replacement. Revert the project entry only once no Application
 depends on it.
 
-The staged OpenClaw Enterprise Applications use `openclaw-enterprise`, which
-allows only this repository, the pinned upstream Git chart repository, the
-`openclaw-system`, `openclaw-agents` and `envoy-gateway-system` namespaces, and
-the rendered installation resource kinds. Enterprise itself owns agent
-Deployments, policies, Secrets and claims in `openclaw-agents`; the foundation
-Application owns only the namespace, exact credential projection and three
-cross-namespace RoleBindings there.
-
 ## Applications
 
 - Requested workloads use a Terragrunt stack for registration and an
@@ -84,11 +84,9 @@ cross-namespace RoleBindings there.
   For example, `platform-image-policy` and `platform-storage` target
   `kube-system` and manage cluster-scoped resources.
 - Follow [dependency readiness](#dependency-readiness) before activating staged
-  platform or Enterprise applications. The rendered sync policy identifies
+  platform applications. The rendered sync policy identifies
   which Applications can reconcile automatically.
-- The former `octelium` and `octelium-enterprise` Argo CD registrations are
-  retired. The separate `octelium-public` Application retains its namespace
-  during staged dependency rewiring. The current public connector is
+- The current public connector is
   [`public-tunnel`](../runbooks/public-tunnel.md).
 
 For a specific Application, find its wrapper at
@@ -109,23 +107,8 @@ available for a dependent app only after:
 3. Argo CD reports the upstream app `Healthy`, or an exception is recorded in
    `openwiki/guides/validation-runbook.md`.
 
-The Enterprise declarations keep automatic sync, pruning, self-heal and sync
-retries disabled. Before release, verify the foundation is `Synced`/`Healthy`
-and check PostgreSQL TLS/roles and ExternalSecret readiness separately. The
-shared Argo controller bounds each sync operation to 15 minutes; Enterprise
-preflight adds a 180-second dependency check before migration. Registration
-order alone does not satisfy these gates. The repository still tests the fixed
-`full-sync` contract offline. Its standalone hosted operations workflow was
-retired, and the committed installation phase is `unselected`. Keep both
-Applications staged until a reviewed release path restores protected sync and
-passes the [Enterprise rollout prerequisites](openclaw-enterprise-rollout.md).
-Selective sync and `ApplyOutOfSyncOnly` are outside the declared release path.
-
 The `openclaw` Application enables automatic sync and requests one gateway
-replica. Its backup CronJob remains suspended. The separate
-Enterprise journal-operator bundle is source-only and has no Argo or Terragrunt
-registration; its reconciliation stages remain disabled pending placement,
-image and private bootstrap-key proof.
+replica. Its backup CronJob remains suspended.
 
 Stateful apps auto-sync by default, but they are not considered operationally
 ready until `platform-storage` is synced, the `nfs-default` StorageClass is
@@ -461,7 +444,18 @@ Confirm both Arr library synchronizations, the English profile, and an actual
 subtitle sidecar beside an item that lacked English. Inspect the
 [initial backup Job](../../clusters/homelab/apps/bazarr/backup-job.yaml)
 and the first [scheduled backup](../../clusters/homelab/apps/bazarr/backup-cronjob.yaml)
-for successful verification on the separate backup claim.
+for successful verification on `bazarr-config-backups-nfs41`. The
+[backup routine](../../clusters/homelab/apps/bazarr/reconcile_and_backup.py)
+captures SQLite in memory, closes the snapshot in DELETE journal mode
+and compares each archived file with its source before publication.
+Keep the [original claim](../../clusters/homelab/apps/bazarr/backup-pvc.yaml)
+`bazarr-config-backups` for older recovery points.
+
+Read the new archive from another worker with the backup claim mounted
+read-only. Extract into private scratch space, open `db/bazarr.db` without
+WAL files and require a clean integrity check and no foreign key errors.
+Verify the migration revision, library records and both Arr credentials
+in `config/config.yaml` without logging their values.
 
 For recovery, fence the Bazarr writer through reviewed GitOps before restoring
 local configuration and SQLite from a verified backup. Preserve previous state
@@ -481,8 +475,7 @@ generated SSM owner password before Application registration.
 The route is `https://uptime-kuma.stinkyboi.com` on private Traefik `websecure`,
 with native Kuma authentication. The owning
 [route file](../../clusters/homelab/apps/traefik/route-config/routes.yaml) and private DNS
-declarations govern browser access; older Octelium-default instructions do not
-add an Octelium Service requirement to these routes. This adds no public or
+declarations govern browser access. This adds no public or
 Funnel endpoint. Image publication uses the fixed `uptime-kuma` Harbor scope
 before consumer delivery.
 

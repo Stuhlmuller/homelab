@@ -173,7 +173,7 @@ def verify_read_only_database(path, config, expected_uid=None):
                 with target.open('xb') as writable:
                     os.fchmod(writable.fileno(), 0o600)
                     shutil.copyfileobj(original, writable)
-        runtime_storage.verify_database(copy)
+        runtime_storage.verify_database(copy, private_copy=True)
 
 
 def roots(config):

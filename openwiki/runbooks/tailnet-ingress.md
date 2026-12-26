@@ -4,12 +4,20 @@ title: "Tailnet And App Ingress"
 description: "Private ingress with per-app Tailscale machines and Kubernetes Gateway API, existing Traefik routes, and reviewed Funnel callbacks."
 tags: [runbook, networking, ingress]
 sources:
+  - id: openwiki-source-ab862fd0442e2a715e79720f
+    resource: repo://clusters/homelab/apps/maintainerr/httproute.yaml
+  - id: openwiki-source-7644a3926ea60bd8d6fb8efb
+    resource: repo://clusters/homelab/apps/maintainerr/kustomization.yaml
   - id: openwiki-source-a953c7d60cd7a8fdea7b14bd
     resource: repo://clusters/homelab/apps/mastodon/networkpolicy.yaml
   - id: openwiki-source-5eb041b69ecfffa36cf7ffbb
     resource: repo://clusters/homelab/apps/n8n/values.yaml
   - id: openwiki-source-d190dbce4c50934f34b78ce1
     resource: repo://clusters/homelab/apps/nofx/networkpolicy.yaml
+  - id: openwiki-source-5d0a4d0100c5ee816f7e2425
+    resource: repo://clusters/homelab/apps/openclaw/httproute.yaml
+  - id: openwiki-source-cdd2c3f7d907288bec4257d4
+    resource: repo://clusters/homelab/apps/openclaw/kustomization.yaml
   - id: openwiki-source-f6c097fc7c1bcd916f1799e6
     resource: repo://clusters/homelab/apps/public-tunnel/configmap.yaml
   - id: openwiki-source-c728e68797517895d00bd9f9
@@ -26,18 +34,24 @@ sources:
     resource: repo://clusters/homelab/apps/traefik/route-config/routes.yaml
   - id: openwiki-source-cc574ebd8a3bf817cd4a4c4b
     resource: repo://clusters/homelab/apps/traefik/values.yaml
+  - id: openwiki-source-30703fd1ee18fa73b9d07dc5
+    resource: repo://clusters/homelab/components/publish-gateway/kustomization.yaml
   - id: openwiki-source-c071f0a75793c76e7f880496
     resource: repo://clusters/homelab/platform/dns/coredns-configmap.yaml
   - id: openwiki-source-bc5501a888006ce5c7f50d55
     resource: repo://clusters/homelab/platform/tailnet-dns/secondary.yaml
   - id: openwiki-source-11b0c1d09769ac6f8cf5b7b0
     resource: repo://clusters/homelab/platform/tailnet-dns/values.yaml
+  - id: openwiki-source-421df7c5b165f405b1e593c4
+    resource: repo://IaC/homelab/us-west-2/apps/adguard/stack.hcl
+  - id: openwiki-source-5468c1818da014a646ad7cc8
+    resource: repo://IaC/homelab/us-west-2/apps/platform-storage/stack.hcl
   - id: openwiki-source-10c0c61cbb86e3690d1b2247
     resource: repo://specs/005-retire-public-app-dns/spec.md
-generated: { by: "codex", at: "2026-12-26T05:38:31.103Z" }
+generated: { by: "codex", at: "2026-12-26T19:35:59.650Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T05:59:46.238Z
+    at: 2026-12-26T20:42:50.069Z
 ---
 
 # Tailnet And App Ingress
@@ -103,14 +117,6 @@ select each origin by workload identity. Public egress covers the global
 Cloudflare IPv4 tunnel endpoints on TCP and UDP 7844. Review address
 changes and [verify each workload separately](public-tunnel.md#connector-and-cache-policy).
 
-<!-- uptime-kuma-retired: octelium-public -->
-
-The `octelium-public` Application preserves its namespace while existing
-Terragrunt dependencies are rewired. The retired connector, runtime
-credentials, and duplicate Bazel cache have been removed. Kuma keeps the
-paused monitor history. Private application URLs continue to route through
-Traefik.
-
 Canonical desired state and validation:
 [Traefik README](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/traefik/README.md),
 [route inventory](../../clusters/homelab/apps/traefik/route-config/routes.yaml), and
@@ -127,7 +133,6 @@ flowchart LR
     Client[Mesh client] --> Private[Tailscale private proxy]
     Private --> TLS[Traefik private TLS listener]
     TLS --> Apps[Application Services]
-    TLS --> Agents[Enterprise Agent APIs]
     Public[Public callback] --> Funnel[Tailscale Funnel]
     Funnel --> HTTP[Traefik callback listener]
     HTTP --> Hooks[n8n, Policy Bot, Bulldozer, and Codex Signer]
@@ -212,12 +217,16 @@ verify that each Service has both Ready endpoints on distinct nodes.
 Keep credentials and pull receipts private. Revert placement through
 GitOps on a health regression and keep one backend serving during recovery.
 
-The private listener matches exact
-`agent-<32 hex>.agents.oce.stinkyboi.com` hostnames for the Enterprise API.
-The application checks the session and Agent permission. The
-`openclaw.stinkyboi.com` route still targets the suspended legacy Service.
-The certificate covers the apex, `*.stinkyboi.com` and the Enterprise Agent
-wildcard. Current routing and TLS certificates have separate roles.
+The dedicated OpenClaw Gateway publishes `openclaw.stinkyboi.com` in private
+DNS. Keep that hostname off Traefik's Service even while its fallback route
+exists. Publishing both returns two addresses and can split traffic.
+Maintainerr's hostname also belongs only on its dedicated Gateway Service.
+The former Traefik route cannot reach the mesh-protected backend.
+The certificate covers the apex and `*.stinkyboi.com`.
+The stateless Envoy proxy prefers workers to leave space for Renovate on acer.
+Its 50m CPU request covers a measured 8m peak over two-minute windows.
+After a move, check the Gateway Programmed condition and HTTPS on the
+original hostname. Revert the placement change if forwarding fails.
 
 The current single-stack IPv4 Service publishes only `100.99.16.74`; its peer's
 IPv6 address has no matching application forwarding rule. The separate resolver
@@ -356,7 +365,7 @@ matching policies, endpoints and application listeners before testing.
 [Grafana](../../clusters/homelab/apps/grafana/networkpolicy.yaml) and
 [Uptime Kuma](../../clusters/homelab/apps/uptime-kuma/networkpolicy.yaml)
 accept Traefik over HBONE. Grafana also accepts its existing Istio gateway,
-Prometheus scrape and the paused OpenClaw client. Istio requires mTLS and
+Prometheus scrape and the OpenClaw client. Istio requires mTLS and
 limits those identities to TCP 3000 on Grafana or 3001 on Kuma. Only the
 rewritten local kubelet probe gets a direct application port grant.
 The legacy gateway retirement below remains separate.
@@ -402,17 +411,8 @@ the current Traefik identity.
 Publish Traefik's reviewed image, adopt policy through the operator Terraform
 unit, then register and verify the GitOps resources. Require Ready certificates,
 healthy proxies and actual application access from a mesh client before changing
-DNS. Preserve current application state and enrollment URLs. Fleet check-in and
-private app access are retired; uncached node registry pulls remain a separate
-node-side path.
-
-The former Fleet iPhone gate used a [guarded one-shot check-in helper](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/fleet/README.md#rollout-and-validation).
-It verified the selected enrollment, read Fleet's pending command and profile
-state, then sent one blank APNs ping only when that preflight was clear. A newer
-MDM check-in timestamp is required; a successful ping or an online Tailscale
-peer alone does not satisfy the gate. The pending-work check is a snapshot, so
-coordinate against concurrent Fleet changes during the test. This procedure is
-historical because Fleet is offline.
+DNS. Preserve current application state and enrollment URLs.
+Verify uncached registry pulls separately from each node.
 
 Verify public reachability, negative-path checks and fresh authenticated
 delivery after a callback change. Verify the active
@@ -553,7 +553,7 @@ for approved names, peer/Service identity and expected private/public answers.
 
 The owner sets that IP as a restricted `stinkyboi.com` nameserver in
 Tailscale DNS. Use the current Service annotation for routine checks. The
-annotation declares the approved exact hosts and the private Enterprise Agent wildcard.
+annotation declares the approved exact hosts.
 The apex, unmatched addresses and all non-address records use public DNS.
 
 The [historical public DNS cutover](feature-validation/retire-public-app-dns-cutover.md)
@@ -739,7 +739,12 @@ including major releases. Image Updater writes an immutable digest to
 `spec.sources[0].kustomize.images` on the Application. The
 [admission policy](../../clusters/homelab/platform/image-policy/adguard.yaml)
 requires a digest from the exact Harbor repository before Kubernetes accepts
-the Deployment. Git carries the channel and the independent Python init pin.
+the Deployment. Git keeps the Python initializer's recovery pin. Its separate
+Image Updater registration follows the Docker Hub proxy's `python:alpine`
+channel, including major releases. The storage canary shares this channel,
+so check the existing observation time before enrollment. Verify the exact
+candidate with synthetic configuration, then check public and private DNS
+over UDP and TCP on both Service addresses after rollout.
 
 The stack inherits automatic reconciliation. Admission rejects an unresolved
 channel, so install the policy and its binding before restoring the writer.

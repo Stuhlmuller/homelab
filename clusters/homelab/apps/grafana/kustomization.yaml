@@ -6,6 +6,7 @@ components:
   - ../../components/publish-gateway
   - ../../components/compass
   - ../../components/backup-mtls
+  - ../../components/backup-updater-reader
   - ../../components/exclusive-batch
 resources:
   - httproute.yaml

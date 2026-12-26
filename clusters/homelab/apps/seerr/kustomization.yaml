@@ -6,6 +6,7 @@ components:
   - ../../components/publish-gateway
   - ../../components/compass
   - ../../components/backup-mtls
+  - ../../components/backup-updater-reader
 resources:
   - httproute.yaml
   - local-storage.yaml
@@ -15,7 +16,8 @@ resources:
   - networkpolicy.yaml
   - oidc.yaml
 configMapGenerator:
-  - name: seerr-backup
+  # Keep Kustomize's ConfigMap hash out of the CronJob reader's resourceNames.
+  - name: seerr-backup-script
     files: [backup.mjs]
 generatorOptions:
   annotations:

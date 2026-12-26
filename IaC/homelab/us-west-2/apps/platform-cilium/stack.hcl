@@ -5,6 +5,28 @@ locals {
 inputs = {
   defaults     = local.shared.argocd_defaults
   dependencies = ["../../platform-dns/argocd"]
+  image_update = {
+    images = [
+      {
+        alias        = "agent"
+        image_name   = "harbor.stinkyboi.com/mirror/quay.io/cilium/cilium:v1.20.5"
+        source_paths = ["clusters/homelab/platform/cilium/values-homelab.yaml"]
+        helm         = { spec = "image.override" }
+      },
+      {
+        alias        = "envoy"
+        image_name   = "harbor.stinkyboi.com/mirror/quay.io/cilium/cilium-envoy:v1.39.6-1794557904-dee711ff0e84b106edd0abcdd71961af1b870359"
+        source_paths = ["clusters/homelab/platform/cilium/values-homelab.yaml"]
+        helm         = { spec = "envoy.image.override" }
+      },
+      {
+        alias        = "operator"
+        image_name   = "harbor.stinkyboi.com/mirror/quay.io/cilium/operator-generic:v1.20.5"
+        source_paths = ["clusters/homelab/platform/cilium/values-homelab.yaml"]
+        helm         = { spec = "operator.image.override" }
+      }
+    ]
+  }
   spec = {
     destination = {
       namespace = "kube-system"

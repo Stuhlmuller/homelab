@@ -3,12 +3,18 @@ suspend: true
 schedule: "*/15 * * * *"
 # The controller needed just over three minutes to regain leadership.
 startingDeadlineSeconds: 300
+# Keep the chart's burst limits while backups occupy the largest host.
+resources:
+  requests:
+    cpu: 100m
+    memory: 144Mi
 # Place only the job on larger hosts. Leave the policy's node scope unrestricted.
 nodeSelector:
   homelab.stuhlmuller.dev/batch-memory: 6gi-plus
 # Share a batch slot with backups. The runner must wait for busy nodes.
 priorityClassName: ""
 podLabels:
+  istio.io/dataplane-mode: ambient
   homelab.stuhlmuller.dev/batch: exclusive
 affinity:
   podAntiAffinity:
@@ -18,9 +24,10 @@ affinity:
             homelab.stuhlmuller.dev/batch: exclusive
         namespaceSelector: {}
         topologyKey: kubernetes.io/hostname
+command: ["/usr/local/bin/descheduler"]
 image:
-  repository: harbor.stinkyboi.com/mirror/registry.k8s.io/descheduler/descheduler
-  tag: v0.33.0@sha256:de38c88dcb1e7d822c4bd320551cc55e541c160c6ba380d99772949b0c967ab0
+  repository: harbor.stinkyboi.com/mirror/dhi.io/descheduler
+  tag: 0.37-debian13@sha256:e597588d0715bda7a71a0d2203b04be99525add47e8b8cf764999fa65f74ee16
 deschedulerPolicy:
   metricsProviders:
     - source: KubernetesMetrics

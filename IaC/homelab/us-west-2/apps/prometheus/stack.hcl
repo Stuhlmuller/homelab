@@ -7,8 +7,9 @@ inputs = {
   dependencies = ["../../external-secrets/argocd", "../../istio/argocd", "../../platform-storage/argocd"]
   image_update = {
     images = [{
+      # Keep the runtime version aligned with prometheusSpec.version.
       alias        = "prometheus"
-      image_name   = "harbor.stinkyboi.com/mirror/dhi.io/prometheus:3-debian13"
+      image_name   = "harbor.stinkyboi.com/mirror/dhi.io/prometheus:3.17.0-debian13"
       source_paths = ["clusters/homelab/apps/prometheus/values.yaml"]
       helm         = { tag = "prometheus.prometheusSpec.image.tag" }
       }, {
@@ -21,6 +22,18 @@ inputs = {
       image_name   = "harbor.stinkyboi.com/mirror/dhi.io/kube-state-metrics:2-debian13"
       source_paths = ["clusters/homelab/apps/prometheus/values.yaml"]
       helm         = { tag = "kube-state-metrics.image.tag" }
+      }, {
+      alias            = "prometheus-operator"
+      image_name       = "harbor.stinkyboi.com/proxy-quay/prometheus-operator/prometheus-operator:v0.90.1"
+      source_paths     = ["clusters/homelab/apps/prometheus/values.yaml"]
+      use_proxy_reader = true
+      helm             = { tag = "prometheusOperator.image.tag" }
+      }, {
+      alias            = "prometheus-config-reloader"
+      image_name       = "harbor.stinkyboi.com/proxy-quay/prometheus-operator/prometheus-config-reloader:v0.90.1"
+      source_paths     = ["clusters/homelab/apps/prometheus/values.yaml"]
+      use_proxy_reader = true
+      helm             = { tag = "prometheusOperator.prometheusConfigReloader.image.tag" }
     }]
   }
   spec = {

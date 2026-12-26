@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:822d73f88e53f2e74d038b95d34c9b7811caad553c23747b3b3a67cf4879149f",
+  "claims": [
+    {
+      "id": "claim_831a7032b6d441b7ade48ea638a93eff",
+      "statement": "Platform storage retains the kagent target and scratch claims independently of the retired runtime.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/platform/storage/kagent-postgres-nfs41/kustomization.yaml#L1-L6",
+          "version": "repo-lines-v1:sha256:40e851bc94876b50c186a1a8ae4727b1be0eda5385b350441ddf236daa3d884f:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMThkMjMyMzFmMTI2ZjE1YjNjMzY2MTRhMzQ1ZjU4Yzg1OTA3ZDQyZjc2NWZmZGJlN2MwMWY0YTBmMmZmYjk0NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDMxOTc3YjJlYzc5ZmVmYzUzY2JlNTQ5YjZkZTJmYTgxYjQyZDkxZDAxMzhjMWEyZjA4NWZlYWMwNTI4MWFlYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGIyMjQyY2U2OGUwY2YxZDBjN2QzNGJlMjlkYmFiNjhiYjQzZGY5MjY0MmU5NjMyNWYwMzBjNjNlZWZiYTlhYiJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.0",
+    "at": "2026-12-26T06:36:40.477Z"
+  }
+}

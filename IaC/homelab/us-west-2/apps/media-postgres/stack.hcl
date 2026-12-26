@@ -4,8 +4,24 @@ locals {
 
 inputs = {
   defaults     = local.shared.argocd_defaults
-  dependencies = ["../../external-secrets/argocd", "../../platform-storage/argocd"]
+  dependencies = ["../../argocd-image-updater/argocd", "../../external-secrets/argocd", "../../platform-storage/argocd"]
+  image_update = {
+    paused = false
+    images = [{
+      alias            = "postgres"
+      image_name       = "harbor.stinkyboi.com/proxy-dockerhub/library/postgres:14.25-bookworm"
+      source_paths     = ["clusters/homelab/apps/media-postgres/backup-cronjob.yaml", "clusters/homelab/apps/media-postgres/restore-verification-cronjob.yaml", "clusters/homelab/apps/media-postgres/statefulset.yaml"]
+      use_proxy_reader = true
+      kustomize        = { name = "harbor.stinkyboi.com/proxy-dockerhub/library/postgres" }
+    }]
+  }
   spec = {
+    sources = [{
+      repoURL        = local.shared.argocd_defaults.repo_url
+      targetRevision = local.shared.argocd_defaults.target_revision
+      path           = "${local.shared.argocd_defaults.source_root}/media-postgres"
+      kustomize      = {}
+    }]
     destination = {
       namespace = "media"
     }

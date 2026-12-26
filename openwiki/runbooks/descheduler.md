@@ -3,12 +3,23 @@ type: runbook
 title: "Portable workload balancing"
 description: "Portable workload balancing in the homelab."
 tags: [homelab, operations]
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T09:33:31.331Z
+sources:
+  - id: openwiki-source-2a833e89d94ac47cee876dae
+    resource: repo://clusters/homelab/apps/descheduler/values.yaml
+  - id: openwiki-source-67006b7380b95bcd184a23b1
+    resource: repo://IaC/homelab/us-west-2/apps/descheduler/stack.hcl
+generated: { by: "codex", at: "2026-12-26T09:33:31.331Z" }
 ---
 
 # Portable workload balancing
 
 The [Application override](../../IaC/homelab/us-west-2/apps/descheduler/stack.hcl)
-enables the 15-minute CronJob. The [chart values](../../clusters/homelab/apps/descheduler/values.yaml) default to
+enables the 15-minute CronJob with `helm.valuesObject.suspend: false`.
+Reserve `helm.parameters` for image overrides. The
+[chart values](../../clusters/homelab/apps/descheduler/values.yaml) default to
 suspended so a missing registration cannot start evictions. It uses the eviction API, respects Pod
 disruption budgets and checks node fit. The total limit is one Pod per run.
 The scheduler chooses the replacement node. A run need not move anything.
@@ -37,7 +48,8 @@ If the policy blocks normal work, restore the last verified audit setting
 for the affected workload before reverting the registration. Confirm removal
 of only the policy and recheck the regular schedule.
 
-The CronJob requests 256 MiB. Run it on a node labeled
+The CronJob requests 100m CPU and 144 MiB of memory. Keep the 256 MiB
+memory limit in the physical capacity budget. Run it on a node labeled
 `homelab.stuhlmuller.dev/batch-memory=6gi-plus` to leave room for replacement
 Pods on the small worker. This selector applies to the Job Pod only.
 All four nodes remain in the balancing policy and the capacity check.
@@ -54,6 +66,14 @@ Check placement before activation with
 If no eligible host remains, keep the CronJob suspended and restore capacity.
 
 ## Request sizing
+
+Before changing the runner request, compare the seven-day peak of
+`container_memory_max_usage_bytes` for the Descheduler container with
+the free memory requests on eligible nodes. Short Jobs can finish between
+scrapes. Test the rendered Job with `--dry-run` on a constrained worker
+between cycles. Verify the next scheduled run, including placement and
+any replacement Pod. Restore the previous request if the reduced reservation
+causes pressure or evictions of the runner.
 
 On 2026-12-20 the preceding seven days of Prometheus data included over
 39,800 working-set samples per container. The observed AFFiNE web maximum
@@ -119,8 +139,8 @@ Keep the separate vulnerability exporter out of this enrollment because
 restarting it discards its in-memory inventory.
 
 The [OpenWiki viewer](../operations/wiki-maintenance.md#public-viewer)
-uses a separate `viewer-scratch` profile. Descheduler 0.33 treats both
-[`emptyDir` and `hostPath`](https://github.com/kubernetes-sigs/descheduler/blob/v0.33.0/pkg/utils/pod.go)
+uses a separate `viewer-scratch` profile. Descheduler 0.37 treats both
+[`emptyDir` and `hostPath`](https://github.com/kubernetes-sigs/descheduler/blob/v0.37.0/pkg/utils/pod.go#L71-L78)
 as local storage. Only the viewer with both enrollment and application
 labels may discard its 16 MiB NGINX temporary directory. Its namespace
 enforces restricted Pod security, which forbids host paths. The profile
@@ -196,7 +216,20 @@ Check the freshness monitor and the next two scheduled runs.
 
 ## Validation and rollback
 
-Run from the repository root in the development shell.
+Image Updater tracks the Harbor `0.37-debian13` channel through
+`image.repository` and `image.tag`. After the
+[promotion delay](../guides/argocd-image-updater.md#seven-day-promotion),
+compare the Application override, CronJob template and next Job's image.
+Verify the runtime image ID matches the approved index digest or the
+node's platform manifest within it. To recover, pause image updates and
+restore the previous repository, tag and digest. Keep the activation setting
+separate. Changing the runner channel also requires checking Kubernetes
+compatibility and the chart command.
+
+Run from the repository root in the development shell. The hardened image
+uses `/usr/local/bin/descheduler`. Its binary omits the minor version, so
+verify the pinned digest and run the rendered Job with `--dry-run` against
+the live policy before upgrading.
 
 A suspended override validates configuration only. With a proposed active
 override, require the live capacity result before applying. Check readiness,
@@ -209,7 +242,7 @@ CronJob and a successful run in the past hour. Expect it to report down
 until the first scheduled success. A successful Job can make zero evictions
 when no destination falls below the low utilization thresholds.
 
-To stop new cycles, set the Application suspend override to `"true"`, change
+To stop new cycles, set `helm.valuesObject.suspend` to boolean `true`, change
 the catalog lifecycle to `suspended` and disable `descheduler-freshness`.
 Keep both monitor records for history. Reconcile and confirm the CronJob
 shows `spec.suspend: true`. An already running Job can still finish.

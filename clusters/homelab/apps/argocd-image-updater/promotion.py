@@ -126,7 +126,7 @@ def channels(repository):
                 }
                 name, _, tag = image["imageName"].rpartition(":")
                 if (
-                    name == HARBOR + "/" + repository
+                    name == BOOTSTRAP.get(repository, HARBOR + "/" + repository)
                     and settings.get("updateStrategy") == "digest"
                     and "*" not in settings.get("ignoreTags", [])
                     and not re.fullmatch(SIGNATURE, tag)
@@ -222,13 +222,13 @@ def stable_digest(repository, channel, targets, headers):
                 raise ValueError("installed release mismatch")
     if version(latest) < minimum:
         raise ValueError("release below installed version")
-    return select_digest(
+    candidate = select_digest(
         base + channel, time.time(), digest, latest, installed, minimum
     )
+    return require_recovery(repository, channel, candidate, targets)
 
 
-# Raising a major or resuming a failed rollout requires a Git change.
-MEDIA = {"radarr": 7, "sonarr": 4, "prowlarr": 3, "bazarr": 1}
+MEDIA = {"radarr", "sonarr", "prowlarr", "bazarr"}
 MEDIA_LOCK = threading.Lock()
 
 
@@ -269,16 +269,90 @@ def media_version(name, digest):
     return versions["amd64"]
 
 
+def latest_success(job, now, after=None, namespace="media"):
+    obj = kubernetes(f"/apis/batch/v1/namespaces/{namespace}/cronjobs/{job}")
+    status = obj.get("status", {})
+    if obj["spec"].get("suspend") or status.get("active"):
+        return None
+    if not status.get("lastScheduleTime") or not status.get("lastSuccessfulTime"):
+        return None
+    scheduled = datetime.fromisoformat(status["lastScheduleTime"]).timestamp()
+    finished = datetime.fromisoformat(status["lastSuccessfulTime"]).timestamp()
+    if not now - 30 * 3600 <= scheduled <= finished <= now:
+        return None
+    if after is not None and scheduled <= after:
+        return None
+    return finished
+
+
 def backups_current(name, now):
-    jobs = [] if name == "prowlarr" else [name + "-config-backup"]
-    if name != "bazarr":
-        jobs.extend(["media-postgres-backup", "media-postgres-restore-verification"])
-    for job in jobs:
-        obj = kubernetes("/apis/batch/v1/namespaces/media/cronjobs/" + job)
-        last = datetime.fromisoformat(obj["status"]["lastSuccessfulTime"])
-        if obj["spec"].get("suspend") or not 0 <= now - last.timestamp() <= 30 * 3600:
-            return False
-    return True
+    return media_backups_current({name}, now)
+
+
+def media_backups_current(names, now):
+    return all(
+        latest_success(name + "-config-backup", now) is not None for name in names
+    ) and (not names - {"bazarr"} or database_current("media-postgres", now))
+
+
+DATABASES = {"media-postgres": "media", "mastodon": "mastodon"}
+
+
+def database_current(name, now):
+    namespace = DATABASES[name]
+    backup = latest_success(name + "-backup", now, namespace=namespace)
+    return (
+        backup is not None
+        and latest_success(
+            name + "-restore-verification", now, after=backup, namespace=namespace
+        )
+        is not None
+    )
+
+
+N8N = "mirror/n8n-io/n8n"
+LANGFUSE = "proxy-dockerhub/langfuse/langfuse"
+OPENCLAW = "proxy-ghcr/openclaw/openclaw"
+POCKET_ID = "proxy-ghcr/pocket-id/pocket-id"
+ARCHIVES = {
+    **dict.fromkeys(
+        (
+            "homelab/homelab-harbor-core",
+            "homelab/dhi/nginx",
+            "homelab/dhi/harbor-portal",
+            "homelab/dhi/harbor-jobservice",
+            "homelab/dhi/harbor-registry",
+            "homelab/dhi/harbor-registryctl",
+            "homelab/dhi/harbor-redis",
+            "homelab/dhi/harbor-trivy-adapter",
+            "homelab/dhi/harbor-exporter",
+        ),
+        ("harbor", "harbor-postgres-backup"),
+    ),
+    "proxy-dockerhub/grafana/grafana": ("monitoring", "grafana-backup"),
+    "mirror/dhi.io/uptime-kuma": ("monitoring", "uptime-kuma-backup"),
+    "proxy-dockerhub/seerr/seerr": ("media", "seerr-backup"),
+    POCKET_ID: ("pocket-id", "pocket-id-postgres-backup"),
+    N8N: ("automation", "n8n-postgres-backup"),
+    LANGFUSE: ("langfuse", "langfuse-backup"),
+    OPENCLAW: ("ai", "openclaw-runtime-backup"),
+    "proxy-ghcr/berriai/litellm-database": ("ai", "litellm-postgres-backup"),
+}
+
+
+def archive_current(repository, now):
+    namespace, job = ARCHIVES[repository]
+    return latest_success(job, now, namespace=namespace) is not None
+
+
+def require_archive(repository, candidate):
+    if (
+        candidate
+        and repository in ARCHIVES
+        and not archive_current(repository, time.time())
+    ):
+        return None
+    return candidate
 
 
 def alert_pause(name):
@@ -322,7 +396,13 @@ def reconcile_override(name, app, old, running):
         root + "repository": f"{HARBOR}/mirror/linuxserver/{name}",
         root + "tag": "latest@" + old,
     }
-    if len(params) != 2 or {p["name"]: p["value"] for p in params} != expected:
+    # Image Updater can also own the prepare-config init container.
+    init = f"controllers.{name}.initContainers.prepare-config.image."
+    allowed = set(expected) | {init + "repository", init + "tag"}
+    names = [param["name"] for param in params]
+    if len(set(names)) != len(names) or not set(names) <= allowed:
+        raise ValueError("unexpected Helm parameters")
+    if {p["name"]: p["value"] for p in params if p["name"] in expected} != expected:
         raise ValueError("unexpected Helm overrides")
     index = next(i for i, param in enumerate(params) if param["name"] == root + "tag")
     field = f"/spec/sources/0/helm/parameters/{index}/value"
@@ -444,20 +524,22 @@ def media_digest(name, candidate):
                 finally:
                     alert_pause(name)
                 return None
-            return target if healthy and current == desired == previous else None
+            if (
+                healthy
+                and current == desired == previous
+                and backups_current(name, now)
+            ):
+                return target
+            return None
         if not healthy or not candidate or desired != current or candidate == current:
             return None
         release = media_version(name, candidate)
         installed = media_version(name, current)
-        if (
-            release[0] != MEDIA[name]
-            or installed[0] != MEDIA[name]
-            or release <= installed
-        ):
+        if release <= installed:
             print("media review required", name, installed, release, flush=True)
             return None
         if not backups_current(name, now):
-            print("media backup stale", name, flush=True)
+            print("media recovery check pending", name, flush=True)
             return None
         save(
             previous=current,
@@ -469,12 +551,102 @@ def media_digest(name, candidate):
         return candidate
 
 
+# A tag resolves to a single digest for every active consumer, including
+# init containers. Unknown consumers must declare their recovery requirements.
+PYTHON = "proxy-dockerhub/library/python"
+PYTHON_HELPERS = {"adguard", "argocd-image-updater", "devlake", "platform-storage"}
+SHARED = {
+    "proxy-ghcr/cloudnative-pg/postgresql": {
+        "harbor-runtime",
+        "n8n-postgres",
+        "pocket-id",
+    },
+    OPENCLAW: {"openclaw"},
+    "proxy-dockerhub/nixos/nix": {"openclaw"},
+    PYTHON: PYTHON_HELPERS | {"openclaw", "harbor-runtime"},
+    "mirror/docker.io/library/postgres": {"mastodon"},
+    "mirror/dhi.io/postgres:18-debian13": {"mastodon"},
+    LANGFUSE: {"langfuse"},
+    "proxy-dockerhub/langfuse/langfuse-worker": {"langfuse"},
+    "proxy-dockerhub/clickhouse/clickhouse-server": {"langfuse"},
+    "proxy-dockerhub/pgvector/pgvector": {"langfuse"},
+    "mirror/dhi.io/pgvector": {"langfuse"},
+    "proxy-dockerhub/valkey/valkey": {"langfuse"},
+    "proxy-dockerhub/library/postgres": {
+        "harbor-runtime",
+        "litellm-postgres",
+        "media-postgres",
+        "n8n",
+        "n8n-postgres",
+        "pocket-id",
+    },
+    "proxy-dockerhub/library/busybox": MEDIA | {"seerr"},
+    "proxy-dockerhub/curlimages/curl": {"grafana", "image-updater-canary"},
+    "mirror/dhi.io/busybox": {"uptime-kuma"},
+}
+APPLICATION_ARCHIVES = {
+    "openclaw": OPENCLAW,
+    "langfuse": LANGFUSE,
+    "harbor-runtime": "homelab/homelab-harbor-core",
+    "litellm-postgres": "proxy-ghcr/berriai/litellm-database",
+    "grafana": "proxy-dockerhub/grafana/grafana",
+    "uptime-kuma": "mirror/dhi.io/uptime-kuma",
+    "seerr": "proxy-dockerhub/seerr/seerr",
+    "n8n": N8N,
+    "n8n-postgres": N8N,
+    "pocket-id": POCKET_ID,
+}
+
+
+def require_recovery(repository, tag, candidate, targets=None):
+    # Dispatcharr uses a separate PostgreSQL 17 channel on the same mirror.
+    allowed = SHARED.get(repository, SHARED.get(f"{repository}:{tag}"))
+    if not candidate or allowed is None:
+        return require_archive(repository, candidate)
+    if targets is None:
+        targets = channels(repository).get(tag, ())
+    names = {name for name, _, _ in targets}
+    if not names or names - allowed:
+        return None
+    now = time.time()
+    if not all(database_current(name, now) for name in names & DATABASES.keys()):
+        return None
+    if not media_backups_current(names & MEDIA, now):
+        return None
+    remaining = names - MEDIA - DATABASES.keys() - {"image-updater-canary"}
+    if repository == PYTHON:
+        remaining -= PYTHON_HELPERS
+    if remaining - APPLICATION_ARCHIVES.keys():
+        return None
+    archives = {APPLICATION_ARCHIVES[name] for name in remaining}
+    return candidate if all(archive_current(repo, now) for repo in archives) else None
+
+
 def delayed_digest(repository, tag, path, digest=None):
     candidate = select_digest(path, time.time(), digest)
     name = repository.removeprefix("mirror/linuxserver/")
     if name in MEDIA and repository == "mirror/linuxserver/" + name:
         return media_digest(name, candidate) if tag == "latest" else None
-    return candidate
+    return require_recovery(repository, tag, candidate)
+
+
+# Nodes must be able to start networking without a working in-cluster registry.
+# Only discovery uses the public mirror. Preserve upstream names in write-back.
+BOOTSTRAP = {
+    "istio/install-cni": "docker.io/istio/install-cni",
+    "istio/ztunnel": "docker.io/istio/ztunnel",
+    "k8snetworkplumbingwg/multus-cni": "ghcr.io/k8snetworkplumbingwg/multus-cni",
+}
+
+
+def bootstrap_headers(mirror):
+    # A client token scoped to the upstream name cannot read the mirror.
+    status, _, data = fetch(
+        HARBOR, "/service/token?service=harbor-registry&scope=repository:" + mirror + ":pull", {}
+    )
+    if status != 200:
+        raise ValueError("public mirror authorization failed")
+    return {"Accept": ACCEPT, "Authorization": "Bearer " + json.loads(data)["token"]}
 
 
 class Registry(BaseHTTPRequestHandler):
@@ -521,7 +693,12 @@ class Registry(BaseHTTPRequestHandler):
         if not match or ".." in path:
             return self.send_error(404)
         repository, operation = match.groups()
-        base = "/v2/" + repository + "/manifests/"
+        storage = repository
+        if repository in BOOTSTRAP:
+            storage = "mirror/" + BOOTSTRAP[repository]
+            headers = bootstrap_headers(storage)
+            path = "/v2/" + storage + "/" + operation
+        base = "/v2/" + storage + "/manifests/"
         if operation == "tags/list":
             eligible = []
             for tag, targets in channels(repository).items():

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:1c06bc6f62bfe01bdb26847a009501e5f99f23ac84a077438951ea541ffb1c99",
+  "claims": [
+    {
+      "id": "claim_74ab80c23b004a0ca15550a6f4d76f3e",
+      "statement": "Tailnet DNS restricts private lookups to approved names and Services.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L55-L74",
+          "version": "repo-lines-v1:sha256:fbc8d3fee1c7ea5be1892df71b181232c4e565fd7bc44cbd3deddcd40f2de855:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVkYjIxZWFlNWFlMDQ0OTg1MzM5YzMxNjIwYWEyZDgxZTM4YTVjNDkxZTgyMTY0NWE2MTU0MGU2MjU3MmRkOGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmMDE0MzRlNGEzNDk1MmIwN2IzNGVlYTg1M2E3NzJkYjMwMGRiYzM4MTc2NWI3ZDM2YWI1Y2RjMTA1M2NiNmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM4MjZkYjI1MTRlY2JhZmJkZDBhMWFmMGNjYmM5YzVhMDBmODQyNWZhMWY4NDE5M2Y3NjM3YTQ1ZTZjZTFiZGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRmZTA2NGRhYzEyZWJmMTYxOGUwMmE1MGJlNjJhZGIyN2YxY2I5ZmZhMzlmNjJkNTE1N2Q3ZDcxMzI2NDM1MWQifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.0",
+    "at": "2026-12-26T07:12:41.562Z"
+  }
+}

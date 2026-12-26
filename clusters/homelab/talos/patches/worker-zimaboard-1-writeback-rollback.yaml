@@ -1,0 +1,6 @@
+# Remove both overrides. Verify the original background/foreground ratios
+# (10/20) at runtime. If still set to bytes, defaults return on next boot.
+- op: remove
+  path: /machine/sysctls/vm.dirty_background_bytes
+- op: remove
+  path: /machine/sysctls/vm.dirty_bytes

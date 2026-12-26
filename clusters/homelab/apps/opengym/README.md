@@ -9,10 +9,12 @@ Compass discovers the canonical HTTPRoute.
 
 openGym binds passkeys to `gym.stinkyboi.com`. Keep the hostname and HTTPS
 origin stable when upgrading or restoring. The [API](workload.yaml) uses Pocket ID with the
-`gym-users` group enforced at the issuer. Follow the
+`gym-users` group enforced by both the issuer and the API. Follow the
 [profile linking procedure](../../../../openwiki/runbooks/pocket-id.md#opengym)
 before using the provider button on the sign-in page.
-The native passkey remains available for recovery.
+New group members can create a standard profile on first sign-in.
+The native passkey remains available for recovery. Revoke app credentials
+and device sessions separately when removing access.
 The pod can reach CoreDNS and the dedicated issuer gateway.
 
 The API and web containers share a pod and use the same digest-pinned
@@ -42,6 +44,21 @@ backup or restore. Store the archive in a restricted, off-NAS location.
 Restore into the retained claim while the writer is stopped, then verify
 account sign-in and workout history on the same hostname. There is no scheduled
 backup for this workload.
+
+On Pod replacement, the [checkpoint init container](workload.yaml) reads
+`/data` before the API starts. Keep one replica and the Recreate strategy.
+It requires a nonempty JSON file and rejects links and special files. It
+extracts the archive and compares the restored tree before publishing a
+`verified-*` directory on `opengym-checkpoints`. A failure blocks startup.
+Check the init status and both mounts before retrying. Retain earlier
+checkpoints and monitor space as these copies accumulate on the same NAS.
+
+For rollback, stop the writer through GitOps. Mount the checkpoint claim
+read-only and choose a verified directory from before the change. Run
+`sha256sum -c SHA256SUMS` there and extract `data.tar.gz` as UID 65534 into
+an empty replacement claim. Preserve the original claim. Reconcile the
+matching API and web pins with the replacement claim and verify the
+original HTTPS route, sign-in and workout history.
 
 Sync the reviewed `control-plane-host-ingress` resource through the
 `workload-boundary` Application so the dedicated Tailscale proxy can reach

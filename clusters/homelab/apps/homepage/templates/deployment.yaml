@@ -23,6 +23,15 @@ spec:
         app.kubernetes.io/instance: compass
         homelab.stuhlmuller.dev/descheduler: portable
     spec:
+      # Leave the verified batch node available to Renovate when a worker fits.
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: homelab.stuhlmuller.dev/renovate-capacity
+                    operator: DoesNotExist
       serviceAccountName: homepage
       automountServiceAccountToken: false
       enableServiceLinks: false

@@ -1,0 +1,32 @@
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: maintainerr
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-10"
+spec:
+  description: Sources and resource scope for the held Maintainerr workload.
+  sourceRepos:
+    - https://github.com/Stuhlmuller/homelab-private.git
+    - harbor.stinkyboi.com/proxy-ghcr/bjw-s-labs/helm
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: media
+  clusterResourceWhitelist:
+    - group: ""
+      kind: PersistentVolume
+      name: maintainerr-config-local
+    - group: storage.k8s.io
+      kind: StorageClass
+      name: maintainerr-config-local
+  namespaceResourceWhitelist:
+    - {group: "", kind: PersistentVolumeClaim}
+    - {group: "", kind: Service}
+    - {group: "", kind: ServiceAccount}
+    - {group: apps, kind: Deployment}
+    - {group: cert-manager.io, kind: Certificate}
+    - {group: gateway.envoyproxy.io, kind: EnvoyProxy}
+    - {group: gateway.networking.k8s.io, kind: Gateway}
+    - {group: gateway.networking.k8s.io, kind: HTTPRoute}

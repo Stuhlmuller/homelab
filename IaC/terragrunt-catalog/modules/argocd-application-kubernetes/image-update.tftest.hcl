@@ -236,3 +236,116 @@ run "split_registry_monitoring" {
     error_message = "A split image registry must retain the repository from chart values."
   }
 }
+
+run "wrapper_helm_ownership" {
+  command = plan
+  variables {
+    manifest = {
+      apiVersion = "argoproj.io/v1alpha1"
+      kind       = "Application"
+      metadata   = { namespace = "argocd", name = "example" }
+      spec = {
+        sources = [
+          { repoURL = "https://example.org/repo", targetRevision = "main", path = "clusters/homelab/apps/example/identity-chart", helm = { valueFiles = ["../values.yaml"] } },
+          { repoURL = "https://example.org/repo", targetRevision = "main", path = "clusters/homelab/apps/example" }
+        ]
+      }
+    }
+    image_update = {
+      images = [{
+        alias        = "web"
+        image_name   = "harbor.stinkyboi.com/mirror/example/web:1"
+        source_paths = ["clusters/homelab/apps/example/values.yaml"]
+        helm         = { name = "web.image.repository", tag = "web.image.tag" }
+      }]
+    }
+  }
+  assert {
+    condition = (
+      contains(kubernetes_manifest.this.computed_fields, "spec.sources[0].helm.parameters") &&
+      !kubernetes_manifest.this.field_manager[0].force_conflicts &&
+      !can(local.application_manifest.spec.sources[0].helm.parameters) &&
+      !can(local.application_manifest.spec.sources[1].helm)
+    )
+    error_message = "Leave only the wrapper's runtime parameters under controller ownership."
+  }
+}
+
+run "preserve_values_directory" {
+  command = plan
+  variables {
+    manifest = {
+      apiVersion = "argoproj.io/v1alpha1"
+      kind       = "Application"
+      metadata   = { namespace = "argocd", name = "example" }
+      spec = {
+        sources = [
+          { chart = "example", path = ".", helm = { valueFiles = ["$values/clusters/homelab/apps/example/values.yaml"] } },
+          { repoURL = "https://example.org/repo", targetRevision = "main", path = ".", ref = "values", directory = { include = ".argocd-values-ref-placeholder.yaml" } },
+          { repoURL = "https://example.org/repo", targetRevision = "main", path = "clusters/homelab/apps/example" }
+        ]
+      }
+    }
+    image_update = {
+      images = [{
+        alias        = "example"
+        image_name   = "harbor.stinkyboi.com/mirror/example/web:1"
+        source_paths = ["clusters/homelab/apps/example/values.yaml"]
+        helm         = { name = "image.repository", tag = "image.tag" }
+      }]
+    }
+  }
+  assert {
+    condition = (
+      !can(local.application_manifest.spec.sources[1].directory.jsonnet) &&
+      contains(kubernetes_manifest.this.computed_fields, "spec.sources[1].directory.jsonnet") &&
+      contains(kubernetes_manifest.this.computed_fields, "spec.sources[0].helm.parameters") &&
+      !kubernetes_manifest.this.field_manager[0].force_conflicts
+    )
+    error_message = "Do not add Jsonnet defaults or seize the atomic sources list during enrollment."
+  }
+}
+
+run "operator_proxy_ownership" {
+  command = plan
+  variables {
+    manifest = {
+      apiVersion = "argoproj.io/v1alpha1"
+      kind       = "Application"
+      metadata   = { namespace = "argocd", name = "example" }
+      spec = {
+        sources = [
+          { chart = "tailscale-operator", path = ".", helm = { valueFiles = ["$values/clusters/homelab/apps/tailscale/values.yaml"] } },
+          { repoURL = "https://example.org/repo", targetRevision = "main", path = ".", ref = "values", directory = { include = ".argocd-values-ref-placeholder.yaml" } },
+          { repoURL = "https://example.org/repo", targetRevision = "main", path = "clusters/homelab/apps/tailscale" },
+          {
+            repoURL        = "https://example.org/repo"
+            targetRevision = "main"
+            path           = "clusters/homelab/apps/tailscale/proxyclasses"
+            helm = {
+              releaseName = "tailscale-proxyclasses"
+              valueFiles  = ["$values/clusters/homelab/apps/tailscale/values.yaml"]
+            }
+          }
+        ]
+      }
+    }
+    image_update = {
+      images = [{
+        alias        = "example"
+        image_name   = "harbor.stinkyboi.com/mirror/example/web:1"
+        source_paths = ["clusters/homelab/apps/tailscale/values.yaml"]
+        helm         = { name = "proxyConfig.image.repository", tag = "proxyConfig.image.tag" }
+      }]
+    }
+  }
+  assert {
+    condition = (
+      !contains(kubernetes_manifest.this.computed_fields, "spec.sources[3].helm.parameters") &&
+      contains(kubernetes_manifest.this.computed_fields, "spec.sources[1].directory.jsonnet") &&
+      contains(kubernetes_manifest.this.computed_fields, "spec.sources[0].helm.parameters") &&
+      !kubernetes_manifest.this.field_manager[0].force_conflicts
+    )
+    error_message = "Only the operator chart may receive proxy image parameters."
+  }
+}

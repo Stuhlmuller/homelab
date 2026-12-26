@@ -11,18 +11,17 @@ test("every enabled check is grouped, with AgentBox independently managed", () =
     const enabled = catalog.monitors.filter(m => m.enabled && !m.key.startsWith("agentbox-"));
     assert.deepEqual(covered.sort(), enabled.map(m => m.key).sort());
     const media = catalog.statusPages.find(page => page.slug === "media");
-    for (const app of ["radarr", "deluge", "sonarr", "seerr"]) {
+    for (const app of ["bazarr", "radarr", "deluge", "sonarr", "seerr"]) {
         assert.ok(Object.values(media.groups).flat().includes(app + "-workloads"));
     }
 });
 
-test("Standard OpenClaw, Kagent and AgentBox checks remain enabled", () => {
+test("Standard OpenClaw and AgentBox checks remain enabled", () => {
     const active = new Map(catalog.apps.map(app => [app.id, app]).filter(([id]) =>
-        ["openclaw", "kagent", "agentbox-foundation"].includes(id)));
+        ["openclaw", "agentbox-foundation"].includes(id)));
     const monitors = new Map(catalog.monitors.map(monitor => [monitor.key, monitor]));
     for (const [appId, monitorKey] of [
         ["openclaw", "openclaw-workloads"],
-        ["kagent", "kagent-workloads"],
         ["agentbox-foundation", "agentbox-foundation-workloads"],
     ]) {
         assert.equal(active.get(appId).lifecycle, "active");
@@ -30,10 +29,11 @@ test("Standard OpenClaw, Kagent and AgentBox checks remain enabled", () => {
         assert.ok(active.get(appId).reason.includes("ready replicas"));
     }
     const automation = catalog.statusPages.find(page => page.slug === "automation");
-    for (const key of ["openclaw-workloads", "kagent-workloads"]) {
-        assert.ok(Object.values(automation.groups).flat().includes(key));
-    }
+    assert.ok(Object.values(automation.groups).flat().includes("openclaw-workloads"));
+    assert.ok(!Object.values(automation.groups).flat().includes("kagent-workloads"));
     assert.equal(monitors.get("agentbox-foundation-workloads").enabled, true);
+    assert.equal(monitors.has("kagent-workloads"), false);
+    assert.ok(!catalog.apps.some(app => app.id === "kagent"));
 });
 
 test("Radarr probes and its Kuma monitor use the lightweight ping endpoint", () => {
@@ -49,17 +49,15 @@ test("Renovate stays monitored when its scheduled run is stale", () => {
     assert.equal(catalog.monitors.find(monitor => monitor.key === "renovate-workloads").enabled, true);
 });
 
-test("retired Sure and Fleet have no page memberships or active monitors", () => {
-    // Kuma retains the owned records and their history. Omitting a key stops reconciliation.
-    const retired = catalog.monitors.filter(monitor => /^(sure|fleet)-/.test(monitor.key));
-    assert.deepEqual(retired.map(monitor => monitor.key).sort(), ["fleet-http", "fleet-workloads", "sure-workloads"]);
-    assert.ok(retired.every(monitor => monitor.enabled === false));
-    assert.equal(catalog.apps.some(app => ["sure", "fleet"].includes(app.id)), false);
-    assert.equal(catalog.monitors.some(monitor =>
-        monitor.ownerAppIds?.some(appId => ["sure", "fleet"].includes(appId))), false);
+test("only current workload targets remain in the catalog", () => {
+    const openclaw = catalog.monitors.find(m => m.key === "openclaw-workloads");
+    assert.deepEqual(openclaw.workloads, [{ kind: "deployment", namespace: "ai", name: "openclaw" }]);
+    assert.ok(!JSON.stringify(openclaw).includes("retirement-reader"));
+    assert.ok(!catalog.monitors.some(m => /^(cleanuparr-|sure-|fleet-|multica-|media-backup-|descheduler-workloads$)/.test(m.key)));
+    assert.ok(!catalog.apps.some(app => ["sure", "fleet", "multica", "media-backup"].includes(app.id)));
     const grouped = catalog.statusPages.flatMap(page => Object.values(page.groups).flat());
     assert.equal(grouped.some(key => /^(sure|fleet)-/.test(key)), false);
-    for (const key of ["radarr-workloads", "openclaw-workloads", "kagent-workloads", "agentbox-foundation-workloads", "renovate-workloads"]) {
+    for (const key of ["radarr-workloads", "openclaw-workloads", "agentbox-foundation-workloads", "renovate-workloads"]) {
         assert.ok(grouped.includes(key) || key.startsWith("agentbox-"));
     }
 });

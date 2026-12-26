@@ -7,6 +7,8 @@ controllers:
       checkov.io/skip1: CKV_K8S_40=Only the ownership init container runs as root to initialize the local claim.
       checkov.io/skip2: CKV_K8S_25=The ownership init container needs CHOWN and FOWNER to prepare the local claim.
     pod:
+      annotations:
+        k8s.v1.cni.cncf.io/networks: home-assistant-lan@lan0
       imagePullSecrets:
         - name: harbor-proxy-ghcr-pull
       automountServiceAccountToken: false

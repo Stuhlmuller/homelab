@@ -3,14 +3,20 @@ type: runbook
 title: "Staged Tailscale cutover"
 description: "Staged Tailscale cutover in the homelab."
 tags: [homelab, operations]
+sources:
+  - id: openwiki-source-f6c097fc7c1bcd916f1799e6
+    resource: repo://clusters/homelab/apps/public-tunnel/configmap.yaml
+generated: { by: "codex", at: "2026-12-26T06:34:41.285Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T06:34:41.285Z
 ---
 
 # Staged Tailscale cutover
 
 The staged Traefik migration below records how private ingress and operator
 utilities were established. Keep retained callback compatibility routes until
-their separately reviewed replacements pass acceptance. Fleet uses private
-mesh DNS for application access and the shared public connector for check-in.
+their separately reviewed replacements pass acceptance.
 
 ## Octelium native ingress retirement
 
@@ -29,8 +35,7 @@ the five address records were gone after the 300-second TTL. Apex MX and TXT
 and the shared public records were preserved.
 
 The [shared public connector](public-tunnel.md) serves the retained
-routes. The legacy `octelium-public` Application keeps only its namespace
-while its registration dependencies are removed. The fixed native-record
+routes. The fixed native-record
 write mode is retired. The 26-name public record scope remains available for
 read-only preparation and verification.
 
@@ -52,7 +57,7 @@ in tailnet DNS, with **Use with exit node** when needed. Verify ordinary client
 DNS for the current approved names. The
 [public cutover contract](feature-validation/retire-public-app-dns-cutover.md)
 preserves public apex, mail and DNS-01 records, the shared connector and
-unrelated names. Verify affected HTTPS, Fleet check-in, Harbor node pulls, and
+unrelated names. Verify affected HTTPS, Harbor node pulls, and
 Funnel restrictions. For an intentionally stopped app, confirm zero replicas in
 reviewed source and live before accepting its expected backend response.
 `--retire-private --check` probes the active routes from the migration inventory.
@@ -123,18 +128,7 @@ Run local checks before executing any utility:
 
 4. The previous public application A/AAAA publication step is retired. Do not
    run it as part of the new resolver rollout.
-5. On the existing Mac, migrate as the signed-in user:
-
-   This can resume only the verified saved Tailscale profile. It matches the
-   saved Multica user through the canonical HTTPS endpoint before updating
-   Desktop and retiring the owned user transport. It preserves the saved
-   token and profile settings and backs up owned files. If the system carrier
-   plist or managed hosts entry is present, the existing native TLS/gRPC and
-   guarded privileged migration checks also apply. The carrier helper restores its
-   prior state if validation fails after removing the hosts override. Restart
-   Multica and verify its runtimes after a successful migration. The former
-   Octelium status and Cordium reconnection checks belong to the historical
-   cutover. See the [current Mac procedure](tailnet-ingress.md#cutover-utilities).
+5. Follow the [current Mac procedure](tailnet-ingress.md#cutover-utilities).
 6. For resolver changes, verify direct UDP/TCP answers before the owner
    setting, then normal OS DNS and canonical TLS afterward. For public names
    already retired, verify absence after the previous maximum TTL. Current
@@ -263,9 +257,9 @@ bypass readiness or issue an ad hoc reboot.
 ## Final retirement
 
 Review each remaining legacy route and its affected callers in a separate
-change. Verify replacements through the affected private application, Fleet
-check-in, Harbor pull, hosted Kubernetes CI, or signed callback gates. Keep
-the shared Cloudflare connector serving the approved Fleet, Mastodon,
+change. Verify replacements through the affected private application,
+Harbor pull, hosted Kubernetes CI, or signed callback gates. Keep
+the shared Cloudflare connector serving the approved Mastodon,
 callback and other retained origins. Mastodon already uses private Traefik
 for client traffic and a path-limited public federation route. Preserve
 those boundaries. Dedicated Cordium identity retirement and remaining

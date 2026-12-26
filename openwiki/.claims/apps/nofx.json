@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:72e3ce4404bcf11710901e5c9870ab5c37678d621101ee7d7a2e927508df60f2",
+  "pageVersion": "sha256:4607dffe7d0f1bb071d1cbedf3682ea87c867fd41fcc72cf1fc08c502bdaf65b",
   "claims": [
     {
       "id": "claim_c2f71ac008ed4043b63233fd5ef41363",
       "statement": "The NOFX hostname is declared in tailnet DNS and Traefik routes it to the frontend Service.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/traefik/route-config/routes.yaml#L195-L198",
+          "resource": "repo://clusters/homelab/apps/traefik/route-config/routes.yaml#L201-L204",
           "version": "repo-lines-v1:sha256:d59aa9d45c7d80ec9c59b2e97202cadb70c56f06fdaae223be659bb2004eea55:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTNhMTQ1MzUxZDcyYTEzMGI1YjczZWI5MWViYmNhZDMwOGQyNjJjZTFjOWZlN2MzMTYxYjYzNWU5Yzg4NTQ3MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmVmYjBkNWU0ZGQzODNiZDIwZmU1YzE1MmJkMTIwNzkzY2QzNjk1NDFkOGMxNWYwZTJmMjI0NmNkNjA2MDM2MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMThlOGI4ZDk4MTVhZmZhZWI4Y2FkOWM4MWE4MzY3ZGE3MTY5NWI4NTY0YTU2NmY5NTI5NDdjNWViOTBhNGJjOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmNjYWQ4NzNhYzBjODAzMGI1ODhkNjY1NjNlMDZjYTY2YTE1ZjM4MjZjM2ZiMWIwN2E1ZDQzY2I0M2RjNDJiYSJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/traefik/route-config/routes.yaml#L70-L74",
+          "resource": "repo://clusters/homelab/apps/traefik/route-config/routes.yaml#L71-L75",
           "version": "repo-lines-v1:sha256:337cedbc223e242f01145d70fbf5c60d7629ee98742f9fbd8a22f39230608a68:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTNhMTQ1MzUxZDcyYTEzMGI1YjczZWI5MWViYmNhZDMwOGQyNjJjZTFjOWZlN2MzMTYxYjYzNWU5Yzg4NTQ3MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2ZmMmE4ODNlM2UxMDA2NDkxNWIxODY4MTg4ODQwMWRkNWU0NjkxMWNhMWViMDliZjc5ZDgwY2ZjNjAxYTFjZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2UzNDA0YTQyMjAxNTkyOTcxNTFjYWZkMWM3OTZmZDJmNGE0OTAwYmRjZDQzZmUzNDY4OTc4NDE4OGFmM2QwNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTJmZGNmYjQ0YmFkYzVjY2EwNDI3Zjc3ZTA3NjlkODdhMDAwOGRjN2JhZDFjNGE3ZWI4ODM0YjY4ZDY5YjIzYiJ9"
         },
         {
@@ -41,6 +41,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T05:38:31.103Z"
+    "at": "2026-12-26T06:10:50.932Z"
   }
 }

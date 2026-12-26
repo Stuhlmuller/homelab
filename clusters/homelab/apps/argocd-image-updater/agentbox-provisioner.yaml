@@ -1,0 +1,25 @@
+---
+apiVersion: argocd-image-updater.argoproj.io/v1alpha1
+kind: ImageUpdater
+metadata:
+  name: agentbox-local-path-provisioner
+  namespace: argocd
+spec:
+  writeBackConfig:
+    method: argocd
+  applicationRefs:
+    - namePattern: agentbox-local-path-provisioner
+      useAnnotations: false
+      images:
+        - alias: provisioner
+          imageName: harbor.stinkyboi.com/proxy-dockerhub/rancher/local-path-provisioner:v0.0.36
+          commonUpdateSettings:
+            updateStrategy: digest
+            # The child uses manual sync and has no summary images.
+            forceUpdate: true
+            # checkov:skip=CKV_SECRET_6: Public reference to an existing namespace and Secret name.
+            pullSecret: "pullsecret:argocd/harbor-proxy-dockerhub-pull"
+          manifestTargets:
+            helm:
+              name: image.repository
+              tag: image.tag

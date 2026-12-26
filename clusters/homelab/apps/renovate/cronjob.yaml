@@ -19,7 +19,8 @@ spec:
   failedJobsHistoryLimit: 3
   jobTemplate:
     spec:
-      activeDeadlineSeconds: 2400
+      # Scheduling on the verified node counts against this hourly budget.
+      activeDeadlineSeconds: 3300
       backoffLimit: 0
       podReplacementPolicy: Failed
       template:

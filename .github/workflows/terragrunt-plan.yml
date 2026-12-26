@@ -118,7 +118,11 @@ jobs:
           tg_output_capture: '0'
           tg_command: >-
             run --all --parallelism 2 --summary-per-unit --log-level error
-            --filter [origin/main...HEAD]
+            --filter=[origin/main...HEAD]|!./**/us-west-2/operator|!./**/us-west-2/operator/**
+            --filter=[origin/main...HEAD]|./**/us-west-2/operator/application-backup-storage
+            --filter=!./**/us-west-2/shared/aws-ssm-parameters
+            --filter=!./**/us-west-2/shared/kubernetes-secrets/**
+            --filter=!./**/us-west-2/apps/langfuse/blob-storage
             --out-dir ${{ runner.temp }}/plan.out
             --json-out-dir ${{ runner.temp }}/plan.out
             -- plan -lock=false
@@ -132,4 +136,7 @@ jobs:
         if: ${{ !cancelled() && steps.plan.outcome == 'success' }}
         run: >-
           find "$RUNNER_TEMP/plan.out" -type f -name tfplan.json
-          -exec checkov --framework terraform_plan --skip-download --file {} + >/dev/null 2>&1
+          \( -path '*/us-west-2/operator/application-backup-storage/tfplan.json'
+          -exec checkov --framework terraform_plan --skip-download
+          --repo-root-for-plan-enrichment IaC/terragrunt-catalog/modules/aws-backup-bucket --file {} +
+          -o -exec checkov --framework terraform_plan --skip-download --file {} + \) >/dev/null 2>&1

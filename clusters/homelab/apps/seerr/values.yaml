@@ -54,8 +54,8 @@ controllers:
     containers:
       app:
         image:
-          repository: harbor.stinkyboi.com/proxy-ghcr/seerr-team/seerr
-          tag: latest@sha256:aadee014b40e28cf9aa4928bc9d1183a6eb08f8c44d543cddc9efdcb16549be2
+          repository: harbor.stinkyboi.com/proxy-dockerhub/seerr/seerr
+          tag: preview-new-oidc@sha256:2b714a6d17590b554d388d70adc6c4ea6507d9367c23eb42e4319693b55aa054
           pullPolicy: Always
         workingDir: /app
         command: [/bin/sh, -ec, "umask 077; exec node dist/index.js"]

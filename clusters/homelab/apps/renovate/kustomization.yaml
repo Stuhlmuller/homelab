@@ -23,6 +23,30 @@ resources:
   - egress-policy.yaml
   - pvc.yaml
   - serviceaccount.yaml
+patches:
+  - target:
+      group: batch
+      version: v1
+      kind: CronJob
+      name: renovate(-helm)?
+    patch: |-
+      apiVersion: batch/v1
+      kind: CronJob
+      metadata:
+        name: renovate
+      spec:
+        jobTemplate:
+          spec:
+            # Retry disruptions within the original deadline, even with backoffLimit: 0.
+            podFailurePolicy:
+              rules:
+                - action: Ignore
+                  onPodConditions:
+                    - type: DisruptionTarget
+                      status: "True"
+            template:
+              spec:
+                priorityClassName: renovate-batch
 configMapGenerator:
   - name: renovate-acceptance-observer
     files:

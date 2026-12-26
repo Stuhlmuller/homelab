@@ -4,8 +4,10 @@ namespace: ai
 components:
   - ../../../../projects/openclaw-proxy
   - ../../components/ambient-gateway
+  - ../../components/portable-gateway
   - ../../components/publish-gateway
   - ../../components/compass
+  - ../../components/backup-updater-reader
 resources:
   - httproute.yaml
   - runtime-storage.yaml
@@ -35,3 +37,9 @@ configMapGenerator:
       - retirement.py=retirement/retirement.py
       - inventory-worker.sh=retirement/inventory-worker.sh
       - runtime-storage.py=assistant/runtime-storage.py
+patches:
+  - target: {group: gateway.envoyproxy.io, kind: EnvoyProxy}
+    patch: |-
+      - op: replace
+        path: /spec/provider/kubernetes/envoyDeployment/container/resources/requests/cpu
+        value: 50m

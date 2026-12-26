@@ -18,7 +18,7 @@ def digest(body):
     return "sha256:" + hashlib.sha256(body).hexdigest()
 
 
-def registry_client(self):
+def registry_client(self, base=BASE):
     server = p.ThreadingHTTPServer(("127.0.0.1", 0), p.Registry)
     self.addCleanup(server.server_close)
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -27,7 +27,7 @@ def registry_client(self):
     self.addCleanup(client.close)
 
     def get(endpoint, expected=200):
-        client.request("GET", BASE + endpoint)
+        client.request("GET", base + endpoint)
         response = client.getresponse()
         self.assertEqual(response.status, expected)
         return response.read()
@@ -40,6 +40,41 @@ class PromotionTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.enterContext(patch.object(p, "STATE", Path(temp.name)))
+
+    def test_bootstrap_discovery_preserves_node_pull_names(self):
+        body = b"manifest"
+        for repo, upstream in p.BOOTSTRAP.items():
+            mirror = "mirror/" + upstream
+            get = registry_client(self, "/v2/" + repo + "/")
+
+            def lookup(host, path, headers):
+                self.assertEqual(host, p.HARBOR)
+                if path.startswith("/service/token?"):
+                    self.assertTrue(path.endswith("repository:" + mirror + ":pull"))
+                    self.assertEqual(headers, {})
+                    return 200, {}, b'{"token":"public"}'
+                self.assertTrue(path.startswith("/v2/" + mirror + "/manifests/"))
+                self.assertEqual(headers["Authorization"], "Bearer public")
+                return 200, {"Docker-Content-Digest": digest(body)}, body
+
+            spec = {
+                "commonUpdateSettings": {"updateStrategy": "digest"},
+                "applicationRefs": [
+                    {"namePattern": "test", "images": [{"imageName": upstream + ":v1"}]}
+                ],
+            }
+            with (
+                patch.object(p, "fetch", side_effect=lookup),
+                patch.object(p, "kubernetes", return_value={"items": [{"spec": spec}]}),
+                patch.object(p.time, "time", return_value=10) as clock,
+            ):
+                self.assertEqual(
+                    json.loads(get("tags/list")), {"name": repo, "tags": []}
+                )
+                get("manifests/v1", 404)
+                clock.return_value += p.WAIT
+                self.assertEqual(json.loads(get("tags/list"))["tags"], ["v1"])
+                self.assertEqual(get("manifests/v1"), body)
 
     def test_queue_survives_reopen_and_skips_intermediate_releases(self):
         select = p.select_digest
@@ -161,6 +196,66 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.resolve()
 
+    def test_stable_curl_checks_grafana_before_releasing_digest(self):
+        self.repo = "proxy-dockerhub/curlimages/curl"
+        self.name = p.HARBOR + "/" + self.repo
+        self.image["imageName"] = self.name + ":" + self.channel
+        self.summary[:] = [self.name + ":1.0.0@" + digest(b"1.0.0")]
+        self.registration["items"][0]["spec"]["applicationRefs"][0]["namePattern"] = (
+            "grafana"
+        )
+        with (
+            patch.object(
+                p, "current_images", return_value=["1.0.0@" + digest(b"1.0.0")]
+            ),
+            patch.object(p, "archive_current", return_value=False) as check,
+        ):
+            self.assertIsNone(self.resolve())
+            self.clock.return_value += p.WAIT
+            self.assertIsNone(self.resolve())
+            check.assert_called_once_with(
+                "proxy-dockerhub/grafana/grafana", self.clock.return_value
+            )
+            check.return_value = True
+            self.assertEqual(self.resolve(), digest(b"1.10.0"))
+
+    def test_grafana_requires_current_archive_on_both_channels(self):
+        self.repo = "proxy-dockerhub/grafana/grafana"
+        self.name = p.HARBOR + "/" + self.repo
+        self.image["imageName"] = self.name + ":" + self.channel
+        self.summary[:] = [self.name + ":1.0.0@" + digest(b"1.0.0")]
+        path = "/v2/" + self.repo + "/manifests/1.0.0"
+        self.assertIsNone(self.resolve())
+        self.assertIsNone(p.delayed_digest(self.repo, "1.0.0", path, digest(b"1.0.0")))
+        self.clock.return_value += p.WAIT
+        job = {"spec": {}, "status": {}}
+        lookup = p.kubernetes
+
+        def read(resource):
+            if (
+                resource
+                == "/apis/batch/v1/namespaces/monitoring/cronjobs/grafana-backup"
+            ):
+                return job
+            return lookup(resource)
+
+        with patch.object(p, "kubernetes", side_effect=read):
+            self.assertIsNone(self.resolve())
+            self.assertIsNone(p.delayed_digest(self.repo, "1.0.0", path))
+            job["status"] = {
+                "lastScheduleTime": "1970-01-08T00:00:00Z",
+                "lastSuccessfulTime": "1970-01-08T00:00:01Z",
+            }
+            self.assertEqual(self.resolve(), digest(b"1.10.0"))
+            self.assertEqual(
+                p.delayed_digest(self.repo, "1.0.0", path), digest(b"1.0.0")
+            )
+            job["status"]["active"] = [{}]
+            self.assertIsNone(self.resolve())
+            del job["status"]["active"]
+            self.clock.return_value += 30 * 3600
+            self.assertIsNone(self.resolve())
+
     def test_unsafe_sources_and_lost_history(self):
         self.headers["Link"] = "partial"
         with self.assertRaises(ValueError):
@@ -277,14 +372,26 @@ class MediaTests(unittest.TestCase):
         }
         self.job = {
             "spec": {},
-            "status": {"lastSuccessfulTime": "1970-01-01T00:00:01Z"},
+            "status": {
+                "lastScheduleTime": "1970-01-01T00:00:00Z",
+                "lastSuccessfulTime": "1970-01-01T00:00:01Z",
+            },
+        }
+        self.restore = {
+            "spec": {},
+            "status": {
+                "lastScheduleTime": "1970-01-01T00:00:02Z",
+                "lastSuccessfulTime": "1970-01-01T00:00:03Z",
+            },
         }
         self.enterContext(
             patch.object(
                 p,
                 "kubernetes",
                 side_effect=lambda path: (
-                    self.job
+                    self.restore
+                    if path.endswith("-restore-verification")
+                    else self.job
                     if "cronjobs/" in path
                     else self.deploy
                     if "deployments/" in path
@@ -320,7 +427,7 @@ class MediaTests(unittest.TestCase):
         )
 
     def test_version_and_backup_gates(self):
-        for label in ("5.0.0.1-ls1", "4.0.19.3000-ls8"):
+        for label in ("3.9.9.9999-ls9", "4.0.19.3000-ls8", "4.0.20.3014-ls10"):
             self.labels = dict.fromkeys(self.labels, label)
             self.assertIsNone(p.media_digest("sonarr", self.new))
         for label in ("4.0.21.3-beta-ls1", "4.0.21.3-ls1"):
@@ -329,7 +436,7 @@ class MediaTests(unittest.TestCase):
                 p.media_digest("sonarr", self.new)
         self.labels = dict.fromkeys(self.labels, "v1.6.3-ls378")
         self.assertEqual(p.media_version("bazarr", self.new), (1, 6, 3, 378))
-        self.labels = dict.fromkeys(self.labels, "4.0.21.1-ls11")
+        self.labels = dict.fromkeys(self.labels, "5.0.0.1-ls1")
         self.job["spec"]["suspend"] = True
         self.assertIsNone(p.media_digest("sonarr", self.new))
         self.job["spec"]["suspend"] = False
@@ -338,12 +445,268 @@ class MediaTests(unittest.TestCase):
         self.now.return_value = 1000
         self.assertEqual(p.media_digest("sonarr", self.new), self.new)
 
+    def test_archive_check_uses_only_the_matching_job(self):
+        for repo, namespace, job in (
+            ("proxy-dockerhub/grafana/grafana", "monitoring", "grafana-backup"),
+            ("mirror/dhi.io/uptime-kuma", "monitoring", "uptime-kuma-backup"),
+            ("proxy-dockerhub/seerr/seerr", "media", "seerr-backup"),
+            ("mirror/n8n-io/n8n", "automation", "n8n-postgres-backup"),
+            ("proxy-ghcr/berriai/litellm-database", "ai", "litellm-postgres-backup"),
+            ("homelab/homelab-harbor-core", "harbor", "harbor-postgres-backup"),
+            ("homelab/dhi/harbor-registry", "harbor", "harbor-postgres-backup"),
+            ("homelab/dhi/nginx", "harbor", "harbor-postgres-backup"),
+            (
+                "proxy-ghcr/pocket-id/pocket-id",
+                "pocket-id",
+                "pocket-id-postgres-backup",
+            ),
+        ):
+            with self.subTest(repo=repo):
+                path = f"/apis/batch/v1/namespaces/{namespace}/cronjobs/{job}"
+                with patch.object(p, "kubernetes", return_value=self.job) as lookup:
+                    self.job["spec"]["suspend"] = True
+                    self.assertIsNone(p.require_archive(repo, self.new))
+                    lookup.assert_called_once_with(path)
+                    self.job["spec"]["suspend"] = False
+                    self.assertEqual(p.require_archive(repo, self.new), self.new)
+
+    def test_helper_images_wait_for_all_active_consumers(self):
+        for repo, names, jobs in (
+            ("mirror/dhi.io/busybox", ["uptime-kuma"], ["uptime-kuma-backup"]),
+            ("proxy-dockerhub/curlimages/curl", ["grafana"], ["grafana-backup"]),
+            (
+                "proxy-dockerhub/library/busybox",
+                ["bazarr", "radarr", "sonarr", "seerr"],
+                [
+                    "bazarr-config-backup",
+                    "radarr-config-backup",
+                    "sonarr-config-backup",
+                    "seerr-backup",
+                    "media-postgres-backup",
+                    "media-postgres-restore-verification",
+                ],
+            ),
+        ):
+            targets = [(name, {}, False) for name in names]
+            registrations = {
+                "shared": targets,
+                "latest": [("image-updater-canary", {}, False)],
+            }
+            with (
+                self.subTest(repo=repo),
+                patch.object(p, "channels", return_value=registrations),
+                patch.object(p, "select_digest", return_value=self.new),
+            ):
+                self.assertEqual(p.delayed_digest(repo, "shared", "path"), self.new)
+                lookup = p.kubernetes
+                for job in jobs:
+                    with patch.object(
+                        p,
+                        "kubernetes",
+                        side_effect=lambda path: (
+                            {"spec": {}, "status": {}}
+                            if path.endswith("/" + job)
+                            else lookup(path)
+                        ),
+                    ):
+                        self.assertIsNone(p.delayed_digest(repo, "shared", "path"))
+                        if "curlimages" in repo:
+                            self.assertEqual(
+                                p.delayed_digest(repo, "latest", "path"), self.new
+                            )
+                targets.append(("unknown", {}, False))
+                self.assertIsNone(p.delayed_digest(repo, "shared", "path"))
+
+    def test_openclaw_and_harbor_share_only_one_python_tag(self):
+        python = "proxy-dockerhub/library/python"
+        shared = [("openclaw", {}, False), ("harbor-runtime", {}, False)]
+        shared.append(("argocd-image-updater", {}, False))
+        channels = {"shared": shared, "other": [("devlake", {}, False)]}
+        with patch.object(p, "channels", return_value=channels):
+            self.assertEqual(p.require_recovery(python, "shared", self.new), self.new)
+            for job in (
+                "ai/cronjobs/openclaw-runtime-backup",
+                "harbor/cronjobs/harbor-postgres-backup",
+            ):
+                p.kubernetes.assert_any_call("/apis/batch/v1/namespaces/" + job)
+            self.job["spec"]["suspend"] = True
+            self.assertIsNone(p.require_recovery(python, "shared", self.new))
+            self.assertEqual(p.require_recovery(python, "other", self.new), self.new)
+            for repo in ("proxy-ghcr/openclaw/openclaw", "proxy-dockerhub/nixos/nix"):
+                self.assertIsNone(p.require_recovery(repo, "tag", self.new, shared[:1]))
+            channels["other"].append(("unknown", {}, False))
+            self.assertIsNone(p.require_recovery(python, "other", self.new))
+
+    def test_langfuse_requires_scheduled_recovery_for_all_images(self):
+        targets = [("langfuse", {}, False)]
+        for repo in (
+            "proxy-dockerhub/langfuse/langfuse",
+            "proxy-dockerhub/langfuse/langfuse-worker",
+            "proxy-dockerhub/clickhouse/clickhouse-server",
+            "proxy-dockerhub/pgvector/pgvector",
+            "mirror/dhi.io/pgvector",
+            "proxy-dockerhub/valkey/valkey",
+        ):
+            with self.subTest(repo=repo):
+                self.assertEqual(
+                    p.require_recovery(repo, "tag", self.new, targets), self.new
+                )
+                p.kubernetes.assert_called_with(
+                    "/apis/batch/v1/namespaces/langfuse/cronjobs/langfuse-backup"
+                )
+                with patch.dict(self.job["status"], lastScheduleTime=None):
+                    self.assertIsNone(
+                        p.require_recovery(repo, "tag", self.new, targets)
+                    )
+                self.assertIsNone(p.require_recovery(repo, "tag", self.new, []))
+                self.assertIsNone(
+                    p.require_recovery(
+                        repo, "tag", self.new, targets + [("unknown", {}, False)]
+                    )
+                )
+
+    def test_cloudnativepg_tools_require_each_active_consumers_backup(self):
+        repo = "proxy-ghcr/cloudnative-pg/postgresql"
+        tag = "18.7-standard-trixie"
+        jobs = {
+            "n8n-postgres": "automation/cronjobs/n8n-postgres-backup",
+            "harbor-runtime": "harbor/cronjobs/harbor-postgres-backup",
+            "pocket-id": "pocket-id/cronjobs/pocket-id-postgres-backup",
+        }
+        targets = [(name, {}, True) for name in jobs]
+        self.assertEqual(p.require_recovery(repo, tag, self.new, targets), self.new)
+        for name, job in jobs.items():
+            with (
+                self.subTest(name=name),
+                patch.object(
+                    p,
+                    "kubernetes",
+                    side_effect=lambda path: (
+                        {"spec": {"suspend": True}} if path.endswith(job) else self.job
+                    ),
+                ),
+            ):
+                self.assertIsNone(p.require_recovery(repo, tag, self.new, targets))
+                others = [target for target in targets if target[0] != name]
+                self.assertEqual(
+                    p.require_recovery(repo, tag, self.new, others), self.new
+                )
+        targets.append(("unknown", {}, True))
+        self.assertIsNone(p.require_recovery(repo, tag, self.new, targets))
+
+    def test_postgres_checks_all_consumers_of_only_the_requested_tag(self):
+        repo = "proxy-dockerhub/library/postgres"
+        shared = [("n8n-postgres", {}, False), ("pocket-id", {}, False)]
+        shared.append(("harbor-runtime", {}, False))
+        channels = {"18": shared, "14": [("media-postgres", {}, False)]}
+        with (
+            patch.object(p, "channels", return_value=channels),
+            patch.object(p, "select_digest", return_value=self.new),
+        ):
+            self.assertEqual(p.delayed_digest(repo, "18", "path"), self.new)
+            for job in (
+                "harbor/cronjobs/harbor-postgres-backup",
+                "automation/cronjobs/n8n-postgres-backup",
+                "pocket-id/cronjobs/pocket-id-postgres-backup",
+            ):
+                lookup = p.kubernetes
+                with patch.object(
+                    p,
+                    "kubernetes",
+                    side_effect=lambda path: (
+                        {"spec": {}, "status": {}}
+                        if path.endswith(job)
+                        else lookup(path)
+                    ),
+                ):
+                    self.assertIsNone(p.delayed_digest(repo, "18", "path"))
+                    self.assertEqual(p.delayed_digest(repo, "14", "path"), self.new)
+            self.restore["spec"]["suspend"] = True
+            self.assertIsNone(p.delayed_digest(repo, "14", "path"))
+            self.assertEqual(p.delayed_digest(repo, "18", "path"), self.new)
+            shared.append(("unknown", {}, False))
+            self.assertIsNone(p.delayed_digest(repo, "18", "path"))
+            self.assertIsNone(p.delayed_digest(repo, "missing", "path"))
+
+    def test_every_media_app_requires_its_own_config_backup(self):
+        for name in p.MEDIA:
+            with self.subTest(name=name):
+                self.assertTrue(p.backups_current(name, 1000))
+                lookup = p.kubernetes
+                expected = (
+                    "/apis/batch/v1/namespaces/media/cronjobs/"
+                    + name
+                    + "-config-backup"
+                )
+                with patch.object(
+                    p,
+                    "kubernetes",
+                    side_effect=lambda path: (
+                        {"spec": {}, "status": {}} if path == expected else lookup(path)
+                    ),
+                ):
+                    self.assertFalse(p.backups_current(name, 1000))
+
+    def test_mastodon_postgres_waits_for_its_own_restore(self):
+        targets = [("mastodon", {}, False)]
+        base = "/apis/batch/v1/namespaces/mastodon/cronjobs/mastodon-"
+        for repo, tag in (
+            ("mirror/docker.io/library/postgres", "18-bookworm"),
+            ("mirror/dhi.io/postgres", "18-debian13"),
+        ):
+            with self.subTest(repo=repo):
+                p.kubernetes.reset_mock()
+                self.assertEqual(
+                    p.require_recovery(repo, tag, self.new, targets), self.new
+                )
+                p.kubernetes.assert_any_call(base + "backup")
+                p.kubernetes.assert_called_with(base + "restore-verification")
+                self.assertIsNone(p.require_recovery(repo, tag, self.new, []))
+                with patch.dict(
+                    self.job["status"], lastSuccessfulTime="1970-01-01T00:00:02Z"
+                ):
+                    self.assertIsNone(p.require_recovery(repo, tag, self.new, targets))
+
+    def test_hardened_postgres_keeps_dispatcharr_separate(self):
+        repo = "mirror/dhi.io/postgres"
+        targets = [("dispatcharr", {}, False)]
+        self.assertEqual(
+            p.require_recovery(repo, "17-debian13", self.new, targets), self.new
+        )
+        self.assertIsNone(p.require_recovery(repo, "18-debian13", self.new, targets))
+
+    def test_restore_must_start_after_latest_backup(self):
+        self.job["status"]["lastSuccessfulTime"] = "1970-01-01T00:00:03Z"
+        for name in ("sonarr", "radarr", "prowlarr"):
+            self.assertFalse(p.backups_current(name, 1000))
+        self.assertTrue(p.backups_current("bazarr", 1000))
+
+    def test_latest_scheduled_attempt_must_succeed(self):
+        for job in (self.job, self.restore):
+            with patch.dict(job["status"], lastScheduleTime="1970-01-01T00:01:00Z"):
+                self.assertFalse(p.backups_current("sonarr", 1000))
+            with patch.dict(job["status"], active=[{"name": "running"}]):
+                self.assertFalse(p.backups_current("sonarr", 1000))
+            with patch.dict(job["status"], clear=True):
+                self.assertFalse(p.backups_current("sonarr", 1000))
+
+    def test_delayed_completion_cannot_refresh_an_old_schedule(self):
+        self.assertTrue(p.backups_current("sonarr", 30 * 3600))
+        self.assertFalse(p.backups_current("sonarr", 30 * 3600 + 1))
+
+    def test_pending_digest_rechecks_recovery(self):
+        self.assertEqual(p.media_digest("sonarr", self.new), self.new)
+        self.restore["spec"]["suspend"] = True
+        self.assertIsNone(p.media_digest("sonarr", self.new))
+
     def test_delayed_release_and_completion(self):
         repo = "mirror/linuxserver/sonarr"
         path = "/v2/" + repo + "/manifests/latest"
         self.assertIsNone(p.delayed_digest(repo, "latest", path, self.new))
         self.now.return_value += p.WAIT
-        self.job["status"]["lastSuccessfulTime"] = "1970-01-08T00:00:01Z"
+        for job in (self.job, self.restore):
+            for key, value in job["status"].items():
+                job["status"][key] = value.replace("1970-01-01", "1970-01-08")
         self.assertEqual(p.delayed_digest(repo, "latest", path, self.new), self.new)
         self.assertEqual(p.delayed_digest(repo, "latest", path), self.new)
         self.param["value"] = "latest@" + self.new
@@ -428,6 +791,10 @@ class RecoveryWriteTests(unittest.TestCase):
                 "value": p.HARBOR + "/mirror/linuxserver/radarr",
             },
             {"name": root + "tag", "value": "latest@" + old},
+            {
+                "name": "controllers.radarr.initContainers.prepare-config.image.tag",
+                "value": "1.38.0@" + digest(b"busybox"),
+            },
         ]
         app = {
             "metadata": {"resourceVersion": "12"},
@@ -458,6 +825,10 @@ class RecoveryWriteTests(unittest.TestCase):
             conn.getresponse.return_value.status = 409
             with self.assertRaises(ValueError):
                 p.reconcile_override("radarr", app, old, running)
+            params.append(params[1])
+            with self.assertRaises(ValueError):
+                p.reconcile_override("radarr", app, old, running)
+            params.pop()
             params[0]["value"] = "unrelated"
             with self.assertRaises(ValueError):
                 p.reconcile_override("radarr", app, old, running)

@@ -2,14 +2,26 @@ serviceAccount:
   prowlarr: {}
 controllers:
   prowlarr:
+    replicas: 1
+    strategy: Recreate
     serviceAccount:
       identifier: prowlarr
     pod:
       labels:
         istio.io/dataplane-mode: ambient
       automountServiceAccountToken: false
-      nodeSelector:
-        kubernetes.io/hostname: zimaboard-0
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            # Leave the hourly Renovate slot free without pinning the writer.
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: homelab.stuhlmuller.dev/batch-memory
+                    operator: In
+                    values: [6gi-plus]
+                  - key: homelab.stuhlmuller.dev/renovate-capacity
+                    operator: DoesNotExist
       annotations:
         homelab.rst.io/access-mode: "octelium"
     defaultContainerOptions:
@@ -130,6 +142,7 @@ controllers:
           PGID: "1000"
           PROWLARR__AUTH__METHOD: External
           PROWLARR__AUTH__REQUIRED: Enabled
+          PROWLARR__LOG__LEVEL: info
         probes:
           startup:
             enabled: true
@@ -183,9 +196,7 @@ service:
 persistence:
   config:
     enabled: true
-    storageClass: nfs-default
-    size: 5Gi
-    accessMode: ReadWriteOnce
+    existingClaim: prowlarr-config-nfs41
     advancedMounts:
       prowlarr:
         app:

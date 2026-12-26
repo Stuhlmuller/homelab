@@ -3,10 +3,8 @@ type: pattern
 title: "Helm Chart Organization"
 description: "Upstream Helm charts, local values, shared Terragrunt Application ownership, and the smallest source layout for deployment changes."
 tags: ["pattern", "helm", "argocd", "terragrunt"]
-generated: { by: "codex", at: "2026-12-26T05:18:26.107Z" }
+generated: { by: "codex", at: "2026-12-26T07:03:58.984Z" }
 sources:
-  - id: openwiki-source-1ce4e7c935caaec6b4eb2529
-    resource: repo://IaC/homelab/us-west-2/apps/openclaw-enterprise/stack.hcl
   - id: openwiki-source-15c2f9890debd09f0fa081ee
     resource: repo://IaC/homelab/us-west-2/apps/seerr/stack.hcl
   - id: openwiki-source-ea70ffff5994ef7415ce5ca5
@@ -15,7 +13,7 @@ sources:
     resource: repo://IaC/terragrunt-catalog/units/live/argocd-app/terragrunt.hcl
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T05:18:26.107Z
+    at: 2026-12-26T07:03:58.984Z
 ---
 
 # Helm Chart Organization
@@ -80,11 +78,6 @@ Argo explicitly discourages using multiple sources to combine unrelated apps.
 This is a repository design decision, not a claim that one layout fits every
 deployment. It preserves the existing chart behavior while concentrating
 repetition in the Application registration layer.
-
-The [OpenClaw Enterprise registration](../../IaC/homelab/us-west-2/apps/openclaw-enterprise/stack.hcl)
-pins the upstream chart to a Git commit. A second source supplies app-local
-values and a third supplies companion resources. Automatic sync is disabled.
-Check the reconciled revision separately from the chart pin.
 
 ## Generated Output and Upgrade Checks
 

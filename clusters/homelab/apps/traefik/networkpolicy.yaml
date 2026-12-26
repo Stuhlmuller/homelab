@@ -10,15 +10,6 @@ spec:
   policyTypes: [Ingress]
   ingress:
     - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: openclaw-system
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: oce-journal-operator
-      ports:
-        - {protocol: TCP, port: 8443}
-    - from:
         - ipBlock: {cidr: 10.1.0.199/32}
         - ipBlock: {cidr: 10.1.0.200/32}
         - ipBlock: {cidr: 10.1.0.201/32}

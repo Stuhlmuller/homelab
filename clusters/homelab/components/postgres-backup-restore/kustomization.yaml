@@ -1,0 +1,87 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+# Databases are named after their application role.
+patches:
+  - target:
+      group: batch
+      version: v1
+      kind: CronJob
+      name: ((litellm|n8n)-postgres|langfuse)-backup
+    patch: |-
+      apiVersion: batch/v1
+      kind: CronJob
+      metadata:
+        name: postgres-backup
+      spec:
+        jobTemplate:
+          spec:
+            template:
+              spec:
+                containers:
+                  - name: backup
+                    args:
+                      - |
+                        umask 077
+                        set -u
+                        case "$PGUSER:$PGHOST" in
+                          n8n:n8n-postgres|litellm:litellm-postgres|langfuse:langfuse-postgres) ;;
+                          *) exit 1 ;;
+                        esac
+                        awk '$2 == "/backups" {
+                          mounts++
+                          opts = "," $4 ","
+                          ok = ($3 == "nfs4" && opts ~ /,vers=4\.1,/ && opts ~ /,hard,/ &&
+                                opts ~ /,local_lock=none,/ && opts ~ /,rw,/)
+                        } END { exit !(mounts == 1 && ok) }' /proc/mounts || {
+                          echo 'Unexpected PostgreSQL backup mount.' >&2
+                          exit 1
+                        }
+                        if ! PGPASSWORD="$(cat /run/credentials/password 2>/dev/null)" ||
+                          [ -z "$PGPASSWORD" ]; then
+                          echo 'PostgreSQL backup database credential is unavailable.' >&2
+                          exit 1
+                        fi
+                        export PGPASSWORD
+                        attempt=1
+                        until PGCONNECT_TIMEOUT=3 timeout -k 1s 4s psql \
+                          -XAtqw --host="$PGHOST" --username="$PGUSER" --dbname="$PGUSER" \
+                          -v ON_ERROR_STOP=1 --command='SELECT 1' </dev/null >/dev/null 2>&1; do
+                          if [ "$attempt" -eq 5 ]; then
+                            echo 'PostgreSQL backup could not establish an authenticated database connection.' >&2
+                            exit 1
+                          fi
+                          sleep "$attempt"
+                          attempt=$((attempt + 1))
+                        done
+
+                        export PGCONNECT_TIMEOUT=5
+                        timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
+                        backup="/backups/${PGUSER}-${timestamp}"
+                        temporary="$(mktemp -d "/backups/.${PGUSER}-XXXXXX")"
+                        trap 'rm -rf "$temporary"' EXIT
+                        pg_dump --lock-wait-timeout=15s --host="$PGHOST" --username="$PGUSER" --no-password \
+                          --format=custom --file="$temporary/database.dump" "$PGUSER"
+                        unset PGPASSWORD
+                        # Exercise a complete restore without a TCP listener or production DSN.
+                        export PGHOST=/scratch PGDATA=/scratch/db
+                        initdb -D "$PGDATA" -U "$PGUSER" --auth-local=trust --auth-host=reject >/dev/null
+                        pg_ctl -D "$PGDATA" -l /scratch/restore.log -o "-k /scratch -c listen_addresses='' -c shared_buffers=16MB" -w start
+                        pg_restore -e --no-owner --no-privileges -d postgres "$temporary/database.dump" 2>/scratch/restore.err
+                        restored="$(psql -XAtq -v ON_ERROR_STOP=1 -d postgres -c "$RESTORE_CHECK")"
+                        pg_ctl -D "$PGDATA" -w stop
+                        if [ "$PGUSER" = langfuse ]; then
+                          # Publish only the complete, restored three-store set.
+                          test "$restored" = t
+                          stage="/backups/.langfuse-${POD_UID:?}"
+                          mv "$stage/clickhouse.zip" "$stage/dump.rdb" "$stage/SHA256SUMS" "$temporary/"
+                          rmdir "$stage"
+                        fi
+                        (cd "$temporary" && sha256sum database.dump >> SHA256SUMS &&
+                          sync database.dump SHA256SUMS && sha256sum --check --status SHA256SUMS)
+                        mv -T "$temporary" "$backup"
+                        # Preserve the new dump and all older recovery points on a failed data check.
+                        if [ "$restored" != t ]; then
+                          echo 'Archive preserved but the restore lacks expected PostgreSQL data.' >&2
+                          exit 1
+                        fi
+                        find /backups -mindepth 1 -maxdepth 1 -type d -name "${PGUSER}-????????T??????Z" -mtime +14 -exec rm -rf -- {} +

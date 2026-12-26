@@ -58,6 +58,8 @@ spec:
                   readOnly: true
                 - name: backups
                   mountPath: /backup
+                - name: snapshot
+                  mountPath: /snapshot
                 - name: script
                   mountPath: /scripts
                   readOnly: true
@@ -68,7 +70,11 @@ spec:
                 readOnly: true
             - name: backups
               persistentVolumeClaim:
-                claimName: seerr-config-backups
+                claimName: seerr-config-backups-nfs41
+            - name: snapshot
+              emptyDir:
+                medium: Memory
+                sizeLimit: 32Mi
             - name: script
               configMap:
-                name: seerr-backup
+                name: seerr-backup-script

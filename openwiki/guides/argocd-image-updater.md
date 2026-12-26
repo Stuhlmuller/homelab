@@ -3,6 +3,27 @@ type: runbook
 title: "Argo CD Image Updater"
 description: "Argo CD Image Updater for the homelab."
 tags: [homelab, guides]
+sources:
+  - id: openwiki-source-b365e20c986837a0fe855cc6
+    resource: repo://clusters/homelab/apps/argocd-image-updater/promotion.py
+  - id: openwiki-source-586287701f5fb195660044ae
+    resource: repo://clusters/homelab/apps/bazarr/values.yaml
+  - id: openwiki-source-437cdef55b0d97c37ce98368
+    resource: repo://clusters/homelab/apps/harbor/runtime/backup.sh
+  - id: openwiki-source-4e11a629721f65afcf8b2ee6
+    resource: repo://clusters/homelab/apps/prowlarr/backup-cronjob.yaml
+  - id: openwiki-source-19f143b9621f8f0455857166
+    resource: repo://clusters/homelab/apps/prowlarr/kustomization.yaml
+  - id: openwiki-source-65bb3eb5bf691d623e111cc4
+    resource: repo://clusters/homelab/components/servarr-config-backup/kustomization.yaml
+  - id: openwiki-source-15c2f9890debd09f0fa081ee
+    resource: repo://IaC/homelab/us-west-2/apps/seerr/stack.hcl
+  - id: openwiki-source-c0298bf2a9abe434d64356e2
+    resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf
+generated: { by: "codex", at: "2026-12-26T22:47:25.036Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T22:47:25.036Z
 ---
 
 # Argo CD Image Updater
@@ -158,22 +179,38 @@ existing fresh Prometheus workload-health signals. This covers readiness and
 observed generation, not registry access or successful image updates.
 
 ## Media update policy
-
-The existing digest registrations for Radarr 7, Sonarr 4, Prowlarr 3 and
+Radarr, Sonarr, Prowlarr and Bazarr use the
+[promotion adapter](../../clusters/homelab/apps/argocd-image-updater/promotion.py).
 Bazarr 1 use the [promotion adapter](../../clusters/homelab/apps/argocd-image-updater/promotion.py).
 After seven days the adapter compares the installed digest with the candidate.
 It checks Harbor's LinuxServer version labels for Linux amd64 and arm64.
-Both platforms must agree on a stable version. Newer builds, patches and
-minor releases within the approved major qualify. A major upgrade needs
-a PR that updates the Git pin, accounts for the live Helm override and
-changes the major in `MEDIA`. Check application migrations before merging.
+Both platforms must agree on a stable version. A newer release or rebuild
+qualifies, including a new major. Equal and older versions stay blocked.
 
 The controller reads only the named media Deployments and backup CronJobs
 through the [media reader](../../clusters/homelab/apps/media-postgres/media-updater-reader.yaml).
 Require a healthy, synced Application and ready Deployment. Bazarr can
 update its template at zero replicas. Check config backups for Radarr,
-Sonarr and Bazarr, plus PostgreSQL backup and restore verification for
-the three Servarr apps. Successful Jobs must be at most 30 hours old.
+Sonarr, Prowlarr and Bazarr, plus PostgreSQL backup and restore verification for
+the three Servarr apps. Each required CronJob must be enabled and idle.
+Its latest scheduled run must have succeeded within a 30-hour window
+measured from the scheduled time. The PostgreSQL verifier must be
+scheduled after the latest backup finished. A fresh dump therefore
+holds updates until its verification succeeds. The adapter repeats
+these checks before returning a pending digest. CronJob timestamps
+establish ordering. Compare private backup IDs to prove which dump
+was restored during a migration.
+
+The [shared archive check](../../clusters/homelab/components/servarr-config-backup/kustomization.yaml)
+compares the archived `config.xml` with the mounted file before publication.
+The [Prowlarr backup](../../clusters/homelab/apps/prowlarr/backup-cronjob.yaml)
+runs daily at 06:40 Pacific. For recovery, stop the writer and preserve
+the current claim. Extract a verified archive from `local-backups/` on
+`prowlarr-config-backups` into an empty configuration volume. Keep the
+API key private. Restore the matching main and log databases from the
+verified media PostgreSQL backup. Local SQLite files in the archive
+are not the active databases. Before resuming upgrades, check the
+PostgreSQL connection, indexers and Sonarr and Radarr integrations.
 
 Each attempt records the last healthy digest and Deployment identity in
 `/history/media-<app>-v1.json`. Only a failed sync with the same ready
@@ -202,7 +239,7 @@ Run `python3 -B -m unittest` in the updater directory before rollout.
 
 The [Radarr stack](../../IaC/homelab/us-west-2/apps/radarr/stack.hcl) tracks
 [LinuxServer’s stable channel](https://docs.linuxserver.io/images/docker-radarr/)
-through `mirror/linuxserver/radarr:latest`. The media policy holds major releases for review.
+through `mirror/linuxserver/radarr:latest`.
 The [chart values](../../clusters/homelab/apps/radarr/values.yaml) share the
 Radarr digest between PostgreSQL setup and the app through controller defaults.
 Directory preparation keeps its own pinned BusyBox image.
@@ -229,7 +266,7 @@ The [Compass stack](../../IaC/homelab/us-west-2/apps/compass/stack.hcl) follows
 [Homepage’s documented release channel](https://gethomepage.dev/installation/docker/)
 through `proxy-ghcr/gethomepage/homepage:latest`. The updater uses the GHCR
 proxy reader in `argocd`. The dashboard uses its own pull Secret in `monitoring`.
-Renovate excludes this repository only in the Homepage values file.
+Renovate excludes runtime images throughout the cluster tree.
 
 The Helm chart omits the Deployment until `image.ref` contains a digest
 from the exact repository. The updater uses `forceUpdate` to resolve the
@@ -355,15 +392,16 @@ before clearing holds. Resume the updater only after the channel is healthy.
 ## Media application channels
 
 The Sonarr, Prowlarr, Seerr and Maintainerr stacks give Image Updater the
-application image in app-template. Only Seerr and Maintainerr track across majors. Use the
+application image in app-template. All four track across majors. Use the
 [LinuxServer release mirrors](../operations/harbor-oci.md) for Sonarr and
-Prowlarr and the GHCR proxy for Seerr and Maintainerr. Keep a verified
+Prowlarr and the GHCR proxy for Maintainerr. [Seerr](../runbooks/seerr.md)
+tracks `preview-new-oidc` through Harbor’s Docker Hub proxy. Keep a verified
 bootstrap digest until the first runtime override. Check the publisher before
 changing a channel. [Sonarr](https://docs.linuxserver.io/images/docker-sonarr/)
 and [Prowlarr](https://docs.linuxserver.io/images/docker-prowlarr/) distinguish
-stable from development tags. [Seerr](https://docs.seerr.dev/getting-started/docker/)
-and [Maintainerr](https://github.com/Maintainerr/Maintainerr/blob/main/.github/workflows/release_5_publish.yml)
-publish releases to this tag. Sonarr and Prowlarr use
+stable from development tags.
+[Maintainerr](https://github.com/Maintainerr/Maintainerr/blob/main/.github/workflows/release_5_publish.yml)
+publishes releases to `latest`. Sonarr and Prowlarr use
 `defaultContainerOptions.image` for both XML setup and the application.
 Seerr and Maintainerr update only `containers.app.image`.
 
@@ -383,23 +421,13 @@ write-back. Install the exact-repository admission guard before releasing
 sync. See [AdGuard image updates](../runbooks/tailnet-ingress.md#adguard-image-updates)
 for the first rollout, isolated recovery and rollback.
 
-## Bazarr and Cleanuparr runtime updates
+## Bazarr runtime updates
 
-Follow the mirrored `latest` tag for [Bazarr](https://docs.linuxserver.io/images/docker-bazarr/)
-and the GHCR proxy for [Cleanuparr](https://github.com/Cleanuparr/Cleanuparr/blob/main/docs/docs/installation/versioning.mdx).
-Only Cleanuparr follows major releases automatically. Cleanuparr can also require a migration
-on a minor release. Keep the existing digest as a bootstrap pin and verify
-the current backup before starting either application.
-
-The app-template chart supplies Bazarr's configuration init and application
-from one `controllers.bazarr.defaultContainerOptions.image` override. The
-explicit BusyBox setup image takes precedence. Cleanuparr uses only the app
-container override. Companion jobs retain separate pins. Keep both Deployments
-at zero replicas during enrollment. Bazarr opts into discovery without
-a matching Pod. Check the rendered Pod templates and
-verify the companion jobs against restored data before resuming either app.
-For rollback, pause write-back and hold sync before restoring the previous
-image and matching pre-migration data.
+Follow the mirrored `latest` tag for [Bazarr](https://docs.linuxserver.io/images/docker-bazarr/).
+The configuration init and application share the default container image.
+BusyBox setup and companion jobs retain separate pins. Verify the backup
+before upgrading. For rollback, pause write-back and hold sync before
+restoring the previous image and matching pre-migration data.
 
 ## Dispatcharr runtime updates
 
@@ -437,11 +465,10 @@ Deployment. Keep the namespace's existing Harbor-only Pod binding.
 
 ## Uptime Kuma runtime updates
 
-The [release publisher](https://github.com/louislam/uptime-kuma/blob/master/extra/release/lib.mjs)
-assigns `next` to non-beta releases across majors. During enrollment the
-[Docker Hub channel](https://hub.docker.com/v2/repositories/louislam/uptime-kuma/tags/next)
-matched release 2.5.13 while `latest` pointed elsewhere. Recheck the channel
-after upstream publishing changes.
+The [registration](../../IaC/homelab/us-west-2/apps/uptime-kuma/stack.hcl)
+tracks the Harbor mirror of `dhi.io/uptime-kuma:2-debian13`. This channel
+stays on major version 2. Check the [backup hold](#application-backup-hold)
+before diagnosing missing updates.
 
 The chart's `controllers.uptime-kuma.defaultContainerOptions.image` updates
 both init containers, the server and its reconciler together. The existing
@@ -659,21 +686,12 @@ Keep the Application's `helm.parameters` or `kustomize.images` collection
 values files. Existing configured override arrays must be removed through
 reviewed reconciliation before enrollment.
 
-Add one exact Renovate rule for each owned repository/file pair:
-
-```json
-{
-  "description": "Argo CD runtime digest ownership",
-  "matchDatasources": ["docker"],
-  "matchPackageNames": ["harbor.stinkyboi.com/PROJECT/IMAGE"],
-  "matchFileNames": ["clusters/homelab/apps/APP/values.yaml"],
-  "enabled": false
-}
-```
-
-Broad rules do not establish ownership. Policy rejects missing, orphaned or
-conflicting rules and legacy/runtime dual enrollment. Unenrolled images retain
-the existing digest and Renovate policies.
+[Renovate](../../renovate.json) disables Kubernetes and Helm values extraction
+and excludes Docker dependencies under `clusters/**` across managers.
+Enrollment needs no per-image exception. Unenrolled images stay at their
+declared bootstrap versions until enrolled or changed through review.
+Check the live Application override after sync. Git owns the selector and
+Image Updater owns the resolved digest.
 
 ## Change selectors, pause and edit sources
 
@@ -693,7 +711,7 @@ atomically, so concurrent source edits can require the declared handoff below.
    `image_update`. Keep override collections absent and make the intended source
    edit. Removing enrollment restores forced ownership for source edits and
    deletes the updater CR. The Application retains the current runtime digest.
-   Keep the exact Renovate rules and workload tag unchanged unless
+   Keep the workload tag unchanged unless
    intentionally changing that selector. Handoff metadata keeps policy ownership.
 3. Restore `image_update`, remove `image_update_handoff`, and reconcile before
    resuming. Reenrollment preserves the current digest. No hash is copied to code.
@@ -706,14 +724,14 @@ identity mismatches, replacements and proof borrowed from another unit fail befo
 apply. The actual-provider regression exercises this guard on both removal plans
 and the reenrollment plan; it does not prove live controller reconciliation.
 
-For the three-source Radarr layout, include `jsonnet = {}` alongside
-`include` in the values reference directory during handoff. Remove that
-explicit default when restoring enrollment. The enrolled module adds it
-automatically. Without the matching handoff default, the provider can
-conflict with the existing Helm override when it applies the atomic source
-array, even though the chart and release are unchanged. See the
-[failed registration](https://github.com/Stuhlmuller/homelab/actions/runs/51891253989)
-and [source alignment](https://github.com/Stuhlmuller/homelab/pull/3407).
+For a three-source chart, keep the values reference directory limited to
+its placeholder include. The module leaves Jsonnet defaults and the primary
+chart's image parameters computed during enrollment. Kubernetes compares the
+source list atomically. Adding an empty Jsonnet object can conflict with a
+different field manager even when the chart is unchanged. See the
+[cert-manager apply](https://github.com/Stuhlmuller/homelab/actions/runs/51921687745).
+Check the actual source list before handoff and preserve the existing
+directory shape. Keep conflict forcing disabled for enrolled Applications.
 
 The two inputs are mutually exclusive. The handoff is only supported after the
 runtime collections were absent throughout enrolled desired configuration.
@@ -749,8 +767,8 @@ selector or mapping changes.
 
 Permanent removal is different from temporary handoff: pause and reconcile,
 remove both ownership inputs, explicitly clear or replace the override collection
-through the shared module, and restore the ordinary workload/Renovate policy
-(including removing its marked exception). Omission alone preserves runtime data
+through the shared module, and pin the desired bootstrap image in Git.
+Renovate remains excluded. Omission alone preserves runtime data
 and therefore is not permanent removal. Review the resulting plan for no
 Application replacement. Recreation uses the declared bootstrap selector until
 the controller resolves it again; observe that reconciliation before declaring
@@ -829,6 +847,55 @@ verified numeric pins before starting another full wait. Before rolling
 back the adapter, pause these registrations and restore their numeric
 pins. Confirm ordinary digest channels continue polling.
 
+### Application backup hold
+
+Grafana tracks stable releases across majors. Pin the Harbor index in
+the chart values. A platform-specific digest can run the same binary
+but fails the adapter's comparison with the release tag.
+
+If an eligible application image stays hidden, check its backup CronJob.
+Grafana uses `monitoring/grafana-backup`, Uptime Kuma uses
+`monitoring/uptime-kuma-backup` and Seerr uses `media/seerr-backup`.
+[Pocket ID](../runbooks/pocket-id.md#backup-and-recovery) uses
+`pocket-id/pocket-id-postgres-backup` for issuer upgrades.
+[n8n](../architecture/storage-and-state.md#n8n-postgresql-18-migration)
+uses `automation/n8n-postgres-backup`. For a shared CloudNativePG
+client tag, Image Updater checks each active consumer’s backup before promotion.
+These include the n8n and Pocket ID jobs above and `harbor/harbor-postgres-backup`.
+LiteLLM waits for the [database restore check](../../clusters/homelab/apps/litellm/backup/backup.yaml)
+in `ai/litellm-postgres-backup`. A successful dump alone cannot release the image.
+Langfuse web, worker, ClickHouse, pgvector (Docker Hub and DHI) and Valkey wait for the
+[scheduled three-store restore](storage-nfs.md) in `langfuse/langfuse-backup`.
+Before enabling another pgvector or Valkey consumer, register its own
+recovery requirement. An unknown active consumer holds that tag.
+Mastodon PostgreSQL (Docker Hub and DHI 18-debian13) waits for `mastodon-backup` and a successful
+`mastodon-restore-verification` started after that backup finished.
+These checks exclude [Redis queues](storage-nfs.md#mastodon-redis-recovery).
+OpenClaw runtime, Nix and Python images require `ai/openclaw-runtime-backup`.
+This covers the online SQLite copies. A Python tag shared with Harbor
+also waits for Harbor's database backup. AdGuard, DevLake, Image Updater
+and the storage canary add no separate backup requirement for Python.
+Harbor Core and the eight Harbor DHI images depend on
+`harbor/harbor-postgres-backup`. This check covers registry metadata.
+Verify blob recovery separately before a registry migration.
+The latest scheduled run must have succeeded within 30 hours. A suspended
+or active job also holds promotion. Each application's reader role grants
+access only to its own CronJob. Check the [archive recovery procedure](../workloads/inventory.md)
+before reverting an image after a database migration.
+
+For PostgreSQL, BusyBox and curl, check every active registration using
+the requested tag. A shared tag waits for all its consumers. The
+[native tag filters](https://argocd-image-updater.readthedocs.io/en/stable/configuration/images/)
+cannot check CronJob results, so the existing registry adapter checks
+helper images too. Grafana's curl and Uptime Kuma's BusyBox require their
+application archives. The media BusyBox tag requires Seerr's archive and
+each active media consumer's config backup, plus verified database recovery
+for PostgreSQL clients. The curl canary uses a separate tag.
+The media database requires its scheduled restore after its latest dump.
+n8n and Pocket ID each require their own successful restore. A missing or
+unknown consumer blocks that tag. Keep the database major migration
+and rollback procedure separate from digest updates.
+
 ### Diagnose an empty tag list
 
 Check the registration's observed generation and last check time first.
@@ -868,3 +935,5 @@ start with an empty claim and wait seven days again. Never backdate entries.
 Restart the Pod after adapter code changes. To stop promotions, pause the
 affected registrations before reverting the registry settings. Removing
 the adapter alone would resume immediate updates.
+
+The PostgreSQL promotion gate checks the Harbor backup for `harbor-runtime` and the LiteLLM restore check for `litellm-postgres`. A stale backup blocks every consumer of the same tag.

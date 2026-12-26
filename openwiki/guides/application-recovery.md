@@ -3,6 +3,19 @@ type: runbook
 title: "Independent application recovery (HOME-2)"
 description: "Independent application recovery (HOME-2) for the homelab."
 tags: [homelab, guides]
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T17:10:04.754Z
+sources:
+  - id: openwiki-source-3b8bd275982544d15aed355b
+    resource: repo://clusters/homelab/apps/devlake/backups.yaml
+  - id: openwiki-source-7b4170769f9774faa393cc13
+    resource: repo://clusters/homelab/apps/devlake/operator/archive.yaml
+  - id: openwiki-source-0f4ce4b89941fe6815c85c87
+    resource: repo://clusters/homelab/apps/dispatcharr/postgres-statefulset.yaml
+  - id: openwiki-source-41738fe6f6e5509f8b21ebde
+    resource: repo://clusters/homelab/platform/storage/kagent-postgres-nfs41/kustomization.yaml
+generated: { by: "codex", at: "2026-12-26T18:25:43.485Z" }
 ---
 
 # Independent application recovery (HOME-2)
@@ -49,12 +62,12 @@ require their own copies.
 | Media PostgreSQL (`apps/media-postgres`) | Six nightly DB dumps + globals to QNAP; active data on Acer | 24h / 8h | All six are required by publisher; separate `pg_dump` snapshots do not establish cross-database atomicity. Fence all media writers for coordinated app/config recovery |
 | Immich server (`apps/immich`) | QNAP library and daily PostgreSQL dumps on the same claim | Not established | Keep server updates paused until an [independent library and matching database restore](../runbooks/immich.md) verifies original assets in isolation. The daily dump alone cannot recover from NAS loss. |
 | Immich Valkey (`apps/immich`) | Volatile in-memory queue; new fenced RDB recovery set can use the existing versioned application-backup bucket | No loss accepted for the planned move / not established | Valkey restart loses queued work. Keep Immich paused; capture with remote `valkey-cli --rdb`, publish and retrieve the exact private RDB, check it with the pinned Valkey tools, restore in quota-bound isolation, and compare every key/type/value/TTL. A reviewed target transfer path and service cutover must pass before any Valkey roll. |
-| Kagent PostgreSQL (`apps/kagent`) | Ephemeral database; operator online capture, exact-version S3 retrieval and contained PostgreSQL 18 database restore passed in #2467 | Not established | Keep the current Pod and backups; the [scheduled producer](kagent.md#inactive-scheduled-logical-capture) is inactive/suspended, with no active durable target. QNAP scratch recovered the real set after a crash. Writer activation still requires fencing, restored application checks and rollback. See [Kagent operator recovery](kagent.md#operator-capture-and-exact-version-retrieval) |
+| Kagent (retired) | [Retained QNAP claims](../runbooks/kagent-postgres-storage.md) | Offline | Preserve both claims and archived backups. |
 | AFFiNE (`apps/affine`) | NFS PostgreSQL 16/pgvector, blobs and config; dormant [protected paired checkpoint](affine-checkpoint.md) | 24h / 8h | Paired publication adapter accepts `globals.sql`, `affine.dump`, `blobs.tar`, `config.tar`, `capture.json`; fence all writers and verify the fence live, then capture one window; preserve ECDSA signing key and extensions. Ephemeral Redis/queued work loss needs approval |
 | n8n (`apps/n8n`, `apps/n8n-postgres`) | NFS DB, config and file-backed state; no independent scheduled set | 24h / 8h | Quiesce workflows/webhook writers, pair dump and files, retain the exact credential encryption key; disable outbound workflows during drill |
 | Harbor (`apps/harbor`) | Active DB (`harbor-postgres-qnap`), logical backups and registry blobs use separate claims on the same QNAP; Acer claim is retained from the prior layout | 24h / 8h | Fence pushes/GC and pair a verified DB dump with matching blobs. Keep independent copies outside QNAP, restore the encryption key and signing Secret separately, and retain the public verification key. DB dump excludes the private signing key. See [Harbor storage and recovery](storage-nfs.md#harbor-oci-registry) |
 | Langfuse (`apps/langfuse`) | NFS PostgreSQL/ClickHouse/Valkey; S3 raw events expire after 30d; protected one-shot PostgreSQL checkpoint and isolated restore [passed on October 25, 2026](https://github.com/Stuhlmuller/homelab/actions/runs/40178714316) | 24h / 8h | Before a move or retirement, coordinate fresh stopped-writer PostgreSQL, ClickHouse, Valkey and raw-object-version captures; independently restore them with the application encryption/salt secrets and verify startup/ingestion. Decide queue losses. The PostgreSQL-only receipt and lifecycle-managed raw-event bucket do not establish whole-service recovery |
-| Dispatcharr (`apps/dispatcharr`) | NFS PostgreSQL and runtime files, paired publication dormant | 24h / 8h | Capture `globals.sql`, `dispatcharr.dump`, `data.tar` and a reviewed writer-fence attestation from one stopped state. A local encrypted checkpoint passed isolated PostgreSQL 17 and archive restoration. Supply role passwords from the matching ExternalSecret. Offsite publication and full application recovery remain unverified |
+| Dispatcharr (`apps/dispatcharr`) | NFS PostgreSQL and runtime files, paired publication dormant | 24h / 8h | Capture `globals.sql`, `dispatcharr.dump`, `data.tar` and a reviewed writer-fence attestation from one stopped state. A local encrypted checkpoint passed isolated PostgreSQL 17 and archive restoration. Restore logically into a fresh PostgreSQL 17 cluster at `postgres-17-debian13/pgdata` on the claim, using the matching ExternalSecret. The chart starts the hardened server directly against the restored cluster. Keep the Bookworm `pgdata` separate because the collation library changed. Offsite publication and full application recovery remain unverified |
 | OpenClaw (legacy, stopped; `apps/openclaw`) | Three retained local mounts on one node, NAS workspace/config and an independently verified versioned off-NAS retirement archive | Original proposal 24h / 8h; current retained-recovery target unconfirmed | Keep original writers fenced and claims read-only. Recover exact archive versions into isolated scratch and verify all roots and both SQLite databases. See the [legacy acceptance record](../evidence/openclaw-enterprise-acceptance.md) |
 | NOFX (`apps/nofx`) | Runtime/config PVC, SQLite and simulation state, and sensitive API keys | 24h / 8h | Stop writers or use SQLite online backup API and preserve DB/WAL consistency. Disable trading and callbacks during a drill |
 | Home Assistant (`apps/home-assistant`) | Retained local `home-assistant-config` and manual [encrypted QNAP checkpoints](../runbooks/home-assistant.md#encrypted-qnap-checkpoint) | Not established | Keep the native backup and emergency kit. Prove an isolated restore and SQLite integrity before storage work. |
@@ -82,7 +95,7 @@ for data from the retired workloads.
 
 ## Langfuse Valkey restart on the same claim
 
-The [single Valkey writer](../../clusters/homelab/apps/langfuse/datastores.yaml)
+The Helm chart’s [single Valkey writer](../../clusters/homelab/apps/langfuse/identity-chart/templates/datastores.yaml)
 prefers a large worker and can fall back to Acer. The small worker lacked
 the 512 MiB limit in addition to batch and portable Pod headroom. Keep
 Valkey out of Descheduler. Allow two minutes for shutdown because the
@@ -404,7 +417,7 @@ the `kagent` logical-backup contract. The synthetic test is not a containment
 launcher for real archives. It validates the data path, not an Octelium server,
 Multica or Kagent application startup, or a complete live Kagent schema.
 
-Kagent also has an
+Kagent had an
 [operator capture and contained restore procedure](kagent.md#operator-capture-and-exact-version-retrieval)
 using the existing PostgreSQL container's Unix socket, approved operator SSO and
 a separately verified Unix-only seccomp boundary. Its #2467 database restore
@@ -478,6 +491,12 @@ target. Check it is Bound to a Retain volume with hard NFSv4.1 mounts.
    --skip-lock-tables --no-tablespaces --set-gtid-purged=OFF --routines
    --events --triggers --ignore-table=lake._devlake_locking_stub
    --databases lake reporting`. Require both dump completion trailers.
+   Check the trailers after decryption. A signer can seal a truncated
+   stream if the Kubernetes connection resets. Reject that capture and
+   restart both dumps in a fresh private directory after checking the
+   writer. On kubectl v1.34.1 the retry with
+   `KUBECTL_REMOTE_COMMAND_WEBSOCKETS=false` completed successfully.
+   Scope this setting to the retry and check client support on upgrades.
 3. Pipe each stream directly to `gpg --batch --local-user "$fingerprint"
    --recipient "$fingerprint" --sign --encrypt`. Do the same for the
    `monitoring/devlake` Secret's data map. Never print the data or store
@@ -520,16 +539,38 @@ target. Check it is Bound to a Retain volume with hard NFSv4.1 mounts.
    Verify each inner signature before restoring. In isolated scratch,
    create `lake`, import the stub definition into it and load the main
    dump. Check the reporting view and snapshot totals. Require MySQL
-   `CHECK TABLE` to return OK for every restored table and view. Keep the Secret
+   `CHECK TABLE` to return OK for every restored table and view. Compare
+   schema, object name and type from `information_schema.TABLES` on both
+   sides. Check each qualified name and compare the complete set of OK
+   results to the inventory. The bulk `mysqlcheck` run returned success
+   with incomplete coverage during rehearsal. Keep the Secret
    out of a database-only test. Remove the operator and scratch Pods by
    verified identity. Keep the claim and the independent recovery receipt.
 
 If any step fails, retain prior archives and the original writer. Stop
 the upgrade. A NAS copy alone cannot recover a lost NAS.
 
+The December 26 database-only rehearsal passed read-only retrieval on
+a second node, signature checks, isolated MySQL 8.4.13 restore, reporting
+comparisons and individual checks of every table and view. Application
+login and an upgrade to a different version still require separate tests.
+
+The hardened MySQL sidecar runs `mysqld` directly as UID 65534.
+The initializer requires a writable `store/db/mysql.ibd`. If it is missing,
+stop and check the claim before restoring. The hardened image's default
+entrypoint skips the account SQL and creates a remote root account on
+empty storage.
+
+For a new recovery volume, use the [original initialization settings](https://github.com/Stuhlmuller/homelab/blob/dfd01a87d5db3e1fa28116ba20d2d792ffdf35a1/clusters/homelab/apps/devlake/deployment.yaml)
+with the official MySQL 8.4 image matching the backup version in isolation.
+Initialize the accounts with the matching Secret and its `init.sql`, keep
+root local, then restore and verify both schemas before switching the
+writer. Never start the old server on an upgraded data directory.
+
 ## Harbor database rehearsal
 
 Before changing the source of the existing PostgreSQL image, check a
+<!-- openwiki: broken internal link [../../clusters/homelab/apps/harbor/backup.sh] file "../../clusters/homelab/apps/harbor/backup.sh" does not exist. Fix the href or restore the target, then delete this comment. -->
 complete [logical backup](../../clusters/homelab/apps/harbor/backup.sh)
 in isolation. Keep the live major version, image digest, data directory
 and retained claim unchanged. A database-only test cannot recover the

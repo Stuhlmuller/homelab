@@ -1,7 +1,19 @@
+datastoreImages:
+  postgres: harbor.stinkyboi.com/mirror/dhi.io/pgvector:pg17-debian13@sha256:cff2a3b8a666c3cddace8afb9708ca17703c30ebca6013f06a1f92414f993dd3
+  valkey: harbor.stinkyboi.com/proxy-dockerhub/valkey/valkey:8.0@sha256:4436c94fc34ce4af0354b9379d433a1f258998fb955f995c89822f98c14a8cab
+  clickhouse: harbor.stinkyboi.com/proxy-dockerhub/clickhouse/clickhouse-server:26.4@sha256:c7796a1335d14385c052f10061cf719f4a368a908432ec25980860b1333e9ccd
+
 # Outer key selects the Harbor subchart. The inner keys are its upstream values.
 langfuse:
   langfuse:
     replicas: 1
+    # Neither singleton fits alongside its replacement on the eligible nodes.
+    deployment:
+      strategy:
+        type: RollingUpdate
+        rollingUpdate:
+          maxSurge: 0
+          maxUnavailable: 1
     securityContext:
       runAsNonRoot: true
       runAsUser: 1001
@@ -60,14 +72,16 @@ langfuse:
                     - key: kubernetes.io/hostname
                       operator: NotIn
                       values: [zimaboard-2]
+            # Leave room on Acer for the 768Mi ClickHouse backup restore.
             preferredDuringSchedulingIgnoredDuringExecution:
               - weight: 100
                 preference:
                   matchExpressions:
                     - key: kubernetes.io/hostname
                       operator: In
-                      values: [acer]
+                      values: [zimaboard-1, zimaboard-0]
         additionalEnv:
+          - {name: LANGFUSE_LLM_CONNECTION_WHITELISTED_HOST, value: litellm.ai.svc.cluster.local}
           - {name: AUTH_DISABLE_USERNAME_PASSWORD, value: "true"}
           - {name: AUTH_CUSTOM_NAME, value: Pocket ID}
           - {name: AUTH_CUSTOM_CLIENT_ID, value: homelab-langfuse}
@@ -118,6 +132,7 @@ langfuse:
         initialDelaySeconds: 180
       pod:
         additionalEnv:
+          - {name: LANGFUSE_LLM_CONNECTION_WHITELISTED_HOST, value: litellm.ai.svc.cluster.local}
           # The legacy usage report requires system.query_log, disabled in clickhouse-log-quarantine.xml.
           - name: QUEUE_CONSUMER_V4_LEGACY_API_USAGE_QUEUE_IS_ENABLED
             value: "false"
@@ -129,6 +144,13 @@ langfuse:
                     - key: kubernetes.io/hostname
                       operator: NotIn
                       values: [zimaboard-2]
+            preferredDuringSchedulingIgnoredDuringExecution:
+              - weight: 100
+                preference:
+                  matchExpressions:
+                    - key: kubernetes.io/hostname
+                      operator: In
+                      values: [acer]
   postgresql:
     deploy: false
     host: langfuse-postgres.langfuse.svc.cluster.local

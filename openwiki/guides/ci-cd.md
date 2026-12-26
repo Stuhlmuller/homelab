@@ -3,6 +3,15 @@ type: runbook
 title: "CI/CD Pipeline"
 description: "CI/CD Pipeline for the homelab."
 tags: [homelab, guides]
+sources:
+  - id: openwiki-source-cb3a8a3b9e69747d8a6feacf
+    resource: repo://.policy.yml
+  - id: openwiki-source-8037e2358a2c4f9b2c722a11
+    resource: repo://AGENTS.md
+generated: { by: "codex", at: "2026-12-26T07:03:58.984Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T07:03:58.984Z
 ---
 
 <!-- markdownlint-disable MD013 -->
@@ -151,12 +160,6 @@ checksum/signature verification. Existing retry and job limits still apply.
   status with `requires.count: 0`. GitHub branch rules enforce required checks.
 - External GitHub Actions are pinned to full commit SHAs, checked by Conftest,
   and rejected by the repository when a workflow references a mutable tag.
-- The protected OpenClaw Enterprise startup and operations policies accept only
-  `workflow_dispatch`. Their regression fixtures reject an added `workflow_call`
-  trigger that could bypass manual invocation of credentialed jobs. The shared
-  policy rejects unreviewed workflow and job run defaults or environment,
-  per-step shell and working-directory overrides, and `BASH_ENV` or `ENV` on
-  any step. The credentialed legacy stage requires its exact four-variable map.
 - The Platform Maintenance policy pins both the static gate and protected job:
   only `workflow_dispatch`, explicit empty workflow permissions, exact check
   commands, action identities and inputs, job settings, and the private
@@ -167,8 +170,12 @@ checksum/signature verification. Existing retry and job limits still apply.
   This is a source gate; private recovery and capacity receipts still control
   whether a maintenance stage may run.
 - The `main` ruleset requires pull requests and squash-only linear history,
-  and blocks branch deletion and force pushes. The required checks in ruleset
-  `14700233` are `policy-bot: main`, `Lint`, `repo` and `Terragrunt Plan`. `github-iac` owns this ruleset.
+  and blocks branch deletion and force pushes. The [active ruleset](https://github.com/Stuhlmuller/homelab/rules/14700233)
+  requires `policy-bot: main`, `Lint`, `repo` and `Terragrunt Plan`. It requires
+  zero approving reviews. [Policy Bot](../../.policy.yml) also requires zero approvals.
+  Check the current PR head and merge eligibility before merging. Use
+  `gh api repos/Stuhlmuller/homelab/rules/branches/main` to verify the live rules
+  if they change. `github-iac` owns the ruleset.
 - GitHub token permissions default to none. Jobs opt in to `contents: read`,
   and live Terragrunt jobs request `id-token: write`. No credentialed plan job
   can write to pull requests or another public GitHub surface.
@@ -358,7 +365,7 @@ the check with a [short-lived Talos reader](repo-rules.md#cilium-route-preflight
 [Terragrunt Apply](../../.github/workflows/terragrunt-apply.yml) selects
 `homelab-ci` in the runner’s `~/.kube/config`, which both the
 [Kubernetes provider](../../IaC/kubernetes-provider.hcl) and the
-[bootstrap Helm provider](../../IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl)
+[bootstrap Helm provider](../../IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl)
 read. Only the tailnet suffix goes to MagicDNS. Check **Verify Kubernetes
 apply access** for a `yes` on the merge run. It checks permission to update
 Argo CD Applications without changing one, even when the push filter selects
@@ -735,5 +742,4 @@ transformation against the saved state types. Keep state and logs private;
 do not skip Harbor, widen computed fields, or mutate state without a verified
 repository-owned repair.
 The separately reviewed owner-mail operator plan later applied, but the old
-SMTP alias remains reserved; see the
-[migration outcome](../runbooks/fleet-free-entra.md#owner-address-migration-alias-release-blocked).
+SMTP alias remains reserved.

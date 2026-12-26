@@ -1,0 +1,46 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+components:
+  - ../../../../../projects/harbor-vulnerability-exporter
+  - ../../../components/exclusive-batch
+resources:
+  - postgres.yaml
+  - backup-cronjob.yaml
+  - backup-job.yaml
+  - chart-mirror-cronjob.yaml
+  - vulnerability-exporter.yaml
+  - registry-reconciliation-job.yaml
+  - scan-backfill-cronjob.yaml
+  - dhi-sync-cronjob.yaml
+configMapGenerator:
+  - name: harbor-bootstrap
+    namespace: harbor
+    files:
+      - bootstrap.py=reconcile_registry.py
+  - name: harbor-backup
+    namespace: harbor
+    files:
+      - backup.sh
+  - name: harbor-image-automation
+    namespace: harbor
+    files:
+      - image-automation.json
+  - name: harbor-chainguard-replication
+    namespace: harbor
+    files:
+      - chainguard-replication.json
+generatorOptions:
+  disableNameSuffixHash: true
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+replacements:
+  - source:
+      kind: CronJob
+      name: harbor-postgres-backup
+      fieldPath: spec.jobTemplate.spec.template
+    targets:
+      - select:
+          kind: Job
+          name: harbor-postgres-backup-initial
+        fieldPaths:
+          - spec.template

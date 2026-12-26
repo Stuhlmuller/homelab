@@ -4,18 +4,24 @@ title: "Application Notes"
 description: "Shared workload access and ownership rules, app-specific failure context, OpenClaw state, and Zimaboard resource constraints."
 tags: ["workloads", "apps", "platform"]
 sources:
+  - id: openwiki-source-ca4271752d0cae359d7ce8c7
+    resource: repo://clusters/homelab/apps/homepage/templates/deployment.yaml
   - id: openwiki-source-1a1a01e3db3c30a111cb3145
     resource: repo://clusters/homelab/apps/openclaw/assistant/config.json
   - id: openwiki-source-b26876230e53fd853d7bcbea
     resource: repo://clusters/homelab/apps/openclaw/values.yaml
   - id: openwiki-source-c958193eeb53c54a55498c5c
     resource: repo://clusters/homelab/apps/radarr/values.yaml
+  - id: openwiki-source-c9b031fe359a7f1e47ab686b
+    resource: repo://clusters/homelab/apps/renovate/kustomization.yaml
   - id: openwiki-source-8412fea3ae511bb478ea11c7
     resource: repo://clusters/homelab/apps/sonarr/values.yaml
-generated: { by: "codex", at: "2026-12-26T05:57:46.668Z" }
+  - id: openwiki-source-3e203a00323f8ed0fc26d26c
+    resource: repo://clusters/homelab/argocd/self-management/renovate-priority.yaml
+generated: { by: "codex", at: "2026-12-26T07:22:52.690Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:04:13.742Z
+    at: 2026-12-26T11:15:12.781Z
 ---
 
 # Application Notes
@@ -152,8 +158,7 @@ runtime override, both application image IDs and playback on resumption.
 For rollback, pause updates and restore the matching database and files
 if migrations prevent a downgrade.
 
-When active, the app is available at `https://dispatcharr.stinkyboi.com` through
-the Octelium app access plane. Its
+When active, the app uses `https://dispatcharr.stinkyboi.com`. Its
 `data` PVC stores uploads and file-backed runtime data; accounts, including the
 first administrator, and database configuration live in the dedicated
 `dispatcharr-postgres` StatefulSet and PVC. Do not switch it to upstream
@@ -241,7 +246,7 @@ NodePort `31991` preserves source IP through `externalTrafficPolicy: Local`;
 the app is pinned to its current `acer` node so `10.1.0.199:31991` stays stable.
 Nginx permits only QNAP `10.1.0.2`, GET/HEAD and bounded M3U/XMLTV, HDHR,
 stream-UUID and logo-cache paths. It rejects arbitrary queries and overwrites
-forwarded headers; administrative access remains behind Octelium. This avoids
+forwarded headers. The endpoint excludes administrative access. This avoids
 relying on unenforced NetworkPolicies or exposing the app's full `9191` port.
 The endpoint has no failover while `acer` is unavailable. See the workload README
 for the test and rollback path.
@@ -271,8 +276,8 @@ steady-state resources under Argo CD wherever the upstream lifecycle permits.
 ## OpenClaw
 
 The [legacy deployment](../../clusters/homelab/apps/openclaw/values.yaml)
-requests one replica. Its `2026.9.5` configuration pins Discord to the gateway
-release and creates a verified `pre-2026.9.5` archive. Keep the earlier
+requests one replica. Its `2026.11.4` configuration pins Discord to the gateway
+release and creates a verified `pre-2026.11.4` archive. Keep the earlier
 local-storage migration checkpoint. OpenAI/Codex plugins and active subscription
 auth references are disabled; historical credentials and state remain private
 rollback material. Verify the managed one-hour timeout, Discord, a real turn
@@ -282,7 +287,11 @@ state-aware rollback.
 On September 27, the upgraded gateway entered a 47-restart loop: it bound HTTP
 after 87 seconds but remained event-loop-blocked while starting Discord, so the
 two-minute startup probe terminated it before startup settled. The startup
-budget was then raised to six minutes; current values allow 15 minutes.
+budget was then raised to six minutes. The 2026.11.4 startup repair was interrupted
+with both 15-minute and 30-minute budgets. On December 26 the retained session
+import reached 6,435 rows and was still patching entries when kubelet stopped
+the app. Allow 90 minutes for cold startup. Check the app logs for import
+progress and remeasure after migration before shortening this window.
 Readiness still removes an unresponsive pod quickly,
 and the existing six-minute liveness budget still bounds a later hang.
 The recovered pod then exceeded its `6Gi` aggregate ephemeral-storage limit and
@@ -433,7 +442,7 @@ present and that Prometheus is receiving `argocd_app_info`.
 Grafana persists provisioned alerts in its PVC-backed database. Retiring a
 rule requires `deleteRules` in `clusters/homelab/apps/grafana/values.yaml` and
 an alerting provisioning version bump; removing it from `groups` alone does
-not delete the existing rule. The retired Octelium UPnP rule uses this path.
+not delete the existing rule.
 
 [Monitoring Resource Requests](../operations/monitoring-resource-requests.md) records the September 2026
 memory measurements, explicit monitoring reservations, scheduling-fit model,
@@ -538,19 +547,30 @@ before considering backup acceptance complete.
 ## Agent runtime recovery
 
 Standard OpenClaw runs one replica on zimaboard-1 with its proxy component and retained PVC.
-Kagent resumes its controller, UI, assistant and original ephemeral PostgreSQL deployment.
-The emptyDir starts fresh and loses data on pod replacement. The staged QNAP claims stay isolated.
+Kagent is retired. Preserve its offline claims under platform storage.
 AgentBox runs one runc box on acer with its original local claims. Only pilot A leaves
 the zero-pod Cilium maintenance hold. Check actual memory pressure alongside requests.
 For rollback, revert replica counts in Git before reverting automated sync.
 
 OpenClaw resolves its pinned toolbox through GitHub and the Nix cache using
 Cilium DNS tracking and named HTTPS destinations. Check the toolbox init logs
-for download errors. Kagent retries transient Argo health evaluation failures
-up to five times. The LiteLLM application reconciles the AgentBox inference
+for download errors.
+The LiteLLM application reconciles the AgentBox inference
 proxy in ai. The pilot identity and its egress policy remain in pilot A.
 
-Kagent must finish migrations and manager initialization before serving HTTP.
-The controller gets three minutes to open its existing /health endpoint after
-the chart default restarted it during setup. Check controller logs and the
-startup probe events if the endpoint remains unavailable.
+## Renovate scheduling
+
+The [hourly job](../../clusters/homelab/apps/renovate/cronjob.yaml) has a
+55-minute deadline including time pending on the verified cache node.
+A 28-minute wait left only 12 minutes of execution under the former deadline.
+Compare the Job start time with the container start time when diagnosing
+DeadlineExceeded. Keep Forbid concurrency and the cache lock. Check the next
+scheduled completion and the Software Delivery heartbeat together.
+
+The [two scheduled runners](../../clusters/homelab/apps/renovate/kustomization.yaml)
+use the [renovate-batch priority class](../../clusters/homelab/argocd/self-management/renovate-priority.yaml).
+They cannot preempt other pods. Default-priority services such as Grafana can
+preempt them. A disruption marked `DisruptionTarget` permits a replacement
+within the original deadline. Ordinary failures still count against the
+zero retry budget. [Compass](../../clusters/homelab/apps/homepage/templates/deployment.yaml)
+prefers nodes without the verified cache label to leave room for the hourly job.

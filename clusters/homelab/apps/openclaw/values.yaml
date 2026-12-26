@@ -40,55 +40,28 @@ controllers:
           repository: harbor.stinkyboi.com/proxy-dockerhub/nixos/nix
           tag: "2.35.2@sha256:7a007c766426c1877758ddc5cb87a965ac131fc78c582ce0083d922d51ae945c"
         env:
-          NIXPKGS_REF: github:NixOS/nixpkgs/29916453413845e54a65b8a1cf996842300cd299
+          NORA_NIX_CACHE: http://nora.nora.svc.cluster.local:4000/raw/nix/29916453-amd64
+          TOOLBOX_SHA256: 31c98cc8c7f72b3ccd1cd6f439857284b9dad741cf732db312e716b088f50820
         command:
           - /bin/sh
           - -ec
           - |
-            export NIX_CONFIG="experimental-features = nix-command flakes"
-            nix profile install --profile /toolbox/profile \
-              "$NIXPKGS_REF#actionlint" \
-              "$NIXPKGS_REF#argocd" \
-              "$NIXPKGS_REF#awscli2" \
-              "$NIXPKGS_REF#bash" \
-              "$NIXPKGS_REF#cloudflared" \
-              "$NIXPKGS_REF#conftest" \
-              "$NIXPKGS_REF#coreutils" \
-              "$NIXPKGS_REF#curl" \
-              "$NIXPKGS_REF#findutils" \
-              "$NIXPKGS_REF#gh" \
-              "$NIXPKGS_REF#git" \
-              "$NIXPKGS_REF#gitleaks" \
-              "$NIXPKGS_REF#gnugrep" \
-              "$NIXPKGS_REF#gnused" \
-              "$NIXPKGS_REF#gnutar" \
-              "$NIXPKGS_REF#gogcli" \
-              "$NIXPKGS_REF#gzip" \
-              "$NIXPKGS_REF#jq" \
-              "$NIXPKGS_REF#k9s" \
-              "$NIXPKGS_REF#kubernetes-helm" \
-              "$NIXPKGS_REF#kubectl" \
-              "$NIXPKGS_REF#kustomize" \
-              "$NIXPKGS_REF#nix" \
-              "$NIXPKGS_REF#opentofu" \
-              "$NIXPKGS_REF#openssh" \
-              "$NIXPKGS_REF#pre-commit" \
-              "$NIXPKGS_REF#ripgrep" \
-              "$NIXPKGS_REF#shellcheck" \
-              "$NIXPKGS_REF#shfmt" \
-              "$NIXPKGS_REF#sops" \
-              "$NIXPKGS_REF#talosctl" \
-              "$NIXPKGS_REF#terragrunt" \
-              "$NIXPKGS_REF#unzip" \
-              "$NIXPKGS_REF#yamllint" \
-              "$NIXPKGS_REF#yq-go"
+            export NIX_CONFIG="experimental-features = nix-command flakes
+            substituters =
+            require-sigs = true"
+            paths=$(mktemp)
+            trap 'rm -f "$paths"' EXIT
+            curl -fsS --connect-timeout 10 --max-time 60 "$NORA_NIX_CACHE/toolbox.paths" -o "$paths"
+            echo "$TOOLBOX_SHA256  $paths" | sha256sum -c -
+            xargs nix copy --from "$NORA_NIX_CACHE" < "$paths"
+            xargs nix profile add --offline --profile /toolbox/profile < "$paths"
             mkdir -p /nix-shared/store /nix-shared/var/nix
             cp -a /nix/store/. /nix-shared/store/
             cp -a /nix/var/nix/db /nix-shared/var/nix/db
             chown -R 1000:1000 /nix-shared
-            # The NAS maps file ownership to 65534; coordinator locks need local UID ownership.
-            chown 1000:1000 /openclaw-coordinator
-            chmod 700 /openclaw-coordinator
+            # QNAP maps owners to 65534. Coordinator locks and plugin capture leases need UID 1000.
+            chown 1000:1000 /openclaw-coordinator /plugin-captures
+            chmod 700 /openclaw-coordinator /plugin-captures
             /toolbox/profile/bin/jq --version
             /toolbox/profile/bin/rg --version
             /toolbox/profile/bin/gh --version
@@ -111,8 +84,8 @@ controllers:
       01-runtime-storage:
         dependsOn: 00-operator-toolbox
         image:
-          repository: harbor.stinkyboi.com/proxy-ghcr/openclaw/openclaw
-          tag: "2026.9.5@sha256:ea298b62be8955d3ef750e2004a610dd90c3a30e5f9886e5d654d78a0c573218"
+          repository: harbor.stinkyboi.com/proxy-dockerhub/library/python
+          tag: "3.14.10-alpine3.23@sha256:b89158e5d2a2d942d0d35130fbcc519237dc4471d9c710acecaa6d70f25b2606"
         securityContext:
           runAsUser: 1000
           runAsGroup: 1000
@@ -141,8 +114,9 @@ controllers:
             drop: [ALL]
         dependsOn: 01-runtime-storage
         image:
-          repository: harbor.stinkyboi.com/proxy-ghcr/openclaw/openclaw
-          tag: "2026.9.5@sha256:ea298b62be8955d3ef750e2004a610dd90c3a30e5f9886e5d654d78a0c573218"
+          # Bootstrap, gateway and proxy must advance and roll back together.
+          repository: '{{ .Values.controllers.openclaw.containers.app.image.repository }}'
+          tag: '{{ .Values.controllers.openclaw.containers.app.image.tag }}'
         resources:
           requests:
             cpu: 500m
@@ -151,6 +125,15 @@ controllers:
             cpu: 1200m
             memory: 2Gi
         env:
+          # Preserve the original archive name only for its exact recovery pin.
+          BACKUP_TARGET: >-
+            {{- $tag := .Values.controllers.openclaw.containers.app.image.tag -}}
+            {{- $digest := required "OpenClaw requires a pinned SHA-256" (regexFind "@sha256:[a-f0-9]{64}$" $tag) -}}
+            {{- if eq $digest "@sha256:f019ffc78c8866dc38c5e965e748a474989c0bdd132ed307a87ae606d829bd26" -}}
+            2026.11.4
+            {{- else -}}
+            {{ trimPrefix "@sha256:" $digest }}
+            {{- end -}}
           OPENCLAW_HOME: /data/openclaw
           OPENCLAW_CONFIG_PATH: /data/openclaw/config/openclaw.json
           OPENCLAW_STATE_DIR: /data/openclaw
@@ -197,8 +180,8 @@ controllers:
               had_existing_state=true
             fi
             backup_root=/data/openclaw-backups
-            backup_name=pre-2026.9.5
-            backup_marker="$OPENCLAW_STATE_DIR/.backup-verified-for-2026.9.5"
+            backup_name="pre-${BACKUP_TARGET:?missing backup target}"
+            backup_marker="$OPENCLAW_STATE_DIR/.backup-verified-for-$BACKUP_TARGET"
             backup_dir="$backup_root/$backup_name"
             backup_staging="$backup_root/.$backup_name.partial"
             backup_archive=openclaw.tar.gz
@@ -210,8 +193,13 @@ controllers:
                 tar -tzf "$1/$backup_archive" >/dev/null &&
                 (cd "$1" && sha256sum -c "$backup_checksum")
             }
-            if "$had_existing_state" && [ ! -s "$backup_marker" ]; then
-              echo "Creating or verifying offline pre-2026.9.5 OpenClaw backup"
+            if [ -s "$backup_marker" ]; then
+              if [ ! -s "$backup_dir/$backup_archive" ] || [ ! -s "$backup_dir/$backup_checksum" ]; then
+                echo "Verified OpenClaw backup files missing; restore before startup" >&2
+                exit 1
+              fi
+            elif "$had_existing_state"; then
+              echo "Creating or verifying offline $backup_name OpenClaw backup"
               (
                 umask 077
                 mkdir -p "$backup_root"
@@ -265,7 +253,7 @@ controllers:
                   mv "$backup_staging" "$backup_dir"
                 fi
                 verify_backup_dir "$backup_dir"
-                printf 'verified pre-2026.9.5 archive\n' > "$backup_marker"
+                printf 'verified %s archive\n' "$backup_name" > "$backup_marker"
               )
             fi
             mkdir -p "$OPENCLAW_STATE_DIR" "$OPENCLAW_WORKSPACE_DIR"
@@ -455,7 +443,7 @@ controllers:
             drop: [ALL]
         image:
           repository: harbor.stinkyboi.com/proxy-ghcr/openclaw/openclaw
-          tag: "2026.9.5@sha256:ea298b62be8955d3ef750e2004a610dd90c3a30e5f9886e5d654d78a0c573218"
+          tag: "2026.11.4@sha256:f019ffc78c8866dc38c5e965e748a474989c0bdd132ed307a87ae606d829bd26"
         env:
           OPENCLAW_HOME: /data/openclaw
           OPENCLAW_CONFIG_PATH: /data/openclaw/config/openclaw.json
@@ -511,7 +499,7 @@ controllers:
               httpGet:
                 path: /
                 port: 8080
-              failureThreshold: 180
+              failureThreshold: 1080
               periodSeconds: 5
               timeoutSeconds: 3
           readiness:
@@ -543,8 +531,8 @@ controllers:
           capabilities:
             drop: [ALL]
         image:
-          repository: harbor.stinkyboi.com/proxy-ghcr/openclaw/openclaw
-          tag: "2026.9.5@sha256:ea298b62be8955d3ef750e2004a610dd90c3a30e5f9886e5d654d78a0c573218"
+          repository: '{{ .Values.controllers.openclaw.containers.app.image.repository }}'
+          tag: '{{ .Values.controllers.openclaw.containers.app.image.tag }}'
         command:
           - python3
           - -u
@@ -623,6 +611,17 @@ persistence:
           - path: /data/openclaw/tmp/openclaw-1000
         app:
           - path: /data/openclaw/tmp/openclaw-1000
+  plugin-captures:
+    enabled: true
+    type: emptyDir
+    advancedMounts:
+      openclaw:
+        00-operator-toolbox:
+          - path: /plugin-captures
+        bootstrap-config:
+          - path: /data/openclaw/tmp/plugin-captures
+        app:
+          - path: /data/openclaw/tmp/plugin-captures
   plugin-cache:
     enabled: true
     type: emptyDir

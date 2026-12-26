@@ -7,6 +7,7 @@ components:
   - ../../components/compass
   - ../../components/mesh-default-deny
 resources:
+  - lan.yaml
   - local-storage.yaml
   - recovery.yaml
   - networkpolicy.yaml

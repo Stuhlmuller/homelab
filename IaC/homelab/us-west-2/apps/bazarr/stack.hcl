@@ -16,6 +16,15 @@ inputs = {
         name = "controllers.bazarr.defaultContainerOptions.image.repository"
         tag  = "controllers.bazarr.defaultContainerOptions.image.tag"
       }
+      }, {
+      alias            = "busybox"
+      image_name       = "harbor.stinkyboi.com/proxy-dockerhub/library/busybox:1.38.0"
+      source_paths     = ["clusters/homelab/apps/bazarr/values.yaml"]
+      use_proxy_reader = true
+      helm = {
+        name = "controllers.bazarr.initContainers.prepare-config.image.repository"
+        tag  = "controllers.bazarr.initContainers.prepare-config.image.tag"
+      }
     }]
   }
   spec = {

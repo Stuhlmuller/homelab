@@ -3,16 +3,25 @@ type: runbook
 title: "Kagent QNAP PostgreSQL writer"
 description: "Inactive single-writer component, independent seed approvals, POSIX exclusion and physically fenced recovery."
 tags: [kagent, postgresql, storage, recovery]
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T06:36:40.477Z
+sources:
+  - id: openwiki-source-41738fe6f6e5509f8b21ebde
+    resource: repo://clusters/homelab/platform/storage/kagent-postgres-nfs41/kustomization.yaml
+generated: { by: "codex", at: "2026-12-26T06:36:40.477Z" }
 ---
 
 # Kagent QNAP PostgreSQL writer
+> **Retired.** Preserve the two offline QNAP claims and existing backups. The procedures below describe the former deployment and require the archived revision. Do not resume writers.
 
-The [writer component](../../clusters/homelab/apps/kagent/qnap-writer/kustomization.yaml)
+
+The [writer component](https://github.com/Stuhlmuller/homelab/blob/c72c83fcbd0dc7661fcc54a45ba5343f1abd1aa5/clusters/homelab/apps/kagent/qnap-writer/kustomization.yaml)
 is not referenced by the active Kagent base. It adds a distinct headless Service,
 tokenless writer ServiceAccount, PDB, network controls and a stable
 startup-guard ConfigMap. It excludes the new database from the general
 same-namespace ingress policy. Only the controller and backup service accounts
-can use its database port through the mesh. The [database chart](../../clusters/homelab/apps/kagent/database-chart/Chart.yaml)
+can use its database port through the mesh. The [database chart](https://github.com/Stuhlmuller/homelab/blob/c72c83fcbd0dc7661fcc54a45ba5343f1abd1aa5/clusters/homelab/apps/kagent/database-chart/Chart.yaml)
 renders no writer by default. `writer.enabled=true` requires an explicitly
 supplied digest-pinned Harbor mirror PostgreSQL **18 bookworm** `image.ref`;
 the staged StatefulSet still has zero replicas. There is no automatic switch,
@@ -75,7 +84,7 @@ activation; its stable name does not independently trigger a Pod rollout.
 
 ## Writer lifetime and recovery
 
-The [supervisor](../../clusters/homelab/apps/kagent/qnap-writer/writer.pl) acquires
+The [supervisor](https://github.com/Stuhlmuller/homelab/blob/c72c83fcbd0dc7661fcc54a45ba5343f1abd1aa5/clusters/homelab/apps/kagent/qnap-writer/writer.pl) acquires
 a nonblocking inter-worker POSIX record lock on the existing lock inode. It
 creates and syncs a durable `active.json` before starting PostgreSQL, and keeps
 the lock open in the parent until the server exits. Never replace or unlink the

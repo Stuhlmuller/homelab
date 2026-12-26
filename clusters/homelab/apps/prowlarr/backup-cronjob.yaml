@@ -1,0 +1,72 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: prowlarr-config-backup
+  namespace: media
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  labels:
+    app.kubernetes.io/name: prowlarr-config-backup
+    app.kubernetes.io/part-of: homelab-media
+    homelab.stuhlmuller.dev/batch: exclusive
+spec:
+  schedule: "40 6 * * *"
+  timeZone: America/Los_Angeles
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 1800
+      backoffLimit: 1
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: prowlarr-config-backup
+            app.kubernetes.io/part-of: homelab-media
+        spec:
+          serviceAccountName: prowlarr-config-backup
+          automountServiceAccountToken: false
+          nodeSelector:
+            homelab.stuhlmuller.dev/batch-memory: 6gi-plus
+          restartPolicy: Never
+          securityContext:
+            runAsGroup: 65534
+            runAsNonRoot: true
+            runAsUser: 65534
+            seccompProfile:
+              type: RuntimeDefault
+          imagePullSecrets:
+            - name: harbor-proxy-dockerhub-pull
+          containers:
+            - name: backup
+              image: harbor.stinkyboi.com/proxy-dockerhub/library/busybox:1.38.0@sha256:fd7dc98638c8e305f4dc34e979f1c0fdfdcaeb0fbf8fcff77ae834b6da3d7e6e
+              command: [/bin/sh, -ec]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 16Mi
+                limits:
+                  cpu: 250m
+                  memory: 128Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+                readOnlyRootFilesystem: true
+              volumeMounts:
+                - name: active-config
+                  mountPath: /config/active
+                  readOnly: true
+                - name: backup-config
+                  mountPath: /backup
+          volumes:
+            - name: active-config
+              persistentVolumeClaim:
+                claimName: prowlarr-config-nfs41
+                readOnly: true
+            - name: backup-config
+              persistentVolumeClaim:
+                claimName: prowlarr-config-backups

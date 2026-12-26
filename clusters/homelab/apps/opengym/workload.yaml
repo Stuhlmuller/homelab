@@ -14,6 +14,21 @@ spec:
       storage: 5Gi
 ---
 apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: opengym-checkpoints
+  namespace: opengym
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  storageClassName: qnap-nfs41-retain
+  accessModes: [ReadWriteMany]
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: opengym
@@ -46,6 +61,48 @@ spec:
         runAsNonRoot: true
         seccompProfile:
           type: RuntimeDefault
+      # Recreate stops the previous writer before a rollout. Only this
+      # independent, pinned reader can mount the rollback archives.
+      initContainers:
+        - name: checkpoint
+          image: harbor.stinkyboi.com/mirror/docker.io/library/busybox:1.38.0@sha256:fd7dc98638c8e305f4dc34e979f1c0fdfdcaeb0fbf8fcff77ae834b6da3d7e6e
+          imagePullPolicy: Always
+          securityContext:
+            runAsUser: 65534
+            runAsGroup: 65534
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {cpu: 250m, memory: 128Mi}
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              umask 077
+              cd /data
+              stage="$(mktemp -d /checkpoints/.partial-XXXXXX)"
+              trap 'rm -rf "$stage"' EXIT
+              find . ! -type d ! -type f > "$stage/unsupported"
+              test ! -s "$stage/unsupported"
+              find . -type f -name '*.json' -size +0c > "$stage/records"
+              test -s "$stage/records"
+              tar -czf "$stage/data.tar.gz" .
+              cd "$stage"
+              sha256sum data.tar.gz > SHA256SUMS
+              sync
+              sha256sum -c SHA256SUMS
+              mkdir restore
+              tar -xzf data.tar.gz -C restore
+              diff -qr /data restore >/dev/null
+              rm -rf restore records unsupported
+              cd /checkpoints
+              mv -T "$stage" "verified-$(date -u +%Y%m%dT%H%M%SZ)-${stage##*-}"
+              trap - EXIT
+          volumeMounts:
+            - {name: data, mountPath: /data, readOnly: true}
+            - {name: checkpoints, mountPath: /checkpoints}
       containers:
         - name: api
           # Keep both containers on the same upstream openGym release.
@@ -57,6 +114,14 @@ spec:
             readOnlyRootFilesystem: true
             capabilities:
               drop: [ALL]
+          # OpenGym 1.4.7 only accepts the raw OIDC password via process.env.
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              OIDC_CLIENT_SECRET="$(cat /run/opengym/password)"
+              test -n "$OIDC_CLIENT_SECRET"
+              export OIDC_CLIENT_SECRET
+              exec node server.js
           env:
             - {name: PORT, value: "3000"}
             - {name: DATA_DIR, value: /data}
@@ -65,13 +130,11 @@ spec:
             - {name: INVITE_ONLY, value: "1"}
             - {name: OIDC_ISSUER, value: "https://id.stinkyboi.com"}
             - {name: OIDC_CLIENT_ID, value: homelab-opengym}
-            - name: OIDC_CLIENT_SECRET
-              valueFrom:
-                secretKeyRef:
-                  name: opengym-oidc
-                  key: password
             - {name: OIDC_LABEL, value: Pocket ID}
-            - {name: OIDC_SCOPES, value: "openid profile"}
+            - {name: OIDC_SCOPES, value: "openid profile groups"}
+            - {name: OIDC_ALLOWED_GROUPS, value: gym-users}
+            - {name: OIDC_ONLY, value: "0"}
+            - {name: FIRST_USER_ADMIN, value: "0"}
             - {name: OIDC_REDIRECT_URI, value: "https://gym.stinkyboi.com/api/oidc/callback"}
             - {name: OIDC_EMAIL_LINKING, value: "0"}
           readinessProbe:
@@ -88,6 +151,7 @@ spec:
             limits: {cpu: "1", memory: 512Mi}
           volumeMounts:
             - {name: data, mountPath: /data}
+            - {name: oidc, mountPath: /run/opengym, readOnly: true}
             - {name: api-tmp, mountPath: /tmp}
         - name: web
           image: harbor.stinkyboi.com/proxy-ghcr/duartesantos8/opengym-web:1.4.7@sha256:082c6734871eed56d9f870cc6184d7bbf40e0e790cf2d151912bf0139f6ea681
@@ -116,6 +180,14 @@ spec:
             - {name: web-tmp, mountPath: /tmp}
             - {name: nginx-conf, mountPath: /etc/nginx/conf.d}
       volumes:
+        - name: checkpoints
+          persistentVolumeClaim:
+            claimName: opengym-checkpoints
+        - name: oidc
+          secret:
+            secretName: opengym-oidc
+            items:
+              - {key: password, path: password}
         - {name: api-tmp, emptyDir: {sizeLimit: 128Mi}}
         - {name: web-tmp, emptyDir: {sizeLimit: 128Mi}}
         - {name: nginx-conf, emptyDir: {sizeLimit: 1Mi}}

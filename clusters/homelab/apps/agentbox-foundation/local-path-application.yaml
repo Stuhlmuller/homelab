@@ -6,7 +6,7 @@ metadata:
   name: agentbox-local-path-provisioner
   namespace: argocd
 spec:
-  project: agentbox-pilot
+  project: agentbox-workspaces
   source:
     repoURL: https://github.com/rancher/local-path-provisioner.git
     path: deploy/chart/local-path-provisioner

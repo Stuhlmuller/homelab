@@ -3,9 +3,18 @@ type: runbook
 title: "kagent"
 description: "kagent for the homelab."
 tags: [homelab, guides]
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T06:36:40.477Z
+sources:
+  - id: openwiki-source-41738fe6f6e5509f8b21ebde
+    resource: repo://clusters/homelab/platform/storage/kagent-postgres-nfs41/kustomization.yaml
+generated: { by: "codex", at: "2026-12-26T06:36:40.477Z" }
 ---
 
 # kagent
+> **Retired.** Preserve the two offline QNAP claims and existing backups. The procedures below describe the former deployment and require the archived revision. Do not resume writers.
+
 
 Argo CD renders the pinned kagent CRD and runtime Helm charts into the
 `kagent` namespace. The controller watches that namespace. The
@@ -33,7 +42,7 @@ inside the namespace on TCP 8083. The UI requires ambient mTLS. Istio allows
 only the Traefik service account on TCP 8080. Explicit deny rules take
 precedence over other matching Istio allows.
 
-The [UI NetworkPolicy](../../clusters/homelab/apps/kagent/network-policy.yaml)
+The [UI NetworkPolicy](https://github.com/Stuhlmuller/homelab/blob/c72c83fcbd0dc7661fcc54a45ba5343f1abd1aa5/clusters/homelab/apps/kagent/network-policy.yaml)
 declares Traefik ingress and controller egress over HBONE TCP 15008, kubelet
 probes from `169.254.7.127/32` on TCP 8080, and CoreDNS egress on TCP and UDP
 53. Verify those Cilium verdicts and Istio's workload identity and port
@@ -79,14 +88,14 @@ CRDs until their custom resources have been removed through GitOps.
 
 Keep the controller, UI, both generated agents, alert adapter and publisher
 at zero replicas. Keep the prior PostgreSQL Deployment held and the optional
-capture and QNAP writer out of the active base. The [registration](../../IaC/homelab/us-west-2/apps/kagent/stack.hcl)
+capture and QNAP writer out of the active base. The [registration](https://github.com/Stuhlmuller/homelab/blob/c72c83fcbd0dc7661fcc54a45ba5343f1abd1aa5/IaC/homelab/us-west-2/apps/kagent/stack.hcl)
 disables automatic sync, pruning, self-heal and retries. Verify that hold
 before reconciling source or policy changes. If the comparison still
 shows direct GHCR chart sources, reconcile the reviewed Harbor registrations
 and verify both immutable versions and a successful render before any
 workload sync. Chart-source repair and workload restart have separate gates.
 
-The [native Cilium rules](../../clusters/homelab/apps/kagent/cilium-network-policy.yaml)
+The [native Cilium rules](https://github.com/Stuhlmuller/homelab/blob/c72c83fcbd0dc7661fcc54a45ba5343f1abd1aa5/clusters/homelab/apps/kagent/cilium-network-policy.yaml)
 allow the controller to reach the Kubernetes API on TCP 6443, CoreDNS, the
 two generated agent endpoints and the original PostgreSQL peer over HBONE.
 The generated assistant and resolver connect to the controller for session
@@ -141,8 +150,8 @@ the complete installed Kagent schema, application startup or a live restore.
 
 ### Inactive scheduled logical capture
 
-The [backup component](../../clusters/homelab/apps/kagent/backup/kustomization.yaml)
-is outside the active Kagent Kustomization. The [database chart](../../clusters/homelab/apps/kagent/database-chart/Chart.yaml)
+The [backup component](https://github.com/Stuhlmuller/homelab/blob/c72c83fcbd0dc7661fcc54a45ba5343f1abd1aa5/clusters/homelab/apps/kagent/backup/kustomization.yaml)
+is outside the active Kagent Kustomization. The [database chart](https://github.com/Stuhlmuller/homelab/blob/c72c83fcbd0dc7661fcc54a45ba5343f1abd1aa5/clusters/homelab/apps/kagent/database-chart/Chart.yaml)
 omits the CronJob by default and renders it suspended when enabled. It creates no running backup, claim, credential or policy change
 until a later reviewed GitOps activation. Keep the existing database Pod intact.
 

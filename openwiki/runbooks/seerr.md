@@ -3,12 +3,11 @@ type: runbook
 title: "Seerr"
 description: "Envoy access, mesh authorization and paired SQLite and settings recovery."
 tags: [media, seerr, restore]
-verified:
-  - by: openwiki/0.7.0
-    at: 2026-12-26T05:18:26.107Z
 sources:
   - id: openwiki-source-b0f5f10bed10ce59debb3f73
     resource: repo://clusters/homelab/apps/seerr/backup-cronjob.yaml
+  - id: openwiki-source-f73e0e790899320eafa53319
+    resource: repo://clusters/homelab/apps/seerr/backup-pvc.yaml
   - id: openwiki-source-ff95f25900efd6e7c38f0c43
     resource: repo://clusters/homelab/apps/seerr/backup.mjs
   - id: openwiki-source-b705f2a3a43747a6c1922803
@@ -19,6 +18,14 @@ sources:
     resource: repo://clusters/homelab/apps/seerr/networkpolicy.yaml
   - id: openwiki-source-9dd0dab78c183536d3dad5c2
     resource: repo://clusters/homelab/apps/seerr/values.yaml
+  - id: openwiki-source-15c2f9890debd09f0fa081ee
+    resource: repo://IaC/homelab/us-west-2/apps/seerr/stack.hcl
+  - id: openwiki-source-2920a01be3fb4c9b893d1acd
+    resource: repo://scripts/pocket-id-clients.py
+generated: { by: "codex", at: "2026-12-26T19:35:29.212Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T19:35:29.212Z
 ---
 
 # Seerr
@@ -31,8 +38,27 @@ persists request state. Test each boundary separately. A healthy web page
 cannot tell you whether an integration works or a restore is current.
 
 The [Helm values](../../clusters/homelab/apps/seerr/values.yaml) pin the
-application image by digest through Harbor's GHCR cache. External Secrets
-materializes the pull credential in `media/seerr-harbor-pull`.
+OIDC preview by digest through Harbor's Docker Hub cache. The backup job
+still uses the stable GHCR image. The [image updater](../../IaC/homelab/us-west-2/apps/seerr/stack.hcl)
+tracks `preview-new-oidc` by digest. Before switching channels, verify the
+target release supports linked accounts and test its migrations.
+
+Register the confidential client with `scripts/pocket-id-clients.py --seerr`
+using the [registration procedure](pocket-id.md#client-registration).
+The client restricts access to `media-users`. With the writer stopped, set
+`main.applicationUrl` to `https://seerr.stinkyboi.com` and enable
+`main.oidcLogin` in the retained settings. Configure `oidc.providers` with
+slug `pocket-id`, name `Pocket ID`, issuerUrl `https://id.stinkyboi.com`,
+clientId `homelab-seerr` and clientSecret from the `password` key in
+`media/seerr-oidc`. Keep `newUserLogin` false. Protect settings and backups
+as credentials.
+
+The [Gateway](../../clusters/homelab/apps/seerr/httproute.yaml) redirects plain
+`GET /login` to `/login?provider=pocket-id`. It passes the provider request
+and callbacks containing `code` or `error` through to Seerr. Use
+[manual login](https://seerr.stinkyboi.com/login?manual=1) for recovery
+or to sign in with the existing account and link Pocket ID
+under **Profile → Settings → Linked Accounts** before testing a fresh login.
 
 Use the setup wizard to authenticate the homelab Plex owner and select the
 QNAP Plex server. Use its LAN address and port 32400 for the server connection.
@@ -90,10 +116,17 @@ snapshot and settings have been archived.
 One replica keeps `/app/config` on a retained local volume on `zimaboard-0`.
 The [daily job](../../clusters/homelab/apps/seerr/backup-cronjob.yaml)
 runs at 06:15 Pacific. Its [backup procedure](../../clusters/homelab/apps/seerr/backup.mjs)
-checks the settings JSON and runs `PRAGMA integrity_check` on an online
-SQLite snapshot before publishing the pair to a retained NFS claim.
-Invalid settings or a failed database check leave existing backups
-intact. Archives older than 14 days are pruned after a successful publication.
+checks the settings JSON and runs both `PRAGMA integrity_check` and
+[`PRAGMA foreign_key_check`](https://www.sqlite.org/pragma.html#pragma_foreign_key_check)
+on the online SQLite snapshot in a 32 MiB memory volume. The job switches
+the snapshot out of WAL mode and closes it before copying it to QNAP.
+It requires a hard NFSv4.1 mount with remote locking, reads both files
+back and rereads the live settings before publishing the pair to
+`seerr-config-backups-nfs41`. If the live settings changed, wait for configuration
+changes to finish and retry. A failed check leaves existing backups intact.
+Archives older than 14 days are pruned on the new claim after a successful
+publication. The [original claim](../../clusters/homelab/apps/seerr/backup-pvc.yaml)
+`seerr-config-backups` stays available for recovery outside that rotation.
 Settings include account and integration secrets. Limit archive access to
 authorized operators.
 
@@ -109,7 +142,7 @@ restore. Preserve the current config directory for recovery, then restore
 clean config directory owned by UID and GID 10001. Resume Seerr through GitOps
 and verify its setup state, account and library before re-enabling requests.
 To remove the workload, withdraw the route and registration through the same
-protected delivery path. Both claims are retained for operator recovery.
+protected delivery path. Retain the local configuration and both backup claims.
 
 ## Isolated restore and storage decision
 
@@ -130,8 +163,31 @@ settings matched again on restart. Never run the interruption test on the
 live database. External integrations were deliberately unreachable.
 
 The live database uses [SQLite WAL](https://www.sqlite.org/wal.html).
-Keep the writer local. For portability, rehearse the
-[Seerr PostgreSQL migration](https://docs.seerr.dev/extending-seerr/database-config/)
-on a disposable copy before changing either production path. Verify the
-loader version and column quoting, migrated records, settings persistence,
-old-writer exclusion and recovery of any writes made after handoff.
+Keep the writer local until handoff and rollback are proven. During the
+December 26 rehearsal, the previous backup lacked the live OIDC provider.
+Capture a fresh pair after configuration changes and verify
+`public.initialized`, `main.applicationUrl`, `main.oidcLogin` and the
+Pocket ID provider. Compare the settings hash privately with the live file.
+
+### PostgreSQL rehearsal
+
+The deployed preview passed an isolated [PostgreSQL](https://docs.seerr.dev/extending-seerr/database-config/)
+18 conversion and dump restore on memory-backed scratch. Repeat with
+the exact candidate image and no external network access.
+
+1. Mount only the paired archive read-only in the reader. Copy SQLite
+   to scratch. Run Seerr's PostgreSQL migrations on an empty database
+   over a Unix socket. Compare table names and case-sensitive columns.
+2. Keep the destination migration history. Load application rows in
+   foreign key order in a transaction. The rehearsal used PostgreSQL's
+   `json_populate_recordset` with bound parameters. Preserve identifier
+   case, nulls, timestamps in UTC and integer precision. Compare every
+   typed field and reset each ID sequence before committing.
+3. Run `pg_dump` and restore into another empty database. Check indexes
+   with `pg_amcheck`, compare all restored records and test sequence
+   advancement on the disposable restore. Use Seerr's ORM to verify
+   no pending migrations and resolve linked accounts to their users.
+
+Before cutover, also verify actual sign-in, settings persistence,
+integration calls, old-writer exclusion and recovery of writes made
+after handoff. Retain the source and the original paired archive.
