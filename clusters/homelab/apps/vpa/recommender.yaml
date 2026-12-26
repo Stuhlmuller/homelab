@@ -119,11 +119,18 @@ spec:
     spec:
       serviceAccountName: vpa-recommender
       automountServiceAccountToken: false
-      # Leave the exclusive Renovate slot available when a large worker fits.
+      # Prefer the worker with room for the recommender and its restore job.
+      # zimaboard-0 needs its last CPU slots for local backups and the NAS canary.
       affinity:
         nodeAffinity:
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
+              preference:
+                matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values: [zimaboard-1]
+            - weight: 25
               preference:
                 matchExpressions:
                   - key: homelab.stuhlmuller.dev/renovate-capacity
