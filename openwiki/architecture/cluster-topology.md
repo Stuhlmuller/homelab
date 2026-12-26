@@ -12,12 +12,12 @@ sources:
     resource: repo://clusters/homelab/platform/tailnet-dns/secondary.yaml
   - id: openwiki-source-11b0c1d09769ac6f8cf5b7b0
     resource: repo://clusters/homelab/platform/tailnet-dns/values.yaml
-  - id: openwiki-source-d15d8af567654cd0f94c3158
-    resource: repo://IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-26T06:34:41.285Z" }
+  - id: openwiki-source-4d2fadfab8ad487c08b7b73c
+    resource: repo://IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl
+generated: { by: "codex", at: "2026-12-26T05:38:31.103Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:34:41.285Z
+    at: 2026-12-26T06:47:07.556Z
 ---
 
 <!-- markdownlint-disable MD013 -->

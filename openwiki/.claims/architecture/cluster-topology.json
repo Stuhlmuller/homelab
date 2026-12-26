@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:71c900f7df02b7f01ee7da9efbcd123e7deec915b8199aaf162a8543389e6f4c",
+  "pageVersion": "sha256:21adfba5f53af39a11599101b2aaaa160e0093fa518bcbcbb472183713cf7110",
   "claims": [
     {
       "id": "claim_364a8fb15652470e9e4de9f0fa4ba2bd",
@@ -17,7 +17,7 @@
       "statement": "Argo CD and Langfuse worker affinity rules exclude zimaboard-2.",
       "evidence": [
         {
-          "resource": "repo://IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl#L134-L146",
+          "resource": "repo://IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl#L134-L146",
           "version": "repo-lines-v1:sha256:54e37e0201afa8f7ca5b68dfd0040a08fa0a8269070fd3a7eac236121683ffa6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQwMjdhNjdiNDY3NTIzZjIwYzgwMmViODcxYzY5YjkyYTc0YWRmZTVjMTdkODIwYTQ1OGM3YWNjZGQ3YmQyN2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNjJmNjBkODU5MGE1NzljZjQ2ZjhkNjczNzhjNGM1NzJiOTYyY2VjY2RiOTBjN2E1ZjdiNDJiOTYwNzgyYTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIxNjFiMjcyZmRjZmYzMjdhMjkyNWQ3YzdjOTVmOGE2MzM2MGQ3M2VkYTc1MTY1MDA1YTRlODcyYjAxNTQ5ZGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI2MmVlNDJkNzc2NTlhZjA4NGFiOTIwYTc1YWFlOWM2OWNhZmI3ZGMyZjdkMmYxYmYyZGI5OGFjNDZiMTUzZjIifQ"
         },
         {
@@ -31,7 +31,7 @@
       "statement": "Argo CD requests two controller replicas.",
       "evidence": [
         {
-          "resource": "repo://IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl#L217-L221",
+          "resource": "repo://IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl#L217-L221",
           "version": "repo-lines-v1:sha256:aad9542243deb8327c541f5837e4d1cb5d40d39577f12138aa6388705f04a4bc:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2UyZWUxNjJjMWI0YzJmMGJjOGE1MTRlODgxYTdmMzYzZTNiMThhYTViMGRkN2JjN2FjYmU4MDUyMDk2MDdlNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODQ1YTg5YmJmOGZjZmFkYjM2ODE0MjNlM2Y2MTQ1YWRkYmUzZDYyNjcxNjk1NGM2YzA2ZDAzOWViZmU4MTMxYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDEzNDFkMGM1ODgyZTkxYTY2YzYwY2I4NjAyMGIyNDdmMGFmYzMzNmNkZjc2YzBhZTE4YmNkMjBhYzhmZTFkNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGFmYmQ2Nzg3YmIwODFjYWQ2YTNmMTY5N2E0YjVjMzQ3OTIzODEyYzliNzBhYWZhMzE4YmYwYWI5MmEyZWNjMiJ9"
         }
       ]
@@ -63,6 +63,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T06:34:41.285Z"
+    "at": "2026-12-26T06:47:07.556Z"
   }
 }

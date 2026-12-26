@@ -3,13 +3,13 @@ type: runbook
 title: "Pocket ID enrollment and recovery"
 description: "Private issuer bootstrap, application compatibility, restore checks and recovery."
 tags: [identity, gateway, recovery]
-verified:
-  - by: openwiki/0.7.0
-    at: 2026-12-26T06:34:41.285Z
 sources:
   - id: openwiki-source-f5556484826ba58dc9603a8e
     resource: repo://clusters/homelab/apps/maintainerr/values.yaml
 generated: { by: "codex", at: "2026-12-26T06:34:41.285Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T06:47:07.556Z
 ---
 
 # Pocket ID enrollment and recovery
