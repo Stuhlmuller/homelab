@@ -121,6 +121,7 @@ jobs:
             --filter=[origin/main...HEAD]|!./**/us-west-2/operator|!./**/us-west-2/operator/**
             --filter=[origin/main...HEAD]|./**/us-west-2/operator/application-backup-storage
             --filter=!./**/us-west-2/shared/aws-ssm-parameters
+            --filter=!./**/us-west-2/bootstrap/argocd
             --filter=!./**/us-west-2/shared/kubernetes-secrets/**
             --filter=!./**/us-west-2/apps/langfuse/blob-storage
             --out-dir ${{ runner.temp }}/plan.out
