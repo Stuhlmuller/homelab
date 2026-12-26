@@ -1,0 +1,4 @@
+---
+extends: .markdown-lint.yml
+# validate.yml checks the exact two-section structure instead.
+MD025: false
