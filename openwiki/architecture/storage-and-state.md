@@ -18,12 +18,16 @@ sources:
     resource: repo://clusters/homelab/apps/renovate/kustomization.yaml
   - id: openwiki-source-110352ff5d4b0f02cfa8b6d1
     resource: repo://clusters/homelab/apps/renovate/nfs41-cache-pvc.yaml
+  - id: openwiki-source-ca1f85ab40030980b0324d34
+    resource: repo://clusters/homelab/apps/uptime-kuma/backup-cronjob.yaml
+  - id: openwiki-source-b7ea367418cfd626e3edc022
+    resource: repo://clusters/homelab/apps/uptime-kuma/backup-pvc.yaml
   - id: openwiki-source-1f0ad12bbff1986d64be6620
     resource: repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-26T10:12:36.952Z" }
+generated: { by: "codex", at: "2026-12-26T15:24:15.621Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T10:12:36.952Z
+    at: 2026-12-26T15:24:15.621Z
 ---
 
 # Storage And State
@@ -1129,8 +1133,13 @@ No operational RPO/RTO or application recovery is proven by synthetic tests.
 [Kuma storage](../../clusters/homelab/apps/uptime-kuma/local-storage.yaml)
 declares retained `uptime-kuma-local`, a 5Gi local SQLite/config PVC on `acer`
 at `/var/lib/uptime-kuma`. Recreate and a single reconciler preserve the writer
-boundary; the hostPath capacity is not an enforced quota. NFS is only the
-5Gi `uptime-kuma-backups` archive destination, never the live SQLite database.
+boundary. The hostPath capacity is not an enforced quota. The
+[scheduled backup](../../clusters/homelab/apps/uptime-kuma/backup-cronjob.yaml)
+writes to the 5Gi `uptime-kuma-backups-nfs41` claim on QNAP. Keep the
+[original claim](../../clusters/homelab/apps/uptime-kuma/backup-pvc.yaml)
+`uptime-kuma-backups` for rollback and the completed bootstrap Jobs.
+Changing the schedule's destination leaves earlier archives in place.
+Use the claim containing the selected backup when rehearsing recovery.
 
 [The backup implementation](../../clusters/homelab/apps/uptime-kuma/backup.py)
 uses SQLite's online backup through a read-only source mount, integrity checks,
@@ -1167,16 +1176,24 @@ on its original worker during a cross-worker rehearsal.
 
 ### Cross-node Kuma restore
 
-The completed bootstrap Job retains its original image. For a new rehearsal,
+The completed bootstrap Job retains its original image and claim.
+For a new rehearsal,
 use the [restore template](../../clusters/homelab/apps/uptime-kuma/restore-verification-job.yaml)
 as a disposable Pod on a different worker. Keep the restore service account,
 disabled API token and bounded scratch volumes. Set the backup claim and
-mount read-only. Never attach the live data claim. Copy the deployed
-`app` image including its digest and `imagePullSecrets` from the Pod
-template. The Docker Hub proxy requires `harbor-proxy-dockerhub-pull` on
-a cold worker. Keep credentials out of the container environment.
+mount read-only. Never attach the live data claim. The archive manifest's
+`imageDigest` identifies the backup tool. Check the deployed `app` image
+and digest separately. The 2.5.13 DHI application image lacks Python.
+Running the bootstrap Job's Python command in that image fails.
 
-For the disposable Pod, request `500m` CPU and set the CPU limit to `1`.
+Use two containers sharing only bounded scratch storage. Give the Python
+helper the backup code and read-only archive. Give the deployed application
+image the reconciler and read-only password file. Use the deployed image
+pull settings plus `harbor-proxy-dockerhub-pull` for the pinned Python
+helper. Keep credentials out of the container environment.
+
+For the disposable Pod, split the `500m` CPU request between the helper
+(`100m`) and application (`400m`). Give each a CPU limit of `1`.
 The original `50m` request and `500m` limit produced inconsistent results
 on a busy worker. The verifier used about `890m` during a successful
 rehearsal. Keep the client timeout and integrity checks unchanged.
@@ -1185,18 +1202,34 @@ archive extraction, fencing and final database checks within the Pod
 deadline. Treat any failed attempt as unverified until a fresh clone of
 the same archive passes all checks.
 
-Start the verifier container with a bounded sleep. Check the actual image
-digest and ConfigMaps against the reviewed version. Require the Cilium
+Start both containers with a bounded sleep. Check the actual image
+digests and ConfigMaps against the reviewed versions. Require the Cilium
 endpoint to enforce both directions with audit disabled and verify the
-policy map grants no egress. Run the template's `backup.py verify` command
-inside the container. Compare its private JSON result with the successful
+policy map grants no egress. Split the existing
+[verification procedure](../../clusters/homelab/apps/uptime-kuma/backup.py)
+across the two runtimes.
+
+1. In Python, run `restore` into an empty directory, check foreign keys
+   and run `fence_clone`. Stop on any schema or fence failure. Retain the
+   returned evidence and expected monitor IDs privately.
+2. In the application container, start the fenced clone on loopback only
+   with the restricted environment from `_verify_clone`. Run its Node
+   client against the clone. Require native login, matching monitor IDs,
+   inactive monitors and visible history. Stop the server before proceeding.
+3. In Python, compare `summary` with the manifest, recheck foreign keys
+   and `assert_fence`, and compare the protected table hashes using
+   `_verify_clone`'s rules. Recompute the archive digest.
+
+Compare the private result with the successful
 backup Job's receipt for that archive. Require equal checksums, monitor
 counts and heartbeat counts. Delete only the matching disposable Pod and
 confirm the backup claim stays bound and the original writer stays ready.
 
-On December 24 the 2.5.13 clone passed native login, monitor and history
-checks on a different worker. Its receipt matched the scheduled QNAP
-backup. The live database still had WAL and shared-memory files.
+On December 26 a Python 3.13 helper and the 2.5.13 DHI application
+restored a scheduled backup from the original QNAP claim on a different
+worker. Native login, monitor and history checks passed. The archive,
+monitor and heartbeat results matched the backup receipt after shutdown.
+The live database still uses local storage.
 The [execution fence checks](../runbooks/feature-validation/uptime-kuma-validation.md)
 and Cilium isolation remain separate requirements.
 Recovery requires a reviewed writer-fenced operation with matching schema/image.

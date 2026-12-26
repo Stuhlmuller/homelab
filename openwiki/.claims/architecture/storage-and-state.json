@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:c73b76d685f501445fa1c02bc9692a5fffa534913c4a17de0bd5f2f6d25e0d16",
+  "pageVersion": "sha256:c478ad91e34f370d1fe8617fd70433dfe7c2528eaffdae012cb76406ff3555d7",
   "claims": [
     {
       "id": "claim_811fecbf7d96434297a5c741d52e0d91",
@@ -101,10 +101,24 @@
           "version": "repo-lines-v1:sha256:33dd11b89a7bb25d1e405082ad61fe312af4c3ef6b45d8ea68500b18ffa353a1:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODY4Mjg1Yjk1YjAyMjFkZGY1YmRjZGNkOTY5MDM1NTMzYWIwMzE0YmQyOWMxYmY1MWJjYmJlYzU3ZGI0MTgzMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODZhMGMwYWE4MzkzOWEzYWQwY2U4ODkxNTFmNTJmNGEwODcwZDM0MWY3ZTAwNmU3YWNkY2U4ZWE3ZTFiMTAyZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTdkNGQzOTYyZmI2NjUwOTUxMTIwMjA3ODAyZDliNDgyM2QzMzQ3OGZlYTUzZDdkZTc2ZDk2NjU4ZjBhZDM4NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWRjODBkZTk5MWFlZWM3NTczZjEwOGRhNjkyNzgyZGE2Mjk5NWJjYTVmNDY3NTc3MDgzNzk0NmE0ZjE1YjQ3NyJ9"
         }
       ]
+    },
+    {
+      "id": "claim_e9a5a0942bc24734a57a01853cdde5f1",
+      "statement": "The daily Uptime Kuma backup reads the local source read-only and writes to uptime-kuma-backups-nfs41 on the retained QNAP storage class.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/uptime-kuma/backup-cronjob.yaml#L93-L102",
+          "version": "repo-lines-v1:sha256:c7bfa9556bfb284bdfc31e3f493d92c17cf8c2be4561fa7d27c8226a9fb3c514:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEwYTg2MDQ0NDJlNzQxODRlYTFlMzMyNmQ1MDhiYzYzODAyM2NiZDFlMGRhYWVkMjhlYjdjZjllMWY2ZDVhOTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjViYWU1OTQxZTYyNTFhODYxZTM2YzZkOTFkMmY4ZWFlYWMwZDYwZGE4ZTkwM2ZkNTlhOGQ3NWJhMWIwZDcxY2EiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg3OGE0YTFhZDY2ZDEwOTFkMjI2ZDY2ZDI5NmJjMzA0NmI4Y2M0NWI3OTYzZmIwNjc2MTA2MDNjMWJmNGMzOTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRhNjBiODMxMTE1M2RiYjg3ZWMxZTU2ZTYxZTBkMjhhODRjNzNmNGMwZjViNmY2YzMyZDYxMGQ2ZjM3MTQ0YjMifQ"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/uptime-kuma/backup-pvc.yaml#L17-L31",
+          "version": "repo-lines-v1:sha256:dda1de5083c3b88bdf18291b04f19b45b5ada88b6413f99a85f86f87d96df5e7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3NmFlMTQyNDI4ZTc1NGI2N2Q3ZDZlM2RmZGJlMWI0NDhmMGJhYzM1NWQ4ZmEyNGVjOTQ3MWUyMWQ5MGI0MzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhjMjJiNDUyYTExY2RiZjA0OWUwZjVjYTYwZWYwMTRiOWQwYzYxOGUzZDI5NmI0NWU3MjA4YjU0YzljZjA3OTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ4YmI3MjliNzEwNTU0NGMyMjk0N2E0YThkMDI1MDU0MDg3NjdkOTgxYjdjMTQ5NzcyZmFmNTgxNjliYmI4ZDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T10:12:36.952Z"
+    "at": "2026-12-26T15:24:15.621Z"
   }
 }
