@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4d64c682a92b044103efacfeae13b8b2ebcbb7767e9904e2bd6b98796152f1d0",
+  "pageVersion": "sha256:931c010ef258e004f29ccc5162c502dc9fb5527c03a9cc71db8933650ab8c192",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
@@ -30,7 +30,7 @@
         },
         {
           "resource": "repo://clusters/homelab/apps/traefik/values.yaml#L99-L132",
-          "version": "repo-lines-v1:sha256:9c5199365a8e9e6f3f1d9f36108f7440d696adc04a521b82bfd32bf6b3dbd7b1:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MDRhOGI0YTI5MTA5NTk4MTU5NThiM2ZmYjE5NGY0ZDcyYTU4ZTIwZTBkYWZkNDEzYzY3NjgzNGM5MzM3ODciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA0YTYyYmFjNjljYmRmYTUzMDFhYjQ3M2Y4MGRhOGQ5MTkzMzJiM2MwYjBiNzMwM2ExNThkZmUwYWRiM2ExOGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU2ZmMwNGNmNDJkNmM5NjM2MDhiYTIzZjIwYzkyMTcwMGZhZTE3NTllYzQ1Yzg2MGVlZTc3MjU1NDcyNzIzMjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcxM2FhZGVmOTUyM2VmMzA5ZGU3NzlhNTA1ZDc2YzljYzI2MjdkZGI0NzJkODExYTlmNWY0ZGQ5YzQ3ODRkY2EifQ"
+          "version": "repo-lines-v1:sha256:4bcea67c80cb22ad7bc71c03fb56ff697747b2929def38373e5f02b0119f3adc:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MDRhOGI0YTI5MTA5NTk4MTU5NThiM2ZmYjE5NGY0ZDcyYTU4ZTIwZTBkYWZkNDEzYzY3NjgzNGM5MzM3ODciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA0YTYyYmFjNjljYmRmYTUzMDFhYjQ3M2Y4MGRhOGQ5MTkzMzJiM2MwYjBiNzMwM2ExNThkZmUwYWRiM2ExOGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU2ZmMwNGNmNDJkNmM5NjM2MDhiYTIzZjIwYzkyMTcwMGZhZTE3NTllYzQ1Yzg2MGVlZTc3MjU1NDcyNzIzMjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcxM2FhZGVmOTUyM2VmMzA5ZGU3NzlhNTA1ZDc2YzljYzI2MjdkZGI0NzJkODExYTlmNWY0ZGQ5YzQ3ODRkY2EifQ"
         }
       ]
     },
@@ -182,7 +182,7 @@
     },
     {
       "id": "claim_af434c04a9eb4187b151af1658217b9b",
-      "statement": "The legacy OpenClaw deployment requests zero replicas and suspends runtime backups.",
+      "statement": "The legacy OpenClaw deployment requests one replica and suspends runtime backups.",
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/openclaw/runtime-backup.yaml#L9-L16",
@@ -190,7 +190,7 @@
         },
         {
           "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L1-L10",
-          "version": "repo-lines-v1:sha256:23fa9e965ed4a3f81c2f9410b329df65e044f5c898ec967b7cd9164579498e58:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5MDg1ZTUwMTM1OGQ0ZWQ4NmJlYjhhNWUwMDRkNjZmZTJhZjBlZGQyYWI3MTMzZjg0MmQ5NTdlZTYwNDNkNDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyNWIxODVhOTFlNjY1NTM4YzMyZTNiNGY5N2NlNmQ5MmRkNjc0YTMxODYyN2ZmYzM4NGM3Y2M5ZWVjM2RlZTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjViZTg1YmRhNDdlNDY4M2MyN2Y5Zjk0YjNjZTEzOTIwOTAwMGY5YjQ2ZTFkOWVkNzI1ZDkzZGRmYjJkZGNiMGEifQ"
+          "version": "repo-lines-v1:sha256:164fc6596d6d015183cde7203e49fea46d762de0269b3c7e10104b7c42c63955:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5MDg1ZTUwMTM1OGQ0ZWQ4NmJlYjhhNWUwMDRkNjZmZTJhZjBlZGQyYWI3MTMzZjg0MmQ5NTdlZTYwNDNkNDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyNWIxODVhOTFlNjY1NTM4YzMyZTNiNGY5N2NlNmQ5MmRkNjc0YTMxODYyN2ZmYzM4NGM3Y2M5ZWVjM2RlZTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjViZTg1YmRhNDdlNDY4M2MyN2Y5Zjk0YjNjZTEzOTIwOTAwMGY5YjQ2ZTFkOWVkNzI1ZDkzZGRmYjJkZGNiMGEifQ"
         }
       ]
     },
@@ -349,6 +349,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T05:38:31.103Z"
+    "at": "2026-12-26T05:59:46.238Z"
   }
 }
