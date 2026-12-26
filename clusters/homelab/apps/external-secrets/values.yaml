@@ -18,8 +18,8 @@ affinity:
               values:
                 - 6gi-plus
 image:
-  repository: harbor.stinkyboi.com/mirror/ghcr.io/external-secrets/external-secrets
-  tag: v2.0.1@sha256:e4ca217803202017da604dc2e7627d37c32ed57bd70e34585dbcd39b065ea23f
+  repository: harbor.stinkyboi.com/mirror/dhi.io/external-secrets
+  tag: 2-debian13@sha256:d488722c5b8efe7580be63bf5f2b10049ec1fa0b08b145e3b907a4c26ec5d218
 serviceAccount:
   create: true
   name: external-secrets
@@ -58,8 +58,8 @@ webhook:
                 values:
                   - 6gi-plus
   image:
-    repository: harbor.stinkyboi.com/mirror/ghcr.io/external-secrets/external-secrets
-    tag: v2.0.1@sha256:e4ca217803202017da604dc2e7627d37c32ed57bd70e34585dbcd39b065ea23f
+    repository: harbor.stinkyboi.com/mirror/dhi.io/external-secrets
+    tag: 2-debian13@sha256:d488722c5b8efe7580be63bf5f2b10049ec1fa0b08b145e3b907a4c26ec5d218
 certController:
   podLabels:
     istio.io/dataplane-mode: ambient
@@ -76,5 +76,5 @@ certController:
                 values:
                   - 6gi-plus
   image:
-    repository: harbor.stinkyboi.com/mirror/ghcr.io/external-secrets/external-secrets
-    tag: v2.0.1@sha256:e4ca217803202017da604dc2e7627d37c32ed57bd70e34585dbcd39b065ea23f
+    repository: harbor.stinkyboi.com/mirror/dhi.io/external-secrets
+    tag: 2-debian13@sha256:d488722c5b8efe7580be63bf5f2b10049ec1fa0b08b145e3b907a4c26ec5d218
