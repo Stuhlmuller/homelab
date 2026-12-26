@@ -7,6 +7,7 @@ components:
   - ../../components/publish-gateway
   - ../../components/compass
 resources:
+  - config-storage.yaml
   - httproute.yaml
   - networkpolicy.yaml
   - oidc.yaml
