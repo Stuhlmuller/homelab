@@ -42,10 +42,10 @@ sources:
     resource: repo://projects/deluge-metrics/deluge-daemon-status-test.py
   - id: openwiki-source-10c0c61cbb86e3690d1b2247
     resource: repo://specs/005-retire-public-app-dns/spec.md
-generated: { by: "codex", at: "2026-12-26T20:46:43.244Z" }
+generated: { by: "codex", at: "2026-12-26T23:29:10.300Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T20:46:43.244Z
+    at: 2026-12-26T23:29:10.300Z
 ---
 
 # Validation Gates
@@ -274,8 +274,8 @@ The private DNS readiness checker accepts AFFiNE HTTP 500, 502, or 503 and
 legacy OpenClaw HTTP 500 or 502 only when each reviewed declaration and live
 Deployment specify zero replicas and no live replicas remain. The [routine
 route check](../guides/networking-tailnet-ingress.md#routine-route-verification)
-reports HTTP 502 or 503 for paused Dispatcharr,
-Maintainerr, Immich, Radarr and Sonarr only after verifying the route, source,
+reports HTTP 502 or 503 for paused Maintainerr,
+Immich, Radarr and Sonarr only after verifying the route, source,
 live Deployment, Service, absence of Pods and empty owned EndpointSlices.
 Routine checks report unexpected backend status codes after probing the
 remaining hosts.

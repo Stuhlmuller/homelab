@@ -40,10 +40,10 @@ sources:
     resource: repo://clusters/homelab/components/postgres-backup-restore/kustomization.yaml
   - id: openwiki-source-1f0ad12bbff1986d64be6620
     resource: repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-26T22:15:59.958Z" }
+generated: { by: "codex", at: "2026-12-26T23:29:10.300Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T22:15:59.958Z
+    at: 2026-12-26T23:29:10.300Z
 ---
 
 # Storage And State
@@ -454,8 +454,7 @@ value.
 
 The [media database](../../clusters/homelab/apps/media-postgres/networkpolicy.yaml)
 accepts only Prowlarr, Radarr, Sonarr and the scheduled logical backup.
-[Dispatcharr PostgreSQL](../../clusters/homelab/apps/dispatcharr/postgres-networkpolicy.yaml)
-accepts only Dispatcharr. Dedicated service accounts identify both writers.
+Dedicated service accounts identify the database and its clients.
 Cilium admits the named ambient peers on TCP 15008. Istio requires strict
 mTLS and checks the caller principal and inner TCP port 5432. Writers have
 no outbound exceptions. The backup can reach CoreDNS and its database.
@@ -681,13 +680,7 @@ restores upstream failure handling.
 Its [paired checkpoint](../guides/affine-checkpoint.md) stages a GitOps writer
 fence and verifies versioned database, blob and config captures before migration.
 The reader component stays outside the active application by default.
-All four existing PVCs are retained. Dispatcharr is paused at zero application
-replicas to free capacity on Acer. Its dedicated PostgreSQL replica stays active,
-and both Dispatcharr PVCs are retained for resume. Kuma checks
-PostgreSQL during the pause. To resume, restore one app replica and the Deployment
-coverage in the Kuma monitor in the same PR. Verify Argo CD readiness and an IPTV
-playback request after rollout. See [Monitoring Resource Requests](../operations/monitoring-resource-requests.md)
-for capacity and resume checks.
+All four AFFiNE PVCs are retained.
 
 Langfuse runs chart `2.1.1` in its own `langfuse` namespace for traces, token
 usage, and prompt logs. The overlay directly runs single-replica PostgreSQL
@@ -1054,7 +1047,7 @@ reports all four nodes and the Deployment generation stays unchanged when
 switching repositories.
 
 The [workloads project](../../clusters/homelab/argocd/self-management/workloads-appproject.yaml)
-also needs that source for Dispatcharr, OpenClaw and Prowlarr. Retain the
+also needs that source for OpenClaw and Prowlarr. Retain the
 previous project permission until all live registrations leave the old
 source. Each registration selects a single chart repository.
 
