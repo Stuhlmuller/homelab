@@ -15,7 +15,6 @@ rules:
       - radarr-config-backup
       - sonarr-config-backup
       - bazarr-config-backup
-      - maintainerr-config-backup
       - media-postgres-backup
       - media-postgres-restore-verification
     verbs: [get]
