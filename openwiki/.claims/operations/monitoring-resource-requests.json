@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:d5f2782d3ef1560189db0f1be813f524e9c393e3f9245bb9b354c03dfd93691b",
+  "claims": [
+    {
+      "id": "claim_f6450d829a10493aaecf93813d8bdc0e",
+      "statement": "The homelab alerts when requests exceed total allocatable memory for 10 minutes.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/prometheus/memory-prometheusrules.yaml#L15-L21",
+          "version": "repo-lines-v1:sha256:fe7fefcf86e714007183975fd23a2ff9d0f6df1b4af50b01baf30a86a9a3f7a2:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWJmZDk1YzQyYmMxZWNmYzhkNTViMWE4MjNlYjEyOTMyY2YyNTViYzA4NmFkMWEyNzg0ZmZhNTYxZTY5Mzg2MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2Y0ZGNhZGFhODFmZjQ5NjZiY2QzOTQxNmY3MWEyZjMxZWYxM2UyYTE3YzdlNTgwOTc5ZmJmZDUwZTcxMzE3ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzJjN2E2NzE1NzM5MzIwZDQzMDYwNDExMGFjMTM5MmFkNzIwYWFlZGM0MzBiOTZjY2I5YjYzMGJlNWVkMWJlYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmRkNzk4MzA3YmEyNWQyNmQzZDAzMzgyMzdiNmFjNjFkOGNjNGExZGIyZWYxODRhN2Y3NTYyNDJkYTliMjE4YyJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.0",
+    "at": "2026-12-26T23:29:10.300Z"
+  }
+}

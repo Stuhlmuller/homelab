@@ -303,7 +303,6 @@ spec:
                 - adguard-admin-tailnet
                 - affine-tailnet
                 - deluge-tailnet
-                - dispatcharr-tailnet
                 - grafana-tailnet
                 - harbor-tailnet
                 - home-assistant-tailnet

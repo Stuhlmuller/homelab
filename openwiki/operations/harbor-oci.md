@@ -48,10 +48,10 @@ sources:
     resource: repo://clusters/homelab/talos/patches/harbor-registry-host.yaml
   - id: openwiki-source-e92c96f4bbaf34c13dc8939e
     resource: repo://IaC/homelab/us-west-2/apps/harbor-runtime/stack.hcl
-generated: { by: "codex", at: "2026-12-26T19:09:50.710Z" }
+generated: { by: "codex", at: "2026-12-26T23:29:10.300Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T19:09:50.710Z
+    at: 2026-12-26T23:29:10.300Z
 ---
 
 # Harbor Private OCI Registry
@@ -1376,7 +1376,7 @@ those additions, so expanded publication requires protected approval and complet
 authenticated Harbor-pull acceptance before a consuming change. Public sources belong
 in the catalog; application runtime references must use Harbor.
 
-The full catalog stages the reviewed Dispatcharr and n8n upgrade digests while retaining prior digest-only references for rollback.
+The full catalog stages the reviewed n8n upgrade digests while retaining prior digest-only references for rollback.
 The `latest` and `stable` aliases move only after protected publication verifies
 complete Harbor pulls. Their consuming Renovate PRs remain held until that
 publication and pull acceptance finish.

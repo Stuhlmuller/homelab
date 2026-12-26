@@ -3,6 +3,13 @@ type: operation
 title: "Monitoring Resource Requests"
 description: "Prometheus and Grafana memory reservations, observed scheduling headroom, and the September memory-overcommit alert incident."
 tags: ["operations", "monitoring", "capacity"]
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T23:29:10.300Z
+sources:
+  - id: openwiki-source-a50a1014fc5e62b8cf13da17
+    resource: repo://clusters/homelab/apps/prometheus/memory-prometheusrules.yaml
+generated: { by: "codex", at: "2026-12-26T23:29:10.300Z" }
 ---
 
 # Monitoring Resource Requests
@@ -135,18 +142,6 @@ but that is no longer this homelab's warning threshold.
 Candidate savings below include running app containers and dedicated databases
 at diagnosis, but exclude shared platform services and access proxies. Both
 selected apps were configured for suspension then, with their PVCs retained.
-The current Dispatcharr capacity pause stops only the app Deployment and keeps
-one PostgreSQL replica. AFFiNE declares one replica each for the server,
-PostgreSQL, and Redis.
-
-The October 6, 2026 05:42 UTC pre-resume snapshot measured 25.163 GiB of
-ordinary-container requests across 200 Running/Pending Pods, excluding init
-containers and overhead. Total allocatable memory remains 30.402 GiB, with
-15.499 GiB available after losing the largest node. Dispatcharr's 1.875 GiB
-resumption projects 27.038 GiB requested, 3.364 GiB total-capacity headroom and
-an 11.539 GiB node-loss shortfall. These replace the historical suspension
-projection for current planning; peak usage and failover remain unproven.
-
 | App | September 21 requests GiB |
 | --- | ---: |
 | OpenClaw | 2.063 |

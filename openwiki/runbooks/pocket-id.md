@@ -12,10 +12,10 @@ sources:
     resource: repo://clusters/homelab/apps/pocket-id/storage.yaml
   - id: openwiki-source-1a87d5e6e475cb365af108da
     resource: repo://clusters/homelab/apps/uptime-kuma/status-pages/httproute.yaml
-generated: { by: "codex", at: "2026-12-26T19:20:05.955Z" }
+generated: { by: "codex", at: "2026-12-26T23:29:10.300Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T19:20:05.955Z
+    at: 2026-12-26T23:29:10.300Z
 ---
 
 # Pocket ID enrollment and recovery
@@ -463,7 +463,6 @@ against the pinned build before enabling it.
 | Application | Staged settings |
 | --- | --- |
 | Mastodon | `OIDC_ISSUER=https://id.stinkyboi.com`, `OIDC_DISCOVERY=true`, `OIDC_SCOPE=openid,profile,email`, `OIDC_UID_FIELD=sub`, `OIDC_USE_PKCE=true`, `OIDC_SECURITY_ASSUME_EMAIL_IS_VERIFIED=false`, `OIDC_REDIRECT_URI=https://mastodon.stinkyboi.com/auth/auth/openid_connect/callback` |
-| Dispatcharr | Keep reverse proxy auth disabled until the exact peer is known. Set `DISPATCHARR_TRUSTED_PROXIES` only for the isolated gateway, remove client `X-Forwarded-User` and inject the verified mapped username. Refuse unknown users. |
 | NOFX | Keep local JWT issuance and trading disabled while paused. No safe OIDC mapping established. |
 
 <!-- markdownlint-enable MD013 -->
@@ -510,7 +509,6 @@ and [application](../guides/sso-apps.md) guides for the machine paths.
 | Argo CD 3.4.14 | Dex Entra | [Dex OIDC](https://argo-cd.readthedocs.io/en/release-3.4/operator-manual/user-management/) candidate | infrastructure-admins proposed | Yes | Retain recovery | No | Server ready | Migrate last with explicit RBAC, CLI tests and independent recovery. |
 | Harbor core 42bf419c8ade | Database | [OIDC](https://goharbor.io/docs/2.15.0/administration/configure-authentication/oidc-auth/) candidate | infrastructure-admins proposed | Yes | Retained | No | Core ready | Non-admin local accounts block supported mode change. Verify project ownership, robot pulls and recovery last. |
 | Mastodon 4.7.3 | Local | [OmniAuth OIDC](https://github.com/mastodon/mastodon/blob/v4.7.3/config/initializers/3_omniauth.rb) candidate | social-users proposed | Yes | Retained | Untested | Paused | Preserve handles and federation. Exclude signed ActivityPub and mobile clients. |
-| Dispatcharr edc4167e5fc3 | Local | [Proxy login](https://github.com/Dispatcharr/Dispatcharr/blob/main/apps/accounts/tests/test_reverse_proxy_auth.py) candidate | media-admins proposed | Yes | Retained | Untested | Paused | Verify build, strip incoming identity headers, trust only Envoy and keep NAS NodePort 31991 playback-only. |
 | NOFX a4d5dc78247d | Local and JWT | Retain | trading-admins proposed | Native accounts | Retained | No | Paused | No verified provider for trading sessions. Keep trading stopped. |
 | OpenClaw 2026.9.5 | Token and pairing | [Trusted proxy](https://docs.openclaw.ai/gateway/trusted-proxy-auth) candidate | ai-admins proposed | Verify mapping | Token | Untested | Paused | Verify allowlist, origin, WebSockets and pairing. Preserve CLI access. |
 | Compass 4bc3722255a9 | Open on tailnet | Unchanged | None | Shared | None | N/A | Ready | Preserve dashboard access and independent checks on linked apps. |
