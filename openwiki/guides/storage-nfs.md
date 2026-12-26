@@ -30,10 +30,10 @@ sources:
     resource: repo://clusters/homelab/components/postgres-backup-restore/kustomization.yaml
   - id: openwiki-source-c50ee69ce892e92668474b0d
     resource: repo://clusters/homelab/platform/image-policy/backup-ownership.yaml
-generated: { by: "codex", at: "2026-12-26T18:35:21.688Z" }
+generated: { by: "codex", at: "2026-12-26T19:09:08.105Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T18:37:24.286Z
+    at: 2026-12-26T19:09:08.105Z
 ---
 
 # NFS Storage
@@ -64,6 +64,10 @@ Langfuse uses retained single-writer volumes on the Acer SSD for PostgreSQL
 directories must be empty, owned by 65534:65534 and mode 0700 before restore.
 Keep the original `langfuse-<store>-data` NFS claims offline. They become
 stale with the first local write. Loss of Acer stops all three services.
+
+Reserve `langfuse-postgres-debian13-local` (20Gi) for a logical restore on
+Acer. Keep the active `langfuse-postgres-local` data directory intact for
+rollback when changing the PostgreSQL runtime collation.
 
 The [backup CronJob](../../clusters/homelab/apps/langfuse/backup/backup.yaml)
 runs at 19:35 UTC on Acer. Check `kubectl -n langfuse get cronjob langfuse-backup`
