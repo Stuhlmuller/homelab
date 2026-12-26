@@ -6,7 +6,6 @@ components:
   - ../../components/compass
   - ../../components/exclusive-batch
 resources:
-  - runtime
   - httproute.yaml
   - namespace.yaml
   - serviceaccount.yaml

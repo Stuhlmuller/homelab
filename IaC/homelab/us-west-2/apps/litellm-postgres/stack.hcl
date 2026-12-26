@@ -5,6 +5,18 @@ locals {
 inputs = {
   defaults     = local.shared.argocd_defaults
   dependencies = ["../../argocd-image-updater/argocd", "../../litellm/argocd"]
+  image_update = {
+    images = [{
+      alias      = "postgres"
+      image_name = "harbor.stinkyboi.com/proxy-dockerhub/library/postgres:14.25-bookworm"
+      source_paths = [
+        "clusters/homelab/apps/litellm/database/kustomization.yaml",
+        "clusters/homelab/apps/litellm/database/postgres-statefulset.yaml"
+      ]
+      use_proxy_reader = true
+      kustomize        = { name = "harbor.stinkyboi.com/proxy-dockerhub/library/postgres" }
+    }]
+  }
   spec = {
     sources = [{
       repoURL        = local.shared.repo_url
@@ -14,7 +26,7 @@ inputs = {
     }]
     destination = { namespace = "ai" }
     syncPolicy = {
-      automated   = { enabled = false, prune = false, selfHeal = false }
+      automated   = { enabled = true, prune = false, selfHeal = true }
       syncOptions = ["CreateNamespace=false", "ServerSideApply=true"]
     }
   }
