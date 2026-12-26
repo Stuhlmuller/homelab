@@ -148,6 +148,7 @@ spec:
             dns:
               - matchPattern: "*"
     - toFQDNs:
+        - matchName: codeberg.org
         # Docker Hub endpoint, token service, and blob delivery.
         - matchName: hub.docker.com
         - matchName: dhi.io

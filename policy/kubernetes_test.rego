@@ -704,8 +704,9 @@ test_homepage_can_read_only_its_exact_harbor_ghcr_pull_password if {
 	contains(msg, "outside its allowed application prefixes")
 }
 
-test_image_updater_can_read_only_its_exact_proxy_reader_parameters if {
+test_argocd_can_read_only_its_exact_proxy_reader_parameters if {
 	every key in {
+		"/homelab/harbor/proxy-codeberg-pull-password",
 		"/homelab/harbor/proxy-dockerhub-pull-password",
 		"/homelab/harbor/proxy-ghcr-pull-password",
 		"/homelab/harbor/proxy-quay-pull-password",
@@ -724,6 +725,7 @@ test_image_updater_can_read_only_its_exact_proxy_reader_parameters if {
 		contains(msg, "outside its allowed application prefixes")
 	}
 	every key in {
+		"/homelab/harbor/proxy-codeberg-pull-password",
 		"/homelab/harbor/proxy-dockerhub-pull-password",
 		"/homelab/harbor/proxy-quay-pull-password",
 	} {
