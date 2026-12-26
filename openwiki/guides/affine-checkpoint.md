@@ -14,9 +14,10 @@ Rollback also requires the same signing key and the original application
 revision. Redis stays online during the window.
 
 1. With read-only access and the existing app healthy, record the SHA-256 of
-   the three retained PVC/PV UID pairs. Verify the NFS paths, Retain
+   the retained PVC/PV UID pairs. Verify the NFS paths, Retain
    policy and bindings for `affine-storage`, `affine-config` and
-   `data-affine-postgres-0`. Record the serving revision, pinned image,
+   `affine-postgres-pg16-hardened`. Keep the original
+   `data-affine-postgres-0` claim intact for rollback. Record the serving revision, pinned image,
    ConfigMap revision and ExternalSecret references. Keep Image Updater
    paused. The former dispatch workflow and automated receipt check are
    absent. An online rehearsal alone cannot authorize migration.
@@ -68,10 +69,9 @@ revision. Redis stays online during the window.
 
 ## Runtime image pulls
 
-PostgreSQL and Redis use `harbor-proxy-dockerhub-pull`. The OIDC patch
-uses the existing `harbor-proxy-ghcr-pull` for all AFFiNE containers.
-The [0.27.0 to 0.27.2 comparison](https://github.com/toeverything/AFFiNE/compare/v0.27.0...v0.27.2)
-has identical Git objects for the server schema, SQL migrations and
-data migrations. Revert the Deployment and ConfigMap together to restore
-the original mirror pin and local sign-in. Keep automatic updates paused
-until paired recovery is verified for subsequent migrations.
+PostgreSQL uses the public Harbor DHI mirror. Redis uses
+`harbor-proxy-dockerhub-pull`. AFFiNE uses `harbor-proxy-ghcr-pull`.
+Run the bundled config upgrade on the in-memory copy before mounting it
+read-only. Version 0.27.5 exits on migration failure without the old preload.
+After the 0.27.5 schema changes, follow step 6 for rollback. Keep automatic
+updates paused until paired recovery is verified for subsequent migrations.
