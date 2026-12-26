@@ -310,11 +310,11 @@
       "completedRunId": "c673c990-53ff-45a8-83f3-82cc417c17be"
     },
     "/openwiki/runbooks/descheduler.md": {
+      "gitHead": "5a97c8e3df47786b99f58f208b924ac894ce4af9",
+      "sourceFingerprint": "sha256:ffada35235b4a598b0f94a61b3fb3f456a41b99b043ac3c7effda488c34317be",
       "pageVersion": "sha256:321e7a14e300d5756581e915c323548c57e4bbf8c0e359c8b11e182ef3afab71",
       "completedBy": "codex",
-      "completedRunId": "77e2cd1b-20b4-4886-8829-92b93e90d95f",
-      "gitHead": "5a97c8e3df47786b99f58f208b924ac894ce4af9",
-      "sourceFingerprint": "sha256:ffada35235b4a598b0f94a61b3fb3f456a41b99b043ac3c7effda488c34317be"
+      "completedRunId": "77e2cd1b-20b4-4886-8829-92b93e90d95f"
     },
     "/openwiki/runbooks/feature-validation/retire-public-app-dns-cutover.md": {
       "gitHead": "37c73dcba985794eb3e904703609bab769f93b6f",
@@ -408,18 +408,18 @@
       "sourceFingerprint": "sha256:08bd129a43951efa3362076279330e9530452899c7b9ab47d8b9363244b3cd6d"
     },
     "/openwiki/runbooks/seerr.md": {
-      "gitHead": "a05a6addb6703e7e1fc06fc9cd1566768cc220a8",
-      "sourceFingerprint": "sha256:b8ba365df3fedb1a42f5b010216550e12c9ab30a683c2e1143189bea4bacb613",
-      "pageVersion": "sha256:360f887ff98b17dd2678e2eb5359b48f54b7babf736361c868615b32d5049a53",
+      "pageVersion": "sha256:484284e3808421af5d2cf1df559dba8cbf1f8c59ca3c8727d06724ad5830e05f",
       "completedBy": "codex",
-      "completedRunId": "e79d2685-4ac7-4b44-b514-fc3dfee5e6e8"
+      "completedRunId": "6e7fa2d5-59f6-4bb5-a7f6-784b12631930",
+      "gitHead": "ddd132a5c81ec0b90b44dd580e86302036fa5797",
+      "sourceFingerprint": "sha256:928999acb26b78c92b8693d0203e270f178b1cfe1a3c7b19305217e0586c6aa4"
     },
     "/openwiki/runbooks/tailnet-ingress.md": {
-      "gitHead": "a05a6addb6703e7e1fc06fc9cd1566768cc220a8",
-      "sourceFingerprint": "sha256:b8ba365df3fedb1a42f5b010216550e12c9ab30a683c2e1143189bea4bacb613",
-      "pageVersion": "sha256:df4f1f26e84e022308ffe6d273f6cea041c75fd5bc7d1b05274afc890d72b5a2",
+      "pageVersion": "sha256:2587421bfc348e98bfcf98ee19f411cf3b0204dead7b793177755ee16b3fa786",
       "completedBy": "codex",
-      "completedRunId": "e79d2685-4ac7-4b44-b514-fc3dfee5e6e8"
+      "completedRunId": "6e7fa2d5-59f6-4bb5-a7f6-784b12631930",
+      "gitHead": "ddd132a5c81ec0b90b44dd580e86302036fa5797",
+      "sourceFingerprint": "sha256:928999acb26b78c92b8693d0203e270f178b1cfe1a3c7b19305217e0586c6aa4"
     },
     "/openwiki/runbooks/talos-control-plane-maintenance.md": {
       "gitHead": "5858e1ffa7273a5a880e042a6f680e90018e4177",
