@@ -20,10 +20,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/seerr/stack.hcl
   - id: openwiki-source-c0298bf2a9abe434d64356e2
     resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf
-generated: { by: "codex", at: "2026-12-26T18:42:02.552Z" }
+generated: { by: "codex", at: "2026-12-26T18:48:23.930Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T18:42:02.552Z
+    at: 2026-12-26T18:50:11.808Z
 ---
 
 # Argo CD Image Updater
@@ -866,6 +866,9 @@ Langfuse web, worker, ClickHouse, pgvector and Valkey wait for the
 [scheduled three-store restore](storage-nfs.md) in `langfuse/langfuse-backup`.
 Before enabling another pgvector or Valkey consumer, register its own
 recovery requirement. An unknown active consumer holds that tag.
+Mastodon PostgreSQL waits for `mastodon-backup` and a successful
+`mastodon-restore-verification` started after that backup finished.
+These checks exclude [Redis queues](storage-nfs.md#mastodon-redis-recovery).
 Harbor Core and the eight Harbor DHI images depend on
 `harbor/harbor-postgres-backup`. This check covers registry metadata.
 Verify blob recovery separately before a registry migration.

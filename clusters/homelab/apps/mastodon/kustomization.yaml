@@ -13,6 +13,7 @@ resources:
   - networkpolicy.yaml
   - cilium-networkpolicy.yaml
   - backup-cronjob.yaml
+  - backup-reader.yaml
   - initial-backup-job.yaml
   - restore-verification-job.yaml
   - restore-verification-cronjob.yaml

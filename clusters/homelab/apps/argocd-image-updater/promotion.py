@@ -292,14 +292,20 @@ def backups_current(name, now):
 def media_backups_current(names, now):
     return all(
         latest_success(name + "-config-backup", now) is not None for name in names
-    ) and (not names - {"bazarr"} or media_database_current(now))
+    ) and (not names - {"bazarr"} or database_current("media-postgres", now))
 
 
-def media_database_current(now):
-    backup = latest_success("media-postgres-backup", now)
+DATABASES = {"media-postgres": "media", "mastodon": "mastodon"}
+
+
+def database_current(name, now):
+    namespace = DATABASES[name]
+    backup = latest_success(name + "-backup", now, namespace=namespace)
     return (
         backup is not None
-        and latest_success("media-postgres-restore-verification", now, after=backup)
+        and latest_success(
+            name + "-restore-verification", now, after=backup, namespace=namespace
+        )
         is not None
     )
 
@@ -546,6 +552,7 @@ def media_digest(name, candidate):
 # A tag resolves to a single digest for every active consumer, including
 # init containers. Unknown consumers must declare their recovery requirements.
 SHARED = {
+    "mirror/docker.io/library/postgres": {"mastodon"},
     LANGFUSE: {"langfuse"},
     "proxy-dockerhub/langfuse/langfuse-worker": {"langfuse"},
     "proxy-dockerhub/clickhouse/clickhouse-server": {"langfuse"},
@@ -585,11 +592,11 @@ def require_recovery(repository, tag, candidate, targets=None):
     if not names or names - SHARED[repository]:
         return None
     now = time.time()
-    if "media-postgres" in names and not media_database_current(now):
+    if not all(database_current(name, now) for name in names & DATABASES.keys()):
         return None
     if not media_backups_current(names & MEDIA, now):
         return None
-    remaining = names - MEDIA - {"media-postgres", "image-updater-canary"}
+    remaining = names - MEDIA - DATABASES.keys() - {"image-updater-canary"}
     if remaining - APPLICATION_ARCHIVES.keys():
         return None
     archives = {APPLICATION_ARCHIVES[name] for name in remaining}
