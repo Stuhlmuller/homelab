@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:9d8432d547a03e0dd63f90002029ee1538edc5138db545662d3ce066268c511f",
+  "pageVersion": "sha256:955409d4ed59f7b35879900584cf2d2a16aaed7dadd5d59c4944600a07560e99",
   "claims": [
     {
       "id": "claim_c2dc46dbbe1843ca9afa5cfe77449424",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/seerr/httproute.yaml",
-          "version": "repo-file-v1:sha256:508cacb6ba92a21d04171db105e03ed1c87966da47190ec8e7b484f03016d909"
+          "version": "repo-file-v1:sha256:a77633ff17a1c13cccb9a2eee74f098ddac010c8497d2980de8747e7ad74fe71"
         },
         {
           "resource": "repo://clusters/homelab/apps/seerr/networkpolicy.yaml",
@@ -75,10 +75,20 @@
           "version": "repo-lines-v1:sha256:3c4acb49ae2db4060754c95c0723bb288973213789bde28e5f5380b42817af0a:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTA2NGZmZTEzYTY0ODYwZjAwMWIxNmI1OWM4NzQwMGVjMTViOWIyNTcwYjZjYmE0ZTc0YThlOGVhZmU0NDk1NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2M0YzQ2ZjkwYzY0NTc3MGZhNTkxYmFmMzhiYWViMmU3NWU2ZmFhZGVmN2M3NzM3ZWM4NDhkMWE2YmM0MmUyMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzQ5ZmQ3NWI4OTFjNTk1MTUzYzgxMjMwYzNiN2I0MzNhY2NiYzE1NDZhNzdmMzZmYzQzZDViNzgzYmM1YzNmNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjBhYzRlY2JlYzVlYTI1YmMzMzliYTY1MGVhOWQ1NTViZWUyY2ZjZTJmMDE0NDE3ODFiZGRhZGJkMzAzZDg3ZiJ9"
         }
       ]
+    },
+    {
+      "id": "claim_ace2947c12de408dba3f486c230a047c",
+      "statement": "The Seerr Gateway redirects plain GET /login to the Pocket ID provider and passes provider, code, error and manual recovery requests to Seerr.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/seerr/httproute.yaml#L29-L58",
+          "version": "repo-lines-v1:sha256:543cd9ff633dc7dd37acdb0bf8a70bd941bff4a6bd2423931e31a7db186ca58a:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlMjc2ZTcxNzE1NDQ1MDFhZmYwZGI0ZmYxN2Q5ZTc0NjY3ZDg4NzJlZmI1NWFmNzcxMjIxZTkxOThiMTcyY2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRlZjJkNTE3YzM1YWY0YjIyYjkwNTUyNzJhY2RkODNhNDQyN2FkMjg0ZWE2ZTc3ODFhNWQ3NjgwNWM1ODcwMjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE0ZjdmODdjODhlOWIzYmQ0OThkYjEzYjI4NGUyYWE4MjRmZTU4MDJhNzZhMGE1MDQ1YTY4NmZjODlhN2FjNjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVkMjlkYmIxN2RlYjAzMDk1MThjNWI1MGE0OTkzZjE0YzU0MzZiMDAyMjU4ZGEwM2IyNjFjNGQwYjA4MmZlM2UifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T07:51:04.684Z"
+    "at": "2026-12-26T08:01:40.834Z"
   }
 }
