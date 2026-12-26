@@ -9,13 +9,22 @@ inputs = {
     destination = {
       namespace = "agentbox-storage"
     }
+    ignoreDifferences = [{
+      group     = "argoproj.io"
+      kind      = "Application"
+      name      = "agentbox-local-path-provisioner"
+      namespace = "argocd"
+      jqPathExpressions = [
+        ".spec.source.helm.parameters[]? | select(.name == \"image.repository\" or .name == \"image.tag\")"
+      ]
+    }]
     syncPolicy = {
       automated = {
         enabled  = true
         prune    = false
         selfHeal = false
       }
-      syncOptions = ["CreateNamespace=false", "ServerSideApply=true"]
+      syncOptions = ["CreateNamespace=false", "ServerSideApply=true", "RespectIgnoreDifferences=true"]
       retry = {
         limit = 0
       }
