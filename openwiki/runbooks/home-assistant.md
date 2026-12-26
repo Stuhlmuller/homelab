@@ -3,6 +3,17 @@ type: runbook
 title: "Home Assistant"
 description: "Home Assistant in the homelab."
 tags: [homelab, operations]
+sources:
+  - id: openwiki-source-67338dfd492481a17f2180d2
+    resource: repo://clusters/homelab/apps/home-assistant/lan.yaml
+  - id: openwiki-source-3965af3d6681953a71d72f73
+    resource: repo://clusters/homelab/apps/home-assistant/values.yaml
+  - id: openwiki-source-5c1dea0d739404e5d25de00c
+    resource: repo://clusters/homelab/platform/multus/lan-dhcp.yaml
+generated: { by: "codex", at: "2026-12-26T06:54:58.221Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T07:02:53.094Z
 ---
 
 # Home Assistant
@@ -75,7 +86,7 @@ on the retained claim after YAML migration. Keep proxy settings in the UI.
 Cilium allows the dedicated gateway's service account over HBONE on TCP 15008 and the
 rewritten kubelet probes. Strict mTLS and the Istio allow rule restrict
 application traffic to the dedicated gateway's principal on TCP 8123. Mesh default deny
-and the [egress policy](../../clusters/homelab/apps/home-assistant/egress-policy.yaml) remain in force.
+and the [egress policy](../../clusters/homelab/apps/home-assistant/egress-policy.yaml) protect the primary interface.
 
 Check that tailnet DNS returns the private gateway address and public DNS
 has no record. Verify the HTTPS frontend, a 401 from unauthenticated
@@ -84,10 +95,25 @@ Sign in and verify the dashboard. Confirm an unrelated workload still
 cannot connect. Revert the route, DNS entries and policy changes together
 to restore tunnel-only access without replacing the claim.
 
-The workload uses standard pod networking. Integrations that require
-LAN multicast discovery, a local Bluetooth adapter, or USB radios need
-additional networking or hardware configuration. Integrations that
-support direct device addresses can be configured in Home Assistant.
+## LAN discovery
+
+Keep the gateway and default route on `eth0`. Under **Settings → System →
+Network**, select only `lan0` for discovery after a fresh install or restore
+and restart Home Assistant. The [Multus attachment](../../clusters/homelab/apps/home-assistant/lan.yaml)
+gets a DHCP address on `enp2s0`. Check for a `10.1.0.0/24` address and
+mDNS and SSDP memberships on `lan0` with `ip addr` and `cat /proc/net/igmp`.
+Check **Settings → Devices & services** for discoveries. The secondary
+interface bypasses Cilium. Verify that Istio rejects a direct LAN request
+to port 8123 and the private gateway still works.
+
+Check `kubectl -n kube-system logs ds/multus-lan-dhcp -c dhcp` for the
+current lease. If the [DHCP daemon](../../clusters/homelab/platform/multus/lan-dhcp.yaml)
+restarts independently, recreate the Home Assistant pod once the daemon
+is ready so it acquires a managed lease again. Remove the attachment from
+the workload before retiring the daemon so Multus can release the lease.
+Local Bluetooth and USB radios still require hardware configuration.
+
+## Local storage
 
 The retained `home-assistant-config` claim stores `/config`, including
 the SQLite recorder and authentication state, on `zimaboard-0`. A single

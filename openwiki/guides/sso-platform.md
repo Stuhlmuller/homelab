@@ -9,7 +9,7 @@ sources:
     resource: repo://clusters/homelab/apps/uptime-kuma/httproute.yaml
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:58:31.153Z
+    at: 2026-12-26T07:02:53.094Z
 ---
 
 # Platform sign-on compatibility

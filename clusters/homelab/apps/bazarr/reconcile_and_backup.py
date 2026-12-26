@@ -22,7 +22,8 @@ import xml.etree.ElementTree as ET
 
 CONFIG = Path("/config")
 PROFILE = Path("/bootstrap/profile.json")
-API = "http://bazarr.media.svc.cluster.local:6767/api/"
+API = "http://127.0.0.1:6767/api/"
+SERVICE_API = "http://bazarr.media.svc.cluster.local:6767/api/"
 PROVIDERS = ["subvault", "yifysubtitles", "supersubtitles"]
 # Bazarr vendors PyYAML here; its image venv installs only native dependencies.
 sys.path.append("/app/bazarr/bin/libs")
@@ -156,7 +157,7 @@ def reconcile():
     config = api_config()
     key = config["auth"]["apikey"]
     profile = json.loads(PROFILE.read_text())
-    existing = request(API + "system/languages/profiles", key)
+    existing = request(SERVICE_API + "system/languages/profiles", key)
     profiles = merged_profiles(existing, profile)
     fields = [
         ("languages-enabled", "en"), ("languages-profiles", json.dumps(profiles)),
@@ -169,9 +170,9 @@ def reconcile():
     # Preserve enabled languages used by profiles the operator created separately.
     for language in sorted({item["language"] for entry in profiles for item in entry["items"]} - {"en"}):
         fields.append(("languages-enabled", language))
-    request(API + "system/settings", key, fields)
+    request(SERVICE_API + "system/settings", key, fields)
     for task in ("update_series", "update_movies"):
-        request(API + "system/tasks", key, {"taskid": task})
+        request(SERVICE_API + "system/tasks", key, {"taskid": task})
     print("Bazarr profile/defaults configured; library imports scheduled; run finish-setup for acceptance")
 
 
