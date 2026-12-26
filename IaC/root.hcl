@@ -35,6 +35,8 @@ locals {
   shared_unit_prefix   = "homelab/us-west-2/shared/"
   regional_unit_prefix = "homelab/us-west-2/"
   legacy_app_state_paths = {
+    "homelab/us-west-2/apps/fleet/azuread"         = "live/azuread-applications/fleet"
+    "homelab/us-west-2/apps/fleet/pilot-user"      = "live/azuread-applications/fleet-pilot-user"
     "homelab/us-west-2/apps/grafana/azuread"       = "live/azuread-applications/grafana"
     "homelab/us-west-2/apps/octelium/azuread"      = "live/azuread-applications/octelium"
     "homelab/us-west-2/apps/langfuse/blob-storage" = "live/langfuse-blob-storage"

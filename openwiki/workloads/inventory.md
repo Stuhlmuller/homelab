@@ -251,7 +251,7 @@ does not control node-side containerd image pulls. Separate admission requires
 the exact digest-pinned Harbor image, and a project-scoped credential supplies
 its pull access; this does not establish node-level egress restriction.
 
-Fleet and Sure runtime workloads and routes were retired through GitOps at revision `6b13a6c`. Their Argo CD registrations and Fleet Entra units are removed in this follow-up. Their namespaces and seven NFS-backed PVCs remain protected and Bound for possible recovery; no off-NAS copy or restore is claimed. Sure's database/Rails credentials and Fleet's database/Redis credentials and encryption key remain in SSM for possible data recovery. Fleet's unused first-login and Google OAuth parameters are removed.
+Fleet and Sure runtime workloads and routes were retired through GitOps at revision `6b13a6c`. Their Argo CD registrations and Fleet Entra units are removed in this follow-up. Their namespaces and seven NFS-backed PVCs remain protected and Bound for possible recovery; no off-NAS copy or restore is claimed. Sure and Fleet SSM values remain managed while data is retained, although the retired services no longer read them.
 
 | App                     | Kind                      | Namespace               | GitOps path                                   | Terragrunt path                              | Depends on                                                  |
 | ----------------------- | ------------------------- | ----------------------- | --------------------------------------------- | -------------------------------------------- | ----------------------------------------------------------- |

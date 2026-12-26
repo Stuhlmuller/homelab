@@ -258,9 +258,8 @@ their PV reclaim policy is `Retain`. The latest scheduled MySQL backup was
 Complete during the 2026-12-26 read-only inspection. It is on the same QNAP
 failure domain as the primary claims, and no off-NAS copy or restore is
 claimed. The application registration and Fleet Entra units are removed in
-the follow-up. Fleet database/Redis credentials and its encryption key remain
-in SSM for possible recovery; unused login and Google OAuth parameters are
-removed.
+the follow-up. Fleet SSM values remain managed while the data is retained;
+some are for possible recovery, and the retired runtime no longer reads them.
 
 Kubernetes persistent storage is backed by a QNAP NFS export.
 

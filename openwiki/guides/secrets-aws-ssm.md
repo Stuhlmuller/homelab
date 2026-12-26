@@ -123,12 +123,11 @@ permissions on the resolved `us-west-2` SSM key ARN. An apply role that can
 only use the `us-east-1` state key will still fail during provider refresh with
 `AccessDeniedException` for `kms:DescribeKey` on the SSM key.
 
-Fleet is retired. Its database, Redis and stable server encryption credentials
-remain in SSM because retained PVCs and MySQL backups may require them for
-recovery. The removed runtime no longer reads them through External Secrets.
-The unused first-login and Google OAuth parameters were removed with Fleet.
-Remove the remaining values only with a separately reviewed deletion of
-retained Fleet data and backups.
+Fleet is retired. Its SSM values remain managed while its PVCs and MySQL
+backups are retained; some are needed for database recovery, while first-login
+and Google OAuth values have no active reader. The removed runtime no longer
+reads these values through External Secrets. Remove the parameters only with a
+separately reviewed cleanup of retained Fleet data and backup recovery needs.
 
 The [aws-ssm ClusterSecretStore manifest](../../clusters/homelab/apps/external-secrets/cluster-secret-store.yaml)
 defines eligible namespaces. It includes the active `public-tunnel` and

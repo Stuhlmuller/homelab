@@ -70,6 +70,11 @@ inputs = {
         special = false
       }
     }
+    "/homelab/fleet/google-oauth" = {
+      description   = "Dedicated Google OAuth Web client JSON for Fleet-managed XCreds Mac login; operator-only."
+      initial_value = local.placeholder
+      reader_access = false
+    }
     "/homelab/mastodon/admin-password" = {
       description = "Mastodon initial owner password; bootstrap only, never overwrite an existing account."
       generated = {
@@ -168,6 +173,14 @@ inputs = {
       generated = {
         length  = 32
         special = false
+      }
+    }
+    "/homelab/fleet/admin-password" = {
+      description = "Initial Fleet administrator password for first-run setup."
+      generated = {
+        length  = 40
+        special = false
+        prefix  = "Aa1!"
       }
     }
     "/homelab/harbor/admin-password" = {
