@@ -23,7 +23,7 @@ import xml.etree.ElementTree as ET
 CONFIG = Path("/config")
 PROFILE = Path("/bootstrap/profile.json")
 API = "http://bazarr.media.svc.cluster.local:6767/api/"
-PROVIDERS = ["gestdown", "yifysubtitles", "supersubtitles"]
+PROVIDERS = ["subvault", "yifysubtitles", "supersubtitles"]
 # Bazarr vendors PyYAML here; its image venv installs only native dependencies.
 sys.path.append("/app/bazarr/bin/libs")
 
@@ -64,7 +64,7 @@ def desired_config(current, keys):
         })
     auth = result.setdefault("auth", {})
     auth.setdefault("apikey", secrets.token_hex(32))
-    # Human access is authenticated by the private Octelium Service.
+    # The private Tailscale route is the browser access boundary.
     auth["type"] = None
     general.setdefault("flask_secret_key", secrets.token_hex(32))
     return result

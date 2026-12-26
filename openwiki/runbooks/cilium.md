@@ -4,12 +4,12 @@ title: "Cilium networking and policy"
 description: "Cilium networking and policy in the homelab."
 tags: [homelab, operations]
 sources:
-  - id: openwiki-source-a20dbb4459d7cf09b7181fc5
-    resource: repo://clusters/homelab/apps/bazarr/networkpolicy.yaml
-generated: { by: "codex", at: "2026-12-26T06:34:41.285Z" }
+  - id: openwiki-source-899dfb66ff59445f4f999317
+    resource: repo://clusters/homelab/apps/bazarr/reconcile-access.yaml
+generated: { by: "codex", at: "2026-12-26T06:56:16.645Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:34:41.285Z
+    at: 2026-12-26T06:56:16.645Z
 ---
 
 # Cilium networking and policy
@@ -1703,7 +1703,9 @@ separately. Keep an empty allowlist until those dependencies are known.
 
 Check namespace-only peers even when the client or server is absent.
 Recreating the retired Octelium namespace would have granted every Pod in
-it access to Bazarr. Keep the Traefik Pod selector and verify the application and backup policies.
+it access to Bazarr. The [Bazarr policies](../../clusters/homelab/apps/bazarr/reconcile-access.yaml)
+restrict Traefik by namespace, Pod label and service account. Verify the
+application and backup policies independently.
 
 Extend the same boundary to the AgentBox pilots,
 Cordium, Kagent, cilium-check-2467 and Mastodon. Preserve zero replicas

@@ -121,11 +121,11 @@
       "completedRunId": "0e338627-d250-4207-896a-2a430970b731"
     },
     "/openwiki/guides/sso-platform.md": {
-      "gitHead": "5858e1ffa7273a5a880e042a6f680e90018e4177",
-      "sourceFingerprint": "sha256:24bd0017267af14c3b0564cfd903dfe5751fe366aedf639698f8ae4e70a42493",
-      "pageVersion": "sha256:d8387bc8c6a6a418c06fbdb09308b7ae699c1bea1f31721cf11592778de3367f",
+      "pageVersion": "sha256:2ddbda871ef17687e5daa1f1abbac56ad15e436f3a26cf5de5d279719c49d1e0",
       "completedBy": "codex",
-      "completedRunId": "f603534e-2adf-4a11-b005-51aaa5af1ab9"
+      "completedRunId": "2b6ae4f4-71d3-432c-baa2-034a2e46ae8b",
+      "gitHead": "ef7d3ef440f7ae0834da24502a13c9e610c7b089",
+      "sourceFingerprint": "sha256:5ff58c4d4e3462a38720c4d439b462f375c84c87c5c45d35ce9d3d8a25c22422"
     },
     "/openwiki/guides/storage-nfs.md": {
       "gitHead": "c72c83fcbd0dc7661fcc54a45ba5343f1abd1aa5",
@@ -226,11 +226,11 @@
       "completedRunId": "c0438071-0a02-49d7-9b2c-a98ba19d006a"
     },
     "/openwiki/runbooks/argocd-app-onboarding.md": {
+      "gitHead": "3c3c6f8ea2aa5148dfc937891a5e0a02f41c14b8",
+      "sourceFingerprint": "sha256:66bb791fffbbb4faeeee1c4ff1fa1ede0d7690b7f3c447a98bdde033d0987644",
       "pageVersion": "sha256:2177f9fb68cee2896e5411e31e10860abc2fba770463a4430c69a62bd0893b9e",
       "completedBy": "codex",
-      "completedRunId": "62f76a9b-284c-4a2f-b935-0e6bbc347791",
-      "gitHead": "3c3c6f8ea2aa5148dfc937891a5e0a02f41c14b8",
-      "sourceFingerprint": "sha256:66bb791fffbbb4faeeee1c4ff1fa1ede0d7690b7f3c447a98bdde033d0987644"
+      "completedRunId": "62f76a9b-284c-4a2f-b935-0e6bbc347791"
     },
     "/openwiki/runbooks/ci-cd.md": {
       "gitHead": "a101a6637dedc3171e9da3b5623c37e333f82a8e",
@@ -240,11 +240,11 @@
       "completedRunId": "5831fc2e-056f-446f-8cea-920323f1c8ff"
     },
     "/openwiki/runbooks/cilium.md": {
-      "gitHead": "c72c83fcbd0dc7661fcc54a45ba5343f1abd1aa5",
-      "sourceFingerprint": "sha256:fec9eeb9af931aadcbf7873ca5b53876bde8e7fe1634332a4046b2d5e2dcde06",
-      "pageVersion": "sha256:1c8b88433f208e43dc1f3bcbef48f0728a180be7cafa9b9dc07ac15c78fd972d",
+      "pageVersion": "sha256:f464e7f7449767a1e9bb4e754bfe104cadd71773b0fe2e0c957cf889673c5a83",
       "completedBy": "codex",
-      "completedRunId": "0e338627-d250-4207-896a-2a430970b731"
+      "completedRunId": "2b6ae4f4-71d3-432c-baa2-034a2e46ae8b",
+      "gitHead": "ef7d3ef440f7ae0834da24502a13c9e610c7b089",
+      "sourceFingerprint": "sha256:5ff58c4d4e3462a38720c4d439b462f375c84c87c5c45d35ce9d3d8a25c22422"
     },
     "/openwiki/runbooks/component-runbooks.md": {
       "gitHead": "c72c83fcbd0dc7661fcc54a45ba5343f1abd1aa5",
@@ -282,11 +282,11 @@
       "completedRunId": "00a7376b-f13c-4697-9c08-dd8e6bfd595a"
     },
     "/openwiki/runbooks/pocket-id.md": {
-      "gitHead": "13920b2b4cfcfbb2bcfdcf222c749ff69893e3db",
-      "sourceFingerprint": "sha256:90a134fbb46c98ed4904b4e133d0ba5cfe1fc9eb985c775192b990864d9933df",
-      "pageVersion": "sha256:67b864a8d1860fe1b193b9f49272bb8b9c5c57e2a5ca172f3f3ec39ddb326c93",
+      "pageVersion": "sha256:fc4adb1f5a976121d51a35e28bdfb4e089d0e9b095c364b28026febeae171307",
       "completedBy": "codex",
-      "completedRunId": "25361cb3-f557-459f-907c-89cc9deadc51"
+      "completedRunId": "2b6ae4f4-71d3-432c-baa2-034a2e46ae8b",
+      "gitHead": "ef7d3ef440f7ae0834da24502a13c9e610c7b089",
+      "sourceFingerprint": "sha256:5ff58c4d4e3462a38720c4d439b462f375c84c87c5c45d35ce9d3d8a25c22422"
     },
     "/openwiki/runbooks/runtime-isolation.md": {
       "gitHead": "a3d39823d95c85cdb216cc685beaf518b396cfc7",
