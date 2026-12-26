@@ -66,8 +66,8 @@ jobs:
             jq -es 'map(select(.kind == "Role" and .metadata.name == "media-updater-reader"))
               | map(.rules[] | select(.resources == ["cronjobs"]) | .resourceNames[])
               | sort == ["bazarr-config-backup", "media-postgres-backup",
-                         "media-postgres-restore-verification", "radarr-config-backup",
-                         "sonarr-config-backup"]'
+                         "media-postgres-restore-verification", "prowlarr-config-backup",
+                         "radarr-config-backup", "sonarr-config-backup"]'
 
       - name: Set up Python
         uses: chainguard-actions/actions-setup-python@69592d3de1d4199041afc168bd0ad50ad2b28eec # v6.2.0
