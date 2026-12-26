@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:41d6ee8ef95e4631d2dc5773c6378aadad2d7aad980186473a095a89d4d8add8",
+  "pageVersion": "sha256:f9e6d7e8ade2f31b64f702cdcd5eb41d7e7094fe650f4f9abf15fbc23dfbb102",
   "claims": [
     {
       "id": "claim_fd1f1361d5be4385a2e8ab5f8467f033",
@@ -37,16 +37,6 @@
       ]
     },
     {
-      "id": "claim_b8e02310950a43f7a12b4f59f82ba826",
-      "statement": "The Enterprise system and agents namespaces declare restricted Pod Security enforcement.",
-      "evidence": [
-        {
-          "resource": "repo://clusters/homelab/apps/openclaw-enterprise-foundation/namespace.yaml",
-          "version": "repo-file-v1:sha256:3c29eabbfed512e21ad464a2b2fba989b8ded8e845f93a576aa133e761e17bf4"
-        }
-      ]
-    },
-    {
       "id": "claim_c417cc93040b4da29003f6f7c3d07ad0",
       "statement": "The image rewrite webhook requests two replicas without automatic service account token mounts and fails closed.",
       "evidence": [
@@ -73,6 +63,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T05:18:26.107Z"
+    "at": "2026-12-26T07:03:58.984Z"
   }
 }

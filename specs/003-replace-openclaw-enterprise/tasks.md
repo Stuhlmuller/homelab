@@ -2,7 +2,7 @@
 
 **Input**: [spec.md](spec.md), [plan.md](plan.md), [research.md](research.md),
 [data-model.md](data-model.md), [platform contract](contracts/platform.md),
-[Enterprise contract](contracts/enterprise.md), [validation guide](../../openwiki/runbooks/feature-validation/replace-openclaw-enterprise-validation.md).
+[Enterprise contract](contracts/enterprise.md), [validation guide](https://github.com/Stuhlmuller/homelab/blob/32d0347832a8e734b3cdb6dce513f685e34803ee/openwiki/runbooks/feature-validation/replace-openclaw-enterprise-validation.md).
 
 **Scope**: Archive and stop standalone OpenClaw; install stock Enterprise and one
 fresh Embedded agent. No Discord/LiteLLM continuity, old-state import, or behavior

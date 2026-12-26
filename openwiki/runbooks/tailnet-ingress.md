@@ -22,8 +22,6 @@ sources:
     resource: repo://clusters/homelab/apps/traefik/authorizationpolicy.yaml
   - id: openwiki-source-965a3fb025453f8408c5feb1
     resource: repo://clusters/homelab/apps/traefik/proxy-ingress.yaml
-  - id: openwiki-source-525dc48d8fcc6d9dc8800af0
-    resource: repo://clusters/homelab/apps/traefik/route-config/routes.yaml
   - id: openwiki-source-cc574ebd8a3bf817cd4a4c4b
     resource: repo://clusters/homelab/apps/traefik/values.yaml
   - id: openwiki-source-c071f0a75793c76e7f880496
@@ -34,10 +32,10 @@ sources:
     resource: repo://clusters/homelab/platform/tailnet-dns/values.yaml
   - id: openwiki-source-10c0c61cbb86e3690d1b2247
     resource: repo://specs/005-retire-public-app-dns/spec.md
-generated: { by: "codex", at: "2026-12-26T06:10:50.932Z" }
+generated: { by: "codex", at: "2026-12-26T07:03:58.984Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:46:29.276Z
+    at: 2026-12-26T07:03:58.984Z
 ---
 
 # Tailnet And App Ingress
@@ -119,7 +117,6 @@ flowchart LR
     Client[Mesh client] --> Private[Tailscale private proxy]
     Private --> TLS[Traefik private TLS listener]
     TLS --> Apps[Application Services]
-    TLS --> Agents[Enterprise Agent APIs]
     Public[Public callback] --> Funnel[Tailscale Funnel]
     Funnel --> HTTP[Traefik callback listener]
     HTTP --> Hooks[n8n, Policy Bot, Bulldozer, and Codex Signer]
@@ -204,12 +201,8 @@ verify that each Service has both Ready endpoints on distinct nodes.
 Keep credentials and pull receipts private. Revert placement through
 GitOps on a health regression and keep one backend serving during recovery.
 
-The private listener matches exact
-`agent-<32 hex>.agents.oce.stinkyboi.com` hostnames for the Enterprise API.
-The application checks the session and Agent permission. The
-`openclaw.stinkyboi.com` route still targets the suspended legacy Service.
-The certificate covers the apex, `*.stinkyboi.com` and the Enterprise Agent
-wildcard. Current routing and TLS certificates have separate roles.
+The `openclaw.stinkyboi.com` route still targets the standard OpenClaw Service.
+The certificate covers the apex and `*.stinkyboi.com`.
 
 The current single-stack IPv4 Service publishes only `100.99.16.74`; its peer's
 IPv6 address has no matching application forwarding rule. The separate resolver
@@ -545,7 +538,7 @@ for approved names, peer/Service identity and expected private/public answers.
 
 The owner sets that IP as a restricted `stinkyboi.com` nameserver in
 Tailscale DNS. Use the current Service annotation for routine checks. The
-annotation declares the approved exact hosts and the private Enterprise Agent wildcard.
+annotation declares the approved exact hosts.
 The apex, unmatched addresses and all non-address records use public DNS.
 
 The [historical public DNS cutover](feature-validation/retire-public-app-dns-cutover.md)

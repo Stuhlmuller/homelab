@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:9a95a29e4007bcc0f3793110648782eda5ac797ae1ef48f2db6beb95119b2670",
+  "pageVersion": "sha256:e1ab3bde6c69ee0256a28bde17f1398866016460a9adc2be4e85b08f5616ce64",
   "claims": [
     {
       "id": "claim_f813a679b7d145dfbfc81a595d98b9e8",
@@ -19,20 +19,10 @@
           "version": "repo-lines-v1:sha256:13bd0ebfe31d7ea6e1c107620aa815ec46860c5aab53213fcc01f9cf6e4b96c8:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE4MWExMjRkODY3NTgwNGMzZmY3Y2NlZjc4Njc5YzJmMTljZDM1M2FjYmE4MjY5NjE2M2JmMmU4ODU3YTYzOGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmZGVlNWQxNjU5ZjAyYWQ3YWZmNTQwY2NhYzRjN2ZiOGM4OWY1ZjlmZDdmNGNmMzM4YTJlNGJjYThiNGRiODciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFhYTA3N2VmYzQwZTU2NjllYThhNTk1NmRiMzQ1ZjcwMjFmOWE0NzcwYjQ0MzA5YTE2ZTVkYmI0ZDVhMTEyZjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYzMTJjMmRmZTk2MmI5OWVjYmU1ZmU3MjUwOWU3MzhhNGI0YjY4ZTEzOTkyZjAxMTNhM2RhZDQ4Nzc2MjllN2EifQ"
         }
       ]
-    },
-    {
-      "id": "claim_9aa2d0ec319d4bd590273838399a23ac",
-      "statement": "OpenClaw Enterprise pins the upstream Git chart, supplies local values and companion resources and disables auto-sync.",
-      "evidence": [
-        {
-          "resource": "repo://IaC/homelab/us-west-2/apps/openclaw-enterprise/stack.hcl#L13-L46",
-          "version": "repo-lines-v1:sha256:6332255d13700b294ee0853a5eb2566b08b657666f59431907914965d8fd6006:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwZDZlNGNiNWIyNjQzYWI0NTBiMTVkMGIyYmI0YzI2ZmNkNDNmYzFkNTUxZTBhOWRhNDQ3YmM0NmIwODc4MDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM1YjM0Y2I1OWI1MDc4NmI1OWI2Y2RhMTlmMmVlNTZiYWEzMWE2ZmJkNTUzOWQ5YzY5NWRjMzQ4N2IzYTA3MmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUyMzc2NzVjODI5NTM2MmI3Mjk1MTEzMDUzMzAxOTcyMDUxMjBlNzg3OWUyMjNiZmNjNDgyMzViMDI1NThiNmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUyZjJkMjJhYzliNzYwMzk2NjA3ZDAxZjJiZTJmNGNiODQ5Y2JmNjgxM2FjZThkM2IyNWFmMzY4Yzc0ZGQ3NDQifQ"
-        }
-      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T05:18:26.107Z"
+    "at": "2026-12-26T07:03:58.984Z"
   }
 }

@@ -3,7 +3,13 @@ type: runbook
 title: "Operator-owned infrastructure"
 description: "Operator-owned infrastructure for the homelab."
 tags: [homelab, guides]
-generated: { by: "codex", at: "2026-12-26T06:34:41.285Z" }
+generated: { by: "codex", at: "2026-12-26T07:03:58.984Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T07:03:58.984Z
+sources:
+  - id: openwiki-source-da1c62ec7717f978964e0a11
+    resource: repo://IaC/terragrunt-catalog/modules/aws-github-actions-role-policy/main.tf
 ---
 
 # Operator-owned infrastructure
@@ -129,10 +135,8 @@ The permission grant is limited to the ten exact managed-policy slots
 `homelab-ssm-parameter-reader-00` through `-09` and attachments to the exact
 `homelab-ssm-parameter-readers` group, plus `kms:DescribeKey` on the resolved
 current runtime-secret key. It also allows read-only IAM metadata for the exact
-`homelab/homelab-langfuse-s3` user and
-`homelab-oce-recovery-publisher-boundary` policy and the provider's four IAM
-role metadata reads on the exact `homelab-oce-recovery-publisher` role, so
-protected plans can refresh those resources. The grant adds no cryptographic,
+`homelab/homelab-langfuse-s3` user.
+The grant adds no cryptographic,
 key-administration, or IAM write actions. The role cannot manage this bootstrap
 policy, its own attachment, or another role.
 

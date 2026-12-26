@@ -14,10 +14,6 @@ sources:
     resource: repo://clusters/homelab/apps/langfuse/values.yaml
   - id: openwiki-source-4fbefc48f7f8bb8df22af69f
     resource: repo://clusters/homelab/apps/nix-builder/deployment.yaml
-  - id: openwiki-source-3cae87753a0e502a1e05c1f3
-    resource: repo://clusters/homelab/apps/openclaw-enterprise-foundation/backup.sh
-  - id: openwiki-source-0937bc5dca6b0bf79ccdb46a
-    resource: repo://clusters/homelab/apps/openclaw-enterprise-operator/rbac.yaml
   - id: openwiki-source-52536621afbfff1f8abeed59
     resource: repo://clusters/homelab/apps/renovate/config.js
   - id: openwiki-source-c728e68797517895d00bd9f9
@@ -30,10 +26,6 @@ sources:
     resource: repo://clusters/homelab/platform/tailnet-dns/values.yaml
   - id: openwiki-source-448b545e6f61d70638ce3d37
     resource: repo://IaC/homelab/us-west-2/apps/istio/stack.hcl
-  - id: openwiki-source-249f8996a9ec8263ee227cf0
-    resource: repo://IaC/homelab/us-west-2/apps/openclaw-enterprise-foundation/stack.hcl
-  - id: openwiki-source-1ce4e7c935caaec6b4eb2529
-    resource: repo://IaC/homelab/us-west-2/apps/openclaw-enterprise/stack.hcl
   - id: openwiki-source-bdda46b717c2e2415e19e8f3
     resource: repo://IaC/root.hcl
   - id: openwiki-source-a3ec8939cc4b10401bd16cd8
@@ -42,10 +34,10 @@ sources:
     resource: repo://projects/deluge-metrics/deluge-daemon-status-test.py
   - id: openwiki-source-10c0c61cbb86e3690d1b2247
     resource: repo://specs/005-retire-public-app-dns/spec.md
-generated: { by: "codex", at: "2026-12-26T06:34:41.285Z" }
+generated: { by: "codex", at: "2026-12-26T07:03:58.984Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:34:41.285Z
+    at: 2026-12-26T07:03:58.984Z
 ---
 
 # Validation Gates
@@ -277,16 +269,11 @@ reports HTTP 502 or 503 for paused Dispatcharr,
 Maintainerr, Immich, Radarr and Sonarr only after verifying the route, source,
 live Deployment, Service, absence of Pods and empty owned EndpointSlices.
 Routine checks report unexpected backend status codes after probing the
-remaining hosts. The staged Enterprise Agent wildcard still returns 502
-while its API is absent. Keep that failure visible until authorized activation.
-These exceptions establish routing while the backend is stopped. Deployed
+remaining hosts.
 Traefik routes and TLS must match the reviewed checkout.
 `--retire-private --check` probes the current routes from the original
 migration inventory after filtering retired private names. Routine `--check`
-also includes the current private-only names. The Enterprise Agent probe uses
-an `agent-<32 hex>.agents.oce.stinkyboi.com` host matching Traefik's router
-and rejects an edge 404. Enterprise backend readiness is a separate rollout
-gate.
+also includes the current private-only names.
 
 The DNS regression includes a dual-address peer whose LoadBalancer Service
 publishes only IPv4: it must produce A records and no AAAA. Probe each published
@@ -421,8 +408,8 @@ until replacement acceptance.
 After Argo reports `tailnet-dns` Synced/Healthy, verify its observed Service IP
 and online proxy identity. Follow the [direct resolver
 procedure](../guides/networking-tailnet-ingress.md#direct-resolver-verification):
-probe A and AAAA for the current Traefik Service allowlist over UDP and TCP,
-including a concrete Enterprise Agent wildcard child. Compare public apex
+probe A and AAAA for the current Traefik Service allowlist over UDP and TCP.
+Compare public apex
 MX/TXT and an unrelated public name. Verify ordinary client DNS and canonical
 HTTPS separately.
 
@@ -1072,15 +1059,7 @@ with status trailers in headers. Live browser and native TCP-carrier probes
 passed after PR 957. Malformed bodies and spoofed status headers fail.
 [Protocol reference](https://github.com/grpc/grpc/blob/master/doc/PROTOCOL-WEB.md).
 
-## OpenClaw Enterprise replacement gates
-
-Check the [foundation](../../IaC/homelab/us-west-2/apps/openclaw-enterprise-foundation/stack.hcl)
-and [chart registration](../../IaC/homelab/us-west-2/apps/openclaw-enterprise/stack.hcl)
-separately. Both require manual sync. The chart depends on the foundation
-and has zero retries. Compare the installation Secret name with the
-[journal reader grant](../../clusters/homelab/apps/openclaw-enterprise-operator/rbac.yaml)
-without reading the Secret body. The [backup procedure](../../clusters/homelab/apps/openclaw-enterprise-foundation/backup.sh)
-requires a stopped writer and stable recovery material.
+## Historical OpenClaw migration evidence
 
 The following results describe the earlier migration attempt.
 The stopped legacy inventory, off-NAS archive publication and separate
@@ -1391,9 +1370,6 @@ immediate stop on hard errors. Separate HTTP 5xx fixtures require a recovered
 Skopeo and OCI-index pull, bounded exhaustion with the public `server-error`
 category, and no retry for HTTP 404, auth or digest failures.
 
-Enterprise image publisher fixtures also check fixed preflight, authenticated
-pull, signing and cleanup failure-phase labels without exposing private output.
-These local checks do not replace a successful protected four-image receipt.
 
 The native Chainguard receipt fixture uses actual Skopeo and generated local
 OCI indexes to check complete two-platform downloads with repeated child

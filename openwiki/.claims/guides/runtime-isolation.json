@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:28ce9b54818ce7ad40f661be6e70e9aebea8a70ffa4708818bcd3da0c78825f6",
+  "claims": [
+    {
+      "id": "claim_7fe49cc7cb0f4a8180e793203f0f7a6b",
+      "statement": "Tailnet DNS limits private A and AAAA handling to explicitly listed names.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L57-L67",
+          "version": "repo-lines-v1:sha256:6c9d21bb4718f6064e20bc217e5f0ba511b5897423d47f560f233dab6a5b7fbc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5ZmZhMmNhMzIyNjRhODJhNjJiOGQ4NGQzNGEyMDkxOWQ1ZTg3NmEwZjQ0MTYyNDAwMzZkZjBlYWNkYjAzODEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVhOWU3NDkyOWNlZDFlNWZlNmJjM2FkNzNkOTQ0Mjc4NzFjZTdjZjczYWExZWQyNTE1ODM2MzcyMDExOTg0MTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk1M2MyOGZiMDIwOTJiZjkxYzE4MDIzMDJlYmQ4NTJlZTQ2YzNkOTYxY2RiYTRjMzk1OWJkOGMxYzI0NGQ1MzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJlOWY5YzZmYTQ4NDdhMzg4YTQwNzE3NGQ3YjhiMjRlNDdkN2Y1NGNlZTlhYzBiMDJkNTkwNzZhZjliMzFmZjcifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.0",
+    "at": "2026-12-26T07:03:58.984Z"
+  }
+}

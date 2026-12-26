@@ -7,9 +7,9 @@ data "aws_kms_key" "existing" {
 locals {
   # Keep the position of a retired grant so removing it never moves existing
   # permissions between managed policies. Reserved names cannot grant reads.
-  reserved_reader_names = toset([
+  reserved_reader_names = setunion(var.retired_reader_names, toset([
     for name, parameter in var.parameters : name if parameter.reserve_reader_slot
-  ])
+  ]))
   parameter_reader_names = setsubtract(setunion(toset([
     for name, parameter in var.parameters : name if parameter.reader_access
   ]), var.additional_parameter_reader_names), local.reserved_reader_names)

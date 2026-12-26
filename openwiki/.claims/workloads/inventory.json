@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:049e683910273884560a020fb1769d66557d0c2720572ed7858409bb4159d479",
+  "pageVersion": "sha256:ad519fb3bac4b05b6de06f13b739c3ced2d2cd376e270bf9d5e1ac2c5a113651",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
@@ -30,7 +30,7 @@
         },
         {
           "resource": "repo://clusters/homelab/apps/traefik/values.yaml#L99-L132",
-          "version": "repo-lines-v1:sha256:6fc4a61b266933596a696d62430acc92e449153201606437a8542506d2f4fa30:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MDRhOGI0YTI5MTA5NTk4MTU5NThiM2ZmYjE5NGY0ZDcyYTU4ZTIwZTBkYWZkNDEzYzY3NjgzNGM5MzM3ODciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA0YTYyYmFjNjljYmRmYTUzMDFhYjQ3M2Y4MGRhOGQ5MTkzMzJiM2MwYjBiNzMwM2ExNThkZmUwYWRiM2ExOGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU2ZmMwNGNmNDJkNmM5NjM2MDhiYTIzZjIwYzkyMTcwMGZhZTE3NTllYzQ1Yzg2MGVlZTc3MjU1NDcyNzIzMjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcxM2FhZGVmOTUyM2VmMzA5ZGU3NzlhNTA1ZDc2YzljYzI2MjdkZGI0NzJkODExYTlmNWY0ZGQ5YzQ3ODRkY2EifQ"
+          "version": "repo-lines-v1:sha256:d0ae12c00a2b057788b77243e9ba7ab23e748bf44501a41edb1219a9ec9a64c4:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MDRhOGI0YTI5MTA5NTk4MTU5NThiM2ZmYjE5NGY0ZDcyYTU4ZTIwZTBkYWZkNDEzYzY3NjgzNGM5MzM3ODciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA0YTYyYmFjNjljYmRmYTUzMDFhYjQ3M2Y4MGRhOGQ5MTkzMzJiM2MwYjBiNzMwM2ExNThkZmUwYWRiM2ExOGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU2ZmMwNGNmNDJkNmM5NjM2MDhiYTIzZjIwYzkyMTcwMGZhZTE3NTllYzQ1Yzg2MGVlZTc3MjU1NDcyNzIzMjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcxM2FhZGVmOTUyM2VmMzA5ZGU3NzlhNTA1ZDc2YzljYzI2MjdkZGI0NzJkODExYTlmNWY0ZGQ5YzQ3ODRkY2EifQ"
         }
       ]
     },
@@ -147,7 +147,7 @@
           "version": "repo-lines-v1:sha256:e8ad9fa9d2f6995b2e48fb514a7c3003ba3372f3ba6d45e35433998f26b1f0d4:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTcxM2MzZjgwYmI4OTQ1MDc5MjZmMWRlYjBmMWE0YTUwODMwMDEyNTk4MWVkMzczM2I4YmJjNThiOTkyM2VmNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjU5ZmVlYTJmOTc3YWRlMTIxYWY5YzA1ZGRkYmFhNDRmODI5MTE2ZjQ0MGMxYzI4MzczMjEyYjc0NjAyMDZkMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjRmNTdkMDJhMDk5NzZjNGQ2NjMzZDk3YTMyOTdlNTVmYTQwZWMxMjliM2UyOWNiNTYzOTcxMzE4MjBkYTkxYiJ9"
         },
         {
-          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L69-L75",
+          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L68-L74",
           "version": "repo-lines-v1:sha256:8ac7ec6b35b4ab6c7d5924ea689a94b19ffa2e85e782e34b96930f0cb0a6241c:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzAyNzA0MzNkOTc4ODBjOWVjYTlmOTZkYjdmNTYzODM1Y2U2MzY3MDg4N2VhMGIzMzIyNTRlYzhjNTIxNmE3ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2YwMTQzNGU0YTM0OTUyYjA3YjM0ZWVhODUzYTc3MmRiMzAwZGJjMzgxNzY1YjdkMzZhYjVjZGMxMDUzY2I2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGMwYTNiNjE4NjE1NDlkYjFlYzMwMzRmNzVkYTA1NjdjZWNkOTNiZDQ2YTE0OWUwMTJlNmJiMGQ1NTQ2ZjQ1NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGZlMDY0ZGFjMTJlYmYxNjE4ZTAyYTUwYmU2MmFkYjI3ZjFjYjlmZmEzOWY2MmQ1MTU3ZDdkNzEzMjY0MzUxZCJ9"
         }
       ]
@@ -205,30 +205,6 @@
       ]
     },
     {
-      "id": "claim_765bd39c40034b66970cbee16651277f",
-      "statement": "The Enterprise foundation declares PostgreSQL and ExternalSecrets under manual sync.",
-      "evidence": [
-        {
-          "resource": "repo://IaC/homelab/us-west-2/apps/openclaw-enterprise-foundation/stack.hcl",
-          "version": "repo-file-v1:sha256:d68e6f3729eaf1173885058c41e96338a995b7a256b94f7ec6bf14bfd3d8a73c"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/openclaw-enterprise-foundation/kustomization.yaml",
-          "version": "repo-file-v1:sha256:2dd8f41474d29f446c5d7ddc133b3b6aa56dd6be0399b8d6a26ccc36fdc204d2"
-        }
-      ]
-    },
-    {
-      "id": "claim_c0276db66dfe4a428c7de7fa5fb37afb",
-      "statement": "The Enterprise chart references a pinned upstream revision and local values with automatic sync disabled.",
-      "evidence": [
-        {
-          "resource": "repo://IaC/homelab/us-west-2/apps/openclaw-enterprise/stack.hcl",
-          "version": "repo-file-v1:sha256:5f9c22674e3bc622f8cccf29a653794836c211b0d09613e18967482d99ee7212"
-        }
-      ]
-    },
-    {
       "id": "claim_69919faae29247d2ac5e32c6a1da02b4",
       "statement": "Seerr allows both DNS transports to its CoreDNS peer.",
       "evidence": [
@@ -249,34 +225,6 @@
         {
           "resource": "repo://clusters/homelab/apps/public-tunnel/cilium-policy.yaml#L53-L70",
           "version": "repo-lines-v1:sha256:5be86c3068df6cad58b29de06dd8006c9de226feeecdc802b844f1297019c814:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3MjMyYzM4ZDU3M2U4YTY0ZjcxYjI0NjQwZTkxMjQ1NzZkNTkxNjUzN2NjYWJlZGMxMGMzZTAwNTg1OTgzY2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk2ZWZmMDdlMWIxYmVmOGEzMWI3MDZhNTYwYTM0M2FiZjlhZDM3ODhmM2IxN2U2MWNmYzcyOGZmZTllMDk1MzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJlMjJhZDFmNzMwMjgwN2ZjNDgwMTA0YWNhYjY0ZmMwYmZkMmUwYzYwODZmNmNiYzc2YTkyYmYyNmVjOWJmMGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc1M2U4ZWY2MjI2MmIyNzI5YTU5M2QxZTA1MzJkMjIyMzE2MTJmYWU5Y2FmYjIxYTk3MWFlNjJkZWIwOGQ0NmEifQ"
-        }
-      ]
-    },
-    {
-      "id": "claim_006286d3b86c4ef88c852ec628513ff6",
-      "statement": "The journal operator includes a retained local storage class and scoped reader role.",
-      "evidence": [
-        {
-          "resource": "repo://clusters/homelab/apps/openclaw-enterprise-operator/journal.yaml",
-          "version": "repo-file-v1:sha256:49d2cf4bb55085c72ed748fdb5fffcacc4845392e0927e0d21c8a1031f953103"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/openclaw-enterprise-operator/rbac.yaml",
-          "version": "repo-file-v1:sha256:689536c34469f4160f3513dad5445ffa65c57113a03501f03aa4e9ab48cf3303"
-        }
-      ]
-    },
-    {
-      "id": "claim_d0294ea2ad664c5d91b923725fd4fc53",
-      "statement": "Enterprise backup checks writer stop and consistent recovery material.",
-      "evidence": [
-        {
-          "resource": "repo://clusters/homelab/apps/openclaw-enterprise-foundation/backup.sh#L10-L38",
-          "version": "repo-lines-v1:sha256:6000a2028713bd0c1d247e9756c6e2fc81b13f48a65e7f75923b587b843cfa7a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM1NWU1MmY3N2Q0YjhlYTVhMWQwMDY4ZTM4OWU0MzcwOGY2MWFkMmRiM2I3N2FiZWRlZGVmNWYxYmMwMWNmMzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNmYTdiZjRhYjQwYjk2OGQ1M2FkNmU2YWQ5MDRiN2Q2ZGIzZDlhMjY0NjRmZDljN2ZlM2MyOTE3ZTViM2M0ZDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFlYWVjMWFjMTRiNzRlNzdhZGI2MTU2NGY1NjE4ZGVhMmRhNzkwOGFiYjUyNjNjZGYxOWVkOThkOTI3OGJjNjAifQ"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/openclaw-enterprise-foundation/backup.sh#L70-L74",
-          "version": "repo-lines-v1:sha256:48728843c860f5925c79de043403d886133673d1e8dbc8351935e9cb051fdeed:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzg2ZjU1ZDNlOTdhZGJiMmJiMjY2Y2I3NzBiNGU4Y2M5YmJlOTNmZjZhYTkwZDkzYjkxMzQ0MzVhMjQ0NzI2MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjMxYzdkYmI5NDFiMjQ5NDNjNzczNTQzYWFmMzcyZTk3NTMxNGFhZjk0MmVjYjJhOGQ3YWVmNjUxMDExNjRhYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDE3MmIyNTBmOTVlMTlhYWFmNDdiZWFiNDVjZGQwYmIzMGZkNzFmNWFlNzdkYTRlZjUzNmVhYTBkZDY3NThmMSJ9"
         }
       ]
     },
@@ -339,6 +287,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T06:46:29.276Z"
+    "at": "2026-12-26T07:03:58.984Z"
   }
 }

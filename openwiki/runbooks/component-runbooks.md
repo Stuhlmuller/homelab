@@ -8,10 +8,10 @@ sources:
     resource: repo://clusters/homelab/apps/seerr/backup.mjs
   - id: openwiki-source-20ca58f0cc913d13d83f877a
     resource: repo://projects/deluge-metrics/daemon-metrics.py
-generated: { by: "codex", at: "2026-12-26T06:34:41.285Z" }
+generated: { by: "codex", at: "2026-12-26T07:03:58.984Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:34:41.285Z
+    at: 2026-12-26T07:03:58.984Z
 ---
 
 # Component runbooks
@@ -43,7 +43,6 @@ others untested.
 - [Maintainerr collection safeguards and SQLite recovery](../guides/maintainerr.md)
 - [Media backup storage and workload identity](aws-media-backup.md)
 - [Media sign-in and client compatibility](../guides/sso-media.md)
-- [OpenClaw Enterprise reconciler](openclaw-enterprise-project.md)
 - [OpenClaw gateway proxy](openclaw-proxy-project.md)
 - [openwiki-viewer](openwiki-viewer-project.md)
 - [Policy Bot runtime updates](policy-bot.md)

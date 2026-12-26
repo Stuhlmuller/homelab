@@ -6,10 +6,10 @@ tags: [homelab, guides]
 sources:
   - id: openwiki-source-f59b72a4e58260613a6bc89f
     resource: repo://clusters/homelab/apps/uptime-kuma/monitors.json
-generated: { by: "codex", at: "2026-12-26T06:36:40.477Z" }
+generated: { by: "codex", at: "2026-12-26T07:03:58.984Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:47:56.287Z
+    at: 2026-12-26T07:03:58.984Z
 ---
 
 # Tailscale And Traefik Ingress
@@ -136,7 +136,7 @@ dig @"<DNS_TAILNET_IP>" harbor.stinkyboi.com A +tcp +time=3 +tries=1 +noall +com
 The owner then adds `<DNS_TAILNET_IP>` as one **restricted nameserver for
 `stinkyboi.com`** in Tailscale DNS. Enable **Use with exit node** for clients
 using an exit node. Keep this a restricted nameserver. Current desired state
-lists the approved hostnames and the Enterprise agent wildcard on
+lists the approved hostnames on
 [`traefik-private`](../../clusters/homelab/apps/traefik/values.yaml). The origin
 annotation controls current private answers. The apex uses public DNS.
 The [public app DNS cutover](../runbooks/feature-validation/retire-public-app-dns-validation.md)
@@ -274,7 +274,6 @@ out of client settings until it passes.
 | Surface | HTTPS host | Backbone |
 | --- | --- | --- |
 | Application UIs | Approved `*.stinkyboi.com` application names | Private Traefik and application authentication |
-| OpenClaw Enterprise native Agent | `agent-<32-hex>.agents.oce.stinkyboi.com` | Private Traefik to the Enterprise API, with Agent permissions checked by the application |
 | Legacy OpenClaw | `openclaw.stinkyboi.com` | Retained private route to the suspended legacy Service |
 | CI Kubernetes | `homelab-ci-api.tail67beb.ts.net` | Dedicated authenticated ProxyGroup with scoped CI tags and Kubernetes RBAC |
 | n8n webhooks | `n8n-webhook.tail67beb.ts.net` | Path-limited Funnel callbacks |
@@ -289,7 +288,7 @@ route ConfigMaps from `route-config/`. Checkout-based tools can use the
 top-level symlinks for `routes.yaml` and `tls.yaml`.
 
 The [private certificate](../../clusters/homelab/apps/traefik/certificate.yaml)
-covers the apex, `*.stinkyboi.com` and `*.agents.oce.stinkyboi.com`.
+covers the apex and `*.stinkyboi.com`.
 Certificate coverage and routing are separate declarations. AFFiNE, Langfuse,
 and NOFX keep their own application authentication. Bazarr uses the
 private route as its network boundary. Prometheus has no ingress.

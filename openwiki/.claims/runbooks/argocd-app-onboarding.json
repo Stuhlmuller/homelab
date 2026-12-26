@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:cc66e4ddef607a58709163e387dbe3915724fb6ed77b6e4090e5be1c69b7c130",
+  "pageVersion": "sha256:3ef6007c940df3a4e92167045c5e1803877befdcd98386e31096896515739794",
   "claims": [
     {
       "id": "claim_732731dc8626403ca02c2daf55b25d17",
@@ -9,24 +9,6 @@
         {
           "resource": "repo://IaC/homelab/us-west-2/apps/platform-envoy-gateway/stack.hcl#L5-L10",
           "version": "repo-lines-v1:sha256:a96b8e586ee6ade9ee718761ca4bdf03bb008ff7b4d75d89ad29de11feedf2bb:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTcxM2MzZjgwYmI4OTQ1MDc5MjZmMWRlYjBmMWE0YTUwODMwMDEyNTk4MWVkMzczM2I4YmJjNThiOTkyM2VmNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGMwNzEyZjNjZTcwNTY3YjdjM2FkZTY1ODA3YmRkZTM5NjIxZTU5NDUxNzYzOTk4MDgzNDVkOWRjM2YyYTkyNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjU5ZmVlYTJmOTc3YWRlMTIxYWY5YzA1ZGRkYmFhNDRmODI5MTE2ZjQ0MGMxYzI4MzczMjEyYjc0NjAyMDZkMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWJiMjQxNTJlYjRjMDMxYWVlYTJjNWYyYjIxZmJhNGE3ODc0NDU4OTdmOGFlMGY3ZWQwYmUyNjc5M2IzOGZmMCJ9"
-        }
-      ]
-    },
-    {
-      "id": "claim_f4976f0c4d6a41178ef7dad842f202a3",
-      "statement": "Argo CD self-management includes the Enterprise AppProject. Foundation and chart registrations each disable automatic sync.",
-      "evidence": [
-        {
-          "resource": "repo://IaC/homelab/us-west-2/apps/openclaw-enterprise-foundation/stack.hcl#L13-L23",
-          "version": "repo-lines-v1:sha256:f9663ff1b806d24ee7cebbc44ea497b18c733fb82b9cc822ae4e67dbea777108:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiNGJhZTJmMTZmODE5YmQ0ODIxZDI0NGNiMTRlMzNkMzgwNzVmOWU3YzgwZjIwMmQ5NWEzNTU5OWM1YjQ2OWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNjJmNjBkODU5MGE1NzljZjQ2ZjhkNjczNzhjNGM1NzJiOTYyY2VjY2RiOTBjN2E1ZjdiNDJiOTYwNzgyYTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlkYTAyMzQzY2QzZTE4OGZmODc4ZGMyZWFjNzFjMjY1YWE3NmY3NTEzZDBkYWZlMGQyOTFhMzMxZTFjOGVkOWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRmMWFkYWM5N2ZlMjYzOWM2ZDU0ZmU5ODg2ZTE1ZWVmOGYyOTgxNjY2YzQ0MWMzYThlZmNiYTM1YmMxNzg1NDMifQ"
-        },
-        {
-          "resource": "repo://IaC/homelab/us-west-2/apps/openclaw-enterprise/stack.hcl#L38-L47",
-          "version": "repo-lines-v1:sha256:04792d8306ea933a1059e9417d5303246cc93a0af03b38f9bdf9f142775e6ccf:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyMDJhNzZkN2QyZGRiNDVjZDE5ZmJmYmNhOTVhZjgxOGZkODMzOThkYzgxMTRiMTFmN2NkZDc4M2UwYzJjMGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNjJmNjBkODU5MGE1NzljZjQ2ZjhkNjczNzhjNGM1NzJiOTYyY2VjY2RiOTBjN2E1ZjdiNDJiOTYwNzgyYTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhkMGMzM2U4OWQxMGUzZjdjNTk4ODYwOThjZjlmYjRjNDk5MjJiMmNhZGJjYWU1MzljYjRiMTQxYTlkYWU2MmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFkNjM0YjgwNzczMTAyNzJjZGQyNGMxMDc3MTVhNjVhMjg0MzQyZTk5Y2JiN2Y4MjBlODM3MDhhM2U2NDM1MDgifQ"
-        },
-        {
-          "resource": "repo://clusters/homelab/argocd/self-management/kustomization.yaml",
-          "version": "repo-file-v1:sha256:5f56eec0370a5ac9305b7771e6fb047a04c2f3abd6b21e6546392e528a502050"
         }
       ]
     },
@@ -47,20 +29,10 @@
           "version": "repo-lines-v1:sha256:164fc6596d6d015183cde7203e49fea46d762de0269b3c7e10104b7c42c63955:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5MDg1ZTUwMTM1OGQ0ZWQ4NmJlYjhhNWUwMDRkNjZmZTJhZjBlZGQyYWI3MTMzZjg0MmQ5NTdlZTYwNDNkNDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyNWIxODVhOTFlNjY1NTM4YzMyZTNiNGY5N2NlNmQ5MmRkNjc0YTMxODYyN2ZmYzM4NGM3Y2M5ZWVjM2RlZTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjViZTg1YmRhNDdlNDY4M2MyN2Y5Zjk0YjNjZTEzOTIwOTAwMGY5YjQ2ZTFkOWVkNzI1ZDkzZGRmYjJkZGNiMGEifQ"
         }
       ]
-    },
-    {
-      "id": "claim_94dcd2ca66df43fc8ee356849dc5630b",
-      "statement": "The journal operator bundle groups journal storage, RBAC, API configuration and network policy.",
-      "evidence": [
-        {
-          "resource": "repo://clusters/homelab/apps/openclaw-enterprise-operator/kustomization.yaml",
-          "version": "repo-file-v1:sha256:113c4eb96099964e1a5bcd834922000106d48ebee4068530008e88e384f4979b"
-        }
-      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T06:54:49.240Z"
+    "at": "2026-12-26T07:03:58.984Z"
   }
 }

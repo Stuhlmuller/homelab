@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:65bcb5a62b3c3eb1b4ba137998133b49158d97af64410e20474072a9beb599cb",
+  "pageVersion": "sha256:bc91eec23214f6fdb88eafd1076e1ae7f1794706b3756d235dbc5fe954ee7f8a",
   "claims": [
     {
       "id": "claim_e34b7110aa27441f8c4013ef038b2c2a",
@@ -117,16 +117,6 @@
       ]
     },
     {
-      "id": "claim_0cdab53ba21a4cc28472291e3459e80f",
-      "statement": "The Enterprise foundation disables automated sync, pruning and self-heal.",
-      "evidence": [
-        {
-          "resource": "repo://IaC/homelab/us-west-2/apps/openclaw-enterprise-foundation/stack.hcl#L17-L25",
-          "version": "repo-lines-v1:sha256:f76653c5de4dbbd0befb3c15be529b9d7772f1614b5c585e080e95a3f209b7d6:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2FkMGFiMjJkMDkzZjMzNTA0ZmRhY2E3YTUxNDNiMjdmOTM0M2Y2ZTBhYzllZTUxMzE2ZTFkNmVkNzVkN2JkMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWQwNWVhMjJjYjgyZDc3NTZiYjQ4ODgyMWNmNTE5YjBiYmY1NDI1ZWRjN2M3MjUxNzE3NDM3MjViODA2OTllZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmI5ZTM4NTY1OGUzZmU2MWU3NjVlNThiZGM5NmViNDVlNWVkMjRlN2VmOGZlYTc5NzI2MjNiZmY0MDRjYzVlMyJ9"
-        }
-      ]
-    },
-    {
       "id": "claim_fe340c58d87d4c2ab2a69685510ad336",
       "statement": "The local Checkov secrets hook selects text files.",
       "evidence": [
@@ -157,34 +147,6 @@
       ]
     },
     {
-      "id": "claim_299f3a862a6141958b0eeb21214b7618",
-      "statement": "The Enterprise chart registration depends on its foundation and disables automatic retries.",
-      "evidence": [
-        {
-          "resource": "repo://IaC/homelab/us-west-2/apps/openclaw-enterprise/stack.hcl#L38-L48",
-          "version": "repo-lines-v1:sha256:36e0da99a3581d4964da82f38c482625b9bf7af1e0d5af7d61b24ce7933062ff:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyMDJhNzZkN2QyZGRiNDVjZDE5ZmJmYmNhOTVhZjgxOGZkODMzOThkYzgxMTRiMTFmN2NkZDc4M2UwYzJjMGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhkMGMzM2U4OWQxMGUzZjdjNTk4ODYwOThjZjlmYjRjNDk5MjJiMmNhZGJjYWU1MzljYjRiMTQxYTlkYWU2MmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYwYWRjOTVjYzA5ZTlmOWU5NGUxNmMzMjg2OWQ3NTZhNmM0ZmExYWVkZjEwN2VhNzg0MTFiMjk3MWMwODU5YjcifQ"
-        },
-        {
-          "resource": "repo://IaC/homelab/us-west-2/apps/openclaw-enterprise/stack.hcl#L5-L11",
-          "version": "repo-lines-v1:sha256:4939af52e408deeb09e9fd68ed0927153bc5c41cf27393b4b50148808bd96f16:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTcxM2MzZjgwYmI4OTQ1MDc5MjZmMWRlYjBmMWE0YTUwODMwMDEyNTk4MWVkMzczM2I4YmJjNThiOTkyM2VmNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTFhYjhiN2E0MWZjZjk4Yzc1ZWJmYTQ2MmY0OGJmNjIyOGE4MDhmYzMyZTM5YWM0OWFjYThmZjE1OTdjYjU2NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjU5ZmVlYTJmOTc3YWRlMTIxYWY5YzA1ZGRkYmFhNDRmODI5MTE2ZjQ0MGMxYzI4MzczMjEyYjc0NjAyMDZkMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzBiNzJmMjNjZjFmN2VjMzIwOTkzYzRhMGNiMzAxNTA1MjhiYmQzYTA0NjVlYjVkYWQ0MGRiN2E3YmViZTdhYiJ9"
-        }
-      ]
-    },
-    {
-      "id": "claim_c89308873c0f4023837c5ec449bb4582",
-      "statement": "The Enterprise backup script checks a stopped writer and detects changes during capture.",
-      "evidence": [
-        {
-          "resource": "repo://clusters/homelab/apps/openclaw-enterprise-foundation/backup.sh#L10-L37",
-          "version": "repo-lines-v1:sha256:7008f4cd3f25da2613f45dd2dc4da8681c4f89613f8843381c720f784ff7c9f8:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM1NWU1MmY3N2Q0YjhlYTVhMWQwMDY4ZTM4OWU0MzcwOGY2MWFkMmRiM2I3N2FiZWRlZGVmNWYxYmMwMWNmMzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmZGM2ODUyOWVjNzdiN2I4MGViNTQ5YmFmNWJjYTlkOTczMjkzZGQ1NWMwNjEwNWIwYjE3NjA3OWFhM2M1ZWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNmYTdiZjRhYjQwYjk2OGQ1M2FkNmU2YWQ5MDRiN2Q2ZGIzZDlhMjY0NjRmZDljN2ZlM2MyOTE3ZTViM2M0ZDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVhYzFmNjQ3MzU0MTkxMTAxNWQ4MjFiMjg3NzM1NzNkNTA0OTI4NDhiNjZkYzk2ZTdiNmMxMjA0NGMzNjdhNzYifQ"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/openclaw-enterprise-foundation/backup.sh#L70-L74",
-          "version": "repo-lines-v1:sha256:48728843c860f5925c79de043403d886133673d1e8dbc8351935e9cb051fdeed:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzg2ZjU1ZDNlOTdhZGJiMmJiMjY2Y2I3NzBiNGU4Y2M5YmJlOTNmZjZhYTkwZDkzYjkxMzQ0MzVhMjQ0NzI2MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjMxYzdkYmI5NDFiMjQ5NDNjNzczNTQzYWFmMzcyZTk3NTMxNGFhZjk0MmVjYjJhOGQ3YWVmNjUxMDExNjRhYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDE3MmIyNTBmOTVlMTlhYWFmNDdiZWFiNDVjZGQwYmIzMGZkNzFmNWFlNzdkYTRlZjUzNmVhYTBkZDY3NThmMSJ9"
-        }
-      ]
-    },
-    {
       "id": "claim_79aea00a1ea04a78a3c29f754927d66c",
       "statement": "The Istio stack uses the Harbor GHCR chart proxy at version 1.27.3.",
       "evidence": [
@@ -207,20 +169,10 @@
           "version": "repo-lines-v1:sha256:67e7e56df6db858d4b6c04a6cb52767d7a2fa80c5a040646bf5480a6a102a36c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU4ZWMyZDlmZDYxYmZhMDdjMTMwY2EzOGM4YWE4OWNmMzA4NGZiNDRkNjJiYzJmMzRhNDljMzE2MjI3YzA4ODgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmNTg3ZDBjZjQ0MTNkNjgyYzI0ODMxMDdlNTkxMDEzMzcwNGM3YzM0M2Q4MGVjYTFjOWMxNTNmMWQ5ZDQ1MzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFkNmViZTdmYTYxMDM3NGIyMzU3NTJmMzNkOWZkOWJjMmQzODlmNjk1ZTIzNzUyOTRmMmZjODZiZmIwNGE4MWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
-    },
-    {
-      "id": "claim_38df4691023a4124b55c00aa3d382182",
-      "statement": "The Enterprise journal reader grants get on a single named installation Secret.",
-      "evidence": [
-        {
-          "resource": "repo://clusters/homelab/apps/openclaw-enterprise-operator/rbac.yaml#L9-L18",
-          "version": "repo-lines-v1:sha256:ab605580e4f4f35dc5667c84bf3afa3682bb5478d44a3fd4eda589ce15585b6d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg4Yjg4YmUxYTQ5ZDI4NTFiNGFhNzc4YzEwZWYyNzQxMTVmNmM5YzNkZmM5NTkyNDU1MWRkYTNiOWRjNjQwYmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg3ZjBmNmE4NWVkYTk5MGY5MjY0Mjc3OGFhMjc5OTg2YmVkZmFjZmNmMjE1MmMxNDA4OTFmZGY3OGMwYjAyZmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ4ZDMyOWViYWViNTQyNGI2MzY1OWI0MDljZjE4ZDAxZGE2ODY4MzlmOWJhODNhMDhiODY4MWEwODg3N2U3NDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY0ZjYwN2I3YWIwOTU2OThmMjU1YmU3NzcwZTVjZGRmNzU3MDRlN2QwNTM4Y2Y4NmE1MzIyMmQzNjQ3YjFkZTkifQ"
-        }
-      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T06:34:41.285Z"
+    "at": "2026-12-26T07:03:58.984Z"
   }
 }

@@ -42,6 +42,15 @@ inputs = {
   parameter_reader_iam_user_names = [
     "external-secrets_aws-ssm-auth",
   ]
+  retired_reader_names = [
+    "/homelab/openclaw-enterprise/gateway-api-key",
+    "/homelab/openclaw-enterprise/model-api-key",
+    "/homelab/openclaw-enterprise/postgres-admin-password",
+    "/homelab/openclaw-enterprise/postgres-app-password",
+    "/homelab/openclaw-enterprise/postgres-backup-password",
+    "/homelab/openclaw-enterprise/postgres-migrator-password",
+    "/homelab/openclaw-enterprise/session-auth-secret",
+  ]
   additional_parameter_reader_names = [
     "/homelab/tailscale/codex-cloud-signer/auth-key",
     "/homelab/tailscale/codex-cloud-signer/oauth-client-id",
@@ -740,52 +749,6 @@ inputs = {
         length  = 40
         special = false
       }
-      initial_value = local.placeholder
-    }
-    "/homelab/openclaw-enterprise/postgres-admin-password" = {
-      description = "OpenClaw Enterprise PostgreSQL bootstrap administrator password; database container and recovery only."
-      generated = {
-        length  = 40
-        special = false
-      }
-    }
-    "/homelab/openclaw-enterprise/postgres-migrator-password" = {
-      description = "OpenClaw Enterprise schema migrator password; initialization job only."
-      generated = {
-        length  = 40
-        special = false
-      }
-    }
-    "/homelab/openclaw-enterprise/postgres-app-password" = {
-      description = "OpenClaw Enterprise API and worker PostgreSQL application password."
-      generated = {
-        length  = 40
-        special = false
-      }
-    }
-    "/homelab/openclaw-enterprise/postgres-backup-password" = {
-      description = "OpenClaw Enterprise read-only PostgreSQL backup password; role bootstrap and backup job only."
-      generated = {
-        length  = 40
-        special = false
-      }
-    }
-    "/homelab/openclaw-enterprise/session-auth-secret" = {
-      description = "Stable OpenClaw Enterprise session signing secret; retain with database recovery material."
-      generated = {
-        kind   = "hex"
-        length = 32
-      }
-    }
-    "/homelab/openclaw-enterprise/gateway-api-key" = {
-      description = "OpenClaw Enterprise private Envoy gateway API identity; API and Envoy policy only."
-      generated = {
-        length  = 48
-        special = false
-      }
-    }
-    "/homelab/openclaw-enterprise/model-api-key" = {
-      description   = "Fresh OpenClaw Enterprise agent OpenRouter key through OCE OpenAI-compatible transport; supplied through a protected workflow."
       initial_value = local.placeholder
     }
     "/homelab/nofx/ghcr-read-token" = {

@@ -1,3 +1,9 @@
+variable "retired_reader_names" {
+  description = "Deleted parameter names that reserve IAM policy positions without creating parameters or granting reads."
+  type        = set(string)
+  default     = []
+}
+
 variable "parameters" {
   description = "SSM parameters to create for homelab runtime secret references."
   type = map(object({

@@ -109,7 +109,7 @@ service:
       tailscale.com/proxy-class: harbor-proxy
       tailscale.com/tags: tag:homelab-ingress
       homelab.rst.io/access-plane: tailscale
-      coredns.io/hostname: stinkyboi.com,www.stinkyboi.com,affine.stinkyboi.com,argocd.stinkyboi.com,bazarr.stinkyboi.com,maintainerr.stinkyboi.com,compass.stinkyboi.com,dispatcharr.stinkyboi.com,grafana.stinkyboi.com,langfuse.stinkyboi.com,litellm.stinkyboi.com,mastodon.stinkyboi.com,n8n.stinkyboi.com,nofx.stinkyboi.com,openclaw.stinkyboi.com,policy-bot.stinkyboi.com,*.agents.oce.stinkyboi.com
+      coredns.io/hostname: stinkyboi.com,www.stinkyboi.com,affine.stinkyboi.com,argocd.stinkyboi.com,bazarr.stinkyboi.com,maintainerr.stinkyboi.com,compass.stinkyboi.com,dispatcharr.stinkyboi.com,grafana.stinkyboi.com,langfuse.stinkyboi.com,litellm.stinkyboi.com,mastodon.stinkyboi.com,n8n.stinkyboi.com,nofx.stinkyboi.com,openclaw.stinkyboi.com,policy-bot.stinkyboi.com
     ports:
       http: {port: 80, targetPort: 8000}
       https: {port: 443, targetPort: 8443}

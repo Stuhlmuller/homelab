@@ -406,20 +406,6 @@
       ]
     },
     {
-      "id": "openclaw-enterprise",
-      "lifecycle": "staged",
-      "source": "IaC/homelab/us-west-2/apps/openclaw-enterprise/stack.hcl",
-      "reason": "Automatic sync disabled; dormant enterprise candidate is not activated.",
-      "monitorIds": []
-    },
-    {
-      "id": "openclaw-enterprise-foundation",
-      "lifecycle": "staged",
-      "source": "IaC/homelab/us-west-2/apps/openclaw-enterprise-foundation/stack.hcl",
-      "reason": "Automatic sync disabled; dormant enterprise foundation is not activated.",
-      "monitorIds": []
-    },
-    {
       "id": "platform-agentbox-kata",
       "lifecycle": "staged",
       "source": "IaC/homelab/us-west-2/apps/platform-agentbox-kata/stack.hcl",

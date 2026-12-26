@@ -36,7 +36,6 @@
 - [NOFX agent competition](nofx-agent-competition.md) - NOFX agent competition for the homelab.
 - [Private NOFX images](nofx-private-images.md) - Private NOFX images for the homelab.
 - [Choosing an application sign-in boundary](oidc-integration.md) - Pocket ID clients, native authentication, browser policy and machine exceptions.
-- [OpenClaw Enterprise Replacement](openclaw-enterprise-rollout.md) - OpenClaw Enterprise Replacement for the homelab.
 - [Operator-owned infrastructure](operator-infrastructure.md) - Operator-owned infrastructure for the homelab.
 - [PostgreSQL 17 pgvector update](pgvector-pg17-update.md) - PostgreSQL 17 pgvector update for the homelab.
 - [PR delivery](pr-delivery.md) - PR delivery for the homelab.

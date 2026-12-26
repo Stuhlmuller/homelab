@@ -89,10 +89,10 @@ run "scopes_optional_enterprise_publisher" {
   command = plan
   variables {
     publisher = {
-      role_name     = "homelab-oce-recovery-publisher"
-      object_prefix = "openclaw-enterprise/new/"
+      role_name     = "homelab-example-recovery-publisher"
+      object_prefix = "applications/example/"
       subject       = "repo:Stuhlmuller/homelab:environment:homelab-production"
-      workflow      = "OpenClaw Enterprise Recovery Publication"
+      workflow      = "Example Recovery Publication"
       ref           = "refs/heads/main"
       repository_id = 973476220
     }
@@ -101,7 +101,7 @@ run "scopes_optional_enterprise_publisher" {
   assert {
     condition = (
       length(aws_iam_role.publisher) == 1 &&
-      aws_iam_role.publisher[0].name == "homelab-oce-recovery-publisher" &&
+      aws_iam_role.publisher[0].name == "homelab-example-recovery-publisher" &&
       aws_iam_role.publisher[0].max_session_duration == 3600 &&
       jsondecode(aws_iam_role.publisher[0].assume_role_policy).Statement == [{
         Effect    = "Allow"
@@ -110,7 +110,7 @@ run "scopes_optional_enterprise_publisher" {
         Condition = { StringEquals = {
           "token.actions.githubusercontent.com:aud"           = "sts.amazonaws.com"
           "token.actions.githubusercontent.com:sub"           = "repo:Stuhlmuller/homelab:environment:homelab-production"
-          "token.actions.githubusercontent.com:workflow"      = "OpenClaw Enterprise Recovery Publication"
+          "token.actions.githubusercontent.com:workflow"      = "Example Recovery Publication"
           "token.actions.githubusercontent.com:ref"           = "refs/heads/main"
           "token.actions.githubusercontent.com:repository_id" = "973476220"
         } }
@@ -137,20 +137,20 @@ run "scopes_optional_enterprise_publisher" {
           Action   = ["s3:ListBucketVersions"]
           Resource = "arn:aws:s3:::test-etcd-backups-123456789012-us-east-1"
           Condition = { StringLike = {
-            "s3:prefix" = "openclaw-enterprise/new/*"
+            "s3:prefix" = "applications/example/*"
           } }
         },
         {
           Sid      = "ReadRecoveryObjects"
           Effect   = "Allow"
           Action   = ["s3:GetObject", "s3:GetObjectVersion"]
-          Resource = "arn:aws:s3:::test-etcd-backups-123456789012-us-east-1/openclaw-enterprise/new/*"
+          Resource = "arn:aws:s3:::test-etcd-backups-123456789012-us-east-1/applications/example/*"
         },
         {
           Sid      = "PublishKmsRecoveryObjects"
           Effect   = "Allow"
           Action   = ["s3:PutObject"]
-          Resource = "arn:aws:s3:::test-etcd-backups-123456789012-us-east-1/openclaw-enterprise/new/*"
+          Resource = "arn:aws:s3:::test-etcd-backups-123456789012-us-east-1/applications/example/*"
           Condition = { StringEqualsIfExists = {
             "s3:x-amz-server-side-encryption" = "aws:kms"
           } }
@@ -178,10 +178,10 @@ run "rejects_unprotected_publisher_ref" {
   command = plan
   variables {
     publisher = {
-      role_name     = "homelab-oce-recovery-publisher"
-      object_prefix = "openclaw-enterprise/new/"
+      role_name     = "homelab-example-recovery-publisher"
+      object_prefix = "applications/example/"
       subject       = "repo:Stuhlmuller/homelab:environment:homelab-production"
-      workflow      = "OpenClaw Enterprise Recovery Publication"
+      workflow      = "Example Recovery Publication"
       ref           = "refs/heads/feature"
       repository_id = 973476220
     }

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:eedd5e16bf24dc8724b322be11f800e46e6673a70f54bd50c6d336bc808d7871",
+  "pageVersion": "sha256:53883283307d743605459e23422ab2ffa86b0521c118708eb0dedd35235ff4a6",
   "claims": [
     {
       "id": "claim_0f406983655244d4a8a09171533840a5",
@@ -53,20 +53,6 @@
       ]
     },
     {
-      "id": "claim_47a9c9bf81fa48daacf8c28959e04afd",
-      "statement": "Both OpenClaw Enterprise registrations use the dedicated project and the chart depends on its foundation.",
-      "evidence": [
-        {
-          "resource": "repo://IaC/homelab/us-west-2/apps/openclaw-enterprise-foundation/stack.hcl#L11-L24",
-          "version": "repo-lines-v1:sha256:9e95157e0c436b1e522aaf4b79402843d9bc98fbc813b374a18da25801a20274:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyNTY3NzJlZjA0MTM1ZGQyNWY1YTViYWY1MTQ1MzI0MzAzYzAzZmI3ZTUyODAzYjU1ODRjOGQ4ZGI0YWZjZTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQwMzA3MTQ1ZTU2MDE4ZjY5YzYyOTU4OTcwOTYyN2EwMzAxOTVjZWQ1MDNjYTk2MDQ3NTNjNTljNzM0ODA0YzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFmMDIwZGNiNzg3NGI0MmFhYjU2M2JlYTBjZWZlYjZlZTY0YTU3NGY5OGQ1OWU3MDczZDUwNmQ4MDVmNTAzMjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgzMjE3MWZjZWQzOWViNzkyZjZmYjJkYzY3NWY3NjZhZWE3YTFiZGNiZGIzZWQ0N2JmNTdiM2E4YjczMTJiYjcifQ"
-        },
-        {
-          "resource": "repo://IaC/homelab/us-west-2/apps/openclaw-enterprise/stack.hcl#L5-L17",
-          "version": "repo-lines-v1:sha256:e65580c8748294c1f121679ea6706fee0a73e29aa548b18da70c0d6ec7623908:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3MTNjM2Y4MGJiODk0NTA3OTI2ZjFkZWIwZjFhNGE1MDgzMDAxMjU5ODFlZDM3MzNiOGJiYzU4Yjk5MjNlZjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdkMTZiMzk3MzdkYjEyMGQwNmFhZDk0YzI2MDg5ODRkMjM2N2IwNTUzZDIyNTQ1MDcxNGYzMDYzMjZjNGVkMDUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI1OWZlZWEyZjk3N2FkZTEyMWFmOWMwNWRkZGJhYTQ0ZjgyOTExNmY0NDBjMWMyODM3MzIxMmI3NDYwMjA2ZDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgwYjU2ZjU5YTY4YmEzZjkwNDM4MWIxMDk2ZTk2MWViZmQ1MTIxZTMwNTFlZGZmZmU1ZGIyYTVjNzcxNDk1NjQifQ"
-        }
-      ]
-    },
-    {
       "id": "claim_2f297b670729448ab00f9626104df9d4",
       "statement": "The Tailscale access module manages the ACL, DNS, settings and contacts separately from the cluster operator.",
       "evidence": [
@@ -97,6 +83,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T05:38:31.103Z"
+    "at": "2026-12-26T07:03:58.984Z"
   }
 }

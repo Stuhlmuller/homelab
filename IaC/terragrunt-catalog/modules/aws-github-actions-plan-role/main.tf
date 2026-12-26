@@ -27,9 +27,7 @@ data "aws_kms_alias" "plan" {
 }
 
 locals {
-  recovery_publisher_boundary_arn = "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:policy/homelab-oce-recovery-publisher-boundary"
-  recovery_publisher_role_arn     = "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/homelab-oce-recovery-publisher"
-  state_bucket_arn                = "arn:${data.aws_partition.current.partition}:s3:::${var.plan_backend.bucket}"
+  state_bucket_arn = "arn:${data.aws_partition.current.partition}:s3:::${var.plan_backend.bucket}"
   plan_states = [
     for path in [
       "bootstrap/argocd",
@@ -94,16 +92,6 @@ data "aws_iam_policy_document" "plan" {
     sid       = "InspectBackupBucketConfiguration"
     actions   = ["s3:GetBucket*", "s3:GetEncryptionConfiguration", "s3:GetLifecycleConfiguration", "s3:GetReplicationConfiguration", "s3:GetAccelerateConfiguration", "s3:ListBucket"]
     resources = ["arn:${data.aws_partition.current.partition}:s3:::${var.plan_backend.backup_bucket}"]
-  }
-  statement {
-    sid       = "ReadPublisherBoundary"
-    actions   = ["iam:GetPolicy", "iam:GetPolicyVersion", "iam:ListPolicyTags"]
-    resources = [local.recovery_publisher_boundary_arn]
-  }
-  statement {
-    sid       = "ReadPublisherRole"
-    actions   = ["iam:GetRole", "iam:GetRolePolicy", "iam:ListAttachedRolePolicies", "iam:ListRolePolicies", "iam:ListRoleTags"]
-    resources = [local.recovery_publisher_role_arn]
   }
 }
 
