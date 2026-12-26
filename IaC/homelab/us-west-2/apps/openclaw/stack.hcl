@@ -8,7 +8,7 @@ inputs = {
   image_update = {
     images = [{
       alias            = "runtime-app"
-      image_name       = "harbor.stinkyboi.com/proxy-ghcr/openclaw/openclaw:2026.11.4"
+      image_name       = "harbor.stinkyboi.com/proxy-ghcr/openclaw/openclaw:stable-semver-2026.11.4"
       source_paths     = ["clusters/homelab/apps/openclaw/values.yaml"]
       use_proxy_reader = true
       helm             = { name = "controllers.openclaw.containers.app.image.repository", tag = "controllers.openclaw.containers.app.image.tag" }
