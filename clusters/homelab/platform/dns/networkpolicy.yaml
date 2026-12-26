@@ -42,6 +42,7 @@ spec:
               values:
                 - agentbox-inference
                 - litellm
+                - litellm-postgres-backup
                 - openclaw
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: argocd

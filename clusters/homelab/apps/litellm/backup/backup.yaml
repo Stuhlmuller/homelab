@@ -1,0 +1,77 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  namespace: ai
+  name: litellm-postgres-backup
+  labels:
+    homelab.stuhlmuller.dev/batch: exclusive
+spec:
+  schedule: '24 18 * * *'
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 1800
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 3600
+      backoffLimit: 1
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: litellm-postgres-backup
+        spec:
+          nodeSelector:
+            homelab.stuhlmuller.dev/batch-memory: 6gi-plus
+          serviceAccountName: litellm-postgres-backup
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          securityContext:
+            fsGroup: 65534
+            runAsUser: 65534
+            runAsGroup: 65534
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
+          imagePullSecrets:
+            - name: harbor-proxy-dockerhub-pull
+          containers:
+            - name: backup
+              image: harbor.stinkyboi.com/proxy-dockerhub/library/postgres:14.25-bookworm@sha256:ff7e59e6e0e405e1211f73424e3da13e19311fc35b559da26ef4d814e406edf3
+              imagePullPolicy: Always
+              command: [/bin/sh, -ec]
+              env:
+                - {name: PGHOST, value: litellm-postgres}
+                - {name: PGUSER, value: litellm}
+                - name: RESTORE_CHECK
+                  value: >-
+                    SELECT EXISTS (SELECT FROM "LiteLLM_SpendLogs")
+                    AND EXISTS (SELECT FROM "LiteLLM_VerificationToken")
+                    AND EXISTS (SELECT FROM "LiteLLM_UserTable")
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              resources:
+                requests: {cpu: 50m, memory: 256Mi}
+                limits: {cpu: "1", memory: 768Mi}
+              volumeMounts:
+                - name: scratch
+                  mountPath: /scratch
+                - name: backups
+                  mountPath: /backups
+                - name: credentials
+                  mountPath: /run/credentials
+                  readOnly: true
+          volumes:
+            - name: scratch
+              emptyDir: {medium: Memory, sizeLimit: 512Mi}
+            - name: backups
+              persistentVolumeClaim:
+                claimName: litellm-postgres-backup-nfs41
+            - name: credentials
+              secret:
+                secretName: litellm-postgres-auth
+                items:
+                  - {key: POSTGRES_APP_PASSWORD, path: password}

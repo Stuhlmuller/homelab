@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:3b62d495351807474ecf63413c7ccab5bfe5584e64f43a0dab8e1592f65f310a",
+  "pageVersion": "sha256:79c282525f90e2e168006d748dbabc0fb405dc5f7d3f6edcdbf5fea18f7b5012",
   "claims": [
     {
       "id": "claim_811fecbf7d96434297a5c741d52e0d91",
@@ -121,22 +121,48 @@
       "statement": "The daily n8n PostgreSQL backup restores in memory, checks workflow, credential and user data, and writes to n8n-postgres-backup-nfs41.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/n8n-postgres/backup.yaml#L118-L122",
-          "version": "repo-lines-v1:sha256:9d457c5cd1618bf12b8ce1758a450c1bd4813a4ff45e8c8e76ec4312f7cbf7b9:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTVjYWZjOGRjMmM2OTNjZDEyNDBlOWYyNTgzNGY4NDk1YzMzNTExYmI4ZjIwMzlmNDk2NzNhMzlkNDYyZjIyMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjQzYWZmODgwMWI0YTkwMzg4YzE1ZGJjY2FjM2M1M2NjMzgyOTRhYzNlMzM2ODdjMmZlOWQwMTIyMzkyMTRlMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGY0MWJkODViNWZjNWI1MTRhOTY4OGQ3ZmI1MzI5YWE5OGQ2MGNiYmIwMDZjN2ViNDA1MjFmZDI4ZjJkZDEyZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzY1MmQwZDlmMzIwMDZlNDQ0MGYyMWM3MzRkNzU1MzRlY2ViOWIzOGI5ZjA4ZmI1YmQ3MmRlZGU0MTI5OWZjZSJ9"
+          "resource": "repo://clusters/homelab/apps/n8n-postgres/backup.yaml#L44-L50",
+          "version": "repo-lines-v1:sha256:7e6327cb250a2fe85703162c27a86f0b21d2a4cd61662b70bbc56c11d70ce083:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmQ0YzU4YTdlYzYwYzNiMTZkNWJjMTRmMzcxOWQ5OGNiN2I0YWQ5Njg2YzE2OTAwMDZjY2FhZjFiN2I5NTEzNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDVlMWJmNmI2Yjg2M2Q2YjI0NDI3ZDgwMGI0MzZiNTI5NDExZjhhZTZhMzRkOGI1MzVhMzBiY2RhZWVkZjQ3ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2E4YjNiNzUxOWI1YTA4NGRjZTZmNjJkMzlhMDQzZTM1ZGUxNmJhYjdiODg3ZmJkN2I0NjJkMzYyMTMzMWVmYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzhjNmEzMWYzMTVkMmRhMWE1YzVmOWFkNWI3N2U0NWUzZGM5ZGQ1NmE0OGU4ZWNhYzVmOWFhMTQzOTQ0MGY1MyJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/n8n-postgres/backup.yaml#L79-L100",
-          "version": "repo-lines-v1:sha256:9ae4aea911522c4ceb53ec0c21dd1bd2c2c365224022c03393eaf82d5cbefd60:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM0M2M1Yjg4ZDc0OTM2ZTdjN2NiNDZhN2QyZGIwMzZlNzFmOGIzMTZhNzQzODljN2I1YTg3NDQxMTg5YmI1NDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI0NjM1NWIxMGEyYWQzNmMzN2EwNjA1ODEyNWM4NTAzNDQ3OWU2Y2QyZTJhZjg1Mjc2MWIyYTU4Mjc0NjVmMDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZlM2Y3YmQ5NTU1YTJkNzViM2U1MTZiOTk1MzlkNmQ0ZjlkMmYyN2NkNTU2YTI1YmY4NjU3Yjk0MjMzZDdjZTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM4YzZhMzFmMzE1ZDJkYTFhNWM1ZjlhZDViNzdlNDVlM2RjOWRkNTZhNDhlOGVjYWM1ZjlhYTE0Mzk0NDBmNTMifQ"
+          "resource": "repo://clusters/homelab/apps/n8n-postgres/backup.yaml#L69-L72",
+          "version": "repo-lines-v1:sha256:2348fb37549ee05a8249f4969fe091be53116f56c883f674519469d8d178dc4e:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTI0ZTJhOGViMWU4ZWRiMmE4YWRhZDk4MDYwYjdhNWM5OTllM2VlYzhkZDZlY2Q0ZWMxNTBhNmFhNGUxYTgzOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjQzYWZmODgwMWI0YTkwMzg4YzE1ZGJjY2FjM2M1M2NjMzgyOTRhYzNlMzM2ODdjMmZlOWQwMTIyMzkyMTRlMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGNlZWU4NzQxYmY3MjUzZDA2NWQxOTQ1NjdiYjU5OTk5YmQ4NzEwNmMzZjY2OGEwZDlmMmM3N2ZlZDE1OTljNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzY1MmQwZDlmMzIwMDZlNDQ0MGYyMWM3MzRkNzU1MzRlY2ViOWIzOGI5ZjA4ZmI1YmQ3MmRlZGU0MTI5OWZjZSJ9"
         },
         {
           "resource": "repo://clusters/homelab/apps/n8n-postgres/backup.yaml#L9-L10",
           "version": "repo-lines-v1:sha256:4b716b62259e2634b461cd2c8fff400c1ec11e1b3193aadbdd86a4f5c12d9d8c:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzkzZThhNGZlNDIzMmY0ODBhNzMzMGM4OTJiZjQ5MTM2ZGJlOWJlYTI1YWQxZjFhYTEzYzIxNDRkZjg1YTJkZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTQ5MGJkYzFmODdhYjgyMGMzNTlkYWZkMDViM2NkM2MzNDQwNWU4MzYxYTE1NjJmYTRjNDQ1Mzk3MTUwODEyYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDA0YWNlMTkyMDJjNjQwZDY4ZDk3MmZhMzBlODI2M2I2MzBlYjkzMjkzY2I3NDYxMzlkMjNhNTIxOGNjODc3MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDNhZGFkY2ViNzhjNGM1YWUyNzdlNWFkNjVlNWJjNThjNmZiYTFjNDM5YzM0ODNkZjIwY2YwYTQwMDgxMGU3OSJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/components/postgres-backup-restore/kustomization.yaml#L62-L80",
+          "version": "repo-lines-v1:sha256:6d061f14df4432e0c2f103b8c869aeb5b33a0950479c9f470797c0eb24de1855:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE4YTQzOTA3YjQ0ZWU1M2E1ZDUwMTk1MTAxMDk2NzFiMWZmODA0MmVlMjQyZTIyYWY2MGU1MTE0NjFkZTdhYTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJmYzIyYzhhNzk4ZDAwYzRjODhhNjhjZTU2OTc5NzUyZTA3ZjZkNWIzNGJlMDAxYjlhZTkyMGQxZjNlZjg1YmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZjZTA1NDJiMmUxMzMxOWE3YTdmZWM4MmRjMzMwZGQ3ZmVjYjk2MTc3NTc4NzE1ZmE2MmEyNzk2ZDk4YWNjNjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_af591ae72feb4f96adcebc37d4b8e05a",
+      "statement": "LiteLLM schedules a daily 18:24 UTC database dump, restores it in memory and checks spend, verification token and user records before rotating archives on litellm-postgres-backup-nfs41.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/litellm/backup/backup.yaml#L44-L50",
+          "version": "repo-lines-v1:sha256:0a39783af75cab1892cdd85813f5d6ad03a9bf5d2aea1217853f56a2384c4e9a:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTZkYWJhMzgxYmRjYTMwNGYxZDFkODRjNWI1Mzc5MjY0NjU4MDViZTM5ZWNmNmNlMmJlZDRmZWM1NDkwMzYyMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjg5MzlhNjYwNzM1NTA0MDE3MmM3NmQ4MGM5M2Q0ODA0ZTA2N2I4ZTdlYmZhZTg0Y2RmZjRlYjBjOWI1YjU0YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2E4YjNiNzUxOWI1YTA4NGRjZTZmNjJkMzlhMDQzZTM1ZGUxNmJhYjdiODg3ZmJkN2I0NjJkMzYyMTMzMWVmYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzhjNmEzMWYzMTVkMmRhMWE1YzVmOWFkNWI3N2U0NWUzZGM5ZGQ1NmE0OGU4ZWNhYzVmOWFhMTQzOTQ0MGY1MyJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/litellm/backup/backup.yaml#L69-L72",
+          "version": "repo-lines-v1:sha256:3cfaae5acb44137d264b031eb8f0cf0b50dbe3518959e479a0ead2ae16ace971:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWY5NmVmOWVhNzAxMDRkYjI4MDI3OTA0MjE5NDU5N2IzNDc3OTMyNGEyZTkzMjQyOGJjMGY1OGY2ODFjOWMyOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTQ5N2ZiZTk1YzdkY2ZjZjQ1ZWFmMjk3OTk0MTY0MjliY2U0NmY4NmJiMzU2YmE1MWRlZWFlZTM2NWNjNjE2NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGNlZWU4NzQxYmY3MjUzZDA2NWQxOTQ1NjdiYjU5OTk5YmQ4NzEwNmMzZjY2OGEwZDlmMmM3N2ZlZDE1OTljNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDU4YTEwNjNmZWY0NDZlMzIzZWE4NTc1OTJmZThkMjFmYzI4MmRhMTZmOTgwYzYwN2Q4YTA2NmE2ZjRkMTg5OSJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/litellm/backup/backup.yaml#L9-L10",
+          "version": "repo-lines-v1:sha256:d5232f2670314ad13132b9508b5e4de0abbe5f042b46093fc6695f7ba068d39b:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTNiZGRlYTRlN2RhZDIwMmU1NTE2OTM2ZDM3YzMwMjYxZWVjOTFhNjJkNmZkZWRlMjE4MTk2NzYyMjBjYTI4YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTQ5MGJkYzFmODdhYjgyMGMzNTlkYWZkMDViM2NkM2MzNDQwNWU4MzYxYTE1NjJmYTRjNDQ1Mzk3MTUwODEyYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDA0YWNlMTkyMDJjNjQwZDY4ZDk3MmZhMzBlODI2M2I2MzBlYjkzMjkzY2I3NDYxMzlkMjNhNTIxOGNjODc3MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDNhZGFkY2ViNzhjNGM1YWUyNzdlNWFkNjVlNWJjNThjNmZiYTFjNDM5YzM0ODNkZjIwY2YwYTQwMDgxMGU3OSJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/components/postgres-backup-restore/kustomization.yaml#L62-L80",
+          "version": "repo-lines-v1:sha256:6d061f14df4432e0c2f103b8c869aeb5b33a0950479c9f470797c0eb24de1855:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE4YTQzOTA3YjQ0ZWU1M2E1ZDUwMTk1MTAxMDk2NzFiMWZmODA0MmVlMjQyZTIyYWY2MGU1MTE0NjFkZTdhYTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJmYzIyYzhhNzk4ZDAwYzRjODhhNjhjZTU2OTc5NzUyZTA3ZjZkNWIzNGJlMDAxYjlhZTkyMGQxZjNlZjg1YmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZjZTA1NDJiMmUxMzMxOWE3YTdmZWM4MmRjMzMwZGQ3ZmVjYjk2MTc3NTc4NzE1ZmE2MmEyNzk2ZDk4YWNjNjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T17:14:39.245Z"
+    "at": "2026-12-26T18:08:40.655Z"
   }
 }

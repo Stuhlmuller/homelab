@@ -4,6 +4,8 @@ title: "Storage And State"
 description: "Etcd recovery, QNAP NFS and local volumes, workload backup ownership, and unresolved storage and restore gates."
 tags: ["architecture", "storage", "stateful"]
 sources:
+  - id: openwiki-source-0ca1699ce2433b37da006c26
+    resource: repo://clusters/homelab/apps/litellm/backup/backup.yaml
   - id: openwiki-source-2d4c09c2f477ca07efa9901c
     resource: repo://clusters/homelab/apps/n8n-postgres/backup.yaml
   - id: openwiki-source-00d374aa17b82a33b8b28024
@@ -24,12 +26,14 @@ sources:
     resource: repo://clusters/homelab/apps/uptime-kuma/backup-cronjob.yaml
   - id: openwiki-source-b7ea367418cfd626e3edc022
     resource: repo://clusters/homelab/apps/uptime-kuma/backup-pvc.yaml
+  - id: openwiki-source-04538005944e7adc2f3ba989
+    resource: repo://clusters/homelab/components/postgres-backup-restore/kustomization.yaml
   - id: openwiki-source-1f0ad12bbff1986d64be6620
     resource: repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-26T16:33:04.200Z" }
+generated: { by: "codex", at: "2026-12-26T18:08:40.655Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T17:14:39.245Z
+    at: 2026-12-26T18:08:40.655Z
 ---
 
 # Storage And State
@@ -102,6 +106,21 @@ rotations across startup. The
 [original native-key rollout](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/litellm/README.md#october-10-2026-native-key-rollout)
 records live key listing, revocation and attributed generations. A current
 independent database restore still requires its own evidence.
+
+The [LiteLLM backup](../../clusters/homelab/apps/litellm/backup/backup.yaml)
+runs daily at 18:24 UTC with the application role. It uses the same
+[restore check](../../clusters/homelab/components/postgres-backup-restore/kustomization.yaml)
+as n8n. The Job restores into memory over a Unix socket and checks for
+users, verification tokens and spend history before rotating archives.
+Keep the retained `litellm-postgres-backup-nfs41` claim private. Its
+roughly two weeks of dumps share the database's NAS failure domain.
+
+For recovery, verify `SHA256SUMS`, then load `database.dump` into a fresh
+isolated database with `pg_restore --exit-on-error --no-owner --no-privileges`.
+Use the matching application role and verify the three data checks above.
+Rehearse key access and revocation with the matching secrets before
+switching traffic. If the scheduled check fails, preserve the original
+database and archives and inspect the Job status and scratch memory limit.
 
 During the final October 10 check, `zimaboard-2` became unreachable and its
 terminating `n8n-postgres-0` left n8n at 0/1 Ready while both Argo Applications

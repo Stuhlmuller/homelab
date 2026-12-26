@@ -20,10 +20,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/seerr/stack.hcl
   - id: openwiki-source-c0298bf2a9abe434d64356e2
     resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf
-generated: { by: "codex", at: "2026-12-26T17:42:46.648Z" }
+generated: { by: "codex", at: "2026-12-26T18:08:40.655Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T17:42:46.648Z
+    at: 2026-12-26T18:08:40.655Z
 ---
 
 # Argo CD Image Updater
@@ -860,6 +860,8 @@ Grafana uses `monitoring/grafana-backup`, Uptime Kuma uses
 `pocket-id/pocket-id-postgres-backup` for issuer upgrades.
 [n8n](../architecture/storage-and-state.md#n8n-postgresql-18-migration)
 uses `automation/n8n-postgres-backup`.
+LiteLLM waits for the [database restore check](../../clusters/homelab/apps/litellm/backup/backup.yaml)
+in `ai/litellm-postgres-backup`. A successful dump alone cannot release the image.
 Harbor Core and the eight Harbor DHI images depend on
 `harbor/harbor-postgres-backup`. This check covers registry metadata.
 Verify blob recovery separately before a registry migration.
