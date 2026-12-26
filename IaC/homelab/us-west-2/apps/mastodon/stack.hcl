@@ -17,13 +17,8 @@ inputs = {
     images = [{
       alias        = "postgres"
       image_name   = "harbor.stinkyboi.com/mirror/dhi.io/postgres:18-debian13"
-      source_paths = ["clusters/homelab/apps/mastodon/postgres.yaml"]
+      source_paths = ["clusters/homelab/apps/mastodon/backup-cronjob.yaml", "clusters/homelab/apps/mastodon/database-role-job.yaml", "clusters/homelab/apps/mastodon/postgres.yaml", "clusters/homelab/apps/mastodon/restore-verification-cronjob.yaml"]
       kustomize    = { name = "harbor.stinkyboi.com/mirror/dhi.io/postgres" }
-      }, {
-      alias        = "pgtools"
-      image_name   = "harbor.stinkyboi.com/mirror/docker.io/library/postgres:18-bookworm"
-      source_paths = ["clusters/homelab/apps/mastodon/backup-cronjob.yaml", "clusters/homelab/apps/mastodon/database-role-job.yaml", "clusters/homelab/apps/mastodon/restore-verification-cronjob.yaml"]
-      kustomize    = { name = "harbor.stinkyboi.com/mirror/docker.io/library/postgres" }
       }, {
       alias        = "redis"
       image_name   = "harbor.stinkyboi.com/mirror/docker.io/library/redis:7.4.11-alpine"
