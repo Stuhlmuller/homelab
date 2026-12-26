@@ -4,6 +4,12 @@ Start with the [OpenWiki quickstart](openwiki/quickstart.md). Use
 [reference coding](openwiki/guides/xerj-reference-coding.md) when nontrivial code
 has a relevant upstream or peer implementation.
 
+## Package patches
+
+Never patch a package unless the user explicitly asks for that patch. This
+includes patch files, inline source edits, and Nix overrides that modify
+package code. Use supported configuration or report the upstream issue.
+
 ## Homelab delivery
 
 Use an isolated Git worktree and run the focused checks in the
