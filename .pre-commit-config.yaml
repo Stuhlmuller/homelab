@@ -20,7 +20,7 @@ repos:
       - id: shellcheck
         name: Bash lint
         # Explicit helpers stay visible even when pre-commit batches their callers.
-        entry: shellcheck .specify/scripts/bash/common.sh
+        entry: shellcheck .specify/scripts/bash/common.sh .specify/extensions/git/scripts/bash/git-common.sh
         language: system
         types: [shell]
       - id: markdownlint
@@ -28,6 +28,19 @@ repos:
         entry: markdownlint --config .github/linters/.markdown-lint.yml
         language: system
         types: [markdown]
+        exclude: ^openwiki/index\.md$
+      # OpenWiki generates two H1 sections. Validate both in place of MD025.
+      - id: openwiki-index-headings
+        name: OpenWiki root index structure
+        language: pygrep
+        files: ^openwiki/index\.md$
+        args: [--multiline, --negate]
+        entry: '\A---\nokf_version: "0\.2"\n---\n\n# Files\n\n(?:- .+\n)+\n# Directories\n\n(?:- .+\n)+\Z'
+      - id: markdownlint-openwiki-index
+        name: OpenWiki root index Markdown lint
+        language: system
+        files: ^openwiki/index\.md$
+        entry: markdownlint --config .github/linters/.markdown-lint.yml --disable MD025 --
       - id: ruff
         name: Python lint
         entry: ruff check --config .github/linters/.ruff.toml

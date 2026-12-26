@@ -60,6 +60,7 @@ providers:
   default: openAI
   openAI:
     model: openrouter/free
+    # checkov:skip=CKV_SECRET_6: Name of the Kubernetes Secret holding the API key.
     apiKeySecretRef: kagent-litellm
     apiKeySecretKey: token
     config:

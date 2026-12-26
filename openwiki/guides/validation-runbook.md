@@ -13,6 +13,23 @@ the PR.
 See the [CI/CD security model](ci-cd.md#security-model) for the protected
 Tailscale plan and apply identities, GitHub environments, and AWS OIDC roles.
 
+## Local pre-commit checks
+
+Run `nix develop -c pre-commit run -a` from the repository root. ShellCheck
+receives both Specify helpers so it can follow sources across file batches.
+
+OpenWiki generates two sections in the [root index](../index.md). The
+`openwiki-index-headings` hook requires Files followed by Directories, each
+with a list. The index keeps all other Markdown rules. Authored pages still
+require a single title.
+
+Run `pre-commit run checkov_secrets -a` to scan tracked text files. For
+reviewed public names and policy digests, the reason follows
+`checkov:skip=CKV_SECRET_6` in a YAML comment or a JSON `$comment` field.
+Checkov reads the matching line and its immediate neighbors. Recheck the
+reason whenever those lines change and remove the directive if it no
+longer applies.
+
 ## Pre-Mutation Checks
 
 For local plans and live diffs, first follow [operator Kubernetes

@@ -76,6 +76,7 @@ drivers:
           oce-role: agents
         gatewayNodeSelector:
           oce-role: control
+        # checkov:skip=CKV_SECRET_6: Naming prefix for transport Secrets.
         transportSecretPrefix: openclaw-agent-transport
   secret:
     id: secret-kubernetes
