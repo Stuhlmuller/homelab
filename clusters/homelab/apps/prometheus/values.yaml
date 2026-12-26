@@ -64,7 +64,7 @@ kube-state-metrics:
   image:
     registry: harbor.stinkyboi.com
     repository: mirror/dhi.io/kube-state-metrics
-    tag: 2.21.0-debian13@sha256:04a0b1949395536b2d40073c2297659eac48c8867048df660e7d1f103fe2d2ac
+    tag: 2-debian13@sha256:27bb709daca1c3dfcd3752d80b0f3658b0cbbedb523954aae1a6fd5ce3563c24
   resources:
     requests:
       memory: 128Mi
@@ -120,7 +120,7 @@ prometheus:
     image:
       registry: harbor.stinkyboi.com
       repository: mirror/dhi.io/prometheus
-      tag: 3.17.0-debian13@sha256:9bce8c6df62b38d881f8646d49ee0152b0c29060e40a8feb4c4705eac53402d5
+      tag: 3-debian13@sha256:7e058705dae0e1255cfc989f22298bf254a8831e8bfb406a975f9178dc91572c
     resources:
       requests:
         memory: 1536Mi
