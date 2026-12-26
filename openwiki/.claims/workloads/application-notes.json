@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4e34fbfd2387d87d131e62d2c83520d789586a90897cd24956a07b9bd7534f8e",
+  "pageVersion": "sha256:fb5b38057c98cd9a50f9924751cb626886d6fb4d1e38c28ffc9839077fd59e2d",
   "claims": [
     {
       "id": "claim_81d091bfd2d74d578b85cb519e8ce854",
       "statement": "The legacy OpenClaw deployment requests one replica, pins 2026.11.4 and checks the Discord plugin against the gateway version.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L143-L145",
+          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L116-L118",
           "version": "repo-lines-v1:sha256:4867f8463afd48425cd28d631a85eea599a88fa6e5449d06dc2a175b2d13bb7e:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzk4NDNlYWY0NjlmMjM1NWQxNGI1ZGNiZjZjZTg5ZGZkODhhYmI0ZDdkY2MwY2ZmZTkxY2ViOWU0MDUzNDE1OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjk4NTg4ZGI5MmVhOTI1OWFkYzRhZDVjYzU1ZWUzODRlZWIwYjFmMmQ5MDcyOTllYTk0YzEwMjg0ZTIwNTcxYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWVjYTJjZWI3MjcyY2NmZDA5Y2EzYjQyZDEzYTFlZGM3ZWM3ZjA2NTg4MTA2M2E2YzU3OTQ1OGFkOTgxMTE3OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGYxMGVkY2E4YzE2YTdiZDJhMDQ0YmFhYWYyNGU5Y2UxOWJkZTA2Njk2YWQyZjIzMzJjZDc3NDhjZTA0ZjdmYyJ9"
         },
         {
@@ -15,26 +15,26 @@
           "version": "repo-lines-v1:sha256:fb84cd3073bf359b3fae09e9d348573f8175aa96547c8a7aff415cba3e0ae27b:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGQ0MGYzM2YyNDcyOTMzZGMzNjVmYmNkZWNkNzkzZDg1ZTNjMGU0YWVlMDA3OTIwNmJhNjIwMTNlM2VjYzk5MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2U0MDRiNDE3M2MyNGFkNjY0MmMyN2U3MzljOTgyYjUwMmUzOGQ1NGU3NjA2YjhhNTJkMDM3N2MzNWM0MTIzZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmRhMDRkZWNiY2IxYjJkNjE5ODY4YTBiMzg1ODAxMjdiMjY4MzA4Mjk4OGRjNjhjNzFhMGNiZjUwZTQ3OTg3NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzNiMmJkZjI5YzI1Njg2NWMzZjVkMGI0OTQ5NDlkZDE0M2EwNDUxN2ZiZDM3OGMzODU1YjBlMTgwNmI3MTQyNiJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L310-L335",
+          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L283-L308",
           "version": "repo-lines-v1:sha256:84312cf0785ad6476a67fea9146572810211d6540dc77fc2344462b6e9560a1b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyYmI5Yzc4Nzk4ZjQ3NGY0MWY4YTcxZmM1MTY2MDhkNTAwNjRiMDIyNjI4NjhjNTBmOGYwYzg4ZTZjOWFhMTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJiNWU5ZTc0MjJhOThjYzA4ZDc3MTYzNTQzMjcxM2YwNjFmMzhlZTQwZDNlNmQ0MWVkMjVkMzYyOWYzYjJhNTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU4Y2E0OWQwOTIyY2JkNWJiNTNhN2IwMmMxZjUzZGI0NTMxNjI5NTU2YWQ1OTJiOWY2ZjM1M2MzYTNlYmZkNDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdkN2ZjNzk2N2FkMmFlMWMzNzFhZDFjYTNiZGJlZTVjNmVlNmU1MGI0YmJiZGMxMDRkOGE4N2YyYjFmNTdmY2EifQ"
         },
         {
-          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L456-L458",
+          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L429-L431",
           "version": "repo-lines-v1:sha256:4867f8463afd48425cd28d631a85eea599a88fa6e5449d06dc2a175b2d13bb7e:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzk4NDNlYWY0NjlmMjM1NWQxNGI1ZGNiZjZjZTg5ZGZkODhhYmI0ZDdkY2MwY2ZmZTkxY2ViOWU0MDUzNDE1OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjk4NTg4ZGI5MmVhOTI1OWFkYzRhZDVjYzU1ZWUzODRlZWIwYjFmMmQ5MDcyOTllYTk0YzEwMjg0ZTIwNTcxYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGRhODRmYjgzNGVjOWM3ZmQyZjM4ODVhYzFiMTNiNWU1Nzc4MGZiMDRkZjFlNjIwNjI3NjhiNWE0M2ZhN2E0NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmQ3ZjY1MTE4YTczMmY5ZGI5ZTNkYjY1YjhmNTM0MzNiZTU4N2UzNGVjNmY3ZTFhZmJlYTIxYWQ2MDZiMTYxZSJ9"
         }
       ]
     },
     {
       "id": "claim_ae857b01a1394207bcdfcaa2e3b73145",
-      "statement": "OpenClaw's current startup probe budget is 900 seconds while its interactive execution default is 3600 seconds.",
+      "statement": "OpenClaw's startup probe and interactive execution timeout each allow one hour independently.",
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/openclaw/assistant/config.json#L15-L15",
           "version": "repo-lines-v1:sha256:6877f4e81c1fccdc7c5190933ab1af38d275a3d9e072c923dcca2b0743109b10:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjg3N2Y0ZTgxYzFmY2NkYzdjNTE5MDkzM2FiMWFmMzhkMjc1YTNkOWUwNzJjOTIzZGNjYTJiMDc0MzEwOWIxMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjg3N2Y0ZTgxYzFmY2NkYzdjNTE5MDkzM2FiMWFmMzhkMjc1YTNkOWUwNzJjOTIzZGNjYTJiMDc0MzEwOWIxMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWM5YzMwMDg0ZmU1MDRjMWUzMTljNTZmOTEwZWNmNGM0N2YxYTg3ZjM4YWFiOTYyNGViZTQzYmU3YzdlMWQ4NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGU3ODdiY2Y3YjkyOGIyZmZhMGE0ZGQ1Y2E3MjFmYWQ5MDk1NTQ0NTlkMzc1NDQ1M2ExNThkM2VjZDRjOGRiMSJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L514-L516",
-          "version": "repo-lines-v1:sha256:ae903cdb153a325cfc43da3f30c31e8d15dc49b91494976563edbec16b03aefa:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGRlNzcyNjgyMzU5NDUxZjgyMDYwYjJmZTI1YjM5MmY2Y2RjOTNjMjQ3NTU5MzNmMDFkMzJlYTc5MDY3NGZhNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2YzYmM5ZjcxNDlmNjVlYzE3Mzg0YTRkNzk4YWQ0NTg4MGUzYzhkZWU0NWZlYjVjODVkYjE2NDY3ZTZhMjA0YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWY0YzZjODc3ZDRlMjBkZGI0MzA4MmUyZDZjMGU5ZTU5ZWQ0YmRiNTJlMDYyN2JkNDFlODcwYmViZTYxYmIzZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzE1NDkzMjgzNjMzNGJiODhjMzI0NmYyMjRkYTU5Y2RlNDMwMGY3YWM1NzgxZjg5YjgzNjM4YWZmM2FkODI3MiJ9"
+          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L480-L491",
+          "version": "repo-lines-v1:sha256:a7567017b7611fb7ffa34de39f1290d7ec887b29f2fe9968f51c086c58126c96:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzZjUyZjcyNGM3ODEwZWY3ZjBhYzM1ODkyYTdlMjJhOTg1NWY5NDRhN2M0MjFhYmQ2YzM3Y2Y0ZWM1MTBkMmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdmM2JjOWY3MTQ5ZjY1ZWMxNzM4NGE0ZDc5OGFkNDU4ODBlM2M4ZGVlNDVmZWI1Yzg1ZGIxNjQ2N2U2YTIwNGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc3YWJjY2ZmNzQ4OWYyNGQxNmM0MDk0YTg3YjBjNDM5NWJmZDk3M2E3Zjg5OGZiOTg0OGVlZGY1NTkwMTI2NDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMxNTQ5MzI4MzYzMzRiYjg4YzMyNDZmMjI0ZGE1OWNkZTQzMDBmN2FjNTc4MWY4OWI4MzYzOGFmZjNhZDgyNzIifQ"
         }
       ]
     },
@@ -99,6 +99,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T07:26:23.750Z"
+    "at": "2026-12-26T09:57:42.109Z"
   }
 }

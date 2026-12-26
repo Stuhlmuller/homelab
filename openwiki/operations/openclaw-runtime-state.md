@@ -5,7 +5,7 @@ description: "OpenClaw local SQLite and NFS ownership, Talos subPath mount failu
 tags: ["operations", "openclaw", "storage"]
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T08:28:56.394Z
+    at: 2026-12-26T09:57:42.109Z
 sources:
   - id: openwiki-source-ab3ca049e4829053c335f750
     resource: repo://clusters/homelab/apps/openclaw/retirement-reader.yaml
@@ -13,7 +13,7 @@ sources:
     resource: repo://clusters/homelab/apps/openclaw/runtime-backup.yaml
   - id: openwiki-source-b26876230e53fd853d7bcbea
     resource: repo://clusters/homelab/apps/openclaw/values.yaml
-generated: { by: "codex", at: "2026-12-26T08:28:56.394Z" }
+generated: { by: "codex", at: "2026-12-26T09:57:42.109Z" }
 ---
 
 # OpenClaw Runtime State
@@ -108,9 +108,12 @@ snapshot cache to `emptyDir` has no demonstrated NFS benefit; no filesystem
 change is proposed on this evidence.
 
 Separately, Kubernetes events record two startup-probe kills; one app attempt
-ran from 05:09:10 to 05:15:10 UTC before exit 137. The declared startup budget
-is now 900 seconds instead of six minutes; readiness and liveness are unchanged.
-This removes that premature termination boundary, not the native timeout.
+ran from 05:09:10 to 05:15:10 UTC before exit 137. The subsequent 15-minute
+budget also allowed Kubernetes to interrupt Doctor during session migration.
+The [startup probe](../../clusters/homelab/apps/openclaw/values.yaml) now
+allows 720 failures at five-second intervals. Check Pod events for a startup
+probe kill before diagnosing a native repair failure. Readiness and liveness
+remain unchanged.
 Require actual gateway responsiveness and Pod readiness after deployment.
 
 Source: [OpenClaw runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/openclaw/README.md).

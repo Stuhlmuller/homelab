@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:7cf4e5212d9caac9c904dfee44d1661b320fbbc667e0f89b9f2f736666e63831",
+  "pageVersion": "sha256:ccb9801e7c51065369194a3ae6ded340637dad321b37d595d4adb867d8037ce3",
   "claims": [
     {
       "id": "claim_838040346bb442c4847566af9f4b08e1",
@@ -19,10 +19,20 @@
           "version": "repo-lines-v1:sha256:94dae48f3bef7f0e5dbfbfa3e3742d2853f27533f56b194a6fdfc0b92dd3b2e9:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTkwODVlNTAxMzU4ZDRlZDg2YmViOGE1ZTAwNGQ2NmZlMmFmMGVkZDJhYjcxMzNmODQyZDk1N2VlNjA0M2Q0OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTg3ZjcyYmUzNGJiZjA3NTYzZTdiNjNiYzQ0YzRiNTcyYjkxMTcyN2YzNDMyNzNmMTdkZmNhN2FkMDY4YmNkMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGIzOTU3MGU2Nzc5YjgyZGM4YWMxODE1NzNiNzA0ZjFmMzZhYzMxNmY3MTI4ODY3NzUyZGVmMTA3YjkyNDQ4NCJ9"
         }
       ]
+    },
+    {
+      "id": "claim_cf047c6ecc6947f180cbbada8408ff4c",
+      "statement": "The OpenClaw gateway startup probe allows 720 consecutive failures at five-second intervals during cold migration.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L480-L491",
+          "version": "repo-lines-v1:sha256:a7567017b7611fb7ffa34de39f1290d7ec887b29f2fe9968f51c086c58126c96:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzZjUyZjcyNGM3ODEwZWY3ZjBhYzM1ODkyYTdlMjJhOTg1NWY5NDRhN2M0MjFhYmQ2YzM3Y2Y0ZWM1MTBkMmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdmM2JjOWY3MTQ5ZjY1ZWMxNzM4NGE0ZDc5OGFkNDU4ODBlM2M4ZGVlNDVmZWI1Yzg1ZGIxNjQ2N2U2YTIwNGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc3YWJjY2ZmNzQ4OWYyNGQxNmM0MDk0YTg3YjBjNDM5NWJmZDk3M2E3Zjg5OGZiOTg0OGVlZGY1NTkwMTI2NDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMxNTQ5MzI4MzYzMzRiYjg4YzMyNDZmMjI0ZGE1OWNkZTQzMDBmN2FjNTc4MWY4OWI4MzYzOGFmZjNhZDgyNzIifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T08:28:56.394Z"
+    "at": "2026-12-26T09:57:42.109Z"
   }
 }

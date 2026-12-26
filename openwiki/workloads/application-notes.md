@@ -18,10 +18,10 @@ sources:
     resource: repo://clusters/homelab/apps/sonarr/values.yaml
   - id: openwiki-source-3e203a00323f8ed0fc26d26c
     resource: repo://clusters/homelab/argocd/self-management/renovate-priority.yaml
-generated: { by: "codex", at: "2026-12-26T07:22:52.690Z" }
+generated: { by: "codex", at: "2026-12-26T09:57:42.109Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T07:26:23.750Z
+    at: 2026-12-26T09:57:42.109Z
 ---
 
 # Application Notes
@@ -286,8 +286,9 @@ state-aware rollback.
 
 On September 27, the upgraded gateway entered a 47-restart loop: it bound HTTP
 after 87 seconds but remained event-loop-blocked while starting Discord, so the
-two-minute startup probe terminated it before startup settled. The startup
-budget was then raised to six minutes; current values allow 15 minutes.
+two-minute startup probe terminated it before startup settled. The current
+startup probe allows one hour for cold starts that include session migration.
+The one-hour interactive execution timeout is a separate setting.
 Readiness still removes an unresponsive pod quickly,
 and the existing six-minute liveness budget still bounds a later hang.
 The recovered pod then exceeded its `6Gi` aggregate ephemeral-storage limit and
