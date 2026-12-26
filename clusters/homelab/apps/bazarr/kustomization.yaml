@@ -12,6 +12,8 @@ resources:
   - qnap-storage.yaml
   - local-storage.yaml
   - networkpolicy.yaml
+  - reconcile-access.yaml
+  - reconcile-job.yaml
 configMapGenerator:
   - name: bazarr-bootstrap
     files:

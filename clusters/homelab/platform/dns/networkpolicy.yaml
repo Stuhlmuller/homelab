@@ -200,7 +200,7 @@ spec:
               operator: In
               values:
                 - bazarr
-                - cleanuparr
+                - bazarr-reconcile
                 - deluge
                 - dispatcharr
                 - maintainerr

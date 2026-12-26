@@ -57,7 +57,7 @@ servers:
           expr type() in ['A', 'AAAA'] && (
           name() in [
           'affine.stinkyboi.com.', 'adguard.stinkyboi.com.', 'argocd.stinkyboi.com.',
-          'bazarr.stinkyboi.com.', 'cleanuparr.stinkyboi.com.', 'maintainerr.stinkyboi.com.',
+          'bazarr.stinkyboi.com.', 'maintainerr.stinkyboi.com.',
           'stinkyboi.com.', 'www.stinkyboi.com.', 'compass.stinkyboi.com.', 'deluge.stinkyboi.com.', 'dispatcharr.stinkyboi.com.',
           'grafana.stinkyboi.com.', 'gym.stinkyboi.com.', 'harbor.stinkyboi.com.', 'home.stinkyboi.com.',
           'id.stinkyboi.com.', 'kagent.stinkyboi.com.', 'langfuse.stinkyboi.com.', 'litellm.stinkyboi.com.', 'mastodon.stinkyboi.com.',
