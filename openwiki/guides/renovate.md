@@ -60,11 +60,12 @@ chart archive checksums, provenance, publication and consumer gates still
 apply; these rules neither rewrite a chart to an unverified digest nor waive
 its artifact checks. Workload images and GitHub Actions retain digest pinning.
 
-Resolve the runner version from its pinned digest before testing. In the AdGuard Deployment, only the DNS image belongs to Argo CD
-Image Updater. Keep the Python init image eligible for Renovate in the same
-file. The [OpenWiki viewer](argocd-image-updater.md#openwiki-runtime-updates)
-excludes NGINX only in that Deployment. The native test also checks the
-same image remains eligible in another workload.
+[Repository configuration](../../renovate.json) reserves all Kubernetes
+runtime images for Argo CD Image Updater, including init containers and
+unenrolled images. It disables Kubernetes and Helm values extraction and
+excludes Docker dependencies under `clusters/**` for mixed managers such
+as Kustomize. Dockerfile build inputs and OCI chart versions in Terragrunt
+remain eligible. The repository validation job checks this boundary.
 
 For manager/config changes, install the runner version declared in the CronJob
 into an isolated temporary npm prefix with `--ignore-scripts`, then run:

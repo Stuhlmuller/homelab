@@ -28,6 +28,23 @@ jobs:
       - name: Check whitespace
         run: git diff --check ${{ github.event.pull_request.base.sha || github.event.before }} HEAD
 
+      - name: Check runtime image ownership
+        run: |
+          ownership='
+            .kubernetes.enabled == false and
+            .["helm-values"].enabled == false and
+            (.packageRules[-1] | del(.description) == {
+              matchDatasources: ["docker"],
+              matchFileNames: ["clusters/**"],
+              enabled: false
+            })
+          '
+          jq -e "$ownership" renovate.json
+          if jq '.packageRules[-1].enabled = true' renovate.json | jq -e "$ownership"; then
+            echo "Expected validation to reject a second runtime image writer"
+            exit 1
+          fi
+
       - name: Set up kubectl
         uses: chainguard-actions/azure-setup-kubectl@2ad05fe95cf506fce3592286a8696020596961d8 # v5.2.0
         with:
