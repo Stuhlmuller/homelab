@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:22a611a9a74e4dd6a15b470399255949fa00ea3dadf352f43d98ac1f44c6e071",
+  "pageVersion": "sha256:c672ca82c0a53ca8235b2435a40342d133014773b146fc89285f94ea6d9417ba",
   "claims": [
     {
       "id": "claim_55b86ee1a2c84c38b6ee21ad09016edc",
@@ -11,10 +11,20 @@
           "version": "repo-file-v1:sha256:ef192d74ece92265eb6ad13ebb8e591a8824da42f405db46588fb03baa09ada9"
         }
       ]
+    },
+    {
+      "id": "claim_e92297ad9be748e9af67cad97798deb4",
+      "statement": "The dedicated Kuma status route matches only GET and HEAD for /status, /api/status-page, /assets and the exact /icon.svg path.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/uptime-kuma/status-pages/httproute.yaml#L17-L25",
+          "version": "repo-lines-v1:sha256:81bbdb01ac8336f8c257f1238ea229a22c12733e98203f69d2146cdc04616f73:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFiZTRhMTk4ZjFjMmY0NTFhMmU3YWVhMDQ3MWI1NDA1MzY5MWQ0MWMzZDczZjQ4MTE1ZmEyNDE0NTQ1MGM2MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzg5M2RkYWM3OGUyNTQyZjZkNzZiOWY4MDgyZWNiYmY3YTdiZTk3NTRkOTM2ZTkxYWRjYjY1MWZmYzE2MjIwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODhjZGVlMGVkMTlkYTMxMWZkYmYwNDZjOGY5YzgxODcwOGFhNjA4MjJiYTkyNGI2YzQxNDhmNGVkYjE1OTRhMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjIsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODNiMjNkNGRlZDRhNmU2YWRmOTY1YmI0NDU1ZTU0ZjA0YWZhNTZiYzFiMzA5MDQyNGU0MmQ0ZTZkYjI0MmE5YiJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T07:12:41.562Z"
+    "at": "2026-12-26T07:16:50.388Z"
   }
 }

@@ -20,18 +20,18 @@ sources:
     resource: repo://clusters/homelab/apps/tailscale/ci-rbac.yaml
   - id: openwiki-source-f9b9c190e30dec01f9ffe9c9
     resource: repo://IaC/terragrunt-catalog/modules/entra-owner-mail/main.tf
-  - id: openwiki-source-28e9ad16a9c1de1dc6056156
-    resource: repo://IaC/terragrunt-catalog/modules/entra-retained-mac-pilot/main.tf
+  - id: openwiki-source-36a81b8df2522ca602cb009b
+    resource: repo://IaC/terragrunt-catalog/modules/entra-retained-mac-user/main.tf
   - id: openwiki-source-5edf712b7916c34ad7d2c410
     resource: repo://IaC/terragrunt-catalog/modules/tailscale-access/main.tf
-  - id: openwiki-source-96fd4f3e569f8bc04da5259d
-    resource: repo://IaC/terragrunt-catalog/units/operator/entra-stuhlmuller-pilot-user/terragrunt.hcl
+  - id: openwiki-source-17bba02a54a95c46982e88fc
+    resource: repo://IaC/terragrunt-catalog/units/operator/entra-retained-mac-user/terragrunt.hcl
   - id: openwiki-source-a4ff1ea3fe1e8ea4c41d8c7e
     resource: repo://IaC/terragrunt-catalog/units/operator/tailscale-access/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-26T07:03:58.984Z" }
+generated: { by: "codex", at: "2026-12-26T07:16:50.388Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T07:03:58.984Z
+    at: 2026-12-26T07:16:50.388Z
 ---
 
 # Secrets And Identity

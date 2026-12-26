@@ -214,3 +214,8 @@ IaC/homelab/**/terragrunt.values *.hcl
 
 # Replaced by the Terragrunt session policy and OpenTofu role tests
 /scripts/ci/terragrunt-credential-duration-test.py
+
+# Keep n8n workflow exports outside Git
+**/n8n/workflows/
+**/workflows/n8n/
+*.n8n.json

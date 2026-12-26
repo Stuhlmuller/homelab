@@ -1,0 +1,13 @@
+[extend]
+useDefault = true
+
+# The staged hook and PR history scan share these rules.
+[[rules]]
+id = "n8n-export-path"
+description = "Keep n8n workflow exports outside Git"
+path = '''(?i)(?:^|/)(?:workflows/n8n/|n8n/workflows/|[^/]*\.n8n\.json$)'''
+
+[[rules]]
+id = "n8n-workflow"
+description = "Keep n8n workflow definitions outside Git, even when renamed"
+regex = '''(?i)(?:n8n-nodes-base|@n8n/n8n-nodes-langchain|(?:@[^/"\s]+/)?n8n-nodes-[\w-]+)\.[\w-]+|"(?:pinData|executionOrder)"\s*:|"nodes"\s*:\s*\[\s*\]\s*,\s*"connections"\s*:'''
