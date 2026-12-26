@@ -14,8 +14,8 @@ sources:
     resource: repo://clusters/homelab/apps/maintainerr/values.yaml
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T23:55:58.769Z
-generated: { by: "codex", at: "2026-12-26T23:55:58.769Z" }
+    at: 2026-12-26T23:59:11.195Z
+generated: { by: "codex", at: "2026-12-26T23:59:11.195Z" }
 ---
 
 # Maintainerr

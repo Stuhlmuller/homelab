@@ -303,3 +303,57 @@ spec:
         metadataPolicy: None
         key: harbor-proxy-ghcr-pull
         property: .dockerconfigjson
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: eso-harbor-proxy-dhi-pull
+  namespace: argocd
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: eso-harbor-proxy-dhi-pull
+  namespace: argocd
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames: ["harbor-proxy-dhi-pull"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: eso-harbor-proxy-dhi-pull
+  namespace: argocd
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: eso-harbor-proxy-dhi-pull
+subjects:
+  - kind: ServiceAccount
+    name: eso-harbor-proxy-dhi-pull
+    namespace: argocd
+---
+apiVersion: external-secrets.io/v1
+kind: ClusterSecretStore
+metadata:
+  name: eso-harbor-proxy-dhi-pull
+spec:
+  conditions:
+    - namespaces: [kube-system]
+  provider:
+    kubernetes:
+      remoteNamespace: argocd
+      server:
+        url: https://kubernetes.default.svc
+        caProvider:
+          type: ConfigMap
+          name: kube-root-ca.crt
+          namespace: argocd
+          key: ca.crt
+      auth:
+        serviceAccount:
+          name: eso-harbor-proxy-dhi-pull
+          namespace: argocd
