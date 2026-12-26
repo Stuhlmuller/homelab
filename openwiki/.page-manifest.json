@@ -99,13 +99,6 @@
       "completedBy": "codex",
       "completedRunId": "03321345-2d9c-49f3-ace6-47411d8c6887"
     },
-    "/openwiki/guides/harbor-tailscale-production.md": {
-      "pageVersion": "sha256:9a3723fc63d38c2171f480e9f301b52a500eed764a11e0b98d89aa657db4e761",
-      "completedBy": "codex",
-      "completedRunId": "f4d388ee-d5c1-4a80-9c66-fb3bd590b578",
-      "gitHead": "e27453fa05ee9e981729908b5f43785ae989b0ee",
-      "sourceFingerprint": "sha256:fcb03afa513a820cda74b2edb72b93cba18ec0e39d1b10511aaee591197ebf77"
-    },
     "/openwiki/guides/kagent.md": {
       "gitHead": "c72c83fcbd0dc7661fcc54a45ba5343f1abd1aa5",
       "sourceFingerprint": "sha256:2407d2d99c654e858597ed143ec7e70d4acbd738ef76c19ac87e8e54c7cce458",
@@ -247,18 +240,18 @@
       "completedRunId": "f4c3520b-6a79-4e57-81a0-8048bc6447f9"
     },
     "/openwiki/operations/openclaw-runtime-state.md": {
-      "gitHead": "fb3048093edec09e0760caeef5e90bc132cd753c",
-      "sourceFingerprint": "sha256:1c04124182510c3989d2a3d8e2494c9d9bdc52b13e1780305fa98e4c8b77dc01",
       "pageVersion": "sha256:20c0b7e8a18ac9a6235e3ddf72973c707363916b6159c4724f9f1fc8724b527e",
       "completedBy": "codex",
-      "completedRunId": "18d30d71-cd07-4d03-b47b-e6b87b4c07e4"
+      "completedRunId": "18d30d71-cd07-4d03-b47b-e6b87b4c07e4",
+      "gitHead": "fb3048093edec09e0760caeef5e90bc132cd753c",
+      "sourceFingerprint": "sha256:1c04124182510c3989d2a3d8e2494c9d9bdc52b13e1780305fa98e4c8b77dc01"
     },
     "/openwiki/operations/validation-gates.md": {
-      "gitHead": "fb3048093edec09e0760caeef5e90bc132cd753c",
-      "sourceFingerprint": "sha256:1c04124182510c3989d2a3d8e2494c9d9bdc52b13e1780305fa98e4c8b77dc01",
       "pageVersion": "sha256:8d32ba45abf74427b034151aa893c6defc189751a51b161423aba15b451671b7",
       "completedBy": "codex",
-      "completedRunId": "18d30d71-cd07-4d03-b47b-e6b87b4c07e4"
+      "completedRunId": "18d30d71-cd07-4d03-b47b-e6b87b4c07e4",
+      "gitHead": "fb3048093edec09e0760caeef5e90bc132cd753c",
+      "sourceFingerprint": "sha256:1c04124182510c3989d2a3d8e2494c9d9bdc52b13e1780305fa98e4c8b77dc01"
     },
     "/openwiki/operations/wiki-maintenance.md": {
       "gitHead": "955d8da6614c54d546c8bb5dcb70ba6bed194b8e",
