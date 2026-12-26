@@ -565,25 +565,33 @@ class MediaTests(unittest.TestCase):
                     )
                 )
 
-    def test_cloudnativepg_tools_require_n8n_recovery(self):
-        repository = "proxy-ghcr/cloudnative-pg/postgresql"
-        targets = [("n8n-postgres", {}, False)]
-
-        def promote():
-            return p.require_recovery(
-                repository, "18.7-standard-trixie", self.new, targets
-            )
-
-        with patch.object(p, "kubernetes", return_value=self.job) as lookup:
-            self.assertEqual(promote(), self.new)
-            lookup.assert_called_once_with(
-                "/apis/batch/v1/namespaces/automation/cronjobs/n8n-postgres-backup"
-            )
-            self.job["spec"]["suspend"] = True
-            self.assertIsNone(promote())
-            self.job["spec"]["suspend"] = False
-            targets.append(("unknown", {}, False))
-            self.assertIsNone(promote())
+    def test_cloudnativepg_tools_require_each_active_consumers_backup(self):
+        repo = "proxy-ghcr/cloudnative-pg/postgresql"
+        tag = "18.7-standard-trixie"
+        jobs = {
+            "n8n-postgres": "automation/cronjobs/n8n-postgres-backup",
+            "harbor-runtime": "harbor/cronjobs/harbor-postgres-backup",
+        }
+        targets = [(name, {}, True) for name in jobs]
+        self.assertEqual(p.require_recovery(repo, tag, self.new, targets), self.new)
+        for name, job in jobs.items():
+            with (
+                self.subTest(name=name),
+                patch.object(
+                    p,
+                    "kubernetes",
+                    side_effect=lambda path: (
+                        {"spec": {"suspend": True}} if path.endswith(job) else self.job
+                    ),
+                ),
+            ):
+                self.assertIsNone(p.require_recovery(repo, tag, self.new, targets))
+                others = [target for target in targets if target[0] != name]
+                self.assertEqual(
+                    p.require_recovery(repo, tag, self.new, others), self.new
+                )
+        targets.append(("unknown", {}, True))
+        self.assertIsNone(p.require_recovery(repo, tag, self.new, targets))
 
     def test_postgres_checks_all_consumers_of_only_the_requested_tag(self):
         repo = "proxy-dockerhub/library/postgres"
