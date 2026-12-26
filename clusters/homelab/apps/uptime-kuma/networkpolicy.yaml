@@ -60,6 +60,16 @@ spec:
           kubernetes.io/metadata.name: media
       podSelector:
         matchLabels:
+          app.kubernetes.io/name: maintainerr
+    ports:
+    - protocol: TCP
+      port: 15008
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: media
+      podSelector:
+        matchLabels:
           app.kubernetes.io/name: bazarr
     ports:
     - protocol: TCP

@@ -123,9 +123,9 @@
     },
     {
       "id": "maintainerr",
-      "lifecycle": "suspended",
+      "lifecycle": "active",
       "source": "clusters/homelab/apps/maintainerr/values.yaml",
-      "reason": "Maintainerr is paused at zero replicas for worker capacity. Its workload and HTTP monitors retain their history.",
+      "reason": "Workload and HTTP readiness cover the active Maintainerr deployment.",
       "monitorIds": [
         "maintainerr-workloads",
         "maintainerr-http"
@@ -798,7 +798,7 @@
     "intervalSeconds": 60,
     "timeoutSeconds": 10,
     "retries": 1,
-    "enabled": false,
+    "enabled": true,
     "meaning": "Every listed active workload has fresh, unique desired and available/ready signals; desired replicas must be positive.",
     "limitations": "Kubernetes readiness and current generation, not an end-to-end user transaction; missing/stale sources fail. ",
     "sourceSignals": [
@@ -2809,7 +2809,7 @@
     "intervalSeconds": 60,
     "timeoutSeconds": 10,
     "retries": 1,
-    "enabled": false,
+    "enabled": true,
     "meaning": "Application readiness and database health.",
     "limitations": "Backend health only; no redirect or authentication response accepted. Does not prove ingress, user login, or external dependencies beyond endpoint semantics."
   },
