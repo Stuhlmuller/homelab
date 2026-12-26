@@ -563,3 +563,7 @@ The Kagent controller needs both its Cilium API egress and a matching
 for TCP 6443. Repeated SYN packets without replies after database migrations
 indicate a missing return path or host denial. Verify the controller identity
 and manager startup before changing probes.
+
+Terragrunt owns the Kagent Application registration. Reconcile that unit
+if the Application disappears. Argo self-healing corrects drift in its
+children while the registration exists. Pruning remains disabled.

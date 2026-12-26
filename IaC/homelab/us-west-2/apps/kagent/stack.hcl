@@ -10,7 +10,7 @@ inputs = {
       automated = {
         enabled  = true
         prune    = false
-        selfHeal = false
+        selfHeal = true
       }
       retry = {
         limit   = 5
