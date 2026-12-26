@@ -100,10 +100,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/traefik/stack.hcl
   - id: openwiki-source-c930834bd7a98c0fced6f108
     resource: repo://projects/deluge-metrics/daemon-status.py
-generated: { by: "codex", at: "2026-12-26T20:37:50.971Z" }
+generated: { by: "codex", at: "2026-12-26T20:46:43.244Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T20:37:50.971Z
+    at: 2026-12-26T20:46:43.244Z
 ---
 
 # Workload Inventory
@@ -731,10 +731,11 @@ Istio principals before resuming paused clients. On failure keep all clients
 paused and restore the matching policy and account revision for the affected
 workload. Do not reset the retained database or rerun a bootstrap hook to
 repair a network failure.
-Kustomize copies its template into `mastodon-restore-verification-v4` for
+Kustomize copies its template into `mastodon-restore-verification-v5` for
 immediate first verification. Both verifiers select `batch-memory=6gi-plus`
-and share the exclusive batch slot on each eligible node. They use the backup
-Job's PostgreSQL digest from Harbor through the existing
+and share the exclusive batch slot on each eligible node. Keep the server, dump client and verifier on one hardened digest. An 18.6
+dump client exported internal column settings from 18.7 that prevented restore.
+Pull through the existing
 [Talos mirror reader](../guides/harbor-image-mirroring.md#mirror-reader-prerequisite).
 Verify a pull from each eligible node before rollout. Both paths restore a
 checksum-verified dump into disposable storage with a read-only backup mount

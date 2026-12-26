@@ -42,10 +42,10 @@ sources:
     resource: repo://projects/deluge-metrics/deluge-daemon-status-test.py
   - id: openwiki-source-10c0c61cbb86e3690d1b2247
     resource: repo://specs/005-retire-public-app-dns/spec.md
-generated: { by: "codex", at: "2026-12-26T19:57:03.933Z" }
+generated: { by: "codex", at: "2026-12-26T20:46:43.244Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T19:57:03.933Z
+    at: 2026-12-26T20:46:43.244Z
 ---
 
 # Validation Gates
@@ -1413,7 +1413,7 @@ data or an added field still fails the raw-Secret gate.
 
 The [scheduled verifier](../../clusters/homelab/apps/mastodon/restore-verification-cronjob.yaml)
 runs at 03:35 America/Los_Angeles after the backup execution window. Kustomize
-copies that same isolated template into `mastodon-restore-verification-v4` for
+copies that same isolated template into `mastodon-restore-verification-v5` for
 immediate verification. The route/recovery fixtures check template equality,
 schedule, exclusive batch placement, use of the backup's Harbor image, read-only
 backup access, disabled API-token mounting, and absence of production database
