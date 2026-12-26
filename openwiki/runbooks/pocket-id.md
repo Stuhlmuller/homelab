@@ -218,8 +218,24 @@ replacement and any API callers have service tokens. Never merge accounts
 on email alone. To restore the chooser as the default, set only Generic
 OAuth `auto_login` to false.
 
-The configured Grafana admin credential returned 401 for the users API
-during initial discovery. Verify local recovery before removing Entra.
+### Grafana emergency login
+
+Use the [local form](https://grafana.stinkyboi.com/login?disableAutoLogin=true)
+with the credentials in the [SSM contract](../../clusters/homelab/apps/grafana/externalsecret.yaml).
+The local server administrator is independent of Pocket ID. On 26 December
+the stored login had drifted and the managed password failed for the
+original account. After verifying the local administrator had no SSO
+binding, the [Grafana CLI](https://grafana.com/docs/grafana/latest/cli/)
+reset its password from stdin and the authenticated profile API restored
+the managed login on the same ID. A fresh local session returned server
+administrator ID 1 and could list users. Check both after a restore.
+Changing the bootstrap Secret alone does not update an existing database.
+
+Grafana accepts `monitoring-users` as Viewer and `monitoring-admins` as
+organization Admin when assigned to its client. Admin takes precedence.
+Keep server administration separate. During transition `grafana-pilot`
+remains Viewer. For rollback restore the old client binding before reverting
+the mapping.
 
 ## Additional native clients
 
@@ -389,7 +405,7 @@ and [application](../guides/sso-apps.md) guides for the machine paths.
 
 | Application and build | Previous login | New method or candidate | Pocket ID group | Individual identity | Local password | Seamless SSO | Live evidence | Remaining limitations |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Grafana 13.4.1 | Entra and local | [Generic OAuth](https://grafana.com/docs/grafana/latest/setup-grafana/configure-access/configure-authentication/generic-oauth/) | grafana-pilot | Yes | Retained | Auto-start configured | Browser reached issuer, recovery API 401 | Viewer only. Verify account IDs, dashboard ownership, admin recovery and Entra role parity. |
+| Grafana 13.4.1 | Entra and local | [Generic OAuth](https://grafana.com/docs/grafana/latest/setup-grafana/configure-access/configure-authentication/generic-oauth/) | grafana-pilot | Yes | Retained | Auto-start configured | Local recovery session and admin API passed | Verify role sync on a fresh Pocket ID login before retiring Entra. |
 | Immich 3.4.2 | Local | [OIDC](https://docs.immich.app/administration/oauth/) | immich-pilot | Yes | Retained | Automatic after linking | Admin linked, OAuth session present | Precreate and link with openid only. Check library ownership and mobile uploads. |
 | AFFiNE 0.27.2 | Local | [OIDC](https://github.com/toeverything/AFFiNE/blob/v0.27.2/packages/backend/server/src/plugins/oauth/providers/oidc.ts) | affine-pilot | Yes | Retained | Untested | Envoy 1/1 | The owner email was unverified. Verify control independently before binding, then compare workspace ownership and desktop sync. |
 | Langfuse 4.105.0 | Local | [Custom OIDC](https://langfuse.com/self-hosting/security/authentication-and-sso) | langfuse-pilot | Yes | Retained | Untested | Both providers live, no linked account | Signup closed. Verify signed-in linking, organization roles and ingestion. |
