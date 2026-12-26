@@ -17,7 +17,7 @@
   "pinDigests": true,
   "packageRules": [
     {
-      "description": "The dedicated Harbor DHI writer owns these runtime pins.",
+      "description": "Reserve Docker Hardened Image digests for Argo CD Image Updater.",
       "matchDatasources": ["docker"],
       "matchPackageNames": ["harbor.stinkyboi.com/homelab/dhi/**", "harbor.stinkyboi.com/mirror/dhi.io/**", "mirror/dhi.io/**"],
       "enabled": false
@@ -346,7 +346,7 @@
       "description": "Argo CD runtime digest ownership",
       "matchDatasources": ["docker"],
       "matchPackageNames": ["harbor.stinkyboi.com/mirror/renovatebot/renovate"],
-      "matchFileNames": ["clusters/homelab/apps/renovate/cronjob.yaml", "clusters/homelab/apps/renovate/dhi-cronjob.yaml"],
+      "matchFileNames": ["clusters/homelab/apps/renovate/cronjob.yaml"],
       "enabled": false
     },
     {

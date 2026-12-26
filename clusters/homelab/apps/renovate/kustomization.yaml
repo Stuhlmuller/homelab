@@ -14,8 +14,6 @@ resources:
   - acceptance-source-review-networkpolicy.yaml
   - acceptance-final-report-networkpolicy.yaml
   - cronjob.yaml
-  - dhi-cronjob.yaml
-  - harbor-dhi-reader.yaml
   - externalsecret.yaml
   - harbor-ghcr-reader.yaml
   - local-cache-pvc.yaml
@@ -40,8 +38,6 @@ configMapGenerator:
   - name: renovate-config
     files:
       - config.js
-      - dhi.js
-      - dhi.json
   - name: renovate-cache-init
     files:
       - cache-init.cjs
