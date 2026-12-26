@@ -9,8 +9,12 @@ tags: [homelab, guides]
 
 ## Container-only pilot on acer
 
-The operator pilot is paused during the Cilium primary-CNI transition.
-The AgentBox StatefulSet and inference Deployment both specify zero replicas.
+The operator pilot runs one workspace. The inference proxy stays at zero
+replicas during the Cilium transition. The agent requests 192 MiB, twice
+its observed hourly peak of 92 MiB rounded up, and retains its 2 GiB limit.
+This frees 320 MiB for scheduling the hourly Renovate job on acer.
+Check the working set again during interactive use. Revert the request if
+sustained demand exceeds it and repeat the initializer release below.
 Both PVCs remain retained. Keep `agentbox-pilot-b` closed and leave the Kata
 Application disabled.
 The earlier worker qualification and developer onboarding plan below is
