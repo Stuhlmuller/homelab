@@ -37,11 +37,11 @@
       "completedRunId": "fa8a5ea9-98de-4d76-82d8-8722f1c9ef0a"
     },
     "/openwiki/architecture/storage-and-state.md": {
-      "gitHead": "d175c7954b945f208c66b36a6d375f86d8883490",
-      "sourceFingerprint": "sha256:cd8ef6d6a2b3045c56e2d94fd528da9b88a985d8b1c8daad75e7a3ad894dc660",
-      "pageVersion": "sha256:79c282525f90e2e168006d748dbabc0fb405dc5f7d3f6edcdbf5fea18f7b5012",
+      "pageVersion": "sha256:fa22a20a0a8a89fa8ebb3773b418b263eb2ada6fa5f430d81f4a0f41e64f34ee",
       "completedBy": "codex",
-      "completedRunId": "03f98b62-e0fa-425b-bd5e-db0d310370ed"
+      "completedRunId": "8393420b-902b-4731-987b-a98a912148d8",
+      "gitHead": "0e5dcfc6434a9be4e44fb9f8ab7cdcdc5140f8f0",
+      "sourceFingerprint": "sha256:5ab45ebcd09762ab84ab07af0e9d20d187f6c411801067080fb7cb40b4bd4b7f"
     },
     "/openwiki/evidence/openclaw-enterprise-acceptance.md": {
       "gitHead": "23227e92bf864fa8e4744aa0b23f5802de05d498",
@@ -177,11 +177,11 @@
       "completedRunId": "d61ab1f5-285c-4ed8-a17a-3b49ec951683"
     },
     "/openwiki/guides/storage-nfs.md": {
-      "pageVersion": "sha256:8fe9f7ec296493f6bba094627eeee52c109ab73ca88838315557230755d25934",
+      "pageVersion": "sha256:16e9ce84710f806243174eea75989bd3cf082afb70c7923489b6816d5df38864",
       "completedBy": "codex",
-      "completedRunId": "45722c09-f6ac-4715-a587-1dc7b5412f89",
-      "gitHead": "8596e0e6f206f4b4884d0b303098b132d1f68886",
-      "sourceFingerprint": "sha256:8be6a20ee1546e27267a19492e2450220c8c58e2360e21145e9014cc20c786e1"
+      "completedRunId": "8393420b-902b-4731-987b-a98a912148d8",
+      "gitHead": "0e5dcfc6434a9be4e44fb9f8ab7cdcdc5140f8f0",
+      "sourceFingerprint": "sha256:5ab45ebcd09762ab84ab07af0e9d20d187f6c411801067080fb7cb40b4bd4b7f"
     },
     "/openwiki/guides/talos-control-plane-maintenance.md": {
       "gitHead": "a101a6637dedc3171e9da3b5623c37e333f82a8e",
@@ -296,11 +296,11 @@
       "completedRunId": "4c9b7262-714a-49f2-8562-2f5fa38cf5c0"
     },
     "/openwiki/runbooks/cilium.md": {
+      "gitHead": "8596e0e6f206f4b4884d0b303098b132d1f68886",
+      "sourceFingerprint": "sha256:8be6a20ee1546e27267a19492e2450220c8c58e2360e21145e9014cc20c786e1",
       "pageVersion": "sha256:32c76a749e1145934c3420f00bbe6cf8a68ad3059fbaefaab71b440086a2674a",
       "completedBy": "codex",
-      "completedRunId": "45722c09-f6ac-4715-a587-1dc7b5412f89",
-      "gitHead": "8596e0e6f206f4b4884d0b303098b132d1f68886",
-      "sourceFingerprint": "sha256:8be6a20ee1546e27267a19492e2450220c8c58e2360e21145e9014cc20c786e1"
+      "completedRunId": "45722c09-f6ac-4715-a587-1dc7b5412f89"
     },
     "/openwiki/runbooks/component-runbooks.md": {
       "gitHead": "27a4a11a155936fc28c6c33e1840ab2325e6d719",
