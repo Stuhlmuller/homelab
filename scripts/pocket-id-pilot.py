@@ -16,12 +16,14 @@ PILOTS = {
     ],
 }
 
+MEDIA = ("radarr", "sonarr", "prowlarr", "deluge")
+
 MARKER = "Managed by homelab scripts/pocket-id-pilot.py"
 
 
-def password(namespace, name):
+def password(namespace, name, key="password"):
     raw = subprocess.check_output([
-        "kubectl", "-n", namespace, "get", "secret", name, "-o", "jsonpath={.data.password}"
+        "kubectl", "-n", namespace, "get", "secret", name, "-o", "jsonpath={.data." + key + "}"
     ])
     value = base64.b64decode(raw, validate=True).decode("ascii")
     if len(value) != 48 or not value.isalnum():
@@ -29,14 +31,16 @@ def password(namespace, name):
     return value
 
 
-def register(api, app, owner, secret):
-    if app not in PILOTS:
+def register(api, app, owner, secret, *, media=False):
+    if media and app not in MEDIA:
+        raise ValueError("Unsupported media client")
+    if not media and app not in PILOTS:
         raise ValueError("Unsupported native client")
-    name = app + "-pilot"
+    name = "media-admins" if media else app + "-pilot"
     groups = [g for g in api("user-groups")["data"] if g["name"] == name]
     if not groups:
         groups = [api("user-groups", "POST", {
-            "name": name, "friendlyName": app.title() + " pilot", "notes": MARKER
+            "name": name, "friendlyName": "Media administrators" if media else app.title() + " pilot", "notes": MARKER
         })]
     group_path = "user-groups/" + groups[0]["id"]
     group = api(group_path)
@@ -53,7 +57,7 @@ def register(api, app, owner, secret):
     path = "clients/" + client_id
     desired = {
         "id": client_id, "name": app.title(), "notes": MARKER,
-        "callbackURLs": PILOTS[app], "isPublic": False, "isGroupRestricted": True,
+        "callbackURLs": [f"https://{app}.stinkyboi.com/oauth2/callback"] if media else PILOTS[app], "isPublic": False, "isGroupRestricted": True,
         "pkceEnabled": True, "deviceCodeEnabled": False, "skipConsent": False,
     }
     if app != "grafana":
@@ -98,8 +102,10 @@ def retire_compass(api):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--retire-compass", action="store_true")
-    parser.add_argument("--app", choices=sorted(PILOTS), action="append")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--media-admins", action="store_true")
+    mode.add_argument("--retire-compass", action="store_true")
+    mode.add_argument("--app", choices=sorted(PILOTS), action="append")
     args = parser.parse_args()
     key = password("pocket-id", "pilot-bootstrap")
 
@@ -132,6 +138,10 @@ def main():
     users = [u for u in api("users")["data"] if u["id"] == owner]
     if len(users) != 1 or not users[0]["isAdmin"] or users[0].get("disabled"):
         raise ValueError("Expected the original enrolled administrator")
+    if args.media_admins:
+        for app in MEDIA:
+            register(api, app, owner, password("media", app + ".oidc", "client-secret"), media=True)
+        return
     for app in args.app or ["grafana"]:
         namespace = "monitoring" if app == "grafana" else app
         register(api, app, users[0]["id"], password(namespace, app + "-oidc"))

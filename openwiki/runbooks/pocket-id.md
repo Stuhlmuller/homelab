@@ -252,7 +252,7 @@ memory. Restore the prior server and JSON together to roll back.
 ### Registration boundaries and linking
 
 The [registration tests](../../scripts/ci/test-pocket-id-pilot.py) reject
-Compass and the open media apps before client creation. Seerr 3.5.2
+Compass and media apps in native client mode. Seerr 3.5.2
 [has no generic OAuth callback](https://github.com/seerr-team/seerr/blob/v3.5.2/server/routes/auth.ts).
 A generated Secret alone cannot implement sign-in. Keep Seerr on its
 existing login until a supported provider is available. After adding the

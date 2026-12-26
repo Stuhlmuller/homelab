@@ -77,3 +77,19 @@ through a direct Service connection, an alternate ingress and the NAS listener.
 Keep native login if the proxy chain cannot identify the authenticated peer.
 Plex runs on the NAS and retains its own account system. Its authorization and
 library ownership remain separate from access to these Kubernetes apps.
+
+## Media administrator access
+
+Radarr, Sonarr, Prowlarr and Deluge use the [browser OIDC component](../../clusters/homelab/components/browser-oidc/securitypolicy.yaml)
+on their dedicated HTTPS routes. Each has a confidential client and an
+exact `/oauth2/callback` on its own host. The [provisioner](../../scripts/pocket-id-pilot.py)
+uses `--media-admins` during temporary provisioning. It grants only the
+original enrolled owner and stops if the group already has other members.
+Remove the bootstrap key immediately after provisioning. Assign additional
+administrators through Pocket ID. Revoke existing sessions on removal.
+
+Membership grants shared administrative access. Deluge retains its Web
+password. Automation uses internal Services, API keys and daemon credentials.
+Keep the old route only while staging. Check the unauthenticated redirect,
+PKCE, group restriction and retirement of direct ingress before declaring
+cutover. If a gateway fails, keep access closed while repairing it.
