@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:bd70e23563e262fd56bfd1e195c4a5480303d169585666e49955f7f2e88c1c06",
+  "pageVersion": "sha256:1efd7eb48720d05a944d051eb9237c10d10d6bc98cf11d275a83d47fd58ef805",
   "claims": [
     {
       "id": "claim_6f89865f7ead46b0a5a13d6b2cd93b13",
       "statement": "Seerr checks the SQLite snapshot before publishing it, while Deluge reports separate daemon and VPN health.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/seerr/backup.mjs#L24-L39",
-          "version": "repo-lines-v1:sha256:0fb679220b538fad03da3980e63d391e1e98474607a6daac1b6f4d9ce9358c63:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA2NTk1ZjRlZTVmZjYzZDUwOTUwNDE5ZGMzNDQxNDUxMzg1MWRjOTczNmZkMTdhNGY3YmZhOTMwYjI2MWI2ZjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhY2JlNmU5ZTQ2NjFiMzA0MWIzNzFkZmM2NmJkYzcxNjY4NzZlMTZmOGUzZmM5NDRmNzFjMTBhOTVlNmFjMTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc5OTY0MTJmZDRkYTVhNzY4NGFjNTM2OTdiNTc4YjhhNzhkMDVhMGY3N2ZmZjA0ZjA5N2E5MWUzYTAwNTk0ZGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIxZGRjOGJmMjBjZjQ2ZTQwNjIwMDMzNmI1NGY1MDU3ZTAxNjc0YjQyOTM2MjI0ODEzNjI0NmVlOWNmNDc3NzQifQ"
+          "resource": "repo://clusters/homelab/apps/seerr/backup.mjs#L30-L45",
+          "version": "repo-lines-v1:sha256:7cecf0669edcdccbfb5a995ffcd878835d8494161fafe86e493e0a863ba16a0b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmZWI1MmQwM2NkMmIxY2M4OTVlMGFlOWU5YTRiZTg0Zjg1ZjM2MjA0YWZhOTQyODUyNDEwN2Q2ZDA3M2M0MTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEyMDA4YWI4ZWI4ZjJiNDU5MTljMjQyMDI0MWNiYWMzNGVhZTQxYmFlMTg5OTgyMDBiZWY5ODA5MjY2NGQwZGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFkNTQ5ZjM2ZWI3YjhjYmY0OTRiM2RkMWNhM2FhYTA5MGY4YzZmYjcyYzc5MjE4MTNjMjhiNDIyNTk1MmRkOGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlhZmJiNmZhYzlmOWFiYjljNmNkODZkNzM5NThlOTNhOWYxYzA5ZWRkY2IxNTYyMzRhZGQ0NTk0NmE3M2M0MDkifQ"
         },
         {
           "resource": "repo://projects/deluge-metrics/daemon-metrics.py#L51-L65",
@@ -19,6 +19,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T07:03:58.984Z"
+    "at": "2026-12-26T13:53:20.652Z"
   }
 }

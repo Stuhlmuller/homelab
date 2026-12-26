@@ -20,10 +20,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/seerr/stack.hcl
   - id: openwiki-source-2920a01be3fb4c9b893d1acd
     resource: repo://scripts/pocket-id-clients.py
-generated: { by: "codex", at: "2026-12-26T08:01:40.834Z" }
+generated: { by: "codex", at: "2026-12-26T13:54:52.507Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T08:14:44.344Z
+    at: 2026-12-26T13:54:52.507Z
 ---
 
 # Seerr
@@ -114,10 +114,12 @@ snapshot and settings have been archived.
 One replica keeps `/app/config` on a retained local volume on `zimaboard-0`.
 The [daily job](../../clusters/homelab/apps/seerr/backup-cronjob.yaml)
 runs at 06:15 Pacific. Its [backup procedure](../../clusters/homelab/apps/seerr/backup.mjs)
-checks the settings JSON and runs `PRAGMA integrity_check` on an online
-SQLite snapshot before publishing the pair to a retained NFS claim.
-Invalid settings or a failed database check leave existing backups
-intact. Archives older than 14 days are pruned after a successful publication.
+checks the settings JSON and runs both `PRAGMA integrity_check` and
+[`PRAGMA foreign_key_check`](https://www.sqlite.org/pragma.html#pragma_foreign_key_check)
+on the online SQLite snapshot. It rereads the settings before publishing
+the pair to retained NFS. If the bytes differ, wait for configuration
+changes to finish and retry. A failed check leaves existing backups intact.
+Archives older than 14 days are pruned after a successful publication.
 Settings include account and integration secrets. Limit archive access to
 authorized operators.
 
@@ -154,8 +156,31 @@ settings matched again on restart. Never run the interruption test on the
 live database. External integrations were deliberately unreachable.
 
 The live database uses [SQLite WAL](https://www.sqlite.org/wal.html).
-Keep the writer local. For portability, rehearse the
-[Seerr PostgreSQL migration](https://docs.seerr.dev/extending-seerr/database-config/)
-on a disposable copy before changing either production path. Verify the
-loader version and column quoting, migrated records, settings persistence,
-old-writer exclusion and recovery of any writes made after handoff.
+Keep the writer local until handoff and rollback are proven. During the
+December 26 rehearsal, the previous backup lacked the live OIDC provider.
+Capture a fresh pair after configuration changes and verify
+`public.initialized`, `main.applicationUrl`, `main.oidcLogin` and the
+Pocket ID provider. Compare the settings hash privately with the live file.
+
+### PostgreSQL rehearsal
+
+The deployed preview passed an isolated [PostgreSQL](https://docs.seerr.dev/extending-seerr/database-config/)
+18 conversion and dump restore on memory-backed scratch. Repeat with
+the exact candidate image and no external network access.
+
+1. Mount only the paired archive read-only in the reader. Copy SQLite
+   to scratch. Run Seerr's PostgreSQL migrations on an empty database
+   over a Unix socket. Compare table names and case-sensitive columns.
+2. Keep the destination migration history. Load application rows in
+   foreign key order in a transaction. The rehearsal used PostgreSQL's
+   `json_populate_recordset` with bound parameters. Preserve identifier
+   case, nulls, timestamps in UTC and integer precision. Compare every
+   typed field and reset each ID sequence before committing.
+3. Run `pg_dump` and restore into another empty database. Check indexes
+   with `pg_amcheck`, compare all restored records and test sequence
+   advancement on the disposable restore. Use Seerr's ORM to verify
+   no pending migrations and resolve linked accounts to their users.
+
+Before cutover, also verify actual sign-in, settings persistence,
+integration calls, old-writer exclusion and recovery of writes made
+after handoff. Retain the source and the original paired archive.
