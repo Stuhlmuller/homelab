@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:92606d29f3460a4ee8b9b86990ca1483d8c8a2fc0d256c209fd4513ca3ded885",
+  "pageVersion": "sha256:653933e244678a8266abd1051390cacf86046a836de2d01b6b47cccfc13a34ca",
   "claims": [
     {
       "id": "claim_364a8fb15652470e9e4de9f0fa4ba2bd",
@@ -17,12 +17,12 @@
       "statement": "Argo CD and Langfuse worker affinity rules exclude zimaboard-2.",
       "evidence": [
         {
-          "resource": "repo://IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl#L134-L146",
+          "resource": "repo://IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl#L134-L146",
           "version": "repo-lines-v1:sha256:54e37e0201afa8f7ca5b68dfd0040a08fa0a8269070fd3a7eac236121683ffa6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQwMjdhNjdiNDY3NTIzZjIwYzgwMmViODcxYzY5YjkyYTc0YWRmZTVjMTdkODIwYTQ1OGM3YWNjZGQ3YmQyN2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNjJmNjBkODU5MGE1NzljZjQ2ZjhkNjczNzhjNGM1NzJiOTYyY2VjY2RiOTBjN2E1ZjdiNDJiOTYwNzgyYTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIxNjFiMjcyZmRjZmYzMjdhMjkyNWQ3YzdjOTVmOGE2MzM2MGQ3M2VkYTc1MTY1MDA1YTRlODcyYjAxNTQ5ZGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI2MmVlNDJkNzc2NTlhZjA4NGFiOTIwYTc1YWFlOWM2OWNhZmI3ZGMyZjdkMmYxYmYyZGI5OGFjNDZiMTUzZjIifQ"
         },
         {
           "resource": "repo://clusters/homelab/apps/langfuse/values.yaml#L132-L139",
-          "version": "repo-lines-v1:sha256:89677d8f7a44a813f893e99a62f87467e803f95f468ca20ee366639bba05f489:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjRlZTRlZmM5N2Q5NTQyYmEzM2I1NWMzN2UwYWM3MzM4NGE3NTdhZDM2OGM4ODk4OTBlMTJhYzgwODhkNjFiYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzBlMTRjMTI5ZmYzOTQ4YjUzMjc2YzFjYmExYjI2NDI2ZjM1MThkNjZmODRlOTNiMzljNTVhNzAwMTNiNWQzMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzZjZWZhNGZhOGFjZTk0Zjg5YTdiYTVlMWI5YmNjMGY3YjVmOWNjYTcyMDRiMzEyZmI1ZWU5ODNiODhlZmRmMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzBhNmFkZjM3ZGU0NDIzYWI3NmY3YzQxNjM4YzMzNWJkZjBjODlhODRmN2E3M2UxOThlNDk5YjY0ZWE3MjFjNSJ9"
+          "version": "repo-lines-v1:sha256:17f070e94a254ab248e151e0f862c152e5eb641b2bd04fb5cc8192f5a32cfb8e:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmY0YTA3OTU1OGM3MDYwNWYzMmExZjM4MjVhODY0MjFkODM5OTg4YzIzNzJjYWI2ZDg0ZGI5NTVhMzY5YzY5YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWNkNWMxMmYxMWQ2ZmZlY2M1YTkwNmRjNjRiODY5MmE0YzQwYWE4MDA2ZjJlNjQ5NDEzNWNlZDI1YjAwYzY2MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDAxZmY3NGI3NjBmNmI5ZTA4MDNkM2U0MjlkYjY3MDBkMGQ4Mzk0OTYxNmY5ZTE0OWYyNWZmZTk3MDc4NDQwYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDdiYTg4MTViYWM3ZjQ1MTkwY2M0YTcxMTA3NzFkYTEzMTlhMDI4MjcyNmExMzk4NjRiNjcwNzVlYTg2MDY5ZSJ9"
         }
       ]
     },
@@ -31,7 +31,7 @@
       "statement": "Argo CD requests two controller replicas.",
       "evidence": [
         {
-          "resource": "repo://IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl#L217-L221",
+          "resource": "repo://IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl#L217-L221",
           "version": "repo-lines-v1:sha256:aad9542243deb8327c541f5837e4d1cb5d40d39577f12138aa6388705f04a4bc:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2UyZWUxNjJjMWI0YzJmMGJjOGE1MTRlODgxYTdmMzYzZTNiMThhYTViMGRkN2JjN2FjYmU4MDUyMDk2MDdlNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODQ1YTg5YmJmOGZjZmFkYjM2ODE0MjNlM2Y2MTQ1YWRkYmUzZDYyNjcxNjk1NGM2YzA2ZDAzOWViZmU4MTMxYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDEzNDFkMGM1ODgyZTkxYTY2YzYwY2I4NjAyMGIyNDdmMGFmYzMzNmNkZjc2YzBhZTE4YmNkMjBhYzhmZTFkNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGFmYmQ2Nzg3YmIwODFjYWQ2YTNmMTY5N2E0YjVjMzQ3OTIzODEyYzliNzBhYWZhMzE4YmYwYWI5MmEyZWNjMiJ9"
         }
       ]
@@ -63,6 +63,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T05:38:31.103Z"
+    "at": "2026-12-26T06:10:05.694Z"
   }
 }

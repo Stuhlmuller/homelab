@@ -8,12 +8,12 @@ sources:
     resource: repo://.github/workflows/terragrunt-apply.yml
   - id: openwiki-source-885831275c8e751281369a80
     resource: repo://.github/workflows/terragrunt-plan.yml
-  - id: openwiki-source-d15d8af567654cd0f94c3158
-    resource: repo://IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl
+  - id: openwiki-source-4d2fadfab8ad487c08b7b73c
+    resource: repo://IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl
 generated: { by: "codex", at: "2026-12-26T05:18:26.107Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T05:38:31.103Z
+    at: 2026-12-26T06:10:05.694Z
 ---
 
 # Continuous Improvement

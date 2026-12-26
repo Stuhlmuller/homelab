@@ -4,12 +4,12 @@ title: "Platform sign-on compatibility"
 description: "Browser identity, machine access and recovery boundaries for the platform services."
 tags: [homelab, guides, authentication]
 generated: { by: "codex", at: "2026-12-26T05:38:31.103Z" }
-verified:
-  - by: openwiki/0.7.0
-    at: 2026-12-26T05:38:31.103Z
 sources:
   - id: openwiki-source-5ab9fc734a605a708901b1cd
     resource: repo://clusters/homelab/apps/uptime-kuma/httproute.yaml
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T06:10:05.694Z
 ---
 
 # Platform sign-on compatibility

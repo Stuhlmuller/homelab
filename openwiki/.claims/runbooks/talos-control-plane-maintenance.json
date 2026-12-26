@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ec37065f6653f0f4e3f44275503b4e0a367a98adb499ea8aeff78794d3c9b174",
+  "pageVersion": "sha256:97b801120c213afbac74cb4763ffb089cd5b5915ca374747ee8f19aa28ba3e55",
   "claims": [
     {
       "id": "claim_8511bbbd8fd8433eaab510ad9ad6baee",
       "statement": "Argo CD and the Langfuse worker use required placement rules excluding zimaboard-2.",
       "evidence": [
         {
-          "resource": "repo://IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl#L135-L145",
+          "resource": "repo://IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl#L135-L145",
           "version": "repo-lines-v1:sha256:e27f3da694de74a866602a6de60bd3420aed6ef2906c3100ffbada15791b96c2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAzNDA4MjdhYjI1MzU1YzhlMDg5MWE5ZTFhMGNlZWYwMTc1YWFlOGNhZmU0OGZhMTNlYjBjNTEwZWU1ZjM2ZGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRiZjExOTlhMzA1YzI3ZTYwNjkxYTA3NjlhYzIyODk0ZGI5YWQ5YjUyYzE5MDE4YzEyMTczNjg1MTNhM2U1NTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZlMGU1MWNmNmEwYTZkNTcxMDEwZTBmNzNlYjg4OTJhZmNkZDhhNDllNDM5NDY0NTRiYzNkYzNiZmRiZDhjMTIifQ"
         },
         {
           "resource": "repo://clusters/homelab/apps/langfuse/values.yaml#L132-L139",
-          "version": "repo-lines-v1:sha256:89677d8f7a44a813f893e99a62f87467e803f95f468ca20ee366639bba05f489:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjRlZTRlZmM5N2Q5NTQyYmEzM2I1NWMzN2UwYWM3MzM4NGE3NTdhZDM2OGM4ODk4OTBlMTJhYzgwODhkNjFiYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzBlMTRjMTI5ZmYzOTQ4YjUzMjc2YzFjYmExYjI2NDI2ZjM1MThkNjZmODRlOTNiMzljNTVhNzAwMTNiNWQzMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzZjZWZhNGZhOGFjZTk0Zjg5YTdiYTVlMWI5YmNjMGY3YjVmOWNjYTcyMDRiMzEyZmI1ZWU5ODNiODhlZmRmMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzBhNmFkZjM3ZGU0NDIzYWI3NmY3YzQxNjM4YzMzNWJkZjBjODlhODRmN2E3M2UxOThlNDk5YjY0ZWE3MjFjNSJ9"
+          "version": "repo-lines-v1:sha256:17f070e94a254ab248e151e0f862c152e5eb641b2bd04fb5cc8192f5a32cfb8e:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmY0YTA3OTU1OGM3MDYwNWYzMmExZjM4MjVhODY0MjFkODM5OTg4YzIzNzJjYWI2ZDg0ZGI5NTVhMzY5YzY5YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWNkNWMxMmYxMWQ2ZmZlY2M1YTkwNmRjNjRiODY5MmE0YzQwYWE4MDA2ZjJlNjQ5NDEzNWNlZDI1YjAwYzY2MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDAxZmY3NGI3NjBmNmI5ZTA4MDNkM2U0MjlkYjY3MDBkMGQ4Mzk0OTYxNmY5ZTE0OWYyNWZmZTk3MDc4NDQwYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDdiYTg4MTViYWM3ZjQ1MTkwY2M0YTcxMTA3NzFkYTEzMTlhMDI4MjcyNmExMzk4NjRiNjcwNzVlYTg2MDY5ZSJ9"
         }
       ]
     },
@@ -47,6 +47,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T05:18:26.107Z"
+    "at": "2026-12-26T06:10:05.694Z"
   }
 }
