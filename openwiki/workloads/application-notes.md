@@ -288,7 +288,10 @@ On September 27, the upgraded gateway entered a 47-restart loop: it bound HTTP
 after 87 seconds but remained event-loop-blocked while starting Discord, so the
 two-minute startup probe terminated it before startup settled. The startup
 budget was then raised to six minutes. The 2026.11.4 startup repair was interrupted
-with a 15-minute budget, so startup now allows 30 minutes.
+with both 15-minute and 30-minute budgets. On December 26 the retained session
+import reached 6,435 rows and was still patching entries when kubelet stopped
+the app. Allow 90 minutes for cold startup. Check the app logs for import
+progress and remeasure after migration before shortening this window.
 Readiness still removes an unresponsive pod quickly,
 and the existing six-minute liveness budget still bounds a later hang.
 The recovered pod then exceeded its `6Gi` aggregate ephemeral-storage limit and
