@@ -7,6 +7,7 @@ import path from 'node:path';
 export const BASE = 'http://maintainerr.media.svc.cluster.local:6246';
 export const DO_NOTHING = 4;
 const SEERR_KEY = '/credentials/seerr-api-key';
+const PLEX_CONNECTION = '/credentials/plex-connection.json';
 
 export class SafeError extends Error {}
 
@@ -124,6 +125,45 @@ export async function reconcile(api = new Api(), arr = '/arr', seerrKeyFile = SE
   return verify(api);
 }
 
+export async function reconcilePlex(api, connection) {
+  const current = await api.call('GET', '/api/settings');
+  if (!current?.plex_auth_token) throw new SafeError('Plex account authentication is required');
+  if (current.media_server_type && current.media_server_type !== 'plex') {
+    throw new SafeError('A different media server type is active');
+  }
+  if (connection?.useSsl !== true || connection.port !== 32400 ||
+    typeof connection.ip !== 'string' || !/^10-1-0-2\.[a-z0-9-]+\.plex\.direct$/.test(connection.ip) ||
+    typeof connection.name !== 'string' || !connection.name.trim() ||
+    typeof connection.machineId !== 'string' || !connection.machineId.trim()) {
+    throw new SafeError('Missing or invalid QNAP Plex HTTPS connection in Seerr');
+  }
+  if (current.plex_machine_id && current.plex_machine_id !== connection.machineId) {
+    throw new SafeError('Seerr and Maintainerr select different Plex servers');
+  }
+
+  const desired = {
+    media_server_type: 'plex',
+    plex_name: connection.name,
+    plex_hostname: connection.ip,
+    plex_port: connection.port,
+    plex_ssl: 1,
+    plex_machine_id: connection.machineId,
+    plex_manual_mode: 0,
+  };
+  const fields = Object.entries(desired);
+  if (!fields.every(([key, value]) => current[key] === value)) {
+    await api.call('PATCH', '/api/settings', { ...desired, plex_hostname: `https://${connection.ip}` });
+    const saved = await api.call('GET', '/api/settings');
+    if (!fields.every(([key, value]) => saved?.[key] === value)) throw new SafeError('Plex settings readback failed');
+  }
+
+  const identity = await api.call('GET', '/api/media-server');
+  if (identity?.machineId !== desired.plex_machine_id) throw new SafeError('Plex server identity did not match');
+  const libraries = await api.call('GET', '/api/media-server/libraries');
+  if (!Array.isArray(libraries) || !libraries.length) throw new SafeError('No Plex movie or show libraries were returned');
+  return libraries.length;
+}
+
 export async function backup(config = '/opt/data', destination = '/backup', {
   prune = true,
   Database = createRequire('/opt/app/apps/server/package.json')('better-sqlite3'),
@@ -179,14 +219,25 @@ async function main() {
     const settings = JSON.parse(await readFile('/seerr/settings.json', 'utf8'));
     const key = settings?.main?.apiKey;
     if (typeof key !== 'string' || !key.trim()) throw new SafeError('Seerr API key is missing');
-    return writeFile(SEERR_KEY, key, { mode: 0o440, flag: 'wx' });
+    const { ip, port, name, useSsl, machineId } = settings.plex ?? {};
+    await writeFile(SEERR_KEY, key, { mode: 0o440, flag: 'wx' });
+    return writeFile(PLEX_CONNECTION, JSON.stringify({ ip, port, name, useSsl, machineId }), { mode: 0o440, flag: 'wx' });
   }
   if (!['reconcile', 'verify'].includes(command)) throw new SafeError('Usage: reconcile_and_backup.mjs reconcile|verify|backup|initial-backup|stage-seerr-key');
   const api = new Api();
   const result = await (command === 'reconcile' ? reconcile(api) : verify(api));
   if (command === 'reconcile') console.log('Sonarr, Radarr and Seerr connections verified.');
   console.log('Maintainerr preserves all media; no rules or collections created.');
-  if (result.mediaServerType === 'plex') {
+  if (command === 'reconcile' && (!result.mediaServerType || result.mediaServerType === 'plex')) {
+    try {
+      const connection = JSON.parse(await readFile(PLEX_CONNECTION, 'utf8'));
+      const libraryCount = await reconcilePlex(api, connection);
+      console.log(`Plex library access verified (${libraryCount} libraries).`);
+    } catch (error) {
+      if (!(error instanceof SafeError)) throw error;
+      console.warn(`Plex reconciliation incomplete: ${error.message}`);
+    }
+  } else if (result.mediaServerType === 'plex') {
     try {
       const plex = await api.call('GET', '/api/settings/test/plex');
       if (plex?.status === 'OK') return console.log('Plex library access verified.');
