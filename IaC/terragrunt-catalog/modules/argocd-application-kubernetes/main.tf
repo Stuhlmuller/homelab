@@ -158,6 +158,14 @@ locals {
               )
             } : {}, image.force_update ? { forceUpdate = true } : {})
           },
+          # DHI channels are upstream mirrors. Only locally built :stable images
+          # carry the homelab publisher signature.
+          startswith(image.image_name, "harbor.stinkyboi.com/homelab/dhi/") ? {
+            commonUpdateSettings = {
+              updateStrategy = "digest"
+              pullSecret     = "pullsecret:argocd/harbor-homelab-pull"
+            }
+          } : {},
           { for key, value in {
             commonUpdateSettings = {
               updateStrategy = "digest"
@@ -167,7 +175,7 @@ locals {
               enabled   = true
               cosignKey = { secretName = "harbor-image-verifier", key = "cosign.pub" }
             }
-          } : key => value if startswith(image.image_name, "harbor.stinkyboi.com/homelab/") }
+          } : key => value if startswith(image.image_name, "harbor.stinkyboi.com/homelab/") && endswith(image.image_name, ":stable") }
         )]
       }]
     }

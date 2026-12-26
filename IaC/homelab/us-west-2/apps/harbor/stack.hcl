@@ -55,6 +55,46 @@ inputs = {
       image_name   = "harbor.stinkyboi.com/homelab/homelab-harbor-core:stable"
       source_paths = ["clusters/homelab/apps/harbor/values.yaml"]
       helm         = { name = "core.image.repository", tag = "core.image.tag" }
+      }, {
+      alias        = "nginx"
+      image_name   = "harbor.stinkyboi.com/homelab/dhi/nginx:1-debian13"
+      source_paths = ["clusters/homelab/apps/harbor/values.yaml"]
+      helm         = { name = "nginx.image.repository", tag = "nginx.image.tag" }
+      }, {
+      alias        = "harbor-portal"
+      image_name   = "harbor.stinkyboi.com/homelab/dhi/harbor-portal:2-debian13"
+      source_paths = ["clusters/homelab/apps/harbor/values.yaml"]
+      helm         = { name = "portal.image.repository", tag = "portal.image.tag" }
+      }, {
+      alias        = "harbor-jobservice"
+      image_name   = "harbor.stinkyboi.com/homelab/dhi/harbor-jobservice:2-debian13"
+      source_paths = ["clusters/homelab/apps/harbor/values.yaml"]
+      helm         = { name = "jobservice.image.repository", tag = "jobservice.image.tag" }
+      }, {
+      alias        = "harbor-registry"
+      image_name   = "harbor.stinkyboi.com/homelab/dhi/harbor-registry:2-debian13"
+      source_paths = ["clusters/homelab/apps/harbor/values.yaml"]
+      helm         = { name = "registry.registry.image.repository", tag = "registry.registry.image.tag" }
+      }, {
+      alias        = "harbor-registryctl"
+      image_name   = "harbor.stinkyboi.com/homelab/dhi/harbor-registryctl:2-debian13"
+      source_paths = ["clusters/homelab/apps/harbor/values.yaml"]
+      helm         = { name = "registry.controller.image.repository", tag = "registry.controller.image.tag" }
+      }, {
+      alias        = "harbor-redis"
+      image_name   = "harbor.stinkyboi.com/homelab/dhi/harbor-redis:2-debian13"
+      source_paths = ["clusters/homelab/apps/harbor/values.yaml"]
+      helm         = { name = "redis.internal.image.repository", tag = "redis.internal.image.tag" }
+      }, {
+      alias        = "harbor-trivy-adapter"
+      image_name   = "harbor.stinkyboi.com/homelab/dhi/harbor-trivy-adapter:2-debian13"
+      source_paths = ["clusters/homelab/apps/harbor/values.yaml"]
+      helm         = { name = "trivy.image.repository", tag = "trivy.image.tag" }
+      }, {
+      alias        = "harbor-exporter"
+      image_name   = "harbor.stinkyboi.com/homelab/dhi/harbor-exporter:2-debian13"
+      source_paths = ["clusters/homelab/apps/harbor/values.yaml"]
+      helm         = { name = "exporter.image.repository", tag = "exporter.image.tag" }
     }]
   }
 }
