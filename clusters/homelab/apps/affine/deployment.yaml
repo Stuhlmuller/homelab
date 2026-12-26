@@ -43,7 +43,7 @@ spec:
       initContainers:
         # Build the native config in memory. Keep the generated key out of the ConfigMap.
         - name: configure-oidc
-          image: &affineImage harbor.stinkyboi.com/proxy-ghcr/toeverything/affine:0.27.2@sha256:69c70101cc8074d84aa54922f392b2b4982a874c525699796fa75c6e19ca0b1f
+          image: &affineImage harbor.stinkyboi.com/proxy-ghcr/toeverything/affine:0.27.5@sha256:972600b96043648d6ddc5587298d18ad020507c969c779475877157567d0c687
           imagePullPolicy: Always
           command: [node, -e]
           args:
@@ -66,6 +66,36 @@ spec:
             - {name: config-source, mountPath: /source, readOnly: true}
             - {name: oidc-secret, mountPath: /credentials, readOnly: true}
             - {name: oidc-config, mountPath: /output}
+        - name: prepare-config
+          image: *affineImage
+          imagePullPolicy: IfNotPresent
+          command: [node, ./scripts/upgrade-config.js]
+          env:
+            - &redisHost
+              name: REDIS_SERVER_HOST
+              value: affine-redis.affine.svc.cluster.local
+            - &redisPort
+              name: REDIS_SERVER_PORT
+              value: "6379"
+            - &redisDatabase
+              name: REDIS_SERVER_DATABASE
+              value: "0"
+            - &redisPassword
+              name: REDIS_SERVER_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: affine-secrets
+                  key: REDIS_PASSWORD
+          resources:
+            requests: {cpu: 20m, memory: 64Mi}
+            limits: {cpu: "1", memory: 128Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - {name: oidc-config, mountPath: /root/.affine/config}
         - name: migration
           image: *affineImage
           imagePullPolicy: IfNotPresent
@@ -85,17 +115,10 @@ spec:
                   key: POSTGRES_PASSWORD
             - name: DATABASE_URL
               value: postgresql://affine:$(DATABASE_PASSWORD)@affine-postgres.affine.svc.cluster.local:5432/affine
-            - name: REDIS_SERVER_HOST
-              value: affine-redis.affine.svc.cluster.local
-            - name: REDIS_SERVER_PORT
-              value: "6379"
-            - name: REDIS_SERVER_DATABASE
-              value: "0"
-            - name: REDIS_SERVER_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: affine-secrets
-                  key: REDIS_PASSWORD
+            - *redisHost
+            - *redisPort
+            - *redisDatabase
+            - *redisPassword
             - name: AFFINE_PRIVATE_KEY
               valueFrom:
                 secretKeyRef:
@@ -104,7 +127,7 @@ spec:
             - name: NODE_ENV
               value: production
             - name: NODE_OPTIONS
-              value: --max-old-space-size=3072 --require=/tmp/affine-migration-exit.cjs
+              value: --max-old-space-size=3072
           resources:
             requests:
               cpu: 250m
@@ -118,10 +141,6 @@ spec:
               drop:
                 - ALL
           volumeMounts:
-            - name: config-source
-              mountPath: /tmp/affine-migration-exit.cjs
-              subPath: migration-exit.cjs
-              readOnly: true
             - name: storage
               mountPath: /root/.affine/storage
             - name: config
@@ -142,17 +161,10 @@ spec:
                   key: POSTGRES_PASSWORD
             - name: DATABASE_URL
               value: postgresql://affine:$(DATABASE_PASSWORD)@affine-postgres.affine.svc.cluster.local:5432/affine
-            - name: REDIS_SERVER_HOST
-              value: affine-redis.affine.svc.cluster.local
-            - name: REDIS_SERVER_PORT
-              value: "6379"
-            - name: REDIS_SERVER_DATABASE
-              value: "0"
-            - name: REDIS_SERVER_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: affine-secrets
-                  key: REDIS_PASSWORD
+            - *redisHost
+            - *redisPort
+            - *redisDatabase
+            - *redisPassword
             - name: AFFINE_PRIVATE_KEY
               valueFrom:
                 secretKeyRef:
