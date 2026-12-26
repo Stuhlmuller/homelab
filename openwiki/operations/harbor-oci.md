@@ -4,8 +4,6 @@ title: "Harbor OCI"
 description: "Harbor ownership, immutable image publication, scanning, recovery and acceptance boundaries."
 tags: [harbor, images, registry, security]
 sources:
-  - id: openwiki-source-4ccccf6b6df78494ea489afa
-    resource: repo://clusters/homelab/apps/harbor/dhi-sync-cronjob.yaml
   - id: openwiki-source-74e567bdbfbffb71b0609632
     resource: repo://clusters/homelab/apps/harbor/exporter-mtls.yaml
   - id: openwiki-source-64bca48d4f10b0676e24742b
@@ -14,8 +12,12 @@ sources:
     resource: repo://clusters/homelab/apps/harbor/kustomization.yaml
   - id: openwiki-source-f0c31030eecc89c23d45bff8
     resource: repo://clusters/homelab/apps/harbor/nginx-access.yaml
-  - id: openwiki-source-dc77efc38f6e646e60c96fa9
-    resource: repo://clusters/homelab/apps/harbor/scan-backfill-cronjob.yaml
+  - id: openwiki-source-a2a95fd859ec504adc390be8
+    resource: repo://clusters/homelab/apps/harbor/runtime/dhi-sync-cronjob.yaml
+  - id: openwiki-source-93c9b5a007471e1f2e99cacc
+    resource: repo://clusters/homelab/apps/harbor/runtime/kustomization.yaml
+  - id: openwiki-source-f6e9ebcad20c0b99f902d383
+    resource: repo://clusters/homelab/apps/harbor/runtime/scan-backfill-cronjob.yaml
   - id: openwiki-source-738da32a5c98c5c0390c9a2f
     resource: repo://clusters/homelab/apps/harbor/values.yaml
   - id: openwiki-source-29559c425c091dedb9099502
@@ -42,17 +44,17 @@ sources:
     resource: repo://clusters/homelab/platform/image-policy/kustomization.yaml
   - id: openwiki-source-39361a18d9768ea863a2c472
     resource: repo://clusters/homelab/talos/patches/harbor-registry-host.yaml
-generated: { by: "codex", at: "2026-12-26T13:24:02.842Z" }
+generated: { by: "codex", at: "2026-12-26T18:25:43.485Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T17:42:46.648Z
+    at: 2026-12-26T18:25:43.485Z
 ---
 
 # Harbor Private OCI Registry
 
 For current scheduled work, start with the [Harbor Kustomization](../../clusters/homelab/apps/harbor/kustomization.yaml).
-[DHI sync](../../clusters/homelab/apps/harbor/dhi-sync-cronjob.yaml) runs at
-minute 12 every four hours UTC. [Scan backfill](../../clusters/homelab/apps/harbor/scan-backfill-cronjob.yaml)
+[DHI sync](../../clusters/homelab/apps/harbor/runtime/dhi-sync-cronjob.yaml) runs at
+minute 12 every four hours UTC. [Scan backfill](../../clusters/homelab/apps/harbor/runtime/scan-backfill-cronjob.yaml)
 runs at 05:15 Pacific. Each forbids overlapping runs of the same job.
 The [chart values](../../clusters/homelab/apps/harbor/values.yaml) request a
 single registry replica and a Recreate update strategy. Plan for interruption.
@@ -105,7 +107,7 @@ Keep this third-party image in the upstream mirror.
 Listing all upstream tags through the proxy exceeded Image Updater’s
 ten-second timeout. Verify the local stable digest against GHCR before
 enrollment. To pause imports, disable the rule in bootstrap and reconcile.
-The [native GHCR policies](../../clusters/homelab/apps/harbor/reconcile_registry.py)
+The [native GHCR policies](../../clusters/homelab/apps/harbor/runtime/reconcile_registry.py)
 also copy only `latest` from LinuxServer Bazarr, Deluge, Prowlarr, Radarr and
 Sonarr into `mirror/linuxserver/<app>` and Renovate into
 `mirror/renovatebot/renovate`. Home Assistant and AFFiNE publish
@@ -321,7 +323,7 @@ and an empty default `library` project. The `homelab` project required
 authentication. The existing project boundary preserves upstream paths in
 `mirror` and keeps private builds and Chainguard verification imports in
 `homelab`. Bootstrap uses separate project-scoped pull and publisher robots.
-See [project bootstrap](../../clusters/homelab/apps/harbor/reconcile_registry.py).
+See [project bootstrap](../../clusters/homelab/apps/harbor/runtime/reconcile_registry.py).
 
 The audit also found that the chart publisher's preflight rejected the
 inventory because Cilium `1.20.5` lacked a checksum. The package inventory
@@ -694,11 +696,11 @@ The chart enables Trivy with a retained 5 Gi cache. The repository-owned
 PostSync bootstrap sets and verifies `auto_scan: "true"` and
 `auto_sbom_generation: "true"` for the `homelab` and `mirror` projects on
 creation and subsequent syncs. New image pushes trigger scans and SBOM
-generation. The [historical backfill CronJob](../../clusters/homelab/apps/harbor/scan-backfill-cronjob.yaml)
+generation. The [historical backfill CronJob](../../clusters/homelab/apps/harbor/runtime/scan-backfill-cronjob.yaml)
 submits missing reports of each type for retained private `homelab` images at
 05:15 Pacific daily. It verifies private project scan policy, leaves existing
 reports and active scans alone, and excludes signatures and attestations.
-On a dropped connection or HTTP 502–504, the [API client](../../clusters/homelab/apps/harbor/reconcile_registry.py)
+On a dropped connection or HTTP 502–504, the [API client](../../clusters/homelab/apps/harbor/runtime/reconcile_registry.py)
 retries only the interrupted list page after one and two seconds. Changed
 totals, duplicate IDs and invalid responses still stop inventory. Writes are
 never replayed by the page reader. Check the Job and completed reports separately.
@@ -901,7 +903,7 @@ recovery paths work with every backend enrolled.
 ### Exporter transport
 
 Enroll the [chart exporter](../../clusters/homelab/apps/harbor/values.yaml)
-and [vulnerability exporter](../../clusters/homelab/apps/harbor/vulnerability-exporter.yaml)
+and [vulnerability exporter](../../clusters/homelab/apps/harbor/runtime/vulnerability-exporter.yaml)
 in ambient mode. The [mesh rules](../../clusters/homelab/apps/harbor/exporter-mtls.yaml)
 require strict mTLS and the monitoring Prometheus service account on TCP
 8001 and 8080 respectively. The [Prometheus policy](../../clusters/homelab/apps/prometheus/server-policy.yaml)
@@ -1154,7 +1156,7 @@ holds the ServiceAccount pull reference. Merge that reference
 only with reviewed publication/scans, recovery clearance and ExternalSecret
 readiness; preserve cold-bootstrap/rollback access.
 
-The [vulnerability exporter](../../clusters/homelab/apps/harbor/vulnerability-exporter.yaml)
+The [vulnerability exporter](../../clusters/homelab/apps/harbor/runtime/vulnerability-exporter.yaml)
 pulls its pinned Python digest through `proxy-dockerhub` with `IfNotPresent`.
 Its tokenless ServiceAccount uses the namespace-local Docker Hub proxy reader.
 Scrapes serve the cached inventory and start a background collector only when

@@ -485,6 +485,7 @@ class MediaTests(unittest.TestCase):
     def test_postgres_checks_all_consumers_of_only_the_requested_tag(self):
         repo = "proxy-dockerhub/library/postgres"
         shared = [("n8n-postgres", {}, False), ("pocket-id", {}, False)]
+        shared.append(("harbor-runtime", {}, False))
         channels = {"18": shared, "14": [("media-postgres", {}, False)]}
         with (
             patch.object(p, "channels", return_value=channels),
@@ -492,6 +493,7 @@ class MediaTests(unittest.TestCase):
         ):
             self.assertEqual(p.delayed_digest(repo, "18", "path"), self.new)
             for job in (
+                "harbor/cronjobs/harbor-postgres-backup",
                 "automation/cronjobs/n8n-postgres-backup",
                 "pocket-id/cronjobs/pocket-id-postgres-backup",
             ):

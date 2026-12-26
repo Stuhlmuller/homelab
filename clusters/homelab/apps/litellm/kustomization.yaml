@@ -6,7 +6,7 @@ components:
   - ../../components/publish-gateway
   - ../../components/compass
 resources:
-  - backup
+  - database
   - agentbox-inference.yaml
   - httproute.yaml
   - namespace.yaml
@@ -15,7 +15,6 @@ resources:
   - server-networkpolicy.yaml
   - virtualservice.yaml
   - postgres-serviceaccount.yaml
-  - postgres-statefulset.yaml
   - postgres-service.yaml
   - postgres-initdb-configmap.yaml
   - postgres-externalsecret.yaml

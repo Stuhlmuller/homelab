@@ -4,16 +4,15 @@ components:
   - ../../components/ambient-gateway
   - ../../components/publish-gateway
   - ../../components/compass
-  - ../../../../projects/harbor-vulnerability-exporter
   - ../../components/exclusive-batch
 resources:
+  - runtime
   - httproute.yaml
   - namespace.yaml
   - serviceaccount.yaml
   - externalsecret.yaml
   - harbor-pull-secret.yaml
   - dhi-pull.yaml
-  - dhi-sync-cronjob.yaml
   - chart-mirror.yaml
   - proxy-pull.yaml
   - core-ecr-pull.yaml
@@ -22,12 +21,7 @@ resources:
   - image-signing-certificate.yaml
   - local-storage.yaml
   - pvc.yaml
-  - postgres.yaml
-  - backup-cronjob.yaml
   - backup-updater-reader.yaml
-  - scan-backfill-cronjob.yaml
-  - backup-job.yaml
-  - vulnerability-exporter.yaml
   - cilium-networkpolicy.yaml
   - scan-backfill-policy.yaml
   - signer-policy.yaml
@@ -39,28 +33,11 @@ resources:
   - data-access.yaml
   - networkpolicy.yaml
   - virtualservice.yaml
-  - registry-reconciliation-job.yaml
 configMapGenerator:
   - name: harbor-chart-mirror
     namespace: harbor
     files:
       - charts.yaml
-  - name: harbor-bootstrap
-    namespace: harbor
-    files:
-      - bootstrap.py=reconcile_registry.py
-  - name: harbor-backup
-    namespace: harbor
-    files:
-      - backup.sh
-  - name: harbor-image-automation
-    namespace: harbor
-    files:
-      - image-automation.json
-  - name: harbor-chainguard-replication
-    namespace: harbor
-    files:
-      - chainguard-replication.json
 generatorOptions:
   disableNameSuffixHash: true
   annotations:
