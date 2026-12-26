@@ -28,8 +28,52 @@ spec:
             app.kubernetes.io/name: n8n
             io.cilium.k8s.policy.serviceaccount: n8n
             k8s:io.kubernetes.pod.namespace: automation
+        - matchLabels:
+            app.kubernetes.io/name: n8n-postgres-backup
+            io.cilium.k8s.policy.serviceaccount: n8n-postgres-backup
+            k8s:io.kubernetes.pod.namespace: automation
       # Istio checks the inner PostgreSQL port and authenticated principal.
       toPorts:
         - ports:
             - port: "15008"
               protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: n8n-postgres-backup
+  namespace: automation
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: n8n-postgres-backup
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: n8n-postgres-backup
+  namespace: automation
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: n8n-postgres-backup
+      io.cilium.k8s.policy.serviceaccount: n8n-postgres-backup
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+            io.cilium.k8s.policy.serviceaccount: coredns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: automation
+            app.kubernetes.io/name: n8n-postgres
+            io.cilium.k8s.policy.serviceaccount: n8n-postgres
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}

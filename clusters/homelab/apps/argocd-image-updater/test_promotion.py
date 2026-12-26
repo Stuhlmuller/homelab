@@ -392,6 +392,7 @@ class MediaTests(unittest.TestCase):
             ("proxy-dockerhub/grafana/grafana", "monitoring", "grafana-backup"),
             ("mirror/dhi.io/uptime-kuma", "monitoring", "uptime-kuma-backup"),
             ("proxy-dockerhub/seerr/seerr", "media", "seerr-backup"),
+            ("mirror/n8n-io/n8n", "automation", "n8n-postgres-backup"),
             (
                 "proxy-ghcr/pocket-id/pocket-id",
                 "pocket-id",
@@ -406,6 +407,38 @@ class MediaTests(unittest.TestCase):
                     lookup.assert_called_once_with(path)
                     self.job["spec"]["suspend"] = False
                     self.assertEqual(p.require_archive(repo, self.new), self.new)
+
+    def test_postgres_checks_all_consumers_of_only_the_requested_tag(self):
+        repo = "proxy-dockerhub/library/postgres"
+        shared = [("n8n-postgres", {}, False), ("pocket-id", {}, False)]
+        channels = {"18": shared, "14": [("media-postgres", {}, False)]}
+        with (
+            patch.object(p, "channels", return_value=channels),
+            patch.object(p, "select_digest", return_value=self.new),
+        ):
+            self.assertEqual(p.delayed_digest(repo, "18", "path"), self.new)
+            for job in (
+                "automation/cronjobs/n8n-postgres-backup",
+                "pocket-id/cronjobs/pocket-id-postgres-backup",
+            ):
+                lookup = p.kubernetes
+                with patch.object(
+                    p,
+                    "kubernetes",
+                    side_effect=lambda path: (
+                        {"spec": {}, "status": {}}
+                        if path.endswith(job)
+                        else lookup(path)
+                    ),
+                ):
+                    self.assertIsNone(p.delayed_digest(repo, "18", "path"))
+                    self.assertEqual(p.delayed_digest(repo, "14", "path"), self.new)
+            self.restore["spec"]["suspend"] = True
+            self.assertIsNone(p.delayed_digest(repo, "14", "path"))
+            self.assertEqual(p.delayed_digest(repo, "18", "path"), self.new)
+            shared.append(("unknown", {}, False))
+            self.assertIsNone(p.delayed_digest(repo, "18", "path"))
+            self.assertIsNone(p.delayed_digest(repo, "missing", "path"))
 
     def test_every_media_app_requires_its_own_config_backup(self):
         for name in p.MEDIA:

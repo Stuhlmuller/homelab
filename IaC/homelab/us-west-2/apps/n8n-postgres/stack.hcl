@@ -10,7 +10,7 @@ inputs = {
     images = [{
       alias            = "postgres"
       image_name       = "harbor.stinkyboi.com/proxy-dockerhub/library/postgres:18.6-bookworm"
-      source_paths     = ["clusters/homelab/apps/n8n-postgres/statefulset.yaml"]
+      source_paths     = ["clusters/homelab/apps/n8n-postgres/backup.yaml", "clusters/homelab/apps/n8n-postgres/statefulset.yaml"]
       use_proxy_reader = true
       kustomize        = { name = "harbor.stinkyboi.com/proxy-dockerhub/library/postgres" }
     }]

@@ -3,9 +3,6 @@ type: runbook
 title: "Argo CD Image Updater"
 description: "Argo CD Image Updater for the homelab."
 tags: [homelab, guides]
-verified:
-  - by: openwiki/0.7.0
-    at: 2026-12-26T16:21:26.378Z
 sources:
   - id: openwiki-source-b365e20c986837a0fe855cc6
     resource: repo://clusters/homelab/apps/argocd-image-updater/promotion.py
@@ -21,7 +18,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/seerr/stack.hcl
   - id: openwiki-source-c0298bf2a9abe434d64356e2
     resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf
-generated: { by: "codex", at: "2026-12-26T16:21:26.378Z" }
+generated: { by: "codex", at: "2026-12-26T16:33:04.200Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T16:33:04.200Z
 ---
 
 # Argo CD Image Updater
@@ -856,10 +856,19 @@ Grafana uses `monitoring/grafana-backup`, Uptime Kuma uses
 `monitoring/uptime-kuma-backup` and Seerr uses `media/seerr-backup`.
 [Pocket ID](../runbooks/pocket-id.md#backup-and-recovery) uses
 `pocket-id/pocket-id-postgres-backup` for issuer upgrades.
+[n8n](../architecture/storage-and-state.md#n8n-postgresql-18-migration)
+uses `automation/n8n-postgres-backup`.
 The latest scheduled run must have succeeded within 30 hours. A suspended
 or active job also holds promotion. Each application's reader role grants
 access only to its own CronJob. Check the [archive recovery procedure](../workloads/inventory.md)
 before reverting an image after a database migration.
+
+For `proxy-dockerhub/library/postgres`, check every active registration
+using the requested tag. A shared tag waits for all its consumers.
+The media database requires its scheduled restore after its latest dump.
+n8n and Pocket ID each require their own successful restore. A missing or
+unknown consumer blocks that tag. Keep the database major migration
+and rollback procedure separate from digest updates.
 
 ### Diagnose an empty tag list
 

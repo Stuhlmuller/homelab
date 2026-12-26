@@ -4,6 +4,8 @@ title: "Storage And State"
 description: "Etcd recovery, QNAP NFS and local volumes, workload backup ownership, and unresolved storage and restore gates."
 tags: ["architecture", "storage", "stateful"]
 sources:
+  - id: openwiki-source-2d4c09c2f477ca07efa9901c
+    resource: repo://clusters/homelab/apps/n8n-postgres/backup.yaml
   - id: openwiki-source-00d374aa17b82a33b8b28024
     resource: repo://clusters/homelab/apps/openclaw/runtime-backup.yaml
   - id: openwiki-source-b26876230e53fd853d7bcbea
@@ -24,10 +26,10 @@ sources:
     resource: repo://clusters/homelab/apps/uptime-kuma/backup-pvc.yaml
   - id: openwiki-source-1f0ad12bbff1986d64be6620
     resource: repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-26T15:24:15.621Z" }
+generated: { by: "codex", at: "2026-12-26T16:33:04.200Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T15:24:15.621Z
+    at: 2026-12-26T16:33:04.200Z
 ---
 
 # Storage And State
@@ -791,6 +793,16 @@ data before reverting. Never start either major on the other's data directory.
 The [n8n scheduling preference](../../clusters/homelab/apps/n8n/values.yaml)
 favors `zimaboard-1` after database DNS failures under load on `zimaboard-0`.
 Check database DNS and readiness after relocation.
+
+The [daily database backup](../../clusters/homelab/apps/n8n-postgres/backup.yaml)
+runs at 16:42 UTC. It restores the dump over a Unix socket in memory,
+checks for workflows, users and credential records, and keeps about two
+weeks of archives on `n8n-postgres-backup-nfs41`. If a data check fails,
+the Job preserves the dump and skips rotation. Inspect Job events, the
+scratch memory limit and the last successful restore before upgrading.
+Verify `SHA256SUMS` before restoring into an empty isolated database.
+The archive shares the NAS failure domain and excludes the runtime PVC
+and encryption key. Keep the paired checkpoint procedure for migrations.
 
 The active n8n stack runs one replica. Adding the [maintenance fence](../../clusters/homelab/apps/n8n/maintenance-fence.values.yaml)
 to Helm `valueFiles` scales n8n to zero for a paired checkpoint. After the
