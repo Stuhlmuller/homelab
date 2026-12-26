@@ -67,3 +67,13 @@ spec:
     - type: PersistentVolumeClaim
       min: {storage: 1Gi}
       max: {storage: 5Gi}
+---
+# Reconcile the temporary Cilium maintenance quota to the single pilot limit.
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: cilium-maintenance
+  namespace: agentbox-pilot-a
+spec:
+  hard:
+    pods: "1"

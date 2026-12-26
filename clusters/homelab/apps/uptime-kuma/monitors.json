@@ -77,9 +77,9 @@
     },
     {
       "id": "agentbox-foundation",
-      "lifecycle": "suspended",
+      "lifecycle": "active",
       "source": "IaC/homelab/us-west-2/apps/agentbox-foundation/stack.hcl",
-      "reason": "The AgentBox pilot StatefulSet is declared at zero replicas; retain its workload monitor history while the runtime is suspended.",
+      "reason": "Monitor the active agentbox-foundation runtime and require ready replicas.",
       "monitorIds": [
         "agentbox-foundation-workloads"
       ]
@@ -308,9 +308,9 @@
     },
     {
       "id": "kagent",
-      "lifecycle": "suspended",
+      "lifecycle": "active",
       "source": "IaC/homelab/us-west-2/apps/kagent/stack.hcl",
-      "reason": "The controller, UI and PostgreSQL Deployments are declared at zero replicas; retain the workload monitor history while Kagent is suspended.",
+      "reason": "Monitor the active kagent runtime and require ready replicas.",
       "monitorIds": [
         "kagent-workloads"
       ]
@@ -488,9 +488,9 @@
     },
     {
       "id": "openclaw",
-      "lifecycle": "suspended",
+      "lifecycle": "active",
       "source": "IaC/homelab/us-west-2/apps/openclaw/stack.hcl",
-      "reason": "The legacy app and retirement-reader Deployments are declared at zero replicas; retain the monitor history while the assistant runtime is suspended.",
+      "reason": "Monitor the active openclaw runtime and require ready replicas.",
       "monitorIds": [
         "openclaw-workloads"
       ]
