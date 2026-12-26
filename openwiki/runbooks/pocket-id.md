@@ -333,6 +333,15 @@ address and invited role before inviting others. Keep automatic email
 linking off. Check the [application notes](../guides/sso-apps.md)
 for recovery and test project access independently of authentication.
 
+### Uptime Kuma
+
+Use `--uptime-kuma` for the shared monitoring console. The [generated secret](../../clusters/homelab/apps/uptime-kuma/oidc.yaml)
+belongs to the dedicated Envoy gateway. Verify the sole callback
+`https://uptime-kuma.stinkyboi.com/oauth2/callback`, PKCE and the exact
+`monitoring-admins` assignment. Members can change every monitor and
+notification. Keep local authentication until the gateway protects the
+root, status pages and Socket.IO and direct access is denied.
+
 ## Initial group creation
 
 Restore groups and assignments from the verified database backup. For new
