@@ -8,6 +8,8 @@ sources:
     resource: repo://clusters/homelab/apps/argocd-image-updater/promotion.py
   - id: openwiki-source-586287701f5fb195660044ae
     resource: repo://clusters/homelab/apps/bazarr/values.yaml
+  - id: openwiki-source-9a77e8f0741e760d64b7f1ec
+    resource: repo://clusters/homelab/apps/harbor/backup.sh
   - id: openwiki-source-4e11a629721f65afcf8b2ee6
     resource: repo://clusters/homelab/apps/prowlarr/backup-cronjob.yaml
   - id: openwiki-source-19f143b9621f8f0455857166
@@ -18,10 +20,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/seerr/stack.hcl
   - id: openwiki-source-c0298bf2a9abe434d64356e2
     resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf
-generated: { by: "codex", at: "2026-12-26T16:33:04.200Z" }
+generated: { by: "codex", at: "2026-12-26T17:42:46.648Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T17:17:00.577Z
+    at: 2026-12-26T17:42:46.648Z
 ---
 
 # Argo CD Image Updater
@@ -858,6 +860,9 @@ Grafana uses `monitoring/grafana-backup`, Uptime Kuma uses
 `pocket-id/pocket-id-postgres-backup` for issuer upgrades.
 [n8n](../architecture/storage-and-state.md#n8n-postgresql-18-migration)
 uses `automation/n8n-postgres-backup`.
+Harbor Core and the eight Harbor DHI images depend on
+`harbor/harbor-postgres-backup`. This check covers registry metadata.
+Verify blob recovery separately before a registry migration.
 The latest scheduled run must have succeeded within 30 hours. A suspended
 or active job also holds promotion. Each application's reader role grants
 access only to its own CronJob. Check the [archive recovery procedure](../workloads/inventory.md)

@@ -307,6 +307,20 @@ def media_database_current(now):
 N8N = "mirror/n8n-io/n8n"
 POCKET_ID = "proxy-ghcr/pocket-id/pocket-id"
 ARCHIVES = {
+    **dict.fromkeys(
+        (
+            "homelab/homelab-harbor-core",
+            "homelab/dhi/nginx",
+            "homelab/dhi/harbor-portal",
+            "homelab/dhi/harbor-jobservice",
+            "homelab/dhi/harbor-registry",
+            "homelab/dhi/harbor-registryctl",
+            "homelab/dhi/harbor-redis",
+            "homelab/dhi/harbor-trivy-adapter",
+            "homelab/dhi/harbor-exporter",
+        ),
+        ("harbor", "harbor-postgres-backup"),
+    ),
     "proxy-dockerhub/grafana/grafana": ("monitoring", "grafana-backup"),
     "mirror/dhi.io/uptime-kuma": ("monitoring", "uptime-kuma-backup"),
     "proxy-dockerhub/seerr/seerr": ("media", "seerr-backup"),

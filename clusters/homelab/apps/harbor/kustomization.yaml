@@ -24,6 +24,7 @@ resources:
   - pvc.yaml
   - postgres.yaml
   - backup-cronjob.yaml
+  - backup-updater-reader.yaml
   - scan-backfill-cronjob.yaml
   - backup-job.yaml
   - vulnerability-exporter.yaml
