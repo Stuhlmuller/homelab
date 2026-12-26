@@ -6,10 +6,12 @@ tags: [identity, gateway, recovery]
 sources:
   - id: openwiki-source-f5556484826ba58dc9603a8e
     resource: repo://clusters/homelab/apps/maintainerr/values.yaml
+  - id: openwiki-source-1a87d5e6e475cb365af108da
+    resource: repo://clusters/homelab/apps/uptime-kuma/status-pages/httproute.yaml
 generated: { by: "codex", at: "2026-12-26T06:34:41.285Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T07:03:01.715Z
+    at: 2026-12-26T07:08:18.012Z
 ---
 
 # Pocket ID enrollment and recovery
@@ -347,7 +349,12 @@ belongs to the dedicated Envoy gateway. Verify the sole callback
 `https://uptime-kuma.stinkyboi.com/oauth2/callback`, PKCE and the exact
 `monitoring-admins` assignment. Members can change every monitor and
 notification. Keep local authentication until the gateway protects the
-root, status pages and Socket.IO and direct access is denied.
+root and Socket.IO and direct backend access is denied.
+
+The [status route](../../clusters/homelab/apps/uptime-kuma/status-pages/httproute.yaml)
+allows anyone on the tailnet to read published pages, their status data
+and static assets with GET or HEAD. Test the pages in a signed-out browser
+and verify that the dashboard and Socket.IO still challenge anonymous users.
 
 Check that no external push monitors need this route. Confirm an authorized
 callback and WebSocket upgrade. From the reconciler on loopback, authenticate
@@ -486,7 +493,7 @@ and [application](../guides/sso-apps.md) guides for the machine paths.
 | Deluge 9ec59d3d46e5 | Web password | Envoy OIDC plus Web login | media-admins | Shared | Retained | No | Owner still saw the Web password prompt | [Web sessions](https://github.com/deluge-torrent/deluge/blob/develop/deluge/ui/web/auth.py) require password validation. No verified proxy session adapter. Keep daemon RPC separate. |
 | AdGuard Home bf07bd1fcdc4 | Local admin | Envoy OIDC | infrastructure-admins | Shared | Disabled in runtime | Automatic for owner | Owner confirmed automatic access. Envoy logged the callback and nine successful control requests. Anonymous HTTPS challenged. Direct requests from Grafana timed out. | [Recovery](../guides/sso-platform.md#adguard-browser-boundary) restores the local challenge from SSM. |
 | Home Assistant 2026.12.3 | Local users | [OIDC component 1.4.0](home-assistant.md#pocket-id) | home-users | Yes | Recovery retained | Automatic redirect | Owner confirmed original dashboard. Second OIDC session on the same owner after disabling username matching. Local form available. | Verify Companion sessions. New subjects require explicit linking. |
-| Uptime Kuma 2.5.13 | Local admin | Envoy OIDC | monitoring-admins | Shared | Retained pending verification | Pending | Anonymous dashboard, status API and both Socket.IO transports challenged. Direct Service and pod probes timed out. Isolated automatic login, machine login and rollback passed | Verify the live [Socket.IO](https://github.com/louislam/uptime-kuma/wiki/Reverse-Proxy) session before switching the persistent setting. |
+| Uptime Kuma 2.5.13 | Local admin | Envoy OIDC | monitoring-admins | Shared | Retained pending verification | Pending | Anonymous dashboard and both Socket.IO transports challenged. Direct Service and pod probes timed out. Isolated automatic login, machine login and rollback passed | Verify the live [Socket.IO](https://github.com/louislam/uptime-kuma/wiki/Reverse-Proxy) session before switching the persistent setting. |
 | n8n e58f2e66fe8f | Local users | Retain | automation-admins proposed | Yes | Retained | No | OIDC login disabled | [OIDC](https://docs.n8n.io/user-management/oidc/) requires Enterprise. [Disabling login](https://docs.n8n.io/hosting/configuration/user-management-self-hosted/) was removed in 1.0. Preserve webhook paths and scheduled jobs. |
 | Seerr aadee014b40e | Plex and local | Retain | media-users proposed | Yes | Retained | No | Ready | [3.5.2 handlers](https://github.com/seerr-team/seerr/blob/v3.5.2/server/routes/auth.ts) have no generic callback. Turning off localLogin leaves Plex or Jellyfin authentication. Preserve accounts and requests until a mapped provider is supported. |
 | LiteLLM 1.110.4 | Admin and keys | Retain | ai-admins proposed | Native roles | Retained | No | Nine counted users | [Free creation limit is five](../guides/sso-apps.md#litellm-identity-checks). Entitlement unverified. Preserve inference tokens and streams. |

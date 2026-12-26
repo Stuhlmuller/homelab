@@ -149,11 +149,11 @@
       "completedRunId": "0e338627-d250-4207-896a-2a430970b731"
     },
     "/openwiki/guides/sso-platform.md": {
-      "gitHead": "5e69b956f9025b7596b361d2eee0bd09fd527480",
-      "sourceFingerprint": "sha256:002623f79d87fe2dc893a83b04e6b196793b2f136dc48fd841eb4c5f3c3dafbf",
-      "pageVersion": "sha256:19c5217be1697720a70e328aba9809787c483af0135591e7ddd9dae30f21ec87",
+      "pageVersion": "sha256:258d23853fed5cd9a95909a08b579764ed6bd754a9671cafbe48329fe3c1ead8",
       "completedBy": "codex",
-      "completedRunId": "0e3987d7-8bd0-4326-a512-be1b954fafd7"
+      "completedRunId": "bc682cd8-c867-47db-896f-a5a8620310ba",
+      "gitHead": "feba186f0597d83e37bb8fa2e484abf502b25c9d",
+      "sourceFingerprint": "sha256:6955c9801832971691e783c2a0451e98cb7f38c81078112330d56e677f012abd"
     },
     "/openwiki/guides/storage-nfs.md": {
       "gitHead": "c72c83fcbd0dc7661fcc54a45ba5343f1abd1aa5",
@@ -352,11 +352,11 @@
       "completedRunId": "00a7376b-f13c-4697-9c08-dd8e6bfd595a"
     },
     "/openwiki/runbooks/pocket-id.md": {
-      "pageVersion": "sha256:fe9811cd4ecacd1857fc2377e3bfe01de3efb5dd43ee7a6a02443d8af0e029b9",
+      "pageVersion": "sha256:e32e8d896f5fa33f73a2f561d5332ad5494f5798cd38bd5b05820cd52d89dc47",
       "completedBy": "codex",
-      "completedRunId": "b6fefb93-091c-4de1-8d6d-3fc6e09a40b2",
-      "gitHead": "5237f4fd15b4aa2705fc8a80f712a91cb5448e56",
-      "sourceFingerprint": "sha256:6b8c04f45fee4c02bedb0a501a9ed55c262381cddd0f23a1f4588c0d16fe8230"
+      "completedRunId": "bc682cd8-c867-47db-896f-a5a8620310ba",
+      "gitHead": "feba186f0597d83e37bb8fa2e484abf502b25c9d",
+      "sourceFingerprint": "sha256:6955c9801832971691e783c2a0451e98cb7f38c81078112330d56e677f012abd"
     },
     "/openwiki/runbooks/runtime-isolation.md": {
       "gitHead": "a3d39823d95c85cdb216cc685beaf518b396cfc7",

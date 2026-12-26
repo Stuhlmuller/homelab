@@ -9,6 +9,8 @@ components:
 - ../../components/compass
 - ../../components/backup-mtls
 - ../../components/exclusive-batch
+# Add the read-only route after components that derive identity from one HTTPRoute.
+- status-pages
 resources:
 - oidc.yaml
 - httproute.yaml
