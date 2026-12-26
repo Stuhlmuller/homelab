@@ -477,7 +477,7 @@ Terragrunt-generated internal values:
 - `/homelab/litellm/master-key`
 - `/homelab/langfuse/salt`, `/homelab/langfuse/encryption-key`, `/homelab/langfuse/nextauth-secret`
 - `/homelab/langfuse/postgres-password`, `/homelab/langfuse/redis-password`, `/homelab/langfuse/clickhouse-password`
-- `/homelab/langfuse/project-public-key`, `/homelab/langfuse/project-secret-key`, `/homelab/langfuse/init-user-password`
+- `/homelab/langfuse/project-public-key`, `/homelab/langfuse/project-secret-key`
 - `/homelab/media-postgres/app-password`
 - `/homelab/n8n/encryption-key`
 - `/homelab/n8n/postgres-admin-password`
