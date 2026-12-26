@@ -30,10 +30,10 @@ sources:
     resource: repo://IaC/terragrunt-catalog/units/operator/entra-retained-mac-user/terragrunt.hcl
   - id: openwiki-source-a4ff1ea3fe1e8ea4c41d8c7e
     resource: repo://IaC/terragrunt-catalog/units/operator/tailscale-access/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-26T18:25:43.485Z" }
+generated: { by: "codex", at: "2026-12-26T23:29:10.300Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T19:09:50.710Z
+    at: 2026-12-26T23:29:10.300Z
 ---
 
 # Secrets And Identity
@@ -374,10 +374,6 @@ and [ViaAWSService](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_p
   `https://bazarr.stinkyboi.com` relies on the Tailscale private Traefik listener
   for access. See the [Bazarr mounts](../../clusters/homelab/apps/bazarr/values.yaml)
   and [configure script](../../clusters/homelab/apps/bazarr/reconcile_and_backup.py).
-- Dispatcharr's dedicated PostgreSQL password is generated at
-  `/homelab/media-postgres/dispatcharr-app-password` and rendered by
-  `dispatcharr-postgres-env`; IPTV provider credentials and playlist URLs
-  remain operator-configured and must not be committed.
 - The retired Multica runtime no longer has a LiteLLM mesh grant. Retain
   external secret material with the backup recovery procedures. The shared
   LiteLLM service and its other clients remain independent of this retirement.

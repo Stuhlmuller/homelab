@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:dc68514f5bfb45d3125de828e58d2b3257a7b3b8ae97c4d0ec024ef1d2d29352",
+  "pageVersion": "sha256:d73fd85326cc488fd2c4227ab5334a5b9f9e7d69f46dd5183ba7bb3f488adf83",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
@@ -30,7 +30,7 @@
         },
         {
           "resource": "repo://clusters/homelab/apps/traefik/values.yaml#L99-L132",
-          "version": "repo-lines-v1:sha256:659b2ac316fcf93337cf8d6788d3e2ac8cd1526a8cb54deaba10fcdee7a57051:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MDRhOGI0YTI5MTA5NTk4MTU5NThiM2ZmYjE5NGY0ZDcyYTU4ZTIwZTBkYWZkNDEzYzY3NjgzNGM5MzM3ODciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA0YTYyYmFjNjljYmRmYTUzMDFhYjQ3M2Y4MGRhOGQ5MTkzMzJiM2MwYjBiNzMwM2ExNThkZmUwYWRiM2ExOGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU2ZmMwNGNmNDJkNmM5NjM2MDhiYTIzZjIwYzkyMTcwMGZhZTE3NTllYzQ1Yzg2MGVlZTc3MjU1NDcyNzIzMjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcxM2FhZGVmOTUyM2VmMzA5ZGU3NzlhNTA1ZDc2YzljYzI2MjdkZGI0NzJkODExYTlmNWY0ZGQ5YzQ3ODRkY2EifQ"
+          "version": "repo-lines-v1:sha256:55ec01e1723eeb4e8b23866368817c9a07208a02af89206e00979b7a9d8b923b:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MDRhOGI0YTI5MTA5NTk4MTU5NThiM2ZmYjE5NGY0ZDcyYTU4ZTIwZTBkYWZkNDEzYzY3NjgzNGM5MzM3ODciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA0YTYyYmFjNjljYmRmYTUzMDFhYjQ3M2Y4MGRhOGQ5MTkzMzJiM2MwYjBiNzMwM2ExNThkZmUwYWRiM2ExOGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU2ZmMwNGNmNDJkNmM5NjM2MDhiYTIzZjIwYzkyMTcwMGZhZTE3NTllYzQ1Yzg2MGVlZTc3MjU1NDcyNzIzMjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcxM2FhZGVmOTUyM2VmMzA5ZGU3NzlhNTA1ZDc2YzljYzI2MjdkZGI0NzJkODExYTlmNWY0ZGQ5YzQ3ODRkY2EifQ"
         }
       ]
     },
@@ -346,7 +346,7 @@
         },
         {
           "resource": "repo://clusters/homelab/apps/traefik/values.yaml#L105-L112",
-          "version": "repo-lines-v1:sha256:f9ea26f5dcd6cb347b6098fae969303f2eecdde3a9862378c3b0378a0f107552:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzhhMjRjZjY5MmJjMmM1MDhmNmQ4OTc2N2NmMmMzZGFjMzUyZjVjYjIzNWNmMDVkZWJiMzYyNmU1NzM4NTcyYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzQ3NDBmNmQ3ZTg2YjQzZjhjZDllMTMzMTBjODRiMTRkNTE0ZjBmYWRhYTM5NzU0YjUxYzNjODIxMzU4Yzc4ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjBmMmVjNWFlNGExZGIwMDJiYTdmMDE4MTI3YTY0YmRjYzUwOGVjM2U5YjU4NTExMDdhN2NlMjlmZDg2ZGUwMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTM4ZTE1ZmRjZTIxZDA2NDBmNGUyYzhhNWUxMjYzMWFkMzA2NmQxODRjZTRmMjI1N2JlYjAxZTA0OGUzMTUyMSJ9"
+          "version": "repo-lines-v1:sha256:89cc5fbbbd8a4edd15f1b33a67cb76c2274c385dc2449f988fa65083ce4e74ee:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzhhMjRjZjY5MmJjMmM1MDhmNmQ4OTc2N2NmMmMzZGFjMzUyZjVjYjIzNWNmMDVkZWJiMzYyNmU1NzM4NTcyYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGMyN2FjNDEzZGYxMTFmMzc2ZTFiNmQ4MjY4Yjc3ODIyZWE3MzU5MmRjNjQyMmJmNzA1ODI3NTlkMTc2NzA1NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjBmMmVjNWFlNGExZGIwMDJiYTdmMDE4MTI3YTY0YmRjYzUwOGVjM2U5YjU4NTExMDdhN2NlMjlmZDg2ZGUwMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTM4ZTE1ZmRjZTIxZDA2NDBmNGUyYzhhNWUxMjYzMWFkMzA2NmQxODRjZTRmMjI1N2JlYjAxZTA0OGUzMTUyMSJ9"
         },
         {
           "resource": "repo://clusters/homelab/components/publish-gateway/kustomization.yaml#L5-L17",
@@ -415,7 +415,7 @@
       ]
     },
     {
-      "id": "claim_298c0182cffb47879e26048da5807fce",
+      "id": "claim_52bf8616a5ab411aa25e6206eb3ff207",
       "statement": "Pinchflat runs as a single replica in media and stores its SQLite configuration on a retained local volume on zimaboard-1, with downloads on a separate retained QNAP NFSv4.1 claim.",
       "evidence": [
         {
@@ -443,6 +443,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T23:57:10.238Z"
+    "at": "2026-12-26T23:58:18.385Z"
   }
 }

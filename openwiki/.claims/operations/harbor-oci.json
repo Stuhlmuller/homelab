@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:63f765f32c6b18a4f6044a1cd2e2f35cc44f85524519bd6bf641a1426f18dd75",
+  "pageVersion": "sha256:915a5016d223cf3910e81722a3997074075482496f445952439b6a207ed98a0f",
   "claims": [
     {
       "id": "claim_0a59e498ea474869b56bee24c9a1f386",
@@ -159,7 +159,7 @@
           "version": "repo-lines-v1:sha256:292357733d3787c3b3ecb33bd0f5ff928b32a63521fcf9a52660d5de09538297:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgwZTExZGI1MjA3Y2I0OWU0NDExMDVjZjlmZmQ2ZjAxNTFkZTU3OWM2MDA2NTQ5NzI3YTc1Y2M0YjgwMDJiNjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyM2UwZjIwZjA2OWUxZDIzM2EzOTg3NzIxMGZlMDBiOTkwMjkyNGU0YWQ5ZWNkMzNkYWRhOGJjODhlODdmZmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhjOTJiYzkwNmI5MWUwODgzZGNhZTU2MjFhNWNmZTdjNWJiMmJjNzFkYjU4MmVkZDQzNGZiZmJiZDg1MjJkNjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZkODE2ODMxNWI2ZTQ0ZDE3NTQ1YTkyZWNiZDU5ZGZiZjMzMmMyNDRmMjM0MWE1ZjliNDQ4MGMwOTg4YjdiZjgifQ"
         },
         {
-          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L134-L135",
+          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L144-L145",
           "version": "repo-lines-v1:sha256:2f130029728d8bea6b44863042e9670b468ddcfc8f6db70838f8323ec1bd9dcb:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTlkZjAyOWZkMzc0NzQ1ODY0ZGIwODk0MzVjN2JkMTliZjQ4Zjk1MWVmN2EzODFmYzA5N2M2MjI2OWVjYWJjYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjRlNzAyZTZkODBjMjYzMDJkMWI5Mjk2YWI4ZDhiZjExZmQ3MDNiNjdiNmVhMTYxYTJlNmEzYTc5MjdmYjRjOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWUzNDBkNDk0Mjc2ZWMxM2Q2Mzc3NzJjZmMzMGIwMzNkZDcwMzM1YjhlYTE2YjFkNzAwYjMxNWJiYzA5OThhNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjQ1NTgwNTdkMGU0ZmYzYTg2MDQ2M2Y4NGQ3NWQ0OTMzZDQwYjExYzI0YTRjOWNjOGUxYWY0MTcwNmQ3Zjg5YSJ9"
         },
         {
@@ -183,7 +183,7 @@
       "statement": "The harbor-runtime Application owns the chart mirror CronJob and selects stable Flux Mirror releases. The parent Harbor overlay keeps the catalog and access configuration.",
       "evidence": [
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/harbor-runtime/stack.hcl#L31-L35",
+          "resource": "repo://IaC/homelab/us-west-2/apps/harbor-runtime/stack.hcl#L35-L39",
           "version": "repo-lines-v1:sha256:f1b76d9f1bee6ef1e8c3ed0e84916f61fae205570ab8c2518881bfaf5d3c11cc:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWIwY2EwMGEzMzBlYzJmNzQwNjMyYmIwNjIzYTExZjJmZjFmZGM3NjcwMjRiMjM1NGU5OWY5ZDBiNjllYjZkNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTczN2E2YjgwMWMyODg2ZWIyNTVhNjRmNmRiOWJhZjE3MmIyZGRlMGVhNmNmMGZjMmM1MDVjNGQyYjNiYmNhMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjJkZThlZmFhODBkY2Q4ZTZlNDNkZDFjYzIyMjllYWYwZDg5YWMxMzhiYzNjZDk3MTgxNThlZDBjYzM1NzE3YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWQyNDMxNDUwMmZiZDBiM2I2MWE3N2I4MmQwMWExYTdhNjEyOTIzNzQ3MTUxMzIyNzk0NTYzNDg5OTU3NDA0NyJ9"
         },
         {
@@ -211,6 +211,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T19:09:50.710Z"
+    "at": "2026-12-26T23:29:10.300Z"
   }
 }

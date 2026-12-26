@@ -19,7 +19,6 @@ resources:
   - n8n
   - langfuse
   - deluge
-  - dispatcharr
   - maintainerr
   - pinchflat
   - prowlarr

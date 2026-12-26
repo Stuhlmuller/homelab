@@ -106,10 +106,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/traefik/stack.hcl
   - id: openwiki-source-c930834bd7a98c0fced6f108
     resource: repo://projects/deluge-metrics/daemon-status.py
-generated: { by: "codex", at: "2026-12-26T23:57:10.238Z" }
+generated: { by: "codex", at: "2026-12-26T23:58:18.385Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T23:57:10.238Z
+    at: 2026-12-26T23:58:18.385Z
 ---
 
 # Workload Inventory
@@ -273,7 +273,7 @@ fences writers before restore.
 removed its 2026-08-03 stale lock. The one-shot hook is removed; its explicit
 retained claim, 30-minute startup and liveness windows, and 120-second shutdown
 grace remain.
-AFFiNE, n8n, Dispatcharr, and media PostgreSQL readiness and liveness checks
+AFFiNE, n8n, and media PostgreSQL readiness and liveness checks
 execute `SELECT 1`; `pg_isready` remains only as the recovery-aware startup
 gate.
 
@@ -308,7 +308,6 @@ The disabled [upgrade inventory](https://github.com/Stuhlmuller/homelab/blob/dd6
 | Homepage (`compass`) | `monitoring` | `clusters/homelab/apps/homepage` | `IaC/homelab/us-west-2/apps/compass/argocd` | Stateless dashboard with opt-in Kubernetes Ingress discovery at `compass.stinkyboi.com` through private Traefik. The chart pairs strict mTLS and gateway principals with Cilium rules for HBONE, probes, CoreDNS and the translated API endpoint. Uses the GHCR proxy project with a project-scoped pull Secret and native Image Updater digest write-back. | external-secrets, istio, traefik |
 | `descheduler`          | `kube-system`      | `clusters/homelab/apps/descheduler/values.yaml` | `IaC/homelab/us-west-2/apps/descheduler/argocd`          | controller state only                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | prometheus                                                                                                          |
 | `deluge`               | `media`            | `clusters/homelab/apps/deluge`                  | `IaC/homelab/us-west-2/apps/deluge/argocd`               | active config on a retained local volume pinned to `zimaboard-0`, with nightly verified NFS archives; shared downloads on QNAP `/media`. The retained 5 GiB `deluge-config-nfs41` claim has no consumer; a separate retained 1 GiB NFSv4.1 scratch claim is reserved for an operator-run restore preview using the existing CronJob template and the helper's empty-scratch guard. Scheduled restores use the separate 2 GiB `deluge-daily-restore-nfs41` claim. The helper checks both NFSv4.1 mounts. The prior `deluge-config-qnap` target remains NFSv3. Backup, restore verification and directory setup each use a tokenless identity and a deny-all NetworkPolicy. SSM-backed WireGuard profile via `deluge-vpn`; guarded recovery for libtorrent session state, the torrent catalog, and already-complete target files; readiness gated by both Gluetun health and the Deluge Web listener on `8112`; direct authenticated RPC for startup, liveness and cached metrics, with 30-minute recovery windows; `127.0.0.1` Web-to-daemon host compatibility for Sonarr; Prometheus health for the Gluetun VPN and Deluge daemon                                                                                                  | cert-manager, istio, platform-storage                                                                               |
-| `dispatcharr`          | `media`            | `clusters/homelab/apps/dispatcharr`             | `IaC/homelab/us-west-2/apps/dispatcharr/argocd`          | App Deployment paused at zero replicas for Acer capacity; one PostgreSQL replica and both PVCs retained; Kuma monitors PostgreSQL; restore the app replica and full workload monitor together; modular IPTV/EPG manager with ephemeral Redis; IPTV-org USA daily refresh, 1,451 manual channels, Auto Channel Sync off; Sports profile has 65 channels and placeholder XMLTV; NAS-only NodePort 31991 with app pinned to acer; a4d5dc78 Synced/Healthy October 7 UTC; QNAP exports, access restrictions and CBS Sports Golazo (1168) playback through Plex verified; alternate Golazo (889) returns upstream 403; Jellyfin remains deliberately stopped pending operator choice; actual event guide data and other-feed playback unverified; credentials stay outside git                                                                                                                                                                                                | external-secrets, cert-manager, istio, platform-storage                                                             |
 | `prowlarr`             | `media`            | `clusters/homelab/apps/prowlarr`                | `IaC/homelab/us-west-2/apps/prowlarr/argocd`             | One Recreate replica uses `prowlarr-config-nfs41` on QNAP. Placement prefers large workers without the Renovate capacity label. Indexer state remains in PostgreSQL. Readiness uses `/initialize.json`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | cert-manager, istio, media-postgres, platform-storage, [Prowlarr network policy](application-notes.md#prowlarr-network-policy) |
 | `seerr` | `media` | [Seerr runbook](../runbooks/seerr.md) | `IaC/homelab/us-west-2/apps/seerr/argocd` | Dedicated Gateway, strict mTLS and local SQLite on `zimaboard-0`. Restore settings and database together from a verified NFS archive. Test Plex and each integration separately. | platform-storage, external-secrets, harbor, argocd-image-updater |
 | `maintainerr` | `media` | [Maintainerr](../guides/maintainerr.md) | `IaC/homelab/us-west-2/apps/maintainerr/argocd` | One replica pinned to the node with the SQLite volume. Private Envoy route, preservation checks and scheduled SQLite backup. | platform-storage, radarr, sonarr, argocd-image-updater |
@@ -450,7 +449,7 @@ existing profiles and sources load before resuming scheduled jobs.
 
 The [`homelab-workloads` AppProject](../../clusters/homelab/argocd/self-management/workloads-appproject.yaml)
 limits destinations to `ai`, `automation` and `media` and excludes cluster-scoped
-resources. Dispatcharr, OpenClaw, Policy Bot and Prowlarr are examples. Look up
+resources. OpenClaw, Policy Bot and Prowlarr are examples. Look up
 the current declaration and live Application project before an apply. Apps that
 need cluster-scoped resources use a project that grants them. For example,
 `n8n-postgres` uses `homelab` because it manages the `automation` Namespace.
@@ -533,7 +532,7 @@ namespaces. The source of truth is `openwiki/guides/runtime-isolation.md` plus t
   and an invalid PromQL expression. A successful sync alone cannot prove
   admission ran because the webhook failure policy is Ignore.
 - `media` opts individual Pods into ambient. Check redirection on Radarr,
-  Sonarr, Prowlarr, Seerr and the media and Dispatcharr PostgreSQL Pods.
+  Sonarr, Prowlarr, Seerr and the media PostgreSQL Pods.
   The namespace has a STRICT default. Deluge stays outside ambient for
   Gluetun and WireGuard. Its [Cilium ingress rules](../../clusters/homelab/apps/deluge/networkpolicy.yaml)
   admit the dedicated Envoy proxy, Sonarr and Radarr on TCP
@@ -801,7 +800,7 @@ reach this host can view the following pages without signing in.
 
 | Status page | Checks |
 | --- | --- |
-| [Media](https://uptime-kuma.stinkyboi.com/status/media) | Seerr requests, Radarr, Sonarr, Prowlarr, Deluge and VPN, media database and Dispatcharr |
+| [Media](https://uptime-kuma.stinkyboi.com/status/media) | Seerr requests, Radarr, Sonarr, Prowlarr, Deluge and VPN, and media database |
 | [AI and Automation](https://uptime-kuma.stinkyboi.com/status/automation) | Agents, model routing, traces and workflows |
 | [Personal Services](https://uptime-kuma.stinkyboi.com/status/apps) | Dashboard, knowledge, photos, social and finance |
 | [Network and Access](https://uptime-kuma.stinkyboi.com/status/network) | DNS, remote access, routing, certificates and cluster networking |
