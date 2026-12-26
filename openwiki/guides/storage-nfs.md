@@ -28,16 +28,18 @@ sources:
     resource: repo://clusters/homelab/apps/openclaw/values.yaml
   - id: openwiki-source-92474bde813160a39df91250
     resource: repo://clusters/homelab/apps/prowlarr/values.yaml
+  - id: openwiki-source-3e203a00323f8ed0fc26d26c
+    resource: repo://clusters/homelab/argocd/self-management/renovate-priority.yaml
   - id: openwiki-source-04538005944e7adc2f3ba989
     resource: repo://clusters/homelab/components/postgres-backup-restore/kustomization.yaml
   - id: openwiki-source-c50ee69ce892e92668474b0d
     resource: repo://clusters/homelab/platform/image-policy/backup-ownership.yaml
   - id: openwiki-source-b8e8b7405b7234a1ce62dc56
     resource: repo://clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml
-generated: { by: "codex", at: "2026-12-26T20:07:11.304Z" }
+generated: { by: "codex", at: "2026-12-26T20:24:08.794Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T20:07:11.304Z
+    at: 2026-12-26T20:24:08.794Z
 ---
 
 # NFS Storage
@@ -832,20 +834,30 @@ kubectl -n media get jobs,pods -o json |
 ```
 
 Stop on a failed check or an unverified binding. Preview a clone of the
-scheduled Job. Change only the scratch claim and the restore helper flag.
-Use a private directory for the generated file.
+scheduled Job in a private directory. For optional online checks, use the
+non-preempting [batch priority](../../clusters/homelab/argocd/self-management/renovate-priority.yaml)
+so the rehearsal waits for capacity instead of interrupting Renovate.
+Check Pod admission separately because Job admission alone cannot verify
+the effective priority. Leave the scheduled template unchanged.
 
 ```bash
 umask 077
 work=$(mktemp -d)
+kubectl get priorityclass renovate-batch -o json |
+  jq -e '.value == -1 and .preemptionPolicy == "Never"'
 kubectl -n media create job "deluge-nfs41-$(date -u +%Y%m%d%H%M%S)" \
   --from=cronjob/deluge-config-restore-verification --dry-run=client -o json |
   jq -e --arg target "$scratch" '
     del(.metadata.ownerReferences) |
+    .spec.template.spec.priorityClassName = "renovate-batch" |
     (.spec.template.spec.volumes[] | select(.name == "scratch").persistentVolumeClaim.claimName) = $target |
     (.spec.template.spec.initContainers[] | select(.name == "restore-archive").command) += ["--require-nfs41"]
   ' > "$work/restore.json"
 kubectl -n media create --dry-run=server -f "$work/restore.json" -o name
+jq '.metadata.name as $name | .spec.template |
+    .apiVersion = "v1" | .kind = "Pod" | .metadata.name = $name' "$work/restore.json" |
+  kubectl -n media create --dry-run=server -f - -o json |
+  jq -e '.spec.priority == -1 and .spec.preemptionPolicy == "Never"'
 ```
 
 Verify the isolated network, retained scratch binding, absence of live config
@@ -916,6 +928,10 @@ uses `deluge-config-qnap`. The retained NFSv4.1 destination is
    each NFS backing path is distinct and does not contain another. Verify
    `Retain` and the effective hard NFSv4.1 mount with remote locking for
    both new targets. Preserve all claims and the last independent backup.
+2. Through protected GitOps, suspend both Deluge schedules and scale the
+   writer to zero. Wait for active Jobs and the writer Pod to exit. Confirm
+   no Pod still mounts the source or destination and the source node is
+   reachable and reports the writer stopped. Stop if fencing is uncertain.
 3. Clone the reviewed backup CronJob once after shutdown, keeping the
    local config mount read-only. Exclude both retention deletions in the
    temporary Job to preserve every existing archive during the cutover.
