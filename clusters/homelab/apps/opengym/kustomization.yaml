@@ -11,6 +11,7 @@ components:
   - ../../components/harbor-readers/ghcr
 resources:
   - namespace.yaml
+  - oidc.yaml
   - workload.yaml
   - httproute.yaml
   - gateway
