@@ -5,7 +5,7 @@ description: "Independent application recovery (HOME-2) for the homelab."
 tags: [homelab, guides]
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T08:42:55.051Z
+    at: 2026-12-26T08:44:09.977Z
 sources:
   - id: openwiki-source-3b8bd275982544d15aed355b
     resource: repo://clusters/homelab/apps/devlake/backups.yaml
@@ -15,7 +15,7 @@ sources:
     resource: repo://clusters/homelab/apps/dispatcharr/postgres-statefulset.yaml
   - id: openwiki-source-41738fe6f6e5509f8b21ebde
     resource: repo://clusters/homelab/platform/storage/kagent-postgres-nfs41/kustomization.yaml
-generated: { by: "codex", at: "2026-12-26T08:42:55.051Z" }
+generated: { by: "codex", at: "2026-12-26T08:44:09.977Z" }
 ---
 
 # Independent application recovery (HOME-2)

@@ -5,7 +5,7 @@ description: "Portable workload balancing in the homelab."
 tags: [homelab, operations]
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T08:11:32.146Z
+    at: 2026-12-26T08:40:42.358Z
 sources:
   - id: openwiki-source-2a833e89d94ac47cee876dae
     resource: repo://clusters/homelab/apps/descheduler/values.yaml
@@ -137,8 +137,8 @@ Keep the separate vulnerability exporter out of this enrollment because
 restarting it discards its in-memory inventory.
 
 The [OpenWiki viewer](../operations/wiki-maintenance.md#public-viewer)
-uses a separate `viewer-scratch` profile. Descheduler 0.33 treats both
-[`emptyDir` and `hostPath`](https://github.com/kubernetes-sigs/descheduler/blob/v0.33.0/pkg/utils/pod.go)
+uses a separate `viewer-scratch` profile. Descheduler 0.37 treats both
+[`emptyDir` and `hostPath`](https://github.com/kubernetes-sigs/descheduler/blob/v0.37.0/pkg/utils/pod.go#L71-L78)
 as local storage. Only the viewer with both enrollment and application
 labels may discard its 16 MiB NGINX temporary directory. Its namespace
 enforces restricted Pod security, which forbids host paths. The profile
@@ -214,7 +214,10 @@ Check the freshness monitor and the next two scheduled runs.
 
 ## Validation and rollback
 
-Run from the repository root in the development shell.
+Run from the repository root in the development shell. The hardened image
+uses `/usr/local/bin/descheduler`. Its binary omits the minor version, so
+verify the pinned digest and run the rendered Job with `--dry-run` against
+the live policy before upgrading.
 
 A suspended override validates configuration only. With a proposed active
 override, require the live capacity result before applying. Check readiness,

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:23387feff34b4c57173ac675b9cf53fa05f039ba61f6f548aa49f503fb6de0e7",
+  "pageVersion": "sha256:0b562e9c01f1a8b1ccfcacb113c11c7935436995fc1c2b5c4bd8d93f7f9bf91c",
   "claims": [
     {
       "id": "claim_a2d57ee08cae479fadd76536ea1f5918",
@@ -27,7 +27,7 @@
       ]
     },
     {
-      "id": "claim_64bfee4dd9ed4939a628abd989e9b7f8",
+      "id": "claim_fd226200e0a740f1888bc2cb97f4cf4b",
       "statement": "The isolated DevLake archive Pod uses a Unix-only seccomp profile and mounts the dedicated retained backup claim.",
       "evidence": [
         {
@@ -43,6 +43,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T08:42:55.051Z"
+    "at": "2026-12-26T08:44:09.977Z"
   }
 }
