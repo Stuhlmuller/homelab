@@ -1,3 +1,12 @@
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: HTTPRouteFilter
+metadata:
+  name: seerr-pocket-login
+  namespace: media
+spec:
+  directResponse:
+    statusCode: 302
+---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
@@ -17,6 +26,36 @@ spec:
       sectionName: https
   hostnames: [seerr.stinkyboi.com]
   rules:
+    # Let Seerr start OIDC, handle callbacks and offer manual recovery.
+    - matches:
+        - path: {type: Exact, value: /login}
+          method: GET
+          queryParams: [{name: provider, value: pocket-id}]
+        - path: {type: Exact, value: /login}
+          method: GET
+          queryParams: [{name: code, type: RegularExpression, value: ".*"}]
+        - path: {type: Exact, value: /login}
+          method: GET
+          queryParams: [{name: error, type: RegularExpression, value: ".*"}]
+        - path: {type: Exact, value: /login}
+          method: GET
+          queryParams: [{name: manual, value: "1"}]
+      backendRefs:
+        - {group: "", kind: Service, name: seerr, port: 5055, weight: 1}
+    - matches:
+        - path: {type: Exact, value: /login}
+          method: GET
+      filters:
+        - type: ResponseHeaderModifier
+          responseHeaderModifier:
+            set:
+              - {name: Location, value: "/login?provider=pocket-id"}
+              - {name: Cache-Control, value: no-store}
+        - type: ExtensionRef
+          extensionRef:
+            group: gateway.envoyproxy.io
+            kind: HTTPRouteFilter
+            name: seerr-pocket-login
     - matches:
         - path: {type: PathPrefix, value: /}
       backendRefs:

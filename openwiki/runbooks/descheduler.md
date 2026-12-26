@@ -5,13 +5,13 @@ description: "Portable workload balancing in the homelab."
 tags: [homelab, operations]
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T08:07:23.564Z
+    at: 2026-12-26T08:11:32.146Z
 sources:
   - id: openwiki-source-2a833e89d94ac47cee876dae
     resource: repo://clusters/homelab/apps/descheduler/values.yaml
   - id: openwiki-source-67006b7380b95bcd184a23b1
     resource: repo://IaC/homelab/us-west-2/apps/descheduler/stack.hcl
-generated: { by: "codex", at: "2026-12-26T08:07:23.564Z" }
+generated: { by: "codex", at: "2026-12-26T08:11:32.146Z" }
 ---
 
 # Portable workload balancing

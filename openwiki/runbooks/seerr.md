@@ -3,9 +3,6 @@ type: runbook
 title: "Seerr"
 description: "Envoy access, mesh authorization and paired SQLite and settings recovery."
 tags: [media, seerr, restore]
-verified:
-  - by: openwiki/0.7.0
-    at: 2026-12-26T07:51:04.684Z
 sources:
   - id: openwiki-source-b0f5f10bed10ce59debb3f73
     resource: repo://clusters/homelab/apps/seerr/backup-cronjob.yaml
@@ -23,7 +20,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/seerr/stack.hcl
   - id: openwiki-source-2920a01be3fb4c9b893d1acd
     resource: repo://scripts/pocket-id-clients.py
-generated: { by: "codex", at: "2026-12-26T07:51:04.684Z" }
+generated: { by: "codex", at: "2026-12-26T08:01:40.834Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T08:07:01.028Z
 ---
 
 # Seerr
@@ -49,7 +49,13 @@ The client restricts access to `media-users`. With the writer stopped, set
 slug `pocket-id`, name `Pocket ID`, issuerUrl `https://id.stinkyboi.com`,
 clientId `homelab-seerr` and clientSecret from the `password` key in
 `media/seerr-oidc`. Keep `newUserLogin` false. Protect settings and backups
-as credentials. Sign in once with the existing account and link Pocket ID
+as credentials.
+
+The [Gateway](../../clusters/homelab/apps/seerr/httproute.yaml) redirects plain
+`GET /login` to `/login?provider=pocket-id`. It passes the provider request
+and callbacks containing `code` or `error` through to Seerr. Use
+[manual login](https://seerr.stinkyboi.com/login?manual=1) for recovery
+or to sign in with the existing account and link Pocket ID
 under **Profile → Settings → Linked Accounts** before testing a fresh login.
 
 Use the setup wizard to authenticate the homelab Plex owner and select the
