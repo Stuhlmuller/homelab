@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:0b430ab796fb954146a5cd44a8e1518d241259287754319c8f7ba45625c9e45d",
+  "pageVersion": "sha256:d962b142e6927afec750fa3cc995efd1f055821ca3362d7c2ee601141072dbe7",
   "claims": [
     {
       "id": "claim_0a59e498ea474869b56bee24c9a1f386",
@@ -27,8 +27,8 @@
       "statement": "Harbor declares the pull Secret in the parent and the exporter, scan backfill and DHI sync in the runtime Kustomization.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/harbor/kustomization.yaml#L13-L14",
-          "version": "repo-lines-v1:sha256:4b1725388845b31c321b5df151a728eef6550185771f9700ef3aa316c8c2b7bb:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODI0NGU1ODIyMGZhN2Y0YTQyOTgwYWYwYzJlNzA1NDliMTc4MDM5M2Q3MmMyYmJkODU4Y2E3NWIzMjk1MWNkYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGY0NmUwNDA2Y2Y4Nzk3NGUyNDc4MDk0Y2MxYmJjYWY0MGU0NDVlOGE3NTEyZWM3OWFjNmIwOGJmNTFlZGFiMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmU3MTdjYTVjNTI5NzkzMTMzMzY5MTMxMjhmNGVlZGRkYzMzMmI3YzczMjE4YmM3ZjJhNTQwNDRjNTZkNzg2YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjBkMGFiZjYzZjVkODYxNTQwYmZkMjliYjQyNTAxZjc4ZTQ1OWVlNDNkZWYzYjQyYzRmNTQ4YWJjZTM1YjE2ZCJ9"
+          "resource": "repo://clusters/homelab/apps/harbor/kustomization.yaml#L13-L15",
+          "version": "repo-lines-v1:sha256:ab52364de8eb193672c02e8d430005cd223b32e472f11c3f3ce0ec53678aaf9a:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODI0NGU1ODIyMGZhN2Y0YTQyOTgwYWYwYzJlNzA1NDliMTc4MDM5M2Q3MmMyYmJkODU4Y2E3NWIzMjk1MWNkYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGY0NmUwNDA2Y2Y4Nzk3NGUyNDc4MDk0Y2MxYmJjYWY0MGU0NDVlOGE3NTEyZWM3OWFjNmIwOGJmNTFlZGFiMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmU3MTdjYTVjNTI5NzkzMTMzMzY5MTMxMjhmNGVlZGRkYzMzMmI3YzczMjE4YmM3ZjJhNTQwNDRjNTZkNzg2YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjBkMGFiZjYzZjVkODYxNTQwYmZkMjliYjQyNTAxZjc4ZTQ1OWVlNDNkZWYzYjQyYzRmNTQ4YWJjZTM1YjE2ZCJ9"
         },
         {
           "resource": "repo://clusters/homelab/apps/harbor/runtime/kustomization.yaml#L4-L13",
@@ -181,6 +181,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T18:35:21.688Z"
+    "at": "2026-12-26T18:37:24.286Z"
   }
 }

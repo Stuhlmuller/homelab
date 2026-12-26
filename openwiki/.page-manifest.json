@@ -30,11 +30,11 @@
       "completedRunId": "11d40310-ec0e-4ba5-a54a-a95c6ec8a317"
     },
     "/openwiki/architecture/secrets-and-identity.md": {
-      "gitHead": "38491f5b7618e8b6590e0b6471cf428525dd9e73",
-      "sourceFingerprint": "sha256:ec989d8deb5ee896c6c0b31e89daba013fa40e4ad02d319bff78bea25351cc2b",
-      "pageVersion": "sha256:30ae5a5599e6124ffe182aba955d852268b121ca0cac9861b65820328a39c6e4",
+      "gitHead": "a8c73958ca51a8aee2e943ca162ac1b29746d3f7",
+      "sourceFingerprint": "sha256:f4cb0c3f211af2faa59ddb7648486ceba05630b1880735c6dd434594216d19b9",
+      "pageVersion": "sha256:399ed605fc7f5db6458d4b584d8207d95539498bc92da9404e8a4f1ef7f3fa56",
       "completedBy": "codex",
-      "completedRunId": "63414349-5658-420b-81c2-bcb26f096dc4"
+      "completedRunId": "3d61ed8b-e194-46b8-92a7-a9d50b965162"
     },
     "/openwiki/architecture/storage-and-state.md": {
       "gitHead": "0e5dcfc6434a9be4e44fb9f8ab7cdcdc5140f8f0",
@@ -177,11 +177,11 @@
       "completedRunId": "d61ab1f5-285c-4ed8-a17a-3b49ec951683"
     },
     "/openwiki/guides/storage-nfs.md": {
-      "pageVersion": "sha256:7b405840aa9d498b2097d6d6e519e8b73190e6326e3aa795a8397b82308d1bd3",
+      "pageVersion": "sha256:ec50bb9a253171dffe2362d237a66c099ab909b0bb0b1670ee30459e847818a0",
       "completedBy": "codex",
-      "completedRunId": "ab533655-2f02-4942-be9f-4f60beb52008",
-      "gitHead": "a6d4a99dcc7ceadf9449b290da651360ffce57b6",
-      "sourceFingerprint": "sha256:d944b3f5cad3f545d2691ad890230009729bdbe539544d1f8a1380258b90e521"
+      "completedRunId": "e2f738c0-97ef-4345-8327-ec421703630e",
+      "gitHead": "387f519016666a880dcb60dbe160e48e18cc681f",
+      "sourceFingerprint": "sha256:92aff7ef7aa78a62cb5e1606d46f8790a3594e5f16a76ba0ff8fb36e90464b5c"
     },
     "/openwiki/guides/talos-control-plane-maintenance.md": {
       "gitHead": "a101a6637dedc3171e9da3b5623c37e333f82a8e",
@@ -233,11 +233,11 @@
       "completedRunId": "c673c990-53ff-45a8-83f3-82cc417c17be"
     },
     "/openwiki/operations/harbor-oci.md": {
-      "pageVersion": "sha256:0b430ab796fb954146a5cd44a8e1518d241259287754319c8f7ba45625c9e45d",
+      "pageVersion": "sha256:d962b142e6927afec750fa3cc995efd1f055821ca3362d7c2ee601141072dbe7",
       "completedBy": "codex",
-      "completedRunId": "ab533655-2f02-4942-be9f-4f60beb52008",
-      "gitHead": "a6d4a99dcc7ceadf9449b290da651360ffce57b6",
-      "sourceFingerprint": "sha256:d944b3f5cad3f545d2691ad890230009729bdbe539544d1f8a1380258b90e521"
+      "completedRunId": "e2f738c0-97ef-4345-8327-ec421703630e",
+      "gitHead": "387f519016666a880dcb60dbe160e48e18cc681f",
+      "sourceFingerprint": "sha256:92aff7ef7aa78a62cb5e1606d46f8790a3594e5f16a76ba0ff8fb36e90464b5c"
     },
     "/openwiki/operations/openclaw-personal-assistant.md": {
       "gitHead": "23227e92bf864fa8e4744aa0b23f5802de05d498",
