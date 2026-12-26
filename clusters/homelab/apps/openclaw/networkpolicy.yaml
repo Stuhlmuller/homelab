@@ -71,9 +71,6 @@ spec:
     - toFQDNs:
         - matchName: github.com
         - matchName: api.github.com
-        - matchName: codeload.github.com
-        - matchName: cache.nixos.org
-        - matchName: channels.nixos.org
         - matchName: discord.com
         - matchName: gateway.discord.gg
         - matchName: openrouter.ai
