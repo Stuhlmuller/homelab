@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4fb0a3c9dd4e822addde5600151ff63ce4035e50d7d5873ab0c5e8836e8bec8d",
+  "pageVersion": "sha256:ab3f4ed9d9cd8d4ebe37303e08f54e5d19975f67145a8cd36314c7a56408594c",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
@@ -345,10 +345,20 @@
           "version": "repo-lines-v1:sha256:94098dff16d71e642170f8ed04eb437608974b63451820fbc03721aa7bf88bd1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyNDY3MmY2MjhjMGVlNzE5OWM4NThlY2RhMzc2YWVhOTlmODZkNGMyN2NjOWU3MmE4ZWM1NmRjOWNkN2Q4NTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJmNDkxM2U4N2M3OWJlODJmYmQzNjFmMGVlNmQ3NDc3YjgwNzg3ZjBiZjUxYzIzMDE2ZjM0MzkyNjg5YjVmNmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNjMWQyYzlhN2VmMzczZmY3MmIzNmE2OWFiMWJkZjY0NGM5MzNhYmVhNmIyZDY5OTI4OWExZWNhN2E5MGQ0MGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA0YmZkOWNkZWMzZTVjYzMxYzNhMmVjOTU5YTc4MmNmNmIzZmQxNzc5ZTVhNTE0MmFhYTRkNTU5MmRmOWE4MjEifQ"
         }
       ]
+    },
+    {
+      "id": "claim_088be50e9b414643b92c6fd95718e173",
+      "statement": "radarr prefers larger nodes without the Renovate capacity label.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/radarr/values.yaml#L14-L25",
+          "version": "repo-lines-v1:sha256:94098dff16d71e642170f8ed04eb437608974b63451820fbc03721aa7bf88bd1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyNDY3MmY2MjhjMGVlNzE5OWM4NThlY2RhMzc2YWVhOTlmODZkNGMyN2NjOWU3MmE4ZWM1NmRjOWNkN2Q4NTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJmNDkxM2U4N2M3OWJlODJmYmQzNjFmMGVlNmQ3NDc3YjgwNzg3ZjBiZjUxYzIzMDE2ZjM0MzkyNjg5YjVmNmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNjMWQyYzlhN2VmMzczZmY3MmIzNmE2OWFiMWJkZjY0NGM5MzNhYmVhNmIyZDY5OTI4OWExZWNhN2E5MGQ0MGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA0YmZkOWNkZWMzZTVjYzMxYzNhMmVjOTU5YTc4MmNmNmIzZmQxNzc5ZTVhNTE0MmFhYTRkNTU5MmRmOWE4MjEifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T11:49:10.621Z"
+    "at": "2026-12-26T11:53:09.532Z"
   }
 }
