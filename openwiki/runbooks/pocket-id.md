@@ -240,3 +240,23 @@ The HTTPS mobile redirect forwards to the native app. Keep password
 login for recovery and verify the library and background uploads after
 linking. The init container combines the config and generated secret in
 memory. Restore the prior server and JSON together to roll back.
+
+### Registration boundaries and linking
+
+The [registration tests](../../scripts/ci/test-pocket-id-pilot.py) reject
+Compass and the open media apps before client creation. Seerr 3.5.2
+[has no generic OAuth callback](https://github.com/seerr-team/seerr/blob/v3.5.2/server/routes/auth.ts).
+A generated Secret alone cannot implement sign-in. Keep Seerr on its
+existing login until a supported provider is available. After adding the
+owner to an empty group the script reads membership back before creating
+the client.
+
+For AFFiNE, the issuer currently has SMTP and automatic email verification
+disabled. Independently verify control of the exact address before an
+administrator records that verification in [Users](https://id.stinkyboi.com/settings/admin/users).
+AFFiNE rejects an explicit false verification claim. Preserve that check.
+For Langfuse, keep password signup closed. An existing user needs to
+initiate OAuth while signed in to the original account and verify their
+project memberships. Stop if the application signs them out or reports
+a collision. Check the [application notes](../guides/sso-apps.md)
+before assigning more users.

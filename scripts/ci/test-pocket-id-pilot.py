@@ -15,6 +15,28 @@ class PilotTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "registration"):
             pilot["retire_compass"](read_only)
 
+    def test_unsupported_clients_never_touch_the_api(self):
+        for app in ("compass", "radarr", "sonarr", "prowlarr", "deluge", "seerr"):
+            with self.subTest(app=app), self.assertRaisesRegex(ValueError, "Unsupported"):
+                pilot["register"](self.fail, app, "owner", "unused")
+
+    def test_empty_group_is_read_back_before_registration(self):
+        reads = []
+
+        def api(path, method="GET", payload=None):
+            if path == "user-groups":
+                return {"data": [{"id": "g", "name": "immich-pilot"}]}
+            self.assertEqual(path, "user-groups/g/users" if method == "PUT" else "user-groups/g")
+            if method == "PUT":
+                self.assertEqual(payload, {"userIds": ["owner"]})
+                return None
+            reads.append(path)
+            return {"notes": pilot["MARKER"], "name": "immich-pilot", "users": []}
+
+        with self.assertRaisesRegex(ValueError, "membership"):
+            pilot["register"](api, "immich", "owner", "unused")
+        self.assertEqual(len(reads), 2)
+
     def test_unexpected_member(self):
         group = {
             "name": "grafana-pilot", "id": "g", "notes": pilot["MARKER"],
