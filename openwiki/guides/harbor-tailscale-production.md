@@ -3,15 +3,27 @@ type: runbook
 title: "Harbor access through Tailscale"
 description: "Harbor access through Tailscale for the homelab."
 tags: [homelab, guides]
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T10:41:07.698Z
+sources:
+  - id: openwiki-source-886e30a644637a79a149d6db
+    resource: repo://.github/workflows/harbor-catalog.yml
+generated: { by: "codex", at: "2026-12-26T10:41:07.698Z" }
 ---
 
 # Harbor access through Tailscale
 
-The production verifier was [removed in #2984](https://github.com/Stuhlmuller/homelab/pull/2984).
-There is no scheduled receipt. Keep [mirror activation](harbor-image-mirroring.md#delivery)
-on hold until the replacement verifies the entire reviewed catalog in
-`homelab-production`. The identity and cleanup rules below describe the
-requirements for that replacement.
+The [read-only catalog check](../../.github/workflows/harbor-catalog.yml)
+replaces the verifier [removed in #2984](https://github.com/Stuhlmuller/homelab/pull/2984).
+After reviewing the exact main revision, run
+`gh workflow run harbor-catalog.yml --ref main -f expected_sha="$reviewed_sha"`.
+Require a successful plan and every batch in `homelab-production`.
+Each batch checks the source and digest tags, then pulls all platforms
+by digest into a fresh directory and checks the manifest against Git.
+If main advances, review the new revision and repeat the full check.
+Keep [mirror activation](harbor-image-mirroring.md#delivery) on hold until
+the complete check and separate boot and recovery gates pass.
 
 ## Identity and access
 
