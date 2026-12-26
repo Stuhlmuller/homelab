@@ -3,15 +3,23 @@ type: runbook
 title: "Argo CD App Onboarding"
 description: "Argo CD App Onboarding for the homelab."
 tags: [homelab, guides]
-generated: { by: "codex", at: "2026-12-26T07:03:58.984Z" }
+generated: { by: "codex", at: "2026-12-26T14:56:42.006Z" }
 sources:
+  - id: openwiki-source-1ee5e8318203d9fd90fcc1aa
+    resource: repo://clusters/homelab/apps/bazarr/backup-cronjob.yaml
+  - id: openwiki-source-e00c8be867028c4e639f4a36
+    resource: repo://clusters/homelab/apps/bazarr/backup-job.yaml
+  - id: openwiki-source-88698cc1acff359da3122966
+    resource: repo://clusters/homelab/apps/bazarr/backup-pvc.yaml
+  - id: openwiki-source-b6dd38ba520a255928e59a08
+    resource: repo://clusters/homelab/apps/bazarr/reconcile_and_backup.py
   - id: openwiki-source-c1c0ddb8888e6bb3afb7497f
     resource: repo://clusters/homelab/apps/homepage/Chart.yaml
   - id: openwiki-source-73a7c8284b72bf33f0e62a8f
     resource: repo://IaC/homelab/us-west-2/apps/compass/stack.hcl
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T07:03:58.984Z
+    at: 2026-12-26T14:56:42.006Z
 ---
 
 <!-- markdownlint-disable MD013 -->
@@ -436,7 +444,18 @@ Confirm both Arr library synchronizations, the English profile, and an actual
 subtitle sidecar beside an item that lacked English. Inspect the
 [initial backup Job](../../clusters/homelab/apps/bazarr/backup-job.yaml)
 and the first [scheduled backup](../../clusters/homelab/apps/bazarr/backup-cronjob.yaml)
-for successful verification on the separate backup claim.
+for successful verification on `bazarr-config-backups-nfs41`. The
+[backup routine](../../clusters/homelab/apps/bazarr/reconcile_and_backup.py)
+captures SQLite in memory, closes the snapshot in DELETE journal mode
+and compares each archived file with its source before publication.
+Keep the [original claim](../../clusters/homelab/apps/bazarr/backup-pvc.yaml)
+`bazarr-config-backups` for older recovery points.
+
+Read the new archive from another worker with the backup claim mounted
+read-only. Extract into private scratch space, open `db/bazarr.db` without
+WAL files and require a clean integrity check and no foreign key errors.
+Verify the migration revision, library records and both Arr credentials
+in `config/config.yaml` without logging their values.
 
 For recovery, fence the Bazarr writer through reviewed GitOps before restoring
 local configuration and SQLite from a verified backup. Preserve previous state

@@ -69,11 +69,12 @@ spec:
             readOnly: true
         - name: backups
           persistentVolumeClaim:
-            claimName: bazarr-config-backups
+            claimName: bazarr-config-backups-nfs41
         - name: bootstrap
           configMap:
             name: bazarr-bootstrap
             defaultMode: 0444
         - name: tmp
           emptyDir:
-            sizeLimit: 512Mi
+            medium: Memory
+            sizeLimit: 64Mi

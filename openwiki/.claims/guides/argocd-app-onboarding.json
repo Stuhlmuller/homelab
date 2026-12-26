@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:547bce359f09e0a82ef8e5ea7b4a0e70967f4817229c5a8f8441f907101a6389",
+  "pageVersion": "sha256:c0c2eaf2a190263592b2bfbc2ba7c40f202cc9d97d64e78932b954fa616fc1fb",
   "claims": [
     {
       "id": "claim_4f8035b026b540b7ae8b9fc43edd781a",
@@ -15,10 +15,32 @@
           "version": "repo-file-v1:sha256:7f2ecd4fb39b10fd8394faab4e091fb3d1f48ba0accc995937618aa5d85854c9"
         }
       ]
+    },
+    {
+      "id": "claim_bef7c9aa39034a92abbb1e29da346e6a",
+      "statement": "Bazarr captures the SQLite snapshot in memory, checks its integrity and compares each archive member before publishing to the separate retained QNAP NFSv4.1 backup claim.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/bazarr/backup-cronjob.yaml",
+          "version": "repo-file-v1:sha256:77526baa65bf02dfed14d16dda37e96bc7bd78e915a964f8aff20d0b1117e2f2"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/bazarr/backup-job.yaml",
+          "version": "repo-file-v1:sha256:80b3948d4ff9450817e226d368f90bcdbdd3aa1a9c74f460890419b30cd90bea"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/bazarr/backup-pvc.yaml",
+          "version": "repo-file-v1:sha256:c550e9ea69388bc999bdb58ede54ca41f05a8919f1dfe90652ce450ea074d98b"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/bazarr/reconcile_and_backup.py#L238-L285",
+          "version": "repo-lines-v1:sha256:2c18dcc901b6ec4ff373dd460049fe00b10d1754bbf8e4b96fdaedc9c16f8078:eyJzZWxlY3RlZExpbmVDb3VudCI6NDgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdiM2RmZjIxOTdmNmE4YzM5NThlYzAzZTU1Mzg4YmRjNGU4ZDI5ZTU4YWI5YjQ0NGFiNzliOTVmMTMzNGNjN2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBjNDJiYmNlZmQ0YmU4NWI0N2EwNTIwNTI5N2ZmZDVhMmRhMjQ5MjZmMzEyMzQ4NzEyZDkyMDBkZjk2MWU5N2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE3NDFkNDY3YTM4OWFhMWQ4ZDYxM2Y1NjgwOGU0YTAwMTliNjQ0MmY5ODczMDRhNzk4NGYwMmMwNTU4ZWM1MmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZmYzQ5YTNiYTkzYjY3NjIyZmE0OWVmMmFkYjFjZGY3NTVkZDg4MThkOTI5ZTczODM2YjUxODE1ZWNmZTAwYTUifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T07:03:58.984Z"
+    "at": "2026-12-26T14:56:42.006Z"
   }
 }
