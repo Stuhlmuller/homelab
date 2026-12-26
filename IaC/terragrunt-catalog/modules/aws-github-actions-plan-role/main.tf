@@ -34,8 +34,6 @@ locals {
     for path in [
       "bootstrap/argocd",
       "live/argocd-apps/*",
-      "live/azuread-applications/fleet",
-      "live/azuread-applications/fleet-pilot-user",
       "live/azuread-applications/grafana",
       "live/azuread-applications/octelium",
       "operator/application-backup-storage",

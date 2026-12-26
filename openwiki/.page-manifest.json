@@ -30,11 +30,11 @@
       "completedRunId": "5831fc2e-056f-446f-8cea-920323f1c8ff"
     },
     "/openwiki/architecture/secrets-and-identity.md": {
-      "gitHead": "79d37e876daaa2782bc18cf7f7c9c446c92fb89c",
-      "sourceFingerprint": "sha256:bbc936237d4fbb61e8fc8142b04b514c4d019041f3df887b5ab5be627c02ff7d",
-      "pageVersion": "sha256:8a1321d2a029e6260c702093a872a6e15c66e9bf990e3813b960d48ab25ff438",
+      "pageVersion": "sha256:48abfb1bcbf3358f4368daad58d801dcc812b510ac8af02360152406411de8df",
       "completedBy": "codex",
-      "completedRunId": "6707b1d5-cc96-4f38-bc5d-757d93f7e955"
+      "completedRunId": "959aa770-3a8c-4510-9489-b1a018437e08",
+      "gitHead": "2fa03bc1cc1250be17cad12df28dbee480d527f6",
+      "sourceFingerprint": "sha256:f0c9132b6c9b03483d7c652bb8345f51044856b2a0457366cc38eee138ccfc7e"
     },
     "/openwiki/architecture/storage-and-state.md": {
       "gitHead": "79d37e876daaa2782bc18cf7f7c9c446c92fb89c",
