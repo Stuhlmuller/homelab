@@ -125,6 +125,15 @@ controllers:
             cpu: 1200m
             memory: 2Gi
         env:
+          # Preserve the original archive name only for its exact recovery pin.
+          BACKUP_TARGET: >-
+            {{- $tag := .Values.controllers.openclaw.containers.app.image.tag -}}
+            {{- $digest := required "OpenClaw requires a pinned SHA-256" (regexFind "@sha256:[a-f0-9]{64}$" $tag) -}}
+            {{- if eq $digest "@sha256:f019ffc78c8866dc38c5e965e748a474989c0bdd132ed307a87ae606d829bd26" -}}
+            2026.11.4
+            {{- else -}}
+            {{ trimPrefix "@sha256:" $digest }}
+            {{- end -}}
           OPENCLAW_HOME: /data/openclaw
           OPENCLAW_CONFIG_PATH: /data/openclaw/config/openclaw.json
           OPENCLAW_STATE_DIR: /data/openclaw
@@ -171,8 +180,8 @@ controllers:
               had_existing_state=true
             fi
             backup_root=/data/openclaw-backups
-            backup_name=pre-2026.11.4
-            backup_marker="$OPENCLAW_STATE_DIR/.backup-verified-for-2026.11.4"
+            backup_name="pre-${BACKUP_TARGET:?missing backup target}"
+            backup_marker="$OPENCLAW_STATE_DIR/.backup-verified-for-$BACKUP_TARGET"
             backup_dir="$backup_root/$backup_name"
             backup_staging="$backup_root/.$backup_name.partial"
             backup_archive=openclaw.tar.gz
@@ -184,8 +193,13 @@ controllers:
                 tar -tzf "$1/$backup_archive" >/dev/null &&
                 (cd "$1" && sha256sum -c "$backup_checksum")
             }
-            if "$had_existing_state" && [ ! -s "$backup_marker" ]; then
-              echo "Creating or verifying offline pre-2026.11.4 OpenClaw backup"
+            if [ -s "$backup_marker" ]; then
+              if [ ! -s "$backup_dir/$backup_archive" ] || [ ! -s "$backup_dir/$backup_checksum" ]; then
+                echo "Verified OpenClaw backup files missing; restore before startup" >&2
+                exit 1
+              fi
+            elif "$had_existing_state"; then
+              echo "Creating or verifying offline $backup_name OpenClaw backup"
               (
                 umask 077
                 mkdir -p "$backup_root"
@@ -239,7 +253,7 @@ controllers:
                   mv "$backup_staging" "$backup_dir"
                 fi
                 verify_backup_dir "$backup_dir"
-                printf 'verified pre-2026.11.4 archive\n' > "$backup_marker"
+                printf 'verified %s archive\n' "$backup_name" > "$backup_marker"
               )
             fi
             mkdir -p "$OPENCLAW_STATE_DIR" "$OPENCLAW_WORKSPACE_DIR"
