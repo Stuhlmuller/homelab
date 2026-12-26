@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b890c42648570a008b1ff01798b2ba8e1c4c938c5aa5e266f3cfc4d97c68bbef",
+  "pageVersion": "sha256:d04cd98f0d304962fad442b6dcdb1a6bf0598e807da236b0b789c23d669bfab1",
   "claims": [
     {
       "id": "claim_81442342ddfc49fa9db2d62dca214bb7",
@@ -27,7 +27,7 @@
       ]
     },
     {
-      "id": "claim_676df9124abd43a493528eec1b134a06",
+      "id": "claim_982225ac15bc44c980699676e9d8001f",
       "statement": "The pgvector policy mirrors pg16-debian13 and pg17-debian13 under mirror/dhi.io.",
       "evidence": [
         {
@@ -43,6 +43,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T08:00:48.971Z"
+    "at": "2026-12-26T08:03:23.964Z"
   }
 }

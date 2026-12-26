@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:3e28d9ffbcbce4995035aae8ebbf8e1d2b8381734b1871dd8abb7a222aac735d",
+  "pageVersion": "sha256:ed1cd7b28fc0f9c902f8628d348e8c21c5af6047c411feacbe01293094057172",
   "claims": [
     {
       "id": "claim_4737631516a14176a6d2a6c2803a868a",
@@ -25,10 +25,20 @@
           "version": "repo-lines-v1:sha256:cfbc3034be4c5b5c917bcf834ce045c69f9045473d55a0273da4bdccf8903be9:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2ZiYzMwMzRiZTRjNWI1YzkxN2JjZjgzNGNlMDQ1YzY5ZjkwNDU0NzNkNTVhMDI3M2RhNGJkY2NmODkwM2JlOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2ZiYzMwMzRiZTRjNWI1YzkxN2JjZjgzNGNlMDQ1YzY5ZjkwNDU0NzNkNTVhMDI3M2RhNGJkY2NmODkwM2JlOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTY0YWEyNGE1NWE4ZDkzODVkYjdjMGI5YjAyNTRkMmIwYjhhOTViZDU1MGQ5MGYxMDJlM2FjZWRiOGZiMzI3YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDUxZTM0OWVmMDAzMTJjNTJlMzkwZmM4ZDZkZTY3NTQ1M2Y1ZTZmNTVjMDdmMWU5ZDNhODI3MWMyMDg1ZTcxMyJ9"
         }
       ]
+    },
+    {
+      "id": "claim_feb1360054a2473c93aaefc056f473e6",
+      "statement": "The PR plan scanner enriches only application-backup-storage plans from the aws-backup-bucket module.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/terragrunt-plan.yml#L139-L142",
+          "version": "repo-lines-v1:sha256:f5e4e87e27d304d1e3b42b62bbc55bf96ff03dd687d0defd7a5ba3c78570b56a:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDc0Mzc2NDhjMWUxZTU1ZGYzMGFlNGQ3Y2U3OGQ1NGQxZDNiMTI0MTdiMzA2M2Q2YTBjNmI2NmNhOWM0NzM0OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzkyMDY0MTY5ODVkZmQ5MWJjNThhOGE4ZGMxNzE2MGU3Yzg1NWQzNzIwYjg2ZjI1MTVkZDhmZmMyZWVkM2U3ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjU3ODgyOTE1ZGUyMWYzMjk0ZGMxNWY3NTljMzFhZWNlYzdmYTE1OWI0OTJhMDhiNDJiZDY5MjFmYjBhNzc0MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T07:37:15.479Z"
+    "at": "2026-12-26T07:57:10.127Z"
   }
 }
