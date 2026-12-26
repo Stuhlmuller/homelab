@@ -20,10 +20,10 @@ sources:
     resource: repo://IaC/terragrunt-catalog/modules/tailscale-access/main.tf
   - id: openwiki-source-10c0c61cbb86e3690d1b2247
     resource: repo://specs/005-retire-public-app-dns/spec.md
-generated: { by: "codex", at: "2026-12-26T08:27:29.450Z" }
+generated: { by: "codex", at: "2026-12-26T23:29:10.300Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T08:27:29.450Z
+    at: 2026-12-26T23:29:10.300Z
 ---
 
 # GitOps Flow
@@ -362,8 +362,8 @@ Confirmed tainted Application state is repaired through the protected
 plan and saved-plan apply; it does not expose a generic state mutation input.
 
 Ordinary workloads use the `homelab-workloads` AppProject when their rendered
-resources need no cluster scope. Its first tranche is Dispatcharr, OpenClaw,
-Policy Bot, and Prowlarr. Platform controllers, namespace-owning applications,
+resources need no cluster scope. Examples include OpenClaw, Policy Bot, and
+Prowlarr. Platform controllers, namespace-owning applications,
 and applications with audited cluster-resource requirements remain in the
 `homelab` project. `n8n-postgres` remains there because its existing managed
 namespace metadata requires access to the cluster-scoped `automation`

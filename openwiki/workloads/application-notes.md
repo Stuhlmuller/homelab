@@ -18,10 +18,10 @@ sources:
     resource: repo://clusters/homelab/apps/sonarr/values.yaml
   - id: openwiki-source-3e203a00323f8ed0fc26d26c
     resource: repo://clusters/homelab/argocd/self-management/renovate-priority.yaml
-generated: { by: "codex", at: "2026-12-26T07:22:52.690Z" }
+generated: { by: "codex", at: "2026-12-26T23:29:10.300Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T11:15:12.781Z
+    at: 2026-12-26T23:29:10.300Z
 ---
 
 # Application Notes
@@ -97,9 +97,8 @@ image summary with the runtime `image.ref` parameter on the Compass Application.
 The [Deployment template](../../clusters/homelab/apps/homepage/templates/deployment.yaml)
 requires a resolved digest before starting a Pod.
 The [mounted service catalog](../../clusters/homelab/apps/homepage/config/services.yaml)
-links Deluge through private Tailscale access. Dispatcharr and OpenClaw are
-paused at zero app replicas, so their cards identify the retained recovery
-links. The retired Cordium route is removed from the catalog.
+links Deluge through private Tailscale access. The OpenClaw card uses its dedicated
+tailnet hostname. The retired Cordium route is removed from the catalog.
 
 ## Kiali retirement
 
@@ -139,139 +138,6 @@ the Kubernetes API server proxy; that path reset even for readiness while
 Kiali's permitted in-mesh query worked. The checker now requires active graph
 edges without that proxy path. The Prometheus mesh policy's identity allowlist
 is the leading explanation for the reset; ztunnel logs did not confirm it.
-
-## Dispatcharr
-
-Dispatcharr uses upstream modular mode in the `media` namespace. Its app
-Deployment is paused for Acer capacity; PostgreSQL and both PVCs are retained.
-Argo CD Image Updater follows Docker Hub's `dispatcharr/dispatcharr:latest`
-through Harbor, including major releases. The [release workflow](https://github.com/Dispatcharr/Dispatcharr/blob/main/.github/workflows/release.yml)
-publishes that tag with the versioned release. The
-[branch workflow](https://github.com/Dispatcharr/Dispatcharr/blob/main/.github/workflows/docker-build.yml)
-also publishes GHCR `latest` on main pushes. Keep both web and Celery on
-one Helm image default. Redis retains its own explicit pin.
-
-At zero replicas Argo CD may report only PostgreSQL. Before resuming,
-check the pinned release against the current stable manifest and refresh
-the [paired backup](../guides/application-recovery.md). Verify the first
-runtime override, both application image IDs and playback on resumption.
-For rollback, pause updates and restore the matching database and files
-if migrations prevent a downgrade.
-
-When active, the app uses `https://dispatcharr.stinkyboi.com`. Its
-`data` PVC stores uploads and file-backed runtime data; accounts, including the
-first administrator, and database configuration live in the dedicated
-`dispatcharr-postgres` StatefulSet and PVC. Do not switch it to upstream
-all-in-one mode on `nfs-default`: that image recursively changes ownership
-below `/data/db`, which conflicts with the
-QNAP export's squashed UID behavior. The web container uses upstream
-`PUID`/`PGID` `65534` so nginx and Django match the export's anonymous owner.
-The 2026-08-27 rollout produced ready web/database workloads while the protected
-hostname returned `503`. On September 6, Octelium Entra login reached
-Dispatcharr `0.29.0` on pinned image `df768adc…`; its first-run UI refused setup
-for the forwarded public client IP. An authenticated Kubernetes port-forward
-bound to `127.0.0.1` returned `superuser_exists: false` and `setup_allowed: true`
-from the read-only setup endpoint. No POST or account creation was performed
-during that inspection.
-
-The user confirmed Dispatcharr was never configured. Read-only PostgreSQL
-inspection found no accounts/admins, channels or streams, and only the default
-custom M3U seed without a configured provider URL, file,
-username or password, consistent with first-run state. Preserve both existing
-data and PostgreSQL claims during setup. Transport and Octelium authentication
-are verified; first-admin/provider setup and functional acceptance remain open.
-Follow the loopback-only human setup procedure in
-[archived runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/dispatcharr/README.md); do not broaden
-public setup access or create an administrator through a shell command.
-Provider credentials, playlist URLs, and guide source secrets stay outside git.
-
-On October 6, 2026 at 05:40 UTC, read-only inspection confirmed the Deployment and
-PostgreSQL StatefulSet remain at zero replicas, both PVCs are `Bound`, and
-Argo CD reports `Synced/Healthy`; that health does not establish playback.
-The unchanged app requests 1664 MiB and can currently fit only on `acer`.
-Placing it and its 256 MiB database there would leave about 1552 MiB of requested
-memory headroom. Recheck capacity before resuming; stream/transcode peaks remain
-untested. October 6 read-only checks located Plex and Jellyfin on QNAP
-`10.1.0.2`: Plex responds on port `32400`; Jellyfin was deliberately disabled
-and port `8096` is unavailable. The NAS cannot reach cluster Service IPs, and
-the protected Dispatcharr hostname returns `401` without browser login.
-An unattended private tuner route remains necessary; see
-[QNAP Plex recovery](../operations/plex-recovery-2026-10-05.md) for the NAS service state.
-The workload README now records M3U/XMLTV for Jellyfin and HDHR/XMLTV for Plex,
-including private routing, profile selection and real-client acceptance.
-The owner then selected the public IPTV-org USA M3U feed. The manifests now
-restore one app/database replica, retain both claims and start PostgreSQL first.
-The README records native account setup, daily stream refresh, manual bulk
-channel creation and source rollback. Auto Channel Sync stays off for this
-regular lineup to preserve control of guide mappings and failover streams.
-The source has no embedded XMLTV URL, so guide setup remains
-open. Runtime resumption and source/playback acceptance must be verified after
-merge; the initial inspection alone changed no live state.
-
-The resume render passed 560 policy checks, the full policy gate passed 25,704,
-and the server-side dry-run accepted the existing workload shapes. That dry-run
-also reported pre-existing restricted Pod Security warnings for the web, Celery
-and Redis containers (root/privilege/capability/seccomp defaults). Source:
-`clusters/homelab/apps/dispatcharr/values.yaml`. Review per-container hardening
-against the upstream root startup wrapper before changing those defaults; no
-namespace policy or runtime security settings were relaxed for resumption.
-
-PR #1200 merged as `626a720f` on October 6, 2026 UTC. At 05:59 UTC, Argo CD
-observed that revision and reported `Synced/Healthy` with a successful operation.
-PostgreSQL was Ready on `zimaboard-1`; all three app containers were Ready on
-`acer` without restarts, and both 20 GiB PVCs remained `Bound`. The running UI
-reports Dispatcharr `0.31.0`. The loopback setup GET still returned
-`superuser_exists: false` and `setup_allowed: true`; the first-administrator
-form was opened for the operator. No account or source was created. IPTV-org
-import, channel exports and playback remained pending that setup, followed by
-private NAS routing and media-server acceptance.
-
-On October 6, 2026 PDT, the operator created the first administrator privately.
-Native UI setup added `IPTV-org USA` using the public USA M3U, Standard type,
-24-hour refresh and no provider stream limit. All 74 discovered group cards
-were enabled with Auto Channel Sync off. The refresh imported 1,451 streams;
-manual sequential channel creation produced 1,451 Channels. `/output/m3u` and
-`/hdhr/lineup.json` each returned HTTP 200 and 1,451 entries. CBS Sports Golazo
-preview advanced with decoded 1920x1080 video; its exported MPEG-TS endpoint
-returned 100 valid consecutive packet sync bytes. The sample establishes
-Dispatcharr playback, not availability of every listed feed or media-server
-acceptance. No external guide source was supplied. A subsequent native `Sports`
-profile includes 65 channels across the five sports-tagged groups. Its HDHR
-lineup has 65 entries; native XMLTV provides 1,170 placeholder programmes rather
-than event schedules. No credentials were recorded.
-
-The NAS media route is declared in `dispatcharr/values.yaml`: the existing nginx
-adds listener `9192`, with a checksum-tracked ConfigMap and no extra container.
-NodePort `31991` preserves source IP through `externalTrafficPolicy: Local`;
-the app is pinned to its current `acer` node so `10.1.0.199:31991` stays stable.
-Nginx permits only QNAP `10.1.0.2`, GET/HEAD and bounded M3U/XMLTV, HDHR,
-stream-UUID and logo-cache paths. It rejects arbitrary queries and overwrites
-forwarded headers. The endpoint excludes administrative access. This avoids
-relying on unenforced NetworkPolicies or exposing the app's full `9191` port.
-The endpoint has no failover while `acer` is unavailable. See the workload README
-for the test and rollback path.
-
-PR #1218 merged as `a4d5dc78`; Argo automatically reconciled at October 7, 2026
-03:57:57 UTC and reached `Synced/Healthy`. The new app Pod was 3/3 Ready on
-`acer`; both 20 GiB PVCs remained `Bound`. QNAP probes verified canonical URLs,
-65-channel M3U/HDHR, 1,170 XMLTV placeholders and channel 1168 transport playback
-(8,955,380 bytes in 20 seconds, valid MPEG-TS alignment). Negative probes blocked
-admin paths, POST, direct upstream export, and non-NAS requests with forged
-forwarded headers.
-
-Plex native setup saved the Sports tuner and `IPTV-org Sports` guide with all
-65 channels mapped. CBS Sports Golazo (1168) played in Plex Web at decoded
-1920x1080, with playback advancing beyond 34 seconds; the test player was closed.
-The different Golazo Network (889) feed returned upstream HTTP 403 from its
-playlist redirector. Use 1168 and review 889 after a source refresh; no fallback
-or all-feed reliability is claimed. Live ffmpeg also logged upstream timestamp
-corrections while 1168 played; the sample does not prove long-session stability.
-Jellyfin remains deliberately disabled (`Enable=FALSE`) until the operator
-requests otherwise; its connection and playback remain pending.
-
-Generated or adopted upstream resources must still have one declared owner.
-Keep package capture and bootstrap commands in the workload runbook in OpenWiki, and keep
-steady-state resources under Argo CD wherever the upstream lifecycle permits.
 
 ## OpenClaw
 

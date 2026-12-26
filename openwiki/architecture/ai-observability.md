@@ -12,10 +12,10 @@ sources:
     resource: repo://clusters/homelab/apps/n8n/values.yaml
   - id: openwiki-source-c57b21a36000ab1c2d16e210
     resource: repo://clusters/homelab/apps/openclaw/assistant/install_sections.py
-generated: { by: "codex", at: "2026-12-26T06:36:40.477Z" }
+generated: { by: "codex", at: "2026-12-26T23:29:10.300Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T22:55:40.920Z
+    at: 2026-12-26T23:29:10.300Z
 ---
 
 # AI observability
@@ -86,8 +86,6 @@ backups: currently 960 MiB conservatively when all are absent, counting each
 active owned Job only once. Reduce that budget only with verified duration and
 overlap evidence. The hourly Renovate Job's 512 MiB completion produced a
 transient gap, not permanent capacity; its budget alone is insufficient.
-Fresh observed Dispatcharr Celery
-usage exceeds PR #1656's proposed lower request, invalidating that old saving.
 Incomplete startup/recovery evidence and telemetry gaps keep smaller reduction
 candidates unverified; do not change reservations from an instantaneous sample.
 

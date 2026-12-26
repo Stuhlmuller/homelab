@@ -3,13 +3,13 @@ type: guide
 title: "Media sign-in compatibility"
 description: "Live media authentication, client exceptions and candidates for Pocket ID."
 tags: [homelab, identity, media]
-verified:
-  - by: openwiki/0.7.0
-    at: 2026-12-26T06:34:41.285Z
 sources:
   - id: openwiki-source-586287701f5fb195660044ae
     resource: repo://clusters/homelab/apps/bazarr/values.yaml
-generated: { by: "codex", at: "2026-12-26T06:34:41.285Z" }
+generated: { by: "codex", at: "2026-12-26T23:29:10.300Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T23:29:10.300Z
 ---
 
 # Media sign-in compatibility
@@ -29,8 +29,8 @@ overrides with the live Deployment before reactivating it.
 The table links each deployment to its desired state and each integration to
 upstream documentation or source. The native OIDC features identified below
 ship in the upstream projects without a separate paid SSO tier. No verified
-trusted-user header integration emerged outside Dispatcharr. Gateway SSO gives
-each admitted user the same backend privileges on applications without users.
+trusted-user header integration emerged for the workloads listed below. Gateway
+SSO gives each admitted user the same backend privileges on applications without users.
 
 ## Running applications
 
@@ -59,7 +59,6 @@ older image.
 | --- | --- | --- | --- |
 | [Bazarr](../../clusters/homelab/apps/bazarr/values.yaml) `eadd15749fab` | [Bootstrap](../../clusters/homelab/apps/bazarr/reconcile_and_backup.py) sets UI auth to none and retains API keys. | [Native OIDC](https://wiki.bazarr.media/Additional-Configuration/OpenID-Connect/) requires PR 3739 in the build. Use PKCE S256 with `/auth/oidc/callback` and change bootstrap to preserve OIDC. Otherwise use Envoy. Both give full control. | Limit to subtitle administrators. Check Socket.IO, subtitle writes, API keys and Sonarr/Radarr sync. |
 | [Deluge](../../clusters/homelab/apps/deluge/values.yaml) `9ec59d3d46e5` | Pocket ID gateway plus Web password and separate daemon RPC credentials. | [Web session implementation](https://github.com/deluge-torrent/deluge/blob/develop/deluge/ui/web/auth.py) uses its own login. No verified native OIDC. A gateway challenge cannot supply the Web password. | Keep native Web JSON-RPC for download clients and authenticated daemon RPC for probes. Do not send protocol clients through interactive redirects. Preserve VPN isolation. |
-| [Dispatcharr](../../clusters/homelab/apps/dispatcharr/values.yaml) `edc4167e5fc3` | Local users and API tokens. Separate NAS-only playback listener. | No verified OIDC. [Upstream proxy login tests](https://github.com/Dispatcharr/Dispatcharr/blob/main/apps/accounts/tests/test_reverse_proxy_auth.py) demonstrate optional trusted headers for existing users. Candidate for seamless proxy login after image verification. | Test browser token issuance, logout, refresh and `/ws/`. Preserve the NAS source, method, path and query restrictions on port 31991 for Plex playlists, guide, logos and streams. Keep [playback](https://dispatcharr.github.io/Dispatcharr-Docs/reverse-proxies/) separate from administration. |
 | [Maintainerr](../../clusters/homelab/apps/maintainerr/values.yaml) `89dc965ed21a` | [No login or effective API authentication](https://docs.maintainerr.info/security/). | Preserve the existing tailnet boundary without adding a login. | Never exempt the API. Preserve outbound Plex, Arr and notification credentials. Verify real-time updates with deletion rules inactive. The [repository guide](maintainerr.md) describes Plex setup. |
 
 <!-- markdownlint-enable MD013 -->
@@ -77,11 +76,6 @@ gateway-only protection. Never exempt a whole API based on a header's presence.
 No media Funnel callback was identified in these routes. Retain outbound
 webhooks and inventory mobile API clients before redirecting any browser path.
 
-For Dispatcharr, first verify that Envoy can replace untrusted identity
-headers with a verified claim and that the observed peer matches an explicitly
-configured trusted proxy. Reject ambiguous or inactive accounts. Test denial
-through a direct Service connection, an alternate ingress and the NAS listener.
-Keep native login if the proxy chain cannot identify the authenticated peer.
 Plex runs on the NAS and retains its own account system. Its authorization and
 library ownership remain separate from access to these Kubernetes apps.
 
