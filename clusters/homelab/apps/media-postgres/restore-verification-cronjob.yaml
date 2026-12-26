@@ -93,7 +93,7 @@ spec:
           volumes:
             - name: script
               configMap:
-                name: media-postgres-restore-verification
+                name: media-postgres-restore-scripts
             - name: backup
               persistentVolumeClaim:
                 claimName: data-media-postgres-0

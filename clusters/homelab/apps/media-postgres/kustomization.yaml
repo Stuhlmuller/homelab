@@ -19,7 +19,7 @@ resources:
   - serviceaccounts.yaml
   - statefulset.yaml
 configMapGenerator:
-  - name: media-postgres-restore-verification
+  - name: media-postgres-restore-scripts
     files:
       - verify-restore.sh
       - transaction-times.awk
