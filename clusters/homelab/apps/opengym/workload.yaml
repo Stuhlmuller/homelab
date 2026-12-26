@@ -74,7 +74,10 @@ spec:
             - {name: OIDC_ISSUER, value: "https://id.stinkyboi.com"}
             - {name: OIDC_CLIENT_ID, value: homelab-opengym}
             - {name: OIDC_LABEL, value: Pocket ID}
-            - {name: OIDC_SCOPES, value: "openid profile"}
+            - {name: OIDC_SCOPES, value: "openid profile groups"}
+            - {name: OIDC_ALLOWED_GROUPS, value: gym-users}
+            - {name: OIDC_ONLY, value: "0"}
+            - {name: FIRST_USER_ADMIN, value: "0"}
             - {name: OIDC_REDIRECT_URI, value: "https://gym.stinkyboi.com/api/oidc/callback"}
             - {name: OIDC_EMAIL_LINKING, value: "0"}
           readinessProbe:

@@ -282,23 +282,30 @@ The [API](../../clusters/homelab/apps/opengym/workload.yaml) uses
 `https://gym.stinkyboi.com/api/oidc/callback`. Only the API container
 receives the generated credential. The issuer restricts it to `gym-users`.
 
-1. Sign in at [openGym](https://gym.stinkyboi.com/) with the existing
-   app passkey. In Settings → Account choose **Sign in with Pocket ID**.
-   Prove control with the app passkey and approve Pocket ID.
-2. Verify the original profile and history. Test a new browser sign-in
-   with Pocket ID and mobile pairing before restricting local recovery.
-3. Keep email linking off. With `INVITE_ONLY=1` and no app-side group
-   rules, [unlinked OIDC sign-ins](https://github.com/DuarteSantos8/openGym/blob/v1.4.7/api/oidc/accounts.js)
-   cannot create a duplicate profile. Adding app-side allowed groups
-   would let members create profiles. The existing profile has no
-   administrator flag. Keep new enrollment closed until linking is
-   verified and an administrator can issue invitations or group-based
-   provisioning is enabled.
-4. For removal, revoke `gym-users`, app sessions, local sign-in and
-   device access. Group removal alone leaves existing credentials valid.
-   For rollback verify the local passkey first, remove the OIDC settings
-   and restart the API before disabling the client. Preserve the profile
-   database, session secret, RP ID and origin.
+1. The original passkey profile opened after a fresh Pocket ID login.
+   Keep both sign-in methods available. For another existing profile,
+   sign in with its passkey and link from Settings → Account before
+   using the provider button on the login screen. Verify the original
+   history. Never match accounts by email.
+2. For a new user, confirm identity and assign `gym-users`. Choose
+   **Sign in with Pocket ID** at [openGym](https://gym.stinkyboi.com/)
+   or open the [direct login](https://gym.stinkyboi.com/api/oidc/start).
+   The [group rule](https://github.com/DuarteSantos8/openGym/blob/v1.4.7/api/oidc/accounts.js)
+   acts as the invitation on first OIDC login. The app requests the
+   groups claim and creates a standard profile. Keep role mapping off
+   and first-user administration disabled. Local signup requires an
+   invitation. Guest data stays on the device.
+3. To offboard, remove `gym-users` and separately disable the app
+   profile and revoke local credentials, sessions and paired devices.
+   Group removal blocks new provider authorization but cannot invalidate
+   a local passkey. The original profile is not an administrator.
+   Arrange application administration before expanding membership if
+   central revocation of local access is required.
+4. To withdraw new OIDC enrollment, remove `OIDC_ALLOWED_GROUPS` while
+   keeping `INVITE_ONLY=1` and enforcing the group at the issuer.
+   For full rollback verify passkey access for each user first, remove
+   the OIDC settings and restart the API before disabling the client.
+   Preserve the profile database, session secret, RP ID and origin.
 
 ### Registration boundaries and linking
 
@@ -455,7 +462,7 @@ and [application](../guides/sso-apps.md) guides for the machine paths.
 | n8n e58f2e66fe8f | Local users | Retain | automation-admins proposed | Yes | Retained | No | OIDC login disabled | [OIDC](https://docs.n8n.io/user-management/oidc/) requires Enterprise. No verified editor session adapter. Preserve webhook paths and scheduled jobs. |
 | Seerr aadee014b40e | Plex and local | Retain | media-users proposed | Yes | Retained | No | Ready | [3.5.2 handlers](https://github.com/seerr-team/seerr/blob/v3.5.2/server/routes/auth.ts) have no generic callback. Wait for supported account mapping and preserve requests. |
 | LiteLLM 1.110.4 | Admin and keys | Retain | ai-admins proposed | Native roles | Retained | No | Nine counted users | [Free creation limit is five](../guides/sso-apps.md#litellm-identity-checks). Entitlement unverified. Preserve inference tokens and streams. |
-| openGym 1.4.7 | Local passkeys | Native OIDC | gym-users | Yes | Password off, passkey retained | Provider button | One existing passkey profile. Linking pending. | Use [authenticated linking](../guides/sso-apps.md) and preserve passkey recovery. |
+| openGym 1.4.7 | Local passkeys | Native OIDC | gym-users | Yes | Password off, passkey retained | Provider button | Private Safari callback and original profile confirmed. No duplicate. | Revoke local credentials separately. Verify mobile pairing and new enrollment. |
 | Policy Bot 952eca30549c | GitHub OAuth | Retain | None | GitHub | None | No | Ready | [Delegated GitHub permissions](https://github.com/palantir/policy-bot#configuration) cannot come from a gateway. Preserve signed webhooks. |
 | Argo CD 3.4.14 | Dex Entra | [Dex OIDC](https://argo-cd.readthedocs.io/en/release-3.4/operator-manual/user-management/) candidate | infrastructure-admins proposed | Yes | Retain recovery | No | Server ready | Migrate last with explicit RBAC, CLI tests and independent recovery. |
 | Harbor core 42bf419c8ade | Database | [OIDC](https://goharbor.io/docs/2.15.0/administration/configure-authentication/oidc-auth/) candidate | infrastructure-admins proposed | Yes | Retained | No | Core ready | Non-admin local accounts block supported mode change. Verify project ownership, robot pulls and recovery last. |
