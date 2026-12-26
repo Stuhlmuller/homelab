@@ -3,7 +3,7 @@ type: runbook
 title: "Terragrunt pipelines and recovery"
 description: "How Gruntwork selects changes, how homelab gates plans and applies, and what blocks the native CLI cutover."
 tags: [terragrunt, opentofu, ci, recovery]
-generated: { by: "codex", at: "2026-12-26T06:10:24.539Z" }
+generated: { by: "codex", at: "2026-12-26T07:52:08.601Z" }
 sources:
   - id: openwiki-source-885831275c8e751281369a80
     resource: repo://.github/workflows/terragrunt-plan.yml
@@ -13,7 +13,7 @@ sources:
     resource: repo://AGENTS.md
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T07:37:15.479Z
+    at: 2026-12-26T07:57:10.127Z
 ---
 
 # Terragrunt pipelines and recovery
@@ -190,8 +190,10 @@ and fail on missing output. Only [Conftest](https://www.conftest.dev/) and
 [Checkov](https://www.checkov.io/7.Scan%20Examples/Terraform%20Plan%20Scanning.html)
 evaluate those JSON files. Conftest loads the existing plan rules and
 candidate rules for malformed plans, destructive actions, imports and moves.
-Checkov runs only its `terraform_plan` framework. Neither scanner receives
-source trees, state, supplemental data or backend credentials as input.
+Checkov runs only its `terraform_plan` framework. The [PR workflow](../../.github/workflows/terragrunt-plan.yml#L139-L142)
+binds application backup plans to their owning module for source enrichment.
+The only local exception here is the [retired publisher metadata check](operator-infrastructure.md#retired-publisher-metadata-grants).
+Keep other plans JSON-only and never provide state or backend credentials to scanners.
 Keep raw provider output private because even sensitive values appear in
 JSON. Public logs show stack generation, proxy setup, Conftest findings,
 Checkov summaries and failed check IDs. Terragrunt's JSON run report
@@ -246,10 +248,9 @@ encrypted plan passed both scanners with exactly three creates. The
 separates trust and attachment from policy administration. The original
 unit planned zero changes before the split. Checkov 3.2.529 still rejects its unchanged External
 Secrets IAM user under `CKV_AWS_273`. Its source exception is absent from the
-plan. Keep the user, environment and trust unchanged while this blocks
-[#2848](https://github.com/Stuhlmuller/homelab/issues/2848). Require fresh
-full plans for both role units before cutover. Do not suppress the finding or
-apply a partial plan.
+plan. Keep the user, environment and trust unchanged. Require fresh full
+plans for both role units before cutover. The publisher cleanup exception
+does not authorize suppressing this finding during cutover or applying a partial plan.
 
 ## Validate replacement workflows
 
