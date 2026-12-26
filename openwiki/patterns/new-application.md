@@ -83,3 +83,27 @@ machine endpoints by explicit host, method and path with their own checks.
 
 Use the [integration examples](../guides/oidc-integration.md) for client
 values, browser policies, claim mapping and narrow callback matches.
+
+## Browser identity
+
+Start with the [Pocket ID access matrix](../runbooks/pocket-id.md#browser-access-audit).
+Record the deployed version, current owners and independent recovery route.
+Keep intentionally open hosts open. Prefer native OIDC with a confidential
+group-restricted client, code flow, S256 PKCE and exact HTTPS callbacks.
+Bind issuer and subject. Require proof of account control before linking.
+Map explicit groups to the lowest usable role and deny unmatched users.
+
+For supported proxy login, strip inbound identity headers, authenticate
+at the app's Envoy listener and inject only verified claims. Restrict the
+Service with Cilium and Istio to the dedicated proxy identity and explicit
+machine callers. For shared administration, use a route-wide OIDC
+SecurityPolicy with a dedicated group. Preserve authenticated API clients,
+WebSockets and webhook signatures. Retain existing auth where a second
+prompt or bypass remains.
+
+Before switching off a login, exercise anonymous, unassigned, assigned
+and revoked sessions, including a second app with the same browser session.
+Compare account IDs, roles and data. Check alternate routes, direct IPs
+and Services from an unrelated workload, mobile sync, machine traffic
+and emergency recovery. Restore the old protected path before withdrawing
+its replacement. Never reopen an unprotected route to recover service.

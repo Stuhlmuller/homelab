@@ -21,7 +21,9 @@ working example for [local onboarding](../runbooks/pocket-id.md#local-onboarding
 Its confidential client uses authorization code flow with PKCE, the
 `sub` login, signature checks against the issuer JWKS and the restricted
 `client_groups` scope. Grafana permits only `grafana-pilot` and maps it
-to Viewer. Automatic login stays off to preserve Entra and local recovery.
+to Viewer. Automatic login starts Pocket ID. Use
+[the provider chooser](https://grafana.stinkyboi.com/login?disableAutoLogin=true)
+for Entra and local recovery.
 New users need an email address and explicit membership. Verify the
 callback, group rejection and role after login with a test account.
 
