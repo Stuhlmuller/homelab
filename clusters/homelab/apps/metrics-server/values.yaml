@@ -2,3 +2,20 @@ image:
   pullPolicy: IfNotPresent
   repository: harbor.stinkyboi.com/mirror/dhi.io/metrics-server
   tag: 0.9.2-debian13@sha256:c6ecd1ae023ada723daceee5b53a3a2f585d61959f1b595f4e69d60505048ac3
+
+# Keep twice the observed seven-day peak (86 MiB rounded up) plus headroom.
+# Leave room for the hourly Renovate Job and a 128 MiB replacement Pod.
+resources:
+  requests:
+    memory: 176Mi
+
+# Prefer larger hosts without preventing recovery on the small worker.
+affinity:
+  nodeAffinity:
+    preferredDuringSchedulingIgnoredDuringExecution:
+      - weight: 100
+        preference:
+          matchExpressions:
+            - key: homelab.stuhlmuller.dev/batch-memory
+              operator: In
+              values: [6gi-plus]
