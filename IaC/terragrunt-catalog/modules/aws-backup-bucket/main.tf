@@ -116,3 +116,58 @@ resource "aws_s3_bucket_lifecycle_configuration" "backup" {
   }
   depends_on = [aws_s3_bucket_versioning.backup]
 }
+
+# The optional publisher is a separate identity. Its permissions boundary caps
+# future attachments as well as this module's inline policy at one object path.
+locals {
+  publisher_policy = var.publisher == null ? null : jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid      = "InspectRecoveryBucket"
+        Effect   = "Allow"
+        Action   = ["s3:GetBucketVersioning", "s3:GetEncryptionConfiguration"]
+        Resource = local.bucket_arn
+      },
+      {
+        Sid      = "ListRecoveryVersions"
+        Effect   = "Allow"
+        Action   = ["s3:ListBucketVersions"]
+        Resource = local.bucket_arn
+        Condition = {
+          StringLike = { "s3:prefix" = "${var.publisher.object_prefix}*" }
+        }
+      },
+      {
+        Sid      = "ReadRecoveryObjects"
+        Effect   = "Allow"
+        Action   = ["s3:GetObject", "s3:GetObjectVersion"]
+        Resource = "${local.bucket_arn}/${var.publisher.object_prefix}*"
+      },
+      {
+        Sid      = "PublishKmsRecoveryObjects"
+        Effect   = "Allow"
+        Action   = ["s3:PutObject"]
+        Resource = "${local.bucket_arn}/${var.publisher.object_prefix}*"
+        # An absent header uses the bucket's SSE-KMS default; a caller may not
+        # override it with SSE-S3. Multipart part requests omit this header.
+        Condition = {
+          StringEqualsIfExists = { "s3:x-amz-server-side-encryption" = "aws:kms" }
+        }
+      },
+      {
+        Sid      = "UseOnlyBucketS3Key"
+        Effect   = "Allow"
+        Action   = ["kms:GenerateDataKey", "kms:Decrypt"]
+        Resource = "arn:aws:kms:${var.aws_region}:${var.expected_account_id}:key/*"
+        Condition = {
+          "ForAnyValue:StringEquals" = { "kms:ResourceAliases" = "alias/aws/s3" }
+          StringEquals = {
+            "kms:ViaService"                   = "s3.${var.aws_region}.amazonaws.com"
+            "kms:EncryptionContext:aws:s3:arn" = local.bucket_arn
+          }
+        }
+      },
+    ]
+  })
+}

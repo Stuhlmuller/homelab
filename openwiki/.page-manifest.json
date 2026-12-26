@@ -121,11 +121,11 @@
       "completedRunId": "963f5950-e35c-4f98-8b13-8bb540ff6990"
     },
     "/openwiki/guides/operator-infrastructure.md": {
-      "gitHead": "069f7393c75ef7c351316bdf0ab65c7aa899e1be",
-      "sourceFingerprint": "sha256:5ef33b711f38e7bae20405b319e1ad8223a38e17332414be90dd108da0ad09f5",
-      "pageVersion": "sha256:b071dafcb42bc03b54050815ddedae851303ffc3c463a81c1210a011c5492733",
+      "pageVersion": "sha256:e43da8ea588dd82a69f58ccf004fc96ca9a52d2d8fc627de42e544d80af5deaa",
       "completedBy": "codex",
-      "completedRunId": "ee0d6bab-44d5-4c16-aad7-478d46a42714"
+      "completedRunId": "749e39f9-26f8-4059-83da-dd480fa0f9e2",
+      "gitHead": "47c1e18b31409ce3010f1c3be12edd3325b9edfe",
+      "sourceFingerprint": "sha256:800a75f926543e74dc16586a86f3923046dd19dcff16d26126564d0e5743a7d9"
     },
     "/openwiki/guides/repo-rules.md": {
       "gitHead": "73dc8206e7adb1f194b2e6502a8f2763b7c27496",
@@ -436,11 +436,11 @@
       "completedRunId": "ee0d6bab-44d5-4c16-aad7-478d46a42714"
     },
     "/openwiki/workloads/application-notes.md": {
+      "gitHead": "9915b68f094d6a10c0616b7d65f082e4917f65e7",
+      "sourceFingerprint": "sha256:b14a63e0df40dc14dda75420bfb3c3a3ca51e42396c2f3bb785b6ea399c0c439",
       "pageVersion": "sha256:572b45673fb39d9019e0096d0374d54beea7edaf5af7362ae0eda6b2c6bac37b",
       "completedBy": "codex",
-      "completedRunId": "10b3a21d-cf5a-406b-b216-9b4f949ddf42",
-      "gitHead": "9915b68f094d6a10c0616b7d65f082e4917f65e7",
-      "sourceFingerprint": "sha256:b14a63e0df40dc14dda75420bfb3c3a3ca51e42396c2f3bb785b6ea399c0c439"
+      "completedRunId": "10b3a21d-cf5a-406b-b216-9b4f949ddf42"
     },
     "/openwiki/workloads/inventory.md": {
       "gitHead": "069f7393c75ef7c351316bdf0ab65c7aa899e1be",
