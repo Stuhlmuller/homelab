@@ -1,0 +1,47 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: renovate-helm
+  namespace: automation
+  labels:
+    homelab.stuhlmuller.dev/batch: exclusive
+    app.kubernetes.io/name: renovate
+    app.kubernetes.io/part-of: homelab-automation
+spec:
+  suspend: false
+  schedule: "40 4 * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 900
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 900
+      backoffLimit: 0
+      podReplacementPolicy: Failed
+      template:
+        metadata:
+          annotations:
+            sidecar.istio.io/inject: "false"
+          labels:
+            app.kubernetes.io/name: renovate
+            app.kubernetes.io/part-of: homelab-automation
+            app.kubernetes.io/component: primary
+        spec:
+          automountServiceAccountToken: false
+          serviceAccountName: renovate
+          nodeSelector:
+            homelab.stuhlmuller.dev/renovate-capacity: verified
+          # Use the Harbor-only listener; keep the canonical hostname for TLS.
+          hostAliases:
+            - ip: 10.96.0.50
+              hostnames: [harbor.stinkyboi.com]
+          restartPolicy: Never
+          securityContext:
+            runAsUser: 12021
+            runAsGroup: 0
+            runAsNonRoot: true
+            fsGroup: 12021
+            seccompProfile:
+              type: RuntimeDefault
