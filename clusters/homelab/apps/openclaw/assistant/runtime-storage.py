@@ -16,10 +16,16 @@ def digest(path):
         return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
-def verify_database(path):
+def verify_database(path, *, private_copy=False):
     if path.is_symlink() or path.stat().st_nlink != 1:
         raise RuntimeError('Refusing aliased SQLite database')
-    with closing(sqlite3.connect(f'{path.as_uri()}?mode=ro', uri=True, timeout=10)) as db:
+    # SQLite can skip CHECK constraints on read-only files. Only open disposable
+    # copies read-write, and still prohibit SQL writes during verification.
+    if private_copy and not os.access(path, os.W_OK):
+        raise RuntimeError('SQLite verification copy must be writable')
+    mode = 'rw' if private_copy else 'ro'
+    with closing(sqlite3.connect(f'{path.as_uri()}?mode={mode}', uri=True, timeout=10)) as db:
+        db.execute('PRAGMA query_only=ON')
         if db.execute('PRAGMA integrity_check').fetchall() != [('ok',)]:
             raise RuntimeError(f'SQLite integrity check failed: {path.name}')
         if db.execute('PRAGMA foreign_key_check').fetchone():
@@ -105,7 +111,7 @@ def backup(runtime, destination):
                 src.backup(dst, pages=256, progress=progress, sleep=0.05)
                 dst.execute('PRAGMA journal_mode=DELETE')
         os.chmod(target, 0o600)
-        verify_database(target)
+        verify_database(target, private_copy=True)
         manifest['databases'][str(relative)] = {'sha256': digest(target), 'bytes': target.stat().st_size}
     (staging / 'manifest.json').write_text(json.dumps(manifest, sort_keys=True) + '\n')
     os.chmod(staging / 'manifest.json', 0o600)

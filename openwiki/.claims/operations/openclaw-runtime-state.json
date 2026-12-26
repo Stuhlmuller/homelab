@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:6e39f74f4a0436ff81d9792365807b3fb96dd2743f0dc27fcd95ff7d4a4eb7f9",
+  "pageVersion": "sha256:20c0b7e8a18ac9a6235e3ddf72973c707363916b6159c4724f9f1fc8724b527e",
   "claims": [
     {
       "id": "claim_838040346bb442c4847566af9f4b08e1",
@@ -42,17 +42,29 @@
     },
     {
       "id": "claim_4b72c4ebc37146b89c01e8f9ffcd48c5",
-      "statement": "The runtime verifier opens each database read-only and checks both integrity and foreign keys.",
+      "statement": "Live verification uses read-only access. Backup and offline recovery check private copies with query-only SQL on a read-write connection.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/openclaw/assistant/runtime-storage.py#L19-L26",
-          "version": "repo-lines-v1:sha256:4e9970de3303f101eb51e2ae7e9be2788e5bb56140bc61655bd3a4f89af3264c:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDcxMTQyMmIxOTMyZTExYTJlNDc1MjU1ZTAyMTVkZWNjMDEwYzBhNWFiNjBkYmZkZjNjNzVmNTdkZGUyMDQ2NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzQzM2Y2MWJhOTk1OTUzYmExZTY1ZWNhOTMzZmExNGY4OWY1NjE0ODA3Njk1NTcwZDMyYzkyNGI3ZDQ5MjQ4ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTM1ZGUwYjI5NDlkMmFiNWJhMGUyZTY2MDc4MzhjYjBhODVhNTVkM2M1ZWExYjFkYjFiNGM1MmUwYWYyZTYxYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWMxMmQ1YzRkOWVhYmJhZDY3MzE4NzU4MTIzMGQzMGI0ZDZkMGQyNGNlZWJlM2RlZWI3MGI2ZDYyMmM4NjFmOCJ9"
+          "resource": "repo://clusters/homelab/apps/openclaw/assistant/runtime-storage.py#L108-L115",
+          "version": "repo-lines-v1:sha256:5b5dfed42c6ec4be4d7badd57de7041247f56098d2a747181da3881a464006f2:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjcwMmE2Zjg2OWM1OTFlMWYxYzY4NzMxZTUwM2RmYWM4ZWMwODIxYWJiMjI3ZWUxZTkyYzg5ZGZlZGFiNzFhZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjVmOWE4MWQwYWQ5NDI3MzAyYThkZmQ0MzE2ZDk3N2RmOTkyMGE0ZjViZjU0MzY0MDhmZWRhMzNlOWI1MWQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmQwNWIxZTkxMGYzZTE2NWU1N2E1OTA3ZmNmYzM4NjdhOGMwZGNhZTZhODgyMDc4NmIzZWE3ZDMzN2U3MmQ5NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjI2N2E1ZDEwOTViMWVkMGYzOGQ5OGIyMTM0YTMyYjM2Yjk5OTEyNDg5OTQ0N2U1NzBkMGEyYWEyMjExZjQ0MiJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/openclaw/assistant/runtime-storage.py#L19-L32",
+          "version": "repo-lines-v1:sha256:9479140fad23ff2c7c47f89d4f1ca19cd375c0b49107911f41806d07056fe621:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhkNDZmODllYThlM2M0MTE0NGQzZjRmNGU1Njc3YTY0OTdiMDU5MDVmYjIzYjA0MDQzYzYxNTIwYjlhM2E3YzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc0MzNmNjFiYTk5NTk1M2JhMWU2NWVjYTkzM2ZhMTRmODlmNTYxNDgwNzY5NTU3MGQzMmM5MjRiN2Q0OTI0OGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkzNWRlMGIyOTQ5ZDJhYjViYTBlMmU2NjA3ODM4Y2IwYTg1YTU1ZDNjNWVhMWIxZGIxYjRjNTJlMGFmMmU2MWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVjMTJkNWM0ZDllYWJiYWQ2NzMxODc1ODEyMzBkMzBiNGQ2ZDBkMjRjZWViZTNkZWViNzBiNmQ2MjJjODYxZjgifQ"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/openclaw/assistant/runtime-storage.py#L67-L69",
+          "version": "repo-lines-v1:sha256:2f7abb1af383e78ec576fc0391c786770fc384e8f3a803d045755e0b274dbbf5:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTc2OGI4MDlhMGI5NzZlNGIwOTI1MTgwODRhYjNjOWY1ODY3N2RlZDVkZGFmYzY1MjU3Zjk5Zjg1ZjU3MTAzOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTE3MTA4M2Y1ODFiNTU3ZWQzMjczMzgzMDEwZDFkNWY4MmNmMmY5OWRmYjFlNDk4ODU5MzJmZjE2ZmQ1NDZjYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWUyM2VhZmFjNTJjYjA4YmVmNzQ4NWFmMTAwODUwYzNlNjYwMDBjOGE1ZWVjYzkzOWJhNGJlNTBjZDA4ZmQ1NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOThiZDAyMDBkNzk5OWE1ZWRhY2NkMzFmZDIxMWJkZmJmZmFiNTkzZWNmNmJhZWJhOTgyOTBiNmRlZTYwOGQ5NiJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/openclaw/retirement/retirement.py#L169-L176",
+          "version": "repo-lines-v1:sha256:1ba2b9ac8b7c73100d89847a1e1a9f1e1f5326ac84759b9009daeb855bf711e5:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmIzMzhjNzQxYTE4OGI5NmM2MGFhMDUxOTZjNDM4MWU2YWExYWVjZTdhMGEwMGYyODkxMWU3YTUyNWJmZDkxNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDFjNDcyYzFjNzE2ZTIzOGI4NzY4YWM4ZThiMzM0MTBiMGYwMzFlYmYzY2U5YmRmMjdmMjY2NWQxOTIwNjE3OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWJlMDAyOGNhMWRkMDUyZDVhYzllZDNjMDFhODE4NDMxMjU1ZWEzNDViMThiYTFmNjZjOWU2YTg1NzZiZDhmNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTNkNGRkZTY1MzJiZTFlNTFkNjBlOTI5OWVjMmE4OTJmMGQwZTVhMTg1ZDVhNzc0MWNjN2FlZDlkYTQyYWNiMSJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T10:19:49.748Z"
+    "at": "2026-12-26T10:23:34.590Z"
   }
 }

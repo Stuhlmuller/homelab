@@ -135,6 +135,10 @@ jobs:
         working-directory: clusters/homelab/apps/argocd-image-updater
         run: python3 -B -m unittest
 
+      - name: Test OpenClaw snapshot and recovery checks
+        working-directory: clusters/homelab/apps/openclaw
+        run: python3 -B -m unittest
+
       - name: Verify policy tests
         run: conftest verify --policy policy
 
