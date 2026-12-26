@@ -92,7 +92,7 @@ spec:
               name: uptime-kuma-config
           - name: backups
             persistentVolumeClaim:
-              claimName: uptime-kuma-backups
+              claimName: uptime-kuma-backups-nfs41
           - name: tmp
             emptyDir:
               sizeLimit: 128Mi
