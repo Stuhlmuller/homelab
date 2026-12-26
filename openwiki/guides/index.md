@@ -35,8 +35,6 @@
 - [Signed offline check cache](nix-cache.md) - Signed offline check cache for the homelab.
 - [NOFX agent competition](nofx-agent-competition.md) - NOFX agent competition for the homelab.
 - [Private NOFX images](nofx-private-images.md) - Private NOFX images for the homelab.
-- [Former NOFX catalog reconciliation](octelium-nofx-reconciliation.md) - Former NOFX catalog reconciliation for the homelab.
-- [Octelium Access Plane](octelium.md) - Octelium Access Plane for the homelab.
 - [Choosing an application sign-in boundary](oidc-integration.md) - Pocket ID clients, native authentication, browser policy and machine exceptions.
 - [OpenClaw Enterprise Replacement](openclaw-enterprise-rollout.md) - OpenClaw Enterprise Replacement for the homelab.
 - [Operator-owned infrastructure](operator-infrastructure.md) - Operator-owned infrastructure for the homelab.

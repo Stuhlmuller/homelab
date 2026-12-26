@@ -3,6 +3,13 @@ type: runbook
 title: "Cilium networking and policy"
 description: "Cilium networking and policy in the homelab."
 tags: [homelab, operations]
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T06:10:50.932Z
+sources:
+  - id: openwiki-source-a20dbb4459d7cf09b7181fc5
+    resource: repo://clusters/homelab/apps/bazarr/networkpolicy.yaml
+generated: { by: "codex", at: "2026-12-26T06:10:50.932Z" }
 ---
 
 # Cilium networking and policy
@@ -1700,7 +1707,7 @@ it access to Bazarr and Cleanuparr. Keep the Traefik Pod selectors on
 both routes and verify the individual application and backup policies
 without starting the paused servers.
 
-Extend the same boundary to the AgentBox pilots, octelium-public,
+Extend the same boundary to the AgentBox pilots,
 Cordium, Kagent, cilium-check-2467 and Mastodon. Preserve zero replicas
 and suspended jobs. Failed diagnostic Pods are historical records.
 Mastodon's active PostgreSQL and Redis Pods already have bidirectional

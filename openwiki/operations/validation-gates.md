@@ -42,10 +42,10 @@ sources:
     resource: repo://projects/deluge-metrics/deluge-daemon-status-test.py
   - id: openwiki-source-10c0c61cbb86e3690d1b2247
     resource: repo://specs/005-retire-public-app-dns/spec.md
-generated: { by: "codex", at: "2026-12-26T05:38:31.103Z" }
+generated: { by: "codex", at: "2026-12-26T06:10:50.932Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T05:57:46.668Z
+    at: 2026-12-26T06:10:50.932Z
 ---
 
 # Validation Gates
@@ -658,14 +658,6 @@ dig +short A iptorrents.com @1.1.1.1
 kubectl -n kube-system get configmap coredns -o yaml
 kubectl -n media exec deployment/prowlarr -c app -- getent ahostsv4 iptorrents.com
 ```
-
-## Dormant Octelium resource-store capture
-
-## Octelium Cutover Checks
-
-The [historical cutover checks](https://github.com/Stuhlmuller/homelab/blob/830a6d7716d8e2bc0d48c44c028949ef52dcf649/openwiki/operations/validation-gates.md#octelium-cutover-checks)
-cover the retired Octelium installation. The [retirement runbook](../runbooks/octelium.md#application-retirement)
-records the named Application removals and retained storage.
 
 ## Istio Ambient Recovery
 
@@ -1289,11 +1281,6 @@ integrity and direct-mount identity. It refuses missing databases and requires
 a reviewed restore. Configuration and assistant checks preserve unrelated
 state and remain idempotent.
 
-## Octelium PostgreSQL Restore Drill
-
-The [historical restore drill](https://github.com/Stuhlmuller/homelab/blob/830a6d7716d8e2bc0d48c44c028949ef52dcf649/openwiki/operations/validation-gates.md#octelium-postgresql-restore-drill)
-describes the retained PostgreSQL backup format and former restore workload.
-
 ## OpenClaw container privilege gate
 
 The app, bootstrap, and proxy declare UID/GID 1000, non-root execution, no
@@ -1313,13 +1300,6 @@ source download, rejected invalid backtest run IDs, and a completed short
 simulation using the default OKX US public feed. Legacy saved runs retain
 Binance. The September 14 storage rollout was `Synced`/`Healthy` but hit Binance
 HTTP 451 on a new backtest; it did not satisfy this functional gate.
-
-The [former NOFX catalog reconciler](../guides/octelium-nofx-reconciliation.md)
-is historical. Its documented caller checked exact reviewed main and a clean
-checkout before Nix evaluated the flake. The retained fixtures cover the
-helper's redundant exact-main guard, isolated Python startup, pinned CLI and
-checksum checks on Linux and Darwin, native apply errors, and missing-Service
-handling. They verify the old authorization and convergence contract.
 
 For current NOFX incidents, verify the private Traefik route and NOFX login.
 Reconcile application desired state through GitOps.
@@ -1625,11 +1605,6 @@ Terragrunt format/parser check and static native HCL validation. The Secrets hoo
 and static secret scan still inspect both; all Terraform modules and other HCL
 files retain their Diff scans. No backend key or emergency-admin guard is changed.
 Remove this narrow compatibility split when the pinned parser supports both.
-The Diff hook also routes exactly
-`openwiki/examples/octelium/homelab-services.yaml` to its existing native Octelium
-parser/CEL and multi-document YAML checks. Checkov mistakes its `Resources`
-attribute names for CloudFormation and rejects the valid document stream. The
-Secrets hook still scans the complete catalog; no scanner diagnostic is ignored.
 The Cordium controller image reports bounded main-loop progress through its
 read-only health command; it never restarts active jobs. Activation and live
 probe behavior remain separate rollout acceptance.

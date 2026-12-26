@@ -7,7 +7,7 @@ workload_status: suspended
 updated: 2026-10-17
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T05:38:31.103Z
+    at: 2026-12-26T06:10:50.932Z
 sources:
   - id: openwiki-source-b7385f58821387de7a16f687
     resource: repo://clusters/homelab/apps/nofx/deployment.yaml
@@ -17,7 +17,7 @@ sources:
     resource: repo://clusters/homelab/apps/traefik/route-config/routes.yaml
   - id: openwiki-source-11b0c1d09769ac6f8cf5b7b0
     resource: repo://clusters/homelab/platform/tailnet-dns/values.yaml
-generated: { by: "codex", at: "2026-12-26T05:18:26.107Z" }
+generated: { by: "codex", at: "2026-12-26T06:10:50.932Z" }
 ---
 
 # NOFX
@@ -77,10 +77,7 @@ Tailnet DNS and Traefik declare the private endpoint
 when neither deployment serves requests. The guarded
 [26-name retirement](../runbooks/feature-validation/retire-public-app-dns-validation.md)
 removed its public address record on 2026-10-25; authoritative and public
-recursive answers were empty after the old 60-second TTL. The retained
-Cloudflare Tunnel and Octelium WEB Service remain staged; Octelium requires
-`homelab-human-web-access` before NOFX's own login and passes its application
-`Authorization` header for the session JWT. The GitOps source is
+recursive answers were empty after the old 60-second TTL. The GitOps source is
 `clusters/homelab/apps/nofx`. The Argo CD
 Application uses `IaC/homelab/us-west-2/apps/nofx/stack.hcl` registration inputs, indexed by
 `IaC/homelab/us-west-2/apps/<app>/terragrunt.stack.hcl`.
@@ -218,22 +215,7 @@ NOFX keeps its app login and has no Funnel route. Its old Istio
 [private route definition](../../clusters/homelab/apps/traefik/route-config/routes.yaml)
 and GitOps when reconciling current access.
 
-On 2026-09-04, the public root and `/api/health` returned HTTP 200 without
-Octelium denial headers. A read-only projection from `octelium_resources`
-confirmed `Service/nofx.default` had `isAnonymous: true`, no authorization
-policy, and no authorization-header mode. Kubernetes and tunnel routes matched
-git. The subsequent Octelium catalog correction disabled anonymous access,
-required the human-access policy, and kept authorization passthrough for the
-NOFX session. The [historical reconciliation runbook](../guides/octelium-nofx-reconciliation.md)
-records that former native operation. Current application access uses the
-private Traefik route and NOFX authentication.
-
 ## Inspection and configuration findings: 2026-09-14
-
-Read-only native inspection now confirms the human authorization policy and
-`Authorization: PASS`. Unauthenticated `/` and `/api/health` return the expected
-Octelium 401; an authorized browser reaches NOFX after app MFA. The earlier
-anonymous-access drift is resolved.
 
 The storage fix merged in
 [PR #1029](https://github.com/Stuhlmuller/homelab/pull/1029), main `e9b13076`.

@@ -9,10 +9,12 @@ Compass discovers the canonical HTTPRoute.
 
 openGym binds passkeys to `gym.stinkyboi.com`. Keep the hostname and HTTPS
 origin stable when upgrading or restoring. The [API](workload.yaml) uses Pocket ID with the
-`gym-users` group enforced at the issuer. Follow the
+`gym-users` group enforced by both the issuer and the API. Follow the
 [profile linking procedure](../../../../openwiki/runbooks/pocket-id.md#opengym)
 before using the provider button on the sign-in page.
-The native passkey remains available for recovery.
+New group members can create a standard profile on first sign-in.
+The native passkey remains available for recovery. Revoke app credentials
+and device sessions separately when removing access.
 The pod can reach CoreDNS and the dedicated issuer gateway.
 
 The API and web containers share a pod and use the same digest-pinned
