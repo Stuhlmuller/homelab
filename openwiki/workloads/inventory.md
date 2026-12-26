@@ -189,7 +189,8 @@ with a 20 GiB NFS claim and separate admin/app SSM credentials. Its database
 uses a dedicated tokenless identity. The [database policies](../../clusters/homelab/apps/litellm/postgres-networkpolicy.yaml)
 select the LiteLLM client identity for HBONE, require strict mTLS and authorize
 only PostgreSQL on TCP 5432. They grant no egress. Exec probes run locally.
-Verify Cilium enforcement separately while the cluster is in audit mode. The native
+Verify [Cilium enforcement](../runbooks/cilium.md#verify-the-effective-agent-policy-mode)
+on the serving node before testing allowed and denied connections. The native
 key cutover completed for the four original service identities. The declared
 Kagent import and each caller's inference and trace acceptance have separate
 rollout checks. See [AI observability](../architecture/ai-observability.md).
@@ -559,10 +560,10 @@ namespaces. The source of truth is `openwiki/guides/runtime-isolation.md` plus t
   Istio gateway. The separately declared Funnel callbacks use Traefik's isolated
   listener. Policy Bot uses a dedicated tokenless ServiceAccount, STRICT
   ambient mTLS, and an Istio ALLOW rule for only the gateway and Traefik on TCP
-  8080. `n8n-postgres` has a NetworkPolicy that documents n8n-only
-  database access, but the current flannel CNI does not enforce NetworkPolicy
-  yet. The namespace is not default-denied because callback traffic and
-  database source-identity validation still need live validation after rollout.
+  8080. The `n8n-postgres-ambient` Cilium policy admits the n8n workload
+  and service account over HBONE on TCP 15008. Check the database's
+  `n8n-postgres-allow-n8n` authorization policy and exercise a callback
+  and a database query separately after rollout.
 - Kagent's alert adapter uses STRICT ambient mTLS and permits only the
   Alertmanager principal on TCP 8080. Its native policy declares Alertmanager
   HBONE and kubelet probe ingress, and egress to the Kagent controller over
@@ -592,8 +593,8 @@ namespaces. The source of truth is `openwiki/guides/runtime-isolation.md` plus t
   serves admission and metrics on the same TLS listener. Only Prometheus
   may scrape through HBONE. The API server has no mesh principal, so
   retain native TLS on TCP 10250. Cilium limits direct traffic to the
-  API server, control-plane tunnel and ambient health probes. This limit
-  becomes effective once audit mode ends. The operator and certificate
+  API server, control-plane tunnel and ambient health probes. Check that
+  the serving endpoint enforces ingress with audit disabled. The operator and certificate
   Jobs use separate identities and need only TCP 6443 to the API server.
   Check both hook Jobs, the HTTPS scrape and server dry runs with a valid
   and an invalid PromQL expression. A successful sync alone cannot prove
@@ -612,8 +613,13 @@ namespaces. The source of truth is `openwiki/guides/runtime-isolation.md` plus t
   a session token into generated agent Pods. CoreDNS includes the staged
   backup ServiceAccount. Keep capture suspended and the QNAP writer outside
   the active base.
-- `media` stays out of ambient while Deluge Gluetun/WireGuard and the media app
-  ingress model need a repo-owned waypoint or equivalent policy design.
+- `media` opts individual Pods into ambient. Check redirection on Radarr,
+  Sonarr, Prowlarr, Seerr and the media and Dispatcharr PostgreSQL Pods.
+  The namespace has a STRICT default. Deluge stays outside ambient for
+  Gluetun and WireGuard. Its [Cilium ingress rules](../../clusters/homelab/apps/deluge/networkpolicy.yaml)
+  admit the dedicated Envoy proxy, Sonarr, Radarr and Cleanuparr on TCP
+  8112 and Prometheus on TCP 9797. Verify the [original media routes](../runbooks/cilium.md#verify-private-media-and-gateway-traffic)
+  and confirm an unlisted caller is denied before changing enrollment.
 
 The [connector policies](../runbooks/public-tunnel.md#connector-and-cache-policy)
 limit Cloudflare and DNS egress, retain the shared gateway over TLS and
@@ -622,7 +628,7 @@ connector principal on TCP 8080. Neither origin initiates connections.
 Harbor metrics ingress is scoped to Prometheus. Harbor nginx and Mastodon
 retain declared Istio gateway peers, and Harbor nginx also declares Traefik
 and same-namespace bootstrap peers. Mastodon declares ambient HBONE on
-TCP/15008. Flannel does not enforce these NetworkPolicies. Require the existing
+TCP/15008. Check Cilium enforcement in both directions. Require the existing
 isolated canary and traffic checks before claiming packet-level enforcement.
 The retired Cordium bootstrap peers and `octelium-client` bridge do not provide
 current ingress.
