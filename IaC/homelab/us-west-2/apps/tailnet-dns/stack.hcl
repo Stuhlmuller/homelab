@@ -11,7 +11,7 @@ inputs = {
     }
     sources = [
       {
-        repoURL        = "harbor.stinkyboi.com/mirror/helm"
+        repoURL        = "harbor.stinkyboi.com/proxy-codeberg/k8s-gateway/charts"
         chart          = "k8s-gateway"
         path           = "."
         targetRevision = "4.0.0"
