@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:948a53399e68362c126ba61dc13ba2632125b9053397bdee704055d8930890fd",
+  "pageVersion": "sha256:08bc885aeed489eecd49338bd759696251f0b7c113edf612049ba54e83444d3e",
   "claims": [
     {
       "id": "claim_e2172f4d7f6f4e8ab4668d1cffe2ea41",
@@ -11,10 +11,20 @@
           "version": "repo-lines-v1:sha256:2ef1d6b24ca4df5f26ec10080915f7402d3dec4724afc86c5eab1d05b059201c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3Nzk2NGE5YjgyYTZhMjFiOGEwYjdmZmZmNzhlMTlhOGVhNmNhMTJlMTRmMmJlM2RlNzcxMWZjMTllNjk3YmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY0YzkxMWE4NThmNWQxOTViZTQzYjE3MzU4YzZkMDIyNjVlNmUzNmI5N2JkMGI3MjAzNTNlMWQxMmJmYTU0NmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE3ZGM4ZTU5MzUzMjI2YWNiZDMyZmQ3MzM1NDk0MmEzNjA2YmVlNTBjYTcxYjNlMmE5NWIzMDY2ZDIxMGE2M2MifQ"
         }
       ]
+    },
+    {
+      "id": "claim_cf5b14b563754f9c96ee326a05117e58",
+      "statement": "The existing External Secrets IAM user has a resource-scoped CKV_AWS_273 exception, a permissions boundary, destruction protection and exclusive empty direct policy lists.",
+      "evidence": [
+        {
+          "resource": "repo://IaC/terragrunt-catalog/modules/aws-github-actions-role-policy/main.tf#L169-L190",
+          "version": "repo-lines-v1:sha256:30de3100c675221c12786ce9582c0b3dfa8f1f4c9d6f4a81aa2c19f2d81a59c6:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhiYzczNzg3Nzc0MDczMTBiZDk4NDY3ZmU1YTQ3ZDJjMWE0ZGM4MzUyNWVkYWRlODZlYWMxOTllOWQxZTNmYzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ0MzFmMjRlODk2MTVjZjA5ZjI0ZGE3MzQzYmMyZTUyODYyYWExMGZlYzFhOTY3MWQ0OGQ0ODA5OGYwZDNmYTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T07:30:33.515Z"
+    "at": "2026-12-26T07:52:08.601Z"
   }
 }

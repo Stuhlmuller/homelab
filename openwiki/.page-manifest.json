@@ -121,11 +121,11 @@
       "completedRunId": "963f5950-e35c-4f98-8b13-8bb540ff6990"
     },
     "/openwiki/guides/operator-infrastructure.md": {
-      "pageVersion": "sha256:948a53399e68362c126ba61dc13ba2632125b9053397bdee704055d8930890fd",
+      "pageVersion": "sha256:08bc885aeed489eecd49338bd759696251f0b7c113edf612049ba54e83444d3e",
       "completedBy": "codex",
-      "completedRunId": "6d6ae8fd-d203-4c59-a68b-bd6e31e81378",
-      "gitHead": "9ab920f9381675c58fba19629bee616faa1ea782",
-      "sourceFingerprint": "sha256:f45e0a6cb02d3736ebeea89faafd5d47bf375e8560d7472fb8ad31573f23bdf6"
+      "completedRunId": "ec19bd7a-de45-4af8-a37c-eaa313729eee",
+      "gitHead": "8793e72d79bdc5c51dd2c5962dcc3a72c4bc91b6",
+      "sourceFingerprint": "sha256:37020d017447c950f78fed122b8977d4069d0dfcaa47bdb5ba0384795b77567a"
     },
     "/openwiki/guides/repo-rules.md": {
       "gitHead": "73dc8206e7adb1f194b2e6502a8f2763b7c27496",
@@ -184,11 +184,11 @@
       "completedRunId": "5831fc2e-056f-446f-8cea-920323f1c8ff"
     },
     "/openwiki/guides/terragrunt-pipelines.md": {
-      "gitHead": "6fa52c7abebd0b1987b2ab6781031579b280f460",
-      "sourceFingerprint": "sha256:6d1d5fd797b30d21d26a9f36579a7e4612d4d9a8ee7e523dfbcfb47e846a38e7",
-      "pageVersion": "sha256:3e28d9ffbcbce4995035aae8ebbf8e1d2b8381734b1871dd8abb7a222aac735d",
+      "pageVersion": "sha256:113cb4d7732e45a0011ad4f53be1d053e533b3a317b25f737bdca6e4fb909fe6",
       "completedBy": "codex",
-      "completedRunId": "cb1327c5-db58-4991-8740-6cfb9cac7275"
+      "completedRunId": "ec19bd7a-de45-4af8-a37c-eaa313729eee",
+      "gitHead": "8793e72d79bdc5c51dd2c5962dcc3a72c4bc91b6",
+      "sourceFingerprint": "sha256:37020d017447c950f78fed122b8977d4069d0dfcaa47bdb5ba0384795b77567a"
     },
     "/openwiki/guides/validation-runbook.md": {
       "gitHead": "a101a6637dedc3171e9da3b5623c37e333f82a8e",
@@ -275,11 +275,11 @@
       "completedRunId": "55878048-1b2b-4f77-beb3-8e2f7608db76"
     },
     "/openwiki/runbooks/ci-cd.md": {
+      "gitHead": "6b4a87c98f0b8b039da7c5a9e48299dc76d493f6",
+      "sourceFingerprint": "sha256:1211c1f3dd93768fc1fdeb795cd3ccb3b6373782c6a6f3f0a9ab01ad3b9c1053",
       "pageVersion": "sha256:18ea72b7988e03c141c13beb6ab8bbf17162279c231441c05a1bd67017ff193b",
       "completedBy": "codex",
-      "completedRunId": "4c9b7262-714a-49f2-8562-2f5fa38cf5c0",
-      "gitHead": "6b4a87c98f0b8b039da7c5a9e48299dc76d493f6",
-      "sourceFingerprint": "sha256:1211c1f3dd93768fc1fdeb795cd3ccb3b6373782c6a6f3f0a9ab01ad3b9c1053"
+      "completedRunId": "4c9b7262-714a-49f2-8562-2f5fa38cf5c0"
     },
     "/openwiki/runbooks/cilium.md": {
       "gitHead": "37c73dcba985794eb3e904703609bab769f93b6f",
@@ -401,11 +401,11 @@
       "completedRunId": "ee0d6bab-44d5-4c16-aad7-478d46a42714"
     },
     "/openwiki/runbooks/seerr.md": {
+      "gitHead": "502a49ff20af55503344ab1c866996e235547b04",
+      "sourceFingerprint": "sha256:8681e5039d90b2105a25789c3952bf47d42ae3b144518b06a23043eab5fd84fe",
       "pageVersion": "sha256:8eef41efcecee1fb52217657e8cb5f33bdbecf72ddb4d158b50b842f4a80bd4f",
       "completedBy": "codex",
-      "completedRunId": "b073d36a-0139-4bd8-b212-38a5bf9da4e9",
-      "gitHead": "502a49ff20af55503344ab1c866996e235547b04",
-      "sourceFingerprint": "sha256:8681e5039d90b2105a25789c3952bf47d42ae3b144518b06a23043eab5fd84fe"
+      "completedRunId": "b073d36a-0139-4bd8-b212-38a5bf9da4e9"
     },
     "/openwiki/runbooks/tailnet-ingress.md": {
       "gitHead": "559355cc68484c5fc536bb31af6db79c3f2d00a1",

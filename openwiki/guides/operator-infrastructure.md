@@ -3,10 +3,10 @@ type: runbook
 title: "Operator-owned infrastructure"
 description: "Operator-owned infrastructure for the homelab."
 tags: [homelab, guides]
-generated: { by: "codex", at: "2026-12-26T07:27:35.095Z" }
+generated: { by: "codex", at: "2026-12-26T07:52:08.601Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T07:30:33.515Z
+    at: 2026-12-26T07:52:08.601Z
 sources:
   - id: openwiki-source-da1c62ec7717f978964e0a11
     resource: repo://IaC/terragrunt-catalog/modules/aws-github-actions-role-policy/main.tf
@@ -190,11 +190,52 @@ terragrunt run -- state rm -lock-timeout=5m aws_iam_role.github_actions aws_iam_
 Check both full plans for zero changes. Compare every retained managed
 resource and ID against the backup, including the External Secrets user,
 boundary and attachments. The existing user still triggers CKV_AWS_273 on
-the policy unit. That finding blocks applying that unit. No apply is part
+the policy unit. That finding blocks any apply during handoff. No apply is part
 of the handoff. If import fails before release, remove only new destination
 bindings after verifying original ownership. After release, keep the freeze
 until verified imports restore the intended ownership. Never push an old
 snapshot over a newer state or revert the code alone.
+
+### Retired publisher metadata grants
+
+Only for the local `github-actions-role-policy` cleanup after [#3526](https://github.com/Stuhlmuller/homelab/pull/3526),
+verify the publisher role and boundary are absent. Use a full encrypted saved
+plan from clean current `main` and its private `show -json` output. Confirm the
+[existing controller identity](../../IaC/terragrunt-catalog/modules/aws-github-actions-role-policy/main.tf#L169-L190)
+has its expected boundary, no console login and no direct policies. Stop on
+drift or any grant outside the two read-only statements for the deleted role
+and boundary. Keep the role handoff and all other plans under their normal gates.
+
+From the repository root, set `PLAN_JSON` to the private file. Require this
+comparison to return true, Conftest to pass, and Checkov 3.2.529 to report
+only the existing `CKV_AWS_273` exception on `aws_iam_user.external_secrets`
+with zero failures. Never use a global skip or a targeted plan.
+
+```sh
+jq -e '
+[.resource_changes[] | select(.change.actions != ["no-op"])] as $changes
+| $changes[0] as $r
+| ($r.change.before.policy | fromjson) as $old
+| ($r.change.after.policy | fromjson) as $new
+| ["ReadRecoveryPublisherBoundary", "ReadRecoveryPublisherRole"] as $ids
+| ($old.Statement | map(select(.Sid as $s | $ids | index($s)))) as $removed
+| ($changes | length) == 1
+  and $r.address == "aws_iam_policy.parameter_reader_administration"
+  and $r.change.actions == ["update"]
+  and ($r.change.after_unknown == {})
+  and (($r.change.before | del(.policy)) == ($r.change.after | del(.policy)))
+  and ($removed | map(.Sid) | sort) == $ids
+  and all($removed[]; .Effect == "Allow")
+  and ($old | .Statement -= $removed) == $new
+  and any(.resource_changes[]; .address == "aws_iam_user.external_secrets" and .change.actions == ["no-op"])
+' "$PLAN_JSON"
+conftest test --policy policy --namespace main "$PLAN_JSON"
+checkov --framework terraform_plan --skip-download --repo-root-for-plan-enrichment IaC/terragrunt-catalog/modules/aws-github-actions-role-policy --file "$PLAN_JSON"
+```
+
+Apply only the exact scanned binary after protected merge. Verify the live
+policy against its planned document and require a fresh no-change plan.
+Once the grants are gone, the comparison fails closed.
 
 ### Trust-only rollout
 
