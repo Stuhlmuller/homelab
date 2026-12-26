@@ -3,6 +3,13 @@ type: runbook
 title: "NFS Storage"
 description: "NFS Storage for the homelab."
 tags: [homelab, guides]
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T06:34:41.285Z
+sources:
+  - id: openwiki-source-586287701f5fb195660044ae
+    resource: repo://clusters/homelab/apps/bazarr/values.yaml
+generated: { by: "codex", at: "2026-12-26T06:34:41.285Z" }
 ---
 
 # NFS Storage
@@ -438,7 +445,7 @@ A backup on the same NAS does not protect against loss of the NAS.
 | [DevLake](../workloads/inventory.md#devlake-delivery-metrics) MySQL | `acer` | Schema creation stalled on NFS. The original NFS claim has no production history. Before an upgrade, verify an isolated restore of both schemas with the matching encrypted Secret. There is no scheduled dump. |
 
 Inventory both Pod volumes and unsuspended CronJob templates before
-classifying claims as unused. Bazarr, Cleanuparr and Maintainerr backups
+classifying claims as unused. Bazarr and Maintainerr backups
 read their local config claims even while the applications are paused.
 Retained rollback volumes and staged targets are separate from running
 writers. Never release a claim based only on absence of a running Pod.
@@ -476,7 +483,7 @@ two configuration files. Maintainerr's archive contained its 20-table
 database only. All five databases also passed a scratch write and reopen
 on `zimaboard-1` with only the corresponding backup PVC mounted.
 
-1. Keep the three Deployments at zero. Use each backup's tokenless account,
+1. Stop the relevant writer before comparing its archive. Use each backup's tokenless account,
    isolated Pod labels and exclusive batch placement one at a time. Mount
    both config and backup claims read-only. Use a private, bounded
    `emptyDir` for the restored files and a separate copy of the stopped
@@ -1238,8 +1245,6 @@ AWS administrator access and encrypted state recovery material.
 
 ## Multica retirement
 
-<!-- uptime-kuma-retired: multica -->
-
 Multica is retired. Its failed restore no longer gates migrations. Preserve
 the independent backup archives and NAS snapshots. Do not restore the
 Application or sync the old chart during removal.
@@ -1254,6 +1259,6 @@ live files. Verify each directory independently before releasing its claim.
 An uncertain path stays untouched.
 
 Check the private HTTPS root and WebSocket route, both DNS replicas,
-the absence of Multica workloads and the disabled historical monitor.
+the absence of Multica workloads and removal of the historical monitor.
 Reverting source cannot recover erased files. Any recovery would require
 separate authorization and an isolated restore from retained backups.

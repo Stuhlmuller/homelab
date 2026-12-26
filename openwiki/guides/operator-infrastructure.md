@@ -3,6 +3,7 @@ type: runbook
 title: "Operator-owned infrastructure"
 description: "Operator-owned infrastructure for the homelab."
 tags: [homelab, guides]
+generated: { by: "codex", at: "2026-12-26T06:34:41.285Z" }
 ---
 
 # Operator-owned infrastructure
@@ -58,11 +59,6 @@ old action in OpenTofu state using `destroy = false`; it cannot write to Graph.
 The separate `entra-domain-verification` catalog module remains available for
 a new managed domain after its DNS owner publishes the TXT record.
 
-The companion `entra-stuhlmuller-pilot-user` unit retains only the isolated
-`rodman.mac@stuhlmuller.net` cloud user, with no group, role, license,
-Fleet-console assignment, mailbox, or effect on other accounts. It must not
-create or rename `rodman@stuhlmuller.net`.
-
 `entra-emergency-global-admin` declares one cloud-only
 `homelab-emergency-admin@<tenant>.onmicrosoft.com` recovery account and its
 permanent Global Administrator assignment. Its source-controlled
@@ -72,10 +68,9 @@ may set it true after explicit authorization; its reviewed plan must create only
 the user, bootstrap password, and assignment. Test a fresh login, then restore
 the literal to false without changing the protected resources before conversion.
 
-Fleet, Grafana and Octelium retain immutable owner object-ID references. The
+Grafana retains immutable owner object-ID references. The
 blocked one-off external-to-internal conversion helper and portal exception
-have been removed. The federated target remains unresolved; see the
-[Fleet Free runbook](../runbooks/fleet-free-entra.md). No identity
+have been removed. The federated target remains unresolved. No identity
 or recovery-account state changes as part of that source cleanup.
 
 ## Media backup storage and certificate federation

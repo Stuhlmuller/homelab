@@ -21,12 +21,6 @@ http:
       rule: Host(`maintainerr.stinkyboi.com`)
       service: maintainerr
       tls: {}
-    cleanuparr:
-      entryPoints: [websecure]
-      rule: Host(`cleanuparr.stinkyboi.com`) && !PathRegexp(`(?i)^/+api/+auth/+setup(/|$)`)
-      middlewares: [reject-ambiguous-paths]
-      service: cleanuparr
-      tls: {}
     compass:
       entryPoints: [websecure]
       rule: Host(`compass.stinkyboi.com`) || Host(`stinkyboi.com`) || Host(`www.stinkyboi.com`)
@@ -151,10 +145,6 @@ http:
       loadBalancer:
         servers:
           - url: http://maintainerr.media.svc.cluster.local:6246
-    cleanuparr:
-      loadBalancer:
-        servers:
-          - url: http://cleanuparr.media.svc.cluster.local:11011
     compass:
       loadBalancer:
         servers:

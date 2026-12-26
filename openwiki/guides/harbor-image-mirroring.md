@@ -3,13 +3,15 @@ type: runbook
 title: "Kubernetes images in Harbor"
 description: "Kubernetes images in Harbor for the homelab."
 tags: [homelab, guides]
-verified:
-  - by: openwiki/0.7.0
-    at: 2026-12-26T06:36:40.477Z
 sources:
   - id: openwiki-source-f59b72a4e58260613a6bc89f
     resource: repo://clusters/homelab/apps/uptime-kuma/monitors.json
+  - id: openwiki-source-849d359e3ab38b880496cf00
+    resource: repo://clusters/homelab/platform/image-policy/images.json
 generated: { by: "codex", at: "2026-12-26T06:36:40.477Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T06:47:56.287Z
 ---
 
 # Kubernetes images in Harbor
@@ -1260,24 +1262,11 @@ completes an authenticated Harbor pull. Keep v3.4.2 available for rollback.
 successful full-catalog protected-main publication before the reviewed
 bootstrap apply. Confirm the patched components are ready after apply.
 
-## Cleanuparr publication scope
-
-Verify the Cleanuparr 2.11.3 multi-platform image in the full catalog before
-registering the consuming workload. Require an authenticated Harbor pull.
-
-The upstream index includes Linux amd64 and arm64. This prerequisite changes
-no running workload or cleanup policy.
-
 ## Maintainerr publication scope
 
 The full catalog includes the Maintainerr workload image and
 its BusyBox init container. The publisher checks both pins against the full
 inventory and verifies each image with an authenticated pull from Harbor.
-
-## Sure
-
-The full catalog includes the pinned Sure, PostgreSQL, and Redis
-images. Require a fresh authenticated Harbor pull for all three entries.
 
 ## Namespace pull readers
 

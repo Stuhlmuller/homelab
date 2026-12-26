@@ -3,13 +3,13 @@ type: guide
 title: "SSO compatibility for the dashboard, productivity and AI"
 description: "Live application identities, sign-in options and client exceptions for Pocket ID."
 tags: [homelab, identity, applications]
-verified:
-  - by: openwiki/0.7.0
-    at: 2026-12-26T06:36:40.477Z
 sources:
   - id: openwiki-source-f59b72a4e58260613a6bc89f
     resource: repo://clusters/homelab/apps/uptime-kuma/monitors.json
 generated: { by: "codex", at: "2026-12-26T06:36:40.477Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T06:46:29.276Z
 ---
 
 # SSO compatibility for the dashboard, productivity and AI
@@ -39,7 +39,6 @@ cannot create a session inside an application that needs one.
 | [Langfuse](../../clusters/homelab/apps/langfuse/values.yaml) 4.105.0, web `14eefe28e9c0` | Pocket ID only. Project keys for ingestion. | [v4 custom OAuth provider](https://langfuse.com/self-hosting/security/authentication-and-sso) supports an issuer and OIDC scopes. No paid prerequisite listed for basic provider configuration. Verify enforcement entitlements separately. | Unverified. | [Pocket ID](#local-workspace-sign-in) with SSO-only registration. Keep organization and project permissions. Do not enable automatic email linking globally. Preserve SDK, OTLP, API and LiteLLM ingestion paths with native keys. A blanket redirect breaks traces. |
 | [LiteLLM](../../clusters/homelab/apps/litellm/values.yaml) `d8cd8c5b8bde` | Native administration and master key, per-caller inference keys. | [Generic SSO](https://docs.litellm.ai/docs/proxy/admin_ui_sso) in the deployed 1.110.4 build has a free user cap. See [identity checks](#litellm-identity-checks). | Unverified. | Retain native login. An additional UI gate still leaves a second login. Keep inference, streaming, API authorization and management permissions intact. Verify direct callers and Langfuse attribution independently. |
 | [n8n](../../clusters/homelab/apps/n8n/) 3.6.8, `e58f2e66fe8f` | Native user management. Live public settings reported OIDC, LDAP and SAML login disabled and OIDC entitlement false. | [Self-hosted Enterprise](https://docs.n8n.io/user-management/oidc/) required for OIDC. | Unverified. | No seamless editor login with current features. Keep the editor session, push connection, API keys, OAuth callbacks, scheduled work and restricted self-API. Preserve [Funnel path controls](../runbooks/tailnet-ingress.md) and the blocked unsigned Emergency Bot path. |
-| [Fleet](../runbooks/fleet-free-entra.md) `d275699e4c96` | Entra console SAML and separate recovery user in the site contract. Device identity and MDM enrollment are independent. | [Fleet console SSO](https://fleetdm.com/guides/sso) uses SAML, supported in Fleet Free. No verified direct Pocket ID OIDC binding. | Unverified. | Keep Entra and emergency login. Do not challenge enrollment, check-in, Desktop, API or public device traffic. Preserve first-admin setup denial. Mac login and console sign-in have different owners. |
 | [openGym](../../clusters/homelab/apps/opengym/README.md) 1.4.7, API `8f66d869af24` | Native WebAuthn profiles | [OIDC with PKCE](https://github.com/DuarteSantos8/openGym/blob/v1.4.7/docs/SELF_HOSTING.md#sign-in-with-your-identity-provider-oidc-optional) | Preserve the existing relying party. | Restrict the issuer client to `gym-users`. Link through Settings → Account after proving passkey ownership. Do not match by email or grant roles. |
 
 <!-- markdownlint-enable MD013 -->
@@ -61,7 +60,6 @@ no access to a linked application.
 
 | Application and state | Current mechanism | Native OIDC, licensing and trusted headers | Gateway suitability and migration risk |
 | --- | --- | --- | --- |
-| [Sure](../runbooks/sure.md) 2026.12.9, zero replicas | Local Rails accounts, restricted signup and first administrator. | [OIDC included in versioned configuration](https://github.com/we-promise/sure/blob/v2026.12.9/.env.example). Header identity unverified. | Native candidate on resumption. Verify family membership, financial ownership, local recovery and mobile API sessions. Keep both signup blocks and provider callbacks. |
 | [Mastodon](../../clusters/homelab/apps/mastodon/) 4.7.3, zero replicas | Local accounts, application OAuth, federated identities. | [Built-in OmniAuth OIDC](https://github.com/mastodon/mastodon/blob/v4.7.3/config/initializers/3_omniauth.rb). Header identity unverified. | Native candidate for humans. Preserve the local account, handle, moderation role and signed ActivityPub identity. Do not gate federation, WebFinger, media, streaming WebSockets, OAuth grants or mobile APIs. |
 | [NOFX](../apps/nofx.md) homelab `a4d5dc78247d`, zero replicas | Native login and bearer JWT. | No verified OIDC entitlement or trusted user header. | Keep native login. A UI gate cannot replace the JWT. Preserve authorization headers and streams. Do not resume trading to test sign-in. |
 | [OpenClaw](../../clusters/homelab/apps/openclaw/values.yaml) 2026.9.5, zero replicas | Gateway token and device controls. | Native OIDC unverified. [Trusted proxy mode](https://docs.openclaw.ai/gateway/trusted-proxy-auth) documented upstream, exact build compatibility untested. | Potential operator-only header integration on resumption. Verify origin, WebSocket handshake, user allowlist and pairing semantics before any change. Keep CLI, Discord and service tokens independent. |

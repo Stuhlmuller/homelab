@@ -1,13 +1,23 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:0756ed0622318d181eaed1241eae9184e2241e1e2e103eaa41a48f8d868decdc",
+  "pageVersion": "sha256:31da10266bde57d7dc5d7d85d744d91e532b751c8a8f228ab6955c3d72bf5620",
   "claims": [
     {
-      "id": "claim_9a6690b6df2e45309181c5d33f5930e0",
+      "id": "claim_81442342ddfc49fa9db2d62dca214bb7",
+      "statement": "The image catalog includes Maintainerr.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/platform/image-policy/images.json#L414-L416",
+          "version": "repo-lines-v1:sha256:d8c1436cbad0bccdecb8f66998a84001429ad43d3f9234c2a7ff023a8c7d4c1d:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjljYTg5MWJmZjdhYzFmN2NlYWFlNDBlZjA1MTA2NmJlOWVmZTQ3YjRlNDI4MWU4NmMzMTliZTJjNTVlYmNlNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWYwY2RiOTcyYTdiZmI3ZWQyNDZmOWZmNjcyMzg1ZTU1ZjQ5NjhmYzExMDQzZGM1YjY4NGQ1MWRmYTMxZGJjYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjgzZmI4MTE1YWI2YmY1MzQxYjg1YzkwZjZiN2VkZWVmYzBjZWQ5OTdmM2I1YjMxMzY3MDQ2NzRiZWZkZGNhMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGEzYTE2Nzg0Yjc4MTIyNjg5YTMwMzBlNjA2MTVhYzIyMGJkNTA4Y2UwNTUxYTIwYzU1N2ViZTg2N2IyNDZmZiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_c7b4b5745e1148e192a1de56cf1b849e",
       "statement": "Kagent workload monitoring is disabled after retirement.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/uptime-kuma/monitors.json#L294-L301",
+          "resource": "repo://clusters/homelab/apps/uptime-kuma/monitors.json#L274-L281",
           "version": "repo-lines-v1:sha256:0d25cc64eb06d2516e1bcbea7fee7e7570e885258d8e0870a14bc7637152714f:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWZhZWZkNTc4NGMyZmJhYTk1MzRjYjVkY2M2MTEyMmEwYzIxMmIyMTNiYTM0NGFiNWRjMTZlNDBkNWU1YzlhOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWYwY2RiOTcyYTdiZmI3ZWQyNDZmOWZmNjcyMzg1ZTU1ZjQ5NjhmYzExMDQzZGM1YjY4NGQ1MWRmYTMxZGJjYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzJmNGQ4NTA3MjUwY2U5NDIwOGIwYzhjYTE1MzQxNTQ3YzE1NjAxNmRhNTFjMmU2NTM0ZDQ1OWI2MmFmNWJjMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTZjOTU1M2ZiZDFmOGE1OWE2NTg3OTMwMmIyYjUxYTFlZDViMzY4Y2Q3YmIyYWQxMjFlN2U4MjE3MmYzNjBkZSJ9"
         }
       ]
@@ -15,6 +25,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T06:36:40.477Z"
+    "at": "2026-12-26T06:47:56.287Z"
   }
 }

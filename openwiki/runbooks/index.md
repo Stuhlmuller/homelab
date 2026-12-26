@@ -8,15 +8,11 @@
 - [CI/CD](ci-cd.md) - PR checks, production apply boundaries and historical credential recovery.
 - [Retire Talos-managed kube-proxy](cilium-retire-kube-proxy.md) - Retire Talos-managed kube-proxy in the homelab.
 - [Cilium networking and policy](cilium.md) - Cilium networking and policy in the homelab.
-- [Cleanuparr](cleanuparr.md) - Queue observation, dry-run verification and recovery while the application is paused.
 - [codex-cloud-signer](codex-cloud-signer-project.md) - codex-cloud-signer in the homelab.
 - [Component runbooks](component-runbooks.md) - Operating procedures for workloads, platform services, and custom projects.
 - [Deluge metrics](deluge-metrics-project.md) - Diagnose RPC failures, VPN failures and cached zero counts.
 - [Deluge VPN](deluge-vpn-project.md) - Default Gluetun egress and isolation checks for the staged dual-gateway design.
 - [Portable workload balancing](descheduler.md) - Portable workload balancing in the homelab.
-- [Fleet Free and Microsoft Entra for family devices](fleet-free-entra.md) - Fleet Free and Microsoft Entra for family devices in the homelab.
-- [Google Workspace login on Fleet-managed Macs](fleet-google-login.md) - Google Workspace login on Fleet-managed Macs in the homelab.
-- [WireGuard and AirVPN on family Apple devices](fleet-wireguard-airvpn.md) - WireGuard and AirVPN on family Apple devices in the homelab.
 - [harbor-vulnerability-exporter](harbor-vulnerability-exporter-project.md) - harbor-vulnerability-exporter in the homelab.
 - [Home Assistant](home-assistant.md) - Home Assistant in the homelab.
 - [Homelab Onboarding](homelab-onboarding.md) - Canonical Talos control-plane, Kubernetes API, and QNAP endpoints with links to cluster onboarding and maintenance.
@@ -43,10 +39,9 @@
 - [Dedicated Renovate package-cache corruption drill](renovate-cache-corruption-drill.md) - Dedicated Renovate package-cache corruption drill in the homelab.
 - [Argo CD App Rollback](rollback.md) - Repository-owned Argo CD rollback and the separate backup and restore decision required for persistent application data.
 - [Runtime Isolation](runtime-isolation.md) - Current Pod Security and Istio boundaries, plus Cilium policy verification and historical canary findings.
-- [AWS SSM Secret References](secrets-aws-ssm.md) - SSM and ExternalSecret contracts plus coordinated Multica PostgreSQL password rotation on an initialized persistent volume.
+- [AWS SSM Secret References](secrets-aws-ssm.md) - SSM and ExternalSecret contracts
 - [Seerr](seerr.md) - Envoy access, mesh authorization and paired SQLite and settings recovery.
 - [NFS Storage](storage-nfs.md) - QNAP NFS exports, default StorageClass and media volumes, with provisioning, persistence, backup, and restore validation.
-- [Sure retirement and retained data](sure.md) - Retirement status and retained data for the Sure finance app.
 - [Tailnet And App Ingress](tailnet-ingress.md) - Private ingress with per-app Tailscale machines and Kubernetes Gateway API, existing Traefik routes, and reviewed Funnel callbacks.
 - [Staged CI API proxy registration](tailscale-ci-api-proxy-registration.md) - Staged CI API proxy registration in the homelab.
 - [Dedicated CI Kubernetes API proxy](tailscale-ci-api-proxy.md) - Dedicated CI Kubernetes API proxy in the homelab.

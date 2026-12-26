@@ -3,13 +3,13 @@ type: runbook
 title: "Tailscale And Traefik Ingress"
 description: "Per-app Tailscale machines and Kubernetes Gateway API for new routes, plus existing Traefik and Funnel operations."
 tags: [homelab, guides]
-verified:
-  - by: openwiki/0.7.0
-    at: 2026-12-26T06:36:40.477Z
 sources:
   - id: openwiki-source-f59b72a4e58260613a6bc89f
     resource: repo://clusters/homelab/apps/uptime-kuma/monitors.json
 generated: { by: "codex", at: "2026-12-26T06:36:40.477Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T06:47:56.287Z
 ---
 
 # Tailscale And Traefik Ingress

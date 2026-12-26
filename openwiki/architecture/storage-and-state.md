@@ -29,7 +29,7 @@ sources:
 generated: { by: "codex", at: "2026-12-26T06:36:40.477Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:36:40.477Z
+    at: 2026-12-26T06:46:29.276Z
 ---
 
 # Storage And State
@@ -588,28 +588,6 @@ and the PostgreSQL constraints intact. Heap and index checks passed, and
 Bazarr restarted against the imported database. Stop the SQLite writer and
 verify a current snapshot at cutover. Load rows into the app-created schema,
 keep its migration revision, and reset sequences from the imported maxima.
-
-Cleanuparr follows the retained local configuration pattern on `zimaboard-0`.
-Its [bootstrap](../../clusters/homelab/apps/cleanuparr/reconcile_and_backup.py) enforces
-dry-run before enabling hourly public stalled-download observation. It mounts
-no media directories and leaves download/orphan cleanup disabled. Initial and
-daily backups use SQLite online snapshots, preserve account and data-protection
-files, and retain 14 days of archives on NFS. For closed WAL databases without
-sidecars, the backup validates a private scratch copy before opening it with
-SQLite. The source stays read-only. Active WAL snapshots still use SQLite on
-the source. The initial PostSync and 05:22
-Pacific daily jobs join the shared exclusive-batch component; the daily slot
-starts seven minutes after Bazarr's 30-minute 04:45 backup window. This is source intent; the
-[runbook](../runbooks/cleanuparr.md) defines live acceptance
-and recovery. A shared media mount/hardlink migration remains separate work.
-
-The retained [QNAP config claim](../../clusters/homelab/apps/cleanuparr/config-pvc.yaml)
-is staged for a separate cutover. A rehearsal with the deployed Cleanuparr and
-PostgreSQL image digests matched per-table row counts across all three databases
-and verified that reimport refuses a populated target. The app and its backup
-jobs still use the local claim. The cutover needs a writable scratch copy of
-the final stopped-writer SQLite snapshot, a dedicated PostgreSQL database on
-QNAP, and private config-file permissions under QNAP guest mapping.
 
 ## Stateful Workload Gate
 

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:310ea0961054923918a219a6e3d28acc5d140c2f27207ad889ec166204f5115b",
+  "claims": [
+    {
+      "id": "claim_de10e1d1655f4641b8946a0e7cdcc266",
+      "statement": "Bazarr uses the mirrored image with digest prefix eadd15749fab.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/bazarr/values.yaml#L4-L8",
+          "version": "repo-lines-v1:sha256:85fe27918d2c33008006dde1f376ae2da475a7bf8de1f11ce4de343724d1531b:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2NjODE5MWMwZjJkMTI0NThkODllNGE5YTc3NzkxY2UxZDMwYjNlODg2MDdkMGJlMDkzOGZiOTMyZTYzNjBiNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODA4ZjM4NmQ0MTVjNjA4YTJhZDViNTJjYjhhZWE2MDhhYjcxMzQyNzUxNzljODlmODk0N2RjMDdhYjE0MjkwYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGFlNjU0Y2NiZGUwMjRhZTJlYzAxYzlkNDJhYTE4YTkyYzIxNjJmODliZGJjNmY0NmY1MTgwNmJiMDdjZTYwNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmYxNjIzZWE5ZTgwOWVmZDE5ODg3ZTAwZjBhNTQ3MTYwNjZlZDg3MWQ4MDgzZTRhNjEyNTc5MjY2ZGZjMjI0ZCJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.0",
+    "at": "2026-12-26T06:34:41.285Z"
+  }
+}

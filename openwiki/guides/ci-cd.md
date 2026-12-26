@@ -11,7 +11,7 @@ sources:
     resource: repo://.policy.yml
   - id: openwiki-source-8037e2358a2c4f9b2c722a11
     resource: repo://AGENTS.md
-generated: { by: "codex", at: "2026-12-26T06:10:24.539Z" }
+generated: { by: "codex", at: "2026-12-26T06:34:41.285Z" }
 ---
 
 <!-- markdownlint-disable MD013 -->
@@ -748,5 +748,4 @@ transformation against the saved state types. Keep state and logs private;
 do not skip Harbor, widen computed fields, or mutate state without a verified
 repository-owned repair.
 The separately reviewed owner-mail operator plan later applied, but the old
-SMTP alias remains reserved; see the
-[migration outcome](../runbooks/fleet-free-entra.md#owner-address-migration-alias-release-blocked).
+SMTP alias remains reserved.
