@@ -12,14 +12,12 @@ sources:
     resource: repo://clusters/homelab/apps/openclaw/runtime-backup.yaml
   - id: openwiki-source-b26876230e53fd853d7bcbea
     resource: repo://clusters/homelab/apps/openclaw/values.yaml
-  - id: openwiki-source-c0344060fc035a0a61380bbf
-    resource: repo://clusters/homelab/apps/prowlarr/config-storage.yaml
   - id: openwiki-source-92474bde813160a39df91250
     resource: repo://clusters/homelab/apps/prowlarr/values.yaml
 generated: { by: "codex", at: "2026-12-26T11:00:52.667Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T11:00:52.667Z
+    at: 2026-12-26T11:24:34.197Z
 ---
 
 # NFS Storage

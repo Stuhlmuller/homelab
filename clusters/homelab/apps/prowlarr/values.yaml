@@ -11,14 +11,17 @@ controllers:
         istio.io/dataplane-mode: ambient
       automountServiceAccountToken: false
       affinity:
-        podAffinity:
+        nodeAffinity:
           preferredDuringSchedulingIgnoredDuringExecution:
-            - weight: 50
-              podAffinityTerm:
-                labelSelector:
-                  matchLabels:
-                    app.kubernetes.io/name: media-postgres
-                topologyKey: kubernetes.io/hostname
+            # Leave the hourly Renovate slot free without pinning the writer.
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: homelab.stuhlmuller.dev/batch-memory
+                    operator: In
+                    values: [6gi-plus]
+                  - key: homelab.stuhlmuller.dev/renovate-capacity
+                    operator: DoesNotExist
       annotations:
         homelab.rst.io/access-mode: "octelium"
     defaultContainerOptions:
