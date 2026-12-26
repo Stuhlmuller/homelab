@@ -6,12 +6,12 @@ components:
   - ../../components/publish-gateway
   - ../../components/compass
   - ../../components/backup-mtls
+  - ../../components/backup-updater-reader
   - ../../components/exclusive-batch
 resources:
   - httproute.yaml
   - grafana-oidc.yaml
   - backup.yaml
-  - grafana-updater-reader.yaml
   - local-storage.yaml
   - rollback-pvc.yaml
   - backup-pvc.yaml

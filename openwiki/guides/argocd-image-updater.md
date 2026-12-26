@@ -5,7 +5,7 @@ description: "Argo CD Image Updater for the homelab."
 tags: [homelab, guides]
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T15:51:29.087Z
+    at: 2026-12-26T16:06:22.743Z
 sources:
   - id: openwiki-source-b365e20c986837a0fe855cc6
     resource: repo://clusters/homelab/apps/argocd-image-updater/promotion.py
@@ -17,13 +17,11 @@ sources:
     resource: repo://clusters/homelab/apps/prowlarr/kustomization.yaml
   - id: openwiki-source-65bb3eb5bf691d623e111cc4
     resource: repo://clusters/homelab/components/servarr-config-backup/kustomization.yaml
-  - id: openwiki-source-5178ca940159326531331c38
-    resource: repo://IaC/homelab/us-west-2/apps/grafana/stack.hcl
   - id: openwiki-source-15c2f9890debd09f0fa081ee
     resource: repo://IaC/homelab/us-west-2/apps/seerr/stack.hcl
   - id: openwiki-source-c0298bf2a9abe434d64356e2
     resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf
-generated: { by: "codex", at: "2026-12-26T15:51:29.087Z" }
+generated: { by: "codex", at: "2026-12-26T16:06:22.743Z" }
 ---
 
 # Argo CD Image Updater
@@ -465,11 +463,10 @@ Deployment. Keep the namespace's existing Harbor-only Pod binding.
 
 ## Uptime Kuma runtime updates
 
-The [release publisher](https://github.com/louislam/uptime-kuma/blob/master/extra/release/lib.mjs)
-assigns `next` to non-beta releases across majors. During enrollment the
-[Docker Hub channel](https://hub.docker.com/v2/repositories/louislam/uptime-kuma/tags/next)
-matched release 2.5.13 while `latest` pointed elsewhere. Recheck the channel
-after upstream publishing changes.
+The [registration](../../IaC/homelab/us-west-2/apps/uptime-kuma/stack.hcl)
+tracks the Harbor mirror of `dhi.io/uptime-kuma:2-debian13`. This channel
+stays on major version 2. Check the [backup hold](#sqlite-backup-hold)
+before diagnosing missing updates.
 
 The chart's `controllers.uptime-kuma.defaultContainerOptions.image` updates
 both init containers, the server and its reconciler together. The existing
@@ -848,16 +845,18 @@ verified numeric pins before starting another full wait. Before rolling
 back the adapter, pause these registrations and restore their numeric
 pins. Confirm ordinary digest channels continue polling.
 
-### Grafana backup hold
+### SQLite backup hold
 
 Grafana tracks stable releases across majors. Pin the Harbor index in
 the chart values. A platform-specific digest can run the same binary
 but fails the adapter's comparison with the release tag.
 
-If a mature Grafana release stays hidden, check `monitoring/grafana-backup`.
-Its latest scheduled run must have succeeded within 30 hours. A suspended
-or active job also holds promotion. The updater can read just this CronJob
-through the Grafana role. Check the [archive recovery procedure](../workloads/inventory.md)
+If an eligible application image stays hidden, check its backup CronJob.
+Grafana uses `monitoring/grafana-backup`, Uptime Kuma uses
+`monitoring/uptime-kuma-backup` and Seerr uses `media/seerr-backup`.
+The latest scheduled run must have succeeded within 30 hours. A suspended
+or active job also holds promotion. Each application's reader role grants
+access only to its own CronJob. Check the [archive recovery procedure](../workloads/inventory.md)
 before reverting an image after a database migration.
 
 ### Diagnose an empty tag list

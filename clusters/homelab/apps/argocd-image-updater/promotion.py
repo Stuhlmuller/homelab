@@ -269,39 +269,46 @@ def media_version(name, digest):
     return versions["amd64"]
 
 
-def backups_current(name, now):
-    def latest_success(job, after=None, namespace="media"):
-        obj = kubernetes(f"/apis/batch/v1/namespaces/{namespace}/cronjobs/{job}")
-        status = obj.get("status", {})
-        if obj["spec"].get("suspend") or status.get("active"):
-            return None
-        if not status.get("lastScheduleTime") or not status.get("lastSuccessfulTime"):
-            return None
-        scheduled = datetime.fromisoformat(status["lastScheduleTime"]).timestamp()
-        finished = datetime.fromisoformat(status["lastSuccessfulTime"]).timestamp()
-        if not now - 30 * 3600 <= scheduled <= finished <= now:
-            return None
-        if after is not None and scheduled <= after:
-            return None
-        return finished
+def latest_success(job, now, after=None, namespace="media"):
+    obj = kubernetes(f"/apis/batch/v1/namespaces/{namespace}/cronjobs/{job}")
+    status = obj.get("status", {})
+    if obj["spec"].get("suspend") or status.get("active"):
+        return None
+    if not status.get("lastScheduleTime") or not status.get("lastSuccessfulTime"):
+        return None
+    scheduled = datetime.fromisoformat(status["lastScheduleTime"]).timestamp()
+    finished = datetime.fromisoformat(status["lastSuccessfulTime"]).timestamp()
+    if not now - 30 * 3600 <= scheduled <= finished <= now:
+        return None
+    if after is not None and scheduled <= after:
+        return None
+    return finished
 
-    if name == "grafana":
-        return latest_success("grafana-backup", namespace="monitoring") is not None
-    if latest_success(name + "-config-backup") is None:
+
+def backups_current(name, now):
+    if latest_success(name + "-config-backup", now) is None:
         return False
     if name == "bazarr":
         return True
-    backup = latest_success("media-postgres-backup")
+    backup = latest_success("media-postgres-backup", now)
     return (
         backup is not None
-        and latest_success("media-postgres-restore-verification", after=backup)
+        and latest_success("media-postgres-restore-verification", now, after=backup)
         is not None
     )
 
 
+ARCHIVES = {
+    "proxy-dockerhub/grafana/grafana": ("monitoring", "grafana-backup"),
+    "mirror/dhi.io/uptime-kuma": ("monitoring", "uptime-kuma-backup"),
+    "proxy-dockerhub/seerr/seerr": ("media", "seerr-backup"),
+}
+
+
 def require_archive(repository, candidate):
-    if candidate and repository == "proxy-dockerhub/grafana/grafana":
-        if not backups_current("grafana", time.time()):
+    if candidate and repository in ARCHIVES:
+        namespace, job = ARCHIVES[repository]
+        if latest_success(job, time.time(), namespace=namespace) is None:
             return None
     return candidate
 
