@@ -16,7 +16,7 @@ test("every enabled check is grouped, with AgentBox independently managed", () =
     }
 });
 
-test("zero-replica OpenClaw, Kagent and AgentBox checks are suspended with history retained", () => {
+test("stopped OpenClaw, Kagent and AgentBox checks remain enabled", () => {
     const suspended = new Map(catalog.apps.map(app => [app.id, app]).filter(([id]) =>
         ["openclaw", "kagent", "agentbox-foundation"].includes(id)));
     const monitors = new Map(catalog.monitors.map(monitor => [monitor.key, monitor]));
@@ -26,10 +26,14 @@ test("zero-replica OpenClaw, Kagent and AgentBox checks are suspended with histo
         ["agentbox-foundation", "agentbox-foundation-workloads"],
     ]) {
         assert.equal(suspended.get(appId).lifecycle, "suspended");
-        assert.equal(monitors.get(monitorKey).enabled, false);
+        assert.equal(monitors.get(monitorKey).enabled, true);
         assert.ok(suspended.get(appId).reason.includes("zero replicas"));
-        assert.ok(!catalog.statusPages.some(page => Object.values(page.groups).flat().includes(monitorKey)));
     }
+    const automation = catalog.statusPages.find(page => page.slug === "automation");
+    for (const key of ["openclaw-workloads", "kagent-workloads"]) {
+        assert.ok(Object.values(automation.groups).flat().includes(key));
+    }
+    assert.equal(monitors.get("agentbox-foundation-workloads").enabled, true);
 });
 
 test("Radarr probes and its Kuma monitor use the lightweight ping endpoint", () => {

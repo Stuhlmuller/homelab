@@ -935,7 +935,8 @@ reach this host can view the following pages without signing in.
 | [Infrastructure and Monitoring](https://uptime-kuma.stinkyboi.com/status/operations) | Metrics, availability, devices, scheduling and storage |
 
 Edit `statusPages` in the catalog to change group order and monitor keys.
-Remove paused checks from their groups in the same change. The reconciler
+Keep owned checks grouped on their public status pages, including checks that
+are currently failing while an application is held. The reconciler
 resolves native IDs, hides targets and tags, and owns only pages marked in
 custom CSS. An existing unmarked slug stops reconciliation. AgentBox keeps
 its independently managed page. Removing a slug stops management and leaves
@@ -960,9 +961,10 @@ redirects, missing data and zero desired replicas fail health checks. Workload
 signals cover the stated workload condition. Browser workflows require
 separate checks.
 
-When a workload is deliberately declared at zero replicas, set its catalog
-entry to `suspended`, disable its monitor, and remove it from public page
-groups while keeping the native monitor and its history. Radarr's local probes
+When a workload is deliberately declared at zero replicas, keep its catalog
+entry `suspended` and its enabled monitor grouped on the public status page.
+The workload check must continue to fail until the service is restored.
+Radarr's local probes
 and HTTP monitor use its lightweight `/ping` endpoint; `/initialize.json`
 contains the Radarr API key and is not a health-check response to display.
 Renovate remains active and must continue failing when no scheduled run

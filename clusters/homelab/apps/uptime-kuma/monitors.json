@@ -16,7 +16,8 @@
       "title": "AI and Automation",
       "groups": {
         "Model routing and tracing": ["litellm-workloads", "langfuse-http", "langfuse-workloads"],
-        "Workflows": ["n8n-http", "n8n-workloads", "n8n-postgres-workloads", "home-assistant-workloads"]
+        "Workflows": ["n8n-http", "n8n-workloads", "n8n-postgres-workloads", "home-assistant-workloads"],
+        "Agents": ["openclaw-workloads", "kagent-workloads"]
       }
     },
     {
@@ -2147,7 +2148,7 @@
     "intervalSeconds": 60,
     "timeoutSeconds": 10,
     "retries": 1,
-    "enabled": false,
+    "enabled": true,
     "meaning": "Every listed active workload has fresh, unique desired and available/ready signals; desired replicas must be positive.",
     "limitations": "Kubernetes readiness and current generation, not an end-to-end user transaction; missing/stale sources fail. ",
     "sourceSignals": [
@@ -3224,7 +3225,7 @@
     "intervalSeconds": 60,
     "timeoutSeconds": 10,
     "retries": 1,
-    "enabled": false,
+    "enabled": true,
     "meaning": "Every listed active workload has fresh, unique desired and available/ready signals; desired replicas must be positive.",
     "limitations": "Kubernetes readiness and current generation, not an end-to-end user transaction; missing/stale sources fail. Only retained data services; application frontend is stopped.",
     "sourceSignals": [
@@ -4229,7 +4230,7 @@
       "intervalSeconds": 60,
       "timeoutSeconds": 10,
       "retries": 1,
-      "enabled": false,
+      "enabled": true,
       "meaning": "Every listed active workload has fresh, unique desired and available/ready signals; desired replicas must be positive.",
       "limitations": "Checks workload readiness and rollout. Verify AgentBox traffic and persistence separately.",
       "sourceSignals": [
