@@ -50,37 +50,8 @@ spec:
         seccompProfile:
           type: RuntimeDefault
       initContainers:
-        - name: own-local-directory
-          image: harbor.stinkyboi.com/mirror/docker.io/library/postgres:18-bookworm@sha256:afc7e2d441324c0388fa80c3d24f733b4194a4eb7f47dd8ee2b08eb1a24a647c
-          imagePullPolicy: IfNotPresent
-          command:
-            - /bin/sh
-            - -ec
-            - chown 65534:65534 /data; chmod 0770 /data
-          resources:
-            requests:
-              cpu: 10m
-              memory: 16Mi
-            limits:
-              cpu: 100m
-              memory: 32Mi
-          securityContext:
-            runAsUser: 0
-            runAsGroup: 0
-            runAsNonRoot: false
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities:
-              drop:
-                - ALL
-              add:
-                - CHOWN
-                - FOWNER
-          volumeMounts:
-            - name: local-data
-              mountPath: /data
         - name: require-real-password
-          image: harbor.stinkyboi.com/mirror/docker.io/library/postgres:18-bookworm@sha256:afc7e2d441324c0388fa80c3d24f733b4194a4eb7f47dd8ee2b08eb1a24a647c
+          image: harbor.stinkyboi.com/mirror/dhi.io/postgres:18-debian13@sha256:95ecf372e1e48ee94991d1bbb526d11726d9a713ecbb854578da4b569f83c0b5
           imagePullPolicy: Always
           command:
             - /bin/sh
@@ -105,22 +76,15 @@ spec:
               readOnly: true
       containers:
         - name: postgres
-          image: harbor.stinkyboi.com/mirror/docker.io/library/postgres:18-bookworm@sha256:afc7e2d441324c0388fa80c3d24f733b4194a4eb7f47dd8ee2b08eb1a24a647c
+          image: harbor.stinkyboi.com/mirror/dhi.io/postgres:18-debian13@sha256:95ecf372e1e48ee94991d1bbb526d11726d9a713ecbb854578da4b569f83c0b5
           imagePullPolicy: Always
+          command: [postgres]
           args:
             - -c
             - listen_addresses=*
             - -c
             - unix_socket_directories=/var/run/postgresql,/var/lib/postgresql
           env:
-            - name: POSTGRES_USER
-              value: mastodon
-            - name: POSTGRES_DB
-              value: mastodon
-            - name: POSTGRES_PASSWORD_FILE
-              value: /run/secrets/mastodon/POSTGRES_PASSWORD
-            - name: POSTGRES_INITDB_ARGS
-              value: --data-checksums
             - name: PGDATA
               value: /var/lib/postgresql/18/docker
           ports:
@@ -164,7 +128,7 @@ spec:
           resources:
             requests:
               cpu: 100m
-              memory: 256Mi
+              memory: 192Mi
             limits:
               cpu: '1'
               memory: 1Gi
@@ -198,7 +162,7 @@ spec:
                 path: POSTGRES_APP_PASSWORD
         - name: local-data
           persistentVolumeClaim:
-            claimName: mastodon-postgres-local
+            claimName: mastodon-postgres-debian13-local
         - name: initdb
           configMap:
             name: mastodon-initdb
