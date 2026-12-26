@@ -40,10 +40,10 @@ sources:
     resource: repo://clusters/homelab/components/postgres-backup-restore/kustomization.yaml
   - id: openwiki-source-1f0ad12bbff1986d64be6620
     resource: repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-26T22:11:45.660Z" }
+generated: { by: "codex", at: "2026-12-26T22:15:59.958Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T22:11:45.660Z
+    at: 2026-12-26T22:15:59.958Z
 ---
 
 # Storage And State

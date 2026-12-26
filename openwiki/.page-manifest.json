@@ -37,11 +37,11 @@
       "completedRunId": "932d3eef-36f9-4cf9-9619-279526a435c5"
     },
     "/openwiki/architecture/storage-and-state.md": {
-      "pageVersion": "sha256:873acf9ecabf8b4f243bc21f9f4881b99aac6e1b52c9ee3b3de985dc0c5f4872",
+      "pageVersion": "sha256:29b92ed9dfe3d4cb35160e5ca09e37c581d1a3f8099ff6e27c73e4709fdd57f3",
       "completedBy": "codex",
-      "completedRunId": "014ab5e0-22bf-4452-bb5d-59f478fbcdb2",
-      "gitHead": "a3135b8810c8d9c2780f6ced59d1236445500325",
-      "sourceFingerprint": "sha256:171cca7a484b168c6f33632a69fd781c6f446b99c136b912fcc421ae6f77e13c"
+      "completedRunId": "5ae473d6-451b-4165-99d0-fdd3cfeade27",
+      "gitHead": "8f1f71badd66d48ae878516802db041c9a21b072",
+      "sourceFingerprint": "sha256:9772c354826207cceda769f79d0fe9443ed0f910848515bc152bcb00fe4dd027"
     },
     "/openwiki/evidence/openclaw-enterprise-acceptance.md": {
       "gitHead": "23227e92bf864fa8e4744aa0b23f5802de05d498",
@@ -240,11 +240,11 @@
       "completedRunId": "932d3eef-36f9-4cf9-9619-279526a435c5"
     },
     "/openwiki/operations/openclaw-personal-assistant.md": {
-      "gitHead": "23227e92bf864fa8e4744aa0b23f5802de05d498",
-      "sourceFingerprint": "sha256:a76053eb3196fd36a8d54242511732daff119ebf2cbdc51a44c23df2ffb72e4c",
-      "pageVersion": "sha256:6ec8cab172929ed1e59404149f8b4a5f0f3510f70820dd2a982adef2145a08ed",
+      "gitHead": "8526678bf746450eba0a7b6b14af9e68bc848589",
+      "sourceFingerprint": "sha256:c0e1b5a128597725eb946028725c9997f20855f3fe5dafd9f5842a4e179ce94f",
+      "pageVersion": "sha256:aad2944e8363d8c03d0d735005522dbbcb0a112c31dfcd06c9117d3dba1041af",
       "completedBy": "codex",
-      "completedRunId": "7ddfa4b8-5bf6-4266-bb50-dfd3d08f37b0"
+      "completedRunId": "dd340aee-2f9c-4425-850c-c26a9e6ac748"
     },
     "/openwiki/operations/openclaw-runtime-state.md": {
       "gitHead": "23227e92bf864fa8e4744aa0b23f5802de05d498",

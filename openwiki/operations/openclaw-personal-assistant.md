@@ -16,10 +16,10 @@ sources:
     resource: repo://clusters/homelab/apps/openclaw/runtime-backup.yaml
   - id: openwiki-source-b26876230e53fd853d7bcbea
     resource: repo://clusters/homelab/apps/openclaw/values.yaml
-generated: { by: "codex", at: "2026-12-26T17:14:39.245Z" }
+generated: { by: "codex", at: "2026-12-26T22:08:54.473Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T17:14:39.245Z
+    at: 2026-12-26T22:08:54.473Z
 ---
 
 # OpenClaw personal assistant
@@ -114,3 +114,23 @@ assessing rollout success. This extends the existing
 [Measured startup cost](openclaw-bootstrap-batching.md#measured-startup-cost); profile or batch
 configuration writes through reviewed code, preserve backup and runtime gates,
 and evaluate declared rollout budgets against the measured startup bound.
+
+## Recover a misplaced workspace section
+
+Keep each managed block in its own file. The
+[installer](../../clusters/homelab/apps/openclaw/assistant/install_sections.py#L25-L33)
+rejects duplicate markers. It checks all four files before writing any
+[workspace updates](../../clusters/homelab/apps/openclaw/assistant/install_sections.py#L93-L108).
+
+If bootstrap reports `ambiguous managed section`, keep the gateway stopped.
+Check marker counts in the configured workspace without logging its contents.
+For example, if `AGENTS.md` has two blocks and `TOOLS.md` is missing, compare
+both complete blocks with their respective mounted sources. Stop on any
+mismatch, symlink, concurrent writer or existing destination.
+
+1. Save a private, byte-verified copy of the original outside the workspace.
+2. Create the missing file exclusively with the matching block. Verify it
+   before atomically removing just that block from the unchanged original.
+   Preserve all surrounding bytes and retain the backup.
+3. Verify one matching block in each file. Let bootstrap retry. Check both
+   containers and the private `/readyz` response before accepting recovery.
