@@ -18,9 +18,13 @@ pilot:
         - weight: 100
           preference:
             matchExpressions:
-              - key: kubernetes.io/hostname
+              # Leave the only verified Renovate host room for its hourly Job.
+              - key: homelab.stuhlmuller.dev/batch-memory
                 operator: In
-                values: [acer]
+                values: [6gi-plus]
+              - key: homelab.stuhlmuller.dev/renovate-capacity
+                operator: NotIn
+                values: [verified]
 meshConfig:
   accessLogFile: /dev/stdout
 service:
