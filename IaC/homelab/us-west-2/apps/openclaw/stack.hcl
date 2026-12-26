@@ -4,7 +4,7 @@ locals {
 
 inputs = {
   defaults     = local.shared.argocd_defaults
-  dependencies = ["../../argocd-image-updater/argocd", "../../external-secrets/argocd", "../../cert-manager/argocd", "../../istio/argocd", "../../litellm/argocd", "../../platform-storage/argocd"]
+  dependencies = ["../../argocd-image-updater/argocd", "../../cert-manager/argocd", "../../external-secrets/argocd", "../../istio/argocd", "../../litellm/argocd", "../../platform-storage/argocd"]
   image_update = {
     images = [{
       alias            = "runtime-app"
@@ -19,6 +19,7 @@ inputs = {
       use_proxy_reader = true
       helm             = { name = "controllers.openclaw.containers.proxy.image.repository", tag = "controllers.openclaw.containers.proxy.image.tag" }
       }, {
+      # Keep 2.35.2 as the Nix floor. Promotion waits seven days after observing a new stable digest.
       alias            = "runtime-00-operator-toolbox"
       image_name       = "harbor.stinkyboi.com/proxy-dockerhub/nixos/nix:stable-semver-2.35.2"
       source_paths     = ["clusters/homelab/apps/openclaw/values.yaml"]
