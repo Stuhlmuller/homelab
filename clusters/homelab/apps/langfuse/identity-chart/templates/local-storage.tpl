@@ -8,7 +8,7 @@ metadata:
 provisioner: kubernetes.io/no-provisioner
 reclaimPolicy: Retain
 volumeBindingMode: Immediate
-{{- range $store, $size := dict "postgres" "20Gi" "clickhouse" "100Gi" "valkey" "8Gi" }}
+{{- range $store, $size := dict "postgres" "20Gi" "postgres-debian13" "20Gi" "clickhouse" "100Gi" "valkey" "8Gi" }}
 {{- $name := printf "langfuse-%s-local" $store }}
 ---
 apiVersion: v1
