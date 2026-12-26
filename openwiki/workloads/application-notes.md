@@ -21,7 +21,7 @@ sources:
 generated: { by: "codex", at: "2026-12-26T07:22:52.690Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T09:57:01.503Z
+    at: 2026-12-26T11:10:13.937Z
 ---
 
 # Application Notes
@@ -287,8 +287,8 @@ state-aware rollback.
 On September 27, the upgraded gateway entered a 47-restart loop: it bound HTTP
 after 87 seconds but remained event-loop-blocked while starting Discord, so the
 two-minute startup probe terminated it before startup settled. The startup
-budget was then raised to six minutes. The 2026.11.4 startup repair was interrupted
-with a 15-minute budget, so startup now allows 30 minutes.
+budget was then raised to six minutes. The 2026.11.4 session migration
+outlasted both 15 and 30 minutes. Startup now allows one hour.
 Readiness still removes an unresponsive pod quickly,
 and the existing six-minute liveness budget still bounds a later hang.
 The recovered pod then exceeded its `6Gi` aggregate ephemeral-storage limit and
