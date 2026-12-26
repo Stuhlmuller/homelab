@@ -10,10 +10,10 @@ sources:
     resource: repo://.github/workflows/terragrunt-plan.yml
   - id: openwiki-source-4d2fadfab8ad487c08b7b73c
     resource: repo://IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-26T05:18:26.107Z" }
+generated: { by: "codex", at: "2026-12-26T23:29:10.300Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:39:30.162Z
+    at: 2026-12-26T23:29:10.300Z
 ---
 
 # Continuous Improvement
@@ -374,7 +374,7 @@ observations below retain their original dates.
   configuration that enables dependency graph and Dependabot alerts for
   `Stuhlmuller/homelab` while leaving Dependabot security updates disabled.
 
-- **Status:** transport and Octelium login verified; application setup pending
+- **Status:** historical observation; workload retired
 - **Area:** Dispatcharr / NFS ownership and access
 - **Evidence:** The UID/GID correction produced a healthy three-container web
   Pod and ready PostgreSQL StatefulSet on 2026-08-27. Declaring the API-normalized
@@ -386,12 +386,7 @@ observations below retain their original dates.
   and no configured provider beyond the default custom M3U seed. The user
   confirmed the app was never configured. No account was created during these
   checks.
-- **Risk:** The service is reachable but first-admin/provider setup and
-  functional use remain incomplete.
-- **Next step:** Complete human-owned first-admin setup through the documented
-  loopback tunnel, then verify protected account login and
-  provider/EPG/channel/playback behavior. Preserve both claims and the upstream
-  setup-IP restriction. See [Dispatcharr](../workloads/application-notes.md#dispatcharr).
+- **Historical procedures:** [Dispatcharr notes](https://github.com/Stuhlmuller/homelab/blob/5bdf04775b98200eb9c62a58a2029e82a458c6b7/openwiki/workloads/application-notes.md#dispatcharr).
 
 - **Status:** mitigated; hardware diagnosis pending
 - **Area:** Acer control plane / storage integrity

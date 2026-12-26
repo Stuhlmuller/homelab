@@ -20,10 +20,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/seerr/stack.hcl
   - id: openwiki-source-c0298bf2a9abe434d64356e2
     resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf
-generated: { by: "codex", at: "2026-12-26T23:39:58.852Z" }
+generated: { by: "codex", at: "2026-12-26T23:29:10.300Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T23:39:58.852Z
+    at: 2026-12-26T23:53:51.644Z
 ---
 
 # Argo CD Image Updater
@@ -430,13 +430,6 @@ The configuration init and application share the default container image.
 BusyBox setup and companion jobs retain separate pins. Verify the backup
 before upgrading. For rollback, pause write-back and hold sync before
 restoring the previous image and matching pre-migration data.
-
-## Dispatcharr runtime updates
-
-[Dispatcharr releases](https://github.com/Dispatcharr/Dispatcharr/blob/main/.github/workflows/release.yml)
-publish `latest` to Docker Hub. Use that proxy for the zero-replica controller.
-The [branch build](https://github.com/Dispatcharr/Dispatcharr/blob/main/.github/workflows/docker-build.yml)
-also publishes GHCR `latest` from main. Keep Redis and PostgreSQL separate.
 
 ## OpenWiki runtime updates
 

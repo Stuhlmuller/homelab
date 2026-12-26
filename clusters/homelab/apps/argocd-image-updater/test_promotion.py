@@ -731,14 +731,6 @@ class MediaTests(unittest.TestCase):
                 ):
                     self.assertIsNone(p.require_recovery(repo, tag, self.new, targets))
 
-    def test_hardened_postgres_keeps_dispatcharr_separate(self):
-        repo = "mirror/dhi.io/postgres"
-        targets = [("dispatcharr", {}, False)]
-        self.assertEqual(
-            p.require_recovery(repo, "17-debian13", self.new, targets), self.new
-        )
-        self.assertIsNone(p.require_recovery(repo, "18-debian13", self.new, targets))
-
     def test_restore_must_start_after_latest_backup(self):
         self.job["status"]["lastSuccessfulTime"] = "1970-01-01T00:00:03Z"
         for name in ("sonarr", "radarr", "prowlarr"):

@@ -5,10 +5,9 @@
       "slug": "media",
       "title": "Media",
       "groups": {
-        "Requests and library management": ["seerr-workloads", "bazarr-http", "bazarr-workloads", "radarr-http", "radarr-workloads", "sonarr-http", "sonarr-workloads"],
+        "Requests and library management": ["seerr-workloads", "bazarr-http", "bazarr-workloads", "radarr-http", "radarr-workloads", "sonarr-http", "sonarr-workloads", "maintainerr-http", "maintainerr-workloads"],
         "Indexers and downloads": ["prowlarr-http", "prowlarr-workloads", "deluge-daemon-vpn", "deluge-workloads"],
-        "Database": ["media-postgres-workloads"],
-        "Live TV": ["dispatcharr-workloads"]
+        "Database": ["media-postgres-workloads"]
       }
     },
     {
@@ -202,9 +201,9 @@
     },
     {
       "id": "dispatcharr",
-      "lifecycle": "active",
-      "source": "IaC/homelab/us-west-2/apps/dispatcharr/stack.hcl",
-      "reason": "The application Deployment is paused for capacity; PostgreSQL remains active and monitored.",
+      "lifecycle": "retired",
+      "source": "openwiki/guides/application-recovery.md",
+      "reason": "Retired. Keep the workload monitor paused to retain history.",
       "monitorIds": [
         "dispatcharr-workloads"
       ]
@@ -1183,7 +1182,7 @@
     "intervalSeconds": 60,
     "timeoutSeconds": 10,
     "retries": 1,
-    "enabled": true,
+    "enabled": false,
     "meaning": "Every listed active workload has fresh, unique desired and available/ready signals; desired replicas must be positive.",
     "limitations": "Kubernetes readiness and current generation, not an end-to-end user transaction; missing/stale sources fail. ",
     "sourceSignals": [

@@ -381,7 +381,6 @@ tailnet_gateways := {
 	"policy-bot": {"namespace": "automation", "hostname": "policy-bot.stinkyboi.com"},
 	"affine": {"namespace": "affine", "hostname": "affine.stinkyboi.com"},
 	"deluge": {"namespace": "media", "hostname": "deluge.stinkyboi.com"},
-	"dispatcharr": {"namespace": "media", "hostname": "dispatcharr.stinkyboi.com"},
 	"grafana": {"namespace": "monitoring", "hostname": "grafana.stinkyboi.com"},
 	"langfuse": {"namespace": "langfuse", "hostname": "langfuse.stinkyboi.com"},
 	"litellm": {"namespace": "ai", "hostname": "litellm.stinkyboi.com"},

@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:667232e0e43fe043012a7056efa6bf15489812f7e53c091a37e7c09f39511cf6",
+  "claims": [
+    {
+      "id": "claim_c3f3f3d776f3465aa9c0bb3305db560d",
+      "statement": "The Istio CNI and ztunnel manifests disable IPv6.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/istio/values.yaml#L5-L8",
+          "version": "repo-lines-v1:sha256:7e2586e8dac51236c724574cc3d109937a4e1126d44e89d28acbcbb1ec673adf:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGY1YTEwMGE3Yjc0MDhhNjgyMzk5MjY5MDU1YmFmZDBiMjVkYmUzMzhiYzhhYjQ5ODk5N2RkMjdkMzdkMWYyNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjMxYzI5YmY5Zjc2MzA5ZGMwZjE1MzE4MDA3YzU2MmM3YTlhMTU3OTVlOTcxZjc1YzY4ZTc2MDJlNDBkNjAwYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTAxZGM1OWEzYmU3YzI4ZDc1OTQyZDFlMTIxYmMyYzQ0MDhhNWJhYzlkYjMzZjg2ZmQ2YjA5ZjdlODZiOTFlZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjhjZDZmZDM4MjJmNTBmYjBkN2Y0ODQzZjIzYmZlNWEyZDdkYWRlZDFlMGI1ODJlMzQ1ZWY4NGM1Y2UzOTYwNSJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/istio/ztunnel.yaml#L5-L7",
+          "version": "repo-lines-v1:sha256:c1bfe7ebd1ef9e346c1347318d49f99f047b6f9f8dcb8b7ecac61b9d17b24d6b:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTBhNTk0ZjM0YjdmMGVhNTczZGE3ODcwM2UyNzQ5MzBkYjcxOGM5NDJjYWYzYzA0MjUxNzU1ZjYyM2M2MGQ1YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjYxMDgzMDhkZTIyNDkyNTU5MTkwMWJlOGFmNjc0MWQ4NTI4OTExZjVjZjFkOTQ0ZTQ2NzQ4OTI3MjU1N2EwYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjgxYjEyMTc4YWI1NWIzNTIwZTgyYWUzYzhhMGQ3ZWQ2YzkwYjZhNDQyMWFjNWI1NjA3YjMzNGFkYWU2OTc0MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjlmNjFmNWFhODliZWRiNTFlNDdiZjY0ZDljNmZjMDE1MWJiMDliYzkwYTY2ZTUyNjZhYzg2NTdkYmEyMzQ0NyJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.0",
+    "at": "2026-12-26T23:29:10.300Z"
+  }
+}

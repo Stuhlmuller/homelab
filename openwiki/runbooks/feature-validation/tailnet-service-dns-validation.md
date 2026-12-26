@@ -9,7 +9,7 @@ sources:
 generated: { by: "codex", at: "2026-12-26T06:58:31.153Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T07:12:41.562Z
+    at: 2026-12-26T23:29:10.300Z
 ---
 
 # Quickstart: Validate Private Tailnet Service DNS
