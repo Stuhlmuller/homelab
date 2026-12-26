@@ -37,11 +37,11 @@
       "completedRunId": "932d3eef-36f9-4cf9-9619-279526a435c5"
     },
     "/openwiki/architecture/storage-and-state.md": {
+      "gitHead": "8f1f71badd66d48ae878516802db041c9a21b072",
+      "sourceFingerprint": "sha256:9772c354826207cceda769f79d0fe9443ed0f910848515bc152bcb00fe4dd027",
       "pageVersion": "sha256:29b92ed9dfe3d4cb35160e5ca09e37c581d1a3f8099ff6e27c73e4709fdd57f3",
       "completedBy": "codex",
-      "completedRunId": "5ae473d6-451b-4165-99d0-fdd3cfeade27",
-      "gitHead": "8f1f71badd66d48ae878516802db041c9a21b072",
-      "sourceFingerprint": "sha256:9772c354826207cceda769f79d0fe9443ed0f910848515bc152bcb00fe4dd027"
+      "completedRunId": "5ae473d6-451b-4165-99d0-fdd3cfeade27"
     },
     "/openwiki/evidence/openclaw-enterprise-acceptance.md": {
       "gitHead": "23227e92bf864fa8e4744aa0b23f5802de05d498",
@@ -65,11 +65,11 @@
       "completedRunId": "a24b6a2f-e1ca-4e2c-8643-16191c2f7077"
     },
     "/openwiki/guides/argocd-image-updater.md": {
-      "gitHead": "7a6d2a460ff8c112419df5cb331613673d7f439b",
-      "sourceFingerprint": "sha256:734945124d60c49b8d851c90b0c27e430c5d6efa153c2d3693b0ecd7576be3f8",
-      "pageVersion": "sha256:e7a52d6c12c9052e99d1b05dd017023da68f411f5011c566cb13680f3e8ddf07",
+      "pageVersion": "sha256:9cdc514d7ac6010813f128e23fe201a567c4fcf43f28c4793160afd6cc252251",
       "completedBy": "codex",
-      "completedRunId": "30651c30-466e-4ac3-ade8-7e5793eb394a"
+      "completedRunId": "f607b0b6-fb5e-4ab5-bfc0-f7ba8556635a",
+      "gitHead": "b8ae64184b1fb9540347647f5c48d3d365b9edb7",
+      "sourceFingerprint": "sha256:93e7cc972f556a32621a3d88e24da8eccfd07e6fdafe8e5f43661336e688ae47"
     },
     "/openwiki/guides/arr-playback-policy.md": {
       "gitHead": "a3d39823d95c85cdb216cc685beaf518b396cfc7",
