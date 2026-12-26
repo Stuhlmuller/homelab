@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:0b562e9c01f1a8b1ccfcacb113c11c7935436995fc1c2b5c4bd8d93f7f9bf91c",
+  "pageVersion": "sha256:03bd8da909dec9172701a80e0cc93a65e91f6f90c63bce7b87f7acf787932397",
   "claims": [
     {
       "id": "claim_a2d57ee08cae479fadd76536ea1f5918",
@@ -17,12 +17,16 @@
       "statement": "Dispatcharr starts PostgreSQL 17 directly against the restored postgres-17-debian13/pgdata directory on its claim.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/dispatcharr/postgres-statefulset.yaml#L144-L146",
-          "version": "repo-lines-v1:sha256:9682c578e7bec40e7f3836fbb08edaeca254a80270e5340e4ff12c0bd8d2595c:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTAzM2QxMmUxZDllMTVhYWFiZDFiMmUzZTk4ZTYyMDQwOGNlNDQ3M2EzNmY1NTBhM2E2NGI1YzBhYjdlYTdlZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDViYWRlZmRmN2UyNTEzZjVmNWNjM2Y5YjJmYzI4NWI1MzdhMmM2Y2NmZGMzZGQ3NDU4OTI4YWFhMmFkOWVhMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzU2NjgzNDdhOTMyZmRiOTJlYTdmYjVhYjkyMjA5YjZkMzFmZTY3MzZjMzEzZTk1NGU4MTRkOWM1NjYzNmU1NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjY2ODJiZDY0NmUyNzU5ZGZkOTZjODdlNDA3ZTg5MDQ3ZDJhNDAyMmI5MThkMjUzNzA1OTdiZjAxNGU2MWM5ZSJ9"
+          "resource": "repo://clusters/homelab/apps/dispatcharr/postgres-statefulset.yaml#L1-L1",
+          "version": "repo-lines-v1:sha256:f767a85e89fc628aedd09caf2d7c6d2a90f9e1cf2743b39dd76ff3f350089c35:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjc2N2E4NWU4OWZjNjI4YWVkZDA5Y2FmMmQ3YzZkMmE5MGY5ZTFjZjI3NDNiMzlkZDc2ZmYzZjM1MDA4OWMzNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjc2N2E4NWU4OWZjNjI4YWVkZDA5Y2FmMmQ3YzZkMmE5MGY5ZTFjZjI3NDNiMzlkZDc2ZmYzZjM1MDA4OWMzNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWVlNDM4MzczZTU5YzdkMDdiNzkzMjYzZjI0YzViZDgzZGVhYmMxZjJmZTNjY2VkZjg1Zjk0NzU3ZTgwOWUwZSJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/dispatcharr/postgres-statefulset.yaml#L79-L86",
-          "version": "repo-lines-v1:sha256:09e1265078572ff26b9856e4abc876eae8cea25d21fd9fbe91615b4ea9ffbd71:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWIxNjA3OWE5ODE0NGUxNDI0MWI3YzdlZWJmZTI0ZWRlOWQ5YWY1YzI1MzlmYWU0MDY2YjUwYzhkMGNjNzUyZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzIzMjZmNDVlYmU1OGNhNWI4N2VlYjAwMzU5ZWE4OTZiNDQ3NGQzNmM2ZWFkYjAwZjYzODJiMWYwNGNhMWI5ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTM0ODM2YWZmOWIyYmQ5NDgyMDQ1OGQ4N2U3ZWJjNWY4N2UwNjllYmExOGQwYmM2NDlhOWU1MWJjMWVjZGM4ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmU1ZGI0YzE5YmMzMDRiOTlkNTMyZWE0ZmNmYzAzYjlkZDAzZGQxOTQ4MTc1N2MzYTdmNGJiNjI4YWQxN2JiYSJ9"
+          "resource": "repo://clusters/homelab/apps/dispatcharr/postgres-statefulset.yaml#L146-L148",
+          "version": "repo-lines-v1:sha256:42d0992d43022fa30d94e7b10d498f36ef1562ccb7a777656b4728d5ee865c21:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2IxY2RhNGVjMjk0MzYxYWU1YTA0ZDg3MzNhY2IyMWU0MGM4YjI2NzU0MTdhZDBkNTk4ZTYxODI5ZTY4N2JmOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODczMDUyNDQ0OGM3NTk1OTNkNGEwZDQ0ODA5MjY0ODY1NzMzOGU3YzIwZjk4MzY4MDI4MzY1NjFmOTFiMDVjNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjE5OWJjZmYyNDZjZmFmODE0MDQ2ZmZiOTUzMmVlYzg0NDk3NWE3MWZkNGQ0ZDM1ZTIxYmI2MWVjZjY0MmExZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWY2MjdlZTU4ZGE0ZmU5YzAzNDYxMzkzMGZmOTI4ZThjMmQzMjJkNzk0MTBhZWY0NTJiODIyMmNhMDkzMWZhMiJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/dispatcharr/postgres-statefulset.yaml#L81-L88",
+          "version": "repo-lines-v1:sha256:705afae04701140d30a6708a39ba31821302dfad434c3926b525ed75b50a176d:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWY2ZWQ0ZjZiMDYwMzI2ZmZhNGVhOTkwNWE0YWI5ZDI1Zjg4YmU3M2EzODRlZmU3ZWM1ZjQxZGU2OTEzOGM2MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjdhZmY2NjA3MWQ2ZTRiNzJhMjY1ZGM4ZGUzMzY1YjA4MDE3ZTRjNzc5ZDA3OTM5MTNjMzkxMjY5N2U1N2Y2MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDU5OGJkY2MzY2E4ZGFjNjVkNTk3ODYzNTcyMDQxMGVmODY3ODVlNjA1MzMwNjE2NzQzM2U3MjUxY2YyM2E5NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzVjYjQ4OWRjNDYzOWRiMDEzYjBmMzhiZGY4YTY2YzYxYWRlNGEzNDA2ZWY2ZGU3ZWRmNGI5OTBmNjJlZWNjMiJ9"
         }
       ]
     },
@@ -43,6 +47,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T08:44:09.977Z"
+    "at": "2026-12-26T17:10:04.754Z"
   }
 }

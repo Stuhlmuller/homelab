@@ -51,11 +51,11 @@
       "completedRunId": "ee0d6bab-44d5-4c16-aad7-478d46a42714"
     },
     "/openwiki/guides/application-recovery.md": {
-      "gitHead": "1ea7079599e66738443fd99f2651c7ba214487a3",
-      "sourceFingerprint": "sha256:96d6fd31335b23bb4235b6d11145e2c725d6195738e2703b4faa396e977e09b3",
-      "pageVersion": "sha256:0b562e9c01f1a8b1ccfcacb113c11c7935436995fc1c2b5c4bd8d93f7f9bf91c",
+      "gitHead": "ffaa93f3ba001d7018e8f0feed92081cb9d1f81a",
+      "sourceFingerprint": "sha256:ec0fbc0941f2ec86275b2b239321944b1a3ea84b9d5ee3b4e2cbb93a1a12cae1",
+      "pageVersion": "sha256:03bd8da909dec9172701a80e0cc93a65e91f6f90c63bce7b87f7acf787932397",
       "completedBy": "codex",
-      "completedRunId": "fa085e3b-9fe6-409b-ac2c-a4d01b47827d"
+      "completedRunId": "75a9526a-92b7-48bf-a047-84228ee8833f"
     },
     "/openwiki/guides/argocd-app-onboarding.md": {
       "gitHead": "a1f3e0afef73bf87e8702c6ad08cb66bb1a4a248",
@@ -65,11 +65,11 @@
       "completedRunId": "a24b6a2f-e1ca-4e2c-8643-16191c2f7077"
     },
     "/openwiki/guides/argocd-image-updater.md": {
-      "pageVersion": "sha256:e1a20d1478584a5dfe21d5918c48f3eeb96d5239c591710db721b92dcaf270f3",
+      "pageVersion": "sha256:153d77d337f7f8a4967897266aa9fe8f6f2bf748d9d0d2554f74dc189142dbbb",
       "completedBy": "codex",
-      "completedRunId": "9c8be61b-9f7e-4f1e-b0b4-3b69e6afb0bb",
-      "gitHead": "23227e92bf864fa8e4744aa0b23f5802de05d498",
-      "sourceFingerprint": "sha256:15bacf00cc5601bcc78ae137a6004cc361d484d8a39dbc2590f05c6a84b8b018"
+      "completedRunId": "ce187f37-342d-449f-a9ea-63538d68facd",
+      "gitHead": "3890c09accb17508957748d9b5e0fd1cbad9c32a",
+      "sourceFingerprint": "sha256:78b0bf273e530382845a3f11f9e13aec2c70027a45367b2da192b8e7f58b3fd9"
     },
     "/openwiki/guides/arr-playback-policy.md": {
       "gitHead": "a3d39823d95c85cdb216cc685beaf518b396cfc7",

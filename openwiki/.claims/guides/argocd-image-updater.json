@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e1a20d1478584a5dfe21d5918c48f3eeb96d5239c591710db721b92dcaf270f3",
+  "pageVersion": "sha256:153d77d337f7f8a4967897266aa9fe8f6f2bf748d9d0d2554f74dc189142dbbb",
   "claims": [
     {
       "id": "claim_7ca3093989c54392a59aa3da83066a09",
@@ -83,7 +83,7 @@
       ]
     },
     {
-      "id": "claim_410ed4c2b7db48de84773b0bfaaab533",
+      "id": "claim_c000967e26594e178beb27d479e768a5",
       "statement": "PostgreSQL, curl and BusyBox promotion requires recognized consumers and checks the backups for all active applications sharing that tag.",
       "evidence": [
         {
@@ -103,6 +103,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T17:12:23.800Z"
+    "at": "2026-12-26T17:17:00.577Z"
   }
 }

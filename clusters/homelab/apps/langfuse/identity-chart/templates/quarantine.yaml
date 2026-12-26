@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: 'langfuse-clickhouse-log-quarantine-{{ include "langfuse.quarantineHash" . }}'
+  namespace: langfuse
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+data:
+  log-quarantine.xml: |
+    {{ .Files.Get "clickhouse-log-quarantine.xml" | trimSuffix "\n" | indent 4 | trimPrefix "    " }}
+  quarantine-system-logs.sh: |
+    {{ .Files.Get "quarantine-system-logs.sh" | trimSuffix "\n" | indent 4 | trimPrefix "    " }}
