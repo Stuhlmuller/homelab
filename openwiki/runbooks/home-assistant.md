@@ -54,14 +54,19 @@ and recovery.
 
 ```sh
 kubectl -n home-assistant port-forward svc/home-assistant 8123:8123
-kubectl -n envoy-gateway-system get pods -l gateway.envoyproxy.io/owning-gateway-name=home-assistant -o wide
+kubectl get ciliumnodes -o custom-columns='NODE:.metadata.name,CIDR:.spec.ipam.podCIDRs'
 ```
 
 Open <http://127.0.0.1:8123> and finish onboarding. In **Settings → System →
-Network → HTTP server**, enable **Trust X-Forwarded-For** and enter only the
-current Envoy Pod IPs under **Trusted proxies**. Confirm the change within
-five minutes after restart. Reconnect the tunnel if necessary. Repeat after
-a proxy IP changes and remove retired IPs. A stale list can cause HTTP 400.
+Network → HTTP server**, enable **Trust X-Forwarded-For** and set **Trusted
+proxies** to `10.245.0.0/22`. This covers the four current Cilium pod subnets
+across gateway replacements. Confirm the change within five minutes after
+restart. Reconnect the tunnel if necessary.
+
+Before restoring this range, verify the Cilium and Istio restrictions below.
+Home Assistant accepts forwarded headers from any address in the range
+that can reach it. If node subnets change, review the assigned Cilium ranges
+and test a replacement gateway and an unrelated pod before expanding trust.
 [Home Assistant stores HTTP settings](https://www.home-assistant.io/integrations/http/)
 on the retained claim after YAML migration. Keep proxy settings in the UI.
 

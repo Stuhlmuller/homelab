@@ -15,7 +15,7 @@ sources:
 generated: { by: "codex", at: "2026-12-26T06:36:40.477Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:36:40.477Z
+    at: 2026-12-26T06:44:12.777Z
 ---
 
 # Application Notes
@@ -547,3 +547,12 @@ Cilium DNS tracking and named HTTPS destinations. Check the toolbox init logs
 for download errors.
 The LiteLLM application reconciles the AgentBox inference
 proxy in ai. The pilot identity and its egress policy remain in pilot A.
+
+## Renovate scheduling
+
+The [hourly job](../../clusters/homelab/apps/renovate/cronjob.yaml) has a
+55-minute deadline including time pending on the verified cache node.
+A 28-minute wait left only 12 minutes of execution under the former deadline.
+Compare the Job start time with the container start time when diagnosing
+DeadlineExceeded. Keep Forbid concurrency and the cache lock. Check the next
+scheduled completion and the Software Delivery heartbeat together.

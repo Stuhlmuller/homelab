@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1e4294ac9a5e37616eee97e6353e4bbb870fbbf4b418afcc0aac5ec5076537c3",
+  "pageVersion": "sha256:d4e082141b9c5c9fd25e1858ab6c811c568d88dda0f93c47d59cbbfa3df3374d",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
@@ -172,7 +172,7 @@
         },
         {
           "resource": "repo://clusters/homelab/apps/renovate/cronjob.yaml",
-          "version": "repo-file-v1:sha256:aa0fc06f606c41151a7fdeb5b35b767a718855f25ebc2407d19099c1f8792226"
+          "version": "repo-file-v1:sha256:9bc9470240b1b4baec9870c1d85fa43a1a2d1b10a37414fc5b66733500aed993"
         },
         {
           "resource": "repo://clusters/homelab/apps/renovate/nfs41-cache-pvc.yaml",
@@ -349,6 +349,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T06:36:40.477Z"
+    "at": "2026-12-26T06:44:12.777Z"
   }
 }

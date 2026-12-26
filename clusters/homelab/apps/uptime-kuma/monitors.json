@@ -5,7 +5,7 @@
       "slug": "media",
       "title": "Media",
       "groups": {
-        "Requests and library management": ["seerr-workloads", "radarr-http", "radarr-workloads", "sonarr-http", "sonarr-workloads"],
+        "Requests and library management": ["seerr-workloads", "bazarr-http", "bazarr-workloads", "radarr-http", "radarr-workloads", "sonarr-http", "sonarr-workloads"],
         "Indexers and downloads": ["prowlarr-http", "prowlarr-workloads", "deluge-daemon-vpn", "deluge-workloads"],
         "Database": ["media-postgres-workloads"],
         "Live TV": ["dispatcharr-workloads"]
@@ -113,22 +113,12 @@
     },
     {
       "id": "bazarr",
-      "lifecycle": "suspended",
+      "lifecycle": "active",
       "source": "clusters/homelab/apps/bazarr/values.yaml",
-      "reason": "Bazarr Deployment replicas are zero during the worker capacity pause.",
+      "reason": "Check the running subtitle service and its HTTP ping endpoint.",
       "monitorIds": [
         "bazarr-workloads",
         "bazarr-http"
-      ]
-    },
-    {
-      "id": "cleanuparr",
-      "lifecycle": "suspended",
-      "source": "clusters/homelab/apps/cleanuparr/values.yaml",
-      "reason": "Deployment paused at zero replicas to free capacity on zimaboard-0. Retained configuration and scheduled backups remain available.",
-      "monitorIds": [
-        "cleanuparr-workloads",
-        "cleanuparr-http"
       ]
     },
     {
@@ -148,15 +138,6 @@
       "reason": "The user-facing Seerr deployment is enabled and takes traffic once its available replica is ready.",
       "monitorIds": [
         "seerr-workloads"
-      ]
-    },
-    {
-      "id": "media-backup",
-      "lifecycle": "retired",
-      "source": "openwiki/guides/media-cloud-backup.md",
-      "reason": "Retired the dedicated Restic media backup. Kuma keeps the paused freshness monitor and its history.",
-      "monitorIds": [
-        "media-backup-freshness"
       ]
     },
     {
@@ -214,9 +195,8 @@
       "id": "descheduler",
       "lifecycle": "active",
       "source": "IaC/homelab/us-west-2/apps/descheduler/stack.hcl",
-      "reason": "Track successful scheduled runs and retain the paused Deployment monitor for historical results.",
+      "reason": "Track successful scheduled runs.",
       "monitorIds": [
-        "descheduler-workloads",
         "descheduler-freshness"
       ]
     },
@@ -359,15 +339,6 @@
       "reason": "Current source-owned running service; exact workload readiness is covered with fresh source metrics.",
       "monitorIds": [
         "metrics-server-workloads"
-      ]
-    },
-    {
-      "id": "multica",
-      "lifecycle": "retired",
-      "source": "openwiki/guides/storage-nfs.md",
-      "reason": "Retired Multica. Keep the workload monitor disabled to preserve historical observations.",
-      "monitorIds": [
-        "multica-workloads"
       ]
     },
     {
@@ -812,7 +783,7 @@
     "intervalSeconds": 60,
     "timeoutSeconds": 10,
     "retries": 1,
-    "enabled": false,
+    "enabled": true,
     "meaning": "Every listed active workload has fresh, unique desired and available/ready signals; desired replicas must be positive.",
     "limitations": "Kubernetes readiness and current generation, not an end-to-end user transaction; missing/stale sources fail. ",
     "sourceSignals": [
@@ -823,44 +794,6 @@
     ],
     "workloads": [
       {"kind":"deployment","namespace":"media","name":"bazarr"}
-    ]
-  },
-  {
-    "key": "cleanuparr-workloads",
-    "name": "cleanuparr \u2014 workload health",
-    "ownerAppIds": [
-      "cleanuparr"
-    ],
-    "kind": "json-query",
-    "target": {
-      "url": "http://prometheus-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query",
-      "method": "POST",
-      "body": "query=vector((scalar(count(kube_deployment_spec_replicas{deployment%3D\"cleanuparr\",namespace%3D\"media\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"cleanuparr\",namespace%3D\"media\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"cleanuparr\",namespace%3D\"media\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_replicas_available{deployment%3D\"cleanuparr\",namespace%3D\"media\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"cleanuparr\",namespace%3D\"media\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"cleanuparr\",namespace%3D\"media\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_metadata_generation{deployment%3D\"cleanuparr\",namespace%3D\"media\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"cleanuparr\",namespace%3D\"media\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"cleanuparr\",namespace%3D\"media\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_observed_generation{deployment%3D\"cleanuparr\",namespace%3D\"media\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"cleanuparr\",namespace%3D\"media\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"cleanuparr\",namespace%3D\"media\"}))+>%3D+bool+0)+%2A+(scalar(kube_deployment_spec_replicas{deployment%3D\"cleanuparr\",namespace%3D\"media\"})+>+bool+0)+%2A+(scalar(kube_deployment_status_replicas_available{deployment%3D\"cleanuparr\",namespace%3D\"media\"})+>%3D+bool+scalar(kube_deployment_spec_replicas{deployment%3D\"cleanuparr\",namespace%3D\"media\"}))+%2A+(scalar(kube_deployment_status_observed_generation{deployment%3D\"cleanuparr\",namespace%3D\"media\"})+>%3D+bool+scalar(kube_deployment_metadata_generation{deployment%3D\"cleanuparr\",namespace%3D\"media\"})))",
-      "headers": {
-        "Content-Type": "application/x-www-form-urlencoded"
-      }
-    },
-    "expected": {
-      "statusCodes": [
-        200
-      ],
-      "jsonPath": "(status = \"success\" and $count(data.result) = 1 and data.result[0].value[1] = \"1\") ? \"1\" : \"0\"",
-      "value": "1"
-    },
-    "intervalSeconds": 60,
-    "timeoutSeconds": 10,
-    "retries": 1,
-    "enabled": false,
-    "meaning": "Every listed active workload has fresh, unique desired and available/ready signals; desired replicas must be positive.",
-    "limitations": "Kubernetes readiness and current generation, not an end-to-end user transaction; missing/stale sources fail. ",
-    "sourceSignals": [
-      {"metric":"kube_deployment_spec_replicas","labels":{"namespace":"media","deployment":"cleanuparr"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_deployment_status_replicas_available","labels":{"namespace":"media","deployment":"cleanuparr"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_deployment_metadata_generation","labels":{"namespace":"media","deployment":"cleanuparr"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_deployment_status_observed_generation","labels":{"namespace":"media","deployment":"cleanuparr"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"}
-    ],
-    "workloads": [
-      {"kind":"deployment","namespace":"media","name":"cleanuparr"}
     ]
   },
   {
@@ -978,66 +911,6 @@
         "name": "seerr"
       }
     ]
-  },
-  {
-    "key": "media-backup-freshness",
-    "name": "Media cloud backup freshness",
-    "ownerAppIds": [
-      "media-backup"
-    ],
-    "kind": "json-query",
-    "target": {
-      "url": "http://prometheus-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query",
-      "method": "POST",
-      "body": "query=vector%28%28scalar%28count%28kube_cronjob_spec_suspend%7Bcronjob%3D%22media-cloud-backup%22%2Cnamespace%3D%22media%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_cronjob_spec_suspend%7Bcronjob%3D%22media-cloud-backup%22%2Cnamespace%3D%22media%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_cronjob_spec_suspend%7Bcronjob%3D%22media-cloud-backup%22%2Cnamespace%3D%22media%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_cronjob_status_last_successful_time%7Bcronjob%3D%22media-cloud-backup%22%2Cnamespace%3D%22media%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_cronjob_status_last_successful_time%7Bcronjob%3D%22media-cloud-backup%22%2Cnamespace%3D%22media%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_cronjob_status_last_successful_time%7Bcronjob%3D%22media-cloud-backup%22%2Cnamespace%3D%22media%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28kube_cronjob_spec_suspend%7Bcronjob%3D%22media-cloud-backup%22%2Cnamespace%3D%22media%22%7D%29+%3D%3D+bool+0%29+%2A+%28scalar%28kube_cronjob_status_last_successful_time%7Bcronjob%3D%22media-cloud-backup%22%2Cnamespace%3D%22media%22%7D%29+%3E+bool+0%29+%2A+%28time%28%29+-+scalar%28kube_cronjob_status_last_successful_time%7Bcronjob%3D%22media-cloud-backup%22%2Cnamespace%3D%22media%22%7D%29+%3C%3D+bool+129600%29%29",
-      "headers": {
-        "Content-Type": "application/x-www-form-urlencoded"
-      }
-    },
-    "expected": {
-      "statusCodes": [
-        200
-      ],
-      "jsonPath": "(status = \"success\" and $count(data.result) = 1 and data.result[0].value[1] = \"1\") ? \"1\" : \"0\"",
-      "value": "1"
-    },
-    "intervalSeconds": 60,
-    "timeoutSeconds": 10,
-    "retries": 1,
-    "enabled": false,
-    "meaning": "Historical record of the retired media backup schedule and its 36-hour success threshold.",
-    "limitations": "The monitor is paused and its history covers only the former Restic workload.",
-    "sourceSignals": [
-      {
-        "metric": "kube_cronjob_spec_suspend",
-        "labels": {
-          "namespace": "media",
-          "cronjob": "media-cloud-backup"
-        },
-        "periodSeconds": 30,
-        "maxAgeSeconds": 60,
-        "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
-      },
-      {
-        "metric": "kube_cronjob_status_last_successful_time",
-        "labels": {
-          "namespace": "media",
-          "cronjob": "media-cloud-backup"
-        },
-        "periodSeconds": 30,
-        "maxAgeSeconds": 60,
-        "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
-      }
-    ],
-    "workloads": [
-      {
-        "kind": "cronjob",
-        "namespace": "media",
-        "name": "media-cloud-backup"
-      }
-    ],
-    "schedule": "30 5 * * *",
-    "successAgeSeconds": 129600
   },
   {
     "key": "cert-manager-workloads",
@@ -1263,44 +1136,6 @@
     "successAgeSeconds": 3600
   },
   {
-    "key": "descheduler-workloads",
-    "name": "descheduler \u2014 paused workload monitor",
-    "ownerAppIds": [
-      "descheduler"
-    ],
-    "kind": "json-query",
-    "target": {
-      "url": "http://prometheus-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query",
-      "method": "POST",
-      "body": "query=vector((scalar(count(kube_deployment_spec_replicas{deployment%3D\"descheduler\",namespace%3D\"kube-system\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"descheduler\",namespace%3D\"kube-system\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"descheduler\",namespace%3D\"kube-system\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_replicas_available{deployment%3D\"descheduler\",namespace%3D\"kube-system\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"descheduler\",namespace%3D\"kube-system\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"descheduler\",namespace%3D\"kube-system\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_metadata_generation{deployment%3D\"descheduler\",namespace%3D\"kube-system\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"descheduler\",namespace%3D\"kube-system\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"descheduler\",namespace%3D\"kube-system\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_observed_generation{deployment%3D\"descheduler\",namespace%3D\"kube-system\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"descheduler\",namespace%3D\"kube-system\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"descheduler\",namespace%3D\"kube-system\"}))+>%3D+bool+0)+%2A+(scalar(kube_deployment_spec_replicas{deployment%3D\"descheduler\",namespace%3D\"kube-system\"})+>+bool+0)+%2A+(scalar(kube_deployment_status_replicas_available{deployment%3D\"descheduler\",namespace%3D\"kube-system\"})+>%3D+bool+scalar(kube_deployment_spec_replicas{deployment%3D\"descheduler\",namespace%3D\"kube-system\"}))+%2A+(scalar(kube_deployment_status_observed_generation{deployment%3D\"descheduler\",namespace%3D\"kube-system\"})+>%3D+bool+scalar(kube_deployment_metadata_generation{deployment%3D\"descheduler\",namespace%3D\"kube-system\"})))",
-      "headers": {
-        "Content-Type": "application/x-www-form-urlencoded"
-      }
-    },
-    "expected": {
-      "statusCodes": [
-        200
-      ],
-      "jsonPath": "(status = \"success\" and $count(data.result) = 1 and data.result[0].value[1] = \"1\") ? \"1\" : \"0\"",
-      "value": "1"
-    },
-    "intervalSeconds": 60,
-    "timeoutSeconds": 10,
-    "retries": 1,
-    "enabled": false,
-    "meaning": "Retained history for the former Descheduler Deployment.",
-    "limitations": "The separate scheduled run monitor covers the CronJob.",
-    "sourceSignals": [
-      {"metric":"kube_deployment_spec_replicas","labels":{"namespace":"kube-system","deployment":"descheduler"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_deployment_status_replicas_available","labels":{"namespace":"kube-system","deployment":"descheduler"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_deployment_metadata_generation","labels":{"namespace":"kube-system","deployment":"descheduler"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_deployment_status_observed_generation","labels":{"namespace":"kube-system","deployment":"descheduler"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"}
-    ],
-    "workloads": [
-      {"kind":"deployment","namespace":"kube-system","name":"descheduler"}
-    ]
-  },
-  {
     "key": "affine-workloads",
     "name": "affine \u2014 workload health",
     "ownerAppIds": [
@@ -1429,50 +1264,6 @@
       {"kind":"deployment","namespace":"external-secrets","name":"external-secrets"},
       {"kind":"deployment","namespace":"external-secrets","name":"external-secrets-cert-controller"},
       {"kind":"deployment","namespace":"external-secrets","name":"external-secrets-webhook"}
-    ]
-  },
-  {
-    "key": "fleet-workloads",
-    "ownerAppIds": [],
-    "name": "fleet \u2014 workload health",
-    "kind": "json-query",
-    "target": {
-      "url": "http://prometheus-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query",
-      "method": "POST",
-      "body": "query=vector((scalar(count(kube_deployment_spec_replicas{deployment%3D\"fleet\",namespace%3D\"fleet\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"fleet\",namespace%3D\"fleet\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"fleet\",namespace%3D\"fleet\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_replicas_available{deployment%3D\"fleet\",namespace%3D\"fleet\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"fleet\",namespace%3D\"fleet\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"fleet\",namespace%3D\"fleet\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_metadata_generation{deployment%3D\"fleet\",namespace%3D\"fleet\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"fleet\",namespace%3D\"fleet\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"fleet\",namespace%3D\"fleet\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_observed_generation{deployment%3D\"fleet\",namespace%3D\"fleet\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"fleet\",namespace%3D\"fleet\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"fleet\",namespace%3D\"fleet\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_statefulset_replicas{namespace%3D\"fleet\",statefulset%3D\"fleet-mysql\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_statefulset_replicas{namespace%3D\"fleet\",statefulset%3D\"fleet-mysql\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_statefulset_replicas{namespace%3D\"fleet\",statefulset%3D\"fleet-mysql\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_statefulset_status_replicas_ready{namespace%3D\"fleet\",statefulset%3D\"fleet-mysql\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_statefulset_status_replicas_ready{namespace%3D\"fleet\",statefulset%3D\"fleet-mysql\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_statefulset_status_replicas_ready{namespace%3D\"fleet\",statefulset%3D\"fleet-mysql\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_statefulset_status_replicas_updated{namespace%3D\"fleet\",statefulset%3D\"fleet-mysql\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_statefulset_status_replicas_updated{namespace%3D\"fleet\",statefulset%3D\"fleet-mysql\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_statefulset_status_replicas_updated{namespace%3D\"fleet\",statefulset%3D\"fleet-mysql\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_statefulset_replicas{namespace%3D\"fleet\",statefulset%3D\"fleet-redis\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_statefulset_replicas{namespace%3D\"fleet\",statefulset%3D\"fleet-redis\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_statefulset_replicas{namespace%3D\"fleet\",statefulset%3D\"fleet-redis\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_statefulset_status_replicas_ready{namespace%3D\"fleet\",statefulset%3D\"fleet-redis\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_statefulset_status_replicas_ready{namespace%3D\"fleet\",statefulset%3D\"fleet-redis\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_statefulset_status_replicas_ready{namespace%3D\"fleet\",statefulset%3D\"fleet-redis\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_statefulset_status_replicas_updated{namespace%3D\"fleet\",statefulset%3D\"fleet-redis\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_statefulset_status_replicas_updated{namespace%3D\"fleet\",statefulset%3D\"fleet-redis\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_statefulset_status_replicas_updated{namespace%3D\"fleet\",statefulset%3D\"fleet-redis\"}))+>%3D+bool+0)+%2A+(scalar(kube_deployment_spec_replicas{deployment%3D\"fleet\",namespace%3D\"fleet\"})+>+bool+0)+%2A+(scalar(kube_deployment_status_replicas_available{deployment%3D\"fleet\",namespace%3D\"fleet\"})+>%3D+bool+scalar(kube_deployment_spec_replicas{deployment%3D\"fleet\",namespace%3D\"fleet\"}))+%2A+(scalar(kube_deployment_status_observed_generation{deployment%3D\"fleet\",namespace%3D\"fleet\"})+>%3D+bool+scalar(kube_deployment_metadata_generation{deployment%3D\"fleet\",namespace%3D\"fleet\"}))+%2A+(scalar(kube_statefulset_replicas{namespace%3D\"fleet\",statefulset%3D\"fleet-mysql\"})+>+bool+0)+%2A+(scalar(kube_statefulset_status_replicas_ready{namespace%3D\"fleet\",statefulset%3D\"fleet-mysql\"})+>%3D+bool+scalar(kube_statefulset_replicas{namespace%3D\"fleet\",statefulset%3D\"fleet-mysql\"}))+%2A+(scalar(kube_statefulset_status_replicas_updated{namespace%3D\"fleet\",statefulset%3D\"fleet-mysql\"})+>%3D+bool+scalar(kube_statefulset_replicas{namespace%3D\"fleet\",statefulset%3D\"fleet-mysql\"}))+%2A+(scalar(kube_statefulset_replicas{namespace%3D\"fleet\",statefulset%3D\"fleet-redis\"})+>+bool+0)+%2A+(scalar(kube_statefulset_status_replicas_ready{namespace%3D\"fleet\",statefulset%3D\"fleet-redis\"})+>%3D+bool+scalar(kube_statefulset_replicas{namespace%3D\"fleet\",statefulset%3D\"fleet-redis\"}))+%2A+(scalar(kube_statefulset_status_replicas_updated{namespace%3D\"fleet\",statefulset%3D\"fleet-redis\"})+>%3D+bool+scalar(kube_statefulset_replicas{namespace%3D\"fleet\",statefulset%3D\"fleet-redis\"})))",
-      "headers": {
-        "Content-Type": "application/x-www-form-urlencoded"
-      }
-    },
-    "expected": {
-      "statusCodes": [
-        200
-      ],
-      "jsonPath": "(status = \"success\" and $count(data.result) = 1 and data.result[0].value[1] = \"1\") ? \"1\" : \"0\"",
-      "value": "1"
-    },
-    "intervalSeconds": 60,
-    "timeoutSeconds": 10,
-    "retries": 1,
-    "enabled": false,
-    "meaning": "Every listed active workload has fresh, unique desired and available/ready signals; desired replicas must be positive.",
-    "limitations": "Kubernetes readiness and current generation, not an end-to-end user transaction; missing/stale sources fail. ",
-    "sourceSignals": [
-      {"metric":"kube_deployment_spec_replicas","labels":{"namespace":"fleet","deployment":"fleet"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_deployment_status_replicas_available","labels":{"namespace":"fleet","deployment":"fleet"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_deployment_metadata_generation","labels":{"namespace":"fleet","deployment":"fleet"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_deployment_status_observed_generation","labels":{"namespace":"fleet","deployment":"fleet"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_statefulset_replicas","labels":{"namespace":"fleet","statefulset":"fleet-mysql"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_statefulset_status_replicas_ready","labels":{"namespace":"fleet","statefulset":"fleet-mysql"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_statefulset_status_replicas_updated","labels":{"namespace":"fleet","statefulset":"fleet-mysql"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_statefulset_replicas","labels":{"namespace":"fleet","statefulset":"fleet-redis"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_statefulset_status_replicas_ready","labels":{"namespace":"fleet","statefulset":"fleet-redis"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_statefulset_status_replicas_updated","labels":{"namespace":"fleet","statefulset":"fleet-redis"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"}
-    ],
-    "workloads": [
-      {"kind":"deployment","namespace":"fleet","name":"fleet"},
-      {"kind":"statefulset","namespace":"fleet","name":"fleet-mysql"},
-      {"kind":"statefulset","namespace":"fleet","name":"fleet-redis"}
     ]
   },
   {
@@ -1878,117 +1669,6 @@
       {"kind":"deployment","namespace":"istio-system","name":"istiod"},
       {"kind":"daemonset","namespace":"istio-system","name":"istio-cni-node"},
       {"kind":"daemonset","namespace":"istio-system","name":"ztunnel"}
-    ]
-  },
-  {
-    "key": "sure-workloads",
-    "ownerAppIds": [],
-    "name": "sure — workload health",
-    "kind": "json-query",
-    "target": {
-      "url": "http://prometheus-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query",
-      "method": "POST",
-      "body": "query=vector%28%28scalar%28count%28kube_deployment_spec_replicas%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_spec_replicas%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_spec_replicas%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_deployment_status_replicas_available%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_status_replicas_available%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_status_replicas_available%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_deployment_metadata_generation%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_metadata_generation%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_metadata_generation%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_deployment_status_observed_generation%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_status_observed_generation%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_status_observed_generation%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_statefulset_replicas%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_statefulset_replicas%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_statefulset_replicas%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_statefulset_status_replicas_ready%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_statefulset_status_replicas_ready%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_statefulset_status_replicas_ready%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_statefulset_status_replicas_updated%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_statefulset_status_replicas_updated%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_statefulset_status_replicas_updated%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28kube_deployment_spec_replicas%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29+%3E+bool+0%29+%2A+%28scalar%28kube_deployment_status_replicas_available%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29+%3E%3D+bool+scalar%28kube_deployment_spec_replicas%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%2A+%28scalar%28kube_deployment_status_observed_generation%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29+%3E%3D+bool+scalar%28kube_deployment_metadata_generation%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%2A+%28scalar%28kube_statefulset_replicas%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29+%3E+bool+0%29+%2A+%28scalar%28kube_statefulset_status_replicas_ready%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29+%3E%3D+bool+scalar%28kube_statefulset_replicas%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%2A+%28scalar%28kube_statefulset_status_replicas_updated%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29+%3E%3D+bool+scalar%28kube_statefulset_replicas%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29%29",
-      "headers": {
-        "Content-Type": "application/x-www-form-urlencoded"
-      }
-    },
-    "expected": {
-      "statusCodes": [
-        200
-      ],
-      "jsonPath": "(status = \"success\" and $count(data.result) = 1 and data.result[0].value[1] = \"1\") ? \"1\" : \"0\"",
-      "value": "1"
-    },
-    "intervalSeconds": 60,
-    "timeoutSeconds": 10,
-    "retries": 1,
-    "enabled": false,
-    "meaning": "Every listed active workload has fresh, unique desired and available/ready signals; desired replicas must be positive.",
-    "limitations": "Checks PostgreSQL and Redis during the Rails and Sidekiq pause. Verify nightly backup completion separately.",
-    "sourceSignals": [
-      {
-        "metric": "kube_deployment_spec_replicas",
-        "labels": {
-          "namespace": "sure",
-          "deployment": "sure-redis"
-        },
-        "periodSeconds": 30,
-        "maxAgeSeconds": 60,
-        "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
-      },
-      {
-        "metric": "kube_deployment_status_replicas_available",
-        "labels": {
-          "namespace": "sure",
-          "deployment": "sure-redis"
-        },
-        "periodSeconds": 30,
-        "maxAgeSeconds": 60,
-        "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
-      },
-      {
-        "metric": "kube_deployment_metadata_generation",
-        "labels": {
-          "namespace": "sure",
-          "deployment": "sure-redis"
-        },
-        "periodSeconds": 30,
-        "maxAgeSeconds": 60,
-        "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
-      },
-      {
-        "metric": "kube_deployment_status_observed_generation",
-        "labels": {
-          "namespace": "sure",
-          "deployment": "sure-redis"
-        },
-        "periodSeconds": 30,
-        "maxAgeSeconds": 60,
-        "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
-      },
-      {
-        "metric": "kube_statefulset_replicas",
-        "labels": {
-          "namespace": "sure",
-          "statefulset": "sure-postgres"
-        },
-        "periodSeconds": 30,
-        "maxAgeSeconds": 60,
-        "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
-      },
-      {
-        "metric": "kube_statefulset_status_replicas_ready",
-        "labels": {
-          "namespace": "sure",
-          "statefulset": "sure-postgres"
-        },
-        "periodSeconds": 30,
-        "maxAgeSeconds": 60,
-        "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
-      },
-      {
-        "metric": "kube_statefulset_status_replicas_updated",
-        "labels": {
-          "namespace": "sure",
-          "statefulset": "sure-postgres"
-        },
-        "periodSeconds": 30,
-        "maxAgeSeconds": 60,
-        "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
-      }
-    ],
-    "workloads": [
-      {
-        "kind": "deployment",
-        "namespace": "sure",
-        "name": "sure-redis"
-      },
-      {
-        "kind": "statefulset",
-        "namespace": "sure",
-        "name": "sure-postgres"
-      }
     ]
   },
   {
@@ -2414,59 +2094,6 @@
     ]
   },
   {
-    "key": "multica-workloads",
-    "name": "multica \u2014 workload health",
-    "ownerAppIds": [
-      "multica"
-    ],
-    "kind": "json-query",
-    "target": {
-      "url": "http://prometheus-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query",
-      "method": "POST",
-      "body": "query=vector((scalar(count(kube_deployment_spec_replicas{deployment%3D\"multica-backend\",namespace%3D\"ai\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"multica-backend\",namespace%3D\"ai\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"multica-backend\",namespace%3D\"ai\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_replicas_available{deployment%3D\"multica-backend\",namespace%3D\"ai\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"multica-backend\",namespace%3D\"ai\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"multica-backend\",namespace%3D\"ai\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_metadata_generation{deployment%3D\"multica-backend\",namespace%3D\"ai\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"multica-backend\",namespace%3D\"ai\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"multica-backend\",namespace%3D\"ai\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_observed_generation{deployment%3D\"multica-backend\",namespace%3D\"ai\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"multica-backend\",namespace%3D\"ai\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"multica-backend\",namespace%3D\"ai\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_spec_replicas{deployment%3D\"multica-frontend\",namespace%3D\"ai\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"multica-frontend\",namespace%3D\"ai\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"multica-frontend\",namespace%3D\"ai\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_replicas_available{deployment%3D\"multica-frontend\",namespace%3D\"ai\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"multica-frontend\",namespace%3D\"ai\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"multica-frontend\",namespace%3D\"ai\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_metadata_generation{deployment%3D\"multica-frontend\",namespace%3D\"ai\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"multica-frontend\",namespace%3D\"ai\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"multica-frontend\",namespace%3D\"ai\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_observed_generation{deployment%3D\"multica-frontend\",namespace%3D\"ai\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"multica-frontend\",namespace%3D\"ai\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"multica-frontend\",namespace%3D\"ai\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_spec_replicas{deployment%3D\"multica-postgres\",namespace%3D\"ai\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"multica-postgres\",namespace%3D\"ai\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"multica-postgres\",namespace%3D\"ai\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_replicas_available{deployment%3D\"multica-postgres\",namespace%3D\"ai\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"multica-postgres\",namespace%3D\"ai\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"multica-postgres\",namespace%3D\"ai\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_metadata_generation{deployment%3D\"multica-postgres\",namespace%3D\"ai\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"multica-postgres\",namespace%3D\"ai\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"multica-postgres\",namespace%3D\"ai\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_observed_generation{deployment%3D\"multica-postgres\",namespace%3D\"ai\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"multica-postgres\",namespace%3D\"ai\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"multica-postgres\",namespace%3D\"ai\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_spec_replicas{deployment%3D\"multica-runtime\",namespace%3D\"ai\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"multica-runtime\",namespace%3D\"ai\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"multica-runtime\",namespace%3D\"ai\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_replicas_available{deployment%3D\"multica-runtime\",namespace%3D\"ai\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"multica-runtime\",namespace%3D\"ai\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"multica-runtime\",namespace%3D\"ai\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_metadata_generation{deployment%3D\"multica-runtime\",namespace%3D\"ai\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"multica-runtime\",namespace%3D\"ai\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"multica-runtime\",namespace%3D\"ai\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_observed_generation{deployment%3D\"multica-runtime\",namespace%3D\"ai\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"multica-runtime\",namespace%3D\"ai\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"multica-runtime\",namespace%3D\"ai\"}))+>%3D+bool+0)+%2A+(scalar(kube_deployment_spec_replicas{deployment%3D\"multica-backend\",namespace%3D\"ai\"})+>+bool+0)+%2A+(scalar(kube_deployment_status_replicas_available{deployment%3D\"multica-backend\",namespace%3D\"ai\"})+>%3D+bool+scalar(kube_deployment_spec_replicas{deployment%3D\"multica-backend\",namespace%3D\"ai\"}))+%2A+(scalar(kube_deployment_status_observed_generation{deployment%3D\"multica-backend\",namespace%3D\"ai\"})+>%3D+bool+scalar(kube_deployment_metadata_generation{deployment%3D\"multica-backend\",namespace%3D\"ai\"}))+%2A+(scalar(kube_deployment_spec_replicas{deployment%3D\"multica-frontend\",namespace%3D\"ai\"})+>+bool+0)+%2A+(scalar(kube_deployment_status_replicas_available{deployment%3D\"multica-frontend\",namespace%3D\"ai\"})+>%3D+bool+scalar(kube_deployment_spec_replicas{deployment%3D\"multica-frontend\",namespace%3D\"ai\"}))+%2A+(scalar(kube_deployment_status_observed_generation{deployment%3D\"multica-frontend\",namespace%3D\"ai\"})+>%3D+bool+scalar(kube_deployment_metadata_generation{deployment%3D\"multica-frontend\",namespace%3D\"ai\"}))+%2A+(scalar(kube_deployment_spec_replicas{deployment%3D\"multica-postgres\",namespace%3D\"ai\"})+>+bool+0)+%2A+(scalar(kube_deployment_status_replicas_available{deployment%3D\"multica-postgres\",namespace%3D\"ai\"})+>%3D+bool+scalar(kube_deployment_spec_replicas{deployment%3D\"multica-postgres\",namespace%3D\"ai\"}))+%2A+(scalar(kube_deployment_status_observed_generation{deployment%3D\"multica-postgres\",namespace%3D\"ai\"})+>%3D+bool+scalar(kube_deployment_metadata_generation{deployment%3D\"multica-postgres\",namespace%3D\"ai\"}))+%2A+(scalar(kube_deployment_spec_replicas{deployment%3D\"multica-runtime\",namespace%3D\"ai\"})+>+bool+0)+%2A+(scalar(kube_deployment_status_replicas_available{deployment%3D\"multica-runtime\",namespace%3D\"ai\"})+>%3D+bool+scalar(kube_deployment_spec_replicas{deployment%3D\"multica-runtime\",namespace%3D\"ai\"}))+%2A+(scalar(kube_deployment_status_observed_generation{deployment%3D\"multica-runtime\",namespace%3D\"ai\"})+>%3D+bool+scalar(kube_deployment_metadata_generation{deployment%3D\"multica-runtime\",namespace%3D\"ai\"})))",
-      "headers": {
-        "Content-Type": "application/x-www-form-urlencoded"
-      }
-    },
-    "expected": {
-      "statusCodes": [
-        200
-      ],
-      "jsonPath": "(status = \"success\" and $count(data.result) = 1 and data.result[0].value[1] = \"1\") ? \"1\" : \"0\"",
-      "value": "1"
-    },
-    "intervalSeconds": 60,
-    "timeoutSeconds": 10,
-    "retries": 1,
-    "enabled": false,
-    "meaning": "Every listed active workload has fresh, unique desired and available/ready signals; desired replicas must be positive.",
-    "limitations": "Kubernetes readiness and current generation, not an end-to-end user transaction; missing/stale sources fail. ",
-    "sourceSignals": [
-      {"metric":"kube_deployment_spec_replicas","labels":{"namespace":"ai","deployment":"multica-backend"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_deployment_status_replicas_available","labels":{"namespace":"ai","deployment":"multica-backend"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_deployment_metadata_generation","labels":{"namespace":"ai","deployment":"multica-backend"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_deployment_status_observed_generation","labels":{"namespace":"ai","deployment":"multica-backend"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_deployment_spec_replicas","labels":{"namespace":"ai","deployment":"multica-frontend"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_deployment_status_replicas_available","labels":{"namespace":"ai","deployment":"multica-frontend"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_deployment_metadata_generation","labels":{"namespace":"ai","deployment":"multica-frontend"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_deployment_status_observed_generation","labels":{"namespace":"ai","deployment":"multica-frontend"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_deployment_spec_replicas","labels":{"namespace":"ai","deployment":"multica-postgres"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_deployment_status_replicas_available","labels":{"namespace":"ai","deployment":"multica-postgres"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_deployment_metadata_generation","labels":{"namespace":"ai","deployment":"multica-postgres"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_deployment_status_observed_generation","labels":{"namespace":"ai","deployment":"multica-postgres"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_deployment_spec_replicas","labels":{"namespace":"ai","deployment":"multica-runtime"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_deployment_status_replicas_available","labels":{"namespace":"ai","deployment":"multica-runtime"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_deployment_metadata_generation","labels":{"namespace":"ai","deployment":"multica-runtime"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_deployment_status_observed_generation","labels":{"namespace":"ai","deployment":"multica-runtime"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"}
-    ],
-    "workloads": [
-      {"kind":"deployment","namespace":"ai","name":"multica-backend"},
-      {"kind":"deployment","namespace":"ai","name":"multica-frontend"},
-      {"kind":"deployment","namespace":"ai","name":"multica-postgres"},
-      {"kind":"deployment","namespace":"ai","name":"multica-runtime"}
-    ]
-  },
-  {
     "key": "n8n-workloads",
     "name": "n8n \u2014 workload health",
     "ownerAppIds": [
@@ -2671,7 +2298,7 @@
     "target": {
       "url": "http://prometheus-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query",
       "method": "POST",
-      "body": "query=vector((scalar(count(kube_deployment_spec_replicas{deployment%3D\"openclaw-retirement-reader\",namespace%3D\"ai\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"openclaw-retirement-reader\",namespace%3D\"ai\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"openclaw-retirement-reader\",namespace%3D\"ai\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_replicas_available{deployment%3D\"openclaw-retirement-reader\",namespace%3D\"ai\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"openclaw-retirement-reader\",namespace%3D\"ai\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"openclaw-retirement-reader\",namespace%3D\"ai\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_metadata_generation{deployment%3D\"openclaw-retirement-reader\",namespace%3D\"ai\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"openclaw-retirement-reader\",namespace%3D\"ai\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"openclaw-retirement-reader\",namespace%3D\"ai\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_observed_generation{deployment%3D\"openclaw-retirement-reader\",namespace%3D\"ai\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"openclaw-retirement-reader\",namespace%3D\"ai\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"openclaw-retirement-reader\",namespace%3D\"ai\"}))+>%3D+bool+0)+%2A+(scalar(kube_deployment_spec_replicas{deployment%3D\"openclaw-retirement-reader\",namespace%3D\"ai\"})+>+bool+0)+%2A+(scalar(kube_deployment_status_replicas_available{deployment%3D\"openclaw-retirement-reader\",namespace%3D\"ai\"})+>%3D+bool+scalar(kube_deployment_spec_replicas{deployment%3D\"openclaw-retirement-reader\",namespace%3D\"ai\"}))+%2A+(scalar(kube_deployment_status_observed_generation{deployment%3D\"openclaw-retirement-reader\",namespace%3D\"ai\"})+>%3D+bool+scalar(kube_deployment_metadata_generation{deployment%3D\"openclaw-retirement-reader\",namespace%3D\"ai\"})))",
+      "body": "query=vector((scalar(count(kube_deployment_spec_replicas{deployment%3D\"openclaw\",namespace%3D\"ai\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"openclaw\",namespace%3D\"ai\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"openclaw\",namespace%3D\"ai\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_replicas_available{deployment%3D\"openclaw\",namespace%3D\"ai\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"openclaw\",namespace%3D\"ai\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"openclaw\",namespace%3D\"ai\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_metadata_generation{deployment%3D\"openclaw\",namespace%3D\"ai\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"openclaw\",namespace%3D\"ai\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"openclaw\",namespace%3D\"ai\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_observed_generation{deployment%3D\"openclaw\",namespace%3D\"ai\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"openclaw\",namespace%3D\"ai\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"openclaw\",namespace%3D\"ai\"}))+>%3D+bool+0)+%2A+(scalar(kube_deployment_spec_replicas{deployment%3D\"openclaw\",namespace%3D\"ai\"})+>+bool+0)+%2A+(scalar(kube_deployment_status_replicas_available{deployment%3D\"openclaw\",namespace%3D\"ai\"})+>%3D+bool+scalar(kube_deployment_spec_replicas{deployment%3D\"openclaw\",namespace%3D\"ai\"}))+%2A+(scalar(kube_deployment_status_observed_generation{deployment%3D\"openclaw\",namespace%3D\"ai\"})+>%3D+bool+scalar(kube_deployment_metadata_generation{deployment%3D\"openclaw\",namespace%3D\"ai\"})))",
       "headers": {
         "Content-Type": "application/x-www-form-urlencoded"
       }
@@ -2690,13 +2317,13 @@
     "meaning": "Every listed active workload has fresh, unique desired and available/ready signals; desired replicas must be positive.",
     "limitations": "Kubernetes readiness and current generation, not an end-to-end user transaction; missing/stale sources fail. Only retained data services; application frontend is stopped.",
     "sourceSignals": [
-      {"metric":"kube_deployment_spec_replicas","labels":{"namespace":"ai","deployment":"openclaw-retirement-reader"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_deployment_status_replicas_available","labels":{"namespace":"ai","deployment":"openclaw-retirement-reader"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_deployment_metadata_generation","labels":{"namespace":"ai","deployment":"openclaw-retirement-reader"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_deployment_status_observed_generation","labels":{"namespace":"ai","deployment":"openclaw-retirement-reader"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"}
+      {"metric":"kube_deployment_spec_replicas","labels":{"namespace":"ai","deployment":"openclaw"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
+      {"metric":"kube_deployment_status_replicas_available","labels":{"namespace":"ai","deployment":"openclaw"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
+      {"metric":"kube_deployment_metadata_generation","labels":{"namespace":"ai","deployment":"openclaw"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
+      {"metric":"kube_deployment_status_observed_generation","labels":{"namespace":"ai","deployment":"openclaw"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"}
     ],
     "workloads": [
-      {"kind":"deployment","namespace":"ai","name":"openclaw-retirement-reader"}
+      {"kind":"deployment","namespace":"ai","name":"openclaw"}
     ]
   },
   {
@@ -3351,30 +2978,8 @@
     "intervalSeconds": 60,
     "timeoutSeconds": 10,
     "retries": 1,
-    "enabled": false,
+    "enabled": true,
     "meaning": "Application process ping.",
-    "limitations": "Backend health only; no redirect or authentication response accepted. Does not prove ingress, user login, or external dependencies beyond endpoint semantics."
-  },
-  {
-    "key": "cleanuparr-http",
-    "name": "cleanuparr-http",
-    "ownerAppIds": [
-      "cleanuparr"
-    ],
-    "kind": "http",
-    "target": {
-      "url": "http://cleanuparr.media.svc:11011/health/ready"
-    },
-    "expected": {
-      "statusCodes": [
-        200
-      ]
-    },
-    "intervalSeconds": 60,
-    "timeoutSeconds": 10,
-    "retries": 1,
-    "enabled": false,
-    "meaning": "Application readiness and database health.",
     "limitations": "Backend health only; no redirect or authentication response accepted. Does not prove ingress, user login, or external dependencies beyond endpoint semantics."
   },
   {
@@ -3487,26 +3092,6 @@
     "retries": 1,
     "enabled": true,
     "meaning": "Web readiness endpoint; worker covered by workload monitor.",
-    "limitations": "Backend health only; no redirect or authentication response accepted. Does not prove ingress, user login, or external dependencies beyond endpoint semantics."
-  },
-  {
-    "key": "fleet-http",
-    "ownerAppIds": [],
-    "name": "fleet-http",
-    "kind": "http",
-    "target": {
-      "url": "http://fleet.fleet.svc:8080/healthz"
-    },
-    "expected": {
-      "statusCodes": [
-        200
-      ]
-    },
-    "intervalSeconds": 60,
-    "timeoutSeconds": 10,
-    "retries": 1,
-    "enabled": false,
-    "meaning": "Application health endpoint.",
     "limitations": "Backend health only; no redirect or authentication response accepted. Does not prove ingress, user login, or external dependencies beyond endpoint semantics."
   },
   {
