@@ -142,6 +142,7 @@ controllers:
           PGID: "1000"
           PROWLARR__AUTH__METHOD: External
           PROWLARR__AUTH__REQUIRED: Enabled
+          PROWLARR__LOG__LEVEL: info
         probes:
           startup:
             enabled: true
