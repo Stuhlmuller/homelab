@@ -1,5 +1,62 @@
 {
   "schemaVersion": 1,
+  "statusPages": [
+    {
+      "slug": "media",
+      "title": "Media",
+      "groups": {
+        "Requests and library management": ["seerr-workloads", "radarr-http", "radarr-workloads", "sonarr-http", "sonarr-workloads"],
+        "Indexers and downloads": ["prowlarr-http", "prowlarr-workloads", "deluge-daemon-vpn", "deluge-workloads"],
+        "Database": ["media-postgres-workloads"],
+        "Live TV": ["dispatcharr-workloads"]
+      }
+    },
+    {
+      "slug": "automation",
+      "title": "AI and Automation",
+      "groups": {
+        "Agents": ["openclaw-workloads", "kagent-workloads"],
+        "Model routing and tracing": ["litellm-workloads", "langfuse-http", "langfuse-workloads"],
+        "Workflows": ["n8n-http", "n8n-workloads", "n8n-postgres-workloads", "home-assistant-workloads"]
+      }
+    },
+    {
+      "slug": "apps",
+      "title": "Personal Services",
+      "groups": {
+        "Dashboard and knowledge": ["compass-workloads", "affine-workloads", "openwiki-workloads"],
+        "Photos, social and finance": ["immich-workloads", "mastodon-workloads", "sure-workloads"]
+      }
+    },
+    {
+      "slug": "network",
+      "title": "Network and Access",
+      "groups": {
+        "DNS": ["adguard-workloads", "tailnet-dns-workloads", "platform-dns-workloads"],
+        "Remote access": ["tailscale-workloads", "tailscale-ci-api-proxy-workloads", "public-tunnel-workloads"],
+        "Routing and certificates": ["traefik-workloads", "istio-workloads", "cert-manager-workloads"],
+        "Cluster networking": ["platform-cilium-workloads", "platform-multus-workloads"]
+      }
+    },
+    {
+      "slug": "delivery",
+      "title": "Software Delivery",
+      "groups": {
+        "Updates and review": ["renovate-workloads", "policy-bot-workloads"],
+        "Container images": ["harbor-workloads", "platform-image-policy-workloads", "argocd-image-updater-workloads"],
+        "Deployment and secrets": ["argocd-self-management-workloads", "external-secrets-workloads"]
+      }
+    },
+    {
+      "slug": "operations",
+      "title": "Infrastructure and Monitoring",
+      "groups": {
+        "Metrics and availability": ["prometheus-workloads", "grafana-workloads", "uptime-kuma-workloads", "metrics-server-workloads"],
+        "Device management": ["fleet-http", "fleet-workloads"],
+        "Scheduling and storage": ["descheduler-freshness", "cordium-local-path-provisioner-workloads", "nfs-subdir-external-provisioner-workloads"]
+      }
+    }
+  ],
   "apps": [
     {
       "id": "adguard",
