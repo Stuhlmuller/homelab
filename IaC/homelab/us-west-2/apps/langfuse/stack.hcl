@@ -30,11 +30,10 @@ inputs = {
       use_proxy_reader = true
       helm             = { name = "langfuse.langfuse.worker.image.repository", tag = "langfuse.langfuse.worker.image.tag" }
       }, {
-      alias            = "postgres"
-      image_name       = "harbor.stinkyboi.com/proxy-dockerhub/pgvector/pgvector:0.8.7-pg17-bookworm"
-      source_paths     = ["clusters/homelab/apps/langfuse/values.yaml"]
-      use_proxy_reader = true
-      helm             = { spec = "datastoreImages.postgres" }
+      alias        = "postgres"
+      image_name   = "harbor.stinkyboi.com/mirror/dhi.io/pgvector:pg17-debian13"
+      source_paths = ["clusters/homelab/apps/langfuse/values.yaml"]
+      helm         = { spec = "datastoreImages.postgres" }
       }, {
       alias            = "valkey"
       image_name       = "harbor.stinkyboi.com/proxy-dockerhub/valkey/valkey:8.0"
