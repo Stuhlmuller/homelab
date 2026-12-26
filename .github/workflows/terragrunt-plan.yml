@@ -136,4 +136,7 @@ jobs:
         if: ${{ !cancelled() && steps.plan.outcome == 'success' }}
         run: >-
           find "$RUNNER_TEMP/plan.out" -type f -name tfplan.json
-          -exec checkov --framework terraform_plan --skip-download --file {} + >/dev/null 2>&1
+          \( -path '*/us-west-2/operator/application-backup-storage/tfplan.json'
+          -exec checkov --framework terraform_plan --skip-download
+          --repo-root-for-plan-enrichment IaC/terragrunt-catalog/modules/aws-backup-bucket --file {} +
+          -o -exec checkov --framework terraform_plan --skip-download --file {} + \) >/dev/null 2>&1
