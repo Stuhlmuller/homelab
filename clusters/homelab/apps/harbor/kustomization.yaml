@@ -4,7 +4,6 @@ components:
   - ../../components/ambient-gateway
   - ../../components/publish-gateway
   - ../../components/compass
-  - ../../components/exclusive-batch
 resources:
   - httproute.yaml
   - namespace.yaml

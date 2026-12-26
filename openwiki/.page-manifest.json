@@ -30,11 +30,11 @@
       "completedRunId": "11d40310-ec0e-4ba5-a54a-a95c6ec8a317"
     },
     "/openwiki/architecture/secrets-and-identity.md": {
-      "gitHead": "a8c73958ca51a8aee2e943ca162ac1b29746d3f7",
-      "sourceFingerprint": "sha256:f4cb0c3f211af2faa59ddb7648486ceba05630b1880735c6dd434594216d19b9",
-      "pageVersion": "sha256:399ed605fc7f5db6458d4b584d8207d95539498bc92da9404e8a4f1ef7f3fa56",
+      "pageVersion": "sha256:ade962e8ce23985a74e3f3aba4c0641c2a10d37c8cebcb8c93f3d78121ba13eb",
       "completedBy": "codex",
-      "completedRunId": "3d61ed8b-e194-46b8-92a7-a9d50b965162"
+      "completedRunId": "932d3eef-36f9-4cf9-9619-279526a435c5",
+      "gitHead": "6707fd098e4f91bd92afcf9b9789e744d270849e",
+      "sourceFingerprint": "sha256:18317780e369d77200012eb505d9bf07266b5fc6a161f471c1f1936a0e9d41bc"
     },
     "/openwiki/architecture/storage-and-state.md": {
       "pageVersion": "sha256:30d808a2d5fc60610ab227f0d52375373ddab6e1aa723b04b80db81e90479704",
@@ -233,11 +233,11 @@
       "completedRunId": "c673c990-53ff-45a8-83f3-82cc417c17be"
     },
     "/openwiki/operations/harbor-oci.md": {
-      "gitHead": "4c11bdf7721932830af872c8a407a03142c07489",
-      "sourceFingerprint": "sha256:70e7034224f46f01904878b750dc8a5ce6ff9af0b11171cb737b7b5bc8fad4df",
-      "pageVersion": "sha256:fdd3a3d613c1ed344596f639695794d345de9a602482c1864ffc1e987d2f00b8",
+      "pageVersion": "sha256:63f765f32c6b18a4f6044a1cd2e2f35cc44f85524519bd6bf641a1426f18dd75",
       "completedBy": "codex",
-      "completedRunId": "efb54b70-10da-44b9-ba70-ff9e1ff1ee51"
+      "completedRunId": "932d3eef-36f9-4cf9-9619-279526a435c5",
+      "gitHead": "6707fd098e4f91bd92afcf9b9789e744d270849e",
+      "sourceFingerprint": "sha256:18317780e369d77200012eb505d9bf07266b5fc6a161f471c1f1936a0e9d41bc"
     },
     "/openwiki/operations/openclaw-personal-assistant.md": {
       "gitHead": "23227e92bf864fa8e4744aa0b23f5802de05d498",

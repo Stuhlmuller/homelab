@@ -4,6 +4,8 @@ title: "Harbor OCI"
 description: "Harbor ownership, immutable image publication, scanning, recovery and acceptance boundaries."
 tags: [harbor, images, registry, security]
 sources:
+  - id: openwiki-source-8a2377ac2fdb82f6c06118c7
+    resource: repo://clusters/homelab/apps/harbor/chart-mirror.yaml
   - id: openwiki-source-74e567bdbfbffb71b0609632
     resource: repo://clusters/homelab/apps/harbor/exporter-mtls.yaml
   - id: openwiki-source-64bca48d4f10b0676e24742b
@@ -44,10 +46,12 @@ sources:
     resource: repo://clusters/homelab/platform/image-policy/kustomization.yaml
   - id: openwiki-source-39361a18d9768ea863a2c472
     resource: repo://clusters/homelab/talos/patches/harbor-registry-host.yaml
-generated: { by: "codex", at: "2026-12-26T18:25:43.485Z" }
+  - id: openwiki-source-e92c96f4bbaf34c13dc8939e
+    resource: repo://IaC/homelab/us-west-2/apps/harbor-runtime/stack.hcl
+generated: { by: "codex", at: "2026-12-26T19:09:50.710Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T18:46:26.958Z
+    at: 2026-12-26T19:09:50.710Z
 ---
 
 # Harbor Private OCI Registry
@@ -210,6 +214,12 @@ subsequent Kubernetes inventory found none of the reviewed pods. The cleanup
 preserved active pods, recent failures, and Job history.
 
 ## Helm chart publication
+
+Check the `harbor-chart-mirror` CronJob in `harbor-runtime` for the
+publisher image and schedule. [Image Updater](../../IaC/homelab/us-west-2/apps/harbor-runtime/stack.hcl)
+tracks stable Flux Mirror releases through Harbor. The parent `harbor`
+Application owns the chart catalog, credentials and network policy.
+Updating the publisher leaves the chart versions in the catalog unchanged.
 
 The [Istio sources](../../IaC/homelab/us-west-2/apps/istio/stack.hcl),
 [cert-manager](../../IaC/homelab/us-west-2/apps/cert-manager/stack.hcl) and

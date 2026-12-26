@@ -27,6 +27,12 @@ inputs = {
       ]
       use_proxy_reader = true
       kustomize        = { name = "harbor.stinkyboi.com/proxy-dockerhub/library/python" }
+      }, {
+      alias            = "flux-mirror"
+      image_name       = "harbor.stinkyboi.com/proxy-ghcr/fluxcd/flux-mirror:stable-semver-v0.17.0"
+      source_paths     = ["clusters/homelab/apps/harbor/runtime/chart-mirror-cronjob.yaml"]
+      use_proxy_reader = true
+      kustomize        = { name = "harbor.stinkyboi.com/proxy-ghcr/fluxcd/flux-mirror" }
     }]
   }
   spec = {
