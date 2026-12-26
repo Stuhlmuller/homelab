@@ -227,8 +227,7 @@ def stable_digest(repository, channel, targets, headers):
     )
 
 
-# Raising a major or resuming a failed rollout requires a Git change.
-MEDIA = {"radarr": 7, "sonarr": 4, "prowlarr": 3, "bazarr": 1}
+MEDIA = {"radarr", "sonarr", "prowlarr", "bazarr"}
 MEDIA_LOCK = threading.Lock()
 
 
@@ -455,11 +454,7 @@ def media_digest(name, candidate):
             return None
         release = media_version(name, candidate)
         installed = media_version(name, current)
-        if (
-            release[0] != MEDIA[name]
-            or installed[0] != MEDIA[name]
-            or release <= installed
-        ):
+        if release <= installed:
             print("media review required", name, installed, release, flush=True)
             return None
         if not backups_current(name, now):

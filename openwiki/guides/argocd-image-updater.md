@@ -5,15 +5,17 @@ description: "Argo CD Image Updater for the homelab."
 tags: [homelab, guides]
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T08:30:29.038Z
+    at: 2026-12-26T12:21:09.152Z
 sources:
+  - id: openwiki-source-b365e20c986837a0fe855cc6
+    resource: repo://clusters/homelab/apps/argocd-image-updater/promotion.py
   - id: openwiki-source-586287701f5fb195660044ae
     resource: repo://clusters/homelab/apps/bazarr/values.yaml
   - id: openwiki-source-15c2f9890debd09f0fa081ee
     resource: repo://IaC/homelab/us-west-2/apps/seerr/stack.hcl
   - id: openwiki-source-c0298bf2a9abe434d64356e2
     resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf
-generated: { by: "codex", at: "2026-12-26T07:52:01.732Z" }
+generated: { by: "codex", at: "2026-12-26T12:21:09.152Z" }
 ---
 
 # Argo CD Image Updater
@@ -169,15 +171,13 @@ existing fresh Prometheus workload-health signals. This covers readiness and
 observed generation, not registry access or successful image updates.
 
 ## Media update policy
-
-The existing digest registrations for Radarr 7, Sonarr 4, Prowlarr 3 and
+Radarr, Sonarr, Prowlarr and Bazarr use the
+[promotion adapter](../../clusters/homelab/apps/argocd-image-updater/promotion.py).
 Bazarr 1 use the [promotion adapter](../../clusters/homelab/apps/argocd-image-updater/promotion.py).
 After seven days the adapter compares the installed digest with the candidate.
 It checks Harbor's LinuxServer version labels for Linux amd64 and arm64.
-Both platforms must agree on a stable version. Newer builds, patches and
-minor releases within the approved major qualify. A major upgrade needs
-a PR that updates the Git pin, accounts for the live Helm override and
-changes the major in `MEDIA`. Check application migrations before merging.
+Both platforms must agree on a stable version. A newer release or rebuild
+qualifies, including a new major. Equal and older versions stay blocked.
 
 The controller reads only the named media Deployments and backup CronJobs
 through the [media reader](../../clusters/homelab/apps/media-postgres/media-updater-reader.yaml).
@@ -213,7 +213,7 @@ Run `python3 -B -m unittest` in the updater directory before rollout.
 
 The [Radarr stack](../../IaC/homelab/us-west-2/apps/radarr/stack.hcl) tracks
 [LinuxServer’s stable channel](https://docs.linuxserver.io/images/docker-radarr/)
-through `mirror/linuxserver/radarr:latest`. The media policy holds major releases for review.
+through `mirror/linuxserver/radarr:latest`.
 The [chart values](../../clusters/homelab/apps/radarr/values.yaml) share the
 Radarr digest between PostgreSQL setup and the app through controller defaults.
 Directory preparation keeps its own pinned BusyBox image.
@@ -366,7 +366,7 @@ before clearing holds. Resume the updater only after the channel is healthy.
 ## Media application channels
 
 The Sonarr, Prowlarr, Seerr and Maintainerr stacks give Image Updater the
-application image in app-template. Only Seerr and Maintainerr track across majors. Use the
+application image in app-template. All four track across majors. Use the
 [LinuxServer release mirrors](../operations/harbor-oci.md) for Sonarr and
 Prowlarr and the GHCR proxy for Maintainerr. [Seerr](../runbooks/seerr.md)
 tracks `preview-new-oidc` through Harbor’s Docker Hub proxy. Keep a verified

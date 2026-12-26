@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d5c19c95d7d8f2b81b0b58cc1fcb52226bb3ddba32ef8274bc78188709617dee",
+  "pageVersion": "sha256:02421f9316f00acb8ebf48101ca83d793e47fe7deefab4e258684462183776d7",
   "claims": [
     {
       "id": "claim_7ca3093989c54392a59aa3da83066a09",
@@ -35,10 +35,20 @@
           "version": "repo-lines-v1:sha256:d0794673be3f5dc10f5aaaf220b78126a4176e85a6a75f6b795d97b5d3ea67c7:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDA3OTQ2NzNiZTNmNWRjMTBmNWFhYWYyMjBiNzgxMjZhNDE3NmU4NWE2YTc1ZjZiNzk1ZDk3YjVkM2VhNjdjNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDA3OTQ2NzNiZTNmNWRjMTBmNWFhYWYyMjBiNzgxMjZhNDE3NmU4NWE2YTc1ZjZiNzk1ZDk3YjVkM2VhNjdjNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTVjOTNlNjM0MTliMzA5YzAyM2Q5ODdlYWYwYmMxNzhhZjY0ZDRlNWYyNGU1NTVmOWI4ODBkN2FmZjJiNjQxMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjIsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGY3MzlhMDZjMWNiYjEyNDRlMzM2M2QzOGJjZjlmYTUwY2U4NGZlZDM5OWMyMTkzYTNjN2YwOGQ1OTkxOGIyYSJ9"
         }
       ]
+    },
+    {
+      "id": "claim_7361087815d5408f88821ece4634be53",
+      "statement": "The media adapter accepts newer releases across majors only after checking health, version ordering and backup freshness.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/argocd-image-updater/promotion.py#L453-L462",
+          "version": "repo-lines-v1:sha256:8fd74572fe416a5eb9f09a7994efaad54fffb0d3e8569c309e1ce8507296e67b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhkMzNlNWQ3MDVkMWRmZTUzMDJlYzBjZGI3MTcxN2I3MGI1OGY1ZmQzYjU3NTI1OWQ3MGI3MzQzNGFjNDBlN2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyMDc4MzkyZmZlOTM1MTNhNGNlYzA2MjQ2ODZhOTcyM2Y4MzgxYjM4YTNjNjBmYWQ0NmYzYjEwYTc2NjVlN2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIzMTViODJhNDUwM2YxZjhiOTI0NTQyZGQzZGZiMzc5ZDAxNTIxNjk1NjMwMjdjNTI5NmNmOTk1NTMxMGFmNzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE3MmY1ZmVjN2FkYmFkNjQ5ZTI0MmQyMzI4ZTY3Y2Y3NThiYTZmYmI3ZDVkNDhmODUxODgwODM2NDgzZjlhMzQifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T08:30:29.038Z"
+    "at": "2026-12-26T12:21:09.152Z"
   }
 }
