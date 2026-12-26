@@ -232,9 +232,9 @@ Changing the bootstrap Secret alone does not update an existing database.
 
 Grafana accepts `monitoring-users` as Viewer and `monitoring-admins` as
 organization Admin when assigned to its client. Admin takes precedence.
-Keep server administration separate. The unbound `grafana-pilot`
-group is only a rollback option. For rollback restore the old client binding before reverting
-the mapping.
+Keep server administration separate. The old Viewer group is no longer
+accepted. For rollback, restore the previous Grafana mapping and verify
+local login before changing the issuer binding.
 
 ## Additional native clients
 
