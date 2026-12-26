@@ -15,6 +15,11 @@ inputs = {
   image_update = {
     paused = false
     images = [{
+      alias        = "checkpoint"
+      image_name   = "harbor.stinkyboi.com/mirror/docker.io/library/busybox:1.38.0"
+      source_paths = ["clusters/homelab/apps/opengym/workload.yaml"]
+      kustomize    = { name = "harbor.stinkyboi.com/mirror/docker.io/library/busybox" }
+      }, {
       alias            = "api"
       image_name       = "harbor.stinkyboi.com/proxy-ghcr/duartesantos8/opengym-api:1.4.7"
       source_paths     = ["clusters/homelab/apps/opengym/workload.yaml"]
