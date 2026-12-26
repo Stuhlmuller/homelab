@@ -201,6 +201,7 @@ DHI_CHANNELS = (
     ("vpa-recommender", "1-debian13", "mirror/dhi.io"),
     ("postgres", "{17,18}-debian13", "mirror/dhi.io"),
     ("pgvector", "pg{16,17}-debian13", "mirror/dhi.io"),
+    ("descheduler", "0.37-debian13", "mirror/dhi.io"),
 )
 
 
