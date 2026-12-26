@@ -120,8 +120,7 @@ prometheus:
     image:
       registry: harbor.stinkyboi.com
       repository: mirror/dhi.io/prometheus
-      tag: 3.17.0-debian13
-      sha: 9bce8c6df62b38d881f8646d49ee0152b0c29060e40a8feb4c4705eac53402d5
+      tag: 3.17.0-debian13@sha256:9bce8c6df62b38d881f8646d49ee0152b0c29060e40a8feb4c4705eac53402d5
     resources:
       requests:
         memory: 1536Mi
@@ -167,8 +166,7 @@ alertmanager:
     image:
       registry: harbor.stinkyboi.com
       repository: mirror/dhi.io/alertmanager
-      tag: 0.35.1-debian13
-      sha: 426da87ec67b99a5b056f6732ef9f8e2287d1e3fd538cd779f832158bb33051b
+      tag: 0.35.1-debian13@sha256:426da87ec67b99a5b056f6732ef9f8e2287d1e3fd538cd779f832158bb33051b
     # checkov:skip=CKV_SECRET_6: Kubernetes Secret resource name, not secret material.
     configSecret: alertmanager-discord-webhook
     podMetadata:

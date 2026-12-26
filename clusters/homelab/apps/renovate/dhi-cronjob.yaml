@@ -1,0 +1,112 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: renovate-dhi
+  namespace: automation
+  annotations:
+    checkov.io/skip1: CKV_K8S_22=Renovate installs package-manager tools under image-managed paths at runtime; this job uses ephemeral storage.
+  labels:
+    homelab.stuhlmuller.dev/batch: exclusive
+    app.kubernetes.io/name: renovate
+    app.kubernetes.io/part-of: homelab-automation
+spec:
+  suspend: false
+  schedule: "42 * * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 900
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 900
+      backoffLimit: 0
+      podReplacementPolicy: Failed
+      template:
+        metadata:
+          annotations:
+            sidecar.istio.io/inject: "false"
+          labels:
+            app.kubernetes.io/name: renovate
+            app.kubernetes.io/part-of: homelab-automation
+            app.kubernetes.io/component: primary
+        spec:
+          automountServiceAccountToken: false
+          serviceAccountName: renovate
+          nodeSelector:
+            homelab.stuhlmuller.dev/batch-memory: 6gi-plus
+          # Use the Harbor-only listener; keep the canonical hostname for TLS.
+          hostAliases:
+            - ip: 10.96.0.50
+              hostnames: [harbor.stinkyboi.com]
+          restartPolicy: Never
+          securityContext:
+            runAsUser: 12021
+            runAsGroup: 0
+            runAsNonRoot: true
+            fsGroup: 12021
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: renovate
+              image: harbor.stinkyboi.com/mirror/renovatebot/renovate:latest@sha256:cd8c4b60e1fd612ad9d571919d31b55c8c628c1535fb3bd3801a8a105cf25d51
+              imagePullPolicy: IfNotPresent
+              resources:
+                requests:
+                  cpu: 250m
+                  memory: 512Mi
+                  ephemeral-storage: 1Gi
+                limits:
+                  cpu: "2"
+                  memory: 1536Mi
+                  ephemeral-storage: 8Gi
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+                readOnlyRootFilesystem: false
+              volumeMounts:
+                - name: config
+                  mountPath: /usr/src/app/config.js
+                  subPath: dhi.js
+                  readOnly: true
+                - name: config
+                  mountPath: /usr/src/app/primary.js
+                  subPath: config.js
+                  readOnly: true
+                - name: config
+                  mountPath: /usr/src/app/dhi.json
+                  subPath: dhi.json
+                  readOnly: true
+                - name: github-app
+                  mountPath: /var/run/secrets/renovate
+                  readOnly: true
+                - name: harbor-reader
+                  mountPath: /var/run/secrets/renovate-harbor
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: config
+              configMap:
+                name: renovate-config
+            - name: harbor-reader
+              secret:
+                secretName: renovate-homelab-pull
+                defaultMode: 0440
+                items:
+                  - key: .dockerconfigjson
+                    path: config.json
+            - name: github-app
+              secret:
+                secretName: renovate
+                defaultMode: 0440
+                items:
+                  - key: issuer-id
+                    path: issuer-id
+                  - key: private-key
+                    path: private-key
+            - name: tmp
+              emptyDir:
+                sizeLimit: 8Gi
