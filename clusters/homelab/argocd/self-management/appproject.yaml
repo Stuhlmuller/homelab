@@ -9,28 +9,10 @@ metadata:
 spec:
   description: Homelab platform and applications with audited or pending cluster-scoped requirements.
   sourceRepos:
+    # Exact Git sources for manifests. All Helm and OCI sources use Harbor.
     - https://github.com/Stuhlmuller/homelab.git
     - https://github.com/kubernetes/autoscaler.git
-    - https://argoproj.github.io/argo-helm
-    - https://bjw-s-labs.github.io/helm-charts
-    - https://charts.external-secrets.io
-    - https://charts.jetstack.io
-    - https://charts.crossplane.io/stable
-    - https://grafana-community.github.io/helm-charts
-    - https://helm.goharbor.io
-    - https://helm.cilium.io
-    - https://blob.istio.io/istio-release/charts
-    - https://istio-release.storage.googleapis.com/charts
-    - https://kubernetes-sigs.github.io/descheduler
-    - https://kubernetes-sigs.github.io/metrics-server/
-    - https://kubernetes-sigs.github.io/nfs-subdir-external-provisioner/
     - https://github.com/rancher/local-path-provisioner.git
-    - https://pkgs.tailscale.com/helmcharts
-    - https://prometheus-community.github.io/helm-charts
-    - ghcr.io/adinhodovic/charts
-    - ghcr.io/berriai
-    - oci://codeberg.org/k8s-gateway/charts/k8s-gateway
-    - ghcr.io/langfuse/langfuse-k8s/charts
     - harbor.stinkyboi.com/mirror/helm
     - harbor.stinkyboi.com/proxy-codeberg/k8s-gateway/charts
     - harbor.stinkyboi.com/proxy-ghcr/argoproj/argo-helm
@@ -44,7 +26,6 @@ spec:
     - harbor.stinkyboi.com/proxy-ghcr/prometheus-community/charts
     - harbor.stinkyboi.com/proxy-quay/cilium/charts
     - harbor.stinkyboi.com/proxy-quay/jetstack/charts
-    - docker.io/envoyproxy
   destinations:
     - server: https://kubernetes.default.svc
       namespace: ai
