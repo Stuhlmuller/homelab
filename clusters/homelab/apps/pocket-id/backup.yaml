@@ -85,8 +85,12 @@ spec:
                     SELECT 'Restored initial owner passkeys: ' || count(DISTINCT w.credential_id)
                     FROM webauthn_credentials w JOIN audit_logs a ON w.user_id = a.user_id
                     WHERE a.event = 'ACCOUNT_CREATED' AND a.data::jsonb->>'method' = 'initial_setup';
-                    SELECT 'Restored pilot clients: ' || count(*) FROM clients
-                    WHERE id IN ('homelab-grafana', 'homelab-compass');"
+                    SELECT 'Restored active clients: ' || count(*) FROM clients WHERE NOT disabled;
+                    SELECT 'Restored restricted PKCE clients with groups: ' || count(*)
+                    FROM clients c WHERE NOT disabled AND pkce_enabled AND is_group_restricted
+                      AND EXISTS (SELECT FROM clients_allowed_user_groups WHERE client_id = c.id);
+                    SELECT 'Restored groups: ' || count(*) FROM user_groups;
+                    SELECT 'Restored memberships: ' || count(*) FROM user_groups_users;"
                   pg_ctl -D "$PGDATA" -w stop
                   (cd "$temporary" && sha256sum database.dump > SHA256SUMS)
                   mv -T "$temporary" "$backup"

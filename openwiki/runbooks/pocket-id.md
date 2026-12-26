@@ -79,13 +79,17 @@ Keep the [matching key](../architecture/secrets-and-identity.md#pocket-id-recove
 and its recovery permissions separate from dumps.
 
 ```sh
-kubectl -n pocket-id get job pocket-id-pilot-restore
+kubectl -n pocket-id get job pocket-id-access-restore
 kubectl -n pocket-id get cronjob pocket-id-postgres-backup
 kubectl -n pocket-id get prometheusrule pocket-id
 ```
 
 Expect a complete Job with `Restored administrator with registered passkey: t` in its logs, recent daily success after the first schedule and
 loaded availability and backup alerts. On failure inspect Job events and
+Compare the active client and restricted PKCE client counts with live
+assignments, including groups and memberships. The old pilot query only
+counted Grafana and Compass. Keep the archive even if authorization has
+drifted and investigate the discrepancy before promoting a recovery.
 PVC capacity. Retain the last verified dump. A schema check alone cannot
 prove that saved passkeys and signing keys work.
 
