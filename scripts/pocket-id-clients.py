@@ -6,6 +6,7 @@ import json
 import subprocess
 
 NATIVE_CLIENTS = {
+    "home-assistant": ["https://home.stinkyboi.com/auth/oidc/callback"],
     "grafana": ["https://grafana.stinkyboi.com/login/generic_oauth"],
     "affine": ["https://affine.stinkyboi.com/oauth/callback"],
     "langfuse": ["https://langfuse.stinkyboi.com/api/auth/callback/custom"],
@@ -17,6 +18,7 @@ NATIVE_CLIENTS = {
 }
 
 NATIVE_GROUPS = {
+    "home-assistant": ("home-users",),
     "grafana": ("monitoring-users", "monitoring-admins"),
     "immich": ("photos-users",),
     "affine": ("productivity-users",),

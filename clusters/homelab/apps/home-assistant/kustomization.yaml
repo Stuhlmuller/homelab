@@ -12,5 +12,6 @@ resources:
   - networkpolicy.yaml
   - serviceaccount.yaml
   - egress-policy.yaml
+  - oidc.yaml
   - access.yaml
   - gateway.yaml
