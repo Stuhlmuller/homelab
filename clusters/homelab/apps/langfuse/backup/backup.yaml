@@ -1,0 +1,176 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  namespace: langfuse
+  name: langfuse-backup
+  labels:
+    homelab.stuhlmuller.dev/batch: exclusive
+spec:
+  schedule: '35 19 * * *'
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 1800
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 3600
+      backoffLimit: 1
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: langfuse-backup
+        spec:
+          nodeSelector:
+            homelab.stuhlmuller.dev/batch-memory: 6gi-plus
+          serviceAccountName: langfuse-backup
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          securityContext:
+            fsGroup: 65534
+            runAsUser: 65534
+            runAsGroup: 65534
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
+          imagePullSecrets:
+            - name: harbor-proxy-dockerhub-pull
+          initContainers:
+            - name: clickhouse
+              image: harbor.stinkyboi.com/proxy-dockerhub/clickhouse/clickhouse-server:26.4@sha256:c7796a1335d14385c052f10061cf719f4a368a908432ec25980860b1333e9ccd
+              command: [/bin/sh, -ecu]
+              env:
+                - &pod
+                  name: POD_UID
+                  valueFrom:
+                    fieldRef: {fieldPath: metadata.uid}
+              args:
+                - |
+                  umask 077
+                  CLICKHOUSE_PASSWORD="$(cat /run/credentials/password)"
+                  test -n "$CLICKHOUSE_PASSWORD"
+                  export CLICKHOUSE_PASSWORD
+                  awk '$2 == "/backups" && $3 == "nfs4" && $4 ~ /vers=4\.1,/ && $4 ~ /,hard,/ {ok=1} END {exit !ok}' /proc/mounts
+                  # Expire abandoned staging only, never published recovery points.
+                  find /backups -mindepth 1 -maxdepth 1 -type d -name '.langfuse-????????-????-????-????-????????????' -mtime +2 -exec rm -rf -- {} +
+                  stage="/backups/.langfuse-$POD_UID"
+                  mkdir "$stage"
+                  file="daily-$POD_UID.zip"
+                  trap 'rm -f "/archives/$file"' EXIT
+                  clickhouse-client --host langfuse-clickhouse --receive_timeout 900 \
+                    -q "BACKUP DATABASE default TO File('/var/lib/clickhouse/backups/$file')"
+                  unset CLICKHOUSE_PASSWORD
+                  cd "$stage" || exit 1
+                  cp "/archives/$file" clickhouse.zip
+                  sync clickhouse.zip
+                  cmp "/archives/$file" clickhouse.zip
+                  sha256sum clickhouse.zip > SHA256SUMS
+                  echo '<clickhouse><backups><allowed_path>/backups</allowed_path></backups></clickhouse>' > /tmp/restore.xml
+                  clickhouse-local --config-file /tmp/restore.xml --path /tmp/restore --max_threads 2 \
+                    -q "RESTORE DATABASE default AS restored FROM File('$stage/clickhouse.zip');
+                        SELECT throwIf(count() = 0) FROM restored.schema_migrations;
+                        SELECT count(), uniqExact(trace_id) FROM restored.events_full FINAL;
+                        SELECT count() FROM restored.events_core FINAL;"
+              securityContext: &restricted
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              resources:
+                requests: {cpu: 150m, memory: 768Mi, ephemeral-storage: 1Gi}
+                limits: {cpu: "1", memory: 1536Mi, ephemeral-storage: 8Gi}
+              volumeMounts:
+                - name: clickhouse-credentials
+                  mountPath: /run/credentials
+                  readOnly: true
+                - &backups
+                  name: backups
+                  mountPath: /backups
+                - name: archives
+                  mountPath: /archives
+                  subPath: backups
+                - name: restore
+                  mountPath: /tmp
+            - name: valkey
+              image: harbor.stinkyboi.com/proxy-dockerhub/valkey/valkey:8.0@sha256:4436c94fc34ce4af0354b9379d433a1f258998fb955f995c89822f98c14a8cab
+              command: [/bin/sh, -ecu]
+              env:
+                - *pod
+              args:
+                - |
+                  umask 077
+                  REDISCLI_AUTH="$(cat /run/credentials/password)"
+                  test -n "$REDISCLI_AUTH"
+                  export REDISCLI_AUTH
+                  cd "/backups/.langfuse-$POD_UID" || exit 1
+                  valkey-cli -h langfuse-valkey --rdb dump.rdb
+                  unset REDISCLI_AUTH
+                  sync dump.rdb
+                  valkey-check-rdb dump.rdb
+                  sha256sum dump.rdb >> SHA256SUMS
+                  cp dump.rdb /tmp/dump.rdb
+                  valkey-server --port 0 --unixsocket /tmp/check.sock --dir /tmp \
+                    --daemonize yes --save "" --appendonly no
+                  trap 'valkey-cli -s /tmp/check.sock shutdown nosave' EXIT
+                  timeout 60 sh -c 'until valkey-cli -s /tmp/check.sock ping | grep -qx PONG; do sleep 1; done'
+                  valkey-cli -s /tmp/check.sock -e DBSIZE
+              securityContext: *restricted
+              resources:
+                requests: {cpu: 50m, memory: 128Mi}
+                limits: {cpu: "1", memory: 512Mi}
+              volumeMounts:
+                - name: valkey-credentials
+                  mountPath: /run/credentials
+                  readOnly: true
+                - *backups
+                - name: valkey
+                  mountPath: /tmp
+          containers:
+            - name: backup
+              image: harbor.stinkyboi.com/proxy-dockerhub/pgvector/pgvector:0.8.7-pg17-bookworm@sha256:0a547a6067fdea4eec4cfb0887c4ddae2e91b1932cecc071541c14ee318312ce
+              command: [/bin/sh, -ec]
+              env:
+                - *pod
+                - {name: PGHOST, value: langfuse-postgres}
+                - {name: PGUSER, value: langfuse}
+                - name: RESTORE_CHECK
+                  value: SELECT EXISTS (SELECT FROM projects) AND EXISTS (SELECT FROM users)
+              securityContext: *restricted
+              resources:
+                requests: {cpu: 50m, memory: 256Mi}
+                limits: {cpu: "1", memory: 768Mi}
+              volumeMounts:
+                - *backups
+                - name: scratch
+                  mountPath: /scratch
+                - name: credentials
+                  mountPath: /run/credentials
+                  readOnly: true
+          volumes:
+            - name: archives
+              persistentVolumeClaim:
+                claimName: langfuse-clickhouse-local
+            - name: backups
+              persistentVolumeClaim:
+                claimName: langfuse-backup-nfs41
+            - name: credentials
+              secret:
+                secretName: langfuse-secrets
+                items:
+                  - {key: postgres-password, path: password}
+            - name: scratch
+              emptyDir: {sizeLimit: 1Gi}
+            - name: valkey
+              emptyDir: {sizeLimit: 512Mi}
+            - name: restore
+              emptyDir: {sizeLimit: 6Gi}
+            - name: clickhouse-credentials
+              secret:
+                secretName: langfuse-secrets
+                items:
+                  - {key: clickhouse-password, path: password}
+            - name: valkey-credentials
+              secret:
+                secretName: langfuse-secrets
+                items:
+                  - {key: redis-password, path: password}

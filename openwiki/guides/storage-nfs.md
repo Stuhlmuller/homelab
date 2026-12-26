@@ -12,6 +12,8 @@ sources:
     resource: repo://clusters/homelab/apps/deluge/restore-verification.yaml
   - id: openwiki-source-653e94c230cb8a02b742f512
     resource: repo://clusters/homelab/apps/deluge/values.yaml
+  - id: openwiki-source-57ae8a9600db5322502dd569
+    resource: repo://clusters/homelab/apps/langfuse/backup/backup.yaml
   - id: openwiki-source-7d61bf12236892372d9894ad
     resource: repo://clusters/homelab/apps/langfuse/identity-chart/templates/datastores.yaml
   - id: openwiki-source-3a62d87075f123b82d7e0038
@@ -24,10 +26,12 @@ sources:
     resource: repo://clusters/homelab/apps/openclaw/values.yaml
   - id: openwiki-source-92474bde813160a39df91250
     resource: repo://clusters/homelab/apps/prowlarr/values.yaml
-generated: { by: "codex", at: "2026-12-26T17:39:06.882Z" }
+  - id: openwiki-source-04538005944e7adc2f3ba989
+    resource: repo://clusters/homelab/components/postgres-backup-restore/kustomization.yaml
+generated: { by: "codex", at: "2026-12-26T18:22:29.792Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T18:15:34.611Z
+    at: 2026-12-26T18:22:29.792Z
 ---
 
 # NFS Storage
@@ -49,6 +53,8 @@ Any retained QNAP archives still depend on the NAS. For approved recovery
 from a historical QNAP or S3 set, see
 [Retained Octelium archives](application-recovery.md#retained-octelium-archives).
 
+## Langfuse daily backups
+
 Langfuse uses retained single-writer volumes on the Acer SSD for PostgreSQL
 (20Gi), Valkey (8Gi) and ClickHouse (100Gi). Check that each
 `langfuse-<store>-local` claim mounts XFS on Acer under
@@ -57,14 +63,36 @@ directories must be empty, owned by 65534:65534 and mode 0700 before restore.
 Keep the original `langfuse-<store>-data` NFS claims offline. They become
 stale with the first local write. Loss of Acer stops all three services.
 
+The [backup CronJob](../../clusters/homelab/apps/langfuse/backup/backup.yaml)
+runs at 19:35 UTC on Acer. Check `kubectl -n langfuse get cronjob langfuse-backup`
+and the latest Job. Investigate missed runs, scheduling pressure or restore
+failures before relying on the nominal 24-hour recovery point. To repeat
+outside the scheduled window with no other run active, use
+`kubectl -n langfuse create job --from=cronjob/langfuse-backup langfuse-check-$(date +%s)`.
+Inspect the clickhouse, valkey and backup container logs. A successful
+Job restores all three archives in scratch and publishes a timestamped
+`langfuse-YYYYMMDDTHHMMSSZ` directory on `langfuse-backup-nfs41`.
+It rotates sets older than 14 full days after success. Ignore hidden staging.
+These online snapshots are sequential. Reconcile queued work against
+database state before restarting workers. Use a fenced copy for cutovers.
+
+**Recover a daily set.** Stop writers as below. Mount the retained QNAP
+claim read-only and run `sha256sum -c SHA256SUMS` in one complete set.
+Use `database.dump` and `clickhouse.zip` with the restore steps below.
+For Valkey, place `dump.rdb` in an empty data directory. Start isolated
+with AOF disabled and only a Unix socket. Confirm key counts, enable AOF
+with `CONFIG SET appendonly yes` and wait for a successful rewrite in
+`INFO persistence`. Stop cleanly, then verify a restart with the production
+AOF settings before admitting traffic. Never mix an old AOF with this RDB.
+
 **Manual Langfuse recovery.** Pause Langfuse Argo CD auto-sync, stop web
 then worker and verify no app clients remain. Preserve the matching secret
 versions, images and S3 objects. Export PostgreSQL with `pg_dump -Fc` as
 `langfuse`, run ClickHouse `BACKUP DATABASE default` to a unique ZIP under
 its allowed backups directory, and stop Valkey cleanly before copying all of
 `/data` including the multipart AOF. Keep a private, checksummed set off
-Acer. Verify copies against their sources. There is no scheduled database
-backup. Recovery is limited to the last tested set. Raw events expire from
+Acer. Verify copies against their sources. Recovery is limited to the last tested
+set. Raw events expire from
 S3 after 30 days and cannot replace database backups.
 
 Stop existing database writers before changing claims. Restore into empty

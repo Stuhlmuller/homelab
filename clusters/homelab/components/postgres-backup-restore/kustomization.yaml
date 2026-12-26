@@ -1,12 +1,12 @@
 apiVersion: kustomize.config.k8s.io/v1alpha1
 kind: Component
-# Both databases are named after their application role.
+# Databases are named after their application role.
 patches:
   - target:
       group: batch
       version: v1
       kind: CronJob
-      name: (litellm|n8n)-postgres-backup
+      name: ((litellm|n8n)-postgres|langfuse)-backup
     patch: |-
       apiVersion: batch/v1
       kind: CronJob
@@ -24,7 +24,7 @@ patches:
                         umask 077
                         set -u
                         case "$PGUSER:$PGHOST" in
-                          n8n:n8n-postgres|litellm:litellm-postgres) ;;
+                          n8n:n8n-postgres|litellm:litellm-postgres|langfuse:langfuse-postgres) ;;
                           *) exit 1 ;;
                         esac
                         awk '$2 == "/backups" {
@@ -57,7 +57,7 @@ patches:
                         export PGCONNECT_TIMEOUT=5
                         timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
                         backup="/backups/${PGUSER}-${timestamp}"
-                        temporary="$(mktemp -d /backups/.${PGUSER}-XXXXXX)"
+                        temporary="$(mktemp -d "/backups/.${PGUSER}-XXXXXX")"
                         trap 'rm -rf "$temporary"' EXIT
                         pg_dump --lock-wait-timeout=15s --host="$PGHOST" --username="$PGUSER" --no-password \
                           --format=custom --file="$temporary/database.dump" "$PGUSER"
@@ -69,7 +69,14 @@ patches:
                         pg_restore -e --no-owner --no-privileges -d postgres "$temporary/database.dump" 2>/scratch/restore.err
                         restored="$(psql -XAtq -v ON_ERROR_STOP=1 -d postgres -c "$RESTORE_CHECK")"
                         pg_ctl -D "$PGDATA" -w stop
-                        (cd "$temporary" && sha256sum database.dump > SHA256SUMS &&
+                        if [ "$PGUSER" = langfuse ]; then
+                          # Publish only the complete, restored three-store set.
+                          test "$restored" = t
+                          stage="/backups/.langfuse-${POD_UID:?}"
+                          mv "$stage/clickhouse.zip" "$stage/dump.rdb" "$stage/SHA256SUMS" "$temporary/"
+                          rmdir "$stage"
+                        fi
+                        (cd "$temporary" && sha256sum database.dump >> SHA256SUMS &&
                           sync database.dump SHA256SUMS && sha256sum --check --status SHA256SUMS)
                         mv -T "$temporary" "$backup"
                         # Preserve the new dump and all older recovery points on a failed data check.
