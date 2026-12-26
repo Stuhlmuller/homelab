@@ -14,7 +14,7 @@ inputs = {
   ]
   # Only the first Helm source receives parameters. Keep the datastore
   # Deployments in the wrapper, including the ClickHouse quarantine init.
-  image_update_handoff = {
+  image_update = {
     # Keep the current release during the PostgreSQL logical migration.
     paused = true
     images = [{
@@ -49,10 +49,6 @@ inputs = {
     }]
   }
   spec = {
-    # Keep writers fenced during the PostgreSQL logical restore.
-    syncPolicy = merge(local.shared.argocd_defaults.manifest.spec.syncPolicy, {
-      automated = merge(local.shared.argocd_defaults.manifest.spec.syncPolicy.automated, { enabled = false })
-    })
     sources = [
       {
         repoURL        = local.shared.repo_url
