@@ -42,10 +42,10 @@ sources:
     resource: repo://projects/deluge-metrics/deluge-daemon-status-test.py
   - id: openwiki-source-10c0c61cbb86e3690d1b2247
     resource: repo://specs/005-retire-public-app-dns/spec.md
-generated: { by: "codex", at: "2026-12-26T06:58:31.153Z" }
+generated: { by: "codex", at: "2026-12-26T06:34:41.285Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:58:31.153Z
+    at: 2026-12-26T07:06:49.006Z
 ---
 
 # Validation Gates

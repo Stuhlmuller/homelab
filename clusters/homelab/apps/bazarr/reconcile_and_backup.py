@@ -48,6 +48,8 @@ def desired_config(current, keys):
     general = result.setdefault("general", {})
     general.update({
         "ip": "0.0.0.0", "port": 6767, "base_url": "", "auto_update": False,
+        "allowed_hosts": ["bazarr.stinkyboi.com", "bazarr.media.svc.cluster.local",
+                          "bazarr.media.svc", "bazarr", "127.0.0.1", "localhost"],
         "debug": False, "use_embedded_subs": True, "utf8_encode": True,
         "enabled_providers": PROVIDERS, "multithreading": False,
         "path_mappings": [], "path_mappings_movie": [],

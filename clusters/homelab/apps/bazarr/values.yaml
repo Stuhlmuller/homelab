@@ -93,6 +93,7 @@ controllers:
             spec:
               httpGet:
                 path: /api/system/ping
+                httpHeaders: [{name: Host, value: bazarr.media.svc}]
                 port: 6767
               failureThreshold: 60
               periodSeconds: 5
@@ -103,6 +104,7 @@ controllers:
             spec:
               httpGet:
                 path: /api/system/ping
+                httpHeaders: [{name: Host, value: bazarr.media.svc}]
                 port: 6767
               failureThreshold: 3
               periodSeconds: 10
@@ -113,6 +115,7 @@ controllers:
             spec:
               httpGet:
                 path: /api/system/ping
+                httpHeaders: [{name: Host, value: bazarr.media.svc}]
                 port: 6767
               failureThreshold: 6
               periodSeconds: 30
