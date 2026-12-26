@@ -734,16 +734,10 @@ push apply or full dispatch SHA. Rerunning after one or more failed applies
 therefore keeps the full unapplied range instead of considering only the newest
 commit. Targeted Argo dispatches do not move that checkpoint.
 
-The protected `argocd_app=fleet` dispatch checks the existing AppProject,
-External Secrets namespace allowlist, healthy platform/Traefik apps,
-CRDs and storage before writing state. It applies the shared SSM/IAM saved plan
-through Conftest, then only the Fleet Application saved plan. This provisions
-Fleet's generated credentials without reconciling AzureAD, Langfuse storage,
-bootstrap or unrelated Applications. Review shared SSM/IAM changes before
-dispatch; that unit still owns other applications' secret contracts. Publish the
-reviewed images with `harbor-mirror.yml` first and verify private DNS through
-the tailnet resolver in the ordered cutover, following the
-[Fleet rollout runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/fleet/README.md#rollout-and-validation).
+The former `argocd_app=fleet` dispatch provisioned Fleet's Application after
+checking its platform dependencies and the shared SSM/IAM plan. Fleet and its
+Entra registrations are retired; do not use that historical dispatch procedure.
+The shared SSM unit still manages credentials retained for Fleet data recovery.
 
 ### Harbor provider-plan blocker observed October 7, 2026 UTC
 

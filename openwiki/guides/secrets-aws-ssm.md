@@ -123,14 +123,12 @@ permissions on the resolved `us-west-2` SSM key ARN. An apply role that can
 only use the `us-east-1` state key will still fail during provider refresh with
 `AccessDeniedException` for `kms:DescribeKey` on the SSM key.
 
-Fleet's five generated `/homelab/fleet/` parameters supply MySQL user/root
-passwords, a Redis password, the stable 32-byte server encryption key and the
-local Fleet recovery-administrator password. It signs in
-`rodman@stinkyboi.com` before and after the Entra conversion; the target Fleet
-account is SSO-only. Separate ExternalSecrets keep the root and administrator
-credentials out of Fleet server Pods. Preserve the encryption key with MySQL
-backups. Platform APNs/WSTEP identities are additional enrollment prerequisites;
-see the [Fleet secret contract](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/fleet/README.md#secrets-and-storage).
+Fleet is retired. Its database, Redis and stable server encryption credentials
+remain in SSM because retained PVCs and MySQL backups may require them for
+recovery. The removed runtime no longer reads them through External Secrets.
+The unused first-login and Google OAuth parameters were removed with Fleet.
+Remove the remaining values only with a separately reviewed deletion of
+retained Fleet data and backups.
 
 The [aws-ssm ClusterSecretStore manifest](../../clusters/homelab/apps/external-secrets/cluster-secret-store.yaml)
 defines eligible namespaces. It includes the active `public-tunnel` and
@@ -395,7 +393,7 @@ key also occupies an IAM key slot.
 | App | ExternalSecret | Target Secret | SSM parameters |
 | --- | --- | --- | --- |
 | Immich | `immich/immich-postgres-admin`, `immich/immich-postgres-app` | `admin-password`, `app-password` | `/homelab/immich/postgres-admin-password`, `/homelab/immich/postgres-app-password` (generated) |
-| Sure | `sure/sure-postgres-admin`, `sure/sure-rails` | `password`, `POSTGRES_PASSWORD`, `session-key` | `/homelab/sure/postgres-admin-password`, `/homelab/sure/postgres-app-password`, `/homelab/sure/secret-key-base` (generated) |
+| Retired Sure | No active ExternalSecrets | Retained for data recovery only | `/homelab/sure/postgres-admin-password`, `/homelab/sure/postgres-app-password`, `/homelab/sure/secret-key-base` (generated) |
 | Uptime Kuma | `monitoring/uptime-kuma-admin` | `uptime-kuma-admin` / `admin-password` | `/homelab/uptime-kuma/admin-password` (generated) |
 | argocd | `argocd-oidc-sso` | `argocd-oidc-sso` | `/homelab/argocd/oidc/issuer`, `/homelab/argocd/oidc/client-id`, `/homelab/argocd/oidc/client-secret` |
 | argocd | `harbor-helm-repository` | `harbor-helm-repository` | `/homelab/harbor/mirror-robot-pull-password` |

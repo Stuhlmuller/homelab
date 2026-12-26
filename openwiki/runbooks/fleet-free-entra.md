@@ -7,8 +7,8 @@ tags: [homelab, operations]
 
 # Fleet Free and Microsoft Entra for family devices
 
-> **Retired:** Fleet runtime, device routes, and its status checks are being
-> removed through GitOps. Do not run the setup, enrollment, or identity
+> **Retired:** Fleet runtime, device routes, status checks, and its Argo CD
+> and Entra registrations have been removed. Do not run setup, enrollment, or identity
 > procedures below. Fleet NFS claims remain retained for recovery; identity
 > resource cleanup follows after the workload-prune sync is verified.
 

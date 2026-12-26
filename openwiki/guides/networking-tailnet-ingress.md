@@ -401,8 +401,8 @@ path absent from the GitHub registration inventory and its workflow unpublished.
 
 ## Retired Fleet routes
 
-Fleet's private route, public device check-in route, and tailnet DNS entry are
-being removed with the Fleet runtime. Fleet devices can no longer check in;
+Fleet's private route, public device check-in route, and tailnet DNS entry
+were removed with the Fleet runtime. Fleet devices can no longer check in;
 the retained database and backups remain on NFS for recovery. See the
 [retired Fleet storage note](../architecture/storage-and-state.md#retired-fleet-storage).
 

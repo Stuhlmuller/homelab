@@ -614,53 +614,12 @@ the same health and pull checks. Use the retained external image only for
 manual disaster recovery. Stop before downgrading across an incompatible
 database change. Follow the [storage runbook](storage-nfs.md) for recovery.
 
-### Fleet first administrator
+### Fleet first administrator (historical)
 
-Only the authorized Fleet operator runs this on a new, empty installation
-from a trusted workstation at reviewed `main`. Confirm the Kubernetes context
-and database identity first. Restore the original database and server key
-during recovery. Never initialize a replacement database to work around a
-failed restore. The public setup routes stay blocked.
-
-Confirm the reviewed
-[Fleet bootstrap egress policy](../../clusters/homelab/apps/fleet/cilium-networkpolicy.yaml)
-is live before creating the Job. It permits CoreDNS on TCP and UDP 53 and
-Fleet's ambient transport on TCP 15008. When qualifying workload default-deny,
-use a bounded tokenless probe with the Job's labels and ServiceAccount.
-Verify DNS, the private Service's `/healthz` on port 8080, and the expected
-receiving SPIFFE identity. Confirm an unrelated endpoint is denied. Run the
-bootstrap Job itself only for the first-administrator procedure.
-
-From the repository root, run these commands in order and stop on any error.
-The Job uses the private Fleet Service and a mounted generated credential.
-Do not replace a pre-existing Job or ConfigMap. Inspect it first.
-
-```sh
-kubectl config current-context
-kubectl -n fleet rollout status deployment/fleet --timeout=180s
-kubectl -n fleet wait --for=condition=Ready externalsecret/fleet-admin --timeout=120s
-kubectl -n fleet create configmap fleet-bootstrap \
-  --from-file=clusters/homelab/apps/fleet/bootstrap.py --dry-run=client -o json |
-  jq '.immutable = true' | kubectl -n fleet create -f -
-kubectl -n fleet create -f clusters/homelab/apps/fleet/bootstrap-job.yaml
-kubectl -n fleet wait --for=condition=complete job/fleet-bootstrap --timeout=660s
-kubectl -n fleet logs job/fleet-bootstrap
-```
-
-Require successful administrator authentication and session revocation or
-confirmation Fleet was already initialized. On failure, check the Job events,
-service readiness and Secret synchronization before retrying. Preserve
-accounts. After verification remove only the resources created above.
-
-```sh
-kubectl -n fleet delete job fleet-bootstrap --ignore-not-found --wait
-kubectl -n fleet delete configmap fleet-bootstrap --ignore-not-found
-```
-
-Both the normal PostSync backup and nightly Fleet backup require the
-[batch memory label](../architecture/cluster-topology.md#workload-scheduling).
-Verify eligible nodes before sync. If scheduling fails, restore the verified
-label or revert both selectors together. Keep account setup manual.
+Fleet is retired and its runtime, routes, and Argo registration have been
+removed. Do not run the former bootstrap commands or restore Fleet to the
+cluster from this historical procedure. Its protected PVCs and recovery
+credentials remain available for a separately reviewed data recovery.
 
 ## 5. Plan artifacts
 - Public GitHub Actions artifacts may retain only OpenTofu binary plans encrypted with the custom AWS KMS key, for one day after Conftest and Checkov pass. Keep JSON, logs and state private. Apply only the checked files on the same runner.

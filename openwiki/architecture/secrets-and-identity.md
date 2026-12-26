@@ -733,6 +733,12 @@ Uptime Kuma to those same respective ports.
 
 ## Fleet Free identity boundaries
 
+> Fleet and its Entra SAML application and pilot-user units have been retired.
+> The identity procedures below are historical and do not describe active
+> registrations. The names and private details are retained only as audit
+> context; Fleet's database and encryption credentials remain in SSM for
+> possible recovery of the retained storage.
+
 The Fleet-only Company Portal/Platform SSO pilot is retired. Its registration
 and owner-address details below are dated history, not a procedure to repeat
 or authorization for ad hoc identity changes. The separate owner conversion
@@ -784,8 +790,9 @@ disabled by default.
 The Fleet console SAML target is `rodman@stuhlmuller.net`; the existing
 `rodman@stinkyboi.com` local administrator remains recovery-only. API topology
 readback does not prove the browser SAML callback or recovery login.
-The separate `rodman.mac@stuhlmuller.net` pilot remains without a role, group,
-license, mailbox or Fleet console assignment and is not a Platform SSO route.
+The separate `rodman.mac@stuhlmuller.net` pilot had no role, group, license,
+mailbox or Fleet console assignment and was not a Platform SSO route. Its
+Terragrunt user unit is removed with Fleet.
 
 The separate `operator/entra-stuhlmuller-domain` unit now attests that
 `stuhlmuller.net` is verified, federated, non-default, and non-initial. The
@@ -833,7 +840,8 @@ requested address, making it the leading conflict candidate, but Entra's audit
 did not name the conflicting property. The pilot-rename approval does not cover
 clearing owner aliases or converting that administrator; a separate owner-address
 migration was subsequently approved. The former registration failure and token-endpoint warning remain historical;
-Fleet-only PSSO must not be retried. The separate pilot UPN remains unchanged.
+Fleet-only PSSO must not be retried. The separate pilot user unit is removed
+with the Fleet identity cleanup.
 
 The [`operator/entra-owner-mail` unit](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/IaC/terragrunt-catalog/modules/entra-owner-mail/README.md)
 retires the historical mail-only Graph PATCH. Its `removed` block forgets only
@@ -1014,6 +1022,10 @@ owner credential. The administrator credential is scoped to PostgreSQL
 initialization and the logical backup job.
 
 ## Sure
+
+Sure is retired. Its Argo CD registration and runtime are removed; the
+credentials listed below remain in SSM only for possible recovery of the
+retained PVCs and backups. No Sure ExternalSecrets remain active.
 
 [Sure](../runbooks/sure.md) uses generated SSM credentials
 for the Rails encryption key and for dedicated database owner and administrator
