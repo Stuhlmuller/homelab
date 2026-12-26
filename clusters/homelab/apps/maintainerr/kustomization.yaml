@@ -6,6 +6,7 @@ components:
   - ../../components/publish-gateway
   - ../../components/compass
   - ../../components/exclusive-batch
+  - ../../components/backup-updater-reader
 resources:
   - httproute.yaml
   - local-storage.yaml
