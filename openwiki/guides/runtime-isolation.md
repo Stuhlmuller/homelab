@@ -6,10 +6,18 @@ tags: [homelab, guides]
 sources:
   - id: openwiki-source-1ee5e8318203d9fd90fcc1aa
     resource: repo://clusters/homelab/apps/bazarr/backup-cronjob.yaml
-generated: { by: "codex", at: "2026-12-26T07:12:41.562Z" }
+  - id: openwiki-source-31eaef9372f9ace269e39a48
+    resource: repo://clusters/homelab/apps/descheduler/networkpolicy.yaml
+  - id: openwiki-source-2a833e89d94ac47cee876dae
+    resource: repo://clusters/homelab/apps/descheduler/values.yaml
+  - id: openwiki-source-5a472549ce162182233f39dd
+    resource: repo://clusters/homelab/apps/tailscale/cilium-networkpolicy.yaml
+  - id: openwiki-source-c06d134d2203a036adc26b36
+    resource: repo://clusters/homelab/apps/vpa/recommender.yaml
+generated: { by: "codex", at: "2026-12-26T08:28:56.394Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T07:12:41.562Z
+    at: 2026-12-26T08:28:56.394Z
 ---
 
 # Runtime Isolation
@@ -175,8 +183,16 @@ identity change, one backed-up writer at a time.
 The [mesh default](../../clusters/homelab/apps/istio/mesh-mtls.yaml) requires
 STRICT mTLS. Check the Pod annotation `ambient.istio.io/redirection=enabled`
 and the ztunnel workload inventory before counting a workload as enrolled.
-Argo CD, cert-manager, External Secrets, metrics-server and image-rewrite
-opt in at the Pod level. The `storage` namespace opts in directly.
+Argo CD, cert-manager, External Secrets, metrics-server, image-rewrite,
+Descheduler and the VPA recommender opt in at the Pod level. The `storage`
+namespace opts in directly.
+
+Check the [Descheduler](../../clusters/homelab/apps/descheduler/networkpolicy.yaml)
+while its short Job is running. Both it and the
+[VPA recommender](../../clusters/homelab/apps/vpa/recommender.yaml) require
+STRICT peer authentication and allow no inbound mesh clients. Cilium
+permits local kubelet probes and API server egress. Verify the Job reads
+metrics and the VPA status update times advance after each rollout.
 
 Check these paths separately when auditing ambient coverage.
 
@@ -187,8 +203,9 @@ Check these paths separately when auditing ambient coverage.
   The [exit node](../../clusters/homelab/apps/tailscale/cilium-networkpolicy.yaml)
   allows public IPv4 transit and limits internal destinations separately.
   Public transit can still reach package registries. Treat this as an open
-  exception to registry isolation. Verify remote NAS management separately
-  because the private LAN is excluded from the internet rule. Retest the
+  exception to registry isolation. The private LAN is excluded from that rule.
+  A separate grant permits QNAP management on TCP 8080 only. Verify the
+  operator session separately from the login page response. Retest the
   Kubernetes and Talos recovery paths after any connector policy change.
 - Istio CNI, istiod, ztunnel, the ingress gateway and the egress waypoint
   provide mesh infrastructure. Avoid redirecting their own traffic back

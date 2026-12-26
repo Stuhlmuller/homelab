@@ -135,11 +135,11 @@
       "completedRunId": "b6879046-f2f6-4640-9a7e-340c4fe8d918"
     },
     "/openwiki/guides/runtime-isolation.md": {
-      "gitHead": "37c73dcba985794eb3e904703609bab769f93b6f",
-      "sourceFingerprint": "sha256:67c42275c82035887bcb18227cf62cdca1825955db1a8408ddc2be33a89e599e",
-      "pageVersion": "sha256:66f8437a5cbb24584b3bb6858e1dc4c0c2ff3dd11fc95f2e361f00ab958305aa",
+      "pageVersion": "sha256:ab7f7871984e543e4801407e14cc34984e47728bfbc9d5a86e0def0e34442775",
       "completedBy": "codex",
-      "completedRunId": "963f5950-e35c-4f98-8b13-8bb540ff6990"
+      "completedRunId": "3b253f84-98ea-4ca6-8f9f-73fc33eaf8ca",
+      "gitHead": "11298f2f744cf01ea51a1c9fb525f16e5ad13701",
+      "sourceFingerprint": "sha256:ef2ae5b744a688d2888a1546fb5adbbbcd4916a2f395b8416dfcc446cc9d1cca"
     },
     "/openwiki/guides/secrets-aws-ssm.md": {
       "gitHead": "069f7393c75ef7c351316bdf0ab65c7aa899e1be",
@@ -170,11 +170,11 @@
       "completedRunId": "d61ab1f5-285c-4ed8-a17a-3b49ec951683"
     },
     "/openwiki/guides/storage-nfs.md": {
-      "gitHead": "c72c83fcbd0dc7661fcc54a45ba5343f1abd1aa5",
-      "sourceFingerprint": "sha256:fec9eeb9af931aadcbf7873ca5b53876bde8e7fe1634332a4046b2d5e2dcde06",
-      "pageVersion": "sha256:acf3169b088168187b387f4f3e28d8ac0eaf7c0bf0e921e25d1526aff3fee085",
+      "pageVersion": "sha256:cf852a234af28584fb3469cb00f1789993f169686384faf4c43b58170107cf73",
       "completedBy": "codex",
-      "completedRunId": "0e338627-d250-4207-896a-2a430970b731"
+      "completedRunId": "3b253f84-98ea-4ca6-8f9f-73fc33eaf8ca",
+      "gitHead": "11298f2f744cf01ea51a1c9fb525f16e5ad13701",
+      "sourceFingerprint": "sha256:ef2ae5b744a688d2888a1546fb5adbbbcd4916a2f395b8416dfcc446cc9d1cca"
     },
     "/openwiki/guides/talos-control-plane-maintenance.md": {
       "gitHead": "a101a6637dedc3171e9da3b5623c37e333f82a8e",
@@ -239,9 +239,16 @@
       "completedBy": "codex",
       "completedRunId": "f4c3520b-6a79-4e57-81a0-8048bc6447f9"
     },
+    "/openwiki/operations/openclaw-runtime-state.md": {
+      "pageVersion": "sha256:7cf4e5212d9caac9c904dfee44d1661b320fbbc667e0f89b9f2f736666e63831",
+      "completedBy": "codex",
+      "completedRunId": "3b253f84-98ea-4ca6-8f9f-73fc33eaf8ca",
+      "gitHead": "11298f2f744cf01ea51a1c9fb525f16e5ad13701",
+      "sourceFingerprint": "sha256:ef2ae5b744a688d2888a1546fb5adbbbcd4916a2f395b8416dfcc446cc9d1cca"
+    },
     "/openwiki/operations/validation-gates.md": {
-      "gitHead": "1a69dae912133eab0496826179f099ffd5986e40",
-      "sourceFingerprint": "sha256:e47f90fc338d7f649bff3e641e6f492b008a7abed973f3e04d0fe56144a4beb1",
+      "gitHead": "11298f2f744cf01ea51a1c9fb525f16e5ad13701",
+      "sourceFingerprint": "sha256:ef2ae5b744a688d2888a1546fb5adbbbcd4916a2f395b8416dfcc446cc9d1cca",
       "pageVersion": "sha256:c417470446ad312d8fd052cf8ea332a6d5eede2dee8574a578ad3d8791df5762",
       "completedBy": "codex",
       "completedRunId": "be1c1f0d-950e-4f53-8acc-5568bccdaf7d"
@@ -261,8 +268,8 @@
       "completedRunId": "ee0d6bab-44d5-4c16-aad7-478d46a42714"
     },
     "/openwiki/quickstart.md": {
-      "gitHead": "1a69dae912133eab0496826179f099ffd5986e40",
-      "sourceFingerprint": "sha256:e47f90fc338d7f649bff3e641e6f492b008a7abed973f3e04d0fe56144a4beb1",
+      "gitHead": "11298f2f744cf01ea51a1c9fb525f16e5ad13701",
+      "sourceFingerprint": "sha256:ef2ae5b744a688d2888a1546fb5adbbbcd4916a2f395b8416dfcc446cc9d1cca",
       "pageVersion": "sha256:4c013f8979f29b1014d2f206c219e53cba41c2905c0bec5e28bda0f437d46a28",
       "completedBy": "codex",
       "completedRunId": "5f231442-7b4f-496d-bff0-24b40621e36c"

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:66f8437a5cbb24584b3bb6858e1dc4c0c2ff3dd11fc95f2e361f00ab958305aa",
+  "pageVersion": "sha256:ab7f7871984e543e4801407e14cc34984e47728bfbc9d5a86e0def0e34442775",
   "claims": [
     {
       "id": "claim_c8735700d7294a9f961fcbddeb756152",
@@ -11,10 +11,42 @@
           "version": "repo-lines-v1:sha256:06036d43c8c5892d97fcb87fa0fc84f51a86c22dcdfb16e060280fa84b288604:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiMDQ0MjdlMmJjNWQzM2U2NzFiMTU3ZmFhYjAzNDdjYmZlYjYxYjI3NGI5YjcxMTZjZTkzNjM1MThiZWNlN2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmOTBiNDhmOWVhMDg4MzcxZjY1ZDkyYjE5OGUyOWQxMGUzMWYzYWYyZjNhOTI4Zjk4Yzk5M2YwZDYzZmI0OWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ0NjgzZmE0MzE4MTU5ZDc2Y2M3MGE4ZTdmMmJhMDU5ZjIyZDJjYTdlZjdlY2I3MzFjZWJhZjg3NWE1OWIwYjEifQ"
         }
       ]
+    },
+    {
+      "id": "claim_2bbf242855ec49039ac3a0e5b73f81b7",
+      "statement": "Descheduler and VPA opt into ambient mode with strict peer authentication and no allowed inbound mesh clients.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/descheduler/networkpolicy.yaml#L39-L59",
+          "version": "repo-lines-v1:sha256:d60c27c1e2c9d09f06fe2665eecb76104085a804b875b595f1f1a7241c3b54b7:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUxZGZkMDVlNWZhY2Y4MmFmN2NkMzVkMjBiNDcxOWZiNmM3NzA0ZjZiMWUwMjI3NzllNGMwMmQ4NThjZjA3YTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiMWNiN2I4M2VhNzgyMWIzYzAxZDRmMmIyYzFlNWIxNTIwOGIxOGIxZWM1ZTU1MWM0YThiZDQxODRlM2JhOGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBlYWI1ODQyYzU1NDYwZjU2MjIwMmZjYTViZDg3MjNjNTAxMWY2ZDE2ZGEwNjlmZmMxODU4MWY1MDIxNmNjNTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/descheduler/values.yaml#L16-L18",
+          "version": "repo-lines-v1:sha256:285f5d3814dcdb1f7f5737c9155aae2c9fabb7aae855f42d0bbdb038da9af426:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjYxMDgzMDhkZTIyNDkyNTU5MTkwMWJlOGFmNjc0MWQ4NTI4OTExZjVjZjFkOTQ0ZTQ2NzQ4OTI3MjU1N2EwYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzJkZmU0YjM0MjAyYTI4MDBkNWI3MzJiNWJmMzYyODE1Yjc4ZmNiNzA0NjYxNTY1NGM1ZWQ1MTFkZjFiNDJlMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzhjZWUxMjZkZWIxYjEyMjU1MzUzNjYyMzMxMjAzZmRhZWQ0ZGI4MWM2MGRlMWVmMmRkN2YyNWQ5MTI2ZmM5OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjVlMmU1MmFmOTUxZmVlZTQ1YzYxNjI0Mjc3NGU5Y2Q5ZDIwYzU0ZGRlMWNjYmQzZjRiZGI3MjI0MmUyNGRhOCJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/vpa/recommender.yaml#L114-L118",
+          "version": "repo-lines-v1:sha256:346f2985a2954b7e07f320895f03b21ed8133b8c4975fde297ca9ba68a5d411d:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDIzZjU0MzE1NDdlODEyYzZlMjQ3ZmQwYzU5OWI1NmI5ODY5N2Y3YjA1YzcxOWM4YzdiZjY2YjU4YmE3MGJkZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjBkNDgwNWVlZjg3MjNlNjhkNTBiMGU3NmMzMjJjZTUwNTk4NzQ5NWI0NjAwYjBmMDgyN2Q0ZjMzYTk0NmEwNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzYwNzI4Yjg5NTczZTVlNjNkYzliMzc3MzBjZGE0YTczODM2MWIyYzYwMjdlMzExNzdlMDFjZTFhNGM5N2M4ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTIzYmJhOTEzZWRiMzE4MzJmYTg1ODQyNjhjYzg1YzE5NWU1MDE3YTdkODA5ZWNhN2U2NjJlN2NmNGEyMzgyZSJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/vpa/recommender.yaml#L85-L102",
+          "version": "repo-lines-v1:sha256:bdd79c1b823f83a5b42d685f179dbfc55e318511c3dd59b9bfa20a1d11d7329e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjczN2Y4YmI1MDgzMTkyZTgzYzc2ZjBkZmQ4Y2UyNTA5NDEwMzVlOThjMDA5NTBmMGI5MmZjNDU5OTBkNWFjYTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiMWNiN2I4M2VhNzgyMWIzYzAxZDRmMmIyYzFlNWIxNTIwOGIxOGIxZWM1ZTU1MWM0YThiZDQxODRlM2JhOGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk4OTdkMjNkZTExZGFjODhhOTM5YzQ5M2MxM2U3MzhjNmI5ZDM3MTM0ZmNlZmEzYmY0NTAyNjliMmZjZjY4ZWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUyMTZlNGI4OWJkMWI0OWEzMzFhMzk2ZjUyYmRjYzI2YjUyNjRjNWVjYTk0MGE4NTQwMmU5MjE5MzZjMjkzZmIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_96b0149d76434958810674675f248d25",
+      "statement": "The exit node permits TCP 8080 to the NAS through an explicit destination rule.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/tailscale/cilium-networkpolicy.yaml#L592-L595",
+          "version": "repo-lines-v1:sha256:7fe244da37f97b8eba2963ba767c76e5e1728aa2d6fb3b0952ed72d2081a95b0:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmEwYjliMjBmYzU3NjM1MTc3ZDEzYjc2YzA4M2FhNzAyZTU1OTU0ODBlYzU1YTlmMzI4ZTMwMWQyM2NhODg0MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGVjMzczYmQxZDFlYzgzM2U4ODBiMmQ1YTUyZjViZmFiNmVhN2RiN2UwZTI5NmMxZTQzZmEwOGRhOGVkNGQ3NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWY2Y2EzNGQxZWMxZGIxOTA5MGIxYjdiNDdmODBmZDc1ZWE1OWUyODgwZmQ2ZmI5MWZlY2Y4MjQxMzczY2Q1ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjg0Zjk1ZTk1YzhiNzU0NDFjOGI3ODM3ZWYwODMxMjI4ZjhkMzc2MzM5YzIxNTIyZTU5NDE1ZGYwMzYzZjE5ZSJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T07:12:41.562Z"
+    "at": "2026-12-26T08:28:56.394Z"
   }
 }
