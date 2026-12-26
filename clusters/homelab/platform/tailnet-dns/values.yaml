@@ -64,8 +64,7 @@ servers:
           'uptime-kuma.stinkyboi.com.', 'immich.stinkyboi.com.',
           'n8n.stinkyboi.com.', 'nofx.stinkyboi.com.', 'openclaw.stinkyboi.com.',
           'policy-bot.stinkyboi.com.', 'prowlarr.stinkyboi.com.', 'radarr.stinkyboi.com.', 'seerr.stinkyboi.com.',
-          'sonarr.stinkyboi.com.'] ||
-          name() matches '^[^.]+\\.agents\\.oce\\.stinkyboi\\.com\\.$')
+          'sonarr.stinkyboi.com.'])
       - name: k8s_gateway
         parameters: stinkyboi.com
         configBlock: |-

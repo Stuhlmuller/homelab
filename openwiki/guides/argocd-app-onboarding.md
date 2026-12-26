@@ -3,7 +3,7 @@ type: runbook
 title: "Argo CD App Onboarding"
 description: "Argo CD App Onboarding for the homelab."
 tags: [homelab, guides]
-generated: { by: "codex", at: "2026-12-26T06:10:50.932Z" }
+generated: { by: "codex", at: "2026-12-26T07:03:58.984Z" }
 sources:
   - id: openwiki-source-c1c0ddb8888e6bb3afb7497f
     resource: repo://clusters/homelab/apps/homepage/Chart.yaml
@@ -11,7 +11,7 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/compass/stack.hcl
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:10:50.932Z
+    at: 2026-12-26T07:03:58.984Z
 ---
 
 <!-- markdownlint-disable MD013 -->
@@ -62,14 +62,6 @@ the existing endpoint operational, move clients back and verify them before
 retiring any replacement. Revert the project entry only once no Application
 depends on it.
 
-The staged OpenClaw Enterprise Applications use `openclaw-enterprise`, which
-allows only this repository, the pinned upstream Git chart repository, the
-`openclaw-system`, `openclaw-agents` and `envoy-gateway-system` namespaces, and
-the rendered installation resource kinds. Enterprise itself owns agent
-Deployments, policies, Secrets and claims in `openclaw-agents`; the foundation
-Application owns only the namespace, exact credential projection and three
-cross-namespace RoleBindings there.
-
 ## Applications
 
 - Requested workloads use a Terragrunt stack for registration and an
@@ -84,7 +76,7 @@ cross-namespace RoleBindings there.
   For example, `platform-image-policy` and `platform-storage` target
   `kube-system` and manage cluster-scoped resources.
 - Follow [dependency readiness](#dependency-readiness) before activating staged
-  platform or Enterprise applications. The rendered sync policy identifies
+  platform applications. The rendered sync policy identifies
   which Applications can reconcile automatically.
 - The current public connector is
   [`public-tunnel`](../runbooks/public-tunnel.md).
@@ -107,23 +99,8 @@ available for a dependent app only after:
 3. Argo CD reports the upstream app `Healthy`, or an exception is recorded in
    `openwiki/guides/validation-runbook.md`.
 
-The Enterprise declarations keep automatic sync, pruning, self-heal and sync
-retries disabled. Before release, verify the foundation is `Synced`/`Healthy`
-and check PostgreSQL TLS/roles and ExternalSecret readiness separately. The
-shared Argo controller bounds each sync operation to 15 minutes; Enterprise
-preflight adds a 180-second dependency check before migration. Registration
-order alone does not satisfy these gates. The repository still tests the fixed
-`full-sync` contract offline. Its standalone hosted operations workflow was
-retired, and the committed installation phase is `unselected`. Keep both
-Applications staged until a reviewed release path restores protected sync and
-passes the [Enterprise rollout prerequisites](openclaw-enterprise-rollout.md).
-Selective sync and `ApplyOutOfSyncOnly` are outside the declared release path.
-
 The `openclaw` Application enables automatic sync and requests one gateway
-replica. Its backup CronJob remains suspended. The separate
-Enterprise journal-operator bundle is source-only and has no Argo or Terragrunt
-registration; its reconciliation stages remain disabled pending placement,
-image and private bootstrap-key proof.
+replica. Its backup CronJob remains suspended.
 
 Stateful apps auto-sync by default, but they are not considered operationally
 ready until `platform-storage` is synced, the `nfs-default` StorageClass is

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:8eb5bd4e16d22858f4a67e5db0b9fcadf811b7781d6e65fdd42d93081a3737b3",
+  "pageVersion": "sha256:0a388ae961a4eff502503df68fa821999bafda28a17b50bfa1cdeb64decca84c",
   "claims": [
     {
       "id": "claim_4aff76be2bce43f6bb08b2fe6c45c82d",
@@ -31,8 +31,8 @@
       "statement": "Traefik route configuration maps named hosts to private application Services.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/traefik/route-config/routes.yaml#L60-L78",
-          "version": "repo-lines-v1:sha256:26082f5fda97fe3ef2ad09783e99d0468317620869078b89756b24a8f71ff3f6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzYTE0NTM1MWQ3MmExMzBiNWI3M2ViOTFlYmJjYWQzMDhkMjYyY2UxYzlmZTdjMzE2MWI2MzVlOWM4ODU0NzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiZjMwMWJhMjM5ZGY2NjhkOWJlM2U5ZDFhMTdjZmMwYTczYmM4MWY4MjdmMzAxODU3MjIxZTY4YmU5NWI2ODYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNlMzQwNGE0MjIwMTU5Mjk3MTUxY2FmZDFjNzk2ZmQyZjRhNDkwMGJkY2Q0M2ZlMzQ2ODk3ODQxODhhZjNkMDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZkNzQyMDA5OTc0ZDUxZTc4NjVmZmRkYzBhNzJhYTA1Y2RhNDBhZGIxNzk5MmM5YTljZmQzMDc4MGIxMGU2OTEifQ"
+          "resource": "repo://clusters/homelab/apps/traefik/route-config/routes.yaml#L60-L73",
+          "version": "repo-lines-v1:sha256:2133159cd46ce0f0e21734e9a2066b39a2bdd605c3db01b35593f4d9422a4eb0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzYTE0NTM1MWQ3MmExMzBiNWI3M2ViOTFlYmJjYWQzMDhkMjYyY2UxYzlmZTdjMzE2MWI2MzVlOWM4ODU0NzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiZjMwMWJhMjM5ZGY2NjhkOWJlM2U5ZDFhMTdjZmMwYTczYmM4MWY4MjdmMzAxODU3MjIxZTY4YmU5NWI2ODYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNlMzQwNGE0MjIwMTU5Mjk3MTUxY2FmZDFjNzk2ZmQyZjRhNDkwMGJkY2Q0M2ZlMzQ2ODk3ODQxODhhZjNkMDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZkNzQyMDA5OTc0ZDUxZTc4NjVmZmRkYzBhNzJhYTA1Y2RhNDBhZGIxNzk5MmM5YTljZmQzMDc4MGIxMGU2OTEifQ"
         }
       ]
     },
@@ -59,60 +59,8 @@
           "version": "repo-file-v1:sha256:3ff867c989bae403bfd429a5943fe90df207865220339f916a6cbb5ef069267b"
         },
         {
-          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L55-L76",
-          "version": "repo-lines-v1:sha256:064d45041bc25249387e1d3d5c97f1f6ae01b8d750bcf7e4b172956332455f65:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVkYjIxZWFlNWFlMDQ0OTg1MzM5YzMxNjIwYWEyZDgxZTM4YTVjNDkxZTgyMTY0NWE2MTU0MGU2MjU3MmRkOGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRjNTk1M2RiYjIxNTQ4ZDU1NzAyMDVjODZjODdkMjhlNDVjZmY5MTA2ZjhhYmUzZWIxMzdkMDE5MTdkYTJhZjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM4MjZkYjI1MTRlY2JhZmJkZDBhMWFmMGNjYmM5YzVhMDBmODQyNWZhMWY4NDE5M2Y3NjM3YTQ1ZTZjZTFiZGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIyNjQzODNmMjQxYzk2NjYwZDU2NjQyNWI5ZGFiY2NiMGEyY2Q1OWQ4NjJhNzNmY2I1YWY4ODNkN2M4ZTI2ZDAifQ"
-        }
-      ]
-    },
-    {
-      "id": "claim_7566d0aeb96246d4b80d6fa470a9de75",
-      "statement": "The Enterprise foundation groups namespace, credential, PostgreSQL, TLS and network resources.",
-      "evidence": [
-        {
-          "resource": "repo://clusters/homelab/apps/openclaw-enterprise-foundation/kustomization.yaml",
-          "version": "repo-file-v1:sha256:2dd8f41474d29f446c5d7ddc133b3b6aa56dd6be0399b8d6a26ccc36fdc204d2"
-        }
-      ]
-    },
-    {
-      "id": "claim_a3e8ee280c8f41418b4316bb5b025934",
-      "statement": "The Enterprise stack pins a Git chart and pairs it with local values, hooks and Envoy resources.",
-      "evidence": [
-        {
-          "resource": "repo://IaC/homelab/us-west-2/apps/openclaw-enterprise/stack.hcl",
-          "version": "repo-file-v1:sha256:5f9c22674e3bc622f8cccf29a653794836c211b0d09613e18967482d99ee7212"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/openclaw-enterprise/kustomization.yaml",
-          "version": "repo-file-v1:sha256:1c8dffaeecd216386e000bef883a8897edafac9c2297901a3cf964d545702d40"
-        }
-      ]
-    },
-    {
-      "id": "claim_b1aa58ffb6564cadbdf1b7a734ac8ecc",
-      "statement": "Both Enterprise registrations disable automated sync.",
-      "evidence": [
-        {
-          "resource": "repo://IaC/homelab/us-west-2/apps/openclaw-enterprise-foundation/stack.hcl#L17-L23",
-          "version": "repo-lines-v1:sha256:d5b4fc22e60ad867b37d25d4784cb65a5b4db2ddcbfe48c0e08161b7696c635b:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWI2MmY2MGQ4NTkwYTU3OWNmNDZmOGQ2NzM3OGM0YzU3MmI5NjJjZWNjZGI5MGM3YTVmN2I0MmI5NjA3ODJhNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWQwNWVhMjJjYjgyZDc3NTZiYjQ4ODgyMWNmNTE5YjBiYmY1NDI1ZWRjN2M3MjUxNzE3NDM3MjViODA2OTllZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGYxYWRhYzk3ZmUyNjM5YzZkNTRmZTk4ODZlMTVlZWY4ZjI5ODE2NjZjNDQxYzNhOGVmY2JhMzViYzE3ODU0MyJ9"
-        },
-        {
-          "resource": "repo://IaC/homelab/us-west-2/apps/openclaw-enterprise/stack.hcl#L38-L47",
-          "version": "repo-lines-v1:sha256:04792d8306ea933a1059e9417d5303246cc93a0af03b38f9bdf9f142775e6ccf:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyMDJhNzZkN2QyZGRiNDVjZDE5ZmJmYmNhOTVhZjgxOGZkODMzOThkYzgxMTRiMTFmN2NkZDc4M2UwYzJjMGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNjJmNjBkODU5MGE1NzljZjQ2ZjhkNjczNzhjNGM1NzJiOTYyY2VjY2RiOTBjN2E1ZjdiNDJiOTYwNzgyYTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhkMGMzM2U4OWQxMGUzZjdjNTk4ODYwOThjZjlmYjRjNDk5MjJiMmNhZGJjYWU1MzljYjRiMTQxYTlkYWU2MmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFkNjM0YjgwNzczMTAyNzJjZGQyNGMxMDc3MTVhNjVhMjg0MzQyZTk5Y2JiN2Y4MjBlODM3MDhhM2U2NDM1MDgifQ"
-        }
-      ]
-    },
-    {
-      "id": "claim_d0419af8920742eea4cd194e30f9e74f",
-      "statement": "The Enterprise operator sources declare local journal storage and scoped read permissions.",
-      "evidence": [
-        {
-          "resource": "repo://clusters/homelab/apps/openclaw-enterprise-operator/journal.yaml",
-          "version": "repo-file-v1:sha256:49d2cf4bb55085c72ed748fdb5fffcacc4845392e0927e0d21c8a1031f953103"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/openclaw-enterprise-operator/rbac.yaml",
-          "version": "repo-file-v1:sha256:689536c34469f4160f3513dad5445ffa65c57113a03501f03aa4e9ab48cf3303"
+          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L55-L75",
+          "version": "repo-lines-v1:sha256:d716e0bdaf4a8a8b71a5b5dfe56db211e2435cb2879b5fc0b8d8db27c7e774b3:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVkYjIxZWFlNWFlMDQ0OTg1MzM5YzMxNjIwYWEyZDgxZTM4YTVjNDkxZTgyMTY0NWE2MTU0MGU2MjU3MmRkOGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRjNTk1M2RiYjIxNTQ4ZDU1NzAyMDVjODZjODdkMjhlNDVjZmY5MTA2ZjhhYmUzZWIxMzdkMDE5MTdkYTJhZjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM4MjZkYjI1MTRlY2JhZmJkZDBhMWFmMGNjYmM5YzVhMDBmODQyNWZhMWY4NDE5M2Y3NjM3YTQ1ZTZjZTFiZGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIyNjQzODNmMjQxYzk2NjYwZDU2NjQyNWI5ZGFiY2NiMGEyY2Q1OWQ4NjJhNzNmY2I1YWY4ODNkN2M4ZTI2ZDAifQ"
         }
       ]
     },
@@ -143,6 +91,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T06:46:29.276Z"
+    "at": "2026-12-26T07:03:58.984Z"
   }
 }

@@ -11,8 +11,6 @@ tests:
         values: '1x35'
       - series: 'argocd_app_sync_total{namespace="argocd",exported_namespace="argocd",name="codex-cloud-signer",dry_run="false"}'
         values: '0x31 1x3'
-      - series: 'argocd_app_info{namespace="argocd",exported_namespace="argocd",name="openclaw-enterprise-foundation",health_status="Healthy",sync_status="Synced",autosync_enabled="false"}'
-        values: '1x35'
       - series: 'argocd_app_info{namespace="argocd",exported_namespace="argocd",name="platform-agentbox-kata",project="agentbox-workspaces",dest_namespace="agentbox-storage",repo="https://github.com/stuhlmuller/homelab",dest_server="https://kubernetes.default.svc",health_status="Missing",sync_status="OutOfSync",autosync_enabled="true"}'
         values: '1x35'
     promql_expr_test:
@@ -24,9 +22,8 @@ tests:
       - expr: count by (name) (ALERTS{alertstate="firing",alertname="ArgoCDStagedApplicationChanged"})
         eval_time: 31m
         exp_samples:
-          - {labels: '{name="openclaw-enterprise-foundation"}', value: 1}
           - {labels: '{name="platform-agentbox-kata"}', value: 1}
       - expr: count(ALERTS{alertstate="firing",alertname="ArgoCDStagedApplicationChanged"})
         eval_time: 33m
         exp_samples:
-          - {labels: '{}', value: 3}
+          - {labels: '{}', value: 2}

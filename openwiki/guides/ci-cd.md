@@ -8,10 +8,10 @@ sources:
     resource: repo://.policy.yml
   - id: openwiki-source-8037e2358a2c4f9b2c722a11
     resource: repo://AGENTS.md
-generated: { by: "codex", at: "2026-12-26T06:34:41.285Z" }
+generated: { by: "codex", at: "2026-12-26T07:03:58.984Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:47:07.556Z
+    at: 2026-12-26T07:03:58.984Z
 ---
 
 <!-- markdownlint-disable MD013 -->
@@ -160,12 +160,6 @@ checksum/signature verification. Existing retry and job limits still apply.
   status with `requires.count: 0`. GitHub branch rules enforce required checks.
 - External GitHub Actions are pinned to full commit SHAs, checked by Conftest,
   and rejected by the repository when a workflow references a mutable tag.
-- The protected OpenClaw Enterprise startup and operations policies accept only
-  `workflow_dispatch`. Their regression fixtures reject an added `workflow_call`
-  trigger that could bypass manual invocation of credentialed jobs. The shared
-  policy rejects unreviewed workflow and job run defaults or environment,
-  per-step shell and working-directory overrides, and `BASH_ENV` or `ENV` on
-  any step. The credentialed legacy stage requires its exact four-variable map.
 - The Platform Maintenance policy pins both the static gate and protected job:
   only `workflow_dispatch`, explicit empty workflow permissions, exact check
   commands, action identities and inputs, job settings, and the private

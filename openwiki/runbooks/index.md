@@ -28,7 +28,6 @@
 - [Kagent QNAP PostgreSQL writer](kagent-qnap-writer.md) - Inactive single-writer component, independent seed approvals, POSIX exclusion and physically fenced recovery.
 - [litellm-gateway](litellm-gateway-project.md) - litellm-gateway in the homelab.
 - [Legacy OpenClaw volume jobs on Cilium](openclaw-cilium-offline.md) - Legacy OpenClaw volume jobs on Cilium in the homelab.
-- [OpenClaw Enterprise reconciler](openclaw-enterprise-project.md) - OpenClaw Enterprise reconciler in the homelab.
 - [OpenClaw gateway proxy](openclaw-proxy-project.md) - OpenClaw gateway proxy in the homelab.
 - [openwiki-viewer](openwiki-viewer-project.md) - openwiki-viewer in the homelab.
 - [Runbooks Index](overview.md) - Task routes through Talos onboarding, Argo CD, storage, secrets, ingress, validation, rollback, and recovery runbooks.

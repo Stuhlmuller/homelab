@@ -8,18 +8,16 @@ sources:
     resource: repo://clusters/homelab/apps/harbor/nginx-access.yaml
   - id: openwiki-source-a953c7d60cd7a8fdea7b14bd
     resource: repo://clusters/homelab/apps/mastodon/networkpolicy.yaml
-  - id: openwiki-source-9cb199d7fd0a511b7c7d689f
-    resource: repo://clusters/homelab/apps/openclaw-enterprise-foundation/namespace.yaml
   - id: openwiki-source-fa98853a4d8b97699eb08972
     resource: repo://clusters/homelab/apps/policy-bot/networkpolicy.yaml
   - id: openwiki-source-9d3a95306ee932add0032c36
     resource: repo://clusters/homelab/apps/public-tunnel/cilium-policy.yaml
   - id: openwiki-source-92070ce3269ab3cca230760f
     resource: repo://clusters/homelab/platform/image-policy/image-rewrite.yaml
-generated: { by: "codex", at: "2026-12-26T05:18:26.107Z" }
+generated: { by: "codex", at: "2026-12-26T07:03:58.984Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T05:18:26.107Z
+    at: 2026-12-26T07:03:58.984Z
 ---
 
 # Runtime Isolation
@@ -30,10 +28,7 @@ Pod Security, service accounts, Istio authorization, and workload security
 contexts are enforced desired state. Cilium replaced Flannel and kube-proxy.
 Check the effective policy mode on every node. Audit verdicts alone do
 not establish isolation.
-Most existing non-privileged namespaces declare baseline Pod Security. The
-unsynced Enterprise foundation declares restricted enforcement for both
-`openclaw-system` and `openclaw-agents`; this is source intent, not live
-namespace acceptance.
+Most existing non-privileged namespaces declare baseline Pod Security.
 
 The repository-owned `kube-system/image-rewrite` admission webhook runs under its
 own `image-rewrite` ServiceAccount with token automount disabled and no RBAC

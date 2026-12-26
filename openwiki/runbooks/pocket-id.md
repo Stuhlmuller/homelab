@@ -8,10 +8,10 @@ sources:
     resource: repo://clusters/homelab/apps/maintainerr/values.yaml
   - id: openwiki-source-1a87d5e6e475cb365af108da
     resource: repo://clusters/homelab/apps/uptime-kuma/status-pages/httproute.yaml
-generated: { by: "codex", at: "2026-12-26T06:34:41.285Z" }
+generated: { by: "codex", at: "2026-12-26T07:16:50.388Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T07:10:30.193Z
+    at: 2026-12-26T07:16:50.388Z
 ---
 
 # Pocket ID enrollment and recovery
@@ -514,8 +514,7 @@ Pocket ID 3.3.0 is the issuer and uses its own passkeys. Keep its ingress
 independent. OpenWiki remains a public static viewer. Nora, DevLake,
 the signer, Bulldozer and Agentbox have no separate human login identified
 in this deployment. Keep registry, collector, webhook and workload credentials
-out of browser redirects. OpenClaw Enterprise has no active UI. Review its
-bootstrap administrator and machine identities separately before activation.
+out of browser redirects.
 
 ## Native access groups
 
