@@ -5,21 +5,21 @@ import subprocess
 import unittest
 from pathlib import Path
 
-pilot = runpy.run_path(str(Path(__file__).resolve().parents[1] / "pocket-id-clients.py"))
+clients = runpy.run_path(str(Path(__file__).resolve().parents[1] / "pocket-id-clients.py"))
 
 
-class PilotTest(unittest.TestCase):
+class ClientRegistrationTest(unittest.TestCase):
     def test_unsupported_clients_never_touch_the_api(self):
         for app in ("compass", "radarr", "sonarr", "prowlarr", "deluge", "seerr"):
             with self.subTest(app=app), self.assertRaisesRegex(ValueError, "Unsupported"):
-                pilot["register"](self.fail, app, "owner", "unused")
+                clients["register"](self.fail, app, "owner", "unused")
 
     def test_media_gateways_have_no_direct_browser_routes(self):
         import yaml
 
         apps = Path(__file__).resolve().parents[2] / "clusters/homelab/apps"
         routes = yaml.safe_load((apps / "traefik/route-config/routes.yaml").read_text())
-        for app in pilot["MEDIA"]:
+        for app in clients["MEDIA"]:
             with self.subTest(app=app):
                 host = f"{app}.stinkyboi.com"
                 self.assertNotIn(host, str(routes["http"]["routers"]))
@@ -41,20 +41,20 @@ class PilotTest(unittest.TestCase):
                 self.assertEqual(oidc["clientSecret"], oidc["clientIDRef"])
 
     def test_media_registration_scope(self):
-        self.assertEqual(set(pilot["MEDIA"]), {"radarr", "sonarr", "prowlarr", "deluge"})
+        self.assertEqual(set(clients["MEDIA"]), {"radarr", "sonarr", "prowlarr", "deluge"})
         for app in ("compass", "seerr", "grafana"):
             with self.assertRaisesRegex(ValueError, "Unsupported"):
-                pilot["register"](self.fail, app, "owner", "unused", media=True)
+                clients["register"](self.fail, app, "owner", "unused", media=True)
 
         def api(path):
             if path == "user-groups?limit=100":
                 return {"data": [{"name": "media-admins", "id": "g"}]}
             self.assertEqual(path, "user-groups/g")
-            return {"name": "media-admins", "notes": pilot["MARKER"],
+            return {"name": "media-admins", "notes": clients["MARKER"],
                     "users": [{"id": "owner"}, {"id": "other"}]}
 
         with self.assertRaisesRegex(ValueError, "membership"):
-            pilot["register"](api, "deluge", "owner", "unused", media=True)
+            clients["register"](api, "deluge", "owner", "unused", media=True)
 
     def test_empty_group_is_rejected_without_assignment(self):
         reads = []
@@ -64,15 +64,15 @@ class PilotTest(unittest.TestCase):
                 return {"data": [{"id": "g", "name": "photos-users"}]}
             self.assertEqual(path, "user-groups/g")
             reads.append(path)
-            return {"notes": pilot["MARKER"], "name": "photos-users", "users": []}
+            return {"notes": clients["MARKER"], "name": "photos-users", "users": []}
 
         with self.assertRaisesRegex(ValueError, "membership"):
-            pilot["register"](api, "immich", "owner", "unused")
+            clients["register"](api, "immich", "owner", "unused")
         self.assertEqual(len(reads), 1)
 
     def test_unexpected_member(self):
         group = {
-            "name": "monitoring-users", "id": "g", "notes": pilot["MARKER"],
+            "name": "monitoring-users", "id": "g", "notes": clients["MARKER"],
             "users": [{"id": "other"}],
         }
 
@@ -80,7 +80,7 @@ class PilotTest(unittest.TestCase):
             return {"user-groups?limit=100": {"data": [group]}, "user-groups/g": group}[path]
 
         with self.assertRaisesRegex(ValueError, "membership"):
-            pilot["register"](read_only, "grafana", "owner", "unused")
+            clients["register"](read_only, "grafana", "owner", "unused")
 
 
 if __name__ == "__main__":

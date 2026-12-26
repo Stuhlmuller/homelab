@@ -6,10 +6,10 @@ tags: [identity, gateway, recovery]
 sources:
   - id: openwiki-source-f5556484826ba58dc9603a8e
     resource: repo://clusters/homelab/apps/maintainerr/values.yaml
-generated: { by: "codex", at: "2026-12-26T07:03:58.984Z" }
+generated: { by: "codex", at: "2026-12-26T07:08:10.931Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T07:03:58.984Z
+    at: 2026-12-26T07:08:10.931Z
 ---
 
 # Pocket ID enrollment and recovery
@@ -316,7 +316,7 @@ receives the generated credential. The issuer restricts it to `gym-users`.
 
 ### Registration boundaries and linking
 
-The [registration tests](../../scripts/ci/test-pocket-id-pilot.py) reject
+The [registration tests](../../scripts/ci/test-pocket-id-clients.py) reject
 Compass and media apps in native client mode. Seerr 3.5.2
 [has no generic OAuth callback](https://github.com/seerr-team/seerr/blob/v3.5.2/server/routes/auth.ts).
 A generated Secret alone cannot implement sign-in. Keep Seerr on its
