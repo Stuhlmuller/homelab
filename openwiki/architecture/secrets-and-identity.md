@@ -36,10 +36,10 @@ sources:
     resource: repo://IaC/terragrunt-catalog/units/operator/entra-stuhlmuller-pilot-user/terragrunt.hcl
   - id: openwiki-source-a4ff1ea3fe1e8ea4c41d8c7e
     resource: repo://IaC/terragrunt-catalog/units/operator/tailscale-access/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-26T06:34:41.285Z" }
+generated: { by: "codex", at: "2026-12-26T06:36:40.477Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:34:41.285Z
+    at: 2026-12-26T06:46:29.276Z
 ---
 
 # Secrets And Identity
@@ -563,9 +563,6 @@ ownership and access checks before reconciliation.
   key, preshared key, and first IPv4 interface address, while Gluetun's native
   AirVPN provider selects the server. The profile's endpoint and server key are
   not used, avoiding custom-provider DNS resolution during sidecar recovery.
-- kagent reads a dedicated LiteLLM caller key and PostgreSQL password from
-  ExternalSecrets in `kagent`. The controller reads its database URL from a
-  mounted Secret file. See the [kagent runbook](../guides/kagent.md).
 - n8n uses `/homelab/n8n/encryption-key` as a first-boot bootstrap key only;
   existing PVCs keep using their persisted `/home/node/.n8n/config` key.
   Its dedicated `/homelab/n8n/litellm-token` is rendered only as an OpenAI

@@ -50,16 +50,6 @@ spec:
             k8s:io.kubernetes.pod.namespace: nofx
             io.cilium.k8s.policy.serviceaccount: nofx
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: kagent
-            io.cilium.k8s.policy.serviceaccount: kagent-homelab-assistant
-            k8s:app: kagent
-            k8s:kagent: homelab-assistant
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: kagent
-            io.cilium.k8s.policy.serviceaccount: kagent-pr-conflict-resolver
-            k8s:app: kagent
-            k8s:kagent: pr-conflict-resolver
-        - matchLabels:
             k8s:io.kubernetes.pod.namespace: automation
             io.cilium.k8s.policy.serviceaccount: n8n
       toPorts:

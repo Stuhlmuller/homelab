@@ -3,10 +3,18 @@ type: guide
 title: "SSO compatibility for the dashboard, productivity and AI"
 description: "Live application identities, sign-in options and client exceptions for Pocket ID."
 tags: [homelab, identity, applications]
-generated: { by: "codex", at: "2026-12-26T06:34:41.285Z" }
+sources:
+  - id: openwiki-source-f59b72a4e58260613a6bc89f
+    resource: repo://clusters/homelab/apps/uptime-kuma/monitors.json
+generated: { by: "codex", at: "2026-12-26T06:36:40.477Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T06:46:29.276Z
 ---
 
 # SSO compatibility for the dashboard, productivity and AI
+
+Kagent is retired. Its workload monitor remains paused for historical records.
 
 This is a discovery snapshot against repository revision `55b2f9f9`.
 The live Deployment replica counts and Pod image IDs distinguish serving
@@ -53,7 +61,6 @@ no access to a linked application.
 | Application and state | Current mechanism | Native OIDC, licensing and trusted headers | Gateway suitability and migration risk |
 | --- | --- | --- | --- |
 | [Mastodon](../../clusters/homelab/apps/mastodon/) 4.7.3, zero replicas | Local accounts, application OAuth, federated identities. | [Built-in OmniAuth OIDC](https://github.com/mastodon/mastodon/blob/v4.7.3/config/initializers/3_omniauth.rb). Header identity unverified. | Native candidate for humans. Preserve the local account, handle, moderation role and signed ActivityPub identity. Do not gate federation, WebFinger, media, streaming WebSockets, OAuth grants or mobile APIs. |
-| [kagent](kagent.md) 0.10.6, zero replicas | Tailnet UI without a separate login. UI proxies controller API. | Native OIDC license and trusted identity contract unverified. | Preserve existing network access without an added login. All admitted users can administer agents. Keep alert adapter and PR automation isolated. |
 | [NOFX](../apps/nofx.md) homelab `a4d5dc78247d`, zero replicas | Native login and bearer JWT. | No verified OIDC entitlement or trusted user header. | Keep native login. A UI gate cannot replace the JWT. Preserve authorization headers and streams. Do not resume trading to test sign-in. |
 | [OpenClaw](../../clusters/homelab/apps/openclaw/values.yaml) 2026.9.5, zero replicas | Gateway token and device controls. | Native OIDC unverified. [Trusted proxy mode](https://docs.openclaw.ai/gateway/trusted-proxy-auth) documented upstream, exact build compatibility untested. | Potential operator-only header integration on resumption. Verify origin, WebSocket handshake, user allowlist and pairing semantics before any change. Keep CLI, Discord and service tokens independent. |
 | [OpenClaw Enterprise](../../clusters/homelab/apps/openclaw-enterprise/) candidate | Bootstrap administrator, human sessions and service identities. | OIDC licensing and identity headers unverified. Forwarded address trust is insufficient. | No active UI observed. Keep human administrative checks and agent transport distinct. Do not activate for an SSO test. |

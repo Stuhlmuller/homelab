@@ -3,12 +3,21 @@ type: runbook
 title: "Kagent logical capture"
 description: "Kagent logical capture in the homelab."
 tags: [homelab, operations]
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T06:36:40.477Z
+sources:
+  - id: openwiki-source-41738fe6f6e5509f8b21ebde
+    resource: repo://clusters/homelab/platform/storage/kagent-postgres-nfs41/kustomization.yaml
+generated: { by: "codex", at: "2026-12-26T06:36:40.477Z" }
 ---
 
 # Kagent logical capture
+> **Retired.** Preserve the two offline QNAP claims and existing backups. The procedures below describe the former deployment and require the archived revision. Do not resume writers.
+
 
 `capture.sh` is the native scheduled producer for the inactive
-[Kagent backup component](../../clusters/homelab/apps/kagent/backup/kustomization.yaml).
+[Kagent backup component](https://github.com/Stuhlmuller/homelab/blob/c72c83fcbd0dc7661fcc54a45ba5343f1abd1aa5/clusters/homelab/apps/kagent/backup/kustomization.yaml).
 It follows the existing media/Harbor PostgreSQL capture pattern. It makes no
 application writes, uploads, restore attempts or retention deletions.
 
