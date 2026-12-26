@@ -39,10 +39,10 @@ spec:
             seccompProfile:
               type: RuntimeDefault
           imagePullSecrets:
-            - name: harbor-proxy-ghcr-pull
+            - name: harbor-proxy-dockerhub-pull
           containers:
             - name: backup
-              image: harbor.stinkyboi.com/proxy-ghcr/openclaw/openclaw:2026.9.5@sha256:ea298b62be8955d3ef750e2004a610dd90c3a30e5f9886e5d654d78a0c573218
+              image: harbor.stinkyboi.com/proxy-dockerhub/library/python:3.14.10-alpine3.23@sha256:b89158e5d2a2d942d0d35130fbcc519237dc4471d9c710acecaa6d70f25b2606
               command: [python3, /etc/openclaw-assistant/runtime-storage.py, backup]
               resources:
                 requests:

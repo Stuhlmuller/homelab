@@ -37,11 +37,11 @@
       "completedRunId": "d61ab1f5-285c-4ed8-a17a-3b49ec951683"
     },
     "/openwiki/architecture/storage-and-state.md": {
-      "gitHead": "b4e221ace08683ee07283af56cb7f744aec4a7b5",
-      "sourceFingerprint": "sha256:ceb9d46270d8687db62c91fa26e00b26e8c8fc5f4a44df7ed0fd439c909707b1",
-      "pageVersion": "sha256:00ed44dc3778e655a76e36abb745ea4ccd734966034ed64c1acd6e1886f4d214",
+      "pageVersion": "sha256:c73b76d685f501445fa1c02bc9692a5fffa534913c4a17de0bd5f2f6d25e0d16",
       "completedBy": "codex",
-      "completedRunId": "55878048-1b2b-4f77-beb3-8e2f7608db76"
+      "completedRunId": "48a8f4b2-e1f0-4901-8ac7-7141fc0a37ed",
+      "gitHead": "697546e38f259c008e8b360aaeb0014b60b27d23",
+      "sourceFingerprint": "sha256:6d93f8d5e4a0e428964b52500baa7cbd9a14057fdaa3208310afac36fe557241"
     },
     "/openwiki/evidence/openclaw-enterprise-acceptance.md": {
       "gitHead": "069f7393c75ef7c351316bdf0ab65c7aa899e1be",
@@ -450,11 +450,11 @@
       "completedRunId": "11d40310-ec0e-4ba5-a54a-a95c6ec8a317"
     },
     "/openwiki/workloads/application-notes.md": {
+      "gitHead": "59857ad2dc27659bfe191d0cfdf3f81ffac45324",
+      "sourceFingerprint": "sha256:ea25061c75803c8156f7856073c97d14a18d3bc7e558a2d382d2532aa94cc83f",
       "pageVersion": "sha256:9599507fd661ec31ae71080886a0ef83668eacc31b00bffb2adf710f22373205",
       "completedBy": "codex",
-      "completedRunId": "4f50366c-170e-4e12-b0e3-329e88deded6",
-      "gitHead": "59857ad2dc27659bfe191d0cfdf3f81ffac45324",
-      "sourceFingerprint": "sha256:ea25061c75803c8156f7856073c97d14a18d3bc7e558a2d382d2532aa94cc83f"
+      "completedRunId": "4f50366c-170e-4e12-b0e3-329e88deded6"
     },
     "/openwiki/workloads/inventory.md": {
       "gitHead": "a2c2f91c82847405b6b332b83dfdbd46dc6f8407",
