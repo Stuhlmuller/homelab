@@ -43,7 +43,7 @@ spec:
         - name: harbor-proxy-dockerhub-pull
       initContainers:
         - name: require-real-password
-          image: harbor.stinkyboi.com/proxy-dockerhub/library/postgres:17.12-bookworm@sha256:c971265bf9c7e0a53d124a8d1d08ec8ced4d51476eba8ae119301a925f8b83f5
+          image: harbor.stinkyboi.com/mirror/dhi.io/postgres:17-debian13@sha256:ea17136a0ce92a3d64cddd239bb14856754c52a1716804d3229b97fa472f637f
           imagePullPolicy: Always
           command:
             - /bin/sh
@@ -76,15 +76,12 @@ spec:
               readOnly: true
       containers:
         - name: postgres
-          image: harbor.stinkyboi.com/proxy-dockerhub/library/postgres:17.12-bookworm@sha256:c971265bf9c7e0a53d124a8d1d08ec8ced4d51476eba8ae119301a925f8b83f5
+          image: harbor.stinkyboi.com/mirror/dhi.io/postgres:17-debian13@sha256:ea17136a0ce92a3d64cddd239bb14856754c52a1716804d3229b97fa472f637f
           imagePullPolicy: Always
+          # Start only a restored cluster. Never initialize an empty replacement.
+          command: ["postgres"]
+          args: ["-c", "listen_addresses=*"]
           env:
-            - name: POSTGRES_USER_FILE
-              value: /run/secrets/dispatcharr-postgres/POSTGRES_USER
-            - name: POSTGRES_DB_FILE
-              value: /run/secrets/dispatcharr-postgres/POSTGRES_DB
-            - name: POSTGRES_PASSWORD_FILE
-              value: /run/secrets/dispatcharr-postgres/POSTGRES_PASSWORD
             - name: PGDATA
               value: /var/lib/postgresql/data/pgdata
           ports:
@@ -142,12 +139,16 @@ spec:
               drop:
                 - ALL
           volumeMounts:
-            - name: auth
-              mountPath: /run/secrets/dispatcharr-postgres
-              readOnly: true
+            - name: socket
+              mountPath: /var/run/postgresql
             - name: data
               mountPath: /var/lib/postgresql/data
+              subPath: postgres-17-debian13
       volumes:
+        - name: socket
+          emptyDir:
+            medium: Memory
+            sizeLimit: 16Mi
         - name: auth
           secret:
             secretName: dispatcharr-postgres-env
