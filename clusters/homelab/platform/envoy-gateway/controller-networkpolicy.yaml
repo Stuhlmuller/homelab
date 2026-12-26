@@ -43,6 +43,50 @@ spec:
             gateway.envoyproxy.io/owning-gateway-namespace: media
             io.cilium.k8s.policy.serviceaccount: envoy-media-seerr-c67500b0
         - matchLabels:
+            gateway.envoyproxy.io/owning-gateway-name: affine
+            gateway.envoyproxy.io/owning-gateway-namespace: affine
+            io.cilium.k8s.policy.serviceaccount: envoy-affine-affine-ea40f3b5
+        - matchLabels:
+            gateway.envoyproxy.io/owning-gateway-name: litellm
+            gateway.envoyproxy.io/owning-gateway-namespace: ai
+            io.cilium.k8s.policy.serviceaccount: envoy-ai-litellm-a0fea7b2
+        - matchLabels:
+            gateway.envoyproxy.io/owning-gateway-name: n8n
+            gateway.envoyproxy.io/owning-gateway-namespace: automation
+            io.cilium.k8s.policy.serviceaccount: envoy-automation-n8n-5fc8cad7
+        - matchLabels:
+            gateway.envoyproxy.io/owning-gateway-name: langfuse
+            gateway.envoyproxy.io/owning-gateway-namespace: langfuse
+            io.cilium.k8s.policy.serviceaccount: envoy-langfuse-langfuse-e85578e0
+        - matchLabels:
+            gateway.envoyproxy.io/owning-gateway-name: deluge
+            gateway.envoyproxy.io/owning-gateway-namespace: media
+            io.cilium.k8s.policy.serviceaccount: envoy-media-deluge-7cd6f7ae
+        - matchLabels:
+            gateway.envoyproxy.io/owning-gateway-name: dispatcharr
+            gateway.envoyproxy.io/owning-gateway-namespace: media
+            io.cilium.k8s.policy.serviceaccount: envoy-media-dispatcharr-3b7ec8f1
+        - matchLabels:
+            gateway.envoyproxy.io/owning-gateway-name: maintainerr
+            gateway.envoyproxy.io/owning-gateway-namespace: media
+            io.cilium.k8s.policy.serviceaccount: envoy-media-maintainerr-febc77d8
+        - matchLabels:
+            gateway.envoyproxy.io/owning-gateway-name: prowlarr
+            gateway.envoyproxy.io/owning-gateway-namespace: media
+            io.cilium.k8s.policy.serviceaccount: envoy-media-prowlarr-0b4a5486
+        - matchLabels:
+            gateway.envoyproxy.io/owning-gateway-name: radarr
+            gateway.envoyproxy.io/owning-gateway-namespace: media
+            io.cilium.k8s.policy.serviceaccount: envoy-media-radarr-f1e44e77
+        - matchLabels:
+            gateway.envoyproxy.io/owning-gateway-name: sonarr
+            gateway.envoyproxy.io/owning-gateway-namespace: media
+            io.cilium.k8s.policy.serviceaccount: envoy-media-sonarr-f3b53655
+        - matchLabels:
+            gateway.envoyproxy.io/owning-gateway-name: grafana
+            gateway.envoyproxy.io/owning-gateway-namespace: monitoring
+            io.cilium.k8s.policy.serviceaccount: envoy-monitoring-grafana-5b98bcd7
+        - matchLabels:
             gateway.envoyproxy.io/owning-gateway-name: harbor
             gateway.envoyproxy.io/owning-gateway-namespace: harbor
             io.cilium.k8s.policy.serviceaccount: envoy-harbor-harbor-2e8f87cc

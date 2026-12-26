@@ -37,6 +37,11 @@ spec:
             k8s:app.kubernetes.io/name: traefik
             io.cilium.k8s.policy.serviceaccount: traefik
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+            k8s:gateway.envoyproxy.io/owning-gateway-name: sonarr
+            k8s:gateway.envoyproxy.io/owning-gateway-namespace: media
+            io.cilium.k8s.policy.serviceaccount: envoy-media-sonarr-f3b53655
+        - matchLabels:
             k8s:io.kubernetes.pod.namespace: monitoring
             k8s:app.kubernetes.io/name: uptime-kuma
             io.cilium.k8s.policy.serviceaccount: uptime-kuma
@@ -130,6 +135,7 @@ spec:
         - source:
             principals:
               - cluster.local/ns/traefik/sa/traefik
+              - cluster.local/ns/envoy-gateway-system/sa/envoy-media-sonarr-f3b53655
               - cluster.local/ns/monitoring/sa/uptime-kuma
               - cluster.local/ns/media/sa/prowlarr
               - cluster.local/ns/media/sa/seerr

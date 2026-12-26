@@ -1,0 +1,11 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources: [isolation.yaml]
+components: [../private]
+patches:
+  - target: {kind: CiliumNetworkPolicy, namespace: envoy-gateway-system}
+    patch: |-
+      # Deluge's VPN network namespace is outside the ambient mesh.
+      - op: replace
+        path: /spec/egress/2/toPorts/0/ports/0/port
+        value: "8112"

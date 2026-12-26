@@ -33,6 +33,11 @@ spec:
             k8s:io.kubernetes.pod.namespace: traefik
             io.cilium.k8s.policy.serviceaccount: traefik
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+            k8s:gateway.envoyproxy.io/owning-gateway-name: litellm
+            k8s:gateway.envoyproxy.io/owning-gateway-namespace: ai
+            io.cilium.k8s.policy.serviceaccount: envoy-ai-litellm-a0fea7b2
+        - matchLabels:
             k8s:io.kubernetes.pod.namespace: istio-system
             io.cilium.k8s.policy.serviceaccount: istio-ingressgateway
         - matchLabels:

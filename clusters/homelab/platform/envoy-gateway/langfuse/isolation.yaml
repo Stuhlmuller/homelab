@@ -1,0 +1,13 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: langfuse-tailnet
+  namespace: envoy-gateway-system
+  annotations:
+    homelab.rst.io/proxy-service-account: envoy-langfuse-langfuse-e85578e0
+spec:
+  podSelector:
+    matchLabels:
+      gateway.envoyproxy.io/owning-gateway-name: langfuse
+      gateway.envoyproxy.io/owning-gateway-namespace: langfuse
+  policyTypes: [Ingress, Egress]

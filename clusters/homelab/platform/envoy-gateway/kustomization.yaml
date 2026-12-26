@@ -14,3 +14,14 @@ resources:
   - home-assistant
   - adguard-admin
   - harbor
+  - affine
+  - litellm
+  - n8n
+  - langfuse
+  - deluge
+  - dispatcharr
+  - maintainerr
+  - prowlarr
+  - radarr
+  - sonarr
+  - grafana

@@ -377,6 +377,17 @@ internal_waypoint_gateway if {
 # Each private Gateway owns one HTTPS listener. Envoy resolves the local parameters
 # reference before it provisions the data plane.
 tailnet_gateways := {
+	"affine": {"namespace": "affine", "hostname": "affine.stinkyboi.com"},
+	"deluge": {"namespace": "media", "hostname": "deluge.stinkyboi.com"},
+	"dispatcharr": {"namespace": "media", "hostname": "dispatcharr.stinkyboi.com"},
+	"grafana": {"namespace": "monitoring", "hostname": "grafana.stinkyboi.com"},
+	"langfuse": {"namespace": "langfuse", "hostname": "langfuse.stinkyboi.com"},
+	"litellm": {"namespace": "ai", "hostname": "litellm.stinkyboi.com"},
+	"maintainerr": {"namespace": "media", "hostname": "maintainerr.stinkyboi.com"},
+	"n8n": {"namespace": "automation", "hostname": "n8n.stinkyboi.com"},
+	"prowlarr": {"namespace": "media", "hostname": "prowlarr.stinkyboi.com"},
+	"radarr": {"namespace": "media", "hostname": "radarr.stinkyboi.com"},
+	"sonarr": {"namespace": "media", "hostname": "sonarr.stinkyboi.com"},
 	"harbor": {"namespace": "harbor", "hostname": "harbor.stinkyboi.com"},
 	"pocket-id": {"namespace": "pocket-id", "hostname": "id.stinkyboi.com"},
 	"adguard-admin": {"namespace": "automation", "hostname": "adguard.stinkyboi.com"},

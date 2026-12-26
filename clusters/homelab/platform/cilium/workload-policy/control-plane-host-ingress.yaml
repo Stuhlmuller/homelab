@@ -299,7 +299,26 @@ spec:
           matchExpressions:
             - key: k8s:tailscale.com/parent-resource
               operator: In
-              values: [pocket-id-tailnet, seerr-tailnet, uptime-kuma-tailnet, immich-tailnet, fleet-tailnet, home-assistant-tailnet, adguard-admin-tailnet, harbor-tailnet]
+              values:
+                - adguard-admin-tailnet
+                - affine-tailnet
+                - deluge-tailnet
+                - dispatcharr-tailnet
+                - fleet-tailnet
+                - grafana-tailnet
+                - harbor-tailnet
+                - home-assistant-tailnet
+                - immich-tailnet
+                - langfuse-tailnet
+                - litellm-tailnet
+                - maintainerr-tailnet
+                - n8n-tailnet
+                - pocket-id-tailnet
+                - prowlarr-tailnet
+                - radarr-tailnet
+                - seerr-tailnet
+                - sonarr-tailnet
+                - uptime-kuma-tailnet
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: tailscale
             io.cilium.k8s.policy.serviceaccount: proxies
