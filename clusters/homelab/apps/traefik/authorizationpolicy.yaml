@@ -73,7 +73,9 @@ spec:
             ports: ["9443"]
     - from:
         - source:
-            principals: ["cluster.local/ns/harbor/sa/harbor-image-signer"]
+            principals:
+              - cluster.local/ns/harbor/sa/harbor-image-signer
+              - cluster.local/ns/harbor/sa/harbor-chart-mirror
       to:
         - operation:
             ports: ["9443"]
