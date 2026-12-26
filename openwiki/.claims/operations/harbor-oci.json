@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a2d2e738d95c67015286f63358e188f4f1a65e4fd17c4d09801380f15704d9f6",
+  "pageVersion": "sha256:0848ab4b675dad8ac4dcf9b7f85081ccfe6968c688b2db30514597ed97f395ff",
   "claims": [
     {
       "id": "claim_0a59e498ea474869b56bee24c9a1f386",
@@ -157,7 +157,7 @@
       ]
     },
     {
-      "id": "claim_11ae18aabc594910b396610177019131",
+      "id": "claim_2964694be1144112aaa7b7fbd544c95d",
       "statement": "OpenClaw downloads its pinned Nix profile from NORA raw storage and uses NORA for npm, with GitHub and API access separate from the Nix binary cache.",
       "evidence": [
         {
@@ -181,6 +181,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T07:10:21.733Z"
+    "at": "2026-12-26T07:14:29.014Z"
   }
 }
