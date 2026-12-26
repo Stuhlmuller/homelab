@@ -155,7 +155,7 @@ also reported intermittent one-second timeouts. The database had no
 restarts, while the issuer had five previous restarts. Inspect previous
 container logs and NAS latency before migrating dependent logins.
 
-## Pilot registration
+## Client registration
 
 External Secrets generates a create-once password for the
 [Grafana client](../../clusters/homelab/apps/grafana/grafana-oidc.yaml). Deleting its Secret generates a different value
@@ -167,12 +167,10 @@ before restoring its temporary mount. During registration only, the issuer mount
 `STATIC_API_KEY_FILE`. This grants administrative API scopes. Remove the
 mount, file reference, generator and ExternalSecret together immediately
 after registration or on failure. Confirm the issuer restarts without
-that reference and the generated Secret disappears. For the one-time retirement, run
-`python3 scripts/pocket-id-pilot.py --retire-compass` after rolling back
-the dashboard. This disables the managed client and revokes its secrets.
+that reference and the generated Secret disappears.
 
-Run `python3 scripts/pocket-id-pilot.py` during this window from an
-authorized Kubernetes context. The [registration script](../../scripts/pocket-id-pilot.py)
+Run `python3 scripts/pocket-id-clients.py` during this window from an
+authorized Kubernetes context. The [registration script](../../scripts/pocket-id-clients.py)
 uses the initial setup audit event and two distinct credentials to identify
 the owner. It creates restricted groups, pins callback URLs and excludes
 all other accounts. It stops on membership drift. Revoke the client in
@@ -239,7 +237,7 @@ the mapping.
 
 ## Additional native clients
 
-The [registration script](../../scripts/pocket-id-pilot.py) accepts
+The [registration script](../../scripts/pocket-id-clients.py) accepts
 `--app immich --app affine --app langfuse` during the short provisioning
 window. Each app owns its generated Secret and a dedicated restricted
 client with explicit HTTPS callbacks and PKCE. The initial member is
@@ -298,14 +296,11 @@ before assigning more users.
 
 ## Initial group creation
 
-During the temporary provisioning window, run
-`python3 scripts/pocket-id-pilot.py --bootstrap-groups` once. The helper
-creates missing groups with the original enrolled administrator and
-leaves existing memberships and client assignments alone. A group with
-no client binding grants no application access. If interrupted between
-creation and assignment, inspect the empty group in Users and Groups.
-Retrying deliberately preserves empty groups and operator revocations.
-Remove the generated key, mount and API setting immediately after use.
+Restore groups and assignments from the verified database backup. For new
+access groups, use the Pocket ID group editor. Check for an existing group
+first and preserve its membership and revocations. Create only the required
+groups and verify their client bindings before assigning users. Let the
+registration tool create its own managed groups on a fresh issuer.
 
 ## Grant and revoke application access
 

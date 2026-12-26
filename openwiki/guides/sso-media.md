@@ -83,7 +83,7 @@ library ownership remain separate from access to these Kubernetes apps.
 
 Radarr, Sonarr, Prowlarr and Deluge use the [browser OIDC component](../../clusters/homelab/components/browser-oidc/securitypolicy.yaml)
 on their dedicated HTTPS routes. Each has a confidential client and an
-exact `/oauth2/callback` on its own host. The [provisioner](../../scripts/pocket-id-pilot.py)
+exact `/oauth2/callback` on its own host. The [provisioner](../../scripts/pocket-id-clients.py)
 uses `--media-admins` during temporary provisioning. It grants only the
 original enrolled owner and stops if the group already has other members.
 Remove the bootstrap key immediately after provisioning. Assign additional

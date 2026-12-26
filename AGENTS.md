@@ -25,6 +25,13 @@ for multistage work and handoffs.
 `main` is the source of truth for desired state. Reconcile temporary operator
 changes and capture lasting changes in a PR.
 
+Keep temporary pilot, bootstrap, and migration artifacts out of Git. Run
+one-time steps locally and keep their scripts, manifests, overrides, and
+receipts outside the repository. Name lasting resources for their purpose,
+not the rollout phase. Before removing existing artifacts, verify that
+deployments, access controls, persistent state, and recovery no longer
+depend on them.
+
 ## Expected ownership
 
 - `IaC/` owns OpenTofu modules and Terragrunt stacks. Use explicit inputs, the

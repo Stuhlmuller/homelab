@@ -5,17 +5,10 @@ import subprocess
 import unittest
 from pathlib import Path
 
-pilot = runpy.run_path(str(Path(__file__).resolve().parents[1] / "pocket-id-pilot.py"))
+pilot = runpy.run_path(str(Path(__file__).resolve().parents[1] / "pocket-id-clients.py"))
 
 
 class PilotTest(unittest.TestCase):
-    def test_compass_rejects_different_callback(self):
-        def read_only(path):
-            return {"notes": pilot["MARKER"], "callbackURLs": ["https://other.invalid"]}
-
-        with self.assertRaisesRegex(ValueError, "registration"):
-            pilot["retire_compass"](read_only)
-
     def test_unsupported_clients_never_touch_the_api(self):
         for app in ("compass", "radarr", "sonarr", "prowlarr", "deluge", "seerr"):
             with self.subTest(app=app), self.assertRaisesRegex(ValueError, "Unsupported"):

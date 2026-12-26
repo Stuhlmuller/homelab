@@ -5,7 +5,7 @@ import base64
 import json
 import subprocess
 
-PILOTS = {
+NATIVE_CLIENTS = {
     "grafana": ["https://grafana.stinkyboi.com/login/generic_oauth"],
     "affine": ["https://affine.stinkyboi.com/oauth/callback"],
     "langfuse": ["https://langfuse.stinkyboi.com/api/auth/callback/custom"],
@@ -18,6 +18,7 @@ PILOTS = {
 
 MEDIA = ("radarr", "sonarr", "prowlarr", "deluge")
 
+# Existing clients and groups store this exact ownership marker.
 MARKER = "Managed by homelab scripts/pocket-id-pilot.py"
 
 
@@ -34,7 +35,7 @@ def password(namespace, name, key="password"):
 def register(api, app, owner, secret, *, media=False):
     if media and app not in MEDIA:
         raise ValueError("Unsupported media client")
-    if not media and app not in PILOTS:
+    if not media and app not in NATIVE_CLIENTS:
         raise ValueError("Unsupported native client")
     name = "media-admins" if media else app + "-pilot"
     groups = [g for g in api("user-groups")["data"] if g["name"] == name]
@@ -57,7 +58,7 @@ def register(api, app, owner, secret, *, media=False):
     path = "clients/" + client_id
     desired = {
         "id": client_id, "name": app.title(), "notes": MARKER,
-        "callbackURLs": [f"https://{app}.stinkyboi.com/oauth2/callback"] if media else PILOTS[app], "isPublic": False, "isGroupRestricted": True,
+        "callbackURLs": [f"https://{app}.stinkyboi.com/oauth2/callback"] if media else NATIVE_CLIENTS[app], "isPublic": False, "isGroupRestricted": True,
         "pkceEnabled": True, "deviceCodeEnabled": False, "skipConsent": False,
     }
     if app != "grafana":
@@ -79,65 +80,14 @@ def register(api, app, owner, secret, *, media=False):
     keys = api(path + "/secrets")
     if len(keys) != 1 or not keys[0]["isActive"] or not keys[0]["prefix"] or not secret.startswith(keys[0]["prefix"]):
         raise ValueError("Unexpected client secret metadata")
-    print(app, "restricted client and pilot group verified")
-
-
-# Assignment is separate from client enablement. Never reconcile UI changes.
-ACCESS_GROUPS = (
-    "homelab-admins", "homelab-users", "media-admins", "media-users",
-    "photos-users", "productivity-users", "automation-admins",
-    "monitoring-users", "monitoring-admins", "ai-users", "ai-admins",
-    "infrastructure-admins", "home-users", "gym-users", "finance-users",
-    "social-users", "trading-admins",
-)
-
-
-def bootstrap_groups(api, owner):
-    existing = {g["name"] for g in api("user-groups?limit=100")["data"]}
-    for name in ACCESS_GROUPS:
-        if name in existing:
-            # In particular, do not undo a deliberate owner revocation.
-            continue
-        created = api("user-groups", "POST", {
-            "name": name, "friendlyName": name.replace("-", " ").title(),
-            "notes": MARKER,
-        })
-        path = "user-groups/" + created["id"]
-        group = api(path)
-        if (group["name"] != name or group["notes"] != MARKER
-                or group["users"] or group["allowedClients"]):
-            raise ValueError("Unexpected assignment on new group")
-        api(path + "/users", "PUT", {"userIds": [owner]})
-        if [u["id"] for u in api(path)["users"] or []] != [owner]:
-            raise ValueError("Unexpected initial group membership")
-        print(name, "created with enrolled owner")
-
-
-def retire_compass(api):
-    path = "clients/homelab-compass"
-    client = api(path)
-    if client["notes"] != MARKER or client["callbackURLs"] != [
-        "https://compass.stinkyboi.com/api/auth/callback/homepage-oidc"
-    ]:
-        raise ValueError("Unexpected Compass registration")
-    if not client["disabled"]:
-        api(path, "PATCH", {"disabled": True})
-    if not api(path)["disabled"]:
-        raise ValueError("Compass client still active")
-    for key in api(path + "/secrets") or []:
-        api(path + "/secrets/" + key["id"], "DELETE")
-    if api(path + "/secrets"):
-        raise ValueError("Compass still has credentials")
-    print("Compass client disabled and credentials retired")
+    print(app, "restricted client and group verified")
 
 
 def main():
     parser = argparse.ArgumentParser()
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--bootstrap-groups", action="store_true")
     mode.add_argument("--media-admins", action="store_true")
-    mode.add_argument("--retire-compass", action="store_true")
-    mode.add_argument("--app", choices=sorted(PILOTS), action="append")
+    mode.add_argument("--app", choices=sorted(NATIVE_CLIENTS), action="append")
     args = parser.parse_args()
     key = password("pocket-id", "pilot-bootstrap")
 
@@ -155,9 +105,6 @@ def main():
             raise ValueError(f"{method} {path.split('/')[0]} failed with HTTP {code}")
         return json.loads(body) if body else None
 
-    if args.retire_compass:
-        return retire_compass(api)
-
     # Bind to the original setup subject even if other admins are added.
     owner = subprocess.check_output([
         "kubectl", "-n", "pocket-id", "exec", "pocket-id-postgres-0", "--",
@@ -170,8 +117,6 @@ def main():
     users = [u for u in api("users")["data"] if u["id"] == owner]
     if len(users) != 1 or not users[0]["isAdmin"] or users[0].get("disabled"):
         raise ValueError("Expected the original enrolled administrator")
-    if args.bootstrap_groups:
-        return bootstrap_groups(api, owner)
     if args.media_admins:
         for app in MEDIA:
             register(api, app, owner, password("media", app + ".oidc", "client-secret"), media=True)
