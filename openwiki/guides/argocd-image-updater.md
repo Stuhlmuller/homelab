@@ -178,7 +178,14 @@ the three Servarr apps. Successful Jobs must be at most 30 hours old.
 Each attempt records the last healthy digest and Deployment identity in
 `/history/media-<app>-v1.json`. Only a failed sync with the same ready
 Deployment UID, generation and previous image permits automatic write-back
-of the previous digest. A changed generation can mean a migration ran.
+of the previous digest. The adapter requires the original Application UID
+and matching failed sync sources. It records quarantine before one conditional
+write to the existing tag parameter. The [native comparison](https://github.com/argoproj-labs/argocd-image-updater/blob/v1.5.1/pkg/argocd/update.go)
+can skip a repair when the live digest already matches the recovery image.
+The adapter checks the resource version, exact repository and failed digest.
+A concurrent edit stops recovery. Check the override and the journal before
+resuming even if the previous image is healthy.
+A changed generation can mean a migration ran.
 Degraded health, failed recovery or 30 minutes without convergence pauses
 the channel. Check the promotion log and the app's ImageUpdatePaused alert
 in Alertmanager, which routes to Discord. The adapter refreshes the alert
@@ -201,7 +208,9 @@ Radarr digest between PostgreSQL setup and the app through controller defaults.
 Directory preparation keeps its own pinned BusyBox image.
 The reviewed 7.1.2.11103 upgrade maps the old 7.0.3.10918 override to
 the new Git pin in both containers. Other overrides pass through unchanged.
-Remove the temporary tag templates once the controller has written the new
+The adapter also aligns that exact old override with the healthy Git pin,
+without selecting a new release. Remove the temporary mapping and both
+tag templates once the controller has written the new
 digest and the old observation has aged out. Remove both templates before
 an intentional rollback to 7.0.3.
 
