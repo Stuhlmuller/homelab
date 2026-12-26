@@ -221,48 +221,23 @@ checksum/signature verification. Existing retry and job limits still apply.
   `Failed to execute "tofu ..."` line because Terragrunt shells out to
   OpenTofu internally; do not copy those cache-directory commands as the
   operator recovery path.
-- Pull request plans and full production applies discover changed units with
-  `--filter-affected`. Pull request plans compare against the merge base of the
-  PR checkout and the target branch. Production applies use the latest successful historical push apply
-  or `Full apply @ <sha>` dispatch as the checkpoint. A historical `Full @ <sha>`
-  dispatch qualifies only when its workflow revision predates the
-  `existing_argocd_only` option. A targeted Argo
-  dispatch instead plans and applies its exact named unit regardless of the
-  affected range, then exits before unrelated phases. The Langfuse target first
-  reconciles the entire shared SSM unit and Langfuse S3 through their existing
-  policy-checked saved-plan path. It requires the existing platform to be ready
-  before any state repair/import/apply; review the shared SSM plan for unrelated
-  updates before production approval. Follow the
-  [Langfuse targeted apply procedure](#langfuse-targeted-apply).
-  When that exact unit is
-  confirmed tainted, the same
-  protected dispatch may set `repair_argocd_app_state=true`; the workflow
-  requires `argocd_app`, untaints only `kubernetes_manifest.this`, then runs the
-  unchanged policy-checked plan and saved-plan apply. Any other repair value,
-  missing target, or non-dispatch use fails closed. When the apply checkpoint is
-  absent, unavailable, or not an ancestor of the current `main`, the workflow
-  fails closed because it cannot safely infer which removed units need
-  retirement.
-- For a layout-only reconciliation, `existing_argocd_only=true` selects only
-  Argo CD Applications already registered live. GitHub names this run
-  `Existing Argo CD @ <sha>`. Both this mode and a full apply reject plans
-  that create an Application. Use a separately reviewed targeted dispatch
-  after its prerequisites pass, then rerun the full apply for the current SHA.
-- Deleted-unit detection compares the last successful full apply SHA with the
-  verified head. It covers the historical `IaC/bootstrap` and `IaC/live` state
-  paths, including generated units, and excludes catalog templates and
-  operator-owned units. PR plans use a temporary empty unit with the original
-  backend key and OpenTofu encryption settings.
-  Production apply uses `--filter-affected` with `--filter-allow-destroy`
-  and runs the deleted unit from the base revision's configuration. For each
-  retiree it saves the binary destroy plan and JSON, checks the JSON against
-  current Conftest policy, verifies the current main commit, and replays the
-  same saved plan. Missing plans or policy rejections stop the apply.
-- For a single Application retirement, dispatch with `retire_argocd_app` set to
-  the exact removed app name. The saved plan can delete only that Application.
-  A live Application must already have the Argo CD cascading-deletion
-  finalizer. This dispatch skips the other affected units and leaves the full
-  apply checkpoint in place.
+- Pull request plans compare against the merge base of the PR checkout and its
+  target branch. Production push applies compare the push's `before` commit to
+  the pushed `main` commit. The workflow validates that range and passes
+  `--filter-allow-destroy`, so deleted units are planned from their base
+  revision and removed only through policy-checked saved plans. A scheduled
+  apply reconciles current units.
+- The protected `workflow_dispatch` accepts optional `apply_from_sha`. When
+  supplied, it must be a full lowercase commit SHA that is an ancestor of the
+  current `main`; the workflow applies the range from that revision with
+  deleted-unit support. Use this to replay a retirement that a prior apply
+  skipped. Without the input, dispatch applies current units only and cannot
+  recover a deleted unit absent from the current tree.
+- The workflow fails closed if the event or range cannot be validated. For
+  every detected retiree, it saves the binary destroy plan and JSON, checks
+  that JSON against current Conftest policy, verifies the current `main`
+  commit, and replays the same saved plan. Missing plans or policy rejections
+  stop the apply.
 - The full apply reconciles affected units in order. It handles retirements
   first, then backup storage, Argo CD bootstrap, SSM and Langfuse storage,
   node labels, AzureAD, Argo CD registrations, and Kubernetes Secrets.
