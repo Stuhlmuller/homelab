@@ -16,7 +16,22 @@ command:
   - python
   - /etc/litellm-hooks/gateway.py
 numWorkers: 1
-# Keep the measured reservation and allow surge placement on larger workers.
+# A second gateway cannot fit on the eligible workers during upgrades.
+strategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxSurge: 0
+    maxUnavailable: 1
+# Retain the existing gateway log level and Kubernetes probe timings.
+logLevel: ""
+livenessProbe:
+  periodSeconds: 10
+  timeoutSeconds: 1
+  failureThreshold: 3
+readinessProbe:
+  timeoutSeconds: 1
+startupProbe:
+  timeoutSeconds: 1
 resources:
   requests:
     memory: 1Gi
