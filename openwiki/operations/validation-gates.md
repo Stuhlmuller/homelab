@@ -621,7 +621,7 @@ to check Cilium frontends and active backends against Kubernetes. Verify
 the private ingress NodePort independently of DNS and keep the normal
 DNS and TLS checks in the same acceptance window.
 
-The trial applies the reviewed [NodeConfig](../../clusters/homelab/platform/cilium/node-migration.yaml)
+The trial applies the reviewed [NodeConfig](https://github.com/Stuhlmuller/homelab/blob/b530301e2cf735cb6c01a3f481a2ff0b3d11a53d/clusters/homelab/platform/cilium/node-migration.yaml)
 and checks a fresh Pod's IPv4 route MTU and unfragmented UDP send.
 Confirm the [physical MTU](../runbooks/cilium.md#verify-the-physical-mtu)
 and actual application traffic separately. A successful local send alone
