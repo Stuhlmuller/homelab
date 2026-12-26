@@ -651,6 +651,17 @@ inputs = {
       }
       initial_value = local.placeholder
     }
+    "/homelab/langfuse/init-user-password" = {
+      description         = "Retired Langfuse bootstrap credential. Unused state tombstone without workload access."
+      reader_access       = false
+      reserve_reader_slot = true
+      # Replace the former 40-character password without deleting the protected parameter.
+      generated = {
+        length  = 48
+        special = false
+      }
+      initial_value = local.placeholder
+    }
     "/homelab/deluge/vpn/wireguard-private-key" = {
       description   = "Deluge AirVPN WireGuard private key."
       initial_value = local.placeholder
