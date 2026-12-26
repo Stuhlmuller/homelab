@@ -268,3 +268,14 @@ initiate OAuth while signed in to the original account and verify their
 project memberships. Stop if the application signs them out or reports
 a collision. Check the [application notes](../guides/sso-apps.md)
 before assigning more users.
+
+## Initial group creation
+
+During the temporary provisioning window, run
+`python3 scripts/pocket-id-pilot.py --bootstrap-groups` once. The helper
+creates missing groups with the original enrolled administrator and
+leaves existing memberships and client assignments alone. A group with
+no client binding grants no application access. If interrupted between
+creation and assignment, inspect the empty group in Users and Groups.
+Retrying deliberately preserves empty groups and operator revocations.
+Remove the generated key, mount and API setting immediately after use.
