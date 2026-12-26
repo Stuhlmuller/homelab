@@ -18,7 +18,7 @@ inputs = {
       }
       }, {
       alias            = "promotion"
-      image_name       = "harbor.stinkyboi.com/proxy-dockerhub/library/python:3.14.10-alpine3.23"
+      image_name       = "harbor.stinkyboi.com/proxy-dockerhub/library/python:alpine"
       source_paths     = ["clusters/homelab/apps/argocd-image-updater/values.yaml"]
       use_proxy_reader = true
       helm             = { spec = "initContainers[0].image" }
