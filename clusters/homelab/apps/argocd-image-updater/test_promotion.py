@@ -535,16 +535,16 @@ class MediaTests(unittest.TestCase):
             channels["other"].append(("unknown", {}, False))
             self.assertIsNone(p.require_recovery(python, "other", self.new))
 
-    def test_langfuse_requires_scheduled_recovery_for_all_five_images(self):
+    def test_langfuse_requires_scheduled_recovery_for_all_images(self):
         targets = [("langfuse", {}, False)]
-        for image in (
-            "langfuse/langfuse",
-            "langfuse/langfuse-worker",
-            "clickhouse/clickhouse-server",
-            "pgvector/pgvector",
-            "valkey/valkey",
+        for repo in (
+            "proxy-dockerhub/langfuse/langfuse",
+            "proxy-dockerhub/langfuse/langfuse-worker",
+            "proxy-dockerhub/clickhouse/clickhouse-server",
+            "proxy-dockerhub/pgvector/pgvector",
+            "mirror/dhi.io/pgvector",
+            "proxy-dockerhub/valkey/valkey",
         ):
-            repo = "proxy-dockerhub/" + image
             with self.subTest(repo=repo):
                 self.assertEqual(
                     p.require_recovery(repo, "tag", self.new, targets), self.new

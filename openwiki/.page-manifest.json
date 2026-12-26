@@ -30,18 +30,18 @@
       "completedRunId": "11d40310-ec0e-4ba5-a54a-a95c6ec8a317"
     },
     "/openwiki/architecture/secrets-and-identity.md": {
+      "gitHead": "6707fd098e4f91bd92afcf9b9789e744d270849e",
+      "sourceFingerprint": "sha256:18317780e369d77200012eb505d9bf07266b5fc6a161f471c1f1936a0e9d41bc",
       "pageVersion": "sha256:ade962e8ce23985a74e3f3aba4c0641c2a10d37c8cebcb8c93f3d78121ba13eb",
       "completedBy": "codex",
-      "completedRunId": "932d3eef-36f9-4cf9-9619-279526a435c5",
-      "gitHead": "6707fd098e4f91bd92afcf9b9789e744d270849e",
-      "sourceFingerprint": "sha256:18317780e369d77200012eb505d9bf07266b5fc6a161f471c1f1936a0e9d41bc"
+      "completedRunId": "932d3eef-36f9-4cf9-9619-279526a435c5"
     },
     "/openwiki/architecture/storage-and-state.md": {
+      "gitHead": "6707fd098e4f91bd92afcf9b9789e744d270849e",
+      "sourceFingerprint": "sha256:34ccef99e11b024368c4ba46fec1a7c17233f1a927f9df4a2445b8b9f84e9b2f",
       "pageVersion": "sha256:30d808a2d5fc60610ab227f0d52375373ddab6e1aa723b04b80db81e90479704",
       "completedBy": "codex",
-      "completedRunId": "6483c7de-e5d5-45fe-93e2-68ac5a6717ae",
-      "gitHead": "6707fd098e4f91bd92afcf9b9789e744d270849e",
-      "sourceFingerprint": "sha256:34ccef99e11b024368c4ba46fec1a7c17233f1a927f9df4a2445b8b9f84e9b2f"
+      "completedRunId": "6483c7de-e5d5-45fe-93e2-68ac5a6717ae"
     },
     "/openwiki/evidence/openclaw-enterprise-acceptance.md": {
       "gitHead": "23227e92bf864fa8e4744aa0b23f5802de05d498",
@@ -65,11 +65,11 @@
       "completedRunId": "a24b6a2f-e1ca-4e2c-8643-16191c2f7077"
     },
     "/openwiki/guides/argocd-image-updater.md": {
-      "gitHead": "e1324ece2f74072ff52e3ceb617c57d4b2776b3a",
-      "sourceFingerprint": "sha256:0a3db1824002ca7314397d9dc2b13fe75d84edb76afe158c3860f70ddd54fad4",
-      "pageVersion": "sha256:0201ab18c96bfd179940d704c44193c14069d831dcd02f5bee6ab6abc49f0c8e",
+      "pageVersion": "sha256:f0f8c7ea9617e43db27dda36d4e8d33257b0b502e22e51aed36eb6d53c91fecc",
       "completedBy": "codex",
-      "completedRunId": "01f95ad8-6843-426c-a489-e875b8187ffa"
+      "completedRunId": "1b9b7f31-de62-4c30-aab5-ad76ad62a679",
+      "gitHead": "9fc95b49434defffd7f24e74ac1be65933df59ad",
+      "sourceFingerprint": "sha256:fca2e0544aa31e9c1c10bd5985482f70bb96b9114810efcc4dfba391e570ac23"
     },
     "/openwiki/guides/arr-playback-policy.md": {
       "gitHead": "a3d39823d95c85cdb216cc685beaf518b396cfc7",
@@ -177,11 +177,11 @@
       "completedRunId": "d61ab1f5-285c-4ed8-a17a-3b49ec951683"
     },
     "/openwiki/guides/storage-nfs.md": {
+      "gitHead": "6707fd098e4f91bd92afcf9b9789e744d270849e",
+      "sourceFingerprint": "sha256:34ccef99e11b024368c4ba46fec1a7c17233f1a927f9df4a2445b8b9f84e9b2f",
       "pageVersion": "sha256:635655cdb6380d395002eb823f7166f5c1777df26d8b42ab8700e3096da02f7a",
       "completedBy": "codex",
-      "completedRunId": "6483c7de-e5d5-45fe-93e2-68ac5a6717ae",
-      "gitHead": "6707fd098e4f91bd92afcf9b9789e744d270849e",
-      "sourceFingerprint": "sha256:34ccef99e11b024368c4ba46fec1a7c17233f1a927f9df4a2445b8b9f84e9b2f"
+      "completedRunId": "6483c7de-e5d5-45fe-93e2-68ac5a6717ae"
     },
     "/openwiki/guides/talos-control-plane-maintenance.md": {
       "gitHead": "a101a6637dedc3171e9da3b5623c37e333f82a8e",
@@ -233,11 +233,11 @@
       "completedRunId": "c673c990-53ff-45a8-83f3-82cc417c17be"
     },
     "/openwiki/operations/harbor-oci.md": {
+      "gitHead": "6707fd098e4f91bd92afcf9b9789e744d270849e",
+      "sourceFingerprint": "sha256:18317780e369d77200012eb505d9bf07266b5fc6a161f471c1f1936a0e9d41bc",
       "pageVersion": "sha256:63f765f32c6b18a4f6044a1cd2e2f35cc44f85524519bd6bf641a1426f18dd75",
       "completedBy": "codex",
-      "completedRunId": "932d3eef-36f9-4cf9-9619-279526a435c5",
-      "gitHead": "6707fd098e4f91bd92afcf9b9789e744d270849e",
-      "sourceFingerprint": "sha256:18317780e369d77200012eb505d9bf07266b5fc6a161f471c1f1936a0e9d41bc"
+      "completedRunId": "932d3eef-36f9-4cf9-9619-279526a435c5"
     },
     "/openwiki/operations/openclaw-personal-assistant.md": {
       "gitHead": "23227e92bf864fa8e4744aa0b23f5802de05d498",

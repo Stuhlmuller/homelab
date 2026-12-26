@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:0201ab18c96bfd179940d704c44193c14069d831dcd02f5bee6ab6abc49f0c8e",
+  "pageVersion": "sha256:f0f8c7ea9617e43db27dda36d4e8d33257b0b502e22e51aed36eb6d53c91fecc",
   "claims": [
     {
       "id": "claim_7ca3093989c54392a59aa3da83066a09",
@@ -95,18 +95,18 @@
           "version": "repo-lines-v1:sha256:233869f756bc6d1bcf93bfdd287e3a97aaa5a41afbae61081efdd214d5fd72c0:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjMzODY5Zjc1NmJjNmQxYmNmOTNiZmRkMjg3ZTNhOTdhYWE1YTQxYWZiYWU2MTA4MWVmZGQyMTRkNWZkNzJjMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjMzODY5Zjc1NmJjNmQxYmNmOTNiZmRkMjg3ZTNhOTdhYWE1YTQxYWZiYWU2MTA4MWVmZGQyMTRkNWZkNzJjMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjcyYjVlMzZlY2Q1M2I1ZjY5ZjE2NDA2MWM1OGM2ZGM3YTdlZjViNmMzODZiODA2YzFjYWM1Y2Y3NmIxYjBjOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTQzMmM0YzU0ZjJiNzU0MmJlM2NhNTE5ZWIzNjE4ODE0NGZkOWQ1MjQ4NjQ2MzNlZTIyZThhYjUwMDViOGY0ZCJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/argocd-image-updater/promotion.py#L569-L613",
+          "resource": "repo://clusters/homelab/apps/argocd-image-updater/promotion.py#L570-L614",
           "version": "repo-lines-v1:sha256:acd255444c48b01a753e661686bc28cce5d450c24ee5017c7835df2f30ddf94d:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA2MmZiZWZkZjI0NDI5MjFjZGQ5NGY5ZDNiYjg4MzhiNTgzZjkyNWIyMTU4ZTQ5NDE2ZDZkNzQ3ZGIxZDI0MmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljN2I4NzQ4YWU3MzMyYjk2Y2YyYTA1MzMyN2YwZTVlMTU5NGZiN2MyMjcxM2UzNWIwOWZmYzU0MWFhMTY0NTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNmNmIzMDNiZDg3MDg4Yzg5ZWY5Yzg0Njk0NGYyYmI3ZDllMGZlZDQ0MDRkYmNmOGM2NWRmMDY3MzkxYjYxNGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY2YWMzYzJiYTAyODgxYWYzODljMDJjOWU1YjVlYWQ2OTFkZjdhMzRhNjk2OTgyYjNlZWRjZTg2NDFkMGYzYjgifQ"
         },
         {
-          "resource": "repo://clusters/homelab/apps/argocd-image-updater/promotion.py#L616-L621",
+          "resource": "repo://clusters/homelab/apps/argocd-image-updater/promotion.py#L617-L622",
           "version": "repo-lines-v1:sha256:df0250e74546b20a05afe8765f69652ccfe151cac499f48b8026f707d1595a34:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWE0NTZiY2M3ZThhOWU1NmEzZWVmYjE2YWI0NTI4OGUwZjMwN2MwMWU5YjA0NDA2MmQ5ODFjNzVhOTA4ODU3YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWZlN2I0ODUwN2ZjZWRhNmVjODQxOTk1ZWIxOGViMDY4MzExYjZiNDRlYmJjNWU0ZDliODIxY2E5MzIyOTk0YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzgxY2MzNDcxOGMzMzBjZDIyYTNmZTUwZThmYTVlZmYyYTkzM2QyYWJjZmFhM2RhMTE5MWYxNGY2NDkxYTU0ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTliODA1ZTU0Nzg0ODM0ZGVmNzBmYzU4ZGQzODE0YzVhNjIwYjhhYWM3YThjZjYwZWQxMGMxNjRlYTBlZmI4NiJ9"
         }
       ]
     },
     {
       "id": "claim_bdc6dac65ec24838b56e5a8c45f7a5de",
-      "statement": "Langfuse web, worker, ClickHouse, pgvector and Valkey require a successful scheduled langfuse-backup before promotion.",
+      "statement": "Langfuse web, worker, ClickHouse, pgvector (Docker Hub and DHI) and Valkey require a successful scheduled langfuse-backup before promotion.",
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/argocd-image-updater/promotion.py#L272-L284",
@@ -117,15 +117,15 @@
           "version": "repo-lines-v1:sha256:ed9f7706188e26613737a7f2943e2b04b2a08487437a24125d79d60b6e7d7109:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWQ5Zjc3MDYxODhlMjY2MTM3MzdhN2YyOTQzZTJiMDRiMmEwODQ4NzQzN2EyNDEyNWQ3OWQ2MGI2ZTdkNzEwOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWQ5Zjc3MDYxODhlMjY2MTM3MzdhN2YyOTQzZTJiMDRiMmEwODQ4NzQzN2EyNDEyNWQ3OWQ2MGI2ZTdkNzEwOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGQ5MGM2NjMwNjI5MGYzYmZhOTUyM2U4OGE2ZTQyODExNThhNDBiN2VmNWY1ZjdmNzE4NDJkMWNhOTBlMzFmOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjY0ZGYxOGQyODRmOTExNDgxNDM3MjM2NzIwMzcwNTVhOThhOGM0MzhjM2M3YmRkMTc4NjY4OTg5YTg4YTE5OCJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/argocd-image-updater/promotion.py#L563-L567",
-          "version": "repo-lines-v1:sha256:ea79254c3f749e649bc84278d6ebf5bb03b4c700f3d1db377df6b5a99075f9ae:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDdhNTA3YTJkNWRiNzhkOWZiNTA3ZjY3NmE5NGEzMDE0YjY5ZGU0NWFkMDNjZTU2NmM2MjAyNzI1OTBkNzhhMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDU5Y2YwNzAxZTkxMWNmZWYzZWY4NGEzMTgxNjliYTE0OTBmOGI4NjQyYmQ2NGFlMGRhYjFkM2Y2NDk4MWYwZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmZiMmIyNTBjNGI4YmU3YjczMDA4NGZlNWIzNzg1MmMwNzczOTYxZTFiNjVmYjZhOWUyYzNmZGZkNWRmZGI0ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjVkNDhjMDljYmMzYmQ4Yzg0NmRkNDgzZWI1Nzk5MDk5ZGZjMzJiN2QxMWZmNzdhNDg3Y2YxNWUxYWVmNmQ3NyJ9"
+          "resource": "repo://clusters/homelab/apps/argocd-image-updater/promotion.py#L563-L568",
+          "version": "repo-lines-v1:sha256:6eff8190064aeab3bff07974c120c6fe61058f4cbc34e2d7cf828acf053f5627:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDdhNTA3YTJkNWRiNzhkOWZiNTA3ZjY3NmE5NGEzMDE0YjY5ZGU0NWFkMDNjZTU2NmM2MjAyNzI1OTBkNzhhMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDU5Y2YwNzAxZTkxMWNmZWYzZWY4NGEzMTgxNjliYTE0OTBmOGI4NjQyYmQ2NGFlMGRhYjFkM2Y2NDk4MWYwZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmZiMmIyNTBjNGI4YmU3YjczMDA4NGZlNWIzNzg1MmMwNzczOTYxZTFiNjVmYjZhOWUyYzNmZGZkNWRmZGI0ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjVkNDhjMDljYmMzYmQ4Yzg0NmRkNDgzZWI1Nzk5MDk5ZGZjMzJiN2QxMWZmNzdhNDg3Y2YxNWUxYWVmNmQ3NyJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/argocd-image-updater/promotion.py#L581-L582",
+          "resource": "repo://clusters/homelab/apps/argocd-image-updater/promotion.py#L582-L583",
           "version": "repo-lines-v1:sha256:da4dc40bf8f804f10b99c83fe43f1fcffad8a9ac437004bd5a4e06204e46c4e9:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTQzYTk2ODIyMDhiOWJlNGE0Y2M4YzFmZGZmMDY3YTNiMGYxNzdkYjc1YTdiMWU0MzIyNjI3NTBiMjdlNWY5YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTNmMDQyYzhiYTIzMWM3MTIxMGUxNmJmZDcwZDAwZDFkZjI4ZTRmMGIzYjYxMjA1NjE4ZjAyMjAxYTRlMzI1ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDgwNDM4MzU0NzkwODNmYjIxNGZiMTg3ZjAxODFkMjE4MTEwZmRjM2M4YjBjNDNhNTJlN2FlNWQ3Njg1ZTcxMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWUwNGYyNjkwMTQzOWU3M2ZkNTAxYzViNjEyOGI2NDMxYjFjMzdmMzg1OTM0ZWI4NzVjOTEyMzkwNWIyZGNmNyJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/argocd-image-updater/promotion.py#L594-L613",
+          "resource": "repo://clusters/homelab/apps/argocd-image-updater/promotion.py#L595-L614",
           "version": "repo-lines-v1:sha256:2bb605482f83975f2b38e60ab6611cd159028a87756ef95249edb95a5242f847:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA5NjcxMzczOWMzYTFiNGM3ZTY4ZTI1YWRjZDliNTY2YTU0ZjUxZDA3ZmEyY2UwNjczOWU1Njc4MDAxY2I5NzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljN2I4NzQ4YWU3MzMyYjk2Y2YyYTA1MzMyN2YwZTVlMTU5NGZiN2MyMjcxM2UzNWIwOWZmYzU0MWFhMTY0NTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA5ZjkzMDgzYzE5NzEyMWI5ODI3MDBiYThhZmFiZDE3MjJjZjFkM2U3NDA0NTA5ZTgwZWZhMjcyNDdmNjJmMDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY2YWMzYzJiYTAyODgxYWYzODljMDJjOWU1YjVlYWQ2OTFkZjdhMzRhNjk2OTgyYjNlZWRjZTg2NDFkMGYzYjgifQ"
         }
       ]
@@ -147,7 +147,7 @@
           "version": "repo-lines-v1:sha256:266e0475fcb13d42a6c97c85327d50cfae67c1d747157f307169ffbccad26cfd:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjY2ZTA0NzVmY2IxM2Q0MmE2Yzk3Yzg1MzI3ZDUwY2ZhZTY3YzFkNzQ3MTU3ZjMwNzE2OWZmYmNjYWQyNmNmZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjY2ZTA0NzVmY2IxM2Q0MmE2Yzk3Yzg1MzI3ZDUwY2ZhZTY3YzFkNzQ3MTU3ZjMwNzE2OWZmYmNjYWQyNmNmZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmI1YzhiY2JjNWEyMjRiMWMwNDg3YzRkODgwNGQyMzgxNzkzN2RkZjYzMjI0MGYzOWJiYTE4ODJkNDI0YTdkNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTA4MDdhYjRhYTE4NzJlODYyZTNiYWE4OGIxZTIwZDg0NWUzOTZmNDAyMGQ1YjU2ODE1ZTM5NTllY2IwNDg4OSJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/argocd-image-updater/promotion.py#L594-L604",
+          "resource": "repo://clusters/homelab/apps/argocd-image-updater/promotion.py#L595-L605",
           "version": "repo-lines-v1:sha256:b3a13b028242c58aef2a0a70d8980241c8cca92fda0db83677ed864e4449c6bc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA5NjcxMzczOWMzYTFiNGM3ZTY4ZTI1YWRjZDliNTY2YTU0ZjUxZDA3ZmEyY2UwNjczOWU1Njc4MDAxY2I5NzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVlN2M5NTdiY2I0NGZiNjczYzk4YjAwNTBhNzVkMzgwODJkYjgxZDkxOGRlMzEzYTNmMDdjMTIzNTMwNmQ3ZWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA5ZjkzMDgzYzE5NzEyMWI5ODI3MDBiYThhZmFiZDE3MjJjZjFkM2U3NDA0NTA5ZTgwZWZhMjcyNDdmNjJmMDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg1ZWQwZDY0Y2ViYzk3ZGVmZjg3OWMwNDFlYzNhZGRjM2IxNWQ3MjNlZTMzYjY5Y2M2M2NiYjEzNGMyZWFhY2YifQ"
         }
       ]
@@ -165,11 +165,11 @@
           "version": "repo-lines-v1:sha256:72bcbc5442f3ba2995d323dd4432fa4ef6bb7e7d4c78491f4b1e5defd2729d0a:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjYyNTRkODI4MGY0OTIyZmM2MDQ4Y2U5ZDVmM2I2ZGVmOTkzMmY2MTM2MzBlMTgwYmNiN2RiZDQ4NWQyNzM5NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTRiM2Y5NDI1M2U5MDgwZWU4OGVjNDE2MDgwOTc0NDNiYmYzN2FkOTExNWI5N2I5ODE3NmFmY2I4ZmVlNjZlMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTk0NDA1MzI5NDlmMDcxMDVmYzI0Y2FlYjI2NmE4YThjZDhmMDcxNDM3NGM0Y2IwMjViNTY5YWI5YzdmNTIxYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmE5MjAzYWFjM2RkNTdjYmNlYWViN2U3MmRmMDAxMzhlOTQwMzRjY2RhOWM5NDBmODljZDczNzkxMTA0ZWMwMCJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/argocd-image-updater/promotion.py#L580-L583",
+          "resource": "repo://clusters/homelab/apps/argocd-image-updater/promotion.py#L581-L584",
           "version": "repo-lines-v1:sha256:0d546ca50af7756d12baf9591c8299c84b0d3b77f7e473cbba681e80dbc71dcf:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzQyYTI4MWRhMzNlOWJlYzQ5YThiMmMxZjRkYzViZTE4NjlmNTUzNWJiNTg3YmU5YmFkNWRhZDA0N2Y0MGU4NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDA1NDgwNThjNTc3MmY4YTZlYTZhNjIyZDE4Zjk5NTlmNzIyYWU4NTg3Y2I5MDcyNzU5NGIzMDNkMDdkOGNjZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2U1ZTQ5ZmYyM2ZmYTdiYzM1ZWQ3OTI0ZTBhNGY5ZjBkNmU0ZWI2OWU5M2UzMjc0NmNlNDlkYmU2ZjNlZGUzYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmMyOGNmNGY1MmFlZmIxZmI0ZWJlOTY1NmM3M2ZiZjAwYWIwMjhlMmQwZWM5ZGM1ZTI1YTcyY2E1ODdjMzIyOSJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/argocd-image-updater/promotion.py#L594-L613",
+          "resource": "repo://clusters/homelab/apps/argocd-image-updater/promotion.py#L595-L614",
           "version": "repo-lines-v1:sha256:2bb605482f83975f2b38e60ab6611cd159028a87756ef95249edb95a5242f847:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA5NjcxMzczOWMzYTFiNGM3ZTY4ZTI1YWRjZDliNTY2YTU0ZjUxZDA3ZmEyY2UwNjczOWU1Njc4MDAxY2I5NzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljN2I4NzQ4YWU3MzMyYjk2Y2YyYTA1MzMyN2YwZTVlMTU5NGZiN2MyMjcxM2UzNWIwOWZmYzU0MWFhMTY0NTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA5ZjkzMDgzYzE5NzEyMWI5ODI3MDBiYThhZmFiZDE3MjJjZjFkM2U3NDA0NTA5ZTgwZWZhMjcyNDdmNjJmMDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY2YWMzYzJiYTAyODgxYWYzODljMDJjOWU1YjVlYWQ2OTFkZjdhMzRhNjk2OTgyYjNlZWRjZTg2NDFkMGYzYjgifQ"
         }
       ]
@@ -177,6 +177,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T19:04:27.806Z"
+    "at": "2026-12-26T19:22:51.933Z"
   }
 }
