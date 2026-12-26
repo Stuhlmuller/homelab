@@ -9,4 +9,27 @@
     <part_log remove="1" />
     <query_log remove="1" />
     <text_log remove="1" />
+
+    <!-- Batch frequent diagnostic inserts to reduce small parts and merges on shared QNAP storage. -->
+    <asynchronous_metric_log>
+        <flush_interval_milliseconds>60000</flush_interval_milliseconds>
+    </asynchronous_metric_log>
+    <metric_log>
+        <flush_interval_milliseconds>60000</flush_interval_milliseconds>
+    </metric_log>
+    <trace_log>
+        <flush_interval_milliseconds>60000</flush_interval_milliseconds>
+    </trace_log>
+    <background_schedule_pool_log>
+        <flush_interval_milliseconds>60000</flush_interval_milliseconds>
+    </background_schedule_pool_log>
+    <processors_profile_log>
+        <flush_interval_milliseconds>60000</flush_interval_milliseconds>
+    </processors_profile_log>
+    <query_views_log>
+        <flush_interval_milliseconds>60000</flush_interval_milliseconds>
+    </query_views_log>
+    <asynchronous_insert_log>
+        <flush_interval_milliseconds>60000</flush_interval_milliseconds>
+    </asynchronous_insert_log>
 </clickhouse>
