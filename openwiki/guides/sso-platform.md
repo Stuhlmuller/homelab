@@ -37,7 +37,8 @@ configuration and the capability links describe upstream support.
 
 For Grafana, register only
 `https://grafana.stinkyboi.com/login/generic_oauth`. Restrict client assignment
-and set `groups_attribute_path` to `client_groups` and `allowed_groups` to `grafana-pilot`. Use strict role
+and set `groups_attribute_path` to `client_groups`. Assign `monitoring-users`
+for Viewer and `monitoring-admins` for organization Admin. Use strict role
 mapping without a catch-all Viewer assignment. Compare the pilot's existing
 user ID, folder access and dashboard ownership before and after login. Stop if
 a duplicate appears. Avoid email-only linking. Exercise the local form with

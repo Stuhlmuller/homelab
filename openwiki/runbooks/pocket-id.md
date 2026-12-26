@@ -172,8 +172,8 @@ that reference and the generated Secret disappears.
 Run `python3 scripts/pocket-id-clients.py` during this window from an
 authorized Kubernetes context. The [registration script](../../scripts/pocket-id-clients.py)
 uses the initial setup audit event and two distinct credentials to identify
-the owner. It creates restricted groups, pins callback URLs and excludes
-all other accounts. It stops on membership drift. Revoke the client in
+the owner. It requires existing managed groups containing only that owner and pins
+callback URLs. It never changes membership. It stops on membership drift. Revoke the client in
 Pocket ID before removing its credentials if rolling back.
 
 ## Local onboarding
@@ -189,7 +189,7 @@ invitation is needed for the Pocket ID login.
    [Account](https://id.stinkyboi.com/settings/account).
 2. The administrator confirms the person's identity and exact account
    before assigning any access. In [User Groups](https://id.stinkyboi.com/settings/admin/user-groups)
-   add approved Grafana readers to `grafana-pilot`. Keep the client
+   add approved Grafana readers to `monitoring-users`. Keep the client
    group restriction enabled. Signup alone grants no Grafana access.
 3. Open [Grafana](https://grafana.stinkyboi.com/login) to start Pocket ID automatically.
    The first successful authorization creates a Viewer. Return users
@@ -242,8 +242,8 @@ The [registration script](../../scripts/pocket-id-clients.py) accepts
 window. Each app owns its generated Secret and a dedicated restricted
 client with explicit HTTPS callbacks and PKCE. The initial member is
 the original enrolled owner. Subsequent assignments belong in the
-corresponding Pocket ID group. The bootstrap script stops if it finds
-other members and never replaces the membership list of a populated group.
+corresponding Pocket ID group. Registration stops on empty groups or
+other members and never changes group membership.
 Remove the temporary key and confirm the issuer has restarted afterward.
 
 Check discovery and JWKS from each web pod over the dedicated
@@ -262,7 +262,7 @@ was enabled. Restore `autoLaunch: false` in immich.json to undo the redirect.
 For recovery or initial linking, open the
 [local login](https://immich.stinkyboi.com/auth/login?autoLaunch=0).
 
-Grant `immich-pilot` only to approved users. Sign in to the existing
+Grant `photos-users` only to approved users. Sign in to the existing
 Immich account with its password, open [User Settings](https://immich.stinkyboi.com/user-settings)
 and link Pocket ID under OAuth. Verify in a private window with the
 Pocket ID button. For a new member, provision their photo account first.
@@ -299,8 +299,9 @@ before assigning more users.
 Restore groups and assignments from the verified database backup. For new
 access groups, use the Pocket ID group editor. Check for an existing group
 first and preserve its membership and revocations. Create only the required
-groups and verify their client bindings before assigning users. Let the
-registration tool create its own managed groups on a fresh issuer.
+groups and verify their client bindings before assigning users. The registration
+tool requires the original ownership marker in the group notes. Verify
+ownership before restoring that marker on a fresh issuer.
 
 ## Grant and revoke application access
 
@@ -312,8 +313,7 @@ registration tool create its own managed groups on a fresh issuer.
    enroll a passkey and an independent spare. Never put the link in Git
    or a support ticket. No Entra account is needed for Pocket ID.
 2. In [Groups](https://id.stinkyboi.com/settings/admin/user-groups) add
-   the user to the client group in the table. The four native clients
-   still use their app-specific pilot groups. Grant `media-admins` only
+   the user to the client group in the table. Grant `media-admins` only
    to someone trusted to operate **all four** shared media consoles.
    General membership, including `homelab-users` and `homelab-admins`,
    is not a wildcard grant. A proposed binding grants nothing yet.
@@ -400,10 +400,10 @@ and [application](../guides/sso-apps.md) guides for the machine paths.
 
 | Application and build | Previous login | New method or candidate | Pocket ID group | Individual identity | Local password | Seamless SSO | Live evidence | Remaining limitations |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Grafana 13.4.1 | Entra and local | [Generic OAuth](https://grafana.com/docs/grafana/latest/setup-grafana/configure-access/configure-authentication/generic-oauth/) | grafana-pilot | Yes | Retained | Auto-start configured | Local recovery session and admin API passed | Verify role sync on a fresh Pocket ID login before retiring Entra. |
-| Immich 3.4.2 | Local | [OIDC](https://docs.immich.app/administration/oauth/) | immich-pilot | Yes | Retained | Automatic after linking | Admin linked, OAuth session present | Precreate and link with openid only. Check library ownership and mobile uploads. |
-| AFFiNE 0.27.2 | Local | [OIDC](https://github.com/toeverything/AFFiNE/blob/v0.27.2/packages/backend/server/src/plugins/oauth/providers/oidc.ts) | affine-pilot | Yes | Retained | Untested | Envoy 1/1 | The owner email was unverified. Verify control independently before binding, then compare workspace ownership and desktop sync. |
-| Langfuse 4.105.0 | Local | [Custom OIDC](https://langfuse.com/self-hosting/security/authentication-and-sso) | langfuse-pilot | Yes | Retained | Untested | Both providers live, no linked account | Signup closed. Verify signed-in linking, organization roles and ingestion. |
+| Grafana 13.4.1 | Entra and local | [Generic OAuth](https://grafana.com/docs/grafana/latest/setup-grafana/configure-access/configure-authentication/generic-oauth/) | monitoring-users or monitoring-admins | Yes | Retained | Auto-start configured | Local recovery session and admin API passed | Verify role sync on a fresh Pocket ID login before retiring Entra. |
+| Immich 3.4.2 | Local | [OIDC](https://docs.immich.app/administration/oauth/) | photos-users | Yes | Retained | Automatic after linking | Admin linked, OAuth session present | Precreate and link with openid only. Check library ownership and mobile uploads. |
+| AFFiNE 0.27.2 | Local | [OIDC](https://github.com/toeverything/AFFiNE/blob/v0.27.2/packages/backend/server/src/plugins/oauth/providers/oidc.ts) | productivity-users | Yes | Retained | Untested | Envoy 1/1 | The owner email was unverified. Verify control independently before binding, then compare workspace ownership and desktop sync. |
+| Langfuse 4.105.0 | Local | [Custom OIDC](https://langfuse.com/self-hosting/security/authentication-and-sso) | ai-admins | Yes | Retained | Untested | Both providers live, no linked account | Signup closed. Verify signed-in linking, organization roles and ingestion. |
 | Radarr 07d984c203ea | External | Envoy OIDC | media-admins | Shared | External | Partial | Owner callback and API 200 after retry | [Native OIDC](https://github.com/Radarr/Radarr/blob/v7.0.3.10918/src/Radarr.Http/Authentication/AuthenticationBuilderExtensions.cs) matches one owner. Test the timeout fix and revocation. |
 | Sonarr cc6192b35a9e | External | Envoy OIDC | media-admins | Shared | External | Untested | Browser reached issuer | [External mode](https://wiki.servarr.com/sonarr/faq-v4#forced-authentication) relies on isolation. Test SignalR and download clients. |
 | Prowlarr 1aa1afd6c105 | Forms | Envoy OIDC | media-admins | Shared | External | Untested | Browser reached issuer | [External](https://github.com/Prowlarr/Prowlarr/blob/v3.1.0.5799/src/NzbDrone.Core/Authentication/AuthenticationType.cs) is set on the live Deployment. Test direct access denial and indexer sync. |

@@ -20,8 +20,8 @@ Use [Grafana](../../clusters/homelab/apps/grafana/values.yaml) as the
 working example for [local onboarding](../runbooks/pocket-id.md#local-onboarding).
 Its confidential client uses authorization code flow with PKCE, the
 `sub` login, signature checks against the issuer JWKS and the restricted
-`client_groups` scope. Grafana permits only `grafana-pilot` and maps it
-to Viewer. Automatic login starts Pocket ID. Use
+`client_groups` scope. Pocket ID assigns `monitoring-users` for Viewer and
+`monitoring-admins` for organization Admin. Automatic login starts Pocket ID. Use
 [the provider chooser](https://grafana.stinkyboi.com/login?disableAutoLogin=true)
 for Entra and local recovery.
 New users need an email address and explicit membership. Verify the
@@ -121,13 +121,9 @@ Do not publish the client secret as a root output.
 
 ```hcl
 applications = {
-  grafana-pilot = {
-    name     = "Grafana pilot"
-    callback = "https://grafana.stinkyboi.com/login/generic_oauth"
-  }
-  compass-pilot = {
-    name     = "Compass pilot"
-    callback = "https://compass.stinkyboi.com/api/auth/callback/homepage-oidc"
+  example-readers = {
+    name     = "Example readers"
+    callback = "https://example.stinkyboi.com/oauth2/callback"
   }
 }
 ```

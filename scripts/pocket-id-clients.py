@@ -16,6 +16,13 @@ NATIVE_CLIENTS = {
     ],
 }
 
+NATIVE_GROUPS = {
+    "grafana": ("monitoring-users", "monitoring-admins"),
+    "immich": ("photos-users",),
+    "affine": ("productivity-users",),
+    "langfuse": ("ai-admins",),
+}
+
 MEDIA = ("radarr", "sonarr", "prowlarr", "deluge")
 
 # Existing clients and groups store this exact ownership marker.
@@ -37,41 +44,30 @@ def register(api, app, owner, secret, *, media=False):
         raise ValueError("Unsupported media client")
     if not media and app not in NATIVE_CLIENTS:
         raise ValueError("Unsupported native client")
-    name = "media-admins" if media else app + "-pilot"
-    groups = [g for g in api("user-groups")["data"] if g["name"] == name]
-    if not groups:
-        groups = [api("user-groups", "POST", {
-            "name": name, "friendlyName": "Media administrators" if media else app.title() + " pilot", "notes": MARKER
-        })]
-    group_path = "user-groups/" + groups[0]["id"]
-    group = api(group_path)
-    if group["notes"] != MARKER or group["name"] != name:
-        raise ValueError("Unmanaged group")
-    members = {u["id"] for u in group["users"] or []}
-    if not members:
-        api(group_path + "/users", "PUT", {"userIds": [owner]})
-        group = api(group_path)
-    if {u["id"] for u in group["users"] or []} != {owner}:
-        raise ValueError("Unexpected pilot membership")
-
+    names = ("media-admins",) if media else NATIVE_GROUPS[app]
     callbacks = [f"https://{app}.stinkyboi.com/oauth2/callback"] if media else NATIVE_CLIENTS[app]
-    provision_client(api, app, secret, group, callbacks)
+    provision_client(api, app, secret, owner, names, callbacks)
 
 
 def register_adguard(api, owner):
-    groups = [g for g in api("user-groups?limit=100")["data"]
-              if g["name"] == "infrastructure-admins"]
-    if len(groups) != 1:
-        raise ValueError("Expected infrastructure administrators group")
-    group = api("user-groups/" + groups[0]["id"])
-    if (group["name"] != "infrastructure-admins" or group["notes"] != MARKER
-            or {u["id"] for u in group["users"] or []} != {owner}):
-        raise ValueError("Unexpected infrastructure administrators")
     provision_client(api, "adguard-admin", password("automation", "adguard-admin.oidc", "client-secret"),
-                     group, ["https://adguard.stinkyboi.com/oauth2/callback"])
+                     owner, ("infrastructure-admins",), ["https://adguard.stinkyboi.com/oauth2/callback"])
 
 
-def provision_client(api, app, secret, group, callbacks):
+def provision_client(api, app, secret, owner, names, callbacks):
+    groups = api("user-groups?limit=100")["data"]
+    group_ids = []
+    for name in names:
+        matches = [g["id"] for g in groups if g["name"] == name]
+        if len(matches) != 1:
+            raise ValueError("Expected one existing access group")
+        group = api("user-groups/" + matches[0])
+        if group["name"] != name or group["notes"] != MARKER:
+            raise ValueError("Unmanaged group")
+        if {u["id"] for u in group["users"] or []} != {owner}:
+            raise ValueError("Unexpected group membership")
+        group_ids.append(matches[0])
+
     client_id = "homelab-" + app
     path = "clients/" + client_id
     desired = {
@@ -90,8 +86,8 @@ def provision_client(api, app, secret, group, callbacks):
     if any(client.get(k) != v for k, v in desired.items()):
         raise ValueError("Unexpected client configuration")
     if not client.get("allowedUserGroups"):
-        api(path + "/allowed-user-groups", "PUT", {"userGroupIds": [group["id"]]})
-    if [g["id"] for g in api(path)["allowedUserGroups"]] != [group["id"]]:
+        api(path + "/allowed-user-groups", "PUT", {"userGroupIds": group_ids})
+    if sorted(g["id"] for g in api(path)["allowedUserGroups"]) != sorted(group_ids):
         raise ValueError("Unexpected group assignment")
     if not api(path + "/secrets"):
         api(path + "/secrets", "POST", {"secret": secret})

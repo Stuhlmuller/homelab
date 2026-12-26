@@ -47,7 +47,7 @@ class PilotTest(unittest.TestCase):
                 pilot["register"](self.fail, app, "owner", "unused", media=True)
 
         def api(path):
-            if path == "user-groups":
+            if path == "user-groups?limit=100":
                 return {"data": [{"name": "media-admins", "id": "g"}]}
             self.assertEqual(path, "user-groups/g")
             return {"name": "media-admins", "notes": pilot["MARKER"],
@@ -56,31 +56,28 @@ class PilotTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "membership"):
             pilot["register"](api, "deluge", "owner", "unused", media=True)
 
-    def test_empty_group_is_read_back_before_registration(self):
+    def test_empty_group_is_rejected_without_assignment(self):
         reads = []
 
-        def api(path, method="GET", payload=None):
-            if path == "user-groups":
-                return {"data": [{"id": "g", "name": "immich-pilot"}]}
-            self.assertEqual(path, "user-groups/g/users" if method == "PUT" else "user-groups/g")
-            if method == "PUT":
-                self.assertEqual(payload, {"userIds": ["owner"]})
-                return None
+        def api(path):
+            if path == "user-groups?limit=100":
+                return {"data": [{"id": "g", "name": "photos-users"}]}
+            self.assertEqual(path, "user-groups/g")
             reads.append(path)
-            return {"notes": pilot["MARKER"], "name": "immich-pilot", "users": []}
+            return {"notes": pilot["MARKER"], "name": "photos-users", "users": []}
 
         with self.assertRaisesRegex(ValueError, "membership"):
             pilot["register"](api, "immich", "owner", "unused")
-        self.assertEqual(len(reads), 2)
+        self.assertEqual(len(reads), 1)
 
     def test_unexpected_member(self):
         group = {
-            "name": "grafana-pilot", "id": "g", "notes": pilot["MARKER"],
+            "name": "monitoring-users", "id": "g", "notes": pilot["MARKER"],
             "users": [{"id": "other"}],
         }
 
         def read_only(path):
-            return {"user-groups": {"data": [group]}, "user-groups/g": group}[path]
+            return {"user-groups?limit=100": {"data": [group]}, "user-groups/g": group}[path]
 
         with self.assertRaisesRegex(ValueError, "membership"):
             pilot["register"](read_only, "grafana", "owner", "unused")

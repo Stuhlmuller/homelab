@@ -81,7 +81,7 @@ scopes `allowPrivateNetwork` to the configured issuer origin. Check the
 web sign-in page for OIDC after startup and verify the authorization
 redirect has the exact HTTPS callback and an S256 challenge. Its [callback](https://github.com/toeverything/AFFiNE/blob/v0.27.2/packages/backend/server/src/plugins/oauth/providers/oidc.ts)
 requires a verified email when the issuer supplies the verification flag.
-Verify ownership of the address before granting `affine-pilot`. Existing
+Verify ownership of the address before granting `productivity-users`. Existing
 users should check that their workspace and owner identity are unchanged.
 OAuth registration is enabled for assigned identities. Password signup
 remains closed. The startup container writes the client credential only
@@ -90,7 +90,7 @@ together.
 
 The [Langfuse web Deployment](../../clusters/homelab/apps/langfuse/values.yaml)
 uses the [custom provider](https://github.com/langfuse/langfuse/blob/v4.105.0/packages/shared/src/server/auth/customSsoProvider.ts)
-and the `langfuse-pilot` group. The worker receives no OAuth credentials.
+and the `ai-admins` group. The worker receives no OAuth credentials.
 Keep general registration closed and automatic email linking disabled.
 [Langfuse checks signup restrictions](https://github.com/langfuse/langfuse/blob/v4.105.0/web/src/server/auth.ts)
 during OAuth user creation too. Group membership cannot create a local
