@@ -5,6 +5,11 @@ locals {
 inputs = {
   defaults     = local.shared.argocd_defaults
   dependencies = ["../../argocd-image-updater/argocd", "../../litellm/argocd"]
+  metadata = {
+    annotations = {
+      "argocd.argoproj.io/compare-options" = "ServerSideDiff=true"
+    }
+  }
   image_update = {
     images = [{
       alias      = "postgres"
