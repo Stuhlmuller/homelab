@@ -15,6 +15,21 @@ Machine learning and its dependent search and face features are disabled
 to fit the available memory. Photo uploads, browsing, and sharing within
 the private network use the normal Immich server.
 
+## Browser access and recovery
+
+See [Pocket ID linking](pocket-id.md#immich) before assigning another user.
+The ordinary login starts Pocket ID. The [recovery login](https://immich.stinkyboi.com/auth/login?autoLaunch=0)
+keeps the local form available. Keep the mobile callback and verify
+background uploads after changing the client.
+
+Changing immich.json replaces the server Pod. Check node reservations
+and pending batch jobs first. During the automatic login rollout a
+Renovate job claimed the free GiB before the replacement could schedule.
+Use `kubectl -n immich describe pod -l app.kubernetes.io/name=immich`
+to distinguish insufficient memory from an identity failure. Watch
+the active job and the Deployment as reservations are released. The
+server working set peaked above 800 MiB in the preceding day.
+
 ## Valkey placement and queue preservation
 
 Valkey has no persistent volume. It disables snapshots and AOF, so replacing
