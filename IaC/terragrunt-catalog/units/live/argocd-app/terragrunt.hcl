@@ -36,9 +36,7 @@ locals {
   spec                 = try(local.stack_values.spec, {})
   sync_policy          = try(local.spec.syncPolicy, {})
   retry                = try(local.sync_policy.retry, {})
-  # Use the app's explicit image_update when present; otherwise fall back to
-  # the shared default from stack-defaults.hcl. An explicit null opts out.
-  image_update         = try(local.stack_values.image_update, local.defaults.image_update)
+  image_update         = try(local.stack_values.image_update, null)
   image_update_handoff = try(local.stack_values.image_update_handoff, null)
 
   # Merge the common CRD maps explicitly. Lists (sources, syncOptions, info,
