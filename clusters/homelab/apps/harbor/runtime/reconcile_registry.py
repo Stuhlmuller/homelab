@@ -250,6 +250,9 @@ def reconcile_dhi(client):
         ))
 
     reconcile_mesh_releases(client, identifier, "dhi", "homelab/dhi", 13, DHI_MESH_RELEASES)
+    proxy_secrets = Path("/dhi-proxy")
+    if (proxy_secrets / "proxy-dhi-pull-password").is_file():
+        reconcile_dhi_proxy(client, identifier, proxy_secrets)
 
 
 # Retain exact intermediate releases separately from moving update channels.
@@ -497,6 +500,45 @@ def read_project(client, project_name, *, proxy=False):
     if not isinstance(metadata, dict) or metadata.get("public") not in ("true", "false"):
         raise BootstrapError("Harbor project lacks a valid privacy setting")
     return project
+
+
+def reconcile_dhi_proxy(client, registry_id, secrets):
+    name = "proxy-dhi"
+    project = read_project(client, name, proxy=True)
+    if project is None:
+        client.request(
+            "POST", "/projects",
+            {"project_name": name, "registry_id": registry_id, "metadata": PROXY_METADATA},
+            expected=(201,), json_response=False,
+        )
+        project = read_project(client, name, proxy=True)
+    if project["registry_id"] != registry_id or project["metadata"]["public"] != "false":
+        raise BootstrapError("DHI proxy registry or privacy setting differs")
+    if any(project["metadata"].get(key) != value for key, value in PROXY_METADATA.items()):
+        client.request("PUT", f"/projects/{name}", {"metadata": PROXY_METADATA}, json_response=False)
+        project = read_project(client, name, proxy=True)
+    if any(project["metadata"].get(key) != value for key, value in PROXY_METADATA.items()):
+        raise BootstrapError("DHI proxy scan policy failed verification")
+
+    # DHI platform manifests are untagged. The default proxy policy expires
+    # entries after seven days, including digests that workloads still pin.
+    retention_id = positive_id(int(project["metadata"]["retention_id"]))
+    path = f"/retentions/{retention_id}"
+    retention, _ = client.request("GET", path)
+    if retention["scope"] != {"level": "project", "ref": project["project_id"]}:
+        raise BootstrapError("DHI retention policy belongs to a different project")
+    if retention["trigger"]["kind"] == "Schedule":
+        client.request("PUT", path, {**retention, "trigger": {"kind": "Manual"}}, json_response=False)
+    verified, _ = client.request("GET", path)
+    if verified["trigger"]["kind"] != "Manual":
+        raise BootstrapError("DHI proxy retention can still expire pinned digests")
+
+    passwords = {role: read_secret(f"proxy-dhi-{role}-password", secrets) for role in ("pull", "scan")}
+    if len(set(passwords.values())) != len(passwords):
+        raise BootstrapError("DHI proxy robots require separate credentials")
+    robots = read_robots(client, project["project_id"])
+    for role, password in passwords.items():
+        reconcile_robot(client, name, role, robots.get(robot_name(role, name)), password)
 
 
 def verify_proxy_registry(registry, desired, identifier):
@@ -939,9 +981,9 @@ def reconcile(client, robot_passwords, replication_policy=None):
 
 
 
-def read_secret(name):
+def read_secret(name, directory=SECRET_DIRECTORY):
     try:
-        value = (SECRET_DIRECTORY / name).read_text(encoding="utf-8")
+        value = (directory / name).read_text(encoding="utf-8")
     except (OSError, UnicodeError):
         raise BootstrapError("A required Harbor credential file is unavailable") from None
     if not 8 <= len(value) <= 128 or any(char.isspace() for char in value):

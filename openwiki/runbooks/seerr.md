@@ -4,6 +4,8 @@ title: "Seerr"
 description: "Envoy access, mesh authorization and paired SQLite and settings recovery."
 tags: [media, seerr, restore]
 sources:
+  - id: openwiki-source-3b6af3eaae778163abccf7af
+    resource: repo://clusters/homelab/apps/maintainerr/networkpolicy.yaml
   - id: openwiki-source-b0f5f10bed10ce59debb3f73
     resource: repo://clusters/homelab/apps/seerr/backup-cronjob.yaml
   - id: openwiki-source-f73e0e790899320eafa53319
@@ -22,10 +24,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/seerr/stack.hcl
   - id: openwiki-source-2920a01be3fb4c9b893d1acd
     resource: repo://scripts/pocket-id-clients.py
-generated: { by: "codex", at: "2026-12-26T19:35:29.212Z" }
+generated: { by: "codex", at: "2026-12-26T23:30:30.279Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T19:35:29.212Z
+    at: 2026-12-26T23:30:30.279Z
 ---
 
 # Seerr
@@ -83,6 +85,10 @@ the Seerr Gateway's HTTPS listener to Service port 5055. The
 [network policies](../../clusters/homelab/apps/seerr/networkpolicy.yaml)
 allow the dedicated Envoy proxy over HBONE on TCP 15008. Istio requires
 strict mTLS and authorizes the proxy's service account on TCP 5055.
+The policies also allow the `media/maintainerr` service account to connect
+over HBONE. In Maintainerr under **Settings → Services → Seerr**, use
+`http://seerr.media.svc.cluster.local:5055` and the API key from Seerr's
+settings. Test the connection before saving.
 Seerr can reach Sonarr and Radarr over HBONE. Keep integration credentials
 and private indexer URLs out of Git.
 

@@ -25,9 +25,8 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "0"
     checkov.io/skip1: CKV_K8S_40=PostgreSQL runs as the QNAP NFS anonymous UID so it owns the root-squashed data directory.
-    checkov.io/skip2: CKV_K8S_22=PostgreSQL requires writable image-managed runtime paths; durable data is isolated on its PVC.
-    checkov.io/skip3: CKV_K8S_43=The image is pinned to an immutable linux-amd64 digest.
-    checkov.io/skip4: CKV2_K8S_6=affine-postgres is covered by networkpolicy.yaml; diff-only scans do not include sibling manifests.
+    checkov.io/skip2: CKV_K8S_43=The image is pinned to an immutable multi-platform digest.
+    checkov.io/skip3: CKV2_K8S_6=affine-postgres is covered by networkpolicy.yaml; diff-only scans do not include sibling manifests.
   labels:
     app.kubernetes.io/name: affine-postgres
     app.kubernetes.io/component: database
@@ -61,11 +60,9 @@ spec:
         runAsUser: 65534
         seccompProfile:
           type: RuntimeDefault
-      imagePullSecrets:
-        - name: harbor-proxy-dockerhub-pull
       initContainers:
         - name: require-real-password
-          image: harbor.stinkyboi.com/proxy-dockerhub/pgvector/pgvector:0.8.7-pg16-bookworm@sha256:018b4a92e634c3a5715f613dd43497e3d8028ae051be7ba6fd127bcffb0e7957
+          image: harbor.stinkyboi.com/mirror/dhi.io/pgvector:pg16-debian13@sha256:a7211c2fa0b0a902e8f57c74b615588f9e5ebccc3612145a6a4796cc1a59a777
           imagePullPolicy: IfNotPresent
           command:
             - /bin/sh
@@ -84,6 +81,7 @@ spec:
               cpu: 100m
               memory: 64Mi
           securityContext:
+            readOnlyRootFilesystem: true
             allowPrivilegeEscalation: false
             capabilities:
               drop:
@@ -94,7 +92,7 @@ spec:
               readOnly: true
       containers:
         - name: postgres
-          image: harbor.stinkyboi.com/proxy-dockerhub/pgvector/pgvector:0.8.7-pg16-bookworm@sha256:018b4a92e634c3a5715f613dd43497e3d8028ae051be7ba6fd127bcffb0e7957
+          image: harbor.stinkyboi.com/mirror/dhi.io/pgvector:pg16-debian13@sha256:a7211c2fa0b0a902e8f57c74b615588f9e5ebccc3612145a6a4796cc1a59a777
           imagePullPolicy: IfNotPresent
           args:
             # Keep synchronous durability, but reduce checkpoint frequency,
@@ -120,7 +118,7 @@ spec:
             - name: POSTGRES_PASSWORD_FILE
               value: /run/secrets/affine/POSTGRES_PASSWORD
             - name: POSTGRES_INITDB_ARGS
-              value: --data-checksums
+              value: --data-checksums --auth-host=scram-sha-256 --auth-local=trust --locale=en_US.utf8
             - name: PGDATA
               value: /var/lib/postgresql/data/pgdata
           ports:
@@ -173,6 +171,7 @@ spec:
               cpu: "1"
               memory: 2Gi
           securityContext:
+            readOnlyRootFilesystem: true
             allowPrivilegeEscalation: false
             capabilities:
               drop:
@@ -181,12 +180,24 @@ spec:
             - name: auth
               mountPath: /run/secrets/affine
               readOnly: true
-            - name: data
+            - name: pg16-hardened
               mountPath: /var/lib/postgresql/data
+            - name: socket
+              mountPath: /var/run/postgresql
+            - name: tmp
+              mountPath: /tmp
       volumes:
+        - name: pg16-hardened
+          persistentVolumeClaim:
+            claimName: affine-postgres-pg16-hardened
+        - name: socket
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
         - name: auth
           secret:
             secretName: affine-secrets
+  # Keep the original claim template immutable and its data available for rollback.
   volumeClaimTemplates:
     - metadata:
         name: data

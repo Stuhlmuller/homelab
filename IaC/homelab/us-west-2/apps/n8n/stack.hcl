@@ -17,7 +17,7 @@ inputs = {
       }
       }, {
       alias            = "postgres"
-      image_name       = "harbor.stinkyboi.com/proxy-dockerhub/library/postgres:18.4-bookworm"
+      image_name       = "harbor.stinkyboi.com/proxy-dockerhub/library/postgres:18-alpine"
       source_paths     = ["clusters/homelab/apps/n8n/values.yaml"]
       use_proxy_reader = true
       helm = {
