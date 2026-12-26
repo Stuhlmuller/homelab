@@ -15,7 +15,7 @@ sources:
     resource: repo://clusters/homelab/apps/dispatcharr/postgres-statefulset.yaml
   - id: openwiki-source-41738fe6f6e5509f8b21ebde
     resource: repo://clusters/homelab/platform/storage/kagent-postgres-nfs41/kustomization.yaml
-generated: { by: "codex", at: "2026-12-26T17:10:04.754Z" }
+generated: { by: "codex", at: "2026-12-26T18:25:43.485Z" }
 ---
 
 # Independent application recovery (HOME-2)
@@ -570,6 +570,7 @@ writer. Never start the old server on an upgraded data directory.
 ## Harbor database rehearsal
 
 Before changing the source of the existing PostgreSQL image, check a
+<!-- openwiki: broken internal link [../../clusters/homelab/apps/harbor/backup.sh] file "../../clusters/homelab/apps/harbor/backup.sh" does not exist. Fix the href or restore the target, then delete this comment. -->
 complete [logical backup](../../clusters/homelab/apps/harbor/backup.sh)
 in isolation. Keep the live major version, image digest, data directory
 and retained claim unchanged. A database-only test cannot recover the

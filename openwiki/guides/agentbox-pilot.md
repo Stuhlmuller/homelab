@@ -300,7 +300,7 @@ that prerequisite through the existing reviewed private-plan path before
 merging the Harbor consumers. Ordinary PR plans omit this secret-bearing unit
 and cannot prove the parameters exist.
 
-The [Harbor bootstrap](../../clusters/homelab/apps/harbor/reconcile_registry.py) reconciles
+The [Harbor bootstrap](../../clusters/homelab/apps/harbor/runtime/reconcile_registry.py) reconciles
 the private project and its `robot$agentbox+publisher` and `robot$agentbox+pull`
 identities. The existing Harbor ExternalSecret refreshes on source changes;
 password rotation needs a new generated-secret revision followed by bootstrap

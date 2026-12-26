@@ -6,14 +6,14 @@ tags: [homelab, guides]
 sources:
   - id: openwiki-source-93cb1122cf4864509263c603
     resource: repo://clusters/homelab/apps/harbor/pvc.yaml
-  - id: openwiki-source-60cc4e199c90c71a9371d8d4
-    resource: repo://clusters/homelab/apps/harbor/reconcile_registry.py
+  - id: openwiki-source-c0bc3ddad922389c4ed7d0f5
+    resource: repo://clusters/homelab/apps/harbor/runtime/reconcile_registry.py
   - id: openwiki-source-849d359e3ab38b880496cf00
     resource: repo://clusters/homelab/platform/image-policy/images.json
-generated: { by: "codex", at: "2026-12-26T15:43:28.411Z" }
+generated: { by: "codex", at: "2026-12-26T18:25:43.485Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T15:43:28.411Z
+    at: 2026-12-26T18:25:43.485Z
 ---
 
 # Kubernetes images in Harbor
@@ -148,7 +148,7 @@ digest-tagged reference for that version. Only the current tagged Python and
 curl rows select native imports.
 
 Harbor pulls the Docker Hardened Images listed in `DHI_CHANNELS` in
-`clusters/homelab/apps/harbor/reconcile_registry.py` hourly. The PostgreSQL rule
+`clusters/homelab/apps/harbor/runtime/reconcile_registry.py` hourly. The PostgreSQL rule
 tracks `17-debian13` and `18-debian13`. The pgvector rule tracks
 `pg16-debian13` and `pg17-debian13`. Argo CD stays on the 3.4 series for
 chart compatibility.

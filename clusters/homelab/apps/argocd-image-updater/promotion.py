@@ -545,6 +545,8 @@ def media_digest(name, candidate):
 # init containers. Unknown consumers must declare their recovery requirements.
 SHARED = {
     "proxy-dockerhub/library/postgres": {
+        "harbor-runtime",
+        "litellm-postgres",
         "media-postgres",
         "n8n",
         "n8n-postgres",
@@ -555,6 +557,8 @@ SHARED = {
     "mirror/dhi.io/busybox": {"uptime-kuma"},
 }
 APPLICATION_ARCHIVES = {
+    "harbor-runtime": "homelab/homelab-harbor-core",
+    "litellm-postgres": "proxy-ghcr/berriai/litellm-database",
     "grafana": "proxy-dockerhub/grafana/grafana",
     "uptime-kuma": "mirror/dhi.io/uptime-kuma",
     "seerr": "proxy-dockerhub/seerr/seerr",

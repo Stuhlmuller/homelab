@@ -8,8 +8,8 @@ sources:
     resource: repo://clusters/homelab/apps/argocd-image-updater/promotion.py
   - id: openwiki-source-586287701f5fb195660044ae
     resource: repo://clusters/homelab/apps/bazarr/values.yaml
-  - id: openwiki-source-9a77e8f0741e760d64b7f1ec
-    resource: repo://clusters/homelab/apps/harbor/backup.sh
+  - id: openwiki-source-437cdef55b0d97c37ce98368
+    resource: repo://clusters/homelab/apps/harbor/runtime/backup.sh
   - id: openwiki-source-4e11a629721f65afcf8b2ee6
     resource: repo://clusters/homelab/apps/prowlarr/backup-cronjob.yaml
   - id: openwiki-source-19f143b9621f8f0455857166
@@ -20,10 +20,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/seerr/stack.hcl
   - id: openwiki-source-c0298bf2a9abe434d64356e2
     resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf
-generated: { by: "codex", at: "2026-12-26T18:08:40.655Z" }
+generated: { by: "codex", at: "2026-12-26T18:25:43.485Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T18:08:40.655Z
+    at: 2026-12-26T18:25:43.485Z
 ---
 
 # Argo CD Image Updater
@@ -922,3 +922,5 @@ start with an empty claim and wait seven days again. Never backdate entries.
 Restart the Pod after adapter code changes. To stop promotions, pause the
 affected registrations before reverting the registry settings. Removing
 the adapter alone would resume immediate updates.
+
+The PostgreSQL promotion gate checks the Harbor backup for `harbor-runtime` and the LiteLLM restore check for `litellm-postgres`. A stale backup blocks every consumer of the same tag.
