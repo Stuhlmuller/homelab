@@ -3,9 +3,18 @@ type: runbook
 title: "Kagent PostgreSQL retained storage preparation"
 description: "Retained QNAP NFSv4.1 writer and isolated recovery claims, with worker containment and data-preserving activation gates."
 tags: [kagent, postgresql, storage, recovery]
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T06:36:40.477Z
+sources:
+  - id: openwiki-source-41738fe6f6e5509f8b21ebde
+    resource: repo://clusters/homelab/platform/storage/kagent-postgres-nfs41/kustomization.yaml
+generated: { by: "codex", at: "2026-12-26T06:36:40.477Z" }
 ---
 
 # Kagent PostgreSQL retained storage preparation
+> **Retired.** Preserve the two offline QNAP claims and existing backups. The procedures below describe the former deployment and require the archived revision. Do not resume writers.
+
 
 The [platform-storage root](../../clusters/homelab/platform/storage/kustomization.yaml)
 includes the [Kagent profile](../../clusters/homelab/platform/storage/kagent-postgres-nfs41/kustomization.yaml).
@@ -24,7 +33,7 @@ conflicts at both claim names. After sync, verify `platform-storage` is Synced
 and Healthy at the intended revision. Compare the previous bindings and check
 the two new volumes below before mounting either claim.
 
-On a fresh installation, verify the [Kagent namespace](../../clusters/homelab/apps/kagent/identity.yaml)
+On a fresh installation, verify the [Kagent namespace](https://github.com/Stuhlmuller/homelab/blob/c72c83fcbd0dc7661fcc54a45ba5343f1abd1aa5/clusters/homelab/apps/kagent/identity.yaml)
 has reconciled from its own Application. Within `platform-storage`, the
 recovery namespace precedes wave 0. Wave 0 includes the quota, default-deny
 policy, StorageClass and provisioner Application. Both claims use wave 1 so
@@ -57,7 +66,7 @@ The scratch is `ReadWriteMany` to permit two bounded probes to prove remote
 locking across workers. Neither access mode proves PostgreSQL single-writer
 safety. Preserve both claims, their PVs and backing directories after failures.
 Never delete the source Pod to make room: its current
-[`emptyDir`](../../clusters/homelab/apps/kagent/postgres.yaml) contains the database.
+[`emptyDir`](https://github.com/Stuhlmuller/homelab/blob/c72c83fcbd0dc7661fcc54a45ba5343f1abd1aa5/clusters/homelab/apps/kagent/postgres.yaml) contains the database.
 
 The recovery namespace has restricted Pod Security, no ambient enrollment,
 deny-all ingress/egress, a tokenless ServiceAccount and no RBAC grants. Its quota
@@ -116,13 +125,13 @@ reconciling one resource at a time from reviewed main. Stop on drift or
 if the source Pod changes.
 
 1. Wait for any publication in progress to complete. Stop the
-   [PR publisher](../../clusters/homelab/apps/kagent/pr-resolver.yaml)
-   in `automation`, then the [alert adapter](../../clusters/homelab/apps/kagent/alert-adapter.yaml)
-   and [UI](../../clusters/homelab/apps/kagent/values.yaml) in `kagent`.
+   [PR publisher](https://github.com/Stuhlmuller/homelab/blob/c72c83fcbd0dc7661fcc54a45ba5343f1abd1aa5/clusters/homelab/apps/kagent/pr-resolver.yaml)
+   in `automation`, then the [alert adapter](https://github.com/Stuhlmuller/homelab/blob/c72c83fcbd0dc7661fcc54a45ba5343f1abd1aa5/clusters/homelab/apps/kagent/alert-adapter.yaml)
+   and [UI](https://github.com/Stuhlmuller/homelab/blob/c72c83fcbd0dc7661fcc54a45ba5343f1abd1aa5/clusters/homelab/apps/kagent/values.yaml) in `kagent`.
    Check zero replicas and no Pods after each selective sync. Leave
    monitoring, routes, credentials and the rest of GitOps intact.
 2. With the controller running, reconcile the resolver Agent, then the
-   [assistant](../../clusters/homelab/apps/kagent/agent.yaml). For each,
+   [assistant](https://github.com/Stuhlmuller/homelab/blob/c72c83fcbd0dc7661fcc54a45ba5343f1abd1aa5/clusters/homelab/apps/kagent/agent.yaml). For each,
    verify the Agent accepts zero replicas, its owned Deployment has
    converged and its Pods are absent. If the controller restores replicas,
    stop and investigate. Never patch the generated Deployment.
@@ -135,7 +144,7 @@ if the source Pod changes.
 ### Controller maintenance
 
 After all five clients have stopped, reconcile the separate
-[controller hold](../../clusters/homelab/apps/kagent/values.yaml) from reviewed
+[controller hold](https://github.com/Stuhlmuller/homelab/blob/c72c83fcbd0dc7661fcc54a45ba5343f1abd1aa5/clusters/homelab/apps/kagent/values.yaml) from reviewed
 main. Expect zero controller replicas and no remaining controller Pod. Stop if
 the original database Pod changes, restarts or gains another client. Leave
 its Deployment at one replica. Run this read-only check on that exact Pod

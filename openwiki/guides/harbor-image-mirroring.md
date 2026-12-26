@@ -3,9 +3,18 @@ type: runbook
 title: "Kubernetes images in Harbor"
 description: "Kubernetes images in Harbor for the homelab."
 tags: [homelab, guides]
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T06:36:40.477Z
+sources:
+  - id: openwiki-source-f59b72a4e58260613a6bc89f
+    resource: repo://clusters/homelab/apps/uptime-kuma/monitors.json
+generated: { by: "codex", at: "2026-12-26T06:36:40.477Z" }
 ---
 
 # Kubernetes images in Harbor
+
+Kagent is retired. Its workload monitor remains paused for historical records.
 
 <!-- markdownlint-configure-file { "MD013": false } -->
 
@@ -657,11 +666,7 @@ The [inactive overlay](../../clusters/homelab/apps/bulldozer-staged/kustomizatio
 inherits them and stages only identity and network changes. Keep the base at
 zero until the dedicated GitHub App and its credentials are ready.
 
-The [Kagent database](../../clusters/homelab/apps/kagent/postgres.yaml)
-also stays at zero with automatic sync disabled. On December 21 the
-PostgreSQL 18.6-bookworm tag had moved. The pinned digest still resolved through
-Harbor and all 13 Linux amd64 layers matched. Preserve the pin until the database
-upgrade and recovery checks pass. Keep the
+Keep the
 [Traefik canary](../../clusters/homelab/apps/traefik/canary/kustomization.yaml)
 outside the live source. Rendering it is sufficient for this check.
 
@@ -669,7 +674,7 @@ Before separately authorized activation, verify the catalog entry and
 hash both the mirrored tag and digest manifest bytes. Check a cold pull
 on the eligible node and repeat the namespace inventory below. If either
 reference differs, keep the workload inactive and revert its source change.
-Do not sync Kagent's pending changes or start the canary for image validation.
+Do not start the canary for image validation.
 
 ## Read-only namespace admission preflight
 

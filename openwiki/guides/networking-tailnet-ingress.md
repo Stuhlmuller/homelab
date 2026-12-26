@@ -3,9 +3,18 @@ type: runbook
 title: "Tailscale And Traefik Ingress"
 description: "Per-app Tailscale machines and Kubernetes Gateway API for new routes, plus existing Traefik and Funnel operations."
 tags: [homelab, guides]
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T06:36:40.477Z
+sources:
+  - id: openwiki-source-f59b72a4e58260613a6bc89f
+    resource: repo://clusters/homelab/apps/uptime-kuma/monitors.json
+generated: { by: "codex", at: "2026-12-26T06:36:40.477Z" }
 ---
 
 # Tailscale And Traefik Ingress
+
+Kagent is retired. Its workload monitor remains paused for historical records.
 
 Traefik is deprecated for new routes. Use [a dedicated Tailscale machine
 and Kubernetes Gateway API](../runbooks/tailnet-ingress.md#gateway-api-migration)
@@ -283,7 +292,7 @@ The [private certificate](../../clusters/homelab/apps/traefik/certificate.yaml)
 covers the apex, `*.stinkyboi.com` and `*.agents.oce.stinkyboi.com`.
 Certificate coverage and routing are separate declarations. AFFiNE, Langfuse,
 and NOFX keep their own application authentication. Bazarr uses the
-private route as its network boundary, as does the [kagent UI](kagent.md). Prometheus has no ingress.
+private route as its network boundary. Prometheus has no ingress.
 
 The shared Istio gateway and legacy application VirtualServices remain for
 their declared paths. Private Traefik routes directly to application Services

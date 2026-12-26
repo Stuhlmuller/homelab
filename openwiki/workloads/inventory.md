@@ -90,10 +90,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/traefik/stack.hcl
   - id: openwiki-source-c930834bd7a98c0fced6f108
     resource: repo://projects/deluge-metrics/daemon-status.py
-generated: { by: "codex", at: "2026-12-26T06:10:50.932Z" }
+generated: { by: "codex", at: "2026-12-26T06:36:40.477Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:10:50.932Z
+    at: 2026-12-26T06:36:40.477Z
 ---
 
 # Workload Inventory
@@ -115,8 +115,8 @@ select the LiteLLM client identity for HBONE, require strict mTLS and authorize
 only PostgreSQL on TCP 5432. They grant no egress. Exec probes run locally.
 Verify [Cilium enforcement](../runbooks/cilium.md#verify-the-effective-agent-policy-mode)
 on the serving node before testing allowed and denied connections. The native
-key cutover completed for the four original service identities. The declared
-Kagent import and each caller's inference and trace acceptance have separate
+key cutover completed for the four original service identities.
+Each caller's inference and trace acceptance have separate
 rollout checks. See [AI observability](../architecture/ai-observability.md).
 
 LiteLLM's image pin selects the Linux amd64 child of an upstream OCI index
@@ -310,7 +310,6 @@ The disabled [upgrade inventory](https://github.com/Stuhlmuller/homelab/blob/dd6
 | `bazarr` | `media` | `clusters/homelab/apps/bazarr` | `IaC/homelab/us-west-2/apps/bazarr/argocd` | Temporarily paused for worker capacity. Retained local SQLite/config on `zimaboard-0`, NFS backups, shared `/tv` and `/movies` libraries, and the private Traefik route. The PostSync hook keeps prior archives. The daily 04:45 Pacific backup prunes archives older than 14 days. Each uses its own tokenless service account and the shared backup network deny policy. To resume English subtitles for Sonarr/Radarr, restore one replica, restore `reconcile-job.yaml` to the Kustomization, and restore the active Kuma catalog entry and both monitors. Verify the HTTP ping, PostSync reconciliation, and the next scheduled backup. | platform-storage, radarr, sonarr |
 | `radarr`               | `media`            | `clusters/homelab/apps/radarr`                  | `IaC/homelab/us-west-2/apps/radarr/argocd`               | One replica on `zimaboard-0` serves Seerr over the internal Kubernetes Service and imports movies. Kuma checks workload and HTTP readiness. Active config is on `radarr-config-qnap`, nightly config archives are on `radarr-config`, and databases are on `media-postgres`. [Config recovery](../guides/storage-nfs.md#radarr-and-sonarr-configuration-recovery). | cert-manager, istio, deluge, media-postgres, prowlarr, platform-storage                                             |
 | `sonarr`               | `media`            | `clusters/homelab/apps/sonarr`                  | `IaC/homelab/us-west-2/apps/sonarr/argocd`               | One replica on `zimaboard-0` serves Seerr over the internal Kubernetes Service and imports TV. Kuma checks workload and HTTP readiness. Active config is on `sonarr-config-qnap`, nightly config archives are on `sonarr-config`, and databases are on `media-postgres`. [Config recovery](../guides/storage-nfs.md#radarr-and-sonarr-configuration-recovery). | cert-manager, istio, deluge, media-postgres, prowlarr, platform-storage                                             |
-| `kagent` | `kagent` | [kagent](../guides/kagent.md) | `IaC/homelab/us-west-2/apps/kagent/argocd` | Private Tailscale UI, homelab assistant and unattended [PR conflict resolver](../runbooks/kagent-pr-resolver-project.md) using Harbor mirrors, namespace-scoped controller preferring larger nodes, disposable PostgreSQL sessions and [operator recovery and inactive scheduled capture](../guides/kagent.md#inactive-scheduled-logical-capture) | external-secrets, LiteLLM, Harbor |
 | `litellm`              | `ai`               | `clusters/homelab/apps/litellm`                 | `IaC/homelab/us-west-2/apps/litellm/argocd`              | internal OpenAI-compatible gateway with `openrouter/free` for app keys and administrator-only Bedrock chat; the SSM `openai-api-key` seeds the encrypted OpenRouter credential in native PostgreSQL once; requests read the database credential. Multica, NOFX, n8n and Kagent have separate inference-only caller identities, and the stopped legacy OpenClaw identity is retained. Trusted caller attribution uses native keys and Langfuse                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | external-secrets, cert-manager, istio, platform-storage                                                             |
 | `langfuse`             | `langfuse`         | `clusters/homelab/apps/langfuse`                | `IaC/homelab/us-west-2/apps/langfuse/argocd`             | operator UI for LiteLLM's trusted caller-attributed traces. The UI at `https://langfuse.stinkyboi.com` uses private Traefik and app sign-in. Retained NFS PVCs: PostgreSQL `20Gi`, Valkey `8Gi`, ClickHouse `100Gi`; S3 raw events retain 30 days. No automatic logical backup. The October 25 protected checkpoint and isolated PostgreSQL restore passed. Whole-service recovery across PostgreSQL, ClickHouse, Valkey, raw objects and secrets remains unverified. [Recovery contract](../guides/application-recovery.md#inventory-and-recovery-contracts).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | aws-ssm-parameters, external-secrets, cert-manager, istio, platform-storage, langfuse-blob-storage, traefik |
 | `openclaw` | `ai` | `clusters/homelab/apps/openclaw` | `IaC/homelab/us-west-2/apps/openclaw/stack.hcl` | GitOps requests one legacy gateway replica and suspends scheduled backups. Earlier shutdown inventory covered node-local SQLite, NAS workspace, snapshots, and four PVC/PV identities. Post-shutdown inventory, off-NAS archive publication, and separate multi-root restore verification passed; compatible old-image boot remains pending. No Discord or LiteLLM state moves to Enterprise. | platform-storage, external-secrets |
@@ -482,17 +481,13 @@ namespaces. The source of truth is `openwiki/guides/runtime-isolation.md` plus t
   and service account over HBONE on TCP 15008. Check the database's
   `n8n-postgres-allow-n8n` authorization policy and exercise a callback
   and a database query separately after rollout.
-- Kagent's alert adapter uses STRICT ambient mTLS and permits only the
-  Alertmanager principal on TCP 8080. Its native policy declares Alertmanager
-  HBONE and kubelet probe ingress, and egress to the Kagent controller over
-  HBONE and to CoreDNS. See the [alert triage runbook](../guides/kagent.md#argo-cd-health-alert-triage).
 - `monitoring` restricts Grafana, Prometheus, Alertmanager, and
   kube-state-metrics by service account.
   [Alertmanager](../../clusters/homelab/apps/prometheus/alertmanager-policy.yaml)
   runs as a singleton without peer gossip. Require strict ambient mTLS.
   Grafana can use TCP 9093. Prometheus also scrapes the reloader on TCP
   8080. The local reload request uses loopback. Outbound traffic is limited
-  to CoreDNS, Discord HTTPS and the Kagent adapter over HBONE. Check both
+  to CoreDNS and Discord HTTPS. Check both
   scrape targets and confirm a normal Discord delivery before enforcement.
   Revisit the peer rules before enabling clustering.
   [kube-state-metrics](../../clusters/homelab/apps/prometheus/kube-state-metrics-policy.yaml)
@@ -517,20 +512,6 @@ namespaces. The source of truth is `openwiki/guides/runtime-isolation.md` plus t
   Check both hook Jobs, the HTTPS scrape and server dry runs with a valid
   and an invalid PromQL expression. A successful sync alone cannot prove
   admission ran because the webhook failure policy is Ignore.
-- `kagent` requires strict ambient mTLS for its UI and PostgreSQL. Istio
-  allows only the Traefik service account to reach the UI on TCP 8080 and
-  only the controller service account to reach PostgreSQL on TCP 5432. The
-  [workload NetworkPolicies](../../clusters/homelab/apps/kagent/network-policy.yaml)
-  declare Traefik and controller HBONE paths, plus CoreDNS and kubelet probes
-  for the UI. PostgreSQL has no workload-initiated egress. The
-  [paused network policy staging](../guides/kagent.md#paused-network-policy-staging)
-  keeps the [Argo registration](../../IaC/homelab/us-west-2/apps/kagent/stack.hcl)
-  on manual sync while defining Cilium peers for the controller, both
-  agents and the automation publisher. The assistant, resolver and original database use distinct
-  ServiceAccounts with API token automount disabled. Kagent still projects
-  a session token into generated agent Pods. CoreDNS includes the staged
-  backup ServiceAccount. Keep capture suspended and the QNAP writer outside
-  the active base.
 - `media` opts individual Pods into ambient. Check redirection on Radarr,
   Sonarr, Prowlarr, Seerr and the media and Dispatcharr PostgreSQL Pods.
   The namespace has a STRICT default. Deluge stays outside ambient for

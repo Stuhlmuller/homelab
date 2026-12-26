@@ -14,10 +14,10 @@ sources:
     resource: repo://clusters/homelab/platform/tailnet-dns/values.yaml
   - id: openwiki-source-d15d8af567654cd0f94c3158
     resource: repo://IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-26T06:10:50.932Z" }
+generated: { by: "codex", at: "2026-12-26T06:36:40.477Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:10:50.932Z
+    at: 2026-12-26T06:36:40.477Z
 ---
 
 <!-- markdownlint-disable MD013 -->
@@ -182,12 +182,6 @@ marks `acer`, `zimaboard-0` and `zimaboard-1` with
 batch jobs that could exhaust the smallest worker. Its 1.28 GiB allocatable
 memory could not cover a Fleet backup at its former 2 GiB limit. The label
 does not reserve free memory. Keep the live Descheduler headroom check.
-
-The [kagent controller](../../clusters/homelab/apps/kagent/values.yaml) prefers
-these larger nodes through native chart affinity with weight 100. This is a
-preference, so `zimaboard-2` remains a fallback. Its memory request and limit
-stay unchanged. The UI, generated agents and PostgreSQL keep their
-existing placement. See the [rollout checks](../guides/kagent.md).
 
 For recurring backups, include the [exclusive batch component](../../clusters/homelab/components/exclusive-batch/kustomization.yaml)
 and label participating CronJobs `homelab.stuhlmuller.dev/batch: exclusive`.
@@ -721,9 +715,7 @@ All 38 chart sources in the live Applications used Harbor, including
 the tailnet resolver. Running Pods still referenced upstream images in
 19 container slots across Multus, Istio CNI, ztunnel and three static
 control-plane Pods. The ingress gateway template uses the injector's
-`auto` placeholder. Check its realized image. Bulldozer and kagent PostgreSQL
-use pinned Harbor images in Git. Keep both at zero. Verify the live templates
-before resuming, especially kagent with automatic sync disabled. See the
+`auto` placeholder. Check its realized image. See the
 [bootstrap checks](../guides/harbor-image-mirroring.md) for cold recovery.
 
 ### Kubelet serving certificates

@@ -12,10 +12,10 @@ sources:
     resource: repo://clusters/homelab/apps/n8n/values.yaml
   - id: openwiki-source-c57b21a36000ab1c2d16e210
     resource: repo://clusters/homelab/apps/openclaw/assistant/install_sections.py
-generated: { by: "codex", at: "2026-12-26T05:18:26.107Z" }
+generated: { by: "codex", at: "2026-12-26T06:36:40.477Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:04:13.742Z
+    at: 2026-12-26T06:36:40.477Z
 ---
 
 # AI observability
@@ -174,24 +174,12 @@ gateway generation and its Langfuse trace. Follow the
 | OpenClaw | `/homelab/openclaw/litellm-app-token` | Routed to `openrouter/free`; Codex subscription runtime removed. |
 | Multica | `/homelab/multica/litellm-token` | OpenCode uses the internal gateway; Codex runtime removed. |
 | NOFX | `/homelab/nofx/litellm-token` | Backend uses the internal gateway through a file-backed route and dedicated read-only token mount; its pinned image includes patch `0013`. |
-| kagent | `/homelab/kagent/litellm-token` | The private assistant calls `openrouter/free` with its own inference-only key. |
 | n8n | `/homelab/n8n/litellm-token` | The [ExternalSecret](../../clusters/homelab/apps/n8n/externalsecret.yaml) supplies the OpenAI credential override. The [application resources](../../clusters/homelab/apps/n8n/kustomization.yaml) omit the former conversion job. Keep the gateway key out of workflow JSON. |
-
-The [assistant](../../clusters/homelab/apps/kagent/agent.yaml) uses the
-controller's Go runtime version through the Harbor mirror. Soft preferences
-favor larger nodes and keep a rolling replacement off the old Pod's node
-when capacity permits. Check the generated Deployment's image, placement
-and agent card after reconciliation. Revert the Agent change through Git
-if the replacement cannot become Ready.
-
-The [Kagent alert adapter](../guides/kagent.md#argo-cd-health-alert-triage)
-uses the same inference-only route. It stages synthetic Argo CD health
-notifications with only fixed health and lifecycle values in model input.
 
 AFFiNE has no active AI workload. Cordium
 may host user workloads and remains outside this cluster-owned routing contract.
 
-## Current rollout dependency
+## Rollout history
 
 ### December 2, 2026 — Kagent inference awaits LiteLLM rollout capacity
 

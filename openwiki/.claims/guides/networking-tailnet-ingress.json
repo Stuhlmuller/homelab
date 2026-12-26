@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:bd9be31dd0584ba3e2245194595f66d49c71fc76d5893517c45855f2b9c9423f",
+  "claims": [
+    {
+      "id": "claim_d5bd8783a2de493dbd3bf285a9bb39a8",
+      "statement": "Kagent workload monitoring is disabled after retirement.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/uptime-kuma/monitors.json#L294-L301",
+          "version": "repo-lines-v1:sha256:0d25cc64eb06d2516e1bcbea7fee7e7570e885258d8e0870a14bc7637152714f:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWZhZWZkNTc4NGMyZmJhYTk1MzRjYjVkY2M2MTEyMmEwYzIxMmIyMTNiYTM0NGFiNWRjMTZlNDBkNWU1YzlhOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWYwY2RiOTcyYTdiZmI3ZWQyNDZmOWZmNjcyMzg1ZTU1ZjQ5NjhmYzExMDQzZGM1YjY4NGQ1MWRmYTMxZGJjYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzJmNGQ4NTA3MjUwY2U5NDIwOGIwYzhjYTE1MzQxNTQ3YzE1NjAxNmRhNTFjMmU2NTM0ZDQ1OWI2MmFmNWJjMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTZjOTU1M2ZiZDFmOGE1OWE2NTg3OTMwMmIyYjUxYTFlZDViMzY4Y2Q3YmIyYWQxMjFlN2U4MjE3MmYzNjBkZSJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.0",
+    "at": "2026-12-26T06:36:40.477Z"
+  }
+}
