@@ -28,6 +28,10 @@ sources:
     resource: repo://clusters/homelab/apps/mastodon/storage.yaml
   - id: openwiki-source-b7405e9378d7ba0db53f8842
     resource: repo://clusters/homelab/apps/mastodon/workloads.yaml
+  - id: openwiki-source-5d0a4d0100c5ee816f7e2425
+    resource: repo://clusters/homelab/apps/openclaw/httproute.yaml
+  - id: openwiki-source-cdd2c3f7d907288bec4257d4
+    resource: repo://clusters/homelab/apps/openclaw/kustomization.yaml
   - id: openwiki-source-00d374aa17b82a33b8b28024
     resource: repo://clusters/homelab/apps/openclaw/runtime-backup.yaml
   - id: openwiki-source-b26876230e53fd853d7bcbea
@@ -50,6 +54,8 @@ sources:
     resource: repo://clusters/homelab/apps/sonarr/values.yaml
   - id: openwiki-source-cc574ebd8a3bf817cd4a4c4b
     resource: repo://clusters/homelab/apps/traefik/values.yaml
+  - id: openwiki-source-30703fd1ee18fa73b9d07dc5
+    resource: repo://clusters/homelab/components/publish-gateway/kustomization.yaml
   - id: openwiki-source-c071f0a75793c76e7f880496
     resource: repo://clusters/homelab/platform/dns/coredns-configmap.yaml
   - id: openwiki-source-45967fd30b5845212c1a62be
@@ -76,10 +82,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/traefik/stack.hcl
   - id: openwiki-source-c930834bd7a98c0fced6f108
     resource: repo://projects/deluge-metrics/daemon-status.py
-generated: { by: "codex", at: "2026-12-26T07:03:58.984Z" }
+generated: { by: "codex", at: "2026-12-26T07:23:44.744Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T07:03:58.984Z
+    at: 2026-12-26T07:23:44.744Z
 ---
 
 # Workload Inventory
@@ -115,7 +121,8 @@ later passed protected `all` publication and authenticated Harbor pulls in
 
 ## Import Note
 
-Private application ingress uses Tailscale and Traefik. The scoped public
+Private application ingress uses Tailscale. OpenClaw publishes its dedicated
+Gateway in private DNS instead of the shared Traefik address. The scoped public
 Funnel callbacks and the shared `public-tunnel` Cloudflare connector have
 separate route inventories. Protected GitHub Actions use GitHub OIDC to reach
 Kubernetes through the dedicated authenticated Tailscale API ProxyGroup.
