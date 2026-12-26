@@ -960,6 +960,19 @@ redirects, missing data and zero desired replicas fail health checks. Workload
 signals cover the stated workload condition. Browser workflows require
 separate checks.
 
+When a workload is deliberately declared at zero replicas, set its catalog
+entry to `suspended`, disable its monitor, and remove it from public page
+groups while keeping the native monitor and its history. Radarr's local probes
+and HTTP monitor use its lightweight `/ping` endpoint; `/initialize.json`
+contains the Radarr API key and is not a health-check response to display.
+Renovate remains active and must continue failing when no scheduled run
+succeeds within two hours. On 2026-12-26 its latest job could not schedule on
+the only node matching its verified capacity selector because that node had
+insufficient unrequested memory; keep the check enabled until a reviewed
+capacity or placement change restores successful hourly runs.
+The capacity follow-up is tracked in
+[#793](https://github.com/Stuhlmuller/homelab/issues/793).
+
 The dedicated Tailscale CI API proxy has its own readiness monitor for
 `StatefulSet/tailscale/homelab-ci-api`. The operator Deployment monitor remains
 separate. Missing metrics before the StatefulSet exists intentionally report

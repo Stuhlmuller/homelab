@@ -1,6 +1,8 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 const { validate, projection, reconcile, verify } = require("./reconcile");
 const catalog = require("./monitors.json");
 
@@ -12,6 +14,35 @@ test("every enabled check is grouped, with AgentBox independently managed", () =
     for (const app of ["radarr", "deluge", "sonarr", "seerr"]) {
         assert.ok(Object.values(media.groups).flat().includes(app + "-workloads"));
     }
+});
+
+test("zero-replica OpenClaw, Kagent and AgentBox checks are suspended with history retained", () => {
+    const suspended = new Map(catalog.apps.map(app => [app.id, app]).filter(([id]) =>
+        ["openclaw", "kagent", "agentbox-foundation"].includes(id)));
+    const monitors = new Map(catalog.monitors.map(monitor => [monitor.key, monitor]));
+    for (const [appId, monitorKey] of [
+        ["openclaw", "openclaw-workloads"],
+        ["kagent", "kagent-workloads"],
+        ["agentbox-foundation", "agentbox-foundation-workloads"],
+    ]) {
+        assert.equal(suspended.get(appId).lifecycle, "suspended");
+        assert.equal(monitors.get(monitorKey).enabled, false);
+        assert.ok(suspended.get(appId).reason.includes("zero replicas"));
+        assert.ok(!catalog.statusPages.some(page => Object.values(page.groups).flat().includes(monitorKey)));
+    }
+});
+
+test("Radarr probes and its Kuma monitor use the lightweight ping endpoint", () => {
+    const radarr = catalog.monitors.find(monitor => monitor.key === "radarr-http");
+    const values = fs.readFileSync(path.join(__dirname, "..", "radarr", "values.yaml"), "utf8");
+    assert.equal(radarr.enabled, true);
+    assert.equal(radarr.target.url, "http://radarr.media.svc:7878/ping");
+    assert.equal((values.match(/curl -fsS -o \/dev\/null http:\/\/127\.0\.0\.1:7878\/ping/g) || []).length, 3);
+    assert.doesNotMatch(values, /initialize\.json/);
+});
+
+test("Renovate stays monitored when its scheduled run is stale", () => {
+    assert.equal(catalog.monitors.find(monitor => monitor.key === "renovate-workloads").enabled, true);
 });
 
 test("rejects invalid, duplicate and paused members before writing", () => {

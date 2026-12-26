@@ -212,7 +212,7 @@ controllers:
                 command:
                   - /bin/sh
                   - -ec
-                  - curl -fsS -o /dev/null http://127.0.0.1:7878/initialize.json
+                  - curl -fsS -o /dev/null http://127.0.0.1:7878/ping
               failureThreshold: 36
               periodSeconds: 5
               timeoutSeconds: 5
@@ -224,7 +224,7 @@ controllers:
                 command:
                   - /bin/sh
                   - -ec
-                  - curl -fsS -o /dev/null http://127.0.0.1:7878/initialize.json
+                  - curl -fsS -o /dev/null http://127.0.0.1:7878/ping
               failureThreshold: 3
               periodSeconds: 10
               timeoutSeconds: 5
@@ -236,7 +236,7 @@ controllers:
                 command:
                   - /bin/sh
                   - -ec
-                  - curl -fsS -o /dev/null http://127.0.0.1:7878/initialize.json
+                  - curl -fsS -o /dev/null http://127.0.0.1:7878/ping
               failureThreshold: 3
               periodSeconds: 30
               timeoutSeconds: 5
