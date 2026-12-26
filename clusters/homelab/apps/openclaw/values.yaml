@@ -59,9 +59,9 @@ controllers:
             cp -a /nix/store/. /nix-shared/store/
             cp -a /nix/var/nix/db /nix-shared/var/nix/db
             chown -R 1000:1000 /nix-shared
-            # The NAS maps file ownership to 65534; coordinator locks need local UID ownership.
-            chown 1000:1000 /openclaw-coordinator
-            chmod 700 /openclaw-coordinator
+            # QNAP maps owners to 65534. Coordinator locks and plugin capture leases need UID 1000.
+            chown 1000:1000 /openclaw-coordinator /plugin-captures
+            chmod 700 /openclaw-coordinator /plugin-captures
             /toolbox/profile/bin/jq --version
             /toolbox/profile/bin/rg --version
             /toolbox/profile/bin/gh --version
@@ -596,6 +596,17 @@ persistence:
           - path: /data/openclaw/tmp/openclaw-1000
         app:
           - path: /data/openclaw/tmp/openclaw-1000
+  plugin-captures:
+    enabled: true
+    type: emptyDir
+    advancedMounts:
+      openclaw:
+        00-operator-toolbox:
+          - path: /plugin-captures
+        bootstrap-config:
+          - path: /data/openclaw/tmp/plugin-captures
+        app:
+          - path: /data/openclaw/tmp/plugin-captures
   plugin-cache:
     enabled: true
     type: emptyDir
