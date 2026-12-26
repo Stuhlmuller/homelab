@@ -132,11 +132,7 @@ inputs = {
   values = [
     yamlencode({
       global = {
-        # GHSA-rq7v-q562-vwcq: patched Argo CD 3.4 release.
-        # Keep the existing chart pin to avoid unrelated chart migration.
-        image = {
-          tag = "v3.4.14"
-        }
+        image = values.argocd_image
         affinity = {
           nodeAffinity = {
             type = "hard"
@@ -191,15 +187,6 @@ inputs = {
         enabled   = true
         podLabels = local.ambient_pod_labels
         image     = values.dex_image
-        initImage = {
-          repository = "harbor.stinkyboi.com/mirror/quay.io/argoproj/argocd"
-        }
-      }
-
-      redisSecretInit = {
-        image = {
-          repository = "harbor.stinkyboi.com/mirror/quay.io/argoproj/argocd"
-        }
       }
 
       redis = {
@@ -217,9 +204,6 @@ inputs = {
 
       notifications = {
         podLabels = local.ambient_pod_labels
-        image = {
-          repository = "harbor.stinkyboi.com/mirror/quay.io/argoproj/argocd"
-        }
       }
 
       applicationSet = {
@@ -228,16 +212,10 @@ inputs = {
         deploymentStrategy = {
           type = "Recreate"
         }
-        image = {
-          repository = "harbor.stinkyboi.com/mirror/quay.io/argoproj/argocd"
-        }
       }
 
       controller = {
-        podLabels = local.ambient_pod_labels
-        image = {
-          repository = "harbor.stinkyboi.com/mirror/quay.io/argoproj/argocd"
-        }
+        podLabels           = local.ambient_pod_labels
         replicas            = 2
         podManagementPolicy = "Parallel"
         metrics             = local.argocd_metrics
@@ -248,9 +226,6 @@ inputs = {
 
       repoServer = {
         podLabels = local.ambient_pod_labels
-        image = {
-          repository = "harbor.stinkyboi.com/mirror/quay.io/argoproj/argocd"
-        }
         # Reserve CPU for the full health check during concurrent manifest renders.
         resources = {
           requests = {
@@ -263,9 +238,6 @@ inputs = {
 
       server = {
         podLabels = local.ambient_pod_labels
-        image = {
-          repository = "harbor.stinkyboi.com/mirror/quay.io/argoproj/argocd"
-        }
         service = {
           type = "ClusterIP"
         }
