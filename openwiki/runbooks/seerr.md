@@ -3,9 +3,6 @@ type: runbook
 title: "Seerr"
 description: "Envoy access, mesh authorization and paired SQLite and settings recovery."
 tags: [media, seerr, restore]
-verified:
-  - by: openwiki/0.7.0
-    at: 2026-12-26T08:03:30.872Z
 sources:
   - id: openwiki-source-b0f5f10bed10ce59debb3f73
     resource: repo://clusters/homelab/apps/seerr/backup-cronjob.yaml
@@ -24,6 +21,9 @@ sources:
   - id: openwiki-source-2920a01be3fb4c9b893d1acd
     resource: repo://scripts/pocket-id-clients.py
 generated: { by: "codex", at: "2026-12-26T08:01:40.834Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T08:07:01.028Z
 ---
 
 # Seerr

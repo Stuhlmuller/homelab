@@ -5,7 +5,7 @@ description: "Argo CD Image Updater for the homelab."
 tags: [homelab, guides]
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T07:52:01.732Z
+    at: 2026-12-26T08:07:01.028Z
 sources:
   - id: openwiki-source-586287701f5fb195660044ae
     resource: repo://clusters/homelab/apps/bazarr/values.yaml
@@ -238,7 +238,7 @@ The [Compass stack](../../IaC/homelab/us-west-2/apps/compass/stack.hcl) follows
 [Homepage’s documented release channel](https://gethomepage.dev/installation/docker/)
 through `proxy-ghcr/gethomepage/homepage:latest`. The updater uses the GHCR
 proxy reader in `argocd`. The dashboard uses its own pull Secret in `monitoring`.
-Renovate excludes this repository only in the Homepage values file.
+Renovate excludes runtime images throughout the cluster tree.
 
 The Helm chart omits the Deployment until `image.ref` contains a digest
 from the exact repository. The updater uses `forceUpdate` to resolve the
@@ -659,21 +659,12 @@ Keep the Application's `helm.parameters` or `kustomize.images` collection
 values files. Existing configured override arrays must be removed through
 reviewed reconciliation before enrollment.
 
-Add one exact Renovate rule for each owned repository/file pair:
-
-```json
-{
-  "description": "Argo CD runtime digest ownership",
-  "matchDatasources": ["docker"],
-  "matchPackageNames": ["harbor.stinkyboi.com/PROJECT/IMAGE"],
-  "matchFileNames": ["clusters/homelab/apps/APP/values.yaml"],
-  "enabled": false
-}
-```
-
-Broad rules do not establish ownership. Policy rejects missing, orphaned or
-conflicting rules and legacy/runtime dual enrollment. Unenrolled images retain
-the existing digest and Renovate policies.
+[Renovate](../../renovate.json) disables Kubernetes and Helm values extraction
+and excludes Docker dependencies under `clusters/**` across managers.
+Enrollment needs no per-image exception. Unenrolled images stay at their
+declared bootstrap versions until enrolled or changed through review.
+Check the live Application override after sync. Git owns the selector and
+Image Updater owns the resolved digest.
 
 ## Change selectors, pause and edit sources
 
@@ -693,7 +684,7 @@ atomically, so concurrent source edits can require the declared handoff below.
    `image_update`. Keep override collections absent and make the intended source
    edit. Removing enrollment restores forced ownership for source edits and
    deletes the updater CR. The Application retains the current runtime digest.
-   Keep the exact Renovate rules and workload tag unchanged unless
+   Keep the workload tag unchanged unless
    intentionally changing that selector. Handoff metadata keeps policy ownership.
 3. Restore `image_update`, remove `image_update_handoff`, and reconcile before
    resuming. Reenrollment preserves the current digest. No hash is copied to code.
@@ -749,8 +740,8 @@ selector or mapping changes.
 
 Permanent removal is different from temporary handoff: pause and reconcile,
 remove both ownership inputs, explicitly clear or replace the override collection
-through the shared module, and restore the ordinary workload/Renovate policy
-(including removing its marked exception). Omission alone preserves runtime data
+through the shared module, and pin the desired bootstrap image in Git.
+Renovate remains excluded. Omission alone preserves runtime data
 and therefore is not permanent removal. Review the resulting plan for no
 Application replacement. Recreation uses the declared bootstrap selector until
 the controller resolves it again; observe that reconciliation before declaring
