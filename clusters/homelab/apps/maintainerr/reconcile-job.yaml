@@ -6,8 +6,8 @@ metadata:
   annotations:
     argocd.argoproj.io/hook: PostSync
     argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
-    checkov.io/skip1: CKV_K8S_40=The reconciler runs as Maintainerr UID 1000 to read
-      its private API key and configure profile defaults.
+    checkov.io/skip1: CKV_K8S_40=The reconciler uses UID 1000 to read private Arr
+      configuration and uses Seerr UID 10001 only for the Seerr credential mount.
   labels:
     app.kubernetes.io/name: maintainerr-reconcile
     app.kubernetes.io/part-of: homelab-media
@@ -35,6 +35,28 @@ spec:
         fsGroup: 1000
       imagePullSecrets:
         - name: harbor-proxy-ghcr-pull
+      initContainers:
+      - name: stage-seerr-key
+        image: harbor.stinkyboi.com/proxy-ghcr/maintainerr/maintainerr:3.33.0@sha256:124b53cfec9c17dae03a69243b0a2e7b6de740150112b5210b784ce8fa0a2852
+        command: [node, /bootstrap/reconcile_and_backup.mjs, stage-seerr-key]
+        resources:
+          requests: {cpu: 10m, memory: 64Mi}
+          limits: {cpu: 250m, memory: 128Mi}
+        securityContext:
+          runAsUser: 10001
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: [ALL]
+          readOnlyRootFilesystem: true
+        volumeMounts:
+        - name: bootstrap
+          mountPath: /bootstrap
+          readOnly: true
+        - name: seerr-config
+          mountPath: /seerr
+          readOnly: true
+        - name: credentials
+          mountPath: /credentials
       containers:
       - name: reconcile
         image: harbor.stinkyboi.com/proxy-ghcr/maintainerr/maintainerr:3.33.0@sha256:124b53cfec9c17dae03a69243b0a2e7b6de740150112b5210b784ce8fa0a2852
@@ -61,6 +83,9 @@ spec:
           readOnly: true
         - name: tmp
           mountPath: /tmp
+        - name: credentials
+          mountPath: /credentials
+          readOnly: true
         - name: sonarr-config
           mountPath: /arr/sonarr
           subPath: active
@@ -77,6 +102,14 @@ spec:
       - name: tmp
         emptyDir:
           sizeLimit: 32Mi
+      - name: credentials
+        emptyDir:
+          medium: Memory
+          sizeLimit: 1Mi
+      - name: seerr-config
+        persistentVolumeClaim:
+          claimName: seerr-config-local
+          readOnly: true
       - name: sonarr-config
         persistentVolumeClaim:
           claimName: sonarr-config-qnap
