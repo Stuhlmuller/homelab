@@ -9,11 +9,11 @@
       "completedRunId": "c0438071-0a02-49d7-9b2c-a98ba19d006a"
     },
     "/openwiki/architecture/ai-observability.md": {
-      "gitHead": "c72c83fcbd0dc7661fcc54a45ba5343f1abd1aa5",
-      "sourceFingerprint": "sha256:2407d2d99c654e858597ed143ec7e70d4acbd738ef76c19ac87e8e54c7cce458",
-      "pageVersion": "sha256:26fc37632f726807fea222167fe3611cc70e15499e477c38023112249a5ef391",
+      "pageVersion": "sha256:d1a38a0c4e8932bb3bbe925231d5acb4e36d5b6d32e10e1ce8aaefc324d622bf",
       "completedBy": "codex",
-      "completedRunId": "57a762fc-9edb-4b39-b5cb-8d0181753f81"
+      "completedRunId": "54a5276b-063e-436b-9b85-16b3ae17709b",
+      "gitHead": "93acf1462c482463199c8fbf2f69ad0c98fe9b2f",
+      "sourceFingerprint": "sha256:f5c24cac9940fb82662a75317bb8c78c57954049bad77f511ae11a1ed475760a"
     },
     "/openwiki/architecture/cluster-topology.md": {
       "gitHead": "1a16575dc6cb379b184c0bc9804519f4bc200831",
@@ -65,11 +65,11 @@
       "completedRunId": "a24b6a2f-e1ca-4e2c-8643-16191c2f7077"
     },
     "/openwiki/guides/argocd-image-updater.md": {
+      "gitHead": "894310fcce5759b5da9b02c2612f8484b45be629",
+      "sourceFingerprint": "sha256:1d4a1ea260fae7505ec75611870b29e271d5d3ebb25de6699a1fab0d74ccf221",
       "pageVersion": "sha256:d835a601c3f3e66dca5563fd5595fdfc027b0386a9bf6b6825d7c1413d56fca8",
       "completedBy": "codex",
-      "completedRunId": "d6466b37-481e-4a8c-be10-c7ec55592306",
-      "gitHead": "894310fcce5759b5da9b02c2612f8484b45be629",
-      "sourceFingerprint": "sha256:1d4a1ea260fae7505ec75611870b29e271d5d3ebb25de6699a1fab0d74ccf221"
+      "completedRunId": "d6466b37-481e-4a8c-be10-c7ec55592306"
     },
     "/openwiki/guides/arr-playback-policy.md": {
       "gitHead": "a3d39823d95c85cdb216cc685beaf518b396cfc7",

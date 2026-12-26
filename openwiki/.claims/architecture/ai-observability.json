@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:26fc37632f726807fea222167fe3611cc70e15499e477c38023112249a5ef391",
+  "pageVersion": "sha256:d1a38a0c4e8932bb3bbe925231d5acb4e36d5b6d32e10e1ce8aaefc324d622bf",
   "claims": [
     {
       "id": "claim_387c6dac73fc4932ade43a20ef912aef",
@@ -22,7 +22,7 @@
         },
         {
           "resource": "repo://clusters/homelab/apps/n8n/kustomization.yaml",
-          "version": "repo-file-v1:sha256:a527a7718dbd462cd8e7621e25781b209c35feb971dbae55483e9add2268aee8"
+          "version": "repo-file-v1:sha256:ddf93cdf40f924dd91c8e581182f8d5f87b0cbd320a53273844da69d0c71cf42"
         },
         {
           "resource": "repo://clusters/homelab/apps/n8n/values.yaml#L91-L95",
@@ -33,6 +33,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T06:36:40.477Z"
+    "at": "2026-12-26T22:55:40.920Z"
   }
 }
