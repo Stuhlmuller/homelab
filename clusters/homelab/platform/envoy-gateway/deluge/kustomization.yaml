@@ -9,3 +9,15 @@ patches:
       - op: replace
         path: /spec/egress/2/toPorts/0/ports/0/port
         value: "8112"
+patches:
+  - target: {kind: CiliumNetworkPolicy, namespace: envoy-gateway-system}
+    patch: |-
+      - op: add
+        path: /spec/egress/-
+        value:
+          toEndpoints:
+            - matchLabels:
+                k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+                io.cilium.k8s.policy.serviceaccount: envoy-pocket-id-pocket-id-5d82c5fb
+          toPorts:
+            - ports: [{port: "15008", protocol: TCP}]

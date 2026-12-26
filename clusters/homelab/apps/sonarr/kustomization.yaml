@@ -5,6 +5,7 @@ components:
   - ../../components/backup-mtls
   - ../../components/exclusive-batch
   - ../../components/ambient-gateway
+  - ../../components/browser-oidc
   - ../../components/publish-gateway
   - ../../components/compass
 resources:

@@ -11,6 +11,22 @@ patches:
         value:
           fromEndpoints:
             - matchLabels:
+                k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+                io.cilium.k8s.policy.serviceaccount: envoy-media-radarr-f1e44e77
+                k8s:gateway.envoyproxy.io/owning-gateway-name: radarr
+            - matchLabels:
+                k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+                io.cilium.k8s.policy.serviceaccount: envoy-media-sonarr-f3b53655
+                k8s:gateway.envoyproxy.io/owning-gateway-name: sonarr
+            - matchLabels:
+                k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+                io.cilium.k8s.policy.serviceaccount: envoy-media-prowlarr-0b4a5486
+                k8s:gateway.envoyproxy.io/owning-gateway-name: prowlarr
+            - matchLabels:
+                k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+                io.cilium.k8s.policy.serviceaccount: envoy-media-deluge-7cd6f7ae
+                k8s:gateway.envoyproxy.io/owning-gateway-name: deluge
+            - matchLabels:
                 k8s:io.kubernetes.pod.namespace: monitoring
                 io.cilium.k8s.policy.serviceaccount: grafana
                 app.kubernetes.io/name: grafana
@@ -38,6 +54,10 @@ patches:
           from:
             - source:
                 principals:
+                  - cluster.local/ns/envoy-gateway-system/sa/envoy-media-radarr-f1e44e77
+                  - cluster.local/ns/envoy-gateway-system/sa/envoy-media-sonarr-f3b53655
+                  - cluster.local/ns/envoy-gateway-system/sa/envoy-media-prowlarr-0b4a5486
+                  - cluster.local/ns/envoy-gateway-system/sa/envoy-media-deluge-7cd6f7ae
                   - cluster.local/ns/monitoring/sa/grafana
                   - cluster.local/ns/immich/sa/immich
                   - cluster.local/ns/affine/sa/affine

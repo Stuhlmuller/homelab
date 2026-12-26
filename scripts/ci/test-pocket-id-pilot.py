@@ -20,6 +20,22 @@ class PilotTest(unittest.TestCase):
             with self.subTest(app=app), self.assertRaisesRegex(ValueError, "Unsupported"):
                 pilot["register"](self.fail, app, "owner", "unused")
 
+    def test_media_registration_scope(self):
+        self.assertEqual(set(pilot["MEDIA"]), {"radarr", "sonarr", "prowlarr", "deluge"})
+        for app in ("compass", "seerr", "grafana"):
+            with self.assertRaisesRegex(ValueError, "Unsupported"):
+                pilot["register"](self.fail, app, "owner", "unused", media=True)
+
+        def api(path):
+            if path == "user-groups":
+                return {"data": [{"name": "media-admins", "id": "g"}]}
+            self.assertEqual(path, "user-groups/g")
+            return {"name": "media-admins", "notes": pilot["MARKER"],
+                    "users": [{"id": "owner"}, {"id": "other"}]}
+
+        with self.assertRaisesRegex(ValueError, "membership"):
+            pilot["register"](api, "deluge", "owner", "unused", media=True)
+
     def test_empty_group_is_read_back_before_registration(self):
         reads = []
 

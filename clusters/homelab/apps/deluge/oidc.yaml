@@ -14,13 +14,18 @@ spec:
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
-  name: deluge-oidc
+  name: deluge.oidc
   annotations:
     argocd.argoproj.io/sync-wave: "-3"
 spec:
   refreshPolicy: CreatedOnce
   target:
-    name: deluge-oidc
+    name: deluge.oidc
+    template:
+      type: Opaque
+      data:
+        client-id: homelab-deluge
+        client-secret: "{{ .password }}"
     creationPolicy: Owner
     deletionPolicy: Retain
   dataFrom:

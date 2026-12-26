@@ -14,13 +14,18 @@ spec:
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
-  name: radarr-oidc
+  name: radarr.oidc
   annotations:
     argocd.argoproj.io/sync-wave: "-3"
 spec:
   refreshPolicy: CreatedOnce
   target:
-    name: radarr-oidc
+    name: radarr.oidc
+    template:
+      type: Opaque
+      data:
+        client-id: homelab-radarr
+        client-secret: "{{ .password }}"
     creationPolicy: Owner
     deletionPolicy: Retain
   dataFrom:
