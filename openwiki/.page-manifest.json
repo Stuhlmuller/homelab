@@ -51,11 +51,11 @@
       "completedRunId": "ee0d6bab-44d5-4c16-aad7-478d46a42714"
     },
     "/openwiki/guides/application-recovery.md": {
-      "gitHead": "36a8d3c9cb28ce708d12ac94a8a4ff920424439a",
-      "sourceFingerprint": "sha256:a688518d3cee6dfd2939c0b5e87105bc63755825c618a4edb32a29db20c0af87",
-      "pageVersion": "sha256:0760bed15c967f6fe9b3cf43bcb22ac24149f9fba11d5af603ed6782cec9fb13",
+      "pageVersion": "sha256:0b562e9c01f1a8b1ccfcacb113c11c7935436995fc1c2b5c4bd8d93f7f9bf91c",
       "completedBy": "codex",
-      "completedRunId": "9d57f579-cba5-46b4-b58e-ea7c4483ba77"
+      "completedRunId": "fa085e3b-9fe6-409b-ac2c-a4d01b47827d",
+      "gitHead": "1ea7079599e66738443fd99f2651c7ba214487a3",
+      "sourceFingerprint": "sha256:96d6fd31335b23bb4235b6d11145e2c725d6195738e2703b4faa396e977e09b3"
     },
     "/openwiki/guides/argocd-app-onboarding.md": {
       "gitHead": "069f7393c75ef7c351316bdf0ab65c7aa899e1be",
@@ -317,11 +317,11 @@
       "completedRunId": "c673c990-53ff-45a8-83f3-82cc417c17be"
     },
     "/openwiki/runbooks/descheduler.md": {
+      "gitHead": "7865833fb2da88aae8b60bacbd7770f660fb9eac",
+      "sourceFingerprint": "sha256:c2002e27748a3b9b902f88989846125e40170c30aeaf2953f4c678265e6a4de2",
       "pageVersion": "sha256:842e3efb834267f1243558ce082ac12cc0972b4907f631925c01fa721c38bd08",
       "completedBy": "codex",
-      "completedRunId": "3bd59e78-0f26-4c66-93d9-347720b1e305",
-      "gitHead": "7865833fb2da88aae8b60bacbd7770f660fb9eac",
-      "sourceFingerprint": "sha256:c2002e27748a3b9b902f88989846125e40170c30aeaf2953f4c678265e6a4de2"
+      "completedRunId": "3bd59e78-0f26-4c66-93d9-347720b1e305"
     },
     "/openwiki/runbooks/feature-validation/retire-public-app-dns-cutover.md": {
       "gitHead": "37c73dcba985794eb3e904703609bab769f93b6f",

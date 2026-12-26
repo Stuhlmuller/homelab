@@ -5,13 +5,17 @@ description: "Independent application recovery (HOME-2) for the homelab."
 tags: [homelab, guides]
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T07:56:08.300Z
+    at: 2026-12-26T08:44:09.977Z
 sources:
+  - id: openwiki-source-3b8bd275982544d15aed355b
+    resource: repo://clusters/homelab/apps/devlake/backups.yaml
+  - id: openwiki-source-7b4170769f9774faa393cc13
+    resource: repo://clusters/homelab/apps/devlake/operator/archive.yaml
   - id: openwiki-source-0f4ce4b89941fe6815c85c87
     resource: repo://clusters/homelab/apps/dispatcharr/postgres-statefulset.yaml
   - id: openwiki-source-41738fe6f6e5509f8b21ebde
     resource: repo://clusters/homelab/platform/storage/kagent-postgres-nfs41/kustomization.yaml
-generated: { by: "codex", at: "2026-12-26T06:36:40.477Z" }
+generated: { by: "codex", at: "2026-12-26T08:44:09.977Z" }
 ---
 
 # Independent application recovery (HOME-2)
@@ -487,6 +491,12 @@ target. Check it is Bound to a Retain volume with hard NFSv4.1 mounts.
    --skip-lock-tables --no-tablespaces --set-gtid-purged=OFF --routines
    --events --triggers --ignore-table=lake._devlake_locking_stub
    --databases lake reporting`. Require both dump completion trailers.
+   Check the trailers after decryption. A signer can seal a truncated
+   stream if the Kubernetes connection resets. Reject that capture and
+   restart both dumps in a fresh private directory after checking the
+   writer. On kubectl v1.34.1 the retry with
+   `KUBECTL_REMOTE_COMMAND_WEBSOCKETS=false` completed successfully.
+   Scope this setting to the retry and check client support on upgrades.
 3. Pipe each stream directly to `gpg --batch --local-user "$fingerprint"
    --recipient "$fingerprint" --sign --encrypt`. Do the same for the
    `monitoring/devlake` Secret's data map. Never print the data or store
@@ -529,12 +539,21 @@ target. Check it is Bound to a Retain volume with hard NFSv4.1 mounts.
    Verify each inner signature before restoring. In isolated scratch,
    create `lake`, import the stub definition into it and load the main
    dump. Check the reporting view and snapshot totals. Require MySQL
-   `CHECK TABLE` to return OK for every restored table and view. Keep the Secret
+   `CHECK TABLE` to return OK for every restored table and view. Compare
+   schema, object name and type from `information_schema.TABLES` on both
+   sides. Check each qualified name and compare the complete set of OK
+   results to the inventory. The bulk `mysqlcheck` run returned success
+   with incomplete coverage during rehearsal. Keep the Secret
    out of a database-only test. Remove the operator and scratch Pods by
    verified identity. Keep the claim and the independent recovery receipt.
 
 If any step fails, retain prior archives and the original writer. Stop
 the upgrade. A NAS copy alone cannot recover a lost NAS.
+
+The December 26 database-only rehearsal passed read-only retrieval on
+a second node, signature checks, isolated MySQL 8.4.13 restore, reporting
+comparisons and individual checks of every table and view. Application
+login and an upgrade to a different version still require separate tests.
 
 The hardened MySQL sidecar runs `mysqld` directly as UID 65534.
 The initializer requires a writable `store/db/mysql.ibd`. If it is missing,

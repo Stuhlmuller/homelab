@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:0760bed15c967f6fe9b3cf43bcb22ac24149f9fba11d5af603ed6782cec9fb13",
+  "pageVersion": "sha256:0b562e9c01f1a8b1ccfcacb113c11c7935436995fc1c2b5c4bd8d93f7f9bf91c",
   "claims": [
     {
       "id": "claim_a2d57ee08cae479fadd76536ea1f5918",
@@ -25,10 +25,24 @@
           "version": "repo-lines-v1:sha256:09e1265078572ff26b9856e4abc876eae8cea25d21fd9fbe91615b4ea9ffbd71:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWIxNjA3OWE5ODE0NGUxNDI0MWI3YzdlZWJmZTI0ZWRlOWQ5YWY1YzI1MzlmYWU0MDY2YjUwYzhkMGNjNzUyZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzIzMjZmNDVlYmU1OGNhNWI4N2VlYjAwMzU5ZWE4OTZiNDQ3NGQzNmM2ZWFkYjAwZjYzODJiMWYwNGNhMWI5ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTM0ODM2YWZmOWIyYmQ5NDgyMDQ1OGQ4N2U3ZWJjNWY4N2UwNjllYmExOGQwYmM2NDlhOWU1MWJjMWVjZGM4ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmU1ZGI0YzE5YmMzMDRiOTlkNTMyZWE0ZmNmYzAzYjlkZDAzZGQxOTQ4MTc1N2MzYTdmNGJiNjI4YWQxN2JiYSJ9"
         }
       ]
+    },
+    {
+      "id": "claim_fd226200e0a740f1888bc2cb97f4cf4b",
+      "statement": "The isolated DevLake archive Pod uses a Unix-only seccomp profile and mounts the dedicated retained backup claim.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/devlake/backups.yaml#L1-L13",
+          "version": "repo-lines-v1:sha256:cc7ecedcfa9c7da6799d1658cf36ffa1a0fc4a7894169a0e724b64735be049a4:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3NmFlMTQyNDI4ZTc1NGI2N2Q3ZDZlM2RmZGJlMWI0NDhmMGJhYzM1NWQ4ZmEyNGVjOTQ3MWUyMWQ5MGI0MzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyY2UwMzQwODhkNjFiODBhMTc2NjQyZmVhMjRjNWRhZDkxYmMxODE5ZGYxMGUwY2EyNzYwZjdhNGU3MjNkMzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY1OTIyMjFhYWUzNDFkMDg1MTBiOTU1ZjZhYWE3YmQzYzRhMWQ5MDFkOTY3YjE4NGVmMmM5OGMxMWRlNDNhNWYifQ"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/devlake/operator/archive.yaml#L36-L52",
+          "version": "repo-lines-v1:sha256:40cb3dbf60df5bad0786088710e6e23b7cc14f84deebbb9635e33767f8002155:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEwMWEwNmZkNzgxZjQ2NDZjNWRlZTZmMTI1OGZkMjQwOGM2ZmFmYTI5MzY5NjU3YzI5ZTEyMjEwYTExNWY1OWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFhNzAxMDliNTU5OTVjYzIzYzBjYjcxY2E5YmJhZTBmYmM2OWY5OWU3NDQ4NjdhOTBhNDk4MDBmM2ExY2ViNzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUzMTQ3NjY3MjdjZWIyYTRkYWUzMWJhMTE4ZjhiNzQ2N2EzN2E4ZTc3MDY4MWMzNjBmMDhhYjA1N2EyMjRiNDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T07:56:08.300Z"
+    "at": "2026-12-26T08:44:09.977Z"
   }
 }
