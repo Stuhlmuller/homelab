@@ -91,11 +91,9 @@ is known well enough to enforce with Layer 4 identity policy:
 - `affine` has a namespace default-deny policy, allows the private Traefik
   principal and retains an Istio gateway grant to the server. Only the `affine`
   service account can reach its PostgreSQL and Redis pods.
-- `automation` and `monitoring` are ambient-enrolled, but enforcement starts
-  with selected workload policies instead of a namespace default-deny. Policy
-  Bot callback traffic, monitoring operator webhooks, and other controller
-  paths need live source-identity validation before those namespaces move to
-  full default-deny.
+- `monitoring` has a [namespace default deny](../../clusters/homelab/apps/prometheus/kustomization.yaml).
+  `automation` uses workload-specific Istio authorization. Check callback
+  and controller identities before changing those grants.
 
 Selected repository-declared authorization grants are below. A retained
 compatibility grant describes what a policy permits. The [route inventory](networking-tailnet-ingress.md#route-inventory)
@@ -108,7 +106,7 @@ owns which entry points serve traffic.
 | `affine-postgres`, `affine-redis` | `affine` | `cluster.local/ns/affine/sa/affine` | AFFiNE server and migration access to dedicated state services. |
 | `litellm` | `ai` | `cluster.local/ns/traefik/sa/traefik` | Private ingress to the model gateway. |
 | `litellm` | `ai` | `cluster.local/ns/istio-system/sa/istio-ingressgateway` | Retained gateway grant. |
-| `litellm` | `ai` | `cluster.local/ns/ai/sa/openclaw` | Retained grant for the paused legacy OpenClaw workload. |
+| `litellm` | `ai` | `cluster.local/ns/ai/sa/openclaw` | OpenClaw model requests. |
 | `n8n` | `automation` | `cluster.local/ns/traefik/sa/traefik` | Private editor access and the declared Funnel callback paths. |
 | `n8n` | `automation` | `cluster.local/ns/istio-system/sa/istio-ingressgateway` | Gateway hop for reviewed shared-connector callbacks. |
 | `n8n` | `automation` | `cluster.local/ns/automation/sa/n8n` | Authenticated n8n workflows calling the same instance through its in-cluster Service. |
@@ -167,16 +165,50 @@ in place. Web and worker still share an account and the stores currently
 use the default account. Update the Cilium selectors alongside any future
 identity change, one backed-up writer at a time.
 
-Ambient is intentionally not enabled for:
+### Mesh enrollment and listener exceptions
 
-- `media`, because Deluge Gluetun/WireGuard and the current media app traffic
-  model still need a repo-owned waypoint or equivalent policy design before
-  re-enrollment;
-- `argocd`, `cert-manager`, `external-secrets`, and `storage`, because their
-  API server, webhook, NFS, and controller paths need separate validation;
-- `istio-system`, `octelium`, `octelium-client`, and `tailscale`, because they
-  are privileged networking infrastructure rather than ordinary application
-  namespaces.
+The [mesh default](../../clusters/homelab/apps/istio/mesh-mtls.yaml) requires
+STRICT mTLS. Check the Pod annotation `ambient.istio.io/redirection=enabled`
+and the ztunnel workload inventory before counting a workload as enrolled.
+Argo CD, cert-manager, External Secrets, metrics-server and image-rewrite
+opt in at the Pod level. The `storage` namespace opts in directly.
+
+Check these paths separately when auditing ambient coverage.
+
+- Deluge shares its network namespace with Gluetun for WireGuard. Check
+  the VPN route and kill switch before changing traffic capture.
+- CoreDNS handles bootstrap DNS, including UDP. Tailscale proxies terminate
+  tailnet connections outside the mesh. Verify their Cilium rules separately.
+  The [exit node](../../clusters/homelab/apps/tailscale/cilium-networkpolicy.yaml)
+  allows all destinations for forwarded traffic. Its default-deny flag
+  therefore does not prove egress isolation. Treat this as an open
+  exception to registry isolation. Test remote NAS management and cluster
+  recovery access before narrowing the connector policy.
+- Istio CNI, istiod, ztunnel, the ingress gateway and the egress waypoint
+  provide mesh infrastructure. Avoid redirecting their own traffic back
+  through ambient capture.
+- Host-network Pods share the node firewall. Check both directions on
+  the Cilium host endpoint on each node and confirm audit mode is off.
+  A host rule applies to the node and cannot identify an individual Pod.
+
+The following workload ports accept connections without Istio mTLS.
+Keep the source restrictions and any native TLS checks in place.
+
+| Listener | Workload TCP port | Reason |
+| --- | --- | --- |
+| AdGuard | 53 | DNS clients outside the mesh |
+| Tailnet DNS | 1053 | DNS clients outside the mesh |
+| cert-manager and External Secrets | 10250 | API server admission TLS |
+| Prometheus operator | 10250 | API server admission TLS |
+| metrics-server | 10250 | Kubernetes aggregated API TLS |
+| Envoy Gateway controller and image-rewrite | 9443 | API server admission TLS |
+| Private Envoy listeners | 10443 | HTTPS from tailnet proxies |
+| [Traefik](../../clusters/homelab/apps/traefik/authorizationpolicy.yaml) | 8000, 8080, 8443, 9443 | Tailnet HTTP, Funnel, private HTTPS and node registry TLS respectively |
+
+Compare this list with `kubectl get peerauthentication -A -o yaml`.
+Inspect each `portLevelMtls` override and its selector. A STRICT summary
+can hide a PERMISSIVE port. Confirm the selector matches a live workload
+and test both an authorized source and an unrelated client.
 
 ### Prometheus and Bulldozer strict mTLS
 
