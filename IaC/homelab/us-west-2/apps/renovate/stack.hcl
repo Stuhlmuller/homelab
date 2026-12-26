@@ -11,7 +11,7 @@ inputs = {
     images = [{
       alias        = "renovate"
       image_name   = "${local.image}:latest"
-      source_paths = ["clusters/homelab/apps/renovate/cronjob.yaml", "clusters/homelab/apps/renovate/acceptance-observer-cronjob.yaml", "clusters/homelab/apps/renovate/acceptance-pr-proof-cronjob.yaml"]
+      source_paths = ["clusters/homelab/apps/renovate/cronjob.yaml", "clusters/homelab/apps/renovate/dhi-cronjob.yaml", "clusters/homelab/apps/renovate/acceptance-observer-cronjob.yaml", "clusters/homelab/apps/renovate/acceptance-pr-proof-cronjob.yaml"]
       kustomize    = { name = local.image }
     }]
   }
