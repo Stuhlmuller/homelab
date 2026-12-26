@@ -3,13 +3,13 @@ type: runbook
 title: "Runbooks Index"
 description: "Task routes through Talos onboarding, Argo CD, storage, secrets, ingress, validation, rollback, and recovery runbooks."
 tags: ["runbooks", "onboarding", "operations"]
-verified:
-  - by: openwiki/0.7.0
-    at: 2026-12-26T06:10:50.932Z
 sources:
   - id: openwiki-source-8037e2358a2c4f9b2c722a11
     resource: repo://AGENTS.md
 generated: { by: "codex", at: "2026-12-26T06:10:50.932Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T06:20:57.227Z
 ---
 
 # Runbooks Index
