@@ -39,8 +39,9 @@ runner stays in dry-run mode.
 Match each channel in Harbor’s `DHI_CHANNELS` to one pin in the included
 files. When promoting a staged image, move its reference from
 [dhi-candidates.txt](../../clusters/homelab/apps/harbor/dhi-candidates.txt)
-to its workload and include that file in the DHI configuration. Keep Argo CD
-Image Updater paused for the same pin. To stop new DHI proposals, suspend
+to its workload and include that file in the DHI configuration. Give each pin one writer.
+Argo CD Image Updater owns the Uptime Kuma app image through the seven-day
+promotion queue. Renovate excludes that package and updates its BusyBox init image. To stop new DHI proposals, suspend
 only `renovate-dhi` and check outstanding pull requests for auto-merge.
 
 ## Runner image updates
