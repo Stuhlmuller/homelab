@@ -55,6 +55,9 @@ spec:
                   drop: [ALL]
                 readOnlyRootFilesystem: true
               volumeMounts:
+                - name: dhi-proxy
+                  mountPath: /dhi-proxy
+                  readOnly: true
                 - name: script
                   mountPath: /scripts
                   readOnly: true
@@ -65,6 +68,11 @@ spec:
                   mountPath: /dhi
                   readOnly: true
           volumes:
+            - name: dhi-proxy
+              secret:
+                secretName: harbor-dhi-proxy-robots
+                optional: true
+                defaultMode: 0440
             - name: dhi
               secret:
                 secretName: harbor-dhi-pull

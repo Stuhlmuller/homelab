@@ -591,12 +591,17 @@ deny contains msg if {
 			"harbor-proxy-quay-pull": "/homelab/harbor/proxy-quay-pull-password",
 		},
 		"tailscale": {"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password"},
-		"argocd": {"harbor-homelab-pull": "/homelab/harbor/robot-pull-password"},
+		"argocd": {
+			"harbor-homelab-pull": "/homelab/harbor/robot-pull-password",
+			"harbor-proxy-dhi-pull": "/homelab/harbor/proxy-dhi-pull-password",
+			"harbor-proxy-dhi-scan": "/homelab/harbor/proxy-dhi-scan-password",
+		},
 	}
 	pull_keys := {parameter |
 		parameter := readers[namespace][name]
 		input.spec.target.name == name
-		input.spec.target.template.type == "kubernetes.io/dockerconfigjson"
+		secret_type := object.get({"harbor-proxy-dhi-scan": "Opaque"}, name, "kubernetes.io/dockerconfigjson")
+		input.spec.target.template.type == secret_type
 		input.spec.secretStoreRef == {"kind": "ClusterSecretStore", "name": "aws-ssm"}
 		count(input.spec.data) == 1
 		input.spec.data[0].secretKey == "password"

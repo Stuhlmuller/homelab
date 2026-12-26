@@ -76,6 +76,68 @@ class PromotionTests(unittest.TestCase):
                 self.assertEqual(json.loads(get("tags/list"))["tags"], ["v1"])
                 self.assertEqual(get("manifests/v1"), body)
 
+    def test_dhi_proxy_only_offers_a_cached_scanned_platform_digest(self):
+        repository = "proxy-dhi/uptime-kuma"
+        tag = "2-debian13"
+        base = f"/v2/{repository}/"
+        get = registry_client(self, base)
+        child = b'{"schemaVersion":2}'
+        amd64 = digest(child)
+        index = json.dumps({"manifests": [
+            {"digest": digest(b"arm64"), "platform": {"os": "linux", "architecture": "arm64"}},
+            {"digest": amd64, "platform": {"os": "linux", "architecture": "amd64"}},
+        ]}).encode()
+        scan = None
+        warmed = []
+
+        def lookup(host, path, headers):
+            self.assertEqual(host, p.HARBOR)
+            if path == base + "tags/list":
+                return 200, {}, json.dumps({"tags": [tag]}).encode()
+            if path == base + "manifests/" + tag:
+                return 200, {"Docker-Content-Digest": digest(index)}, index
+            if path == base + "manifests/" + amd64:
+                warmed.append(path)
+                return 200, {"Docker-Content-Digest": amd64}, child
+            self.assertEqual(
+                path,
+                f"/api/v2.0/projects/proxy-dhi/repositories/uptime-kuma/artifacts/{amd64}?with_scan_overview=true",
+            )
+            self.assertEqual(headers, {"Authorization": "Basic test-credential"})
+            if scan is None:
+                return 404, {}, b""
+            return 200, {}, json.dumps({
+                "digest": amd64,
+                "extra_attrs": {"os": "linux", "architecture": "amd64"},
+                "scan_overview": {"report": scan},
+            }).encode()
+
+        auth = p.STATE / "auth"
+        auth.write_text("test-credential")
+        targets = [("uptime-kuma", {}, False)]
+        with (
+            patch.object(p, "DHI_SCAN_AUTH", auth),
+            patch.object(p, "channels", return_value={tag: targets}),
+            patch.object(p, "fetch", side_effect=lookup),
+            patch.object(p, "require_recovery", return_value=amd64) as recovery,
+            patch.object(p.time, "time", return_value=10) as clock,
+        ):
+            self.assertEqual(json.loads(get("tags/list"))["tags"], [])
+            self.assertEqual(warmed, [base + "manifests/" + amd64])
+            clock.return_value += p.WAIT
+            scan = {"scan_status": "Pending"}
+            self.assertEqual(json.loads(get("tags/list"))["tags"], [])
+            get("manifests/" + tag, 404)
+            get("manifests/" + amd64, 404)
+            recovery.assert_not_called()
+
+            scan = {"scan_status": "Success", "complete_percent": 100, "scanner": {"name": "Trivy"}}
+            self.assertEqual(json.loads(get("tags/list"))["tags"], [tag])
+            self.assertEqual(get("manifests/" + tag), child)
+            recovery.assert_called_with("mirror/dhi.io/uptime-kuma", tag, amd64, targets)
+            scan = {**scan, "scan_status": "Error"}
+            get("manifests/" + tag, 404)
+
     def test_queue_survives_reopen_and_skips_intermediate_releases(self):
         select = p.select_digest
         a, b, c = map(digest, [b"a", b"b", b"c"])
