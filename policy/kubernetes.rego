@@ -438,7 +438,7 @@ deny contains msg if {
 	route := tailnet_gateways[name]
 	input.metadata.namespace == route.namespace
 	not reviewed_tailnet_proxy(name, route)
-	msg := sprintf("%s EnvoyProxy must use only its standalone Tailscale LoadBalancer without NodePorts", [name])
+	msg := sprintf("%s EnvoyProxy must use only its standalone Tailscale LoadBalancer without NodePorts and match the reviewed Pod labels, affinity and resource requests", [name])
 }
 
 reviewed_tailnet_proxy(name, route) if {
