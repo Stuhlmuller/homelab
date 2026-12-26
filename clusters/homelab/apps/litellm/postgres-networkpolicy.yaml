@@ -37,6 +37,10 @@ spec:
             app.kubernetes.io/name: litellm
             io.cilium.k8s.policy.serviceaccount: litellm
             k8s:io.kubernetes.pod.namespace: ai
+        - matchLabels:
+            app.kubernetes.io/name: litellm-postgres-backup
+            io.cilium.k8s.policy.serviceaccount: litellm-postgres-backup
+            k8s:io.kubernetes.pod.namespace: ai
       toPorts:
         - ports:
             - port: "15008"
@@ -73,6 +77,7 @@ spec:
         - source:
             principals:
               - cluster.local/ns/ai/sa/litellm
+              - cluster.local/ns/ai/sa/litellm-postgres-backup
       to:
         - operation:
             ports: ["5432"]

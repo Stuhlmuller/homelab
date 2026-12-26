@@ -326,6 +326,7 @@ ARCHIVES = {
     "proxy-dockerhub/seerr/seerr": ("media", "seerr-backup"),
     POCKET_ID: ("pocket-id", "pocket-id-postgres-backup"),
     N8N: ("automation", "n8n-postgres-backup"),
+    "proxy-ghcr/berriai/litellm-database": ("ai", "litellm-postgres-backup"),
 }
 
 

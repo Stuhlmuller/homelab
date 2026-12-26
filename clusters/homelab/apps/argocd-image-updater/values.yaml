@@ -6,7 +6,7 @@ crds:
 
 replicaCount: 1
 podLabels:
-  homelab.rst.io/promotion-revision: recovery-v13
+  homelab.rst.io/promotion-revision: recovery-v14
   istio.io/dataplane-mode: ambient
 imagePullSecrets:
   - name: harbor-proxy-quay-pull
