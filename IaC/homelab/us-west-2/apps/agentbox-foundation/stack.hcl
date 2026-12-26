@@ -5,7 +5,7 @@ locals {
 inputs = {
   defaults = local.shared.argocd_defaults
   spec = {
-    project = "agentbox-pilot"
+    project = "agentbox-workspaces"
     destination = {
       namespace = "agentbox-storage"
     }
@@ -23,7 +23,7 @@ inputs = {
     info = [
       {
         name  = "activation"
-        value = "Single runc pilot on acer with retained local storage"
+        value = "Single runc workspace on acer with retained local storage"
       }
     ]
   }

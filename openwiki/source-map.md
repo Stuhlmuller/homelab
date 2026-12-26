@@ -38,10 +38,10 @@ sources:
     resource: repo://projects/deluge-metrics/daemon-metrics.py
   - id: openwiki-source-c930834bd7a98c0fced6f108
     resource: repo://projects/deluge-metrics/daemon-status.py
-generated: { by: "codex", at: "2026-12-26T06:10:50.932Z" }
+generated: { by: "codex", at: "2026-12-26T06:34:41.285Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:10:50.932Z
+    at: 2026-12-26T06:46:29.276Z
 ---
 
 # Source Map
@@ -71,7 +71,6 @@ desired state.
 | `openwiki/runbooks/traefik-cutover.md` | [Ordered DNS, Mac, callback and CI acceptance](runbooks/tailnet-ingress.md#cutover-utilities) |
 | `openwiki/guides/networking-tailnet-ingress.md` | [Tailnet And App Ingress](runbooks/tailnet-ingress.md) |
 | `IaC/terragrunt-catalog/modules/entra-owner-mail/` | [Retired owner-mail PATCH](architecture/secrets-and-identity.md) |
-| `openwiki/runbooks/fleet-free-entra.md` | [Retired Platform SSO boundary and historical identity evidence](architecture/secrets-and-identity.md#fleet-free-identity-boundaries) |
 | `openwiki/guides/rollback-argocd-apps.md` | [Argo CD App Rollback](runbooks/rollback.md) |
 | `openwiki/guides/runtime-isolation.md` | [Runtime Isolation](runbooks/runtime-isolation.md) |
 | `openwiki/guides/secrets-aws-ssm.md` | [AWS SSM Secret References](runbooks/secrets-aws-ssm.md) |

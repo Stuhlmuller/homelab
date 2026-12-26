@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:676cbf1116ef673281994371f6963115c03787f677993d63b0e5e83f5e0053e1",
+  "pageVersion": "sha256:049e683910273884560a020fb1769d66557d0c2720572ed7858409bb4159d479",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
@@ -30,7 +30,7 @@
         },
         {
           "resource": "repo://clusters/homelab/apps/traefik/values.yaml#L99-L132",
-          "version": "repo-lines-v1:sha256:a1e57e995b5cf43999541c21e8acc8b88498f9259db249a9c4f03f9755356199:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MDRhOGI0YTI5MTA5NTk4MTU5NThiM2ZmYjE5NGY0ZDcyYTU4ZTIwZTBkYWZkNDEzYzY3NjgzNGM5MzM3ODciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA0YTYyYmFjNjljYmRmYTUzMDFhYjQ3M2Y4MGRhOGQ5MTkzMzJiM2MwYjBiNzMwM2ExNThkZmUwYWRiM2ExOGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU2ZmMwNGNmNDJkNmM5NjM2MDhiYTIzZjIwYzkyMTcwMGZhZTE3NTllYzQ1Yzg2MGVlZTc3MjU1NDcyNzIzMjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcxM2FhZGVmOTUyM2VmMzA5ZGU3NzlhNTA1ZDc2YzljYzI2MjdkZGI0NzJkODExYTlmNWY0ZGQ5YzQ3ODRkY2EifQ"
+          "version": "repo-lines-v1:sha256:6fc4a61b266933596a696d62430acc92e449153201606437a8542506d2f4fa30:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MDRhOGI0YTI5MTA5NTk4MTU5NThiM2ZmYjE5NGY0ZDcyYTU4ZTIwZTBkYWZkNDEzYzY3NjgzNGM5MzM3ODciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA0YTYyYmFjNjljYmRmYTUzMDFhYjQ3M2Y4MGRhOGQ5MTkzMzJiM2MwYjBiNzMwM2ExNThkZmUwYWRiM2ExOGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU2ZmMwNGNmNDJkNmM5NjM2MDhiYTIzZjIwYzkyMTcwMGZhZTE3NTllYzQ1Yzg2MGVlZTc3MjU1NDcyNzIzMjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcxM2FhZGVmOTUyM2VmMzA5ZGU3NzlhNTA1ZDc2YzljYzI2MjdkZGI0NzJkODExYTlmNWY0ZGQ5YzQ3ODRkY2EifQ"
         }
       ]
     },
@@ -65,16 +65,6 @@
         {
           "resource": "repo://clusters/homelab/platform/dns/coredns-configmap.yaml#L25-L28",
           "version": "repo-lines-v1:sha256:d0bf08f63ebeab6a9c266aadf854654b12e3d409566c9b07365b47b94c754290:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmM4NzY2M2I0OWNiNmM1Y2ZjYWUyYjk4ODllN2YwNTM5MTRkMzEwN2M1YTM0NTFjNTQwZGQwODIxYmRmNjdjYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTM0Y2NkMDBlNjQ3Y2JmMjYyOWEzMzlkMTU3ZjJmODg2NWQxZDYzYzhmYmEyNWNjNjBiYTI4NThiZGQ1NjQ5NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWQyYTAyMzg4Yzg0YTZkMzhiMzM3MTk4YTk5MjYwMzQzOTUxYzgwNmJlNjVlMTk1Y2E1MThiMGY1Yzg1MWM1YyJ9"
-        }
-      ]
-    },
-    {
-      "id": "claim_ae53698aa9c64b9ebf0ff2796e4da4ea",
-      "statement": "The retained Fleet route manifest describes a dedicated Gateway, independently of live route activation.",
-      "evidence": [
-        {
-          "resource": "repo://clusters/homelab/apps/fleet/httproute.yaml#L22-L39",
-          "version": "repo-lines-v1:sha256:1f3621a5cbcdde7ebc12aeaf512398038d305fccd2d689847933af76d6c2d12e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0MDE0Nzc4NWRkOTNlM2E5YjA0OGIyNmM1NmMzOWMxNjYwODdiOTNkM2M5NDQ3Mzc2OTUzOTgxNmQ0MDc1YTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBhNDcxNTJlMjFkYzEwOTIwNTBiZDc5YzRlN2U4Y2FmZjNlZWRhOGI4ZTVmZmQxYjdjMzcyNzU2MTg2NDQ0ZjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg0ZDM4YjdhOWE1MzE5NTJmNWZmNzQzNmJkNDdmODQ5ZGQ0OGJjNWNkODljZjFjNmNmZWYyNTQ2ZDQ3MTA1NGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhjMGMyZTVhOTc0YmQxODI3OGM2NjNjMWU1YTdjYzA1ZjUwY2VjZjkzZTUzNzQwNzBlN2Q1OWZhMzcwNmNiNDgifQ"
         }
       ]
     },
@@ -172,7 +162,7 @@
         },
         {
           "resource": "repo://clusters/homelab/apps/renovate/cronjob.yaml",
-          "version": "repo-file-v1:sha256:aa0fc06f606c41151a7fdeb5b35b767a718855f25ebc2407d19099c1f8792226"
+          "version": "repo-file-v1:sha256:9bc9470240b1b4baec9870c1d85fa43a1a2d1b10a37414fc5b66733500aed993"
         },
         {
           "resource": "repo://clusters/homelab/apps/renovate/nfs41-cache-pvc.yaml",
@@ -349,6 +339,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T06:10:50.932Z"
+    "at": "2026-12-26T06:46:29.276Z"
   }
 }

@@ -1,7 +1,7 @@
 ---
 type: runbook
 title: "AWS SSM Secret References"
-description: "SSM and ExternalSecret contracts plus coordinated Multica PostgreSQL password rotation on an initialized persistent volume."
+description: "SSM and ExternalSecret contracts"
 tags: ["runbook", "secrets", "aws"]
 sources:
   - id: openwiki-source-e0b65a42f5873ab62a3cd082
@@ -20,10 +20,10 @@ sources:
     resource: repo://clusters/homelab/apps/renovate/externalsecret.yaml
   - id: openwiki-source-1f0ad12bbff1986d64be6620
     resource: repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-26T05:18:26.107Z" }
+generated: { by: "codex", at: "2026-12-26T06:34:41.285Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T05:18:26.107Z
+    at: 2026-12-26T06:34:41.285Z
 ---
 
 # AWS SSM Secret References
@@ -93,52 +93,6 @@ reads `/homelab/harbor/robot-scan-password`. The October 18 inspection
 recorded version 1 and a matching reader grant at `f6506136`. Check current
 metadata, reconciliation and bootstrap results before relying on scanner
 access. See the [Harbor contract](../operations/harbor-oci.md).
-
-## Multica PostgreSQL Password Rotation
-
-The Multica chart reads `POSTGRES_PASSWORD` when the built-in PostgreSQL data
-directory is initialized. On a retained, already-initialized PVC, refreshing
-`multica-secrets` does not change the existing `multica` database role
-password. The generated SSM value is declared in the committed
-`IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl` catalog source and
-rendered into the `IaC/homelab/us-west-2/shared/aws-ssm-parameters` OpenTofu stack, so do not
-hand-edit
-`/homelab/multica/postgres-password`; the next apply would restore the
-repository-owned generated value.
-
-Rotate it through a reviewed change window so the generated parameter, database
-role, and consumers move together.
-
-1. Open a reviewed PR that changes the declared rotation trigger or keeper for
-   `/homelab/multica/postgres-password` in
-   `IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl`. If the
-   generated-parameter workflow does not have an explicit keeper yet, add one
-   before rotating.
-2. regenerate the live stack, then plan and apply it so OpenTofu writes the new
-   SecureString value to SSM.
-3. Pause Multica writes through GitOps, such as a reviewed change that
-   disables automated sync or scales the backend in desired state, then wait for
-   Argo CD to report the paused state. Do not rely on manual `kubectl scale`
-   while automated self-heal is enabled.
-4. Read the new value from SSM in an operator shell without printing it in
-   history or logs, then exec into the PostgreSQL pod while the old Secret still
-   works and run `ALTER USER multica WITH PASSWORD '<new-password>';` through
-   `psql` as the database superuser.
-5. Bump `homelab.stuhlmuller.dev/generated-secret-revision` on both
-   ExternalSecrets in `clusters/homelab/apps/multica/externalsecret.yaml` so
-   External Secrets refreshes `multica-secrets` and `multica-backend-secrets`.
-6. Confirm both target Secrets contain the new version, then roll the backend
-   and PostgreSQL through repository-owned pod-template changes. Argo CD's Helm
-   render cannot use the chart's live Secret checksum to trigger a restart.
-7. Verify backend readiness, login/signup, and a simple workspace read/write
-   before reopening writes.
-
-If any step fails after the role password changes, either complete the Secret
-refresh and pod restart or revert the rotation PR, regenerate and re-apply the generated
-parameter stack, and run another `ALTER USER` back to the restored password
-before bringing the backend up.
-
-See [Secrets And Identity](../architecture/secrets-and-identity.md) and [Workload Inventory](../workloads/inventory.md).
 
 ## Signing and staged pull readers
 

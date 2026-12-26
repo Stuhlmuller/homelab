@@ -19,5 +19,6 @@ spec:
   rules:
     - matches:
         - path: {type: PathPrefix, value: /}
+      timeouts: {request: 0s, backendRequest: 0s}
       backendRefs:
         - {group: "", kind: Service, name: uptime-kuma, port: 3001, weight: 1}

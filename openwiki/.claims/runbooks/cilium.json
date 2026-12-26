@@ -1,20 +1,20 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:5183d1b127c182bc75d98f83c6de1fb066cd6cf3f874e06965fcb17deff0eed2",
+  "pageVersion": "sha256:fe5b775caae24916f734e8c13e46bbc9d0562bbc25c924085c30ca562f20901b",
   "claims": [
     {
       "id": "claim_ed7c3914d664482b850163cdc917ec6b",
-      "statement": "Bazarr ingress restricts Traefik by namespace and pod labels.",
+      "statement": "Bazarr ingress restricts Traefik by namespace, Pod label and service account.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/bazarr/networkpolicy.yaml",
-          "version": "repo-file-v1:sha256:95f4a3afdafbfb304806df0cfbf73ff55fbce064be856298887b77f0278bb189"
+          "resource": "repo://clusters/homelab/apps/bazarr/reconcile-access.yaml#L48-L71",
+          "version": "repo-lines-v1:sha256:9d03a99496ae2ffaf9b81e12b21783c9f216e362ffa82ad52ee43ef8d56cbae4:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNhNmY0ZGRhM2VhZWMwMzBmNTUyODI4MWFlYjI1OGRmYzRiOTAyMDhlYjllNWRiZDkxZGJlY2EzMWRiZDFhNTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2ZjcyOGE3YTk2OGFmZDY1MTY0OWEwOGZhNTc2YjdjMDA4MmM4YmY0OGY1ZDUxOTFhZTMwMTg1MzI1OWVjMDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc1M2U4ZWY2MjI2MmIyNzI5YTU5M2QxZTA1MzJkMjIyMzE2MTJmYWU5Y2FmYjIxYTk3MWFlNjJkZWIwOGQ0NmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYxNDQxOWQxNWYyZDUxYTNlMmM3NWY3OTU4NTJmN2YwNjdmZWU1ZjkxYzBmZTdkMzk4ODc2ZjY1Nzk5MDUxNzIifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T06:10:50.932Z"
+    "at": "2026-12-26T06:58:31.153Z"
   }
 }

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:9725369d522f53382cd514271881acf6e6a21f404a1132e9d284d70fd7166623",
+  "claims": [
+    {
+      "id": "claim_fecdb6105d2b4a25a5c4a0085973b1f2",
+      "statement": "Standard OpenClaw requests one replica.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L1-L8",
+          "version": "repo-lines-v1:sha256:2f0b312d12690f392ed48932ae76ae2649d561c047ed3d2551b239257f7f8d34:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTkwODVlNTAxMzU4ZDRlZDg2YmViOGE1ZTAwNGQ2NmZlMmFmMGVkZDJhYjcxMzNmODQyZDk1N2VlNjA0M2Q0OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjM2ZGUxODU3M2EyMzA1NmVhOTI5YjlhOGE1ODQzNWFkYzFiOTQxYTlhNDJiODkxMmYzOGYxODliMmI0MjFiOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzZjMTY2YmExYzY0ZjA1ZGM4NWVlYjhiMzM3NTE2MzAxMDk3NDAzOTI2YThiNzI3Yjk5MjVhZGQyZDQxNTJjNSJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.0",
+    "at": "2026-12-26T06:58:31.153Z"
+  }
+}

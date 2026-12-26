@@ -3,6 +3,13 @@ type: runbook
 title: "Kubernetes images in Harbor"
 description: "Kubernetes images in Harbor for the homelab."
 tags: [homelab, guides]
+sources:
+  - id: openwiki-source-849d359e3ab38b880496cf00
+    resource: repo://clusters/homelab/platform/image-policy/images.json
+generated: { by: "codex", at: "2026-12-26T06:58:31.153Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T06:58:31.153Z
 ---
 
 # Kubernetes images in Harbor
@@ -657,11 +664,7 @@ The [inactive overlay](../../clusters/homelab/apps/bulldozer-staged/kustomizatio
 inherits them and stages only identity and network changes. Keep the base at
 zero until the dedicated GitHub App and its credentials are ready.
 
-The [Kagent database](../../clusters/homelab/apps/kagent/postgres.yaml)
-also stays at zero with automatic sync disabled. On December 21 the
-PostgreSQL 18.6-bookworm tag had moved. The pinned digest still resolved through
-Harbor and all 13 Linux amd64 layers matched. Preserve the pin until the database
-upgrade and recovery checks pass. Keep the
+Keep the
 [Traefik canary](../../clusters/homelab/apps/traefik/canary/kustomization.yaml)
 outside the live source. Rendering it is sufficient for this check.
 
@@ -669,7 +672,7 @@ Before separately authorized activation, verify the catalog entry and
 hash both the mirrored tag and digest manifest bytes. Check a cold pull
 on the eligible node and repeat the namespace inventory below. If either
 reference differs, keep the workload inactive and revert its source change.
-Do not sync Kagent's pending changes or start the canary for image validation.
+Do not start the canary for image validation.
 
 ## Read-only namespace admission preflight
 
@@ -1255,24 +1258,11 @@ completes an authenticated Harbor pull. Keep v3.4.2 available for rollback.
 successful full-catalog protected-main publication before the reviewed
 bootstrap apply. Confirm the patched components are ready after apply.
 
-## Cleanuparr publication scope
-
-Verify the Cleanuparr 2.11.3 multi-platform image in the full catalog before
-registering the consuming workload. Require an authenticated Harbor pull.
-
-The upstream index includes Linux amd64 and arm64. This prerequisite changes
-no running workload or cleanup policy.
-
 ## Maintainerr publication scope
 
 The full catalog includes the Maintainerr workload image and
 its BusyBox init container. The publisher checks both pins against the full
 inventory and verifies each image with an authenticated pull from Harbor.
-
-## Sure
-
-The full catalog includes the pinned Sure, PostgreSQL, and Redis
-images. Require a fresh authenticated Harbor pull for all three entries.
 
 ## Namespace pull readers
 

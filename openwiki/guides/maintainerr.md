@@ -12,7 +12,8 @@ sources:
     resource: repo://clusters/homelab/apps/maintainerr/values.yaml
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:04:13.742Z
+    at: 2026-12-26T06:34:41.285Z
+generated: { by: "codex", at: "2026-12-26T06:34:41.285Z" }
 ---
 
 # Maintainerr
@@ -69,7 +70,7 @@ upstream worker and individual collection handler skip Do Nothing actions.
 This deployment intentionally starts with zero rules because a valid Plex
 library ID and credentials are prerequisites. It does not classify unmatched
 files as trash, remove completed downloads, reduce quality, change Sonarr/Radarr
-paths, or alter the existing Cleanuparr dry-run policy. Future rule creation must
+paths. Future rule creation must
 retain Do Nothing and the preservation settings above.
 
 ## Storage and recovery

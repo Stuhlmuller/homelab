@@ -10,6 +10,7 @@ spec:
   description: Homelab platform and applications with audited or pending cluster-scoped requirements.
   sourceRepos:
     - https://github.com/Stuhlmuller/homelab.git
+    - https://github.com/kubernetes/autoscaler.git
     - https://argoproj.github.io/argo-helm
     - https://bjw-s-labs.github.io/helm-charts
     - https://charts.external-secrets.io
@@ -28,8 +29,6 @@ spec:
     - https://prometheus-community.github.io/helm-charts
     - ghcr.io/adinhodovic/charts
     - ghcr.io/berriai
-    - oci://ghcr.io/kagent-dev/kagent/helm/kagent
-    - oci://ghcr.io/kagent-dev/kagent/helm/kagent-crds
     - oci://codeberg.org/k8s-gateway/charts/k8s-gateway
     - ghcr.io/langfuse/langfuse-k8s/charts
     - harbor.stinkyboi.com/mirror/helm
@@ -41,7 +40,6 @@ spec:
     - harbor.stinkyboi.com/proxy-ghcr/external-secrets/charts
     - harbor.stinkyboi.com/proxy-ghcr/grafana-community/helm-charts
     - harbor.stinkyboi.com/proxy-ghcr/istio/release/charts
-    - harbor.stinkyboi.com/proxy-ghcr/kagent-dev/kagent/helm
     - harbor.stinkyboi.com/proxy-ghcr/langfuse/langfuse-k8s/charts
     - harbor.stinkyboi.com/proxy-ghcr/prometheus-community/charts
     - harbor.stinkyboi.com/proxy-quay/cilium/charts

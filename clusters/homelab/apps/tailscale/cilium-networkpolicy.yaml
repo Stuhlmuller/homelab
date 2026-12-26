@@ -589,6 +589,10 @@ spec:
             - 203.0.113.0/24
             - 224.0.0.0/4
             - 240.0.0.0/4
+    # QNAP web administration through the advertised 10.1.0.0/24 subnet.
+    - toCIDR: [10.1.0.2/32]
+      toPorts:
+        - ports: [{port: "8080", protocol: TCP}]
     - toEntities: [kube-apiserver]
       toPorts:
         - ports: [{port: "6443", protocol: TCP}]

@@ -8,12 +8,12 @@ sources:
     resource: repo://.github/workflows/terragrunt-apply.yml
   - id: openwiki-source-885831275c8e751281369a80
     resource: repo://.github/workflows/terragrunt-plan.yml
-  - id: openwiki-source-d15d8af567654cd0f94c3158
-    resource: repo://IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl
+  - id: openwiki-source-4d2fadfab8ad487c08b7b73c
+    resource: repo://IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl
 generated: { by: "codex", at: "2026-12-26T05:18:26.107Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T05:38:31.103Z
+    at: 2026-12-26T06:39:30.162Z
 ---
 
 # Continuous Improvement
@@ -84,7 +84,7 @@ organization-policy blocker is tracked below.
 ## Open Findings
 
 Treat incident timings and past reviewer settings as historical observations.
-For the worker incident, check the current [Argo CD placement rule](../../IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl)
+For the worker incident, check the current [Argo CD placement rule](../../IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl)
 excluding `zimaboard-2`. For approval issues, distinguish the
 [plan](../../.github/workflows/terragrunt-plan.yml) and
 [production](../../.github/workflows/terragrunt-apply.yml) environments.

@@ -64,7 +64,6 @@ spec:
               values:
                 - adguard
                 - bulldozer
-                - kagent-pr-publisher
                 - n8n
                 - policy-bot
                 - renovate
@@ -162,18 +161,6 @@ spec:
                 - istiod
                 - ztunnel
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: kagent
-          matchExpressions:
-            - key: io.cilium.k8s.policy.serviceaccount
-              operator: In
-              values:
-                - kagent-alert-adapter
-                - kagent-controller
-                - kagent-homelab-assistant
-                - kagent-postgres-backup
-                - kagent-pr-conflict-resolver
-                - kagent-ui
-        - matchLabels:
             k8s:io.kubernetes.pod.namespace: kube-system
             io.cilium.k8s.policy.serviceaccount: coredns
         - matchLabels:
@@ -200,7 +187,7 @@ spec:
               operator: In
               values:
                 - bazarr
-                - cleanuparr
+                - bazarr-reconcile
                 - deluge
                 - dispatcharr
                 - maintainerr

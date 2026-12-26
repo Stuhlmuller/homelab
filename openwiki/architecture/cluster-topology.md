@@ -12,12 +12,12 @@ sources:
     resource: repo://clusters/homelab/platform/tailnet-dns/secondary.yaml
   - id: openwiki-source-11b0c1d09769ac6f8cf5b7b0
     resource: repo://clusters/homelab/platform/tailnet-dns/values.yaml
-  - id: openwiki-source-d15d8af567654cd0f94c3158
-    resource: repo://IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-26T06:10:50.932Z" }
+  - id: openwiki-source-4d2fadfab8ad487c08b7b73c
+    resource: repo://IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl
+generated: { by: "codex", at: "2026-12-26T05:38:31.103Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:10:50.932Z
+    at: 2026-12-26T06:54:49.240Z
 ---
 
 <!-- markdownlint-disable MD013 -->
@@ -183,12 +183,6 @@ batch jobs that could exhaust the smallest worker. Its 1.28 GiB allocatable
 memory could not cover a Fleet backup at its former 2 GiB limit. The label
 does not reserve free memory. Keep the live Descheduler headroom check.
 
-The [kagent controller](../../clusters/homelab/apps/kagent/values.yaml) prefers
-these larger nodes through native chart affinity with weight 100. This is a
-preference, so `zimaboard-2` remains a fallback. Its memory request and limit
-stay unchanged. The UI, generated agents and PostgreSQL keep their
-existing placement. See the [rollout checks](../guides/kagent.md).
-
 For recurring backups, include the [exclusive batch component](../../clusters/homelab/components/exclusive-batch/kustomization.yaml)
 and label participating CronJobs `homelab.stuhlmuller.dev/batch: exclusive`.
 It applies the label to each Pod and requires [Pod anti-affinity](https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/#inter-pod-affinity-and-anti-affinity)
@@ -231,12 +225,6 @@ cannot share a host with each other or another exclusive batch workload.
 The [Sonarr config backup](../../clusters/homelab/apps/sonarr/backup-cronjob.yaml)
 also joins the group and selects `batch-memory=6gi-plus`. This applies only to
 the portable backup job. The Sonarr application keeps its existing placement.
-
-CleanUpArr's [initial PostSync backup](../../clusters/homelab/apps/cleanuparr/backup-job.yaml)
-and [daily backup](../../clusters/homelab/apps/cleanuparr/backup-cronjob.yaml)
-also join the group and remain pinned to `zimaboard-0`. The daily run is at
-05:22 Pacific, seven minutes after Bazarr's 04:45 start plus its 30-minute
-deadline. This preserves a short buffer without changing either job's deadline.
 
 Before applying the unit or replacing a node, run
 `kubectl get nodes -L homelab.stuhlmuller.dev/batch-memory -o wide` and
@@ -721,9 +709,7 @@ All 38 chart sources in the live Applications used Harbor, including
 the tailnet resolver. Running Pods still referenced upstream images in
 19 container slots across Multus, Istio CNI, ztunnel and three static
 control-plane Pods. The ingress gateway template uses the injector's
-`auto` placeholder. Check its realized image. Bulldozer and kagent PostgreSQL
-use pinned Harbor images in Git. Keep both at zero. Verify the live templates
-before resuming, especially kagent with automatic sync disabled. See the
+`auto` placeholder. Check its realized image. See the
 [bootstrap checks](../guides/harbor-image-mirroring.md) for cold recovery.
 
 ### Kubelet serving certificates

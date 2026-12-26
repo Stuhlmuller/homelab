@@ -9,8 +9,12 @@ tags: [homelab, guides]
 
 ## Container-only pilot on acer
 
-The operator pilot is paused during the Cilium primary-CNI transition.
-The AgentBox StatefulSet and inference Deployment both specify zero replicas.
+The operator pilot runs one workspace. The inference proxy stays at zero
+replicas during the Cilium transition. The agent requests 192 MiB, twice
+its observed hourly peak of 92 MiB rounded up, and retains its 2 GiB limit.
+This frees 320 MiB for scheduling the hourly Renovate job on acer.
+Check the working set again during interactive use. Revert the request if
+sustained demand exceeds it and repeat the initializer release below.
 Both PVCs remain retained. Keep `agentbox-pilot-b` closed and leave the Kata
 Application disabled.
 The earlier worker qualification and developer onboarding plan below is
@@ -168,7 +172,7 @@ image, or grant a person access. Live acceptance is still required.
 | --- | --- |
 | [Foundation](../../clusters/homelab/apps/agentbox-foundation/kustomization.yaml) | Two developer namespaces, test identities, quota, admission and network policy |
 | [Local-path application](../../clusters/homelab/apps/agentbox-foundation/local-path-application.yaml) | Separate, disabled provisioner and `agentbox-local` StorageClass |
-| [AppProject](../../clusters/homelab/argocd/self-management/agentbox-appproject.yaml) | Exact source repositories, namespace destinations and resource kinds |
+| [AppProject](../../clusters/homelab/argocd/self-management/agentbox-workspaces.yaml) | Exact source repositories, namespace destinations and resource kinds |
 | [Registration](../../IaC/homelab/us-west-2/apps/agentbox-foundation/stack.hcl) | Foundation Application with automatic sync, pruning, self-healing and retries disabled |
 
 The foundation and provisioner require separate manual syncs. The provisioner

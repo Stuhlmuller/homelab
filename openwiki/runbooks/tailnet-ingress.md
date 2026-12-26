@@ -34,10 +34,10 @@ sources:
     resource: repo://clusters/homelab/platform/tailnet-dns/values.yaml
   - id: openwiki-source-10c0c61cbb86e3690d1b2247
     resource: repo://specs/005-retire-public-app-dns/spec.md
-generated: { by: "codex", at: "2026-12-26T06:10:50.932Z" }
+generated: { by: "codex", at: "2026-12-26T06:58:31.153Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:10:50.932Z
+    at: 2026-12-26T06:58:31.153Z
 ---
 
 # Tailnet And App Ingress
@@ -394,17 +394,8 @@ the current Traefik identity.
 Publish Traefik's reviewed image, adopt policy through the operator Terraform
 unit, then register and verify the GitOps resources. Require Ready certificates,
 healthy proxies and actual application access from a mesh client before changing
-DNS. Preserve current application state and enrollment URLs. Fleet check-in and
-private app access are retired; uncached node registry pulls remain a separate
-node-side path.
-
-The former Fleet iPhone gate used a [guarded one-shot check-in helper](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/fleet/README.md#rollout-and-validation).
-It verified the selected enrollment, read Fleet's pending command and profile
-state, then sent one blank APNs ping only when that preflight was clear. A newer
-MDM check-in timestamp is required; a successful ping or an online Tailscale
-peer alone does not satisfy the gate. The pending-work check is a snapshot, so
-coordinate against concurrent Fleet changes during the test. This procedure is
-historical because Fleet is offline.
+DNS. Preserve current application state and enrollment URLs.
+Verify uncached registry pulls separately from each node.
 
 Verify public reachability, negative-path checks and fresh authenticated
 delivery after a callback change. Verify the active

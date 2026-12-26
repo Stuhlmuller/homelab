@@ -3,6 +3,10 @@ suspend: true
 schedule: "*/15 * * * *"
 # The controller needed just over three minutes to regain leadership.
 startingDeadlineSeconds: 300
+# Keep the chart's 500m burst limit while backups occupy the largest host.
+resources:
+  requests:
+    cpu: 100m
 # Place only the job on larger hosts. Leave the policy's node scope unrestricted.
 nodeSelector:
   homelab.stuhlmuller.dev/batch-memory: 6gi-plus

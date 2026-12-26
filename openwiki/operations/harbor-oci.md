@@ -38,10 +38,10 @@ sources:
     resource: repo://clusters/homelab/platform/image-policy/kustomization.yaml
   - id: openwiki-source-39361a18d9768ea863a2c472
     resource: repo://clusters/homelab/talos/patches/harbor-registry-host.yaml
-generated: { by: "codex", at: "2026-12-26T05:38:31.103Z" }
+generated: { by: "codex", at: "2026-12-26T06:34:41.285Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:04:13.742Z
+    at: 2026-12-26T06:54:49.240Z
 ---
 
 # Harbor Private OCI Registry
@@ -160,7 +160,7 @@ for the bootstrap chart's literal `global.image.tag`. The full catalog keeps
 v3.4.2 for rollback alongside v3.4.14. Use protected Harbor publication and
 authenticated pull verification before applying a new bootstrap image tag.
 
-The [Argo CD registration](../../IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl)
+The [Argo CD registration](../../IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl)
 selects Harbor for Dex and its Argo CD init container. Dex inherits the chart
 tag. The init container inherits the global Argo CD tag. Compare both mirror
 digests with the reviewed catalog and test a pull on each eligible node.
@@ -174,7 +174,7 @@ digests, successful Job completion, Redis readiness and a fresh Argo CD
 comparison after rollout.
 See [Redis recovery](../guides/repo-rules.md#argo-cd-redis-recovery).
 
-The [Argo CD bootstrap unit](../../IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl)
+The [Argo CD bootstrap unit](../../IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl)
 selects the Argo CD mirror independently for
 [notifications](../guides/repo-rules.md#argo-cd-notifications-recovery)
 and the [ApplicationSet controller](../guides/repo-rules.md#argo-cd-applicationset-recovery).
@@ -1893,8 +1893,6 @@ existing harbor-pull Secret, and the core Deployment retains RollingUpdate.
 The [app runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/harbor/README.md) records recovery.
 
 ## Cilium image prerequisite
-
-## Cleanuparr image prerequisite
 
 ## Valkey memory during scanning
 

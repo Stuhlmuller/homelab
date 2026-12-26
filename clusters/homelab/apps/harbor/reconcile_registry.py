@@ -198,6 +198,7 @@ DHI_CHANNELS = (
     ("uptime-kuma", "2-debian13", "mirror/dhi.io"),
     ("argocd", "3.4-debian13", "mirror/dhi.io"),
     ("mysql", "8.4-debian13", "mirror/dhi.io"),
+    ("vpa-recommender", "1-debian13", "mirror/dhi.io"),
 )
 
 

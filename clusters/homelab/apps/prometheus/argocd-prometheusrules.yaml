@@ -23,7 +23,7 @@ spec:
               dest_server="https://kubernetes.default.svc"
             }
             and (
-              argocd_app_info{name="platform-agentbox-kata",project="agentbox-pilot",dest_namespace="agentbox-storage",repo="https://github.com/stuhlmuller/homelab"}
+              argocd_app_info{name="platform-agentbox-kata",project="agentbox-workspaces",dest_namespace="agentbox-storage",repo="https://github.com/stuhlmuller/homelab"}
               or argocd_app_info{name="codex-cloud-signer",project="homelab-workloads",dest_namespace="automation",repo="https://github.com/stuhlmuller/homelab"}
               or argocd_app_info{name="openclaw-enterprise-foundation",project="openclaw-enterprise",dest_namespace="openclaw-system",repo="https://github.com/stuhlmuller/homelab"}
               or argocd_app_info{name="openclaw-enterprise",project="openclaw-enterprise",dest_namespace="openclaw-system",repo="https://github.com/openclaw/openclaw-enterprise"}

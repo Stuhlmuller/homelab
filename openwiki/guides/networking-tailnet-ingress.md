@@ -3,6 +3,13 @@ type: runbook
 title: "Tailscale And Traefik Ingress"
 description: "Per-app Tailscale machines and Kubernetes Gateway API for new routes, plus existing Traefik and Funnel operations."
 tags: [homelab, guides]
+sources:
+  - id: openwiki-source-11b0c1d09769ac6f8cf5b7b0
+    resource: repo://clusters/homelab/platform/tailnet-dns/values.yaml
+generated: { by: "codex", at: "2026-12-26T06:58:31.153Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T06:58:31.153Z
 ---
 
 # Tailscale And Traefik Ingress
@@ -283,7 +290,7 @@ The [private certificate](../../clusters/homelab/apps/traefik/certificate.yaml)
 covers the apex, `*.stinkyboi.com` and `*.agents.oce.stinkyboi.com`.
 Certificate coverage and routing are separate declarations. AFFiNE, Langfuse,
 and NOFX keep their own application authentication. Bazarr uses the
-private route as its network boundary, as does the [kagent UI](kagent.md). Prometheus has no ingress.
+private route as its network boundary. Prometheus has no ingress.
 
 The shared Istio gateway and legacy application VirtualServices remain for
 their declared paths. Private Traefik routes directly to application Services

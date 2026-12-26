@@ -3,12 +3,14 @@ kind: Kustomization
 namespace: monitoring
 components:
 - ../../components/ambient-gateway
+- ../../components/browser-oidc
 - ../../components/portable-gateway
 - ../../components/publish-gateway
 - ../../components/compass
 - ../../components/backup-mtls
 - ../../components/exclusive-batch
 resources:
+- oidc.yaml
 - httproute.yaml
 - local-storage.yaml
 - backup-pvc.yaml
@@ -22,6 +24,8 @@ resources:
 - restore-serviceaccount.yaml
 configMapGenerator:
 - name: uptime-kuma-config
+  literals:
+  - gateway-callback=disabled
   files:
   - reconcile.js
   - monitors.json
@@ -30,3 +34,8 @@ configMapGenerator:
   - backup.py
 generatorOptions:
   disableNameSuffixHash: true
+replacements:
+- source: {kind: SecurityPolicy, name: uptime-kuma, fieldPath: spec.oidc.redirectURL}
+  targets:
+  - select: {kind: ConfigMap, name: uptime-kuma-config}
+    fieldPaths: [data.gateway-callback]

@@ -136,17 +136,6 @@
       "description": "Helm supplies image.ref at runtime. The template prefix has no literal version.",
       "matchManagers": ["kubernetes"],
       "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/proxy-dockerhub/library/postgres"],
-      "matchFileNames": [
-        "clusters/homelab/apps/kagent/database-chart/templates/backup.yaml",
-        "clusters/homelab/apps/kagent/database-chart/templates/writer.yaml"
-      ],
-      "enabled": false
-    },
-    {
-      "description": "Helm supplies image.ref at runtime. The template prefix has no literal version.",
-      "matchManagers": ["kubernetes"],
-      "matchDatasources": ["docker"],
       "matchPackageNames": ["harbor.stinkyboi.com/proxy-dockerhub/valkey/valkey"],
       "matchFileNames": ["clusters/homelab/apps/immich/valkey-chart/templates/backup.yaml"],
       "enabled": false
@@ -242,13 +231,6 @@
       "matchDatasources": ["docker"],
       "matchPackageNames": ["harbor.stinkyboi.com/mirror/linuxserver/bazarr"],
       "matchFileNames": ["clusters/homelab/apps/bazarr/values.yaml"],
-      "enabled": false
-    },
-    {
-      "description": "Argo CD runtime digest ownership",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/proxy-ghcr/cleanuparr/cleanuparr"],
-      "matchFileNames": ["clusters/homelab/apps/cleanuparr/values.yaml"],
       "enabled": false
     },
     {
@@ -480,7 +462,7 @@
     {
       "customType": "regex",
       "managerFilePatterns": [
-        "/^IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt\\.hcl$/"
+        "/^IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt\\.hcl$/"
       ],
       "matchStrings": [
         "repository\\s*=\\s*\"https://argoproj[.]github[.]io/argo-helm\"\\s+chart\\s*=\\s*\"(?<depName>argo-cd|argocd-apps)\"\\s+(?:chart_)?version\\s*=\\s*\"(?<currentValue>[^\"\\s]+)\""

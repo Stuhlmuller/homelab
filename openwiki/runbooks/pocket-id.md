@@ -3,6 +3,13 @@ type: runbook
 title: "Pocket ID enrollment and recovery"
 description: "Private issuer bootstrap, application compatibility, restore checks and recovery."
 tags: [identity, gateway, recovery]
+sources:
+  - id: openwiki-source-f5556484826ba58dc9603a8e
+    resource: repo://clusters/homelab/apps/maintainerr/values.yaml
+generated: { by: "codex", at: "2026-12-26T06:34:41.285Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T07:06:49.006Z
 ---
 
 # Pocket ID enrollment and recovery
@@ -309,7 +316,7 @@ receives the generated credential. The issuer restricts it to `gym-users`.
 
 ### Registration boundaries and linking
 
-The [registration tests](../../scripts/ci/test-pocket-id-pilot.py) reject
+The [registration tests](../../scripts/ci/test-pocket-id-clients.py) reject
 Compass and media apps in native client mode. Seerr 3.5.2
 [has no generic OAuth callback](https://github.com/seerr-team/seerr/blob/v3.5.2/server/routes/auth.ts).
 A generated Secret alone cannot implement sign-in. Keep Seerr on its
@@ -332,6 +339,28 @@ separate Owner. The original account remains distinct. Verify the exact
 address and invited role before inviting others. Keep automatic email
 linking off. Check the [application notes](../guides/sso-apps.md)
 for recovery and test project access independently of authentication.
+
+### Uptime Kuma
+
+Use `--uptime-kuma` for the shared monitoring console. The [generated secret](../../clusters/homelab/apps/uptime-kuma/oidc.yaml)
+belongs to the dedicated Envoy gateway. Verify the sole callback
+`https://uptime-kuma.stinkyboi.com/oauth2/callback`, PKCE and the exact
+`monitoring-admins` assignment. Members can change every monitor and
+notification. Keep local authentication until the gateway protects the
+root, status pages and Socket.IO and direct access is denied.
+
+Check that no external push monitors need this route. Confirm an authorized
+callback and WebSocket upgrade. From the reconciler on loopback, authenticate
+with the mounted administrator password. Read `getSettings` and send the
+complete settings object with only `disableAuth` changed to true via
+`setSettings`, supplying the password separately. Verify a fresh session,
+monitor reconciliation and backup. Keep the stored password for automation.
+
+Before removing the route policy, repeat with false and verify a fresh
+session needs the local password. Restored SQLite backups can already have
+automatic login enabled. Keep ingress closed during recovery until the
+policy and direct access checks pass. The generated callback file checks
+overlay consistency only.
 
 ## Initial group creation
 
@@ -419,7 +448,6 @@ against the pinned build before enabling it.
 | Application | Staged settings |
 | --- | --- |
 | Mastodon | `OIDC_ISSUER=https://id.stinkyboi.com`, `OIDC_DISCOVERY=true`, `OIDC_SCOPE=openid,profile,email`, `OIDC_UID_FIELD=sub`, `OIDC_USE_PKCE=true`, `OIDC_SECURITY_ASSUME_EMAIL_IS_VERIFIED=false`, `OIDC_REDIRECT_URI=https://mastodon.stinkyboi.com/auth/auth/openid_connect/callback` |
-| Cleanuparr | Issuer `https://id.stinkyboi.com`, [callback](https://github.com/Cleanuparr/Cleanuparr/blob/v2.11.3/code/backend/Cleanuparr.Api/Features/Auth/Controllers/AuthController.cs) `https://cleanuparr.stinkyboi.com/api/auth/oidc/callback`. Link from the existing owner session. |
 | Dispatcharr | Keep reverse proxy auth disabled until the exact peer is known. Set `DISPATCHARR_TRUSTED_PROXIES` only for the isolated gateway, remove client `X-Forwarded-User` and inject the verified mapped username. Refuse unknown users. |
 | NOFX | Keep local JWT issuance and trading disabled while paused. No safe OIDC mapping established. |
 
@@ -458,9 +486,9 @@ and [application](../guides/sso-apps.md) guides for the machine paths.
 | Deluge 9ec59d3d46e5 | Web password | Envoy OIDC plus Web login | media-admins | Shared | Retained | No | Owner still saw the Web password prompt | [Web sessions](https://github.com/deluge-torrent/deluge/blob/develop/deluge/ui/web/auth.py) require password validation. No verified proxy session adapter. Keep daemon RPC separate. |
 | AdGuard Home bf07bd1fcdc4 | Local admin | Envoy OIDC | infrastructure-admins | Shared | Disabled in runtime | Automatic for owner | Owner confirmed automatic access. Envoy logged the callback and nine successful control requests. Anonymous HTTPS challenged. Direct requests from Grafana timed out. | [Recovery](../guides/sso-platform.md#adguard-browser-boundary) restores the local challenge from SSM. |
 | Home Assistant 2026.12.3 | Local users | [OIDC component 1.4.0](home-assistant.md#pocket-id) | home-users | Yes | Recovery retained | Automatic redirect | Owner confirmed original dashboard. Second OIDC session on the same owner after disabling username matching. Local form available. | Verify Companion sessions. New subjects require explicit linking. |
-| Uptime Kuma 2.5.13 | Local admin | Retain | monitoring-admins proposed | Shared | Retained | No | Ready | The [reconciler](../../clusters/homelab/apps/uptime-kuma/reconcile.js) rejects disabled auth. Replace its login dependency and test [Socket.IO](https://github.com/louislam/uptime-kuma/wiki/Reverse-Proxy) before a gateway cutover. |
-| n8n e58f2e66fe8f | Local users | Retain | automation-admins proposed | Yes | Retained | No | OIDC login disabled | [OIDC](https://docs.n8n.io/user-management/oidc/) requires Enterprise. No verified editor session adapter. Preserve webhook paths and scheduled jobs. |
-| Seerr aadee014b40e | Plex and local | Retain | media-users proposed | Yes | Retained | No | Ready | [3.5.2 handlers](https://github.com/seerr-team/seerr/blob/v3.5.2/server/routes/auth.ts) have no generic callback. Wait for supported account mapping and preserve requests. |
+| Uptime Kuma 2.5.13 | Local admin | Envoy OIDC | monitoring-admins | Shared | Retained pending verification | Pending | Anonymous dashboard, status API and both Socket.IO transports challenged. Direct Service and pod probes timed out. Isolated automatic login, machine login and rollback passed | Verify the live [Socket.IO](https://github.com/louislam/uptime-kuma/wiki/Reverse-Proxy) session before switching the persistent setting. |
+| n8n e58f2e66fe8f | Local users | Retain | automation-admins proposed | Yes | Retained | No | OIDC login disabled | [OIDC](https://docs.n8n.io/user-management/oidc/) requires Enterprise. [Disabling login](https://docs.n8n.io/hosting/configuration/user-management-self-hosted/) was removed in 1.0. Preserve webhook paths and scheduled jobs. |
+| Seerr aadee014b40e | Plex and local | Retain | media-users proposed | Yes | Retained | No | Ready | [3.5.2 handlers](https://github.com/seerr-team/seerr/blob/v3.5.2/server/routes/auth.ts) have no generic callback. Turning off localLogin leaves Plex or Jellyfin authentication. Preserve accounts and requests until a mapped provider is supported. |
 | LiteLLM 1.110.4 | Admin and keys | Retain | ai-admins proposed | Native roles | Retained | No | Nine counted users | [Free creation limit is five](../guides/sso-apps.md#litellm-identity-checks). Entitlement unverified. Preserve inference tokens and streams. |
 | openGym 1.4.7 | Local passkeys | Native OIDC | gym-users | Yes | Password off, passkey retained | Provider button | Private Safari callback and original profile confirmed. No duplicate. | Revoke local credentials separately. Verify mobile pairing and new enrollment. |
 | Policy Bot 952eca30549c | GitHub OAuth | Retain | None | GitHub | None | No | Ready | [Delegated GitHub permissions](https://github.com/palantir/policy-bot#configuration) cannot come from a gateway. Preserve signed webhooks. |
@@ -468,11 +496,10 @@ and [application](../guides/sso-apps.md) guides for the machine paths.
 | Harbor core 42bf419c8ade | Database | [OIDC](https://goharbor.io/docs/2.15.0/administration/configure-authentication/oidc-auth/) candidate | infrastructure-admins proposed | Yes | Retained | No | Core ready | Non-admin local accounts block supported mode change. Verify project ownership, robot pulls and recovery last. |
 | Mastodon 4.7.3 | Local | [OmniAuth OIDC](https://github.com/mastodon/mastodon/blob/v4.7.3/config/initializers/3_omniauth.rb) candidate | social-users proposed | Yes | Retained | Untested | Paused | Preserve handles and federation. Exclude signed ActivityPub and mobile clients. |
 | Dispatcharr edc4167e5fc3 | Local | [Proxy login](https://github.com/Dispatcharr/Dispatcharr/blob/main/apps/accounts/tests/test_reverse_proxy_auth.py) candidate | media-admins proposed | Yes | Retained | Untested | Paused | Verify build, strip incoming identity headers, trust only Envoy and keep NAS NodePort 31991 playback-only. |
-| Cleanuparr cdfeff21366b | Local | [OIDC](https://github.com/Cleanuparr/Cleanuparr/blob/v2.11.3/code/backend/Cleanuparr.Infrastructure/Features/Auth/OidcAuthService.cs) candidate | media-admins proposed | Verify owner | Retained | Untested | Paused | Confirm 2.11.3 support in image and preserve PostSync token login. |
 | NOFX a4d5dc78247d | Local and JWT | Retain | trading-admins proposed | Native accounts | Retained | No | Paused | No verified provider for trading sessions. Keep trading stopped. |
 | OpenClaw 2026.9.5 | Token and pairing | [Trusted proxy](https://docs.openclaw.ai/gateway/trusted-proxy-auth) candidate | ai-admins proposed | Verify mapping | Token | Untested | Paused | Verify allowlist, origin, WebSockets and pairing. Preserve CLI access. |
 | Compass 4bc3722255a9 | Open on tailnet | Unchanged | None | Shared | None | N/A | Ready | Preserve dashboard access and independent checks on linked apps. |
-| Bazarr eadd15749fab, Maintainerr 89dc965ed21a, kagent 0.10.6 | Open on tailnet | Unchanged | None | Shared | None | N/A | Paused | Keep existing network restrictions. Do not activate for testing. |
+| Maintainerr 89dc965ed21a | Open on tailnet | Unchanged | None | Shared | None | N/A | Paused | Keep existing network restrictions. Do not activate for testing. |
 
 <!-- markdownlint-enable MD013 -->
 
@@ -490,9 +517,10 @@ destination membership against the original enrolled owner. Grafana
 uses both monitoring groups. Immich uses `photos-users`, AFFiNE uses
 `productivity-users` and Langfuse uses `ai-admins`. Assignment to Langfuse
 only permits authentication. Project rights still belong to Langfuse.
-AdGuard has a separate infrastructure client. Home Assistant uses `home-users`. openGym uses `gym-users`. All eleven active clients
-are confidential, group restricted and PKCE enabled. The latest restore
-includes AdGuard, Home Assistant and openGym.
+AdGuard has a separate infrastructure client. Home Assistant uses `home-users`. openGym uses `gym-users`. Uptime Kuma uses only `monitoring-admins`. All twelve active clients
+are confidential, group restricted and PKCE enabled. An isolated restore after
+Kuma registration verified both original passkeys, all twelve restricted
+clients with group bindings, 22 groups and 22 memberships.
 
 Both AFFiNE preflight and Langfuse sign-in generated S256 challenges with
 the registered HTTPS callback. Check the provider session and application
