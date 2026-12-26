@@ -5,6 +5,8 @@ locals {
 inputs = {
   defaults     = local.shared.argocd_defaults
   dependencies = ["../../external-secrets/argocd", "../../cert-manager/argocd", "../../istio/argocd", "../../platform-storage/argocd", "../../argocd-image-updater/argocd"]
+  # The chart consumes postgres-statefulset.yaml as a second values file.
+  # One full reference covers both the password check and the server.
   image_update = {
     paused = false
     images = [{

@@ -4,7 +4,7 @@ locals {
 
 inputs = {
   defaults     = local.shared.argocd_defaults
-  dependencies = ["../../external-secrets/argocd"]
+  dependencies = ["../../argocd-image-updater/argocd", "../../external-secrets/argocd"]
   image_update = {
     images = [
       {

@@ -86,10 +86,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/traefik/stack.hcl
   - id: openwiki-source-c930834bd7a98c0fced6f108
     resource: repo://projects/deluge-metrics/daemon-status.py
-generated: { by: "codex", at: "2026-12-26T17:14:39.245Z" }
+generated: { by: "codex", at: "2026-12-26T17:28:59.724Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T17:14:39.245Z
+    at: 2026-12-26T17:28:59.724Z
 ---
 
 # Workload Inventory
@@ -170,6 +170,7 @@ its pull access; this does not establish node-level egress restriction.
 
 | App                     | Kind                      | Namespace               | GitOps path                                   | Terragrunt path                              | Depends on                                                  |
 | ----------------------- | ------------------------- | ----------------------- | --------------------------------------------- | -------------------------------------------- | ----------------------------------------------------------- |
+| `platform-envoy-gateway` | Gateway API controller | `envoy-gateway-system` | `clusters/homelab/platform/envoy-gateway` | `IaC/homelab/us-west-2/apps/platform-envoy-gateway/argocd` | argocd-image-updater, istio, cert-manager, platform-gateway-api-crds |
 | `traefik` | ingress foundation | `traefik` | `clusters/homelab/apps/traefik` | `IaC/homelab/us-west-2/apps/traefik/argocd` | cert-manager, istio, tailscale, argocd-image-updater |
 | `tailnet-dns` | tailnet application resolver | `tailnet-dns` | `clusters/homelab/platform/tailnet-dns` | `IaC/homelab/us-west-2/apps/tailnet-dns/argocd` | tailscale, traefik, published pinned Harbor DNS image |
 | `adguard` | private tailnet ad-blocking DNS; acceptance pending | `automation` | `clusters/homelab/apps/adguard` | `IaC/homelab/us-west-2/apps/adguard/argocd` | external-secrets, tailscale, traefik, tailnet-dns, platform-storage |

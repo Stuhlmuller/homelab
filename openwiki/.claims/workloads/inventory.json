@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:3c211f43d1edd71c2ea67a9126a047a5f544737345e08ea5f753c1d19500c891",
+  "pageVersion": "sha256:633795ecd7547b0a2136040aacb3acfc0eaf66b854ae81819807c270eea86a63",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
@@ -39,11 +39,11 @@
       "statement": "The updater combines a Helm chart with application-local resources and requests one replica.",
       "evidence": [
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/argocd-image-updater/stack.hcl#L25-L30",
+          "resource": "repo://IaC/homelab/us-west-2/apps/argocd-image-updater/stack.hcl#L31-L36",
           "version": "repo-lines-v1:sha256:0b860be50110596cd94cce48559c8282d19e03cc68d937fb39593ba3d64a52f3:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzA2ZTgwN2NlMWMyYjk1YzQ4N2EyY2ZjMmQyMzE3ZjIzYTU0MjBmODM0ZTZjMjI1OTRmM2UwN2Y3ZTY3NTg4NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzk4M2ZjMTQ4M2FlZjk1ZjcyNDk5MGE3NzVmZDI5OTkxODVlM2RiMDc1MjMyMzIwZjAxMWI2MDIzYzgwY2U1OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzFlNTNkOTI3NjVlMGU5NmZhMTgxNDFmNWU3NmQ1M2I2NWMyZDU3ZDE4YTM4MTE4Y2Y0MmFlYWFjYjY2ZjAyMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2ViYmMzMGZkYmNmZGI4YjM5N2M2NmFjMGUwYTg4YmNkYjc3Mzg4ZGI0ZDk2MWE1OWFjYWIxN2JiNTliYTZiYyJ9"
         },
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/argocd-image-updater/stack.hcl#L42-L45",
+          "resource": "repo://IaC/homelab/us-west-2/apps/argocd-image-updater/stack.hcl#L48-L51",
           "version": "repo-lines-v1:sha256:453de2a96408aeefbfc8a6fa0e870f25f7ea5e36d061787ca51f08d6f57967b3:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDk1YjhjNWJmODYzNzQzNjcxZGVmM2Y2MzBlYjIzMmQ1OWE3YTYzNGEwNzBmYzQzNmVlYzM3YTg2NzRlNmMzMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzgxMGYzYTIxNzZiZTIwMjEzN2Y3YWRiNTAwZTdkNGZkMGE3ODI5OGY4YjM1YzZhNTdiZDk4ODU1NTMzMGY3MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDY4M2Q3ZWNhODllZTUxMmUzYTgwNDlkYjVjMGY4ZTJkMzBmZDQzNGY1M2UxYWQ4NmVhNzM1YjIyOTM4OGMxMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTQ3MWRiNzY1MmU1MTBkNTYwNjVjZTY0ZmJkNWQwMDNmZDVkODk3NThlNGQ1MjNlNjU2NTE4NzBhNjFiMjM4NCJ9"
         },
         {
@@ -123,7 +123,7 @@
       "statement": "Langfuse web requests 1280 MiB, prefers acer, excludes zimaboard-2 and delays liveness by 600 seconds.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/langfuse/values.yaml#L42-L69",
+          "resource": "repo://clusters/homelab/apps/langfuse/values.yaml#L47-L74",
           "version": "repo-lines-v1:sha256:fc2c29166fc01cbc2cab770cd704f7d12a21172127aec92d7ac4808a5fbb5470:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyNzQ1NTk3ZGMwZmIwOTNhNmFjOTY1NjA1ZmUxM2QyZDI5MTgyMzliODdjODZlMTIyNTE0OTAzZjE0MWQzOGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVkYzgzYjMyYjZhYmQ3NWI3OGYzZTA3YTdjMjkyNjg4OGMxNzRhYjE2ZGEzNDYyYzJhZWNjMDBhNTMyMzM3YWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU2ZWVhMjZhMTYxN2EzNGE4ODM0ODk5YTUyNGE5MWJlNzEzMmRiMGI5MDBhZmY5ODA5ZTY1NTUxNmNjYzFlYzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwMTY5YjVmOWFlMzFkMWZmN2U3MTE4NTUxMjNjNGEyYzQ3NTBiY2IzOTIzMTBlYjBmYzVmY2VlYzBhNzM2MTkifQ"
         }
       ]
@@ -198,11 +198,11 @@
     },
     {
       "id": "claim_49dae6fe73894d9cbe7749c26f7ef825",
-      "statement": "The Envoy Gateway Application depends on the Gateway API CRDs, Istio and cert-manager.",
+      "statement": "The Envoy Gateway registration depends on Image Updater, Istio, cert-manager and the Gateway API CRDs.",
       "evidence": [
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/platform-envoy-gateway/stack.hcl#L5-L9",
-          "version": "repo-lines-v1:sha256:a2579adcd64893e993dcde21d46e9cb2d0e80793b1dd4ab606d38262761e07c8:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTcxM2MzZjgwYmI4OTQ1MDc5MjZmMWRlYjBmMWE0YTUwODMwMDEyNTk4MWVkMzczM2I4YmJjNThiOTkyM2VmNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjY3MDJjMDY1YjdmMWUxYzdhOGQyMDg3ZjAwOWE0ZWM2NDY1YmY4MWQxODgzY2EwYWJhMjhhZGVlNDYyZThmZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjU5ZmVlYTJmOTc3YWRlMTIxYWY5YzA1ZGRkYmFhNDRmODI5MTE2ZjQ0MGMxYzI4MzczMjEyYjc0NjAyMDZkMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjhhNzMwMmEwMDZlMDg5YjBkMzI0YzU2YjUwNjcyZjNhMjM2YzA4ZDU0YmIwY2JkMzQ5NGM1ZTVlOThmM2YxOCJ9"
+          "resource": "repo://IaC/homelab/us-west-2/apps/platform-envoy-gateway/stack.hcl#L7-L7",
+          "version": "repo-lines-v1:sha256:7bd3eee9ed69aa2b0891ba3375abb6aadbcf6c1cb1e22380fe7cd05b7cbfd815:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2JkM2VlZTllZDY5YWEyYjA4OTFiYTMzNzVhYmI2YWFkYmNmNmMxY2IxZTIyMzgwZmU3Y2QwNWI3Y2JmZDgxNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2JkM2VlZTllZDY5YWEyYjA4OTFiYTMzNzVhYmI2YWFkYmNmNmMxY2IxZTIyMzgwZmU3Y2QwNWI3Y2JmZDgxNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWUxNTk2MDE1YzYwZDAzYzk1OTc2NzhlYWJjNzRmMzNjOTJhZWVhNTAxY2Y3ZDcyMDQyMTI0MmRmYTBiMDFiMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjBkODBkNTg1MTI1MGI0YmY3NDEzYmQyNjQ4MjNhYzNhZDI5NGNmMjgzZDJmMmFhZTlkNmU4OWYxNTU1NTBkMSJ9"
         }
       ]
     },
@@ -359,6 +359,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T17:14:39.245Z"
+    "at": "2026-12-26T17:28:59.724Z"
   }
 }

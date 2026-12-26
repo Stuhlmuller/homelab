@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:7bf29a30e05ef68d397c34e3f09d884734fb9e4ad9b5c619e68418c4e85d75ca",
+  "pageVersion": "sha256:f4cc5a29e234d9f69e1320905d11e2d226ad7168b63241a61908ae7d31d4564e",
   "claims": [
     {
       "id": "claim_732731dc8626403ca02c2daf55b25d17",
-      "statement": "The Envoy Gateway registration depends on Istio, cert-manager and Gateway API CRDs.",
+      "statement": "The Envoy Gateway registration depends on Image Updater, Istio, cert-manager and the Gateway API CRDs.",
       "evidence": [
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/platform-envoy-gateway/stack.hcl#L5-L10",
-          "version": "repo-lines-v1:sha256:a96b8e586ee6ade9ee718761ca4bdf03bb008ff7b4d75d89ad29de11feedf2bb:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTcxM2MzZjgwYmI4OTQ1MDc5MjZmMWRlYjBmMWE0YTUwODMwMDEyNTk4MWVkMzczM2I4YmJjNThiOTkyM2VmNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGMwNzEyZjNjZTcwNTY3YjdjM2FkZTY1ODA3YmRkZTM5NjIxZTU5NDUxNzYzOTk4MDgzNDVkOWRjM2YyYTkyNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjU5ZmVlYTJmOTc3YWRlMTIxYWY5YzA1ZGRkYmFhNDRmODI5MTE2ZjQ0MGMxYzI4MzczMjEyYjc0NjAyMDZkMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWJiMjQxNTJlYjRjMDMxYWVlYTJjNWYyYjIxZmJhNGE3ODc0NDU4OTdmOGFlMGY3ZWQwYmUyNjc5M2IzOGZmMCJ9"
+          "resource": "repo://IaC/homelab/us-west-2/apps/platform-envoy-gateway/stack.hcl#L7-L7",
+          "version": "repo-lines-v1:sha256:7bd3eee9ed69aa2b0891ba3375abb6aadbcf6c1cb1e22380fe7cd05b7cbfd815:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2JkM2VlZTllZDY5YWEyYjA4OTFiYTMzNzVhYmI2YWFkYmNmNmMxY2IxZTIyMzgwZmU3Y2QwNWI3Y2JmZDgxNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2JkM2VlZTllZDY5YWEyYjA4OTFiYTMzNzVhYmI2YWFkYmNmNmMxY2IxZTIyMzgwZmU3Y2QwNWI3Y2JmZDgxNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWUxNTk2MDE1YzYwZDAzYzk1OTc2NzhlYWJjNzRmMzNjOTJhZWVhNTAxY2Y3ZDcyMDQyMTI0MmRmYTBiMDFiMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjBkODBkNTg1MTI1MGI0YmY3NDEzYmQyNjQ4MjNhYzNhZDI5NGNmMjgzZDJmMmFhZTlkNmU4OWYxNTU1NTBkMSJ9"
         }
       ]
     },
@@ -33,6 +33,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T17:14:39.245Z"
+    "at": "2026-12-26T17:28:59.724Z"
   }
 }
