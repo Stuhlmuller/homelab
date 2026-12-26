@@ -15,7 +15,6 @@
       "slug": "automation",
       "title": "AI and Automation",
       "groups": {
-        "Agents": ["openclaw-workloads", "kagent-workloads"],
         "Model routing and tracing": ["litellm-workloads", "langfuse-http", "langfuse-workloads"],
         "Workflows": ["n8n-http", "n8n-workloads", "n8n-postgres-workloads", "home-assistant-workloads"]
       }
@@ -78,9 +77,9 @@
     },
     {
       "id": "agentbox-foundation",
-      "lifecycle": "active",
+      "lifecycle": "suspended",
       "source": "IaC/homelab/us-west-2/apps/agentbox-foundation/stack.hcl",
-      "reason": "Operator-managed AgentBox on acer. The foundation enforces its namespace and admission boundary.",
+      "reason": "The AgentBox pilot StatefulSet is declared at zero replicas; retain its workload monitor history while the runtime is suspended.",
       "monitorIds": [
         "agentbox-foundation-workloads"
       ]
@@ -328,9 +327,9 @@
     },
     {
       "id": "kagent",
-      "lifecycle": "active",
+      "lifecycle": "suspended",
       "source": "IaC/homelab/us-west-2/apps/kagent/stack.hcl",
-      "reason": "Private service covered by fresh controller, UI and PostgreSQL workload metrics.",
+      "reason": "The controller, UI and PostgreSQL Deployments are declared at zero replicas; retain the workload monitor history while Kagent is suspended.",
       "monitorIds": [
         "kagent-workloads"
       ]
@@ -508,9 +507,9 @@
     },
     {
       "id": "openclaw",
-      "lifecycle": "active",
+      "lifecycle": "suspended",
       "source": "IaC/homelab/us-west-2/apps/openclaw/stack.hcl",
-      "reason": "Legacy application replicas zero; active retirement-reader remains covered. This is retained-data support, not the stopped assistant.",
+      "reason": "The legacy app and retirement-reader Deployments are declared at zero replicas; retain the monitor history while the assistant runtime is suspended.",
       "monitorIds": [
         "openclaw-workloads"
       ]
@@ -2148,7 +2147,7 @@
     "intervalSeconds": 60,
     "timeoutSeconds": 10,
     "retries": 1,
-    "enabled": true,
+    "enabled": false,
     "meaning": "Every listed active workload has fresh, unique desired and available/ready signals; desired replicas must be positive.",
     "limitations": "Kubernetes readiness and current generation, not an end-to-end user transaction; missing/stale sources fail. ",
     "sourceSignals": [
@@ -3225,7 +3224,7 @@
     "intervalSeconds": 60,
     "timeoutSeconds": 10,
     "retries": 1,
-    "enabled": true,
+    "enabled": false,
     "meaning": "Every listed active workload has fresh, unique desired and available/ready signals; desired replicas must be positive.",
     "limitations": "Kubernetes readiness and current generation, not an end-to-end user transaction; missing/stale sources fail. Only retained data services; application frontend is stopped.",
     "sourceSignals": [
@@ -3946,7 +3945,7 @@
     ],
     "kind": "http",
     "target": {
-      "url": "http://radarr.media.svc:7878/initialize.json"
+      "url": "http://radarr.media.svc:7878/ping"
     },
     "expected": {
       "statusCodes": [
@@ -3957,7 +3956,7 @@
     "timeoutSeconds": 10,
     "retries": 1,
     "enabled": true,
-    "meaning": "Application initialization endpoint.",
+    "meaning": "Radarr lightweight application health endpoint.",
     "limitations": "Backend health only; no redirect or authentication response accepted. Does not prove ingress, user login, or external dependencies beyond endpoint semantics."
   },
   {
@@ -4230,7 +4229,7 @@
       "intervalSeconds": 60,
       "timeoutSeconds": 10,
       "retries": 1,
-      "enabled": true,
+      "enabled": false,
       "meaning": "Every listed active workload has fresh, unique desired and available/ready signals; desired replicas must be positive.",
       "limitations": "Checks workload readiness and rollout. Verify AgentBox traffic and persistence separately.",
       "sourceSignals": [

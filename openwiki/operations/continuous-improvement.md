@@ -83,6 +83,24 @@ organization-policy blocker is tracked below.
 
 ## Open Findings
 
+- **Status:** Open; the Renovate freshness check is correctly reporting a
+  scheduler capacity failure.
+- **Area:** Renovate / workload capacity and availability monitoring.
+- **Evidence:** On 2026-12-26, the latest scheduled jobs remained unsuccessful
+  for more than two hours. The active Job Pod requested 1 GiB and was Pending
+  because the only node matching `homelab.stuhlmuller.dev/renovate-capacity=verified`
+  had insufficient memory. Recent successful jobs used up to about 1 GiB, so
+  lowering the request without a capacity review would understate observed
+  usage. The check is defined in
+  [`monitors.json`](../../clusters/homelab/apps/uptime-kuma/monitors.json).
+- **Risk:** Missed dependency scans leave update discovery stale. Reducing the
+  request below observed use or widening node placement without qualification
+  could pressure other workloads or violate the verified placement boundary.
+- **Next step:** Review node request reservations and the verified Renovate
+  placement through repository-owned source; keep the check active until a
+  successful scheduled run is observed. Track the capacity work in
+  [#793](https://github.com/Stuhlmuller/homelab/issues/793).
+
 - **Status:** Offline replay and claim handoff verified. Verify single-writer service recovery.
 - **Area:** Prometheus TSDB storage and monitoring continuity.
 - **Evidence:** On 2026-12-14, one Prometheus replica on `zimaboard-0`
