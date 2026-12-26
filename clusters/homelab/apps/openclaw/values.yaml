@@ -114,8 +114,9 @@ controllers:
             drop: [ALL]
         dependsOn: 01-runtime-storage
         image:
-          repository: harbor.stinkyboi.com/proxy-ghcr/openclaw/openclaw
-          tag: "2026.11.4@sha256:f019ffc78c8866dc38c5e965e748a474989c0bdd132ed307a87ae606d829bd26"
+          # Bootstrap, gateway and proxy must advance and roll back together.
+          repository: '{{ .Values.controllers.openclaw.containers.app.image.repository }}'
+          tag: '{{ .Values.controllers.openclaw.containers.app.image.tag }}'
         resources:
           requests:
             cpu: 500m
@@ -516,8 +517,8 @@ controllers:
           capabilities:
             drop: [ALL]
         image:
-          repository: harbor.stinkyboi.com/proxy-ghcr/openclaw/openclaw
-          tag: "2026.11.4@sha256:f019ffc78c8866dc38c5e965e748a474989c0bdd132ed307a87ae606d829bd26"
+          repository: '{{ .Values.controllers.openclaw.containers.app.image.repository }}'
+          tag: '{{ .Values.controllers.openclaw.containers.app.image.tag }}'
         command:
           - python3
           - -u
