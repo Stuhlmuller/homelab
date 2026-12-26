@@ -15,9 +15,11 @@ spec:
     - port: prometheus
       interval: 30s
       relabelings:
-        - targetLabel: job
+        - action: replace
+          targetLabel: job
           replacement: cilium-egress
-        - sourceLabels: [__meta_kubernetes_pod_node_name]
+        - action: replace
+          sourceLabels: [__meta_kubernetes_pod_node_name]
           targetLabel: node
       metricRelabelings:
         - sourceLabels: [__name__]
