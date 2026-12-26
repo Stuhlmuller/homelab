@@ -247,11 +247,11 @@
       "completedRunId": "e7d2a2e4-280b-46e8-878d-02ce8a4a51f9"
     },
     "/openwiki/operations/monitoring-resource-requests.md": {
-      "gitHead": "5bdf04775b98200eb9c62a58a2029e82a458c6b7",
-      "sourceFingerprint": "sha256:12de1bb428470dafc31854af8ff517663e182f8b852305ea49d80a5b584bcac0",
-      "pageVersion": "sha256:d5f2782d3ef1560189db0f1be813f524e9c393e3f9245bb9b354c03dfd93691b",
+      "pageVersion": "sha256:e0a3dde52ca393fb70762700ff7433225c86802016ee66f075848588798d3b4b",
       "completedBy": "codex",
-      "completedRunId": "e7d2a2e4-280b-46e8-878d-02ce8a4a51f9"
+      "completedRunId": "fd0206c1-9c45-4dda-bd8d-18f53e590772",
+      "gitHead": "26adf6ac409115559a8366be7ddd424f32a1b66a",
+      "sourceFingerprint": "sha256:b720b3796f49604bb3cd5add3b5cef8ca68fbd6e5782e410841f9256d6ba99ec"
     },
     "/openwiki/operations/openclaw-personal-assistant.md": {
       "gitHead": "8526678bf746450eba0a7b6b14af9e68bc848589",
@@ -436,18 +436,18 @@
       "completedRunId": "99fbc415-8670-40a7-afc0-90c34fe477ba"
     },
     "/openwiki/runbooks/seerr.md": {
+      "gitHead": "0d06956e62bdda2851269bb488cd078883510bcb",
+      "sourceFingerprint": "sha256:c1bf840c9faaa5093b6f1b1b5be05c7a4d2aae1d33fc2499c728832945762c23",
       "pageVersion": "sha256:11f025dfbb88ee57906d7f9394581c61819d6e84ed0e49f7a4992b697217abca",
       "completedBy": "codex",
-      "completedRunId": "d9c93c67-30e6-4fc5-b7f0-ec4dd764c1a9",
-      "gitHead": "0d06956e62bdda2851269bb488cd078883510bcb",
-      "sourceFingerprint": "sha256:c1bf840c9faaa5093b6f1b1b5be05c7a4d2aae1d33fc2499c728832945762c23"
+      "completedRunId": "d9c93c67-30e6-4fc5-b7f0-ec4dd764c1a9"
     },
     "/openwiki/runbooks/tailnet-ingress.md": {
+      "gitHead": "0d06956e62bdda2851269bb488cd078883510bcb",
+      "sourceFingerprint": "sha256:c1bf840c9faaa5093b6f1b1b5be05c7a4d2aae1d33fc2499c728832945762c23",
       "pageVersion": "sha256:2d99f0f80999546733e970b22ebd92f964b8f218b091fce6492aeed1cbb85c83",
       "completedBy": "codex",
-      "completedRunId": "d9c93c67-30e6-4fc5-b7f0-ec4dd764c1a9",
-      "gitHead": "0d06956e62bdda2851269bb488cd078883510bcb",
-      "sourceFingerprint": "sha256:c1bf840c9faaa5093b6f1b1b5be05c7a4d2aae1d33fc2499c728832945762c23"
+      "completedRunId": "d9c93c67-30e6-4fc5-b7f0-ec4dd764c1a9"
     },
     "/openwiki/runbooks/talos-control-plane-maintenance.md": {
       "gitHead": "1a16575dc6cb379b184c0bc9804519f4bc200831",

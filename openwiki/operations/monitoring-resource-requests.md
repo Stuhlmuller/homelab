@@ -5,11 +5,11 @@ description: "Prometheus and Grafana memory reservations, observed scheduling he
 tags: ["operations", "monitoring", "capacity"]
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T23:29:10.300Z
+    at: 2026-12-26T23:39:53.955Z
 sources:
   - id: openwiki-source-a50a1014fc5e62b8cf13da17
     resource: repo://clusters/homelab/apps/prometheus/memory-prometheusrules.yaml
-generated: { by: "codex", at: "2026-12-26T23:29:10.300Z" }
+generated: { by: "codex", at: "2026-12-26T23:39:53.955Z" }
 ---
 
 # Monitoring Resource Requests
@@ -142,6 +142,7 @@ but that is no longer this homelab's warning threshold.
 Candidate savings below include running app containers and dedicated databases
 at diagnosis, but exclude shared platform services and access proxies. Both
 selected apps were configured for suspension then, with their PVCs retained.
+
 | App | September 21 requests GiB |
 | --- | ---: |
 | OpenClaw | 2.063 |
