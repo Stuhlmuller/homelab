@@ -437,7 +437,7 @@ deny contains msg if {
 	route := tailnet_gateways[name]
 	input.metadata.namespace == route.namespace
 	not reviewed_tailnet_proxy(name, route)
-	msg := sprintf("%s EnvoyProxy must use only its standalone Tailscale LoadBalancer without NodePorts", [name])
+	msg := sprintf("%s EnvoyProxy must use only its standalone Tailscale LoadBalancer without NodePorts and match the reviewed Pod labels, affinity and resource requests", [name])
 }
 
 reviewed_tailnet_proxy(name, route) if {
@@ -473,7 +473,7 @@ tailnet_envoy_deployment(name) := {"envoyDeployment": {
 }
 
 tailnet_envoy_pod(name) := pod if {
-	name in {"n8n", "opengym", "uptime-kuma"}
+	name in {"grafana", "langfuse", "litellm", "n8n", "opengym", "uptime-kuma"}
 	pod := {
 		"labels": {
 			"istio.io/dataplane-mode": "ambient",

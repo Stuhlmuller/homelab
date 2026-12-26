@@ -3,6 +3,7 @@ kind: Kustomization
 components:
   - ../../../../projects/litellm-gateway
   - ../../components/ambient-gateway
+  - ../../components/portable-gateway
   - ../../components/publish-gateway
   - ../../components/compass
 resources:
