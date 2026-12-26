@@ -101,3 +101,14 @@ identity. A direct request through the former ingress must never serve
 the app. For rollback, withdraw the affected DNS advertisement before
 restoring a previous working protected route. Reinstating a direct route
 would expose shared controls to everyone who can reach it.
+
+### Radarr after consent
+
+Open the [application root](https://radarr.stinkyboi.com/) in a new tab
+if Back returns to an expired Pocket ID interaction. The authorization
+code is single-use. Check Envoy for `oauth.logged_in` and then actual
+upstream responses. A 504 after 15 seconds on the disk capacity query
+was a separate failure. The [route](../../clusters/homelab/apps/radarr/httproute.yaml)
+allows 60 seconds for that GET under the same SecurityPolicy. Check NAS
+latency if it persists. Keep SignalR and write requests on the original
+rule. Remove the exact match to restore the previous deadline.
