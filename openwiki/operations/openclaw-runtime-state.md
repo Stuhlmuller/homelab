@@ -5,7 +5,7 @@ description: "OpenClaw local SQLite and NFS ownership, Talos subPath mount failu
 tags: ["operations", "openclaw", "storage"]
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T10:23:34.590Z
+    at: 2026-12-26T11:15:12.781Z
 sources:
   - id: openwiki-source-c96446cc3f9fca597f351531
     resource: repo://clusters/homelab/apps/openclaw/assistant/runtime-storage.py
@@ -114,8 +114,9 @@ change is proposed on this evidence.
 Separately, Kubernetes events record two startup-probe kills; one app attempt
 ran from 05:09:10 to 05:15:10 UTC before exit 137. On December 26, Kubernetes
 interrupted Doctor during session inspection with a 15-minute startup window.
-The gateway now allows 30 minutes for startup. Readiness and liveness settings
-remain unchanged.
+At 30 minutes Kubernetes again interrupted startup after 26 session import
+batches and a healthy database integrity result. Allow up to 90 minutes for
+cold startup. Readiness and liveness settings remain unchanged.
 Require actual gateway responsiveness and Pod readiness after deployment.
 
 Source: [OpenClaw runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/openclaw/README.md).

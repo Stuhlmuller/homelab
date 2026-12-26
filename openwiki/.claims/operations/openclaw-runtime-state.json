@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:20c0b7e8a18ac9a6235e3ddf72973c707363916b6159c4724f9f1fc8724b527e",
+  "pageVersion": "sha256:a10470dd3e6e5b8971c5b4090d80e10002369caf68155120a55772ae96267ebe",
   "claims": [
     {
       "id": "claim_838040346bb442c4847566af9f4b08e1",
@@ -32,11 +32,11 @@
     },
     {
       "id": "claim_800deb57e7064d85b14ac5d351c1b294",
-      "statement": "The OpenClaw gateway permits 360 startup failures at five-second intervals.",
+      "statement": "The OpenClaw gateway permits 1080 startup failures at five-second intervals.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L480-L489",
-          "version": "repo-lines-v1:sha256:06f20067fdbb892e182e5d1bd2825e7234f954ec764ed3867f041ac8a012d4cc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzZjUyZjcyNGM3ODEwZWY3ZjBhYzM1ODkyYTdlMjJhOTg1NWY5NDRhN2M0MjFhYmQ2YzM3Y2Y0ZWM1MTBkMmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdmM2JjOWY3MTQ5ZjY1ZWMxNzM4NGE0ZDc5OGFkNDU4ODBlM2M4ZGVlNDVmZWI1Yzg1ZGIxNjQ2N2U2YTIwNGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc3YWJjY2ZmNzQ4OWYyNGQxNmM0MDk0YTg3YjBjNDM5NWJmZDk3M2E3Zjg5OGZiOTg0OGVlZGY1NTkwMTI2NDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMxNTQ5MzI4MzYzMzRiYjg4YzMyNDZmMjI0ZGE1OWNkZTQzMDBmN2FjNTc4MWY4OWI4MzYzOGFmZjNhZDgyNzIifQ"
+          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L487-L488",
+          "version": "repo-lines-v1:sha256:7639c762ecbad4e2c5294a5952edd5067fc4bd1f3b556a8c06a38eccec20b22a:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2IzMGE3ZjBkM2U3MGVhMjRjNDVmZDgzYmVlYzRkOGY0NjViYzlkM2FiOWNmNmFhNDZmN2QyN2IzOWJmZmRlMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmUyNGVlZTBkZTUwMDhmYzI3MDUzMjIyNzI1MjBhZGQxZGFmODZkNWUyMDQ5MmNlYWNiY2ZkMWRhM2M4Y2JhOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWY0YzZjODc3ZDRlMjBkZGI0MzA4MmUyZDZjMGU5ZTU5ZWQ0YmRiNTJlMDYyN2JkNDFlODcwYmViZTYxYmIzZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGZiZDA3YzIyOTIzY2U0NThiOGRiOTI2MGM5MzgxODMzMDE0NGZkOTE4NGNlZDFmODNkZDFkZmNlNDRlMjY5NyJ9"
         }
       ]
     },
@@ -65,6 +65,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T10:23:34.590Z"
+    "at": "2026-12-26T11:15:12.781Z"
   }
 }

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:9599507fd661ec31ae71080886a0ef83668eacc31b00bffb2adf710f22373205",
+  "pageVersion": "sha256:09c1ddfff6f284a6362c440e374dd2434d5f82fcbd749f9b7d3577c814b4e43e",
   "claims": [
     {
       "id": "claim_81d091bfd2d74d578b85cb519e8ce854",
@@ -26,15 +26,15 @@
     },
     {
       "id": "claim_ae857b01a1394207bcdfcaa2e3b73145",
-      "statement": "OpenClaw allows 1800 seconds for startup and defaults to 3600 seconds for interactive execution.",
+      "statement": "OpenClaw allows 5400 seconds for startup and defaults to 3600 seconds for interactive execution.",
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/openclaw/assistant/config.json#L15-L15",
           "version": "repo-lines-v1:sha256:6877f4e81c1fccdc7c5190933ab1af38d275a3d9e072c923dcca2b0743109b10:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjg3N2Y0ZTgxYzFmY2NkYzdjNTE5MDkzM2FiMWFmMzhkMjc1YTNkOWUwNzJjOTIzZGNjYTJiMDc0MzEwOWIxMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjg3N2Y0ZTgxYzFmY2NkYzdjNTE5MDkzM2FiMWFmMzhkMjc1YTNkOWUwNzJjOTIzZGNjYTJiMDc0MzEwOWIxMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWM5YzMwMDg0ZmU1MDRjMWUzMTljNTZmOTEwZWNmNGM0N2YxYTg3ZjM4YWFiOTYyNGViZTQzYmU3YzdlMWQ4NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGU3ODdiY2Y3YjkyOGIyZmZhMGE0ZGQ1Y2E3MjFmYWQ5MDk1NTQ0NTlkMzc1NDQ1M2ExNThkM2VjZDRjOGRiMSJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L480-L489",
-          "version": "repo-lines-v1:sha256:06f20067fdbb892e182e5d1bd2825e7234f954ec764ed3867f041ac8a012d4cc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzZjUyZjcyNGM3ODEwZWY3ZjBhYzM1ODkyYTdlMjJhOTg1NWY5NDRhN2M0MjFhYmQ2YzM3Y2Y0ZWM1MTBkMmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdmM2JjOWY3MTQ5ZjY1ZWMxNzM4NGE0ZDc5OGFkNDU4ODBlM2M4ZGVlNDVmZWI1Yzg1ZGIxNjQ2N2U2YTIwNGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc3YWJjY2ZmNzQ4OWYyNGQxNmM0MDk0YTg3YjBjNDM5NWJmZDk3M2E3Zjg5OGZiOTg0OGVlZGY1NTkwMTI2NDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMxNTQ5MzI4MzYzMzRiYjg4YzMyNDZmMjI0ZGE1OWNkZTQzMDBmN2FjNTc4MWY4OWI4MzYzOGFmZjNhZDgyNzIifQ"
+          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L487-L488",
+          "version": "repo-lines-v1:sha256:7639c762ecbad4e2c5294a5952edd5067fc4bd1f3b556a8c06a38eccec20b22a:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2IzMGE3ZjBkM2U3MGVhMjRjNDVmZDgzYmVlYzRkOGY0NjViYzlkM2FiOWNmNmFhNDZmN2QyN2IzOWJmZmRlMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmUyNGVlZTBkZTUwMDhmYzI3MDUzMjIyNzI1MjBhZGQxZGFmODZkNWUyMDQ5MmNlYWNiY2ZkMWRhM2M4Y2JhOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWY0YzZjODc3ZDRlMjBkZGI0MzA4MmUyZDZjMGU5ZTU5ZWQ0YmRiNTJlMDYyN2JkNDFlODcwYmViZTYxYmIzZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGZiZDA3YzIyOTIzY2U0NThiOGRiOTI2MGM5MzgxODMzMDE0NGZkOTE4NGNlZDFmODNkZDFkZmNlNDRlMjY5NyJ9"
         }
       ]
     },
@@ -99,6 +99,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T09:57:01.503Z"
+    "at": "2026-12-26T11:15:12.781Z"
   }
 }
