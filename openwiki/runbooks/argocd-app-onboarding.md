@@ -12,10 +12,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/openclaw/stack.hcl
   - id: openwiki-source-9c3fe2e8035c7eb9d09bfd26
     resource: repo://IaC/homelab/us-west-2/apps/platform-envoy-gateway/stack.hcl
-generated: { by: "codex", at: "2026-12-26T08:20:25.493Z" }
+generated: { by: "codex", at: "2026-12-26T08:27:29.450Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T08:20:25.493Z
+    at: 2026-12-26T08:27:29.450Z
 ---
 
 # Argo CD App Onboarding

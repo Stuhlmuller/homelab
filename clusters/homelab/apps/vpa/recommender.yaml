@@ -55,6 +55,8 @@ kind: CiliumNetworkPolicy
 metadata:
   name: vpa-recommender
   namespace: kube-system
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
 spec:
   endpointSelector:
     matchLabels:
@@ -63,10 +65,41 @@ spec:
     - fromEntities: [host]
       toPorts:
         - ports: [{port: "8942", protocol: TCP}]
+    # Istio rewrites local kubelet probes to this link-local source.
+    - fromCIDR: [169.254.7.127/32]
+      toPorts:
+        - ports: [{port: "8942", protocol: TCP}]
   egress:
     - toEntities: [kube-apiserver]
       toPorts:
         - ports: [{port: "6443", protocol: TCP}]
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: vpa-recommender
+  namespace: kube-system
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  selector:
+    matchLabels: {app: vpa-recommender}
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: vpa-recommender
+  namespace: kube-system
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  selector:
+    matchLabels: {app: vpa-recommender}
+  # Recommendation-only mode has no webhook or other inbound client.
+  action: ALLOW
+  rules: []
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -80,7 +113,9 @@ spec:
     matchLabels: {app: vpa-recommender}
   template:
     metadata:
-      labels: {app: vpa-recommender}
+      labels:
+        app: vpa-recommender
+        istio.io/dataplane-mode: ambient
     spec:
       serviceAccountName: vpa-recommender
       automountServiceAccountToken: false

@@ -77,6 +77,19 @@ locals {
     length(local.helm_value_files) == 1 && local.helm_value_files[0] == "../values.yaml", false
   )
 
+  # Only the local Kustomize source contains VPA workloads. The second
+  # source selects one CRD from a commit-pinned upstream directory.
+  vpa_crd_companion = try(
+    length(local.sources) == 2 && local.render_kind == "kustomize" &&
+    local.render_source.path == "clusters/homelab/apps/vpa" &&
+    local.values_source.repoURL == "https://github.com/kubernetes/autoscaler.git" &&
+    can(regex("^[0-9a-f]{40}$", local.values_source.targetRevision)) &&
+    local.values_source.path == "vertical-pod-autoscaler/deploy" &&
+    jsonencode(local.values_source.directory) == jsonencode({ include = "vpa-v1-crd-gen.yaml" }) &&
+    length(setsubtract(keys(local.values_source), ["repoURL", "targetRevision", "path", "directory"])) == 0,
+    false
+  )
+
   valid_source_topology = (
     local.has_single_source != (length(local.sources) > 0) &&
     (try(local.render_source.helm, null) != null) != (try(local.render_source.kustomize, null) != null) &&
@@ -84,7 +97,7 @@ locals {
     try(local.render_source.directory, null) == null &&
     try(var.manifest.spec.sourceHydrator, null) == null &&
     length(local.source_refs) == length(distinct(local.source_refs)) &&
-    (local.ref_only_sources || local.helm_with_companion || local.wrapper_overlay)
+    (local.ref_only_sources || local.helm_with_companion || local.wrapper_overlay || local.vpa_crd_companion)
   )
 
   helm_parameter_names = flatten([for image in local.images :

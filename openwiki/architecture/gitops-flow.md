@@ -20,10 +20,10 @@ sources:
     resource: repo://IaC/terragrunt-catalog/modules/tailscale-access/main.tf
   - id: openwiki-source-10c0c61cbb86e3690d1b2247
     resource: repo://specs/005-retire-public-app-dns/spec.md
-generated: { by: "codex", at: "2026-12-26T08:20:25.493Z" }
+generated: { by: "codex", at: "2026-12-26T08:27:29.450Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T08:20:25.493Z
+    at: 2026-12-26T08:27:29.450Z
 ---
 
 # GitOps Flow

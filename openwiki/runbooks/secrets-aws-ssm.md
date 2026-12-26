@@ -16,10 +16,10 @@ sources:
     resource: repo://clusters/homelab/apps/renovate/externalsecret.yaml
   - id: openwiki-source-1f0ad12bbff1986d64be6620
     resource: repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-26T08:20:25.493Z" }
+generated: { by: "codex", at: "2026-12-26T08:23:57.229Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T08:20:25.493Z
+    at: 2026-12-26T08:23:57.229Z
 ---
 
 # AWS SSM Secret References
@@ -31,7 +31,7 @@ Canonical runbook: [`openwiki/guides/secrets-aws-ssm.md`](../guides/secrets-aws-
 ## Image automation identities
 
 [Argo CD Image Updater](../../clusters/homelab/apps/argocd-image-updater/values.yaml)
-requests one controller replica. The controller also tracks its own release tag. Its [reader configuration](../../clusters/homelab/apps/argocd-image-updater/proxy-readers-externalsecrets.yaml)
+requests one controller replica. The Agentbox provisioner uses the Docker Hub proxy reader. Its [reader configuration](../../clusters/homelab/apps/argocd-image-updater/proxy-readers-externalsecrets.yaml)
 uses External Secrets and the `aws-ssm` store. Check the registry reader
 separately from Renovate's GitHub App credentials.
 

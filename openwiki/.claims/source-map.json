@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b143300685980586950f08ef1c415a34c68350e08290cfe4a84aed37df618a3b",
+  "pageVersion": "sha256:c2c0d9af3a30ebbed6653b42fd0e031cd29de24ef01022096651df87f406a2ed",
   "claims": [
     {
       "id": "claim_4aff76be2bce43f6bb08b2fe6c45c82d",
@@ -91,7 +91,7 @@
       "statement": "The shared registration module selects Argo CD write-back for managed image updates.",
       "evidence": [
         {
-          "resource": "repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf#L142-L150",
+          "resource": "repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf#L155-L163",
           "version": "repo-lines-v1:sha256:02b76b171f0a827fd1bb7b4f7d8ea062e8674857c067345ad22e007c9bb7d01a:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzQ1ZjcyY2FlNGViMzNiNDEyMzNjNzEwM2RmOThhODljNzIwY2ZiYjhiZThkMmZlYTk5ZWE3NWI3ZDI0ZDNjOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzkwN2ZkMDM1MjgyMGE0YTk2MjkxMGQ4ZjAwNzU3MzFjNzFmMjBkOWZlNjU0MjJkYWQzNjhmYTljOTA1NDJkMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTg5ODk2NzFmZWVkOWNmOGM5NDc1MjkyYTk1M2QwNjlkYjMyOTIyNDI4MDQxMmI3ZTc0ZWU3NzEyMzYzN2QyYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzNlN2I0NmIzMzgyOTRlNDkzODc2M2I2ZWExMjY3ZjI3ZjhkNGZiZDNjOWU5OGZlZDI5Y2MzNDJmMWM2YTFlZSJ9"
         }
       ]
@@ -99,6 +99,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T08:20:25.493Z"
+    "at": "2026-12-26T08:27:29.450Z"
   }
 }
