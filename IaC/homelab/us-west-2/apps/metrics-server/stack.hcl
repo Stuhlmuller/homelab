@@ -5,6 +5,14 @@ locals {
 inputs = {
   defaults     = local.shared.argocd_defaults
   dependencies = []
+  image_update = {
+    images = [{
+      alias        = "metrics-server"
+      image_name   = "harbor.stinkyboi.com/mirror/dhi.io/metrics-server:0-debian13"
+      source_paths = ["clusters/homelab/apps/metrics-server/values.yaml"]
+      helm         = { name = "image.repository", tag = "image.tag" }
+    }]
+  }
   spec = {
     destination = {
       namespace = "kube-system"
@@ -13,9 +21,11 @@ inputs = {
       {
         repoURL        = "harbor.stinkyboi.com/mirror/helm"
         chart          = "metrics-server"
+        path           = "."
         targetRevision = "3.13.1"
         helm = {
           releaseName = "metrics-server"
+          valueFiles  = ["$values/clusters/homelab/apps/metrics-server/values.yaml"]
           valuesObject = {
             podLabels = {
               "istio.io/dataplane-mode" = "ambient"
@@ -37,13 +47,13 @@ inputs = {
                 "argocd.argoproj.io/sync-wave" = "2"
               }
             }
-            image = {
-              pullPolicy = "IfNotPresent"
-              repository = "harbor.stinkyboi.com/mirror/dhi.io/metrics-server"
-              tag        = "0.9.2-debian13@sha256:c6ecd1ae023ada723daceee5b53a3a2f585d61959f1b595f4e69d60505048ac3"
-            }
           }
         }
+      },
+      {
+        repoURL        = local.shared.repo_url
+        ref            = "values"
+        targetRevision = local.shared.target_revision
       },
       {
         repoURL        = local.shared.repo_url
