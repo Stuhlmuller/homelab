@@ -20,3 +20,10 @@ resources:
   - cilium-networkpolicy.yaml
   - authorizationpolicy.yaml
   - virtualservice.yaml
+# The existing private VirtualService serves AFFiNE while the new listener provisions.
+patches:
+  - target: {group: gateway.networking.k8s.io, kind: "Gateway|HTTPRoute"}
+    patch: |-
+      - op: add
+        path: /metadata/annotations/argocd.argoproj.io~1sync-wave
+        value: "20"

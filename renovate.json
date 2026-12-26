@@ -185,7 +185,7 @@
     {
       "description": "Argo CD runtime digest ownership",
       "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/mirror/ghcr.io/toeverything/affine"],
+      "matchPackageNames": ["harbor.stinkyboi.com/proxy-ghcr/toeverything/affine"],
       "matchFileNames": ["clusters/homelab/apps/affine/deployment.yaml"],
       "enabled": false
     },

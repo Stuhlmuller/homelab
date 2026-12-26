@@ -7,7 +7,7 @@ metadata:
     argocd.argoproj.io/sync-wave: "10"
     checkov.io/skip1: CKV_K8S_22=AFFiNE needs writable image-managed runtime paths and writes durable blobs/config to retained PVCs.
     checkov.io/skip2: CKV_K8S_40=The upstream AFFiNE self-host image writes under /root/.affine and does not publish a non-root runtime contract.
-    checkov.io/skip3: CKV_K8S_43=The image is pinned to an immutable linux-amd64 digest.
+    checkov.io/skip3: CKV_K8S_43=The image is pinned to an immutable multi-platform digest.
     checkov.io/skip4: CKV2_K8S_6=AFFiNE is covered by networkpolicy.yaml; diff-only scans do not include sibling manifests.
     checkov.io/skip5: CKV_K8S_23=The upstream self-host image requires its root-owned /root/.affine paths; privilege escalation and Linux capabilities remain disabled.
     checkov.io/skip6: CKV_K8S_35=AFFiNE supports database, Redis, and signing-key credentials only through environment configuration; values come from External Secrets and are never committed.
@@ -27,13 +27,15 @@ spec:
   template:
     metadata:
       annotations:
-        homelab.rst.io/config-revision: "4"
+        homelab.rst.io/config-revision: "5"
       labels:
         app.kubernetes.io/name: affine
         app.kubernetes.io/component: server
         app.kubernetes.io/part-of: homelab-productivity
     spec:
       serviceAccountName: affine
+      imagePullSecrets:
+        - name: harbor-proxy-ghcr-pull
       automountServiceAccountToken: false
       securityContext:
         seccompProfile:
@@ -41,7 +43,7 @@ spec:
       initContainers:
         # Build the native config in memory. Keep the generated key out of the ConfigMap.
         - name: configure-oidc
-          image: &affineImage harbor.stinkyboi.com/mirror/ghcr.io/toeverything/affine:93e7a89e6bcc29dd28c528138f50333d0952795ceb1a69e4ceceff2a7f3a612f@sha256:93e7a89e6bcc29dd28c528138f50333d0952795ceb1a69e4ceceff2a7f3a612f
+          image: &affineImage harbor.stinkyboi.com/proxy-ghcr/toeverything/affine:0.27.2@sha256:69c70101cc8074d84aa54922f392b2b4982a874c525699796fa75c6e19ca0b1f
           imagePullPolicy: Always
           command: [node, -e]
           args:

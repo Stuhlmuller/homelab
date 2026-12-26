@@ -377,6 +377,7 @@ internal_waypoint_gateway if {
 # Each private Gateway owns one HTTPS listener. Envoy resolves the local parameters
 # reference before it provisions the data plane.
 tailnet_gateways := {
+	"affine": {"namespace": "affine", "hostname": "affine.stinkyboi.com"},
 	"harbor": {"namespace": "harbor", "hostname": "harbor.stinkyboi.com"},
 	"pocket-id": {"namespace": "pocket-id", "hostname": "id.stinkyboi.com"},
 	"adguard-admin": {"namespace": "automation", "hostname": "adguard.stinkyboi.com"},
