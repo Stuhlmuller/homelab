@@ -118,3 +118,11 @@ the enrolled owner in the managed infrastructure group. It checks the
 callback, PKCE and assigned group before installing the generated secret.
 Keep the client isolated from DNS traffic and test the browser policy
 before changing the application.
+
+The [AdGuard overlay](../../clusters/homelab/apps/adguard/kustomization.yaml)
+applies the browser policy to the sole administration HTTPRoute, including
+`/control`. Expect an anonymous browser to reach Pocket ID. The local form
+remains until the assigned and denied flows have been tested. Anyone using
+the browser URL for scripted Basic authentication must keep a separate
+authenticated machine path before relying on this cutover. Check the
+primary and secondary DNS endpoints independently on TCP and UDP 53.
