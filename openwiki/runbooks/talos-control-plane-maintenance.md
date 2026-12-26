@@ -15,7 +15,7 @@ sources:
 generated: { by: "codex", at: "2026-12-26T06:20:57.227Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:32:55.672Z
+    at: 2026-12-26T06:39:30.162Z
 ---
 
 # Talos Control-Plane Maintenance

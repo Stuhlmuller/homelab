@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:71aa97baa45f6bb9f70a0a7649c9274996372356ae79e080d61d1bd000f0e1ea",
+  "pageVersion": "sha256:18d33126b0061da269003339e95e27ebc9e774e6f6b008a6deb75c978aaeb41d",
   "claims": [
     {
       "id": "claim_81d091bfd2d74d578b85cb519e8ce854",
@@ -77,7 +77,7 @@
           "version": "repo-lines-v1:sha256:96ccfa7d2e049d443f639a6724cfaa7a6e00a2f0999b2dbbdfc689585c49cb14:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTAxYmExODEzYmVhYWJiMjIxNTg0NDBkNmQ4YzkyZGQ0YjFkMDc5ODY0YWQ1ZDU2NzIzNzU3NTI5NWVjNjQ1MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzcwMzJjYWM2ZDE3NWRlODU2NjFmMThmY2ZlOWJjMzFlM2NlZGZiYWE4YzcyYzcxYWNhZmY3OGE1OGFlMGRmMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmUyMmFkMWY3MzAyODA3ZmM0ODAxMDRhY2FiNjRmYzBiZmQyZTBjNjA4NmY2Y2JjNzZhOTJiZjI2ZWM5YmYwYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzUzZThlZjYyMjYyYjI3MjlhNTkzZDFlMDUzMmQyMjIzMTYxMmZhZTljYWZiMjFhOTcxYWU2MmRlYjA4ZDQ2YSJ9"
         },
         {
-          "resource": "repo://clusters/homelab/platform/cilium/workload-policy/control-plane-host-ingress.yaml#L358-L360",
+          "resource": "repo://clusters/homelab/platform/cilium/workload-policy/control-plane-host-ingress.yaml#L359-L361",
           "version": "repo-lines-v1:sha256:6b3d4b21e36d61ef8b1445754cdf0fc2c3647932c1f9ccab808ea5a7e6e86c11:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTZmNzI4YTdhOTY4YWZkNjUxNjQ5YTA4ZmE1NzZiN2MwMDgyYzhiZjQ4ZjVkNTE5MWFlMzAxODUzMjU5ZWMwMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzcwMzJjYWM2ZDE3NWRlODU2NjFmMThmY2ZlOWJjMzFlM2NlZGZiYWE4YzcyYzcxYWNhZmY3OGE1OGFlMGRmMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGRjOGY1MmU2ZDNkNmE3NzJjYjVlZDk2YjkzMDM3ZmRkYTQ3MzM1NTQ4NmFkMDJlMjNjZTFkYjNjZTVkNzcxZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         },
         {
@@ -89,6 +89,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T06:26:38.181Z"
+    "at": "2026-12-26T06:47:07.556Z"
   }
 }
