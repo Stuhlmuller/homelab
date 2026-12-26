@@ -14,6 +14,21 @@ spec:
       storage: 5Gi
 ---
 apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: opengym-checkpoints
+  namespace: opengym
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  storageClassName: qnap-nfs41-retain
+  accessModes: [ReadWriteMany]
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: opengym
@@ -46,6 +61,48 @@ spec:
         runAsNonRoot: true
         seccompProfile:
           type: RuntimeDefault
+      # Recreate stops the previous writer before a rollout. Only this
+      # independent, pinned reader can mount the rollback archives.
+      initContainers:
+        - name: checkpoint
+          image: harbor.stinkyboi.com/mirror/docker.io/library/busybox:1.38.0@sha256:fd7dc98638c8e305f4dc34e979f1c0fdfdcaeb0fbf8fcff77ae834b6da3d7e6e
+          imagePullPolicy: Always
+          securityContext:
+            runAsUser: 65534
+            runAsGroup: 65534
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {cpu: 250m, memory: 128Mi}
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              umask 077
+              cd /data
+              stage="$(mktemp -d /checkpoints/.partial-XXXXXX)"
+              trap 'rm -rf "$stage"' EXIT
+              find . ! -type d ! -type f > "$stage/unsupported"
+              test ! -s "$stage/unsupported"
+              find . -type f -name '*.json' -size +0c > "$stage/records"
+              test -s "$stage/records"
+              tar -czf "$stage/data.tar.gz" .
+              cd "$stage"
+              sha256sum data.tar.gz > SHA256SUMS
+              sync
+              sha256sum -c SHA256SUMS
+              mkdir restore
+              tar -xzf data.tar.gz -C restore
+              diff -qr /data restore >/dev/null
+              rm -rf restore records unsupported
+              cd /checkpoints
+              mv -T "$stage" "verified-$(date -u +%Y%m%dT%H%M%SZ)-${stage##*-}"
+              trap - EXIT
+          volumeMounts:
+            - {name: data, mountPath: /data, readOnly: true}
+            - {name: checkpoints, mountPath: /checkpoints}
       containers:
         - name: api
           # Keep both containers on the same upstream openGym release.
@@ -123,6 +180,9 @@ spec:
             - {name: web-tmp, mountPath: /tmp}
             - {name: nginx-conf, mountPath: /etc/nginx/conf.d}
       volumes:
+        - name: checkpoints
+          persistentVolumeClaim:
+            claimName: opengym-checkpoints
         - name: oidc
           secret:
             secretName: opengym-oidc

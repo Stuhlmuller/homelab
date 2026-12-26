@@ -45,6 +45,21 @@ Restore into the retained claim while the writer is stopped, then verify
 account sign-in and workout history on the same hostname. There is no scheduled
 backup for this workload.
 
+On Pod replacement, the [checkpoint init container](workload.yaml) reads
+`/data` before the API starts. Keep one replica and the Recreate strategy.
+It requires a nonempty JSON file and rejects links and special files. It
+extracts the archive and compares the restored tree before publishing a
+`verified-*` directory on `opengym-checkpoints`. A failure blocks startup.
+Check the init status and both mounts before retrying. Retain earlier
+checkpoints and monitor space as these copies accumulate on the same NAS.
+
+For rollback, stop the writer through GitOps. Mount the checkpoint claim
+read-only and choose a verified directory from before the change. Run
+`sha256sum -c SHA256SUMS` there and extract `data.tar.gz` as UID 65534 into
+an empty replacement claim. Preserve the original claim. Reconcile the
+matching API and web pins with the replacement claim and verify the
+original HTTPS route, sign-in and workout history.
+
 Sync the reviewed `control-plane-host-ingress` resource through the
 `workload-boundary` Application so the dedicated Tailscale proxy can reach
 the Kubernetes API. After the Terragrunt registration and Argo sync, check the Deployment,
