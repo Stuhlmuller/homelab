@@ -6,6 +6,10 @@ import json
 import subprocess
 
 NATIVE_CLIENTS = {
+    "seerr": [
+        "https://seerr.stinkyboi.com/login",
+        "https://seerr.stinkyboi.com/profile/settings/linked-accounts",
+    ],
     "opengym": ["https://gym.stinkyboi.com/api/oidc/callback"],
     "home-assistant": ["https://home.stinkyboi.com/auth/oidc/callback"],
     "grafana": ["https://grafana.stinkyboi.com/login/generic_oauth"],
@@ -19,6 +23,7 @@ NATIVE_CLIENTS = {
 }
 
 NATIVE_GROUPS = {
+    "seerr": ("media-users",),
     "opengym": ("gym-users",),
     "home-assistant": ("home-users",),
     "grafana": ("monitoring-users", "monitoring-admins"),
@@ -149,7 +154,7 @@ def main():
             register(api, app, owner, password("media", app + ".oidc", "client-secret"), media=True)
         return
     for app in args.app or ["grafana"]:
-        namespace = "monitoring" if app == "grafana" else app
+        namespace = {"grafana": "monitoring", "seerr": "media"}.get(app, app)
         register(api, app, users[0]["id"], password(namespace, app + "-oidc"))
 
 
