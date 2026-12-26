@@ -36,10 +36,10 @@ sources:
     resource: repo://clusters/homelab/components/postgres-backup-restore/kustomization.yaml
   - id: openwiki-source-1f0ad12bbff1986d64be6620
     resource: repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-26T19:09:08.105Z" }
+generated: { by: "codex", at: "2026-12-26T19:38:12.806Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T19:09:08.105Z
+    at: 2026-12-26T19:38:12.806Z
 ---
 
 # Storage And State
@@ -688,8 +688,8 @@ for capacity and resume checks.
 Langfuse runs chart `2.1.1` in its own `langfuse` namespace for traces, token
 usage, and prompt logs. The overlay directly runs single-replica PostgreSQL
 (`20Gi`), Valkey (`8Gi`), and ClickHouse (`100Gi`) on retained Acer SSD
-volumes. The additional 20Gi `langfuse-postgres-debian13-local` claim is
-reserved for logical restores. The writer still uses `langfuse-postgres-local`.
+volumes. PostgreSQL uses `langfuse-postgres-debian13-local`. Keep the old
+`langfuse-postgres-local` volume offline after cutover.
 A dedicated S3 bucket shared by
 raw events, uploaded media and batch exports expires all objects after 30 days
 (noncurrent versions after 7 days), including media links and export downloads.

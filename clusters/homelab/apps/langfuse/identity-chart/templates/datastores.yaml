@@ -32,11 +32,11 @@ spec:
       securityContext:
         fsGroup: 65534
         fsGroupChangePolicy: OnRootMismatch
-      imagePullSecrets:
-        - name: harbor-proxy-dockerhub-pull
       containers:
         - name: postgres
           image: '{{ .Values.datastoreImages.postgres }}'
+          # Refuse to initialize a blank database if the restored claim is missing.
+          command: ["postgres"]
           securityContext:
             runAsNonRoot: true
             runAsUser: 65534
@@ -48,12 +48,6 @@ spec:
               type: RuntimeDefault
             readOnlyRootFilesystem: true
           env:
-            - name: POSTGRES_DB
-              value: langfuse
-            - name: POSTGRES_USER
-              value: langfuse
-            - name: POSTGRES_PASSWORD_FILE
-              value: /run/secrets/langfuse/postgres-password
             - name: PGDATA
               value: /var/lib/postgresql/data/pgdata
           ports:
@@ -87,9 +81,6 @@ spec:
               cpu: "1"
               memory: 1Gi
           volumeMounts:
-            - name: credentials
-              mountPath: /run/secrets/langfuse
-              readOnly: true
             - name: data
               mountPath: /var/lib/postgresql/data
             - name: tmp
@@ -97,15 +88,9 @@ spec:
             - name: runtime
               mountPath: /var/run/postgresql
       volumes:
-        - name: credentials
-          secret:
-            secretName: langfuse-secrets
-            items:
-              - key: postgres-password
-                path: postgres-password
         - name: data
           persistentVolumeClaim:
-            claimName: langfuse-postgres-local
+            claimName: langfuse-postgres-debian13-local
         - name: tmp
           emptyDir: {}
         - name: runtime

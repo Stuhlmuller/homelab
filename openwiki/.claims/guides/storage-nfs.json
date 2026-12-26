@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:635655cdb6380d395002eb823f7166f5c1777df26d8b42ab8700e3096da02f7a",
+  "pageVersion": "sha256:cde49ec0ed593c8ee4992bff364f4ce69c1b9b283f8956855e76536d4309c179",
   "claims": [
     {
       "id": "claim_0c892e80af0141478bd286bcbb3f9366",
@@ -62,19 +62,23 @@
     },
     {
       "id": "claim_6fa5742f4af742a4b608c2487c23c379",
-      "statement": "Langfuse PostgreSQL, ClickHouse and Valkey mount retained local volumes pinned to acer. The separate 20Gi langfuse-postgres-debian13-local claim is reserved for logical restores.",
+      "statement": "Langfuse PostgreSQL, ClickHouse and Valkey mount retained local volumes pinned to acer. PostgreSQL starts directly on the restored langfuse-postgres-debian13-local claim.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/langfuse/identity-chart/templates/datastores.yaml#L105-L108",
-          "version": "repo-lines-v1:sha256:b1afc7823d9edbdde6a345dfdf3e47ab358a4f7abd0bf220ea78a934266eec5c:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmVjMmEyYTQ1YTVmZmQxMmFhNmU2ZDdlODY3ZWNhZWJmMmQ0MTg0MTgyZGVhODg1MjU1YjZiOTQ5YTM2MTE2NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzIxMDRjN2Y3NWM5MWVkN2Q2YzkwYjFkMWMxYjU5MDY5NjZhMjRiOGUyNmMxNjE3NzRlNWMzMmQyZjdlMzdjNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjU1MjIxMjNkNjU5OTg3ZDIzZDQ4NThkOGNjMjFkOWI4YzgwNzBjZDJjMjdmOGQxMzljNzg4ZDBhZTg1ODFhNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTFkOGU4MTg0ZTVlNDJmOGE1MDg1MDU2YjkzYWU5MmY0ZDBkZjk1N2M3MGNhNzlhYjc5ZjhkY2IzNjJjMWFmZSJ9"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/langfuse/identity-chart/templates/datastores.yaml#L199-L201",
+          "resource": "repo://clusters/homelab/apps/langfuse/identity-chart/templates/datastores.yaml#L184-L186",
           "version": "repo-lines-v1:sha256:7fe72a767d08fae95e476092287ffd54c926768cd29cae37c0b72017b21e0810:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjU3M2FjZTllMGUxYWUxYjVmYzM3MzIzOGE4NjlmYzg1NmQyOWI1OGI0NjhhNjdiZjczNGNiNDk5NzY0MjNkYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWZiMjdkZDdlZGIxYzgxMTJkNzliNjNlMGFkN2M1OTE5YjU3OTg0MmJlNzA2YTI2NWY0Y2U0MDk3Yzk4ZWZiYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmEyZGM2ZGUxYzVlZGNhYjQyYWI4ZmY5YzNiYThlYjVhM2ZlZTExNzI1YWU1ZjA5NzgxMTkzMzE4YzQ4ZGZkOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTIxNmU0Yjg5YmQxYjQ5YTMzMWEzOTZmNTJiZGNjMjZiNTI2NGM1ZWNhOTQwYTg1NDAyZTkyMTkzNmMyOTNmYiJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/langfuse/identity-chart/templates/datastores.yaml#L341-L343",
+          "resource": "repo://clusters/homelab/apps/langfuse/identity-chart/templates/datastores.yaml#L326-L328",
           "version": "repo-lines-v1:sha256:101f0fb94b78074bedb942ca11fcddfd89e2af4038d235db9152b3854fffce46:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjU3M2FjZTllMGUxYWUxYjVmYzM3MzIzOGE4NjlmYzg1NmQyOWI1OGI0NjhhNjdiZjczNGNiNDk5NzY0MjNkYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjkwOTRlZjg3Zjg2MzljYjA5ZTIzNzYyNDZiYmViMTc1Nzk4MGEyNmVmNGEyMDc1YWNlMzgyNDA3OTNlZTUzZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2U0OWVjYjAyMGIwYTQ5OGY2YzkxOTg1MzEwZGUzZTRkNjFlODQ0YzEzMTQyNzEwMTBjM2IwZGJjNzRlMmQyZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDk2Y2NmMGZiZGYzNzU1NmE5OTZkMzU4M2U4ODg1MDE4NzM3N2RlYWFmMzNlYmQxYWUxYTg2NTVlM2Y0YmMyNiJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/langfuse/identity-chart/templates/datastores.yaml#L37-L39",
+          "version": "repo-lines-v1:sha256:c5b82f4e53ad41c36a76bc42b5a81e9bd7273386d08829a0905ddddcb6bc82e7:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzI5ZTcyYThlMjVjYjUzYzZjYzliODk0Y2U5Yjk0ZjdhZDI4OTcwNmE1NDUzMjY1OWNjMGFjMzg3YTZlZmYxYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWU3NzdhMzliYTNmZGYzOTAwNTQzODYyYzAwZDAxZjg2Mjg3MzU4NmEwZWE5ODYwZjkzN2EyNDE5YzE4Njg0OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzA1MmZhMGJkZDJhMmE2NmJmYzQ5ZTg0MGIxMjNiOTA0NGY3MWIzMzNkNTQyMWQ3MGRkY2FmMDk5M2IwNDA5NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjMyOTM5YTFmNDYyZjc2NmUwOGNlNDhhMTY2MWQ5ZTY5MWUwYzMwOThmNGFmZTZlNDBkMzUyNDM4OTk3MDA0MiJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/langfuse/identity-chart/templates/datastores.yaml#L91-L93",
+          "version": "repo-lines-v1:sha256:7d4c8c6e201d92e9516f0c20e2a1b55644a05787280c2f1e17a7b101be7819f8:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjU3M2FjZTllMGUxYWUxYjVmYzM3MzIzOGE4NjlmYzg1NmQyOWI1OGI0NjhhNjdiZjczNGNiNDk5NzY0MjNkYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjkzMzQ3OWFkMjhlOTE5NGNlOWVmMmE0YWRhZDkzMzM2OGZhZTU5MWI0YzI3ZWRhZGM4MmQ1ZTI2ZTc4MjFhMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNmNjI3NTNmM2UyNWRmZGNkYTdiOTU5ODNlNDVmMDRjYzBjYzk0NjQzMTkzOWY0NWE4YmFhNmU3ZjZmNmRiMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTFkOGU4MTg0ZTVlNDJmOGE1MDg1MDU2YjkzYWU5MmY0ZDBkZjk1N2M3MGNhNzlhYjc5ZjhkY2IzNjJjMWFmZSJ9"
         },
         {
           "resource": "repo://clusters/homelab/apps/langfuse/identity-chart/templates/local-storage.tpl#L11-L56",
@@ -143,6 +147,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T19:09:08.105Z"
+    "at": "2026-12-26T19:38:12.806Z"
   }
 }
