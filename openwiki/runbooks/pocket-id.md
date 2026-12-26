@@ -189,10 +189,11 @@ invitation is needed for the Pocket ID login.
    [Account](https://id.stinkyboi.com/settings/account).
 2. The administrator confirms the person's identity and exact account
    before assigning any access. In [User Groups](https://id.stinkyboi.com/settings/admin/user-groups)
-   add approved Grafana readers to `monitoring-users`. Keep the client
+   add Grafana readers to `monitoring-users` and organization administrators
+   to `monitoring-admins`. Keep the client
    group restriction enabled. Signup alone grants no Grafana access.
 3. Open [Grafana](https://grafana.stinkyboi.com/login) to start Pocket ID automatically.
-   The first successful authorization creates a Viewer. Return users
+   The first authorization provisions the assigned role. Return users
    use the same Pocket ID subject. A browser with an active Pocket ID
    session can reuse it when consent and reauthentication allow.
 4. An existing Entra or local user should continue with their existing
@@ -231,8 +232,8 @@ Changing the bootstrap Secret alone does not update an existing database.
 
 Grafana accepts `monitoring-users` as Viewer and `monitoring-admins` as
 organization Admin when assigned to its client. Admin takes precedence.
-Keep server administration separate. During transition `grafana-pilot`
-remains Viewer. For rollback restore the old client binding before reverting
+Keep server administration separate. The unbound `grafana-pilot`
+group is only a rollback option. For rollback restore the old client binding before reverting
 the mapping.
 
 ## Additional native clients
@@ -313,7 +314,8 @@ ownership before restoring that marker on a fresh issuer.
    enroll a passkey and an independent spare. Never put the link in Git
    or a support ticket. No Entra account is needed for Pocket ID.
 2. In [Groups](https://id.stinkyboi.com/settings/admin/user-groups) add
-   the user to the client group in the table. Grant `media-admins` only
+   the user to the client group in the table. The previous pilot groups
+   no longer grant access. Grant `media-admins` only
    to someone trusted to operate **all four** shared media consoles.
    General membership, including `homelab-users` and `homelab-admins`,
    is not a wildcard grant. A proposed binding grants nothing yet.
@@ -337,9 +339,9 @@ ownership before restoring that marker on a fresh issuer.
 
 ## Access checks after group creation
 
-The issuer had eight active confidential clients with restricted groups
+The access restore covered eight active confidential clients with restricted groups
 and PKCE, plus the disabled Compass client. Each active callback was an
-exact HTTPS URL. No active client forced reauthentication. First use
+exact HTTPS URL. No native client forced reauthentication. First use
 can still prompt for consent. All four media hosts challenged
 anonymous requests on the UI and API. Direct Service requests from Grafana
 timed out while issuer discovery succeeded. This covers one unrelated
@@ -382,7 +384,7 @@ against the pinned build before enabling it.
 
 ## Browser access audit
 
-Inventory from `7d7715a2` with follow-up checks through `4288d795` on 26 December 2026. Versions are live workload
+Inventory from `7d7715a2` with follow-up checks through `140d7232` on 26 December 2026. Versions are live workload
 image tags or 12-digit SHA-256 prefixes from Pod image IDs. For paused
 workloads the version is the configured image or build revision.
 “Ready” refers only to a web workload replica. Envoy counts describe the
@@ -400,7 +402,7 @@ and [application](../guides/sso-apps.md) guides for the machine paths.
 
 | Application and build | Previous login | New method or candidate | Pocket ID group | Individual identity | Local password | Seamless SSO | Live evidence | Remaining limitations |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Grafana 13.4.1 | Entra and local | [Generic OAuth](https://grafana.com/docs/grafana/latest/setup-grafana/configure-access/configure-authentication/generic-oauth/) | monitoring-users or monitoring-admins | Yes | Retained | Auto-start configured | Local recovery session and admin API passed | Verify role sync on a fresh Pocket ID login before retiring Entra. |
+| Grafana 13.4.1 | Entra and local | [Generic OAuth](https://grafana.com/docs/grafana/latest/setup-grafana/configure-access/configure-authentication/generic-oauth/) | monitoring-users or monitoring-admins | Yes | Retained | Auto-start configured | Recovery session passed after restart | Verify role sync on a fresh Pocket ID login before retiring Entra. |
 | Immich 3.4.2 | Local | [OIDC](https://docs.immich.app/administration/oauth/) | photos-users | Yes | Retained | Automatic after linking | Admin linked, OAuth session present | Precreate and link with openid only. Check library ownership and mobile uploads. |
 | AFFiNE 0.27.2 | Local | [OIDC](https://github.com/toeverything/AFFiNE/blob/v0.27.2/packages/backend/server/src/plugins/oauth/providers/oidc.ts) | productivity-users | Yes | Retained | Untested | Envoy 1/1 | The owner email was unverified. Verify control independently before binding, then compare workspace ownership and desktop sync. |
 | Langfuse 4.105.0 | Local | [Custom OIDC](https://langfuse.com/self-hosting/security/authentication-and-sso) | ai-admins | Yes | Retained | Untested | Both providers live, no linked account | Signup closed. Verify signed-in linking, organization roles and ingestion. |
@@ -408,7 +410,7 @@ and [application](../guides/sso-apps.md) guides for the machine paths.
 | Sonarr cc6192b35a9e | External | Envoy OIDC | media-admins | Shared | External | Untested | Browser reached issuer | [External mode](https://wiki.servarr.com/sonarr/faq-v4#forced-authentication) relies on isolation. Test SignalR and download clients. |
 | Prowlarr 1aa1afd6c105 | Forms | Envoy OIDC | media-admins | Shared | External | Untested | Browser reached issuer | [External](https://github.com/Prowlarr/Prowlarr/blob/v3.1.0.5799/src/NzbDrone.Core/Authentication/AuthenticationType.cs) is set on the live Deployment. Test direct access denial and indexer sync. |
 | Deluge 9ec59d3d46e5 | Web password | Envoy OIDC plus Web login | media-admins | Shared | Retained | No | Browser reached issuer | [Web sessions](https://github.com/deluge-torrent/deluge/blob/develop/deluge/ui/web/auth.py) require password validation. No verified proxy session adapter. Keep daemon RPC separate. |
-| AdGuard Home bf07bd1fcdc4 | Local admin | Retain | infrastructure-admins proposed | Shared | Retained | No | Ready | [Empty users](https://github.com/AdguardTeam/AdGuardHome/wiki/Configuration) removes API protection too. Bootstrap requires one admin. Isolate control API and preserve DNS first. |
+| AdGuard Home bf07bd1fcdc4 | Local admin | Envoy OIDC plus local login | infrastructure-admins | Shared | Retained | No | UI and control API challenged, DNS passed | [Empty users](https://github.com/AdguardTeam/AdGuardHome/wiki/Configuration) removes API protection too. Bootstrap requires one admin. Isolate control API and preserve DNS first. |
 | Home Assistant 2026.12.3 | Local users | [OIDC component](https://github.com/christiaangoossens/hass-oidc-auth/blob/main/docs/configuration.md) candidate | home-users proposed | Yes | Retained | No | Ready | Test PKCE at `https://home.stinkyboi.com/auth/oidc/callback` with preverified username binding, owner recovery and Companion tokens before deployment. |
 | Uptime Kuma 2.5.13 | Local admin | Retain | monitoring-admins proposed | Shared | Retained | No | Ready | The [reconciler](../../clusters/homelab/apps/uptime-kuma/reconcile.js) rejects disabled auth. Replace its login dependency and test [Socket.IO](https://github.com/louislam/uptime-kuma/wiki/Reverse-Proxy) before a gateway cutover. |
 | n8n e58f2e66fe8f | Local users | Retain | automation-admins proposed | Yes | Retained | No | OIDC login disabled | [OIDC](https://docs.n8n.io/user-management/oidc/) requires Enterprise. No verified editor session adapter. Preserve webhook paths and scheduled jobs. |
@@ -436,6 +438,37 @@ the signer, Bulldozer and Agentbox have no separate human login identified
 in this deployment. Keep registry, collector, webhook and workload credentials
 out of browser redirects. OpenClaw Enterprise has no active UI. Review its
 bootstrap administrator and machine identities separately before activation.
+
+## Native access groups
+
+Four clients moved from pilot groups after checking every source and
+destination membership against the original enrolled owner. Grafana
+uses both monitoring groups. Immich uses `photos-users`, AFFiNE uses
+`productivity-users` and Langfuse uses `ai-admins`. Assignment to Langfuse
+only permits authentication. Project rights still belong to Langfuse.
+AdGuard has a separate infrastructure client. All nine active clients
+are confidential, group restricted and PKCE enabled. The restore evidence
+above predates the AdGuard registration.
+
+Both AFFiNE preflight and Langfuse sign-in generated S256 challenges with
+the registered HTTPS callback. Check the provider session and application
+identity separately. The AdGuard UI, login form and control API also
+challenged anonymous requests. The primary and secondary DNS proxies
+resolved the issuer through their Services over both UDP and TCP after
+cutover. A direct administration request from Grafana timed out. Verify
+nonmember rejection and existing clients before changing local passwords.
+The issuer restarted without the provisioning key.
+
+Home Assistant has one human owner. Its local username matched the
+issuer administrator during inventory. The [community integration](https://github.com/christiaangoossens/hass-oidc-auth/blob/v1.4.0/docs/configuration.md)
+can link by username and bypass local MFA. Confirm control of both
+accounts before a temporary owner-only migration. Keep automatic linking
+off for ordinary users.
+
+For an existing migrated client, use the group administration UI.
+The registration command verifies the current group bindings and rejects
+membership drift. Keep the unused pilot groups for reversible cutover
+until the first role and revocation tests are complete.
 
 ## Replace pilot assignments
 

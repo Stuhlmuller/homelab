@@ -37,8 +37,8 @@ configuration and the capability links describe upstream support.
 
 For Grafana, register only
 `https://grafana.stinkyboi.com/login/generic_oauth`. Restrict client assignment
-and set `groups_attribute_path` to `client_groups`. Assign `monitoring-users`
-for Viewer and `monitoring-admins` for organization Admin. Use strict role
+to `monitoring-users` and `monitoring-admins`. Set `groups_attribute_path`
+to `client_groups`. Use strict role
 mapping without a catch-all Viewer assignment. Compare the pilot's existing
 user ID, folder access and dashboard ownership before and after login. Stop if
 a duplicate appears. Avoid email-only linking. Exercise the local form with
@@ -119,3 +119,11 @@ the enrolled owner in the managed infrastructure group. It checks the
 callback, PKCE and assigned group before installing the generated secret.
 Keep the client isolated from DNS traffic and test the browser policy
 before changing the application.
+
+The [AdGuard overlay](../../clusters/homelab/apps/adguard/kustomization.yaml)
+applies the browser policy to the sole administration HTTPRoute, including
+`/control`. Expect an anonymous browser to reach Pocket ID. The local form
+remains until the assigned and denied flows have been tested. Anyone using
+the browser URL for scripted Basic authentication must keep a separate
+authenticated machine path before relying on this cutover. Check the
+primary and secondary DNS endpoints independently on TCP and UDP 53.

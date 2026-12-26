@@ -7,23 +7,29 @@ tags: [homelab, guides]
 
 # Maintainerr
 
-Maintainerr 3.33.0 runs in `media` alongside Sonarr and Radarr. This deployment
-preserves every media file. It creates no rules or collections, does not configure
-a download client, and mounts no media directories. Useful library analysis
-remains pending authenticated Plex access to the QNAP at `10.1.0.2:32400`.
+Maintainerr reviews library metadata through APIs. The engineering constraint
+is to keep review separate from deletion. The
+[bootstrap](../../clusters/homelab/apps/maintainerr/bootstrap.mjs) checks
+existing collections before connecting Sonarr and Radarr. It creates no
+rules or collections. The application mounts its own state, with no direct
+mount of the media libraries.
+
+The [Deployment values](../../clusters/homelab/apps/maintainerr/values.yaml)
+request zero replicas. The [Kustomization](../../clusters/homelab/apps/maintainerr/kustomization.yaml)
+includes storage and routing but omits the reconciliation and backup jobs.
+The procedures below describe the requirements for resuming service.
+Check the last usable snapshot before relying on any scheduled protection.
 
 ## Access and setup
 
-Maintainerr has no built-in login. Open <https://maintainerr.stinkyboi.com>
-through the authenticated Tailscale network. Traefik serves this hostname only
-on its private `websecure` entrypoint; no public Funnel route exists. Every
-principal permitted to reach the homelab ingress by the tailnet policy can
-administer Maintainerr, including authorized member devices and the explicitly
-permitted CI/Codex workloads. There is no separate application login or SSO.
-The ClusterIP service listens on port 6246; network policy permits the precise
-Traefik peer, its reconciliation job and Uptime Kuma.
+Maintainerr has no built-in login. Treat access to its UI as administrator
+access. Before resuming, verify that the
+[private route](../../clusters/homelab/apps/maintainerr/httproute.yaml)
+restricts access to intended administrators and forwards to port 6246.
+Test denial from an unauthorized client. A private hostname alone does
+not establish who can use the application.
 
-The PostSync reconciliation job reads Sonarr and Radarr API keys privately from
+When included, the PostSync job reads Sonarr and Radarr API keys from
 their existing config claims, tests both connections, and upserts the named
 `homelab-sonarr` and `homelab-radarr` integrations. Only the job mounts those
 claims, read-only. It disables Arr exclusion tagging and download-client deletion.
@@ -64,17 +70,15 @@ The upstream entrypoint stages the UI into this writable directory; the rest of
 the container filesystem is read-only. SQLite settings, rule state and stored
 integration credentials reside in `maintainerr.sqlite`.
 
-An initial PostSync backup and daily 05:56 America/Los_Angeles CronJob use
-`better-sqlite3`'s online backup API, verify `PRAGMA integrity_check`, and atomically
-publish a private SQLite snapshot to `maintainerr-config-backups` on QNAP NFS.
-Only this application's snapshots older than 14 days are pruned. The upstream
-HTTP database-download endpoint streams a changing database file, so this backup
-path deliberately uses the online SQLite API instead. A QNAP backup is not by
-itself an off-site copy; the separate Restic workflow owns off-site protection.
-Both backup jobs join the shared exclusive-batch group and remain pinned to
-`zimaboard-0` because the source config claim is local to that node. The nightly
-schedule follows the Bazarr and CleanUpArr backup windows; an active exclusive
-pod on the same host can delay either backup within its existing deadline.
+The [backup job](../../clusters/homelab/apps/maintainerr/backup-job.yaml)
+and [05:56 Pacific schedule](../../clusters/homelab/apps/maintainerr/backup-cronjob.yaml)
+describe the recovery design. They use SQLite's online backup API, verify
+`PRAGMA integrity_check` and publish a private snapshot to
+`maintainerr-config-backups` on QNAP NFS. A raw HTTP download can capture
+a changing database. Keep the writer and backup reader on the node with
+the local volume. Check the 14-day retention window and allow for contention
+with other exclusive batch jobs. A QNAP snapshot alone provides no off-site
+protection.
 
 To restore, stop the writer through reviewed GitOps, retain the damaged state,
 verify the selected snapshot with `PRAGMA integrity_check`, and restore it as
@@ -86,16 +90,14 @@ and requires Plex authentication again.
 
 ## Validation and delivery
 
-The registration uses the shared app-template 4.4.0 and existing `homelab` project
-because it owns a local StorageClass and PV. Registration dependencies are
-platform-storage, Sonarr and Radarr. Runtime also needs healthy Traefik and
-tailnet-dns applications for private authenticated access, the published Harbor
-image, and the QNAP backup export.
-
-The upstream image is `ghcr.io/maintainerr/maintainerr:3.33.0` at multiarchitecture
-digest `sha256:124b53cfec9c17dae03a69243b0a2e7b6de740150112b5210b784ce8fa0a2852`,
-verified against the official registry. Runtime references the published Harbor
-mirror. Publish it through the protected image workflow before merging consumers.
+The [registration](../../IaC/homelab/us-west-2/apps/maintainerr/stack.hcl)
+uses the shared app-template and the `homelab` project. Before resuming,
+review the rendered resources together. Confirm the image digest is
+available through Harbor, the gateway can reach the backend, the network
+policy matches the intended clients, and the backup export is writable.
+Include the reconciliation job, its access grants, backup resources and
+monitoring in the review. Raising the replica count alone leaves those
+checks incomplete.
 
 After protected delivery, verify Argo's exact revision, the Deployment,
 `maintainerr-reconcile` and initial-backup hooks, `/api/health/ready`, and private

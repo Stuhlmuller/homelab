@@ -104,8 +104,9 @@ authorize. Existing application sessions may outlive group membership.
 
 ### AFFiNE gateway health
 
-The dedicated Gateway reported `AddressNotAssigned` and Envoy logged
-xDS timeouts after the route was added. The private VirtualService still
+The dedicated Gateway previously reported `AddressNotAssigned` and Envoy logged
+xDS timeouts after the route was added. The Gateway is now programmed
+after selective policy sync. The private VirtualService still
 serves HTTPS. Reconcile the server and Service at wave 10 before the new
 Gateway and HTTPRoute at wave 20. Check controller and proxy network
 policies and Tailscale allocation before retiring the working route.
