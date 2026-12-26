@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:16e9ce84710f806243174eea75989bd3cf082afb70c7923489b6816d5df38864",
+  "pageVersion": "sha256:ec50bb9a253171dffe2362d237a66c099ab909b0bb0b1670ee30459e847818a0",
   "claims": [
     {
       "id": "claim_0c892e80af0141478bd286bcbb3f9366",
@@ -125,10 +125,24 @@
           "version": "repo-lines-v1:sha256:a64cc8d8151b775a2206677eb23d427e7789d2bc54177f535dce3b294fcc6a5d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE4YTQzOTA3YjQ0ZWU1M2E1ZDUwMTk1MTAxMDk2NzFiMWZmODA0MmVlMjQyZTIyYWY2MGU1MTE0NjFkZTdhYTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJmYzIyYzhhNzk4ZDAwYzRjODhhNjhjZTU2OTc5NzUyZTA3ZjZkNWIzNGJlMDAxYjlhZTkyMGQxZjNlZjg1YmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg5YWRlYjQ1ZmZiMjRhOTUxMzFjMzM0MTUwMjg4YmQwM2MwN2Q5NTFmNmE5MjM5NTUyMmQ1Y2FlYTRhODU3ZTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
+    },
+    {
+      "id": "claim_c2164ba8363d48b9b7eefc8ed31d7fb2",
+      "statement": "Job admission reserves adding or changing backup and restore-verification CronJob owners for the CronJob controller.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/platform/image-policy/backup-ownership.yaml#L31-L33",
+          "version": "repo-lines-v1:sha256:f3eb6a7bea5e3c54769098eadb1c6ad8a7daf0ea062205ed4e0a74782458bf43:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWU5MWU1MWNlNTM4ZWYxMjBlZTIwY2JkZjk0MTU4YmFjZTFjYzExNzkwNmY4NjRmZWQyZDk0ZTM3MTEwY2IyNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDk0OTc3M2ViMzY0NGIyNGNjMGZlNmQ2MjRlY2U5ZDJiODgyYWIyMzI4MGU5YTE4MmVlOGFhYjM1MTg1NWVjNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTBiYWI5NmY2M2EwN2I0MDRhZmY3NTRhZGI1ZjcxYjJjMzg4ZmYwZDU5ZTg0NzhiMzUwNjIwOGM4ZGUyYjE5NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/platform/image-policy/backup-ownership.yaml#L9-L25",
+          "version": "repo-lines-v1:sha256:0c1fb2386dd18976c60d6747dae18ee9a455d602faff5408bd36763686f70a43:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE2NTNkOWRlYmUwODAyZmUzZmEyYTA4MWJmZDQ5ZWIzYTFhYjhlZDk4NGI5ZDAzNDlhOGQ5YjA1YzgyYjg0MTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI2YzIwNzllODg0ZGIzYjk1ODcxY2FkNTBkN2RhZmM0ODdiNDc5MmQwMTA0Y2NjMDY4ZDA0MjA2ZGE3ZjA1M2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc0MDYxNmQwMDg0MDY0YjNiMjdlZTQ2NmY5OGNjN2NhOTU0Y2FhMGNjOTZlMzFjZTU4MzQ2N2QxZWVjOWI0MGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdjNmI1NjVhYWU0ZmJiMDZhZmM2MTkxZTVlZTM5NjViZmIzZWNmMWExOGZlNjBiZDMxNDM2ZjFjNGJiYzRjMDMifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T18:22:29.792Z"
+    "at": "2026-12-26T18:37:24.286Z"
   }
 }

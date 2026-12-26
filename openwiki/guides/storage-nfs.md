@@ -28,10 +28,12 @@ sources:
     resource: repo://clusters/homelab/apps/prowlarr/values.yaml
   - id: openwiki-source-04538005944e7adc2f3ba989
     resource: repo://clusters/homelab/components/postgres-backup-restore/kustomization.yaml
-generated: { by: "codex", at: "2026-12-26T18:22:29.792Z" }
+  - id: openwiki-source-c50ee69ce892e92668474b0d
+    resource: repo://clusters/homelab/platform/image-policy/backup-ownership.yaml
+generated: { by: "codex", at: "2026-12-26T18:35:21.688Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T18:22:29.792Z
+    at: 2026-12-26T18:37:24.286Z
 ---
 
 # NFS Storage
@@ -68,7 +70,19 @@ runs at 19:35 UTC on Acer. Check `kubectl -n langfuse get cronjob langfuse-backu
 and the latest Job. Investigate missed runs, scheduling pressure or restore
 failures before relying on the nominal 24-hour recovery point. To repeat
 outside the scheduled window with no other run active, use
-`kubectl -n langfuse create job --from=cronjob/langfuse-backup langfuse-check-$(date +%s)`.
+
+```sh
+kubectl -n langfuse create job "langfuse-check-$(date +%s)" \
+  --from=cronjob/langfuse-backup --dry-run=client -o json |
+  jq 'del(.metadata.ownerReferences) | .spec.ttlSecondsAfterFinished = 3600' |
+  kubectl -n langfuse create -f -
+```
+
+Only the CronJob controller may attach a `-backup` or `-restore-verification`
+CronJob owner to a Job. Detach manual runs as above so they cannot advance
+the scheduled success timestamp. Detached Jobs bypass CronJob concurrency
+limits. Leave enough time to finish before the next scheduled run.
+
 Inspect the clickhouse, valkey and backup container logs. A successful
 Job restores all three archives in scratch and publishes a timestamped
 `langfuse-YYYYMMDDTHHMMSSZ` directory on `langfuse-backup-nfs41`.
@@ -788,6 +802,7 @@ work=$(mktemp -d)
 kubectl -n media create job "deluge-nfs41-$(date -u +%Y%m%d%H%M%S)" \
   --from=cronjob/deluge-config-restore-verification --dry-run=client -o json |
   jq -e --arg target "$scratch" '
+    del(.metadata.ownerReferences) |
     (.spec.template.spec.volumes[] | select(.name == "scratch").persistentVolumeClaim.claimName) = $target |
     (.spec.template.spec.initContainers[] | select(.name == "restore-archive").command) += ["--require-nfs41"]
   ' > "$work/restore.json"
