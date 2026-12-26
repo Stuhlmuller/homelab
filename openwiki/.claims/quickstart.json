@@ -1,14 +1,18 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4b056feb637b96f294917e44711256d8d43cd32e42eff1009db3f30029339724",
+  "pageVersion": "sha256:4c013f8979f29b1014d2f206c219e53cba41c2905c0bec5e28bda0f437d46a28",
   "claims": [
     {
       "id": "claim_17783eb55c0f49c2acf6b2db802c5486",
-      "statement": "Repository guidance routes agents through quickstart, uses targeted lookup and requires generated Claims and indexes to remain under OpenWiki control.",
+      "statement": "The OpenWiki skill uses targeted retrieval, and OpenWiki owns Claims validation and index generation.",
       "evidence": [
         {
-          "resource": "repo://AGENTS.md#L103-L116",
-          "version": "repo-lines-v1:sha256:56b7ebd3ecfbb5b80ca16698daa282d8ed6bb44ebc6c8c3fc8e9f100ea1e5b07:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmMTgwZjljMTI2OTAzYmNjMzMxYWE5NTQ1NmU0OTQ0NGE3ZDRkMDExZThhMmE4M2Y1ZGM4NzAyMzkxODEyZDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUzNmUyMjEyNjA4OTI2NzU2NzkxMGZhNWNjZmZkMzQ2YjExMzNmMzhkOGQyNjcxZWI3ZGRmNDVjNjZkYTE4YTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgwOTUwNzc1ODY5ZDM0ZWU4YmMzOWE5Yjc5OGNiYWYxZGE3NDU3YTRkMDRlMzhmZmUzZDQ4ZmExNjk4ZGNkYzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMwODlkZjkzZjhiYTU3YTRkZGJmZDhmMDEzOTYyYzM5NzhjZTRkYjY4MTk5YzRkYTY2NjY0OWIwOTk2Y2VkYTkifQ"
+          "resource": "repo://.agents/skills/openwiki/SKILL.md#L43-L49",
+          "version": "repo-lines-v1:sha256:7909dd7a0cbdd96fbd06e168f3006edd44a92731bce1d82fe58cf49f844c7c83:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjFjMzUzNDJiNmVhYmQwODM1NjJhYTU4YWM0NjI4ZDQyYjEyMmIyM2M5YjVjMzlkODE4ZjJjNmQyOTE5YTAwOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjZmMmUxNDhlZmE4NjIzMTU0MjQ3MDJjOWMyZjRkZWMzZTQ1NzY3MDcxZTQ5ODZmNWQ4NWQxMjVjNDI0ODZmYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTRmZDViYWJjNmFkYmU0ZmUyZmQ4MzBjMDRkODQ5OGY0NmRhN2M2YWNiYTcyMDQxOTVhNDAwZmM0MjQ3YTczNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzlhZmNmZjM2ZjIwYTEzODY0MjE4NGFmZTk3ZWUyM2YwOGQ2NTAyNDcyOTU3MDczNjhjNTg2YTg3NzZhZjEzZCJ9"
+        },
+        {
+          "resource": "repo://.agents/skills/openwiki/SKILL.md#L8-L17",
+          "version": "repo-lines-v1:sha256:9a961d2e8f9b2d512854726a2156664adf2645303c355b200d62e1d6b100b74f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMxNDhmYjIxNTViOThhZTNkOTY0ZTlkOGYwNzcwOTgyMTc2NzY2MTNkYzNkMTdhMDdhZTMwY2ViNzlmYjk2MzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmY2FkMWQyMThhMTI1ZTNjNjJlOGJiNjMyN2RjZTVhNWMwOTIzNTFmMjI2ZGVhMDM3NDk2ZTMxNGRkYzBhYTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYwMWQzYzg5NDliOWQ0ODE4M2U1NDU0MGQ0NTEwOTM0YWM3ZjVjOWI5MGQyY2ZhYTY3OGM2ZWNhMDBjNDM4YWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM0OTRkZjdkOTQwNzE0MzYxMGM4NTU0YzUzOGRmNDI2MDA4YzNiNzU5NTQ0MzU5NmFlMjg5MjNiNjUzZTY4ZmEifQ"
         }
       ]
     },
@@ -17,7 +21,7 @@
       "statement": "The repository assigns Terragrunt and OpenTofu to IaC and GitOps and Talos configuration to clusters/homelab.",
       "evidence": [
         {
-          "resource": "repo://AGENTS.md#L35-L44",
+          "resource": "repo://AGENTS.md#L42-L51",
           "version": "repo-lines-v1:sha256:de1c7caf4b483a27115d9d83edf72b5608ad52fa69eede284aee2ccb63ecf9f1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmNWJiYjNmNDhmYmI0NDNjZTc3ZjMxYjBiZTM5NTFlODA5NGU2MDFmNGU3ZTFmMTI1MWUwMGUyYWE0N2Q5MjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhODQ4ODVjNDhhNTYzNTJhNTAwZGNlZjk0ZWY3NDM1ZTllMzdiNTRlMTU1MzZiZjcyZjU0ZWE3ZWMxZGVkNzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhmOTZiYjA0YmQwNTJjNTA3Yzc4NmI3MWIxMDUzZmNlOTdlM2M4MGZiYmU4NDQ1ZDI1N2ViZGIwNWNjNTViZTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdkOTFkZWUwYmI5ZjI1YzIyNjgzNGZlOTIwOGZiNTNmNTM3YjcxNzI4ODY5ZjUwZjU0MTNlMzRkYzQ1MDE5OTgifQ"
         }
       ]
@@ -25,6 +29,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T07:03:58.984Z"
+    "at": "2026-12-26T08:16:22.916Z"
   }
 }
