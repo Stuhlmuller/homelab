@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:8eef41efcecee1fb52217657e8cb5f33bdbecf72ddb4d158b50b842f4a80bd4f",
+  "pageVersion": "sha256:9d8432d547a03e0dd63f90002029ee1538edc5138db545662d3ce066268c511f",
   "claims": [
     {
       "id": "claim_c2dc46dbbe1843ca9afa5cfe77449424",
@@ -65,10 +65,20 @@
           "version": "repo-lines-v1:sha256:120bb4d3454e61f7dd58e35ec5a51d5973d6d357a44060905d72693604f28722:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmFiMWFmNjY2OTJlMTJkNWJmYTRhMTNkNGU1YmQxN2ZlYjkzY2ZjNDdhN2IxYWZjMTgyMDI2YTE4NDhmODIzZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjk0MTZlMDlmNzhiYTMxNmMwMzI1NjgyMTNiODU1ZWU3NTZlNDE1NjVkOTE4ZjA5NTE5YzgxZmQ2MjBmNDA2MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjdiOTM1ZmM5YmExZThlMWNiM2E1NTg3Y2QzMDdkN2ZiNGU5NjE4MGQ1NWZkZmRiYzRiZjhlMDIzODBkZDQ4YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2RmMzg4NDQ4YTM2MDgwODg4ZGU3MjQ1ODQ2ODNiNWU5ZTBkMDk5MTk5OGFmNzk0MzQ1ZDcyNjk2ZmU3OTRhMiJ9"
         }
       ]
+    },
+    {
+      "id": "claim_03deb286ddd44fd7ab9874a7ef4aaff0",
+      "statement": "Seerr enables image updates on the preview-new-oidc channel.",
+      "evidence": [
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/seerr/stack.hcl#L8-L12",
+          "version": "repo-lines-v1:sha256:3c4acb49ae2db4060754c95c0723bb288973213789bde28e5f5380b42817af0a:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTA2NGZmZTEzYTY0ODYwZjAwMWIxNmI1OWM4NzQwMGVjMTViOWIyNTcwYjZjYmE0ZTc0YThlOGVhZmU0NDk1NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2M0YzQ2ZjkwYzY0NTc3MGZhNTkxYmFmMzhiYWViMmU3NWU2ZmFhZGVmN2M3NzM3ZWM4NDhkMWE2YmM0MmUyMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzQ5ZmQ3NWI4OTFjNTk1MTUzYzgxMjMwYzNiN2I0MzNhY2NiYzE1NDZhNzdmMzZmYzQzZDViNzgzYmM1YzNmNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjBhYzRlY2JlYzVlYTI1YmMzMzliYTY1MGVhOWQ1NTViZWUyY2ZjZTJmMDE0NDE3ODFiZGRhZGJkMzAzZDg3ZiJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T07:40:04.748Z"
+    "at": "2026-12-26T07:51:04.684Z"
   }
 }

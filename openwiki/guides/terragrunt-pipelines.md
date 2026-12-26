@@ -13,7 +13,7 @@ sources:
     resource: repo://AGENTS.md
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T07:52:08.601Z
+    at: 2026-12-26T07:57:10.127Z
 ---
 
 # Terragrunt pipelines and recovery
