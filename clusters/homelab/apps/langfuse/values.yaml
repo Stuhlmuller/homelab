@@ -7,6 +7,13 @@ datastoreImages:
 langfuse:
   langfuse:
     replicas: 1
+    # Neither singleton fits alongside its replacement on the eligible nodes.
+    deployment:
+      strategy:
+        type: RollingUpdate
+        rollingUpdate:
+          maxSurge: 0
+          maxUnavailable: 1
     securityContext:
       runAsNonRoot: true
       runAsUser: 1001

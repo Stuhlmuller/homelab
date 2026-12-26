@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:6ec8cab172929ed1e59404149f8b4a5f0f3510f70820dd2a982adef2145a08ed",
+  "pageVersion": "sha256:aad2944e8363d8c03d0d735005522dbbcb0a112c31dfcd06c9117d3dba1041af",
   "claims": [
     {
       "id": "claim_0fbeb92fdcbf49c1b760a2ad62165d41",
@@ -11,7 +11,7 @@
           "version": "repo-file-v1:sha256:919a7ef6b404c66666740a7409b40da24c882646386282218bdff8222f3a0855"
         },
         {
-          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L247-L251",
+          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L262-L266",
           "version": "repo-lines-v1:sha256:caf6a2d1577ee99e322eb11a2f0c89cfaa2e138ccdb0adcf759fa0770bcdd00f:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjY1OGMzN2IyOWZiNjFjYzdiYmY1ZDI2MjRmMjNhNTE4YWYwMGM4Y2MzNjhhMjNlODg2MzVlYzgxNTZlODFiNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzIxOWU0ZWY5OGM1YjRhYTg2N2I5ODEzOTgwNjUxNGNkNTk2MDdiZDQ0NGViZWEzYmIxY2ExNGNhMzFlNDJkZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTMwMmUwNTZlOTMzMDZjYWY0ZTExMjIxNjU3MzA5YTVkMDEwMjA5NTBhOWI4ZjdkYzBjNjBkNmNhOWEyNWFlNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWE3ZjllNTdjN2NjMWU4MTRlNWExMzExMGQ1OTg1ZDk3YzAyYzBlNzExOTI5NDBhYjcxMWFmNTk0MjExZWJjZSJ9"
         }
       ]
@@ -25,7 +25,7 @@
           "version": "repo-lines-v1:sha256:e3003c14e6737ec1e4458ca692292eca39b263e38bced3c9b199c888b650c395:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzY2I0NjBiNjczYjU1ZTE2Mzc2NWNmMTMyOTZkNTJjNmQwOWJlYzUxODI3ZTc5NGU2MDIwNzgyMjYxZDZjZjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhkZjZkM2JlYzIyYTFhZmVmNzlmZmFlODI0OTY3YzFjYzk3YTIxNDYxNTQyMTI1MzhkMWIxMjU4ZWQ0MGQ2MjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc3YzA5MDQ3NzM4NTNhY2FmZGFiMTMxZmE1N2I4OWI2YWMwYmM1NDQ0Y2U3NGRiOTU4M2Q1M2FiZTUxN2Y3MjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY1YmU3MjFkZTBhNzI5ODUwYTkyYThjNjZkYjA0NzAxZTdiN2NmN2RjYjRkMzRjYzYxODM5YjcwMGQwM2E4NDIifQ"
         },
         {
-          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L311-L329",
+          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L326-L344",
           "version": "repo-lines-v1:sha256:15ebdc9a5bfcedbb56bebd2c4ff2cceb4598605ab358e66283a003dfa68d252f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyODI0NGM1ZTAzYzM2MmEyZTczYmI5NmIwZGZmZjBkZTc5NDRlYWJmN2EwYmM4NzI3ODg3MmJkNjkyZWY4MTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc2Zjg1OGE2NmU2YzMyOWFmYjA4MzlmNTkyODEyNDYwN2QwZGJmMGU3MjE4ODAzN2Y5NDAxNTZkZDkwMjZkZWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE5MGFiYTE2YjUxNjk1ZjM4Nzg5OGFhZDE2ZGM1NTZlNGQxMWE0ZDdmZTRmNTRmMzBmODI2OTAwZWRjZWM5MTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY3NDk3MmM4ZjM1NzFjMmI1NzA2ZWU0YzJmMDlmYmMwOWY1ZGNiZWQ2MTI4NTQ2NzA1MDQ1NGQzMzM1ZmYzZWMifQ"
         }
       ]
@@ -67,10 +67,28 @@
           "version": "repo-lines-v1:sha256:712b41e16a0335ca34cfd88b4488cf04122e8b1359e7451ab89e518e0574fdb6:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWFiZWJlNTJiNzIwNTU5OWI0OWM0NWZkZmI5OWZiZDBiNDA3MWJiMmU1NDAzZTg5NGE0ZWNmYzQ3NWJlNzEwMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdlNTc4OGQ1ZDlkNzNkMjRhODFkYmMwYTVhNzRiZmE4MmM5YzNiM2FmOTllNTJhZjc5NmU5MGI0NjhhOGEzZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzdhYzkyYzlhMjRlOTY1NDg4NTFlYmM0Mzg5Mzc1ZmYwZmFhNDczNDczMzMzNzEyMDVhYWVlZDM0ZWRiMTg3ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGE5ZjE2YTcxNDQzMGNiNGE0MWZmMzliZjg4M2UzNjNiOTY1N2ZmZjBiMmQ5MDQ3ZmVmMjcxNTQ4YmYxMDQ3ZCJ9"
         }
       ]
+    },
+    {
+      "id": "claim_3602a53a6ff94880b66cf6dedcdc264a",
+      "statement": "OpenClaw rejects duplicate managed markers while preparing all four workspace sections, before writing workspace updates.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/openclaw/assistant/install_sections.py#L10-L12",
+          "version": "repo-lines-v1:sha256:0f07513d126f686792d0be6f300d77e7632a7b604c8d6489c79e4b43fcd65471:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWZiYzc1NDQ4ZTA3MmUwZThjYjJjZDQ3NTg3NTE0NDY1MWU0ZWRiNzljODJkZWFhZTY1YzcxY2YzYjY4MDQxNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzJjMDYyZjNjYWIxN2NiNzE2MmVkYzJlZjU4ZTJjZmU4NzdlMWI3M2NiMmI2NDU4YzIyZjUwZjE1ZmI0MTlmNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNThmZDBjZDRiNTkzMTA0MzdiODViYmIxNWIyYTBmOWM3MzZjNTM4ZjcyMGRlM2E1MTNlNjcxMzNjMmQ4OGZkYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTgxYjA4ZmRkYWZkMjNkNDkwYzA3MTQ5YmMwMTRlYjc0MjdiMWYxNzBhNGQxMzk3NjhlZjZkMWE3ZTBhYzdjMiJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/openclaw/assistant/install_sections.py#L25-L33",
+          "version": "repo-lines-v1:sha256:af3e4ff47738dd3fdb8759201dbcc01f4bd1cb5d7d9de4c75900a15836a9b2de:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmM1NzZiODVhZTYwOWQ3YzI0NTQ4NDMyYzA2YWZjY2NiZDFlZTllMWU1MTY2Yjg4N2ZkYzVhMmYwZWJhMmY0OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODJkNGE0NmNkMDljM2Q3YzNjMGI1ZGIxMTJhOGNiZGRhMzA5ZWFiMTk1NzMzYTQyN2IwODI1YzBiMmU2ZDJmMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWFhMmE5ZTc0NDNiZjUxNWIwZjc2NjAyMTY1OTMyMWM4OGUxMmVjOGVhMGM1MDYwY2Q3MWI3ZTdjZGM3OTNjMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmI4NGE2MjIyZmExNTJlMjJhMGFlYzk2MGE1NTFiOGZmNmQ5ODFhZmY0NjlkZDU4YmMyYTI5MjBhMGNiZjAzMyJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/openclaw/assistant/install_sections.py#L93-L108",
+          "version": "repo-lines-v1:sha256:cf3346408b9475632f94c0252472d2f20e14a2ffe42c6d81097411e43a76337b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExYmM0MjE2NjVkNDNjMmI5NDc4ZmJiMWY3YWMwYTdlZGQ4N2M4NmY3MmNmMTRlNDY2YTFiMWVkZDlkMzQwNjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdjMjAzOWQ4Njc5ZTJiNDhhYjI3NzFmMzM0NDAzMmE2NGJjYWIzMDliNTUyNTNmZjdiOThiY2QwZWNmMDgwMDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg3ODFjMTVmMWNkNTM2MWRhNjQ1MDM5ZTdlMTFhMmUxMmQ0ZDcxNmFkNGIzZmExYTkxYmI1NGJjZjFmNzM4NmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFkYjdhMWUzYjc0YWE5M2Q5YzZiNTllNzkwN2RjNTEzNGEzOGQ2NWE2M2VlNTg1OTU1MGVjMTk4YmIwYWQ5OGMifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T17:14:39.245Z"
+    "at": "2026-12-26T22:08:54.473Z"
   }
 }
