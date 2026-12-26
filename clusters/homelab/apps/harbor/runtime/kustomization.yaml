@@ -33,3 +33,14 @@ generatorOptions:
   disableNameSuffixHash: true
   annotations:
     argocd.argoproj.io/sync-wave: "-1"
+replacements:
+  - source:
+      kind: CronJob
+      name: harbor-postgres-backup
+      fieldPath: spec.jobTemplate.spec.template
+    targets:
+      - select:
+          kind: Job
+          name: harbor-postgres-backup-initial
+        fieldPaths:
+          - spec.template
