@@ -441,7 +441,7 @@ and [application](../guides/sso-apps.md) guides for the machine paths.
 | Prowlarr 1aa1afd6c105 | Forms | Envoy OIDC | media-admins | Shared | External | Owner reported automatic access | No fresh exchange confirmed | [External](https://github.com/Prowlarr/Prowlarr/blob/v3.1.0.5799/src/NzbDrone.Core/Authentication/AuthenticationType.cs) is set on the live Deployment. Test direct access denial and indexer sync. |
 | Deluge 9ec59d3d46e5 | Web password | Envoy OIDC plus Web login | media-admins | Shared | Retained | No | Owner still saw the Web password prompt | [Web sessions](https://github.com/deluge-torrent/deluge/blob/develop/deluge/ui/web/auth.py) require password validation. No verified proxy session adapter. Keep daemon RPC separate. |
 | AdGuard Home bf07bd1fcdc4 | Local admin | Envoy OIDC | infrastructure-admins | Shared | Disabled in runtime | Automatic for owner | Owner confirmed automatic access. Envoy logged the callback and nine successful control requests. Anonymous HTTPS challenged. Direct requests from Grafana timed out. | [Recovery](../guides/sso-platform.md#adguard-browser-boundary) restores the local challenge from SSM. |
-| Home Assistant 2026.12.3 | Local users | [OIDC component 1.4.0](home-assistant.md#pocket-id) | home-users | Yes | Recovery retained | Owner test pending | Client registered. Discovery and JWKS passed. | Confirm the same owner, fallback and Companion sessions. New subjects require explicit linking. |
+| Home Assistant 2026.12.3 | Local users | [OIDC component 1.4.0](home-assistant.md#pocket-id) | home-users | Yes | Recovery retained | Automatic redirect | Owner confirmed original dashboard. One OIDC session on the same owner. Local form available. | Verify Companion and returning login. New subjects require explicit linking. |
 | Uptime Kuma 2.5.13 | Local admin | Retain | monitoring-admins proposed | Shared | Retained | No | Ready | The [reconciler](../../clusters/homelab/apps/uptime-kuma/reconcile.js) rejects disabled auth. Replace its login dependency and test [Socket.IO](https://github.com/louislam/uptime-kuma/wiki/Reverse-Proxy) before a gateway cutover. |
 | n8n e58f2e66fe8f | Local users | Retain | automation-admins proposed | Yes | Retained | No | OIDC login disabled | [OIDC](https://docs.n8n.io/user-management/oidc/) requires Enterprise. No verified editor session adapter. Preserve webhook paths and scheduled jobs. |
 | Seerr aadee014b40e | Plex and local | Retain | media-users proposed | Yes | Retained | No | Ready | [3.5.2 handlers](https://github.com/seerr-team/seerr/blob/v3.5.2/server/routes/auth.ts) have no generic callback. Wait for supported account mapping and preserve requests. |
@@ -501,11 +501,13 @@ Use `--app home-assistant` during client registration. The sole allowed
 callback is `https://home.stinkyboi.com/auth/oidc/callback`. Check that
 `home-users` contains only the verified owner before first linking.
 
-Home Assistant has one human owner. Its local username matched the
-issuer administrator during inventory. The [community integration](https://github.com/christiaangoossens/hass-oidc-auth/blob/v1.4.0/docs/configuration.md)
-can link by username and bypass local MFA. Confirm control of both
-accounts before a temporary owner-only migration. Keep automatic linking
-off for ordinary users.
+The owner independently confirmed both accounts and the original
+dashboard after sign-in. The sole owner has local and OIDC credentials.
+The [community integration](https://github.com/christiaangoossens/hass-oidc-auth/blob/v1.4.0/docs/configuration.md)
+uses the issuer and subject for returning logins. Keep username matching
+disabled after linking because it can bypass local MFA.
+Use the [Home Assistant recovery procedure](home-assistant.md#pocket-id)
+when changing the provider.
 
 For an existing migrated client, use the group administration UI.
 The registration command verifies the current group bindings and rejects
