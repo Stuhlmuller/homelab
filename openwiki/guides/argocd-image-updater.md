@@ -5,7 +5,7 @@ description: "Argo CD Image Updater for the homelab."
 tags: [homelab, guides]
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T14:20:01.396Z
+    at: 2026-12-26T15:51:29.087Z
 sources:
   - id: openwiki-source-b365e20c986837a0fe855cc6
     resource: repo://clusters/homelab/apps/argocd-image-updater/promotion.py
@@ -17,11 +17,13 @@ sources:
     resource: repo://clusters/homelab/apps/prowlarr/kustomization.yaml
   - id: openwiki-source-65bb3eb5bf691d623e111cc4
     resource: repo://clusters/homelab/components/servarr-config-backup/kustomization.yaml
+  - id: openwiki-source-5178ca940159326531331c38
+    resource: repo://IaC/homelab/us-west-2/apps/grafana/stack.hcl
   - id: openwiki-source-15c2f9890debd09f0fa081ee
     resource: repo://IaC/homelab/us-west-2/apps/seerr/stack.hcl
   - id: openwiki-source-c0298bf2a9abe434d64356e2
     resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf
-generated: { by: "codex", at: "2026-12-26T14:20:01.396Z" }
+generated: { by: "codex", at: "2026-12-26T15:51:29.087Z" }
 ---
 
 # Argo CD Image Updater
@@ -845,6 +847,18 @@ pause affected registrations and restore the history or reconcile to
 verified numeric pins before starting another full wait. Before rolling
 back the adapter, pause these registrations and restore their numeric
 pins. Confirm ordinary digest channels continue polling.
+
+### Grafana backup hold
+
+Grafana tracks stable releases across majors. Pin the Harbor index in
+the chart values. A platform-specific digest can run the same binary
+but fails the adapter's comparison with the release tag.
+
+If a mature Grafana release stays hidden, check `monitoring/grafana-backup`.
+Its latest scheduled run must have succeeded within 30 hours. A suspended
+or active job also holds promotion. The updater can read just this CronJob
+through the Grafana role. Check the [archive recovery procedure](../workloads/inventory.md)
+before reverting an image after a database migration.
 
 ### Diagnose an empty tag list
 

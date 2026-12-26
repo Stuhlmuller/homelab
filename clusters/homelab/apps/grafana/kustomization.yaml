@@ -11,6 +11,7 @@ resources:
   - httproute.yaml
   - grafana-oidc.yaml
   - backup.yaml
+  - grafana-updater-reader.yaml
   - local-storage.yaml
   - rollback-pvc.yaml
   - backup-pvc.yaml

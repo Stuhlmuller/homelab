@@ -161,6 +161,43 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.resolve()
 
+    def test_grafana_requires_current_archive_on_both_channels(self):
+        self.repo = "proxy-dockerhub/grafana/grafana"
+        self.name = p.HARBOR + "/" + self.repo
+        self.image["imageName"] = self.name + ":" + self.channel
+        self.summary[:] = [self.name + ":1.0.0@" + digest(b"1.0.0")]
+        path = "/v2/" + self.repo + "/manifests/1.0.0"
+        self.assertIsNone(self.resolve())
+        self.assertIsNone(p.delayed_digest(self.repo, "1.0.0", path, digest(b"1.0.0")))
+        self.clock.return_value += p.WAIT
+        job = {"spec": {}, "status": {}}
+        lookup = p.kubernetes
+
+        def read(resource):
+            if (
+                resource
+                == "/apis/batch/v1/namespaces/monitoring/cronjobs/grafana-backup"
+            ):
+                return job
+            return lookup(resource)
+
+        with patch.object(p, "kubernetes", side_effect=read):
+            self.assertIsNone(self.resolve())
+            self.assertIsNone(p.delayed_digest(self.repo, "1.0.0", path))
+            job["status"] = {
+                "lastScheduleTime": "1970-01-08T00:00:00Z",
+                "lastSuccessfulTime": "1970-01-08T00:00:01Z",
+            }
+            self.assertEqual(self.resolve(), digest(b"1.10.0"))
+            self.assertEqual(
+                p.delayed_digest(self.repo, "1.0.0", path), digest(b"1.0.0")
+            )
+            job["status"]["active"] = [{}]
+            self.assertIsNone(self.resolve())
+            del job["status"]["active"]
+            self.clock.return_value += 30 * 3600
+            self.assertIsNone(self.resolve())
+
     def test_unsafe_sources_and_lost_history(self):
         self.headers["Link"] = "partial"
         with self.assertRaises(ValueError):
