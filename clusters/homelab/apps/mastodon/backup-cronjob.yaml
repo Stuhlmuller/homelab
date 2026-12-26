@@ -83,7 +83,7 @@ spec:
           volumes:
             - name: local-data
               persistentVolumeClaim:
-                claimName: mastodon-postgres-local
+                claimName: mastodon-postgres-debian13-local
                 readOnly: true
             - name: backup-data
               persistentVolumeClaim:

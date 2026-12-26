@@ -26,6 +26,8 @@ sources:
     resource: repo://clusters/homelab/apps/mastodon/kustomization.yaml
   - id: openwiki-source-3a727494f93122c71dfaca09
     resource: repo://clusters/homelab/apps/mastodon/owner-job.yaml
+  - id: openwiki-source-1af5b1ebcc6be9245fa5d11a
+    resource: repo://clusters/homelab/apps/mastodon/postgres.yaml
   - id: openwiki-source-30d84870eadd1257533db780
     resource: repo://clusters/homelab/apps/mastodon/prepare-database-job.yaml
   - id: openwiki-source-4301bd0984ddefae9a3aa9e4
@@ -98,10 +100,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/traefik/stack.hcl
   - id: openwiki-source-c930834bd7a98c0fced6f108
     resource: repo://projects/deluge-metrics/daemon-status.py
-generated: { by: "codex", at: "2026-12-26T20:22:07.906Z" }
+generated: { by: "codex", at: "2026-12-26T20:37:50.971Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T20:22:07.906Z
+    at: 2026-12-26T20:37:50.971Z
 ---
 
 # Workload Inventory
@@ -686,8 +688,10 @@ dumps use a separate 30 GiB NAS claim with 14-day retention. NAS media and
 backups share a failure domain; they are not independent disaster recovery.
 Preserve the database, media and stable encryption/signing keys during rollback.
 
-Mastodon reserves `mastodon-postgres-debian13-local` for a logical restore on
-`zimaboard-1`. Keep the active `mastodon-postgres-local` claim intact.
+Restore PostgreSQL 18 logically onto `mastodon-postgres-debian13-local` on
+`zimaboard-1` before starting the hardened server. UID 65534 must own the
+restored data directory. The server starts directly without initializing an
+empty database. Keep `mastodon-postgres-local` intact for rollback.
 
 The [Redis claims](../../clusters/homelab/apps/mastodon/storage.yaml)
 reserve separate retained NFSv4.1 targets for data and isolated restore.
