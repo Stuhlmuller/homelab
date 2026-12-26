@@ -13,12 +13,6 @@ inputs = {
       use_proxy_reader = true
       helm             = { name = "controllers.openclaw.containers.app.image.repository", tag = "controllers.openclaw.containers.app.image.tag" }
       }, {
-      alias            = "runtime-proxy"
-      image_name       = "harbor.stinkyboi.com/proxy-ghcr/openclaw/openclaw:2026.11.4"
-      source_paths     = ["clusters/homelab/apps/openclaw/values.yaml"]
-      use_proxy_reader = true
-      helm             = { name = "controllers.openclaw.containers.proxy.image.repository", tag = "controllers.openclaw.containers.proxy.image.tag" }
-      }, {
       # Keep 2.35.2 as the Nix floor. Promotion waits seven days after observing a new stable digest.
       alias            = "runtime-00-operator-toolbox"
       image_name       = "harbor.stinkyboi.com/proxy-dockerhub/nixos/nix:stable-semver-2.35.2"
@@ -31,12 +25,6 @@ inputs = {
       source_paths     = ["clusters/homelab/apps/openclaw/values.yaml"]
       use_proxy_reader = true
       helm             = { name = "controllers.openclaw.initContainers.01-runtime-storage.image.repository", tag = "controllers.openclaw.initContainers.01-runtime-storage.image.tag" }
-      }, {
-      alias            = "runtime-bootstrap-config"
-      image_name       = "harbor.stinkyboi.com/proxy-ghcr/openclaw/openclaw:2026.11.4"
-      source_paths     = ["clusters/homelab/apps/openclaw/values.yaml"]
-      use_proxy_reader = true
-      helm             = { name = "controllers.openclaw.initContainers.bootstrap-config.image.repository", tag = "controllers.openclaw.initContainers.bootstrap-config.image.tag" }
     }]
   }
   spec = {
