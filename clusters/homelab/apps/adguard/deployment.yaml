@@ -45,7 +45,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       initContainers:
         - name: config
-          image: harbor.stinkyboi.com/proxy-dockerhub/library/python:3.14.7-alpine3.23@sha256:218761489de417a6eb0808e264cbdd7043ec6659fe5a61898815e9848536541d
+          image: harbor.stinkyboi.com/proxy-dockerhub/library/python:alpine@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b
           imagePullPolicy: Always
           command: [python3, -I, -B, /app/init-config.py]
           args: [--gateway-callback, required]
