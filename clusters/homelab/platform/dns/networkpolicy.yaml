@@ -65,6 +65,7 @@ spec:
                 - adguard
                 - bulldozer
                 - n8n
+                - n8n-postgres-backup
                 - policy-bot
                 - renovate
         - matchLabels:

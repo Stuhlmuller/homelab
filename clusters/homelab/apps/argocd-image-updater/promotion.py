@@ -290,6 +290,10 @@ def backups_current(name, now):
         return False
     if name == "bazarr":
         return True
+    return media_database_current(now)
+
+
+def media_database_current(now):
     backup = latest_success("media-postgres-backup", now)
     return (
         backup is not None
@@ -298,19 +302,29 @@ def backups_current(name, now):
     )
 
 
+N8N = "mirror/n8n-io/n8n"
+POCKET_ID = "proxy-ghcr/pocket-id/pocket-id"
 ARCHIVES = {
     "proxy-dockerhub/grafana/grafana": ("monitoring", "grafana-backup"),
     "mirror/dhi.io/uptime-kuma": ("monitoring", "uptime-kuma-backup"),
     "proxy-dockerhub/seerr/seerr": ("media", "seerr-backup"),
-    "proxy-ghcr/pocket-id/pocket-id": ("pocket-id", "pocket-id-postgres-backup"),
+    POCKET_ID: ("pocket-id", "pocket-id-postgres-backup"),
+    N8N: ("automation", "n8n-postgres-backup"),
 }
 
 
+def archive_current(repository, now):
+    namespace, job = ARCHIVES[repository]
+    return latest_success(job, now, namespace=namespace) is not None
+
+
 def require_archive(repository, candidate):
-    if candidate and repository in ARCHIVES:
-        namespace, job = ARCHIVES[repository]
-        if latest_success(job, time.time(), namespace=namespace) is None:
-            return None
+    if (
+        candidate
+        and repository in ARCHIVES
+        and not archive_current(repository, time.time())
+    ):
+        return None
     return candidate
 
 
@@ -510,8 +524,24 @@ def media_digest(name, candidate):
         return candidate
 
 
+def postgres_ready(repository, tag):
+    # The registry serves a single digest to all consumers of the same tag.
+    names = {name for name, _, _ in channels(repository).get(tag, ())}
+    if not names or names - {"media-postgres", "n8n", "n8n-postgres", "pocket-id"}:
+        return False
+    now = time.time()
+    if "media-postgres" in names and not media_database_current(now):
+        return False
+    if names & {"n8n", "n8n-postgres"} and not archive_current(N8N, now):
+        return False
+    return "pocket-id" not in names or archive_current(POCKET_ID, now)
+
+
 def delayed_digest(repository, tag, path, digest=None):
     candidate = select_digest(path, time.time(), digest)
+    if candidate and repository == "proxy-dockerhub/library/postgres":
+        if not postgres_ready(repository, tag):
+            return None
     name = repository.removeprefix("mirror/linuxserver/")
     if name in MEDIA and repository == "mirror/linuxserver/" + name:
         return media_digest(name, candidate) if tag == "latest" else None

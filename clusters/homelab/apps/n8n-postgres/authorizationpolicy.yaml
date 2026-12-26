@@ -25,6 +25,7 @@ spec:
         - source:
             principals:
               - cluster.local/ns/automation/sa/n8n
+              - cluster.local/ns/automation/sa/n8n-postgres-backup
       to:
         - operation:
             ports: ["5432"]

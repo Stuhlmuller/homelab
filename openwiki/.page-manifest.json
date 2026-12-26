@@ -37,11 +37,11 @@
       "completedRunId": "d61ab1f5-285c-4ed8-a17a-3b49ec951683"
     },
     "/openwiki/architecture/storage-and-state.md": {
-      "gitHead": "8b0ea8e2f02dfe22b38e418ac650039a2cd2e7fa",
-      "sourceFingerprint": "sha256:3b70e3e846b7b1e54379dcad0461cb82db0dd9a918f54ee03fc917cc8abcfaed",
-      "pageVersion": "sha256:c478ad91e34f370d1fe8617fd70433dfe7c2528eaffdae012cb76406ff3555d7",
+      "pageVersion": "sha256:9d48edd35ada361719cf639f766234298df71faeb6645439e4edc75a6efea58d",
       "completedBy": "codex",
-      "completedRunId": "30cb0b41-accc-40d5-8f6d-cd495966a7ab"
+      "completedRunId": "6e9348c6-e523-49d5-949d-0bc26dc8fda3",
+      "gitHead": "ca73d7c3556dfc2914c82605e3781c8aafbe461e",
+      "sourceFingerprint": "sha256:8de6db3be5f347c27b465063b591427a875db9489c6c32a6e3756408b45c0842"
     },
     "/openwiki/evidence/openclaw-enterprise-acceptance.md": {
       "gitHead": "069f7393c75ef7c351316bdf0ab65c7aa899e1be",
@@ -65,11 +65,11 @@
       "completedRunId": "a24b6a2f-e1ca-4e2c-8643-16191c2f7077"
     },
     "/openwiki/guides/argocd-image-updater.md": {
-      "pageVersion": "sha256:1bff1a67ef0cb7ad47c4eff482ac870c37d8741bad2e0e85ccfa2566b502c8e3",
+      "pageVersion": "sha256:d24b84031bc6cf53a72af8ab983d021a0be3c93c58ea89d1cbdc831f6ebe8531",
       "completedBy": "codex",
-      "completedRunId": "69a2786a-7d60-4b92-b14b-986aa4f556ea",
-      "gitHead": "bc77b83c4dbd6abdb3a6ea13d24ab6a849aab2fc",
-      "sourceFingerprint": "sha256:fe88cedfa96e6d613cbe5873d6c7fa78974e449d374285f95ef019ef0c3aee07"
+      "completedRunId": "6e9348c6-e523-49d5-949d-0bc26dc8fda3",
+      "gitHead": "ca73d7c3556dfc2914c82605e3781c8aafbe461e",
+      "sourceFingerprint": "sha256:8de6db3be5f347c27b465063b591427a875db9489c6c32a6e3756408b45c0842"
     },
     "/openwiki/guides/arr-playback-policy.md": {
       "gitHead": "a3d39823d95c85cdb216cc685beaf518b396cfc7",
@@ -401,11 +401,11 @@
       "completedRunId": "00a7376b-f13c-4697-9c08-dd8e6bfd595a"
     },
     "/openwiki/runbooks/pocket-id.md": {
+      "gitHead": "bc77b83c4dbd6abdb3a6ea13d24ab6a849aab2fc",
+      "sourceFingerprint": "sha256:fe88cedfa96e6d613cbe5873d6c7fa78974e449d374285f95ef019ef0c3aee07",
       "pageVersion": "sha256:05c6cd655c5290e3633a7ec68b14769add48d58a4cc0a6da5506b85cebffbd23",
       "completedBy": "codex",
-      "completedRunId": "69a2786a-7d60-4b92-b14b-986aa4f556ea",
-      "gitHead": "bc77b83c4dbd6abdb3a6ea13d24ab6a849aab2fc",
-      "sourceFingerprint": "sha256:fe88cedfa96e6d613cbe5873d6c7fa78974e449d374285f95ef019ef0c3aee07"
+      "completedRunId": "69a2786a-7d60-4b92-b14b-986aa4f556ea"
     },
     "/openwiki/runbooks/runtime-isolation.md": {
       "gitHead": "069f7393c75ef7c351316bdf0ab65c7aa899e1be",

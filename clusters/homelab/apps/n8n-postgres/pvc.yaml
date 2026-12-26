@@ -36,3 +36,19 @@ spec:
   resources:
     requests:
       storage: 20Gi
+
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: n8n-postgres-backup-nfs41
+  namespace: automation
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+    argocd.argoproj.io/sync-wave: '-2'
+spec:
+  storageClassName: qnap-nfs41-retain
+  accessModes: [ReadWriteMany]
+  resources:
+    requests:
+      storage: 10Gi
