@@ -27,7 +27,7 @@ cannot create a session inside an application that needs one.
 | --- | --- | --- | --- | --- |
 | [Compass dashboard](../runbooks/homepage.md), Homepage 2.10.0, `4bc3722255a9` | Private Traefik, open to existing tailnet clients | Native OIDC tested | No user mapping needed | Keep dashboard open. Each linked app controls its own login. |
 | [AFFiNE](../../clusters/homelab/apps/affine/configmap.yaml) 0.27.2, `69c70101cc80` | Local accounts and restricted OAuth signup. | [Built-in OIDC provider](https://github.com/toeverything/AFFiNE/blob/v0.27.2/packages/backend/server/src/plugins/oauth/config.ts) with configurable claims. No paid prerequisite identified in the schema. | Unverified. | [Pocket ID](#local-workspace-sign-in) with verified email. Test existing-user binding and Desktop login. Avoid browser challenges for GraphQL, Socket.IO, blobs, MCP and sync. Verify the same workspace ID and ownership from desktop and web. |
-| [Langfuse](../../clusters/homelab/apps/langfuse/values.yaml) 4.105.0, web `14eefe28e9c0` | Pocket ID sign-in and retained bootstrap user. Project keys for ingestion. | [v4 custom OAuth provider](https://langfuse.com/self-hosting/security/authentication-and-sso) supports an issuer and OIDC scopes. No paid prerequisite listed for basic provider configuration. Verify enforcement entitlements separately. | Unverified. | [Pocket ID](#local-workspace-sign-in) with SSO-only registration. Keep organization and project permissions. Do not enable automatic email linking globally. Preserve SDK, OTLP, API and LiteLLM ingestion paths with native keys. A blanket redirect breaks traces. |
+| [Langfuse](../../clusters/homelab/apps/langfuse/values.yaml) 4.105.0, web `14eefe28e9c0` | Pocket ID only. Project keys for ingestion. | [v4 custom OAuth provider](https://langfuse.com/self-hosting/security/authentication-and-sso) supports an issuer and OIDC scopes. No paid prerequisite listed for basic provider configuration. Verify enforcement entitlements separately. | Unverified. | [Pocket ID](#local-workspace-sign-in) with SSO-only registration. Keep organization and project permissions. Do not enable automatic email linking globally. Preserve SDK, OTLP, API and LiteLLM ingestion paths with native keys. A blanket redirect breaks traces. |
 | [LiteLLM](../../clusters/homelab/apps/litellm/values.yaml) `d8cd8c5b8bde` | Native administration and master key, per-caller inference keys. | [Generic SSO](https://docs.litellm.ai/docs/proxy/admin_ui_sso) in the deployed 1.110.4 build has a free user cap. See [identity checks](#litellm-identity-checks). | Unverified. | Retain native login. An additional UI gate still leaves a second login. Keep inference, streaming, API authorization and management permissions intact. Verify direct callers and Langfuse attribution independently. |
 | [n8n](../../clusters/homelab/apps/n8n/) 3.6.8, `e58f2e66fe8f` | Native user management. Live public settings reported OIDC, LDAP and SAML login disabled and OIDC entitlement false. | [Self-hosted Enterprise](https://docs.n8n.io/user-management/oidc/) required for OIDC. | Unverified. | No seamless editor login with current features. Keep the editor session, push connection, API keys, OAuth callbacks, scheduled work and restricted self-API. Preserve [Funnel path controls](../runbooks/tailnet-ingress.md) and the blocked unsigned Emergency Bot path. |
 | [Fleet](../runbooks/fleet-free-entra.md) `d275699e4c96` | Entra console SAML and separate recovery user in the site contract. Device identity and MDM enrollment are independent. | [Fleet console SSO](https://fleetdm.com/guides/sso) uses SAML, supported in Fleet Free. No verified direct Pocket ID OIDC binding. | Unverified. | Keep Entra and emergency login. Do not challenge enrollment, check-in, Desktop, API or public device traffic. Preserve first-admin setup denial. Mac login and console sign-in have different owners. |
@@ -95,12 +95,39 @@ Keep automatic email linking disabled. Leave signup enabled because
 [Langfuse checks signup restrictions](https://github.com/langfuse/langfuse/blob/v4.105.0/web/src/server/auth.ts)
 during OAuth user creation too. `AUTH_DISABLE_USERNAME_PASSWORD=true` blocks
 password registration and login. Invite the Pocket ID email to the organization
-with the intended role before first login. For bootstrap recovery, restore
-closed signup and password login together. Preserve SDK ingestion and project keys.
+with the intended role before first login. Preserve SDK ingestion and project keys.
 
 Verify the exact callback, PKCE challenge and a completed user login
 before depending on either provider. Confirm an unassigned account cannot
 authorize. Existing application sessions may outlive group membership.
+
+### Emergency Langfuse owner recovery
+
+First restore Pocket ID and the original owner's `ai-admins` membership.
+Verify a fresh sign-in and the **Owner** role in Homelab. If that fails
+and urgent access is required, use a temporary local owner.
+
+1. Confirm the existing organization ID is `homelab`. Check the database
+   backup and ensure the recovery email is unique and operator-controlled.
+   Keep automatic account linking off.
+2. Generate a fresh SecureString through the [SSM catalog](../../IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl).
+   Wait for apply, then map it through the [ExternalSecret](../../clusters/homelab/apps/langfuse/externalsecret.yaml).
+   Never reuse a retired password or put its value in Git or logs.
+3. In one protected [values change](../../clusters/homelab/apps/langfuse/values.yaml),
+   set `signUpDisabled: true` and `AUTH_DISABLE_USERNAME_PASSWORD` to
+   `"false"`. Add web [initialization variables](https://langfuse.com/self-hosting/administration/headless-initialization)
+   `LANGFUSE_INIT_USER_EMAIL`, `LANGFUSE_INIT_USER_NAME` and
+   `LANGFUSE_INIT_USER_PASSWORD` (via `secretKeyRef`). Keep the existing
+   organization, project and keys. After sync, verify the temporary owner
+   can sign in over private HTTPS and public signup stays closed.
+4. Repair Pocket ID. Verify the original owner in a fresh browser session.
+   If a replacement identity is needed, invite its verified email as Owner
+   and restore SSO-only registration before its first sign-in.
+5. Remove all three user variables before deleting the temporary account.
+   Restore SSO-only settings, remove the temporary secret mapping and
+   retire its SSM parameter. Verify the original or replacement owner,
+   absence of the temporary user after restart, password rejection and
+   authenticated project API access.
 
 ### AFFiNE gateway health
 
