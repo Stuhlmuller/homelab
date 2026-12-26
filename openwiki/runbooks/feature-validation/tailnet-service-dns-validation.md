@@ -3,6 +3,13 @@ type: runbook
 title: "Quickstart: Validate Private Tailnet Service DNS"
 description: "Quickstart: Validate Private Tailnet Service DNS in the homelab."
 tags: [homelab, operations]
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T06:58:31.153Z
+sources:
+  - id: openwiki-source-11b0c1d09769ac6f8cf5b7b0
+    resource: repo://clusters/homelab/platform/tailnet-dns/values.yaml
+generated: { by: "codex", at: "2026-12-26T06:58:31.153Z" }
 ---
 
 # Quickstart: Validate Private Tailnet Service DNS
@@ -63,6 +70,6 @@ public records absent during resolver recovery.
 
 **Pause here for the owner.** Give the verified IP and ask the owner to add it as a **restricted `stinkyboi.com` nameserver** in tailnet DNS. If the owner uses an exit node for these clients, enable `Use with exit node` for that nameserver. No global nameserver or public record change is part of this handoff.
 
-After the owner reports the setting active, verify normal OS resolution from an ordinary tailnet client (for example with Python `socket.getaddrinfo`, not only `dig @server`), existing HTTPS, Fleet,
+After the owner reports the setting active, verify normal OS resolution from an ordinary tailnet client (for example with Python `socket.getaddrinfo`, not only `dig @server`), existing HTTPS,
 Harbor node pulls, native Cordium/API clients and Funnel callback restrictions. Then follow the current [26-name retirement gates](retire-public-app-dns-cutover.md) and ingress runbook. The apex retains public A and mail records, while all 27 approved names retain private answers. If any gate fails,
 keep the selected public records and restore private resolution through Argo/Terragrunt.

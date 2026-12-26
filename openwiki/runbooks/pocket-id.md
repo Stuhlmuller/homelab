@@ -9,7 +9,7 @@ sources:
 generated: { by: "codex", at: "2026-12-26T06:34:41.285Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T07:03:01.715Z
+    at: 2026-12-26T07:06:49.006Z
 ---
 
 # Pocket ID enrollment and recovery

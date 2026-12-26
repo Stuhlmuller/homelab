@@ -219,6 +219,8 @@ inputs = {
         replicas            = 2
         podManagementPolicy = "Parallel"
         metrics             = local.argocd_metrics
+        # Each shard must be able to run health checks under CPU contention.
+        resources = { requests = { cpu = "500m" } }
         podAnnotations = {
           "homelab.stuhlmuller.dev/sync-timeout-revision" = "v2"
         }
