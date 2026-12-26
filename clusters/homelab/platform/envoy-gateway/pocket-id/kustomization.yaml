@@ -43,6 +43,10 @@ patches:
                 io.cilium.k8s.policy.serviceaccount: grafana
                 app.kubernetes.io/name: grafana
             - matchLabels:
+                k8s:io.kubernetes.pod.namespace: harbor
+                io.cilium.k8s.policy.serviceaccount: harbor-core
+                app.kubernetes.io/component: core
+            - matchLabels:
                 k8s:io.kubernetes.pod.namespace: home-assistant
                 io.cilium.k8s.policy.serviceaccount: home-assistant
                 app.kubernetes.io/name: home-assistant
@@ -83,6 +87,7 @@ patches:
                   - cluster.local/ns/envoy-gateway-system/sa/envoy-media-deluge-7cd6f7ae
                   - cluster.local/ns/media/sa/seerr
                   - cluster.local/ns/monitoring/sa/grafana
+                  - cluster.local/ns/harbor/sa/harbor-core
                   - cluster.local/ns/home-assistant/sa/home-assistant
                   - cluster.local/ns/opengym/sa/opengym
                   - cluster.local/ns/immich/sa/immich
