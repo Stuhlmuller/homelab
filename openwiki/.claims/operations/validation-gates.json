@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:8d32ba45abf74427b034151aa893c6defc189751a51b161423aba15b451671b7",
+  "pageVersion": "sha256:94bed9c2e914252a45fa2f45061ef61ed1c8cd4efeba6ca4b4f64dbc8af76f71",
   "claims": [
     {
       "id": "claim_e34b7110aa27441f8c4013ef038b2c2a",
@@ -45,11 +45,11 @@
       "statement": "Langfuse values exclude zimaboard-2 through required node affinity.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/langfuse/values.yaml#L124-L131",
+          "resource": "repo://clusters/homelab/apps/langfuse/values.yaml#L131-L138",
           "version": "repo-lines-v1:sha256:89677d8f7a44a813f893e99a62f87467e803f95f468ca20ee366639bba05f489:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjRlZTRlZmM5N2Q5NTQyYmEzM2I1NWMzN2UwYWM3MzM4NGE3NTdhZDM2OGM4ODk4OTBlMTJhYzgwODhkNjFiYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzBlMTRjMTI5ZmYzOTQ4YjUzMjc2YzFjYmExYjI2NDI2ZjM1MThkNjZmODRlOTNiMzljNTVhNzAwMTNiNWQzMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzZjZWZhNGZhOGFjZTk0Zjg5YTdiYTVlMWI5YmNjMGY3YjVmOWNjYTcyMDRiMzEyZmI1ZWU5ODNiODhlZmRmMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzBhNmFkZjM3ZGU0NDIzYWI3NmY3YzQxNjM4YzMzNWJkZjBjODlhODRmN2E3M2UxOThlNDk5YjY0ZWE3MjFjNSJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/langfuse/values.yaml#L54-L63",
+          "resource": "repo://clusters/homelab/apps/langfuse/values.yaml#L59-L68",
           "version": "repo-lines-v1:sha256:f294adf771117fac2692cb0e872de4ff5555f410ea595754bfb051c9ff5c2c5f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVlZDdmN2NhYWFiNjhjYjUyNTczNWQ5NGYyYTM5ZWNjOTQ2NmFlOGI1N2E4ZTI3NDc1NzBlZWQ4MzNlZGYxNTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyYmZmNThlMGUyOTlmN2Q1NGY1N2Q1MGU3YmJhY2NkNTg3MmM3NjFjYjAzMTg0NTAzOTNkYTBlZTA4MmI0NDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk3OGU0NGEyY2JkMzA5YWI4ZjIxYjBmYWRmZDFjOGVkMTY2ZmQ1MTkzYjk3ODk2YzZiY2YzZmYzMmU4NzcxYTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU5YzNiZjBkN2IzODg2ZDM3M2RkYTI3ZmFhYjg0NGNmZGRjZTg4Nzk3OTBiODRkMGJkYjk5YjYzMTgyNGEzOTIifQ"
         }
       ]
@@ -148,15 +148,27 @@
     },
     {
       "id": "claim_79aea00a1ea04a78a3c29f754927d66c",
-      "statement": "The Istio stack uses the Harbor GHCR chart proxy at version 1.27.3.",
+      "statement": "All five Istio chart Applications select 1.27.3 from the Harbor GHCR proxy.",
       "evidence": [
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/istio/stack.hcl#L134-L141",
-          "version": "repo-lines-v1:sha256:47b4a53fcfcc8726d513dbecb55e026a657212d77e9a692869a05c2ed22b0146:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDk1YjhjNWJmODYzNzQzNjcxZGVmM2Y2MzBlYjIzMmQ1OWE3YTYzNGEwNzBmYzQzNmVlYzM3YTg2NzRlNmMzMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjNjZmYxZDQxNTNhNzhkYzgzZGE0ZjI1MjUyY2QxMDI1OTk3ZDAwODUzZGE5ZGQ1NDUwZWM3YzBhYWM2ZjcxNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjhhYjViZTM2YTgzNGNhYzA3MjMzMjQ5OTk0ZGMxZTk5NmNiNTgxY2RkMmVhODlmMGMwN2Y1ZjM2MGE4MmJhMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmY0YzM1ZjBkZDYzYjFkMDViN2MzOTQ3MTQzZGExZjNiOGI0YWY3MmZkZDFhYzNhMTAzYWJlNzAwNDlmMjQ2NiJ9"
+          "resource": "repo://IaC/homelab/us-west-2/apps/istio-cni/stack.hcl#L20-L23",
+          "version": "repo-lines-v1:sha256:9c08e3791ae0223801c51fb23d8329e8e8dc12000897f6a8a4e13691220a0f98:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjVhZjc5NjUzNjE2Njg2ZThhNDcyYjZhY2MzZDkxZjg5YmZhM2ZjZWU0MWEzNWY0ZmViMzdkNTE4OGY4ZTFkOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDQ4YTkwN2Y0NzE5ODNlMjBhYzA2MjZjYzEwNGM1NWE3YmQ4ZWU5ZDQwMTY1MjkyM2IyNjA1MWVkNDkyYzhmYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzczYjU4OTI1MjU5NGIxYzBlM2NiYjY4YWVhNTgxMDg2NmM4ZDRhNThhMTY1N2RiZDZiZDgzYjZkZDVjZDVhOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjA2MTI0NTM4YjFhMDAxOTllNzk3NWIxYjNiNTRlOTJmNmFhNGY3MGIzMDFiZmY3YWYyMjI5YjIwZWVhMTY2NiJ9"
         },
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/istio/stack.hcl#L34-L50",
-          "version": "repo-lines-v1:sha256:da7c97ce81c37c9603c430b905c31bb569eb55db1e0b47a01a7c29325d15b602:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5NWI4YzViZjg2Mzc0MzY3MWRlZjNmNjMwZWIyMzJkNTlhN2E2MzRhMDcwZmM0MzZlZWMzN2E4Njc0ZTZjMzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBjYTVmZmY1ZTQ2MjIwZTJjYmRhODJhYmU4Njg2MmQxM2M1YWY5OWUxMzc3MDViMDA4MWExMzQyMWJjMjNmN2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJhMzQ2MmNkNDIyZWQzZDY4Y2Y2YTczYWVlZjc3ZTI2MjUzODg3MjhlY2ZkZmYyYjgyZjlmYzRlMGEzZTRhODkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVmYzgxMTVjNzc1ZjU1YWI2YTQ0ZDRjYTQ5NGRkMDZiN2Q2MWMzNjg1NzgzMzRkZDc3MzM0OGY0MTA4MTU5MzgifQ"
+          "resource": "repo://IaC/homelab/us-west-2/apps/istio-gateway/stack.hcl#L20-L23",
+          "version": "repo-lines-v1:sha256:e685d315091ffbffbb513e94b7d3e58d9b4f7613e3e8476e9032c4832d9ee6d2:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjVhZjc5NjUzNjE2Njg2ZThhNDcyYjZhY2MzZDkxZjg5YmZhM2ZjZWU0MWEzNWY0ZmViMzdkNTE4OGY4ZTFkOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDQ4YTkwN2Y0NzE5ODNlMjBhYzA2MjZjYzEwNGM1NWE3YmQ4ZWU5ZDQwMTY1MjkyM2IyNjA1MWVkNDkyYzhmYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzczYjU4OTI1MjU5NGIxYzBlM2NiYjY4YWVhNTgxMDg2NmM4ZDRhNThhMTY1N2RiZDZiZDgzYjZkZDVjZDVhOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzBkN2E4YTFhMDIzZTU4ZjZlYzdjYWEwNDM0Mjc0Y2IyZTExNjA1N2ZiY2U4YzI0M2Y4OGU2MjNjY2Y4N2Q0OSJ9"
+        },
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/istio-ztunnel/stack.hcl#L20-L23",
+          "version": "repo-lines-v1:sha256:259d6a34ec1f3484a8e0460b132f48b62112e76841fc78da73012485cc63e737:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjVhZjc5NjUzNjE2Njg2ZThhNDcyYjZhY2MzZDkxZjg5YmZhM2ZjZWU0MWEzNWY0ZmViMzdkNTE4OGY4ZTFkOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDQ4YTkwN2Y0NzE5ODNlMjBhYzA2MjZjYzEwNGM1NWE3YmQ4ZWU5ZDQwMTY1MjkyM2IyNjA1MWVkNDkyYzhmYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzczYjU4OTI1MjU5NGIxYzBlM2NiYjY4YWVhNTgxMDg2NmM4ZDRhNThhMTY1N2RiZDZiZDgzYjZkZDVjZDVhOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTczMDlkNDgyM2I3YTg5NjYwYWRiNTFkMzgyYzFkYzExZmRlNDAxNmFhZTVmZjNmNzEzY2JlOWJmODg0YzRhMiJ9"
+        },
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/istio/stack.hcl#L14-L17",
+          "version": "repo-lines-v1:sha256:f5c5d9326e44f12dd9f27eab86b42af004c60178f79834bd1eb3dd47797005fe:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjVhZjc5NjUzNjE2Njg2ZThhNDcyYjZhY2MzZDkxZjg5YmZhM2ZjZWU0MWEzNWY0ZmViMzdkNTE4OGY4ZTFkOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDQ4YTkwN2Y0NzE5ODNlMjBhYzA2MjZjYzEwNGM1NWE3YmQ4ZWU5ZDQwMTY1MjkyM2IyNjA1MWVkNDkyYzhmYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzBiNzJmMjNjZjFmN2VjMzIwOTkzYzRhMGNiMzAxNTA1MjhiYmQzYTA0NjVlYjVkYWQ0MGRiN2E3YmViZTdhYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmEyZWNjYmRmNTgxMjFhNzg3MWMzZjY0MDYxNzRiNDQ1YTI4OWEyZGZlYWI0ZDZjNTJhYjQ1NzA3MGZhMWYzMiJ9"
+        },
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/istiod/stack.hcl#L20-L23",
+          "version": "repo-lines-v1:sha256:c4003547a0ba09768f4a10e0116adc24a4b0b40ef6a61cfed26c2f26cce9272c:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjVhZjc5NjUzNjE2Njg2ZThhNDcyYjZhY2MzZDkxZjg5YmZhM2ZjZWU0MWEzNWY0ZmViMzdkNTE4OGY4ZTFkOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDQ4YTkwN2Y0NzE5ODNlMjBhYzA2MjZjYzEwNGM1NWE3YmQ4ZWU5ZDQwMTY1MjkyM2IyNjA1MWVkNDkyYzhmYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzczYjU4OTI1MjU5NGIxYzBlM2NiYjY4YWVhNTgxMDg2NmM4ZDRhNThhMTY1N2RiZDZiZDgzYjZkZDVjZDVhOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTI4ZWZkNTUwNDMzOWY3NGIwZjJiNmVjODBmODY0ZjBlM2FiYjA1ZDk5MmI0MjgyMzBkMTFmZDBhZjVmMmVhNSJ9"
         }
       ]
     },
@@ -173,6 +185,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T10:23:34.590Z"
+    "at": "2026-12-26T18:46:26.958Z"
   }
 }

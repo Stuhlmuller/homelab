@@ -17,7 +17,7 @@ sources:
 generated: { by: "codex", at: "2026-12-26T08:28:56.394Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T08:28:56.394Z
+    at: 2026-12-26T18:46:26.958Z
 ---
 
 # Runtime Isolation
@@ -86,11 +86,8 @@ readiness, endpoint and traffic checks again. Removing a preference does not
 force the replacement back to its earlier node. Keep HPA, PDB, resources,
 images and mTLS policy intact throughout recovery.
 
-Image ownership stays in the Istio [stack's `pilot.image` Helm parameter](../../IaC/homelab/us-west-2/apps/istio/stack.hcl).
-That parameter takes precedence over the values file. A later explicit Harbor
-reference therefore requires a separate Terragrunt-owned Application change,
-using the existing catalog's exact tag/digest and reviewed publication/pull
-evidence. Preserve the cold-start recovery path because Harbor's registry listener
+Image Updater controls the [Istiod pilot image](../../IaC/homelab/us-west-2/apps/istiod/stack.hcl) through the Helm parameter `pilot.image`.
+Preserve the cold-start recovery path because Harbor's registry listener
 uses this ambient dataplane. Existing Talos registry mirrors can route an
 upstream image reference through Harbor without changing its declared identity.
 

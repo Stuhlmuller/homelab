@@ -24,8 +24,16 @@ sources:
     resource: repo://clusters/homelab/platform/tailnet-dns/secondary.yaml
   - id: openwiki-source-11b0c1d09769ac6f8cf5b7b0
     resource: repo://clusters/homelab/platform/tailnet-dns/values.yaml
+  - id: openwiki-source-4262ae3174f2db80918b72a0
+    resource: repo://IaC/homelab/us-west-2/apps/istio-cni/stack.hcl
+  - id: openwiki-source-511ea34b3cc9d26b564bf55d
+    resource: repo://IaC/homelab/us-west-2/apps/istio-gateway/stack.hcl
+  - id: openwiki-source-3ec09d0141936f596d24a1a5
+    resource: repo://IaC/homelab/us-west-2/apps/istio-ztunnel/stack.hcl
   - id: openwiki-source-448b545e6f61d70638ce3d37
     resource: repo://IaC/homelab/us-west-2/apps/istio/stack.hcl
+  - id: openwiki-source-7669f3e1c9e2bd464f924ad6
+    resource: repo://IaC/homelab/us-west-2/apps/istiod/stack.hcl
   - id: openwiki-source-bdda46b717c2e2415e19e8f3
     resource: repo://IaC/root.hcl
   - id: openwiki-source-a3ec8939cc4b10401bd16cd8
@@ -34,10 +42,10 @@ sources:
     resource: repo://projects/deluge-metrics/deluge-daemon-status-test.py
   - id: openwiki-source-10c0c61cbb86e3690d1b2247
     resource: repo://specs/005-retire-public-app-dns/spec.md
-generated: { by: "codex", at: "2026-12-26T10:23:34.590Z" }
+generated: { by: "codex", at: "2026-12-26T18:46:26.958Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T10:23:34.590Z
+    at: 2026-12-26T18:46:26.958Z
 ---
 
 # Validation Gates
@@ -649,7 +657,7 @@ Use these read-only checks after node recovery or an ambient configuration
 rollout. All must pass before closing the readiness finding; connector access
 alone is insufficient. Keep raw logs outside git.
 
-The [Istio stack](../../IaC/homelab/us-west-2/apps/istio/stack.hcl) references
+The [Istio base](../../IaC/homelab/us-west-2/apps/istio/stack.hcl) and its four chart Applications reference
 1.27.3 charts through Harbor's GHCR proxy. Compare the reconciled chart
 versions and running digests before using an upgrade inventory. A candidate
 file does not establish the live version.

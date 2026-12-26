@@ -7,6 +7,11 @@ inputs = {
   dependencies = []
   image_update = {
     images = [{
+      alias        = "multus"
+      image_name   = "ghcr.io/k8snetworkplumbingwg/multus-cni:v4.3.0-thick"
+      source_paths = ["clusters/homelab/platform/multus/multus.yaml"]
+      kustomize    = { name = "ghcr.io/k8snetworkplumbingwg/multus-cni" }
+      }, {
       alias            = "plugins"
       image_name       = "harbor.stinkyboi.com/proxy-dockerhub/rancher/hardened-cni-plugins:v1.10.0-build20261217"
       source_paths     = ["clusters/homelab/platform/multus/lan-dhcp.yaml"]

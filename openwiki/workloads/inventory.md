@@ -72,8 +72,16 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/argocd-image-updater/stack.hcl
   - id: openwiki-source-b43e765897483cf6058c4a30
     resource: repo://IaC/homelab/us-west-2/apps/cert-manager/stack.hcl
+  - id: openwiki-source-4262ae3174f2db80918b72a0
+    resource: repo://IaC/homelab/us-west-2/apps/istio-cni/stack.hcl
+  - id: openwiki-source-511ea34b3cc9d26b564bf55d
+    resource: repo://IaC/homelab/us-west-2/apps/istio-gateway/stack.hcl
+  - id: openwiki-source-3ec09d0141936f596d24a1a5
+    resource: repo://IaC/homelab/us-west-2/apps/istio-ztunnel/stack.hcl
   - id: openwiki-source-448b545e6f61d70638ce3d37
     resource: repo://IaC/homelab/us-west-2/apps/istio/stack.hcl
+  - id: openwiki-source-7669f3e1c9e2bd464f924ad6
+    resource: repo://IaC/homelab/us-west-2/apps/istiod/stack.hcl
   - id: openwiki-source-81eb22463f7e995fa8bd3b58
     resource: repo://IaC/homelab/us-west-2/apps/mastodon/stack.hcl
   - id: openwiki-source-9c3fe2e8035c7eb9d09bfd26
@@ -86,10 +94,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/traefik/stack.hcl
   - id: openwiki-source-c930834bd7a98c0fced6f108
     resource: repo://projects/deluge-metrics/daemon-status.py
-generated: { by: "codex", at: "2026-12-26T17:28:59.724Z" }
+generated: { by: "codex", at: "2026-12-26T18:46:26.958Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T17:28:59.724Z
+    at: 2026-12-26T18:46:26.958Z
 ---
 
 # Workload Inventory
@@ -959,3 +967,10 @@ PVC and orphaned Secret.
 PostgreSQL and verified logical archives use separate retained claims.
 The first enrollment listener is isolated from Tailscale. Existing apps
 keep their current authentication until recovery and pilot testing.
+
+## Istio chart ownership
+
+The istio Application owns the base and mesh resources. Separate Applications
+istiod, istio-cni, istio-ztunnel and istio-gateway each render one chart.
+Image Updater writes the image parameter for each chart. Renovate tracks chart
+versions. The gateway injector reads the proxy image from the Pod annotation.
