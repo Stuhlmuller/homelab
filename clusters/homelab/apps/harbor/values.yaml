@@ -133,8 +133,17 @@ core:
   existingXsrfSecret: harbor-secrets
   existingXsrfSecretKey: CSRF_KEY
   secretName: harbor-token-signing
-  configureUserSettings: >-
-    {"auth_mode":"db_auth","self_registration":false,"project_creation_restriction":"adminonly"}
+  extraEnvVars:
+    - name: HARBOR_OIDC_SECRET
+      valueFrom:
+        secretKeyRef: {name: harbor-oidc, key: password}
+    - name: CONFIG_OVERWRITE_JSON
+      value: >-
+        {"auth_mode":"oidc_auth","self_registration":false,"project_creation_restriction":"adminonly",
+        "oidc_name":"Pocket ID","oidc_endpoint":"https://id.stinkyboi.com","oidc_verify_cert":true,
+        "oidc_client_id":"homelab-harbor","oidc_client_secret":"$(HARBOR_OIDC_SECRET)",
+        "oidc_scope":"openid,profile,email,groups","oidc_groups_claim":"groups",
+        "oidc_group_filter":"^infrastructure-admins$","oidc_auto_onboard":true,"oidc_user_claim":"preferred_username"}
   resources:
     requests: {cpu: 750m, memory: 256Mi}
     limits: {cpu: "2", memory: 768Mi}
