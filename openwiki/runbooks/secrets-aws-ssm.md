@@ -16,10 +16,10 @@ sources:
     resource: repo://clusters/homelab/apps/renovate/externalsecret.yaml
   - id: openwiki-source-1f0ad12bbff1986d64be6620
     resource: repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-26T08:14:05.129Z" }
+generated: { by: "codex", at: "2026-12-26T08:20:25.493Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T08:14:05.129Z
+    at: 2026-12-26T08:20:25.493Z
 ---
 
 # AWS SSM Secret References

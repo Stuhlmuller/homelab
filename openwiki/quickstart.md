@@ -4,12 +4,14 @@ title: "Homelab OpenWiki"
 description: "Task routes to homelab architecture, workload owners, bug diagnosis, validation, and agent skills."
 tags: [homelab, navigation, agents]
 sources:
+  - id: openwiki-source-0f2091252a9c3383cef44ad0
+    resource: repo://.agents/skills/openwiki/SKILL.md
   - id: openwiki-source-8037e2358a2c4f9b2c722a11
     resource: repo://AGENTS.md
 generated: { by: "codex", at: "2026-12-26T06:10:50.932Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T07:03:58.984Z
+    at: 2026-12-26T08:16:22.916Z
 ---
 
 # Homelab OpenWiki

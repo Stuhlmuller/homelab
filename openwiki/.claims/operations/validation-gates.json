@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4f515d029ec44e0b00bfdc84fb73914158646785f8c9d9c2a5f077e4ade78a6b",
+  "pageVersion": "sha256:c417470446ad312d8fd052cf8ea332a6d5eede2dee8574a578ad3d8791df5762",
   "claims": [
     {
       "id": "claim_e34b7110aa27441f8c4013ef038b2c2a",
@@ -56,15 +56,15 @@
     },
     {
       "id": "claim_d241cdf1ec014386b9b591f2d4b4f425",
-      "statement": "Repository validation renders app and platform overlays, tests media recovery and verifies workflow policy.",
+      "statement": "Repository validation renders app, platform and Argo CD self-management overlays, tests media recovery and verifies workflow policy.",
       "evidence": [
         {
-          "resource": "repo://.github/workflows/validate.yml#L108-L123",
-          "version": "repo-lines-v1:sha256:21f805f4328965092ef566d6e174ade470f2a7124c8c8f66f1648a0053baeef8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUyNTBlOGFmN2EyNWMzZTA4ZjZlOTllODhhNDM5MDkxZDcyNDFhZWVlYjEyYTg0YWYxMjdmZmQxZmQyNGJlNWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQyZjMyMTMxNTMwOWY2YjIzYzgzNTI5NjgxZDAwZWVjZWNkZWFkNmFhODdmNjAyOThjMjU3MzFmZTY3N2E1MzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFjNjYxYWFjMGViODhmNjY3YjgzZDBiODBmM2U5OGM4OTg3MmFiNTk4ZWFjMWQwMThhNzg1NzI2ODBjOTMwYWEifQ"
+          "resource": "repo://.github/workflows/validate.yml#L134-L142",
+          "version": "repo-lines-v1:sha256:5d77a1595fc5ddb6bce2969b0e96d03f9b95ae3a6f8dc300c63153db16d5135d:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTY3NTlmODQ2N2IzMTg2OGM1ZmVlMWU0Yjc4NzBmNzkxODJjYzAyNmE4NDA4NDY2OTlhODZlNGJiODkzMjQ0MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjBiZDRiZDk0ZTY4OTM2YjdmYmNlNWY0N2ZlMzI5MWMxZDhkMDVmZWZhNmRhMWIwZmVlYTViZjVkNGNiYzlkMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjM0ODNiOTZkOWIyNDQyMDMwMDE2OGFiMGE1NzU3NTk2YjY4MTE5NTE2OThmMGJlYTM1YWYzN2YwZTYxYWJlMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGQ1YzFmMjE2NmVlMjIyNTFmOTNlYWJiNzgyNzc0YWZlYmUzNjBiMjExNzU4NDE2ODZlOTUzNGFmMTUyMThkOSJ9"
         },
         {
-          "resource": "repo://.github/workflows/validate.yml#L36-L51",
-          "version": "repo-lines-v1:sha256:6043beb9acacf87cd6c914589f14fd87260058719ddeff84c9945212807bcddc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIxYmE3MGJmODE3ZGM3MTkwOTMxNTdmZDY0ODNhMDQ2MWQ1NzMwMWJlNzcyOGI2ZjJhOTI5NGQyY2YxYTEzZDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYzMjRmYmQwZGE3MzQwYTQwYWI2NDIwMGY1OTU3YTI0ODRiNTNiMTc3MjZiODg4OWQ1OTBmOTZjMTMyMzY2M2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNhNTRkMTc5MTEyZjRmYzllZTM1MWQ2YzZmOTI2NmUzMjI2MDgxOWM2ZjA4NzllYzUyZGMwNzdhNmE4ZmI3ZWIifQ"
+          "resource": "repo://.github/workflows/validate.yml#L53-L60",
+          "version": "repo-lines-v1:sha256:74cedc74bf5c5209b2d5d67372ff3495eb72259c317d861a7802d45667430b6c:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjFiYTcwYmY4MTdkYzcxOTA5MzE1N2ZkNjQ4M2EwNDYxZDU3MzAxYmU3NzI4YjZmMmE5Mjk0ZDJjZjFhMTNkMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjhlYmJiMDZlMDBmZWQ2ZTFkZmFkZmMxMmU5MDIxZjE2NjQ3Nzk0Y2UwZmMxMTIyMDVjOGU1ZDg3ZjViZTNjMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjMyNGZiZDBkYTczNDBhNDBhYjY0MjAwZjU5NTdhMjQ4NGI1M2IxNzcyNmI4ODg5ZDU5MGY5NmMxMzIzNjYzYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTY2NzJkOTczODM3YjdmNDQxZDRkNTk3NGI1YmVlMzE4MDZhMWU3MjFhYjRkMzY5MmQ3OGY4ZDhmNmUyNjM0MCJ9"
         }
       ]
     },
@@ -141,7 +141,7 @@
       "statement": "Production apply checks the fetched main revision and tracked file differences via Terragrunt hooks.",
       "evidence": [
         {
-          "resource": "repo://IaC/root.hcl#L99-L120",
+          "resource": "repo://IaC/root.hcl#L97-L118",
           "version": "repo-lines-v1:sha256:de926c6d253ca27234c6a5025340b253ccdee633d26ab2ec410106bbff03f902:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjNjE2MWZiZmU1YjM2ZTA4MGFhOThlMGI4MDQzNGIyZjUzNDczN2EzMzEyYmVhYWNkYjkxMjU5OGYxZDUwZmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIzOGQzMjk0MWM5YmE0NWMzZWJjZmYwYzkyNmQxZmQwMWFiYjliZDQ4MGNhYjc3Y2ZmY2ZhNGQ1MGU2MjQzMjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEyYjk2ZWNiNGVkMjA4OWQ3N2EyYTc4MDUwODBjNTdiY2U0ZjQ2ZmJhODYxYjlhOGQyOTNmOWEzMDgzMzZiMmUifQ"
         }
       ]
@@ -173,6 +173,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T07:37:15.479Z"
+    "at": "2026-12-26T08:14:49.531Z"
   }
 }

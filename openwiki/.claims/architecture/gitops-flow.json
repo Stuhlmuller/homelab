@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a240951dc18d23643a92d2f4cf55f0a481ef2be7196caf80dfe218a10d093609",
+  "pageVersion": "sha256:af0be46bb8012b19b6e5f676d02f78973081c7a48f375f4996a8bf0e1b02b02c",
   "claims": [
     {
       "id": "claim_0f406983655244d4a8a09171533840a5",
@@ -83,10 +83,20 @@
           "version": "repo-lines-v1:sha256:59a44dc1c9fc99a96beae28f787648ad3dbc091f3c0bdc8b5ebc8da8ab99a41b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyNmNlZTk5YTc3N2QwZjFkZGY2YWFiNzU0M2Q4NzlhNGYxY2Y2ODFkNTc5ODg2YTJjNGFlYjAzNDkzYjQ5MDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU4MzI2MDJiNzc5MjUzMzBkODM0OWI4N2QyNjAxZWU0YmUwODUwNWE1MGU0OTZmMThiMmM1MDU5Y2M0MTVhNzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg2MzZiNDcyNDM2MmM2NGNlMDM4MWQ1M2NmOTI0ZThjMmM4NDYzYzY0OWI5N2YxZGI3YzYwOTg3MTRmMWM1YjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUzMGU2MDg5YzQ0ODAxNmZmZGNiOWY4NTBiODJlMzhiYzdmMGVhNjFmY2NmODNkNGFjNmNkYzA4NGQwMzM4MzMifQ"
         }
       ]
+    },
+    {
+      "id": "claim_480a6392b44a40d299b423ad77c7eee6",
+      "statement": "The Maintainerr project permits the acquisition Git source and existing OCI chart in the media namespace, with cluster access limited to the named local volume and storage class.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/argocd/self-management/maintainerr-appproject.yaml#L8-L23",
+          "version": "repo-lines-v1:sha256:69cb2e484e83a1d4e8888238967eb54ec7645372cc33255f126a691b60c6b8bf:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUzMTI4ODI4ZTg4NjBiYzdlYWVmYzJkODA0M2VkYjc3ZmY0MWRmY2IxNGU5NmZhNjFkYzhmYjFlYTE2MjBiNzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAyN2U0M2RmZWQyNjVmMjAzZmRmYThjMGRjYWE1Zjc0OTg4Njc3NjNkNTk2NzcxOTZmNzRhNzdiODA3MmM5NWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE1Yjc4YjQwMTdlYmE4MWE3ZjRmNTkzOGM4ZGRjZmUxOGU0MjllMmJjNjY2NzUxOWI3YjJkZTI4OTVkNTg4MDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI3OTg0M2JkZjM3MzEzMjQ0MjQ3ZGZmZGNhZWJiZmIxNzdjNTMwNDQ0NzRkOTUyNjMxNDQwYWRiNWU5OGMzNDMifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T08:14:05.129Z"
+    "at": "2026-12-26T08:20:25.493Z"
   }
 }

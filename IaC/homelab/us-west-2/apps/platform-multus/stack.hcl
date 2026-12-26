@@ -5,6 +5,15 @@ locals {
 inputs = {
   defaults     = local.shared.argocd_defaults
   dependencies = []
+  image_update = {
+    images = [{
+      alias            = "plugins"
+      image_name       = "harbor.stinkyboi.com/proxy-dockerhub/rancher/hardened-cni-plugins:v1.10.0-build20261217"
+      source_paths     = ["clusters/homelab/platform/multus/lan-dhcp.yaml"]
+      use_proxy_reader = true
+      kustomize        = { name = "harbor.stinkyboi.com/proxy-dockerhub/rancher/hardened-cni-plugins" }
+    }]
+  }
   spec = {
     destination = {
       namespace = "kube-system"
@@ -13,6 +22,7 @@ inputs = {
       {
         repoURL        = local.shared.repo_url
         path           = "clusters/homelab/platform/multus"
+        kustomize      = {}
         targetRevision = local.shared.target_revision
       }
     ]
