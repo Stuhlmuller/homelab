@@ -60,9 +60,49 @@ spec:
             k8s:io.kubernetes.pod.namespace: media
             app.kubernetes.io/name: bazarr-reconcile
             io.cilium.k8s.policy.serviceaccount: bazarr-reconcile
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: uptime-kuma
+            io.cilium.k8s.policy.serviceaccount: uptime-kuma
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: traefik
+            app.kubernetes.io/name: traefik
+            io.cilium.k8s.policy.serviceaccount: traefik
       toPorts:
         - ports:
             - {port: "15008", protocol: TCP}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+            io.cilium.k8s.policy.serviceaccount: coredns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: media
+            app.kubernetes.io/name: sonarr
+            io.cilium.k8s.policy.serviceaccount: sonarr
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: media
+            app.kubernetes.io/name: radarr
+            io.cilium.k8s.policy.serviceaccount: radarr
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}
+    - toFQDNs:
+        - matchName: api.subvault.tv
+        - matchName: www.feliratok.eu
+        - matchName: feliratok.eu
+        - matchName: yifysubtitles.ch
+      toPorts:
+        - ports: [{port: "443", protocol: TCP}]
 ---
 apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy
@@ -77,7 +117,10 @@ spec:
   rules:
     - from:
         - source:
-            principals: ["cluster.local/ns/media/sa/bazarr-reconcile"]
+            principals:
+              - cluster.local/ns/media/sa/bazarr-reconcile
+              - cluster.local/ns/traefik/sa/traefik
+              - cluster.local/ns/monitoring/sa/uptime-kuma
       to:
         - operation:
             ports: ["6767"]
@@ -99,6 +142,10 @@ spec:
             k8s:io.kubernetes.pod.namespace: media
             app.kubernetes.io/name: bazarr-reconcile
             io.cilium.k8s.policy.serviceaccount: bazarr-reconcile
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: media
+            app.kubernetes.io/name: bazarr
+            io.cilium.k8s.policy.serviceaccount: bazarr
       toPorts:
         - ports:
             - {port: "15008", protocol: TCP}
@@ -116,7 +163,9 @@ spec:
   rules:
     - from:
         - source:
-            principals: ["cluster.local/ns/media/sa/bazarr-reconcile"]
+            principals:
+              - cluster.local/ns/media/sa/bazarr-reconcile
+              - cluster.local/ns/media/sa/bazarr
       to:
         - operation:
             ports: ["8989"]
@@ -138,6 +187,10 @@ spec:
             k8s:io.kubernetes.pod.namespace: media
             app.kubernetes.io/name: bazarr-reconcile
             io.cilium.k8s.policy.serviceaccount: bazarr-reconcile
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: media
+            app.kubernetes.io/name: bazarr
+            io.cilium.k8s.policy.serviceaccount: bazarr
       toPorts:
         - ports:
             - {port: "15008", protocol: TCP}
@@ -155,7 +208,9 @@ spec:
   rules:
     - from:
         - source:
-            principals: ["cluster.local/ns/media/sa/bazarr-reconcile"]
+            principals:
+              - cluster.local/ns/media/sa/bazarr-reconcile
+              - cluster.local/ns/media/sa/bazarr
       to:
         - operation:
             ports: ["7878"]
