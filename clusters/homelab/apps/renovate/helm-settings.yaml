@@ -33,6 +33,7 @@ patch: |-
                   - --prune-stale-branches=false
                   - '--dependency-dashboard={"enabled":false,"title":"Harbor Helm mirror upgrade dashboard"}'
                   - --automerge=false
+                  - --pr-hourly-limit=0
                   - --pin-digests=false
                   - --draft-p-r=true
                   - --repository-cache=disabled

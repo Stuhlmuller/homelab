@@ -12,7 +12,7 @@ inputs = {
         prune    = false
         selfHeal = false
       }
-      retry = { limit = 0 }
+      retry = { limit = 5 }
     }
     sources = [
       {

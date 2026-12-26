@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:3c4267ae2a9ae4157e55375b39f7df2a15a2c594e8e74e069a9b441657189fa9",
+  "pageVersion": "sha256:75e0d1d4795f13cda78a7793cacf83ac722706347c98d839d8597989e2c3c712",
   "claims": [
     {
       "id": "claim_004a242bd3b448daa43d4f841d8c20c4",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/cleanuparr/kustomization.yaml",
-          "version": "repo-file-v1:sha256:664fd727ae9545eb323f592cc80d13a6e3ba890f59db5bf021000a8431be7912"
+          "version": "repo-file-v1:sha256:e5f8078a9a787a2e2b98c98bf8cca9eda7d7008cf7063ff47baca68b05175f08"
         },
         {
           "resource": "repo://clusters/homelab/apps/cleanuparr/values.yaml#L1-L8",
@@ -21,7 +21,7 @@
       "statement": "The bootstrap verifies dry-run mode and configures an hourly public stall rule with a 168-strike threshold and a reset on progress.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/cleanuparr/reconcile_and_backup.py#L136-L165",
+          "resource": "repo://clusters/homelab/apps/cleanuparr/bootstrap.py#L136-L165",
           "version": "repo-lines-v1:sha256:da2375ac3e52189581a03b8a4638da7240eb9b6aed5d2cfa8c791149e9fab3be:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU1ODVjM2U4MTA0ZWZmMzA3MjJmYzM0MGZiZjY3OTBkNGNlMWY3NDc1MDAxMjE3OTliODAwZTllYzc3ZTBhMDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAzZGE3N2JjMjJhMDhjNmZkYTVjYWRlZDk3MGFmNTM2MDRlNTAyYzkwOGQyMjE0ZDZlMzUwYmM1YzJmZTQ3NTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFkM2NiNjU2YzQxNjhiZjc2MTYwNTYzNmNlYmJhZTRhNzEzZTk1MzQxMDZiZjdlMTcwN2EwZTYzMzIxNjE4NGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ5YzBmNDczYTRiOTAxZDlkNjkwY2I1Mjg2ZDliZjNhZTgwYTI0NGE5ZTFmMzk1OTk4MWNkNmM3Y2JmNjAyYjcifQ"
         }
       ]
@@ -29,6 +29,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T05:58:02.198Z"
+    "at": "2026-12-26T05:18:26.107Z"
   }
 }

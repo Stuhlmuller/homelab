@@ -3,7 +3,7 @@ type: reference
 title: "OpenClaw Enterprise Acceptance Ledger"
 description: "OpenClaw Enterprise Acceptance Ledger for the homelab."
 tags: [homelab, evidence]
-generated: { by: "codex", at: "2026-12-26T05:58:02.198Z" }
+generated: { by: "codex", at: "2026-12-26T05:57:46.668Z" }
 sources:
   - id: openwiki-source-00d374aa17b82a33b8b28024
     resource: repo://clusters/homelab/apps/openclaw/runtime-backup.yaml
@@ -11,15 +11,14 @@ sources:
     resource: repo://clusters/homelab/apps/openclaw/values.yaml
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T05:58:02.198Z
+    at: 2026-12-26T05:57:46.668Z
 ---
 
 # OpenClaw Enterprise Acceptance Ledger
 
-The legacy deployment now requests one replica with scheduled backups suspended.
-The following acceptance record predates that restart.
-
-Historical status: **legacy stopped; archive independently verified; replacement pending**.
+The shutdown and archive checks below record an earlier migration window.
+The legacy configuration now requests one replica and keeps scheduled backups
+suspended. Verify that writers have stopped before any new offline capture.
 Platform prerequisites have only offline source validation. No live upgrade,
 firewall enforcement, Envoy route or isolated canary is active; measured nodes
 do not admit an isolated canary without evicting unrelated stateful workloads.

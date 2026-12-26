@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:5181344953b49368ad5353b970967cbd4c8069a14cc32860795b164ddb832302",
+  "pageVersion": "sha256:abc9d161d83e0f15e6760aa52e231a44ec3b09f8bbccba4c2fda43fc7340be1d",
   "claims": [
     {
       "id": "claim_81d091bfd2d74d578b85cb519e8ce854",
-      "statement": "The single-replica legacy OpenClaw deployment pins 2026.9.5 and checks the Discord plugin against the gateway version.",
+      "statement": "The legacy OpenClaw deployment requests one replica, pins 2026.9.5 and checks the Discord plugin against the gateway version.",
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L1-L10",
@@ -71,6 +71,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T05:58:02.198Z"
+    "at": "2026-12-26T05:57:46.668Z"
   }
 }

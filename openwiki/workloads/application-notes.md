@@ -12,10 +12,10 @@ sources:
     resource: repo://clusters/homelab/apps/radarr/values.yaml
   - id: openwiki-source-8412fea3ae511bb478ea11c7
     resource: repo://clusters/homelab/apps/sonarr/values.yaml
-generated: { by: "codex", at: "2026-12-26T05:58:02.198Z" }
+generated: { by: "codex", at: "2026-12-26T05:57:46.668Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T05:58:02.198Z
+    at: 2026-12-26T05:57:46.668Z
 ---
 
 # Application Notes
@@ -543,3 +543,9 @@ The emptyDir starts fresh and loses data on pod replacement. The staged QNAP cla
 AgentBox runs one runc box on acer with its original local claims. Only pilot A leaves
 the zero-pod Cilium maintenance hold. Check actual memory pressure alongside requests.
 For rollback, revert replica counts in Git before reverting automated sync.
+
+OpenClaw resolves its pinned toolbox through GitHub and the Nix cache using
+Cilium DNS tracking and named HTTPS destinations. Check the toolbox init logs
+for download errors. Kagent retries transient Argo health evaluation failures
+up to five times. The LiteLLM application reconciles the AgentBox inference
+proxy in ai. The pilot identity and its egress policy remain in pilot A.

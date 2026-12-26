@@ -40,6 +40,10 @@ patches:
                 app.kubernetes.io/name: home-assistant
                 app.kubernetes.io/controller: home-assistant
             - matchLabels:
+                k8s:io.kubernetes.pod.namespace: opengym
+                io.cilium.k8s.policy.serviceaccount: opengym
+                app.kubernetes.io/name: opengym
+            - matchLabels:
                 k8s:io.kubernetes.pod.namespace: immich
                 io.cilium.k8s.policy.serviceaccount: immich
                 app.kubernetes.io/name: immich
@@ -70,6 +74,7 @@ patches:
                   - cluster.local/ns/envoy-gateway-system/sa/envoy-media-deluge-7cd6f7ae
                   - cluster.local/ns/monitoring/sa/grafana
                   - cluster.local/ns/home-assistant/sa/home-assistant
+                  - cluster.local/ns/opengym/sa/opengym
                   - cluster.local/ns/immich/sa/immich
                   - cluster.local/ns/affine/sa/affine
                   - cluster.local/ns/langfuse/sa/langfuse

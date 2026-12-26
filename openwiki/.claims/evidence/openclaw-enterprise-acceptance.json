@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:bf9754f2ca09f89e1878b7c40da49ef10b55be412d6ca693d292c388e0f191fb",
+  "pageVersion": "sha256:741fde6fff68a317ad64988fb36b52d145cbf7b9409eb652430ce630c22a0050",
   "claims": [
     {
       "id": "claim_5458f709b9be47e9b4a2ffafe0aad1cd",
-      "statement": "The legacy OpenClaw deployment requests one replica and its backup schedule remains suspended.",
+      "statement": "The legacy OpenClaw deployment requests one replica and the backup schedule remains suspended.",
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/openclaw/runtime-backup.yaml#L9-L16",
@@ -19,6 +19,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T05:58:02.198Z"
+    "at": "2026-12-26T05:57:46.668Z"
   }
 }

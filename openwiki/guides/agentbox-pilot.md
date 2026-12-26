@@ -57,7 +57,7 @@ the temporary admission denial while changing the network owner.
    Use the operator path for
    [steady Cilium and Istio isolation](../../clusters/homelab/platform/cilium/agentbox-isolation.yaml)
    and the policy documents in the
-   [inference companion](../../clusters/homelab/apps/agentbox-foundation/acer/inference.yaml).
+   [inference companion](../../clusters/homelab/apps/litellm/agentbox-inference.yaml).
    Dry-run the exact replacements and check ownership and field conflicts first.
    The `agentbox-runtime-egress` name replaces the older manual grant in
    place. Verify its former CIDRs and the inference proxy's former
@@ -81,7 +81,7 @@ the temporary admission denial while changing the network owner.
    the retained workspace. Check the restored workspace and authenticated
    exec after restart. After checking the pending Pod UID and network identity,
    release its initializer through the existing authenticated exec path with
-   `kill -USR1 1` in `initialize-data`. If any required path fails, return
+   `bash scripts/agentbox-release-acer.sh` using the current kubectl context. The script verifies the pod UID, IP, service account and ready Cilium endpoint before signaling the initializer. If any required path fails, return
    replicas to zero and reinstate the maintenance denial before debugging
    policy.
 
@@ -122,7 +122,7 @@ Direct access to LiteLLM, the API and unrelated Pods must remain blocked.
    the pilot and retain both claims. Wait for the reviewed gateway revision.
    Verify ordinary Multus primary and the exact operator-owned network
    policies above before applying the paused
-   [inference endpoint](../../clusters/homelab/apps/agentbox-foundation/acer/inference.yaml).
+   [inference endpoint](../../clusters/homelab/apps/litellm/agentbox-inference.yaml).
    Confirm the reviewed diff keeps zero replicas. After a separately reviewed
    resume, recreate only the proxy after a proxy ConfigMap change.
 
