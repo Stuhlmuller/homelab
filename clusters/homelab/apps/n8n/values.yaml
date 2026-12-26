@@ -19,7 +19,7 @@ controllers:
       wait-for-postgres:
         image:
           repository: harbor.stinkyboi.com/proxy-dockerhub/library/postgres
-          tag: 18.4-bookworm@sha256:882236b897e39051d2368c5ccc6cda944904723506b2dfc97f2a8f5bc9afa382
+          tag: 18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
         env:
           DB_POSTGRESDB_PASSWORD_FILE: /run/secrets/n8n-postgres/DB_POSTGRESDB_PASSWORD
         command:
