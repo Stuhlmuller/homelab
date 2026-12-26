@@ -322,6 +322,7 @@ spec:
                 - immich-tailnet
                 - langfuse-tailnet
                 - litellm-tailnet
+                - openclaw-tailnet
                 - maintainerr-tailnet
                 - n8n-tailnet
                 - pocket-id-tailnet
