@@ -10,7 +10,7 @@ spec:
   refreshInterval: 1h
   secretStoreRef:
     kind: ClusterSecretStore
-    name: aws-ssm
+    name: eso-harbor-proxy-dhi-pull
   target:
     name: harbor-proxy-dhi-pull
     creationPolicy: Owner
@@ -18,12 +18,9 @@ spec:
     template:
       engineVersion: v2
       type: kubernetes.io/dockerconfigjson
-      data:
-        .dockerconfigjson: >-
-          {"auths":{"harbor.stinkyboi.com/proxy-dhi":{
-          "auth":"{{ printf "robot$proxy-dhi+pull:%s" .password | b64enc }}"
-          }}}
+      mergePolicy: Merge
   data:
-    - secretKey: password
+    - secretKey: .dockerconfigjson
       remoteRef:
-        key: /homelab/harbor/proxy-dhi-pull-password
+        key: harbor-proxy-dhi-pull
+        property: .dockerconfigjson
