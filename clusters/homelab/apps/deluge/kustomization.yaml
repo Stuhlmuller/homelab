@@ -5,7 +5,11 @@ components:
   - ../../components/mesh-default-deny
   - ../../../../projects/deluge-metrics
   - ../../components/exclusive-batch
+  - ../../components/ambient-gateway
+  - ../../components/publish-gateway
+  - ../../components/compass
 resources:
+  - httproute.yaml
   - backup-cronjob.yaml
   - restore-verification.yaml
   - namespace.yaml
@@ -16,6 +20,7 @@ resources:
   - wireguard-egress.yaml
   - serviceaccounts.yaml
   - virtualservice.yaml
+  - oidc.yaml
 configMapGenerator:
   - name: deluge-catalog-recovery
     files:

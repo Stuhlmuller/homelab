@@ -58,8 +58,3 @@
         href: https://policy-bot.stinkyboi.com
         description: GitHub App policy evaluator and webhook receiver.
         icon: mdi-shield-check
-- Productivity:
-    - AFFiNE:
-        href: https://affine.stinkyboi.com
-        description: Collaborative documents, whiteboards, and knowledge base.
-        icon: affine.png

@@ -201,6 +201,36 @@ mount the matching copy of the media volume. Start Immich only after the
 restore completes. Check the restored account, albums, and original files
 before switching traffic. Do not overwrite the only retained copy.
 
+### Independent recovery on Acer
+
+The [retained recovery volume](../../clusters/homelab/apps/immich/recovery.yaml)
+is prebound to `immich-recovery-local` outside the database path. It
+protects against NAS loss. Acer failure also loses this copy and the live
+database, so keep the daily dumps on QNAP. The 12 GiB request is advisory.
+Check real disk space before each manual checkpoint. Leave enough for the
+live database and the previous verified copy. There is no automatic refresh.
+
+1. Test operator GPG signing and decryption. Record the application and
+   database image digests. Check that no production Pod mounts the archive.
+   Use short-lived, tokenless Pods labeled
+   `app.kubernetes.io/name=immich-recovery` outside all Service selectors.
+   Verify the namespace default deny in both directions before transfer.
+2. Follow [Immich's online ordering](https://docs.immich.app/administration/backup-and-restore/#backup-ordering).
+   Stream a fresh PostgreSQL custom-format dump first, then a tar of the
+   read-only library including hidden markers. Exclude the redundant
+   `postgres-dumps` directory. Sign and encrypt both streams on the operator
+   host. Only ciphertext may enter the dedicated archive writer. Use a
+   private new staging directory and refuse overwrites.
+3. Flush, remount read-only, compare both SHA-256 hashes and verify both
+   signatures and decryption before accepting the pair. Keep keys outside
+   Kubernetes. Restore into bounded isolated scratch with no production
+   mounts or credentials. Compare user, album and asset counts and verify
+   every original against its restored database checksum. Discard an
+   inconsistent capture and retry. Concurrent uploads may leave extra files.
+4. Verify the restored application locally, remove temporary Pods and keep
+   only the encrypted pair and private receipts. Pause updates if recovery
+   fails. Check compatibility before rolling back a migrated database.
+
 ### Stage and qualify the NFSv4.1 PostgreSQL target
 
 The retained `immich-postgres-data-nfs41` claim reserves a separate QNAP
