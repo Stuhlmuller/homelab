@@ -229,7 +229,7 @@ inputs = {
         # Reserve CPU for the full health check during concurrent manifest renders.
         resources = {
           requests = {
-            cpu    = "600m"
+            cpu    = "800m"
             memory = "320Mi"
           }
         }
