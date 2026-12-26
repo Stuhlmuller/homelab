@@ -33,6 +33,7 @@ spec:
     - oci://codeberg.org/k8s-gateway/charts/k8s-gateway
     - ghcr.io/langfuse/langfuse-k8s/charts
     - harbor.stinkyboi.com/mirror/helm
+    - harbor.stinkyboi.com/proxy-ghcr/argoproj/argo-helm
     - docker.io/envoyproxy
   destinations:
     - server: https://kubernetes.default.svc

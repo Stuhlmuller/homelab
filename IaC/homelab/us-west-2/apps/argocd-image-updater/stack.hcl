@@ -8,7 +8,7 @@ inputs = {
   spec = {
     sources = [
       {
-        repoURL        = "harbor.stinkyboi.com/mirror/helm"
+        repoURL        = "harbor.stinkyboi.com/proxy-ghcr/argoproj/argo-helm"
         chart          = "argocd-image-updater"
         path           = "."
         targetRevision = "1.5.4"
