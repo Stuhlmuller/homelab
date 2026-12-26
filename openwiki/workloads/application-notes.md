@@ -466,26 +466,21 @@ or node memory-pressure event; keep source downloads for recovery.
 ## Prowlarr network policy
 
 The [Prowlarr policies](../../clusters/homelab/apps/prowlarr/networkpolicy.yaml)
-select the ambient Deployment. Traefik, the retained Istio gateway, Uptime
-Kuma, Radarr and Sonarr reach TCP 9696 over HBONE using their own service
-accounts. Health probes use loopback. Prowlarr uses CoreDNS on TCP and UDP
-53 and reaches media PostgreSQL and the two Arr APIs over HBONE. Keep Radarr
-and Sonarr paused until their separate reactivation.
+select the ambient Deployment. The Envoy gateway, Uptime Kuma, Radarr and
+Sonarr reach TCP 9696 over HBONE using their own service accounts. Health
+probes use loopback. Prowlarr reaches media PostgreSQL and the two Arr APIs
+over HBONE.
 
-The configured indexer uses HTTPS. Direct downloads and an internal proxy
-are disabled. Public TCP 443 would also grant access to upstream registries.
-Keep this policy in Cilium audit until a separate exact destination rule
-covers the indexer and verified redirects. Keep private URLs and account
-details outside Git. Before enforcing, check indexer health, DNS and TLS
-destination matches, registry denial and the database connection.
+Cilium observes CoreDNS answers on TCP and UDP 53 so it can allow TCP 443
+to addresses learned for the configured indexer, `iptorrents.com`. The DNS
+wildcard preserves existing lookups. It grants no general HTTPS access.
+Check redirect hosts before adding any further destinations.
 
-Hold automatic sync on the affected Applications before merging. Enroll
-one media client at a time before enabling strict database identity.
-Reconcile Prowlarr's policies after its Deployment. Verify the private UI,
-Kuma `/ping`, PostgreSQL-backed readiness and authenticated traffic from
-the retained gateway. Verify Arr peers when they resume. Stop on unexpected
-denials and revert the affected policies through GitOps before reverting
-ambient enrollment.
+If Radarr reports unavailable indexers, check Prowlarr's failure history.
+A 429 from Prowlarr can indicate local backoff after a connection timeout.
+Verify DNS and TLS from Prowlarr, then check for a successful indexer query
+after backoff expires. Confirm unrelated registry HTTPS remains blocked.
+Revert the policy change through GitOps to remove the indexer grant.
 
 ## QNAP media playback policy
 
