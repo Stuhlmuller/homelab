@@ -11,7 +11,7 @@ sources:
 generated: { by: "codex", at: "2026-12-26T07:30:53.569Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T07:30:53.569Z
+    at: 2026-12-26T08:00:48.971Z
 ---
 
 # Kubernetes images in Harbor
@@ -147,7 +147,9 @@ curl rows select native imports.
 
 Harbor pulls the Docker Hardened Images listed in `DHI_CHANNELS` in
 `clusters/homelab/apps/harbor/reconcile_registry.py` hourly. The PostgreSQL rule
-tracks both `17-debian13` and `18-debian13` with one tag filter. Argo CD stays on the 3.4 series for chart compatibility.
+tracks `17-debian13` and `18-debian13`. The pgvector rule tracks
+`pg16-debian13` and `pg17-debian13`. Argo CD stays on the 3.4 series for
+chart compatibility.
 Deployment digests stay pinned. After rotating the read-only Docker token
 in SSM, allow up to one hour for `harbor-dhi-pull` to refresh and four more
 for `harbor-dhi-sync` to update the registry credential and reconcile rules.

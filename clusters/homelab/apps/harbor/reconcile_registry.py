@@ -200,6 +200,7 @@ DHI_CHANNELS = (
     ("mysql", "8.4-debian13", "mirror/dhi.io"),
     ("vpa-recommender", "1-debian13", "mirror/dhi.io"),
     ("postgres", "{17,18}-debian13", "mirror/dhi.io"),
+    ("pgvector", "pg{16,17}-debian13", "mirror/dhi.io"),
 )
 
 

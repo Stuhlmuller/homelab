@@ -51,11 +51,11 @@
       "completedRunId": "ee0d6bab-44d5-4c16-aad7-478d46a42714"
     },
     "/openwiki/guides/application-recovery.md": {
+      "gitHead": "36a8d3c9cb28ce708d12ac94a8a4ff920424439a",
+      "sourceFingerprint": "sha256:a688518d3cee6dfd2939c0b5e87105bc63755825c618a4edb32a29db20c0af87",
       "pageVersion": "sha256:0760bed15c967f6fe9b3cf43bcb22ac24149f9fba11d5af603ed6782cec9fb13",
       "completedBy": "codex",
-      "completedRunId": "9d57f579-cba5-46b4-b58e-ea7c4483ba77",
-      "gitHead": "36a8d3c9cb28ce708d12ac94a8a4ff920424439a",
-      "sourceFingerprint": "sha256:a688518d3cee6dfd2939c0b5e87105bc63755825c618a4edb32a29db20c0af87"
+      "completedRunId": "9d57f579-cba5-46b4-b58e-ea7c4483ba77"
     },
     "/openwiki/guides/argocd-app-onboarding.md": {
       "gitHead": "069f7393c75ef7c351316bdf0ab65c7aa899e1be",
@@ -93,11 +93,11 @@
       "completedRunId": "ee0d6bab-44d5-4c16-aad7-478d46a42714"
     },
     "/openwiki/guides/harbor-image-mirroring.md": {
-      "gitHead": "8612bc5d864b8e3668c957258c9ccc26a1ffd4c9",
-      "sourceFingerprint": "sha256:c234d7af820d6a189e47e8b37608b3fd29fe031af9e4b73f22fbcd18bc7bae45",
-      "pageVersion": "sha256:600141ff5f27f25203319b9ac5a3f7b0fd74c6a31acb23c58d802cebc22c86e5",
+      "pageVersion": "sha256:b890c42648570a008b1ff01798b2ba8e1c4c938c5aa5e266f3cfc4d97c68bbef",
       "completedBy": "codex",
-      "completedRunId": "579220a8-c0f3-497e-bc60-003f43b8b599"
+      "completedRunId": "a37f252e-2fd2-48ef-bad5-9275b0d06993",
+      "gitHead": "65c7f78aecf2830f3972b7c570e13ffc9e642baa",
+      "sourceFingerprint": "sha256:6c7052bb6ed78ae2b245cc59920de71b07b3021e15b35cce333487ac1553d61b"
     },
     "/openwiki/guides/kagent.md": {
       "gitHead": "c72c83fcbd0dc7661fcc54a45ba5343f1abd1aa5",
@@ -408,11 +408,11 @@
       "completedRunId": "832cffa8-7c5c-4e98-90cb-84efb4b33699"
     },
     "/openwiki/runbooks/tailnet-ingress.md": {
-      "gitHead": "559355cc68484c5fc536bb31af6db79c3f2d00a1",
-      "sourceFingerprint": "sha256:e68c309715a4be84a3ba416687865baccef9cd07bf1408edb18c84093edbe2ab",
-      "pageVersion": "sha256:f438f1706b474ba6b37900b68a48b72c480cde3fe1fb4131039028e79c6b47d1",
+      "pageVersion": "sha256:28121a9c0c466c2147c1b041d6e64f5d958e6b052067dbbaeb4dfd7463aa4dda",
       "completedBy": "codex",
-      "completedRunId": "ccb8e821-84bf-49af-8fea-7b2d3244ff70"
+      "completedRunId": "a37f252e-2fd2-48ef-bad5-9275b0d06993",
+      "gitHead": "65c7f78aecf2830f3972b7c570e13ffc9e642baa",
+      "sourceFingerprint": "sha256:6c7052bb6ed78ae2b245cc59920de71b07b3021e15b35cce333487ac1553d61b"
     },
     "/openwiki/runbooks/talos-control-plane-maintenance.md": {
       "gitHead": "5858e1ffa7273a5a880e042a6f680e90018e4177",
@@ -443,11 +443,11 @@
       "completedRunId": "55878048-1b2b-4f77-beb3-8e2f7608db76"
     },
     "/openwiki/workloads/inventory.md": {
-      "gitHead": "c74b0e7136625acd80e5362e371e7dbd26ff2afe",
-      "sourceFingerprint": "sha256:3974ff8884781e80e77c4d53995b5c5b3d28af244d4e2137fa8ea42a03338382",
-      "pageVersion": "sha256:d3c4c5a32e73d28c070a7bc6245815c4003d16cb73f83433fb2a2233632ae6aa",
+      "gitHead": "65c7f78aecf2830f3972b7c570e13ffc9e642baa",
+      "sourceFingerprint": "sha256:6c7052bb6ed78ae2b245cc59920de71b07b3021e15b35cce333487ac1553d61b",
+      "pageVersion": "sha256:7b80ee1d106cb2e43780c45e2172264bb4d4bcabbaf8a928d581d9e3e6c2261a",
       "completedBy": "codex",
-      "completedRunId": "93809f7d-3db9-4e6f-9280-ed9521f50f7e"
+      "completedRunId": "4f6ee54b-c53f-42a1-b22c-9b32b3ae20c8"
     }
   }
 }
