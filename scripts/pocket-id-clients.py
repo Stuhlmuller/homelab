@@ -5,11 +5,12 @@ import base64
 import json
 import subprocess
 
+SEERR_CALLBACKS = [
+    "https://seerr.stinkyboi.com/login",
+    "https://seerr.stinkyboi.com/profile/settings/linked-accounts",
+]
+
 NATIVE_CLIENTS = {
-    "seerr": [
-        "https://seerr.stinkyboi.com/login",
-        "https://seerr.stinkyboi.com/profile/settings/linked-accounts",
-    ],
     "opengym": ["https://gym.stinkyboi.com/api/oidc/callback"],
     "home-assistant": ["https://home.stinkyboi.com/auth/oidc/callback"],
     "grafana": ["https://grafana.stinkyboi.com/login/generic_oauth"],
@@ -23,7 +24,6 @@ NATIVE_CLIENTS = {
 }
 
 NATIVE_GROUPS = {
-    "seerr": ("media-users",),
     "opengym": ("gym-users",),
     "home-assistant": ("home-users",),
     "grafana": ("monitoring-users", "monitoring-admins"),
@@ -109,6 +109,7 @@ def provision_client(api, app, secret, owner, names, callbacks):
 def main():
     parser = argparse.ArgumentParser()
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--seerr", action="store_true")
     mode.add_argument("--adguard", action="store_true")
     mode.add_argument("--uptime-kuma", action="store_true")
     mode.add_argument("--media-admins", action="store_true")
@@ -142,6 +143,10 @@ def main():
     users = [u for u in api("users")["data"] if u["id"] == owner]
     if len(users) != 1 or not users[0]["isAdmin"] or users[0].get("disabled"):
         raise ValueError("Expected the original enrolled administrator")
+    if args.seerr:
+        provision_client(api, "seerr", password("media", "seerr-oidc"),
+                         owner, ("media-users",), SEERR_CALLBACKS)
+        return
     if args.uptime_kuma:
         provision_client(api, "uptime-kuma", password("monitoring", "uptime-kuma.oidc", "client-secret"),
                          owner, ("monitoring-admins",), ["https://uptime-kuma.stinkyboi.com/oauth2/callback"])
@@ -154,7 +159,7 @@ def main():
             register(api, app, owner, password("media", app + ".oidc", "client-secret"), media=True)
         return
     for app in args.app or ["grafana"]:
-        namespace = {"grafana": "monitoring", "seerr": "media"}.get(app, app)
+        namespace = "monitoring" if app == "grafana" else app
         register(api, app, users[0]["id"], password(namespace, app + "-oidc"))
 
 

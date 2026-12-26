@@ -5,7 +5,7 @@ description: "Envoy access, mesh authorization and paired SQLite and settings re
 tags: [media, seerr, restore]
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T07:35:28.338Z
+    at: 2026-12-26T07:40:04.748Z
 sources:
   - id: openwiki-source-b0f5f10bed10ce59debb3f73
     resource: repo://clusters/homelab/apps/seerr/backup-cronjob.yaml
@@ -21,7 +21,7 @@ sources:
     resource: repo://clusters/homelab/apps/seerr/values.yaml
   - id: openwiki-source-2920a01be3fb4c9b893d1acd
     resource: repo://scripts/pocket-id-clients.py
-generated: { by: "codex", at: "2026-12-26T07:35:28.338Z" }
+generated: { by: "codex", at: "2026-12-26T07:40:04.748Z" }
 ---
 
 # Seerr
@@ -38,7 +38,7 @@ OIDC preview by digest through Harbor's Docker Hub cache. The backup job
 still uses the stable GHCR image. Keep image updates paused until the
 target release supports linked accounts and its migrations are verified.
 
-Register the confidential client with `scripts/pocket-id-clients.py --app seerr`
+Register the confidential client with `scripts/pocket-id-clients.py --seerr`
 using the [registration procedure](pocket-id.md#client-registration).
 The client restricts access to `media-users`. With the writer stopped, set
 `main.applicationUrl` to `https://seerr.stinkyboi.com` and enable
