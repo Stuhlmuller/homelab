@@ -15,6 +15,7 @@ resources:
   - deluge-vpn-prometheusrules.yaml
   - deluge-vpn-servicemonitor.yaml
   - istio-podmonitors.yaml
+  - cilium-egress.yaml
   - externalsecret.yaml
   - operator-policy.yaml
   - namespace.yaml
