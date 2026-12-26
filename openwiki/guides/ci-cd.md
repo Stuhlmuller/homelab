@@ -3,15 +3,15 @@ type: runbook
 title: "CI/CD Pipeline"
 description: "CI/CD Pipeline for the homelab."
 tags: [homelab, guides]
-verified:
-  - by: openwiki/0.7.0
-    at: 2026-12-26T06:10:24.539Z
 sources:
   - id: openwiki-source-cb3a8a3b9e69747d8a6feacf
     resource: repo://.policy.yml
   - id: openwiki-source-8037e2358a2c4f9b2c722a11
     resource: repo://AGENTS.md
 generated: { by: "codex", at: "2026-12-26T06:10:24.539Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T06:39:30.162Z
 ---
 
 <!-- markdownlint-disable MD013 -->
@@ -371,7 +371,7 @@ the check with a [short-lived Talos reader](repo-rules.md#cilium-route-preflight
 [Terragrunt Apply](../../.github/workflows/terragrunt-apply.yml) selects
 `homelab-ci` in the runner’s `~/.kube/config`, which both the
 [Kubernetes provider](../../IaC/kubernetes-provider.hcl) and the
-[bootstrap Helm provider](../../IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl)
+[bootstrap Helm provider](../../IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl)
 read. Only the tailnet suffix goes to MagicDNS. Check **Verify Kubernetes
 apply access** for a `yes` on the merge run. It checks permission to update
 Argo CD Applications without changing one, even when the push filter selects

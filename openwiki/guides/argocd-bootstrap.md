@@ -112,7 +112,7 @@ and its prune protection.
 ## Dex SSO
 
 The bundled Dex connector uses the Microsoft Entra issuer and Argo CD URL
-declared in the [unit](../../IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl).
+declared in the [unit](../../IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl).
 Register `https://argocd.stinkyboi.com/api/dex/callback` in Entra. Use
 `openid`, `profile`, and `email` scopes and emit group membership through the
 `groups` claim. The connector allows Entra to omit `email_verified` and uses

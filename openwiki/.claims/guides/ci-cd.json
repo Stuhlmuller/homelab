@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4ba47659fcade8b25b71d7b4966866c276f66e4666bd420f329f648e4766e88b",
+  "pageVersion": "sha256:fce8441bdce56d38c48a8702483905b5f356132131be17085a6c559a608e11e2",
   "claims": [
     {
       "id": "claim_2f35fbd3e3cc4a588a634900236c8bef",
@@ -11,7 +11,7 @@
           "version": "repo-file-v1:sha256:541c4699b2d88107fb1288961abe85cc75982b9abed48f6d570887e5269b93eb"
         },
         {
-          "resource": "repo://AGENTS.md#L69-L69",
+          "resource": "repo://AGENTS.md#L79-L79",
           "version": "repo-lines-v1:sha256:cfbc3034be4c5b5c917bcf834ce045c69f9045473d55a0273da4bdccf8903be9:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2ZiYzMwMzRiZTRjNWI1YzkxN2JjZjgzNGNlMDQ1YzY5ZjkwNDU0NzNkNTVhMDI3M2RhNGJkY2NmODkwM2JlOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2ZiYzMwMzRiZTRjNWI1YzkxN2JjZjgzNGNlMDQ1YzY5ZjkwNDU0NzNkNTVhMDI3M2RhNGJkY2NmODkwM2JlOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTY0YWEyNGE1NWE4ZDkzODVkYjdjMGI5YjAyNTRkMmIwYjhhOTViZDU1MGQ5MGYxMDJlM2FjZWRiOGZiMzI3YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDUxZTM0OWVmMDAzMTJjNTJlMzkwZmM4ZDZkZTY3NTQ1M2Y1ZTZmNTVjMDdmMWU5ZDNhODI3MWMyMDg1ZTcxMyJ9"
         }
       ]
@@ -19,6 +19,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T06:10:24.539Z"
+    "at": "2026-12-26T06:39:30.162Z"
   }
 }
