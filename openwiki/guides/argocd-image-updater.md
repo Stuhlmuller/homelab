@@ -20,10 +20,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/seerr/stack.hcl
   - id: openwiki-source-c0298bf2a9abe434d64356e2
     resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf
-generated: { by: "codex", at: "2026-12-26T20:26:22.481Z" }
+generated: { by: "codex", at: "2026-12-26T22:07:28.007Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T20:26:22.481Z
+    at: 2026-12-26T22:07:28.007Z
 ---
 
 # Argo CD Image Updater
@@ -859,7 +859,8 @@ Grafana uses `monitoring/grafana-backup`, Uptime Kuma uses
 [Pocket ID](../runbooks/pocket-id.md#backup-and-recovery) uses
 `pocket-id/pocket-id-postgres-backup` for issuer upgrades.
 [n8n](../architecture/storage-and-state.md#n8n-postgresql-18-migration)
-uses `automation/n8n-postgres-backup`.
+uses `automation/n8n-postgres-backup`. The same successful backup is required
+before Image Updater promotes CloudNativePG backup tools for n8n.
 LiteLLM waits for the [database restore check](../../clusters/homelab/apps/litellm/backup/backup.yaml)
 in `ai/litellm-postgres-backup`. A successful dump alone cannot release the image.
 Langfuse web, worker, ClickHouse, pgvector (Docker Hub and DHI) and Valkey wait for the

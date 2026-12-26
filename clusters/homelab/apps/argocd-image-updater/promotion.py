@@ -556,6 +556,7 @@ def media_digest(name, candidate):
 PYTHON = "proxy-dockerhub/library/python"
 PYTHON_HELPERS = {"adguard", "argocd-image-updater", "devlake", "platform-storage"}
 SHARED = {
+    "proxy-ghcr/cloudnative-pg/postgresql": {"n8n-postgres"},
     OPENCLAW: {"openclaw"},
     "proxy-dockerhub/nixos/nix": {"openclaw"},
     PYTHON: PYTHON_HELPERS | {"openclaw", "harbor-runtime"},
