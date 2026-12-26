@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:824e55fb5d1a983eb466d0c21a2900e1eab94c8505f6ebb9fc8b90742292089f",
+  "pageVersion": "sha256:8fe9f7ec296493f6bba094627eeee52c109ab73ca88838315557230755d25934",
   "claims": [
     {
       "id": "claim_0c892e80af0141478bd286bcbb3f9366",
@@ -81,10 +81,24 @@
           "version": "repo-lines-v1:sha256:8ef9e41745cd01e978ab97147632d90e59beef998ef40876b01ba5a9c7d1dd74:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI2OTI4MjI1OGVhN2JkODlmYmFkYjJhNjMyY2M5NDNmM2UxMGQwZTg4ZDEyNDViZTNkNmJiZTE1MjMzZWIxMTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJjM2VkZjJlYzRlOGRiYWVjYTg5OTJmYmMwMWE3NzdiNmQ5NTFlMTYzZDEzMWU5NmRmMTUzY2NkNThkZmRiYTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVlYjcwMmYyYWE5ZDcwODUxOTc3ODAxMzlmM2E2OTA3YTUxM2M4NzQxYTU1Y2ZiMjEzNjMwNzk5NDIzNWI0NTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
+    },
+    {
+      "id": "claim_1ef0cceddefb4c35a8dc42fc2127ffd6",
+      "statement": "Deluge backup and restore verification mount only the daily subdirectory of the archive claim, keeping previous archives outside rotation.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/deluge/backup-cronjob.yaml#L87-L89",
+          "version": "repo-lines-v1:sha256:03f75fb989c61c786352a805db66bd3e80d2db2e508aaef7cdb932a00f16279a:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWFhYjRiODhlNTYyNmVhMjY0ZjgwZTBmYjIyODAwMzM2M2FmNjliOGQ4NDlmYjQyNzY1MjE4NDZkOTM3MzFkYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDJjYTIzNDE0NDI0Njg4MWQzZjM5NTE4YzA3YTM2YmE1NzUwYjYxMzVkNTNjY2JhNzc4Yjg4YTNjMDA0ODdiMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmQzMWVlMjA0Y2M2MDk0YzQ4YTZmNzhmYWE1OWEwMzdhODBmNzliYjAzZDY1ZDIzOGIwNzg4ZDRmZTIwMjE2MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDAyMDM2MTA5ZTNhZmNhZWM5MjdiNjc1YjE1YzVkY2MyY2ZkMTU5NGYxOGU0MThiMTVlM2JkMzk5ZjlmMDhkOCJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/deluge/restore-verification.yaml#L107-L109",
+          "version": "repo-lines-v1:sha256:153a3430d0cd6f09333e2ebea65f56e707810ee168b3f657193fe8f2247110ad:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzAxMDQyZmFmMjI5MDEzYmY3YmNkNWFjMDJmNzRkMTkwY2E0MTMwYTNjMTcxYjI2YmE3NTZlNDVlN2ZhYjU1NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzM5NWNmZTYwNzhhNGVjNWQyMmZmYWRjZWM2MGUxMDgxMTBiMDBiOGUzY2ViOGMyNDA0OTIxNGI1NWZhMThiOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTE1ZWQwMDhiNmM1Y2YxNzRhZjAzMTQzZjJiYzEzMTNhNjRlZGEyYjg4YTJjZDg5YjViYmNkYWFlNDU4NTc2OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2Q0MTQxMDBlZWQ1MThkMWU1ZGVmNmQ0MGRkMDEzYmQ5ODQwZjk2NTRjMDM3YzhkZmUzNmU4ZTdiNmVhY2JiMiJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T17:39:06.882Z"
+    "at": "2026-12-26T18:15:34.611Z"
   }
 }

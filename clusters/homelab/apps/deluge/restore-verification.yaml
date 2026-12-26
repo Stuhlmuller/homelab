@@ -30,7 +30,7 @@ metadata:
     app.kubernetes.io/part-of: homelab-media
     homelab.stuhlmuller.dev/batch: exclusive
 spec:
-  suspend: true
+  suspend: false
   schedule: "50 3 * * *"
   timeZone: America/Los_Angeles
   concurrencyPolicy: Forbid
@@ -105,7 +105,7 @@ spec:
                 capabilities:
                   drop: [ALL]
               volumeMounts:
-                - {name: archive, mountPath: /backup, readOnly: true}
+                - {name: archive, mountPath: /backup, subPath: daily, readOnly: true}
                 - {name: scratch, mountPath: /scratch}
                 - {name: rehearsal, mountPath: /rehearsal, readOnly: true}
             - name: deluge
