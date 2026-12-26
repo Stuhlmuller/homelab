@@ -6,8 +6,10 @@ tags: [homelab, guides]
 generated: { by: "codex", at: "2026-12-26T07:52:08.601Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T07:57:10.127Z
+    at: 2026-12-26T17:28:16.235Z
 sources:
+  - id: openwiki-source-001f802d0fb7e135696b08da
+    resource: repo://IaC/homelab/us-west-2/operator/terragrunt.stack.hcl
   - id: openwiki-source-da1c62ec7717f978964e0a11
     resource: repo://IaC/terragrunt-catalog/modules/aws-github-actions-role-policy/main.tf
 ---
@@ -81,13 +83,8 @@ or recovery-account state changes as part of that source cleanup.
 
 ## Media backup storage and certificate federation
 
-`IaC/homelab/us-west-2/operator/media-backup-storage` owns the dedicated S3
-bucket, IAM Roles Anywhere trust anchor/profile/role, CA and encrypted SSM
-parameters for media backups. It requires an existing federated administrator
-session. The workload CI role checks the resulting runtime contract and grants
-External Secrets access to the exact parameter paths; it cannot administer the
-identity or apply this operator unit. Follow the private saved-plan procedure
-and recovery guidance in [media cloud backup](media-cloud-backup.md).
+The [retired media uploader](media-cloud-backup.md) has no operator unit.
+The application and etcd backup units have separate storage and identities.
 
 ## Etcd Offsite Backup Storage
 
