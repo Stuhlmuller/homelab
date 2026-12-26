@@ -18,7 +18,7 @@ def digest(body):
     return "sha256:" + hashlib.sha256(body).hexdigest()
 
 
-def registry_client(self):
+def registry_client(self, base=BASE):
     server = p.ThreadingHTTPServer(("127.0.0.1", 0), p.Registry)
     self.addCleanup(server.server_close)
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -27,7 +27,7 @@ def registry_client(self):
     self.addCleanup(client.close)
 
     def get(endpoint, expected=200):
-        client.request("GET", BASE + endpoint)
+        client.request("GET", base + endpoint)
         response = client.getresponse()
         self.assertEqual(response.status, expected)
         return response.read()
@@ -40,6 +40,39 @@ class PromotionTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.enterContext(patch.object(p, "STATE", Path(temp.name)))
+
+    def test_bootstrap_discovery_preserves_node_pull_names(self):
+        body = b"manifest"
+        for repo, upstream in p.BOOTSTRAP.items():
+            mirror = "mirror/" + upstream
+            get = registry_client(self, "/v2/" + repo + "/")
+
+            def lookup(host, path, headers):
+                self.assertEqual(host, p.HARBOR)
+                if path.startswith("/service/token?"):
+                    self.assertTrue(path.endswith("repository:" + mirror + ":pull"))
+                    self.assertEqual(headers, {})
+                    return 200, {}, b'{"token":"public"}'
+                self.assertTrue(path.startswith("/v2/" + mirror + "/manifests/"))
+                self.assertEqual(headers["Authorization"], "Bearer public")
+                return 200, {"Docker-Content-Digest": digest(body)}, body
+
+            spec = {
+                "commonUpdateSettings": {"updateStrategy": "digest"},
+                "applicationRefs": [
+                    {"namePattern": "test", "images": [{"imageName": upstream + ":v1"}]}
+                ],
+            }
+            with (
+                patch.object(p, "fetch", side_effect=lookup),
+                patch.object(p, "kubernetes", return_value={"items": [{"spec": spec}]}),
+                patch.object(p.time, "time", return_value=10) as clock,
+            ):
+                self.assertEqual(json.loads(get("tags/list")), {"name": repo, "tags": []})
+                get("manifests/v1", 404)
+                clock.return_value += p.WAIT
+                self.assertEqual(json.loads(get("tags/list"))["tags"], ["v1"])
+                self.assertEqual(get("manifests/v1"), body)
 
     def test_queue_survives_reopen_and_skips_intermediate_releases(self):
         select = p.select_digest

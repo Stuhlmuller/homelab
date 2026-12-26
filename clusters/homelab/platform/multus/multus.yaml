@@ -159,8 +159,9 @@ spec:
   selector:
     matchLabels:
       name: multus
+  # Stage new digests without evicting the node network installer.
   updateStrategy:
-    type: RollingUpdate
+    type: OnDelete
   template:
     metadata:
       labels:
