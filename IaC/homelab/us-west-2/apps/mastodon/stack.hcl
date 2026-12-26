@@ -13,7 +13,7 @@ inputs = {
     "../../platform-storage/argocd"
   ]
   image_update = {
-    paused = false
+    paused = true
     images = [{
       alias        = "postgres"
       image_name   = "harbor.stinkyboi.com/mirror/docker.io/library/postgres:18-bookworm"
