@@ -1,0 +1,48 @@
+--- a/checkov/cloudformation/parser/cfn_yaml.py
++++ b/checkov/cloudformation/parser/cfn_yaml.py
+@@ -311,5 +311,5 @@
+         content = read_file_with_any_encoding(file_path=file_path)
+
+-    if content_type == ContentType.CFN and "Resources" not in content:
++    if content_type == ContentType.CFN and not re.search(r"\bResources\b", content):
+         logging.debug(f'File {file_path} is expected to be a CFN template but has no Resources attribute')
+         return {}, []
+--- a/checkov/helm/runner.py
++++ b/checkov/helm/runner.py
+@@ -289,4 +289,10 @@
+
+         helm_command_args = [helm_command, 'template', '--dependency-update', chart_dir]
++        if chart_name == "langfuse-identity":
++            helm_command_args.extend(["--namespace", "langfuse"])
++        elif chart_name == "image-updater-canary":
++            helm_command_args.extend(["--namespace", "automation"])
++        if chart_name in ('tailscale-proxyclasses', 'langfuse-identity'):
++            helm_command_args.extend(['--values', os.path.join(chart_dir, '..', 'values.yaml')])
+         if runner_filter.var_files:
+             for var in runner_filter.var_files:
+--- a/checkov/kustomize/runner.py
++++ b/checkov/kustomize/runner.py
+@@ -444,4 +444,7 @@
+                 metadata['referenced_bases'] = file_content['bases']
+
++            if 'components' in file_content or 'configMapGenerator' in file_content:
++                metadata.setdefault('type', 'base')
++
+             metadata['fileContent'] = file_content
+             metadata['filePath'] = f"{kustomization_path}"
+@@ -683,5 +686,5 @@
+                 self._handle_overlay_case(file_path)
+
+-        if platform.system() == 'Windows':
++        if platform.system() in ('Windows', 'Darwin'):
+             if not self.templateRendererCommand:
+                 logging.error("The 'templateRendererCommand' was not set correctly")
+--- a/checkov/terraform/module_loading/module_finder.py
++++ b/checkov/terraform/module_loading/module_finder.py
+@@ -61,5 +61,5 @@
+         parsing_errors = {}
+
+-    excluded_paths_regex = re.compile('|'.join(f"({excluded_paths})")) if excluded_paths else None
++    excluded_paths_regex = re.compile('|'.join(excluded_paths)) if excluded_paths else None
+     for root, _, full_file_names in os.walk(path):
+         for file_name in full_file_names:
