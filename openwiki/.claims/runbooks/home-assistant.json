@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:54904db345e1b050259f0aed0f15716f26971801e7ef65a4a05b810be682b2a0",
+  "claims": [
+    {
+      "id": "claim_637038363f9d4157a23dad6603461059",
+      "statement": "Home Assistant requests lan0 from the home-assistant-lan macvlan attachment on enp2s0 with DHCP.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/home-assistant/lan.yaml#L11-L18",
+          "version": "repo-lines-v1:sha256:56eca0c76756e57ef928b79140c4d0b1a1a83b7d5fe35229ea70854444783f69:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjNmYWNkODY5MmQ2NDI2ODA4YmFhNGM0ZmY2ZjVkM2EzZTA5YjdkYTk3MjExZDBlYTJhNDAwMGVhMzI1Mzg4NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmY0MDVkZmViNmFjNTNhMDQ1NWM3ZmUxNjU1OWZjYjk1MDMzOGVkMmY5ZDU0M2NiNjQzZmE4ZDRhYzE3NjNkZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmY4NTc4MmFlNTM2ZGEzM2YyNmE2MDhiNGE2MTE1MTJjNWVjMWQ4NWI5OGUzYTViNDhkYzI5YWViNzBiZDIyZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjIsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjU5NDViZWMwZjg2OWIwYWIxOGMwMGFmYjA3YjU5YjY4MTUxYTlmZmJlZjdjYTJmYjRhZWRkYjRiMGY2NGMwOSJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/home-assistant/values.yaml#L9-L11",
+          "version": "repo-lines-v1:sha256:66db307ee1fca1ffceb96ae0896dfd9648d44bada94eb79ff1cd6edec4b758d4:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzI1YjE4NWE5MWU2NjU1MzhjMzJlM2I0Zjk3Y2U2ZDkyZGQ2NzRhMzE4NjI3ZmZjMzg0YzdjYzllZWMzZGVlOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTk3ZThjZDI2YTJmZDUzZDJkN2JmMjgyNzA1M2NhNTJiYmJkZWY4MDlmOWFjNDVjYWYzOTQzMTM3YjNhZmQ0NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTIxZjE2MTQyZTM5ZjFiMDNiYjhhMDQ3MTQ1OTc1ODBlZmQzYmViY2MwNzk5NjkxNDczODVlZGNlYjZjYWVkMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWM2MGUwYTA3MGZjZmVlMGQ2NzhkODZhMGM5ZjJiODY5M2UwYjIxYTIzZTg2MzQxMjc3NWEzYTNiYjIxMGE1MiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_537eb2cca9ad4292a0d9d9aec5594bff",
+      "statement": "The multus-lan-dhcp DaemonSet runs on zimaboard-0 and serves the LAN DHCP socket.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/platform/multus/lan-dhcp.yaml#L1-L5",
+          "version": "repo-lines-v1:sha256:505ea8bbfdc2713f1d004981b61e742cf41e24a132d978b4c92d897e5d58e458:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzdkZDgwZDMyMWY1NDA3Y2Y1NjE1ZjM4ZjhmNTgyMmEwNWY5ZjcwMjczYmViNDg0ZTFiZTIwODQ1ZmUxMDMxNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjY2NmM4NWI2NmVjMjRjZmMwYzA5Y2FkZDc2M2FkNWE3YWY5YTc1OTI5NGNiOGE3YmUyYjYwOGI4M2RjMDYxNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODE5YjcwMjA1OWE0NzdjMGM1ZGZjMDQ0OWY1YWMwNzJjZTQ0ZDkzZTQ1YjlmNGZmNWZmMTI0NGM1NDM1MzEyOCJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/platform/multus/lan-dhcp.yaml#L22-L23",
+          "version": "repo-lines-v1:sha256:418f75dade1329c289879a34d8dfd7aa4015d5e330627943ea9d4bd80a5824bc:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjlmZGU3YWI4MTgwNjYxMDFmNzEyMDI5MmFhOTE3ZTFhODhiMmE5NWI4NmI0Yjc0MzBkYjYyNmI3MjBhZjNjZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWEwYThjNWE4NmNiYzYyNjMwNjRmNmRhNzZiMTg5MmE3YTI0OWJlY2RlMDIwYjczMTU3ZmFlMWMwZTdiMDFkNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGMxNDM1MzgxODE1MzhiYjUxMjAyMzMxNWJjNGE0OTRiYWFlOWFjYWY2ZjJmYTU2Y2ViODRmZDVlZjMxYzEzNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjY3YzA2ZDNkZDcwMzZjNGZkNzNiODg5Nzc2ZGUzYTQ3MTEyNmJjYTIyN2NlYzQ4OTIxNjFjZDk1OGJlYjc4OCJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/platform/multus/lan-dhcp.yaml#L54-L56",
+          "version": "repo-lines-v1:sha256:bcd0d7bdcdd61b9aa8608cdbc85fe79db6975fc3375cb77c5882f5edb4c8b388:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzI0ZWE5MWZiNTQyMDRhYmYzYWFhNTg4M2I1NTA4ZjliMWVmM2E3NDIzNjAxOTY0NTQwMDVhODRjZTY4YTVlZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmVkODUxMjQ5OTc3YzE1ZTk1YmQ2ZGIzMGE4ZDViZmVmNGUyNzYwMjk1YzliYWVlNzQ4MjI1MmJiNzgyNmVlNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGM3OWNlZjU3YmI0YmZiNTVmNGQzOWU0NWExZTQyMTQ4NGJhZTUzM2Q4ZWM0YTk0ZDAyYjdiNTk2ODkzMTg3MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTE1NjkwYmY2ZTVkM2RmMTcxZjQxZjEyOGEzYTBiYWQxMmI4NGIxMTg1M2NhODM4OWZiMGUxNWEzNWVmYjg0YSJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.0",
+    "at": "2026-12-26T06:58:50.997Z"
+  }
+}
