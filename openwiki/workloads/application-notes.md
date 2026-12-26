@@ -563,3 +563,12 @@ The Kagent controller needs both its Cilium API egress and a matching
 for TCP 6443. Repeated SYN packets without replies after database migrations
 indicate a missing return path or host denial. Verify the controller identity
 and manager startup before changing probes.
+
+## Renovate scheduling
+
+The [hourly job](../../clusters/homelab/apps/renovate/cronjob.yaml) has a
+55-minute deadline including time pending on the verified cache node.
+A 28-minute wait left only 12 minutes of execution under the former deadline.
+Compare the Job start time with the container start time when diagnosing
+DeadlineExceeded. Keep Forbid concurrency and the cache lock. Check the next
+scheduled completion and the Software Delivery heartbeat together.
