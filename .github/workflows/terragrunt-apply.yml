@@ -71,13 +71,16 @@ jobs:
         run: sudo resolvectl default-route tailscale0 false
 
       - name: Select the Tailscale API proxy
-        run: kubectl config set-cluster homelab-ci --server=https://homelab-ci-api.tail67beb.ts.net >/dev/null 2>&1
+        run: kubectl config set-cluster homelab-ci --server=https://homelab-ci-api.tail67beb.ts.net
       - name: Use the runner's Tailscale identity
-        run: kubectl config set-credentials homelab-ci --username=tailscale >/dev/null 2>&1
+        run: kubectl config set-credentials homelab-ci --username=tailscale
       - name: Create the runner context
-        run: kubectl config set-context homelab-ci --cluster=homelab-ci --user=homelab-ci >/dev/null 2>&1
+        run: kubectl config set-context homelab-ci --cluster=homelab-ci --user=homelab-ci
       - name: Select the runner context
-        run: kubectl config use-context homelab-ci >/dev/null 2>&1
+        run: kubectl config use-context homelab-ci
+
+      - name: Verify Kubernetes apply access
+        run: kubectl auth can-i update applications.argoproj.io --namespace=argocd --request-timeout=15s
 
       - name: Apply production units
         uses: gruntwork-io/terragrunt-action@8c1d96b76d445fd2e41475a3f0b63dcd1d9cc077 # v3.4.1
@@ -95,6 +98,6 @@ jobs:
           tg_dir: IaC
           tg_output_capture: '0'
           tg_command: >-
-            run --all --parallelism 1 --summary-per-unit --log-level error
+            run --all --parallelism 1 --summary-per-unit
             ${{ github.event_name == 'push' && format('--filter [{0}...HEAD]', github.event.before) || '' }}
             -- apply -lock-timeout=5m
