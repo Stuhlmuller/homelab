@@ -42,10 +42,10 @@ sources:
     resource: repo://projects/deluge-metrics/deluge-daemon-status-test.py
   - id: openwiki-source-10c0c61cbb86e3690d1b2247
     resource: repo://specs/005-retire-public-app-dns/spec.md
-generated: { by: "codex", at: "2026-12-26T18:46:26.958Z" }
+generated: { by: "codex", at: "2026-12-26T19:57:03.933Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T18:46:26.958Z
+    at: 2026-12-26T19:57:03.933Z
 ---
 
 # Validation Gates
@@ -1290,7 +1290,8 @@ Reconcile application desired state through GitOps.
 
 Render the [identity chart](../../clusters/homelab/apps/langfuse/identity-chart/Chart.yaml)
 with the pinned Harbor dependency and parent values. For a preference change,
-require the rendered diff to affect only web node affinity. Check the
+require the rendered diff to affect only the intended web or worker node affinity.
+Verify the Langfuse backup can still schedule on Acer. Check the
 [batch memory budget](../architecture/cluster-topology.md#workload-scheduling)
 and node pressure before sync. Verify a Ready replacement, a single Ready
 web Service endpoint and HTTP 200 from `https://langfuse.stinkyboi.com/api/public/ready`.
