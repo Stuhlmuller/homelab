@@ -3,6 +3,8 @@ kind: PersistentVolumeClaim
 metadata:
   name: deluge-restore-scratch
   namespace: media
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
   labels:
     app.kubernetes.io/name: deluge-config-restore-verification
     app.kubernetes.io/part-of: homelab-media
@@ -12,6 +14,24 @@ spec:
   resources:
     requests:
       storage: 1Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: deluge-daily-restore-nfs41
+  namespace: media
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+    argocd.argoproj.io/sync-wave: "-2"
+  labels:
+    app.kubernetes.io/name: deluge-config-restore-verification
+    app.kubernetes.io/part-of: homelab-media
+spec:
+  storageClassName: qnap-nfs41-retain
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 2Gi
 ---
 apiVersion: batch/v1
 kind: CronJob
@@ -166,7 +186,7 @@ spec:
                 readOnly: true
             - name: scratch
               persistentVolumeClaim:
-                claimName: deluge-restore-scratch
+                claimName: deluge-daily-restore-nfs41
             - name: downloads
               emptyDir:
                 sizeLimit: 128Mi
