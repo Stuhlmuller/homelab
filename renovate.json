@@ -4,9 +4,8 @@
   "vulnerabilityAlerts": {
     "enabled": true
   },
-  "kubernetes": {
-    "managerFilePatterns": ["/^clusters/homelab/.+\\.ya?ml$/"]
-  },
+  "kubernetes": {"enabled": false},
+  "helm-values": {"enabled": false},
   "hostRules": [
     {
       "hostType": "npm",
@@ -16,12 +15,6 @@
   ],
   "pinDigests": true,
   "packageRules": [
-    {
-      "description": "Reserve Docker Hardened Image digests for Argo CD Image Updater.",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/homelab/dhi/**", "harbor.stinkyboi.com/mirror/dhi.io/**", "mirror/dhi.io/**"],
-      "enabled": false
-    },
     {
       "description": "Discover stable Terraform provider versions from publisher tags without opening registry egress.",
       "matchManagers": ["terraform"],
@@ -59,22 +52,6 @@
       "matchFileNames": ["builds/nofx/Dockerfile.frontend"],
       "matchPackageNames": ["ghcr.io/nofxaios/nofx/nofx-frontend"],
       "overridePackageName": "harbor.stinkyboi.com:5443/proxy-ghcr/nofxaios/nofx/nofx-frontend"
-    },
-    {
-      "description": "Read sigstore/cosign/cosign release metadata through the Harbor GHCR proxy.",
-      "matchManagers": ["kubernetes"],
-      "matchDatasources": ["docker"],
-      "matchFileNames": ["clusters/homelab/apps/harbor/signing-job.yaml"],
-      "matchPackageNames": ["harbor.stinkyboi.com/proxy-ghcr/sigstore/cosign/cosign"],
-      "overridePackageName": "harbor.stinkyboi.com:5443/proxy-ghcr/sigstore/cosign/cosign"
-    },
-    {
-      "description": "Read k8snetworkplumbingwg/multus-cni release metadata through the Harbor GHCR proxy.",
-      "matchManagers": ["kubernetes"],
-      "matchDatasources": ["docker"],
-      "matchFileNames": ["clusters/homelab/platform/multus/multus.yaml"],
-      "matchPackageNames": ["ghcr.io/k8snetworkplumbingwg/multus-cni"],
-      "overridePackageName": "harbor.stinkyboi.com:5443/proxy-ghcr/k8snetworkplumbingwg/multus-cni"
     },
     {
       "description": "Resolve docker.io/library/python build metadata through Harbor.",
@@ -117,272 +94,6 @@
       "overridePackageName": "harbor.stinkyboi.com/mirror/cgr.dev/chainguard/go"
     },
     {
-      "description": "Helm supplies image.ref at runtime. The template prefix has no literal version.",
-      "matchManagers": ["kubernetes"],
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/proxy-ghcr/gethomepage/homepage"],
-      "matchFileNames": ["clusters/homelab/apps/homepage/templates/deployment.yaml"],
-      "enabled": false
-    },
-    {
-      "description": "Helm supplies image.ref at runtime. The template prefix has no literal version.",
-      "matchManagers": ["kubernetes"],
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/proxy-dockerhub/valkey/valkey"],
-      "matchFileNames": ["clusters/homelab/apps/immich/valkey-chart/templates/backup.yaml"],
-      "enabled": false
-    },
-    {
-      "description": "Image Updater exclusively owns enrolled Chainguard Harbor targets.",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": [
-        "harbor.stinkyboi.com/homelab/chainguard/python",
-        "harbor.stinkyboi.com/homelab/chainguard/curl"
-      ],
-      "enabled": false
-    },
-    {
-      "description": "Argo CD runtime digest ownership",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/proxy-ghcr/pocket-id/pocket-id"],
-      "matchFileNames": ["clusters/homelab/apps/pocket-id/server.yaml"],
-      "enabled": false
-    },
-    {
-      "description": "Argo CD runtime digest ownership",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/proxy-dockerhub/palantirtechnologies/bulldozer"],
-      "matchFileNames": ["clusters/homelab/apps/bulldozer/deployment.yaml"],
-      "enabled": false
-    },
-    {
-      "description": "Argo CD runtime digest ownership",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/proxy-dockerhub/apache/devlake"],
-      "matchFileNames": ["clusters/homelab/apps/devlake/deployment.yaml"],
-      "enabled": false
-    },
-    {
-      "description": "Argo CD runtime digest ownership",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/proxy-ghcr/we-promise/sure"],
-      "matchFileNames": ["clusters/homelab/apps/sure/server.yaml"],
-      "enabled": false
-    },
-    {
-      "description": "Argo CD runtime digest ownership",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/proxy-ghcr/toeverything/affine"],
-      "matchFileNames": ["clusters/homelab/apps/affine/deployment.yaml"],
-      "enabled": false
-    },
-    {
-      "description": "Argo CD runtime digest ownership",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/mirror/linuxserver/radarr"],
-      "matchFileNames": ["clusters/homelab/apps/radarr/values.yaml"],
-      "enabled": false
-    },
-    {
-      "description": "Argo CD runtime digest ownership",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/proxy-dockerhub/adguard/adguardhome"],
-      "matchFileNames": ["clusters/homelab/apps/adguard/deployment.yaml"],
-      "enabled": false
-    },
-    {
-      "description": "Argo CD runtime digest ownership",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/proxy-ghcr/immich-app/immich-server"],
-      "matchFileNames": ["clusters/homelab/apps/immich/server.yaml"],
-      "enabled": false
-    },
-    {
-      "description": "Argo CD runtime digest ownership",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/proxy-ghcr/home-assistant/home-assistant"],
-      "matchFileNames": ["clusters/homelab/apps/home-assistant/values.yaml"],
-      "enabled": false
-    },
-    {
-      "description": "Argo CD runtime digest ownership",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/proxy-dockerhub/library/traefik"],
-      "matchFileNames": ["clusters/homelab/apps/traefik/values.yaml"],
-      "enabled": false
-    },
-    {
-      "description": "Argo CD runtime digest ownership",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/proxy-dockerhub/library/nginx"],
-      "matchFileNames": ["clusters/homelab/apps/openwiki/deployment.yaml"],
-      "enabled": false
-    },
-    {
-      "description": "Argo CD runtime digest ownership",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/mirror/linuxserver/bazarr"],
-      "matchFileNames": ["clusters/homelab/apps/bazarr/values.yaml"],
-      "enabled": false
-    },
-    {
-      "description": "Argo CD runtime digest ownership",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/mirror/docker.io/library/busybox"],
-      "matchFileNames": ["clusters/homelab/apps/image-updater-busybox-canary/deployment.yaml"],
-      "enabled": false
-    },
-    {
-      "description": "Argo CD runtime digest ownership",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/mirror/linuxserver/deluge"],
-      "matchFileNames": ["clusters/homelab/apps/deluge/values.yaml"],
-      "enabled": false
-    },
-    {
-      "description": "Argo CD runtime digest ownership",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/proxy-dockerhub/fleetdm/fleet"],
-      "matchFileNames": ["clusters/homelab/apps/fleet/deployment.yaml"],
-      "enabled": false
-    },
-    {
-      "description": "Argo CD runtime digest ownership",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/mirror/docker.io/library/python"],
-      "matchFileNames": ["clusters/homelab/platform/image-policy/image-rewrite.yaml"],
-      "enabled": false
-    },
-    {
-      "description": "Argo CD runtime digest ownership",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/proxy-dockerhub/library/python"],
-      "matchFileNames": ["clusters/homelab/platform/storage/qnap-pvc-canary.yaml"],
-      "enabled": false
-    },
-    {
-      "description": "Argo CD runtime digest ownership",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/proxy-dockerhub/rancher/local-path-provisioner"],
-      "matchFileNames": ["clusters/homelab/platform/storage/cordium-local-path-provisioner-application.yaml"],
-      "enabled": false
-    },
-    {
-      "description": "Argo CD runtime digest ownership",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/homelab/homelab-harbor-core"],
-      "matchFileNames": ["clusters/homelab/apps/harbor/values.yaml"],
-      "enabled": false
-    },
-    {
-      "description": "Argo CD runtime digest ownership",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/proxy-ghcr/gethomepage/homepage"],
-      "matchFileNames": ["clusters/homelab/apps/homepage/values.yaml"],
-      "enabled": false
-    },
-    {
-      "description": "Argo CD runtime digest ownership",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/proxy-ghcr/seerr-team/seerr"],
-      "matchFileNames": ["clusters/homelab/apps/seerr/values.yaml"],
-      "enabled": false
-    },
-    {
-      "description": "Argo CD runtime digest ownership",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/proxy-ghcr/maintainerr/maintainerr"],
-      "matchFileNames": ["clusters/homelab/apps/maintainerr/values.yaml"],
-      "enabled": false
-    },
-    {
-      "description": "Argo CD runtime digest ownership",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/mirror/linuxserver/sonarr"],
-      "matchFileNames": ["clusters/homelab/apps/sonarr/values.yaml"],
-      "enabled": false
-    },
-    {
-      "description": "Argo CD runtime digest ownership",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/mirror/linuxserver/prowlarr"],
-      "matchFileNames": ["clusters/homelab/apps/prowlarr/values.yaml"],
-      "enabled": false
-    },
-    {
-      "description": "Argo CD runtime digest ownership",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/mirror/n8n-io/n8n"],
-      "matchFileNames": ["clusters/homelab/apps/n8n/values.yaml"],
-      "enabled": false
-    },
-    {
-      "description": "Argo CD runtime digest ownership",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/mirror/renovatebot/renovate"],
-      "matchFileNames": ["clusters/homelab/apps/renovate/cronjob.yaml"],
-      "enabled": false
-    },
-    {
-      "description": "Argo CD runtime digest ownership",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/mirror/renovatebot/renovate"],
-      "matchFileNames": ["clusters/homelab/apps/renovate/acceptance-observer-cronjob.yaml"],
-      "enabled": false
-    },
-    {
-      "description": "Argo CD runtime digest ownership",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/mirror/renovatebot/renovate"],
-      "matchFileNames": ["clusters/homelab/apps/renovate/acceptance-pr-proof-cronjob.yaml"],
-      "enabled": false
-    },
-    {
-      "description": "Argo CD runtime digest ownership",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/proxy-ghcr/berriai/litellm-database"],
-      "matchFileNames": ["clusters/homelab/apps/litellm/values.yaml"],
-      "enabled": false
-    },
-    {
-      "description": "Argo CD runtime digest ownership",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/proxy-dockerhub/dispatcharr/dispatcharr"],
-      "matchFileNames": ["clusters/homelab/apps/dispatcharr/values.yaml"],
-      "enabled": false
-    },
-    {
-      "description": "Argo CD runtime digest ownership",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/proxy-dockerhub/louislam/uptime-kuma"],
-      "matchFileNames": ["clusters/homelab/apps/uptime-kuma/values.yaml"],
-      "enabled": false
-    },
-    {
-      "description": "Argo CD runtime digest ownership",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/proxy-dockerhub/cloudflare/cloudflared"],
-      "matchFileNames": ["clusters/homelab/apps/public-tunnel/values.yaml"],
-      "enabled": false
-    },
-    {
-      "description": "Argo CD runtime digest ownership",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/proxy-quay/bazel-remote/bazel-remote"],
-      "matchFileNames": [
-        "clusters/homelab/apps/public-tunnel/bazel-cache/deployment.yaml",
-        "clusters/homelab/apps/public-tunnel/values.yaml"
-      ],
-      "enabled": false
-    },
-    {
-      "description": "Argo CD runtime digest ownership",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["harbor.stinkyboi.com/proxy-dockerhub/palantirtechnologies/policy-bot"],
-      "matchFileNames": ["clusters/homelab/apps/policy-bot/values.yaml"],
-      "enabled": false
-    },
-    {
       "description": "Validate Nix toolchain changes on every supported system before merging.",
       "matchManagers": [
         "nix"
@@ -401,28 +112,10 @@
       "pinDigests": false
     },
     {
-      "description": "The staged Multus overlay only rewrites the repository. The base manifest owns its version and digest.",
-      "matchManagers": ["kustomize"],
+      "description": "Argo CD Image Updater owns runtime images, including future workloads.",
       "matchDatasources": ["docker"],
-      "matchFileNames": ["clusters/homelab/platform/multus-harbor-staged/kustomization.yaml"],
-      "matchPackageNames": ["harbor.stinkyboi.com/mirror/ghcr.io/k8snetworkplumbingwg/multus-cni"],
+      "matchFileNames": ["clusters/**"],
       "enabled": false
-    },
-    {
-      "description": "Route canonical GHCR cache lookups to the project reader after applying image ownership rules.",
-      "matchManagers": ["kubernetes", "helm-values", "kustomize"],
-      "matchDatasources": ["docker"],
-      "matchFileNames": ["clusters/homelab/**/*.yaml", "clusters/homelab/**/*.yml"],
-      "matchPackageNames": ["/^harbor[.]stinkyboi[.]com/proxy-ghcr/[a-z0-9]+(?:[._-]+[a-z0-9]+)*(?:/[a-z0-9]+(?:[._-]+[a-z0-9]+)*)+$/"],
-      "overridePackageName": "{{{replace \"^harbor[.]stinkyboi[.]com/\" \"harbor.stinkyboi.com:5443/\" packageName}}}"
-    },
-    {
-      "description": "Route canonical Quay cache lookups to the project reader after applying image ownership rules.",
-      "matchManagers": ["kubernetes", "helm-values", "kustomize"],
-      "matchDatasources": ["docker"],
-      "matchFileNames": ["clusters/homelab/**/*.yaml", "clusters/homelab/**/*.yml"],
-      "matchPackageNames": ["/^harbor[.]stinkyboi[.]com/proxy-quay/[a-z0-9]+(?:[._-]+[a-z0-9]+)*(?:/[a-z0-9]+(?:[._-]+[a-z0-9]+)*)+$/"],
-      "overridePackageName": "{{{replace \"^harbor[.]stinkyboi[.]com/\" \"harbor.stinkyboi.com:5445/\" packageName}}}"
     }
   ],
   "lockFileMaintenance": {
