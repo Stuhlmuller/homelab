@@ -226,11 +226,11 @@
       "completedRunId": "c0438071-0a02-49d7-9b2c-a98ba19d006a"
     },
     "/openwiki/runbooks/argocd-app-onboarding.md": {
+      "gitHead": "3c3c6f8ea2aa5148dfc937891a5e0a02f41c14b8",
+      "sourceFingerprint": "sha256:66bb791fffbbb4faeeee1c4ff1fa1ede0d7690b7f3c447a98bdde033d0987644",
       "pageVersion": "sha256:2177f9fb68cee2896e5411e31e10860abc2fba770463a4430c69a62bd0893b9e",
       "completedBy": "codex",
-      "completedRunId": "62f76a9b-284c-4a2f-b935-0e6bbc347791",
-      "gitHead": "3c3c6f8ea2aa5148dfc937891a5e0a02f41c14b8",
-      "sourceFingerprint": "sha256:66bb791fffbbb4faeeee1c4ff1fa1ede0d7690b7f3c447a98bdde033d0987644"
+      "completedRunId": "62f76a9b-284c-4a2f-b935-0e6bbc347791"
     },
     "/openwiki/runbooks/ci-cd.md": {
       "gitHead": "a101a6637dedc3171e9da3b5623c37e333f82a8e",
@@ -266,6 +266,13 @@
       "pageVersion": "sha256:82c21804c4968aa94284849ac1e3f668cf0d0e38cdeb6dd7ff9475541bc647a7",
       "completedBy": "codex",
       "completedRunId": "c673c990-53ff-45a8-83f3-82cc417c17be"
+    },
+    "/openwiki/runbooks/home-assistant.md": {
+      "pageVersion": "sha256:5f3bbb884866bc81cf7ebc1ae9898aa25092bb0fa4063f1fc77e3381e9bcb59b",
+      "completedBy": "codex",
+      "completedRunId": "10943d1e-f4a4-4974-b6a0-67bfa5e03bc6",
+      "gitHead": "32d0347832a8e734b3cdb6dce513f685e34803ee",
+      "sourceFingerprint": "sha256:aac3b60b4966b460f475ac8e1cbdcdcf3fbc1ddd973e327c3134eb4fd17508c2"
     },
     "/openwiki/runbooks/image-automation.md": {
       "gitHead": "a3d39823d95c85cdb216cc685beaf518b396cfc7",
