@@ -4,7 +4,15 @@ locals {
 
 inputs = {
   defaults     = local.shared.argocd_defaults
-  dependencies = ["../../istio/argocd"]
+  dependencies = ["../../istio/argocd", "../../argocd-image-updater/argocd"]
+  image_update = {
+    images = [{
+      alias        = "ztunnel"
+      image_name   = "docker.io/istio/ztunnel:1.27.3-distroless"
+      source_paths = ["clusters/homelab/apps/istio/ztunnel.yaml"]
+      helm         = { spec = "image" }
+    }]
+  }
   spec = {
     destination = { namespace = "istio-system" }
     sources = [
@@ -29,7 +37,7 @@ inputs = {
       }
     ]
     syncPolicy = {
-      automated   = { enabled = false, prune = false, selfHeal = false }
+      automated   = { enabled = true, prune = false, selfHeal = true }
       syncOptions = ["CreateNamespace=false", "ServerSideApply=true"]
     }
     ignoreDifferences = [
