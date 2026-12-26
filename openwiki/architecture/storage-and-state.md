@@ -4,6 +4,12 @@ title: "Storage And State"
 description: "Etcd recovery, QNAP NFS and local volumes, workload backup ownership, and unresolved storage and restore gates."
 tags: ["architecture", "storage", "stateful"]
 sources:
+  - id: openwiki-source-57ae8a9600db5322502dd569
+    resource: repo://clusters/homelab/apps/langfuse/backup/backup.yaml
+  - id: openwiki-source-7d61bf12236892372d9894ad
+    resource: repo://clusters/homelab/apps/langfuse/identity-chart/templates/datastores.yaml
+  - id: openwiki-source-3a62d87075f123b82d7e0038
+    resource: repo://clusters/homelab/apps/langfuse/identity-chart/templates/local-storage.tpl
   - id: openwiki-source-0ca1699ce2433b37da006c26
     resource: repo://clusters/homelab/apps/litellm/backup/backup.yaml
   - id: openwiki-source-2d4c09c2f477ca07efa9901c
@@ -30,10 +36,10 @@ sources:
     resource: repo://clusters/homelab/components/postgres-backup-restore/kustomization.yaml
   - id: openwiki-source-1f0ad12bbff1986d64be6620
     resource: repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-26T18:08:40.655Z" }
+generated: { by: "codex", at: "2026-12-26T18:20:07.944Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T18:08:40.655Z
+    at: 2026-12-26T18:20:07.944Z
 ---
 
 # Storage And State
@@ -681,13 +687,14 @@ for capacity and resume checks.
 
 Langfuse runs chart `2.1.1` in its own `langfuse` namespace for traces, token
 usage, and prompt logs. The overlay directly runs single-replica PostgreSQL
-(`20Gi`), Valkey (`8Gi`), and ClickHouse (`100Gi`) on retained `nfs-default`
-PVCs; it does not install a database operator. A dedicated S3 bucket shared by
+(`20Gi`), Valkey (`8Gi`), and ClickHouse (`100Gi`) on retained Acer SSD
+volumes. A dedicated S3 bucket shared by
 raw events, uploaded media and batch exports expires all objects after 30 days
 (noncurrent versions after 7 days), including media links and export downloads.
-Neither that lifecycle policy nor the retained
-PVCs is an independent backup: no automatic logical backup is configured, and
-restore coverage remains unverified.
+The [daily database backup](../guides/storage-nfs.md#langfuse-daily-backups)
+restores each store in isolation before publishing one checksummed QNAP set.
+It excludes S3 objects and secrets.
+
 The [identity chart](../../clusters/homelab/apps/langfuse/identity-chart/Chart.yaml)
 uses the same Harbor chart as a dependency. Its account helper keeps web on
 `langfuse` and assigns only the worker to `langfuse-worker`. The outer key
