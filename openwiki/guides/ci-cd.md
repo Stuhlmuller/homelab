@@ -3,6 +3,15 @@ type: runbook
 title: "CI/CD Pipeline"
 description: "CI/CD Pipeline for the homelab."
 tags: [homelab, guides]
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T06:10:24.539Z
+sources:
+  - id: openwiki-source-cb3a8a3b9e69747d8a6feacf
+    resource: repo://.policy.yml
+  - id: openwiki-source-8037e2358a2c4f9b2c722a11
+    resource: repo://AGENTS.md
+generated: { by: "codex", at: "2026-12-26T06:10:24.539Z" }
 ---
 
 <!-- markdownlint-disable MD013 -->
@@ -167,8 +176,12 @@ checksum/signature verification. Existing retry and job limits still apply.
   This is a source gate; private recovery and capacity receipts still control
   whether a maintenance stage may run.
 - The `main` ruleset requires pull requests and squash-only linear history,
-  and blocks branch deletion and force pushes. The required checks in ruleset
-  `14700233` are `policy-bot: main`, `Lint`, `repo` and `Terragrunt Plan`. `github-iac` owns this ruleset.
+  and blocks branch deletion and force pushes. The [active ruleset](https://github.com/Stuhlmuller/homelab/rules/14700233)
+  requires `policy-bot: main`, `Lint`, `repo` and `Terragrunt Plan`. It requires
+  zero approving reviews. [Policy Bot](../../.policy.yml) also requires zero approvals.
+  Check the current PR head and merge eligibility before merging. Use
+  `gh api repos/Stuhlmuller/homelab/rules/branches/main` to verify the live rules
+  if they change. `github-iac` owns the ruleset.
 - GitHub token permissions default to none. Jobs opt in to `contents: read`,
   and live Terragrunt jobs request `id-token: write`. No credentialed plan job
   can write to pull requests or another public GitHub surface.
