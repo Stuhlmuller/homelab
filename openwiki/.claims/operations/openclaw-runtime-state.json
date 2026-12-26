@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a10470dd3e6e5b8971c5b4090d80e10002369caf68155120a55772ae96267ebe",
+  "pageVersion": "sha256:fffd73d632e15a2ac6ac9281f62d8eea41f1988ba63a0feeaf03b12885191c89",
   "claims": [
     {
       "id": "claim_838040346bb442c4847566af9f4b08e1",
-      "statement": "The gateway requests one replica while the retirement reader requests zero and the scheduled runtime backup is suspended.",
+      "statement": "The gateway requests one replica while the retirement reader requests zero and the scheduled runtime backup runs daily.",
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/openclaw/retirement-reader.yaml#L10-L15",
@@ -12,7 +12,7 @@
         },
         {
           "resource": "repo://clusters/homelab/apps/openclaw/runtime-backup.yaml#L10-L14",
-          "version": "repo-lines-v1:sha256:f7f8739c36e0aae0b0c0be15d2da3ba266fca7a5a34a288f68977bd220734358:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDUzMjFlN2IwMGNiY2ZjYTZhZTA4N2EwYTYwMzYyMjdiMDY2MjgxMTQ5MDU1M2M3ZDYwMDc0N2U4OGZjZTY0MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDQ1NWQ5NDZhMTIyMzhhNjc3NTgxYzdjNzc5NzBhYjg1MzNhYjViNGUxYzZkZTcyMmI3YjQzMzFjNzdjZmYyYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGM5NTg4ZjMwNWY5ZTRkZmMwOWY3NGUyNGY1M2U2MWU5YWEyZjllNWVjOWM4YjJiM2MxYmQ0ZDliZDNkMDdiMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDQ2ODNmYTQzMTgxNTlkNzZjYzcwYThlN2YyYmEwNTlmMjJkMmNhN2VmN2VjYjczMWNlYmFmODc1YTU5YjBiMSJ9"
+          "version": "repo-lines-v1:sha256:2b578f6aea75106ca577efc0b962ff5b6fd9f4e96c49a8d3119ed733675f980a:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDUzMjFlN2IwMGNiY2ZjYTZhZTA4N2EwYTYwMzYyMjdiMDY2MjgxMTQ5MDU1M2M3ZDYwMDc0N2U4OGZjZTY0MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDQ1NWQ5NDZhMTIyMzhhNjc3NTgxYzdjNzc5NzBhYjg1MzNhYjViNGUxYzZkZTcyMmI3YjQzMzFjNzdjZmYyYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGM5NTg4ZjMwNWY5ZTRkZmMwOWY3NGUyNGY1M2U2MWU5YWEyZjllNWVjOWM4YjJiM2MxYmQ0ZDliZDNkMDdiMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDQ2ODNmYTQzMTgxNTlkNzZjYzcwYThlN2YyYmEwNTlmMjJkMmNhN2VmN2VjYjczMWNlYmFmODc1YTU5YjBiMSJ9"
         },
         {
           "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L1-L9",
@@ -45,8 +45,8 @@
       "statement": "Live verification uses read-only access. Backup and offline recovery check private copies with query-only SQL on a read-write connection.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/openclaw/assistant/runtime-storage.py#L108-L115",
-          "version": "repo-lines-v1:sha256:5b5dfed42c6ec4be4d7badd57de7041247f56098d2a747181da3881a464006f2:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjcwMmE2Zjg2OWM1OTFlMWYxYzY4NzMxZTUwM2RmYWM4ZWMwODIxYWJiMjI3ZWUxZTkyYzg5ZGZlZGFiNzFhZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjVmOWE4MWQwYWQ5NDI3MzAyYThkZmQ0MzE2ZDk3N2RmOTkyMGE0ZjViZjU0MzY0MDhmZWRhMzNlOWI1MWQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmQwNWIxZTkxMGYzZTE2NWU1N2E1OTA3ZmNmYzM4NjdhOGMwZGNhZTZhODgyMDc4NmIzZWE3ZDMzN2U3MmQ5NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjI2N2E1ZDEwOTViMWVkMGYzOGQ5OGIyMTM0YTMyYjM2Yjk5OTEyNDg5OTQ0N2U1NzBkMGEyYWEyMjExZjQ0MiJ9"
+          "resource": "repo://clusters/homelab/apps/openclaw/assistant/runtime-storage.py#L108-L116",
+          "version": "repo-lines-v1:sha256:8ddb5f421f745ecb025a6dd7b9f9de6c499eb2b9107a7180e3d539188d2a8ddd:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjcwMmE2Zjg2OWM1OTFlMWYxYzY4NzMxZTUwM2RmYWM4ZWMwODIxYWJiMjI3ZWUxZTkyYzg5ZGZlZGFiNzFhZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjVmOWE4MWQwYWQ5NDI3MzAyYThkZmQ0MzE2ZDk3N2RmOTkyMGE0ZjViZjU0MzY0MDhmZWRhMzNlOWI1MWQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmQwNWIxZTkxMGYzZTE2NWU1N2E1OTA3ZmNmYzM4NjdhOGMwZGNhZTZhODgyMDc4NmIzZWE3ZDMzN2U3MmQ5NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjI2N2E1ZDEwOTViMWVkMGYzOGQ5OGIyMTM0YTMyYjM2Yjk5OTEyNDg5OTQ0N2U1NzBkMGEyYWEyMjExZjQ0MiJ9"
         },
         {
           "resource": "repo://clusters/homelab/apps/openclaw/assistant/runtime-storage.py#L19-L32",
@@ -65,6 +65,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T11:15:12.781Z"
+    "at": "2026-12-26T17:14:39.245Z"
   }
 }

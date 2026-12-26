@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:67e4ebdcf7dc611a4bdb4a2a4df1d56a288867cce61e1e319ffb83c5bdad8c75",
+  "pageVersion": "sha256:7bf29a30e05ef68d397c34e3f09d884734fb9e4ad9b5c619e68418c4e85d75ca",
   "claims": [
     {
       "id": "claim_732731dc8626403ca02c2daf55b25d17",
@@ -14,7 +14,7 @@
     },
     {
       "id": "claim_235c485abec3494bb16afc0a3a1b487e",
-      "statement": "Legacy OpenClaw retains a registration with auto-sync enabled, one replica and suspended backup.",
+      "statement": "Legacy OpenClaw retains a registration with auto-sync enabled, one replica and daily backup.",
       "evidence": [
         {
           "resource": "repo://IaC/homelab/us-west-2/apps/openclaw/stack.hcl#L42-L45",
@@ -22,7 +22,7 @@
         },
         {
           "resource": "repo://clusters/homelab/apps/openclaw/runtime-backup.yaml#L10-L16",
-          "version": "repo-lines-v1:sha256:c2d0f56b3353466074d7e13164cb550eec7634565155435c45aedb842517e5bb:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDUzMjFlN2IwMGNiY2ZjYTZhZTA4N2EwYTYwMzYyMjdiMDY2MjgxMTQ5MDU1M2M3ZDYwMDc0N2U4OGZjZTY0MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTUzMTk0ODMwZDkwZWFjMDBlZmQ1ZmI4MzY4NjgxZDUwNjhiMWYwNzlkMTRhNmRkMzhlYTkzZGY5NmE5YTY5ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGM5NTg4ZjMwNWY5ZTRkZmMwOWY3NGUyNGY1M2U2MWU5YWEyZjllNWVjOWM4YjJiM2MxYmQ0ZDliZDNkMDdiMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzFiMDBmN2U2ZjkwMGZjNTk0NzEzMjk0N2FhZmNhYzAzMGE0N2JlYWRhZDUwNDZhY2QxNDBjOWEzYWYxZDU4ZiJ9"
+          "version": "repo-lines-v1:sha256:4f0d03c58c72cac5c8530069a32c4531a03ad563502664bd1e4c34f82e73ae6f:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDUzMjFlN2IwMGNiY2ZjYTZhZTA4N2EwYTYwMzYyMjdiMDY2MjgxMTQ5MDU1M2M3ZDYwMDc0N2U4OGZjZTY0MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTUzMTk0ODMwZDkwZWFjMDBlZmQ1ZmI4MzY4NjgxZDUwNjhiMWYwNzlkMTRhNmRkMzhlYTkzZGY5NmE5YTY5ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGM5NTg4ZjMwNWY5ZTRkZmMwOWY3NGUyNGY1M2U2MWU5YWEyZjllNWVjOWM4YjJiM2MxYmQ0ZDliZDNkMDdiMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzFiMDBmN2U2ZjkwMGZjNTk0NzEzMjk0N2FhZmNhYzAzMGE0N2JlYWRhZDUwNDZhY2QxNDBjOWEzYWYxZDU4ZiJ9"
         },
         {
           "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L1-L10",
@@ -33,6 +33,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T08:27:29.450Z"
+    "at": "2026-12-26T17:14:39.245Z"
   }
 }

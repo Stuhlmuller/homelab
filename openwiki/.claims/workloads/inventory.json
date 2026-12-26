@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ab3f4ed9d9cd8d4ebe37303e08f54e5d19975f67145a8cd36314c7a56408594c",
+  "pageVersion": "sha256:3c211f43d1edd71c2ea67a9126a047a5f544737345e08ea5f753c1d19500c891",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
@@ -184,11 +184,11 @@
     },
     {
       "id": "claim_af434c04a9eb4187b151af1658217b9b",
-      "statement": "The legacy OpenClaw deployment requests one replica and suspends runtime backups.",
+      "statement": "The legacy OpenClaw deployment requests one replica and schedules daily runtime backups.",
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/openclaw/runtime-backup.yaml#L9-L16",
-          "version": "repo-lines-v1:sha256:2d55c241124db40a1ad451e754de4a91e5cb8dcab7d8b3d7cbe34dae2bc54263:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWNmODNhZTk4NDk1OGM1NjFhYzk2NGMwNDc0MTIwNTRkOThiODhmZWI0YWE1NTgwZjA2Nzk4NmNiODcyYWNhMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTUzMTk0ODMwZDkwZWFjMDBlZmQ1ZmI4MzY4NjgxZDUwNjhiMWYwNzlkMTRhNmRkMzhlYTkzZGY5NmE5YTY5ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTU0MjExMzk5NzQwMzFjMzQ4MmNiOTljNzU4MzRlZDgwNzA3NjAwYWQ0M2ZhYjZhMjA4ZDA2ZjkyZTYzM2MxNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzFiMDBmN2U2ZjkwMGZjNTk0NzEzMjk0N2FhZmNhYzAzMGE0N2JlYWRhZDUwNDZhY2QxNDBjOWEzYWYxZDU4ZiJ9"
+          "version": "repo-lines-v1:sha256:2483aedc124e14303914558e6ef9853f567df5d77a30e3279af9ab9adc255d24:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWNmODNhZTk4NDk1OGM1NjFhYzk2NGMwNDc0MTIwNTRkOThiODhmZWI0YWE1NTgwZjA2Nzk4NmNiODcyYWNhMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTUzMTk0ODMwZDkwZWFjMDBlZmQ1ZmI4MzY4NjgxZDUwNjhiMWYwNzlkMTRhNmRkMzhlYTkzZGY5NmE5YTY5ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTU0MjExMzk5NzQwMzFjMzQ4MmNiOTljNzU4MzRlZDgwNzA3NjAwYWQ0M2ZhYjZhMjA4ZDA2ZjkyZTYzM2MxNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzFiMDBmN2U2ZjkwMGZjNTk0NzEzMjk0N2FhZmNhYzAzMGE0N2JlYWRhZDUwNDZhY2QxNDBjOWEzYWYxZDU4ZiJ9"
         },
         {
           "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L1-L10",
@@ -327,7 +327,7 @@
           "version": "repo-lines-v1:sha256:babd543177d15b9224b5c03ae28cde28a4b32d5af4433c2821927773c4f2e2f7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyOTk3OWRhMWVjZjcwNWEzOWJjYjBkOWVjMjkzYjFjYWE5YzYyMTRmY2I3YmNjMDBhOWUwMDI2N2M1YjdkNTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhlN2I3NTRmMTQxZDdkMTNhNjRkNzdmODYzZmRhNzE3YjAyMzkwOWEwOTMzZDkxYTFjOWY3MWEwYzFkMDViNGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk4M2ZmMDUwZTFjNWM2NzhjNDY2MTNkMjExNzBlMDRiYWVkODE0NWQxZjU4ODZkNGFlZGRkYWYwZmI3OTkxY2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
-          "resource": "repo://clusters/homelab/apps/prowlarr/values.yaml#L195-L204",
+          "resource": "repo://clusters/homelab/apps/prowlarr/values.yaml#L196-L205",
           "version": "repo-lines-v1:sha256:04b0c39d91035ee7541b09d4a167180590fbc3671f6360cd45dacfd5a2c79596:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRlOWU2MjE2YTk0NWNmM2M1ZGQ0NzY1NWY1ZDgyZTcxMmJkMTA3MTBiNDNmOTdlZWFhNTgxOWIxMjUxMzE5NTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM5ODBkOWMzMDc1ZGM4YmI5ZDNkYzY0MDdkZmNiMDlhMzRiYjhkNjk2ZjgzNDAyZTJmOGZjM2JhNmRmZDU0YTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI1YzNlNzczNzg0OTBkOTkxZDgzMjMxNjgyYTAyMjBmYzJiODFhZmRjYmE5YTUzYjUzNmQxMDUzZWQzZDUzNGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
@@ -359,6 +359,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T11:53:09.532Z"
+    "at": "2026-12-26T17:14:39.245Z"
   }
 }

@@ -15,7 +15,7 @@ sources:
 generated: { by: "codex", at: "2026-12-26T08:27:29.450Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T08:27:29.450Z
+    at: 2026-12-26T17:14:39.245Z
 ---
 
 # Argo CD App Onboarding
@@ -39,7 +39,7 @@ The [Envoy controller](../../IaC/homelab/us-west-2/apps/platform-envoy-gateway/s
 depends on Gateway API CRDs, Istio and cert-manager.
 
 The standard OpenClaw stack declares
-one replica and a suspended backup. Its Argo CD registration enables automatic sync.
+one replica and a daily runtime backup. Its Argo CD registration enables automatic sync.
 Image Updater tracks the app, proxy and init containers.
 
 See [GitOps Flow](../architecture/gitops-flow.md), [Workload Inventory](../workloads/inventory.md), and

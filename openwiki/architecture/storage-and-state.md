@@ -29,7 +29,7 @@ sources:
 generated: { by: "codex", at: "2026-12-26T16:33:04.200Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T16:33:04.200Z
+    at: 2026-12-26T17:14:39.245Z
 ---
 
 # Storage And State
@@ -951,7 +951,7 @@ failures so stale catalog state cannot trigger a silent redownload.
 
 The [legacy deployment](../../clusters/homelab/apps/openclaw/values.yaml)
 requests one replica and its [backup schedule](../../clusters/homelab/apps/openclaw/runtime-backup.yaml)
-is suspended. Both startup verification and backup run the same Python image.
+runs daily at 04:25 America/Los_Angeles. Both startup verification and backup run the same Python image.
 If SQLite reports an unknown `octet_length()` during an integrity check,
 verify that the checker supports the migrated schema before attempting a
 restore. Keep the integrity and foreign-key checks enabled.
