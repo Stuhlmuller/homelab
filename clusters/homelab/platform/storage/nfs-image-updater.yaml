@@ -12,7 +12,7 @@ spec:
       useAnnotations: false
       images:
         - alias: provisioner
-          imageName: harbor.stinkyboi.com/mirror/registry.k8s.io/sig-storage/nfs-subdir-external-provisioner:v4.0.2
+          imageName: harbor.stinkyboi.com/mirror/registry.k8s.io/sig-storage/nfs-subdir-external-provisioner:stable-semver-v4.0.2
           commonUpdateSettings:
             updateStrategy: digest
           manifestTargets:
