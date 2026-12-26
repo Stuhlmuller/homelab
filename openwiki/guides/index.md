@@ -28,7 +28,7 @@
 - [kagent](kagent.md) - kagent for the homelab.
 - [Kubernetes 1.34.11 Maintenance, 2026-09-07](kubernetes-1.34.11-maintenance-2026-09-07.md) - Kubernetes 1.34.11 Maintenance, 2026-09-07 for the homelab.
 - [Kubernetes GitOps monorepo layout review](kubernetes-monorepo-layout-review.md) - Kubernetes GitOps monorepo layout review for the homelab.
-- [Maintainerr](maintainerr.md) - Paused library review, collection safeguards and SQLite recovery.
+- [Maintainerr](maintainerr.md) - Private library review, collection safeguards and SQLite recovery.
 - [Media cloud backup retirement](media-cloud-backup.md) - Media cloud backup retirement for the homelab.
 - [Tailscale And Traefik Ingress](networking-tailnet-ingress.md) - Per-app Tailscale machines and Kubernetes Gateway API for new routes, plus existing Traefik and Funnel operations.
 - [Nix builder seccomp profile](nix-builder-seccomp.md) - Nix builder seccomp profile for the homelab.

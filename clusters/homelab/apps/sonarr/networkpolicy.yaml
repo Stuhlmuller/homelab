@@ -49,6 +49,10 @@ spec:
             k8s:io.kubernetes.pod.namespace: media
             k8s:app.kubernetes.io/name: seerr
             io.cilium.k8s.policy.serviceaccount: seerr
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: media
+            k8s:app.kubernetes.io/name: maintainerr
+            io.cilium.k8s.policy.serviceaccount: maintainerr
       toPorts:
         - ports: [{port: "15008", protocol: TCP}]
   egress:
@@ -136,6 +140,7 @@ spec:
               - cluster.local/ns/monitoring/sa/uptime-kuma
               - cluster.local/ns/media/sa/prowlarr
               - cluster.local/ns/media/sa/seerr
+              - cluster.local/ns/media/sa/maintainerr
       to:
         - operation:
             ports: ["8989"]
