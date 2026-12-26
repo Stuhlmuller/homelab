@@ -4,6 +4,22 @@ unit "aws_ssm_parameters" {
   no_dot_terragrunt_stack = true
   values = {
     identity_parameters = {
+      "/homelab/harbor/proxy-dhi-scan-password" = {
+        description = "Project-scoped Harbor DHI proxy artifact report read credential."
+        generated = {
+          length  = 32
+          special = false
+          prefix  = "Aa1"
+        }
+      }
+      "/homelab/harbor/proxy-dhi-pull-password" = {
+        description = "Project-scoped Harbor DHI proxy repository pull credential."
+        generated = {
+          length  = 32
+          special = false
+          prefix  = "Aa1"
+        }
+      }
       "/homelab/harbor/proxy-codeberg-pull-password" = {
         description = "Read-only Harbor robot credential for the private Codeberg proxy cache."
         generated = {

@@ -12,6 +12,7 @@ resources:
   - registry-reconciliation-job.yaml
   - scan-backfill-cronjob.yaml
   - dhi-sync-cronjob.yaml
+  - dhi-proxy-externalsecret.yaml
 configMapGenerator:
   - name: harbor-bootstrap
     namespace: harbor
