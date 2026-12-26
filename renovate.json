@@ -103,6 +103,22 @@
       "automerge": false
     },
     {
+      "description": "Look up GHCR charts with Harbor's GHCR reader.",
+      "matchManagers": ["custom.regex"],
+      "matchDatasources": ["docker"],
+      "matchFileNames": ["IaC/homelab/us-west-2/apps/*/stack.hcl"],
+      "matchPackageNames": ["harbor.stinkyboi.com/proxy-ghcr/**"],
+      "overridePackageName": "{{{replace \"^harbor[.]stinkyboi[.]com/\" \"harbor.stinkyboi.com:5443/\" depName}}}"
+    },
+    {
+      "description": "Look up Quay charts with Harbor's Quay reader.",
+      "matchManagers": ["custom.regex"],
+      "matchDatasources": ["docker"],
+      "matchFileNames": ["IaC/homelab/us-west-2/apps/*/stack.hcl"],
+      "matchPackageNames": ["harbor.stinkyboi.com/proxy-quay/**"],
+      "overridePackageName": "{{{replace \"^harbor[.]stinkyboi[.]com/\" \"harbor.stinkyboi.com:5445/\" depName}}}"
+    },
+    {
       "description": "OCI Helm chart versions stay with Renovate; chart archives retain their catalog checksum and publication gates.",
       "matchManagers": ["custom.regex"],
       "matchDatasources": ["docker"],
