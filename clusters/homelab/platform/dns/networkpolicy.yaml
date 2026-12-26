@@ -124,6 +124,7 @@ spec:
               operator: In
               values:
                 - harbor-bootstrap
+                - harbor-chart-mirror
                 - harbor-core
                 - harbor-core-bootstrap
                 - harbor-exporter

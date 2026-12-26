@@ -95,6 +95,14 @@ Check the unauthenticated redirect,
 PKCE, group restriction and retirement of direct ingress before declaring
 cutover. If a gateway fails, keep access closed while repairing it.
 
+Deluge Web 2.2.0 checks the password in `auth.login` before creating
+the session cookie used by `auth.check_session`. The [upstream implementation](https://github.com/deluge-torrent/deluge/blob/develop/deluge/ui/web/auth.py)
+also lacks a trusted identity header or OIDC exchange. The owner still
+saw a password prompt. No maintained adapter was verified. Keep the
+Web login until a supported integration can issue and revoke browser
+sessions independently of the download clients. Never replay a Sonarr
+credential into browser sessions or inject it into the page.
+
 Verify each hostname from the tailnet with a fresh browser session.
 Expect a redirect to Pocket ID, then test an assigned and an unassigned
 identity. A direct request through the former ingress must never serve
