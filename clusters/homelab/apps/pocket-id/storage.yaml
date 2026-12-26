@@ -27,3 +27,18 @@ spec:
   resources:
     requests:
       storage: 5Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pocket-id-backup-nfs41
+  namespace: pocket-id
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+    argocd.argoproj.io/sync-wave: '-2'
+spec:
+  storageClassName: qnap-nfs41-retain
+  accessModes: [ReadWriteMany]
+  resources:
+    requests:
+      storage: 5Gi

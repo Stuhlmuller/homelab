@@ -5,7 +5,7 @@ description: "Argo CD Image Updater for the homelab."
 tags: [homelab, guides]
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T16:06:22.743Z
+    at: 2026-12-26T16:21:26.378Z
 sources:
   - id: openwiki-source-b365e20c986837a0fe855cc6
     resource: repo://clusters/homelab/apps/argocd-image-updater/promotion.py
@@ -21,7 +21,7 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/seerr/stack.hcl
   - id: openwiki-source-c0298bf2a9abe434d64356e2
     resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf
-generated: { by: "codex", at: "2026-12-26T16:06:22.743Z" }
+generated: { by: "codex", at: "2026-12-26T16:21:26.378Z" }
 ---
 
 # Argo CD Image Updater
@@ -465,7 +465,7 @@ Deployment. Keep the namespace's existing Harbor-only Pod binding.
 
 The [registration](../../IaC/homelab/us-west-2/apps/uptime-kuma/stack.hcl)
 tracks the Harbor mirror of `dhi.io/uptime-kuma:2-debian13`. This channel
-stays on major version 2. Check the [backup hold](#sqlite-backup-hold)
+stays on major version 2. Check the [backup hold](#application-backup-hold)
 before diagnosing missing updates.
 
 The chart's `controllers.uptime-kuma.defaultContainerOptions.image` updates
@@ -845,7 +845,7 @@ verified numeric pins before starting another full wait. Before rolling
 back the adapter, pause these registrations and restore their numeric
 pins. Confirm ordinary digest channels continue polling.
 
-### SQLite backup hold
+### Application backup hold
 
 Grafana tracks stable releases across majors. Pin the Harbor index in
 the chart values. A platform-specific digest can run the same binary
@@ -854,6 +854,8 @@ but fails the adapter's comparison with the release tag.
 If an eligible application image stays hidden, check its backup CronJob.
 Grafana uses `monitoring/grafana-backup`, Uptime Kuma uses
 `monitoring/uptime-kuma-backup` and Seerr uses `media/seerr-backup`.
+[Pocket ID](../runbooks/pocket-id.md#backup-and-recovery) uses
+`pocket-id/pocket-id-postgres-backup` for issuer upgrades.
 The latest scheduled run must have succeeded within 30 hours. A suspended
 or active job also holds promotion. Each application's reader role grants
 access only to its own CronJob. Check the [archive recovery procedure](../workloads/inventory.md)

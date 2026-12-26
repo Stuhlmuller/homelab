@@ -43,6 +43,15 @@ spec:
                 - -ec
                 - |
                   umask 077
+                  awk '$2 == "/backups" {
+                    mounts++
+                    opts = "," $4 ","
+                    ok = ($3 == "nfs4" && opts ~ /,vers=4\.1,/ && opts ~ /,hard,/ &&
+                          opts ~ /,local_lock=none,/ && opts ~ /,rw,/)
+                  } END { exit !(mounts == 1 && ok) }' /proc/mounts || {
+                    echo 'Unexpected Pocket ID backup mount.' >&2
+                    exit 1
+                  }
                   if ! PGPASSWORD="$(cat /run/pocket-id-secrets/POSTGRES_PASSWORD 2>/dev/null)" ||
                     [ -z "$PGPASSWORD" ]; then
                     echo 'Pocket ID backup database credential is unavailable.' >&2
@@ -92,8 +101,14 @@ spec:
                     SELECT 'Restored groups: ' || count(*) FROM user_groups;
                     SELECT 'Restored memberships: ' || count(*) FROM user_groups_users;"
                   pg_ctl -D "$PGDATA" -w stop
-                  (cd "$temporary" && sha256sum database.dump > SHA256SUMS)
+                  (cd "$temporary" && sha256sum database.dump > SHA256SUMS &&
+                    sync database.dump SHA256SUMS && sha256sum --check --status SHA256SUMS)
                   mv -T "$temporary" "$backup"
+                  # Preserve the dump even if enrollment is missing. Keep older recovery points.
+                  if [ "$admin_key" != t ]; then
+                    echo 'Archive preserved but the restore lacks an administrator passkey.' >&2
+                    exit 1
+                  fi
                   find /backups -mindepth 1 -maxdepth 1 -type d -name 'pocket-id-*' -mtime +14 -exec rm -rf -- {} +
               securityContext:
                 allowPrivilegeEscalation: false
@@ -116,7 +131,7 @@ spec:
               emptyDir: {sizeLimit: 3Gi}
             - name: backups
               persistentVolumeClaim:
-                claimName: pocket-id-backup
+                claimName: pocket-id-backup-nfs41
             - name: credentials
               secret:
                 secretName: pocket-id-postgres-app

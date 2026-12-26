@@ -8,6 +8,7 @@ components:
   - ../../components/harbor-readers/dockerhub
   - ../../components/harbor-readers/ghcr
   - ../../components/exclusive-batch
+  - ../../components/backup-updater-reader
 resources:
   - namespace.yaml
   - storage.yaml
@@ -32,5 +33,5 @@ replacements:
       name: pocket-id-postgres-backup
       fieldPath: spec.jobTemplate.spec
     targets:
-      - select: {kind: Job, name: pocket-id-access-restore}
+      - select: {kind: Job, name: pocket-id-credential-restore}
         fieldPaths: [spec]
