@@ -6,10 +6,14 @@ tags: [homelab, operations]
 sources:
   - id: openwiki-source-899dfb66ff59445f4f999317
     resource: repo://clusters/homelab/apps/bazarr/reconcile-access.yaml
+  - id: openwiki-source-ad3afa64bb7c2940c7e027a0
+    resource: repo://clusters/homelab/apps/deluge/backup-cronjob.yaml
+  - id: openwiki-source-da0580e7105031c273de370a
+    resource: repo://clusters/homelab/apps/deluge/restore-verification.yaml
 generated: { by: "codex", at: "2026-12-26T06:58:31.153Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T07:12:41.562Z
+    at: 2026-12-26T18:15:34.611Z
 ---
 
 # Cilium networking and policy
@@ -1650,7 +1654,7 @@ namespace and `AuthorizationPolicy/mesh-default-deny` in media, without
 pruning. Preserve the existing drift and replica counts. Do not enable
 ambient on the entire media namespace. Seerr requires strict mTLS even on
 port 5055. Check Seerr, Prowlarr, Radarr, Sonarr, both PostgreSQL
-instances and suspended Deluge Jobs before and after reconciliation.
+instances and scheduled Deluge Jobs before and after reconciliation.
 
 ### Controller and ingress exceptions
 

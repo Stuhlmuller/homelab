@@ -6,6 +6,10 @@ tags: [homelab, guides]
 sources:
   - id: openwiki-source-586287701f5fb195660044ae
     resource: repo://clusters/homelab/apps/bazarr/values.yaml
+  - id: openwiki-source-ad3afa64bb7c2940c7e027a0
+    resource: repo://clusters/homelab/apps/deluge/backup-cronjob.yaml
+  - id: openwiki-source-da0580e7105031c273de370a
+    resource: repo://clusters/homelab/apps/deluge/restore-verification.yaml
   - id: openwiki-source-653e94c230cb8a02b742f512
     resource: repo://clusters/homelab/apps/deluge/values.yaml
   - id: openwiki-source-7d61bf12236892372d9894ad
@@ -23,7 +27,7 @@ sources:
 generated: { by: "codex", at: "2026-12-26T17:39:06.882Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T17:39:06.882Z
+    at: 2026-12-26T18:15:34.611Z
 ---
 
 # NFS Storage
@@ -594,7 +598,7 @@ or application startup. Recheck both before switching storage.
   1 GiB claim reserved for an operator-run isolated NFSv4.1 restore rehearsal.
   The existing restore helper's `--require-nfs41` flag checks `/scratch` is
   exactly one writable hard NFSv4.1 mount with `local_lock=none`. The
-  suspended verifier still references its original NFSv3 scratch claim. The
+  scheduled verifier uses its original NFSv3 scratch claim. The
   authoritative configuration remains local. The existing `deluge-config` archive
   claim and `deluge-config-qnap` target remain on `nfs-default` (NFSv3). Keep
   all source and target claims when revisiting #2287.
@@ -1146,7 +1150,7 @@ coverage and identifies retained recovery data for retired workloads.
 | Prometheus | TSDB blocks, WAL and head data | Retained local XFS on `acer` with the original NFS claim offline. [Upstream excludes NFS for TSDB storage](https://prometheus.io/docs/prometheus/latest/storage/#operational-aspects) | Independently stored native snapshot with head data or a complete fenced copy | During approved downtime, use the [offline recovery procedure](application-recovery.md#prometheus-tsdb-chunks). Verify isolated replay, historical and recent samples, then scrapes and rules after restart | Preserve all existing metrics, the original PVC, and the verified checkpoint through migration and rollback |
 | grafana | SQLite, dashboards, config | `grafana-local` on `acer` after SQLite lock failures on NFS | Daily verified SQLite archives in seven weekday slots on QNAP `grafana-backups` | Follow [Grafana recovery](../workloads/inventory.md#grafana-sqlite-storage) | Preserve all three claims. The original `grafana` NFS copy predates local writes. |
 | affine | PostgreSQL/pgvector database, uploaded blobs, instance config; ephemeral Redis cache/jobs | `nfs-default` for durable state; node-local `emptyDir` for Redis; former Redis AOF claim retained but unmounted | Coordinated NFS backup plus `pg_dump` before upgrades; Redis is excluded | Restore PostgreSQL and blob/config claims from one recovery point; Redis rebuilds empty and queued work may be lost | Preserve durable claims and the ECDSA signing key; preserve the inactive former Redis AOF claim during the tuning rollback window |
-| deluge | authoritative config on `deluge-config-local`, retained NFS config/archive claim, shared downloads on `media-downloads` backed by `/media` | static local config PV plus retained `nfs-default` and static `/media` PV | Backup and restore schedules suspended. Preserve existing archives and check transfer integrity before migration. | Stop Deluge, restore one validated config archive into the local claim through a reviewed Job, then verify `/media/downloads` before app sync | Preserve the local PV, retained NFS claim, and `/media/downloads` |
+| deluge | authoritative config on `deluge-config-local`, retained NFS config/archive claim, shared downloads on `media-downloads` backed by `/media` | static local config PV plus retained `nfs-default` and static `/media` PV | Daily backup and isolated restore verification mount only `daily/` on `deluge-config`. Rotation applies to `daily/local-backups/`. Preserve the original `local-backups/` outside that mount. | Stop Deluge, restore one validated config archive into the local claim through a reviewed Job, then verify `/media/downloads` before app sync | Preserve the local PV, retained NFS claim, and `/media/downloads` |
 | dispatcharr | file-backed runtime data plus dedicated `dispatcharr-postgres` database | `nfs-default` | NFS backup for data PVC and `dispatcharr-postgres` PVC plus PostgreSQL logical dump | Restore data PVC and `dispatcharr-postgres` PVC or logical dump before app sync | Preserve PVCs and database unless intentionally resetting IPTV state |
 | media-postgres | Sonarr, Radarr, and Prowlarr PostgreSQL databases | static `media-postgres-local` on `acer`; retained `nfs-default` backup claim | Nightly role globals without password hashes, six custom-format dumps, and checksums on retained NFS; 14-day retention; nominal 24-hour RPO, but actual RPO is the newest verified set; Grafana warns after 30 hours without a verified success | Fence the writer with the repository recovery overlay, restore globals plus all six matching dumps, then restart the media apps | Preserve both claims; the NFS physical copy is stale after local writes begin |
 | immich | Immich Valkey job queue | Retained 1Gi RWO claim `immich-valkey-data-nfs41` on `qnap-nfs41-retain`; currently unmounted | Manual private versioned S3 RDB capture and exact-version restore; a daily retained-NFS RDB smoke-backup component is staged but disconnected and suspended. No automatic offsite producer or measured recurring RPO | Verify isolated restore, seed the retained claim, then separately prove NFS-backed Valkey recovery before mounting it in the workload | Keep the original in-memory queue, S3 version, backup claim and unused data claim until the separate cutover succeeds |
