@@ -49,6 +49,10 @@ inputs = {
     }]
   }
   spec = {
+    # Allow the worker to yield its slot for post-restore backup verification.
+    syncPolicy = merge(local.shared.argocd_defaults.manifest.spec.syncPolicy, {
+      automated = merge(local.shared.argocd_defaults.manifest.spec.syncPolicy.automated, { enabled = false })
+    })
     sources = [
       {
         repoURL        = local.shared.repo_url
