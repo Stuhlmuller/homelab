@@ -17,7 +17,7 @@
 - [Kubernetes Patch Maintenance, September 2026](kubernetes-patch-maintenance-2026-09.md) - Kubernetes 1.34.11 maintenance evidence, missing PVC metrics, Talos dry-run side effects, and CoreDNS ownership prerequisites.
 - [Monitoring Resource Requests](monitoring-resource-requests.md) - Prometheus and Grafana memory reservations, observed scheduling headroom, and the September memory-overcommit alert incident.
 - [OpenClaw bootstrap batching](openclaw-bootstrap-batching.md) - OpenClaw slow startup measurements, typed configuration batches, progress-deadline limits, and bootstrap rollout checks.
-- [OpenClaw personal assistant](openclaw-personal-assistant.md) - OpenClaw GitHub installation-token exchange, model routing, managed assistant behavior, and remaining deployment acceptance.
+- [OpenClaw personal assistant](openclaw-personal-assistant.md) - OpenClaw GitHub access restrictions, model routing, managed assistant behavior, and remaining deployment acceptance.
 - [OpenClaw Runtime State](openclaw-runtime-state.md) - OpenClaw local SQLite and NFS ownership, Talos subPath mount failures, identity locks, backup checks, and recovery limits.
 - [QNAP Plex Recovery](plex-recovery-2026-10-05.md) - October QNAP Plex crash and bounded recovery evidence, slow playback diagnosis, ClickHouse repair, and deployment ordering.
 - [PVC Metrics Recovery](pvc-metrics-recovery.md) - Missing kubelet volume metrics, Kubernetes collector regression, Grafana alert guards, and unresolved notification verification.

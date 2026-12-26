@@ -240,11 +240,11 @@
       "completedRunId": "f4c3520b-6a79-4e57-81a0-8048bc6447f9"
     },
     "/openwiki/operations/openclaw-personal-assistant.md": {
-      "gitHead": "f28bafe858899956752230fa7745b2d475742cbf",
-      "sourceFingerprint": "sha256:6310134c8278a4521a7a05911d2c980ab4dd7c1a165211cddd44e96cd1d053d7",
-      "pageVersion": "sha256:e7c6ca00672900ba85acd42de6090c31a36f66548219a951d61df06cf9d1c31a",
+      "pageVersion": "sha256:e77b2b372b7a8cc9e3628215c6816bc30df1d04a1764efedbea49e2f162a3360",
       "completedBy": "codex",
-      "completedRunId": "f4c3520b-6a79-4e57-81a0-8048bc6447f9"
+      "completedRunId": "ae716f0e-90ff-4a51-9a44-2b20f5926a6f",
+      "gitHead": "890b58883089fdf3aac5517b335d9bfa82f99f2d",
+      "sourceFingerprint": "sha256:079a026bee8df095e33e279f3aa22abdf2342d5dda425225b420e8c0c318b468"
     },
     "/openwiki/operations/openclaw-runtime-state.md": {
       "gitHead": "556fad04f975120b71890500edcf5703f23b2999",
@@ -464,11 +464,11 @@
       "completedRunId": "9083e444-e77b-4fc9-a056-609b5f4fc807"
     },
     "/openwiki/workloads/inventory.md": {
+      "gitHead": "020d8a5b654740a120595bb6c649dfe5cec421d4",
+      "sourceFingerprint": "sha256:287956b1ebec3270c8db310969182cb6a0674fe2de65e5cef4368c78e24d4e79",
       "pageVersion": "sha256:ab3f4ed9d9cd8d4ebe37303e08f54e5d19975f67145a8cd36314c7a56408594c",
       "completedBy": "codex",
-      "completedRunId": "67f9075a-c89e-49bd-91af-6a63543d6367",
-      "gitHead": "020d8a5b654740a120595bb6c649dfe5cec421d4",
-      "sourceFingerprint": "sha256:287956b1ebec3270c8db310969182cb6a0674fe2de65e5cef4368c78e24d4e79"
+      "completedRunId": "67f9075a-c89e-49bd-91af-6a63543d6367"
     }
   }
 }

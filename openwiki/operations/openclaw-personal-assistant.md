@@ -1,21 +1,25 @@
 ---
 type: operation
 title: "OpenClaw personal assistant"
-description: "OpenClaw GitHub installation-token exchange, model routing, managed assistant behavior, and remaining deployment acceptance."
+description: "OpenClaw GitHub access restrictions, model routing, managed assistant behavior, and remaining deployment acceptance."
 tags: ["homelab", "navigation"]
 sources:
   - id: openwiki-source-1a1a01e3db3c30a111cb3145
     resource: repo://clusters/homelab/apps/openclaw/assistant/config.json
+  - id: openwiki-source-03ad1e3f6fb22120d1534153
+    resource: repo://clusters/homelab/apps/openclaw/assistant/gh
   - id: openwiki-source-c57b21a36000ab1c2d16e210
     resource: repo://clusters/homelab/apps/openclaw/assistant/install_sections.py
+  - id: openwiki-source-2a65e9573d8b0d90cebc33be
+    resource: repo://clusters/homelab/apps/openclaw/assistant/TOOLS.md
   - id: openwiki-source-00d374aa17b82a33b8b28024
     resource: repo://clusters/homelab/apps/openclaw/runtime-backup.yaml
   - id: openwiki-source-b26876230e53fd853d7bcbea
     resource: repo://clusters/homelab/apps/openclaw/values.yaml
-generated: { by: "codex", at: "2026-12-26T07:33:39.828Z" }
+generated: { by: "codex", at: "2026-12-26T12:02:39.928Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T07:33:39.828Z
+    at: 2026-12-26T12:02:39.928Z
 ---
 
 # OpenClaw personal assistant
@@ -27,23 +31,18 @@ the running revision before using them to assess a resumed instance.
 
 Source: [archived runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/openclaw/README.md) and `assistant/`.
 
-September 29 UTC GitHub diagnosis: the running app's bare `gh api` exited 4
-asking for login, while its mounted App key authenticated successfully and the
-installation already granted repository write permissions. App credentials
-were present; the missing installation-token exchange caused CLI access failure.
-The managed `assistant/gh` wrapper now renews a homelab-only token per command,
-using private temporary native CLI configuration. Git HTTPS routes through the
-same wrapper. No new App grants, personal token, or persistent token cache.
-Local regression checks cover authentication and cleanup. An in-memory live
-probe of the repository helper returned the requested token grants, listed only
-`Stuhlmuller/homelab`, and successfully supplied Git credentials without exposing
-them. Deployment acceptance still requires the new pod's normal PATH and Git
-helper to pass authenticated reads. See the app README.
-Validation: the full static gate, pinned app-template 4.4.0 Helm rendering,
-and Kustomize rendering passed locally, including the executable helper mount.
-The existing installation has broader grants (including secrets write and all
-repositories) than this helper requests. Narrowing the App registration is a
-separate owner-reviewed GitHub IaC task; this change scopes issued tokens only.
+The GitHub App credential path was [retired in #1881](https://github.com/Stuhlmuller/homelab/pull/1881).
+Verify the Pod and ExternalSecret omit the App IDs and key. The
+[managed wrapper](../../clusters/homelab/apps/openclaw/assistant/gh)
+must reject authenticated commands before requesting a token. A public
+`git ls-remote` can succeed anonymously. Keep the wrapper on PATH and
+follow the [credential restrictions](../../clusters/homelab/apps/openclaw/assistant/TOOLS.md).
+Do not restore the retired credentials to make a health check pass.
+
+After a cold start, verify both containers stay Ready and the private
+`/readyz` route returns HTTP 200 with `ready: true`. The root page can
+respond while the gateway is still starting. Check for restarts and
+repeat the readiness check after session migration.
 
 Current model routing: interactive turns, heartbeat, and managed jobs use
 `openrouter/free` through LiteLLM with no fallback. The managed provider targets
