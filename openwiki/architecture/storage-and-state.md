@@ -40,10 +40,10 @@ sources:
     resource: repo://clusters/homelab/components/postgres-backup-restore/kustomization.yaml
   - id: openwiki-source-1f0ad12bbff1986d64be6620
     resource: repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-26T20:07:11.304Z" }
+generated: { by: "codex", at: "2026-12-26T22:11:45.660Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T20:07:11.304Z
+    at: 2026-12-26T22:11:45.660Z
 ---
 
 # Storage And State
@@ -827,7 +827,9 @@ favors `zimaboard-1` after database DNS failures under load on `zimaboard-0`.
 Check database DNS and readiness after relocation.
 
 The [daily database backup](../../clusters/homelab/apps/n8n-postgres/backup.yaml)
-runs at 16:42 UTC. It restores the dump over a Unix socket in memory,
+runs at 16:42 UTC. The CloudNativePG client tracks a separate image from the
+server so backup tools can upgrade without restarting PostgreSQL. The Job
+restores the dump over a Unix socket in memory,
 checks for workflows, users and credential records, and keeps about two
 weeks of archives on `n8n-postgres-backup-nfs41`. If a data check fails,
 the Job preserves the dump and skips rotation. Inspect Job events, the

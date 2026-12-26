@@ -10,9 +10,15 @@ inputs = {
     images = [{
       alias            = "postgres"
       image_name       = "harbor.stinkyboi.com/proxy-dockerhub/library/postgres:18.6-bookworm"
-      source_paths     = ["clusters/homelab/apps/n8n-postgres/backup.yaml", "clusters/homelab/apps/n8n-postgres/statefulset.yaml"]
+      source_paths     = ["clusters/homelab/apps/n8n-postgres/statefulset.yaml"]
       use_proxy_reader = true
       kustomize        = { name = "harbor.stinkyboi.com/proxy-dockerhub/library/postgres" }
+      }, {
+      alias            = "backup"
+      image_name       = "harbor.stinkyboi.com/proxy-ghcr/cloudnative-pg/postgresql:18.7-standard-trixie"
+      source_paths     = ["clusters/homelab/apps/n8n-postgres/backup.yaml"]
+      use_proxy_reader = true
+      kustomize        = { name = "harbor.stinkyboi.com/proxy-ghcr/cloudnative-pg/postgresql" }
     }]
   }
   spec = {
