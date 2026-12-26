@@ -196,6 +196,7 @@ spec:
                 - deluge
                 - dispatcharr
                 - maintainerr
+                - maintainerr-reconcile
                 - media-postgres-backup
                 - prowlarr
                 - radarr
