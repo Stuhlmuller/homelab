@@ -47,7 +47,7 @@ sources:
 generated: { by: "codex", at: "2026-12-26T18:25:43.485Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T18:37:24.286Z
+    at: 2026-12-26T18:46:26.958Z
 ---
 
 # Harbor Private OCI Registry
@@ -376,16 +376,18 @@ had one ready EndpointSlice backend, the ambient Traefik Pod on `zimaboard-0`,
 where ztunnel remained unready. This supports the bootstrap-loop diagnosis but
 does not prove its cause or recovery; the successful 06:00 Job used
 `IfNotPresent` on `zimaboard-1` and did not establish a fresh Harbor pull.
-The [Istio stack](../../IaC/homelab/us-west-2/apps/istio/stack.hcl)
-now declares the upstream Docker Hub ztunnel reference at the same digest as
+The [ztunnel values](../../clusters/homelab/apps/istio/ztunnel.yaml)
+declare the upstream Docker Hub ztunnel reference at the same digest as
 the Harbor image. Read-only Talos inspection found no active `docker.io`
 mirror, so the strict mirror rollout remains held; it would send this
-bootstrap pull back through Harbor. This is reviewed desired state, not a
-recovery receipt. After protected merge and targeted Terragrunt Apply, require
-Istio Synced/Healthy, ztunnel Ready on all four nodes, and a later scheduled
-Renovate dry run without Harbor token or image-pull errors. The
-[Istio runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/istio/README.md#ztunnel-bootstrap-image)
-keeps the reviewed rollback path.
+bootstrap pull back through Harbor. The updater discovers Multus, Istio CNI and ztunnel through the
+[public mirror](../../clusters/homelab/apps/argocd-image-updater/promotion.py)
+while nodes retain the upstream pull names. Keep the seven-day delay.
+Before restarting a node, confirm the selected digest is available upstream
+and pre-pull it on every node. The OnDelete strategy stages template changes.
+Replace one Pod at a time and verify node readiness, DNS and ambient traffic
+before continuing. On failure pause the affected updater, restore the last
+working Application image override and verify recovery before resuming.
 
 The Istiod chart uses `pilot.image` for the discovery container. Only
 this parameter selects the mirrored pilot image. Check the authenticated
@@ -398,7 +400,7 @@ warning for missing seccomp. Qualify `RuntimeDefault` separately with
 discovery, injection and connectivity checks before enforcing it.
 
 The ingress gateway chart leaves the proxy image as `auto`. The
-[Istio registration](../../IaC/homelab/us-west-2/apps/istio/stack.hcl)
+[gateway registration](../../IaC/homelab/us-west-2/apps/istio-gateway/stack.hcl)
 sets `sidecar.istio.io/proxyImage` on the gateway Pod template. The injector
 uses the Harbor mirror of the existing proxy digest. Test a strict Pod
 server dry run after rendering and confirm the injected image and gateway

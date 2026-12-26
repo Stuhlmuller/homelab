@@ -5,6 +5,14 @@ locals {
 inputs = {
   defaults     = local.shared.argocd_defaults
   dependencies = ["../../istio/argocd", "../../argocd-image-updater/argocd"]
+  image_update = {
+    images = [{
+      alias        = "istiod"
+      image_name   = "harbor.stinkyboi.com/mirror/docker.io/istio/pilot:1.27.3-distroless"
+      source_paths = ["clusters/homelab/apps/istio/istiod.yaml"]
+      helm         = { spec = "pilot.image" }
+    }]
+  }
   spec = {
     destination = { namespace = "istio-system" }
     sources = [
@@ -29,7 +37,7 @@ inputs = {
       }
     ]
     syncPolicy = {
-      automated   = { enabled = false, prune = false, selfHeal = false }
+      automated   = { enabled = true, prune = false, selfHeal = true }
       syncOptions = ["CreateNamespace=false", "ServerSideApply=true"]
     }
     ignoreDifferences = [
