@@ -1,0 +1,24 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - access.yaml
+# Require exactly one backup CronJob in the application.
+replacements:
+  - source:
+      group: batch
+      version: v1
+      kind: CronJob
+      fieldPath: metadata.name
+    targets:
+      - select:
+          kind: Role
+          name: backup-reader
+        fieldPaths:
+          - metadata.name
+          - rules.0.resourceNames.0
+      - select:
+          kind: RoleBinding
+          name: backup-reader
+        fieldPaths:
+          - metadata.name
+          - roleRef.name
