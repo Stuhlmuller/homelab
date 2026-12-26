@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:321e7a14e300d5756581e915c323548c57e4bbf8c0e359c8b11e182ef3afab71",
+  "claims": [
+    {
+      "id": "claim_90dcb63dd629485fb3367820cd7aed26",
+      "statement": "The Descheduler runner requests 100m CPU and 144 MiB on larger hosts. The Application enables its 15-minute schedule.",
+      "evidence": [
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/descheduler/stack.hcl#L21-L30",
+          "version": "repo-lines-v1:sha256:5ab6710bbd2b814da999934beead6549f58f04e61e97f36c05ad3f3f2b98ed63:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYzY2ZmMWQ0MTUzYTc4ZGM4M2RhNGYyNTI1MmNkMTAyNTk5N2QwMDg1M2RhOWRkNTQ1MGVjN2MwYWFjNmY3MTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyYmRhNzI3MWQxMzZhNGNhZDIzY2VkYzlkMDI2NmVhM2QzY2EyMDM1MThmMzcyNmYyYjE1YTRiMzFmMjlhZjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgzNWRkNzAyNTEzNjlkYTEzY2U1NDY1ZmY2MmFlOWJiYWE1YzcwYzNiZjM0YjhjNWE1YmYyODg2ODBjZGM0NTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNlYmJjMzBmZGJjZmRiOGIzOTdjNjZhYzBlMGE4OGJjZGI3NzM4OGRiNGQ5NjFhNTlhY2FiMTdiYjU5YmE2YmMifQ"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/descheduler/values.yaml#L1-L13",
+          "version": "repo-lines-v1:sha256:b749ee27eb3ad97d1298ae41b82c9407d91afe8a86374633824e83185687bd41:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImViZDczZDEwNGQ3YjBmMTZmNjkwOTliZmIxNjFjYjcwY2FiOWNhYzVhYmYzMzY2NGY5MzNlM2Y2ZWYwNzUwMWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkyYTdhNjEzODNkMTk0NTBiNjExOWM2MTJjMjEyNzI4Zjg0NDhhZDU3OTVhN2RjZGM4ZDZhMWU0MDNkNjBkMTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE4MjUxMDZkYWUwOTFlOTFjZGVhYThlNzQxY2M0YWNiZWYxZTJjOGU1NWFkNzdiYmVlYjBhYmUxNjJjNGRkNWMifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.0",
+    "at": "2026-12-26T08:11:32.146Z"
+  }
+}
