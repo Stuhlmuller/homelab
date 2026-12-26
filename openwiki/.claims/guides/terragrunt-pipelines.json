@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:455c8ef3a295daf6c2b34d774cb20bfabb55256493f777352b0e68638a073d59",
+  "claims": [
+    {
+      "id": "claim_4737631516a14176a6d2a6c2803a868a",
+      "statement": "The plan workflow checks saved plans with Conftest and Checkov.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/terragrunt-plan.yml#L126-L135",
+          "version": "repo-lines-v1:sha256:67e7e56df6db858d4b6c04a6cb52767d7a2fa80c5a040646bf5480a6a102a36c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU4ZWMyZDlmZDYxYmZhMDdjMTMwY2EzOGM4YWE4OWNmMzA4NGZiNDRkNjJiYzJmMzRhNDljMzE2MjI3YzA4ODgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmNTg3ZDBjZjQ0MTNkNjgyYzI0ODMxMDdlNTkxMDEzMzcwNGM3YzM0M2Q4MGVjYTFjOWMxNTNmMWQ5ZDQ1MzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFkNmViZTdmYTYxMDM3NGIyMzU3NTJmMzNkOWZkOWJjMmQzODlmNjk1ZTIzNzUyOTRmMmZjODZiZmIwNGE4MWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0a0d839f6ed54e6f8ba17df1487045a3",
+      "statement": "Terragrunt workflow changes use the standard protected squash PR process without a separate approval requirement.",
+      "evidence": [
+        {
+          "resource": "repo://.policy.yml",
+          "version": "repo-file-v1:sha256:541c4699b2d88107fb1288961abe85cc75982b9abed48f6d570887e5269b93eb"
+        },
+        {
+          "resource": "repo://AGENTS.md#L79-L79",
+          "version": "repo-lines-v1:sha256:cfbc3034be4c5b5c917bcf834ce045c69f9045473d55a0273da4bdccf8903be9:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2ZiYzMwMzRiZTRjNWI1YzkxN2JjZjgzNGNlMDQ1YzY5ZjkwNDU0NzNkNTVhMDI3M2RhNGJkY2NmODkwM2JlOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2ZiYzMwMzRiZTRjNWI1YzkxN2JjZjgzNGNlMDQ1YzY5ZjkwNDU0NzNkNTVhMDI3M2RhNGJkY2NmODkwM2JlOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTY0YWEyNGE1NWE4ZDkzODVkYjdjMGI5YjAyNTRkMmIwYjhhOTViZDU1MGQ5MGYxMDJlM2FjZWRiOGZiMzI3YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDUxZTM0OWVmMDAzMTJjNTJlMzkwZmM4ZDZkZTY3NTQ1M2Y1ZTZmNTVjMDdmMWU5ZDNhODI3MWMyMDg1ZTcxMyJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.0",
+    "at": "2026-12-26T06:39:30.162Z"
+  }
+}

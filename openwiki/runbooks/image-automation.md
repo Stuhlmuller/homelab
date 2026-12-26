@@ -3,27 +3,31 @@ type: runbook
 title: "Image Automation"
 description: "Renovate image updates, mandatory digest pins, and reviewed Helm, Kustomize, and Kubernetes image changes."
 tags: ["runbook", "renovate", "images"]
-verified:
-  - by: openwiki/0.7.0
-    at: 2026-10-19T22:53:09.781Z
 sources:
+  - id: openwiki-source-7489e4c31a2dbd7d22f84be3
+    resource: repo://clusters/homelab/apps/image-updater-busybox-canary/deployment.yaml
+  - id: openwiki-source-52536621afbfff1f8abeed59
+    resource: repo://clusters/homelab/apps/renovate/config.js
   - id: openwiki-source-c728e68797517895d00bd9f9
     resource: repo://clusters/homelab/apps/renovate/cronjob.yaml
-  - id: openwiki-source-37ab85ec674316a7b7b7cf23
-    resource: repo://openwiki/guides/image-automation.md
-generated: { by: "codex", at: "2026-10-19T22:53:09.781Z" }
+  - id: openwiki-source-5853974e93dfb2785dc9b96b
+    resource: repo://IaC/homelab/us-west-2/apps/image-updater-busybox-canary/stack.hcl
+  - id: openwiki-source-c0298bf2a9abe434d64356e2
+    resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf
+generated: { by: "codex", at: "2026-12-26T05:18:26.107Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T05:18:26.107Z
 ---
 
 # Image Automation
 
 Canonical runbook: [`openwiki/guides/image-automation.md`](../guides/image-automation.md)
 
-Renovate is the only active repository image updater. Helm values, Kustomize,
-and raw Kubernetes image references remain reviewed pull requests and every
-committed image must include a digest.
-
-The hourly in-cluster runner is unsuspended in full dry-run mode. The legacy
-GitHub Action remains the only PR writer until the reviewed cutover.
+Check Git changes separately from runtime overrides. The hourly
+[Renovate job](../../clusters/homelab/apps/renovate/cronjob.yaml) uses
+[full dry-run mode](../../clusters/homelab/apps/renovate/config.js).
+A successful scan does not imply that a pull request was created.
 
 [Argo CD Image Updater](../guides/argocd-image-updater.md) resolves mutable
 tags for explicitly enrolled workloads and writes the digest to the Argo CD

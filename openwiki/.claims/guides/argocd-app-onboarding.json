@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:2bcec9d20e9cc96ba64d561c99cd767f5365d1b41cd553e2e9d51c087ec47b32",
+  "claims": [
+    {
+      "id": "claim_4f8035b026b540b7ae8b9fc43edd781a",
+      "statement": "Compass registers the app-local Homepage Helm chart from the clusters tree.",
+      "evidence": [
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/compass/stack.hcl#L23-L30",
+          "version": "repo-lines-v1:sha256:a891bba337c07c88a916a6e2b1611952f6776f8b9698675043547b6481378c2b:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWI2MmY2MGQ4NTkwYTU3OWNmNDZmOGQ2NzM3OGM0YzU3MmI5NjJjZWNjZGI5MGM3YTVmN2I0MmI5NjA3ODJhNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTAzMDkyN2FkNzI4YjczZWVjYWYwYWJlMGI2YWYwNjAxNjc3N2Y0YTllYjQzZjg1NmUzYWJmMjU1ODYwY2E3ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGZkYzRhMWFiMzk5OTExNzEyYjk1N2VjMTExZmU4MmZhMjkyYzhkNzcyOWQ0ZGMzNzM5MzVkMzFmYjQwMDQwMyJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/homepage/Chart.yaml",
+          "version": "repo-file-v1:sha256:7f2ecd4fb39b10fd8394faab4e091fb3d1f48ba0accc995937618aa5d85854c9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.0",
+    "at": "2026-12-26T06:10:50.932Z"
+  }
+}

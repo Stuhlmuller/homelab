@@ -3,6 +3,13 @@ type: runbook
 title: "Validation Runbook"
 description: "Validation Runbook for the homelab."
 tags: [homelab, guides]
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T05:38:31.103Z
+sources:
+  - id: openwiki-source-4d1645cb6317345817452838
+    resource: repo://.pre-commit-config.yaml
+generated: { by: "codex", at: "2026-12-26T05:38:31.103Z" }
 ---
 
 # Validation Runbook
@@ -18,10 +25,14 @@ Tailscale plan and apply identities, GitHub environments, and AWS OIDC roles.
 Run `nix develop -c pre-commit run -a` from the repository root. ShellCheck
 receives both Specify helpers so it can follow sources across file batches.
 
-OpenWiki generates two sections in the [root index](../index.md). The
-`openwiki-index-headings` hook requires Files followed by Directories, each
-with a list. The index keeps all other Markdown rules. Authored pages still
-require a single title.
+The [local hooks](../../.pre-commit-config.yaml) require Files followed by
+Directories in the generated [root](../index.md) and [runbook](../runbooks/index.md)
+indexes. Both sections must contain lists. The other Markdown checks still
+apply. Authored pages keep a single title.
+
+Run `pre-commit run openwiki-evidence --all-files` after relocating
+documentation. This checks generated Claim references for direct links
+to wiki output or Git metadata. OpenWiki checks resolution and freshness.
 
 Run `pre-commit run checkov_secrets -a` to scan tracked text files. For
 reviewed public names and policy digests, the reason follows

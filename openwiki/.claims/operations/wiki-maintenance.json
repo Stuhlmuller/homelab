@@ -1,20 +1,66 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:9f7c0b347ac8f09c27dcd90c8e0806ec3dd51f2318df464955e5ebc5f4d84246",
+  "pageVersion": "sha256:9bf590c450d62305bd8651d6de8f79724b573864cf38f0da9a6a5746a4fe46ee",
   "claims": [
     {
       "id": "claim_1bb0059e50364c2aa2e502983cadaca8",
-      "statement": "The repository's wiki validator checks local links, anchors, frontmatter, navigation and skill entrypoints, and rejects retired knowledge-base paths across Git-visible text files. It resolves inline, reference-style and angle-bracket Markdown targets and bare relative source paths against their containing file, and checks repository GitHub and repo URLs, standalone root paths and directory trees. External URLs and unrelated paths remain valid; symlinks, NUL-containing binaries and the checker's deliberate fixtures are excluded.",
+      "statement": "The OpenWiki setup test checks that routine updates preserve repository guidance and queue changed pages whose saved coverage no longer matches.",
       "evidence": [
         {
-          "resource": "repo://scripts/ci/openwiki-check.py#L92-L201",
-          "version": "repo-lines-v1:sha256:7478853655e901d4e9a65b1ee563f4f9104c8557882d16f552c65678cc2f10e5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEwLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI4ZjYxN2NmYzIxMDE3NTNlYTNmZGQ4OTU5YjY1MDZmNzE3YmJjMzZjNGRhMDgwY2NmMDk2MmMzZDFiODg0NzA1IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI3NmFmN2MyYWMyMjc5NjBmY2Q1YzNjYzg4MGQ1YjA4Y2ZiMzk3MTEyZGE4MTBiZjc1YzNmNGViYWEzYTM3ZTVkIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJkNzIyMzEwNmZkODc0MmI3MGVhMjMzZjlkYzM1OWY0YjAyYmJiMDY5YjcyODNlZWY3NjI0OTk1MTZiZDdiOWM4IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlMzM0YzczNWVlNzVmYjFiMGRhOGM3YTJmN2ViYmMwOTcwNDkzY2NkNDBhZjM4MDYyZGRkM2FhYjFhYmM4YWU2In0"
+          "resource": "repo://scripts/ci/openwiki-package-test.mjs#L20-L44",
+          "version": "repo-lines-v1:sha256:27c9d7bb0ef8ccdf45f261dbd01218559d38fd33109a82e5b191172837e10399:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNjOWMyNWY4ZmJkZTIxNDE0NDBhMzIyZTMzM2U4NmM0ZDQ2ZDE2ZWZkYzA5YjZiMGJmNDQ4MTljNzA2ZTAwNWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA0MzQ0ODVhMWFiNmNiYjgzNGIxZDI2YTlkNWE0ZGVlZTcxNzlkNjU2MzI1OWQzZmMzOTJhZTU2ZWVlZjFiNjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRlYzI0NDMzOGU0YmViNmYwNWMyYzQ3NGJkYWY4YjMwYTBhYjY0M2I0MGI3OGRiMzcxYjk0MjY0OWY4NGM5ZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFiZWM0M2UwMDA0OWQ5NGJkM2ZmNjQwYWY4NDYzMjU1M2YzMzYyNjNiNDM4NTU5YjBlMzc5MGVmNjQ0ZGJkYzQifQ"
+        },
+        {
+          "resource": "repo://scripts/ci/openwiki-package-test.mjs#L85-L104",
+          "version": "repo-lines-v1:sha256:b8ff21e6d6ca5d49160d42723c4931f257ffa5c08547546e434a7240a9e81173:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhjNzg2ZmQzYzYxOWZhZmNmNTA1NjkwYjFkY2I2NzVkMGE0ODFmMDY2NThiZGM0YWIzOTc3NGNlMDliMzgwNjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI4YmRiN2I2Y2FkYmUxZTBjMDllNzcwYmEwMTA4ZTdiOThkMTAyYTdkYmUyNmZkMjA3NDYzNmNiMDVkOGFjZTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMyYjQ0YjY3OTczNjc2NGZiYWFiNDE3MGU0ODgyOWUwMzgxMjAzY2VmMTIzZmIyNmE2ZDZjZTdhYmY2YjQ3MTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVkZTkxNTU2ZjFjMTE2ZTgzOTYxYTEwMmY3ZGM4ZWI3YWU5Zjg4NTk5OWY1ZWY4ZWU3M2ViNmJiNDFkYTgzNjIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_013ce5e1fed742af8d3b5055ff94c4c4",
+      "statement": "The repository pins OpenWiki 0.7.0 and limits agent snippet installation to setup.",
+      "evidence": [
+        {
+          "resource": "repo://flake.nix#L75-L78",
+          "version": "repo-lines-v1:sha256:dbde41eeeaadd6d7844d3944dc9368eae9efd4c3299c8540cebd3a933eee3567:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjkwY2Q3NWRjMDEzYzIyNWE1Y2Q3OWM3ZTA5YWYxYjQ0ZGZjNjU4ZWU2MmU5N2EzNThjNzljMzZmODQ4OGUwOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWIzNzI4NjE1N2I2NDA5ZjcyNmQ1MTQ3ZjQ1NjhmYzhiODc1YmMxNjEwM2Y4ZDg3MWI0ZDUyNjVjMzQxOTFiZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTRhMjBkMWFjYzhiNzk5OGJmOTZkOGJhOTgzYmVmNzA4MmMxZDkwNzZlMTdiMGJjMTNmYzhkMjg2NTBhMDdhYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWEwNWFjMzk2MjhmZDBhMDAzYzQxMjBhYzg0MTFmNGE3NDQyZWE4MDYxYjBkOGU5ZTFiYzcwZDkxNjIwYzQ0OCJ9"
+        },
+        {
+          "resource": "repo://flake.nix#L89-L91",
+          "version": "repo-lines-v1:sha256:9ed6ead1b4316ec112813ef81c20332c16685bbda470e2771d35934823f49030:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWY0ZmU2NDJmZjZjMGNlMjJlN2Q0OWYwYjBhMDE0ZjJmZWNlZTVmYjcwNGRkNDJhZWQwMDhhNzFmZDY5MTI4YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWQ0MjkyN2M0ODQ4MjZkOTljNmYxMTg0ZjcyY2U1NDkyNjVjMjJjMDllODI1YjNkZGQ3MmRjYjY4OTM4YmNjOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTExNjE2ZDg4NjE3ZmNmNDM0MjI4MmJkMmZkODJjYjg4OTAwMGEzZWNjMmJlM2U2NmFkZWEwZTU3ZTE5OWIzYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWI0ZjQxZjY2ODljOGExOTdjMTYyYTI5NzJlYmNjODRhMDVlYTg0NzExOTM3OWI1MGU4M2NhYjNmOTQ4MzQ3MyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_2779744927974454a9401005ebd48d06",
+      "statement": "The local pre-commit rule checks generated Claim JSON for direct evidence references to OpenWiki or Git metadata.",
+      "evidence": [
+        {
+          "resource": "repo://.pre-commit-config.yaml#L32-L36",
+          "version": "repo-lines-v1:sha256:cba1e273bd73b6a6eff256009af89cf67c34da8e208ba13aea65f88263d28cdc:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTdlNmE0ZjI1MThkMWJjYzllZTU4NDFjNmQyMTA0OTJjMGM3OGRiMTQ1ZWNmYTdkOTBjNmRhMWEyNGI3NGE2NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODZkMzM5ZmE4Y2ExNzUzMDgxNGI5YmJkZTEwNThhNDM4NTVkNGU4MDYzODg3YzU5Y2QwN2YxYTMwZTI2YThhZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjIwODI2NDVkNDY1NDZkOWFmY2RlNTEyNTk5OWMxMGEzNjAyN2Y2NGMyZmY5NWI2OTQ2NTdjOGRjMGFlN2E4MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjQ5MzAwYjllMmVhMWU3ZWNiZjcxMTgwODJjNmIyODJhNDU3NjczMzU0OGQ5ZWY2NGYxMWE3MjMyMGU0ZjBlMCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_4e5ba28e2884493d8b331419d9e7b241",
+      "statement": "The local pre-commit hook invokes a read-only OpenWiki check for evidence drift and tracked Markdown mismatches.",
+      "evidence": [
+        {
+          "resource": "repo://.pre-commit-config.yaml#L120-L126",
+          "version": "repo-lines-v1:sha256:ceb0a49e66ef5cbc5664442f79abf41bcf04c91b91c6c9a970fa083ea9a98572:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTg4MDdjOGIxYzFiMmZiNTVkMDU2Nzg5NzRjODAyZTdlZjQ1NjlmZWFiNmE1OTkwYjVkZWFkZmUzNGQwM2Y0NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTE3ODZiZDNkNDliYTkzYjI2YzQ0NjgzNTJkNWViMDc5YjVmY2U0ZmRmZDYzNjgzODY0MjFkZWZjMjY3MDRlMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWNlNWY4YzA3ZmExY2U0MmFhMjYzZTI1ODU5YTZjMjJjZDlkYjQ3MjExZGVmNzdhNjMxMTJlMmQ1YWYwNWYzYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        },
+        {
+          "resource": "repo://builds/openwiki/check-freshness.mjs#L15-L16",
+          "version": "repo-lines-v1:sha256:e03dee9f2d7ee3759f1fdc03657ed73221acb47129ed63dea1c48f33a3418584:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzMyODU0MjdiNTg4YzEwNzQwNWFiNmI3ZDJhYzVhZTI3OTE4YTIyZDQyMjc3NDQ3ZThjYzMwMTQ4YTc4YjM1OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTQwNWVkNmFmMGYwZTJhYmQxN2NhYWUzZmJhOTU5M2Y5NmU3YjU0YzVhMjJlNmUzOGY4YWI5OThmYTg0ZTg1ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDgyM2U2ZWQ1MmExMGY4ZGY3YWI3MzFlMzQ3OTIzYWIyZmI0NjUzODI3M2NiY2E3N2Q4N2EzMjE0Njc3NGU4NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWJmMzAzZGM3ZDg3N2M0YWNjMDE1NjA2ZDEwNWQ3MzY0YzQ3ZDQzMDBhY2YyMGQyZTZiNmM2MmMwYzk2ZTNiZCJ9"
+        },
+        {
+          "resource": "repo://builds/openwiki/check-freshness.mjs#L25-L34",
+          "version": "repo-lines-v1:sha256:ffe42d40d08504583170d9ee9a8d47e43abe35d6cac837615213ae14cd7c5b27:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI1NWYyOGYzY2M4ZDFlN2FjMWIwZjBlOTZiYTVlNDNlYmYxNTUwOTk2M2M1MjMxOGIyNmVkNmMyZjNjYzM0YTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY5ZTQyNjBkOGRhOTIyNGU0ZjAxYjZmMzExNjI0MDdiNmE3MzY5MDYzOGJjYTBkODRkZjliZDA1NjQyZWIyY2EiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc1MzVmOTY5ODAzODRkZmQ4ZDY2YWIzYmNiZjlmZmE3OWQ5OGY0NWQwOGY5YjdkMDkyYzE1NTIzOWYyOGM0MTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNjMzUyZjdjMGZjNzI3MjgzYmJmNDExNDRiZThhMTc4OTBjMTcxYTg0ODAwNjNmODQ5Y2YwYTI3MmEzYzFlMjYifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-10-10T22:24:18.297Z"
+    "at": "2026-12-26T06:20:57.227Z"
   }
 }

@@ -4,22 +4,22 @@ title: "Application Notes"
 description: "Shared workload access and ownership rules, app-specific failure context, OpenClaw state, and Zimaboard resource constraints."
 tags: ["workloads", "apps", "platform"]
 sources:
+  - id: openwiki-source-21cdfa7ca4cec4203f744d6a
+    resource: repo://clusters/homelab/apps/kagent/cilium-network-policy.yaml
   - id: openwiki-source-1a1a01e3db3c30a111cb3145
     resource: repo://clusters/homelab/apps/openclaw/assistant/config.json
   - id: openwiki-source-b26876230e53fd853d7bcbea
     resource: repo://clusters/homelab/apps/openclaw/values.yaml
+  - id: openwiki-source-c958193eeb53c54a55498c5c
+    resource: repo://clusters/homelab/apps/radarr/values.yaml
   - id: openwiki-source-8412fea3ae511bb478ea11c7
     resource: repo://clusters/homelab/apps/sonarr/values.yaml
-  - id: openwiki-source-4ca0ce872f200b18ae467a0e
-    resource: repo://openwiki/guides/arr-playback-policy.md
-  - id: openwiki-source-f46a174a7f12aaf8ef457c59
-    resource: repo://scripts/arr-playback-policy.py
-  - id: openwiki-source-10d0925efe2a75750e1903c5
-    resource: repo://scripts/config/arr-playback-policy.json
-generated: { by: "codex", at: "2026-10-29T22:24:46.227Z" }
+  - id: openwiki-source-19cf4cbf204a5d15b7bcaeca
+    resource: repo://clusters/homelab/platform/cilium/workload-policy/control-plane-host-ingress.yaml
+generated: { by: "codex", at: "2026-12-26T06:10:50.932Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-10-29T22:24:46.227Z
+    at: 2026-12-26T06:47:07.556Z
 ---
 
 # Application Notes
@@ -156,8 +156,7 @@ runtime override, both application image IDs and playback on resumption.
 For rollback, pause updates and restore the matching database and files
 if migrations prevent a downgrade.
 
-When active, the app is available at `https://dispatcharr.stinkyboi.com` through
-the Octelium app access plane. Its
+When active, the app uses `https://dispatcharr.stinkyboi.com`. Its
 `data` PVC stores uploads and file-backed runtime data; accounts, including the
 first administrator, and database configuration live in the dedicated
 `dispatcharr-postgres` StatefulSet and PVC. Do not switch it to upstream
@@ -245,7 +244,7 @@ NodePort `31991` preserves source IP through `externalTrafficPolicy: Local`;
 the app is pinned to its current `acer` node so `10.1.0.199:31991` stays stable.
 Nginx permits only QNAP `10.1.0.2`, GET/HEAD and bounded M3U/XMLTV, HDHR,
 stream-UUID and logo-cache paths. It rejects arbitrary queries and overwrites
-forwarded headers; administrative access remains behind Octelium. This avoids
+forwarded headers. The endpoint excludes administrative access. This avoids
 relying on unenforced NetworkPolicies or exposing the app's full `9191` port.
 The endpoint has no failover while `acer` is unavailable. See the workload README
 for the test and rollback path.
@@ -274,7 +273,8 @@ steady-state resources under Argo CD wherever the upstream lifecycle permits.
 
 ## OpenClaw
 
-The `2026.9.5` configuration pins the external Discord plugin to the gateway
+The [legacy deployment](../../clusters/homelab/apps/openclaw/values.yaml)
+requests one replica. Its `2026.9.5` configuration pins Discord to the gateway
 release and creates a verified `pre-2026.9.5` archive. Keep the earlier
 local-storage migration checkpoint. OpenAI/Codex plugins and active subscription
 auth references are disabled; historical credentials and state remain private
@@ -436,7 +436,7 @@ present and that Prometheus is receiving `argocd_app_info`.
 Grafana persists provisioned alerts in its PVC-backed database. Retiring a
 rule requires `deleteRules` in `clusters/homelab/apps/grafana/values.yaml` and
 an alerting provisioning version bump; removing it from `groups` alone does
-not delete the existing rule. The retired Octelium UPnP rule uses this path.
+not delete the existing rule.
 
 [Monitoring Resource Requests](../operations/monitoring-resource-requests.md) records the September 2026
 memory measurements, explicit monitoring reservations, scheduling-fit model,
@@ -445,8 +445,9 @@ the cluster's remaining failover-capacity deficit remains open.
 
 ## Sonarr
 
-Sonarr uses `AuthenticationMethod=External` and
-`AuthenticationRequired=DisabledForLocalAddresses`. Like Radarr, its init
+The [Sonarr initializer](../../clusters/homelab/apps/sonarr/values.yaml)
+sets and verifies `AuthenticationMethod=External` and
+`AuthenticationRequired=Enabled`. Like Radarr, its init
 containers normalize `config.xml` under the private QNAP `active/` directory,
 which the app mounts at `/config`. The Sonarr backup CronJob writes archives
 to the separate `sonarr-config` claim. The previous local claim is retained.
@@ -494,12 +495,12 @@ Revert the policy change through GitOps to remove the indexer grant.
 
 ## QNAP media playback policy
 
-The existing QNAP TS-451+ uses a Celeron J1900. October 28 Plex logs showed
-HEVC Main 10 being decoded in software and converted to H.264 for a local Roku
-at only 0.39–0.57 times real time, causing buffering. An earlier release also
-carried HEVC and Dolby Vision/HDR labels; its exact failure is absent from the
-retained logs. Sonarr/Radarr had no codec filters, so resolution alone admitted
-both downloads.
+The [October 28 playback investigation](../guides/arr-playback-policy.md)
+records a Roku session that buffered during software conversion on the
+QNAP TS-451+. Keep that measurement separate from the current selection
+policy. Sonarr and Radarr share a downloads claim but mount separate
+libraries. Check import completion at `/tv` or `/movies` before testing
+direct playback on the client.
 
 ## Bazarr
 
@@ -536,3 +537,38 @@ by a regression test. Explicit connection closure now precedes archiving and
 cleanup. Open-file NFS cleanup failure fits the live evidence; the original
 errno was not retained. Require a successful hook with a verified archive
 before considering backup acceptance complete.
+
+## Agent runtime recovery
+
+Standard OpenClaw runs one replica on zimaboard-1 with its proxy component and retained PVC.
+Kagent resumes its controller, UI, assistant and original ephemeral PostgreSQL deployment.
+The emptyDir starts fresh and loses data on pod replacement. The staged QNAP claims stay isolated.
+AgentBox runs one runc box on acer with its original local claims. Only pilot A leaves
+the zero-pod Cilium maintenance hold. Check actual memory pressure alongside requests.
+For rollback, revert replica counts in Git before reverting automated sync.
+
+OpenClaw resolves its pinned toolbox through GitHub and the Nix cache using
+Cilium DNS tracking and named HTTPS destinations. Check the toolbox init logs
+for download errors. Kagent retries transient Argo health evaluation failures
+up to five times with one to five minutes between retries. The LiteLLM application reconciles the AgentBox inference
+proxy in ai. The pilot identity and its egress policy remain in pilot A.
+
+Kagent must finish migrations and manager initialization before serving HTTP.
+The controller gets three minutes to open its existing /health endpoint after
+the chart default restarted it during setup. Check controller logs and the
+startup probe events if the endpoint remains unavailable.
+
+The Kagent controller needs both its Cilium API egress and a matching
+[control-plane ingress selector](../../clusters/homelab/platform/cilium/workload-policy/control-plane-host-ingress.yaml)
+for TCP 6443. Repeated SYN packets without replies after database migrations
+indicate a missing return path or host denial. Verify the controller identity
+and manager startup before changing probes.
+
+## Renovate scheduling
+
+The [hourly job](../../clusters/homelab/apps/renovate/cronjob.yaml) has a
+55-minute deadline including time pending on the verified cache node.
+A 28-minute wait left only 12 minutes of execution under the former deadline.
+Compare the Job start time with the container start time when diagnosing
+DeadlineExceeded. Keep Forbid concurrency and the cache lock. Check the next
+scheduled completion and the Software Delivery heartbeat together.

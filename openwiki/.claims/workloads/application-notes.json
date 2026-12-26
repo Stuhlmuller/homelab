@@ -1,14 +1,22 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f79290611bac3ffb8330341ded063dd5511506b46f0c69209204fc127f84b1c9",
+  "pageVersion": "sha256:18d33126b0061da269003339e95e27ebc9e774e6f6b008a6deb75c978aaeb41d",
   "claims": [
     {
       "id": "claim_81d091bfd2d74d578b85cb519e8ce854",
-      "statement": "Current OpenClaw 2026.9.5 installs the version-matched external Discord plugin, routes through LiteLLM with a file-backed caller key, disables OpenAI/Codex subscription routes and preserves historical state for rollback.",
+      "statement": "The legacy OpenClaw deployment requests one replica, pins 2026.9.5 and checks the Discord plugin against the gateway version.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/openclaw/README.md#L327-L350",
-          "version": "repo-lines-v1:sha256:63bef918152aa4e6a3afc330640d378ba7bd03e4b814365668e45d4e370273f3:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyOGI2OGY3ZWFmODg4ZWI4NmY5ZTdjMjIzOThmZjdiYTEwN2IxMDU1ODZmZThkODA2YzRmNjhkOWY3NjEyZjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRhMDkwMTBlMjFkYmM4NzVlMWRiNmNkNDAwNDBjZDk4NGNjMWY2OTg5YWI4MjdlM2ZmMmM3YzEyNTEzMjhiZjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ0NDVkNWQzOGQ5ZDBlYjczZGM3NDJmODExNmNlMmVmMWU0ZjgzZDQ0NDk5ZjE2NzZhMGMxOTA2NDk3NzU5OTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA5ZjUxM2Q0ZGY4YTA1YTAyNGM5YzFlMzI2YzQ3ZGVjM2YxMjE3NzIzN2RiMmQ1YWZjMjI5ODgxNGI1ZTk4ODYifQ"
+          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L1-L10",
+          "version": "repo-lines-v1:sha256:164fc6596d6d015183cde7203e49fea46d762de0269b3c7e10104b7c42c63955:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5MDg1ZTUwMTM1OGQ0ZWQ4NmJlYjhhNWUwMDRkNjZmZTJhZjBlZGQyYWI3MTMzZjg0MmQ5NTdlZTYwNDNkNDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyNWIxODVhOTFlNjY1NTM4YzMyZTNiNGY5N2NlNmQ5MmRkNjc0YTMxODYyN2ZmYzM4NGM3Y2M5ZWVjM2RlZTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjViZTg1YmRhNDdlNDY4M2MyN2Y5Zjk0YjNjZTEzOTIwOTAwMGY5YjQ2ZTFkOWVkNzI1ZDkzZGRmYjJkZGNiMGEifQ"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L142-L147",
+          "version": "repo-lines-v1:sha256:8708cab378793b6df3df1469ae34e0eece8456867082ea4dcca1a93166ff8620:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmQ1ZjhjM2U1OGI1MzI1YTVhYmM4ODc0MDhmNGYwNDcxMmFkODk1NTgzNTVmZDBjNDdjNjMwZDhiMDZiYWY2MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTIzYzcxY2M5MDY1NzBjMjMzNGI3ZWI5ODdiNzc4NzIwNDlhNWQ3NWQwZWFjYjhkZGU5ZjUyMDM0ZjViZGZmMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGRhODRmYjgzNGVjOWM3ZmQyZjM4ODVhYzFiMTNiNWU1Nzc4MGZiMDRkZjFlNjIwNjI3NjhiNWE0M2ZhN2E0NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDUzNTg4ZDZkYzhhYWQyMTJjNjNhNTI5YjNiZWIxNzY0ZTU3YjY1Y2RiOTFiZTQxYmQxZmNjYWM4ZTc1NThhNiJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L312-L345",
+          "version": "repo-lines-v1:sha256:fa9f4e50e23256b97f9df1ac71afe95fe38ecfa9f100489dbef6b0f16637c4da:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA0NTc3YzdlZTZiZTIwMjk2ZTU4MGRhODIzOGJjODI2YzRmYzY5YjM0MmNiMWRkMzNjNTQwYjU2ZThkMTg3ODYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNhMmFkM2E4NmYxM2UyNGVkZDdiYTIzNDliN2YzYmM3ZjNjOGYwM2RkNjZkYWQyYmU0YzkxNDQ3YjBjNDU0YmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVlZjIyYWZiMjgyNjY3YjMyNTAyYWNiOGYzZDJlNmExM2JkOWQyY2MxZWZjYTRlODgwNTI3NzVkYzYwMWRjYzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFmNDVjMzZjYzJlNTU3YjQ4MjJmMzUyM2I0ODk0YjM4MWEyNzRjNzVlNGFiODk0ZTc5YjcxZDc1ZGJjZGM5M2MifQ"
         }
       ]
     },
@@ -21,70 +29,66 @@
           "version": "repo-lines-v1:sha256:6877f4e81c1fccdc7c5190933ab1af38d275a3d9e072c923dcca2b0743109b10:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjg3N2Y0ZTgxYzFmY2NkYzdjNTE5MDkzM2FiMWFmMzhkMjc1YTNkOWUwNzJjOTIzZGNjYTJiMDc0MzEwOWIxMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjg3N2Y0ZTgxYzFmY2NkYzdjNTE5MDkzM2FiMWFmMzhkMjc1YTNkOWUwNzJjOTIzZGNjYTJiMDc0MzEwOWIxMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWM5YzMwMDg0ZmU1MDRjMWUzMTljNTZmOTEwZWNmNGM0N2YxYTg3ZjM4YWFiOTYyNGViZTQzYmU3YzdlMWQ4NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGU3ODdiY2Y3YjkyOGIyZmZhMGE0ZGQ1Y2E3MjFmYWQ5MDk1NTQ0NTlkMzc1NDQ1M2ExNThkM2VjZDRjOGRiMSJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L534-L536",
+          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L514-L516",
           "version": "repo-lines-v1:sha256:ae903cdb153a325cfc43da3f30c31e8d15dc49b91494976563edbec16b03aefa:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGRlNzcyNjgyMzU5NDUxZjgyMDYwYjJmZTI1YjM5MmY2Y2RjOTNjMjQ3NTU5MzNmMDFkMzJlYTc5MDY3NGZhNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2YzYmM5ZjcxNDlmNjVlYzE3Mzg0YTRkNzk4YWQ0NTg4MGUzYzhkZWU0NWZlYjVjODVkYjE2NDY3ZTZhMjA0YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWY0YzZjODc3ZDRlMjBkZGI0MzA4MmUyZDZjMGU5ZTU5ZWQ0YmRiNTJlMDYyN2JkNDFlODcwYmViZTYxYmIzZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzE1NDkzMjgzNjMzNGJiODhjMzI0NmYyMjRkYTU5Y2RlNDMwMGY3YWM1NzgxZjg5YjgzNjM4YWZmM2FkODI3MiJ9"
         }
       ]
     },
     {
-      "id": "claim_8129e77dbbc844e59a46f7fe5a846f57",
-      "statement": "October 28 Plex logs on the Celeron J1900 QNAP showed HEVC Main 10 software decoding and H.264 encoding for a local Roku at 0.39–0.57 times real time, with buffering. The earlier HEVC Dolby Vision/HDR release lacks retained exact failure evidence; a completed H.264 archive has a separate Sonarr import blocker.",
-      "evidence": [
-        {
-          "resource": "repo://openwiki/guides/arr-playback-policy.md#L8-L26",
-          "version": "repo-lines-v1:sha256:3ab107c30ca448f76c5ab66d507aeb0fd1b19e20f7d68e228773401bced8489a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5OGYwOWRkZjlmNTBiOTM0NTg5MGY3MjEyNTVkNDdmYTZkY2QzYTFhZDFkMmYxZWFhMWQ4YjQ2MDhjNjk1ZjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1Yzc2YjlmNzA1N2ViYWQyY2QzOTMwZTU0NWIyNWQ2ODY1YmZmZTA0NTU4ZjA1ZjY3ZTU5Y2JhMzg1NjNiZGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVkYTQ1NDg0MjkyNjFlZjhmZjE0ZGVkNmY0MTdhZDdiOWMzYmQyNzYwOGU1OGEzNjQ5ZWUyNWE2NDFmZGZmMjAifQ"
-        }
-      ]
-    },
-    {
-      "id": "claim_3cd2835194fe4174ace0abc7de54a718",
-      "statement": "The shared Sonarr/Radarr policy requires explicit H.264/AVC and rejects unsupported codec, HDR, high-bit-depth and disc/remux labels, allows at most 1080p, and caps eligible sizes at 30 MiB/min through 720p and 60 at 1080p while preserving stricter limits and profile IDs. New profiles, manual overrides and unreliable metadata remain limits.",
-      "evidence": [
-        {
-          "resource": "repo://openwiki/guides/arr-playback-policy.md#L34-L54",
-          "version": "repo-lines-v1:sha256:bf8cfbbb51647d98d1ac43a9ee96261f58b67535ccace7ea24442391a302d9c7:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRhMDcxMjE4OTIxMmNkOTBhYTI1ZDAzYWQxYjExODY3NDdjMmM3MjQwNDM0YmI2ZjM1NjNkNjUwZmI5NzY1NzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlkZmY2OTRmMGUwZDc2MzQ0NzIyNmU5YTA3MjA4NGVlZWEwNWIyNGI5Njg4MDZiMTFmNDA1NzhmZWRlZGNmZjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdlYjVkNWJhYjIyYjk0ODM3Y2FhM2FhNmIwMTVkN2Y4MDY4YTIxYmI3MDVjOWRjNDVjNjI1OTJkOWE5N2I1YzgifQ"
-        },
-        {
-          "resource": "repo://scripts/arr-playback-policy.py#L69-L126",
-          "version": "repo-lines-v1:sha256:dda589d613484b9fb727cf88e1f45011c43af6a8f7179436a0de381164fc8e4a:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJkYmVjY2EwMzJiZDlkMGI5N2I5MmExNjg1MjZkMTc5ZjM4Yzk2MjQ0Y2E5OWVkOTM2ZGYyNjA5MGNhZWQ1MDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhMTFjMDU2N2QwYTVmOWU5YjEzNWY2NWNkMjUzNzJkZmQ2Mjg3NzVmN2MxZWQyNTNmOGJhZDQyZGQyZDY2NjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgxNmIwMWMwOGRmY2FiZTkxYjA3ODhlODEwNWM2MjFkOGMzMTUyZjIzYjQ5Y2RhYWNjYjNhODlmMmVmOWExMTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI0Y2UxMzYxNDI0MjdkYWI0ZDRkYzY3MGNkMWIzZTBlYTc1ZDE0ZDJhZTJmZGQwNmQxODYyOTRkMWIwODE5YjEifQ"
-        },
-        {
-          "resource": "repo://scripts/config/arr-playback-policy.json",
-          "version": "repo-file-v1:sha256:24ae1fce7b992b3d4e32ee282563a8f096dd1eff1b0e6d818864bb2589eeab60"
-        }
-      ]
-    },
-    {
-      "id": "claim_cae5de93dad24a318e2a22cdad052d41",
-      "statement": "Arr policy execution requires clean exact current main, a private before-state snapshot and live convergence checks; it changes settings only and does not replace, search or download media. Actual client playback and coordinated Prowlarr key rotation remain separate acceptance and recovery work.",
-      "evidence": [
-        {
-          "resource": "repo://openwiki/guides/arr-playback-policy.md",
-          "version": "repo-file-v1:sha256:b0e71ba4b9cc494686de42c09d426ebe0437bde3e854dfa1b7f3c305980d3ea4"
-        },
-        {
-          "resource": "repo://scripts/arr-playback-policy.py",
-          "version": "repo-file-v1:sha256:b6e86b4515a5ea78760aa0265a77014ef5607f1dd90accb1ab619575f794da12"
-        }
-      ]
-    },
-    {
       "id": "claim_55ad8e9a574d4d6d86861056c1b36e92",
-      "statement": "Sonarr requests 192Mi and limits the app container to 512Mi; its import memory runbook requires one validated copy import after GitOps rollout, 30-second memory/restart/node-pressure checks through completion plus two minutes within a ten-minute bound, library/source/Plex verification before resuming repairs, and stopping on another OOM, restart or node pressure event.",
+      "statement": "Sonarr requests 192 MiB of memory and limits the application container to 512 MiB.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/sonarr/README.md#L32-L66",
-          "version": "repo-lines-v1:sha256:b8ecb86dd5e0feb8307dd0edd3401ba7f18a670c69ecd90e3b9291648129b81c:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJlN2FmNmQyMzUxODA0ZGI3MWU0NWY5ODJjNzc3ZTMwMDQ3NDQxNmRiMmE1ZjBlZGI0YzBhYzg0Yzk4YzI5NDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlNTAxMThiZjI5NThkN2NhZjM0MTAxYzBlNjVmMDVlMTc3MTBlYjY0ZmQ2MjhmMTAzMjkyN2UwM2VlZGRiN2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY4YzZlMzFjZjMyZmVkYjJmMGVjMmNlYzBkODNlYWQwYjU1NzhhMDQ2ZjBjZmVmMjY3MmMxZmNjOTBkY2I4NDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE5YjlhMjJkNTE4N2MzZjk2MDBhNjVmMWQ4MDE0NGJkZjc0YzRjMjY1MjY2OWI5Y2E0MTY0NmE4ZGUyOWViMzcifQ"
+          "resource": "repo://clusters/homelab/apps/sonarr/values.yaml#L243-L249",
+          "version": "repo-lines-v1:sha256:0bcb8d114827608969b6f52dfa9cacee058d0f05342760c91cd3f33cbccac20d:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTMwZWU2ZjA0MWFkOGI2YjgzYTI0ZjVlZGJhYjEwZDFkOTNlNTBjMWFiYjlkZTc3NmIwMmQzOTgzYTIwM2RkYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzc5ZjQ5MzA1YzVkMTcyZjc1MzMyMjMwOTZkMWJkMjQwZTFmYWEzZTMzMjI5M2ZiYTVhZjY0NTE5ZTI2Y2FmOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWE3NTU1MTgwMWVmMWU3MjRmNTYxMzQ4NjY2Mzk4MTIzZGI1OGExZWYzNDVmOTgxY2IyY2ZiMTNiZjRmMTY0NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzA1NjE4OGEzYTBiZWZkNGFiZThmNTc5NjlhMTVmNjg4MjE3YmUxMzkxMWMzNzE5OTM3NDU2YzdmOTQwYzIzNSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_47c85d4af3234d9090cf2ac4b428b999",
+      "statement": "The Sonarr initializer writes and checks External authentication with AuthenticationRequired enabled.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/sonarr/values.yaml#L170-L178",
+          "version": "repo-lines-v1:sha256:b5278ac1b1362da9c3a78cd5c4b96b1413636820e8bbaa8e4ec2ca257dbe1bb1:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmFiMDY1YmVkMzNmZDNjNDdhYmYzZjMyZDhjOWUzOWJhYjY4OWIzNDI1OTIxOGEwOTMxMzdhYWQ1MzA0NTY4OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTQwYjA1NTY0NWU5ZTExZDc5YWZhNTlmMWNjYzVjODljMDU1N2QwZjYwMTlhNTlhYzVlZjYzODA0NWYwNDg2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWMzOTkyNmJlYjhlYTNiOTNmOTg1NzRkNjkzZTY3MDFjN2RkODQ0MjIyZjA1OTA3NmRmMWY2MzFmMTY4ZjkxZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2FjYzI5NDA3ZWYzNGI1NWMxN2FiNmI1YjIwOTA5N2Y5NDI2NDYxMDkxZjA0OWI5Y2ZjZDIxOWVjNGYxMWI2NyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_bb7920113a774ff088a59a354e38a95e",
+      "statement": "Sonarr and Radarr mount a common downloads claim but keep separate library paths.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/radarr/values.yaml#L272-L287",
+          "version": "repo-lines-v1:sha256:af656188c62d14b548152263f3dfd4818f1fa2f8fe93f508d5eca8cf3c9c2cd7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJlYjc0MjNkMmUzMzE0NjJlMWE3ZDE4M2ZjMGI2ZWRmMmFhMmFjNTE2NDhhOWI3YjQ2ZWZiNDFmOTJjMmM0ZTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5NDI1Y2ZhNDdkOTYwMjI0OWVlMDZhN2FmZjc2NjU0YmNjYjZiMDJkZDAxMjkxZjc0NzRjMzExMmQ3ZDIyMDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVhNDM2MjEwNjlmOTNhNWM1Y2I1YzQxODdkNzI3YzNjNDU5ZGJjZmM3MWRlYmE2MmUzNzRhZGY2Zjc1MWM3NmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwY2Y3NmVkMDgyMzZiNTUwMDUxMmJjYTc1NDk3MzhkMDlmMTE5Y2ExYjc0ZTM1MWQyNjNhZDJiMjFiZTA2N2QifQ"
         },
         {
-          "resource": "repo://clusters/homelab/apps/sonarr/values.yaml#L219-L225",
-          "version": "repo-lines-v1:sha256:0bcb8d114827608969b6f52dfa9cacee058d0f05342760c91cd3f33cbccac20d:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTMwZWU2ZjA0MWFkOGI2YjgzYTI0ZjVlZGJhYjEwZDFkOTNlNTBjMWFiYjlkZTc3NmIwMmQzOTgzYTIwM2RkYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzc5ZjQ5MzA1YzVkMTcyZjc1MzMyMjMwOTZkMWJkMjQwZTFmYWEzZTMzMjI5M2ZiYTVhZjY0NTE5ZTI2Y2FmOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWE3NTU1MTgwMWVmMWU3MjRmNTYxMzQ4NjY2Mzk4MTIzZGI1OGExZWYzNDVmOTgxY2IyY2ZiMTNiZjRmMTY0NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzA1NjE4OGEzYTBiZWZkNGFiZThmNTc5NjlhMTVmNjg4MjE3YmUxMzkxMWMzNzE5OTM3NDU2YzdmOTQwYzIzNSJ9"
+          "resource": "repo://clusters/homelab/apps/sonarr/values.yaml#L272-L287",
+          "version": "repo-lines-v1:sha256:564937c3dd36130178bad0eef6926c2806d4b9c1fdd98f0b6d4de8c44a5ddccf:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJlYjc0MjNkMmUzMzE0NjJlMWE3ZDE4M2ZjMGI2ZWRmMmFhMmFjNTE2NDhhOWI3YjQ2ZWZiNDFmOTJjMmM0ZTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5NDI1Y2ZhNDdkOTYwMjI0OWVlMDZhN2FmZjc2NjU0YmNjYjZiMDJkZDAxMjkxZjc0NzRjMzExMmQ3ZDIyMDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVhNDM2MjEwNjlmOTNhNWM1Y2I1YzQxODdkNzI3YzNjNDU5ZGJjZmM3MWRlYmE2MmUzNzRhZGY2Zjc1MWM3NmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwY2Y3NmVkMDgyMzZiNTUwMDUxMmJjYTc1NDk3MzhkMDlmMTE5Y2ExYjc0ZTM1MWQyNjNhZDJiMjFiZTA2N2QifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5081c2d9ad694ee2a3c78842d2e486b3",
+      "statement": "Kagent controller API access pairs Cilium egress with control-plane ingress for TCP 6443.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/kagent/cilium-network-policy.yaml#L77-L80",
+          "version": "repo-lines-v1:sha256:96ccfa7d2e049d443f639a6724cfaa7a6e00a2f0999b2dbbdfc689585c49cb14:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTAxYmExODEzYmVhYWJiMjIxNTg0NDBkNmQ4YzkyZGQ0YjFkMDc5ODY0YWQ1ZDU2NzIzNzU3NTI5NWVjNjQ1MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzcwMzJjYWM2ZDE3NWRlODU2NjFmMThmY2ZlOWJjMzFlM2NlZGZiYWE4YzcyYzcxYWNhZmY3OGE1OGFlMGRmMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmUyMmFkMWY3MzAyODA3ZmM0ODAxMDRhY2FiNjRmYzBiZmQyZTBjNjA4NmY2Y2JjNzZhOTJiZjI2ZWM5YmYwYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzUzZThlZjYyMjYyYjI3MjlhNTkzZDFlMDUzMmQyMjIzMTYxMmZhZTljYWZiMjFhOTcxYWU2MmRlYjA4ZDQ2YSJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/platform/cilium/workload-policy/control-plane-host-ingress.yaml#L359-L361",
+          "version": "repo-lines-v1:sha256:6b3d4b21e36d61ef8b1445754cdf0fc2c3647932c1f9ccab808ea5a7e6e86c11:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTZmNzI4YTdhOTY4YWZkNjUxNjQ5YTA4ZmE1NzZiN2MwMDgyYzhiZjQ4ZjVkNTE5MWFlMzAxODUzMjU5ZWMwMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzcwMzJjYWM2ZDE3NWRlODU2NjFmMThmY2ZlOWJjMzFlM2NlZGZiYWE4YzcyYzcxYWNhZmY3OGE1OGFlMGRmMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGRjOGY1MmU2ZDNkNmE3NzJjYjVlZDk2YjkzMDM3ZmRkYTQ3MzM1NTQ4NmFkMDJlMjNjZTFkYjNjZTVkNzcxZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/platform/cilium/workload-policy/control-plane-host-ingress.yaml#L75-L81",
+          "version": "repo-lines-v1:sha256:c9156446179559c6ffad3304836e760a4fd74a8364e00c14126992de4fda26c8:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjk0MTVmZjAyNmEyYzc0ZDAzNzIyYzI4MGY3YjY2OGExMzVkNTMwYmVkOGE1NWM3YTZjMzg3ZjA0YzIxZjdmYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjA5MTRmY2IyODIxMWVhN2Q3NDhmMDgyMDg0ODc4NzQ2NDY1OWE5YjgwY2U2ZDA3MjlhZjQzNTY5NDQyMTEzZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWJlNmI5MDk3ZjNkOTA1YWNlYTgxZjQxNjM0M2QwZWE3N2E1NGMzMDRhZjA4NWY2NDkyMjE1MmJmMjYyZDBmYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmRhYjIxZDEzNzFlNjRjYmMxOTYwMTM4NGNiOWQ5ZWE1NzRmZDAyNmMwZWY3MzQ1NzM4YTc4MGFiMWVhNmJkYSJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-10-29T22:24:46.227Z"
+    "at": "2026-12-26T06:47:07.556Z"
   }
 }

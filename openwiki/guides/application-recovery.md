@@ -527,6 +527,18 @@ target. Check it is Bound to a Retain volume with hard NFSv4.1 mounts.
 If any step fails, retain prior archives and the original writer. Stop
 the upgrade. A NAS copy alone cannot recover a lost NAS.
 
+The hardened MySQL sidecar runs `mysqld` directly as UID 65534.
+The initializer requires a writable `store/db/mysql.ibd`. If it is missing,
+stop and check the claim before restoring. The hardened image's default
+entrypoint skips the account SQL and creates a remote root account on
+empty storage.
+
+For a new recovery volume, use the [original initialization settings](https://github.com/Stuhlmuller/homelab/blob/dfd01a87d5db3e1fa28116ba20d2d792ffdf35a1/clusters/homelab/apps/devlake/deployment.yaml)
+with the official MySQL 8.4 image matching the backup version in isolation.
+Initialize the accounts with the matching Secret and its `init.sql`, keep
+root local, then restore and verify both schemas before switching the
+writer. Never start the old server on an upgraded data directory.
+
 ## Harbor database rehearsal
 
 Before changing the source of the existing PostgreSQL image, check a

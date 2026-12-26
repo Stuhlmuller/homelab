@@ -1,24 +1,42 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:6d2013cd617e4441cfa8961e467c5a4d50312fe2e0c8436af6e1a439eaf918e0",
+  "pageVersion": "sha256:f1cad750a7447746d160c25eb222bd3d7bad02e4c63b0ad839ccaddcbfd1de06",
   "claims": [
     {
       "id": "claim_c09597f0709549db8d51b46c8c17e590",
-      "statement": "Renovate is the repository image-update path and all committed container images require digest pins; its hourly in-cluster CronJob is unsuspended in full dry-run mode while the legacy GitHub Action remains the only PR writer until reviewed cutover.",
+      "statement": "The in-cluster Renovate schedule uses full dry-run mode, while Argo CD Image Updater uses Application write-back.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/renovate/cronjob.yaml#L11-L17",
-          "version": "repo-lines-v1:sha256:172dcb36b2cc12899b2596805ec0cf48cd4ef0173f5c3c34a2f3df924366c51d:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWU5MWU1MWNlNTM4ZWYxMjBlZTIwY2JkZjk0MTU4YmFjZTFjYzExNzkwNmY4NjRmZWQyZDk0ZTM3MTEwY2IyNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzYxZWFmZTUyOTNkM2RmOWE3NjU0OTNmOWE1ZjlhYzU0NTFlYWJmZjk3NTdjZGY1NmIwYmQ3ODg2NmM3ZDYzMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTRmYTA1NTg3MDNmZmNjMGRjMmUzNmQ0Mjk5YTAyMTdmNzQ2OTZmZjdiNzdiMzFkYzBjMjllMTU4Mzc0NDI5YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWQ3YjE1YTAzM2ZkMTljNWMzYWI3M2VhNWEwNDQwMDdhMzY1NTJhM2Y4ZjgwOWU2YzFlODE3YjU3NjU3NzMwNiJ9"
+          "resource": "repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf#L129-L137",
+          "version": "repo-lines-v1:sha256:02b76b171f0a827fd1bb7b4f7d8ea062e8674857c067345ad22e007c9bb7d01a:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzQ1ZjcyY2FlNGViMzNiNDEyMzNjNzEwM2RmOThhODljNzIwY2ZiYjhiZThkMmZlYTk5ZWE3NWI3ZDI0ZDNjOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzkwN2ZkMDM1MjgyMGE0YTk2MjkxMGQ4ZjAwNzU3MzFjNzFmMjBkOWZlNjU0MjJkYWQzNjhmYTljOTA1NDJkMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTg5ODk2NzFmZWVkOWNmOGM5NDc1MjkyYTk1M2QwNjlkYjMyOTIyNDI4MDQxMmI3ZTc0ZWU3NzEyMzYzN2QyYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzNlN2I0NmIzMzgyOTRlNDkzODc2M2I2ZWExMjY3ZjI3ZjhkNGZiZDNjOWU5OGZlZDI5Y2MzNDJmMWM2YTFlZSJ9"
         },
         {
-          "resource": "repo://openwiki/guides/image-automation.md#L10-L26",
-          "version": "repo-lines-v1:sha256:059fc1a84ca39c0db925e2a40852da165c4fc7222c3d99b2a7c1a8d5d0ee0de5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU0NDA3NmQ2YWJkNjQ4MGVjOTNjNWI2YjlmNzA4MTYzMjhkZTA3Njg1MWI3ODAwYzEwNjg1OTdmYmMyNDg2MDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5NDMwNzFmNDBhNDI1ZTc3ZDg0MGVlMjY2N2I5MDM1NDZjY2VlZTk3Mzk5NmYzZDdiZmUyZTc3MjhmOThjYzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoyLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM2MDBiMWJjOGUzYjhlNjczYzRmNmY0MjViOTM3OTA4OWFlZDA5M2U2OTRhZDI0OWYxYzQ2YTg0NTM0MDg3YjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://clusters/homelab/apps/renovate/config.js#L172-L178",
+          "version": "repo-lines-v1:sha256:ebeeb75f3dfe7b1e301dd6651f31792fc7da02dc647a0fa2128045877e394dae:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWJkMmI3YjE5MTYxYWM5NjhmMWQxNmY2MzgzZjNlMzBjZWNmY2ZmNGFiZWJjYTU2ZTNkNmM1MWM2OGFlYTI3YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDJhMmNiMjVhMTIyYjQ0MjIxYTYyMzRlYzY2MGE3YjVmYjdmOWJkZTdiM2I5ZTJiM2M1NTlhMGQ5NmZhYzczOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGViNjU0ZTk5MWZiZmYzYjEwMzdjOWZlMmRkZjQyZWUyYzhkODFmYzMxYmRiOGMzM2Y2ZGFiNzJjNjQzMjY0NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGZkNThmMjViYTRiZTRjYTFhYjRiOTBhOTMxYTQzZDMxZDE4OTRiZmI5YWExNTgyYWQ1ZGQyOTE5MDliOGM0ZCJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/renovate/cronjob.yaml#L12-L17",
+          "version": "repo-lines-v1:sha256:f0330efa68f38170bd9bc096ed0c5fe735e031a9b172d4874ce321baa06e3a59:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWU5MWU1MWNlNTM4ZWYxMjBlZTIwY2JkZjk0MTU4YmFjZTFjYzExNzkwNmY4NjRmZWQyZDk0ZTM3MTEwY2IyNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDEwNzJiODYyNWVkMTY4MDU0ODViNjhmOGZjODViZTRjODA1YmQ4ODUxZDI2Mjg0Nzc1YmJmNmUzNzliZDFiZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTM5ZDZmZmZkY2Q0YjQwNjlhMzRmZTIyM2M1OTBlNzdiMjRiZWUwYWYwZjY4NTVkMDZiNWJkN2U1NzlmNTY2MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzBiMDI1ZTMyM2QwMWQxNmI5MmIzNTI3MTkwMDdmNjU0NWYxNTU5ZTAzYTVhZWRhZTlhNjBiMWU2ZTlkMjYxYiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_0b204856b9a944cc8085efeb05c4b659",
+      "statement": "The BusyBox canary requests zero replicas and has updater enrollment paused.",
+      "evidence": [
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/image-updater-busybox-canary/stack.hcl#L22-L28",
+          "version": "repo-lines-v1:sha256:f551a00547c56a71077069643ba54c2c248afaf78dd163fb335c055655f59250:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWI2MmY2MGQ4NTkwYTU3OWNmNDZmOGQ2NzM3OGM0YzU3MmI5NjJjZWNjZGI5MGM3YTVmN2I0MmI5NjA3ODJhNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDJhMTg4MDI2NDA4MjQyZDUyZWM3YzQyYTAzZTk5YzExNWY2N2ZjOGY1YmRmZDkwYjYzODVkZjUwN2RiMjY3MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTI4NzA0MGQ0MjEwODBlMDFkNzViMDI1ZmJiMjQ5YjI3ZDFmMWY4NzFhZTNkZGVlODAzYmRhNTJjNWEzNWEzOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjlkZGU3MjY2ZWRhZTE0NzMwMzI0NGFiNjExM2RmMjEyOTk4NDA4OTcxNTM5NTE0ZDgzODRkOGZlOTM1YWM4MSJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/image-updater-busybox-canary/deployment.yaml#L1-L12",
+          "version": "repo-lines-v1:sha256:358d6686b64a603c8db8d9d49fb34807fa8d55e8d3555554232074e7a5ff5bba:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3ZGQ4MGQzMjFmNTQwN2NmNTYxNWYzOGY4ZjU4MjJhMDVmOWY3MDI3M2JlYjQ4NGUxYmUyMDg0NWZlMTAzMTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImViMDExYzQyYTQzMGIwNjZiNDMxZTlmMWViY2I1YTRjMWQ4YWIyMTdiMjNkMzQzZDQ4NDEyNjVmMzQ1ZDk4YzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFiZjY0MzYyODA1ZDIwODM4N2I3OTNmODdiZTg4MzU1NTU2ODk1NTc2OTVjYjI5OGI2OTdlMDFiNjg1MzlhYjYifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-10-19T22:53:09.781Z"
+    "at": "2026-12-26T05:18:26.107Z"
   }
 }

@@ -6,6 +6,8 @@ import json
 import subprocess
 
 NATIVE_CLIENTS = {
+    "opengym": ["https://gym.stinkyboi.com/api/oidc/callback"],
+    "home-assistant": ["https://home.stinkyboi.com/auth/oidc/callback"],
     "grafana": ["https://grafana.stinkyboi.com/login/generic_oauth"],
     "affine": ["https://affine.stinkyboi.com/oauth/callback"],
     "langfuse": ["https://langfuse.stinkyboi.com/api/auth/callback/custom"],
@@ -17,6 +19,8 @@ NATIVE_CLIENTS = {
 }
 
 NATIVE_GROUPS = {
+    "opengym": ("gym-users",),
+    "home-assistant": ("home-users",),
     "grafana": ("monitoring-users", "monitoring-admins"),
     "immich": ("photos-users",),
     "affine": ("productivity-users",),
@@ -101,6 +105,7 @@ def main():
     parser = argparse.ArgumentParser()
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--adguard", action="store_true")
+    mode.add_argument("--uptime-kuma", action="store_true")
     mode.add_argument("--media-admins", action="store_true")
     mode.add_argument("--app", choices=sorted(NATIVE_CLIENTS), action="append")
     args = parser.parse_args()
@@ -132,6 +137,10 @@ def main():
     users = [u for u in api("users")["data"] if u["id"] == owner]
     if len(users) != 1 or not users[0]["isAdmin"] or users[0].get("disabled"):
         raise ValueError("Expected the original enrolled administrator")
+    if args.uptime_kuma:
+        provision_client(api, "uptime-kuma", password("monitoring", "uptime-kuma.oidc", "client-secret"),
+                         owner, ("monitoring-admins",), ["https://uptime-kuma.stinkyboi.com/oauth2/callback"])
+        return
     if args.adguard:
         register_adguard(api, owner)
         return

@@ -4,22 +4,18 @@ title: "CoreDNS GitOps Ownership"
 description: "Ordered CoreDNS handoff from Talos to Argo CD, with resolver and Harbor access checks for upgrades."
 tags: ["homelab", "navigation"]
 sources:
-  - id: openwiki-source-1ab63006818d653aed251f6d
-    resource: repo://clusters/homelab/apps/traefik/authorizationpolicy.yaml
-  - id: openwiki-source-ac4e5166b14da067a9c57d03
-    resource: repo://clusters/homelab/apps/traefik/networkpolicy.yaml
+  - id: openwiki-source-694e02de5212071ec30b5e9f
+    resource: repo://clusters/homelab/apps/seerr/networkpolicy.yaml
   - id: openwiki-source-c071f0a75793c76e7f880496
     resource: repo://clusters/homelab/platform/dns/coredns-configmap.yaml
-  - id: openwiki-source-d04edc1f961af1e5e8d6ef79
-    resource: repo://openwiki/evidence/openclaw-enterprise-policy-review.json
-  - id: openwiki-source-c7852b586f8f1a45684f7ab4
-    resource: repo://scripts/ci/offline-checks.sh
-  - id: openwiki-source-c5bae48eacfc2b48af15ad5a
-    resource: repo://scripts/ci/traefik-routes-test.py
-generated: { by: "codex", at: "2026-10-20T18:25:19.174Z" }
+  - id: openwiki-source-18a1c97f8758f92e9f2d23c7
+    resource: repo://clusters/homelab/platform/dns/kustomization.yaml
+  - id: openwiki-source-9b0614a106ed9d5c1e42b8c9
+    resource: repo://clusters/homelab/talos/patches/controlplane-coredns-gitops-ownership.yaml
+generated: { by: "codex", at: "2026-12-26T05:18:26.107Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-10-31T22:18:24.858Z
+    at: 2026-12-26T05:18:26.107Z
 ---
 
 # CoreDNS GitOps Ownership
@@ -104,6 +100,10 @@ pairs each client namespace with named service accounts. DNS uses UDP and TCP
 8181. CoreDNS watches the API on TCP 6443 and forwards only to the two
 [configured resolvers](../../clusters/homelab/platform/dns/coredns-configmap.yaml)
 on UDP and TCP 53. DNS stays outside the mesh to support bootstrap and UDP.
+
+For example, [Seerr](../../clusters/homelab/apps/seerr/networkpolicy.yaml)
+selects `kube-dns` on both transports. Check the client rule and the
+matching server grant together.
 
 Home Assistant uses the dedicated account in its own namespace. Its
 [DNS-only egress](../../clusters/homelab/apps/home-assistant/egress-policy.yaml)

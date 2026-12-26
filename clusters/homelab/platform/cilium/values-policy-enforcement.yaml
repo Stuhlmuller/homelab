@@ -2,3 +2,5 @@ policyAuditMode: false
 # Keep host policy rollout separate from loading the datapath on each node.
 hostFirewall:
   enabled: true
+prometheus:
+  enabled: true

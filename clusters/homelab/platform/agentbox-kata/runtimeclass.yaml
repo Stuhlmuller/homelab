@@ -9,4 +9,4 @@ overhead:
     cpu: 250m
 scheduling:
   nodeSelector:
-    agentbox.dev/kata-pilot: qualified
+    agentbox.dev/kata-runtime: qualified

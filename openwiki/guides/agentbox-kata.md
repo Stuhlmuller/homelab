@@ -17,8 +17,8 @@ has been performed by this change.
 
 | Source | Purpose |
 | --- | --- |
-| `clusters/homelab/platform/agentbox-kata/` | RuntimeClass with handler `kata`, 250m CPU / 130Mi memory overhead, and `agentbox.dev/kata-pilot=qualified` scheduling selector |
-| `IaC/homelab/us-west-2/apps/platform-agentbox-kata/` | Disabled Application in the `agentbox-pilot` project; depends on `agentbox-foundation` |
+| `clusters/homelab/platform/agentbox-kata/` | RuntimeClass with handler `kata`, 250m CPU / 130Mi memory overhead, and `agentbox.dev/kata-runtime=qualified` scheduling selector |
+| `IaC/homelab/us-west-2/apps/platform-agentbox-kata/` | Disabled Application in the `agentbox-workspaces` project; depends on `agentbox-foundation` |
 | `clusters/homelab/talos/patches/agentbox-kata-node-label.yaml` | Dormant node label patch; it is not an extension installer |
 
 The RuntimeClass uses the official extension's Cloud Hypervisor `kata` handler.
@@ -149,8 +149,8 @@ by the checker:
 | Native accounts | For both Claude and Codex, local native login, credential staging, attach, an actual read-only hosted-connector request, detach/reconnect, stop/start and normal token renewal work. Model inference alone does not prove connector access. Record only sanitized results. |
 | Capacity | Both intended boxes run concurrently without evictions, host pressure or unacceptable VM overhead. The quota does not reserve a worker's free capacity. |
 
-The current Cilium migration values contain `policyEnforcementMode: never`.
-Policy YAML therefore cannot establish this gate. Follow
+Verify effective policy on the agent handling each box. Chart defaults and
+policy YAML alone cannot establish this gate. Follow
 [runtime isolation](runtime-isolation.md) and its maintained network canary
 procedures; do not activate a global CNI migration as part of this pilot.
 The provider's existing kind suite is for its guarded loopback test cluster,

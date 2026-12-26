@@ -1,7 +1,7 @@
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
 metadata:
-  name: agentbox-pilot-workloads
+  name: agentbox-workspace-workloads
 spec:
   failurePolicy: Fail
   matchConstraints:
@@ -36,7 +36,7 @@ spec:
         (object.kind == 'StatefulSet' ?
          object.metadata.name == 'abx-acer-653a2b45' :
          object.metadata.name == 'abx-acer-653a2b45-0')
-      message: Only one named operator pilot is authorized in the enrolled namespace.
+      message: Only one named operator workspace is authorized in the enrolled namespace.
     - expression: >-
         has(variables.podSpec.runtimeClassName) &&
         variables.podSpec.runtimeClassName == 'agentbox-runc' &&
@@ -113,9 +113,9 @@ spec:
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicyBinding
 metadata:
-  name: agentbox-pilot-workloads
+  name: agentbox-workspace-workloads
 spec:
-  policyName: agentbox-pilot-workloads
+  policyName: agentbox-workspace-workloads
   validationActions: [Deny]
   matchResources:
     namespaceSelector:
@@ -127,7 +127,7 @@ spec:
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
 metadata:
-  name: agentbox-pilot-claims
+  name: agentbox-workspace-claims
 spec:
   failurePolicy: Fail
   matchConstraints:
@@ -157,9 +157,9 @@ spec:
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicyBinding
 metadata:
-  name: agentbox-pilot-claims
+  name: agentbox-workspace-claims
 spec:
-  policyName: agentbox-pilot-claims
+  policyName: agentbox-workspace-claims
   validationActions: [Deny]
   matchResources:
     namespaceSelector:
@@ -171,7 +171,7 @@ spec:
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
 metadata:
-  name: agentbox-pilot-services
+  name: agentbox-workspace-services
 spec:
   failurePolicy: Fail
   matchConstraints:
@@ -189,9 +189,9 @@ spec:
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicyBinding
 metadata:
-  name: agentbox-pilot-services
+  name: agentbox-workspace-services
 spec:
-  policyName: agentbox-pilot-services
+  policyName: agentbox-workspace-services
   validationActions: [Deny]
   matchResources:
     namespaceSelector:
@@ -205,7 +205,7 @@ spec:
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
 metadata:
-  name: agentbox-pilot-replicas
+  name: agentbox-workspace-replicas
 spec:
   failurePolicy: Fail
   matchConstraints:
@@ -218,14 +218,14 @@ spec:
     # Scale omits the field for zero. A StatefulSet without replicas defaults to one.
     - expression: >-
         !has(object.spec.replicas) || object.spec.replicas <= 1
-      message: The AgentBox operator pilot permits at most one replica.
+      message: The AgentBox operator workspace permits at most one replica.
 ---
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicyBinding
 metadata:
-  name: agentbox-pilot-replicas
+  name: agentbox-workspace-replicas
 spec:
-  policyName: agentbox-pilot-replicas
+  policyName: agentbox-workspace-replicas
   validationActions: [Deny]
   matchResources:
     namespaceSelector:

@@ -1,38 +1,38 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:de5f6f98b958b69281cdc41b7d087b9862f7a3468c80276924e7c92cf16852fd",
+  "pageVersion": "sha256:daba4d30ce029fded779f2bfa9c965d461b110004014cb2b74531068621a6ad5",
   "claims": [
     {
       "id": "claim_387c6dac73fc4932ade43a20ef912aef",
       "statement": "Current OpenClaw bootstrap replaces provider/model maps, limits configured agents to the gateway model, disables OpenAI/Codex plugins and removes their active auth-profile references while preserving private credentials and original backups; the older additive retirement gap is historical.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/openclaw/assistant/bootstrap.py#L63-L83",
+          "resource": "repo://clusters/homelab/apps/openclaw/assistant/install_sections.py#L63-L83",
           "version": "repo-lines-v1:sha256:e3003c14e6737ec1e4458ca692292eca39b263e38bced3c9b199c888b650c395:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzY2I0NjBiNjczYjU1ZTE2Mzc2NWNmMTMyOTZkNTJjNmQwOWJlYzUxODI3ZTc5NGU2MDIwNzgyMjYxZDZjZjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhkZjZkM2JlYzIyYTFhZmVmNzlmZmFlODI0OTY3YzFjYzk3YTIxNDYxNTQyMTI1MzhkMWIxMjU4ZWQ0MGQ2MjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc3YzA5MDQ3NzM4NTNhY2FmZGFiMTMxZmE1N2I4OWI2YWMwYmM1NDQ0Y2U3NGRiOTU4M2Q1M2FiZTUxN2Y3MjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY1YmU3MjFkZTBhNzI5ODUwYTkyYThjNjZkYjA0NzAxZTdiN2NmN2RjYjRkMzRjYzYxODM5YjcwMGQwM2E4NDIifQ"
         }
       ]
     },
     {
-      "id": "claim_c82596890e4140afa7852ea739251ea2",
-      "statement": "The n8n workflow migration is a staged one-time Job excluded from active values, so it cannot block app startup; on activation it skips absent or edited exact targets, rejects malformed exports and credential state, and republishes only previously active matching workflows.",
+      "id": "claim_9a0af356d29f41d0b9d9a7d461789219",
+      "statement": "n8n injects its LiteLLM token through a Secret-backed OpenAI credential override without a workflow conversion job in the application Kustomization.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/n8n/migration-v1.values.yaml",
-          "version": "repo-file-v1:sha256:d5317895f758343664f5cb745b5bbe597862164ab4a8ed83c6e3b92332ae4197"
+          "resource": "repo://clusters/homelab/apps/n8n/externalsecret.yaml#L20-L33",
+          "version": "repo-lines-v1:sha256:0de34bb7695664b69862440095817840bf7cd9ac98132ed156a860bd5bfdd552:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVhNmIyMDQ4N2Q5YTg4MTQzOWJmMzYzZDhlMmJiZTMwYTU1Njc1OTVkYWI3NTdmZTA4OGY5YmViY2U2ODYwZmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFmMDAyNjBkNjI0MGMwNjgzNTNlNWM3ZDE0ZjQ5MWU4ZmY4OTg1MTJlZGIxNThiZjNkZWRjNmZkNTNmODRjYTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZmZTU0ZmU1NTgyYWY1NjE4ZDAxZjZmYWU5MDFlZDhiYmI5ODk4NzQzMDMyYmFhOGUxZTBkNDhhZTAxNjk5MTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNlYTBiYzBkMWVhNDRlOTNhMWRlOGI4ZTc5YTQxMTllNWQwYTU0ZGRjMjMyYzVlYjM0YTI1YzljNjY1NjBlYTQifQ"
         },
         {
-          "resource": "repo://scripts/ci/n8n-ai-migration-check.py#L17-L59",
-          "version": "repo-lines-v1:sha256:0ec03ec3a2e18c67fb1715de192052a9c567d8c452b0c904643f74b7495696f3:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0YjA4MWMwMzM5N2ZlMWM4NjA5MGYxMDMwMTI5YTBlZmE2M2Q3ZjM1MTM1ZmEzODEwZTJlYjg5MTVmNWZmZDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0YWFmNGYwMjAzMDYyNGM1NTQ5NzU3MDdkYmRjM2NhZjQwMzkyN2QyZTk5OWI2MzJjMGVkYzcxOWM1ODMzNDUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMwMzgwZjMxYzI5MzJlMWE0ZTEzYWZlY2M0YjVmODY5YWRhZDUwYjI5NWZkM2UxZWRlY2I2ZjE5MTk5ZWZhMzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJjZDI3YjMyNzEyOWU2Njg1NTQ4MjgwODYwZGQwMDE2ZjQwYTkxMzU1NzFlZWY0MDI2ZjVlOTNlNmQxODEyMmYifQ"
+          "resource": "repo://clusters/homelab/apps/n8n/kustomization.yaml",
+          "version": "repo-file-v1:sha256:a527a7718dbd462cd8e7621e25781b209c35feb971dbae55483e9add2268aee8"
         },
         {
-          "resource": "repo://scripts/ci/n8n-ai-migration-check.py#L270-L296",
-          "version": "repo-lines-v1:sha256:2b9792ece35a4851eb0f67e8345b9cd9e41d4c3094548f52d825135047c6a714:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM0MmE3NjFjYmRjOTdkNzA3ZmQ0ZDY1ZWQ2ZGJhMjBmNDk1N2Q3OTdhZjJjMTcyZGFkNDVjMGM3ZDkzNDE2MTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyNDg0M2I2NDQ5MmVlYWZkZTZhM2Y0NzY4ZDExOWYwZjg4MGY2OTk4MzZkNjliNTAzOGIwNTY2ODVjN2IzNGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRjNTc5MmQ5OTQ4OWVlMzQ5OTFkNDM1NTZkYWY5NTMxNDNhZTc1MzhjM2E1ZmM4YjFiMDI3YzQ0YzRlZTNkMzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://clusters/homelab/apps/n8n/values.yaml#L101-L105",
+          "version": "repo-lines-v1:sha256:8c10c990d0203d1f5690472574c736a33f766f10b48076e743240327c7cf9a9c:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWZkYTBiMDAwNGJlMjNlYTNmMWY3ZjVjNzgyY2NlM2MzMDhjNTg4NTE1ZTI4ZWE3ZTk2YWU2YjkxMGViOTgxZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDc1OGM1ODZhNmJhM2JiMjYzNDNlMjczMTExYWQxZDk2ZWQ5ZTNiZGY1MDdmNTRkMWIwZmZhNGYyMWU5MGM4NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjVhODhhYWIyYzgzY2QzMDVjZTI4NzU4NTI5N2FjNmRkMzk2OTdmMTE3OThiYmRmZmNkOWIyZWI1ZmJlYTgyMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTFiYzM3YWMyNWQzMGVkYzI2ODM5MmE0ZjhjZjM5YzY5NjgxZGYzOWYxZmM1ZDBkYTNkMDJhZmJkZjUyNTEyZSJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-10-29T05:33:11.026Z"
+    "at": "2026-12-26T06:04:13.742Z"
   }
 }

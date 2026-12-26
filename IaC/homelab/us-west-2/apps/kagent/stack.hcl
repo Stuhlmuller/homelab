@@ -8,11 +8,14 @@ inputs = {
   spec = {
     syncPolicy = {
       automated = {
-        enabled  = false
+        enabled  = true
         prune    = false
         selfHeal = false
       }
-      retry = { limit = 0 }
+      retry = {
+        limit   = 5
+        backoff = { duration = "1m", factor = 2, maxDuration = "5m" }
+      }
     }
     sources = [
       {

@@ -1,0 +1,65 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: cilium-egress
+  namespace: monitoring
+  labels:
+    release: prometheus
+spec:
+  namespaceSelector:
+    matchNames: [kube-system]
+  selector:
+    matchLabels:
+      k8s-app: cilium
+  podMetricsEndpoints:
+    - port: prometheus
+      interval: 30s
+      relabelings:
+        - targetLabel: job
+          replacement: cilium-egress
+        - sourceLabels: [__meta_kubernetes_pod_node_name]
+          targetLabel: node
+      metricRelabelings:
+        - sourceLabels: [__name__]
+          regex: cilium_drop_count_total
+          action: keep
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cilium-egress
+  namespace: monitoring
+spec:
+  groups:
+    - name: homelab.cilium
+      rules:
+        # A new reason can first appear with a positive count and stay flat.
+        - record: node_reason:cilium_egress_drops:increase5m
+          expr: |
+            sum by (node, reason) (
+              (
+                (cilium_drop_count_total{job="cilium-egress",direction="EGRESS"}
+                  unless cilium_drop_count_total{job="cilium-egress",direction="EGRESS"} offset 5m)
+                and on (node) (up{job="cilium-egress"} offset 5m == 1)
+              )
+              or increase(cilium_drop_count_total{job="cilium-egress",direction="EGRESS"}[5m])
+            )
+        - alert: CiliumEgressDropped
+          expr: node_reason:cilium_egress_drops:increase5m > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: 'Cilium dropped outbound packets on {{ $labels.node }}'
+            description: >-
+              Reason: {{ $labels.reason }}. Check the Cilium egress dashboard
+              and inspect drop events on {{ $labels.node }} with cilium-dbg monitor --type drop.
+        - alert: CiliumEgressMetricsMissing
+          expr: |
+            group by (node) (kube_node_info)
+            unless on (node) (up{job="cilium-egress"} == 1)
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: 'Cilium egress monitoring unavailable on {{ $labels.node }}'
+            description: Check agent rollout, PodMonitor discovery and TCP 9962 access from Prometheus.

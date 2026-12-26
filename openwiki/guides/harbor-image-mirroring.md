@@ -3,6 +3,13 @@ type: runbook
 title: "Kubernetes images in Harbor"
 description: "Kubernetes images in Harbor for the homelab."
 tags: [homelab, guides]
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T06:34:41.285Z
+sources:
+  - id: openwiki-source-849d359e3ab38b880496cf00
+    resource: repo://clusters/homelab/platform/image-policy/images.json
+generated: { by: "codex", at: "2026-12-26T06:34:41.285Z" }
 ---
 
 # Kubernetes images in Harbor
@@ -137,7 +144,7 @@ digest-tagged reference for that version. Only the current tagged Python and
 curl rows select native imports.
 
 Harbor pulls the Docker Hardened Images listed in `DHI_CHANNELS` in
-`clusters/homelab/apps/harbor/bootstrap.py` hourly. Each rule tracks one
+`clusters/homelab/apps/harbor/reconcile_registry.py` hourly. Each rule tracks one
 moving version and OS tag. Argo CD stays on the 3.4 series for chart compatibility.
 Deployment digests stay pinned. After rotating the read-only Docker token
 in SSM, allow up to one hour for `harbor-dhi-pull` to refresh and four more
@@ -984,6 +991,13 @@ healthy before diagnosing the node or changing its configuration.
    only cluster DNS and verify both connections fail. Allow just Harbor
    NGINX on TCP 8080 and repeat through the Service on port 80. Require
    the challenge again and continued denial of PostgreSQL on TCP 5432.
+5. Join a blank worker using the same read-only cache. Connect the VMs
+   through an isolated virtual switch with no external uplink. Keep
+   Harbor and PostgreSQL on the control plane. Verify the client runs on
+   the worker and repeat the last check across nodes. Confirm policy
+   drops on the worker so a broken route cannot pass as a denial.
+   Match each running and completed init container's image digest to
+   the independent inventory on both nodes.
 
 The December 24 control-plane rehearsal matched all 22 container and
 init-container image slots, passed the seven-component health check and
@@ -991,6 +1005,10 @@ verified the client policy transitions. It used empty storage and no
 Istio mesh. A second VM joined from a blank worker disk using the same
 cache and matched all ten worker image slots. The ISO and its digest map
 passed read-only verification on a second physical node over NFSv4.1.
+On December 26 the repeat rehearsal passed the cross-node Harbor health
+and authentication checks while PostgreSQL stayed blocked. Both nodes'
+image digests matched the replacement cache inventory. A second physical
+node verified the replacement ISO and inventory read-only from QNAP.
 Production data restore, mesh enrollment and per-node mirror activation
 remain separate checks.
 
@@ -1244,24 +1262,11 @@ completes an authenticated Harbor pull. Keep v3.4.2 available for rollback.
 successful full-catalog protected-main publication before the reviewed
 bootstrap apply. Confirm the patched components are ready after apply.
 
-## Cleanuparr publication scope
-
-Verify the Cleanuparr 2.11.3 multi-platform image in the full catalog before
-registering the consuming workload. Require an authenticated Harbor pull.
-
-The upstream index includes Linux amd64 and arm64. This prerequisite changes
-no running workload or cleanup policy.
-
 ## Maintainerr publication scope
 
 The full catalog includes the Maintainerr workload image and
 its BusyBox init container. The publisher checks both pins against the full
 inventory and verifies each image with an authenticated pull from Harbor.
-
-## Sure
-
-The full catalog includes the pinned Sure, PostgreSQL, and Redis
-images. Require a fresh authenticated Harbor pull for all three entries.
 
 ## Namespace pull readers
 

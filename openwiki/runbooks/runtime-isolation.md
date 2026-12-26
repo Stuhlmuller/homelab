@@ -4,54 +4,22 @@ title: "Runtime Isolation"
 description: "Current Pod Security and Istio boundaries, plus Cilium policy verification and historical canary findings."
 tags: ["runbook", "security", "kubernetes"]
 sources:
-  - id: openwiki-source-3f6d0b26d6634f9dca554267
-    resource: repo://clusters/homelab/apps/harbor/networkpolicy.yaml
-  - id: openwiki-source-259f9ac5704d0293a7850944
-    resource: repo://clusters/homelab/apps/mastodon/namespace.yaml
+  - id: openwiki-source-f0c31030eecc89c23d45bff8
+    resource: repo://clusters/homelab/apps/harbor/nginx-access.yaml
   - id: openwiki-source-a953c7d60cd7a8fdea7b14bd
     resource: repo://clusters/homelab/apps/mastodon/networkpolicy.yaml
-  - id: openwiki-source-eb9ba8868bbd263b0cd40e71
-    resource: repo://clusters/homelab/apps/octelium-public/configmap.yaml
-  - id: openwiki-source-92921fc2790f07b9b1a48bd3
-    resource: repo://clusters/homelab/apps/octelium-public/networkpolicy.yaml
   - id: openwiki-source-9cb199d7fd0a511b7c7d689f
     resource: repo://clusters/homelab/apps/openclaw-enterprise-foundation/namespace.yaml
-  - id: openwiki-source-1765d2b8de68537c36f7221e
-    resource: repo://clusters/homelab/platform/network-policy/canary/fixtures.yaml
-  - id: openwiki-source-007543776318a4afbd5fc1b0
-    resource: repo://clusters/homelab/platform/network-policy/daemonset.yaml
-  - id: openwiki-source-df5b234ace5ca38a67ae3b6b
-    resource: repo://openwiki/evidence/openclaw-enterprise-acceptance.md
-  - id: openwiki-source-d04edc1f961af1e5e8d6ef79
-    resource: repo://openwiki/evidence/openclaw-enterprise-policy-review.json
-  - id: openwiki-source-e6fd9160ab2341143a5d45c8
-    resource: repo://openwiki/guides/image-egress-hardening.md
-  - id: openwiki-source-556eb082b86343ef048df9f7
-    resource: repo://openwiki/guides/runtime-isolation.md
-  - id: openwiki-source-54e352b5d1969695ce29dabe
-    resource: repo://scripts/ci/network-policy-peers-test.py
-  - id: openwiki-source-c7852b586f8f1a45684f7ab4
-    resource: repo://scripts/ci/offline-checks.sh
-  - id: openwiki-source-379810dcab1205ffb941d2cb
-    resource: repo://scripts/ci/platform-maintenance-stage.sh
-  - id: openwiki-source-79ade26d1f528d349dc08fed
-    resource: repo://scripts/network-policy-canary-node.py
-  - id: openwiki-source-bdb62680f3d94d9e85b85463d7547a1b
-    resource: repo://scripts/network-policy-candidate-report.py
-  - id: openwiki-source-1d91dece74882a3fae04c364
-    resource: repo://scripts/network-policy-cleanup.py
-  - id: openwiki-source-221eda5e9e283a2549066105
-    resource: repo://scripts/network-policy-inventory.py
-  - id: openwiki-source-ba849f5dbd0942cee0b0087d
-    resource: repo://scripts/network-policy-ownership.py
-  - id: openwiki-source-a347fb1739a2d297e214f41a
-    resource: repo://scripts/network-policy-qualification.py
-  - id: openwiki-source-aa83e90c74e65ee6187dbbb5
-    resource: repo://specs/003-replace-openclaw-enterprise/research.md
-generated: { by: "codex", at: "2026-10-24T03:50:35.181Z" }
+  - id: openwiki-source-fa98853a4d8b97699eb08972
+    resource: repo://clusters/homelab/apps/policy-bot/networkpolicy.yaml
+  - id: openwiki-source-9d3a95306ee932add0032c36
+    resource: repo://clusters/homelab/apps/public-tunnel/cilium-policy.yaml
+  - id: openwiki-source-92070ce3269ab3cca230760f
+    resource: repo://clusters/homelab/platform/image-policy/image-rewrite.yaml
+generated: { by: "codex", at: "2026-12-26T05:18:26.107Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-10-31T22:18:24.858Z
+    at: 2026-12-26T05:18:26.107Z
 ---
 
 # Runtime Isolation
@@ -84,15 +52,14 @@ connection error or HTTP 404 fails the test even when Pod creation is blocked.
 
 ## Declared peer narrowing
 
-Source policies select routed gateway and monitoring Pods instead of whole
-namespaces. Cloudflared private egress selects the two Istio gateway Pod labels
-on TCP/443 and the Octelium ingress dataplane labels on TCP/8080. Harbor
-component and vulnerability-exporter metrics ingress selects Prometheus Pods
-on TCP/8001 and TCP/8080. Harbor nginx and Mastodon gateway ingress select
-`istio=ingressgateway` Pods in `istio-system`; Harbor nginx also retains labeled
-Traefik Pods and same-namespace Harbor bootstrap Pods. Mastodon's ambient
-namespace requires gateway-origin HBONE TCP/15008 before traffic reaches its
-TCP/3000 and TCP/4000 application ports.
+[Cloudflared egress](../../clusters/homelab/apps/public-tunnel/cilium-policy.yaml)
+selects the CoreDNS identity and `kube-dns` label on UDP and TCP 53, the
+Istio ingress gateway on TCP 443, and the OpenWiki viewer and Bazel cache
+over HBONE on TCP 15008. [Harbor nginx](../../clusters/homelab/apps/harbor/nginx-access.yaml)
+authorizes Traefik and the dedicated Envoy identity on TCP 8080. The
+[Mastodon gateway policy](../../clusters/homelab/apps/mastodon/networkpolicy.yaml)
+itself grants no ingress. Inspect all matching policies before judging the
+effective permissions.
 
 [Policy Bot](../../clusters/homelab/apps/policy-bot/networkpolicy.yaml)
 allows the local kubelet probe on TCP 8080 from `169.254.7.127/32`.
@@ -102,11 +69,10 @@ for this address and port, Pod readiness and the webhook path. Keep strict
 mTLS and application principals unchanged. Recheck the probe source before
 adding IPv6 or changing mesh mode.
 
-The offline peer regression ties these selectors to declared Cloudflared
-origins, gateway routes, ServiceMonitor settings, and the Mastodon namespace
-label. No enforcing canary has tested the flows. Recheck live Service selectors,
-EndpointSlices, and Pod labels, then prove allowed paths, Service translation,
-ambient HBONE, kubelet probes, and denied peers before activation.
+Check live Service selectors, EndpointSlices and Pod labels. Test allowed
+paths, Service translation, ambient HBONE, kubelet probes and denied peers
+separately. The retired canary procedures below cannot verify current
+Cilium enforcement.
 
 ## Historical egress enforcement prerequisite
 

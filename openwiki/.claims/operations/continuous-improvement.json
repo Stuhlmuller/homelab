@@ -1,34 +1,34 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:7d83183e109a40578bb17ab2cf5f438e047f99574fb76739cbbbe0fba68471fe",
+  "pageVersion": "sha256:58fe6061fe0a5385a51331af47b7e03d56de1f8ad2713adca4be5474a38ed986",
   "claims": [
     {
-      "id": "claim_90504df127484cc1967cce8cc178ca30",
-      "statement": "On 2026-10-10, zimaboard-2 lost kubelet health and its Argo controller stalled reconciliation; automatic eviction and replacement restored reconciliation by 22:38:34 UTC without manual mutation. Memory and I/O pressure suggested a resource stall without proving its cause. Capacity, controller placement and alerting require reviewed follow-up; stale application status requires revision checks, and the PostgreSQL PVC writer requires fencing.",
+      "id": "claim_d5ddaee045c64bafb2aa7205812ac7a2",
+      "statement": "Argo CD bootstrap affinity excludes zimaboard-2 from placement.",
       "evidence": [
         {
-          "resource": "repo://openwiki/guides/argocd-node-pressure-2026-10-10.md",
-          "version": "repo-file-v1:sha256:3fb023d451c0421894984fe2ebff2e8464dc662f4a414988fd94c9ae73ea8020"
+          "resource": "repo://IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl#L134-L146",
+          "version": "repo-lines-v1:sha256:54e37e0201afa8f7ca5b68dfd0040a08fa0a8269070fd3a7eac236121683ffa6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQwMjdhNjdiNDY3NTIzZjIwYzgwMmViODcxYzY5YjkyYTc0YWRmZTVjMTdkODIwYTQ1OGM3YWNjZGQ3YmQyN2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNjJmNjBkODU5MGE1NzljZjQ2ZjhkNjczNzhjNGM1NzJiOTYyY2VjY2RiOTBjN2E1ZjdiNDJiOTYwNzgyYTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIxNjFiMjcyZmRjZmYzMjdhMjkyNWQ3YzdjOTVmOGE2MzM2MGQ3M2VkYTc1MTY1MDA1YTRlODcyYjAxNTQ5ZGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI2MmVlNDJkNzc2NTlhZjA4NGFiOTIwYTc1YWFlOWM2OWNhZmI3ZGMyZjdkMmYxYmYyZGI5OGFjNDZiMTUzZjIifQ"
         }
       ]
     },
     {
-      "id": "claim_09f68c7ee1b143c8b485b3b3444c1240",
-      "statement": "On 2026-10-24, github-iac PR 120 removed the required reviewer from homelab-plan through a saved Terragrunt plan; homelab-production remains main-only without reviewers.",
+      "id": "claim_e25f4315766a46f78e1e1d0af61c18ab",
+      "statement": "Terragrunt plan and apply use separate GitHub environments.",
       "evidence": [
         {
-          "resource": "repo://openwiki/guides/ci-cd.md",
-          "version": "repo-file-v1:sha256:535ba8d5d5ed7d1cc0b3bd0d9b21553ff719b95aa740ad6b849916239e208829"
+          "resource": "repo://.github/workflows/terragrunt-apply.yml#L23-L35",
+          "version": "repo-lines-v1:sha256:e4086b26777dfcebfbfe4796c19d1fcad4f8de5537c94eeeb803c52ba4740701:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ4N2EwMTQ3NDBiZGZjYTE2ZDIxMTZkYWJiMjRhYmYwZmM1NzQzMjQ2ZGIwNTUzNzYzY2E1MmRiN2IzYzgzOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhYWMxOWU0ZDA0N2I2NDM0N2FmMmM4OGZlYmZjMTQ3NjJlNzc0ZDgxZTIxNjMwZTkwMGNhY2VmNzIxNDQyZjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJjZGRhZTRlN2E2MzZjMjBmNTUwYWNiNmE1NGYyNzA5YWUyY2I0Y2RhNDE1ZDNhN2U1MjQxZTM3MTg1Njg5MjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYzMzg4NDgzYWVjZDUzNmVkZWFmMDY5MGY2Mzc1ZGIyY2FkMDIyZmRiZjJlMDJkNDg2NjJhYjk3NmVlMDIyNTEifQ"
         },
         {
-          "resource": "repo://openwiki/guides/secrets-aws-ssm.md",
-          "version": "repo-file-v1:sha256:7fb83fae5af30412d3fba031d434565be317fe4712c65f4ef4bd60ddf33219d8"
+          "resource": "repo://.github/workflows/terragrunt-plan.yml#L18-L30",
+          "version": "repo-lines-v1:sha256:fd9b02c133a9f6e7fe4fbc1e7c7680c7ca6c4f0a0c5763b898c866e56c2cfe8c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliZWU1OTBiMDEzMjIwYzcxOGVmYzM1NDdiODRiOTgwMGMzMWY2NGZlODg5MzM3M2U4OGVhZDdhNzUzOWY4NTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhYWMxOWU0ZDA0N2I2NDM0N2FmMmM4OGZlYmZjMTQ3NjJlNzc0ZDgxZTIxNjMwZTkwMGNhY2VmNzIxNDQyZjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJjZGRhZTRlN2E2MzZjMjBmNTUwYWNiNmE1NGYyNzA5YWUyY2I0Y2RhNDE1ZDNhN2U1MjQxZTM3MTg1Njg5MjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYzMzg4NDgzYWVjZDUzNmVkZWFmMDY5MGY2Mzc1ZGIyY2FkMDIyZmRiZjJlMDJkNDg2NjJhYjk3NmVlMDIyNTEifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-10-29T05:33:11.026Z"
+    "at": "2026-12-26T06:39:30.162Z"
   }
 }

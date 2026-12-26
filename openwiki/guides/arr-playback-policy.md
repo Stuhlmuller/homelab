@@ -3,6 +3,15 @@ type: runbook
 title: "QNAP Playback Policy"
 description: "QNAP Playback Policy for the homelab."
 tags: [homelab, guides]
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T05:18:26.107Z
+sources:
+  - id: openwiki-source-c958193eeb53c54a55498c5c
+    resource: repo://clusters/homelab/apps/radarr/values.yaml
+  - id: openwiki-source-8412fea3ae511bb478ea11c7
+    resource: repo://clusters/homelab/apps/sonarr/values.yaml
+generated: { by: "codex", at: "2026-12-26T05:18:26.107Z" }
 ---
 
 # QNAP Playback Policy
@@ -23,7 +32,8 @@ recorded. A previous release was also labeled HEVC with Dolby Vision/HDR,
 but its exact playback failure was not present in the retained logs. Do not
 attribute that earlier failure specifically to tone mapping without evidence.
 
-The live Sonarr/Radarr profiles had no codec custom formats. Resolution-only
+At the time of the incident, the Sonarr and Radarr profiles had no codec
+custom formats. Resolution-only
 profiles admitted both releases. Separately, Sonarr reported a completed
 H.264 download as `importPending` because it contained an archive. That is an
 extraction/import problem, not evidence of a QNAP decoding limit. There is no
@@ -38,8 +48,11 @@ allowlist of safe fields before display; never print download URLs or raw logs.
 
 ## Desired Settings
 
-Use the same selection policy in Sonarr and Radarr. These settings reduce
-the chance of transcoding. Verify the actual playback decision in Plex.
+[Sonarr](../../clusters/homelab/apps/sonarr/values.yaml) and
+[Radarr](../../clusters/homelab/apps/radarr/values.yaml) share the downloads
+claim but mount separate libraries at `/tv` and `/movies`. Check the import
+in the correct library before testing playback. Use the same selection
+policy in both applications and verify the playback decision in Plex.
 
 - Require an explicit `x264`, `H.264`, or `AVC` release label.
 - Reject HEVC/x265, AV1, VP9, HDR/Dolby Vision/HLG, high bit depth, remux,

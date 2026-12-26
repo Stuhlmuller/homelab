@@ -4,32 +4,24 @@ title: "Source Map"
 description: "Maps wiki topics to canonical guides, operational runbooks, and source ownership."
 tags: [knowledge-base, source-map]
 sources:
-  - id: openwiki-source-a1af3dbae268cb4278427934
-    resource: repo://.github/workflows/harbor-native-chainguard-receipt.yml
-  - id: openwiki-source-23ac5bc03d1cee79a72b06af
-    resource: repo://scripts/mastodon-smtp-credential.py
-  - id: openwiki-source-cd4f78e3208dc4d64a31699a
-    resource: repo://builds/openclaw-enterprise/build-operator.sh
-  - id: openwiki-source-bb7ca8a5177e874fa05bda90
-    resource: repo://builds/openclaw-enterprise/operator.Dockerfile
-  - id: openwiki-source-efd15335758af38c6e6af9ab
-    resource: repo://clusters/homelab/apps/deluge/daemon-status.py
-  - id: openwiki-source-58caddf8069d72479935ea1e
-    resource: repo://openwiki/runbooks/fleet-free-entra.md
+  - id: openwiki-source-8547ae9691c6849e109e322b
+    resource: repo://clusters/homelab/apps/mastodon/runtime-externalsecret.yaml
+  - id: openwiki-source-bf69918d51d510f8b19906f1
+    resource: repo://clusters/homelab/apps/openclaw-enterprise-foundation/kustomization.yaml
   - id: openwiki-source-4b551d11e16fb851a8676ce2
     resource: repo://clusters/homelab/apps/openclaw-enterprise-operator/journal.yaml
   - id: openwiki-source-0937bc5dca6b0bf79ccdb46a
     resource: repo://clusters/homelab/apps/openclaw-enterprise-operator/rbac.yaml
-  - id: openwiki-source-e26a7307e86732ce7e6a34b6
+  - id: openwiki-source-7965c9b2bfe3b80fc14078ae
+    resource: repo://clusters/homelab/apps/openclaw-enterprise/kustomization.yaml
+  - id: openwiki-source-c958193eeb53c54a55498c5c
+    resource: repo://clusters/homelab/apps/radarr/values.yaml
+  - id: openwiki-source-8412fea3ae511bb478ea11c7
+    resource: repo://clusters/homelab/apps/sonarr/values.yaml
+  - id: openwiki-source-525dc48d8fcc6d9dc8800af0
     resource: repo://clusters/homelab/apps/traefik/route-config/routes.yaml
-  - id: openwiki-source-4ca0ce872f200b18ae467a0e
-    resource: repo://openwiki/guides/arr-playback-policy.md
-  - id: openwiki-source-df5b234ace5ca38a67ae3b6b
-    resource: repo://openwiki/evidence/openclaw-enterprise-acceptance.md
-  - id: openwiki-source-b3b14c71f8a81de8a3b71c02
-    resource: repo://openwiki/examples/octelium/homelab-services.yaml
-  - id: openwiki-source-8f8dab72ff0b7636d31aef4b
-    resource: repo://openwiki/guides/openclaw-enterprise-rollout.md
+  - id: openwiki-source-11b0c1d09769ac6f8cf5b7b0
+    resource: repo://clusters/homelab/platform/tailnet-dns/values.yaml
   - id: openwiki-source-81eb22463f7e995fa8bd3b58
     resource: repo://IaC/homelab/us-west-2/apps/mastodon/stack.hcl
   - id: openwiki-source-249f8996a9ec8263ee227cf0
@@ -38,62 +30,18 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/openclaw-enterprise/stack.hcl
   - id: openwiki-source-7caf2808e7e765d8ee6ecc56
     resource: repo://IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl
-  - id: openwiki-source-f46a174a7f12aaf8ef457c59
-    resource: repo://scripts/arr-playback-policy.py
-  - id: openwiki-source-a6cfce5073f9b7c35fd3c9dc
-    resource: repo://scripts/ci/harbor-native-chainguard-receipt.py
-  - id: openwiki-source-4091442a62f62f0adc73ce96
-    resource: repo://scripts/ci/openclaw-enterprise-access-test.py
-  - id: openwiki-source-d070446e78bc2444fe729dec
-    resource: repo://scripts/ci/openclaw-enterprise-active-test.py
-  - id: openwiki-source-8047752c8d0bc59d19d7605b
-    resource: repo://scripts/ci/openclaw-enterprise-bind-installation-test.py
-  - id: openwiki-source-18423e8d68f98d1e991a1691
-    resource: repo://scripts/ci/openclaw-enterprise-chart-hooks-test.py
-  - id: openwiki-source-d0de55404aabd71445d94e5a
-    resource: repo://scripts/ci/openclaw-enterprise-download.py
-  - id: openwiki-source-97ce7e27aba2d6e5fa8a5c6f
-    resource: repo://scripts/ci/openclaw-enterprise-full-sync-test.py
-  - id: openwiki-source-8483d28614308625b1073872
-    resource: repo://scripts/ci/openclaw-enterprise-full-sync.sh
-  - id: openwiki-source-856035e595a8b9b128dcb0a8
-    resource: repo://scripts/ci/openclaw-enterprise-journal-operator.py
-  - id: openwiki-source-67b7023614bb46ffd2f06e85
-    resource: repo://scripts/ci/openclaw-enterprise-operations-test.py
-  - id: openwiki-source-0f5131d44d4433656e1f24db
-    resource: repo://scripts/ci/openclaw-enterprise-operator-image-test.py
-  - id: openwiki-source-91161c3887f6aa107b3c0d6b
-    resource: repo://scripts/ci/openclaw-enterprise-recovery-test.py
-  - id: openwiki-source-951ba7ecb3cb1ee7f5c4cb26
-    resource: repo://scripts/ci/openclaw-enterprise-registration-test.py
-  - id: openwiki-source-38f54948f5bf90d0cb9bddb7
-    resource: repo://scripts/ci/openclaw-enterprise-stage.sh
-  - id: openwiki-source-10d0925efe2a75750e1903c5
-    resource: repo://scripts/config/arr-playback-policy.json
-  - id: openwiki-source-d2206c7f78c1ec59c3551c13
-    resource: repo://scripts/config/openclaw-enterprise.json
-  - id: openwiki-source-79ade26d1f528d349dc08fed
-    resource: repo://scripts/network-policy-canary-node.py
-  - id: openwiki-source-1d91dece74882a3fae04c364
-    resource: repo://scripts/network-policy-cleanup.py
-  - id: openwiki-source-ba849f5dbd0942cee0b0087d
-    resource: repo://scripts/network-policy-ownership.py
-  - id: openwiki-source-45cdc02b9fdef209e9d530d7
-    resource: repo://scripts/octelium-entra-oidc.sh
-  - id: openwiki-source-e293d5daa2ad090397b8923e
-    resource: repo://scripts/openclaw-enterprise-access.py
-  - id: openwiki-source-7941d9a35910fdb69c63e9c1
-    resource: repo://scripts/openclaw-enterprise-bind-installation.py
-  - id: openwiki-source-2eea896f325c470e4979019b
-    resource: repo://scripts/openclaw-enterprise.py
-  - id: openwiki-source-9e73eddbbea62807ee2ea389
-    resource: repo://scripts/tailnet-dns-check.py
-  - id: openwiki-source-c4ba7c9b8c99ef7f9cfb598b
-    resource: repo://scripts/tailscale-private-dns.sh
-generated: { by: "codex", at: "2026-10-29T05:33:11.026Z" }
+  - id: openwiki-source-c0298bf2a9abe434d64356e2
+    resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf
+  - id: openwiki-source-f9b9c190e30dec01f9ffe9c9
+    resource: repo://IaC/terragrunt-catalog/modules/entra-owner-mail/main.tf
+  - id: openwiki-source-20ca58f0cc913d13d83f877a
+    resource: repo://projects/deluge-metrics/daemon-metrics.py
+  - id: openwiki-source-c930834bd7a98c0fced6f108
+    resource: repo://projects/deluge-metrics/daemon-status.py
+generated: { by: "codex", at: "2026-12-26T06:34:41.285Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-10-29T05:33:11.026Z
+    at: 2026-12-26T06:34:41.285Z
 ---
 
 # Source Map
@@ -122,9 +70,7 @@ desired state.
 | `clusters/homelab/platform/tailnet-dns/values.yaml`, and `IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl` | [Separate tailnet resolver ownership](runbooks/tailnet-ingress.md#cutover-utilities), [topology](architecture/cluster-topology.md#canonical-endpoints) |
 | `openwiki/runbooks/traefik-cutover.md` | [Ordered DNS, Mac, callback and CI acceptance](runbooks/tailnet-ingress.md#cutover-utilities) |
 | `openwiki/guides/networking-tailnet-ingress.md` | [Tailnet And App Ingress](runbooks/tailnet-ingress.md) |
-| `openwiki/guides/octelium.md` | [Octelium](runbooks/octelium.md) |
 | `IaC/terragrunt-catalog/modules/entra-owner-mail/` | [Retired owner-mail PATCH](architecture/secrets-and-identity.md) |
-| `openwiki/runbooks/fleet-free-entra.md` | [Retired Platform SSO boundary and historical identity evidence](architecture/secrets-and-identity.md#fleet-free-identity-boundaries) |
 | `openwiki/guides/rollback-argocd-apps.md` | [Argo CD App Rollback](runbooks/rollback.md) |
 | `openwiki/guides/runtime-isolation.md` | [Runtime Isolation](runbooks/runtime-isolation.md) |
 | `openwiki/guides/secrets-aws-ssm.md` | [AWS SSM Secret References](runbooks/secrets-aws-ssm.md) |
@@ -137,14 +83,32 @@ desired state.
 | Source | Wiki page |
 | --- | --- |
 | `clusters/homelab/apps/` | [Application Notes](workloads/application-notes.md) |
-| `clusters/homelab/apps/openclaw-enterprise-foundation/` | [Source-declared, unsynced workload boundary](workloads/inventory.md), [secrets and TLS](architecture/secrets-and-identity.md#dormant-openclaw-enterprise-boundary) |
-| `clusters/homelab/apps/openclaw-enterprise/` | [Dormant stock chart candidate](workloads/inventory.md), [chart ownership](patterns/helm-chart-organization.md) |
-| `clusters/homelab/apps/openclaw-enterprise-operator/` | [Unregistered journal claim, scoped proof RBAC, and private Job network intent](workloads/inventory.md); static PV, placement, and activation remain pending |
+| `clusters/homelab/apps/openclaw-enterprise-foundation/` | [Namespace, database, secrets and TLS](architecture/secrets-and-identity.md#dormant-openclaw-enterprise-boundary) |
+| `clusters/homelab/apps/openclaw-enterprise/` | [Chart, hooks and Envoy resources](patterns/helm-chart-organization.md) |
+| `clusters/homelab/apps/openclaw-enterprise-operator/` | [Journal storage and reader permissions](runbooks/argocd-app-onboarding.md) |
+| `clusters/homelab/apps/mastodon/runtime-externalsecret.yaml` | [Mastodon runtime credentials](architecture/secrets-and-identity.md#mastodon-credential-boundary) |
 | `clusters/homelab/platform/` | [Application Notes](workloads/application-notes.md) |
 | `IaC/homelab/us-west-2/apps/` | [Argo CD App Onboarding](runbooks/argocd-app-onboarding.md) |
 
+Both Enterprise stack registrations disable automatic sync. Verify the
+registered Applications before inferring live state from these directories.
+
 ## Task lifecycle
+
+Start with [repository ownership](../AGENTS.md) and follow the
+[delivery process](guides/pr-delivery.md) for signed changes.
 
 ## Media playback compatibility
 
+For [playback diagnosis](guides/arr-playback-policy.md), compare the
+[Sonarr](../clusters/homelab/apps/sonarr/values.yaml) and
+[Radarr](../clusters/homelab/apps/radarr/values.yaml) mounts. They share
+a downloads claim but use separate libraries. For queue issues, compare
+[RPC results](../projects/deluge-metrics/daemon-status.py) with the
+[VPN gauge](runbooks/deluge-metrics-project.md).
+
 ## Runtime image ownership
+
+The [shared Application module](../IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf)
+uses Argo CD write-back for managed images. Compare the Application override
+with the image in Git and the running digest.

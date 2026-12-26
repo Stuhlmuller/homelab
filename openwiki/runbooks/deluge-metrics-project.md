@@ -1,8 +1,16 @@
 ---
 type: runbook
 title: "Deluge metrics"
-description: "Deluge metrics in the homelab."
+description: "Diagnose RPC failures, VPN failures and cached zero counts."
 tags: [homelab, operations]
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T05:18:26.107Z
+sources:
+  - id: openwiki-source-80a45e646dfda566d8b3ec96
+    resource: repo://clusters/homelab/apps/prometheus/deluge-servicemonitor.yaml
+  - id: openwiki-source-20ca58f0cc913d13d83f877a
+    resource: repo://projects/deluge-metrics/daemon-metrics.py
 ---
 
 # Deluge metrics

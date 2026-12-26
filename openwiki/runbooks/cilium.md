@@ -1,16 +1,24 @@
 ---
 type: runbook
-title: "Cilium migration trial"
-description: "Cilium migration trial in the homelab."
+title: "Cilium networking and policy"
+description: "Cilium networking and policy in the homelab."
 tags: [homelab, operations]
+sources:
+  - id: openwiki-source-a20dbb4459d7cf09b7181fc5
+    resource: repo://clusters/homelab/apps/bazarr/networkpolicy.yaml
+generated: { by: "codex", at: "2026-12-26T06:34:41.285Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T06:34:41.285Z
 ---
 
-# Cilium migration trial
+# Cilium networking and policy
 
 ## AgentBox network qualification
 
-The mixed-overlay trial loads its
-[pilot fixture](../../clusters/homelab/platform/cilium/fixtures/agentbox/agentbox-isolation.yaml)
+The historical fixtures and node override are available in the
+[offline archive](#overlay-migration). The mixed-overlay trial loads its
+[pilot fixture](https://github.com/Stuhlmuller/homelab/blob/b530301e2cf735cb6c01a3f481a2ff0b3d11a53d/clusters/homelab/platform/cilium/fixtures/agentbox/agentbox-isolation.yaml)
 in Kind. The fixture keeps the original namespace deny and the runtime
 service account's historical DNS and public IPv4 TCP 443 allowance for the
 test. The trial also loads the original strict mTLS and deny-inbound rules.
@@ -26,7 +34,7 @@ references. Keep that admission check enabled; Cilium egress policy does not
 provide the image-source guarantee.
 
 The disposable trial applies
-[identity-policy fixture](../../clusters/homelab/platform/cilium/fixtures/agentbox/agentbox-policy-trial.yaml) in a second namespace.
+[identity-policy fixture](https://github.com/Stuhlmuller/homelab/blob/b530301e2cf735cb6c01a3f481a2ff0b3d11a53d/clusters/homelab/platform/cilium/fixtures/agentbox/agentbox-policy-trial.yaml) in a second namespace.
 It retains namespace-wide default deny, proves DNS-only access for
 `agentbox-client`, public DNS and certificate-verified HTTPS for
 `agentbox-runtime`, and denial of public TLS for both the default and
@@ -63,8 +71,8 @@ cluster. A dummy client in Kind cannot establish acceptance of the live runtime.
 ## Overlay migration
 
 The current [registration](../../IaC/homelab/us-west-2/apps/platform-cilium/stack.hcl)
-uses all six values files in order. The first file supplies shared networking
-settings even though its name refers to migration. Never sync the historical
+loads shared networking settings from `values-homelab.yaml` before the
+primary CNI, Service and policy settings. Never sync the historical
 coexistence configuration on the primary CNI. It disables policy enforcement.
 
 For offline reproduction of the earlier pilot or coexistence stage, extract
@@ -285,7 +293,7 @@ Keep Flannel, Multus and kube-proxy throughout recovery.
 
 This is a separate reviewed maintenance step after the steady sync and
 all four agent and Envoy handoffs. Keep the
-[override manifest](../../clusters/homelab/platform/cilium/node-migration.yaml) for recovery. The operator owns
+[override manifest](https://github.com/Stuhlmuller/homelab/blob/b530301e2cf735cb6c01a3f481a2ff0b3d11a53d/clusters/homelab/platform/cilium/node-migration.yaml) for recovery. The operator owns
 the live object and both labels. Argo CD owns the chart settings.
 
 Use the direct LAN context. Verify the protected steady receipt against
@@ -333,7 +341,8 @@ Remove only the exact override. Do the server preview and live request
 with the same preconditions. Do not remove labels while the object exists.
 
 ```sh
-manifest=clusters/homelab/platform/cilium/node-migration.yaml
+manifest="$evidence/node-migration.yaml"
+git show b530301e2cf735cb6c01a3f481a2ff0b3d11a53d:clusters/homelab/platform/cilium/node-migration.yaml >"$manifest" || exit 1
 kubectl create --dry-run=client -f "$manifest" -o json >"$evidence/want.json"
 kubectl get ciliumnodeconfigs -A -o json |
   jq -e --slurpfile want "$evidence/want.json" '
@@ -450,7 +459,7 @@ Hosted runners still depend on the approved Connector and API proxy.
 ## Protect AgentBox during overlay migration
 
 [The pilot](https://github.com/Stuhlmuller/homelab/blob/b530301e2cf735cb6c01a3f481a2ff0b3d11a53d/clusters/homelab/platform/cilium/values-agentbox.yaml) enforces Cilium policy on a Multus delegate.
-[The migration overlay](../../clusters/homelab/platform/cilium/values-migration.yaml) disables policy during
+[The migration overlay](https://github.com/Stuhlmuller/homelab/blob/b530301e2cf735cb6c01a3f481a2ff0b3d11a53d/clusters/homelab/platform/cilium/values-migration.yaml) disables policy during
 [coexistence](https://docs.cilium.io/en/stable/installation/k8s-install-migration/).
 Changing overlays with the pilot running would remove its egress controls.
 Keep the four-node sync manual and on hold until the pilot owner records
@@ -549,7 +558,7 @@ both installers restart.
 
 ## Verify the physical MTU
 
-The [node configuration](../../clusters/homelab/platform/cilium/node-migration.yaml) specifies the measured 1500-byte
+The [node configuration](https://github.com/Stuhlmuller/homelab/blob/b530301e2cf735cb6c01a3f481a2ff0b3d11a53d/clusters/homelab/platform/cilium/node-migration.yaml) specifies the measured 1500-byte
 LAN MTU. Cilium subtracts 50 bytes for IPv4 VXLAN. During coexistence, automatic
 selection also considered Flannel and a residual 1280-byte WireGuard device.
 The resulting 1230-byte route rejected 1252-byte UDP payloads with
@@ -580,7 +589,7 @@ steady-state chart before removing the migration selector.
    exports and backup jobs. Preserve existing writers in place. If a writer
    must stop, wait for clean exit and unmount before starting another one.
    Preserve claims, source data and backups. Pause on uncertain ownership.
-2. Create the reviewed [NodeConfig](../../clusters/homelab/platform/cilium/node-migration.yaml) once with no matching
+2. Create the reviewed [NodeConfig](https://github.com/Stuhlmuller/homelab/blob/b530301e2cf735cb6c01a3f481a2ff0b3d11a53d/clusters/homelab/platform/cilium/node-migration.yaml) once with no matching
    nodes. Verify the selector and defaults. Cordon only the target. Leave
    Flannel, kube-proxy, Multus and the AgentBox hold in place. No drain,
    reboot, replacement capacity or surviving application endpoints required.
@@ -1192,15 +1201,16 @@ workers and verify recovery. Clear temporary audit mode once safe.
 
 The [worker egress policy](../../clusters/homelab/platform/cilium/workload-policy/worker-host-egress.yaml)
 requires both a listed ZimaBoard worker label and
-`homelab.stuhlmuller.dev/host-egress=pilot`. Keep that second label
+`homelab.stuhlmuller.dev/host-egress=worker`.
+Keep that second label
 absent during registration. Confirm the enrolled worker set stays
 unchanged when syncing just this policy. Keep host ingress enforced.
 
-Change `host_egress_pilots` in the [live shared stack](../../IaC/homelab/us-west-2/shared/terragrunt.stack.hcl)
+Change `host_egress_workers` in the [live shared stack](../../IaC/homelab/us-west-2/shared/terragrunt.stack.hcl)
 for enrollment or rollback. The workflow excludes catalog-only edits.
 Confirm the plan selects `kubernetes-node-labels` and check the actual
 Node label after apply. Add or remove one worker at a time and preserve
-all other enrolled workers. An empty list withdraws all pilots.
+all other enrolled workers. An empty list withdraws all workers.
 
 Before enrolling the worker through the node label unit, verify direct
 LAN recovery, the offline cache and a cold pull through Harbor. Compare
@@ -1239,7 +1249,7 @@ rpcbind and mountd grants after the last NFSv3 client migrates.
    challenge, storage remounts and application health. The isolated
    test covered the node ports and cross-node challenge with synthetic
    services. Production DNS, storage and registry paths need live proof.
-4. On failure remove only the egress pilot label, reconcile the label
+4. On failure remove only the worker egress label, reconcile the label
    unit and verify `ingress` remains enforced. Recheck both Talos paths
    using fresh requests. A pre-existing proxy connection stalled in the
    egress-only trial and recovered after rollback and reconnection.
@@ -1539,7 +1549,7 @@ The [backup component](../../clusters/homelab/components/backup-mtls/kustomizati
 enrolls the scheduled backup Pod in ambient mode. It uses the Pod's existing
 `app.kubernetes.io/name` for both the strict mTLS selector and the inbound
 deny policy. These jobs serve no clients. Use the component only in an app
-with one CronJob, as in Bazarr, Cleanuparr, Maintainerr, Radarr, Seerr, Sonarr
+with one CronJob, as in Bazarr, Maintainerr, Radarr, Seerr, Sonarr
 and Uptime Kuma. The policies also cover enrolled initial backup Pods sharing
 that label. Do not recreate completed Jobs to enroll them.
 
@@ -1693,11 +1703,9 @@ separately. Keep an empty allowlist until those dependencies are known.
 
 Check namespace-only peers even when the client or server is absent.
 Recreating the retired Octelium namespace would have granted every Pod in
-it access to Bazarr and Cleanuparr. Keep the Traefik Pod selectors on
-both routes and verify the individual application and backup policies
-without starting the paused servers.
+it access to Bazarr. Keep the Traefik Pod selector and verify the application and backup policies.
 
-Extend the same boundary to the AgentBox pilots, octelium-public,
+Extend the same boundary to the AgentBox pilots,
 Cordium, Kagent, cilium-check-2467 and Mastodon. Preserve zero replicas
 and suspended jobs. Failed diagnostic Pods are historical records.
 Mastodon's active PostgreSQL and Redis Pods already have bidirectional

@@ -4,128 +4,56 @@ title: "Secrets And Identity"
 description: "SSM and External Secrets ownership, credential boundaries, Entra and Cordium identities, and application recovery access."
 tags: [architecture, secrets, identity]
 sources:
-  - id: openwiki-source-23ac5bc03d1cee79a72b06af
-    resource: repo://scripts/mastodon-smtp-credential.py
-  - id: openwiki-source-664c834cf8c51093d63fbef4
-    resource: repo://scripts/litellm-provider-credential.py
-  - id: openwiki-source-62b4804f94bc9a36375f5db0
-    resource: repo://clusters/homelab/apps/external-secrets/cluster-secret-store.yaml
-  - id: openwiki-source-58caddf8069d72479935ea1e
-    resource: repo://openwiki/runbooks/fleet-free-entra.md
-  - id: openwiki-source-1e65bc7abd9e63d10fcb87dc
-    resource: repo://openwiki/runbooks/fleet-google-login.md
-  - id: openwiki-source-c9627a5536c3972ce48bf57a
-    resource: repo://clusters/homelab/apps/harbor/bootstrap.py
+  - id: openwiki-source-885831275c8e751281369a80
+    resource: repo://.github/workflows/terragrunt-plan.yml
   - id: openwiki-source-64bca48d4f10b0676e24742b
     resource: repo://clusters/homelab/apps/harbor/externalsecret.yaml
-  - id: openwiki-source-caccd49b346c867666da5f50
-    resource: repo://clusters/homelab/apps/harbor/harbor-pull-secret.yaml
   - id: openwiki-source-9749edd762a130f624e47007
     resource: repo://clusters/homelab/apps/harbor/kustomization.yaml
-  - id: openwiki-source-6d89464fbd512a9fe7a09d90
-    resource: repo://clusters/homelab/apps/harbor/vulnerability-exporter.yaml
   - id: openwiki-source-8547ae9691c6849e109e322b
     resource: repo://clusters/homelab/apps/mastodon/runtime-externalsecret.yaml
-  - id: openwiki-source-846efb58b681f5ac619edfd7
-    resource: repo://openwiki/guides/storage-nfs.md#multica-retirement
   - id: openwiki-source-584942349e9deaf323c58e09
     resource: repo://clusters/homelab/apps/openclaw-enterprise-foundation/externalsecret.yaml
   - id: openwiki-source-9cb199d7fd0a511b7c7d689f
     resource: repo://clusters/homelab/apps/openclaw-enterprise-foundation/namespace.yaml
-  - id: openwiki-source-489371bb6baef577dc131a87
-    resource: repo://clusters/homelab/apps/openclaw-enterprise-foundation/postgres-tls.yaml
   - id: openwiki-source-0937bc5dca6b0bf79ccdb46a
     resource: repo://clusters/homelab/apps/openclaw-enterprise-operator/rbac.yaml
   - id: openwiki-source-500c19e4044fe1088cd60c0d
     resource: repo://clusters/homelab/apps/openclaw-enterprise/values.yaml
-  - id: openwiki-source-c0340a70f42e716d4daed12a
-    resource: repo://clusters/homelab/apps/renovate/cache-init.cjs
   - id: openwiki-source-c728e68797517895d00bd9f9
     resource: repo://clusters/homelab/apps/renovate/cronjob.yaml
   - id: openwiki-source-6680389f3ee90f86c4c9a782
     resource: repo://clusters/homelab/apps/renovate/externalsecret.yaml
   - id: openwiki-source-ce0cca7cf82efeb87c709d2b
     resource: repo://clusters/homelab/apps/tailscale/ci-rbac.yaml
-  - id: openwiki-source-e0d1dba87aa9213350b1234a
-    resource: repo://openwiki/guides/ci-cd.md
-  - id: openwiki-source-0a6020a0918a65bec7f9d758
-    resource: repo://openwiki/guides/entra-terraform-provider.md
-  - id: openwiki-source-b3b14c71f8a81de8a3b71c02
-    resource: repo://openwiki/examples/octelium/homelab-services.yaml
-  - id: openwiki-source-f2b6230f4caf06e7eab9bc66
-    resource: repo://openwiki/guides/harbor-image-mirroring.md
-  - id: openwiki-source-785c903805cb6f5a9ea9ae91
-    resource: repo://openwiki/guides/octelium.md
-  - id: openwiki-source-8f8dab72ff0b7636d31aef4b
-    resource: repo://openwiki/guides/openclaw-enterprise-rollout.md
-  - id: openwiki-source-f19aa740c5d820d4dd28114e
-    resource: repo://openwiki/guides/operator-infrastructure.md
-  - id: openwiki-source-2170f836209310971c5e7b70
-    resource: repo://openwiki/guides/secrets-aws-ssm.md
-  - id: openwiki-source-b1ffa4114052aa5dfacab93d
-    resource: repo://openwiki/guides/talos-control-plane-maintenance.md
-  - id: openwiki-source-c2916697314c2405c38ebc73
-    resource: repo://IaC/terragrunt-catalog/modules/entra-google-workspace-federation/main.tf
   - id: openwiki-source-f9b9c190e30dec01f9ffe9c9
     resource: repo://IaC/terragrunt-catalog/modules/entra-owner-mail/main.tf
+  - id: openwiki-source-28e9ad16a9c1de1dc6056156
+    resource: repo://IaC/terragrunt-catalog/modules/entra-retained-mac-pilot/main.tf
   - id: openwiki-source-5edf712b7916c34ad7d2c410
     resource: repo://IaC/terragrunt-catalog/modules/tailscale-access/main.tf
-  - id: openwiki-source-9d870d4d05777e4847356500
-    resource: repo://IaC/terragrunt-catalog/modules/tailscale-access/variables.tf
-  - id: openwiki-source-1f0ad12bbff1986d64be6620
-    resource: repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl
   - id: openwiki-source-96fd4f3e569f8bc04da5259d
     resource: repo://IaC/terragrunt-catalog/units/operator/entra-stuhlmuller-pilot-user/terragrunt.hcl
   - id: openwiki-source-a4ff1ea3fe1e8ea4c41d8c7e
     resource: repo://IaC/terragrunt-catalog/units/operator/tailscale-access/terragrunt.hcl
-  - id: openwiki-source-856035e595a8b9b128dcb0a8
-    resource: repo://scripts/ci/openclaw-enterprise-journal-operator.py
-  - id: openwiki-source-cfb569f646f8b7c98a134fdf
-    resource: repo://scripts/ci/platform-maintenance-credentials-test.py
-  - id: openwiki-source-379810dcab1205ffb941d2cb
-    resource: repo://scripts/ci/platform-maintenance-stage.sh
-  - id: openwiki-source-d2206c7f78c1ec59c3551c13
-    resource: repo://scripts/config/openclaw-enterprise.json
-  - id: openwiki-source-13711977c9ca794932b4c8ee
-    resource: repo://scripts/config/platform-maintenance.json
-  - id: openwiki-source-87a43c568d1aa897dc611cdf
-    resource: repo://scripts/config/tailscale-policy.json
-  - id: openwiki-source-45a27dbbec11da74be9f5497
-    resource: repo://scripts/fleet-google-login.py
-  - id: openwiki-source-1d91dece74882a3fae04c364
-    resource: repo://scripts/network-policy-cleanup.py
-  - id: openwiki-source-ba849f5dbd0942cee0b0087d
-    resource: repo://scripts/network-policy-ownership.py
-  - id: openwiki-source-7941d9a35910fdb69c63e9c1
-    resource: repo://scripts/openclaw-enterprise-bind-installation.py
-  - id: openwiki-source-fdfe98760ed73d2ac287a83c
-    resource: repo://scripts/openclaw-enterprise-startup.py
-  - id: openwiki-source-447d6bc69ac6883500089232
-    resource: repo://scripts/platform-maintenance-credentials.sh
-  - id: openwiki-source-43db0977cfa60875fd0350f6
-    resource: repo://scripts/talos-harbor-mirror-credential.py
-  - id: openwiki-source-b4d9581a96236cc288a1836f
-    resource: repo://scripts/talos-harbor-mirrors.py
-  - id: openwiki-source-a44b67b396abfe9ddff04314
-    resource: repo://openwiki/exec-plans/active/renovate-in-cluster.md
-  - id: openwiki-source-111e7fc5206f50a28e4daf9c
-    resource: repo://openwiki/runbooks/feature-validation/retire-public-app-dns-cutover.md
-generated: { by: "codex", at: "2026-10-30T00:29:31.345Z" }
+generated: { by: "codex", at: "2026-12-26T06:34:41.285Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-10-31T22:40:48.699Z
+    at: 2026-12-26T06:34:41.285Z
 ---
 
 # Secrets And Identity
 
-[Media backups](../guides/media-cloud-backup.md) use a dedicated IAM Roles
-Anywhere trust anchor and exact certificate subject/issuer conditions. A
-24-hour cert-manager leaf certificate obtains at most one-hour AWS sessions;
-Restic refreshes them through the official signing helper. The root CA and
-stable Restic encryption password live in enforced encrypted operator state
-and named Kubernetes Secrets, not in Git or the backup container's environment.
-The ordinary GitHub deployment role retains no authority to create these IAM
-identities; an existing federated administrator applies the operator unit.
+The [media backup retirement](../guides/media-cloud-backup.md) covers
+the former Restic identity. Historical credential issuance, rotation and
+migration receipts below describe individual operations. Check the current
+Secret owner and consumer before relying on a credential or repeating a
+procedure. Former CI publishers and runner jobs are not active grants.
+
+The [plan workflow](../../.github/workflows/terragrunt-plan.yml) uses
+`homelab-plan` for same-repository pull requests. Renovate uses its own
+[non-root job](../../clusters/homelab/apps/renovate/cronjob.yaml) and
+a file lock on the NFSv4.1 cache. Neither requires a local root initializer.
 
 ## Boundary
 
@@ -316,13 +244,12 @@ and [ViaAWSService](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_p
 
 ### Dormant OpenClaw Enterprise boundary
 
-The declared but unapplied [Enterprise foundation](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/openclaw-enterprise-foundation/README.md)
-prepares restricted `openclaw-system` and external `openclaw-agents` namespaces.
-The `aws-ssm` store allow-list includes both; eight `OnChange` ExternalSecrets
-project only exact `/homelab/openclaw-enterprise/` parameters and retain target
-Secrets on deletion. The model key remains a placeholder until the protected
-workflow supplies a distinct OpenRouter key. These declarations do not prove
-materialization or authorize activation.
+The [foundation](../../clusters/homelab/apps/openclaw-enterprise-foundation/namespace.yaml)
+enforces restricted pod security in the system and agent namespaces.
+Its [ExternalSecrets](../../clusters/homelab/apps/openclaw-enterprise-foundation/externalsecret.yaml)
+include a separate model API key. The [controller values](../../clusters/homelab/apps/openclaw-enterprise/values.yaml)
+pin an image digest and reference an installation Secret. Verify that
+the referenced revision exists before attempting startup.
 
 `occ-database` templates separate `application-url` and `migration-url` keys
 from generated app and migrator passwords. Both URLs name the private
@@ -332,16 +259,11 @@ password is a separate target. cert-manager declares that CA and a server
 certificate for the Service DNS name. The dormant PostgreSQL StatefulSet and chart consumers are declared; storage
 prebinding, recovery acceptance, and live TLS verification remain pending.
 
-The staged [journal operator](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/openclaw-enterprise-operator/README.md)
-has a dedicated ServiceAccount with automatic token mounting disabled. Its
-one-shot Job projects a short-lived token and CA for the fixed Kubernetes API;
-read-only RBAC can GET only the exact reviewed Installation Secret and selected
-workload proofs. Reconcile and stop require the chart's bootstrap service key
-as a UID-1000-owned `0600` file on the retained bootstrap claim. The disabled
-operator configuration retains UID 10001 until ownership proof permits its
-reviewed switch to 1000. The bundle
-is not registered in Argo CD, that file ownership is unproved, and the operator
-gate remains disabled; these permissions are source intent, not live access.
+The [journal operator role](../../clusters/homelab/apps/openclaw-enterprise-operator/rbac.yaml)
+restricts the installation reader to get and list operations. The source
+alone cannot establish whether the bundle is installed, whether the key
+file is readable or whether the operator has been enabled. Retain separate
+ownership and access checks before reconciliation.
 
 ## Identity Notes
 
@@ -480,15 +402,7 @@ gate remains disabled; these permissions are source intent, not live access.
   backups contain the keys. Keep those backups private. The browser UI at
   `https://bazarr.stinkyboi.com` relies on the Tailscale private Traefik listener
   for access. See the [Bazarr mounts](../../clusters/homelab/apps/bazarr/values.yaml)
-  and [configure script](../../clusters/homelab/apps/bazarr/bootstrap.py).
-- Cleanuparr's PostSync init container uses QNAP guest UID 65534 to read the
-  two active Arr config files through read-only mounts. A bounded read-only
-  PostgreSQL query retrieves the single enabled Deluge client's password,
-  which Sonarr's HTTP API masks. The UID/GID 1000 reconciler mounts only the
-  two API keys and Deluge password from a memory-backed volume. Its generated
-  administrator credentials persist in the private config claim and backups.
-  The private Traefik route blocks first-account setup.
-  See the [Cleanuparr runbook](../runbooks/cleanuparr.md).
+  and [configure script](../../clusters/homelab/apps/bazarr/reconcile_and_backup.py).
 - Dispatcharr's dedicated PostgreSQL password is generated at
   `/homelab/media-postgres/dispatcharr-app-password` and rendered by
   `dispatcharr-postgres-env`; IPTV provider credentials and playlist URLs
@@ -512,16 +426,7 @@ gate remains disabled; these permissions are source intent, not live access.
   and a fresh successful Secret refresh. Bootstrap
   PR #1031 retained upstream images while establishing this credential path;
   see the [private-image runbook](../guides/nofx-private-images.md).
-- The former Octelium client bridge read `/homelab/octelium/client-auth-token`
-  through `octelium-client-auth` and rendered a versioned target Secret. The
-  bridge and reader are retired. Leave the retained token slot unseeded on
-  fresh installs.
-  Before the public connector handoff, Octelium access used the
-  `octelium-public-cloudflared-credentials` ExternalSecret in
-  `octelium-public`, sourced from
-  `/homelab/octelium/cloudflare-tunnel-credentials-json` and
-  `/homelab/octelium/cloudflare-tunnel-id`. The Cloudflare Tunnel credential
-  and UUID were provisioned outside Git. The canonical mesh DNS helper uses the scoped
+- The canonical mesh DNS helper uses the scoped
   cert-manager token. The n8n and Policy Bot Funnel registrations keep their
   existing credentials and require fresh delivery evidence when changed.
   Token values stay outside Git and workflow output.
@@ -721,9 +626,8 @@ absence through the existing TLS carrier.
 
 ## NOFX access boundary
 
-NOFX serves its existing HTTPS host through private Traefik and owns its own
-sign-in. The [former native reconciliation runbook](../guides/octelium-nofx-reconciliation.md)
-records the old `nofx.default` Octelium policy change. Use the
+NOFX retains a private Traefik route while its replicas are at zero.
+Use the
 [current application route](../../clusters/homelab/apps/traefik/route-config/routes.yaml)
 and GitOps for routine reconciliation. The backend retains the tokenless `nofx`
 ServiceAccount; the frontend uses a separate tokenless `nofx-frontend` identity.
@@ -731,94 +635,7 @@ Strict ambient mTLS covers both workloads. Istio allows only the frontend
 identity to backend port 8080, ingressgateway/Traefik to frontend port 80, and
 Uptime Kuma to those same respective ports.
 
-## Fleet Free identity boundaries
-
-> Fleet and its Entra SAML application and pilot-user units have been retired.
-> The identity procedures below are historical and do not describe active
-> registrations. The names and private details are retained only as audit
-> context; Fleet's database and encryption credentials remain in SSM for
-> possible recovery of the retained storage.
-
-The Fleet-only Company Portal/Platform SSO pilot is retired. Its registration
-and owner-address details below are dated history, not a procedure to repeat
-or authorization for ad hoc identity changes. The separate owner conversion
-is currently blocked because `stuhlmuller.net` is federated with Google;
-Microsoft requires a nonfederated target UPN domain for cloud-only conversion.
-Its reviewed preparation, recovery administrator and attestation require a
-separate federation or target-domain change first. See the current
-[retirement boundary](../runbooks/fleet-free-entra.md#retired-platform-sso-pilot).
-
-The [WireGuard/AirVPN operator](../runbooks/fleet-wireguard-airvpn.md)
-accepts private owner-supplied client exports from outside git, separately per
-device. It builds the credential-bearing Apple profile in memory and sends it
-only to the selected device. Fleet command data, database backups, and device
-profiles/keychain can contain the VPN material and require credential-level
-protection. The public catalog contains only app links and a reporting policy;
-there is no global private-profile upload, Deluge secret reuse, or new SSM
-contract. Removing a device profile does not revoke its AirVPN client key.
-
-Its optional `--password-file` supplies the existing Fleet administrator's
-current password after rotation, replacing the bootstrap-secret source without
-fallback, login retries, or credential rotation. The owner-only `0600` UTF-8
-file must be outside the repository and at most 4096 bytes, with one password
-line; one final LF/CRLF is ignored and spaces are preserved. Dry runs read
-neither credential source. Omitting the option uses the initial administrator
-secret and works only while that password remains current.
-
-See the [Free Entra runbook](../runbooks/fleet-free-entra.md).
-Fleet-only Company Portal/Platform SSO is retired after the live pilot required
-licensed Intune enrollment. The repository retains its profile only for scoped
-removal. Mac and iPhone/iPad passcode baselines remain host-scoped Free MDM
-operations; neither synchronizes a local password with Entra.
-
-Console SAML is a separate `azuread-applications/fleet` Terragrunt unit. Its
-single-tenant enterprise application requires individual assignment, selects a
-Microsoft-generated signing certificate declaratively, and exposes only sensitive
-runtime metadata outputs. The initial Fleet administrator remains a recovery
-account; only the authorized Entra identity is precreated as an SSO administrator.
-JIT/SCIM provisioning stays disabled. The public native-client route continues
-without Octelium redirects; Fleet authenticates administrative requests.
-
-Read-only inspection found Entra Free and enabled Security Defaults. The
-owner remains the existing external Microsoft-account member. Fleet, Grafana
-and Octelium bind its immutable object ID. The blocked one-off conversion
-helper and manual portal exception have been removed; the federated
-`stuhlmuller.net` target remains unresolved. A future identity change needs
-fresh implementation and validation of federation, mappings and independent
-recovery access. The cloud-only recovery Global Administrator unit remains
-disabled by default.
-The Fleet console SAML target is `rodman@stuhlmuller.net`; the existing
-`rodman@stinkyboi.com` local administrator remains recovery-only. API topology
-readback does not prove the browser SAML callback or recovery login.
-The separate `rodman.mac@stuhlmuller.net` pilot had no role, group, license,
-mailbox or Fleet console assignment and was not a Platform SSO route. Its
-Terragrunt user unit is removed with Fleet.
-
-The separate `operator/entra-stuhlmuller-domain` unit now attests that
-`stuhlmuller.net` is verified, federated, non-default, and non-initial. The
-steady-state module forgets the completed verification action in the existing
-backend with `destroy = false`. It reads Graph and cannot replay the action.
-For a new managed domain, the separate bootstrap module reads the TXT record
-and enables its bodyless verification POST only after the DNS record is in
-place. This retains the Managed-only guard and the no-takeover default.
-
-The companion `operator/entra-stuhlmuller-pilot-user` unit attests the retained
-`rodman.mac@stuhlmuller.net` account by immutable object ID on the verified
-Federated domain. The steady-state module has only directory reads and
-non-destructive retirement of the former state bindings. It exports no
-credential. The older bootstrap module retains its Managed-only verification
-guard outside the active stack. The independent `stinkyboi.com` account stays
-in its existing Fleet unit.
-
 ## Google Workspace federation boundary
-
-The Fleet-only Company Portal/Platform SSO pilot is retired. Its registration
-and owner-address details below are dated history, not a procedure to repeat
-or authorization for ad hoc identity changes. The separate owner conversion
-is blocked by the current Google federation until a reviewed federation or
-target-domain change; preparation, recovery administrator and attestation
-remain required. See the current
-[retirement boundary](../runbooks/fleet-free-entra.md#retired-platform-sso-pilot).
 
 The [Google Workspace federation operator unit](../../IaC/terragrunt-catalog/units/operator/entra-google-workspace-federation/terragrunt.hcl)
 uses read-only Graph data to verify the sole SAML configuration for the already
@@ -829,27 +646,12 @@ The separate bootstrap module still requires a verified Managed domain.
 Google Workspace auto-provisioning creates the matching Entra users. The
 federation authenticates them. CI identities retain no domain-write access.
 
-The [October 6 registration incident](../runbooks/fleet-free-entra.md#registration-failure-and-historical-alias-release-evidence)
-found a deployed pilot UPN mismatch: the Mac attempted personal-account device
-registration while the cloud pilot still used `rodman.mac@stuhlmuller.net`.
-Merged PR #1202 already declared `rodman@stuhlmuller.net`; that operator-only
-change required a focused apply. The approved apply failed with
-`DirectoryUniquenessException`; the pilot retained its old UPN, nickname and
-password-change timestamp. The owner's existing mail/SMTP proxy uses the
-requested address, making it the leading conflict candidate, but Entra's audit
-did not name the conflicting property. The pilot-rename approval does not cover
-clearing owner aliases or converting that administrator; a separate owner-address
-migration was subsequently approved. The former registration failure and token-endpoint warning remain historical;
-Fleet-only PSSO must not be retried. The separate pilot user unit is removed
-with the Fleet identity cleanup.
-
 The [`operator/entra-owner-mail` unit](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/IaC/terragrunt-catalog/modules/entra-owner-mail/README.md)
 retires the historical mail-only Graph PATCH. Its `removed` block forgets only
 the retired Terraform state address after a separately reviewed plan; it does
 not write Graph or release the old SMTP alias. The blocked one-off owner
 conversion procedure has been removed; the federated target remains unresolved.
-Neither source cleanup nor the older successful mail plan proves conversion or
-any new Fleet login.
+Neither source cleanup nor the older successful mail plan proves conversion.
 
 ## Harbor registry identities
 
@@ -1021,18 +823,6 @@ administrator and the database owner. The web server mounts only the database
 owner credential. The administrator credential is scoped to PostgreSQL
 initialization and the logical backup job.
 
-## Sure
-
-Sure is retired. Its Argo CD registration and runtime are removed; the
-credentials listed below remain in SSM only for possible recovery of the
-retained PVCs and backups. No Sure ExternalSecrets remain active.
-
-[Sure](../runbooks/sure.md) uses generated SSM credentials
-for the Rails encryption key and for dedicated database owner and administrator
-roles. External Secrets can read only the declared names for the Sure namespace.
-The database administrator credential is mounted for PostgreSQL initialization
-and logical backups. Rails and Sidekiq read their mounted credentials at startup.
-
 ## Pocket ID recovery boundary
 
 The [shared SSM stack](../../IaC/homelab/us-west-2/shared/terragrunt.stack.hcl)
@@ -1044,7 +834,7 @@ independently of the cluster. Losing that key can make a healthy PostgreSQL
 backup unusable. Reverting a consumer should leave these parameters intact.
 Their creation alone activates no login flows.
 
-The [listener policy](../../clusters/homelab/platform/envoy-gateway/pocket-id-bootstrap.yaml)
+The [listener policy](../../clusters/homelab/platform/envoy-gateway/pocket-id-listener-policy.yaml)
 isolates the listener until temporary authentication is verified. All tailnet members
 can otherwise reach the standard ingress tag and the first signup creates an
 administrator. The [private Gateway policies](../../clusters/homelab/platform/envoy-gateway/pocket-id/)

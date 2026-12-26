@@ -4,16 +4,16 @@ title: "Continuous Improvement"
 description: "Security and reliability stewardship, source-backed finding format, open operational risks, and concrete follow-up gates."
 tags: ["operations", "security", "reliability", "stewardship"]
 sources:
-  - id: openwiki-source-e84e79af70aa76ff1e5928ad
-    resource: repo://openwiki/guides/argocd-node-pressure-2026-10-10.md
-  - id: openwiki-source-e0d1dba87aa9213350b1234a
-    resource: repo://openwiki/guides/ci-cd.md
-  - id: openwiki-source-2170f836209310971c5e7b70
-    resource: repo://openwiki/guides/secrets-aws-ssm.md
-generated: { by: "codex", at: "2026-10-25T04:28:23.381Z" }
+  - id: openwiki-source-29ced481494f3a85c0d7921b
+    resource: repo://.github/workflows/terragrunt-apply.yml
+  - id: openwiki-source-885831275c8e751281369a80
+    resource: repo://.github/workflows/terragrunt-plan.yml
+  - id: openwiki-source-4d2fadfab8ad487c08b7b73c
+    resource: repo://IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl
+generated: { by: "codex", at: "2026-12-26T05:18:26.107Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-10-29T05:33:11.026Z
+    at: 2026-12-26T06:39:30.162Z
 ---
 
 # Continuous Improvement
@@ -82,6 +82,13 @@ while Dependabot automated fixes stay disabled to avoid duplicate PRs. The
 organization-policy blocker is tracked below.
 
 ## Open Findings
+
+Treat incident timings and past reviewer settings as historical observations.
+For the worker incident, check the current [Argo CD placement rule](../../IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl)
+excluding `zimaboard-2`. For approval issues, distinguish the
+[plan](../../.github/workflows/terragrunt-plan.yml) and
+[production](../../.github/workflows/terragrunt-apply.yml) environments.
+Verify their current protection rules in GitHub before drawing conclusions.
 
 - **Status:** Open; the Renovate freshness check is correctly reporting a
   scheduler capacity failure.

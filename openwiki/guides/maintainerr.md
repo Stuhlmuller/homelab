@@ -1,15 +1,26 @@
 ---
 type: runbook
 title: "Maintainerr"
-description: "Maintainerr for the homelab."
+description: "Paused library review, collection safeguards and SQLite recovery."
 tags: [homelab, guides]
+sources:
+  - id: openwiki-source-7644a3926ea60bd8d6fb8efb
+    resource: repo://clusters/homelab/apps/maintainerr/kustomization.yaml
+  - id: openwiki-source-c6e0f7c3022512add4072d25
+    resource: repo://clusters/homelab/apps/maintainerr/reconcile_and_backup.mjs
+  - id: openwiki-source-f5556484826ba58dc9603a8e
+    resource: repo://clusters/homelab/apps/maintainerr/values.yaml
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T06:34:41.285Z
+generated: { by: "codex", at: "2026-12-26T06:34:41.285Z" }
 ---
 
 # Maintainerr
 
 Maintainerr reviews library metadata through APIs. The engineering constraint
 is to keep review separate from deletion. The
-[bootstrap](../../clusters/homelab/apps/maintainerr/bootstrap.mjs) checks
+[bootstrap](../../clusters/homelab/apps/maintainerr/reconcile_and_backup.mjs) checks
 existing collections before connecting Sonarr and Radarr. It creates no
 rules or collections. The application mounts its own state, with no direct
 mount of the media libraries.
@@ -59,7 +70,7 @@ upstream worker and individual collection handler skip Do Nothing actions.
 This deployment intentionally starts with zero rules because a valid Plex
 library ID and credentials are prerequisites. It does not classify unmatched
 files as trash, remove completed downloads, reduce quality, change Sonarr/Radarr
-paths, or alter the existing Cleanuparr dry-run policy. Future rule creation must
+paths. Future rule creation must
 retain Do Nothing and the preservation settings above.
 
 ## Storage and recovery

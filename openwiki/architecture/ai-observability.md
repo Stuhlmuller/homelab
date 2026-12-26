@@ -4,16 +4,18 @@ title: "AI observability"
 description: "LiteLLM caller routing, OpenRouter credentials, Langfuse attribution, and per-caller telemetry acceptance gates."
 tags: ["homelab", "navigation"]
 sources:
-  - id: openwiki-source-869eecdfa0764960d85fe017
+  - id: openwiki-source-1c01bd802a0b83fafcb0ad5f
+    resource: repo://clusters/homelab/apps/n8n/externalsecret.yaml
+  - id: openwiki-source-f427f1b1efc2cb8efcdc22c3
+    resource: repo://clusters/homelab/apps/n8n/kustomization.yaml
+  - id: openwiki-source-5eb041b69ecfffa36cf7ffbb
     resource: repo://clusters/homelab/apps/n8n/values.yaml
-  - id: openwiki-source-cce2f8f33e3b3639655d2b33
-    resource: repo://clusters/homelab/apps/openclaw/assistant/bootstrap.py
-  - id: openwiki-source-16c66cdb690dec6706cb1de1
-    resource: repo://scripts/ci/n8n-runtime-check.py
-generated: { by: "codex", at: "2026-10-29T05:33:11.026Z" }
+  - id: openwiki-source-c57b21a36000ab1c2d16e210
+    resource: repo://clusters/homelab/apps/openclaw/assistant/install_sections.py
+generated: { by: "codex", at: "2026-12-26T05:18:26.107Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-10-29T05:33:11.026Z
+    at: 2026-12-26T06:04:13.742Z
 ---
 
 # AI observability
@@ -173,7 +175,7 @@ gateway generation and its Langfuse trace. Follow the
 | Multica | `/homelab/multica/litellm-token` | OpenCode uses the internal gateway; Codex runtime removed. |
 | NOFX | `/homelab/nofx/litellm-token` | Backend uses the internal gateway through a file-backed route and dedicated read-only token mount; its pinned image includes patch `0013`. |
 | kagent | `/homelab/kagent/litellm-token` | The private assistant calls `openrouter/free` with its own inference-only key. |
-| n8n | `/homelab/n8n/litellm-token` | Secret-backed OpenAI credential override targets LiteLLM. One-time workflow conversion overlays have been removed. The gateway key never enters workflow JSON. |
+| n8n | `/homelab/n8n/litellm-token` | The [ExternalSecret](../../clusters/homelab/apps/n8n/externalsecret.yaml) supplies the OpenAI credential override. The [application resources](../../clusters/homelab/apps/n8n/kustomization.yaml) omit the former conversion job. Keep the gateway key out of workflow JSON. |
 
 The [assistant](../../clusters/homelab/apps/kagent/agent.yaml) uses the
 controller's Go runtime version through the Harbor mirror. Soft preferences
@@ -378,7 +380,7 @@ and `openai/gpt-5.5` / `openai/gpt-6-astra` model and allowlist entries.
 The default used LiteLLM, but full subscription retirement was not established.
 The former bootstrap merged providers/models and appended to existing
 allowlists, so omitting old entries from the managed patch did not remove them.
-Current `assistant/bootstrap.py` replaces provider/model maps, restricts each
+Current `assistant/install_sections.py` replaces provider/model maps, restricts each
 configured agent to the gateway model, disables OpenAI/Codex plugins, and removes
 subscription auth-profile references. Original config and private credential
 files are retained, not revoked or erased. Offline regression covers legacy

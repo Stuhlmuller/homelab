@@ -1,8 +1,15 @@
 ---
 type: runbook
 title: "Runbooks Index"
-description: "Task routes through Talos onboarding, Argo CD, storage, secrets, Octelium access, validation, rollback, and recovery runbooks."
+description: "Task routes through Talos onboarding, Argo CD, storage, secrets, ingress, validation, rollback, and recovery runbooks."
 tags: ["runbooks", "onboarding", "operations"]
+sources:
+  - id: openwiki-source-8037e2358a2c4f9b2c722a11
+    resource: repo://AGENTS.md
+generated: { by: "codex", at: "2026-12-26T06:10:50.932Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T06:20:57.227Z
 ---
 
 # Runbooks Index
@@ -15,6 +22,8 @@ prerequisites, and recovery procedures. Find workload and project procedures in
 
 ## Onboarding Path
 
+`clusters/homelab/` owns GitOps configuration and `IaC/` owns Terragrunt stacks.
+
 1. [Homelab Onboarding](homelab-onboarding.md) for the Talos cluster shape, worker bring-up, and
    cluster source-of-truth rules.
 2. [Argo CD Bootstrap](argocd-bootstrap.md) to install Argo CD and hand steady-state ownership to
@@ -24,11 +33,9 @@ prerequisites, and recovery procedures. Find workload and project procedures in
 4. [NFS Storage](storage-nfs.md) before any stateful workload is treated as ready.
 5. [AWS SSM Secret References](secrets-aws-ssm.md) before any ExternalSecret or runtime credential contract
    is added.
-6. [Octelium](octelium.md) before changing private access, an app route, or the Octelium
-   service catalog.
-7. [Tailnet And App Ingress](tailnet-ingress.md) before changing the temporary Talos/LAN fallback or a
+6. [Tailnet And App Ingress](tailnet-ingress.md) before changing private access, an app route, the temporary Talos/LAN fallback or a
    public callback route.
-8. [Validation](validation.md) before any live mutation or rollout.
+7. [Validation](validation.md) before any live mutation or rollout.
 
 ## Operations
 
@@ -39,7 +46,6 @@ prerequisites, and recovery procedures. Find workload and project procedures in
   assumptions.
 - [AgentBox Kata Pilot](agentbox-kata.md) records the dormant runtime, Talos
   extension preservation and unpassed guest/storage/network/account gates.
-- [Octelium](octelium.md) records the Octelium client bridge and private service catalog.
 - [Argo CD App Rollback](rollback.md) records dependency-aware app rollback order.
 - [Talos Control-Plane Maintenance](talos-control-plane-maintenance.md) records issuer drift repair and upgrade
   gates.
@@ -49,8 +55,6 @@ prerequisites, and recovery procedures. Find workload and project procedures in
 
 - [Recovery exercise](../operations/recovery-exercise-2026-10-01.md) records
   restore evidence and remaining live gates.
-- [Octelium capability research](../operations/octelium-capability-research-2026-09-05.md)
-  records the security and agent execution expansion.
 
 - [Kagent PostgreSQL storage](kagent-postgres-storage.md) records retained
   QNAP claims and isolated recovery gates.

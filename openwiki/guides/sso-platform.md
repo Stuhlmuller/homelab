@@ -3,6 +3,13 @@ type: guide
 title: "Platform sign-on compatibility"
 description: "Browser identity, machine access and recovery boundaries for the platform services."
 tags: [homelab, guides, authentication]
+generated: { by: "codex", at: "2026-12-26T05:38:31.103Z" }
+sources:
+  - id: openwiki-source-5ab9fc734a605a708901b1cd
+    resource: repo://clusters/homelab/apps/uptime-kuma/httproute.yaml
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T06:39:30.162Z
 ---
 
 # Platform sign-on compatibility
@@ -30,7 +37,7 @@ configuration and the capability links describe upstream support.
 | [Uptime Kuma](../../clusters/homelab/apps/uptime-kuma/reconcile.js) next d4cc60d8f4f2 | Local admin and monitor reconciler | OIDC and identity headers unverified in this build. [Reverse proxy support](https://github.com/louislam/uptime-kuma/wiki/Reverse-Proxy) covers WebSockets. | An extra browser gate cannot provide seamless access with local login enabled. Preserve Socket.IO polling, upgrades, password-based automation and any push endpoints. Keep outage diagnosis independent. |
 | Fleet (retired) | Entra SAML console and local recovery | Historical Fleet Free SAML deployment; console OIDC and identity headers were unverified. | Fleet and its Entra registration are retired. Do not use the historical SAML or MDM procedures. |
 | [Policy Bot](../../clusters/homelab/apps/policy-bot/externalsecret.yaml) 952eca30549c | GitHub App and [GitHub OAuth](https://github.com/palantir/policy-bot#configuration) | No verified Pocket ID provider or trusted user header. | Keep GitHub identity for repository access. An extra gate cannot supply delegated GitHub rights. Preserve OAuth return and signed deliveries separately. |
-| [Argo CD](../../IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl) 3.4.14, Dex 2.45.1 | Dex Entra connector keyed by oid. Default readonly and explicit admins. | [OIDC through Dex or directly](https://argo-cd.readthedocs.io/en/release-3.4/operator-manual/user-management/) in OSS. No trusted username header assumed. | Late native migration. Reuse Dex with a distinct connector and /api/dex/callback. Connector selection may remain. Preserve CLI SSO, gRPC, API tokens and independent local recovery. |
+| [Argo CD](../../IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl) 3.4.14, Dex 2.45.1 | Dex Entra connector keyed by oid. Default readonly and explicit admins. | [OIDC through Dex or directly](https://argo-cd.readthedocs.io/en/release-3.4/operator-manual/user-management/) in OSS. No trusted username header assumed. | Late native migration. Reuse Dex with a distinct connector and /api/dex/callback. Connector selection may remain. Preserve CLI SSO, gRPC, API tokens and independent local recovery. |
 | [Harbor](../../clusters/homelab/apps/harbor/values.yaml) 2.15.2 | db_auth, self-registration off, project robots | [Native OIDC](https://goharbor.io/docs/2.15.0/administration/configure-authentication/oidc-auth/) included. No verified identity header. | Last, conditional. Any non-admin local user prevents the supported mode change. Inventory users and project ownership without deleting accounts. Keep database auth if blocked. Preserve robots, scanner, OCI challenges, CLI secrets and node pulls. |
 
 <!-- markdownlint-enable MD013 -->
@@ -78,9 +85,10 @@ mode change. Reverting Helm values alone may leave changed identities in SQL.
 
 ## Verify the actual enforcement point
 
-The [Traefik routes](../../clusters/homelab/apps/traefik/routes.yaml)
-(build 1b619d8d1a5b) overlap Envoy HTTPRoutes for AdGuard, Fleet, Home
-Assistant and Uptime Kuma. Test each hostname against both listeners with
+Compare the [Traefik routes](../../clusters/homelab/apps/traefik/route-config/routes.yaml)
+with each dedicated Gateway. For example, [Uptime Kuma](../../clusters/homelab/apps/uptime-kuma/httproute.yaml)
+uses its own Gateway and Service port 3001. Earlier overlap observations
+included Fleet, which has since retired. Test any remaining listeners with
 the same TLS server name. Changing DNS alone leaves a possible alternate
 path. Check the direct Service from an unrelated workload and verify that
 Cilium and Istio allow only intended principals, ports and machine clients.

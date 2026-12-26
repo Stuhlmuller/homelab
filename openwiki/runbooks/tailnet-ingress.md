@@ -4,80 +4,40 @@ title: "Tailnet And App Ingress"
 description: "Private ingress with per-app Tailscale machines and Kubernetes Gateway API, existing Traefik routes, and reviewed Funnel callbacks."
 tags: [runbook, networking, ingress]
 sources:
-  - id: openwiki-source-0108413231c2f8b3f2972abd
-    resource: repo://clusters/homelab/apps/affine/networkpolicy.yaml
-  - id: openwiki-source-3f6d0b26d6634f9dca554267
-    resource: repo://clusters/homelab/apps/harbor/networkpolicy.yaml
-  - id: openwiki-source-259f9ac5704d0293a7850944
-    resource: repo://clusters/homelab/apps/mastodon/namespace.yaml
   - id: openwiki-source-a953c7d60cd7a8fdea7b14bd
     resource: repo://clusters/homelab/apps/mastodon/networkpolicy.yaml
-  - id: openwiki-source-f63af960991dc66477879fc8
-    resource: repo://clusters/homelab/apps/mastodon/virtualservice.yaml
   - id: openwiki-source-5eb041b69ecfffa36cf7ffbb
     resource: repo://clusters/homelab/apps/n8n/values.yaml
   - id: openwiki-source-d190dbce4c50934f34b78ce1
     resource: repo://clusters/homelab/apps/nofx/networkpolicy.yaml
-  - id: openwiki-source-eb9ba8868bbd263b0cd40e71
-    resource: repo://clusters/homelab/apps/octelium-public/configmap.yaml
-  - id: openwiki-source-92921fc2790f07b9b1a48bd3
-    resource: repo://clusters/homelab/apps/octelium-public/networkpolicy.yaml
-  - id: openwiki-source-df94d6406e64c190589692a0
-    resource: repo://clusters/homelab/apps/openclaw/networkpolicy.yaml
-  - id: openwiki-source-fa98853a4d8b97699eb08972
-    resource: repo://clusters/homelab/apps/policy-bot/networkpolicy.yaml
+  - id: openwiki-source-f6c097fc7c1bcd916f1799e6
+    resource: repo://clusters/homelab/apps/public-tunnel/configmap.yaml
   - id: openwiki-source-c728e68797517895d00bd9f9
     resource: repo://clusters/homelab/apps/renovate/cronjob.yaml
-  - id: openwiki-source-6bfa4cc9f18ca4484bfb2daf
-    resource: repo://clusters/homelab/apps/renovate/serviceaccount.yaml
+  - id: openwiki-source-b705f2a3a43747a6c1922803
+    resource: repo://clusters/homelab/apps/seerr/httproute.yaml
+  - id: openwiki-source-694e02de5212071ec30b5e9f
+    resource: repo://clusters/homelab/apps/seerr/networkpolicy.yaml
   - id: openwiki-source-1ab63006818d653aed251f6d
     resource: repo://clusters/homelab/apps/traefik/authorizationpolicy.yaml
-  - id: openwiki-source-54c2f556ce1e78fb3ef2d1df
-    resource: repo://clusters/homelab/apps/traefik/certificate.yaml
-  - id: openwiki-source-8f628fd33437cf63e7f9b8c2
-    resource: repo://openwiki/runbooks/traefik-cutover.md
-  - id: openwiki-source-f7b4195d4d622f91da5cc07b
-    resource: repo://clusters/homelab/apps/traefik/funnel.yaml
-  - id: openwiki-source-ac4e5166b14da067a9c57d03
-    resource: repo://clusters/homelab/apps/traefik/networkpolicy.yaml
-  - id: openwiki-source-e26a7307e86732ce7e6a34b6
+  - id: openwiki-source-965a3fb025453f8408c5feb1
+    resource: repo://clusters/homelab/apps/traefik/proxy-ingress.yaml
+  - id: openwiki-source-525dc48d8fcc6d9dc8800af0
     resource: repo://clusters/homelab/apps/traefik/route-config/routes.yaml
   - id: openwiki-source-cc574ebd8a3bf817cd4a4c4b
     resource: repo://clusters/homelab/apps/traefik/values.yaml
   - id: openwiki-source-c071f0a75793c76e7f880496
     resource: repo://clusters/homelab/platform/dns/coredns-configmap.yaml
-  - id: openwiki-source-bef786188ec490a342373148
-    resource: repo://openwiki/guides/networking-tailnet-ingress.md
-  - id: openwiki-source-8f8dab72ff0b7636d31aef4b
-    resource: repo://openwiki/guides/openclaw-enterprise-rollout.md
-  - id: openwiki-source-556eb082b86343ef048df9f7
-    resource: repo://openwiki/guides/runtime-isolation.md
-  - id: openwiki-source-54e352b5d1969695ce29dabe
-    resource: repo://scripts/ci/network-policy-peers-test.py
-  - id: openwiki-source-a98a02c20ac8079466bdbdb6
-    resource: repo://scripts/ci/tailnet-dns-test.py
-  - id: openwiki-source-511191e55632b55651ad4318
-    resource: repo://scripts/ci/tailscale-private-dns-test.py
-  - id: openwiki-source-c5bae48eacfc2b48af15ad5a
-    resource: repo://scripts/ci/traefik-routes-test.py
-  - id: openwiki-source-42d68526aac66a616145f957
-    resource: repo://scripts/config/tailscale-private-dns.json
-  - id: openwiki-source-0f0f64f89adebd3b517b3c98
-    resource: repo://scripts/multica-desktop-connect.py
-  - id: openwiki-source-a8e2cab0bb2d9f7f664ad849
-    resource: repo://scripts/n8n-github-webhooks.py
-  - id: openwiki-source-3a59e2e385041c09f8b021a1
-    resource: repo://scripts/policy-bot-webhook.py
-  - id: openwiki-source-9e73eddbbea62807ee2ea389
-    resource: repo://scripts/tailnet-dns-check.py
-  - id: openwiki-source-c5a2a233fdc6138ea6e6bb69
-    resource: repo://scripts/tailscale-private-dns-check.py
-  - id: openwiki-source-c4ba7c9b8c99ef7f9cfb598b
-    resource: repo://scripts/tailscale-private-dns.sh
-generated: { by: "codex", at: "2026-10-19T21:47:25.268Z" }
+  - id: openwiki-source-bc5501a888006ce5c7f50d55
+    resource: repo://clusters/homelab/platform/tailnet-dns/secondary.yaml
+  - id: openwiki-source-11b0c1d09769ac6f8cf5b7b0
+    resource: repo://clusters/homelab/platform/tailnet-dns/values.yaml
+  - id: openwiki-source-10c0c61cbb86e3690d1b2247
+    resource: repo://specs/005-retire-public-app-dns/spec.md
+generated: { by: "codex", at: "2026-12-26T06:10:50.932Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-10-30T00:29:31.345Z
+    at: 2026-12-26T06:34:41.285Z
 ---
 
 # Tailnet And App Ingress
@@ -100,21 +60,14 @@ the app's split DNS record. Keep the Traefik route available for rollback.
 
 ### Seerr pilot
 
-The [original migration](https://github.com/Stuhlmuller/homelab/issues/2883)
-closed without a Seerr cutover. Keep Seerr's private DNS target on Traefik.
-If the pilot resumes, verify the Envoy proxy can use strict mTLS and
-review both Cilium directions and the Seerr client identity before
-enabling the route. The Gateway API CRD Application is the
-sole owner of the shared CRDs. Sync it before the Envoy Gateway controller.
-Keep automatic pruning disabled for both Applications during the rollout.
+The [original pilot](https://github.com/Stuhlmuller/homelab/issues/2883)
+closed before cutover. The current [Seerr HTTPRoute](../../clusters/homelab/apps/seerr/httproute.yaml)
+binds the dedicated Gateway's HTTPS listener to the Service on TCP 5055.
+Verify [proxy identity and mTLS](seerr.md#private-network-policy-and-rollout)
+before diagnosing DNS. Check the shared CRDs, controller, Tailscale proxy
+and both Cilium directions separately.
 
-Before enabling the Seerr Gateway, reconcile the Tailscale and Envoy
-network policies. The new Tailscale proxy can reach only the Seerr Envoy
-listener on TCP 10443. Envoy receives TCP 443 through the Tailscale
-LoadBalancer Service and forwards HTTPS requests for the canonical hostname
-to the Seerr backend on TCP 5055.
-
-After the pilot is active, confirm the Gateway is Programmed, the HTTPRoute
+For each rollout, confirm the Gateway is Programmed, the HTTPRoute
 is Accepted with resolved references, the certificate is Ready, and the
 `seerr-tailnet` Service has its own Tailscale machine. From a connected
 client, resolve the new machine address and test the existing hostname
@@ -127,9 +80,9 @@ curl --fail --show-error --silent --output /dev/null \
 ```
 
 Confirm app behavior from an authorized client and confirm denial from a
-client outside the ingress grant. Keep Seerr's existing DNS and Traefik
-route available until the separate DNS cutover passes. Revert that DNS
-change to restore the old target if the new endpoint fails.
+client outside the ingress grant. Before rollback, verify that the previous
+backend and its access grants still exist. Reverting DNS alone cannot
+restore a removed route.
 
 ## Existing ingress paths
 
@@ -149,14 +102,6 @@ The [connector and cache policies](../../clusters/homelab/apps/public-tunnel/cil
 select each origin by workload identity. Public egress covers the global
 Cloudflare IPv4 tunnel endpoints on TCP and UDP 7844. Review address
 changes and [verify each workload separately](public-tunnel.md#connector-and-cache-policy).
-
-<!-- uptime-kuma-retired: octelium-public -->
-
-The `octelium-public` Application preserves its namespace while existing
-Terragrunt dependencies are rewired. The retired connector, runtime
-credentials, and duplicate Bazel cache have been removed. Kuma keeps the
-paused monitor history. Private application URLs continue to route through
-Traefik.
 
 Canonical desired state and validation:
 [Traefik README](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/traefik/README.md),
@@ -367,11 +312,13 @@ Talos uses a dedicated `10.96.0.50:443` registry Service and host-only DNS patch
 see [Harbor](../operations/harbor-oci.md). It exposes OCI/token paths only, not
 Harbor management or unrelated application hosts. Registry port 9443 accepts the four LAN node addresses and their
 four exact Cilium host addresses. Check them against the CiliumNode objects
-before maintenance. Retired Flannel sources have no grant. Only Renovate
-and the Harbor image signer may use HBONE to this listener. Cilium checks
-their namespace, account and Pod labels on TCP 15008. Istio checks the
-principal and inner port. Neither identity can use the private listener
-or the health port.
+before maintenance. Retired Flannel sources have no grant. Renovate,
+the Harbor image signer and the Harbor chart mirror use HBONE to this
+listener. [Cilium](../../clusters/homelab/apps/traefik/proxy-ingress.yaml)
+checks namespace, service account and Pod labels on TCP 15008.
+[Istio](../../clusters/homelab/apps/traefik/authorizationpolicy.yaml)
+checks the principal and inner port. Verify that these registry grants
+do not expose the private or health listeners.
 
 Hold Traefik and Home Assistant automatic sync before merging the policy
 batch. Reconcile one Application at a time without pruning. Install the
@@ -390,16 +337,11 @@ the hold. See the [dated failed-pull and node-readiness findings](../operations/
 The shared [Cloudflare connector map](../../clusters/homelab/apps/public-tunnel/configmap.yaml)
 selects Istio HTTPS for the retained Mastodon and callback origins, and
 direct Services for the configured OpenWiki and Bazel cache origins.
-Harbor nginx's TCP/8080 ingress permits the labeled Istio ingressgateway Pod,
-labeled Traefik Pods, and same-namespace Harbor bootstrap Pods. Harbor metrics
-ingress permits labeled Prometheus Pods in `monitoring` on TCP/8001 and
-TCP/8080.
-
-Mastodon's retained Istio route selects that gateway Pod for TCP/3000 and
-TCP/4000, plus TCP/15008 for ambient HBONE delivery. Flannel does not enforce
-these selectors. Recheck live Service and EndpointSlice routes and Pod labels,
-then prove allowed paths and denied peers on the isolated canary before
-enforcement; Mastodon's app Pods were absent at source review.
+[Harbor nginx](../../clusters/homelab/apps/harbor/nginx-access.yaml)
+authorizes the dedicated Envoy and Traefik identities on TCP 8080.
+The [Mastodon gateway policy](../../clusters/homelab/apps/mastodon/networkpolicy.yaml)
+selects web and streaming Pods but grants no ingress itself. Check all
+matching policies, endpoints and application listeners before testing.
 
 ### Monitoring listeners
 
@@ -439,12 +381,10 @@ uses the production GitHub OIDC identity and shared apply tag.
 Traefik joins ambient and app authorization policies trust its dedicated service
 account. Tailscale ACLs govern external mesh access. Flannel does not enforce the
 NetworkPolicy manifests: they express intended peers, not current isolation.
-AFFiNE, NOFX, OpenClaw and Policy Bot allow encrypted HBONE on port 15008
-separately from cleartext source selectors, leaving workload identity and
-destination-port checks to Istio AuthorizationPolicy.
-Istio rejects unrelated authenticated mesh principals; unmeshed intra-cluster
-callers still require application authentication. Registry source-IP restrictions
-have a trusted node-local bypass. Do not claim full east-west isolation.
+Check each workload's current policies before assuming HBONE is available.
+For example, the [NOFX maintenance policies](../../clusters/homelab/apps/nofx/networkpolicy.yaml)
+supply no ingress or egress grants. A mesh authorization rule alone cannot
+establish connectivity.
 
 During the earlier staged CoreDNS switch, Traefik allowed the legacy
 Octelium bridge principal on private TLS port 8443. That temporary allowance

@@ -5,6 +5,7 @@ components:
   - ../../components/publish-gateway
   - ../../components/compass
 resources:
+  - agentbox-inference.yaml
   - httproute.yaml
   - namespace.yaml
   - externalsecret.yaml

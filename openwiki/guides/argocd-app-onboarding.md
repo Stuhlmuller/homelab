@@ -3,6 +3,15 @@ type: runbook
 title: "Argo CD App Onboarding"
 description: "Argo CD App Onboarding for the homelab."
 tags: [homelab, guides]
+generated: { by: "codex", at: "2026-12-26T06:10:50.932Z" }
+sources:
+  - id: openwiki-source-c1c0ddb8888e6bb3afb7497f
+    resource: repo://clusters/homelab/apps/homepage/Chart.yaml
+  - id: openwiki-source-73a7c8284b72bf33f0e62a8f
+    resource: repo://IaC/homelab/us-west-2/apps/compass/stack.hcl
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T06:10:50.932Z
 ---
 
 <!-- markdownlint-disable MD013 -->
@@ -63,23 +72,21 @@ cross-namespace RoleBindings there.
 
 ## Applications
 
-- Requested workloads use the [app stacks](../../IaC/homelab/us-west-2/apps) for
-  registration and the rendered sources under [workload manifests](../../clusters/homelab/apps)
-  for their runtime configuration. For example, the `compass` stack sources
-  the [Homepage overlay](../../clusters/homelab/apps/homepage).
-- Shared support includes [CoreDNS](../../clusters/homelab/platform/dns),
-  [platform storage](../../clusters/homelab/platform/storage),
-  [media PostgreSQL](../../clusters/homelab/apps/media-postgres) and
-  [n8n PostgreSQL](../../clusters/homelab/apps/n8n-postgres). An Application's
+- Requested workloads use a Terragrunt stack for registration and an
+  application directory for runtime configuration. For example, the
+  [Compass stack](../../IaC/homelab/us-west-2/apps/compass/stack.hcl)
+  points to the [Homepage chart](../../clusters/homelab/apps/homepage/Chart.yaml).
+- Shared support includes [CoreDNS](../../clusters/homelab/platform/dns/kustomization.yaml),
+  [platform storage](../../clusters/homelab/platform/storage/kustomization.yaml),
+  [media PostgreSQL](../../clusters/homelab/apps/media-postgres/kustomization.yaml) and
+  [n8n PostgreSQL](../../clusters/homelab/apps/n8n-postgres/kustomization.yaml). An Application's
   destination namespace and the scope of its rendered resources are independent.
   For example, `platform-image-policy` and `platform-storage` target
   `kube-system` and manage cluster-scoped resources.
 - Follow [dependency readiness](#dependency-readiness) before activating staged
   platform or Enterprise applications. The rendered sync policy identifies
   which Applications can reconcile automatically.
-- The former `octelium` and `octelium-enterprise` Argo CD registrations are
-  retired. The separate `octelium-public` Application retains its namespace
-  during staged dependency rewiring. The current public connector is
+- The current public connector is
   [`public-tunnel`](../runbooks/public-tunnel.md).
 
 For a specific Application, find its wrapper at
@@ -112,8 +119,8 @@ Applications staged until a reviewed release path restores protected sync and
 passes the [Enterprise rollout prerequisites](openclaw-enterprise-rollout.md).
 Selective sync and `ApplyOutOfSyncOnly` are outside the declared release path.
 
-The legacy `openclaw` Application remains registered for retained recovery,
-with its gateway at zero replicas and backup CronJob suspended. The separate
+The `openclaw` Application enables automatic sync and requests one gateway
+replica. Its backup CronJob remains suspended. The separate
 Enterprise journal-operator bundle is source-only and has no Argo or Terragrunt
 registration; its reconciliation stages remain disabled pending placement,
 image and private bootstrap-key proof.
@@ -472,8 +479,7 @@ generated SSM owner password before Application registration.
 The route is `https://uptime-kuma.stinkyboi.com` on private Traefik `websecure`,
 with native Kuma authentication. The owning
 [route file](../../clusters/homelab/apps/traefik/route-config/routes.yaml) and private DNS
-declarations govern browser access; older Octelium-default instructions do not
-add an Octelium Service requirement to these routes. This adds no public or
+declarations govern browser access. This adds no public or
 Funnel endpoint. Image publication uses the fixed `uptime-kuma` Harbor scope
 before consumer delivery.
 

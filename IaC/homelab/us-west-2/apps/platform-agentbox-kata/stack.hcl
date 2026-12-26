@@ -6,7 +6,7 @@ inputs = {
   defaults     = local.shared.argocd_defaults
   dependencies = ["../../agentbox-foundation/argocd"]
   spec = {
-    project = "agentbox-pilot"
+    project = "agentbox-workspaces"
     destination = {
       namespace = "agentbox-storage"
     }

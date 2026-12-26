@@ -5,13 +5,13 @@ locals {
 inputs = {
   defaults = local.shared.argocd_defaults
   spec = {
-    project = "agentbox-pilot"
+    project = "agentbox-workspaces"
     destination = {
       namespace = "agentbox-storage"
     }
     syncPolicy = {
       automated = {
-        enabled  = false
+        enabled  = true
         prune    = false
         selfHeal = false
       }
@@ -23,7 +23,7 @@ inputs = {
     info = [
       {
         name  = "activation"
-        value = "staged pilot; manual sync only after owner-reviewed Kata, capacity, network and registry qualification"
+        value = "Single runc workspace on acer with retained local storage"
       }
     ]
   }

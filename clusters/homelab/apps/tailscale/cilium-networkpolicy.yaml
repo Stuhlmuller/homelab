@@ -553,8 +553,6 @@ spec:
             - {port: "1053", protocol: UDP}
             - {port: "1053", protocol: TCP}
 ---
-# Connector management paths only. Keep in audit until the LAN and
-# internet transit obligations in the tailnet runbook are verified.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -572,14 +570,29 @@ spec:
   ingress:
     - fromEntities: [none]
   egress:
-    - toCIDR: [192.200.0.0/24]
+    # IPv4 internet transit only. Internal access stays explicit below.
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except:
+            - 0.0.0.0/8
+            - 10.0.0.0/8
+            - 100.64.0.0/10
+            - 127.0.0.0/8
+            - 169.254.0.0/16
+            - 172.16.0.0/12
+            - 192.0.0.0/24
+            - 192.0.2.0/24
+            - 192.88.99.0/24
+            - 192.168.0.0/16
+            - 198.18.0.0/15
+            - 198.51.100.0/24
+            - 203.0.113.0/24
+            - 224.0.0.0/4
+            - 240.0.0.0/4
+    # QNAP web administration through the advertised 10.1.0.0/24 subnet.
+    - toCIDR: [10.1.0.2/32]
       toPorts:
-        - ports:
-            - {port: "80", protocol: TCP}
-            - {port: "443", protocol: TCP}
-    - toCIDR: [199.165.136.0/24]
-      toPorts:
-        - ports: [{port: "443", protocol: TCP}]
+        - ports: [{port: "8080", protocol: TCP}]
     - toEntities: [kube-apiserver]
       toPorts:
         - ports: [{port: "6443", protocol: TCP}]

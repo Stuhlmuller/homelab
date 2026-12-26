@@ -3,6 +3,17 @@ type: runbook
 title: "Terragrunt pipelines and recovery"
 description: "How Gruntwork selects changes, how homelab gates plans and applies, and what blocks the native CLI cutover."
 tags: [terragrunt, opentofu, ci, recovery]
+generated: { by: "codex", at: "2026-12-26T06:10:24.539Z" }
+sources:
+  - id: openwiki-source-885831275c8e751281369a80
+    resource: repo://.github/workflows/terragrunt-plan.yml
+  - id: openwiki-source-cb3a8a3b9e69747d8a6feacf
+    resource: repo://.policy.yml
+  - id: openwiki-source-8037e2358a2c4f9b2c722a11
+    resource: repo://AGENTS.md
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T06:39:30.162Z
 ---
 
 # Terragrunt pipelines and recovery
@@ -64,7 +75,7 @@ any operator apply.
 
 The scripted workflow candidates were retired. The native CLI cutover remains
 tracked in [#2848](https://github.com/Stuhlmuller/homelab/issues/2848).
-Require peer review and the checks below before expanding production scope.
+Complete the checks below before expanding production scope.
 
 ## How Gruntwork makes a deployment decision
 
@@ -115,7 +126,7 @@ workload set to cover shared changes. Check time and API load before adoption.
 - A trusted PR plans in `homelab-plan`. Forks get no cloud access. Keep
   secret materialization, SSM declarations and Langfuse storage out of PRs.
   Operator units stay local except the existing backup-storage plan exception.
-- Require peer review and `Terragrunt Plan` under ruleset 14700233. Re-plan
+- Follow the [required PR checks and squash merge rules](ci-cd.md#security-model). Re-plan
   from the validated current main revision in `homelab-production`. Serialize
   writes. Use [the same scope and output directory](https://docs.terragrunt.com/reference/cli/commands/run/#out-dir)
   for plan and apply. Pass every JSON plan through Conftest before writing.
@@ -155,7 +166,7 @@ For expansion beyond the reviewed list, demonstrate the relevant controls below.
   base and head generated inventories, including moves, before permitting a
   missing unit. Verify dependency order for new units and production secrets.
 - Verify the [per-write guard](../../IaC/root.hcl) and
-  [bootstrap revision guard](../../IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl)
+  [bootstrap revision guard](../../IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl)
   by testing a main advance between two writes.
   A job-start SHA check alone is insufficient.
 - Confirm exact-revision static checks, one-day ciphertext retention, KMS plan
@@ -163,7 +174,7 @@ For expansion beyond the reviewed list, demonstrate the relevant controls below.
   Update workflow contract tests and callers together. Test fork denial,
   policy failure, stale revisions, a harmless trusted plan and protected
   apply, then verify no remaining diff.
-- Replace both top-level files together after peer review. GitHub
+- Replace both top-level files together in one PR. GitHub
   [does not load subdirectory workflows](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows).
   If verification fails, stop writes, review state and revert the cutover PR.
   Reverting source cannot undo an infrastructure write.
@@ -187,8 +198,9 @@ Checkov summaries and failed check IDs. Terragrunt's JSON run report
 supplies unit names, commands, results and timestamps even after a failed
 run if it produced a report. Cleanup removes the private logs with the plans.
 
-Conftest also checks the encrypted OpenTofu envelope directly with its JSON
-parser and the [encryption rule](../../.github/workflows/templates/plan-policy/encrypted.rego).
+The following checks describe the retired workflow templates. The
+[archived encryption rule](https://github.com/Stuhlmuller/homelab/blob/beea0d8de24ae420ba6df7d6451680a356225cff/.github/workflows/templates/plan-policy/encrypted.rego)
+parsed the encrypted OpenTofu envelope as JSON.
 Plain ZIP plans fail parsing. Require version v0, the AWS KMS metadata alias
 and nonempty encoded metadata and ciphertext. This checks the format.
 OpenTofu decrypts the plan when rendering JSON. The backend configuration
@@ -201,7 +213,7 @@ JSON reports, provider logs and state stay private. Never download artifacts
 for apply. Inspect a successful run for only the expected unit filenames and
 expiration. If the boundary fails, stop promotion and delete the artifact.
 
-The [registration rules](../../.github/workflows/templates/plan-policy/identity.rego)
+The [archived registration rules](https://github.com/Stuhlmuller/homelab/blob/beea0d8de24ae420ba6df7d6451680a356225cff/.github/workflows/templates/plan-policy/identity.rego)
 compare the saved unit directory, manifest variable, proposed resource and
 refreshed object. Require one owned Application in `argocd`, consistent
 ImageUpdater identity and unchanged finalizers. Reject pending deletion,
@@ -242,16 +254,17 @@ apply a partial plan.
 ## Validate replacement workflows
 
 The replacement must use pinned official actions and direct CLI calls.
-Retain the [plan filters](../../.github/workflows/templates/plan.filters),
-[apply filters](../../.github/workflows/templates/apply.filters), and
-[saved-plan policies](../../.github/workflows/templates/plan-policy/).
+Compare replacement behavior with the archived
+[plan filters](https://github.com/Stuhlmuller/homelab/blob/beea0d8de24ae420ba6df7d6451680a356225cff/.github/workflows/templates/plan.filters),
+[apply filters](https://github.com/Stuhlmuller/homelab/blob/beea0d8de24ae420ba6df7d6451680a356225cff/.github/workflows/templates/apply.filters) and
+[saved-plan policies](https://github.com/Stuhlmuller/homelab/tree/beea0d8de24ae420ba6df7d6451680a356225cff/.github/workflows/templates/plan-policy/).
 Before adding a hosted entrypoint, verify that it fails closed on missing
 checks, preserves the separate protected identities, keeps plan JSON and logs
 private, and applies only the exact scanned binaries on the same runner.
 
 ### Controller-owned Image Updater finalizer
 
-The [registration check](../../.github/workflows/templates/plan-policy/identity.rego)
+The [former registration check](https://github.com/Stuhlmuller/homelab/blob/beea0d8de24ae420ba6df7d6451680a356225cff/.github/workflows/templates/plan-policy/identity.rego)
 rejected a saved NORA plan on December 21 even though OpenTofu reported
 no changes. Image Updater had added its own finalizer to the observed object.
 The desired manifest omitted that field before and after refresh.
@@ -275,7 +288,7 @@ conftest test --policy policy --namespace main .github/workflows/*.yml
 
 ## Argo CD root registration
 
-The [bootstrap unit](../../IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl)
+The [bootstrap unit](../../IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl)
 rechecks GitHub's public main ref after the controller release in hosted
 applies. This covers the time since the native Git hooks ran. OpenTofu
 defers the HTTP read to apply. A stale revision, lookup failure or invalid

@@ -1,16 +1,55 @@
 # Files
 
+- [AgentBox runtime build](agentbox-build.md) - AgentBox runtime build in the homelab.
+- [AgentBox Kata Pilot](agentbox-kata.md) - Dormant Kata declaration, Talos extension preservation, read-only host and box inspection, and unpassed live acceptance gates.
 - [Argo CD App Onboarding](argocd-app-onboarding.md) - Application registration through shared Terragrunt inputs, repository source ownership, and ordering versus runtime readiness.
 - [Argo CD Bootstrap](argocd-bootstrap.md) - Argo CD bootstrap, transfer to GitOps self-management, single-apply setup, and repository-owned emergency recovery.
-- [CI/CD](ci-cd.md) - Trusted Terragrunt plan and exact-SHA apply workflows, Policy Bot merge rules, environment approvals, and credential recovery.
+- [Media backup storage and workload identity](aws-media-backup.md) - Media backup storage and workload identity in the homelab.
+- [CI/CD](ci-cd.md) - PR checks, production apply boundaries and historical credential recovery.
+- [Retire Talos-managed kube-proxy](cilium-retire-kube-proxy.md) - Retire Talos-managed kube-proxy in the homelab.
+- [Cilium networking and policy](cilium.md) - Cilium networking and policy in the homelab.
+- [codex-cloud-signer](codex-cloud-signer-project.md) - codex-cloud-signer in the homelab.
+- [Component runbooks](component-runbooks.md) - Operating procedures for workloads, platform services, and custom projects.
+- [Deluge metrics](deluge-metrics-project.md) - Diagnose RPC failures, VPN failures and cached zero counts.
+- [Deluge VPN](deluge-vpn-project.md) - Default Gluetun egress and isolation checks for the staged dual-gateway design.
+- [Portable workload balancing](descheduler.md) - Portable workload balancing in the homelab.
+- [harbor-vulnerability-exporter](harbor-vulnerability-exporter-project.md) - harbor-vulnerability-exporter in the homelab.
+- [Home Assistant](home-assistant.md) - Home Assistant in the homelab.
 - [Homelab Onboarding](homelab-onboarding.md) - Canonical Talos control-plane, Kubernetes API, and QNAP endpoints with links to cluster onboarding and maintenance.
+- [Homepage](homepage.md) - Homepage in the homelab.
 - [Image Automation](image-automation.md) - Renovate image updates, mandatory digest pins, and reviewed Helm, Kustomize, and Kubernetes image changes.
-- [Octelium](octelium.md) - Octelium access ownership, browser gRPC-Web versus native TLS transport, macOS API carrier, and reconnect failure evidence.
-- [Runbooks Index](overview.md) - Task routes through Talos onboarding, Argo CD, storage, secrets, Octelium access, validation, rollback, and recovery runbooks.
+- [image-rewrite](image-rewrite-project.md) - image-rewrite in the homelab.
+- [Staged Immich Valkey backup](immich-valkey-backup.md) - Staged Immich Valkey backup in the homelab.
+- [Immich](immich.md) - Immich in the homelab.
+- [kagent-alert-adapter](kagent-alert-adapter-project.md) - kagent-alert-adapter in the homelab.
+- [Kagent logical capture](kagent-backup.md) - Kagent logical capture in the homelab.
+- [Kagent PostgreSQL retained storage preparation](kagent-postgres-storage.md) - Retained QNAP NFSv4.1 writer and isolated recovery claims, with worker containment and data-preserving activation gates.
+- [Homelab PR conflict resolver](kagent-pr-resolver-project.md) - Homelab PR conflict resolver in the homelab.
+- [Kagent QNAP PostgreSQL writer](kagent-qnap-writer.md) - Inactive single-writer component, independent seed approvals, POSIX exclusion and physically fenced recovery.
+- [litellm-gateway](litellm-gateway-project.md) - litellm-gateway in the homelab.
+- [Legacy OpenClaw volume jobs on Cilium](openclaw-cilium-offline.md) - Legacy OpenClaw volume jobs on Cilium in the homelab.
+- [OpenClaw Enterprise reconciler](openclaw-enterprise-project.md) - OpenClaw Enterprise reconciler in the homelab.
+- [OpenClaw gateway proxy](openclaw-proxy-project.md) - OpenClaw gateway proxy in the homelab.
+- [openwiki-viewer](openwiki-viewer-project.md) - openwiki-viewer in the homelab.
+- [Runbooks Index](overview.md) - Task routes through Talos onboarding, Argo CD, storage, secrets, ingress, validation, rollback, and recovery runbooks.
+- [Pocket ID enrollment and recovery](pocket-id.md) - Private issuer bootstrap, application compatibility, restore checks and recovery.
+- [Policy Bot runtime updates](policy-bot.md) - Policy Bot runtime updates in the homelab.
+- [Shared public Cloudflare tunnel](public-tunnel.md) - Shared public Cloudflare tunnel in the homelab.
+- [Dedicated Renovate cache capacity drill](renovate-cache-capacity-drill.md) - Dedicated Renovate cache capacity drill in the homelab.
+- [Dedicated Renovate package-cache corruption drill](renovate-cache-corruption-drill.md) - Dedicated Renovate package-cache corruption drill in the homelab.
 - [Argo CD App Rollback](rollback.md) - Repository-owned Argo CD rollback and the separate backup and restore decision required for persistent application data.
 - [Runtime Isolation](runtime-isolation.md) - Current Pod Security and Istio boundaries, plus Cilium policy verification and historical canary findings.
-- [AWS SSM Secret References](secrets-aws-ssm.md) - SSM and ExternalSecret contracts plus coordinated Multica PostgreSQL password rotation on an initialized persistent volume.
+- [AWS SSM Secret References](secrets-aws-ssm.md) - SSM and ExternalSecret contracts
+- [Seerr](seerr.md) - Envoy access, mesh authorization and paired SQLite and settings recovery.
 - [NFS Storage](storage-nfs.md) - QNAP NFS exports, default StorageClass and media volumes, with provisioning, persistence, backup, and restore validation.
-- [Tailnet And App Ingress](tailnet-ingress.md) - Staged Traefik mesh ingress, private Fleet, reviewed Funnel callbacks, and safe traffic cutover.
+- [Tailnet And App Ingress](tailnet-ingress.md) - Private ingress with per-app Tailscale machines and Kubernetes Gateway API, existing Traefik routes, and reviewed Funnel callbacks.
+- [Staged CI API proxy registration](tailscale-ci-api-proxy-registration.md) - Staged CI API proxy registration in the homelab.
+- [Dedicated CI Kubernetes API proxy](tailscale-ci-api-proxy.md) - Dedicated CI Kubernetes API proxy in the homelab.
 - [Talos Control-Plane Maintenance](talos-control-plane-maintenance.md) - Authenticated Talos maintenance, etcd snapshot integrity, macOS backup scheduling, retention, offsite publication, and recovery limits.
+- [Staged Tailscale cutover](traefik-cutover.md) - Staged Tailscale cutover in the homelab.
+- [Hosted Renovate private registry candidate](traefik-renovate-registry-candidate.md) - Hosted Renovate private registry candidate in the homelab.
 - [Validation](validation.md) - Canonical validation runbook and focused Terragrunt, Kubernetes render, policy, secret-scan, and live readiness checks.
+
+# Directories
+
+- [feature-validation](feature-validation/)

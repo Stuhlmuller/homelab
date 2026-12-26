@@ -1,29 +1,23 @@
 ---
 type: architecture
 title: "Cluster Topology"
-description: "Talos node roles, API endpoints, scheduling capacity, Octelium recovery placement, and control-plane maintenance constraints."
+description: "Talos node roles, API endpoints, scheduling capacity, and control-plane maintenance constraints."
 tags: ["architecture", "talos", "kubernetes"]
 sources:
   - id: openwiki-source-827cecf9eca9139ac8e7367a
     resource: repo://clusters/homelab/apps/langfuse/values.yaml
-  - id: openwiki-source-8f628fd33437cf63e7f9b8c2
-    resource: repo://openwiki/runbooks/traefik-cutover.md
   - id: openwiki-source-c071f0a75793c76e7f880496
     resource: repo://clusters/homelab/platform/dns/coredns-configmap.yaml
+  - id: openwiki-source-bc5501a888006ce5c7f50d55
+    resource: repo://clusters/homelab/platform/tailnet-dns/secondary.yaml
   - id: openwiki-source-11b0c1d09769ac6f8cf5b7b0
     resource: repo://clusters/homelab/platform/tailnet-dns/values.yaml
-  - id: openwiki-source-e84e79af70aa76ff1e5928ad
-    resource: repo://openwiki/guides/argocd-node-pressure-2026-10-10.md
-  - id: openwiki-source-95ccd2be90fc4c1345dfbda6
-    resource: repo://openwiki/evidence/acer-cordium-capacity-2026-10-17.json
-  - id: openwiki-source-b1ffa4114052aa5dfacab93d
-    resource: repo://openwiki/guides/talos-control-plane-maintenance.md
-  - id: openwiki-source-d15d8af567654cd0f94c3158
-    resource: repo://IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl
-generated: { by: "codex", at: "2026-10-19T05:01:55.414Z" }
+  - id: openwiki-source-4d2fadfab8ad487c08b7b73c
+    resource: repo://IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl
+generated: { by: "codex", at: "2026-12-26T05:38:31.103Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-10-29T05:33:11.026Z
+    at: 2026-12-26T06:47:07.556Z
 ---
 
 <!-- markdownlint-disable MD013 -->
@@ -238,12 +232,6 @@ The [Sonarr config backup](../../clusters/homelab/apps/sonarr/backup-cronjob.yam
 also joins the group and selects `batch-memory=6gi-plus`. This applies only to
 the portable backup job. The Sonarr application keeps its existing placement.
 
-CleanUpArr's [initial PostSync backup](../../clusters/homelab/apps/cleanuparr/backup-job.yaml)
-and [daily backup](../../clusters/homelab/apps/cleanuparr/backup-cronjob.yaml)
-also join the group and remain pinned to `zimaboard-0`. The daily run is at
-05:22 Pacific, seven minutes after Bazarr's 04:45 start plus its 30-minute
-deadline. This preserves a short buffer without changing either job's deadline.
-
 Before applying the unit or replacing a node, run
 `kubectl get nodes -L homelab.stuhlmuller.dev/batch-memory -o wide` and
 `kubectl get nodes -o custom-columns=NODE:.metadata.name,MEMORY:.status.allocatable.memory`.
@@ -273,8 +261,7 @@ fresh successful restore.
 
 The affected movable serving Pods stay assigned to Acer. The request changes
 do not lower memory limits. The shared ztunnel and Multus DaemonSets preserve
-their non-surging rollout policies. Check the native Octelium endpoints before
-rolling their single-replica fallbacks and verify backup execution and LiteLLM
+their non-surging rollout policies. Verify backup execution and LiteLLM
 rollout headroom after reconciliation. See the
 [capacity measurements and trial budgets](https://github.com/Stuhlmuller/homelab/issues/793).
 
@@ -310,53 +297,8 @@ alongside the Renovate slot and one incoming Pod. Repeat the
 [live capacity check](../runbooks/descheduler.md#validation-and-rollback)
 after placement and before expanding eviction eligibility.
 
-### Octelium dataplane capacity
+### Worker placement constraints
 
-Terragrunt assigns the Octelium dataplane label only to `zimaboard-0`.
-It also owns `octelium.com/override-gw-ip=10.1.0.200` on that node so the
-gateway advertises the LAN address reachable through the declared Tailscale
-subnet route. The gateway agent reads this annotation at startup; run the
-documented Octelium upgrade path after changing it, then verify the live
-Gateway status before testing an off-LAN CLIENT session.
-
-The node metadata module keeps label manager `terragrunt` and uses
-`terragrunt-node-annotations` for annotations. Each resource sends a separate
-server-side apply request, so sharing a manager makes an annotation update
-remove that manager's omitted labels. Annotation ownership is established
-before labels reconcile to preserve the gateway address during the handoff.
-Full apply [37412936155](https://github.com/Stuhlmuller/homelab/actions/runs/37412936155)
-exposed this on 2026-10-06 at 04:29:32 UTC: the annotation update removed
-`zimaboard-0`'s dataplane label and the gateway DaemonSet deleted its only Pod.
-Restore the reviewed module through the trusted LAN Terragrunt recovery path
-in [CI/CD](../guides/ci-cd.md#octelium-ci-access-setup), then verify the
-label, annotation, gateway readiness, and normal CI access together.
-
-The reviewed Terragrunt plan removed the dataplane label from undersized `zimaboard-2` on
-2026-08-30 before any reboot; live inspection confirmed the label absent, all
-bound Octelium Pods terminating, and no PVC consumers on that node. The worker
-remains in the cluster without native dataplane eligibility.
-The August 2026 outage showed that the former two-worker pool was unsafe:
-a failover can start 51 dataplane-selected Deployments plus the node-local
-gateway agent at once. Seven-day measurements put the full fleet near 3.1 GiB
-memory at p95, while its declared memory requests total only about 315 MiB.
-
-Do not use the existing control-plane node or `zimaboard-1` as the steady-state
-replacement dataplane target. The control-plane node has etcd and rollout pod-slot risk;
-`zimaboard-1` already hosts the Octelium control plane and stateful workloads.
-After the 16 stale `*.homelab` service proxies are removed, the retained
-dataplane still uses about 2.7 GiB memory at p95 and creates 35 Deployment Pods
-plus the gateway agent.
-
-The [existing-node NetworkPolicy canary route](../guides/runtime-isolation.md#networkpolicy-canary-on-an-existing-node-2026-11-01)
-uses `acer`'s already-running emergency fallback Pods during a bounded native
-dataplane outage. It does not add native dataplane eligibility to `acer`:
-70 existing active Pods plus 56 selector-bound Pods from `zimaboard-0` would
-exceed its 110 allocatable Pod slots, even before Prowlarr or surge. Prove
-fallback and protected CI access, list uncovered native paths, and accept their
-outage before changing the `zimaboard-0` label. A November 1 15:34 UTC selector
-check found 25 fallback-covered and 29 native-only Octelium Services. Its
-protected node-label PR plan and exact-identity taint handoff are not yet
-implemented. No placement change is admitted from scheduler requests alone.
 A temporary `zimaboard-0` Node rename is not an admitted isolation shortcut:
 the kubelet needs a matching Node credential, no reviewed Talos no-wipe rejoin
 and old-Node retirement path exists, and four media `hostPath` PVs are pinned
@@ -374,43 +316,7 @@ The [application egress policy overlay](../guides/runtime-isolation.md#applicati
 packages egress isolation and opt-in CoreDNS access for admitted namespaces.
 Each application declares the other destinations it needs.
 
-The durable recovery requirement is a dedicated third dataplane-capable worker
-with enough real memory and pod capacity for that retained fleet plus startup
-and rolling-update headroom. No hardware choice or sizing is declared yet.
-Before assigning its label, remove the stale services, set representative proxy
-requests, and validate the chosen node against measured use. The declarative
-label path is `IaC/terragrunt-catalog/units/live/kubernetes-node-labels/terragrunt.hcl`.
-
-### Temporary August 2026 recovery
-
-For the outage of both labeled dataplane nodes,
-`clusters/homelab/apps/octelium-enterprise/emergency-dataplane.yaml` runs 25
-uniquely named temporary Deployments on `acer`: the Octelium ingress, shared
-Octovigil authorization service, Portal, login, Auth API, admin API,
-CI Kubernetes API, and 18 public WEB Service proxies. The
-public set is AFFiNE, Argo CD, Homepage (at `compass.stinkyboi.com`), Cordium, the Enterprise
-console, Deluge, Dispatcharr, Grafana, LiteLLM, Multica, n8n, NOFX,
-OpenClaw, Policy Bot, Prowlarr, Radarr, and Sonarr. Existing Service selector
-labels restore these paths without a new Service, ingress, port, node label, or
-controller-owned Deployment patch. Cordium and the Enterprise console retain
-their required digest-pinned managed sidecars; Cordium gets a bounded writable
-`/tmp` for its bbolt cache. Temporary containers are capped at 256 MiB except
-the measured Auth API and admin API managed containers, which request 384 MiB
-and are capped at 512 MiB.
-
-During retirement, the AFFiNE and Argo CD fallback proxies run on
-`zimaboard-0` to free 128 MiB of requested memory on `acer` for LiteLLM
-rollouts. Their native proxies stay on `zimaboard-1` and serve while each
-fallback reschedules. Both Services keep their existing selectors. The canary inventory excludes
-these two fallbacks when measuring evacuation of `zimaboard-0`.
-
-The 24 temporary service-proxy Pods intentionally use only the primary
-Kubernetes network. The ingress Envoy resolves their existing Kubernetes
-Services, and Vigil listens on all Pod interfaces. Attaching Octelium's
-secondary Multus network would require the privileged gateway agent that is
-deliberately absent from the control-plane node. Each fallback embeds its
-generated `octelium.com/svc-uid`; refresh that value if Octelium recreates the
-corresponding Service.
+### Multus recovery
 
 Keep Multus `connectionLimit` at `4`; lowering it to `1` or `2` is not a safe
 capacity fix. The [upstream option](https://github.com/k8snetworkplumbingwg/multus-cni/pull/1510)
@@ -452,8 +358,7 @@ Harbor Core needs Multus to create a pod, so pulling the CNI from Harbor can
 stall recovery even when the image layers are already cached. The Cilium
 coexistence trial installs the declared Multus manifest and checks both
 admitted image references before waiting for the DaemonSet. After a rollout,
-verify four Ready Multus pods, the Harbor registry authentication challenge,
-and ready Octelium service proxy endpoints.
+verify four Ready Multus pods and the Harbor registry authentication challenge.
 
 Former Fleet backups and current Immich backups can start before Istio ambient enrollment when
 containerd selects the Multus-only configuration ahead of the chained
@@ -672,20 +577,19 @@ the client, and a successful authenticated check for each endpoint. The
 [Octelium retirement plan](https://github.com/Stuhlmuller/homelab/issues/2307)
 records the old Kubernetes, Talos, and Cordium transport and its cutover.
 
-Cluster DNS routes `harbor.stinkyboi.com` to
-`traefik-private.traefik.svc.cluster.local`, retaining the canonical TLS name.
+[Cluster DNS](../../clusters/homelab/platform/dns/coredns-configmap.yaml)
+rewrites `harbor.stinkyboi.com` to
+`harbor-tailnet.envoy-gateway-system.svc.cluster.local`, retaining the TLS name.
 Talos host pulls use the separate registry-only Service `10.96.0.50`. Verify
 the exact LAN, bridge, and overlay source policy and uncached pulls before
 external Harbor DNS changes.
 
 The separate `tailnet-dns` CoreDNS/k8s_gateway workload watches only Services
-with `homelab.rst.io/private-dns=approved`. The reviewed Traefik private
-Service supplies the approved hostnames and live ingress IPv4; Traefik still
-terminates HTTPS and routes requests. Cluster `kube-dns` remains separate.
-Approved A/AAAA answers are local; unmatched address queries and other record
-types use public resolvers. The owner adds the DNS proxy's observed IP to
-Tailscale only after direct UDP/TCP answers, device identity and client checks pass;
-public app address records stay until a later guarded retirement.
+with `homelab.rst.io/private-dns=approved`. It prefers the load balancer
+IP for each matching Service. Check the individual Gateway or Traefik
+route for HTTPS ownership. Cluster `kube-dns` remains separate.
+Test the primary and secondary DNS endpoints directly over UDP and TCP
+before checking resolution from a tailnet client.
 
 AdGuard prefers larger nodes and retains its 256 MiB memory request. Its
 NFS-backed work volume permits rescheduling to another eligible node.

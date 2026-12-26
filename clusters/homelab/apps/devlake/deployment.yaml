@@ -46,24 +46,9 @@ spec:
             - {name: src, mountPath: /src, readOnly: true}
             - {name: deps, mountPath: /deps}
             - {name: work, mountPath: /tmp}
-        - name: data-owner
-          image: *python
-          command: [install, -d, -g, "65534", -m, "0770", /data/store]
-          securityContext:
-            runAsNonRoot: false
-            runAsUser: 0
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities:
-              drop: [ALL]
-          resources:
-            requests: {cpu: 10m, memory: 16Mi}
-            limits: {cpu: 100m, memory: 64Mi}
-          volumeMounts:
-            - {name: data, mountPath: /data}
         - name: verify-data
           image: *python
-          command: [test, -w, /var/lib/mysql/store]
+          command: [test, -w, /var/lib/mysql/store/db/mysql.ibd]
           securityContext: *secure
           resources:
             requests: {cpu: 10m, memory: 16Mi}
@@ -72,17 +57,11 @@ spec:
             - &mysqlData {name: data, mountPath: /var/lib/mysql}
         - name: mysql
           restartPolicy: Always
-          image: harbor.stinkyboi.com/proxy-dockerhub/library/mysql:8.4.11@sha256:6ea90827b1100f8f2ae306a539f86d2c264a26ed435a2a9f75551dd5c3aeb242
+          image: harbor.stinkyboi.com/mirror/dhi.io/mysql:8.4-debian13@sha256:0c30adc588033504a3f2268e24507e1ce5debbffc6646df3a75c8b4ea3841f65
+          # Start only the existing database. DHI's initializer does not run DevLake's account SQL.
+          command: [mysqld]
           args: [--datadir=/var/lib/mysql/store/db, --skip-log-bin, --performance-schema=OFF, --max-connections=40]
           securityContext: *secure
-          env:
-            - name: MYSQL_DATABASE
-              value: lake
-            - name: MYSQL_USER
-              value: lake
-            - {name: MYSQL_PASSWORD_FILE, value: /auth/lake}
-            - {name: MYSQL_ROOT_HOST, value: localhost}
-            - {name: MYSQL_ROOT_PASSWORD_FILE, value: /auth/root}
           ports:
             - {name: mysql, containerPort: 3306}
           startupProbe:
@@ -105,7 +84,6 @@ spec:
             - {name: mysql-auth, mountPath: /auth, readOnly: true}
             - *mysqlData
             - {name: socket, mountPath: /var/run/mysqld}
-            - {name: initdb, mountPath: /docker-entrypoint-initdb.d, readOnly: true}
             - {name: mysql-tmp, mountPath: /tmp}
         - name: lake
           restartPolicy: Always
@@ -166,11 +144,6 @@ spec:
           configMap: {name: devlake-collector}
         - name: data
           persistentVolumeClaim: {claimName: devlake-mysql-local}
-        - name: initdb
-          secret:
-            secretName: devlake
-            items:
-              - {key: init.sql, path: init.sql}
         - name: auth
           projected:
             sources:
@@ -190,7 +163,6 @@ spec:
             defaultMode: 0440
             items:
               - {key: root, path: root}
-              - {key: lake, path: lake}
         - name: lake-auth
           secret:
             secretName: devlake

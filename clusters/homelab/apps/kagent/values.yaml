@@ -10,7 +10,14 @@ database:
     urlFile: /var/run/secrets/kagent-postgres/url
 
 controller:
-  replicas: 0
+  replicas: 1
+  startupProbe:
+    httpGet:
+      path: /health
+      port: http
+    periodSeconds: 5
+    timeoutSeconds: 3
+    failureThreshold: 36
   affinity:
     nodeAffinity:
       preferredDuringSchedulingIgnoredDuringExecution:
@@ -44,7 +51,7 @@ controller:
       readOnly: true
 
 ui:
-  replicas: 0
+  replicas: 1
   startupProbe:
     httpGet:
       path: /health

@@ -4,14 +4,16 @@ title: "Deluge CPU Audit \u2014 2026-09-05"
 description: "Historical Gluetun CPU throttling, Deluge capacity evidence, and profiling gates required before changing the VPN CPU limit."
 tags: ["homelab", "navigation"]
 sources:
-  - id: openwiki-source-efd15335758af38c6e6af9ab
-    resource: repo://clusters/homelab/apps/deluge/daemon-status.py
   - id: openwiki-source-653e94c230cb8a02b742f512
     resource: repo://clusters/homelab/apps/deluge/values.yaml
-generated: { by: "codex", at: "2026-10-09T05:26:38.825Z" }
+  - id: openwiki-source-20ca58f0cc913d13d83f877a
+    resource: repo://projects/deluge-metrics/daemon-metrics.py
+  - id: openwiki-source-c930834bd7a98c0fced6f108
+    resource: repo://projects/deluge-metrics/daemon-status.py
+generated: { by: "codex", at: "2026-12-26T05:18:26.107Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-10-10T18:57:48.826Z
+    at: 2026-12-26T05:18:26.107Z
 ---
 
 # Deluge CPU Audit — 2026-09-05
@@ -20,8 +22,12 @@ September status: diagnostic code prepared with profiling disabled; activation a
 remain unverified. The September observations are historical; current high CPU
 has not been revalidated. Diagnosis is required before changing the VPN CPU cap.
 
-Source: `clusters/homelab/apps/deluge/values.yaml`, read-only Kubernetes and
-Prometheus inspection on September 5 Pacific / September 6 UTC.
+The September observations came from read-only Kubernetes and Prometheus
+inspection on September 5 Pacific / September 6 UTC. For current checks,
+the [startup and liveness probes](../../clusters/homelab/apps/deluge/values.yaml)
+allow 25 seconds for the [RPC helper](../../projects/deluge-metrics/daemon-status.py).
+The [metrics collector](../../projects/deluge-metrics/daemon-metrics.py)
+allows 20 seconds. Check which deadline expired before interpreting a zero.
 
 ## October 8 Daemon Health Failure
 
