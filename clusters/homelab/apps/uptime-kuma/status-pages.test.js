@@ -49,6 +49,17 @@ test("Renovate stays monitored when its scheduled run is stale", () => {
     assert.equal(catalog.monitors.find(monitor => monitor.key === "renovate-workloads").enabled, true);
 });
 
+test("retired Sure and Fleet have no page memberships or active monitors", () => {
+    assert.equal(catalog.apps.some(app => ["sure", "fleet"].includes(app.id)), false);
+    assert.equal(catalog.monitors.some(monitor =>
+        monitor.ownerAppIds?.some(appId => ["sure", "fleet"].includes(appId))), false);
+    const grouped = catalog.statusPages.flatMap(page => Object.values(page.groups).flat());
+    assert.equal(grouped.some(key => /^(sure|fleet)-/.test(key)), false);
+    for (const key of ["radarr-workloads", "openclaw-workloads", "kagent-workloads", "agentbox-foundation-workloads", "renovate-workloads"]) {
+        assert.ok(grouped.includes(key) || key.startsWith("agentbox-"));
+    }
+});
+
 test("rejects invalid, duplicate and paused members before writing", () => {
     for (const key of ["missing", "seerr-workloads", "bazarr-workloads"]) {
         const copy = structuredClone(catalog);

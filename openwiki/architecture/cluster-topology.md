@@ -186,7 +186,7 @@ The [node-label unit](../../IaC/terragrunt-catalog/units/live/kubernetes-node-la
 marks `acer`, `zimaboard-0` and `zimaboard-1` with
 `homelab.stuhlmuller.dev/batch-memory=6gi-plus`. Use this selector for portable
 batch jobs that could exhaust the smallest worker. Its 1.28 GiB allocatable
-memory cannot cover even a single Fleet backup at its 2 GiB limit. The label
+memory could not cover a Fleet backup at its former 2 GiB limit. The label
 does not reserve free memory. Keep the live Descheduler headroom check.
 
 The [kagent controller](../../clusters/homelab/apps/kagent/values.yaml) prefers
@@ -216,9 +216,8 @@ claim is bound. Their existing schedule and deadlines stay unchanged. The
 required hostname anti-affinity serializes them with other group Pods on that
 node.
 
-Fleet labels both the [nightly CronJob](../../clusters/homelab/apps/fleet/backup-cronjob.yaml)
-and the [PostSync Job](../../clusters/homelab/apps/fleet/backup-job.yaml).
-The same rule keeps both off nodes already running a participating batch Pod.
+The retired Fleet app labeled its nightly CronJob and PostSync Job with the
+same rule to keep them off nodes already running a participating batch Pod.
 
 The media PostgreSQL backup and isolated restore verifier share this component
 so they cannot run on the same host at once. Only the backup selects
@@ -267,7 +266,7 @@ AppArmor profile to clear stale server-side-applied defaults.
 
 The Acer request changes are based on 15 days of cumulative cgroup memory
 peaks. They project 2,024 MiB of scheduler relief, including 176 MiB of
-recurring backup reservations. Fleet's database preparation init request
+recurring backup reservations. Fleet's former database preparation init request
 still determines its effective Pod request. The Mastodon restore reservation
 keeps its current request while the protected release preflight awaits a
 fresh successful restore.
@@ -303,8 +302,8 @@ procedure](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc
 Cordium has been retired. [Langfuse web](../../clusters/homelab/apps/langfuse/values.yaml)
 prefers `acer` and can fall back to either larger worker. Only the undersized
 `zimaboard-2` is excluded. On December 21, 2026 the kubelet reported 1,837 MiB
-available on `zimaboard-0` with web running there. Fleet's exclusive backup
-slot needs 2,048 MiB, Seerr and the QNAP writer need 288 MiB combined and
+available on `zimaboard-0` with web running there. Fleet's former exclusive
+backup slot needed 2,048 MiB, Seerr and the QNAP writer needed 288 MiB combined and
 an incoming Bazel cache needs 256 MiB. Keep the backup limits intact.
 Before moving web, check Acer can fit its 1,280 MiB request and 2 GiB limit
 alongside the Renovate slot and one incoming Pod. Repeat the
@@ -456,7 +455,7 @@ admitted image references before waiting for the DaemonSet. After a rollout,
 verify four Ready Multus pods, the Harbor registry authentication challenge,
 and ready Octelium service proxy endpoints.
 
-Fleet and Immich backups can start before Istio ambient enrollment when
+Former Fleet backups and current Immich backups can start before Istio ambient enrollment when
 containerd selects the Multus-only configuration ahead of the chained
 configuration. The [ambient CNI qualification runbook](../guides/runtime-isolation.md#qualify-ambient-cni-enrollment)
 records the timing evidence, the rejected owned-chain configuration, and the
@@ -573,8 +572,8 @@ install time. Verify their service accounts and policy selectors from
 the chart even when the live namespace has no Job.
 
 [Storage and registry qualification](../runbooks/cilium.md#verify-storage-and-registry-traffic)
-includes scheduled Jobs and the NFS provisioner. Keep the Sure client
-paused. Verify operator validation and endpoint enforcement separately.
+includes scheduled Jobs and the NFS provisioner. The Sure client is retired.
+Verify operator validation and endpoint enforcement separately.
 Operators that predate the node-selector ConfigMap change can report
 invalid policy conditions until both replicas reload their configuration.
 

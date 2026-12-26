@@ -82,6 +82,10 @@ verified:
 
 # Tailnet And App Ingress
 
+> Fleet has been retired. Its historical routes and device-check-in procedures
+> below are not current paths; Fleet's namespace and PVCs are retained for
+> possible data recovery.
+
 ## Gateway API migration
 
 **Traefik is deprecated for new routes.** Give each user-facing HTTP app
@@ -132,13 +136,13 @@ change to restore the old target if the new endpoint fails.
 The [native ingress retirement](traefik-cutover.md#octelium-native-ingress-retirement)
 records the withdrawal of private Octelium and Cordium control names and the
 dedicated Istio API gateway. Private application HTTPS uses Traefik on
-Tailscale. Fleet has a separate configured public Cloudflare path for device
-check-in.
+Tailscale. Fleet's public device check-in path is retired with the Fleet
+runtime; enrolled devices can no longer check in.
 
 The [shared public connector](public-tunnel.md)
 serves the retained routes with two replicas following the native DNS cutover.
 It keeps the existing tunnel identity, Istio origins and route restrictions for
-Mastodon federation, Fleet, and the n8n and Policy Bot public webhooks. The
+Mastodon federation and the n8n and Policy Bot public webhooks. The
 shared Bazel cache runs in `public-tunnel`. The connector map retains the
 OpenWiki origin. DNS publication is a separate declaration.
 The [connector and cache policies](../../clusters/homelab/apps/public-tunnel/cilium-policy.yaml)
@@ -186,7 +190,7 @@ Separate listeners prevent public callbacks from selecting private routers.
 `traefik-private` receives mesh traffic for the existing private custom hostnames;
 cert-manager supplies their public-trust TLS certificate. `homelab-ingress` is
 the Tailscale device name. Explicit file-provider routes select fixed Services;
-Traefik does not discover arbitrary workloads. Fleet's setup paths remain denied.
+Traefik does not discover arbitrary workloads. Fleet's routes have been removed.
 
 During the 2026-10-27 ztunnel bootstrap outage on `zimaboard-0`,
 [#1703](https://github.com/Stuhlmuller/homelab/pull/1703) moved the only Traefik
@@ -384,7 +388,7 @@ the hold. See the [dated failed-pull and node-readiness findings](../operations/
 ## Retained Cloudflare and Istio paths
 
 The shared [Cloudflare connector map](../../clusters/homelab/apps/public-tunnel/configmap.yaml)
-selects Istio HTTPS for the retained Fleet, Mastodon and callback origins, and
+selects Istio HTTPS for the retained Mastodon and callback origins, and
 direct Services for the configured OpenWiki and Bazel cache origins.
 Harbor nginx's TCP/8080 ingress permits the labeled Istio ingressgateway Pod,
 labeled Traefik Pods, and same-namespace Harbor bootstrap Pods. Harbor metrics
@@ -450,15 +454,17 @@ the current Traefik identity.
 Publish Traefik's reviewed image, adopt policy through the operator Terraform
 unit, then register and verify the GitOps resources. Require Ready certificates,
 healthy proxies and actual application access from a mesh client before changing
-DNS. Preserve current application state and enrollment URLs. Confirm Fleet
-check-in, private app access and uncached node registry pulls.
+DNS. Preserve current application state and enrollment URLs. Fleet check-in and
+private app access are retired; uncached node registry pulls remain a separate
+node-side path.
 
-For the Fleet iPhone gate, use the [guarded one-shot check-in helper](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/fleet/README.md#rollout-and-validation).
-It verifies the selected enrollment, reads Fleet's pending command and profile
-state, then sends one blank APNs ping only when that preflight is clear. A newer
+The former Fleet iPhone gate used a [guarded one-shot check-in helper](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/fleet/README.md#rollout-and-validation).
+It verified the selected enrollment, read Fleet's pending command and profile
+state, then sent one blank APNs ping only when that preflight was clear. A newer
 MDM check-in timestamp is required; a successful ping or an online Tailscale
 peer alone does not satisfy the gate. The pending-work check is a snapshot, so
-coordinate against concurrent Fleet changes during the test.
+coordinate against concurrent Fleet changes during the test. This procedure is
+historical because Fleet is offline.
 
 Verify public reachability, negative-path checks and fresh authenticated
 delivery after a callback change. Verify the active

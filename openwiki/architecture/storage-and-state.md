@@ -250,82 +250,16 @@ activation still needs storage qualification, a real capture/restore, monitoring
 operator SSO offsite cadence and post-write rollback. Completed and partial
 captures are retained without automatic pruning. It grants no AWS access.
 
-[Fleet 5](https://github.com/fleetdm/fleet/releases/tag/fleet-v5.0.0)
-requires a database prepared by Fleet 4.95 or later. The 4.96.1 bridge
-completed before activation. Keep a matching pre-upgrade MySQL backup.
-The [native registration](../../IaC/homelab/us-west-2/apps/fleet/stack.hcl)
-follows Docker Hub `fleetdm/fleet:latest` through Harbor across major versions.
-The bootstrap digest matches 5.0.1. Verify that Kustomize overrides both
-`prepare-database` and the server, the migration exits successfully,
-all three probes pass on `/healthz`, and a device checks in. Fleet 5
-removed `/version`. Check the running release with
-`kubectl -n fleet exec deploy/fleet -c fleet -- fleet version`.
+## Retired Fleet storage
 
-The [publisher](https://github.com/fleetdm/fleet/blob/fleet-v5.0.1/.github/workflows/goreleaser-fleet.yaml)
-compares tags lexically. The channel can lag the newest semantic version.
-Compare the Docker Hub digest against the latest stable release when
-investigating drift. Pause the registration if they disagree. Roll back
-a migration only with the matching database backup and server image.
-
-Use fleetctl 5 with Fleet 5. The [upgrade guide](https://github.com/fleetdm/fleet/blob/fleet-v5.0.1/articles/upgrade-to-fleet-5.md)
-covers removed API routes, settings and legacy packs. Existing Apple MDM
-enrollments remain valid. Use guided over-the-air enrollment with one-time
-challenges. Keep static SCEP disabled. The [Free server](https://github.com/fleetdm/fleet/blob/fleet-v5.0.1/server/service/apple_mdm.go)
-does not provide the separate manual enrollment profile API.
-
-Fleet keeps dedicated MySQL and Redis state on retained `nfs-default` claims.
-The [Fleet](../../clusters/homelab/apps/fleet/cilium-networkpolicy.yaml)
-and [AFFiNE](../../clusters/homelab/apps/affine/cilium-networkpolicy.yaml)
-stores use separate tokenless identities. Cilium admits the matching app over
-HBONE. Strict Istio authentication limits each connection to its database or
-cache port. Only the Fleet backup identity also reaches MySQL. Its only other
-destination is CoreDNS. Node NFS mounts need no Pod egress rule.
-
-For a grouped release, hold automatic sync on both applications before merge.
-Sync accounts and new policies first, then one StatefulSet at a time. Check
-the original bound claim, readiness, Cilium identity and application health
-after each replacement. Prune obsolete grants and resume automatic sync only
-after checking the remaining diff. On failure keep the next workload held and
-restore the previous account and grants through a reviewed revert. Preserve
-the claims and backups. Keep the Fleet PostSync backup separate from the
-scheduled backup. Check both jobs before resuming sync.
-
-The [nightly MySQL job](../../clusters/homelab/apps/fleet/backup-cronjob.yaml)
-writes a transaction-consistent dump to a separate retained NFS claim with
-14-day retention. It keeps its `6gi-plus` node selector and uses the shared
-[batch component](../../clusters/homelab/components/exclusive-batch/kustomization.yaml)
-to keep participating backup Pods on separate nodes. The PostSync Job uses
-the same Pod template. Jobs can still overlap on different nodes. Each job
-retries authenticated database readiness up to
-five times. It publishes a timestamped directory with `fleet.sql` and its
-verified checksum only after a complete dump, and prunes prior sets after
-success. The server and dump client allow 512 MiB packets for MDM package data.
-
-For an isolated rehearsal, select a completed dump, verify its checksum,
-and restore it into a separate empty claim with the matching MySQL version.
-Keep the rehearsal separate from the production route, enrolled devices and
-production access credentials. Verify the restored accounts, device inventory
-and MDM configuration. Retain the original MySQL and Redis claims, stable
-server key and enrollment identities.
-
-Before a production switch, quiesce Fleet and suspend backups through reviewed
-GitOps. Fence the old MySQL writer separately and verify writes have stopped
-before switching claims. Use the matching server key and enrollment identities
-under the protected recovery procedure. Verify an approved test-device
-check-in through the [current Fleet route
-boundary](../guides/networking-tailnet-ingress.md#fleet-and-future-public-routes)
-before accepting the cutover. Return to an older Fleet version with its
-matching backup if a newer release migrated the database. Review queued
-device commands before sending them again.
-
-The dumps and active claims share the QNAP failure domain. Off-NAS coverage
-and a completed isolated restore drill remain unverified. The
-[Fleet credential references](../guides/secrets-aws-ssm.md#secret-reference-matrix)
-covers credential ownership.
-When the [AirVPN operator](../runbooks/fleet-wireguard-airvpn.md)
-is used, Fleet command data and backups can also contain client VPN keys.
-Removing a device profile does not erase historical backups or revoke the
-AirVPN key; protect those backups as credential-bearing data.
+Fleet's runtime and ingress were retired through GitOps at revision
+`6b13a6c`. The namespace and its MySQL, Redis, and backup PVCs remain Bound;
+their PV reclaim policy is `Retain`. The latest scheduled MySQL backup was
+Complete during the 2026-12-26 read-only inspection. It is on the same QNAP
+failure domain as the primary claims, and no off-NAS copy or restore is
+claimed. The application registration and Fleet Entra units are removed in
+the follow-up. Fleet SSM values remain managed while the data is retained;
+some are for possible recovery, and the retired runtime no longer reads them.
 
 Kubernetes persistent storage is backed by a QNAP NFS export.
 
@@ -1421,41 +1355,16 @@ The retained 1 GiB `immich-valkey-data-nfs41` claim uses
 memory-only. Persistence and recovery must pass a separate reviewed cutover
 before the claim becomes a runtime data path.
 
-## Sure
+## Retired Sure storage
 
-[Sure](../runbooks/sure.md) pauses Rails and Sidekiq
-during worker maintenance. Keep PostgreSQL, Redis and the nightly Job
-running. Follow the linked resume checks before restoring web access.
-Sure retains dedicated NFS claims
-for PostgreSQL, Redis, uploads, and backups. Its [nightly backup](../../clusters/homelab/apps/sure/backup.yaml)
-checks authenticated database readiness and validates both the schema
-inventory and upload archive before publication. Verify the scheduled Job
-separately from Argo health. Like Immich, Sure runs at 10:20 UTC and uses
-[exclusive batch placement](cluster-topology.md#workload-scheduling)
-on nodes with the `6gi-plus` label. Preserve the Rails
-encryption key with the recovery material and copy backups off the NAS for NAS
-failure recovery.
-
-### Immich and Sure restore checks
-
-After the scheduled Jobs finish, test one archive at a time in a tokenless
-Pod with no network access. Mount only the backup read-only. For Immich
-use the `postgres-dumps` subdirectory of the library claim. Use the deployed
-PostgreSQL image and a fresh memory-backed directory sized for the expanded
-database and WAL. Restrict PostgreSQL to a private Unix socket and preload
-`vchord.so` for Immich. Keep production credentials and data mounts out.
-
-Restore with `pg_restore --exit-on-error --no-owner --no-privileges`.
-Run `pg_amcheck --install-missing --heapallindexed --parent-check` on the
-scratch database and repeat after restart. Check migrations, expected
-extensions and invalid indexes. Check Immich assets for missing owners and
-empty paths. Extract Sure uploads beneath a private directory and compare
-with `tar --compare`. A restrictive umask changed two modes in the first
-trial. Preserve archived modes only inside the isolated directory.
-
-Both December 21 10:20 UTC sets passed these checks in [#2467](https://github.com/Stuhlmuller/homelab/issues/2467).
-Stop the scratch server and delete the Pod. Still verify media files,
-database grants, application decryption and writer exclusion before cutover.
+Sure's Rails/Sidekiq, PostgreSQL, Redis, and backup workloads were retired
+through GitOps at revision `6b13a6c`. Its namespace and PostgreSQL, Redis,
+upload, and backup PVCs remain Bound; their PV reclaim policy is `Retain`.
+The latest scheduled PostgreSQL/upload backup was Complete during the
+2026-12-26 read-only inspection. It shares the QNAP failure domain with the
+primary claims, and no off-NAS copy or restore is claimed. Sure's application
+registration is removed in the follow-up. Its SSM credentials remain for
+possible recovery of the retained data.
 
 ### n8n checkpoint image sources
 

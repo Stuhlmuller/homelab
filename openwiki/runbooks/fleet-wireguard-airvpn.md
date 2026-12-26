@@ -7,6 +7,11 @@ tags: [homelab, operations]
 
 # WireGuard and AirVPN on family Apple devices
 
+> **Retired with Fleet:** the management server and check-in routes have been
+> removed. The procedures below are historical and cannot deliver or remove
+> profiles while Fleet is offline. Retained Fleet backups may contain client
+> VPN keys; protect them as credential-bearing data.
+
 Fleet Free supports OS profiles and policies, but app deployment and software
 self-service require Premium. A SQL policy reports installation and gives a
 download link; it cannot install WireGuard. iPhone/iPad installation is checked

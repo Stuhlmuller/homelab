@@ -7,6 +7,11 @@ tags: [homelab, operations]
 
 # Fleet Free and Microsoft Entra for family devices
 
+> **Retired:** Fleet runtime, device routes, status checks, and its Argo CD
+> and Entra registrations have been removed. Do not run setup, enrollment, or identity
+> procedures below. Fleet NFS claims remain retained for recovery; identity
+> resource cleanup follows after the workload-prune sync is verified.
+
 This setup uses the existing Entra tenant, Fleet Free and Apple's configuration
 profiles. Mac login and Fleet administrator login are separate integrations.
 It does not enroll devices in Intune or enable Fleet Premium, paid add-ons,

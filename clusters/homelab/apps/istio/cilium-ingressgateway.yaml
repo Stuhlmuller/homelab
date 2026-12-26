@@ -58,11 +58,6 @@ spec:
             k8s:app.kubernetes.io/name: policy-bot
             io.cilium.k8s.policy.serviceaccount: policy-bot
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: fleet
-            k8s:app.kubernetes.io/name: fleet
-            k8s:app.kubernetes.io/component: server
-            io.cilium.k8s.policy.serviceaccount: fleet
-        - matchLabels:
             k8s:io.kubernetes.pod.namespace: mastodon
             k8s:app.kubernetes.io/name: mastodon-web
             io.cilium.k8s.policy.serviceaccount: mastodon-web

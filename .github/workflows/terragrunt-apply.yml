@@ -9,6 +9,12 @@ on:
   schedule:
     - cron: '0 12 * * *'
 # 4am Pacific Time (UTC-8, standard time)
+  workflow_dispatch:
+    inputs:
+      apply_from_sha:
+        description: "Optional ancestor SHA to replay a previously skipped apply range, including deleted units"
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -16,7 +22,7 @@ permissions:
 jobs:
   terragrunt-apply:
     name: Terragrunt Apply
-    if: github.repository == 'Stuhlmuller/homelab' && (github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main'
+    if: github.repository == 'Stuhlmuller/homelab' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     concurrency:
       group: terragrunt-apply-production
       cancel-in-progress: false
@@ -33,6 +39,10 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+
+      - name: Determine verified Terragrunt apply range
+        id: apply-range
+        run: python3 scripts/ci/terragrunt_apply_range.py "$GITHUB_EVENT_PATH" "$GITHUB_SHA" "$GITHUB_OUTPUT"
 
       - name: Cache OpenTofu providers
         uses: chainguard-actions/actions-cache@46c2783c2418d3de33490be27a0d86c6268bc4fd # v6.1.0
@@ -99,5 +109,5 @@ jobs:
           tg_output_capture: '0'
           tg_command: >-
             run --all --parallelism 1 --summary-per-unit
-            ${{ github.event_name == 'push' && format('--filter [{0}...HEAD]', github.event.before) || '' }}
+            ${{ steps.apply-range.outputs.args }}
             -- apply -lock-timeout=5m

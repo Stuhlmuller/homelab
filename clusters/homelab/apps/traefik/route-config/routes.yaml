@@ -1,12 +1,6 @@
 # Private application routes and the two reviewed public callback surfaces.
 http:
   routers:
-    sure:
-      entryPoints:
-        - websecure
-      rule: Host(`sure.stinkyboi.com`) && !PathRegexp(`(?i)^/+(registration|api/+v1/+auth/+signup)([/.]|$)`)
-      tls: {}
-      service: sure
     affine:
       entryPoints: [websecure]
       rule: Host(`affine.stinkyboi.com`)
@@ -136,10 +130,6 @@ http:
     mastodon:
       serverName: mastodon.stinkyboi.com
   services:
-    sure:
-      loadBalancer:
-        servers:
-          - url: http://sure.sure.svc.cluster.local:3000
     codex-cloud-signer:
       loadBalancer:
         servers:

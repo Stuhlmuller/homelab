@@ -189,7 +189,8 @@ with a 20 GiB NFS claim and separate admin/app SSM credentials. Its database
 uses a dedicated tokenless identity. The [database policies](../../clusters/homelab/apps/litellm/postgres-networkpolicy.yaml)
 select the LiteLLM client identity for HBONE, require strict mTLS and authorize
 only PostgreSQL on TCP 5432. They grant no egress. Exec probes run locally.
-Verify Cilium enforcement separately while the cluster is in audit mode. The native
+Verify [Cilium enforcement](../runbooks/cilium.md#verify-the-effective-agent-policy-mode)
+on the serving node before testing allowed and denied connections. The native
 key cutover completed for the four original service identities. The declared
 Kagent import and each caller's inference and trace acceptance have separate
 rollout checks. See [AI observability](../architecture/ai-observability.md).
@@ -251,56 +252,7 @@ does not control node-side containerd image pulls. Separate admission requires
 the exact digest-pinned Harbor image, and a project-scoped credential supplies
 its pull access; this does not establish node-level egress restriction.
 
-Fleet Free adds family device management in namespace `fleet`, registered by
-`IaC/homelab/us-west-2/apps/fleet/argocd` from `clusters/homelab/apps/fleet`. It depends on
-SSM, External Secrets, Istio and retained NFS; registration retains the legacy
-`octelium-public` Terragrunt dependency. Private `fleet.stinkyboi.com` access
-uses Tailscale and Traefik. The `public-tunnel` connector separately declares
-an Istio route for authenticated device check-in. Both paths deny setup and
-neither uses Funnel. MySQL, Redis, and nightly MySQL backups use retained
-NFS. Both backup Jobs require `6gi-plus` nodes and cross-namespace
-[batch anti-affinity](../architecture/cluster-topology.md#workload-scheduling). APNs/provider setup and real device check-in remain
-separate acceptance gates. See [Fleet ingress](../guides/networking-tailnet-ingress.md#fleet-and-future-public-routes)
-and [Fleet storage and recovery](../architecture/storage-and-state.md#durable-storage).
-
-Fleet's [Free Entra setup](../runbooks/fleet-free-entra.md)
-keeps console SAML separate from the retired Fleet-only Company Portal/Platform
-SSO pilot. Fleet remains the Mac MDM. A repository operator script delivers
-Mac and iPhone/iPad baselines with host-scoped commands; Entra owner conversion
-is a separate reviewed identity operation, currently blocked by the federated
-target domain, not a workload rollout. The
-desired state retires the global **Family Mac security baseline** assignment;
-Fleet Free 4.92.2 sends global Apple profiles to phones as well as Macs, and
-[`TargetDeviceType=5` only rejects installation](../runbooks/fleet-free-entra.md#mac-only-baseline-through-individual-installs).
-[Label scoping requires Premium](https://fleetdm.com/guides/custom-os-settings#target-hosts-with-labels).
-`mac-baseline --host-id` verifies an enrolled Mac and installs the new
-`.security-baseline.host` identity. Install and verify it on existing Macs
-before `mac-baseline-catalog --remove` deletes the old global entry; distinct
-identities prevent delayed catalog removals from erasing the replacement.
-The catalog action is removal-only and preserves other entries. New Macs need
-explicit installation; the baseline has no automatic assignment or drift repair.
-`mac-pilot` uses the new baseline with the existing Entra SSO profile.
-`ios-baseline --host-id` targets only one Fleet MDM-connected `ios`/`ipados`
-host and validates its Apple device identifier before delivering the stable
-iPhone/iPad passcode profile:
-non-simple six-character minimum, numeric passcodes allowed, five-minute idle
-lock, and immediate reauthentication. It has no global catalog assignment or
-automatic drift repair. `ProfileList` confirms delivery; `SecurityInfo` fields
-report passcode state but do not prove every setting took effect. A physical
-passcode/lock test remains required. [Validation Gates](../operations/validation-gates.md)
-owns live evidence.
-The console enterprise app permits only an individually assigned, precreated
-administrator. No Fleet Premium, Intune enrollment, Conditional Access, or paid
-Entra device-compliance integration is enabled. iOS uses MDM inventory/security
-evidence; Fleet 4.92.2 SQL policies support macOS/Linux, not iOS.
-
-Fleet's [WireGuard/AirVPN catalog](../runbooks/fleet-wireguard-airvpn.md)
-adds official app downloads for Mac and iPhone/iPad, a Mac installation-reporting
-policy, and private per-device VPN provisioning. Fleet Free cannot automatically
-deploy the apps. Owner-supplied AirVPN exports remain outside git; the operator
-delivers each VPN profile through an explicit-device MDM command, avoiding
-global distribution of one client key. VPN acceptance awaits the configurations
-and device connection tests.
+Fleet and Sure runtime workloads and routes were retired through GitOps at revision `6b13a6c`. Their Argo CD registrations and Fleet Entra units are removed in this follow-up. Their namespaces and seven NFS-backed PVCs remain protected and Bound for possible recovery; no off-NAS copy or restore is claimed. Sure and Fleet SSM values remain managed while data is retained, although the retired services no longer read them.
 
 | App                     | Kind                      | Namespace               | GitOps path                                   | Terragrunt path                              | Depends on                                                  |
 | ----------------------- | ------------------------- | ----------------------- | --------------------------------------------- | -------------------------------------------- | ----------------------------------------------------------- |
@@ -413,7 +365,6 @@ checks those source declarations; it does not prove rollout.
 | `affine`               | `affine`           | `clusters/homelab/apps/affine`                  | `IaC/homelab/us-west-2/apps/affine/argocd`               | One replica each for AFFiNE, PostgreSQL, and Redis; PVCs retained; AFFiNE `0.27.0` with the canary namespace for new read/write workspace MCP credentials; PostgreSQL 16 with pgvector, an explicit 20 Gi retained claim, NFS-aware checkpoint/WAL tuning, a 30-minute probe recovery window, and 120-second shutdown grace; the 2026-07-20 fenced stale-lock recovery is complete and its one-shot hook has been removed; ephemeral Redis, with persistence disabled; former AOF claim retained, now unmounted; migration init container with `Recreate` ordering; 50 Gi blob storage; retained config; generated ECDSA signing key; disabled public signup; disabled Copilot/BYOK; and `https://affine.stinkyboi.com` through private Tailscale and Traefik with AFFiNE-owned authentication for web and native clients                                                       | external-secrets, cert-manager, istio, platform-storage, `octelium-public` (retained Terragrunt dependency) |
 | `opengym` | `opengym` | [openGym deployment](../../clusters/homelab/apps/opengym/README.md) | `IaC/homelab/us-west-2/apps/opengym/argocd` | Single writer with a retained 5 GiB NFS claim. Private HTTPS at `gym.stinkyboi.com` via a dedicated Tailscale proxy and Envoy Gateway. | external-secrets, cert-manager, platform-envoy-gateway, platform-storage, tailscale |
 | `immich` | `immich` | [Immich overlay and runbook](../runbooks/immich.md) | `IaC/homelab/us-west-2/apps/immich/argocd` | [Cilium and strict ambient mTLS](../../clusters/homelab/apps/immich/access.yaml) limit server access to Traefik and health probes. Only the server and PostgreSQL backup can reach PostgreSQL. Valkey accepts only the server. Preserve the volatile Valkey queue through verified private capture, isolated restore and tested transfer. A retained 1Gi `qnap-nfs41-retain` Valkey claim remains unmounted; its Perl writer guard is offline-only and not in active Kustomize. Daily NFS RDB capture and isolated smoke-load are separately staged, disconnected and suspended; no offsite producer or recurring RPO is established. Keep the library and database claims. [Coordinate capacity pauses with monitoring](../runbooks/immich.md#capacity-pause). | external-secrets, istio, platform-storage, traefik, tailnet-dns |
-| `sure` | `sure` | [Sure overlay and runbook](../runbooks/sure.md) | `IaC/homelab/us-west-2/apps/sure/argocd` | Rails and Sidekiq paused for worker maintenance. PostgreSQL, Redis and nightly backups remain active. PostgreSQL accepts only Sure and backup ServiceAccounts over Cilium HBONE, with STRICT mTLS and inner-port authorization. Backup egress is limited to CoreDNS and PostgreSQL HBONE. [Sure policies](../../clusters/homelab/apps/sure/access.yaml) isolate Redis and the paused application. Redis has no outbound grants. Only the Sure identity can connect to it over strict mTLS. Local database probes remain available. | external-secrets, istio, platform-storage, traefik, tailnet-dns |
 | `uptime-kuma` | `monitoring` | `clusters/homelab/apps/uptime-kuma` | `IaC/homelab/us-west-2/apps/uptime-kuma/argocd` | Declared private native-authenticated availability UI; retained local SQLite on acer and NFS archives; [coverage and acceptance](#uptime-kuma-availability-monitoring) remain distinct from rollout proof | external-secrets, cert-manager, istio, platform-storage, prometheus, traefik; generated SSM |
 | `bazel-cache` | `public-tunnel` | `clusters/homelab/apps/public-tunnel/bazel-cache/resources.yaml` | `IaC/homelab/us-west-2/apps/public-tunnel/argocd` | [Bazel HTTP cache](../guides/bazel-cache.md) with public reads, authenticated writes, 2 GiB of disposable storage, a dedicated tokenless ServiceAccount and strict mTLS from Cloudflared on inner TCP 8080 | Harbor image publication, External Secrets, Cloudflare Tunnel |
 | `openwiki` | `openwiki` | `clusters/homelab/apps/openwiki` | `IaC/homelab/us-west-2/apps/openwiki/argocd` | Read-only [wiki viewer](../operations/wiki-maintenance.md#public-viewer) with strict mTLS from Cloudflared and unpublished public DNS; generated content, no persistent state | `octelium-public` (retained Terragrunt dependency) |
@@ -425,7 +376,7 @@ checks those source declarations; it does not prove rollout.
 | `tailscale` | `tailscale` | `clusters/homelab/apps/tailscale` | `IaC/homelab/us-west-2/apps/tailscale/argocd` | Authenticated operator API proxy for scoped CI, application and DNS proxies, and exit-node/LAN routing. Operator and exit-node proxy use `1.102.3`; no persistent application state | external-secrets |
 | `tailscale-ci-api-proxy` | `tailscale` | `clusters/homelab/apps/tailscale/ci-api-proxy` | `IaC/homelab/us-west-2/apps/tailscale-ci-api-proxy/argocd` | Authenticated Kubernetes API proxy. The chart renders nothing by default. Automated sync, pruning and retries stay disabled. Terraform omits runtime Helm parameters. Kuma checks the StatefulSet. Protected plan and apply checks verify endpoint access. | tailscale, prometheus |
 | `octelium-public` | `octelium-public` | `clusters/homelab/apps/octelium-public` | `IaC/homelab/us-west-2/apps/octelium-public/argocd` | Retained Application with only the Namespace in its Kustomization. Former connector, API and client transport were retired. Remove the registration only after its remaining stack dependencies are migrated | external-secrets, istio |
-| `public-tunnel` | `public-tunnel` | `clusters/homelab/apps/public-tunnel` | `IaC/homelab/us-west-2/apps/public-tunnel/argocd` | Shared `cloudflared` connector. Routes scoped Mastodon federation/media, Fleet device check-in, and retained n8n and Policy Bot callbacks through Istio. OpenWiki and Bazel cache use dedicated identities and strict ambient mTLS. The [ingress allowlist](../../clusters/homelab/apps/public-tunnel/configmap.yaml) ends in a 404 fallback | external-secrets, istio |
+| `public-tunnel` | `public-tunnel` | `clusters/homelab/apps/public-tunnel` | `IaC/homelab/us-west-2/apps/public-tunnel/argocd` | Shared `cloudflared` connector. Routes scoped Mastodon federation/media and retained n8n and Policy Bot callbacks through Istio; Fleet device check-in was retired. OpenWiki and Bazel cache use dedicated identities and strict ambient mTLS. The [ingress allowlist](../../clusters/homelab/apps/public-tunnel/configmap.yaml) ends in a 404 fallback | external-secrets, istio |
 | `prometheus`           | `monitoring`       | `clusters/homelab/apps/prometheus`              | `IaC/homelab/us-west-2/apps/prometheus/argocd`           | persistent metrics, Alertmanager state, Argo CD scrape config, Alertmanager Discord/OpenClaw notification secrets, hourly unresolved-alert reminders, and explicit recovery revisions for hung operator and kube-state-metrics pods                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | external-secrets, platform-storage                                                                                  |
 | `devlake` | `monitoring` | `clusters/homelab/apps/devlake` | `IaC/homelab/us-west-2/apps/devlake/argocd` | [Delivery metrics and recovery](#devlake-delivery-metrics) | external-secrets, istio, platform-storage |
 | `grafana`              | `monitoring`       | `clusters/homelab/apps/grafana`                 | `IaC/homelab/us-west-2/apps/grafana/argocd`              | persistent config; Homelab, Argo CD, GitHub PR, and aggregate Harbor-CVE security dashboards; platform and workload alerts with hourly reminders; Kubernetes, backup, node, and public GitHub API health monitoring                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | external-secrets, cert-manager, istio, prometheus, platform-storage                                                 |
@@ -588,18 +539,10 @@ need cluster-scoped resources use a project that grants them. For example,
 ## Mesh Policy Summary
 
 The [AFFiNE](../../clusters/homelab/apps/affine/cilium-networkpolicy.yaml)
-and [Fleet](../../clusters/homelab/apps/fleet/cilium-networkpolicy.yaml)
-server egress policies select each server and its migration container. They
-allow CoreDNS and HBONE to each server's own database and Redis. AFFiNE uses
-local blob storage and has Copilot disabled. Fleet also allows HTTPS to
-`api.push.apple.com` for MDM pushes and `fleetdm.com` for APNs CSR signing.
-Fleet's DNS proxy learns those FQDNs from CoreDNS answers.
-[Server egress requirements](https://fleetdm.com/docs/deploy/reference-architectures#apple-mdm).
-
-During the Cilium audit, verify cold-start datastore access, AFFiNE workspace
-reads and writes, and a Fleet device command acknowledgement. Check Fleet's
-DNS and HTTPS verdicts and separately verify the certificate renewal path
-before enforcement.
+server egress policy selects its server and migration container. It allows
+CoreDNS and HBONE to AFFiNE's own database and Redis. AFFiNE uses local blob
+storage and has Copilot disabled. Fleet-specific policy and device-check-in
+requirements were removed with the Fleet runtime.
 
 Istio ambient is committed for the `affine`, `ai`, `automation`, and `monitoring`
 namespaces. The source of truth is `openwiki/guides/runtime-isolation.md` plus the
@@ -617,10 +560,10 @@ namespaces. The source of truth is `openwiki/guides/runtime-isolation.md` plus t
   Istio gateway. The separately declared Funnel callbacks use Traefik's isolated
   listener. Policy Bot uses a dedicated tokenless ServiceAccount, STRICT
   ambient mTLS, and an Istio ALLOW rule for only the gateway and Traefik on TCP
-  8080. `n8n-postgres` has a NetworkPolicy that documents n8n-only
-  database access, but the current flannel CNI does not enforce NetworkPolicy
-  yet. The namespace is not default-denied because callback traffic and
-  database source-identity validation still need live validation after rollout.
+  8080. The `n8n-postgres-ambient` Cilium policy admits the n8n workload
+  and service account over HBONE on TCP 15008. Check the database's
+  `n8n-postgres-allow-n8n` authorization policy and exercise a callback
+  and a database query separately after rollout.
 - Kagent's alert adapter uses STRICT ambient mTLS and permits only the
   Alertmanager principal on TCP 8080. Its native policy declares Alertmanager
   HBONE and kubelet probe ingress, and egress to the Kagent controller over
@@ -650,8 +593,8 @@ namespaces. The source of truth is `openwiki/guides/runtime-isolation.md` plus t
   serves admission and metrics on the same TLS listener. Only Prometheus
   may scrape through HBONE. The API server has no mesh principal, so
   retain native TLS on TCP 10250. Cilium limits direct traffic to the
-  API server, control-plane tunnel and ambient health probes. This limit
-  becomes effective once audit mode ends. The operator and certificate
+  API server, control-plane tunnel and ambient health probes. Check that
+  the serving endpoint enforces ingress with audit disabled. The operator and certificate
   Jobs use separate identities and need only TCP 6443 to the API server.
   Check both hook Jobs, the HTTPS scrape and server dry runs with a valid
   and an invalid PromQL expression. A successful sync alone cannot prove
@@ -670,8 +613,13 @@ namespaces. The source of truth is `openwiki/guides/runtime-isolation.md` plus t
   a session token into generated agent Pods. CoreDNS includes the staged
   backup ServiceAccount. Keep capture suspended and the QNAP writer outside
   the active base.
-- `media` stays out of ambient while Deluge Gluetun/WireGuard and the media app
-  ingress model need a repo-owned waypoint or equivalent policy design.
+- `media` opts individual Pods into ambient. Check redirection on Radarr,
+  Sonarr, Prowlarr, Seerr and the media and Dispatcharr PostgreSQL Pods.
+  The namespace has a STRICT default. Deluge stays outside ambient for
+  Gluetun and WireGuard. Its [Cilium ingress rules](../../clusters/homelab/apps/deluge/networkpolicy.yaml)
+  admit the dedicated Envoy proxy, Sonarr, Radarr and Cleanuparr on TCP
+  8112 and Prometheus on TCP 9797. Verify the [original media routes](../runbooks/cilium.md#verify-private-media-and-gateway-traffic)
+  and confirm an unlisted caller is denied before changing enrollment.
 
 The [connector policies](../runbooks/public-tunnel.md#connector-and-cache-policy)
 limit Cloudflare and DNS egress, retain the shared gateway over TLS and
@@ -680,7 +628,7 @@ connector principal on TCP 8080. Neither origin initiates connections.
 Harbor metrics ingress is scoped to Prometheus. Harbor nginx and Mastodon
 retain declared Istio gateway peers, and Harbor nginx also declares Traefik
 and same-namespace bootstrap peers. Mastodon declares ambient HBONE on
-TCP/15008. Flannel does not enforce these NetworkPolicies. Require the existing
+TCP/15008. Check Cilium enforcement in both directions. Require the existing
 isolated canary and traffic checks before claiming packet-level enforcement.
 The retired Cordium bootstrap peers and `octelium-client` bridge do not provide
 current ingress.

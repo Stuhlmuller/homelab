@@ -304,7 +304,6 @@ spec:
                 - affine-tailnet
                 - deluge-tailnet
                 - dispatcharr-tailnet
-                - fleet-tailnet
                 - grafana-tailnet
                 - harbor-tailnet
                 - home-assistant-tailnet

@@ -18,7 +18,7 @@ rules:
     verbs: [list]
   - apiGroups: [gateway.networking.k8s.io]
     resources: [gateways]
-    resourceNames: [opengym, seerr, uptime-kuma, immich, fleet, home-assistant, adguard-admin, harbor]
+    resourceNames: [opengym, seerr, uptime-kuma, immich, home-assistant, adguard-admin, harbor]
     verbs: [get]
   - apiGroups: [""]
     resources: [pods]
