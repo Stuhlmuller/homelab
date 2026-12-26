@@ -3,15 +3,15 @@ type: runbook
 title: "Repo CI/CD Rules"
 description: "Repo CI/CD Rules for the homelab."
 tags: [homelab, guides]
-verified:
-  - by: openwiki/0.7.0
-    at: 2026-12-26T06:10:24.539Z
 sources:
   - id: openwiki-source-cb3a8a3b9e69747d8a6feacf
     resource: repo://.policy.yml
   - id: openwiki-source-8037e2358a2c4f9b2c722a11
     resource: repo://AGENTS.md
-generated: { by: "codex", at: "2026-12-26T06:10:24.539Z" }
+generated: { by: "codex", at: "2026-12-26T11:07:41.164Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T11:07:41.164Z
 ---
 
 # Repo CI/CD Rules
@@ -38,6 +38,7 @@ generated: { by: "codex", at: "2026-12-26T06:10:24.539Z" }
 - All operational dispatches must be documented in `openwiki/guides/repo-rules.md` with owner, purpose, and authorization requirements.
 - Storage operators run the [dedicated QNAP rehearsal](storage-nfs.md#cross-node-rehearsal-on-the-dedicated-export) locally after authorizing the export. Keep the test mounts outside GitOps and CI.
 - Run the [NORA Grafana import](../operations/harbor-oci.md#grafana-artifact-import) from a LAN checkout. Remove its temporary egress policy after each run.
+- Run [Harbor OCI verification](harbor-tailscale-production.md#local-oci-verification) locally with the project reader. Keep manual pulls and receipts outside CI.
 
 ### Descheduler enrollment maintenance
 

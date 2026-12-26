@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:9195717aa92427a6d364e2ae31a4c3d2a121eae0bb27bb5267a427f51a16c55a",
+  "pageVersion": "sha256:09c1ddfff6f284a6362c440e374dd2434d5f82fcbd749f9b7d3577c814b4e43e",
   "claims": [
     {
       "id": "claim_81d091bfd2d74d578b85cb519e8ce854",
@@ -26,7 +26,7 @@
     },
     {
       "id": "claim_ae857b01a1394207bcdfcaa2e3b73145",
-      "statement": "OpenClaw allows 3600 seconds for startup and defaults to 3600 seconds for interactive execution.",
+      "statement": "OpenClaw allows 5400 seconds for startup and defaults to 3600 seconds for interactive execution.",
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/openclaw/assistant/config.json#L15-L15",
@@ -34,7 +34,7 @@
         },
         {
           "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L487-L488",
-          "version": "repo-lines-v1:sha256:981fdda88d0d12c85f2adc480c0da96fdfb5df966171845b45ac42eef431539e:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjZlNGI0MWJkMTZlZmJiZWM4NWYxNTkyOTY5NTliNzAyNmQ0NzJmNTA2YzliMWM4ZDNjYjVjZmQ0YjA4YzhlNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmUyNGVlZTBkZTUwMDhmYzI3MDUzMjIyNzI1MjBhZGQxZGFmODZkNWUyMDQ5MmNlYWNiY2ZkMWRhM2M4Y2JhOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWY0YzZjODc3ZDRlMjBkZGI0MzA4MmUyZDZjMGU5ZTU5ZWQ0YmRiNTJlMDYyN2JkNDFlODcwYmViZTYxYmIzZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGZiZDA3YzIyOTIzY2U0NThiOGRiOTI2MGM5MzgxODMzMDE0NGZkOTE4NGNlZDFmODNkZDFkZmNlNDRlMjY5NyJ9"
+          "version": "repo-lines-v1:sha256:7639c762ecbad4e2c5294a5952edd5067fc4bd1f3b556a8c06a38eccec20b22a:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2IzMGE3ZjBkM2U3MGVhMjRjNDVmZDgzYmVlYzRkOGY0NjViYzlkM2FiOWNmNmFhNDZmN2QyN2IzOWJmZmRlMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmUyNGVlZTBkZTUwMDhmYzI3MDUzMjIyNzI1MjBhZGQxZGFmODZkNWUyMDQ5MmNlYWNiY2ZkMWRhM2M4Y2JhOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWY0YzZjODc3ZDRlMjBkZGI0MzA4MmUyZDZjMGU5ZTU5ZWQ0YmRiNTJlMDYyN2JkNDFlODcwYmViZTYxYmIzZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGZiZDA3YzIyOTIzY2U0NThiOGRiOTI2MGM5MzgxODMzMDE0NGZkOTE4NGNlZDFmODNkZDFkZmNlNDRlMjY5NyJ9"
         }
       ]
     },
@@ -99,6 +99,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T11:10:13.937Z"
+    "at": "2026-12-26T11:15:12.781Z"
   }
 }

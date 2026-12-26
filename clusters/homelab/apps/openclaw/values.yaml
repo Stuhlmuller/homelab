@@ -484,7 +484,7 @@ controllers:
               httpGet:
                 path: /
                 port: 8080
-              failureThreshold: 720
+              failureThreshold: 1080
               periodSeconds: 5
               timeoutSeconds: 3
           readiness:

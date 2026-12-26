@@ -21,7 +21,7 @@ sources:
 generated: { by: "codex", at: "2026-12-26T07:22:52.690Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T11:10:13.937Z
+    at: 2026-12-26T11:15:12.781Z
 ---
 
 # Application Notes
@@ -287,8 +287,11 @@ state-aware rollback.
 On September 27, the upgraded gateway entered a 47-restart loop: it bound HTTP
 after 87 seconds but remained event-loop-blocked while starting Discord, so the
 two-minute startup probe terminated it before startup settled. The startup
-budget was then raised to six minutes. The 2026.11.4 session migration
-outlasted both 15 and 30 minutes. Startup now allows one hour.
+budget was then raised to six minutes. The 2026.11.4 startup repair was interrupted
+with both 15-minute and 30-minute budgets. On December 26 the retained session
+import reached 6,435 rows and was still patching entries when kubelet stopped
+the app. Allow 90 minutes for cold startup. Check the app logs for import
+progress and remeasure after migration before shortening this window.
 Readiness still removes an unresponsive pod quickly,
 and the existing six-minute liveness budget still bounds a later hang.
 The recovered pod then exceeded its `6Gi` aggregate ephemeral-storage limit and
