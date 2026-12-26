@@ -1,35 +1,6 @@
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: maintainerr
-  namespace: media
-spec:
-  ingress:
-  - from:
-    - namespaceSelector:
-        matchLabels:
-          kubernetes.io/metadata.name: traefik
-      podSelector:
-        matchLabels:
-          app.kubernetes.io/name: traefik
-    - podSelector:
-        matchLabels:
-          app.kubernetes.io/name: maintainerr
-    - podSelector:
-        matchLabels:
-          app.kubernetes.io/name: maintainerr-reconcile
-    ports:
-    - port: 6246
-      protocol: TCP
-  podSelector:
-    matchLabels:
-      app.kubernetes.io/name: maintainerr
-  policyTypes:
-  - Ingress
----
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
   name: maintainerr-config-backup
   namespace: media
 spec:
@@ -40,37 +11,58 @@ spec:
   - Ingress
   - Egress
 ---
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
 metadata:
-  name: maintainerr-reconcile
+  name: maintainerr
   namespace: media
 spec:
-  podSelector:
+  endpointSelector:
     matchLabels:
-      app.kubernetes.io/name: maintainerr-reconcile
-  policyTypes:
-  - Ingress
+      k8s:app.kubernetes.io/name: maintainerr
+      io.cilium.k8s.policy.serviceaccount: maintainerr
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+            k8s:gateway.envoyproxy.io/owning-gateway-name: maintainerr
+            k8s:gateway.envoyproxy.io/owning-gateway-namespace: media
+            io.cilium.k8s.policy.serviceaccount: envoy-media-maintainerr-febc77d8
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            k8s:app.kubernetes.io/name: uptime-kuma
+            io.cilium.k8s.policy.serviceaccount: uptime-kuma
+      toPorts:
+        - ports: [{port: "15008", protocol: TCP}]
 ---
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
 metadata:
-  name: uptime-kuma-6246
+  name: maintainerr-strict-mtls
   namespace: media
 spec:
-  podSelector:
+  selector:
     matchLabels:
       app.kubernetes.io/name: maintainerr
-  policyTypes:
-  - Ingress
-  ingress:
-  - from:
-    - namespaceSelector:
-        matchLabels:
-          kubernetes.io/metadata.name: monitoring
-      podSelector:
-        matchLabels:
-          app.kubernetes.io/name: uptime-kuma
-    ports:
-    - protocol: TCP
-      port: 6246
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: maintainerr-clients
+  namespace: media
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: maintainerr
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/envoy-gateway-system/sa/envoy-media-maintainerr-febc77d8
+              - cluster.local/ns/monitoring/sa/uptime-kuma
+      to:
+        - operation:
+            ports: ["6246"]

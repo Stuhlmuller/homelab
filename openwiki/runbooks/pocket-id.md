@@ -12,10 +12,10 @@ sources:
     resource: repo://clusters/homelab/apps/pocket-id/storage.yaml
   - id: openwiki-source-1a87d5e6e475cb365af108da
     resource: repo://clusters/homelab/apps/uptime-kuma/status-pages/httproute.yaml
-generated: { by: "codex", at: "2026-12-26T16:21:26.378Z" }
+generated: { by: "codex", at: "2026-12-26T19:20:05.955Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T16:21:26.378Z
+    at: 2026-12-26T19:20:05.955Z
 ---
 
 # Pocket ID enrollment and recovery
@@ -514,7 +514,7 @@ and [application](../guides/sso-apps.md) guides for the machine paths.
 | NOFX a4d5dc78247d | Local and JWT | Retain | trading-admins proposed | Native accounts | Retained | No | Paused | No verified provider for trading sessions. Keep trading stopped. |
 | OpenClaw 2026.9.5 | Token and pairing | [Trusted proxy](https://docs.openclaw.ai/gateway/trusted-proxy-auth) candidate | ai-admins proposed | Verify mapping | Token | Untested | Paused | Verify allowlist, origin, WebSockets and pairing. Preserve CLI access. |
 | Compass 4bc3722255a9 | Open on tailnet | Unchanged | None | Shared | None | N/A | Ready | Preserve dashboard access and independent checks on linked apps. |
-| Maintainerr 89dc965ed21a | Open on tailnet | Unchanged | None | Shared | None | N/A | Paused | Keep existing network restrictions. Do not activate for testing. |
+| Maintainerr 89dc965ed21a | Open on tailnet | Unchanged | None | Shared | None | N/A | One replica requested | See the [Maintainerr runbook](../guides/maintainerr.md) for access and rollout verification. |
 
 <!-- markdownlint-enable MD013 -->
 
