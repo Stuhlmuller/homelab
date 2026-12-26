@@ -156,11 +156,11 @@
       "completedRunId": "0e338627-d250-4207-896a-2a430970b731"
     },
     "/openwiki/guides/sso-platform.md": {
-      "gitHead": "893da5d11e793c73f05f7cb5574f6ed6230faf8a",
-      "sourceFingerprint": "sha256:1f3c820957f167b1549b9a86b4daaaaa4fdadd431fbbc9c5ee7f1f8e4c2e0552",
-      "pageVersion": "sha256:7f88ae80973580f39b3c2e58ec11bf93c1a963260c4a5d0d01661a32914cb62c",
+      "pageVersion": "sha256:9d960db17ba7b4987f538476ba7e097c54754cdc25978d01341dccde6cefd7e3",
       "completedBy": "codex",
-      "completedRunId": "98fd7f0e-87b1-4113-9b68-f3689211aa19"
+      "completedRunId": "cd6d65f5-31cb-431a-b1f3-182292e53c49",
+      "gitHead": "588d88fa1141fce17d69711f94092527a2d2b705",
+      "sourceFingerprint": "sha256:f8ce3948b7b2c31bc89df51adeb4190c4531550a458ccd2a0b8c3781ac36f143"
     },
     "/openwiki/guides/storage-nfs.md": {
       "gitHead": "c72c83fcbd0dc7661fcc54a45ba5343f1abd1aa5",
@@ -233,11 +233,11 @@
       "completedRunId": "322e5c88-b21d-4901-a430-9bc7edeb7af3"
     },
     "/openwiki/operations/validation-gates.md": {
+      "gitHead": "209dc68116720e5a10ae137be309a5bfa20f2b98",
+      "sourceFingerprint": "sha256:e87ce7c24ae6d4c7f1ea78551a9b5cd80ef19f9664c25bd210fadfed8c6e81ad",
       "pageVersion": "sha256:ba0e0da7a2ef1f06d93663de6a2e9aeca5726aa6dfb9f120d55492003b59973e",
       "completedBy": "codex",
-      "completedRunId": "705e902d-6ece-4ff1-933b-364a3e0af174",
-      "gitHead": "209dc68116720e5a10ae137be309a5bfa20f2b98",
-      "sourceFingerprint": "sha256:e87ce7c24ae6d4c7f1ea78551a9b5cd80ef19f9664c25bd210fadfed8c6e81ad"
+      "completedRunId": "705e902d-6ece-4ff1-933b-364a3e0af174"
     },
     "/openwiki/operations/wiki-maintenance.md": {
       "gitHead": "955d8da6614c54d546c8bb5dcb70ba6bed194b8e",
@@ -373,11 +373,11 @@
       "completedRunId": "00a7376b-f13c-4697-9c08-dd8e6bfd595a"
     },
     "/openwiki/runbooks/pocket-id.md": {
-      "pageVersion": "sha256:38bbbd75bfe566abb16b1fd08ad4b5bf37962652be44b0ab262e5511e2ad1e8d",
+      "pageVersion": "sha256:7105afc8b837d2517394d58d71babc4faa9cea40efce6b27b2ad164eefdae5eb",
       "completedBy": "codex",
-      "completedRunId": "705e902d-6ece-4ff1-933b-364a3e0af174",
-      "gitHead": "209dc68116720e5a10ae137be309a5bfa20f2b98",
-      "sourceFingerprint": "sha256:e87ce7c24ae6d4c7f1ea78551a9b5cd80ef19f9664c25bd210fadfed8c6e81ad"
+      "completedRunId": "cd6d65f5-31cb-431a-b1f3-182292e53c49",
+      "gitHead": "588d88fa1141fce17d69711f94092527a2d2b705",
+      "sourceFingerprint": "sha256:f8ce3948b7b2c31bc89df51adeb4190c4531550a458ccd2a0b8c3781ac36f143"
     },
     "/openwiki/runbooks/runtime-isolation.md": {
       "gitHead": "a3d39823d95c85cdb216cc685beaf518b396cfc7",
