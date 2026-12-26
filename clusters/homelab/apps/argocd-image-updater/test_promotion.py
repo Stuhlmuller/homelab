@@ -388,7 +388,7 @@ class MediaTests(unittest.TestCase):
                 "kubernetes",
                 side_effect=lambda path: (
                     self.restore
-                    if path.endswith("/media-postgres-restore-verification")
+                    if path.endswith("-restore-verification")
                     else self.job
                     if "cronjobs/" in path
                     else self.deploy
@@ -595,6 +595,17 @@ class MediaTests(unittest.TestCase):
                     ),
                 ):
                     self.assertFalse(p.backups_current(name, 1000))
+
+    def test_mastodon_postgres_waits_for_its_own_restore(self):
+        repo = "mirror/docker.io/library/postgres"
+        targets = [("mastodon", {}, False)]
+        self.assertEqual(p.require_recovery(repo, "18", self.new, targets), self.new)
+        base = "/apis/batch/v1/namespaces/mastodon/cronjobs/mastodon-"
+        p.kubernetes.assert_any_call(base + "backup")
+        p.kubernetes.assert_called_with(base + "restore-verification")
+        self.assertIsNone(p.require_recovery(repo, "18", self.new, []))
+        self.job["status"]["lastSuccessfulTime"] = "1970-01-01T00:00:02Z"
+        self.assertIsNone(p.require_recovery(repo, "18", self.new, targets))
 
     def test_restore_must_start_after_latest_backup(self):
         self.job["status"]["lastSuccessfulTime"] = "1970-01-01T00:00:03Z"
