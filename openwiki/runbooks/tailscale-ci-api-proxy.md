@@ -36,10 +36,12 @@ supports a `k8s-proxy` image override and resource reservations. Generic
 rejects that wrong image family and init-container overrides for this type;
 image syntax alone does not establish binary provenance.
 
-When enabled, `image.digest` is required and must be `sha256:` followed by 64
-lowercase hexadecimal characters. The chart constructs only
+When enabled, `image.digest` accepts an independently admitted SHA-256 digest
+or the Image Updater reference for the same Harbor repository and `v1.102.3`.
+The chart strips only that exact prefix, validates 64 lowercase hexadecimal
+digits after `sha256:` and constructs only
 `harbor.stinkyboi.com/proxy-dockerhub/tailscale/k8s-proxy@<digest>`. It stores no
-runtime image version or digest and cannot override the repository. Supply the
+runtime digest and cannot override the repository. Supply the
 independently verified digest through reviewed runtime values for offline
 rendering; do not use the shared operator/tailscale image digest.
 

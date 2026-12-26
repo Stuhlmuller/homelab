@@ -5,7 +5,7 @@ description: "Independent application recovery (HOME-2) for the homelab."
 tags: [homelab, guides]
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T08:44:09.977Z
+    at: 2026-12-26T17:01:21.012Z
 sources:
   - id: openwiki-source-3b8bd275982544d15aed355b
     resource: repo://clusters/homelab/apps/devlake/backups.yaml
@@ -15,7 +15,7 @@ sources:
     resource: repo://clusters/homelab/apps/dispatcharr/postgres-statefulset.yaml
   - id: openwiki-source-41738fe6f6e5509f8b21ebde
     resource: repo://clusters/homelab/platform/storage/kagent-postgres-nfs41/kustomization.yaml
-generated: { by: "codex", at: "2026-12-26T08:44:09.977Z" }
+generated: { by: "codex", at: "2026-12-26T17:01:21.012Z" }
 ---
 
 # Independent application recovery (HOME-2)
@@ -95,7 +95,7 @@ for data from the retired workloads.
 
 ## Langfuse Valkey restart on the same claim
 
-The [single Valkey writer](../../clusters/homelab/apps/langfuse/datastores.yaml)
+The Helm chart’s [single Valkey writer](../../clusters/homelab/apps/langfuse/identity-chart/templates/datastores.yaml)
 prefers a large worker and can fall back to Acer. The small worker lacked
 the 512 MiB limit in addition to batch and portable Pod headroom. Keep
 Valkey out of Descheduler. Allow two minutes for shutdown because the
