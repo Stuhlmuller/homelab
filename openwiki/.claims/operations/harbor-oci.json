@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:77bce06d31567374240604a90d09f2135effc5dc0ac0a5c7d1f4a4ba66e74187",
+  "pageVersion": "sha256:30232aabb752ba37d86864dc6194bc1daa070b092a8e1a3ef055c665d3e497ca",
   "claims": [
     {
       "id": "claim_0a59e498ea474869b56bee24c9a1f386",
@@ -163,10 +163,20 @@
           "version": "repo-lines-v1:sha256:abdb39210dfce34c46a43b1dc3aae57cc90a75ddf6084d4934fb913ad37bac5e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc5ODQzZWFmNDY5ZjIzNTVkMTRiNWRjYmY2Y2U4OWRmZDg4YWJiNGQ3ZGNjMGNmZmU5MWNlYjllNDA1MzQxNTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4MWJmODE1OGViNDcwYjNhYTc1Y2E1NTllOWU4Y2EwZDZlYTY0NzM0OTA2N2VlZmI2NTc3N2I5ZDVmNDgyMDAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcyYWZhZWUxMjIzMDEwMzZjZjE5MWViYjYzNjc3N2RkZmJjZGYyY2ExZGY3YTk3MTI2ZDgwZTk4NjNhMmY5OTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZlOTBjZGRhYjliYmI3YzdjYTYwYzNiMTU0ODgzN2YwOTlkMDYzMmQ3ZTU1ZDViZjdiM2VmMjM2MDk5MzljMjcifQ"
         }
       ]
+    },
+    {
+      "id": "claim_58a5ddcba4354935b2ce77d5ef409c62",
+      "statement": "NORA enables the gems registry with persistent storage on the retained QNAP NFSv4.1 storage class.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/nora/values.yaml#L24-L33",
+          "version": "repo-lines-v1:sha256:1e5a0ba20b0cc7e5a919aeabbe70b1527fd79c6f73c6996692d721d9f74b4049:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRlOWU2MjE2YTk0NWNmM2M1ZGQ0NzY1NWY1ZDgyZTcxMmJkMTA3MTBiNDNmOTdlZWFhNTgxOWIxMjUxMzE5NTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFiOTQyYzg1Njk0YTY3ZDNmMTc3ZGFkZjAxOWY4N2E5ZjQzZDI5M2Y3ZjQyOTQ1N2Y3YWU5YzNjYjFmM2QyNzYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYwNWJjNmEyNDk5YzI3NmQyZTgwZTgzYzRkNjJhZGUxZjZmMGY4Mzg3OTc0N2M4Yzk2MTRlZjE3YTg1NWUwMGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVkNTgwNzNhZTY2MGJlNWUxNDU5NmI5YWIwMzgxNmM4NWQ2ZjQ5YTkzMDVlMDgwNTVkMTNkZGM2MjExZTIxMWIifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T07:33:39.828Z"
+    "at": "2026-12-26T13:24:02.842Z"
   }
 }
