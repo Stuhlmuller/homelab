@@ -19,3 +19,7 @@ affinity:
             - key: homelab.stuhlmuller.dev/batch-memory
               operator: In
               values: [6gi-plus]
+
+# Keep serving discovery while the Service drops the terminating endpoint.
+args:
+  - --shutdown-delay-duration=10s
