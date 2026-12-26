@@ -33,6 +33,7 @@ PROJECTS = {
 }
 SETTINGS = {"self_registration": False, "project_creation_restriction": "adminonly"}
 PROXY_CACHES = {
+    "proxy-codeberg": ("https://codeberg.org", "docker-registry"),
     "proxy-dockerhub": ("https://hub.docker.com", "docker-hub"),
     "proxy-ghcr": ("https://ghcr.io", "github-ghcr"),
     "proxy-quay": ("https://quay.io", "docker-registry"),
