@@ -45,6 +45,10 @@ inputs = {
       {
         name  = "runbook"
         value = "https://github.com/Stuhlmuller/homelab/blob/main/openwiki/operations/harbor-oci.md#ownership-and-access"
+      },
+      {
+        name  = "chart handoff"
+        value = "https://github.com/Stuhlmuller/homelab/blob/main/openwiki/guides/argocd-image-updater.md#change-selectors-pause-and-edit-sources"
       }
     ]
   }

@@ -8,6 +8,7 @@ resources:
   - default-appproject.yaml
   - appproject.yaml
   - workloads-appproject.yaml
+  - renovate-priority.yaml
   - agentbox-workspaces.yaml
   - agentbox-storage-policy-appproject.yaml
   - application.yaml

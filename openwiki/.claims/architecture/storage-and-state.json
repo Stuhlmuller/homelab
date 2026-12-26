@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:63a8aa8a5321200358ecdabacca19d92185a9144577a1383819501071f3a62f3",
+  "pageVersion": "sha256:00ed44dc3778e655a76e36abb745ea4ccd734966034ed64c1acd6e1886f4d214",
   "claims": [
     {
       "id": "claim_811fecbf7d96434297a5c741d52e0d91",
@@ -60,7 +60,7 @@
         },
         {
           "resource": "repo://clusters/homelab/apps/renovate/kustomization.yaml",
-          "version": "repo-file-v1:sha256:9032b81a2493f4153c1293edb6295a820cabc6e8e8b7d8bbb32e89e614841321"
+          "version": "repo-file-v1:sha256:203d32749dd6257aa488d5c5af30ca38d7490a98ef66089f97b3c1b196881d71"
         }
       ]
     },
@@ -79,11 +79,11 @@
       "statement": "The SSM parameter unit retains Fleet and Sure database credentials independently of the retired workloads.",
       "evidence": [
         {
-          "resource": "repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl#L159-L173",
+          "resource": "repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl#L150-L164",
           "version": "repo-lines-v1:sha256:7a9fc252df69367c6034c366b205656c88b8e46af70a4debeb089a384be64ec0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEwOWUwNTYzNmM2OWJkMzhjY2VmZWY2MTg3NTYzMzBiN2JmN2NhZTFjZTRiZDY1NWEyYjgxMmE5MDhmYWMxMDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjczMTBhOWQzNzQwM2Y4YWY3ZmU3M2E2OGU2ZjlkNzJlNTczNTFmYWFmNmQ2OGZkMTk4ZmEyZmRlYzg0ZjZmYmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5ODI2ZDA0MzVjNzc0NzVhNjFiMDQ3MzMwN2VlNzE5MjA0MGYxMjhkNTZlZjljZmI3NmU3NjBmZjE1NmE3ZGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMxMmYzNjVmYjA3YjcxYjcxZmQyNmNhODg3MTk4Njg3MDMwZGI0NzBmZjA0YTQ1YmUxM2U4NjY2N2M3NWYwOGMifQ"
         },
         {
-          "resource": "repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl#L854-L863",
+          "resource": "repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl#L905-L914",
           "version": "repo-lines-v1:sha256:f9e5478bbcb87e8c0243aee0b714b2ab8a240bc5a2e3adcb33e780d37bbc5103:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlkYzI0NmNjNDI5MmY3ZWM2ZGQ3OGI4OGRiMTc4YzExOWU4NjI5OTQyNjdjMTQ0MTM2MjZjMGI0Y2QzMDcyZGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFmOTRiOTljODAxM2Q3MGNmYWI1ZTBjNWY1OWVlMGU5ZTI3YjMzYmZjNWMxMTc1NTVjMDVhNTRmN2EyMzZhNzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY5NGY1ODJmMjkzM2Q5MmIxNjYwNGY4NzVjYTBmOTRlNzRhZjU4YmJiNjEyZWZkMmU0OGQ5YWMwOTc3MjUyZTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgzOTQ1ZGU1MTJlYzRiNTk4OGFjYjIwOTRjMDNiNWNjMzE3YjVmZjU2Y2U1NDE0Njc4YjJmOTQ4MTAwNzYwMTkifQ"
         }
       ]
@@ -91,6 +91,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T07:03:58.984Z"
+    "at": "2026-12-26T07:26:23.750Z"
   }
 }
