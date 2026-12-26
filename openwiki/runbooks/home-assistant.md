@@ -9,9 +9,42 @@ tags: [homelab, operations]
 
 Home Assistant Container runs one instance on Talos. Use
 <https://home.stinkyboi.com> over Tailscale with native Home Assistant
-authentication. The private DNS view points to Traefik's private Service.
-Only the websecure listener serves this host using the existing wildcard
-certificate. The backend remains a ClusterIP on TCP 8123.
+authentication behind the [dedicated Envoy gateway](../../clusters/homelab/apps/home-assistant/gateway.yaml).
+The backend remains a ClusterIP on TCP 8123.
+
+## Pocket ID
+
+Use the [upstream integration](https://github.com/christiaangoossens/hass-oidc-auth/releases/tag/v1.4.0)
+on the retained config volume. The chart mounts the [login settings](../../clusters/homelab/apps/home-assistant/login.yaml)
+and generated client secret read-only in the application container.
+The issuer enforces `home-users`. Keep API tokens, Companion sessions,
+webhooks and WebSocket authentication native.
+
+1. On a replacement volume, restore the original owner and verify
+   independent local access first. Install the unmodified contents of
+   `hass-oidc-auth.zip` v1.4.0 under `/config/custom_components/auth_oidc`.
+   Verify SHA-256
+   `b0d27b8128ccc9bdca9f0962fd5fa44c5c790c34fa6c01851b73a8ac4b43a0fb`.
+   The pinned container includes aiofiles and joserfc.
+2. Preserve other settings in `/config/configuration.yaml` and add
+   `auth_oidc: !include /run/home-login/login.yaml` once. Validate the
+   configuration and restart. Verify discovery from the container and
+   the exact S256 callback at `https://home.stinkyboi.com/auth/oidc/callback`.
+3. The steady configuration requires an existing subject binding.
+   For initial linking, independently verify the owner of both accounts,
+   exact case-sensitive local username and exclusive client membership.
+   Username linking can bypass local MFA. Enable it only for that
+   supervised first login. Restore the managed settings, restart and
+   verify the same owner ID, a single OIDC credential and a second login.
+   Never enable username matching for a shared group. Adding an unlinked
+   member alone cannot create a Home Assistant user.
+4. Test the [local login](https://home.stinkyboi.com/?skip_oidc_redirect=true),
+   dashboard and Companion app. Revoke Pocket ID group membership and
+   the user's Home Assistant refresh tokens when removing access.
+   Review local credentials separately.
+5. For rollback, remove the auth_oidc include and restart before
+   withdrawing mounts, client or network permissions. Keep the retained
+   authentication store intact. Never restore a temporary linking option.
 
 ## First setup and recovery
 
@@ -21,25 +54,25 @@ and recovery.
 
 ```sh
 kubectl -n home-assistant port-forward svc/home-assistant 8123:8123
-kubectl -n traefik get pods -l app.kubernetes.io/name=traefik -o wide
+kubectl -n envoy-gateway-system get pods -l gateway.envoyproxy.io/owning-gateway-name=home-assistant -o wide
 ```
 
 Open <http://127.0.0.1:8123> and finish onboarding. In **Settings → System →
 Network → HTTP server**, enable **Trust X-Forwarded-For** and enter only the
-current Traefik Pod IPs under **Trusted proxies**. Confirm the change within
+current Envoy Pod IPs under **Trusted proxies**. Confirm the change within
 five minutes after restart. Reconnect the tunnel if necessary. Repeat after
 a proxy IP changes and remove retired IPs. A stale list can cause HTTP 400.
 [Home Assistant stores HTTP settings](https://www.home-assistant.io/integrations/http/)
-on the retained claim after YAML migration. Leave configuration.yaml intact.
+on the retained claim after YAML migration. Keep proxy settings in the UI.
 
 ## Verify private access
 
-Cilium allows Traefik's service account over HBONE on TCP 15008 and the
+Cilium allows the dedicated gateway's service account over HBONE on TCP 15008 and the
 rewritten kubelet probes. Strict mTLS and the Istio allow rule restrict
-application traffic to Traefik's principal on TCP 8123. Mesh default deny
-and DNS-only egress remain in force.
+application traffic to the dedicated gateway's principal on TCP 8123. Mesh default deny
+and the [egress policy](../../clusters/homelab/apps/home-assistant/egress-policy.yaml) remain in force.
 
-Check that tailnet DNS returns the private Traefik address and public DNS
+Check that tailnet DNS returns the private gateway address and public DNS
 has no record. Verify the HTTPS frontend, a 401 from unauthenticated
 `/api/`, and an `auth_required` message from `wss://home.stinkyboi.com/api/websocket`.
 Sign in and verify the dashboard. Confirm an unrelated workload still
