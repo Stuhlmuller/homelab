@@ -6,7 +6,6 @@ from __future__ import annotations
 import json
 import os
 import re
-import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -40,7 +39,9 @@ def apply_args(
     if not is_ancestor(base_sha, head_sha):
         raise ValueError("apply range start must be an ancestor of the current main commit")
 
-    return ["--filter", f"[{base_sha}...HEAD]", "--filter-allow-destroy"]
+    # The Terragrunt GitHub Action preserves quotes in tg_command. Use the
+    # equals form so the filter arrives as one argument without quote chars.
+    return [f"--filter=[{base_sha}...HEAD]", "--filter-allow-destroy"]
 
 
 def is_git_ancestor(base_sha: str, head_sha: str) -> bool:
@@ -73,7 +74,7 @@ def main(argv: list[str]) -> int:
         return 1
 
     with output_path.open("a", encoding="utf-8") as output:
-        output.write(f"args={shlex.join(args)}\n")
+        output.write(f"args={' '.join(args)}\n")
     return 0
 
 

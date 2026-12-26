@@ -19,14 +19,14 @@ class ApplyRangeTests(unittest.TestCase):
     def test_push_range_allows_deleted_units_only_for_ancestor(self):
         self.assertEqual(
             apply_range.apply_args("push", {"before": BASE}, HEAD, lambda base, head: True),
-            ["--filter", f"[{BASE}...HEAD]", "--filter-allow-destroy"],
+            [f"--filter=[{BASE}...HEAD]", "--filter-allow-destroy"],
         )
 
     def test_dispatch_can_replay_a_previously_skipped_retirement(self):
         event = {"inputs": {"apply_from_sha": BASE}}
         self.assertEqual(
             apply_range.apply_args("workflow_dispatch", event, HEAD, lambda base, head: True),
-            ["--filter", f"[{BASE}...HEAD]", "--filter-allow-destroy"],
+            [f"--filter=[{BASE}...HEAD]", "--filter-allow-destroy"],
         )
 
     def test_dispatch_without_range_is_a_current_full_apply(self):
