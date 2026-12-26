@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f7e1cac45c9d39dd092ca624b00723f855f75662984bc9389334e26279f8d240",
+  "pageVersion": "sha256:d111c100d9349e21d5e48a6c46cdc85b59ea6693734ee2952ce2fef353f6344e",
   "claims": [
     {
       "id": "claim_0c892e80af0141478bd286bcbb3f9366",
@@ -49,10 +49,20 @@
           "version": "repo-lines-v1:sha256:4873565a706fb4c63b0e9df817805c2f6119283d3863481d65fb35c9f91aa8c3:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ1MjdlZDlkNTVkN2ZlZmEwODhlOGM5N2ZjYmIwYzExOTdiNmM0OTEzNjE4ZDFmZmU4ZDljNDRjZTk5MmIxZGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJmNDkxM2U4N2M3OWJlODJmYmQzNjFmMGVlNmQ3NDc3YjgwNzg3ZjBiZjUxYzIzMDE2ZjM0MzkyNjg5YjVmNmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY3MGQ4NDllNzMzNzU3ZmY2Yzk2M2YzMTUwNWRlNTc3MjA4Y2Y2YjYxMTZlZWE1ZjhhMzI0YTk0YTBiNTEzMWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBkMzZlNDE4MmIyMTUxNjU4NjAxNmY5ZmFhZGVlNGFhODY1MzA3NGI0ZDYwMTEyYWMwNWJhZjdkMDgxZTUzNTEifQ"
         }
       ]
+    },
+    {
+      "id": "claim_939dc3c4ca11473f82759dd2d4945536",
+      "statement": "The media verifier checks committed rows after immediate shutdown, runs pg_amcheck and writes a receipt under its target mount.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/media-postgres/verify-restore.sh#L146-L162",
+          "version": "repo-lines-v1:sha256:38dbf25e30a94bc48a28cd5993adf26d2bc5fdc05fc22f8f79635e46a7c421f5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxNmQ2YzQwNjZmN2ZmY2Q5NDdmMzEyODg3Y2UzMWVjZGEwM2FmYmEyM2E5OWEyOWZhY2U3NGNmMTU5ZDNmNmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNiM2IxODRiM2VjM2VlYzJhY2ZiZjRhNjhkY2ExZGM2OTA1MWFkYWFmZjVlZDg0M2Q0MzcyZTgzZDY0MGZlNDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkODQxOTliZTJiNzI4NGUyNzc1NjE4ZGI1ZTlkOTMzODFmYThjZGE0YTg0ZmQ3MWFhMzRhMTAzNTU3YTY1MjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T11:24:34.197Z"
+    "at": "2026-12-26T12:51:48.004Z"
   }
 }

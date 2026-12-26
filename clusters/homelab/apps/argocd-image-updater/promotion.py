@@ -269,15 +269,31 @@ def media_version(name, digest):
 
 
 def backups_current(name, now):
-    jobs = [] if name == "prowlarr" else [name + "-config-backup"]
-    if name != "bazarr":
-        jobs.extend(["media-postgres-backup", "media-postgres-restore-verification"])
-    for job in jobs:
+    def latest_success(job, after=None):
         obj = kubernetes("/apis/batch/v1/namespaces/media/cronjobs/" + job)
-        last = datetime.fromisoformat(obj["status"]["lastSuccessfulTime"])
-        if obj["spec"].get("suspend") or not 0 <= now - last.timestamp() <= 30 * 3600:
-            return False
-    return True
+        status = obj.get("status", {})
+        if obj["spec"].get("suspend") or status.get("active"):
+            return None
+        if not status.get("lastScheduleTime") or not status.get("lastSuccessfulTime"):
+            return None
+        scheduled = datetime.fromisoformat(status["lastScheduleTime"]).timestamp()
+        finished = datetime.fromisoformat(status["lastSuccessfulTime"]).timestamp()
+        if not now - 30 * 3600 <= scheduled <= finished <= now:
+            return None
+        if after is not None and scheduled <= after:
+            return None
+        return finished
+
+    if name != "prowlarr" and latest_success(name + "-config-backup") is None:
+        return False
+    if name == "bazarr":
+        return True
+    backup = latest_success("media-postgres-backup")
+    return (
+        backup is not None
+        and latest_success("media-postgres-restore-verification", after=backup)
+        is not None
+    )
 
 
 def alert_pause(name):
@@ -449,7 +465,13 @@ def media_digest(name, candidate):
                 finally:
                     alert_pause(name)
                 return None
-            return target if healthy and current == desired == previous else None
+            if (
+                healthy
+                and current == desired == previous
+                and backups_current(name, now)
+            ):
+                return target
+            return None
         if not healthy or not candidate or desired != current or candidate == current:
             return None
         release = media_version(name, candidate)
@@ -458,7 +480,7 @@ def media_digest(name, candidate):
             print("media review required", name, installed, release, flush=True)
             return None
         if not backups_current(name, now):
-            print("media backup stale", name, flush=True)
+            print("media recovery check pending", name, flush=True)
             return None
         save(
             previous=current,
