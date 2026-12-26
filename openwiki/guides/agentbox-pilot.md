@@ -479,3 +479,12 @@ foundation removes only its staged registration/authorization proposal. After ac
 first stop owned boxes, protect any data to retain, and follow a reviewed
 decommission plan. Check each volume's actual reclaim policy and keep the
 migration hold intact.
+
+## Inference maintenance hold
+
+The live agentbox-network-owner admission policy denied the inference Pod
+during the pilot restart. Keep the optional proxy at zero while that hold
+is enforced. The Foundation monitor measures the workspace StatefulSet.
+A ready workspace does not establish that inference is available. After
+the network owner completes the maintenance transition, restore one proxy
+replica in Git and verify an authenticated chat through LiteLLM.
