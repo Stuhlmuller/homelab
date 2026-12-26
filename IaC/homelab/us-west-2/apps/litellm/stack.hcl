@@ -11,7 +11,7 @@ inputs = {
     }
   }
   image_update = {
-    paused = true
+    paused = false
     images = [{
       alias            = "litellm"
       image_name       = "harbor.stinkyboi.com/proxy-ghcr/berriai/litellm-database:main-stable"
