@@ -20,6 +20,8 @@ sources:
     resource: repo://clusters/homelab/apps/harbor/values.yaml
   - id: openwiki-source-29559c425c091dedb9099502
     resource: repo://clusters/homelab/apps/nora/openclaw-reader.yaml
+  - id: openwiki-source-1356c650baf20e0a5869c566
+    resource: repo://clusters/homelab/apps/nora/values.yaml
   - id: openwiki-source-df94d6406e64c190589692a0
     resource: repo://clusters/homelab/apps/openclaw/networkpolicy.yaml
   - id: openwiki-source-b26876230e53fd853d7bcbea
@@ -40,10 +42,10 @@ sources:
     resource: repo://clusters/homelab/platform/image-policy/kustomization.yaml
   - id: openwiki-source-39361a18d9768ea863a2c472
     resource: repo://clusters/homelab/talos/patches/harbor-registry-host.yaml
-generated: { by: "codex", at: "2026-12-26T07:33:39.828Z" }
+generated: { by: "codex", at: "2026-12-26T13:24:02.842Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T07:33:39.828Z
+    at: 2026-12-26T13:24:02.842Z
 ---
 
 # Harbor Private OCI Registry
@@ -1490,7 +1492,8 @@ files or hold startup with direct package access blocked.
 2. Use a tokenless nora-check Pod. Verify CoreDNS allows only
    the nora and nora-check accounts from this namespace. Confirm the
    service name resolves, then verify mTLS to port 4000 and denial
-   from any other identity. Test a cold npm, PyPI, Maven and RubyGems install.
+   from identities outside the reader allowlist. Test a cold npm, PyPI,
+   Maven and RubyGems install.
    For [RubyGems](https://github.com/getnora-io/nora/blob/v1.4.15/nora-registry/src/registry/gems.rs)
    check the compact index at `/gems/info/rake` and compare the SHA-256
    of `/gems/gems/rake-13.2.1.gem` with the index checksum. Require the
@@ -1501,12 +1504,47 @@ files or hold startup with direct package access blocked.
    for redirects outside the cache.
 3. Record package hashes, concurrent peak memory and restarts. Restart
    on a different node and repeat with empty client caches and upstream
-   access temporarily denied to NORA. Compare hashes before allowing any
-   production identity. Restore the exact upstream policy after the test.
+   access temporarily denied to the test instance. Compare hashes before
+   allowing a new production identity. Restore the exact upstream policy
+   after the test.
 4. Cache content is disposable. Never publish original artifacts there.
    Recover from Git and upstream, retaining the original claim until the
    replacement is verified. On failure stop the test and scale the
-   instance to zero. Keep direct upstream access closed for clients.
+   test instance to zero. Keep direct upstream access closed for clients.
+
+### RubyGems recovery check
+
+The [NORA configuration](../../clusters/homelab/apps/nora/values.yaml)
+enables RubyGems on retained QNAP storage. Keep the live cache serving
+existing readers. Give the test instance a
+unique instance label outside the production Service selector and an empty
+QNAP subdirectory mounted at `/data`. Use the same NORA image, configuration
+and service account. Confirm the production endpoints are unchanged. Set
+`NORA_URL` to the test instance's internal HTTP URL on port 4000 over the
+ambient mesh. Run this in a fresh tokenless client on each pass.
+
+```sh
+set -eu
+HOME=$(mktemp -d)
+export HOME GEM_HOME="$HOME/gems" GEM_PATH="$HOME/gems"
+gem install --norc --no-document --clear-sources \
+  --source "${NORA_URL:?}/gems/" --version 13.3.0 rake
+sha256sum "$GEM_HOME/cache/rake-13.3.0.gem"
+```
+
+Compare the hash with the 13.3.0 entry in `/gems/info/rake` from the
+cold pass before running `ruby "$GEM_HOME/bin/rake" --version`. Stop the
+test writer and confirm its Pod is gone. Deny external egress only for
+the test instance before reopening the same directory on a different node.
+Check the realized Cilium deny and verify an uncached archive fails with
+policy drops. Repeat the install and compare both hashes and versions.
+Remove the test Pods before removing their temporary deny policy.
+
+The cross-node check passed with NORA 1.4.15 and RubyGems 4.0.16.
+The compact package entry alone does not prove installation works.
+`/gems/versions` returned 404 and the installer fetched the full index.
+The client exceeded a 256 MiB limit. A 1 GiB client limit worked for
+both passes. Measure the client separately from the cache server.
 
 ### Grafana artifact import
 
