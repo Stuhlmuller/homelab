@@ -1,20 +1,48 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:acf3169b088168187b387f4f3e28d8ac0eaf7c0bf0e921e25d1526aff3fee085",
+  "pageVersion": "sha256:cf852a234af28584fb3469cb00f1789993f169686384faf4c43b58170107cf73",
   "claims": [
     {
       "id": "claim_0c892e80af0141478bd286bcbb3f9366",
       "statement": "Bazarr mounts the local configuration claim.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/bazarr/values.yaml#L133-L139",
+          "resource": "repo://clusters/homelab/apps/bazarr/values.yaml#L138-L144",
           "version": "repo-lines-v1:sha256:4e97cc1656b625dc0a498629536a5651c5c4b889b919f8c24296a386aeb23205:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmViNzQyM2QyZTMzMTQ2MmUxYTdkMTgzZmMwYjZlZGYyYWEyYWM1MTY0OGE5YjdiNDZlZmI0MWY5MmMyYzRlMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzk4MGQ5YzMwNzVkYzhiYjlkM2RjNjQwN2RmY2IwOWEzNGJiOGQ2OTZmODM0MDJlMmY4ZmMzYmE2ZGZkNTRhMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjU4OWRiNzZjMTI0MjBhYmE0ZTRhZjFkYWRkMTYzNDRmZDQyNzcyNzY0MGNkMDliNTQyMjc2YTg2ZGY2ODkxZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWIyMmI3NjQ0ZGQzNDE3ZmZhYjQ0NjhkZDU5Y2VkYTM3NTAzNmQxNmYzMjZlYWNiZTkyYjg2OWM3YWM1ODc0NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_d134a07629394930a6adabf64b3fad50",
+      "statement": "OpenClaw mounts three local runtime claims with scheduled runtime backup suspended.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/openclaw/runtime-backup.yaml#L10-L14",
+          "version": "repo-lines-v1:sha256:f7f8739c36e0aae0b0c0be15d2da3ba266fca7a5a34a288f68977bd220734358:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDUzMjFlN2IwMGNiY2ZjYTZhZTA4N2EwYTYwMzYyMjdiMDY2MjgxMTQ5MDU1M2M3ZDYwMDc0N2U4OGZjZTY0MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDQ1NWQ5NDZhMTIyMzhhNjc3NTgxYzdjNzc5NzBhYjg1MzNhYjViNGUxYzZkZTcyMmI3YjQzMzFjNzdjZmYyYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGM5NTg4ZjMwNWY5ZTRkZmMwOWY3NGUyNGY1M2U2MWU5YWEyZjllNWVjOWM4YjJiM2MxYmQ0ZDliZDNkMDdiMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDQ2ODNmYTQzMTgxNTlkNzZjYzcwYThlN2YyYmEwNTlmMjJkMmNhN2VmN2VjYjczMWNlYmFmODc1YTU5YjBiMSJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L617-L650",
+          "version": "repo-lines-v1:sha256:c20a88b08f0ae46a6e6e4ef8a9c64634e5101b10339637a741c68fe61893c18c:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImExZDVmMjhkZDJkYTFiZjc3YWVhNjI1N2Q3MmUyZWUwY2JmYzRhMmYxZWFmZjdkMDI2Mzk5MDFmOTQ1YTdjNDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI0YzI0MGNmZDQ2ZjVkMzA4YjQzYzQ0NmQ4NTNjNDY1OTAyOWZiMzFkOWNmZDcxYmVmMDIwMzQ0YWExYzM1OWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY3OTdkZTY4MjJlNWI4MGU2NDgyOTg1OGY0YjkxMmE3NjJlYzJiOGI2NDUwN2M1OTlhODdmNzI5YzlkNmE1ZjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkzODg0NTNiNDQ5ZTkyYjQwZjAyZGU3ZjVmOGVkMjcxYzljMDZlMzQyYTYyOTkxMTU1OWNjYWRkMjY5NWY0ZmEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_93868ee531784451aaaa38a4172efdbc",
+      "statement": "Deluge uses local configuration storage and a separate host TUN device for Gluetun.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/deluge/values.yaml#L317-L323",
+          "version": "repo-lines-v1:sha256:0a5f199bd3693c0d57c353778a17e098f2e9d8369442e4e8e975c4673280ad26:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDNiNTUwYmY5MWVlNDMyNmVhZGMyNzQ1Nzg0ODFjNDgyZDc2ODEwMDY2OGQzM2MxYjI1MWZjODJjMmRlOTMzZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGU4NjVmMGYzNGMxYmE3MmZmNzVhMGI3NmJmZWUzNTRiNTlhYTBkNzUyNTRkZGE2ZWYyYmE5ZDJlYTRiYmM2MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2NiZmY2NzUwMjE5ODZlMTkxMmQ4MWNlMGE2ZTkwMTc5Y2JhYzg1NDA3ZmYzYzY4YjVhMmQ3YTZkOGU1OTk1ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGQ4MmU2MDFmY2Q2Y2ZmODIzMGZkMTJjYmIwNTRmZGRkNzI2YWViOTYyMTE2NmNiNTU1NDU2ZmU3ZDFmZGMxYSJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/deluge/values.yaml#L357-L365",
+          "version": "repo-lines-v1:sha256:3ed1146b5a0d9889dbf0230cc1e15d5b95484a110bffc820a2aa77a297436bc7:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjMxMDAyMGY4NDc5MjA4M2QwM2I1ODZjZTYzODhmMTA5NjJmZmM2M2NlY2UzODZmZWVlMWJlN2MwM2Q2MjIxNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzc3YzcwNjM4Nzg3ZDFmNjg1NTY3MGJlNjNjYjkzNTdlOGMyNzk0MTdmNDIyYWY2NDE1NDg2MDUxMDIxOThmYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWVhMGVkZDgwNDJlYzZiYmY0NTRmNjQ0ZjQyMWZlMTNiNDJlOTEzM2RhOGFlNmIxNGUwNjYwNTkzZTY2ODMxNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmZmYjAwZWQzODM0NzM4ZGJkY2U3OGY4ZTNhYzMzZDZmZjA5ZTZiZDEwZDA4ZWFjMzM4OGI5YTFiZGE0ZWQwMSJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T06:34:41.285Z"
+    "at": "2026-12-26T08:28:56.394Z"
   }
 }

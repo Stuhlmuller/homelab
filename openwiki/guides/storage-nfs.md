@@ -3,13 +3,19 @@ type: runbook
 title: "NFS Storage"
 description: "NFS Storage for the homelab."
 tags: [homelab, guides]
-verified:
-  - by: openwiki/0.7.0
-    at: 2026-12-26T06:34:41.285Z
 sources:
   - id: openwiki-source-586287701f5fb195660044ae
     resource: repo://clusters/homelab/apps/bazarr/values.yaml
-generated: { by: "codex", at: "2026-12-26T06:34:41.285Z" }
+  - id: openwiki-source-653e94c230cb8a02b742f512
+    resource: repo://clusters/homelab/apps/deluge/values.yaml
+  - id: openwiki-source-00d374aa17b82a33b8b28024
+    resource: repo://clusters/homelab/apps/openclaw/runtime-backup.yaml
+  - id: openwiki-source-b26876230e53fd853d7bcbea
+    resource: repo://clusters/homelab/apps/openclaw/values.yaml
+generated: { by: "codex", at: "2026-12-26T08:28:56.394Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T08:28:56.394Z
 ---
 
 # NFS Storage
@@ -443,21 +449,19 @@ A backup on the same NAS does not protect against loss of the NAS.
 | [Prometheus](#prometheus-local-storage-exception) TSDB | `acer` | Keep the supported local TSDB. Reassess only with a supported storage layout and a verified recovery procedure. |
 | [Grafana](../workloads/inventory.md#grafana-sqlite-storage) SQLite | `acer` | NFS locking stalled queries and readiness. Restore the verified QNAP archive and prove concurrent dashboard reads and writes with a supported database before moving the writer. |
 | [DevLake](../workloads/inventory.md#devlake-delivery-metrics) MySQL | `acer` | Schema creation stalled on NFS. The original NFS claim has no production history. Before an upgrade, verify an isolated restore of both schemas with the matching encrypted Secret. There is no scheduled dump. |
+| Bazarr configuration | `zimaboard-0` | Treat the SQLite claim as live even between backup Jobs. Repeat the [stopped-state comparison](#paused-media-backup-recovery) against a fresh archive before moving it. |
+| Deluge configuration | `zimaboard-0` | Verify restored torrent and session state with the original writer stopped. Check the VPN and kill switch on the destination before resuming transfers. |
+| [OpenClaw runtime](../operations/openclaw-personal-assistant.md) | `zimaboard-1` | Fence the gateway and its init containers before copying the runtime, shared state and agent claims. Test SQLite recovery together with the matching NAS configuration. |
+| [AgentBox pilot workspace](agentbox-pilot.md) | `acer` | Verify isolated restore, ownership and private file modes before moving the workspace. Keep the separate data claim intact. |
 
-Inventory both Pod volumes and unsuspended CronJob templates before
-classifying claims as unused. Bazarr and Maintainerr backups
-read their local config claims even while the applications are paused.
-Retained rollback volumes and staged targets are separate from running
-writers. Never release a claim based only on absence of a running Pod.
+Join local and hostPath PVs to running and starting Pods and unsuspended
+CronJob templates by namespace and claim name. Count initialization as use.
+Never release a claim based only on absence of a running Pod.
 
-The 2026-12-21 inventory found 27 local or hostPath PVs with `Retain`.
-Ten served the writers above. Three more on `zimaboard-0` served only
-the scheduled config backups above. Their QNAP restores passed the
-[stopped-state comparison](#paused-media-backup-recovery) below.
-The remaining 14 had no running Pod or active schedule mounting them.
+The December 26 inventory also found these retention needs.
 
-- Deluge uses local state. The three legacy OpenClaw volumes hold paused state.
-  Keep the original writer stopped through recovery checks.
+- Keep Cleanuparr and Maintainerr config and the Immich recovery volume
+  intact. Recheck their owners and recovery plans before reuse.
 - Two Cordium workspaces on `zimaboard-1` and two AgentBox pilot volumes
   on `acer` have [individual retention holds](repo-rules.md#protect-existing-local-workspace-volumes).
   Require private ownership and file mode checks before changing storage.
@@ -469,8 +473,9 @@ The remaining 14 had no running Pod or active schedule mounting them.
   It was Available with no PVC. Check the claim and signing recovery
   requirements before reuse. The reservation does not prove files exist.
 
-Direct host mounts on running Pods outside this PV count were confined
-to `kube-system` and `istio-system`. Keep node networking, kernel interfaces,
+Deluge also mounts the host's `/dev/net/tun` device for Gluetun.
+Check it separately from storage. In `kube-system` and `istio-system`,
+keep node networking, kernel interfaces,
 kubelet state, control-plane configuration, credentials and audit logs
 on their owning node. Recheck direct mounts separately from PVCs.
 
@@ -1099,7 +1104,7 @@ coverage and identifies retained recovery data for retired workloads.
 | radarr | `radarr-config-qnap` `active/`, PostgreSQL app/log databases, movies and downloads | `nfs-default` config and archive claims, local `media-postgres`, and static `/media` PVs | Nightly verified config archive on `radarr-config` with 14-day retention and PostgreSQL logical dump. `/media` needs separate backup coverage | Restore to `radarr-config-qnap` using the [config recovery procedure](#radarr-and-sonarr-configuration-recovery) | Preserve the current config and retained `radarr-config-local` for recovery |
 | sonarr | `sonarr-config-qnap` `active/`, PostgreSQL app/log databases, TV and downloads | `nfs-default` config and archive claims, local `media-postgres`, and static `/media` PVs | Nightly verified config archive on `sonarr-config` with 14-day retention and PostgreSQL logical dump. `/media` needs separate backup coverage | Restore to `sonarr-config-qnap` using the [config recovery procedure](#radarr-and-sonarr-configuration-recovery) | Preserve the current config and retained `sonarr-config-local` for recovery |
 | litellm | Native PostgreSQL caller-key and encrypted provider state, Git-managed routing, and SSM-backed bootstrap credentials | Dedicated `litellm-postgres` StatefulSet claim on `nfs-default` | Cover PostgreSQL and keep the current master and database credentials in their private store | Restore the full database under the [credential recovery contract](secrets-aws-ssm.md#litellm-native-key-and-provider-recovery) and verify caller authorization before reopening the gateway | Preserve the data claim and credentials |
-| OpenClaw (legacy, stopped) | NAS configuration and workspace plus local runtime, shared state and per-agent SQLite/Codex state | Three retained static claims share the same `zimaboard-1` host storage; retained NAS claims hold workspace, snapshots and archive staging | Scheduled capture is suspended. Retain the verified versioned off-NAS retirement archive | Verify and restore the exact archive into isolated scratch with original writers fenced. The [compatible offline boot](../evidence/openclaw-enterprise-acceptance.md) is still unproven | Preserve all original claims, archive versions and private credentials |
+| [OpenClaw](../operations/openclaw-personal-assistant.md) | NAS configuration and workspace plus local runtime, shared state and per-agent SQLite/Codex state | Three retained static claims share the same `zimaboard-1` host storage. Retained NAS claims hold workspace, snapshots and archive staging | Scheduled capture is suspended. Retain the verified versioned off-NAS retirement archive | Verify and restore the exact archive into isolated scratch with original writers fenced. The [compatible offline boot](../evidence/openclaw-enterprise-acceptance.md) is still unproven | Preserve all original claims, archive versions and private credentials |
 | n8n-postgres | n8n workflows, users, credentials metadata, and execution history | `nfs-default` | NFS backup plus PostgreSQL logical dump before upgrades | Restore PostgreSQL PVC or logical dump before n8n app sync | Preserve PVC unless intentionally rebuilding from exports |
 | n8n | instance config, encryption-key settings, and file-backed runtime data | `nfs-default` | NFS backup plus workflow export when available | Restore n8n PVC and n8n-postgres before app sync | Snapshot first, preserve PVC |
 
