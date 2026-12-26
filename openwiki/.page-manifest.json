@@ -51,8 +51,8 @@
       "completedRunId": "7ddfa4b8-5bf6-4266-bb50-dfd3d08f37b0"
     },
     "/openwiki/guides/application-recovery.md": {
-      "gitHead": "ffaa93f3ba001d7018e8f0feed92081cb9d1f81a",
-      "sourceFingerprint": "sha256:ec0fbc0941f2ec86275b2b239321944b1a3ea84b9d5ee3b4e2cbb93a1a12cae1",
+      "gitHead": "12bf90c808e84df684506ff3b8175bb0899a7152",
+      "sourceFingerprint": "sha256:f96142d168e2075aeb45908b032f2ceb76fc7ce64b4753a4483c88cf4e8dc338",
       "pageVersion": "sha256:03bd8da909dec9172701a80e0cc93a65e91f6f90c63bce7b87f7acf787932397",
       "completedBy": "codex",
       "completedRunId": "75a9526a-92b7-48bf-a047-84228ee8833f"
@@ -177,11 +177,11 @@
       "completedRunId": "d61ab1f5-285c-4ed8-a17a-3b49ec951683"
     },
     "/openwiki/guides/storage-nfs.md": {
-      "gitHead": "23227e92bf864fa8e4744aa0b23f5802de05d498",
-      "sourceFingerprint": "sha256:a76053eb3196fd36a8d54242511732daff119ebf2cbdc51a44c23df2ffb72e4c",
-      "pageVersion": "sha256:11897a8b50020085bee269e60d94bbdccf7fde85aab7eaf04fded60bf17bc032",
+      "pageVersion": "sha256:824e55fb5d1a983eb466d0c21a2900e1eab94c8505f6ebb9fc8b90742292089f",
       "completedBy": "codex",
-      "completedRunId": "7ddfa4b8-5bf6-4266-bb50-dfd3d08f37b0"
+      "completedRunId": "63d56a9e-0dcb-48fc-9da2-90b4a0838ffc",
+      "gitHead": "12bf90c808e84df684506ff3b8175bb0899a7152",
+      "sourceFingerprint": "sha256:f96142d168e2075aeb45908b032f2ceb76fc7ce64b4753a4483c88cf4e8dc338"
     },
     "/openwiki/guides/talos-control-plane-maintenance.md": {
       "gitHead": "a101a6637dedc3171e9da3b5623c37e333f82a8e",
