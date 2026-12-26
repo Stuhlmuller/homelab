@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:321e7a14e300d5756581e915c323548c57e4bbf8c0e359c8b11e182ef3afab71",
+  "pageVersion": "sha256:842e3efb834267f1243558ce082ac12cc0972b4907f631925c01fa721c38bd08",
   "claims": [
     {
       "id": "claim_90dcb63dd629485fb3367820cd7aed26",
@@ -15,10 +15,20 @@
           "version": "repo-lines-v1:sha256:b749ee27eb3ad97d1298ae41b82c9407d91afe8a86374633824e83185687bd41:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImViZDczZDEwNGQ3YjBmMTZmNjkwOTliZmIxNjFjYjcwY2FiOWNhYzVhYmYzMzY2NGY5MzNlM2Y2ZWYwNzUwMWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkyYTdhNjEzODNkMTk0NTBiNjExOWM2MTJjMjEyNzI4Zjg0NDhhZDU3OTVhN2RjZGM4ZDZhMWU0MDNkNjBkMTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE4MjUxMDZkYWUwOTFlOTFjZGVhYThlNzQxY2M0YWNiZWYxZTJjOGU1NWFkNzdiYmVlYjBhYmUxNjJjNGRkNWMifQ"
         }
       ]
+    },
+    {
+      "id": "claim_2aa6457616fa4a9daf7f26a6ef98315b",
+      "statement": "The Descheduler CronJob uses the hardened 0.37 channel and /usr/local/bin/descheduler.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/descheduler/values.yaml#L27-L30",
+          "version": "repo-lines-v1:sha256:29c2e3b1e3e57cc5a6930c7118264ab37437dabc6e58bba73f19bd3c7c04fed9:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjgxYzJjNTgwMGIxZmUzOTRjNmM3YWQyYWU5NDEwYWYyNjRjN2Y3MGZhZWMwOTEzYmNkYzVhYWQ2MThmNWY0YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTIxZDJkNzcyYzA2ZTY5N2UwOGQ0Y2I3NzE1MDA4ZTI5NGQxOTM0MzdjOTZhZTk2OTAyNjlhYTMzZGRlYzUyNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWNkNTU5MDgxOWZiZTJjNGNjOTgwOTNjZGEzYmMwYzEwZjc3NzJjNGQ5N2ZlYjQxMTQ0OWUyODg0OTkxZTZhNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTdkNDQ4N2FiMTM2YmNiZmY0MDQ3Mzc2NzVkYmE0ZjBjM2RjODA5YzhjZWQ1N2YxMzUzMGM3OTFlMWYzYjI3NSJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T08:11:32.146Z"
+    "at": "2026-12-26T08:40:42.358Z"
   }
 }
