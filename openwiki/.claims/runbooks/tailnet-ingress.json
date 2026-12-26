@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:8b6c05be09b7632dc70916391a0098c550f0270e0ef26757182d8b8ad5e055e9",
+  "pageVersion": "sha256:a6f0bbc825a2cc025c2598c79515151269aa0e110697f1846915c4755098c145",
   "claims": [
     {
       "id": "claim_2f47141350cc4647a283d38719ccb3b4",
@@ -124,7 +124,7 @@
         },
         {
           "resource": "repo://clusters/homelab/apps/seerr/networkpolicy.yaml",
-          "version": "repo-file-v1:sha256:5c17a0591a73489f7afdd588055a924774770d2d3381f5290a301ab9a708afdc"
+          "version": "repo-file-v1:sha256:596fb1de5e0867c0bd182631dbb3a400ac55a9ad468c5e3ace3b1d265bbfceef"
         }
       ]
     },
@@ -197,6 +197,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T20:42:50.069Z"
+    "at": "2026-12-26T23:30:30.279Z"
   }
 }
