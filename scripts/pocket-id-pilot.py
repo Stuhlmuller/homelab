@@ -14,11 +14,6 @@ PILOTS = {
         "https://immich.stinkyboi.com/user-settings",
         "https://immich.stinkyboi.com/api/oauth/mobile-redirect",
     ],
-    "radarr": ["https://radarr.stinkyboi.com/login/generic_oauth"],
-    "sonarr": ["https://sonarr.stinkyboi.com/oauth/callback"],
-    "prowlarr": ["https://prowlarr.stinkyboi.com/login/generic_oauth"],
-    "deluge": ["http://deluge.stinkyboi.com/login", "http://deluge.stinkyboi.com/api/auth/mobile-redirect"],
-    "seerr": ["http://seerr.stinkyboi.com/login/generic_oauth"],
 }
 
 MARKER = "Managed by homelab scripts/pocket-id-pilot.py"
@@ -35,6 +30,8 @@ def password(namespace, name):
 
 
 def register(api, app, owner, secret):
+    if app not in PILOTS:
+        raise ValueError("Unsupported native client")
     name = app + "-pilot"
     groups = [g for g in api("user-groups")["data"] if g["name"] == name]
     if not groups:
@@ -48,7 +45,8 @@ def register(api, app, owner, secret):
     members = {u["id"] for u in group["users"] or []}
     if not members:
         api(group_path + "/users", "PUT", {"userIds": [owner]})
-    if {u["id"] for u in group["users"]} != {owner}:
+        group = api(group_path)
+    if {u["id"] for u in group["users"] or []} != {owner}:
         raise ValueError("Unexpected pilot membership")
 
     client_id = "homelab-" + app
@@ -135,9 +133,7 @@ def main():
     if len(users) != 1 or not users[0]["isAdmin"] or users[0].get("disabled"):
         raise ValueError("Expected the original enrolled administrator")
     for app in args.app or ["grafana"]:
-        namespace = "media" if app in {"radarr", "sonarr", "prowlarr", "deluge", "seerr"} else (
-            "monitoring" if app == "grafana" else app
-        )
+        namespace = "monitoring" if app == "grafana" else app
         register(api, app, users[0]["id"], password(namespace, app + "-oidc"))
 
 
