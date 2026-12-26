@@ -72,6 +72,7 @@ spec:
               - matchPattern: "*.*.*.*.*.*.*.cluster.local"
               - matchName: api.radarr.video
               - matchName: api.themoviedb.org
+              - matchName: discord.com
               - matchName: image.tmdb.org
               - matchName: radarr.servarr.com
     - toEndpoints:
@@ -97,6 +98,7 @@ spec:
     - toFQDNs:
         - matchName: api.radarr.video
         - matchName: api.themoviedb.org
+        - matchName: discord.com
         - matchName: image.tmdb.org
         - matchName: radarr.servarr.com
       toPorts:

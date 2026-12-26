@@ -71,6 +71,7 @@ spec:
               - matchPattern: "*.*.*.*.*.*.cluster.local"
               - matchPattern: "*.*.*.*.*.*.*.cluster.local"
               - matchName: artworks.thetvdb.com
+              - matchName: discord.com
               - matchName: services.sonarr.tv
               - matchName: skyhook.sonarr.tv
               - matchName: thexem.info
@@ -96,6 +97,7 @@ spec:
     # Metadata, cover art and upstream service checks.
     - toFQDNs:
         - matchName: artworks.thetvdb.com
+        - matchName: discord.com
         - matchName: services.sonarr.tv
         - matchName: skyhook.sonarr.tv
         - matchName: thexem.info

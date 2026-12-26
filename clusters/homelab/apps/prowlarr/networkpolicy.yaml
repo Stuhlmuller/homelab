@@ -45,7 +45,9 @@ spec:
             dns:
               - matchPattern: "*"
     - toFQDNs:
+        - matchName: indexers.prowlarr.com
         - matchName: iptorrents.com
+        - matchName: prowlarr.servarr.com
       toPorts:
         - ports: [{port: "443", protocol: TCP}]
     - toEndpoints:

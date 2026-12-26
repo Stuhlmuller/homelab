@@ -472,9 +472,19 @@ probes use loopback. Prowlarr reaches media PostgreSQL and the two Arr APIs
 over HBONE.
 
 Cilium observes CoreDNS answers on TCP and UDP 53 so it can allow TCP 443
-to addresses learned for the configured indexer, `iptorrents.com`. The DNS
-wildcard preserves existing lookups. It grants no general HTTPS access.
-Check redirect hosts before adding any further destinations.
+to addresses learned for `iptorrents.com` (indexer), `indexers.prowlarr.com`
+(definition updates) and `prowlarr.servarr.com` (time, notifications and
+update checks). The DNS wildcard preserves existing lookups. It grants no
+general HTTPS access.
+
+[Radarr](../../clusters/homelab/apps/radarr/networkpolicy.yaml) and
+[Sonarr](../../clusters/homelab/apps/sonarr/networkpolicy.yaml) need
+`discord.com` in both the DNS and TCP 443 rules for webhook delivery.
+Verify connectivity from each pod with a GET to
+`https://discord.com/api/v10/gateway` without sending a message.
+From Prowlarr, check `https://prowlarr.servarr.com/v1/time` and the
+definition endpoint for the running version. Revert the corresponding
+policy additions through GitOps to withdraw these permissions.
 
 If Radarr reports unavailable indexers, check Prowlarr's failure history.
 A 429 from Prowlarr can indicate local backoff after a connection timeout.
