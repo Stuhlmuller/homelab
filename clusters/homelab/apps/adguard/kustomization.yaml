@@ -19,3 +19,9 @@ resources:
 configMapGenerator:
   - name: adguard-init
     files: [init-config.py]
+# Rendering must fail if the dedicated OIDC policy is removed independently.
+replacements:
+  - source: {kind: SecurityPolicy, name: adguard-admin, fieldPath: spec.oidc.redirectURL}
+    targets:
+      - select: {kind: Deployment, name: adguard}
+        fieldPaths: ["spec.template.spec.initContainers.[name=config].args.1"]
