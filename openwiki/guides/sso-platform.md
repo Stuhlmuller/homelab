@@ -25,7 +25,7 @@ configuration and the capability links describe upstream support.
 | Service and observed build | Current identity | Native OIDC, license and trusted headers | Gateway fit, seamless access and migration risks |
 | --- | --- | --- | --- |
 | [Grafana](../../clusters/homelab/apps/grafana/values.yaml) 13.4.1 | Pocket ID for assigned viewers, Entra app roles and local admin | [Generic OAuth](https://grafana.com/docs/grafana/v13.2/setup-grafana/configure-access/configure-authentication/generic-oauth/) in OSS. [Auth proxy](https://grafana.com/docs/grafana/latest/setup-grafana/configure-access/configure-authentication/auth-proxy/) supports a username header. Team Sync requires Enterprise or qualifying Cloud. | Browser login starts Pocket ID automatically. Use the [recovery chooser](../runbooks/pocket-id.md#local-onboarding) for Entra or local recovery. Preserve existing account identities. Keep Grafana Live WebSockets, service tokens, API and data sources on native auth. Retain local and Entra login during the pilot. |
-| [AdGuard Home](../../clusters/homelab/apps/adguard/externalsecret.yaml) 1.0.2 | Local bcrypt admin | [Configuration](https://github.com/AdguardTeam/AdGuardHome/wiki/Configuration) defines users. OIDC and identity headers unverified. Trusted proxies convey client IP. | Extra gate only on admin UI, still requires local login. Preserve authenticated control API and monitoring. Keep both DNS machines and TCP/UDP 53 independent during outages. |
+| [AdGuard Home](../../clusters/homelab/apps/adguard/externalsecret.yaml) 1.0.2 | Local bcrypt admin | [Configuration](https://github.com/AdguardTeam/AdGuardHome/wiki/Configuration) defines users. OIDC and identity headers unverified. Trusted proxies convey client IP. | Pocket ID protects both the shared console and control API. Only the dedicated Envoy identity can reach port 3000 through the mesh. Keep both DNS machines and TCP/UDP 53 independent during outages. |
 | [Home Assistant](../../clusters/homelab/apps/home-assistant/) 2026.11.2 | Native owner and users | [Core providers](https://www.home-assistant.io/docs/authentication/providers/) do not list OIDC or trusted user headers. Network trust would identify the proxy. | Keep native login. Browser redirects on the whole host break Companion app token exchange, long-lived tokens, webhooks and WebSocket auth. Check [owner recovery and API responses](../runbooks/home-assistant.md). |
 | [Uptime Kuma](../../clusters/homelab/apps/uptime-kuma/reconcile.js) next d4cc60d8f4f2 | Local admin and monitor reconciler | OIDC and identity headers unverified in this build. [Reverse proxy support](https://github.com/louislam/uptime-kuma/wiki/Reverse-Proxy) covers WebSockets. | An extra browser gate cannot provide seamless access with local login enabled. Preserve Socket.IO polling, upgrades, password-based automation and any push endpoints. Keep outage diagnosis independent. |
 | Fleet (retired) | Entra SAML console and local recovery | Historical Fleet Free SAML deployment; console OIDC and identity headers were unverified. | Fleet and its Entra registration are retired. Do not use the historical SAML or MDM procedures. |
@@ -106,24 +106,24 @@ The [generated credential](../../clusters/homelab/apps/adguard/oidc.yaml)
 belongs to the dedicated administration route. The browser client uses
 `https://adguard.stinkyboi.com/oauth2/callback` and
 `infrastructure-admins`. Its proxy can reach the issuer over ambient mTLS.
-Staging the credential and identity grants leaves the local administrator
-and API intact. Keep both DNS listeners independent of browser login.
-Before removing the local challenge, test an authorized session and
-revocation, inspect control API callers and verify the only route to
-port 3000 is the dedicated Envoy identity. Revert the route policy before
-retiring the client only while local authentication is enabled.
 
-During the provisioning window, run
-`python3 scripts/pocket-id-clients.py --adguard`. The helper expects only
-the enrolled owner in the managed infrastructure group. It checks the
-callback, PKCE and assigned group before installing the generated secret.
-Keep the client isolated from DNS traffic and test the browser policy
-before changing the application.
+The [runtime initializer](../../clusters/homelab/apps/adguard/init-config.py)
+validates the SSM-backed administrator hash, then clears users only in
+the writable copy when the overlay supplies the exact policy callback.
+[AdGuard 1.0.2](https://github.com/AdguardTeam/AdGuardHome/blob/v1.0.2/internal/home/authhttp.go)
+skips local login with an empty user list. This includes the control
+API. Treat the entire console as shared administrator access. Keep the
+OIDC policy, dedicated listener, Cilium isolation and strict mesh identity
+together. Local probes no longer require inbound port 3000 grants.
 
-The [AdGuard overlay](../../clusters/homelab/apps/adguard/kustomization.yaml)
-applies the browser policy to the sole administration HTTPRoute, including
-`/control`. Expect an anonymous browser to reach Pocket ID. The local form
-remains until the assigned and denied flows have been tested. Anyone using
-the browser URL for scripted Basic authentication must keep a separate
-authenticated machine path before relying on this cutover. Check the
-primary and secondary DNS endpoints independently on TCP and UDP 53.
+Open the [root](https://adguard.stinkyboi.com/) after consent. A bookmarked
+login page can still show the old form. Anonymous requests to both the root
+and `/control/status` must challenge at Pocket ID. Verify DNS through both
+proxy Services on TCP and UDP 53 after a rollout. Both use one server
+and will pause briefly during replacement.
+
+For recovery, remove the initializer arguments and corresponding Kustomize
+replacement in one change while retaining the route policy. Verify the
+local challenge returns before changing any proxy grant. Use a protected
+operator tunnel and the managed SSM password if the issuer is unavailable.
+Never publish the userless server through a second listener.

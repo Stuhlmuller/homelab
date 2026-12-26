@@ -1540,6 +1540,50 @@
     ]
   },
   {
+    "key": "fleet-workloads",
+    "ownerAppIds": [],
+    "name": "fleet \u2014 workload health",
+    "kind": "json-query",
+    "target": {
+      "url": "http://prometheus-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query",
+      "method": "POST",
+      "body": "query=vector((scalar(count(kube_deployment_spec_replicas{deployment%3D\"fleet\",namespace%3D\"fleet\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"fleet\",namespace%3D\"fleet\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"fleet\",namespace%3D\"fleet\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_replicas_available{deployment%3D\"fleet\",namespace%3D\"fleet\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"fleet\",namespace%3D\"fleet\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"fleet\",namespace%3D\"fleet\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_metadata_generation{deployment%3D\"fleet\",namespace%3D\"fleet\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"fleet\",namespace%3D\"fleet\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"fleet\",namespace%3D\"fleet\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_observed_generation{deployment%3D\"fleet\",namespace%3D\"fleet\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"fleet\",namespace%3D\"fleet\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"fleet\",namespace%3D\"fleet\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_statefulset_replicas{namespace%3D\"fleet\",statefulset%3D\"fleet-mysql\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_statefulset_replicas{namespace%3D\"fleet\",statefulset%3D\"fleet-mysql\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_statefulset_replicas{namespace%3D\"fleet\",statefulset%3D\"fleet-mysql\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_statefulset_status_replicas_ready{namespace%3D\"fleet\",statefulset%3D\"fleet-mysql\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_statefulset_status_replicas_ready{namespace%3D\"fleet\",statefulset%3D\"fleet-mysql\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_statefulset_status_replicas_ready{namespace%3D\"fleet\",statefulset%3D\"fleet-mysql\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_statefulset_status_replicas_updated{namespace%3D\"fleet\",statefulset%3D\"fleet-mysql\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_statefulset_status_replicas_updated{namespace%3D\"fleet\",statefulset%3D\"fleet-mysql\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_statefulset_status_replicas_updated{namespace%3D\"fleet\",statefulset%3D\"fleet-mysql\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_statefulset_replicas{namespace%3D\"fleet\",statefulset%3D\"fleet-redis\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_statefulset_replicas{namespace%3D\"fleet\",statefulset%3D\"fleet-redis\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_statefulset_replicas{namespace%3D\"fleet\",statefulset%3D\"fleet-redis\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_statefulset_status_replicas_ready{namespace%3D\"fleet\",statefulset%3D\"fleet-redis\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_statefulset_status_replicas_ready{namespace%3D\"fleet\",statefulset%3D\"fleet-redis\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_statefulset_status_replicas_ready{namespace%3D\"fleet\",statefulset%3D\"fleet-redis\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_statefulset_status_replicas_updated{namespace%3D\"fleet\",statefulset%3D\"fleet-redis\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_statefulset_status_replicas_updated{namespace%3D\"fleet\",statefulset%3D\"fleet-redis\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_statefulset_status_replicas_updated{namespace%3D\"fleet\",statefulset%3D\"fleet-redis\"}))+>%3D+bool+0)+%2A+(scalar(kube_deployment_spec_replicas{deployment%3D\"fleet\",namespace%3D\"fleet\"})+>+bool+0)+%2A+(scalar(kube_deployment_status_replicas_available{deployment%3D\"fleet\",namespace%3D\"fleet\"})+>%3D+bool+scalar(kube_deployment_spec_replicas{deployment%3D\"fleet\",namespace%3D\"fleet\"}))+%2A+(scalar(kube_deployment_status_observed_generation{deployment%3D\"fleet\",namespace%3D\"fleet\"})+>%3D+bool+scalar(kube_deployment_metadata_generation{deployment%3D\"fleet\",namespace%3D\"fleet\"}))+%2A+(scalar(kube_statefulset_replicas{namespace%3D\"fleet\",statefulset%3D\"fleet-mysql\"})+>+bool+0)+%2A+(scalar(kube_statefulset_status_replicas_ready{namespace%3D\"fleet\",statefulset%3D\"fleet-mysql\"})+>%3D+bool+scalar(kube_statefulset_replicas{namespace%3D\"fleet\",statefulset%3D\"fleet-mysql\"}))+%2A+(scalar(kube_statefulset_status_replicas_updated{namespace%3D\"fleet\",statefulset%3D\"fleet-mysql\"})+>%3D+bool+scalar(kube_statefulset_replicas{namespace%3D\"fleet\",statefulset%3D\"fleet-mysql\"}))+%2A+(scalar(kube_statefulset_replicas{namespace%3D\"fleet\",statefulset%3D\"fleet-redis\"})+>+bool+0)+%2A+(scalar(kube_statefulset_status_replicas_ready{namespace%3D\"fleet\",statefulset%3D\"fleet-redis\"})+>%3D+bool+scalar(kube_statefulset_replicas{namespace%3D\"fleet\",statefulset%3D\"fleet-redis\"}))+%2A+(scalar(kube_statefulset_status_replicas_updated{namespace%3D\"fleet\",statefulset%3D\"fleet-redis\"})+>%3D+bool+scalar(kube_statefulset_replicas{namespace%3D\"fleet\",statefulset%3D\"fleet-redis\"})))",
+      "headers": {
+        "Content-Type": "application/x-www-form-urlencoded"
+      }
+    },
+    "expected": {
+      "statusCodes": [
+        200
+      ],
+      "jsonPath": "(status = \"success\" and $count(data.result) = 1 and data.result[0].value[1] = \"1\") ? \"1\" : \"0\"",
+      "value": "1"
+    },
+    "intervalSeconds": 60,
+    "timeoutSeconds": 10,
+    "retries": 1,
+    "enabled": false,
+    "meaning": "Every listed active workload has fresh, unique desired and available/ready signals; desired replicas must be positive.",
+    "limitations": "Kubernetes readiness and current generation, not an end-to-end user transaction; missing/stale sources fail. ",
+    "sourceSignals": [
+      {"metric":"kube_deployment_spec_replicas","labels":{"namespace":"fleet","deployment":"fleet"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
+      {"metric":"kube_deployment_status_replicas_available","labels":{"namespace":"fleet","deployment":"fleet"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
+      {"metric":"kube_deployment_metadata_generation","labels":{"namespace":"fleet","deployment":"fleet"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
+      {"metric":"kube_deployment_status_observed_generation","labels":{"namespace":"fleet","deployment":"fleet"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
+      {"metric":"kube_statefulset_replicas","labels":{"namespace":"fleet","statefulset":"fleet-mysql"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
+      {"metric":"kube_statefulset_status_replicas_ready","labels":{"namespace":"fleet","statefulset":"fleet-mysql"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
+      {"metric":"kube_statefulset_status_replicas_updated","labels":{"namespace":"fleet","statefulset":"fleet-mysql"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
+      {"metric":"kube_statefulset_replicas","labels":{"namespace":"fleet","statefulset":"fleet-redis"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
+      {"metric":"kube_statefulset_status_replicas_ready","labels":{"namespace":"fleet","statefulset":"fleet-redis"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
+      {"metric":"kube_statefulset_status_replicas_updated","labels":{"namespace":"fleet","statefulset":"fleet-redis"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"}
+    ],
+    "workloads": [
+      {"kind":"deployment","namespace":"fleet","name":"fleet"},
+      {"kind":"statefulset","namespace":"fleet","name":"fleet-mysql"},
+      {"kind":"statefulset","namespace":"fleet","name":"fleet-redis"}
+    ]
+  },
+  {
     "key": "grafana-workloads",
     "name": "grafana \u2014 workload health",
     "ownerAppIds": [
@@ -1942,6 +1986,117 @@
       {"kind":"deployment","namespace":"istio-system","name":"istiod"},
       {"kind":"daemonset","namespace":"istio-system","name":"istio-cni-node"},
       {"kind":"daemonset","namespace":"istio-system","name":"ztunnel"}
+    ]
+  },
+  {
+    "key": "sure-workloads",
+    "ownerAppIds": [],
+    "name": "sure — workload health",
+    "kind": "json-query",
+    "target": {
+      "url": "http://prometheus-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query",
+      "method": "POST",
+      "body": "query=vector%28%28scalar%28count%28kube_deployment_spec_replicas%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_spec_replicas%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_spec_replicas%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_deployment_status_replicas_available%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_status_replicas_available%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_status_replicas_available%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_deployment_metadata_generation%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_metadata_generation%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_metadata_generation%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_deployment_status_observed_generation%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_status_observed_generation%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_status_observed_generation%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_statefulset_replicas%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_statefulset_replicas%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_statefulset_replicas%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_statefulset_status_replicas_ready%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_statefulset_status_replicas_ready%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_statefulset_status_replicas_ready%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_statefulset_status_replicas_updated%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_statefulset_status_replicas_updated%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_statefulset_status_replicas_updated%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28kube_deployment_spec_replicas%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29+%3E+bool+0%29+%2A+%28scalar%28kube_deployment_status_replicas_available%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29+%3E%3D+bool+scalar%28kube_deployment_spec_replicas%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%2A+%28scalar%28kube_deployment_status_observed_generation%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29+%3E%3D+bool+scalar%28kube_deployment_metadata_generation%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%2A+%28scalar%28kube_statefulset_replicas%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29+%3E+bool+0%29+%2A+%28scalar%28kube_statefulset_status_replicas_ready%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29+%3E%3D+bool+scalar%28kube_statefulset_replicas%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%2A+%28scalar%28kube_statefulset_status_replicas_updated%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29+%3E%3D+bool+scalar%28kube_statefulset_replicas%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29%29",
+      "headers": {
+        "Content-Type": "application/x-www-form-urlencoded"
+      }
+    },
+    "expected": {
+      "statusCodes": [
+        200
+      ],
+      "jsonPath": "(status = \"success\" and $count(data.result) = 1 and data.result[0].value[1] = \"1\") ? \"1\" : \"0\"",
+      "value": "1"
+    },
+    "intervalSeconds": 60,
+    "timeoutSeconds": 10,
+    "retries": 1,
+    "enabled": false,
+    "meaning": "Every listed active workload has fresh, unique desired and available/ready signals; desired replicas must be positive.",
+    "limitations": "Checks PostgreSQL and Redis during the Rails and Sidekiq pause. Verify nightly backup completion separately.",
+    "sourceSignals": [
+      {
+        "metric": "kube_deployment_spec_replicas",
+        "labels": {
+          "namespace": "sure",
+          "deployment": "sure-redis"
+        },
+        "periodSeconds": 30,
+        "maxAgeSeconds": 60,
+        "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
+      },
+      {
+        "metric": "kube_deployment_status_replicas_available",
+        "labels": {
+          "namespace": "sure",
+          "deployment": "sure-redis"
+        },
+        "periodSeconds": 30,
+        "maxAgeSeconds": 60,
+        "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
+      },
+      {
+        "metric": "kube_deployment_metadata_generation",
+        "labels": {
+          "namespace": "sure",
+          "deployment": "sure-redis"
+        },
+        "periodSeconds": 30,
+        "maxAgeSeconds": 60,
+        "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
+      },
+      {
+        "metric": "kube_deployment_status_observed_generation",
+        "labels": {
+          "namespace": "sure",
+          "deployment": "sure-redis"
+        },
+        "periodSeconds": 30,
+        "maxAgeSeconds": 60,
+        "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
+      },
+      {
+        "metric": "kube_statefulset_replicas",
+        "labels": {
+          "namespace": "sure",
+          "statefulset": "sure-postgres"
+        },
+        "periodSeconds": 30,
+        "maxAgeSeconds": 60,
+        "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
+      },
+      {
+        "metric": "kube_statefulset_status_replicas_ready",
+        "labels": {
+          "namespace": "sure",
+          "statefulset": "sure-postgres"
+        },
+        "periodSeconds": 30,
+        "maxAgeSeconds": 60,
+        "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
+      },
+      {
+        "metric": "kube_statefulset_status_replicas_updated",
+        "labels": {
+          "namespace": "sure",
+          "statefulset": "sure-postgres"
+        },
+        "periodSeconds": 30,
+        "maxAgeSeconds": 60,
+        "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
+      }
+    ],
+    "workloads": [
+      {
+        "kind": "deployment",
+        "namespace": "sure",
+        "name": "sure-redis"
+      },
+      {
+        "kind": "statefulset",
+        "namespace": "sure",
+        "name": "sure-postgres"
+      }
     ]
   },
   {
@@ -3847,6 +4002,26 @@
     "retries": 1,
     "enabled": true,
     "meaning": "Web readiness endpoint; worker covered by workload monitor.",
+    "limitations": "Backend health only; no redirect or authentication response accepted. Does not prove ingress, user login, or external dependencies beyond endpoint semantics."
+  },
+  {
+    "key": "fleet-http",
+    "ownerAppIds": [],
+    "name": "fleet-http",
+    "kind": "http",
+    "target": {
+      "url": "http://fleet.fleet.svc:8080/healthz"
+    },
+    "expected": {
+      "statusCodes": [
+        200
+      ]
+    },
+    "intervalSeconds": 60,
+    "timeoutSeconds": 10,
+    "retries": 1,
+    "enabled": false,
+    "meaning": "Application health endpoint.",
     "limitations": "Backend health only; no redirect or authentication response accepted. Does not prove ingress, user login, or external dependencies beyond endpoint semantics."
   },
   {

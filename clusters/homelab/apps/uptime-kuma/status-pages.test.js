@@ -50,6 +50,10 @@ test("Renovate stays monitored when its scheduled run is stale", () => {
 });
 
 test("retired Sure and Fleet have no page memberships or active monitors", () => {
+    // Kuma retains the owned records and their history. Omitting a key stops reconciliation.
+    const retired = catalog.monitors.filter(monitor => /^(sure|fleet)-/.test(monitor.key));
+    assert.deepEqual(retired.map(monitor => monitor.key).sort(), ["fleet-http", "fleet-workloads", "sure-workloads"]);
+    assert.ok(retired.every(monitor => monitor.enabled === false));
     assert.equal(catalog.apps.some(app => ["sure", "fleet"].includes(app.id)), false);
     assert.equal(catalog.monitors.some(monitor =>
         monitor.ownerAppIds?.some(appId => ["sure", "fleet"].includes(appId))), false);

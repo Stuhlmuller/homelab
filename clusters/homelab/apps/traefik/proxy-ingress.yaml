@@ -48,5 +48,9 @@ spec:
             k8s:io.kubernetes.pod.namespace: harbor
             io.cilium.k8s.policy.serviceaccount: harbor-image-signer
             app.kubernetes.io/name: harbor-image-signer
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: harbor
+            io.cilium.k8s.policy.serviceaccount: harbor-chart-mirror
+            app.kubernetes.io/name: harbor-chart-mirror
       toPorts:
         - ports: [{port: "15008", protocol: TCP}]
