@@ -7,10 +7,11 @@ inputs = {
   dependencies = ["../../argocd-image-updater/argocd", "../../metrics-server/argocd"]
   image_update = {
     images = [{
-      alias        = "recommender"
-      image_name   = "harbor.stinkyboi.com/mirror/dhi.io/vpa-recommender:1-debian13"
-      source_paths = ["clusters/homelab/apps/vpa/recommender.yaml"]
-      kustomize    = { name = "harbor.stinkyboi.com/mirror/dhi.io/vpa-recommender" }
+      alias            = "recommender"
+      image_name       = "harbor.stinkyboi.com/proxy-dhi/vpa-recommender:1-debian13"
+      source_paths     = ["clusters/homelab/apps/vpa/recommender.yaml"]
+      use_proxy_reader = true
+      kustomize        = { name = "harbor.stinkyboi.com/proxy-dhi/vpa-recommender" }
     }]
   }
   spec = {
