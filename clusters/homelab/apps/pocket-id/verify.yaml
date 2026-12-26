@@ -4,6 +4,8 @@ metadata:
   name: pocket-id-credential-restore
   namespace: pocket-id
   annotations:
+    # The completed Job has an immutable Pod template. Recreate only this verifier.
+    argocd.argoproj.io/sync-options: Force=true,Replace=true
     argocd.argoproj.io/sync-wave: "2"
   labels:
     homelab.stuhlmuller.dev/batch: exclusive
