@@ -649,7 +649,7 @@ def read_page(client, url):
     return client.request("GET", url)
 
 
-def read_pages(client, path, parameters, max_count=None, page_size=100):
+def read_pages(client, path, parameters, max_count=None, page_size=100, *, id_key="id"):
     objects = []
     seen_ids = set()
     expected_total = None
@@ -675,7 +675,7 @@ def read_pages(client, path, parameters, max_count=None, page_size=100):
         for item in document:
             if not isinstance(item, dict):
                 raise BootstrapError("Harbor object listing contains an invalid object")
-            identifier = positive_id(item.get("id"))
+            identifier = positive_id(item.get(id_key))
             if identifier in seen_ids:
                 raise BootstrapError("Harbor object listing is ambiguous")
             seen_ids.add(identifier)
@@ -832,6 +832,36 @@ def reconcile_daily_scan(client):
         raise BootstrapError("Harbor daily scan schedule verification failed")
 
 
+def reconcile_reader(client):
+    # Pin the enrolled Pocket ID user. Never transfer access to a reused name.
+    user, _ = client.request("GET", "/users/4", expected=(200, 404))
+    if user is None:
+        return
+    if user.get("username") != "themanofrod" or not user.get("oidc_user_meta"):
+        raise BootstrapError("Harbor reader identity changed")
+    if user["sysadmin_flag"]:
+        client.request("PUT", "/users/4/sysadmin", {"sysadmin_flag": False}, json_response=False)
+        user, _ = client.request("GET", "/users/4")
+        if user["sysadmin_flag"]:
+            raise BootstrapError("Harbor reader still has administrator access")
+
+    guest = 3
+    for project in read_pages(client, "/projects", {}, id_key="project_id"):
+        path = f"/projects/{project['project_id']}/members"
+        members = read_pages(client, path, {})
+        member = next((m for m in members if m["entity_type"] == "u" and m["entity_id"] == 4), None)
+        if member is None:
+            client.request("POST", path, {"role_id": guest, "member_user": {"user_id": 4}},
+                           expected=(201,), json_response=False)
+        elif member["role_id"] != guest:
+            client.request("PUT", f"{path}/{member['id']}", {"role_id": guest}, json_response=False)
+        else:
+            continue
+        if not any(m["entity_type"] == "u" and m["entity_id"] == 4 and m["role_id"] == guest
+                   for m in read_pages(client, path, {})):
+            raise BootstrapError("Harbor reader membership verification failed")
+
+
 def reconcile(client, robot_passwords, replication_policy=None):
     # Finish the relevant read-only identity and schema checks before writing.
     print("Harbor bootstrap is checking project and robot policies.", flush=True)
@@ -903,6 +933,7 @@ def reconcile(client, robot_passwords, replication_policy=None):
             proxy_robots[(project_name, name)] = robot
     for (project_name, name), robot in proxy_robots.items():
         reconcile_robot(client, project_name, name, robot, robot_passwords[(project_name, name)])
+    reconcile_reader(client)
     reconcile_daily_scan(client)
     print("Harbor reconciled project credentials and verified the daily scan schedule.", flush=True)
 
