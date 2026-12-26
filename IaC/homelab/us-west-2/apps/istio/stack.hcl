@@ -64,8 +64,12 @@ inputs = {
               value = local.proxy_image
             },
             {
+              name  = "pilot.resources.requests.cpu"
+              value = "100m"
+            },
+            {
               name  = "pilot.resources.requests.memory"
-              value = "512Mi"
+              value = "320Mi"
             }
           ]
           skipSchemaValidation = true
