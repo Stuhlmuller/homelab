@@ -64,8 +64,8 @@ cluster. A dummy client in Kind cannot establish acceptance of the live runtime.
 ## Overlay migration
 
 The current [registration](../../IaC/homelab/us-west-2/apps/platform-cilium/stack.hcl)
-uses all six values files in order. The first file supplies shared networking
-settings even though its name refers to migration. Never sync the historical
+loads shared networking settings from `values-homelab.yaml` before the
+primary CNI, Service and policy settings. Never sync the historical
 coexistence configuration on the primary CNI. It disables policy enforcement.
 
 For offline reproduction of the earlier pilot or coexistence stage, extract
@@ -1199,11 +1199,11 @@ Keep that second label
 absent during registration. Confirm the enrolled worker set stays
 unchanged when syncing just this policy. Keep host ingress enforced.
 
-Change `host_egress_pilots` in the [live shared stack](../../IaC/homelab/us-west-2/shared/terragrunt.stack.hcl)
+Change `host_egress_workers` in the [live shared stack](../../IaC/homelab/us-west-2/shared/terragrunt.stack.hcl)
 for enrollment or rollback. The workflow excludes catalog-only edits.
 Confirm the plan selects `kubernetes-node-labels` and check the actual
 Node label after apply. Add or remove one worker at a time and preserve
-all other enrolled workers. An empty list withdraws all pilots.
+all other enrolled workers. An empty list withdraws all workers.
 
 Before enrolling the worker through the node label unit, verify direct
 LAN recovery, the offline cache and a cold pull through Harbor. Compare
@@ -1242,7 +1242,7 @@ rpcbind and mountd grants after the last NFSv3 client migrates.
    challenge, storage remounts and application health. The isolated
    test covered the node ports and cross-node challenge with synthetic
    services. Production DNS, storage and registry paths need live proof.
-4. On failure remove only the egress pilot label, reconcile the label
+4. On failure remove only the worker egress label, reconcile the label
    unit and verify `ingress` remains enforced. Recheck both Talos paths
    using fresh requests. A pre-existing proxy connection stalled in the
    egress-only trial and recovered after rollback and reconnection.
