@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:3e50540c593bf6039a6d452ce7d461327c279b11d8673289ec5ac62f8cee8d3f",
+  "pageVersion": "sha256:5df373cf8939024ffde16f6a5b9d28da29de4d62d4295bd83d5346be71878f79",
   "claims": [
     {
       "id": "claim_811fecbf7d96434297a5c741d52e0d91",
@@ -94,7 +94,7 @@
         },
         {
           "resource": "repo://clusters/homelab/apps/renovate/kustomization.yaml",
-          "version": "repo-file-v1:sha256:d818fc2195a590c8f42376b3a6efb335e342ce1e1b605c5c8f7f6ee415a70f3c"
+          "version": "repo-file-v1:sha256:9032b81a2493f4153c1293edb6295a820cabc6e8e8b7d8bbb32e89e614841321"
         }
       ]
     },
@@ -125,6 +125,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T05:38:31.103Z"
+    "at": "2026-12-26T05:50:18.178Z"
   }
 }
