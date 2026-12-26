@@ -443,7 +443,7 @@ deny contains msg if {
 
 reviewed_tailnet_proxy(name, route) if {
 	input.apiVersion == "gateway.envoyproxy.io/v1alpha1"
-	input.spec == {"provider": {
+	input.spec == {"mergeType": "JSONMerge", "provider": {
 		"type": "Kubernetes",
 		"kubernetes": object.union(
 			{"envoyService": {
@@ -467,13 +467,10 @@ reviewed_tailnet_proxy(name, route) if {
 tailnet_envoy_deployment(name) := {"envoyDeployment": {
 	"pod": pod,
 	"container": {
-		"image": image,
 		"resources": {"requests": {"cpu": "90m", "memory": "96Mi"}},
 	},
 }} if {
 	pod := tailnet_envoy_pod(name)
-	image := input.spec.provider.kubernetes.envoyDeployment.container.image
-	regex.match(`^harbor\.stinkyboi\.com/mirror/docker\.io/envoyproxy/envoy(?::[a-zA-Z0-9_.-]+)?@sha256:[0-9a-f]{64}$`, image)
 }
 
 tailnet_envoy_pod(name) := pod if {

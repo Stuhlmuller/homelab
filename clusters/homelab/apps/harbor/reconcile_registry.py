@@ -148,7 +148,8 @@ def desired_replication_policy(rule, source_registry_id, paused=None):
     )
 
 
-def pull_policy(name, description, source_registry_id, repository, tag, namespace, schedule, paused):
+def pull_policy(name, description, source_registry_id, repository, tag, namespace, schedule, paused,
+                *, override=True):
     return {
         "name": name,
         "description": description,
@@ -159,7 +160,7 @@ def pull_policy(name, description, source_registry_id, repository, tag, namespac
         "trigger": {"type": "scheduled", "trigger_settings": {"cron": schedule}},
         "enabled": not paused,
         "replicate_deletion": False,
-        "override": True,
+        "override": override,
         "filters": [{"type": "name", "value": repository},
                      {"type": "tag", "value": tag}],
     }
@@ -246,6 +247,32 @@ def reconcile_dhi(client):
         reconcile_pull_policy(client, pull_policy(
             f"dhi-{repository}-stable", f"Mirror dhi.io/{repository}:{tag}",
             identifier, repository, tag, namespace, f"0 {minutes[index]} * * * *", paused=False,
+        ))
+
+    reconcile_mesh_releases(client, identifier, "dhi", "homelab/dhi", 13, DHI_MESH_RELEASES)
+
+
+# Retain exact intermediate releases separately from moving update channels.
+DHI_MESH_RELEASES = (
+    ("istio-pilot", "{1.29.10,1.30.10}-debian13"),
+    ("istio-proxyv2", "1.30.10-debian13"),
+    ("istio-install-cni", "1.30.10-debian13"),
+    ("ztunnel", "{1.29.10,1.30.10}-debian13"),
+)
+# No matching community DHI at these mesh versions.
+UPSTREAM_MESH_RELEASES = (
+    ("istio/install-cni", "1.29.10-distroless"),
+    ("istio/proxyv2", "1.29.10-distroless"),
+    ("istio/pilot", "1.32.2-distroless"),
+)
+
+
+def reconcile_mesh_releases(client, identifier, source, namespace, start, releases):
+    for minute, (repository, tag) in enumerate(releases, start=start):
+        reconcile_pull_policy(client, pull_policy(
+            f"{source}-{repository.replace('/', '-')}-releases", f"Retain {repository}:{tag}",
+            identifier, repository, tag, namespace, f"0 {minute} 17 * * *",
+            paused=False, override=False,
         ))
 
 
@@ -859,6 +886,8 @@ def reconcile(client, robot_passwords, replication_policy=None):
         "python-alpine-stable", "Mirror the official stable Python Alpine runtime",
         docker["id"], "library/python", "alpine", "mirror", "0 5/10 * * * *", paused=False,
     ))
+    reconcile_mesh_releases(client, docker["id"], "dockerhub", "mirror/docker.io", 10,
+                            UPSTREAM_MESH_RELEASES)
     reconcile_proxy_caches(client)
     print("Harbor homelab and agentbox are private, mirror is public; project-scoped robots reconciled.")
     proxy_robots = {}
@@ -898,7 +927,8 @@ def main(args=()):
         if tuple(args) == ("--sync-dhi",):
             operation = "Harbor DHI sync"
             reconcile_dhi(Client(read_secret("admin-password")))
-            print(f"Verified DHI registry and {len(DHI_CHANNELS)} scheduled pull policies.")
+            count = len(DHI_CHANNELS) + len(DHI_MESH_RELEASES)
+            print(f"Verified DHI registry and {count} scheduled pull policies.")
             return 0
         if backfill:
             client = Client(read_secret("admin-password"))

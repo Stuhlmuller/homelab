@@ -305,3 +305,47 @@ run "preserve_values_directory" {
     error_message = "Do not add Jsonnet defaults or seize the atomic sources list during enrollment."
   }
 }
+
+run "operator_proxy_ownership" {
+  command = plan
+  variables {
+    manifest = {
+      apiVersion = "argoproj.io/v1alpha1"
+      kind       = "Application"
+      metadata   = { namespace = "argocd", name = "example" }
+      spec = {
+        sources = [
+          { chart = "tailscale-operator", path = ".", helm = { valueFiles = ["$values/clusters/homelab/apps/tailscale/values.yaml"] } },
+          { repoURL = "https://example.org/repo", targetRevision = "main", path = ".", ref = "values", directory = { include = ".argocd-values-ref-placeholder.yaml" } },
+          { repoURL = "https://example.org/repo", targetRevision = "main", path = "clusters/homelab/apps/tailscale" },
+          {
+            repoURL        = "https://example.org/repo"
+            targetRevision = "main"
+            path           = "clusters/homelab/apps/tailscale/proxyclasses"
+            helm = {
+              releaseName = "tailscale-proxyclasses"
+              valueFiles  = ["$values/clusters/homelab/apps/tailscale/values.yaml"]
+            }
+          }
+        ]
+      }
+    }
+    image_update = {
+      images = [{
+        alias        = "example"
+        image_name   = "harbor.stinkyboi.com/mirror/example/web:1"
+        source_paths = ["clusters/homelab/apps/tailscale/values.yaml"]
+        helm         = { name = "proxyConfig.image.repository", tag = "proxyConfig.image.tag" }
+      }]
+    }
+  }
+  assert {
+    condition = (
+      !contains(kubernetes_manifest.this.computed_fields, "spec.sources[3].helm.parameters") &&
+      contains(kubernetes_manifest.this.computed_fields, "spec.sources[1].directory.jsonnet") &&
+      contains(kubernetes_manifest.this.computed_fields, "spec.sources[0].helm.parameters") &&
+      !kubernetes_manifest.this.field_manager[0].force_conflicts
+    )
+    error_message = "Only the operator chart may receive proxy image parameters."
+  }
+}

@@ -27,10 +27,26 @@ locals {
   values_source    = try(local.sources[1], {})
   companion_source = try(local.sources[2], {})
   # Image Updater v1.3.0 selects the first supported source type in status order.
+  # The operator owns both images. The trailing chart provides placement
+  # and pull settings only. Image Updater selects the first Helm source.
+  tailscale_proxyclasses = try(
+    length(local.sources) == 4 && local.render_source.chart == "tailscale-operator" &&
+    local.companion_source.path == "clusters/homelab/apps/tailscale" &&
+    jsonencode(local.sources[3]) == jsonencode({
+      repoURL        = local.companion_source.repoURL
+      targetRevision = local.companion_source.targetRevision
+      path           = "${local.companion_source.path}/proxyclasses"
+      helm = {
+        releaseName = "tailscale-proxyclasses"
+        valueFiles  = local.helm_value_files
+      }
+    }), false
+  )
+
   # Keep the chart ahead of the implicit companion's renderer. Only chart values
   # can be claimed for the first source's Helm parameters.
   helm_with_companion = (
-    length(local.sources) == 3 && local.render_kind == "helm" &&
+    (length(local.sources) == 3 || local.tailscale_proxyclasses) && local.render_kind == "helm" &&
     try(length(local.render_source.chart) > 0, false) &&
     try(local.render_source.path, null) == "." && try(local.render_source.ref, null) == null &&
     length(setsubtract(try(keys(local.values_source), []), ["repoURL", "targetRevision", "path", "ref", "directory"])) == 0 &&
