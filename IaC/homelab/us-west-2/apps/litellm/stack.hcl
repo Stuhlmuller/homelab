@@ -10,7 +10,7 @@ inputs = {
       "argocd.argoproj.io/compare-options" = "ServerSideDiff=true"
     }
   }
-  image_update_handoff = {
+  image_update = {
     paused = true
     images = [{
       alias            = "litellm"
@@ -21,7 +21,6 @@ inputs = {
     }]
   }
   spec = {
-    syncPolicy = { automated = { enabled = false } }
     destination = {
       namespace = "ai"
     }
