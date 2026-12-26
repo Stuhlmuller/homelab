@@ -196,6 +196,7 @@ DHI_CHANNELS = (
     ("prometheus", "3-debian13", "mirror/dhi.io"),
     ("redis", "8-alpine3.24", "mirror/dhi.io"),
     ("uptime-kuma", "2-debian13", "mirror/dhi.io"),
+    ("argocd", "3.4-debian13", "mirror/dhi.io"),
 )
 
 
