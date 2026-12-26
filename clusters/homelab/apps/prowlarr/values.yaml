@@ -2,6 +2,7 @@ serviceAccount:
   prowlarr: {}
 controllers:
   prowlarr:
+    replicas: 0
     serviceAccount:
       identifier: prowlarr
     pod:
@@ -183,9 +184,7 @@ service:
 persistence:
   config:
     enabled: true
-    storageClass: nfs-default
-    size: 5Gi
-    accessMode: ReadWriteOnce
+    existingClaim: prowlarr
     advancedMounts:
       prowlarr:
         app:
