@@ -4,6 +4,8 @@ title: "CI/CD"
 description: "PR checks, production apply boundaries and historical credential recovery."
 tags: ["runbook", "ci", "github-actions"]
 sources:
+  - id: openwiki-source-2ab88915e37908e92fe8ef01
+    resource: repo://.github/workflows/lint.yml
   - id: openwiki-source-29ced481494f3a85c0d7921b
     resource: repo://.github/workflows/terragrunt-apply.yml
   - id: openwiki-source-885831275c8e751281369a80
@@ -15,7 +17,7 @@ sources:
 generated: { by: "codex", at: "2026-12-26T05:38:31.103Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T07:38:24.809Z
+    at: 2026-12-26T07:39:12.974Z
 ---
 
 # CI/CD

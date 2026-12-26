@@ -275,11 +275,11 @@
       "completedRunId": "55878048-1b2b-4f77-beb3-8e2f7608db76"
     },
     "/openwiki/runbooks/ci-cd.md": {
-      "pageVersion": "sha256:83c0c8038738c7a1c6536ac7963c37636f3a6297ba5e4d1e16c57753bd5915e0",
+      "pageVersion": "sha256:18ea72b7988e03c141c13beb6ab8bbf17162279c231441c05a1bd67017ff193b",
       "completedBy": "codex",
-      "completedRunId": "005dd644-330d-431c-99d7-a7cb3815c6de",
-      "gitHead": "6fa52c7abebd0b1987b2ab6781031579b280f460",
-      "sourceFingerprint": "sha256:6d1d5fd797b30d21d26a9f36579a7e4612d4d9a8ee7e523dfbcfb47e846a38e7"
+      "completedRunId": "4c9b7262-714a-49f2-8562-2f5fa38cf5c0",
+      "gitHead": "6b4a87c98f0b8b039da7c5a9e48299dc76d493f6",
+      "sourceFingerprint": "sha256:1211c1f3dd93768fc1fdeb795cd3ccb3b6373782c6a6f3f0a9ab01ad3b9c1053"
     },
     "/openwiki/runbooks/cilium.md": {
       "gitHead": "37c73dcba985794eb3e904703609bab769f93b6f",
