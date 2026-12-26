@@ -68,7 +68,9 @@ class PromotionTests(unittest.TestCase):
                 patch.object(p, "kubernetes", return_value={"items": [{"spec": spec}]}),
                 patch.object(p.time, "time", return_value=10) as clock,
             ):
-                self.assertEqual(json.loads(get("tags/list")), {"name": repo, "tags": []})
+                self.assertEqual(
+                    json.loads(get("tags/list")), {"name": repo, "tags": []}
+                )
                 get("manifests/v1", 404)
                 clock.return_value += p.WAIT
                 self.assertEqual(json.loads(get("tags/list"))["tags"], ["v1"])
@@ -617,15 +619,32 @@ class MediaTests(unittest.TestCase):
                     self.assertFalse(p.backups_current(name, 1000))
 
     def test_mastodon_postgres_waits_for_its_own_restore(self):
-        repo = "mirror/docker.io/library/postgres"
         targets = [("mastodon", {}, False)]
-        self.assertEqual(p.require_recovery(repo, "18", self.new, targets), self.new)
         base = "/apis/batch/v1/namespaces/mastodon/cronjobs/mastodon-"
-        p.kubernetes.assert_any_call(base + "backup")
-        p.kubernetes.assert_called_with(base + "restore-verification")
-        self.assertIsNone(p.require_recovery(repo, "18", self.new, []))
-        self.job["status"]["lastSuccessfulTime"] = "1970-01-01T00:00:02Z"
-        self.assertIsNone(p.require_recovery(repo, "18", self.new, targets))
+        for repo, tag in (
+            ("mirror/docker.io/library/postgres", "18-bookworm"),
+            ("mirror/dhi.io/postgres", "18-debian13"),
+        ):
+            with self.subTest(repo=repo):
+                p.kubernetes.reset_mock()
+                self.assertEqual(
+                    p.require_recovery(repo, tag, self.new, targets), self.new
+                )
+                p.kubernetes.assert_any_call(base + "backup")
+                p.kubernetes.assert_called_with(base + "restore-verification")
+                self.assertIsNone(p.require_recovery(repo, tag, self.new, []))
+                with patch.dict(
+                    self.job["status"], lastSuccessfulTime="1970-01-01T00:00:02Z"
+                ):
+                    self.assertIsNone(p.require_recovery(repo, tag, self.new, targets))
+
+    def test_hardened_postgres_keeps_dispatcharr_separate(self):
+        repo = "mirror/dhi.io/postgres"
+        targets = [("dispatcharr", {}, False)]
+        self.assertEqual(
+            p.require_recovery(repo, "17-debian13", self.new, targets), self.new
+        )
+        self.assertIsNone(p.require_recovery(repo, "18-debian13", self.new, targets))
 
     def test_restore_must_start_after_latest_backup(self):
         self.job["status"]["lastSuccessfulTime"] = "1970-01-01T00:00:03Z"

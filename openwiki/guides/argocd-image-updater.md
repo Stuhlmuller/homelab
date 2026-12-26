@@ -20,10 +20,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/seerr/stack.hcl
   - id: openwiki-source-c0298bf2a9abe434d64356e2
     resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf
-generated: { by: "codex", at: "2026-12-26T19:22:51.933Z" }
+generated: { by: "codex", at: "2026-12-26T20:26:22.481Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T19:22:51.933Z
+    at: 2026-12-26T20:26:22.481Z
 ---
 
 # Argo CD Image Updater
@@ -866,7 +866,7 @@ Langfuse web, worker, ClickHouse, pgvector (Docker Hub and DHI) and Valkey wait 
 [scheduled three-store restore](storage-nfs.md) in `langfuse/langfuse-backup`.
 Before enabling another pgvector or Valkey consumer, register its own
 recovery requirement. An unknown active consumer holds that tag.
-Mastodon PostgreSQL waits for `mastodon-backup` and a successful
+Mastodon PostgreSQL (Docker Hub and DHI 18-debian13) waits for `mastodon-backup` and a successful
 `mastodon-restore-verification` started after that backup finished.
 These checks exclude [Redis queues](storage-nfs.md#mastodon-redis-recovery).
 OpenClaw runtime, Nix and Python images require `ai/openclaw-runtime-backup`.
