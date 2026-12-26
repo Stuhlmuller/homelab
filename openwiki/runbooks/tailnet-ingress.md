@@ -213,6 +213,10 @@ The dedicated OpenClaw Gateway publishes `openclaw.stinkyboi.com` in private
 DNS. Keep that hostname off Traefik's Service even while its fallback route
 exists. Publishing both returns two addresses and can split traffic.
 The certificate covers the apex and `*.stinkyboi.com`.
+The stateless Envoy proxy prefers workers to leave space for Renovate on acer.
+Its 50m CPU request covers a measured 8m peak over two-minute windows.
+After a move, check the Gateway Programmed condition and HTTPS on the
+original hostname. Revert the placement change if forwarding fails.
 
 The current single-stack IPv4 Service publishes only `100.99.16.74`; its peer's
 IPv6 address has no matching application forwarding rule. The separate resolver
