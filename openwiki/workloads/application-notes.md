@@ -549,3 +549,8 @@ Cilium DNS tracking and named HTTPS destinations. Check the toolbox init logs
 for download errors. Kagent retries transient Argo health evaluation failures
 up to five times. The LiteLLM application reconciles the AgentBox inference
 proxy in ai. The pilot identity and its egress policy remain in pilot A.
+
+Kagent must finish migrations and manager initialization before serving HTTP.
+The controller gets three minutes to open its existing /health endpoint after
+the chart default restarted it during setup. Check controller logs and the
+startup probe events if the endpoint remains unavailable.
