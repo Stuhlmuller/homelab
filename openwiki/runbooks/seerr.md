@@ -5,7 +5,7 @@ description: "Envoy access, mesh authorization and paired SQLite and settings re
 tags: [media, seerr, restore]
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T08:01:40.834Z
+    at: 2026-12-26T08:03:30.872Z
 sources:
   - id: openwiki-source-b0f5f10bed10ce59debb3f73
     resource: repo://clusters/homelab/apps/seerr/backup-cronjob.yaml
