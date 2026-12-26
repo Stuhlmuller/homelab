@@ -1,3 +1,8 @@
+datastoreImages:
+  postgres: harbor.stinkyboi.com/proxy-dockerhub/pgvector/pgvector:0.8.7-pg17-bookworm@sha256:0a547a6067fdea4eec4cfb0887c4ddae2e91b1932cecc071541c14ee318312ce
+  valkey: harbor.stinkyboi.com/proxy-dockerhub/valkey/valkey:8.0@sha256:4436c94fc34ce4af0354b9379d433a1f258998fb955f995c89822f98c14a8cab
+  clickhouse: harbor.stinkyboi.com/proxy-dockerhub/clickhouse/clickhouse-server:26.4@sha256:c7796a1335d14385c052f10061cf719f4a368a908432ec25980860b1333e9ccd
+
 # Outer key selects the Harbor subchart. The inner keys are its upstream values.
 langfuse:
   langfuse:
