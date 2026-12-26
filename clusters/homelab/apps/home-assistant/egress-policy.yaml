@@ -49,8 +49,10 @@ spec:
           rules:
             dns:
               - matchPattern: "*"
-    # Radio Browser SRV targets and the client's fallback host.
     - toFQDNs:
+        # Home Assistant's Met.no location forecast endpoint.
+        - matchName: aa015h6buqvih86i1.api.met.no
+        # Radio Browser SRV targets and the client's fallback host.
         - matchName: de1.api.radio-browser.info
         - matchName: fi1.api.radio-browser.info
         - matchName: all.api.radio-browser.info
