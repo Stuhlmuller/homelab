@@ -30,11 +30,11 @@
       "completedRunId": "11d40310-ec0e-4ba5-a54a-a95c6ec8a317"
     },
     "/openwiki/architecture/secrets-and-identity.md": {
-      "gitHead": "12bf90c808e84df684506ff3b8175bb0899a7152",
-      "sourceFingerprint": "sha256:7c0cd804297795973fff762e3c891393edcd63c7dee7a42f292a1342e592c95c",
-      "pageVersion": "sha256:e26e7344488fa31c56346e1462df6fd6481c825c32926c75b448f7fe55d0e247",
+      "pageVersion": "sha256:eb51a283433c1323f3a3c8428fa6c28b1287b7e72b3ad3d356e99141ab8d464f",
       "completedBy": "codex",
-      "completedRunId": "fa8a5ea9-98de-4d76-82d8-8722f1c9ef0a"
+      "completedRunId": "cbd0604c-83d9-4c7f-9e6b-1a7a29386b78",
+      "gitHead": "0e5dcfc6434a9be4e44fb9f8ab7cdcdc5140f8f0",
+      "sourceFingerprint": "sha256:9e3c5275a69fb45804db3fd46d468225f05adc2a0defa1211c151f961b1deb2b"
     },
     "/openwiki/architecture/storage-and-state.md": {
       "gitHead": "d175c7954b945f208c66b36a6d375f86d8883490",
@@ -177,11 +177,11 @@
       "completedRunId": "d61ab1f5-285c-4ed8-a17a-3b49ec951683"
     },
     "/openwiki/guides/storage-nfs.md": {
+      "gitHead": "8596e0e6f206f4b4884d0b303098b132d1f68886",
+      "sourceFingerprint": "sha256:8be6a20ee1546e27267a19492e2450220c8c58e2360e21145e9014cc20c786e1",
       "pageVersion": "sha256:8fe9f7ec296493f6bba094627eeee52c109ab73ca88838315557230755d25934",
       "completedBy": "codex",
-      "completedRunId": "45722c09-f6ac-4715-a587-1dc7b5412f89",
-      "gitHead": "8596e0e6f206f4b4884d0b303098b132d1f68886",
-      "sourceFingerprint": "sha256:8be6a20ee1546e27267a19492e2450220c8c58e2360e21145e9014cc20c786e1"
+      "completedRunId": "45722c09-f6ac-4715-a587-1dc7b5412f89"
     },
     "/openwiki/guides/talos-control-plane-maintenance.md": {
       "gitHead": "a101a6637dedc3171e9da3b5623c37e333f82a8e",
@@ -233,11 +233,11 @@
       "completedRunId": "c673c990-53ff-45a8-83f3-82cc417c17be"
     },
     "/openwiki/operations/harbor-oci.md": {
-      "gitHead": "12bf90c808e84df684506ff3b8175bb0899a7152",
-      "sourceFingerprint": "sha256:7c0cd804297795973fff762e3c891393edcd63c7dee7a42f292a1342e592c95c",
-      "pageVersion": "sha256:49eec902de87642733471cc8c09b06b1d21bde2e8caf442e52144e3cf8fd9bc9",
+      "pageVersion": "sha256:9d128075a07b5d24383f4bcbb00f3a8c25012534a592ce4f2bc24d338203226c",
       "completedBy": "codex",
-      "completedRunId": "fa8a5ea9-98de-4d76-82d8-8722f1c9ef0a"
+      "completedRunId": "cbd0604c-83d9-4c7f-9e6b-1a7a29386b78",
+      "gitHead": "0e5dcfc6434a9be4e44fb9f8ab7cdcdc5140f8f0",
+      "sourceFingerprint": "sha256:9e3c5275a69fb45804db3fd46d468225f05adc2a0defa1211c151f961b1deb2b"
     },
     "/openwiki/operations/openclaw-personal-assistant.md": {
       "gitHead": "23227e92bf864fa8e4744aa0b23f5802de05d498",
@@ -296,11 +296,11 @@
       "completedRunId": "4c9b7262-714a-49f2-8562-2f5fa38cf5c0"
     },
     "/openwiki/runbooks/cilium.md": {
+      "gitHead": "8596e0e6f206f4b4884d0b303098b132d1f68886",
+      "sourceFingerprint": "sha256:8be6a20ee1546e27267a19492e2450220c8c58e2360e21145e9014cc20c786e1",
       "pageVersion": "sha256:32c76a749e1145934c3420f00bbe6cf8a68ad3059fbaefaab71b440086a2674a",
       "completedBy": "codex",
-      "completedRunId": "45722c09-f6ac-4715-a587-1dc7b5412f89",
-      "gitHead": "8596e0e6f206f4b4884d0b303098b132d1f68886",
-      "sourceFingerprint": "sha256:8be6a20ee1546e27267a19492e2450220c8c58e2360e21145e9014cc20c786e1"
+      "completedRunId": "45722c09-f6ac-4715-a587-1dc7b5412f89"
     },
     "/openwiki/runbooks/component-runbooks.md": {
       "gitHead": "27a4a11a155936fc28c6c33e1840ab2325e6d719",

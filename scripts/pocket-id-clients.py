@@ -11,6 +11,7 @@ SEERR_CALLBACKS = [
 ]
 
 NATIVE_CLIENTS = {
+    "harbor": ["https://harbor.stinkyboi.com/c/oidc/callback"],
     "opengym": ["https://gym.stinkyboi.com/api/oidc/callback"],
     "home-assistant": ["https://home.stinkyboi.com/auth/oidc/callback"],
     "grafana": ["https://grafana.stinkyboi.com/login/generic_oauth"],
@@ -24,6 +25,7 @@ NATIVE_CLIENTS = {
 }
 
 NATIVE_GROUPS = {
+    "harbor": ("infrastructure-admins",),
     "opengym": ("gym-users",),
     "home-assistant": ("home-users",),
     "grafana": ("monitoring-users", "monitoring-admins"),

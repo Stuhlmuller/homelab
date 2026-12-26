@@ -11,6 +11,7 @@ resources:
   - namespace.yaml
   - serviceaccount.yaml
   - externalsecret.yaml
+  - harbor-oidc.yaml
   - harbor-pull-secret.yaml
   - dhi-pull.yaml
   - dhi-sync-cronjob.yaml
