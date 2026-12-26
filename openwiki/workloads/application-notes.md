@@ -12,10 +12,10 @@ sources:
     resource: repo://clusters/homelab/apps/radarr/values.yaml
   - id: openwiki-source-8412fea3ae511bb478ea11c7
     resource: repo://clusters/homelab/apps/sonarr/values.yaml
-generated: { by: "codex", at: "2026-12-26T07:13:01.627Z" }
+generated: { by: "codex", at: "2026-12-26T07:16:10.934Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T07:13:01.627Z
+    at: 2026-12-26T07:16:10.934Z
 ---
 
 # Application Notes

@@ -7,9 +7,11 @@ generated: { by: "codex", at: "2026-12-26T05:38:31.103Z" }
 sources:
   - id: openwiki-source-5ab9fc734a605a708901b1cd
     resource: repo://clusters/homelab/apps/uptime-kuma/httproute.yaml
+  - id: openwiki-source-1a87d5e6e475cb365af108da
+    resource: repo://clusters/homelab/apps/uptime-kuma/status-pages/httproute.yaml
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T07:02:53.094Z
+    at: 2026-12-26T07:10:30.193Z
 ---
 
 # Platform sign-on compatibility
@@ -34,7 +36,7 @@ configuration and the capability links describe upstream support.
 | [Grafana](../../clusters/homelab/apps/grafana/values.yaml) 13.4.1 | Pocket ID for assigned viewers, Entra app roles and local admin | [Generic OAuth](https://grafana.com/docs/grafana/v13.2/setup-grafana/configure-access/configure-authentication/generic-oauth/) in OSS. [Auth proxy](https://grafana.com/docs/grafana/latest/setup-grafana/configure-access/configure-authentication/auth-proxy/) supports a username header. Team Sync requires Enterprise or qualifying Cloud. | Browser login starts Pocket ID automatically. Use the [recovery chooser](../runbooks/pocket-id.md#local-onboarding) for Entra or local recovery. Preserve existing account identities. Keep Grafana Live WebSockets, service tokens, API and data sources on native auth. Retain local and Entra login during the pilot. |
 | [AdGuard Home](../../clusters/homelab/apps/adguard/externalsecret.yaml) 1.0.2 | Local bcrypt admin | [Configuration](https://github.com/AdguardTeam/AdGuardHome/wiki/Configuration) defines users. OIDC and identity headers unverified. Trusted proxies convey client IP. | Pocket ID protects both the shared console and control API. Only the dedicated Envoy identity can reach port 3000 through the mesh. Keep both DNS machines and TCP/UDP 53 independent during outages. |
 | [Home Assistant](../../clusters/homelab/apps/home-assistant/) 2026.11.2 | Native owner and users | [Core providers](https://www.home-assistant.io/docs/authentication/providers/) do not list OIDC or trusted user headers. Network trust would identify the proxy. | Keep native login. Browser redirects on the whole host break Companion app token exchange, long-lived tokens, webhooks and WebSocket auth. Check [owner recovery and API responses](../runbooks/home-assistant.md). |
-| [Uptime Kuma](../../clusters/homelab/apps/uptime-kuma/reconcile.js) 2.5.13 | Shared administrator and monitor reconciler | Envoy OIDC with monitoring-admins and Kuma disableAuth after [cutover checks](../runbooks/pocket-id.md#uptime-kuma). | Protect status pages and [WebSockets](https://github.com/louislam/uptime-kuma/wiki/Reverse-Proxy) together. Keep the password for machine login and rollback. |
+| [Uptime Kuma](../../clusters/homelab/apps/uptime-kuma/reconcile.js) 2.5.13 | Shared administrator and monitor reconciler | Envoy OIDC with monitoring-admins and Kuma disableAuth after [cutover checks](../runbooks/pocket-id.md#uptime-kuma). | Allow tailnet reads of published status pages. Protect the dashboard and [WebSockets](https://github.com/louislam/uptime-kuma/wiki/Reverse-Proxy) together. Keep the password for machine login and rollback. |
 | Fleet (retired) | Entra SAML console and local recovery | Historical Fleet Free SAML deployment; console OIDC and identity headers were unverified. | Fleet and its Entra registration are retired. Do not use the historical SAML or MDM procedures. |
 | [Policy Bot](../../clusters/homelab/apps/policy-bot/externalsecret.yaml) 952eca30549c | GitHub App and [GitHub OAuth](https://github.com/palantir/policy-bot#configuration) | No verified Pocket ID provider or trusted user header. | Keep GitHub identity for repository access. An extra gate cannot supply delegated GitHub rights. Preserve OAuth return and signed deliveries separately. |
 | [Argo CD](../../IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl) 3.4.14, Dex 2.45.1 | Dex Entra connector keyed by oid. Default readonly and explicit admins. | [OIDC through Dex or directly](https://argo-cd.readthedocs.io/en/release-3.4/operator-manual/user-management/) in OSS. No trusted username header assumed. | Late native migration. Reuse Dex with a distinct connector and /api/dex/callback. Connector selection may remain. Preserve CLI SSO, gRPC, API tokens and independent local recovery. |

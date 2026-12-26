@@ -1,0 +1,27 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: uptime-kuma-status
+  namespace: monitoring
+  annotations:
+    gethomepage.dev/enabled: "false"
+spec:
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: uptime-kuma
+      sectionName: https
+  hostnames: [uptime-kuma.stinkyboi.com]
+  rules:
+    # Kuma serves published pages, RSS, heartbeats and incidents without Socket.IO.
+    - matches:
+        - {method: GET, path: {type: PathPrefix, value: /status}}
+        - {method: HEAD, path: {type: PathPrefix, value: /status}}
+        - {method: GET, path: {type: PathPrefix, value: /api/status-page}}
+        - {method: HEAD, path: {type: PathPrefix, value: /api/status-page}}
+        - {method: GET, path: {type: PathPrefix, value: /assets}}
+        - {method: HEAD, path: {type: PathPrefix, value: /assets}}
+        - {method: GET, path: {type: Exact, value: /icon.svg}}
+        - {method: HEAD, path: {type: Exact, value: /icon.svg}}
+      backendRefs:
+        - {group: "", kind: Service, name: uptime-kuma, port: 3001, weight: 1}

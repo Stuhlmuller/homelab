@@ -52,8 +52,8 @@ unit "operator_entra_stuhlmuller_domain" {
   no_dot_terragrunt_stack = true
 }
 
-unit "operator_entra_stuhlmuller_pilot_user" {
-  source                  = "${dirname(find_in_parent_folders("root.hcl"))}/terragrunt-catalog/units/operator/entra-stuhlmuller-pilot-user"
+unit "operator_entra_retained_mac_user" {
+  source                  = "${dirname(find_in_parent_folders("root.hcl"))}/terragrunt-catalog/units/operator/entra-retained-mac-user"
   path                    = "entra-stuhlmuller-pilot-user"
   no_dot_terragrunt_stack = true
 }
