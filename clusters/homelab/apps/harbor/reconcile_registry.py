@@ -199,6 +199,7 @@ DHI_CHANNELS = (
     ("argocd", "3.4-debian13", "mirror/dhi.io"),
     ("mysql", "8.4-debian13", "mirror/dhi.io"),
     ("vpa-recommender", "1-debian13", "mirror/dhi.io"),
+    ("postgres", "{17,18}-debian13", "mirror/dhi.io"),
 )
 
 

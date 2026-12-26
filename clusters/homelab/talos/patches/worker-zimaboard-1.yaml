@@ -1,3 +1,4 @@
+# Also apply worker-zimaboard-1-writeback.yaml for the local database eMMC.
 - op: replace
   path: /machine/network/hostname
   value: zimaboard-1

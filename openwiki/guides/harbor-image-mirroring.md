@@ -4,12 +4,14 @@ title: "Kubernetes images in Harbor"
 description: "Kubernetes images in Harbor for the homelab."
 tags: [homelab, guides]
 sources:
+  - id: openwiki-source-60cc4e199c90c71a9371d8d4
+    resource: repo://clusters/homelab/apps/harbor/reconcile_registry.py
   - id: openwiki-source-849d359e3ab38b880496cf00
     resource: repo://clusters/homelab/platform/image-policy/images.json
-generated: { by: "codex", at: "2026-12-26T06:58:31.153Z" }
+generated: { by: "codex", at: "2026-12-26T07:30:53.569Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T07:12:41.562Z
+    at: 2026-12-26T07:30:53.569Z
 ---
 
 # Kubernetes images in Harbor
@@ -144,8 +146,8 @@ digest-tagged reference for that version. Only the current tagged Python and
 curl rows select native imports.
 
 Harbor pulls the Docker Hardened Images listed in `DHI_CHANNELS` in
-`clusters/homelab/apps/harbor/reconcile_registry.py` hourly. Each rule tracks one
-moving version and OS tag. Argo CD stays on the 3.4 series for chart compatibility.
+`clusters/homelab/apps/harbor/reconcile_registry.py` hourly. The PostgreSQL rule
+tracks both `17-debian13` and `18-debian13` with one tag filter. Argo CD stays on the 3.4 series for chart compatibility.
 Deployment digests stay pinned. After rotating the read-only Docker token
 in SSM, allow up to one hour for `harbor-dhi-pull` to refresh and four more
 for `harbor-dhi-sync` to update the registry credential and reconcile rules.
