@@ -121,13 +121,9 @@ Do not publish the client secret as a root output.
 
 ```hcl
 applications = {
-  grafana-pilot = {
-    name     = "Grafana pilot"
-    callback = "https://grafana.stinkyboi.com/login/generic_oauth"
-  }
-  compass-pilot = {
-    name     = "Compass pilot"
-    callback = "https://compass.stinkyboi.com/api/auth/callback/homepage-oidc"
+  example-readers = {
+    name     = "Example readers"
+    callback = "https://example.stinkyboi.com/oauth2/callback"
   }
 }
 ```

@@ -155,7 +155,7 @@ also reported intermittent one-second timeouts. The database had no
 restarts, while the issuer had five previous restarts. Inspect previous
 container logs and NAS latency before migrating dependent logins.
 
-## Pilot registration
+## Client registration
 
 External Secrets generates a create-once password for the
 [Grafana client](../../clusters/homelab/apps/grafana/grafana-oidc.yaml). Deleting its Secret generates a different value
@@ -167,15 +167,13 @@ before restoring its temporary mount. During registration only, the issuer mount
 `STATIC_API_KEY_FILE`. This grants administrative API scopes. Remove the
 mount, file reference, generator and ExternalSecret together immediately
 after registration or on failure. Confirm the issuer restarts without
-that reference and the generated Secret disappears. For the one-time retirement, run
-`python3 scripts/pocket-id-pilot.py --retire-compass` after rolling back
-the dashboard. This disables the managed client and revokes its secrets.
+that reference and the generated Secret disappears.
 
-Run `python3 scripts/pocket-id-pilot.py` during this window from an
-authorized Kubernetes context. The [registration script](../../scripts/pocket-id-pilot.py)
+Run `python3 scripts/pocket-id-clients.py` during this window from an
+authorized Kubernetes context. The [registration script](../../scripts/pocket-id-clients.py)
 uses the initial setup audit event and two distinct credentials to identify
-the owner. It creates restricted groups, pins callback URLs and excludes
-all other accounts. It stops on membership drift. Revoke the client in
+the owner. It requires existing managed groups containing only that owner and pins
+callback URLs. It never changes membership. It stops on membership drift. Revoke the client in
 Pocket ID before removing its credentials if rolling back.
 
 ## Local onboarding
@@ -240,13 +238,13 @@ the mapping.
 
 ## Additional native clients
 
-The [registration script](../../scripts/pocket-id-pilot.py) accepts
+The [registration script](../../scripts/pocket-id-clients.py) accepts
 `--app immich --app affine --app langfuse` during the short provisioning
 window. Each app owns its generated Secret and a dedicated restricted
 client with explicit HTTPS callbacks and PKCE. The initial member is
 the original enrolled owner. Subsequent assignments belong in the
-corresponding Pocket ID group. The bootstrap script stops if it finds
-other members and never replaces the membership list of a populated group.
+corresponding Pocket ID group. Registration stops on empty groups or
+other members and never changes group membership.
 Remove the temporary key and confirm the issuer has restarted afterward.
 
 Check discovery and JWKS from each web pod over the dedicated
@@ -299,14 +297,12 @@ before assigning more users.
 
 ## Initial group creation
 
-During the temporary provisioning window, run
-`python3 scripts/pocket-id-pilot.py --bootstrap-groups` once. The helper
-creates missing groups with the original enrolled administrator and
-leaves existing memberships and client assignments alone. A group with
-no client binding grants no application access. If interrupted between
-creation and assignment, inspect the empty group in Users and Groups.
-Retrying deliberately preserves empty groups and operator revocations.
-Remove the generated key, mount and API setting immediately after use.
+Restore groups and assignments from the verified database backup. For new
+access groups, use the Pocket ID group editor. Check for an existing group
+first and preserve its membership and revocations. Create only the required
+groups and verify their client bindings before assigning users. The registration
+tool requires the original ownership marker in the group notes. Verify
+ownership before restoring that marker on a fresh issuer.
 
 ## Grant and revoke application access
 
@@ -470,17 +466,25 @@ accounts before a temporary owner-only migration. Keep automatic linking
 off for ordinary users.
 
 For an existing migrated client, use the group administration UI.
-The initial registration command expects a pilot binding and will reject
-a migrated client. Keep the unused pilot groups for reversible cutover
+The registration command verifies the current group bindings and rejects
+membership drift. Keep the unused pilot groups for reversible cutover
 until the first role and revocation tests are complete.
 
 ## Replace pilot assignments
 
-After Grafana accepts both sets of roles, use the temporary generated
-API key with the [operator helper](../../scripts/pocket-id-pilot.py)
-for one client at a time. For example, run
-`python3 scripts/pocket-id-pilot.py --migrate-groups immich` and verify
-the assignment in Pocket ID. The same command accepts grafana, affine
+Keep the one-time migration and rollback tool outside the checkout.
+For an approved assignment window, extract the reviewed version and
+inspect it before supplying temporary access.
+
+```sh
+private=$(mktemp -d)
+git show c6820a8f9bb63c430b915aa86bf276d43d6c6866:scripts/pocket-id-pilot.py >"$private/assign.py"
+python3 "$private/assign.py" --help
+```
+
+After Grafana accepts both sets of roles, change one client at a time.
+For example, run `python3 "$private/assign.py" --migrate-groups immich`
+and verify the assignment in Pocket ID. The same command accepts grafana, affine
 and langfuse. It replaces only the allowed groups on the restricted client.
 It requires both sides to contain only the original enrolled owner.
 The helper leaves accounts, credentials and group memberships alone.
