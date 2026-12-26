@@ -6,6 +6,8 @@ tags: ["architecture", "argocd", "terragrunt"]
 sources:
   - id: openwiki-source-5d31585310bbb03049964f8b
     resource: repo://clusters/homelab/argocd/self-management/cilium-core-policy.yaml
+  - id: openwiki-source-f92a3c94b20d14bb23d29ba9
+    resource: repo://clusters/homelab/argocd/self-management/maintainerr-appproject.yaml
   - id: openwiki-source-78f3fa3ecc86356e54f471bf
     resource: repo://clusters/homelab/platform/envoy-gateway/harbor/kustomization.yaml
   - id: openwiki-source-7caf2808e7e765d8ee6ecc56
@@ -21,7 +23,7 @@ sources:
 generated: { by: "codex", at: "2026-12-26T07:03:58.984Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T07:03:58.984Z
+    at: 2026-12-26T08:14:49.531Z
 ---
 
 # GitOps Flow
@@ -370,6 +372,14 @@ Namespace.
 upstream Helm chart. Before Argo CD owns Crossplane Provider, Composition, or
 managed-resource manifests, add the Crossplane-recommended Argo CD tracking and
 health settings to the repository-owned Argo CD configuration.
+
+The [Maintainerr AppProject][maintainerr-project] is reserved for the held
+acquisition workload. It allows the media namespace, the acquisition Git
+source and the existing OCI chart source. Its cluster permissions name only
+the workload's local volume and storage class. The active Application
+registration controls the live project and source selection.
+
+[maintainerr-project]: ../../clusters/homelab/argocd/self-management/maintainerr-appproject.yaml
 
 ## Dependency Rule
 

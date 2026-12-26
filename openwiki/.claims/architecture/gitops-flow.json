@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:53883283307d743605459e23422ab2ffa86b0521c118708eb0dedd35235ff4a6",
+  "pageVersion": "sha256:340d4fdf565cd9ade5c357c4112b85d7818d89323f85adcbd498941b038c8733",
   "claims": [
     {
       "id": "claim_0f406983655244d4a8a09171533840a5",
@@ -47,7 +47,7 @@
       "statement": "Terragrunt before-apply hooks fetch main, require ancestry in both directions and check the working tree against the reviewed revision.",
       "evidence": [
         {
-          "resource": "repo://IaC/root.hcl#L99-L120",
+          "resource": "repo://IaC/root.hcl#L97-L118",
           "version": "repo-lines-v1:sha256:de926c6d253ca27234c6a5025340b253ccdee633d26ab2ec410106bbff03f902:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjNjE2MWZiZmU1YjM2ZTA4MGFhOThlMGI4MDQzNGIyZjUzNDczN2EzMzEyYmVhYWNkYjkxMjU5OGYxZDUwZmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIzOGQzMjk0MWM5YmE0NWMzZWJjZmYwYzkyNmQxZmQwMWFiYjliZDQ4MGNhYjc3Y2ZmY2ZhNGQ1MGU2MjQzMjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEyYjk2ZWNiNGVkMjA4OWQ3N2EyYTc4MDUwODBjNTdiY2U0ZjQ2ZmJhODYxYjlhOGQyOTNmOWEzMDgzMzZiMmUifQ"
         }
       ]
@@ -79,10 +79,20 @@
           "version": "repo-lines-v1:sha256:59a44dc1c9fc99a96beae28f787648ad3dbc091f3c0bdc8b5ebc8da8ab99a41b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyNmNlZTk5YTc3N2QwZjFkZGY2YWFiNzU0M2Q4NzlhNGYxY2Y2ODFkNTc5ODg2YTJjNGFlYjAzNDkzYjQ5MDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU4MzI2MDJiNzc5MjUzMzBkODM0OWI4N2QyNjAxZWU0YmUwODUwNWE1MGU0OTZmMThiMmM1MDU5Y2M0MTVhNzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg2MzZiNDcyNDM2MmM2NGNlMDM4MWQ1M2NmOTI0ZThjMmM4NDYzYzY0OWI5N2YxZGI3YzYwOTg3MTRmMWM1YjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUzMGU2MDg5YzQ0ODAxNmZmZGNiOWY4NTBiODJlMzhiYzdmMGVhNjFmY2NmODNkNGFjNmNkYzA4NGQwMzM4MzMifQ"
         }
       ]
+    },
+    {
+      "id": "claim_480a6392b44a40d299b423ad77c7eee6",
+      "statement": "The Maintainerr project permits the acquisition Git source and existing OCI chart in the media namespace, with cluster access limited to the named local volume and storage class.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/argocd/self-management/maintainerr-appproject.yaml#L8-L23",
+          "version": "repo-lines-v1:sha256:69cb2e484e83a1d4e8888238967eb54ec7645372cc33255f126a691b60c6b8bf:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUzMTI4ODI4ZTg4NjBiYzdlYWVmYzJkODA0M2VkYjc3ZmY0MWRmY2IxNGU5NmZhNjFkYzhmYjFlYTE2MjBiNzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAyN2U0M2RmZWQyNjVmMjAzZmRmYThjMGRjYWE1Zjc0OTg4Njc3NjNkNTk2NzcxOTZmNzRhNzdiODA3MmM5NWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE1Yjc4YjQwMTdlYmE4MWE3ZjRmNTkzOGM4ZGRjZmUxOGU0MjllMmJjNjY2NzUxOWI3YjJkZTI4OTVkNTg4MDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI3OTg0M2JkZjM3MzEzMjQ0MjQ3ZGZmZGNhZWJiZmIxNzdjNTMwNDQ0NzRkOTUyNjMxNDQwYWRiNWU5OGMzNDMifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T07:03:58.984Z"
+    "at": "2026-12-26T08:14:49.531Z"
   }
 }

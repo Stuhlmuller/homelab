@@ -56,6 +56,9 @@ jobs:
           -mindepth 2 -maxdepth 2 -name kustomization.yaml -printf '%h\0'
           | xargs -0 -r -n 1 kubectl kustomize > /dev/null
 
+      - name: Render Argo CD self-management
+        run: kubectl kustomize clusters/homelab/argocd/self-management > /dev/null
+
       - name: Verify the rendered media backup reader
         run: |
           kubectl kustomize clusters/homelab/apps/media-postgres |

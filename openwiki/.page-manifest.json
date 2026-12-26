@@ -23,11 +23,11 @@
       "completedRunId": "dc834b3f-87e8-4372-8311-e3f6a4cf47f1"
     },
     "/openwiki/architecture/gitops-flow.md": {
-      "gitHead": "069f7393c75ef7c351316bdf0ab65c7aa899e1be",
-      "sourceFingerprint": "sha256:5ef33b711f38e7bae20405b319e1ad8223a38e17332414be90dd108da0ad09f5",
-      "pageVersion": "sha256:53883283307d743605459e23422ab2ffa86b0521c118708eb0dedd35235ff4a6",
+      "gitHead": "1a69dae912133eab0496826179f099ffd5986e40",
+      "sourceFingerprint": "sha256:e47f90fc338d7f649bff3e641e6f492b008a7abed973f3e04d0fe56144a4beb1",
+      "pageVersion": "sha256:340d4fdf565cd9ade5c357c4112b85d7818d89323f85adcbd498941b038c8733",
       "completedBy": "codex",
-      "completedRunId": "ee0d6bab-44d5-4c16-aad7-478d46a42714"
+      "completedRunId": "be1c1f0d-950e-4f53-8acc-5568bccdaf7d"
     },
     "/openwiki/architecture/secrets-and-identity.md": {
       "gitHead": "9d0c3d1afe10771e88cb19515317020c8e07400e",
@@ -240,11 +240,11 @@
       "completedRunId": "f4c3520b-6a79-4e57-81a0-8048bc6447f9"
     },
     "/openwiki/operations/validation-gates.md": {
-      "gitHead": "6fa52c7abebd0b1987b2ab6781031579b280f460",
-      "sourceFingerprint": "sha256:6d1d5fd797b30d21d26a9f36579a7e4612d4d9a8ee7e523dfbcfb47e846a38e7",
-      "pageVersion": "sha256:4f515d029ec44e0b00bfdc84fb73914158646785f8c9d9c2a5f077e4ade78a6b",
+      "gitHead": "1a69dae912133eab0496826179f099ffd5986e40",
+      "sourceFingerprint": "sha256:e47f90fc338d7f649bff3e641e6f492b008a7abed973f3e04d0fe56144a4beb1",
+      "pageVersion": "sha256:c417470446ad312d8fd052cf8ea332a6d5eede2dee8574a578ad3d8791df5762",
       "completedBy": "codex",
-      "completedRunId": "cb1327c5-db58-4991-8740-6cfb9cac7275"
+      "completedRunId": "be1c1f0d-950e-4f53-8acc-5568bccdaf7d"
     },
     "/openwiki/operations/wiki-maintenance.md": {
       "gitHead": "955d8da6614c54d546c8bb5dcb70ba6bed194b8e",
@@ -261,11 +261,11 @@
       "completedRunId": "ee0d6bab-44d5-4c16-aad7-478d46a42714"
     },
     "/openwiki/quickstart.md": {
-      "gitHead": "069f7393c75ef7c351316bdf0ab65c7aa899e1be",
-      "sourceFingerprint": "sha256:5ef33b711f38e7bae20405b319e1ad8223a38e17332414be90dd108da0ad09f5",
-      "pageVersion": "sha256:4b056feb637b96f294917e44711256d8d43cd32e42eff1009db3f30029339724",
+      "pageVersion": "sha256:4c013f8979f29b1014d2f206c219e53cba41c2905c0bec5e28bda0f437d46a28",
       "completedBy": "codex",
-      "completedRunId": "ee0d6bab-44d5-4c16-aad7-478d46a42714"
+      "completedRunId": "5f231442-7b4f-496d-bff0-24b40621e36c",
+      "gitHead": "1a69dae912133eab0496826179f099ffd5986e40",
+      "sourceFingerprint": "sha256:e47f90fc338d7f649bff3e641e6f492b008a7abed973f3e04d0fe56144a4beb1"
     },
     "/openwiki/runbooks/argocd-app-onboarding.md": {
       "gitHead": "b4e221ace08683ee07283af56cb7f744aec4a7b5",
