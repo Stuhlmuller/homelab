@@ -1,0 +1,98 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "enabledManagers": [
+    "custom.regex"
+  ],
+  "branchPrefix": "renovate-dhi/",
+  "dependencyDashboard": { "enabled": false },
+  "includePaths": [
+    "clusters/homelab/apps/harbor/values.yaml",
+    "clusters/homelab/apps/harbor/dhi-candidates.txt",
+    "clusters/homelab/apps/uptime-kuma/values.yaml",
+    "clusters/homelab/apps/prometheus/values.yaml",
+    "clusters/homelab/platform/dns/coredns-deployment.yaml",
+    "IaC/homelab/us-west-2/apps/metrics-server/stack.hcl",
+    "IaC/homelab/us-west-2/bootstrap/terragrunt.stack.hcl"
+  ],
+  "pinDigests": true,
+  "automerge": true,
+  "automergeType": "pr",
+  "platformAutomerge": true,
+  "prConcurrentLimit": 3,
+  "prHourlyLimit": 3,
+  "labels": [
+    "dependencies"
+  ],
+  "packageRules": [
+    {
+      "matchUpdateTypes": [
+        "major",
+        "minor",
+        "patch",
+        "pin",
+        "rollback",
+        "replacement"
+      ],
+      "enabled": false
+    },
+    {
+      "matchFileNames": [
+        "clusters/homelab/apps/harbor/values.yaml"
+      ],
+      "groupName": "Harbor hardened components"
+    },
+    {
+      "matchFileNames": [
+        "clusters/homelab/apps/harbor/dhi-candidates.txt"
+      ],
+      "groupName": "staged hardened candidates"
+    },
+    {
+      "matchFileNames": [
+        "clusters/homelab/apps/prometheus/values.yaml"
+      ],
+      "groupName": "monitoring hardened images"
+    }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^(?:clusters/homelab/|IaC/homelab/)/"
+      ],
+      "matchStrings": [
+        "homelab/dhi/(?<depName>harbor-[a-z-]+)(?::|\"?\\s+tag\\s*(?::\\s+|=\\s*\"))(?:[a-f0-9]{64}|2-debian13)@(?<currentDigest>sha256:[a-f0-9]{64})"
+      ],
+      "packageNameTemplate": "harbor.stinkyboi.com/homelab/dhi/{{{depName}}}",
+      "datasourceTemplate": "docker",
+      "currentValueTemplate": "2-debian13",
+      "autoReplaceStringTemplate": "{{{replace \"[a-z0-9.-]+@sha256:[a-f0-9]+$\" \"\" replaceString}}}{{{currentValue}}}@{{{newDigest}}}"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^(?:clusters/homelab/|IaC/homelab/)/"
+      ],
+      "matchStrings": [
+        "homelab/dhi/(?<depName>nginx)(?::|\"?\\s+tag\\s*(?::\\s+|=\\s*\"))(?:[a-f0-9]{64}|1-debian13)@(?<currentDigest>sha256:[a-f0-9]{64})"
+      ],
+      "packageNameTemplate": "harbor.stinkyboi.com/homelab/dhi/{{{depName}}}",
+      "datasourceTemplate": "docker",
+      "currentValueTemplate": "1-debian13",
+      "autoReplaceStringTemplate": "{{{replace \"[a-z0-9.-]+@sha256:[a-f0-9]+$\" \"\" replaceString}}}{{{currentValue}}}@{{{newDigest}}}"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^(?:clusters/homelab/|IaC/homelab/)/"
+      ],
+      "matchStrings": [
+        "mirror/dhi[.]io/(?<depName>[a-z-]+)(?::|\"?\\s+tag\\s*(?::\\s+|=\\s*\"))(?<major>\\d+)(?:[.]\\d+)*-(?<os>debian13|alpine3[.]24)@(?<currentDigest>sha256:[a-f0-9]{64})"
+      ],
+      "packageNameTemplate": "harbor.stinkyboi.com/mirror/dhi.io/{{{depName}}}",
+      "datasourceTemplate": "docker",
+      "currentValueTemplate": "{{{major}}}-{{{os}}}",
+      "autoReplaceStringTemplate": "{{{replace \"[a-z0-9.-]+@sha256:[a-f0-9]+$\" \"\" replaceString}}}{{{currentValue}}}@{{{newDigest}}}"
+    }
+  ]
+}

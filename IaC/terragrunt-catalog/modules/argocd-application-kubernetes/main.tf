@@ -147,10 +147,8 @@ locals {
               image.helm == null ? {} : { helm = { for key, value in image.helm : key => value if value != null } },
               image.kustomize == null ? {} : { kustomize = image.kustomize }
             )
-          },
-          # v1.3.0 defaults every present settings block to semver, overriding
-          # the parent digest strategy unless it is repeated beside the reader.
-          image.use_proxy_reader || image.force_update ? {
+            # A defaulted per-image semver strategy masks the parent digest
+            # strategy and excludes that channel from delayed promotion.
             commonUpdateSettings = merge({ updateStrategy = "digest" }, image.use_proxy_reader ? {
               pullSecret = format(
                 "%s:%s/%s",
@@ -159,7 +157,7 @@ locals {
                 "harbor-${regex("^harbor\\.stinkyboi\\.com/(proxy-ghcr|proxy-quay|proxy-dockerhub)/", image.image_name)[0]}-pull"
               )
             } : {}, image.force_update ? { forceUpdate = true } : {})
-          } : {},
+          },
           { for key, value in {
             commonUpdateSettings = {
               updateStrategy = "digest"

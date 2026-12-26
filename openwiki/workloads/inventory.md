@@ -920,12 +920,28 @@ headroom. Datastores and the local-socket backup Job remain on `zimaboard-1`.
 
 ## Uptime Kuma availability monitoring
 
-The [Uptime Kuma overlay](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/uptime-kuma/README.md)
-declares version 2.5.11 in `monitoring`, using pinned app-template 4.4.0 through
-[its stack](../../IaC/homelab/us-west-2/apps/uptime-kuma/stack.hcl). Private
-Traefik serves `uptime-kuma.stinkyboi.com` with native authentication; there is
-no new public route. These are desired-state declarations, not a live rollout
-receipt.
+The [Uptime Kuma overlay](../../clusters/homelab/apps/uptime-kuma)
+uses a private [HTTPS route](../../clusters/homelab/apps/uptime-kuma/httproute.yaml)
+in `monitoring`. Kuma requires sign-in for administration. Anyone who can
+reach this host can view the following pages without signing in.
+
+| Status page | Checks |
+| --- | --- |
+| [Media](https://uptime-kuma.stinkyboi.com/status/media) | Seerr requests, Radarr, Sonarr, Prowlarr, Deluge and VPN, media database and Dispatcharr |
+| [AI and Automation](https://uptime-kuma.stinkyboi.com/status/automation) | Agents, model routing, traces and workflows |
+| [Personal Services](https://uptime-kuma.stinkyboi.com/status/apps) | Dashboard, knowledge, photos, social and finance |
+| [Network and Access](https://uptime-kuma.stinkyboi.com/status/network) | DNS, remote access, routing, certificates and cluster networking |
+| [Software Delivery](https://uptime-kuma.stinkyboi.com/status/delivery) | Updates, review, images, deployment and secrets |
+| [Infrastructure and Monitoring](https://uptime-kuma.stinkyboi.com/status/operations) | Metrics, availability, devices, scheduling and storage |
+
+Edit `statusPages` in the catalog to change group order and monitor keys.
+Remove paused checks from their groups in the same change. The reconciler
+resolves native IDs, hides targets and tags, and owns only pages marked in
+custom CSS. An existing unmarked slug stops reconciliation. AgentBox keeps
+its independently managed page. Removing a slug stops management and leaves
+the page visible. To roll back membership, revert the catalog change.
+Run `node --test clusters/homelab/apps/uptime-kuma/status-pages.test.js`
+and check that the reconciler reports `pagesSaved: 0` on the next pass.
 
 The [catalog](../../clusters/homelab/apps/uptime-kuma/monitors.json) lists
 each application's monitors and their enabled state. Compass monitors the

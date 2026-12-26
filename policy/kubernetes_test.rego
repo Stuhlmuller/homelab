@@ -17,12 +17,12 @@ test_rejects_gateway_attached_non_octelium_external_route if {
 }
 
 test_allows_private_seerr_gateway if {
-	violations := deny with input as seerr_gateway_fixture("seerr")
+	violations := deny with input as private_gateway_fixture("seerr", "media", "seerr")
 	count(violations) == 0
 }
 
 test_seerr_gateway_requires_reviewed_parameters if {
-	violations := deny with input as seerr_gateway_fixture("different-proxy")
+	violations := deny with input as private_gateway_fixture("seerr", "media", "different-proxy")
 	some msg in violations
 	contains(msg, "must declare homelab.rst.io/access-plane=octelium")
 }
@@ -46,12 +46,20 @@ test_rejects_seerr_proxy_without_loadbalancer if {
 	contains(msg, "standalone Tailscale LoadBalancer without NodePorts")
 }
 
-seerr_gateway_fixture(parameters_name) := {
+test_affine_gateway_is_namespace_scoped if {
+	allowed := deny with input as private_gateway_fixture("affine", "affine", "affine")
+	count(allowed) == 0
+	rejected := deny with input as private_gateway_fixture("affine", "media", "affine")
+	some msg in rejected
+	contains(msg, "must declare homelab.rst.io/access-plane=octelium")
+}
+
+private_gateway_fixture(name, namespace, parameters_name) := {
 	"apiVersion": "gateway.networking.k8s.io/v1",
 	"kind": "Gateway",
 	"metadata": {
-		"name": "seerr",
-		"namespace": "media",
+		"name": name,
+		"namespace": namespace,
 		"annotations": {"homelab.rst.io/access-plane": "tailscale"},
 	},
 	"spec": {
@@ -63,11 +71,11 @@ seerr_gateway_fixture(parameters_name) := {
 		}},
 		"listeners": [{
 			"name": "https",
-			"hostname": "seerr.stinkyboi.com",
+			"hostname": sprintf("%s.stinkyboi.com", [name]),
 			"port": 443,
 			"protocol": "HTTPS",
 			"allowedRoutes": {"namespaces": {"from": "Same"}},
-			"tls": {"mode": "Terminate", "certificateRefs": [{"name": "seerr-gateway-tls", "kind": "Secret", "group": ""}]},
+			"tls": {"mode": "Terminate", "certificateRefs": [{"name": sprintf("%s-gateway-tls", [name]), "kind": "Secret", "group": ""}]},
 		}],
 	},
 }
