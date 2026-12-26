@@ -65,13 +65,14 @@ langfuse:
                     - key: kubernetes.io/hostname
                       operator: NotIn
                       values: [zimaboard-2]
+            # Leave room on Acer for the 768Mi ClickHouse backup restore.
             preferredDuringSchedulingIgnoredDuringExecution:
               - weight: 100
                 preference:
                   matchExpressions:
                     - key: kubernetes.io/hostname
                       operator: In
-                      values: [acer]
+                      values: [zimaboard-1, zimaboard-0]
         additionalEnv:
           - {name: LANGFUSE_LLM_CONNECTION_WHITELISTED_HOST, value: litellm.ai.svc.cluster.local}
           - {name: AUTH_DISABLE_USERNAME_PASSWORD, value: "true"}
@@ -136,6 +137,13 @@ langfuse:
                     - key: kubernetes.io/hostname
                       operator: NotIn
                       values: [zimaboard-2]
+            preferredDuringSchedulingIgnoredDuringExecution:
+              - weight: 100
+                preference:
+                  matchExpressions:
+                    - key: kubernetes.io/hostname
+                      operator: In
+                      values: [acer]
   postgresql:
     deploy: false
     host: langfuse-postgres.langfuse.svc.cluster.local

@@ -14,10 +14,10 @@ sources:
     resource: repo://clusters/homelab/platform/tailnet-dns/values.yaml
   - id: openwiki-source-4d2fadfab8ad487c08b7b73c
     resource: repo://IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-26T05:38:31.103Z" }
+generated: { by: "codex", at: "2026-12-26T19:57:03.933Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:54:49.240Z
+    at: 2026-12-26T19:57:03.933Z
 ---
 
 <!-- markdownlint-disable MD013 -->
@@ -281,12 +281,13 @@ retired Cordium capacity plan. See the historical [standby and rollback
 procedure](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/platform/crossplane/README.md#standby-for-cordium-capacity).
 
 Cordium has been retired. [Langfuse web](../../clusters/homelab/apps/langfuse/values.yaml)
-prefers `acer` and can fall back to either larger worker. Only the undersized
+prefers the larger workers and can fall back to `acer`. The Langfuse worker prefers `acer`. Only the undersized
 `zimaboard-2` is excluded. On December 21, 2026 the kubelet reported 1,837 MiB
 available on `zimaboard-0` with web running there. Fleet's former exclusive
 backup slot needed 2,048 MiB, Seerr and the QNAP writer needed 288 MiB combined and
 an incoming Bazel cache needs 256 MiB. Keep the backup limits intact.
-Before moving web, check Acer can fit its 1,280 MiB request and 2 GiB limit
+Before moving web, reserve 768 MiB on Acer for Langfuse backup verification.
+Check the destination can fit the 1,280 MiB web request and 2 GiB limit
 alongside the Renovate slot and one incoming Pod. Repeat the
 [live capacity check](../runbooks/descheduler.md#validation-and-rollback)
 after placement and before expanding eviction eligibility.
