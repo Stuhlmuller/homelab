@@ -4,7 +4,7 @@ locals {
 
 inputs = {
   defaults     = local.shared.argocd_defaults
-  dependencies = ["../../argocd-image-updater/argocd", "../../external-secrets/argocd", "../../cert-manager/argocd", "../../istio/argocd", "../../litellm/argocd", "../../platform-storage/argocd"]
+  dependencies = ["../../argocd-image-updater/argocd", "../../cert-manager/argocd", "../../external-secrets/argocd", "../../istio/argocd", "../../litellm/argocd", "../../platform-storage/argocd"]
   image_update = {
     images = [{
       alias            = "runtime-app"
