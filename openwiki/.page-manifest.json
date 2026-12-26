@@ -303,11 +303,11 @@
       "completedRunId": "45722c09-f6ac-4715-a587-1dc7b5412f89"
     },
     "/openwiki/runbooks/component-runbooks.md": {
+      "gitHead": "8d082635b0eaf054389b6a445d3f48d5ed25fff6",
+      "sourceFingerprint": "sha256:1120ee9c7b7978c9e73eaa67ffe1b2a4e516c14b9f4ce42731619c506056984c",
       "pageVersion": "sha256:d08ca13fa771f3f06c1b0cf24086c2e1e2c1185d6862cee841faa641085cc902",
       "completedBy": "codex",
-      "completedRunId": "d6d96e78-c4c1-42fc-bdd2-a25e1a2a9124",
-      "gitHead": "8d082635b0eaf054389b6a445d3f48d5ed25fff6",
-      "sourceFingerprint": "sha256:1120ee9c7b7978c9e73eaa67ffe1b2a4e516c14b9f4ce42731619c506056984c"
+      "completedRunId": "d6d96e78-c4c1-42fc-bdd2-a25e1a2a9124"
     },
     "/openwiki/runbooks/deluge-metrics-project.md": {
       "gitHead": "a3d39823d95c85cdb216cc685beaf518b396cfc7",
@@ -422,18 +422,18 @@
       "completedRunId": "99fbc415-8670-40a7-afc0-90c34fe477ba"
     },
     "/openwiki/runbooks/seerr.md": {
+      "gitHead": "8d082635b0eaf054389b6a445d3f48d5ed25fff6",
+      "sourceFingerprint": "sha256:1120ee9c7b7978c9e73eaa67ffe1b2a4e516c14b9f4ce42731619c506056984c",
       "pageVersion": "sha256:9044bab1cdaf8968cbadfd34cd108030950b6dd06f59e7b783e2f3b96432aa1d",
       "completedBy": "codex",
-      "completedRunId": "d6d96e78-c4c1-42fc-bdd2-a25e1a2a9124",
-      "gitHead": "8d082635b0eaf054389b6a445d3f48d5ed25fff6",
-      "sourceFingerprint": "sha256:1120ee9c7b7978c9e73eaa67ffe1b2a4e516c14b9f4ce42731619c506056984c"
+      "completedRunId": "d6d96e78-c4c1-42fc-bdd2-a25e1a2a9124"
     },
     "/openwiki/runbooks/tailnet-ingress.md": {
-      "gitHead": "ddd132a5c81ec0b90b44dd580e86302036fa5797",
-      "sourceFingerprint": "sha256:928999acb26b78c92b8693d0203e270f178b1cfe1a3c7b19305217e0586c6aa4",
-      "pageVersion": "sha256:2587421bfc348e98bfcf98ee19f411cf3b0204dead7b793177755ee16b3fa786",
+      "pageVersion": "sha256:36b5f44667de0917c7ccca5e0703e2dbe3eea0d684423b32135cfe44c9d26fbc",
       "completedBy": "codex",
-      "completedRunId": "6e7fa2d5-59f6-4bb5-a7f6-784b12631930"
+      "completedRunId": "70b75baf-72f2-4966-b91f-5fd398494df4",
+      "gitHead": "df2fa881a09053aa1f4f1dcb43f006ebc5117144",
+      "sourceFingerprint": "sha256:54ee339d603aa89317668066a3ec55890e5985deb3f8aa3b1a75e45f638319ec"
     },
     "/openwiki/runbooks/talos-control-plane-maintenance.md": {
       "gitHead": "5858e1ffa7273a5a880e042a6f680e90018e4177",
@@ -464,11 +464,11 @@
       "completedRunId": "9083e444-e77b-4fc9-a056-609b5f4fc807"
     },
     "/openwiki/workloads/inventory.md": {
-      "gitHead": "403a4a665a85fed9f51f387421f0e22ef690d0d7",
-      "sourceFingerprint": "sha256:2a4ac92aad6f0f1000217d73ad9ea4c6fcc7dfa79ee97158c0093b749e90c221",
-      "pageVersion": "sha256:d614b68ea526fd8f8dfc1d972943649c07c02150766064bac6ef63267c4abaf1",
+      "pageVersion": "sha256:ff314353195a29325695b6b0713ebfd0e2cb1c1ee3027340d59993146d35c975",
       "completedBy": "codex",
-      "completedRunId": "aceda919-7056-4d37-b97e-31c9ae7a33e3"
+      "completedRunId": "70b75baf-72f2-4966-b91f-5fd398494df4",
+      "gitHead": "df2fa881a09053aa1f4f1dcb43f006ebc5117144",
+      "sourceFingerprint": "sha256:54ee339d603aa89317668066a3ec55890e5985deb3f8aa3b1a75e45f638319ec"
     }
   }
 }
