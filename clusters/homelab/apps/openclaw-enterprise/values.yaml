@@ -22,11 +22,6 @@ database:
   caMountPath: /etc/openclaw/database-ca
 api:
   clients:
-    - namespace: octelium
-      podLabels:
-        app: octelium
-        octelium.com/component: svc
-        octelium.com/svc: console.oce
     - namespace: traefik
       podLabels:
         app.kubernetes.io/name: traefik

@@ -3,7 +3,7 @@ type: runbook
 title: "Argo CD App Onboarding"
 description: "Argo CD App Onboarding for the homelab."
 tags: [homelab, guides]
-generated: { by: "codex", at: "2026-12-26T05:38:31.103Z" }
+generated: { by: "codex", at: "2026-12-26T06:10:50.932Z" }
 sources:
   - id: openwiki-source-c1c0ddb8888e6bb3afb7497f
     resource: repo://clusters/homelab/apps/homepage/Chart.yaml
@@ -11,7 +11,7 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/compass/stack.hcl
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:04:13.742Z
+    at: 2026-12-26T06:10:50.932Z
 ---
 
 <!-- markdownlint-disable MD013 -->
@@ -86,9 +86,7 @@ cross-namespace RoleBindings there.
 - Follow [dependency readiness](#dependency-readiness) before activating staged
   platform or Enterprise applications. The rendered sync policy identifies
   which Applications can reconcile automatically.
-- The former `octelium` and `octelium-enterprise` Argo CD registrations are
-  retired. The separate `octelium-public` Application retains its namespace
-  during staged dependency rewiring. The current public connector is
+- The current public connector is
   [`public-tunnel`](../runbooks/public-tunnel.md).
 
 For a specific Application, find its wrapper at
@@ -481,8 +479,7 @@ generated SSM owner password before Application registration.
 The route is `https://uptime-kuma.stinkyboi.com` on private Traefik `websecure`,
 with native Kuma authentication. The owning
 [route file](../../clusters/homelab/apps/traefik/route-config/routes.yaml) and private DNS
-declarations govern browser access; older Octelium-default instructions do not
-add an Octelium Service requirement to these routes. This adds no public or
+declarations govern browser access. This adds no public or
 Funnel endpoint. Image publication uses the fixed `uptime-kuma` Harbor scope
 before consumer delivery.
 

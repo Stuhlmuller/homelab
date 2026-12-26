@@ -4,7 +4,7 @@ locals {
 
 inputs = {
   defaults     = local.shared.argocd_defaults
-  dependencies = ["../../external-secrets/argocd", "../../cert-manager/argocd", "../../istio/argocd", "../../octelium-public/argocd", "../../platform-storage/argocd", "../../argocd-image-updater/argocd"]
+  dependencies = ["../../external-secrets/argocd", "../../cert-manager/argocd", "../../istio/argocd", "../../platform-storage/argocd", "../../argocd-image-updater/argocd"]
   image_update = {
     # Keep the serving pin until a paired database and PVC restore is verified.
     paused = true
@@ -52,7 +52,7 @@ inputs = {
       },
       {
         name  = "rollout"
-        value = "automated after generated SSM secrets, External Secrets, pgvector PostgreSQL, Redis, NFS, Istio, and Octelium are healthy"
+        value = "automated after generated SSM secrets, External Secrets, pgvector PostgreSQL, Redis, NFS, and Istio are healthy"
       },
       {
         name  = "storage"

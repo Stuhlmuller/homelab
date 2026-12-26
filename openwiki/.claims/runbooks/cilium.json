@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:5183d1b127c182bc75d98f83c6de1fb066cd6cf3f874e06965fcb17deff0eed2",
+  "claims": [
+    {
+      "id": "claim_ed7c3914d664482b850163cdc917ec6b",
+      "statement": "Bazarr ingress restricts Traefik by namespace and pod labels.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/bazarr/networkpolicy.yaml",
+          "version": "repo-file-v1:sha256:95f4a3afdafbfb304806df0cfbf73ff55fbce064be856298887b77f0278bb189"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.0",
+    "at": "2026-12-26T06:10:50.932Z"
+  }
+}

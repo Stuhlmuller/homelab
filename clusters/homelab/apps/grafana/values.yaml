@@ -316,8 +316,6 @@ alerting:
     apiVersion: 1
     deleteRules:
       - orgId: 1
-        uid: homelab-octelium-api-upnp-stale
-      - orgId: 1
         uid: homelab-deluge-unavailable
       - orgId: 1
         uid: homelab-github-actions-run-failed

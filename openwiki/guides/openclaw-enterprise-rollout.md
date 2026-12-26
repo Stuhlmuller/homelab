@@ -3,6 +3,13 @@ type: runbook
 title: "OpenClaw Enterprise Replacement"
 description: "OpenClaw Enterprise Replacement for the homelab."
 tags: [homelab, guides]
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T06:10:50.932Z
+sources:
+  - id: openwiki-source-1ce4e7c935caaec6b4eb2529
+    resource: repo://IaC/homelab/us-west-2/apps/openclaw-enterprise/stack.hcl
+generated: { by: "codex", at: "2026-12-26T06:10:50.932Z" }
 ---
 
 # OpenClaw Enterprise Replacement
@@ -182,11 +189,9 @@ post-sign-in redirect before moving the legacy route. Keep activation gated
 on that evidence, native TLS and WebSocket access, and denial for
 unauthenticated or unauthorized users.
 
-The [former Octelium catalog](../runbooks/octelium.md#openclaw-enterprise-access-staging)
-and its scoped reconciler document the retired transport. The retained
-offline fixture checks their historical authentication and convergence
-contract. Release requires the replacement private access and protected
-sync paths.
+The [Enterprise registration](../../IaC/homelab/us-west-2/apps/openclaw-enterprise/stack.hcl)
+pins the upstream Helm chart to a Git commit. Release requires private access
+and protected sync paths.
 
 | Stage | Action | Required exit receipt |
 | --- | --- | --- |

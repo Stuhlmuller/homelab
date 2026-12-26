@@ -16,7 +16,6 @@
 - [Issue burndown — November 1, 2026](issue-burndown-2026-11-01.md) - Complete 98-issue inventory, verified closures, bounded source repairs and outstanding acceptance gates.
 - [Kubernetes Patch Maintenance, September 2026](kubernetes-patch-maintenance-2026-09.md) - Kubernetes 1.34.11 maintenance evidence, missing PVC metrics, Talos dry-run side effects, and CoreDNS ownership prerequisites.
 - [Monitoring Resource Requests](monitoring-resource-requests.md) - Prometheus and Grafana memory reservations, observed scheduling headroom, and the September memory-overcommit alert incident.
-- [Octelium and Cordium capability research — 2026-09-05](octelium-capability-research-2026-09-05.md) - Octelium and Cordium version boundaries, audit-console and agent execution capabilities, and separate live acceptance gates.
 - [OpenClaw bootstrap batching](openclaw-bootstrap-batching.md) - OpenClaw slow startup measurements, typed configuration batches, progress-deadline limits, and bootstrap rollout checks.
 - [OpenClaw personal assistant](openclaw-personal-assistant.md) - OpenClaw GitHub installation-token exchange, model routing, managed assistant behavior, and remaining deployment acceptance.
 - [OpenClaw Runtime State](openclaw-runtime-state.md) - OpenClaw local SQLite and NFS ownership, Talos subPath mount failures, identity locks, backup checks, and recovery limits.

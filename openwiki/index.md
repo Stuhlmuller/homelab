@@ -12,7 +12,6 @@ okf_version: "0.2"
 - [apps](apps/)
 - [architecture](architecture/)
 - [evidence](evidence/)
-- [examples](examples/)
 - [exec-plans](exec-plans/)
 - [guides](guides/)
 - [operations](operations/)
