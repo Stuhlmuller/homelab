@@ -10,7 +10,7 @@ inputs = {
     paused = true
     images = [{
       alias            = "affine"
-      image_name       = "harbor.stinkyboi.com/proxy-ghcr/toeverything/affine:0.27.2"
+      image_name       = "harbor.stinkyboi.com/proxy-ghcr/toeverything/affine:0.27.5"
       source_paths     = ["clusters/homelab/apps/affine/deployment.yaml"]
       use_proxy_reader = true
       kustomize        = { name = "harbor.stinkyboi.com/proxy-ghcr/toeverything/affine" }
