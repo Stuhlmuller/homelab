@@ -49,7 +49,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: renovate
-              image: harbor.stinkyboi.com/mirror/renovatebot/renovate:latest@sha256:cd8c4b60e1fd612ad9d571919d31b55c8c628c1535fb3bd3801a8a105cf25d51
+              image: harbor.stinkyboi.com/mirror/renovatebot/renovate:latest@sha256:b58e539b0be3e1f1189aabcb1157f1ab45a63f94318970fd1b59646dfa555c15
               imagePullPolicy: IfNotPresent
               # Hold the remote lock for the lifetime of the vendor entrypoint.
               command: [/usr/bin/flock, --exclusive, --nonblock, --no-fork, /cache/renovate/.runner.lock]
