@@ -7,8 +7,9 @@ inputs = {
   dependencies = ["../../external-secrets/argocd", "../../istio/argocd", "../../platform-storage/argocd"]
   image_update = {
     images = [{
+      # Keep the runtime version aligned with prometheusSpec.version.
       alias        = "prometheus"
-      image_name   = "harbor.stinkyboi.com/mirror/dhi.io/prometheus:3-debian13"
+      image_name   = "harbor.stinkyboi.com/mirror/dhi.io/prometheus:3.17.0-debian13"
       source_paths = ["clusters/homelab/apps/prometheus/values.yaml"]
       helm         = { tag = "prometheus.prometheusSpec.image.tag" }
       }, {
