@@ -38,7 +38,7 @@ inputs = {
     ]
     syncPolicy = {
       automated   = { enabled = true, prune = false, selfHeal = true }
-      syncOptions = ["CreateNamespace=false", "ServerSideApply=true"]
+      syncOptions = ["CreateNamespace=false", "ServerSideApply=true", "RespectIgnoreDifferences=true"]
     }
     ignoreDifferences = [
       {
