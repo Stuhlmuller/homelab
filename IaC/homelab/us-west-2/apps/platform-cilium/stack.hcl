@@ -17,7 +17,6 @@ inputs = {
         helm = {
           releaseName = "cilium"
           valueFiles = [
-            "$values/clusters/homelab/platform/cilium/values-migration.yaml",
             "$values/clusters/homelab/platform/cilium/values-homelab.yaml",
             "$values/clusters/homelab/platform/cilium/values-steady.yaml",
             "$values/clusters/homelab/platform/cilium/values-kube-proxy-replacement.yaml",
