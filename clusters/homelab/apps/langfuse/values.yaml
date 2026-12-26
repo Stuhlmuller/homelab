@@ -30,7 +30,7 @@ langfuse:
           key: nextauth-secret
     features:
       telemetryEnabled: false
-      signUpDisabled: true
+      signUpDisabled: false
     image:
       tag: 4.105.0@sha256:14eefe28e9c080dc89a85e696b01f7916896b6923081a2f74f2d609a71820e87
       pullPolicy: IfNotPresent
@@ -68,6 +68,7 @@ langfuse:
                       operator: In
                       values: [acer]
         additionalEnv:
+          - {name: AUTH_DISABLE_USERNAME_PASSWORD, value: "true"}
           - {name: AUTH_CUSTOM_NAME, value: Pocket ID}
           - {name: AUTH_CUSTOM_CLIENT_ID, value: homelab-langfuse}
           - name: AUTH_CUSTOM_CLIENT_SECRET

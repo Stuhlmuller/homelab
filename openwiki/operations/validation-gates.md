@@ -4,46 +4,12 @@ title: "Validation Gates"
 description: "Static, policy, render, secret-scan and live acceptance gates for homelab workloads."
 tags: [operations, validation]
 sources:
-  - id: openwiki-source-3b9a4d642a8fbbac6cbed98b
-    resource: repo://.checkov.baseline
-  - id: openwiki-source-5639384dcb82d59768eb1132
-    resource: repo://.github/workflows/harbor-core-images.yml
-  - id: openwiki-source-bb8a89652a59628537fcc9b2
-    resource: repo://.github/workflows/harbor-mirror.yml
-  - id: openwiki-source-2ab88915e37908e92fe8ef01
-    resource: repo://.github/workflows/lint.yml
-  - id: openwiki-source-db6cf97d787f19eab7b1a68b
-    resource: repo://.github/workflows/openclaw-enterprise-images.yml
-  - id: openwiki-source-664c834cf8c51093d63fbef4
-    resource: repo://scripts/litellm-provider-credential.py
   - id: openwiki-source-885831275c8e751281369a80
     resource: repo://.github/workflows/terragrunt-plan.yml
   - id: openwiki-source-7f1128611d8d832ea8e26c38
     resource: repo://.github/workflows/validate.yml
-  - id: openwiki-source-55e66a93073b222af31dbd6b
-    resource: repo://clusters/homelab/talos/patches/nix-builder-seccomp.yaml
-  - id: openwiki-source-d776ebf3a4d179a97fb3c239
-    resource: repo://builds/harbor-core/build.sh
-  - id: openwiki-source-5a4bc495baa769b6a5e9cae2
-    resource: repo://builds/harbor-core/csrf-compat_test.go
-  - id: openwiki-source-8ab7fab142e4f564e8f17f97
-    resource: repo://builds/harbor-core/Dockerfile
-  - id: openwiki-source-7f3d62c5274e4d54f118326a
-    resource: repo://builds/harbor-core/patches/0006-proxy-manifest-digest.patch
-  - id: openwiki-source-06f6e19e20cbeda12ce6f3b0
-    resource: repo://builds/harbor-core/patches/0003-security-dependencies.patch
-  - id: openwiki-source-4809fcf6b821691d424ca089
-    resource: repo://builds/harbor-core/registry-test.py
-  - id: openwiki-source-ce77d7835e45f7370160e6c6
-    resource: repo://builds/harbor-core/signer-test.sh
-  - id: openwiki-source-db4fcfb731a7d9f94926969c
-    resource: repo://builds/harbor-core/token-trust_test.go
-  - id: openwiki-source-cd4f78e3208dc4d64a31699a
-    resource: repo://builds/openclaw-enterprise/build-operator.sh
-  - id: openwiki-source-58caddf8069d72479935ea1e
-    resource: repo://openwiki/runbooks/fleet-free-entra.md
-  - id: openwiki-source-0f74d31324e8c8db68700f72
-    resource: repo://clusters/homelab/apps/istio/upgrade-1.28.10.json
+  - id: openwiki-source-4d1645cb6317345817452838
+    resource: repo://.pre-commit-config.yaml
   - id: openwiki-source-827cecf9eca9139ac8e7367a
     resource: repo://clusters/homelab/apps/langfuse/values.yaml
   - id: openwiki-source-4fbefc48f7f8bb8df22af69f
@@ -52,56 +18,16 @@ sources:
     resource: repo://clusters/homelab/apps/openclaw-enterprise-foundation/backup.sh
   - id: openwiki-source-0937bc5dca6b0bf79ccdb46a
     resource: repo://clusters/homelab/apps/openclaw-enterprise-operator/rbac.yaml
-  - id: openwiki-source-8918085c21c3a103803f7fbe
-    resource: repo://clusters/homelab/apps/openclaw-enterprise/profile-input.json
-  - id: openwiki-source-436aa6b493bbff8d5c17b3ff
-    resource: repo://clusters/homelab/apps/prometheus/renovate-prometheusrules.yaml
   - id: openwiki-source-52536621afbfff1f8abeed59
     resource: repo://clusters/homelab/apps/renovate/config.js
   - id: openwiki-source-c728e68797517895d00bd9f9
     resource: repo://clusters/homelab/apps/renovate/cronjob.yaml
-  - id: openwiki-source-54c2f556ce1e78fb3ef2d1df
-    resource: repo://clusters/homelab/apps/traefik/certificate.yaml
-  - id: openwiki-source-8f628fd33437cf63e7f9b8c2
-    resource: repo://openwiki/runbooks/traefik-cutover.md
   - id: openwiki-source-f7b4195d4d622f91da5cc07b
     resource: repo://clusters/homelab/apps/traefik/funnel.yaml
-  - id: openwiki-source-2b75865bb7a2424915c916d3
-    resource: repo://clusters/homelab/platform/dns/coredns-deployment.yaml
-  - id: openwiki-source-8aef4e7455acf1892a6ac497
-    resource: repo://clusters/homelab/platform/dns/coredns-service.yaml
-  - id: openwiki-source-45967fd30b5845212c1a62be
-    resource: repo://clusters/homelab/platform/image-policy/binding.yaml
-  - id: openwiki-source-c14c7585bd2e583682b8b7f7
-    resource: repo://clusters/homelab/platform/image-policy/policy.yaml
-  - id: openwiki-source-e0d1dba87aa9213350b1234a
-    resource: repo://openwiki/guides/ci-cd.md
-  - id: openwiki-source-95ccd2be90fc4c1345dfbda6
-    resource: repo://openwiki/evidence/acer-cordium-capacity-2026-10-17.json
-  - id: openwiki-source-2d23b8001d89196fa1eba48a
-    resource: repo://openwiki/evidence/harbor-core-advisory-assessment-2026-10-11.json
-  - id: openwiki-source-df5b234ace5ca38a67ae3b6b
-    resource: repo://openwiki/evidence/openclaw-enterprise-acceptance.md
-  - id: openwiki-source-d04edc1f961af1e5e8d6ef79
-    resource: repo://openwiki/evidence/openclaw-enterprise-policy-review.json
-  - id: openwiki-source-b3b14c71f8a81de8a3b71c02
-    resource: repo://openwiki/examples/octelium/homelab-services.yaml
-  - id: openwiki-source-f2b6230f4caf06e7eab9bc66
-    resource: repo://openwiki/guides/harbor-image-mirroring.md
-  - id: openwiki-source-e6fd9160ab2341143a5d45c8
-    resource: repo://openwiki/guides/image-egress-hardening.md
-  - id: openwiki-source-e081ebe342fc946979516883
-    resource: repo://openwiki/guides/nix-builder-seccomp.md
-  - id: openwiki-source-1247eded2dab9841fec2a345
-    resource: repo://openwiki/guides/nix-cache.md
-  - id: openwiki-source-8f8dab72ff0b7636d31aef4b
-    resource: repo://openwiki/guides/openclaw-enterprise-rollout.md
-  - id: openwiki-source-556eb082b86343ef048df9f7
-    resource: repo://openwiki/guides/runtime-isolation.md
-  - id: openwiki-source-b1ffa4114052aa5dfacab93d
-    resource: repo://openwiki/guides/talos-control-plane-maintenance.md
-  - id: openwiki-source-3eda5d2b85501c78fc0ba02d
-    resource: repo://flake.nix
+  - id: openwiki-source-bc5501a888006ce5c7f50d55
+    resource: repo://clusters/homelab/platform/tailnet-dns/secondary.yaml
+  - id: openwiki-source-11b0c1d09769ac6f8cf5b7b0
+    resource: repo://clusters/homelab/platform/tailnet-dns/values.yaml
   - id: openwiki-source-448b545e6f61d70638ce3d37
     resource: repo://IaC/homelab/us-west-2/apps/istio/stack.hcl
   - id: openwiki-source-249f8996a9ec8263ee227cf0
@@ -110,222 +36,37 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/openclaw-enterprise/stack.hcl
   - id: openwiki-source-bdda46b717c2e2415e19e8f3
     resource: repo://IaC/root.hcl
-  - id: openwiki-source-f9b9c190e30dec01f9ffe9c9
-    resource: repo://IaC/terragrunt-catalog/modules/entra-owner-mail/main.tf
-  - id: openwiki-source-d15d8af567654cd0f94c3158
-    resource: repo://IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl
   - id: openwiki-source-a3ec8939cc4b10401bd16cd8
     resource: repo://policy/kubernetes.rego
-  - id: openwiki-source-fdad4f74fd023e19134fcc88
-    resource: repo://policy/workflows_test.rego
-  - id: openwiki-source-8853fb993dc68b93d8f20498
-    resource: repo://policy/workflows.rego
-  - id: openwiki-source-23775c3de52f3ab95a13cb8b
-    resource: repo://README.md
-  - id: openwiki-source-714484b73b4ba165201cb06d
-    resource: repo://scripts/ci/cordium-runner-test.py
-  - id: openwiki-source-ebb70c48f85bc6100b070f01
-    resource: repo://scripts/ci/deluge-daemon-status-test.py
-  - id: openwiki-source-5a9844f09df0d8ff89f969be
-    resource: repo://scripts/ci/entra-emergency-global-admin-plan-test.py
-  - id: openwiki-source-2891520885ecf43be10fd7b5
-    resource: repo://scripts/ci/harbor-core-audit-status.sh
-  - id: openwiki-source-c6bd7de8d27299a6b6fb92d3
-    resource: repo://scripts/ci/harbor-core-scan-check-test.py
-  - id: openwiki-source-6bf00c52458ec78a0c3b6077
-    resource: repo://scripts/ci/harbor-core-scan-check.py
-  - id: openwiki-source-faf0c71b216725764a045c19
-    resource: repo://scripts/ci/harbor-core-source-test.py
-  - id: openwiki-source-fb4f4b5b36278b2db27610f2
-    resource: repo://scripts/ci/harbor-images-check-test.py
-  - id: openwiki-source-987548d3c95bf43aede062de
-    resource: repo://scripts/ci/harbor-images-check.py
-  - id: openwiki-source-d5f1c32d62a29aa3ee78ec67
-    resource: repo://scripts/ci/harbor-native-chainguard-receipt-test.py
-  - id: openwiki-source-0e4e3673c8be0ce1ef65beca
-    resource: repo://scripts/ci/harbor-publish-test.py
-  - id: openwiki-source-d9d387d4c8e269e62340179d
-    resource: repo://scripts/ci/harbor-publish.sh
-  - id: openwiki-source-f957231327bdd56401fbc4e2
-    resource: repo://scripts/ci/image-policy-check.py
-  - id: openwiki-source-dce02546543e605cb2ccbb06
-    resource: repo://scripts/ci/langfuse-startup-check.sh
-  - id: openwiki-source-9572753e0a38126e57fa7042
-    resource: repo://scripts/ci/multica-desktop-connect-test.py
-  - id: openwiki-source-16c66cdb690dec6706cb1de1
-    resource: repo://scripts/ci/n8n-runtime-check.py
-  - id: openwiki-source-e2baf610aa52fccbe2535d65
-    resource: repo://scripts/ci/network-policy-canary-node-test.py
-  - id: openwiki-source-6fc8139a15619bb0b0107205
-    resource: repo://scripts/ci/network-policy-cleanup-test.py
-  - id: openwiki-source-263c9c13d476aa142f8ebd42
-    resource: repo://scripts/ci/network-policy-enforcement-check.py
-  - id: openwiki-source-28fa6202184199322ab68bca
-    resource: repo://scripts/ci/network-policy-inventory-test.py
-  - id: openwiki-source-54e352b5d1969695ce29dabe
-    resource: repo://scripts/ci/network-policy-peers-test.py
-  - id: openwiki-source-2a039ed5aad5ca72f1f03c9a
-    resource: repo://scripts/ci/network-policy-registration-test.py
-  - id: openwiki-source-47792446a9e092544c3c1857
-    resource: repo://scripts/ci/nix-checks.sh
-  - id: openwiki-source-f6fba8ad33526ba318c4d722
-    resource: repo://scripts/ci/octelium-api-response-test.py
-  - id: openwiki-source-9d1513ec6ffec6dad14a5d87
-    resource: repo://scripts/ci/octelium-entra-oidc-test.py
-  - id: openwiki-source-94b1fdad9ed1c1d7d6286c4a
-    resource: repo://scripts/ci/octelium-plan-policy-test.py
-  - id: openwiki-source-a176afce8833edc1068e3844
-    resource: repo://scripts/ci/octelium-private-kubernetes-apply-test.py
-  - id: openwiki-source-2b445535596913b662665f3c
-    resource: repo://scripts/ci/octelium-private-kubernetes-apply.sh
-  - id: openwiki-source-c7852b586f8f1a45684f7ab4
-    resource: repo://scripts/ci/offline-checks.sh
-  - id: openwiki-source-4091442a62f62f0adc73ce96
-    resource: repo://scripts/ci/openclaw-enterprise-access-test.py
-  - id: openwiki-source-d070446e78bc2444fe729dec
-    resource: repo://scripts/ci/openclaw-enterprise-active-test.py
-  - id: openwiki-source-8047752c8d0bc59d19d7605b
-    resource: repo://scripts/ci/openclaw-enterprise-bind-installation-test.py
-  - id: openwiki-source-18423e8d68f98d1e991a1691
-    resource: repo://scripts/ci/openclaw-enterprise-chart-hooks-test.py
-  - id: openwiki-source-d0de55404aabd71445d94e5a
-    resource: repo://scripts/ci/openclaw-enterprise-download.py
-  - id: openwiki-source-80b544ebc719878ac3f31bac
-    resource: repo://scripts/ci/openclaw-enterprise-foundation-test.py
-  - id: openwiki-source-97ce7e27aba2d6e5fa8a5c6f
-    resource: repo://scripts/ci/openclaw-enterprise-full-sync-test.py
-  - id: openwiki-source-8483d28614308625b1073872
-    resource: repo://scripts/ci/openclaw-enterprise-full-sync.sh
-  - id: openwiki-source-fc079e0e542f990a412aa90f
-    resource: repo://scripts/ci/openclaw-enterprise-journal-operator-test.py
-  - id: openwiki-source-67b7023614bb46ffd2f06e85
-    resource: repo://scripts/ci/openclaw-enterprise-operations-test.py
-  - id: openwiki-source-b3bdcadf54edf75020440bdd
-    resource: repo://scripts/ci/openclaw-enterprise-operations.sh
-  - id: openwiki-source-0f5131d44d4433656e1f24db
-    resource: repo://scripts/ci/openclaw-enterprise-operator-image-test.py
-  - id: openwiki-source-6514a0140b512caa7259f135
-    resource: repo://scripts/ci/openclaw-enterprise-postgres-test.py
-  - id: openwiki-source-7d23244901f610ddb0d3ae2a
-    resource: repo://scripts/ci/openclaw-enterprise-quiesce-test.py
-  - id: openwiki-source-91161c3887f6aa107b3c0d6b
-    resource: repo://scripts/ci/openclaw-enterprise-recovery-test.py
-  - id: openwiki-source-951ba7ecb3cb1ee7f5c4cb26
-    resource: repo://scripts/ci/openclaw-enterprise-registration-test.py
-  - id: openwiki-source-38f54948f5bf90d0cb9bddb7
-    resource: repo://scripts/ci/openclaw-enterprise-stage.sh
-  - id: openwiki-source-86a40ee4669b4b7843917e87
-    resource: repo://scripts/ci/openclaw-enterprise-startup-test.py
-  - id: openwiki-source-4c0fec174d4f7cf025f2e7f8
-    resource: repo://scripts/ci/openclaw-enterprise-test.py
-  - id: openwiki-source-b5946e8eb5b294e910c57270
-    resource: repo://scripts/ci/platform-maintenance-stage-test.py
-  - id: openwiki-source-379810dcab1205ffb941d2cb
-    resource: repo://scripts/ci/platform-maintenance-stage.sh
-  - id: openwiki-source-719a8f57b80adfae662090ca
-    resource: repo://scripts/ci/platform-maintenance-test.py
-  - id: openwiki-source-54912e76b9bc176f1d28ff87
-    resource: repo://scripts/ci/policy-bot-webhook-test.py
-  - id: openwiki-source-5028d06d31a177019a8bf782
-    resource: repo://scripts/ci/renovate-alert-check.py
-  - id: openwiki-source-b7865f8f7c461f149710edda
-    resource: repo://scripts/ci/renovate-cache-recovery-test.mjs
-  - id: openwiki-source-039f74d4187431e0344dd883
-    resource: repo://scripts/ci/renovate-cache-stats-log-test.mjs
-  - id: openwiki-source-9100b7266ad774f6eeda0265
-    resource: repo://scripts/ci/renovate-config-test.js
-  - id: openwiki-source-7f41167da18dbfa043cfc3ca
-    resource: repo://scripts/ci/static-checks.sh
-  - id: openwiki-source-1d25596b50032267f565d3f3
-    resource: repo://scripts/ci/tailnet-dns-check-test.py
-  - id: openwiki-source-a98a02c20ac8079466bdbdb6
-    resource: repo://scripts/ci/tailnet-dns-test.py
-  - id: openwiki-source-2ec3653fcc5fbc3a0f24c7a1
-    resource: repo://scripts/ci/tailscale-access-check-test.py
-  - id: openwiki-source-f8287cec4efc309562629516
-    resource: repo://scripts/ci/tailscale-access-check.py
-  - id: openwiki-source-511191e55632b55651ad4318
-    resource: repo://scripts/ci/tailscale-private-dns-test.py
-  - id: openwiki-source-bd3e0276a60a943533e8286a
-    resource: repo://scripts/ci/talos-harbor-mirror-credential-test.py
-  - id: openwiki-source-b5db2a15b5e0f805364647e7
-    resource: repo://scripts/ci/talos-harbor-mirrors-test.py
-  - id: openwiki-source-c65516e351b2fe2cbdfc5a79
-    resource: repo://scripts/ci/talos-nix-builder-seccomp-test.py
-  - id: openwiki-source-8564baaf10e1673a998e5188
-    resource: repo://scripts/ci/terragrunt-apply.sh
-  - id: openwiki-source-181c84b7cc75d240ee7654cc
-    resource: repo://scripts/ci/terragrunt-current-main.sh
-  - id: openwiki-source-d4c5f4ea43a9c10ac5e00082
-    resource: repo://scripts/ci/terragrunt-plan-stage-test.py
-  - id: openwiki-source-60b00db0363e7f9e27d7fa7f
-    resource: repo://scripts/ci/terragrunt-plan.sh
-  - id: openwiki-source-c5bae48eacfc2b48af15ad5a
-    resource: repo://scripts/ci/traefik-routes-test.py
-  - id: openwiki-source-c78947a32d84fb4e618c32da
-    resource: repo://scripts/ci/traefik-runtime-check.py
-  - id: openwiki-source-d7eb11085c35d4a03ba4c1a2
-    resource: repo://scripts/config/harbor-images.json
-  - id: openwiki-source-f9b3281815e3adb0fb2d9b59
-    resource: repo://scripts/config/harbor-litellm-images.json
-  - id: openwiki-source-d8592edfd3a777f41c6b1623
-    resource: repo://scripts/config/harbor-prometheus-images.json
-  - id: openwiki-source-85a2ae8a5ccc5550950c86b5
-    resource: repo://scripts/config/harbor-renovate-images.json
-  - id: openwiki-source-8a05c67bc78632e51f4366db
-    resource: repo://scripts/config/harbor-runtime-images.json
-  - id: openwiki-source-d2206c7f78c1ec59c3551c13
-    resource: repo://scripts/config/openclaw-enterprise.json
-  - id: openwiki-source-13711977c9ca794932b4c8ee
-    resource: repo://scripts/config/platform-maintenance.json
-  - id: openwiki-source-79ade26d1f528d349dc08fed
-    resource: repo://scripts/network-policy-canary-node.py
-  - id: openwiki-source-1d91dece74882a3fae04c364
-    resource: repo://scripts/network-policy-cleanup.py
-  - id: openwiki-source-221eda5e9e283a2549066105
-    resource: repo://scripts/network-policy-inventory.py
-  - id: openwiki-source-4bbfe00c406fec8a213babcb
-    resource: repo://scripts/nix-builder.py
-  - id: openwiki-source-b4247f9b4622fc86c02f0ce3
-    resource: repo://scripts/octelium-api-response.py
-  - id: openwiki-source-2eea896f325c470e4979019b
-    resource: repo://scripts/openclaw-enterprise.py
-  - id: openwiki-source-cdfffc7b29677732b4694b38
-    resource: repo://scripts/platform-maintenance.py
-  - id: openwiki-source-3a59e2e385041c09f8b021a1
-    resource: repo://scripts/policy-bot-webhook.py
-  - id: openwiki-source-9e73eddbbea62807ee2ea389
-    resource: repo://scripts/tailnet-dns-check.py
-  - id: openwiki-source-c5a2a233fdc6138ea6e6bb69
-    resource: repo://scripts/tailscale-private-dns-check.py
-  - id: openwiki-source-c4ba7c9b8c99ef7f9cfb598b
-    resource: repo://scripts/tailscale-private-dns.sh
-  - id: openwiki-source-43db0977cfa60875fd0350f6
-    resource: repo://scripts/talos-harbor-mirror-credential.py
-  - id: openwiki-source-b4d9581a96236cc288a1836f
-    resource: repo://scripts/talos-harbor-mirrors.py
-  - id: openwiki-source-1c2e8ef619584eb7386e226a
-    resource: repo://scripts/talos-nix-builder-seccomp.py
-  - id: openwiki-source-aa83e90c74e65ee6187dbbb5
-    resource: repo://specs/003-replace-openclaw-enterprise/research.md
-  - id: openwiki-source-4f1f492ff2ee386585deee86
-    resource: repo://specs/003-replace-openclaw-enterprise/tasks.md
-  - id: openwiki-source-2031a4cf1c03de6b7fcceacb
-    resource: repo://openwiki/exec-plans/active/renovate-in-cluster.md
-  - id: openwiki-source-111e7fc5206f50a28e4daf9c
-    resource: repo://openwiki/runbooks/feature-validation/retire-public-app-dns-cutover.md
-generated: { by: "codex", at: "2026-10-30T03:10:21.033Z" }
+  - id: openwiki-source-cf988acb0a88eefe35c31abe
+    resource: repo://projects/deluge-metrics/deluge-daemon-status-test.py
+  - id: openwiki-source-10c0c61cbb86e3690d1b2247
+    resource: repo://specs/005-retire-public-app-dns/spec.md
+generated: { by: "codex", at: "2026-12-26T05:38:31.103Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-10-31T22:40:48.699Z
+    at: 2026-12-26T05:38:31.103Z
 ---
 
 # Validation Gates
 
 ## Default Gate
 
-Run the smallest validation that proves the change and record unavailable
-checks in the PR or final response.
+For the checks that run today, inspect the [validation workflow](../../.github/workflows/validate.yml).
+It checks whitespace against the PR base or pre-push revision, renders app
+and platform overlays, tests apply range selection and media recovery,
+and verifies workflow policy.
+[Plan checks](../../.github/workflows/terragrunt-plan.yml) apply Conftest and
+Checkov to saved plans. [Local hooks](../../.pre-commit-config.yaml) include
+the text-file secret scan. Record any check that could not run.
+
+References below to former static wrappers, publication fixtures, staged
+maintenance lanes and past runs are historical. Do not treat them as
+present CI coverage. Verify the exact current job before relying on a gate.
+For example, check [Nix builder privileges](../../clusters/homelab/apps/nix-builder/deployment.yaml)
+against both the Localhost seccomp profile and the requested `NET_ADMIN`
+capability. For [Renovate](../../clusters/homelab/apps/renovate/config.js),
+check the writable cache probe separately from hourly dry-run results.
 
 Use the [validation runbook](../guides/validation-runbook.md) for direct HCL, Helm, and Kustomize checks.
 
@@ -463,12 +204,11 @@ otherwise Terragrunt can initialize the real S3 backend before running them.
 
 ## Tailscale and Traefik foundation
 
-Conftest allows the reviewed Seerr pilot Gateway only with its exact HTTPS
-listener, same-namespace routes, and local EnvoyProxy reference. It checks the
-referenced EnvoyProxy declaration for a standalone Tailscale LoadBalancer with
-NodePorts disabled. Other external Gateway resources still follow the existing
-access-plane policy. Verify the generated Service and source isolation on the
-live cluster before DNS cutover.
+The [Funnel policy](../../policy/kubernetes.rego) permits four named
+[callback Ingresses](../../clusters/homelab/apps/traefik/funnel.yaml).
+Check `n8n-webhook`, `policy-bot-hook`, `bulldozer-hook` and `codex-signer`
+against the shared `traefik-funnel` backend on port 8080. Check private
+Gateway listeners and source isolation separately before DNS cutover.
 
 Validate and test the Tailscale provider module, compare the complete live policy,
 and import the existing ACL before the private authenticated saved plan. Do not
@@ -621,7 +361,7 @@ to check Cilium frontends and active backends against Kubernetes. Verify
 the private ingress NodePort independently of DNS and keep the normal
 DNS and TLS checks in the same acceptance window.
 
-The trial applies the reviewed [NodeConfig](../../clusters/homelab/platform/cilium/node-migration.yaml)
+The trial applies the reviewed [NodeConfig](https://github.com/Stuhlmuller/homelab/blob/b530301e2cf735cb6c01a3f481a2ff0b3d11a53d/clusters/homelab/platform/cilium/node-migration.yaml)
 and checks a fresh Pod's IPv4 route MTU and unfragmented UDP send.
 Confirm the [physical MTU](../runbooks/cilium.md#verify-the-physical-mtu)
 and actual application traffic separately. A successful local send alone
@@ -933,10 +673,10 @@ Use these read-only checks after node recovery or an ambient configuration
 rollout. All must pass before closing the readiness finding; connector access
 alone is insufficient. Keep raw logs outside git.
 
-The [archived Istio upgrade inventory](https://github.com/Stuhlmuller/homelab/blob/dd6b6e5d134487a672e077e072d5826cd1dfc77b/clusters/homelab/apps/istio/upgrade-1.28.10.json)
-was never an active chart source. Verify the [current registration](../../IaC/homelab/us-west-2/apps/istio/stack.hcl)
-and live Argo revisions before planning another upgrade. Recheck chart
-digests and compatibility for each release.
+The [Istio stack](../../IaC/homelab/us-west-2/apps/istio/stack.hcl) references
+1.27.3 charts through Harbor's GHCR proxy. Compare the reconciled chart
+versions and running digests before using an upgrade inventory. A candidate
+file does not establish the live version.
 
 Require every node Ready and both DaemonSets fully updated, observed, and
 available on every node, with no misscheduled instances:
@@ -1314,6 +1054,8 @@ it shares the application service account.
 
 ## Deluge daemon health
 
+The [offline tests](../../projects/deluge-metrics/deluge-daemon-status-test.py)
+cover authentication, malformed replies, disconnects and refreshed metrics.
 Gluetun must accept both the UI and exporter on its Pod interface. Cilium
 assigns a /32, so a same-node scrape cannot rely on a connected Pod subnet.
 Keep VPN input separate and leave outbound subnet exceptions unset. The
@@ -1346,9 +1088,15 @@ passed after PR 957. Malformed bodies and spoofed status headers fail.
 
 ## OpenClaw Enterprise replacement gates
 
-The Enterprise model-credential writer is protected by exact current-`main`
-source checks and validates an owner-supplied OpenRouter key before writing only
-`/homelab/openclaw-enterprise/model-api-key`. No key has been supplied or written.
+Check the [foundation](../../IaC/homelab/us-west-2/apps/openclaw-enterprise-foundation/stack.hcl)
+and [chart registration](../../IaC/homelab/us-west-2/apps/openclaw-enterprise/stack.hcl)
+separately. Both require manual sync. The chart depends on the foundation
+and has zero retries. Compare the installation Secret name with the
+[journal reader grant](../../clusters/homelab/apps/openclaw-enterprise-operator/rbac.yaml)
+without reading the Secret body. The [backup procedure](../../clusters/homelab/apps/openclaw-enterprise-foundation/backup.sh)
+requires a stopped writer and stable recovery material.
+
+The following results describe the earlier migration attempt.
 The stopped legacy inventory, off-NAS archive publication and separate
 multi-root restore verification are complete. The 214-image catalog passed
 protected `all` publication and authenticated pulls in

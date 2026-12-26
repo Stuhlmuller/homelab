@@ -8,7 +8,7 @@ inputs = {
   spec = {
     syncPolicy = {
       automated = {
-        enabled  = false
+        enabled  = true
         prune    = false
         selfHeal = false
       }

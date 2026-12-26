@@ -4,7 +4,7 @@ controllers:
   openclaw:
     serviceAccount:
       identifier: openclaw
-    replicas: 0
+    replicas: 1
     revisionHistoryLimit: 1
     strategy: Recreate
     pod:
@@ -103,8 +103,8 @@ controllers:
             chmod 700 /openclaw-runtime-volume
         resources:
           requests:
-            cpu: 1
-            memory: 2Gi
+            cpu: 500m
+            memory: 896Mi
           limits:
             cpu: 1500m
             memory: 3Gi
@@ -146,7 +146,7 @@ controllers:
         resources:
           requests:
             cpu: 500m
-            memory: 1Gi
+            memory: 896Mi
           limits:
             cpu: 1200m
             memory: 2Gi
@@ -496,8 +496,8 @@ controllers:
                 key: GRAFANA_PASSWORD
         resources:
           requests:
-            cpu: 1
-            memory: 2Gi
+            cpu: 500m
+            memory: 896Mi
             ephemeral-storage: 8Gi
           limits:
             cpu: 1500m

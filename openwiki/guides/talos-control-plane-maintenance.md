@@ -3,6 +3,13 @@ type: runbook
 title: "Talos Control-Plane Maintenance"
 description: "Talos Control-Plane Maintenance for the homelab."
 tags: [homelab, guides]
+generated: { by: "codex", at: "2026-12-26T05:38:31.103Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T05:38:31.103Z
+sources:
+  - id: openwiki-source-9b0614a106ed9d5c1e42b8c9
+    resource: repo://clusters/homelab/talos/patches/controlplane-coredns-gitops-ownership.yaml
 ---
 
 # Talos Control-Plane Maintenance
@@ -963,7 +970,7 @@ including terminating Pods; if any mounts a PVC, stop and establish a separate
 writer-fencing and data-recovery plan before proceeding.
 
 Apply the reviewed `IaC/homelab/us-west-2/shared/kubernetes-node-labels` unit through the
-[documented saved-plan recovery path](ci-cd.md#octelium-ci-access-setup).
+[documented LAN recovery path](ci-cd.md#recover-node-labels-from-the-lan).
 Its `zimaboard-2 = {}` input removes the Terragrunt-owned dataplane label while
 retaining the label-management resource and Node. The expected plan updates
 only `kubernetes_labels.nodes["zimaboard-2"]`; reject unrelated changes.

@@ -3,6 +3,15 @@ type: reference
 title: "OpenClaw Enterprise Acceptance Ledger"
 description: "OpenClaw Enterprise Acceptance Ledger for the homelab."
 tags: [homelab, evidence]
+generated: { by: "codex", at: "2026-12-26T05:38:31.103Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T05:38:31.103Z
+sources:
+  - id: openwiki-source-00d374aa17b82a33b8b28024
+    resource: repo://clusters/homelab/apps/openclaw/runtime-backup.yaml
+  - id: openwiki-source-b26876230e53fd853d7bcbea
+    resource: repo://clusters/homelab/apps/openclaw/values.yaml
 ---
 
 # OpenClaw Enterprise Acceptance Ledger
@@ -614,8 +623,9 @@ allocation proves service continuity or safe restart headroom.
 The canary is independently blocked. At 2026-10-25 12:56 UTC, the kubelet
 Summary API reported a 955 MiB node working set on `zimaboard-2`; its four
 ordinary Pods used 297 MiB. The Node API reports 1,792 MiB physical capacity
-and 1,308 MiB allocatable. If those Pods leave and the [enforcer](../../clusters/homelab/platform/network-policy/daemonset.yaml)
-and three simultaneous [fixtures](../../clusters/homelab/platform/network-policy/canary/fixtures.yaml)
+and 1,308 MiB allocatable. If those Pods leave and the
+[archived enforcer](https://github.com/Stuhlmuller/homelab/blob/bc7469ea1eefccfcdba33ede8f490917a32137f6/clusters/homelab/platform/network-policy/daemonset.yaml)
+and three simultaneous [fixtures](https://github.com/Stuhlmuller/homelab/blob/bc7469ea1eefccfcdba33ede8f490917a32137f6/clusters/homelab/platform/network-policy/canary/fixtures.yaml)
 reach their 512 + 192 MiB limits, projected node use is 955 - 297 + 704 =
 1,362 MiB, about 430 MiB below physical capacity. The earlier comparison to
 1,308 MiB was too strict: [Node Allocatable](https://kubernetes.io/docs/tasks/administer-cluster/reserve-compute-resources/)

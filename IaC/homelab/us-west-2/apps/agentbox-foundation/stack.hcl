@@ -11,7 +11,7 @@ inputs = {
     }
     syncPolicy = {
       automated = {
-        enabled  = false
+        enabled  = true
         prune    = false
         selfHeal = false
       }
@@ -23,7 +23,7 @@ inputs = {
     info = [
       {
         name  = "activation"
-        value = "staged pilot; manual sync only after owner-reviewed Kata, capacity, network and registry qualification"
+        value = "Single runc pilot on acer with retained local storage"
       }
     ]
   }

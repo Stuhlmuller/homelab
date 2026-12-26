@@ -5,7 +5,7 @@
 - [Homelab Audit — 2026-09-02](audit-2026-09-02.md) - September 2 audit findings on DNS response validation, CI permissions, Talos preflight checks, and remaining live risks.
 - [Homelab Audit — 2026-09-04](audit-2026-09-04.md) - September audit and follow-ups covering Cloudflare native gRPC transport, Istio recovery, access logs, and workload health.
 - [Continuous Improvement](continuous-improvement.md) - Security and reliability stewardship, source-backed finding format, open operational risks, and concrete follow-up gates.
-- [CoreDNS GitOps Ownership](coredns-gitops-ownership.md) - Ordered CoreDNS handoff from Talos to Argo CD, preserving resolver and Octelium rewrite behavior during upgrades.
+- [CoreDNS GitOps Ownership](coredns-gitops-ownership.md) - Ordered CoreDNS handoff from Talos to Argo CD, with resolver and Harbor access checks for upgrades.
 - [Deluge CPU Audit — 2026-09-05](deluge-cpu-audit-2026-09-05.md) - Historical Gluetun CPU throttling, Deluge capacity evidence, and profiling gates required before changing the VPN CPU limit.
 - [Offline Etcd Restore Validation](etcd-offline-restore-validation.md) - Pinned etcdutl snapshot parsing and offline restoration, checksum preservation, and limits of database-only recovery proof.
 - [Manual Etcd Offsite Publication](etcd-offsite-publication.md) - Verified etcd snapshot publication to S3, exact-version retrieval, resumable receipts, and offsite freshness boundaries.
@@ -13,6 +13,7 @@
 - [Etcd Scheduler Diagnostics](etcd-scheduler-diagnostics.md) - macOS etcd scheduler timestamps, failed-command classifications, retained backups, and limits of historical failure diagnosis.
 - [Existing-Node Control-Plane Feasibility](existing-node-control-plane-feasibility-2026-09-12.md) - Read-only assessment of three-member control-plane conversion, worker memory and disk limits, quorum, and workload capacity.
 - [Harbor OCI](harbor-oci.md) - Harbor ownership, immutable image publication, scanning, recovery and acceptance boundaries.
+- [Issue burndown — November 1, 2026](issue-burndown-2026-11-01.md) - Complete 98-issue inventory, verified closures, bounded source repairs and outstanding acceptance gates.
 - [Kubernetes Patch Maintenance, September 2026](kubernetes-patch-maintenance-2026-09.md) - Kubernetes 1.34.11 maintenance evidence, missing PVC metrics, Talos dry-run side effects, and CoreDNS ownership prerequisites.
 - [Monitoring Resource Requests](monitoring-resource-requests.md) - Prometheus and Grafana memory reservations, observed scheduling headroom, and the September memory-overcommit alert incident.
 - [Octelium and Cordium capability research — 2026-09-05](octelium-capability-research-2026-09-05.md) - Octelium and Cordium version boundaries, audit-console and agent execution capabilities, and separate live acceptance gates.

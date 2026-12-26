@@ -414,8 +414,8 @@ and [application](../guides/sso-apps.md) guides for the machine paths.
 | Sonarr cc6192b35a9e | External | Envoy OIDC | media-admins | Shared | External | Owner reported automatic access | No fresh exchange confirmed | [External mode](https://wiki.servarr.com/sonarr/faq-v4#forced-authentication) relies on isolation. Test SignalR and download clients. |
 | Prowlarr 1aa1afd6c105 | Forms | Envoy OIDC | media-admins | Shared | External | Owner reported automatic access | No fresh exchange confirmed | [External](https://github.com/Prowlarr/Prowlarr/blob/v3.1.0.5799/src/NzbDrone.Core/Authentication/AuthenticationType.cs) is set on the live Deployment. Test direct access denial and indexer sync. |
 | Deluge 9ec59d3d46e5 | Web password | Envoy OIDC plus Web login | media-admins | Shared | Retained | No | Owner still saw the Web password prompt | [Web sessions](https://github.com/deluge-torrent/deluge/blob/develop/deluge/ui/web/auth.py) require password validation. No verified proxy session adapter. Keep daemon RPC separate. |
-| AdGuard Home bf07bd1fcdc4 | Local admin | Envoy OIDC | infrastructure-admins | Shared | Disabled in runtime | Browser retest pending | Root and control API passed locally. Anonymous HTTPS challenged. Direct requests from Grafana timed out. | [Recovery](../guides/sso-platform.md#adguard-browser-boundary) restores the local challenge from SSM. |
-| Home Assistant 2026.12.3 | Local users | [OIDC component](https://github.com/christiaangoossens/hass-oidc-auth/blob/main/docs/configuration.md) candidate | home-users proposed | Yes | Retained | No | Ready | Test PKCE at `https://home.stinkyboi.com/auth/oidc/callback` with preverified username binding, owner recovery and Companion tokens before deployment. |
+| AdGuard Home bf07bd1fcdc4 | Local admin | Envoy OIDC | infrastructure-admins | Shared | Disabled in runtime | Automatic for owner | Owner confirmed automatic access. Envoy logged the callback and nine successful control requests. Anonymous HTTPS challenged. Direct requests from Grafana timed out. | [Recovery](../guides/sso-platform.md#adguard-browser-boundary) restores the local challenge from SSM. |
+| Home Assistant 2026.12.3 | Local users | [OIDC component 1.4.0](home-assistant.md#pocket-id) | home-users | Yes | Recovery retained | Owner test pending | Client registered. Discovery and JWKS passed. | Confirm the same owner, fallback and Companion sessions. New subjects require explicit linking. |
 | Uptime Kuma 2.5.13 | Local admin | Retain | monitoring-admins proposed | Shared | Retained | No | Ready | The [reconciler](../../clusters/homelab/apps/uptime-kuma/reconcile.js) rejects disabled auth. Replace its login dependency and test [Socket.IO](https://github.com/louislam/uptime-kuma/wiki/Reverse-Proxy) before a gateway cutover. |
 | n8n e58f2e66fe8f | Local users | Retain | automation-admins proposed | Yes | Retained | No | OIDC login disabled | [OIDC](https://docs.n8n.io/user-management/oidc/) requires Enterprise. No verified editor session adapter. Preserve webhook paths and scheduled jobs. |
 | Seerr aadee014b40e | Plex and local | Retain | media-users proposed | Yes | Retained | No | Ready | [3.5.2 handlers](https://github.com/seerr-team/seerr/blob/v3.5.2/server/routes/auth.ts) have no generic callback. Wait for supported account mapping and preserve requests. |
@@ -448,9 +448,9 @@ destination membership against the original enrolled owner. Grafana
 uses both monitoring groups. Immich uses `photos-users`, AFFiNE uses
 `productivity-users` and Langfuse uses `ai-admins`. Assignment to Langfuse
 only permits authentication. Project rights still belong to Langfuse.
-AdGuard has a separate infrastructure client. All nine active clients
+AdGuard has a separate infrastructure client. Home Assistant uses `home-users`. All ten active clients
 are confidential, group restricted and PKCE enabled. The restore evidence
-above predates the AdGuard registration.
+above predates the AdGuard and Home Assistant registrations.
 
 Both AFFiNE preflight and Langfuse sign-in generated S256 challenges with
 the registered HTTPS callback. Check the provider session and application
@@ -467,6 +467,13 @@ session reuse, clear cookies for the app alone, keep the issuer session
 and confirm a new client authorization and successful data request
 without a new passkey challenge. Repeat after revoking membership using
 a separate test account. Never revoke the only administrator to test denial.
+
+Home Assistant uses a separate [generated secret](../../clusters/homelab/apps/home-assistant/oidc.yaml).
+The web process can reach the issuer through the dedicated gateway over
+ambient mTLS. Check discovery and JWKS from the application container.
+Use `--app home-assistant` during client registration. The sole allowed
+callback is `https://home.stinkyboi.com/auth/oidc/callback`. Check that
+`home-users` contains only the verified owner before first linking.
 
 Home Assistant has one human owner. Its local username matched the
 issuer administrator during inventory. The [community integration](https://github.com/christiaangoossens/hass-oidc-auth/blob/v1.4.0/docs/configuration.md)

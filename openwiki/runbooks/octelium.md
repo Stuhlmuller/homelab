@@ -4,30 +4,18 @@ title: "Octelium"
 description: "Octelium access ownership, browser gRPC-Web versus native TLS transport, macOS API carrier, and reconnect failure evidence."
 tags: ["runbook", "octelium", "access"]
 sources:
-  - id: openwiki-source-1ab63006818d653aed251f6d
-    resource: repo://clusters/homelab/apps/traefik/authorizationpolicy.yaml
-  - id: openwiki-source-8f628fd33437cf63e7f9b8c2
-    resource: repo://openwiki/runbooks/traefik-cutover.md
-  - id: openwiki-source-ac4e5166b14da067a9c57d03
-    resource: repo://clusters/homelab/apps/traefik/networkpolicy.yaml
-  - id: openwiki-source-e26a7307e86732ce7e6a34b6
-    resource: repo://clusters/homelab/apps/traefik/route-config/routes.yaml
-  - id: openwiki-source-b3b14c71f8a81de8a3b71c02
-    resource: repo://openwiki/examples/octelium/homelab-services.yaml
-  - id: openwiki-source-785c903805cb6f5a9ea9ae91
-    resource: repo://openwiki/guides/octelium.md
-  - id: openwiki-source-8f8dab72ff0b7636d31aef4b
-    resource: repo://openwiki/guides/openclaw-enterprise-rollout.md
-  - id: openwiki-source-94b1fdad9ed1c1d7d6286c4a
-    resource: repo://scripts/ci/octelium-plan-policy-test.py
-  - id: openwiki-source-e293d5daa2ad090397b8923e
-    resource: repo://scripts/openclaw-enterprise-access.py
-  - id: openwiki-source-111e7fc5206f50a28e4daf9c
-    resource: repo://openwiki/runbooks/feature-validation/retire-public-app-dns-cutover.md
-generated: { by: "codex", at: "2026-10-20T04:22:56.208Z" }
+  - id: openwiki-source-885831275c8e751281369a80
+    resource: repo://.github/workflows/terragrunt-plan.yml
+  - id: openwiki-source-9185487caa654b5dd623e040
+    resource: repo://clusters/homelab/apps/octelium-public/kustomization.yaml
+  - id: openwiki-source-81eb22463f7e995fa8bd3b58
+    resource: repo://IaC/homelab/us-west-2/apps/mastodon/stack.hcl
+  - id: openwiki-source-ab508e5aa5aa48b3a24d22cf
+    resource: repo://IaC/homelab/us-west-2/apps/octelium/terragrunt.stack.hcl
+generated: { by: "codex", at: "2026-12-26T05:18:26.107Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-10-29T05:33:11.026Z
+    at: 2026-12-26T05:18:26.107Z
 ---
 
 # Octelium
@@ -67,12 +55,11 @@ dataplane until it can pass the same memory check. The Descheduler Application
 keeps its CronJob suspended during this stage. After Octelium retirement,
 Descheduler activation checks live capacity independently of gateway labels.
 
-During the CoreDNS rewrite, Traefik's private listener explicitly admits the
-retained `cluster.local/ns/octelium-client/sa/octelium-client` principal only on
-8443. Confirm its authenticated API requests after reconciliation. The allowance
-and matching intended NetworkPolicy selector retire with the connector, not
-before it. New application routes belong in Traefik; the retained Octelium
-catalog is not a recipe to restore public app DNS or delete Cordium resources.
+The former Octelium bridge grant is absent from the current
+[Traefik policy](../../clusters/homelab/apps/traefik/authorizationpolicy.yaml).
+The [PR plan workflow](../../.github/workflows/terragrunt-plan.yml) selects
+the Tailscale API proxy. The remaining [Entra registration](../../IaC/homelab/us-west-2/apps/octelium/terragrunt.stack.hcl)
+does not restore the former network path.
 
 ## Application retirement
 
@@ -106,7 +93,9 @@ for Cordium. Native Octelium retirement waits for Cordium, the client bridge,
 and Enterprise. Storage retirement waits for the native and Enterprise
 Applications and the Octelium namespace.
 
-Mastodon retains its dependency on the legacy `octelium-public` connector.
+Mastodon retains a dependency on `octelium-public`. Its
+[Kustomization](../../clusters/homelab/apps/octelium-public/kustomization.yaml)
+declares only a namespace, so that dependency cannot establish connectivity.
 The legacy Application remains registered, while `public-tunnel` serves the
 shared public origins. Keep the five private workload monitors active through
 foreground deletion. The catalog then marks their owners retired and disables
@@ -181,11 +170,9 @@ application checks session and Agent permission before reaching private
 Envoy. The legacy `openclaw.stinkyboi.com` route still points to its stopped
 backend. See [private ingress](tailnet-ingress.md).
 
-The temporary August 2026 recovery manifest runs the control paths, CI API,
-and 18 public WEB Service fallbacks on `acer` without Multus. Its generated Service UIDs must be
-refreshed after any Service recreation. Keep it until the native fleet passes
-the capacity, 24-hour stability, direct Pod, and public end-to-end removal
-gates in [Cluster Topology](../architecture/cluster-topology.md).
+The temporary August 2026 recovery design placed control paths, CI API
+and 18 public WEB Service fallbacks on `acer`. Its Service UIDs and routing
+assumptions belong to that historical deployment.
 
 See [Secrets And Identity](../architecture/secrets-and-identity.md), [Tailnet And App Ingress](tailnet-ingress.md), and
 [Workload Inventory](../workloads/inventory.md).

@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:82c21804c4968aa94284849ac1e3f668cf0d0e38cdeb6dd7ff9475541bc647a7",
+  "claims": [
+    {
+      "id": "claim_47df069f2bdd43ccb95b362180ba1e5c",
+      "statement": "The default Deluge deployment requests a single replica with Gluetun. The staged profile declares two gateway Deployments and an unpinned placeholder image.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/deluge/active-active/gateways.yaml#L1-L11",
+          "version": "repo-lines-v1:sha256:fb36ba5fce3a588a5ddc3257d5a8c5591dfc5613e791bedf54e69dbf47941578:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3NmFlMTQyNDI4ZTc1NGI2N2Q3ZDZlM2RmZGJlMWI0NDhmMGJhYzM1NWQ4ZmEyNGVjOTQ3MWUyMWQ5MGI0MzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmMjEwOGI1N2UzNzQxZTU0N2JlMTI1MjExMzcwNzc0NjEzNDM0MDVhYWQ2NTZhMDU0ZWE2YTYyMjkyM2RmNzIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFiNjUxOWFmOTgyZjAyODcwMmVlZTU1MDMwMzIwOWQ3ZWE4YWYyZGExZTc2NDYwYjU2NTZlN2YxOWUzMmNmZDUifQ"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/deluge/active-active/gateways.yaml#L75-L84",
+          "version": "repo-lines-v1:sha256:201168e8c641fe4c87c6cd65acc99e7e06a230faf2261e6ddcfb99e5da95769a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgwZTBkOTJlYzdhNGJlMmE3ZjE4OGQ0MWJkNWVhZWVhNWExZTIzYjNjNDdjMTMwZmZlZWY3YzE4ODNkYTkwZjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRhOGI5ZjJhNTQ2YTI3MzIwMzRiZDMxMjU4ZGE3MjViYjA5YTVjOGNlMTgyODRkMzBlODI0MzkzY2IzNWEzNmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVlZWRmMmFiOGRlYjI2NDllZjI1NTUwNzk1MGJjYmZhZmZiYmVlYmUxYTRjNjEwMGYzYjgyNGM0NTc0YTg1MjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU2ZjI2MWJkMjM3M2MwYzVhZWEzOWFmYjkwNTNmNDllZTFjZGM0ZGRlNWRmZmUzYTM3YWFjZDUxZDY3MWIyNmIifQ"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/deluge/active-active/kustomization.yaml",
+          "version": "repo-file-v1:sha256:d39aec7ba1e25ef8a7f6bb155457875f1ac421a879da9fd316a70bb29010d2c0"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/deluge/values.yaml#L1-L7",
+          "version": "repo-lines-v1:sha256:872faed12adb6f8b5a0c0a323c0dc878c6d4e8dbdb921f40771b0dda90143039:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTkwODVlNTAxMzU4ZDRlZDg2YmViOGE1ZTAwNGQ2NmZlMmFmMGVkZDJhYjcxMzNmODQyZDk1N2VlNjA0M2Q0OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdlNWQ3N2E1NDdjNDIyNjU3YzAxOTYxYmMwOWFhYWY1Mjg5ZTZkMjFhYjdhOTEzZDY4Y2EwNzAwZTQwMDI1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2M2OGRiZTdkZDZlM2MwZmYwM2YyZTM1ZmQ5MDFiYzFjMmRjNzU3NDYzZGFmOWJhZGMzYTEyMTk3OTU0ODYzOSJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/deluge/values.yaml#L43-L47",
+          "version": "repo-lines-v1:sha256:dc1320048e0a3f0cffd21780d988986a7bb09b171ff876fe8751596a316e0104:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2ZkZjhiMmRmNWM2MTUzNmNiMTY5ZjU1YjdmZmFlNTFjMDQzYTNiODg5ZGQ1ZjgwMjkyOTA3NmNhNjg5ZDYxYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTc3ZjRjNzZhZWFjMmMzMDMyNWNkYzQ2OTVhZGMyYzhkM2QwYTE3MTQxMjU2ZTNjYTdmOGE1ZmU4ZWIwMWU1ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2IyZWVkOGJiZDE1NTVlY2EwMDllNGYzZGIyMzgyNDE0MDRjOThiMWNiZDNiOWIyODI4YTA4ZmFlZjEyYmI2ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjdiNGMzM2M3MWY3YmMwODlmYjE3NDFhZjI4YjVlOWU2ZWExYjdlZjJkM2RiNDRmYmY0ZjUyZDdlMWI2OGE2NSJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.0",
+    "at": "2026-12-26T05:18:26.107Z"
+  }
+}

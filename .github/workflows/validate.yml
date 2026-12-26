@@ -136,3 +136,12 @@ jobs:
       - name: Test production role without backend access
         working-directory: IaC/terragrunt-catalog/modules/aws-github-actions-apply-role
         run: tofu test
+
+      - name: Check OpenWiki evidence paths
+        run: pre-commit run openwiki-evidence --all-files
+
+      - name: Check OpenWiki root index structure
+        run: pre-commit run openwiki-index-headings --all-files
+
+      - name: Check OpenWiki runbook index structure
+        run: pre-commit run openwiki-runbook-index-headings --all-files

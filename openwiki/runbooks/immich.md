@@ -7,7 +7,7 @@ tags: [homelab, operations]
 
 # Immich
 
-Immich v3.4.2 stores photos and videos on the retained QNAP-backed
+Immich v4.0.1 stores photos and videos on the retained QNAP-backed
 `immich-library` claim. Its dedicated PostgreSQL 18 with VectorChord runs on
 `acer` with retained local storage. Valkey holds the job queue in memory.
 After a Valkey restart, requeue interrupted jobs from the Immich admin UI.
@@ -245,6 +245,16 @@ live database and the previous verified copy. There is no automatic refresh.
 4. Verify the restored application locally, remove temporary Pods and keep
    only the encrypted pair and private receipts. Pause updates if recovery
    fails. Check compatibility before rolling back a migrated database.
+
+For the v4 upgrade checkpoint, verify the operator signature on
+`SHA256SUMS` and check all listed files before restoring. Decrypt and
+verify `complete.gpg` as a PostgreSQL custom dump. Check the dump with
+`pg_restore --file=/dev/null` before use. A broken stream can leave a
+valid signature on a truncated dump. For `library.tar.gpg`, decrypt and
+verify `media-key.gpg` on the operator host and pass its contents directly
+to GnuPG through a private file descriptor. Never put the one-time
+passphrase in arguments, logs or a Kubernetes Secret. The archive writer
+received encrypted media from a separate read-only library container.
 
 ### Stage and qualify the NFSv4.1 PostgreSQL target
 

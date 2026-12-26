@@ -3,9 +3,23 @@ type: overview
 title: Component runbooks
 description: Operating procedures for workloads, platform services, and custom projects.
 tags: [runbooks, operations]
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T05:18:26.107Z
+sources:
+  - id: openwiki-source-ff95f25900efd6e7c38f0c43
+    resource: repo://clusters/homelab/apps/seerr/backup.mjs
+  - id: openwiki-source-20ca58f0cc913d13d83f877a
+    resource: repo://projects/deluge-metrics/daemon-metrics.py
+generated: { by: "codex", at: "2026-12-26T05:18:26.107Z" }
 ---
 
 # Component runbooks
+
+For media incidents, choose the check that matches the failure. Seerr
+validates the database snapshot before publication. Deluge exposes separate
+daemon and VPN signals. A successful check of one dependency leaves the
+others untested.
 
 - [AgentBox runtime build](agentbox-build.md)
 - [Cilium migration trial](cilium.md)

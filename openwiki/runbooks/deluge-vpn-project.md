@@ -1,8 +1,18 @@
 ---
 type: runbook
 title: "Deluge VPN"
-description: "Deluge VPN in the homelab."
+description: "Default Gluetun egress and isolation checks for the staged dual-gateway design."
 tags: [homelab, operations]
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T05:18:26.107Z
+sources:
+  - id: openwiki-source-e563eb1e40a7ed46cbb0edc7
+    resource: repo://clusters/homelab/apps/deluge/active-active/gateways.yaml
+  - id: openwiki-source-da6cabb06e22dbb34540a0f7
+    resource: repo://clusters/homelab/apps/deluge/active-active/kustomization.yaml
+  - id: openwiki-source-653e94c230cb8a02b742f512
+    resource: repo://clusters/homelab/apps/deluge/values.yaml
 ---
 
 # Deluge VPN

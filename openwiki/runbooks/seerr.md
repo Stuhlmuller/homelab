@@ -1,8 +1,24 @@
 ---
 type: runbook
 title: "Seerr"
-description: "Private Seerr access, GHCR pull-through, and SQLite recovery."
+description: "Envoy access, mesh authorization and paired SQLite and settings recovery."
 tags: [media, seerr, restore]
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T05:18:26.107Z
+sources:
+  - id: openwiki-source-b0f5f10bed10ce59debb3f73
+    resource: repo://clusters/homelab/apps/seerr/backup-cronjob.yaml
+  - id: openwiki-source-ff95f25900efd6e7c38f0c43
+    resource: repo://clusters/homelab/apps/seerr/backup.mjs
+  - id: openwiki-source-b705f2a3a43747a6c1922803
+    resource: repo://clusters/homelab/apps/seerr/httproute.yaml
+  - id: openwiki-source-e516abe2ec8923ba623a70a3
+    resource: repo://clusters/homelab/apps/seerr/local-storage.yaml
+  - id: openwiki-source-694e02de5212071ec30b5e9f
+    resource: repo://clusters/homelab/apps/seerr/networkpolicy.yaml
+  - id: openwiki-source-9dd0dab78c183536d3dad5c2
+    resource: repo://clusters/homelab/apps/seerr/values.yaml
 ---
 
 # Seerr

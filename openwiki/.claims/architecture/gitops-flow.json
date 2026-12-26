@@ -1,128 +1,102 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:96981359f2a0ec3de21f92a08e02bccf81dc48c114831d1300849f1f17b61a72",
+  "pageVersion": "sha256:eedd5e16bf24dc8724b322be11f800e46e6673a70f54bd50c6d336bc808d7871",
   "claims": [
     {
       "id": "claim_0f406983655244d4a8a09171533840a5",
-      "statement": "The Tailscale ingress foundation registers Traefik through Argo CD while the operator-only Tailscale unit owns full-policy adoption and three scoped CI auth keys with committed rotation generations; Tailnet Lock remains enabled and dormant federated identities stay protected until final migration retirement.",
+      "statement": "The Traefik registration depends on Tailscale, cert-manager, Istio and Image Updater.",
       "evidence": [
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/traefik/stack.hcl",
-          "version": "repo-file-v1:sha256:31a7947822d2961794068332bf01497b6cc9f494bb8f6c0286ecfec9e7a2b35e"
-        },
-        {
-          "resource": "repo://IaC/terragrunt-catalog/modules/tailscale-access/README.md",
-          "version": "repo-file-v1:sha256:9d74896c117ecad19849a7dc462fdb8dbd243166f90f28f70082dbd78ff30f38"
-        },
-        {
-          "resource": "repo://IaC/terragrunt-catalog/modules/tailscale-access/main.tf",
-          "version": "repo-file-v1:sha256:75fe9d47c5700e7b4ea37b46e9f915698c78f7feb4df5b1ae46087926240415a"
+          "resource": "repo://IaC/homelab/us-west-2/apps/traefik/stack.hcl#L5-L9",
+          "version": "repo-lines-v1:sha256:8886c5d409d8a4106efe5ab73a02950400e4c6052a34c4cc8adb4a752918ec19:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTcxM2MzZjgwYmI4OTQ1MDc5MjZmMWRlYjBmMWE0YTUwODMwMDEyNTk4MWVkMzczM2I4YmJjNThiOTkyM2VmNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWY1Y2QyZTc1ZDdiOTVmYzVhZjAxYjBkYTYyZTE4MzI0ZmM5MmU3NDJkODc2MTQ2N2Y4NTg2NmExMzYwMTU3NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjU5ZmVlYTJmOTc3YWRlMTIxYWY5YzA1ZGRkYmFhNDRmODI5MTE2ZjQ0MGMxYzI4MzczMjEyYjc0NjAyMDZkMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzJmMzVhYThjZGI0OTliNzVmOGUwNjJlMTQ5ZjAzNjczNmQyYTUyYWU5NmYzZjYwYjlhZGU3NTY0MzM4MDRjNiJ9"
         }
       ]
     },
     {
       "id": "claim_13c1af9e06dd426eac92f015b7032888",
-      "statement": "Phase2a removes the legacy public DNS helper and restoration workflow while retaining the Cloudflare Tunnel Deployment and old CI/native routes until replacement acceptance; Fleet moves only to private mesh DNS.",
+      "statement": "The retirement specification requires preserving the public apex and unrelated services.",
       "evidence": [
         {
-          "resource": "repo://openwiki/runbooks/traefik-cutover.md#L106-L147",
-          "version": "repo-lines-v1:sha256:87eee066b9d9d5530f82ce0dd1aac21706f72a062ad4188ea9df44f55fc9769b:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVmMmZhYWE5OTIxMDhhNDFmZGU3NzM2ZDk0NDM4YThjMjNhN2RiNGU2NjAyZmQyM2VkMjM2YTI4MzU3NDVjMTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQzYTc4N2E3NWVhNTQyZWFkMWY1YjBhOGJkOThlOWNkODk1NmQyZjFhNWVkOTdkYzZiZjE2YmJhYWZlNTU3YzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdhN2Y2ZjljOGFhZWU4ZDE0MDRhNDM0ZDY3ZDc4MDlhYTQ5NmVkZmRlNTAyY2JlZDI2ZTYwNjliYmViNWM2ZGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAyMTI5ZmE4M2IzZTJkYWRlZGNhZDgxNzkxMTA1MzQwYWVkMDBlNjgwZWY1MTE1ZDI5MjNhZWRjYWI3ZTE4MTQifQ"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/traefik/routes.yaml",
-          "version": "repo-file-v1:sha256:5c08f09a8498a34621a6abaff6e4da3066f91d4e149a20d1f4715fd43882e7bf"
+          "resource": "repo://specs/005-retire-public-app-dns/spec.md#L33-L43",
+          "version": "repo-lines-v1:sha256:dbbf8cda9549dd84b210a912636306c22c129d136096851237664e1a10063781:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1NjhmZDhhZTIzN2MwOTk4N2E5OTZiZTAwMGY5MTg1OTE1NTQwNGU1MDBiODZjMjliZTJkNGQ4Nzg3MDllMTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlZmNiZWE1YzA1NjdmZjE5NDE1ZmEzOGZiYzBhOWEyYjhmN2ViMjQ2NWExMmY1YmI5NjZkOWJhNDA3MDhkOWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUwOTFkZmYxMWQ2YjY3ZWI1ZTViZjA5ZjgzMjA4ZjVlMjc0M2M2OGEzOTBiM2Q0N2VjYmI2YzdlZjE3NmI5NDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAwMWYyZWMxNzU5M2MxMDU0ZWI0NjM2N2Q4NDUzZWYyNGExNzNjZTk2YjcxMTdkOTFmOWE2OGQ0NGZlZjhiMDEifQ"
         }
       ]
     },
     {
       "id": "claim_631d627ab70d4b1b8bf926885a007682",
-      "statement": "The tailnet-dns Terragrunt Application depends on Tailscale and Traefik and lets Argo reconcile a stateless CoreDNS/k8s_gateway chart from repository values; public address retirement uses a separate guarded operator step after owner DNS handoff.",
+      "statement": "The tailnet DNS application depends on Tailscale and Traefik.",
       "evidence": [
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl",
-          "version": "repo-file-v1:sha256:2c442ef0ced3277bb330dbeb73ada6c0a6c471674e9801028da99de671a741d6"
-        },
-        {
-          "resource": "repo://clusters/homelab/platform/tailnet-dns/README.md#L25-L79",
-          "version": "repo-lines-v1:sha256:5755be72aae998850c39cd9b9d5fda64bb9cbe29d98f75f754362d40ac998028:eyJzZWxlY3RlZExpbmVDb3VudCI6NTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY0OGUyY2NiMzAzOTAwNTZiMmFhNTg0ZTllNGJhM2E2ODAzZjcwZDZkMjNhMjhhNjU3ODY4MjhlYjdiNmI0NjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3NWE5ZTM5NGZkOWMyOWNlYmViOGViMDkxYmJiYTBhNzRiOTYyMTYyMDg1ODdjZDcxMTlmNDQxODIyNTcyYzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRmM2UzNWFjZmU0NmM0Nzk1NTQ0MWJjYmZmM2VjYmNiOTZhMTY0ZTAyMzY5ZTY4YWIwOGVkNDVlNTg1YWM1NWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl#L5-L14",
+          "version": "repo-lines-v1:sha256:46a46576f8fffe6fc591c8c3bacfe4d33f9513556a5bfb52804169d1646a183d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3MTNjM2Y4MGJiODk0NTA3OTI2ZjFkZWIwZjFhNGE1MDgzMDAxMjU5ODFlZDM3MzNiOGJiYzU4Yjk5MjNlZjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI4ZGMwNTkyZmQzNzZmNzU0NDg5ODJlODJlOGEwZTA5NzdlMGQyMTVmYzcxOTRlMzU1YTBmZTAzODQzMzRjMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI1OWZlZWEyZjk3N2FkZTEyMWFmOWMwNWRkZGJhYTQ0ZjgyOTExNmY0NDBjMWMyODM3MzIxMmI3NDYwMjA2ZDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc5ZTFlOTFkZDU4NGYwYTA1NzEzZDQ1YzIzNDEwY2U3Mjg1OTkxMWViZDRjOTlkN2RlNTUwM2U4OGNkMDU3YTcifQ"
         }
       ]
     },
     {
       "id": "claim_aab599791b604fa485e782086911111d",
-      "statement": "Feature 005 selects only the 26 non-apex names from the fixed first 27 migration entries for public A/AAAA/CNAME retirement; the private resolver serves all 29 current approved names, and the public apex, mail, certificate validation, and unrelated names are preserved.",
+      "statement": "Feature 005 limits public address retirement to the approved 26 names.",
       "evidence": [
         {
-          "resource": "repo://openwiki/runbooks/feature-validation/retire-public-app-dns-cutover.md#L17-L44",
-          "version": "repo-lines-v1:sha256:7be042d276d13bf88979ce6ca4a6320e49cbb242eed45eca04dff648aa15b3b5:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3YzA2YzU2MWQ1YzMyNzM0MzY4NTI2OGE0NmIzMzkxZjM5OThlZWU4OTBkMmJlNTFmMGQyMWNjNGE1M2FlNmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJkYTE0MDE1ZGQyYjBkOGUyOTk0NzkxYjEzMTVkYWMwZWVkMWZiMThjMGIzZTRmNjNjNDA3NzRkYzc2ZWFhNTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM0NmY1OTJkNzVkMTk5NjU4ZDQ4NDk0YzMxYjNiM2U2OTUwM2U0YjU1OGMxYjViMzdjNWNiOTM1ZTljODc0ZTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA5OTU5YWI4MWIyNWI3OTFiNDUzYzgzZjIyM2U4ODI3NTY1Y2IwYTBiYTdjY2MwNjU5MjVhNTIzMDgwMTIxNDQifQ"
-        },
-        {
-          "resource": "repo://specs/005-retire-public-app-dns/data-model.md#L3-L25",
-          "version": "repo-lines-v1:sha256:88516d4c612429553048f1c6bf7cd155097911a27b40892a186d28c6a45f7cab:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM2MjI0Y2E4Yjg2YTRlYjQyMThkOGExODk4OGQ0ODdmOWVjYjZiMWRhYjYwYmQ2NjQxY2I0MGMxOTlkNWMwMjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoyLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVkYWQxOGMwMjcwMTFmY2Q5YTc0ZTk0NDBkMTJmOWYxY2JmZTgzYTI0YzkzZTU3MWY4NTEzMDI4ODI4NjdmZjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYzNzIxMzMzNTAzN2FjZjIzM2NkZTdlMWZhMWZmZjZhNzNkMmJhMDQ4ZmFmYjBmYmE2M2Y3NzNkOWU0MzA2M2MifQ"
+          "resource": "repo://specs/005-retire-public-app-dns/spec.md#L55-L58",
+          "version": "repo-lines-v1:sha256:e3c5e517ad9220cbea1488288592f98dffc7ddd8cd5cea7b6ed30ee7c54ec07d:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2QxOTA2M2IxY2I2OTAzZjZlOTc0YjIyYWM2MWVjOGU2OWRlODBjMzNkOTEzZjkzNzBhODQwOTliMGIzNzQ0MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzhjYTU3ZjQ5OTY0YTY1N2EyNjg5MGE3MDg1NTUzODIwMDA4NmY1YTdjMTk2YzRlNjViMDIwZjc2NDI3ZjliZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTRlYmQ4NGRlNDAxNDM2N2MyZWEzNDYxNjdjMWE4MjFhNWQwMDA3Y2NhNDQ5MDZiODBiOTliNTczOTA0YWU3ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjc5YTFhMWNmYjczZmJiZjJmY2Q5YWNkMzhhYzQ4YjQ1MTU2ZTQ2YWMwMmY4ZTE1MTY2OTRkZDAwNGIzY2VhZiJ9"
         }
       ]
     },
     {
       "id": "claim_90db00b16de147d99fb8abbe69b2642c",
-      "statement": "The protected production Terragrunt path verifies current main before direct state writes and through a root before_hook for each apply unit; the bootstrap after_hook repeats the guard before each Argo CD self-management manifest write, so stale or unreadable main stops a later write.",
+      "statement": "Terragrunt before-apply hooks fetch main, require ancestry in both directions and check the working tree against the reviewed revision.",
       "evidence": [
         {
-          "resource": "repo://IaC/root.hcl",
-          "version": "repo-file-v1:sha256:e242129a2075ae1ddc0fa16ff32ff8f5e5948bfaf9373eedd4a7a8a4b53bd300"
-        },
-        {
-          "resource": "repo://IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl#L50-L69",
-          "version": "repo-lines-v1:sha256:699f9c904000f3994346e3d2686fdbdeb41a0af31b3fb7c62c9626aae6c53073:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjNjE2MWZiZmU1YjM2ZTA4MGFhOThlMGI4MDQzNGIyZjUzNDczN2EzMzEyYmVhYWNkYjkxMjU5OGYxZDUwZmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhjYjlhOTkxNDk3ODc0MzE3MTQzNDBmZmU0MDQ4MTYyMzk4ZWVhOWRmZjVkNjU5MjYxYmY4MmNkODNmMjFjZDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMyOTk5MDMwN2QyNGRhY2Y5Yjc5OTEzZWI3YmJjNTZlY2IzOTFiOTdiMjg1ZGNiODgxZjFiNzFhY2I1ZGVhZTQifQ"
-        },
-        {
-          "resource": "repo://scripts/ci/terragrunt-apply.sh",
-          "version": "repo-file-v1:sha256:26f3adffe5eedf265f70e6e4f8fc7feddc23383da8f906a2d6a4449c3203d444"
-        },
-        {
-          "resource": "repo://scripts/ci/terragrunt-current-main.sh#L4-L22",
-          "version": "repo-lines-v1:sha256:91b4f9f45840e62745f0e55757df7c294c3510d202ed64cd949e65f074ff357c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU3OTNkMTg0NTU1MmIzYTEzN2U5Yzc4OTdkYzc4YjE1ZGU0NzQzZjNmMTUzODlkYWVhMzE1OTE3MWEwYmRkNzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3NjlkMjM3Y2Q0MjBiOWQzOGI5ODFhMGE0ZjY3NzAxOTBhNGE4M2RjYTFmZTU2YzRmNWJhMWUyY2JjMGVmNzYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBmODE3ZTVlNWZkNzRjMWFmMWQ1MDBjNjFhZjhiNDM1ZTE5ZTU2MjNlMDdhYzljMTBjZjZhYTgyODgzYmE5NTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://IaC/root.hcl#L99-L120",
+          "version": "repo-lines-v1:sha256:de926c6d253ca27234c6a5025340b253ccdee633d26ab2ec410106bbff03f902:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjNjE2MWZiZmU1YjM2ZTA4MGFhOThlMGI4MDQzNGIyZjUzNDczN2EzMzEyYmVhYWNkYjkxMjU5OGYxZDUwZmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIzOGQzMjk0MWM5YmE0NWMzZWJjZmYwYzkyNmQxZmQwMWFiYjliZDQ4MGNhYjc3Y2ZmY2ZhNGQ1MGU2MjQzMjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEyYjk2ZWNiNGVkMjA4OWQ3N2EyYTc4MDUwODBjNTdiY2U0ZjQ2ZmJhODYxYjlhOGQyOTNmOWEzMDgzMzZiMmUifQ"
         }
       ]
     },
     {
       "id": "claim_47a9c9bf81fa48daacf8c28959e04afd",
-      "statement": "The OpenClaw Enterprise AppProject is in Argo CD self-management, while its foundation and chart Applications are declared in Terragrunt and require a later protected apply; both disable automatic sync, pruning, self-heal, and retries.",
+      "statement": "Both OpenClaw Enterprise registrations use the dedicated project and the chart depends on its foundation.",
       "evidence": [
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/openclaw-enterprise-foundation/stack.hcl",
-          "version": "repo-file-v1:sha256:4458cb40b7b966a9ef35fd93ee525a2f03136025ca5119c26edf65813969fb46"
+          "resource": "repo://IaC/homelab/us-west-2/apps/openclaw-enterprise-foundation/stack.hcl#L11-L24",
+          "version": "repo-lines-v1:sha256:9e95157e0c436b1e522aaf4b79402843d9bc98fbc813b374a18da25801a20274:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyNTY3NzJlZjA0MTM1ZGQyNWY1YTViYWY1MTQ1MzI0MzAzYzAzZmI3ZTUyODAzYjU1ODRjOGQ4ZGI0YWZjZTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQwMzA3MTQ1ZTU2MDE4ZjY5YzYyOTU4OTcwOTYyN2EwMzAxOTVjZWQ1MDNjYTk2MDQ3NTNjNTljNzM0ODA0YzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFmMDIwZGNiNzg3NGI0MmFhYjU2M2JlYTBjZWZlYjZlZTY0YTU3NGY5OGQ1OWU3MDczZDUwNmQ4MDVmNTAzMjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgzMjE3MWZjZWQzOWViNzkyZjZmYjJkYzY3NWY3NjZhZWE3YTFiZGNiZGIzZWQ0N2JmNTdiM2E4YjczMTJiYjcifQ"
         },
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/openclaw-enterprise/stack.hcl",
-          "version": "repo-file-v1:sha256:a053314d7cea4f01f86316b97d3e01703992b2adf0e82d0a8c3aaaa5687b7de1"
-        },
-        {
-          "resource": "repo://clusters/homelab/argocd/self-management/kustomization.yaml",
-          "version": "repo-file-v1:sha256:5d1ea47ef327933bfaa51615ae3d29ead6b462a1f15aa3a83adb66abc4173f23"
+          "resource": "repo://IaC/homelab/us-west-2/apps/openclaw-enterprise/stack.hcl#L5-L17",
+          "version": "repo-lines-v1:sha256:e65580c8748294c1f121679ea6706fee0a73e29aa548b18da70c0d6ec7623908:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3MTNjM2Y4MGJiODk0NTA3OTI2ZjFkZWIwZjFhNGE1MDgzMDAxMjU5ODFlZDM3MzNiOGJiYzU4Yjk5MjNlZjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdkMTZiMzk3MzdkYjEyMGQwNmFhZDk0YzI2MDg5ODRkMjM2N2IwNTUzZDIyNTQ1MDcxNGYzMDYzMjZjNGVkMDUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI1OWZlZWEyZjk3N2FkZTEyMWFmOWMwNWRkZGJhYTQ0ZjgyOTExNmY0NDBjMWMyODM3MzIxMmI3NDYwMjA2ZDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgwYjU2ZjU5YTY4YmEzZjkwNDM4MWIxMDk2ZTk2MWViZmQ1MTIxZTMwNTFlZGZmZmU1ZGIyYTVjNzcxNDk1NjQifQ"
         }
       ]
     },
     {
       "id": "claim_2f297b670729448ab00f9626104df9d4",
-      "statement": "The operator-only Tailscale Terragrunt unit adopts the existing tailnet policy, DNS configuration, tailnet settings, and contacts into encrypted state and uses private OAuth credentials separate from the Kubernetes operator.",
+      "statement": "The Tailscale access module manages the ACL, DNS, settings and contacts separately from the cluster operator.",
       "evidence": [
         {
-          "resource": "repo://IaC/terragrunt-catalog/modules/tailscale-access/README.md",
-          "version": "repo-file-v1:sha256:9d74896c117ecad19849a7dc462fdb8dbd243166f90f28f70082dbd78ff30f38"
+          "resource": "repo://IaC/terragrunt-catalog/modules/tailscale-access/main.tf#L21-L80",
+          "version": "repo-lines-v1:sha256:8f1c0f493ab99c5f2d0096fcaebb000978214aab1348e46a691c48dea9c3070f:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRhODVjMzg5ZGY5ZGM3ZTU1M2EyNDhmOTdmNDgyMWEzMTY1OWFkYTc3YzUxYmI3ZTE0ZGFhYjMwM2I4Mjk0MzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJlZjIxYmQ1Yjg1MDE2YTYzZTMzMTI2YjQ4NjJmMWVlNWE4ZjUyYzVhYjZmNmQ5NzI2YzA3MGUxYzQ4N2EyZTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZiNTgwZTk2NGY4M2E0NzNmNDNkNDQzODQ2Mjk0OWQ2OGI1NjAwZmRhNzg3ZjE2Mzc0NWQwMGRlODljYmYzNmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE2ODRkNmZmM2RmNmJmNDM0YWUxMWY3MDI0MzQxYmE3MDJhZmQ4OGE1YTgxNzZkZDBkN2EwYTE0OWQ3NTczYmUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f62cdcf4242349118f73cddbf19d16cb",
+      "statement": "Image Updater and Repo Server reach Harbor's dedicated Envoy gateway on TCP 15008 with explicit receiver grants.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/argocd/self-management/cilium-core-policy.yaml#L137-L144",
+          "version": "repo-lines-v1:sha256:bd10e4173731a0c4c25f86f3a4659ee2a715fb3511d7e07ec18703924fb7de08:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzcyMzJjMzhkNTczZThhNjRmNzFiMjQ2NDBlOTEyNDU3NmQ1OTE2NTM3Y2NhYmVkYzEwYzNlMDA1ODU5ODNjYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTZlZmYwN2UxYjFiZWY4YTMxYjcwNmE1NjBhMzQzYWJmOWFkMzc4OGYzYjE3ZTYxY2ZjNzI4ZmZlOWUwOTUzNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmIzZDRiMjFlMzZkNjFlZjhiMTQ0NTc1NGNkZjBmYzJjMzY0NzkzMmMxZjljY2FiODA4ZWE1YTdlNmU4NmMxMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzUzZThlZjYyMjYyYjI3MjlhNTkzZDFlMDUzMmQyMjIzMTYxMmZhZTljYWZiMjFhOTcxYWU2MmRlYjA4ZDQ2YSJ9"
         },
         {
-          "resource": "repo://IaC/terragrunt-catalog/modules/tailscale-access/main.tf",
-          "version": "repo-file-v1:sha256:75fe9d47c5700e7b4ea37b46e9f915698c78f7feb4df5b1ae46087926240415a"
+          "resource": "repo://clusters/homelab/argocd/self-management/cilium-core-policy.yaml#L396-L403",
+          "version": "repo-lines-v1:sha256:bd10e4173731a0c4c25f86f3a4659ee2a715fb3511d7e07ec18703924fb7de08:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzcyMzJjMzhkNTczZThhNjRmNzFiMjQ2NDBlOTEyNDU3NmQ1OTE2NTM3Y2NhYmVkYzEwYzNlMDA1ODU5ODNjYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTZlZmYwN2UxYjFiZWY4YTMxYjcwNmE1NjBhMzQzYWJmOWFkMzc4OGYzYjE3ZTYxY2ZjNzI4ZmZlOWUwOTUzNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzJjYTdkMDcwYjY1YTczNTM4MjQ4ZWY5NTUzNmYwNTU3NGEwYjA4ZDhiMGViMTE0NmZkMzc1YWNhYTg0MTBjYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWIyMzQ2NTE5MWVmMjE5NTZmN2I1ODYyNmFjMDAwZTg4NDEzZjFhNWFkY2RlZGZkOWI2Nzk0NTdlNTMwNjZlNiJ9"
         },
         {
-          "resource": "repo://IaC/terragrunt-catalog/units/operator/tailscale-access/terragrunt.hcl",
-          "version": "repo-file-v1:sha256:377d55df41907934770e56cf8e53113ef3630fe3a1f83db3825202990bb7d82c"
+          "resource": "repo://clusters/homelab/platform/envoy-gateway/harbor/kustomization.yaml#L14-L39",
+          "version": "repo-lines-v1:sha256:59a44dc1c9fc99a96beae28f787648ad3dbc091f3c0bdc8b5ebc8da8ab99a41b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyNmNlZTk5YTc3N2QwZjFkZGY2YWFiNzU0M2Q4NzlhNGYxY2Y2ODFkNTc5ODg2YTJjNGFlYjAzNDkzYjQ5MDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU4MzI2MDJiNzc5MjUzMzBkODM0OWI4N2QyNjAxZWU0YmUwODUwNWE1MGU0OTZmMThiMmM1MDU5Y2M0MTVhNzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg2MzZiNDcyNDM2MmM2NGNlMDM4MWQ1M2NmOTI0ZThjMmM4NDYzYzY0OWI5N2YxZGI3YzYwOTg3MTRmMWM1YjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUzMGU2MDg5YzQ0ODAxNmZmZGNiOWY4NTBiODJlMzhiYzdmMGVhNjFmY2NmODNkNGFjNmNkYzA4NGQwMzM4MzMifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-10-29T05:33:11.026Z"
+    "at": "2026-12-26T05:38:31.103Z"
   }
 }

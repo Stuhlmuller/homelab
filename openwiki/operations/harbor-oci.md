@@ -4,159 +4,61 @@ title: "Harbor OCI"
 description: "Harbor ownership, immutable image publication, scanning, recovery and acceptance boundaries."
 tags: [harbor, images, registry, security]
 sources:
-  - id: openwiki-source-5639384dcb82d59768eb1132
-    resource: repo://.github/workflows/harbor-core-images.yml
-  - id: openwiki-source-bb8a89652a59628537fcc9b2
-    resource: repo://.github/workflows/harbor-mirror.yml
-  - id: openwiki-source-ae9e276e4f1f0876814f04a2
-    resource: repo://.github/workflows/harbor-native-chainguard-receipt-provenance.yml
-  - id: openwiki-source-2ab88915e37908e92fe8ef01
-    resource: repo://.github/workflows/lint.yml
-  - id: openwiki-source-db6cf97d787f19eab7b1a68b
-    resource: repo://.github/workflows/openclaw-enterprise-images.yml
-  - id: openwiki-source-7f1128611d8d832ea8e26c38
-    resource: repo://.github/workflows/validate.yml
-  - id: openwiki-source-1daf47fd9af9a465c8f39005
-    resource: repo://clusters/homelab/talos/patches/harbor-registry-host.yaml
-  - id: openwiki-source-d776ebf3a4d179a97fb3c239
-    resource: repo://builds/harbor-core/build.sh
-  - id: openwiki-source-5a4bc495baa769b6a5e9cae2
-    resource: repo://builds/harbor-core/csrf-compat_test.go
-  - id: openwiki-source-8ab7fab142e4f564e8f17f97
-    resource: repo://builds/harbor-core/Dockerfile
-  - id: openwiki-source-7f3d62c5274e4d54f118326a
-    resource: repo://builds/harbor-core/patches/0006-proxy-manifest-digest.patch
-  - id: openwiki-source-8867139a733ec283c1c15d63
-    resource: repo://builds/harbor-core/patches/0002-identical-reference-relations.patch
-  - id: openwiki-source-06f6e19e20cbeda12ce6f3b0
-    resource: repo://builds/harbor-core/patches/0003-security-dependencies.patch
-  - id: openwiki-source-e63f21a2fc45e0b39144df0d
-    resource: repo://builds/harbor-core/prepare-source.py
-  - id: openwiki-source-4809fcf6b821691d424ca089
-    resource: repo://builds/harbor-core/registry-test.py
-  - id: openwiki-source-edb4db7f4400ce88789df37e
-    resource: repo://builds/harbor-core/scan.sh
-  - id: openwiki-source-ce77d7835e45f7370160e6c6
-    resource: repo://builds/harbor-core/signer-test.sh
-  - id: openwiki-source-8747f81e985430015cf21baf
-    resource: repo://builds/harbor-core/source.json
-  - id: openwiki-source-db4fcfb731a7d9f94926969c
-    resource: repo://builds/harbor-core/token-trust_test.go
-  - id: openwiki-source-c9627a5536c3972ce48bf57a
-    resource: repo://clusters/homelab/apps/harbor/bootstrap.py
+  - id: openwiki-source-4ccccf6b6df78494ea489afa
+    resource: repo://clusters/homelab/apps/harbor/dhi-sync-cronjob.yaml
+  - id: openwiki-source-74e567bdbfbffb71b0609632
+    resource: repo://clusters/homelab/apps/harbor/exporter-mtls.yaml
   - id: openwiki-source-64bca48d4f10b0676e24742b
     resource: repo://clusters/homelab/apps/harbor/externalsecret.yaml
-  - id: openwiki-source-caccd49b346c867666da5f50
-    resource: repo://clusters/homelab/apps/harbor/harbor-pull-secret.yaml
   - id: openwiki-source-9749edd762a130f624e47007
     resource: repo://clusters/homelab/apps/harbor/kustomization.yaml
-  - id: openwiki-source-3f6d0b26d6634f9dca554267
-    resource: repo://clusters/homelab/apps/harbor/networkpolicy.yaml
-  - id: openwiki-source-6d89464fbd512a9fe7a09d90
-    resource: repo://clusters/homelab/apps/harbor/vulnerability-exporter.yaml
-  - id: openwiki-source-bd06d6b0499111fbfe3b1e84
-    resource: repo://clusters/homelab/apps/litellm/values.yaml
-  - id: openwiki-source-d27624f754153b714543d8c4
-    resource: repo://clusters/homelab/apps/openclaw-enterprise/envoyproxy.yaml
+  - id: openwiki-source-f0c31030eecc89c23d45bff8
+    resource: repo://clusters/homelab/apps/harbor/nginx-access.yaml
+  - id: openwiki-source-dc77efc38f6e646e60c96fa9
+    resource: repo://clusters/homelab/apps/harbor/scan-backfill-cronjob.yaml
+  - id: openwiki-source-738da32a5c98c5c0390c9a2f
+    resource: repo://clusters/homelab/apps/harbor/values.yaml
   - id: openwiki-source-500c19e4044fe1088cd60c0d
     resource: repo://clusters/homelab/apps/openclaw-enterprise/values.yaml
   - id: openwiki-source-52536621afbfff1f8abeed59
     resource: repo://clusters/homelab/apps/renovate/config.js
   - id: openwiki-source-c728e68797517895d00bd9f9
     resource: repo://clusters/homelab/apps/renovate/cronjob.yaml
-  - id: openwiki-source-6bfa4cc9f18ca4484bfb2daf
-    resource: repo://clusters/homelab/apps/renovate/serviceaccount.yaml
   - id: openwiki-source-1ab63006818d653aed251f6d
     resource: repo://clusters/homelab/apps/traefik/authorizationpolicy.yaml
-  - id: openwiki-source-8f628fd33437cf63e7f9b8c2
-    resource: repo://openwiki/runbooks/traefik-cutover.md
   - id: openwiki-source-ac4e5166b14da067a9c57d03
     resource: repo://clusters/homelab/apps/traefik/networkpolicy.yaml
-  - id: openwiki-source-e26a7307e86732ce7e6a34b6
-    resource: repo://clusters/homelab/apps/traefik/route-config/routes.yaml
+  - id: openwiki-source-78f3fa3ecc86356e54f471bf
+    resource: repo://clusters/homelab/platform/envoy-gateway/harbor/kustomization.yaml
   - id: openwiki-source-45967fd30b5845212c1a62be
     resource: repo://clusters/homelab/platform/image-policy/binding.yaml
-  - id: openwiki-source-c14c7585bd2e583682b8b7f7
-    resource: repo://clusters/homelab/platform/image-policy/policy.yaml
-  - id: openwiki-source-92f06a045a917688e7fed07d
-    resource: repo://openwiki/evidence/harbor-chainguard-signer-pull-2026-10-11.json
-  - id: openwiki-source-2d23b8001d89196fa1eba48a
-    resource: repo://openwiki/evidence/harbor-core-advisory-assessment-2026-10-11.json
-  - id: openwiki-source-48227484d35c61f86c7d08ff
-    resource: repo://openwiki/evidence/harbor-core-base-scan-2026-10-11.json
-  - id: openwiki-source-648b2cb9046d6972d8b44428
-    resource: repo://openwiki/evidence/harbor-core-binary-scan-2026-10-11.json
-  - id: openwiki-source-ef838396d59512933660fb9b
-    resource: repo://openwiki/evidence/harbor-core-full-runtime-audit-2026-10-11.json
-  - id: openwiki-source-291f8c32edb318126465429b
-    resource: repo://openwiki/evidence/harbor-core-registry-fixture-2026-10-11.json
-  - id: openwiki-source-df5b234ace5ca38a67ae3b6b
-    resource: repo://openwiki/evidence/openclaw-enterprise-acceptance.md
-  - id: openwiki-source-d04edc1f961af1e5e8d6ef79
-    resource: repo://openwiki/evidence/openclaw-enterprise-policy-review.json
-  - id: openwiki-source-f2b6230f4caf06e7eab9bc66
-    resource: repo://openwiki/guides/harbor-image-mirroring.md
-  - id: openwiki-source-5ae720cb09fc62f57248e942
-    resource: repo://openwiki/guides/harbor-tailscale-production.md
-  - id: openwiki-source-e6fd9160ab2341143a5d45c8
-    resource: repo://openwiki/guides/image-egress-hardening.md
-  - id: openwiki-source-556eb082b86343ef048df9f7
-    resource: repo://openwiki/guides/runtime-isolation.md
-  - id: openwiki-source-2170f836209310971c5e7b70
-    resource: repo://openwiki/guides/secrets-aws-ssm.md
-  - id: openwiki-source-03cba9ca7ae035a0dcbbccef
-    resource: repo://IaC/homelab/us-west-2/apps/platform-network-policy/stack.hcl
-  - id: openwiki-source-1c1681618c09a7f118cf4e67
-    resource: repo://IaC/terragrunt-catalog/modules/aws-ssm-parameters/main.tf
-  - id: openwiki-source-1f0ad12bbff1986d64be6620
-    resource: repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl
-  - id: openwiki-source-2891520885ecf43be10fd7b5
-    resource: repo://scripts/ci/harbor-core-audit-status.sh
-  - id: openwiki-source-6bf00c52458ec78a0c3b6077
-    resource: repo://scripts/ci/harbor-core-scan-check.py
-  - id: openwiki-source-6044cd3de00b52da78c6cf44
-    resource: repo://scripts/ci/harbor-native-chainguard-receipt-import.py
-  - id: openwiki-source-a6cfce5073f9b7c35fd3c9dc
-    resource: repo://scripts/ci/harbor-native-chainguard-receipt.py
-  - id: openwiki-source-d88444044033fa951eb38e67
-    resource: repo://scripts/ci/harbor-native-chainguard-receipt.sh
-  - id: openwiki-source-0e4e3673c8be0ce1ef65beca
-    resource: repo://scripts/ci/harbor-publish-test.py
-  - id: openwiki-source-d9d387d4c8e269e62340179d
-    resource: repo://scripts/ci/harbor-publish.sh
-  - id: openwiki-source-b5db2a15b5e0f805364647e7
-    resource: repo://scripts/ci/talos-harbor-mirrors-test.py
-  - id: openwiki-source-8e156e6fb45ba3afd9795cd3
-    resource: repo://scripts/config/harbor-chainguard-images.json
-  - id: openwiki-source-e4e9ca360dcb635535118ee8
-    resource: repo://scripts/config/harbor-dns-images.json
-  - id: openwiki-source-d7eb11085c35d4a03ba4c1a2
-    resource: repo://scripts/config/harbor-images.json
-  - id: openwiki-source-f9b3281815e3adb0fb2d9b59
-    resource: repo://scripts/config/harbor-litellm-images.json
-  - id: openwiki-source-0a19fa5d8cf9ed1986095969
-    resource: repo://scripts/config/harbor-mastodon-images.json
-  - id: openwiki-source-d8592edfd3a777f41c6b1623
-    resource: repo://scripts/config/harbor-prometheus-images.json
-  - id: openwiki-source-85a2ae8a5ccc5550950c86b5
-    resource: repo://scripts/config/harbor-renovate-images.json
-  - id: openwiki-source-8a05c67bc78632e51f4366db
-    resource: repo://scripts/config/harbor-runtime-images.json
-  - id: openwiki-source-a97edf7d2cd70d6cb71d0cf2
-    resource: repo://scripts/config/harbor-traefik-images.json
-  - id: openwiki-source-d2206c7f78c1ec59c3551c13
-    resource: repo://scripts/config/openclaw-enterprise.json
-  - id: openwiki-source-b4d9581a96236cc288a1836f
-    resource: repo://scripts/talos-harbor-mirrors.py
-  - id: openwiki-source-a44b67b396abfe9ddff04314
-    resource: repo://openwiki/exec-plans/active/renovate-in-cluster.md
-generated: { by: "codex", at: "2026-10-31T22:40:48.699Z" }
+  - id: openwiki-source-2b0219668b3ab6cf9fd456f5
+    resource: repo://clusters/homelab/platform/image-policy/enforced-namespaces.yaml
+  - id: openwiki-source-6cae941675b45532ee9ce181
+    resource: repo://clusters/homelab/platform/image-policy/kustomization.yaml
+  - id: openwiki-source-39361a18d9768ea863a2c472
+    resource: repo://clusters/homelab/talos/patches/harbor-registry-host.yaml
+generated: { by: "codex", at: "2026-12-26T05:38:31.103Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-10-31T22:40:48.699Z
+    at: 2026-12-26T05:38:31.103Z
 ---
 
 # Harbor Private OCI Registry
+
+For current scheduled work, start with the [Harbor Kustomization](../../clusters/homelab/apps/harbor/kustomization.yaml).
+[DHI sync](../../clusters/homelab/apps/harbor/dhi-sync-cronjob.yaml) runs at
+minute 12 every four hours UTC. [Scan backfill](../../clusters/homelab/apps/harbor/scan-backfill-cronjob.yaml)
+runs at 05:15 Pacific. Each forbids overlapping runs of the same job.
+The [chart values](../../clusters/homelab/apps/harbor/values.yaml) request a
+single registry replica and a Recreate update strategy. Plan for interruption.
+
+The former GitHub publication workflows, candidate builds, catalog counts,
+copy retries and scan receipts below are historical. They cannot certify a
+current digest. Compare the declared repository and digest with the target
+platform, authenticated pull and scan result before promotion. For example,
+the [Enterprise controller](../../clusters/homelab/apps/openclaw-enterprise/values.yaml)
+pins its image separately from its installation Secret.
 
 [Multus and Istio bootstrap image staging](../guides/harbor-image-mirroring.md#multus-and-istio-traffic-bootstrap-images)
 keeps the active upstream references. The staged OnDelete paths also hold
@@ -445,14 +347,12 @@ Before the October 10 rollout, read-only Talos inspection found no configured
 registry mirrors or extra host entries on the four nodes. The strict mirror patches below remain
 a separate rollout; the mesh migration must not activate them implicitly.
 
-Argo CD Image Updater checks Harbor through the private HTTPS listener.
-The [Cilium rule](../../clusters/homelab/apps/traefik/image-updater-ingress.yaml)
-matches its namespace, ServiceAccount and release labels on TCP 8443.
-The listener serves multiple hosts. This transport grant does not restrict
-HTTP paths or grant Harbor project access. Keep the existing scoped readers.
-After sync check each Traefik endpoint for an allow verdict from the updater,
-then verify fresh reconciliation times and unchanged runtime overrides.
-Reverting the grant can interrupt registry checks when enforcement is active.
+Argo CD Image Updater and Repo Server reach Harbor through the
+[dedicated Envoy Gateway](../../clusters/homelab/platform/envoy-gateway/harbor/kustomization.yaml).
+Check pod labels and service accounts at both ends of TCP 15008.
+A transport grant cannot establish registry permissions. Verify a fresh
+authenticated chart fetch and updater reconciliation with the scoped
+readers before changing any image override.
 
 The staged Traefik `traefik-registry` Service reserves `10.96.0.50:443`.
 Its dedicated listener permits only Harbor `/v2` descendants and the token
@@ -1082,18 +982,13 @@ Cordium volumes are later acceptance steps.
 
 ## Full-catalog application image publication
 
-`harbor-mirror.yml` verifies every catalog image through Harbor on a
-path-filtered push to protected `main` and weekly. Each serial batch verifies
-at most seven catalog references with the mirror reader, checking digest aliases,
-source tags and complete authenticated pulls. The full receipt requires every
-batch to pass. Only an approved Harbor import can supply a missing artifact.
-The [enrollment check](../guides/harbor-tailscale-production.md#identity-and-access)
-disables the action's initial subnet routes and verifies tailnet DNS before
-AWS access. Supplying a second route flag at join fails before any pull.
-Smaller workload inventories describe subsets of the full catalog.
+The former `harbor-mirror.yml` workflow checked catalog batches, aliases
+and authenticated pulls. Its receipts apply only to the recorded revisions.
+Do not assume a scheduled full-catalog check exists. Verify the specific
+consumer and every required platform independently.
 
 The [private DNS gateway](../../clusters/homelab/platform/tailnet-dns/values.yaml)
-uses that Codeberg mirror at the same digest. Verify the exact image on each
+uses a Codeberg mirror. Verify the exact image on each
 eligible node with an authenticated pull before rollout. Keep the private
 names, two replicas and both Tailscale Services intact. Check both endpoints
 and test private A and AAAA answers over UDP and TCP plus public fallthrough.
@@ -1709,6 +1604,10 @@ On failure retain the claim, restore the prior reviewed consumer and verify
 the original dashboards and login before withdrawing the reader.
 
 ### Harbor admission for application namespaces
+
+The [general binding](../../clusters/homelab/platform/image-policy/binding.yaml)
+warns and audits. Check the additional matching bindings before concluding
+that admission permits an image.
 
 The [native binding](../../clusters/homelab/platform/image-policy/enforced-namespaces.yaml)
 rejects non-Harbor regular, init, ephemeral and volume images by default, including

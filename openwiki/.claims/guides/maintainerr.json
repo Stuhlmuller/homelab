@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:344cc4f5631f8d522ebec453002bd8ca25097e7066cae0da7055d6954f182999",
+  "claims": [
+    {
+      "id": "claim_be89cb6f08ce47508302ec903fcce5fd",
+      "statement": "Maintainerr requests zero replicas and its active Kustomization omits backup and reconciliation jobs.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/maintainerr/kustomization.yaml",
+          "version": "repo-file-v1:sha256:35b1f079fabae7bcc5ef53b723662174aabd2d155e1265f7e272c62093b9dc2b"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/maintainerr/values.yaml#L1-L8",
+          "version": "repo-lines-v1:sha256:d761a4eaf1c50b77a7ad048feba67249f9bf935a25212bfa08cde0b8c07a0e10:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTkwODVlNTAxMzU4ZDRlZDg2YmViOGE1ZTAwNGQ2NmZlMmFmMGVkZDJhYjcxMzNmODQyZDk1N2VlNjA0M2Q0OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2NjYmYyOTgzMGM2NmU5ZDkzMmE2MmRhNDI0YWM2NDEwNmQ0ZjY0NWJhOTBlNGVmNWM4MTk1ZDZiYTViNzVhMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTY4YjRhOTFjZWFiYjdkZmZhMDk2NjUyMGZlNGU2MGU1NzQwMWEyNjg4N2NjNmQyNzk5NzdlNmU5NGIxZTQyOSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_ee0a2b75b4014dcc9498a00384bb0d24",
+      "statement": "The bootstrap rejects collections that allow external side effects or actions other than Do Nothing before configuring integrations.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/maintainerr/bootstrap.mjs#L42-L80",
+          "version": "repo-lines-v1:sha256:8d02c416026f34810395a0b27b1e9efb6bf541658b67d96c548a03e0e4ade5d8:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI3YTY0OWMwYzg1NDliN2FiOGRkN2E5OGE4ZDFjMzkzMDg0MmVjZTI3OGMxNjlhZDJlZDAyMGMxMDNjOGFlNzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhM2U0NmY5NDI3NmI2ZjZmNGVkMWYwMmFmNzhiZWY2YTJlZTFjNDM5ZGQ1NTg0Yjk3Mzk0ODMxMzIxNGQyYjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZiNTgwZTk2NGY4M2E0NzNmNDNkNDQzODQ2Mjk0OWQ2OGI1NjAwZmRhNzg3ZjE2Mzc0NWQwMGRlODljYmYzNmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRkMDJhNTI4MTQxYTQ5YmI1OWFkNTE1ZjU2MTg1MGI2MjU1NzQ3NWE0NWI5MTdkODNiMDY0ODIyMWFhY2IxNjYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_cc121128495c4d75bc6ee819d0135348",
+      "statement": "The backup implementation checks the online SQLite copy and limits pruning to the scheduled backup.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/maintainerr/bootstrap.mjs#L108-L159",
+          "version": "repo-lines-v1:sha256:e270ffcfff51331487ad3b818d610d3402c570ee94a3b9cca6a12ecd5fb31217:eyJzZWxlY3RlZExpbmVDb3VudCI6NTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyZGQ2MDM2ZjNlOTNlNTYxMzA0YWY3OWE0ZGQwODg5ZTcyODY0ZDJlMjlhZjkzNjc5Njk1MDBmZGQ5NjRjNWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0NmU3MmRmMjQxNTk4NWRmNmRhYzFjYWU3NWNjZGU0N2YxYzUxY2JlNTUzOGNmYzY4MzlhZTZkN2U0MWQ5YjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA1ZWFhZGMzOGVhYWYzODVhMjUzY2U3ODRiYjliYjc3ZGIyZjNhODc4MDgzMjY4MTllNTQyNDkzMTM1ZmIyNDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFhOTdhZDgxOTA2Y2IxMDg4YTBkMmZjZTM2MjQ3NmZhOTBhYzAzZjc1ZWM2YzZiNjM4MDZiZDhmNjQ4YjQ2YTAifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.0",
+    "at": "2026-12-26T05:18:26.107Z"
+  }
+}

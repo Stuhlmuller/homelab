@@ -1,46 +1,38 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:947e57b423c4beb50dfa1aea74f2f53b746b6105c5e7bca740cd17f77ae29d13",
+  "pageVersion": "sha256:9a95a29e4007bcc0f3793110648782eda5ac797ae1ef48f2db6beb95119b2670",
   "claims": [
     {
       "id": "claim_f813a679b7d145dfbfc81a595d98b9e8",
-      "statement": "Application chart inputs and Git values remain owned by per-app stack files while the shared Terragrunt template generates Argo CD Application metadata and defaults.",
+      "statement": "Each app stack supplies inputs to the shared Argo CD unit, which merges application metadata and spec with the catalog defaults.",
       "evidence": [
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/traefik/stack.hcl",
-          "version": "repo-file-v1:sha256:31a7947822d2961794068332bf01497b6cc9f494bb8f6c0286ecfec9e7a2b35e"
+          "resource": "repo://IaC/homelab/us-west-2/apps/seerr/stack.hcl#L24-L37",
+          "version": "repo-lines-v1:sha256:85ee30899abb3e6f1469557468d14b50a03e761a27a8d20020e21ea59a4fba37:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ5ZmE3Zjk1NDBjMTM4MGVmNGFjNzQ4Mzg5NTlkZTBjOTA4YTkyZjg3ZTAwZDA1YjEyNjc0NDJiNDg0YWQzZGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE0NjQ1MDM4Y2M2MjEzMTcxYjk5NTA3NGI1OGI3YmU5ODRmZDY2MTE2MDg0M2EwZjZiYmQxZjMwYjFhZDYxMjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ0ZWRiYjczNWM0ZjdmNTBmNjNlN2I2YTkwZDc0NmMzNjU4YTMxYjU3NzRlOWU0NWEzOTk3MmViODY1MDM1ZWIifQ"
         },
         {
-          "resource": "repo://IaC/terragrunt-catalog/units/live/argocd-app/terragrunt.hcl",
-          "version": "repo-file-v1:sha256:88ffbf886b2323f3a1561824425ccd979f3ef2f5975a099a8ecf138468ba3720"
+          "resource": "repo://IaC/homelab/us-west-2/apps/seerr/terragrunt.stack.hcl",
+          "version": "repo-file-v1:sha256:5fd3d5f57a2d9565b5c8cdfd8f92f0ca5af35e33c4bba92c8268b9f3b9a5c0b1"
+        },
+        {
+          "resource": "repo://IaC/terragrunt-catalog/units/live/argocd-app/terragrunt.hcl#L32-L52",
+          "version": "repo-lines-v1:sha256:13bd0ebfe31d7ea6e1c107620aa815ec46860c5aab53213fcc01f9cf6e4b96c8:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE4MWExMjRkODY3NTgwNGMzZmY3Y2NlZjc4Njc5YzJmMTljZDM1M2FjYmE4MjY5NjE2M2JmMmU4ODU3YTYzOGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmZGVlNWQxNjU5ZjAyYWQ3YWZmNTQwY2NhYzRjN2ZiOGM4OWY1ZjlmZDdmNGNmMzM4YTJlNGJjYThiNGRiODciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFhYTA3N2VmYzQwZTU2NjllYThhNTk1NmRiMzQ1ZjcwMjFmOWE0NzcwYjQ0MzA5YTE2ZTVkYmI0ZDVhMTEyZjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYzMTJjMmRmZTk2MmI5OWVjYmU1ZmU3MjUwOWU3MzhhNGI0YjY4ZTEzOTkyZjAxMTNhM2RhZDQ4Nzc2MjllN2EifQ"
         }
       ]
     },
     {
       "id": "claim_9aa2d0ec319d4bd590273838399a23ac",
-      "statement": "The dormant OpenClaw Enterprise candidate uses the pinned upstream Helm chart with app-local values, reviewed Installation bytes, Kustomize lifecycle hooks and one EnvoyProxy image override; a root Terragrunt unit declares its Application with automatic sync disabled, but the chart has not been synced.",
+      "statement": "OpenClaw Enterprise pins the upstream Git chart, supplies local values and companion resources and disables auto-sync.",
       "evidence": [
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/openclaw-enterprise/stack.hcl",
-          "version": "repo-file-v1:sha256:a053314d7cea4f01f86316b97d3e01703992b2adf0e82d0a8c3aaaa5687b7de1"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/openclaw-enterprise/README.md",
-          "version": "repo-file-v1:sha256:6ab7376353fad6debdb7c743e5f8206bcd4bc3abeb33b3f7d319418baef76940"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/openclaw-enterprise/envoyproxy.yaml",
-          "version": "repo-file-v1:sha256:4f8cf618d5c9d076a2a193565d46c1552bf753c1603e0f3294cd653fd0ba7871"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/openclaw-enterprise/kustomization.yaml",
-          "version": "repo-file-v1:sha256:1c8dffaeecd216386e000bef883a8897edafac9c2297901a3cf964d545702d40"
+          "resource": "repo://IaC/homelab/us-west-2/apps/openclaw-enterprise/stack.hcl#L13-L46",
+          "version": "repo-lines-v1:sha256:6332255d13700b294ee0853a5eb2566b08b657666f59431907914965d8fd6006:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwZDZlNGNiNWIyNjQzYWI0NTBiMTVkMGIyYmI0YzI2ZmNkNDNmYzFkNTUxZTBhOWRhNDQ3YmM0NmIwODc4MDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM1YjM0Y2I1OWI1MDc4NmI1OWI2Y2RhMTlmMmVlNTZiYWEzMWE2ZmJkNTUzOWQ5YzY5NWRjMzQ4N2IzYTA3MmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUyMzc2NzVjODI5NTM2MmI3Mjk1MTEzMDUzMzAxOTcyMDUxMjBlNzg3OWUyMjNiZmNjNDgyMzViMDI1NThiNmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUyZjJkMjJhYzliNzYwMzk2NjA3ZDAxZjJiZTJmNGNiODQ5Y2JmNjgxM2FjZThkM2IyNWFmMzY4Yzc0ZGQ3NDQifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-10-29T05:33:11.026Z"
+    "at": "2026-12-26T05:18:26.107Z"
   }
 }

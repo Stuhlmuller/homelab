@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:22f0743362019abb471beb4fa4dfc4b9396175c74f1cbdf022598f9b0b851854",
+  "claims": [
+    {
+      "id": "claim_b49cf19f481f4681ac5415f542f0228e",
+      "statement": "The local OpenWiki hooks check Claim evidence paths and enforce the two-section layout on the root and runbook indexes.",
+      "evidence": [
+        {
+          "resource": "repo://.pre-commit-config.yaml#L26-L55",
+          "version": "repo-lines-v1:sha256:4c9ed82eb83b93c6417f74dcbbe22bfb033e5c394c66d68ab766a0d0694d2d25:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFiZGIzZjZiYWQ4MmZjNGU5YjMwYTQ1Yjk3NjJmMDc3Y2YxMGQyOTNmYzEyYjViYjgwZmM2ZWRlYzJiMGU3YmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFhMWI3MWI1YmFkODQ5MGFlZTU5N2Q3Y2VjMThlMzRkZDA5Yjc5NzFjMmFjYjFlZWYwNjkxOGIxNDcyODg2MzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY5OTg1NGUwOWY0ZTg3Nzk0Mzk1OTEzNTBkM2M2NzQwODBjODM2MGVlZWViMzQwMGI5ZGI3OWY0MzhkOWYwNDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAzNGQ0MGQ2MGQwZmFhNDVlYmU1MmVlODYwYWQxODdjMTAxOTk5NjA5MGRkZmJiYzIwMGNhZWZlN2RjM2YwNGMifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.0",
+    "at": "2026-12-26T05:38:31.103Z"
+  }
+}

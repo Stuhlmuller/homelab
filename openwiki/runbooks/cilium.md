@@ -1,16 +1,17 @@
 ---
 type: runbook
-title: "Cilium migration trial"
-description: "Cilium migration trial in the homelab."
+title: "Cilium networking and policy"
+description: "Cilium networking and policy in the homelab."
 tags: [homelab, operations]
 ---
 
-# Cilium migration trial
+# Cilium networking and policy
 
 ## AgentBox network qualification
 
-The mixed-overlay trial loads its
-[pilot fixture](../../clusters/homelab/platform/cilium/fixtures/agentbox/agentbox-isolation.yaml)
+The historical fixtures and node override are available in the
+[offline archive](#overlay-migration). The mixed-overlay trial loads its
+[pilot fixture](https://github.com/Stuhlmuller/homelab/blob/b530301e2cf735cb6c01a3f481a2ff0b3d11a53d/clusters/homelab/platform/cilium/fixtures/agentbox/agentbox-isolation.yaml)
 in Kind. The fixture keeps the original namespace deny and the runtime
 service account's historical DNS and public IPv4 TCP 443 allowance for the
 test. The trial also loads the original strict mTLS and deny-inbound rules.
@@ -26,7 +27,7 @@ references. Keep that admission check enabled; Cilium egress policy does not
 provide the image-source guarantee.
 
 The disposable trial applies
-[identity-policy fixture](../../clusters/homelab/platform/cilium/fixtures/agentbox/agentbox-policy-trial.yaml) in a second namespace.
+[identity-policy fixture](https://github.com/Stuhlmuller/homelab/blob/b530301e2cf735cb6c01a3f481a2ff0b3d11a53d/clusters/homelab/platform/cilium/fixtures/agentbox/agentbox-policy-trial.yaml) in a second namespace.
 It retains namespace-wide default deny, proves DNS-only access for
 `agentbox-client`, public DNS and certificate-verified HTTPS for
 `agentbox-runtime`, and denial of public TLS for both the default and
@@ -285,7 +286,7 @@ Keep Flannel, Multus and kube-proxy throughout recovery.
 
 This is a separate reviewed maintenance step after the steady sync and
 all four agent and Envoy handoffs. Keep the
-[override manifest](../../clusters/homelab/platform/cilium/node-migration.yaml) for recovery. The operator owns
+[override manifest](https://github.com/Stuhlmuller/homelab/blob/b530301e2cf735cb6c01a3f481a2ff0b3d11a53d/clusters/homelab/platform/cilium/node-migration.yaml) for recovery. The operator owns
 the live object and both labels. Argo CD owns the chart settings.
 
 Use the direct LAN context. Verify the protected steady receipt against
@@ -333,7 +334,8 @@ Remove only the exact override. Do the server preview and live request
 with the same preconditions. Do not remove labels while the object exists.
 
 ```sh
-manifest=clusters/homelab/platform/cilium/node-migration.yaml
+manifest="$evidence/node-migration.yaml"
+git show b530301e2cf735cb6c01a3f481a2ff0b3d11a53d:clusters/homelab/platform/cilium/node-migration.yaml >"$manifest" || exit 1
 kubectl create --dry-run=client -f "$manifest" -o json >"$evidence/want.json"
 kubectl get ciliumnodeconfigs -A -o json |
   jq -e --slurpfile want "$evidence/want.json" '
@@ -450,7 +452,7 @@ Hosted runners still depend on the approved Connector and API proxy.
 ## Protect AgentBox during overlay migration
 
 [The pilot](https://github.com/Stuhlmuller/homelab/blob/b530301e2cf735cb6c01a3f481a2ff0b3d11a53d/clusters/homelab/platform/cilium/values-agentbox.yaml) enforces Cilium policy on a Multus delegate.
-[The migration overlay](../../clusters/homelab/platform/cilium/values-migration.yaml) disables policy during
+[The migration overlay](https://github.com/Stuhlmuller/homelab/blob/b530301e2cf735cb6c01a3f481a2ff0b3d11a53d/clusters/homelab/platform/cilium/values-migration.yaml) disables policy during
 [coexistence](https://docs.cilium.io/en/stable/installation/k8s-install-migration/).
 Changing overlays with the pilot running would remove its egress controls.
 Keep the four-node sync manual and on hold until the pilot owner records
@@ -549,7 +551,7 @@ both installers restart.
 
 ## Verify the physical MTU
 
-The [node configuration](../../clusters/homelab/platform/cilium/node-migration.yaml) specifies the measured 1500-byte
+The [node configuration](https://github.com/Stuhlmuller/homelab/blob/b530301e2cf735cb6c01a3f481a2ff0b3d11a53d/clusters/homelab/platform/cilium/node-migration.yaml) specifies the measured 1500-byte
 LAN MTU. Cilium subtracts 50 bytes for IPv4 VXLAN. During coexistence, automatic
 selection also considered Flannel and a residual 1280-byte WireGuard device.
 The resulting 1230-byte route rejected 1252-byte UDP payloads with
@@ -580,7 +582,7 @@ steady-state chart before removing the migration selector.
    exports and backup jobs. Preserve existing writers in place. If a writer
    must stop, wait for clean exit and unmount before starting another one.
    Preserve claims, source data and backups. Pause on uncertain ownership.
-2. Create the reviewed [NodeConfig](../../clusters/homelab/platform/cilium/node-migration.yaml) once with no matching
+2. Create the reviewed [NodeConfig](https://github.com/Stuhlmuller/homelab/blob/b530301e2cf735cb6c01a3f481a2ff0b3d11a53d/clusters/homelab/platform/cilium/node-migration.yaml) once with no matching
    nodes. Verify the selector and defaults. Cordon only the target. Leave
    Flannel, kube-proxy, Multus and the AgentBox hold in place. No drain,
    reboot, replacement capacity or surviving application endpoints required.
@@ -1192,7 +1194,8 @@ workers and verify recovery. Clear temporary audit mode once safe.
 
 The [worker egress policy](../../clusters/homelab/platform/cilium/workload-policy/worker-host-egress.yaml)
 requires both a listed ZimaBoard worker label and
-`homelab.stuhlmuller.dev/host-egress=pilot`. Keep that second label
+`homelab.stuhlmuller.dev/host-egress=worker` or the existing `pilot` value.
+Keep that second label
 absent during registration. Confirm the enrolled worker set stays
 unchanged when syncing just this policy. Keep host ingress enforced.
 

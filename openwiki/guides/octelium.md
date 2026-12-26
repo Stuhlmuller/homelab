@@ -3,6 +3,13 @@ type: runbook
 title: "Octelium Access Plane"
 description: "Octelium Access Plane for the homelab."
 tags: [homelab, guides]
+generated: { by: "codex", at: "2026-12-26T05:38:31.103Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T05:38:31.103Z
+sources:
+  - id: openwiki-source-f6c097fc7c1bcd916f1799e6
+    resource: repo://clusters/homelab/apps/public-tunnel/configmap.yaml
 ---
 
 <!-- markdownlint-disable MD013 -->
@@ -15,7 +22,8 @@ earlier DNS, Mac, CI, and native transport changes. Use the
 application access, Funnel callbacks, and retained Cloudflare routes.
 
 The private Octelium and Cordium workloads were retired. The remaining public routes
-use the [shared public tunnel](../../clusters/homelab/apps/public-tunnel).
+use the [shared public tunnel](../../clusters/homelab/apps/public-tunnel/configmap.yaml).
+Check the direct OpenWiki and Bazel cache origins separately from Istio.
 The catalog, bootstrap, credential seeding and client commands below describe
 the former installation. Leave the [retired SSM token placeholders](secrets-aws-ssm.md#secret-reference-matrix)
 as declared on fresh installs.

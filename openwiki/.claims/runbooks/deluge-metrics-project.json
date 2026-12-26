@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:448f118e89675ad3f5ca91c34be4ab96dd75f57463d5fe67b1b72d9d210b8fa6",
+  "claims": [
+    {
+      "id": "claim_baef0b6436e34808934a7eed74bc9efe",
+      "statement": "A failed RPC query returns zero health and counts while the Gluetun endpoint is checked independently.",
+      "evidence": [
+        {
+          "resource": "repo://projects/deluge-metrics/daemon-metrics.py#L27-L49",
+          "version": "repo-lines-v1:sha256:b594424b45a7d1ff5c0a58b5e4718a07383f41dec4f07877805a1d9bec175036:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImExYmVkN2M3MjM3NjMxZjU1OTQ1OGY0OWQ1NjEzNDEzODQyOWI3M2EwOGMxZjhhY2VlN2UxMjdkYjA2M2UxOTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIxZmE2NjI2YjRmYTIyOTA5NTYwMzc2NGExNzQwZWFjZTlhMmYzN2VmMDQ5MzBhNzcxODcyODlhZWM5MTAxNDEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1ae9af3b6a1f4c7f93ad3d04bc9c0df5",
+      "statement": "The exporter initializes all gauges to zero and waits 60 seconds between refreshes. Prometheus scrapes every 45 seconds.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/prometheus/deluge-servicemonitor.yaml#L20-L26",
+          "version": "repo-lines-v1:sha256:80b9fe83fb76c4f29805fa6fe2a7eaac929b7928ad83465e68b092e846b60fc8:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGU2OWE3Y2QyZDdlYTdkOWQ0YTdjMDMzMTYzOGI5YWVlZjJkNmNhYmY2NjkzYmJmNDZmOWJlZmVhNzM5Y2U5ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2Y3NmE4YmI2NzU2YWY1MGZhYWM3NTFkZDU2ZjZiNjZmZTVlOTNiZWIzNjY0OTAzMTgwZDBmMGQ2MTdiZDRmOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjI5MmQ0NGI1ZTc2N2Y0NjhhN2FkNGI2MTVhZDczZTdmMDNlZjJlM2E0OTJmODk1NWQ0OTYwNDAzMGYwYjBmMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTVhOTg0ZWVmNjdlY2I2MDMyYzFhY2Y0YTM0MjJkMWU5NzZhMDdmZmEyNGJjNDRiZDY3ZDA1ZWQ3ZmJhMGVjZiJ9"
+        },
+        {
+          "resource": "repo://projects/deluge-metrics/daemon-metrics.py#L68-L78",
+          "version": "repo-lines-v1:sha256:d563d3483992129d5e7b6dc7484320647fd70736e9107b39709d02f37dffcc46:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1NWFjNGNhYWUxYzU4NzA0OWNmMjUzNWY5NzhhZDZhNzc0NDdkYTEyYTcyYmVmNzFjNDhlZjViZDEwM2I5ODMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIzYmIwYjg1OTk1MGQxMjJjMzA3YjBjODdlODBkYzdmNzk0NmIzMWZkOGQwMWNmZDY1MjIzMWQ0ODBkNjAxMjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQxMzQzYTM4YTIzNDhiYTUwZGE0Yzc0NDNkYzgyNzM5MmJmNzkwYjc4ZjdkZjdiZmQ2ZWM5NWExYmNkNzljNWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFjMDAyYjczMmQ1MWRiYmE3YWMwOWYzZWQxMzM3YWY0OGRkZTdjOGM0MmRhMTVkY2ZjMTlmYzMzOThmYTMwNGMifQ"
+        },
+        {
+          "resource": "repo://projects/deluge-metrics/daemon-metrics.py#L9-L12",
+          "version": "repo-lines-v1:sha256:a16487cd19a4245529b40f2434a7b5f8a75fbc1ce49a13d76822578f7cc7403c:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2JkOTkwOGYyYjFkYWM5NzY2NmZjNzQ0NzNiODBlN2I3MzkzN2NhZmY1ODBiZWI0YzJkN2Q2ZDI4ODRkZTIzMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2JhNzE4NTE0OWY2N2IxODYzZjBiM2RiYjZlOThjZDE2MWMzNDA2ZTBmMWQ5Yjc5MzJiOTM3YzM5NDJhZTg2OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMThhMGE5M2FhMzllNTU2NzY0NmIyN2Y4NjVkYWJmYWFjZmE2ZDBiNmU2MTY5ZGQzMDEyNzBmMGE5NGUzMDFkNiJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.0",
+    "at": "2026-12-26T05:18:26.107Z"
+  }
+}

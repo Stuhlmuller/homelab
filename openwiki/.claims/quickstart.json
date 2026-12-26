@@ -1,20 +1,30 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ed92990e161ad813b282829e4fe2dd3375efc9e68d63ac2994a1a18fa7418947",
+  "pageVersion": "sha256:cc0017ff59e0f597f4d93bccf7cefa1af9b7f97a05e0ef41d0bfebf21a5331dc",
   "claims": [
     {
       "id": "claim_17783eb55c0f49c2acf6b2db802c5486",
-      "statement": "The repository wiki validation gate requires authored pages to be reachable through Markdown links from openwiki/quickstart.md.",
+      "statement": "Repository guidance routes agents through quickstart, uses targeted lookup and requires generated Claims and indexes to remain under OpenWiki control.",
       "evidence": [
         {
-          "resource": "repo://scripts/ci/openwiki-check.py#L143-L153",
-          "version": "repo-lines-v1:sha256:2222be8a58413cf56cec97e893be9fcabe2f83c863a431d0ae6bcc37bc33442d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxYzFhYmM5Yzg4YmM2MDgwYjI2MjNjNmJmODFmYzI4M2NiMjhiN2NiODBkODU1MmMzOTMwZGI1YTNlMTUyYzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5NDQwNTVhY2M2M2FhMmUyNDYzYjk1Mjk5MGNlNmJmNjI0YjE0ZTliMjVmODIyZGQ1Y2YxZmJiMmIxYTQ1ZWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlhZDVlYjU4NDZmNGQ3ZmVkMGM5Y2E4NWYyMjU4MjcwNTkxZjBmYzlmYmVlYzI4MDg4MDViNDRmNjc4ZmM4NGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgzZDEwZTg2MTljMzEwZjIwZjU2MDNhMDM1M2UyMzUwNjkxZDEzZTFkMTU5ZmE5ODAzOGMyOTg5ZDQ3NjE5ODkifQ"
+          "resource": "repo://AGENTS.md#L93-L106",
+          "version": "repo-lines-v1:sha256:56b7ebd3ecfbb5b80ca16698daa282d8ed6bb44ebc6c8c3fc8e9f100ea1e5b07:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmMTgwZjljMTI2OTAzYmNjMzMxYWE5NTQ1NmU0OTQ0NGE3ZDRkMDExZThhMmE4M2Y1ZGM4NzAyMzkxODEyZDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUzNmUyMjEyNjA4OTI2NzU2NzkxMGZhNWNjZmZkMzQ2YjExMzNmMzhkOGQyNjcxZWI3ZGRmNDVjNjZkYTE4YTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgwOTUwNzc1ODY5ZDM0ZWU4YmMzOWE5Yjc5OGNiYWYxZGE3NDU3YTRkMDRlMzhmZmUzZDQ4ZmExNjk4ZGNkYzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMwODlkZjkzZjhiYTU3YTRkZGJmZDhmMDEzOTYyYzM5NzhjZTRkYjY4MTk5YzRkYTY2NjY0OWIwOTk2Y2VkYTkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_bd7acff6123a42599127cd12527b0aaf",
+      "statement": "The repository assigns Terragrunt and OpenTofu to IaC and GitOps and Talos configuration to clusters/homelab.",
+      "evidence": [
+        {
+          "resource": "repo://AGENTS.md#L35-L44",
+          "version": "repo-lines-v1:sha256:de1c7caf4b483a27115d9d83edf72b5608ad52fa69eede284aee2ccb63ecf9f1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmNWJiYjNmNDhmYmI0NDNjZTc3ZjMxYjBiZTM5NTFlODA5NGU2MDFmNGU3ZTFmMTI1MWUwMGUyYWE0N2Q5MjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhODQ4ODVjNDhhNTYzNTJhNTAwZGNlZjk0ZWY3NDM1ZTllMzdiNTRlMTU1MzZiZjcyZjU0ZWE3ZWMxZGVkNzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhmOTZiYjA0YmQwNTJjNTA3Yzc4NmI3MWIxMDUzZmNlOTdlM2M4MGZiYmU4NDQ1ZDI1N2ViZGIwNWNjNTViZTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdkOTFkZWUwYmI5ZjI1YzIyNjgzNGZlOTIwOGZiNTNmNTM3YjcxNzI4ODY5ZjUwZjU0MTNlMzRkYzQ1MDE5OTgifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-10-07T03:28:13.795Z"
+    "at": "2026-12-26T05:18:26.107Z"
   }
 }

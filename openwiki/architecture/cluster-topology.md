@@ -6,24 +6,18 @@ tags: ["architecture", "talos", "kubernetes"]
 sources:
   - id: openwiki-source-827cecf9eca9139ac8e7367a
     resource: repo://clusters/homelab/apps/langfuse/values.yaml
-  - id: openwiki-source-8f628fd33437cf63e7f9b8c2
-    resource: repo://openwiki/runbooks/traefik-cutover.md
   - id: openwiki-source-c071f0a75793c76e7f880496
     resource: repo://clusters/homelab/platform/dns/coredns-configmap.yaml
+  - id: openwiki-source-bc5501a888006ce5c7f50d55
+    resource: repo://clusters/homelab/platform/tailnet-dns/secondary.yaml
   - id: openwiki-source-11b0c1d09769ac6f8cf5b7b0
     resource: repo://clusters/homelab/platform/tailnet-dns/values.yaml
-  - id: openwiki-source-e84e79af70aa76ff1e5928ad
-    resource: repo://openwiki/guides/argocd-node-pressure-2026-10-10.md
-  - id: openwiki-source-95ccd2be90fc4c1345dfbda6
-    resource: repo://openwiki/evidence/acer-cordium-capacity-2026-10-17.json
-  - id: openwiki-source-b1ffa4114052aa5dfacab93d
-    resource: repo://openwiki/guides/talos-control-plane-maintenance.md
   - id: openwiki-source-d15d8af567654cd0f94c3158
     resource: repo://IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl
-generated: { by: "codex", at: "2026-10-19T05:01:55.414Z" }
+generated: { by: "codex", at: "2026-12-26T05:38:31.103Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-10-29T05:33:11.026Z
+    at: 2026-12-26T05:38:31.103Z
 ---
 
 <!-- markdownlint-disable MD013 -->
@@ -327,9 +321,9 @@ before labels reconcile to preserve the gateway address during the handoff.
 Full apply [37412936155](https://github.com/Stuhlmuller/homelab/actions/runs/37412936155)
 exposed this on 2026-10-06 at 04:29:32 UTC: the annotation update removed
 `zimaboard-0`'s dataplane label and the gateway DaemonSet deleted its only Pod.
-Restore the reviewed module through the trusted LAN Terragrunt recovery path
-in [CI/CD](../guides/ci-cd.md#octelium-ci-access-setup), then verify the
-label, annotation, gateway readiness, and normal CI access together.
+For the replacement procedure, see [LAN recovery](../guides/ci-cd.md#recover-node-labels-from-the-lan).
+Check current label ownership, annotations, gateway readiness and normal
+CI access before closing a recovery.
 
 The reviewed Terragrunt plan removed the dataplane label from undersized `zimaboard-2` on
 2026-08-30 before any reboot; live inspection confirmed the label absent, all
@@ -672,20 +666,19 @@ the client, and a successful authenticated check for each endpoint. The
 [Octelium retirement plan](https://github.com/Stuhlmuller/homelab/issues/2307)
 records the old Kubernetes, Talos, and Cordium transport and its cutover.
 
-Cluster DNS routes `harbor.stinkyboi.com` to
-`traefik-private.traefik.svc.cluster.local`, retaining the canonical TLS name.
+[Cluster DNS](../../clusters/homelab/platform/dns/coredns-configmap.yaml)
+rewrites `harbor.stinkyboi.com` to
+`harbor-tailnet.envoy-gateway-system.svc.cluster.local`, retaining the TLS name.
 Talos host pulls use the separate registry-only Service `10.96.0.50`. Verify
 the exact LAN, bridge, and overlay source policy and uncached pulls before
 external Harbor DNS changes.
 
 The separate `tailnet-dns` CoreDNS/k8s_gateway workload watches only Services
-with `homelab.rst.io/private-dns=approved`. The reviewed Traefik private
-Service supplies the approved hostnames and live ingress IPv4; Traefik still
-terminates HTTPS and routes requests. Cluster `kube-dns` remains separate.
-Approved A/AAAA answers are local; unmatched address queries and other record
-types use public resolvers. The owner adds the DNS proxy's observed IP to
-Tailscale only after direct UDP/TCP answers, device identity and client checks pass;
-public app address records stay until a later guarded retirement.
+with `homelab.rst.io/private-dns=approved`. It prefers the load balancer
+IP for each matching Service. Check the individual Gateway or Traefik
+route for HTTPS ownership. Cluster `kube-dns` remains separate.
+Test the primary and secondary DNS endpoints directly over UDP and TCP
+before checking resolution from a tailnet client.
 
 AdGuard prefers larger nodes and retains its 256 MiB memory request. Its
 NFS-backed work volume permits rescheduling to another eligible node.

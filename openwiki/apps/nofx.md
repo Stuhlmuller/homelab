@@ -7,17 +7,17 @@ workload_status: suspended
 updated: 2026-10-17
 verified:
   - by: openwiki/0.7.0
-    at: 2026-10-29T05:33:11.026Z
+    at: 2026-12-26T05:38:31.103Z
 sources:
   - id: openwiki-source-b7385f58821387de7a16f687
     resource: repo://clusters/homelab/apps/nofx/deployment.yaml
   - id: openwiki-source-d190dbce4c50934f34b78ce1
     resource: repo://clusters/homelab/apps/nofx/networkpolicy.yaml
-  - id: openwiki-source-8f628fd33437cf63e7f9b8c2
-    resource: repo://openwiki/runbooks/traefik-cutover.md
-  - id: openwiki-source-e6fd9160ab2341143a5d45c8
-    resource: repo://openwiki/guides/image-egress-hardening.md
-generated: { by: "codex", at: "2026-10-19T07:08:11.339Z" }
+  - id: openwiki-source-525dc48d8fcc6d9dc8800af0
+    resource: repo://clusters/homelab/apps/traefik/route-config/routes.yaml
+  - id: openwiki-source-11b0c1d09769ac6f8cf5b7b0
+    resource: repo://clusters/homelab/platform/tailnet-dns/values.yaml
+generated: { by: "codex", at: "2026-12-26T05:18:26.107Z" }
 ---
 
 # NOFX
@@ -72,9 +72,9 @@ the supported paths are confirmed.
 
 ### Registered sources and maintenance hold
 
-The private NOFX trading endpoint is `https://nofx.stinkyboi.com`.
-Tailnet DNS answers this name privately, and Traefik routes its HTTPS
-requests. The guarded
+Tailnet DNS and Traefik declare the private endpoint
+`https://nofx.stinkyboi.com`. The route remains defined during the hold,
+when neither deployment serves requests. The guarded
 [26-name retirement](../runbooks/feature-validation/retire-public-app-dns-validation.md)
 removed its public address record on 2026-10-25; authoritative and public
 recursive answers were empty after the old 60-second TTL. The retained
