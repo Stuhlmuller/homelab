@@ -65,7 +65,7 @@ spec:
               resources:
                 requests:
                   cpu: 50m
-                  memory: 128Mi
+                  memory: 100Mi
                   ephemeral-storage: 64Mi
                 limits:
                   cpu: 500m
