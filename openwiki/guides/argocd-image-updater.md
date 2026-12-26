@@ -206,13 +206,11 @@ through `mirror/linuxserver/radarr:latest`. The media policy holds major release
 The [chart values](../../clusters/homelab/apps/radarr/values.yaml) share the
 Radarr digest between PostgreSQL setup and the app through controller defaults.
 Directory preparation keeps its own pinned BusyBox image.
-The reviewed 7.1.2.11103 upgrade maps the old 7.0.3.10918 override to
-the new Git pin in both containers. Other overrides pass through unchanged.
-The adapter also aligns that exact old override with the healthy Git pin,
-without selecting a new release. Remove the temporary mapping and both
-tag templates once the controller has written the new
-digest and the old observation has aged out. Remove both templates before
-an intentional rollback to 7.0.3.
+The [7.1.2.11103 upgrade](https://github.com/Stuhlmuller/homelab/pull/3386)
+required a temporary mapping because Argo CD retained the previous Helm
+override. After [reconciliation](https://github.com/Stuhlmuller/homelab/pull/3410),
+the override and both containers matched the Git pin. Keep future automatic
+releases on the shared controller default and verify both image references.
 
 Before first sync, verify the latest Radarr config backup and media PostgreSQL
 restore verification. Keep the verified bootstrap digest until the first

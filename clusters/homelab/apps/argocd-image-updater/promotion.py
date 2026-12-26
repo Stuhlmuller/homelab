@@ -445,20 +445,6 @@ def media_digest(name, candidate):
                     alert_pause(name)
                 return None
             return target if healthy and current == desired == previous else None
-        # Upstream compares the proposed digest with the live image, so
-        # it skips a matching digest even when the parameter is stale.
-        # This exact reviewed Git transition already runs in both containers.
-        if (
-            healthy
-            and name == "radarr"
-            and "operation" not in app
-            and desired
-            == "sha256:07d984c203ea7f124d7382cf8155b3a84737f2d7877447259c9d20b69702d994"
-            and current
-            == "sha256:70ac2568d013c5dbdd19c4d44096aa21bf6bd4f72df1c0acbb5a032074b3ca3d"
-        ):
-            reconcile_override(name, app, desired, current)
-            return None
         if not healthy or not candidate or desired != current or candidate == current:
             return None
         release = media_version(name, candidate)
