@@ -45,7 +45,7 @@ spec:
           has(o.controller) && o.controller)
     - name: multus
       expression: >-
-        'ghcr.io/k8snetworkplumbingwg/multus-cni:v4.3.0-thick@sha256:2b9671447f3ea4e7e56730843dbf59445b9307246f393b61386b896d56ae51c9'
+        'ghcr.io/k8snetworkplumbingwg/multus-cni:v4.3.2-thick@sha256:109b885d8752fe7a7bc3b2371750bfad6789b8b8e2d0b0820b337386ba9b93c9'
   validations:
     - expression: >-
         !has(object.spec.volumes) || object.spec.volumes.all(v,
