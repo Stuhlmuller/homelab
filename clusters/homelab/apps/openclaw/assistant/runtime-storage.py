@@ -108,7 +108,8 @@ def backup(runtime, destination):
         # Read only, bounded transactions: committed WAL is captured by SQLite itself.
         with closing(sqlite3.connect(f'{source.as_uri()}?mode=ro', uri=True, timeout=10)) as src:
             with closing(sqlite3.connect(target)) as dst:
-                src.backup(dst, pages=256, progress=progress, sleep=0.05)
+                # Copy in one SQLite step to avoid restarting between batches on read-only WAL mounts.
+                src.backup(dst, progress=progress, sleep=0.05)
                 dst.execute('PRAGMA journal_mode=DELETE')
         os.chmod(target, 0o600)
         verify_database(target, private_copy=True)

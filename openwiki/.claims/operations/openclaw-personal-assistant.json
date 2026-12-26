@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e77b2b372b7a8cc9e3628215c6816bc30df1d04a1764efedbea49e2f162a3360",
+  "pageVersion": "sha256:6ec8cab172929ed1e59404149f8b4a5f0f3510f70820dd2a982adef2145a08ed",
   "claims": [
     {
       "id": "claim_0fbeb92fdcbf49c1b760a2ad62165d41",
@@ -32,11 +32,11 @@
     },
     {
       "id": "claim_0c5f234755054bc1b55033b40beb4fcf",
-      "statement": "The personal assistant deployment requests one replica and its runtime backup CronJob is suspended.",
+      "statement": "The personal assistant deployment requests one replica and its runtime backup CronJob runs daily.",
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/openclaw/runtime-backup.yaml#L1-L16",
-          "version": "repo-lines-v1:sha256:a93f30f0442e32a0692cedb517d9882af6b2e531627da49d5cd40f64fafb77d3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiMDQ0MjdlMmJjNWQzM2U2NzFiMTU3ZmFhYjAzNDdjYmZlYjYxYjI3NGI5YjcxMTZjZTkzNjM1MThiZWNlN2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1MzE5NDgzMGQ5MGVhYzAwZWZkNWZiODM2ODY4MWQ1MDY4YjFmMDc5ZDE0YTZkZDM4ZWE5M2RmOTZhOWE2OWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMxYjAwZjdlNmY5MDBmYzU5NDcxMzI5NDdhYWZjYWMwMzBhNDdiZWFkYWQ1MDQ2YWNkMTQwYzlhM2FmMWQ1OGYifQ"
+          "version": "repo-lines-v1:sha256:ac6a532bf90c4c41139c40ce27bd8b9b300f900e64af599b6284293a174ce570:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiMDQ0MjdlMmJjNWQzM2U2NzFiMTU3ZmFhYjAzNDdjYmZlYjYxYjI3NGI5YjcxMTZjZTkzNjM1MThiZWNlN2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1MzE5NDgzMGQ5MGVhYzAwZWZkNWZiODM2ODY4MWQ1MDY4YjFmMDc5ZDE0YTZkZDM4ZWE5M2RmOTZhOWE2OWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMxYjAwZjdlNmY5MDBmYzU5NDcxMzI5NDdhYWZjYWMwMzBhNDdiZWFkYWQ1MDQ2YWNkMTQwYzlhM2FmMWQ1OGYifQ"
         },
         {
           "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L1-L12",
@@ -71,6 +71,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T12:02:39.928Z"
+    "at": "2026-12-26T17:14:39.245Z"
   }
 }

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:9d48edd35ada361719cf639f766234298df71faeb6645439e4edc75a6efea58d",
+  "pageVersion": "sha256:3b62d495351807474ecf63413c7ccab5bfe5584e64f43a0dab8e1592f65f310a",
   "claims": [
     {
       "id": "claim_811fecbf7d96434297a5c741d52e0d91",
@@ -38,11 +38,11 @@
     },
     {
       "id": "claim_516b7fbb362c46cc97b9f4d412c8e9fc",
-      "statement": "Legacy OpenClaw declares one replica and a suspended backup with separate local and backup claims.",
+      "statement": "Legacy OpenClaw declares one replica and a daily backup with separate local and backup claims.",
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/openclaw/runtime-backup.yaml",
-          "version": "repo-file-v1:sha256:c80737e3af6e370e0da6b4cb1c6798046713e97cf381ec9e029ef7f9c6954d2c"
+          "version": "repo-file-v1:sha256:079d79417fad6bcf92b1236718d1a8cbb3d24ceeafafc7ea0115937b19af6013"
         },
         {
           "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L1-L10",
@@ -90,7 +90,7 @@
     },
     {
       "id": "claim_777024756eb44eb49e6eceb5f4cfe114",
-      "statement": "OpenClaw uses the same pinned Python image for runtime verification and the suspended backup.",
+      "statement": "OpenClaw uses the same pinned Python image for runtime verification and the daily backup.",
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/openclaw/runtime-backup.yaml#L44-L46",
@@ -137,6 +137,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T16:33:04.200Z"
+    "at": "2026-12-26T17:14:39.245Z"
   }
 }

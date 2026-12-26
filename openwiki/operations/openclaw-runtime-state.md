@@ -3,9 +3,6 @@ type: operation
 title: "OpenClaw Runtime State"
 description: "OpenClaw local SQLite and NFS ownership, Talos subPath mount failures, identity locks, backup checks, and recovery limits."
 tags: ["operations", "openclaw", "storage"]
-verified:
-  - by: openwiki/0.7.0
-    at: 2026-12-26T11:15:12.781Z
 sources:
   - id: openwiki-source-c96446cc3f9fca597f351531
     resource: repo://clusters/homelab/apps/openclaw/assistant/runtime-storage.py
@@ -18,12 +15,15 @@ sources:
   - id: openwiki-source-b26876230e53fd853d7bcbea
     resource: repo://clusters/homelab/apps/openclaw/values.yaml
 generated: { by: "codex", at: "2026-12-26T10:23:34.590Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-26T17:14:39.245Z
 ---
 
 # OpenClaw Runtime State
 
 The [gateway](../../clusters/homelab/apps/openclaw/values.yaml) requests
-one replica. Its scheduled runtime backup is suspended. Treat the claims
+one replica. Its runtime backup runs daily at 04:25 America/Los_Angeles. Treat the claims
 as in use even before readiness because initialization mounts them. The
 retained `openclaw` NFS claim holds configuration, workspace, archived
 transcripts and historical SQLite snapshots. A separate NAS claim stages the
