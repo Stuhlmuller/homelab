@@ -4,6 +4,7 @@ namespace: langfuse
 components:
   - ../../../components/postgres-backup-restore
   - ../../../components/backup-mtls
+  - ../../../components/backup-updater-reader
   - ../../../components/exclusive-batch
 resources:
   - backup.yaml
