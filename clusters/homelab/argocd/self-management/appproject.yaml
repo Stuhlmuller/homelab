@@ -10,6 +10,7 @@ spec:
   description: Homelab platform and applications with audited or pending cluster-scoped requirements.
   sourceRepos:
     - https://github.com/Stuhlmuller/homelab.git
+    - https://github.com/kubernetes/autoscaler.git
     - https://argoproj.github.io/argo-helm
     - https://bjw-s-labs.github.io/helm-charts
     - https://charts.external-secrets.io

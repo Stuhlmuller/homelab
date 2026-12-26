@@ -4,17 +4,15 @@ title: "SSO compatibility for the dashboard, productivity and AI"
 description: "Live application identities, sign-in options and client exceptions for Pocket ID."
 tags: [homelab, identity, applications]
 sources:
-  - id: openwiki-source-f59b72a4e58260613a6bc89f
-    resource: repo://clusters/homelab/apps/uptime-kuma/monitors.json
-generated: { by: "codex", at: "2026-12-26T07:03:58.984Z" }
+  - id: openwiki-source-b26876230e53fd853d7bcbea
+    resource: repo://clusters/homelab/apps/openclaw/values.yaml
+generated: { by: "codex", at: "2026-12-26T07:12:41.562Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T07:03:58.984Z
+    at: 2026-12-26T07:12:41.562Z
 ---
 
 # SSO compatibility for the dashboard, productivity and AI
-
-Kagent is retired. Its workload monitor remains paused for historical records.
 
 This is a discovery snapshot against repository revision `55b2f9f9`.
 The live Deployment replica counts and Pod image IDs distinguish serving
@@ -62,7 +60,7 @@ no access to a linked application.
 | --- | --- | --- | --- |
 | [Mastodon](../../clusters/homelab/apps/mastodon/) 4.7.3, zero replicas | Local accounts, application OAuth, federated identities. | [Built-in OmniAuth OIDC](https://github.com/mastodon/mastodon/blob/v4.7.3/config/initializers/3_omniauth.rb). Header identity unverified. | Native candidate for humans. Preserve the local account, handle, moderation role and signed ActivityPub identity. Do not gate federation, WebFinger, media, streaming WebSockets, OAuth grants or mobile APIs. |
 | [NOFX](../apps/nofx.md) homelab `a4d5dc78247d`, zero replicas | Native login and bearer JWT. | No verified OIDC entitlement or trusted user header. | Keep native login. A UI gate cannot replace the JWT. Preserve authorization headers and streams. Do not resume trading to test sign-in. |
-| [OpenClaw](../../clusters/homelab/apps/openclaw/values.yaml) 2026.9.5, zero replicas | Gateway token and device controls. | Native OIDC unverified. [Trusted proxy mode](https://docs.openclaw.ai/gateway/trusted-proxy-auth) documented upstream, exact build compatibility untested. | Potential operator-only header integration on resumption. Verify origin, WebSocket handshake, user allowlist and pairing semantics before any change. Keep CLI, Discord and service tokens independent. |
+| [OpenClaw](../../clusters/homelab/apps/openclaw/values.yaml) 2026.9.5, one desired replica | Gateway token and device controls. | Native OIDC unverified. [Trusted proxy mode](https://docs.openclaw.ai/gateway/trusted-proxy-auth) documented upstream, exact build compatibility untested. | Potential operator-only header integration. Verify origin, WebSocket handshake, user allowlist and pairing semantics before any change. Keep CLI, Discord and service tokens independent. |
 | [OpenWiki](../runbooks/openwiki-viewer-project.md) nginx `d7651a0bea49` | Read-only static content. Cloudflare connector authenticated by mesh policy. | No application user store or header mapping. | A private viewer could use gateway OIDC. Preserve the [public viewer contract](../operations/wiki-maintenance.md#public-viewer) without adding a route or changing publication. |
 | [Nora](../../clusters/homelab/apps/nora/values.yaml) 1.4.15 | In-cluster anonymous reads under network restrictions and authenticated writes. | [Workload OIDC](https://getnora.dev/configuration/authentication/) covers CI publishers. Browser OIDC and trusted headers unverified. | No separate human route identified. Keep package clients, Renovate, token handling and registry requests free of browser redirects. |
 | [DevLake](../../clusters/homelab/apps/devlake/deployment.yaml) 1.0.3 | Internal collector and restricted database reader. Grafana presents the data. | No separate browser sign-in or header integration in this deployment. | Apply human access at Grafana. Preserve scheduled collection and database credentials. |

@@ -4,19 +4,15 @@ title: "Kubernetes images in Harbor"
 description: "Kubernetes images in Harbor for the homelab."
 tags: [homelab, guides]
 sources:
-  - id: openwiki-source-f59b72a4e58260613a6bc89f
-    resource: repo://clusters/homelab/apps/uptime-kuma/monitors.json
   - id: openwiki-source-849d359e3ab38b880496cf00
     resource: repo://clusters/homelab/platform/image-policy/images.json
-generated: { by: "codex", at: "2026-12-26T06:36:40.477Z" }
+generated: { by: "codex", at: "2026-12-26T06:58:31.153Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:47:56.287Z
+    at: 2026-12-26T07:12:41.562Z
 ---
 
 # Kubernetes images in Harbor
-
-Kagent is retired. Its workload monitor remains paused for historical records.
 
 <!-- markdownlint-configure-file { "MD013": false } -->
 

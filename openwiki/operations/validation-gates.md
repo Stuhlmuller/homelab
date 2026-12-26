@@ -34,10 +34,10 @@ sources:
     resource: repo://projects/deluge-metrics/deluge-daemon-status-test.py
   - id: openwiki-source-10c0c61cbb86e3690d1b2247
     resource: repo://specs/005-retire-public-app-dns/spec.md
-generated: { by: "codex", at: "2026-12-26T07:08:10.931Z" }
+generated: { by: "codex", at: "2026-12-26T07:12:41.562Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T07:08:10.931Z
+    at: 2026-12-26T07:12:41.562Z
 ---
 
 # Validation Gates
@@ -216,7 +216,7 @@ hosts also require exact policy grants, pending-host identity and raw TCP Serve
 configuration. Prove actual traffic and wrong-host/withdrawal refusal paths.
 
 Before traffic cutover, verify observed Argo revision and health, certificate
-readiness, real mesh application access, Fleet device check-in, and an
+readiness, real mesh application access, and an
 uncached Talos registry pull from every node. Converge the exact LAN, bridge
 and overlay source policies before host-only node migration. A successful
 mapping or loopback preflight leaves the node's SNAT path unverified.

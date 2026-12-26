@@ -110,4 +110,6 @@ jobs:
           tg_command: >-
             run --all --parallelism 1 --summary-per-unit
             ${{ steps.apply-range.outputs.args }}
+            --filter=!./**/us-west-2/operator
+            --filter=!./**/us-west-2/operator/**
             -- apply -lock-timeout=5m

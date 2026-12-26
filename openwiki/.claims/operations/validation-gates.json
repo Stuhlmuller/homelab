@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:cf5b0cbe68040ddffc8b031a16910beadd391731244a8ab0e07e67b5178e1667",
+  "pageVersion": "sha256:dc0228f119b8467ea446d03cb28d22e4086124c9295528bed79e58f80568e7a5",
   "claims": [
     {
       "id": "claim_e34b7110aa27441f8c4013ef038b2c2a",
@@ -151,7 +151,7 @@
       "statement": "The Istio stack uses the Harbor GHCR chart proxy at version 1.27.3.",
       "evidence": [
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/istio/stack.hcl#L130-L137",
+          "resource": "repo://IaC/homelab/us-west-2/apps/istio/stack.hcl#L134-L141",
           "version": "repo-lines-v1:sha256:47b4a53fcfcc8726d513dbecb55e026a657212d77e9a692869a05c2ed22b0146:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDk1YjhjNWJmODYzNzQzNjcxZGVmM2Y2MzBlYjIzMmQ1OWE3YTYzNGEwNzBmYzQzNmVlYzM3YTg2NzRlNmMzMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjNjZmYxZDQxNTNhNzhkYzgzZGE0ZjI1MjUyY2QxMDI1OTk3ZDAwODUzZGE5ZGQ1NDUwZWM3YzBhYWM2ZjcxNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjhhYjViZTM2YTgzNGNhYzA3MjMzMjQ5OTk0ZGMxZTk5NmNiNTgxY2RkMmVhODlmMGMwN2Y1ZjM2MGE4MmJhMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmY0YzM1ZjBkZDYzYjFkMDViN2MzOTQ3MTQzZGExZjNiOGI0YWY3MmZkZDFhYzNhMTAzYWJlNzAwNDlmMjQ2NiJ9"
         },
         {
@@ -165,7 +165,7 @@
       "statement": "The plan workflow invokes Conftest and Checkov on saved plans.",
       "evidence": [
         {
-          "resource": "repo://.github/workflows/terragrunt-plan.yml#L126-L135",
+          "resource": "repo://.github/workflows/terragrunt-plan.yml#L130-L139",
           "version": "repo-lines-v1:sha256:67e7e56df6db858d4b6c04a6cb52767d7a2fa80c5a040646bf5480a6a102a36c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU4ZWMyZDlmZDYxYmZhMDdjMTMwY2EzOGM4YWE4OWNmMzA4NGZiNDRkNjJiYzJmMzRhNDljMzE2MjI3YzA4ODgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmNTg3ZDBjZjQ0MTNkNjgyYzI0ODMxMDdlNTkxMDEzMzcwNGM3YzM0M2Q4MGVjYTFjOWMxNTNmMWQ5ZDQ1MzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFkNmViZTdmYTYxMDM3NGIyMzU3NTJmMzNkOWZkOWJjMmQzODlmNjk1ZTIzNzUyOTRmMmZjODZiZmIwNGE4MWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
@@ -173,6 +173,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T07:08:10.931Z"
+    "at": "2026-12-26T07:12:41.562Z"
   }
 }

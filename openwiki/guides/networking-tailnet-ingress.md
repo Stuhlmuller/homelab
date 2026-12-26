@@ -4,17 +4,15 @@ title: "Tailscale And Traefik Ingress"
 description: "Per-app Tailscale machines and Kubernetes Gateway API for new routes, plus existing Traefik and Funnel operations."
 tags: [homelab, guides]
 sources:
-  - id: openwiki-source-f59b72a4e58260613a6bc89f
-    resource: repo://clusters/homelab/apps/uptime-kuma/monitors.json
-generated: { by: "codex", at: "2026-12-26T07:03:58.984Z" }
+  - id: openwiki-source-11b0c1d09769ac6f8cf5b7b0
+    resource: repo://clusters/homelab/platform/tailnet-dns/values.yaml
+generated: { by: "codex", at: "2026-12-26T07:12:41.562Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T07:03:58.984Z
+    at: 2026-12-26T07:12:41.562Z
 ---
 
 # Tailscale And Traefik Ingress
-
-Kagent is retired. Its workload monitor remains paused for historical records.
 
 Traefik is deprecated for new routes. Use [a dedicated Tailscale machine
 and Kubernetes Gateway API](../runbooks/tailnet-ingress.md#gateway-api-migration)

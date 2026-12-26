@@ -105,19 +105,18 @@ run "reader_revocation_keeps_other_policy_membership" {
   variables {
     parameter_reader_iam_user_names   = ["reader-fixture"]
     additional_parameter_reader_names = ["/homelab/fixture/secret-04"]
-    retired_reader_names              = ["/homelab/fixture/secret-05"]
     parameters = {
       for index in range(28) : format("/homelab/fixture/secret-%02d", index) => {
         description         = "Managed parameter fixture."
         reader_access       = index != 4
         reserve_reader_slot = index == 4
-      } if index != 5
+      }
     }
   }
 
   assert {
     condition = local.parameter_reader_policy_chunks == tomap({
-      "00" = [for index in range(25) : format("/homelab/fixture/secret-%02d", index) if !contains([4, 5], index)]
+      "00" = [for index in range(25) : format("/homelab/fixture/secret-%02d", index) if index != 4]
       "01" = [for index in range(25, 28) : format("/homelab/fixture/secret-%02d", index)]
     })
     error_message = "Revocation must remove only the retired grant while preserving every other grant in its original policy."

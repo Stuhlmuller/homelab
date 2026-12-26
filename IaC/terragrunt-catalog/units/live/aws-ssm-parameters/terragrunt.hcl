@@ -42,15 +42,6 @@ inputs = {
   parameter_reader_iam_user_names = [
     "external-secrets_aws-ssm-auth",
   ]
-  retired_reader_names = [
-    "/homelab/openclaw-enterprise/gateway-api-key",
-    "/homelab/openclaw-enterprise/model-api-key",
-    "/homelab/openclaw-enterprise/postgres-admin-password",
-    "/homelab/openclaw-enterprise/postgres-app-password",
-    "/homelab/openclaw-enterprise/postgres-backup-password",
-    "/homelab/openclaw-enterprise/postgres-migrator-password",
-    "/homelab/openclaw-enterprise/session-auth-secret",
-  ]
   additional_parameter_reader_names = [
     "/homelab/tailscale/codex-cloud-signer/auth-key",
     "/homelab/tailscale/codex-cloud-signer/oauth-client-id",
@@ -750,6 +741,66 @@ inputs = {
         special = false
       }
       initial_value = local.placeholder
+    }
+    "/homelab/openclaw-enterprise/postgres-admin-password" = {
+      description         = "Retired Enterprise credential retained only as an SSM state tombstone."
+      reader_access       = false
+      reserve_reader_slot = true
+      generated = {
+        length  = 40
+        special = false
+      }
+    }
+    "/homelab/openclaw-enterprise/postgres-migrator-password" = {
+      description         = "Retired Enterprise credential retained only as an SSM state tombstone."
+      reader_access       = false
+      reserve_reader_slot = true
+      generated = {
+        length  = 40
+        special = false
+      }
+    }
+    "/homelab/openclaw-enterprise/postgres-app-password" = {
+      description         = "Retired Enterprise credential retained only as an SSM state tombstone."
+      reader_access       = false
+      reserve_reader_slot = true
+      generated = {
+        length  = 40
+        special = false
+      }
+    }
+    "/homelab/openclaw-enterprise/postgres-backup-password" = {
+      description         = "Retired Enterprise credential retained only as an SSM state tombstone."
+      reader_access       = false
+      reserve_reader_slot = true
+      generated = {
+        length  = 40
+        special = false
+      }
+    }
+    "/homelab/openclaw-enterprise/session-auth-secret" = {
+      description         = "Retired Enterprise credential retained only as an SSM state tombstone."
+      reader_access       = false
+      reserve_reader_slot = true
+      generated = {
+        kind   = "hex"
+        length = 32
+      }
+    }
+    "/homelab/openclaw-enterprise/gateway-api-key" = {
+      description         = "Retired Enterprise credential retained only as an SSM state tombstone."
+      reader_access       = false
+      reserve_reader_slot = true
+      generated = {
+        length  = 48
+        special = false
+      }
+    }
+    "/homelab/openclaw-enterprise/model-api-key" = {
+      description         = "Retired Enterprise credential retained only as an SSM state tombstone."
+      reader_access       = false
+      reserve_reader_slot = true
+      initial_value       = local.placeholder
     }
     "/homelab/nofx/ghcr-read-token" = {
       description   = "Dedicated classic GitHub PAT with read:packages only for private NOFX image pulls."
