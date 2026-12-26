@@ -543,3 +543,9 @@ The emptyDir starts fresh and loses data on pod replacement. The staged QNAP cla
 AgentBox runs one runc box on acer with its original local claims. Only pilot A leaves
 the zero-pod Cilium maintenance hold. Check actual memory pressure alongside requests.
 For rollback, revert replica counts in Git before reverting automated sync.
+
+OpenClaw resolves its pinned toolbox through GitHub and the Nix cache using
+Cilium DNS tracking and named HTTPS destinations. Check the toolbox init logs
+for download errors. Kagent retries transient Argo health evaluation failures
+up to five times. The LiteLLM application reconciles the AgentBox inference
+proxy in ai. The pilot identity and its egress policy remain in pilot A.
