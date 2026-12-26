@@ -30,7 +30,7 @@ spec:
     - matches:
         - path: {type: Exact, value: /login}
           method: GET
-          queryParams: [{name: provider, value: pocket-id}]
+          queryParams: [{name: provider, type: Exact, value: pocket-id}]
         - path: {type: Exact, value: /login}
           method: GET
           queryParams: [{name: code, type: RegularExpression, value: ".*"}]
@@ -39,7 +39,7 @@ spec:
           queryParams: [{name: error, type: RegularExpression, value: ".*"}]
         - path: {type: Exact, value: /login}
           method: GET
-          queryParams: [{name: manual, value: "1"}]
+          queryParams: [{name: manual, type: Exact, value: "1"}]
       backendRefs:
         - {group: "", kind: Service, name: seerr, port: 5055, weight: 1}
     - matches:
