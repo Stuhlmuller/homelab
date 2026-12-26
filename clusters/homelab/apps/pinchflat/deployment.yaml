@@ -1,0 +1,110 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: pinchflat
+  namespace: media
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pinchflat
+  namespace: media
+spec:
+  selector:
+    app.kubernetes.io/name: pinchflat
+  ports:
+    - name: http
+      port: 8945
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pinchflat
+  namespace: media
+  annotations:
+    checkov.io/skip1: CKV_K8S_40=Only the local volume ownership init runs as root.
+    checkov.io/skip2: CKV_K8S_25=Only the local volume ownership init receives CHOWN.
+    checkov.io/skip3: CKV_K8S_22=Pinchflat updates yt-dlp in place in the upstream image.
+    checkov.io/skip4: CKV_K8S_35=Pinchflat reads its signing key through SECRET_KEY_BASE.
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: pinchflat
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: pinchflat
+        istio.io/dataplane-mode: ambient
+    spec:
+      serviceAccountName: pinchflat
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: harbor-proxy-ghcr-pull
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: prepare-config
+          image: &pinchflat-image harbor.stinkyboi.com/proxy-ghcr/kieraneglin/pinchflat@sha256:1f6090ad9940bb6907f6c542ae0c18ecd3df08cd6cfece6617a424adbfbe3740
+          command: [chown, "10001:10001", /config]
+          securityContext:
+            runAsUser: 0
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+              add: [CHOWN]
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {cpu: 100m, memory: 32Mi}
+          volumeMounts:
+            - {name: config, mountPath: /config}
+      containers:
+        - name: app
+          image: *pinchflat-image
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          env:
+            - name: SECRET_KEY_BASE
+              valueFrom:
+                secretKeyRef:
+                  name: pinchflat
+                  key: password
+            - name: HOME
+              value: /config
+            - name: LOG_LEVEL
+              value: info
+          ports:
+            - {name: http, containerPort: 8945}
+          startupProbe:
+            httpGet: {path: /healthcheck, port: http}
+            initialDelaySeconds: 15
+            periodSeconds: 5
+            failureThreshold: 24
+          readinessProbe:
+            httpGet: {path: /healthcheck, port: http}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /healthcheck, port: http}
+            periodSeconds: 30
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {cpu: "1", memory: 1Gi}
+          volumeMounts:
+            - {name: config, mountPath: /config}
+            - {name: downloads, mountPath: /downloads}
+      volumes:
+        - name: config
+          persistentVolumeClaim: {claimName: pinchflat-config}
+        - name: downloads
+          persistentVolumeClaim: {claimName: pinchflat-downloads}

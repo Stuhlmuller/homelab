@@ -1,0 +1,86 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: pinchflat
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: pinchflat
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: pinchflat
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: pinchflat
+      io.cilium.k8s.policy.serviceaccount: pinchflat
+  enableDefaultDeny: {ingress: true, egress: true}
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+            k8s:gateway.envoyproxy.io/owning-gateway-name: pinchflat
+            k8s:gateway.envoyproxy.io/owning-gateway-namespace: media
+            io.cilium.k8s.policy.serviceaccount: envoy-media-pinchflat-8c458b9c
+      toPorts:
+        - ports: [{port: "15008", protocol: TCP}]
+    - fromCIDR: [169.254.7.127/32]
+      toPorts:
+        - ports: [{port: "8945", protocol: TCP}]
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+            io.cilium.k8s.policy.serviceaccount: coredns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toFQDNs:
+        - matchName: youtube.com
+        - matchPattern: "*.youtube.com"
+        - matchPattern: "*.googlevideo.com"
+        - matchPattern: "*.ytimg.com"
+        - matchName: youtubei.googleapis.com
+        - matchName: www.googleapis.com
+        - matchName: api.sponsor.ajay.app
+        - matchName: github.com
+        - matchName: api.github.com
+        - matchName: release-assets.githubusercontent.com
+      toPorts:
+        - ports: [{port: "443", protocol: TCP}]
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: pinchflat
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: pinchflat
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: pinchflat
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: pinchflat
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: [cluster.local/ns/envoy-gateway-system/sa/envoy-media-pinchflat-8c458b9c]
+      to:
+        - operation:
+            ports: ["8945"]

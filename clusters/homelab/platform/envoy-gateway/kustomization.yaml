@@ -21,6 +21,7 @@ resources:
   - deluge
   - dispatcharr
   - maintainerr
+  - pinchflat
   - prowlarr
   - radarr
   - sonarr

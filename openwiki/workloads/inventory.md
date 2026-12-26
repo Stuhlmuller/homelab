@@ -42,6 +42,10 @@ sources:
     resource: repo://clusters/homelab/apps/openclaw/runtime-backup.yaml
   - id: openwiki-source-b26876230e53fd853d7bcbea
     resource: repo://clusters/homelab/apps/openclaw/values.yaml
+  - id: openwiki-source-0f57e78098b4d688438783a7
+    resource: repo://clusters/homelab/apps/pinchflat/deployment.yaml
+  - id: openwiki-source-62df7b0ab09141ec1d7b7bc7
+    resource: repo://clusters/homelab/apps/pinchflat/storage.yaml
   - id: openwiki-source-c0344060fc035a0a61380bbf
     resource: repo://clusters/homelab/apps/prowlarr/config-storage.yaml
   - id: openwiki-source-92474bde813160a39df91250
@@ -90,6 +94,8 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/istiod/stack.hcl
   - id: openwiki-source-81eb22463f7e995fa8bd3b58
     resource: repo://IaC/homelab/us-west-2/apps/mastodon/stack.hcl
+  - id: openwiki-source-5f22a4ce91ddcff5942b24e6
+    resource: repo://IaC/homelab/us-west-2/apps/pinchflat/stack.hcl
   - id: openwiki-source-9c3fe2e8035c7eb9d09bfd26
     resource: repo://IaC/homelab/us-west-2/apps/platform-envoy-gateway/stack.hcl
   - id: openwiki-source-ac7dd9ed8e0f490e7d421265
@@ -100,10 +106,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/traefik/stack.hcl
   - id: openwiki-source-c930834bd7a98c0fced6f108
     resource: repo://projects/deluge-metrics/daemon-status.py
-generated: { by: "codex", at: "2026-12-26T20:46:43.244Z" }
+generated: { by: "codex", at: "2026-12-26T23:57:10.238Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T20:46:43.244Z
+    at: 2026-12-26T23:57:10.238Z
 ---
 
 # Workload Inventory
@@ -306,6 +312,7 @@ The disabled [upgrade inventory](https://github.com/Stuhlmuller/homelab/blob/dd6
 | `prowlarr`             | `media`            | `clusters/homelab/apps/prowlarr`                | `IaC/homelab/us-west-2/apps/prowlarr/argocd`             | One Recreate replica uses `prowlarr-config-nfs41` on QNAP. Placement prefers large workers without the Renovate capacity label. Indexer state remains in PostgreSQL. Readiness uses `/initialize.json`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | cert-manager, istio, media-postgres, platform-storage, [Prowlarr network policy](application-notes.md#prowlarr-network-policy) |
 | `seerr` | `media` | [Seerr runbook](../runbooks/seerr.md) | `IaC/homelab/us-west-2/apps/seerr/argocd` | Dedicated Gateway, strict mTLS and local SQLite on `zimaboard-0`. Restore settings and database together from a verified NFS archive. Test Plex and each integration separately. | platform-storage, external-secrets, harbor, argocd-image-updater |
 | `maintainerr` | `media` | [Maintainerr](../guides/maintainerr.md) | `IaC/homelab/us-west-2/apps/maintainerr/argocd` | One replica pinned to the node with the SQLite volume. Private Envoy route, preservation checks and scheduled SQLite backup. | platform-storage, radarr, sonarr, argocd-image-updater |
+| `pinchflat` | `media` | `clusters/homelab/apps/pinchflat` | `IaC/homelab/us-west-2/apps/pinchflat/argocd` | One replica with local SQLite and QNAP downloads. [Storage and recovery](#pinchflat-storage-and-recovery). | cert-manager, external-secrets, Istio, Envoy Gateway, platform DNS, platform storage, Tailscale |
 | `bazarr` | `media` | `clusters/homelab/apps/bazarr` | `IaC/homelab/us-west-2/apps/bazarr/argocd` | One replica. Retained local SQLite/config on `zimaboard-0`, NFS backups, shared `/tv` and `/movies` libraries, and the private Traefik route. The PostSync hook keeps prior archives. The daily 04:45 Pacific backup prunes archives older than 14 days. Each uses its own tokenless service account and the shared backup network deny policy. Verify the HTTP ping, PostSync reconciliation, and the next scheduled backup. | platform-storage, radarr, sonarr |
 | `radarr`               | `media`            | `clusters/homelab/apps/radarr`                  | `IaC/homelab/us-west-2/apps/radarr/argocd`               | One replica prefers large workers outside the Renovate slot. It serves Seerr over the internal Kubernetes Service and imports movies. Kuma checks workload and HTTP readiness. Active config is on `radarr-config-qnap`, nightly config archives are on `radarr-config`, and databases are on `media-postgres`. [Config recovery](../guides/storage-nfs.md#radarr-and-sonarr-configuration-recovery). | cert-manager, istio, deluge, media-postgres, prowlarr, platform-storage                                             |
 | `sonarr`               | `media`            | `clusters/homelab/apps/sonarr`                  | `IaC/homelab/us-west-2/apps/sonarr/argocd`               | One replica prefers large workers outside the Renovate slot. It serves Seerr over the internal Kubernetes Service and imports TV. Kuma checks workload and HTTP readiness. Active config is on `sonarr-config-qnap`, nightly config archives are on `sonarr-config`, and databases are on `media-postgres`. [Config recovery](../guides/storage-nfs.md#radarr-and-sonarr-configuration-recovery). | cert-manager, istio, deluge, media-postgres, prowlarr, platform-storage                                             |
@@ -423,6 +430,21 @@ keeps one Deluge daemon and uses two WireGuard gateways on separate workers.
 A pod-local firewall blocks direct public egress, with connection-tracked
 routing through healthy AirVPN paths. The existing Argo CD application
 continues using Gluetun until canary verification and a cutover revision.
+
+### Pinchflat storage and recovery
+
+The `media/pinchflat` Deployment uses the retained local config claim on
+`zimaboard-1` for `/config`, including its SQLite database. The retained
+QNAP NFSv4.1 claim holds `/downloads`. Back up those volumes separately.
+
+For a consistent config backup, stop the writer through a reviewed GitOps
+scale-down, wait for the Pod to terminate, and archive the entire config
+volume from a temporary read-only maintenance mount. Store the archive off
+the node in access-controlled storage. Preserve the QNAP downloads through
+the NAS backup process. To recover, restore the config archive into a
+retained local volume with UID/GID 10001, reconnect the original downloads
+claim, and reconcile one replica. Check `/healthcheck` and confirm the
+existing profiles and sources load before resuming scheduled jobs.
 
 ## GitOps Project Boundary
 
