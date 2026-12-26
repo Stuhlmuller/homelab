@@ -416,6 +416,7 @@ class MediaTests(unittest.TestCase):
             ("mirror/dhi.io/uptime-kuma", "monitoring", "uptime-kuma-backup"),
             ("proxy-dockerhub/seerr/seerr", "media", "seerr-backup"),
             ("mirror/n8n-io/n8n", "automation", "n8n-postgres-backup"),
+            ("proxy-ghcr/berriai/litellm-database", "ai", "litellm-postgres-backup"),
             ("homelab/homelab-harbor-core", "harbor", "harbor-postgres-backup"),
             ("homelab/dhi/harbor-registry", "harbor", "harbor-postgres-backup"),
             ("homelab/dhi/nginx", "harbor", "harbor-postgres-backup"),

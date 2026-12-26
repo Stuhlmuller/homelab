@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: litellm-postgres-backup-nfs41
+  namespace: ai
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+    argocd.argoproj.io/sync-wave: '-2'
+spec:
+  storageClassName: qnap-nfs41-retain
+  accessModes: [ReadWriteMany]
+  resources:
+    requests:
+      storage: 10Gi
