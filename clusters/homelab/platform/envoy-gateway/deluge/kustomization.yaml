@@ -9,7 +9,6 @@ patches:
       - op: replace
         path: /spec/egress/2/toPorts/0/ports/0/port
         value: "8112"
-patches:
   - target: {kind: CiliumNetworkPolicy, namespace: envoy-gateway-system}
     patch: |-
       - op: add
