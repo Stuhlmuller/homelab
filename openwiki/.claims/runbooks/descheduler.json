@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:842e3efb834267f1243558ce082ac12cc0972b4907f631925c01fa721c38bd08",
+  "pageVersion": "sha256:f6699ab407c2d4f41697703619854bf0f7d2f097636d5d56d5bad75f005513de",
   "claims": [
     {
       "id": "claim_90dcb63dd629485fb3367820cd7aed26",
-      "statement": "The Descheduler runner requests 100m CPU and 144 MiB on larger hosts. The Application enables its 15-minute schedule.",
+      "statement": "The Descheduler runner requests 100m CPU and 144 MiB on larger hosts. The Application enables its 15-minute schedule with helm.valuesObject.suspend set to false.",
       "evidence": [
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/descheduler/stack.hcl#L21-L30",
-          "version": "repo-lines-v1:sha256:5ab6710bbd2b814da999934beead6549f58f04e61e97f36c05ad3f3f2b98ed63:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYzY2ZmMWQ0MTUzYTc4ZGM4M2RhNGYyNTI1MmNkMTAyNTk5N2QwMDg1M2RhOWRkNTQ1MGVjN2MwYWFjNmY3MTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyYmRhNzI3MWQxMzZhNGNhZDIzY2VkYzlkMDI2NmVhM2QzY2EyMDM1MThmMzcyNmYyYjE1YTRiMzFmMjlhZjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgzNWRkNzAyNTEzNjlkYTEzY2U1NDY1ZmY2MmFlOWJiYWE1YzcwYzNiZjM0YjhjNWE1YmYyODg2ODBjZGM0NTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNlYmJjMzBmZGJjZmRiOGIzOTdjNjZhYzBlMGE4OGJjZGI3NzM4OGRiNGQ5NjFhNTlhY2FiMTdiYjU5YmE2YmMifQ"
+          "resource": "repo://IaC/homelab/us-west-2/apps/descheduler/stack.hcl#L18-L23",
+          "version": "repo-lines-v1:sha256:f67c48d60b60b7af25d83d8f9b4dc95ed3986d7c80639958c094371c2d42f452:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGNhNWZmZjVlNDYyMjBlMmNiZGE4MmFiZTg2ODYyZDEzYzVhZjk5ZTEzNzcwNWIwMDgxYTEzNDIxYmMyM2Y3YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTZiMDQ0OTE0Njk3MjJlODM2M2E5NGU0MDQ0NTM4ZTAxM2EyYTIxN2UzNmIxZTU2OGJhNjBhY2I3YjRjOGYyZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmY5MDA5ZjZkYmQ1NzFkZTlmYjkxODM4NmFmNDAzZDYzZDgzMTcyMDVkZjY4Mzg0MzQ0YjEyZTM2OGZlYTljZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjQ3NDk3MGIxMzFiODU0OTMyY2JmZDg4ZjY4NzFkNWNhOWU2M2I4NWJmMjg3MjM1NTFhYjM3ZDU1MzUxNjljOCJ9"
         },
         {
           "resource": "repo://clusters/homelab/apps/descheduler/values.yaml#L1-L13",
@@ -29,6 +29,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T08:40:42.358Z"
+    "at": "2026-12-26T09:27:19.930Z"
   }
 }

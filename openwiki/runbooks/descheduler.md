@@ -5,19 +5,21 @@ description: "Portable workload balancing in the homelab."
 tags: [homelab, operations]
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T08:40:42.358Z
+    at: 2026-12-26T09:27:19.930Z
 sources:
   - id: openwiki-source-2a833e89d94ac47cee876dae
     resource: repo://clusters/homelab/apps/descheduler/values.yaml
   - id: openwiki-source-67006b7380b95bcd184a23b1
     resource: repo://IaC/homelab/us-west-2/apps/descheduler/stack.hcl
-generated: { by: "codex", at: "2026-12-26T08:11:32.146Z" }
+generated: { by: "codex", at: "2026-12-26T09:27:19.930Z" }
 ---
 
 # Portable workload balancing
 
 The [Application override](../../IaC/homelab/us-west-2/apps/descheduler/stack.hcl)
-enables the 15-minute CronJob. The [chart values](../../clusters/homelab/apps/descheduler/values.yaml) default to
+enables the 15-minute CronJob with `helm.valuesObject.suspend: false`.
+Reserve `helm.parameters` for image overrides. The
+[chart values](../../clusters/homelab/apps/descheduler/values.yaml) default to
 suspended so a missing registration cannot start evictions. It uses the eviction API, respects Pod
 disruption budgets and checks node fit. The total limit is one Pod per run.
 The scheduler chooses the replacement node. A run need not move anything.
@@ -230,7 +232,7 @@ CronJob and a successful run in the past hour. Expect it to report down
 until the first scheduled success. A successful Job can make zero evictions
 when no destination falls below the low utilization thresholds.
 
-To stop new cycles, set the Application suspend override to `"true"`, change
+To stop new cycles, set `helm.valuesObject.suspend` to boolean `true`, change
 the catalog lifecycle to `suspended` and disable `descheduler-freshness`.
 Keep both monitor records for history. Reconcile and confirm the CronJob
 shows `spec.suspend: true`. An already running Job can still finish.
