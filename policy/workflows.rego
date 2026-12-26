@@ -136,6 +136,7 @@ deny contains msg if {
 	sensitive_command_run(run)
 	not offline_role_tests(steps[index])
 	not private_live_output(run)
+	not visible_apply_diagnostic(run)
 	msg := sprintf("workflow job %q step %d must withhold sensitive command output from public logs", [job_name, index])
 }
 
@@ -920,6 +921,20 @@ sensitive_command_run(run) if {
 	sensitive_command_count(run) > 0
 }
 
+# Only the pinned Apply workflow may print local context setup and the
+# authorization verdict. Neither command type reads Kubernetes objects.
+visible_apply_diagnostic(run) if {
+	input.name == "Terragrunt Apply"
+	approved_tailnet_kubernetes_workflow
+	run in {
+		`kubectl config set-cluster homelab-ci --server=https://homelab-ci-api.tail67beb.ts.net`,
+		`kubectl config set-credentials homelab-ci --username=tailscale`,
+		`kubectl config set-context homelab-ci --cluster=homelab-ci --user=homelab-ci`,
+		`kubectl config use-context homelab-ci`,
+		`kubectl auth can-i update applications.argoproj.io --namespace=argocd --request-timeout=15s`,
+	}
+}
+
 private_live_output(run) if {
 	some start in private_wrapper_starts
 	wrapped := split(run, start)
@@ -1284,7 +1299,7 @@ deny contains "Cilium route preflight requires the exact reviewed read-only prod
 approved_tailnet_kubernetes_workflow if {
 	expected := {
 		"Terragrunt Plan": "30af227530158be38ed620394a4e8191799edf4e23b81dd57322d1beb63378af",
-		"Terragrunt Apply": "3d401a54b46b1bf0e72e0becdee27a879b6720ca9fa1ac3ff77e6cb38feafae7",
+		"Terragrunt Apply": "55211cc772200b7d1d94d1049c2e189410c5e427bb82110365d729e155e9fe12",
 		"AFFiNE Paired Checkpoint": "b0f8d64b1217c410ef848bb7ac60adaa3e0b7f0e8374d06f69d483ce4ce54c84",
 		"Langfuse PostgreSQL Checkpoint": "5d35d85164f69276e32f457ae31609bf52c2fdbed6d0642f7d6e5165d7cdf016",
 		"n8n Paired Checkpoint": "f0d29b24dbb2e1fcd25155909b0dcb2461783a71626dda0b1234bc3acbcc5be4",

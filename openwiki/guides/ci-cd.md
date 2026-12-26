@@ -380,6 +380,16 @@ the Tailscale API proxy. The protected Cilium route preflight
 also enrolls with the production identity. A reviewed main merge requests
 the check with a [short-lived Talos reader](repo-rules.md#cilium-route-preflight).
 
+[Terragrunt Apply](../../.github/workflows/terragrunt-apply.yml) selects
+`homelab-ci` in the runner’s `~/.kube/config`, which both the
+[Kubernetes provider](../../IaC/kubernetes-provider.hcl) and the
+[bootstrap Helm provider](../../IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl)
+read. Only the tailnet suffix goes to MagicDNS. Check **Verify Kubernetes
+apply access** for a `yes` on the merge run. It checks permission to update
+Argo CD Applications without changing one, even when the push filter selects
+no units. A denial or connection error stops the job before Terragrunt.
+The 12:00 UTC schedule omits the push filter and uses the same access check.
+
 Before the December 2026 cutover, the clientless Octelium `kubernetes-api-ci`
 Service used `OCTELIUM_CI_AUTH_TOKEN`. The private catalog dispatch had a
 separate one-authentication `OCTELIUM_CATALOG_AUTH_TOKEN`. The
