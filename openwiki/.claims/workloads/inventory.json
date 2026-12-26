@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:c494cc64076d3ff8f5ca1f931ffe212dd04478460358518aa4a5d5258c3fcca6",
+  "pageVersion": "sha256:4fb0a3c9dd4e822addde5600151ff63ce4035e50d7d5873ab0c5e8836e8bec8d",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
@@ -269,16 +269,16 @@
       "statement": "Seerr, Sonarr and Radarr opt into ambient at pod level.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/radarr/values.yaml#L8-L14",
-          "version": "repo-lines-v1:sha256:9f1a8b88991fd99ba731224bce5661e0a6a4d8528174c2a1688eb62f21b6fd8c:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzI1YjE4NWE5MWU2NjU1MzhjMzJlM2I0Zjk3Y2U2ZDkyZGQ2NzRhMzE4NjI3ZmZjMzg0YzdjYzllZWMzZGVlOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjlmZGU3YWI4MTgwNjYxMDFmNzEyMDI5MmFhOTE3ZTFhODhiMmE5NWI4NmI0Yjc0MzBkYjYyNmI3MjBhZjNjZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODQwMDU2MGUxNTdiNTgxNTdhNjMzMzdkMmNiYzJiY2U5YmFjOGU2YzQwYTBkYTBmNzQxOTQ0YmVjNjU1MjM2MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWU2NjcxOTI4MjNhODRjNjY0YzMzZGVjY2Q1YjIxYTFmNmJmMGI5NjI2NmVjODU2YmNjNmRlMzNmYmFjMTcyMCJ9"
+          "resource": "repo://clusters/homelab/apps/radarr/values.yaml#L8-L13",
+          "version": "repo-lines-v1:sha256:eabc85ddd53353730f241358962ede4a49649bd1de1ed00f772f71b43132c130:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzI1YjE4NWE5MWU2NjU1MzhjMzJlM2I0Zjk3Y2U2ZDkyZGQ2NzRhMzE4NjI3ZmZjMzg0YzdjYzllZWMzZGVlOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGI3NzJhY2M3ZmM0ZDRlZDM4MGJmOWJkMDJmODhlNjk2ODMzYmJiY2NhYjA1Y2JiOGRlOThkOGQ4ZDM3YWMxOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODQwMDU2MGUxNTdiNTgxNTdhNjMzMzdkMmNiYzJiY2U5YmFjOGU2YzQwYTBkYTBmNzQxOTQ0YmVjNjU1MjM2MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2I2ZjZiOWJiZDY0Njc5MjJkYWQxN2QxZDQ0NTdiNjhlZDE5NjkwMWZiNDI1NTdlYjA4ZTA0MDA5M2QxMDYzMSJ9"
         },
         {
           "resource": "repo://clusters/homelab/apps/seerr/values.yaml#L12-L18",
           "version": "repo-lines-v1:sha256:93b8beee6f58e3650acd2d0130e8aebecbb585957d5f8e7739459a9a43f511a1:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTg3ZjcyYmUzNGJiZjA3NTYzZTdiNjNiYzQ0YzRiNTcyYjkxMTcyN2YzNDMyNzNmMTdkZmNhN2FkMDY4YmNkMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2IzNDJiOTdmZGExOGZmZjQ0Mzc0ZWIxZDEyN2FmYTEzYjcwNTJiMjZmNmFlM2ExODU4ZWE5ODA4ODdhYmUwZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNjODI2ZjRjMzE2ODQ2NDBjNWI4ODJlOTAzMWQwNWFiOThhNzY0NTcwMzQ5MDg4YjVhMWRmOTA0MWMzZDQzNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmUzMjk2ZmI2ODljYWZjZTAyYWE3Y2ViZjQ4ZjQ1NWJiMjRlZDRkNGZjZGRlYzgxOTkzZDZiMjY4ZWVhYmQyOSJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/sonarr/values.yaml#L8-L14",
-          "version": "repo-lines-v1:sha256:9f1a8b88991fd99ba731224bce5661e0a6a4d8528174c2a1688eb62f21b6fd8c:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzI1YjE4NWE5MWU2NjU1MzhjMzJlM2I0Zjk3Y2U2ZDkyZGQ2NzRhMzE4NjI3ZmZjMzg0YzdjYzllZWMzZGVlOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjlmZGU3YWI4MTgwNjYxMDFmNzEyMDI5MmFhOTE3ZTFhODhiMmE5NWI4NmI0Yjc0MzBkYjYyNmI3MjBhZjNjZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWU3YjJlNDljZWJhZWUwYWNmZWYwNmExY2I2ZGU0ZWJhYTljYzk0ZmI0NjI5Njk2OTBkOTkwN2RmNDhmYmU2YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWU2NjcxOTI4MjNhODRjNjY0YzMzZGVjY2Q1YjIxYTFmNmJmMGI5NjI2NmVjODU2YmNjNmRlMzNmYmFjMTcyMCJ9"
+          "resource": "repo://clusters/homelab/apps/sonarr/values.yaml#L8-L13",
+          "version": "repo-lines-v1:sha256:eabc85ddd53353730f241358962ede4a49649bd1de1ed00f772f71b43132c130:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzI1YjE4NWE5MWU2NjU1MzhjMzJlM2I0Zjk3Y2U2ZDkyZGQ2NzRhMzE4NjI3ZmZjMzg0YzdjYzllZWMzZGVlOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGI3NzJhY2M3ZmM0ZDRlZDM4MGJmOWJkMDJmODhlNjk2ODMzYmJiY2NhYjA1Y2JiOGRlOThkOGQ4ZDM3YWMxOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWU3YjJlNDljZWJhZWUwYWNmZWYwNmExY2I2ZGU0ZWJhYTljYzk0ZmI0NjI5Njk2OTBkOTkwN2RmNDhmYmU2YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTQ4ODEzZmIxOTYyOTI5MmM2MTg3ZjM5N2ZiMzNhNThiMjZkYzk0ZDM3ZWZkMzYzM2M5ZGNkNTJiYTNiZmQyOSJ9"
         }
       ]
     },
@@ -335,10 +335,20 @@
           "version": "repo-lines-v1:sha256:4873565a706fb4c63b0e9df817805c2f6119283d3863481d65fb35c9f91aa8c3:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ1MjdlZDlkNTVkN2ZlZmEwODhlOGM5N2ZjYmIwYzExOTdiNmM0OTEzNjE4ZDFmZmU4ZDljNDRjZTk5MmIxZGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJmNDkxM2U4N2M3OWJlODJmYmQzNjFmMGVlNmQ3NDc3YjgwNzg3ZjBiZjUxYzIzMDE2ZjM0MzkyNjg5YjVmNmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY3MGQ4NDllNzMzNzU3ZmY2Yzk2M2YzMTUwNWRlNTc3MjA4Y2Y2YjYxMTZlZWE1ZjhhMzI0YTk0YTBiNTEzMWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBkMzZlNDE4MmIyMTUxNjU4NjAxNmY5ZmFhZGVlNGFhODY1MzA3NGI0ZDYwMTEyYWMwNWJhZjdkMDgxZTUzNTEifQ"
         }
       ]
+    },
+    {
+      "id": "claim_ad318be73cbc415f8697e5beb1d8bf51",
+      "statement": "sonarr prefers larger nodes without the Renovate capacity label.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/sonarr/values.yaml#L14-L25",
+          "version": "repo-lines-v1:sha256:94098dff16d71e642170f8ed04eb437608974b63451820fbc03721aa7bf88bd1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyNDY3MmY2MjhjMGVlNzE5OWM4NThlY2RhMzc2YWVhOTlmODZkNGMyN2NjOWU3MmE4ZWM1NmRjOWNkN2Q4NTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJmNDkxM2U4N2M3OWJlODJmYmQzNjFmMGVlNmQ3NDc3YjgwNzg3ZjBiZjUxYzIzMDE2ZjM0MzkyNjg5YjVmNmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNjMWQyYzlhN2VmMzczZmY3MmIzNmE2OWFiMWJkZjY0NGM5MzNhYmVhNmIyZDY5OTI4OWExZWNhN2E5MGQ0MGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA0YmZkOWNkZWMzZTVjYzMxYzNhMmVjOTU5YTc4MmNmNmIzZmQxNzc5ZTVhNTE0MmFhYTRkNTU5MmRmOWE4MjEifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T11:24:34.197Z"
+    "at": "2026-12-26T11:49:10.621Z"
   }
 }
