@@ -8,6 +8,8 @@ sources:
     resource: repo://clusters/homelab/apps/bazarr/values.yaml
   - id: openwiki-source-ad3afa64bb7c2940c7e027a0
     resource: repo://clusters/homelab/apps/deluge/backup-cronjob.yaml
+  - id: openwiki-source-debc152465ad88e8bede1ff7
+    resource: repo://clusters/homelab/apps/deluge/prepare-restore-rehearsal.py
   - id: openwiki-source-da0580e7105031c273de370a
     resource: repo://clusters/homelab/apps/deluge/restore-verification.yaml
   - id: openwiki-source-653e94c230cb8a02b742f512
@@ -32,10 +34,10 @@ sources:
     resource: repo://clusters/homelab/platform/image-policy/backup-ownership.yaml
   - id: openwiki-source-b8e8b7405b7234a1ce62dc56
     resource: repo://clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml
-generated: { by: "codex", at: "2026-12-26T19:48:53.410Z" }
+generated: { by: "codex", at: "2026-12-26T20:07:11.304Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T19:48:53.410Z
+    at: 2026-12-26T20:07:11.304Z
 ---
 
 # NFS Storage
@@ -673,12 +675,13 @@ or application startup. Recheck both before switching storage.
 - `deluge-config-nfs41` is a retained 5 GiB `ReadWriteOnce` target with no
   workload consumer. `deluge-restore-scratch-nfs41` is a separate retained
   1 GiB claim reserved for an operator-run isolated NFSv4.1 restore rehearsal.
-  The existing restore helper's `--require-nfs41` flag checks `/scratch` is
-  exactly one writable hard NFSv4.1 mount with `local_lock=none`. The
-  scheduled verifier uses its original NFSv3 scratch claim. The
-  authoritative configuration remains local. The existing `deluge-config` archive
-  claim and `deluge-config-qnap` target remain on `nfs-default` (NFSv3). Keep
-  all source and target claims when revisiting #2287.
+  The scheduled verifier uses `deluge-daily-restore-nfs41`. It requires
+  read-only `/backup` and writable `/scratch` on hard NFSv4.1 with
+  `local_lock=none`. The operator flag `--require-nfs41` also requires
+  empty scratch. Preserve the original `deluge-restore-scratch` claim.
+  The archive PV for `deluge-config` now uses NFSv4.1 on its original
+  path. The separate `deluge-config-qnap` target stays on NFSv3.
+  Keep all source and target claims when revisiting #2287.
 - `radarr-config-local` and `sonarr-config-local` are retained static
   `hostPath` PVs on `zimaboard-0` from the previous configuration layout.
   The active Radarr and Sonarr configuration uses QNAP. See
@@ -789,7 +792,8 @@ from the operator host before preparing the restore.
 set -euo pipefail
 scratch=deluge-restore-scratch-nfs41
 claims=(deluge-config-local deluge-config deluge-config-qnap deluge-config-nfs41
-        deluge-downloads media-downloads deluge-restore-scratch "$scratch")
+        deluge-downloads media-downloads deluge-restore-scratch
+        deluge-daily-restore-nfs41 "$scratch")
 kubectl -n media get pvc "${claims[@]}" -o json |
   jq -se --arg target "$scratch" '
     .[0].items as $claims | .[1].items as $pvs |
@@ -802,8 +806,8 @@ kubectl -n media get pvc "${claims[@]}" -o json |
              (.metadata.deletionTimestamp == null) and ($c.metadata.deletionTimestamp == null))
     ] as $bound |
     [$bound[] | select(.spec.claimRef.name == $target)] as $dest |
-    ($bound | length) == 8 and ([$bound[].metadata.uid] | unique | length) == 8 and
-    ([$bound[].spec.claimRef.uid] | unique | length) == 8 and ($dest | length) == 1 and
+    ($bound | length) == 9 and ([$bound[].metadata.uid] | unique | length) == 9 and
+    ([$bound[].spec.claimRef.uid] | unique | length) == 9 and ($dest | length) == 1 and
     $dest[0].spec.storageClassName == "qnap-nfs41-retain" and
     $dest[0].spec.persistentVolumeReclaimPolicy == "Retain" and
     ($dest[0].spec.nfs.path | startswith("/homelab/")) and
@@ -852,6 +856,12 @@ before accepting recovery. The helper rejects a nonempty mount and creates
 an exclusive `.rehearsal-started` directory before extraction. Preserve the
 claim and marker even after a failure. Stop only the test Job on error.
 The rehearsal leaves the real configuration and schedule unchanged.
+
+The scheduled helper validates extraction before rotating a marked scratch
+copy. If interrupted during rotation, it refuses to overwrite `.previous`.
+Stop scheduled verification before inspecting both directories. Preserve
+both copies, verify the archive independently and use fresh scratch if
+the prior state cannot be established.
 
 To compare torrent metadata from the selected private archive with the restored
 scratch config, run the repository helper on an authorized operator host with

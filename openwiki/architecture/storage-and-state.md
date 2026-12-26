@@ -4,6 +4,10 @@ title: "Storage And State"
 description: "Etcd recovery, QNAP NFS and local volumes, workload backup ownership, and unresolved storage and restore gates."
 tags: ["architecture", "storage", "stateful"]
 sources:
+  - id: openwiki-source-debc152465ad88e8bede1ff7
+    resource: repo://clusters/homelab/apps/deluge/prepare-restore-rehearsal.py
+  - id: openwiki-source-da0580e7105031c273de370a
+    resource: repo://clusters/homelab/apps/deluge/restore-verification.yaml
   - id: openwiki-source-57ae8a9600db5322502dd569
     resource: repo://clusters/homelab/apps/langfuse/backup/backup.yaml
   - id: openwiki-source-7d61bf12236892372d9894ad
@@ -36,10 +40,10 @@ sources:
     resource: repo://clusters/homelab/components/postgres-backup-restore/kustomization.yaml
   - id: openwiki-source-1f0ad12bbff1986d64be6620
     resource: repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-26T19:38:12.806Z" }
+generated: { by: "codex", at: "2026-12-26T20:07:11.304Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T19:38:12.806Z
+    at: 2026-12-26T20:07:11.304Z
 ---
 
 # Storage And State
@@ -909,11 +913,13 @@ on `nfs-default` (NFSv3), matching the earlier #2287 proposal. A separate
 retained 5 GiB `deluge-config-nfs41` claim reserves the `qnap-nfs41-retain`
 class without a workload consumer. A separate retained 1 GiB
 `deluge-restore-scratch-nfs41` claim is reserved for an operator-run isolated
-restore. The existing restore helper's opt-in `--require-nfs41` checks the
-scratch mount contract. The suspended NFSv3 restore omits the flag.
+restore. The helper requires a read-only archive and writable scratch on
+hard NFSv4.1 with remote locking. For one-time rehearsals, `--require-nfs41`
+also requires an empty destination.
 The Deployment and backup templates still reference `deluge-config-local`.
-When enabled, the 03:50 Pacific verification Job restores the
-current archive into the separate `deluge-restore-scratch` QNAP claim. It starts
+The 03:50 Pacific verification Job restores the current archive into
+`deluge-daily-restore-nfs41`. Keep the original `deluge-restore-scratch`
+claim for recovery. The verifier starts
 the pinned Deluge image with the QNAP launcher and checks the expected torrent
 count via authenticated RPC, then checks HTTP readiness and reports elapsed
 startup time. The first init container confines IPv4 and IPv6 to loopback
