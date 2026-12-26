@@ -515,6 +515,26 @@ class MediaTests(unittest.TestCase):
                 targets.append(("unknown", {}, False))
                 self.assertIsNone(p.delayed_digest(repo, "shared", "path"))
 
+    def test_openclaw_and_harbor_share_only_one_python_tag(self):
+        python = "proxy-dockerhub/library/python"
+        shared = [("openclaw", {}, False), ("harbor-runtime", {}, False)]
+        shared.append(("argocd-image-updater", {}, False))
+        channels = {"shared": shared, "other": [("devlake", {}, False)]}
+        with patch.object(p, "channels", return_value=channels):
+            self.assertEqual(p.require_recovery(python, "shared", self.new), self.new)
+            for job in (
+                "ai/cronjobs/openclaw-runtime-backup",
+                "harbor/cronjobs/harbor-postgres-backup",
+            ):
+                p.kubernetes.assert_any_call("/apis/batch/v1/namespaces/" + job)
+            self.job["spec"]["suspend"] = True
+            self.assertIsNone(p.require_recovery(python, "shared", self.new))
+            self.assertEqual(p.require_recovery(python, "other", self.new), self.new)
+            for repo in ("proxy-ghcr/openclaw/openclaw", "proxy-dockerhub/nixos/nix"):
+                self.assertIsNone(p.require_recovery(repo, "tag", self.new, shared[:1]))
+            channels["other"].append(("unknown", {}, False))
+            self.assertIsNone(p.require_recovery(python, "other", self.new))
+
     def test_langfuse_requires_scheduled_recovery_for_all_five_images(self):
         targets = [("langfuse", {}, False)]
         for image in (

@@ -20,10 +20,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/seerr/stack.hcl
   - id: openwiki-source-c0298bf2a9abe434d64356e2
     resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf
-generated: { by: "codex", at: "2026-12-26T18:48:23.930Z" }
+generated: { by: "codex", at: "2026-12-26T19:04:27.806Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T18:50:11.808Z
+    at: 2026-12-26T19:04:27.806Z
 ---
 
 # Argo CD Image Updater
@@ -869,6 +869,10 @@ recovery requirement. An unknown active consumer holds that tag.
 Mastodon PostgreSQL waits for `mastodon-backup` and a successful
 `mastodon-restore-verification` started after that backup finished.
 These checks exclude [Redis queues](storage-nfs.md#mastodon-redis-recovery).
+OpenClaw runtime, Nix and Python images require `ai/openclaw-runtime-backup`.
+This covers the online SQLite copies. A Python tag shared with Harbor
+also waits for Harbor's database backup. AdGuard, DevLake, Image Updater
+and the storage canary add no separate backup requirement for Python.
 Harbor Core and the eight Harbor DHI images depend on
 `harbor/harbor-postgres-backup`. This check covers registry metadata.
 Verify blob recovery separately before a registry migration.
