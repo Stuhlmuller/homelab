@@ -179,7 +179,9 @@ spec:
           effect: NoExecute
       priorityClassName: system-node-critical
       serviceAccountName: multus
-      # Use the cached digest when available and upstream GHCR on a cold node.
+      # Before changing either pin, verify the exact GHCR repository@digest in
+      # talosctl image list on every node. Worker egress can block a cold GHCR
+      # pull even when a Harbor proxy test succeeds (see rollback #3425).
       initContainers:
         - name: install-multus-binary
           image: ghcr.io/k8snetworkplumbingwg/multus-cni:v4.3.0-thick@sha256:2b9671447f3ea4e7e56730843dbf59445b9307246f393b61386b896d56ae51c9
