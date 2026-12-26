@@ -39,7 +39,7 @@ sources:
 generated: { by: "codex", at: "2026-12-26T05:38:31.103Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T05:38:31.103Z
+    at: 2026-12-26T06:04:13.742Z
 ---
 
 # Secrets And Identity
@@ -402,7 +402,7 @@ ownership and access checks before reconciliation.
   backups contain the keys. Keep those backups private. The browser UI at
   `https://bazarr.stinkyboi.com` relies on the Tailscale private Traefik listener
   for access. See the [Bazarr mounts](../../clusters/homelab/apps/bazarr/values.yaml)
-  and [configure script](../../clusters/homelab/apps/bazarr/bootstrap.py).
+  and [configure script](../../clusters/homelab/apps/bazarr/reconcile_and_backup.py).
 - Cleanuparr's PostSync init container uses QNAP guest UID 65534 to read the
   two active Arr config files through read-only mounts. A bounded read-only
   PostgreSQL query retrieves the single enabled Deluge client's password,
@@ -966,7 +966,7 @@ independently of the cluster. Losing that key can make a healthy PostgreSQL
 backup unusable. Reverting a consumer should leave these parameters intact.
 Their creation alone activates no login flows.
 
-The [listener policy](../../clusters/homelab/platform/envoy-gateway/pocket-id-bootstrap.yaml)
+The [listener policy](../../clusters/homelab/platform/envoy-gateway/pocket-id-listener-policy.yaml)
 isolates the listener until temporary authentication is verified. All tailnet members
 can otherwise reach the standard ingress tag and the first signup creates an
 administrator. The [private Gateway policies](../../clusters/homelab/platform/envoy-gateway/pocket-id/)

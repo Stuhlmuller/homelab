@@ -168,7 +168,7 @@ image, or grant a person access. Live acceptance is still required.
 | --- | --- |
 | [Foundation](../../clusters/homelab/apps/agentbox-foundation/kustomization.yaml) | Two developer namespaces, test identities, quota, admission and network policy |
 | [Local-path application](../../clusters/homelab/apps/agentbox-foundation/local-path-application.yaml) | Separate, disabled provisioner and `agentbox-local` StorageClass |
-| [AppProject](../../clusters/homelab/argocd/self-management/agentbox-pilot-appproject.yaml) | Exact source repositories, namespace destinations and resource kinds |
+| [AppProject](../../clusters/homelab/argocd/self-management/agentbox-appproject.yaml) | Exact source repositories, namespace destinations and resource kinds |
 | [Registration](../../IaC/homelab/us-west-2/apps/agentbox-foundation/stack.hcl) | Foundation Application with automatic sync, pruning, self-healing and retries disabled |
 
 The foundation and provisioner require separate manual syncs. The provisioner
@@ -296,7 +296,7 @@ that prerequisite through the existing reviewed private-plan path before
 merging the Harbor consumers. Ordinary PR plans omit this secret-bearing unit
 and cannot prove the parameters exist.
 
-The [Harbor bootstrap](../../clusters/homelab/apps/harbor/bootstrap.py) reconciles
+The [Harbor bootstrap](../../clusters/homelab/apps/harbor/reconcile_registry.py) reconciles
 the private project and its `robot$agentbox+publisher` and `robot$agentbox+pull`
 identities. The existing Harbor ExternalSecret refreshes on source changes;
 password rotation needs a new generated-secret revision followed by bootstrap

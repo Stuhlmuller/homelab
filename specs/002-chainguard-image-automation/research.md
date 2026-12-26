@@ -8,7 +8,7 @@ inspection informed this design; no cluster migration or permissions changed.
 
 ## 1. Native scheduled replication, exact repository names
 
-**Decision:** Extend Harbor's existing `bootstrap.py` to reconcile one scheduled
+**Decision:** Use Harbor’s `reconcile_registry.py` for one scheduled
 pull rule per enrolled Chainguard repository. Use the generic Docker Registry
 adapter, an exact name such as `chainguard/python`, exact tag `latest`, override
 enabled, deletion disabled, and no namespace flattening. Start with hourly

@@ -26,7 +26,7 @@ configMapGenerator:
       - assistant/HEARTBEAT.md
       - assistant/config.json
       - assistant/jobs.json
-      - assistant/bootstrap.py
+      - bootstrap.py=assistant/install_sections.py
       - assistant/reconcile.py
       - assistant/runtime-storage.py
       - assistant/gh

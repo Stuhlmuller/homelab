@@ -10,12 +10,12 @@ sources:
     resource: repo://clusters/homelab/apps/n8n/kustomization.yaml
   - id: openwiki-source-5eb041b69ecfffa36cf7ffbb
     resource: repo://clusters/homelab/apps/n8n/values.yaml
-  - id: openwiki-source-cce2f8f33e3b3639655d2b33
-    resource: repo://clusters/homelab/apps/openclaw/assistant/bootstrap.py
+  - id: openwiki-source-c57b21a36000ab1c2d16e210
+    resource: repo://clusters/homelab/apps/openclaw/assistant/install_sections.py
 generated: { by: "codex", at: "2026-12-26T05:18:26.107Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T05:18:26.107Z
+    at: 2026-12-26T06:04:13.742Z
 ---
 
 # AI observability
@@ -380,7 +380,7 @@ and `openai/gpt-5.5` / `openai/gpt-6-astra` model and allowlist entries.
 The default used LiteLLM, but full subscription retirement was not established.
 The former bootstrap merged providers/models and appended to existing
 allowlists, so omitting old entries from the managed patch did not remove them.
-Current `assistant/bootstrap.py` replaces provider/model maps, restricts each
+Current `assistant/install_sections.py` replaces provider/model maps, restricts each
 configured agent to the gateway model, disables OpenAI/Codex plugins, and removes
 subscription auth-profile references. Original config and private credential
 files are retained, not revoked or erased. Offline regression covers legacy
