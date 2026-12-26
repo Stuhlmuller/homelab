@@ -213,6 +213,7 @@ controllers:
           DELUGE_URL: http://deluge.media.svc.cluster.local:8112
           RADARR__AUTH__METHOD: External
           RADARR__AUTH__REQUIRED: Enabled
+          RADARR__LOG__LEVEL: info
         probes:
           startup:
             enabled: true
