@@ -8,16 +8,18 @@ sources:
     resource: repo://clusters/homelab/apps/bazarr/values.yaml
   - id: openwiki-source-653e94c230cb8a02b742f512
     resource: repo://clusters/homelab/apps/deluge/values.yaml
+  - id: openwiki-source-6813c0ef0ae86abaeb225df1
+    resource: repo://clusters/homelab/apps/media-postgres/verify-restore.sh
   - id: openwiki-source-00d374aa17b82a33b8b28024
     resource: repo://clusters/homelab/apps/openclaw/runtime-backup.yaml
   - id: openwiki-source-b26876230e53fd853d7bcbea
     resource: repo://clusters/homelab/apps/openclaw/values.yaml
   - id: openwiki-source-92474bde813160a39df91250
     resource: repo://clusters/homelab/apps/prowlarr/values.yaml
-generated: { by: "codex", at: "2026-12-26T11:00:52.667Z" }
+generated: { by: "codex", at: "2026-12-26T12:51:48.004Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T11:24:34.197Z
+    at: 2026-12-26T12:51:48.004Z
 ---
 
 # NFS Storage
@@ -272,6 +274,24 @@ component, which prevents their Pods from sharing a worker across namespaces.
 Only the backup selects nodes labeled `batch-memory=6gi-plus`; the verifier
 keeps its required `zimaboard-1` selector and Localhost seccomp profile. The
 Pod labels and anti-affinity are checked in the rendered manifests.
+
+For a major-version rehearsal, wait for the scheduled verifier to finish.
+Follow the [isolation checks](#media-postgresql-restore-isolation). Generate a
+standalone Job from the live CronJob with `kubectl create job --from=cronjob/media-postgres-restore-verification --dry-run=client -o json`
+and a unique name in `media`. Remove the CronJob owner reference and manual
+instantiation annotation so the rehearsal cannot count as scheduled success.
+Use the reviewed Harbor candidate digest. Give the verifier a `POD_UID`
+environment variable from `metadata.uid` and set only the target mount's
+`subPathExpr` to `pg18-$(POD_UID)` for PostgreSQL 18. Preserve the read-only
+backup, scratch claim, isolation and batch settings. Check the server dry run.
+
+On 2026-12-26 the PostgreSQL 18.6 rehearsal restored the PostgreSQL 14
+dumps and passed crash recovery and integrity checks. After Job completion,
+read both receipts privately through a read-only mount. Require the same
+backup ID in `pg18-<pod-uid>/.restore-verification` and the scheduled
+receipt at the claim root. Verify the scheduled receipt stayed byte-identical.
+The rehearsal does not qualify application compatibility or NAS power-loss
+durability. Keep the old writer and its claim intact until cutover.
 
 Read the average and maximum times in milliseconds. With
 [rate-limited pgbench](https://www.postgresql.org/docs/14/pgbench.html),

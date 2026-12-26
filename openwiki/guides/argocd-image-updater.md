@@ -5,7 +5,7 @@ description: "Argo CD Image Updater for the homelab."
 tags: [homelab, guides]
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T12:21:09.152Z
+    at: 2026-12-26T12:51:48.004Z
 sources:
   - id: openwiki-source-b365e20c986837a0fe855cc6
     resource: repo://clusters/homelab/apps/argocd-image-updater/promotion.py
@@ -15,7 +15,7 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/seerr/stack.hcl
   - id: openwiki-source-c0298bf2a9abe434d64356e2
     resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf
-generated: { by: "codex", at: "2026-12-26T12:21:09.152Z" }
+generated: { by: "codex", at: "2026-12-26T12:51:48.004Z" }
 ---
 
 # Argo CD Image Updater
@@ -184,7 +184,14 @@ through the [media reader](../../clusters/homelab/apps/media-postgres/media-upda
 Require a healthy, synced Application and ready Deployment. Bazarr can
 update its template at zero replicas. Check config backups for Radarr,
 Sonarr and Bazarr, plus PostgreSQL backup and restore verification for
-the three Servarr apps. Successful Jobs must be at most 30 hours old.
+the three Servarr apps. Each required CronJob must be enabled and idle.
+Its latest scheduled run must have succeeded within a 30-hour window
+measured from the scheduled time. The PostgreSQL verifier must be
+scheduled after the latest backup finished. A fresh dump therefore
+holds updates until its verification succeeds. The adapter repeats
+these checks before returning a pending digest. CronJob timestamps
+establish ordering. Compare private backup IDs to prove which dump
+was restored during a migration.
 
 Each attempt records the last healthy digest and Deployment identity in
 `/history/media-<app>-v1.json`. Only a failed sync with the same ready

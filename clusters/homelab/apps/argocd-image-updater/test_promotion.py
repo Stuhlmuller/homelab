@@ -277,14 +277,26 @@ class MediaTests(unittest.TestCase):
         }
         self.job = {
             "spec": {},
-            "status": {"lastSuccessfulTime": "1970-01-01T00:00:01Z"},
+            "status": {
+                "lastScheduleTime": "1970-01-01T00:00:00Z",
+                "lastSuccessfulTime": "1970-01-01T00:00:01Z",
+            },
+        }
+        self.restore = {
+            "spec": {},
+            "status": {
+                "lastScheduleTime": "1970-01-01T00:00:02Z",
+                "lastSuccessfulTime": "1970-01-01T00:00:03Z",
+            },
         }
         self.enterContext(
             patch.object(
                 p,
                 "kubernetes",
                 side_effect=lambda path: (
-                    self.job
+                    self.restore
+                    if path.endswith("/media-postgres-restore-verification")
+                    else self.job
                     if "cronjobs/" in path
                     else self.deploy
                     if "deployments/" in path
@@ -338,12 +350,38 @@ class MediaTests(unittest.TestCase):
         self.now.return_value = 1000
         self.assertEqual(p.media_digest("sonarr", self.new), self.new)
 
+    def test_restore_must_start_after_latest_backup(self):
+        self.job["status"]["lastSuccessfulTime"] = "1970-01-01T00:00:03Z"
+        for name in ("sonarr", "radarr", "prowlarr"):
+            self.assertFalse(p.backups_current(name, 1000))
+        self.assertTrue(p.backups_current("bazarr", 1000))
+
+    def test_latest_scheduled_attempt_must_succeed(self):
+        for job in (self.job, self.restore):
+            with patch.dict(job["status"], lastScheduleTime="1970-01-01T00:01:00Z"):
+                self.assertFalse(p.backups_current("sonarr", 1000))
+            with patch.dict(job["status"], active=[{"name": "running"}]):
+                self.assertFalse(p.backups_current("sonarr", 1000))
+            with patch.dict(job["status"], clear=True):
+                self.assertFalse(p.backups_current("sonarr", 1000))
+
+    def test_delayed_completion_cannot_refresh_an_old_schedule(self):
+        self.assertTrue(p.backups_current("sonarr", 30 * 3600))
+        self.assertFalse(p.backups_current("sonarr", 30 * 3600 + 1))
+
+    def test_pending_digest_rechecks_recovery(self):
+        self.assertEqual(p.media_digest("sonarr", self.new), self.new)
+        self.restore["spec"]["suspend"] = True
+        self.assertIsNone(p.media_digest("sonarr", self.new))
+
     def test_delayed_release_and_completion(self):
         repo = "mirror/linuxserver/sonarr"
         path = "/v2/" + repo + "/manifests/latest"
         self.assertIsNone(p.delayed_digest(repo, "latest", path, self.new))
         self.now.return_value += p.WAIT
-        self.job["status"]["lastSuccessfulTime"] = "1970-01-08T00:00:01Z"
+        for job in (self.job, self.restore):
+            for key, value in job["status"].items():
+                job["status"][key] = value.replace("1970-01-01", "1970-01-08")
         self.assertEqual(p.delayed_digest(repo, "latest", path, self.new), self.new)
         self.assertEqual(p.delayed_digest(repo, "latest", path), self.new)
         self.param["value"] = "latest@" + self.new

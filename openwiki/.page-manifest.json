@@ -65,11 +65,11 @@
       "completedRunId": "ee0d6bab-44d5-4c16-aad7-478d46a42714"
     },
     "/openwiki/guides/argocd-image-updater.md": {
-      "pageVersion": "sha256:02421f9316f00acb8ebf48101ca83d793e47fe7deefab4e258684462183776d7",
+      "pageVersion": "sha256:791d0d3346632c8f3a395d7308b4c634aa418f049becd5ad63aee65c7ae27369",
       "completedBy": "codex",
-      "completedRunId": "68934e09-a132-4b8a-adfa-8674e4c5e5a7",
-      "gitHead": "1eb8c8d750974b5fd73d5c7cb7827960b413dbe5",
-      "sourceFingerprint": "sha256:49177cfd60eb96dde05a1b9c322fb2b03ec3edb5717c61f1b1a7c5ce91afd6bb"
+      "completedRunId": "7a04f297-9fa5-40ec-80f7-6dcd759db5fa",
+      "gitHead": "8d10d91105470e77a0c9179f56e687c490553b66",
+      "sourceFingerprint": "sha256:0122e134006eb901d41ded03f15bd811678639387fe698e16abe09458cc5c4e0"
     },
     "/openwiki/guides/arr-playback-policy.md": {
       "gitHead": "a3d39823d95c85cdb216cc685beaf518b396cfc7",
@@ -177,11 +177,11 @@
       "completedRunId": "d61ab1f5-285c-4ed8-a17a-3b49ec951683"
     },
     "/openwiki/guides/storage-nfs.md": {
-      "gitHead": "c804b3ba759458cc7db421b5de0b0e79691d7745",
-      "sourceFingerprint": "sha256:3fd7b1e86d1c3014b41afc655194f07e290e1bf076d3dc979ba997f6996ed63d",
-      "pageVersion": "sha256:f7e1cac45c9d39dd092ca624b00723f855f75662984bc9389334e26279f8d240",
+      "pageVersion": "sha256:d111c100d9349e21d5e48a6c46cdc85b59ea6693734ee2952ce2fef353f6344e",
       "completedBy": "codex",
-      "completedRunId": "4f99e316-3ddd-4550-8743-99e4cc622fbc"
+      "completedRunId": "7a04f297-9fa5-40ec-80f7-6dcd759db5fa",
+      "gitHead": "8d10d91105470e77a0c9179f56e687c490553b66",
+      "sourceFingerprint": "sha256:0122e134006eb901d41ded03f15bd811678639387fe698e16abe09458cc5c4e0"
     },
     "/openwiki/guides/talos-control-plane-maintenance.md": {
       "gitHead": "a101a6637dedc3171e9da3b5623c37e333f82a8e",
