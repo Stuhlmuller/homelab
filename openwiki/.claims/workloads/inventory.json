@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:6be9a85ffa241eaf45bda6ab5ef95136f8f64e00da8912f9e8c2f0caca97e6b8",
+  "pageVersion": "sha256:c4ddb23607bf955033847bf189eb78756bcf186030e2c2c769b2729c1c2e34b7",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
@@ -88,7 +88,7 @@
     },
     {
       "id": "claim_bbfe3bc5163448b29e7b9c8edc6623cb",
-      "statement": "Mastodon declares local PostgreSQL and Redis storage and retains backup and restore schedules.",
+      "statement": "Mastodon declares local PostgreSQL and Redis storage and retains backup and restore schedules. The separate 3Gi mastodon-postgres-debian13-local claim is reserved for logical restores.",
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/mastodon/kustomization.yaml",
@@ -96,7 +96,7 @@
         },
         {
           "resource": "repo://clusters/homelab/apps/mastodon/storage.yaml",
-          "version": "repo-file-v1:sha256:abeea4305b5f972a228162b1e786cacbe12eb797aec1c712ff8085604340cff7"
+          "version": "repo-file-v1:sha256:c8c8ceab9f6358ad588b6c0e9fce19afa6af3ac6958a2f8df90fac2cabc8652d"
         }
       ]
     },
@@ -409,6 +409,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T20:07:11.304Z"
+    "at": "2026-12-26T20:22:07.906Z"
   }
 }
