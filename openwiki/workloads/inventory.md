@@ -16,6 +16,8 @@ sources:
     resource: repo://clusters/homelab/apps/deluge/restore-verification.yaml
   - id: openwiki-source-653e94c230cb8a02b742f512
     resource: repo://clusters/homelab/apps/deluge/values.yaml
+  - id: openwiki-source-6aff74497734a370f2791b2e
+    resource: repo://clusters/homelab/apps/freqtrade/backup.yaml
   - id: openwiki-source-7a1b116941a424d0bb379dad
     resource: repo://clusters/homelab/apps/freqtrade/config.json
   - id: openwiki-source-667f1a7ed310309a95a864e7
@@ -128,10 +130,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/traefik/stack.hcl
   - id: openwiki-source-c930834bd7a98c0fced6f108
     resource: repo://projects/deluge-metrics/daemon-status.py
-generated: { by: "codex", at: "2026-12-27T07:08:30.058Z" }
+generated: { by: "codex", at: "2026-12-27T08:06:29.937Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T07:56:20.173Z
+    at: 2026-12-27T08:09:11.080Z
 ---
 
 # Workload Inventory
@@ -484,11 +486,19 @@ The daily simulation does not model all intraday fills or slippage.
 
 Use `kubectl -n automation logs deploy/freqtrade` to check exchange startup
 and the running heartbeat. The retained `freqtrade-local` claim stores
-`tradesv3.dryrun.sqlite` on Acer under `/var/lib/freqtrade`. Paper history has
-no scheduled backup. To preserve it off-node, use SQLite's online backup
-before maintenance. To recover it, stop the single writer, restore the SQLite
-backup into a replacement retained local volume, then resume the Deployment
-and verify the dry-run heartbeat.
+`tradesv3.dryrun.sqlite` on Acer under `/var/lib/freqtrade`. The
+[online backup](../../clusters/homelab/apps/freqtrade/backup.yaml) runs daily
+at 10:45 UTC. It reads the live database without stopping the bot and keeps
+seven weekday slots on the retained QNAP claim `freqtrade-backups`. Before
+replacing a slot it compares the readback byte for byte and restores it in
+memory to check integrity, foreign keys and the trades and orders tables.
+
+Before maintenance, check the last successful `automation/freqtrade-backup`
+Job. For recovery, stop the single writer and preserve the original claim.
+Copy the newest verified `history-<weekday>.sqlite` by modification time to
+an empty replacement volume as `tradesv3.dryrun.sqlite` owned by UID 1000.
+Check the copy with `freqtrade show-trades` using its explicit SQLite URL,
+then resume the Deployment and verify the dry-run heartbeat.
 
 ### Pinchflat storage and recovery
 

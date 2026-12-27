@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:c0f990470ee5a407e59184cef5ab57e0fa05a115fcbf3b60d40b3ed04c0c44a1",
+  "pageVersion": "sha256:addffb9fb0ed7585bdbbed20d6aa6178c2088f0a14e26b6da8a8c5108d53b8df",
   "claims": [
     {
       "id": "claim_0c892e80af0141478bd286bcbb3f9366",
@@ -215,7 +215,7 @@
       ]
     },
     {
-      "id": "claim_9ff1c4ad262e4ab4baec28f9bbfb1cf0",
+      "id": "claim_1f205615ae62406aa311c808445151fd",
       "statement": "The retained media-postgres-dhi18 volume binds a separate 20 GiB claim to /var/lib/media-postgres-dhi18 on acer.",
       "evidence": [
         {
@@ -227,6 +227,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T08:13:04.814Z"
+    "at": "2026-12-27T08:14:29.565Z"
   }
 }

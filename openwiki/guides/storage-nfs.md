@@ -42,10 +42,10 @@ sources:
     resource: repo://clusters/homelab/platform/image-policy/backup-ownership.yaml
   - id: openwiki-source-b8e8b7405b7234a1ce62dc56
     resource: repo://clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml
-generated: { by: "codex", at: "2026-12-27T08:13:04.814Z" }
+generated: { by: "codex", at: "2026-12-27T08:14:29.565Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T08:13:04.814Z
+    at: 2026-12-27T08:14:29.565Z
 ---
 
 # NFS Storage
