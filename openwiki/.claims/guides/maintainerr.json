@@ -1,14 +1,22 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a0bf763f3ee2ad3a04a75a996f725199b4f031250fa86a2e52343161021c6a0e",
+  "pageVersion": "sha256:10815d8169be6f0e5e9a295dd49d222063adee4c1364a12565c92dae9bd90437",
   "claims": [
     {
       "id": "claim_be89cb6f08ce47508302ec903fcce5fd",
       "statement": "Maintainerr requests one replica and its Kustomization includes the private route, scheduled backup, initial backup and reconciliation jobs.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/maintainerr/kustomization.yaml#L7-L27",
-          "version": "repo-lines-v1:sha256:2fdfcd86f39b9ea9d4a26acd77e579261eafa58a3036059f694186e42b6e00c1:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ2NWRlMzQwNzNjMDJiYTRjNTFkNzljODA1OGFlN2M4MGJkMzc1NDJkYjhhZjFiMTk0YTAwOTQ1ZDhhMWFmYTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhZDIwMWZiMmQ2NzQzNmMxMDE0NmRhNmIwYjNiMmVlNDdhM2U0MWQwNmJlMjIzNzI4YjU1YjA4ZjhjYjYyNzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM5ZThmZGQ0NDUzYTNjMDU5NTA4MzllMmUxOTA5ZTlkYmRiYTEwMWI0NjQ2MDU2ZTgwMzA3NDE5NWQyOTE2MWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZmMWRmMzlkZjdmNWJjZjIxMDZjNzAyYWI4NGJjOGU4ZWE2MGQ4MDU0OTZiMmVlYTY3ZmE4YjgwMDlkMGQ3Y2MifQ"
+          "resource": "repo://clusters/homelab/apps/maintainerr/kustomization.yaml#L12-L12",
+          "version": "repo-lines-v1:sha256:70673bca477f8dffb38740ba544a8669904434c0ec705708594e45bfc6e0663a:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzA2NzNiY2E0NzdmOGRmZmIzODc0MGJhNTQ0YTg2Njk5MDQ0MzRjMGVjNzA1NzA4NTk0ZTQ1YmZjNmUwNjYzYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzA2NzNiY2E0NzdmOGRmZmIzODc0MGJhNTQ0YTg2Njk5MDQ0MzRjMGVjNzA1NzA4NTk0ZTQ1YmZjNmUwNjYzYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDRiNWQxYWZmZmFmYmU2NTAyYzZjOTc4YTg1ZWY0MDk3ZmU3YjVhZjdmZmNjODdkMjYzNDFkNGM3MjAzZDM3OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjk0ZDBlNjczNWIxODQ5OWM4ZDE2ZDFiMDQwMjBhM2RkZjQwMjdmYWYxZDUyMGY2MWQ0Nzk2YzIzZGE0NjZhZSJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/maintainerr/kustomization.yaml#L18-L19",
+          "version": "repo-lines-v1:sha256:9874dbad09217d35e800f5767371565675043145a6933e695cbddb1bbaf22bcf:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDIxNzMyYzNiM2NlZjg4NWRmZGJlNTQyMTMzYzJhN2VhMzgwZWNhYmYzZjY2ZDEzYmNiZWRiZGViZGUzMGY1NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjc5MTY0NjY5NjkxMzRkYTI0N2RhMGQwZDZjNThjOTI4N2I0OWQwNzNiODhjYWViOWU5ZjI3MjkxZTU3YTdlNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzA0NjY2YjQwMTUyM2VlZThjYmVlNjUzMmY3Mjk0MWNlMDE0NjZlNzBjOWRjZjNlZDYzOTE2MWJkNWY3ODllNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjcxZDUwNmRjYzhhZDk2YzY5MGU1YjkwMGI0YTI4OWI5OWU0YWNmZmY5ZjdlYTA0MTUzM2M4ZmRjNjJiMTBiOCJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/maintainerr/kustomization.yaml#L22-L22",
+          "version": "repo-lines-v1:sha256:761cb8983d80382415d902209880381eff8b965dcae2ccb45f6c6c3b1ad33276:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzYxY2I4OTgzZDgwMzgyNDE1ZDkwMjIwOTg4MDM4MWVmZjhiOTY1ZGNhZTJjY2I0NWY2YzZjM2IxYWQzMzI3NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzYxY2I4OTgzZDgwMzgyNDE1ZDkwMjIwOTg4MDM4MWVmZjhiOTY1ZGNhZTJjY2I0NWY2YzZjM2IxYWQzMzI3NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDljNDFlODdhOTk5MjgwOTkxMzhiZTMyNDc2ZGExMjRmODVlYTE5ZGM5ZmVmNmYxNTA3MmNmODNiM2YxOWY0YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzM4M2YxM2FjNzZmMWQyNjEzMGM0M2E2MDE2NThhOTRjN2Y0MjIwMDdmYzNkNDkxMjVhYjU1ZGY1ZjViYzExMiJ9"
         },
         {
           "resource": "repo://clusters/homelab/apps/maintainerr/values.yaml#L3-L5",
@@ -83,6 +91,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T00:01:52.709Z"
+    "at": "2026-12-27T06:28:55.484Z"
   }
 }

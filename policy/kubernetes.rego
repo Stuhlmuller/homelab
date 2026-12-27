@@ -385,6 +385,7 @@ tailnet_gateways := {
 	"langfuse": {"namespace": "langfuse", "hostname": "langfuse.stinkyboi.com"},
 	"litellm": {"namespace": "ai", "hostname": "litellm.stinkyboi.com"},
 	"maintainerr": {"namespace": "media", "hostname": "maintainerr.stinkyboi.com"},
+	"pinchflat": {"namespace": "media", "hostname": "pinchflat.stinkyboi.com"},
 	"n8n": {"namespace": "automation", "hostname": "n8n.stinkyboi.com"},
 	"freqtrade": {"namespace": "automation", "hostname": "freqtrade.stinkyboi.com"},
 	"pinchflat": {"namespace": "media", "hostname": "pinchflat.stinkyboi.com"},

@@ -26,8 +26,7 @@ metadata:
   annotations:
     checkov.io/skip1: CKV_K8S_40=Only the local volume ownership init runs as root.
     checkov.io/skip2: CKV_K8S_25=Only the local volume ownership init receives CHOWN.
-    checkov.io/skip3: CKV_K8S_22=Pinchflat updates yt-dlp in place in the upstream image.
-    checkov.io/skip4: CKV_K8S_35=Pinchflat reads its signing key through SECRET_KEY_BASE.
+    checkov.io/skip3: CKV_K8S_35=Pinchflat reads its signing key through SECRET_KEY_BASE.
 spec:
   replicas: 1
   strategy:
@@ -45,6 +44,7 @@ spec:
       automountServiceAccountToken: false
       imagePullSecrets:
         - name: harbor-proxy-ghcr-pull
+        - name: harbor-proxy-dockerhub-pull
       securityContext:
         seccompProfile:
           type: RuntimeDefault
@@ -64,17 +64,54 @@ spec:
             limits: {cpu: 100m, memory: 32Mi}
           volumeMounts:
             - {name: config, mountPath: /config}
-      containers:
-        - name: app
-          image: *pinchflat-image
-          securityContext:
+        - name: stage-pip
+          image: harbor.stinkyboi.com/proxy-dockerhub/library/python:3.14.10-alpine3.23@sha256:b89158e5d2a2d942d0d35130fbcc519237dc4471d9c710acecaa6d70f25b2606
+          command: [cp, -R, /usr/local/lib/python3.14/site-packages/pip, /tmp/]
+          securityContext: &restricted
+            readOnlyRootFilesystem: true
             runAsNonRoot: true
             runAsUser: 10001
             runAsGroup: 10001
             allowPrivilegeEscalation: false
             capabilities:
               drop: [ALL]
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {cpu: 100m, memory: 32Mi}
+          volumeMounts:
+            - {name: downloader, mountPath: /tmp}
+        - name: install-downloader
+          image: *pinchflat-image
+          securityContext: *restricted
+          command: [python3, -Bm, pip]
+          args:
+            - --isolated
+            - --disable-pip-version-check
+            - --no-cache-dir
+            - install
+            - --trusted-host=nora.nora.svc.cluster.local
+            - --no-index
+            - "--only-binary=:all:"
+            - --require-hashes
+            - --no-compile
+            - --upgrade
+            - --target=/tmp/tools
+            - --requirement=/packages/requirements.txt
           env:
+            - {name: PYTHONPATH, value: /tmp}
+          resources:
+            requests: {cpu: 50m, memory: 96Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+          volumeMounts:
+            - {name: downloader, mountPath: /tmp}
+            - {name: packages, mountPath: /packages, readOnly: true}
+      containers:
+        - name: app
+          image: *pinchflat-image
+          securityContext: *restricted
+          env:
+            - {name: PYTHONPATH, value: /opt/downloader}
+            - {name: RELEASE_TMP, value: /tmp}
             - name: SECRET_KEY_BASE
               valueFrom:
                 secretKeyRef:
@@ -103,7 +140,19 @@ spec:
           volumeMounts:
             - {name: config, mountPath: /config}
             - {name: downloads, mountPath: /downloads}
+            - {name: tmp, mountPath: /tmp}
+            - {name: plugin-config, mountPath: /etc/yt-dlp}
+            - {name: downloader, mountPath: /opt/downloader, subPath: tools, readOnly: true}
+            - {name: downloader, mountPath: /usr/local/bin/yt-dlp, subPath: tools/bin/yt-dlp, readOnly: true}
       volumes:
+        - name: downloader
+          emptyDir: {medium: Memory, sizeLimit: 96Mi}
+        - name: tmp
+          emptyDir: {medium: Memory, sizeLimit: 128Mi}
+        - name: plugin-config
+          emptyDir: {medium: Memory, sizeLimit: 1Mi}
+        - name: packages
+          configMap: {name: pinchflat-downloader}
         - name: config
           persistentVolumeClaim: {claimName: pinchflat-config}
         - name: downloads

@@ -114,11 +114,11 @@
       "completedRunId": "57a762fc-9edb-4b39-b5cb-8d0181753f81"
     },
     "/openwiki/guides/maintainerr.md": {
-      "gitHead": "0f39c6cb408241dd19afecba003cbf8a6bb26c40",
-      "sourceFingerprint": "sha256:64f31228d2a5d2303e4cc5514d90701ab638f8a18acf83ea63d535f4688b1b1d",
-      "pageVersion": "sha256:a0bf763f3ee2ad3a04a75a996f725199b4f031250fa86a2e52343161021c6a0e",
+      "pageVersion": "sha256:10815d8169be6f0e5e9a295dd49d222063adee4c1364a12565c92dae9bd90437",
       "completedBy": "codex",
-      "completedRunId": "65c281d9-6ff4-4456-b4b2-752f7d2af344"
+      "completedRunId": "b8053a70-6ac3-45e9-981a-f121b755170c",
+      "gitHead": "07bcf79e93a7a684cb5efdbb2237cf2f3fac5b7f",
+      "sourceFingerprint": "sha256:bdbdb2997f624b0dda161fa2963eb57b6951d661f719cfc6398f572b6554e827"
     },
     "/openwiki/guides/networking-tailnet-ingress.md": {
       "gitHead": "e7694c67b2288c3d2f4b834a5d836e04221b0ffd",
@@ -478,11 +478,11 @@
       "completedRunId": "e7d2a2e4-280b-46e8-878d-02ce8a4a51f9"
     },
     "/openwiki/workloads/inventory.md": {
-      "pageVersion": "sha256:0fc1ee4d27ece493acc581c215982d5a0f8b2b8ceb225602d1b891ddfc849b39",
+      "pageVersion": "sha256:cc7d1773ab6d634169a6d03eba4ff106410d986c497c83ecda2609d54d1a11ca",
       "completedBy": "codex",
-      "completedRunId": "68163bc7-6946-47a2-bba1-0109608f1f8a",
-      "gitHead": "022517c0cc85dab8f7bd92412d4eada56b2bccce",
-      "sourceFingerprint": "sha256:c03ed7960b8898b0068f64add38a2dc870a58a508df4188fdc8b4142eb0cd538"
+      "completedRunId": "b8053a70-6ac3-45e9-981a-f121b755170c",
+      "gitHead": "07bcf79e93a7a684cb5efdbb2237cf2f3fac5b7f",
+      "sourceFingerprint": "sha256:bdbdb2997f624b0dda161fa2963eb57b6951d661f719cfc6398f572b6554e827"
     }
   }
 }
