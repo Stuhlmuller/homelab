@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:0e30c7840ca83c7803bb41efd694fc76585afb34a23925f70e2bfb203942b276",
+  "pageVersion": "sha256:3395cabe36a50ed5885266ed0bf0d348ce53356736916545c012ddcce7c25f8c",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
@@ -412,7 +412,7 @@
     },
     {
       "id": "claim_52bf8616a5ab411aa25e6206eb3ff207",
-      "statement": "Pinchflat runs as a single replica in media and stores its SQLite configuration on a retained local volume on zimaboard-1, with downloads on a separate retained QNAP NFSv4.1 claim.",
+      "statement": "Pinchflat is scaled to zero for offline capture in media. Its SQLite configuration uses a retained local volume on zimaboard-1 and downloads use a separate retained QNAP NFSv4.1 claim.",
       "evidence": [
         {
           "resource": "repo://IaC/homelab/us-west-2/apps/pinchflat/stack.hcl#L16-L20",
@@ -428,7 +428,7 @@
         },
         {
           "resource": "repo://clusters/homelab/apps/pinchflat/deployment.yaml#L22-L33",
-          "version": "repo-lines-v1:sha256:686562815fe03f14816ad6ad26b1fe3680c9aa28be274da0bacdd7d58c32434c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJlMTUyNTlhYTJkOTc4ZjdhZmZiZjIwMDA5NDVjOTcyZWJmMGJlZWQwZTJkY2I3YjBjNDkwZWUzMzg3MWYxMjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc5YWNkOWEyOGM1ZTVhNjRlNzEyZjQ3OTZlMjUwZjMzMmJjOTNkODI0NThmNDliZDBiNjVmNDBlMjIxOTM2ZTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUwMmE1YTY4YzZmZWM1OTFhYmUwZWNkM2M4MDE5YWZiNjBkM2I4ZGQ2MDY0ZmU1M2RlOWRiM2EwOTMzYzI5ZmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgyNmY4NmM0YWRlOWIxZTIxODI4OWZkZDk0YTAyN2QwYjMwOWM3NjAyMTY5NDExYzUyM2IxNjg1MGNmNTIxM2EifQ"
+          "version": "repo-lines-v1:sha256:1b0f3bd1e5c92ea75164ef27711ca3651c7cfa69fa803950c8738a4255075d7c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJlMTUyNTlhYTJkOTc4ZjdhZmZiZjIwMDA5NDVjOTcyZWJmMGJlZWQwZTJkY2I3YjBjNDkwZWUzMzg3MWYxMjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc5YWNkOWEyOGM1ZTVhNjRlNzEyZjQ3OTZlMjUwZjMzMmJjOTNkODI0NThmNDliZDBiNjVmNDBlMjIxOTM2ZTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUwMmE1YTY4YzZmZWM1OTFhYmUwZWNkM2M4MDE5YWZiNjBkM2I4ZGQ2MDY0ZmU1M2RlOWRiM2EwOTMzYzI5ZmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgyNmY4NmM0YWRlOWIxZTIxODI4OWZkZDk0YTAyN2QwYjMwOWM3NjAyMTY5NDExYzUyM2IxNjg1MGNmNTIxM2EifQ"
         },
         {
           "resource": "repo://clusters/homelab/apps/pinchflat/storage.yaml#L43-L55",
@@ -633,6 +633,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T09:48:23.489Z"
+    "at": "2026-12-27T09:56:39.704Z"
   }
 }
