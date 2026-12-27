@@ -68,6 +68,8 @@ sources:
     resource: repo://clusters/homelab/apps/pinchflat/backup.yaml
   - id: openwiki-source-0f57e78098b4d688438783a7
     resource: repo://clusters/homelab/apps/pinchflat/deployment.yaml
+  - id: openwiki-source-58cd2c4d7638aec4695b569f
+    resource: repo://clusters/homelab/apps/pinchflat/kustomization.yaml
   - id: openwiki-source-d8138bed91796d89be8e58fb
     resource: repo://clusters/homelab/apps/pinchflat/recovery.yaml
   - id: openwiki-source-62df7b0ab09141ec1d7b7bc7
@@ -90,6 +92,10 @@ sources:
     resource: repo://clusters/homelab/apps/seerr/networkpolicy.yaml
   - id: openwiki-source-9dd0dab78c183536d3dad5c2
     resource: repo://clusters/homelab/apps/seerr/values.yaml
+  - id: openwiki-source-0dbbf5ac4c6d6ddb4fa05834
+    resource: repo://clusters/homelab/apps/shelfmark/backup.yaml
+  - id: openwiki-source-1ba637325e6c503595c0264f
+    resource: repo://clusters/homelab/apps/shelfmark/kustomization.yaml
   - id: openwiki-source-9d32b60de5963b62b25accdf
     resource: repo://clusters/homelab/apps/shelfmark/recovery.yaml
   - id: openwiki-source-8412fea3ae511bb478ea11c7
@@ -100,6 +106,8 @@ sources:
     resource: repo://clusters/homelab/argocd/self-management/renovate-priority.yaml
   - id: openwiki-source-30703fd1ee18fa73b9d07dc5
     resource: repo://clusters/homelab/components/publish-gateway/kustomization.yaml
+  - id: openwiki-source-e09d04cd4efdc85eab781573
+    resource: repo://clusters/homelab/components/sqlite-online-backup/kustomization.yaml
   - id: openwiki-source-c071f0a75793c76e7f880496
     resource: repo://clusters/homelab/platform/dns/coredns-configmap.yaml
   - id: openwiki-source-45967fd30b5845212c1a62be
@@ -140,10 +148,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/traefik/stack.hcl
   - id: openwiki-source-c930834bd7a98c0fced6f108
     resource: repo://projects/deluge-metrics/daemon-status.py
-generated: { by: "codex", at: "2026-12-27T14:36:17.074Z" }
+generated: { by: "codex", at: "2026-12-27T14:47:24.441Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T14:36:17.074Z
+    at: 2026-12-27T14:47:24.441Z
 ---
 
 # Workload Inventory
@@ -524,7 +532,11 @@ or [Shelfmark recovery](../../clusters/homelab/apps/shelfmark/recovery.yaml)
 in the media namespace. Each app has a retained 5 GiB QNAP claim named
 `<app>-config-backups` and a tokenless `<app>-recovery` service account.
 Cilium denies ingress and egress for these accounts. The claims hold
-operator captures and have no automatic refresh.
+operator captures. Full configuration archives require an offline capture.
+The [Shelfmark job](../../clusters/homelab/apps/shelfmark/backup.yaml)
+is suspended pending [recovery verification](../../clusters/homelab/apps/shelfmark/README.md#storage-and-recovery).
+Its 14:51 UTC schedule targets `users.db` and publishes only encrypted,
+signed snapshots.
 
 For temporary recovery Pods, set `priorityClassName: renovate-batch`.
 Check the admitted Pod with a server dry run before starting it. Expect

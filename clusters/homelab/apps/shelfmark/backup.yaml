@@ -1,0 +1,76 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: shelfmark-database-backup
+  namespace: media
+  labels: &labels
+    app.kubernetes.io/name: shelfmark-database-backup
+    homelab.stuhlmuller.dev/batch: exclusive
+spec:
+  suspend: true
+  schedule: "51 14 * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 300
+      backoffLimit: 1
+      template:
+        metadata:
+          labels: *labels
+        spec:
+          serviceAccountName: shelfmark-recovery
+          automountServiceAccountToken: false
+          priorityClassName: renovate-batch
+          restartPolicy: Never
+          imagePullSecrets:
+            - name: harbor-proxy-ghcr-pull
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 11000
+            runAsGroup: 11000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: backup
+              image: harbor.stinkyboi.com/proxy-ghcr/calibrain/shelfmark-lite:v1.9.1@sha256:3c48526d7db3e028130854b0d77fb16102e64afd873a90ce308c0319312c0701
+              command: [python3, -IBc]
+              env:
+                - {name: APP, value: shelfmark}
+                - {name: DATABASE, value: users.db}
+                - {name: REQUIRED_TABLES, value: "users"}
+              resources:
+                requests:
+                  cpu: 25m
+                  memory: 48Mi
+                limits:
+                  cpu: 250m
+                  memory: 48Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              volumeMounts:
+                - {name: certificates, mountPath: /certificates, readOnly: true}
+                - {name: config, mountPath: /source, readOnly: true}
+                - {name: scratch, mountPath: /scratch}
+                - {name: backups, mountPath: /backups}
+          volumes:
+            - name: certificates
+              secret:
+                secretName: shelfmark-backup-certificates
+            - name: config
+              persistentVolumeClaim:
+                claimName: shelfmark-config
+                readOnly: true
+            - name: scratch
+              emptyDir:
+                medium: Memory
+                sizeLimit: 16Mi
+            - name: backups
+              persistentVolumeClaim:
+                claimName: shelfmark-config-backups

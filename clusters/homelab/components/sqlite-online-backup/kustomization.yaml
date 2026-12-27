@@ -1,0 +1,76 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+patches:
+  - target:
+      group: batch
+      version: v1
+      kind: CronJob
+      name: (pinchflat|shelfmark)-database-backup
+    patch: |-
+      apiVersion: batch/v1
+      kind: CronJob
+      metadata:
+        name: sqlite-online-backup
+      spec:
+        jobTemplate:
+          spec:
+            template:
+              spec:
+                containers:
+                  - name: backup
+                    args:
+                      - |
+                        from contextlib import closing
+                        from datetime import datetime, UTC
+                        import filecmp
+                        import os
+                        from pathlib import Path
+                        import shutil
+                        import sqlite3
+                        import subprocess
+                        import tempfile
+
+                        os.umask(0o077)
+                        source_path = Path("/source") / os.environ["DATABASE"]
+                        snapshot = Path("/scratch/snapshot.db")
+                        with closing(sqlite3.connect(source_path.as_uri() + "?mode=ro", uri=True)) as source:
+                            with closing(sqlite3.connect(snapshot)) as copy:
+                                source.backup(copy, pages=128)
+                                if copy.execute("PRAGMA journal_mode=DELETE").fetchone() != ("delete",):
+                                    raise RuntimeError("snapshot requires sidecars")
+                                if copy.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
+                                    raise RuntimeError("database integrity check failed")
+                                if copy.execute("PRAGMA foreign_key_check").fetchone():
+                                    raise RuntimeError("foreign key check failed")
+                                tables = {name for name, in copy.execute("SELECT name FROM sqlite_schema WHERE type='table'")}
+                                if not set(os.environ["REQUIRED_TABLES"].split()).issubset(tables):
+                                    raise RuntimeError("required tables missing")
+
+                        app = os.environ["APP"]
+                        if app == "shelfmark":
+                            signer = "/certificates/signer.pem"
+                            encrypted = snapshot.with_suffix(".enc")
+                            signed = snapshot.with_suffix(".cms")
+                            subprocess.run(["openssl", "cms", "-encrypt", "-binary", "-aes-256-gcm",
+                                            "-in", snapshot, "-outform", "DER", "-out", encrypted,
+                                            "/certificates/recipient.pem"], check=True)
+                            subprocess.run(["openssl", "cms", "-sign", "-binary", "-nodetach",
+                                            "-md", "sha256", "-signer", signer, "-inkey", signer,
+                                            "-in", encrypted, "-outform", "DER", "-out", signed], check=True)
+                            subprocess.run(["openssl", "cms", "-verify", "-verify_retcode", "-binary",
+                                            "-nointern", "-certfile", signer, "-CAfile", signer,
+                                            "-inform", "DER", "-in", signed, "-out", os.devnull], check=True)
+                            snapshot = signed
+                        elif app != "pinchflat" or source_path != Path("/source/db/pinchflat.db"):
+                            raise RuntimeError("unrecognized snapshot source")
+
+                        with tempfile.NamedTemporaryFile(dir="/backups") as pending:
+                            with snapshot.open("rb") as reader:
+                                shutil.copyfileobj(reader, pending)
+                            pending.flush()
+                            os.fsync(pending.fileno())
+                            if not filecmp.cmp(snapshot, pending.name, shallow=False):
+                                raise RuntimeError("snapshot readback failed")
+                            stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+                            os.link(pending.name, f"/backups/{app}-{stamp}{snapshot.suffix}")
+                        print(os.environ["APP"], "database backup verified")
