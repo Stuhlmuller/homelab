@@ -19,7 +19,8 @@ spec:
   failedJobsHistoryLimit: 3
   jobTemplate:
     spec:
-      activeDeadlineSeconds: 600
+      # Allow 30 minutes for both copies, NAS integrity checks and publication.
+      activeDeadlineSeconds: 1800
       backoffLimit: 1
       template:
         metadata:
