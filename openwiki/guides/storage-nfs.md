@@ -55,7 +55,7 @@ sources:
 generated: { by: "codex", at: "2026-12-27T08:27:22.010Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T13:23:10.324Z
+    at: 2026-12-27T19:04:40.234Z
 ---
 
 # NFS Storage
@@ -1390,10 +1390,12 @@ See [the rollout](https://github.com/Stuhlmuller/homelab/issues/2467) and
 
 ## Harbor OCI registry
 
-Harbor PostgreSQL uses `harbor-postgres-qnap`. Registry blobs use
+Harbor retains `harbor-postgres-qnap` and `harbor-postgres-dhi` across the
+PostgreSQL cutover. Confirm the live Pod mounts the claim selected by the
+StatefulSet before allowing writes. Registry blobs use
 `harbor-registry`, and the daily 03:35 Pacific backup writes checksummed globals
-and a logical database dump to `harbor-postgres-backup`. All three are
-separate retained NFS claims on the same QNAP. The `harbor-postgres-local`
+and a logical database dump to `harbor-postgres-backup`. All four claims use
+retained NFS storage on the same QNAP. The `harbor-postgres-local`
 volume on `acer` is the retained former database claim. Before serving from
 that claim, recover or reconcile writes accepted since cutover and verify the
 resulting recovery point.

@@ -13,7 +13,7 @@ sources:
 generated: { by: "codex", at: "2026-12-26T23:29:10.300Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T23:29:10.300Z
+    at: 2026-12-27T19:04:40.234Z
 ---
 
 # Independent application recovery (HOME-2)
@@ -63,7 +63,7 @@ require their own copies.
 | Kagent (retired) | [Retained QNAP claims](../runbooks/kagent-postgres-storage.md) | Offline | Preserve both claims and archived backups. |
 | AFFiNE (`apps/affine`) | NFS PostgreSQL 16/pgvector, blobs and config; dormant [protected paired checkpoint](affine-checkpoint.md) | 24h / 8h | Paired publication adapter accepts `globals.sql`, `affine.dump`, `blobs.tar`, `config.tar`, `capture.json`; fence all writers and verify the fence live, then capture one window; preserve ECDSA signing key and extensions. Ephemeral Redis/queued work loss needs approval |
 | n8n (`apps/n8n`, `apps/n8n-postgres`) | NFS DB, config and file-backed state; no independent scheduled set | 24h / 8h | Quiesce workflows/webhook writers, pair dump and files, retain the exact credential encryption key; disable outbound workflows during drill |
-| Harbor (`apps/harbor`) | Active DB (`harbor-postgres-qnap`), logical backups and registry blobs use separate claims on the same QNAP; Acer claim is retained from the prior layout | 24h / 8h | Fence pushes/GC and pair a verified DB dump with matching blobs. Keep independent copies outside QNAP, restore the encryption key and signing Secret separately, and retain the public verification key. DB dump excludes the private signing key. See [Harbor storage and recovery](storage-nfs.md#harbor-oci-registry) |
+| Harbor (`apps/harbor`) | Both database claims, logical backups and registry blobs share one QNAP. The former Acer claim is retained. | 24h / 8h | Fence pushes/GC and pair a verified DB dump with matching blobs. Keep independent copies outside QNAP, restore the encryption key and signing Secret separately, and retain the public verification key. DB dump excludes the private signing key. See [Harbor storage and recovery](storage-nfs.md#harbor-oci-registry) |
 | Langfuse (`apps/langfuse`) | NFS PostgreSQL/ClickHouse/Valkey; S3 raw events expire after 30d; protected one-shot PostgreSQL checkpoint and isolated restore [passed on October 25, 2026](https://github.com/Stuhlmuller/homelab/actions/runs/40178714316) | 24h / 8h | Before a move or retirement, coordinate fresh stopped-writer PostgreSQL, ClickHouse, Valkey and raw-object-version captures; independently restore them with the application encryption/salt secrets and verify startup/ingestion. Decide queue losses. The PostgreSQL-only receipt and lifecycle-managed raw-event bucket do not establish whole-service recovery |
 | Dispatcharr (retired) | Two retained NFS PVCs and a local encrypted checkpoint | Retained for recovery | Keep the application and database claims bound and preserve the upstream credential. The December 21 checkpoint includes PostgreSQL globals and dump plus the application files. Its isolated PostgreSQL 17 and archive restore passed. Offsite publication and full application recovery remain unverified |
 | OpenClaw (legacy, stopped; `apps/openclaw`) | Three retained local mounts on one node, NAS workspace/config and an independently verified versioned off-NAS retirement archive | Original proposal 24h / 8h; current retained-recovery target unconfirmed | Keep original writers fenced and claims read-only. Recover exact archive versions into isolated scratch and verify all roots and both SQLite databases. See the [legacy acceptance record](../evidence/openclaw-enterprise-acceptance.md) |
@@ -568,8 +568,7 @@ writer. Never start the old server on an upgraded data directory.
 ## Harbor database rehearsal
 
 Before changing the source of the existing PostgreSQL image, check a
-<!-- openwiki: broken internal link [../../clusters/homelab/apps/harbor/backup.sh] file "../../clusters/homelab/apps/harbor/backup.sh" does not exist. Fix the href or restore the target, then delete this comment. -->
-complete [logical backup](../../clusters/homelab/apps/harbor/backup.sh)
+complete [logical backup](../../clusters/homelab/apps/harbor/runtime/backup.sh)
 in isolation. Keep the live major version, image digest, data directory
 and retained claim unchanged. A database-only test cannot recover the
 registry. For disaster recovery and storage moves use the
