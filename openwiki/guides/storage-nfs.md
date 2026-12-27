@@ -22,6 +22,8 @@ sources:
     resource: repo://clusters/homelab/apps/langfuse/identity-chart/templates/local-storage.tpl
   - id: openwiki-source-499e30612cf955b856393a82
     resource: repo://clusters/homelab/apps/litellm/database/storage.yaml
+  - id: openwiki-source-6e922ce7182002d7ec94bae1
+    resource: repo://clusters/homelab/apps/media-postgres/local-storage.yaml
   - id: openwiki-source-6813c0ef0ae86abaeb225df1
     resource: repo://clusters/homelab/apps/media-postgres/verify-restore.sh
   - id: openwiki-source-96ea6d2065ec7eb8d95f3ffc
@@ -40,10 +42,10 @@ sources:
     resource: repo://clusters/homelab/platform/image-policy/backup-ownership.yaml
   - id: openwiki-source-b8e8b7405b7234a1ce62dc56
     resource: repo://clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml
-generated: { by: "codex", at: "2026-12-27T07:14:11.687Z" }
+generated: { by: "codex", at: "2026-12-27T08:14:29.565Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T07:14:11.687Z
+    at: 2026-12-27T08:14:29.565Z
 ---
 
 # NFS Storage
@@ -664,6 +666,10 @@ or application startup. Recheck both before switching storage.
   [Renovate runbook](renovate.md).
 - `media-postgres-local`, a retained static `hostPath` PV pinned to `acer` and
   backed by `/var/lib/media-postgres` on the Talos `EPHEMERAL` filesystem.
+  A separate 20 GiB claim,
+  `media-postgres-dhi18`, is reserved for PostgreSQL 18 on the same node at
+  `/var/lib/media-postgres-dhi18`. Keep the original volume intact for rollback
+  and retain off-node backups because both paths share a disk.
   The retained `media-postgres-qnap` claim remains an NFSv3 rehearsal target.
   The separate retained `media-postgres-restore-nfs41` claim is used only by
   the daily isolated restore verifier under the
