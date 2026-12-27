@@ -1,0 +1,42 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: harbor-recovery-local
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+    argocd.argoproj.io/sync-wave: "-4"
+spec:
+  accessModes: [ReadWriteOnce]
+  capacity:
+    storage: 144Gi
+  claimRef:
+    name: harbor-recovery-local
+    namespace: harbor
+  hostPath:
+    path: /var/lib/harbor-recovery
+    type: DirectoryOrCreate
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values: [acer]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: harbor-recovery-local
+  namespace: harbor
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+    argocd.argoproj.io/sync-wave: "-4"
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 144Gi
+  storageClassName: ""
+  volumeName: harbor-recovery-local
