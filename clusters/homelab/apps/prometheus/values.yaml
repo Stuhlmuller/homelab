@@ -122,7 +122,7 @@ prometheus:
       tag: 3.17.0-debian13@sha256:9bce8c6df62b38d881f8646d49ee0152b0c29060e40a8feb4c4705eac53402d5
     resources:
       requests:
-        memory: 1536Mi
+        memory: 1408Mi
     retention: 15d
     ruleSelectorNilUsesHelmValues: false
     ruleSelector: {}
