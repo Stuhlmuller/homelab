@@ -126,10 +126,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/traefik/stack.hcl
   - id: openwiki-source-c930834bd7a98c0fced6f108
     resource: repo://projects/deluge-metrics/daemon-status.py
-generated: { by: "codex", at: "2026-12-27T06:21:36.985Z" }
+generated: { by: "codex", at: "2026-12-27T06:34:06.662Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T06:35:06.923Z
+    at: 2026-12-27T06:36:44.039Z
 ---
 
 # Workload Inventory
@@ -467,6 +467,8 @@ mode and use public market data without exchange keys.
 Gateway. Sign in as `freqtrade` with the password in the `automation/freqtrade-ui`
 Kubernetes Secret. External Secrets generates the password, token signing key,
 and WebSocket token. Only the dedicated Envoy identity can reach the API Service.
+Compass discovers the Freqtrade card under **AI and Automation** from the
+HTTPRoute. Tailnet DNS publishes the canonical hostname to connected clients.
 
 The daily trend-filtered breakout uses the prior 20-session high for entries,
 a 100-session trend filter, the prior 10-session low for exits, and a 12% stop.
