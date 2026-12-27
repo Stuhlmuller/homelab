@@ -36,12 +36,23 @@ scheduled protection.
 
 ## Access and setup
 
-Maintainerr has no built-in login. Treat access to its UI as administrator
-access. Before resuming, verify that the
-[private route](../../clusters/homelab/apps/maintainerr/httproute.yaml)
-restricts access to intended administrators and forwards to port 6246.
-Test denial from an unauthorized client. A private hostname alone does
-not establish who can use the application.
+Maintainerr has no built-in login. Its dedicated
+[Tailscale HTTPS route](../../clusters/homelab/apps/maintainerr/httproute.yaml)
+uses Envoy browser OIDC for both the dashboard and its API. Pocket ID admits
+members of `media-admins` to the confidential `homelab-maintainerr` client.
+The only callback is `https://maintainerr.stinkyboi.com/oauth2/callback`.
+Use `/oauth2/logout` to sign out of the gateway session.
+
+The [generated client credential](../../clusters/homelab/apps/maintainerr/oidc.yaml)
+is retained for the life of the client. During a registration window,
+`python3 scripts/pocket-id-clients.py --maintainerr` registers that credential
+and verifies the exact callback, PKCE, group restriction and expected group
+membership. Retire temporary provisioning access after registration.
+
+The gateway forwards authenticated requests to port 6246. The PostSync job
+and Kuma readiness monitor use the internal Service through their existing
+workload identities. The browser gateway has no API or readiness exception.
+Keep the former Traefik route retired during recovery.
 
 The PostSync job tests Sonarr and Radarr and reconciles the named
 `homelab-sonarr` and `homelab-radarr` integrations using API keys from their
@@ -115,9 +126,14 @@ monitoring in the review. Raising the replica count alone leaves those
 checks incomplete.
 
 After protected delivery, verify Argo's exact revision, the Deployment,
-`maintainerr-reconcile` and initial-backup hooks, `/api/health/ready`, and private
-UI access. `/api/health/live` checks the process; `/api/health/ready` also checks
-SQLite. Health does not establish Plex authentication or completed library setup.
+`maintainerr-reconcile` and initial-backup hooks, and the dedicated gateway's
+SecurityPolicy. From a fresh browser session, requests to both `/` and
+`/api/health/ready` should redirect to Pocket ID. Sign in with a
+`media-admins` passkey and confirm the dashboard loads and the same-origin
+readiness API returns HTTP 200. An unassigned account should be denied.
+Check Kuma's internal readiness and workload monitors independently.
+`/api/health/live` checks the process, and `/api/health/ready` also checks SQLite.
+Health does not establish Plex authentication or completed library setup.
 Confirm all three reconciled integrations exist and the backup hook logs a
 verified SQLite snapshot. Check both operations in the hook logs.
 The shared bootstrap uses Node's `import.meta.main` so its entrypoint also runs
