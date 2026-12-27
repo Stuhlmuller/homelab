@@ -3,15 +3,17 @@ type: runbook
 title: "Portable workload balancing"
 description: "Portable workload balancing in the homelab."
 tags: [homelab, operations]
-verified:
-  - by: openwiki/0.7.0
-    at: 2026-12-26T09:33:31.331Z
 sources:
+  - id: openwiki-source-b365e20c986837a0fe855cc6
+    resource: repo://clusters/homelab/apps/argocd-image-updater/promotion.py
   - id: openwiki-source-2a833e89d94ac47cee876dae
     resource: repo://clusters/homelab/apps/descheduler/values.yaml
   - id: openwiki-source-67006b7380b95bcd184a23b1
     resource: repo://IaC/homelab/us-west-2/apps/descheduler/stack.hcl
-generated: { by: "codex", at: "2026-12-26T09:33:31.331Z" }
+generated: { by: "codex", at: "2026-12-26T23:39:18.034Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-27T00:02:59.344Z
 ---
 
 # Portable workload balancing
@@ -216,12 +218,13 @@ Check the freshness monitor and the next two scheduled runs.
 
 ## Validation and rollback
 
-Image Updater tracks the Harbor `0.37-debian13` channel through
-`image.repository` and `image.tag`. After the
-[promotion delay](../guides/argocd-image-updater.md#seven-day-promotion),
+Image Updater discovers the `0.37-debian13` channel through the Harbor
+DHI proxy and writes `image.repository` and `image.tag`. The Linux/amd64
+manifest must be cached and have a successful Trivy scan before promotion.
+After the [promotion delay](../guides/argocd-image-updater.md#seven-day-promotion),
 compare the Application override, CronJob template and next Job's image.
-Verify the runtime image ID matches the approved index digest or the
-node's platform manifest within it. To recover, pause image updates and
+Verify the runtime image ID matches the approved platform digest. To recover,
+pause image updates and
 restore the previous repository, tag and digest. Keep the activation setting
 separate. Changing the runner channel also requires checking Kubernetes
 compatibility and the chart command.
