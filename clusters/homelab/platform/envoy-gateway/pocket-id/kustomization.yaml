@@ -20,6 +20,10 @@ patches:
                 k8s:gateway.envoyproxy.io/owning-gateway-name: radarr
             - matchLabels:
                 k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+                io.cilium.k8s.policy.serviceaccount: envoy-media-maintainerr-febc77d8
+                k8s:gateway.envoyproxy.io/owning-gateway-name: maintainerr
+            - matchLabels:
+                k8s:io.kubernetes.pod.namespace: envoy-gateway-system
                 io.cilium.k8s.policy.serviceaccount: envoy-automation-adguard-admin-2678c401
                 k8s:gateway.envoyproxy.io/owning-gateway-name: adguard-admin
             - matchLabels:
@@ -85,6 +89,7 @@ patches:
                 principals:
                   - cluster.local/ns/dawarich/sa/dawarich
                   - cluster.local/ns/envoy-gateway-system/sa/envoy-media-radarr-f1e44e77
+                  - cluster.local/ns/envoy-gateway-system/sa/envoy-media-maintainerr-febc77d8
                   - cluster.local/ns/envoy-gateway-system/sa/envoy-automation-adguard-admin-2678c401
                   - cluster.local/ns/envoy-gateway-system/sa/envoy-monitoring-uptime-kuma-27777bf7
                   - cluster.local/ns/envoy-gateway-system/sa/envoy-media-sonarr-f3b53655

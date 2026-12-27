@@ -15,7 +15,7 @@ sources:
 generated: { by: "codex", at: "2026-12-26T23:29:10.300Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T23:29:10.300Z
+    at: 2026-12-27T06:34:06.662Z
 ---
 
 # Pocket ID enrollment and recovery
@@ -398,7 +398,7 @@ ownership before restoring that marker on a fresh issuer.
 2. In [Groups](https://id.stinkyboi.com/settings/admin/user-groups) add
    the user to the client group in the table. The previous pilot groups
    no longer grant access. Grant `media-admins` only
-   to someone trusted to operate **all four** shared media consoles.
+   to someone trusted to operate the shared media consoles, including Maintainerr.
    Grant `infrastructure-admins` only to trusted DNS administrators.
    It grants full AdGuard console and control API access.
    General membership, including `homelab-users` and `homelab-admins`,

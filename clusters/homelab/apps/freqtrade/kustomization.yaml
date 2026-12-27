@@ -4,6 +4,7 @@ namespace: automation
 components:
   - ../../components/ambient-gateway
   - ../../components/publish-gateway
+  - ../../components/compass
 resources:
   - deployment.yaml
   - local-storage.yaml
