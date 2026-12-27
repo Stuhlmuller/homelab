@@ -32,6 +32,9 @@ and choose an authorized EPUB on an ebook-capable Prowlarr indexer. Confirm the
 torrent appears in Deluge and the EPUB is downloadable from Shelfmark after
 completion. Upload that EPUB to Amazon and confirm it appears on the Kindle.
 
+[Calibre-Web](../calibre-web/README.md) also imports a copy of completed EPUBs
+from the Shelfmark library for browser reading and downloads.
+
 ## Storage and recovery
 
 Shelfmark is a singleton. Its SQLite queue and settings live on the retained

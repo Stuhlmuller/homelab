@@ -24,6 +24,7 @@ resources:
   - maintainerr
   - pinchflat
   - shelfmark
+  - calibre-web
   - prowlarr
   - radarr
   - sonarr

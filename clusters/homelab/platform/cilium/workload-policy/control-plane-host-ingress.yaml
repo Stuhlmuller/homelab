@@ -320,6 +320,7 @@ spec:
                 - radarr-tailnet
                 - seerr-tailnet
                 - shelfmark-tailnet
+                - calibre-web-tailnet
                 - sonarr-tailnet
                 - uptime-kuma-tailnet
         - matchLabels:
