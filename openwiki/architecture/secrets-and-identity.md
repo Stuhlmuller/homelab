@@ -30,10 +30,10 @@ sources:
     resource: repo://IaC/terragrunt-catalog/units/operator/entra-retained-mac-user/terragrunt.hcl
   - id: openwiki-source-a4ff1ea3fe1e8ea4c41d8c7e
     resource: repo://IaC/terragrunt-catalog/units/operator/tailscale-access/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-26T23:29:10.300Z" }
+generated: { by: "codex", at: "2026-12-27T19:52:16.278Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T06:34:06.662Z
+    at: 2026-12-27T19:52:16.278Z
 ---
 
 # Secrets And Identity
@@ -201,7 +201,8 @@ records that procedure and its preservation of public apex, mail and DNS-01.
   policies are attached.
 
 Renovate reuses its existing GitHub App. External Secrets projects the two
-SSM SecureStrings as files hourly. The initial transfer's temporary
+SSM SecureStrings as files. After rotation, change the ExternalSecret metadata
+through GitOps to trigger `OnChange` and verify a fresh successful sync. The initial transfer's temporary
 exact-scope OIDC role was retired after verification. Use the [credential
 procedure](../guides/operator-infrastructure.md#renovate-app-credential-transfer-and-role-retirement)
 for rotation and the [Renovate runbook](../guides/renovate.md) for current

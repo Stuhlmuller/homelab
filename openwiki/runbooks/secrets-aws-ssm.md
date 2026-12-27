@@ -16,10 +16,10 @@ sources:
     resource: repo://clusters/homelab/apps/renovate/externalsecret.yaml
   - id: openwiki-source-1f0ad12bbff1986d64be6620
     resource: repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-26T08:23:57.229Z" }
+generated: { by: "codex", at: "2026-12-27T19:52:16.278Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T08:23:57.229Z
+    at: 2026-12-27T19:52:16.278Z
 ---
 
 # AWS SSM Secret References
@@ -43,6 +43,10 @@ after the repository-managed bootstrap secret is available.
 
 The [Renovate runbook](../guides/renovate.md) declares
 two fixed SSM parameters for the existing GitHub App issuer and private key.
+Renovate uses `OnChange`. After rotating either parameter, update a metadata
+annotation on the ExternalSecret through GitOps. Verify `Ready=True` and a
+`status.refreshTime` after rotation before retiring the old credential.
+
 The [2026-10-19 operator receipt](../guides/operator-infrastructure.md#renovate-app-credential-transfer-and-role-retirement)
 records a successful companion transfer: both parameters reached version 2,
 then `automation/renovate` refreshed with `Ready=True`; the CronJob stayed
