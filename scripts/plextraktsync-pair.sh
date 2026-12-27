@@ -19,7 +19,8 @@ media get cronjob plextraktsync -o json |
   ' | media create -f -
 trap 'media delete pod "$pod" --ignore-not-found --wait=false' EXIT
 media wait --for=condition=Ready "pod/$pod" --timeout=180s
-media exec -it "$pod" -c sync -- /bin/sh -ec '
+# Expand the variables inside the pod and leave stdin free for the TTY.
+pairing=$(cat <<'PAIR'
   umask 077
   chmod 700 /app/config
   if [ -e /app/config/enabled ]; then
@@ -44,4 +45,6 @@ media exec -it "$pod" -c sync -- /bin/sh -ec '
   else
     echo "Sync remains disabled."
   fi
-'
+PAIR
+)
+media exec -it "$pod" -c sync -- /bin/sh -ec "$pairing"
