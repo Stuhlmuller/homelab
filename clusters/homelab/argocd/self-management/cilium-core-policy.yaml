@@ -413,6 +413,7 @@ spec:
       toPorts:
         - ports:
             - {port: "443", protocol: TCP}
+          serverNames: [github.com]
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

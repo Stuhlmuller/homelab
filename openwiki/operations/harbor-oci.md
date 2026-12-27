@@ -51,7 +51,7 @@ sources:
 generated: { by: "codex", at: "2026-12-27T05:09:33.144Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T05:09:33.144Z
+    at: 2026-12-27T18:53:46.759Z
 ---
 
 # Harbor Private OCI Registry

@@ -76,6 +76,12 @@ spec:
         - matchName: openrouter.ai
       toPorts:
         - ports: [{port: "443", protocol: TCP}]
+          serverNames:
+            - github.com
+            - api.github.com
+            - discord.com
+            - gateway.discord.gg
+            - openrouter.ai
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: nora
