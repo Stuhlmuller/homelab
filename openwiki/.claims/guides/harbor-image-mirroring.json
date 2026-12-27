@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:520127bbe21f62ded2451269f3f348698850402dbb83a55569db49e1a8d8f59b",
+  "pageVersion": "sha256:51e44bed9b042746138803a7858c29d48ba6aa2f56ed509901947a864e262037",
   "claims": [
     {
       "id": "claim_81442342ddfc49fa9db2d62dca214bb7",
@@ -14,29 +14,29 @@
     },
     {
       "id": "claim_6666e5eaa11d4f64b698ee8595fe84f0",
-      "statement": "The PostgreSQL rule mirrors both 17-debian13 and 18-debian13 under mirror/dhi.io.",
+      "statement": "The paused PostgreSQL rule covers 17-debian13 and 18-debian13 under mirror/dhi.io.",
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/harbor/runtime/reconcile_registry.py#L202-L202",
           "version": "repo-lines-v1:sha256:17993b43de0f04a12674f636e259c6d086fa76ee43ae210bf3164168970f86d5:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTc5OTNiNDNkZTBmMDRhMTI2NzRmNjM2ZTI1OWM2ZDA4NmZhNzZlZTQzYWUyMTBiZjMxNjQxNjg5NzBmODZkNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTc5OTNiNDNkZTBmMDRhMTI2NzRmNjM2ZTI1OWM2ZDA4NmZhNzZlZTQzYWUyMTBiZjMxNjQxNjg5NzBmODZkNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDgxZWFhNmYxNGIxNWY4N2YyNTVkMmIwMWJjOWJkNGMwMzVjN2E4YmEyZmI3YTdjODRmOTVjMzcyY2UxMTVhNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGQxYzg3MGM0OTg3ZmMzNWYzZGQ4MGZmNGRhNzJiMDdmMzczZDEwMjUxMzRmYjJlODE4N2U3MGNmNmQ5NmNjYyJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/harbor/runtime/reconcile_registry.py#L245-L249",
-          "version": "repo-lines-v1:sha256:20b0aedf9afc1149b8b5bdd6a9f55e75b317d1555445567db0dc06b9593db195:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOThkMTc1ZjU5YzQ0NjllOGU5MWMwNmMyYWI4YzM2NGViNzAyNWFhNjY1OGJhZDI4YWM2MDRmNmNiYzdjZmU3YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmQ1NjgyM2NiYjExZjg1M2M1NTU3NDRlNzZiMjkwM2I2NmE3NWJkYTdhYjI4MGU4OTFkYmY2MTU4ZmJlZWY2NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODMzZmU1ZmM3Y2VkMTNiMmY3YTllMDFiYmI5Y2JjY2ZlODYxOTFkOTIyMTVhOGJjOTZmY2U5ZmQ2NmQxOTgwOSJ9"
+          "resource": "repo://clusters/homelab/apps/harbor/runtime/reconcile_registry.py#L246-L253",
+          "version": "repo-lines-v1:sha256:0caa4d179bcc7acfb617cf7b82bf63d1f8002bb2f7984b9797b8848366143df7:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODYyNDA4YmU5OGMyYTE3M2FjYzJlNWIyZDA5YzdiMGQ5NDIxYTVlN2FmY2FhNmE0NzJmZGEwY2FjNWE4NzY0MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDA5M2RjZTAyZmEzZTVjMGI4YzFjODZhYzY3ZTg3NjNlM2EyNDlhYWFkMDFmOWE4ZWRlMmQ2NzI3MTUwYmQ3OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWI1NGZmYTQ2MjgzMTViY2Y4NDBjMGIwYTYzMDk2M2JlM2I5MzQxNTliNjU5NTU4OTgyNzJkYzFjYTk4NDAyZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODMzZmU1ZmM3Y2VkMTNiMmY3YTllMDFiYmI5Y2JjY2ZlODYxOTFkOTIyMTVhOGJjOTZmY2U5ZmQ2NmQxOTgwOSJ9"
         }
       ]
     },
     {
       "id": "claim_982225ac15bc44c980699676e9d8001f",
-      "statement": "The pgvector policy mirrors pg16-debian13 and pg17-debian13 under mirror/dhi.io.",
+      "statement": "The paused pgvector rule covers pg16-debian13 and pg17-debian13 under mirror/dhi.io.",
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/harbor/runtime/reconcile_registry.py#L203-L203",
           "version": "repo-lines-v1:sha256:9ca4149788fc97fdcf55014612c2f475405a145611a01a824aec6ca05509df46:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWNhNDE0OTc4OGZjOTdmZGNmNTUwMTQ2MTJjMmY0NzU0MDVhMTQ1NjExYTAxYTgyNGFlYzZjYTA1NTA5ZGY0NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWNhNDE0OTc4OGZjOTdmZGNmNTUwMTQ2MTJjMmY0NzU0MDVhMTQ1NjExYTAxYTgyNGFlYzZjYTA1NTA5ZGY0NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTE1YzJiOWU2MmRkZjkxMTVmMTgxMDU3ZTg2ZDM1MDJiMDQzOThlODQ0MjMwNGVjZTc0MGY3MTIwMmIyOWM3NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzFhYzk3MGUzYzZiNzRlNzcxNjg2NTZiMTA0ZTcyYzYyODNmNDEwYzAyMjExM2M3OWM4Y2U5YzVkYzI4NDIwZCJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/harbor/runtime/reconcile_registry.py#L245-L249",
-          "version": "repo-lines-v1:sha256:20b0aedf9afc1149b8b5bdd6a9f55e75b317d1555445567db0dc06b9593db195:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOThkMTc1ZjU5YzQ0NjllOGU5MWMwNmMyYWI4YzM2NGViNzAyNWFhNjY1OGJhZDI4YWM2MDRmNmNiYzdjZmU3YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmQ1NjgyM2NiYjExZjg1M2M1NTU3NDRlNzZiMjkwM2I2NmE3NWJkYTdhYjI4MGU4OTFkYmY2MTU4ZmJlZWY2NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODMzZmU1ZmM3Y2VkMTNiMmY3YTllMDFiYmI5Y2JjY2ZlODYxOTFkOTIyMTVhOGJjOTZmY2U5ZmQ2NmQxOTgwOSJ9"
+          "resource": "repo://clusters/homelab/apps/harbor/runtime/reconcile_registry.py#L246-L253",
+          "version": "repo-lines-v1:sha256:0caa4d179bcc7acfb617cf7b82bf63d1f8002bb2f7984b9797b8848366143df7:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODYyNDA4YmU5OGMyYTE3M2FjYzJlNWIyZDA5YzdiMGQ5NDIxYTVlN2FmY2FhNmE0NzJmZGEwY2FjNWE4NzY0MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDA5M2RjZTAyZmEzZTVjMGI4YzFjODZhYzY3ZTg3NjNlM2EyNDlhYWFkMDFmOWE4ZWRlMmQ2NzI3MTUwYmQ3OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWI1NGZmYTQ2MjgzMTViY2Y4NDBjMGIwYTYzMDk2M2JlM2I5MzQxNTliNjU5NTU4OTgyNzJkYzFjYTk4NDAyZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODMzZmU1ZmM3Y2VkMTNiMmY3YTllMDFiYmI5Y2JjY2ZlODYxOTFkOTIyMTVhOGJjOTZmY2U5ZmQ2NmQxOTgwOSJ9"
         }
       ]
     },
@@ -93,6 +93,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T05:23:13.201Z"
+    "at": "2026-12-27T05:37:46.743Z"
   }
 }
