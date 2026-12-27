@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:5a8283c4cc3aff8b39f1fff80f45135284176c26fad44665e97bceb431abe8cb",
+  "pageVersion": "sha256:a04427a658ff88b1f2321496a15dc83648ef57b8fadbc7471f94892ce8674cec",
   "claims": [
     {
       "id": "claim_811fecbf7d96434297a5c741d52e0d91",
@@ -42,7 +42,7 @@
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/openclaw/runtime-backup.yaml",
-          "version": "repo-file-v1:sha256:079d79417fad6bcf92b1236718d1a8cbb3d24ceeafafc7ea0115937b19af6013"
+          "version": "repo-file-v1:sha256:a50ee0dd59f4d763515e8d363574c181472754a13afdecf228962d4009f1576a"
         },
         {
           "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L1-L10",
@@ -93,7 +93,7 @@
       "statement": "OpenClaw uses the same pinned Python image for runtime verification and the daily backup.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/openclaw/runtime-backup.yaml#L44-L46",
+          "resource": "repo://clusters/homelab/apps/openclaw/runtime-backup.yaml#L45-L47",
           "version": "repo-lines-v1:sha256:b45d48b7e3385a46735c4198b4b827d5452c18533fd08bf11b8ee523ade6c1d2:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTZkMTMyZDNkZDc0ODBiNTgyY2ZmMDhiZjA4YWUyOTVmODU4ODRiMmQyZGFmZGJiOGZlNWU0ZjA4ZmI0ZGI4NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDZjNjdhNjhmMTVjMTQxZWFmMzgzMDFkOTY5NDk2N2Y2OWUzNjA1NzJmNjU3YWI2ZGM0M2IzOTZkY2IyNGRkYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzhjMWVkZDc1OTlkYTY1ZjFjY2VlMzZkNWY3ZDAwMjI4ZjFlMzc1MjkwNmYxODcxYzA4MzExZmRlNWI3YTVhMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjhjYWM1MDI3MmFkMzc1Njc0MmIzYWI5MDU0Y2JhOWE2NjU0YjExNWIwM2VlMmVjYTNkMWYzY2UwZDBhMjVkZCJ9"
         },
         {
@@ -287,6 +287,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T08:27:22.010Z"
+    "at": "2026-12-27T12:39:34.461Z"
   }
 }
