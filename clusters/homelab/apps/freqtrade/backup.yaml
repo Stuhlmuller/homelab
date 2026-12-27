@@ -1,0 +1,146 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: freqtrade-backups
+  namespace: automation
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: qnap-nfs41-retain
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: freqtrade-backup
+  namespace: automation
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+automountServiceAccountToken: false
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: freqtrade-backup
+  namespace: automation
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: freqtrade-backup
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress: []
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: freqtrade-backup
+  namespace: automation
+  labels:
+    homelab.stuhlmuller.dev/batch: exclusive
+spec:
+  schedule: "45 10 * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 1800
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 600
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: freqtrade-backup
+        spec:
+          serviceAccountName: freqtrade-backup
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 11000
+            runAsGroup: 11000
+            seccompProfile:
+              type: RuntimeDefault
+          imagePullSecrets:
+            - name: harbor-proxy-dockerhub-pull
+          initContainers:
+            - name: capture
+              image: &image harbor.stinkyboi.com/proxy-dockerhub/freqtradeorg/freqtrade:2026.11@sha256:a12ed0f7fa242f963a55bd3e55bc261f225f9cad9ee6164965ab8d45e3060837
+              command: [bash, -ec]
+              args:
+                - |
+                  umask 077
+                  sqlite3 -batch -bail -readonly /source/tradesv3.dryrun.sqlite \
+                    '.timeout 5000' '.backup /scratch/history.sqlite'
+                  test "$(sqlite3 -bail /scratch/history.sqlite 'PRAGMA journal_mode=DELETE')" = delete
+                  chmod 0440 /scratch/history.sqlite
+              securityContext:
+                # Only the owner can traverse the read-only mode 0700 source.
+                runAsUser: 1000
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                seccompProfile:
+                  type: Localhost
+                  localhostProfile: profiles/media-postgres-unix-only.json
+                capabilities:
+                  drop: [ALL]
+              resources: &resources
+                requests: {cpu: 25m, memory: 64Mi}
+                limits: {cpu: "1", memory: 384Mi, ephemeral-storage: 32Mi}
+              volumeMounts:
+                - {name: source, mountPath: /source, readOnly: true}
+                - &scratch {name: scratch, mountPath: /scratch}
+          containers:
+            - name: publish
+              image: *image
+              command: [bash, -ec]
+              args:
+                - |
+                  umask 077
+                  findmnt -rn -M /backups -t nfs4 -O rw,vers=4.1,hard,local_lock=none >/dev/null
+                  pending=$(mktemp /backups/.history.XXXXXXXX)
+                  trap 'unlink "$pending"' EXIT
+                  cp /scratch/history.sqlite "$pending"
+                  sync "$pending"
+                  cp "$pending" /scratch/readback.sqlite
+                  cmp /scratch/history.sqlite /scratch/readback.sqlite
+                  result=$(sqlite3 -batch -bail :memory: '.restore /scratch/readback.sqlite' \
+                    'PRAGMA integrity_check; PRAGMA foreign_key_check; SELECT 1 FROM trades LIMIT 0; SELECT 1 FROM orders LIMIT 0;')
+                  test "$result" = ok
+                  weekday=$(date -u +%u)
+                  mv -T "$pending" "/backups/history-$weekday.sqlite"
+                  trap - EXIT
+                  echo "Verified QNAP readback and SQLite restore"
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                seccompProfile:
+                  type: Localhost
+                  localhostProfile: profiles/media-postgres-unix-only.json
+                capabilities:
+                  drop: [ALL]
+              resources: *resources
+              volumeMounts:
+                - *scratch
+                - {name: backups, mountPath: /backups}
+          volumes:
+            - name: source
+              persistentVolumeClaim:
+                claimName: freqtrade-local
+                readOnly: true
+            - name: scratch
+              emptyDir:
+                medium: Memory
+                sizeLimit: 128Mi
+            - name: backups
+              persistentVolumeClaim:
+                claimName: freqtrade-backups
