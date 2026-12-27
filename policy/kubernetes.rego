@@ -473,7 +473,7 @@ tailnet_envoy_deployment(name) := {"envoyDeployment": {
 }
 
 tailnet_envoy_pod(name) := pod if {
-	name in {"grafana", "langfuse", "litellm", "n8n", "opengym", "uptime-kuma"}
+	name in {"grafana", "immich", "langfuse", "litellm", "n8n", "opengym", "seerr", "sonarr", "uptime-kuma"}
 	pod := {
 		"labels": {
 			"istio.io/dataplane-mode": "ambient",
