@@ -3,6 +3,13 @@ type: runbook
 title: "Argo CD App Rollback"
 description: "Argo CD App Rollback for the homelab."
 tags: [homelab, guides]
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-27T08:27:49.203Z
+sources:
+  - id: openwiki-source-e5e54813b09c357c406e7396
+    resource: repo://clusters/homelab/apps/media-postgres-recovery/restore-job.yaml
+generated: { by: "codex", at: "2026-12-27T08:27:49.203Z" }
 ---
 
 # Argo CD App Rollback
@@ -129,7 +136,11 @@ the PostgreSQL PVC unless intentionally rebuilding the media apps from backups.
 
 ### Media PostgreSQL logical recovery
 
-Preserve both `media-postgres-local` and `data-media-postgres-0`. The retained
+Preserve the PostgreSQL 18 target `media-postgres-dhi18`, the PostgreSQL 14
+copy `media-postgres-local` and the backup claim `data-media-postgres-0`.
+Before clients resume writes, rollback requires the previous image and its
+original claim together. After writes resume, recover on PostgreSQL 18 and
+reconcile new writes before changing writers. The retained
 NFS physical copy became stale when local writes began. Use the repository-owned
 [logical recovery overlay](../../clusters/homelab/apps/media-postgres-recovery/kustomization.yaml)
 with a verified backup set on the retained claim.

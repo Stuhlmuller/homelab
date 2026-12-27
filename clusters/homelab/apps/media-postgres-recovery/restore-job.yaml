@@ -37,10 +37,10 @@ spec:
         seccompProfile:
           type: RuntimeDefault
       imagePullSecrets:
-        - name: harbor-proxy-dockerhub-pull
+        - name: harbor-proxy-ghcr-pull
       initContainers:
         - name: prepare-local-data
-          image: harbor.stinkyboi.com/proxy-dockerhub/library/postgres:14.25-bookworm@sha256:ff7e59e6e0e405e1211f73424e3da13e19311fc35b559da26ef4d814e406edf3
+          image: harbor.stinkyboi.com/proxy-ghcr/cloudnative-pg/postgresql:18.7-standard-trixie@sha256:098d55e73d851849dc7eb0cc4d7f2c93c33c57696bcccccedbde746641e21b54
           imagePullPolicy: Always
           command:
             - /bin/sh
@@ -70,7 +70,7 @@ spec:
               mountPath: /target
       containers:
         - name: restore
-          image: harbor.stinkyboi.com/proxy-dockerhub/library/postgres:14.25-bookworm@sha256:ff7e59e6e0e405e1211f73424e3da13e19311fc35b559da26ef4d814e406edf3
+          image: harbor.stinkyboi.com/proxy-ghcr/cloudnative-pg/postgresql:18.7-standard-trixie@sha256:098d55e73d851849dc7eb0cc4d7f2c93c33c57696bcccccedbde746641e21b54
           imagePullPolicy: Always
           env:
             - name: BACKUP_ID
@@ -92,9 +92,11 @@ spec:
 
               valid_id() {
                 case "$1" in
-                  20[0-9][0-9][01][0-9][0-3][0-9]T[0-2][0-9][0-5][0-9][0-5][0-9]Z) return 0 ;;
+                  20[0-9][0-9][01][0-9][0-3][0-9]T[0-2][0-9][0-5][0-9][0-5][0-9]Z) ;;
                   *) return 1 ;;
                 esac
+                stamp=$(printf '%s\n' "$1" | sed -E 's/^([0-9]{8})T(..)(..)(..)Z$/\1 \2:\3:\4 UTC/')
+                test "$(date -u -d "$stamp" +%Y%m%dT%H%M%SZ 2>/dev/null)" = "$1"
               }
 
               valid_id "$BACKUP_ID" || fail "set BACKUP_ID to a verified UTC backup directory"
@@ -224,16 +226,16 @@ spec:
 
               if [ -n "$staged_record" ]; then
                 restore_dirty=true
-                test "$(cat "$restoring/PG_VERSION")" = "14"
+                test "$(cat "$restoring/PG_VERSION")" = "18"
                 test ! -e "$restoring/postmaster.pid"
                 test ! -S /target/.s.PGSQL.5432
                 if [ -e "$current" ]; then
-                  test "$(cat "$current/PG_VERSION")" = "14"
+                  test "$(cat "$current/PG_VERSION")" = "18"
                   test ! -e "$current/postmaster.pid"
                   test ! -e "$previous"
                   move_directory "$current" "$previous"
                 elif [ -e "$previous" ]; then
-                  test "$(cat "$previous/PG_VERSION")" = "14"
+                  test "$(cat "$previous/PG_VERSION")" = "18"
                   test ! -e "$previous/postmaster.pid"
                 fi
                 move_directory "$restoring" "$current"
@@ -246,13 +248,13 @@ spec:
 
               if [ ! -e "$current" ] && [ -e "$previous" ]; then
                 test -n "$active_restore"
-                test "$(cat "$previous/PG_VERSION")" = "14"
+                test "$(cat "$previous/PG_VERSION")" = "18"
                 test ! -e "$previous/postmaster.pid"
                 move_directory "$previous" "$current"
               fi
 
               if [ -e "$current" ]; then
-                test "$(cat "$current/PG_VERSION")" = "14"
+                test "$(cat "$current/PG_VERSION")" = "18"
                 test ! -e "$current/postmaster.pid"
               fi
               test ! -S /target/.s.PGSQL.5432
@@ -461,7 +463,7 @@ spec:
             readOnly: true
         - name: local-data
           persistentVolumeClaim:
-            claimName: media-postgres-local
+            claimName: media-postgres-dhi18
         - name: work
           emptyDir:
             medium: Memory

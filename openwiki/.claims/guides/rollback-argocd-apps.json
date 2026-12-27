@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:a019b3c6d815352fe886a4b0a2e9e44259334d50c22aba25f33dbf376ffcd428",
+  "claims": [
+    {
+      "id": "claim_3da3106e3dae48f5bddc88fa7f7dc185",
+      "statement": "The media recovery Job reads data-media-postgres-0 read-only and restores to media-postgres-dhi18.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/media-postgres-recovery/restore-job.yaml#L460-L466",
+          "version": "repo-lines-v1:sha256:0dc238392e707380b533e62daac9462948af2df0603e705f70fe03b7f89ef637:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTlmZTk5ZjA2NzM4Mzg4YzhhMDIzMWZjM2UyNTVjNzlkMDU1NDYxNTcxMTQ4ZDZhNjg0YmYwNmY0YjQ2OTM3OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTZlZjdlN2Y1MjNkYjZiYzI2MWQ3ODlhZmNmODdiNTNkODZhY2Y3MTgxMjg0NmRhNDk4ODNjMTQ5ZDMzOWU5MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWM3ZThhNzU5ZGE5MTY3OTQ5OTdmOGFjZjgzZjVmNDA4NjQ1NjMxYjMxOGFkYmM3Zjc0MmFmMzg0NDA0OTVlMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTA5MzNiZjk5MDliNGZhNTRjODg5ZGFiMmJhOTJhYzgyMzJmNmE1ZWIyMDAzYzM0ZWE4NGM5Y2Q2OGJiMmZkZCJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.0",
+    "at": "2026-12-27T08:27:49.203Z"
+  }
+}
