@@ -9,10 +9,10 @@ inputs = {
     paused = true
     images = [{
       alias            = "postgres"
-      image_name       = "harbor.stinkyboi.com/proxy-dockerhub/library/postgres:18.6-bookworm"
+      image_name       = "harbor.stinkyboi.com/proxy-dhi/postgres:18-debian13"
       source_paths     = ["clusters/homelab/apps/n8n-postgres/statefulset.yaml"]
       use_proxy_reader = true
-      kustomize        = { name = "harbor.stinkyboi.com/proxy-dockerhub/library/postgres" }
+      kustomize        = { name = "harbor.stinkyboi.com/proxy-dhi/postgres" }
       }, {
       alias = "backup"
       # Argo CD omits the backup image between scheduled Jobs.

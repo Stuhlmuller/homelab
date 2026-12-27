@@ -37,11 +37,11 @@
       "completedRunId": "72b54567-ff77-4f8d-9e05-477bbbb34685"
     },
     "/openwiki/architecture/storage-and-state.md": {
-      "gitHead": "a8cdf235aa3664f05d9e20c95997301b257a4273",
-      "sourceFingerprint": "sha256:83c2202eccfa4852e472e786254706f7cff93a23ad550ba7004d1e216fd0e693",
-      "pageVersion": "sha256:05237d41cd89ed3ef94ce8b467596c7f78332b23f7e5aed3d0dbc4775d4f01c1",
+      "pageVersion": "sha256:9fb84fe0c8b2f9910d0bc148069fa3ce947b4cb23797acf42e264ba5f3ac093b",
       "completedBy": "codex",
-      "completedRunId": "72b54567-ff77-4f8d-9e05-477bbbb34685"
+      "completedRunId": "41087c29-4396-4ce5-8a7b-17856dd4f25e",
+      "gitHead": "58daa5d4827acef904113446e5ccdc48e1630867",
+      "sourceFingerprint": "sha256:757ab31a2ade1b8991bac5b4240b666da6bc234ae904e8214c8a049fc9de87b7"
     },
     "/openwiki/evidence/openclaw-enterprise-acceptance.md": {
       "gitHead": "23227e92bf864fa8e4744aa0b23f5802de05d498",
@@ -149,11 +149,11 @@
       "completedRunId": "efb54b70-10da-44b9-ba70-ff9e1ff1ee51"
     },
     "/openwiki/guides/secrets-aws-ssm.md": {
+      "gitHead": "02f1fdd7d9b1abc026a93730e32c14c2a48f4c48",
+      "sourceFingerprint": "sha256:b908af0faf8484eeb357f9d3670638c27e2d20410d5744246abf6edf5ecc03d8",
       "pageVersion": "sha256:6f75daa02c3c0eb4984c000d583c16ac5ee628f9ee556a7aba6a765d0cfe19ca",
       "completedBy": "codex",
-      "completedRunId": "717cd84b-a586-466e-8062-4494f5e422be",
-      "gitHead": "02f1fdd7d9b1abc026a93730e32c14c2a48f4c48",
-      "sourceFingerprint": "sha256:b908af0faf8484eeb357f9d3670638c27e2d20410d5744246abf6edf5ecc03d8"
+      "completedRunId": "717cd84b-a586-466e-8062-4494f5e422be"
     },
     "/openwiki/guides/sso-apps.md": {
       "gitHead": "37c73dcba985794eb3e904703609bab769f93b6f",
@@ -177,11 +177,11 @@
       "completedRunId": "d61ab1f5-285c-4ed8-a17a-3b49ec951683"
     },
     "/openwiki/guides/storage-nfs.md": {
-      "gitHead": "a8cdf235aa3664f05d9e20c95997301b257a4273",
-      "sourceFingerprint": "sha256:83c2202eccfa4852e472e786254706f7cff93a23ad550ba7004d1e216fd0e693",
-      "pageVersion": "sha256:353da25b5025ddebe22e0f93cee767aa0c5078ca1c1466088770e2faf5464d7b",
+      "pageVersion": "sha256:0da56e2cfc094ec34f149852222d6ac87d883c019467a7dc54d4c974e7a8de62",
       "completedBy": "codex",
-      "completedRunId": "72b54567-ff77-4f8d-9e05-477bbbb34685"
+      "completedRunId": "41087c29-4396-4ce5-8a7b-17856dd4f25e",
+      "gitHead": "58daa5d4827acef904113446e5ccdc48e1630867",
+      "sourceFingerprint": "sha256:757ab31a2ade1b8991bac5b4240b666da6bc234ae904e8214c8a049fc9de87b7"
     },
     "/openwiki/guides/talos-control-plane-maintenance.md": {
       "gitHead": "a101a6637dedc3171e9da3b5623c37e333f82a8e",
@@ -478,11 +478,11 @@
       "completedRunId": "e7d2a2e4-280b-46e8-878d-02ce8a4a51f9"
     },
     "/openwiki/workloads/inventory.md": {
+      "gitHead": "8b730f3e1edd4747d6a86e9bcbf668a3d7bd123e",
+      "sourceFingerprint": "sha256:5aadd4da299ef3922e3181e39135c3dcd94fa1212d25f155355c286916c4c1cf",
       "pageVersion": "sha256:bd421b6f8715dc3eaa32b22de84e17c5a515a7f514a5948c768d3e62e60a7f97",
       "completedBy": "codex",
-      "completedRunId": "7f248c04-3f6c-4a57-aea7-d50abe7f450d",
-      "gitHead": "8b730f3e1edd4747d6a86e9bcbf668a3d7bd123e",
-      "sourceFingerprint": "sha256:5aadd4da299ef3922e3181e39135c3dcd94fa1212d25f155355c286916c4c1cf"
+      "completedRunId": "7f248c04-3f6c-4a57-aea7-d50abe7f450d"
     }
   }
 }

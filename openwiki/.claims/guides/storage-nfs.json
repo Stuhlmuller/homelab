@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:353da25b5025ddebe22e0f93cee767aa0c5078ca1c1466088770e2faf5464d7b",
+  "pageVersion": "sha256:0da56e2cfc094ec34f149852222d6ac87d883c019467a7dc54d4c974e7a8de62",
   "claims": [
     {
       "id": "claim_0c892e80af0141478bd286bcbb3f9366",
@@ -193,10 +193,20 @@
           "version": "repo-lines-v1:sha256:8dec7a11fd69e0f74d80c273f1e9284e9ce3d34a7748b22ac938bcc513e90818:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzYyNGNmODIzYTFmZjJkMTljY2MwMGI4MDIyNWY4YWJhYWEwZjY0ZmMxYzM2YzM3ZTJmMDY2YjhmMmExYWY3MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzZlZjFjMWZlNGM3NDAxN2JjNDc2ZDY1ZDlhNjQyMGQ4MDhhOWRmNGVhOTk2ZTBhYmFmYzhmNWY1MWM4MGVkZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGNlZGE4YjQxNWJiZjhkNDZjMTQwMzM4MzlhY2YxMTBhYjk0NTVmZGIyMDkxMTJmNGRmNWJmNjAwZmQyZjI5YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDA2NDgxYjI5YWI1YzQyYTZlMzhlYmFjN2U3NmIxYzA4MGJiNDFlODBhYThhMGM5YzEzYzg0Y2FlZTU1ZjgzZSJ9"
         }
       ]
+    },
+    {
+      "id": "claim_746622440d5c478c8702cfabd1f6d960",
+      "statement": "The n8n database claim data-n8n-postgres-dhi18 uses qnap-nfs41-retain.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/n8n-postgres/pvc.yaml#L59-L67",
+          "version": "repo-lines-v1:sha256:19b919ca69db91c2ad3afa53f1073fe749821af032bb2c2e374049508ced77fe:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2JlMjQxZjE3MzU3MzkzYmQyNGNlZTNkM2Q4ZTIwYTQ2YTFhZjU1ZjUxODFhOTY1NjgwMjQxZjVlMGJiODkxMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDM4NjAyMTRhZjc0YzMyN2E4ZGFmMDAxOTFiNzM2MmVhNmEzNWMxZmRmODljNGM5N2Y1MzU1NzllODhjNzVlZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzA5NzY2Nzc3Y2YwMmVlNjY1MGVhYjQyYjBmMDg2NTUxZmI5ZmJlMTg3Njg4NzUyZTk5ODY5NjQ2ODkxM2FhNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjIsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjY2NTZkYzk4ODlmMTllMTBhYzhlMjQ5NTcxODAyOTFkMTcxNTM4YzkxMDAwYzAwMDJlNjA0NDlhYmQzMTc1ZSJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T05:09:33.144Z"
+    "at": "2026-12-27T05:45:43.292Z"
   }
 }

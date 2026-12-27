@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:05237d41cd89ed3ef94ce8b467596c7f78332b23f7e5aed3d0dbc4775d4f01c1",
+  "pageVersion": "sha256:9fb84fe0c8b2f9910d0bc148069fa3ce947b4cb23797acf42e264ba5f3ac093b",
   "claims": [
     {
       "id": "claim_811fecbf7d96434297a5c741d52e0d91",
@@ -241,10 +241,24 @@
           "version": "repo-lines-v1:sha256:c4382629e95636a8059407f61dfac323b9935ba3b155bb59935394ebd27a7dc2:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmE5OGQ2OTY0NDk3NGRmNThlODE0MzE1MWVjNTFiZDhjMWE0NjJmOTUwM2QwMGFiYWQzNjFlOTYxN2JlOTczYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODc2MDViZDgyMjEzYjk3Y2QyMDUxMDQwMWNhMDkxMmZmN2Y4OWMxNzQ0Y2FjYTE0MzAwOWQ5NWQ2MDRmOWQ5YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzk0Y2YxZGVjNzJjZGU3OTExYTIyYjE1YzNlZTgxMGZhNTA5NDUxMGI0ZmVjZmQ3YzNmOTBkZWM1ZTA4ZjUwNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmRmYjRkYjM1NjhkMzMwYmRjMzZhZDk2Zjg2OWUzNTIyZTRlMGZkMjI1N2ZlZjRiMTA2MjFhNTEzN2I4ZmJiMSJ9"
         }
       ]
+    },
+    {
+      "id": "claim_4b2827b228354afe8739bf44d0a6b96f",
+      "statement": "The n8n PostgreSQL StatefulSet runs the hardened PostgreSQL 18 server directly against data-n8n-postgres-dhi18.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/n8n-postgres/statefulset.yaml#L154-L156",
+          "version": "repo-lines-v1:sha256:9edc806c568a44b46e7403739fce2fe291836118a31b9febdec6c9a2d4a9c37a:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjU3M2FjZTllMGUxYWUxYjVmYzM3MzIzOGE4NjlmYzg1NmQyOWI1OGI0NjhhNjdiZjczNGNiNDk5NzY0MjNkYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzg5YzNjNTZlZmQwMmI2NmIxMmFiOWYxNDU2MGE0MDMwYWFhM2QwNDllNWM2MGEyYTVhMGI5NjI1ZTdjYjdiNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjA4OGQyODM1NjRkMzFmOGQ2OTRjYmI4ZDhiZjA1YWIxZDNjMGQ4YzE1ZWU0ZmUzYmZlM2QyNWVlNjk3MzM0ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjQ5MjJiZmY5Y2ExODk5ODVmNWRlODQ4MDZkMGUzOTU2NjZjMzBmOThlNGY0ZGM2ZGM2M2FmOGMzYzI0YmRmZiJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/n8n-postgres/statefulset.yaml#L78-L90",
+          "version": "repo-lines-v1:sha256:ae4407e501d77b0051a7a4736c5175e489d10f8facddcbe00bc171d8482a5e95:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ODIzZDk0OGQyZDU2Yzg4YTgwZmE3ZWNjYWNjYmE2OTY2NzM3OGU4YTViMDNlNWVhNjQ5NTJmYTczOTVkMWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdkYmNhZjhhNWFiZjRiZjhlMGZkMThkNTdiYjg1NjhkZjBmMTYxMmNjYzNjMWEwNmQ0MGQ0MmY5YWJlYzg3M2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc2M2ZkOTA2NWY4OTRhOThjZDgyZDQ2MDZmZTNjMTdkZjc5MmQ2YmE4OTBmNGE4MzYyZjVkY2EwYTE4OWU5NzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJlNWRiNGMxOWJjMzA0Yjk5ZDUzMmVhNGZjZmMwM2I5ZGQwM2RkMTk0ODE3NTdjM2E3ZjRiYjYyOGFkMTdiYmEifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T05:09:33.144Z"
+    "at": "2026-12-27T05:45:43.292Z"
   }
 }
