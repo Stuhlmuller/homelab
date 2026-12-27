@@ -6,7 +6,7 @@ inputs = {
   defaults     = local.shared.argocd_defaults
   dependencies = ["../../argocd-image-updater/argocd", "../../external-secrets/argocd", "../../platform-storage/argocd"]
   image_update = {
-    paused = false
+    paused = true
     images = [{
       alias            = "postgres"
       image_name       = "harbor.stinkyboi.com/proxy-dockerhub/library/postgres:14.25-bookworm"
@@ -16,6 +16,7 @@ inputs = {
     }]
   }
   spec = {
+    syncPolicy = { automated = { enabled = false } }
     sources = [{
       repoURL        = local.shared.argocd_defaults.repo_url
       targetRevision = local.shared.argocd_defaults.target_revision

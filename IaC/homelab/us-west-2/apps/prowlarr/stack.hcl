@@ -6,7 +6,7 @@ inputs = {
   defaults     = local.shared.argocd_defaults
   dependencies = ["../../cert-manager/argocd", "../../istio/argocd", "../../media-postgres/argocd", "../../platform-storage/argocd", "../../argocd-image-updater/argocd"]
   image_update = {
-    paused = false
+    paused = true
     images = [{
       alias            = "prowlarr"
       use_proxy_reader = true
@@ -19,7 +19,8 @@ inputs = {
     }]
   }
   spec = {
-    project = "homelab-workloads"
+    syncPolicy = { automated = { enabled = false } }
+    project    = "homelab-workloads"
     destination = {
       namespace = "media"
     }
