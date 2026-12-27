@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b43206d7ac3fdf5f8eedd30388af15b1168f43312e4917299dd4e8e9e2601054",
+  "pageVersion": "sha256:56b3210391fbb0d4ac8c45c88a340a158e60917af0aaa6ce1d6aa21fe3f3f6a2",
   "claims": [
     {
       "id": "claim_811fecbf7d96434297a5c741d52e0d91",
@@ -255,10 +255,24 @@
           "version": "repo-lines-v1:sha256:ae4407e501d77b0051a7a4736c5175e489d10f8facddcbe00bc171d8482a5e95:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ODIzZDk0OGQyZDU2Yzg4YTgwZmE3ZWNjYWNjYmE2OTY2NzM3OGU4YTViMDNlNWVhNjQ5NTJmYTczOTVkMWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdkYmNhZjhhNWFiZjRiZjhlMGZkMThkNTdiYjg1NjhkZjBmMTYxMmNjYzNjMWEwNmQ0MGQ0MmY5YWJlYzg3M2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc2M2ZkOTA2NWY4OTRhOThjZDgyZDQ2MDZmZTNjMTdkZjc5MmQ2YmE4OTBmNGE4MzYyZjVkY2EwYTE4OWU5NzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJlNWRiNGMxOWJjMzA0Yjk5ZDUzMmVhNGZjZmMwM2I5ZGQwM2RkMTk0ODE3NTdjM2E3ZjRiYjYyOGFkMTdiYmEifQ"
         }
       ]
+    },
+    {
+      "id": "claim_763685b3244042ad9c56864cc07fcb44",
+      "statement": "The LiteLLM StatefulSet runs Docker Hardened PostgreSQL 18 directly against data-litellm-postgres-dhi18.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/litellm/database/postgres-statefulset.yaml#L154-L156",
+          "version": "repo-lines-v1:sha256:c12dbdd788d93eccadbdb9590320b3e70563b90434421be2607bba92f59cb013:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTkzYWI3ZDEzZDZhNTIxN2EzMTNjNGZiYTZmMTYwMjI3MDk5OGZiNmYzZGViNDgyNGVmNTI5MzRhY2RkYzVlYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWZhNjY4NmNmY2Y0MjU2NDk1YzY3OGI5Y2E5NTQ3MTcwMTg5YTgwYTZhOTZlYTBhYTlmNjI4MzhlOTJkYTc2NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2NkOTA1MjdhOTU1YmYzYzM2YTM2OThhMjRlNDhmMjA0NmU2ZjcwNTZkZWVlOTJiODMyOGMzZTI0NjFkMTcyOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWQzOWE5ZGQ0YWUyMzdmNTNhOGQ4NTZhMjFmMDdjNWQ3OTlhOTI2NDZhNDVmMDVkNmYwZWUzZWY4NDNkYTE1OCJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/litellm/database/postgres-statefulset.yaml#L80-L87",
+          "version": "repo-lines-v1:sha256:55ec67667e2b8dfe8b27c80cfc81ef547adda7c69d99254eeedf58af56c4bc81:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTMzNDBiZjM3NTQ4YmVjNzk0NjZjODY4NmViMmEzZmE2NzRhMGQ4OWM0OGI2NjZkNzA1Y2FhOGZiYzBmM2I3ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2RiY2FmOGE1YWJmNGJmOGUwZmQxOGQ1N2JiODU2OGRmMGYxNjEyY2NjM2MxYTA2ZDQwZDQyZjlhYmVjODczYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTM0ODM2YWZmOWIyYmQ5NDgyMDQ1OGQ4N2U3ZWJjNWY4N2UwNjllYmExOGQwYmM2NDlhOWU1MWJjMWVjZGM4ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmU1ZGI0YzE5YmMzMDRiOTlkNTMyZWE0ZmNmYzAzYjlkZDAzZGQxOTQ4MTc1N2MzYTdmNGJiNjI4YWQxN2JiYSJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T06:02:01.170Z"
+    "at": "2026-12-27T07:14:11.687Z"
   }
 }

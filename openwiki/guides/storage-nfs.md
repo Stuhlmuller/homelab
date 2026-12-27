@@ -20,6 +20,8 @@ sources:
     resource: repo://clusters/homelab/apps/langfuse/identity-chart/templates/datastores.yaml
   - id: openwiki-source-3a62d87075f123b82d7e0038
     resource: repo://clusters/homelab/apps/langfuse/identity-chart/templates/local-storage.tpl
+  - id: openwiki-source-499e30612cf955b856393a82
+    resource: repo://clusters/homelab/apps/litellm/database/storage.yaml
   - id: openwiki-source-6813c0ef0ae86abaeb225df1
     resource: repo://clusters/homelab/apps/media-postgres/verify-restore.sh
   - id: openwiki-source-96ea6d2065ec7eb8d95f3ffc
@@ -38,10 +40,10 @@ sources:
     resource: repo://clusters/homelab/platform/image-policy/backup-ownership.yaml
   - id: openwiki-source-b8e8b7405b7234a1ce62dc56
     resource: repo://clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml
-generated: { by: "codex", at: "2026-12-27T06:02:01.170Z" }
+generated: { by: "codex", at: "2026-12-27T07:14:11.687Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T06:02:01.170Z
+    at: 2026-12-27T07:14:11.687Z
 ---
 
 # NFS Storage
@@ -1264,7 +1266,7 @@ coverage and identifies retained recovery data for retired workloads.
 | bazarr | local SQLite/config, generated subtitles on `media-tv` and `media-movies` | retained local config PV on `zimaboard-0`, separate retained NFS backup claim, shared static `/media` claims | Verified config/database backup to NFS; caption sidecars need NAS media backup coverage | Stop Bazarr through GitOps, restore a verified config/database archive to its local claim, restore caption files from media backups if needed, then verify both libraries | Preserve config/backup/media claims; reverting the app image does not reverse a database migration |
 | radarr | `radarr-config-qnap` `active/`, PostgreSQL app/log databases, movies and downloads | `nfs-default` config and archive claims, local `media-postgres`, and static `/media` PVs | Nightly verified config archive on `radarr-config` with 14-day retention and PostgreSQL logical dump. `/media` needs separate backup coverage | Restore to `radarr-config-qnap` using the [config recovery procedure](#radarr-and-sonarr-configuration-recovery) | Preserve the current config and retained `radarr-config-local` for recovery |
 | sonarr | `sonarr-config-qnap` `active/`, PostgreSQL app/log databases, TV and downloads | `nfs-default` config and archive claims, local `media-postgres`, and static `/media` PVs | Nightly verified config archive on `sonarr-config` with 14-day retention and PostgreSQL logical dump. `/media` needs separate backup coverage | Restore to `sonarr-config-qnap` using the [config recovery procedure](#radarr-and-sonarr-configuration-recovery) | Preserve the current config and retained `sonarr-config-local` for recovery |
-| litellm | Native PostgreSQL caller-key and encrypted provider state, Git-managed routing, and SSM-backed bootstrap credentials | Dedicated `litellm-postgres` StatefulSet claim on `nfs-default` | Cover PostgreSQL and keep the current master and database credentials in their private store | Restore the full database under the [credential recovery contract](secrets-aws-ssm.md#litellm-native-key-and-provider-recovery) and verify caller authorization before reopening the gateway | Preserve the data claim and credentials |
+| litellm | Native PostgreSQL caller-key and encrypted provider state, Git-managed routing, and SSM-backed bootstrap credentials | Dedicated `litellm-postgres` StatefulSet claim on `qnap-nfs41-retain` | Cover PostgreSQL and keep the current master and database credentials in their private store | Restore the full database under the [credential recovery contract](secrets-aws-ssm.md#litellm-native-key-and-provider-recovery) and verify caller authorization before reopening the gateway | Preserve the data claim and credentials |
 | [OpenClaw](../operations/openclaw-personal-assistant.md) | NAS configuration and workspace plus local runtime, shared state and per-agent SQLite/Codex state | Three retained static claims share the same `zimaboard-1` host storage. Retained NAS claims hold workspace, snapshots and archive staging | Runtime capture runs daily. Retain the verified versioned off-NAS retirement archive | Verify and restore the exact archive into isolated scratch with original writers fenced. The [compatible offline boot](../evidence/openclaw-enterprise-acceptance.md) is still unproven | Preserve all original claims, archive versions and private credentials |
 | n8n-postgres | n8n workflows, users, credentials metadata, and execution history | `qnap-nfs41-retain` | NFS backup plus PostgreSQL logical dump before upgrades | Restore PostgreSQL PVC or logical dump before n8n app sync | Preserve PVC unless intentionally rebuilding from exports |
 | n8n | instance config, encryption-key settings, and file-backed runtime data | `nfs-default` | NFS backup plus workflow export when available | Restore n8n PVC and n8n-postgres before app sync | Snapshot first, preserve PVC |

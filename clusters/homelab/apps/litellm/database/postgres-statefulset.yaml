@@ -6,9 +6,8 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "0"
     checkov.io/skip1: CKV_K8S_40=The pod runs as the QNAP NFS anonymous UID 65534 so PostgreSQL owns the squashed data directory without root.
-    checkov.io/skip2: CKV_K8S_22=PostgreSQL requires writable image-managed runtime paths; persistent data is isolated on the data PVC.
-    checkov.io/skip3: CKV_K8S_43=Image tags are pinned for GitOps review; digest pinning is tracked separately for homelab images.
-    checkov.io/skip4: CKV2_K8S_6=litellm-postgres is covered by postgres-networkpolicy.yaml; diff-only scans do not include sibling manifests.
+    checkov.io/skip2: CKV_K8S_43=Image tags are pinned for GitOps review; digest pinning is tracked separately for homelab images.
+    checkov.io/skip3: CKV2_K8S_6=litellm-postgres is covered by postgres-networkpolicy.yaml; diff-only scans do not include sibling manifests.
   labels:
     app.kubernetes.io/name: litellm-postgres
     app.kubernetes.io/part-of: homelab-ai
@@ -36,10 +35,10 @@ spec:
         seccompProfile:
           type: RuntimeDefault
       imagePullSecrets:
-        - name: harbor-proxy-dockerhub-pull
+        - name: harbor-proxy-dhi-pull
       initContainers:
         - name: require-real-passwords
-          image: harbor.stinkyboi.com/proxy-dockerhub/library/postgres:14.25-bookworm@sha256:ff7e59e6e0e405e1211f73424e3da13e19311fc35b559da26ef4d814e406edf3
+          image: harbor.stinkyboi.com/proxy-dhi/postgres:18-debian13@sha256:b89634d94e4e4373181768bbf8b2fe7df700b247a82b771c156c1a6dc9de4111
           imagePullPolicy: Always
           command:
             - /bin/sh
@@ -68,6 +67,7 @@ spec:
               memory: 64Mi
           securityContext:
             allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
             capabilities:
               drop:
                 - ALL
@@ -77,17 +77,14 @@ spec:
               readOnly: true
       containers:
         - name: postgres
-          image: harbor.stinkyboi.com/proxy-dockerhub/library/postgres:14.25-bookworm@sha256:ff7e59e6e0e405e1211f73424e3da13e19311fc35b559da26ef4d814e406edf3
+          image: harbor.stinkyboi.com/proxy-dhi/postgres:18-debian13@sha256:b89634d94e4e4373181768bbf8b2fe7df700b247a82b771c156c1a6dc9de4111
           imagePullPolicy: Always
+          # A missing restore must fail instead of initializing a new database.
+          command: [postgres]
+          args: ["-c", "listen_addresses=*", "-c", "unix_socket_directories=/var/run/postgresql"]
           env:
-            - name: POSTGRES_USER
-              value: postgres
-            - name: POSTGRES_DB
-              value: postgres
-            - name: POSTGRES_PASSWORD_FILE
-              value: /run/secrets/litellm-postgres/POSTGRES_PASSWORD
             - name: PGDATA
-              value: /var/lib/postgresql/data/pgdata
+              value: /var/lib/postgresql/18/docker
           ports:
             - name: postgres
               containerPort: 5432
@@ -107,9 +104,9 @@ spec:
               command:
                 - psql
                 - -U
-                - postgres
+                - litellm
                 - -d
-                - postgres
+                - litellm
                 - -Atqc
                 - SELECT 1
             initialDelaySeconds: 10
@@ -139,26 +136,31 @@ spec:
               memory: 1Gi
           securityContext:
             allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
             capabilities:
               drop:
                 - ALL
           volumeMounts:
-            - name: auth
-              mountPath: /run/secrets/litellm-postgres
-              readOnly: true
-            - name: data
-              mountPath: /var/lib/postgresql/data
-            - name: initdb
-              mountPath: /docker-entrypoint-initdb.d
-              readOnly: true
+            - name: restored-data
+              mountPath: /var/lib/postgresql
+            - name: socket
+              mountPath: /var/run/postgresql
+            - name: tmp
+              mountPath: /tmp
       volumes:
         - name: auth
           secret:
             secretName: litellm-postgres-auth
-        - name: initdb
-          configMap:
-            name: litellm-postgres-initdb
-            defaultMode: 0555
+        - name: restored-data
+          persistentVolumeClaim:
+            claimName: data-litellm-postgres-dhi18
+        - name: socket
+          emptyDir:
+            sizeLimit: 16Mi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 128Mi
+  # Keep the immutable original claim template for PostgreSQL 14 recovery.
   volumeClaimTemplates:
     - metadata:
         name: data
