@@ -14,6 +14,8 @@ sources:
     resource: repo://clusters/homelab/apps/prowlarr/kustomization.yaml
   - id: openwiki-source-65bb3eb5bf691d623e111cc4
     resource: repo://clusters/homelab/components/servarr-config-backup/kustomization.yaml
+  - id: openwiki-source-076f07059bdaafc176ca7b92
+    resource: repo://IaC/homelab/us-west-2/apps/immich/stack.hcl
   - id: openwiki-source-08600e6429aff651b41d7bf1
     resource: repo://IaC/homelab/us-west-2/apps/maintainerr/stack.hcl
   - id: openwiki-source-15c2f9890debd09f0fa081ee
@@ -23,7 +25,7 @@ sources:
 generated: { by: "codex", at: "2026-12-27T14:14:46.993Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T15:03:36.672Z
+    at: 2026-12-27T16:35:23.469Z
 ---
 
 # Argo CD Image Updater
@@ -103,9 +105,11 @@ sync before switching sources. Verify each resolved digest before resuming.
   and restore PostgreSQL, blobs and configuration from the same checkpoint
   before enabling updates. Leave Redis and PostgreSQL image ownership separate.
 - [Immich](https://github.com/immich-app/immich/blob/main/.github/workflows/docker.yml)
-  promotes the newest non-prerelease to `release`. Override only the server
-  through Kustomize. Verify [library and database recovery](../runbooks/immich.md)
-  before enabling updates. Keep PostgreSQL and Valkey separate.
+  promotes the newest non-prerelease to `release`. The server and PostgreSQL
+  use separate Kustomize targets. Both require a successful scheduled
+  `immich/immich-postgres-backup` within 30 hours. The dump check covers
+  neither Valkey nor the media files. Keep updates paused until
+  [library and database recovery](../runbooks/immich.md) is verified.
 - [Home Assistant](https://github.com/home-assistant/core/blob/dev/.github/workflows/builder.yml)
   excludes beta and development builds from `stable`. The first override
   waits for [seven-day promotion](#seven-day-promotion). The chart’s

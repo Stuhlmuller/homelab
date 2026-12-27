@@ -385,6 +385,10 @@ OPENCLAW = "proxy-ghcr/openclaw/openclaw"
 POCKET_ID = "proxy-ghcr/pocket-id/pocket-id"
 ARCHIVES = {
     **dict.fromkeys(
+        ("proxy-ghcr/immich-app/immich-server", "proxy-ghcr/immich-app/postgres"),
+        ("immich", "immich-postgres-backup"),
+    ),
+    **dict.fromkeys(
         (
             "homelab/homelab-harbor-core",
             "homelab/dhi/nginx",
