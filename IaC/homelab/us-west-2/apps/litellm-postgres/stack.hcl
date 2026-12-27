@@ -11,7 +11,6 @@ inputs = {
     }
   }
   image_update = {
-    paused = true
     images = [{
       alias      = "postgres"
       image_name = "harbor.stinkyboi.com/proxy-dhi/postgres:18-debian13"
@@ -32,7 +31,7 @@ inputs = {
     }]
     destination = { namespace = "ai" }
     syncPolicy = {
-      automated   = { enabled = false, prune = false, selfHeal = true }
+      automated   = { enabled = true, prune = false, selfHeal = true }
       syncOptions = ["CreateNamespace=false", "ServerSideApply=true"]
     }
   }
