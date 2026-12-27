@@ -33,6 +33,45 @@ class ClientRegistrationTest(unittest.TestCase):
             with self.subTest(app=app), self.assertRaisesRegex(ValueError, "Unsupported"):
                 clients["register"](self.fail, app, "owner", "unused")
 
+    def test_shelfmark_requester_cannot_be_an_admin(self):
+        api = Mock(return_value={"id": "member", "isAdmin": True})
+        with self.assertRaisesRegex(ValueError, "non-admin"):
+            clients["grant_shelfmark_requester"](api, "member")
+        api.assert_called_once_with("users/member")
+
+    def test_shelfmark_requester_does_not_change_other_clients(self):
+        admins = {"id": "admins", "name": "media-admins"}
+        requesters = {"id": "requesters", "name": "shelfmark-requesters"}
+        client = {
+            "id": "homelab-shelfmark",
+            "notes": clients["MARKER"],
+            "callbackURLs": clients["NATIVE_CLIENTS"]["shelfmark"],
+            "isPublic": False,
+            "isGroupRestricted": True,
+            "pkceEnabled": True,
+            "tokenSigningAlg": "RS256",
+            "allowedUserGroups": [admins],
+        }
+        group = {
+            "name": "shelfmark-requesters",
+            "notes": clients["MARKER"],
+            "allowedClients": [],
+            "users": [],
+        }
+        api = Mock(side_effect=[
+            {"id": "member", "isAdmin": False}, client,
+            {"data": [admins, requesters]}, group, None, None,
+            {**client, "allowedUserGroups": [admins, requesters]},
+            {**group, "users": [{"id": "member"}]},
+        ])
+        clients["grant_shelfmark_requester"](api, "member")
+        writes = [call.args for call in api.call_args_list if len(call.args) > 1]
+        self.assertEqual(writes, [
+            ("user-groups/requesters/users", "PUT", {"userIds": ["member"]}),
+            ("clients/homelab-shelfmark/allowed-user-groups", "PUT",
+             {"userGroupIds": ["admins", "requesters"]}),
+        ])
+
     def test_media_gateways_have_no_direct_browser_routes(self):
         import yaml
 

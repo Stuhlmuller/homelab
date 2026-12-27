@@ -1104,3 +1104,27 @@ workload_secret(namespace, key) := {
 		"data": [{"secretKey": "value", "remoteRef": {"key": key}}],
 	},
 }
+
+test_hardcover_token_is_bound_to_shelfmark_projection if {
+	token := "/homelab/shelfmark/hardcover-api-token"
+	projection := {
+		"apiVersion": "external-secrets.io/v1",
+		"kind": "ExternalSecret",
+		"metadata": {"name": "shelfmark-hardcover", "namespace": "media"},
+		"spec": {
+			"secretStoreRef": {"kind": "ClusterSecretStore", "name": "aws-ssm"},
+			"target": {"name": "shelfmark-hardcover"},
+			"data": [{"secretKey": "hardcover-api-token", "remoteRef": {"key": token}}],
+		},
+	}
+	allowed := deny with input as projection
+	count(allowed) == 0
+	wrong_target := json.patch(projection, [{"op": "replace", "path": "/spec/target/name", "value": "unrelated"}])
+	violations := deny with input as wrong_target
+	some msg in violations
+	contains(msg, "outside its allowed application prefixes")
+	wrong_path := json.patch(projection, [{"op": "replace", "path": "/spec/data/0/remoteRef/key", "value": concat("", [token, "-extra"])}])
+	denied := deny with input as wrong_path
+	some other_msg in denied
+	contains(other_msg, "outside its allowed application prefixes")
+}

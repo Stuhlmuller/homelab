@@ -33,19 +33,43 @@ def configure(relative_path, managed, defaults=None):
 def main():
     prowlarr_key = secret("prowlarr-api-key")
     deluge_password = secret("deluge-web-password")
+    hardcover_token = secret("hardcover-api-token").strip()
+    hardcover_enabled = bool(hardcover_token)
+    auto_download = bool(hardcover_token and prowlarr_key and deluge_password)
     configure(
         "settings.json",
         {
             "SEARCH_MODE": "universal",
-            "METADATA_PROVIDER": "openlibrary",
+            "METADATA_PROVIDER": "hardcover" if hardcover_enabled else "openlibrary",
             "DEFAULT_RELEASE_SOURCE": "prowlarr",
             "SUPPORTED_FORMATS": ["epub"],
         },
     )
     configure("plugins/openlibrary.json", {"OPENLIBRARY_ENABLED": True})
     configure(
+        "plugins/hardcover.json",
+        {"HARDCOVER_ENABLED": hardcover_enabled, "HARDCOVER_API_KEY": hardcover_token},
+    )
+    configure(
+        "plugins/hardcover_sync.json",
+        {
+            "HARDCOVER_SYNC_ENABLED": False,
+            "HARDCOVER_SYNC_TOKEN": "",
+            "HARDCOVER_SYNC_INTERVAL": 5,
+            "HARDCOVER_SYNC_INTERVAL_UNIT": "minutes",
+            "AUTO_DOWNLOAD_ENABLED": auto_download,
+            "AUTO_DOWNLOAD_FULFIL_BOOK_REQUESTS": auto_download,
+            "AUTO_DOWNLOAD_EBOOK_SOURCE_PRIORITY": [{"id": "prowlarr", "enabled": True}],
+            "AUTO_DOWNLOAD_SOURCE_PRIORITY": [{"id": "prowlarr", "enabled": False}],
+        },
+    )
+    configure(
         "plugins/users.json",
-        {"REQUESTS_ENABLED": True, "REQUESTS_ALLOW_BOOK_REQUEST_WITH_DOWNLOAD": True},
+        {
+            "REQUESTS_ENABLED": True,
+            "REQUESTS_ALLOW_BOOK_REQUEST_WITH_DOWNLOAD": True,
+            "REQUEST_POLICY_DEFAULT_EBOOK": "request_book",
+        },
     )
     configure("plugins/download_sources.json", {"DIRECT_DOWNLOAD_ENABLED": False})
     configure(

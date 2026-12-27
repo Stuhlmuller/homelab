@@ -3,18 +3,22 @@
 Open [Shelfmark](https://shelfmark.stinkyboi.com) from the homelab tailnet.
 Choose **Pocket ID** to sign in. The restricted `homelab-shelfmark` client
 uses PKCE and returns to `https://shelfmark.stinkyboi.com/api/auth/oidc/callback`.
-Only `media-admins` can sign in through this client. Shelfmark grants them
-admin rights through the `client_groups` claim. Verify the Users page in a
-fresh session before retiring local password recovery.
+The client admits `media-admins` and the dedicated `shelfmark-requesters` group.
+Shelfmark grants admin rights only to `media-admins` through the
+`client_groups` claim. Verify a fresh session for each role.
 
 For a rebuild, register with `python3 scripts/pocket-id-clients.py --app shelfmark`
 during the [Pocket ID registration window](../../../openwiki/runbooks/pocket-id.md#additional-native-clients).
 The generated `media/shelfmark-oidc` Secret must match the registered client.
+To grant requester access to the designated non-admin account, run
+`python3 scripts/pocket-id-clients.py --shelfmark-requester <user-id>`
+during the same provisioning window. Retire the temporary provisioning key
+after verification.
 
-Use Open Library to look up titles, then choose an EPUB release from
+For manual fulfillment, look up the title and select an EPUB release from
 Prowlarr. Shelfmark submits the release to Deluge and copies the completed
-EPUB into its library. To read on Kindle, download the EPUB from
-Shelfmark and upload it at [Amazon Send to Kindle](https://www.amazon.com/sendtokindle).
+EPUB into its library. To read on Kindle, download the EPUB from Shelfmark
+and upload it at [Amazon Send to Kindle](https://www.amazon.com/sendtokindle).
 
 The app uses the existing Prowlarr and Deluge services. The Deluge API uses
 the **Web UI password** on port 8112. Deluge retains its download paths and
@@ -44,6 +48,22 @@ completion. Upload that EPUB to Amazon and confirm it appears on the Kindle.
 
 [Calibre-Web](../calibre-web/README.md) also imports a copy of completed EPUBs
 from the Shelfmark library for browser reading and downloads.
+
+## Hardcover requests
+
+Once Hardcover is configured, search for the title, open the book and choose
+**Add to requests**. Shelfmark checks pending Hardcover ebook requests every
+five minutes and sends a matching EPUB release from Prowlarr to Deluge.
+Requests without a confident match stay pending for admin review. Hardcover
+shelf imports and automatic audiobook downloads are disabled.
+
+Use a [Hardcover API token](https://hardcover.app/account/api) in the
+`/homelab/shelfmark/hardcover-api-token` SecureString. Advance the
+`shelfmark-hardcover` ExternalSecret's metadata through GitOps to refresh its
+OnChange projection. Confirm the refresh succeeded before advancing the
+Deployment's integration revision. Verify the Hardcover connection and a
+request for an authorized EPUB. Until the token is loaded, Open Library
+search and manual fulfillment are available.
 
 ## Storage and recovery
 

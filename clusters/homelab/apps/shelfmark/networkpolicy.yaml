@@ -67,6 +67,11 @@ spec:
         - matchName: covers.openlibrary.org
       toPorts:
         - ports: [{port: "443", protocol: TCP}]
+    - toFQDNs:
+        - matchName: api.hardcover.app
+      toPorts:
+        - ports: [{port: "443", protocol: TCP}]
+          serverNames: [api.hardcover.app]
 ---
 apiVersion: security.istio.io/v1
 kind: PeerAuthentication
