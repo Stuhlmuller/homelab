@@ -510,7 +510,7 @@ external_secret_allowed_prefixes := {
 	"opengym": set(),
 	"crossplane-system": {"harbor-proxy-ghcr-pull"},
 	"home-assistant": {"harbor-proxy-ghcr-pull"},
-	"nora": {"harbor-proxy-ghcr-pull"},
+	"nora": {"harbor-proxy-ghcr-pull", "harbor-proxy-dockerhub-pull"},
 	"traefik": {"harbor-proxy-dockerhub-pull"},
 	"storage": {"harbor-proxy-dockerhub-pull"},
 	"openwiki": {"harbor-proxy-dockerhub-pull"},
