@@ -6,14 +6,16 @@ tags: [homelab, guides]
 sources:
   - id: openwiki-source-486ffda29f4deb7d5a5b071e
     resource: repo://clusters/homelab/apps/dawarich/externalsecret.yaml
+  - id: openwiki-source-a30c83f487696faa75512ef9
+    resource: repo://clusters/homelab/apps/dawarich/oidc.yaml
   - id: openwiki-source-62b4804f94bc9a36375f5db0
     resource: repo://clusters/homelab/apps/external-secrets/cluster-secret-store.yaml
   - id: openwiki-source-1f0ad12bbff1986d64be6620
     resource: repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-26T23:54:43.027Z" }
+generated: { by: "codex", at: "2026-12-27T05:30:43.574Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T00:04:46.997Z
+    at: 2026-12-27T05:43:37.645Z
 ---
 
 # AWS SSM Secret References
@@ -365,6 +367,7 @@ key also occupies an IAM key slot.
 | App | ExternalSecret | Target Secret | SSM parameters |
 | --- | --- | --- | --- |
 | Dawarich | `dawarich/dawarich` | `DATABASE_PASSWORD`, `SECRET_KEY_BASE` | `/homelab/dawarich/postgres-password`, `/homelab/dawarich/secret-key-base` (generated) |
+| Dawarich Pocket ID | `dawarich/dawarich-oidc` | `password` | `/homelab/dawarich/oidc-client-secret` (Pocket ID-issued) |
 | Immich | `immich/immich-postgres-admin`, `immich/immich-postgres-app` | `admin-password`, `app-password` | `/homelab/immich/postgres-admin-password`, `/homelab/immich/postgres-app-password` (generated) |
 | Retired Sure | No active ExternalSecrets | Retained for data recovery only | `/homelab/sure/postgres-admin-password`, `/homelab/sure/postgres-app-password`, `/homelab/sure/secret-key-base` (generated) |
 | Uptime Kuma | `monitoring/uptime-kuma-admin` | `uptime-kuma-admin` / `admin-password` | `/homelab/uptime-kuma/admin-password` (generated) |

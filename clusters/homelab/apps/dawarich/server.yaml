@@ -48,7 +48,9 @@ spec:
               DATABASE_PASSWORD=$(cat /run/dawarich-secrets/DATABASE_PASSWORD)
               SECRET_KEY_BASE=$(cat /run/dawarich-secrets/SECRET_KEY_BASE)
               test -n "$DATABASE_PASSWORD" && test -n "$SECRET_KEY_BASE" || exit 1
-              export DATABASE_PASSWORD SECRET_KEY_BASE
+              OIDC_CLIENT_SECRET=$(cat /run/dawarich-oidc/password)
+              test -n "$OIDC_CLIENT_SECRET"
+              export DATABASE_PASSWORD SECRET_KEY_BASE OIDC_CLIENT_SECRET
               exec web-entrypoint.sh bin/rails server -p 3000 -b 0.0.0.0
           env:
             - {name: PIDFILE, value: /tmp/dawarich.pid}
@@ -61,6 +63,12 @@ spec:
             - {name: APPLICATION_HOSTS, value: "dawarich.stinkyboi.com,localhost,127.0.0.1"}
             - {name: APPLICATION_URL, value: "https://dawarich.stinkyboi.com"}
             - {name: APPLICATION_PROTOCOL, value: https}
+            - {name: OIDC_ISSUER, value: "https://id.stinkyboi.com"}
+            - {name: OIDC_CLIENT_ID, value: homelab-dawarich}
+            - {name: OIDC_REDIRECT_URI, value: "https://dawarich.stinkyboi.com/users/auth/openid_connect/callback"}
+            - {name: OIDC_PROVIDER_NAME, value: Pocket ID}
+            - {name: OIDC_AUTO_REGISTER, value: "false"}
+            - {name: OIDC_PKCE_ENABLED, value: "true"}
             - {name: DATABASE_HOST, value: dawarich-postgres}
             - {name: DATABASE_NAME, value: dawarich}
             - {name: DATABASE_USERNAME, value: postgres}
@@ -93,12 +101,17 @@ spec:
               drop: [ALL]
           volumeMounts:
             - {name: credentials, mountPath: /run/dawarich-secrets, readOnly: true}
+            - {name: oidc, mountPath: /run/dawarich-oidc, readOnly: true}
             - {name: tmp, mountPath: /tmp}
             - {name: rails-tmp, mountPath: /var/app/tmp}
             - {name: rails-log, mountPath: /var/app/log}
             - {name: assets, mountPath: /var/app/public}
             - {name: storage, mountPath: /var/app/storage}
       volumes:
+        - name: oidc
+          secret:
+            secretName: dawarich-oidc
+            defaultMode: 0440
         - name: credentials
           secret:
             secretName: dawarich

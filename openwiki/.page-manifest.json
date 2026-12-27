@@ -93,11 +93,11 @@
       "completedRunId": "ee0d6bab-44d5-4c16-aad7-478d46a42714"
     },
     "/openwiki/guides/harbor-image-mirroring.md": {
+      "gitHead": "dc084ff79964d947c8075706238cbccb2046fecc",
+      "sourceFingerprint": "sha256:614f008f629227c7d2b4c3e978f98421db5c2a19ea1d1d211b0cdad1f8ef3c9f",
       "pageVersion": "sha256:51e44bed9b042746138803a7858c29d48ba6aa2f56ed509901947a864e262037",
       "completedBy": "codex",
-      "completedRunId": "6d45f587-f9ba-4d75-9d16-09c9d3dc44a1",
-      "gitHead": "dc084ff79964d947c8075706238cbccb2046fecc",
-      "sourceFingerprint": "sha256:614f008f629227c7d2b4c3e978f98421db5c2a19ea1d1d211b0cdad1f8ef3c9f"
+      "completedRunId": "6d45f587-f9ba-4d75-9d16-09c9d3dc44a1"
     },
     "/openwiki/guides/harbor-tailscale-production.md": {
       "gitHead": "929ee74b48593dbb7da2f7e52f7cb46cafff7cf2",
@@ -149,11 +149,11 @@
       "completedRunId": "efb54b70-10da-44b9-ba70-ff9e1ff1ee51"
     },
     "/openwiki/guides/secrets-aws-ssm.md": {
-      "gitHead": "f783322310bf38043a60bb0bbb265bf87aec8298",
-      "sourceFingerprint": "sha256:7176a7a766e205de735f0f235b4a41abf2ad45e21f80f1eef468c0d47a1f3d2b",
-      "pageVersion": "sha256:5ff32828a80eafacc142632ede17ddef9d17e65cc2082e11a2a56f04c70ca740",
+      "pageVersion": "sha256:32fb34a4c8d1aa71530c84d9d87b4e07e5611f20b7c6e0f2880a3ee046c088a5",
       "completedBy": "codex",
-      "completedRunId": "d8b1eb28-72e2-4c15-900a-c5f4ef3c20fd"
+      "completedRunId": "4137e22e-f329-4e47-a6eb-fb7c5355134d",
+      "gitHead": "e150ad23b545256634464e2f632cb349f6024878",
+      "sourceFingerprint": "sha256:c75fc3e39f0ec4f3f35ace9d19eb3f83ee5eecc8bc8f73a9208666ac60f93484"
     },
     "/openwiki/guides/sso-apps.md": {
       "gitHead": "37c73dcba985794eb3e904703609bab769f93b6f",

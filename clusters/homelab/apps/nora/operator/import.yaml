@@ -11,6 +11,8 @@ spec:
       labels:
         app.kubernetes.io/name: nora-grafana-import
     spec:
+      imagePullSecrets:
+        - name: harbor-proxy-dockerhub-pull
       serviceAccountName: nora
       automountServiceAccountToken: false
       restartPolicy: Never
@@ -21,7 +23,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: import
-          image: harbor.stinkyboi.com/mirror/docker.io/library/python:ab62bdaec8f090e565b8c76a8cac990229c28a42725f356cc32d9f4dea29806d@sha256:ab62bdaec8f090e565b8c76a8cac990229c28a42725f356cc32d9f4dea29806d
+          image: harbor.stinkyboi.com/proxy-dockerhub/library/python:ab62bdaec8f090e565b8c76a8cac990229c28a42725f356cc32d9f4dea29806d@sha256:ab62bdaec8f090e565b8c76a8cac990229c28a42725f356cc32d9f4dea29806d
           command: [python3, -I, -B, /input/import-grafana.py]
           securityContext:
             allowPrivilegeEscalation: false

@@ -925,6 +925,10 @@ inputs = {
         special = false
       }
     }
+    "/homelab/dawarich/oidc-client-secret" = {
+      description   = "Dawarich confidential client secret issued by Pocket ID."
+      initial_value = local.placeholder
+    }
     "/homelab/dawarich/postgres-password" = {
       description = "Dawarich dedicated PostgreSQL password."
       generated = {
