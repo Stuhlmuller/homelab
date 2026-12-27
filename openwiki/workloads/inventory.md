@@ -106,6 +106,8 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/argocd-image-updater/stack.hcl
   - id: openwiki-source-b43e765897483cf6058c4a30
     resource: repo://IaC/homelab/us-west-2/apps/cert-manager/stack.hcl
+  - id: openwiki-source-d2a8c25814db16d378ccbdcf
+    resource: repo://IaC/homelab/us-west-2/apps/freqtrade/stack.hcl
   - id: openwiki-source-4262ae3174f2db80918b72a0
     resource: repo://IaC/homelab/us-west-2/apps/istio-cni/stack.hcl
   - id: openwiki-source-511ea34b3cc9d26b564bf55d
@@ -130,10 +132,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/traefik/stack.hcl
   - id: openwiki-source-c930834bd7a98c0fced6f108
     resource: repo://projects/deluge-metrics/daemon-status.py
-generated: { by: "codex", at: "2026-12-27T08:06:29.937Z" }
+generated: { by: "codex", at: "2026-12-27T08:47:34.751Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T08:09:11.080Z
+    at: 2026-12-27T08:47:34.751Z
 ---
 
 # Workload Inventory
@@ -492,6 +494,13 @@ at 10:45 UTC. It reads the live database without stopping the bot and keeps
 seven weekday slots on the retained QNAP claim `freqtrade-backups`. Before
 replacing a slot it compares the readback byte for byte and restores it in
 memory to check integrity, foreign keys and the trades and orders tables.
+
+The [ImageUpdater registration](../../IaC/homelab/us-west-2/apps/freqtrade/stack.hcl)
+tracks Freqtrade's `stable` tag through Harbor. Verify that the Deployment
+and both backup containers use the same digest after promotion.
+The pinned BusyBox initializer runs as root with `CHOWN` and `FOWNER`
+to set the local directory owner and mode before Freqtrade starts as UID 1000.
+Keep its pin separate from the application update.
 
 Before maintenance, check the last successful `automation/freqtrade-backup`
 Job. For recovery, stop the single writer and preserve the original claim.
