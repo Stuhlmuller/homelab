@@ -10,6 +10,14 @@ clients = runpy.run_path(str(Path(__file__).resolve().parents[1] / "pocket-id-cl
 
 
 class ClientRegistrationTest(unittest.TestCase):
+    def test_argocd_is_restricted_to_infrastructure_admins(self):
+        with patch.dict(clients["register"].__globals__, provision_client=Mock()) as scope:
+            clients["register"](self.fail, "argocd", "owner", "unused")
+            scope["provision_client"].assert_called_once_with(
+                self.fail, "argocd", "unused", "owner", ("infrastructure-admins",),
+                ["https://argocd.stinkyboi.com/api/dex/callback"],
+            )
+
     def test_shelfmark_native_client(self):
         register = clients["register"]
         provision = Mock()

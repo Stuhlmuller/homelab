@@ -1,0 +1,39 @@
+apiVersion: generators.external-secrets.io/v1alpha1
+kind: Password
+metadata:
+  namespace: argocd
+  name: argocd-oidc
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+spec:
+  length: 48
+  digits: 10
+  symbols: 0
+  allowRepeat: true
+  noUpper: false
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  namespace: argocd
+  name: argocd-oidc
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: argocd-oidc
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    template:
+      metadata:
+        labels:
+          app.kubernetes.io/part-of: argocd
+      data:
+        password: "{{ .password }}"
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: argocd-oidc
