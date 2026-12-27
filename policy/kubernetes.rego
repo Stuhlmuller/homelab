@@ -478,13 +478,18 @@ tailnet_envoy_deployment(name) := {"envoyDeployment": {
 	profiles := {
 		"adguard-admin": small,
 		"affine": small,
+		"calibre-web": bursty,
+		"dawarich": bursty,
 		"freqtrade": bursty,
 		"home-assistant": bursty,
 		"immich": small,
 		"langfuse": small,
 		"litellm": small,
+		"maintainerr": bursty,
 		"openclaw": bursty,
+		"pinchflat": bursty,
 		"pocket-id": small,
+		"prowlarr": bursty,
 		"seerr": bursty,
 		"sonarr": small,
 	}

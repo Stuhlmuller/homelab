@@ -40,8 +40,6 @@ sources:
     resource: repo://clusters/homelab/apps/uptime-kuma/authorizationpolicy.yaml
   - id: openwiki-source-61e798cf947b9a3a35e82b26
     resource: repo://clusters/homelab/apps/uptime-kuma/networkpolicy.yaml
-  - id: openwiki-source-1bbfaff6f0878151387d3ef7
-    resource: repo://clusters/homelab/components/ambient-gateway/resources.yaml
   - id: openwiki-source-e2b73f9496baa9378d8f8ac3
     resource: repo://clusters/homelab/components/portable-gateway/kustomization.yaml
   - id: openwiki-source-30703fd1ee18fa73b9d07dc5
@@ -70,10 +68,10 @@ sources:
     resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/variables.tf
   - id: openwiki-source-10c0c61cbb86e3690d1b2247
     resource: repo://specs/005-retire-public-app-dns/spec.md
-generated: { by: "codex", at: "2026-12-27T09:36:48.509Z" }
+generated: { by: "codex", at: "2026-12-27T19:43:00.042Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T18:45:39.243Z
+    at: 2026-12-27T19:43:00.042Z
 ---
 
 # Tailnet And App Ingress
@@ -261,9 +259,9 @@ exists. Publishing both returns two addresses and can split traffic.
 Maintainerr's hostname also belongs only on its dedicated Gateway Service.
 The former Traefik route cannot reach the mesh-protected backend.
 The certificate covers the apex and `*.stinkyboi.com`.
-OpenClaw's Envoy proxy prefers workers to leave space for Renovate on acer.
-Its 50m CPU request covers a measured 8m peak over two-minute windows.
-Maintainerr uses the shared 90m Envoy request.
+The OpenClaw and Maintainerr Envoy containers each request 50m CPU through
+the portable gateway component. Both prefer nodes without the Renovate
+capacity label to leave space for batch jobs on acer.
 After a move, check the Gateway Programmed condition and HTTPS on the
 original hostname. Revert the placement change if forwarding fails.
 
