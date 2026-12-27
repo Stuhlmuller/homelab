@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:cc7d1773ab6d634169a6d03eba4ff106410d986c497c83ecda2609d54d1a11ca",
+  "pageVersion": "sha256:b5e62d2fdc355cd26bfc2c6052e7aea5f6029387012f398cdfe8ac7b6cabdd87",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
@@ -319,7 +319,7 @@
       "statement": "Maintainerr requests one replica and declares reconciliation and SQLite backup jobs in its Kustomization.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/maintainerr/kustomization.yaml#L15-L20",
+          "resource": "repo://clusters/homelab/apps/maintainerr/kustomization.yaml#L16-L21",
           "version": "repo-lines-v1:sha256:741c0a33af953aa5b9fe1d100670b8d7214f6f7cf4752f29c798ed3f63056b29:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzVhZGY5ZmNjNWE0MmQxZmE3M2JjYTJjZDNlOTAxNmIwYjEyNzg0Yjk2NDQ1Mjk1ZTY1NjE4MDIyNjcxNGQwZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzI5YTViMGIyYWVlNmRjMzQ2YjQ2NjRlNDg5YzhmYWI1NTJhNzQzYTIzOTMwZGNkNDM1MmMxMzc3YWQ0NGFjNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjZmNGY3ZTVhNTc4NjJkNDZmNjhjMjRlMTNiN2FhOTg2MGViZDY5YWZhZGYyNzQyMDUzOTIzYTkxZjNlZDE4ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGY5M2E4NzBlYWQ5MmI1NTlhNTM5MGFlYzE2YWYxNDAyMGFhODllZmIyNTRlZTQxMmU2NzBhY2E2MTdlYWNhNCJ9"
         },
         {
@@ -527,6 +527,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T06:28:55.484Z"
+    "at": "2026-12-27T06:35:06.923Z"
   }
 }

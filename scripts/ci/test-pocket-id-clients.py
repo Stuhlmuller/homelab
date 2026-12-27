@@ -20,10 +20,12 @@ class ClientRegistrationTest(unittest.TestCase):
 
         apps = Path(__file__).resolve().parents[2] / "clusters/homelab/apps"
         routes = yaml.safe_load((apps / "traefik/route-config/routes.yaml").read_text())
-        for app in clients["MEDIA"]:
+        for app in (*clients["MEDIA"], "maintainerr"):
             with self.subTest(app=app):
                 host = f"{app}.stinkyboi.com"
                 self.assertNotIn(host, str(routes["http"]["routers"]))
+                if app == "maintainerr":
+                    self.assertNotIn("maintainerr.media.svc", str(routes["http"]["services"]))
                 resources = list(yaml.safe_load_all(subprocess.check_output(
                     ["kubectl", "kustomize", str(apps / app)]
                 )))
@@ -40,6 +42,44 @@ class ClientRegistrationTest(unittest.TestCase):
                 self.assertEqual(oidc["redirectURL"], f"https://{host}/oauth2/callback")
                 self.assertEqual(oidc["clientIDRef"], {"name": app + ".oidc"})
                 self.assertEqual(oidc["clientSecret"], oidc["clientIDRef"])
+
+    def test_maintainerr_route_covers_dashboard_and_api_on_the_same_host(self):
+        import yaml
+
+        overlay = Path(__file__).resolve().parents[2] / "clusters/homelab/apps/maintainerr"
+        resources = list(yaml.safe_load_all(subprocess.check_output(
+            ["kubectl", "kustomize", str(overlay)]
+        )))
+        route, = [obj for obj in resources if obj["kind"] == "HTTPRoute"]
+        self.assertEqual(route["metadata"]["namespace"], "media")
+        self.assertEqual(route["spec"]["parentRefs"], [{
+            "group": "gateway.networking.k8s.io", "kind": "Gateway",
+            "name": "maintainerr", "sectionName": "https",
+        }])
+        rule, = route["spec"]["rules"]
+        self.assertEqual(rule["matches"], [{"path": {"type": "PathPrefix", "value": "/"}}])
+        self.assertEqual(rule["backendRefs"], [{
+            "group": "", "kind": "Service", "name": "maintainerr", "port": 6246, "weight": 1,
+        }])
+        secret, = [obj for obj in resources if obj["kind"] == "ExternalSecret"]
+        self.assertEqual(secret["metadata"]["namespace"], "media")
+        self.assertEqual(secret["spec"]["target"]["name"], "maintainerr.oidc")
+        self.assertEqual(secret["spec"]["target"]["template"]["data"], {
+            "client-id": "homelab-maintainerr", "client-secret": "{{ .password }}",
+        })
+
+    def test_maintainerr_rejects_an_unexpected_member_before_client_writes(self):
+        register = clients["register_maintainerr"]
+        api = Mock(side_effect=[
+            {"data": [{"name": "media-admins", "id": "g"}]},
+            {"name": "media-admins", "notes": clients["MARKER"], "users": [{"id": "outsider"}]},
+        ])
+        with patch.dict(register.__globals__, {"password": Mock(return_value="generated-placeholder")}):
+            with self.assertRaisesRegex(ValueError, "membership"):
+                register(api, "owner")
+        self.assertEqual([call.args for call in api.call_args_list], [
+            ("user-groups?limit=100",), ("user-groups/g",),
+        ])
 
     def test_media_registration_scope(self):
         self.assertEqual(set(clients["MEDIA"]), {"radarr", "sonarr", "prowlarr", "deluge"})

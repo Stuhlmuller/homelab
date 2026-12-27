@@ -9,7 +9,7 @@ sources:
 generated: { by: "codex", at: "2026-12-26T23:29:10.300Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T05:09:33.144Z
+    at: 2026-12-27T06:35:06.923Z
 ---
 
 # Media sign-in compatibility
@@ -43,6 +43,7 @@ SSO gives each admitted user the same backend privileges on applications without
 | [Radarr 7.0.3.10918](../../clusters/homelab/apps/radarr/values.yaml) | External behind the dedicated Pocket ID gateway for `media-admins`. | [This release supports OIDC](https://github.com/Radarr/Radarr/blob/v7.0.3.10918/src/Radarr.Http/Authentication/AuthenticationBuilderExtensions.cs) despite the older [FAQ](https://wiki.servarr.com/radarr/faq). It compares one configured subject or verified email. Use native OIDC for one owner with a stable subject. Use a restricted gateway group for shared administration. | Remove the init and runtime External overrides together for native login. Test absence of a local-address exemption, issuer egress, API keys, SignalR, Seerr requests, Prowlarr sync, download clients and notification webhooks. |
 | [Sonarr 4.0.20.3014](../../clusters/homelab/apps/sonarr/values.yaml) | External behind the dedicated Pocket ID gateway for `media-admins`. | [No native OIDC](https://github.com/Sonarr/Sonarr/blob/v4.0.20.3014/src/NzbDrone.Core/Authentication/AuthenticationType.cs). [External](https://wiki.servarr.com/sonarr/faq-v4#forced-authentication) disables the UI challenge. Use Envoy OIDC for seamless shared administration. | Preserve authenticated API clients, SignalR upgrades, Prowlarr, Seerr, Deluge and notifications. A gateway bypass gives direct control over the library. |
 | [Prowlarr 3.1.0.5799](../../clusters/homelab/apps/prowlarr/values.yaml) | External behind the dedicated Pocket ID gateway for `media-admins`. | [Forms and External, no OIDC](https://github.com/Prowlarr/Prowlarr/blob/v3.1.0.5799/src/NzbDrone.Core/Authentication/AuthenticationType.cs). The gateway enforces group access for shared administration. | Keep indexer credentials private. Test Arr API keys, Torznab requests, indexer sync, SignalR and health checks. Review both Traefik and Istio ingress principals in the [client policy](../../clusters/homelab/apps/prowlarr/networkpolicy.yaml). |
+| [Maintainerr](maintainerr.md) | Dedicated Pocket ID gateway for `media-admins`. | [No built-in login](https://docs.maintainerr.info/security/). The gateway protects the dashboard and API. | The reconciliation job and Kuma use the internal Service. Preserve media rules, backups and outbound Plex, Arr and Seerr access. |
 
 <!-- markdownlint-enable MD013 -->
 
@@ -59,7 +60,6 @@ older image.
 | --- | --- | --- | --- |
 | [Bazarr](../../clusters/homelab/apps/bazarr/values.yaml) `eadd15749fab` | [Bootstrap](../../clusters/homelab/apps/bazarr/reconcile_and_backup.py) sets UI auth to none and retains API keys. | [Native OIDC](https://wiki.bazarr.media/Additional-Configuration/OpenID-Connect/) requires PR 3739 in the build. Use PKCE S256 with `/auth/oidc/callback` and change bootstrap to preserve OIDC. Otherwise use Envoy. Both give full control. | Limit to subtitle administrators. Check Socket.IO, subtitle writes, API keys and Sonarr/Radarr sync. |
 | [Deluge](../../clusters/homelab/apps/deluge/values.yaml) `9ec59d3d46e5` | Pocket ID gateway plus Web password and separate daemon RPC credentials. | [Web session implementation](https://github.com/deluge-torrent/deluge/blob/develop/deluge/ui/web/auth.py) uses its own login. No verified native OIDC. A gateway challenge cannot supply the Web password. | Keep native Web JSON-RPC for download clients and authenticated daemon RPC for probes. Do not send protocol clients through interactive redirects. Preserve VPN isolation. |
-| [Maintainerr](../../clusters/homelab/apps/maintainerr/values.yaml) `89dc965ed21a` | [No login or effective API authentication](https://docs.maintainerr.info/security/). | Preserve the existing tailnet boundary without adding a login. | Never exempt the API. Preserve outbound Plex, Arr and notification credentials. Verify real-time updates with deletion rules inactive. The [repository guide](maintainerr.md) describes Plex setup. |
 
 <!-- markdownlint-enable MD013 -->
 
@@ -81,10 +81,10 @@ library ownership remain separate from access to these Kubernetes apps.
 
 ## Media administrator access
 
-Radarr, Sonarr, Prowlarr and Deluge use the [browser OIDC component](../../clusters/homelab/components/browser-oidc/securitypolicy.yaml)
+Radarr, Sonarr, Prowlarr, Deluge and Maintainerr use the [browser OIDC component](../../clusters/homelab/components/browser-oidc/securitypolicy.yaml)
 on their dedicated HTTPS routes. Each has a confidential client and an
 exact `/oauth2/callback` on its own host. The [provisioner](../../scripts/pocket-id-clients.py)
-uses `--media-admins` during temporary provisioning. It requires the original
+uses `--media-admins` for the four existing clients and `--maintainerr` for Maintainerr. It requires the original
 enrolled owner as the only member and never changes membership.
 Remove the bootstrap key immediately after provisioning. Assign additional
 administrators through Pocket ID. Revoke existing sessions on removal.

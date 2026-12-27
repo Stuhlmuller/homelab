@@ -7,7 +7,7 @@ metadata:
     gethomepage.dev/name: Maintainerr
     gethomepage.dev/group: Media
     gethomepage.dev/icon: maintainerr.png
-    gethomepage.dev/description: Media review through private Tailscale access; automatic deletion disabled.
+    gethomepage.dev/description: Media review for Pocket ID media administrators. Automatic deletion is disabled.
     gethomepage.dev/href: https://maintainerr.stinkyboi.com
 spec:
   parentRefs:
