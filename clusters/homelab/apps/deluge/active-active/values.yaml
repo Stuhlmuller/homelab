@@ -66,11 +66,10 @@ controllers:
                 - |
                   for service in /run/service/svc-deluged /var/run/s6/services/deluged; do
                     if [ -d "$service" ]; then
-                      s6-svc -d "$service"
-                      timeout 20s s6-svwait -d "$service"
-                      break
+                      exec s6-svc -wd -T 20000 -d "$service"
                     fi
                   done
+                  exit 1
         probes:
           readiness:
             spec:

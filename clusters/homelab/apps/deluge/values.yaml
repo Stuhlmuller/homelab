@@ -227,14 +227,13 @@ controllers:
                 - -ec
                 - |
                   stop_service() {
-                    service=/var/run/s6/services/$1
-                    s6-svc -d "$service" || return 1
-                    timeout "$2" s6-svwait -d "$service" || return 1
-                    s6-svstat "$service" | grep -q '^down (exitcode 0)'
+                    service=/run/service/svc-$1
+                    s6-svc -wd -T "$2" -d "$service" || return 1
+                    test "$(s6-svstat -o up,exitcode "$service")" = "false 0"
                   }
                   failed=0
-                  stop_service deluge-web 15s || failed=1
-                  stop_service deluged 240s || failed=1
+                  stop_service deluge-web 15000 || failed=1
+                  stop_service deluged 240000 || failed=1
                   exit "$failed"
         probes:
           startup:
