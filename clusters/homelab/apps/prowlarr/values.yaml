@@ -184,11 +184,11 @@ controllers:
               timeoutSeconds: 5
         resources:
           requests:
-            cpu: 25m
+            cpu: 250m
             memory: 192Mi
           limits:
-            cpu: 100m
-            memory: 256Mi
+            cpu: 1000m
+            memory: 512Mi
 service:
   app:
     controller: prowlarr
