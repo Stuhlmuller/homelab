@@ -2,6 +2,7 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: automation
 components:
+  - ../../components/harbor-readers/dhi
   - ../../components/postgres-backup-restore
   - ../../components/backup-mtls
   - ../../components/backup-updater-reader
