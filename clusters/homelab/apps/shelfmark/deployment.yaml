@@ -107,6 +107,8 @@ spec:
             - {name: books, mountPath: /books}
             - {name: downloads, mountPath: /downloads, subPath: downloads, readOnly: true}
             - {name: scratch, mountPath: /tmp}
+            - {name: runtime-home, mountPath: /home/shelfmark}
+            - {name: logs, mountPath: /var/log/shelfmark}
       volumes:
         - name: config
           persistentVolumeClaim: {claimName: shelfmark-config}
@@ -116,6 +118,10 @@ spec:
           persistentVolumeClaim: {claimName: media-downloads, readOnly: true}
         - name: scratch
           emptyDir: {sizeLimit: 3Gi}
+        - name: runtime-home
+          emptyDir: {sizeLimit: 128Mi}
+        - name: logs
+          emptyDir: {sizeLimit: 128Mi}
         - name: bootstrap
           configMap: {name: shelfmark-bootstrap}
         - name: integration
