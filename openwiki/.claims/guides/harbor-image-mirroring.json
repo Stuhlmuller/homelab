@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ed213b996825fa1a202a45b1b97cbfe23aa5d16883e45721a7e35ce477e554d4",
+  "pageVersion": "sha256:6fa6586b1a7126103fbb02fb2b56669c72734087a4c520fdefa20f3603921824",
   "claims": [
     {
       "id": "claim_81442342ddfc49fa9db2d62dca214bb7",
@@ -109,10 +109,28 @@
           "version": "repo-lines-v1:sha256:3ac2e95146b0fe2a72e425de841b4dc9625efbab15c1437036764904f1a494cf:eyJzZWxlY3RlZExpbmVDb3VudCI6NjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJjZGNjN2VmY2YzMGRhOTVlNjg0N2M3OGY1NGUyMmE4MWRjN2Y5NTMyODk2OGVlNzQyN2Q0NDQ4ZTU0YjkzMmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2NTgwMjFiYmNkZTE3ODMwZGIzNWRlNDk4Yjc1NWIzMjIyZWI4Zjg0NmJmNDUyZTk5ODI2NWYxY2U0NTAxZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoyLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY1MmQzOWRhODI2NjJmMjY1NjMwMmIwNmRiMDg3Y2Y2ODhkZDlmMTVmZTBmZTdhZjhkNDI2NDU3N2U4NzIxZTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
+    },
+    {
+      "id": "claim_188608c83c0a48b980dbab543e6ac201",
+      "statement": "The inactive Multus DHI overlay inherits OnDelete and selects the pinned proxy-dhi image with explicit UID 0 and the Harbor proxy reader for both installer and daemon.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/platform/multus-dhi-staged/kustomization.yaml",
+          "version": "repo-file-v1:sha256:75f227cc52028c29ac586217f7e1f1ead90abd7a9bfb4b719ba281fab1ccf574"
+        },
+        {
+          "resource": "repo://clusters/homelab/platform/multus-on-delete/kustomization.yaml",
+          "version": "repo-file-v1:sha256:f8470e89078eebc9744db39f738c84ee4741bfd14589207e293daf7c49609bb7"
+        },
+        {
+          "resource": "repo://clusters/homelab/platform/multus/multus.yaml",
+          "version": "repo-file-v1:sha256:3592cc33c4087466ba859a3201ea8ded49e16f4d6f799ef06f93f9d369e3a79a"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T10:51:13.307Z"
+    "at": "2026-12-27T10:57:47.981Z"
   }
 }

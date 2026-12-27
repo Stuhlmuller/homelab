@@ -1,0 +1,31 @@
+# Inactive until the bootstrap recovery and protected publication checks pass.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../multus-on-delete
+images:
+  - name: ghcr.io/k8snetworkplumbingwg/multus-cni
+    newName: harbor.stinkyboi.com/proxy-dhi/multus-cni
+    newTag: 4.3.2-debian13
+    digest: sha256:5e06592232381b3fde1d687a243b2b04768e9e97ec8309f0e8ee57fa703acd82
+patches:
+  - patch: |-
+      apiVersion: apps/v1
+      kind: DaemonSet
+      metadata:
+        name: kube-multus-ds
+        namespace: kube-system
+      spec:
+        template:
+          spec:
+            imagePullSecrets:
+              - name: harbor-proxy-dhi-pull
+            # The DHI default user cannot install host binaries or serve the CNI socket.
+            initContainers:
+              - name: install-multus-binary
+                securityContext:
+                  runAsUser: 0
+            containers:
+              - name: kube-multus
+                securityContext:
+                  runAsUser: 0
