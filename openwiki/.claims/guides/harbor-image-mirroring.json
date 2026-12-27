@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:0ae42f87142a0225820b67a563bda10f7e296a394675a3d24cbcc8e70dbf0f17",
+  "pageVersion": "sha256:a7e2b4a67b5e79d3efd516e4bc5a735b8becbce840cfc2f848edce218771af33",
   "claims": [
     {
       "id": "claim_81442342ddfc49fa9db2d62dca214bb7",
@@ -75,10 +75,24 @@
           "version": "repo-lines-v1:sha256:6079c7b157f5fcc6ae6a5358ad19a3f9c557ff7e545ad7e434ff804f736ec7b3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVlNjQ3YTNmN2QxNDIxMmM2OTNjYjQ5MmU1ZWYwNzY4Njc3NjdkYzQ1Mzk5ODQ5YzI3ZGFjMmQ5NjA4OGQ2MDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxNzRmYjU5ZjhlMzg4MmIwODc4NjI3YmNlOWRhMWI0MmEzZWI3MTM4ZGY3NGQzNTZkMTA5MDI5MWYzMzU1MTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM2ODNkMDc1NzM5YzdmODg0ODQzOTcwM2Q4MmQxMTU1YTg3NWUxZWNiODczNmVhYzVlNWY1NzBjNTBmMWU2OGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI2YTA0ZTUxMDAwNmY3OTZkZjRkN2RhZDdjNTlmMzkwMDFiMTY3NDJmZjcwMDkxMDRjNWEyYmQ5ODRmMTEzMWQifQ"
         }
       ]
+    },
+    {
+      "id": "claim_e2b86edbf9b04396b6777bc6cbbfb2b0",
+      "statement": "The Mastodon Redis server and its directory initialization container use the same digest-pinned Redis image through the Docker Hub proxy and share the namespace-scoped pull secret.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/mastodon/redis.yaml#L145-L148",
+          "version": "repo-lines-v1:sha256:27e16a9ce690db7379d9210fb40765518c5788a396b04702a04ca849f8c427e6:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTljNWYyMWRkY2M4OTNhMjMyNDVjOWZiODhlODY5MTE4N2JmOTVjZWU5NjdkZDMwYmVkM2NmM2MxNDFhY2M0YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTFhZjkwYmE1NDFlYWIwMDVjMzRjN2YzMGYyOTM5OTg1YzMzZWMyYjliNTY0NDk4NTNmNGNjYTQ2MTc3ZGI1NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmUxYWJmZDhiMDc4MjgxNjQwZGUyMGMyODFmZTMxNTliYThhMDBlODhjNTI0YjljZjQ5NTcyNzJlZGM2MWM1MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2EyM2FjZGNlYmUyYTRiNDc1Yjg1MTcwNmI5YjhmODU4NWU1ZDcyMTZlNzRkMDk1NzczMWJiOGRmNmYxNDA5MCJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/mastodon/redis.yaml#L49-L64",
+          "version": "repo-lines-v1:sha256:f732bf84c324f4229ec0c43b8dc663ee569dddb383c31b621661dc39723ddcad:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUxYmYxYjY3NWIwMzE0ZGZkYjkwMDM2YmU0NWIwYTM5MThiOWM5MjQzYjk5MThiMzFiYjcyYjI2NzU0Y2U1NzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImExYWY5MGJhNTQxZWFiMDA1YzM0YzdmMzBmMjkzOTk4NWMzM2VjMmI5YjU2NDQ5ODUzZjRjY2E0NjE3N2RiNTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJkN2NmZjIyNThlZDkxZGIyMDdhYzg5NGExZmI2YjNhMGYwNTUzNTU0MGE0MDU5NGMyYTYwOWM1MzljODk2YzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNhMjNhY2RjZWJlMmE0YjQ3NWI4NTE3MDZiOWI4Zjg1ODVlNWQ3MjE2ZTc0ZDA5NTc3MzFiYjhkZjZmMTQwOTAifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T05:26:45.902Z"
+    "at": "2026-12-27T05:30:35.240Z"
   }
 }

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:99c8e687afc707e39c9a483c24b1ebe52f73bab042ea0f724405c0f7f46397c5",
+  "pageVersion": "sha256:2230ef9d08ef2627b2896ce6f95485212fbfcb15ed7a6ff01b87c6a3bfd8fa23",
   "claims": [
     {
       "id": "claim_2f47141350cc4647a283d38719ccb3b4",
@@ -51,7 +51,7 @@
       "statement": "CoreDNS rewrites Harbor to its Envoy Service while n8n advertises the webhook Funnel URL.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/n8n/values.yaml#L73-L77",
+          "resource": "repo://clusters/homelab/apps/n8n/values.yaml#L74-L78",
           "version": "repo-lines-v1:sha256:b00d44fe9a11e6af13fef9eb5f488eeec3c5ed06024c512c5f437694d502e2d6:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjQwNmUyMDBiYWRlOWE4NzU2OGNjMTczODkyY2ZkNDA2NWU2ZWM1NjE5NmRmMjA5ZDY4YzFhZGE3OTczMTg4OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWU0NWM5MTE0MDVhYjdmZTlkZmI1NjVkZDc1ZjgwNDY5MzY0Mjg2ZDk0MmQ3YWQ3MjEwM2ZkODNkOWJkYWIzMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzRlNDZmN2Q0OGIzYWViN2U1Njc4YTIyMmEzOTEwZTMxNzA0ZTUyMDQwYmU2OGRjZDhiYWQyODIyYTNmMmYzMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWI2YmUwNmE5N2Y4ZmUxMDI3OTUyZjY4NzE0Mjk2NWI5YTA4OGU5NjM5NmI1ODdmZjI0M2U4NWU0NjhiZjRiYyJ9"
         },
         {
@@ -89,8 +89,8 @@
       "statement": "Renovate disables token automount and maps Harbor to 10.96.0.50.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/renovate/cronjob.yaml#L34-L42",
-          "version": "repo-lines-v1:sha256:cfc4146f59ac31d1859b4dd682bd019909b2e189e3240887b3418f1025d18d67:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmFhODkwYmJmMzQzNTI1ODRhMjA4MjlmYTUxODdhN2Y3MWExYWU1YzYzMDQzMjRhZWVjZTJjYzUwNDk0NjQ2ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDcxN2NkYTdiNzk2MTJmNjE2NzBjNGM4NzE2OGU3NzE4Y2U0N2FiNmY2YTBlMTBiNzgxOGU0MWMzYzg3Zjk1MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGY4ODg5NzZiYjMzMmUxNmJhMGZkNjY0NTVmZDY0M2Y0MjgyMjEyNzgwNGI3ZjZjMDEzMmY4MGFiMDJiOTZlMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTAxMjI4ZWI0YzE1NDM2MTZkY2M2YWRmOTQxYTQ3ODAyY2YzZDMzMWM0ZTY2YTY4MTMxNzQ2ZDJjM2E4NzY3NCJ9"
+          "resource": "repo://clusters/homelab/apps/renovate/cronjob.yaml#L34-L44",
+          "version": "repo-lines-v1:sha256:44c8e848b3e3a08d4ea008f8e2f3866c4aa356fadf1249b501093e3208637a34:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJhYTg5MGJiZjM0MzUyNTg0YTIwODI5ZmE1MTg3YTdmNzFhMWFlNWM2MzA0MzI0YWVlY2UyY2M1MDQ5NDY0NmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3MTdjZGE3Yjc5NjEyZjYxNjcwYzRjODcxNjhlNzcxOGNlNDdhYjZmNmEwZTEwYjc4MThlNDFjM2M4N2Y5NTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRmODg4OTc2YmIzMzJlMTZiYTBmZDY2NDU1ZmQ2NDNmNDI4MjIxMjc4MDRiN2Y2YzAxMzJmODBhYjAyYjk2ZTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUwMTIyOGViNGMxNTQzNjE2ZGNjNmFkZjk0MWE0NzgwMmNmM2QzMzFjNGU2NmE2ODEzMTc0NmQyYzNhODc2NzQifQ"
         }
       ]
     },
@@ -267,6 +267,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T05:16:55.862Z"
+    "at": "2026-12-27T05:30:35.240Z"
   }
 }

@@ -417,7 +417,7 @@ class MediaTests(unittest.TestCase):
         }
         self.container = {
             "name": "app",
-            "image": p.HARBOR + "/mirror/linuxserver/sonarr:latest@" + self.old,
+            "image": p.HARBOR + "/proxy-ghcr/linuxserver/sonarr:latest@" + self.old,
         }
         self.deploy = {
             "metadata": {"uid": "uid", "generation": 1},
@@ -461,6 +461,9 @@ class MediaTests(unittest.TestCase):
                 ),
             )
         )
+        self.blobs = {}
+        self.verify = p.verified
+        self.enterContext(patch.object(p, "verified"))
         self.labels = {
             digest(b"amd64"): "4.1.0.1234-ls3",
             digest(b"arm64"): "4.1.0.1234-ls3",
@@ -468,25 +471,28 @@ class MediaTests(unittest.TestCase):
         self.enterContext(patch.object(p, "fetch", side_effect=self.harbor))
 
     def harbor(self, host, path, headers):
+        self.assertIn("/v2/proxy-ghcr/linuxserver/", path)
         key = path.split("/")[-1]
         if key in (self.old, self.new):
             refs = [
                 {
                     "platform": {"architecture": arch, "os": "linux"},
-                    "child_digest": digest(arch.encode())
-                    if key == self.new
-                    else digest(b"previous"),
+                    "digest": digest(arch.encode()) if key == self.new else digest(b"previous"),
                 }
                 for arch in ("amd64", "arm64")
             ]
-            return 200, {}, json.dumps({"digest": key, "references": refs}).encode()
+            return 200, {}, json.dumps({"manifests": refs}).encode()
+        if "/blobs/" in path:
+            return 200, {}, self.blobs[key]
         label = "4.0.20.3014-ls10" if key == digest(b"previous") else self.labels[key]
-        config = {"Labels": {"org.opencontainers.image.version": label}}
-        return (
-            200,
-            {},
-            json.dumps({"digest": key, "extra_attrs": {"config": config}}).encode(),
-        )
+        blob = json.dumps({"config": {"Labels": {"org.opencontainers.image.version": label}}}).encode()
+        self.blobs[digest(blob)] = blob
+        return 200, {}, json.dumps({"config": {"digest": digest(blob)}}).encode()
+
+    def test_reject_wrong_proxy_digest(self):
+        with patch.object(p, "verified", self.verify):
+            with self.assertRaisesRegex(ValueError, "manifest digest mismatch"):
+                p.media_version("sonarr", self.new)
 
     def test_version_and_backup_gates(self):
         for label in ("3.9.9.9999-ls9", "4.0.19.3000-ls8", "4.0.20.3014-ls10"):
@@ -513,7 +519,7 @@ class MediaTests(unittest.TestCase):
             ("mirror/dhi.io/uptime-kuma", "monitoring", "uptime-kuma-backup"),
             ("proxy-dockerhub/seerr/seerr", "media", "seerr-backup"),
             ("proxy-ghcr/maintainerr/maintainerr", "media", "maintainerr-config-backup"),
-            ("mirror/n8n-io/n8n", "automation", "n8n-postgres-backup"),
+            ("proxy-ghcr/n8n-io/n8n", "automation", "n8n-postgres-backup"),
             ("proxy-ghcr/berriai/litellm-database", "ai", "litellm-postgres-backup"),
             ("homelab/homelab-harbor-core", "harbor", "harbor-postgres-backup"),
             ("homelab/dhi/harbor-registry", "harbor", "harbor-postgres-backup"),
@@ -536,7 +542,7 @@ class MediaTests(unittest.TestCase):
     def test_deluge_images_require_a_restore_after_the_backup(self):
         targets = [("deluge", {}, False)]
         for repo in (
-            "mirror/linuxserver/deluge",
+            "proxy-ghcr/linuxserver/deluge",
             "proxy-ghcr/qdm12/gluetun",
             "proxy-dockerhub/library/busybox",
         ):
@@ -805,7 +811,7 @@ class MediaTests(unittest.TestCase):
         self.assertIsNone(p.media_digest("sonarr", self.new))
 
     def test_delayed_release_and_completion(self):
-        repo = "mirror/linuxserver/sonarr"
+        repo = "proxy-ghcr/linuxserver/sonarr"
         path = "/v2/" + repo + "/manifests/latest"
         self.assertIsNone(p.delayed_digest(repo, "latest", path, self.new))
         self.now.return_value += p.WAIT
@@ -893,7 +899,7 @@ class RecoveryWriteTests(unittest.TestCase):
         params = [
             {
                 "name": root + "repository",
-                "value": p.HARBOR + "/mirror/linuxserver/radarr",
+                "value": p.HARBOR + "/proxy-ghcr/linuxserver/radarr",
             },
             {"name": root + "tag", "value": "latest@" + old},
             {

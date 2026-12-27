@@ -7,6 +7,8 @@ controllers:
     serviceAccount:
       identifier: prowlarr
     pod:
+      imagePullSecrets:
+        - name: harbor-proxy-ghcr-pull
       labels:
         istio.io/dataplane-mode: ambient
       automountServiceAccountToken: false
@@ -26,7 +28,7 @@ controllers:
         homelab.rst.io/access-mode: "octelium"
     defaultContainerOptions:
       image:
-        repository: harbor.stinkyboi.com/mirror/linuxserver/prowlarr
+        repository: harbor.stinkyboi.com/proxy-ghcr/linuxserver/prowlarr
         tag: latest@sha256:1aa1afd6c10534389d0659d61108d9a5a983dff0e7e03e39c93b53a64c2df0e0
     initContainers:
       configure-postgres:

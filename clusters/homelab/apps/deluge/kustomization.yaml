@@ -8,6 +8,7 @@ components:
   - ../../components/ambient-gateway
   - ../../components/browser-oidc
   - ../../components/publish-gateway
+  - ../../components/portable-gateway
   - ../../components/compass
 resources:
   - httproute.yaml

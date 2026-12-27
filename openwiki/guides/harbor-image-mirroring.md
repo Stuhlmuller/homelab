@@ -12,6 +12,8 @@ sources:
     resource: repo://clusters/homelab/apps/mastodon/owner-job.yaml
   - id: openwiki-source-30d84870eadd1257533db780
     resource: repo://clusters/homelab/apps/mastodon/prepare-database-job.yaml
+  - id: openwiki-source-fb0aeffb62ad809556385449
+    resource: repo://clusters/homelab/apps/mastodon/redis.yaml
   - id: openwiki-source-b7405e9378d7ba0db53f8842
     resource: repo://clusters/homelab/apps/mastodon/workloads.yaml
   - id: openwiki-source-849d359e3ab38b880496cf00
@@ -19,7 +21,7 @@ sources:
 generated: { by: "codex", at: "2026-12-27T05:25:35.253Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T05:26:45.902Z
+    at: 2026-12-27T05:30:35.240Z
 ---
 
 # Kubernetes images in Harbor
@@ -1135,6 +1137,11 @@ Existing shared platform dependencies keep their own publication ownership.
 The 4.7.3 web and streaming manifests and database hooks specify the
 digest-pinned GHCR proxy references and the namespace's pull secret. The
 publication catalog retains the corresponding mirror copies for recovery.
+
+Mastodon's Redis server and directory initialization container use the same
+digest-pinned Redis image through the Docker Hub proxy. Both use the
+Mastodon namespace's Docker Hub pull secret. Change the registry selector
+through the [paused ImageUpdater handoff](argocd-image-updater.md#change-selectors-pause-and-edit-sources).
 
 ### Mastodon 4.7.4 security prerequisite
 
