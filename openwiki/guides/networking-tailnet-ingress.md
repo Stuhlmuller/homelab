@@ -6,10 +6,10 @@ tags: [homelab, guides]
 sources:
   - id: openwiki-source-11b0c1d09769ac6f8cf5b7b0
     resource: repo://clusters/homelab/platform/tailnet-dns/values.yaml
-generated: { by: "codex", at: "2026-12-26T07:12:41.562Z" }
+generated: { by: "codex", at: "2026-12-27T04:48:52.327Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T23:29:10.300Z
+    at: 2026-12-27T04:48:52.327Z
 ---
 
 # Tailscale And Traefik Ingress
@@ -113,11 +113,11 @@ the annotation through GitOps. Never delete the primary Service to move it.
 ## DNS Model
 
 The separate [tailnet resolver](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/platform/tailnet-dns/README.md)
-watches only the approved `traefik-private` Service. Its
-`coredns.io/hostname` annotation is paired with explicit HTTPS routes in one
-reviewed change. A/AAAA queries for those hosts use the Service's published
-Tailscale IPv4; unrelated names and non-address types, including apex mail
-records, forward to public DNS. Traefik still owns TLS and route restrictions.
+watches Services carrying the private DNS approval label. Pair each Service's
+`coredns.io/hostname` annotation with its exact resolver allowlist entry and
+HTTPS route. A/AAAA queries for those hosts use the matching Service's
+published address. Unrelated names and non-address types, including apex mail
+records, forward to public DNS. The selected Gateway or Traefik route owns TLS.
 The current ingress is IPv4-only. Keep approved AAAA empty until a reviewed
 network change supports it. The resolver has a distinct Tailscale IP and a
 `homelab-dns` proxy; never use the ingress IP as the nameserver.
@@ -133,10 +133,10 @@ dig @"<DNS_TAILNET_IP>" harbor.stinkyboi.com A +tcp +time=3 +tries=1 +noall +com
 
 The owner then adds `<DNS_TAILNET_IP>` as one **restricted nameserver for
 `stinkyboi.com`** in Tailscale DNS. Enable **Use with exit node** for clients
-using an exit node. Keep this a restricted nameserver. Current desired state
-lists the approved hostnames on
-[`traefik-private`](../../clusters/homelab/apps/traefik/values.yaml). The origin
-annotation controls current private answers. The apex uses public DNS.
+using an exit node. Keep this a restricted nameserver. The
+[resolver values](../../clusters/homelab/platform/tailnet-dns/values.yaml)
+list approved hostnames. The matching Service annotation controls each
+private answer. The apex uses public DNS.
 The [public app DNS cutover](../runbooks/feature-validation/retire-public-app-dns-validation.md)
 records the earlier fixed retirement inventory and read-only verification.
 Current public-record retirement is limited to read-only preparation and
