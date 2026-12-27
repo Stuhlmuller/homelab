@@ -13,6 +13,25 @@ class Tests(unittest.TestCase):
         self.api = self.current["kubernetes"]
         self.nodes = {name: ("v1.11.3", name) for name in u.NODES}
 
+    def test_guard(self):
+        with patch.object(u, "datetime") as clock, patch.object(u, "run", return_value="main refs/heads/main"):
+            now = clock.now.return_value
+            now.weekday.return_value = 6
+            now.hour = 8
+            u.guard("main")
+            with self.assertRaisesRegex(ValueError, "main advanced"):
+                u.guard("stale")
+            now.hour = 9
+            with self.assertRaisesRegex(ValueError, "outside"):
+                u.guard("main")
+
+    def test_critical_alert(self):
+        alerts = {"status": "success", "data": {"alerts": [
+            {"state": "firing", "labels": {"severity": "critical"}}]}}
+        with patch.object(u, "talos"), patch.object(u, "run", side_effect=["ok", u.json.dumps(alerts)]):
+            with self.assertRaisesRegex(ValueError, "critical alert"):
+                u.healthy()
+
     def test_render(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(u, "installer", return_value="verified"):
             out = Path(tmp) / "patches"
@@ -62,11 +81,13 @@ class Tests(unittest.TestCase):
                     raise subprocess.CalledProcessError(1, "backup")
             if "drain" in args and fail == "drain":
                 raise subprocess.CalledProcessError(1, "drain")
+            return ""
 
         def talos(node, action, *args, **kwargs):
             if action == "image":
                 return f"{ref} {digest}"
             actions.append((node, action, "--dry-run" in args))
+            return ""
 
         def wait(expected, api, reboot=None):
             if fail == "recovery":

@@ -154,8 +154,8 @@ def wait_ready(expected, api, reboot=None):
                     and (not reboot or nodes[reboot[0]][1] != reboot[1])):
                 healthy()
                 return
-        except (ValueError, subprocess.SubprocessError):
-            pass
+        except (ValueError, subprocess.SubprocessError) as error:
+            print("Waiting for recovery:", error, file=sys.stderr, flush=True)
         time.sleep(15)
     raise TimeoutError("cluster has not recovered, manual investigation required")
 
