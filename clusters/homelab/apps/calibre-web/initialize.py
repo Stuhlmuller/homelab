@@ -45,6 +45,20 @@ def initialize_login(config):
                 "UPDATE settings SET config_calibre_dir = ?, config_anonbrowse = 0",
                 ("/calibre-library",),
             )
+        # Envoy verifies the issuer and client before setting the subject.
+        # Give a newly seen subject download and browser-reading privileges.
+        columns = {row[1] for row in connection.execute("PRAGMA table_info(settings)")}
+        if "config_reverse_proxy_auto_create_users" not in columns:
+            connection.execute(
+                "ALTER TABLE settings ADD COLUMN "
+                "config_reverse_proxy_auto_create_users BOOLEAN DEFAULT 0"
+            )
+        connection.execute(
+            "UPDATE settings SET config_allow_reverse_proxy_header_login = 1, "
+            "config_reverse_proxy_login_header_name = ?, "
+            "config_reverse_proxy_auto_create_users = 1, config_default_role = ?",
+            ("X-Calibre-Subject", 2 | 256),
+        )
     if fresh:
         candidate.chmod(0o600)
         os.replace(candidate, database)

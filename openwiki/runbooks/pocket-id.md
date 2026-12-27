@@ -272,6 +272,14 @@ To withdraw an integration, restore its previous application configuration
 first, then disable its client and remove its credential and network grants.
 Open dashboards retain their existing network access.
 
+### Calibre-Web
+
+Register Calibre-Web with `scripts/pocket-id-clients.py --calibre-web`
+during the provisioning window. Its client accepts `media-admins` and
+uses the private Gateway callback with S256 PKCE. The Gateway verifies
+the client-scoped ID token, enforces the group claim, and sends the subject
+as the Calibre-Web account identity. See [Calibre-Web operations](../../clusters/homelab/apps/calibre-web/README.md).
+
 ### Immich
 
 The sole active administrator had a linked OAuth identity and an OAuth

@@ -3,6 +3,7 @@ kind: Kustomization
 namespace: media
 components:
   - ../../components/ambient-gateway
+  - ../../components/browser-oidc
   - ../../components/portable-gateway
   - ../../components/publish-gateway
   - ../../components/compass
@@ -19,6 +20,42 @@ configMapGenerator:
       - import.py
       - initialize.py
 patches:
+  - target: {kind: SecurityPolicy, name: calibre-web}
+    patch: |-
+      apiVersion: gateway.envoyproxy.io/v1alpha1
+      kind: SecurityPolicy
+      metadata:
+        name: calibre-web
+        annotations:
+          argocd.argoproj.io/sync-wave: "-1"
+      spec:
+        oidc:
+          cookieNames:
+            idToken: CalibreWebIdToken
+        jwt:
+          providers:
+            - name: pocket-id
+              issuer: https://id.stinkyboi.com
+              audiences: [homelab-calibre-web]
+              extractFrom:
+                cookies: [CalibreWebIdToken]
+              remoteJWKS:
+                uri: https://id.stinkyboi.com/.well-known/jwks.json
+              claimToHeaders:
+                - claim: sub
+                  header: x-calibre-subject
+        authorization:
+          defaultAction: Deny
+          rules:
+            - name: media-admins
+              action: Allow
+              principal:
+                jwt:
+                  provider: pocket-id
+                  claims:
+                    - name: groups
+                      valueType: StringArray
+                      values: [media-admins]
   - target: {group: gateway.envoyproxy.io, kind: EnvoyProxy}
     patch: |-
       apiVersion: gateway.envoyproxy.io/v1alpha1
