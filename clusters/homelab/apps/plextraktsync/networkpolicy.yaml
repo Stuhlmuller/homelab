@@ -1,0 +1,37 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: plextraktsync
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:app.kubernetes.io/name: plextraktsync
+      io.cilium.k8s.policy.serviceaccount: plextraktsync
+  ingressDeny:
+    - fromEntities: [all]
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+            io.cilium.k8s.policy.serviceaccount: coredns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toCIDR: [10.1.0.2/32]
+      toPorts:
+        - ports: [{port: "32400", protocol: TCP}]
+    - toFQDNs:
+        - matchName: plex.tv
+        - matchName: www.plex.tv
+        - matchName: clients.plex.tv
+        - matchName: metadata.provider.plex.tv
+        - matchName: discover.provider.plex.tv
+        - matchName: api.trakt.tv
+        - matchName: trakt.tv
+      toPorts:
+        - ports: [{port: "443", protocol: TCP}]
