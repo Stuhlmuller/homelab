@@ -4,6 +4,10 @@ title: "Kubernetes images in Harbor"
 description: "Kubernetes images in Harbor for the homelab."
 tags: [homelab, guides]
 sources:
+  - id: openwiki-source-dbbad0414524c1e2b9ef8a5b
+    resource: repo://clusters/homelab/apps/harbor/maintenance-fence.values.yaml
+  - id: openwiki-source-8de35b16bb86cac5683dc14a
+    resource: repo://clusters/homelab/apps/harbor/maintenance-fence/kustomization.yaml
   - id: openwiki-source-93cb1122cf4864509263c603
     resource: repo://clusters/homelab/apps/harbor/pvc.yaml
   - id: openwiki-source-c0bc3ddad922389c4ed7d0f5
@@ -28,10 +32,14 @@ sources:
     resource: repo://clusters/homelab/talos/patches/harbor-mirrors-rollback.yaml
   - id: openwiki-source-712e4bb08269365e0892eba9
     resource: repo://clusters/homelab/talos/patches/harbor-mirrors.yaml
-generated: { by: "codex", at: "2026-12-27T10:51:13.307Z" }
+  - id: openwiki-source-e92c96f4bbaf34c13dc8939e
+    resource: repo://IaC/homelab/us-west-2/apps/harbor-runtime/stack.hcl
+  - id: openwiki-source-d77fd51cfea5b4002c088f34
+    resource: repo://IaC/homelab/us-west-2/apps/harbor/stack.hcl
+generated: { by: "codex", at: "2026-12-27T13:57:25.141Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T10:57:47.981Z
+    at: 2026-12-27T13:57:25.141Z
 ---
 
 # Kubernetes images in Harbor
@@ -1059,17 +1067,19 @@ recovery medium, current inventory and proposed mirror configuration.
 Do not bypass the guard, change `skipFallback`, or use the Harbor readback
 summary as publication evidence.
 
-For PostgreSQL maintenance, the staged
-[Helm values](../../clusters/homelab/apps/harbor/maintenance-fence.values.yaml)
-stop Core, Registry, Jobservice and the database exporter. The
+For PostgreSQL maintenance, apply the
 [Kustomize component](../../clusters/homelab/apps/harbor/maintenance-fence/kustomization.yaml)
-suspends the database and scan CronJobs and skips the bootstrap and initial
-backup hooks while PostgreSQL stays running. The maintenance revision selects
-both inputs together in the Harbor Application. The repository's Harbor check
-renders both modes and verifies the fenced workloads, schedules and hooks.
-The live cutover must verify the reconciled fence before transferring data.
-Restore both source inputs together after the database and registry blob pair
-is ready for service.
+to `harbor-runtime` first. It suspends all runtime CronJobs, including chart
+mirroring and DHI sync, and skips the bootstrap and initial backup hooks.
+Wait for existing Jobs to finish. Suspending a schedule leaves active Jobs running.
+
+Apply the [maintenance values](../../clusters/homelab/apps/harbor/maintenance-fence.values.yaml)
+after the normal Helm values in `harbor`. Verify both Applications reconciled,
+Core, Registry, Jobservice and the database exporter have no running Pods,
+and PostgreSQL is ready before capturing the matched database and blob set.
+After verifying the pair, restore the normal Helm values and check registry
+health before removing the runtime component. Check for missed schedules
+when the CronJobs resume.
 
 The system-node-critical Multus DaemonSet uses the same GHCR digest with
 `IfNotPresent` for its installer and daemon. Include both image slots in the

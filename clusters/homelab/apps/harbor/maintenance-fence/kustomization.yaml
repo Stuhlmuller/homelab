@@ -3,7 +3,6 @@ kind: Component
 patches:
   - target:
       kind: CronJob
-      name: harbor-(postgres-backup|scan-backfill)
     patch: |-
       - op: add
         path: /spec/suspend
