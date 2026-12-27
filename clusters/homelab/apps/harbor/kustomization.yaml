@@ -20,6 +20,7 @@ resources:
   - token-certificate.yaml
   - image-signing-certificate.yaml
   - local-storage.yaml
+  - recovery.yaml
   - pvc.yaml
   - backup-updater-reader.yaml
   - cilium-networkpolicy.yaml
