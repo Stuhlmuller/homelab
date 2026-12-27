@@ -1,0 +1,21 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  namespace: dawarich
+  name: dawarich-oidc
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+spec:
+  refreshPolicy: OnChange
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: aws-ssm
+  target:
+    name: dawarich-oidc
+    creationPolicy: Owner
+    deletionPolicy: Retain
+  data:
+    # checkov:skip=CKV_SECRET_6: ExternalSecret target key name.
+    - secretKey: password
+      remoteRef:
+        key: /homelab/dawarich/oidc-client-secret
