@@ -122,7 +122,7 @@ portable_proxy_pod := {
 	}]}},
 }
 
-seerr_proxy_pod := ambient_proxy_pod
+seerr_proxy_pod := portable_proxy_pod
 
 seerr_proxy_fixture(load_balancer_class, nodeports) := {
 	"apiVersion": "gateway.envoyproxy.io/v1alpha1",
