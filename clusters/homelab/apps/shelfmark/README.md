@@ -1,0 +1,50 @@
+# Shelfmark
+
+Open [Shelfmark](https://shelfmark.stinkyboi.com) from the homelab tailnet.
+Use Open Library to look up titles, then choose an EPUB release from
+Prowlarr. Shelfmark submits the release to Deluge and copies the completed
+EPUB into its library. To read on Kindle, download the EPUB from
+Shelfmark and upload it at [Amazon Send to Kindle](https://www.amazon.com/sendtokindle).
+
+The app uses the existing Prowlarr and Deluge services. The Deluge API uses
+the **Web UI password** on port 8112. Deluge retains its download paths and
+continues seeding. Shelfmark mounts the `downloads` subdirectory of
+`media-downloads` read-only at the same `/downloads` path.
+
+## Activation and verification
+
+Terragrunt registers the Argo CD Application. The namespace, shared
+`media-downloads` claim, and Prowlarr and Deluge services must be healthy.
+The UI uses a dedicated private Gateway and relies on tailnet access control.
+
+Supply the existing Prowlarr API key and Deluge Web UI password through the
+[SSM secret path](../../../../openwiki/guides/secrets-aws-ssm.md). The two
+SecureString slots are `/homelab/shelfmark/prowlarr-api-key` and
+`/homelab/shelfmark/deluge-web-password`. Shelfmark leaves the Prowlarr source
+disabled until it starts with both credentials. After replacing placeholders or
+rotating credentials, confirm that `media/shelfmark-integration` has refreshed,
+then advance the Deployment's `integration-secret-revision` annotation in Git
+so the init container loads the new values. Keep the values out of Git and logs.
+
+Check that the HTTPRoute reports `Accepted=True` and `ResolvedRefs=True`.
+Open the private URL, run the Prowlarr and Deluge connection tests in settings,
+and choose an authorized EPUB on an ebook-capable Prowlarr indexer. Confirm the
+torrent appears in Deluge and the EPUB is downloadable from Shelfmark after
+completion. Upload that EPUB to Amazon and confirm it appears on the Kindle.
+
+## Storage and recovery
+
+Shelfmark is a singleton. Its SQLite queue and settings live on the retained
+local `shelfmark-config` claim on `zimaboard-1`. Completed EPUBs are copied to
+the retained QNAP NFS claim `shelfmark-books`. Keep an independent backup of
+that copy if the library needs to survive NAS loss. Credential-backed settings
+are restored from SSM at startup. A backup of the config directory must be
+protected as secret material.
+
+Before moving the local volume, stop Shelfmark through GitOps and back up
+`/var/lib/shelfmark` with the process stopped so SQLite and its journal are
+consistent. Restore the directory onto retained local storage owned by UID
+1000 before rebinding the PV and bringing the replica back. If the local state
+is disposable, a fresh config volume recreates the settings and loses queue
+history. The EPUB and Deluge volumes are independent of the local volume.
+Revert the GitOps change to roll back the deployment, retaining the volumes.

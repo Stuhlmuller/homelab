@@ -79,6 +79,10 @@ spec:
             gateway.envoyproxy.io/owning-gateway-namespace: media
             io.cilium.k8s.policy.serviceaccount: envoy-media-pinchflat-8c458b9c
         - matchLabels:
+            gateway.envoyproxy.io/owning-gateway-name: shelfmark
+            gateway.envoyproxy.io/owning-gateway-namespace: media
+            io.cilium.k8s.policy.serviceaccount: envoy-media-shelfmark-d12cfe1b
+        - matchLabels:
             gateway.envoyproxy.io/owning-gateway-name: prowlarr
             gateway.envoyproxy.io/owning-gateway-namespace: media
             io.cilium.k8s.policy.serviceaccount: envoy-media-prowlarr-0b4a5486

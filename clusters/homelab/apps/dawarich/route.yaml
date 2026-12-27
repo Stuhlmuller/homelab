@@ -28,14 +28,14 @@ metadata:
     gethomepage.dev/group: Utilities
     gethomepage.dev/icon: dawarich.png
     gethomepage.dev/description: Private location history
-    gethomepage.dev/href: https://dawarich.stinkyboi.com
+    gethomepage.dev/href: https://map.stinkyboi.com
 spec:
   parentRefs:
     - group: gateway.networking.k8s.io
       kind: Gateway
       name: dawarich
       sectionName: https
-  hostnames: [dawarich.stinkyboi.com]
+  hostnames: [map.stinkyboi.com]
   rules:
     - matches:
         - path:
