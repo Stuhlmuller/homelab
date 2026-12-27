@@ -508,6 +508,7 @@ public_external_route if {
 external_secret_allowed_prefixes := {
 	"kube-system": {"harbor-proxy-dhi-pull", "harbor-proxy-dockerhub-pull"},
 	"opengym": set(),
+	"crossplane-system": {"harbor-proxy-ghcr-pull"},
 	"home-assistant": {"harbor-proxy-ghcr-pull"},
 	"nora": {"harbor-proxy-ghcr-pull"},
 	"traefik": {"harbor-proxy-dockerhub-pull"},
