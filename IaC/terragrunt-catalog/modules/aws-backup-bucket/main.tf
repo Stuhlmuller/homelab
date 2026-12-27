@@ -81,6 +81,12 @@ resource "aws_s3_bucket_policy" "backup" {
       Action    = "s3:*"
       Resource  = [local.bucket_arn, "${local.bucket_arn}/*"]
       Condition = { Bool = { "aws:SecureTransport" = "false" } }
+      }, {
+      Sid       = "DenyBackupUploads"
+      Effect    = "Deny"
+      Principal = "*"
+      Action    = ["s3:PutObject", "s3:ReplicateObject"]
+      Resource  = "${local.bucket_arn}/*"
     }]
   })
   depends_on = [aws_s3_bucket_public_access_block.backup]
