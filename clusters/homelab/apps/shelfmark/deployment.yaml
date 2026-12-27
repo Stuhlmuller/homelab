@@ -42,6 +42,8 @@ spec:
         homelab.stuhlmuller.dev/integration-secret-revision: "1"
     spec:
       serviceAccountName: shelfmark
+      # Allow 15 seconds for cleanup beyond Gunicorn's 30-second graceful timeout.
+      terminationGracePeriodSeconds: 45
       automountServiceAccountToken: false
       imagePullSecrets:
         - name: harbor-proxy-ghcr-pull
