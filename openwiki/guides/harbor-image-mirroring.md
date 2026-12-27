@@ -12,6 +12,8 @@ sources:
     resource: repo://clusters/homelab/apps/harbor/pvc.yaml
   - id: openwiki-source-c0bc3ddad922389c4ed7d0f5
     resource: repo://clusters/homelab/apps/harbor/runtime/reconcile_registry.py
+  - id: openwiki-source-738da32a5c98c5c0390c9a2f
+    resource: repo://clusters/homelab/apps/harbor/values.yaml
   - id: openwiki-source-3a727494f93122c71dfaca09
     resource: repo://clusters/homelab/apps/mastodon/owner-job.yaml
   - id: openwiki-source-30d84870eadd1257533db780
@@ -36,10 +38,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/harbor-runtime/stack.hcl
   - id: openwiki-source-d77fd51cfea5b4002c088f34
     resource: repo://IaC/homelab/us-west-2/apps/harbor/stack.hcl
-generated: { by: "codex", at: "2026-12-27T13:57:25.141Z" }
+generated: { by: "codex", at: "2026-12-27T19:18:57.038Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T13:57:25.141Z
+    at: 2026-12-27T19:18:57.038Z
 ---
 
 # Kubernetes images in Harbor
@@ -726,25 +728,37 @@ when a mutable tag has moved. Each repository/tag has one catalog alias;
 additional old digests use digest-only sources. Never import private artifacts
 into the mirror project.
 
-The Harbor 2.15.4 prerequisite adds all nine coupled component digests while
-retaining the active 2.15.2 entries. The protected full-catalog publisher
-requires fresh authenticated pulls of those digests before merging a Harbor
-2.15.4 consumer. This catalog change does not alter running Pods. The consuming
-upgrade must verify that the singleton nginx Deployment retains a rolling
-update that keeps Harbor reachable during its replacement image pull.
+The Harbor 2.15.4 catalog prerequisite covers nine component digests. Keep
+the protected publication and fresh authenticated pull gates before a
+consumer upgrade. Check the [deployed image settings](../../clusters/homelab/apps/harbor/values.yaml)
+against the rendered candidate. Nginx has two replicas. Verify its rolling
+update keeps Harbor reachable. The registry has one replica and uses
+`Recreate`, so it cannot serve its own replacement image during the outage.
 
-The chart uses `Recreate` for the registry Deployment. Before merging the
-consumer, pre-pull its 2.15.4 registry and registryctl images onto every Talos
-node so replacement does not need the registry being stopped. Complete the
-fixed Harbor publisher and fresh authenticated pulls first. On reviewed
-`main`, use the repository-owned operator command with a private Talos client
-config and the exact full `main` SHA:
+### Check node caches before Harbor maintenance
 
-The command pulls only the two reviewed digest pins into each CRI cache and
-checks the cache alias after each pull. Re-run it without `--execute` just
-before the consumer merge; all four nodes must report both pins cached.
-Re-pull a missing pin before proceeding. Cache verification does not establish
-rollout health.
+1. Record the reviewed full Git revision. For both the running and replacement
+   registry and registryctl images, record the exact Harbor repository and
+   digest. Include the dependencies needed to reach Harbor on a cold start.
+2. Run `talosctl -n "$node" image list` with the private Talos client for
+   each node. Match the full `repository@sha256:…` entry and digest column.
+   A tag or another repository with the same digest is insufficient.
+3. While Harbor is healthy, fill a missing entry using a temporary Pod on
+   that node with the pinned image, the project's scoped pull secret and
+   `IfNotPresent`. Override the entrypoint with a verified inert command
+   such as `registry --version` for the registry image. Disable token
+   mounting and omit production volumes, credentials and service selectors.
+   Keep the probe outside Git and use a non-preempting priority.
+4. Repeat with `imagePullPolicy: Never` and no pull secret. Check the
+   scheduled node, image ID and successful exit. Remove only the probe Pods
+   after checking their UIDs. If a safe command or either check is missing,
+   defer maintenance.
+5. Recheck **all** required digests together on every node immediately
+   before the merge and again before stopping a writer. Kubelet image
+   garbage collection can remove earlier entries while later pulls succeed.
+   If the set cannot stay cached, postpone the change. Keep independent
+   recovery media and verify Harbor health and authenticated reads after
+   rollout.
 
 ## Bootstrap and recovery
 

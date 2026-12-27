@@ -98,6 +98,8 @@ sources:
     resource: repo://clusters/homelab/apps/seerr/values.yaml
   - id: openwiki-source-0dbbf5ac4c6d6ddb4fa05834
     resource: repo://clusters/homelab/apps/shelfmark/backup.yaml
+  - id: openwiki-source-b5a8750644f7135346bba493
+    resource: repo://clusters/homelab/apps/shelfmark/bootstrap.py
   - id: openwiki-source-1ba637325e6c503595c0264f
     resource: repo://clusters/homelab/apps/shelfmark/kustomization.yaml
   - id: openwiki-source-9d32b60de5963b62b25accdf
@@ -155,7 +157,7 @@ sources:
 generated: { by: "codex", at: "2026-12-27T14:47:24.441Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T17:43:40.593Z
+    at: 2026-12-27T19:18:57.038Z
 ---
 
 # Workload Inventory
