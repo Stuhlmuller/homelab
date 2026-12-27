@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:dbb6adad2d06598de1e968e682c8ab2cfacf9402bd5287021ca8bfbd3ae3208f",
+  "pageVersion": "sha256:581ff755442573d7e400b3f9ff172c5a5188e6dab48b3649300ddbeb7f3ab79b",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
@@ -508,7 +508,7 @@
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/freqtrade/httproute.yaml",
-          "version": "repo-file-v1:sha256:5734a701e1c97c4dc9d896c8511b15fa59a900b0a2f430185b83659b0098755a"
+          "version": "repo-file-v1:sha256:23fa2341ac26a90ee82d2eea3ddc3aa5dbc42cc863d32c2de48d773c9369431b"
         },
         {
           "resource": "repo://clusters/homelab/apps/freqtrade/kustomization.yaml",
@@ -545,6 +545,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T06:34:06.662Z"
+    "at": "2026-12-27T06:36:44.039Z"
   }
 }

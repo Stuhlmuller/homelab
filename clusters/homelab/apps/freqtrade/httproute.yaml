@@ -11,13 +11,22 @@ metadata:
     gethomepage.dev/href: https://freqtrade.stinkyboi.com
 spec:
   parentRefs:
-    - name: freqtrade
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: freqtrade
       sectionName: https
   hostnames: [freqtrade.stinkyboi.com]
   rules:
-    - backendRefs:
-        - name: freqtrade
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - group: ""
+          kind: Service
+          name: freqtrade
           port: 8080
+          weight: 1
 ---
 apiVersion: v1
 kind: Service
