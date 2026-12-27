@@ -57,3 +57,4 @@ spec:
       toPorts:
         - ports:
             - {port: "443", protocol: TCP}
+          serverNames: [api.github.com, github.com]
