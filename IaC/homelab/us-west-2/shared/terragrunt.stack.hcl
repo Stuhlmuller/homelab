@@ -4,6 +4,14 @@ unit "aws_ssm_parameters" {
   no_dot_terragrunt_stack = true
   values = {
     identity_parameters = {
+      "/homelab/shelfmark/prowlarr-api-key" = {
+        description   = "Prowlarr API key for Shelfmark ebook searches."
+        initial_value = "REPLACE_ME"
+      }
+      "/homelab/shelfmark/deluge-web-password" = {
+        description   = "Deluge Web UI password for Shelfmark torrent submissions."
+        initial_value = "REPLACE_ME"
+      }
       "/homelab/harbor/proxy-dhi-scan-password" = {
         description = "Project-scoped Harbor DHI proxy artifact report read credential."
         generated = {

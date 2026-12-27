@@ -662,14 +662,6 @@ inputs = {
       }
       initial_value = local.placeholder
     }
-    "/homelab/shelfmark/prowlarr-api-key" = {
-      description   = "Prowlarr API key for Shelfmark ebook searches."
-      initial_value = local.placeholder
-    }
-    "/homelab/shelfmark/deluge-web-password" = {
-      description   = "Deluge Web UI password for Shelfmark torrent submissions."
-      initial_value = local.placeholder
-    }
     "/homelab/deluge/vpn/wireguard-private-key" = {
       description   = "Deluge AirVPN WireGuard private key."
       initial_value = local.placeholder
