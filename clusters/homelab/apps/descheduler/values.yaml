@@ -25,9 +25,11 @@ affinity:
         namespaceSelector: {}
         topologyKey: kubernetes.io/hostname
 command: ["/usr/local/bin/descheduler"]
+imagePullSecrets:
+  - name: harbor-proxy-dhi-pull
 image:
-  repository: harbor.stinkyboi.com/mirror/dhi.io/descheduler
-  tag: 0.37-debian13@sha256:e597588d0715bda7a71a0d2203b04be99525add47e8b8cf764999fa65f74ee16
+  repository: harbor.stinkyboi.com/proxy-dhi/descheduler
+  tag: 0.37-debian13@sha256:407da85c27ff6ced284f81118b55aaf091c019a69e125ab33a0e06ae3a098fbe
 deschedulerPolicy:
   metricsProviders:
     - source: KubernetesMetrics

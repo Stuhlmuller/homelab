@@ -3,6 +3,7 @@ kind: Kustomization
 components:
   - ../../components/mesh-default-deny-from-namespace
 resources:
+  - harbor-dhi-pull.yaml
   - local-tsdb-storage.yaml
   - argocd-prometheusrules.yaml
   - job-prometheusrules.yaml

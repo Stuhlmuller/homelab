@@ -7,10 +7,11 @@ inputs = {
   dependencies = ["../../prometheus/argocd"]
   image_update = {
     images = [{
-      alias        = "descheduler"
-      image_name   = "harbor.stinkyboi.com/mirror/dhi.io/descheduler:0.37-debian13"
-      source_paths = ["clusters/homelab/apps/descheduler/values.yaml"]
-      helm         = { name = "image.repository", tag = "image.tag" }
+      alias            = "descheduler"
+      image_name       = "harbor.stinkyboi.com/proxy-dhi/descheduler:0.37-debian13"
+      use_proxy_reader = true
+      source_paths     = ["clusters/homelab/apps/descheduler/values.yaml"]
+      helm             = { name = "image.repository", tag = "image.tag" }
     }]
   }
   spec = {
