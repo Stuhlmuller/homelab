@@ -16,6 +16,85 @@
   "pinDigests": true,
   "packageRules": [
     {
+      "matchFileNames": [
+        "platform/versions.yaml"
+      ],
+      "automerge": false,
+      "groupName": null,
+      "addLabels": [
+        "platform",
+        "maintenance"
+      ],
+      "separateMinorPatch": true,
+      "separateMultipleMinor": true,
+      "minimumReleaseAge": "7 days",
+      "internalChecksFilter": "strict"
+    },
+    {
+      "matchFileNames": [
+        "platform/versions.yaml"
+      ],
+      "automerge": false,
+      "groupName": null,
+      "addLabels": [
+        "platform",
+        "maintenance"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "major"
+      ],
+      "dependencyDashboardApproval": true,
+      "minimumReleaseAge": "14 days"
+    },
+    {
+      "matchManagers": [
+        "dockerfile"
+      ],
+      "matchUpdateTypes": [
+        "patch",
+        "digest"
+      ],
+      "minimumReleaseAge": "3 days",
+      "automerge": true,
+      "automergeType": "pr",
+      "internalChecksFilter": "strict"
+    },
+    {
+      "matchManagers": [
+        "argocd",
+        "custom.regex"
+      ],
+      "matchFileNames": [
+        "IaC/**",
+        "clusters/homelab/platform/**"
+      ],
+      "matchDatasources": [
+        "helm",
+        "docker",
+        "git-tags"
+      ],
+      "matchUpdateTypes": [
+        "patch"
+      ],
+      "minimumReleaseAge": "7 days",
+      "automergeType": "pr",
+      "internalChecksFilter": "strict"
+    },
+    {
+      "matchManagers": [
+        "argocd",
+        "custom.regex",
+        "dockerfile"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "major"
+      ],
+      "automerge": false,
+      "minimumReleaseAge": "14 days"
+    },
+    {
       "description": "Discover stable Terraform provider versions from publisher tags without opening registry egress.",
       "matchManagers": ["terraform"],
       "matchDepTypes": ["required_provider"],
@@ -146,6 +225,30 @@
     ]
   },
   "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^platform\\/versions\\.yaml$/"
+      ],
+      "matchStrings": [
+        "(?:^|\\n)talos: (?<currentValue>v[0-9]+\\.[0-9]+\\.[0-9]+)"
+      ],
+      "datasourceTemplate": "github-releases",
+      "depNameTemplate": "siderolabs/talos",
+      "versioningTemplate": "semver"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^platform\\/versions\\.yaml$/"
+      ],
+      "matchStrings": [
+        "(?:^|\\n)kubernetes: (?<currentValue>v[0-9]+\\.[0-9]+\\.[0-9]+)"
+      ],
+      "datasourceTemplate": "github-releases",
+      "depNameTemplate": "kubernetes/kubernetes",
+      "versioningTemplate": "semver"
+    },
     {
       "customType": "regex",
       "managerFilePatterns": [
