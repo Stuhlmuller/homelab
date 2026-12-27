@@ -3,17 +3,17 @@
 import hashlib
 import os
 import shutil
-import sqlite3
 import time
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 SOURCE = Path("/shelfmark")
 SPOOL = Path("/spool")
+MARKERS = SPOOL / ".shelfmark-imported"
 SCAN_SECONDS = 30
 
 
-def scan(previous, connection):
+def scan(previous):
     observed = {}
     for path in SOURCE.rglob("*"):
         if path.suffix.lower() != ".epub" or path.is_symlink() or not path.is_file():
@@ -28,15 +28,14 @@ def scan(previous, connection):
                 continue
 
             source_id = (relative, *signature)
-            if connection.execute(
-                "SELECT 1 FROM staged WHERE path = ? AND size = ? AND mtime = ?", source_id
-            ).fetchone():
+            digest = hashlib.sha256(repr(source_id).encode()).hexdigest()[:24]
+            marker = MARKERS / digest
+            if marker.exists():
                 continue
 
             # Publish a complete copy in one rename. Calibre may remove the staged
             # file as soon as it sees it, so the original remains on Shelfmark.
-            digest = hashlib.sha256(repr(source_id).encode()).hexdigest()[:24]
-            destination = SPOOL / "ingest" / f"{digest}-{path.stem[:48]}.epub"
+            destination = SPOOL / f"{digest}-{path.stem[:48]}.epub"
             with NamedTemporaryFile(dir=SPOOL, delete=False) as temporary:
                 staged = Path(temporary.name)
             try:
@@ -47,8 +46,7 @@ def scan(previous, connection):
                 os.replace(staged, destination)
             finally:
                 staged.unlink(missing_ok=True)
-            connection.execute("INSERT INTO staged VALUES (?, ?, ?)", source_id)
-            connection.commit()
+            marker.touch(exist_ok=True)
         except OSError:
             # Shelfmark can move a file while the scan is in progress. Retry on
             # subsequent scans and leave the source and existing library intact.
@@ -57,15 +55,11 @@ def scan(previous, connection):
 
 
 def main():
-    with sqlite3.connect(SPOOL / "imports.db") as connection:
-        connection.execute(
-            "CREATE TABLE IF NOT EXISTS staged (path TEXT, size INTEGER, mtime INTEGER, "
-            "PRIMARY KEY (path, size, mtime))"
-        )
-        previous = {}
-        while True:
-            previous = scan(previous, connection)
-            time.sleep(SCAN_SECONDS)
+    MARKERS.mkdir(exist_ok=True)
+    previous = {}
+    while True:
+        previous = scan(previous)
+        time.sleep(SCAN_SECONDS)
 
 
 if __name__ == "__main__":
