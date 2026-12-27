@@ -260,6 +260,7 @@ metadata:
 spec:
   conditions:
     - namespaces:
+        - crossplane-system
         - home-assistant
         - nora
   provider:
@@ -276,6 +277,33 @@ spec:
         serviceAccount:
           name: eso-harbor-proxy-ghcr-pull
           namespace: argocd
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: harbor-proxy-ghcr-pull
+  namespace: crossplane-system
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: eso-harbor-proxy-ghcr-pull
+  target:
+    name: harbor-proxy-ghcr-pull
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    template:
+      engineVersion: v2
+      type: kubernetes.io/dockerconfigjson
+      mergePolicy: Merge
+  data:
+    - secretKey: .dockerconfigjson
+      remoteRef:
+        conversionStrategy: Default
+        decodingStrategy: None
+        metadataPolicy: None
+        key: harbor-proxy-ghcr-pull
+        property: .dockerconfigjson
 ---
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret

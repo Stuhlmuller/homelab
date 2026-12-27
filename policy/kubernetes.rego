@@ -508,6 +508,7 @@ public_external_route if {
 external_secret_allowed_prefixes := {
 	"kube-system": {"harbor-proxy-dhi-pull", "harbor-proxy-dockerhub-pull"},
 	"opengym": set(),
+	"crossplane-system": {"harbor-proxy-ghcr-pull"},
 	"home-assistant": {"harbor-proxy-ghcr-pull"},
 	"nora": {"harbor-proxy-ghcr-pull"},
 	"traefik": {"harbor-proxy-dockerhub-pull"},
@@ -553,6 +554,7 @@ deny contains msg if {
 			"harbor-proxy-ghcr-pull": "/homelab/harbor/proxy-ghcr-pull-password",
 		},
 		"pocket-id": {
+			"harbor-proxy-dhi-pull": "/homelab/harbor/proxy-dhi-pull-password",
 			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
 			"harbor-proxy-ghcr-pull": "/homelab/harbor/proxy-ghcr-pull-password",
 		},
@@ -596,6 +598,7 @@ deny contains msg if {
 			"harbor-proxy-ghcr-pull": "/homelab/harbor/proxy-ghcr-pull-password",
 		},
 		"automation": {
+			"harbor-proxy-dhi-pull": "/homelab/harbor/proxy-dhi-pull-password",
 			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
 			"harbor-proxy-ghcr-pull": "/homelab/harbor/proxy-ghcr-pull-password",
 			"harbor-proxy-quay-pull": "/homelab/harbor/proxy-quay-pull-password",
