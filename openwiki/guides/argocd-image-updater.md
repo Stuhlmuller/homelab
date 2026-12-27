@@ -20,10 +20,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/seerr/stack.hcl
   - id: openwiki-source-c0298bf2a9abe434d64356e2
     resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf
-generated: { by: "codex", at: "2026-12-26T23:55:25.609Z" }
+generated: { by: "codex", at: "2026-12-27T05:09:33.144Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T23:57:19.310Z
+    at: 2026-12-27T05:09:33.144Z
 ---
 
 # Argo CD Image Updater
@@ -181,9 +181,8 @@ observed generation, not registry access or successful image updates.
 ## Media update policy
 Radarr, Sonarr, Prowlarr and Bazarr use the
 [promotion adapter](../../clusters/homelab/apps/argocd-image-updater/promotion.py).
-Bazarr 1 use the [promotion adapter](../../clusters/homelab/apps/argocd-image-updater/promotion.py).
 After seven days the adapter compares the installed digest with the candidate.
-It checks Harbor's LinuxServer version labels for Linux amd64 and arm64.
+It checks digest-verified OCI manifests and image configuration labels through the GHCR proxy for Linux amd64 and arm64.
 Both platforms must agree on a stable version. A newer release or rebuild
 qualifies, including a new major. Equal and older versions stay blocked.
 
@@ -239,7 +238,7 @@ Run `python3 -B -m unittest` in the updater directory before rollout.
 
 The [Radarr stack](../../IaC/homelab/us-west-2/apps/radarr/stack.hcl) tracks
 [LinuxServer’s stable channel](https://docs.linuxserver.io/images/docker-radarr/)
-through `mirror/linuxserver/radarr:latest`.
+through `proxy-ghcr/linuxserver/radarr:latest`.
 The [chart values](../../clusters/homelab/apps/radarr/values.yaml) share the
 Radarr digest between PostgreSQL setup and the app through controller defaults.
 Directory preparation keeps its own pinned BusyBox image.
@@ -344,8 +343,8 @@ its config before restoring pruning and resuming updates.
 ## Deluge runtime updates
 
 [LinuxServer](https://docs.linuxserver.io/images/docker-deluge/) publishes
-stable Deluge releases, including majors, to `latest`. Track the exact release mirror
-under `mirror/linuxserver/deluge`. The chart's `defaultContainerOptions.image`
+stable Deluge releases, including majors, to `latest`. Track the release through the GHCR proxy
+under `proxy-ghcr/linuxserver/deluge`. The chart's `defaultContainerOptions.image`
 keeps the daemon, metrics and port configuration containers on one version.
 BusyBox and Gluetun track their own pinned tags. All three targets require
 a successful scheduled `deluge-config-backup` followed by a successful
@@ -392,8 +391,8 @@ before clearing holds. Resume the updater only after the channel is healthy.
 
 The Sonarr, Prowlarr, Seerr and Maintainerr stacks give Image Updater the
 application image in app-template. All four track across majors. Use the
-[LinuxServer release mirrors](../operations/harbor-oci.md) for Sonarr and
-Prowlarr and the GHCR proxy for Maintainerr. [Seerr](../runbooks/seerr.md)
+[GHCR proxy](../operations/harbor-oci.md) for Sonarr and
+Prowlarr as well as Maintainerr. [Seerr](../runbooks/seerr.md)
 tracks `preview-new-oidc` through Harbor’s Docker Hub proxy. Keep a verified
 bootstrap digest until the first runtime override. Check the publisher before
 changing a channel. [Sonarr](https://docs.linuxserver.io/images/docker-sonarr/)
@@ -424,7 +423,7 @@ for the first rollout, isolated recovery and rollback.
 
 ## Bazarr runtime updates
 
-Follow the mirrored `latest` tag for [Bazarr](https://docs.linuxserver.io/images/docker-bazarr/).
+Follow the GHCR proxy’s `latest` tag for [Bazarr](https://docs.linuxserver.io/images/docker-bazarr/).
 The configuration init and application share the default container image.
 BusyBox setup and companion jobs retain separate pins. Verify the backup
 before upgrading. For rollback, pause write-back and hold sync before

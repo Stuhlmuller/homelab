@@ -6,6 +6,7 @@ controllers:
         homelab.rst.io/deluge-vpn-metrics-sha256: "edcf0c9d13a8983a7e41edb01c0e535ec2b2d8a7efabb0c416de1ca36b4fe4a7"
         homelab.rst.io/vpn-transit-revision: "1"
       imagePullSecrets:
+        - name: harbor-proxy-ghcr-pull
         - name: deluge-vpn-harbor-pull
       dnsPolicy: None
       dnsConfig:
@@ -40,7 +41,7 @@ controllers:
       vpn-client-preflight:
         dependsOn: vpn-guard
         image:
-          repository: harbor.stinkyboi.com/mirror/lscr.io/linuxserver/deluge
+          repository: harbor.stinkyboi.com/proxy-ghcr/linuxserver/deluge
           tag: 18.04.1@sha256:0ac8716243944d28890565f759c7cedfc9e36a3fd5a827c9d0927abc0c8f97c9
         command: [python3, -B, /scripts/vpn-client-preflight.py]
         securityContext:

@@ -3,6 +3,7 @@ kind: Kustomization
 components:
   - ../../components/ambient-gateway
   - ../../components/publish-gateway
+  - ../../components/portable-gateway
   - ../../components/compass
 resources:
   - httproute.yaml

@@ -291,28 +291,31 @@ MEDIA = {"radarr", "sonarr", "prowlarr", "bazarr"}
 MEDIA_LOCK = threading.Lock()
 
 
-def media_version(name, digest):
+def media_version(name, digest, headers=None):
     """Require the same stable LinuxServer release on both Linux platforms."""
-    if not re.fullmatch(DIGEST, digest):
-        raise ValueError("missing media digest")
+    if name not in MEDIA:
+        raise ValueError("unexpected media repository")
+    base = f"/v2/proxy-ghcr/linuxserver/{name}/"
 
-    def artifact(ref):
+    def artifact(ref, kind="manifests"):
         if not re.fullmatch(DIGEST, ref):
-            raise ValueError("invalid child digest")
-        path = f"/api/v2.0/projects/mirror/repositories/linuxserver%252F{name}/artifacts/{ref}"
-        status, _, data = fetch(HARBOR, path, {})
-        result = json.loads(data)
-        if status != 200 or result["digest"] != ref:
+            raise ValueError("invalid media digest")
+        status, _, data = fetch(
+            HARBOR, base + kind + "/" + ref, {**(headers or {}), "Accept": ACCEPT}
+        )
+        if status != 200:
             raise ValueError("missing Harbor artifact")
-        return result
+        verified(data, ref)
+        return json.loads(data)
 
     versions = {}
-    for item in artifact(digest)["references"]:
+    for item in artifact(digest)["manifests"]:
         platform = item["platform"]
         arch = platform["architecture"]
         if platform["os"] != "linux" or arch not in ("amd64", "arm64"):
             continue
-        labels = artifact(item["child_digest"])["extra_attrs"]["config"]["Labels"]
+        config = artifact(item["digest"])["config"]["digest"]
+        labels = artifact(config, "blobs")["config"]["Labels"]
         label = labels["org.opencontainers.image.version"]
         pattern = (
             r"v?(\d+\.\d+\.\d+)-ls(\d+)"
@@ -373,7 +376,7 @@ def restore_current(name, now):
     )
 
 
-N8N = "mirror/n8n-io/n8n"
+N8N = "proxy-ghcr/n8n-io/n8n"
 MAINTAINERR = "proxy-ghcr/maintainerr/maintainerr"
 LANGFUSE = "proxy-dockerhub/langfuse/langfuse"
 OPENCLAW = "proxy-ghcr/openclaw/openclaw"
@@ -458,7 +461,7 @@ def reconcile_override(name, app, old, running):
     params = source["helm"]["parameters"]
     root = f"controllers.{name}.defaultContainerOptions.image."
     expected = {
-        root + "repository": f"{HARBOR}/mirror/linuxserver/{name}",
+        root + "repository": f"{HARBOR}/proxy-ghcr/linuxserver/{name}",
         root + "tag": "latest@" + old,
     }
     # Image Updater can also own the prepare-config init container.
@@ -501,7 +504,7 @@ def reconcile_override(name, app, old, running):
         conn.close()
 
 
-def media_digest(name, candidate):
+def media_digest(name, candidate, headers=None):
     """Only roll back while the healthy baseline is still untouched."""
     with MEDIA_LOCK:
         path = STATE / f"media-{name}-v1.json"
@@ -536,7 +539,7 @@ def media_digest(name, candidate):
         )
         images = spec["template"]["spec"]["containers"]
         (image,) = [c["image"] for c in images if c["name"] == "app"]
-        prefix = f"{HARBOR}/mirror/linuxserver/{name}:latest@"
+        prefix = f"{HARBOR}/proxy-ghcr/linuxserver/{name}:latest@"
         current = image.removeprefix(prefix)
         if not re.fullmatch(DIGEST, current) or current == image:
             raise ValueError("unexpected media runtime image")
@@ -598,8 +601,8 @@ def media_digest(name, candidate):
             return None
         if not healthy or not candidate or desired != current or candidate == current:
             return None
-        release = media_version(name, candidate)
-        installed = media_version(name, current)
+        release = media_version(name, candidate, headers)
+        installed = media_version(name, current, headers)
         if release <= installed:
             print("media review required", name, installed, release, flush=True)
             return None
@@ -652,7 +655,7 @@ SHARED = {
         "n8n-postgres",
         "pocket-id",
     },
-    "mirror/linuxserver/deluge": {"deluge"},
+    "proxy-ghcr/linuxserver/deluge": {"deluge"},
     "proxy-ghcr/qdm12/gluetun": {"deluge"},
     "proxy-dockerhub/library/busybox": MEDIA | {"seerr", "maintainerr", "deluge"},
     "proxy-dockerhub/curlimages/curl": {"grafana", "image-updater-canary"},
@@ -696,11 +699,11 @@ def require_recovery(repository, tag, candidate, targets=None):
     return candidate if all(archive_current(repo, now) for repo in archives) else None
 
 
-def delayed_digest(repository, tag, path, digest=None):
+def delayed_digest(repository, tag, path, digest=None, headers=None):
     candidate = select_digest(path, time.time(), digest)
-    name = repository.removeprefix("mirror/linuxserver/")
-    if name in MEDIA and repository == "mirror/linuxserver/" + name:
-        return media_digest(name, candidate) if tag == "latest" else None
+    name = repository.removeprefix("proxy-ghcr/linuxserver/")
+    if name in MEDIA and repository == "proxy-ghcr/linuxserver/" + name:
+        return media_digest(name, candidate, headers) if tag == "latest" else None
     return require_recovery(repository, tag, candidate)
 
 
@@ -785,7 +788,7 @@ class Registry(BaseHTTPRequestHandler):
                         eligible.append(tag)
                     continue
                 digest = manifest_digest(base, tag, headers)
-                if delayed_digest(repository, tag, base + tag, digest):
+                if delayed_digest(repository, tag, base + tag, digest, headers):
                     eligible.append(tag)
             return self.reply(
                 200,
@@ -806,7 +809,7 @@ class Registry(BaseHTTPRequestHandler):
                 targets = channels(repository)[reference]
                 reference = stable_digest(repository, reference, targets, headers)
             else:
-                reference = delayed_digest(repository, reference, path)
+                reference = delayed_digest(repository, reference, path, headers=headers)
             if not reference:
                 return self.send_error(404)
             path = base + reference

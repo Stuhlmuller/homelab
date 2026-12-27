@@ -33,6 +33,8 @@ spec:
             app.kubernetes.io/component: primary
         spec:
           automountServiceAccountToken: false
+          imagePullSecrets:
+            - name: harbor-proxy-ghcr-pull
           serviceAccountName: renovate
           nodeSelector:
             homelab.stuhlmuller.dev/renovate-capacity: verified
@@ -50,7 +52,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: renovate
-              image: harbor.stinkyboi.com/mirror/renovatebot/renovate:latest@sha256:b58e539b0be3e1f1189aabcb1157f1ab45a63f94318970fd1b59646dfa555c15
+              image: harbor.stinkyboi.com/proxy-ghcr/renovatebot/renovate:latest@sha256:b58e539b0be3e1f1189aabcb1157f1ab45a63f94318970fd1b59646dfa555c15
               imagePullPolicy: IfNotPresent
               # Hold the remote lock for the lifetime of the vendor entrypoint.
               command: [/usr/bin/flock, --exclusive, --nonblock, --no-fork, /cache/renovate/.runner.lock]
