@@ -22,6 +22,14 @@ spec:
     spec:
       serviceAccountName: image-updater-canary
       automountServiceAccountToken: false
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: homelab.stuhlmuller.dev/renovate-capacity
+                    operator: DoesNotExist
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
