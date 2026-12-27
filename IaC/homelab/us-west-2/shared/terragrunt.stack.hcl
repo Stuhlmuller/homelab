@@ -28,6 +28,14 @@ unit "aws_ssm_parameters" {
           prefix  = "Aa1"
         }
       }
+      "/homelab/harbor/proxy-k8s-pull-password" = {
+        description = "Read-only Harbor robot credential for the private Kubernetes registry proxy cache."
+        generated = {
+          length  = 32
+          special = false
+          prefix  = "Aa1"
+        }
+      }
       "/homelab/pocket-id/encryption-key" = {
         description = "Pocket ID persistent encryption key material. Retain with database recovery points."
         generated = {
