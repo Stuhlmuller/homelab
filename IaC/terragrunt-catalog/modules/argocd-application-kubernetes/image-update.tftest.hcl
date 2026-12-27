@@ -78,6 +78,25 @@ run "normal_proxy" {
   }
 }
 
+run "codeberg_proxy" {
+  command = plan
+  variables {
+    image_update = {
+      images = [{
+        alias            = "k8s-gateway"
+        image_name       = "harbor.stinkyboi.com/proxy-codeberg/k8s-gateway/k8s_gateway:1.9.0"
+        source_paths     = ["clusters/homelab/apps/test/values.yaml"]
+        use_proxy_reader = true
+        helm             = { name = "image.repository", tag = "image.tag" }
+      }]
+    }
+  }
+  assert {
+    condition     = local.image_updater_manifest.spec.applicationRefs[0].images[0].commonUpdateSettings.pullSecret == format("%s:%s/%s", "pullsecret", var.manifest.metadata.namespace, "harbor-proxy-codeberg-pull")
+    error_message = "Codeberg must use its own namespace-scoped proxy reader."
+  }
+}
+
 run "normal_mirror" {
   command = plan
   variables {
