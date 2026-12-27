@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:2ac33c603add35ad66e9672de2173d0d92f5a1f36a36ecb47275196b59a6ee0a",
+  "pageVersion": "sha256:05237d41cd89ed3ef94ce8b467596c7f78332b23f7e5aed3d0dbc4775d4f01c1",
   "claims": [
     {
       "id": "claim_811fecbf7d96434297a5c741d52e0d91",
       "statement": "Renovate mounts renovate-cache-nfs41 and runs as UID 12021.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/renovate/cronjob.yaml#L126-L130",
+          "resource": "repo://clusters/homelab/apps/renovate/cronjob.yaml#L128-L132",
           "version": "repo-lines-v1:sha256:d3d86e71015861483155af84b35d7bac7cf90c5e9610c41f3bfb222be446ed64:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjg0N2Q4NDk3YmZkMDI2N2YzNTY0NjUwZTkxOTExZjk3MzVhMWY0MTlmMWM0ZjhjMGQ4MmJjYzUyZjcyNWQ4YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2NjZWRiM2ZmYjk5NTUyZjQ3NTQ3ZTM1YjkzZjcyMDU3OWI3ZGEwMGZhOWUzZDVjYWQzYWQ1ODBmOWExNTMzMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmRkODUyYWJmYTQ0MjhkOGQwOTE4MzQ2NGM1MTVlYTg1NGUxYjU5MDc3YTNjMjM5MGI2MjA5NzcxMzg4MjI0YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDM0OTU2MTVkOTg0MmZkYmNmN2Q1NzMwMjliMzg2Mjk5ODI0NTJhMzE3NmIyYjk4NzUxZWY4MjFkZTg2Y2M1MSJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/renovate/cronjob.yaml#L43-L48",
+          "resource": "repo://clusters/homelab/apps/renovate/cronjob.yaml#L45-L50",
           "version": "repo-lines-v1:sha256:f3aa09726ff4afb3cdc9b60731d29e0b33250fbb56d4fc51fa86d74346df35f6:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTBhZTc0ZDhjY2RlMmI5Mjg3NTQzNDAxYWRiYmMwNDAzMmY3ZmNhMDYzMDczMGU4N2JjMjNmZDc5ZDM3OWZkMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmJkNTZlNDkxNzZhZDlkOTU1MjQ5YTRkODVjMWQzNjQwZmY0YTM3MzgxZmQ0Y2Q2ZTdmNTRmOTBlZmIyYjYwNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDJmOGQ4NzFkZTU2ZmU5YTkyYjE3NzU2OTAwY2RkMzZmYThjYzMyMWY2MTFjMTg0MDdiMGNlNWQ4MGRhNzY3ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzQ2YzQ3Y2JiMzA5MTIzN2JiOWQ1MzdmMWJiMmJkYmEyZGUzZTI4N2RkMTJjMmRhNDI4NGRhY2IwMmQ4NmU4MSJ9"
         }
       ]
@@ -69,8 +69,8 @@
       "statement": "The active job runs without the former root initializer and selects nodes labeled for verified Renovate capacity.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/renovate/cronjob.yaml#L35-L57",
-          "version": "repo-lines-v1:sha256:482588d58dcf20dad8f147562ed8cbab50b7c66ecdd097857ff818f3aa8ffd18:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc5ODBiNTI4NGM4NzYxN2Q1Y2Q5OGViYjNkNDM2OTNhMjY5MDM0OGM3YWVkNDFlMTEyYmIyODdkZTE4MTQ3NWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM2ZDA4N2IyYWM4ZTkzY2E5OTRhOGI3Mzc3MTAzMDA5NWZjZTgyZmUwNmY0NjY5YTA0YmUzMjcwMDQwMzI2M2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVkOTY3N2IwNDZiMTVkNTQzMzgwMjFkYTIyYmY3MDI1N2FlMTY3MTY2YmEyZmVkOTNiNDUzYTA2OGE5MjY4M2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY5OGQzYjdiOTAzODgxNWNjNGUzY2JmN2VmMGM4NDNhZTM3OWU4MDFmOTZlNjc0ZWQ4YTE3MTRkMDZkOTlkNmUifQ"
+          "resource": "repo://clusters/homelab/apps/renovate/cronjob.yaml#L34-L59",
+          "version": "repo-lines-v1:sha256:bee8c46a1bddb7e2554c1bbaaebb26f4866f0cb921c44b19354200b8b2b3e1d4:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJhYTg5MGJiZjM0MzUyNTg0YTIwODI5ZmE1MTg3YTdmNzFhMWFlNWM2MzA0MzI0YWVlY2UyY2M1MDQ5NDY0NmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM2ZDA4N2IyYWM4ZTkzY2E5OTRhOGI3Mzc3MTAzMDA5NWZjZTgyZmUwNmY0NjY5YTA0YmUzMjcwMDQwMzI2M2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRmODg4OTc2YmIzMzJlMTZiYTBmZDY2NDU1ZmQ2NDNmNDI4MjIxMjc4MDRiN2Y2YzAxMzJmODBhYjAyYjk2ZTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY5OGQzYjdiOTAzODgxNWNjNGUzY2JmN2VmMGM4NDNhZTM3OWU4MDFmOTZlNjc0ZWQ4YTE3MTRkMDZkOTlkNmUifQ"
         }
       ]
     },
@@ -195,19 +195,19 @@
       "statement": "Langfuse PostgreSQL, ClickHouse and Valkey mount retained local volumes pinned to acer. PostgreSQL starts directly on the restored langfuse-postgres-debian13-local claim.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/langfuse/identity-chart/templates/datastores.yaml#L184-L186",
+          "resource": "repo://clusters/homelab/apps/langfuse/identity-chart/templates/datastores.yaml#L186-L188",
           "version": "repo-lines-v1:sha256:7fe72a767d08fae95e476092287ffd54c926768cd29cae37c0b72017b21e0810:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjU3M2FjZTllMGUxYWUxYjVmYzM3MzIzOGE4NjlmYzg1NmQyOWI1OGI0NjhhNjdiZjczNGNiNDk5NzY0MjNkYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWZiMjdkZDdlZGIxYzgxMTJkNzliNjNlMGFkN2M1OTE5YjU3OTg0MmJlNzA2YTI2NWY0Y2U0MDk3Yzk4ZWZiYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmEyZGM2ZGUxYzVlZGNhYjQyYWI4ZmY5YzNiYThlYjVhM2ZlZTExNzI1YWU1ZjA5NzgxMTkzMzE4YzQ4ZGZkOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTIxNmU0Yjg5YmQxYjQ5YTMzMWEzOTZmNTJiZGNjMjZiNTI2NGM1ZWNhOTQwYTg1NDAyZTkyMTkzNmMyOTNmYiJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/langfuse/identity-chart/templates/datastores.yaml#L326-L328",
+          "resource": "repo://clusters/homelab/apps/langfuse/identity-chart/templates/datastores.yaml#L328-L330",
           "version": "repo-lines-v1:sha256:101f0fb94b78074bedb942ca11fcddfd89e2af4038d235db9152b3854fffce46:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjU3M2FjZTllMGUxYWUxYjVmYzM3MzIzOGE4NjlmYzg1NmQyOWI1OGI0NjhhNjdiZjczNGNiNDk5NzY0MjNkYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjkwOTRlZjg3Zjg2MzljYjA5ZTIzNzYyNDZiYmViMTc1Nzk4MGEyNmVmNGEyMDc1YWNlMzgyNDA3OTNlZTUzZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2U0OWVjYjAyMGIwYTQ5OGY2YzkxOTg1MzEwZGUzZTRkNjFlODQ0YzEzMTQyNzEwMTBjM2IwZGJjNzRlMmQyZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDk2Y2NmMGZiZGYzNzU1NmE5OTZkMzU4M2U4ODg1MDE4NzM3N2RlYWFmMzNlYmQxYWUxYTg2NTVlM2Y0YmMyNiJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/langfuse/identity-chart/templates/datastores.yaml#L37-L39",
+          "resource": "repo://clusters/homelab/apps/langfuse/identity-chart/templates/datastores.yaml#L39-L41",
           "version": "repo-lines-v1:sha256:c5b82f4e53ad41c36a76bc42b5a81e9bd7273386d08829a0905ddddcb6bc82e7:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzI5ZTcyYThlMjVjYjUzYzZjYzliODk0Y2U5Yjk0ZjdhZDI4OTcwNmE1NDUzMjY1OWNjMGFjMzg3YTZlZmYxYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWU3NzdhMzliYTNmZGYzOTAwNTQzODYyYzAwZDAxZjg2Mjg3MzU4NmEwZWE5ODYwZjkzN2EyNDE5YzE4Njg0OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzA1MmZhMGJkZDJhMmE2NmJmYzQ5ZTg0MGIxMjNiOTA0NGY3MWIzMzNkNTQyMWQ3MGRkY2FmMDk5M2IwNDA5NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjMyOTM5YTFmNDYyZjc2NmUwOGNlNDhhMTY2MWQ5ZTY5MWUwYzMwOThmNGFmZTZlNDBkMzUyNDM4OTk3MDA0MiJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/langfuse/identity-chart/templates/datastores.yaml#L91-L93",
+          "resource": "repo://clusters/homelab/apps/langfuse/identity-chart/templates/datastores.yaml#L93-L95",
           "version": "repo-lines-v1:sha256:7d4c8c6e201d92e9516f0c20e2a1b55644a05787280c2f1e17a7b101be7819f8:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjU3M2FjZTllMGUxYWUxYjVmYzM3MzIzOGE4NjlmYzg1NmQyOWI1OGI0NjhhNjdiZjczNGNiNDk5NzY0MjNkYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjkzMzQ3OWFkMjhlOTE5NGNlOWVmMmE0YWRhZDkzMzM2OGZhZTU5MWI0YzI3ZWRhZGM4MmQ1ZTI2ZTc4MjFhMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNmNjI3NTNmM2UyNWRmZGNkYTdiOTU5ODNlNDVmMDRjYzBjYzk0NjQzMTkzOWY0NWE4YmFhNmU3ZjZmNmRiMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTFkOGU4MTg0ZTVlNDJmOGE1MDg1MDU2YjkzYWU5MmY0ZDBkZjk1N2M3MGNhNzlhYjc5ZjhkY2IzNjJjMWFmZSJ9"
         },
         {
@@ -245,6 +245,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T23:29:10.300Z"
+    "at": "2026-12-27T05:09:33.144Z"
   }
 }

@@ -7,6 +7,7 @@ controllers:
       identifier: radarr
     pod:
       imagePullSecrets:
+        - name: harbor-proxy-ghcr-pull
         - name: harbor-proxy-dockerhub-pull
       labels:
         istio.io/dataplane-mode: ambient
@@ -28,7 +29,7 @@ controllers:
     strategy: Recreate
     defaultContainerOptions:
       image:
-        repository: harbor.stinkyboi.com/mirror/linuxserver/radarr
+        repository: harbor.stinkyboi.com/proxy-ghcr/linuxserver/radarr
         tag: latest@sha256:70ac2568d013c5dbdd19c4d44096aa21bf6bd4f72df1c0acbb5a032074b3ca3d
     initContainers:
       prepare-config:
