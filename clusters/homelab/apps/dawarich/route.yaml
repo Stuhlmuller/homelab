@@ -1,3 +1,23 @@
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+  name: dawarich
+  namespace: dawarich
+spec:
+  targetRefs:
+    - {group: gateway.networking.k8s.io, kind: Gateway, name: dawarich}
+  path:
+    escapedSlashesAction: RejectRequest
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: HTTPRouteFilter
+metadata:
+  name: dawarich-operator-only
+  namespace: dawarich
+spec:
+  directResponse:
+    statusCode: 404
+---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
@@ -11,12 +31,24 @@ metadata:
     gethomepage.dev/href: https://dawarich.stinkyboi.com
 spec:
   parentRefs:
-    - name: dawarich
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: dawarich
       sectionName: https
   hostnames: [dawarich.stinkyboi.com]
   rules:
     - matches:
-        - path: {type: Exact, value: /api/v1/ready}
+        - path:
+            type: RegularExpression
+            value: '(?i)^/+setup([./;].*)?$'
+      filters:
+        - type: ExtensionRef
+          extensionRef:
+            group: gateway.envoyproxy.io
+            kind: HTTPRouteFilter
+            name: dawarich-operator-only
+    - matches:
+        - path: {type: PathPrefix, value: /}
+      timeouts: {request: 0s, backendRequest: 0s}
       backendRefs:
-        - name: dawarich
-          port: 3000
+        - {group: "", kind: Service, name: dawarich, port: 3000, weight: 1}
