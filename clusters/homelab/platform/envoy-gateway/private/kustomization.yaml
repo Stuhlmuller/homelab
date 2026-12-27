@@ -53,3 +53,6 @@ replacements:
       - select: {kind: CiliumNetworkPolicy, namespace: envoy-gateway-system}
         fieldPaths:
           - spec.endpointSelector.matchLabels.[io.cilium.k8s.policy.serviceaccount]
+      - select: {kind: CiliumNetworkPolicy, namespace: tailscale}
+        fieldPaths:
+          - spec.egress.4.toEndpoints.0.matchLabels.[io.cilium.k8s.policy.serviceaccount]

@@ -165,6 +165,7 @@ spec:
             k8s:io.kubernetes.pod.namespace: envoy-gateway-system
             k8s:gateway.envoyproxy.io/owning-gateway-name: seerr
             k8s:gateway.envoyproxy.io/owning-gateway-namespace: media
+            io.cilium.k8s.policy.serviceaccount: envoy-media-seerr-c67500b0
       toPorts:
         - ports:
             - {port: "10443", protocol: TCP}
