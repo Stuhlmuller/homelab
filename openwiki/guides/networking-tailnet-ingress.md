@@ -356,6 +356,19 @@ until their rollback requirements are resolved.
 
 ### Subnet router
 
+The dedicated `homelab-plex` Connector uses the existing `tag:k8s` route
+auto-approval for a more specific `10.1.0.2/32`. This overrides both LAN
+routers for the entire host. Cilium preserves TCP 8080 and allows Plex on
+TCP 32400. The tailnet grant adds only Plex for tagged clients. Apply the
+operator policy separately. From outside the LAN, check the primary route
+and match a timed Plex request to its source in the server log. Expect a
+LAN node address after masquerading. Revert the Connector if the host
+route disrupts other QNAP services.
+
+```sh
+kubectl get connector homelab-plex
+```
+
 ```sh
 kubectl get connector homelab-exit-node
 kubectl wait connector homelab-exit-node --for=condition=ConnectorReady=true --timeout=5m
