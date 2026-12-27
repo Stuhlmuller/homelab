@@ -9,7 +9,7 @@ sources:
 generated: { by: "codex", at: "2026-12-26T06:58:31.153Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T05:07:06.729Z
+    at: 2026-12-27T05:10:31.602Z
 ---
 
 # Public App DNS Scope and Verification

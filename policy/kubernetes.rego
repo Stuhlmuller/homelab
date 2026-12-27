@@ -474,7 +474,7 @@ tailnet_envoy_deployment(name) := {"envoyDeployment": {
 }
 
 tailnet_envoy_pod(name) := pod if {
-	name in {"grafana", "langfuse", "litellm", "n8n", "opengym", "uptime-kuma"}
+	name in {"grafana", "immich", "langfuse", "litellm", "n8n", "opengym", "seerr", "sonarr", "uptime-kuma"}
 	pod := {
 		"labels": {
 			"istio.io/dataplane-mode": "ambient",
@@ -521,7 +521,7 @@ external_secret_allowed_prefixes := {
 	"agentbox-pilot-a": {"/homelab/harbor/agentbox-robot-pull-password"},
 	"agentbox-pilot-b": {"/homelab/harbor/agentbox-robot-pull-password"},
 	"mastodon": {"/homelab/mastodon/"},
-	"argocd": {"/homelab/argocd/", "/homelab/harbor/mirror-robot-pull-password", "/homelab/harbor/proxy-codeberg-pull-password", "/homelab/harbor/proxy-dockerhub-pull-password", "/homelab/harbor/proxy-ghcr-pull-password", "/homelab/harbor/proxy-quay-pull-password"},
+	"argocd": {"/homelab/argocd/", "/homelab/harbor/mirror-robot-pull-password", "/homelab/harbor/proxy-dockerhub-pull-password", "/homelab/harbor/proxy-ghcr-pull-password", "/homelab/harbor/proxy-quay-pull-password"},
 	"automation": {"/homelab/n8n/", "/homelab/policy-bot/", "/homelab/bulldozer/github-app/", "/homelab/renovate/github-app/issuer-id", "/homelab/renovate/github-app/private-key"},
 	"cert-manager": {"/homelab/cert-manager/"},
 	"fleet": {"/homelab/fleet/"},
@@ -537,6 +537,7 @@ external_secret_allowed_prefixes := {
 	"cordium-runners": {"/homelab/cordium-runners/"},
 	"public-tunnel": {"/homelab/public-tunnel/cloudflare-tunnel-credentials-json", "/homelab/public-tunnel/cloudflare-tunnel-id", "/homelab/public-tunnel/bazel-cache-writer-password"},
 	"tailscale": {"/homelab/tailscale/"},
+	"tailnet-dns": set(),
 }
 
 deny contains msg if {
@@ -604,8 +605,11 @@ deny contains msg if {
 			"harbor-proxy-quay-pull": "/homelab/harbor/proxy-quay-pull-password",
 		},
 		"tailscale": {"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password"},
+		"tailnet-dns": {"harbor-proxy-codeberg-pull": "/homelab/harbor/proxy-codeberg-pull-password"},
 		"argocd": {
+			"harbor-codeberg-helm-credentials": "/homelab/harbor/proxy-codeberg-pull-password",
 			"harbor-homelab-pull": "/homelab/harbor/robot-pull-password",
+			"harbor-proxy-codeberg-pull": "/homelab/harbor/proxy-codeberg-pull-password",
 			"harbor-proxy-dhi-pull": "/homelab/harbor/proxy-dhi-pull-password",
 			"harbor-proxy-dhi-scan": "/homelab/harbor/proxy-dhi-scan-password",
 		},
@@ -613,7 +617,10 @@ deny contains msg if {
 	pull_keys := {parameter |
 		parameter := readers[namespace][name]
 		input.spec.target.name == name
-		secret_type := object.get({"harbor-proxy-dhi-scan": "Opaque"}, name, "kubernetes.io/dockerconfigjson")
+		secret_type := object.get({
+			"harbor-codeberg-helm-credentials": "Opaque",
+			"harbor-proxy-dhi-scan": "Opaque",
+		}, name, "kubernetes.io/dockerconfigjson")
 		input.spec.target.template.type == secret_type
 		input.spec.secretStoreRef == {"kind": "ClusterSecretStore", "name": "aws-ssm"}
 		count(input.spec.data) == 1

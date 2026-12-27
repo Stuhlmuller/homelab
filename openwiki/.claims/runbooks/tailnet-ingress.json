@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:2e57e6876555764f23297d8704de546b1dcd483067f31810804285029fe619d5",
+  "pageVersion": "sha256:bff8192b2417f40e0607d8841786f09955de9db4c54f7acb68a2b781473f28ba",
   "claims": [
     {
       "id": "claim_2f47141350cc4647a283d38719ccb3b4",
@@ -193,10 +193,38 @@
           "version": "repo-lines-v1:sha256:e9aeeaec6f437e60e9f73256b58afefa7c641996a51f511d65aa081221c9c759:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTlhZWVhZWM2ZjQzN2U2MGU5ZjczMjU2YjU4YWZlZmE3YzY0MTk5NmE1MWY1MTFkNjVhYTA4MTIyMWM5Yzc1OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTlhZWVhZWM2ZjQzN2U2MGU5ZjczMjU2YjU4YWZlZmE3YzY0MTk5NmE1MWY1MTFkNjVhYTA4MTIyMWM5Yzc1OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjEsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDBiMzgzYjE1NDNiOTFhZGU3MjUyYzA5NmNmMGU0NDkwMTA4NDk3NzMwZWE2Y2QxMDIzYWNmMDJmMjdmZjRmZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjU5ZmVlYTJmOTc3YWRlMTIxYWY5YzA1ZGRkYmFhNDRmODI5MTE2ZjQ0MGMxYzI4MzczMjEyYjc0NjAyMDZkMyJ9"
         }
       ]
+    },
+    {
+      "id": "claim_e2ed96204e6b4cfa8251b0160a582bbc",
+      "statement": "The staged Tailnet DNS registration pauses image updates and keeps the pinned mirror image.",
+      "evidence": [
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl#L8-L15",
+          "version": "repo-lines-v1:sha256:8b636fd88df932aa2ac476b0bb3b8cd8872f248f7eb29fb5d024f52ba2381391:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTA2NGZmZTEzYTY0ODYwZjAwMWIxNmI1OWM4NzQwMGVjMTViOWIyNTcwYjZjYmE0ZTc0YThlOGVhZmU0NDk1NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODNiMTI0MjljMDQ1ZGIyMDg0NGViYTI5MDk4ZWRhODg3OGIwZThlN2FhNzVkYmRhOGExZTQwNTNkMDdmZTFkYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmZiNDEwMzhmNTUwMmE0N2UyNTg2NDY1OGQ2NjIzY2E1MWQzMDU4NTRkMzc5YWQzNDdiMzk5YjY0MDNlODhkYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjk2YjEyYWNhZmZmMTA5NGFhMDliOTdiY2UwYjU5NWE2YmEzODZiMWUxODY2MDkxM2YyNTE2MTRkZDhmZmViNyJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L1-L3",
+          "version": "repo-lines-v1:sha256:294a60aa4da0805b9f7076e672b9ce5ded7832164babc047a136c78a9c6a3486:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzhjM2Y2OWE5OTg0MzM3NmNjNjdhNDZkNGRlMzA0NDlkZDNiZDM3NDI1NzQ0ZWI0ZGVhNWU1ODQ4MjJjZTA1OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzUzYTcxNGYxMDliYTJmMjMwOTlkMTMwMzdmNWY1YzZiNjI2ZDg1ZDM5ZGE3YjliZWFkMmQ5MzM4MTUyZjViYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWRlMzU2YmIyYjk3Mjc1MmM5NzA3NDc0YzQ3MWU5ODllMWIzMmUwNGUyYzU2NGM1MDljMmJhNjczMjk5OGY5MCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_e2b711e11d464f0f9d1ea4cebed692f5",
+      "statement": "The Codeberg Image Updater reader in argocd includes credentials for local delayed promotion and the Harbor proxy, separate from the tailnet-dns workload reader.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/argocd-image-updater/proxy-readers-externalsecrets.yaml#L126-L152",
+          "version": "repo-lines-v1:sha256:6288cba999709d209dac7028a15d03fedd1800ede7a54737e3a0da5123b279e2:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVjYTlhZjRjMDU1ZTJiZjE5YzY0YWNmMjMyZWQzZDEzODc2NzY2Y2NjOTliNDQzMzc5N2Y3OWNkNjNhYmExZTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0ZjVlYzM4OWVlMmY5MjkwY2JkNTBmMDAzMWRjNzJjNWEwYjM1MTlkZTkxOWEyZmU0OTYyYTcwZDU4OTUwZmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkxMDU4N2JjNTExNWI2MmY3MjhjMzdlMzdmZGUwZmRkMGIwOThjYWIzODg1YmJhNzg3M2ExZGRiMjRmNWU4ZDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE1ODQ2YTUzYjJlMDBiMDhjYWYyMmI5ZmI1ZTdkY2RlZmZmYTM2MTQxOTI1YjFjMGExOWU0MTg4YjQyYjlkM2IifQ"
+        },
+        {
+          "resource": "repo://clusters/homelab/platform/tailnet-dns/harbor-reader.yaml#L3-L23",
+          "version": "repo-lines-v1:sha256:d9fe9f3d5b93942151b05e5b9ba877cd34050074664068b1f8e228dedfa18d9f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNhNmY0ZGRhM2VhZWMwMzBmNTUyODI4MWFlYjI1OGRmYzRiOTAyMDhlYjllNWRiZDkxZGJlY2EzMWRiZDFhNTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI0MGNmOWYyNTk4NjI0OTZkYTFlZDQwOWI2YWExODQ5Yzk3OTA4ZDMzZGUxYzE5MTgwZTI4YmVjZjEyZjNhZWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoyLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUxOTBjYThjYzg1MWNhMGUxZTM1MjFmYjg5OThkMTRkNGNhYmQxYjA1NmQ2OTAzMThhMDgwNDIzZjU2MzY3MmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE1ODQ2YTUzYjJlMDBiMDhjYWYyMmI5ZmI1ZTdkY2RlZmZmYTM2MTQxOTI1YjFjMGExOWU0MTg4YjQyYjlkM2IifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T05:07:06.729Z"
+    "at": "2026-12-27T05:10:31.602Z"
   }
 }

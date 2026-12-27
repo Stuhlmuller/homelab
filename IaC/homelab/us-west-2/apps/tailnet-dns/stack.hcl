@@ -6,6 +6,7 @@ inputs = {
   defaults     = local.shared.argocd_defaults
   dependencies = ["../../argocd-image-updater/argocd", "../../tailscale/argocd", "../../traefik/argocd"]
   image_update = {
+    paused = true
     images = [{
       alias        = "k8s-gateway"
       image_name   = "harbor.stinkyboi.com/mirror/codeberg.org/k8s-gateway/k8s_gateway:1.9.0"
