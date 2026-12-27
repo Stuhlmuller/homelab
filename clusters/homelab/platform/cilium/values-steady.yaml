@@ -36,11 +36,12 @@ envoy:
   extraVolumes:
     - name: bpf-maps
       hostPath:
-        path: /sys/fs/bpf/tc/globals
+        path: /sys/fs/bpf
         type: Directory
   extraVolumeMounts:
     - name: bpf-maps
-      mountPath: /sys/fs/bpf/tc/globals
+      mountPath: /sys/fs/bpf
+      mountPropagation: HostToContainer
       readOnly: true
   nodeSelector: {}
   rollOutPods: false
