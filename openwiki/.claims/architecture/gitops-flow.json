@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d77eb5bbaa2a043c9d567a895cf222fd111597a09a99df6cda416907f0a9bda1",
+  "pageVersion": "sha256:64856c625b258fa86a7d6db2f5bf1ca1ef623801e94938a5437e533e77cbb61f",
   "claims": [
     {
       "id": "claim_0f406983655244d4a8a09171533840a5",
@@ -27,12 +27,8 @@
       "statement": "The tailnet DNS application depends on Tailscale, Traefik and Image Updater.",
       "evidence": [
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl#L23-L28",
-          "version": "repo-lines-v1:sha256:eb0c37f05ff58a1a69b036e111ad9c11589438c0b304bbc32ca8898bf739423a:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2RkOTNmODljODhhOGQyYmYyODA2ZGU3OTE3OGQ4YzdiOGJjZjNiYmMzZjMwZmNmY2JhMTRhNjEzN2E4MDU1ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTMwMDAyMTc1YWI4ZjhhMTdhYmYzYzlhNDI1ZmZjZDVjZmE1Y2IwM2IzODdhODBmNmY4ZDZlNGE1MzM0OWYxOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjRmNTdkMDJhMDk5NzZjNGQ2NjMzZDk3YTMyOTdlNTVmYTQwZWMxMjliM2UyOWNiNTYzOTcxMzE4MjBkYTkxYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2ViYmMzMGZkYmNmZGI4YjM5N2M2NmFjMGUwYTg4YmNkYjc3Mzg4ZGI0ZDk2MWE1OWFjYWIxN2JiNTliYTZiYyJ9"
-        },
-        {
-          "resource": "repo://IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl#L7-L14",
-          "version": "repo-lines-v1:sha256:d4a974c9969988a4fc29fe9c3d05bed63ca4df33c17d0cbab1c17b49819f3d8f:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzg1YmE0OGI5MTFlN2IwMzM3NjQzOGY4N2JjNGRmOTY5YWJiZTMyNjJlZmYyMGQ5MTBkMTcxNTYxMzYzZWVmYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODNiMTI0MjljMDQ1ZGIyMDg0NGViYTI5MDk4ZWRhODg3OGIwZThlN2FhNzVkYmRhOGExZTQwNTNkMDdmZTFkYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWUxNTk2MDE1YzYwZDAzYzk1OTc2NzhlYWJjNzRmMzNjOTJhZWVhNTAxY2Y3ZDcyMDQyMTI0MmRmYTBiMDFiMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjk2YjEyYWNhZmZmMTA5NGFhMDliOTdiY2UwYjU5NWE2YmEzODZiMWUxODY2MDkxM2YyNTE2MTRkZDhmZmViNyJ9"
+          "resource": "repo://IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl#L5-L7",
+          "version": "repo-lines-v1:sha256:6fb41038f5502a47e25864658d6623ca51d305854d379ad347b399b6403e88dc:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTcxM2MzZjgwYmI4OTQ1MDc5MjZmMWRlYjBmMWE0YTUwODMwMDEyNTk4MWVkMzczM2I4YmJjNThiOTkyM2VmNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzg1YmE0OGI5MTFlN2IwMzM3NjQzOGY4N2JjNGRmOTY5YWJiZTMyNjJlZmYyMGQ5MTBkMTcxNTYxMzYzZWVmYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjU5ZmVlYTJmOTc3YWRlMTIxYWY5YzA1ZGRkYmFhNDRmODI5MTE2ZjQ0MGMxYzI4MzczMjEyYjc0NjAyMDZkMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTdlZDg0NTRiZGYzNDIxNzdhMWE0MjllNmQ3MWFmMjY1NWY4ZWUzMmZhYzM4Mzc1NGQ4N2M0OWU0YjQxMjFmNCJ9"
         }
       ]
     },
@@ -93,10 +89,24 @@
           "version": "repo-lines-v1:sha256:69cb2e484e83a1d4e8888238967eb54ec7645372cc33255f126a691b60c6b8bf:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUzMTI4ODI4ZTg4NjBiYzdlYWVmYzJkODA0M2VkYjc3ZmY0MWRmY2IxNGU5NmZhNjFkYzhmYjFlYTE2MjBiNzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAyN2U0M2RmZWQyNjVmMjAzZmRmYThjMGRjYWE1Zjc0OTg4Njc3NjNkNTk2NzcxOTZmNzRhNzdiODA3MmM5NWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE1Yjc4YjQwMTdlYmE4MWE3ZjRmNTkzOGM4ZGRjZmUxOGU0MjllMmJjNjY2NzUxOWI3YjJkZTI4OTVkNTg4MDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI3OTg0M2JkZjM3MzEzMjQ0MjQ3ZGZmZGNhZWJiZmIxNzdjNTMwNDQ0NzRkOTUyNjMxNDQwYWRiNWU5OGMzNDMifQ"
         }
       ]
+    },
+    {
+      "id": "claim_b593386c1cc94b7faa371a1c91ff2c5b",
+      "statement": "The tailnet DNS registration pauses image updates while retaining the existing mirror image.",
+      "evidence": [
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl#L8-L15",
+          "version": "repo-lines-v1:sha256:8b636fd88df932aa2ac476b0bb3b8cd8872f248f7eb29fb5d024f52ba2381391:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTA2NGZmZTEzYTY0ODYwZjAwMWIxNmI1OWM4NzQwMGVjMTViOWIyNTcwYjZjYmE0ZTc0YThlOGVhZmU0NDk1NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODNiMTI0MjljMDQ1ZGIyMDg0NGViYTI5MDk4ZWRhODg3OGIwZThlN2FhNzVkYmRhOGExZTQwNTNkMDdmZTFkYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmZiNDEwMzhmNTUwMmE0N2UyNTg2NDY1OGQ2NjIzY2E1MWQzMDU4NTRkMzc5YWQzNDdiMzk5YjY0MDNlODhkYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjk2YjEyYWNhZmZmMTA5NGFhMDliOTdiY2UwYjU5NWE2YmEzODZiMWUxODY2MDkxM2YyNTE2MTRkZDhmZmViNyJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L1-L3",
+          "version": "repo-lines-v1:sha256:294a60aa4da0805b9f7076e672b9ce5ded7832164babc047a136c78a9c6a3486:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzhjM2Y2OWE5OTg0MzM3NmNjNjdhNDZkNGRlMzA0NDlkZDNiZDM3NDI1NzQ0ZWI0ZGVhNWU1ODQ4MjJjZTA1OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzUzYTcxNGYxMDliYTJmMjMwOTlkMTMwMzdmNWY1YzZiNjI2ZDg1ZDM5ZGE3YjliZWFkMmQ5MzM4MTUyZjViYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWRlMzU2YmIyYjk3Mjc1MmM5NzA3NDc0YzQ3MWU5ODllMWIzMmUwNGUyYzU2NGM1MDljMmJhNjczMjk5OGY5MCJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T23:29:10.300Z"
+    "at": "2026-12-27T05:06:10.781Z"
   }
 }

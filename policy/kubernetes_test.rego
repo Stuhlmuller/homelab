@@ -122,7 +122,7 @@ portable_proxy_pod := {
 	}]}},
 }
 
-seerr_proxy_pod := ambient_proxy_pod
+seerr_proxy_pod := portable_proxy_pod
 
 seerr_proxy_fixture(load_balancer_class, nodeports) := {
 	"apiVersion": "gateway.envoyproxy.io/v1alpha1",
@@ -719,7 +719,6 @@ test_homepage_can_read_only_its_exact_harbor_ghcr_pull_password if {
 
 test_argocd_can_read_only_its_exact_proxy_reader_parameters if {
 	every key in {
-		"/homelab/harbor/proxy-codeberg-pull-password",
 		"/homelab/harbor/proxy-dockerhub-pull-password",
 		"/homelab/harbor/proxy-ghcr-pull-password",
 		"/homelab/harbor/proxy-quay-pull-password",
@@ -728,6 +727,7 @@ test_argocd_can_read_only_its_exact_proxy_reader_parameters if {
 		count(allowed) == 0
 	}
 	every key in {
+		"/homelab/harbor/proxy-codeberg-pull-password",
 		"/homelab/harbor/proxy-dockerhub-pull-password-extra",
 		"/homelab/harbor/proxy-dockerhub-pull-password/other",
 		"/homelab/harbor/robot-pull-password",
@@ -744,6 +744,36 @@ test_argocd_can_read_only_its_exact_proxy_reader_parameters if {
 	} {
 		every namespace in {"monitoring", "ai", "automation"} {
 			denied := deny with input as workload_secret(namespace, key)
+			some msg in denied
+			contains(msg, "outside its allowed application prefixes")
+		}
+	}
+}
+
+test_codeberg_parameter_is_bound_to_named_readers if {
+	key := "/homelab/harbor/proxy-codeberg-pull-password"
+	every identity in [
+		["argocd", "harbor-codeberg-helm-credentials", "Opaque"],
+		["argocd", "harbor-proxy-codeberg-pull", "kubernetes.io/dockerconfigjson"],
+		["tailnet-dns", "harbor-proxy-codeberg-pull", "kubernetes.io/dockerconfigjson"],
+	] {
+		reader := object.union(workload_secret(identity[0], key), {
+			"metadata": {"name": identity[1]},
+			"spec": {
+				"target": {"name": identity[1], "template": {"type": identity[2]}},
+				"data": [{"secretKey": "password", "remoteRef": {"key": key}}],
+			},
+		})
+		allowed := deny with input as reader
+		count(allowed) == 0
+		every change in [
+			{"metadata": {"namespace": "automation"}},
+			{"metadata": {"name": "other"}},
+			{"spec": {"target": {"name": "other"}}},
+			{"spec": {"target": {"template": {"type": "kubernetes.io/basic-auth"}}}},
+			{"spec": {"data": [{"secretKey": "password", "remoteRef": {"key": concat("", [key, "-extra"])}}]}},
+		] {
+			denied := deny with input as object.union(reader, change)
 			some msg in denied
 			contains(msg, "outside its allowed application prefixes")
 		}
