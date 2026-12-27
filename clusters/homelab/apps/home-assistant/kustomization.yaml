@@ -4,6 +4,7 @@ namespace: home-assistant
 components:
   - ../../components/ambient-gateway
   - ../../components/publish-gateway
+  - ../../components/portable-gateway
   - ../../components/compass
   - ../../components/mesh-default-deny
 resources:
