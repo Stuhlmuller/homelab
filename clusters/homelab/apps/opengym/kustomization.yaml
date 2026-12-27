@@ -8,6 +8,7 @@ components:
   - ../../components/mesh-default-deny-from-namespace
   - ../../components/compass
   - ../../components/tailscale-relay-egress
+  - ../../components/harbor-readers/dockerhub
   - ../../components/harbor-readers/ghcr
 resources:
   - namespace.yaml
@@ -20,7 +21,7 @@ patches:
   - target:
       group: external-secrets.io
       kind: ExternalSecret
-      name: harbor-proxy-ghcr-pull
+      name: harbor-proxy-(dockerhub|ghcr)-pull
     patch: |-
       - op: add
         path: /metadata/namespace

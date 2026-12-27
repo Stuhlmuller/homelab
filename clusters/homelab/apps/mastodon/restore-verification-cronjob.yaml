@@ -31,6 +31,8 @@ spec:
             app.kubernetes.io/name: mastodon-restore-verification
         spec:
           serviceAccountName: mastodon-restore
+          imagePullSecrets:
+            - name: harbor-proxy-dhi-pull
           automountServiceAccountToken: false
           nodeSelector:
             homelab.stuhlmuller.dev/batch-memory: 6gi-plus
@@ -44,7 +46,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: restore
-              image: harbor.stinkyboi.com/mirror/dhi.io/postgres:18-debian13@sha256:95ecf372e1e48ee94991d1bbb526d11726d9a713ecbb854578da4b569f83c0b5
+              image: harbor.stinkyboi.com/proxy-dhi/postgres:18-debian13@sha256:b89634d94e4e4373181768bbf8b2fe7df700b247a82b771c156c1a6dc9de4111
               command: [/bin/sh, -ec]
               args:
                 - |
