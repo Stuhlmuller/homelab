@@ -76,7 +76,9 @@ spec:
     name: media-tv
     namespace: media
   mountOptions:
-    - nfsvers=3
+    - nfsvers=4.1
+    - hard
+    - local_lock=none
   nfs:
     path: /media
     server: 10.1.0.2

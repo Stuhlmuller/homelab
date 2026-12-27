@@ -8,6 +8,8 @@ sources:
     resource: repo://clusters/homelab/apps/bazarr/values.yaml
   - id: openwiki-source-ad3afa64bb7c2940c7e027a0
     resource: repo://clusters/homelab/apps/deluge/backup-cronjob.yaml
+  - id: openwiki-source-dc1c9947098d0808e10cea04
+    resource: repo://clusters/homelab/apps/deluge/media-storage.yaml
   - id: openwiki-source-debc152465ad88e8bede1ff7
     resource: repo://clusters/homelab/apps/deluge/prepare-restore-rehearsal.py
   - id: openwiki-source-da0580e7105031c273de370a
@@ -36,6 +38,12 @@ sources:
     resource: repo://clusters/homelab/apps/openclaw/values.yaml
   - id: openwiki-source-92474bde813160a39df91250
     resource: repo://clusters/homelab/apps/prowlarr/values.yaml
+  - id: openwiki-source-388fb95e4f3a9c19fdab4173
+    resource: repo://clusters/homelab/apps/radarr/media-storage.yaml
+  - id: openwiki-source-3b0a58333ed8fdbb630f45c5
+    resource: repo://clusters/homelab/apps/shelfmark/deployment.yaml
+  - id: openwiki-source-6d41066c2bd1605a335981ac
+    resource: repo://clusters/homelab/apps/sonarr/media-storage.yaml
   - id: openwiki-source-3e203a00323f8ed0fc26d26c
     resource: repo://clusters/homelab/argocd/self-management/renovate-priority.yaml
   - id: openwiki-source-04538005944e7adc2f3ba989
@@ -47,7 +55,7 @@ sources:
 generated: { by: "codex", at: "2026-12-27T08:27:22.010Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T08:27:22.010Z
+    at: 2026-12-27T13:23:10.324Z
 ---
 
 # NFS Storage
@@ -702,12 +710,13 @@ or application startup. Recheck both before switching storage.
   [Radarr and Sonarr configuration recovery](#radarr-and-sonarr-configuration-recovery).
 - Bazarr config uses a retained local PV on `zimaboard-0` with a separate NFS
   backup claim. SQLite remains on local storage.
-- Deluge, Radarr, Sonarr, and Bazarr media-library static PV/PVC pairs that mount the
-  QNAP `/media` export directly.
+- The static media volumes mount the QNAP `/media` export with NFSv4.1,
+  hard mounts and remote locking. After changing mount options, restart each
+  consumer and verify the effective mount on its worker.
 
 | Claim | Owned by | Mounted in apps | Media subdirectory |
 | --- | --- | --- | --- |
-| `media-downloads` | `clusters/homelab/apps/deluge/media-storage.yaml` | Deluge, Radarr, Sonarr | `/media/downloads` |
+| `media-downloads` | `clusters/homelab/apps/deluge/media-storage.yaml` | Deluge, Radarr, Sonarr, Shelfmark (read-only) | `/media/downloads` |
 | `media-movies` | `clusters/homelab/apps/radarr/media-storage.yaml` | Radarr, Bazarr | `/media/movies` |
 | `media-tv` | `clusters/homelab/apps/sonarr/media-storage.yaml` | Sonarr, Bazarr | `/media/tv` |
 
