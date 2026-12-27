@@ -12,20 +12,26 @@ sources:
     resource: repo://clusters/homelab/apps/prowlarr/backup-cronjob.yaml
   - id: openwiki-source-19f143b9621f8f0455857166
     resource: repo://clusters/homelab/apps/prowlarr/kustomization.yaml
+  - id: openwiki-source-0dbbf5ac4c6d6ddb4fa05834
+    resource: repo://clusters/homelab/apps/shelfmark/backup.yaml
   - id: openwiki-source-65bb3eb5bf691d623e111cc4
     resource: repo://clusters/homelab/components/servarr-config-backup/kustomization.yaml
+  - id: openwiki-source-03dc69841962354eaa62ca3e
+    resource: repo://IaC/homelab/us-west-2/apps/calibre-web/stack.hcl
   - id: openwiki-source-076f07059bdaafc176ca7b92
     resource: repo://IaC/homelab/us-west-2/apps/immich/stack.hcl
   - id: openwiki-source-08600e6429aff651b41d7bf1
     resource: repo://IaC/homelab/us-west-2/apps/maintainerr/stack.hcl
   - id: openwiki-source-15c2f9890debd09f0fa081ee
     resource: repo://IaC/homelab/us-west-2/apps/seerr/stack.hcl
+  - id: openwiki-source-27fad6074c5cf7e160adf7ba
+    resource: repo://IaC/homelab/us-west-2/apps/shelfmark/stack.hcl
   - id: openwiki-source-c0298bf2a9abe434d64356e2
     resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf
 generated: { by: "codex", at: "2026-12-27T14:14:46.993Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T16:35:23.469Z
+    at: 2026-12-27T18:37:51.551Z
 ---
 
 # Argo CD Image Updater
@@ -474,6 +480,23 @@ pinned. Verify an isolated restore and native login before rollout. Check
 that all four rendered images match, both init containers complete, the
 server is ready and monitor reconciliation succeeds. To roll back, hold sync,
 pause updates and restore the previous image and compatible database.
+
+## Ebook application updates
+
+Shelfmark Lite and Calibre-Web Automated track stable versioned releases
+through the Harbor GHCR proxy and the [seven-day promotion window](#seven-day-promotion).
+Each app uses one Kustomize image override so its app and helper containers
+advance to the same digest. The Shelfmark backup CronJob template shares
+Shelfmark's override. The declared bootstrap digests remain available until
+Image Updater promotes a release.
+
+Check that the `shelfmark` and `calibre-web` ImageUpdater resources in
+`argocd` each report one application and one managed image. After a
+promotion, compare the Application's Kustomize image override with the
+running pods' image IDs and the Shelfmark backup template. All should use
+`harbor.stinkyboi.com/proxy-ghcr/` and the expected digest for their app.
+To pause promotion, set `paused = true` in the app's Terragrunt stack and
+deliver it through the normal apply workflow.
 
 ## Enroll a workload
 
