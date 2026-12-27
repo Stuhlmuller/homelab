@@ -12,7 +12,7 @@ inputs = {
     "../../istio/argocd",
     "../../platform-storage/argocd"
   ]
-  image_update_handoff = {
+  image_update = {
     paused = true
     images = [{
       alias            = "postgres"
