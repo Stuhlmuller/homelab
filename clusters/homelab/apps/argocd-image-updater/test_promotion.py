@@ -512,6 +512,7 @@ class MediaTests(unittest.TestCase):
             ("proxy-dockerhub/grafana/grafana", "monitoring", "grafana-backup"),
             ("mirror/dhi.io/uptime-kuma", "monitoring", "uptime-kuma-backup"),
             ("proxy-dockerhub/seerr/seerr", "media", "seerr-backup"),
+            ("proxy-ghcr/maintainerr/maintainerr", "media", "maintainerr-config-backup"),
             ("mirror/n8n-io/n8n", "automation", "n8n-postgres-backup"),
             ("proxy-ghcr/berriai/litellm-database", "ai", "litellm-postgres-backup"),
             ("homelab/homelab-harbor-core", "harbor", "harbor-postgres-backup"),
@@ -532,18 +533,45 @@ class MediaTests(unittest.TestCase):
                     self.job["spec"]["suspend"] = False
                     self.assertEqual(p.require_archive(repo, self.new), self.new)
 
+    def test_deluge_images_require_a_restore_after_the_backup(self):
+        targets = [("deluge", {}, False)]
+        for repo in (
+            "mirror/linuxserver/deluge",
+            "proxy-ghcr/qdm12/gluetun",
+            "proxy-dockerhub/library/busybox",
+        ):
+            with self.subTest(repo=repo):
+                self.assertEqual(
+                    p.require_recovery(repo, "tag", self.new, targets), self.new
+                )
+                p.kubernetes.assert_called_with(
+                    "/apis/batch/v1/namespaces/media/cronjobs/deluge-config-restore-verification"
+                )
+                with patch.dict(
+                    self.restore["status"],
+                    lastScheduleTime=self.job["status"]["lastSuccessfulTime"],
+                ):
+                    self.assertIsNone(
+                        p.require_recovery(repo, "tag", self.new, targets)
+                    )
+                with patch.dict(self.job["status"], lastScheduleTime=None):
+                    self.assertIsNone(
+                        p.require_recovery(repo, "tag", self.new, targets)
+                    )
+
     def test_helper_images_wait_for_all_active_consumers(self):
         for repo, names, jobs in (
             ("mirror/dhi.io/busybox", ["uptime-kuma"], ["uptime-kuma-backup"]),
             ("proxy-dockerhub/curlimages/curl", ["grafana"], ["grafana-backup"]),
             (
                 "proxy-dockerhub/library/busybox",
-                ["bazarr", "radarr", "sonarr", "seerr"],
+                ["bazarr", "radarr", "sonarr", "seerr", "maintainerr"],
                 [
                     "bazarr-config-backup",
                     "radarr-config-backup",
                     "sonarr-config-backup",
                     "seerr-backup",
+                    "maintainerr-config-backup",
                     "media-postgres-backup",
                     "media-postgres-restore-verification",
                 ],
@@ -737,7 +765,7 @@ class MediaTests(unittest.TestCase):
         self.assertEqual(p.require_recovery(repo, tag, self.new, targets), self.new)
         for target in targets:
             writer = target[0]
-            check = "database_current" if writer in databases else "archive_current"
+            check = "restore_current" if writer in databases else "archive_current"
             key = p.APPLICATION_ARCHIVES.get(writer, writer)
             with (
                 self.subTest(writer=writer),

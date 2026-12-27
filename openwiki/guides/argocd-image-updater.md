@@ -8,22 +8,22 @@ sources:
     resource: repo://clusters/homelab/apps/argocd-image-updater/promotion.py
   - id: openwiki-source-586287701f5fb195660044ae
     resource: repo://clusters/homelab/apps/bazarr/values.yaml
-  - id: openwiki-source-437cdef55b0d97c37ce98368
-    resource: repo://clusters/homelab/apps/harbor/runtime/backup.sh
   - id: openwiki-source-4e11a629721f65afcf8b2ee6
     resource: repo://clusters/homelab/apps/prowlarr/backup-cronjob.yaml
   - id: openwiki-source-19f143b9621f8f0455857166
     resource: repo://clusters/homelab/apps/prowlarr/kustomization.yaml
   - id: openwiki-source-65bb3eb5bf691d623e111cc4
     resource: repo://clusters/homelab/components/servarr-config-backup/kustomization.yaml
+  - id: openwiki-source-08600e6429aff651b41d7bf1
+    resource: repo://IaC/homelab/us-west-2/apps/maintainerr/stack.hcl
   - id: openwiki-source-15c2f9890debd09f0fa081ee
     resource: repo://IaC/homelab/us-west-2/apps/seerr/stack.hcl
   - id: openwiki-source-c0298bf2a9abe434d64356e2
     resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf
-generated: { by: "codex", at: "2026-12-26T23:51:35.469Z" }
+generated: { by: "codex", at: "2026-12-26T23:55:25.609Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T23:51:35.469Z
+    at: 2026-12-26T23:57:19.310Z
 ---
 
 # Argo CD Image Updater
@@ -347,12 +347,11 @@ its config before restoring pruning and resuming updates.
 stable Deluge releases, including majors, to `latest`. Track the exact release mirror
 under `mirror/linuxserver/deluge`. The chart's `defaultContainerOptions.image`
 keeps the daemon, metrics and port configuration containers on one version.
-BusyBox and Gluetun keep explicit, independent pins.
-
-Keep automated sync and image updates paused with zero replicas until the
-operator hold is released and catalog recovery verified. Confirm the bootstrap
-digest is available in Harbor. Restore one replica and automated sync through
-Git, then unpause updates once Argo CD reports the mirror repository. Check all three image IDs, VPN readiness, forwarded port and
+BusyBox and Gluetun track their own pinned tags. All three targets require
+a successful scheduled `deluge-config-backup` followed by a successful
+`deluge-config-restore-verification` scheduled after the backup finished.
+Both must be current within 30 hours. Keep historical archives separate
+from daily rotation. Check all three image IDs, VPN readiness, forwarded port and
 daemon metrics. For rollback, hold sync and pause updates before restoring
 the previous image and matching configuration.
 
@@ -403,7 +402,9 @@ stable from development tags.
 [Maintainerr](https://github.com/Maintainerr/Maintainerr/blob/main/.github/workflows/release_5_publish.yml)
 publishes releases to `latest`. Sonarr and Prowlarr use
 `defaultContainerOptions.image` for both XML setup and the application.
-Seerr and Maintainerr update only `containers.app.image`.
+Maintainerr tracks `containers.app.image` and the BusyBox helper in
+`initContainers.prepare-config.image`. Both wait for a successful scheduled
+`media/maintainerr-config-backup`. Seerr also tracks a BusyBox helper.
 
 Check the media PostgreSQL restore verification for Sonarr and Prowlarr,
 plus current configuration backups. Hold automatic sync during the first
@@ -873,8 +874,8 @@ Harbor Core and the eight Harbor DHI images depend on
 `harbor/harbor-postgres-backup`. This check covers registry metadata.
 Verify blob recovery separately before a registry migration.
 The latest scheduled run must have succeeded within 30 hours. A suspended
-or active job also holds promotion. Each application's reader role grants
-access only to its own CronJob. Check the [archive recovery procedure](../workloads/inventory.md)
+or active job also holds promotion. Grant the updater read access only to
+the named recovery jobs. Check the [archive recovery procedure](../workloads/inventory.md)
 before reverting an image after a database migration.
 
 For PostgreSQL, BusyBox and curl, check every active registration using
