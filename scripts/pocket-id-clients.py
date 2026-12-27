@@ -11,6 +11,8 @@ SEERR_CALLBACKS = [
 ]
 
 NATIVE_CLIENTS = {
+    "argocd": ["https://argocd.stinkyboi.com/api/dex/callback"],
+    "shelfmark": ["https://shelfmark.stinkyboi.com/api/auth/oidc/callback"],
     "harbor": ["https://harbor.stinkyboi.com/c/oidc/callback"],
     "opengym": ["https://gym.stinkyboi.com/api/oidc/callback"],
     "home-assistant": ["https://home.stinkyboi.com/auth/oidc/callback"],
@@ -25,6 +27,8 @@ NATIVE_CLIENTS = {
 }
 
 NATIVE_GROUPS = {
+    "argocd": ("infrastructure-admins",),
+    "shelfmark": ("media-admins",),
     "harbor": ("infrastructure-admins",),
     "opengym": ("gym-users",),
     "home-assistant": ("home-users",),
@@ -63,6 +67,12 @@ def register(api, app, owner, secret, *, media=False):
 def register_maintainerr(api, owner):
     provision_client(api, "maintainerr", password("media", "maintainerr.oidc", "client-secret"),
                      owner, ("media-admins",), ["https://maintainerr.stinkyboi.com/oauth2/callback"])
+
+
+def register_calibre_web(api, owner):
+    secret = password("media", "calibre-web.oidc", "client-secret")
+    provision_client(api, "calibre-web", secret, owner, ("media-admins",),
+                     ["https://calibre-web.stinkyboi.com/oauth2/callback"])
 
 
 def register_adguard(api, owner):
@@ -120,6 +130,7 @@ def main():
     mode.add_argument("--adguard", action="store_true")
     mode.add_argument("--uptime-kuma", action="store_true")
     mode.add_argument("--maintainerr", action="store_true")
+    mode.add_argument("--calibre-web", action="store_true")
     mode.add_argument("--media-admins", action="store_true")
     mode.add_argument("--app", choices=sorted(NATIVE_CLIENTS), action="append")
     args = parser.parse_args()
@@ -162,6 +173,9 @@ def main():
     if args.adguard:
         register_adguard(api, owner)
         return
+    if args.calibre_web:
+        register_calibre_web(api, owner)
+        return
     if args.maintainerr:
         register_maintainerr(api, owner)
         return
@@ -170,7 +184,7 @@ def main():
             register(api, app, owner, password("media", app + ".oidc", "client-secret"), media=True)
         return
     for app in args.app or ["grafana"]:
-        namespace = "monitoring" if app == "grafana" else app
+        namespace = {"grafana": "monitoring", "shelfmark": "media"}.get(app, app)
         register(api, app, users[0]["id"], password(namespace, app + "-oidc"))
 
 

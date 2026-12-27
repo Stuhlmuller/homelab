@@ -10,6 +10,24 @@ clients = runpy.run_path(str(Path(__file__).resolve().parents[1] / "pocket-id-cl
 
 
 class ClientRegistrationTest(unittest.TestCase):
+    def test_argocd_is_restricted_to_infrastructure_admins(self):
+        with patch.dict(clients["register"].__globals__, provision_client=Mock()) as scope:
+            clients["register"](self.fail, "argocd", "owner", "unused")
+            scope["provision_client"].assert_called_once_with(
+                self.fail, "argocd", "unused", "owner", ("infrastructure-admins",),
+                ["https://argocd.stinkyboi.com/api/dex/callback"],
+            )
+
+    def test_shelfmark_native_client(self):
+        register = clients["register"]
+        provision = Mock()
+        with patch.dict(register.__globals__, {"provision_client": provision}):
+            register(self.fail, "shelfmark", "owner", "generated-placeholder")
+        provision.assert_called_once_with(
+            self.fail, "shelfmark", "generated-placeholder", "owner",
+            ("media-admins",), ["https://shelfmark.stinkyboi.com/api/auth/oidc/callback"],
+        )
+
     def test_unsupported_clients_never_touch_the_api(self):
         for app in ("compass", "radarr", "sonarr", "prowlarr", "deluge", "seerr"):
             with self.subTest(app=app), self.assertRaisesRegex(ValueError, "Unsupported"):
@@ -96,6 +114,19 @@ class ClientRegistrationTest(unittest.TestCase):
 
         with self.assertRaisesRegex(ValueError, "membership"):
             clients["register"](api, "deluge", "owner", "unused", media=True)
+
+    def test_calibre_web_registers_only_the_media_admin_client(self):
+        register = clients["register_calibre_web"]
+        password = Mock(return_value="generated-placeholder")
+        provision = Mock()
+        with patch.dict(register.__globals__, {"password": password, "provision_client": provision}):
+            register(self.fail, "owner")
+
+        password.assert_called_once_with("media", "calibre-web.oidc", "client-secret")
+        provision.assert_called_once_with(
+            self.fail, "calibre-web", "generated-placeholder", "owner",
+            ("media-admins",), ["https://calibre-web.stinkyboi.com/oauth2/callback"],
+        )
 
     def test_maintainerr_registers_only_the_media_admin_client(self):
         register = clients["register_maintainerr"]

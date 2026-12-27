@@ -26,6 +26,7 @@ metadata:
   annotations:
     checkov.io/skip1: CKV_K8S_40=Only the local config ownership init runs as root.
     checkov.io/skip2: CKV_K8S_25=Only the local config ownership init receives CHOWN.
+    checkov.io/skip3: CKV_K8S_35=Shelfmark 1.9.1 requires OIDC_CLIENT_SECRET for managed Pocket ID login and has no file setting. Only the app receives this required Secret key.
 spec:
   replicas: 1
   strategy:
@@ -91,6 +92,19 @@ spec:
         - name: app
           image: *shelfmark-image
           securityContext: *unprivileged
+          env:
+            - {name: AUTH_METHOD, value: oidc}
+            - {name: OIDC_BUTTON_LABEL, value: Pocket ID}
+            - {name: OIDC_DISCOVERY_URL, value: https://id.stinkyboi.com/.well-known/openid-configuration}
+            - {name: OIDC_CLIENT_ID, value: homelab-shelfmark}
+            - name: OIDC_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef: {name: shelfmark-oidc, key: password}
+            - {name: OIDC_SCOPES, value: "openid,profile,email,client_groups"}
+            - {name: OIDC_AUTO_PROVISION, value: "true"}
+            - {name: OIDC_USE_ADMIN_GROUP, value: "true"}
+            - {name: OIDC_GROUP_CLAIM, value: client_groups}
+            - {name: OIDC_ADMIN_GROUP, value: media-admins}
           ports:
             - {name: http, containerPort: 8084}
           startupProbe:

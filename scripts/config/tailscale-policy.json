@@ -89,6 +89,17 @@
   "grants": [
     {
       "src": [
+        "*"
+      ],
+      "dst": [
+        "10.1.0.2"
+      ],
+      "ip": [
+        "tcp:32400"
+      ]
+    },
+    {
+      "src": [
         "autogroup:member"
       ],
       "dst": [
@@ -209,6 +220,17 @@
     }
   ],
   "tests": [
+    {
+      "src": "tag:codex-cloud",
+      "proto": "tcp",
+      "accept": [
+        "10.1.0.2:32400"
+      ],
+      "deny": [
+        "10.1.0.2:8080",
+        "10.1.0.2:32401"
+      ]
+    },
     {
       "src": "tag:homelab-ci-plan",
       "accept": [

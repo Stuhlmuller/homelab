@@ -1,0 +1,18 @@
+apiVersion: tailscale.com/v1alpha1
+kind: Connector
+metadata:
+  name: homelab-plex
+  annotations:
+    homelab.rst.io/pod-security: tailscale-proxy-requires-privileged
+  labels:
+    app.kubernetes.io/name: homelab-plex
+    app.kubernetes.io/part-of: tailscale
+    homelab.stuhlmuller.dev/role: subnet-router
+spec:
+  proxyClass: harbor-proxy
+  hostname: homelab-plex
+  tags:
+    - tag:k8s
+  subnetRouter:
+    advertiseRoutes:
+      - 10.1.0.2/32

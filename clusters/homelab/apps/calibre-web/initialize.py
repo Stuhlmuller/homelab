@@ -1,41 +1,76 @@
-"""Prepare the local volumes and replace the upstream first-login password."""
+"""Initialize local data and guard the initial administrator login."""
 
 import os
 import shutil
 import sqlite3
+import sys
+from contextlib import closing
 from pathlib import Path
 
-from werkzeug.security import generate_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
 
-data = Path("/data")
-for name in ("config", "library", "spool", "spool/ingest"):
-    directory = data / name
-    directory.mkdir(exist_ok=True)
+DEFAULT_PASSWORD = "admin123"
+TEMPLATE = Path("/app/calibre-web-automated/empty_library/app.db")
 
-config = data / "config"
-database = config / "app.db"
-if not database.exists():
-    password = Path("/credentials/password").read_text().strip()
-    if len(password) < 32:
-        raise SystemExit("Calibre-Web requires a generated administrator password")
 
-    template = "/app/calibre-web-automated/empty_library/app.db"
-    temporary = config / ".initial-app.db"
-    shutil.copyfile(template, temporary)
-    with sqlite3.connect(temporary) as connection:
-        result = connection.execute(
-            "UPDATE user SET password = ? WHERE name = 'admin'",
-            (generate_password_hash(password),),
-        )
-        if result.rowcount != 1:
-            raise RuntimeError("Expected one administrator in the upstream database")
-        connection.execute(
-            "UPDATE settings SET config_calibre_dir = ?, config_anonbrowse = 0",
-            ("/calibre-library",),
-        )
-    temporary.chmod(0o600)
-    os.replace(temporary, database)
+def has_default_admin(connection):
+    row = connection.execute(
+        "SELECT password FROM user WHERE name = 'admin'"
+    ).fetchone()
+    return row is not None and check_password_hash(row[0], DEFAULT_PASSWORD)
 
-# The importer and the image's web process share the spool.
-for directory in (data / "spool", data / "spool/ingest"):
-    os.chown(directory, 911, 911)
+
+def initialize_login(config):
+    database = config / "app.db"
+    fresh = not database.exists()
+    candidate = config / ".initial-app.db" if fresh else database
+    if fresh:
+        shutil.copyfile(TEMPLATE, candidate)
+
+    # SQLite may keep a journal until the connection closes. Close it before
+    # publishing the initial database at the name used by the web process.
+    with closing(sqlite3.connect(candidate)) as connection, connection:
+        if fresh or has_default_admin(connection):
+            password = Path("/credentials/password").read_text().strip()
+            if len(password) < 32:
+                raise SystemExit("Calibre-Web requires a generated administrator password")
+            result = connection.execute(
+                "UPDATE user SET password = ? WHERE name = 'admin'",
+                (generate_password_hash(password),),
+            )
+            if result.rowcount != 1:
+                raise RuntimeError("Expected one administrator in the upstream database")
+        if fresh:
+            connection.execute(
+                "UPDATE settings SET config_calibre_dir = ?, config_anonbrowse = 0",
+                ("/calibre-library",),
+            )
+    if fresh:
+        candidate.chmod(0o600)
+        os.replace(candidate, database)
+
+
+
+def prepare_storage():
+    data = Path("/data")
+    for name in ("config", "library", "spool", "spool/ingest"):
+        (data / name).mkdir(exist_ok=True)
+    for directory in (data / "spool", data / "spool/ingest"):
+        os.chown(directory, 911, 911)
+
+
+def check():
+    # Use exactly the mount the web process will use. A missing database
+    # must fail here so the stock entrypoint cannot create a default login.
+    with closing(sqlite3.connect("file:/config/app.db?mode=ro", uri=True)) as connection:
+        if has_default_admin(connection):
+            raise SystemExit("Calibre-Web cannot start with the upstream default login")
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--serve"]:
+        initialize_login(Path("/config"))
+        check()
+        os.execv("/init", ["/init"])
+    else:
+        prepare_storage()

@@ -44,12 +44,21 @@ patches:
                 k8s:gateway.envoyproxy.io/owning-gateway-name: deluge
             - matchLabels:
                 k8s:io.kubernetes.pod.namespace: media
+                io.cilium.k8s.policy.serviceaccount: shelfmark
+                app.kubernetes.io/name: shelfmark
+            - matchLabels:
+                k8s:io.kubernetes.pod.namespace: media
                 io.cilium.k8s.policy.serviceaccount: seerr
                 app.kubernetes.io/name: seerr
             - matchLabels:
                 k8s:io.kubernetes.pod.namespace: monitoring
                 io.cilium.k8s.policy.serviceaccount: grafana
                 app.kubernetes.io/name: grafana
+            - matchLabels:
+                k8s:io.kubernetes.pod.namespace: argocd
+                io.cilium.k8s.policy.serviceaccount: argocd-dex-server
+                app.kubernetes.io/name: argocd-dex-server
+                app.kubernetes.io/instance: argocd
             - matchLabels:
                 k8s:io.kubernetes.pod.namespace: harbor
                 io.cilium.k8s.policy.serviceaccount: harbor-core
@@ -95,8 +104,10 @@ patches:
                   - cluster.local/ns/envoy-gateway-system/sa/envoy-media-sonarr-f3b53655
                   - cluster.local/ns/envoy-gateway-system/sa/envoy-media-prowlarr-0b4a5486
                   - cluster.local/ns/envoy-gateway-system/sa/envoy-media-deluge-7cd6f7ae
+                  - cluster.local/ns/media/sa/shelfmark
                   - cluster.local/ns/media/sa/seerr
                   - cluster.local/ns/monitoring/sa/grafana
+                  - cluster.local/ns/argocd/sa/argocd-dex-server
                   - cluster.local/ns/harbor/sa/harbor-core
                   - cluster.local/ns/home-assistant/sa/home-assistant
                   - cluster.local/ns/opengym/sa/opengym

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ded56944f4e590300b35f5e27499af6cf7559441ae02b00d343f6b8ff5360112",
+  "pageVersion": "sha256:cef75340b185f3b4a1c2911b5596bfbd0cac5268d7d844de62be3787e5f6dbce",
   "claims": [
     {
       "id": "claim_5b975b195e7a4c00a95073ab9a524f7e",
@@ -15,10 +15,38 @@
           "version": "repo-lines-v1:sha256:d49f8fc841d14d79dab8a85505a0ab3fe6aafbe73f020315e4abc26b2572c1de:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzAyNzA0MzNkOTc4ODBjOWVjYTlmOTZkYjdmNTYzODM1Y2U2MzY3MDg4N2VhMGIzMzIyNTRlYzhjNTIxNmE3ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjkyODAyNTk4NGNlZjdlODBjYjViNmYxZTk0ZGI3NzU1NWEzMGRkMjQwY2NlMjQwODUzODZkMDYxMjA2YjRhNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNThiYmExYWRhYzEzMzY4MTEwNGM3OTNlNmJkNDRlNDVjMTFlMDIzYmJiMTM5YjJkMjlkNDg2ZTllYWVkNTNhNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDg3MjQ5MWZjZGRhNjc5Y2ZkZTg0Njc4NTNlZjc0MjBkMDA1NzEzZDliYzU2YjFlNGI3NDRiNGExYzA0ODlmYSJ9"
         }
       ]
+    },
+    {
+      "id": "claim_01fdeba4fcea4815ab044b349759d6f0",
+      "statement": "The homelab-plex Connector advertises the QNAP host route, with Cilium allowing TCP 8080 and 32400 to that host.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/tailscale/cilium-networkpolicy.yaml#L609-L613",
+          "version": "repo-lines-v1:sha256:1c5953aa9ea1fbb10a5c2d09f81a121ce154b22a0d20169c91f8d0613e79b379:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTFkZmQwNWU1ZmFjZjgyYWY3Y2QzNWQyMGI0NzE5ZmI2Yzc3MDRmNmIxZTAyMjc3OWU0YzAyZDg1OGNmMDdhMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDcxZDdiN2RiZDFlNzVmODdmNzY0MTVjYjdmZTliN2IyM2EyN2JlNTBlZDViM2I5MDc1MzkwMjc2NTU2NGMwYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjI0OTkyNWU1NTMxZTZmMmJiOGM1MGM2MzY2NTVlM2RkNzUxY2MwZjMyN2ZjYjlmMDNmYmFmOWVmNGVmZjRiYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjE5NDNhZDg1MTY2ODlhNDY3NzYwOWUyY2M2YWExODE2OTRkODQ5MGZlYjYxYmM0ZWI5MjJkN2EwZTU4OGM2ZiJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/tailscale/cilium-networkpolicy.yaml#L638-L643",
+          "version": "repo-lines-v1:sha256:a441d2b30c76b753ea65e41bc31adfc0826dbcb2f0c61a38d026e7593d689330:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODBlMDA5ODVkNzU2YjYxZWQwYTUwOWE2ODIzMTY2Mzk1YzdmZmU3YmEwMzFlNWJkZmQ1NGViNWY0YTg0ZTMyYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2MwOGM0YTdiYjMxODRiMzdiN2E3ZDVhOTMyNTA4NTk3YmU1ZDhlNzNlOTZlYjQzNTVhNWM2ODRiMWRhNTEyYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmUyMmFkMWY3MzAyODA3ZmM0ODAxMDRhY2FiNjRmYzBiZmQyZTBjNjA4NmY2Y2JjNzZhOTJiZjI2ZWM5YmYwYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/tailscale/plex-connector.yaml#L13-L18",
+          "version": "repo-lines-v1:sha256:f0ce0a04c4121b14dc96fa900d1feaea777b85a90c66cf102b2d73dc2609819d:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmIxODFmODBkYjE3NjFlNDgwMWZhMmI4ZTZmNzFhZGEyNTg0MjdhNThkMmI0ZDJmNjhmNzQ3OWJiNTM5ZGNjZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWIwYjJhYzI2NzNmYTE2ZWY5ZTBhZmFiOGQ5YzBhZTc5N2YyNTlhNWRiM2Y1ZWMzYTAyZGEwN2VjMzVmNDBlMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWE1MTBlOTMzYjZiNzg1MmU1ZWM2NGExMDdmMDkwOGNiZWM0OGMwNmY1NWJlM2YyOGNkMjRkZTNlZGYzNzhhZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_fa307c4b6652447ea8a3acafb3bbd7d1",
+      "statement": "The Plex grant permits TCP 32400 from all tailnet sources to the QNAP host.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/config/tailscale-policy.json#L89-L100",
+          "version": "repo-lines-v1:sha256:48f78287793576963d3ee20b7778f92eb11abca0143f76feceb27db2ff471ad4:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3ZjAzMTRjYTdjMDVjZDBmODVkNDE4MGY0ZjQ1OTNlM2I0MjcyYWQxOTQ4NGY0ZGJmN2ZjOTA1YzkzYTE0ZjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmMGNkYjk3MmE3YmZiN2VkMjQ2ZjlmZjY3MjM4NWU1NWY0OTY4ZmMxMTA0M2RjNWI2ODRkNTFkZmEzMWRiY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc0MmNlMWQ2N2RkNzliNTQ2ZTRlNWNjMDdhMDkxY2YxOWIzOWNhZjBlODBlMzk5MzA1YjU5ZDhlYTM0MjYyYzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjljN2I3ZmFlNWVjZGIxNmI4YjIxNDZhZjAwZWJmZDUyNTFjOTA5YWQ2NDJlNzc0MTgyZTk5YTE2ZDZkMWUxZTQifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T06:43:20.911Z"
+    "at": "2026-12-27T17:51:14.163Z"
   }
 }

@@ -65,10 +65,10 @@ spec:
           volumeMounts:
             - {name: data, mountPath: /data}
             - {name: scripts, mountPath: /scripts, readOnly: true}
-            - {name: admin, mountPath: /credentials, readOnly: true}
       containers:
         - name: app
           image: *calibre-image
+          command: [/lsiopy/bin/python, -B, /scripts/initialize.py, --serve]
           securityContext:
             runAsUser: 0
             allowPrivilegeEscalation: false
@@ -94,12 +94,17 @@ spec:
             - {name: data, mountPath: /config, subPath: config}
             - {name: data, mountPath: /calibre-library, subPath: library}
             - {name: data, mountPath: /cwa-book-ingest, subPath: spool/ingest}
+            - {name: admin, mountPath: /credentials, readOnly: true}
+            - {name: scripts, mountPath: /scripts, readOnly: true}
         - name: shelfmark-import
           image: *calibre-image
           command: [/lsiopy/bin/python, -B, /scripts/import.py]
           readinessProbe:
             exec:
-              command: [/bin/sh, -ec, "test -w /spool/.shelfmark-imported && test -x /spool/.shelfmark-imported"]
+              command:
+                - /bin/sh
+                - -ec
+                - test -w /spool && test -w /spool/.shelfmark-imported && test -x /spool/.shelfmark-imported
             periodSeconds: 10
           livenessProbe:
             exec:
