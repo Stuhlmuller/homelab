@@ -528,7 +528,7 @@ external_secret_allowed_prefixes := {
 	"fleet": {"/homelab/fleet/"},
 	"harbor": {"/homelab/harbor/"},
 	"immich": {"/homelab/immich/postgres-admin-password", "/homelab/immich/postgres-app-password"},
-	"dawarich": {"/homelab/dawarich/postgres-password", "/homelab/dawarich/secret-key-base"},
+	"dawarich": {"/homelab/dawarich/oidc-client-secret", "/homelab/dawarich/postgres-password", "/homelab/dawarich/secret-key-base"},
 	"pocket-id": {"/homelab/pocket-id/postgres-admin-password", "/homelab/pocket-id/postgres-app-password", "/homelab/pocket-id/encryption-key"},
 	"sure": {"/homelab/sure/postgres-admin-password", "/homelab/sure/postgres-app-password", "/homelab/sure/secret-key-base"},
 	"langfuse": {"/homelab/langfuse/"},
