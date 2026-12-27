@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:204529ffdc882d7a9443c3758252f095e2973600777282b4fb7521f319459eff",
+  "pageVersion": "sha256:22af9cddc19512b6551c3b6b0fd21a15b4889732cf2169e7d1b58fc1d2b11043",
   "claims": [
     {
       "id": "claim_90dcb63dd629485fb3367820cd7aed26",
-      "statement": "The Descheduler runner requests 100m CPU and 144 MiB on larger hosts. The Application enables its 15-minute schedule with helm.valuesObject.suspend set to false.",
+      "statement": "The Descheduler runner requests 50m CPU and 96 MiB on larger hosts. The Application enables its 15-minute schedule with helm.valuesObject.suspend set to false.",
       "evidence": [
         {
           "resource": "repo://IaC/homelab/us-west-2/apps/descheduler/stack.hcl#L27-L32",
           "version": "repo-lines-v1:sha256:f67c48d60b60b7af25d83d8f9b4dc95ed3986d7c80639958c094371c2d42f452:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGNhNWZmZjVlNDYyMjBlMmNiZGE4MmFiZTg2ODYyZDEzYzVhZjk5ZTEzNzcwNWIwMDgxYTEzNDIxYmMyM2Y3YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTZiMDQ0OTE0Njk3MjJlODM2M2E5NGU0MDQ0NTM4ZTAxM2EyYTIxN2UzNmIxZTU2OGJhNjBhY2I3YjRjOGYyZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmY5MDA5ZjZkYmQ1NzFkZTlmYjkxODM4NmFmNDAzZDYzZDgzMTcyMDVkZjY4Mzg0MzQ0YjEyZTM2OGZlYTljZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjQ3NDk3MGIxMzFiODU0OTMyY2JmZDg4ZjY4NzFkNWNhOWU2M2I4NWJmMjg3MjM1NTFhYjM3ZDU1MzUxNjljOCJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/descheduler/values.yaml#L1-L13",
-          "version": "repo-lines-v1:sha256:b749ee27eb3ad97d1298ae41b82c9407d91afe8a86374633824e83185687bd41:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImViZDczZDEwNGQ3YjBmMTZmNjkwOTliZmIxNjFjYjcwY2FiOWNhYzVhYmYzMzY2NGY5MzNlM2Y2ZWYwNzUwMWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkyYTdhNjEzODNkMTk0NTBiNjExOWM2MTJjMjEyNzI4Zjg0NDhhZDU3OTVhN2RjZGM4ZDZhMWU0MDNkNjBkMTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE4MjUxMDZkYWUwOTFlOTFjZGVhYThlNzQxY2M0YWNiZWYxZTJjOGU1NWFkNzdiYmVlYjBhYmUxNjJjNGRkNWMifQ"
+          "resource": "repo://clusters/homelab/apps/descheduler/values.yaml#L3-L13",
+          "version": "repo-lines-v1:sha256:8e3d499a5b2cea8fba21028492eeac214152933de2020efaf740310a99a3df21:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljZWM0Y2Q2YzkwNDdkNDE4MDQ4ZDM1Mzc0ODY4NjI2MjAyNDFiOTEzODE3ZmM0N2I1YmUyY2VhYTM0MzZlZTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkyYTdhNjEzODNkMTk0NTBiNjExOWM2MTJjMjEyNzI4Zjg0NDhhZDU3OTVhN2RjZGM4ZDZhMWU0MDNkNjBkMTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoyLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMxYzkyYzVlYmZiZjE5OWUzOGJjZjhiZDc3MWYxOWM1YjhhZGEwN2E5NzZhYTdkYWM4MjYxNjg1ZjA4NDZjZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU0YTg2NWQ0MGM3OWE5ZGY4MmY1YTkzODg4Zjg0ODNiNjM2YWVkZTEzYTk3NzhjNGZmOTU3YjFkYjNkYjIxOGEifQ"
         }
       ]
     },
@@ -39,10 +39,24 @@
           "version": "repo-lines-v1:sha256:3b71c17c8463957437f333fe5b7b38d55080df4e19a3590d781e6e9ef3295438:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiYzU0NTI0YzFmYWNkZDI0N2ZiMzE0MTA0YjQ2MDE1NWM1NWUwZTBjZDFlYjc4Y2RjNWVkMzI0NzI1MjRkNjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlMDU0Mjc2YjJjMDcyODAzNGI1YjIxNDcyNjg5YjdjNmI0MzVmMTUzMzRiZTZhMGFlMzBmMGZmN2I1MTJkMzIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdlZTgxYzU4OTA2NTI4N2NhODZiNWE1M2YxMzhlOGQyZWI3ZDU3NDMyM2VkNjUwNDQ3ZTg1M2FhYTgxZmRkZDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgwZGI4ODY1YTVjNzA5NTIxYTYyZDU3NmVjZGVlNzY5M2ExNzI5MjU5NTAyMTZiNWM5Yzc0MDAxMTA0MTliOWUifQ"
         }
       ]
+    },
+    {
+      "id": "claim_f67122ec251645b8bc9d4536cc5e2bb9",
+      "statement": "The descheduler-runner PriorityClass keeps the runner at priority zero and prevents it from preempting other Pods when it is scheduled.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/descheduler/priorityclass.yaml#L4-L9",
+          "version": "repo-lines-v1:sha256:e90ab1d2f33a5d761659ec809144d0a74711ecbf4a9cfce616b04f1442c1f3f8:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjBlMTRlODQ3NjNjM2UxMjk2ODc0OWI4NDk1Y2I1NWI0OWE3OGRkOGY5NzI3NmZkZWJkZWNlNTZmN2Y4OGNiYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzZlZjFjMWZlNGM3NDAxN2JjNDc2ZDY1ZDlhNjQyMGQ4MDhhOWRmNGVhOTk2ZTBhYmFmYzhmNWY1MWM4MGVkZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGNlZGE4YjQxNWJiZjhkNDZjMTQwMzM4MzlhY2YxMTBhYjk0NTVmZGIyMDkxMTJmNGRmNWJmNjAwZmQyZjI5YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWZlZGNjMTk1MTAyNTE4YTJjNDQ4NGVkZjFkYWM3NjRiY2RkOTVjOGEwMDE5NjE0Y2VlMGYxN2UzNWQ0MTc3NSJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/descheduler/values.yaml#L14-L15",
+          "version": "repo-lines-v1:sha256:9fb30f3b675fcaa1dae13e4fcb4ab3f5153e747a61c42b18be040c77c313c045:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjdmNjdiYTkyOGVkNWM3NjkyNWQ0MDMwOTM5Y2U0NDE4N2M3NWE0M2VmYzY4OGM1YTBlMTdmNWI3OTg0YjM3ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTgyMjRmODZjODRjMWM0NWYyNTFiNDhlZGI0Mzg0OTc5Yzc4Yzc1MjExYzQyMzYyOTY0ZGQyYTYxYTQwN2JhYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjM0ZjY2MmVjNDQxMDBjZjE3M2YyNmI3Mzc4Mjc0MjUxZjA2MmE2N2NjM2IxMDUzMGYyYTFjMWNkMDcyNDUzMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjg1ZjVkMzgxNGRjZGIxZjdmNTczN2M5MTU1YWFlMmM5ZmFiYjdhYWU4NTVmNDJkMGJiZGIwMzhkYTlhZjQyNiJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T00:02:59.344Z"
+    "at": "2026-12-27T05:57:54.442Z"
   }
 }
