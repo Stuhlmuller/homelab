@@ -15,6 +15,7 @@ resources:
   - dhi-pull.yaml
   - chart-mirror.yaml
   - proxy-pull.yaml
+  - postgres-reader
   - core-ecr-pull.yaml
   - core-pull.yaml
   - token-certificate.yaml
