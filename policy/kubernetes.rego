@@ -599,7 +599,10 @@ deny contains msg if {
 			"harbor-proxy-dhi-pull": "/homelab/harbor/proxy-dhi-pull-password",
 			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
 		},
-		"dawarich": {"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password"},
+		"dawarich": {
+			"harbor-proxy-dhi-pull": "/homelab/harbor/proxy-dhi-pull-password",
+			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
+		},
 		"immich": {
 			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
 			"harbor-proxy-ghcr-pull": "/homelab/harbor/proxy-ghcr-pull-password",

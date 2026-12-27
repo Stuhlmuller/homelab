@@ -6,6 +6,7 @@ components:
   - ../../components/portable-gateway
   - ../../components/publish-gateway
   - ../../components/compass
+  - ../../components/harbor-readers/dhi
   - ../../components/harbor-readers/dockerhub
 resources:
   - namespace.yaml
