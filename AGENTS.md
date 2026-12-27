@@ -107,6 +107,18 @@ with its documented flags. Put custom orchestration in a documented local
 operator procedure when supported actions or tool features cannot express it.
 See [CI/CD implementation](openwiki/guides/repo-rules.md#cicd-implementation).
 
+## Service sign-in
+
+Require [Pocket ID](openwiki/runbooks/pocket-id.md) for human sign-in to every
+homelab service. Use native OIDC when supported. A gateway integration may
+provide sign-in if it preserves authorization and completes sign-in without a
+second password prompt. Escalate unsupported services for explicit user approval
+before making an exception.
+
+Disable local username and password sign-in. For existing services, verify a
+fresh Pocket ID sign-in with the expected account and permissions before
+disabling the old sign-in method. Use workload credentials for machine clients.
+
 <!-- OPENWIKI:START -->
 
 ## OpenWiki

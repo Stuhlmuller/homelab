@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:9042e167444b067293b3f816356b835fc02c39005c97ac3624d58fbf19de8b22",
+  "pageVersion": "sha256:b43206d7ac3fdf5f8eedd30388af15b1168f43312e4917299dd4e8e9e2601054",
   "claims": [
     {
       "id": "claim_811fecbf7d96434297a5c741d52e0d91",
@@ -243,7 +243,7 @@
       ]
     },
     {
-      "id": "claim_70cc40b8683947e38ed60c0f826fbf2c",
+      "id": "claim_07f6c12f93194e5192797b0281ec680e",
       "statement": "The n8n PostgreSQL StatefulSet runs the hardened PostgreSQL 18 server directly against data-n8n-postgres-dhi18.",
       "evidence": [
         {
@@ -259,6 +259,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T05:58:27.155Z"
+    "at": "2026-12-27T06:02:01.170Z"
   }
 }
