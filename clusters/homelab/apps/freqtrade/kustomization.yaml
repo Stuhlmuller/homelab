@@ -3,6 +3,7 @@ kind: Kustomization
 namespace: automation
 components:
   - ../../components/backup-mtls
+  - ../../components/backup-updater-reader
   - ../../components/exclusive-batch
   - ../../components/ambient-gateway
   - ../../components/portable-gateway

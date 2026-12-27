@@ -377,6 +377,7 @@ def restore_current(name, now):
 
 
 N8N = "proxy-ghcr/n8n-io/n8n"
+FREQTRADE = "proxy-dockerhub/freqtradeorg/freqtrade"
 MAINTAINERR = "proxy-ghcr/maintainerr/maintainerr"
 LANGFUSE = "proxy-dockerhub/langfuse/langfuse"
 OPENCLAW = "proxy-ghcr/openclaw/openclaw"
@@ -401,6 +402,7 @@ ARCHIVES = {
     "proxy-dockerhub/seerr/seerr": ("media", "seerr-backup"),
     POCKET_ID: ("pocket-id", "pocket-id-postgres-backup"),
     N8N: ("automation", "n8n-postgres-backup"),
+    FREQTRADE: ("automation", "freqtrade-backup"),
     MAINTAINERR: ("media", "maintainerr-config-backup"),
     LANGFUSE: ("langfuse", "langfuse-backup"),
     OPENCLAW: ("ai", "openclaw-runtime-backup"),
@@ -659,7 +661,8 @@ SHARED = {
     },
     "proxy-ghcr/linuxserver/deluge": {"deluge"},
     "proxy-ghcr/qdm12/gluetun": {"deluge"},
-    "proxy-dockerhub/library/busybox": MEDIA | {"seerr", "maintainerr", "deluge"},
+    "proxy-dockerhub/library/busybox": MEDIA
+    | {"seerr", "maintainerr", "deluge", "freqtrade"},
     "proxy-dockerhub/curlimages/curl": {"grafana", "image-updater-canary"},
     "mirror/dhi.io/busybox": {"uptime-kuma"},
 }
@@ -673,6 +676,7 @@ APPLICATION_ARCHIVES = {
     "seerr": "proxy-dockerhub/seerr/seerr",
     "maintainerr": MAINTAINERR,
     "n8n": N8N,
+    "freqtrade": FREQTRADE,
     "n8n-postgres": N8N,
     "pocket-id": POCKET_ID,
 }
