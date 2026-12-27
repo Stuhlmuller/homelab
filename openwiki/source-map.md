@@ -12,8 +12,6 @@ sources:
     resource: repo://clusters/homelab/apps/sonarr/values.yaml
   - id: openwiki-source-525dc48d8fcc6d9dc8800af0
     resource: repo://clusters/homelab/apps/traefik/route-config/routes.yaml
-  - id: openwiki-source-11b0c1d09769ac6f8cf5b7b0
-    resource: repo://clusters/homelab/platform/tailnet-dns/values.yaml
   - id: openwiki-source-81eb22463f7e995fa8bd3b58
     resource: repo://IaC/homelab/us-west-2/apps/mastodon/stack.hcl
   - id: openwiki-source-7caf2808e7e765d8ee6ecc56
@@ -26,10 +24,10 @@ sources:
     resource: repo://projects/deluge-metrics/daemon-metrics.py
   - id: openwiki-source-c930834bd7a98c0fced6f108
     resource: repo://projects/deluge-metrics/daemon-status.py
-generated: { by: "codex", at: "2026-12-26T08:27:29.450Z" }
+generated: { by: "codex", at: "2026-12-27T05:06:10.781Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T04:48:52.327Z
+    at: 2026-12-27T05:06:10.781Z
 ---
 
 # Source Map
@@ -55,7 +53,7 @@ desired state.
 | `openwiki/guides/image-automation.md` | [Image Automation](runbooks/image-automation.md) |
 | `openwiki/guides/ci-cd.md` | [CI/CD](runbooks/ci-cd.md) |
 | `clusters/homelab/apps/traefik/route-config/routes.yaml` | [Staged mesh ingress and callbacks](runbooks/tailnet-ingress.md) |
-| `clusters/homelab/platform/tailnet-dns/values.yaml`, and `IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl` | [Tailnet resolver and image ownership](runbooks/tailnet-ingress.md#cutover-utilities), [topology](architecture/cluster-topology.md#canonical-endpoints) |
+| `clusters/homelab/platform/tailnet-dns/values.yaml`, `clusters/homelab/platform/tailnet-dns/harbor-reader.yaml`, and `IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl` | [Tailnet resolver and image ownership](runbooks/tailnet-ingress.md#cutover-utilities), [topology](architecture/cluster-topology.md#canonical-endpoints) |
 | `openwiki/runbooks/traefik-cutover.md` | [Ordered DNS, Mac, callback and CI acceptance](runbooks/tailnet-ingress.md#cutover-utilities) |
 | `openwiki/guides/networking-tailnet-ingress.md` | [Tailnet And App Ingress](runbooks/tailnet-ingress.md) |
 | `IaC/terragrunt-catalog/modules/entra-owner-mail/` | [Retired owner-mail PATCH](architecture/secrets-and-identity.md) |

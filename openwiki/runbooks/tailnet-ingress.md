@@ -4,6 +4,8 @@ title: "Tailnet And App Ingress"
 description: "Private ingress with per-app Tailscale machines and Kubernetes Gateway API, existing Traefik routes, and reviewed Funnel callbacks."
 tags: [runbook, networking, ingress]
 sources:
+  - id: openwiki-source-43413ec2068dd0ec052c1fea
+    resource: repo://clusters/homelab/apps/argocd-image-updater/proxy-readers-externalsecrets.yaml
   - id: openwiki-source-ab862fd0442e2a715e79720f
     resource: repo://clusters/homelab/apps/maintainerr/httproute.yaml
   - id: openwiki-source-7644a3926ea60bd8d6fb8efb
@@ -38,6 +40,8 @@ sources:
     resource: repo://clusters/homelab/components/publish-gateway/kustomization.yaml
   - id: openwiki-source-c071f0a75793c76e7f880496
     resource: repo://clusters/homelab/platform/dns/coredns-configmap.yaml
+  - id: openwiki-source-3da7bf28133d942adad8247a
+    resource: repo://clusters/homelab/platform/tailnet-dns/harbor-reader.yaml
   - id: openwiki-source-bc5501a888006ce5c7f50d55
     resource: repo://clusters/homelab/platform/tailnet-dns/secondary.yaml
   - id: openwiki-source-11b0c1d09769ac6f8cf5b7b0
@@ -46,12 +50,14 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/adguard/stack.hcl
   - id: openwiki-source-5468c1818da014a646ad7cc8
     resource: repo://IaC/homelab/us-west-2/apps/platform-storage/stack.hcl
+  - id: openwiki-source-7caf2808e7e765d8ee6ecc56
+    resource: repo://IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl
   - id: openwiki-source-10c0c61cbb86e3690d1b2247
     resource: repo://specs/005-retire-public-app-dns/spec.md
-generated: { by: "codex", at: "2026-12-27T04:48:52.327Z" }
+generated: { by: "codex", at: "2026-12-27T05:06:10.781Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T04:48:52.327Z
+    at: 2026-12-27T05:06:10.781Z
 ---
 
 # Tailnet And App Ingress
@@ -531,6 +537,14 @@ fetches the upstream chart by its reviewed OCI manifest digest. Before a
 source change, check tag immutability, pull the package with the Harbor
 reader and match the reviewed SHA-256 and rendered manifests. Verify the
 Argo CD repository credential and both running resolvers.
+
+For the resolver image migration, the registration pauses Image Updater on
+the existing pinned mirror image. Require the `harbor-proxy-codeberg-pull`
+ExternalSecret to be Ready in both `argocd` and `tailnet-dns`, and confirm
+the live updater ignores all tags before switching the resolver repository.
+The Argo CD reader authenticates the local promotion endpoint. The workload
+will use the reader in its own namespace. Keep the pinned mirror copy for
+rollback.
 
 Argo CD can reconcile immediately after the registration changes. Require
 a clean comparison with no prune candidates and an encrypted plan that
