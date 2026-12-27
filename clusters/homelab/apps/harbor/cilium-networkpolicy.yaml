@@ -184,6 +184,28 @@ spec:
       toPorts:
         - ports:
             - {port: "443", protocol: TCP}
+          serverNames:
+            - codeberg.org
+            - registry.k8s.io
+            - cdn.registry.k8s.io
+            - us-west1-docker.pkg.dev
+            - us-west2-docker.pkg.dev
+            - hub.docker.com
+            - dhi.io
+            - registry-1.docker.io
+            - auth.docker.io
+            - production.cloudfront.docker.com
+            - ghcr.io
+            - pkg-containers.githubusercontent.com
+            - quay.io
+            - cdn.quay.io
+            - cdn01.quay.io
+            - cdn02.quay.io
+            - cdn03.quay.io
+            - cdn04.quay.io
+            - cdn05.quay.io
+            - cdn06.quay.io
+            - cgr.dev
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -226,6 +248,15 @@ spec:
       toPorts:
         - ports:
             - {port: "443", protocol: TCP}
+          serverNames:
+            - dhi.io
+            - registry-1.docker.io
+            - auth.docker.io
+            - production.cloudfront.docker.com
+            - ghcr.io
+            - pkg-containers.githubusercontent.com
+            - cgr.dev
+            - 9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -262,6 +293,10 @@ spec:
       toPorts:
         - ports:
             - {port: "443", protocol: TCP}
+          serverNames:
+            - mirror.gcr.io
+            - ghcr.io
+            - pkg-containers.githubusercontent.com
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
