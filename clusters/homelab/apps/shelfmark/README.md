@@ -41,6 +41,33 @@ that copy if the library needs to survive NAS loss. Credential-backed settings
 are restored from SSM at startup. A backup of the config directory must be
 protected as secret material.
 
+The [daily database backup](backup.yaml) is suspended until the operator
+has verified recovery. It targets `users.db` at 14:51 UTC. Provision the
+[SSM parameters](externalsecret.yaml) with a dedicated PEM signing
+certificate and key together in `backup-signer` and only the public
+encryption certificate in `backup-recipient`. Keep the recipient key
+offline with an independent trusted copy of the signing certificate.
+Preserve older recovery material across rotations.
+
+The job encrypts with OpenSSL CMS and signs the encrypted envelope.
+On a separate recovery host, use private scratch space and the trusted
+certificate for the snapshot date. Verify before decrypting.
+
+```sh
+umask 077
+openssl cms -verify -binary -verify_retcode -nointern \
+  -CAfile signer.pem -certfile signer.pem -inform DER \
+  -in "$snapshot" -out envelope.der &&
+openssl cms -decrypt -binary -inform DER -in envelope.der \
+  -recip recipient.pem -inkey recipient.key -out users.db
+```
+
+Treat every snapshot on `shelfmark-config-backups` as private. Monitor free
+space because the job preserves earlier snapshots. For database recovery,
+stop the writer and test a copy on isolated local storage with no stale
+SQLite journal files. Check integrity, foreign keys and the users table
+before restoring as UID 1000. Keep full offline archives for other files.
+
 Before moving the local volume, stop Shelfmark through GitOps and back up
 `/var/lib/shelfmark` with the process stopped so SQLite and its journal are
 consistent. Restore the directory onto retained local storage owned by UID

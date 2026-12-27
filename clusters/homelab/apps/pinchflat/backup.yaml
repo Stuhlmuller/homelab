@@ -37,40 +37,10 @@ spec:
             - name: backup
               image: harbor.stinkyboi.com/proxy-dockerhub/library/python:3.14.10-alpine3.23@sha256:b89158e5d2a2d942d0d35130fbcc519237dc4471d9c710acecaa6d70f25b2606
               command: [python3, -IBc]
-              args:
-                - |
-                  from contextlib import closing
-                  from datetime import datetime, UTC
-                  import filecmp
-                  import os
-                  from pathlib import Path
-                  import shutil
-                  import sqlite3
-                  import tempfile
-
-                  os.umask(0o077)
-                  snapshot = Path("/scratch/pinchflat.db")
-                  with closing(sqlite3.connect("file:/source/db/pinchflat.db?mode=ro", uri=True)) as source:
-                      with closing(sqlite3.connect(snapshot)) as copy:
-                          source.backup(copy, pages=128)
-                          if copy.execute("PRAGMA journal_mode=DELETE").fetchone() != ("delete",):
-                              raise RuntimeError("snapshot requires sidecars")
-                          if copy.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
-                              raise RuntimeError("database integrity check failed")
-                          if copy.execute("PRAGMA foreign_key_check").fetchone():
-                              raise RuntimeError("foreign key check failed")
-                          copy.execute("SELECT 1 FROM schema_migrations, sources, media_items LIMIT 0")
-
-                  with tempfile.NamedTemporaryFile(dir="/backups") as pending:
-                      with snapshot.open("rb") as reader:
-                          shutil.copyfileobj(reader, pending)
-                      pending.flush()
-                      os.fsync(pending.fileno())
-                      if not filecmp.cmp(snapshot, pending.name, shallow=False):
-                          raise RuntimeError("snapshot readback failed")
-                      stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
-                      os.link(pending.name, f"/backups/pinchflat-{stamp}.db")
-                  print("Pinchflat database backup verified")
+              env:
+                - {name: APP, value: pinchflat}
+                - {name: DATABASE, value: db/pinchflat.db}
+                - {name: REQUIRED_TABLES, value: "schema_migrations sources media_items"}
               resources:
                 requests:
                   cpu: 25m
