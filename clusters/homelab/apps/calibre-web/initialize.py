@@ -20,12 +20,7 @@ def has_default_admin(connection):
     return row is not None and check_password_hash(row[0], DEFAULT_PASSWORD)
 
 
-def initialize():
-    data = Path("/data")
-    for name in ("config", "library", "spool", "spool/ingest"):
-        (data / name).mkdir(exist_ok=True)
-
-    config = data / "config"
+def initialize_login(config):
     database = config / "app.db"
     fresh = not database.exists()
     candidate = config / ".initial-app.db" if fresh else database
@@ -54,7 +49,12 @@ def initialize():
         candidate.chmod(0o600)
         os.replace(candidate, database)
 
-    # The importer and the image's web process share the ingest directory.
+
+
+def prepare_storage():
+    data = Path("/data")
+    for name in ("config", "library", "spool", "spool/ingest"):
+        (data / name).mkdir(exist_ok=True)
     for directory in (data / "spool", data / "spool/ingest"):
         os.chown(directory, 911, 911)
 
@@ -68,7 +68,9 @@ def check():
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["--check"]:
+    if sys.argv[1:] == ["--serve"]:
+        initialize_login(Path("/config"))
         check()
+        os.execv("/init", ["/init"])
     else:
-        initialize()
+        prepare_storage()

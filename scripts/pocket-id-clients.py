@@ -11,6 +11,7 @@ SEERR_CALLBACKS = [
 ]
 
 NATIVE_CLIENTS = {
+    "shelfmark": ["https://shelfmark.stinkyboi.com/api/auth/oidc/callback"],
     "harbor": ["https://harbor.stinkyboi.com/c/oidc/callback"],
     "opengym": ["https://gym.stinkyboi.com/api/oidc/callback"],
     "home-assistant": ["https://home.stinkyboi.com/auth/oidc/callback"],
@@ -25,6 +26,7 @@ NATIVE_CLIENTS = {
 }
 
 NATIVE_GROUPS = {
+    "shelfmark": ("media-admins",),
     "harbor": ("infrastructure-admins",),
     "opengym": ("gym-users",),
     "home-assistant": ("home-users",),
@@ -170,7 +172,7 @@ def main():
             register(api, app, owner, password("media", app + ".oidc", "client-secret"), media=True)
         return
     for app in args.app or ["grafana"]:
-        namespace = "monitoring" if app == "grafana" else app
+        namespace = {"grafana": "monitoring", "shelfmark": "media"}.get(app, app)
         register(api, app, users[0]["id"], password(namespace, app + "-oidc"))
 
 

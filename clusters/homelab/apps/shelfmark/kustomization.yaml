@@ -11,6 +11,7 @@ components:
 resources:
   - deployment.yaml
   - externalsecret.yaml
+  - oidc.yaml
   - httproute.yaml
   - networkpolicy.yaml
   - recovery.yaml
