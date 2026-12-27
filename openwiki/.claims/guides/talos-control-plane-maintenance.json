@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:8af82f57e5e77aae65cda1b2c2af107f9c86a5c4452411caca00f2a3c81b7b15",
+  "pageVersion": "sha256:4af11ab5fd4c8bff983f7b4c96b61949200505c0fcab032da9db6648543f687c",
   "claims": [
     {
       "id": "claim_6888cbf273b946e3a009be9584b1c026",
@@ -11,10 +11,20 @@
           "version": "repo-file-v1:sha256:fe5d6ac06f9878962ad39baa54a57d82e7be0f53c1fb363cbad2260ed8baefa3"
         }
       ]
+    },
+    {
+      "id": "claim_7f709ab130b04798a8e2c53bae08584e",
+      "statement": "The first offline Talos upgrade target pins the Sidero Labs 1.11.6 installer by digest and leaves live changes to the upgrade API.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/talos/patches/talos-1.11.6.yaml#L1-L4",
+          "version": "repo-lines-v1:sha256:1e76a2675a77420252e715096d3f5ac2156b07f7cb8449fc428c474ab7809e54:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjhiZmRmNDYwNWNlNGIwM2IxODRjMmIwZWZkMjQzZGVjNGEyNDhhMWQyMjViOTdjZmI3NDM0YzA2Zjk4MWEwYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2E5YzNiYTI5MTFhNDdmNzgyMGNjNTBkOWI2OTgzNzMyOGFjMDhiMWM5NDYwYmU4NTY2MzJlOTA4ZDcxZTdhMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T05:38:31.103Z"
+    "at": "2026-12-27T15:55:12.251Z"
   }
 }
