@@ -93,6 +93,7 @@ spec:
             k8s:io.kubernetes.pod.namespace: envoy-gateway-system
             k8s:gateway.envoyproxy.io/owning-gateway-name: APP
             k8s:gateway.envoyproxy.io/owning-gateway-namespace: BACKENDNS
+            io.cilium.k8s.policy.serviceaccount: PROXY
       toPorts:
         - ports:
             - {port: "10443", protocol: TCP}
