@@ -69,6 +69,11 @@ spec:
       containers:
         - name: app
           image: *calibre-image
+          command: [/bin/sh, -ec]
+          args:
+            - |
+              /lsiopy/bin/python -B /scripts/initialize.py --check
+              exec /init
           securityContext:
             runAsUser: 0
             allowPrivilegeEscalation: false
@@ -94,6 +99,7 @@ spec:
             - {name: data, mountPath: /config, subPath: config}
             - {name: data, mountPath: /calibre-library, subPath: library}
             - {name: data, mountPath: /cwa-book-ingest, subPath: spool/ingest}
+            - {name: scripts, mountPath: /scripts, readOnly: true}
         - name: shelfmark-import
           image: *calibre-image
           command: [/lsiopy/bin/python, -B, /scripts/import.py]
