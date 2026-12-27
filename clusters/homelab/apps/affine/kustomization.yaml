@@ -10,6 +10,7 @@ resources:
   - namespace.yaml
   - serviceaccount.yaml
   - externalsecret.yaml
+  - harbor-dhi-pull.yaml
   - configmap.yaml
   - pvc.yaml
   - postgres.yaml

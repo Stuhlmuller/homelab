@@ -15,10 +15,11 @@ inputs = {
       use_proxy_reader = true
       kustomize        = { name = "harbor.stinkyboi.com/proxy-ghcr/toeverything/affine" }
       }, {
-      alias        = "postgres"
-      image_name   = "harbor.stinkyboi.com/mirror/dhi.io/pgvector:pg16-debian13"
-      source_paths = ["clusters/homelab/apps/affine/postgres.yaml"]
-      kustomize    = { name = "harbor.stinkyboi.com/mirror/dhi.io/pgvector" }
+      alias            = "postgres"
+      image_name       = "harbor.stinkyboi.com/proxy-dhi/pgvector:pg16-debian13"
+      source_paths     = ["clusters/homelab/apps/affine/postgres.yaml"]
+      use_proxy_reader = true
+      kustomize        = { name = "harbor.stinkyboi.com/proxy-dhi/pgvector" }
       }, {
       alias            = "redis"
       image_name       = "harbor.stinkyboi.com/proxy-dockerhub/library/redis:8.2.13-bookworm"
