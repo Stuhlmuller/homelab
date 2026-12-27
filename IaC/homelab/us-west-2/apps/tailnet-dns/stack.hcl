@@ -5,13 +5,14 @@ locals {
 inputs = {
   defaults     = local.shared.argocd_defaults
   dependencies = ["../../argocd-image-updater/argocd", "../../tailscale/argocd", "../../traefik/argocd"]
-  image_update = {
+  image_update_handoff = {
     paused = true
     images = [{
-      alias        = "k8s-gateway"
-      image_name   = "harbor.stinkyboi.com/mirror/codeberg.org/k8s-gateway/k8s_gateway:1.9.0"
-      source_paths = ["clusters/homelab/platform/tailnet-dns/values.yaml"]
-      helm         = { name = "image.repository", tag = "image.tag" }
+      alias            = "k8s-gateway"
+      image_name       = "harbor.stinkyboi.com/proxy-codeberg/k8s-gateway/k8s_gateway:1.9.0"
+      source_paths     = ["clusters/homelab/platform/tailnet-dns/values.yaml"]
+      use_proxy_reader = true
+      helm             = { name = "image.repository", tag = "image.tag" }
     }]
   }
   spec = {

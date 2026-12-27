@@ -18,14 +18,16 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/traefik/stack.hcl
   - id: openwiki-source-bdda46b717c2e2415e19e8f3
     resource: repo://IaC/root.hcl
+  - id: openwiki-source-4a772b7ab857e16b8d15a723
+    resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/variables.tf
   - id: openwiki-source-5edf712b7916c34ad7d2c410
     resource: repo://IaC/terragrunt-catalog/modules/tailscale-access/main.tf
   - id: openwiki-source-10c0c61cbb86e3690d1b2247
     resource: repo://specs/005-retire-public-app-dns/spec.md
-generated: { by: "codex", at: "2026-12-27T05:06:10.781Z" }
+generated: { by: "codex", at: "2026-12-27T05:12:06.450Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T05:06:10.781Z
+    at: 2026-12-27T05:17:08.619Z
 ---
 
 # GitOps Flow
@@ -232,8 +234,8 @@ certificate validation and unrelated names. For the current set, inspect
 [resolver values](../../clusters/homelab/platform/tailnet-dns/values.yaml).
 Test private DNS and HTTPS before any further retirement.
 The `tailnet-dns` Terragrunt unit depends on Tailscale, Traefik and Image Updater.
-The registration pauses resolver image updates while the Codeberg credentials
-are staged. Argo CD owns its
+The temporary handoff keeps resolver image updates paused while Argo CD
+changes the pinned image source to the Codeberg proxy. Argo CD owns the
 stateless CoreDNS/k8s_gateway chart and configuration. Keep the Cloudflare Tunnel Deployment,
 old native catalog, credentials, and CI transport through their separate
 [ingress acceptance gates](../runbooks/tailnet-ingress.md). The cutover runbook
