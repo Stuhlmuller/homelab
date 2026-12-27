@@ -34,7 +34,7 @@ replacements:
     targets:
       - select:
           kind: Job
-          name: mastodon-initial-backup-v4
+          name: mastodon-initial-backup-v5
         fieldPaths: [spec]
   - source:
       kind: CronJob
@@ -48,12 +48,12 @@ replacements:
   # A first sync may publish a fresh backup but must never expire older ones.
   - source:
       kind: Job
-      name: mastodon-initial-backup-v4
+      name: mastodon-initial-backup-v5
       fieldPath: metadata.name
     targets:
       - select:
           kind: Job
-          name: mastodon-initial-backup-v4
+          name: mastodon-initial-backup-v5
         fieldPaths: [spec.template.spec.containers.0.command.3]
 configMapGenerator:
   - name: mastodon-launcher
