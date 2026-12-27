@@ -4,6 +4,7 @@ namespace: pocket-id
 components:
   - ../../components/harbor-readers/dhi
   - ../../components/ambient-gateway
+  - ../../components/portable-gateway
   - ../../components/publish-gateway
   - ../../components/compass
   - ../../components/harbor-readers/dockerhub
