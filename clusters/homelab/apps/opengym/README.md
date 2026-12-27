@@ -53,11 +53,12 @@ extracts the archive and compares the restored tree before publishing a
 Check the init status and both mounts before retrying. Retain earlier
 checkpoints and monitor space as these copies accumulate on the same NAS.
 
-The BusyBox checkpoint uses the namespace's Docker Hub proxy reader and
-the approved digest. Follow the
-[Image Updater handoff](../../../../openwiki/guides/argocd-image-updater.md#change-selectors-pause-and-edit-sources)
-to restore enrollment after the checkpoint repository is deployed. Verify the
-checkpoint succeeds at the approved digest before reenrolling the updater.
+The BusyBox checkpoint uses the namespace's Docker Hub proxy reader and a digest
+pinned in Git. Change that digest through a reviewed workload update and verify
+the checkpoint before accepting the rollout. The shared BusyBox promotion policy
+requires a separate recovery contract. Image Updater manages the API and web
+containers. See the
+[shared image recovery checks](../../../../openwiki/guides/argocd-image-updater.md).
 
 For rollback, stop the writer through GitOps. Mount the checkpoint claim
 read-only and choose a verified directory from before the change. Run
