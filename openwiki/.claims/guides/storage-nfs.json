@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:c754cd6fcff3e5a05b6525f1c4439bfc7f2dba6f3159ab4e0d49a99ef5a851bd",
+  "pageVersion": "sha256:2f68f8e19e58322ec8fc2be33294b1b6132bf9b6e3389d0a5639685bf411ad59",
   "claims": [
     {
       "id": "claim_0c892e80af0141478bd286bcbb3f9366",
@@ -237,10 +237,42 @@
           "version": "repo-lines-v1:sha256:091403fd7b822237485e10f9659cb253f4a51e6b6a195c4b4b9266f5e76a24d0:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2QyOTRkMGFmNGUxM2QxM2I0ZDNhYzc0NWNkZmI0MDhiMDBmYjIzMmU3OTY2ODI3NzZhYjY0ZmEwNjYxMjhmMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTZlZjdlN2Y1MjNkYjZiYzI2MWQ3ODlhZmNmODdiNTNkODZhY2Y3MTgxMjg0NmRhNDk4ODNjMTQ5ZDMzOWU5MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWM3ZThhNzU5ZGE5MTY3OTQ5OTdmOGFjZjgzZjVmNDA4NjQ1NjMxYjMxOGFkYmM3Zjc0MmFmMzg0NDA0OTVlMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         }
       ]
+    },
+    {
+      "id": "claim_bb123a5562884d02b617cc093202040d",
+      "statement": "The static downloads, movies and TV volumes specify NFSv4.1, hard and local_lock=none for the QNAP /media export.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/deluge/media-storage.yaml#L114-L122",
+          "version": "repo-lines-v1:sha256:45526e7e59300d0cec42ed130e5fbdf83614f8c066da3e428137aff8c60a2c9d:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzBlMjBiYWFkN2IyZjYxZGY2NjNlZGM2MjViN2QxMzViYzM2MmUyM2M3NjkwZWIxMmZjZDY4Zjk0Nzc4NDM4NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTI1MzQyZmM0MjdjZjNmOTNlYjEzOTZiODEyYTRjMjFmY2RkZmE5MTQyNmE5ZjEyOGJjNjU3ZGRlNjUyMzg4ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzVjZTlmMWZkYzc2ZWU0MTJlODIyOTNhOWU2OWYzMTVlZTllM2E5NjI3NTBhZGQ0M2RjNDc1Yjc0YTQyNzE1NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWIxM2Q0OGU1OWMxMzI1OWM2OTNlMzRjNjk3MzFiZDkxOTgzMTM4N2M5NTYxMzU5OWI4NzJhMTcxMGY4MmViZSJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/radarr/media-storage.yaml#L76-L84",
+          "version": "repo-lines-v1:sha256:5285bd10b6597e4257aa1a8e8108019c9f0d6c533568adb6958209339fbf193a:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTI2ZTlhNzk2Y2ZlNzAxOGUzOTBkODE0ZTljNzdiN2QzYjQxMjJlNzdhZTNlYjRiOWFmYzA4YmFlYTJhN2RlZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTI1MzQyZmM0MjdjZjNmOTNlYjEzOTZiODEyYTRjMjFmY2RkZmE5MTQyNmE5ZjEyOGJjNjU3ZGRlNjUyMzg4ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjNkODY1ZGY4NzBjNTg3YmIyMWQyMTUzYjhhYTZhNjg4OWU2ODExZDRlN2Q5MWVkODc1MDZjZjU1ZGU2NzAyNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWIxM2Q0OGU1OWMxMzI1OWM2OTNlMzRjNjk3MzFiZDkxOTgzMTM4N2M5NTYxMzU5OWI4NzJhMTcxMGY4MmViZSJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/sonarr/media-storage.yaml#L76-L84",
+          "version": "repo-lines-v1:sha256:ff9afe991ba6fb03938d16c4fffae8d84ac211ec46aba427cf89ea8b54532aba:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDk5OWRjNzk5MTRjYjRlZDgzMDM5YzEyODU0ODlmYjVhMmI0YTNjYWVlMzNhNjkwOGY2YjlhNjk4MGQ0YjZmYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTI1MzQyZmM0MjdjZjNmOTNlYjEzOTZiODEyYTRjMjFmY2RkZmE5MTQyNmE5ZjEyOGJjNjU3ZGRlNjUyMzg4ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjNkODY1ZGY4NzBjNTg3YmIyMWQyMTUzYjhhYTZhNjg4OWU2ODExZDRlN2Q5MWVkODc1MDZjZjU1ZGU2NzAyNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWIxM2Q0OGU1OWMxMzI1OWM2OTNlMzRjNjk3MzFiZDkxOTgzMTM4N2M5NTYxMzU5OWI4NzJhMTcxMGY4MmViZSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_7d9079f28f65471d8bd11f71045ec235",
+      "statement": "Shelfmark mounts the downloads subdirectory of media-downloads read-only.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/shelfmark/deployment.yaml#L113-L113",
+          "version": "repo-lines-v1:sha256:2b99226c271fc7bcc071f2516c32035c479ad3adc1f9b88b7d30b2ef8adcee84:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmI5OTIyNmMyNzFmYzdiY2MwNzFmMjUxNmMzMjAzNWM0NzlhZDNhZGMxZjliODhiN2QzMGIyZWY4YWRjZWU4NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmI5OTIyNmMyNzFmYzdiY2MwNzFmMjUxNmMzMjAzNWM0NzlhZDNhZGMxZjliODhiN2QzMGIyZWY4YWRjZWU4NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWZkNDRjODM5M2I4ZDUyNGM2M2U4NjQ4ZDM0ZTQ0Y2ViZTYzODFiZTRlYzUzNGUwNTU2MTVkZDM0ZjBiNTgyOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjc3ZjQxOTdiNGQyMjU1NjY5YzZlNjNhZmEwZGU3OWRhMzI3NzU5YTY4MzMzOTQ5YWY5N2UxN2JhODVlNTY0ZiJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/shelfmark/deployment.yaml#L122-L123",
+          "version": "repo-lines-v1:sha256:87b9288e8605908e6569c5a20bd2a86c42f3dec0bdcb082b33d734b60d394880:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjMyNjMzZmY3MDc1ODcwNGIyNmNlMDI2ODkwN2ZkNGJjMGJmOWNjZjViOThkMmJmYzI1ZjI5MjBjOWRiNDNkZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzQ0MmZhMTA3NWFhNzhlOTNiY2NlM2U2OTBiMWY3MDkwZGRkNTQzNmZkOTZkNDI5NDE4NzE4YWUyZDY3YmUzNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjI2MTljYWZmMjY4ZDE2MThkNmRjNWJiYTVmNDk1NDYwYWM5NDk2NTQyNTYyYjllYjc0OTI0YTllNzMzZGNkNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzBmMmNlZjUzMTlkODMwYzM0ZWUwNjg2MDUwMzQ1YjdmMjk3Y2Q1MGMzMTQ4MjMwODA0M2Y2Nzc1YjY1NTU2YyJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T08:27:22.010Z"
+    "at": "2026-12-27T13:23:10.324Z"
   }
 }
