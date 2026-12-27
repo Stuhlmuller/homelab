@@ -3,6 +3,14 @@ type: runbook
 title: "Immich"
 description: "Immich in the homelab."
 tags: [homelab, operations]
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-27T16:47:58.998Z
+sources:
+  - id: openwiki-source-2026d031a64128443af396d2
+    resource: repo://clusters/homelab/apps/immich/backup.yaml
+  - id: openwiki-source-91ce531375cec1a4a88187e7
+    resource: repo://clusters/homelab/apps/immich/server.yaml
 ---
 
 # Immich
@@ -193,7 +201,8 @@ and upload and download a disposable image to verify the storage path.
   VectorChord and earthdistance before Immich starts. Review extension
   upgrades and database password rotation as database migrations.
 - The backup CronJob writes daily PostgreSQL custom-format archives to
-  `/data/postgres-dumps` and keeps approximately two weeks. It uses
+  `/library/postgres-dumps` in the backup Pod (`/data/postgres-dumps` in
+  the server) and keeps approximately two weeks. It uses
   [exclusive batch placement](../architecture/cluster-topology.md#workload-scheduling)
   on nodes with the `6gi-plus` label. Check `kubectl -n immich get jobs,pods -o wide`
   for a completed backup on one of those nodes. Each backup Pod
@@ -202,6 +211,9 @@ and upload and download a disposable image to verify the storage path.
   it requires table definitions and data entries for the Immich user, asset,
   album and migration tables. An initialized library can have zero photos.
   A database that only contains the PostgreSQL extensions fails this check.
+  Before publication, [pg_restore](https://www.postgresql.org/docs/18/app-pgrestore.html)
+  also reads the archive into `/dev/null` to catch truncated data after
+  a readable table of contents. This check does not execute SQL.
   A failed backup preserves earlier archives. The database
   archive contains private metadata and must be protected like the photos.
   Keep an independent copy of the library and a matching database archive

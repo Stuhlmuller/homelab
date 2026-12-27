@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:a4e224e32d4ddfb11fecfa0119de7bd51fdf0fa2e9e50abf293fe9a54e0f79ec",
+  "claims": [
+    {
+      "id": "claim_150cde2c99574cdf9f1bb3e350a0f8e3",
+      "statement": "The backup writes PostgreSQL custom dumps under /library/postgres-dumps. The server mounts the same library claim at /data.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/immich/backup.yaml#L101-L103",
+          "version": "repo-lines-v1:sha256:32160dddab6a2597152d95b62cabef790092fc39d8f67f8287a2155e32d5cdaa:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzAxMDQyZmFmMjI5MDEzYmY3YmNkNWFjMDJmNzRkMTkwY2E0MTMwYTNjMTcxYjI2YmE3NTZlNDVlN2ZhYjU1NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGRkZDZjMDk5OGM0MGE1NWE5YmRmZjcwNDM0OWNjOGU5MDIxN2U1NzBlZTJjOWFiZGY2ODI3YzViZjg1MzRkMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzgwMTk1NzBiZGU4NzMxZTkzMWE3YmUwNzJiYjlhODAwNGFjNmJlNjY0NDI3ZDIzYTBkNDI1ZGUzZTUzMDZiOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmY2Mjk4OTY5Njk4ZTY3MDAwODA3ZmQ1YTQ3YjRhYzA3NzNhYjUwZmE4NzY4MTI4MWMyNDIxYmMyZjllYzA3ZCJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/immich/backup.yaml#L108-L111",
+          "version": "repo-lines-v1:sha256:e5d2ab8d3c885538e82286e3901361c23b230931a375abbe43a7a75d1a2c1448:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWVkOWQ0ZGQ1MjI2MWMwZDk0OGI0NDNlOTk3YTI2NDM0ZmUyZjAwMzAwMThhOWM4YzkxMTg4MGE5MDlhY2M4NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTYzNzc4Y2ZjMGVhMmJhNGZiNTViNjYxMTNjYjI2YjY4ZDYyMTQ5MGNiMWU2YTEzMDZmNjBiNjViYjQ4ZjhlOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmIxNDE1NThmNGNmM2UwY2UyMjg0MzJjYTI4MGY3NGVjMTkwOWM0Nzg1YjU1NTY2MjVkOTUzMTA4Njg4ZTEwMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjIsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2Y2MjE1YmE1MzQ3N2NhNTRmYmQ0OTBkNzE3OGRjOGNhNDJlYzM2YjIyODQ0ZGQzYTRkMGU2OWEzYWU5MDIzNSJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/immich/backup.yaml#L64-L69",
+          "version": "repo-lines-v1:sha256:6fa1efadbeeec2d70aabf56265cbdc94731992d56b2ba157eb3b1d6b5604da69:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGExYzU1OTg4YjUzZDAxOGI0NDVjNjk2MDA0OTJlMjBlNjBhZGJmMDNkY2IyOGNlNTkxZDg0OGVlYjY0OGIxMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjRmNGIwZWI0ZGIxNGRkYmQ1Zjc4MTUyYjYwZmRjYjRiZDViNjVhMzNiNWNlMjdhYmE1YTA2MzI5YzhjODkzMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTY5N2VjOGVlZDBjNzY5YTQzNjgzMDI3YWJmMGMwYmQ1OWM3ZTI1MTQ2YzYzZjYzYjY0ODNkYjg2YWI1NzQ0NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmU1MzVmYWZhM2MyMGM5NDAzNzMxZGIyOGM0ZjljOWFhY2VkOTQxNTliODA2YmVmNzcxYmY5MDgxNGY1ODMzYyJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/immich/server.yaml#L111-L112",
+          "version": "repo-lines-v1:sha256:37b8631aae501709b73ebf3741cfc821a7bd5f7dedfcbb85c25faf713dd8086e:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWVkOWQ0ZGQ1MjI2MWMwZDk0OGI0NDNlOTk3YTI2NDM0ZmUyZjAwMzAwMThhOWM4YzkxMTg4MGE5MDlhY2M4NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGVlNzdlZTRjZjE0YjU2NDgxYmZkNDUwYmQ0ZWRmMzFmMjkzNTAzNTZiNzM3ZjM1MTlkZTlkMjFiNzYwNjUzZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzM2M2Q1NzU5ODE2ZjA0NjkyYzkzNTQ4NzA1MGUzMmRiMjU4OWRhYjdmNDUzYTM5MmQ5ZTRmOWQwYmEyZjcxZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDg4YmY2YzQwOGYwN2E4NzUzMDRhMGExNzhjZmU1YTk0MTMzOWNiY2ViMzBhMGNhOGY0YTczYzQ0MTgwZDhiOCJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/immich/server.yaml#L126-L128",
+          "version": "repo-lines-v1:sha256:96acf5d0d5bbde80d452e409cc72fb1985cc215f1df87a6600df247e7b351ec1:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjk1OGZlM2QzNzZjMTJjYWM0YzRjZDA0NTUzYzQzMzRkNjFjYTE1ZTkzOTczMjE3MDIzYTAwY2EwZDQwNTRkZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDZkMTEzYjgyODJhMDgwNjljNDQwMWE2YTY0MTVkZDJhNDA0MDQ5NDYyOTdhMDIxZjJmNDg5ZTU4NjExNDM4OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTc0MDI0YjM4ZmQyYTllMzZhODE3OGFhNzNjZmEwMDAxMjI3ZDA4OGQ5MzA3MmM3OWE0ZWZkMWQ1OTY5MDcyYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTVkMjE2ZjdiNzAyM2YyZDM5MDBmYTllODgzOWM0NGM4MmEwNWVkYjIxY2FlMzE2MjNkODAzNjdlYzg4OTY2ZiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_f6435375547441eb9029bebc88f3e69d",
+      "statement": "The backup checks table definitions and data entries, then reads the archive with pg_restore before publishing it.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/immich/backup.yaml#L40-L43",
+          "version": "repo-lines-v1:sha256:46045c70f026d139850a6c2161b6717e61c51d04c897f34039e241f290fe4867:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjg3ZmZjOTA0ZDcxNTZkNTYyODYyODEwMjBjZTQ1YWFjMTE5MWEzMDA1MDU0ZWQyZDUwMjBkMzUzZmMyMzE1YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWExNDZkYjJmNGZkMmQ2ZDA4MzhjMzcyOGM4NzkxMDNiMDk4MDk5YzY0OTliYTc5NzUxY2ZiNzllMDY5NzQ1ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZThhYjM3M2UzMGY0MmUzM2QyY2RkMmFkZTA1ZTM4MjM1NzgxYjZkNjA4MTg1MTlmOTIwNzczMWY2MzM2MTFiYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjM3NDc3OGZmNDljOTU1N2JiZmYxNzU1NmJjZjIxNTMyNzBlMzI2MzI4OGZlNDgzMjk3OTg2N2Y2OTJlNjAwOCJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/immich/backup.yaml#L72-L91",
+          "version": "repo-lines-v1:sha256:2d09c730d851231d141f8bcd383ab15ab9a8f3f3e5eee9518367f480098c9c01:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFhM2YwNmNlODhkMjYxMmQ5OWJjMTY3YTRkZDU4YTg3ZWY1YTdkM2IxNmEyZWNhYzkzMDQyMmM0MzA3YzgwZGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIxMzliNDU2ZjNlNTRmOTA1MWE5YzllYjg4ZTU2MTYzNTE4MjczYTE1OGNlMWE0YWI1N2NiMDRmYWY5NDljZjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjliOWFiYWM4NjE2Yjc3ZjJmMTYxMDZkNTA1MzA1NWJiZTcwYzM5MjRjMTMzNmFhY2MwODE3ZWJiMjg1ZDQ3NTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY1M2YxOWQzZWU2MjMwNTA4YzJjYmYyZGQ2MTZmNDlkNjg0YWQ1ZWQ0N2Y2YmY4YjZlYjc4ODdlYzNkMGM2NWYifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.0",
+    "at": "2026-12-27T16:47:58.998Z"
+  }
+}
