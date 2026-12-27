@@ -75,3 +75,11 @@ spec:
         - matchName: release-assets.githubusercontent.com
       toPorts:
         - ports: [{port: "443", protocol: TCP}]
+          serverNames:
+            - kubernetes-sigs.github.io
+            - helm.goharbor.io
+            - getnora-io.github.io
+            - charts.crossplane.io
+            - pkgs.tailscale.com
+            - github.com
+            - release-assets.githubusercontent.com
