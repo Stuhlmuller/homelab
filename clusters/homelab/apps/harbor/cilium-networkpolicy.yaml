@@ -286,15 +286,13 @@ spec:
             dns:
               - matchPattern: "*"
     - toFQDNs:
-        # Vulnerability and Java DB updates, including GHCR fallback.
-        - matchName: mirror.gcr.io
+        # Trivy databases and GHCR blob delivery.
         - matchName: ghcr.io
         - matchName: pkg-containers.githubusercontent.com
       toPorts:
         - ports:
             - {port: "443", protocol: TCP}
           serverNames:
-            - mirror.gcr.io
             - ghcr.io
             - pkg-containers.githubusercontent.com
 ---
