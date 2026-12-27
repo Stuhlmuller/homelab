@@ -105,7 +105,7 @@ spec:
             requests: {cpu: 10m, memory: 32Mi}
             limits: {cpu: 250m, memory: 96Mi}
           volumeMounts:
-            - {name: data, mountPath: /spool, subPath: spool}
+            - {name: data, mountPath: /spool, subPath: spool/ingest}
             - {name: scripts, mountPath: /scripts, readOnly: true}
             - {name: shelfmark, mountPath: /shelfmark, readOnly: true}
       volumes:
