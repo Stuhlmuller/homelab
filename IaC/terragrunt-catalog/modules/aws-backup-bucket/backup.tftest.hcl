@@ -70,9 +70,15 @@ run "retains_completed_backups" {
         Action    = "s3:*"
         Resource  = ["arn:aws:s3:::test-etcd-backups-123456789012-us-east-1", "arn:aws:s3:::test-etcd-backups-123456789012-us-east-1/*"]
         Condition = { Bool = { "aws:SecureTransport" = "false" } }
+        }, {
+        Sid       = "DenyBackupUploads"
+        Effect    = "Deny"
+        Principal = "*"
+        Action    = ["s3:PutObject", "s3:ReplicateObject"]
+        Resource  = "arn:aws:s3:::test-etcd-backups-123456789012-us-east-1/*"
       }]
     }
-    error_message = "The transport policy must cover this bucket and its objects and grant no new access."
+    error_message = "Deny insecure transport and all direct and replicated backup uploads."
   }
 }
 
