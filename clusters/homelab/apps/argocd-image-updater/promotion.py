@@ -625,6 +625,8 @@ PYTHON = "proxy-dockerhub/library/python"
 PYTHON_HELPERS = {"adguard", "argocd-image-updater", "devlake", "platform-storage"}
 SHARED = {
     "proxy-ghcr/cloudnative-pg/postgresql": {
+        "litellm-postgres",
+        "media-postgres",
         "harbor-runtime",
         "n8n-postgres",
         "pocket-id",

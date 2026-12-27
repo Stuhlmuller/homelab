@@ -23,11 +23,11 @@
       "completedRunId": "2a31c1bc-7629-4621-aa30-3dd87458a4a1"
     },
     "/openwiki/architecture/gitops-flow.md": {
-      "pageVersion": "sha256:bb58669a4ab82fef1046b25c6e648401cc0562810734731ac9b20f2c92c0351c",
+      "pageVersion": "sha256:52dcd1ee2d23a6bb2201c57eff23454920a1b4c8139fe48f9ae7a0c3f744daed",
       "completedBy": "codex",
-      "completedRunId": "38f0abd1-4d30-4a9c-a120-e6c888e3ddd7",
-      "gitHead": "1990ec157fbaea1167961df197ce51e7c99c1f3b",
-      "sourceFingerprint": "sha256:8434234658bf6ee013d2a76f9f6bb938b2c4db336d0cf390e08e14c029c8c9d8"
+      "completedRunId": "421b4cd3-1883-47a3-9b18-5b457595d83a",
+      "gitHead": "060546c38b8c4a0722d59e677fe2309197973fca",
+      "sourceFingerprint": "sha256:7c7a00bc21c4f4bf4f23005d90a9804de68b470aff5ae9c53d08baab3c59418b"
     },
     "/openwiki/architecture/secrets-and-identity.md": {
       "gitHead": "43856000a4a016809c989b60351227721d84e422",
@@ -65,11 +65,11 @@
       "completedRunId": "a24b6a2f-e1ca-4e2c-8643-16191c2f7077"
     },
     "/openwiki/guides/argocd-image-updater.md": {
-      "gitHead": "a8cdf235aa3664f05d9e20c95997301b257a4273",
-      "sourceFingerprint": "sha256:83c2202eccfa4852e472e786254706f7cff93a23ad550ba7004d1e216fd0e693",
-      "pageVersion": "sha256:19df4c3c118132d488096edea47da537401ffee389d9ce8511f034720311de12",
+      "gitHead": "46ad2c9ba753c7dc9dcf2d114726d1b0a01ed101",
+      "sourceFingerprint": "sha256:08515c368041556fec52107891edc3b83841ca776ba8bd4eb85ac76985361b77",
+      "pageVersion": "sha256:d9bb81bb4d6c3c54ac8ae5cbecebef55c942603090d626796a10c9d2d3b41e86",
       "completedBy": "codex",
-      "completedRunId": "72b54567-ff77-4f8d-9e05-477bbbb34685"
+      "completedRunId": "81a4ef63-bb06-47cd-97b6-bd4ecba0debf"
     },
     "/openwiki/guides/arr-playback-policy.md": {
       "gitHead": "a3d39823d95c85cdb216cc685beaf518b396cfc7",
@@ -443,11 +443,11 @@
       "completedRunId": "d9c93c67-30e6-4fc5-b7f0-ec4dd764c1a9"
     },
     "/openwiki/runbooks/tailnet-ingress.md": {
-      "pageVersion": "sha256:ce9b6fe5e270bd12b617d622fa61ff59ab6854510dd89c5f27c51e8d2dfb96f3",
+      "pageVersion": "sha256:c31eea52080501ffb45c42e4d796d8286d7d75af68c2d9ccc61828bb0c7f875d",
       "completedBy": "codex",
-      "completedRunId": "38f0abd1-4d30-4a9c-a120-e6c888e3ddd7",
-      "gitHead": "1990ec157fbaea1167961df197ce51e7c99c1f3b",
-      "sourceFingerprint": "sha256:8434234658bf6ee013d2a76f9f6bb938b2c4db336d0cf390e08e14c029c8c9d8"
+      "completedRunId": "421b4cd3-1883-47a3-9b18-5b457595d83a",
+      "gitHead": "060546c38b8c4a0722d59e677fe2309197973fca",
+      "sourceFingerprint": "sha256:7c7a00bc21c4f4bf4f23005d90a9804de68b470aff5ae9c53d08baab3c59418b"
     },
     "/openwiki/runbooks/talos-control-plane-maintenance.md": {
       "gitHead": "1a16575dc6cb379b184c0bc9804519f4bc200831",

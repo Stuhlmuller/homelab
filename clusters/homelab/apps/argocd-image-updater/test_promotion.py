@@ -665,25 +665,30 @@ class MediaTests(unittest.TestCase):
         repo = "proxy-ghcr/cloudnative-pg/postgresql"
         tag = "18.7-standard-trixie"
         jobs = {
+            "litellm-postgres": "ai/cronjobs/litellm-postgres-backup",
+            "media-postgres": "media/cronjobs/media-postgres-backup",
             "n8n-postgres": "automation/cronjobs/n8n-postgres-backup",
             "harbor-runtime": "harbor/cronjobs/harbor-postgres-backup",
             "pocket-id": "pocket-id/cronjobs/pocket-id-postgres-backup",
         }
         targets = [(name, {}, True) for name in jobs]
         self.assertEqual(p.require_recovery(repo, tag, self.new, targets), self.new)
-        for name, job in jobs.items():
+        healthy = p.kubernetes
+        restore = ("media-postgres", "media/cronjobs/media-postgres-restore-verification")
+        for name, job in (*jobs.items(), restore):
             with (
-                self.subTest(name=name),
+                self.subTest(job=job),
                 patch.object(
                     p,
                     "kubernetes",
                     side_effect=lambda path: (
-                        {"spec": {"suspend": True}} if path.endswith(job) else self.job
+                        {"spec": {"suspend": True}} if path.endswith(job) else healthy(path)
                     ),
                 ),
             ):
                 self.assertIsNone(p.require_recovery(repo, tag, self.new, targets))
-                others = [target for target in targets if target[0] != name]
+                others = targets.copy()
+                others.remove((name, {}, True))
                 self.assertEqual(
                     p.require_recovery(repo, tag, self.new, others), self.new
                 )
