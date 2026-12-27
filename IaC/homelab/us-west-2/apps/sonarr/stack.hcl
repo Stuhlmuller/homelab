@@ -6,7 +6,7 @@ inputs = {
   defaults     = local.shared.argocd_defaults
   dependencies = ["../../cert-manager/argocd", "../../istio/argocd", "../../deluge/argocd", "../../media-postgres/argocd", "../../prowlarr/argocd", "../../platform-storage/argocd", "../../argocd-image-updater/argocd"]
   image_update = {
-    paused = false
+    paused = true
     images = [{
       alias            = "sonarr"
       use_proxy_reader = true
@@ -28,6 +28,7 @@ inputs = {
     }]
   }
   spec = {
+    syncPolicy = { automated = { enabled = false } }
     destination = {
       namespace = "media"
     }
