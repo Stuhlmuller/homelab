@@ -83,6 +83,13 @@ spec:
       toPorts:
         - ports:
             - {port: "443", protocol: TCP}
+          # Require the approved TLS name even on shared registry addresses.
+          serverNames:
+            - registry.npmjs.org
+            - pypi.org
+            - files.pythonhosted.org
+            - repo1.maven.org
+            - rubygems.org
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
