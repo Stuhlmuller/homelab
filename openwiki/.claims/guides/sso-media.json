@@ -1,20 +1,20 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:9b86080ac18a969af8bc98932ef391d1346767150ab536aea1eaf6d770d9a9a0",
+  "pageVersion": "sha256:b92ea197898b33ea0e9bc5cf4bf138144c47c9e76e1b6c4f0f4cb4c367ff9d9e",
   "claims": [
     {
       "id": "claim_de10e1d1655f4641b8946a0e7cdcc266",
-      "statement": "Bazarr uses the mirrored image with digest prefix eadd15749fab.",
+      "statement": "Bazarr uses the GHCR proxy with digest prefix eadd15749fab.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/bazarr/values.yaml#L4-L8",
-          "version": "repo-lines-v1:sha256:85fe27918d2c33008006dde1f376ae2da475a7bf8de1f11ce4de343724d1531b:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2NjODE5MWMwZjJkMTI0NThkODllNGE5YTc3NzkxY2UxZDMwYjNlODg2MDdkMGJlMDkzOGZiOTMyZTYzNjBiNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODA4ZjM4NmQ0MTVjNjA4YTJhZDViNTJjYjhhZWE2MDhhYjcxMzQyNzUxNzljODlmODk0N2RjMDdhYjE0MjkwYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGFlNjU0Y2NiZGUwMjRhZTJlYzAxYzlkNDJhYTE4YTkyYzIxNjJmODliZGJjNmY0NmY1MTgwNmJiMDdjZTYwNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmYxNjIzZWE5ZTgwOWVmZDE5ODg3ZTAwZjBhNTQ3MTYwNjZlZDg3MWQ4MDgzZTRhNjEyNTc5MjY2ZGZjMjI0ZCJ9"
+          "resource": "repo://clusters/homelab/apps/bazarr/values.yaml#L5-L8",
+          "version": "repo-lines-v1:sha256:37ec6e067798020d253f741d9b97b84ff92f9d54023d3dc214ecf19d1ae7784e:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDRmZjk4ODkwNjdjNWQ5NmQ1MDkxZDlkNzUzNDRlYzE1ZjBjZTJkNGUyNmU5MTdjMGU3ZjViMDUyYzRlMDVjOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODA4ZjM4NmQ0MTVjNjA4YTJhZDViNTJjYjhhZWE2MDhhYjcxMzQyNzUxNzljODlmODk0N2RjMDdhYjE0MjkwYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDVlOTk0ZGRlMjY2ZjcwODlhZjRkOTZiODc2M2M5Yjk0MjE1ODI0MzQwZTAwMWNjNjJkMmZhYjEwOWQ0Y2YyMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDIyNzExMDQ4ZDkyZjljMGI4ZjQ5N2Y2MzA3MWIwMzk0ZDhkZDE1NDYxYmJmMjljNjExODc0YzkzZTc4ZjI0MiJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T23:29:10.300Z"
+    "at": "2026-12-27T05:09:33.144Z"
   }
 }

@@ -6,6 +6,7 @@ controllers:
       identifier: n8n
     pod:
       imagePullSecrets:
+        - name: harbor-proxy-ghcr-pull
         - name: harbor-proxy-dockerhub-pull
       automountServiceAccountToken: false
       securityContext:
@@ -61,8 +62,8 @@ controllers:
     containers:
       app:
         image:
-          repository: harbor.stinkyboi.com/mirror/n8n-io/n8n
-          tag: stable
+          repository: harbor.stinkyboi.com/proxy-ghcr/n8n-io/n8n
+          tag: stable@sha256:e58f2e66fe8f22ddc13445a3eb7bdbb9417e68fb24565fd680b1db87767ede04
         env:
           TZ: America/Los_Angeles
           GENERIC_TIMEZONE: America/Los_Angeles

@@ -4,7 +4,7 @@ controllers:
   bazarr:
     defaultContainerOptions:
       image:
-        repository: harbor.stinkyboi.com/mirror/linuxserver/bazarr
+        repository: harbor.stinkyboi.com/proxy-ghcr/linuxserver/bazarr
         tag: latest@sha256:eadd15749fabef3d6a8e4c65488bf71ee4df82e16c8bc7a030abedb0078d3fdb
     replicas: 1
     serviceAccount:
@@ -17,6 +17,7 @@ controllers:
       labels:
         istio.io/dataplane-mode: ambient
       imagePullSecrets:
+        - name: harbor-proxy-ghcr-pull
         - name: harbor-proxy-dockerhub-pull
       automountServiceAccountToken: false
       nodeSelector:
