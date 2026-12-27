@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "imports_paused": false,
+  "imports_paused": true,
   "import_schedule": "0 * * * *",
   "verification_interval_minutes": 5,
   "images": [

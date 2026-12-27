@@ -16,10 +16,10 @@ sources:
     resource: repo://clusters/homelab/apps/mastodon/workloads.yaml
   - id: openwiki-source-849d359e3ab38b880496cf00
     resource: repo://clusters/homelab/platform/image-policy/images.json
-generated: { by: "codex", at: "2026-12-26T18:25:43.485Z" }
+generated: { by: "codex", at: "2026-12-27T05:25:35.253Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T05:01:24.967Z
+    at: 2026-12-27T05:26:45.902Z
 ---
 
 # Kubernetes images in Harbor
@@ -153,9 +153,9 @@ outside the admission allowlist after the alias moves. Use the retained
 digest-tagged reference for that version. Only the current tagged Python and
 curl rows select native imports.
 
-Harbor pulls the Docker Hardened Images listed in `DHI_CHANNELS` in
-`clusters/homelab/apps/harbor/runtime/reconcile_registry.py` hourly. The PostgreSQL rule
-tracks `17-debian13` and `18-debian13`. The pgvector rule tracks
+Harbor pulls the enabled bootstrap images listed in `DHI_CHANNELS` in
+`clusters/homelab/apps/harbor/runtime/reconcile_registry.py` hourly. The paused PostgreSQL rule
+covers `17-debian13` and `18-debian13`. The paused pgvector rule covers
 `pg16-debian13` and `pg17-debian13`. Argo CD stays on the 3.4 series for
 chart compatibility.
 Deployment digests stay pinned. After rotating the read-only Docker token
@@ -164,13 +164,11 @@ for `harbor-dhi-sync` to update the registry credential and reconcile rules.
 Removing an entry leaves the existing Harbor rule in place. Disable that
 rule separately when retiring a channel.
 
-Native Chainguard replication covers
-`cgr.dev/chainguard/python:latest` and `cgr.dev/chainguard/curl:latest`, which
-it imports into private `homelab/chainguard/python:latest` and
-`homelab/chainguard/curl:latest` repositories. After bootstrap has reconciled
-those rules, the protected
-`harbor-native-chainguard-receipt.yml` workflow must run from exact current
-`main`. Its receipt is bound to the per-image native import contract: the
+Paused native Chainguard replication rules cover
+`cgr.dev/chainguard/python:latest` and `cgr.dev/chainguard/curl:latest`, mapped
+to private `homelab/chainguard/python:latest` and
+`homelab/chainguard/curl:latest` repositories. Before resuming imports,
+verify provenance against current `main`. Bind the receipt to the per-image import contract including the
 source and private destination mapping, catalog pin, required platforms and
 fixed replication rule. If an upstream `latest` tag moves, refresh its
 reviewed catalog digest and retain the previous digest-only row before
