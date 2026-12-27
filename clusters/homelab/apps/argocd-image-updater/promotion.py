@@ -379,6 +379,7 @@ def restore_current(name, now):
 N8N = "proxy-ghcr/n8n-io/n8n"
 FREQTRADE = "proxy-dockerhub/freqtradeorg/freqtrade"
 MAINTAINERR = "proxy-ghcr/maintainerr/maintainerr"
+PINCHFLAT = "proxy-ghcr/kieraneglin/pinchflat"
 LANGFUSE = "proxy-dockerhub/langfuse/langfuse"
 OPENCLAW = "proxy-ghcr/openclaw/openclaw"
 POCKET_ID = "proxy-ghcr/pocket-id/pocket-id"
@@ -404,6 +405,7 @@ ARCHIVES = {
     N8N: ("automation", "n8n-postgres-backup"),
     FREQTRADE: ("automation", "freqtrade-backup"),
     MAINTAINERR: ("media", "maintainerr-config-backup"),
+    PINCHFLAT: ("media", "pinchflat-database-backup"),
     LANGFUSE: ("langfuse", "langfuse-backup"),
     OPENCLAW: ("ai", "openclaw-runtime-backup"),
     "proxy-ghcr/berriai/litellm-database": ("ai", "litellm-postgres-backup"),
@@ -635,7 +637,7 @@ SHARED = {
     },
     OPENCLAW: {"openclaw"},
     "proxy-dockerhub/nixos/nix": {"openclaw"},
-    PYTHON: PYTHON_HELPERS | {"openclaw", "harbor-runtime"},
+    PYTHON: PYTHON_HELPERS | {"openclaw", "harbor-runtime", "pinchflat"},
     "mirror/docker.io/library/postgres": {"mastodon"},
     "mirror/dhi.io/postgres:18-debian13": {
         "mastodon",
@@ -675,6 +677,7 @@ APPLICATION_ARCHIVES = {
     "uptime-kuma": "mirror/dhi.io/uptime-kuma",
     "seerr": "proxy-dockerhub/seerr/seerr",
     "maintainerr": MAINTAINERR,
+    "pinchflat": PINCHFLAT,
     "n8n": N8N,
     "freqtrade": FREQTRADE,
     "n8n-postgres": N8N,
