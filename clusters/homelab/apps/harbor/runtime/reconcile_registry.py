@@ -415,8 +415,11 @@ class Client:
 
     def request(self, method, path, body=None, expected=(200,), json_response=True, *, readiness=False,
                 transport_timeout=10):
-        # Policy reconciliation can exceed ten seconds during scheduled imports.
-        if path.startswith("/replication/policies"):
+        # Policy reconciliation and scan-summary pages can exceed ten seconds during imports.
+        if path.startswith("/replication/policies") or (
+            method == "GET" and path.startswith("/projects/homelab/repositories/")
+            and request_family(path) == "artifact-list"
+        ):
             transport_timeout = 30
         headers = dict(self.headers)
         data = None
@@ -763,9 +766,12 @@ def backfill_scans(client):
     for repository in read_pages(client, "/projects/homelab/repositories", {"sort": "id"},
                                  max_count=MAX_SCAN_REPOSITORIES):
         name = repository.get("name")
-        if not isinstance(name, str) or not name.startswith("homelab/") or not name[8:]:
+        if not isinstance(name, str) or not name.startswith("homelab/"):
             raise BootstrapError("Harbor returned the wrong image repository")
-        encoded = urllib.parse.quote(urllib.parse.quote(name[8:], safe=""), safe="")
+        relative = name.removeprefix("homelab/")
+        if not relative:
+            raise BootstrapError("Harbor returned the wrong image repository")
+        encoded = urllib.parse.quote(urllib.parse.quote(relative, safe=""), safe="")
         path = f"/projects/homelab/repositories/{encoded}/artifacts"
         # Scan-summary assembly exceeds the request timeout on large pages.
         artifacts = read_pages(client, path, {"sort": "id", "with_scan_overview": "true",

@@ -19,7 +19,7 @@ spec:
       labels:
         app.kubernetes.io/component: scan-backfill
     spec:
-      activeDeadlineSeconds: 600
+      activeDeadlineSeconds: 1800
       backoffLimit: 1
       template:
         metadata:
