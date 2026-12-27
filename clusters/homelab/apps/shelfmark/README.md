@@ -1,6 +1,16 @@
 # Shelfmark
 
 Open [Shelfmark](https://shelfmark.stinkyboi.com) from the homelab tailnet.
+Choose **Pocket ID** to sign in. The restricted `homelab-shelfmark` client
+uses PKCE and returns to `https://shelfmark.stinkyboi.com/api/auth/oidc/callback`.
+Only `media-admins` can sign in through this client. Shelfmark grants them
+admin rights through the `client_groups` claim. Verify the Users page in a
+fresh session before retiring local password recovery.
+
+For a rebuild, register with `python3 scripts/pocket-id-clients.py --app shelfmark`
+during the [Pocket ID registration window](../../../openwiki/runbooks/pocket-id.md#additional-native-clients).
+The generated `media/shelfmark-oidc` Secret must match the registered client.
+
 Use Open Library to look up titles, then choose an EPUB release from
 Prowlarr. Shelfmark submits the release to Deluge and copies the completed
 EPUB into its library. To read on Kindle, download the EPUB from

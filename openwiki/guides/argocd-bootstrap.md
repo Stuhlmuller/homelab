@@ -111,7 +111,17 @@ and its prune protection.
 
 ## Dex SSO
 
-The bundled Dex connector uses the Microsoft Entra issuer and Argo CD URL
+Register `homelab-argocd` with `python3 scripts/pocket-id-clients.py --app argocd`
+during the [Pocket ID registration window](../runbooks/pocket-id.md#client-registration).
+Wait for the [generated Secret](../../clusters/homelab/argocd/self-management/pocket-id.yaml)
+and issuer gateway grants before applying the control plane. Dex uses S256
+and maps `client_groups` to groups. Only `infrastructure-admins` can sign in
+through this client and receive Argo CD admin access. Verify a fresh passkey
+login, the group in User Info and admin permissions before retiring Entra or
+local login. To roll back, restore the prior Dex and RBAC configuration before
+revoking the client. Deleting the Secret requires coordinated client rotation.
+
+The fallback Dex connector uses the Microsoft Entra issuer and Argo CD URL
 declared in the [unit](../../IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl).
 Register `https://argocd.stinkyboi.com/api/dex/callback` in Entra. Use
 `openid`, `profile`, and `email` scopes and emit group membership through the
