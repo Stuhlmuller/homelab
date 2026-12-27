@@ -43,6 +43,10 @@ def main():
         },
     )
     configure("plugins/openlibrary.json", {"OPENLIBRARY_ENABLED": True})
+    configure(
+        "plugins/users.json",
+        {"REQUESTS_ENABLED": True, "REQUESTS_ALLOW_BOOK_REQUEST_WITH_DOWNLOAD": True},
+    )
     configure("plugins/download_sources.json", {"DIRECT_DOWNLOAD_ENABLED": False})
     configure(
         "plugins/prowlarr_config.json",

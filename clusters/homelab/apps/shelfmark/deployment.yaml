@@ -40,7 +40,7 @@ spec:
         app.kubernetes.io/name: shelfmark
         istio.io/dataplane-mode: ambient
       annotations:
-        homelab.stuhlmuller.dev/integration-secret-revision: "1"
+        homelab.stuhlmuller.dev/integration-secret-revision: "2"
     spec:
       serviceAccountName: shelfmark
       # Allow 15 seconds for cleanup beyond Gunicorn's 30-second graceful timeout.
