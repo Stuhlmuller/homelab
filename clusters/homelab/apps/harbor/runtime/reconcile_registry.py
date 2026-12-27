@@ -44,7 +44,7 @@ PROXY_METADATA = {"public": "false", "auto_scan": "true", "auto_sbom_generation"
 CHAINGUARD_REPLICATION = {
     "schedule": "0 0 * * * *",
     "source_registry": "cgr.dev",
-    "paused": False,
+    "paused": True,
     "rules": (
         {"repository": "chainguard/python", "source_tag": "latest",
          "destination": "homelab/chainguard/python", "override": True,
@@ -246,7 +246,11 @@ def reconcile_dhi(client):
     for index, (repository, tag, namespace) in enumerate(DHI_CHANNELS):
         reconcile_pull_policy(client, pull_policy(
             f"dhi-{repository}-stable", f"Mirror dhi.io/{repository}:{tag}",
-            identifier, repository, tag, namespace, f"0 {minutes[index]} * * * *", paused=False,
+            identifier, repository, tag, namespace, f"0 {minutes[index]} * * * *",
+            paused=repository in {
+                "alertmanager", "busybox", "kube-state-metrics", "metrics-server", "prometheus",
+                "uptime-kuma", "mysql", "vpa-recommender", "postgres", "pgvector", "descheduler",
+            },
         ))
 
     reconcile_mesh_releases(client, identifier, "dhi", "homelab/dhi", 13, DHI_MESH_RELEASES)
@@ -583,10 +587,9 @@ def reconcile_proxy_caches(client):
         if name == "proxy-ghcr":
             reconcile_pull_policy(client, pull_policy(
                 "n8n-stable", "Mirror the stable n8n channel for Argo CD Image Updater",
-                identifier, "n8n-io/n8n", "stable", "mirror", "0 */10 * * * *", paused=False,
+                identifier, "n8n-io/n8n", "stable", "mirror", "0 */10 * * * *", paused=True,
             ))
-            # Image Updater enumerates tags even for digest tracking. Stagger
-            # these exact GHCR imports so each local tag list stays bounded.
+            # Preserve staggered schedules for rollback without repopulating mirror.
             for minute, (repository, tag) in enumerate((
                 ("linuxserver/bazarr", "latest"),
                 ("linuxserver/deluge", "latest"),
@@ -601,7 +604,7 @@ def reconcile_proxy_caches(client):
                 reconcile_pull_policy(client, pull_policy(
                     repository.replace("/", "-") + "-stable",
                     f"Mirror the stable {repository} channel for Argo CD Image Updater",
-                    identifier, repository, tag, "mirror", f"0 {minute}/10 * * * *", paused=False,
+                    identifier, repository, tag, "mirror", f"0 {minute}/10 * * * *", paused=True,
                 ))
 
 
