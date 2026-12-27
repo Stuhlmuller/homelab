@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a52c569a7d1d3096a1e6d52714befe3000132b964d7d3b9298430850488d0da8",
+  "pageVersion": "sha256:3b0efc0a339eab47de82406c2249602dcc5233d633d066823ea7d49ac42df952",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
@@ -629,10 +629,20 @@
           "version": "repo-lines-v1:sha256:bcf79171692cb8a3b2d6bd5d8a56eec11f097e6868708a93c99a42389d8970be:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3NmFlMTQyNDI4ZTc1NGI2N2Q3ZDZlM2RmZGJlMWI0NDhmMGJhYzM1NWQ4ZmEyNGVjOTQ3MWUyMWQ5MGI0MzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEyNWZjYmRlOTA5ZmUzNmEzMDcxOWUwZWExYjJjNzc1NjY1ZTNmYmY5ZThjMTc1MTA0OWIxNWUxMTliMGQ3MDQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
+    },
+    {
+      "id": "claim_09934d91ea7d440eba5802bbc007f06f",
+      "statement": "The renovate-batch priority class has value -1 and preemption policy Never.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/argocd/self-management/renovate-priority.yaml#L4-L7",
+          "version": "repo-lines-v1:sha256:8dec7a11fd69e0f74d80c273f1e9284e9ce3d34a7748b22ac938bcc513e90818:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzYyNGNmODIzYTFmZjJkMTljY2MwMGI4MDIyNWY4YWJhYWEwZjY0ZmMxYzM2YzM3ZTJmMDY2YjhmMmExYWY3MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzZlZjFjMWZlNGM3NDAxN2JjNDc2ZDY1ZDlhNjQyMGQ4MDhhOWRmNGVhOTk2ZTBhYmFmYzhmNWY1MWM4MGVkZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGNlZGE4YjQxNWJiZjhkNDZjMTQwMzM4MzlhY2YxMTBhYjk0NTVmZGIyMDkxMTJmNGRmNWJmNjAwZmQyZjI5YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDA2NDgxYjI5YWI1YzQyYTZlMzhlYmFjN2U3NmIxYzA4MGJiNDFlODBhYThhMGM5YzEzYzg0Y2FlZTU1ZjgzZSJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T09:58:29.320Z"
+    "at": "2026-12-27T10:11:24.873Z"
   }
 }

@@ -94,6 +94,8 @@ sources:
     resource: repo://clusters/homelab/apps/sonarr/values.yaml
   - id: openwiki-source-cc574ebd8a3bf817cd4a4c4b
     resource: repo://clusters/homelab/apps/traefik/values.yaml
+  - id: openwiki-source-3e203a00323f8ed0fc26d26c
+    resource: repo://clusters/homelab/argocd/self-management/renovate-priority.yaml
   - id: openwiki-source-30703fd1ee18fa73b9d07dc5
     resource: repo://clusters/homelab/components/publish-gateway/kustomization.yaml
   - id: openwiki-source-c071f0a75793c76e7f880496
@@ -136,10 +138,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/traefik/stack.hcl
   - id: openwiki-source-c930834bd7a98c0fced6f108
     resource: repo://projects/deluge-metrics/daemon-status.py
-generated: { by: "codex", at: "2026-12-27T09:56:39.704Z" }
+generated: { by: "codex", at: "2026-12-27T10:11:24.873Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T09:58:29.320Z
+    at: 2026-12-27T10:11:24.873Z
 ---
 
 # Workload Inventory
@@ -522,8 +524,16 @@ in the media namespace. Each app has a retained 5 GiB QNAP claim named
 Cilium denies ingress and egress for these accounts. The claims hold
 operator captures and have no automatic refresh.
 
+For temporary recovery Pods, set `priorityClassName: renovate-batch`.
+Check the admitted Pod with a server dry run before starting it. Expect
+[priority -1 and preemption policy Never](../../clusters/homelab/argocd/self-management/renovate-priority.yaml).
+Wait for capacity if the Pod cannot fit. Default priority can evict a
+running batch job.
+
 Before an upgrade, verify an encryption and signature round trip. Stop
-the writer through GitOps and confirm no Pod mounts the source. Use the
+the writer through GitOps and record its exit status. Treat a forced exit
+as crash recovery and verify SQLite integrity on a scratch copy with all
+journals present. Confirm no Pod mounts the source. Use the
 matching recovery account and a read-only source mount. Include hidden
 files and SQLite sidecars. Publish only signed, encrypted archives under
 new names. Verify the signature and checksum after reading the backup on
