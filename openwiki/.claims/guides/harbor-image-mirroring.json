@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a7e2b4a67b5e79d3efd516e4bc5a735b8becbce840cfc2f848edce218771af33",
+  "pageVersion": "sha256:ed213b996825fa1a202a45b1b97cbfe23aa5d16883e45721a7e35ce477e554d4",
   "claims": [
     {
       "id": "claim_81442342ddfc49fa9db2d62dca214bb7",
@@ -17,11 +17,11 @@
       "statement": "The paused PostgreSQL rule covers 17-debian13 and 18-debian13 under mirror/dhi.io.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/harbor/runtime/reconcile_registry.py#L202-L202",
+          "resource": "repo://clusters/homelab/apps/harbor/runtime/reconcile_registry.py#L203-L203",
           "version": "repo-lines-v1:sha256:17993b43de0f04a12674f636e259c6d086fa76ee43ae210bf3164168970f86d5:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTc5OTNiNDNkZTBmMDRhMTI2NzRmNjM2ZTI1OWM2ZDA4NmZhNzZlZTQzYWUyMTBiZjMxNjQxNjg5NzBmODZkNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTc5OTNiNDNkZTBmMDRhMTI2NzRmNjM2ZTI1OWM2ZDA4NmZhNzZlZTQzYWUyMTBiZjMxNjQxNjg5NzBmODZkNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDgxZWFhNmYxNGIxNWY4N2YyNTVkMmIwMWJjOWJkNGMwMzVjN2E4YmEyZmI3YTdjODRmOTVjMzcyY2UxMTVhNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGQxYzg3MGM0OTg3ZmMzNWYzZGQ4MGZmNGRhNzJiMDdmMzczZDEwMjUxMzRmYjJlODE4N2U3MGNmNmQ5NmNjYyJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/harbor/runtime/reconcile_registry.py#L246-L253",
+          "resource": "repo://clusters/homelab/apps/harbor/runtime/reconcile_registry.py#L247-L254",
           "version": "repo-lines-v1:sha256:0caa4d179bcc7acfb617cf7b82bf63d1f8002bb2f7984b9797b8848366143df7:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODYyNDA4YmU5OGMyYTE3M2FjYzJlNWIyZDA5YzdiMGQ5NDIxYTVlN2FmY2FhNmE0NzJmZGEwY2FjNWE4NzY0MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDA5M2RjZTAyZmEzZTVjMGI4YzFjODZhYzY3ZTg3NjNlM2EyNDlhYWFkMDFmOWE4ZWRlMmQ2NzI3MTUwYmQ3OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWI1NGZmYTQ2MjgzMTViY2Y4NDBjMGIwYTYzMDk2M2JlM2I5MzQxNTliNjU5NTU4OTgyNzJkYzFjYTk4NDAyZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODMzZmU1ZmM3Y2VkMTNiMmY3YTllMDFiYmI5Y2JjY2ZlODYxOTFkOTIyMTVhOGJjOTZmY2U5ZmQ2NmQxOTgwOSJ9"
         }
       ]
@@ -31,11 +31,11 @@
       "statement": "The paused pgvector rule covers pg16-debian13 and pg17-debian13 under mirror/dhi.io.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/harbor/runtime/reconcile_registry.py#L203-L203",
+          "resource": "repo://clusters/homelab/apps/harbor/runtime/reconcile_registry.py#L204-L204",
           "version": "repo-lines-v1:sha256:9ca4149788fc97fdcf55014612c2f475405a145611a01a824aec6ca05509df46:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWNhNDE0OTc4OGZjOTdmZGNmNTUwMTQ2MTJjMmY0NzU0MDVhMTQ1NjExYTAxYTgyNGFlYzZjYTA1NTA5ZGY0NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWNhNDE0OTc4OGZjOTdmZGNmNTUwMTQ2MTJjMmY0NzU0MDVhMTQ1NjExYTAxYTgyNGFlYzZjYTA1NTA5ZGY0NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTE1YzJiOWU2MmRkZjkxMTVmMTgxMDU3ZTg2ZDM1MDJiMDQzOThlODQ0MjMwNGVjZTc0MGY3MTIwMmIyOWM3NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzFhYzk3MGUzYzZiNzRlNzcxNjg2NTZiMTA0ZTcyYzYyODNmNDEwYzAyMjExM2M3OWM4Y2U5YzVkYzI4NDIwZCJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/harbor/runtime/reconcile_registry.py#L246-L253",
+          "resource": "repo://clusters/homelab/apps/harbor/runtime/reconcile_registry.py#L247-L254",
           "version": "repo-lines-v1:sha256:0caa4d179bcc7acfb617cf7b82bf63d1f8002bb2f7984b9797b8848366143df7:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODYyNDA4YmU5OGMyYTE3M2FjYzJlNWIyZDA5YzdiMGQ5NDIxYTVlN2FmY2FhNmE0NzJmZGEwY2FjNWE4NzY0MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDA5M2RjZTAyZmEzZTVjMGI4YzFjODZhYzY3ZTg3NjNlM2EyNDlhYWFkMDFmOWE4ZWRlMmQ2NzI3MTUwYmQ3OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWI1NGZmYTQ2MjgzMTViY2Y4NDBjMGIwYTYzMDk2M2JlM2I5MzQxNTliNjU5NTU4OTgyNzJkYzFjYTk4NDAyZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODMzZmU1ZmM3Y2VkMTNiMmY3YTllMDFiYmI5Y2JjY2ZlODYxOTFkOTIyMTVhOGJjOTZmY2U5ZmQ2NmQxOTgwOSJ9"
         }
       ]
@@ -89,10 +89,30 @@
           "version": "repo-lines-v1:sha256:f732bf84c324f4229ec0c43b8dc663ee569dddb383c31b621661dc39723ddcad:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUxYmYxYjY3NWIwMzE0ZGZkYjkwMDM2YmU0NWIwYTM5MThiOWM5MjQzYjk5MThiMzFiYjcyYjI2NzU0Y2U1NzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImExYWY5MGJhNTQxZWFiMDA1YzM0YzdmMzBmMjkzOTk4NWMzM2VjMmI5YjU2NDQ5ODUzZjRjY2E0NjE3N2RiNTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJkN2NmZjIyNThlZDkxZGIyMDdhYzg5NGExZmI2YjNhMGYwNTUzNTU0MGE0MDU5NGMyYTYwOWM1MzljODk2YzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNhMjNhY2RjZWJlMmE0YjQ3NWI4NTE3MDZiOWI4Zjg1ODVlNWQ3MjE2ZTc0ZDA5NTc3MzFiYjhkZjZmMTQwOTAifQ"
         }
       ]
+    },
+    {
+      "id": "claim_0d8d1d3f3cb74543b896ee77882cbfd8",
+      "statement": "The normal Talos mirror map sets one Harbor endpoint per registry and disables automatic fallback for all 13 registries.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/talos/patches/harbor-mirrors.yaml#L3-L68",
+          "version": "repo-lines-v1:sha256:8ed8e2068817668824c8310c1893969f89667ec9f91a1a7a386f92192add186e:eyJzZWxlY3RlZExpbmVDb3VudCI6NjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJjZGNjN2VmY2YzMGRhOTVlNjg0N2M3OGY1NGUyMmE4MWRjN2Y5NTMyODk2OGVlNzQyN2Q0NDQ4ZTU0YjkzMmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYzZjc3NTA4NGZjODgzNDM2YjI1YTk2ZTEyM2FmZjc1ZDRiODM5Y2UwZjhlNmNmMmFiMjQ3NGNhYzVlNTFkNjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoyLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk4NjhhYzE1OTM3ZjlmMDk2YmMxYjMxOWZhOWFmN2YzNGRiYjVmYTlmZDA2MTEzMjI4ZmY0ZmIxZDZjNGE2OTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_168142a5d66543288e23f879b5f0df60",
+      "statement": "The manual recovery map has 12 direct registry endpoints and omits the factory.talos.dev override.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/talos/patches/harbor-mirrors-rollback.yaml#L3-L63",
+          "version": "repo-lines-v1:sha256:3ac2e95146b0fe2a72e425de841b4dc9625efbab15c1437036764904f1a494cf:eyJzZWxlY3RlZExpbmVDb3VudCI6NjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJjZGNjN2VmY2YzMGRhOTVlNjg0N2M3OGY1NGUyMmE4MWRjN2Y5NTMyODk2OGVlNzQyN2Q0NDQ4ZTU0YjkzMmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2NTgwMjFiYmNkZTE3ODMwZGIzNWRlNDk4Yjc1NWIzMjIyZWI4Zjg0NmJmNDUyZTk5ODI2NWYxY2U0NTAxZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoyLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY1MmQzOWRhODI2NjJmMjY1NjMwMmIwNmRiMDg3Y2Y2ODhkZDlmMTVmZTBmZTdhZjhkNDI2NDU3N2U4NzIxZTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T05:30:35.240Z"
+    "at": "2026-12-27T10:51:13.307Z"
   }
 }
