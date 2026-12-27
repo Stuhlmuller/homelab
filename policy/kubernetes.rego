@@ -477,7 +477,7 @@ tailnet_envoy_deployment(name) := {"envoyDeployment": {
 }
 
 tailnet_envoy_pod(name) := pod if {
-	name in {"adguard-admin", "affine", "deluge", "grafana", "harbor", "home-assistant", "immich", "langfuse", "litellm", "maintainerr", "n8n", "opengym", "pinchflat", "pocket-id", "prowlarr", "radarr", "seerr", "shelfmark", "sonarr", "uptime-kuma"}
+	name in {"adguard-admin", "affine", "dawarich", "deluge", "freqtrade", "grafana", "harbor", "home-assistant", "immich", "langfuse", "litellm", "maintainerr", "n8n", "opengym", "pinchflat", "pocket-id", "prowlarr", "radarr", "seerr", "shelfmark", "sonarr", "uptime-kuma"}
 	pod := {
 		"labels": {
 			"istio.io/dataplane-mode": "ambient",
