@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:dd965271710ffeb6118506104a5ef53e1851b5fbc5eefdfd91560bb75711bf99",
+  "pageVersion": "sha256:52dcd1ee2d23a6bb2201c57eff23454920a1b4c8139fe48f9ae7a0c3f744daed",
   "claims": [
     {
       "id": "claim_0f406983655244d4a8a09171533840a5",
@@ -92,25 +92,21 @@
     },
     {
       "id": "claim_b593386c1cc94b7faa371a1c91ff2c5b",
-      "statement": "The tailnet DNS registration uses a paused source handoff while Argo CD changes the pinned image source to the Codeberg proxy.",
+      "statement": "The tailnet DNS registration reenrolls the Codeberg proxy image selector with polling paused after the source handoff.",
       "evidence": [
         {
           "resource": "repo://IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl#L8-L16",
-          "version": "repo-lines-v1:sha256:e236934893d64866e8723b0e39a9fe34b03c7225c0ff42a29d8e6fcedc920369:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzg5YTUzMzM2YTZmODNiMWI3N2E1ZTM0NjIzNGM2OTA1NTAzYTk4NzIwODUwYWNhYTZmYWE0ZDg2Y2U5Y2I4MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODNiMTI0MjljMDQ1ZGIyMDg0NGViYTI5MDk4ZWRhODg3OGIwZThlN2FhNzVkYmRhOGExZTQwNTNkMDdmZTFkYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmZiNDEwMzhmNTUwMmE0N2UyNTg2NDY1OGQ2NjIzY2E1MWQzMDU4NTRkMzc5YWQzNDdiMzk5YjY0MDNlODhkYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjk2YjEyYWNhZmZmMTA5NGFhMDliOTdiY2UwYjU5NWE2YmEzODZiMWUxODY2MDkxM2YyNTE2MTRkZDhmZmViNyJ9"
+          "version": "repo-lines-v1:sha256:72f07bb2f8ac8e2d85b61d5f16d7237577b2246d83ea1995853e2cd16e460d57:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTA2NGZmZTEzYTY0ODYwZjAwMWIxNmI1OWM4NzQwMGVjMTViOWIyNTcwYjZjYmE0ZTc0YThlOGVhZmU0NDk1NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODNiMTI0MjljMDQ1ZGIyMDg0NGViYTI5MDk4ZWRhODg3OGIwZThlN2FhNzVkYmRhOGExZTQwNTNkMDdmZTFkYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmZiNDEwMzhmNTUwMmE0N2UyNTg2NDY1OGQ2NjIzY2E1MWQzMDU4NTRkMzc5YWQzNDdiMzk5YjY0MDNlODhkYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjk2YjEyYWNhZmZmMTA5NGFhMDliOTdiY2UwYjU5NWE2YmEzODZiMWUxODY2MDkxM2YyNTE2MTRkZDhmZmViNyJ9"
         },
         {
-          "resource": "repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/variables.tf#L120-L136",
-          "version": "repo-lines-v1:sha256:09a42dd1e01be1b6925d2d3755b089108e3b715f11b1f76613a22aa2fd728296:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkZjc0MGQ4NTdhMDEzMjIwYzYyMDBlN2QyYWI4ZjA0M2Y4ZWRjMjdmNmQ2ODRhMTBkMjMwYzM1NjM4MmQ4ODUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVjNWI0MDA0Zjg3MzM4N2QyNGRkZDRkNjdlOTU1NmY0ZTViOWQ3YzEyNGIzZmE5MTA3YmY0MzE5MDk0YWI0OGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBmYzVkOGVjN2Q1M2E5MTkzMzI1NjYzZGMwZTdjYmZiZDgzZTg3ZGY3N2UxYzk2NmI2NjU3ZmU2NTc4NDBlMGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRmNzM5YTA2YzFjYmIxMjQ0ZTMzNjNkMzhiY2Y5ZmE1MGNlODRmZWQzOTljMjE5M2EzYzdmMDhkNTk5MThiMmEifQ"
-        },
-        {
-          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L1-L5",
-          "version": "repo-lines-v1:sha256:0e313e3bd73ae0285aaa86d93549c851c17530fe8f33f78f9e5e7d224fce5dcf:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzhjM2Y2OWE5OTg0MzM3NmNjNjdhNDZkNGRlMzA0NDlkZDNiZDM3NDI1NzQ0ZWI0ZGVhNWU1ODQ4MjJjZTA1OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjIxNzEzY2MxOWQ2MWU2MWIwNDJkYzY4NmIzNDM4MTA3ZjgwZjAyMjI0MDNkYjZlNTBlZmU4NDBiNTAyZmM1ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWRlMzU2YmIyYjk3Mjc1MmM5NzA3NDc0YzQ3MWU5ODllMWIzMmUwNGUyYzU2NGM1MDljMmJhNjczMjk5OGY5MCJ9"
+          "resource": "repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf#L167-L182",
+          "version": "repo-lines-v1:sha256:21820a4ff1733b581bd5c4c422fdd1d9c530a26c6dd3f05510a2567ac5bb515c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU0OWI0ZDEzOGE2ZDI5NTMzMTQ4Y2I5MzU2MTIwMzQ2YmNkYTQ5OWViNGExNmZjMzdlOGE4MTVmYmMwNDlmYTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlZDAzYTk3NWE2MzIxNzMxYjdiMzY4ZTdiYTY5MjU5M2ZiMmE1YWRiMTJkMDE5NDIzYzJlZWI0ODdhOTZjMWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgwZTllYzAwZDdlMmE1MTBmMDhlMjM5NmMyMWFiZWY1YTQ1YjUyMjg2MTQzNDAxNzM1ZjliZWY2YWJjYmNiOTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlhOTEzMTRjNTRmNTY5M2I4ODFlMDM4ODBjOWViODE3YjUyOTZjZjBiN2Y3ZTA4OTIyMGYwODNmNGQ5NzBmZWMifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T05:17:08.619Z"
+    "at": "2026-12-27T06:51:16.861Z"
   }
 }

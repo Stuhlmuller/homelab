@@ -56,6 +56,8 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/platform-storage/stack.hcl
   - id: openwiki-source-7caf2808e7e765d8ee6ecc56
     resource: repo://IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl
+  - id: openwiki-source-c0298bf2a9abe434d64356e2
+    resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf
   - id: openwiki-source-4a772b7ab857e16b8d15a723
     resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/variables.tf
   - id: openwiki-source-10c0c61cbb86e3690d1b2247
@@ -63,7 +65,7 @@ sources:
 generated: { by: "codex", at: "2026-12-27T05:12:06.450Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T06:43:20.911Z
+    at: 2026-12-27T06:51:16.861Z
 ---
 
 # Tailnet And App Ingress
@@ -556,6 +558,8 @@ workload uses the reader in its own namespace.
 During rollout, keep two Ready resolver replicas and verify the new Pods
 use the approved digest on separate nodes. Verify both Service proxies give
 the expected private and forwarded answers before reenrolling the updater.
+Reenrollment keeps polling paused and uses the Codeberg reader in the updater namespace.
+Check the live reader reference and the pinned selector before enabling polling.
 Retain the [pinned mirror copy](../../clusters/homelab/platform/image-policy/images.json)
 for rollback. If needed, restore that repository at the same digest through
 the paused handoff and repeat the readiness and DNS checks.

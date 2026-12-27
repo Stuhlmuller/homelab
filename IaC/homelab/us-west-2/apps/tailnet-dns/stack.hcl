@@ -5,7 +5,7 @@ locals {
 inputs = {
   defaults     = local.shared.argocd_defaults
   dependencies = ["../../argocd-image-updater/argocd", "../../tailscale/argocd", "../../traefik/argocd"]
-  image_update_handoff = {
+  image_update = {
     paused = true
     images = [{
       alias            = "k8s-gateway"

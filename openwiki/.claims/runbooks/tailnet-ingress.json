@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:13126ee5207296722989ee2470b3be5218159b87f03d0b78d2e27d36b4cdf4ab",
+  "pageVersion": "sha256:c31eea52080501ffb45c42e4d796d8286d7d75af68c2d9ccc61828bb0c7f875d",
   "claims": [
     {
       "id": "claim_2f47141350cc4647a283d38719ccb3b4",
@@ -200,11 +200,15 @@
     },
     {
       "id": "claim_e2ed96204e6b4cfa8251b0160a582bbc",
-      "statement": "The Tailnet DNS Codeberg image source switch uses a paused handoff to remove updater enrollment while retaining the existing Application.",
+      "statement": "Tailnet DNS reenrolls its Codeberg proxy selector with polling paused and the scoped Codeberg pull reader. Its source handoff temporarily removes updater enrollment while retaining the Application.",
       "evidence": [
         {
           "resource": "repo://IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl#L8-L16",
-          "version": "repo-lines-v1:sha256:e236934893d64866e8723b0e39a9fe34b03c7225c0ff42a29d8e6fcedc920369:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzg5YTUzMzM2YTZmODNiMWI3N2E1ZTM0NjIzNGM2OTA1NTAzYTk4NzIwODUwYWNhYTZmYWE0ZDg2Y2U5Y2I4MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODNiMTI0MjljMDQ1ZGIyMDg0NGViYTI5MDk4ZWRhODg3OGIwZThlN2FhNzVkYmRhOGExZTQwNTNkMDdmZTFkYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmZiNDEwMzhmNTUwMmE0N2UyNTg2NDY1OGQ2NjIzY2E1MWQzMDU4NTRkMzc5YWQzNDdiMzk5YjY0MDNlODhkYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjk2YjEyYWNhZmZmMTA5NGFhMDliOTdiY2UwYjU5NWE2YmEzODZiMWUxODY2MDkxM2YyNTE2MTRkZDhmZmViNyJ9"
+          "version": "repo-lines-v1:sha256:72f07bb2f8ac8e2d85b61d5f16d7237577b2246d83ea1995853e2cd16e460d57:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTA2NGZmZTEzYTY0ODYwZjAwMWIxNmI1OWM4NzQwMGVjMTViOWIyNTcwYjZjYmE0ZTc0YThlOGVhZmU0NDk1NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODNiMTI0MjljMDQ1ZGIyMDg0NGViYTI5MDk4ZWRhODg3OGIwZThlN2FhNzVkYmRhOGExZTQwNTNkMDdmZTFkYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmZiNDEwMzhmNTUwMmE0N2UyNTg2NDY1OGQ2NjIzY2E1MWQzMDU4NTRkMzc5YWQzNDdiMzk5YjY0MDNlODhkYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjk2YjEyYWNhZmZmMTA5NGFhMDliOTdiY2UwYjU5NWE2YmEzODZiMWUxODY2MDkxM2YyNTE2MTRkZDhmZmViNyJ9"
+        },
+        {
+          "resource": "repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf#L169-L193",
+          "version": "repo-lines-v1:sha256:6298579b8eb72e47a616a07d845f4e39f0782d3e95c5798f839e6b50b20bda9f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI2ZGYxMGMzMzFhY2JkNzZlMmE4ZTFkMWQxYTYzNDE4NjU5YTBmYWY1ZDM5NmI5NzllOTI2YWZkODVkYjgyMGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJhYWY3MTU3MzQ2NTE4MTI4YWU1OGIzYjIwMTRkMmE3MTZkYzAxMjQ3ZWI1ZDAwOWE4MzcxODkyMzM4NmE2MjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU3ZTczZGFjYjk1NGM5MTk4NTE0MjhkYzYyOWQyZGM3ZTAxYjI1NmYzYjNiODVhZWY5ZjJhMWYwMTU4YTgwMGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBlMWUyMTA4YTc1N2NkOTBiYjg4MTZlMDQxZGQwZWNhZTBiNjE5NDZlNzdiM2RiNmNiYWFjMWIwZDRlMTdlY2QifQ"
         },
         {
           "resource": "repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/variables.tf#L120-L136",
@@ -271,6 +275,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T06:43:20.911Z"
+    "at": "2026-12-27T06:51:16.861Z"
   }
 }

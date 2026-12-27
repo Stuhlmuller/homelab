@@ -10,16 +10,14 @@ sources:
     resource: repo://clusters/homelab/argocd/self-management/maintainerr-appproject.yaml
   - id: openwiki-source-78f3fa3ecc86356e54f471bf
     resource: repo://clusters/homelab/platform/envoy-gateway/harbor/kustomization.yaml
-  - id: openwiki-source-11b0c1d09769ac6f8cf5b7b0
-    resource: repo://clusters/homelab/platform/tailnet-dns/values.yaml
   - id: openwiki-source-7caf2808e7e765d8ee6ecc56
     resource: repo://IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl
   - id: openwiki-source-6e612a8a6f7d729d059f3093
     resource: repo://IaC/homelab/us-west-2/apps/traefik/stack.hcl
   - id: openwiki-source-bdda46b717c2e2415e19e8f3
     resource: repo://IaC/root.hcl
-  - id: openwiki-source-4a772b7ab857e16b8d15a723
-    resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/variables.tf
+  - id: openwiki-source-c0298bf2a9abe434d64356e2
+    resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf
   - id: openwiki-source-5edf712b7916c34ad7d2c410
     resource: repo://IaC/terragrunt-catalog/modules/tailscale-access/main.tf
   - id: openwiki-source-10c0c61cbb86e3690d1b2247
@@ -27,7 +25,7 @@ sources:
 generated: { by: "codex", at: "2026-12-27T05:12:06.450Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T05:17:08.619Z
+    at: 2026-12-27T06:51:16.861Z
 ---
 
 # GitOps Flow
@@ -234,8 +232,8 @@ certificate validation and unrelated names. For the current set, inspect
 [resolver values](../../clusters/homelab/platform/tailnet-dns/values.yaml).
 Test private DNS and HTTPS before any further retirement.
 The `tailnet-dns` Terragrunt unit depends on Tailscale, Traefik and Image Updater.
-The temporary handoff keeps resolver image updates paused while Argo CD
-changes the pinned image source to the Codeberg proxy. Argo CD owns the
+After the source handoff, the registration reenrolls the Codeberg proxy image
+selector with polling paused. Argo CD owns the
 stateless CoreDNS/k8s_gateway chart and configuration. Keep the Cloudflare Tunnel Deployment,
 old native catalog, credentials, and CI transport through their separate
 [ingress acceptance gates](../runbooks/tailnet-ingress.md). The cutover runbook
