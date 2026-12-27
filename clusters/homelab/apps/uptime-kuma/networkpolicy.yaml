@@ -1,6 +1,3 @@
-# Desired network boundaries; current staged enforcer does not prove packet isolation.
-# Restore safety relies on the verified version-bound execution fence and separate identity.
-# Ambient HBONE on the app is authenticated by exact-port AuthorizationPolicy.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -16,141 +13,7 @@ spec:
   - Ingress
   - Egress
   ingress: []
-  egress:
-  - to:
-    - namespaceSelector:
-        matchLabels:
-          kubernetes.io/metadata.name: kube-system
-      podSelector:
-        matchLabels:
-          k8s-app: kube-dns
-    ports:
-    - protocol: UDP
-      port: 53
-    - protocol: TCP
-      port: 53
-  - to:
-    - namespaceSelector:
-        matchLabels:
-          kubernetes.io/metadata.name: monitoring
-      podSelector:
-        matchLabels:
-          app.kubernetes.io/name: prometheus
-          operator.prometheus.io/name: prometheus-kube-prometheus-prometheus
-    ports:
-    - protocol: TCP
-      port: 9090
-    - protocol: TCP
-      port: 15008
-  - to:
-    - namespaceSelector:
-        matchLabels:
-          kubernetes.io/metadata.name: automation
-      podSelector:
-        matchLabels:
-          app.kubernetes.io/name: n8n
-    ports:
-    - protocol: TCP
-      port: 5678
-    - protocol: TCP
-      port: 15008
-  - to:
-    - namespaceSelector:
-        matchLabels:
-          kubernetes.io/metadata.name: media
-      podSelector:
-        matchLabels:
-          app.kubernetes.io/name: maintainerr
-    ports:
-    - protocol: TCP
-      port: 15008
-  - to:
-    - namespaceSelector:
-        matchLabels:
-          kubernetes.io/metadata.name: media
-      podSelector:
-        matchLabels:
-          app.kubernetes.io/name: bazarr
-    ports:
-    - protocol: TCP
-      port: 6767
-    - protocol: TCP
-      port: 15008
-  - to:
-    - namespaceSelector:
-        matchLabels:
-          kubernetes.io/metadata.name: media
-      podSelector:
-        matchLabels:
-          app.kubernetes.io/name: radarr
-    ports:
-    - protocol: TCP
-      port: 7878
-    - protocol: TCP
-      port: 15008
-  - to:
-    - namespaceSelector:
-        matchLabels:
-          kubernetes.io/metadata.name: media
-      podSelector:
-        matchLabels:
-          app.kubernetes.io/name: sonarr
-    ports:
-    - protocol: TCP
-      port: 8989
-    - protocol: TCP
-      port: 15008
-  - to:
-    - namespaceSelector:
-        matchLabels:
-          kubernetes.io/metadata.name: media
-      podSelector:
-        matchLabels:
-          app.kubernetes.io/name: prowlarr
-    ports:
-    - protocol: TCP
-      port: 9696
-    - protocol: TCP
-      port: 15008
-  - to:
-    - namespaceSelector:
-        matchLabels:
-          kubernetes.io/metadata.name: langfuse
-      podSelector:
-        matchLabels:
-          app.kubernetes.io/name: langfuse
-          app.kubernetes.io/component: web
-    ports:
-    - protocol: TCP
-      port: 3000
-    - protocol: TCP
-      port: 15008
-  - to:
-    - namespaceSelector:
-        matchLabels:
-          kubernetes.io/metadata.name: nofx
-      podSelector:
-        matchLabels:
-          app.kubernetes.io/name: nofx
-          app.kubernetes.io/component: backend
-    ports:
-    - protocol: TCP
-      port: 8080
-    - protocol: TCP
-      port: 15008
-  - to:
-    - namespaceSelector:
-        matchLabels:
-          kubernetes.io/metadata.name: nofx
-      podSelector:
-        matchLabels:
-          app.kubernetes.io/name: nofx
-          app.kubernetes.io/component: frontend
-    ports:
-    - protocol: TCP
-      port: 80
-    - protocol: TCP
-      port: 15008
+  egress: []
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -199,6 +62,64 @@ spec:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: envoy-gateway-system
             io.cilium.k8s.policy.serviceaccount: envoy-monitoring-uptime-kuma-27777bf7
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            io.cilium.k8s.policy.serviceaccount: coredns
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            io.cilium.k8s.policy.serviceaccount: prometheus-kube-prometheus-prometheus
+            k8s:app.kubernetes.io/name: prometheus
+            k8s:operator.prometheus.io/name: prometheus-kube-prometheus-prometheus
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: automation
+            io.cilium.k8s.policy.serviceaccount: n8n
+            k8s:app.kubernetes.io/name: n8n
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: media
+            io.cilium.k8s.policy.serviceaccount: maintainerr
+            k8s:app.kubernetes.io/name: maintainerr
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: media
+            io.cilium.k8s.policy.serviceaccount: bazarr
+            k8s:app.kubernetes.io/name: bazarr
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: media
+            io.cilium.k8s.policy.serviceaccount: radarr
+            k8s:app.kubernetes.io/name: radarr
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: media
+            io.cilium.k8s.policy.serviceaccount: sonarr
+            k8s:app.kubernetes.io/name: sonarr
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: media
+            io.cilium.k8s.policy.serviceaccount: prowlarr
+            k8s:app.kubernetes.io/name: prowlarr
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: langfuse
+            io.cilium.k8s.policy.serviceaccount: langfuse
+            k8s:app.kubernetes.io/component: web
+            k8s:app.kubernetes.io/name: langfuse
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: nofx
+            io.cilium.k8s.policy.serviceaccount: nofx
+            k8s:app.kubernetes.io/component: backend
+            k8s:app.kubernetes.io/name: nofx
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: nofx
+            io.cilium.k8s.policy.serviceaccount: nofx-frontend
+            k8s:app.kubernetes.io/component: frontend
+            k8s:app.kubernetes.io/name: nofx
       toPorts:
         - ports:
             - {port: "15008", protocol: TCP}

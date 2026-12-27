@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:7674a441fa428721e77683edb1c6587dcabeab8eb49decbd62447129d6613861",
+  "pageVersion": "sha256:474774acfe1a35f468e40ca3cf0bdafd6e332a19dde67c6faf82f30d82acc75e",
   "claims": [
     {
       "id": "claim_e34b7110aa27441f8c4013ef038b2c2a",
@@ -77,7 +77,7 @@
           "version": "repo-file-v1:sha256:b07f95896f3b19fe94c71225a66f34705b2464054d69014ed24a196669be4093"
         },
         {
-          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L35-L47",
+          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L37-L49",
           "version": "repo-lines-v1:sha256:9afb1c77c68d82c82a94f43767b51bbad84e213fd50441a93bf8393fa7333688:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMwMmEwMzMyNjgxNjhlYjZmOThiMDRmMTg0MzUzYzFmOTkwNzM4MGRiMzQyMmJiYWVhNWU4OWM1YWU1NjU4MGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4MTRhMGEzN2UxNjIwMTA2NzYyZDFiYWFhYTU2ZDA4MjMyZjQyZWQ2NDI4MDE3YzA2ZGEyOTZhN2M3YTA2MDUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEzNTNlZTU3NDBlZWU3ODVkMTdiNjlkMWMwOTdkMWE5OGRlYTMxMTk2YmRiOTk3NTFjNTUxZDc0M2FiYmNhNjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUxOWVmMjc2OWM3NzkyYTJjNGZiNDRlYzk5ODVkOWI3NjM5ZTU2YTJiMTU0NmE2NWM1ZGM2NGRiNDg0MGQ3MTYifQ"
         }
       ]
@@ -181,10 +181,30 @@
           "version": "repo-lines-v1:sha256:1c3d28e975fdcd858dd7d874dd7b8c73a20e49537e0e983a42570a392a9afb61:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU4ZWMyZDlmZDYxYmZhMDdjMTMwY2EzOGM4YWE4OWNmMzA4NGZiNDRkNjJiYzJmMzRhNDljMzE2MjI3YzA4ODgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5MjA2NDE2OTg1ZGZkOTFiYzU4YThhOGRjMTcxNjBlN2M4NTVkMzcyMGI4NmYyNTE1ZGQ4ZmZjMmVlZDNlN2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFkNmViZTdmYTYxMDM3NGIyMzU3NTJmMzNkOWZkOWJjMmQzODlmNjk1ZTIzNzUyOTRmMmZjODZiZmIwNGE4MWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
+    },
+    {
+      "id": "claim_6ac659665dcc4d23b1299d578bbdf653",
+      "statement": "Uptime Kuma runs readiness and liveness checks against loopback TCP 3001.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/uptime-kuma/values.yaml#L106-L129",
+          "version": "repo-lines-v1:sha256:38cf8dd7c462d85964b3c8f9a70d945edb88dea483091c96b4148d3b336a048c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM2MDQ4MmZiMTAyMmYxMjc1M2UxODdkZDM2MDA0YTgyMzNkOTI3YWE3YmQ0MWRjOWMxNGJiYTE0OGQwNmE4YzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3ZGMwMzllYjBlOWZhNmVkYzlkMTRlZDhiZTY0ZjdiY2YwNDViZjkyMjIwYmM1YmRhNzE2NmJjN2Y0MGJiNzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMxM2U1NWJjYzU3NjkwM2NlMGEyNWE4ZmQyZTg2MmQ4OTgwMjY5OTk5Nzc0ZTM4ZWVhMDRlMDMxNjc5NzhhNjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ3NDgzMGMzZjIzYTk0NWQxN2M0NWU4NDFkM2FiOWE4OTIxOTUxNTU5YjA0NTU3NjMzNzNkMTRmOWRhOWRjMTkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_3aa4fea07c3e4ecb8cc3a9dbe1a0973a",
+      "statement": "Uptime Kuma permits DNS to CoreDNS and HBONE to the selected monitor service accounts.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/uptime-kuma/networkpolicy.yaml#L68-L125",
+          "version": "repo-lines-v1:sha256:fb5802e7b9641cca84df239b6fe56205f8f12e6bb23a178c32d39db519e608ec:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4MDk3M2E2NzRjMTk0MDYzYjFjNzE4OTE0YjFmMTY2ODBiYWM3NjNlMjAwYmMwMWNlNmZkYTZhOGExMWU3NzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1NjNlM2U1YzViZWY3MzllYjI3NWJhMDdkZTU0ODgzNTc4ODEwMjA3YTA4NjBlOGJiYjI5ZWM5Y2QyZWQ5MjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMyY2E3ZDA3MGI2NWE3MzUzODI0OGVmOTU1MzZmMDU1NzRhMGIwOGQ4YjBlYjExNDZmZDM3NWFjYWE4NDEwY2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRhOWYwMzg3ZmNlZjQxNTg1NWFhMDAxYzdkMzg3YzhmOGE4ZDM0ZjVjMTQ4YjBjOTdlODdiNjlhNDg1YmI0NGQifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T23:29:10.300Z"
+    "at": "2026-12-27T09:36:48.509Z"
   }
 }

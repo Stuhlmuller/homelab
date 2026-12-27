@@ -20,6 +20,10 @@ sources:
     resource: repo://clusters/homelab/apps/renovate/cronjob.yaml
   - id: openwiki-source-f7b4195d4d622f91da5cc07b
     resource: repo://clusters/homelab/apps/traefik/funnel.yaml
+  - id: openwiki-source-61e798cf947b9a3a35e82b26
+    resource: repo://clusters/homelab/apps/uptime-kuma/networkpolicy.yaml
+  - id: openwiki-source-99fea6a199573716aea7b0a0
+    resource: repo://clusters/homelab/apps/uptime-kuma/values.yaml
   - id: openwiki-source-bc5501a888006ce5c7f50d55
     resource: repo://clusters/homelab/platform/tailnet-dns/secondary.yaml
   - id: openwiki-source-11b0c1d09769ac6f8cf5b7b0
@@ -42,10 +46,10 @@ sources:
     resource: repo://projects/deluge-metrics/deluge-daemon-status-test.py
   - id: openwiki-source-10c0c61cbb86e3690d1b2247
     resource: repo://specs/005-retire-public-app-dns/spec.md
-generated: { by: "codex", at: "2026-12-26T23:29:10.300Z" }
+generated: { by: "codex", at: "2026-12-27T09:36:48.509Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T23:29:10.300Z
+    at: 2026-12-27T09:36:48.509Z
 ---
 
 # Validation Gates
@@ -1461,10 +1465,13 @@ live workload acceptance.
 
 ## Uptime Kuma validation
 
-The [Uptime Kuma policy](../../clusters/homelab/apps/uptime-kuma/networkpolicy.yaml)
-admits ambient kubelet checks from `169.254.7.127/32` on TCP 3001.
-Verify both HTTP probes and the Cilium ingress verdict after changes to the
-Uptime Kuma Pod or the mesh. Keep the existing client identities unchanged.
+The [Uptime Kuma probes](../../clusters/homelab/apps/uptime-kuma/values.yaml)
+run inside the container and fetch loopback TCP 3001. Check readiness and
+liveness after changes to the Pod or mesh. Verify the
+[Cilium policy](../../clusters/homelab/apps/uptime-kuma/networkpolicy.yaml)
+allows the CoreDNS identity on TCP and UDP 53 and the named monitor
+destinations over HBONE on TCP 15008. Exercise each active monitor from
+the application Pod. Keep paused targets stopped.
 
 The [scheduled backup](../../clusters/homelab/apps/uptime-kuma/backup-cronjob.yaml)
 uses its own tokenless account. Keep the existing deny-all backup policy.
