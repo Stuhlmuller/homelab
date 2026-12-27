@@ -191,11 +191,11 @@
       "completedRunId": "0e33ddad-1290-49d9-a639-d5110390205c"
     },
     "/openwiki/guides/talos-control-plane-maintenance.md": {
-      "gitHead": "a101a6637dedc3171e9da3b5623c37e333f82a8e",
-      "sourceFingerprint": "sha256:904c53107e6c09c68b48b98bfa35d0b022af8dad775da191dfc7cc4d3fa5bc6d",
-      "pageVersion": "sha256:8af82f57e5e77aae65cda1b2c2af107f9c86a5c4452411caca00f2a3c81b7b15",
+      "pageVersion": "sha256:4af11ab5fd4c8bff983f7b4c96b61949200505c0fcab032da9db6648543f687c",
       "completedBy": "codex",
-      "completedRunId": "5831fc2e-056f-446f-8cea-920323f1c8ff"
+      "completedRunId": "90f5d861-7c65-4e12-9e3e-0d5977417377",
+      "gitHead": "b2fa9d886c8c0fc2e6897d990d513851fad37f6b",
+      "sourceFingerprint": "sha256:3913cb6154e8501119a4cb81c2a1f9b039edfea92dd6db5bccffa1be2f1c9fd7"
     },
     "/openwiki/guides/terragrunt-pipelines.md": {
       "gitHead": "96acd6e1c92219e949153d23c22709b039ca6cd2",

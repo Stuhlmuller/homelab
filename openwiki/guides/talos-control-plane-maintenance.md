@@ -3,13 +3,15 @@ type: runbook
 title: "Talos Control-Plane Maintenance"
 description: "Talos Control-Plane Maintenance for the homelab."
 tags: [homelab, guides]
-generated: { by: "codex", at: "2026-12-26T05:38:31.103Z" }
+generated: { by: "codex", at: "2026-12-27T15:55:12.251Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T05:38:31.103Z
+    at: 2026-12-27T15:55:12.251Z
 sources:
   - id: openwiki-source-9b0614a106ed9d5c1e42b8c9
     resource: repo://clusters/homelab/talos/patches/controlplane-coredns-gitops-ownership.yaml
+  - id: openwiki-source-eae1a291efc0caf7241ea399
+    resource: repo://clusters/homelab/talos/patches/talos-1.11.6.yaml
 ---
 
 # Talos Control-Plane Maintenance
@@ -1101,13 +1103,34 @@ preflight, even with image pre-pulling disabled.
    Verify every node reports the target Kubernetes version before considering
    the Kubernetes upgrade complete.
 
-6. For a Talos upgrade, upgrade one node at a time, starting with workers:
+6. Upgrade one worker at a time. Follow the
+   [installer verification procedure](harbor-image-mirroring.md#independent-talos-boot-qualification)
+   and retain the target machine's factory schematic when required. Use the
+   reviewed repository and signed index digest for the selected version. The
+   [installer pin](../../clusters/homelab/talos/patches/talos-1.11.6.yaml)
+   illustrates the first hop. Omit the version tag in the live command.
+
+   Talos 1.11.3 [normalizes pulls](https://github.com/siderolabs/talos/blob/v1.11.3/internal/pkg/containers/image/image.go#L77-L90)
+   but [looks up the exact upgrade reference](https://github.com/siderolabs/talos/blob/v1.11.3/internal/pkg/install/install.go#L77-L85).
+   In an offline UEFI rehearsal, `repository:tag@sha256:…` caused a network
+   fetch after drain and cache unmount. The digest-only reference completed
+   the same upgrade from 1.11.3 to 1.11.6 with `--reboot-mode=powercycle`.
 
    ```sh
-   talosctl --talosconfig .talos/talosconfig \
-     --endpoints 10.1.0.199 \
-     --nodes <node-ip> \
-     upgrade --image ghcr.io/siderolabs/installer:<target-talos-version>
+   node='<node-ip>'
+   installer='<verified-installer-repository>@sha256:<verified-index-digest>'
+   talosctl --talosconfig .talos/talosconfig --endpoints 10.1.0.199 --nodes "$node" \
+     image pull --namespace system "$installer"
+   talosctl --talosconfig .talos/talosconfig --endpoints 10.1.0.199 --nodes "$node" \
+     image list --namespace system
+   ```
+
+   Stop unless the same row shows the exact `$installer` name and verified
+   digest. Confirm evacuation capacity and recovery readiness before proceeding.
+
+   ```sh
+   talosctl --talosconfig .talos/talosconfig --endpoints 10.1.0.199 --nodes "$node" \
+     upgrade --image "$installer"
    ```
 
    Wait for the node to return `Ready` and for Talos services to become healthy
