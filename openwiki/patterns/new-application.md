@@ -40,6 +40,15 @@ Use this checklist before adding a new runtime application.
 8. Document persistent storage, backup, and restore behavior before considering
    the app production-ready.
 
+## Image pulls and updates
+
+Use the [image automation defaults](../guides/image-automation.md#workload-images)
+as part of app registration. Check the rendered Pod templates, including
+chart-injected helpers, init containers, hooks and scheduled jobs. For each
+image, identify the Harbor repository, bootstrap digest, pull credential
+when needed, and update owner. Add Image Updater enrollment to the app's
+Terragrunt stack in the same change.
+
 ## Ingress Rule
 
 Traefik is deprecated for new routes. For each user-facing HTTP app, use
