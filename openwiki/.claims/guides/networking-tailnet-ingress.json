@@ -1,20 +1,24 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:0cd00c893547e77c368a3e7da4bbaeb5d9a5adf32bd890a265889300265c4b26",
+  "pageVersion": "sha256:b05f4a5c50a0d0cf8b82cd394949bf2ad8e2c79addfdfacec754a0b7e5621043",
   "claims": [
     {
       "id": "claim_5b975b195e7a4c00a95073ab9a524f7e",
       "statement": "Tailnet DNS restricts private lookups to approved names and Services.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L55-L75",
-          "version": "repo-lines-v1:sha256:94999dbf8fc12dc9fb0c2d80c405a9bb73d304ff1360d5b601668fc8e87994aa:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVkYjIxZWFlNWFlMDQ0OTg1MzM5YzMxNjIwYWEyZDgxZTM4YTVjNDkxZTgyMTY0NWE2MTU0MGU2MjU3MmRkOGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmMDE0MzRlNGEzNDk1MmIwN2IzNGVlYTg1M2E3NzJkYjMwMGRiYzM4MTc2NWI3ZDM2YWI1Y2RjMTA1M2NiNmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM4MjZkYjI1MTRlY2JhZmJkZDBhMWFmMGNjYmM5YzVhMDBmODQyNWZhMWY4NDE5M2Y3NjM3YTQ1ZTZjZTFiZGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRmZTA2NGRhYzEyZWJmMTYxOGUwMmE1MGJlNjJhZGIyN2YxY2I5ZmZhMzlmNjJkNTE1N2Q3ZDcxMzI2NDM1MWQifQ"
+          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L58-L70",
+          "version": "repo-lines-v1:sha256:62650851d3c8da6f04aceb3bb65c81fcf5641ab564d59f78b254d6d944255778:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM1ZWViNTYwY2JiNDEyZTBkODA2YjgwM2Q3Y2JmNjQ1OTQ1NDEzMTIyMzlkYzA2MWNkNzU4ZGZkMmU3ZWI2OWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVhOWU3NDkyOWNlZDFlNWZlNmJjM2FkNzNkOTQ0Mjc4NzFjZTdjZjczYWExZWQyNTE1ODM2MzcyMDExOTg0MTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJmNGYxZDI5NzM1MWMyZjM3MDE4YTkzNTU3ZjljNTAzODg5MGU3MTI3Y2UxMTkzNTQ0OTcwZjU5YzU5ZmNjMDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJlOWY5YzZmYTQ4NDdhMzg4YTQwNzE3NGQ3YjhiMjRlNDdkN2Y1NGNlZTlhYzBiMDJkNTkwNzZhZjliMzFmZjcifQ"
+        },
+        {
+          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L71-L76",
+          "version": "repo-lines-v1:sha256:d49f8fc841d14d79dab8a85505a0ab3fe6aafbe73f020315e4abc26b2572c1de:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzAyNzA0MzNkOTc4ODBjOWVjYTlmOTZkYjdmNTYzODM1Y2U2MzY3MDg4N2VhMGIzMzIyNTRlYzhjNTIxNmE3ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjkyODAyNTk4NGNlZjdlODBjYjViNmYxZTk0ZGI3NzU1NWEzMGRkMjQwY2NlMjQwODUzODZkMDYxMjA2YjRhNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzgzZjZmNWYyZTg2MmIxNjVjODllMDNiYTkzMGIyNDZhZjU4ZDI5OWY0OTQ5MTYzYTJkNjA1MDczMDZlZGEwMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDg3MjQ5MWZjZGRhNjc5Y2ZkZTg0Njc4NTNlZjc0MjBkMDA1NzEzZDliYzU2YjFlNGI3NDRiNGExYzA0ODlmYSJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T04:48:52.327Z"
+    "at": "2026-12-27T05:16:55.862Z"
   }
 }
