@@ -94,7 +94,7 @@ variable "image_update" {
   validation {
     condition = var.image_update == null ? true : alltrue([for image in var.image_update.images :
       !image.use_proxy_reader || can(regex(
-        "^harbor\\.stinkyboi\\.com/(proxy-ghcr|proxy-quay|proxy-dockerhub|proxy-dhi)/[a-z0-9]+(([._]|__|-+)[a-z0-9]+)*(/[a-z0-9]+(([._]|__|-+)[a-z0-9]+)*)*:[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$",
+        "^harbor\\.stinkyboi\\.com/(proxy-ghcr|proxy-quay|proxy-dockerhub|proxy-dhi|proxy-codeberg)/[a-z0-9]+(([._]|__|-+)[a-z0-9]+)*(/[a-z0-9]+(([._]|__|-+)[a-z0-9]+)*)*:[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$",
         image.image_name
       ))
     ])

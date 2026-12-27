@@ -54,6 +54,20 @@ inputs = {
         targetRevision = local.shared.target_revision
       }
     ]
+    syncPolicy = {
+      syncOptions = ["CreateNamespace=true", "ServerSideApply=true", "RespectIgnoreDifferences=true"]
+    }
+    # Keep completed recovery receipts when changing the image source for new Jobs.
+    ignoreDifferences = [for name in ["uptime-kuma-first-backup-v1", "uptime-kuma-restore-verification-v1"] : {
+      group     = "batch"
+      kind      = "Job"
+      namespace = "monitoring"
+      name      = name
+      jsonPointers = [
+        "/spec/template/spec/containers/0/image",
+        "/spec/template/spec/imagePullSecrets"
+      ]
+    }]
     info = [{
       name  = "rollout"
       value = "Private uptime monitoring uses local SQLite and NFS backups. Verify a fenced restore before changing the DHI runtime. Keep the Python backup image independently pinned."
