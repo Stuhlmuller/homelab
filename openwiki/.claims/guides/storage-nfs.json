@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:c1d356d86ecbd56ba7fd4e79adc743f39ef50e1444dd7dd4e53decbe9f741b32",
+  "pageVersion": "sha256:c0f990470ee5a407e59184cef5ab57e0fa05a115fcbf3b60d40b3ed04c0c44a1",
   "claims": [
     {
       "id": "claim_0c892e80af0141478bd286bcbb3f9366",
@@ -213,10 +213,20 @@
           "version": "repo-lines-v1:sha256:50f80f060c7a01fe2e765cf945a56b61a137f240234a1ffb28f14ee86e3a2ee7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgwODc0NGY4N2Y4ZDE4YTBiNTc0ZmVlMmQxNzY3NDZlZjFjM2JkNzg4MzE1YmZjYzhjYWM4MWMwYjJmZjI2MDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk0MzUzMjJkNTZhNGNhNTg3NGNkNmMzZWVlYzE2ZGZlZjMzYmNjNGExNmZiMmUzZDE5M2QwODVkMjBmZmE4MWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcwOTc2Njc3N2NmMDJlZTY2NTBlYWI0MmIwZjA4NjU1MWZiOWZiZTE4NzY4ODc1MmU5OTg2OTY0Njg5MTNhYTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
+    },
+    {
+      "id": "claim_9ff1c4ad262e4ab4baec28f9bbfb1cf0",
+      "statement": "The retained media-postgres-dhi18 volume binds a separate 20 GiB claim to /var/lib/media-postgres-dhi18 on acer.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/media-postgres/local-storage.yaml#L69-L123",
+          "version": "repo-lines-v1:sha256:fbc1740431642fdacd5abfd833727ef2a31b49b2e8e7615d6443006bd015e66c:eyJzZWxlY3RlZExpbmVDb3VudCI6NTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3NmFlMTQyNDI4ZTc1NGI2N2Q3ZDZlM2RmZGJlMWI0NDhmMGJhYzM1NWQ4ZmEyNGVjOTQ3MWUyMWQ5MGI0MzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkN2ZjYjNkNDc1MWE5OGZmZTI3NDE1M2UzOWVmYmJmNmRhODVkZjI3ZGRjYzlmMzc3NDE0YmUxYWFjOTE0YjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJlMzY4ODhiODkzYjk4NjZhNDdkMWVlMTg1OTc4NjViNjM1M2QwNjVkMjc0MTFjZWU2YTAyYjA4MjVjOWZjOTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T07:14:11.687Z"
+    "at": "2026-12-27T08:13:04.814Z"
   }
 }
