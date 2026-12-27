@@ -338,11 +338,11 @@
       "completedRunId": "c673c990-53ff-45a8-83f3-82cc417c17be"
     },
     "/openwiki/runbooks/descheduler.md": {
-      "gitHead": "ae7766ef6b9a17250d357daec126b00e58748d45",
-      "sourceFingerprint": "sha256:76e0d64a80f3f3a48a3df828b06919fb2358c3c84c72ba1926524d0a61640758",
-      "pageVersion": "sha256:204529ffdc882d7a9443c3758252f095e2973600777282b4fb7521f319459eff",
+      "pageVersion": "sha256:22af9cddc19512b6551c3b6b0fd21a15b4889732cf2169e7d1b58fc1d2b11043",
       "completedBy": "codex",
-      "completedRunId": "8adde693-59b5-4e78-9dd4-857c810d7927"
+      "completedRunId": "4833876f-7b0a-4892-b016-b5151b158965",
+      "gitHead": "1014e381dcfc9817a7aa6f1dcc2b7377eded5aef",
+      "sourceFingerprint": "sha256:ab2221686769f8d25ca276ff25186a0c8faa4ce3b5f2f375f6a7552883ef2a25"
     },
     "/openwiki/runbooks/feature-validation/retire-public-app-dns-cutover.md": {
       "gitHead": "e7694c67b2288c3d2f4b834a5d836e04221b0ffd",
@@ -443,11 +443,11 @@
       "completedRunId": "d9c93c67-30e6-4fc5-b7f0-ec4dd764c1a9"
     },
     "/openwiki/runbooks/tailnet-ingress.md": {
+      "gitHead": "27cbcc6106b2cd4bb9b7a1f060e0a26e8f399af0",
+      "sourceFingerprint": "sha256:933995a4de8cc8b4d26fc6376900656253f1f3ae460220bb6ce12910a874978a",
       "pageVersion": "sha256:b79b4fb5ac0644bc8c89c30023662f78b8fe107d6777a7d2fd44b992c8a410f2",
       "completedBy": "codex",
-      "completedRunId": "e89ba557-f1b0-4b3f-8d9c-5d6cadeccccd",
-      "gitHead": "27cbcc6106b2cd4bb9b7a1f060e0a26e8f399af0",
-      "sourceFingerprint": "sha256:933995a4de8cc8b4d26fc6376900656253f1f3ae460220bb6ce12910a874978a"
+      "completedRunId": "e89ba557-f1b0-4b3f-8d9c-5d6cadeccccd"
     },
     "/openwiki/runbooks/talos-control-plane-maintenance.md": {
       "gitHead": "1a16575dc6cb379b184c0bc9804519f4bc200831",
