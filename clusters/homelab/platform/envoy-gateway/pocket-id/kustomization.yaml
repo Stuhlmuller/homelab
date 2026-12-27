@@ -44,6 +44,10 @@ patches:
                 k8s:gateway.envoyproxy.io/owning-gateway-name: deluge
             - matchLabels:
                 k8s:io.kubernetes.pod.namespace: media
+                io.cilium.k8s.policy.serviceaccount: shelfmark
+                app.kubernetes.io/name: shelfmark
+            - matchLabels:
+                k8s:io.kubernetes.pod.namespace: media
                 io.cilium.k8s.policy.serviceaccount: seerr
                 app.kubernetes.io/name: seerr
             - matchLabels:
@@ -95,6 +99,7 @@ patches:
                   - cluster.local/ns/envoy-gateway-system/sa/envoy-media-sonarr-f3b53655
                   - cluster.local/ns/envoy-gateway-system/sa/envoy-media-prowlarr-0b4a5486
                   - cluster.local/ns/envoy-gateway-system/sa/envoy-media-deluge-7cd6f7ae
+                  - cluster.local/ns/media/sa/shelfmark
                   - cluster.local/ns/media/sa/seerr
                   - cluster.local/ns/monitoring/sa/grafana
                   - cluster.local/ns/harbor/sa/harbor-core

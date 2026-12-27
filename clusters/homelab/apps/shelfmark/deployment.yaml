@@ -91,6 +91,19 @@ spec:
         - name: app
           image: *shelfmark-image
           securityContext: *unprivileged
+          env:
+            - {name: AUTH_METHOD, value: oidc}
+            - {name: OIDC_BUTTON_LABEL, value: Pocket ID}
+            - {name: OIDC_DISCOVERY_URL, value: https://id.stinkyboi.com/.well-known/openid-configuration}
+            - {name: OIDC_CLIENT_ID, value: homelab-shelfmark}
+            - name: OIDC_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef: {name: shelfmark-oidc, key: password}
+            - {name: OIDC_SCOPES, value: "openid,profile,email,client_groups"}
+            - {name: OIDC_AUTO_PROVISION, value: "true"}
+            - {name: OIDC_USE_ADMIN_GROUP, value: "true"}
+            - {name: OIDC_GROUP_CLAIM, value: client_groups}
+            - {name: OIDC_ADMIN_GROUP, value: media-admins}
           ports:
             - {name: http, containerPort: 8084}
           startupProbe:
