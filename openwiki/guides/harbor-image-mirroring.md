@@ -18,6 +18,12 @@ sources:
     resource: repo://clusters/homelab/apps/mastodon/workloads.yaml
   - id: openwiki-source-849d359e3ab38b880496cf00
     resource: repo://clusters/homelab/platform/image-policy/images.json
+  - id: openwiki-source-328cec1e45e1e9c8afb2dc03
+    resource: repo://clusters/homelab/platform/multus-dhi-staged/kustomization.yaml
+  - id: openwiki-source-a9966080977199d451719c53
+    resource: repo://clusters/homelab/platform/multus-on-delete/kustomization.yaml
+  - id: openwiki-source-971338758b49abe187a243c6
+    resource: repo://clusters/homelab/platform/multus/multus.yaml
   - id: openwiki-source-eea58e4b9989eb27b14064c2
     resource: repo://clusters/homelab/talos/patches/harbor-mirrors-rollback.yaml
   - id: openwiki-source-712e4bb08269365e0892eba9
@@ -25,7 +31,7 @@ sources:
 generated: { by: "codex", at: "2026-12-27T10:51:13.307Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T10:51:13.307Z
+    at: 2026-12-27T10:57:47.981Z
 ---
 
 # Kubernetes images in Harbor
@@ -778,6 +784,13 @@ content on the installed Talos version. Prove a complete Harbor pull with the
 existing node reader while direct upstream access is blocked. Keep registry
 TLS and admission checks in place.
 
+The inactive [DHI overlay](../../clusters/homelab/platform/multus-dhi-staged/kustomization.yaml)
+selects the same hardened image for both slots and uses the kube-system
+Harbor proxy reader. Keep the upstream digest cached on every node for
+rollback. The mirror catalog entry for the upstream image does not cover
+the DHI digest. Verify the selected artifact separately before activation.
+
+
 Before the first reviewed activation, hold Application sync and verify the
 upstream `OnDelete` DaemonSet strategy with the existing images. Stage the
 Harbor selection for one daemon at a time. Restart only its Pod on the
@@ -785,6 +798,14 @@ selected node and verify the expected image digest, fresh primary Pod
 creation, a secondary Multus attachment, DNS, Kubernetes API and an
 authenticated Harbor pull. For Istio CNI and ztunnel also check ambient
 enrollment and a new HBONE connection. Verify each node before proceeding.
+
+Keep each selected node cordoned during replacement. In the isolated
+two-node recovery test, the worker and both networking DaemonSets reported
+Ready before Multus wrote its configuration. Check for both
+`/etc/cni/net.d/00-multus.conf` and `/etc/cni/net.d/05-cilium.conflist`
+and run the fresh Pod checks above on the cordoned node. Restore scheduling
+only after those checks pass, preserving any pre-existing cordon.
+
 
 On failure preserve the sync hold and revert to the upstream `OnDelete`
 selection. Restore only the affected node through authenticated direct LAN
