@@ -36,8 +36,18 @@ test_allows_seerr_tailscale_service_without_nodeports if {
 	count(violations) == 0
 }
 
+test_tailnet_proxy_resource_requests if {
+	tailnet_envoy_deployment("openclaw").envoyDeployment.container.resources.requests == {"cpu": "50m", "memory": "96Mi"}
+	every name in {"affine", "freqtrade", "home-assistant", "sonarr"} {
+		tailnet_envoy_deployment(name).envoyDeployment.container.resources.requests == {"cpu": "90m", "memory": "64Mi"}
+	}
+	every name in {"n8n", "seerr", "unverified"} {
+		tailnet_envoy_deployment(name).envoyDeployment.container.resources.requests == {"cpu": "90m", "memory": "96Mi"}
+	}
+}
+
 test_tailnet_proxy_pod_profiles if {
-	every name in {"adguard-admin", "affine", "dawarich", "deluge", "freqtrade", "grafana", "harbor", "home-assistant", "maintainerr", "pinchflat", "pocket-id", "prowlarr", "radarr"} {
+	every name in {"adguard-admin", "affine", "dawarich", "deluge", "freqtrade", "grafana", "harbor", "home-assistant", "maintainerr", "openclaw", "pinchflat", "pocket-id", "prowlarr", "radarr"} {
 		tailnet_envoy_pod(name) == portable_proxy_pod
 	}
 	tailnet_envoy_pod("unverified") == ambient_proxy_pod
