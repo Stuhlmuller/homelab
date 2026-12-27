@@ -385,7 +385,6 @@ tailnet_gateways := {
 	"langfuse": {"namespace": "langfuse", "hostname": "langfuse.stinkyboi.com"},
 	"litellm": {"namespace": "ai", "hostname": "litellm.stinkyboi.com"},
 	"maintainerr": {"namespace": "media", "hostname": "maintainerr.stinkyboi.com"},
-	"pinchflat": {"namespace": "media", "hostname": "pinchflat.stinkyboi.com"},
 	"n8n": {"namespace": "automation", "hostname": "n8n.stinkyboi.com"},
 	"freqtrade": {"namespace": "automation", "hostname": "freqtrade.stinkyboi.com"},
 	"pinchflat": {"namespace": "media", "hostname": "pinchflat.stinkyboi.com"},
@@ -478,7 +477,7 @@ tailnet_envoy_deployment(name) := {"envoyDeployment": {
 }
 
 tailnet_envoy_pod(name) := pod if {
-	name in {"affine", "deluge", "grafana", "home-assistant", "immich", "langfuse", "litellm", "maintainerr", "n8n", "opengym", "pinchflat", "seerr", "shelfmark", "sonarr", "uptime-kuma"}
+	name in {"affine", "deluge", "grafana", "home-assistant", "immich", "langfuse", "litellm", "maintainerr", "n8n", "opengym", "pinchflat", "prowlarr", "radarr", "seerr", "shelfmark", "sonarr", "uptime-kuma"}
 	pod := {
 		"labels": {
 			"istio.io/dataplane-mode": "ambient",

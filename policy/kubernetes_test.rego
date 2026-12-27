@@ -37,10 +37,10 @@ test_allows_seerr_tailscale_service_without_nodeports if {
 }
 
 test_tailnet_proxy_pod_profiles if {
-	every name in {"affine", "deluge", "grafana", "home-assistant", "maintainerr", "pinchflat"} {
+	every name in {"affine", "deluge", "grafana", "home-assistant", "maintainerr", "pinchflat", "prowlarr", "radarr"} {
 		tailnet_envoy_pod(name) == portable_proxy_pod
 	}
-	tailnet_envoy_pod("prowlarr") == ambient_proxy_pod
+	tailnet_envoy_pod("harbor") == ambient_proxy_pod
 }
 
 test_rejects_unreviewed_seerr_pod_profile if {
