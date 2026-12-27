@@ -30,6 +30,7 @@ patches:
           argocd.argoproj.io/sync-wave: "-1"
       spec:
         oidc:
+          scopes: [openid, client_groups]
           cookieNames:
             idToken: CalibreWebIdToken
         jwt:
@@ -53,7 +54,7 @@ patches:
                 jwt:
                   provider: pocket-id
                   claims:
-                    - name: groups
+                    - name: client_groups
                       valueType: StringArray
                       values: [media-admins]
   - target: {group: gateway.envoyproxy.io, kind: EnvoyProxy}
