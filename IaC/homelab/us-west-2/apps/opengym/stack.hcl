@@ -13,7 +13,7 @@ inputs = {
     "../../tailscale/argocd",
   ]
   image_update = {
-    paused = true
+    paused = false
     images = [{
       alias            = "api"
       image_name       = "harbor.stinkyboi.com/proxy-ghcr/duartesantos8/opengym-api:1.4.7"
