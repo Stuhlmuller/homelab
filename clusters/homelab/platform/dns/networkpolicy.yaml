@@ -91,6 +91,7 @@ spec:
                 - envoy-media-deluge-7cd6f7ae
                 - envoy-media-maintainerr-febc77d8
                 - envoy-media-pinchflat-8c458b9c
+                - envoy-media-shelfmark-d12cfe1b
                 - envoy-media-prowlarr-0b4a5486
                 - envoy-media-radarr-f1e44e77
                 - envoy-media-sonarr-f3b53655
@@ -209,6 +210,7 @@ spec:
                 - prowlarr
                 - radarr
                 - seerr
+                - shelfmark
                 - sonarr
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: monitoring

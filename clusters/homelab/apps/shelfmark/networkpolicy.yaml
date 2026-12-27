@@ -1,0 +1,90 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: shelfmark
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: shelfmark
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: shelfmark
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: shelfmark
+      io.cilium.k8s.policy.serviceaccount: shelfmark
+  enableDefaultDeny: {ingress: true, egress: true}
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+            k8s:gateway.envoyproxy.io/owning-gateway-name: shelfmark
+            k8s:gateway.envoyproxy.io/owning-gateway-namespace: media
+            io.cilium.k8s.policy.serviceaccount: envoy-media-shelfmark-d12cfe1b
+      toPorts:
+        - ports: [{port: "15008", protocol: TCP}]
+    - fromCIDR: [169.254.7.127/32]
+      toPorts:
+        - ports: [{port: "8084", protocol: TCP}]
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+            io.cilium.k8s.policy.serviceaccount: coredns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: media
+            io.cilium.k8s.policy.serviceaccount: prowlarr
+      toPorts:
+        - ports: [{port: "15008", protocol: TCP}]
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: media
+            io.cilium.k8s.policy.serviceaccount: deluge
+      toPorts:
+        - ports: [{port: "8112", protocol: TCP}]
+    - toFQDNs:
+        - matchName: openlibrary.org
+        - matchName: covers.openlibrary.org
+      toPorts:
+        - ports: [{port: "443", protocol: TCP}]
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: shelfmark
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: shelfmark
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: shelfmark
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: shelfmark
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: [cluster.local/ns/envoy-gateway-system/sa/envoy-media-shelfmark-d12cfe1b]
+      to:
+        - operation:
+            ports: ["8084"]
