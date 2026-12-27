@@ -159,8 +159,21 @@ inputs = {
           "dex.config" = <<-EOT
             connectors:
               - type: oidc
+                id: pocket-id
+                name: Pocket ID
+                config:
+                  issuer: https://id.stinkyboi.com
+                  clientID: homelab-argocd
+                  clientSecret: $argocd-oidc:password
+                  pkceChallenge: S256
+                  scopes: [openid, profile, email, client_groups]
+                  claimMapping:
+                    groups: client_groups
+                  insecureEnableGroups: true
+                  allowedGroups: [infrastructure-admins]
+              - type: oidc
                 id: oidc
-                name: OIDC
+                name: Microsoft Entra
                 config:
                   issuer: ${local.oidc_sso_issuer}
                   clientID: ${format("$%s:clientID", local.oidc_sso_secret_name)}
@@ -186,7 +199,7 @@ inputs = {
 
         rbac = {
           "policy.default" = "role:readonly"
-          "policy.csv"     = "g, ${local.oidc_sso_admin_group}, role:admin\ng, ${local.oidc_sso_admin_entra_object_id}, role:admin\n"
+          "policy.csv"     = "g, infrastructure-admins, role:admin\ng, ${local.oidc_sso_admin_group}, role:admin\ng, ${local.oidc_sso_admin_entra_object_id}, role:admin\n"
           scopes           = "[groups]"
         }
       }
