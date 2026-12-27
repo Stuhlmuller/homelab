@@ -157,6 +157,7 @@ spec:
     - toFQDNs:
         - matchName: codeberg.org
         - matchName: registry.k8s.io
+        - matchName: us-west1-docker.pkg.dev
         - matchName: us-west2-docker.pkg.dev
         # Docker Hub endpoint, token service, and blob delivery.
         - matchName: hub.docker.com
