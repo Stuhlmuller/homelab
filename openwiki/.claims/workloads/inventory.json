@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:0754c69a5281d5438447a76cbd456a68d558f57ffba142639a6dcb1a5adde1cc",
+  "pageVersion": "sha256:63ce9edf439aa16997871cffdb1261471867e6b5988afb1d996c63783c1fa311",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
@@ -470,7 +470,7 @@
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/freqtrade/config.json",
-          "version": "repo-file-v1:sha256:d7acc6764db403d37f0d3c176367da365f1749ad5fb7ffbded70d79b45806c88"
+          "version": "repo-file-v1:sha256:7a5b45040b865031fba232ce0ffb168498a13091a562835e71e8883b20d55c3c"
         },
         {
           "resource": "repo://clusters/homelab/apps/freqtrade/deployment.yaml",
@@ -480,11 +480,11 @@
     },
     {
       "id": "claim_d67a23d3e2dc4aa894dd1c8ca5020be9",
-      "statement": "The daily paper-trading strategy enters on a breakout above the preceding 20-session high and 100-session average, exits on a break below the preceding 10-session low, and sets a 12% stop.",
+      "statement": "The daily paper-trading strategy enters above the 200-day moving average with positive 90-day momentum, exits below the average or with negative 30-day momentum, and uses a 12% stop.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/freqtrade/strategy.py",
-          "version": "repo-file-v1:sha256:817456727714fc9ca3434da22d1ba467940b3cb461de7cca1b68be5a113e4a99"
+          "resource": "repo://clusters/homelab/apps/freqtrade/strategy.py#L9-L31",
+          "version": "repo-lines-v1:sha256:1179378260c74a893dafa7831f5962f8f181024955003db4e34d59a61b6ca78e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmYjU1N2FhNjA0ZWZmZjI1YTZiYTIwODBiYmM2ZGY2OTJlMDM4NGIzYjJlZWZkOGJmOTA0MzhiODZkMmQ2OGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA3YTRkNTk1Mzk5NDIzNWU2YTFkOTAzNmIwODY2MjcyODA1YjdjNGYzMjEyOTI0NDcwODk5ZGRiZTY5MzI1MjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMzOWZlODgzYzY5OTQzNWE3OWNhODBhYTg0ZjY1ZDM1ODg3NjAxMmE4Y2M2NmRmZTM4MGJjMGIxOTBjZDI1OWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdjOWIwZjU0MjcxMzRiMTliMDQ2MzVjY2JiMTgyNTIwYzg2ZWMxMzMyMzc4ODdmYjYyNjc4ZjgyMzIyMmFkOWIifQ"
         }
       ]
     },
@@ -559,6 +559,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T06:43:20.911Z"
+    "at": "2026-12-27T07:08:30.058Z"
   }
 }
