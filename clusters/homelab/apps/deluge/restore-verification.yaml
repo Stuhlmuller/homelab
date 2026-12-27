@@ -129,7 +129,7 @@ spec:
                 - {name: scratch, mountPath: /scratch}
                 - {name: rehearsal, mountPath: /rehearsal, readOnly: true}
             - name: deluge
-              image: &delugeImage harbor.stinkyboi.com/mirror/lscr.io/linuxserver/deluge:18.04.1@sha256:0ac8716243944d28890565f759c7cedfc9e36a3fd5a827c9d0927abc0c8f97c9
+              image: &delugeImage harbor.stinkyboi.com/proxy-ghcr/linuxserver/deluge:18.04.1@sha256:0ac8716243944d28890565f759c7cedfc9e36a3fd5a827c9d0927abc0c8f97c9
               restartPolicy: Always
               command: [/bin/sh, -ec, "exec /bin/sh /rehearsal/run-qnap-deluge.sh >/dev/null 2>&1"]
               env:

@@ -48,10 +48,10 @@ sources:
     resource: repo://clusters/homelab/talos/patches/harbor-registry-host.yaml
   - id: openwiki-source-e92c96f4bbaf34c13dc8939e
     resource: repo://IaC/homelab/us-west-2/apps/harbor-runtime/stack.hcl
-generated: { by: "codex", at: "2026-12-26T23:29:10.300Z" }
+generated: { by: "codex", at: "2026-12-27T05:09:33.144Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T23:29:10.300Z
+    at: 2026-12-27T05:09:33.144Z
 ---
 
 # Harbor Private OCI Registry
@@ -102,24 +102,15 @@ manifest alone cannot prove the current layer delivery path.
 
 Core also discovers the configured
 Chainguard replication source, and Jobservice transfers its images from
-`cgr.dev` and its exact blob redirect host. Jobservice also pulls
-`n8n-io/n8n:stable` from `ghcr.io` and `pkg-containers.githubusercontent.com`
-every ten minutes. The native `n8n-stable` rule reuses the verified GHCR
-registry and preserves the public upstream path as `mirror/n8n-io/n8n`.
-The private `homelab` updater requires locally signed single-name images.
-Keep this third-party image in the upstream mirror.
-Listing all upstream tags through the proxy exceeded Image Updater’s
-ten-second timeout. Verify the local stable digest against GHCR before
-enrollment. To pause imports, disable the rule in bootstrap and reconcile.
-The [native GHCR policies](../../clusters/homelab/apps/harbor/runtime/reconcile_registry.py)
-also copy only `latest` from LinuxServer Bazarr, Deluge, Prowlarr, Radarr and
-Sonarr into `mirror/linuxserver/<app>` and Renovate into
-`mirror/renovatebot/renovate`. Home Assistant and AFFiNE publish
-`stable` instead. Publishing a channel leaves any workload pause intact.
-Stagger these ten-minute schedules
-by one minute per repository. Bazarr repeatedly hit the proxy tag-list
-timeout even with digest tracking. The local repository lets Image Updater
-list the release channel without enumerating upstream build tags.
+`cgr.dev` and its exact blob redirect host.
+
+n8n, the LinuxServer media apps and Renovate pull pinned digests through
+`proxy-ghcr`. The promotion adapter limits channel discovery to configured
+tags so Image Updater avoids listing every upstream build. For LinuxServer
+releases it verifies the index, platform manifests and image configurations
+before comparing release labels. Keep the private `homelab` project for
+locally signed images. The [native GHCR policies](../../clusters/homelab/apps/harbor/runtime/reconcile_registry.py)
+control any remaining scheduled imports into `mirror`.
 
 Before switching a consumer, compare the mirror manifest digest against
 GHCR and verify the cluster platform pull. Keep the previous image until
