@@ -101,7 +101,10 @@ spec:
           command: [/lsiopy/bin/python, -B, /scripts/import.py]
           readinessProbe:
             exec:
-              command: [/bin/sh, -ec, "test -w /spool/.shelfmark-imported && test -x /spool/.shelfmark-imported"]
+              command:
+                - /bin/sh
+                - -ec
+                - test -w /spool && test -w /spool/.shelfmark-imported && test -x /spool/.shelfmark-imported
             periodSeconds: 10
           livenessProbe:
             exec:
