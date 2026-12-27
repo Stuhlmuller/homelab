@@ -20,10 +20,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/seerr/stack.hcl
   - id: openwiki-source-c0298bf2a9abe434d64356e2
     resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf
-generated: { by: "codex", at: "2026-12-27T05:09:33.144Z" }
+generated: { by: "codex", at: "2026-12-27T06:32:55.971Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T05:09:33.144Z
+    at: 2026-12-27T06:32:55.971Z
 ---
 
 # Argo CD Image Updater
@@ -854,7 +854,7 @@ Grafana uses `monitoring/grafana-backup`, Uptime Kuma uses
 [n8n](../architecture/storage-and-state.md#n8n-postgresql-18-migration)
 uses `automation/n8n-postgres-backup`. For a shared CloudNativePG
 client tag, Image Updater checks each active consumer’s backup before promotion.
-These include the n8n and Pocket ID jobs above and `harbor/harbor-postgres-backup`.
+The supported jobs include n8n, Pocket ID, `harbor/harbor-postgres-backup` and the LiteLLM restore check below. When media uses the tag, its restore verification must follow its latest backup.
 LiteLLM waits for the [database restore check](../../clusters/homelab/apps/litellm/backup/backup.yaml)
 in `ai/litellm-postgres-backup`. A successful dump alone cannot release the image.
 Langfuse web, worker, ClickHouse, pgvector (Docker Hub and DHI) and Valkey wait for the
