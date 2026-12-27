@@ -3,6 +3,12 @@ kind: HTTPRoute
 metadata:
   name: freqtrade
   namespace: automation
+  annotations:
+    gethomepage.dev/name: Freqtrade
+    gethomepage.dev/group: AI and Automation
+    gethomepage.dev/icon: mdi-chart-line
+    gethomepage.dev/description: View simulated trades in FreqUI.
+    gethomepage.dev/href: https://freqtrade.stinkyboi.com
 spec:
   parentRefs:
     - name: freqtrade
