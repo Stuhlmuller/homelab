@@ -93,11 +93,11 @@
       "completedRunId": "ee0d6bab-44d5-4c16-aad7-478d46a42714"
     },
     "/openwiki/guides/harbor-image-mirroring.md": {
-      "gitHead": "42c95f22852148aeb3ec0d7f0147738afe6eb0dc",
-      "sourceFingerprint": "sha256:f82475b123ccf32f11663f769c0824da29589b876584f2b8e550ef62724ba3aa",
-      "pageVersion": "sha256:1def78f2fba07ef45f41a20afade0bd142481dd384dc9926518f6a21b2cbea8a",
+      "pageVersion": "sha256:520127bbe21f62ded2451269f3f348698850402dbb83a55569db49e1a8d8f59b",
       "completedBy": "codex",
-      "completedRunId": "e00fb902-ed0a-4b43-ad22-ed3f25b1307e"
+      "completedRunId": "c7c6e281-ea4f-4732-bfd2-aedca1cc7583",
+      "gitHead": "0d6023a53f6f40a492e750cdd87b69845d6550dc",
+      "sourceFingerprint": "sha256:41e15aef2d5f6300a805619334de32e89deeeaed4b92ff1af3765964a272fe3c"
     },
     "/openwiki/guides/harbor-tailscale-production.md": {
       "gitHead": "929ee74b48593dbb7da2f7e52f7cb46cafff7cf2",
