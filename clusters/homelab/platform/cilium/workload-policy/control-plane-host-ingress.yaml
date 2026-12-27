@@ -319,6 +319,7 @@ spec:
                 - prowlarr-tailnet
                 - radarr-tailnet
                 - seerr-tailnet
+                - shelfmark-tailnet
                 - sonarr-tailnet
                 - uptime-kuma-tailnet
         - matchLabels:

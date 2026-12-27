@@ -23,6 +23,7 @@ resources:
   - deluge
   - maintainerr
   - pinchflat
+  - shelfmark
   - prowlarr
   - radarr
   - sonarr
