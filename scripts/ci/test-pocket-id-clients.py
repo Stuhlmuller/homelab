@@ -4,6 +4,7 @@ import runpy
 import subprocess
 import unittest
 from pathlib import Path
+from unittest.mock import Mock, patch
 
 clients = runpy.run_path(str(Path(__file__).resolve().parents[1] / "pocket-id-clients.py"))
 
@@ -55,6 +56,19 @@ class ClientRegistrationTest(unittest.TestCase):
 
         with self.assertRaisesRegex(ValueError, "membership"):
             clients["register"](api, "deluge", "owner", "unused", media=True)
+
+    def test_maintainerr_registers_only_the_media_admin_client(self):
+        register = clients["register_maintainerr"]
+        password = Mock(return_value="generated-placeholder")
+        provision = Mock()
+        with patch.dict(register.__globals__, {"password": password, "provision_client": provision}):
+            register(self.fail, "owner")
+
+        password.assert_called_once_with("media", "maintainerr.oidc", "client-secret")
+        provision.assert_called_once_with(
+            self.fail, "maintainerr", "generated-placeholder", "owner",
+            ("media-admins",), ["https://maintainerr.stinkyboi.com/oauth2/callback"],
+        )
 
     def test_empty_group_is_rejected_without_assignment(self):
         reads = []

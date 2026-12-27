@@ -58,6 +58,29 @@ depend on them.
 - Commit maintained configuration, reproducible generators, and deterministic
   test inputs. Keep generated output and operator receipts outside Git.
 
+## Hexagonal Architecture and Contract-First Development
+
+Use [Hexagonal Architecture](https://alistair.cockburn.us/hexagonal-architecture)
+and [Contract-First Development](https://openpracticelibrary.com/practice/contract-first-development/)
+for new capabilities and substantial changes to maintained applications and
+operator tools.
+
+1. Define the contract before implementing the behavior. Describe the use
+   case's inputs, outputs, and failure cases. For an API, event, or CLI with
+   external consumers, update its schema or specification first and check
+   compatibility with existing consumers.
+2. Keep use-case logic in the application core. Let inbound adapters translate
+   HTTP requests, CLI arguments, or events into use-case calls. Define outbound
+   ports in terms of what the core needs. Implement calls to Kubernetes, the
+   filesystem, or external services in adapters and wire them at the entry point.
+3. Test use cases without starting infrastructure. Verify changed adapters
+   against the contracts they expose or implement.
+
+Follow the existing layout and introduce ports at actual boundaries. For
+declarative infrastructure, define the contract in the existing native
+interface, such as OpenTofu module inputs and outputs, Helm values schemas, or
+Kubernetes CRD schemas. Keep the change scoped to the capability being changed.
+
 ## Repository OpenWiki Policy
 
 Link new pages from wiki navigation and point source-tree guides to the

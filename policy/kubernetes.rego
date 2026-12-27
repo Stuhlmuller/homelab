@@ -387,6 +387,8 @@ tailnet_gateways := {
 	"maintainerr": {"namespace": "media", "hostname": "maintainerr.stinkyboi.com"},
 	"pinchflat": {"namespace": "media", "hostname": "pinchflat.stinkyboi.com"},
 	"n8n": {"namespace": "automation", "hostname": "n8n.stinkyboi.com"},
+	"freqtrade": {"namespace": "automation", "hostname": "freqtrade.stinkyboi.com"},
+	"pinchflat": {"namespace": "media", "hostname": "pinchflat.stinkyboi.com"},
 	"prowlarr": {"namespace": "media", "hostname": "prowlarr.stinkyboi.com"},
 	"radarr": {"namespace": "media", "hostname": "radarr.stinkyboi.com"},
 	"sonarr": {"namespace": "media", "hostname": "sonarr.stinkyboi.com"},
@@ -569,6 +571,7 @@ deny contains msg if {
 			"harbor-proxy-quay-pull": "/homelab/harbor/proxy-quay-pull-password",
 		},
 		"media": {
+			"harbor-proxy-dhi-pull": "/homelab/harbor/proxy-dhi-pull-password",
 			"seerr-harbor-pull": "/homelab/harbor/proxy-ghcr-pull-password",
 			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
 			"harbor-proxy-ghcr-pull": "/homelab/harbor/proxy-ghcr-pull-password",
@@ -590,6 +593,7 @@ deny contains msg if {
 		"fleet": {"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password"},
 		"cert-manager": {"harbor-proxy-quay-pull": "/homelab/harbor/proxy-quay-pull-password"},
 		"ai": {
+			"harbor-proxy-dhi-pull": "/homelab/harbor/proxy-dhi-pull-password",
 			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
 			"harbor-proxy-ghcr-pull": "/homelab/harbor/proxy-ghcr-pull-password",
 		},

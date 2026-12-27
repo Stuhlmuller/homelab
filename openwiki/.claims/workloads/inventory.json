@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4ed88457f61f530ef3a1739aadd891eb8d71f539123caac68f5757e183d287b4",
+  "pageVersion": "sha256:cc7d1773ab6d634169a6d03eba4ff106410d986c497c83ecda2609d54d1a11ca",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
@@ -319,7 +319,7 @@
       "statement": "Maintainerr requests one replica and declares reconciliation and SQLite backup jobs in its Kustomization.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/maintainerr/kustomization.yaml#L14-L19",
+          "resource": "repo://clusters/homelab/apps/maintainerr/kustomization.yaml#L15-L20",
           "version": "repo-lines-v1:sha256:741c0a33af953aa5b9fe1d100670b8d7214f6f7cf4752f29c798ed3f63056b29:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzVhZGY5ZmNjNWE0MmQxZmE3M2JjYTJjZDNlOTAxNmIwYjEyNzg0Yjk2NDQ1Mjk1ZTY1NjE4MDIyNjcxNGQwZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzI5YTViMGIyYWVlNmRjMzQ2YjQ2NjRlNDg5YzhmYWI1NTJhNzQzYTIzOTMwZGNkNDM1MmMxMzc3YWQ0NGFjNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjZmNGY3ZTVhNTc4NjJkNDZmNjhjMjRlMTNiN2FhOTg2MGViZDY5YWZhZGYyNzQyMDUzOTIzYTkxZjNlZDE4ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGY5M2E4NzBlYWQ5MmI1NTlhNTM5MGFlYzE2YWYxNDAyMGFhODllZmIyNTRlZTQxMmU2NzBhY2E2MTdlYWNhNCJ9"
         },
         {
@@ -466,15 +466,15 @@
     },
     {
       "id": "claim_969370efcb7a48a9bae8254831ebf707",
-      "statement": "Freqtrade runs as a headless, single-replica Kraken spot paper-trading workload with explicit dry-run mode, a simulated USD 1,000 wallet, USD 450 stakes, and at most two open positions.",
+      "statement": "Freqtrade runs as a single-replica Kraken spot paper-trading workload with explicit dry-run mode, a simulated USD 1,000 wallet, USD 450 stakes, and at most two open positions.",
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/freqtrade/config.json",
-          "version": "repo-file-v1:sha256:1783ce10ff5f59bf27be87634dfcedf1b91cd655ca24862480ba10d8dbfcc202"
+          "version": "repo-file-v1:sha256:d7acc6764db403d37f0d3c176367da365f1749ad5fb7ffbded70d79b45806c88"
         },
         {
           "resource": "repo://clusters/homelab/apps/freqtrade/deployment.yaml",
-          "version": "repo-file-v1:sha256:58be462afd5b402c54d22e692384c1dcf06269f62d91a6eaebd2bff535ddde46"
+          "version": "repo-file-v1:sha256:6b7f136dd783524d9cbdb9e0683a536bee886ee7a891c3b7ea11025aa5704956"
         }
       ]
     },
@@ -494,17 +494,39 @@
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/freqtrade/deployment.yaml",
-          "version": "repo-file-v1:sha256:58be462afd5b402c54d22e692384c1dcf06269f62d91a6eaebd2bff535ddde46"
+          "version": "repo-file-v1:sha256:6b7f136dd783524d9cbdb9e0683a536bee886ee7a891c3b7ea11025aa5704956"
         },
         {
           "resource": "repo://clusters/homelab/apps/freqtrade/local-storage.yaml",
           "version": "repo-file-v1:sha256:5330a52a97d3129141edaf74105ee19925d97cac16b5916e315154fdba9d4aa7"
         }
       ]
+    },
+    {
+      "id": "claim_a9224f1c8a5b4842b5bab2260ab102f0",
+      "statement": "FreqUI uses a dedicated private Tailscale Gateway, a generated application password and tokens, and an API Service restricted to its Envoy proxy identity.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/freqtrade/httproute.yaml",
+          "version": "repo-file-v1:sha256:20cee46ad43fd6fd9656aa8257a3dab88ed2f6ae84ccc296875db2e5401ade6d"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/freqtrade/kustomization.yaml",
+          "version": "repo-file-v1:sha256:54316eeb23576b4e90610cf13b692333e0dfcf5a1bf076bb8517581802dd3c33"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/freqtrade/networkpolicy.yaml",
+          "version": "repo-file-v1:sha256:1684de6e17d8b0ea49b1c78d76033a756afed0fa63da930147f321d7e22ff2c5"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/freqtrade/secret.yaml",
+          "version": "repo-file-v1:sha256:8a000352aec30238abc49acadb35c87e3406e825e5d56595b686aed304cc0a3f"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T06:23:11.426Z"
+    "at": "2026-12-27T06:28:55.484Z"
   }
 }

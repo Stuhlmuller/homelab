@@ -3,8 +3,15 @@ locals {
 }
 
 inputs = {
-  defaults     = local.shared.argocd_defaults
-  dependencies = ["../../platform-dns/argocd"]
+  defaults = local.shared.argocd_defaults
+  dependencies = [
+    "../../external-secrets/argocd",
+    "../../cert-manager/argocd",
+    "../../istio/argocd",
+    "../../platform-dns/argocd",
+    "../../platform-envoy-gateway/argocd",
+    "../../tailscale/argocd",
+  ]
   spec = {
     destination = {
       namespace = "automation"
