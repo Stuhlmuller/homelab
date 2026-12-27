@@ -11,6 +11,7 @@ resources:
   - httproute.yaml
   - networkpolicy.yaml
   - recovery.yaml
+  - backup.yaml
   - secret.yaml
   - storage.yaml
 configMapGenerator:
