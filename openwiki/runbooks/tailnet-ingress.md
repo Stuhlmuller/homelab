@@ -40,24 +40,30 @@ sources:
     resource: repo://clusters/homelab/components/publish-gateway/kustomization.yaml
   - id: openwiki-source-c071f0a75793c76e7f880496
     resource: repo://clusters/homelab/platform/dns/coredns-configmap.yaml
+  - id: openwiki-source-849d359e3ab38b880496cf00
+    resource: repo://clusters/homelab/platform/image-policy/images.json
   - id: openwiki-source-3da7bf28133d942adad8247a
     resource: repo://clusters/homelab/platform/tailnet-dns/harbor-reader.yaml
   - id: openwiki-source-bc5501a888006ce5c7f50d55
     resource: repo://clusters/homelab/platform/tailnet-dns/secondary.yaml
   - id: openwiki-source-11b0c1d09769ac6f8cf5b7b0
     resource: repo://clusters/homelab/platform/tailnet-dns/values.yaml
+  - id: openwiki-source-39361a18d9768ea863a2c472
+    resource: repo://clusters/homelab/talos/patches/harbor-registry-host.yaml
   - id: openwiki-source-421df7c5b165f405b1e593c4
     resource: repo://IaC/homelab/us-west-2/apps/adguard/stack.hcl
   - id: openwiki-source-5468c1818da014a646ad7cc8
     resource: repo://IaC/homelab/us-west-2/apps/platform-storage/stack.hcl
   - id: openwiki-source-7caf2808e7e765d8ee6ecc56
     resource: repo://IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl
+  - id: openwiki-source-4a772b7ab857e16b8d15a723
+    resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/variables.tf
   - id: openwiki-source-10c0c61cbb86e3690d1b2247
     resource: repo://specs/005-retire-public-app-dns/spec.md
-generated: { by: "codex", at: "2026-12-27T05:06:10.781Z" }
+generated: { by: "codex", at: "2026-12-27T05:12:06.450Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T05:06:10.781Z
+    at: 2026-12-27T05:12:06.450Z
 ---
 
 # Tailnet And App Ingress
@@ -531,22 +537,30 @@ Each Service's hostname annotation must match the resolver allowlist and the
 corresponding HTTPS route. Unmatched address queries and non-address records
 go to public resolvers. The selected Gateway or Traefik route owns HTTPS.
 
-The `tailnet-dns` Application uses the Harbor Helm package
-`k8s-gateway:4.0.0`. The [chart publisher](../guides/harbor-image-mirroring.md#helm-charts)
-fetches the upstream chart by its reviewed OCI manifest digest. Before a
-source change, check tag immutability, pull the package with the Harbor
-reader and match the reviewed SHA-256 and rendered manifests. Verify the
-Argo CD repository credential and both running resolvers.
+The `tailnet-dns` Application uses the `k8s-gateway:4.0.0` chart through
+Harbor’s Codeberg proxy. The resolver values select the digest-pinned
+`k8s_gateway:1.9.0` image through the same proxy project. Talos reaches
+Harbor through its [private registry host mapping](../guides/harbor-image-mirroring.md#private-talos-registry-route),
+independently of the resolver. The December 27, 2026 preflight verified the
+pinned index, amd64 manifest and all image blobs through the private registry
+Service.
 
-For the resolver image migration, the registration pauses Image Updater on
-the existing pinned mirror image. Require the `harbor-proxy-codeberg-pull`
-ExternalSecret to be Ready in both `argocd` and `tailnet-dns`, and confirm
-the live updater ignores all tags before switching the resolver repository.
-The Argo CD reader authenticates the local promotion endpoint. The workload
-will use the reader in its own namespace. Keep the pinned mirror copy for
-rollback.
+Before switching, verify the `harbor-proxy-codeberg-pull` ExternalSecret is
+Ready in both `argocd` and `tailnet-dns`, both existing resolver Pods are
+Ready, and the live updater ignores all tags. The
+[paused source handoff](../guides/argocd-image-updater.md#change-selectors-pause-and-edit-sources)
+removes the updater registration only after reconciliation of the pause.
+Require the saved plan to retain the existing Application and chart. The
+workload uses the reader in its own namespace.
 
-Argo CD can reconcile immediately after the registration changes. Require
+During rollout, keep two Ready resolver replicas and verify the new Pods
+use the approved digest on separate nodes. Verify both Service proxies give
+the expected private and forwarded answers before reenrolling the updater.
+Retain the [pinned mirror copy](../../clusters/homelab/platform/image-policy/images.json)
+for rollback. If needed, restore that repository at the same digest through
+the paused handoff and repeat the readiness and DNS checks.
+
+For a chart-only source change, require
 a clean comparison with no prune candidates and an encrypted plan that
 changes only the first chart source. Apply only this registration. Stop if
 the fresh comparison differs from the expected inventory. Once Synced,
