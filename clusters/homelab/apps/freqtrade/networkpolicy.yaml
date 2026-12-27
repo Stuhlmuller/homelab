@@ -19,6 +19,15 @@ spec:
     matchLabels:
       app.kubernetes.io/name: freqtrade
       io.cilium.k8s.policy.serviceaccount: freqtrade
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+            k8s:gateway.envoyproxy.io/owning-gateway-name: freqtrade
+            k8s:gateway.envoyproxy.io/owning-gateway-namespace: automation
+            io.cilium.k8s.policy.serviceaccount: envoy-automation-freqtrade-2b7deab8
+      toPorts:
+        - ports: [{port: "15008", protocol: TCP}]
   egress:
     - toEndpoints:
         - matchLabels:
@@ -37,3 +46,31 @@ spec:
       toPorts:
         - ports:
             - {port: "443", protocol: TCP}
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: freqtrade
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: freqtrade
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: freqtrade
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: freqtrade
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: [cluster.local/ns/envoy-gateway-system/sa/envoy-automation-freqtrade-2b7deab8]
+      to:
+        - operation:
+            ports: ["8080"]

@@ -1,0 +1,13 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: freqtrade-tailnet
+  namespace: envoy-gateway-system
+  annotations:
+    homelab.rst.io/proxy-service-account: envoy-automation-freqtrade-2b7deab8
+spec:
+  podSelector:
+    matchLabels:
+      gateway.envoyproxy.io/owning-gateway-name: freqtrade
+      gateway.envoyproxy.io/owning-gateway-namespace: automation
+  policyTypes: [Ingress, Egress]
