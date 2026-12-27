@@ -114,11 +114,11 @@
       "completedRunId": "57a762fc-9edb-4b39-b5cb-8d0181753f81"
     },
     "/openwiki/guides/maintainerr.md": {
+      "gitHead": "0f39c6cb408241dd19afecba003cbf8a6bb26c40",
+      "sourceFingerprint": "sha256:64f31228d2a5d2303e4cc5514d90701ab638f8a18acf83ea63d535f4688b1b1d",
       "pageVersion": "sha256:a0bf763f3ee2ad3a04a75a996f725199b4f031250fa86a2e52343161021c6a0e",
       "completedBy": "codex",
-      "completedRunId": "65c281d9-6ff4-4456-b4b2-752f7d2af344",
-      "gitHead": "0f39c6cb408241dd19afecba003cbf8a6bb26c40",
-      "sourceFingerprint": "sha256:64f31228d2a5d2303e4cc5514d90701ab638f8a18acf83ea63d535f4688b1b1d"
+      "completedRunId": "65c281d9-6ff4-4456-b4b2-752f7d2af344"
     },
     "/openwiki/guides/networking-tailnet-ingress.md": {
       "gitHead": "5bdf04775b98200eb9c62a58a2029e82a458c6b7",
@@ -149,11 +149,11 @@
       "completedRunId": "efb54b70-10da-44b9-ba70-ff9e1ff1ee51"
     },
     "/openwiki/guides/secrets-aws-ssm.md": {
+      "gitHead": "f783322310bf38043a60bb0bbb265bf87aec8298",
+      "sourceFingerprint": "sha256:7176a7a766e205de735f0f235b4a41abf2ad45e21f80f1eef468c0d47a1f3d2b",
       "pageVersion": "sha256:5ff32828a80eafacc142632ede17ddef9d17e65cc2082e11a2a56f04c70ca740",
       "completedBy": "codex",
-      "completedRunId": "d8b1eb28-72e2-4c15-900a-c5f4ef3c20fd",
-      "gitHead": "f783322310bf38043a60bb0bbb265bf87aec8298",
-      "sourceFingerprint": "sha256:7176a7a766e205de735f0f235b4a41abf2ad45e21f80f1eef468c0d47a1f3d2b"
+      "completedRunId": "d8b1eb28-72e2-4c15-900a-c5f4ef3c20fd"
     },
     "/openwiki/guides/sso-apps.md": {
       "gitHead": "37c73dcba985794eb3e904703609bab769f93b6f",
@@ -478,11 +478,11 @@
       "completedRunId": "e7d2a2e4-280b-46e8-878d-02ce8a4a51f9"
     },
     "/openwiki/workloads/inventory.md": {
-      "pageVersion": "sha256:1af91a9c9e87e45fa7e923f1a0b5ee112114ab743be753b6f44a0381201a2f5d",
+      "pageVersion": "sha256:53db3b7459c6d25c87dd011081766413d2a525ee06f95bf92daf81614af6f3c3",
       "completedBy": "codex",
-      "completedRunId": "d8b1eb28-72e2-4c15-900a-c5f4ef3c20fd",
-      "gitHead": "f783322310bf38043a60bb0bbb265bf87aec8298",
-      "sourceFingerprint": "sha256:7176a7a766e205de735f0f235b4a41abf2ad45e21f80f1eef468c0d47a1f3d2b"
+      "completedRunId": "09a38c3a-df14-47df-a3be-acbeb12d83c3",
+      "gitHead": "e27038a018c8ff956bf58da028d484086eecf72b",
+      "sourceFingerprint": "sha256:a595274d8e918cf6f8939249daa09ffd47f3b6163c1eddaac0a421d394f82c71"
     }
   }
 }

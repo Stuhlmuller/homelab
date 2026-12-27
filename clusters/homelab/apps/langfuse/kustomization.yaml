@@ -6,6 +6,7 @@ components:
   - ../../components/publish-gateway
   - ../../components/compass
 resources:
+  - harbor-dhi-pull.yaml
   - backup
   - httproute.yaml
   - oidc.yaml

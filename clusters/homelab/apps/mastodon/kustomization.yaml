@@ -3,6 +3,7 @@ kind: Kustomization
 components:
   - ../../components/exclusive-batch
 resources:
+  - harbor-dhi-pull.yaml
   - namespace.yaml
   - serviceaccount.yaml
   - storage.yaml

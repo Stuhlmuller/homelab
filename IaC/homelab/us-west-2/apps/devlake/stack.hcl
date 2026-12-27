@@ -21,10 +21,11 @@ inputs = {
       use_proxy_reader = true
       kustomize        = { name = "harbor.stinkyboi.com/proxy-dockerhub/library/python" }
       }, {
-      alias        = "mysql"
-      image_name   = "harbor.stinkyboi.com/mirror/dhi.io/mysql:8.4-debian13"
-      source_paths = ["clusters/homelab/apps/devlake/deployment.yaml"]
-      kustomize    = { name = "harbor.stinkyboi.com/mirror/dhi.io/mysql" }
+      alias            = "mysql"
+      image_name       = "harbor.stinkyboi.com/proxy-dhi/mysql:8.4-debian13"
+      use_proxy_reader = true
+      source_paths     = ["clusters/homelab/apps/devlake/deployment.yaml"]
+      kustomize        = { name = "harbor.stinkyboi.com/proxy-dhi/mysql" }
     }]
   }
   spec = {
