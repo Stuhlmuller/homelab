@@ -783,10 +783,12 @@ shelfmark_scoped_secret_key(key) if {
 	count(object.get(input.spec, "dataFrom", [])) == 0
 	expected := {
 		"shelfmark-hardcover": {
+			# checkov:skip=CKV_SECRET_6: Public Hardcover target name and SSM path.
 			{"secretKey": "hardcover-api-token", "remoteRef": {"key": "/homelab/shelfmark/hardcover-api-token"}},
 		},
 		"shelfmark-backup-certificates": {
 			{"secretKey": "recipient.pem", "remoteRef": {"key": "/homelab/shelfmark/backup-recipient"}},
+			# checkov:skip=CKV_SECRET_6: Both certificate entries specify public target names and SSM paths.
 			{"secretKey": "signer.pem", "remoteRef": {"key": "/homelab/shelfmark/backup-signer"}},
 		},
 	}[name]
