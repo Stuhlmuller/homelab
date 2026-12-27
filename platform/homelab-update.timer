@@ -1,0 +1,9 @@
+[Unit]
+Description=Weekly homelab patch window
+
+[Timer]
+OnCalendar=Sun *-*-* 08:00:00 UTC
+Persistent=false
+
+[Install]
+WantedBy=timers.target

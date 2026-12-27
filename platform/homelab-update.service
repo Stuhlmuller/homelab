@@ -1,0 +1,11 @@
+[Unit]
+Description=Apply one reviewed homelab platform patch
+
+[Service]
+Type=oneshot
+UMask=0077
+EnvironmentFile=%h/.config/homelab/update.env
+Environment=GIT_TERMINAL_PROMPT=0
+ExecStart=/usr/bin/python3 -I %h/homelab/platform/update.py --apply %h/.local/state/homelab-updates
+TimeoutStartSec=2h
+NoNewPrivileges=yes
