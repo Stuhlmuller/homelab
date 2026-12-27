@@ -61,12 +61,12 @@ spec:
             - {name: SELF_HOSTED, value: "true"}
             - {name: ALLOW_EMAIL_PASSWORD_LOGIN, value: "false"}
             - {name: ALLOW_EMAIL_PASSWORD_REGISTRATION, value: "false"}
-            - {name: APPLICATION_HOSTS, value: "dawarich.stinkyboi.com,localhost,127.0.0.1"}
-            - {name: APPLICATION_URL, value: "https://dawarich.stinkyboi.com"}
+            - {name: APPLICATION_HOSTS, value: "map.stinkyboi.com,localhost,127.0.0.1"}
+            - {name: APPLICATION_URL, value: "https://map.stinkyboi.com"}
             - {name: APPLICATION_PROTOCOL, value: https}
             - {name: OIDC_ISSUER, value: "https://id.stinkyboi.com"}
             - {name: OIDC_CLIENT_ID, value: homelab-dawarich}
-            - {name: OIDC_REDIRECT_URI, value: "https://dawarich.stinkyboi.com/users/auth/openid_connect/callback"}
+            - {name: OIDC_REDIRECT_URI, value: "https://map.stinkyboi.com/users/auth/openid_connect/callback"}
             - {name: OIDC_PROVIDER_NAME, value: Pocket ID}
             - {name: OIDC_AUTO_REGISTER, value: "false"}
             - {name: OIDC_PKCE_ENABLED, value: "true"}
