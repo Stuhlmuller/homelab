@@ -140,10 +140,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/traefik/stack.hcl
   - id: openwiki-source-c930834bd7a98c0fced6f108
     resource: repo://projects/deluge-metrics/daemon-status.py
-generated: { by: "codex", at: "2026-12-27T14:23:48.080Z" }
+generated: { by: "codex", at: "2026-12-27T14:32:15.858Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T14:23:48.080Z
+    at: 2026-12-27T14:32:15.858Z
 ---
 
 # Workload Inventory
@@ -504,11 +504,11 @@ replacing a slot it compares the readback byte for byte and restores it in
 memory to check integrity, foreign keys and the trades and orders tables.
 
 The [ImageUpdater registration](../../IaC/homelab/us-west-2/apps/freqtrade/stack.hcl)
-tracks Freqtrade's `stable` tag through Harbor. Verify that the Deployment
-and both backup containers use the same digest after promotion.
-The pinned BusyBox initializer runs as root with `CHOWN` and `FOWNER`
-to set the local directory owner and mode before Freqtrade starts as UID 1000.
-Keep its pin separate from the application update.
+tracks Freqtrade's `stable` tag through Harbor. Verify that the initializer,
+application and both backup containers use the same digest after promotion.
+The initializer runs only the ownership and mode commands as root with
+`CHOWN` and `FOWNER`. It sets `/state` to UID and GID 1000 and mode `0700`
+before Freqtrade starts as UID 1000.
 
 Before maintenance, check the last successful `automation/freqtrade-backup`
 Job. For recovery, stop the single writer and preserve the original claim.

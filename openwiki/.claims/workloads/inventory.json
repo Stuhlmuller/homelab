@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:57d2c95900dc839ef7ebba8cd09713e424517c8c7a2288b073667cb0171f79b3",
+  "pageVersion": "sha256:04f4b2f4d76674fb38c357ce7ef5a3c5a9a74877ed8754fc9fc569162687701b",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
@@ -474,7 +474,7 @@
         },
         {
           "resource": "repo://clusters/homelab/apps/freqtrade/deployment.yaml",
-          "version": "repo-file-v1:sha256:924b981873bfb33cc25c556a5ef85287eff51f9338ef29e4785fe5b01a1a5f9d"
+          "version": "repo-file-v1:sha256:e1f2bc6438f9a516ebdaadb753e6bc776e671da8c3df415f242c93e5792dbd4a"
         }
       ]
     },
@@ -600,15 +600,27 @@
     },
     {
       "id": "claim_b88ab8b5125042f29c5b6d543367abba",
-      "statement": "Freqtrade uses a single Harbor stable Kustomize registration for the application and backup, while a separate pinned root BusyBox helper prepares the directory for UID 1000.",
+      "statement": "Freqtrade's single Harbor stable registration covers the initializer, application and both backup containers. The root initializer sets /state to UID and GID 1000 and mode 0700 with CHOWN and FOWNER.",
       "evidence": [
         {
           "resource": "repo://IaC/homelab/us-west-2/apps/freqtrade/stack.hcl#L17-L29",
           "version": "repo-lines-v1:sha256:fe1ef9385841e246a4a26d8f6f50e5babe44c610929dcb5d001f5524e81fb29e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwNjRmZmUxM2E2NDg2MGYwMDFiMTZiNTljODc0MDBlYzE1YjliMjU3MGI2Y2JhNGU3NGE4ZThlYWZlNDQ5NTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNiZmJkOWZjYjY5ZjBmZWY1YjI3YWJjYjBhMDUxZmZkMTE4M2IxN2NhMmIwNWJhNWRlNjQxZmYyM2JkNTQ1MzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE4YmU1ZjEyOTE5M2UzMGJkMGRiNWI1OTg1YjIwMmVlMDE4OWIyOTM1OGVhOTZlZTVhNDc0NDVkNmJhY2ZkZjgifQ"
         },
         {
+          "resource": "repo://clusters/homelab/apps/freqtrade/backup.yaml#L104-L104",
+          "version": "repo-lines-v1:sha256:84c033219179169251c25e94a62572a2ddf27067d76ef803b9f809df41c82c34:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODRjMDMzMjE5MTc5MTY5MjUxYzI1ZTk0YTYyNTcyYTJkZGYyNzA2N2Q3NmVmODAzYjlmODA5ZGY0MWM4MmMzNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODRjMDMzMjE5MTc5MTY5MjUxYzI1ZTk0YTYyNTcyYTJkZGYyNzA2N2Q3NmVmODAzYjlmODA5ZGY0MWM4MmMzNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGUxZDY1NDMxYTg5OTZmN2Q1OGU3NDJhMDg1OTc2M2VjYjJkMGU0ZWY0MzQ5MjkzYzIzZWNlZmNlNTg0ZDc4NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjVjNjg0MmE4MWRlMjNlMjllZTJiM2EzZjg4NmIxYmUxMmQzNzk5NWZlYWM3YjA2NDljYzA4MDQ1OTA5NDU1OSJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/freqtrade/backup.yaml#L77-L77",
+          "version": "repo-lines-v1:sha256:49c2e060d13ca0c6448c4e149cd5661d1731e1a64b2bc7b7c71287feb2d1173f:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDljMmUwNjBkMTNjYTBjNjQ0OGM0ZTE0OWNkNTY2MWQxNzMxZTFhNjRiMmJjN2I3YzcxMjg3ZmViMmQxMTczZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDljMmUwNjBkMTNjYTBjNjQ0OGM0ZTE0OWNkNTY2MWQxNzMxZTFhNjRiMmJjN2I3YzcxMjg3ZmViMmQxMTczZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmM5MjQ0N2I5YjY2YzMzNjc2NTBhMmQyMzIyNzZlNTFhMWZmZGUyMmU5MjViMTk0ZTQ4NGU0OWJmMDY3MDM0ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjVjNjg0MmE4MWRlMjNlMjllZTJiM2EzZjg4NmIxYmUxMmQzNzk5NWZlYWM3YjA2NDljYzA4MDQ1OTA5NDU1OSJ9"
+        },
+        {
           "resource": "repo://clusters/homelab/apps/freqtrade/deployment.yaml#L37-L48",
-          "version": "repo-lines-v1:sha256:aa41364c287b7dd5f478810d93165537a35ce2e810765111ee5d655843d49f61:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5YzVmMjFkZGNjODkzYTIzMjQ1YzlmYjg4ZTg2OTExODdiZjk1Y2VlOTY3ZGQzMGJlZDNjZjNjMTQxYWNjNGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhlZGZhZGNiYjIzYTIwNTQyNWM5NzE0OTIxY2U2ZGUyMWY1OGU2YjAzMGM1ZTdlZWQ2ZTY4N2FkYzM4ZjUyMmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY2N2MwNmQzZGQ3MDM2YzRmZDczYjg4OTc3NmRlM2E0NzExMjZiY2EyMjdjZWM0ODkyMTYxY2Q5NThiZWI3ODgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcyODBjMGY2NzVmNTc3NDc4NTQ1OWNmOTc3ZjlkYzJmMWEwMDJjNThkZTdlODE3NGEzMmIxNDBkMTg4OTU5ZjIifQ"
+          "version": "repo-lines-v1:sha256:d8a597a75f092993adefba32b583154fb089339c21c2e452990841a26c9d70f6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5YzVmMjFkZGNjODkzYTIzMjQ1YzlmYjg4ZTg2OTExODdiZjk1Y2VlOTY3ZGQzMGJlZDNjZjNjMTQxYWNjNGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhlZGZhZGNiYjIzYTIwNTQyNWM5NzE0OTIxY2U2ZGUyMWY1OGU2YjAzMGM1ZTdlZWQ2ZTY4N2FkYzM4ZjUyMmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY2N2MwNmQzZGQ3MDM2YzRmZDczYjg4OTc3NmRlM2E0NzExMjZiY2EyMjdjZWM0ODkyMTYxY2Q5NThiZWI3ODgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcyODBjMGY2NzVmNTc3NDc4NTQ1OWNmOTc3ZjlkYzJmMWEwMDJjNThkZTdlODE3NGEzMmIxNDBkMTg4OTU5ZjIifQ"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/freqtrade/deployment.yaml#L53-L56",
+          "version": "repo-lines-v1:sha256:864113380de2e9c33859b286bffa2f0eb44de1f3f8cb3e6650e4d009ff5c5a8f:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFkYmIxNmQ0ZjE4ZmVkZDhlZmYwMDAwZjE3MGIxZGY3MTkwYzExMzUyYzE2ZWYwMDMxYTdkOGM1MDM1ZjkwZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTFjNDMyNWUwMjI3ZjFhNjBjMDE4OTIyMTBhZDY5Y2Y5NWI0ODdiMmU5NDM3OTFiZDIwY2U0MDU1MzdiMzcwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTY3M2JmNjE4Nzg4M2I3ZWI4NTk0OWU5ZmI1Mzk4ZGRlNWQzNjU0ZDgxNWM1NTFiMGMwMjk4YjgxYzY3MDkyYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTRhMzdkMDVhMWE5MzliNDE3MTkzNTdkOWI0NTg5YjBlYTgyMWY2OTUxMzBkNzY1ZWZhNTkxYWI5YTdlMWIyZiJ9"
         },
         {
           "resource": "repo://clusters/homelab/apps/freqtrade/deployment.yaml#L75-L78",
@@ -675,6 +687,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T14:23:48.080Z"
+    "at": "2026-12-27T14:32:15.858Z"
   }
 }
