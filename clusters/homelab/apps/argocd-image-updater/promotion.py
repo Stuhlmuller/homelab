@@ -351,25 +351,30 @@ def backups_current(name, now):
 def media_backups_current(names, now):
     return all(
         latest_success(name + "-config-backup", now) is not None for name in names
-    ) and (not names - {"bazarr"} or database_current("media-postgres", now))
+    ) and (not names - {"bazarr"} or restore_current("media-postgres", now))
 
 
-DATABASES = {"media-postgres": "media", "mastodon": "mastodon"}
+RESTORE_JOBS = {
+    "media-postgres": ("media", "media-postgres"),
+    "mastodon": ("mastodon", "mastodon"),
+    "deluge": ("media", "deluge-config"),
+}
 
 
-def database_current(name, now):
-    namespace = DATABASES[name]
-    backup = latest_success(name + "-backup", now, namespace=namespace)
+def restore_current(name, now):
+    namespace, prefix = RESTORE_JOBS[name]
+    backup = latest_success(prefix + "-backup", now, namespace=namespace)
     return (
         backup is not None
         and latest_success(
-            name + "-restore-verification", now, after=backup, namespace=namespace
+            prefix + "-restore-verification", now, after=backup, namespace=namespace
         )
         is not None
     )
 
 
 N8N = "mirror/n8n-io/n8n"
+MAINTAINERR = "proxy-ghcr/maintainerr/maintainerr"
 LANGFUSE = "proxy-dockerhub/langfuse/langfuse"
 OPENCLAW = "proxy-ghcr/openclaw/openclaw"
 POCKET_ID = "proxy-ghcr/pocket-id/pocket-id"
@@ -393,6 +398,7 @@ ARCHIVES = {
     "proxy-dockerhub/seerr/seerr": ("media", "seerr-backup"),
     POCKET_ID: ("pocket-id", "pocket-id-postgres-backup"),
     N8N: ("automation", "n8n-postgres-backup"),
+    MAINTAINERR: ("media", "maintainerr-config-backup"),
     LANGFUSE: ("langfuse", "langfuse-backup"),
     OPENCLAW: ("ai", "openclaw-runtime-backup"),
     "proxy-ghcr/berriai/litellm-database": ("ai", "litellm-postgres-backup"),
@@ -646,7 +652,9 @@ SHARED = {
         "n8n-postgres",
         "pocket-id",
     },
-    "proxy-dockerhub/library/busybox": MEDIA | {"seerr"},
+    "mirror/linuxserver/deluge": {"deluge"},
+    "proxy-ghcr/qdm12/gluetun": {"deluge"},
+    "proxy-dockerhub/library/busybox": MEDIA | {"seerr", "maintainerr", "deluge"},
     "proxy-dockerhub/curlimages/curl": {"grafana", "image-updater-canary"},
     "mirror/dhi.io/busybox": {"uptime-kuma"},
 }
@@ -658,6 +666,7 @@ APPLICATION_ARCHIVES = {
     "grafana": "proxy-dockerhub/grafana/grafana",
     "uptime-kuma": "mirror/dhi.io/uptime-kuma",
     "seerr": "proxy-dockerhub/seerr/seerr",
+    "maintainerr": MAINTAINERR,
     "n8n": N8N,
     "n8n-postgres": N8N,
     "pocket-id": POCKET_ID,
@@ -674,11 +683,11 @@ def require_recovery(repository, tag, candidate, targets=None):
     if not names or names - allowed:
         return None
     now = time.time()
-    if not all(database_current(name, now) for name in names & DATABASES.keys()):
+    if not all(restore_current(name, now) for name in names & RESTORE_JOBS.keys()):
         return None
     if not media_backups_current(names & MEDIA, now):
         return None
-    remaining = names - MEDIA - DATABASES.keys() - {"image-updater-canary"}
+    remaining = names - MEDIA - RESTORE_JOBS.keys() - {"image-updater-canary"}
     if repository == PYTHON:
         remaining -= PYTHON_HELPERS
     if remaining - APPLICATION_ARCHIVES.keys():
