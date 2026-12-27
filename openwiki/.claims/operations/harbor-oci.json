@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4f9d07ef57b6b26113b56d1f11c6e6b881809f0de8d19b020fffe7ead6cde6fc",
+  "pageVersion": "sha256:076aa9e5ac7f78e05847671c47400b90c22d9cd6fb5292befef98e181d150323",
   "claims": [
     {
       "id": "claim_0a59e498ea474869b56bee24c9a1f386",
@@ -27,7 +27,7 @@
       "statement": "Harbor declares the pull Secret in the parent and the exporter, scan backfill and DHI sync in the runtime Kustomization.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/harbor/kustomization.yaml#L13-L15",
+          "resource": "repo://clusters/homelab/apps/harbor/kustomization.yaml#L14-L16",
           "version": "repo-lines-v1:sha256:82a3ed7632a0a6fba0343b85141f2c9978c413c490fa2712fab8c85eb823f30a:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGY0NmUwNDA2Y2Y4Nzk3NGUyNDc4MDk0Y2MxYmJjYWY0MGU0NDVlOGE3NTEyZWM3OWFjNmIwOGJmNTFlZGFiMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODJmYjJkNjkzZWExNjA0ZGNkMTc5NmI3NmQzODVhY2MyMzFlMDU0Y2QxMTNhYjY5ODdhZDIzYWYzNDBiNmIyMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDhmOTQ4NWRhN2FiYWQzMmM0ZDhiMTQyY2IyYWRiNzBmODk2OTY3NmRjMTdhNmEyMmY0ZDU2Y2Y5NDFiN2I0YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGMxODkwZjE5ODAwMTBiNjdkNzFmNTBlNDMyNzFkNWU5YzM0ZTc5ZTRjZDU5YjFmYjQ4YjM4MzdkNzdkMzg3NCJ9"
         },
         {
@@ -51,7 +51,7 @@
       "statement": "The scan password maps to /homelab/harbor/robot-scan-password.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/harbor/externalsecret.yaml#L118-L121",
+          "resource": "repo://clusters/homelab/apps/harbor/externalsecret.yaml#L119-L122",
           "version": "repo-lines-v1:sha256:092c96f9ed3d88af2eb6201f7ff47661bf31e6560adb32cbf4b1e69c1dba98f0:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjU2NDQwODEzNzA3NzUyNDM1NDdkYTA3YTg5YjlhZTBmYWU5ZTZmYmYzNjkwMGVmMzhjNmFiZWE4YjQyZjM0YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTQ2MTEzYWMxNzE1MDMwNTg3NTJkYzg4YmRiMWMwMDM1MDM4MDE1M2Y4ZTQzNTExODQ2NDlmZTFiYTIyNGVlYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDgzYmUzNjgzYTQxODM4YjhiOTM5OWYzMTJkNDg5ZTFlZmI0NGMzOWRjODM1NGFhNDkzOTI5NTYzNjUzZjg1MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDgzYmUzNjgzYTQxODM4YjhiOTM5OWYzMTJkNDg5ZTFlZmI0NGMzOWRjODM1NGFhNDkzOTI5NTYzNjUzZjg1MyJ9"
         }
       ]
@@ -151,12 +151,20 @@
       "statement": "OpenClaw downloads its pinned Nix profile from NORA raw storage and uses NORA for npm, with GitHub and API access separate from the Nix binary cache.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/nora/openclaw-reader.yaml#L1-L15",
-          "version": "repo-lines-v1:sha256:1303532c9009d5d44240de851411bfe72c6c20e642f0af6576e2cd49b1d016af:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI5NjAyNDhjYTBhYzlmZmU4ZTAwYzk5ZjAxMDg0ZmVhMTE2YWNmNGQ5NmUwYmRkMzBiYzFmNGQ4MTZiOTgwZWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5NzE2ZjgyYTYxNWFkODhlYTA0MWY5YmI4NGRiZWE0ZDhiMjU3MzBmYTMxY2QxYTc3MjkzNDhhYjYwY2M0ZTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFkZDIyMGY5NmM4MzQ2OWVlOTJlMTNlMzQwYWJjODU1ZjRlNjE5MWQ2YmYzYzI5Njc5MGQyZWRiZjQ2ZmViNWMifQ"
+          "resource": "repo://clusters/homelab/apps/nora/openclaw-reader.yaml#L11-L17",
+          "version": "repo-lines-v1:sha256:65b2b75858772d534cc736a8dbfd284041ac8e29676bb79afefe6bc4f7c8bc60:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGE0NzE1MmUyMWRjMTA5MjA1MGJkNzljNGU3ZThjYWZmM2VlZGE4YjhlNWZmZDFiN2MzNzI3NTYxODY0NDRmMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDQ2YjQ4Y2I2MTViMTk1MTM3ZTA0ZTgwYjUwZWM3MGM1ZWVhNzMzOWJjYTFmN2ZmYTA1MzZjOTAzZGU1NmViNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWViYzMxMWM2YTk0MDg2MDA2MjljYWE3NTI0YmMxYjhmNzNhYTQwZTEwMDk4N2ZlYjY0MWMxNWU1MmM2ZTU3NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzUzZThlZjYyMjYyYjI3MjlhNTkzZDFlMDUzMmQyMjIzMTYxMmZhZTljYWZiMjFhOTcxYWU2MmRlYjA4ZDQ2YSJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/openclaw/networkpolicy.yaml#L71-L83",
-          "version": "repo-lines-v1:sha256:292357733d3787c3b3ecb33bd0f5ff928b32a63521fcf9a52660d5de09538297:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgwZTExZGI1MjA3Y2I0OWU0NDExMDVjZjlmZmQ2ZjAxNTFkZTU3OWM2MDA2NTQ5NzI3YTc1Y2M0YjgwMDJiNjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyM2UwZjIwZjA2OWUxZDIzM2EzOTg3NzIxMGZlMDBiOTkwMjkyNGU0YWQ5ZWNkMzNkYWRhOGJjODhlODdmZmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhjOTJiYzkwNmI5MWUwODgzZGNhZTU2MjFhNWNmZTdjNWJiMmJjNzFkYjU4MmVkZDQzNGZiZmJiZDg1MjJkNjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZkODE2ODMxNWI2ZTQ0ZDE3NTQ1YTkyZWNiZDU5ZGZiZjMzMmMyNDRmMjM0MWE1ZjliNDQ4MGMwOTg4YjdiZjgifQ"
+          "resource": "repo://clusters/homelab/apps/nora/openclaw-reader.yaml#L30-L37",
+          "version": "repo-lines-v1:sha256:606de4e78461844fe2b6f63f161df8d097996cd5f23ceed2ebbf79f763dcf9bd:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjk0MTVmZjAyNmEyYzc0ZDAzNzIyYzI4MGY3YjY2OGExMzVkNTMwYmVkOGE1NWM3YTZjMzg3ZjA0YzIxZjdmYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTU2M2UzZTVjNWJlZjczOWViMjc1YmEwN2RlNTQ4ODM1Nzg4MTAyMDdhMDg2MGU4YmJiMjllYzljZDJlZDkyNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmUyZmNhNTBjMjgxNTljNTMwOTFjYjk5N2QyYjFmOGNhNTE1ZmM0ODMyOWJhNDFhYzYzMzM4MzZhZTIwNWMxYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/openclaw/networkpolicy.yaml#L71-L89",
+          "version": "repo-lines-v1:sha256:149ca62604e5476692aa6a27e85753da1d51c1e929929818e623845338b46602:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgwZTExZGI1MjA3Y2I0OWU0NDExMDVjZjlmZmQ2ZjAxNTFkZTU3OWM2MDA2NTQ5NzI3YTc1Y2M0YjgwMDJiNjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyM2UwZjIwZjA2OWUxZDIzM2EzOTg3NzIxMGZlMDBiOTkwMjkyNGU0YWQ5ZWNkMzNkYWRhOGJjODhlODdmZmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhjOTJiYzkwNmI5MWUwODgzZGNhZTU2MjFhNWNmZTdjNWJiMmJjNzFkYjU4MmVkZDQzNGZiZmJiZDg1MjJkNjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZkODE2ODMxNWI2ZTQ0ZDE3NTQ1YTkyZWNiZDU5ZGZiZjMzMmMyNDRmMjM0MWE1ZjliNDQ4MGMwOTg4YjdiZjgifQ"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/openclaw/networkpolicy.yaml#L94-L96",
+          "version": "repo-lines-v1:sha256:c2ca7d070b65a73538248ef95536f05574a0b08d8b0eb1146fd375acaa8410ca:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTZmNzI4YTdhOTY4YWZkNjUxNjQ5YTA4ZmE1NzZiN2MwMDgyYzhiZjQ4ZjVkNTE5MWFlMzAxODUzMjU5ZWMwMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTU2M2UzZTVjNWJlZjczOWViMjc1YmEwN2RlNTQ4ODM1Nzg4MTAyMDdhMDg2MGU4YmJiMjllYzljZDJlZDkyNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2FhY2NjZDU3MDU0NTkyMGQ1ODk1YzE5NzJkYWM5YTQ3MmFjOGY1MzRhNzIwOWQwNTE2ZWM3ZDFkZTExZGFhZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         },
         {
           "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L144-L145",
@@ -195,11 +203,11 @@
           "version": "repo-lines-v1:sha256:8903524e85d96dcc7859b0ec16022228128c3b1b22f7a8cedfe6bdbb5b5cf5e2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkNTMxMTAwM2NjYjJiM2YyZWY5Njg4NWNmZjdjMmNiNGNiYjRjMDE0ZDE4NTVhZWRkZWVlOTVjYTk3MjMzYmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0NjE5NDcyYWVkMzM4YzQ2MGU2ZGM1OTA5MjI2NzExOGM2MThmNWMxMDU0MTVmODk5MWY2NjBlODBiYjg0MWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ2Mjk0MTQ3YTU5NDc4NzE5MzZlNGM4ZWJjNmMxYjhjZTZjZDNiMDc3MGVmZjNmNjU5MzQ3NzI0Nzg3Yjc2MDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNjZWU0OWNmMWZkMDhkMjQ5MGE2ODgwNDVhY2FmOWUxOTY3ZWNjM2U4MWU2NDA2MTEwODcyOTc4ZjRkZjk2ODgifQ"
         },
         {
-          "resource": "repo://clusters/homelab/apps/harbor/kustomization.yaml#L15-L15",
+          "resource": "repo://clusters/homelab/apps/harbor/kustomization.yaml#L16-L16",
           "version": "repo-lines-v1:sha256:82fb2d693ea1604dcd1796b76d385acc231e054cd113ab6987ad23af340b6b23:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODJmYjJkNjkzZWExNjA0ZGNkMTc5NmI3NmQzODVhY2MyMzFlMDU0Y2QxMTNhYjY5ODdhZDIzYWYzNDBiNmIyMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODJmYjJkNjkzZWExNjA0ZGNkMTc5NmI3NmQzODVhY2MyMzFlMDU0Y2QxMTNhYjY5ODdhZDIzYWYzNDBiNmIyMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmQ1N2NiYzYzMmZlNjRmNjcxZDRkYjE0M2I5YTQ1M2E4ODEzYjNhZDk0NjhkMDlkOGI5MjZiMzZiNDZjZjI3MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGMxODkwZjE5ODAwMTBiNjdkNzFmNTBlNDMyNzFkNWU5YzM0ZTc5ZTRjZDU5YjFmYjQ4YjM4MzdkNzdkMzg3NCJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/harbor/kustomization.yaml#L35-L39",
+          "resource": "repo://clusters/homelab/apps/harbor/kustomization.yaml#L38-L42",
           "version": "repo-lines-v1:sha256:586c340e0dd849942f92f74d2833d4203fb99af75691d34678bcdedd3d65b488:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTZiYTI5N2YzMTI3ZjBlMTE2NTcwNTcyYTZkYjc1MWIzOWFiOTVhZDA2ZGVjN2E5MmY1YTNiNTlkYWVhOWEyOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjlkNWY2Y2RhNDdmZGU0ZmExYjYzZDdkYTRhZmY4ODFkYzI2MjliYzYxMTc0MDBlNjc1YmViMTQ4YjUyYzkxOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjFiNWE1NTlkZmRhMmJhZmUzMmI5ZmVkZjNlOGEzMGE5Y2RiZjg5OTA5ODFhY2QyNjllYmFjOGQyYWM1OTc4OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTY4MDNhMTcxNjQ4ZDJjNDI1ZTZhNTM5YjY3OGVmMzU4MWQzMmRmNjQzYTAwYzM3ZDNmMTM2OWQ5MTA3NmRkMyJ9"
         },
         {
@@ -211,6 +219,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T05:09:33.144Z"
+    "at": "2026-12-27T18:53:46.759Z"
   }
 }
