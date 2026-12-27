@@ -112,7 +112,7 @@ spec:
                       --format=custom \
                       --file="${partial}/${database}.dump" \
                       "$database"
-                    pg_restore --list "${partial}/${database}.dump" >/dev/null
+                    pg_restore --exit-on-error --file=/dev/null "${partial}/${database}.dump"
                   done
 
                   (
