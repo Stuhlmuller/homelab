@@ -519,6 +519,7 @@ class MediaTests(unittest.TestCase):
             ("proxy-dockerhub/freqtradeorg/freqtrade", "automation", "freqtrade-backup"),
             ("mirror/dhi.io/uptime-kuma", "monitoring", "uptime-kuma-backup"),
             ("proxy-dockerhub/seerr/seerr", "media", "seerr-backup"),
+            ("proxy-ghcr/kieraneglin/pinchflat", "media", "pinchflat-database-backup"),
             ("proxy-ghcr/maintainerr/maintainerr", "media", "maintainerr-config-backup"),
             ("proxy-ghcr/n8n-io/n8n", "automation", "n8n-postgres-backup"),
             ("proxy-ghcr/berriai/litellm-database", "ai", "litellm-postgres-backup"),
@@ -614,6 +615,23 @@ class MediaTests(unittest.TestCase):
                             )
                 targets.append(("unknown", {}, False))
                 self.assertIsNone(p.delayed_digest(repo, "shared", "path"))
+
+    def test_pinchflat_python_requires_its_own_scheduled_backup(self):
+        targets = [("pinchflat", {}, False), ("devlake", {}, False)]
+        self.assertEqual(
+            p.require_recovery(p.PYTHON, "shared", self.new, targets), self.new
+        )
+        p.kubernetes.assert_any_call(
+            "/apis/batch/v1/namespaces/media/cronjobs/pinchflat-database-backup"
+        )
+        self.now.return_value = 110000
+        self.assertIsNone(p.require_recovery(p.PYTHON, "shared", self.new, targets))
+        self.assertIsNone(
+            p.require_recovery("proxy-ghcr/kieraneglin/pinchflat", "latest", self.new)
+        )
+        self.assertEqual(
+            p.require_recovery(p.PYTHON, "other", self.new, targets[1:]), self.new
+        )
 
     def test_openclaw_and_harbor_share_only_one_python_tag(self):
         python = "proxy-dockerhub/library/python"

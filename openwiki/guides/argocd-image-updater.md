@@ -20,10 +20,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/seerr/stack.hcl
   - id: openwiki-source-c0298bf2a9abe434d64356e2
     resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf
-generated: { by: "codex", at: "2026-12-27T08:27:44.828Z" }
+generated: { by: "codex", at: "2026-12-27T14:14:46.993Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T08:32:08.350Z
+    at: 2026-12-27T14:14:46.993Z
 ---
 
 # Argo CD Image Updater
@@ -888,6 +888,10 @@ for PostgreSQL clients. The curl canary uses a separate tag.
 When registered, Freqtrade and its BusyBox helper require a successful
 scheduled `automation/freqtrade-backup` within 30 hours. A manual restore
 test leaves the scheduled backup requirement in place.
+When registered, Pinchflat and its Python helper require a successful
+scheduled `media/pinchflat-database-backup` within 30 hours. This checks
+the SQLite snapshot only. Keep the [full config archive](../workloads/inventory.md#pinchflat-storage-and-recovery)
+for offline recovery.
 The media database requires its scheduled restore after its latest dump.
 n8n and Pocket ID each require their own successful restore. A missing or
 unknown consumer blocks that tag. Keep the database major migration
