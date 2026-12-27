@@ -11,6 +11,7 @@ inputs = {
     }
   }
   image_update = {
+    paused = true
     images = [{
       alias      = "postgres"
       image_name = "harbor.stinkyboi.com/proxy-dockerhub/library/postgres:14.25-bookworm"
@@ -31,7 +32,7 @@ inputs = {
     }]
     destination = { namespace = "ai" }
     syncPolicy = {
-      automated   = { enabled = true, prune = false, selfHeal = true }
+      automated   = { enabled = false, prune = false, selfHeal = true }
       syncOptions = ["CreateNamespace=false", "ServerSideApply=true"]
     }
   }

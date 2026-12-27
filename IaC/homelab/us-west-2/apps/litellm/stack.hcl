@@ -11,7 +11,7 @@ inputs = {
     }
   }
   image_update = {
-    paused = false
+    paused = true
     images = [{
       alias            = "litellm"
       image_name       = "harbor.stinkyboi.com/proxy-ghcr/berriai/litellm-database:main-stable"
@@ -21,6 +21,7 @@ inputs = {
     }]
   }
   spec = {
+    syncPolicy = { automated = { enabled = false } }
     destination = {
       namespace = "ai"
     }
