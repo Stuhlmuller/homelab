@@ -93,11 +93,11 @@
       "completedRunId": "ee0d6bab-44d5-4c16-aad7-478d46a42714"
     },
     "/openwiki/guides/harbor-image-mirroring.md": {
-      "pageVersion": "sha256:520127bbe21f62ded2451269f3f348698850402dbb83a55569db49e1a8d8f59b",
+      "pageVersion": "sha256:a7e2b4a67b5e79d3efd516e4bc5a735b8becbce840cfc2f848edce218771af33",
       "completedBy": "codex",
-      "completedRunId": "c7c6e281-ea4f-4732-bfd2-aedca1cc7583",
-      "gitHead": "0d6023a53f6f40a492e750cdd87b69845d6550dc",
-      "sourceFingerprint": "sha256:41e15aef2d5f6300a805619334de32e89deeeaed4b92ff1af3765964a272fe3c"
+      "completedRunId": "c242e87b-8f45-42b0-a9d9-435ba1201f69",
+      "gitHead": "78f58b8bc47ed9181863e7fa20288588b1c7e576",
+      "sourceFingerprint": "sha256:ca002a67c8c132c993c4c6b35825164dff770ad4b6f5bba1f7eb1e52334263c8"
     },
     "/openwiki/guides/harbor-tailscale-production.md": {
       "gitHead": "929ee74b48593dbb7da2f7e52f7cb46cafff7cf2",
@@ -443,11 +443,11 @@
       "completedRunId": "d9c93c67-30e6-4fc5-b7f0-ec4dd764c1a9"
     },
     "/openwiki/runbooks/tailnet-ingress.md": {
-      "pageVersion": "sha256:dc8ddcc2cb16da425f062198dc92a8b057eace99f36a5354d10a61ab373c448e",
+      "pageVersion": "sha256:2230ef9d08ef2627b2896ce6f95485212fbfcb15ed7a6ff01b87c6a3bfd8fa23",
       "completedBy": "codex",
-      "completedRunId": "678c9fbe-9cd7-417b-915a-3042a7973178",
-      "gitHead": "8590cb67e64d88405bc0d56a0371fd749cc16d36",
-      "sourceFingerprint": "sha256:0e1410418229a8d04cd7769d19859ed4e116f464d39ec3dbb1ff320a52fe348a"
+      "completedRunId": "c242e87b-8f45-42b0-a9d9-435ba1201f69",
+      "gitHead": "78f58b8bc47ed9181863e7fa20288588b1c7e576",
+      "sourceFingerprint": "sha256:ca002a67c8c132c993c4c6b35825164dff770ad4b6f5bba1f7eb1e52334263c8"
     },
     "/openwiki/runbooks/talos-control-plane-maintenance.md": {
       "gitHead": "1a16575dc6cb379b184c0bc9804519f4bc200831",
