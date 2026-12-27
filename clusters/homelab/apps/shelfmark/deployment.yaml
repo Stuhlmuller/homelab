@@ -43,6 +43,8 @@ spec:
         homelab.stuhlmuller.dev/integration-secret-revision: "3"
     spec:
       serviceAccountName: shelfmark
+      # Prevent the Deluge Service from injecting a nonnumeric DELUGE_PORT.
+      enableServiceLinks: false
       # Allow 15 seconds for cleanup beyond Gunicorn's 30-second graceful timeout.
       terminationGracePeriodSeconds: 45
       automountServiceAccountToken: false
