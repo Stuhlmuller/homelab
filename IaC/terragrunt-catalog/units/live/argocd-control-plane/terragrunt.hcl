@@ -32,6 +32,11 @@ locals {
   # Entra object ID for the existing rodman@stinkyboi.com administrator.
   # Argo CD v3 authorizes this immutable Dex federated user ID, not an email.
   oidc_sso_admin_entra_object_id = "08dfba7f-71ea-4eae-ae56-b3fb6cb2ad45"
+  # Local bootstrap and new pins keep the established recovery image path.
+  background_proxy = local.root_config.locals.hosted_apply && values.argocd_image.tag == values.argocd_background_proxy.source_tag ? {
+    image            = values.argocd_background_proxy.image
+    imagePullSecrets = [{ name = "harbor-proxy-dhi-pull" }]
+  } : {}
   argocd_metrics = {
     enabled = true
   }
@@ -202,17 +207,17 @@ inputs = {
         }
       }
 
-      notifications = {
+      notifications = merge({
         podLabels = local.ambient_pod_labels
-      }
+      }, local.background_proxy)
 
-      applicationSet = {
+      applicationSet = merge({
         podLabels = local.ambient_pod_labels
         # Single replica with leader election disabled. Avoid overlapping reconcilers.
         deploymentStrategy = {
           type = "Recreate"
         }
-      }
+      }, local.background_proxy)
 
       controller = {
         podLabels           = local.ambient_pod_labels
