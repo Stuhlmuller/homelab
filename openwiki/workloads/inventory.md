@@ -66,6 +66,8 @@ sources:
     resource: repo://clusters/homelab/apps/openclaw/values.yaml
   - id: openwiki-source-0f57e78098b4d688438783a7
     resource: repo://clusters/homelab/apps/pinchflat/deployment.yaml
+  - id: openwiki-source-d8138bed91796d89be8e58fb
+    resource: repo://clusters/homelab/apps/pinchflat/recovery.yaml
   - id: openwiki-source-62df7b0ab09141ec1d7b7bc7
     resource: repo://clusters/homelab/apps/pinchflat/storage.yaml
   - id: openwiki-source-c0344060fc035a0a61380bbf
@@ -86,6 +88,8 @@ sources:
     resource: repo://clusters/homelab/apps/seerr/networkpolicy.yaml
   - id: openwiki-source-9dd0dab78c183536d3dad5c2
     resource: repo://clusters/homelab/apps/seerr/values.yaml
+  - id: openwiki-source-9d32b60de5963b62b25accdf
+    resource: repo://clusters/homelab/apps/shelfmark/recovery.yaml
   - id: openwiki-source-8412fea3ae511bb478ea11c7
     resource: repo://clusters/homelab/apps/sonarr/values.yaml
   - id: openwiki-source-cc574ebd8a3bf817cd4a4c4b
@@ -132,10 +136,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/traefik/stack.hcl
   - id: openwiki-source-c930834bd7a98c0fced6f108
     resource: repo://projects/deluge-metrics/daemon-status.py
-generated: { by: "codex", at: "2026-12-27T08:47:34.751Z" }
+generated: { by: "codex", at: "2026-12-27T09:45:55.245Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T08:47:34.751Z
+    at: 2026-12-27T09:48:23.489Z
 ---
 
 # Workload Inventory
@@ -508,6 +512,24 @@ Copy the newest verified `history-<weekday>.sqlite` by modification time to
 an empty replacement volume as `tradesv3.dryrun.sqlite` owned by UID 1000.
 Check the copy with `freqtrade show-trades` using its explicit SQLite URL,
 then resume the Deployment and verify the dry-run heartbeat.
+
+### Offline media configuration backups
+
+Use [Pinchflat recovery](../../clusters/homelab/apps/pinchflat/recovery.yaml)
+or [Shelfmark recovery](../../clusters/homelab/apps/shelfmark/recovery.yaml)
+in the media namespace. Each app has a retained 5 GiB QNAP claim named
+`<app>-config-backups` and a tokenless `<app>-recovery` service account.
+Cilium denies ingress and egress for these accounts. The claims hold
+operator captures and have no automatic refresh.
+
+Before an upgrade, verify an encryption and signature round trip. Stop
+the writer through GitOps and confirm no Pod mounts the source. Use the
+matching recovery account and a read-only source mount. Include hidden
+files and SQLite sidecars. Publish only signed, encrypted archives under
+new names. Verify the signature and checksum after reading the backup on
+another worker. Restore to isolated scratch and compare file contents,
+ownership and SQLite integrity before relying on the backup. Restore one
+replica through GitOps and check the application's readiness endpoint.
 
 ### Pinchflat storage and recovery
 

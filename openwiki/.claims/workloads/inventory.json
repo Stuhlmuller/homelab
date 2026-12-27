@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:74a4a096cc5f916314787152b656b89d65652aeb00b555295b2c6daeeaf07393",
+  "pageVersion": "sha256:0e30c7840ca83c7803bb41efd694fc76585afb34a23925f70e2bfb203942b276",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
@@ -615,10 +615,24 @@
           "version": "repo-lines-v1:sha256:93aa531ea079313a3ab1a304ee0de180e2edb3cbfc0a544842a6aae90108a9f3:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzY0Y2U3YTgzZjM0YzZlNGExYTA1YzBkZDUzNGJhNDkwNWZmMTUwMTZiNWIzNDMyYzEyMTYxYjQ5MTE2YTY5ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2I5NTQ4NWZkM2MzOWVjODBlZDc5NTg3Mjk4MjNmOTRhMzlkMzk3NDAxMGZmODVjMjdhOTNhMzViMTA4YjE3YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjRhOTlmODUwZjAzN2VlYWQ3MWUyMWQ0NDNkNTRjYWYwODNjYmJhNzg0ZTBhZGQwZTcxZjk5ZmQ1OGFjMDc2MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjQ2ZmU4M2QyMjU0OGFjYjJiZWUxMTk1MmVkODExZDNiNzE0NTI0N2UzNGZmZWQxOGExOTRlOGY3ODYxMTVmYSJ9"
         }
       ]
+    },
+    {
+      "id": "claim_e83d469b0fae468b9ba0b437b5a5b49b",
+      "statement": "Pinchflat and Shelfmark each have a retained 5 GiB NFSv4.1 backup claim and a tokenless recovery account with Cilium ingress and egress denied.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/pinchflat/recovery.yaml#L1-L38",
+          "version": "repo-lines-v1:sha256:b845104d6cd427988a8588944a10af1e0a8afddd38efba302869f54897e712d2:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3NmFlMTQyNDI4ZTc1NGI2N2Q3ZDZlM2RmZGJlMWI0NDhmMGJhYzM1NWQ4ZmEyNGVjOTQ3MWUyMWQ5MGI0MzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEyNWZjYmRlOTA5ZmUzNmEzMDcxOWUwZWExYjJjNzc1NjY1ZTNmYmY5ZThjMTc1MTA0OWIxNWUxMTliMGQ3MDQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/shelfmark/recovery.yaml#L1-L38",
+          "version": "repo-lines-v1:sha256:bcf79171692cb8a3b2d6bd5d8a56eec11f097e6868708a93c99a42389d8970be:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3NmFlMTQyNDI4ZTc1NGI2N2Q3ZDZlM2RmZGJlMWI0NDhmMGJhYzM1NWQ4ZmEyNGVjOTQ3MWUyMWQ5MGI0MzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEyNWZjYmRlOTA5ZmUzNmEzMDcxOWUwZWExYjJjNzc1NjY1ZTNmYmY5ZThjMTc1MTA0OWIxNWUxMTliMGQ3MDQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T08:47:34.751Z"
+    "at": "2026-12-27T09:48:23.489Z"
   }
 }

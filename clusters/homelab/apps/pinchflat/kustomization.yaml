@@ -10,6 +10,7 @@ resources:
   - deployment.yaml
   - httproute.yaml
   - networkpolicy.yaml
+  - recovery.yaml
   - secret.yaml
   - storage.yaml
 configMapGenerator:
