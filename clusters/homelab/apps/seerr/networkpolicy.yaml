@@ -68,6 +68,14 @@ spec:
         - matchName: discord.com
       toPorts:
         - ports: [{port: "443", protocol: TCP}]
+          serverNames:
+            - plex.tv
+            - www.plex.tv
+            - clients.plex.tv
+            - api.themoviedb.org
+            - image.tmdb.org
+            - api.github.com
+            - discord.com
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: envoy-gateway-system

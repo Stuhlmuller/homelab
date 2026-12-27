@@ -4,6 +4,8 @@ title: "Argo CD Image Updater"
 description: "Argo CD Image Updater for the homelab."
 tags: [homelab, guides]
 sources:
+  - id: openwiki-source-8037e2358a2c4f9b2c722a11
+    resource: repo://AGENTS.md
   - id: openwiki-source-b365e20c986837a0fe855cc6
     resource: repo://clusters/homelab/apps/argocd-image-updater/promotion.py
   - id: openwiki-source-586287701f5fb195660044ae
@@ -31,7 +33,7 @@ sources:
 generated: { by: "codex", at: "2026-12-27T14:14:46.993Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T18:37:51.551Z
+    at: 2026-12-27T18:45:39.243Z
 ---
 
 # Argo CD Image Updater

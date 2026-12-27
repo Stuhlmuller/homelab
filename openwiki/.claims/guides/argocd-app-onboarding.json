@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:c0c2eaf2a190263592b2bfbc2ba7c40f202cc9d97d64e78932b954fa616fc1fb",
+  "pageVersion": "sha256:8f0d729f7a9a312ea4c63de1ec3958023e9dd0471e0cb40148e686e1b2395cd5",
   "claims": [
     {
       "id": "claim_4f8035b026b540b7ae8b9fc43edd781a",
@@ -37,10 +37,28 @@
           "version": "repo-lines-v1:sha256:2c18dcc901b6ec4ff373dd460049fe00b10d1754bbf8e4b96fdaedc9c16f8078:eyJzZWxlY3RlZExpbmVDb3VudCI6NDgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdiM2RmZjIxOTdmNmE4YzM5NThlYzAzZTU1Mzg4YmRjNGU4ZDI5ZTU4YWI5YjQ0NGFiNzliOTVmMTMzNGNjN2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBjNDJiYmNlZmQ0YmU4NWI0N2EwNTIwNTI5N2ZmZDVhMmRhMjQ5MjZmMzEyMzQ4NzEyZDkyMDBkZjk2MWU5N2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE3NDFkNDY3YTM4OWFhMWQ4ZDYxM2Y1NjgwOGU0YTAwMTliNjQ0MmY5ODczMDRhNzk4NGYwMmMwNTU4ZWM1MmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZmYzQ5YTNiYTkzYjY3NjIyZmE0OWVmMmFkYjFjZGY3NTVkZDg4MThkOTI5ZTczODM2YjUxODE1ZWNmZTAwYTUifQ"
         }
       ]
+    },
+    {
+      "id": "claim_7a102eb16bbf455398a12c8c50ddcff0",
+      "statement": "New and changed workload images default to Harbor with a verified bootstrap digest and Image Updater enrollment in Git. The shared module reserves Helm parameters and Kustomize images for Argo CD write-back.",
+      "evidence": [
+        {
+          "resource": "repo://AGENTS.md#L135-L145",
+          "version": "repo-lines-v1:sha256:2ec9713f09c224e73cc4d4e2964c02184ffadfb3b0dadbb504cbe6ae54ce696f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdiY2VhZjZlNWQ2ZDFmZGQ4YzhhYmVkNWMxZGU4YjE0OTMxM2Q1YjlmOWI1MzI2OGE2YTkyNWU0MjY5MDlkZTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU3M2ZlMzVmNGRhYzI5M2IzNGI4NTQyZDBjNjdkMzZhYmNhYTM4MTZhYzQyYjVmZWQzNzViNjJiOGY4Njc5ZWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNmMGI4NjMyNDVjOWE2YzBmOWNjMWFkNDk4N2U3N2JmZDZjMTY0M2YxYzdmMjhmN2VmYzdjYjRhYzQ1NTgyNDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU3NGRjMDM0ZTNlMTEyNmU3M2QxMTZhNGUzMDUwNTU0Yjk4Y2JmYTBiYjFhZjY1N2RhMDQ5MzNiOTczZWExMDEifQ"
+        },
+        {
+          "resource": "repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf#L117-L120",
+          "version": "repo-lines-v1:sha256:136db9586cc82f5a859f47e69823fb1f5a58a8da1cf238be413076ccf6500398:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDU3MWE2NmY5YzI5NTUxOTViMWE1YzE3NzNmZWJiNmU4ZGYwNDIzYzBmNWZkOTI4ZDJhMjExMGRjM2QyN2JiNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTYyNjc5MzVmYzYzMzQ2NWQ4NDhiNDBhNGVkNjk2N2U3YjdhMzIzZjgxY2Q1M2MxMTBhZTIxMDI5Njg3YWExMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjVjMTQxZjU0ZmVmOTY1ZGFlYzU4MjhhYjcwYzNhZTE0ODk5OGYwMTc2NjYxODdiMGI4MmNiNWI3MzdkNzE5OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmNkODlkOTZhYmZkOTExZjI5ZjgwNGMwM2YzNWE5Mzk0MmFhM2RkZGYxZGFiNDQ1MmIxNjQ4ZDliZDNiZTA0YSJ9"
+        },
+        {
+          "resource": "repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf#L167-L170",
+          "version": "repo-lines-v1:sha256:0230427a166c694012922139a49da6c590df66a70735f4bfbc448484353ccba3:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTQ5YjRkMTM4YTZkMjk1MzMxNDhjYjkzNTYxMjAzNDZiY2RhNDk5ZWI0YTE2ZmMzN2U4YTgxNWZiYzA0OWZhOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjYwZDNhMTI5NDE4NDc4Mzc3ZTljMDc0YzcyYmQ1MTcwMGQ4YTU5YWIwZDM2YmM3YTE3NTA2MTY5Zjg3Y2JmOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODBlOWVjMDBkN2UyYTUxMGYwOGUyMzk2YzIxYWJlZjVhNDViNTIyODYxNDM0MDE3MzVmOWJlZjZhYmNiY2I5NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTViZmYxNzMzZDVhMDgyODVhYjc4OTU5MjJlMGNjYTdmNzUyZTI1YjZmNGE4OTcwMjkwNDFmMjE3NzE0ZGY0ZiJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T14:56:42.006Z"
+    "at": "2026-12-27T18:45:39.243Z"
   }
 }

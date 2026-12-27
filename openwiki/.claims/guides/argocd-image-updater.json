@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:69617f8b50b15b1ce4dab9592f04d13c64e4eb3690e52d41bac5e66aed9ccf10",
+  "pageVersion": "sha256:39555db91fab1f3593f924ab97a0d54405dd77c6ed1219ec2176b0c80e3c9f2b",
   "claims": [
     {
       "id": "claim_7ca3093989c54392a59aa3da83066a09",
@@ -291,10 +291,20 @@
           "version": "repo-lines-v1:sha256:fbcd76f5e73e8706514545381774684eab589f092768081ee8530b58b2315d33:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmJjZDc2ZjVlNzNlODcwNjUxNDU0NTM4MTc3NDY4NGVhYjU4OWYwOTI3NjgwODFlZTg1MzBiNThiMjMxNWQzMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmJjZDc2ZjVlNzNlODcwNjUxNDU0NTM4MTc3NDY4NGVhYjU4OWYwOTI3NjgwODFlZTg1MzBiNThiMjMxNWQzMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmJiNmJiN2QyZTNhN2Q4N2U1YTBlNTE3NWVmMTA0YmEyN2Q4MzdjYjMyN2MxZmM5NDkyZjAyNGQ0ZDBlMDZiMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWExYTBiOGZmYTE0MTE1YWEzNjQzNGFhM2M0ODQ5NWRjMTk5MzM5MDBjNGVkOGVlZmM2NmFjODU3N2RmOWM1OSJ9"
         }
       ]
+    },
+    {
+      "id": "claim_f9c0733d7217446d8fc4286f54a8df17",
+      "statement": "Each eligible image has one update owner and a stable release channel in the app's Terragrunt registration. Fixed pins and other update paths require a documented reason and owner.",
+      "evidence": [
+        {
+          "resource": "repo://AGENTS.md#L141-L146",
+          "version": "repo-lines-v1:sha256:8df9d62eb085aed320deb173b048c3f141e7cc3fc51d8e339a4e648369b1d392:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWRmN2Q1YmRkYTNjNzE4ZDZlMGU4YmE3ODBmMWNkOTNlMDYxNjRkNzY2MDE1YWNjYjAxOGJiMDI4Nzg5NzJmMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmM2Y2EzNDU2MzNkZjJjNjM0OTljZTk2Zjc4ODIwNmEzOTRmY2Y4NmY3YTc2NDFlY2ZkYTRmNWY5NjMzYTQzNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzVhYzQ4MmI1Zjc2ZjYxMDExM2E0OGQ4YjYyMTlhMzEwMmU4MGJiMTE1ZmMzY2JkZTlhN2VlYTk3NjkwYWMxMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjI4ZWM0YjYxNTk3NmZmMTU0NDMyYTcwMzljOWUyYzVhODFhZTFjOWEwMzUxOTI5YzM0NzBjOTQwOGU2NjU0MSJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T18:37:51.551Z"
+    "at": "2026-12-27T18:45:39.243Z"
   }
 }
