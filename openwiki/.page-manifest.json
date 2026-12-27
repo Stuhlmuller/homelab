@@ -37,11 +37,11 @@
       "completedRunId": "72b54567-ff77-4f8d-9e05-477bbbb34685"
     },
     "/openwiki/architecture/storage-and-state.md": {
+      "gitHead": "736c7b37b20f03065e0012bcd816ceb4adc1b894",
+      "sourceFingerprint": "sha256:dea5b6a93edec01beca17cfe7eeb41001c2ed77021ce77beb4a205244ed4afd9",
       "pageVersion": "sha256:b43206d7ac3fdf5f8eedd30388af15b1168f43312e4917299dd4e8e9e2601054",
       "completedBy": "codex",
-      "completedRunId": "b31a8a17-bc72-46dc-9ae4-118909a6f58d",
-      "gitHead": "736c7b37b20f03065e0012bcd816ceb4adc1b894",
-      "sourceFingerprint": "sha256:dea5b6a93edec01beca17cfe7eeb41001c2ed77021ce77beb4a205244ed4afd9"
+      "completedRunId": "b31a8a17-bc72-46dc-9ae4-118909a6f58d"
     },
     "/openwiki/evidence/openclaw-enterprise-acceptance.md": {
       "gitHead": "23227e92bf864fa8e4744aa0b23f5802de05d498",
@@ -177,11 +177,11 @@
       "completedRunId": "d61ab1f5-285c-4ed8-a17a-3b49ec951683"
     },
     "/openwiki/guides/storage-nfs.md": {
+      "gitHead": "736c7b37b20f03065e0012bcd816ceb4adc1b894",
+      "sourceFingerprint": "sha256:dea5b6a93edec01beca17cfe7eeb41001c2ed77021ce77beb4a205244ed4afd9",
       "pageVersion": "sha256:fada1f7d28e6c0eb309ff22610a600e748c9c71d46c8930d0b7da16c14ab291a",
       "completedBy": "codex",
-      "completedRunId": "b31a8a17-bc72-46dc-9ae4-118909a6f58d",
-      "gitHead": "736c7b37b20f03065e0012bcd816ceb4adc1b894",
-      "sourceFingerprint": "sha256:dea5b6a93edec01beca17cfe7eeb41001c2ed77021ce77beb4a205244ed4afd9"
+      "completedRunId": "b31a8a17-bc72-46dc-9ae4-118909a6f58d"
     },
     "/openwiki/guides/talos-control-plane-maintenance.md": {
       "gitHead": "a101a6637dedc3171e9da3b5623c37e333f82a8e",
@@ -478,11 +478,11 @@
       "completedRunId": "e7d2a2e4-280b-46e8-878d-02ce8a4a51f9"
     },
     "/openwiki/workloads/inventory.md": {
-      "gitHead": "58daa5d4827acef904113446e5ccdc48e1630867",
-      "sourceFingerprint": "sha256:8ce9d1453a8c02030cfef83e9670244f8e8d16f01dd45226451d48b41ff1f553",
-      "pageVersion": "sha256:d8a57036d1a1ecc272dc85ca7dd9fc5732dddadb024e980fa8572d40c46ab316",
+      "pageVersion": "sha256:4ed88457f61f530ef3a1739aadd891eb8d71f539123caac68f5757e183d287b4",
       "completedBy": "codex",
-      "completedRunId": "384a7d07-a4b8-4041-9fda-86a850106d10"
+      "completedRunId": "fdc66254-7667-4b46-a86c-9bf616427a58",
+      "gitHead": "b3281c93593e68ba6ec9de93a1d8d3674cbc78d4",
+      "sourceFingerprint": "sha256:556a11d9a038c5fc998f2e9155c200e84dbcbf3153d354d7f6140c3fa237c789"
     }
   }
 }

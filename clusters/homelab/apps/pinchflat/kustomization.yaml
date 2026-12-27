@@ -11,3 +11,7 @@ resources:
   - networkpolicy.yaml
   - secret.yaml
   - storage.yaml
+configMapGenerator:
+  - name: pinchflat-downloader
+    files:
+      - requirements.txt
