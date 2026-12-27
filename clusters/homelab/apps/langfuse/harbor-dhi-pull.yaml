@@ -1,0 +1,29 @@
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: harbor-proxy-dhi-pull
+  namespace: langfuse
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: aws-ssm
+  target:
+    name: harbor-proxy-dhi-pull
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    template:
+      engineVersion: v2
+      type: kubernetes.io/dockerconfigjson
+      data:
+        .dockerconfigjson: >-
+          {"auths":{"harbor.stinkyboi.com/proxy-dhi":{
+          "auth":"{{ printf "robot$proxy-dhi+pull:%s" .password | b64enc }}"
+          }}}
+  data:
+    - secretKey: password
+      remoteRef:
+        key: /homelab/harbor/proxy-dhi-pull-password

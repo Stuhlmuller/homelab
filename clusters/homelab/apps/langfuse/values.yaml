@@ -1,5 +1,5 @@
 datastoreImages:
-  postgres: harbor.stinkyboi.com/mirror/dhi.io/pgvector:pg17-debian13@sha256:cff2a3b8a666c3cddace8afb9708ca17703c30ebca6013f06a1f92414f993dd3
+  postgres: harbor.stinkyboi.com/proxy-dhi/pgvector:pg17-debian13@sha256:e680e7aa36dd64093f999c93f33ecb4bebf1843435d3eaf5e1662896cea229b0
   valkey: harbor.stinkyboi.com/proxy-dockerhub/valkey/valkey:8.0@sha256:4436c94fc34ce4af0354b9379d433a1f258998fb955f995c89822f98c14a8cab
   clickhouse: harbor.stinkyboi.com/proxy-dockerhub/clickhouse/clickhouse-server:26.4@sha256:c7796a1335d14385c052f10061cf719f4a368a908432ec25980860b1333e9ccd
 

@@ -30,6 +30,7 @@ spec:
           type: RuntimeDefault
       imagePullSecrets:
         - name: harbor-proxy-dockerhub-pull
+        - name: harbor-proxy-dhi-pull
       initContainers:
         - name: mysql-driver
           image: &python harbor.stinkyboi.com/proxy-dockerhub/library/python:3.13-bookworm@sha256:13fd93ea124518ab0c504b2eabd13e11d22706a958c82c0091b0399f22c2f82f
@@ -57,7 +58,7 @@ spec:
             - &mysqlData {name: data, mountPath: /var/lib/mysql}
         - name: mysql
           restartPolicy: Always
-          image: harbor.stinkyboi.com/mirror/dhi.io/mysql:8.4-debian13@sha256:0c30adc588033504a3f2268e24507e1ce5debbffc6646df3a75c8b4ea3841f65
+          image: harbor.stinkyboi.com/proxy-dhi/mysql:8.4-debian13@sha256:0ee8fc8013a0deb914f9c5aa795939c565620a526bd6f2f6e85f92121b26aad2
           # Start only the existing database. DHI's initializer does not run DevLake's account SQL.
           command: [mysqld]
           args: [--datadir=/var/lib/mysql/store/db, --skip-log-bin, --performance-schema=OFF, --max-connections=40]
