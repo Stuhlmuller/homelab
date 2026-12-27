@@ -312,6 +312,7 @@ spec:
                 - openclaw-tailnet
                 - maintainerr-tailnet
                 - n8n-tailnet
+                - pinchflat-tailnet
                 - pocket-id-tailnet
                 - prowlarr-tailnet
                 - radarr-tailnet
