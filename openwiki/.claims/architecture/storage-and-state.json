@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:9eff8b407dcb30e96c260b34b0feccfa64d2d1ac65863b81c231ab376516ac01",
+  "pageVersion": "sha256:56b3210391fbb0d4ac8c45c88a340a158e60917af0aaa6ce1d6aa21fe3f3f6a2",
   "claims": [
     {
       "id": "claim_811fecbf7d96434297a5c741d52e0d91",
@@ -257,7 +257,7 @@
       ]
     },
     {
-      "id": "claim_46ccabf441924a71af2804a1d1e4b5aa",
+      "id": "claim_763685b3244042ad9c56864cc07fcb44",
       "statement": "The LiteLLM StatefulSet runs Docker Hardened PostgreSQL 18 directly against data-litellm-postgres-dhi18.",
       "evidence": [
         {
@@ -273,6 +273,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T07:04:53.466Z"
+    "at": "2026-12-27T07:14:11.687Z"
   }
 }

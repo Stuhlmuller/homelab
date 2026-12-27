@@ -3,7 +3,7 @@
   "dry_run_wallet": 1000,
   "trading_mode": "spot",
   "initial_state": "running",
-  "strategy": "DailyBreakout",
+  "strategy": "DualMomentum",
   "stake_currency": "USD",
   "stake_amount": 450,
   "max_open_trades": 2,
