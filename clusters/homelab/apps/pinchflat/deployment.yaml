@@ -117,10 +117,10 @@ spec:
                 secretKeyRef:
                   name: pinchflat
                   key: password
-            - name: HOME
-              value: /config
-            - name: LOG_LEVEL
-              value: info
+            - {name: HOME, value: /config}
+            - {name: LOG_LEVEL, value: info}
+            # The worker limit applies separately to each queue.
+            - {name: YT_DLP_WORKER_CONCURRENCY, value: "1"}
           ports:
             - {name: http, containerPort: 8945}
           startupProbe:
@@ -136,7 +136,7 @@ spec:
             periodSeconds: 30
           resources:
             requests: {cpu: 100m, memory: 256Mi}
-            limits: {cpu: "1", memory: 1Gi}
+            limits: {cpu: "1", memory: 1536Mi}
           volumeMounts:
             - {name: config, mountPath: /config}
             - {name: downloads, mountPath: /downloads}
