@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:fada1f7d28e6c0eb309ff22610a600e748c9c71d46c8930d0b7da16c14ab291a",
+  "pageVersion": "sha256:47fc331f0abdbb05c3d57b9025b210a8552d9de74ea0a9a90a9a5f2caec11759",
   "claims": [
     {
       "id": "claim_0c892e80af0141478bd286bcbb3f9366",
@@ -203,10 +203,20 @@
           "version": "repo-lines-v1:sha256:19b919ca69db91c2ad3afa53f1073fe749821af032bb2c2e374049508ced77fe:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2JlMjQxZjE3MzU3MzkzYmQyNGNlZTNkM2Q4ZTIwYTQ2YTFhZjU1ZjUxODFhOTY1NjgwMjQxZjVlMGJiODkxMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDM4NjAyMTRhZjc0YzMyN2E4ZGFmMDAxOTFiNzM2MmVhNmEzNWMxZmRmODljNGM5N2Y1MzU1NzllODhjNzVlZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzA5NzY2Nzc3Y2YwMmVlNjY1MGVhYjQyYjBmMDg2NTUxZmI5ZmJlMTg3Njg4NzUyZTk5ODY5NjQ2ODkxM2FhNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjIsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjY2NTZkYzk4ODlmMTllMTBhYzhlMjQ5NTcxODAyOTFkMTcxNTM4YzkxMDAwYzAwMDJlNjA0NDlhYmQzMTc1ZSJ9"
         }
       ]
+    },
+    {
+      "id": "claim_74a6e3b781be45a88515b639f422f59b",
+      "statement": "LiteLLM uses a retained 20 GiB data-litellm-postgres-dhi18 claim on qnap-nfs41-retain.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/litellm/database/storage.yaml#L4-L14",
+          "version": "repo-lines-v1:sha256:50f80f060c7a01fe2e765cf945a56b61a137f240234a1ffb28f14ee86e3a2ee7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgwODc0NGY4N2Y4ZDE4YTBiNTc0ZmVlMmQxNzY3NDZlZjFjM2JkNzg4MzE1YmZjYzhjYWM4MWMwYjJmZjI2MDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk0MzUzMjJkNTZhNGNhNTg3NGNkNmMzZWVlYzE2ZGZlZjMzYmNjNGExNmZiMmUzZDE5M2QwODVkMjBmZmE4MWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcwOTc2Njc3N2NmMDJlZTY2NTBlYWI0MmIwZjA4NjU1MWZiOWZiZTE4NzY4ODc1MmU5OTg2OTY0Njg5MTNhYTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T06:02:01.170Z"
+    "at": "2026-12-27T07:04:53.466Z"
   }
 }

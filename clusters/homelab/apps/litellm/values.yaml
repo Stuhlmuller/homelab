@@ -1,3 +1,5 @@
+# Hold gateway connections until the restored writer passes acceptance.
+replicaCount: 0
 imagePullSecrets:
   - name: harbor-proxy-ghcr-pull
 image:

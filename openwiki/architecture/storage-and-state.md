@@ -16,6 +16,8 @@ sources:
     resource: repo://clusters/homelab/apps/langfuse/identity-chart/templates/local-storage.tpl
   - id: openwiki-source-0ca1699ce2433b37da006c26
     resource: repo://clusters/homelab/apps/litellm/backup/backup.yaml
+  - id: openwiki-source-3ff51e1c2bb45c27b8edeed5
+    resource: repo://clusters/homelab/apps/litellm/database/postgres-statefulset.yaml
   - id: openwiki-source-2d4c09c2f477ca07efa9901c
     resource: repo://clusters/homelab/apps/n8n-postgres/backup.yaml
   - id: openwiki-source-5dfb7dd14ec2843e56b97d48
@@ -42,10 +44,10 @@ sources:
     resource: repo://clusters/homelab/components/postgres-backup-restore/kustomization.yaml
   - id: openwiki-source-1f0ad12bbff1986d64be6620
     resource: repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-27T06:02:01.170Z" }
+generated: { by: "codex", at: "2026-12-27T07:04:53.466Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T06:02:01.170Z
+    at: 2026-12-27T07:04:53.466Z
 ---
 
 # Storage And State
@@ -108,16 +110,21 @@ and four fresh attributed generations reached Langfuse. Keep the original
 archive and all PVCs; an independent restore drill remains unverified. See the
 [Langfuse recovery runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/langfuse/README.md#valkey-offline-capture-and-candidate-inspection).
 
-LiteLLM uses `ai/data-litellm-postgres-0`, a 20 GiB NFS claim for its
-dedicated PostgreSQL database. Keep the complete database, recorded import
+LiteLLM runs Docker Hardened PostgreSQL 18 directly from the retained
+20 GiB `ai/data-litellm-postgres-dhi18` claim. The writer starts `postgres`
+directly and requires an initialized data directory. For an isolated restore,
+initialize an empty target and run the [role setup](../../clusters/homelab/apps/litellm/postgres-initdb-configmap.yaml)
+explicitly before loading the archive. Keep `data-litellm-postgres-0` with
+PostgreSQL 14 for rollback before writes resume. After that point, reconcile
+new writes on PostgreSQL 18 before changing writers. Keep the complete database, recorded import
 markers, initialized role passwords and original master key together for
 [recovery](../guides/secrets-aws-ssm.md#litellm-native-key-and-provider-recovery).
 The original caller keys and OpenRouter credential have separate
 markers. Restoring them with the database preserves UI revocations, blocks and
 rotations across startup. The
 [original native-key rollout](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/litellm/README.md#october-10-2026-native-key-rollout)
-records live key listing, revocation and attributed generations. A current
-independent database restore still requires its own evidence.
+records live key listing, revocation and attributed generations. The isolated PostgreSQL 18 rehearsal verified the restored application role,
+credential authentication, table ownership and indexes.
 
 The [LiteLLM backup](../../clusters/homelab/apps/litellm/backup/backup.yaml)
 runs daily at 18:24 UTC with the application role. It uses the same

@@ -14,13 +14,13 @@ inputs = {
     paused = true
     images = [{
       alias      = "postgres"
-      image_name = "harbor.stinkyboi.com/proxy-dockerhub/library/postgres:14.25-bookworm"
+      image_name = "harbor.stinkyboi.com/proxy-dhi/postgres:18-debian13"
       source_paths = [
         "clusters/homelab/apps/litellm/database/kustomization.yaml",
         "clusters/homelab/apps/litellm/database/postgres-statefulset.yaml"
       ]
       use_proxy_reader = true
-      kustomize        = { name = "harbor.stinkyboi.com/proxy-dockerhub/library/postgres" }
+      kustomize        = { name = "harbor.stinkyboi.com/proxy-dhi/postgres" }
     }]
   }
   spec = {
