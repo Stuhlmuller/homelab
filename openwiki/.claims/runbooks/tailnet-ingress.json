@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:bff8192b2417f40e0607d8841786f09955de9db4c54f7acb68a2b781473f28ba",
+  "pageVersion": "sha256:99c8e687afc707e39c9a483c24b1ebe52f73bab042ea0f724405c0f7f46397c5",
   "claims": [
     {
       "id": "claim_2f47141350cc4647a283d38719ccb3b4",
@@ -17,7 +17,7 @@
       "statement": "Tailnet DNS allowlists Seerr and selects approved Services by label.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L55-L76",
+          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L57-L78",
           "version": "repo-lines-v1:sha256:d03904487e1a2396f0f98093afce5a6a635608cbe0a03e3d58fa3c73f62f2e80:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVkYjIxZWFlNWFlMDQ0OTg1MzM5YzMxNjIwYWEyZDgxZTM4YTVjNDkxZTgyMTY0NWE2MTU0MGU2MjU3MmRkOGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRjNTk1M2RiYjIxNTQ4ZDU1NzAyMDVjODZjODdkMjhlNDVjZmY5MTA2ZjhhYmUzZWIxMzdkMDE5MTdkYTJhZjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM4MjZkYjI1MTRlY2JhZmJkZDBhMWFmMGNjYmM5YzVhMDBmODQyNWZhMWY4NDE5M2Y3NjM3YTQ1ZTZjZTFiZGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIyNjQzODNmMjQxYzk2NjYwZDU2NjQyNWI5ZGFiY2NiMGEyY2Q1OWQ4NjJhNzNmY2I1YWY4ODNkN2M4ZTI2ZDAifQ"
         }
       ]
@@ -69,7 +69,7 @@
           "version": "repo-file-v1:sha256:b07f95896f3b19fe94c71225a66f34705b2464054d69014ed24a196669be4093"
         },
         {
-          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L35-L47",
+          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L37-L49",
           "version": "repo-lines-v1:sha256:9afb1c77c68d82c82a94f43767b51bbad84e213fd50441a93bf8393fa7333688:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMwMmEwMzMyNjgxNjhlYjZmOThiMDRmMTg0MzUzYzFmOTkwNzM4MGRiMzQyMmJiYWVhNWU4OWM1YWU1NjU4MGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4MTRhMGEzN2UxNjIwMTA2NzYyZDFiYWFhYTU2ZDA4MjMyZjQyZWQ2NDI4MDE3YzA2ZGEyOTZhN2M3YTA2MDUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEzNTNlZTU3NDBlZWU3ODVkMTdiNjlkMWMwOTdkMWE5OGRlYTMxMTk2YmRiOTk3NTFjNTUxZDc0M2FiYmNhNjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUxOWVmMjc2OWM3NzkyYTJjNGZiNDRlYzk5ODVkOWI3NjM5ZTU2YTJiMTU0NmE2NWM1ZGM2NGRiNDg0MGQ3MTYifQ"
         }
       ]
@@ -196,15 +196,15 @@
     },
     {
       "id": "claim_e2ed96204e6b4cfa8251b0160a582bbc",
-      "statement": "The staged Tailnet DNS registration pauses image updates and keeps the pinned mirror image.",
+      "statement": "The Tailnet DNS Codeberg image source switch uses a paused handoff to remove updater enrollment while retaining the existing Application.",
       "evidence": [
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl#L8-L15",
-          "version": "repo-lines-v1:sha256:8b636fd88df932aa2ac476b0bb3b8cd8872f248f7eb29fb5d024f52ba2381391:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTA2NGZmZTEzYTY0ODYwZjAwMWIxNmI1OWM4NzQwMGVjMTViOWIyNTcwYjZjYmE0ZTc0YThlOGVhZmU0NDk1NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODNiMTI0MjljMDQ1ZGIyMDg0NGViYTI5MDk4ZWRhODg3OGIwZThlN2FhNzVkYmRhOGExZTQwNTNkMDdmZTFkYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmZiNDEwMzhmNTUwMmE0N2UyNTg2NDY1OGQ2NjIzY2E1MWQzMDU4NTRkMzc5YWQzNDdiMzk5YjY0MDNlODhkYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjk2YjEyYWNhZmZmMTA5NGFhMDliOTdiY2UwYjU5NWE2YmEzODZiMWUxODY2MDkxM2YyNTE2MTRkZDhmZmViNyJ9"
+          "resource": "repo://IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl#L8-L16",
+          "version": "repo-lines-v1:sha256:e236934893d64866e8723b0e39a9fe34b03c7225c0ff42a29d8e6fcedc920369:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzg5YTUzMzM2YTZmODNiMWI3N2E1ZTM0NjIzNGM2OTA1NTAzYTk4NzIwODUwYWNhYTZmYWE0ZDg2Y2U5Y2I4MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODNiMTI0MjljMDQ1ZGIyMDg0NGViYTI5MDk4ZWRhODg3OGIwZThlN2FhNzVkYmRhOGExZTQwNTNkMDdmZTFkYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmZiNDEwMzhmNTUwMmE0N2UyNTg2NDY1OGQ2NjIzY2E1MWQzMDU4NTRkMzc5YWQzNDdiMzk5YjY0MDNlODhkYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjk2YjEyYWNhZmZmMTA5NGFhMDliOTdiY2UwYjU5NWE2YmEzODZiMWUxODY2MDkxM2YyNTE2MTRkZDhmZmViNyJ9"
         },
         {
-          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L1-L3",
-          "version": "repo-lines-v1:sha256:294a60aa4da0805b9f7076e672b9ce5ded7832164babc047a136c78a9c6a3486:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzhjM2Y2OWE5OTg0MzM3NmNjNjdhNDZkNGRlMzA0NDlkZDNiZDM3NDI1NzQ0ZWI0ZGVhNWU1ODQ4MjJjZTA1OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzUzYTcxNGYxMDliYTJmMjMwOTlkMTMwMzdmNWY1YzZiNjI2ZDg1ZDM5ZGE3YjliZWFkMmQ5MzM4MTUyZjViYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWRlMzU2YmIyYjk3Mjc1MmM5NzA3NDc0YzQ3MWU5ODllMWIzMmUwNGUyYzU2NGM1MDljMmJhNjczMjk5OGY5MCJ9"
+          "resource": "repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/variables.tf#L120-L136",
+          "version": "repo-lines-v1:sha256:09a42dd1e01be1b6925d2d3755b089108e3b715f11b1f76613a22aa2fd728296:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkZjc0MGQ4NTdhMDEzMjIwYzYyMDBlN2QyYWI4ZjA0M2Y4ZWRjMjdmNmQ2ODRhMTBkMjMwYzM1NjM4MmQ4ODUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVjNWI0MDA0Zjg3MzM4N2QyNGRkZDRkNjdlOTU1NmY0ZTViOWQ3YzEyNGIzZmE5MTA3YmY0MzE5MDk0YWI0OGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBmYzVkOGVjN2Q1M2E5MTkzMzI1NjYzZGMwZTdjYmZiZDgzZTg3ZGY3N2UxYzk2NmI2NjU3ZmU2NTc4NDBlMGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRmNzM5YTA2YzFjYmIxMjQ0ZTMzNjNkMzhiY2Y5ZmE1MGNlODRmZWQzOTljMjE5M2EzYzdmMDhkNTk5MThiMmEifQ"
         }
       ]
     },
@@ -221,10 +221,52 @@
           "version": "repo-lines-v1:sha256:d9fe9f3d5b93942151b05e5b9ba877cd34050074664068b1f8e228dedfa18d9f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNhNmY0ZGRhM2VhZWMwMzBmNTUyODI4MWFlYjI1OGRmYzRiOTAyMDhlYjllNWRiZDkxZGJlY2EzMWRiZDFhNTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI0MGNmOWYyNTk4NjI0OTZkYTFlZDQwOWI2YWExODQ5Yzk3OTA4ZDMzZGUxYzE5MTgwZTI4YmVjZjEyZjNhZWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoyLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUxOTBjYThjYzg1MWNhMGUxZTM1MjFmYjg5OThkMTRkNGNhYmQxYjA1NmQ2OTAzMThhMDgwNDIzZjU2MzY3MmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE1ODQ2YTUzYjJlMDBiMDhjYWYyMmI5ZmI1ZTdkY2RlZmZmYTM2MTQxOTI1YjFjMGExOWU0MTg4YjQyYjlkM2IifQ"
         }
       ]
+    },
+    {
+      "id": "claim_5b125dfdd8e8450aa7f9f95c8402d312",
+      "statement": "Argo CD consumes the existing k8s-gateway chart version 4.0.0 from Harbor’s Codeberg proxy and the workload selects the pinned proxy image with its namespace-scoped reader.",
+      "evidence": [
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl#L22-L30",
+          "version": "repo-lines-v1:sha256:0700c0cb7f533da0d5cc6fa89c6b76623b05efd283bdacd1f7ad7a7ff05c790b:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzBkNmU0Y2I1YjI2NDNhYjQ1MGIxNWQwYjJiYjRjMjZmY2Q0M2ZjMWQ1NTFlMGE5ZGE0NDdiYzQ2YjA4NzgwMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTMwMDAyMTc1YWI4ZjhhMTdhYmYzYzlhNDI1ZmZjZDVjZmE1Y2IwM2IzODdhODBmNmY4ZDZlNGE1MzM0OWYxOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGMzZGRlNGFlOTFiOTVlZjYwYjU5NTgzYmI2ODYwOWNhYWExOTE4MWJkZjMwNmM5ODU5YjYyMzdkNjc1NWQ3MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2ViYmMzMGZkYmNmZGI4YjM5N2M2NmFjMGUwYTg4YmNkYjc3Mzg4ZGI0ZDk2MWE1OWFjYWIxN2JiNTliYTZiYyJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/platform/tailnet-dns/harbor-reader.yaml#L3-L5",
+          "version": "repo-lines-v1:sha256:59f14ed396d747770bf8208026511e7028c520e8f41a24c4326b4817f16b1114:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2E2ZjRkZGEzZWFlYzAzMGY1NTI4MjgxYWViMjU4ZGZjNGI5MDIwOGViOWU1ZGJkOTFkYmVjYTMxZGJkMWE1OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGZiMGFlN2ZiMjM0NGM1YWQ1MGNiYzJmNDM2NjA3M2M0ZWI0MGEwOTZhNGExNzgyOTkzNjc5ZWUxMWNkMTBlNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTE5MGNhOGNjODUxY2EwZTFlMzUyMWZiODk5OGQxNGQ0Y2FiZDFiMDU2ZDY5MDMxOGEwODA0MjNmNTYzNjcyZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzRmNzE2YzBlZDI4YjBhMmRjM2U5ZjczNmM0ODNlMmM1MjQ1ZTE5YmY5ZDdjNmIwYzVlNTNhYTM1NjgwNzI2NiJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L1-L5",
+          "version": "repo-lines-v1:sha256:0e313e3bd73ae0285aaa86d93549c851c17530fe8f33f78f9e5e7d224fce5dcf:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzhjM2Y2OWE5OTg0MzM3NmNjNjdhNDZkNGRlMzA0NDlkZDNiZDM3NDI1NzQ0ZWI0ZGVhNWU1ODQ4MjJjZTA1OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjIxNzEzY2MxOWQ2MWU2MWIwNDJkYzY4NmIzNDM4MTA3ZjgwZjAyMjI0MDNkYjZlNTBlZmU4NDBiNTAyZmM1ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWRlMzU2YmIyYjk3Mjc1MmM5NzA3NDc0YzQ3MWU5ODllMWIzMmUwNGUyYzU2NGM1MDljMmJhNjczMjk5OGY5MCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_6430f2e0ad3f40919eb6b76cbea09b75",
+      "statement": "Talos maps Harbor to the dedicated private registry Service independently of the tailnet DNS resolver.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/talos/patches/harbor-registry-host.yaml#L2-L8",
+          "version": "repo-lines-v1:sha256:2f3752e46251fd6562e28b39bda3d677f0b4d22d77adcecf8aefb3ff7821de3c:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTlhOTY4Yzg4NzNiMDRiY2RiOWMwYTBiMTNjOTk0MjU1NTNhOTRiODVkMzI2NTE4ZWMxNDRiODYzOTEyNjA3MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjQxMzY2NzU1NDVkN2NiNTQwZmE0NzlmZDM3YjE4YzlkMzY0ZWY0N2E1MWM5OGFmYzkzODljODI3ZDcwOGUwNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjEsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjFhMDk5MjA2NDU5ZjBiZmI4MTU1MzI3YWMwMDAxYzhhYWEzYjA0Njc4ZTRlYTFmMGY4ZmViZmY1ZTc0ZmE1YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_a069edb37a634ca8904d7839fe85da23",
+      "statement": "The image policy catalog retains the pinned upstream resolver source for mirror rollback.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/platform/image-policy/images.json#L54-L56",
+          "version": "repo-lines-v1:sha256:03babfe84f01a7d5d5336823a5ea86c3f7665f33c73414ca721d2796bb7bfe21:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjljYTg5MWJmZjdhYzFmN2NlYWFlNDBlZjA1MTA2NmJlOWVmZTQ3YjRlNDI4MWU4NmMzMTliZTJjNTVlYmNlNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWYwY2RiOTcyYTdiZmI3ZWQyNDZmOWZmNjcyMzg1ZTU1ZjQ5NjhmYzExMDQzZGM1YjY4NGQ1MWRmYTMxZGJjYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGM0NmYwMzFiYTRjNThjOGU5ZWRhOWE0NGU3ZWI4OWM3Njk4Mzg4YjIwMGM1MDZjZTU2OGEyZTkwMzk5NjViMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzJjNmJjZTc0Njg3MTEzNTcwMTUwY2MxMzFiMjM0Zjk1ZGIwNDAwZWJhMzQzNzFhZTY3NjkxOGYwOWFkNjdjYyJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L1-L3",
+          "version": "repo-lines-v1:sha256:5d0fd2443a6723647baf14e0156e206bde89bb76f8a5b89f247a72348aa954da:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzhjM2Y2OWE5OTg0MzM3NmNjNjdhNDZkNGRlMzA0NDlkZDNiZDM3NDI1NzQ0ZWI0ZGVhNWU1ODQ4MjJjZTA1OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzUzYTcxNGYxMDliYTJmMjMwOTlkMTMwMzdmNWY1YzZiNjI2ZDg1ZDM5ZGE3YjliZWFkMmQ5MzM4MTUyZjViYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODExNGU5Y2IxNGQ4MGJjNTZhNmZiODEzMDRlMDU5NzQ1MDE2NjQzNjM2NmI3OGEwNWEyMWIwMDJlNzkzOWY1ZCJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T05:10:31.602Z"
+    "at": "2026-12-27T05:16:55.862Z"
   }
 }

@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:eb690319fb46a338921707af2c43de68fc19f542843cbf11386329b0fdee39f1",
+  "pageVersion": "sha256:62b0af4db778812dcf4e5e75185d6a152b388152850a8f5aa4d3f5672c601190",
   "claims": [
     {
       "id": "claim_fb5e0512fcc0401ebedba01edd953af4",
       "statement": "Tailnet DNS restricts private lookups to approved names and Services.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L56-L68",
+          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L58-L70",
           "version": "repo-lines-v1:sha256:62650851d3c8da6f04aceb3bb65c81fcf5641ab564d59f78b254d6d944255778:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM1ZWViNTYwY2JiNDEyZTBkODA2YjgwM2Q3Y2JmNjQ1OTQ1NDEzMTIyMzlkYzA2MWNkNzU4ZGZkMmU3ZWI2OWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVhOWU3NDkyOWNlZDFlNWZlNmJjM2FkNzNkOTQ0Mjc4NzFjZTdjZjczYWExZWQyNTE1ODM2MzcyMDExOTg0MTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJmNGYxZDI5NzM1MWMyZjM3MDE4YTkzNTU3ZjljNTAzODg5MGU3MTI3Y2UxMTkzNTQ0OTcwZjU5YzU5ZmNjMDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJlOWY5YzZmYTQ4NDdhMzg4YTQwNzE3NGQ3YjhiMjRlNDdkN2Y1NGNlZTlhYzBiMDJkNTkwNzZhZjliMzFmZjcifQ"
         },
         {
-          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L69-L74",
+          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L71-L76",
           "version": "repo-lines-v1:sha256:d49f8fc841d14d79dab8a85505a0ab3fe6aafbe73f020315e4abc26b2572c1de:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzAyNzA0MzNkOTc4ODBjOWVjYTlmOTZkYjdmNTYzODM1Y2U2MzY3MDg4N2VhMGIzMzIyNTRlYzhjNTIxNmE3ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjkyODAyNTk4NGNlZjdlODBjYjViNmYxZTk0ZGI3NzU1NWEzMGRkMjQwY2NlMjQwODUzODZkMDYxMjA2YjRhNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzgzZjZmNWYyZTg2MmIxNjVjODllMDNiYTkzMGIyNDZhZjU4ZDI5OWY0OTQ5MTYzYTJkNjA1MDczMDZlZGEwMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDg3MjQ5MWZjZGRhNjc5Y2ZkZTg0Njc4NTNlZjc0MjBkMDA1NzEzZDliYzU2YjFlNGI3NDRiNGExYzA0ODlmYSJ9"
         }
       ]
@@ -19,6 +19,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T05:10:31.602Z"
+    "at": "2026-12-27T05:16:55.862Z"
   }
 }

@@ -110,10 +110,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/traefik/stack.hcl
   - id: openwiki-source-c930834bd7a98c0fced6f108
     resource: repo://projects/deluge-metrics/daemon-status.py
-generated: { by: "codex", at: "2026-12-27T05:06:10.781Z" }
+generated: { by: "codex", at: "2026-12-27T05:12:06.450Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T05:06:10.781Z
+    at: 2026-12-27T05:12:06.450Z
 ---
 
 # Workload Inventory
@@ -239,8 +239,8 @@ The resolver watches the approved `traefik-private` Service's hostname
 annotation and published ingress IP; reviewed HTTPS routes must match those
 names. Paired route and annotation changes update private answers without
 individual zone-record edits. The two resolver Pods need no PVC, DNS database,
-backup, or application secret. The current image remains pinned to the Harbor
-mirror while the Codeberg reader is staged in the workload namespace. Check
+backup, or application secret. The two replicas use the pinned Harbor Codeberg
+proxy image and a namespace-scoped registry reader. Check
 the current declaration through the
 [Tailnet DNS procedures](../guides/networking-tailnet-ingress.md#dns-model),
 including UDP/TCP direct verification and the restricted nameserver used by
