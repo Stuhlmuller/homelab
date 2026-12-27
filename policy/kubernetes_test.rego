@@ -16,15 +16,19 @@ test_rejects_gateway_attached_non_octelium_external_route if {
 	contains(msg, "must declare homelab.rst.io/access-plane=octelium")
 }
 
-test_allows_private_seerr_gateway if {
-	violations := deny with input as private_gateway_fixture("seerr", "media", "seerr")
-	count(violations) == 0
+test_allows_private_media_gateways if {
+	every name in {"seerr", "pinchflat"} {
+		violations := deny with input as private_gateway_fixture(name, "media", name)
+		count(violations) == 0
+	}
 }
 
-test_seerr_gateway_requires_reviewed_parameters if {
-	violations := deny with input as private_gateway_fixture("seerr", "media", "different-proxy")
-	some msg in violations
-	contains(msg, "must declare homelab.rst.io/access-plane=octelium")
+test_media_gateways_require_reviewed_parameters if {
+	every name in {"seerr", "pinchflat"} {
+		violations := deny with input as private_gateway_fixture(name, "media", "different-proxy")
+		some msg in violations
+		contains(msg, "must declare homelab.rst.io/access-plane=octelium")
+	}
 }
 
 test_allows_seerr_tailscale_service_without_nodeports if {
