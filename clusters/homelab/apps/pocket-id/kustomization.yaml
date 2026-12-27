@@ -12,7 +12,6 @@ components:
   - ../../components/exclusive-batch
   - ../../components/backup-updater-reader
 resources:
-  - pilot-bootstrap.yaml
   - namespace.yaml
   - storage.yaml
   - externalsecret.yaml
