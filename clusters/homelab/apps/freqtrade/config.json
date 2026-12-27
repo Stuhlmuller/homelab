@@ -1,0 +1,27 @@
+{
+  "dry_run": true,
+  "dry_run_wallet": 1000,
+  "trading_mode": "spot",
+  "initial_state": "running",
+  "strategy": "DailyBreakout",
+  "stake_currency": "USD",
+  "stake_amount": 450,
+  "max_open_trades": 2,
+  "fee": 0.008,
+  "dataformat_ohlcv": "json",
+  "exchange": {
+    "name": "kraken",
+    "enable_ws": false,
+    "pair_whitelist": ["BTC/USD", "ETH/USD", "SOL/USD"]
+  },
+  "pairlists": [{"method": "StaticPairList"}],
+  "order_types": {
+    "entry": "market",
+    "exit": "market",
+    "stoploss": "market",
+    "stoploss_on_exchange": false
+  },
+  "entry_pricing": {"price_side": "other", "use_order_book": true, "order_book_top": 1},
+  "exit_pricing": {"price_side": "other", "use_order_book": true, "order_book_top": 1},
+  "unfilledtimeout": {"entry": 10, "exit": 10, "unit": "minutes"}
+}
