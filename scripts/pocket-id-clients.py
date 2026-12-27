@@ -11,6 +11,7 @@ SEERR_CALLBACKS = [
 ]
 
 NATIVE_CLIENTS = {
+    "argocd": ["https://argocd.stinkyboi.com/api/dex/callback"],
     "harbor": ["https://harbor.stinkyboi.com/c/oidc/callback"],
     "opengym": ["https://gym.stinkyboi.com/api/oidc/callback"],
     "home-assistant": ["https://home.stinkyboi.com/auth/oidc/callback"],
@@ -25,6 +26,7 @@ NATIVE_CLIENTS = {
 }
 
 NATIVE_GROUPS = {
+    "argocd": ("infrastructure-admins",),
     "harbor": ("infrastructure-admins",),
     "opengym": ("gym-users",),
     "home-assistant": ("home-users",),

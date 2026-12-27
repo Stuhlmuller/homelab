@@ -13,6 +13,7 @@ resources:
   - agentbox-workspaces.yaml
   - agentbox-storage-policy-appproject.yaml
   - application.yaml
+  - pocket-id.yaml
   - oidc-external-secret.yaml
   - harbor-helm-repository.yaml
   # The Git-hosted wrapper needs a registered repository for helm dependency build.
