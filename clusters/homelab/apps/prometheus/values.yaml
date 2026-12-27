@@ -83,7 +83,7 @@ prometheusOperator:
     tag: v0.90.1@sha256:52a6a92d915ea2fa94314748d99db7a94922e3fe63274f6182fc033b9126b573
   resources:
     requests:
-      memory: 128Mi
+      memory: 88Mi
   prometheusConfigReloader:
     image:
       registry: harbor.stinkyboi.com
