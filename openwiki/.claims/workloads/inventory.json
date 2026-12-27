@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:cc7d1773ab6d634169a6d03eba4ff106410d986c497c83ecda2609d54d1a11ca",
+  "pageVersion": "sha256:581ff755442573d7e400b3f9ff172c5a5188e6dab48b3649300ddbeb7f3ab79b",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
@@ -319,7 +319,7 @@
       "statement": "Maintainerr requests one replica and declares reconciliation and SQLite backup jobs in its Kustomization.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/maintainerr/kustomization.yaml#L15-L20",
+          "resource": "repo://clusters/homelab/apps/maintainerr/kustomization.yaml#L16-L21",
           "version": "repo-lines-v1:sha256:741c0a33af953aa5b9fe1d100670b8d7214f6f7cf4752f29c798ed3f63056b29:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzVhZGY5ZmNjNWE0MmQxZmE3M2JjYTJjZDNlOTAxNmIwYjEyNzg0Yjk2NDQ1Mjk1ZTY1NjE4MDIyNjcxNGQwZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzI5YTViMGIyYWVlNmRjMzQ2YjQ2NjRlNDg5YzhmYWI1NTJhNzQzYTIzOTMwZGNkNDM1MmMxMzc3YWQ0NGFjNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjZmNGY3ZTVhNTc4NjJkNDZmNjhjMjRlMTNiN2FhOTg2MGViZDY5YWZhZGYyNzQyMDUzOTIzYTkxZjNlZDE4ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGY5M2E4NzBlYWQ5MmI1NTlhNTM5MGFlYzE2YWYxNDAyMGFhODllZmIyNTRlZTQxMmU2NzBhY2E2MTdlYWNhNCJ9"
         },
         {
@@ -508,11 +508,11 @@
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/freqtrade/httproute.yaml",
-          "version": "repo-file-v1:sha256:20cee46ad43fd6fd9656aa8257a3dab88ed2f6ae84ccc296875db2e5401ade6d"
+          "version": "repo-file-v1:sha256:23fa2341ac26a90ee82d2eea3ddc3aa5dbc42cc863d32c2de48d773c9369431b"
         },
         {
           "resource": "repo://clusters/homelab/apps/freqtrade/kustomization.yaml",
-          "version": "repo-file-v1:sha256:54316eeb23576b4e90610cf13b692333e0dfcf5a1bf076bb8517581802dd3c33"
+          "version": "repo-file-v1:sha256:6ebd5b47953f489a5a0f14e4e829400361b6b98814331e7270a97e3c6c3bf6ba"
         },
         {
           "resource": "repo://clusters/homelab/apps/freqtrade/networkpolicy.yaml",
@@ -523,10 +523,28 @@
           "version": "repo-file-v1:sha256:8a000352aec30238abc49acadb35c87e3406e825e5d56595b686aed304cc0a3f"
         }
       ]
+    },
+    {
+      "id": "claim_843115fccfbc44d19beeae8de0e52695",
+      "statement": "The Freqtrade HTTPRoute publishes the FreqUI card in Compass under AI and Automation, and tailnet DNS allows lookups for the canonical hostname.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/freqtrade/httproute.yaml#L6-L12",
+          "version": "repo-lines-v1:sha256:8e30e29c698d5a90478f621eaec1f89b61b549f92e19549e8d7f6b7becdad6e4:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2FkMjAxZmIyZDY3NDM2YzEwMTQ2ZGE2YjBiM2IyZWU0N2EzZTQxZDA2YmUyMjM3MjhiNTViMDhmOGNiNjI3MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWU5MWU1MWNlNTM4ZWYxMjBlZTIwY2JkZjk0MTU4YmFjZTFjYzExNzkwNmY4NjRmZWQyZDk0ZTM3MTEwY2IyNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2QyMGE1MTIxYzI4ZTMzZmEyMTU3MDgyZjY5OTRmMDczNWM1ODc0Yzg2ODI1NDYzM2Q0NmNmYmE2OGQyMDA2NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWUzZWIzOWZlN2RhNDhiNmUwYTJkNjQ4Y2QzZmVmODhhNjlmMzFlZDEyNTVlZWRhOGU0ZTQwNmQyODA2OTRmZiJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/freqtrade/kustomization.yaml#L4-L8",
+          "version": "repo-lines-v1:sha256:a03c0d99361e9dd1e3b1e0e68253dd1945f1b73a153aa7998bff55321a6e230d:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjg2NWE2YWQ1YWZkNzBkMGE3MjU5MzY4ZDRhYTY2YWYzNjhlNjFjMTc2NThlOTM2YTAyYmUyYTg1YjIxYjBiYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzY2NDg5ZGJjOGUxYWM0MTBlODAwZTVmMTc0ZTU5M2IwOWFlYTNjOWM1OTA3ZjAxMzdkZjdjODIwYWU0NmFhYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTkyNTQxZjgwYzNhMmNiNWZmODA0Y2RhZTBiY2FmYWZmOTM4MWU3MDZmNjY5MWFmZDRlYjZhNmY4ZTUyYjAxMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTk4NzUxMGNjYmQ5YTkxNzNmNzRiNjYzMjI2NTA2ZDg1NDkzNDhlYzRjYjRiOTk3MGU2MzVjMGFkZDM3MDg5ZSJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L58-L70",
+          "version": "repo-lines-v1:sha256:9dfa3638ed174976d60388c6f418e7bdd94348a07f92ce3bb45c36fe0698c8a9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM1ZWViNTYwY2JiNDEyZTBkODA2YjgwM2Q3Y2JmNjQ1OTQ1NDEzMTIyMzlkYzA2MWNkNzU4ZGZkMmU3ZWI2OWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVhOWU3NDkyOWNlZDFlNWZlNmJjM2FkNzNkOTQ0Mjc4NzFjZTdjZjczYWExZWQyNTE1ODM2MzcyMDExOTg0MTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJmNGYxZDI5NzM1MWMyZjM3MDE4YTkzNTU3ZjljNTAzODg5MGU3MTI3Y2UxMTkzNTQ0OTcwZjU5YzU5ZmNjMDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJlOWY5YzZmYTQ4NDdhMzg4YTQwNzE3NGQ3YjhiMjRlNDdkN2Y1NGNlZTlhYzBiMDJkNTkwNzZhZjliMzFmZjcifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T06:28:55.484Z"
+    "at": "2026-12-27T06:36:44.039Z"
   }
 }
