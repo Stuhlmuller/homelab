@@ -9,7 +9,7 @@ from pathlib import Path
 
 START = "<!-- homelab-assistant:managed:start -->"
 END = "<!-- homelab-assistant:managed:end -->"
-FILES = ("SOUL.md", "AGENTS.md", "TOOLS.md", "HEARTBEAT.md")
+FILES = ("SOUL.md", "AGENTS.md", "HEARTBEAT.md")
 
 
 def merge(current, patch):

@@ -1,6 +1,7 @@
 {
   "agents": {
     "defaults": {
+      "bootstrapMaxChars": 24000,
       "model": {
         "primary": "openrouter/free",
         "fallbacks": []
