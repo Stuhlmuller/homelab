@@ -32,6 +32,16 @@ resources:
 
 envoy:
   enabled: true
+  # Talos mounts bpffs. With autoMount off the chart omits Envoy's policy maps.
+  extraVolumes:
+    - name: bpf-maps
+      hostPath:
+        path: /sys/fs/bpf/tc/globals
+        type: Directory
+  extraVolumeMounts:
+    - name: bpf-maps
+      mountPath: /sys/fs/bpf/tc/globals
+      readOnly: true
   nodeSelector: {}
   rollOutPods: false
   updateStrategy:
