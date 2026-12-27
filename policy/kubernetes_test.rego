@@ -33,7 +33,9 @@ test_allows_seerr_tailscale_service_without_nodeports if {
 }
 
 test_tailnet_proxy_pod_profiles if {
-	tailnet_envoy_pod("grafana") == portable_proxy_pod
+	every name in {"affine", "deluge", "grafana", "home-assistant"} {
+		tailnet_envoy_pod(name) == portable_proxy_pod
+	}
 	tailnet_envoy_pod("prowlarr") == ambient_proxy_pod
 }
 
