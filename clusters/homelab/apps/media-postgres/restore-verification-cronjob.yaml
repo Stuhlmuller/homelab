@@ -54,10 +54,10 @@ spec:
             seccompProfile:
               type: RuntimeDefault
           imagePullSecrets:
-            - name: harbor-proxy-dockerhub-pull
+            - name: harbor-proxy-ghcr-pull
           containers:
             - name: verify
-              image: harbor.stinkyboi.com/proxy-dockerhub/library/postgres:14.25-bookworm@sha256:ff7e59e6e0e405e1211f73424e3da13e19311fc35b559da26ef4d814e406edf3
+              image: harbor.stinkyboi.com/proxy-ghcr/cloudnative-pg/postgresql:18.7-standard-trixie@sha256:098d55e73d851849dc7eb0cc4d7f2c93c33c57696bcccccedbde746641e21b54
               imagePullPolicy: Always
               command: [/bin/sh, /scripts/verify-restore.sh]
               terminationMessagePath: /root/restore-termination-log

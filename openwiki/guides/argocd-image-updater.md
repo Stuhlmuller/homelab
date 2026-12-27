@@ -23,7 +23,7 @@ sources:
 generated: { by: "codex", at: "2026-12-27T08:27:44.828Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T08:27:44.828Z
+    at: 2026-12-27T08:32:08.350Z
 ---
 
 # Argo CD Image Updater
