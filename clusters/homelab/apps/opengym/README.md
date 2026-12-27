@@ -53,6 +53,12 @@ extracts the archive and compares the restored tree before publishing a
 Check the init status and both mounts before retrying. Retain earlier
 checkpoints and monitor space as these copies accumulate on the same NAS.
 
+The OpenGym namespace also provisions the Docker Hub proxy reader for the
+BusyBox checkpoint handoff. Follow the
+[Image Updater handoff](../../../../openwiki/guides/argocd-image-updater.md#change-selectors-pause-and-edit-sources)
+before changing the checkpoint repository. Verify that polling is paused and
+the proxy serves the approved checkpoint digest before switching the image.
+
 For rollback, stop the writer through GitOps. Mount the checkpoint claim
 read-only and choose a verified directory from before the change. Run
 `sha256sum -c SHA256SUMS` there and extract `data.tar.gz` as UID 65534 into
