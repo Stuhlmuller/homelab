@@ -58,12 +58,14 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl
   - id: openwiki-source-c0298bf2a9abe434d64356e2
     resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf
+  - id: openwiki-source-4a772b7ab857e16b8d15a723
+    resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/variables.tf
   - id: openwiki-source-10c0c61cbb86e3690d1b2247
     resource: repo://specs/005-retire-public-app-dns/spec.md
 generated: { by: "codex", at: "2026-12-27T05:12:06.450Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T05:31:30.648Z
+    at: 2026-12-27T06:24:05.306Z
 ---
 
 # Tailnet And App Ingress

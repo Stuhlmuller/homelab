@@ -6,13 +6,13 @@ inputs = {
   defaults     = local.shared.argocd_defaults
   dependencies = ["../../argocd-image-updater/argocd", "../../external-secrets/argocd", "../../platform-storage/argocd"]
   image_update = {
-    paused = true
+    paused = false
     images = [{
       alias            = "postgres"
-      image_name       = "harbor.stinkyboi.com/proxy-dockerhub/library/postgres:18.6-bookworm"
+      image_name       = "harbor.stinkyboi.com/proxy-dhi/postgres:18-debian13"
       source_paths     = ["clusters/homelab/apps/n8n-postgres/statefulset.yaml"]
       use_proxy_reader = true
-      kustomize        = { name = "harbor.stinkyboi.com/proxy-dockerhub/library/postgres" }
+      kustomize        = { name = "harbor.stinkyboi.com/proxy-dhi/postgres" }
       }, {
       alias = "backup"
       # Argo CD omits the backup image between scheduled Jobs.
@@ -34,7 +34,6 @@ inputs = {
       namespace = "automation"
     }
     syncPolicy = {
-      automated = { enabled = false }
       managedNamespaceMetadata = {
         labels = {
           "app.kubernetes.io/name"                     = "automation"

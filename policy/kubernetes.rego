@@ -474,7 +474,7 @@ tailnet_envoy_deployment(name) := {"envoyDeployment": {
 }
 
 tailnet_envoy_pod(name) := pod if {
-	name in {"affine", "deluge", "grafana", "home-assistant", "immich", "langfuse", "litellm", "n8n", "opengym", "seerr", "sonarr", "uptime-kuma"}
+	name in {"affine", "deluge", "grafana", "home-assistant", "immich", "langfuse", "litellm", "maintainerr", "n8n", "opengym", "seerr", "sonarr", "uptime-kuma"}
 	pod := {
 		"labels": {
 			"istio.io/dataplane-mode": "ambient",
@@ -568,6 +568,7 @@ deny contains msg if {
 			"harbor-proxy-quay-pull": "/homelab/harbor/proxy-quay-pull-password",
 		},
 		"media": {
+			"harbor-proxy-dhi-pull": "/homelab/harbor/proxy-dhi-pull-password",
 			"seerr-harbor-pull": "/homelab/harbor/proxy-ghcr-pull-password",
 			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
 			"harbor-proxy-ghcr-pull": "/homelab/harbor/proxy-ghcr-pull-password",
@@ -589,6 +590,7 @@ deny contains msg if {
 		"fleet": {"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password"},
 		"cert-manager": {"harbor-proxy-quay-pull": "/homelab/harbor/proxy-quay-pull-password"},
 		"ai": {
+			"harbor-proxy-dhi-pull": "/homelab/harbor/proxy-dhi-pull-password",
 			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
 			"harbor-proxy-ghcr-pull": "/homelab/harbor/proxy-ghcr-pull-password",
 		},

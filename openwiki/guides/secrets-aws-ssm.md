@@ -15,7 +15,7 @@ sources:
 generated: { by: "codex", at: "2026-12-27T05:30:43.574Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T05:43:37.645Z
+    at: 2026-12-27T05:35:53.060Z
 ---
 
 # AWS SSM Secret References

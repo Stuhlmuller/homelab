@@ -137,6 +137,13 @@ spec:
   egress:
     - toEndpoints:
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: immich
+            app.kubernetes.io/name: immich
+            io.cilium.k8s.policy.serviceaccount: immich
+      toPorts:
+        - ports: *hbone
+    - toEndpoints:
+        - matchLabels:
             k8s:io.kubernetes.pod.namespace: envoy-gateway-system
             gateway.envoyproxy.io/owning-gateway-name: pocket-id
             io.cilium.k8s.policy.serviceaccount: envoy-pocket-id-pocket-id-5d82c5fb

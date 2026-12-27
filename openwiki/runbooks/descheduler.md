@@ -6,14 +6,16 @@ tags: [homelab, operations]
 sources:
   - id: openwiki-source-b365e20c986837a0fe855cc6
     resource: repo://clusters/homelab/apps/argocd-image-updater/promotion.py
+  - id: openwiki-source-f5ffccb6c858bfc4b1295b16
+    resource: repo://clusters/homelab/apps/descheduler/priorityclass.yaml
   - id: openwiki-source-2a833e89d94ac47cee876dae
     resource: repo://clusters/homelab/apps/descheduler/values.yaml
   - id: openwiki-source-67006b7380b95bcd184a23b1
     resource: repo://IaC/homelab/us-west-2/apps/descheduler/stack.hcl
-generated: { by: "codex", at: "2026-12-26T23:39:18.034Z" }
+generated: { by: "codex", at: "2026-12-27T05:55:05.313Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T00:02:59.344Z
+    at: 2026-12-27T05:57:54.442Z
 ---
 
 # Portable workload balancing
@@ -50,14 +52,18 @@ If the policy blocks normal work, restore the last verified audit setting
 for the affected workload before reverting the registration. Confirm removal
 of only the policy and recheck the regular schedule.
 
-The CronJob requests 100m CPU and 144 MiB of memory. Keep the 256 MiB
+The CronJob requests 50m CPU and 96 MiB of memory. Keep the 256 MiB
 memory limit in the physical capacity budget. Run it on a node labeled
 `homelab.stuhlmuller.dev/batch-memory=6gi-plus` to leave room for replacement
 Pods on the small worker. This selector applies to the Job Pod only.
 All four nodes remain in the balancing policy and the capacity check.
 
-The runner uses normal priority and shares the exclusive batch slot with
-backups. Required Pod anti-affinity spans namespaces on each hostname.
+The runner uses the [descheduler-runner PriorityClass](../../clusters/homelab/apps/descheduler/priorityclass.yaml)
+at normal priority (0). With `preemptionPolicy: Never`, it waits for space
+instead of preempting a lower-priority Job such as Renovate. This setting
+applies to scheduling the runner. Its eviction policy is unchanged.
+Required Pod anti-affinity shares the exclusive batch slot with backups
+across namespaces on each hostname.
 If every large host has an exclusive Job, the runner waits. Budget the
 largest exclusive request and limit per host plus one incoming portable
 Pod. A Pending Job blocks another run under `Forbid`. Inspect scheduling

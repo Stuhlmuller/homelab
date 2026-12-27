@@ -88,6 +88,8 @@ spec:
                 path: agentbox-robot-pull-password
               - key: agentbox-robot-push-password
                 path: agentbox-robot-push-password
+              - key: proxy-k8s-pull-password
+                path: proxy-k8s-pull-password
               - key: proxy-codeberg-pull-password
                 path: proxy-codeberg-pull-password
               - key: proxy-dockerhub-pull-password
