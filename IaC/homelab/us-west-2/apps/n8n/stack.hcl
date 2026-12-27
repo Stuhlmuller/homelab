@@ -6,7 +6,7 @@ inputs = {
   defaults     = local.shared.argocd_defaults
   dependencies = ["../../external-secrets/argocd", "../../cert-manager/argocd", "../../istio/argocd", "../../platform-storage/argocd", "../../n8n-postgres/argocd", "../../argocd-image-updater/argocd"]
   image_update = {
-    paused = false
+    paused = true
     images = [{
       alias        = "n8n"
       image_name   = "harbor.stinkyboi.com/mirror/n8n-io/n8n:stable"
@@ -27,6 +27,7 @@ inputs = {
     }]
   }
   spec = {
+    syncPolicy = { automated = { enabled = false } }
     destination = {
       namespace = "automation"
     }

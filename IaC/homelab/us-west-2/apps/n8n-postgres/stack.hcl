@@ -6,7 +6,7 @@ inputs = {
   defaults     = local.shared.argocd_defaults
   dependencies = ["../../argocd-image-updater/argocd", "../../external-secrets/argocd", "../../platform-storage/argocd"]
   image_update = {
-    paused = false
+    paused = true
     images = [{
       alias            = "postgres"
       image_name       = "harbor.stinkyboi.com/proxy-dockerhub/library/postgres:18.6-bookworm"
@@ -34,6 +34,7 @@ inputs = {
       namespace = "automation"
     }
     syncPolicy = {
+      automated = { enabled = false }
       managedNamespaceMetadata = {
         labels = {
           "app.kubernetes.io/name"                     = "automation"
