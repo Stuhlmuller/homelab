@@ -380,11 +380,11 @@
       "completedRunId": "c673c990-53ff-45a8-83f3-82cc417c17be"
     },
     "/openwiki/runbooks/immich.md": {
+      "gitHead": "47bd2c28a1a9bffa3852338bc2c59cd14302aa37",
+      "sourceFingerprint": "sha256:afefab6ab32360025693292558f6160e8eeed31dd5090b5c662ca90ef4f608a3",
       "pageVersion": "sha256:a4e224e32d4ddfb11fecfa0119de7bd51fdf0fa2e9e50abf293fe9a54e0f79ec",
       "completedBy": "codex",
-      "completedRunId": "8a7e6c15-1eab-43ec-9845-9fc691a86e4e",
-      "gitHead": "47bd2c28a1a9bffa3852338bc2c59cd14302aa37",
-      "sourceFingerprint": "sha256:afefab6ab32360025693292558f6160e8eeed31dd5090b5c662ca90ef4f608a3"
+      "completedRunId": "8a7e6c15-1eab-43ec-9845-9fc691a86e4e"
     },
     "/openwiki/runbooks/kagent-alert-adapter-project.md": {
       "gitHead": "c72c83fcbd0dc7661fcc54a45ba5343f1abd1aa5",
@@ -492,11 +492,11 @@
       "completedRunId": "e7d2a2e4-280b-46e8-878d-02ce8a4a51f9"
     },
     "/openwiki/workloads/inventory.md": {
-      "gitHead": "cd8e70d90f0328e828a44262ba4e694a5d02209b",
-      "sourceFingerprint": "sha256:796da0fe30397f28ac959020a39067a1272e1ae76a3db4743f023db97db9ae44",
-      "pageVersion": "sha256:32b369ef1cfd8fbccf1669457e023182e73d3865b36adc828c2b156f4fc51947",
+      "pageVersion": "sha256:92cfe8d04f880937b17045990f5f80445837e139bfaa2ae73182799b4974f541",
       "completedBy": "codex",
-      "completedRunId": "6a9311a4-e824-4b3d-a986-bef6483ca529"
+      "completedRunId": "a0564490-4a32-49af-8c3b-0ad8b968aee5",
+      "gitHead": "8bcac13709b122ecb20abdfcb7c41d91d8a9e823",
+      "sourceFingerprint": "sha256:8285e10fb45549edd67962af8178b7ef7212360eec2347c5e366e65fcf64788a"
     }
   }
 }
