@@ -94,6 +94,19 @@ spec:
       toPorts:
         - ports:
             - {port: "443", protocol: TCP}
+          serverNames:
+            - api.github.com
+            - github.com
+            - api.n8n.io
+            - api.tailscale.com
+            - license.n8n.io
+            - blocklibrary.net
+            - api.blocklibrary.net
+            - api.telegram.org
+            - www.reddit.com
+            - oauth.reddit.com
+            - discord.com
+            - api.pinterest.com
 ---
 apiVersion: security.istio.io/v1
 kind: PeerAuthentication

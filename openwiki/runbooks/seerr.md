@@ -27,7 +27,7 @@ sources:
 generated: { by: "codex", at: "2026-12-26T23:30:30.279Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T23:37:11.026Z
+    at: 2026-12-27T18:45:39.243Z
 ---
 
 # Seerr

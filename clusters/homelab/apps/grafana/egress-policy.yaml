@@ -62,6 +62,7 @@ spec:
         - matchName: login.microsoftonline.com
       toPorts:
         - ports: [{port: "443", protocol: TCP}]
+          serverNames: [api.github.com, login.microsoftonline.com]
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: envoy-gateway-system

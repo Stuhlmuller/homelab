@@ -5,6 +5,8 @@ description: "Argo CD App Onboarding for the homelab."
 tags: [homelab, guides]
 generated: { by: "codex", at: "2026-12-26T14:56:42.006Z" }
 sources:
+  - id: openwiki-source-8037e2358a2c4f9b2c722a11
+    resource: repo://AGENTS.md
   - id: openwiki-source-1ee5e8318203d9fd90fcc1aa
     resource: repo://clusters/homelab/apps/bazarr/backup-cronjob.yaml
   - id: openwiki-source-e00c8be867028c4e639f4a36
@@ -17,9 +19,11 @@ sources:
     resource: repo://clusters/homelab/apps/homepage/Chart.yaml
   - id: openwiki-source-73a7c8284b72bf33f0e62a8f
     resource: repo://IaC/homelab/us-west-2/apps/compass/stack.hcl
+  - id: openwiki-source-c0298bf2a9abe434d64356e2
+    resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T14:56:42.006Z
+    at: 2026-12-27T18:45:39.243Z
 ---
 
 <!-- markdownlint-disable MD013 -->
