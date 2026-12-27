@@ -60,6 +60,7 @@ spec:
         - source:
             principals:
               - cluster.local/ns/envoy-gateway-system/sa/envoy-immich-immich-22f06236
+              - cluster.local/ns/dawarich/sa/dawarich
       to:
         - operation:
             ports: ['2283']
@@ -148,6 +149,10 @@ spec:
             gateway.envoyproxy.io/owning-gateway-name: immich
             gateway.envoyproxy.io/owning-gateway-namespace: immich
             io.cilium.k8s.policy.serviceaccount: envoy-immich-immich-22f06236
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: dawarich
+            app.kubernetes.io/name: dawarich
+            io.cilium.k8s.policy.serviceaccount: dawarich
       toPorts:
         - ports:
             - {port: "15008", protocol: TCP}
