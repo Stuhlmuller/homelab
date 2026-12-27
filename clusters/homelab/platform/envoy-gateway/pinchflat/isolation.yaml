@@ -1,0 +1,13 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: pinchflat-tailnet
+  namespace: envoy-gateway-system
+  annotations:
+    homelab.rst.io/proxy-service-account: envoy-media-pinchflat-8c458b9c
+spec:
+  podSelector:
+    matchLabels:
+      gateway.envoyproxy.io/owning-gateway-name: pinchflat
+      gateway.envoyproxy.io/owning-gateway-namespace: media
+  policyTypes: [Ingress, Egress]

@@ -1,0 +1,20 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: pinchflat
+  namespace: media
+  annotations:
+    gethomepage.dev/name: Pinchflat
+    gethomepage.dev/group: Media
+    gethomepage.dev/icon: mdi-youtube
+    gethomepage.dev/description: Manage YouTube channels and playlists for offline viewing.
+    gethomepage.dev/href: https://pinchflat.stinkyboi.com
+spec:
+  parentRefs:
+    - name: pinchflat
+      sectionName: https
+  hostnames: [pinchflat.stinkyboi.com]
+  rules:
+    - backendRefs:
+        - name: pinchflat
+          port: 8945

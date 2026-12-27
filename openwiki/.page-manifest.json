@@ -478,11 +478,11 @@
       "completedRunId": "e7d2a2e4-280b-46e8-878d-02ce8a4a51f9"
     },
     "/openwiki/workloads/inventory.md": {
-      "gitHead": "5bdf04775b98200eb9c62a58a2029e82a458c6b7",
-      "sourceFingerprint": "sha256:12de1bb428470dafc31854af8ff517663e182f8b852305ea49d80a5b584bcac0",
-      "pageVersion": "sha256:f0dda3271ab511881f2968f34853224087c3192a7c5e54fcb3bf9e252ac5f82d",
+      "pageVersion": "sha256:d73fd85326cc488fd2c4227ab5334a5b9f9e7d69f46dd5183ba7bb3f488adf83",
       "completedBy": "codex",
-      "completedRunId": "e7d2a2e4-280b-46e8-878d-02ce8a4a51f9"
+      "completedRunId": "cd2e9246-6437-420e-b00d-1b2cb9028109",
+      "gitHead": "e4eb2a5c10ebce8d1fb02b43519df6a76e3f8817",
+      "sourceFingerprint": "sha256:47f8a1ca6efdc972453b0e1ac291835185b62f85727beddf4fa27c28016656d4"
     }
   }
 }
