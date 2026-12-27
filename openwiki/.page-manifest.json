@@ -149,11 +149,11 @@
       "completedRunId": "efb54b70-10da-44b9-ba70-ff9e1ff1ee51"
     },
     "/openwiki/guides/secrets-aws-ssm.md": {
+      "gitHead": "e150ad23b545256634464e2f632cb349f6024878",
+      "sourceFingerprint": "sha256:c75fc3e39f0ec4f3f35ace9d19eb3f83ee5eecc8bc8f73a9208666ac60f93484",
       "pageVersion": "sha256:32fb34a4c8d1aa71530c84d9d87b4e07e5611f20b7c6e0f2880a3ee046c088a5",
       "completedBy": "codex",
-      "completedRunId": "4137e22e-f329-4e47-a6eb-fb7c5355134d",
-      "gitHead": "e150ad23b545256634464e2f632cb349f6024878",
-      "sourceFingerprint": "sha256:c75fc3e39f0ec4f3f35ace9d19eb3f83ee5eecc8bc8f73a9208666ac60f93484"
+      "completedRunId": "4137e22e-f329-4e47-a6eb-fb7c5355134d"
     },
     "/openwiki/guides/sso-apps.md": {
       "gitHead": "37c73dcba985794eb3e904703609bab769f93b6f",
@@ -478,11 +478,11 @@
       "completedRunId": "e7d2a2e4-280b-46e8-878d-02ce8a4a51f9"
     },
     "/openwiki/workloads/inventory.md": {
-      "pageVersion": "sha256:bd421b6f8715dc3eaa32b22de84e17c5a515a7f514a5948c768d3e62e60a7f97",
+      "pageVersion": "sha256:17be91da239cde3ab007472014368582444157a8b4645d6529493bc563ecac68",
       "completedBy": "codex",
-      "completedRunId": "7f248c04-3f6c-4a57-aea7-d50abe7f450d",
-      "gitHead": "8b730f3e1edd4747d6a86e9bcbf668a3d7bd123e",
-      "sourceFingerprint": "sha256:5aadd4da299ef3922e3181e39135c3dcd94fa1212d25f155355c286916c4c1cf"
+      "completedRunId": "697c2c86-1303-4f4d-a49c-1aff28575f79",
+      "gitHead": "f1ff720d0af3b3193f745cc4e0e52b7158599dfd",
+      "sourceFingerprint": "sha256:5ce0992d3eba3a318658b8b296303491cb7b6f26952ba78ecf407e53ada2a3cc"
     }
   }
 }
