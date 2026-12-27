@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e0f523afd34d6d20fcb2ad1473b5bcb11c29444ac63c8de3239008cc7280b1e4",
+  "pageVersion": "sha256:7fa9857586254490b1638947a50e30e0a5164133a1fa8b5b55a06fb24bba33f3",
   "claims": [
     {
       "id": "claim_eebb6e260d1b42ba921ae81721b86b1e",
@@ -49,10 +49,34 @@
           "version": "repo-lines-v1:sha256:359866c9acae56a4cac42d0c7cac3655142591a9c0cbebdcd56e162cdf1ca16a:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmE4MjlmYzM1NDQxYzQ1NTQyMmQwODBjZmE2YzAyZmIxMmUxM2Q2YzU4MDA5NzkzMDUwZWIxMzM5ZDE3MTIwYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTEyNjFhNjE1OTM1ODgyMzlkNTNhNjhlZGI4OWI0NTk5MGYwOTg1NzU0ZjgyZDI3ZDZmYjMwMzhhZDJmNTY2NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzA5NzY2Nzc3Y2YwMmVlNjY1MGVhYjQyYjBmMDg2NTUxZmI5ZmJlMTg3Njg4NzUyZTk5ODY5NjQ2ODkxM2FhNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmRjYzgyYmQ0YWJkMmZlN2YyZTZhYjdhMzlhYjBiOGM1OTFhZmJhZDcyOWE3MWViNTE4NjkyZDdmNzhjYzA3ZiJ9"
         }
       ]
+    },
+    {
+      "id": "claim_2c661f65ebae4673ab2e2a8e0117abaa",
+      "statement": "Calibre-Web’s Gateway verifies the Pocket ID audience, requires media-admins membership and forwards the subject as x-calibre-subject.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/calibre-web/kustomization.yaml#L38-L62",
+          "version": "repo-lines-v1:sha256:4f7f4eae5348096c5d2c1ce9b2015df2f4fa534b3de7755be4e7ac579d9d5b51:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMzMzc3MzE0NjJjMGYxMjcxYTE2NjEyMzZmOTA0NmMzZWIwOTRlNDgyYjc3NjQ2YTYyNjRjNDExNjZjMWM4Y2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwM2Q2N2VlZmY2MDczMGZlMDYyZDEwODA4NzRmMGJhOTVlNGYxYmMyNDhlNGViMGE4ZDA2YWMzZjYyMzRkNmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZiN2JiMmM3MGMxZjkwMjg5MGY3NTlhODZlYzU2YjMzNjM2MDZmN2UwNTY3MGIxY2RiZTE0MmU0MDZmZmI1ZGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY5YzQwZTMwNThjYzNkNjBlMTNhY2I0NmEzYTViZDFmY2YwYWFiZGUyNzIyZWQ3OGUxNzYxZDA3MWE3ODM3ZDIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ea04fb939f764601bb03a2b4edeebf84",
+      "statement": "Calibre-Web registration restricts the client to media-admins and sets the private OAuth callback with PKCE enabled.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/pocket-id-clients.py#L72-L75",
+          "version": "repo-lines-v1:sha256:569049cfb0ee094347726a8d313ebb83302f720b738eda66da4a912462745eca:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzBjNTUzOWRkYzAwODBkZTQ4YzA0YmY5Y2ExNzMwZGNlNDA1MDE1MGM5NjdlZTEzNjA1YWNhZTBmMDY2Y2ZjMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODcyMDhkMzRjOWE0YjM1NzczMjA0OGFiNGY4ZDUwODVmYmU5YTUyOTUxYmQ0MjlkMzczODJlNjQ5ZDA4MDU3ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2QzNWVhMTY3OWJhMTZhZjc5NjA4Y2UyZTcyN2E1YzI0YTA3NzY2MDQ3Mzc0NTQyMmRjOTY5Nzc4MjFhOTFmOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTdjMTY3MzE3OTJiYzJiOTg1ZTQ3YWIxYTNhYTY5MjRhOTIyMTk0NDFjMmMwOWM2ZmEzNTA0OTA2ZmRmNWFmYiJ9"
+        },
+        {
+          "resource": "repo://scripts/pocket-id-clients.py#L97-L103",
+          "version": "repo-lines-v1:sha256:e16216c3772bd37ad6681e341c5a808b4792e4e011f11f8374f2f7f8861eb669:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWVlNTZhZWI4YjYxNTYyMjM3ZmE4NTYyM2YzZDQ0NGE3NDFmYzc1ODQyN2IzZDU5NGI0YzkyYzFlYWY0MmNiMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGQxZDBlMjIxMmI5MmVlYWQ0M2E3ZjcyZDBiMTk1MWJmYjExYzE4YmM1NjA1ZWU5YTk3NzY5NTMwZDUwMTBlMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzk4N2U1NmQwMGFhNzYzNjVjMGJhYTIzYzE2MzY3YjY4ZDM2OTIyZGM2NzEzOTc1MTg5MzZiOWMxMGM1ZGYxYSJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T06:34:06.662Z"
+    "at": "2026-12-27T18:21:14.848Z"
   }
 }
