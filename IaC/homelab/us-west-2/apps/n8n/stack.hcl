@@ -5,7 +5,7 @@ locals {
 inputs = {
   defaults     = local.shared.argocd_defaults
   dependencies = ["../../external-secrets/argocd", "../../cert-manager/argocd", "../../istio/argocd", "../../platform-storage/argocd", "../../n8n-postgres/argocd", "../../argocd-image-updater/argocd"]
-  image_update = {
+  image_update_handoff = {
     paused = true
     images = [{
       alias            = "n8n"
@@ -40,7 +40,7 @@ inputs = {
         targetRevision = "4.4.0"
         helm = {
           releaseName = "n8n"
-          valueFiles  = ["$values/clusters/homelab/apps/n8n/values.yaml"]
+          valueFiles  = ["$values/clusters/homelab/apps/n8n/values.yaml", "$values/clusters/homelab/apps/n8n/maintenance-fence.values.yaml"]
         }
       },
       {
