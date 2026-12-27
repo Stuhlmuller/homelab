@@ -4,12 +4,18 @@ title: "Tailscale And Traefik Ingress"
 description: "Per-app Tailscale machines and Kubernetes Gateway API for new routes, plus existing Traefik and Funnel operations."
 tags: [homelab, guides]
 sources:
+  - id: openwiki-source-5a472549ce162182233f39dd
+    resource: repo://clusters/homelab/apps/tailscale/cilium-networkpolicy.yaml
+  - id: openwiki-source-f273a3a6826682974afebf88
+    resource: repo://clusters/homelab/apps/tailscale/plex-connector.yaml
   - id: openwiki-source-11b0c1d09769ac6f8cf5b7b0
     resource: repo://clusters/homelab/platform/tailnet-dns/values.yaml
-generated: { by: "codex", at: "2026-12-27T04:48:52.327Z" }
+  - id: openwiki-source-87a43c568d1aa897dc611cdf
+    resource: repo://scripts/config/tailscale-policy.json
+generated: { by: "codex", at: "2026-12-27T17:51:14.163Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T06:43:20.911Z
+    at: 2026-12-27T17:51:14.163Z
 ---
 
 # Tailscale And Traefik Ingress
@@ -359,7 +365,7 @@ until their rollback requirements are resolved.
 The dedicated `homelab-plex` Connector uses the existing `tag:k8s` route
 auto-approval for a more specific `10.1.0.2/32`. This overrides both LAN
 routers for the entire host. Cilium preserves TCP 8080 and allows Plex on
-TCP 32400. The tailnet grant adds only Plex for tagged clients. Apply the
+TCP 32400. The Plex grant allows all tailnet sources (`*`) on TCP 32400. Apply the
 operator policy separately. From outside the LAN, check the primary route
 and match a timed Plex request to its source in the server log. Expect a
 LAN node address after masquerading. Revert the Connector if the host

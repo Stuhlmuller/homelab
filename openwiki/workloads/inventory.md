@@ -6,6 +6,10 @@ tags: [workloads, argocd, inventory]
 sources:
   - id: openwiki-source-f6d90292074ee837d918e89e
     resource: repo://clusters/homelab/apps/argocd-image-updater/values.yaml
+  - id: openwiki-source-23525c6d191bdd15efd3e4cc
+    resource: repo://clusters/homelab/apps/calibre-web/deployment.yaml
+  - id: openwiki-source-b0800feb179bfb93a873c6a3
+    resource: repo://clusters/homelab/apps/calibre-web/storage.yaml
   - id: openwiki-source-c4a0484fbefd67f0d553ab5a
     resource: repo://clusters/homelab/apps/dawarich/route.yaml
   - id: openwiki-source-07d7714a3f126f0d67b53320
@@ -151,7 +155,7 @@ sources:
 generated: { by: "codex", at: "2026-12-27T14:47:24.441Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T14:47:24.441Z
+    at: 2026-12-27T17:43:40.593Z
 ---
 
 # Workload Inventory

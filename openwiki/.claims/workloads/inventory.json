@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:32b369ef1cfd8fbccf1669457e023182e73d3865b36adc828c2b156f4fc51947",
+  "pageVersion": "sha256:92cfe8d04f880937b17045990f5f80445837e139bfaa2ae73182799b4974f541",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
@@ -721,10 +721,28 @@
           "version": "repo-lines-v1:sha256:76ee3f0d99a4b5d5b10b8c118ea455539aba8f53921cc30ede86a32d226a59b6:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5MzAzYmFiYjM5MmI3MTMxYjg3OGMzZTYzZmEwODIzNDFiNDAwNWQ5NzJlN2Y1N2M5OTJlMDRkNDI5OGJlN2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4MzczMmZiZTRkNmZjZTJjZjNkYmU2YWQwNzNmMzk4NGJmYmJkMDkxNDIwZjBkY2YyMzEzYWUzZDBiNDUxYjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJhYjY3MWUwZjhhNjIxOWViNDgzNDZlMzYyODhiYjgzY2M1MTViYzMwOGExYTVlM2Q3ZDRmMDMyM2Q3ODdjZWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ0NjkwMmIzMWJmNzA5Yzk0OTFlYWQyYmJmMzQ0M2MyMTEzMjkyZjhjMjllM2ZiYTliOGI0MjE4NDA0MjdmMWYifQ"
         }
       ]
+    },
+    {
+      "id": "claim_c477762800794f489a3fa57fec642e6d",
+      "statement": "Calibre-Web retains its library on an Acer-local volume in the media namespace.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/calibre-web/deployment.yaml#L111-L113",
+          "version": "repo-lines-v1:sha256:00ca9ec58a02b8ae99e796d9d2f10d2b55aaad5bb29d0bce7474ae2d2896f956:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTA2YmQxNDAxMDkzMjgxMDFkMGU5YzFhOGE5Y2Q1NmY4YmZhOGI3ZjJkNzczZDk5NGZkZmIwYzk0Y2YyYTUwZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjcyNmI4MmUwODIwNGYwZTUxZDE2NmI3ODc5YWJlOTc0ZWEwNThhNDRkOTU4MTk4N2YyNTM4NjAwN2Y0MWJhNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjI2ZGMwZjdiMzIyMDQ0NmFiMWVlN2U5MTZhNjA1MTY0YmQxNjAzOWVkN2M4ODdlOGE0OTc5MDk5YTUxZDY4OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODBlMWExMDEzNTJkYWNmOTAxMDkzNmY5NWM2YWUxMzAwODM1ZjNiYWRmZmMzYTlkMTBlZWU5YzVhNWQxNDllNCJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/calibre-web/deployment.yaml#L90-L92",
+          "version": "repo-lines-v1:sha256:3702c46ebc9c56ba3dd5ecce3d463812eaf6333830da486f89cb91951728393f:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2Q2ZjAzMDgyNTk0MmYxNTYzMjYxMWM5MzYwYzcxZWIwOGI4ZjEzMDcyNjllNGI5ZmMxNmYyNjQ4YTEyZmZmZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTRmNzY1MWJjMTYyNmNkMzJjYTU4NWZiYTE2NmZhZTBkNTlhZDM3OWVkYjAyNzAyMTExMTc4NDIwNzc0YjY2ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmUwMjYzZWJkMzAzZTkwZWY1ZDIwYzYyMzQ5YTZhMjM0ODNjYTAxZTNkMTZhYWM3NzA3NTBlODI0NzBmY2Q3YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjU1MDgxMjAxNTdlNTZmNTcyMTU5MzA3YWRiYzMyNzU3Njc4M2YyOTc1NjBhNTcyNGMzZTk2MWNlYWE4MThjNCJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/calibre-web/storage.yaml#L12-L25",
+          "version": "repo-lines-v1:sha256:60598e4d70a16cc1b5df602c5b79e5bbeccaab0fa6d0747af3e6cda0f9d08aca:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0MzVhYjY5MGEwMjZlNTgyMDRjYTk3MjQ1YjIzMjk2NDIxMDE3MDVhZTU2ZTQ3MmRlYjYyMzQ4MmNmNWFiMzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRhMjc2ZjgyMmZmZGU1OTY1NmY1NTEzMWFjNzc1NGUxYjlkN2UxMjM2Y2I5ZTlmYjIwNmVhZmZiMmQxYjFkZDQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYzN2YwNGFmYzBmMTQ4ODJmNjkxNTg3Mjk5OGRiMTdiMzJhOTFlY2RiNDVmYjdiN2QzZjA1NGRiYTU2MzM4MWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI2YTYyMzBlN2JmMzZjY2JkZWJmZmVlMGM1MzA0NmZmOTZhZWNlNDJmYmNkMTZiNmFiNjI2YTJiZjY1YTc4YjMifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T14:47:24.441Z"
+    "at": "2026-12-27T17:43:40.593Z"
   }
 }
