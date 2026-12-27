@@ -398,7 +398,7 @@ tailnet_gateways := {
 	"adguard-admin": {"namespace": "automation", "hostname": "adguard.stinkyboi.com"},
 	"uptime-kuma": {"namespace": "monitoring", "hostname": "uptime-kuma.stinkyboi.com"},
 	"immich": {"namespace": "immich", "hostname": "immich.stinkyboi.com"},
-	"dawarich": {"namespace": "dawarich", "hostname": "dawarich.stinkyboi.com"},
+	"dawarich": {"namespace": "dawarich", "hostname": "map.stinkyboi.com"},
 	"fleet": {"namespace": "fleet", "hostname": "fleet.stinkyboi.com"},
 	"home-assistant": {"namespace": "home-assistant", "hostname": "home.stinkyboi.com"},
 	"seerr": {"namespace": "media", "hostname": "seerr.stinkyboi.com"},

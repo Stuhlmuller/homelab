@@ -16,7 +16,7 @@ inputs = {
   spec = {
     info = [{
       name  = "url"
-      value = "https://dawarich.stinkyboi.com"
+      value = "https://map.stinkyboi.com"
     }]
   }
 }

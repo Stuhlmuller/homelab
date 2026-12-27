@@ -6,6 +6,8 @@ tags: [workloads, argocd, inventory]
 sources:
   - id: openwiki-source-f6d90292074ee837d918e89e
     resource: repo://clusters/homelab/apps/argocd-image-updater/values.yaml
+  - id: openwiki-source-c4a0484fbefd67f0d553ab5a
+    resource: repo://clusters/homelab/apps/dawarich/route.yaml
   - id: openwiki-source-07d7714a3f126f0d67b53320
     resource: repo://clusters/homelab/apps/dawarich/storage.yaml
   - id: openwiki-source-debc152465ad88e8bede1ff7
@@ -126,10 +128,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/traefik/stack.hcl
   - id: openwiki-source-c930834bd7a98c0fced6f108
     resource: repo://projects/deluge-metrics/daemon-status.py
-generated: { by: "codex", at: "2026-12-27T06:34:06.662Z" }
+generated: { by: "codex", at: "2026-12-27T06:40:32.321Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T06:44:11.956Z
+    at: 2026-12-27T06:43:20.911Z
 ---
 
 # Workload Inventory
@@ -312,7 +314,7 @@ The disabled [upgrade inventory](https://github.com/Stuhlmuller/homelab/blob/dd6
 | ---------------------- | ------------------ | ----------------------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | `affine`               | `affine`           | `clusters/homelab/apps/affine`                  | `IaC/homelab/us-west-2/apps/affine/argocd`               | One replica each for AFFiNE, PostgreSQL, and Redis; PVCs retained; AFFiNE `0.27.0` with the canary namespace for new read/write workspace MCP credentials; PostgreSQL 16 with pgvector, an explicit 20 Gi retained claim, NFS-aware checkpoint/WAL tuning, a 30-minute probe recovery window, and 120-second shutdown grace; the 2026-07-20 fenced stale-lock recovery is complete and its one-shot hook has been removed; ephemeral Redis, with persistence disabled; former AOF claim retained, now unmounted; migration init container with `Recreate` ordering; 50 Gi blob storage; retained config; generated ECDSA signing key; disabled public signup; disabled Copilot/BYOK; and `https://affine.stinkyboi.com` through private Tailscale and Traefik with AFFiNE-owned authentication for web and native clients                                                       | external-secrets, cert-manager, istio, platform-storage |
 | `opengym` | `opengym` | [openGym deployment](../../clusters/homelab/apps/opengym/README.md) | `IaC/homelab/us-west-2/apps/opengym/argocd` | Single writer with a retained 5 GiB NFS claim. Private HTTPS at `gym.stinkyboi.com` via a dedicated Tailscale proxy and Envoy Gateway. | external-secrets, cert-manager, platform-envoy-gateway, platform-storage, tailscale |
-| `dawarich` | `dawarich` | [Dawarich overlay](../../clusters/homelab/apps/dawarich/) | `IaC/homelab/us-west-2/apps/dawarich/argocd` | Private Gateway API ingress. [Storage and recovery](#dawarich-storage-and-recovery). | external-secrets, istio, platform-envoy-gateway, platform-storage, tailscale |
+| `dawarich` | `dawarich` | [Dawarich overlay](../../clusters/homelab/apps/dawarich/) | `IaC/homelab/us-west-2/apps/dawarich/argocd` | [Private Gateway API ingress](https://map.stinkyboi.com). [Storage and recovery](#dawarich-storage-and-recovery). | external-secrets, istio, platform-envoy-gateway, platform-storage, tailscale |
 | `immich` | `immich` | [Immich overlay and runbook](../runbooks/immich.md) | `IaC/homelab/us-west-2/apps/immich/argocd` | [Cilium and strict ambient mTLS](../../clusters/homelab/apps/immich/access.yaml) limit server access to the dedicated Envoy Gateway and health probes. Only the server and PostgreSQL backup can reach PostgreSQL. Valkey accepts only the server. Preserve the volatile Valkey queue through verified private capture, isolated restore and tested transfer. A retained 1Gi `qnap-nfs41-retain` Valkey claim remains unmounted; its Perl writer guard is offline-only and not in active Kustomize. Daily NFS RDB capture and isolated smoke-load are separately staged, disconnected and suspended; no offsite producer or recurring RPO is established. Keep the library and database claims. [Coordinate capacity pauses with monitoring](../runbooks/immich.md#capacity-pause). | external-secrets, istio, platform-storage, traefik, tailnet-dns |
 | `uptime-kuma` | `monitoring` | `clusters/homelab/apps/uptime-kuma` | `IaC/homelab/us-west-2/apps/uptime-kuma/argocd` | Declared private native-authenticated availability UI; retained local SQLite on acer and NFS archives; [coverage and acceptance](#uptime-kuma-availability-monitoring) remain distinct from rollout proof | external-secrets, cert-manager, istio, platform-storage, prometheus, traefik; generated SSM |
 | `bazel-cache` | `public-tunnel` | `clusters/homelab/apps/public-tunnel/bazel-cache/resources.yaml` | `IaC/homelab/us-west-2/apps/public-tunnel/argocd` | [Bazel HTTP cache](../guides/bazel-cache.md) with public reads, authenticated writes, 2 GiB of disposable storage, a dedicated tokenless ServiceAccount and strict mTLS from Cloudflared on inner TCP 8080 | Harbor image publication, External Secrets, Cloudflare Tunnel |

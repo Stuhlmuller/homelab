@@ -20,10 +20,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/seerr/stack.hcl
   - id: openwiki-source-c0298bf2a9abe434d64356e2
     resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf
-generated: { by: "codex", at: "2026-12-27T06:40:14.927Z" }
+generated: { by: "codex", at: "2026-12-27T06:47:20.972Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T06:40:14.927Z
+    at: 2026-12-27T06:47:20.972Z
 ---
 
 # Argo CD Image Updater

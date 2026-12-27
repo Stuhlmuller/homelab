@@ -9,7 +9,7 @@ sources:
 generated: { by: "codex", at: "2026-12-27T04:48:52.327Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T06:44:11.956Z
+    at: 2026-12-27T06:43:20.911Z
 ---
 
 # Tailscale And Traefik Ingress
