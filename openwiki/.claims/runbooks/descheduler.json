@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:21e86bb987872f8f112634a779cf85361ed76cf07a417474e3b95c140b54169c",
+  "pageVersion": "sha256:204529ffdc882d7a9443c3758252f095e2973600777282b4fb7521f319459eff",
   "claims": [
     {
       "id": "claim_90dcb63dd629485fb3367820cd7aed26",
       "statement": "The Descheduler runner requests 100m CPU and 144 MiB on larger hosts. The Application enables its 15-minute schedule with helm.valuesObject.suspend set to false.",
       "evidence": [
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/descheduler/stack.hcl#L26-L31",
+          "resource": "repo://IaC/homelab/us-west-2/apps/descheduler/stack.hcl#L27-L32",
           "version": "repo-lines-v1:sha256:f67c48d60b60b7af25d83d8f9b4dc95ed3986d7c80639958c094371c2d42f452:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGNhNWZmZjVlNDYyMjBlMmNiZGE4MmFiZTg2ODYyZDEzYzVhZjk5ZTEzNzcwNWIwMDgxYTEzNDIxYmMyM2Y3YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTZiMDQ0OTE0Njk3MjJlODM2M2E5NGU0MDQ0NTM4ZTAxM2EyYTIxN2UzNmIxZTU2OGJhNjBhY2I3YjRjOGYyZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmY5MDA5ZjZkYmQ1NzFkZTlmYjkxODM4NmFmNDAzZDYzZDgzMTcyMDVkZjY4Mzg0MzQ0YjEyZTM2OGZlYTljZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjQ3NDk3MGIxMzFiODU0OTMyY2JmZDg4ZjY4NzFkNWNhOWU2M2I4NWJmMjg3MjM1NTFhYjM3ZDU1MzUxNjljOCJ9"
         },
         {
@@ -21,24 +21,28 @@
       "statement": "The Descheduler CronJob uses the hardened 0.37 channel and /usr/local/bin/descheduler.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/descheduler/values.yaml#L27-L30",
-          "version": "repo-lines-v1:sha256:29c2e3b1e3e57cc5a6930c7118264ab37437dabc6e58bba73f19bd3c7c04fed9:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjgxYzJjNTgwMGIxZmUzOTRjNmM3YWQyYWU5NDEwYWYyNjRjN2Y3MGZhZWMwOTEzYmNkYzVhYWQ2MThmNWY0YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTIxZDJkNzcyYzA2ZTY5N2UwOGQ0Y2I3NzE1MDA4ZTI5NGQxOTM0MzdjOTZhZTk2OTAyNjlhYTMzZGRlYzUyNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWNkNTU5MDgxOWZiZTJjNGNjOTgwOTNjZGEzYmMwYzEwZjc3NzJjNGQ5N2ZlYjQxMTQ0OWUyODg0OTkxZTZhNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTdkNDQ4N2FiMTM2YmNiZmY0MDQ3Mzc2NzVkYmE0ZjBjM2RjODA5YzhjZWQ1N2YxMzUzMGM3OTFlMWYzYjI3NSJ9"
+          "resource": "repo://clusters/homelab/apps/descheduler/values.yaml#L27-L32",
+          "version": "repo-lines-v1:sha256:7fa5f2d58c13ed4e9e6896844f161e20624e8d7f9e071d5e5a2505460f28fa6d:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjgxYzJjNTgwMGIxZmUzOTRjNmM3YWQyYWU5NDEwYWYyNjRjN2Y3MGZhZWMwOTEzYmNkYzVhYWQ2MThmNWY0YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzU1YmU5NWRjNzM3MGNhNmQ3YWRkNTI4YTI0OTUzNzJiMGVmMDMzNDE1OTVhMzhiZDBmMzhiMjYzMTA0ZDk3OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWNkNTU5MDgxOWZiZTJjNGNjOTgwOTNjZGEzYmMwYzEwZjc3NzJjNGQ5N2ZlYjQxMTQ0OWUyODg0OTkxZTZhNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTdkNDQ4N2FiMTM2YmNiZmY0MDQ3Mzc2NzVkYmE0ZjBjM2RjODA5YzhjZWQ1N2YxMzUzMGM3OTFlMWYzYjI3NSJ9"
         }
       ]
     },
     {
       "id": "claim_44f1efe03001468e9e7a1278df933555",
-      "statement": "The Descheduler registration tracks the Harbor 0.37-debian13 channel through the image.repository and image.tag Helm parameters.",
+      "statement": "Image Updater discovers the Descheduler 0.37-debian13 channel through the Harbor DHI proxy and writes its cached Linux/amd64 digest through image.repository and image.tag after Trivy succeeds.",
       "evidence": [
         {
           "resource": "repo://IaC/homelab/us-west-2/apps/descheduler/stack.hcl#L8-L15",
-          "version": "repo-lines-v1:sha256:d43bde664572716cccd080760d6cad5eb55a9f4ffee7e4c4d42d3ee05e8073ba:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTA2NGZmZTEzYTY0ODYwZjAwMWIxNmI1OWM4NzQwMGVjMTViOWIyNTcwYjZjYmE0ZTc0YThlOGVhZmU0NDk1NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdlNTc4OGQ1ZDlkNzNkMjRhODFkYmMwYTVhNzRiZmE4MmM5YzNiM2FmOTllNTJhZjc5NmU5MGI0NjhhOGEzZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODQyNGFjYjI0ZGFiMjkyOTlmZDY1Nzk0YjdlODU3ZjllMzA2ZDNkODQ4ZmY2YTlkNzg2MDNiN2JiNDY2ODA3NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWJkOWQxOWIyMDY2NDc5YjA4ZDdiNDEwMWI1NDU0YTQ3NWY4MGRiODMyMWJiODM3MDgwOGJmMDJhOTk1MjRjMyJ9"
+          "version": "repo-lines-v1:sha256:ebadb0bf1278392c9ebd574019c438f1e9d428cb6d83a8cffa87f66468b77d2a:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTA2NGZmZTEzYTY0ODYwZjAwMWIxNmI1OWM4NzQwMGVjMTViOWIyNTcwYjZjYmE0ZTc0YThlOGVhZmU0NDk1NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODNiMTI0MjljMDQ1ZGIyMDg0NGViYTI5MDk4ZWRhODg3OGIwZThlN2FhNzVkYmRhOGExZTQwNTNkMDdmZTFkYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODQyNGFjYjI0ZGFiMjkyOTlmZDY1Nzk0YjdlODU3ZjllMzA2ZDNkODQ4ZmY2YTlkNzg2MDNiN2JiNDY2ODA3NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjk2YjEyYWNhZmZmMTA5NGFhMDliOTdiY2UwYjU5NWE2YmEzODZiMWUxODY2MDkxM2YyNTE2MTRkZDhmZmViNyJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/argocd-image-updater/promotion.py#L198-L248",
+          "version": "repo-lines-v1:sha256:3b71c17c8463957437f333fe5b7b38d55080df4e19a3590d781e6e9ef3295438:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiYzU0NTI0YzFmYWNkZDI0N2ZiMzE0MTA0YjQ2MDE1NWM1NWUwZTBjZDFlYjc4Y2RjNWVkMzI0NzI1MjRkNjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlMDU0Mjc2YjJjMDcyODAzNGI1YjIxNDcyNjg5YjdjNmI0MzVmMTUzMzRiZTZhMGFlMzBmMGZmN2I1MTJkMzIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdlZTgxYzU4OTA2NTI4N2NhODZiNWE1M2YxMzhlOGQyZWI3ZDU3NDMyM2VkNjUwNDQ3ZTg1M2FhYTgxZmRkZDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgwZGI4ODY1YTVjNzA5NTIxYTYyZDU3NmVjZGVlNzY5M2ExNzI5MjU5NTAyMTZiNWM5Yzc0MDAxMTA0MTliOWUifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T09:33:31.331Z"
+    "at": "2026-12-27T00:02:59.344Z"
   }
 }
