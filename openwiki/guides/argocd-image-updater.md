@@ -20,10 +20,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/seerr/stack.hcl
   - id: openwiki-source-c0298bf2a9abe434d64356e2
     resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf
-generated: { by: "codex", at: "2026-12-27T06:47:20.972Z" }
+generated: { by: "codex", at: "2026-12-27T08:27:44.828Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T07:28:20.513Z
+    at: 2026-12-27T08:32:08.350Z
 ---
 
 # Argo CD Image Updater
@@ -885,6 +885,9 @@ helper images too. Grafana's curl and Uptime Kuma's BusyBox require their
 application archives. The media BusyBox tag requires Seerr's archive and
 each active media consumer's config backup, plus verified database recovery
 for PostgreSQL clients. The curl canary uses a separate tag.
+When registered, Freqtrade and its BusyBox helper require a successful
+scheduled `automation/freqtrade-backup` within 30 hours. A manual restore
+test leaves the scheduled backup requirement in place.
 The media database requires its scheduled restore after its latest dump.
 n8n and Pocket ID each require their own successful restore. A missing or
 unknown consumer blocks that tag. Keep the database major migration

@@ -516,6 +516,7 @@ class MediaTests(unittest.TestCase):
     def test_archive_check_uses_only_the_matching_job(self):
         for repo, namespace, job in (
             ("proxy-dockerhub/grafana/grafana", "monitoring", "grafana-backup"),
+            ("proxy-dockerhub/freqtradeorg/freqtrade", "automation", "freqtrade-backup"),
             ("mirror/dhi.io/uptime-kuma", "monitoring", "uptime-kuma-backup"),
             ("proxy-dockerhub/seerr/seerr", "media", "seerr-backup"),
             ("proxy-ghcr/maintainerr/maintainerr", "media", "maintainerr-config-backup"),
@@ -571,13 +572,14 @@ class MediaTests(unittest.TestCase):
             ("proxy-dockerhub/curlimages/curl", ["grafana"], ["grafana-backup"]),
             (
                 "proxy-dockerhub/library/busybox",
-                ["bazarr", "radarr", "sonarr", "seerr", "maintainerr"],
+                ["bazarr", "radarr", "sonarr", "seerr", "maintainerr", "freqtrade"],
                 [
                     "bazarr-config-backup",
                     "radarr-config-backup",
                     "sonarr-config-backup",
                     "seerr-backup",
                     "maintainerr-config-backup",
+                    "freqtrade-backup",
                     "media-postgres-backup",
                     "media-postgres-restore-verification",
                 ],
