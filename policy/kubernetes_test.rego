@@ -32,6 +32,20 @@ test_allows_seerr_tailscale_service_without_nodeports if {
 	count(violations) == 0
 }
 
+test_tailnet_proxy_pod_profiles if {
+	tailnet_envoy_pod("grafana") == portable_proxy_pod
+	tailnet_envoy_pod("prowlarr") == ambient_proxy_pod
+}
+
+test_rejects_unreviewed_seerr_pod_profile if {
+	some pod in {ambient_proxy_pod, portable_proxy_pod}
+	pod != seerr_proxy_pod
+	proxy := seerr_proxy_fixture("tailscale", false) with seerr_proxy_pod as pod
+	violations := deny with input as proxy
+	some msg in violations
+	contains(msg, "match the reviewed Pod labels")
+}
+
 test_rejects_seerr_proxy_with_nodeports_or_other_class if {
 	every service in [{"class": "tailscale", "nodeports": true}, {"class": "other", "nodeports": false}] {
 		violations := deny with input as seerr_proxy_fixture(service.class, service.nodeports)
@@ -92,6 +106,24 @@ private_gateway_fixture(name, namespace, parameters_name) := {
 	},
 }
 
+ambient_proxy_pod := {"labels": {"istio.io/dataplane-mode": "ambient"}}
+
+portable_proxy_pod := {
+	"labels": {
+		"istio.io/dataplane-mode": "ambient",
+		"homelab.stuhlmuller.dev/descheduler": "portable",
+	},
+	"affinity": {"nodeAffinity": {"preferredDuringSchedulingIgnoredDuringExecution": [{
+		"weight": 100,
+		"preference": {"matchExpressions": [{
+			"key": "homelab.stuhlmuller.dev/renovate-capacity",
+			"operator": "DoesNotExist",
+		}]},
+	}]}},
+}
+
+seerr_proxy_pod := portable_proxy_pod
+
 seerr_proxy_fixture(load_balancer_class, nodeports) := {
 	"apiVersion": "gateway.envoyproxy.io/v1alpha1",
 	"kind": "EnvoyProxy",
@@ -100,7 +132,7 @@ seerr_proxy_fixture(load_balancer_class, nodeports) := {
 		"type": "Kubernetes",
 		"kubernetes": {
 			"envoyDeployment": {
-				"pod": {"labels": {"istio.io/dataplane-mode": "ambient"}},
+				"pod": seerr_proxy_pod,
 				"container": {
 					"resources": {"requests": {"cpu": "90m", "memory": "96Mi"}},
 				},

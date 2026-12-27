@@ -215,10 +215,10 @@ controllers:
         resources:
           requests:
             cpu: 450m
-            memory: 256Mi
+            memory: 384Mi
           limits:
             cpu: 600m
-            memory: 512Mi
+            memory: 768Mi
         lifecycle:
           preStop:
             exec:

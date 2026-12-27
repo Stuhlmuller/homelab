@@ -14,8 +14,8 @@ sources:
     resource: repo://clusters/homelab/apps/maintainerr/values.yaml
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T23:54:48.968Z
-generated: { by: "codex", at: "2026-12-26T23:40:07.744Z" }
+    at: 2026-12-27T00:01:52.709Z
+generated: { by: "codex", at: "2026-12-26T23:59:11.195Z" }
 ---
 
 # Maintainerr
@@ -46,16 +46,19 @@ not establish who can use the application.
 The PostSync job tests Sonarr and Radarr and reconciles the named
 `homelab-sonarr` and `homelab-radarr` integrations using API keys from their
 read-only config claims. Its init container reads Seerr's API key from its
-read-only config claim as the Seerr user and stages only the key in memory.
+read-only config claim as the Seerr user and stages the key and the QNAP Plex
+connection fields in memory.
 The reconciler tests Seerr at `http://seerr.media.svc.cluster.local:5055`
 before saving. It disables Arr exclusion tagging and download-client deletion.
 Keep API response bodies, configuration contents and keys out of logs.
 
-On a fresh installation, sign in to Plex through Maintainerr and select the
-QNAP server. Keep the token out of Git, issues, chat and logs. The job checks
-library connectivity for an existing Plex configuration and reports failure
-separately from Sonarr, Radarr and Seerr reconciliation. Confirm the actual
-library list before creating a rule.
+On a fresh installation, sign in to Plex through Maintainerr. Keep the token
+out of Git, issues, chat and logs. The job uses the QNAP Plex HTTPS connection
+from Seerr and preserves Maintainerr's account token and existing server
+identity. It checks the Plex identity and reads Maintainerr's movie and show
+library list, then reports any failure separately from Sonarr, Radarr and Seerr
+reconciliation. If the QNAP responds but Plex is stopped, follow the
+[QNAP Plex recovery procedure](../operations/plex-recovery-2026-10-05.md).
 
 ## Preservation policy
 
