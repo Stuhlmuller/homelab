@@ -475,6 +475,23 @@ that all four rendered images match, both init containers complete, the
 server is ready and monitor reconciliation succeeds. To roll back, hold sync,
 pause updates and restore the previous image and compatible database.
 
+## Ebook application updates
+
+Shelfmark Lite and Calibre-Web Automated track stable versioned releases
+through the Harbor GHCR proxy and the [seven-day promotion window](#seven-day-promotion).
+Each app uses one Kustomize image override so its app and helper containers
+advance to the same digest. The Shelfmark backup CronJob template shares
+Shelfmark's override. The declared bootstrap digests remain available until
+Image Updater promotes a release.
+
+Check that the `shelfmark` and `calibre-web` ImageUpdater resources in
+`argocd` each report one application and one managed image. After a
+promotion, compare the Application's Kustomize image override with the
+running pods' image IDs and the Shelfmark backup template. All should use
+`harbor.stinkyboi.com/proxy-ghcr/` and the expected digest for their app.
+To pause promotion, set `paused = true` in the app's Terragrunt stack and
+deliver it through the normal apply workflow.
+
 ## Enroll a workload
 
 For maintained source coverage, use the existing inventory helper with the
