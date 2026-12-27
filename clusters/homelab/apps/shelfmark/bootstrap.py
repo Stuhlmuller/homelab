@@ -42,6 +42,7 @@ def main():
             "SUPPORTED_FORMATS": ["epub"],
         },
     )
+    configure("plugins/openlibrary.json", {"OPENLIBRARY_ENABLED": True})
     configure("plugins/download_sources.json", {"DIRECT_DOWNLOAD_ENABLED": False})
     configure(
         "plugins/prowlarr_config.json",
