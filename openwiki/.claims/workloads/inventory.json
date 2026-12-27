@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d8a57036d1a1ecc272dc85ca7dd9fc5732dddadb024e980fa8572d40c46ab316",
+  "pageVersion": "sha256:cc7d1773ab6d634169a6d03eba4ff106410d986c497c83ecda2609d54d1a11ca",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
@@ -319,7 +319,7 @@
       "statement": "Maintainerr requests one replica and declares reconciliation and SQLite backup jobs in its Kustomization.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/maintainerr/kustomization.yaml#L13-L18",
+          "resource": "repo://clusters/homelab/apps/maintainerr/kustomization.yaml#L15-L20",
           "version": "repo-lines-v1:sha256:741c0a33af953aa5b9fe1d100670b8d7214f6f7cf4752f29c798ed3f63056b29:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzVhZGY5ZmNjNWE0MmQxZmE3M2JjYTJjZDNlOTAxNmIwYjEyNzg0Yjk2NDQ1Mjk1ZTY1NjE4MDIyNjcxNGQwZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzI5YTViMGIyYWVlNmRjMzQ2YjQ2NjRlNDg5YzhmYWI1NTJhNzQzYTIzOTMwZGNkNDM1MmMxMzc3YWQ0NGFjNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjZmNGY3ZTVhNTc4NjJkNDZmNjhjMjRlMTNiN2FhOTg2MGViZDY5YWZhZGYyNzQyMDUzOTIzYTkxZjNlZDE4ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGY5M2E4NzBlYWQ5MmI1NTlhNTM5MGFlYzE2YWYxNDAyMGFhODllZmIyNTRlZTQxMmU2NzBhY2E2MTdlYWNhNCJ9"
         },
         {
@@ -419,12 +419,16 @@
           "version": "repo-lines-v1:sha256:183cf900e02f7cbf49e59271fc109255109504c0ae158f691808049829ede236:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWI0YmFlMmYxNmY4MTliZDQ4MjFkMjQ0Y2IxNGUzM2QzODA3NWY5ZTdjODBmMjAyZDk1YTM1NTk5YzViNDY5ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdlNTc4OGQ1ZDlkNzNkMjRhODFkYmMwYTVhNzRiZmE4MmM5YzNiM2FmOTllNTJhZjc5NmU5MGI0NjhhOGEzZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTEwZmJmMzBlZGY3MjFjYjU2MTNmYmMwNGE4MTBmMjFhZTEzNmJjNmU0OGM2YTYwMmQ5YmM5YzgwZDVlNmIyYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/pinchflat/deployment.yaml#L103-L110",
-          "version": "repo-lines-v1:sha256:7a202016383fc4345787a6e98d175991b412748f68c6c93e8429da914ba9081b:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzg2M2ZiZGU5NDgzOWJhOGM4OWQ2ZTAyMjU3OTBiNWJiMTk5MzVkODcxZDkzOWNkNjFhZDgzOWM4MzY3NTM0YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDNkNmNlMDlhMDNhNzE3NzI4YjVjZjQ5OTg5ZTE5OWZjMmJmOTdkMDk3ZTQxNTc3ZDUwM2Q3YmEwYTAyODc5YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmRiMjQ5MzRjYjlmN2Q4OGRlZGFjOWIwZjdkNTIzMTVkNTBjZTVmMzVlOGYxZTA3ZGUwZmJjZGU4NDE0MDkzNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+          "resource": "repo://clusters/homelab/apps/pinchflat/deployment.yaml#L141-L142",
+          "version": "repo-lines-v1:sha256:3f5834ff10bbe7e535fd5de958965e0ec53428769d0fa65e67ed31352efa2a9a:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjRlMzgyNmNmNWQ1NGY2NzRmMzQxOGU0MTM2YmRkYmQ0OGIzMWE3Y2Q3OWQ3Y2VhOGIzNDZiMWJjYjA3YmZmZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGU1MDFmZjMzZDg4MGRmYjI3NjYyYzJmNDkxYzRiNGYzMzUwZTVkYjFhNmU1ZGQzMTE0YTVjZTBlNTY5NDE3YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzY4NDc3ODNlMGYzMzYwNTk3ZDcxNDRjMzJhN2NhNmQwOGNiZTIwNWUxNTcwZDJmOWE2ZTU0ZDQ2M2JlMDY0MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjA3MWYzYzhhNmU1NmVjMzkyZDNmYmM1NDZkMGQ5ODdlZGMwYWRjZTc1YTJmYjZiZTFlZjhmMTI4MzY0ZjczMSJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/pinchflat/deployment.yaml#L22-L34",
-          "version": "repo-lines-v1:sha256:16a9625a5ef823907c40617e14c2f1ad98d7e4fe408dcb0eaad318354793f35d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJlMTUyNTlhYTJkOTc4ZjdhZmZiZjIwMDA5NDVjOTcyZWJmMGJlZWQwZTJkY2I3YjBjNDkwZWUzMzg3MWYxMjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc5YWNkOWEyOGM1ZTVhNjRlNzEyZjQ3OTZlMjUwZjMzMmJjOTNkODI0NThmNDliZDBiNjVmNDBlMjIxOTM2ZTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUwMmE1YTY4YzZmZWM1OTFhYmUwZWNkM2M4MDE5YWZiNjBkM2I4ZGQ2MDY0ZmU1M2RlOWRiM2EwOTMzYzI5ZmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgyNmY4NmM0YWRlOWIxZTIxODI4OWZkZDk0YTAyN2QwYjMwOWM3NjAyMTY5NDExYzUyM2IxNjg1MGNmNTIxM2EifQ"
+          "resource": "repo://clusters/homelab/apps/pinchflat/deployment.yaml#L156-L159",
+          "version": "repo-lines-v1:sha256:07261281282802a4dce8ca5f6ba8cf44a5ea7f17358a6dba24f57c8a2e184604:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTU3OGQ0OGUwMjczYjBjZDFiMzc5MzFlMzYwOGJiZmUyYjc2Mjk1YjViYTVmNDk1NGZmMWY3NTEwOTJmNDU4YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDNkNmNlMDlhMDNhNzE3NzI4YjVjZjQ5OTg5ZTE5OWZjMmJmOTdkMDk3ZTQxNTc3ZDUwM2Q3YmEwYTAyODc5YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmI5ZTkxZWVkZGZiZGJmNWEzNWE1MjE5NmQzNzllNjcxNzE2ZjJkYjgxOWI3MWE5MTJmZTk0Njg2MTRhODNlMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/pinchflat/deployment.yaml#L22-L33",
+          "version": "repo-lines-v1:sha256:686562815fe03f14816ad6ad26b1fe3680c9aa28be274da0bacdd7d58c32434c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJlMTUyNTlhYTJkOTc4ZjdhZmZiZjIwMDA5NDVjOTcyZWJmMGJlZWQwZTJkY2I3YjBjNDkwZWUzMzg3MWYxMjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc5YWNkOWEyOGM1ZTVhNjRlNzEyZjQ3OTZlMjUwZjMzMmJjOTNkODI0NThmNDliZDBiNjVmNDBlMjIxOTM2ZTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUwMmE1YTY4YzZmZWM1OTFhYmUwZWNkM2M4MDE5YWZiNjBkM2I4ZGQ2MDY0ZmU1M2RlOWRiM2EwOTMzYzI5ZmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgyNmY4NmM0YWRlOWIxZTIxODI4OWZkZDk0YTAyN2QwYjMwOWM3NjAyMTY5NDExYzUyM2IxNjg1MGNmNTIxM2EifQ"
         },
         {
           "resource": "repo://clusters/homelab/apps/pinchflat/storage.yaml#L43-L55",
@@ -462,15 +466,15 @@
     },
     {
       "id": "claim_969370efcb7a48a9bae8254831ebf707",
-      "statement": "Freqtrade runs as a headless, single-replica Kraken spot paper-trading workload with explicit dry-run mode, a simulated USD 1,000 wallet, USD 450 stakes, and at most two open positions.",
+      "statement": "Freqtrade runs as a single-replica Kraken spot paper-trading workload with explicit dry-run mode, a simulated USD 1,000 wallet, USD 450 stakes, and at most two open positions.",
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/freqtrade/config.json",
-          "version": "repo-file-v1:sha256:1783ce10ff5f59bf27be87634dfcedf1b91cd655ca24862480ba10d8dbfcc202"
+          "version": "repo-file-v1:sha256:d7acc6764db403d37f0d3c176367da365f1749ad5fb7ffbded70d79b45806c88"
         },
         {
           "resource": "repo://clusters/homelab/apps/freqtrade/deployment.yaml",
-          "version": "repo-file-v1:sha256:58be462afd5b402c54d22e692384c1dcf06269f62d91a6eaebd2bff535ddde46"
+          "version": "repo-file-v1:sha256:6b7f136dd783524d9cbdb9e0683a536bee886ee7a891c3b7ea11025aa5704956"
         }
       ]
     },
@@ -490,17 +494,39 @@
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/freqtrade/deployment.yaml",
-          "version": "repo-file-v1:sha256:58be462afd5b402c54d22e692384c1dcf06269f62d91a6eaebd2bff535ddde46"
+          "version": "repo-file-v1:sha256:6b7f136dd783524d9cbdb9e0683a536bee886ee7a891c3b7ea11025aa5704956"
         },
         {
           "resource": "repo://clusters/homelab/apps/freqtrade/local-storage.yaml",
           "version": "repo-file-v1:sha256:5330a52a97d3129141edaf74105ee19925d97cac16b5916e315154fdba9d4aa7"
         }
       ]
+    },
+    {
+      "id": "claim_a9224f1c8a5b4842b5bab2260ab102f0",
+      "statement": "FreqUI uses a dedicated private Tailscale Gateway, a generated application password and tokens, and an API Service restricted to its Envoy proxy identity.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/freqtrade/httproute.yaml",
+          "version": "repo-file-v1:sha256:20cee46ad43fd6fd9656aa8257a3dab88ed2f6ae84ccc296875db2e5401ade6d"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/freqtrade/kustomization.yaml",
+          "version": "repo-file-v1:sha256:54316eeb23576b4e90610cf13b692333e0dfcf5a1bf076bb8517581802dd3c33"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/freqtrade/networkpolicy.yaml",
+          "version": "repo-file-v1:sha256:1684de6e17d8b0ea49b1c78d76033a756afed0fa63da930147f321d7e22ff2c5"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/freqtrade/secret.yaml",
+          "version": "repo-file-v1:sha256:8a000352aec30238abc49acadb35c87e3406e825e5d56595b686aed304cc0a3f"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T05:45:41.724Z"
+    "at": "2026-12-27T06:28:55.484Z"
   }
 }

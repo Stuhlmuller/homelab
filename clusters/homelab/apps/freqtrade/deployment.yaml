@@ -25,7 +25,7 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: freqtrade
-        istio.io/dataplane-mode: none
+        istio.io/dataplane-mode: ambient
     spec:
       serviceAccountName: freqtrade
       automountServiceAccountToken: false
@@ -59,12 +59,16 @@ spec:
             - --dry-run
             - --config
             - /etc/freqtrade/config.json
+            - --config
+            - /etc/freqtrade-ui/api.json
             - --strategy-path
             - /etc/freqtrade
             - --userdir
             - /state
             - --db-url
             - sqlite:////state/tradesv3.dryrun.sqlite
+          ports:
+            - {name: http, containerPort: 8080}
           env:
             - {name: NUMEXPR_MAX_THREADS, value: "1"}
             - {name: OPENBLAS_NUM_THREADS, value: "1"}
@@ -91,12 +95,16 @@ spec:
             periodSeconds: 15
           volumeMounts:
             - {name: config, mountPath: /etc/freqtrade, readOnly: true}
+            - {name: ui, mountPath: /etc/freqtrade-ui, readOnly: true}
             - {name: state, mountPath: /state}
             - {name: tmp, mountPath: /tmp}
       volumes:
         - name: config
           configMap:
             name: freqtrade
+        - name: ui
+          secret:
+            secretName: freqtrade-ui
         - name: state
           persistentVolumeClaim:
             claimName: freqtrade-local

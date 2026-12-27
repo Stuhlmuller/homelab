@@ -108,7 +108,7 @@ spec:
             timeoutSeconds: 5
             periodSeconds: 30
           resources:
-            requests: {cpu: 100m, memory: 384Mi}
+            requests: {cpu: 100m, memory: 192Mi}
             limits: {cpu: "1", memory: 1Gi}
           volumeMounts:
             - {name: lake-auth, mountPath: /auth, readOnly: true}
@@ -131,7 +131,7 @@ spec:
             periodSeconds: 60
             timeoutSeconds: 5
           resources:
-            requests: {cpu: 50m, memory: 192Mi}
+            requests: {cpu: 50m, memory: 128Mi}
             limits: {cpu: "1", memory: 768Mi}
           volumeMounts:
             - {name: src, mountPath: /src, readOnly: true}

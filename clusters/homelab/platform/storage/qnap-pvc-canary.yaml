@@ -288,8 +288,14 @@ spec:
             runAsGroup: 10001
             seccompProfile:
               type: RuntimeDefault
-          nodeSelector:
-            kubernetes.io/hostname: zimaboard-1
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: kubernetes.io/hostname
+                        operator: In
+                        values: [zimaboard-1, zimaboard-2]
           imagePullSecrets:
             - name: harbor-proxy-dockerhub-pull
           containers:

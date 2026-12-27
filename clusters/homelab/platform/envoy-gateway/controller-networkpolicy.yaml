@@ -59,6 +59,10 @@ spec:
             gateway.envoyproxy.io/owning-gateway-namespace: automation
             io.cilium.k8s.policy.serviceaccount: envoy-automation-n8n-5fc8cad7
         - matchLabels:
+            gateway.envoyproxy.io/owning-gateway-name: freqtrade
+            gateway.envoyproxy.io/owning-gateway-namespace: automation
+            io.cilium.k8s.policy.serviceaccount: envoy-automation-freqtrade-2b7deab8
+        - matchLabels:
             gateway.envoyproxy.io/owning-gateway-name: langfuse
             gateway.envoyproxy.io/owning-gateway-namespace: langfuse
             io.cilium.k8s.policy.serviceaccount: envoy-langfuse-langfuse-e85578e0
