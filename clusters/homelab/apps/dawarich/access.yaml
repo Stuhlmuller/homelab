@@ -68,22 +68,39 @@ apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy
 metadata:
   namespace: dawarich
-  name: dawarich-datastores
+  name: dawarich-postgres
   annotations:
     argocd.argoproj.io/sync-wave: "-4"
 spec:
   selector:
-    matchExpressions:
-      - key: app.kubernetes.io/name
-        operator: In
-        values: [dawarich-postgres, dawarich-redis]
+    matchLabels:
+      app.kubernetes.io/name: dawarich-postgres
   rules:
     - from:
         - source:
             principals: [cluster.local/ns/dawarich/sa/dawarich]
       to:
         - operation:
-            ports: ["5432", "6379"]
+            ports: ["5432"]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  namespace: dawarich
+  name: dawarich-redis
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: dawarich-redis
+  rules:
+    - from:
+        - source:
+            principals: [cluster.local/ns/dawarich/sa/dawarich]
+      to:
+        - operation:
+            ports: ["6379"]
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
