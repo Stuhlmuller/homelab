@@ -128,10 +128,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/traefik/stack.hcl
   - id: openwiki-source-c930834bd7a98c0fced6f108
     resource: repo://projects/deluge-metrics/daemon-status.py
-generated: { by: "codex", at: "2026-12-27T06:40:32.321Z" }
+generated: { by: "codex", at: "2026-12-27T07:08:30.058Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T06:43:20.911Z
+    at: 2026-12-27T07:08:30.058Z
 ---
 
 # Workload Inventory
@@ -473,12 +473,13 @@ and WebSocket token. Only the dedicated Envoy identity can reach the API Service
 Compass discovers the Freqtrade card under **AI and Automation** from the
 HTTPRoute. Tailnet DNS publishes the canonical hostname to connected clients.
 
-The daily trend-filtered breakout uses the prior 20-session high for entries,
-a 100-session trend filter, the prior 10-session low for exits, and a 12% stop.
-Freqtrade 2026.11 backtesting used closed Kraken daily candles and a 0.8% fee
-per side. The May 2025 to July 2026 selection window returned -10.71% on
-13 trades. The July 1 to December 26, 2026 holdout returned +2.93% on four
-trades. Freqtrade's lookahead check detected no bias in 15 tested signals.
+DualMomentum enters above the 200-day moving average with positive 90-day
+momentum. It exits below the average or when 30-day momentum turns negative,
+and uses a 12% stop. With closed Kraken daily candles and a 0.8% fee per side,
+Freqtrade 2026.11 returned +4.56% on nine trades in the 2024 holdout, versus
+-7.24% for DailyBreakout. From January 2025 through December 26, 2026 the
+returns were +6.41% and -19.07%, respectively. Freqtrade's lookahead check
+detected no bias in 15 tested signals for DualMomentum.
 The daily simulation does not model all intraday fills or slippage.
 
 Use `kubectl -n automation logs deploy/freqtrade` to check exchange startup
