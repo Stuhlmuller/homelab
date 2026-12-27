@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:db6d3b28fb7e4dd163fa7f00b4b48fffefa85041f52ea37696fcfec187f05931",
+  "pageVersion": "sha256:991381d73454dfba30ff0d7cef7a68bbb5d002f88976400bdd67d36effa71026",
   "claims": [
     {
       "id": "claim_2f47141350cc4647a283d38719ccb3b4",
@@ -288,23 +288,15 @@
     },
     {
       "id": "claim_578024c35af34afeaf4b4d0ced1b45dd",
-      "statement": "The OpenClaw Envoy container requests 50m CPU while Maintainerr retains the shared 90m request. Both prefer nodes without the Renovate capacity label.",
+      "statement": "OpenClaw and Maintainerr each request 50m CPU for Envoy and prefer nodes without the Renovate capacity label.",
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/maintainerr/kustomization.yaml#L5-L7",
           "version": "repo-lines-v1:sha256:bb517c4230eab8ee6853c631339dc9ab95a163d0b7f324d7bbb2cad9e258b45d:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWJlYmNhMjZjYjRiZmYwNjM0MjE3NjI3YTJjNjI5MWQ0OGE3MTI1Nzc0NTAzN2UyNmUyZmM2N2UwZjA1ZjMwNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDE0MWQ5YjE3ZjYyMWU5MTFjMDIwMTM1NjAyYTRkN2NkNWVkY2ZjYTk0Yjg2ODljMDZjMjQ1MGIzMWQwOWM1MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2M5ZmZlM2U2NWIyOTRhYzMwNjZhNjhhNTE1NzkzZmYwOGY3M2Y4N2NkMzU4Y2FhYTcyYTk5YWUxMGQzYWRhMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmI1Y2FjODkyYzNiZmYzZDg4YmIzZjM0NDMwMWVmMWM5YWIzNmEwZmRjODI0OTRjZjBhMTNmODM5OGExNzAzYyJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/openclaw/kustomization.yaml#L40-L44",
-          "version": "repo-lines-v1:sha256:fe078d9846cc3f7bff089240d7a8225522c989df1d28edb37ef2a6ca60a36072:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjljZGI5YWMzNmU2ZGNkM2M3MjBhOWUyOWQ2M2MwMjFiOTNiNzI0Zjg0NGY4MDUxY2MyMjM1ODhkYzJkN2FmZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzBkNGI2NWI2YTYwNzhlOGEwMTZjMzMyODQ1Zjk0ZTA3NjgwNjlkYzEyNTU2MDc4YjE4MjFiNzZjYTJkNmRjNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTU1YmEzMTFiN2ZjNTE1NWYwMDY2MzQ2N2ZmYmM3YmYxMmRlYjFiYjFlODFhODg3YmYyNjVhMGUwYTdlYWY2YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
-        },
-        {
           "resource": "repo://clusters/homelab/apps/openclaw/kustomization.yaml#L6-L7",
           "version": "repo-lines-v1:sha256:ef89a07088b8dac811d95982e76e89bd334d65f89eede449bf176da0a32ffea1:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWJlYmNhMjZjYjRiZmYwNjM0MjE3NjI3YTJjNjI5MWQ0OGE3MTI1Nzc0NTAzN2UyNmUyZmM2N2UwZjA1ZjMwNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDE0MWQ5YjE3ZjYyMWU5MTFjMDIwMTM1NjAyYTRkN2NkNWVkY2ZjYTk0Yjg2ODljMDZjMjQ1MGIzMWQwOWM1MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzNiMDc0NGVkMzcyZmQwNTk0N2UwZDczYmExMTNkYTc2MWYxNWQwNzZkMTZhODE2YjE0NjFhMTMxZGZjYTU4ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTVhYjFlYmFiODkzYTkwODdmNDJhNzA0ODY1NDYyNjJjNDc1ZmI4ZmZkOGJkYjFhMGQ2MzYwYzdmMTY2ZDM2OCJ9"
-        },
-        {
-          "resource": "repo://clusters/homelab/components/ambient-gateway/resources.yaml#L26-L32",
-          "version": "repo-lines-v1:sha256:1c1455189bd7cc0e74b45f823eace3e5fe55ae5ff89a7bcf73ae3130e619b84c:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjVmNTkzODhhYzNiNTcyOTI2NzdjZGY0MGExYmFiZDM5ZDkyZDZmMGM3M2I3NmEyNzVmYjcxODgwODM2YWJhZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDMwMzgzMDQ4NWM1YWFlNTI5ZTIwMjFmYTk0YmNlM2ViMTlhN2Q4NTU5Mzg2OTU0YTk1Njc2OWNlMDNlOTY4YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTZmOGRmYTkzOTczNTNiZTkyZGI2NGUwZjkzZjcwOTI4MzZjZDgyMTRiNTEzZTc3ZjQwMGU5ZGEyMTcwMGNiZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzIzYjM2ZGUzMGQ2NzZmOTJjYTA1N2NlMzRlNTE4YmU1YjIxMGE4ZjEwYzYxNDBiODZhOTg4N2U0MzMxM2IzOSJ9"
         },
         {
           "resource": "repo://clusters/homelab/components/portable-gateway/kustomization.yaml#L10-L19",
@@ -312,13 +304,13 @@
         },
         {
           "resource": "repo://clusters/homelab/components/portable-gateway/kustomization.yaml#L21-L28",
-          "version": "repo-lines-v1:sha256:eb09b60467d164965b7c96a8547445dce51a62fbf61cae91cfb735a3debdb0f3:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZThjYjEwODQ1MTVkYjNmM2MxMzAwNjViY2UwMDJlMTExNmEwYTA5NWVmMThjNzdkODc3N2VlMDMzZGZkN2NmNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzBkNGI2NWI2YTYwNzhlOGEwMTZjMzMyODQ1Zjk0ZTA3NjgwNjlkYzEyNTU2MDc4YjE4MjFiNzZjYTJkNmRjNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWJiNTVhNTE1ZDM4YTY5ZWI5YTEzYjk4ZGRhNTJjN2FmY2Q2ZTJmODE4OGYwNzA3MWQxZDcyYjI5YzQyOTNiNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTVlNGQ0NzM5NGE3MTRmM2EyNGFlYWFmNmVhZTlhNWE3MWU1M2U1MGY3MmY3NmY3NjlhODBlODZjYTk2MjFjOSJ9"
+          "version": "repo-lines-v1:sha256:e1d2d28eec0448e505628c714df72b287d4959271520892003b81e55c8d5c530:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZThjYjEwODQ1MTVkYjNmM2MxMzAwNjViY2UwMDJlMTExNmEwYTA5NWVmMThjNzdkODc3N2VlMDMzZGZkN2NmNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzBkNGI2NWI2YTYwNzhlOGEwMTZjMzMyODQ1Zjk0ZTA3NjgwNjlkYzEyNTU2MDc4YjE4MjFiNzZjYTJkNmRjNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWJiNTVhNTE1ZDM4YTY5ZWI5YTEzYjk4ZGRhNTJjN2FmY2Q2ZTJmODE4OGYwNzA3MWQxZDcyYjI5YzQyOTNiNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTVlNGQ0NzM5NGE3MTRmM2EyNGFlYWFmNmVhZTlhNWE3MWU1M2U1MGY3MmY3NmY3NjlhODBlODZjYTk2MjFjOSJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T18:45:39.243Z"
+    "at": "2026-12-27T19:43:00.042Z"
   }
 }
