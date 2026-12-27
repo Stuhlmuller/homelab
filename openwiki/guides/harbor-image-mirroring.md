@@ -18,10 +18,14 @@ sources:
     resource: repo://clusters/homelab/apps/mastodon/workloads.yaml
   - id: openwiki-source-849d359e3ab38b880496cf00
     resource: repo://clusters/homelab/platform/image-policy/images.json
-generated: { by: "codex", at: "2026-12-27T05:25:35.253Z" }
+  - id: openwiki-source-eea58e4b9989eb27b14064c2
+    resource: repo://clusters/homelab/talos/patches/harbor-mirrors-rollback.yaml
+  - id: openwiki-source-712e4bb08269365e0892eba9
+    resource: repo://clusters/homelab/talos/patches/harbor-mirrors.yaml
+generated: { by: "codex", at: "2026-12-27T10:51:13.307Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T05:30:35.240Z
+    at: 2026-12-27T10:51:13.307Z
 ---
 
 # Kubernetes images in Harbor
@@ -377,7 +381,7 @@ retain registry blobs together with Harbor database/encryption-key backups.
    set -euo pipefail
    : "${client:?private Talos client path required}" "${node:?one LAN address required}"
    patch=clusters/homelab/talos/patches/harbor-mirrors.yaml
-   want=$(yq -o=json '.machine.registries.mirrors' "$patch")
+   want=$(yq -o=json '.mirrors' "$patch")
    /opt/homebrew/bin/talosctl --talosconfig "$client" -e "$node" -n "$node" \
      get registryconfigs.cri.talos.dev registries -o json 2>/dev/null |
      jq -se --argjson want "$want" '
@@ -1114,8 +1118,58 @@ digest after verifying a complete pull and its signature against the reviewed
 key. Confirm the alias resolves to that digest. Apply the manual recovery path
 below when Harbor itself is unavailable.
 
-For an unavailable Harbor, the reviewed rollback patch restores direct upstream
-endpoints without requiring Harbor or a successful publication run:
+Use the [normal map](../../clusters/homelab/talos/patches/harbor-mirrors.yaml)
+and the [manual emergency map](../../clusters/homelab/talos/patches/harbor-mirrors-rollback.yaml)
+as data. [Talos strategic merge](https://github.com/siderolabs/talos/blob/v1.11.3/website/content/v1.11/talos-guides/configuration/patching.md)
+appends endpoint lists. A merged list can retain direct upstream endpoints
+even with `skipFallback` enabled. Replace the complete owned map.
+
+From reviewed current main, set `source_config` to a fresh private machine
+configuration in an owner-only directory and `client` to the absolute
+Talos client path. Keep tracing off. Choose `mode=normal` for deployment
+or return from recovery. Only during authorized manual recovery use
+`mode=rollback`. This prepares a private candidate without contacting nodes.
+An unknown mirror, validation failure or missing success message stops the
+procedure. Preserve the original recovery copy.
+
+```bash
+set -euo pipefail
+umask 077
+: "${source_config:?private machine file}" "${client:?private Talos client file}"
+base=clusters/homelab/talos/patches
+normal=$base/harbor-mirrors.yaml
+case "${mode:?choose normal or rollback}" in
+  normal) target=$normal ;;
+  rollback) target=$base/harbor-mirrors-rollback.yaml ;;
+  *) exit 1 ;;
+esac
+candidate=$(mktemp "${source_config}.candidate.XXXXXXXX")
+yq -o=json '.' "$source_config" 2>/dev/null |
+  jq -se --argjson owned "$(yq -o=json '.mirrors | keys' "$normal")" '
+    map(select(.version == "v1alpha1" and has("machine"))) |
+    length == 1 and ((.[0].machine.registries.mirrors // {} | keys) - $owned == [])
+  ' >/dev/null 2>&1
+TARGET="$target" yq '
+  (select(.version == "v1alpha1" and has("machine")) |
+   .machine.registries.mirrors) = load(strenv(TARGET)).mirrors
+' "$source_config" >"$candidate" 2>/dev/null
+TALOSCONFIG="$client" talosctl validate --strict --mode metal -c "$candidate" >/dev/null 2>&1
+yq -o=json '.' "$source_config" "$candidate" 2>/dev/null |
+  jq -se --argjson want "$(yq -o=json '.mirrors' "$target")" '
+    (length / 2) as $n |
+    ($want | type == "object" and length > 0) and
+    (.[0:$n] | map(if .version == "v1alpha1" and has("machine")
+      then .machine.registries.mirrors = $want else . end)) == .[$n:]
+  ' >/dev/null 2>&1
+echo 'Mirror candidate validated'
+```
+
+Review the private candidate before applying any change. Normal mode sets
+13 Harbor endpoints with automatic fallback disabled. Recovery restores
+12 direct endpoints and removes the Factory override so Talos uses its
+default route for that registry. Confirm the selected map on disk and in
+the active registry resource before proceeding. Return to normal mode
+after Harbor recovers and repeat the strict readback and native pull above.
 
 Rollback uses the same explicit `--talosconfig` selection (default
 `.talos/talosconfig`), authenticates directly to Talos and verifies its boot
