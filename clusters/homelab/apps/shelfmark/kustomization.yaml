@@ -11,6 +11,7 @@ resources:
   - externalsecret.yaml
   - httproute.yaml
   - networkpolicy.yaml
+  - recovery.yaml
   - storage.yaml
 configMapGenerator:
   - name: shelfmark-bootstrap
