@@ -23,7 +23,7 @@ sources:
 generated: { by: "codex", at: "2026-12-27T14:14:46.993Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T14:14:46.993Z
+    at: 2026-12-27T15:03:36.672Z
 ---
 
 # Argo CD Image Updater
@@ -892,6 +892,9 @@ When registered, Pinchflat and its Python helper require a successful
 scheduled `media/pinchflat-database-backup` within 30 hours. This checks
 the SQLite snapshot only. Keep the [full config archive](../workloads/inventory.md#pinchflat-storage-and-recovery)
 for offline recovery.
+Shelfmark promotion requires a successful scheduled
+`media/shelfmark-database-backup` within 30 hours. A suspended schedule
+blocks promotion even if the previous backup is fresh.
 The media database requires its scheduled restore after its latest dump.
 n8n and Pocket ID each require their own successful restore. A missing or
 unknown consumer blocks that tag. Keep the database major migration

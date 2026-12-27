@@ -519,6 +519,7 @@ class MediaTests(unittest.TestCase):
             ("proxy-dockerhub/freqtradeorg/freqtrade", "automation", "freqtrade-backup"),
             ("mirror/dhi.io/uptime-kuma", "monitoring", "uptime-kuma-backup"),
             ("proxy-dockerhub/seerr/seerr", "media", "seerr-backup"),
+            ("proxy-ghcr/calibrain/shelfmark-lite", "media", "shelfmark-database-backup"),
             ("proxy-ghcr/kieraneglin/pinchflat", "media", "pinchflat-database-backup"),
             ("proxy-ghcr/maintainerr/maintainerr", "media", "maintainerr-config-backup"),
             ("proxy-ghcr/n8n-io/n8n", "automation", "n8n-postgres-backup"),
@@ -540,6 +541,8 @@ class MediaTests(unittest.TestCase):
                     lookup.assert_called_once_with(path)
                     self.job["spec"]["suspend"] = False
                     self.assertEqual(p.require_archive(repo, self.new), self.new)
+                    with patch.object(p.time, "time", return_value=30 * 3600 + 1):
+                        self.assertIsNone(p.require_archive(repo, self.new))
 
     def test_deluge_images_require_a_restore_after_the_backup(self):
         targets = [("deluge", {}, False)]

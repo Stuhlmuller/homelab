@@ -3,6 +3,7 @@ kind: Kustomization
 namespace: media
 components:
   - ../../components/sqlite-online-backup
+  - ../../components/backup-updater-reader
   - ../../components/ambient-gateway
   - ../../components/portable-gateway
   - ../../components/publish-gateway

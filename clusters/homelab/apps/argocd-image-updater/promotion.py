@@ -401,6 +401,7 @@ ARCHIVES = {
     "proxy-dockerhub/grafana/grafana": ("monitoring", "grafana-backup"),
     "mirror/dhi.io/uptime-kuma": ("monitoring", "uptime-kuma-backup"),
     "proxy-dockerhub/seerr/seerr": ("media", "seerr-backup"),
+    "proxy-ghcr/calibrain/shelfmark-lite": ("media", "shelfmark-database-backup"),
     POCKET_ID: ("pocket-id", "pocket-id-postgres-backup"),
     N8N: ("automation", "n8n-postgres-backup"),
     FREQTRADE: ("automation", "freqtrade-backup"),
