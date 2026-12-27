@@ -500,6 +500,10 @@ deliver it through the normal apply workflow.
 
 ## Enroll a workload
 
+Use the [workload image defaults](image-automation.md#workload-images) when
+adding or changing an image. Enrollment is declared per image in the app's
+Terragrunt stack so each renderer and release channel has an explicit owner.
+
 For maintained source coverage, use the existing inventory helper with the
 installed Renovate package matching the version declared in its CronJob
 (use the [isolated native test setup](renovate.md#nix-and-oci-helm-update-ownership)):

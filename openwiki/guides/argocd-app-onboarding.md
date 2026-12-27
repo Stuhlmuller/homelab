@@ -403,10 +403,11 @@ migration is needed when the unit paths remain unchanged.
 
 ## Image Updates
 
-Renovate manages repo-declared workload image tags and digests through reviewed
-pull requests against `main`. All committed images must be pinned as
-`tag@sha256:digest`; do not add live-only Argo CD parameter overrides for image
-drift. See `openwiki/guides/image-automation.md` for update policy.
+Use [Harbor and Image Updater](image-automation.md#workload-images) by default
+when adding or changing workload images. Declare the bootstrap digest and
+Image Updater enrollment in Git. The controller writes the resolved digest to
+the Application. Keep controller-owned Helm or Kustomize overrides out of
+the Terragrunt Application spec.
 
 ## Sync And Health Exception Record
 

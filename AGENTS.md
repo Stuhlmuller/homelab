@@ -130,6 +130,22 @@ with its documented flags. Put custom orchestration in a documented local
 operator procedure when supported actions or tool features cannot express it.
 See [CI/CD implementation](openwiki/guides/repo-rules.md#cicd-implementation).
 
+## Workload images
+
+When adding or changing a Kubernetes image, use its approved Harbor proxy for
+upstream images or its Harbor publication repository for locally built
+images. Pin a verified bootstrap digest and use the scoped pull credentials
+for private projects. Cover every image in the rendered workload, including
+init containers, sidecars, hooks, backup and restore jobs, and CronJobs.
+
+Enroll each eligible image in Argo CD Image Updater in the same PR through
+the app's shared Terragrunt registration. Give each image one update owner,
+track a supported stable release channel, and preserve the existing
+promotion and recovery checks. Document the reason and update owner for any
+image that needs a fixed pin or another update path. Verify the updater
+reconciliation and Harbor image IDs after deployment. Follow the
+[image automation guide](openwiki/guides/image-automation.md).
+
 ## Service sign-in
 
 Require [Pocket ID](openwiki/runbooks/pocket-id.md) for human sign-in to every
