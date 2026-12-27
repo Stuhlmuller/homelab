@@ -805,3 +805,8 @@ administrator. The [private Gateway policies](../../clusters/homelab/platform/en
 reserve the dedicated proxy identity. Follow the [temporary enrollment procedure](../runbooks/pocket-id.md#first-enrollment)
 before opening tailnet access.
 Keep the issuer itself free of OIDC policies to avoid a circular login.
+
+The [Maintainerr browser client](../guides/maintainerr.md#access-and-setup)
+uses its own ESO-generated credential and the existing `media-admins` group.
+Its dedicated gateway needs ambient mTLS access to the Pocket ID gateway
+for the authorization-code exchange.
