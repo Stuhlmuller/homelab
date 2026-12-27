@@ -1,0 +1,99 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: plextraktsync
+automountServiceAccountToken: false
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: plextraktsync
+  annotations:
+    checkov.io/skip1: CKV_K8S_40=Only the local volume ownership init runs as root.
+    checkov.io/skip2: CKV_K8S_25=Only the local volume ownership init receives CHOWN.
+spec:
+  schedule: "17 * * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 600
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 7200
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: plextraktsync
+            istio.io/dataplane-mode: ambient
+        spec:
+          serviceAccountName: plextraktsync
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          restartPolicy: Never
+          imagePullSecrets:
+            - name: harbor-proxy-ghcr-pull
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+            - name: prepare-config
+              image: &image harbor.stinkyboi.com/proxy-ghcr/taxel/plextraktsync:0.36.1@sha256:87f60a340cc690e4545d58feee6fbd015fdd63d6a64f0dc6eb471604de73247f
+              command: [/bin/chown, "10001:10001", /app/config]
+              securityContext:
+                runAsNonRoot: false
+                runAsUser: 0
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+                  add: [CHOWN]
+              resources:
+                requests: {cpu: 10m, memory: 8Mi}
+                limits: {cpu: 100m, memory: 32Mi}
+              volumeMounts:
+                - {name: state, mountPath: /app/config}
+          containers:
+            - name: sync
+              image: *image
+              command: [/bin/sh, -ec]
+              args:
+                - |
+                  umask 077
+                  chmod 700 /app/config
+                  if [ ! -f /app/config/enabled ]; then
+                    echo "Waiting for Plex and Trakt pairing"
+                    exit 0
+                  fi
+                  # Keep private titles and account details out of cluster logs.
+                  python -m plextraktsync --no-progressbar sync >/tmp/result 2>&1
+                  grep -q 'Completed full sync' /tmp/result
+                  echo "Completed Plex and Trakt sync"
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              resources:
+                requests: {cpu: 50m, memory: 128Mi}
+                limits: {cpu: 500m, memory: 512Mi}
+              volumeMounts:
+                - {name: state, mountPath: /app/config}
+                - {name: policy, mountPath: /app/config/config.yml, subPath: config.yml, readOnly: true}
+                - {name: tmp, mountPath: /tmp}
+                - {name: home, mountPath: /app/xdg}
+          volumes:
+            - name: state
+              persistentVolumeClaim:
+                claimName: plextraktsync-config
+            - name: policy
+              configMap:
+                name: plextraktsync
+            - name: tmp
+              emptyDir: {}
+            - name: home
+              emptyDir: {}

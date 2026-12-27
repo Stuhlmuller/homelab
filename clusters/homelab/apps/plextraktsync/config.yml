@@ -1,0 +1,15 @@
+sync:
+  rating_priority: none
+  plex_to_trakt:
+    watched_status: true
+    ratings: true
+    watchlist: false
+    collection: false
+    clear_collected: false
+  trakt_to_plex:
+    watched_status: true
+    ratings: true
+    watchlist: false
+    watchlist_as_playlist: false
+    liked_lists: false
+    playback_status: false
