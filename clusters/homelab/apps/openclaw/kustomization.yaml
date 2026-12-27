@@ -24,7 +24,6 @@ configMapGenerator:
     files:
       - assistant/AGENTS.md
       - assistant/SOUL.md
-      - assistant/TOOLS.md
       - assistant/HEARTBEAT.md
       - assistant/config.json
       - assistant/jobs.json
