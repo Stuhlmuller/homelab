@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:3d31045c1de0dc2d09a1568fc62ae810dc6c82536cf8149018498b399572c33a",
+  "pageVersion": "sha256:258ec19ef8c2db5ab4b2ed4819d4e8ce732e9e94577ca0b3952c7335268a768c",
   "claims": [
     {
       "id": "claim_81442342ddfc49fa9db2d62dca214bb7",
@@ -149,10 +149,36 @@
           "version": "repo-file-v1:sha256:cf3ee4492c17ecb02ec0594f2bd1f501e8097642c241da3e1ccf626a0f6d67c0"
         }
       ]
+    },
+    {
+      "id": "claim_ff2b52ab57f147928fb22a272d2ea394",
+      "statement": "Harbor uses IfNotPresent with Recreate for its single registry replica, separately pins registry and registryctl, and sets two Nginx replicas.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/harbor/values.yaml#L16-L18",
+          "version": "repo-lines-v1:sha256:738d275b2149a85ed2a31662144889c78ebad261e4ead8f228d508aa6c357039:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWVjODVmZjNiYTZhNjg3MzhkMmJmMmJhNDM0NGRjYmI1OGQ0YWE2MjA5MGMyOTBhMzk3OGQyODkwNTg0MDdmZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzg3ZDdkY2Q4YWE2N2M0NzQ0MGM0YWQ4Y2U0OTYyZjYwNWJlMDEyODc4Yjc4NjIyYTFhZWE0Y2FiZWNhZDAxMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTZlYTVhMGVlZWQ5NTMyYmRhOGRmNGZhOTE5OThjNWFhYTNmNjc4ODYyNGMwM2ZlYjFmMjcwMWU4ZWU3MGEyZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTZiNWM3MGFjZDUwY2QxNWFlNzJjZjNkNDM5NGEwZGUxNGI4OTI2NDJlOWIxMjNhMjA1NGE5MDBlZjljNDQxMyJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/harbor/values.yaml#L180-L184",
+          "version": "repo-lines-v1:sha256:a9473937c3af756a191ed49e37f287ebd8cfe0622c18994f20bd7038d4559b6c:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWYzMGYwMTA1ODljYTJhMjU5Mjg3YTk3YTkwYjJmZTcwZDZmZTNmY2EzNmM3MzE1YjM1ZWQ0ZTYzZWZmMmZiYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2JjMzNjYjc3MzhiNWVmYjk4ZmNlNTY2ZjIwZGQ4MmY3NjUwNDM2MmZmYmExMTk0NGJhMmVmODJiYjA5NDEzYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzMwMTY5MzE4NTg0ZmZiNTZkNDZmNjY2YzNhMjJjMjk2MzBlYmNjOTgzNjQ4OGJhZTU3YmMxMjBkMTkwYWRiYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzY3YzJlMDM0OGVhYzJhMDE3ZjUxNjQ1ZWQ1MWI2MDkzMjE5MmIwMjc3MWVmNzEyZTMzNmMyMjYxMzUyYWUxMiJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/harbor/values.yaml#L190-L192",
+          "version": "repo-lines-v1:sha256:294974c2f33a3c3705a11d3b369d34af3049331e8bcd3affedeb6d44831406d4:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGMxMzA3ZDI4ZmYwMWQxMmNiYTVlYTE2ZjM3MjE2NjY1NTM2NWM1ZWY1ODJkNThjNTdkYzhlMjRkOGFlMzExNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDZhMmE4MTk0ODhjZDBhNjU1MzNhN2FhNjY2N2FiMDcxNTM5NDU0OTA2NTE1NGE5M2JiMDI5OWM3MzUwZjMzMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjM3OTBiZDJmZTdkYWYyYTI2MWY1NDA0ZjJjOWYxZTg3MzY5ZmRiYWJmNTA1OGU5YmM2ZGY3MTVkMGNhNmJkYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzE3N2MwOGMxYjg5ZDYzODZhZmYxOTRiMTMzZTIyMzI4NmFhZDNmMDY4MzNjOTU2N2Y5MzI2MzI2ZjljMDZhNSJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/harbor/values.yaml#L204-L207",
+          "version": "repo-lines-v1:sha256:1eeb8bfed810d89262b209377fdcbe1943eeaa8d92d8f4d0b7f752052d35fd7d:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmU3YWExYTNlMTQ4MTg5MDdkNDc3OTA5MDUxOTQwNDVmOTMyYTExZWFlNDkwMWM1ZGZmMTc2ZDg1OWQwZWNiNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTBhOTFkMGRhYmZiNDc0ZWE2OTc0MTBmNGRlMmEwMmFmM2FhODAxMGEwZmY3ODc2NzkxNTlmNTc5MGQ1YjFjNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjliNTFlNWIwYjI5N2Y4NTI4MjQ1YTc3NjJkNDA0OWExNjQ4YTQ3Mjc5YTIzZTdmM2QyZTQ0YjExYzhjZWM1ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWJmMGFkNzQ2ZDZlNmNkMjhkOTk3M2M4ZDQ3OWI3MTgyNGZhY2M4NTVmZjZhOTBlOGZlNzY3N2U3N2UwNTU3MSJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/harbor/values.yaml#L62-L66",
+          "version": "repo-lines-v1:sha256:303a2413aeea9f08862253866bf683fb9f4d8bb5f418ec336cb24d22e2a872a7:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjNkNjZmMmY5M2NkODU3ZTQwZjVjMDQwMGFjYWU5YmEwNjgxYzhiNzU3YWVlNGU0NzE1MjQ0NmMwM2UxZjMwMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODI1NjNhMWIwMWVjNGExMzQxZDFiZDU3YjRjYWQ4MjdjMjlkMTI2ZjUwZmU5OGI4MDNjMzAzMTM4MGJmYmVmMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTExZjFkZjhjNmI0MDcyMzQ5OWE1ZTE3ZjE2ODRhY2M5NjFhZGZiZTU2NjNjN2RiOWZjYTYzOTYwODM0YjRiMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDViN2ZlNWE3YzA5MDk2ZGU5YTZlYTAwNGJmNTJmOGI4YzUzOGYwNTc4MDQwMjEwM2EwMjRiZTI2ZTJhOGRhNSJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T13:57:25.141Z"
+    "at": "2026-12-27T19:18:57.038Z"
   }
 }

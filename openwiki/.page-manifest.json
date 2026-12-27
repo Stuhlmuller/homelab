@@ -51,11 +51,11 @@
       "completedRunId": "7ddfa4b8-5bf6-4266-bb50-dfd3d08f37b0"
     },
     "/openwiki/guides/application-recovery.md": {
+      "gitHead": "36b91b3f1b3ac8c087b6bfc3de3f1968419767a4",
+      "sourceFingerprint": "sha256:ea8d0fe7e9ab0db34d2c9a40ba320f27ffaf1fe98127a21692b7a3d40a0a4b43",
       "pageVersion": "sha256:c5dd3adecd1fb751c702cbeb4d5b481780939ddcb991780bc84e3afcd094c82a",
       "completedBy": "unknown",
-      "completedRunId": "aed83937-1c89-4d64-af48-85ae8cb480f9",
-      "gitHead": "36b91b3f1b3ac8c087b6bfc3de3f1968419767a4",
-      "sourceFingerprint": "sha256:ea8d0fe7e9ab0db34d2c9a40ba320f27ffaf1fe98127a21692b7a3d40a0a4b43"
+      "completedRunId": "aed83937-1c89-4d64-af48-85ae8cb480f9"
     },
     "/openwiki/guides/argocd-app-onboarding.md": {
       "gitHead": "95d1a6159e1a3eb357ec404487423871118a533c",
@@ -93,11 +93,11 @@
       "completedRunId": "ee0d6bab-44d5-4c16-aad7-478d46a42714"
     },
     "/openwiki/guides/harbor-image-mirroring.md": {
-      "gitHead": "02b07bedeec04b4bc42798df404e9dd2acbad37f",
-      "sourceFingerprint": "sha256:e655182d8d23dec486b7c1f43611556dd29602596d7b046a8be8fba095713ebf",
-      "pageVersion": "sha256:3d31045c1de0dc2d09a1568fc62ae810dc6c82536cf8149018498b399572c33a",
+      "pageVersion": "sha256:258ec19ef8c2db5ab4b2ed4819d4e8ce732e9e94577ca0b3952c7335268a768c",
       "completedBy": "codex",
-      "completedRunId": "b4181546-1fee-4a16-b3ae-3c5698b8e33d"
+      "completedRunId": "44a1b5f8-42b1-4dfc-a8de-beff54fc2c75",
+      "gitHead": "fd790f3e738fa9aacbfe52ce0a3bfc03c430e27c",
+      "sourceFingerprint": "sha256:2e42b0d7757f57dca2fa20a581e3e7e69908f82f1c3457e1bfe43819284ecd3b"
     },
     "/openwiki/guides/harbor-tailscale-production.md": {
       "gitHead": "929ee74b48593dbb7da2f7e52f7cb46cafff7cf2",
@@ -184,11 +184,11 @@
       "completedRunId": "d61ab1f5-285c-4ed8-a17a-3b49ec951683"
     },
     "/openwiki/guides/storage-nfs.md": {
+      "gitHead": "36b91b3f1b3ac8c087b6bfc3de3f1968419767a4",
+      "sourceFingerprint": "sha256:ea8d0fe7e9ab0db34d2c9a40ba320f27ffaf1fe98127a21692b7a3d40a0a4b43",
       "pageVersion": "sha256:37010b9b8c9fa8703d1d9265db0f9e66545afda80a5edf8b5c04df87416723a3",
       "completedBy": "unknown",
-      "completedRunId": "aed83937-1c89-4d64-af48-85ae8cb480f9",
-      "gitHead": "36b91b3f1b3ac8c087b6bfc3de3f1968419767a4",
-      "sourceFingerprint": "sha256:ea8d0fe7e9ab0db34d2c9a40ba320f27ffaf1fe98127a21692b7a3d40a0a4b43"
+      "completedRunId": "aed83937-1c89-4d64-af48-85ae8cb480f9"
     },
     "/openwiki/guides/talos-control-plane-maintenance.md": {
       "gitHead": "b2fa9d886c8c0fc2e6897d990d513851fad37f6b",
@@ -247,11 +247,11 @@
       "completedRunId": "c673c990-53ff-45a8-83f3-82cc417c17be"
     },
     "/openwiki/operations/harbor-oci.md": {
+      "gitHead": "36b91b3f1b3ac8c087b6bfc3de3f1968419767a4",
+      "sourceFingerprint": "sha256:ea8d0fe7e9ab0db34d2c9a40ba320f27ffaf1fe98127a21692b7a3d40a0a4b43",
       "pageVersion": "sha256:8d4b33e8edf4c57a9b8d7a62c554a9e37667c5856a83c71d05b83574121b33e6",
       "completedBy": "unknown",
-      "completedRunId": "aed83937-1c89-4d64-af48-85ae8cb480f9",
-      "gitHead": "36b91b3f1b3ac8c087b6bfc3de3f1968419767a4",
-      "sourceFingerprint": "sha256:ea8d0fe7e9ab0db34d2c9a40ba320f27ffaf1fe98127a21692b7a3d40a0a4b43"
+      "completedRunId": "aed83937-1c89-4d64-af48-85ae8cb480f9"
     },
     "/openwiki/operations/monitoring-resource-requests.md": {
       "gitHead": "2eeaf952912e18cb6977bdd30be5e885ddb72eca",
@@ -492,11 +492,11 @@
       "completedRunId": "e7d2a2e4-280b-46e8-878d-02ce8a4a51f9"
     },
     "/openwiki/workloads/inventory.md": {
-      "gitHead": "8bcac13709b122ecb20abdfcb7c41d91d8a9e823",
-      "sourceFingerprint": "sha256:8285e10fb45549edd67962af8178b7ef7212360eec2347c5e366e65fcf64788a",
-      "pageVersion": "sha256:92cfe8d04f880937b17045990f5f80445837e139bfaa2ae73182799b4974f541",
+      "pageVersion": "sha256:213f48d87f17cb15567ea001099b2d59566a660177fd494ee422dbd905523c65",
       "completedBy": "codex",
-      "completedRunId": "a0564490-4a32-49af-8c3b-0ad8b968aee5"
+      "completedRunId": "44a1b5f8-42b1-4dfc-a8de-beff54fc2c75",
+      "gitHead": "fd790f3e738fa9aacbfe52ce0a3bfc03c430e27c",
+      "sourceFingerprint": "sha256:2e42b0d7757f57dca2fa20a581e3e7e69908f82f1c3457e1bfe43819284ecd3b"
     }
   }
 }

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:92cfe8d04f880937b17045990f5f80445837e139bfaa2ae73182799b4974f541",
+  "pageVersion": "sha256:213f48d87f17cb15567ea001099b2d59566a660177fd494ee422dbd905523c65",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
@@ -727,11 +727,11 @@
       "statement": "Calibre-Web retains its library on an Acer-local volume in the media namespace.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/calibre-web/deployment.yaml#L111-L113",
+          "resource": "repo://clusters/homelab/apps/calibre-web/deployment.yaml#L128-L130",
           "version": "repo-lines-v1:sha256:00ca9ec58a02b8ae99e796d9d2f10d2b55aaad5bb29d0bce7474ae2d2896f956:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTA2YmQxNDAxMDkzMjgxMDFkMGU5YzFhOGE5Y2Q1NmY4YmZhOGI3ZjJkNzczZDk5NGZkZmIwYzk0Y2YyYTUwZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjcyNmI4MmUwODIwNGYwZTUxZDE2NmI3ODc5YWJlOTc0ZWEwNThhNDRkOTU4MTk4N2YyNTM4NjAwN2Y0MWJhNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjI2ZGMwZjdiMzIyMDQ0NmFiMWVlN2U5MTZhNjA1MTY0YmQxNjAzOWVkN2M4ODdlOGE0OTc5MDk5YTUxZDY4OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODBlMWExMDEzNTJkYWNmOTAxMDkzNmY5NWM2YWUxMzAwODM1ZjNiYWRmZmMzYTlkMTBlZWU5YzVhNWQxNDllNCJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/calibre-web/deployment.yaml#L90-L92",
+          "resource": "repo://clusters/homelab/apps/calibre-web/deployment.yaml#L94-L96",
           "version": "repo-lines-v1:sha256:3702c46ebc9c56ba3dd5ecce3d463812eaf6333830da486f89cb91951728393f:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2Q2ZjAzMDgyNTk0MmYxNTYzMjYxMWM5MzYwYzcxZWIwOGI4ZjEzMDcyNjllNGI5ZmMxNmYyNjQ4YTEyZmZmZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTRmNzY1MWJjMTYyNmNkMzJjYTU4NWZiYTE2NmZhZTBkNTlhZDM3OWVkYjAyNzAyMTExMTc4NDIwNzc0YjY2ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmUwMjYzZWJkMzAzZTkwZWY1ZDIwYzYyMzQ5YTZhMjM0ODNjYTAxZTNkMTZhYWM3NzA3NTBlODI0NzBmY2Q3YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjU1MDgxMjAxNTdlNTZmNTcyMTU5MzA3YWRiYzMyNzU3Njc4M2YyOTc1NjBhNTcyNGMzZTk2MWNlYWE4MThjNCJ9"
         },
         {
@@ -739,10 +739,28 @@
           "version": "repo-lines-v1:sha256:60598e4d70a16cc1b5df602c5b79e5bbeccaab0fa6d0747af3e6cda0f9d08aca:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0MzVhYjY5MGEwMjZlNTgyMDRjYTk3MjQ1YjIzMjk2NDIxMDE3MDVhZTU2ZTQ3MmRlYjYyMzQ4MmNmNWFiMzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRhMjc2ZjgyMmZmZGU1OTY1NmY1NTEzMWFjNzc1NGUxYjlkN2UxMjM2Y2I5ZTlmYjIwNmVhZmZiMmQxYjFkZDQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYzN2YwNGFmYzBmMTQ4ODJmNjkxNTg3Mjk5OGRiMTdiMzJhOTFlY2RiNDVmYjdiN2QzZjA1NGRiYTU2MzM4MWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI2YTYyMzBlN2JmMzZjY2JkZWJmZmVlMGM1MzA0NmZmOTZhZWNlNDJmYmNkMTZiNmFiNjI2YTJiZjY1YTc4YjMifQ"
         }
       ]
+    },
+    {
+      "id": "claim_6700de2fee944c4aab520a7dc559c6a7",
+      "statement": "Shelfmark enables automatic Hardcover ebook request fulfillment through Prowlarr and Deluge when all three credentials are configured. Without the Hardcover token it selects Open Library and supports manual fulfillment with the other integrations configured.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/shelfmark/bootstrap.py#L34-L45",
+          "version": "repo-lines-v1:sha256:0bb47452c9e73b709b22cc4d4b92ef2c91572e3fa420fcda44eae52c394a8ac6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc2OTMzNzdmZDQ1OGU5MDBlODlmYjEyNjZhZDAzNzkyOGE5MDM0Mzc1YzQwMDgzM2NmNzAyMzk0OGRhNDZiOTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAzMmE4YTJhYzgyMzhjYWVlNGU5ZjA1NWNhMzZmY2Y2ODZhYzFlOWE1NWMyMmI3ZDg1MTA5OWMzYmFmZWM5ODEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg5M2JkNjZlMmJiNzFmM2I4YTkyNDA2NGJiZjdiMDdjNTkwM2E3NzNmYTRmOGMzNTQ2MDYwMzg2NjcxZDNhNzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUyNWQ1ZjgwOWM4YzU2YWMyZjdjZGQwNjdjMDVlMGZkYjE0ZDk0YzYxN2RmZDM4MmE3NTBkNGZkZWM5ZjFjM2MifQ"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/shelfmark/bootstrap.py#L59-L62",
+          "version": "repo-lines-v1:sha256:6069e2855a3aef84c168e42c3df2d60fc81588bef5edbe4e06eef35d55e775e7:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2JmNjllYWJhZDdlZmNlZGFmYTk1NmEwMmE5MjMwY2RmMzU3ZDUwNmI3N2I2YWY4YmQ4MjdlNGQ1MWZlYzEzYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDA4NTFlM2YyMDk2MmZjYjU0NThjYjQ0YjA1MDE2MDM2NGNmMGI4ZGZkNjFiOTliMDk2MzMwMmRjZTI3MjhjZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWE3ZGIzODEzMzFjZDBmZTQ2NTZjMjliNDhmMzQzM2FhZjk4ZTMzZjdmNTlhOTUwMmQ0NTNhNjNiMTVhMGMwNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmM2NjBmODE0M2IxODY1YjZhYjhkY2E0ZmY3YWRmNWFlYWVlNzllNmZmM2JiMGY4NGRiY2ZmZGU2YWViN2EyYSJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/shelfmark/bootstrap.py#L76-L88",
+          "version": "repo-lines-v1:sha256:888bfdb60a500523b288a2f290598ae3f0f6425ea330028f033074bcf5493375:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMzOTQ1M2NkMDcxMWQ5NDhmY2M4NTUwYmZmNzM5NDcyNDUwMmQzYWRiMzJjMTlkNzhiYjg5YTYwYmE1MjQ3NDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3MDc5ODNmMDRhZjUxMWVkZjg4OTNjYTNmMGVlMTdiMGVmMjY3ZjNmOWQ3ZmYxOThiN2ZjYzgyY2I1ZDE3ZDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUxMTllOGUzNDRjN2M1NzQxOWFiM2MzMzZmNjNiMzI2MzQ0YzFkNmQ1NzkxMTM3NDM2MTA4NWJhNmRkMmQzNzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAyM2RmNTExMGM2ZDMwOWIwYWY2OGNhMDIwM2YzMmIxNmY1YzZmOWU3ZDM3ZDMzY2Y4YTU4MjgyNmJkNThhNzcifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T17:43:40.593Z"
+    "at": "2026-12-27T19:18:57.038Z"
   }
 }
