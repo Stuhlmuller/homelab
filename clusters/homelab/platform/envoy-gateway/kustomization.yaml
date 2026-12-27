@@ -18,6 +18,7 @@ resources:
   - litellm
   - openclaw
   - n8n
+  - freqtrade
   - langfuse
   - deluge
   - maintainerr

@@ -86,6 +86,7 @@ spec:
                 - envoy-ai-litellm-a0fea7b2
                 - envoy-ai-openclaw-0304d90e
                 - envoy-automation-n8n-5fc8cad7
+                - envoy-automation-freqtrade-2b7deab8
                 - envoy-langfuse-langfuse-e85578e0
                 - envoy-media-deluge-7cd6f7ae
                 - envoy-media-maintainerr-febc77d8

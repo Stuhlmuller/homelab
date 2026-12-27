@@ -18,8 +18,16 @@ sources:
     resource: repo://clusters/homelab/apps/freqtrade/config.json
   - id: openwiki-source-667f1a7ed310309a95a864e7
     resource: repo://clusters/homelab/apps/freqtrade/deployment.yaml
+  - id: openwiki-source-ebde2c30b40fd102ae97f733
+    resource: repo://clusters/homelab/apps/freqtrade/httproute.yaml
+  - id: openwiki-source-2ffe007f0648303174c546dc
+    resource: repo://clusters/homelab/apps/freqtrade/kustomization.yaml
   - id: openwiki-source-2a7f1c82654b087bfb261458
     resource: repo://clusters/homelab/apps/freqtrade/local-storage.yaml
+  - id: openwiki-source-d478ff4b19953de13cdf1e96
+    resource: repo://clusters/homelab/apps/freqtrade/networkpolicy.yaml
+  - id: openwiki-source-13d75b4c3ee27ff22a7fc647
+    resource: repo://clusters/homelab/apps/freqtrade/secret.yaml
   - id: openwiki-source-f0b75e440ad4e6ddafebe643
     resource: repo://clusters/homelab/apps/freqtrade/strategy.py
   - id: openwiki-source-f0c31030eecc89c23d45bff8
@@ -118,10 +126,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/traefik/stack.hcl
   - id: openwiki-source-c930834bd7a98c0fced6f108
     resource: repo://projects/deluge-metrics/daemon-status.py
-generated: { by: "codex", at: "2026-12-27T05:36:33.287Z" }
+generated: { by: "codex", at: "2026-12-27T06:21:36.985Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T05:45:41.724Z
+    at: 2026-12-27T06:24:26.226Z
 ---
 
 # Workload Inventory
@@ -450,10 +458,15 @@ continues using Gluetun until canary verification and a cutover revision.
 [Freqtrade](../../clusters/homelab/apps/freqtrade/kustomization.yaml) runs in
 `automation` on Acer. The
 [Argo CD registration](../../IaC/homelab/us-west-2/apps/freqtrade/stack.hcl)
-tracks a single headless instance. It uses public Kraken data for BTC/USD,
-ETH/USD, and SOL/USD, with a simulated USD 1,000 wallet, USD 450 stakes and up
-to two simultaneous spot positions. Both the runner and its config select
-dry-run mode. There are no exchange keys or inbound service.
+tracks one instance. It uses public Kraken data for BTC/USD, ETH/USD, and
+SOL/USD, with a simulated USD 1,000 wallet, USD 450 stakes and up to two
+simultaneous spot positions. Both the runner and its config select dry-run
+mode and use public market data without exchange keys.
+
+[FreqUI](https://freqtrade.stinkyboi.com) uses the dedicated private Tailscale
+Gateway. Sign in as `freqtrade` with the password in the `automation/freqtrade-ui`
+Kubernetes Secret. External Secrets generates the password, token signing key,
+and WebSocket token. Only the dedicated Envoy identity can reach the API Service.
 
 The daily trend-filtered breakout uses the prior 20-session high for entries,
 a 100-session trend filter, the prior 10-session low for exits, and a 12% stop.
