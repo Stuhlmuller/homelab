@@ -41,6 +41,8 @@ spec:
         homelab.stuhlmuller.dev/runtime-revision: v2
     spec:
       serviceAccountName: mastodon-web
+      imagePullSecrets:
+        - name: harbor-proxy-ghcr-pull
       nodeSelector:
         kubernetes.io/hostname: acer
       automountServiceAccountToken: false
@@ -55,7 +57,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: web
-          image: harbor.stinkyboi.com/mirror/ghcr.io/mastodon/mastodon:v4.7.3@sha256:0bf26ebfb7d694bddd2fcf0c5769642ac29d997eb42169c540963cf0f27ee6ca
+          image: harbor.stinkyboi.com/proxy-ghcr/mastodon/mastodon:v4.7.3@sha256:0bf26ebfb7d694bddd2fcf0c5769642ac29d997eb42169c540963cf0f27ee6ca
           imagePullPolicy: IfNotPresent
           command:
             - ruby
@@ -164,6 +166,8 @@ spec:
         homelab.stuhlmuller.dev/runtime-revision: v2
     spec:
       serviceAccountName: mastodon-sidekiq
+      imagePullSecrets:
+        - name: harbor-proxy-ghcr-pull
       nodeSelector:
         kubernetes.io/hostname: acer
       automountServiceAccountToken: false
@@ -178,7 +182,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: sidekiq
-          image: harbor.stinkyboi.com/mirror/ghcr.io/mastodon/mastodon:v4.7.3@sha256:0bf26ebfb7d694bddd2fcf0c5769642ac29d997eb42169c540963cf0f27ee6ca
+          image: harbor.stinkyboi.com/proxy-ghcr/mastodon/mastodon:v4.7.3@sha256:0bf26ebfb7d694bddd2fcf0c5769642ac29d997eb42169c540963cf0f27ee6ca
           imagePullPolicy: IfNotPresent
           command:
             - ruby
@@ -304,6 +308,8 @@ spec:
         homelab.stuhlmuller.dev/runtime-revision: v2
     spec:
       serviceAccountName: mastodon-streaming
+      imagePullSecrets:
+        - name: harbor-proxy-ghcr-pull
       nodeSelector:
         kubernetes.io/hostname: acer
       automountServiceAccountToken: false
@@ -318,7 +324,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: streaming
-          image: harbor.stinkyboi.com/mirror/ghcr.io/mastodon/mastodon-streaming:v4.7.3@sha256:a239a39b79b2b78903378b02fa947abeff78146f6b8c9c27f856e5269425653b
+          image: harbor.stinkyboi.com/proxy-ghcr/mastodon/mastodon-streaming:v4.7.3@sha256:a239a39b79b2b78903378b02fa947abeff78146f6b8c9c27f856e5269425653b
           imagePullPolicy: IfNotPresent
           command:
             - node

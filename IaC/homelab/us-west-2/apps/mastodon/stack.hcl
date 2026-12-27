@@ -40,8 +40,20 @@ inputs = {
         prune    = false
         selfHeal = false
       }
-      retry = { limit = 0 }
+      retry       = { limit = 0 }
+      syncOptions = ["CreateNamespace=true", "ServerSideApply=true", "RespectIgnoreDifferences=true"]
     }
+    # Keep completed recovery receipts while new Jobs use the current scanned pin.
+    ignoreDifferences = [for name in ["mastodon-initial-backup-v4", "mastodon-restore-verification-v5"] : {
+      group     = "batch"
+      kind      = "Job"
+      namespace = "mastodon"
+      name      = name
+      jsonPointers = [
+        "/spec/template/spec/containers/0/image",
+        "/spec/template/spec/imagePullSecrets"
+      ]
+    }]
     info = [
       {
         name  = "url"
