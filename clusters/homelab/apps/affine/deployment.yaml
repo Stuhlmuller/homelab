@@ -33,6 +33,14 @@ spec:
         app.kubernetes.io/component: server
         app.kubernetes.io/part-of: homelab-productivity
     spec:
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: homelab.stuhlmuller.dev/renovate-capacity
+                    operator: DoesNotExist
       serviceAccountName: affine
       imagePullSecrets:
         - name: harbor-proxy-ghcr-pull
