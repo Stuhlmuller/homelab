@@ -11,10 +11,19 @@ metadata:
     gethomepage.dev/href: https://pinchflat.stinkyboi.com
 spec:
   parentRefs:
-    - name: pinchflat
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: pinchflat
       sectionName: https
   hostnames: [pinchflat.stinkyboi.com]
   rules:
-    - backendRefs:
-        - name: pinchflat
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - group: ""
+          kind: Service
+          name: pinchflat
           port: 8945
+          weight: 1

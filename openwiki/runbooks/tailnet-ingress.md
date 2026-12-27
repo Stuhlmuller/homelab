@@ -48,10 +48,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/platform-storage/stack.hcl
   - id: openwiki-source-10c0c61cbb86e3690d1b2247
     resource: repo://specs/005-retire-public-app-dns/spec.md
-generated: { by: "codex", at: "2026-12-26T19:35:59.650Z" }
+generated: { by: "codex", at: "2026-12-27T04:48:52.327Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T04:56:44.851Z
+    at: 2026-12-27T05:01:50.526Z
 ---
 
 # Tailnet And App Ingress
@@ -520,10 +520,10 @@ Successful private web traffic alone cannot prove the node pull path.
 
 Follow the [staged cutover](traefik-cutover.md).
 The `tailnet-dns` Application runs a separate CoreDNS/k8s_gateway resolver
-over UDP/TCP 53. It watches only the labeled `traefik-private` Service;
-that Service's hostname annotation and explicit HTTPS routes must match.
-Unmatched address queries and non-address records go to public resolvers;
-Traefik still owns HTTPS and application routing.
+over UDP/TCP 53. It watches Services carrying the private DNS approval label.
+Each Service's hostname annotation must match the resolver allowlist and the
+corresponding HTTPS route. Unmatched address queries and non-address records
+go to public resolvers. The selected Gateway or Traefik route owns HTTPS.
 
 The `tailnet-dns` Application uses the Harbor Helm package
 `k8s-gateway:4.0.0`. The [chart publisher](../guides/harbor-image-mirroring.md#helm-charts)
