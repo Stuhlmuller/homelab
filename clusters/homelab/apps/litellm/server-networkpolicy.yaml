@@ -97,6 +97,7 @@ spec:
       toPorts:
         - ports:
             - {port: "443", protocol: TCP}
+          serverNames: [bedrock-runtime.us-west-2.amazonaws.com]
 ---
 apiVersion: security.istio.io/v1
 kind: PeerAuthentication

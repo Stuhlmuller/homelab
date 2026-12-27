@@ -93,11 +93,11 @@
       "completedRunId": "ee0d6bab-44d5-4c16-aad7-478d46a42714"
     },
     "/openwiki/guides/harbor-image-mirroring.md": {
+      "gitHead": "fd790f3e738fa9aacbfe52ce0a3bfc03c430e27c",
+      "sourceFingerprint": "sha256:2e42b0d7757f57dca2fa20a581e3e7e69908f82f1c3457e1bfe43819284ecd3b",
       "pageVersion": "sha256:258ec19ef8c2db5ab4b2ed4819d4e8ce732e9e94577ca0b3952c7335268a768c",
       "completedBy": "codex",
-      "completedRunId": "44a1b5f8-42b1-4dfc-a8de-beff54fc2c75",
-      "gitHead": "fd790f3e738fa9aacbfe52ce0a3bfc03c430e27c",
-      "sourceFingerprint": "sha256:2e42b0d7757f57dca2fa20a581e3e7e69908f82f1c3457e1bfe43819284ecd3b"
+      "completedRunId": "44a1b5f8-42b1-4dfc-a8de-beff54fc2c75"
     },
     "/openwiki/guides/harbor-tailscale-production.md": {
       "gitHead": "929ee74b48593dbb7da2f7e52f7cb46cafff7cf2",
@@ -492,11 +492,11 @@
       "completedRunId": "e7d2a2e4-280b-46e8-878d-02ce8a4a51f9"
     },
     "/openwiki/workloads/inventory.md": {
-      "pageVersion": "sha256:213f48d87f17cb15567ea001099b2d59566a660177fd494ee422dbd905523c65",
+      "pageVersion": "sha256:3358c7eae5be13e8af377731b398b51fe1183b32155ee0b88deee2139072a201",
       "completedBy": "codex",
-      "completedRunId": "44a1b5f8-42b1-4dfc-a8de-beff54fc2c75",
-      "gitHead": "fd790f3e738fa9aacbfe52ce0a3bfc03c430e27c",
-      "sourceFingerprint": "sha256:2e42b0d7757f57dca2fa20a581e3e7e69908f82f1c3457e1bfe43819284ecd3b"
+      "completedRunId": "cb3c5cf8-b6cb-49fc-b83b-20139be47981",
+      "gitHead": "650f21c43f7da2341789429d34a12f8ef37d7331",
+      "sourceFingerprint": "sha256:9d4f1de23f13ab1a63c0dca20b3176fc6d3ddf3e20817d9c53918ee4ee5e35fe"
     }
   }
 }

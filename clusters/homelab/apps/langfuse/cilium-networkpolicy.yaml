@@ -168,6 +168,8 @@ spec:
       toPorts:
         - ports:
             - {port: "443", protocol: TCP}
+          serverNames:
+            - homelab-langfuse-716182248480-us-west-2.s3.us-west-2.amazonaws.com
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -228,6 +230,8 @@ spec:
       toPorts:
         - ports:
             - {port: "443", protocol: TCP}
+          serverNames:
+            - homelab-langfuse-716182248480-us-west-2.s3.us-west-2.amazonaws.com
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
