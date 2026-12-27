@@ -13,7 +13,7 @@ inputs = {
     "../../platform-storage/argocd"
   ]
   image_update = {
-    paused = false
+    paused = true
     images = [{
       alias            = "postgres"
       image_name       = "harbor.stinkyboi.com/proxy-dhi/postgres:18-debian13"
