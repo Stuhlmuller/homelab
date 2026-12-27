@@ -34,9 +34,10 @@ spec:
         - name: harbor-proxy-dockerhub-pull
       securityContext:
         runAsNonRoot: true
-        runAsUser: 10001
-        runAsGroup: 10001
-        fsGroup: 10001
+        # PostgreSQL requires its process UID to match the QNAP export's mapped owner.
+        runAsUser: 65534
+        runAsGroup: 65534
+        fsGroup: 65534
         seccompProfile:
           type: RuntimeDefault
       containers:
