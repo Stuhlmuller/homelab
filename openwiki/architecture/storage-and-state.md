@@ -18,6 +18,8 @@ sources:
     resource: repo://clusters/homelab/apps/litellm/backup/backup.yaml
   - id: openwiki-source-2d4c09c2f477ca07efa9901c
     resource: repo://clusters/homelab/apps/n8n-postgres/backup.yaml
+  - id: openwiki-source-5dfb7dd14ec2843e56b97d48
+    resource: repo://clusters/homelab/apps/n8n-postgres/statefulset.yaml
   - id: openwiki-source-00d374aa17b82a33b8b28024
     resource: repo://clusters/homelab/apps/openclaw/runtime-backup.yaml
   - id: openwiki-source-b26876230e53fd853d7bcbea
@@ -40,10 +42,10 @@ sources:
     resource: repo://clusters/homelab/components/postgres-backup-restore/kustomization.yaml
   - id: openwiki-source-1f0ad12bbff1986d64be6620
     resource: repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-26T23:29:10.300Z" }
+generated: { by: "codex", at: "2026-12-27T06:02:01.170Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T05:09:33.144Z
+    at: 2026-12-27T06:02:01.170Z
 ---
 
 # Storage And State
@@ -794,8 +796,8 @@ termination grace remain.
 ### n8n PostgreSQL 18 migration
 
 The [database StatefulSet](../../clusters/homelab/apps/n8n-postgres/statefulset.yaml)
-uses PostgreSQL 18 on `data-n8n-postgres-18` to meet n8n's supported database
-range. Mount the volume at `/var/lib/postgresql` with PGDATA under `18/docker`.
+uses Docker Hardened PostgreSQL 18 on `data-n8n-postgres-dhi18`.
+It starts `postgres` directly and requires a restored cluster. Mount the volume at `/var/lib/postgresql` with PGDATA under `18/docker`.
 PostgreSQL 18 keeps statistics in shared memory. Keep the PostgreSQL 14
 claim `data-n8n-postgres-0` unmounted and protected from pruning.
 
@@ -805,14 +807,15 @@ sequence states, including 17 workflows and nine credentials.
 For a repeat migration, pause automated sync on both Applications. Rehearse a logical
 restore on the new claim in an isolated Pod listening only on a Unix socket.
 Fence n8n, confirm no clients remain, and repeat the dump and restore into a
-fresh database owned by n8n. Compare table counts, workflow and credential
-counts and sequence values. Stop the restore Pod before mounting the claim
-in production. Scale the old StatefulSet to zero and recreate it because
-removing its claim template is immutable. Verify SQL, service endpoints and
+fresh database owned by n8n. Run the [role initialization](../../clusters/homelab/apps/n8n-postgres/initdb-configmap.yaml)
+explicitly on the empty cluster. Restore as `postgres` with ownership and
+grants intact so `uuid-ossp` remains owned by `postgres`. Compare table
+counts, workflow and credential hashes, and sequence values. Stop the
+restore Pod before switching the StatefulSet's named claim. Verify SQL, service endpoints and
 n8n readiness before resuming automated sync.
 
-Before new writes, roll back by recreating the previous StatefulSet with
-the retained 14 claim. After writes resume, fence again and reconcile new
+Before new writes, roll back by restoring the previous 18.6 image and
+`data-n8n-postgres-18` claim together. After writes resume, fence again and reconcile new
 data before reverting. Never start either major on the other's data directory.
 
 The [n8n scheduling preference](../../clusters/homelab/apps/n8n/values.yaml)

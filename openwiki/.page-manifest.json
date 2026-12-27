@@ -37,11 +37,11 @@
       "completedRunId": "72b54567-ff77-4f8d-9e05-477bbbb34685"
     },
     "/openwiki/architecture/storage-and-state.md": {
-      "gitHead": "a8cdf235aa3664f05d9e20c95997301b257a4273",
-      "sourceFingerprint": "sha256:83c2202eccfa4852e472e786254706f7cff93a23ad550ba7004d1e216fd0e693",
-      "pageVersion": "sha256:05237d41cd89ed3ef94ce8b467596c7f78332b23f7e5aed3d0dbc4775d4f01c1",
+      "pageVersion": "sha256:b43206d7ac3fdf5f8eedd30388af15b1168f43312e4917299dd4e8e9e2601054",
       "completedBy": "codex",
-      "completedRunId": "72b54567-ff77-4f8d-9e05-477bbbb34685"
+      "completedRunId": "b31a8a17-bc72-46dc-9ae4-118909a6f58d",
+      "gitHead": "736c7b37b20f03065e0012bcd816ceb4adc1b894",
+      "sourceFingerprint": "sha256:dea5b6a93edec01beca17cfe7eeb41001c2ed77021ce77beb4a205244ed4afd9"
     },
     "/openwiki/evidence/openclaw-enterprise-acceptance.md": {
       "gitHead": "23227e92bf864fa8e4744aa0b23f5802de05d498",
@@ -177,11 +177,11 @@
       "completedRunId": "d61ab1f5-285c-4ed8-a17a-3b49ec951683"
     },
     "/openwiki/guides/storage-nfs.md": {
-      "gitHead": "a8cdf235aa3664f05d9e20c95997301b257a4273",
-      "sourceFingerprint": "sha256:83c2202eccfa4852e472e786254706f7cff93a23ad550ba7004d1e216fd0e693",
-      "pageVersion": "sha256:353da25b5025ddebe22e0f93cee767aa0c5078ca1c1466088770e2faf5464d7b",
+      "pageVersion": "sha256:fada1f7d28e6c0eb309ff22610a600e748c9c71d46c8930d0b7da16c14ab291a",
       "completedBy": "codex",
-      "completedRunId": "72b54567-ff77-4f8d-9e05-477bbbb34685"
+      "completedRunId": "b31a8a17-bc72-46dc-9ae4-118909a6f58d",
+      "gitHead": "736c7b37b20f03065e0012bcd816ceb4adc1b894",
+      "sourceFingerprint": "sha256:dea5b6a93edec01beca17cfe7eeb41001c2ed77021ce77beb4a205244ed4afd9"
     },
     "/openwiki/guides/talos-control-plane-maintenance.md": {
       "gitHead": "a101a6637dedc3171e9da3b5623c37e333f82a8e",
@@ -338,11 +338,11 @@
       "completedRunId": "c673c990-53ff-45a8-83f3-82cc417c17be"
     },
     "/openwiki/runbooks/descheduler.md": {
+      "gitHead": "1014e381dcfc9817a7aa6f1dcc2b7377eded5aef",
+      "sourceFingerprint": "sha256:ab2221686769f8d25ca276ff25186a0c8faa4ce3b5f2f375f6a7552883ef2a25",
       "pageVersion": "sha256:22af9cddc19512b6551c3b6b0fd21a15b4889732cf2169e7d1b58fc1d2b11043",
       "completedBy": "codex",
-      "completedRunId": "4833876f-7b0a-4892-b016-b5151b158965",
-      "gitHead": "1014e381dcfc9817a7aa6f1dcc2b7377eded5aef",
-      "sourceFingerprint": "sha256:ab2221686769f8d25ca276ff25186a0c8faa4ce3b5f2f375f6a7552883ef2a25"
+      "completedRunId": "4833876f-7b0a-4892-b016-b5151b158965"
     },
     "/openwiki/runbooks/feature-validation/retire-public-app-dns-cutover.md": {
       "gitHead": "e7694c67b2288c3d2f4b834a5d836e04221b0ffd",
