@@ -51,7 +51,7 @@ sources:
 generated: { by: "codex", at: "2026-12-27T05:09:33.144Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T18:53:46.759Z
+    at: 2026-12-27T19:04:40.234Z
 ---
 
 # Harbor Private OCI Registry
@@ -431,9 +431,12 @@ failure, or absent active config stops the operation. The same checks run before
 and after apply; scope, identity, no-reboot and native-pull gates remain intact.
 Offline regression covers these cases without proving a live node rollout.
 
-Harbor PostgreSQL uses the same Docker Hub proxy digest as its backup
-Job, with a separate tokenless `harbor-postgres` ServiceAccount. Before
-stopping the database, verify a recent backup and its isolated restore.
+The [database server](../../clusters/homelab/apps/harbor/runtime/postgres.yaml)
+uses the tokenless `harbor-postgres` ServiceAccount. The
+[backup CronJob](../../clusters/homelab/apps/harbor/runtime/backup-cronjob.yaml)
+uses a separately pinned CloudNativePG client and the tokenless
+`harbor-postgres-backup` ServiceAccount. Before stopping the database,
+verify a recent backup and its isolated restore.
 Require the current image to start with `imagePullPolicy: Never` on every
 eligible worker. Stop client writes, verify a clean database shutdown
 and confirm the old mount is gone before accepting the new writer.
@@ -650,9 +653,12 @@ before changing the consumer. Keep paused workloads inactive.
 NOFX gets only the read-only robot through its namespace-specific SSM alias
 `/homelab/nofx/harbor-pull-password` and `harbor-pull` Docker config Secret.
 Retain the database, registry blobs, signing certificate and encryption key
-as a recovery set. The active `harbor-postgres-qnap` database claim,
-`harbor-registry` blob claim and `harbor-postgres-backup` dump claim share the
-QNAP failure domain. `harbor-postgres-local` on `acer` is the retained former
+as a recovery set. The database claims `harbor-postgres-qnap` and
+`harbor-postgres-dhi`, the `harbor-registry` blob claim and the
+`harbor-postgres-backup` dump claim share the QNAP failure domain.
+Check the live StatefulSet and mounted Pod volumes to identify the writer.
+Retain the previous claim and reconcile any later writes before rollback.
+`harbor-postgres-local` on `acer` is the retained former
 database claim. Use a writer fence and matching database and blob recovery
 points, with independent copies outside the NAS. See
 [Harbor storage and recovery](../guides/storage-nfs.md#harbor-oci-registry).

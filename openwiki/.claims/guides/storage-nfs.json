@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:2f68f8e19e58322ec8fc2be33294b1b6132bf9b6e3389d0a5639685bf411ad59",
+  "pageVersion": "sha256:37010b9b8c9fa8703d1d9265db0f9e66545afda80a5edf8b5c04df87416723a3",
   "claims": [
     {
       "id": "claim_0c892e80af0141478bd286bcbb3f9366",
@@ -31,11 +31,11 @@
       "statement": "Deluge uses local configuration storage and a separate host TUN device for Gluetun.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/deluge/values.yaml#L317-L323",
+          "resource": "repo://clusters/homelab/apps/deluge/values.yaml#L316-L322",
           "version": "repo-lines-v1:sha256:0a5f199bd3693c0d57c353778a17e098f2e9d8369442e4e8e975c4673280ad26:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDNiNTUwYmY5MWVlNDMyNmVhZGMyNzQ1Nzg0ODFjNDgyZDc2ODEwMDY2OGQzM2MxYjI1MWZjODJjMmRlOTMzZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGU4NjVmMGYzNGMxYmE3MmZmNzVhMGI3NmJmZWUzNTRiNTlhYTBkNzUyNTRkZGE2ZWYyYmE5ZDJlYTRiYmM2MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2NiZmY2NzUwMjE5ODZlMTkxMmQ4MWNlMGE2ZTkwMTc5Y2JhYzg1NDA3ZmYzYzY4YjVhMmQ3YTZkOGU1OTk1ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGQ4MmU2MDFmY2Q2Y2ZmODIzMGZkMTJjYmIwNTRmZGRkNzI2YWViOTYyMTE2NmNiNTU1NDU2ZmU3ZDFmZGMxYSJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/deluge/values.yaml#L357-L365",
+          "resource": "repo://clusters/homelab/apps/deluge/values.yaml#L356-L364",
           "version": "repo-lines-v1:sha256:3ed1146b5a0d9889dbf0230cc1e15d5b95484a110bffc820a2aa77a297436bc7:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjMxMDAyMGY4NDc5MjA4M2QwM2I1ODZjZTYzODhmMTA5NjJmZmM2M2NlY2UzODZmZWVlMWJlN2MwM2Q2MjIxNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzc3YzcwNjM4Nzg3ZDFmNjg1NTY3MGJlNjNjYjkzNTdlOGMyNzk0MTdmNDIyYWY2NDE1NDg2MDUxMDIxOThmYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWVhMGVkZDgwNDJlYzZiYmY0NTRmNjQ0ZjQyMWZlMTNiNDJlOTEzM2RhOGFlNmIxNGUwNjYwNTkzZTY2ODMxNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmZmYjAwZWQzODM0NzM4ZGJkY2U3OGY4ZTNhYzMzZDZmZjA5ZTZiZDEwZDA4ZWFjMzM4OGI5YTFiZGE0ZWQwMSJ9"
         }
       ]
@@ -261,11 +261,11 @@
       "statement": "Shelfmark mounts the downloads subdirectory of media-downloads read-only.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/shelfmark/deployment.yaml#L113-L113",
+          "resource": "repo://clusters/homelab/apps/shelfmark/deployment.yaml#L126-L126",
           "version": "repo-lines-v1:sha256:2b99226c271fc7bcc071f2516c32035c479ad3adc1f9b88b7d30b2ef8adcee84:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmI5OTIyNmMyNzFmYzdiY2MwNzFmMjUxNmMzMjAzNWM0NzlhZDNhZGMxZjliODhiN2QzMGIyZWY4YWRjZWU4NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmI5OTIyNmMyNzFmYzdiY2MwNzFmMjUxNmMzMjAzNWM0NzlhZDNhZGMxZjliODhiN2QzMGIyZWY4YWRjZWU4NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWZkNDRjODM5M2I4ZDUyNGM2M2U4NjQ4ZDM0ZTQ0Y2ViZTYzODFiZTRlYzUzNGUwNTU2MTVkZDM0ZjBiNTgyOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjc3ZjQxOTdiNGQyMjU1NjY5YzZlNjNhZmEwZGU3OWRhMzI3NzU5YTY4MzMzOTQ5YWY5N2UxN2JhODVlNTY0ZiJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/shelfmark/deployment.yaml#L122-L123",
+          "resource": "repo://clusters/homelab/apps/shelfmark/deployment.yaml#L135-L136",
           "version": "repo-lines-v1:sha256:87b9288e8605908e6569c5a20bd2a86c42f3dec0bdcb082b33d734b60d394880:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjMyNjMzZmY3MDc1ODcwNGIyNmNlMDI2ODkwN2ZkNGJjMGJmOWNjZjViOThkMmJmYzI1ZjI5MjBjOWRiNDNkZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzQ0MmZhMTA3NWFhNzhlOTNiY2NlM2U2OTBiMWY3MDkwZGRkNTQzNmZkOTZkNDI5NDE4NzE4YWUyZDY3YmUzNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjI2MTljYWZmMjY4ZDE2MThkNmRjNWJiYTVmNDk1NDYwYWM5NDk2NTQyNTYyYjllYjc0OTI0YTllNzMzZGNkNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzBmMmNlZjUzMTlkODMwYzM0ZWUwNjg2MDUwMzQ1YjdmMjk3Y2Q1MGMzMTQ4MjMwODA0M2Y2Nzc1YjY1NTU2YyJ9"
         }
       ]
@@ -273,6 +273,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T13:23:10.324Z"
+    "at": "2026-12-27T19:04:40.234Z"
   }
 }
