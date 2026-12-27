@@ -547,7 +547,10 @@ deny contains msg if {
 	# Keep workload pull keys out of the namespace-wide prefix list.
 	name := object.get(metadata, "name", "<unknown>")
 	readers := {
-		"opengym": {"harbor-proxy-ghcr-pull": "/homelab/harbor/proxy-ghcr-pull-password"},
+		"opengym": {
+			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
+			"harbor-proxy-ghcr-pull": "/homelab/harbor/proxy-ghcr-pull-password",
+		},
 		"pocket-id": {
 			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
 			"harbor-proxy-ghcr-pull": "/homelab/harbor/proxy-ghcr-pull-password",
