@@ -31,6 +31,8 @@ patches:
       spec:
         oidc:
           scopes: [openid, client_groups]
+          clientIDRef: {group: "", kind: Secret}
+          clientSecret: {group: "", kind: Secret}
           cookieNames:
             idToken: CalibreWebIdToken
         jwt:
@@ -42,6 +44,7 @@ patches:
                 cookies: [CalibreWebIdToken]
               remoteJWKS:
                 uri: https://id.stinkyboi.com/.well-known/jwks.json
+                cacheDuration: 300s
               claimToHeaders:
                 - claim: sub
                   header: x-calibre-subject
