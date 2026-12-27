@@ -4,14 +4,14 @@ title: "OpenClaw personal assistant"
 description: "OpenClaw GitHub access restrictions, model routing, managed assistant behavior, and remaining deployment acceptance."
 tags: ["homelab", "navigation"]
 sources:
+  - id: openwiki-source-9eff23b3a602607cdbb5983b
+    resource: repo://clusters/homelab/apps/openclaw/assistant/AGENTS.md
   - id: openwiki-source-1a1a01e3db3c30a111cb3145
     resource: repo://clusters/homelab/apps/openclaw/assistant/config.json
   - id: openwiki-source-03ad1e3f6fb22120d1534153
     resource: repo://clusters/homelab/apps/openclaw/assistant/gh
   - id: openwiki-source-c57b21a36000ab1c2d16e210
     resource: repo://clusters/homelab/apps/openclaw/assistant/install_sections.py
-  - id: openwiki-source-2a65e9573d8b0d90cebc33be
-    resource: repo://clusters/homelab/apps/openclaw/assistant/TOOLS.md
   - id: openwiki-source-00d374aa17b82a33b8b28024
     resource: repo://clusters/homelab/apps/openclaw/runtime-backup.yaml
   - id: openwiki-source-b26876230e53fd853d7bcbea
@@ -19,7 +19,7 @@ sources:
 generated: { by: "codex", at: "2026-12-26T22:08:54.473Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T22:08:54.473Z
+    at: 2026-12-27T15:55:08.620Z
 ---
 
 # OpenClaw personal assistant
@@ -36,7 +36,7 @@ Verify the Pod and ExternalSecret omit the App IDs and key. The
 [managed wrapper](../../clusters/homelab/apps/openclaw/assistant/gh)
 must reject authenticated commands before requesting a token. A public
 `git ls-remote` can succeed anonymously. Keep the wrapper on PATH and
-follow the [credential restrictions](../../clusters/homelab/apps/openclaw/assistant/TOOLS.md).
+follow the [credential restrictions](../../clusters/homelab/apps/openclaw/assistant/AGENTS.md#tools).
 Do not restore the retired credentials to make a health check pass.
 
 After a cold start, verify both containers stay Ready and the private
@@ -119,18 +119,21 @@ and evaluate declared rollout budgets against the measured startup bound.
 
 Keep each managed block in its own file. The
 [installer](../../clusters/homelab/apps/openclaw/assistant/install_sections.py#L25-L33)
-rejects duplicate markers. It checks all four files before writing any
+rejects duplicate markers. It checks all three files before writing any
 [workspace updates](../../clusters/homelab/apps/openclaw/assistant/install_sections.py#L93-L108).
 
 If bootstrap reports `ambiguous managed section`, keep the gateway stopped.
 Check marker counts in the configured workspace without logging its contents.
-For example, if `AGENTS.md` has two blocks and `TOOLS.md` is missing, compare
-both complete blocks with their respective mounted sources. Stop on any
-mismatch, symlink, concurrent writer or existing destination.
+OpenClaw migrates legacy `TOOLS.md` content into `AGENTS.md`. Keep tool
+guidance in the managed Tools section there. Recreating the old file can
+duplicate the markers on the next startup. The per-file budget is 24,000
+characters. Check the complete file, including local notes, against it.
 
-1. Save a private, byte-verified copy of the original outside the workspace.
-2. Create the missing file exclusively with the matching block. Verify it
-   before atomically removing just that block from the unchanged original.
-   Preserve all surrounding bytes and retain the backup.
-3. Verify one matching block in each file. Let bootstrap retry. Check both
-   containers and the private `/readyz` response before accepting recovery.
+1. Compare both legacy blocks with the exact previous bundle. Stop on
+   mismatches, symlinks, an existing `TOOLS.md` or a concurrent writer.
+2. Save a private, byte-verified copy outside the workspace. Atomically
+   replace the two known blocks with the combined managed block at the
+   original agreement position. Preserve all surrounding bytes.
+3. Verify one matching block per managed file and repeat installation to
+   check idempotence. Check both containers and the private `/readyz`
+   response before accepting recovery.
