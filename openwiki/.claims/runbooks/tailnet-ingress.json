@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f1fb5b2105413b16060c7b0805f7457d30008bcc95a4ba7476b9f00843b260b5",
+  "pageVersion": "sha256:8a54d43390e742b355d86b4b77e876a634a6f9f17b8e81f9fed70b5f582c2fb4",
   "claims": [
     {
       "id": "claim_2f47141350cc4647a283d38719ccb3b4",
@@ -285,10 +285,40 @@
           "version": "repo-lines-v1:sha256:744a588d20b7d5f26a66538d8d79609500d764449f3ea50618c0d2100c6d255a:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDg3MjEyYzRkZGVmNWExNDE2ZmJkNDEyNWZmOTQyNTMxNTM5YzQxYmI2NzY1ZDE2YzIwODA2ZDJmYjA3ZmY2OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTU2M2UzZTVjNWJlZjczOWViMjc1YmEwN2RlNTQ4ODM1Nzg4MTAyMDdhMDg2MGU4YmJiMjllYzljZDJlZDkyNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTRiZmFkODczYjRjNzcxYjM0MDcwMjAwM2I2ZmQ3OTc1YTM4OTYwZmQyMDkwOGM4MzhkYmZkY2Y0NjhjYzhhMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjQzYjNiMjAxZjNkMThlZTc3Njk4ODdmZGU5M2ViZGRkZmI0MDhmZWI5MzM5MTYzMDdjZmU0Y2IxMzYzMDM5ZiJ9"
         }
       ]
+    },
+    {
+      "id": "claim_578024c35af34afeaf4b4d0ced1b45dd",
+      "statement": "The OpenClaw Envoy container requests 50m CPU while Maintainerr retains the shared 90m request. Both prefer nodes without the Renovate capacity label.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/maintainerr/kustomization.yaml#L5-L7",
+          "version": "repo-lines-v1:sha256:bb517c4230eab8ee6853c631339dc9ab95a163d0b7f324d7bbb2cad9e258b45d:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWJlYmNhMjZjYjRiZmYwNjM0MjE3NjI3YTJjNjI5MWQ0OGE3MTI1Nzc0NTAzN2UyNmUyZmM2N2UwZjA1ZjMwNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDE0MWQ5YjE3ZjYyMWU5MTFjMDIwMTM1NjAyYTRkN2NkNWVkY2ZjYTk0Yjg2ODljMDZjMjQ1MGIzMWQwOWM1MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2M5ZmZlM2U2NWIyOTRhYzMwNjZhNjhhNTE1NzkzZmYwOGY3M2Y4N2NkMzU4Y2FhYTcyYTk5YWUxMGQzYWRhMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmI1Y2FjODkyYzNiZmYzZDg4YmIzZjM0NDMwMWVmMWM5YWIzNmEwZmRjODI0OTRjZjBhMTNmODM5OGExNzAzYyJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/openclaw/kustomization.yaml#L40-L44",
+          "version": "repo-lines-v1:sha256:fe078d9846cc3f7bff089240d7a8225522c989df1d28edb37ef2a6ca60a36072:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjljZGI5YWMzNmU2ZGNkM2M3MjBhOWUyOWQ2M2MwMjFiOTNiNzI0Zjg0NGY4MDUxY2MyMjM1ODhkYzJkN2FmZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzBkNGI2NWI2YTYwNzhlOGEwMTZjMzMyODQ1Zjk0ZTA3NjgwNjlkYzEyNTU2MDc4YjE4MjFiNzZjYTJkNmRjNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTU1YmEzMTFiN2ZjNTE1NWYwMDY2MzQ2N2ZmYmM3YmYxMmRlYjFiYjFlODFhODg3YmYyNjVhMGUwYTdlYWY2YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/openclaw/kustomization.yaml#L6-L7",
+          "version": "repo-lines-v1:sha256:ef89a07088b8dac811d95982e76e89bd334d65f89eede449bf176da0a32ffea1:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWJlYmNhMjZjYjRiZmYwNjM0MjE3NjI3YTJjNjI5MWQ0OGE3MTI1Nzc0NTAzN2UyNmUyZmM2N2UwZjA1ZjMwNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDE0MWQ5YjE3ZjYyMWU5MTFjMDIwMTM1NjAyYTRkN2NkNWVkY2ZjYTk0Yjg2ODljMDZjMjQ1MGIzMWQwOWM1MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzNiMDc0NGVkMzcyZmQwNTk0N2UwZDczYmExMTNkYTc2MWYxNWQwNzZkMTZhODE2YjE0NjFhMTMxZGZjYTU4ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTVhYjFlYmFiODkzYTkwODdmNDJhNzA0ODY1NDYyNjJjNDc1ZmI4ZmZkOGJkYjFhMGQ2MzYwYzdmMTY2ZDM2OCJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/components/ambient-gateway/resources.yaml#L26-L32",
+          "version": "repo-lines-v1:sha256:1c1455189bd7cc0e74b45f823eace3e5fe55ae5ff89a7bcf73ae3130e619b84c:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjVmNTkzODhhYzNiNTcyOTI2NzdjZGY0MGExYmFiZDM5ZDkyZDZmMGM3M2I3NmEyNzVmYjcxODgwODM2YWJhZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDMwMzgzMDQ4NWM1YWFlNTI5ZTIwMjFmYTk0YmNlM2ViMTlhN2Q4NTU5Mzg2OTU0YTk1Njc2OWNlMDNlOTY4YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTZmOGRmYTkzOTczNTNiZTkyZGI2NGUwZjkzZjcwOTI4MzZjZDgyMTRiNTEzZTc3ZjQwMGU5ZGEyMTcwMGNiZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzIzYjM2ZGUzMGQ2NzZmOTJjYTA1N2NlMzRlNTE4YmU1YjIxMGE4ZjEwYzYxNDBiODZhOTg4N2U0MzMxM2IzOSJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/components/portable-gateway/kustomization.yaml#L10-L19",
+          "version": "repo-lines-v1:sha256:1e40660db28478f3f5f976becde215d7e35e908caee2ebdfc617299800102617:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyNmNlZTk5YTc3N2QwZjFkZGY2YWFiNzU0M2Q4NzlhNGYxY2Y2ODFkNTc5ODg2YTJjNGFlYjAzNDkzYjQ5MDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjczNWVhZjQ3ZmI3ODUwOWJkNzY5MTVmNzI1YTVkY2JiMzUzNDA0ZTg5YjUzMWRiMGYwM2JkOTY2YjZkNjdjZDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY2ODQ0MTQ2Yjg3MGNiOGIxNWQ5OGEzMTM0N2ZjMjc4OTQ5OWIwNzE5YjE1NzJkZmQxOTYwYmI2YTg1ZDEwN2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM5NTllNTI1YTBkYjkyNGE3YzFmODYwMjY3NjYyOTg5YzA1MjNjN2ZjZThlNjVhMTI3MTc2NGVkMDc1M2IwMjUifQ"
+        },
+        {
+          "resource": "repo://clusters/homelab/components/portable-gateway/kustomization.yaml#L21-L28",
+          "version": "repo-lines-v1:sha256:eb09b60467d164965b7c96a8547445dce51a62fbf61cae91cfb735a3debdb0f3:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZThjYjEwODQ1MTVkYjNmM2MxMzAwNjViY2UwMDJlMTExNmEwYTA5NWVmMThjNzdkODc3N2VlMDMzZGZkN2NmNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzBkNGI2NWI2YTYwNzhlOGEwMTZjMzMyODQ1Zjk0ZTA3NjgwNjlkYzEyNTU2MDc4YjE4MjFiNzZjYTJkNmRjNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWJiNTVhNTE1ZDM4YTY5ZWI5YTEzYjk4ZGRhNTJjN2FmY2Q2ZTJmODE4OGYwNzA3MWQxZDcyYjI5YzQyOTNiNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTVlNGQ0NzM5NGE3MTRmM2EyNGFlYWFmNmVhZTlhNWE3MWU1M2U1MGY3MmY3NmY3NjlhODBlODZjYTk2MjFjOSJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T09:36:48.509Z"
+    "at": "2026-12-27T16:27:22.064Z"
   }
 }

@@ -191,11 +191,11 @@
       "completedRunId": "0e33ddad-1290-49d9-a639-d5110390205c"
     },
     "/openwiki/guides/talos-control-plane-maintenance.md": {
+      "gitHead": "b2fa9d886c8c0fc2e6897d990d513851fad37f6b",
+      "sourceFingerprint": "sha256:3913cb6154e8501119a4cb81c2a1f9b039edfea92dd6db5bccffa1be2f1c9fd7",
       "pageVersion": "sha256:4af11ab5fd4c8bff983f7b4c96b61949200505c0fcab032da9db6648543f687c",
       "completedBy": "codex",
-      "completedRunId": "90f5d861-7c65-4e12-9e3e-0d5977417377",
-      "gitHead": "b2fa9d886c8c0fc2e6897d990d513851fad37f6b",
-      "sourceFingerprint": "sha256:3913cb6154e8501119a4cb81c2a1f9b039edfea92dd6db5bccffa1be2f1c9fd7"
+      "completedRunId": "90f5d861-7c65-4e12-9e3e-0d5977417377"
     },
     "/openwiki/guides/terragrunt-pipelines.md": {
       "gitHead": "96acd6e1c92219e949153d23c22709b039ca6cd2",
@@ -261,11 +261,11 @@
       "completedRunId": "fd0206c1-9c45-4dda-bd8d-18f53e590772"
     },
     "/openwiki/operations/openclaw-personal-assistant.md": {
+      "gitHead": "b2fa9d886c8c0fc2e6897d990d513851fad37f6b",
+      "sourceFingerprint": "sha256:f38c220987d97f35e8edfb042060b232bd73e4ea24109c3c368d3a0be8ba4f89",
       "pageVersion": "sha256:3cb51a814ca190c7b9172a41a9db5ee3ff047e6f2cd7fd8fc38c4ce514bc673a",
       "completedBy": "codex",
-      "completedRunId": "c9b3876a-36a8-4d25-8ed7-004da287d14a",
-      "gitHead": "b2fa9d886c8c0fc2e6897d990d513851fad37f6b",
-      "sourceFingerprint": "sha256:f38c220987d97f35e8edfb042060b232bd73e4ea24109c3c368d3a0be8ba4f89"
+      "completedRunId": "c9b3876a-36a8-4d25-8ed7-004da287d14a"
     },
     "/openwiki/operations/openclaw-runtime-state.md": {
       "gitHead": "23227e92bf864fa8e4744aa0b23f5802de05d498",
@@ -450,11 +450,11 @@
       "completedRunId": "d9c93c67-30e6-4fc5-b7f0-ec4dd764c1a9"
     },
     "/openwiki/runbooks/tailnet-ingress.md": {
-      "gitHead": "5f1b302dbce9072a2c3f482a620b61b10df810b1",
-      "sourceFingerprint": "sha256:4bdc4f4e0df1e07a1af2d9c237f5b3382ef869aed54f6c0e9b837711a55b3cfc",
-      "pageVersion": "sha256:f1fb5b2105413b16060c7b0805f7457d30008bcc95a4ba7476b9f00843b260b5",
+      "pageVersion": "sha256:8a54d43390e742b355d86b4b77e876a634a6f9f17b8e81f9fed70b5f582c2fb4",
       "completedBy": "codex",
-      "completedRunId": "76887240-edb9-489b-9a84-0895afe8e1ef"
+      "completedRunId": "9f9d2d5c-1d6d-473c-9d29-c3d73882583c",
+      "gitHead": "1b213407dea7cbf9be41e75810600d444139d7ae",
+      "sourceFingerprint": "sha256:7a350d620150e54541daf85ae2c46d1e11347375583af89725fe2c3c02ff9116"
     },
     "/openwiki/runbooks/talos-control-plane-maintenance.md": {
       "gitHead": "1a16575dc6cb379b184c0bc9804519f4bc200831",

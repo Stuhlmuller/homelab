@@ -40,6 +40,10 @@ sources:
     resource: repo://clusters/homelab/apps/uptime-kuma/authorizationpolicy.yaml
   - id: openwiki-source-61e798cf947b9a3a35e82b26
     resource: repo://clusters/homelab/apps/uptime-kuma/networkpolicy.yaml
+  - id: openwiki-source-1bbfaff6f0878151387d3ef7
+    resource: repo://clusters/homelab/components/ambient-gateway/resources.yaml
+  - id: openwiki-source-e2b73f9496baa9378d8f8ac3
+    resource: repo://clusters/homelab/components/portable-gateway/kustomization.yaml
   - id: openwiki-source-30703fd1ee18fa73b9d07dc5
     resource: repo://clusters/homelab/components/publish-gateway/kustomization.yaml
   - id: openwiki-source-c071f0a75793c76e7f880496
@@ -69,7 +73,7 @@ sources:
 generated: { by: "codex", at: "2026-12-27T09:36:48.509Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T09:36:48.509Z
+    at: 2026-12-27T16:27:22.064Z
 ---
 
 # Tailnet And App Ingress
@@ -115,6 +119,22 @@ Confirm app behavior from an authorized client and confirm denial from a
 client outside the ingress grant. Before rollback, verify that the previous
 backend and its access grants still exist. Reverting DNS alone cannot
 restore a removed route.
+
+### Recheck stale Envoy availability
+
+If a Gateway still reports `Programmed=False` with `NoResources` after a
+proxy recovers, verify its owning Gateway labels, current Deployment
+generation, available replicas, Ready endpoints and original HTTPS route.
+Stop if traffic fails or a rollout is active. Check the controller logs
+for closely spaced status updates during the readiness transition.
+
+On the matching Envoy Deployment, add a temporary annotation with
+`kubectl annotate --resource-version` using its current resource version
+and an unused key. Leave the Pod template untouched. Check the Deployment
+UID and annotation value before removing just that annotation. Verify the
+original spec, annotations and Pod UIDs, then require `Programmed=True`,
+healthy Argo CD status and a fresh HTTPS response. If the discrepancy
+persists, investigate the controller without editing Gateway status.
 
 ## Existing ingress paths
 
@@ -241,8 +261,9 @@ exists. Publishing both returns two addresses and can split traffic.
 Maintainerr's hostname also belongs only on its dedicated Gateway Service.
 The former Traefik route cannot reach the mesh-protected backend.
 The certificate covers the apex and `*.stinkyboi.com`.
-The stateless Envoy proxy prefers workers to leave space for Renovate on acer.
+OpenClaw's Envoy proxy prefers workers to leave space for Renovate on acer.
 Its 50m CPU request covers a measured 8m peak over two-minute windows.
+Maintainerr uses the shared 90m Envoy request.
 After a move, check the Gateway Programmed condition and HTTPS on the
 original hostname. Revert the placement change if forwarding fails.
 
