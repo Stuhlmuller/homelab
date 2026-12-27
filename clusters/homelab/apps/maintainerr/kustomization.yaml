@@ -10,6 +10,7 @@ components:
   - ../../components/backup-updater-reader
 resources:
   - httproute.yaml
+  - oidc.yaml
   - local-storage.yaml
   - backup-pvc.yaml
   - qnap-storage.yaml
