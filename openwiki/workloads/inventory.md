@@ -78,6 +78,8 @@ sources:
     resource: repo://clusters/homelab/platform/image-policy/binding.yaml
   - id: openwiki-source-2b0219668b3ab6cf9fd456f5
     resource: repo://clusters/homelab/platform/image-policy/enforced-namespaces.yaml
+  - id: openwiki-source-3da7bf28133d942adad8247a
+    resource: repo://clusters/homelab/platform/tailnet-dns/harbor-reader.yaml
   - id: openwiki-source-11b0c1d09769ac6f8cf5b7b0
     resource: repo://clusters/homelab/platform/tailnet-dns/values.yaml
   - id: openwiki-source-e28ba5ce754d150bdc5cef65
@@ -108,10 +110,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/traefik/stack.hcl
   - id: openwiki-source-c930834bd7a98c0fced6f108
     resource: repo://projects/deluge-metrics/daemon-status.py
-generated: { by: "codex", at: "2026-12-27T00:04:46.997Z" }
+generated: { by: "codex", at: "2026-12-27T05:06:10.781Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T05:01:24.967Z
+    at: 2026-12-27T05:06:10.781Z
 ---
 
 # Workload Inventory
@@ -237,7 +239,9 @@ The resolver watches the approved `traefik-private` Service's hostname
 annotation and published ingress IP; reviewed HTTPS routes must match those
 names. Paired route and annotation changes update private answers without
 individual zone-record edits. The two resolver Pods need no PVC, DNS database,
-backup, or application secret. Check the current declaration through the
+backup, or application secret. The current image remains pinned to the Harbor
+mirror while the Codeberg reader is staged in the workload namespace. Check
+the current declaration through the
 [Tailnet DNS procedures](../guides/networking-tailnet-ingress.md#dns-model),
 including UDP/TCP direct verification and the restricted nameserver used by
 exit-node clients. The earlier fixed public-record retirement had a separate
