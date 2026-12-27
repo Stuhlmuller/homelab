@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:04f4b2f4d76674fb38c357ce7ef5a3c5a9a74877ed8754fc9fc569162687701b",
+  "pageVersion": "sha256:b1d93e154c5ede6f82f4a906543317e45f0c99f2693055bf70bb82cb8fbf712f",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
@@ -92,7 +92,7 @@
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/mastodon/kustomization.yaml",
-          "version": "repo-file-v1:sha256:70285dd83c1cfc4cfd95f41c41a3345c1b5b73f8c9cb99e67e157af734519443"
+          "version": "repo-file-v1:sha256:a3f6cf8b2451d4b771f04e130f4e3c7b0a9df025109564360ecfd5c0b3ad9632"
         },
         {
           "resource": "repo://clusters/homelab/apps/mastodon/postgres.yaml#L165-L167",
@@ -687,6 +687,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T14:32:15.858Z"
+    "at": "2026-12-27T14:36:17.074Z"
   }
 }
