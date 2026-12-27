@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:c31eea52080501ffb45c42e4d796d8286d7d75af68c2d9ccc61828bb0c7f875d",
+  "pageVersion": "sha256:f1fb5b2105413b16060c7b0805f7457d30008bcc95a4ba7476b9f00843b260b5",
   "claims": [
     {
       "id": "claim_2f47141350cc4647a283d38719ccb3b4",
@@ -271,10 +271,24 @@
           "version": "repo-lines-v1:sha256:5d0fd2443a6723647baf14e0156e206bde89bb76f8a5b89f247a72348aa954da:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzhjM2Y2OWE5OTg0MzM3NmNjNjdhNDZkNGRlMzA0NDlkZDNiZDM3NDI1NzQ0ZWI0ZGVhNWU1ODQ4MjJjZTA1OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzUzYTcxNGYxMDliYTJmMjMwOTlkMTMwMzdmNWY1YzZiNjI2ZDg1ZDM5ZGE3YjliZWFkMmQ5MzM4MTUyZjViYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODExNGU5Y2IxNGQ4MGJjNTZhNmZiODEzMDRlMDU5NzQ1MDE2NjQzNjM2NmI3OGEwNWEyMWIwMDJlNzkzOWY1ZCJ9"
         }
       ]
+    },
+    {
+      "id": "claim_7cd14c82b2934644a8df5404f2771975",
+      "statement": "Uptime Kuma accepts its Envoy gateway over HBONE and authorizes that identity on TCP 3001.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/uptime-kuma/authorizationpolicy.yaml#L11-L19",
+          "version": "repo-lines-v1:sha256:0c596b9256cf34739aa82d15b2b95fed4765f5eb591e8e491982df2d4391622a:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGE0NzE1MmUyMWRjMTA5MjA1MGJkNzljNGU3ZThjYWZmM2VlZGE4YjhlNWZmZDFiN2MzNzI3NTYxODY0NDRmMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDRlMDQ0OTFiNDY4MjFmZDBlNzUxN2RjOGMxMjQyYjNjMTQ4OWVhNGNjMjYwMDg0ZjZmY2JiN2Y0NjEzMTc5MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTI2NTVmZWJmNWZjZTIzYTFmZmZjYzQ5YTg4OTJjMTc3Mzg0Y2NmZTY2YjBjZjFkNjhiMDc0NTUzODJiOTIxYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/uptime-kuma/networkpolicy.yaml#L60-L67",
+          "version": "repo-lines-v1:sha256:744a588d20b7d5f26a66538d8d79609500d764449f3ea50618c0d2100c6d255a:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDg3MjEyYzRkZGVmNWExNDE2ZmJkNDEyNWZmOTQyNTMxNTM5YzQxYmI2NzY1ZDE2YzIwODA2ZDJmYjA3ZmY2OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTU2M2UzZTVjNWJlZjczOWViMjc1YmEwN2RlNTQ4ODM1Nzg4MTAyMDdhMDg2MGU4YmJiMjllYzljZDJlZDkyNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTRiZmFkODczYjRjNzcxYjM0MDcwMjAwM2I2ZmQ3OTc1YTM4OTYwZmQyMDkwOGM4MzhkYmZkY2Y0NjhjYzhhMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjQzYjNiMjAxZjNkMThlZTc3Njk4ODdmZGU5M2ViZGRkZmI0MDhmZWI5MzM5MTYzMDdjZmU0Y2IxMzYzMDM5ZiJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T06:51:16.861Z"
+    "at": "2026-12-27T09:36:48.509Z"
   }
 }

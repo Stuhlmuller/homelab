@@ -36,6 +36,10 @@ sources:
     resource: repo://clusters/homelab/apps/traefik/route-config/routes.yaml
   - id: openwiki-source-cc574ebd8a3bf817cd4a4c4b
     resource: repo://clusters/homelab/apps/traefik/values.yaml
+  - id: openwiki-source-30962d32568a24f5b4cfbc51
+    resource: repo://clusters/homelab/apps/uptime-kuma/authorizationpolicy.yaml
+  - id: openwiki-source-61e798cf947b9a3a35e82b26
+    resource: repo://clusters/homelab/apps/uptime-kuma/networkpolicy.yaml
   - id: openwiki-source-30703fd1ee18fa73b9d07dc5
     resource: repo://clusters/homelab/components/publish-gateway/kustomization.yaml
   - id: openwiki-source-c071f0a75793c76e7f880496
@@ -62,10 +66,10 @@ sources:
     resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/variables.tf
   - id: openwiki-source-10c0c61cbb86e3690d1b2247
     resource: repo://specs/005-retire-public-app-dns/spec.md
-generated: { by: "codex", at: "2026-12-27T05:12:06.450Z" }
+generated: { by: "codex", at: "2026-12-27T09:36:48.509Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T06:51:16.861Z
+    at: 2026-12-27T09:36:48.509Z
 ---
 
 # Tailnet And App Ingress
@@ -376,18 +380,17 @@ matching policies, endpoints and application listeners before testing.
 
 ### Monitoring listeners
 
-[Grafana](../../clusters/homelab/apps/grafana/networkpolicy.yaml) and
-[Uptime Kuma](../../clusters/homelab/apps/uptime-kuma/networkpolicy.yaml)
-accept Traefik over HBONE. Grafana also accepts its existing Istio gateway,
-Prometheus scrape and the OpenClaw client. Istio requires mTLS and
-limits those identities to TCP 3000 on Grafana or 3001 on Kuma. Only the
-rewritten local kubelet probe gets a direct application port grant.
-The legacy gateway retirement below remains separate.
+[Grafana](../../clusters/homelab/apps/grafana/authorizationpolicy.yaml)
+accepts its Envoy gateway, Traefik, the Istio gateway, Prometheus and
+OpenClaw on TCP 3000. [Uptime Kuma](../../clusters/homelab/apps/uptime-kuma/networkpolicy.yaml)
+accepts only its Envoy gateway over HBONE. Its
+[Istio policy](../../clusters/homelab/apps/uptime-kuma/authorizationpolicy.yaml)
+limits that identity to TCP 3001. Kuma probes run inside the container.
 
 Hold both Argo applications before merging. Restore one at a time. Check
 the private Grafana health endpoint, database status and Prometheus scrape
 before releasing Kuma. Check its dashboard and monitor reconciliation.
-Compare the Pod and volume identities and verify Traefik tunnel counters
+Compare the Pod and volume identities and verify the mesh source identity
 on each destination. If a check fails, stop and revert the affected policy
 through a reviewed PR before releasing the next application.
 
