@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d9bb81bb4d6c3c54ac8ae5cbecebef55c942603090d626796a10c9d2d3b41e86",
+  "pageVersion": "sha256:6032728dab3c968310710cd4e501f483173c562bc42156d61ff51253b8efa123",
   "claims": [
     {
       "id": "claim_7ca3093989c54392a59aa3da83066a09",
@@ -60,7 +60,7 @@
         },
         {
           "resource": "repo://clusters/homelab/apps/prowlarr/kustomization.yaml",
-          "version": "repo-file-v1:sha256:453c42a0aaf3a04121300e6c3b22ff9ea9d7c24423bc3cd2d2c481be4834cae9"
+          "version": "repo-file-v1:sha256:d873767cba24b646185026cde5b3325614383e962492b33e5c4912e86d7d3f5e"
         },
         {
           "resource": "repo://clusters/homelab/components/servarr-config-backup/kustomization.yaml",
@@ -205,6 +205,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T06:47:20.972Z"
+    "at": "2026-12-27T07:28:20.513Z"
   }
 }
