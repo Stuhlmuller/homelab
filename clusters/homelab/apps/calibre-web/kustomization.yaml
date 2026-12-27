@@ -1,0 +1,36 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: media
+components:
+  - ../../components/ambient-gateway
+  - ../../components/portable-gateway
+  - ../../components/publish-gateway
+  - ../../components/compass
+resources:
+  - deployment.yaml
+  - httproute.yaml
+  - networkpolicy.yaml
+  - secret.yaml
+  - storage.yaml
+configMapGenerator:
+  - name: calibre-web-scripts
+    files:
+      - import.py
+      - initialize.py
+patches:
+  - target: {group: gateway.envoyproxy.io, kind: EnvoyProxy}
+    patch: |-
+      apiVersion: gateway.envoyproxy.io/v1alpha1
+      kind: EnvoyProxy
+      metadata:
+        name: calibre-web
+        annotations:
+          argocd.argoproj.io/sync-wave: "1"
+  - target: {group: gateway.networking.k8s.io, kind: "Gateway|HTTPRoute"}
+    patch: |-
+      apiVersion: gateway.networking.k8s.io/v1
+      kind: Gateway
+      metadata:
+        name: calibre-web
+        annotations:
+          argocd.argoproj.io/sync-wave: "2"

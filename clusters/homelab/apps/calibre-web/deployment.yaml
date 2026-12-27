@@ -1,0 +1,119 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: calibre-web
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: calibre-web
+spec:
+  selector:
+    app.kubernetes.io/name: calibre-web
+  ports:
+    - name: http
+      port: 8083
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: calibre-web
+  annotations:
+    checkov.io/skip1: CKV_K8S_40=The upstream s6 entrypoint prepares local state then drops to the app user.
+    checkov.io/skip2: CKV_K8S_25=The upstream s6 entrypoint needs ownership, file access and user switching capabilities.
+    checkov.io/skip3: CKV_K8S_22=The upstream s6 entrypoint sets up system paths and Calibre links.
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: calibre-web
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: calibre-web
+        istio.io/dataplane-mode: ambient
+    spec:
+      serviceAccountName: calibre-web
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: harbor-proxy-ghcr-pull
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: initialize
+          image: &calibre-image harbor.stinkyboi.com/proxy-ghcr/crocodilestick/calibre-web-automated:v4.0.8@sha256:5e00373854247750cc3e4479b492ae09293ff5e06ed10177f226634d97888679
+          command: [/lsiopy/bin/python, -B, /scripts/initialize.py]
+          securityContext:
+            runAsUser: 0
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+              add: [CHOWN, DAC_OVERRIDE]
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {cpu: 300m, memory: 96Mi}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: scripts, mountPath: /scripts, readOnly: true}
+            - {name: admin, mountPath: /credentials, readOnly: true}
+      containers:
+        - name: app
+          image: *calibre-image
+          securityContext:
+            runAsUser: 0
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+              add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID, KILL]
+          ports:
+            - {name: http, containerPort: 8083}
+          startupProbe:
+            httpGet: {path: /login, port: http}
+            periodSeconds: 5
+            failureThreshold: 48
+          readinessProbe:
+            httpGet: {path: /login, port: http}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /login, port: http}
+            periodSeconds: 30
+          resources:
+            requests: {cpu: 100m, memory: 384Mi, ephemeral-storage: 512Mi}
+            limits: {cpu: "2", memory: 2Gi, ephemeral-storage: 4Gi}
+          volumeMounts:
+            - {name: data, mountPath: /config, subPath: config}
+            - {name: data, mountPath: /calibre-library, subPath: library}
+            - {name: data, mountPath: /cwa-book-ingest, subPath: spool/ingest}
+        - name: shelfmark-import
+          image: *calibre-image
+          command: [/lsiopy/bin/python, -B, /scripts/import.py]
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 911
+            runAsGroup: 911
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {cpu: 250m, memory: 96Mi}
+          volumeMounts:
+            - {name: data, mountPath: /spool, subPath: spool}
+            - {name: scripts, mountPath: /scripts, readOnly: true}
+            - {name: shelfmark, mountPath: /shelfmark, readOnly: true}
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: calibre-web}
+        - name: scripts
+          configMap: {name: calibre-web-scripts}
+        - name: admin
+          secret: {secretName: calibre-web-admin, defaultMode: 0400}
+        - name: shelfmark
+          persistentVolumeClaim: {claimName: shelfmark-books, readOnly: true}

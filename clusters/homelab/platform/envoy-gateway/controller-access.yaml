@@ -47,6 +47,7 @@ spec:
               - cluster.local/ns/envoy-gateway-system/sa/envoy-media-maintainerr-febc77d8
               - cluster.local/ns/envoy-gateway-system/sa/envoy-media-pinchflat-8c458b9c
               - cluster.local/ns/envoy-gateway-system/sa/envoy-media-shelfmark-d12cfe1b
+              - cluster.local/ns/envoy-gateway-system/sa/envoy-media-calibre-web-c19a9727
               - cluster.local/ns/envoy-gateway-system/sa/envoy-media-prowlarr-0b4a5486
               - cluster.local/ns/envoy-gateway-system/sa/envoy-media-radarr-f1e44e77
               - cluster.local/ns/envoy-gateway-system/sa/envoy-media-sonarr-f3b53655
