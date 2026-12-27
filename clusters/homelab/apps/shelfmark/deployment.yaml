@@ -47,7 +47,6 @@ spec:
       automountServiceAccountToken: false
       imagePullSecrets:
         - name: harbor-proxy-ghcr-pull
-        - name: harbor-proxy-dockerhub-pull
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
@@ -57,8 +56,8 @@ spec:
           type: RuntimeDefault
       initContainers:
         - name: prepare-local-config
-          image: harbor.stinkyboi.com/proxy-dockerhub/library/busybox:1.38.0@sha256:fd7dc98638c8e305f4dc34e979f1c0fdfdcaeb0fbf8fcff77ae834b6da3d7e6e
-          command: [chown, "1000:1000", /config]
+          image: &shelfmark-image harbor.stinkyboi.com/proxy-ghcr/calibrain/shelfmark-lite:v1.9.1@sha256:3c48526d7db3e028130854b0d77fb16102e64afd873a90ce308c0319312c0701
+          command: [/usr/bin/chown, "1000:1000", /config]
           securityContext:
             runAsNonRoot: false
             runAsUser: 0
@@ -74,7 +73,7 @@ spec:
           volumeMounts:
             - {name: config, mountPath: /config}
         - name: configure
-          image: &shelfmark-image harbor.stinkyboi.com/proxy-ghcr/calibrain/shelfmark-lite:v1.9.1@sha256:3c48526d7db3e028130854b0d77fb16102e64afd873a90ce308c0319312c0701
+          image: *shelfmark-image
           command: [python3, /bootstrap/bootstrap.py]
           securityContext: &unprivileged
             readOnlyRootFilesystem: true
