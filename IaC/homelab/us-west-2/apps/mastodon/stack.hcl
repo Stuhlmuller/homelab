@@ -12,7 +12,7 @@ inputs = {
     "../../istio/argocd",
     "../../platform-storage/argocd"
   ]
-  image_update = {
+  image_update_handoff = {
     paused = true
     images = [{
       alias            = "postgres"
@@ -21,10 +21,11 @@ inputs = {
       source_paths     = ["clusters/homelab/apps/mastodon/backup-cronjob.yaml", "clusters/homelab/apps/mastodon/database-role-job.yaml", "clusters/homelab/apps/mastodon/postgres.yaml", "clusters/homelab/apps/mastodon/restore-verification-cronjob.yaml"]
       kustomize        = { name = "harbor.stinkyboi.com/proxy-dhi/postgres" }
       }, {
-      alias        = "redis"
-      image_name   = "harbor.stinkyboi.com/mirror/docker.io/library/redis:7.4.11-alpine"
-      source_paths = ["clusters/homelab/apps/mastodon/redis.yaml"]
-      kustomize    = { name = "harbor.stinkyboi.com/mirror/docker.io/library/redis" }
+      alias            = "redis"
+      image_name       = "harbor.stinkyboi.com/proxy-dockerhub/library/redis:7.4.11-alpine"
+      use_proxy_reader = true
+      source_paths     = ["clusters/homelab/apps/mastodon/redis.yaml"]
+      kustomize        = { name = "harbor.stinkyboi.com/proxy-dockerhub/library/redis" }
     }]
   }
   spec = {
