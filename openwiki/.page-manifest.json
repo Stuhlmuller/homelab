@@ -65,11 +65,11 @@
       "completedRunId": "a24b6a2f-e1ca-4e2c-8643-16191c2f7077"
     },
     "/openwiki/guides/argocd-image-updater.md": {
+      "gitHead": "47bbabdad83ee6273760fa79b886e911d20c19b9",
+      "sourceFingerprint": "sha256:efd8af1ef6c7cb6dc05f71022d7ddb42da2c7cde8c7aee248eefa159f824c264",
       "pageVersion": "sha256:05ebf4deaa87fac3fe5e00208cba4a532ac8476e6c75e20666472dc08c7e85fa",
       "completedBy": "codex",
-      "completedRunId": "742f3280-2ff0-4ef4-b227-262906163e09",
-      "gitHead": "47bbabdad83ee6273760fa79b886e911d20c19b9",
-      "sourceFingerprint": "sha256:efd8af1ef6c7cb6dc05f71022d7ddb42da2c7cde8c7aee248eefa159f824c264"
+      "completedRunId": "742f3280-2ff0-4ef4-b227-262906163e09"
     },
     "/openwiki/guides/arr-playback-policy.md": {
       "gitHead": "a3d39823d95c85cdb216cc685beaf518b396cfc7",
@@ -378,6 +378,13 @@
       "pageVersion": "sha256:f1cad750a7447746d160c25eb222bd3d7bad02e4c63b0ad839ccaddcbfd1de06",
       "completedBy": "codex",
       "completedRunId": "c673c990-53ff-45a8-83f3-82cc417c17be"
+    },
+    "/openwiki/runbooks/immich.md": {
+      "pageVersion": "sha256:a4e224e32d4ddfb11fecfa0119de7bd51fdf0fa2e9e50abf293fe9a54e0f79ec",
+      "completedBy": "codex",
+      "completedRunId": "8a7e6c15-1eab-43ec-9845-9fc691a86e4e",
+      "gitHead": "47bd2c28a1a9bffa3852338bc2c59cd14302aa37",
+      "sourceFingerprint": "sha256:afefab6ab32360025693292558f6160e8eeed31dd5090b5c662ca90ef4f608a3"
     },
     "/openwiki/runbooks/kagent-alert-adapter-project.md": {
       "gitHead": "c72c83fcbd0dc7661fcc54a45ba5343f1abd1aa5",
