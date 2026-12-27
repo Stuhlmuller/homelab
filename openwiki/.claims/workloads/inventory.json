@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:53db3b7459c6d25c87dd011081766413d2a525ee06f95bf92daf81614af6f3c3",
+  "pageVersion": "sha256:dd21b447d34dff1d64a5defbea18784c49fcf9435cc213fdd5b260e21f98744d",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
@@ -122,7 +122,7 @@
         },
         {
           "resource": "repo://clusters/homelab/apps/mastodon/workloads.yaml",
-          "version": "repo-file-v1:sha256:91c2858407bb346a1157701a547d85ce06b0303ea779a70a4a083138272d1717"
+          "version": "repo-file-v1:sha256:191ba569a86660268b18ce0f34731191e5d5e149d0329bb5a9ea3a5c8206516b"
         }
       ]
     },
@@ -167,7 +167,7 @@
           "version": "repo-lines-v1:sha256:d4a974c9969988a4fc29fe9c3d05bed63ca4df33c17d0cbab1c17b49819f3d8f:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzg1YmE0OGI5MTFlN2IwMzM3NjQzOGY4N2JjNGRmOTY5YWJiZTMyNjJlZmYyMGQ5MTBkMTcxNTYxMzYzZWVmYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODNiMTI0MjljMDQ1ZGIyMDg0NGViYTI5MDk4ZWRhODg3OGIwZThlN2FhNzVkYmRhOGExZTQwNTNkMDdmZTFkYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWUxNTk2MDE1YzYwZDAzYzk1OTc2NzhlYWJjNzRmMzNjOTJhZWVhNTAxY2Y3ZDcyMDQyMTI0MmRmYTBiMDFiMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjk2YjEyYWNhZmZmMTA5NGFhMDliOTdiY2UwYjU5NWE2YmEzODZiMWUxODY2MDkxM2YyNTE2MTRkZDhmZmViNyJ9"
         },
         {
-          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L68-L74",
+          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L69-L75",
           "version": "repo-lines-v1:sha256:8ac7ec6b35b4ab6c7d5924ea689a94b19ffa2e85e782e34b96930f0cb0a6241c:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzAyNzA0MzNkOTc4ODBjOWVjYTlmOTZkYjdmNTYzODM1Y2U2MzY3MDg4N2VhMGIzMzIyNTRlYzhjNTIxNmE3ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2YwMTQzNGU0YTM0OTUyYjA3YjM0ZWVhODUzYTc3MmRiMzAwZGJjMzgxNzY1YjdkMzZhYjVjZGMxMDUzY2I2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjM2MDRiNTU1YTc1NTk0OWU5ODczNjI0ODc5YjBiMzdkNmNhZTkzNDUxYzgyMjg1MzNhODg3NjNlOWM5ZDc2YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGZlMDY0ZGFjMTJlYmYxNjE4ZTAyYTUwYmU2MmFkYjI3ZjFjYjlmZmEzOWY2MmQ1MTU3ZDdkNzEzMjY0MzUxZCJ9"
         }
       ]
@@ -453,6 +453,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T04:51:08.948Z"
+    "at": "2026-12-27T05:01:24.967Z"
   }
 }

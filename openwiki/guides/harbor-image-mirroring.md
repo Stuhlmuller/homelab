@@ -8,12 +8,18 @@ sources:
     resource: repo://clusters/homelab/apps/harbor/pvc.yaml
   - id: openwiki-source-c0bc3ddad922389c4ed7d0f5
     resource: repo://clusters/homelab/apps/harbor/runtime/reconcile_registry.py
+  - id: openwiki-source-3a727494f93122c71dfaca09
+    resource: repo://clusters/homelab/apps/mastodon/owner-job.yaml
+  - id: openwiki-source-30d84870eadd1257533db780
+    resource: repo://clusters/homelab/apps/mastodon/prepare-database-job.yaml
+  - id: openwiki-source-b7405e9378d7ba0db53f8842
+    resource: repo://clusters/homelab/apps/mastodon/workloads.yaml
   - id: openwiki-source-849d359e3ab38b880496cf00
     resource: repo://clusters/homelab/platform/image-policy/images.json
 generated: { by: "codex", at: "2026-12-26T18:25:43.485Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T18:25:43.485Z
+    at: 2026-12-27T05:01:24.967Z
 ---
 
 # Kubernetes images in Harbor
@@ -1128,13 +1134,16 @@ that consumer exists. Before onboarding, it compares all four fixed version tags
 against the full reviewed catalog. Runtime version changes must update the
 publication scope in the prerequisite change before the consumer reaches main.
 Existing shared platform dependencies keep their own publication ownership.
+The 4.7.3 web and streaming manifests and database hooks specify the
+digest-pinned GHCR proxy references and the namespace's pull secret. The
+publication catalog retains the corresponding mirror copies for recovery.
 
 ### Mastodon 4.7.4 security prerequisite
 
 The full catalog additionally retains official 4.7.4 web and streaming index
 pins before any runtime change. The owner authorized a one-time seven-day
 image-age exception for this security release on October 29, 2026.
-The fixed Mastodon scope remains bound to the running 4.7.3 overlay, so verify
+The fixed Mastodon scope remains bound to the configured 4.7.3 overlay, so verify
 these staged pins through the automatic full-catalog run on protected `main`.
 Require complete destination pulls and fresh child scan review before
 merging the consuming patch. Catalog entries alone do not prove availability
