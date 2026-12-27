@@ -6,6 +6,8 @@ tags: [workloads, argocd, inventory]
 sources:
   - id: openwiki-source-f6d90292074ee837d918e89e
     resource: repo://clusters/homelab/apps/argocd-image-updater/values.yaml
+  - id: openwiki-source-07d7714a3f126f0d67b53320
+    resource: repo://clusters/homelab/apps/dawarich/storage.yaml
   - id: openwiki-source-debc152465ad88e8bede1ff7
     resource: repo://clusters/homelab/apps/deluge/prepare-restore-rehearsal.py
   - id: openwiki-source-da0580e7105031c273de370a
@@ -106,10 +108,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/traefik/stack.hcl
   - id: openwiki-source-c930834bd7a98c0fced6f108
     resource: repo://projects/deluge-metrics/daemon-status.py
-generated: { by: "codex", at: "2026-12-26T23:58:18.385Z" }
+generated: { by: "codex", at: "2026-12-27T00:04:46.997Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T23:58:18.385Z
+    at: 2026-12-27T00:04:46.997Z
 ---
 
 # Workload Inventory
@@ -290,7 +292,8 @@ The disabled [upgrade inventory](https://github.com/Stuhlmuller/homelab/blob/dd6
 | ---------------------- | ------------------ | ----------------------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | `affine`               | `affine`           | `clusters/homelab/apps/affine`                  | `IaC/homelab/us-west-2/apps/affine/argocd`               | One replica each for AFFiNE, PostgreSQL, and Redis; PVCs retained; AFFiNE `0.27.0` with the canary namespace for new read/write workspace MCP credentials; PostgreSQL 16 with pgvector, an explicit 20 Gi retained claim, NFS-aware checkpoint/WAL tuning, a 30-minute probe recovery window, and 120-second shutdown grace; the 2026-07-20 fenced stale-lock recovery is complete and its one-shot hook has been removed; ephemeral Redis, with persistence disabled; former AOF claim retained, now unmounted; migration init container with `Recreate` ordering; 50 Gi blob storage; retained config; generated ECDSA signing key; disabled public signup; disabled Copilot/BYOK; and `https://affine.stinkyboi.com` through private Tailscale and Traefik with AFFiNE-owned authentication for web and native clients                                                       | external-secrets, cert-manager, istio, platform-storage |
 | `opengym` | `opengym` | [openGym deployment](../../clusters/homelab/apps/opengym/README.md) | `IaC/homelab/us-west-2/apps/opengym/argocd` | Single writer with a retained 5 GiB NFS claim. Private HTTPS at `gym.stinkyboi.com` via a dedicated Tailscale proxy and Envoy Gateway. | external-secrets, cert-manager, platform-envoy-gateway, platform-storage, tailscale |
-| `immich` | `immich` | [Immich overlay and runbook](../runbooks/immich.md) | `IaC/homelab/us-west-2/apps/immich/argocd` | [Cilium and strict ambient mTLS](../../clusters/homelab/apps/immich/access.yaml) limit server access to Traefik and health probes. Only the server and PostgreSQL backup can reach PostgreSQL. Valkey accepts only the server. Preserve the volatile Valkey queue through verified private capture, isolated restore and tested transfer. A retained 1Gi `qnap-nfs41-retain` Valkey claim remains unmounted; its Perl writer guard is offline-only and not in active Kustomize. Daily NFS RDB capture and isolated smoke-load are separately staged, disconnected and suspended; no offsite producer or recurring RPO is established. Keep the library and database claims. [Coordinate capacity pauses with monitoring](../runbooks/immich.md#capacity-pause). | external-secrets, istio, platform-storage, traefik, tailnet-dns |
+| `dawarich` | `dawarich` | [Dawarich overlay](../../clusters/homelab/apps/dawarich/) | `IaC/homelab/us-west-2/apps/dawarich/argocd` | Private Gateway API ingress. [Storage and recovery](#dawarich-storage-and-recovery). | external-secrets, istio, platform-envoy-gateway, platform-storage, tailscale |
+| `immich` | `immich` | [Immich overlay and runbook](../runbooks/immich.md) | `IaC/homelab/us-west-2/apps/immich/argocd` | [Cilium and strict ambient mTLS](../../clusters/homelab/apps/immich/access.yaml) limit server access to the dedicated Envoy Gateway and health probes. Only the server and PostgreSQL backup can reach PostgreSQL. Valkey accepts only the server. Preserve the volatile Valkey queue through verified private capture, isolated restore and tested transfer. A retained 1Gi `qnap-nfs41-retain` Valkey claim remains unmounted; its Perl writer guard is offline-only and not in active Kustomize. Daily NFS RDB capture and isolated smoke-load are separately staged, disconnected and suspended; no offsite producer or recurring RPO is established. Keep the library and database claims. [Coordinate capacity pauses with monitoring](../runbooks/immich.md#capacity-pause). | external-secrets, istio, platform-storage, traefik, tailnet-dns |
 | `uptime-kuma` | `monitoring` | `clusters/homelab/apps/uptime-kuma` | `IaC/homelab/us-west-2/apps/uptime-kuma/argocd` | Declared private native-authenticated availability UI; retained local SQLite on acer and NFS archives; [coverage and acceptance](#uptime-kuma-availability-monitoring) remain distinct from rollout proof | external-secrets, cert-manager, istio, platform-storage, prometheus, traefik; generated SSM |
 | `bazel-cache` | `public-tunnel` | `clusters/homelab/apps/public-tunnel/bazel-cache/resources.yaml` | `IaC/homelab/us-west-2/apps/public-tunnel/argocd` | [Bazel HTTP cache](../guides/bazel-cache.md) with public reads, authenticated writes, 2 GiB of disposable storage, a dedicated tokenless ServiceAccount and strict mTLS from Cloudflared on inner TCP 8080 | Harbor image publication, External Secrets, Cloudflare Tunnel |
 | `openwiki` | `openwiki` | `clusters/homelab/apps/openwiki` | `IaC/homelab/us-west-2/apps/openwiki/argocd` | Read-only [wiki viewer](../operations/wiki-maintenance.md#public-viewer) with strict mTLS from Cloudflared and unpublished public DNS; generated content, no persistent state | platform-image-policy, argocd-image-updater |
@@ -444,6 +447,23 @@ the NAS backup process. To recover, restore the config archive into a
 retained local volume with UID/GID 10001, reconnect the original downloads
 claim, and reconcile one replica. Check `/healthcheck` and confirm the
 existing profiles and sources load before resuming scheduled jobs.
+
+## Dawarich storage and recovery
+
+The [Dawarich PVCs](../../clusters/homelab/apps/dawarich/storage.yaml) retain
+PostGIS data (10 GiB), Redis snapshots (1 GiB), and Rails Active Storage
+attachments (5 GiB) on QNAP NFSv4.1. Keep the PostgreSQL password and Rails
+key in SSM when recovering the deployment.
+
+Before importing location history and before upgrades, use PostgreSQL 17
+`pg_dump --format=custom` on the `dawarich` database. Save the dump and an
+archive of the Rails storage claim to private storage outside the QNAP pool.
+Quiesce imports and capture the Redis snapshot during the same maintenance
+window if queued jobs need to be preserved. For a rehearsal, restore the dump
+with `pg_restore --exit-on-error` into an isolated PostgreSQL 17 instance with
+PostGIS 3.5. Verify the restored schema and point counts, then check attachment
+access against the matching storage archive. This overlay provides retained
+claims; the operator owns off-pool backup and restore verification.
 
 ## GitOps Project Boundary
 

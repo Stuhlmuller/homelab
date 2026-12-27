@@ -110,6 +110,9 @@ spec:
             io.cilium.k8s.policy.serviceaccount: envoy-immich-immich-22f06236
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+            io.cilium.k8s.policy.serviceaccount: envoy-dawarich-dawarich-6ffef9fe
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
             io.cilium.k8s.policy.serviceaccount: envoy-home-assistant-home-assistant-3e9ecbc0
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: envoy-gateway-system
@@ -140,6 +143,9 @@ spec:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: home-assistant
             io.cilium.k8s.policy.serviceaccount: home-assistant
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: dawarich
+            io.cilium.k8s.policy.serviceaccount: dawarich
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: immich
           matchExpressions:

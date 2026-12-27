@@ -1,0 +1,13 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: dawarich-tailnet
+  namespace: envoy-gateway-system
+  annotations:
+    homelab.rst.io/proxy-service-account: envoy-dawarich-dawarich-6ffef9fe
+spec:
+  podSelector:
+    matchLabels:
+      gateway.envoyproxy.io/owning-gateway-name: dawarich
+      gateway.envoyproxy.io/owning-gateway-namespace: dawarich
+  policyTypes: [Ingress, Egress]
