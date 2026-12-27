@@ -65,6 +65,7 @@ spec:
               values:
                 - adguard
                 - bulldozer
+                - freqtrade
                 - n8n
                 - n8n-postgres-backup
                 - policy-bot

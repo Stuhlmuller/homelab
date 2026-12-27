@@ -14,6 +14,14 @@ sources:
     resource: repo://clusters/homelab/apps/deluge/restore-verification.yaml
   - id: openwiki-source-653e94c230cb8a02b742f512
     resource: repo://clusters/homelab/apps/deluge/values.yaml
+  - id: openwiki-source-7a1b116941a424d0bb379dad
+    resource: repo://clusters/homelab/apps/freqtrade/config.json
+  - id: openwiki-source-667f1a7ed310309a95a864e7
+    resource: repo://clusters/homelab/apps/freqtrade/deployment.yaml
+  - id: openwiki-source-2a7f1c82654b087bfb261458
+    resource: repo://clusters/homelab/apps/freqtrade/local-storage.yaml
+  - id: openwiki-source-f0b75e440ad4e6ddafebe643
+    resource: repo://clusters/homelab/apps/freqtrade/strategy.py
   - id: openwiki-source-f0c31030eecc89c23d45bff8
     resource: repo://clusters/homelab/apps/harbor/nginx-access.yaml
   - id: openwiki-source-827cecf9eca9139ac8e7367a
@@ -110,10 +118,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/traefik/stack.hcl
   - id: openwiki-source-c930834bd7a98c0fced6f108
     resource: repo://projects/deluge-metrics/daemon-status.py
-generated: { by: "codex", at: "2026-12-27T05:12:06.450Z" }
+generated: { by: "codex", at: "2026-12-27T05:36:33.287Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T05:17:08.619Z
+    at: 2026-12-27T05:40:49.860Z
 ---
 
 # Workload Inventory
@@ -436,6 +444,32 @@ keeps one Deluge daemon and uses two WireGuard gateways on separate workers.
 A pod-local firewall blocks direct public egress, with connection-tracked
 routing through healthy AirVPN paths. The existing Argo CD application
 continues using Gluetun until canary verification and a cutover revision.
+
+### Freqtrade paper trading
+
+[Freqtrade](../../clusters/homelab/apps/freqtrade/kustomization.yaml) runs in
+`automation` on Acer. The
+[Argo CD registration](../../IaC/homelab/us-west-2/apps/freqtrade/stack.hcl)
+tracks a single headless instance. It uses public Kraken data for BTC/USD,
+ETH/USD, and SOL/USD, with a simulated USD 1,000 wallet, USD 450 stakes and up
+to two simultaneous spot positions. Both the runner and its config select
+dry-run mode. There are no exchange keys or inbound service.
+
+The daily trend-filtered breakout uses the prior 20-session high for entries,
+a 100-session trend filter, the prior 10-session low for exits, and a 12% stop.
+Freqtrade 2026.11 backtesting used closed Kraken daily candles and a 0.8% fee
+per side. The May 2025 to July 2026 selection window returned -10.71% on
+13 trades. The July 1 to December 26, 2026 holdout returned +2.93% on four
+trades. Freqtrade's lookahead check detected no bias in 15 tested signals.
+The daily simulation does not model all intraday fills or slippage.
+
+Use `kubectl -n automation logs deploy/freqtrade` to check exchange startup
+and the running heartbeat. The retained `freqtrade-local` claim stores
+`tradesv3.dryrun.sqlite` on Acer under `/var/lib/freqtrade`. Paper history has
+no scheduled backup. To preserve it off-node, use SQLite's online backup
+before maintenance. To recover it, stop the single writer, restore the SQLite
+backup into a replacement retained local volume, then resume the Deployment
+and verify the dry-run heartbeat.
 
 ### Pinchflat storage and recovery
 
