@@ -8,18 +8,20 @@ inputs = {
   image_update = {
     paused = false
     images = [{
-      alias        = "uptime-kuma"
-      image_name   = "harbor.stinkyboi.com/mirror/dhi.io/uptime-kuma:2-debian13"
-      source_paths = ["clusters/homelab/apps/uptime-kuma/values.yaml"]
+      alias            = "uptime-kuma"
+      image_name       = "harbor.stinkyboi.com/proxy-dhi/uptime-kuma:2-debian13"
+      use_proxy_reader = true
+      source_paths     = ["clusters/homelab/apps/uptime-kuma/values.yaml"]
       helm = {
         name = "controllers.uptime-kuma.defaultContainerOptions.image.repository"
         tag  = "controllers.uptime-kuma.defaultContainerOptions.image.tag"
       }
       }, {
-      alias        = "busybox"
-      image_name   = "harbor.stinkyboi.com/mirror/dhi.io/busybox:1-alpine3.24"
-      source_paths = ["clusters/homelab/apps/uptime-kuma/values.yaml"]
-      helm         = { name = "controllers.uptime-kuma.initContainers.01-ownership.image.repository", tag = "controllers.uptime-kuma.initContainers.01-ownership.image.tag" }
+      alias            = "busybox"
+      image_name       = "harbor.stinkyboi.com/proxy-dhi/busybox:1-alpine3.24"
+      use_proxy_reader = true
+      source_paths     = ["clusters/homelab/apps/uptime-kuma/values.yaml"]
+      helm             = { name = "controllers.uptime-kuma.initContainers.01-ownership.image.repository", tag = "controllers.uptime-kuma.initContainers.01-ownership.image.tag" }
     }]
   }
   spec = {

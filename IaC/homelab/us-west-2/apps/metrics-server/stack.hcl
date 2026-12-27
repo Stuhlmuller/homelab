@@ -7,10 +7,11 @@ inputs = {
   dependencies = []
   image_update = {
     images = [{
-      alias        = "metrics-server"
-      image_name   = "harbor.stinkyboi.com/mirror/dhi.io/metrics-server:0-debian13"
-      source_paths = ["clusters/homelab/apps/metrics-server/values.yaml"]
-      helm         = { name = "image.repository", tag = "image.tag" }
+      alias            = "metrics-server"
+      image_name       = "harbor.stinkyboi.com/proxy-dhi/metrics-server:0-debian13"
+      use_proxy_reader = true
+      source_paths     = ["clusters/homelab/apps/metrics-server/values.yaml"]
+      helm             = { name = "image.repository", tag = "image.tag" }
     }]
   }
   spec = {
