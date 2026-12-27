@@ -4,6 +4,7 @@ import argparse
 import base64
 import json
 import subprocess
+from uuid import UUID
 
 SEERR_CALLBACKS = [
     "https://seerr.stinkyboi.com/login",
@@ -80,6 +81,63 @@ def register_adguard(api, owner):
                      owner, ("infrastructure-admins",), ["https://adguard.stinkyboi.com/oauth2/callback"])
 
 
+def grant_shelfmark_requester(api, member_id):
+    """Extend the existing Shelfmark client to one non-admin requester."""
+    member = api("users/" + member_id)
+    if member["id"] != member_id or member["isAdmin"] or member.get("disabled"):
+        raise ValueError("Expected an active non-admin requester")
+
+    path = "clients/homelab-shelfmark"
+    client = api(path)
+    allowed = {group["name"]: group["id"] for group in client["allowedUserGroups"]}
+    if (
+        client["id"] != "homelab-shelfmark"
+        or client["notes"] != MARKER
+        or client["callbackURLs"] != NATIVE_CLIENTS["shelfmark"]
+        or client["isPublic"]
+        or not client["isGroupRestricted"]
+        or not client["pkceEnabled"]
+        or client["tokenSigningAlg"] != "RS256"
+        or set(allowed) not in ({"media-admins"}, {"media-admins", "shelfmark-requesters"})
+    ):
+        raise ValueError("Unexpected Shelfmark client configuration")
+
+    groups = api("user-groups?limit=100")["data"]
+    matches = [group["id"] for group in groups if group["name"] == "shelfmark-requesters"]
+    if len(matches) > 1 or (not matches and "shelfmark-requesters" in allowed):
+        raise ValueError("Unexpected Shelfmark requester group")
+    if matches:
+        group_id = matches[0]
+    else:
+        group_id = api("user-groups", "POST", {
+            "name": "shelfmark-requesters",
+            "friendlyName": "Shelfmark requesters",
+            "notes": MARKER,
+        })["id"]
+    group_path = "user-groups/" + group_id
+    group = api(group_path)
+    members = {user["id"] for user in group["users"] or []}
+    linked = {entry["id"] for entry in group["allowedClients"] or []}
+    if (
+        group["name"] != "shelfmark-requesters"
+        or group["notes"] != MARKER
+        or linked - {"homelab-shelfmark"}
+        or allowed.get("shelfmark-requesters", group_id) != group_id
+        or members - {member_id}
+    ):
+        raise ValueError("Unexpected Shelfmark requester group")
+    if not members:
+        api(group_path + "/users", "PUT", {"userIds": [member_id]})
+    expected = {allowed["media-admins"], group_id}
+    if set(allowed.values()) != expected:
+        api(path + "/allowed-user-groups", "PUT", {"userGroupIds": sorted(expected)})
+    if {entry["id"] for entry in api(path)["allowedUserGroups"]} != expected:
+        raise ValueError("Unexpected Shelfmark group assignment")
+    if {user["id"] for user in api(group_path)["users"] or []} != {member_id}:
+        raise ValueError("Unexpected Shelfmark requester membership")
+    print("Shelfmark requester and restricted client verified")
+
+
 def provision_client(api, app, secret, owner, names, callbacks):
     groups = api("user-groups?limit=100")["data"]
     group_ids = []
@@ -131,6 +189,7 @@ def main():
     mode.add_argument("--uptime-kuma", action="store_true")
     mode.add_argument("--maintainerr", action="store_true")
     mode.add_argument("--calibre-web", action="store_true")
+    mode.add_argument("--shelfmark-requester", type=UUID, metavar="USER_ID")
     mode.add_argument("--media-admins", action="store_true")
     mode.add_argument("--app", choices=sorted(NATIVE_CLIENTS), action="append")
     args = parser.parse_args()
@@ -175,6 +234,9 @@ def main():
         return
     if args.calibre_web:
         register_calibre_web(api, owner)
+        return
+    if args.shelfmark_requester:
+        grant_shelfmark_requester(api, str(args.shelfmark_requester))
         return
     if args.maintainerr:
         register_maintainerr(api, owner)

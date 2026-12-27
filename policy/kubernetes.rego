@@ -658,6 +658,7 @@ deny contains msg if {
 	not remote_ref_key_allowed(key, allowed)
 	not codex_signer_secret_key(key)
 	not adguard_secret_key(key)
+	not shelfmark_scoped_secret_key(key)
 	msg := sprintf("ExternalSecret %q in namespace %q references SSM key %q outside its allowed application prefixes", [name, namespace, key])
 }
 
@@ -772,4 +773,24 @@ deny contains "Pocket ID temporary enrollment route must stay retired" if {
 	input.kind == "HTTPRoute"
 	input.metadata.namespace == "pocket-id"
 	input.metadata.name == "enrollment-ui"
+}
+
+shelfmark_scoped_secret_key(key) if {
+	input.metadata.namespace == "media"
+	name := input.metadata.name
+	input.spec.target.name == name
+	input.spec.secretStoreRef == {"kind": "ClusterSecretStore", "name": "aws-ssm"}
+	count(object.get(input.spec, "dataFrom", [])) == 0
+	expected := {
+		"shelfmark-hardcover": {
+			{"secretKey": "hardcover-api-token", "remoteRef": {"key": "/homelab/shelfmark/hardcover-api-token"}},
+		},
+		"shelfmark-backup-certificates": {
+			{"secretKey": "recipient.pem", "remoteRef": {"key": "/homelab/shelfmark/backup-recipient"}},
+			{"secretKey": "signer.pem", "remoteRef": {"key": "/homelab/shelfmark/backup-signer"}},
+		},
+	}[name]
+	{entry | some entry in input.spec.data} == expected
+	some entry in expected
+	key == entry.remoteRef.key
 }

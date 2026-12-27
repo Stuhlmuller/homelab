@@ -16,6 +16,10 @@ unit "aws_ssm_parameters" {
         description   = "Prowlarr API key for Shelfmark ebook searches."
         initial_value = "REPLACE_ME"
       }
+      "/homelab/shelfmark/hardcover-api-token" = {
+        description   = "Hardcover API token for Shelfmark metadata searches and EPUB requests."
+        initial_value = "REPLACE_ME"
+      }
       "/homelab/shelfmark/deluge-web-password" = {
         description   = "Deluge Web UI password for Shelfmark torrent submissions."
         initial_value = "REPLACE_ME"

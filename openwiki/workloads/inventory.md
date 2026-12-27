@@ -538,6 +538,10 @@ in the media namespace. Each app has a retained 5 GiB QNAP claim named
 `<app>-config-backups` and a tokenless `<app>-recovery` service account.
 Cilium denies ingress and egress for these accounts. The claims hold
 operator captures. Full configuration archives require an offline capture.
+Shelfmark can fulfill Hardcover ebook requests automatically through Prowlarr
+and Deluge. Until the Hardcover token is configured, Open Library search and
+manual fulfillment are available. See [Shelfmark Hardcover requests](../../clusters/homelab/apps/shelfmark/README.md#hardcover-requests).
+
 The [Shelfmark job](../../clusters/homelab/apps/shelfmark/backup.yaml)
 is suspended pending [recovery verification](../../clusters/homelab/apps/shelfmark/README.md#storage-and-recovery).
 Its 14:51 UTC schedule targets `users.db` and publishes only encrypted,
