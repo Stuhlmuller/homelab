@@ -17,11 +17,19 @@ patches:
                   matchExpressions:
                     - key: homelab.stuhlmuller.dev/renovate-capacity
                       operator: DoesNotExist
-  # Size the lower-use proxies separately to leave room for node-local backups.
+  # Size CPU and memory independently so bursts on one resource stay covered.
   - target:
       group: gateway.envoyproxy.io
       kind: EnvoyProxy
-      name: "affine|freqtrade|home-assistant|sonarr"
+      name: "adguard-admin|affine|freqtrade|home-assistant|immich|langfuse|litellm|pocket-id|seerr|sonarr"
+    patch: |-
+      - op: replace
+        path: /spec/provider/kubernetes/envoyDeployment/container/resources/requests/cpu
+        value: 50m
+  - target:
+      group: gateway.envoyproxy.io
+      kind: EnvoyProxy
+      name: "adguard-admin|affine|immich|langfuse|litellm|pocket-id|sonarr"
     patch: |-
       - op: replace
         path: /spec/provider/kubernetes/envoyDeployment/container/resources/requests/memory

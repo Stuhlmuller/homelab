@@ -469,11 +469,25 @@ reviewed_tailnet_proxy(name, route) if {
 
 tailnet_envoy_deployment(name) := {"envoyDeployment": {
 	"pod": pod,
-	"container": {"resources": {"requests": {"cpu": cpu, "memory": memory}}},
+	"container": {"resources": {"requests": requests}},
 }} if {
 	pod := tailnet_envoy_pod(name)
-	cpu := object.get({"openclaw": "50m"}, name, "90m")
-	memory := object.get({"affine": "64Mi", "freqtrade": "64Mi", "home-assistant": "64Mi", "sonarr": "64Mi"}, name, "96Mi")
+	small := {"cpu": "50m", "memory": "64Mi"}
+	bursty := {"cpu": "50m", "memory": "96Mi"}
+	profiles := {
+		"adguard-admin": small,
+		"affine": small,
+		"freqtrade": bursty,
+		"home-assistant": bursty,
+		"immich": small,
+		"langfuse": small,
+		"litellm": small,
+		"openclaw": bursty,
+		"pocket-id": small,
+		"seerr": bursty,
+		"sonarr": small,
+	}
+	requests := object.get(profiles, name, {"cpu": "90m", "memory": "96Mi"})
 }
 
 tailnet_envoy_pod(name) := pod if {

@@ -37,11 +37,13 @@ test_allows_seerr_tailscale_service_without_nodeports if {
 }
 
 test_tailnet_proxy_resource_requests if {
-	tailnet_envoy_deployment("openclaw").envoyDeployment.container.resources.requests == {"cpu": "50m", "memory": "96Mi"}
-	every name in {"affine", "freqtrade", "home-assistant", "sonarr"} {
-		tailnet_envoy_deployment(name).envoyDeployment.container.resources.requests == {"cpu": "90m", "memory": "64Mi"}
+	every name in {"freqtrade", "home-assistant", "openclaw", "seerr"} {
+		tailnet_envoy_deployment(name).envoyDeployment.container.resources.requests == {"cpu": "50m", "memory": "96Mi"}
 	}
-	every name in {"n8n", "seerr", "unverified"} {
+	every name in {"adguard-admin", "affine", "immich", "langfuse", "litellm", "pocket-id", "sonarr"} {
+		tailnet_envoy_deployment(name).envoyDeployment.container.resources.requests == {"cpu": "50m", "memory": "64Mi"}
+	}
+	every name in {"harbor", "n8n", "unverified"} {
 		tailnet_envoy_deployment(name).envoyDeployment.container.resources.requests == {"cpu": "90m", "memory": "96Mi"}
 	}
 }
@@ -149,9 +151,7 @@ seerr_proxy_fixture(load_balancer_class, nodeports) := {
 		"kubernetes": {
 			"envoyDeployment": {
 				"pod": seerr_proxy_pod,
-				"container": {
-					"resources": {"requests": {"cpu": "90m", "memory": "96Mi"}},
-				},
+				"container": {"resources": {"requests": {"cpu": "50m", "memory": "96Mi"}}},
 			},
 			"envoyService": {
 				"name": "seerr-tailnet",
