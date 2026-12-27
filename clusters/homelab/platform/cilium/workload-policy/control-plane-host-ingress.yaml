@@ -307,6 +307,7 @@ spec:
                 - harbor-tailnet
                 - home-assistant-tailnet
                 - immich-tailnet
+                - dawarich-tailnet
                 - langfuse-tailnet
                 - litellm-tailnet
                 - openclaw-tailnet

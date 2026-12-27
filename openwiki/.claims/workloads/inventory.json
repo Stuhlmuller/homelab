@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d73fd85326cc488fd2c4227ab5334a5b9f9e7d69f46dd5183ba7bb3f488adf83",
+  "pageVersion": "sha256:1af91a9c9e87e45fa7e923f1a0b5ee112114ab743be753b6f44a0381201a2f5d",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
@@ -323,7 +323,7 @@
       "statement": "Maintainerr requests one replica and declares reconciliation and SQLite backup jobs in its Kustomization.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/maintainerr/kustomization.yaml#L12-L17",
+          "resource": "repo://clusters/homelab/apps/maintainerr/kustomization.yaml#L13-L18",
           "version": "repo-lines-v1:sha256:741c0a33af953aa5b9fe1d100670b8d7214f6f7cf4752f29c798ed3f63056b29:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzVhZGY5ZmNjNWE0MmQxZmE3M2JjYTJjZDNlOTAxNmIwYjEyNzg0Yjk2NDQ1Mjk1ZTY1NjE4MDIyNjcxNGQwZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzI5YTViMGIyYWVlNmRjMzQ2YjQ2NjRlNDg5YzhmYWI1NTJhNzQzYTIzOTMwZGNkNDM1MmMxMzc3YWQ0NGFjNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjZmNGY3ZTVhNTc4NjJkNDZmNjhjMjRlMTNiN2FhOTg2MGViZDY5YWZhZGYyNzQyMDUzOTIzYTkxZjNlZDE4ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGY5M2E4NzBlYWQ5MmI1NTlhNTM5MGFlYzE2YWYxNDAyMGFhODllZmIyNTRlZTQxMmU2NzBhY2E2MTdlYWNhNCJ9"
         },
         {
@@ -439,10 +439,20 @@
           "version": "repo-lines-v1:sha256:2275d99e43841370da37bec0d23a58c015ea2002fdf8c16499a76abe86ff6f39:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVlOTFlNTFjZTUzOGVmMTIwZWUyMGNiZGY5NDE1OGJhY2UxY2MxMTc5MDZmODY0ZmVkMmQ5NGUzNzExMGNiMjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVjZDcwZGI3NTAyYTdkNDJlYTU0YzNmNDY2M2M1ZDEzNGJiYzIyNjViMmNhYzJlOTU0YWExM2E3YWY3YzJkZDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc3MTc5NDA1ZWU5N2Q1NGQ2NzEzMmI3YzllMDE3ODc5MzVmMDA1NGUxZjkzOWQ0NGIxZWFiZjk0MDE3MGU1NGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE5YjA4ZTVkZWIyMmY5ZWVmNDIzNzJlM2VjMWZmZmIwYTQ4NTJhNWI1MTk1Mzg1NWRkODIzNTQ0MzM1MzMxYWIifQ"
         }
       ]
+    },
+    {
+      "id": "claim_c2d5d7352f8b4bbf98f0fbde02134294",
+      "statement": "Dawarich declares three retained QNAP NFSv4.1 claims for PostgreSQL, Redis, and application storage, with requested capacities of 10 GiB, 1 GiB, and 5 GiB respectively.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/dawarich/storage.yaml#L1-L44",
+          "version": "repo-lines-v1:sha256:29ff569fe15b096c0a6cb8f69d96e7c4cf01f33c69be08f738c46b36edb55609:eyJzZWxlY3RlZExpbmVDb3VudCI6NDQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3NmFlMTQyNDI4ZTc1NGI2N2Q3ZDZlM2RmZGJlMWI0NDhmMGJhYzM1NWQ4ZmEyNGVjOTQ3MWUyMWQ5MGI0MzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhlN2I3NTRmMTQxZDdkMTNhNjRkNzdmODYzZmRhNzE3YjAyMzkwOWEwOTMzZDkxYTFjOWY3MWEwYzFkMDViNGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T23:58:18.385Z"
+    "at": "2026-12-27T00:04:46.997Z"
   }
 }
