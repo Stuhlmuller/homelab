@@ -28,8 +28,11 @@ kubectl -n media get secret calibre-web-admin -o jsonpath='{.data.password}' | b
 
 Open `http://127.0.0.1:18083/login` after starting the port forward. If
 you changed the administrator password, use the current password.
-To roll back Pocket ID, revert the Gateway login and Calibre-Web
-trusted-header configuration through GitOps.
+To roll back Pocket ID, first deploy an initializer that sets
+`config_allow_reverse_proxy_header_login` and
+`config_reverse_proxy_auto_create_users` to `0` in `app.db`. These
+settings persist across restarts. Verify both are disabled before removing
+the Gateway SecurityPolicy through GitOps.
 
 ## Shelfmark imports
 
