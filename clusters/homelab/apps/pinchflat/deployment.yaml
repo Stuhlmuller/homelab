@@ -136,7 +136,8 @@ spec:
             periodSeconds: 30
           resources:
             requests: {cpu: 100m, memory: 256Mi}
-            limits: {cpu: "1", memory: 1Gi}
+            # Indexing and downloads can overlap, each with a Deno subprocess.
+            limits: {cpu: "1", memory: 1536Mi}
           volumeMounts:
             - {name: config, mountPath: /config}
             - {name: downloads, mountPath: /downloads}
