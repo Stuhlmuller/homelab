@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:bd421b6f8715dc3eaa32b22de84e17c5a515a7f514a5948c768d3e62e60a7f97",
+  "pageVersion": "sha256:d8a57036d1a1ecc272dc85ca7dd9fc5732dddadb024e980fa8572d40c46ab316",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
@@ -470,7 +470,7 @@
         },
         {
           "resource": "repo://clusters/homelab/apps/freqtrade/deployment.yaml",
-          "version": "repo-file-v1:sha256:b391235c57f63d2162065942e193f50171b2e23b50a5bf5b13adefe3a6aec1fa"
+          "version": "repo-file-v1:sha256:58be462afd5b402c54d22e692384c1dcf06269f62d91a6eaebd2bff535ddde46"
         }
       ]
     },
@@ -490,7 +490,7 @@
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/freqtrade/deployment.yaml",
-          "version": "repo-file-v1:sha256:b391235c57f63d2162065942e193f50171b2e23b50a5bf5b13adefe3a6aec1fa"
+          "version": "repo-file-v1:sha256:58be462afd5b402c54d22e692384c1dcf06269f62d91a6eaebd2bff535ddde46"
         },
         {
           "resource": "repo://clusters/homelab/apps/freqtrade/local-storage.yaml",
@@ -501,6 +501,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T05:40:49.860Z"
+    "at": "2026-12-27T05:45:41.724Z"
   }
 }
