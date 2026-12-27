@@ -469,15 +469,15 @@ reviewed_tailnet_proxy(name, route) if {
 
 tailnet_envoy_deployment(name) := {"envoyDeployment": {
 	"pod": pod,
-	"container": {
-		"resources": {"requests": {"cpu": "90m", "memory": "96Mi"}},
-	},
+	"container": {"resources": {"requests": {"cpu": cpu, "memory": memory}}},
 }} if {
 	pod := tailnet_envoy_pod(name)
+	cpu := object.get({"openclaw": "50m"}, name, "90m")
+	memory := object.get({"affine": "64Mi", "freqtrade": "64Mi", "home-assistant": "64Mi", "sonarr": "64Mi"}, name, "96Mi")
 }
 
 tailnet_envoy_pod(name) := pod if {
-	name in {"adguard-admin", "affine", "dawarich", "deluge", "freqtrade", "grafana", "harbor", "home-assistant", "immich", "langfuse", "litellm", "maintainerr", "n8n", "opengym", "pinchflat", "pocket-id", "prowlarr", "radarr", "seerr", "shelfmark", "sonarr", "uptime-kuma"}
+	name in {"adguard-admin", "affine", "dawarich", "deluge", "freqtrade", "grafana", "harbor", "home-assistant", "immich", "langfuse", "litellm", "maintainerr", "n8n", "openclaw", "opengym", "pinchflat", "pocket-id", "prowlarr", "radarr", "seerr", "shelfmark", "sonarr", "uptime-kuma"}
 	pod := {
 		"labels": {
 			"istio.io/dataplane-mode": "ambient",

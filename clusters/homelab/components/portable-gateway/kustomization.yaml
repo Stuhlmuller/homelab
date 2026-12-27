@@ -17,3 +17,12 @@ patches:
                   matchExpressions:
                     - key: homelab.stuhlmuller.dev/renovate-capacity
                       operator: DoesNotExist
+  # Size the lower-use proxies separately to leave room for node-local backups.
+  - target:
+      group: gateway.envoyproxy.io
+      kind: EnvoyProxy
+      name: "affine|freqtrade|home-assistant|sonarr"
+    patch: |-
+      - op: replace
+        path: /spec/provider/kubernetes/envoyDeployment/container/resources/requests/memory
+        value: 64Mi
