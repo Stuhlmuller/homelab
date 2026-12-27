@@ -18,6 +18,16 @@ class ClientRegistrationTest(unittest.TestCase):
                 ["https://argocd.stinkyboi.com/api/dex/callback"],
             )
 
+    def test_shelfmark_native_client(self):
+        register = clients["register"]
+        provision = Mock()
+        with patch.dict(register.__globals__, {"provision_client": provision}):
+            register(self.fail, "shelfmark", "owner", "generated-placeholder")
+        provision.assert_called_once_with(
+            self.fail, "shelfmark", "generated-placeholder", "owner",
+            ("media-admins",), ["https://shelfmark.stinkyboi.com/api/auth/oidc/callback"],
+        )
+
     def test_unsupported_clients_never_touch_the_api(self):
         for app in ("compass", "radarr", "sonarr", "prowlarr", "deluge", "seerr"):
             with self.subTest(app=app), self.assertRaisesRegex(ValueError, "Unsupported"):
