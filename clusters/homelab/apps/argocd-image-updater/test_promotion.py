@@ -515,6 +515,8 @@ class MediaTests(unittest.TestCase):
 
     def test_archive_check_uses_only_the_matching_job(self):
         for repo, namespace, job in (
+            ("proxy-ghcr/immich-app/immich-server", "immich", "immich-postgres-backup"),
+            ("proxy-ghcr/immich-app/postgres", "immich", "immich-postgres-backup"),
             ("proxy-dockerhub/grafana/grafana", "monitoring", "grafana-backup"),
             ("proxy-dockerhub/freqtradeorg/freqtrade", "automation", "freqtrade-backup"),
             ("mirror/dhi.io/uptime-kuma", "monitoring", "uptime-kuma-backup"),
@@ -540,8 +542,9 @@ class MediaTests(unittest.TestCase):
                     self.assertIsNone(p.require_archive(repo, self.new))
                     lookup.assert_called_once_with(path)
                     self.job["spec"]["suspend"] = False
-                    self.assertEqual(p.require_archive(repo, self.new), self.new)
-                    with patch.object(p.time, "time", return_value=30 * 3600 + 1):
+                    with patch.object(p.time, "time", return_value=30 * 3600) as now:
+                        self.assertEqual(p.require_archive(repo, self.new), self.new)
+                        now.return_value += 1
                         self.assertIsNone(p.require_archive(repo, self.new))
 
     def test_deluge_images_require_a_restore_after_the_backup(self):
