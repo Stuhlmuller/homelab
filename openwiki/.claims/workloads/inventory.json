@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:70880e9b79916e1f887fc1a40aae11cb1fdc0a672ab0fb0fd8a0f9fa4f2c2047",
+  "pageVersion": "sha256:2023f8e4c9a73417a8dbd54186ae93ae60f2134beb33dc5890136d7ee3d3b7ed",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
@@ -163,7 +163,7 @@
           "version": "repo-lines-v1:sha256:6fb41038f5502a47e25864658d6623ca51d305854d379ad347b399b6403e88dc:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTcxM2MzZjgwYmI4OTQ1MDc5MjZmMWRlYjBmMWE0YTUwODMwMDEyNTk4MWVkMzczM2I4YmJjNThiOTkyM2VmNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzg1YmE0OGI5MTFlN2IwMzM3NjQzOGY4N2JjNGRmOTY5YWJiZTMyNjJlZmYyMGQ5MTBkMTcxNTYxMzYzZWVmYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjU5ZmVlYTJmOTc3YWRlMTIxYWY5YzA1ZGRkYmFhNDRmODI5MTE2ZjQ0MGMxYzI4MzczMjEyYjc0NjAyMDZkMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTdlZDg0NTRiZGYzNDIxNzdhMWE0MjllNmQ3MWFmMjY1NWY4ZWUzMmZhYzM4Mzc1NGQ4N2M0OWU0YjQxMjFmNCJ9"
         },
         {
-          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L69-L75",
+          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L71-L77",
           "version": "repo-lines-v1:sha256:8ac7ec6b35b4ab6c7d5924ea689a94b19ffa2e85e782e34b96930f0cb0a6241c:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzAyNzA0MzNkOTc4ODBjOWVjYTlmOTZkYjdmNTYzODM1Y2U2MzY3MDg4N2VhMGIzMzIyNTRlYzhjNTIxNmE3ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2YwMTQzNGU0YTM0OTUyYjA3YjM0ZWVhODUzYTc3MmRiMzAwZGJjMzgxNzY1YjdkMzZhYjVjZGMxMDUzY2I2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzgzZjZmNWYyZTg2MmIxNjVjODllMDNiYTkzMGIyNDZhZjU4ZDI5OWY0OTQ5MTYzYTJkNjA1MDczMDZlZGEwMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGZlMDY0ZGFjMTJlYmYxNjE4ZTAyYTUwYmU2MmFkYjI3ZjFjYjlmZmEzOWY2MmQ1MTU3ZDdkNzEzMjY0MzUxZCJ9"
         }
       ]
@@ -448,21 +448,21 @@
     },
     {
       "id": "claim_a6070915cd664983863ef8aedc89e8ac",
-      "statement": "The DNS workload still uses the pinned Harbor mirror image while a separate Codeberg reader is staged in its namespace.",
+      "statement": "The tailnet DNS workload selects the pinned Harbor Codeberg proxy image for both replicas with a namespace-scoped pull reader.",
       "evidence": [
         {
           "resource": "repo://clusters/homelab/platform/tailnet-dns/harbor-reader.yaml#L3-L20",
           "version": "repo-lines-v1:sha256:82f634d65c9d14eb8ce79cc2b330c81a8198688a2354ee9aab8ef45f500c0d05:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNhNmY0ZGRhM2VhZWMwMzBmNTUyODI4MWFlYjI1OGRmYzRiOTAyMDhlYjllNWRiZDkxZGJlY2EzMWRiZDFhNTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiZTJjNzQxZDcwMmI1ZDFhODQ2NjFhYzg4MTRiNzU2OGQyZDkyMTk0NTY2YTYyYWI3NzI0MmVmMTk5MDYxOTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoyLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUxOTBjYThjYzg1MWNhMGUxZTM1MjFmYjg5OThkMTRkNGNhYmQxYjA1NmQ2OTAzMThhMDgwNDIzZjU2MzY3MmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNjYjU5NzlmYmNmMjE5ZWJiMzEzYmYyODJhNjI5NDY1N2QxMWU5NTA3ZjliY2RlNTFjN2Y0ODllNGQzODU2YjgifQ"
         },
         {
-          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L1-L4",
-          "version": "repo-lines-v1:sha256:ea3fc80410b81c820f90b47faf3ededf691e96a35ef48c8ced1f6087ee3fc58a:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzhjM2Y2OWE5OTg0MzM3NmNjNjdhNDZkNGRlMzA0NDlkZDNiZDM3NDI1NzQ0ZWI0ZGVhNWU1ODQ4MjJjZTA1OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTE1YzQxNWQ2Mjc2MDg5NmJkOGJlYzE5MmE0NGM1NzE2ZGMyMjRkYjllMGZjNjA5YjlhYzE0NzE4ZjhmOWU1NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNThlMGMxMzkxNWM1MDJiYWMwODBmM2RjZDRhZWIwOGRkMGEyYmQwMTcxNjU1ZWM0ZTYyNzkwYmNkNTUyNzcwOSJ9"
+          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L1-L9",
+          "version": "repo-lines-v1:sha256:16cd27d492dff94289e0e53d8d16ff5ef9d907ea7395da238fdf7349259762ec:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzhjM2Y2OWE5OTg0MzM3NmNjNjdhNDZkNGRlMzA0NDlkZDNiZDM3NDI1NzQ0ZWI0ZGVhNWU1ODQ4MjJjZTA1OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzBkNGYxOGEyMTAyYTQ4MGI2YTkzYjg5Y2NkMGI4MjNjYTE3OWQ2YWIwNmU4MmVkNDkzZWVhODllNDQxZDFiMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTU5OTYzMjgyOWQ4ZGMzODEwZDYxZTJlYWVjYTVkYTA3ZWY2NjhkYTg3ZGYxMTFkYTdlNWY4ZjM5ZjdjNzc1OSJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T05:06:10.781Z"
+    "at": "2026-12-27T05:12:06.450Z"
   }
 }
