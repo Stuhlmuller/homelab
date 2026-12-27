@@ -6,8 +6,7 @@ inputs = {
   defaults     = local.shared.argocd_defaults
   dependencies = ["../../external-secrets/argocd", "../../cert-manager/argocd", "../../istio/argocd", "../../platform-storage/argocd", "../../argocd-image-updater/argocd"]
   image_update = {
-    # Sync the workload independently while keeping the recovery image pinned.
-    paused = true
+    paused = false
     images = [{
       alias        = "deluge"
       image_name   = "harbor.stinkyboi.com/mirror/linuxserver/deluge:latest"
@@ -74,7 +73,7 @@ inputs = {
     info = [
       {
         name  = "rollout"
-        value = "one writer on deluge-config-local; image updates and archive pruning paused; verify VPN, HTTP and RPC"
+        value = "One writer on deluge-config-local. Image promotion requires a verified config restore. Keep preserved archives and verify VPN, HTTP and RPC."
       }
     ]
   }

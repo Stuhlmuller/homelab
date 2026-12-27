@@ -16,6 +16,15 @@ inputs = {
         name = "controllers.maintainerr.containers.app.image.repository"
         tag  = "controllers.maintainerr.containers.app.image.tag"
       }
+      }, {
+      alias            = "busybox"
+      image_name       = "harbor.stinkyboi.com/proxy-dockerhub/library/busybox:1.38.0"
+      source_paths     = ["clusters/homelab/apps/maintainerr/values.yaml"]
+      use_proxy_reader = true
+      helm = {
+        name = "controllers.maintainerr.initContainers.prepare-config.image.repository"
+        tag  = "controllers.maintainerr.initContainers.prepare-config.image.tag"
+      }
     }]
   }
   spec = {
