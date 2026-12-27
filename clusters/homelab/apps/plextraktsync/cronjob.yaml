@@ -79,7 +79,7 @@ spec:
                 capabilities:
                   drop: [ALL]
               resources:
-                requests: {cpu: 50m, memory: 128Mi}
+                requests: {cpu: 50m, memory: 48Mi}
                 limits: {cpu: 500m, memory: 512Mi}
               volumeMounts:
                 - {name: state, mountPath: /app/config}
