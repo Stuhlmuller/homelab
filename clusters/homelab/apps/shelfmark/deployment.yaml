@@ -103,7 +103,7 @@ spec:
             httpGet: {path: /api/health, port: http}
             periodSeconds: 30
           resources:
-            requests: {cpu: 100m, memory: 256Mi, ephemeral-storage: 128Mi}
+            requests: {cpu: 50m, memory: 144Mi, ephemeral-storage: 128Mi}
             limits: {cpu: "1", memory: 1Gi, ephemeral-storage: 4Gi}
           volumeMounts:
             - {name: config, mountPath: /config}
