@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:3b0efc0a339eab47de82406c2249602dcc5233d633d066823ea7d49ac42df952",
+  "pageVersion": "sha256:57d2c95900dc839ef7ebba8cd09713e424517c8c7a2288b073667cb0171f79b3",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
       "statement": "Deluge runs authenticated daemon checks and exposes cached metrics separately from the web listener.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/deluge/values.yaml#L244-L273",
+          "resource": "repo://clusters/homelab/apps/deluge/values.yaml#L243-L272",
           "version": "repo-lines-v1:sha256:4c4d243e51041739062c9257a3cf67d03d163a674b44e7064012236feb1f786d:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFiZjQzOGYwODZmNmFhYWNjYWQzZDc3OWQzZjg0Y2U0MjEzNWE5ZjdiMDJkMjEyZGY4ZDZlNWFmZTMyMzEyNTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyYjllMzc3N2Q5MGE1NDkzNjFhNTE4OGZhOWIxYTM3M2NhM2IyNzY1MmFjODg3OTk2NmRkNmVlMWYwMWFmYzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJhZGYzYmIwOTAwZGVkNzk3MmEyNWNmYTdiZThjMjgwMGFkMjcxOWFhYjMzOGEyYWQyMjU2NTk5ZTFiMjFmNTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE5MjVmZWFiOTU4YWE2Y2E2OTY1ODc1ZDc1ZWNlODcyMGQ4YjY2NGU0MWYwOGNlNWJhNTc0NTVjMWY4OWMwNzQifQ"
         },
         {
-          "resource": "repo://clusters/homelab/apps/deluge/values.yaml#L293-L317",
+          "resource": "repo://clusters/homelab/apps/deluge/values.yaml#L292-L316",
           "version": "repo-lines-v1:sha256:8b44bb37d29ff9e18c22fc3e3cabd3b1c021bfb5592b49193b4e882517090cea:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ1MzgyM2UxMDllZTE3NmJmZTg5ZmM0ZDZlNjc3NWE1ZWU4MDQ5MTFiMTY5Mzk0ZmExZTRlMWVmOTYyYjU4OTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQzYjU1MGJmOTFlZTQzMjZlYWRjMjc0NTc4NDgxYzQ4MmQ3NjgxMDA2NjhkMzNjMWIyNTFmYzgyYzJkZTkzM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhjNDU1MjczMzUyMzBlMWExY2UwMjA4ZWEzZDNkYzE5YTMxMWNhODk3YzA3NWY5NGZmMWQ3ZmE0ZTU0N2Y5ZDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc3ZmY2OGRiZWEwNWUwNGY3Mjk1ZjI3ZDQwODgwNjRmN2UyYTVmY2VlZGQ0ZmIxODUzNDVjNzUwZGQ4YjAwOWYifQ"
         },
         {
@@ -415,12 +415,12 @@
       "statement": "Pinchflat runs as a single replica in media and stores its SQLite configuration on a retained local volume on zimaboard-1, with downloads on a separate retained QNAP NFSv4.1 claim.",
       "evidence": [
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/pinchflat/stack.hcl#L16-L20",
-          "version": "repo-lines-v1:sha256:183cf900e02f7cbf49e59271fc109255109504c0ae158f691808049829ede236:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWI0YmFlMmYxNmY4MTliZDQ4MjFkMjQ0Y2IxNGUzM2QzODA3NWY5ZTdjODBmMjAyZDk1YTM1NTk5YzViNDY5ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdlNTc4OGQ1ZDlkNzNkMjRhODFkYmMwYTVhNzRiZmE4MmM5YzNiM2FmOTllNTJhZjc5NmU5MGI0NjhhOGEzZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTEwZmJmMzBlZGY3MjFjYjU2MTNmYmMwNGE4MTBmMjFhZTEzNmJjNmU0OGM2YTYwMmQ5YmM5YzgwZDVlNmIyYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSJ9"
+          "resource": "repo://IaC/homelab/us-west-2/apps/pinchflat/stack.hcl#L45-L47",
+          "version": "repo-lines-v1:sha256:686a2a7f5d632183ab641080552003838bd2c2af939a7c5fdce483d4b6c94e7f:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmIwYWJlNDNhNTYyNzQyZTc4YjczNjBkYjA2MGU2OWRiMGEzMzcwYTM0MDM5ZGE5M2ZiMzM2MjZkNWQ1ZmY4NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2IyNzQ1ZmFiOTc1YTc2MmJjMTQyMjI5YzllMTM3ZGE1NTAxY2M3Njc0ZjYxYWNkZmU3Njg1NWZmMDIwZDVjZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjIsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGY3MzlhMDZjMWNiYjEyNDRlMzM2M2QzOGJjZjlmYTUwY2U4NGZlZDM5OWMyMTkzYTNjN2YwOGQ1OTkxOGIyYSJ9"
         },
         {
           "resource": "repo://clusters/homelab/apps/pinchflat/deployment.yaml#L141-L142",
-          "version": "repo-lines-v1:sha256:3f5834ff10bbe7e535fd5de958965e0ec53428769d0fa65e67ed31352efa2a9a:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjRlMzgyNmNmNWQ1NGY2NzRmMzQxOGU0MTM2YmRkYmQ0OGIzMWE3Y2Q3OWQ3Y2VhOGIzNDZiMWJjYjA3YmZmZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGU1MDFmZjMzZDg4MGRmYjI3NjYyYzJmNDkxYzRiNGYzMzUwZTVkYjFhNmU1ZGQzMTE0YTVjZTBlNTY5NDE3YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzY4NDc3ODNlMGYzMzYwNTk3ZDcxNDRjMzJhN2NhNmQwOGNiZTIwNWUxNTcwZDJmOWE2ZTU0ZDQ2M2JlMDY0MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjA3MWYzYzhhNmU1NmVjMzkyZDNmYmM1NDZkMGQ5ODdlZGMwYWRjZTc1YTJmYjZiZTFlZjhmMTI4MzY0ZjczMSJ9"
+          "version": "repo-lines-v1:sha256:3f5834ff10bbe7e535fd5de958965e0ec53428769d0fa65e67ed31352efa2a9a:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjRlMzgyNmNmNWQ1NGY2NzRmMzQxOGU0MTM2YmRkYmQ0OGIzMWE3Y2Q3OWQ3Y2VhOGIzNDZiMWJjYjA3YmZmZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGU1MDFmZjMzZDg4MGRmYjI3NjYyYzJmNDkxYzRiNGYzMzUwZTVkYjFhNmU1ZGQzMTE0YTVjZTBlNTY5NDE3YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmQ0NmJiY2JlZGRkZjUxOWQyNWViNjIyNDM4NmMzNzhlNWI1OTM4MmE3ODE5OTQ3NTQ1MWY5YzZhNDIwYzQ3YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjA3MWYzYzhhNmU1NmVjMzkyZDNmYmM1NDZkMGQ5ODdlZGMwYWRjZTc1YTJmYjZiZTFlZjhmMTI4MzY0ZjczMSJ9"
         },
         {
           "resource": "repo://clusters/homelab/apps/pinchflat/deployment.yaml#L156-L159",
@@ -639,10 +639,42 @@
           "version": "repo-lines-v1:sha256:8dec7a11fd69e0f74d80c273f1e9284e9ce3d34a7748b22ac938bcc513e90818:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzYyNGNmODIzYTFmZjJkMTljY2MwMGI4MDIyNWY4YWJhYWEwZjY0ZmMxYzM2YzM3ZTJmMDY2YjhmMmExYWY3MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzZlZjFjMWZlNGM3NDAxN2JjNDc2ZDY1ZDlhNjQyMGQ4MDhhOWRmNGVhOTk2ZTBhYmFmYzhmNWY1MWM4MGVkZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGNlZGE4YjQxNWJiZjhkNDZjMTQwMzM4MzlhY2YxMTBhYjk0NTVmZGIyMDkxMTJmNGRmNWJmNjAwZmQyZjI5YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDA2NDgxYjI5YWI1YzQyYTZlMzhlYmFjN2U3NmIxYzA4MGJiNDFlODBhYThhMGM5YzEzYzg0Y2FlZTU1ZjgzZSJ9"
         }
       ]
+    },
+    {
+      "id": "claim_fc95590484484b6d99187bdeacfc0133",
+      "statement": "Pinchflat tracks latest and the shared Python 3.14.10-alpine3.23 tag through Harbor, with Python targeting both deployment and backup.",
+      "evidence": [
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/pinchflat/stack.hcl#L19-L36",
+          "version": "repo-lines-v1:sha256:83bfa7f7dfb042691314275154290c7f389de0e5c3d40bbe1f91c0b1d502cf76:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwNjRmZmUxM2E2NDg2MGYwMDFiMTZiNTljODc0MDBlYzE1YjliMjU3MGI2Y2JhNGU3NGE4ZThlYWZlNDQ5NTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgzYjEyNDI5YzA0NWRiMjA4NDRlYmEyOTA5OGVkYTg4NzhiMGU4ZTdhYTc1ZGJkYThhMWU0MDUzZDA3ZmUxZGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjExMGZiZjMwZWRmNzIxY2I1NjEzZmJjMDRhODEwZjIxYWUxMzZiYzZlNDhjNmE2MDJkOWJjOWM4MGQ1ZTZiMmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUzZDk2NjczMDNiMWVkNmZhMWM1NmVkYTc2ZTc3M2E4NWJkNTM0MzVlNjdhYmMwMjlhNTU2NGEzZDdhYjFiZTgifQ"
+        },
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/pinchflat/stack.hcl#L2-L3",
+          "version": "repo-lines-v1:sha256:9090c3d7c59691fb294871a431c6c123bd4bf05206b8f7babde610373911638e:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDc0ZDgyODZhNjE0YmE3ODg5ZDc3MmM0ODJiNDVkZmQ4MDUwNDk4MTM3NDNjMmZmZjIzZTQ0N2IxNzA3OTVjZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODYyM2EzNzVkMWQzYzAzZDA3NGM4NTA3NDgxZjIxYzc0ZGViN2Y2N2Q1MTdiOTRmOTM4ZGY0MzUxZmI4OGY0ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjEsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDBiMzgzYjE1NDNiOTFhZGU3MjUyYzA5NmNmMGU0NDkwMTA4NDk3NzMwZWE2Y2QxMDIzYWNmMDJmMjdmZjRmZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjU5ZmVlYTJmOTc3YWRlMTIxYWY5YzA1ZGRkYmFhNDRmODI5MTE2ZjQ0MGMxYzI4MzczMjEyYjc0NjAyMDZkMyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_74178817817149dab51824665f7b7b0d",
+      "statement": "The daily 14:11 UTC job publishes verified SQLite snapshots on pinchflat-config-backups without replacing earlier snapshots.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/pinchflat/backup.yaml#L10-L11",
+          "version": "repo-lines-v1:sha256:27fae3dd7465401c5ed0d1c589da8006fba6f559d519af6201a5ca30e6decac9:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzM0YzZlMGY1ZDY4NTk5OGNkNTVjZDk0YzhmNjc0NjNjYzYzN2E2ZDg5N2U0NGQxMjcwM2RkYmY5N2JjYTU5YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTQ5MGJkYzFmODdhYjgyMGMzNTlkYWZkMDViM2NkM2MzNDQwNWU4MzYxYTE1NjJmYTRjNDQ1Mzk3MTUwODEyYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTBlNzFhMTcwM2U3ZWZiYWQzOWNkNDgzZDQxNDA0NjZmODI5YWUwN2ZhMmE1MzlmZDUwYWJjYmUxYTFlMTk0ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTA0MjEwY2VkOGNiMjg2ZTU4NTIzYThmMDg1ZmZkZjEyOGVjZDA4NzY3Yzc2ZjJkNzMzNTJiMzFiZTRmZDdhMSJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/pinchflat/backup.yaml#L52-L73",
+          "version": "repo-lines-v1:sha256:de67142d596de7eef173cfe2208c5859e74ff6e3f26db11dc438b3cb6f1f1254:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlMDkxYmI4MjIyZDA0MTVhNjFhM2QwMjhiNDEwNDZjOWI4M2M2NWMyMTNkM2Q2NWI0NmJlOTdlZDJmMjZjOTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhiOWM4NTk3Y2IwNjY3ZmY5NDY5YmYwNWFmY2Y0MmE0YjYwYTJiYzk2NWE3MDUzZDkxM2FlZTA1NmNlODQzZGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZlZmY2OTQxMTFmNWYzNDNjM2I0NTM1ZDUzMDI2NDg0NmFmMDNkYjUxZmViYzdjYzQ1YzY2NzY0NjhiMGYyZWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY4ZjJkYWViZWRiYTUyZDliZDNhYjE2OGIzOWM2N2NjYmFjZWFhZTUxYzMzNTYzYmUyY2ZlZDlhYWI3NWJmOTEifQ"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/pinchflat/backup.yaml#L91-L101",
+          "version": "repo-lines-v1:sha256:525f54dab3b7b7564cad5f5459cfddda4c718fa5647cb436ef7f42b4d6d3830e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ1OWIxOTg0OTVjYzY2MGQ5M2I2OWQ1ZWQ1OTBmNzMyOTM0ZTcwNzBjNjc2NDA2NTQ5NGJjYmFiMjNmZWQ0OTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM0YzZhZjJhOTQ4NGJlYjgzZDA3MjRmYTZkNDU4MjEwNzdlMTllMjkyODU3ODgxNWYwMjVlZDViYzIyZjJlZjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ4ZmI3NWNlNDZmYjk2YTk5NmRlYmU3MzIwNGYzMTA4ZDI4NDBkM2JmNzcxYTNiMTU4ZDMxZDYzMTczMTc2MTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T10:11:24.873Z"
+    "at": "2026-12-27T14:23:48.080Z"
   }
 }

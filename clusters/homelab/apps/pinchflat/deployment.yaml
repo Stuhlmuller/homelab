@@ -50,7 +50,7 @@ spec:
           type: RuntimeDefault
       initContainers:
         - name: prepare-config
-          image: &pinchflat-image harbor.stinkyboi.com/proxy-ghcr/kieraneglin/pinchflat@sha256:1f6090ad9940bb6907f6c542ae0c18ecd3df08cd6cfece6617a424adbfbe3740
+          image: &pinchflat-image harbor.stinkyboi.com/proxy-ghcr/kieraneglin/pinchflat:latest@sha256:01b4f98aabaf3f5fe394213f7a32578c9e84e42080f52e2f8334021a4473b202
           command: [chown, "10001:10001", /config]
           securityContext:
             runAsUser: 0
