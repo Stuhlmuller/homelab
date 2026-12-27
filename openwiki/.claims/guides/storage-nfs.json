@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:addffb9fb0ed7585bdbbed20d6aa6178c2088f0a14e26b6da8a8c5108d53b8df",
+  "pageVersion": "sha256:c754cd6fcff3e5a05b6525f1c4439bfc7f2dba6f3159ab4e0d49a99ef5a851bd",
   "claims": [
     {
       "id": "claim_0c892e80af0141478bd286bcbb3f9366",
@@ -223,10 +223,24 @@
           "version": "repo-lines-v1:sha256:fbc1740431642fdacd5abfd833727ef2a31b49b2e8e7615d6443006bd015e66c:eyJzZWxlY3RlZExpbmVDb3VudCI6NTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3NmFlMTQyNDI4ZTc1NGI2N2Q3ZDZlM2RmZGJlMWI0NDhmMGJhYzM1NWQ4ZmEyNGVjOTQ3MWUyMWQ5MGI0MzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkN2ZjYjNkNDc1MWE5OGZmZTI3NDE1M2UzOWVmYmJmNmRhODVkZjI3ZGRjYzlmMzc3NDE0YmUxYWFjOTE0YjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJlMzY4ODhiODkzYjk4NjZhNDdkMWVlMTg1OTc4NjViNjM1M2QwNjVkMjc0MTFjZWU2YTAyYjA4MjVjOWZjOTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
+    },
+    {
+      "id": "claim_afc5e4ebd7f9433b81349d23f8e4694e",
+      "statement": "The media PostgreSQL writer uses the media-postgres-dhi18 claim on acer.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/media-postgres/local-storage.yaml#L69-L123",
+          "version": "repo-lines-v1:sha256:fbc1740431642fdacd5abfd833727ef2a31b49b2e8e7615d6443006bd015e66c:eyJzZWxlY3RlZExpbmVDb3VudCI6NTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3NmFlMTQyNDI4ZTc1NGI2N2Q3ZDZlM2RmZGJlMWI0NDhmMGJhYzM1NWQ4ZmEyNGVjOTQ3MWUyMWQ5MGI0MzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkN2ZjYjNkNDc1MWE5OGZmZTI3NDE1M2UzOWVmYmJmNmRhODVkZjI3ZGRjYzlmMzc3NDE0YmUxYWFjOTE0YjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJlMzY4ODhiODkzYjk4NjZhNDdkMWVlMTg1OTc4NjViNjM1M2QwNjVkMjc0MTFjZWU2YTAyYjA4MjVjOWZjOTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/media-postgres/statefulset.yaml#L184-L186",
+          "version": "repo-lines-v1:sha256:091403fd7b822237485e10f9659cb253f4a51e6b6a195c4b4b9266f5e76a24d0:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2QyOTRkMGFmNGUxM2QxM2I0ZDNhYzc0NWNkZmI0MDhiMDBmYjIzMmU3OTY2ODI3NzZhYjY0ZmEwNjYxMjhmMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTZlZjdlN2Y1MjNkYjZiYzI2MWQ3ODlhZmNmODdiNTNkODZhY2Y3MTgxMjg0NmRhNDk4ODNjMTQ5ZDMzOWU5MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWM3ZThhNzU5ZGE5MTY3OTQ5OTdmOGFjZjgzZjVmNDA4NjQ1NjMxYjMxOGFkYmM3Zjc0MmFmMzg0NDA0OTVlMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T08:14:29.565Z"
+    "at": "2026-12-27T08:27:22.010Z"
   }
 }

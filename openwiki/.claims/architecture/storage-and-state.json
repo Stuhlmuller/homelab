@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:56b3210391fbb0d4ac8c45c88a340a158e60917af0aaa6ce1d6aa21fe3f3f6a2",
+  "pageVersion": "sha256:5a8283c4cc3aff8b39f1fff80f45135284176c26fad44665e97bceb431abe8cb",
   "claims": [
     {
       "id": "claim_811fecbf7d96434297a5c741d52e0d91",
@@ -269,10 +269,24 @@
           "version": "repo-lines-v1:sha256:55ec67667e2b8dfe8b27c80cfc81ef547adda7c69d99254eeedf58af56c4bc81:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTMzNDBiZjM3NTQ4YmVjNzk0NjZjODY4NmViMmEzZmE2NzRhMGQ4OWM0OGI2NjZkNzA1Y2FhOGZiYzBmM2I3ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2RiY2FmOGE1YWJmNGJmOGUwZmQxOGQ1N2JiODU2OGRmMGYxNjEyY2NjM2MxYTA2ZDQwZDQyZjlhYmVjODczYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTM0ODM2YWZmOWIyYmQ5NDgyMDQ1OGQ4N2U3ZWJjNWY4N2UwNjllYmExOGQwYmM2NDlhOWU1MWJjMWVjZGM4ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmU1ZGI0YzE5YmMzMDRiOTlkNTMyZWE0ZmNmYzAzYjlkZDAzZGQxOTQ4MTc1N2MzYTdmNGJiNjI4YWQxN2JiYSJ9"
         }
       ]
+    },
+    {
+      "id": "claim_c18877917d4c4bd8a62a1eb496ab9a84",
+      "statement": "The media PostgreSQL StatefulSet starts Docker Hardened PostgreSQL 18 directly and requires a completed logical restore.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/media-postgres/statefulset.yaml#L107-L119",
+          "version": "repo-lines-v1:sha256:f77b0f3de6c5ec00de755afd3a364aaf42cd1403a8a608bc8e66f376094bbca5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNkODQ5MDM0ZTFmYjc2OGE0YWM0YzEwNjI1ZDlhOWU0NDU2ZmM5MGY3NWQzOWRlNzY0NzRiOGY5NjVjOTE1MzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyMzI2ZjQ1ZWJlNThjYTViODdlZWIwMDM1OWVhODk2YjQ0NzRkMzZjNmVhZGIwMGY2MzgyYjFmMDRjYTFiOWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJjYTRjNTkxMjhiOWI3YzJkNzZjZTUxZmFkMjkwYzFjMTYwNWY0Y2Q1YTZkYWRlODE1YTUwMTdkMjJiMzU3MTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJlNWRiNGMxOWJjMzA0Yjk5ZDUzMmVhNGZjZmMwM2I5ZGQwM2RkMTk0ODE3NTdjM2E3ZjRiYjYyOGFkMTdiYmEifQ"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/media-postgres/statefulset.yaml#L77-L90",
+          "version": "repo-lines-v1:sha256:ea44cb5a8ebd1e9e4d12c9c0a1e5bd10c0d2640466626c580538c3e138c2f7a0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3ZWU3MjA5MDhjZjBlYmZlZmRkYWEzNTU0ZGY0ZDUxMTEwY2M4YWQ4OTJlNGViNjkzZTVjZTk4NjRmZjc5ZDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg2MTk1ZGQ3MDk1M2VkZjk1ZmZjNWMwMGQ0OTIzMzA4MzU5MmUzMDQ0YjVlNDJiNjA5NzQxZjlhMDc2YThlN2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFjNGU0YjQ5NjQwYjhmOTdkMGY5MmVkMDY3YzIzZjY3MjNhYjg2ZjU3NjRhOGQwYmE5NmNmYTFiYTVjNDdhM2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYwMmEwZTg1NmI5MGZjMTZiNDc0YjQyZmU3NjY3NDUyMTM2ZDg4OTAxOWI3ODZiOTNmYWU2ODU1YzNiMTc1MWMifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T07:14:11.687Z"
+    "at": "2026-12-27T08:27:22.010Z"
   }
 }

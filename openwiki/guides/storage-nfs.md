@@ -24,6 +24,8 @@ sources:
     resource: repo://clusters/homelab/apps/litellm/database/storage.yaml
   - id: openwiki-source-6e922ce7182002d7ec94bae1
     resource: repo://clusters/homelab/apps/media-postgres/local-storage.yaml
+  - id: openwiki-source-4562f382946d7ff31c02d502
+    resource: repo://clusters/homelab/apps/media-postgres/statefulset.yaml
   - id: openwiki-source-6813c0ef0ae86abaeb225df1
     resource: repo://clusters/homelab/apps/media-postgres/verify-restore.sh
   - id: openwiki-source-96ea6d2065ec7eb8d95f3ffc
@@ -42,10 +44,10 @@ sources:
     resource: repo://clusters/homelab/platform/image-policy/backup-ownership.yaml
   - id: openwiki-source-b8e8b7405b7234a1ce62dc56
     resource: repo://clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml
-generated: { by: "codex", at: "2026-12-27T08:14:29.565Z" }
+generated: { by: "codex", at: "2026-12-27T08:27:22.010Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T08:14:29.565Z
+    at: 2026-12-27T08:27:22.010Z
 ---
 
 # NFS Storage
@@ -358,7 +360,7 @@ The nondefault retained `qnap-nfs41-retain` class applies
 that `/target` has exactly one effective NFS mount record with NFSv4.1, `hard`,
 and explicit `local_lock=none` before creating restore data or publishing a
 receipt. A mismatch fails the Job without writing to the target. The active
-database remains on `media-postgres-local`; the pre-existing retained
+database uses `media-postgres-dhi18`. The pre-existing retained
 `media-postgres-qnap` claim and nightly backup claim remain separate and
 unchanged. The verifier's private `.restore-verification` receipt now belongs
 to `media-postgres-restore-nfs41`.
@@ -666,8 +668,8 @@ or application startup. Recheck both before switching storage.
   [Renovate runbook](renovate.md).
 - `media-postgres-local`, a retained static `hostPath` PV pinned to `acer` and
   backed by `/var/lib/media-postgres` on the Talos `EPHEMERAL` filesystem.
-  A separate 20 GiB claim,
-  `media-postgres-dhi18`, is reserved for PostgreSQL 18 on the same node at
+  This holds the PostgreSQL 14 rollback copy.
+  PostgreSQL 18 uses the separate 20 GiB `media-postgres-dhi18` claim at
   `/var/lib/media-postgres-dhi18`. Keep the original volume intact for rollback
   and retain off-node backups because both paths share a disk.
   The retained `media-postgres-qnap` claim remains an NFSv3 rehearsal target.
@@ -1265,7 +1267,7 @@ coverage and identifies retained recovery data for retired workloads.
 | grafana | SQLite, dashboards, config | `grafana-local` on `acer` after SQLite lock failures on NFS | Daily verified SQLite archives in seven weekday slots on QNAP `grafana-backups` | Follow [Grafana recovery](../workloads/inventory.md#grafana-sqlite-storage) | Preserve all three claims. The original `grafana` NFS copy predates local writes. |
 | affine | PostgreSQL/pgvector database, uploaded blobs, instance config; ephemeral Redis cache/jobs | `nfs-default` for durable state; node-local `emptyDir` for Redis; former Redis AOF claim retained but unmounted | Coordinated NFS backup plus `pg_dump` before upgrades; Redis is excluded | Restore PostgreSQL and blob/config claims from one recovery point; Redis rebuilds empty and queued work may be lost | Preserve durable claims and the ECDSA signing key; preserve the inactive former Redis AOF claim during the tuning rollback window |
 | deluge | authoritative config on `deluge-config-local`, retained NFS config/archive claim, shared downloads on `media-downloads` backed by `/media` | static local config PV plus retained `nfs-default` and static `/media` PV | Daily backup and isolated restore verification mount only `daily/` on `deluge-config`. Rotation applies to `daily/local-backups/`. Preserve the original `local-backups/` outside that mount. | Stop Deluge, restore one validated config archive into the local claim through a reviewed Job, then verify `/media/downloads` before app sync | Preserve the local PV, retained NFS claim, and `/media/downloads` |
-| media-postgres | Sonarr, Radarr, and Prowlarr PostgreSQL databases | static `media-postgres-local` on `acer`; retained `nfs-default` backup claim | Nightly role globals without password hashes, six custom-format dumps, and checksums on retained NFS; 14-day retention; nominal 24-hour RPO, but actual RPO is the newest verified set; Grafana warns after 30 hours without a verified success | Fence the writer with the repository recovery overlay, restore globals plus all six matching dumps, then restart the media apps | Preserve both claims; the NFS physical copy is stale after local writes begin |
+| media-postgres | Sonarr, Radarr, and Prowlarr PostgreSQL databases | static `media-postgres-dhi18` on `acer`; retained `nfs-default` backup claim | Nightly role globals without password hashes, six custom-format dumps, and checksums on retained NFS; 14-day retention; nominal 24-hour RPO, but actual RPO is the newest verified set; Grafana warns after 30 hours without a verified success | Fence the writer with the repository recovery overlay, restore globals plus all six matching dumps, then restart the media apps | Preserve both claims; the NFS physical copy is stale after local writes begin |
 | immich | Immich Valkey job queue | Retained 1Gi RWO claim `immich-valkey-data-nfs41` on `qnap-nfs41-retain`; currently unmounted | Manual private versioned S3 RDB capture and exact-version restore; a daily retained-NFS RDB smoke-backup component is staged but disconnected and suspended. No automatic offsite producer or measured recurring RPO | Verify isolated restore, seed the retained claim, then separately prove NFS-backed Valkey recovery before mounting it in the workload | Keep the original in-memory queue, S3 version, backup claim and unused data claim until the separate cutover succeeds |
 | Octelium (retired) | Former PostgreSQL, Redis AOF and Enterprise package state | Retained QNAP backing data | PostgreSQL capture has ended | Follow the [retained archive procedure](application-recovery.md#retained-octelium-archives) for an approved historical recovery | Preserve retained data and S3 archive versions |
 | prowlarr | configuration and PostgreSQL app/log databases | [Retained QNAP NFSv4.1 configuration](../../clusters/homelab/apps/prowlarr/config-storage.yaml) and separate media PostgreSQL | Application ZIP on the same NAS plus PostgreSQL logical dump | Stop the single writer before restoring. Verify the archive, configuration and both databases before starting. Test the indexer integrations. | Keep the original `prowlarr` claim offline. Reconcile newer writes before any rollback. |

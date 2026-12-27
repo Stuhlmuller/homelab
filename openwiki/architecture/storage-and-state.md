@@ -18,6 +18,8 @@ sources:
     resource: repo://clusters/homelab/apps/litellm/backup/backup.yaml
   - id: openwiki-source-3ff51e1c2bb45c27b8edeed5
     resource: repo://clusters/homelab/apps/litellm/database/postgres-statefulset.yaml
+  - id: openwiki-source-4562f382946d7ff31c02d502
+    resource: repo://clusters/homelab/apps/media-postgres/statefulset.yaml
   - id: openwiki-source-2d4c09c2f477ca07efa9901c
     resource: repo://clusters/homelab/apps/n8n-postgres/backup.yaml
   - id: openwiki-source-5dfb7dd14ec2843e56b97d48
@@ -44,10 +46,10 @@ sources:
     resource: repo://clusters/homelab/components/postgres-backup-restore/kustomization.yaml
   - id: openwiki-source-1f0ad12bbff1986d64be6620
     resource: repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-27T07:14:11.687Z" }
+generated: { by: "codex", at: "2026-12-27T08:27:22.010Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T07:14:11.687Z
+    at: 2026-12-27T08:27:22.010Z
 ---
 
 # Storage And State
@@ -481,8 +483,11 @@ and identity together through a reviewed PR, verify client access, then
 revert client enrollment if needed. Never start a second writer.
 
 `media-postgres` is an explicit exception. Its active 20 Gi volume is a
-retained static `hostPath` PV at `/var/lib/media-postgres`, pinned to `acer`;
-the former NFS data claim remains retained for verified nightly logical backups
+retained static `hostPath` PV at `/var/lib/media-postgres-dhi18` on `acer`.
+Docker Hardened PostgreSQL 18 starts directly from the restored data directory.
+The startup guard requires version 18, a completion marker and no unfinished
+restore. CloudNativePG 18 supplies the backup and recovery tools.
+The former NFS data claim remains retained for verified nightly logical backups
 at 03:00 `America/Los_Angeles` with 14-day retention. The local volume removes
 QNAP latency from the live database but couples recovery to the single
 control-plane node and its system disk. GitOps explicitly declares the retained

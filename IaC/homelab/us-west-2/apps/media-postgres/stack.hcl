@@ -9,10 +9,17 @@ inputs = {
     paused = true
     images = [{
       alias            = "postgres"
-      image_name       = "harbor.stinkyboi.com/proxy-dockerhub/library/postgres:14.25-bookworm"
-      source_paths     = ["clusters/homelab/apps/media-postgres/backup-cronjob.yaml", "clusters/homelab/apps/media-postgres/restore-verification-cronjob.yaml", "clusters/homelab/apps/media-postgres/statefulset.yaml"]
+      image_name       = "harbor.stinkyboi.com/proxy-dhi/postgres:18-debian13"
+      source_paths     = ["clusters/homelab/apps/media-postgres/statefulset.yaml"]
       use_proxy_reader = true
-      kustomize        = { name = "harbor.stinkyboi.com/proxy-dockerhub/library/postgres" }
+      kustomize        = { name = "harbor.stinkyboi.com/proxy-dhi/postgres" }
+      }, {
+      alias            = "backup"
+      force_update     = true
+      image_name       = "harbor.stinkyboi.com/proxy-ghcr/cloudnative-pg/postgresql:18.7-standard-trixie"
+      source_paths     = ["clusters/homelab/apps/media-postgres/backup-cronjob.yaml", "clusters/homelab/apps/media-postgres/restore-verification-cronjob.yaml"]
+      use_proxy_reader = true
+      kustomize        = { name = "harbor.stinkyboi.com/proxy-ghcr/cloudnative-pg/postgresql" }
     }]
   }
   spec = {
