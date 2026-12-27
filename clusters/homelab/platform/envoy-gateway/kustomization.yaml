@@ -21,6 +21,7 @@ resources:
   - langfuse
   - deluge
   - maintainerr
+  - pinchflat
   - prowlarr
   - radarr
   - sonarr
