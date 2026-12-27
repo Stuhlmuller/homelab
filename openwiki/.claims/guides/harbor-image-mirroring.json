@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:6fa6586b1a7126103fbb02fb2b56669c72734087a4c520fdefa20f3603921824",
+  "pageVersion": "sha256:3d31045c1de0dc2d09a1568fc62ae810dc6c82536cf8149018498b399572c33a",
   "claims": [
     {
       "id": "claim_81442342ddfc49fa9db2d62dca214bb7",
@@ -45,7 +45,7 @@
       "statement": "Harbor retains the 16 GiB talos-recovery-cache-03 claim on qnap-nfs41-retain with pruning and deletion disabled.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/harbor/pvc.yaml#L121-L134",
+          "resource": "repo://clusters/homelab/apps/harbor/pvc.yaml#L136-L149",
           "version": "repo-lines-v1:sha256:0aaf63a104a82be6490159759643662fdcb958bedaa5377aab2b75fbeba859b7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3NmFlMTQyNDI4ZTc1NGI2N2Q3ZDZlM2RmZGJlMWI0NDhmMGJhYzM1NWQ4ZmEyNGVjOTQ3MWUyMWQ5MGI0MzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU3ZDhlNWM0Y2YwNzk5MmVkMDk4ZWQ4NjljYjQ3YjczMTA3YTQwZjRmOTJkOGRjYWE0ZjkxMGY5ODRlMzMyZjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUzNGVjYzY1MTA1NWYwNWRhN2NkOGY5YjVhOWFhNjE5Y2UyMjMzZTVkMmE1OTBhZTI5YmVhOGRlNDM3MDgyZDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
@@ -127,10 +127,32 @@
           "version": "repo-file-v1:sha256:3592cc33c4087466ba859a3201ea8ded49e16f4d6f799ef06f93f9d369e3a79a"
         }
       ]
+    },
+    {
+      "id": "claim_0877160f9423491b9f75a71b4c017e0d",
+      "statement": "The staged Harbor maintenance component suspends every runtime CronJob and skips the bootstrap and initial backup hooks. Separate Helm values scale Core, Registry, Jobservice and the exporter to zero.",
+      "evidence": [
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/harbor-runtime/stack.hcl",
+          "version": "repo-file-v1:sha256:b63005d1a0e8e51df4b5a9ef52b7a5d7389df47e459bb2900a1db273c294b6ae"
+        },
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/harbor/stack.hcl",
+          "version": "repo-file-v1:sha256:a6babdd3940a9efa4609a57bf8e7e4dc69e59862c510d9f8f96c30cf43441855"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/harbor/maintenance-fence.values.yaml",
+          "version": "repo-file-v1:sha256:1c9b42cf5d9623e08ad49e7a7cbdcbe59bb86a93df54bd92c39468a94283d3d8"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/harbor/maintenance-fence/kustomization.yaml",
+          "version": "repo-file-v1:sha256:cf3ee4492c17ecb02ec0594f2bd1f501e8097642c241da3e1ccf626a0f6d67c0"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T10:57:47.981Z"
+    "at": "2026-12-27T13:57:25.141Z"
   }
 }
