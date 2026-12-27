@@ -11,6 +11,7 @@ resources:
   - httproute.yaml
   - networkpolicy.yaml
   - secret.yaml
+  - oidc.yaml
   - storage.yaml
 configMapGenerator:
   - name: calibre-web-scripts

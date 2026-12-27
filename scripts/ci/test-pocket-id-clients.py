@@ -115,6 +115,19 @@ class ClientRegistrationTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "membership"):
             clients["register"](api, "deluge", "owner", "unused", media=True)
 
+    def test_calibre_web_registers_only_the_media_admin_client(self):
+        register = clients["register_calibre_web"]
+        password = Mock(return_value="generated-placeholder")
+        provision = Mock()
+        with patch.dict(register.__globals__, {"password": password, "provision_client": provision}):
+            register(self.fail, "owner")
+
+        password.assert_called_once_with("media", "calibre-web.oidc", "client-secret")
+        provision.assert_called_once_with(
+            self.fail, "calibre-web", "generated-placeholder", "owner",
+            ("media-admins",), ["https://calibre-web.stinkyboi.com/oauth2/callback"],
+        )
+
     def test_maintainerr_registers_only_the_media_admin_client(self):
         register = clients["register_maintainerr"]
         password = Mock(return_value="generated-placeholder")
