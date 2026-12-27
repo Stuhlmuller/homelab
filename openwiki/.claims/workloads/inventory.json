@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:793003d6690f33ed454241e1ec618a6419ceb708296508ea28bbd020b6d05a44",
+  "pageVersion": "sha256:74a4a096cc5f916314787152b656b89d65652aeb00b555295b2c6daeeaf07393",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
@@ -474,7 +474,7 @@
         },
         {
           "resource": "repo://clusters/homelab/apps/freqtrade/deployment.yaml",
-          "version": "repo-file-v1:sha256:6b7f136dd783524d9cbdb9e0683a536bee886ee7a891c3b7ea11025aa5704956"
+          "version": "repo-file-v1:sha256:924b981873bfb33cc25c556a5ef85287eff51f9338ef29e4785fe5b01a1a5f9d"
         }
       ]
     },
@@ -490,15 +490,31 @@
     },
     {
       "id": "claim_54e78570989941b4ab9732f15ce2dd60",
-      "statement": "The SQLite paper trade database uses a retained node-local claim on Acer with no scheduled backup.",
+      "statement": "Freqtrade stores SQLite on a retained local volume on Acer and schedules daily QNAP backups at 10:45 UTC.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/freqtrade/deployment.yaml",
-          "version": "repo-file-v1:sha256:6b7f136dd783524d9cbdb9e0683a536bee886ee7a891c3b7ea11025aa5704956"
+          "resource": "repo://clusters/homelab/apps/freqtrade/backup.yaml#L136-L146",
+          "version": "repo-lines-v1:sha256:499b7e53c3d905df64f12c772af9db09d98c7c06ae42d4b15c2de7570441fd08:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiOTkzMDM2NjBhMDgyYjFiZjVmYjczYjA0NGRmZjAwMDFjM2IyYjRhZTYwM2JjNWFlZjJlY2M2ZmMxYzkwMzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmNTQ1MTkxMzQ1YzE3ZjYyYzk3NGNiNGI1ODE0YThiY2FmYTM4MjQyMWNjYzg0ODhmMTgxYzI0ZTk1NzMxOGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRhYTA5YTQxMmYyY2Q0YWM5OTVjZGExNDEwNjBlZDBiYzY1NGFiNGYzYzg0ZGMzMzU5OGQ2OTc5ODhlMGY5MmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
-          "resource": "repo://clusters/homelab/apps/freqtrade/local-storage.yaml",
-          "version": "repo-file-v1:sha256:5330a52a97d3129141edaf74105ee19925d97cac16b5916e315154fdba9d4aa7"
+          "resource": "repo://clusters/homelab/apps/freqtrade/backup.yaml#L4-L11",
+          "version": "repo-lines-v1:sha256:5cd4e2f59ef861ad846a413fe415b2dcc45d98c13f870c01978d2d33694f1f1b:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODVmNTkzOTc4ZGNhMDA2ODU1NGExNzA0OTkzZjVkOGY2ODBmYjBjNTEyN2JiM2NhOTExYzkxMTBhMjZiNGE1OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGMyMmI0NTJhMTFjZGJmMDQ5ZTBmNWNhNjBlZjAxNGI5ZDBjNjE4ZTNkMjk2YjQ1ZTcyMDhiNTRjOWNmMDc5MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzA5NzY2Nzc3Y2YwMmVlNjY1MGVhYjQyYjBmMDg2NTUxZmI5ZmJlMTg3Njg4NzUyZTk5ODY5NjQ2ODkxM2FhNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDBmYTJmZThiZDFlYmUzY2ViOTZkZjI2Y2QxM2Y4YjNiODI4ZmY2OTg5OGEzOWJiMjllZTE4ZWJkZmM2NTg4NyJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/freqtrade/backup.yaml#L43-L49",
+          "version": "repo-lines-v1:sha256:e3223d7cf59ba7105307ecdb1aedf63e6f2bc95c3bf6c16da370ab5e0714370b:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTEzMWRhYTlkOGVhYmExYWM3OThiNDRlZWRlZGZlN2VmYmI0ZmEyMjU3ZWVhY2IyOTViNTNhZDA4YmUwMmY5NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTQ5MGJkYzFmODdhYjgyMGMzNTlkYWZkMDViM2NkM2MzNDQwNWU4MzYxYTE1NjJmYTRjNDQ1Mzk3MTUwODEyYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTQzNWUxZGU5M2ZjYmJiYzEzZGRkM2JlYzA0YTQ1YzY1NDgzMTA0NWZiOTEyOTIxZTUwN2Q4OTcyOTA5YWU2MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWJmZWYwZTNiN2NkN2JjZjczOGEzZDBlM2RjZjBiOThhNWNlNGRjNTVjNGIxNzZlNzBhOGNiYmYwMGYzOGM3YiJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/freqtrade/deployment.yaml#L108-L110",
+          "version": "repo-lines-v1:sha256:a1192856c86679743c487fcb07e46da33ae072b0712c7818e1b697503c7612e8:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGUwNmQ3YjQ4ZDExZmMzNGNjY2FmM2Y1YTBmYTgxMmNmMWFiZDQ5YjJkZWM4OTA3YTI3NTEyMDBiZjk5ZmE4MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDdmNzMxMzdkYjc5ZWE1MmQ5MmRhMjM5MGVlYzYyNDk1NmMzYzQ4NWQ1N2FmZjMyZjZmYmUyNTJkMzQ5OWNkYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmFiZDY5NzkxYmRkODBiZGFiYmZjYWJjMGRjYWI3MmQ5MTlhZmU4Yzg2OWQzMjMyMzhjYjQzOTM2N2FmM2I3YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmUxYWJmZDhiMDc4MjgxNjQwZGUyMGMyODFmZTMxNTliYThhMDBlODhjNTI0YjljZjQ5NTcyNzJlZGM2MWM1MCJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/freqtrade/deployment.yaml#L67-L69",
+          "version": "repo-lines-v1:sha256:028c55c2262908a2227944c8a6565876e8d84f826ea1f7a7303540c67e9d3fcb:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTc1NTM1ODZlMzUxNjg3NTNiOTE4ZTFiMmZhY2ZhMmNmOTAyYTkyY2QxZTU3YzE5MTdiMGI1MDNhZmJlNWIzOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWZjYTQyOWJlYjVlNzk2MDhkZWMyYzU5NzQ3MTdkMjkxNjc2MWM5YTY5NGZhZTY3OTU2ZmQ2MDc4ZDkzN2JiOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTNhN2ZmMmYxMDIxZjdmODk2NDEzODM0NTJmZmU4ZDlhNWM5NzdkYzhmNzFjNDRlYzE3ZTgxMWFhZjNhMWE4NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWQ1MjgxOWVjYzc3OGFkNTNhYjA3NWZiZmEwMGNiY2U2N2M0ZDdiYjhhZWNlYzQyMTdiOWRhYzVlYTMzMjQ3ZSJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/freqtrade/local-storage.yaml#L14-L24",
+          "version": "repo-lines-v1:sha256:9dc31d6a5818b888cd8d70487eca617b69d3de6d07a1dd8f67c31f8dd3023198:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIxNjM3YmEwZTI0NDY2NzIzZmMzMWQ1OWI1YWZhZjkzNzg3Yjc5YTk1MzdmYmEzOGM5OGMyNjNhZmM0ODBiOWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRhMjc2ZjgyMmZmZGU1OTY1NmY1NTEzMWFjNzc1NGUxYjlkN2UxMjM2Y2I5ZTlmYjIwNmVhZmZiMmQxYjFkZDQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkzZTc1YWNhZWZlODE4ODA0NGY4NjliNmJlYzY5OWQzYjQyNzYwODE5OWUzYTEwZGQ0NDdhNjU0Yzk5NWRmYmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI2YTYyMzBlN2JmMzZjY2JkZWJmZmVlMGM1MzA0NmZmOTZhZWNlNDJmYmNkMTZiNmFiNjI2YTJiZjY1YTc4YjMifQ"
         }
       ]
     },
@@ -511,7 +527,7 @@
           "version": "repo-lines-v1:sha256:9689ee0e6225bb271534d2a08eb6d4b64938d1705cdf4e5fa921ef88e26e1576:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzYWZmY2I3MTQ5MGM1Mzg1NzYwOTc2MjJmNTBkNjc0ZTdkY2UzZjMzOTc5NTIxM2UwOTdiYTVhZWU5YjM2MGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQzZjhmOGJmNDZiN2M0NWI0NGU5NTFlZjY5NzcxYTU2MWZiN2Y4ZmI0MzZjMDI3MjQyNzFjNWIzMDE0MzhmZTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVlM2Y4MGU4NzllYWY3YzliNjRjYTE1YTdlY2ZhNDhjMmU1YjZmYTI0OGE4ZTM1NmM2OWQ1NDBiNDViOTkxNWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZmYWY5OTJkY2QwODExYzRiZjY5NjY1NmRjNDlkN2RmNTgyYWQ0ZDczOTc5ZDYxN2U0OWMzYjdkMjhiY2UyOGUifQ"
         },
         {
-          "resource": "repo://clusters/homelab/apps/freqtrade/kustomization.yaml#L7-L9",
+          "resource": "repo://clusters/homelab/apps/freqtrade/kustomization.yaml#L8-L10",
           "version": "repo-lines-v1:sha256:f3aa6ef120e451718ad19eae134586d317861faa21e3610893e3b94331609e42:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWJlYmNhMjZjYjRiZmYwNjM0MjE3NjI3YTJjNjI5MWQ0OGE3MTI1Nzc0NTAzN2UyNmUyZmM2N2UwZjA1ZjMwNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjU3ZTM4NTUwNjVkZDkyOTkxMjU3N2QzYTJhYzZmOWZkODJiZTE0NmQxNTVkMDJlOGQ5YWQ5MDczNTI3NzE2OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTE1ZjBhYTU2MzYwMTliNmY5MWM0ZjhjYzJiYmQ3MmQwMzc5MWQ1MWFlODc3NDY4OGMyY2ZhMDRmMmY1NjIyZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2YyYjU5NzA4Y2UyZmJmNWYxZjIwNGFiZGMxZTVmYjM3NWU1ODhhMTU5ZmFiZDg2MTc1YTM3ZmQ4YjRiZjUxZiJ9"
         },
         {
@@ -533,7 +549,7 @@
           "version": "repo-lines-v1:sha256:8e30e29c698d5a90478f621eaec1f89b61b549f92e19549e8d7f6b7becdad6e4:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2FkMjAxZmIyZDY3NDM2YzEwMTQ2ZGE2YjBiM2IyZWU0N2EzZTQxZDA2YmUyMjM3MjhiNTViMDhmOGNiNjI3MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWU5MWU1MWNlNTM4ZWYxMjBlZTIwY2JkZjk0MTU4YmFjZTFjYzExNzkwNmY4NjRmZWQyZDk0ZTM3MTEwY2IyNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2QyMGE1MTIxYzI4ZTMzZmEyMTU3MDgyZjY5OTRmMDczNWM1ODc0Yzg2ODI1NDYzM2Q0NmNmYmE2OGQyMDA2NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTFhMjY5N2M2ZDRiOWQ3NmI5NDIxNjQ5OWYyZDhiZmI5MmUxZDZjYjdkYWRmMjU5NjI3NjJmMmM3N2ZjN2NhZCJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/freqtrade/kustomization.yaml#L9-L10",
+          "resource": "repo://clusters/homelab/apps/freqtrade/kustomization.yaml#L10-L11",
           "version": "repo-lines-v1:sha256:78f15ee10b6c9d36ed66b7999fc359233912c8b17b95ee946afb14c4190263de:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjU3ZTM4NTUwNjVkZDkyOTkxMjU3N2QzYTJhYzZmOWZkODJiZTE0NmQxNTVkMDJlOGQ5YWQ5MDczNTI3NzE2OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDY1ZGUzNDA3M2MwMmJhNGM1MWQ3OWM4MDU4YWU3YzgwYmQzNzU0MmRiOGFmMWIxOTRhMDA5NDVkOGExYWZhMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzNjOWYxMzlkZDYzNTNiMDFiODJmOTQ2N2RjYTA0MzFhZmNmY2FkODdiNjI3Yjg3ZjczOTQzNjJjMzhiYjJmZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2FiZjIyMjUwNGRlY2YzZTIyYjk2ZDNjYTk5YjEzMWFmNjUyYmE3ZGQ5ZjU5MjJhOTk0YWE5YzFiZWY0M2I1OSJ9"
         },
         {
@@ -581,10 +597,28 @@
           "version": "repo-lines-v1:sha256:70affc2ec91114e160fbeaf24557a393d03146d895662aa86bfd5eead2b7e225:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjU4MWIzNTRiYTU4Y2EwZmQ2NjUzZTI0N2UyOThmYjlhNDdlMTY1NTJiYjIyNTAxNTNjYmUzNTk3Yjg1ZjZhNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTk5NzczYzM5NDk3Mzc4NWE1YTkxMWQzNzM0MWU4OTJlMWRmOTY5ZTM4NDJkODRiN2Y2MWE2ODQ1MTYwZmRhNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjg5OWFhNTBmYzNlMWJkMjMzNjhhZDFhM2IzMGFhYjgwOWUyNDE3NDQ1YWI5YTFmMTc0NGYxMTdiN2Q4Y2QwOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWEzNTk3NmQ2N2QwNTMxMTE2YTQyNTkyZDVmYzAyMzM2ZWQxMjU1MGQyZDc0ZDIxN2E3NTg0ZjFkZmU2OGRlOSJ9"
         }
       ]
+    },
+    {
+      "id": "claim_b88ab8b5125042f29c5b6d543367abba",
+      "statement": "Freqtrade uses a single Harbor stable Kustomize registration for the application and backup, while a separate pinned root BusyBox helper prepares the directory for UID 1000.",
+      "evidence": [
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/freqtrade/stack.hcl#L17-L29",
+          "version": "repo-lines-v1:sha256:fe1ef9385841e246a4a26d8f6f50e5babe44c610929dcb5d001f5524e81fb29e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwNjRmZmUxM2E2NDg2MGYwMDFiMTZiNTljODc0MDBlYzE1YjliMjU3MGI2Y2JhNGU3NGE4ZThlYWZlNDQ5NTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNiZmJkOWZjYjY5ZjBmZWY1YjI3YWJjYjBhMDUxZmZkMTE4M2IxN2NhMmIwNWJhNWRlNjQxZmYyM2JkNTQ1MzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE4YmU1ZjEyOTE5M2UzMGJkMGRiNWI1OTg1YjIwMmVlMDE4OWIyOTM1OGVhOTZlZTVhNDc0NDVkNmJhY2ZkZjgifQ"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/freqtrade/deployment.yaml#L37-L48",
+          "version": "repo-lines-v1:sha256:aa41364c287b7dd5f478810d93165537a35ce2e810765111ee5d655843d49f61:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5YzVmMjFkZGNjODkzYTIzMjQ1YzlmYjg4ZTg2OTExODdiZjk1Y2VlOTY3ZGQzMGJlZDNjZjNjMTQxYWNjNGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhlZGZhZGNiYjIzYTIwNTQyNWM5NzE0OTIxY2U2ZGUyMWY1OGU2YjAzMGM1ZTdlZWQ2ZTY4N2FkYzM4ZjUyMmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY2N2MwNmQzZGQ3MDM2YzRmZDczYjg4OTc3NmRlM2E0NzExMjZiY2EyMjdjZWM0ODkyMTYxY2Q5NThiZWI3ODgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcyODBjMGY2NzVmNTc3NDc4NTQ1OWNmOTc3ZjlkYzJmMWEwMDJjNThkZTdlODE3NGEzMmIxNDBkMTg4OTU5ZjIifQ"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/freqtrade/deployment.yaml#L75-L78",
+          "version": "repo-lines-v1:sha256:93aa531ea079313a3ab1a304ee0de180e2edb3cbfc0a544842a6aae90108a9f3:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzY0Y2U3YTgzZjM0YzZlNGExYTA1YzBkZDUzNGJhNDkwNWZmMTUwMTZiNWIzNDMyYzEyMTYxYjQ5MTE2YTY5ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2I5NTQ4NWZkM2MzOWVjODBlZDc5NTg3Mjk4MjNmOTRhMzlkMzk3NDAxMGZmODVjMjdhOTNhMzViMTA4YjE3YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjRhOTlmODUwZjAzN2VlYWQ3MWUyMWQ0NDNkNTRjYWYwODNjYmJhNzg0ZTBhZGQwZTcxZjk5ZmQ1OGFjMDc2MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjQ2ZmU4M2QyMjU0OGFjYjJiZWUxMTk1MmVkODExZDNiNzE0NTI0N2UzNGZmZWQxOGExOTRlOGY3ODYxMTVmYSJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T08:09:11.080Z"
+    "at": "2026-12-27T08:47:34.751Z"
   }
 }

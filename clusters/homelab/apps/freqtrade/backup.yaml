@@ -74,7 +74,7 @@ spec:
             - name: harbor-proxy-dockerhub-pull
           initContainers:
             - name: capture
-              image: &image harbor.stinkyboi.com/proxy-dockerhub/freqtradeorg/freqtrade:2026.11@sha256:a12ed0f7fa242f963a55bd3e55bc261f225f9cad9ee6164965ab8d45e3060837
+              image: &image harbor.stinkyboi.com/proxy-dockerhub/freqtradeorg/freqtrade:stable@sha256:a12ed0f7fa242f963a55bd3e55bc261f225f9cad9ee6164965ab8d45e3060837
               command: [bash, -ec]
               args:
                 - |
