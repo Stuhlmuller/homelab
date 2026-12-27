@@ -798,9 +798,15 @@ test_image_updater_owned_reader_is_bound_to_one_secret if {
 }
 
 test_dockerhub_kubelet_reader_is_bound_to_one_secret if {
+	every namespace in {"automation", "opengym"} {
+		dockerhub_kubelet_reader_is_bound_to_one_secret(namespace)
+	}
+}
+
+dockerhub_kubelet_reader_is_bound_to_one_secret(namespace) if {
 	name := "harbor-proxy-dockerhub-pull"
 	key := "/homelab/harbor/proxy-dockerhub-pull-password"
-	base := workload_secret("automation", key)
+	base := workload_secret(namespace, key)
 	reader := object.union(base, {
 		"metadata": {"name": name},
 		"spec": {

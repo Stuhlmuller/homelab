@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1af91a9c9e87e45fa7e923f1a0b5ee112114ab743be753b6f44a0381201a2f5d",
+  "pageVersion": "sha256:53db3b7459c6d25c87dd011081766413d2a525ee06f95bf92daf81614af6f3c3",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
@@ -77,7 +77,7 @@
       "statement": "Mastodon depends on secret, storage and network registrations with automatic sync disabled.",
       "evidence": [
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/mastodon/stack.hcl#L37-L41",
+          "resource": "repo://IaC/homelab/us-west-2/apps/mastodon/stack.hcl#L38-L42",
           "version": "repo-lines-v1:sha256:bd497b9537ca67221e7cc6f5383b42723e159ffb53959ca83f91d84d5838d4a6:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjc1YjI5MzhhMDExNGM5MjdkZGUyMmVhMjEyOTFjZjM5NjJiOTE3NmJiYzJiMTkxMjBkY2JhOGIwNjQ3YzBkMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWI2MmY2MGQ4NTkwYTU3OWNmNDZmOGQ2NzM3OGM0YzU3MmI5NjJjZWNjZGI5MGM3YTVmN2I0MmI5NjA3ODJhNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDBkNWY0MzMyNTA2NTFlMzQ3ZDlkYTk1MDdlNGI5M2M4YjRiMjc2YjZmODc0ZGI5ZTdjY2UxOTU2YTgwNjdhMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDFmZDQ1YzQyZWEzNDI3YThlNTZmNzcwNWY3MmFhZWRlZGI1NGFjMjcwZjNlMDNmNTNlZTA5ZTkxMDI2MDJhMSJ9"
         },
         {
@@ -92,15 +92,15 @@
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/mastodon/kustomization.yaml",
-          "version": "repo-file-v1:sha256:a3ac23cc9aba595e139d9e189cb72921134bbcc5fe79ae77494e3e3b4769c4a0"
+          "version": "repo-file-v1:sha256:70285dd83c1cfc4cfd95f41c41a3345c1b5b73f8c9cb99e67e157af734519443"
         },
         {
-          "resource": "repo://clusters/homelab/apps/mastodon/postgres.yaml#L163-L165",
+          "resource": "repo://clusters/homelab/apps/mastodon/postgres.yaml#L165-L167",
           "version": "repo-lines-v1:sha256:42315440e5bacd3b147b77db0aa9141a53f1bd286f56723fbf3d4c132690a57b:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2QyOTRkMGFmNGUxM2QxM2I0ZDNhYzc0NWNkZmI0MDhiMDBmYjIzMmU3OTY2ODI3NzZhYjY0ZmEwNjYxMjhmMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjU1ZWM2ZTQzN2FkNDc4OTk4MDY1NzhiODUyM2M1MGRmYzIwNmRhYzNiMjkxNWE2ZWZhOTU0MjQ0ZGFiYjhhMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTc0MGZmM2MzZTI4NmUyMWJjZWM4YjZhNzFhYzhkYzY4OTAxOTFhNDUxMjBjZDZhYzkwODNhN2Y3YWEzMWU3MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzhkNjc1NmExZTEyYTQ4MzgwYjg1ZjBmNTk3ODc4OTkxODMwYTBhNDA1MTBmN2QzMzU5YmJkMWUwNmI0ZjRlZSJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/mastodon/postgres.yaml#L79-L89",
-          "version": "repo-lines-v1:sha256:7e002a78996283c84cb0a5f784c51442b66d3430ef1f8fc7edbb1edc74468791:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3ZTViNDZkNDM3NDE2Y2Y0YjMxM2Y4ZTNkYzNjM2U2MGZmYWUxZDQ1NWJiYTlhYmIwZTNhY2E0NmYxMzEwMDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdkYmNhZjhhNWFiZjRiZjhlMGZkMThkNTdiYjg1NjhkZjBmMTYxMmNjYzNjMWEwNmQ0MGQ0MmY5YWJlYzg3M2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkzNDgzNmFmZjliMmJkOTQ4MjA0NThkODdlN2ViYzVmODdlMDY5ZWJhMThkMGJjNjQ5YTllNTFiYzFlY2RjOGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJlNWRiNGMxOWJjMzA0Yjk5ZDUzMmVhNGZjZmMwM2I5ZGQwM2RkMTk0ODE3NTdjM2E3ZjRiYjYyOGFkMTdiYmEifQ"
+          "resource": "repo://clusters/homelab/apps/mastodon/postgres.yaml#L81-L91",
+          "version": "repo-lines-v1:sha256:613510eb7d2897450e20b20be7ac4bce35ee518e88c3dcbbe5abc4110226a52a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUzMzQwYmYzNzU0OGJlYzc5NDY2Yzg2ODZlYjJhM2ZhNjc0YTBkODljNDhiNjY2ZDcwNWNhYThmYmMwZjNiN2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdkYmNhZjhhNWFiZjRiZjhlMGZkMThkNTdiYjg1NjhkZjBmMTYxMmNjYzNjMWEwNmQ0MGQ0MmY5YWJlYzg3M2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkzNDgzNmFmZjliMmJkOTQ4MjA0NThkODdlN2ViYzVmODdlMDY5ZWJhMThkMGJjNjQ5YTllNTFiYzFlY2RjOGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJlNWRiNGMxOWJjMzA0Yjk5ZDUzMmVhNGZjZmMwM2I5ZGQwM2RkMTk0ODE3NTdjM2E3ZjRiYjYyOGFkMTdiYmEifQ"
         },
         {
           "resource": "repo://clusters/homelab/apps/mastodon/storage.yaml",
@@ -453,6 +453,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T00:04:46.997Z"
+    "at": "2026-12-27T04:51:08.948Z"
   }
 }

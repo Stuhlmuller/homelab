@@ -27,6 +27,8 @@ spec:
         app.kubernetes.io/component: postgresql
     spec:
       serviceAccountName: langfuse-postgres
+      imagePullSecrets:
+        - name: harbor-proxy-dhi-pull
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 120
       securityContext:

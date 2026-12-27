@@ -13,7 +13,7 @@ inputs = {
     "../../tailscale/argocd",
   ]
   image_update = {
-    paused = false
+    paused = true
     images = [{
       alias        = "checkpoint"
       image_name   = "harbor.stinkyboi.com/mirror/docker.io/library/busybox:1.38.0"

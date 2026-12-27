@@ -15,10 +15,11 @@ inputs = {
   image_update = {
     paused = false
     images = [{
-      alias        = "postgres"
-      image_name   = "harbor.stinkyboi.com/mirror/dhi.io/postgres:18-debian13"
-      source_paths = ["clusters/homelab/apps/mastodon/backup-cronjob.yaml", "clusters/homelab/apps/mastodon/database-role-job.yaml", "clusters/homelab/apps/mastodon/postgres.yaml", "clusters/homelab/apps/mastodon/restore-verification-cronjob.yaml"]
-      kustomize    = { name = "harbor.stinkyboi.com/mirror/dhi.io/postgres" }
+      alias            = "postgres"
+      image_name       = "harbor.stinkyboi.com/proxy-dhi/postgres:18-debian13"
+      use_proxy_reader = true
+      source_paths     = ["clusters/homelab/apps/mastodon/backup-cronjob.yaml", "clusters/homelab/apps/mastodon/database-role-job.yaml", "clusters/homelab/apps/mastodon/postgres.yaml", "clusters/homelab/apps/mastodon/restore-verification-cronjob.yaml"]
+      kustomize        = { name = "harbor.stinkyboi.com/proxy-dhi/postgres" }
       }, {
       alias        = "redis"
       image_name   = "harbor.stinkyboi.com/mirror/docker.io/library/redis:7.4.11-alpine"
