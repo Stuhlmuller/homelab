@@ -11,12 +11,11 @@ Admission webhook that maps workload images to reviewed mirror digests.
 
 The [deployment](../../clusters/homelab/platform/image-policy/kustomization.yaml) loads these files through the component.
 
-Image Updater follows the official Python Alpine release digest for the
-webhook through Harbor’s public `mirror/library/python` repository. This
-keeps proxy credentials out of `kube-system`. The runtime override leaves
-the reviewed workload catalog unchanged. Keep the original
-`mirror/docker.io/library/python` bootstrap pin until the first eligible
-digest is promoted.
+Image Updater tracks the official Python Alpine digest through Harbor's
+`proxy-dockerhub/library/python:alpine` channel. The webhook Pod and Image
+Updater use the `harbor-proxy-dockerhub-pull` reader in their respective
+namespaces. Keep the Kustomize target aligned with the Deployment repository.
+The reviewed workload catalog is independent of the webhook runtime image.
 
 The webhook requires TLS 1.2 or newer. It matches the registry name exactly
 before adding the default `library/` namespace to Docker Hub images.
