@@ -4,7 +4,17 @@ locals {
 
 inputs = {
   defaults     = local.shared.argocd_defaults
-  dependencies = []
+  dependencies = ["../../argocd-image-updater/argocd"]
+  image_update = {
+    images = [{
+      alias            = "crossplane"
+      image_name       = "harbor.stinkyboi.com/proxy-ghcr/crossplane/crossplane:v2.5.0"
+      source_paths     = ["clusters/homelab/platform/crossplane/values.yaml"]
+      use_proxy_reader = true
+      force_update     = true
+      helm             = { name = "image.repository", tag = "image.tag" }
+    }]
+  }
   spec = {
     destination = {
       namespace = "crossplane-system"
@@ -22,12 +32,14 @@ inputs = {
             replicas         = 0
             rbacManager      = { replicas = 0 }
             imagePullSecrets = ["harbor-proxy-ghcr-pull"]
-            image = {
-              repository = "harbor.stinkyboi.com/proxy-ghcr/crossplane/crossplane"
-              tag        = "v2.3.3@sha256:f1c88a98f113a5cb78d75c7e94e2a7fefdf86ffb3353c63f01697dc5ad855b19"
-            }
           }
+          valueFiles = ["$values/clusters/homelab/platform/crossplane/values.yaml"]
         }
+      },
+      {
+        repoURL        = local.shared.repo_url
+        targetRevision = local.shared.target_revision
+        ref            = "values"
       }
     ]
     syncPolicy = {

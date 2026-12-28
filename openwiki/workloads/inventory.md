@@ -114,6 +114,8 @@ sources:
     resource: repo://clusters/homelab/components/publish-gateway/kustomization.yaml
   - id: openwiki-source-e09d04cd4efdc85eab781573
     resource: repo://clusters/homelab/components/sqlite-online-backup/kustomization.yaml
+  - id: openwiki-source-e3dd3af3cf7d2b0a5e1438f6
+    resource: repo://clusters/homelab/platform/crossplane/values.yaml
   - id: openwiki-source-c071f0a75793c76e7f880496
     resource: repo://clusters/homelab/platform/dns/coredns-configmap.yaml
   - id: openwiki-source-45967fd30b5845212c1a62be
@@ -159,7 +161,7 @@ sources:
 generated: { by: "codex", at: "2026-12-27T14:47:24.441Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-28T06:16:33.512Z
+    at: 2026-12-28T06:20:55.985Z
 ---
 
 # Workload Inventory
@@ -816,7 +818,11 @@ checksum or successful backup Job.
 
 The [Crossplane stack](../../IaC/homelab/us-west-2/apps/platform-crossplane/stack.hcl)
 owns the core chart in `crossplane-system`. Its core and RBAC manager replicas
-are both set to zero. The chart retains its CRDs and RBAC in standby. Preserve
+are both set to zero. Image Updater checks the [shared image pin](../../clusters/homelab/platform/crossplane/values.yaml)
+through the Harbor GHCR proxy with `forceUpdate` because there are no live
+Pods. Match the image selector to the chart release when upgrading. Both
+controllers and their init containers share the pin. The chart retains its
+CRDs and RBAC in standby. Preserve
 those resources when reconciling the Application.
 
 Before adding packages, providers or compositions, review capacity and the
