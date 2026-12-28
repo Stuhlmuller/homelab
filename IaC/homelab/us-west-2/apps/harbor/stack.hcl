@@ -62,15 +62,17 @@ inputs = {
       source_paths = ["clusters/homelab/apps/harbor/values.yaml"]
       helm         = { name = "core.image.repository", tag = "core.image.tag" }
       }, {
-      alias        = "nginx"
-      image_name   = "harbor.stinkyboi.com/homelab/dhi/nginx:1-debian13"
-      source_paths = ["clusters/homelab/apps/harbor/values.yaml"]
-      helm         = { name = "nginx.image.repository", tag = "nginx.image.tag" }
+      alias            = "nginx"
+      use_proxy_reader = true
+      image_name       = "harbor.stinkyboi.com/proxy-dhi/nginx:1-debian13"
+      source_paths     = ["clusters/homelab/apps/harbor/values.yaml"]
+      helm             = { name = "nginx.image.repository", tag = "nginx.image.tag" }
       }, {
-      alias        = "harbor-portal"
-      image_name   = "harbor.stinkyboi.com/homelab/dhi/harbor-portal:2-debian13"
-      source_paths = ["clusters/homelab/apps/harbor/values.yaml"]
-      helm         = { name = "portal.image.repository", tag = "portal.image.tag" }
+      alias            = "harbor-portal"
+      use_proxy_reader = true
+      image_name       = "harbor.stinkyboi.com/proxy-dhi/harbor-portal:2-debian13"
+      source_paths     = ["clusters/homelab/apps/harbor/values.yaml"]
+      helm             = { name = "portal.image.repository", tag = "portal.image.tag" }
       }, {
       alias        = "harbor-jobservice"
       image_name   = "harbor.stinkyboi.com/homelab/dhi/harbor-jobservice:2-debian13"
