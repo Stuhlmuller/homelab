@@ -70,7 +70,7 @@ spec:
             initialDelaySeconds: 30
           env:
             - {name: RACKULA_AUTH_MODE, value: oidc}
-            - {name: RACKULA_TRUST_PROXY, value: "1"}
+            - {name: RACKULA_TRUST_PROXY, value: "true"}
             - {name: DATA_DIR, value: /data}
             - {name: CORS_ORIGIN, value: "https://rackula.stinkyboi.com"}
             - {name: RACKULA_BASE_URL, value: "https://rackula.stinkyboi.com"}
