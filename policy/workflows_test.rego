@@ -1031,3 +1031,23 @@ test_rejects_tailnet_enrollment_outside_exact_reviewed_workflow if {
 		"Tailnet workflow access requires an exact reviewed workflow contract" in deny with input as candidate
 	}
 }
+
+test_public_terragrunt_excludes_argocd_bootstrap if {
+    every name in {"Terragrunt Plan", "Terragrunt Apply"} {
+        candidate := {"name": name, "jobs": {"terragrunt": {"steps": [{
+            "with": {"tg_command": "run --all --filter=!./**/us-west-2/bootstrap/argocd -- plan"},
+        }]}}}
+        violations := deny with input as candidate
+        count(violations) == 0
+    }
+}
+
+test_public_terragrunt_rejects_unfiltered_argocd_bootstrap if {
+    every name in {"Terragrunt Plan", "Terragrunt Apply"} {
+        candidate := {"name": name, "jobs": {"terragrunt": {"steps": [{
+            "with": {"tg_command": "run --all --filter=!./**/us-west-2/bootstrap/argocd/** -- plan"},
+        }]}}}
+        violations := deny with input as candidate
+        sprintf("%s must exclude the trusted Argo CD bootstrap unit", [name]) in violations
+    }
+}

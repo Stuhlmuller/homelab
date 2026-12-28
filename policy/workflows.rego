@@ -960,8 +960,8 @@ deny contains "Cilium route preflight requires the exact reviewed read-only prod
 
 approved_tailnet_kubernetes_workflow if {
 	expected := {
-		"Terragrunt Plan": "986519c17efed5830f3fc705ff832eaff11cfb52199948c29d820cbc86aa1c7b",
-		"Terragrunt Apply": "a3814e09c822f4a6ae5bd07feb949bb8aaf960ae648f2bf7df19104916424e76",
+		"Terragrunt Plan": "984b9c1555ad7862f0b6c69e1f68ea4695deb7be554112b81d9a47859281f16a",
+		"Terragrunt Apply": "f0f2779915a1b1d3aaa35dded7ff3c8b2bde15279c6d8e580a58e6f3591b579a",
 		"AFFiNE Paired Checkpoint": "b0f8d64b1217c410ef848bb7ac60adaa3e0b7f0e8374d06f69d483ce4ce54c84",
 		"Langfuse PostgreSQL Checkpoint": "5d35d85164f69276e32f457ae31609bf52c2fdbed6d0642f7d6e5165d7cdf016",
 		"n8n Paired Checkpoint": "f0d29b24dbb2e1fcd25155909b0dcb2461783a71626dda0b1234bc3acbcc5be4",
@@ -993,4 +993,17 @@ deny contains "Tailnet workflow access requires an exact reviewed workflow contr
 	not approved_cilium_route_preflight
 	not approved_tailnet_kubernetes_workflow
 	not approved_tailnet_harbor_publishers
+}
+
+# Argo CD bootstrap refresh reads Helm release Secrets and can change the
+# controller. Keep it out of both public Terragrunt execution lanes.
+deny contains msg if {
+    name := object.get(input, "name", "")
+    name in {"Terragrunt Plan", "Terragrunt Apply"}
+    some job in object.get(input, "jobs", {})
+    some step in object.get(job, "steps", [])
+    command := object.get(object.get(step, "with", {}), "tg_command", "")
+    contains(command, "run --all")
+    not "--filter=!./**/us-west-2/bootstrap/argocd" in split(command, " ")
+    msg := sprintf("%s must exclude the trusted Argo CD bootstrap unit", [name])
 }

@@ -112,4 +112,5 @@ jobs:
             ${{ steps.apply-range.outputs.args }}
             --filter=!./**/us-west-2/operator
             --filter=!./**/us-west-2/operator/**
+            --filter=!./**/us-west-2/bootstrap/argocd
             -- apply -lock-timeout=5m
