@@ -12,9 +12,10 @@ spec:
       useAnnotations: false
       images:
         - alias: provisioner
-          imageName: harbor.stinkyboi.com/mirror/registry.k8s.io/sig-storage/nfs-subdir-external-provisioner:stable-semver-v4.0.2
+          imageName: harbor.stinkyboi.com/proxy-k8s/sig-storage/nfs-subdir-external-provisioner:stable-semver-v4.0.2
           commonUpdateSettings:
             updateStrategy: digest
+            pullSecret: "pullsecret:argocd/"
           manifestTargets:
             helm:
               name: image.repository

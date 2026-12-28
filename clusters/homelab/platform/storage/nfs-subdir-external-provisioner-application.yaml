@@ -20,9 +20,11 @@ spec:
     targetRevision: 4.0.18
     helm:
       releaseName: nfs-subdir-external-provisioner
-      values: |
+      valuesObject:
+        imagePullSecrets:
+          - name: harbor-proxy-k8s-pull
         image:
-          repository: harbor.stinkyboi.com/mirror/registry.k8s.io/sig-storage/nfs-subdir-external-provisioner
+          repository: harbor.stinkyboi.com/proxy-k8s/sig-storage/nfs-subdir-external-provisioner
           tag: v4.0.2@sha256:63d5e04551ec8b5aae83b6f35938ca5ddc50a88d85492d9731810c31591fa4c9
         nfs:
           server: 10.1.0.2
