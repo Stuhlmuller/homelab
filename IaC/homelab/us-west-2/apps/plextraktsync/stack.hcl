@@ -14,8 +14,10 @@ inputs = {
   image_update = {
     paused = false
     images = [{
-      alias      = "plextraktsync"
-      image_name = "${local.image}:stable-semver-0.36.1"
+      alias = "plextraktsync"
+      # Argo CD omits this image between hourly Jobs.
+      force_update = true
+      image_name   = "${local.image}:stable-semver-0.36.1"
       source_paths = [
         "clusters/homelab/apps/plextraktsync/cronjob.yaml",
       ]
