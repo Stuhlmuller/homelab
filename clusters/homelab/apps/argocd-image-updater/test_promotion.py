@@ -836,10 +836,12 @@ class MediaTests(unittest.TestCase):
                 ):
                     self.assertFalse(p.backups_current(name, 1000))
 
-    def test_mastodon_postgres_waits_for_its_own_restore(self):
+    def test_mastodon_images_wait_for_their_own_restore(self):
         targets = [("mastodon", {}, False)]
         base = "/apis/batch/v1/namespaces/mastodon/cronjobs/mastodon-"
         for repo, tag in (
+            ("proxy-ghcr/mastodon/mastodon", "v4.7.10"),
+            ("proxy-ghcr/mastodon/mastodon-streaming", "v4.7.10"),
             ("mirror/docker.io/library/postgres", "18-bookworm"),
             ("mirror/dhi.io/postgres", "18-debian13"),
         ):

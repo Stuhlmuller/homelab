@@ -677,6 +677,8 @@ SHARED = {
     OPENCLAW: {"openclaw"},
     "proxy-dockerhub/nixos/nix": {"openclaw"},
     PYTHON: PYTHON_HELPERS | {"openclaw", "harbor-runtime", "pinchflat"},
+    "proxy-ghcr/mastodon/mastodon": {"mastodon"},
+    "proxy-ghcr/mastodon/mastodon-streaming": {"mastodon"},
     "mirror/docker.io/library/postgres": {"mastodon"},
     "mirror/dhi.io/postgres:18-debian13": {
         "mastodon",

@@ -1,5 +1,6 @@
 locals {
-  shared = read_terragrunt_config(find_in_parent_folders("stack-defaults.hcl")).locals
+  mastodon_version = "v4.7.10"
+  shared           = read_terragrunt_config(find_in_parent_folders("stack-defaults.hcl")).locals
 }
 
 inputs = {
@@ -15,6 +16,24 @@ inputs = {
   image_update = {
     paused = false
     images = [{
+      alias            = "mastodon"
+      image_name       = "harbor.stinkyboi.com/proxy-ghcr/mastodon/mastodon:${local.mastodon_version}"
+      use_proxy_reader = true
+      force_update     = true
+      source_paths = [
+        "clusters/homelab/apps/mastodon/workloads.yaml",
+        "clusters/homelab/apps/mastodon/prepare-database-job.yaml",
+        "clusters/homelab/apps/mastodon/owner-job.yaml",
+      ]
+      kustomize = { name = "harbor.stinkyboi.com/proxy-ghcr/mastodon/mastodon" }
+      }, {
+      alias            = "streaming"
+      image_name       = "harbor.stinkyboi.com/proxy-ghcr/mastodon/mastodon-streaming:${local.mastodon_version}"
+      use_proxy_reader = true
+      force_update     = true
+      source_paths     = ["clusters/homelab/apps/mastodon/workloads.yaml"]
+      kustomize        = { name = "harbor.stinkyboi.com/proxy-ghcr/mastodon/mastodon-streaming" }
+      }, {
       alias            = "postgres"
       image_name       = "harbor.stinkyboi.com/proxy-dhi/postgres:18-debian13"
       use_proxy_reader = true
