@@ -5,5 +5,5 @@ components:
   - ../../../components/harbor-readers/dhi
 resources:
   - storage.yaml
-  - ../backup
+  - backup
   - postgres-statefulset.yaml
