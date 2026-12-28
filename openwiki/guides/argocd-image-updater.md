@@ -30,10 +30,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/shelfmark/stack.hcl
   - id: openwiki-source-c0298bf2a9abe434d64356e2
     resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf
-generated: { by: "codex", at: "2026-12-27T14:14:46.993Z" }
+generated: { by: "unknown", at: "2026-12-28T05:20:04.544Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-28T04:42:35.320Z
+    at: 2026-12-28T05:20:04.544Z
 ---
 
 # Argo CD Image Updater
@@ -885,7 +885,11 @@ Grafana uses `monitoring/grafana-backup`, Uptime Kuma uses
 [Pocket ID](../runbooks/pocket-id.md#backup-and-recovery) uses
 `pocket-id/pocket-id-postgres-backup` for issuer upgrades.
 [n8n](../architecture/storage-and-state.md#n8n-postgresql-18-migration)
-uses `automation/n8n-postgres-backup`. For a shared CloudNativePG
+uses `automation/n8n-postgres-backup`.
+SyncStorage requires a successful scheduled `automation/syncstorage-postgres-backup`
+within 30 hours for its server, Restic client, CloudNativePG tools and hardened
+PostgreSQL database. The updater can read only that CronJob through the
+SyncStorage backup reader. For a shared CloudNativePG
 client tag, Image Updater checks each active consumer’s backup before promotion.
 The supported jobs include n8n, Pocket ID, `harbor/harbor-postgres-backup` and the LiteLLM restore check below. When media uses the tag, its restore verification must follow its latest backup.
 LiteLLM waits for the [database restore check](../../clusters/homelab/apps/litellm/database/backup/backup.yaml)
@@ -896,7 +900,7 @@ Before enabling another pgvector or Valkey consumer, register its own
 recovery requirement. An unknown active consumer holds that tag.
 Mastodon PostgreSQL (Docker Hub and DHI 18-debian13) waits for `mastodon-backup` and a successful
 `mastodon-restore-verification` started after that backup finished.
-The DHI PostgreSQL 18 tag also checks each active Harbor, LiteLLM, n8n and Pocket ID database backup and the media database backup and restore verification when active.
+The DHI PostgreSQL 18 tag also checks each active Harbor, LiteLLM, n8n, SyncStorage and Pocket ID database backup and the media database backup and restore verification when active.
 These checks exclude [Redis queues](storage-nfs.md#mastodon-redis-recovery).
 OpenClaw runtime, Nix and Python images require `ai/openclaw-runtime-backup`.
 This covers the online SQLite copies. A Python tag shared with Harbor

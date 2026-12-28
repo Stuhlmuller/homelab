@@ -525,6 +525,12 @@ class MediaTests(unittest.TestCase):
             ("proxy-ghcr/kieraneglin/pinchflat", "media", "pinchflat-database-backup"),
             ("proxy-ghcr/maintainerr/maintainerr", "media", "maintainerr-config-backup"),
             ("proxy-ghcr/n8n-io/n8n", "automation", "n8n-postgres-backup"),
+            (
+                "proxy-ghcr/mozilla-services/syncstorage-rs/syncserver-postgres",
+                "automation",
+                "syncstorage-postgres-backup",
+            ),
+            ("proxy-dockerhub/restic/restic", "automation", "syncstorage-postgres-backup"),
             ("proxy-ghcr/berriai/litellm-database", "ai", "litellm-postgres-backup"),
             ("homelab/homelab-harbor-core", "harbor", "harbor-postgres-backup"),
             ("homelab/dhi/harbor-registry", "harbor", "harbor-postgres-backup"),
@@ -694,6 +700,7 @@ class MediaTests(unittest.TestCase):
             "litellm-postgres": "ai/cronjobs/litellm-postgres-backup",
             "media-postgres": "media/cronjobs/media-postgres-backup",
             "n8n-postgres": "automation/cronjobs/n8n-postgres-backup",
+            "syncstorage": "automation/cronjobs/syncstorage-postgres-backup",
             "harbor-runtime": "harbor/cronjobs/harbor-postgres-backup",
             "pocket-id": "pocket-id/cronjobs/pocket-id-postgres-backup",
         }
@@ -797,7 +804,9 @@ class MediaTests(unittest.TestCase):
     def test_hardened_postgres_requires_each_active_writer(self):
         repo, tag = "mirror/dhi.io/postgres", "18-debian13"
         databases = {"mastodon", "media-postgres"}
-        archives = {"harbor-runtime", "litellm-postgres", "n8n-postgres", "pocket-id"}
+        archives = {
+            "harbor-runtime", "litellm-postgres", "n8n-postgres", "pocket-id", "syncstorage"
+        }
         targets = [(name, {}, False) for name in databases | archives]
         self.assertEqual(p.require_recovery(repo, tag, self.new, targets), self.new)
         for target in targets:
