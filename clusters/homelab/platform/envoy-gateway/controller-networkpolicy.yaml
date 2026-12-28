@@ -127,6 +127,14 @@ spec:
             gateway.envoyproxy.io/owning-gateway-namespace: immich
             io.cilium.k8s.policy.serviceaccount: envoy-immich-immich-22f06236
         - matchLabels:
+            gateway.envoyproxy.io/owning-gateway-name: adventurelog
+            gateway.envoyproxy.io/owning-gateway-namespace: adventurelog
+            io.cilium.k8s.policy.serviceaccount: envoy-adventurelog-adventurelog-8bb62b7a
+        - matchLabels:
+            gateway.envoyproxy.io/owning-gateway-name: rackula
+            gateway.envoyproxy.io/owning-gateway-namespace: rackula
+            io.cilium.k8s.policy.serviceaccount: envoy-rackula-rackula-ce27667a
+        - matchLabels:
             gateway.envoyproxy.io/owning-gateway-name: dawarich
             gateway.envoyproxy.io/owning-gateway-namespace: dawarich
             io.cilium.k8s.policy.serviceaccount: envoy-dawarich-dawarich-6ffef9fe

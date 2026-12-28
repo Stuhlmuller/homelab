@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ba95ba843548ab62090ae1a6e8a14d36dcc9c2588f8427cc65d23e65af7f3f59",
+  "pageVersion": "sha256:b6e66f3e425ff0f710902b93e38881bc5e9c02a384d12d1d34bf7200c3e52d19",
   "claims": [
     {
       "id": "claim_eebb6e260d1b42ba921ae81721b86b1e",
@@ -66,7 +66,7 @@
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/homepage/access.json",
-          "version": "repo-file-v1:sha256:e89c7e6f45264af238630c1ec1306d9ba40d520dae5a18591e3024c4cc61de75"
+          "version": "repo-file-v1:sha256:c05290b3bf477d13b419fa514c1b7a04fa714be26d15d599baff1f4611a5d9a0"
         },
         {
           "resource": "repo://scripts/pocket-id-clients.py",
@@ -80,7 +80,7 @@
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/homepage/access.json",
-          "version": "repo-file-v1:sha256:e89c7e6f45264af238630c1ec1306d9ba40d520dae5a18591e3024c4cc61de75"
+          "version": "repo-file-v1:sha256:c05290b3bf477d13b419fa514c1b7a04fa714be26d15d599baff1f4611a5d9a0"
         },
         {
           "resource": "repo://clusters/homelab/apps/homepage/catalog.cjs",
@@ -123,6 +123,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-28T04:59:58.167Z"
+    "at": "2026-12-28T17:00:32.303Z"
   }
 }

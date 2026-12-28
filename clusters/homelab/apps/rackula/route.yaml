@@ -1,0 +1,35 @@
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+  name: rackula
+  namespace: rackula
+spec:
+  targetRefs:
+    - {group: gateway.networking.k8s.io, kind: Gateway, name: rackula}
+  path:
+    escapedSlashesAction: RejectRequest
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: rackula
+  namespace: rackula
+  annotations:
+    gethomepage.dev/name: Rackula
+    gethomepage.dev/group: Utilities
+    gethomepage.dev/icon: rackula.png
+    gethomepage.dev/description: Rack layouts
+    gethomepage.dev/href: https://rackula.stinkyboi.com
+spec:
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: rackula
+      sectionName: https
+  hostnames: [rackula.stinkyboi.com]
+  rules:
+    - matches:
+        - path: {type: PathPrefix, value: /}
+      timeouts: {request: 0s, backendRequest: 0s}
+      backendRefs:
+        - {group: "", kind: Service, name: rackula, port: 8080, weight: 1}

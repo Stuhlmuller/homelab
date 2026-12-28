@@ -117,6 +117,12 @@ spec:
             io.cilium.k8s.policy.serviceaccount: envoy-immich-immich-22f06236
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+            io.cilium.k8s.policy.serviceaccount: envoy-adventurelog-adventurelog-8bb62b7a
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+            io.cilium.k8s.policy.serviceaccount: envoy-rackula-rackula-ce27667a
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
             io.cilium.k8s.policy.serviceaccount: envoy-dawarich-dawarich-6ffef9fe
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: envoy-gateway-system
@@ -150,6 +156,12 @@ spec:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: home-assistant
             io.cilium.k8s.policy.serviceaccount: home-assistant
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: adventurelog
+            io.cilium.k8s.policy.serviceaccount: adventurelog
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: rackula
+            io.cilium.k8s.policy.serviceaccount: rackula
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: dawarich
             io.cilium.k8s.policy.serviceaccount: dawarich

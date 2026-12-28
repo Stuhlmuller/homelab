@@ -11,6 +11,14 @@ patches:
         value:
           fromEndpoints:
             - matchLabels:
+                k8s:io.kubernetes.pod.namespace: adventurelog
+                io.cilium.k8s.policy.serviceaccount: adventurelog
+                app.kubernetes.io/name: adventurelog
+            - matchLabels:
+                k8s:io.kubernetes.pod.namespace: rackula
+                io.cilium.k8s.policy.serviceaccount: rackula
+                app.kubernetes.io/name: rackula
+            - matchLabels:
                 k8s:io.kubernetes.pod.namespace: dawarich
                 io.cilium.k8s.policy.serviceaccount: dawarich
                 app.kubernetes.io/name: dawarich
@@ -104,6 +112,8 @@ patches:
           from:
             - source:
                 principals:
+                  - cluster.local/ns/adventurelog/sa/adventurelog
+                  - cluster.local/ns/rackula/sa/rackula
                   - cluster.local/ns/dawarich/sa/dawarich
                   - cluster.local/ns/envoy-gateway-system/sa/envoy-media-radarr-f1e44e77
                   - cluster.local/ns/envoy-gateway-system/sa/envoy-media-maintainerr-febc77d8

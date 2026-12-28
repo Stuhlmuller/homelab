@@ -1,0 +1,128 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: adventurelog
+  namespace: adventurelog
+spec:
+  selector:
+    app.kubernetes.io/name: adventurelog
+  ports:
+    - {name: http, port: 80}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: adventurelog
+  namespace: adventurelog
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: adventurelog
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: adventurelog
+    spec:
+      serviceAccountName: adventurelog
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 70
+      imagePullSecrets:
+        - name: harbor-proxy-ghcr-pull
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        fsGroup: 65534
+        seccompProfile: {type: RuntimeDefault}
+      # Run the upstream management commands without creating a password-based admin.
+      initContainers:
+        - name: migrate
+          image: &image harbor.stinkyboi.com/proxy-ghcr/seanmorley15/adventurelog:v0.14.0@sha256:9b375cba3ba49cca2d020c0b0b6932a3153d8e3dbc08075c1c9384bfd4797807
+          command: &launch
+            - /bin/sh
+            - -ec
+            - |
+              POSTGRES_PASSWORD=$(cat /run/credentials/POSTGRES_PASSWORD)
+              SECRET_KEY=$(cat /run/credentials/SECRET_KEY)
+              test -n "$POSTGRES_PASSWORD"
+              test -n "$SECRET_KEY"
+              export POSTGRES_PASSWORD SECRET_KEY
+              exec "$@"
+            - --
+          args: [python3, manage.py, migrate, --noinput]
+          workingDir: /code
+          securityContext: &restricted
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          env: &environment
+            - {name: PGHOST, value: adventurelog-postgres}
+            - {name: POSTGRES_DB, value: adventurelog}
+            - {name: POSTGRES_USER, value: postgres}
+            - {name: SITE_URL, value: "https://adventurelog.stinkyboi.com"}
+            - {name: ORIGIN, value: "$(SITE_URL)"}
+            - {name: FRONTEND_URL, value: "$(SITE_URL)"}
+            - {name: PUBLIC_URL, value: "$(SITE_URL)"}
+            - {name: CSRF_TRUSTED_ORIGINS, value: "$(SITE_URL)"}
+            - {name: PUBLIC_SERVER_URL, value: "http://127.0.0.1:8000"}
+            - {name: PORT, value: "3000"}
+            - {name: DEBUG, value: "False"}
+            - {name: DISABLE_REGISTRATION, value: "true"}
+            - {name: SOCIALACCOUNT_ALLOW_SIGNUP, value: "true"}
+            - {name: FORCE_SOCIALACCOUNT_LOGIN, value: "true"}
+            - {name: GUNICORN_WORKERS, value: "1"}
+            - {name: WORKER_CONCURRENCY, value: "1"}
+          resources:
+            requests: {cpu: 150m, memory: 512Mi}
+            limits: {cpu: "1", memory: 1Gi}
+          volumeMounts: &mounts
+            - {name: credentials, mountPath: /run/credentials, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+            - {name: run, mountPath: /run}
+            - {name: logs, mountPath: /var/log/nginx}
+            - {name: nginx, mountPath: /var/lib/nginx}
+            - {name: media, mountPath: /code/media}
+        - name: countries
+          image: *image
+          command: *launch
+          args: [python3, manage.py, download_countries]
+          workingDir: /code
+          securityContext: *restricted
+          env: *environment
+          resources:
+            requests: {cpu: 250m, memory: 2Gi}
+            limits: {cpu: "1", memory: 3Gi}
+          volumeMounts: *mounts
+      containers:
+        - name: adventurelog
+          image: *image
+          command: *launch
+          args: [supervisord, -c, /aio/supervisord.conf, -l, /tmp/supervisord.log, -j, /tmp/supervisord.pid]
+          workingDir: /code
+          securityContext: *restricted
+          env: *environment
+          ports:
+            - {name: http, containerPort: 80}
+          livenessProbe:
+            tcpSocket: {port: http}
+            periodSeconds: 30
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+          resources:
+            requests: {cpu: 250m, memory: 1Gi}
+            limits: {cpu: "2", memory: 2Gi}
+          volumeMounts: *mounts
+      volumes:
+        - {name: tmp, emptyDir: {}}
+        - {name: run, emptyDir: {}}
+        - {name: logs, emptyDir: {}}
+        - {name: nginx, emptyDir: {}}
+        - name: media
+          persistentVolumeClaim:
+            claimName: adventurelog-media
+        - name: credentials
+          secret:
+            secretName: adventurelog
+            defaultMode: 0440

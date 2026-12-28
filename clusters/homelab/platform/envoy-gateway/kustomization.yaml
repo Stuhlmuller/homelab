@@ -10,6 +10,8 @@ resources:
   - pocket-id-listener-policy.yaml
   - uptime-kuma
   - immich
+  - adventurelog
+  - rackula
   - dawarich
   - home-assistant
   - adguard-admin

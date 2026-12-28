@@ -1,0 +1,13 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: adventurelog-tailnet
+  namespace: envoy-gateway-system
+  annotations:
+    homelab.rst.io/proxy-service-account: envoy-adventurelog-adventurelog-8bb62b7a
+spec:
+  podSelector:
+    matchLabels:
+      gateway.envoyproxy.io/owning-gateway-name: adventurelog
+      gateway.envoyproxy.io/owning-gateway-namespace: adventurelog
+  policyTypes: [Ingress, Egress]

@@ -1,0 +1,35 @@
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+  name: adventurelog
+  namespace: adventurelog
+spec:
+  targetRefs:
+    - {group: gateway.networking.k8s.io, kind: Gateway, name: adventurelog}
+  path:
+    escapedSlashesAction: RejectRequest
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: adventurelog
+  namespace: adventurelog
+  annotations:
+    gethomepage.dev/name: AdventureLog
+    gethomepage.dev/group: Utilities
+    gethomepage.dev/icon: adventurelog.png
+    gethomepage.dev/description: Travel journal
+    gethomepage.dev/href: https://adventurelog.stinkyboi.com
+spec:
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: adventurelog
+      sectionName: https
+  hostnames: [adventurelog.stinkyboi.com]
+  rules:
+    - matches:
+        - path: {type: PathPrefix, value: /}
+      timeouts: {request: 0s, backendRequest: 0s}
+      backendRefs:
+        - {group: "", kind: Service, name: adventurelog, port: 80, weight: 1}

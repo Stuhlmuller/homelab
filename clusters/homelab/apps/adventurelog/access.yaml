@@ -1,0 +1,162 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  namespace: adventurelog
+  name: adventurelog
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  namespace: adventurelog
+  name: adventurelog-postgres
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+automountServiceAccountToken: false
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  namespace: adventurelog
+  name: adventurelog-strict
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+spec:
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  namespace: adventurelog
+  name: adventurelog-default-deny
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+spec: {}
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  namespace: adventurelog
+  name: adventurelog-gateway
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: adventurelog
+  rules:
+    - from:
+        - source:
+            principals: [cluster.local/ns/envoy-gateway-system/sa/envoy-adventurelog-adventurelog-8bb62b7a]
+      to:
+        - operation:
+            ports: ["80"]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  namespace: adventurelog
+  name: adventurelog-postgres
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: adventurelog-postgres
+  rules:
+    - from:
+        - source:
+            principals: [cluster.local/ns/adventurelog/sa/adventurelog]
+      to:
+        - operation:
+            ports: ["5432"]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  namespace: adventurelog
+  name: adventurelog-default-deny
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  namespace: adventurelog
+  name: adventurelog
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: adventurelog
+      io.cilium.k8s.policy.serviceaccount: adventurelog
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+            gateway.envoyproxy.io/owning-gateway-name: adventurelog
+            gateway.envoyproxy.io/owning-gateway-namespace: adventurelog
+            io.cilium.k8s.policy.serviceaccount: envoy-adventurelog-adventurelog-8bb62b7a
+      toPorts:
+        - ports: &hbone [{port: "15008", protocol: TCP}]
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+            gateway.envoyproxy.io/owning-gateway-name: pocket-id
+            io.cilium.k8s.policy.serviceaccount: envoy-pocket-id-pocket-id-5d82c5fb
+      toPorts:
+        - ports: *hbone
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+            io.cilium.k8s.policy.serviceaccount: coredns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toFQDNs:
+        - matchName: raw.githubusercontent.com
+        - matchName: flagcdn.com
+      toPorts:
+        - ports: [{port: "443", protocol: TCP}]
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: adventurelog
+            app.kubernetes.io/name: adventurelog-postgres
+            io.cilium.k8s.policy.serviceaccount: adventurelog-postgres
+      toPorts:
+        - ports: *hbone
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  namespace: adventurelog
+  name: adventurelog-datastores
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+spec:
+  endpointSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values: [adventurelog-postgres]
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: adventurelog
+            app.kubernetes.io/name: adventurelog
+            io.cilium.k8s.policy.serviceaccount: adventurelog
+      toPorts:
+        - ports: [{port: "15008", protocol: TCP}]

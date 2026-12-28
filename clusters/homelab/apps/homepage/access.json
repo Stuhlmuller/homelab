@@ -1,5 +1,6 @@
 {
   "adguard-admin": ["infrastructure-admins"],
+  "adventurelog": ["infrastructure-admins"],
   "affine": ["homelab-users"],
   "argocd": ["infrastructure-admins"],
   "bazarr": ["media-admins"],
@@ -18,6 +19,7 @@
   "pinchflat": ["media-admins"],
   "plex": ["media-admins", "homelab-users"],
   "prowlarr": ["media-admins"],
+  "rackula": ["infrastructure-admins"],
   "radarr": ["media-admins"],
   "seerr": ["media-admins", "homelab-users"],
   "shelfmark": ["media-admins", "homelab-users"],

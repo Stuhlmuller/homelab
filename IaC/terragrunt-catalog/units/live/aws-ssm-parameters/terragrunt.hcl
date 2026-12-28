@@ -929,6 +929,35 @@ inputs = {
         special = false
       }
     }
+    "/homelab/adventurelog/postgres-password" = {
+      description = "AdventureLog postgres password."
+      generated = {
+        length  = 40
+        special = false
+      }
+    }
+    "/homelab/adventurelog/secret-key" = {
+      description = "AdventureLog secret key."
+      generated = {
+        length  = 64
+        special = false
+      }
+    }
+    "/homelab/adventurelog/oidc-client-secret" = {
+      description   = "AdventureLog confidential client secret issued by Pocket ID."
+      initial_value = local.placeholder
+    }
+    "/homelab/rackula/session-secret" = {
+      description = "Rackula session secret."
+      generated = {
+        length  = 64
+        special = false
+      }
+    }
+    "/homelab/rackula/oidc-client-secret" = {
+      description   = "Rackula confidential client secret issued by Pocket ID."
+      initial_value = local.placeholder
+    }
     "/homelab/dawarich/oidc-client-secret" = {
       description   = "Dawarich confidential client secret issued by Pocket ID."
       initial_value = local.placeholder

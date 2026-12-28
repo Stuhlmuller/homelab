@@ -1,0 +1,91 @@
+apiVersion: v1
+kind: Service
+metadata:
+  namespace: adventurelog
+  name: adventurelog-postgres
+spec:
+  selector:
+    app.kubernetes.io/name: adventurelog-postgres
+  ports:
+    - {name: tcp-postgres, port: 5432}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  namespace: adventurelog
+  name: adventurelog-postgres
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  serviceName: adventurelog-postgres
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: adventurelog-postgres
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: adventurelog-postgres
+    spec:
+      serviceAccountName: adventurelog-postgres
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60
+      imagePullSecrets:
+        - name: harbor-proxy-dockerhub-pull
+      securityContext:
+        runAsNonRoot: true
+        # PostgreSQL requires its process UID to match the QNAP export's mapped owner.
+        runAsUser: 65534
+        runAsGroup: 65534
+        fsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: postgres
+          image: harbor.stinkyboi.com/proxy-dockerhub/postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6
+          env:
+            - {name: POSTGRES_DB, value: adventurelog}
+            - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
+            - {name: POSTGRES_INITDB_ARGS, value: --data-checksums}
+            - {name: POSTGRES_PASSWORD_FILE, value: /run/adventurelog-secrets/POSTGRES_PASSWORD}
+          ports:
+            - {name: postgres, containerPort: 5432}
+          readinessProbe:
+            exec:
+              command: [pg_isready, -h, "127.0.0.1", -U, postgres, -d, adventurelog]
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command: [pg_isready, -h, "127.0.0.1", -U, postgres, -d, adventurelog]
+            periodSeconds: 10
+            failureThreshold: 12
+          resources:
+            requests: {cpu: 125m, memory: 256Mi}
+            limits: {cpu: "1", memory: 1Gi}
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+            - {name: socket, mountPath: /var/run/postgresql}
+            - {name: credentials, mountPath: /run/adventurelog-secrets, readOnly: true}
+            - {name: data, mountPath: /var/lib/postgresql/data}
+            - {name: shared-memory, mountPath: /dev/shm}
+      volumes:
+        - {name: tmp, emptyDir: {}}
+        - {name: socket, emptyDir: {}}
+        - name: credentials
+          secret:
+            secretName: adventurelog
+            defaultMode: 0440
+            items:
+              - {key: POSTGRES_PASSWORD, path: POSTGRES_PASSWORD}
+        - name: data
+          persistentVolumeClaim:
+            claimName: adventurelog-postgres
+        - name: shared-memory
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Gi
