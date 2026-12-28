@@ -37,7 +37,7 @@ metadata:
   namespace: cordium-storage
   name: cordium-local-path-helper
 imagePullSecrets:
-  - name: harbor-proxy-dhi-pull
+  - name: harbor-proxy-dockerhub-pull
 automountServiceAccountToken: false
 ---
 apiVersion: networking.k8s.io/v1

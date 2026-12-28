@@ -28,15 +28,17 @@ inputs = {
         kustomize      = {}
       }
     ]
-    # Preserve only Image Updater's two Helm overrides on each provisioner.
+    # Only the local provisioner launches helper Pods.
     ignoreDifferences = [for child in ["cordium-local-path-provisioner", "nfs-subdir-external-provisioner"] : {
       group     = "argoproj.io"
       kind      = "Application"
       name      = child
       namespace = "argocd"
-      jqPathExpressions = [
+      jqPathExpressions = concat([
         ".spec.source.helm.parameters[]? | select(.name == \"image.repository\" or .name == \"image.tag\")"
-      ]
+        ], child == "cordium-local-path-provisioner" ? [
+        ".spec.source.helm.parameters[]? | select(.name == \"helperImage.repository\" or .name == \"helperImage.tag\")"
+      ] : [])
     }]
     syncPolicy = {
       syncOptions = ["CreateNamespace=false", "RespectIgnoreDifferences=true"]

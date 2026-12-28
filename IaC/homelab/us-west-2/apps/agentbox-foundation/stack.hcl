@@ -15,7 +15,8 @@ inputs = {
       name      = "agentbox-local-path-provisioner"
       namespace = "argocd"
       jqPathExpressions = [
-        ".spec.source.helm.parameters[]? | select(.name == \"image.repository\" or .name == \"image.tag\")"
+        ".spec.source.helm.parameters[]? | select(.name == \"image.repository\" or .name == \"image.tag\")",
+        ".spec.source.helm.parameters[]? | select(.name == \"helperImage.repository\" or .name == \"helperImage.tag\")"
       ]
     }]
     syncPolicy = {

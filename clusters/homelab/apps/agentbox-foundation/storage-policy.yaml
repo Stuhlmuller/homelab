@@ -27,7 +27,7 @@ metadata:
   name: agentbox-local-path-helper
   namespace: agentbox-storage
 imagePullSecrets:
-  - name: harbor-proxy-dhi-pull
+  - name: harbor-proxy-dockerhub-pull
 automountServiceAccountToken: false
 ---
 apiVersion: networking.k8s.io/v1
