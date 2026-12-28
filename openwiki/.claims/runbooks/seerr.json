@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ca2a59594218927ca4139e419324fc74fc7c87b57c3d5c3dbd928a4ec635a8a3",
+  "pageVersion": "sha256:2b1620f5bdd91a494d5f86f30b6bf4cae866bbaaa0a18b03190416ca7eafd570",
   "claims": [
     {
       "id": "claim_c2dc46dbbe1843ca9afa5cfe77449424",
@@ -58,19 +58,15 @@
     },
     {
       "id": "claim_28586e5234004d2ba510a7eb468d978b",
-      "statement": "Seerr pins the Docker Hub OIDC preview through Harbor and registers a native Pocket ID client for media-users.",
+      "statement": "Seerr pins the Docker Hub OIDC preview through Harbor and registers a native Pocket ID client for media-admins and homelab-users.",
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/seerr/values.yaml#L57-L58",
           "version": "repo-lines-v1:sha256:fc3b0fee6d816547a4195b6118479d3f59c46bce75a35b444cf62e8c765ca7f7:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTc0NzcxMzJjYmU0ODAzY2E3YjM2Mzk1YzkyNDFjNTZhYTNiMGYyZTQ2ZDYzMjE0ZTMwNTVjZDkzODhmYTVkYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2QxZGU5OWFmMTA0M2UyOTJjNTc5ZTlmYTJmMjNjYjkwNzA4MjQ0ZTlmNjc4MDU4YWM2MTBkZWU2NzhlZjE3YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODFlZjQ1ZjFmMThhYmZiYTJhOWUwNDhjNzc1YjEzZjg3OTEyM2Y2YjZkZTI0MDIwZmM3YjkwZmEyYzg0ZjUyZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTQzYWU3MDcwMWUzZDdkM2U5MTUwMjg2YTlmMzkyZGJlMTkzYWE4NzY4Mjc0ZjNkZTc4MTM0YzY2OGRmNTcwYSJ9"
         },
         {
-          "resource": "repo://scripts/pocket-id-clients.py#L165-L167",
-          "version": "repo-lines-v1:sha256:dc3212642f4eaa1645c489c9452b80175449e0d538b1eea19c3a1209b991e528:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjFiOTgzNDJhNjU4ZjljOTEyYzNiNjZjNzk0MWM5MjI1YTQ0ZTIzYzMxZjZhNTdiNGU5NTNiOTUwMTIwNGQ0YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDY4ZDFhYTExMjg0ZDc4NDE1NTllZmUyOWM2Y2M0ZmU2MTNlZGExYWY4YTRhMTU2OGQwMmRjNzVhMmY3NDkwYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzYxNmE4NmZiNGIyYTU3YjFkNDAzNjE1NmQwMWVkMTZkMDA5YTU3YzFlYjQzOTY5MWE2Njc0MGNkZmVhZDBjNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzM1NjdjYWM3YTJiNzNmYmI5NDQxZjExMGY0ZGFiYTdmYzRlNjRlYzQyNDFlZTNjNDczZDIzOTkzMDc2ZjgyZiJ9"
-        },
-        {
-          "resource": "repo://scripts/pocket-id-clients.py#L8-L11",
-          "version": "repo-lines-v1:sha256:120bb4d3454e61f7dd58e35ec5a51d5973d6d357a44060905d72693604f28722:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmFiMWFmNjY2OTJlMTJkNWJmYTRhMTNkNGU1YmQxN2ZlYjkzY2ZjNDdhN2IxYWZjMTgyMDI2YTE4NDhmODIzZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjk0MTZlMDlmNzhiYTMxNmMwMzI1NjgyMTNiODU1ZWU3NTZlNDE1NjVkOTE4ZjA5NTE5YzgxZmQ2MjBmNDA2MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjdiOTM1ZmM5YmExZThlMWNiM2E1NTg3Y2QzMDdkN2ZiNGU5NjE4MGQ1NWZkZmRiYzRiZjhlMDIzODBkZDQ4YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2RmMzg4NDQ4YTM2MDgwODg4ZGU3MjQ1ODQ2ODNiNWU5ZTBkMDk5MTk5OGFmNzk0MzQ1ZDcyNjk2ZmU3OTRhMiJ9"
+          "resource": "repo://scripts/pocket-id-clients.py",
+          "version": "repo-file-v1:sha256:c9d7c3a48388739e8734bca2e2a5b2f54693130645d3e6d0be06b329a0d1e167"
         }
       ]
     },
@@ -145,6 +141,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T18:45:39.243Z"
+    "at": "2026-12-28T04:26:44.763Z"
   }
 }

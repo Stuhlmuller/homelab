@@ -133,7 +133,7 @@ spec:
             - {name: OIDC_CLIENT_ID, value: homelab-opengym}
             - {name: OIDC_LABEL, value: Pocket ID}
             - {name: OIDC_SCOPES, value: "openid profile groups"}
-            - {name: OIDC_ALLOWED_GROUPS, value: gym-users}
+            - {name: OIDC_ALLOWED_GROUPS, value: homelab-users}
             - {name: OIDC_ONLY, value: "0"}
             - {name: FIRST_USER_ADMIN, value: "0"}
             - {name: OIDC_REDIRECT_URI, value: "https://gym.stinkyboi.com/api/oidc/callback"}

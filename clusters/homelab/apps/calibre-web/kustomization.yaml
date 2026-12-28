@@ -51,7 +51,7 @@ patches:
         authorization:
           defaultAction: Deny
           rules:
-            - name: media-admins
+            - name: library-readers
               action: Allow
               principal:
                 jwt:
@@ -59,7 +59,7 @@ patches:
                   claims:
                     - name: client_groups
                       valueType: StringArray
-                      values: [media-admins]
+                      values: [media-admins, homelab-users]
   - target: {group: gateway.envoyproxy.io, kind: EnvoyProxy}
     patch: |-
       apiVersion: gateway.envoyproxy.io/v1alpha1

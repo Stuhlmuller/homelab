@@ -5,7 +5,7 @@ browse, read, or download EPUBs. The deployment runs Calibre-Web Automated,
 which bundles Calibre's library tools and the browser interface in one
 workload.
 
-Sign in with Pocket ID using an account in `media-admins`. The private
+Sign in with Pocket ID using an account in `homelab-users` or `media-admins`. The private
 Gateway verifies the issuer, client audience, and group, then passes the
 Pocket ID subject to Calibre-Web. The first sign-in creates a library
 account with reading and downloading permissions. Use the

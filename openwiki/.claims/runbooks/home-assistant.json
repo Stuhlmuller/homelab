@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1b4ca956ab605720675f0d3778081b17c0e5251e10629a6ba180f13e093dd17d",
+  "pageVersion": "sha256:e74c23d33c901d3be007cbaf71dc8787a65de1703c733fb066bca1cfc62aa05b",
   "claims": [
     {
       "id": "claim_637038363f9d4157a23dad6603461059",
@@ -33,10 +33,20 @@
           "version": "repo-lines-v1:sha256:bcd0d7bdcdd61b9aa8608cdbc85fe79db6975fc3375cb77c5882f5edb4c8b388:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzI0ZWE5MWZiNTQyMDRhYmYzYWFhNTg4M2I1NTA4ZjliMWVmM2E3NDIzNjAxOTY0NTQwMDVhODRjZTY4YTVlZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmVkODUxMjQ5OTc3YzE1ZTk1YmQ2ZGIzMGE4ZDViZmVmNGUyNzYwMjk1YzliYWVlNzQ4MjI1MmJiNzgyNmVlNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGM3OWNlZjU3YmI0YmZiNTVmNGQzOWU0NWExZTQyMTQ4NGJhZTUzM2Q4ZWM0YTk0ZDAyYjdiNTk2ODkzMTg3MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTE1NjkwYmY2ZTVkM2RmMTcxZjQxZjEyOGEzYTBiYWQxMmI4NGIxMTg1M2NhODM4OWZiMGUxNWEzNWVmYjg0YSJ9"
         }
       ]
+    },
+    {
+      "id": "claim_d53586015bff4d9bb1003feae7c6e438",
+      "statement": "Home Assistant maps homelab-users to the user role and requires an existing account with automatic linking disabled.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/home-assistant/kustomization.yaml",
+          "version": "repo-file-v1:sha256:3953d54489fc1626f07f2b0d5afaaf5e3718bd56fdb3c21b866d4c338d31d77b"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T07:12:41.562Z"
+    "at": "2026-12-28T04:26:44.763Z"
   }
 }

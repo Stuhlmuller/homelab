@@ -24,10 +24,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/seerr/stack.hcl
   - id: openwiki-source-2920a01be3fb4c9b893d1acd
     resource: repo://scripts/pocket-id-clients.py
-generated: { by: "codex", at: "2026-12-26T23:30:30.279Z" }
+generated: { by: "codex", at: "2026-12-28T04:26:44.763Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T18:45:39.243Z
+    at: 2026-12-28T04:26:44.763Z
 ---
 
 # Seerr
@@ -45,9 +45,9 @@ still uses the stable GHCR image. The [image updater](../../IaC/homelab/us-west-
 tracks `preview-new-oidc` by digest. Before switching channels, verify the
 target release supports linked accounts and test its migrations.
 
-Register the confidential client with `scripts/pocket-id-clients.py --seerr`
+Register the confidential client with `scripts/pocket-id-clients.py --seerr --approved-user UUID`
 using the [registration procedure](pocket-id.md#client-registration).
-The client restricts access to `media-users`. With the writer stopped, set
+The client restricts access to `media-admins` and `homelab-users`. With the writer stopped, set
 `main.applicationUrl` to `https://seerr.stinkyboi.com` and enable
 `main.oidcLogin` in the retained settings. Configure `oidc.providers` with
 slug `pocket-id`, name `Pocket ID`, issuerUrl `https://id.stinkyboi.com`,
