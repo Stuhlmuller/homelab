@@ -368,3 +368,43 @@ run "operator_proxy_ownership" {
     error_message = "Only the operator chart may receive proxy image parameters."
   }
 }
+
+run "webhook_certgen" {
+  command = plan
+  variables {
+    image_update = {
+      images = [{
+        alias            = "webhook-certgen"
+        image_name       = "harbor.stinkyboi.com/proxy-ghcr/jkroepke/kube-webhook-certgen:1.8.2"
+        source_paths     = ["clusters/homelab/apps/test/values.yaml"]
+        use_proxy_reader = true
+        force_update     = true
+        helm             = { tag = "prometheusOperator.admissionWebhooks.patch.image.tag" }
+      }]
+    }
+  }
+  assert {
+    condition = (
+      keys(local.image_updater_manifest.spec.applicationRefs[0].images[0].manifestTargets.helm) == ["tag"] &&
+      local.image_updater_manifest.spec.applicationRefs[0].images[0].commonUpdateSettings.pullSecret == format("%s:%s/%s", "pullsecret", var.manifest.metadata.namespace, "harbor-proxy-ghcr-pull") &&
+      local.image_updater_manifest.spec.applicationRefs[0].images[0].commonUpdateSettings.forceUpdate
+    )
+    error_message = "Hook discovery must use the scoped reader and preserve the chart repository."
+  }
+}
+
+run "reject_certgen_operator_override" {
+  command = plan
+  variables {
+    image_update = {
+      images = [{
+        alias            = "webhook-certgen"
+        image_name       = "harbor.stinkyboi.com/proxy-ghcr/jkroepke/kube-webhook-certgen:1.8.2"
+        source_paths     = ["clusters/homelab/apps/test/values.yaml"]
+        use_proxy_reader = true
+        helm             = { tag = "prometheusOperator.image.tag" }
+      }]
+    }
+  }
+  expect_failures = [var.image_update]
+}

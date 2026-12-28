@@ -65,11 +65,11 @@
       "completedRunId": "5479be5d-aff7-4a22-bb2e-20fee795115c"
     },
     "/openwiki/guides/argocd-image-updater.md": {
+      "gitHead": "8c7f8095ccaac7643bae0e5f89d1aa59d4352425",
+      "sourceFingerprint": "sha256:e2459e642dd229fad27e73d0d9f541ad6201f9b6e33aef39f7ed2aac6649ee8c",
       "pageVersion": "sha256:67266e95e728ae22e96d1191f6d86b11414e2f036e5bbef83cf2e7facffc899e",
       "completedBy": "unknown",
-      "completedRunId": "b7db46da-264d-4684-bb24-f1aa43a728ee",
-      "gitHead": "8c7f8095ccaac7643bae0e5f89d1aa59d4352425",
-      "sourceFingerprint": "sha256:e2459e642dd229fad27e73d0d9f541ad6201f9b6e33aef39f7ed2aac6649ee8c"
+      "completedRunId": "b7db46da-264d-4684-bb24-f1aa43a728ee"
     },
     "/openwiki/guides/arr-playback-policy.md": {
       "gitHead": "a3d39823d95c85cdb216cc685beaf518b396cfc7",

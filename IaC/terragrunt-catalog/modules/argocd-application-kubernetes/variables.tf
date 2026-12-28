@@ -81,7 +81,13 @@ variable "image_update" {
           image.helm.spec != "" && image.helm.name == null && image.helm.tag == null
           ) : (
           (try(length(image.helm.name) > 0, false) || (
-            image.helm.name == null && can(regex("^harbor[.]stinkyboi[.]com/((mirror/dhi[.]io|proxy-dhi)/(prometheus|alertmanager|kube-state-metrics)|proxy-dockerhub/(grafana/grafana|curlimages/curl)|proxy-quay/prometheus-operator/(prometheus-operator|prometheus-config-reloader)):", image.image_name))
+            image.helm.name == null && (
+              (image.use_proxy_reader &&
+                startswith(image.image_name, "harbor.stinkyboi.com/proxy-ghcr/jkroepke/kube-webhook-certgen:") &&
+                image.helm.tag == "prometheusOperator.admissionWebhooks.patch.image.tag"
+              ) ||
+              can(regex("^harbor[.]stinkyboi[.]com/((mirror/dhi[.]io|proxy-dhi)/(prometheus|alertmanager|kube-state-metrics)|proxy-dockerhub/(grafana/grafana|curlimages/curl)|proxy-quay/prometheus-operator/(prometheus-operator|prometheus-config-reloader)):", image.image_name))
+            )
           )) && try(length(image.helm.tag) > 0, false) &&
           image.helm.name != image.helm.tag
         )
