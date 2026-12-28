@@ -23,6 +23,7 @@ resources:
   - deluge
   - maintainerr
   - pinchflat
+  - syncstorage
   - shelfmark
   - calibre-web
   - prowlarr

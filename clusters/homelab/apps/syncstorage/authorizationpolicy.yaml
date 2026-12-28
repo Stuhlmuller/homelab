@@ -1,0 +1,31 @@
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: syncstorage-postgres-strict-mtls
+  namespace: automation
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: syncstorage-postgres
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: syncstorage-postgres-allow-syncstorage
+  namespace: automation
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: syncstorage-postgres
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/automation/sa/syncstorage
+              - cluster.local/ns/automation/sa/syncstorage-postgres-backup
+      to:
+        - operation:
+            ports: ["5432"]

@@ -1,0 +1,13 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: syncstorage-tailnet
+  namespace: envoy-gateway-system
+  annotations:
+    homelab.rst.io/proxy-service-account: envoy-automation-syncstorage-29ab8ea5
+spec:
+  podSelector:
+    matchLabels:
+      gateway.envoyproxy.io/owning-gateway-name: syncstorage
+      gateway.envoyproxy.io/owning-gateway-namespace: automation
+  policyTypes: [Ingress, Egress]

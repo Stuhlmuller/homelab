@@ -66,6 +66,7 @@ servers:
           'uptime-kuma.stinkyboi.com.', 'immich.stinkyboi.com.', 'map.stinkyboi.com.',
           'n8n.stinkyboi.com.', 'nofx.stinkyboi.com.', 'openclaw.stinkyboi.com.',
           'pinchflat.stinkyboi.com.',
+          'sync.stinkyboi.com.',
           'policy-bot.stinkyboi.com.', 'prowlarr.stinkyboi.com.', 'radarr.stinkyboi.com.', 'seerr.stinkyboi.com.',
           'calibre-web.stinkyboi.com.', 'shelfmark.stinkyboi.com.', 'sonarr.stinkyboi.com.'])
       - name: k8s_gateway
