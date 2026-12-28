@@ -82,10 +82,10 @@ variable "image_update" {
           ) : (
           (try(length(image.helm.name) > 0, false) || (
             image.helm.name == null && (
-              (image.use_proxy_reader &&
-                startswith(image.image_name, "harbor.stinkyboi.com/proxy-ghcr/jkroepke/kube-webhook-certgen:") &&
-                image.helm.tag == "prometheusOperator.admissionWebhooks.patch.image.tag"
-              ) ||
+              (image.use_proxy_reader && image.helm.tag == lookup({
+                "harbor.stinkyboi.com/proxy-ghcr/jkroepke/kube-webhook-certgen" = "prometheusOperator.admissionWebhooks.patch.image.tag"
+                "harbor.stinkyboi.com/proxy-dhi/thanos"                         = "prometheusOperator.thanosImage.tag"
+              }, split(":", image.image_name)[0], "")) ||
               can(regex("^harbor[.]stinkyboi[.]com/((mirror/dhi[.]io|proxy-dhi)/(prometheus|alertmanager|kube-state-metrics)|proxy-dockerhub/(grafana/grafana|curlimages/curl)|proxy-quay/prometheus-operator/(prometheus-operator|prometheus-config-reloader)):", image.image_name))
             )
           )) && try(length(image.helm.tag) > 0, false) &&

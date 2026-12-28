@@ -44,6 +44,13 @@ inputs = {
       use_proxy_reader = true
       force_update     = true
       helm             = { tag = "prometheusOperator.admissionWebhooks.patch.image.tag" }
+      }, {
+      alias            = "thanos"
+      image_name       = "harbor.stinkyboi.com/proxy-dhi/thanos:0-debian13"
+      source_paths     = ["clusters/homelab/apps/prometheus/values.yaml"]
+      use_proxy_reader = true
+      force_update     = true
+      helm             = { tag = "prometheusOperator.thanosImage.tag" }
     }]
   }
   spec = {

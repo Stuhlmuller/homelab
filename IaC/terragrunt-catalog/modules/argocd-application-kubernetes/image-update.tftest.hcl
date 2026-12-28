@@ -380,6 +380,13 @@ run "webhook_certgen" {
         use_proxy_reader = true
         force_update     = true
         helm             = { tag = "prometheusOperator.admissionWebhooks.patch.image.tag" }
+        }, {
+        alias            = "thanos"
+        image_name       = "harbor.stinkyboi.com/proxy-dhi/thanos:0-debian13"
+        source_paths     = ["clusters/homelab/apps/test/values.yaml"]
+        use_proxy_reader = true
+        force_update     = true
+        helm             = { tag = "prometheusOperator.thanosImage.tag" }
       }]
     }
   }
@@ -387,9 +394,11 @@ run "webhook_certgen" {
     condition = (
       keys(local.image_updater_manifest.spec.applicationRefs[0].images[0].manifestTargets.helm) == ["tag"] &&
       local.image_updater_manifest.spec.applicationRefs[0].images[0].commonUpdateSettings.pullSecret == format("%s:%s/%s", "pullsecret", var.manifest.metadata.namespace, "harbor-proxy-ghcr-pull") &&
-      local.image_updater_manifest.spec.applicationRefs[0].images[0].commonUpdateSettings.forceUpdate
+      local.image_updater_manifest.spec.applicationRefs[0].images[0].commonUpdateSettings.forceUpdate &&
+      local.image_updater_manifest.spec.applicationRefs[0].images[1].commonUpdateSettings.pullSecret == format("%s:%s/%s", "pullsecret", var.manifest.metadata.namespace, "harbor-proxy-dhi-pull") &&
+      local.image_updater_manifest.spec.applicationRefs[0].images[1].manifestTargets.helm.tag == "prometheusOperator.thanosImage.tag"
     )
-    error_message = "Hook discovery must use the scoped reader and preserve the chart repository."
+    error_message = "Discovery must use the scoped reader and preserve the chart repository."
   }
 }
 
@@ -400,6 +409,22 @@ run "reject_certgen_operator_override" {
       images = [{
         alias            = "webhook-certgen"
         image_name       = "harbor.stinkyboi.com/proxy-ghcr/jkroepke/kube-webhook-certgen:1.8.2"
+        source_paths     = ["clusters/homelab/apps/test/values.yaml"]
+        use_proxy_reader = true
+        helm             = { tag = "prometheusOperator.image.tag" }
+      }]
+    }
+  }
+  expect_failures = [var.image_update]
+}
+
+run "reject_thanos_operator_override" {
+  command = plan
+  variables {
+    image_update = {
+      images = [{
+        alias            = "thanos"
+        image_name       = "harbor.stinkyboi.com/proxy-dhi/thanos:0-debian13"
         source_paths     = ["clusters/homelab/apps/test/values.yaml"]
         use_proxy_reader = true
         helm             = { tag = "prometheusOperator.image.tag" }
