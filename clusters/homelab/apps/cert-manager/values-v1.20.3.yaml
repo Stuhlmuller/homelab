@@ -70,9 +70,10 @@ cainjector:
   image:
     repository: harbor.stinkyboi.com/proxy-quay/jetstack/cert-manager-cainjector
     tag: v1.20.5@sha256:1406c2b2b2e1ed364ca30d45512dc28fdd229559c4fdf22793d0132b4e30a864
+# DNS-01 only. The cert-manager maintainer reviews this dormant HTTP-01 pin on chart upgrades.
 acmesolver:
   image:
-    repository: harbor.stinkyboi.com/mirror/quay.io/jetstack/cert-manager-acmesolver
+    repository: harbor.stinkyboi.com/proxy-quay/jetstack/cert-manager-acmesolver
     digest: sha256:675d22cdc4450e72f6b54f20f3df6b560f807ad48033b25214ede52e87093490
 startupapicheck:
   podLabels:
