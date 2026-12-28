@@ -4,18 +4,14 @@ mock_provider "tailscale" {
 }
 mock_provider "aws" {}
 
-# Assert the exact observed pairs independently of the historical single-server fixture.
-run "reviewed_adguard_dns_cutover" {
+run "private_split_dns_only" {
   command = plan
   assert {
     condition = (
       tailscale_dns_configuration.homelab.magic_dns &&
-      tailscale_dns_configuration.homelab.override_local_dns &&
-      jsonencode(tailscale_dns_configuration.homelab.search_paths) == "[]" &&
-      jsonencode(tailscale_dns_configuration.homelab.nameservers) == jsonencode([
-        { address = "100.79.255.15", use_with_exit_node = true },
-        { address = "100.71.144.79", use_with_exit_node = true }
-      ]) &&
+      !tailscale_dns_configuration.homelab.override_local_dns &&
+      length(tailscale_dns_configuration.homelab.search_paths) == 0 &&
+      length(tailscale_dns_configuration.homelab.nameservers) == 0 &&
       jsonencode(tailscale_dns_configuration.homelab.split_dns) == jsonencode([{
         domain = "stinkyboi.com"
         nameservers = [
@@ -24,7 +20,7 @@ run "reviewed_adguard_dns_cutover" {
         ]
       }])
     )
-    error_message = "Require only the two AdGuard proxies globally and both private gateways for stinkyboi.com. Preserve MagicDNS, override and exit-node use."
+    error_message = "Use local DNS by default and preserve MagicDNS and both stinkyboi.com gateways with exit-node support."
   }
 }
 

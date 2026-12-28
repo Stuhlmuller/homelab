@@ -30,18 +30,8 @@ resource "tailscale_acl" "homelab" {
 
 resource "tailscale_dns_configuration" "homelab" {
   magic_dns          = true
-  override_local_dns = true
+  override_local_dns = false
   search_paths       = []
-
-  nameservers {
-    address            = "100.79.255.15"
-    use_with_exit_node = true
-  }
-
-  nameservers {
-    address            = "100.71.144.79"
-    use_with_exit_node = true
-  }
 
   split_dns {
     domain = "stinkyboi.com"
