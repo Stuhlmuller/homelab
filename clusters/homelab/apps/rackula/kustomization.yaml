@@ -16,6 +16,11 @@ resources:
   - httproute.yaml
   - gateway
   - networkpolicy.yaml
+configMapGenerator:
+  - name: rackula-nginx
+    namespace: rackula
+    files:
+      - buffers.conf
 patches:
   - target:
       group: external-secrets.io
