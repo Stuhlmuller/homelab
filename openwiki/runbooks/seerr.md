@@ -29,7 +29,7 @@ sources:
 generated: { by: "codex", at: "2026-12-28T04:54:57.657Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-28T04:59:58.167Z
+    at: 2026-12-28T06:50:42.276Z
 ---
 
 # Seerr
@@ -122,6 +122,14 @@ snapshot and settings have been archived.
 ## State and recovery
 
 One replica keeps `/app/config` on a retained local volume on `zimaboard-0`.
+The backup uses Docker Hardened Node with the shared `media` DHI pull reader.
+Seerr maintainers own this digest through reviewed Git changes. Image Updater
+writes to the first Helm source. The secondary Kustomize source manages the
+backup reader, mTLS policy and generated script reference together. Moving
+the job alone would break these bindings. Before advancing the pin, verify
+the Harbor scan and run a synthetic SQLite WAL snapshot, readback and
+missing-mount check with the scheduled security context.
+
 The [daily job](../../clusters/homelab/apps/seerr/backup-cronjob.yaml)
 runs at 06:15 Pacific. Its [backup procedure](../../clusters/homelab/apps/seerr/backup.mjs)
 checks the settings JSON and runs both `PRAGMA integrity_check` and
