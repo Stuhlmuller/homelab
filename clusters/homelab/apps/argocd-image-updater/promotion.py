@@ -162,6 +162,15 @@ def current_images(repository, targets):
         if "kustomize" in renderer:
             if renderer["kustomize"]["name"] != prefix.removesuffix(":"):
                 raise ValueError("expected exact Kustomize image")
+            # CronJob images disappear from the Application summary between runs.
+            if force and name == "syncstorage" and repository == RESTIC:
+                namespace, job = ARCHIVES[RESTIC]
+                cron = kubernetes(f"/apis/batch/v1/namespaces/{namespace}/cronjobs/{job}")
+                pod = cron["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+                (backup,) = pod["containers"]
+                if backup["name"] != "backup" or not backup["image"].startswith(prefix):
+                    raise ValueError("unexpected SyncStorage backup container")
+                active.append(backup["image"].removeprefix(prefix))
             for override in source["kustomize"].get("images", []):
                 if override.startswith(prefix.removesuffix(":") + "="):
                     target = override.partition("=")[2]
@@ -383,10 +392,11 @@ PINCHFLAT = "proxy-ghcr/kieraneglin/pinchflat"
 LANGFUSE = "proxy-dockerhub/langfuse/langfuse"
 OPENCLAW = "proxy-ghcr/openclaw/openclaw"
 POCKET_ID = "proxy-ghcr/pocket-id/pocket-id"
+RESTIC = "proxy-dockerhub/restic/restic"
 SYNCSTORAGE = "proxy-ghcr/mozilla-services/syncstorage-rs/syncserver-postgres"
 ARCHIVES = {
     **dict.fromkeys(
-        (SYNCSTORAGE, "proxy-dockerhub/restic/restic"),
+        (SYNCSTORAGE, RESTIC),
         ("automation", "syncstorage-postgres-backup"),
     ),
     **dict.fromkeys(

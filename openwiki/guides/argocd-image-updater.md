@@ -28,12 +28,14 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/seerr/stack.hcl
   - id: openwiki-source-27fad6074c5cf7e160adf7ba
     resource: repo://IaC/homelab/us-west-2/apps/shelfmark/stack.hcl
+  - id: openwiki-source-73b3c077d4a4c0fc3502a973
+    resource: repo://IaC/homelab/us-west-2/apps/syncstorage/stack.hcl
   - id: openwiki-source-c0298bf2a9abe434d64356e2
     resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf
 generated: { by: "unknown", at: "2026-12-28T05:20:04.544Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-28T05:20:04.544Z
+    at: 2026-12-28T05:30:53.411Z
 ---
 
 # Argo CD Image Updater
@@ -863,6 +865,11 @@ the installed digest. A partial list, lower maximum, unknown override
 digest or missing live image blocks promotion. An exact Kustomize target
 with explicit force update may have an empty image summary at zero
 replicas. Verify its template pin against the selector floor before activation.
+
+SyncStorage tracks stable server and Restic releases independently. Between
+backups, Argo CD can list the server without listing Restic. The promotion
+service reads the scheduled CronJob and requires a single regular container
+named `backup` with the expected Restic repository before promoting Restic.
 
 Use an exact Application name, a Helm repository and tag mapping or an
 exact Kustomize image name. The seven-day wait applies to each newly

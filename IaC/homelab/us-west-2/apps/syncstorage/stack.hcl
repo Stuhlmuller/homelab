@@ -32,14 +32,14 @@ inputs = {
       kustomize        = { name = "harbor.stinkyboi.com/proxy-ghcr/cloudnative-pg/postgresql" }
       }, {
       alias            = "syncstorage"
-      image_name       = "harbor.stinkyboi.com/proxy-ghcr/mozilla-services/syncstorage-rs/syncserver-postgres:0.26.0"
+      image_name       = "harbor.stinkyboi.com/proxy-ghcr/mozilla-services/syncstorage-rs/syncserver-postgres:stable-semver-0.26.0"
       source_paths     = ["clusters/homelab/apps/syncstorage/deployment.yaml"]
       use_proxy_reader = true
       kustomize        = { name = "harbor.stinkyboi.com/proxy-ghcr/mozilla-services/syncstorage-rs/syncserver-postgres" }
       }, {
       alias            = "restic"
       force_update     = true
-      image_name       = "harbor.stinkyboi.com/proxy-dockerhub/restic/restic:0.20.0"
+      image_name       = "harbor.stinkyboi.com/proxy-dockerhub/restic/restic:stable-semver-0.20.0"
       source_paths     = ["clusters/homelab/apps/syncstorage/backup.yaml"]
       use_proxy_reader = true
       kustomize        = { name = "harbor.stinkyboi.com/proxy-dockerhub/restic/restic" }
