@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:2380dc40ae274ae042f2d0c17fb4c6e86f8c19399d72c9d96bf1920825fe729a",
+  "pageVersion": "sha256:933356fdf4c6a9b4198665b48f99aa9418134c58962ac205a2d015c50eec4e89",
   "claims": [
     {
       "id": "claim_0f406983655244d4a8a09171533840a5",
@@ -57,8 +57,8 @@
       "statement": "The Tailscale access module manages the ACL, DNS, settings and contacts separately from the cluster operator.",
       "evidence": [
         {
-          "resource": "repo://IaC/terragrunt-catalog/modules/tailscale-access/main.tf#L21-L73",
-          "version": "repo-lines-v1:sha256:7a14af0e4586d937dd0107a77992fd7d548b8ee1d2b41596acfa48265a0852b3:eyJzZWxlY3RlZExpbmVDb3VudCI6NTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRhODVjMzg5ZGY5ZGM3ZTU1M2EyNDhmOTdmNDgyMWEzMTY1OWFkYTc3YzUxYmI3ZTE0ZGFhYjMwM2I4Mjk0MzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZiNTgwZTk2NGY4M2E0NzNmNDNkNDQzODQ2Mjk0OWQ2OGI1NjAwZmRhNzg3ZjE2Mzc0NWQwMGRlODljYmYzNmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRhNWE5N2I4MTQ1NzU2YTA1OTJiMDg5MWFjYzk3Y2VhZWExNDgyZTFmMTY3MGRmMzg1MTMyMTVmNmY2ZjJjNTkifQ"
+          "resource": "repo://IaC/terragrunt-catalog/modules/tailscale-access/main.tf#L21-L83",
+          "version": "repo-lines-v1:sha256:294148b8193d6f85a7cbdf683b04e5392d6f3f8891aef2777e26c1b13f865712:eyJzZWxlY3RlZExpbmVDb3VudCI6NjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRhODVjMzg5ZGY5ZGM3ZTU1M2EyNDhmOTdmNDgyMWEzMTY1OWFkYTc3YzUxYmI3ZTE0ZGFhYjMwM2I4Mjk0MzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZiNTgwZTk2NGY4M2E0NzNmNDNkNDQzODQ2Mjk0OWQ2OGI1NjAwZmRhNzg3ZjE2Mzc0NWQwMGRlODljYmYzNmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRhNWE5N2I4MTQ1NzU2YTA1OTJiMDg5MWFjYzk3Y2VhZWExNDgyZTFmMTY3MGRmMzg1MTMyMTVmNmY2ZjJjNTkifQ"
         }
       ]
     },
@@ -107,6 +107,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-28T17:11:41.144Z"
+    "at": "2026-12-28T18:17:54.562Z"
   }
 }
