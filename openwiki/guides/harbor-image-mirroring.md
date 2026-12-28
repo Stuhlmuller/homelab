@@ -47,7 +47,7 @@ sources:
 generated: { by: "codex", at: "2026-12-27T19:18:57.038Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-28T08:18:05.405Z
+    at: 2026-12-28T09:28:44.456Z
 ---
 
 # Kubernetes images in Harbor

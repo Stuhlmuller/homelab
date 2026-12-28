@@ -190,7 +190,7 @@ registry:
     existingSecret: harbor-secrets
   registry:
     image:
-      repository: harbor.stinkyboi.com/homelab/dhi/harbor-registry
+      repository: harbor.stinkyboi.com/proxy-dhi/harbor-registry
       tag: 2-debian13@sha256:8eb8c93b65ccff185adc9485db91f0dd1664cffdcceba983b5c6fe72e3465c21
     resources:
       requests: {cpu: 50m, memory: 128Mi}
@@ -203,7 +203,7 @@ registry:
       failureThreshold: 6
   controller:
     image:
-      repository: harbor.stinkyboi.com/homelab/dhi/harbor-registryctl
+      repository: harbor.stinkyboi.com/proxy-dhi/harbor-registryctl
       tag: 2-debian13@sha256:1a7f3ff26990933053f1178d23217570ad8a83a30e71e01727eebc895eb12e91
     resources:
       requests: {cpu: 25m, memory: 64Mi}

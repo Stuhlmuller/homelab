@@ -80,15 +80,17 @@ inputs = {
       source_paths     = ["clusters/homelab/apps/harbor/values.yaml"]
       helm             = { name = "jobservice.image.repository", tag = "jobservice.image.tag" }
       }, {
-      alias        = "harbor-registry"
-      image_name   = "harbor.stinkyboi.com/homelab/dhi/harbor-registry:2-debian13"
-      source_paths = ["clusters/homelab/apps/harbor/values.yaml"]
-      helm         = { name = "registry.registry.image.repository", tag = "registry.registry.image.tag" }
+      alias            = "harbor-registry"
+      use_proxy_reader = true
+      image_name       = "harbor.stinkyboi.com/proxy-dhi/harbor-registry:2-debian13"
+      source_paths     = ["clusters/homelab/apps/harbor/values.yaml"]
+      helm             = { name = "registry.registry.image.repository", tag = "registry.registry.image.tag" }
       }, {
-      alias        = "harbor-registryctl"
-      image_name   = "harbor.stinkyboi.com/homelab/dhi/harbor-registryctl:2-debian13"
-      source_paths = ["clusters/homelab/apps/harbor/values.yaml"]
-      helm         = { name = "registry.controller.image.repository", tag = "registry.controller.image.tag" }
+      alias            = "harbor-registryctl"
+      use_proxy_reader = true
+      image_name       = "harbor.stinkyboi.com/proxy-dhi/harbor-registryctl:2-debian13"
+      source_paths     = ["clusters/homelab/apps/harbor/values.yaml"]
+      helm             = { name = "registry.controller.image.repository", tag = "registry.controller.image.tag" }
       }, {
       alias            = "harbor-redis"
       use_proxy_reader = true
