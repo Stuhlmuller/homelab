@@ -98,7 +98,7 @@ inputs = {
       helm         = { name = "trivy.image.repository", tag = "trivy.image.tag" }
       }, {
       alias        = "harbor-exporter"
-      image_name   = "harbor.stinkyboi.com/homelab/dhi/harbor-exporter:2-debian13"
+      image_name   = "harbor.stinkyboi.com/proxy-dhi/harbor-exporter:2-debian13"
       source_paths = ["clusters/homelab/apps/harbor/values.yaml"]
       helm         = { name = "exporter.image.repository", tag = "exporter.image.tag" }
     }]
