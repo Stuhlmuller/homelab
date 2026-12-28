@@ -231,7 +231,7 @@ redis:
   type: internal
   internal:
     image:
-      repository: harbor.stinkyboi.com/homelab/dhi/harbor-redis
+      repository: harbor.stinkyboi.com/proxy-dhi/harbor-redis
       tag: 2-debian13@sha256:bf7eaa5ac834d1c86b540827bd6dd47456cedf2a1411f3ee573336c2a0620f01
     serviceAccountName: harbor-valkey
     # Trivy holds reports for an hour. Reserve the working set and leave
