@@ -4,6 +4,8 @@ title: "Kubernetes images in Harbor"
 description: "Kubernetes images in Harbor for the homelab."
 tags: [homelab, guides]
 sources:
+  - id: openwiki-source-bd0dc1da2dcc48afa7a27301
+    resource: repo://clusters/homelab/apps/adguard/deployment.yaml
   - id: openwiki-source-b6218d6203a80e0d2d32415d
     resource: repo://clusters/homelab/apps/external-secrets/isolated-readers.yaml
   - id: openwiki-source-dbbad0414524c1e2b9ef8a5b
@@ -46,10 +48,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/platform-envoy-gateway/stack.hcl
   - id: openwiki-source-7baa45c0aaed0e07ebc5a7ed
     resource: repo://IaC/homelab/us-west-2/apps/platform-multus/stack.hcl
-generated: { by: "codex", at: "2026-12-27T19:18:57.038Z" }
+generated: { by: "codex", at: "2026-12-28T23:27:39.667Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-28T10:39:00.201Z
+    at: 2026-12-28T23:27:39.667Z
 ---
 
 # Kubernetes images in Harbor
@@ -136,7 +138,8 @@ The daily run revisits retained scannable images. Project auto-scan covers
 fresh cached artifacts and the historical backfill continues to fill missing
 reports and SBOMs for the private `homelab` project.
 
-The public Python Alpine import uses Harbor’s native Registry V2 adapter
+The Python Alpine import is paused. AdGuard pulls the pinned Alpine image through
+`proxy-dockerhub`. The disabled rule uses Harbor’s native Registry V2 adapter
 with the exact `library/python` repository on `registry-1.docker.io`. The
 Docker Hub adapter enumerates the whole library namespace and anonymous
 pagination fails on page two. Core discovers the tag. Jobservice needs
