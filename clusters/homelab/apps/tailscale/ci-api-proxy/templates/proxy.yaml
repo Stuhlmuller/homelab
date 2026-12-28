@@ -1,6 +1,6 @@
 # {{- if .Values.enabled }}
 # {{- $digest := required "image.digest is required for the CI API proxy" .Values.image.digest }}
-# {{- $prefix := "harbor.stinkyboi.com/proxy-dockerhub/tailscale/k8s-proxy:v1.102.3@" }}
+# {{- $prefix := "harbor.stinkyboi.com/proxy-dockerhub/tailscale/k8s-proxy:v1.106.6@" }}
 # {{- if kindIs "string" $digest }}
 # {{- $digest = trimPrefix $prefix $digest }}
 # {{- end }}
