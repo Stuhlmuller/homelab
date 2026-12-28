@@ -20,6 +20,14 @@ inputs = {
       ]
       use_proxy_reader = true
       kustomize        = { name = "harbor.stinkyboi.com/proxy-dhi/postgres" }
+      }, {
+      alias = "backup"
+      # Keep discovery active when the CronJob has no running Pod.
+      force_update     = true
+      image_name       = "harbor.stinkyboi.com/proxy-ghcr/cloudnative-pg/postgresql:18.7-standard-trixie"
+      source_paths     = ["clusters/homelab/apps/litellm/backup/backup.yaml"]
+      use_proxy_reader = true
+      kustomize        = { name = "harbor.stinkyboi.com/proxy-ghcr/cloudnative-pg/postgresql" }
     }]
   }
   spec = {
