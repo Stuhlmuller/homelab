@@ -3,6 +3,16 @@ type: runbook
 title: "Dedicated CI Kubernetes API proxy"
 description: "Dedicated CI Kubernetes API proxy in the homelab."
 tags: [homelab, operations]
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-28T06:09:22.704Z
+sources:
+  - id: openwiki-source-b74a1ab4f8e83a962ec73666
+    resource: repo://clusters/homelab/apps/tailscale/ci-api-proxy/templates/proxy.yaml
+  - id: openwiki-source-e6a3da90d05ad30c4b4381c9
+    resource: repo://clusters/homelab/apps/tailscale/ci-api-proxy/values.schema.json
+  - id: openwiki-source-3d0b00f463c6d1bcd66eee8a
+    resource: repo://IaC/homelab/us-west-2/apps/tailscale-ci-api-proxy/stack.hcl
 ---
 
 # Dedicated CI Kubernetes API proxy
@@ -24,20 +34,22 @@ node. Its container requests 100m CPU/128Mi and limits 500m CPU/384Mi.
 ## Native support and image contract
 
 The reviewed operator source is
-[Tailscale commit 53a0d659](https://github.com/tailscale/tailscale/tree/53a0d659afa51835dd7a9283873cca44261454f8),
+[Tailscale commit bd219a18](https://github.com/tailscale/tailscale/tree/bd219a1824803eebe7d61aa7454d94c684f2d22d),
 matching the version declared in the current Tailscale stack. Its
-[ProxyGroup API](https://github.com/tailscale/tailscale/blob/53a0d659afa51835dd7a9283873cca44261454f8/k8s-operator/apis/v1alpha1/types_proxygroup.go)
+[ProxyGroup API](https://github.com/tailscale/tailscale/blob/bd219a1824803eebe7d61aa7454d94c684f2d22d/k8s-operator/apis/v1alpha1/types_proxygroup.go)
 supports authenticated Kubernetes API groups, explicit replicas/tags and service
 hostname. Tags cannot be changed after device creation. Its
-[ProxyClass API](https://github.com/tailscale/tailscale/blob/53a0d659afa51835dd7a9283873cca44261454f8/k8s-operator/apis/v1alpha1/types_proxyclass.go#L363-L393)
+[ProxyClass API](https://github.com/tailscale/tailscale/blob/bd219a1824803eebe7d61aa7454d94c684f2d22d/k8s-operator/apis/v1alpha1/types_proxyclass.go#L398-L414)
 supports a `k8s-proxy` image override and resource reservations. Generic
 `tailscale/tailscale` is not the API-proxy image. The pinned
-[group validation](https://github.com/tailscale/tailscale/blob/53a0d659afa51835dd7a9283873cca44261454f8/cmd/k8s-operator/proxygroup.go#L219-L269)
+[group validation](https://github.com/tailscale/tailscale/blob/bd219a1824803eebe7d61aa7454d94c684f2d22d/cmd/k8s-operator/proxygroup.go#L268-L318)
 rejects that wrong image family and init-container overrides for this type;
 image syntax alone does not establish binary provenance.
 
 When enabled, `image.digest` accepts an independently admitted SHA-256 digest
-or the Image Updater reference for the same Harbor repository and `v1.102.3`.
+or the Image Updater reference for the same Harbor repository and `v1.106.6`.
+Keep the selector and both chart validators aligned with the operator release.
+Verify the proxy binary revision and Harbor scan before manual sync.
 The chart strips only that exact prefix, validates 64 lowercase hexadecimal
 digits after `sha256:` and constructs only
 `harbor.stinkyboi.com/proxy-dockerhub/tailscale/k8s-proxy@<digest>`. It stores no
@@ -47,7 +59,7 @@ rendering; do not use the shared operator/tailscale image digest.
 
 The native Pod field `imagePullSecrets` references only
 `harbor-proxy-dockerhub-pull`. The pinned
-[Pod overlay](https://github.com/tailscale/tailscale/blob/53a0d659afa51835dd7a9283873cca44261454f8/cmd/k8s-operator/sts.go#L843-L905)
+[Pod overlay](https://github.com/tailscale/tailscale/blob/bd219a1824803eebe7d61aa7454d94c684f2d22d/cmd/k8s-operator/sts.go#L1152-L1205)
 applies this reference and the image/resources to the generated StatefulSet.
 This chart creates no Secret, pull grant or auth
 material. Its namespace-scoped pull reference is prepared separately and must
@@ -55,7 +67,7 @@ exist in the operator's `tailscale` namespace before any future group creation.
 
 ## Offline validation
 
-The last command is a render, not activation. The private runtime values must
+Use `helm template` to check the chart offline. The private runtime values must
 explicitly enable the chart and contain the admitted digest. Missing, malformed
 or wrong-type values fail before resources are emitted. Tests use only authored
 synthetic checksums and make no pulls, controller calls or network requests.
@@ -78,7 +90,7 @@ Existing signer/operator sources are rendered separately to check isolation.
 - After separate protected activation, require current-generation
   `ProxyClassReady`, `ProxyGroupReady`, `KubeAPIServerProxyValid` and
   `KubeAPIServerProxyConfigured` conditions. Require `ProxyGroupAvailable`
-  true. The pinned [operator](https://github.com/tailscale/tailscale/blob/53a0d659/cmd/k8s-operator/proxygroup.go#L472)
+  true. The pinned [operator](https://github.com/tailscale/tailscale/blob/bd219a18/cmd/k8s-operator/proxygroup.go#L540)
   omits its observed generation, so verify the current StatefulSet generation
   and revision independently. Check
   generated StatefulSet imageID, pull reference, selector, resource requests,

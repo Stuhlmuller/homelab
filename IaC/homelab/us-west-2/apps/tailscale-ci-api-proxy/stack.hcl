@@ -8,7 +8,7 @@ inputs = {
   image_update = {
     images = [{
       alias            = "api-proxy"
-      image_name       = "harbor.stinkyboi.com/proxy-dockerhub/tailscale/k8s-proxy:v1.102.3"
+      image_name       = "harbor.stinkyboi.com/proxy-dockerhub/tailscale/k8s-proxy:v1.106.6"
       source_paths     = ["clusters/homelab/apps/tailscale/ci-api-proxy/values.yaml"]
       use_proxy_reader = true
       helm             = { spec = "image.digest" }

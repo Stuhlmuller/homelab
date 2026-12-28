@@ -18,7 +18,7 @@
       "then": {
         "properties": {
           "image": {
-            "properties": {"digest": {"pattern": "^(harbor[.]stinkyboi[.]com/proxy-dockerhub/tailscale/k8s-proxy:v1[.]102[.]3@)?sha256:[0-9a-f]{64}$"}}
+            "properties": {"digest": {"pattern": "^(harbor[.]stinkyboi[.]com/proxy-dockerhub/tailscale/k8s-proxy:v1[.]106[.]6@)?sha256:[0-9a-f]{64}$"}}
           }
         }
       }

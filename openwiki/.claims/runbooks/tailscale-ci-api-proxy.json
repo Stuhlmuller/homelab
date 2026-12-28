@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:be4e61631c33193da4621403d7387ecb45031401caeb272188175e976b1adb41",
+  "claims": [
+    {
+      "id": "claim_647b0313784b400ba8ae9fbd3ffb24b0",
+      "statement": "The dedicated proxy accepts a bare SHA-256 digest or an exact Harbor k8s-proxy v1.106.6 reference and renders a digest-only image. The Image Updater owns image.digest while the Application retains manual sync.",
+      "evidence": [
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/tailscale-ci-api-proxy/stack.hcl#L8-L37",
+          "version": "repo-lines-v1:sha256:0139505bbf53e1b2c12321f7cd1e18cba2ddc759c52bde396260e7b2f73134e2:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwNjRmZmUxM2E2NDg2MGYwMDFiMTZiNTljODc0MDBlYzE1YjliMjU3MGI2Y2JhNGU3NGE4ZThlYWZlNDQ5NTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI4MTc0N2FiNDg4ZjI3YWVjZTk1NzU1YzUyYWFkYjUzY2E1NTQ0MGM3Nzk1ZWY5MmEyNjY0NmNjYjFmNGE4ZjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQwNmJmNGFhNmRjN2FlYzZhNjBjNTIzMmNhNWE0MzkwZTA1OWFkMWRkYTA3MTYzZmUxMTI0NTk5NTRhODU0Y2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgzMjE3MWZjZWQzOWViNzkyZjZmYjJkYzY3NWY3NjZhZWE3YTFiZGNiZGIzZWQ0N2JmNTdiM2E4YjczMTJiYjcifQ"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/tailscale/ci-api-proxy/templates/proxy.yaml#L1-L25",
+          "version": "repo-lines-v1:sha256:dfe8fbd21674067f0d1dc0861d3b47335c19a4ba5fdc2ef20463988e852aa2bf:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQwZmQzZDcxMTAwOWQ0NTQ1NTk0YjdlMWJlMjlhZmZkNWUxNTkzZTQ1YWE2ZDIyYzc0ZjljM2IxZjk5YmRlMzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmYzQ0Y2M1YzBiYWVlOWJiNzNjZjZjYzI4NWVkYzNiNzUxYTc4YjFhOTE0YWJhMGRhNTk1Y2NhZjIzNmMwOWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVmZjhlYWE5YTkzNTJmMDBhMWMyNTBkYjJiNWE1NTI0MzYwMmNiOGJlNGVhZDg0N2Y0ZWU1NGQ1MzYzYWM5ZjUifQ"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/tailscale/ci-api-proxy/values.schema.json#L1-L22",
+          "version": "repo-lines-v1:sha256:a30400dca5c0aa6ec6a894a35f2d4aa2a4aeea0e40e4bf82ca3d176c102f01b5:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2ZmIwOGZkYTFhY2I5NTdiNjExNmJkMzc4MTFhMWZlNDFhMDE2MTFjMDYzMWVkYmY3ODZkNjg4OWEyN2E1NWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg4MDA1ZDU3MTA2YTM2MmViMDAwZGFmM2RhNDY3NGM4MmI1MThmZjVhMmUyZjY3ZWU4ZTc1N2EzMzNjMmFmNjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM0YmVjMWZjNzlhNzI4ZjFmODU4N2E0NmRlYTg0ZmVkMzcxYzBlZTcwYmU5OTlkN2FlMjE5NDYwOTlhMjMyNjgifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.0",
+    "at": "2026-12-28T06:09:22.704Z"
+  }
+}
