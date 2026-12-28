@@ -471,11 +471,11 @@
       "completedRunId": "33fde593-efa6-4716-b193-85efa483e680"
     },
     "/openwiki/runbooks/tailscale-ci-api-proxy.md": {
+      "gitHead": "f71a837e5dcb047d0327e51e89f50a55c95c4550",
+      "sourceFingerprint": "sha256:b8d257b58312cbccb041dc80232f79d7a3c20513550c0a6fe1911233cae3e430",
       "pageVersion": "sha256:be4e61631c33193da4621403d7387ecb45031401caeb272188175e976b1adb41",
       "completedBy": "unknown",
-      "completedRunId": "066a9881-c116-4c91-b6d7-1192e6387079",
-      "gitHead": "f71a837e5dcb047d0327e51e89f50a55c95c4550",
-      "sourceFingerprint": "sha256:b8d257b58312cbccb041dc80232f79d7a3c20513550c0a6fe1911233cae3e430"
+      "completedRunId": "066a9881-c116-4c91-b6d7-1192e6387079"
     },
     "/openwiki/runbooks/talos-control-plane-maintenance.md": {
       "gitHead": "1a16575dc6cb379b184c0bc9804519f4bc200831",
@@ -506,11 +506,11 @@
       "completedRunId": "70368ef8-efe5-4071-97b1-996cfe35e3c8"
     },
     "/openwiki/workloads/inventory.md": {
-      "gitHead": "fefe5552c4d7aa484746c9819ec13895d3fb6df6",
-      "sourceFingerprint": "sha256:084c42c421b08892316d7534a0774fe04267dcab97ceaeed1c008504c352372a",
-      "pageVersion": "sha256:45b342410241eb84d37550ff34f1f626077865822a26d0956908aa658de618f1",
+      "pageVersion": "sha256:eed8b7d05abda369938168647f4a49cc0f3a1edb8d1bad05f25b9c80fea5a063",
       "completedBy": "unknown",
-      "completedRunId": "33fde593-efa6-4716-b193-85efa483e680"
+      "completedRunId": "e885ab06-f23c-4ba6-a36f-10744d313596",
+      "gitHead": "61115441fe8f5f4b8c14f3ef8ed9e11b42c88749",
+      "sourceFingerprint": "sha256:26d0a74aa698fbd9f02c8fafa758ba312c899e5288511e647d6de3e882f8668b"
     }
   }
 }

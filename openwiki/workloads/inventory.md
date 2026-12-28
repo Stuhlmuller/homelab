@@ -144,6 +144,8 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/mastodon/stack.hcl
   - id: openwiki-source-5f22a4ce91ddcff5942b24e6
     resource: repo://IaC/homelab/us-west-2/apps/pinchflat/stack.hcl
+  - id: openwiki-source-72555c70e201b6e7b6bdbbdb
+    resource: repo://IaC/homelab/us-west-2/apps/platform-crossplane/stack.hcl
   - id: openwiki-source-9c3fe2e8035c7eb9d09bfd26
     resource: repo://IaC/homelab/us-west-2/apps/platform-envoy-gateway/stack.hcl
   - id: openwiki-source-ac7dd9ed8e0f490e7d421265
@@ -157,7 +159,7 @@ sources:
 generated: { by: "codex", at: "2026-12-27T14:47:24.441Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-28T05:47:40.445Z
+    at: 2026-12-28T06:16:33.512Z
 ---
 
 # Workload Inventory
@@ -291,7 +293,7 @@ including UDP/TCP direct verification and the restricted nameserver used by
 exit-node clients. The earlier fixed public-record retirement had a separate
 inventory and acceptance.
 
-`platform-crossplane` retains the Crossplane core `2.3.3` chart with both
+`platform-crossplane` retains the Crossplane core `2.5.0` chart with both
 controllers scaled to zero. The November 21 read-only check found two terminal
 Pods and no live controller requests to reclaim. The chart configures no
 providers, ProviderConfigs, Compositions, managed resources, or cloud
