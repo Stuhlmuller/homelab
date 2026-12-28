@@ -32,6 +32,8 @@ sources:
     resource: repo://clusters/homelab/apps/openclaw/networkpolicy.yaml
   - id: openwiki-source-b26876230e53fd853d7bcbea
     resource: repo://clusters/homelab/apps/openclaw/values.yaml
+  - id: openwiki-source-4ac7a4207410bbbd7b978266
+    resource: repo://clusters/homelab/apps/prometheus/harbor-scan-health-prometheusrules.yaml
   - id: openwiki-source-52536621afbfff1f8abeed59
     resource: repo://clusters/homelab/apps/renovate/config.js
   - id: openwiki-source-c728e68797517895d00bd9f9
@@ -54,10 +56,12 @@ sources:
     resource: repo://IaC/homelab/us-west-2/bootstrap/terragrunt.stack.hcl
   - id: openwiki-source-4d2fadfab8ad487c08b7b73c
     resource: repo://IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl
+  - id: openwiki-source-a306e9bba17f678eb5981d6c
+    resource: repo://projects/harbor-vulnerability-exporter/vulnerability-exporter.py
 generated: { by: "codex", at: "2026-12-27T05:09:33.144Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-28T09:28:44.456Z
+    at: 2026-12-28T11:18:14.492Z
 ---
 
 # Harbor Private OCI Registry
@@ -742,13 +746,13 @@ December 6, and the [protected receipt](https://github.com/Stuhlmuller/homelab/a
 verified the complete authenticated pulls, vulnerability reports, and SBOMs.
 Keep the scan policy and receipt credential permissions in place.
 The bootstrap also reconciles a midnight UTC native scan-all schedule for
-retained artifacts. The vulnerability exporter includes the three proxy
-projects alongside `homelab` and `mirror`. Its per-project coverage gauge
+retained artifacts. The vulnerability exporter covers `homelab`, `mirror`, `agentbox` and six proxy
+projects for Docker Hub, GHCR, Quay, DHI, Kubernetes and Codeberg. Its per-project coverage gauge
 counts scannable platform manifests without a successful report, including
 pending and failed scans. [Pull-through cache runbook](../guides/harbor-image-mirroring.md#pull-through-cache-projects)
 
 The security dashboard retains registry-wide `harbor_vulnerability_critical_total`
-and unscanned counts for all six projects. Grafana's five-minute critical
+and unscanned counts for all nine projects. Grafana's five-minute critical
 alert joins `harbor_image_critical_vulnerabilities` to kube-state-metrics
 running regular and init containers by image ID. Each digest counts once per
 namespace. The collector publishes successful Linux amd64 scans, including

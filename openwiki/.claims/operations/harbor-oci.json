@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:9e89e413dd9a167bb6daabb6b53bb19547f1c339b110992f716c2a51ab39bc01",
+  "pageVersion": "sha256:74b0a44514e6d3ac1754a6ab9aff77e65b5f0576a280b12dd66865e0454d8d12",
   "claims": [
     {
       "id": "claim_0a59e498ea474869b56bee24c9a1f386",
@@ -317,10 +317,24 @@
           "version": "repo-lines-v1:sha256:ad9361f0dce12b68d4c6132db273db22ec1c29dbf3c48bc3f69969489e93a481:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3NmFlMTQyNDI4ZTc1NGI2N2Q3ZDZlM2RmZGJlMWI0NDhmMGJhYzM1NWQ4ZmEyNGVjOTQ3MWUyMWQ5MGI0MzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEwZTNkZmRiYmNhNGUwMzdkZjE1M2ZkZjBlZTk4Zjk4MDEyMDBjNzkwNzY5ZjA5NWI2M2VkNGFiMDViNjZhMDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI1ZjUzMDFlZjJlYjRiNTk5NGE4NDc4OTc0NTczMzAyNmM3NjljNzhjNWE2NGE3ZTUyOTQ0MTNmOGZhMzQ4ZDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
+    },
+    {
+      "id": "claim_fc6cc68e995147c3ac88e2f6256858b1",
+      "statement": "The vulnerability exporter collects six approved proxy projects plus homelab, mirror and agentbox. Prometheus checks both coverage series for each of the nine projects.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/prometheus/harbor-scan-health-prometheusrules.yaml#L29-L48",
+          "version": "repo-lines-v1:sha256:e92f28a80a65579489faef863dfebfd98d8fac1762f5367d9760cbc6acc83abf:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJjMmMxMTU5NWJmNmYyZGFlOWY5ZDczMzMyOWY5ZmUwMTYyOWQ5ZDIwZjBlYjVjNDJlNzE5ZmI5YmRjNDc3NDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiYTg0OWFiOWQ5MDY3NzJjNGZjMjU2Y2EwNDVkYmQ4MDY3NDA2OWFjOTFjYmI5OTRkZDVjNDc5YzhlNDliYzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNlMzhmOTU5NzVjNjQyY2Q4NGNkZTJiYzZiMTM2NTU5YTdlNmExOThiNmYwYmUyOTQ4ZTAwNzhkZjYzOTI4OWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVmYWNmOWI0ZGUwYWQ1MjBlMjc2YTNjY2ZiMzgzNzlkZDM4NTRjN2MwNWQyNjJkZDJjYzVlN2FkYzdkZDU0NmQifQ"
+        },
+        {
+          "resource": "repo://projects/harbor-vulnerability-exporter/vulnerability-exporter.py#L29-L38",
+          "version": "repo-lines-v1:sha256:35aa44ebada578edbdc5b1340e611f4d736f90b34ae54580b82e76ceeb7eb8e0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5ODZlODEzN2E3ZTExZmE1ZGJmODc0Y2Q4ZWU5MWRlOGYyZjk4NjI3ZmZjMDdkOTg5YTY0ZmViNGFmMjY2MTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUzZmM5NzIwMzk0YWM0ZTk4ZjQ1ZmYxYzc3NzA1ZWMzZDM4MWQ4MmZlM2ViZmVmYTIzOWRmNjY0MzBlYjQ5MmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdjZmIwNTQzOWY3MzcyODUzZGY0YTRjMGNjZTdlMzAzZGVjNGQ2OTQzYjY5MTMxYmY2MDg1Mjk1ZDlhNjdmOTUifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-28T09:28:44.456Z"
+    "at": "2026-12-28T11:18:14.492Z"
   }
 }
