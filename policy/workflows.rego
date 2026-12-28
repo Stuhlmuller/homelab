@@ -988,9 +988,23 @@ approved_tailnet_harbor_publishers if {
 deny contains "Tailnet workflow access requires an exact reviewed workflow contract" if {
 	tailnet_workflow_requested
 	not approved_tailnet_harbor_mirror
+	not approved_catalog_reader
 	not approved_platform_maintenance
 	not approved_tailnet_octelium_catalog
 	not approved_cilium_route_preflight
 	not approved_tailnet_kubernetes_workflow
 	not approved_tailnet_harbor_publishers
+}
+
+# The read-only catalog job binds both the reviewed plan and catalog before enrollment.
+approved_catalog_reader if {
+	input.name == "Verify Harbor catalog"
+	count({"on", "true", true} & object.keys(input)) == 1
+	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
+	crypto.sha256(json.marshal(canonical)) == "dc8fb964633943b5df4b8d78aa7309670effeeba2e137a567b712d068631b25a"
+}
+
+private_live_output(run) if {
+	approved_catalog_reader
+	run == `aws ssm get-parameter --region us-west-2 --name /homelab/harbor/mirror-robot-pull-password --with-decryption --query Parameter.Value --output text > "$RUNNER_TEMP/reader/password" 2>/dev/null`
 }
