@@ -387,6 +387,34 @@ class ReleaseTests(unittest.TestCase):
                 with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                     list(p.current_images(repo, targets))
 
+    def test_agentbox_reads_named_deployment_when_summary_is_missing(self):
+        name = "agentbox-local-path-provisioner"
+        repo = "proxy-dockerhub/rancher/local-path-provisioner"
+        ref = "v0.0.36@" + digest(b"release")
+        container = {"name": "local-path-provisioner", "image": f"{p.HARBOR}/{repo}:{ref}"}
+        pod = {"containers": [container]}
+        helm = {"name": "image.repository", "tag": "image.tag"}
+        targets = [(name, {"manifestTargets": {"helm": helm}}, True)]
+        objects = {
+            f"/apis/argoproj.io/v1alpha1/namespaces/argocd/applications/{name}": {
+                "spec": {"source": {"helm": {}}}, "status": {}
+            },
+            f"/apis/apps/v1/namespaces/agentbox-storage/deployments/{name}": {
+                "spec": {"template": {"spec": pod}}
+            },
+        }
+        with patch.object(p, "kubernetes", side_effect=objects.__getitem__):
+            self.assertEqual(list(p.current_images(repo, targets)), [ref])
+            for invalid in (
+                [],
+                [container, container],
+                [container | {"name": "other"}],
+                [container | {"image": f"{p.HARBOR}/{repo}-other:{ref}"}],
+            ):
+                pod["containers"] = invalid
+                with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                    list(p.current_images(repo, targets))
+
     def test_force_requires_empty_summary_and_exact_kustomize_override(self):
         self.summary.clear()
         self.image["manifestTargets"] = {"kustomize": {"name": self.name}}

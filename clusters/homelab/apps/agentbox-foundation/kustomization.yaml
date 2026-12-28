@@ -9,4 +9,5 @@ resources:
   - networkpolicy.yaml
   - admission.yaml
   - local-path-application.yaml
+  - provisioner-reader.yaml
   - storage-policy.yaml

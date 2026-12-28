@@ -6,6 +6,12 @@ tags: [homelab, guides]
 sources:
   - id: openwiki-source-8037e2358a2c4f9b2c722a11
     resource: repo://AGENTS.md
+  - id: openwiki-source-1cdf99cb4a2445c2beb7dd87
+    resource: repo://clusters/homelab/apps/agentbox-foundation/local-path-application.yaml
+  - id: openwiki-source-037a572fde66b6ff9ff5d273
+    resource: repo://clusters/homelab/apps/agentbox-foundation/provisioner-reader.yaml
+  - id: openwiki-source-60c2678a23538f32bd873cab
+    resource: repo://clusters/homelab/apps/argocd-image-updater/agentbox-provisioner.yaml
   - id: openwiki-source-b365e20c986837a0fe855cc6
     resource: repo://clusters/homelab/apps/argocd-image-updater/promotion.py
   - id: openwiki-source-586287701f5fb195660044ae
@@ -35,7 +41,7 @@ sources:
 generated: { by: "unknown", at: "2026-12-28T05:20:04.544Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-28T05:30:53.411Z
+    at: 2026-12-28T05:57:08.316Z
 ---
 
 # Argo CD Image Updater
@@ -70,7 +76,15 @@ Keep DHI Core, External Secrets, Dex and standalone Redis mirrored only.
 The first two are candidates and the last two belong to the bootstrap Helm
 release. Renovate excludes all 19 channels.
 
-## Cordium storage controller
+## Cordium and Agentbox storage controllers
+
+Agentbox shares Cordium’s stable release floor. Its manual-sync Application
+can omit the image summary. The updater reads only the named Agentbox
+Deployment in `agentbox-storage` and checks the single provisioner container
+against the expected Harbor repository. Keep manual sync in place and
+verify the pending image before syncing the child Application.
+
+### Cordium
 
 The Git-managed child Application uses a [native registration](../../clusters/homelab/platform/storage/cordium-image-updater.yaml)
 in the parent storage kustomization. The parent respects overrides only for
