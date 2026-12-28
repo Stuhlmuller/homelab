@@ -1,0 +1,165 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: syncstorage-postgres
+  namespace: automation
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+    checkov.io/skip1: CKV_K8S_40=The pod runs as the QNAP NFS anonymous UID 65534 so PostgreSQL owns the squashed data directory without root.
+    checkov.io/skip2: CKV2_K8S_6=syncstorage-postgres is covered by networkpolicy.yaml; diff-only scans do not include sibling manifests.
+  labels:
+    app.kubernetes.io/name: syncstorage-postgres
+    app.kubernetes.io/part-of: homelab-automation
+spec:
+  serviceName: syncstorage-postgres
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: syncstorage-postgres
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: syncstorage-postgres
+        app.kubernetes.io/part-of: homelab-automation
+    spec:
+      serviceAccountName: syncstorage-postgres
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 120
+      securityContext:
+        fsGroup: 65534
+        fsGroupChangePolicy: OnRootMismatch
+        runAsGroup: 65534
+        runAsNonRoot: true
+        runAsUser: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      imagePullSecrets:
+        - name: harbor-proxy-dhi-pull
+      initContainers:
+        - name: require-real-passwords
+          image: harbor.stinkyboi.com/proxy-dhi/postgres:18-debian13@sha256:b89634d94e4e4373181768bbf8b2fe7df700b247a82b771c156c1a6dc9de4111
+          imagePullPolicy: Always
+          command:
+            - /bin/sh
+            - -ec
+            - |
+              admin_password="$(cat /run/secrets/syncstorage-postgres/POSTGRES_PASSWORD)"
+              app_password="$(cat /run/secrets/syncstorage-postgres/POSTGRES_APP_PASSWORD)"
+              if [ -z "$admin_password" ] || [ -z "$app_password" ]; then
+                echo "syncstorage-postgres passwords are empty; update /homelab/syncstorage/postgres-* in SSM" >&2
+                exit 1
+              fi
+              if [ "$admin_password" = "REPLACE_ME" ] || [ "$app_password" = "REPLACE_ME" ]; then
+                echo "syncstorage-postgres password still uses the REPLACE_ME placeholder in SSM" >&2
+                exit 1
+              fi
+              if [ "$admin_password" = "$app_password" ]; then
+                echo "syncstorage-postgres admin and app passwords must be distinct" >&2
+                exit 1
+              fi
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: auth
+              mountPath: /run/secrets/syncstorage-postgres
+              readOnly: true
+      containers:
+        - name: postgres
+          image: harbor.stinkyboi.com/proxy-dhi/postgres:18-debian13@sha256:b89634d94e4e4373181768bbf8b2fe7df700b247a82b771c156c1a6dc9de4111
+          imagePullPolicy: Always
+          # Only start a restored cluster. An empty claim must fail closed.
+          command: [postgres]
+          args:
+            - -c
+            - listen_addresses=*
+            - -c
+            - unix_socket_directories=/var/run/postgresql,/var/lib/postgresql
+          env:
+            - name: PGDATA
+              value: /var/lib/postgresql/18/docker
+          ports:
+            - name: postgres
+              containerPort: 5432
+          startupProbe:
+            exec:
+              command:
+                - pg_isready
+                - -U
+                - postgres
+                - -d
+                - postgres
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 180
+          readinessProbe:
+            exec:
+              command:
+                - psql
+                - -U
+                - postgres
+                - -d
+                - postgres
+                - -Atqc
+                - SELECT 1
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+          livenessProbe:
+            exec:
+              command:
+                - psql
+                - -U
+                - postgres
+                - -d
+                - postgres
+                - -Atqc
+                - SELECT 1
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 60
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql
+            - name: socket
+              mountPath: /var/run/postgresql
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: data-syncstorage-postgres-dhi18
+        - name: auth
+          secret:
+            secretName: syncstorage-postgres-auth
+        - name: socket
+          emptyDir:
+            sizeLimit: 16Mi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 128Mi

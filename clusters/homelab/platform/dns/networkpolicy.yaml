@@ -68,6 +68,8 @@ spec:
                 - freqtrade
                 - n8n
                 - n8n-postgres-backup
+                - syncstorage
+                - syncstorage-postgres-backup
                 - policy-bot
                 - renovate
         - matchLabels:
@@ -91,6 +93,7 @@ spec:
                 - envoy-media-deluge-7cd6f7ae
                 - envoy-media-maintainerr-febc77d8
                 - envoy-media-pinchflat-8c458b9c
+                - envoy-automation-syncstorage-29ab8ea5
                 - envoy-media-shelfmark-d12cfe1b
                 - envoy-media-calibre-web-c19a9727
                 - envoy-media-prowlarr-0b4a5486
