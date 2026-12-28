@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b75e8ad78360a6f6e7ebec157737910ef4ce77a210a32ef1b9a850e058dc8478",
+  "pageVersion": "sha256:cbf2b3cafa54fc8681cce1c933a2ec99898e3582f55a462c2af915c62597d3ac",
   "claims": [
     {
       "id": "claim_364a8fb15652470e9e4de9f0fa4ba2bd",
@@ -17,11 +17,11 @@
       "statement": "Argo CD and Langfuse worker affinity rules exclude zimaboard-2.",
       "evidence": [
         {
-          "resource": "repo://IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl#L134-L146",
+          "resource": "repo://IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl#L158-L170",
           "version": "repo-lines-v1:sha256:54e37e0201afa8f7ca5b68dfd0040a08fa0a8269070fd3a7eac236121683ffa6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQwMjdhNjdiNDY3NTIzZjIwYzgwMmViODcxYzY5YjkyYTc0YWRmZTVjMTdkODIwYTQ1OGM3YWNjZGQ3YmQyN2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNjJmNjBkODU5MGE1NzljZjQ2ZjhkNjczNzhjNGM1NzJiOTYyY2VjY2RiOTBjN2E1ZjdiNDJiOTYwNzgyYTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIxNjFiMjcyZmRjZmYzMjdhMjkyNWQ3YzdjOTVmOGE2MzM2MGQ3M2VkYTc1MTY1MDA1YTRlODcyYjAxNTQ5ZGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI2MmVlNDJkNzc2NTlhZjA4NGFiOTIwYTc1YWFlOWM2OWNhZmI3ZGMyZjdkMmYxYmYyZGI5OGFjNDZiMTUzZjIifQ"
         },
         {
-          "resource": "repo://clusters/homelab/apps/langfuse/values.yaml#L132-L146",
+          "resource": "repo://clusters/homelab/apps/langfuse/values.yaml#L139-L153",
           "version": "repo-lines-v1:sha256:ba5303ef25b799e850ffc7747b19005d1a1d25e68c3962cf97af6e824a809f96:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI0ZWU0ZWZjOTdkOTU0MmJhMzNiNTVjMzdlMGFjNzMzODRhNzU3YWQzNjhjODg5ODkwZTEyYWM4MDg4ZDYxYmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVkYzgzYjMyYjZhYmQ3NWI3OGYzZTA3YTdjMjkyNjg4OGMxNzRhYjE2ZGEzNDYyYzJhZWNjMDBhNTMyMzM3YWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM2Y2VmYTRmYThhY2U5NGY4OWE3YmE1ZTFiOWJjYzBmN2I1ZjljY2E3MjA0YjMxMmZiNWVlOTgzYjg4ZWZkZjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwYTZhZGYzN2RlNDQyM2FiNzZmN2M0MTYzOGMzMzViZGYwYzg5YTg0ZjdhNzNlMTk4ZTQ5OWI2NGVhNzIxYzUifQ"
         }
       ]
@@ -31,8 +31,8 @@
       "statement": "Argo CD requests two controller replicas.",
       "evidence": [
         {
-          "resource": "repo://IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl#L217-L221",
-          "version": "repo-lines-v1:sha256:aad9542243deb8327c541f5837e4d1cb5d40d39577f12138aa6388705f04a4bc:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2UyZWUxNjJjMWI0YzJmMGJjOGE1MTRlODgxYTdmMzYzZTNiMThhYTViMGRkN2JjN2FjYmU4MDUyMDk2MDdlNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODQ1YTg5YmJmOGZjZmFkYjM2ODE0MjNlM2Y2MTQ1YWRkYmUzZDYyNjcxNjk1NGM2YzA2ZDAzOWViZmU4MTMxYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDEzNDFkMGM1ODgyZTkxYTY2YzYwY2I4NjAyMGIyNDdmMGFmYzMzNmNkZjc2YzBhZTE4YmNkMjBhYzhmZTFkNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGFmYmQ2Nzg3YmIwODFjYWQ2YTNmMTY5N2E0YjVjMzQ3OTIzODEyYzliNzBhYWZhMzE4YmYwYWI5MmEyZWNjMiJ9"
+          "resource": "repo://IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl#L255-L265",
+          "version": "repo-lines-v1:sha256:48fba28212b1e73678c1a7f4b595642adf87e73b3bef417ab64de6cc2d74ebe9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMzOTg4YWNiMDlhZDA5MGIzN2NkOTE3NDJlY2NiMzIzNmNhNmUyMmM4MzNiYjI0N2M4MmRiYjBhOTBlMzk3ZjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjM2I3ODQ3ODFiYmFiMmFmNWYwMjcwNmVhZDg5YTA3OTk5ZGIzNDczYzEyZjFhNDljZTY2Y2VjMDY1Mzg5ZDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVhNjFlNjI3ZDc5MTg3ZWJhZTM4ZmJjMGMwM2I4YjRhYTdkNWI5YmE4MGNhYjYzNDdlZGYwN2E0YjgxMTFlMTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRhNGUyYmU5M2Q1ODg3NGVhYmQ5OWM0YzI1YzU2MjdmMjY0YThlNGNkMTFjNGMzNjMzYTdiZWUzNWZhMTg0ODgifQ"
         }
       ]
     },
@@ -41,7 +41,7 @@
       "statement": "Tailnet DNS selects approved Services and prefers their load balancer IPs.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L68-L74",
+          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L72-L78",
           "version": "repo-lines-v1:sha256:8ac7ec6b35b4ab6c7d5924ea689a94b19ffa2e85e782e34b96930f0cb0a6241c:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzAyNzA0MzNkOTc4ODBjOWVjYTlmOTZkYjdmNTYzODM1Y2U2MzY3MDg4N2VhMGIzMzIyNTRlYzhjNTIxNmE3ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2YwMTQzNGU0YTM0OTUyYjA3YjM0ZWVhODUzYTc3MmRiMzAwZGJjMzgxNzY1YjdkMzZhYjVjZGMxMDUzY2I2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGMwYTNiNjE4NjE1NDlkYjFlYzMwMzRmNzVkYTA1NjdjZWNkOTNiZDQ2YTE0OWUwMTJlNmJiMGQ1NTQ2ZjQ1NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGZlMDY0ZGFjMTJlYmYxNjE4ZTAyYTUwYmU2MmFkYjI3ZjFjYjlmZmEzOWY2MmQ1MTU3ZDdkNzEzMjY0MzUxZCJ9"
         }
       ]
@@ -55,7 +55,7 @@
           "version": "repo-file-v1:sha256:b07f95896f3b19fe94c71225a66f34705b2464054d69014ed24a196669be4093"
         },
         {
-          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L35-L47",
+          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L37-L49",
           "version": "repo-lines-v1:sha256:9afb1c77c68d82c82a94f43767b51bbad84e213fd50441a93bf8393fa7333688:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMwMmEwMzMyNjgxNjhlYjZmOThiMDRmMTg0MzUzYzFmOTkwNzM4MGRiMzQyMmJiYWVhNWU4OWM1YWU1NjU4MGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4MTRhMGEzN2UxNjIwMTA2NzYyZDFiYWFhYTU2ZDA4MjMyZjQyZWQ2NDI4MDE3YzA2ZGEyOTZhN2M3YTA2MDUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEzNTNlZTU3NDBlZWU3ODVkMTdiNjlkMWMwOTdkMWE5OGRlYTMxMTk2YmRiOTk3NTFjNTUxZDc0M2FiYmNhNjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUxOWVmMjc2OWM3NzkyYTJjNGZiNDRlYzk5ODVkOWI3NjM5ZTU2YTJiMTU0NmE2NWM1ZGM2NGRiNDg0MGQ3MTYifQ"
         }
       ]
@@ -63,6 +63,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T19:57:03.933Z"
+    "at": "2026-12-28T07:55:38.362Z"
   }
 }
