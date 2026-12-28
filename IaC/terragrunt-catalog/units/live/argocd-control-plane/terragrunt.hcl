@@ -49,6 +49,13 @@ locals {
     } : key => value
     if length(local.hosted_proxy) > 0 && values.dex_image.tag == values.dex_hosted_proxy.tag
   }
+  redis_proxy = {
+    for key, value in {
+      image            = values.redis_hosted_proxy
+      imagePullSecrets = local.dhi_pull_secrets
+    } : key => value
+    if local.root_config.locals.hosted_apply && values.redis_image.tag == values.redis_hosted_proxy.tag
+  }
   argocd_metrics = {
     enabled = true
   }
@@ -219,7 +226,7 @@ inputs = {
         image     = values.dex_image
       }, local.dex_proxy)
 
-      redis = {
+      redis = merge({
         # DHI uses tini as its entrypoint. The chart supplies only server flags.
         extraArgs                    = ["redis-server"]
         podLabels                    = local.ambient_pod_labels
@@ -230,7 +237,8 @@ inputs = {
           name                         = "argocd-redis"
           automountServiceAccountToken = false
         }
-      }
+      }, local.redis_proxy)
+      redisSecretInit = local.hosted_proxy
 
       notifications = merge({
         podLabels = local.ambient_pod_labels

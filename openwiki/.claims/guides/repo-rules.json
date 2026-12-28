@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:8b6dcf7e3e6c5b19cc1ba37fcf9e9cbbd7b7dc98e84e0361ebeda79efcabdb64",
+  "pageVersion": "sha256:4d7fbc6f54d3fb99fe805f3be6c5f4a211eb178fff238339f6f70dabe414f3ce",
   "claims": [
     {
       "id": "claim_4fc0664b43324f05af2bdc93441f9a1c",
@@ -11,14 +11,28 @@
           "version": "repo-file-v1:sha256:541c4699b2d88107fb1288961abe85cc75982b9abed48f6d570887e5269b93eb"
         },
         {
-          "resource": "repo://AGENTS.md#L86-L86",
+          "resource": "repo://AGENTS.md#L109-L109",
           "version": "repo-lines-v1:sha256:cfbc3034be4c5b5c917bcf834ce045c69f9045473d55a0273da4bdccf8903be9:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2ZiYzMwMzRiZTRjNWI1YzkxN2JjZjgzNGNlMDQ1YzY5ZjkwNDU0NzNkNTVhMDI3M2RhNGJkY2NmODkwM2JlOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2ZiYzMwMzRiZTRjNWI1YzkxN2JjZjgzNGNlMDQ1YzY5ZjkwNDU0NzNkNTVhMDI3M2RhNGJkY2NmODkwM2JlOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTY0YWEyNGE1NWE4ZDkzODVkYjdjMGI5YjAyNTRkMmIwYjhhOTViZDU1MGQ5MGYxMDJlM2FjZWRiOGZiMzI3YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDUxZTM0OWVmMDAzMTJjNTJlMzkwZmM4ZDZkZTY3NTQ1M2Y1ZTZmNTVjMDdmMWU5ZDNhODI3MWMyMDg1ZTcxMyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_e579689765214735973955e0fb5140ca",
+      "statement": "The Argo CD bootstrap stack pins the Redis digest. Its dedicated ServiceAccount does not mount an API token.",
+      "evidence": [
+        {
+          "resource": "repo://IaC/homelab/us-west-2/bootstrap/terragrunt.stack.hcl#L27-L34",
+          "version": "repo-lines-v1:sha256:661271f588c315999e3dcc4ad037674a136aeb1c931ced5d25e9b378cde0076b:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzFiYjYwM2I5ZGFmNDY0MDhkODc0MjBjZjFlZjI1MmQ0Mjk1MjEwMjVjNTE4NDY1MDUxMWIyNjlkN2Y0NzA2OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGJlNDllYzEyZThkMGNjYzZhZWIyNDg2ZGJjN2MxNDllZDMxOWM4ZWFkMzVlMGQzNmY1MDYxNDY2YjRkNWEwMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWNlYmI4NTlkMzcxNDY5MGM1NjE3NGY2NDIwNjdlNDQ0MDM0NGRjNDc3MWY0NDFlYWQ3NzI4MDJmZGQ0OWY5OCJ9"
+        },
+        {
+          "resource": "repo://IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl#L229-L240",
+          "version": "repo-lines-v1:sha256:c03174a8d324b43c480e87cc0d03318b3c812755dacf5b6967be55113e321a14:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVlYzA5MzU4ZjVhZjVmNmZmYTY2NjQ5MWZiNTJhZGE5NDFjMDQ4YTVhZmFhNTdmYzM1YzFmZjY1YjgxNjA1YTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFiZmQzMTdjYjAxODc1NTVjMjBlMjQzYTM3OTZiNmU2OTRmZDlmNzg1MWZmNTlmZGQyZjI1YjkzOGI3YWY1YjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZhMzE1ZmQwMTY0YzIzYzk4OWViYTdhYzYwYTlmMjY1ZjhjMWVmNWZlZWNlOWJkNjU2OWZjNDEyODZmMWQyN2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJiYTVlZjVmOTQ5YjQyMDU4OTVkNGQ1N2YyZmQ1OWVjZWE1ZTIyMzdlMjcxYzIyOTIxZTc1YTZhOGU4ZDIwMWQifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T18:25:43.485Z"
+    "at": "2026-12-28T07:45:01.360Z"
   }
 }

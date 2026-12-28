@@ -55,7 +55,7 @@ sources:
 generated: { by: "codex", at: "2026-12-27T05:09:33.144Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-28T07:37:17.321Z
+    at: 2026-12-28T07:45:01.360Z
 ---
 
 # Harbor Private OCI Registry
@@ -172,9 +172,10 @@ index child on each eligible node before advancing either pin.
 Verify the OIDC discovery endpoint and private sign-in route after the
 rollout. See [Dex recovery](../guides/repo-rules.md#argo-cd-dex-recovery).
 
-The stack also pins Redis separately. It uses the
-Harbor mirror and a dedicated tokenless identity. Its pre-upgrade Job
-uses the Argo CD mirror with the existing Job identity. Verify both image
+On hosted applies Redis uses the DHI proxy when its own pin matches.
+Its secret initialization Job uses the approved Argo CD proxy image when
+the Argo CD pin matches. Local recovery retains both mirrors. Redis runs
+without an API token and the Job keeps its own identity. Verify both image
 digests, successful Job completion, Redis readiness and a fresh Argo CD
 comparison after rollout.
 See [Redis recovery](../guides/repo-rules.md#argo-cd-redis-recovery).
