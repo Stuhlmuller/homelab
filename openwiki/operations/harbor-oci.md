@@ -55,7 +55,7 @@ sources:
 generated: { by: "codex", at: "2026-12-27T05:09:33.144Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-28T07:24:55.574Z
+    at: 2026-12-28T07:37:17.321Z
 ---
 
 # Harbor Private OCI Registry
@@ -165,9 +165,10 @@ release outside Argo CD. Keep the recovery mirror and verify each new
 AMD64 child against the pinned index and its Harbor scan before promotion.
 
 The [Argo CD registration](../../IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl)
-selects Harbor for Dex and its Argo CD init container. The stack pins Dex
-separately. The init container inherits the global Argo CD tag. Compare both mirror
-digests with the reviewed catalog and test a pull on each eligible node.
+selects the scoped DHI proxy for Dex and its Argo CD init container on
+hosted applies when both pins match. A mismatch or local recovery keeps
+both images on the recovery mirror. Check the Dex digest and the Argo CD
+index child on each eligible node before advancing either pin.
 Verify the OIDC discovery endpoint and private sign-in route after the
 rollout. See [Dex recovery](../guides/repo-rules.md#argo-cd-dex-recovery).
 
@@ -194,7 +195,7 @@ of Argo CD manifest generation.
 The [API and UI server](../guides/repo-rules.md#argo-cd-api-server-recovery)
 uses the same scoped proxy reader and AMD64 image on hosted applies.
 Local recovery and pins without a matching approved child retain the mirror
-for all three overrides. Verify the Ready endpoint,
+for these components. Verify the Ready endpoint,
 TLS and Dex redirect separately from the repository comparison. Direct
 Kubernetes and Helm access remain the recovery path during server downtime.
 

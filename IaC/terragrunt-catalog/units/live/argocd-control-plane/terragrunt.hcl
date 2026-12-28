@@ -33,12 +33,21 @@ locals {
   # Argo CD v3 authorizes this immutable Dex federated user ID, not an email.
   oidc_sso_admin_entra_object_id = "08dfba7f-71ea-4eae-ae56-b3fb6cb2ad45"
   # Local bootstrap and new pins keep the established recovery image path.
+  dhi_pull_secrets = [{ name = "harbor-proxy-dhi-pull" }]
   hosted_proxy = {
     for key, value in {
       image            = values.argocd_hosted_proxy.image
-      imagePullSecrets = [{ name = "harbor-proxy-dhi-pull" }]
+      imagePullSecrets = local.dhi_pull_secrets
     } : key => value
     if local.root_config.locals.hosted_apply && values.argocd_image.tag == values.argocd_hosted_proxy.source_tag
+  }
+  dex_proxy = {
+    for key, value in {
+      image            = values.dex_hosted_proxy
+      initImage        = values.argocd_hosted_proxy.image
+      imagePullSecrets = local.dhi_pull_secrets
+    } : key => value
+    if length(local.hosted_proxy) > 0 && values.dex_image.tag == values.dex_hosted_proxy.tag
   }
   argocd_metrics = {
     enabled = true
@@ -204,11 +213,11 @@ inputs = {
         }
       }
 
-      dex = {
+      dex = merge({
         enabled   = true
         podLabels = local.ambient_pod_labels
         image     = values.dex_image
-      }
+      }, local.dex_proxy)
 
       redis = {
         # DHI uses tini as its entrypoint. The chart supplies only server flags.

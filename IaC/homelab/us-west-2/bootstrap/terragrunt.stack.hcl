@@ -20,6 +20,10 @@ unit "argocd_control_plane" {
       repository = "harbor.stinkyboi.com/mirror/dhi.io/dex"
       tag        = "2-debian13@sha256:ceb143cb54daf584b69ff183d1546c442d3372fada2a98d51e258f244902ab5a"
     }
+    dex_hosted_proxy = {
+      repository = "harbor.stinkyboi.com/proxy-dhi/dex"
+      tag        = "2-debian13@sha256:ceb143cb54daf584b69ff183d1546c442d3372fada2a98d51e258f244902ab5a"
+    }
     redis_image = {
       repository = "harbor.stinkyboi.com/mirror/dhi.io/redis"
       tag        = "8.12.2-alpine3.24@sha256:3d918b0f1b549fa8ceb3da987d08bdbcc449a320e8a0943f887567de75f30db3"
