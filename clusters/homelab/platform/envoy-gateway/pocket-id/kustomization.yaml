@@ -59,6 +59,10 @@ patches:
                 io.cilium.k8s.policy.serviceaccount: grafana
                 app.kubernetes.io/name: grafana
             - matchLabels:
+                k8s:io.kubernetes.pod.namespace: monitoring
+                io.cilium.k8s.policy.serviceaccount: homepage
+                app.kubernetes.io/name: homepage
+            - matchLabels:
                 k8s:io.kubernetes.pod.namespace: argocd
                 io.cilium.k8s.policy.serviceaccount: argocd-dex-server
                 app.kubernetes.io/name: argocd-dex-server
@@ -112,6 +116,7 @@ patches:
                   - cluster.local/ns/media/sa/shelfmark
                   - cluster.local/ns/media/sa/seerr
                   - cluster.local/ns/monitoring/sa/grafana
+                  - cluster.local/ns/monitoring/sa/homepage
                   - cluster.local/ns/argocd/sa/argocd-dex-server
                   - cluster.local/ns/harbor/sa/harbor-core
                   - cluster.local/ns/home-assistant/sa/home-assistant
