@@ -35,10 +35,10 @@ locals {
   # Local bootstrap and new pins keep the established recovery image path.
   hosted_proxy = {
     for key, value in {
-      image            = values.argocd_background_proxy.image
+      image            = values.argocd_hosted_proxy.image
       imagePullSecrets = [{ name = "harbor-proxy-dhi-pull" }]
     } : key => value
-    if local.root_config.locals.hosted_apply && values.argocd_image.tag == values.argocd_background_proxy.source_tag
+    if local.root_config.locals.hosted_apply && values.argocd_image.tag == values.argocd_hosted_proxy.source_tag
   }
   argocd_metrics = {
     enabled = true

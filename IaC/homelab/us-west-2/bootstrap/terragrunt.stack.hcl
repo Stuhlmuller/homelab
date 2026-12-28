@@ -9,7 +9,7 @@ unit "argocd_control_plane" {
       tag             = "3.4-debian13@sha256:d914a19bb30a7e430a483cde19b6a76a34faf1bcf9a76fb08f1c1c5674afad87"
     }
     # The scanned amd64 child of the Argo CD image above.
-    argocd_background_proxy = {
+    argocd_hosted_proxy = {
       source_tag = "3.4-debian13@sha256:d914a19bb30a7e430a483cde19b6a76a34faf1bcf9a76fb08f1c1c5674afad87"
       image = {
         repository = "harbor.stinkyboi.com/proxy-dhi/argocd"
