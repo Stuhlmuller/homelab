@@ -15,7 +15,7 @@ sources:
 generated: { by: "codex", at: "2026-12-26T11:07:41.164Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-28T07:55:38.362Z
+    at: 2026-12-28T08:04:56.128Z
 ---
 
 # Repo CI/CD Rules
@@ -162,8 +162,9 @@ through a reviewed update. Never recreate an ApplicationSet to force a retry.
 
 ### Argo CD repository server recovery
 
-`repoServer.image.repository` selects the same Harbor mirror for `copyutil`
-and `repo-server`. Before changing it, confirm a full pull, the same digest
+Hosted applies with a matching pin select the same DHI proxy digest for
+`copyutil` and `repo-server`. Local recovery and mismatched pins keep the
+mirror. Before changing the pin, confirm a full pull, the same digest
 in both slots and a cached copy on every eligible node. Preserve the release
 tag. Check that no Argo operation is running. After the rollout, verify
 the init container completed, the repository server is Ready and both image

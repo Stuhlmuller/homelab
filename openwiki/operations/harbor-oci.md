@@ -55,7 +55,7 @@ sources:
 generated: { by: "codex", at: "2026-12-27T05:09:33.144Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-28T07:55:38.362Z
+    at: 2026-12-28T08:04:56.128Z
 ---
 
 # Harbor Private OCI Registry
@@ -189,7 +189,9 @@ overlap without leader election. Verify digest equivalence and check
 generated Application identities after the restart.
 
 The [repository server](../guides/repo-rules.md#argo-cd-repository-server-recovery)
-uses the same mirror for initialization and serving. Check both image IDs
+uses the same DHI proxy digest for initialization and serving on hosted
+applies with matching pins. Local recovery and mismatched pins retain the
+mirror. Check both image IDs
 and a fresh Git comparison. Its bootstrap Helm release remains independent
 of Argo CD manifest generation.
 
