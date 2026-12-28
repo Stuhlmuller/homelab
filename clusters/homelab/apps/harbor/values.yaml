@@ -282,7 +282,7 @@ exporter:
     istio.io/dataplane-mode: ambient
     homelab.stuhlmuller.dev/descheduler: portable
   image:
-    repository: harbor.stinkyboi.com/homelab/dhi/harbor-exporter
+    repository: harbor.stinkyboi.com/proxy-dhi/harbor-exporter
     tag: 2-debian13@sha256:a17f970e7b01aa0ebaf57f4cb625acd29a89bae11cd1ef440be600c6be4f4cd5
   serviceAccountName: harbor-exporter
   resources:
