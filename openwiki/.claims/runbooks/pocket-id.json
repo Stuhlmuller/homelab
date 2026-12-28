@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d5da1cfa781774173b5770e9352d4b3afea1c21b3f7cf2045395146fb121d10f",
+  "pageVersion": "sha256:3ab855237eb4c636506a595c0d59adab848075887ae6059277e1f6cd5ebe7059",
   "claims": [
     {
       "id": "claim_eebb6e260d1b42ba921ae81721b86b1e",
@@ -51,36 +51,12 @@
       ]
     },
     {
-      "id": "claim_2c661f65ebae4673ab2e2a8e0117abaa",
-      "statement": "Calibre-Web’s Gateway verifies the Pocket ID audience, requires media-admins or homelab-users membership and forwards the subject as x-calibre-subject.",
-      "evidence": [
-        {
-          "resource": "repo://clusters/homelab/apps/calibre-web/kustomization.yaml#L38-L62",
-          "version": "repo-lines-v1:sha256:56f8439eca4193770e88124f70557329b580df93419402dc115f4bb5592f39ed:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMzMzc3MzE0NjJjMGYxMjcxYTE2NjEyMzZmOTA0NmMzZWIwOTRlNDgyYjc3NjQ2YTYyNjRjNDExNjZjMWM4Y2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxNDc5NDliYjI5MmJlMjQ4NWYyOGI3Njg1ZjdiMGZkNTdmMThkMmJlNmQ0ZmQ4NzdlNDFhYTk1OTVhMmFhODkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZiN2JiMmM3MGMxZjkwMjg5MGY3NTlhODZlYzU2YjMzNjM2MDZmN2UwNTY3MGIxY2RiZTE0MmU0MDZmZmI1ZGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY5YzQwZTMwNThjYzNkNjBlMTNhY2I0NmEzYTViZDFmY2YwYWFiZGUyNzIyZWQ3OGUxNzYxZDA3MWE3ODM3ZDIifQ"
-        }
-      ]
-    },
-    {
-      "id": "claim_ea04fb939f764601bb03a2b4edeebf84",
-      "statement": "Calibre-Web registration uses the shared Media Admin and User bindings and retains the private OAuth callback and PKCE.",
-      "evidence": [
-        {
-          "resource": "repo://clusters/homelab/apps/homepage/access.json",
-          "version": "repo-file-v1:sha256:1e4004e72452bdb895e9b47f401882b117becb7f5fecd9be5116ce99beb4a5bb"
-        },
-        {
-          "resource": "repo://scripts/pocket-id-clients.py",
-          "version": "repo-file-v1:sha256:e7344d72a07ff00ab4e214337ed07b78a4ecbd272309a60d79e5fac022f7d3bb"
-        }
-      ]
-    },
-    {
       "id": "claim_c6c3d716e190415091b8ee5e627a5e28",
       "statement": "Compass accepts all three Pocket ID groups and filters service origins according to their combined memberships.",
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/homepage/access.json",
-          "version": "repo-file-v1:sha256:1e4004e72452bdb895e9b47f401882b117becb7f5fecd9be5116ce99beb4a5bb"
+          "version": "repo-file-v1:sha256:b31d6e50261fef856e0d0c05e3e0b8f0462b748177f48b306a95e1fa7d2321ab"
         },
         {
           "resource": "repo://clusters/homelab/apps/homepage/catalog.cjs",
@@ -93,7 +69,7 @@
       "statement": "Successful registrations and --sync-launcher synchronize all clients using ingress hosts and logo discovery.",
       "evidence": [
         {
-          "resource": "repo://scripts/pocket-id-clients.py#L256-L261",
+          "resource": "repo://scripts/pocket-id-clients.py#L249-L254",
           "version": "repo-lines-v1:sha256:ab0020e124ac2d90b8b7ae8a0ab403ac0d845a1d2103d7e0ae89b057ee0a3eca:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjNjNmZjM2YzMWYzZTM3MjFkNDgyZTg4ZTUwYWUzNzRiYTg5NWUxMTdjYzk1NWFkZDA0Y2M1Mjg4MDRmYjhmOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmY3MzkzNDc4MmYxYjExZTE2NmM3OTA5OWRkOTQyZjhlMThlNDc2MmJkYTk4ZDkzNzIxYTY0OTNmMDMyZTA2OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTM4NTVlZjBkYWIzMTVlNTQ5MTBjMjdhMWJjMDdmMmJlYzdiNmY5YWJjYTI4MjAyMThkN2M3YjhhZTNjZjAwZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2E0MjRjMGQzZDk5MWIzYmIwYjliZjA2MjkxMDliOTJmYjFhMGFiOWI5MjQyZmQxMDZjYzRmZjUzMWNjMzA0ZCJ9"
         },
         {
@@ -111,11 +87,11 @@
       "statement": "Registration requires owner-only admin groups and explicitly approved additional User members.",
       "evidence": [
         {
-          "resource": "repo://scripts/pocket-id-clients.py#L166-L180",
+          "resource": "repo://scripts/pocket-id-clients.py#L160-L174",
           "version": "repo-lines-v1:sha256:5234bcec2d14d84aabcc1eb80199b6518b9de46a74698de9993032c400b0bc5f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkMjEzNWUwYzFjNGVkZjBmNGJiYmUwOWU0ZTk0OWMyMWY0ZDQ0Y2E1ZTUzZGE1ODQxNWYwY2M2OGZjMWY3MzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjllZTU2YWViOGI2MTU2MjIzN2ZhODU2MjNmM2Q0NDRhNzQxZmM3NTg0MjdiM2Q1OTRiNGM5MmMxZWFmNDJjYjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkxNjhiY2NmZGQyMjkyNTNjYWQxYjZmNjAyYjMxMDg5MzE0NGVhOWMyNjNlNTIwNzBhZTA5NDQzNTJhZGY4MTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFmZGNlNzUzYzVjMzI1OGU0Mjc0ODY5YjJhNmUxMDRiM2NkOTg2NTkxNzI2OTNlMTQ0N2M2ZDVkNDIzZjM5NzkifQ"
         },
         {
-          "resource": "repo://scripts/pocket-id-clients.py#L264-L274",
+          "resource": "repo://scripts/pocket-id-clients.py#L257-L267",
           "version": "repo-lines-v1:sha256:81a554c1112b249315c95c6848172e8f896228886e0b04a29f4cb37c6b74b12c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0ZDQ2YmU2NjM1MGIyMGY2YzIxMDdjZmQxODBiMTY1OGI0YzI0MDEwNmQ3MThhOTg3NDQwMjYzMDIzNzZjMWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkMjQ2MjUyYzBkZmJkNjFmMzZhNGI1MGU0OTY1OTYzZTk0MTIwZTk4YjZiN2ZlZWEyZWVjNTE1MzU0MmQ5M2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ0NjEwZmUzYmNjYThhM2Y5MWQxZGY3MTM4Njc5MTQxMzk4MzhlZGI0NWM2NTU4ZjM5N2JkYjI3ZWU3NjE4NDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwZWZjYzY4OGRmN2Y4YjFlY2VhNWY1NzQ1YmVlMDFhYzRmODQ0ZGU1YTAzMmQ1NWNlZjlkMjNmN2U2YzM0MjUifQ"
         }
       ]
@@ -123,6 +99,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-28T16:51:08.134Z"
+    "at": "2026-12-28T19:23:07.357Z"
   }
 }

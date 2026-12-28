@@ -10,10 +10,10 @@ sources:
     resource: repo://clusters/homelab/apps/deluge/gateway.js
   - id: openwiki-source-4fa8f7bc5602ebde43fb7d38
     resource: repo://clusters/homelab/apps/deluge/gateway.py
-generated: { by: "codex", at: "2026-12-28T06:41:16.114Z" }
+generated: { by: "codex", at: "2026-12-28T19:19:07.044Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-28T06:41:16.114Z
+    at: 2026-12-28T19:23:07.357Z
 ---
 
 # Media sign-in compatibility

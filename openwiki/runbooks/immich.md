@@ -3,14 +3,15 @@ type: runbook
 title: "Immich"
 description: "Immich in the homelab."
 tags: [homelab, operations]
-verified:
-  - by: openwiki/0.7.0
-    at: 2026-12-27T16:47:58.998Z
 sources:
   - id: openwiki-source-2026d031a64128443af396d2
     resource: repo://clusters/homelab/apps/immich/backup.yaml
   - id: openwiki-source-91ce531375cec1a4a88187e7
     resource: repo://clusters/homelab/apps/immich/server.yaml
+generated: { by: "codex", at: "2026-12-28T19:19:07.044Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-28T19:23:07.357Z
 ---
 
 # Immich

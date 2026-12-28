@@ -95,7 +95,6 @@ spec:
                 - envoy-media-pinchflat-8c458b9c
                 - envoy-automation-syncstorage-29ab8ea5
                 - envoy-media-shelfmark-d12cfe1b
-                - envoy-media-calibre-web-c19a9727
                 - envoy-media-prowlarr-0b4a5486
                 - envoy-media-radarr-f1e44e77
                 - envoy-media-sonarr-f3b53655

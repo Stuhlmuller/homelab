@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:67266e95e728ae22e96d1191f6d86b11414e2f036e5bbef83cf2e7facffc899e",
+  "pageVersion": "sha256:225355c2788c6f370b9a48c53de6e8d2a375f24781cdc32c779f071e73299067",
   "claims": [
     {
       "id": "claim_7ca3093989c54392a59aa3da83066a09",
@@ -276,27 +276,15 @@
     },
     {
       "id": "claim_e8d5b8e431a942529cd384618ac06448",
-      "statement": "Shelfmark Lite and Calibre-Web Automated each use one enabled stable-semver Harbor GHCR Kustomize image override. The Shelfmark override covers both the deployment and backup CronJob.",
+      "statement": "Shelfmark Lite uses one enabled stable-semver Harbor GHCR Kustomize image override for its deployment and backup CronJob.",
       "evidence": [
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/calibre-web/stack.hcl#L21-L30",
-          "version": "repo-lines-v1:sha256:6a1a6bc0d7f901e616c1f3206be747b23e7e6766bc970082fa62d4d3b376f6f8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwNjRmZmUxM2E2NDg2MGYwMDFiMTZiNTljODc0MDBlYzE1YjliMjU3MGI2Y2JhNGU3NGE4ZThlYWZlNDQ5NTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUwYmY3MmVjMDA1NjhlOWEwNjFlOGI1OWY5YWJkYWE2YmI3NzdlZTVkYTIyZGVhZGUzMzE3ODZkNDNlYjk5YTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE4YmU1ZjEyOTE5M2UzMGJkMGRiNWI1OTg1YjIwMmVlMDE4OWIyOTM1OGVhOTZlZTVhNDc0NDVkNmJhY2ZkZjgifQ"
-        },
-        {
-          "resource": "repo://IaC/homelab/us-west-2/apps/calibre-web/stack.hcl#L3-L3",
-          "version": "repo-lines-v1:sha256:65fc07573ff1749a715dfbd48c15a3f3907ab959444a8b95a52463a8f6b0dc39:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjVmYzA3NTczZmYxNzQ5YTcxNWRmYmQ0OGMxNWEzZjM5MDdhYjk1OTQ0NGE4Yjk1YTUyNDYzYThmNmIwZGMzOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjVmYzA3NTczZmYxNzQ5YTcxNWRmYmQ0OGMxNWEzZjM5MDdhYjk1OTQ0NGE4Yjk1YTUyNDYzYThmNmIwZGMzOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWI1MTQ1YmEyNzAyNTVhNTY4MTFiZDQzYTUzNDFkYTA2MzFmYzljYWEyYTdjZWE1YTI0M2I5YzQ2ODMzNDI3OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzI5OTkwMzA3ZDI0ZGFjZjliNzk5MTNlYjdiYmM1NmVjYjM5MWI5N2IyODVkY2I4ODFmMWI3MWFjYjVkZWFlNCJ9"
-        },
-        {
-          "resource": "repo://IaC/homelab/us-west-2/apps/shelfmark/stack.hcl#L22-L34",
-          "version": "repo-lines-v1:sha256:c4165503c27a43e9bb5719f82a0a880de579af9ac53c6ad45f3e61f08a558ff6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwNjRmZmUxM2E2NDg2MGYwMDFiMTZiNTljODc0MDBlYzE1YjliMjU3MGI2Y2JhNGU3NGE4ZThlYWZlNDQ5NTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkZDkxYTllYTI4Y2Y4ZGZmNGExYTFlOWIzMjA2MWQ1ZDc3OTdlZTQ2ODdmMTEwNDVjODI5NzViODQxNzU2OWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE4YmU1ZjEyOTE5M2UzMGJkMGRiNWI1OTg1YjIwMmVlMDE4OWIyOTM1OGVhOTZlZTVhNDc0NDVkNmJhY2ZkZjgifQ"
+          "resource": "repo://IaC/homelab/us-west-2/apps/shelfmark/stack.hcl#L22-L33",
+          "version": "repo-lines-v1:sha256:a13ac8bb08bc8e4e2f171da465dbfb23a0fb95365c7bb442b43ea02eccc0bb8e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwNjRmZmUxM2E2NDg2MGYwMDFiMTZiNTljODc0MDBlYzE1YjliMjU3MGI2Y2JhNGU3NGE4ZThlYWZlNDQ5NTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgzYjEyNDI5YzA0NWRiMjA4NDRlYmEyOTA5OGVkYTg4NzhiMGU4ZTdhYTc1ZGJkYThhMWU0MDUzZDA3ZmUxZGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkZDkxYTllYTI4Y2Y4ZGZmNGExYTFlOWIzMjA2MWQ1ZDc3OTdlZTQ2ODdmMTEwNDVjODI5NzViODQxNzU2OWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUzZDk2NjczMDNiMWVkNmZhMWM1NmVkYTc2ZTc3M2E4NWJkNTM0MzVlNjdhYmMwMjlhNTU2NGEzZDdhYjFiZTgifQ"
         },
         {
           "resource": "repo://IaC/homelab/us-west-2/apps/shelfmark/stack.hcl#L3-L3",
           "version": "repo-lines-v1:sha256:d6adb7a422dce16f0e0e34ada45032269b75c59bada0c38d6f4cc9e9aecd6aff:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDZhZGI3YTQyMmRjZTE2ZjBlMGUzNGFkYTQ1MDMyMjY5Yjc1YzU5YmFkYTBjMzhkNmY0Y2M5ZTlhZWNkNmFmZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDZhZGI3YTQyMmRjZTE2ZjBlMGUzNGFkYTQ1MDMyMjY5Yjc1YzU5YmFkYTBjMzhkNmY0Y2M5ZTlhZWNkNmFmZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWI1MTQ1YmEyNzAyNTVhNTY4MTFiZDQzYTUzNDFkYTA2MzFmYzljYWEyYTdjZWE1YTI0M2I5YzQ2ODMzNDI3OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzI5OTkwMzA3ZDI0ZGFjZjliNzk5MTNlYjdiYmM1NmVjYjM5MWI5N2IyODVkY2I4ODFmMWI3MWFjYjVkZWFlNCJ9"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/shelfmark/backup.yaml#L39-L39",
-          "version": "repo-lines-v1:sha256:fbcd76f5e73e8706514545381774684eab589f092768081ee8530b58b2315d33:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmJjZDc2ZjVlNzNlODcwNjUxNDU0NTM4MTc3NDY4NGVhYjU4OWYwOTI3NjgwODFlZTg1MzBiNThiMjMxNWQzMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmJjZDc2ZjVlNzNlODcwNjUxNDU0NTM4MTc3NDY4NGVhYjU4OWYwOTI3NjgwODFlZTg1MzBiNThiMjMxNWQzMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmJiNmJiN2QyZTNhN2Q4N2U1YTBlNTE3NWVmMTA0YmEyN2Q4MzdjYjMyN2MxZmM5NDkyZjAyNGQ0ZDBlMDZiMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWExYTBiOGZmYTE0MTE1YWEzNjQzNGFhM2M0ODQ5NWRjMTk5MzM5MDBjNGVkOGVlZmM2NmFjODU3N2RmOWM1OSJ9"
         }
       ]
     },
@@ -409,6 +397,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-28T09:47:16.736Z"
+    "at": "2026-12-28T19:23:07.357Z"
   }
 }

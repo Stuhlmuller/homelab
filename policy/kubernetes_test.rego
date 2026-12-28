@@ -37,7 +37,7 @@ test_allows_seerr_tailscale_service_without_nodeports if {
 }
 
 test_tailnet_proxy_resource_requests if {
-	every name in {"calibre-web", "dawarich", "freqtrade", "home-assistant", "maintainerr", "openclaw", "pinchflat", "prowlarr", "seerr"} {
+	every name in {"dawarich", "freqtrade", "home-assistant", "maintainerr", "openclaw", "pinchflat", "prowlarr", "seerr"} {
 		tailnet_envoy_deployment(name).envoyDeployment.container.resources.requests == {"cpu": "50m", "memory": "96Mi"}
 	}
 	every name in {"adguard-admin", "affine", "immich", "langfuse", "litellm", "pocket-id", "sonarr"} {

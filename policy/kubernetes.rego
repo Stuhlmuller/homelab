@@ -390,7 +390,6 @@ tailnet_gateways := {
 	"pinchflat": {"namespace": "media", "hostname": "pinchflat.stinkyboi.com"},
 	"prowlarr": {"namespace": "media", "hostname": "prowlarr.stinkyboi.com"},
 	"radarr": {"namespace": "media", "hostname": "radarr.stinkyboi.com"},
-	"calibre-web": {"namespace": "media", "hostname": "calibre-web.stinkyboi.com"},
 	"shelfmark": {"namespace": "media", "hostname": "shelfmark.stinkyboi.com"},
 	"sonarr": {"namespace": "media", "hostname": "sonarr.stinkyboi.com"},
 	"harbor": {"namespace": "harbor", "hostname": "harbor.stinkyboi.com"},
@@ -479,7 +478,6 @@ tailnet_envoy_deployment(name) := {"envoyDeployment": {
 	profiles := {
 		"adguard-admin": small,
 		"affine": small,
-		"calibre-web": bursty,
 		"dawarich": bursty,
 		"freqtrade": bursty,
 		"home-assistant": bursty,
@@ -498,7 +496,7 @@ tailnet_envoy_deployment(name) := {"envoyDeployment": {
 }
 
 tailnet_envoy_pod(name) := pod if {
-	name in {"adguard-admin", "affine", "calibre-web", "dawarich", "deluge", "freqtrade", "grafana", "harbor", "home-assistant", "immich", "langfuse", "litellm", "maintainerr", "n8n", "openclaw", "opengym", "rackula", "pinchflat", "pocket-id", "prowlarr", "radarr", "seerr", "shelfmark", "sonarr", "uptime-kuma"}
+	name in {"adguard-admin", "affine", "dawarich", "deluge", "freqtrade", "grafana", "harbor", "home-assistant", "immich", "langfuse", "litellm", "maintainerr", "n8n", "openclaw", "opengym", "rackula", "pinchflat", "pocket-id", "prowlarr", "radarr", "seerr", "shelfmark", "sonarr", "uptime-kuma"}
 	pod := {
 		"labels": {
 			"istio.io/dataplane-mode": "ambient",
