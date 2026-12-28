@@ -20,10 +20,10 @@ sources:
     resource: repo://clusters/homelab/apps/uptime-kuma/status-pages/httproute.yaml
   - id: openwiki-source-2920a01be3fb4c9b893d1acd
     resource: repo://scripts/pocket-id-clients.py
-generated: { by: "codex", at: "2026-12-28T04:54:57.657Z" }
+generated: { by: "codex", at: "2026-12-28T04:59:58.167Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-28T04:54:57.657Z
+    at: 2026-12-28T04:59:58.167Z
 ---
 
 # Pocket ID enrollment and recovery
@@ -197,9 +197,14 @@ that reference and the generated Secret disappears.
 Run `python3 scripts/pocket-id-clients.py` during this window from an
 authorized Kubernetes context. The [registration script](../../scripts/pocket-id-clients.py)
 uses the initial setup audit event and two distinct credentials to identify
-the owner. It requires existing managed groups containing only that owner and pins
-callback URLs. It never changes membership. It stops on membership drift. Revoke the client in
+the owner. Registration pins callback URLs and requires exact group membership.
+Admin groups contain only the owner. For the User group, pass each additional
+approved member with `--approved-user UUID`. It never changes membership. It stops on membership drift. Revoke the client in
 Pocket ID before removing its credentials if rolling back.
+
+Each successful registration syncs launcher metadata for all clients.
+For UI-created clients or ingress changes, use `python3 scripts/pocket-id-clients.py --sync-launcher`
+in the same window. See [ingress matching and logo discovery](../../clusters/homelab/apps/pocket-id/README.md#app-launcher).
 
 ## Local onboarding
 
@@ -267,7 +272,7 @@ window. Each app owns its generated Secret and a dedicated restricted
 client with explicit HTTPS callbacks and PKCE. The initial member is
 the original enrolled owner. Subsequent assignments belong in the
 corresponding Pocket ID group. Registration stops on empty groups or
-other members and never changes group membership.
+unapproved members and never changes group membership.
 Remove the temporary key and confirm the issuer has restarted afterward.
 
 Check discovery and JWKS from each web pod over the dedicated
