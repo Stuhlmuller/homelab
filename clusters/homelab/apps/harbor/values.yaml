@@ -160,7 +160,7 @@ jobservice:
   podLabels:
     istio.io/dataplane-mode: ambient
   image:
-    repository: harbor.stinkyboi.com/homelab/dhi/harbor-jobservice
+    repository: harbor.stinkyboi.com/proxy-dhi/harbor-jobservice
     tag: 2-debian13@sha256:f52ca6a90b2f805609e01791d3bdbd5baa19edf3813a475ee60b2bf4fd2f35e9
   serviceAccountName: harbor-jobservice
   replicas: 1
@@ -256,7 +256,7 @@ trivy:
   offlineScan: true
   enabled: true
   image:
-    repository: harbor.stinkyboi.com/homelab/dhi/harbor-trivy-adapter
+    repository: harbor.stinkyboi.com/proxy-dhi/harbor-trivy-adapter
     tag: 2-debian13@sha256:c6a6e83138ba88f7c0fbd84f65bf270da621211b5516992a17380ab534e787c0
   serviceAccountName: harbor-trivy
   replicas: 1

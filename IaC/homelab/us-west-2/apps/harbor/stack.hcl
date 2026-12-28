@@ -74,10 +74,11 @@ inputs = {
       source_paths     = ["clusters/homelab/apps/harbor/values.yaml"]
       helm             = { name = "portal.image.repository", tag = "portal.image.tag" }
       }, {
-      alias        = "harbor-jobservice"
-      image_name   = "harbor.stinkyboi.com/homelab/dhi/harbor-jobservice:2-debian13"
-      source_paths = ["clusters/homelab/apps/harbor/values.yaml"]
-      helm         = { name = "jobservice.image.repository", tag = "jobservice.image.tag" }
+      alias            = "harbor-jobservice"
+      use_proxy_reader = true
+      image_name       = "harbor.stinkyboi.com/proxy-dhi/harbor-jobservice:2-debian13"
+      source_paths     = ["clusters/homelab/apps/harbor/values.yaml"]
+      helm             = { name = "jobservice.image.repository", tag = "jobservice.image.tag" }
       }, {
       alias        = "harbor-registry"
       image_name   = "harbor.stinkyboi.com/homelab/dhi/harbor-registry:2-debian13"
@@ -94,10 +95,11 @@ inputs = {
       source_paths = ["clusters/homelab/apps/harbor/values.yaml"]
       helm         = { name = "redis.internal.image.repository", tag = "redis.internal.image.tag" }
       }, {
-      alias        = "harbor-trivy-adapter"
-      image_name   = "harbor.stinkyboi.com/homelab/dhi/harbor-trivy-adapter:2-debian13"
-      source_paths = ["clusters/homelab/apps/harbor/values.yaml"]
-      helm         = { name = "trivy.image.repository", tag = "trivy.image.tag" }
+      alias            = "harbor-trivy-adapter"
+      use_proxy_reader = true
+      image_name       = "harbor.stinkyboi.com/proxy-dhi/harbor-trivy-adapter:2-debian13"
+      source_paths     = ["clusters/homelab/apps/harbor/values.yaml"]
+      helm             = { name = "trivy.image.repository", tag = "trivy.image.tag" }
       }, {
       alias            = "harbor-exporter"
       use_proxy_reader = true
