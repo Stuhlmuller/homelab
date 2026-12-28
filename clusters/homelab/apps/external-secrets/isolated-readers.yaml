@@ -398,7 +398,7 @@ metadata:
   name: eso-harbor-proxy-dhi-pull
 spec:
   conditions:
-    - namespaces: [agentbox-storage, cordium-storage, kube-system]
+    - namespaces: [kube-system]
   provider:
     kubernetes:
       remoteNamespace: argocd
@@ -494,31 +494,4 @@ spec:
         decodingStrategy: None
         metadataPolicy: None
         key: harbor-proxy-k8s-pull
-        property: .dockerconfigjson
----
-apiVersion: external-secrets.io/v1
-kind: ExternalSecret
-metadata:
-  name: harbor-proxy-dhi-pull
-  namespace: cordium-storage
-spec:
-  refreshInterval: 1h
-  secretStoreRef:
-    kind: ClusterSecretStore
-    name: eso-harbor-proxy-dhi-pull
-  target:
-    name: harbor-proxy-dhi-pull
-    creationPolicy: Owner
-    deletionPolicy: Retain
-    template:
-      engineVersion: v2
-      type: kubernetes.io/dockerconfigjson
-      mergePolicy: Merge
-  data:
-    - secretKey: .dockerconfigjson
-      remoteRef:
-        conversionStrategy: Default
-        decodingStrategy: None
-        metadataPolicy: None
-        key: harbor-proxy-dhi-pull
         property: .dockerconfigjson
