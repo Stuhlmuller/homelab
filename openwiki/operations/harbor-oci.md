@@ -14,6 +14,8 @@ sources:
     resource: repo://clusters/homelab/apps/harbor/kustomization.yaml
   - id: openwiki-source-f0c31030eecc89c23d45bff8
     resource: repo://clusters/homelab/apps/harbor/nginx-access.yaml
+  - id: openwiki-source-c8b6748d164372d185099800
+    resource: repo://clusters/homelab/apps/harbor/proxy-pull.yaml
   - id: openwiki-source-a2a95fd859ec504adc390be8
     resource: repo://clusters/homelab/apps/harbor/runtime/dhi-sync-cronjob.yaml
   - id: openwiki-source-93c9b5a007471e1f2e99cacc
@@ -55,7 +57,7 @@ sources:
 generated: { by: "codex", at: "2026-12-27T05:09:33.144Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-28T09:13:55.425Z
+    at: 2026-12-28T09:25:07.166Z
 ---
 
 # Harbor Private OCI Registry
@@ -481,7 +483,7 @@ Keep the claim intact on rollback. If Harbor is down, restore the registry
 path before starting a scanner without a cached image.
 
 The registry and registryctl containers share a dedicated tokenless
-`harbor-registry` ServiceAccount with `harbor-pull` for the private Harbor images.
+`harbor-registry` ServiceAccount with the DHI proxy reader and `harbor-pull` for rollback.
 Their image cache must survive the Recreate gap. Test both cached starts
 on every eligible node and keep the existing registry claim. Follow
 [registry recovery](../guides/repo-rules.md#harbor-registry-recovery)
