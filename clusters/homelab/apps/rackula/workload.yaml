@@ -103,7 +103,7 @@ spec:
             capabilities:
               drop: [ALL]
           resources:
-            requests: {cpu: 100m, memory: 16Mi}
+            requests: {cpu: 10m, memory: 16Mi}
             limits: {cpu: 500m, memory: 128Mi}
           readinessProbe:
             httpGet: {path: /health, port: web}
