@@ -13,16 +13,18 @@ inputs = {
   image_update = {
     images = [
       {
-        alias        = "gateway"
-        image_name   = "harbor.stinkyboi.com/mirror/docker.io/envoyproxy/gateway:v1.9.2"
-        source_paths = ["clusters/homelab/platform/envoy-gateway/values.yaml"]
-        helm         = { spec = "global.images.envoyGateway.image" }
+        alias            = "gateway"
+        image_name       = "harbor.stinkyboi.com/proxy-dockerhub/envoyproxy/gateway:v1.9.2"
+        use_proxy_reader = true
+        source_paths     = ["clusters/homelab/platform/envoy-gateway/values.yaml"]
+        helm             = { spec = "global.images.envoyGateway.image" }
       },
       {
-        alias        = "envoy"
-        image_name   = "harbor.stinkyboi.com/mirror/docker.io/envoyproxy/envoy:distroless-v1.39.3"
-        source_paths = ["clusters/homelab/platform/envoy-gateway/values.yaml"]
-        helm         = { spec = "global.images.envoyProxy.image" }
+        alias            = "envoy"
+        image_name       = "harbor.stinkyboi.com/proxy-dockerhub/envoyproxy/envoy:distroless-v1.39.3"
+        use_proxy_reader = true
+        source_paths     = ["clusters/homelab/platform/envoy-gateway/values.yaml"]
+        helm             = { spec = "global.images.envoyProxy.image" }
       }
     ]
   }
