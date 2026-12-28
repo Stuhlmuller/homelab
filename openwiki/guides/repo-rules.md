@@ -8,10 +8,14 @@ sources:
     resource: repo://.policy.yml
   - id: openwiki-source-8037e2358a2c4f9b2c722a11
     resource: repo://AGENTS.md
+  - id: openwiki-source-f7b87a94b06a7e534f3e4b99
+    resource: repo://IaC/homelab/us-west-2/bootstrap/terragrunt.stack.hcl
+  - id: openwiki-source-4d2fadfab8ad487c08b7b73c
+    resource: repo://IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl
 generated: { by: "codex", at: "2026-12-26T11:07:41.164Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T18:25:43.485Z
+    at: 2026-12-28T07:45:01.360Z
 ---
 
 # Repo CI/CD Rules
@@ -108,7 +112,7 @@ working operator access until these checks pass.
 
 ### Argo CD Redis recovery
 
-Redis uses the chart tag and a dedicated ServiceAccount without an API
+Redis uses a stack-pinned digest and a dedicated ServiceAccount without an API
 token. Its pre-upgrade secret initialization Job has a separate identity
 and needs API access. Verify the Redis and Job image digests and caches
 on every eligible node before replacing the singleton. Keep direct
