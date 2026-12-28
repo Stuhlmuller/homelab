@@ -119,6 +119,10 @@ spec:
           volumeMounts:
             - {name: web-tmp, mountPath: /tmp}
             - {name: conf, mountPath: /etc/nginx/conf.d}
+            - name: nginx
+              mountPath: /etc/nginx/conf.d/buffers.conf
+              subPath: buffers.conf
+              readOnly: true
             - {name: cache, mountPath: /var/cache/nginx}
             - {name: run, mountPath: /var/run}
       volumes:
@@ -137,6 +141,9 @@ spec:
         - {name: api-tmp, emptyDir: {sizeLimit: 5Mi}}
         - {name: web-tmp, emptyDir: {sizeLimit: 5Mi}}
         - {name: conf, emptyDir: {sizeLimit: 1Mi}}
+        - name: nginx
+          configMap:
+            name: rackula-nginx
         - {name: cache, emptyDir: {sizeLimit: 10Mi}}
         - {name: run, emptyDir: {sizeLimit: 1Mi}}
 ---
