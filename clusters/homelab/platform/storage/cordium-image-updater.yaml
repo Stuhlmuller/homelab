@@ -21,3 +21,14 @@ spec:
             helm:
               name: image.repository
               tag: image.tag
+        - alias: helper
+          imageName: harbor.stinkyboi.com/proxy-dockerhub/library/alpine:3
+          commonUpdateSettings:
+            updateStrategy: digest
+            # The chart stores the on-demand helper template in a ConfigMap.
+            forceUpdate: true
+            pullSecret: "pullsecret:argocd/"
+          manifestTargets:
+            helm:
+              name: helperImage.repository
+              tag: helperImage.tag

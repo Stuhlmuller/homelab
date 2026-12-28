@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:584b50afac9a9a22707158651b85169a5018a1bfa8c4d5e63807b9ba74b31126",
+  "pageVersion": "sha256:97d848e2f720a2562d0a49d470267183d9fe39f78e1d74640de4656e83b6c3b3",
   "claims": [
     {
       "id": "claim_811fecbf7d96434297a5c741d52e0d91",
@@ -79,11 +79,11 @@
       "statement": "The SSM parameter unit retains Fleet and Sure database credentials independently of the retired workloads.",
       "evidence": [
         {
-          "resource": "repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl#L150-L164",
+          "resource": "repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl#L154-L168",
           "version": "repo-lines-v1:sha256:7a9fc252df69367c6034c366b205656c88b8e46af70a4debeb089a384be64ec0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEwOWUwNTYzNmM2OWJkMzhjY2VmZWY2MTg3NTYzMzBiN2JmN2NhZTFjZTRiZDY1NWEyYjgxMmE5MDhmYWMxMDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjczMTBhOWQzNzQwM2Y4YWY3ZmU3M2E2OGU2ZjlkNzJlNTczNTFmYWFmNmQ2OGZkMTk4ZmEyZmRlYzg0ZjZmYmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5ODI2ZDA0MzVjNzc0NzVhNjFiMDQ3MzMwN2VlNzE5MjA0MGYxMjhkNTZlZjljZmI3NmU3NjBmZjE1NmE3ZGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMxMmYzNjVmYjA3YjcxYjcxZmQyNmNhODg3MTk4Njg3MDMwZGI0NzBmZjA0YTQ1YmUxM2U4NjY2N2M3NWYwOGMifQ"
         },
         {
-          "resource": "repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl#L907-L916",
+          "resource": "repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl#L911-L920",
           "version": "repo-lines-v1:sha256:f9e5478bbcb87e8c0243aee0b714b2ab8a240bc5a2e3adcb33e780d37bbc5103:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlkYzI0NmNjNDI5MmY3ZWM2ZGQ3OGI4OGRiMTc4YzExOWU4NjI5OTQyNjdjMTQ0MTM2MjZjMGI0Y2QzMDcyZGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFmOTRiOTljODAxM2Q3MGNmYWI1ZTBjNWY1OWVlMGU5ZTI3YjMzYmZjNWMxMTc1NTVjMDVhNTRmN2EyMzZhNzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY5NGY1ODJmMjkzM2Q5MmIxNjYwNGY4NzVjYTBmOTRlNzRhZjU4YmJiNjEyZWZkMmU0OGQ5YWMwOTc3MjUyZTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgzOTQ1ZGU1MTJlYzRiNTk4OGFjYjIwOTRjMDNiNWNjMzE3YjVmZjU2Y2U1NDE0Njc4YjJmOTQ4MTAwNzYwMTkifQ"
         }
       ]
@@ -283,10 +283,24 @@
           "version": "repo-lines-v1:sha256:ea44cb5a8ebd1e9e4d12c9c0a1e5bd10c0d2640466626c580538c3e138c2f7a0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3ZWU3MjA5MDhjZjBlYmZlZmRkYWEzNTU0ZGY0ZDUxMTEwY2M4YWQ4OTJlNGViNjkzZTVjZTk4NjRmZjc5ZDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg2MTk1ZGQ3MDk1M2VkZjk1ZmZjNWMwMGQ0OTIzMzA4MzU5MmUzMDQ0YjVlNDJiNjA5NzQxZjlhMDc2YThlN2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFjNGU0YjQ5NjQwYjhmOTdkMGY5MmVkMDY3YzIzZjY3MjNhYjg2ZjU3NjRhOGQwYmE5NmNmYTFiYTVjNDdhM2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYwMmEwZTg1NmI5MGZjMTZiNDc0YjQyZmU3NjY3NDUyMTM2ZDg4OTAxOWI3ODZiOTNmYWU2ODU1YzNiMTc1MWMifQ"
         }
       ]
+    },
+    {
+      "id": "claim_eaf645aff976443ab412c8fdb0a8c0c2",
+      "statement": "AgentBox and Cordium track the Alpine 3 helper image through the Harbor Docker Hub proxy with separate Helm targets for the repository and tag.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/argocd-image-updater/agentbox-provisioner.yaml#L26-L36",
+          "version": "repo-lines-v1:sha256:0614a7ee7809ad4f1802e4033a04babfd8da139539f20ed0a1658f891cb8e9e8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI0MTMxNmZhYWVlNTI5Y2U4Y2I3NDdjZTFkZjc4YmRiMmE4Y2ViNzM5ZGZmMDFlYjYyOWExMzNjMGU3ZjJhOTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5ZWVkNzE0ZTA2N2FkZTlmMDk5NmQ5ZGU5NzVjNjNjZDFhMzAwYjFlNGQ3NGNjNGNjOWM4ZTRmMTVjODIwMzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI0OGUxOTdhOGZlOTU5NGNmYjA0MWMxYTdmM2IyNzgxYWEzMjhlMDdhMjZkZGM1NDY1ZjM0YTAxMGU4YzY2YTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://clusters/homelab/platform/storage/cordium-image-updater.yaml#L24-L34",
+          "version": "repo-lines-v1:sha256:0614a7ee7809ad4f1802e4033a04babfd8da139539f20ed0a1658f891cb8e9e8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI0MTMxNmZhYWVlNTI5Y2U4Y2I3NDdjZTFkZjc4YmRiMmE4Y2ViNzM5ZGZmMDFlYjYyOWExMzNjMGU3ZjJhOTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5ZWVkNzE0ZTA2N2FkZTlmMDk5NmQ5ZGU5NzVjNjNjZDFhMzAwYjFlNGQ3NGNjNGNjOWM4ZTRmMTVjODIwMzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI0OGUxOTdhOGZlOTU5NGNmYjA0MWMxYTdmM2IyNzgxYWEzMjhlMDdhMjZkZGM1NDY1ZjM0YTAxMGU4YzY2YTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-28T04:42:35.320Z"
+    "at": "2026-12-28T05:12:25.028Z"
   }
 }

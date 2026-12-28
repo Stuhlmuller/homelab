@@ -4,6 +4,8 @@ title: "Storage And State"
 description: "Etcd recovery, QNAP NFS and local volumes, workload backup ownership, and unresolved storage and restore gates."
 tags: ["architecture", "storage", "stateful"]
 sources:
+  - id: openwiki-source-60c2678a23538f32bd873cab
+    resource: repo://clusters/homelab/apps/argocd-image-updater/agentbox-provisioner.yaml
   - id: openwiki-source-debc152465ad88e8bede1ff7
     resource: repo://clusters/homelab/apps/deluge/prepare-restore-rehearsal.py
   - id: openwiki-source-da0580e7105031c273de370a
@@ -44,20 +46,22 @@ sources:
     resource: repo://clusters/homelab/apps/uptime-kuma/backup-pvc.yaml
   - id: openwiki-source-04538005944e7adc2f3ba989
     resource: repo://clusters/homelab/components/postgres-backup-restore/kustomization.yaml
+  - id: openwiki-source-0f5083eb832b3d7edd580ebe
+    resource: repo://clusters/homelab/platform/storage/cordium-image-updater.yaml
   - id: openwiki-source-1f0ad12bbff1986d64be6620
     resource: repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl
 generated: { by: "codex", at: "2026-12-27T08:27:22.010Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-28T04:42:35.320Z
+    at: 2026-12-28T05:12:25.028Z
 ---
 
 # Storage And State
 
 The AgentBox and Cordium local-path provisioners and QNAP PVC checks pull
 through Harbor’s Docker Hub cache. Verify `harbor-proxy-dockerhub-pull` is
-Ready in the corresponding storage namespace before rollout. The Wolfi
-helper still requires dedicated Chainguard replication. The same reader
+Ready in the corresponding storage namespace before rollout. The tokenless
+helper accounts use this reader for Alpine. The same reader
 is used in Traefik, OpenWiki and Nix Builder. Home Assistant uses GHCR.
 
 The dedicated [Restic media repository](../guides/media-cloud-backup.md) was
@@ -448,10 +452,15 @@ authenticated workspace command and restart on that layout.
 See the [v0.12.7 supervisor configuration](https://github.com/octelium/cordium/blob/v0.12.7/cluster/supervisor/supervisor/podman_conf.go)
 and the [v0.16.0 Volume controller](https://github.com/octelium/cordium/blob/v0.16.0/cluster/nocturne/nocturne/controllers/workspaces/volume.go).
 
-The helper image pins the cataloged Wolfi base with packaged BusyBox, which
-provides an APK inventory for both Linux architectures. Verify the protected
-mirror pull and fresh native scan and SBOM receipts before rollout, then
-verify the scratch PVC lifecycle. The [package-coverage receipt](../evidence/cordium-helper-package-coverage-2026-11-21.json)
+The local-path helpers use Alpine through Harbor’s Docker Hub proxy.
+Image Updater tracks the stable Alpine 3 channel for both Helm releases.
+The helper needs root access to create directories beneath a root-owned
+parent. The non-root hardened images cannot do this with the pinned chart.
+The root-capable hardened BusyBox and Alpine variants produced image-only
+SPDX reports in Harbor. Require a fresh native scan and an SBOM that lists
+BusyBox on both Linux architectures before changing the helper. Verify the
+protected pull before rollout and the scratch PVC lifecycle afterwards.
+The historical Wolfi [package-coverage receipt](../evidence/cordium-helper-package-coverage-2026-11-21.json)
 records the scanned digests and separate rollout checks under
 [#920](https://github.com/Stuhlmuller/homelab/issues/920).
 The Cordium worker patch also sets `user.max_user_namespaces=28633` only on
