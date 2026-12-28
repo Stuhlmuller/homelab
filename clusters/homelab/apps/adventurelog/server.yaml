@@ -6,6 +6,7 @@ metadata:
 spec:
   selector:
     app.kubernetes.io/name: adventurelog
+    app.kubernetes.io/component: web
   ports:
     - {name: http, port: 80}
 ---
@@ -14,16 +15,20 @@ kind: Deployment
 metadata:
   name: adventurelog
   namespace: adventurelog
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
 spec:
   replicas: 1
   strategy: {type: Recreate}
   selector:
     matchLabels:
       app.kubernetes.io/name: adventurelog
+      app.kubernetes.io/component: web
   template:
     metadata:
       labels:
         app.kubernetes.io/name: adventurelog
+        app.kubernetes.io/component: web
     spec:
       serviceAccountName: adventurelog
       automountServiceAccountToken: false
@@ -84,17 +89,6 @@ spec:
             - {name: logs, mountPath: /var/log/nginx}
             - {name: nginx, mountPath: /var/lib/nginx}
             - {name: media, mountPath: /code/media}
-        - name: countries
-          image: *image
-          command: *launch
-          args: [python3, manage.py, download_countries]
-          workingDir: /code
-          securityContext: *restricted
-          env: *environment
-          resources:
-            requests: {cpu: 250m, memory: 2Gi}
-            limits: {cpu: "1", memory: 3Gi}
-          volumeMounts: *mounts
       containers:
         - name: adventurelog
           image: *image

@@ -20,7 +20,7 @@ inputs = {
     images = [{
       alias            = "adventurelog"
       image_name       = "harbor.stinkyboi.com/proxy-ghcr/seanmorley15/adventurelog:stable-semver-v0.14.0"
-      source_paths     = ["clusters/homelab/apps/adventurelog/server.yaml"]
+      source_paths     = ["clusters/homelab/apps/adventurelog/countries.yaml", "clusters/homelab/apps/adventurelog/server.yaml"]
       use_proxy_reader = true
       kustomize        = { name = "harbor.stinkyboi.com/proxy-ghcr/seanmorley15/adventurelog" }
       }, {
@@ -37,6 +37,17 @@ inputs = {
       targetRevision = local.shared.argocd_defaults.target_revision
       path           = "${local.shared.argocd_defaults.source_root}/adventurelog"
       kustomize      = {}
+    }]
+    # A completed import has an immutable pod template. New Jobs use the current pin.
+    syncPolicy = {
+      syncOptions = concat(local.shared.argocd_defaults.manifest.spec.syncPolicy.syncOptions, ["RespectIgnoreDifferences=true"])
+    }
+    ignoreDifferences = [{
+      group        = "batch"
+      kind         = "Job"
+      namespace    = "adventurelog"
+      name         = "adventurelog-countries-v1"
+      jsonPointers = ["/spec/template/spec/containers/0/image"]
     }]
     info = [{
       name  = "url"

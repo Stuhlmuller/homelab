@@ -3,6 +3,8 @@ kind: Service
 metadata:
   namespace: adventurelog
   name: adventurelog-postgres
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
 spec:
   selector:
     app.kubernetes.io/name: adventurelog-postgres
