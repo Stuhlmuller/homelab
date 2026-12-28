@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:73f0e444e8d56e88066a28bfc4593c8da03f04ffb31b7758f5b8c2bd4a32c1a0",
+  "pageVersion": "sha256:ff871b7b50c46751a67d7d6bf6ede0d56c83f42deba33e6912256fe50e13c0d0",
   "claims": [
     {
       "id": "claim_81d091bfd2d74d578b85cb519e8ce854",
@@ -105,10 +105,24 @@
           "version": "repo-file-v1:sha256:640dad19fc991c1f0aaf67412c5251da0f48804e6acf41db0693ac70ca45a47e"
         }
       ]
+    },
+    {
+      "id": "claim_7a39eb20bea547bba3ba6e2b7b2055a2",
+      "statement": "The Deluge HTTPRoute sends browser requests to port 8113 while the internal Web service retains port 8112.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/deluge/httproute.yaml#L25-L26",
+          "version": "repo-lines-v1:sha256:333ce88cfa0278e7afd3250eae68cb8d27731df4014b50689864198f86b14772:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDZhNjQyN2VkNjZlYTZhYWViNjc1ZTgyZWFjYzBhYjU2OWMxMTJiZmFlNjgyZGY2NjE3ZTczMWI4ODhjNDdlYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTI2MzMyNzhhMzUyMWY3OWZiYTYzZWJlOTg0ZmZkY2JkZWM5NDJkODNkZWYxZTM0MWNiYTI0ZWZjNGMwZDExNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDYwOTVjMGMyYWQ5YzNlNTBmY2RmMWZiYTI1OTVjMmEwYzViOTA1MjdhZjFlMjY5MTMxYTE5MGQzOWE3MWM4NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/deluge/values.yaml#L329-L336",
+          "version": "repo-lines-v1:sha256:d9433cbff13d4f1d0dea2f3e6fbe149abc1f95be74e511b2f5533e924d1642c1:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDgwNGE4YjRhMjkxMDk1OTgxNTk1OGIzZmZiMTk0ZjRkNzJhNThlMjBlMGRhZmQ0MTNjNjc2ODM0YzkzMzc4NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODVkNGU1OWIyMmFjMzYzMmJjZjE1ZGJmOWNkOWVjZmQxZmUyMWVlZDkyOTYwYjIxNzQwNTk4NTNmM2Q4ZDUzYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzE5YWQ5ZjJkZDcwYWE1N2EwMjg1Mjg3OTllMTg2N2MzMTFlYWY5NDZiNGQ3OWZjOTFmZTQ0OGY5MTdhM2E5NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2NiZmY2NzUwMjE5ODZlMTkxMmQ4MWNlMGE2ZTkwMTc5Y2JhYzg1NDA3ZmYzYzY4YjVhMmQ3YTZkOGU1OTk1ZiJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-28T04:54:57.657Z"
+    "at": "2026-12-28T06:43:07.922Z"
   }
 }

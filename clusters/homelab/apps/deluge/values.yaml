@@ -88,7 +88,7 @@ controllers:
           VPN_SERVICE_PROVIDER: airvpn
           VPN_TYPE: wireguard
           FIREWALL: "on"
-          FIREWALL_INPUT_PORTS: "8112,9797"
+          FIREWALL_INPUT_PORTS: "8112,8113,9797"
           FIREWALL_VPN_INPUT_PORTS: "5983"
           HEALTH_RESTART_VPN: "on"
           PUBLICIP_ENABLED: "off"
@@ -273,6 +273,28 @@ controllers:
               initialDelaySeconds: 60
               periodSeconds: 30
               timeoutSeconds: 30
+      browser:
+        command: [python3, -B, /browser/gateway.py]
+        securityContext:
+          allowPrivilegeEscalation: false
+          runAsGroup: 1000
+          runAsUser: 1000
+          capabilities:
+            drop: [ALL]
+        resources:
+          requests:
+            cpu: 25m
+            memory: 64Mi
+          limits:
+            cpu: 1
+            memory: 192Mi
+        probes:
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              tcpSocket:
+                port: 8113
       port-config:
         env:
           DELUGE_INCOMING_PORT: "5983"
@@ -310,6 +332,8 @@ service:
     ports:
       http:
         port: 8112
+      browser:
+        port: 8113
       metrics:
         port: 9797
 persistence:
@@ -325,6 +349,19 @@ persistence:
           - path: /config
         daemon-metrics:
           - path: /config
+            readOnly: true
+        browser:
+          - path: /config/hostlist.conf
+            subPath: hostlist.conf
+            readOnly: true
+  browser:
+    enabled: true
+    type: configMap
+    name: deluge-browser
+    advancedMounts:
+      deluge:
+        browser:
+          - path: /browser
             readOnly: true
   downloads:
     enabled: true

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:35e1cf2fa59de0ec17f9a5e000d1d537b6346e4a62f2efbece0d8caac961a375",
+  "pageVersion": "sha256:493195e956bc793825d4840e9b4b7c82de72c9a405215ab9e9b6c451a049cac6",
   "claims": [
     {
       "id": "claim_de10e1d1655f4641b8946a0e7cdcc266",
@@ -11,10 +11,32 @@
           "version": "repo-lines-v1:sha256:37ec6e067798020d253f741d9b97b84ff92f9d54023d3dc214ecf19d1ae7784e:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDRmZjk4ODkwNjdjNWQ5NmQ1MDkxZDlkNzUzNDRlYzE1ZjBjZTJkNGUyNmU5MTdjMGU3ZjViMDUyYzRlMDVjOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODA4ZjM4NmQ0MTVjNjA4YTJhZDViNTJjYjhhZWE2MDhhYjcxMzQyNzUxNzljODlmODk0N2RjMDdhYjE0MjkwYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDVlOTk0ZGRlMjY2ZjcwODlhZjRkOTZiODc2M2M5Yjk0MjE1ODI0MzQwZTAwMWNjNjJkMmZhYjEwOWQ0Y2YyMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDIyNzExMDQ4ZDkyZjljMGI4ZjQ5N2Y2MzA3MWIwMzk0ZDhkZDE1NDYxYmJmMjljNjExODc0YzkzZTc4ZjI0MiJ9"
         }
       ]
+    },
+    {
+      "id": "claim_2465de2c7e804945bc4949e11389c90d",
+      "statement": "Deluge creates browser sessions in a temporary Web instance with password login disabled and redirects the login dialog to gateway logout.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/deluge/gateway.js#L1-L6",
+          "version": "repo-lines-v1:sha256:31a32294ab35adcf8a66756c349e85df77b5596ef95133b4e7a2a4787f724371:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjA0NWNmY2EzZmQ0Y2E4YmQzMTk1MTJmYTkxMjc0OTk2NDk5OTcwMTdhZmRiNGQ2NDkxZDBjNTUxMWYwNjg3MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjZmNWI0MGIxNTg0NTdkMTc4NjRmMjE3OTA3ODZkZDVhMmVjZGI2NGI2NmE2NTFmNzg4ZDRlMjVjZDMzMDNkMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/deluge/gateway.py#L28-L32",
+          "version": "repo-lines-v1:sha256:f4952f420593236238f3f80d776e1681c6bcb8d8951701b5456812f7cd50b4a6:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTcyMTQxZjZiODdkMWY5MzJmNDM2YWU5OWEyNDk3OTFiYWNjZTE5N2I5NzE4MDk1NmYzN2UzZWMxZDQyMDU3YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTVhMWJmNTc0ZTE3ODgyMjY3NDNhYzk2NzQ2M2RkMjRmYTQzYWIyNzcyNTAxMGE1OTMzYWI5NjhhMzdjZjFkOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmQzYTRkNzMzNmY0YjQxY2ExMTA3MjhjZDRmNzNmNjQ0ZDhkNGUyYjRmOGEyN2E4YzA1YjdlMzRmMDUzZTNkNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2Q0MzFlYzdkZjA2MWNlM2ExYzUxZWFhZjZlNTU1MmI3OTJhMTBlN2U3MWRmMTVjNTUzNTc3YzIxYWYxZDQ4YyJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/deluge/gateway.py#L36-L43",
+          "version": "repo-lines-v1:sha256:265be80e46105e71b96db57ba7046ce47e9248fb199f8fcc51bc2a120df72a7c:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWY4MThjODMzMjhkOTZjNzMxOWRjYjMzMDljYTEwYTkyZGY3ZDY5MDU1YjcxOTJkNWUzYTc1ZmIyZTliZmQ3NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGFlOWQ3ZmJkNTc2ODJkNzg5NDBmYTA4YzA1ODlmNGFkMmQ2MWI1YWZhZWRjMjNmYTg1NWNhNjMwYzIyNGQ2MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2Q0MzFlYzdkZjA2MWNlM2ExYzUxZWFhZjZlNTU1MmI3OTJhMTBlN2U3MWRmMTVjNTUzNTc3YzIxYWYxZDQ4YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWU3MzMwMTQ5ODQxYzM0ZWNiY2RmZmRlMjVkNGExYWVkYjg5ZjliNzlmNjdjNjMyYWFhNDdiOTUyZThiYWQ4NiJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/deluge/gateway.py#L57-L59",
+          "version": "repo-lines-v1:sha256:d66af980c800027d9106f0d03225979e013373faa5872c38b54a845c48d9167d:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjQ4NmZmNWNmOTM2M2I0NDI5MzM2ODAzYjJjOTYwZTczZGE4YzQ3ZmEwYzZmNjc2NThkMTRiMzIzY2QyMmQzNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGUyOTQzNmQ2ZjE2YzIwOWI0OWQ5MmYxOGRjMWM1YjUzZDNhNzI3ODBlYWUxNmQwYTFiZTg3ZDg3NmIyMDFjOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2E1N2U4ZDM3MTJkNzYxMTFhM2U1ZWQ3MDBmNjk4ZmMxYzc4YzJhMzQwY2MwOWU5MDdhYmQwMTA5ZWZkY2I4OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T06:34:06.662Z"
+    "at": "2026-12-28T06:41:16.114Z"
   }
 }
