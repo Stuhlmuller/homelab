@@ -23,18 +23,18 @@
       "completedRunId": "f1912712-b386-460a-ac73-7f6cc3ea15fb"
     },
     "/openwiki/architecture/gitops-flow.md": {
-      "gitHead": "5d06ab93c9907ddc2d66626f02252facdde3d4c3",
-      "sourceFingerprint": "sha256:2a162188de2b7a881820e884cdb84f17665fe2097a6813096cefd2201adcf289",
-      "pageVersion": "sha256:cfa33956b538f53127ae62cb189f0d8cc5c9ceb7fc833ebedf9d4a613341e2bb",
-      "completedBy": "unknown",
-      "completedRunId": "9d2574ac-e1c3-4142-89cf-f3359e4e917b"
+      "pageVersion": "sha256:933356fdf4c6a9b4198665b48f99aa9418134c58962ac205a2d015c50eec4e89",
+      "completedBy": "codex",
+      "completedRunId": "72ed9e5b-bff5-48cc-90e9-50b4dd21b759",
+      "gitHead": "2859617ee586b0e135c0437e3f5738ad583667e8",
+      "sourceFingerprint": "sha256:58c07063bd8e3f408101f4aaecd6bba316392e95920de07f0569c47db0d5d02c"
     },
     "/openwiki/architecture/secrets-and-identity.md": {
-      "gitHead": "26486b2a31f2fe9dde48a849076f67c00454f900",
-      "sourceFingerprint": "sha256:730de2429f01b512042675063c9b00e8d5226c784935f8b9939d44fe8007a4dd",
-      "pageVersion": "sha256:a2af36060af8b31b311d500b01964866e04cb18183cc306096660b982abdf0e6",
+      "pageVersion": "sha256:30218415c9996b913d6ef7c338d325e4fb7d8a8ca4cd587f06d7c3a3359276f1",
       "completedBy": "codex",
-      "completedRunId": "8529b822-98b7-4909-9cb7-8a68a8ec7f38"
+      "completedRunId": "72ed9e5b-bff5-48cc-90e9-50b4dd21b759",
+      "gitHead": "2859617ee586b0e135c0437e3f5738ad583667e8",
+      "sourceFingerprint": "sha256:58c07063bd8e3f408101f4aaecd6bba316392e95920de07f0569c47db0d5d02c"
     },
     "/openwiki/architecture/storage-and-state.md": {
       "gitHead": "a347ae894abae088ff149ba924e550c5a1ad38d5",

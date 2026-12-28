@@ -9,7 +9,7 @@ metadata:
     checkov.io/skip3: CKV_K8S_14=Image Updater resolves the vendor stable channel; Kubernetes denies bare tags for this Deployment.
     checkov.io/skip4: CKV_K8S_43=The AdGuard admission policy requires the Harbor repository with an immutable digest.
 spec:
-  replicas: 1
+  replicas: 0
   strategy:
     type: Recreate
   selector:
