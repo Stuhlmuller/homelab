@@ -1,6 +1,6 @@
 image:
   repository: harbor.stinkyboi.com/proxy-codeberg/k8s-gateway/k8s_gateway
-  tag: 1.9.0@sha256:0b556f261d46873d7d2e86e5d345bb99db30de6b3869b83e32d273a466e980e4
+  tag: 1.12.1@sha256:20685b71a0048069f32575aae56058fc8405d817e0a72f2e23324477488c158c
   pullSecrets:
     - name: harbor-proxy-codeberg-pull
 replicaCount: 2

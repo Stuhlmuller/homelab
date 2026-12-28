@@ -71,7 +71,7 @@ sources:
 generated: { by: "codex", at: "2026-12-27T19:43:00.042Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T19:43:00.042Z
+    at: 2026-12-28T05:47:40.445Z
 ---
 
 # Tailnet And App Ingress
@@ -563,11 +563,14 @@ go to public resolvers. The selected Gateway or Traefik route owns HTTPS.
 
 The `tailnet-dns` Application uses the `k8s-gateway:4.0.0` chart through
 Harbor’s Codeberg proxy. The resolver values select the digest-pinned
-`k8s_gateway:1.9.0` image through the same proxy project. Talos reaches
+`k8s_gateway:1.12.1` Linux amd64 manifest through the same proxy project.
+Keep polling paused until tag discovery and manifest reads each complete
+within the promotion service’s 20-second timeout. Verify private DNS with
+the resolver labels required by the host firewall. For an isolated test,
+use an unmet readiness gate and confirm both Services exclude the test Pod
+from ready endpoints before querying it directly. Talos reaches
 Harbor through its [private registry host mapping](../guides/harbor-image-mirroring.md#private-talos-registry-route),
-independently of the resolver. The December 27, 2026 preflight verified the
-pinned index, amd64 manifest and all image blobs through the private registry
-Service.
+independently of the resolver.
 
 Before switching, verify the `harbor-proxy-codeberg-pull` ExternalSecret is
 Ready in both `argocd` and `tailnet-dns`, both existing resolver Pods are
@@ -583,7 +586,7 @@ the expected private and forwarded answers before reenrolling the updater.
 Reenrollment keeps polling paused and uses the Codeberg reader in the updater namespace.
 Check the live reader reference and the pinned selector before enabling polling.
 Retain the [pinned mirror copy](../../clusters/homelab/platform/image-policy/images.json)
-for rollback. If needed, restore that repository at the same digest through
+for rollback. If needed, restore the previous repository and its corresponding digest through
 the paused handoff and repeat the readiness and DNS checks.
 
 For a chart-only source change, require

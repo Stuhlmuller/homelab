@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:52dcd1ee2d23a6bb2201c57eff23454920a1b4c8139fe48f9ae7a0c3f744daed",
+  "pageVersion": "sha256:39f670ec4755a6152497913fed18a1e06dd1815e93663b9ed736c177c1df35c0",
   "claims": [
     {
       "id": "claim_0f406983655244d4a8a09171533840a5",
@@ -71,7 +71,7 @@
           "version": "repo-lines-v1:sha256:bd10e4173731a0c4c25f86f3a4659ee2a715fb3511d7e07ec18703924fb7de08:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzcyMzJjMzhkNTczZThhNjRmNzFiMjQ2NDBlOTEyNDU3NmQ1OTE2NTM3Y2NhYmVkYzEwYzNlMDA1ODU5ODNjYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTZlZmYwN2UxYjFiZWY4YTMxYjcwNmE1NjBhMzQzYWJmOWFkMzc4OGYzYjE3ZTYxY2ZjNzI4ZmZlOWUwOTUzNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmIzZDRiMjFlMzZkNjFlZjhiMTQ0NTc1NGNkZjBmYzJjMzY0NzkzMmMxZjljY2FiODA4ZWE1YTdlNmU4NmMxMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzUzZThlZjYyMjYyYjI3MjlhNTkzZDFlMDUzMmQyMjIzMTYxMmZhZTljYWZiMjFhOTcxYWU2MmRlYjA4ZDQ2YSJ9"
         },
         {
-          "resource": "repo://clusters/homelab/argocd/self-management/cilium-core-policy.yaml#L396-L403",
+          "resource": "repo://clusters/homelab/argocd/self-management/cilium-core-policy.yaml#L403-L410",
           "version": "repo-lines-v1:sha256:bd10e4173731a0c4c25f86f3a4659ee2a715fb3511d7e07ec18703924fb7de08:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzcyMzJjMzhkNTczZThhNjRmNzFiMjQ2NDBlOTEyNDU3NmQ1OTE2NTM3Y2NhYmVkYzEwYzNlMDA1ODU5ODNjYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTZlZmYwN2UxYjFiZWY4YTMxYjcwNmE1NjBhMzQzYWJmOWFkMzc4OGYzYjE3ZTYxY2ZjNzI4ZmZlOWUwOTUzNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzJjYTdkMDcwYjY1YTczNTM4MjQ4ZWY5NTUzNmYwNTU3NGEwYjA4ZDhiMGViMTE0NmZkMzc1YWNhYTg0MTBjYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWIyMzQ2NTE5MWVmMjE5NTZmN2I1ODYyNmFjMDAwZTg4NDEzZjFhNWFkY2RlZGZkOWI2Nzk0NTdlNTMwNjZlNiJ9"
         },
         {
@@ -96,7 +96,7 @@
       "evidence": [
         {
           "resource": "repo://IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl#L8-L16",
-          "version": "repo-lines-v1:sha256:72f07bb2f8ac8e2d85b61d5f16d7237577b2246d83ea1995853e2cd16e460d57:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTA2NGZmZTEzYTY0ODYwZjAwMWIxNmI1OWM4NzQwMGVjMTViOWIyNTcwYjZjYmE0ZTc0YThlOGVhZmU0NDk1NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODNiMTI0MjljMDQ1ZGIyMDg0NGViYTI5MDk4ZWRhODg3OGIwZThlN2FhNzVkYmRhOGExZTQwNTNkMDdmZTFkYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmZiNDEwMzhmNTUwMmE0N2UyNTg2NDY1OGQ2NjIzY2E1MWQzMDU4NTRkMzc5YWQzNDdiMzk5YjY0MDNlODhkYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjk2YjEyYWNhZmZmMTA5NGFhMDliOTdiY2UwYjU5NWE2YmEzODZiMWUxODY2MDkxM2YyNTE2MTRkZDhmZmViNyJ9"
+          "version": "repo-lines-v1:sha256:5c7041bb32b2c9bbc42e7d8830c6c96487bffd4846e79a8583228cd3dcb9d160:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTA2NGZmZTEzYTY0ODYwZjAwMWIxNmI1OWM4NzQwMGVjMTViOWIyNTcwYjZjYmE0ZTc0YThlOGVhZmU0NDk1NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODNiMTI0MjljMDQ1ZGIyMDg0NGViYTI5MDk4ZWRhODg3OGIwZThlN2FhNzVkYmRhOGExZTQwNTNkMDdmZTFkYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmZiNDEwMzhmNTUwMmE0N2UyNTg2NDY1OGQ2NjIzY2E1MWQzMDU4NTRkMzc5YWQzNDdiMzk5YjY0MDNlODhkYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjk2YjEyYWNhZmZmMTA5NGFhMDliOTdiY2UwYjU5NWE2YmEzODZiMWUxODY2MDkxM2YyNTE2MTRkZDhmZmViNyJ9"
         },
         {
           "resource": "repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf#L167-L182",
@@ -107,6 +107,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T06:51:16.861Z"
+    "at": "2026-12-28T05:47:40.445Z"
   }
 }

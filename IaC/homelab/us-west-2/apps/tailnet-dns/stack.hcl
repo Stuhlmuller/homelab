@@ -9,7 +9,7 @@ inputs = {
     paused = true
     images = [{
       alias            = "k8s-gateway"
-      image_name       = "harbor.stinkyboi.com/proxy-codeberg/k8s-gateway/k8s_gateway:1.9.0"
+      image_name       = "harbor.stinkyboi.com/proxy-codeberg/k8s-gateway/k8s_gateway:1.12.1"
       source_paths     = ["clusters/homelab/platform/tailnet-dns/values.yaml"]
       use_proxy_reader = true
       helm             = { name = "image.repository", tag = "image.tag" }
