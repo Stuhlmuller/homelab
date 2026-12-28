@@ -535,7 +535,7 @@ external_secret_allowed_prefixes := {
 	"home-assistant": {"harbor-proxy-ghcr-pull"},
 	"nora": {"harbor-proxy-ghcr-pull", "harbor-proxy-dockerhub-pull"},
 	"traefik": {"harbor-proxy-dockerhub-pull"},
-	"storage": {"harbor-proxy-dockerhub-pull"},
+	"storage": {"harbor-proxy-dockerhub-pull", "harbor-proxy-k8s-pull"},
 	"openwiki": {"harbor-proxy-dockerhub-pull"},
 	"nix-builder": {"harbor-proxy-dockerhub-pull"},
 	"cordium-storage": {"harbor-proxy-dockerhub-pull"},
@@ -643,6 +643,7 @@ deny contains msg if {
 			"harbor-proxy-codeberg-pull": "/homelab/harbor/proxy-codeberg-pull-password",
 			"harbor-proxy-dhi-pull": "/homelab/harbor/proxy-dhi-pull-password",
 			"harbor-proxy-dhi-scan": "/homelab/harbor/proxy-dhi-scan-password",
+			"harbor-proxy-k8s-pull": "/homelab/harbor/proxy-k8s-pull-password",
 		},
 	}
 	pull_keys := {parameter |
@@ -696,9 +697,7 @@ remote_ref_key_allowed(key, allowed) if {
 }
 
 remote_ref_key_allowed(key, allowed) if {
-	some allowed_key in allowed
-	not endswith(allowed_key, "/")
-	key == allowed_key
+	key in allowed
 }
 
 external_secret_remote_keys(secret) := keys if {
