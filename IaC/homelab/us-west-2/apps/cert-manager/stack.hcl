@@ -31,7 +31,7 @@ inputs = {
       source_paths     = ["clusters/homelab/apps/cert-manager/values-v1.20.3.yaml"]
       use_proxy_reader = true
       force_update     = true
-      helm             = { tag = "startupapicheck.image.tag" }
+      helm             = { name = "startupapicheck.image.repository", tag = "startupapicheck.image.tag" }
     }]
   }
   spec = {
