@@ -14,8 +14,8 @@ sources:
     resource: repo://clusters/homelab/apps/langfuse/identity-chart/templates/datastores.yaml
   - id: openwiki-source-3a62d87075f123b82d7e0038
     resource: repo://clusters/homelab/apps/langfuse/identity-chart/templates/local-storage.tpl
-  - id: openwiki-source-0ca1699ce2433b37da006c26
-    resource: repo://clusters/homelab/apps/litellm/backup/backup.yaml
+  - id: openwiki-source-feac966bf1d297e05136adfd
+    resource: repo://clusters/homelab/apps/litellm/database/backup/backup.yaml
   - id: openwiki-source-3ff51e1c2bb45c27b8edeed5
     resource: repo://clusters/homelab/apps/litellm/database/postgres-statefulset.yaml
   - id: openwiki-source-4562f382946d7ff31c02d502
@@ -49,7 +49,7 @@ sources:
 generated: { by: "codex", at: "2026-12-27T08:27:22.010Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T12:39:34.461Z
+    at: 2026-12-28T04:42:35.320Z
 ---
 
 # Storage And State
@@ -128,7 +128,7 @@ rotations across startup. The
 records live key listing, revocation and attributed generations. The isolated PostgreSQL 18 rehearsal verified the restored application role,
 credential authentication, table ownership and indexes.
 
-The [LiteLLM backup](../../clusters/homelab/apps/litellm/backup/backup.yaml)
+The [LiteLLM backup](../../clusters/homelab/apps/litellm/database/backup/backup.yaml)
 runs daily at 18:24 UTC with the application role. It uses the same
 [restore check](../../clusters/homelab/components/postgres-backup-restore/kustomization.yaml)
 as n8n. The Job restores into memory over a Unix socket and checks for

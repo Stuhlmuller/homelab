@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a04427a658ff88b1f2321496a15dc83648ef57b8fadbc7471f94892ce8674cec",
+  "pageVersion": "sha256:584b50afac9a9a22707158651b85169a5018a1bfa8c4d5e63807b9ba74b31126",
   "claims": [
     {
       "id": "claim_811fecbf7d96434297a5c741d52e0d91",
@@ -143,15 +143,15 @@
       "statement": "LiteLLM schedules a daily 18:24 UTC database dump, restores it in memory and checks spend, verification token and user records before rotating archives on litellm-postgres-backup-nfs41.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/litellm/backup/backup.yaml#L44-L50",
+          "resource": "repo://clusters/homelab/apps/litellm/database/backup/backup.yaml#L44-L50",
           "version": "repo-lines-v1:sha256:0a39783af75cab1892cdd85813f5d6ad03a9bf5d2aea1217853f56a2384c4e9a:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTZkYWJhMzgxYmRjYTMwNGYxZDFkODRjNWI1Mzc5MjY0NjU4MDViZTM5ZWNmNmNlMmJlZDRmZWM1NDkwMzYyMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjg5MzlhNjYwNzM1NTA0MDE3MmM3NmQ4MGM5M2Q0ODA0ZTA2N2I4ZTdlYmZhZTg0Y2RmZjRlYjBjOWI1YjU0YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2E4YjNiNzUxOWI1YTA4NGRjZTZmNjJkMzlhMDQzZTM1ZGUxNmJhYjdiODg3ZmJkN2I0NjJkMzYyMTMzMWVmYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzhjNmEzMWYzMTVkMmRhMWE1YzVmOWFkNWI3N2U0NWUzZGM5ZGQ1NmE0OGU4ZWNhYzVmOWFhMTQzOTQ0MGY1MyJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/litellm/backup/backup.yaml#L69-L72",
+          "resource": "repo://clusters/homelab/apps/litellm/database/backup/backup.yaml#L69-L72",
           "version": "repo-lines-v1:sha256:3cfaae5acb44137d264b031eb8f0cf0b50dbe3518959e479a0ead2ae16ace971:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWY5NmVmOWVhNzAxMDRkYjI4MDI3OTA0MjE5NDU5N2IzNDc3OTMyNGEyZTkzMjQyOGJjMGY1OGY2ODFjOWMyOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTQ5N2ZiZTk1YzdkY2ZjZjQ1ZWFmMjk3OTk0MTY0MjliY2U0NmY4NmJiMzU2YmE1MWRlZWFlZTM2NWNjNjE2NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGNlZWU4NzQxYmY3MjUzZDA2NWQxOTQ1NjdiYjU5OTk5YmQ4NzEwNmMzZjY2OGEwZDlmMmM3N2ZlZDE1OTljNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDU4YTEwNjNmZWY0NDZlMzIzZWE4NTc1OTJmZThkMjFmYzI4MmRhMTZmOTgwYzYwN2Q4YTA2NmE2ZjRkMTg5OSJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/litellm/backup/backup.yaml#L9-L10",
+          "resource": "repo://clusters/homelab/apps/litellm/database/backup/backup.yaml#L9-L10",
           "version": "repo-lines-v1:sha256:d5232f2670314ad13132b9508b5e4de0abbe5f042b46093fc6695f7ba068d39b:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTNiZGRlYTRlN2RhZDIwMmU1NTE2OTM2ZDM3YzMwMjYxZWVjOTFhNjJkNmZkZWRlMjE4MTk2NzYyMjBjYTI4YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTQ5MGJkYzFmODdhYjgyMGMzNTlkYWZkMDViM2NkM2MzNDQwNWU4MzYxYTE1NjJmYTRjNDQ1Mzk3MTUwODEyYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDA0YWNlMTkyMDJjNjQwZDY4ZDk3MmZhMzBlODI2M2I2MzBlYjkzMjkzY2I3NDYxMzlkMjNhNTIxOGNjODc3MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDNhZGFkY2ViNzhjNGM1YWUyNzdlNWFkNjVlNWJjNThjNmZiYTFjNDM5YzM0ODNkZjIwY2YwYTQwMDgxMGU3OSJ9"
         },
         {
@@ -287,6 +287,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T12:39:34.461Z"
+    "at": "2026-12-28T04:42:35.320Z"
   }
 }
