@@ -8,6 +8,8 @@ sources:
     resource: repo://.policy.yml
   - id: openwiki-source-8037e2358a2c4f9b2c722a11
     resource: repo://AGENTS.md
+  - id: openwiki-source-c8b6748d164372d185099800
+    resource: repo://clusters/homelab/apps/harbor/proxy-pull.yaml
   - id: openwiki-source-f7b87a94b06a7e534f3e4b99
     resource: repo://IaC/homelab/us-west-2/bootstrap/terragrunt.stack.hcl
   - id: openwiki-source-4d2fadfab8ad487c08b7b73c
@@ -15,7 +17,7 @@ sources:
 generated: { by: "codex", at: "2026-12-26T11:07:41.164Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-28T08:04:56.128Z
+    at: 2026-12-28T09:13:55.425Z
 ---
 
 # Repo CI/CD Rules
@@ -845,9 +847,9 @@ node. Never substitute an empty registry or delete its claim.
 
 The registry needs nginx to serve its own image. Before an nginx change,
 verify the deployment can surge by one with zero unavailable. Check the
-`harbor-pull` reader is Ready. On each eligible node, run a disposable Pod with the
+`harbor-proxy-dhi-pull` reader is Ready. On each eligible node, run a disposable Pod with the
 exact [chart image](../../clusters/homelab/apps/harbor/values.yaml), no volumes,
-no API token and only `nginx -v`. Use `harbor-pull`
+no API token and only `nginx -v`. Use `harbor-proxy-dhi-pull`
 for an `Always` pull, then repeat with `Never`. Require exit zero and the
 expected image digest for both. Remove each test Pod before proceeding.
 
@@ -896,8 +898,8 @@ identity or consistency differs, keep writers stopped and retain all copies.
 
 Before replacing the Harbor Redis Pod, use the reviewed Valkey image from
 [Harbor values](../../clusters/homelab/apps/harbor/values.yaml). Confirm the
-`harbor-proxy-dockerhub-pull` ExternalSecret is Ready, the `harbor-valkey`
-ServiceAccount references only that pull Secret, and the retained Redis PVC
+DHI reader `harbor-proxy-dhi-pull` is Ready, the tokenless `harbor-valkey`
+account retains it and `harbor-pull` for rollback, and the retained Redis PVC
 is Bound. Wait for outstanding scan jobs to drain and a successful snapshot
 with no background save in progress. Keep the original PVC.
 

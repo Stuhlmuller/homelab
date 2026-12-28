@@ -55,7 +55,7 @@ sources:
 generated: { by: "codex", at: "2026-12-27T05:09:33.144Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-28T08:04:56.128Z
+    at: 2026-12-28T09:13:55.425Z
 ---
 
 # Harbor Private OCI Registry
@@ -456,14 +456,14 @@ Check the retained claim, database identity, consistency, service health
 and a new backup. Follow [database recovery](../guides/repo-rules.md#harbor-postgresql-recovery)
 if the image is missing or startup fails.
 
-The Harbor exporter uses the existing `proxy-dockerhub` cache. Its dedicated
+The Harbor exporter uses the `proxy-dhi` cache. Its dedicated
 `harbor-exporter` ServiceAccount disables API token mounting and references
-only the Docker Hub proxy reader. Verify the same digest, a Ready endpoint
+the scoped DHI reader and `harbor-pull` for rollback. Verify the digest, a Ready endpoint
 and a fresh Prometheus scrape. If startup fails, stop further changes and
 restore the previously verified image from the node cache through a reviewed
 revert. Keep direct upstream fallback disabled.
 
-Jobservice pulls from the Docker Hub proxy with a dedicated tokenless
+Jobservice pulls from the DHI proxy with a dedicated tokenless
 ServiceAccount. Its single writer uses Recreate. Keep the retained job
 logs claim bound. Before replacement, check for active jobs, test the
 registry and verify a cached-only start of the same image on each node.
@@ -473,7 +473,7 @@ Leave Jobservice stopped until the image can be pulled through Harbor.
 After startup verify its endpoint, log volume, scan scheduling and backup
 hook. Preserve the claim if rolling back to a verified cached image.
 
-The Trivy adapter has its own tokenless ServiceAccount for the Docker Hub
+The Trivy adapter has its own tokenless ServiceAccount for the DHI
 proxy. Check the scan queue and verify the image on each eligible node.
 Roll the singleton StatefulSet with the existing claim. Verify the previous
 mount is gone, the new scanner is healthy and an image scan completes.
@@ -481,13 +481,13 @@ Keep the claim intact on rollback. If Harbor is down, restore the registry
 path before starting a scanner without a cached image.
 
 The registry and registryctl containers share a dedicated tokenless
-`harbor-registry` ServiceAccount with only the Docker Hub proxy reader.
+`harbor-registry` ServiceAccount with `harbor-pull` for the private Harbor images.
 Their image cache must survive the Recreate gap. Test both cached starts
 on every eligible node and keep the existing registry claim. Follow
 [registry recovery](../guides/repo-rules.md#harbor-registry-recovery)
 for an empty cache or failed start.
 
-The Harbor nginx Deployment uses the Docker Hub proxy and its own
+The Harbor nginx Deployment uses the DHI proxy and its own
 `harbor-nginx` ServiceAccount with API token mounting disabled. Both
 `/v2/` and `/service/token` pass through nginx. Keep the rolling surge
 and test a cached-only start on each eligible node before replacement.

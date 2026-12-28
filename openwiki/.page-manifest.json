@@ -135,11 +135,11 @@
       "completedRunId": "670cf927-a59e-45fc-a428-7c83111964e5"
     },
     "/openwiki/guides/repo-rules.md": {
-      "gitHead": "e74573507dafa17c3c14b51be36b2dd05cc40fa3",
-      "sourceFingerprint": "sha256:693420d8bfb0c4165781507be6d6c67d7424a07894b2cef61c49e36727a2ebfd",
-      "pageVersion": "sha256:cf03a2de85240097337264c70acac7a750bbf0650257cc0cb39ed4d5fe37f48a",
+      "pageVersion": "sha256:5a0e935a9f244ee8e4b8d762d91d1109d254007c22118b8a8c3e39e87bd59d04",
       "completedBy": "unknown",
-      "completedRunId": "b7004834-6071-4f22-a253-d0b33da7ec8d"
+      "completedRunId": "375ea031-525b-423f-8f85-86e692ba6f72",
+      "gitHead": "c3d8630465609c792c8a2c18921e89fe8e8614a7",
+      "sourceFingerprint": "sha256:e1844d288dcfcf44d12b8c304040a1940d3ade8dfe7f03a964ecf00285e7b15d"
     },
     "/openwiki/guides/rollback-argocd-apps.md": {
       "gitHead": "f4a0239f84301384b4d4c666aaae64c68e5d8d97",
@@ -247,11 +247,11 @@
       "completedRunId": "c673c990-53ff-45a8-83f3-82cc417c17be"
     },
     "/openwiki/operations/harbor-oci.md": {
-      "gitHead": "e74573507dafa17c3c14b51be36b2dd05cc40fa3",
-      "sourceFingerprint": "sha256:693420d8bfb0c4165781507be6d6c67d7424a07894b2cef61c49e36727a2ebfd",
-      "pageVersion": "sha256:baead785e588011c931649a957a46148ab7fcd8e5efab9690fdeb28305517901",
+      "pageVersion": "sha256:4d0dfbe7eefc912cb59aa7554c9927e4d035d6873479a39b7927e3f1e093cf6a",
       "completedBy": "unknown",
-      "completedRunId": "b7004834-6071-4f22-a253-d0b33da7ec8d"
+      "completedRunId": "375ea031-525b-423f-8f85-86e692ba6f72",
+      "gitHead": "c3d8630465609c792c8a2c18921e89fe8e8614a7",
+      "sourceFingerprint": "sha256:e1844d288dcfcf44d12b8c304040a1940d3ade8dfe7f03a964ecf00285e7b15d"
     },
     "/openwiki/operations/monitoring-resource-requests.md": {
       "gitHead": "2eeaf952912e18cb6977bdd30be5e885ddb72eca",
