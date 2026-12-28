@@ -44,6 +44,8 @@ spec:
           imagePullPolicy: Always
           env:
             - {name: APP_URL, value: "https://id.stinkyboi.com"}
+            - name: SIGNUP_DEFAULT_USER_GROUP_IDS
+              value: '["5b101163-e76f-48ec-9dd5-b64cf770488c"]'
             - {name: TRUST_PROXY, value: "false"}
             - {name: FILE_BACKEND, value: database}
             - {name: FIDO_CMDS_URL, value: disabled}
