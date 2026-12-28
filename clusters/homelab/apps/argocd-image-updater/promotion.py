@@ -383,7 +383,12 @@ PINCHFLAT = "proxy-ghcr/kieraneglin/pinchflat"
 LANGFUSE = "proxy-dockerhub/langfuse/langfuse"
 OPENCLAW = "proxy-ghcr/openclaw/openclaw"
 POCKET_ID = "proxy-ghcr/pocket-id/pocket-id"
+SYNCSTORAGE = "proxy-ghcr/mozilla-services/syncstorage-rs/syncserver-postgres"
 ARCHIVES = {
+    **dict.fromkeys(
+        (SYNCSTORAGE, "proxy-dockerhub/restic/restic"),
+        ("automation", "syncstorage-postgres-backup"),
+    ),
     **dict.fromkeys(
         ("proxy-ghcr/immich-app/immich-server", "proxy-ghcr/immich-app/postgres"),
         ("immich", "immich-postgres-backup"),
@@ -645,6 +650,7 @@ SHARED = {
         "harbor-runtime",
         "n8n-postgres",
         "pocket-id",
+        "syncstorage",
     },
     OPENCLAW: {"openclaw"},
     "proxy-dockerhub/nixos/nix": {"openclaw"},
@@ -657,6 +663,7 @@ SHARED = {
         "media-postgres",
         "n8n-postgres",
         "pocket-id",
+        "syncstorage",
     },
     LANGFUSE: {"langfuse"},
     "proxy-dockerhub/langfuse/langfuse-worker": {"langfuse"},
@@ -692,6 +699,7 @@ APPLICATION_ARCHIVES = {
     "n8n": N8N,
     "freqtrade": FREQTRADE,
     "n8n-postgres": N8N,
+    "syncstorage": SYNCSTORAGE,
     "pocket-id": POCKET_ID,
 }
 
