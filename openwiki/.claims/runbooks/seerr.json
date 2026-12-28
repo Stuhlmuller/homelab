@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:47c23e85a9f5a22621011d2f5d97658353c97aeec3dc9aef5f7ef0b40db63089",
+  "pageVersion": "sha256:71b90c64b748ea75d671e9b1c2737757aff645a39acfcdbd2aba539aa49ccee1",
   "claims": [
     {
       "id": "claim_c2dc46dbbe1843ca9afa5cfe77449424",
@@ -141,10 +141,24 @@
           "version": "repo-lines-v1:sha256:2db95961fb6f66f14552015955d7a33378cb46197a7b98a7c73b247b4038f71c:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTBmNWEyMjBlMzhmY2Q5MDZjZjdhY2Q3NTMzYWM3OWQ4NTk3ZGExMDFlNTcwOWEzYjc2NTVkY2QwNzIyYmUzMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTZlZmYwN2UxYjFiZWY4YTMxYjcwNmE1NjBhMzQzYWJmOWFkMzc4OGYzYjE3ZTYxY2ZjNzI4ZmZlOWUwOTUzNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjYxOTBhY2NlYTEyODQxMTk4NGZkZGZhMDgzMDMwYjFiNGZjNGYzODA5ZDkxYWI3MzY1ZWUyNTlhOTY5ZmE4ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWVlMjM1YTEzODRkM2VjOThkMjViNDI4NGRlOWZlNzk0ZGRjZmFhMDI0Mzg4ZGFmM2I4OGQ5YTQyOGM1MDA1YSJ9"
         }
       ]
+    },
+    {
+      "id": "claim_77b42fe71ef540c592234809142e13d7",
+      "statement": "Seerr runs its separately reviewed backup with Docker Hardened Node through the Harbor DHI reader in the secondary Kustomize source.",
+      "evidence": [
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/seerr/stack.hcl#L34-L58",
+          "version": "repo-lines-v1:sha256:29bde2bb08963356a852f2a2a1fb258019653123952acf4f3ded582fcf741f52:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwZDZlNGNiNWIyNjQzYWI0NTBiMTVkMGIyYmI0YzI2ZmNkNDNmYzFkNTUxZTBhOWRhNDQ3YmM0NmIwODc4MDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNjJmNjBkODU5MGE1NzljZjQ2ZjhkNjczNzhjNGM1NzJiOTYyY2VjY2RiOTBjN2E1ZjdiNDJiOTYwNzgyYTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY4NmEyYTdmNWQ2MzIxODNhYjY0MTA4MDU1MjAwMzgzOGJkMmMyYWY5MzlhN2M1ZmRjZTQ4M2Q0YjZjOTRlN2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk3ZDg0Y2ZkNDVmNjZiODg4ZjgzNDYzM2ZlNGNlN2JiODBiODJmMjY4NWVmOTBmYWExZGE3YTNjZjMwMTA1ZjMifQ"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/seerr/backup-cronjob.yaml#L28-L52",
+          "version": "repo-lines-v1:sha256:d51999178525b2210bc267a141df4d2985375c058f230516d4074c56ad64d123:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJhYTg5MGJiZjM0MzUyNTg0YTIwODI5ZmE1MTg3YTdmNzFhMWFlNWM2MzA0MzI0YWVlY2UyY2M1MDQ5NDY0NmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjViYmQ2MDgxMDQyNmQ0ZDdkMDNlOGE0ZGE2MDFhMjhiNzhhYWMzOGJiOTYwODYzZDM1ZTZmYTJmOTNjZjljYjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVkNGU5M2QwZWQ3MTQ0ZTRhNWU3ZGY2Njg4NWZiZGQ0ZTQzOTljMWNhMzdiZjg0YzE5MGM1YzZmYzQ4Mzc4ODQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhhN2Y2YTkyMWE2YmUwNmE1N2Q5NmU4OWQ2ZTE1NzVlMzc5MDk1MzgwMzE0NDIwZjE4NTYyNjZmODAyYzE5ZDkifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-28T04:59:58.167Z"
+    "at": "2026-12-28T06:46:40.291Z"
   }
 }
