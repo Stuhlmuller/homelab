@@ -29,6 +29,13 @@ spec:
       labels:
         app.kubernetes.io/name: adventurelog-postgres
     spec:
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - {key: kubernetes.io/hostname, operator: In, values: [acer]}
       serviceAccountName: adventurelog-postgres
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 60

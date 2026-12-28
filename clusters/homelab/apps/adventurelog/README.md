@@ -14,9 +14,11 @@ secret. Verify a fresh login and denial of password login before use.
 Argo CD orders the PostgreSQL Service and StatefulSet (wave -1), the
 `adventurelog-countries-v1` Job (wave 0), then the web Deployment (wave 1).
 The Job migrates first and imports into PostGIS and the retained media claim.
-It needs 250m CPU and 2 GiB on a single node for up to one hour. Keep the
+It imports 100 rows per batch and requests 150m CPU and 384 MiB for up to one hour. Keep the
 completed Job. Its pod releases its reservation on completion. Web restarts
-still run migrations but request 1 GiB and never run the import.
+still run migrations but request 416 MiB and never run the import.
+Supervisor starts directly, bypassing the bundled entrypoint and its
+automatic import without creating a local admin account.
 
 The [v0.14.0 importer](https://github.com/seanmorley15/AdventureLog/blob/v0.14.0/backend/server/worldtravel/management/commands/download_countries.py#L141-L198)
 reuses a nonempty versioned dataset when all three tables have rows and no

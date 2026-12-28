@@ -37,7 +37,7 @@ spec:
             - |
               set -o pipefail
               python3 manage.py migrate --noinput
-              python3 manage.py download_countries --no-color | tee /tmp/countries.log
+              python3 manage.py download_countries --batch-size 100 --no-color | tee /tmp/countries.log
               # v0.14.0 can return zero on an empty cache or download failure.
               grep -Fxq -e 'All data imported successfully with minimal memory usage' \
                 -e 'Latest data already imported.' /tmp/countries.log
@@ -46,7 +46,7 @@ spec:
             readOnlyRootFilesystem: true
             capabilities: {drop: [ALL]}
           resources:
-            requests: {cpu: 250m, memory: 2Gi}
+            requests: {cpu: 150m, memory: 384Mi}
             limits: {cpu: "1", memory: 3Gi}
           volumeMounts:
             - {name: credentials, mountPath: /run/credentials, readOnly: true}

@@ -36,6 +36,8 @@ spec:
       imagePullSecrets:
         - name: harbor-proxy-ghcr-pull
       securityContext:
+        sysctls:
+          - {name: net.ipv4.ip_unprivileged_port_start, value: "80"}
         runAsNonRoot: true
         runAsUser: 65534
         runAsGroup: 65534
@@ -80,7 +82,7 @@ spec:
             - {name: GUNICORN_WORKERS, value: "1"}
             - {name: WORKER_CONCURRENCY, value: "1"}
           resources:
-            requests: {cpu: 150m, memory: 512Mi}
+            requests: {cpu: 150m, memory: 320Mi}
             limits: {cpu: "1", memory: 1Gi}
           volumeMounts: &mounts
             - {name: credentials, mountPath: /run/credentials, readOnly: true}
@@ -105,7 +107,7 @@ spec:
           readinessProbe:
             httpGet: {path: /health, port: http}
           resources:
-            requests: {cpu: 250m, memory: 1Gi}
+            requests: {cpu: 150m, memory: 416Mi}
             limits: {cpu: "2", memory: 2Gi}
           volumeMounts: *mounts
       volumes:
