@@ -33,7 +33,7 @@ locals {
   # Argo CD v3 authorizes this immutable Dex federated user ID, not an email.
   oidc_sso_admin_entra_object_id = "08dfba7f-71ea-4eae-ae56-b3fb6cb2ad45"
   # Local bootstrap and new pins keep the established recovery image path.
-  background_proxy = {
+  hosted_proxy = {
     for key, value in {
       image            = values.argocd_background_proxy.image
       imagePullSecrets = [{ name = "harbor-proxy-dhi-pull" }]
@@ -225,7 +225,7 @@ inputs = {
 
       notifications = merge({
         podLabels = local.ambient_pod_labels
-      }, local.background_proxy)
+      }, local.hosted_proxy)
 
       applicationSet = merge({
         podLabels = local.ambient_pod_labels
@@ -233,7 +233,7 @@ inputs = {
         deploymentStrategy = {
           type = "Recreate"
         }
-      }, local.background_proxy)
+      }, local.hosted_proxy)
 
       controller = {
         podLabels           = local.ambient_pod_labels
@@ -259,13 +259,13 @@ inputs = {
         metrics = local.argocd_metrics
       }
 
-      server = {
+      server = merge({
         podLabels = local.ambient_pod_labels
         service = {
           type = "ClusterIP"
         }
         metrics = local.argocd_metrics
-      }
+      }, local.hosted_proxy)
     })
   ]
 

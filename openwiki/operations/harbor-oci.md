@@ -48,10 +48,14 @@ sources:
     resource: repo://clusters/homelab/talos/patches/harbor-registry-host.yaml
   - id: openwiki-source-e92c96f4bbaf34c13dc8939e
     resource: repo://IaC/homelab/us-west-2/apps/harbor-runtime/stack.hcl
+  - id: openwiki-source-f7b87a94b06a7e534f3e4b99
+    resource: repo://IaC/homelab/us-west-2/bootstrap/terragrunt.stack.hcl
+  - id: openwiki-source-4d2fadfab8ad487c08b7b73c
+    resource: repo://IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl
 generated: { by: "codex", at: "2026-12-27T05:09:33.144Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T19:04:40.234Z
+    at: 2026-12-28T07:22:21.680Z
 ---
 
 # Harbor Private OCI Registry
@@ -154,19 +158,20 @@ remain subject to the existing retention policy.
 
 ## Argo CD bootstrap image
 
-The offline image coverage check requires a digest-pinned Quay catalog entry
-for the bootstrap chart's literal `global.image.tag`. The full catalog keeps
-v3.4.2 for rollback alongside v3.4.14. Use protected Harbor publication and
-authenticated pull verification before applying a new bootstrap image tag.
+The [bootstrap stack](../../IaC/homelab/us-west-2/bootstrap/terragrunt.stack.hcl)
+pins Docker Hardened Images by digest. Platform maintainers update these
+pins through reviewed Terragrunt changes because Helm owns the bootstrap
+release outside Argo CD. Keep the recovery mirror and verify each new
+AMD64 child against the pinned index and its Harbor scan before promotion.
 
 The [Argo CD registration](../../IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl)
-selects Harbor for Dex and its Argo CD init container. Dex inherits the chart
-tag. The init container inherits the global Argo CD tag. Compare both mirror
+selects Harbor for Dex and its Argo CD init container. The stack pins Dex
+separately. The init container inherits the global Argo CD tag. Compare both mirror
 digests with the reviewed catalog and test a pull on each eligible node.
 Verify the OIDC discovery endpoint and private sign-in route after the
 rollout. See [Dex recovery](../guides/repo-rules.md#argo-cd-dex-recovery).
 
-Argo CD Redis inherits the chart tag from the same release. It uses the
+The stack also pins Redis separately. It uses the
 Harbor mirror and a dedicated tokenless identity. Its pre-upgrade Job
 uses the Argo CD mirror with the existing Job identity. Verify both image
 digests, successful Job completion, Redis readiness and a fresh Argo CD
@@ -174,10 +179,10 @@ comparison after rollout.
 See [Redis recovery](../guides/repo-rules.md#argo-cd-redis-recovery).
 
 The [Argo CD bootstrap unit](../../IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl)
-selects the Argo CD mirror independently for
+uses the hosted DHI proxy override for
 [notifications](../guides/repo-rules.md#argo-cd-notifications-recovery)
 and the [ApplicationSet controller](../guides/repo-rules.md#argo-cd-applicationset-recovery).
-Both inherit the release tag. ApplicationSet uses `Recreate` to avoid
+ApplicationSet uses `Recreate` to avoid
 overlap without leader election. Verify digest equivalence and check
 generated Application identities after the restart.
 
@@ -187,12 +192,14 @@ and a fresh Git comparison. Its bootstrap Helm release remains independent
 of Argo CD manifest generation.
 
 The [API and UI server](../guides/repo-rules.md#argo-cd-api-server-recovery)
-also uses the release tag from the Harbor mirror. Verify the Ready endpoint,
+uses the same scoped proxy reader and AMD64 image on hosted applies.
+Local recovery and pins without a matching approved child retain the mirror
+for all three overrides. Verify the Ready endpoint,
 TLS and Dex redirect separately from the repository comparison. Direct
 Kubernetes and Helm access remain the recovery path during server downtime.
 
 The two [application controller replicas](../guides/repo-rules.md#argo-cd-application-controller-recovery)
-use the same Harbor repository. Check the effective StatefulSet rollout order,
+use the recovery mirror. Check the effective StatefulSet rollout order,
 both ordinals and a fresh Git comparison. A healthy UI alone cannot establish
 controller recovery.
 
