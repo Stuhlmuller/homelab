@@ -4,6 +4,8 @@ title: "Kubernetes images in Harbor"
 description: "Kubernetes images in Harbor for the homelab."
 tags: [homelab, guides]
 sources:
+  - id: openwiki-source-b6218d6203a80e0d2d32415d
+    resource: repo://clusters/homelab/apps/external-secrets/isolated-readers.yaml
   - id: openwiki-source-dbbad0414524c1e2b9ef8a5b
     resource: repo://clusters/homelab/apps/harbor/maintenance-fence.values.yaml
   - id: openwiki-source-8de35b16bb86cac5683dc14a
@@ -41,7 +43,7 @@ sources:
 generated: { by: "codex", at: "2026-12-27T19:18:57.038Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T19:18:57.038Z
+    at: 2026-12-28T07:01:16.891Z
 ---
 
 # Kubernetes images in Harbor
@@ -59,6 +61,10 @@ Keep the API defaults explicit on the isolated ExternalSecrets. Omitting the
 template engine, deletion policy or remote reference strategies caused Argo
 to repeatedly reconcile Ready readers. After a change verify the Application
 stays Synced across refreshes and the target names and ownership match.
+
+External Secrets stages the Docker Hub reader for Envoy Gateway in `envoy-gateway-system`.
+Verify its ownership and an authenticated pull in that namespace before
+changing the controller, certificate Job or generated gateway images.
 
 The AgentBox foundation owns the storage reader because only its pilot
 project can deploy it. Sync that reader before updating the provisioner.

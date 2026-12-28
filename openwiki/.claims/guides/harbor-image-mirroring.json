@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:258ec19ef8c2db5ab4b2ed4819d4e8ce732e9e94577ca0b3952c7335268a768c",
+  "pageVersion": "sha256:93ceb0c42d99efec7a1485547c26c6c15f8ea8bcb9063701d35344c71705d7ad",
   "claims": [
     {
       "id": "claim_81442342ddfc49fa9db2d62dca214bb7",
@@ -175,10 +175,24 @@
           "version": "repo-lines-v1:sha256:303a2413aeea9f08862253866bf683fb9f4d8bb5f418ec336cb24d22e2a872a7:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjNkNjZmMmY5M2NkODU3ZTQwZjVjMDQwMGFjYWU5YmEwNjgxYzhiNzU3YWVlNGU0NzE1MjQ0NmMwM2UxZjMwMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODI1NjNhMWIwMWVjNGExMzQxZDFiZDU3YjRjYWQ4MjdjMjlkMTI2ZjUwZmU5OGI4MDNjMzAzMTM4MGJmYmVmMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTExZjFkZjhjNmI0MDcyMzQ5OWE1ZTE3ZjE2ODRhY2M5NjFhZGZiZTU2NjNjN2RiOWZjYTYzOTYwODM0YjRiMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDViN2ZlNWE3YzA5MDk2ZGU5YTZlYTAwNGJmNTJmOGI4YzUzOGYwNTc4MDQwMjEwM2EwMjRiZTI2ZTJhOGRhNSJ9"
         }
       ]
+    },
+    {
+      "id": "claim_12a5dfcb4b274599b186d348dfa66583",
+      "statement": "External Secrets stages the isolated Harbor Docker Hub pull reader in envoy-gateway-system using the project-specific Kubernetes store.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/external-secrets/isolated-readers.yaml#L34-L63",
+          "version": "repo-lines-v1:sha256:940cbb288bacbcbeed55f8454f5e20764731202123259e2c66039b594173d308:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxMzU0MmVkZjRjZjBjYjVlZTZiY2Q4MDBkMmFlMjE4MmJmNjg0ZjA4MGVjY2E2ODI0M2Q1ODNlNDU2OWFjNjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1MmQ3MTExMDNkNTBhNDM3ODMwYzZmYmNkMDRmYjRiYWI0OWEwZjgyZjZkMjZkMWM3OTFjNmU4NDg4ZGQwOTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU0OGMwZDRkODJhYzFiNmQ2MzhiMGI0ODhlZWJlN2ZlOWJkYzFkZjczYjI2MWMwYmM2NjJkZTJmMTVlYmNmZGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVlMzVlYzhjNDRkZjE4ZjZiNGZkNWQ5NDYzMGU2OTQwN2M1YjgwZWM1YjUxYWJmZDRlMTczODcyZDQ3OWI0ODQifQ"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/external-secrets/isolated-readers.yaml#L91-L116",
+          "version": "repo-lines-v1:sha256:df61122c08a1660352d4d3ea84f45954ae55cdfef5ac5426764dddcc04fe34e5:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVjYTlhZjRjMDU1ZTJiZjE5YzY0YWNmMjMyZWQzZDEzODc2NzY2Y2NjOTliNDQzMzc5N2Y3OWNkNjNhYmExZTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmN2RjMjQ4M2I4ZTE4NGFmNGZiZmJhZjc1N2Y4MTM0ZDQ3M2Q5MDE5Y2M0YWExZjMwNmRkYzY2ZWQ2YjE5YzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFkMDZjY2NlMDViNThjNDNjZjA4YTVmYzQ5ZTk5MWQ3NWQ2MzA2ZjQ5NTI5NmZhMzI0NGY2OWNjNzAwODZkOGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkxZTNhYmNkMTY3MGM4OWUyNTljYzVlZTc0YWE1OTkyMGM5MjQ2MWZiYjk2OWQxNTZlOTQxYTFjYmZiYmUxYWMifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T19:18:57.038Z"
+    "at": "2026-12-28T07:01:16.891Z"
   }
 }
