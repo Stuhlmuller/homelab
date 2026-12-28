@@ -16,3 +16,16 @@ data:
     {{- required "services" (.Files.Get "config/services.yaml") | nindent 4 }}
   kubernetes.yaml: |
     {{- required "kubernetes" (.Files.Get "config/kubernetes.yaml") | nindent 4 }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: compass-gateway
+  namespace: monitoring
+data:
+  access.json: |
+    {{- required "access" (.Files.Get "access.json") | nindent 4 }}
+  catalog.cjs: |
+    {{- required "catalog" (.Files.Get "catalog.cjs") | nindent 4 }}
+  gateway.cjs: |
+    {{- required "gateway" (.Files.Get "gateway.cjs") | nindent 4 }}

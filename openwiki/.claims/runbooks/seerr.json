@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:2b1620f5bdd91a494d5f86f30b6bf4cae866bbaaa0a18b03190416ca7eafd570",
+  "pageVersion": "sha256:5ea88f931f8f4f57c70f6698a97aa131d4478b81c6fe6ac8bfd5393c78c5cbc7",
   "claims": [
     {
       "id": "claim_c2dc46dbbe1843ca9afa5cfe77449424",
@@ -58,15 +58,19 @@
     },
     {
       "id": "claim_28586e5234004d2ba510a7eb468d978b",
-      "statement": "Seerr pins the Docker Hub OIDC preview through Harbor and registers a native Pocket ID client for media-admins and homelab-users.",
+      "statement": "Seerr pins the OIDC preview through Harbor and uses the shared Media Admin and User bindings for its Pocket ID client.",
       "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/homepage/access.json",
+          "version": "repo-file-v1:sha256:e89c7e6f45264af238630c1ec1306d9ba40d520dae5a18591e3024c4cc61de75"
+        },
         {
           "resource": "repo://clusters/homelab/apps/seerr/values.yaml#L57-L58",
           "version": "repo-lines-v1:sha256:fc3b0fee6d816547a4195b6118479d3f59c46bce75a35b444cf62e8c765ca7f7:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTc0NzcxMzJjYmU0ODAzY2E3YjM2Mzk1YzkyNDFjNTZhYTNiMGYyZTQ2ZDYzMjE0ZTMwNTVjZDkzODhmYTVkYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2QxZGU5OWFmMTA0M2UyOTJjNTc5ZTlmYTJmMjNjYjkwNzA4MjQ0ZTlmNjc4MDU4YWM2MTBkZWU2NzhlZjE3YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODFlZjQ1ZjFmMThhYmZiYTJhOWUwNDhjNzc1YjEzZjg3OTEyM2Y2YjZkZTI0MDIwZmM3YjkwZmEyYzg0ZjUyZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTQzYWU3MDcwMWUzZDdkM2U5MTUwMjg2YTlmMzkyZGJlMTkzYWE4NzY4Mjc0ZjNkZTc4MTM0YzY2OGRmNTcwYSJ9"
         },
         {
           "resource": "repo://scripts/pocket-id-clients.py",
-          "version": "repo-file-v1:sha256:c9d7c3a48388739e8734bca2e2a5b2f54693130645d3e6d0be06b329a0d1e167"
+          "version": "repo-file-v1:sha256:8e1dc5fa93956430960140b363c5eace228943f856cb7cd61778f2309d84fea5"
         }
       ]
     },
@@ -141,6 +145,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-28T04:26:44.763Z"
+    "at": "2026-12-28T04:54:57.657Z"
   }
 }

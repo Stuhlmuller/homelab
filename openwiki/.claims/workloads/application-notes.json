@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:94f4863e6809f640009f21c41f70321ca4f82e81119272d8644b6cb0cf542772",
+  "pageVersion": "sha256:73f0e444e8d56e88066a28bfc4593c8da03f04ffb31b7758f5b8c2bd4a32c1a0",
   "claims": [
     {
       "id": "claim_81d091bfd2d74d578b85cb519e8ce854",
@@ -25,7 +25,7 @@
       "statement": "OpenClaw allows 5400 seconds for startup and defaults to 3600 seconds for interactive execution.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/openclaw/assistant/config.json#L15-L15",
+          "resource": "repo://clusters/homelab/apps/openclaw/assistant/config.json#L16-L16",
           "version": "repo-lines-v1:sha256:6877f4e81c1fccdc7c5190933ab1af38d275a3d9e072c923dcca2b0743109b10:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjg3N2Y0ZTgxYzFmY2NkYzdjNTE5MDkzM2FiMWFmMzhkMjc1YTNkOWUwNzJjOTIzZGNjYTJiMDc0MzEwOWIxMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjg3N2Y0ZTgxYzFmY2NkYzdjNTE5MDkzM2FiMWFmMzhkMjc1YTNkOWUwNzJjOTIzZGNjYTJiMDc0MzEwOWIxMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWM5YzMwMDg0ZmU1MDRjMWUzMTljNTZmOTEwZWNmNGM0N2YxYTg3ZjM4YWFiOTYyNGViZTQzYmU3YzdlMWQ4NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGU3ODdiY2Y3YjkyOGIyZmZhMGE0ZGQ1Y2E3MjFmYWQ5MDk1NTQ0NTlkMzc1NDQ1M2ExNThkM2VjZDRjOGRiMSJ9"
         },
         {
@@ -39,7 +39,7 @@
       "statement": "Sonarr requests 192 MiB of memory and limits the application container to 512 MiB.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/sonarr/values.yaml#L254-L260",
+          "resource": "repo://clusters/homelab/apps/sonarr/values.yaml#L255-L261",
           "version": "repo-lines-v1:sha256:0bcb8d114827608969b6f52dfa9cacee058d0f05342760c91cd3f33cbccac20d:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTMwZWU2ZjA0MWFkOGI2YjgzYTI0ZjVlZGJhYjEwZDFkOTNlNTBjMWFiYjlkZTc3NmIwMmQzOTgzYTIwM2RkYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzc5ZjQ5MzA1YzVkMTcyZjc1MzMyMjMwOTZkMWJkMjQwZTFmYWEzZTMzMjI5M2ZiYTVhZjY0NTE5ZTI2Y2FmOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWE3NTU1MTgwMWVmMWU3MjRmNTYxMzQ4NjY2Mzk4MTIzZGI1OGExZWYzNDVmOTgxY2IyY2ZiMTNiZjRmMTY0NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzA1NjE4OGEzYTBiZWZkNGFiZThmNTc5NjlhMTVmNjg4MjE3YmUxMzkxMWMzNzE5OTM3NDU2YzdmOTQwYzIzNSJ9"
         }
       ]
@@ -49,7 +49,7 @@
       "statement": "The Sonarr initializer writes and checks External authentication with AuthenticationRequired enabled.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/sonarr/values.yaml#L180-L188",
+          "resource": "repo://clusters/homelab/apps/sonarr/values.yaml#L181-L189",
           "version": "repo-lines-v1:sha256:b5278ac1b1362da9c3a78cd5c4b96b1413636820e8bbaa8e4ec2ca257dbe1bb1:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmFiMDY1YmVkMzNmZDNjNDdhYmYzZjMyZDhjOWUzOWJhYjY4OWIzNDI1OTIxOGEwOTMxMzdhYWQ1MzA0NTY4OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTQwYjA1NTY0NWU5ZTExZDc5YWZhNTlmMWNjYzVjODljMDU1N2QwZjYwMTlhNTlhYzVlZjYzODA0NWYwNDg2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWMzOTkyNmJlYjhlYTNiOTNmOTg1NzRkNjkzZTY3MDFjN2RkODQ0MjIyZjA1OTA3NmRmMWY2MzFmMTY4ZjkxZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2FjYzI5NDA3ZWYzNGI1NWMxN2FiNmI1YjIwOTA5N2Y5NDI2NDYxMDkxZjA0OWI5Y2ZjZDIxOWVjNGYxMWI2NyJ9"
         }
       ]
@@ -59,11 +59,11 @@
       "statement": "Sonarr and Radarr mount a common downloads claim but keep separate library paths.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/radarr/values.yaml#L283-L298",
+          "resource": "repo://clusters/homelab/apps/radarr/values.yaml#L284-L299",
           "version": "repo-lines-v1:sha256:af656188c62d14b548152263f3dfd4818f1fa2f8fe93f508d5eca8cf3c9c2cd7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJlYjc0MjNkMmUzMzE0NjJlMWE3ZDE4M2ZjMGI2ZWRmMmFhMmFjNTE2NDhhOWI3YjQ2ZWZiNDFmOTJjMmM0ZTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5NDI1Y2ZhNDdkOTYwMjI0OWVlMDZhN2FmZjc2NjU0YmNjYjZiMDJkZDAxMjkxZjc0NzRjMzExMmQ3ZDIyMDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVhNDM2MjEwNjlmOTNhNWM1Y2I1YzQxODdkNzI3YzNjNDU5ZGJjZmM3MWRlYmE2MmUzNzRhZGY2Zjc1MWM3NmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwY2Y3NmVkMDgyMzZiNTUwMDUxMmJjYTc1NDk3MzhkMDlmMTE5Y2ExYjc0ZTM1MWQyNjNhZDJiMjFiZTA2N2QifQ"
         },
         {
-          "resource": "repo://clusters/homelab/apps/sonarr/values.yaml#L283-L298",
+          "resource": "repo://clusters/homelab/apps/sonarr/values.yaml#L284-L299",
           "version": "repo-lines-v1:sha256:564937c3dd36130178bad0eef6926c2806d4b9c1fdd98f0b6d4de8c44a5ddccf:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJlYjc0MjNkMmUzMzE0NjJlMWE3ZDE4M2ZjMGI2ZWRmMmFhMmFjNTE2NDhhOWI3YjQ2ZWZiNDFmOTJjMmM0ZTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5NDI1Y2ZhNDdkOTYwMjI0OWVlMDZhN2FmZjc2NjU0YmNjYjZiMDJkZDAxMjkxZjc0NzRjMzExMmQ3ZDIyMDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVhNDM2MjEwNjlmOTNhNWM1Y2I1YzQxODdkNzI3YzNjNDU5ZGJjZmM3MWRlYmE2MmUzNzRhZGY2Zjc1MWM3NmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwY2Y3NmVkMDgyMzZiNTUwMDUxMmJjYTc1NDk3MzhkMDlmMTE5Y2ExYjc0ZTM1MWQyNjNhZDJiMjFiZTA2N2QifQ"
         }
       ]
@@ -88,13 +88,27 @@
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/homepage/templates/deployment.yaml",
-          "version": "repo-file-v1:sha256:1c678ef855c91d76cbd0519213e369b0a5c866a868bbc8e1fa23468f4a6c9cb5"
+          "version": "repo-file-v1:sha256:4668add11942e910bae63fd5eaf74e055b8f93274964989afc04e71e63832cb2"
+        }
+      ]
+    },
+    {
+      "id": "claim_e588522f8df5430abc7fe36a7a8bd007",
+      "statement": "The Compass gateway filters both initial page data and service API responses by Pocket ID group.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/homepage/catalog.cjs",
+          "version": "repo-file-v1:sha256:c660ac4ef7a0d4a351ccf33368e97268f695f438f8c945b7ee2bad825952c156"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/homepage/gateway.cjs",
+          "version": "repo-file-v1:sha256:640dad19fc991c1f0aaf67412c5251da0f48804e6acf41db0693ac70ca45a47e"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T23:29:10.300Z"
+    "at": "2026-12-28T04:54:57.657Z"
   }
 }

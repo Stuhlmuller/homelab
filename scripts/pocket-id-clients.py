@@ -4,6 +4,7 @@ import argparse
 import base64
 import json
 import subprocess
+from pathlib import Path
 from uuid import UUID
 
 SEERR_CALLBACKS = [
@@ -12,6 +13,7 @@ SEERR_CALLBACKS = [
 ]
 
 NATIVE_CLIENTS = {
+    "compass": ["https://compass.stinkyboi.com/api/auth/callback/homepage-oidc"],
     "argocd": ["https://argocd.stinkyboi.com/api/dex/callback"],
     "shelfmark": ["https://shelfmark.stinkyboi.com/api/auth/oidc/callback"],
     "harbor": ["https://harbor.stinkyboi.com/c/oidc/callback"],
@@ -28,14 +30,8 @@ NATIVE_CLIENTS = {
 }
 
 MEDIA = ("radarr", "sonarr", "prowlarr", "deluge")
-ACCESS = {
-    **dict.fromkeys(("argocd", "harbor", "grafana", "langfuse", "adguard-admin", "uptime-kuma"),
-                    ("infrastructure-admins",)),
-    **dict.fromkeys((*MEDIA, "maintainerr", "pinchflat", "bazarr", "cleanuparr"), ("media-admins",)),
-    **dict.fromkeys(("seerr", "shelfmark", "calibre-web", "plex"), ("media-admins", "homelab-users")),
-    **dict.fromkeys(("immich", "home-assistant", "affine", "opengym", "dawarich", "compass"),
-                    ("homelab-users",)),
-}
+POLICY = Path(__file__).resolve().parents[1] / "clusters/homelab/apps/homepage/access.json"
+ACCESS = {app: tuple(groups) for app, groups in json.loads(POLICY.read_text()).items()}
 
 # Existing clients and groups store this exact ownership marker.
 MARKER = "Managed by homelab scripts/pocket-id-pilot.py"
@@ -194,7 +190,7 @@ def main():
             register(api, app, expected, password("media", app + ".oidc", "client-secret"), media=True)
         return
     for app in args.app or ["grafana"]:
-        namespace = {"grafana": "monitoring", "shelfmark": "media"}.get(app, app)
+        namespace = {"compass": "monitoring", "grafana": "monitoring", "shelfmark": "media"}.get(app, app)
         register(api, app, expected, password(namespace, app + "-oidc"))
 
 

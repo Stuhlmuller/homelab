@@ -45,20 +45,19 @@ spec:
         - name: homepage-harbor-pull
       containers:
         - name: homepage
-          image: 'harbor.stinkyboi.com/proxy-ghcr/gethomepage/homepage@sha256:{{ last (splitList "sha256:" $image) }}'
+          image: &image 'harbor.stinkyboi.com/proxy-ghcr/gethomepage/homepage@sha256:{{ last (splitList "sha256:" $image) }}'
           imagePullPolicy: Always
           env:
+            - {name: HOSTNAME, value: "127.0.0.1"}
+            - {name: PORT, value: "3001"}
             - name: HOMEPAGE_ALLOWED_HOSTS
               value: compass.stinkyboi.com
             - name: LOG_TARGETS
               value: stdout
-          ports:
-            - name: http
-              containerPort: 3000
-          startupProbe:
+          startupProbe: &startup
             httpGet: &homepageHealth
               path: /api/healthcheck
-              port: http
+              port: 3000
               httpHeaders:
                 - name: Host
                   value: compass.stinkyboi.com
@@ -66,9 +65,9 @@ spec:
             periodSeconds: 5
             timeoutSeconds: 4
             failureThreshold: 12
-          readinessProbe:
+          readinessProbe: &readiness
             httpGet: *homepageHealth
-          livenessProbe:
+          livenessProbe: &liveness
             httpGet: *homepageHealth
             initialDelaySeconds: 10
           resources:
@@ -78,7 +77,7 @@ spec:
             limits:
               cpu: 500m
               memory: 512Mi
-          securityContext:
+          securityContext: &restricted
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             capabilities:
@@ -90,7 +89,28 @@ spec:
             - name: kubernetes-api
               mountPath: /var/run/secrets/kubernetes.io/serviceaccount
               readOnly: true
+        - name: compass
+          image: *image
+          imagePullPolicy: Always
+          command: ["node", "/app/compass/gateway.cjs"]
+          ports:
+            - name: http
+              containerPort: 3000
+          startupProbe: *startup
+          readinessProbe: *readiness
+          livenessProbe: *liveness
+          resources:
+            requests: {cpu: 10m, memory: 48Mi}
+            limits: {cpu: 250m, memory: 192Mi}
+          securityContext: *restricted
+          volumeMounts:
+            - {name: gateway, mountPath: /app/compass, readOnly: true}
+            - {name: identity, mountPath: /run/identity, readOnly: true}
       volumes:
+        - name: gateway
+          configMap: {name: compass-gateway}
+        - name: identity
+          secret: {secretName: compass-oidc}
         - name: config
           configMap:
             name: homepage-config

@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:ebded4369b67649f481355de89502e12d72a13fbd87d2b106bc29e4203fa08cd",
+  "claims": [
+    {
+      "id": "claim_0e6cbd7c81664875b2a74ec8ce13c585",
+      "statement": "Compass serves filtered Homepage HTML, service lists and visible Kubernetes status routes through a gateway on port 3000 with Homepage on loopback port 3001.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/homepage/catalog.cjs",
+          "version": "repo-file-v1:sha256:c660ac4ef7a0d4a351ccf33368e97268f695f438f8c945b7ee2bad825952c156"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/homepage/gateway.cjs",
+          "version": "repo-file-v1:sha256:640dad19fc991c1f0aaf67412c5251da0f48804e6acf41db0693ac70ca45a47e"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/homepage/templates/deployment.yaml",
+          "version": "repo-file-v1:sha256:4668add11942e910bae63fd5eaf74e055b8f93274964989afc04e71e63832cb2"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.0",
+    "at": "2026-12-28T04:54:57.657Z"
+  }
+}

@@ -24,6 +24,12 @@ class ClientRegistrationTest(unittest.TestCase):
                 ["https://argocd.stinkyboi.com/api/dex/callback"],
             )
 
+    def test_compass_requires_all_three_client_bindings(self):
+        self.assertEqual(set(clients["ACCESS"]["compass"]), set(self.expected))
+        self.assertEqual(clients["NATIVE_CLIENTS"]["compass"], [
+            "https://compass.stinkyboi.com/api/auth/callback/homepage-oidc",
+        ])
+
     def test_shelfmark_native_client(self):
         register = clients["register"]
         provision = Mock()
@@ -35,7 +41,7 @@ class ClientRegistrationTest(unittest.TestCase):
         )
 
     def test_unsupported_clients_never_touch_the_api(self):
-        for app in ("compass", "radarr", "sonarr", "prowlarr", "deluge", "seerr"):
+        for app in ("radarr", "sonarr", "prowlarr", "deluge", "seerr"):
             with self.subTest(app=app), self.assertRaisesRegex(ValueError, "Unsupported"):
                 clients["register"](self.fail, app, self.expected, "unused")
 

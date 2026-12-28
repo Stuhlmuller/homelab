@@ -1,4 +1,5 @@
 title: Homelab
+disableUpdateCheck: true
 headerStyle: clean
 statusStyle: dot
 quicklaunch:

@@ -4,6 +4,10 @@ title: "Application Notes"
 description: "Shared workload access and ownership rules, app-specific failure context, OpenClaw state, and Zimaboard resource constraints."
 tags: ["workloads", "apps", "platform"]
 sources:
+  - id: openwiki-source-36968472a326337231cf4dee
+    resource: repo://clusters/homelab/apps/homepage/catalog.cjs
+  - id: openwiki-source-08e59d799094912597124a47
+    resource: repo://clusters/homelab/apps/homepage/gateway.cjs
   - id: openwiki-source-ca4271752d0cae359d7ce8c7
     resource: repo://clusters/homelab/apps/homepage/templates/deployment.yaml
   - id: openwiki-source-1a1a01e3db3c30a111cb3145
@@ -18,10 +22,10 @@ sources:
     resource: repo://clusters/homelab/apps/sonarr/values.yaml
   - id: openwiki-source-3e203a00323f8ed0fc26d26c
     resource: repo://clusters/homelab/argocd/self-management/renovate-priority.yaml
-generated: { by: "codex", at: "2026-12-26T23:29:10.300Z" }
+generated: { by: "codex", at: "2026-12-28T04:54:57.657Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T23:29:10.300Z
+    at: 2026-12-28T04:54:57.657Z
 ---
 
 # Application Notes
@@ -96,9 +100,8 @@ from the `apps/homepage` Helm chart. Compare the live Deployment and Application
 image summary with the runtime `image.ref` parameter on the Compass Application.
 The [Deployment template](../../clusters/homelab/apps/homepage/templates/deployment.yaml)
 requires a resolved digest before starting a Pod.
-The [mounted service catalog](../../clusters/homelab/apps/homepage/config/services.yaml)
-links Deluge through private Tailscale access. The OpenClaw card uses its dedicated
-tailnet hostname. The retired Cordium route is removed from the catalog.
+The gateway filters the catalog by Pocket ID membership before serving the
+dashboard and its API. Deluge is discovered through its private route.
 
 ## Kiali retirement
 
