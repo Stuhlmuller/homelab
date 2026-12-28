@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d71f763eb002d7b4939d2dacc2fc7d68b10c2bee979aebda56419a0eca036d5e",
+  "pageVersion": "sha256:6f4327c327d0440ad91619e9356e525a060488331ee741c5dd2eec781e374e6c",
   "claims": [
     {
       "id": "claim_81442342ddfc49fa9db2d62dca214bb7",
@@ -137,8 +137,8 @@
           "version": "repo-file-v1:sha256:b63005d1a0e8e51df4b5a9ef52b7a5d7389df47e459bb2900a1db273c294b6ae"
         },
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/harbor/stack.hcl",
-          "version": "repo-file-v1:sha256:a6babdd3940a9efa4609a57bf8e7e4dc69e59862c510d9f8f96c30cf43441855"
+          "resource": "repo://IaC/homelab/us-west-2/apps/harbor/stack.hcl#L9-L17",
+          "version": "repo-lines-v1:sha256:1bab41d69cdbedc5067f4c104f43b924de6faecfa2f0307dc09952a13abb244b:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzBkNmU0Y2I1YjI2NDNhYjQ1MGIxNWQwYjJiYjRjMjZmY2Q0M2ZjMWQ1NTFlMGE5ZGE0NDdiYzQ2YjA4NzgwMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTAyZWI3ODEzZGJjMjFlNWY2YWU5M2YyMjdkZjc3MTlkM2U2MGVjNTBkNDNmN2EzM2QxNWI2ZjYwMjUwNzU1MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2NhNzMxNjcwNjhiZDNjZDcxYmMxZmZkNTY5YTI3MjhiMzJkNzRmNTU5MGFlNmMwOWE4MmQyYzgzYjQ1MTkwZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2ViYmMzMGZkYmNmZGI4YjM5N2M2NmFjMGUwYTg4YmNkYjc3Mzg4ZGI0ZDk2MWE1OWFjYWIxN2JiNTliYTZiYyJ9"
         },
         {
           "resource": "repo://clusters/homelab/apps/harbor/maintenance-fence.values.yaml",
@@ -207,6 +207,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-28T07:05:31.134Z"
+    "at": "2026-12-28T08:18:05.405Z"
   }
 }
