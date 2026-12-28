@@ -8,7 +8,7 @@ patches:
       # Deluge's VPN network namespace is outside the ambient mesh.
       - op: replace
         path: /spec/egress/2/toPorts/0/ports/0/port
-        value: "8112"
+        value: "8113"
   - target: {kind: CiliumNetworkPolicy, namespace: envoy-gateway-system}
     patch: |-
       - op: add

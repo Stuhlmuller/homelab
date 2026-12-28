@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:71b90c64b748ea75d671e9b1c2737757aff645a39acfcdbd2aba539aa49ccee1",
+  "pageVersion": "sha256:ec04256c4d4fadb8d5bdbc8c4fa58891125acc0aa39b31b76857d840e06951cd",
   "claims": [
     {
       "id": "claim_c2dc46dbbe1843ca9afa5cfe77449424",
@@ -143,7 +143,7 @@
       ]
     },
     {
-      "id": "claim_77b42fe71ef540c592234809142e13d7",
+      "id": "claim_6c533729ecb54bde9c66c9f0133abbe2",
       "statement": "Seerr runs its separately reviewed backup with Docker Hardened Node through the Harbor DHI reader in the secondary Kustomize source.",
       "evidence": [
         {
@@ -159,6 +159,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-28T06:46:40.291Z"
+    "at": "2026-12-28T06:50:42.276Z"
   }
 }

@@ -4,6 +4,10 @@ title: "Application Notes"
 description: "Shared workload access and ownership rules, app-specific failure context, OpenClaw state, and Zimaboard resource constraints."
 tags: ["workloads", "apps", "platform"]
 sources:
+  - id: openwiki-source-d736f2908325aaa6c286ddd6
+    resource: repo://clusters/homelab/apps/deluge/httproute.yaml
+  - id: openwiki-source-653e94c230cb8a02b742f512
+    resource: repo://clusters/homelab/apps/deluge/values.yaml
   - id: openwiki-source-36968472a326337231cf4dee
     resource: repo://clusters/homelab/apps/homepage/catalog.cjs
   - id: openwiki-source-08e59d799094912597124a47
@@ -22,10 +26,10 @@ sources:
     resource: repo://clusters/homelab/apps/sonarr/values.yaml
   - id: openwiki-source-3e203a00323f8ed0fc26d26c
     resource: repo://clusters/homelab/argocd/self-management/renovate-priority.yaml
-generated: { by: "codex", at: "2026-12-28T04:54:57.657Z" }
+generated: { by: "codex", at: "2026-12-28T06:41:16.114Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-28T04:54:57.657Z
+    at: 2026-12-28T06:43:07.922Z
 ---
 
 # Application Notes
@@ -222,9 +226,9 @@ The [Deluge HTTPRoute](../../clusters/homelab/apps/deluge/httproute.yaml)
 uses [media administrator SSO](../guides/sso-media.md#media-administrator-access).
 The dedicated Tailscale proxy initially timed out resolving the Kubernetes
 API until its network policy was reconciled. Check the proxy and gateway
-before investigating the Web password. Deluge uses port 8112 outside
+before investigating the browser adapter on port 8113. The internal Web
+listener on port 8112 retains machine authentication. Both run outside
 ambient mTLS. The daemon RPC and VPN keep their existing credentials.
-
 
 ## Deluge VPN egress
 

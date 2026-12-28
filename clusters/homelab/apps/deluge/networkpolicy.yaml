@@ -38,6 +38,10 @@ spec:
             k8s:gateway.envoyproxy.io/owning-gateway-name: deluge
             k8s:gateway.envoyproxy.io/owning-gateway-namespace: media
             io.cilium.k8s.policy.serviceaccount: envoy-media-deluge-7cd6f7ae
+      toPorts:
+        - ports:
+            - {port: "8113", protocol: TCP}
+    - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: media
           matchExpressions:

@@ -6,10 +6,14 @@ tags: [homelab, identity, media]
 sources:
   - id: openwiki-source-586287701f5fb195660044ae
     resource: repo://clusters/homelab/apps/bazarr/values.yaml
-generated: { by: "codex", at: "2026-12-26T23:29:10.300Z" }
+  - id: openwiki-source-b26ee21d770f034d126b0232
+    resource: repo://clusters/homelab/apps/deluge/gateway.js
+  - id: openwiki-source-4fa8f7bc5602ebde43fb7d38
+    resource: repo://clusters/homelab/apps/deluge/gateway.py
+generated: { by: "codex", at: "2026-12-28T06:41:16.114Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T06:34:06.662Z
+    at: 2026-12-28T06:41:16.114Z
 ---
 
 # Media sign-in compatibility
@@ -59,7 +63,7 @@ older image.
 | Deployment | Current contract | Integration and seamless access | Exceptions and risks |
 | --- | --- | --- | --- |
 | [Bazarr](../../clusters/homelab/apps/bazarr/values.yaml) `eadd15749fab` | [Bootstrap](../../clusters/homelab/apps/bazarr/reconcile_and_backup.py) sets UI auth to none and retains API keys. | [Native OIDC](https://wiki.bazarr.media/Additional-Configuration/OpenID-Connect/) requires PR 3739 in the build. Use PKCE S256 with `/auth/oidc/callback` and change bootstrap to preserve OIDC. Otherwise use Envoy. Both give full control. | Limit to subtitle administrators. Check Socket.IO, subtitle writes, API keys and Sonarr/Radarr sync. |
-| [Deluge](../../clusters/homelab/apps/deluge/values.yaml) `9ec59d3d46e5` | Pocket ID gateway plus Web password and separate daemon RPC credentials. | [Web session implementation](https://github.com/deluge-torrent/deluge/blob/develop/deluge/ui/web/auth.py) uses its own login. No verified native OIDC. A gateway challenge cannot supply the Web password. | Keep native Web JSON-RPC for download clients and authenticated daemon RPC for probes. Do not send protocol clients through interactive redirects. Preserve VPN isolation. |
+| [Deluge](../../clusters/homelab/apps/deluge/values.yaml) `9ec59d3d46e5` | Pocket ID only for browsers. Separate machine Web and daemon credentials. | [Web session implementation](https://github.com/deluge-torrent/deluge/blob/develop/deluge/ui/web/auth.py) uses its own login. No verified native OIDC. The gateway adapter issues a separate session. | Keep native Web JSON-RPC for download clients and authenticated daemon RPC for probes. Do not send protocol clients through interactive redirects. Preserve VPN isolation. |
 
 <!-- markdownlint-enable MD013 -->
 
@@ -90,18 +94,21 @@ Remove the bootstrap key immediately after provisioning. Assign additional
 administrators through Pocket ID. Revoke existing sessions on removal.
 
 Membership grants shared administrative access. Deluge retains its Web
-password. Automation uses internal Services, API keys and daemon credentials.
+password for machine clients only. Automation uses internal Services, API keys and daemon credentials.
 Check the unauthenticated redirect,
 PKCE, group restriction and retirement of direct ingress before declaring
 cutover. If a gateway fails, keep access closed while repairing it.
 
-Deluge Web 2.2.0 checks the password in `auth.login` before creating
-the session cookie used by `auth.check_session`. The [upstream implementation](https://github.com/deluge-torrent/deluge/blob/develop/deluge/ui/web/auth.py)
-also lacks a trusted identity header or OIDC exchange. The owner still
-saw a password prompt. No maintained adapter was verified. Keep the
-Web login until a supported integration can issue and revoke browser
-sessions independently of the download clients. Never replay a Sonarr
-credential into browser sessions or inject it into the page.
+The [Deluge adapter](../../clusters/homelab/apps/deluge/gateway.py) trusts
+only the dedicated Envoy proxy on TCP 8113. Keep the OIDC policy attached.
+Opening the root creates a separate browser session. Logout returns to the
+gateway sign-out endpoint. Browser preferences and sessions reset on restart.
+Sonarr, Radarr and Shelfmark keep their internal password on TCP 8112.
+Never replay a machine credential into a browser.
+
+Deluge 2.2.0 exposes session creation through an internal method. Test it
+on image upgrades with `kubectl -n media exec -i deploy/deluge -c browser -- python3 - < clusters/homelab/apps/deluge/check-browser.py`.
+Verify sign-in and logout separately in a browser.
 
 Verify each hostname from the tailnet with a fresh browser session.
 Expect a redirect to Pocket ID, then test an assigned and an unassigned

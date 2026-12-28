@@ -23,6 +23,10 @@ resources:
   - serviceaccounts.yaml
   - oidc.yaml
 configMapGenerator:
+  - name: deluge-browser
+    files:
+      - gateway.py
+      - gateway.js
   - name: deluge-catalog-recovery
     files:
       - recover-torrent-catalog.py
