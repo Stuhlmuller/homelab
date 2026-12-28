@@ -264,7 +264,7 @@ inputs = {
         }
       }, local.hosted_proxy)
 
-      repoServer = {
+      repoServer = merge({
         podLabels = local.ambient_pod_labels
         # Reserve CPU for the full health check during concurrent manifest renders.
         resources = {
@@ -274,7 +274,7 @@ inputs = {
           }
         }
         metrics = local.argocd_metrics
-      }
+      }, local.hosted_proxy)
 
       server = merge({
         podLabels = local.ambient_pod_labels
