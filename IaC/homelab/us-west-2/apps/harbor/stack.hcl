@@ -90,10 +90,11 @@ inputs = {
       source_paths = ["clusters/homelab/apps/harbor/values.yaml"]
       helm         = { name = "registry.controller.image.repository", tag = "registry.controller.image.tag" }
       }, {
-      alias        = "harbor-redis"
-      image_name   = "harbor.stinkyboi.com/homelab/dhi/harbor-redis:2-debian13"
-      source_paths = ["clusters/homelab/apps/harbor/values.yaml"]
-      helm         = { name = "redis.internal.image.repository", tag = "redis.internal.image.tag" }
+      alias            = "harbor-redis"
+      use_proxy_reader = true
+      image_name       = "harbor.stinkyboi.com/proxy-dhi/harbor-redis:2-debian13"
+      source_paths     = ["clusters/homelab/apps/harbor/values.yaml"]
+      helm             = { name = "redis.internal.image.repository", tag = "redis.internal.image.tag" }
       }, {
       alias            = "harbor-trivy-adapter"
       use_proxy_reader = true
