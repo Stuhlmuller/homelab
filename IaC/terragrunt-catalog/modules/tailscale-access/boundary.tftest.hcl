@@ -4,14 +4,17 @@ mock_provider "tailscale" {
 }
 mock_provider "aws" {}
 
-run "private_split_dns_only" {
+run "public_adguard_and_private_split_dns" {
   command = plan
   assert {
     condition = (
       tailscale_dns_configuration.homelab.magic_dns &&
-      !tailscale_dns_configuration.homelab.override_local_dns &&
+      tailscale_dns_configuration.homelab.override_local_dns &&
       length(tailscale_dns_configuration.homelab.search_paths) == 0 &&
-      length(tailscale_dns_configuration.homelab.nameservers) == 0 &&
+      jsonencode(tailscale_dns_configuration.homelab.nameservers) == jsonencode([
+        { address = "94.140.14.14", use_with_exit_node = true },
+        { address = "94.140.15.15", use_with_exit_node = true }
+      ]) &&
       jsonencode(tailscale_dns_configuration.homelab.split_dns) == jsonencode([{
         domain = "stinkyboi.com"
         nameservers = [
@@ -20,7 +23,7 @@ run "private_split_dns_only" {
         ]
       }])
     )
-    error_message = "Use local DNS by default and preserve MagicDNS and both stinkyboi.com gateways with exit-node support."
+    error_message = "Use only public AdGuard DNS globally and preserve MagicDNS and both stinkyboi.com gateways with exit-node support."
   }
 }
 
