@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:eed8b7d05abda369938168647f4a49cc0f3a1edb8d1bad05f25b9c80fea5a063",
+  "pageVersion": "sha256:4a145ea0db35fbb36fe37732566883b064c7ca9a0466fe397cac529b00d3cce2",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
@@ -764,17 +764,21 @@
     },
     {
       "id": "claim_d5fbab24c47c430b9fa0c0612a06b830",
-      "statement": "Crossplane uses chart 2.5.0 in standby with zero core and RBAC manager replicas in Helm values.",
+      "statement": "Crossplane uses chart 2.5.0 in standby with zero core and RBAC manager replicas in Helm values. Image Updater checks the shared chart-matched GHCR proxy image even without running Pods.",
       "evidence": [
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/platform-crossplane/stack.hcl#L13-L27",
-          "version": "repo-lines-v1:sha256:e2df5b84bb8d3a2fe10fe80eb616a884922e6d2acf9448cd173128f8345996f5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5NWI4YzViZjg2Mzc0MzY3MWRlZjNmNjMwZWIyMzJkNTlhN2E2MzRhMDcwZmM0MzZlZWMzN2E4Njc0ZTZjMzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY2NDRiNGUwOTNlODVmNDUzMTMxY2IzN2NkODJjMjMwMGE3YjgxMGFkNWJiMTM0ZWE1YjllOWU4MWUxNTRlNmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJjZTEwNmVlY2Q1ZGM1YTdlYmRmOGMyMmVhODUxMGM1MTYxZWNkZDNmMDI2YWVjNDAyYzlkNDNlODI0MTlmZDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRkODdhZmIyN2MzZGExNWM0MWE3Yzk0NTdiYjUxMjI0OGMyNDRkNWMxYzZlZjAxMGM3YmFiNzE3MjAyNmQyMTMifQ"
+          "resource": "repo://IaC/homelab/us-west-2/apps/platform-crossplane/stack.hcl#L7-L43",
+          "version": "repo-lines-v1:sha256:57a2f9916cf9736d1cb37cd687473090c1c14bb1664f6639601b6d1d7000b9e1:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4M2NjNDRiNDJiMDRhMTUyYTQ2OGIyYWFiODUwM2FjZmFiMzkyM2RiMjBiOTY1NDY4OWY2NmQ0ZWQ5N2MyOTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNjJmNjBkODU5MGE1NzljZjQ2ZjhkNjczNzhjNGM1NzJiOTYyY2VjY2RiOTBjN2E1ZjdiNDJiOTYwNzgyYTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVlMTU5NjAxNWM2MGQwM2M5NTk3Njc4ZWFiYzc0ZjMzYzkyYWVlYTUwMWNmN2Q3MjA0MjEyNDJkZmEwYjAxYjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY2NjA3NTg2M2U5ODY3ZGJmNGE0ZTcyYWE1ZWQ4MDA0MDU5YzM1NjY5NWZmMGM5MTgwY2VlMTA0NzdiYzExZTkifQ"
+        },
+        {
+          "resource": "repo://clusters/homelab/platform/crossplane/values.yaml#L1-L3",
+          "version": "repo-lines-v1:sha256:ccea271890fc152ca8fd496fa33a6adb767c6c3f266c57cd9e2f4377b49d0239:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzhjM2Y2OWE5OTg0MzM3NmNjNjdhNDZkNGRlMzA0NDlkZDNiZDM3NDI1NzQ0ZWI0ZGVhNWU1ODQ4MjJjZTA1OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODg4ZjRhYjMzYjRjNGZiMDhiNmUwNmViMjQ4MzE4MjYzMjM4YmYyYjNiZGY3NGYwZGE2ZDgwOWEzNjc5NjM0ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-28T06:16:33.512Z"
+    "at": "2026-12-28T06:20:55.985Z"
   }
 }
