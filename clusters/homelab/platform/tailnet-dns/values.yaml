@@ -69,7 +69,7 @@ servers:
           'pinchflat.stinkyboi.com.',
           'sync.stinkyboi.com.',
           'policy-bot.stinkyboi.com.', 'prowlarr.stinkyboi.com.', 'radarr.stinkyboi.com.', 'seerr.stinkyboi.com.',
-          'calibre-web.stinkyboi.com.', 'shelfmark.stinkyboi.com.', 'sonarr.stinkyboi.com.'])
+          'shelfmark.stinkyboi.com.', 'sonarr.stinkyboi.com.'])
       - name: k8s_gateway
         parameters: stinkyboi.com
         configBlock: |-

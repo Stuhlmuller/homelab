@@ -44,9 +44,6 @@ and choose an authorized EPUB on an ebook-capable Prowlarr indexer. Confirm the
 torrent appears in Deluge and the EPUB is downloadable from Shelfmark after
 completion. Upload that EPUB to Amazon and confirm it appears on the Kindle.
 
-[Calibre-Web](../calibre-web/README.md) also imports a copy of completed EPUBs
-from the Shelfmark library for browser reading and downloads.
-
 ## Hardcover requests
 
 Once Hardcover is configured, search for the title, open the book and choose

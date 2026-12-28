@@ -21,7 +21,7 @@ patches:
   - target:
       group: gateway.envoyproxy.io
       kind: EnvoyProxy
-      name: "adguard-admin|affine|calibre-web|dawarich|freqtrade|home-assistant|immich|langfuse|litellm|maintainerr|openclaw|pinchflat|pocket-id|prowlarr|seerr|sonarr"
+      name: "adguard-admin|affine|dawarich|freqtrade|home-assistant|immich|langfuse|litellm|maintainerr|openclaw|pinchflat|pocket-id|prowlarr|seerr|sonarr"
     patch: |-
       - op: replace
         path: /spec/provider/kubernetes/envoyDeployment/container/resources/requests/cpu

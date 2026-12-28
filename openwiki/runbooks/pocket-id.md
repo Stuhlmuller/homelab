@@ -4,8 +4,6 @@ title: "Pocket ID enrollment and recovery"
 description: "Private issuer bootstrap, application compatibility, restore checks and recovery."
 tags: [identity, gateway, recovery]
 sources:
-  - id: openwiki-source-61e31f08eea2d6e9add6c728
-    resource: repo://clusters/homelab/apps/calibre-web/kustomization.yaml
   - id: openwiki-source-e1875510f9da66a0aa2597d2
     resource: repo://clusters/homelab/apps/homepage/access.json
   - id: openwiki-source-36968472a326337231cf4dee
@@ -20,10 +18,10 @@ sources:
     resource: repo://clusters/homelab/apps/uptime-kuma/status-pages/httproute.yaml
   - id: openwiki-source-2920a01be3fb4c9b893d1acd
     resource: repo://scripts/pocket-id-clients.py
-generated: { by: "codex", at: "2026-12-28T04:59:58.167Z" }
+generated: { by: "codex", at: "2026-12-28T19:17:22.615Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-28T17:05:48.103Z
+    at: 2026-12-28T19:30:32.114Z
 ---
 
 # Pocket ID enrollment and recovery
@@ -282,14 +280,6 @@ diagnosed against the source egress rule and destination service identity.
 To withdraw an integration, restore its previous application configuration
 first, then disable its client and remove its credential and network grants.
 Open dashboards retain their existing network access.
-
-### Calibre-Web
-
-Register Calibre-Web with `scripts/pocket-id-clients.py --calibre-web`
-during the provisioning window. Its client accepts `media-admins` or `homelab-users` and
-uses the private Gateway callback with S256 PKCE. The Gateway verifies
-the client-scoped ID token, enforces the group claim, and sends the subject
-as the Calibre-Web account identity. See [Calibre-Web operations](../../clusters/homelab/apps/calibre-web/README.md).
 
 ### Immich
 

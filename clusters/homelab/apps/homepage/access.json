@@ -4,7 +4,6 @@
   "affine": ["homelab-users"],
   "argocd": ["infrastructure-admins"],
   "bazarr": ["media-admins"],
-  "calibre-web": ["media-admins", "homelab-users"],
   "cleanuparr": ["media-admins"],
   "compass": ["infrastructure-admins", "media-admins", "homelab-users"],
   "dawarich": ["homelab-users"],
