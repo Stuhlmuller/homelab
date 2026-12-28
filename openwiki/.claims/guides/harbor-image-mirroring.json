@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d49f546c7272cebdb86eb7a0b5e0d87116dd7b89af8abf7e8757e2c25f4294e3",
+  "pageVersion": "sha256:515741b1620264ccc763375c7f59b3cff57e36003ba1bdfb604e432d63686a0e",
   "claims": [
     {
       "id": "claim_81442342ddfc49fa9db2d62dca214bb7",
@@ -217,10 +217,24 @@
           "version": "repo-lines-v1:sha256:f944bdfff99bee9ea0b4bbef527679fdafffcd27dfa78d6a1f80d4fba46215f3:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmRkYWUwNjliMDY5YWRlMzYxZTdjZmQ5ODRkMjJiNWM1YWIwMjVjOTFjMzQyMDhiNTViYzJkYjJmZDZiNjM0NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTM2MGVhODNhMzZjNDU1N2Y0YTEzNDBjYzgwNGRiZWI3NDBiYjM3MmMwNGVkYTcxMzVmNWJiYmRlNTYwMmJkNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDJlNmQ0OWRiZjBmZTM1YWQ0NzA2NjA5NjllODA2ZDAxMjRkNzRlNDFhNjgyMDY0MTI0YTMwYWFkZGY5MzkwNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWJmNjQzNjI4MDVkMjA4Mzg3Yjc5M2Y4N2JlODgzNTU1NTY4OTU1NzY5NWNiMjk4YjY5N2UwMWI2ODUzOWFiNiJ9"
         }
       ]
+    },
+    {
+      "id": "claim_149fd1006bc2498aa27171c509e048db",
+      "statement": "The Python Alpine import is paused. AdGuard pulls the pinned Alpine image through proxy-dockerhub.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/adguard/deployment.yaml#L48-L48",
+          "version": "repo-lines-v1:sha256:cb796a182ad8f4ba82c263a8e07a0d17470067530d4122b278f2c0f9dba831ef:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2I3OTZhMTgyYWQ4ZjRiYTgyYzI2M2E4ZTA3YTBkMTc0NzAwNjc1MzBkNDEyMmIyNzhmMmMwZjlkYmE4MzFlZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2I3OTZhMTgyYWQ4ZjRiYTgyYzI2M2E4ZTA3YTBkMTc0NzAwNjc1MzBkNDEyMmIyNzhmMmMwZjlkYmE4MzFlZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGQ0Mzg1MDg4ZWVkZDA5MjJiZWQ0MzhlMzJjZGRlNTVhMjI3NGM0NTNjNDY1ZjhjMGNhYTFhNDY5ZDk5NDc4MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2UzMjdkMWM4NTRhNGUzMTk2MzBkODY1NDIzOTZiM2QzOWUyMTIyZmI2NGU0OWNhMDRlNGE1ZWM0ZGFjYjE1NyJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/harbor/runtime/reconcile_registry.py#L967-L970",
+          "version": "repo-lines-v1:sha256:40449a5237c89332c5c33542f2dc64237f69d57eb6df592859afd3275a8e5b4f:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWU4MWQ5NzRkNDY0YzAwZDFiZjkxNTI3NGNhNzRlMWVjMDI2YTk3MTI4YzNjYmYzOGI5ZmRiMjZjYmNhZGUwNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODgzMTIzM2QyOGQ5NTM1ZDdiMzc2MWQyMWEzZTlhZTQzZDgxNjBmZDUxMDM1YTE1MzdkMDE4MmU4Njg4Zjg5YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzE1MTc2OGQyMDM1ZmRjNTBmNzhjYjQ3ZGI1MGI0ZWYwMTg4ZDM0N2RlNzlkNjQ5YjExMzEyYTlkMjQ0NjYyMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjZmNjQyNDJhZjRjOGVjZmM4MDI5NmUwZWJlNDZhZThmNjY4OTFmNjdjZjdmYTVlYjU3ZjNjM2RkOWNkYmQ2NyJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-28T10:39:00.201Z"
+    "at": "2026-12-28T23:27:39.667Z"
   }
 }

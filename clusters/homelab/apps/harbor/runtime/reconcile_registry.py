@@ -966,7 +966,7 @@ def reconcile(client, robot_passwords, replication_policy=None):
     docker = reconcile_registry(client, "registry-1.docker.io")
     reconcile_pull_policy(client, pull_policy(
         "python-alpine-stable", "Mirror the official stable Python Alpine runtime",
-        docker["id"], "library/python", "alpine", "mirror", "0 5/10 * * * *", paused=False,
+        docker["id"], "library/python", "alpine", "mirror", "0 5/10 * * * *", paused=True,
     ))
     reconcile_mesh_releases(client, docker["id"], "dockerhub", "mirror/docker.io", 10,
                             UPSTREAM_MESH_RELEASES)
