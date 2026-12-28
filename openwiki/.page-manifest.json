@@ -23,11 +23,11 @@
       "completedRunId": "f1912712-b386-460a-ac73-7f6cc3ea15fb"
     },
     "/openwiki/architecture/gitops-flow.md": {
-      "gitHead": "fefe5552c4d7aa484746c9819ec13895d3fb6df6",
-      "sourceFingerprint": "sha256:084c42c421b08892316d7534a0774fe04267dcab97ceaeed1c008504c352372a",
-      "pageVersion": "sha256:39f670ec4755a6152497913fed18a1e06dd1815e93663b9ed736c177c1df35c0",
+      "pageVersion": "sha256:cfa33956b538f53127ae62cb189f0d8cc5c9ceb7fc833ebedf9d4a613341e2bb",
       "completedBy": "unknown",
-      "completedRunId": "33fde593-efa6-4716-b193-85efa483e680"
+      "completedRunId": "9d2574ac-e1c3-4142-89cf-f3359e4e917b",
+      "gitHead": "5d06ab93c9907ddc2d66626f02252facdde3d4c3",
+      "sourceFingerprint": "sha256:2a162188de2b7a881820e884cdb84f17665fe2097a6813096cefd2201adcf289"
     },
     "/openwiki/architecture/secrets-and-identity.md": {
       "gitHead": "26486b2a31f2fe9dde48a849076f67c00454f900",
@@ -464,11 +464,11 @@
       "completedRunId": "2b63bd63-3995-43e7-9f5a-bc0614b7b51f"
     },
     "/openwiki/runbooks/tailnet-ingress.md": {
-      "gitHead": "fefe5552c4d7aa484746c9819ec13895d3fb6df6",
-      "sourceFingerprint": "sha256:084c42c421b08892316d7534a0774fe04267dcab97ceaeed1c008504c352372a",
-      "pageVersion": "sha256:41d389b9ec5a8816091ecb196976e0371d7f9246b0b631e1dab32873dbf88f87",
+      "pageVersion": "sha256:b05a5c1dd53e469a8560c2cc96ec1b56ef3ea70765a13829d0b618170fa90452",
       "completedBy": "unknown",
-      "completedRunId": "33fde593-efa6-4716-b193-85efa483e680"
+      "completedRunId": "9d2574ac-e1c3-4142-89cf-f3359e4e917b",
+      "gitHead": "5d06ab93c9907ddc2d66626f02252facdde3d4c3",
+      "sourceFingerprint": "sha256:2a162188de2b7a881820e884cdb84f17665fe2097a6813096cefd2201adcf289"
     },
     "/openwiki/runbooks/tailscale-ci-api-proxy.md": {
       "gitHead": "f71a837e5dcb047d0327e51e89f50a55c95c4550",
