@@ -19,3 +19,17 @@ resources:
   - codex-cloud-signer.yaml
   - renovate-cache-admission.yaml
   - nfs-volume-admission.yaml
+replacements:
+  - source:
+      kind: Application
+      name: nfs-subdir-external-provisioner
+      fieldPath: spec.source.helm.valuesObject.imagePullSecrets.0.name
+    targets:
+      - select:
+          kind: ImageUpdater
+          name: nfs-subdir-external-provisioner
+        fieldPaths:
+          - spec.applicationRefs.0.images.[alias=provisioner].commonUpdateSettings.pullSecret
+        options:
+          delimiter: /
+          index: 1
