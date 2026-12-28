@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4a145ea0db35fbb36fe37732566883b064c7ca9a0466fe397cac529b00d3cce2",
+  "pageVersion": "sha256:02d926a20cfe8b068f250412b29d3312c5874f6ba19f0313984dfefe6d7ecc9c",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
-      "statement": "Deluge runs authenticated daemon checks and exposes cached metrics separately from the web listener.",
+      "statement": "Deluge runs authenticated daemon checks and exposes cached metrics separately from both Web listeners.",
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/deluge/values.yaml#L243-L272",
           "version": "repo-lines-v1:sha256:4c4d243e51041739062c9257a3cf67d03d163a674b44e7064012236feb1f786d:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFiZjQzOGYwODZmNmFhYWNjYWQzZDc3OWQzZjg0Y2U0MjEzNWE5ZjdiMDJkMjEyZGY4ZDZlNWFmZTMyMzEyNTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyYjllMzc3N2Q5MGE1NDkzNjFhNTE4OGZhOWIxYTM3M2NhM2IyNzY1MmFjODg3OTk2NmRkNmVlMWYwMWFmYzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJhZGYzYmIwOTAwZGVkNzk3MmEyNWNmYTdiZThjMjgwMGFkMjcxOWFhYjMzOGEyYWQyMjU2NTk5ZTFiMjFmNTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE5MjVmZWFiOTU4YWE2Y2E2OTY1ODc1ZDc1ZWNlODcyMGQ4YjY2NGU0MWYwOGNlNWJhNTc0NTVjMWY4OWMwNzQifQ"
         },
         {
-          "resource": "repo://clusters/homelab/apps/deluge/values.yaml#L292-L316",
-          "version": "repo-lines-v1:sha256:8b44bb37d29ff9e18c22fc3e3cabd3b1c021bfb5592b49193b4e882517090cea:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ1MzgyM2UxMDllZTE3NmJmZTg5ZmM0ZDZlNjc3NWE1ZWU4MDQ5MTFiMTY5Mzk0ZmExZTRlMWVmOTYyYjU4OTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQzYjU1MGJmOTFlZTQzMjZlYWRjMjc0NTc4NDgxYzQ4MmQ3NjgxMDA2NjhkMzNjMWIyNTFmYzgyYzJkZTkzM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhjNDU1MjczMzUyMzBlMWExY2UwMjA4ZWEzZDNkYzE5YTMxMWNhODk3YzA3NWY5NGZmMWQ3ZmE0ZTU0N2Y5ZDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc3ZmY2OGRiZWEwNWUwNGY3Mjk1ZjI3ZDQwODgwNjRmN2UyYTVmY2VlZGQ0ZmIxODUzNDVjNzUwZGQ4YjAwOWYifQ"
+          "resource": "repo://clusters/homelab/apps/deluge/values.yaml#L314-L338",
+          "version": "repo-lines-v1:sha256:a54163668e28c68237e07c3b07ea03163fc91fb5c7a0e75803e49008252687ba:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ1MzgyM2UxMDllZTE3NmJmZTg5ZmM0ZDZlNjc3NWE1ZWU4MDQ5MTFiMTY5Mzk0ZmExZTRlMWVmOTYyYjU4OTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyMzVhNjAyZTA5MThlYjZkZjQ2MGU4NGFkN2UyZDFiMDA1OWM0OTI3YTUxMzU1ZGEyMzZmZmJhZDVhZWYzZDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhjNDU1MjczMzUyMzBlMWExY2UwMjA4ZWEzZDNkYzE5YTMxMWNhODk3YzA3NWY5NGZmMWQ3ZmE0ZTU0N2Y5ZDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgzNzk4MTcyNzA5NzJjMTc2YTFiOWIwYWRlMDllMDYxYjY0OGI0MWFhZWMxOGVkY2MyMDI2NjM0NDk4YjAzNmIifQ"
         },
         {
           "resource": "repo://projects/deluge-metrics/daemon-status.py#L14-L27",
@@ -77,11 +77,11 @@
       "statement": "Mastodon depends on secret, storage and network registrations with automatic sync disabled.",
       "evidence": [
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/mastodon/stack.hcl#L39-L43",
+          "resource": "repo://IaC/homelab/us-west-2/apps/mastodon/stack.hcl#L58-L62",
           "version": "repo-lines-v1:sha256:bd497b9537ca67221e7cc6f5383b42723e159ffb53959ca83f91d84d5838d4a6:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjc1YjI5MzhhMDExNGM5MjdkZGUyMmVhMjEyOTFjZjM5NjJiOTE3NmJiYzJiMTkxMjBkY2JhOGIwNjQ3YzBkMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWI2MmY2MGQ4NTkwYTU3OWNmNDZmOGQ2NzM3OGM0YzU3MmI5NjJjZWNjZGI5MGM3YTVmN2I0MmI5NjA3ODJhNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDBkNWY0MzMyNTA2NTFlMzQ3ZDlkYTk1MDdlNGI5M2M4YjRiMjc2YjZmODc0ZGI5ZTdjY2UxOTU2YTgwNjdhMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDFmZDQ1YzQyZWEzNDI3YThlNTZmNzcwNWY3MmFhZWRlZGI1NGFjMjcwZjNlMDNmNTNlZTA5ZTkxMDI2MDJhMSJ9"
         },
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/mastodon/stack.hcl#L7-L14",
+          "resource": "repo://IaC/homelab/us-west-2/apps/mastodon/stack.hcl#L8-L15",
           "version": "repo-lines-v1:sha256:9afa445a6132ec3ff1f39a0bbbbca103ba4a7e802cad14e78399b28fd13d49c4:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmQ5NjkxZTRhYzk2ZDNiODJlNjMwODQwZmU5YmY3MmRlZDZlMDNmZGVhYTUwMmM4MTY4Njg0MGM4ZjI0OWM3OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzA2NDhmNzdmZDVhOWM2M2IzY2RkMGFmNDlkYWExMjk5MjIwYjc1NDFlODhjYTE3ZWZlMWE2YTExNGI5ZmYyYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmFhYTIwNWE2MzU4N2E3ZTc1ODY2ZjUzZTY3NmU2MDM1ZTlkNDExM2UyOWQyNTYwNTRkODJhZDMxOTlkMWMyOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjg2OGU1MGUwYmY4ZTFjOWM2N2Q1NmFjZTk5MTUzNjYxYjVkNTc5Zjc3ZDVhNGYwYTAxZGQ5MzE3NGRmOTI2NCJ9"
         }
       ]
@@ -775,10 +775,20 @@
           "version": "repo-lines-v1:sha256:ccea271890fc152ca8fd496fa33a6adb767c6c3f266c57cd9e2f4377b49d0239:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzhjM2Y2OWE5OTg0MzM3NmNjNjdhNDZkNGRlMzA0NDlkZDNiZDM3NDI1NzQ0ZWI0ZGVhNWU1ODQ4MjJjZTA1OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODg4ZjRhYjMzYjRjNGZiMDhiNmUwNmViMjQ4MzE4MjYzMjM4YmYyYjNiZGY3NGYwZGE2ZDgwOWEzNjc5NjM0ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         }
       ]
+    },
+    {
+      "id": "claim_96ffad6442bf4d79bc58dd0eaf6486d1",
+      "statement": "Cilium allows the dedicated Deluge gateway on TCP 8113 and Sonarr, Radarr and Shelfmark on TCP 8112.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/deluge/networkpolicy.yaml#L35-L55",
+          "version": "repo-lines-v1:sha256:ab497e64321094969f918f97bd8ca8fad722c8b7c3a1d6d830bc9b1918a88348:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5NDE1ZmYwMjZhMmM3NGQwMzcyMmMyODBmN2I2NjhhMTM1ZDUzMGJlZDhhNTVjN2E2YzM4N2YwNGMyMWY3ZmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJjYTZmM2ZmMmU1YWQ1N2Q4NjliZjRlYjQwNTBlMGU5NTQzYTlmZjEzNGFkNzFiNzZlYWNjOThhZjkwMmUxNjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjllMWE3ZmFhODc5NWQwNWYzMWEwMzg1ZTUyOGNhZDI5MDg5NjdiZDlkOGQxMjA4YjE3ZmU5NGU2NWNhNjk5NjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-28T06:20:55.985Z"
+    "at": "2026-12-28T06:41:16.114Z"
   }
 }

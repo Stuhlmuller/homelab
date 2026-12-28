@@ -23,4 +23,4 @@ spec:
             type: PathPrefix
             value: /
       backendRefs:
-        - {group: "", kind: Service, name: deluge, port: 8112, weight: 1}
+        - {group: "", kind: Service, name: deluge, port: 8113, weight: 1}
