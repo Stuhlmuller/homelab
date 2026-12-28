@@ -30,6 +30,8 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/immich/stack.hcl
   - id: openwiki-source-08600e6429aff651b41d7bf1
     resource: repo://IaC/homelab/us-west-2/apps/maintainerr/stack.hcl
+  - id: openwiki-source-81eb22463f7e995fa8bd3b58
+    resource: repo://IaC/homelab/us-west-2/apps/mastodon/stack.hcl
   - id: openwiki-source-15c2f9890debd09f0fa081ee
     resource: repo://IaC/homelab/us-west-2/apps/seerr/stack.hcl
   - id: openwiki-source-27fad6074c5cf7e160adf7ba
@@ -41,7 +43,7 @@ sources:
 generated: { by: "unknown", at: "2026-12-28T05:20:04.544Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-28T05:57:08.316Z
+    at: 2026-12-28T06:29:57.738Z
 ---
 
 # Argo CD Image Updater
@@ -919,8 +921,16 @@ Langfuse web, worker, ClickHouse, pgvector (Docker Hub and DHI) and Valkey wait 
 [scheduled three-store restore](storage-nfs.md) in `langfuse/langfuse-backup`.
 Before enabling another pgvector or Valkey consumer, register its own
 recovery requirement. An unknown active consumer holds that tag.
-Mastodon PostgreSQL (Docker Hub and DHI 18-debian13) waits for `mastodon-backup` and a successful
-`mastodon-restore-verification` started after that backup finished.
+Mastodon web, Sidekiq, streaming, the migration and owner hooks, and
+PostgreSQL (Docker Hub and DHI 18-debian13) wait for `mastodon-backup` and
+a successful `mastodon-restore-verification` started after that backup finished.
+The [Mastodon stack](../../IaC/homelab/us-west-2/apps/mastodon/stack.hcl)
+uses a single release for both application repositories. Forced discovery
+covers the scaled-down Deployments and Sync hooks. Keep the bootstrap pins
+until recovery checks pass. Before manual sync, verify both overrides match
+the reviewed release, check both scans and review the database hooks.
+[Mastodon 5](https://github.com/mastodon/mastodon/releases/tag/v5.0.0)
+requires a separate database migration.
 The DHI PostgreSQL 18 tag also checks each active Harbor, LiteLLM, n8n, SyncStorage and Pocket ID database backup and the media database backup and restore verification when active.
 These checks exclude [Redis queues](storage-nfs.md#mastodon-redis-recovery).
 OpenClaw runtime, Nix and Python images require `ai/openclaw-runtime-backup`.
