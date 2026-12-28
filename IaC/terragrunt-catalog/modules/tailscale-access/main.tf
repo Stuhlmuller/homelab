@@ -34,12 +34,12 @@ resource "tailscale_dns_configuration" "homelab" {
   search_paths       = []
 
   nameservers {
-    address            = "94.140.14.14"
+    address            = "76.76.2.33"
     use_with_exit_node = true
   }
 
   nameservers {
-    address            = "94.140.15.15"
+    address            = "76.76.10.33"
     use_with_exit_node = true
   }
 

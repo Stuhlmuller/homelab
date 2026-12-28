@@ -4,7 +4,7 @@ mock_provider "tailscale" {
 }
 mock_provider "aws" {}
 
-run "public_adguard_and_private_split_dns" {
+run "controld_oisd_basic_and_private_split_dns" {
   command = plan
   assert {
     condition = (
@@ -12,8 +12,8 @@ run "public_adguard_and_private_split_dns" {
       tailscale_dns_configuration.homelab.override_local_dns &&
       length(tailscale_dns_configuration.homelab.search_paths) == 0 &&
       jsonencode(tailscale_dns_configuration.homelab.nameservers) == jsonencode([
-        { address = "94.140.14.14", use_with_exit_node = true },
-        { address = "94.140.15.15", use_with_exit_node = true }
+        { address = "76.76.2.33", use_with_exit_node = true },
+        { address = "76.76.10.33", use_with_exit_node = true }
       ]) &&
       jsonencode(tailscale_dns_configuration.homelab.split_dns) == jsonencode([{
         domain = "stinkyboi.com"
@@ -23,7 +23,7 @@ run "public_adguard_and_private_split_dns" {
         ]
       }])
     )
-    error_message = "Use only public AdGuard DNS globally and preserve MagicDNS and both stinkyboi.com gateways with exit-node support."
+    error_message = "Use only Control D OISD Basic globally and preserve MagicDNS and both stinkyboi.com gateways with exit-node support."
   }
 }
 
