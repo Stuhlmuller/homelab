@@ -17,6 +17,7 @@ SEERR_CALLBACKS = [
 ]
 
 NATIVE_CLIENTS = {
+    "adventurelog": ["https://adventurelog.stinkyboi.com/accounts/oidc/homelab-adventurelog/login/callback/"],
     "compass": ["https://compass.stinkyboi.com/api/auth/callback/homepage-oidc"],
     "argocd": ["https://argocd.stinkyboi.com/api/dex/callback"],
     "shelfmark": ["https://shelfmark.stinkyboi.com/api/auth/oidc/callback"],

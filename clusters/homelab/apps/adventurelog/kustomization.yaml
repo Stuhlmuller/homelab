@@ -1,0 +1,40 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: adventurelog
+components:
+  - ../../components/ambient-gateway
+  - ../../components/portable-gateway
+  - ../../components/publish-gateway
+  - ../../components/compass
+  - ../../components/harbor-readers/ghcr
+  - ../../components/harbor-readers/dockerhub
+resources:
+  - namespace.yaml
+  - externalsecret.yaml
+  - oidc.yaml
+  - storage.yaml
+  - access.yaml
+  - postgres.yaml
+  - countries.yaml
+  - server.yaml
+  - route.yaml
+configMapGenerator:
+  - name: adventurelog-settings
+    files: [homelab_settings.py]
+replacements:
+  - source:
+      kind: Deployment
+      name: adventurelog
+      fieldPath: spec.template.spec.initContainers.[name=migrate].command
+    targets:
+      - select: {kind: Job, name: adventurelog-countries-v1}
+        fieldPaths: [spec.template.spec.containers.0.command]
+        options: {create: true}
+  - source:
+      kind: Deployment
+      name: adventurelog
+      fieldPath: spec.template.spec.initContainers.[name=migrate].env
+    targets:
+      - select: {kind: Job, name: adventurelog-countries-v1}
+        fieldPaths: [spec.template.spec.containers.0.env]
+        options: {create: true}

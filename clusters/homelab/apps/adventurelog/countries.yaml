@@ -1,0 +1,63 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: adventurelog-countries-v1
+  namespace: adventurelog
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  # The upstream importer commits in batches and cannot safely resume a partial run.
+  backoffLimit: 0
+  activeDeadlineSeconds: 3600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: adventurelog
+        app.kubernetes.io/component: countries
+    spec:
+      serviceAccountName: adventurelog
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      imagePullSecrets:
+        - name: harbor-proxy-ghcr-pull
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        fsGroup: 65534
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: countries
+          image: harbor.stinkyboi.com/proxy-ghcr/seanmorley15/adventurelog:v0.14.0@sha256:9b375cba3ba49cca2d020c0b0b6932a3153d8e3dbc08075c1c9384bfd4797807
+          # Kustomize supplies the migration container's credential launcher and environment.
+          workingDir: /code
+          args:
+            - /bin/bash
+            - -ec
+            - |
+              set -o pipefail
+              python3 manage.py migrate --noinput
+              python3 manage.py download_countries --batch-size 100 --no-color | tee /tmp/countries.log
+              # v0.14.0 can return zero on an empty cache or download failure.
+              grep -Fxq -e 'All data imported successfully with minimal memory usage' \
+                -e 'Latest data already imported.' /tmp/countries.log
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 150m, memory: 384Mi}
+            limits: {cpu: "1", memory: 3Gi}
+          volumeMounts:
+            - {name: credentials, mountPath: /run/credentials, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+            - {name: media, mountPath: /code/media}
+      volumes:
+        - {name: tmp, emptyDir: {}}
+        - name: media
+          persistentVolumeClaim:
+            claimName: adventurelog-media
+        - name: credentials
+          secret:
+            secretName: adventurelog
+            defaultMode: 0440

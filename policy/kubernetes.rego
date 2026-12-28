@@ -397,6 +397,7 @@ tailnet_gateways := {
 	"adguard-admin": {"namespace": "automation", "hostname": "adguard.stinkyboi.com"},
 	"uptime-kuma": {"namespace": "monitoring", "hostname": "uptime-kuma.stinkyboi.com"},
 	"immich": {"namespace": "immich", "hostname": "immich.stinkyboi.com"},
+	"adventurelog": {"namespace": "adventurelog", "hostname": "adventurelog.stinkyboi.com"},
 	"dawarich": {"namespace": "dawarich", "hostname": "map.stinkyboi.com"},
 	"fleet": {"namespace": "fleet", "hostname": "fleet.stinkyboi.com"},
 	"home-assistant": {"namespace": "home-assistant", "hostname": "home.stinkyboi.com"},
@@ -496,7 +497,7 @@ tailnet_envoy_deployment(name) := {"envoyDeployment": {
 }
 
 tailnet_envoy_pod(name) := pod if {
-	name in {"adguard-admin", "affine", "dawarich", "deluge", "freqtrade", "grafana", "harbor", "home-assistant", "immich", "langfuse", "litellm", "maintainerr", "n8n", "openclaw", "opengym", "rackula", "pinchflat", "pocket-id", "prowlarr", "radarr", "seerr", "shelfmark", "sonarr", "uptime-kuma"}
+	name in {"adguard-admin", "adventurelog", "affine", "dawarich", "deluge", "freqtrade", "grafana", "harbor", "home-assistant", "immich", "langfuse", "litellm", "maintainerr", "n8n", "openclaw", "opengym", "rackula", "pinchflat", "pocket-id", "prowlarr", "radarr", "seerr", "shelfmark", "sonarr", "uptime-kuma"}
 	pod := {
 		"labels": {
 			"istio.io/dataplane-mode": "ambient",
@@ -551,6 +552,7 @@ external_secret_allowed_prefixes := {
 	"fleet": {"/homelab/fleet/"},
 	"harbor": {"/homelab/harbor/"},
 	"immich": {"/homelab/immich/postgres-admin-password", "/homelab/immich/postgres-app-password"},
+	"adventurelog": {"/homelab/adventurelog/postgres-password", "/homelab/adventurelog/secret-key"},
 	"dawarich": {"/homelab/dawarich/oidc-client-secret", "/homelab/dawarich/postgres-password", "/homelab/dawarich/secret-key-base"},
 	"pocket-id": {"/homelab/pocket-id/postgres-admin-password", "/homelab/pocket-id/postgres-app-password", "/homelab/pocket-id/encryption-key"},
 	"sure": {"/homelab/sure/postgres-admin-password", "/homelab/sure/postgres-app-password", "/homelab/sure/secret-key-base"},
@@ -607,6 +609,10 @@ deny contains msg if {
 		"langfuse": {
 			"harbor-proxy-dhi-pull": "/homelab/harbor/proxy-dhi-pull-password",
 			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
+		},
+		"adventurelog": {
+			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
+			"harbor-proxy-ghcr-pull": "/homelab/harbor/proxy-ghcr-pull-password",
 		},
 		"dawarich": {
 			"harbor-proxy-dhi-pull": "/homelab/harbor/proxy-dhi-pull-password",

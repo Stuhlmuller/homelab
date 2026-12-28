@@ -1,5 +1,6 @@
 {
   "adguard-admin": ["infrastructure-admins"],
+  "adventurelog": ["infrastructure-admins"],
   "affine": ["homelab-users"],
   "argocd": ["infrastructure-admins"],
   "bazarr": ["media-admins"],

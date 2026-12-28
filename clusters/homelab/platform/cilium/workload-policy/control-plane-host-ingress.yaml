@@ -313,6 +313,7 @@ spec:
                 - harbor-tailnet
                 - home-assistant-tailnet
                 - immich-tailnet
+                - adventurelog-tailnet
                 - dawarich-tailnet
                 - langfuse-tailnet
                 - litellm-tailnet
