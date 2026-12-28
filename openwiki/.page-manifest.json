@@ -23,11 +23,11 @@
       "completedRunId": "f1912712-b386-460a-ac73-7f6cc3ea15fb"
     },
     "/openwiki/architecture/gitops-flow.md": {
+      "gitHead": "5d06ab93c9907ddc2d66626f02252facdde3d4c3",
+      "sourceFingerprint": "sha256:2a162188de2b7a881820e884cdb84f17665fe2097a6813096cefd2201adcf289",
       "pageVersion": "sha256:cfa33956b538f53127ae62cb189f0d8cc5c9ceb7fc833ebedf9d4a613341e2bb",
       "completedBy": "unknown",
-      "completedRunId": "9d2574ac-e1c3-4142-89cf-f3359e4e917b",
-      "gitHead": "5d06ab93c9907ddc2d66626f02252facdde3d4c3",
-      "sourceFingerprint": "sha256:2a162188de2b7a881820e884cdb84f17665fe2097a6813096cefd2201adcf289"
+      "completedRunId": "9d2574ac-e1c3-4142-89cf-f3359e4e917b"
     },
     "/openwiki/architecture/secrets-and-identity.md": {
       "gitHead": "26486b2a31f2fe9dde48a849076f67c00454f900",
@@ -93,11 +93,11 @@
       "completedRunId": "ee0d6bab-44d5-4c16-aad7-478d46a42714"
     },
     "/openwiki/guides/harbor-image-mirroring.md": {
-      "gitHead": "57779f642f17247f7d2a52836cec8e7edd9dd84f",
-      "sourceFingerprint": "sha256:62bcf803c9066c7fd9dfb1339c05092051d1ed5af7d4c98cd88d3b9ac4a91ffb",
-      "pageVersion": "sha256:f323ad1553c65af28208d938d2ba7b05863d9bcd11c2522ad1353e172d48582b",
+      "pageVersion": "sha256:d49f546c7272cebdb86eb7a0b5e0d87116dd7b89af8abf7e8757e2c25f4294e3",
       "completedBy": "unknown",
-      "completedRunId": "8463d4f8-e89d-4ebc-86ec-614ec3eb36ca"
+      "completedRunId": "9ae32ebb-833f-4757-8eb8-0642fcfda067",
+      "gitHead": "71c28cabcd9f57065a9f5f2e9b1ed6487b677a39",
+      "sourceFingerprint": "sha256:90fb734203355e0c73ae955ca60aa2e39179493b92c1995c2a579cc09946ef31"
     },
     "/openwiki/guides/harbor-tailscale-production.md": {
       "gitHead": "929ee74b48593dbb7da2f7e52f7cb46cafff7cf2",
@@ -464,11 +464,11 @@
       "completedRunId": "2b63bd63-3995-43e7-9f5a-bc0614b7b51f"
     },
     "/openwiki/runbooks/tailnet-ingress.md": {
+      "gitHead": "5d06ab93c9907ddc2d66626f02252facdde3d4c3",
+      "sourceFingerprint": "sha256:2a162188de2b7a881820e884cdb84f17665fe2097a6813096cefd2201adcf289",
       "pageVersion": "sha256:b05a5c1dd53e469a8560c2cc96ec1b56ef3ea70765a13829d0b618170fa90452",
       "completedBy": "unknown",
-      "completedRunId": "9d2574ac-e1c3-4142-89cf-f3359e4e917b",
-      "gitHead": "5d06ab93c9907ddc2d66626f02252facdde3d4c3",
-      "sourceFingerprint": "sha256:2a162188de2b7a881820e884cdb84f17665fe2097a6813096cefd2201adcf289"
+      "completedRunId": "9d2574ac-e1c3-4142-89cf-f3359e4e917b"
     },
     "/openwiki/runbooks/tailscale-ci-api-proxy.md": {
       "gitHead": "f71a837e5dcb047d0327e51e89f50a55c95c4550",

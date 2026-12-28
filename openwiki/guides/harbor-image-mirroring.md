@@ -44,10 +44,12 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/harbor/stack.hcl
   - id: openwiki-source-9c3fe2e8035c7eb9d09bfd26
     resource: repo://IaC/homelab/us-west-2/apps/platform-envoy-gateway/stack.hcl
+  - id: openwiki-source-7baa45c0aaed0e07ebc5a7ed
+    resource: repo://IaC/homelab/us-west-2/apps/platform-multus/stack.hcl
 generated: { by: "codex", at: "2026-12-27T19:18:57.038Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-28T09:28:44.456Z
+    at: 2026-12-28T10:39:00.201Z
 ---
 
 # Kubernetes images in Harbor
@@ -807,14 +809,20 @@ releasing the hold. Never disable admission to break the bootstrap cycle.
 
 ### Multus and Istio traffic bootstrap images
 
-The Multus Application still uses the [upstream base](../../clusters/homelab/platform/multus/kustomization.yaml).
-The [upstream OnDelete overlay](../../clusters/homelab/platform/multus-on-delete/kustomization.yaml)
-holds automatic DaemonSet restarts. The [Harbor overlay](../../clusters/homelab/platform/multus-harbor-staged/kustomization.yaml)
-inherits that hold and changes only the registry path for the installer and
-daemon. Both use the tag and digest from the upstream base. Renovate
-tracks that base and excludes the path-only overlay from version updates.
-The catalog check renders the overlay to verify inherited image digests. A
-missing image, an unpinned result or an unknown digest fails validation.
+The Multus Application uses the [upstream base](../../clusters/homelab/platform/multus/kustomization.yaml).
+The [DaemonSet](../../clusters/homelab/platform/multus/multus.yaml) uses
+`OnDelete` so a new image selection leaves existing Pods running.
+[Argo CD Image Updater](../../IaC/homelab/us-west-2/apps/platform-multus/stack.hcl)
+owns the Multus and LAN DHCP plugin selectors. The plugin uses the Docker
+Hub proxy. The installer and daemon keep their upstream GHCR pull names
+so the pod network can start independently of Harbor.
+
+The staged [Harbor overlay](../../clusters/homelab/platform/multus-harbor-staged/kustomization.yaml)
+inherits [OnDelete](../../clusters/homelab/platform/multus-on-delete/kustomization.yaml)
+and changes only the installer and daemon repository. Render both paths
+with `kubectl kustomize` and compare their pins against the live Application
+overrides and the approved catalog before activation. Reject missing images,
+unpinned references and unknown digests.
 
 Harbor depends on the pod network and its ambient registry listener. Before
 activation, require the [independent Talos boot qualification](#independent-talos-boot-qualification)
