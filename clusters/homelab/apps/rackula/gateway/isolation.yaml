@@ -1,0 +1,14 @@
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: rackula-tailnet
+  namespace: envoy-gateway-system
+  annotations:
+    homelab.rst.io/proxy-service-account: envoy-rackula-rackula-ce27667a
+spec:
+  podSelector:
+    matchLabels:
+      gateway.envoyproxy.io/owning-gateway-name: rackula
+      gateway.envoyproxy.io/owning-gateway-namespace: rackula
+  policyTypes: [Ingress, Egress]

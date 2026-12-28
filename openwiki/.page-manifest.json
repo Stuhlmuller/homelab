@@ -156,11 +156,11 @@
       "completedRunId": "efb54b70-10da-44b9-ba70-ff9e1ff1ee51"
     },
     "/openwiki/guides/secrets-aws-ssm.md": {
-      "gitHead": "02f1fdd7d9b1abc026a93730e32c14c2a48f4c48",
-      "sourceFingerprint": "sha256:b908af0faf8484eeb357f9d3670638c27e2d20410d5744246abf6edf5ecc03d8",
-      "pageVersion": "sha256:6f75daa02c3c0eb4984c000d583c16ac5ee628f9ee556a7aba6a765d0cfe19ca",
+      "pageVersion": "sha256:b211a16f4efda1b3ae951fefc8967d780bdcb28f2766692006cf9c9387fcb299",
       "completedBy": "codex",
-      "completedRunId": "717cd84b-a586-466e-8062-4494f5e422be"
+      "completedRunId": "2821f5ed-10d7-4c97-83c2-c4905a67064d",
+      "gitHead": "85a5942708837c8adbf3af18d8a1d1660de3cb27",
+      "sourceFingerprint": "sha256:4a5262a0fabf2f4bfebb898e627c236fa1cbe6e6d0a300c311f93e83e5f66626"
     },
     "/openwiki/guides/sso-apps.md": {
       "gitHead": "afacd506e776fce5020f09009c7fa4501e1289d4",
@@ -247,11 +247,11 @@
       "completedRunId": "c673c990-53ff-45a8-83f3-82cc417c17be"
     },
     "/openwiki/operations/harbor-oci.md": {
+      "gitHead": "f61e42df739a089dc7c4a0e9c5b1f416e5c76f62",
+      "sourceFingerprint": "sha256:c2805ae1347adb1bf3a5dc8ca2c948658622cdbab759224a986ec9b2bf7dd2ae",
       "pageVersion": "sha256:74b0a44514e6d3ac1754a6ab9aff77e65b5f0576a280b12dd66865e0454d8d12",
       "completedBy": "unknown",
-      "completedRunId": "c064e542-eb30-44ad-aa42-4cb577e7a60a",
-      "gitHead": "f61e42df739a089dc7c4a0e9c5b1f416e5c76f62",
-      "sourceFingerprint": "sha256:c2805ae1347adb1bf3a5dc8ca2c948658622cdbab759224a986ec9b2bf7dd2ae"
+      "completedRunId": "c064e542-eb30-44ad-aa42-4cb577e7a60a"
     },
     "/openwiki/operations/monitoring-resource-requests.md": {
       "gitHead": "2eeaf952912e18cb6977bdd30be5e885ddb72eca",
@@ -436,11 +436,11 @@
       "completedRunId": "00a7376b-f13c-4697-9c08-dd8e6bfd595a"
     },
     "/openwiki/runbooks/pocket-id.md": {
-      "gitHead": "cb0db2ce1165abc632d5017b042222f406673d20",
-      "sourceFingerprint": "sha256:d18ca456cff2e6c0b66f3281a8c5a39b45d255c3d18e316f37462b26ab50c2d5",
-      "pageVersion": "sha256:ba95ba843548ab62090ae1a6e8a14d36dcc9c2588f8427cc65d23e65af7f3f59",
+      "pageVersion": "sha256:d5da1cfa781774173b5770e9352d4b3afea1c21b3f7cf2045395146fb121d10f",
       "completedBy": "codex",
-      "completedRunId": "15ecfbd3-2d45-43bd-8905-7b8dc8aa04fa"
+      "completedRunId": "2821f5ed-10d7-4c97-83c2-c4905a67064d",
+      "gitHead": "85a5942708837c8adbf3af18d8a1d1660de3cb27",
+      "sourceFingerprint": "sha256:4a5262a0fabf2f4bfebb898e627c236fa1cbe6e6d0a300c311f93e83e5f66626"
     },
     "/openwiki/runbooks/runtime-isolation.md": {
       "gitHead": "f9fbcb1f740936be93d1be837229969c1e62ce42",
@@ -457,11 +457,11 @@
       "completedRunId": "8529b822-98b7-4909-9cb7-8a68a8ec7f38"
     },
     "/openwiki/runbooks/seerr.md": {
-      "gitHead": "d500ef5b6bfe5c674b11829a87552713d2e50569",
-      "sourceFingerprint": "sha256:0cdfbf4bca3a4492c4c079ada567294e063442511262e93644cd861ebe348164",
-      "pageVersion": "sha256:ec04256c4d4fadb8d5bdbc8c4fa58891125acc0aa39b31b76857d840e06951cd",
-      "completedBy": "unknown",
-      "completedRunId": "2b63bd63-3995-43e7-9f5a-bc0614b7b51f"
+      "pageVersion": "sha256:8fd8c40e51b50dd2141d9ebb4eac9a5c81243dae965b618b116ffe4d2b7193c1",
+      "completedBy": "codex",
+      "completedRunId": "2821f5ed-10d7-4c97-83c2-c4905a67064d",
+      "gitHead": "85a5942708837c8adbf3af18d8a1d1660de3cb27",
+      "sourceFingerprint": "sha256:4a5262a0fabf2f4bfebb898e627c236fa1cbe6e6d0a300c311f93e83e5f66626"
     },
     "/openwiki/runbooks/tailnet-ingress.md": {
       "gitHead": "5d06ab93c9907ddc2d66626f02252facdde3d4c3",

@@ -127,6 +127,11 @@ spec:
             k8s:gateway.envoyproxy.io/owning-gateway-namespace: opengym
             io.cilium.k8s.policy.serviceaccount: envoy-opengym-opengym-d78c9d93
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+            k8s:gateway.envoyproxy.io/owning-gateway-name: rackula
+            k8s:gateway.envoyproxy.io/owning-gateway-namespace: rackula
+            io.cilium.k8s.policy.serviceaccount: envoy-rackula-rackula-ce27667a
+        - matchLabels:
             k8s:io.kubernetes.pod.namespace: external-secrets
             io.cilium.k8s.policy.serviceaccount: external-secrets
         - matchLabels:
@@ -249,6 +254,10 @@ spec:
             k8s:io.kubernetes.pod.namespace: opengym
             io.cilium.k8s.policy.serviceaccount: opengym
             app.kubernetes.io/name: opengym
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: rackula
+            io.cilium.k8s.policy.serviceaccount: rackula
+            app.kubernetes.io/name: rackula
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: public-tunnel
             io.cilium.k8s.policy.serviceaccount: cloudflared

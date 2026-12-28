@@ -402,6 +402,7 @@ tailnet_gateways := {
 	"fleet": {"namespace": "fleet", "hostname": "fleet.stinkyboi.com"},
 	"home-assistant": {"namespace": "home-assistant", "hostname": "home.stinkyboi.com"},
 	"seerr": {"namespace": "media", "hostname": "seerr.stinkyboi.com"},
+	"rackula": {"namespace": "rackula", "hostname": "rackula.stinkyboi.com"},
 	"opengym": {"namespace": "opengym", "hostname": "gym.stinkyboi.com"},
 }
 
@@ -497,7 +498,7 @@ tailnet_envoy_deployment(name) := {"envoyDeployment": {
 }
 
 tailnet_envoy_pod(name) := pod if {
-	name in {"adguard-admin", "affine", "calibre-web", "dawarich", "deluge", "freqtrade", "grafana", "harbor", "home-assistant", "immich", "langfuse", "litellm", "maintainerr", "n8n", "openclaw", "opengym", "pinchflat", "pocket-id", "prowlarr", "radarr", "seerr", "shelfmark", "sonarr", "uptime-kuma"}
+	name in {"adguard-admin", "affine", "calibre-web", "dawarich", "deluge", "freqtrade", "grafana", "harbor", "home-assistant", "immich", "langfuse", "litellm", "maintainerr", "n8n", "openclaw", "opengym", "rackula", "pinchflat", "pocket-id", "prowlarr", "radarr", "seerr", "shelfmark", "sonarr", "uptime-kuma"}
 	pod := {
 		"labels": {
 			"istio.io/dataplane-mode": "ambient",
@@ -530,6 +531,7 @@ public_external_route if {
 
 external_secret_allowed_prefixes := {
 	"kube-system": {"harbor-proxy-dhi-pull", "harbor-proxy-dockerhub-pull"},
+	"rackula": set(),
 	"opengym": set(),
 	"crossplane-system": {"harbor-proxy-ghcr-pull"},
 	"home-assistant": {"harbor-proxy-ghcr-pull"},
@@ -572,6 +574,9 @@ deny contains msg if {
 	# Keep workload pull keys out of the namespace-wide prefix list.
 	name := object.get(metadata, "name", "<unknown>")
 	readers := {
+		"rackula": {
+			"harbor-proxy-ghcr-pull": "/homelab/harbor/proxy-ghcr-pull-password",
+		},
 		"opengym": {
 			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
 			"harbor-proxy-ghcr-pull": "/homelab/harbor/proxy-ghcr-pull-password",

@@ -21,6 +21,7 @@ NATIVE_CLIENTS = {
     "argocd": ["https://argocd.stinkyboi.com/api/dex/callback"],
     "shelfmark": ["https://shelfmark.stinkyboi.com/api/auth/oidc/callback"],
     "harbor": ["https://harbor.stinkyboi.com/c/oidc/callback"],
+    "rackula": ["https://rackula.stinkyboi.com/auth/callback"],
     "opengym": ["https://gym.stinkyboi.com/api/oidc/callback"],
     "home-assistant": ["https://home.stinkyboi.com/auth/oidc/callback"],
     "grafana": ["https://grafana.stinkyboi.com/login/generic_oauth"],

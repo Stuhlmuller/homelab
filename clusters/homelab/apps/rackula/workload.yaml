@@ -1,0 +1,152 @@
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: rackula-data
+  namespace: rackula
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  storageClassName: nfs-default
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: rackula
+  namespace: rackula
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rackula
+  namespace: rackula
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: rackula
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: rackula
+        istio.io/dataplane-mode: ambient
+    spec:
+      serviceAccountName: rackula
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: harbor-proxy-ghcr-pull
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+        fsGroup: 65534
+      containers:
+        - name: api
+          image: harbor.stinkyboi.com/proxy-ghcr/rackulalives/rackula-api:latest@sha256:b71e033897cdd9addb545a63dfedb46aadbb4d42a8a7f5f83142f4476fc7bd7f
+          imagePullPolicy: Always
+          ports:
+            - {name: api, containerPort: 3001}
+          securityContext:
+            runAsUser: 65534
+            runAsGroup: 65534
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests: {cpu: 50m, memory: 16Mi}
+            limits: {cpu: 250m, memory: 64Mi}
+          readinessProbe:
+            httpGet: {path: /health, port: api}
+          livenessProbe:
+            httpGet: {path: /health, port: api}
+            initialDelaySeconds: 30
+          env:
+            - {name: RACKULA_AUTH_MODE, value: oidc}
+            - {name: RACKULA_TRUST_PROXY, value: "1"}
+            - {name: DATA_DIR, value: /data}
+            - {name: CORS_ORIGIN, value: "https://rackula.stinkyboi.com"}
+            - {name: RACKULA_BASE_URL, value: "https://rackula.stinkyboi.com"}
+            - {name: RACKULA_OIDC_ISSUER, value: "https://id.stinkyboi.com"}
+            - {name: RACKULA_OIDC_CLIENT_ID, value: homelab-rackula}
+          # Rackula 26.12.2 does not support _FILE secret settings.
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              RACKULA_OIDC_CLIENT_SECRET="$(cat /run/rackula/oidc)"
+              RACKULA_AUTH_SESSION_SECRET="$(cat /run/rackula/session)"
+              test -n "$RACKULA_OIDC_CLIENT_SECRET"
+              test -n "$RACKULA_AUTH_SESSION_SECRET"
+              export RACKULA_OIDC_CLIENT_SECRET RACKULA_AUTH_SESSION_SECRET
+              exec bun src/index.ts
+          volumeMounts:
+            - {name: credentials, mountPath: /run/rackula, readOnly: true}
+            - {name: data, mountPath: /data}
+            - {name: api-tmp, mountPath: /tmp}
+        - name: web
+          image: harbor.stinkyboi.com/proxy-ghcr/rackulalives/rackula:persist@sha256:e412cf1fd3c4292edf82fd057b82182f5e3458d4a9d5d4505a60c0399c2fa2f8
+          imagePullPolicy: Always
+          ports:
+            - {name: web, containerPort: 8080}
+          securityContext:
+            runAsUser: 10101
+            runAsGroup: 10101
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests: {cpu: 100m, memory: 16Mi}
+            limits: {cpu: 500m, memory: 128Mi}
+          readinessProbe:
+            httpGet: {path: /health, port: web}
+          livenessProbe:
+            httpGet: {path: /health, port: web}
+            initialDelaySeconds: 30
+          env:
+            - {name: RACKULA_AUTH_MODE, value: oidc}
+            - {name: RACKULA_TRUST_PROXY, value: "1"}
+            - {name: API_HOST, value: "127.0.0.1"}
+            - {name: API_PORT, value: "3001"}
+            - {name: RACKULA_STORAGE_MODE, value: server}
+          volumeMounts:
+            - {name: web-tmp, mountPath: /tmp}
+            - {name: conf, mountPath: /etc/nginx/conf.d}
+            - {name: cache, mountPath: /var/cache/nginx}
+            - {name: run, mountPath: /var/run}
+      volumes:
+        - name: credentials
+          projected:
+            sources:
+              - secret:
+                  name: rackula-oidc
+                  items: [{key: password, path: oidc}]
+              - secret:
+                  name: rackula-session
+                  items: [{key: password, path: session}]
+        - name: data
+          persistentVolumeClaim:
+            claimName: rackula-data
+        - {name: api-tmp, emptyDir: {sizeLimit: 5Mi}}
+        - {name: web-tmp, emptyDir: {sizeLimit: 5Mi}}
+        - {name: conf, emptyDir: {sizeLimit: 1Mi}}
+        - {name: cache, emptyDir: {sizeLimit: 10Mi}}
+        - {name: run, emptyDir: {sizeLimit: 1Mi}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rackula
+  namespace: rackula
+spec:
+  selector:
+    app.kubernetes.io/name: rackula
+  ports:
+    - {name: http, port: 80, targetPort: web}
