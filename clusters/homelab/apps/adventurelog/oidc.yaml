@@ -1,3 +1,17 @@
+apiVersion: generators.external-secrets.io/v1alpha1
+kind: Password
+metadata:
+  namespace: adventurelog
+  name: adventurelog-oidc
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+spec:
+  length: 48
+  digits: 10
+  symbols: 0
+  allowRepeat: true
+  noUpper: false
+---
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
@@ -6,16 +20,14 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "-3"
 spec:
-  refreshPolicy: OnChange
-  secretStoreRef:
-    kind: ClusterSecretStore
-    name: aws-ssm
+  refreshPolicy: CreatedOnce
   target:
     name: adventurelog-oidc
     creationPolicy: Owner
     deletionPolicy: Retain
-  data:
-    # checkov:skip=CKV_SECRET_6: ExternalSecret target key name.
-    - secretKey: client_secret
-      remoteRef:
-        key: /homelab/adventurelog/oidc-client-secret
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: adventurelog-oidc

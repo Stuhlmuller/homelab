@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b79749655ad1ae7112a67cd07fba6d2e551b670668463d7e8e397f9797babd45",
+  "pageVersion": "sha256:b8081c32703f9d332291394c075a7f35a4485336eeed4623a648e2c8e3e2b52c",
   "claims": [
     {
       "id": "claim_c2dc46dbbe1843ca9afa5cfe77449424",
@@ -70,7 +70,7 @@
         },
         {
           "resource": "repo://scripts/pocket-id-clients.py",
-          "version": "repo-file-v1:sha256:d109a2ade82bc3920926394b50a285aa66b42c7c69de822d712d959da3ccb697"
+          "version": "repo-file-v1:sha256:1c8a420479632eca6f25f886b93a73366f4aff66e9b00d34179e8606a138086c"
         }
       ]
     },
@@ -159,6 +159,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-28T17:00:32.303Z"
+    "at": "2026-12-28T17:05:48.103Z"
   }
 }

@@ -3,8 +3,8 @@
 Use a confidential Pocket ID client named `homelab-adventurelog` for
 `infrastructure-admins`. Register only
 `https://adventurelog.stinkyboi.com/accounts/oidc/homelab-adventurelog/login/callback/`.
-Store the issued secret in `/homelab/adventurelog/oidc-client-secret` and
-refresh the OnChange ExternalSecret. After migrations, use the Django
+Register the generated `adventurelog-oidc` password with
+`scripts/pocket-id-clients.py --app adventurelog`. After migrations, use the Django
 management shell to configure the [Pocket ID social application](https://github.com/seanmorley15/AdventureLog/blob/v0.14.0/documentation/docs/configuration/social_auth/pocket_id.md)
 with that provider ID, issuer `https://id.stinkyboi.com` and the issued
 secret. Verify a fresh login and denial of password login before use.

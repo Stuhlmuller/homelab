@@ -6,29 +6,26 @@ inputs = {
   defaults = local.shared.argocd_defaults
   dependencies = [
     "../../argocd-image-updater/argocd",
-    "../../../shared/aws-ssm-parameters",
-    "../../cert-manager/argocd",
     "../../external-secrets/argocd",
-    "../../istio/argocd",
+    "../../cert-manager/argocd",
     "../../platform-envoy-gateway/argocd",
     "../../platform-storage/argocd",
     "../../tailscale/argocd",
   ]
   image_update = {
-    # Resume after the off-QNAP backup and restore have been verified.
-    paused = true
+    paused = false
     images = [{
-      alias            = "rackula"
-      image_name       = "harbor.stinkyboi.com/proxy-ghcr/rackulalives/rackula:persist"
-      source_paths     = ["clusters/homelab/apps/rackula/server.yaml"]
-      use_proxy_reader = true
-      kustomize        = { name = "harbor.stinkyboi.com/proxy-ghcr/rackulalives/rackula" }
-      }, {
       alias            = "api"
       image_name       = "harbor.stinkyboi.com/proxy-ghcr/rackulalives/rackula-api:latest"
-      source_paths     = ["clusters/homelab/apps/rackula/server.yaml"]
+      source_paths     = ["clusters/homelab/apps/rackula/workload.yaml"]
       use_proxy_reader = true
       kustomize        = { name = "harbor.stinkyboi.com/proxy-ghcr/rackulalives/rackula-api" }
+      }, {
+      alias            = "web"
+      image_name       = "harbor.stinkyboi.com/proxy-ghcr/rackulalives/rackula:persist"
+      source_paths     = ["clusters/homelab/apps/rackula/workload.yaml"]
+      use_proxy_reader = true
+      kustomize        = { name = "harbor.stinkyboi.com/proxy-ghcr/rackulalives/rackula" }
     }]
   }
   spec = {

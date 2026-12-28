@@ -943,21 +943,6 @@ inputs = {
         special = false
       }
     }
-    "/homelab/adventurelog/oidc-client-secret" = {
-      description   = "AdventureLog confidential client secret issued by Pocket ID."
-      initial_value = local.placeholder
-    }
-    "/homelab/rackula/session-secret" = {
-      description = "Rackula session secret."
-      generated = {
-        length  = 64
-        special = false
-      }
-    }
-    "/homelab/rackula/oidc-client-secret" = {
-      description   = "Rackula confidential client secret issued by Pocket ID."
-      initial_value = local.placeholder
-    }
     "/homelab/dawarich/oidc-client-secret" = {
       description   = "Dawarich confidential client secret issued by Pocket ID."
       initial_value = local.placeholder
