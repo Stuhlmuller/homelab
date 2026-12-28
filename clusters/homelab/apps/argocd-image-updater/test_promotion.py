@@ -360,6 +360,33 @@ class ReleaseTests(unittest.TestCase):
         self.clock.return_value += p.WAIT
         self.assertEqual(self.resolve(), digest(b"v0.0.39"))
 
+    def test_syncstorage_uses_exact_restic_cronjob_pin_between_runs(self):
+        repo = "proxy-dockerhub/restic/restic"
+        name = p.HARBOR + "/" + repo
+        image = {"manifestTargets": {"kustomize": {"name": name}}}
+        targets = [("syncstorage", image, True)]
+        self.app["spec"] = {"source": {"kustomize": {}}}
+        ref = "0.20.0@" + digest(b"restic")
+        backup = {"name": "backup", "image": name + ":" + ref}
+        pod = {"containers": [backup]}
+        objects = {
+            "/apis/argoproj.io/v1alpha1/namespaces/argocd/applications/syncstorage": self.app,
+            "/apis/batch/v1/namespaces/automation/cronjobs/syncstorage-postgres-backup": {
+                "spec": {"jobTemplate": {"spec": {"template": {"spec": pod}}}}
+            },
+        }
+        with patch.object(p, "kubernetes", side_effect=objects.__getitem__):
+            self.assertEqual(list(p.current_images(repo, targets)), [ref])
+            for invalid in (
+                [],
+                [backup, backup],
+                [backup | {"name": "other"}],
+                [backup | {"image": name + "-other:" + ref}],
+            ):
+                pod["containers"] = invalid
+                with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                    list(p.current_images(repo, targets))
+
     def test_force_requires_empty_summary_and_exact_kustomize_override(self):
         self.summary.clear()
         self.image["manifestTargets"] = {"kustomize": {"name": self.name}}
