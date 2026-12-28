@@ -24,6 +24,8 @@ sources:
     resource: repo://clusters/homelab/apps/shelfmark/backup.yaml
   - id: openwiki-source-65bb3eb5bf691d623e111cc4
     resource: repo://clusters/homelab/components/servarr-config-backup/kustomization.yaml
+  - id: openwiki-source-ca369f54de8b861c5ed22bb3
+    resource: repo://IaC/homelab/us-west-2/apps/affine/stack.hcl
   - id: openwiki-source-03dc69841962354eaa62ca3e
     resource: repo://IaC/homelab/us-west-2/apps/calibre-web/stack.hcl
   - id: openwiki-source-076f07059bdaafc176ca7b92
@@ -38,12 +40,14 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/shelfmark/stack.hcl
   - id: openwiki-source-73b3c077d4a4c0fc3502a973
     resource: repo://IaC/homelab/us-west-2/apps/syncstorage/stack.hcl
+  - id: openwiki-source-f88e8ab2d40e4f7d4db4ac9a
+    resource: repo://IaC/homelab/us-west-2/apps/uptime-kuma/stack.hcl
   - id: openwiki-source-c0298bf2a9abe434d64356e2
     resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf
 generated: { by: "unknown", at: "2026-12-28T08:13:17.023Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-28T08:13:17.023Z
+    at: 2026-12-28T09:47:16.736Z
 ---
 
 # Argo CD Image Updater
@@ -113,7 +117,7 @@ the live Helm image parameter.
 
 ## Stable application channels
 
-Immich remains paused with its original image reference. Home Assistant
+Immich remains paused on its Harbor proxy pins. Home Assistant
 and Traefik retain their bootstrap digests until the first runtime override.
 Follow publisher releases across majors. Hold automatic
 sync before switching sources. Verify each resolved digest before resuming.
@@ -129,15 +133,16 @@ sync before switching sources. Verify each resolved digest before resuming.
   publishes `latest` for three-part release tags. Update only the `lake`
   sidecar across majors. Verify the collector and MySQL after the Recreate
   rollout. Their image pins remain independent.
-- AFFiNE tracks `mirror/toeverything/affine:stable` across majors. Its paused
-  Kustomize target uses the original `mirror/ghcr.io/toeverything/affine`
-  name. Retarget it to the serving `proxy-ghcr/toeverything/affine` pin
-  when resuming automation. Verify the Harbor digest
+- AFFiNE pins `proxy-ghcr/toeverything/affine:0.27.5` while updates are
+  paused. PostgreSQL and Redis have separate Kustomize targets in the same
+  [registration](../../IaC/homelab/us-west-2/apps/affine/stack.hcl).
+  Verify the Harbor digest
   and restore PostgreSQL, blobs and configuration from the same checkpoint
-  before enabling updates. Leave Redis and PostgreSQL image ownership separate.
+  before enabling updates.
 - [Immich](https://github.com/immich-app/immich/blob/main/.github/workflows/docker.yml)
-  promotes the newest non-prerelease to `release`. The server and PostgreSQL
-  use separate Kustomize targets. Both require a successful scheduled
+  promotes the newest non-prerelease to `release`. The server, PostgreSQL
+  and Valkey use separate Kustomize targets. The server and PostgreSQL
+  require a successful scheduled
   `immich/immich-postgres-backup` within 30 hours. The dump check covers
   neither Valkey nor the media files. Keep updates paused until
   [library and database recovery](../runbooks/immich.md) is verified.
@@ -494,7 +499,7 @@ Deployment. Keep the namespace's existing Harbor-only Pod binding.
 ## Uptime Kuma runtime updates
 
 The [registration](../../IaC/homelab/us-west-2/apps/uptime-kuma/stack.hcl)
-tracks the Harbor mirror of `dhi.io/uptime-kuma:2-debian13`. This channel
+tracks `proxy-dhi/uptime-kuma:2-debian13` through Harbor. This channel
 stays on major version 2. Check the [backup hold](#application-backup-hold)
 before diagnosing missing updates.
 
