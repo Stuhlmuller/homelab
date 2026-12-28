@@ -26,6 +26,8 @@ kind: ServiceAccount
 metadata:
   name: agentbox-local-path-helper
   namespace: agentbox-storage
+imagePullSecrets:
+  - name: harbor-proxy-dhi-pull
 automountServiceAccountToken: false
 ---
 apiVersion: networking.k8s.io/v1
