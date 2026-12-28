@@ -4,12 +4,14 @@ title: "SSO compatibility for the dashboard, productivity and AI"
 description: "Live application identities, sign-in options and client exceptions for Pocket ID."
 tags: [homelab, identity, applications]
 sources:
+  - id: openwiki-source-08e59d799094912597124a47
+    resource: repo://clusters/homelab/apps/homepage/gateway.cjs
   - id: openwiki-source-b26876230e53fd853d7bcbea
     resource: repo://clusters/homelab/apps/openclaw/values.yaml
-generated: { by: "codex", at: "2026-12-26T07:12:41.562Z" }
+generated: { by: "codex", at: "2026-12-28T04:54:57.657Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T07:12:41.562Z
+    at: 2026-12-28T04:54:57.657Z
 ---
 
 # SSO compatibility for the dashboard, productivity and AI
@@ -32,7 +34,7 @@ cannot create a session inside an application that needs one.
 
 | Application and observed version | Existing access | Native OIDC and licensing | Trusted user header | Gateway, seamless access and client constraints |
 | --- | --- | --- | --- | --- |
-| [Compass dashboard](../runbooks/homepage.md), Homepage 2.10.0, `4bc3722255a9` | Private Traefik, open to existing tailnet clients | Native OIDC tested | No user mapping needed | Keep dashboard open. Each linked app controls its own login. |
+| [Compass dashboard](../runbooks/homepage.md), Homepage 2.10.0, `4bc3722255a9` | Tailnet | Pocket ID | Three client groups | Restrict cards and status calls, retaining each application login. |
 | [AFFiNE](../../clusters/homelab/apps/affine/configmap.yaml) 0.27.2, `69c70101cc80` | Local accounts and restricted OAuth signup. | [Built-in OIDC provider](https://github.com/toeverything/AFFiNE/blob/v0.27.2/packages/backend/server/src/plugins/oauth/config.ts) with configurable claims. No paid prerequisite identified in the schema. | Unverified. | [Pocket ID](#local-workspace-sign-in) with verified email. Test existing-user binding and Desktop login. Avoid browser challenges for GraphQL, Socket.IO, blobs, MCP and sync. Verify the same workspace ID and ownership from desktop and web. |
 | [Langfuse](../../clusters/homelab/apps/langfuse/values.yaml) 4.105.0, web `14eefe28e9c0` | Pocket ID only. Project keys for ingestion. | [v4 custom OAuth provider](https://langfuse.com/self-hosting/security/authentication-and-sso) supports an issuer and OIDC scopes. No paid prerequisite listed for basic provider configuration. Verify enforcement entitlements separately. | Unverified. | [Pocket ID](#local-workspace-sign-in) with SSO-only registration. Keep organization and project permissions. Do not enable automatic email linking globally. Preserve SDK, OTLP, API and LiteLLM ingestion paths with native keys. A blanket redirect breaks traces. |
 | [LiteLLM](../../clusters/homelab/apps/litellm/values.yaml) `d8cd8c5b8bde` | Native administration and master key, per-caller inference keys. | [Generic SSO](https://docs.litellm.ai/docs/proxy/admin_ui_sso) in the deployed 1.110.4 build has a free user cap. See [identity checks](#litellm-identity-checks). | Unverified. | Retain native login. An additional UI gate still leaves a second login. Keep inference, streaming, API authorization and management permissions intact. Verify direct callers and Langfuse attribution independently. |
@@ -41,16 +43,13 @@ cannot create a session inside an application that needs one.
 
 <!-- markdownlint-enable MD013 -->
 
-### Dashboard pilot decision
+### Dashboard sign-in
 
-The existing `compass.stinkyboi.com` URL, Argo application and Service identify
-Homepage. Preserve all three. The served version component identified 2.10.0.
-The [dashboard](../../clusters/homelab/apps/homepage/templates/deployment.yaml)
-keeps its existing private network access without an additional sign-in.
-The Pocket ID pilot verified native OIDC, then retired the client because
-Compass had no prior login to replace. Verify that a fresh browser can load
-the dashboard and `/api/services` without cookies. A visible card confers
-no access to a linked application.
+The [Compass gateway](../../clusters/homelab/apps/homepage/gateway.cjs) requires Pocket ID.
+Keep the existing hostname, Argo application and Service. Homepage's native
+sign-in gates the whole dashboard but does not filter cards. Verify a fresh
+browser redirects to Pocket ID and anonymous service requests return 401.
+A visible card grants no access to the linked application.
 
 ## Paused, prospective and machine surfaces
 

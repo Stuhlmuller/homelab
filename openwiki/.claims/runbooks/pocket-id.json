@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b173252223b3b8634612d41fe7076c6626a47e885e260245df4e20262dad4424",
+  "pageVersion": "sha256:59aaa67799561d4ef5762091db81701c5e56c844672f683e8ed343350ce7dfdc",
   "claims": [
     {
       "id": "claim_eebb6e260d1b42ba921ae81721b86b1e",
@@ -62,17 +62,35 @@
     },
     {
       "id": "claim_ea04fb939f764601bb03a2b4edeebf84",
-      "statement": "Calibre-Web registration restricts the client to media-admins or homelab-users and sets the private OAuth callback with PKCE enabled.",
+      "statement": "Calibre-Web registration uses the shared Media Admin and User bindings and retains the private OAuth callback and PKCE.",
       "evidence": [
         {
+          "resource": "repo://clusters/homelab/apps/homepage/access.json",
+          "version": "repo-file-v1:sha256:e89c7e6f45264af238630c1ec1306d9ba40d520dae5a18591e3024c4cc61de75"
+        },
+        {
           "resource": "repo://scripts/pocket-id-clients.py",
-          "version": "repo-file-v1:sha256:c9d7c3a48388739e8734bca2e2a5b2f54693130645d3e6d0be06b329a0d1e167"
+          "version": "repo-file-v1:sha256:8e1dc5fa93956430960140b363c5eace228943f856cb7cd61778f2309d84fea5"
+        }
+      ]
+    },
+    {
+      "id": "claim_c6c3d716e190415091b8ee5e627a5e28",
+      "statement": "Compass accepts all three Pocket ID groups and filters service origins according to their combined memberships.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/homepage/access.json",
+          "version": "repo-file-v1:sha256:e89c7e6f45264af238630c1ec1306d9ba40d520dae5a18591e3024c4cc61de75"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/homepage/catalog.cjs",
+          "version": "repo-file-v1:sha256:c660ac4ef7a0d4a351ccf33368e97268f695f438f8c945b7ee2bad825952c156"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-28T04:26:44.763Z"
+    "at": "2026-12-28T04:54:57.657Z"
   }
 }

@@ -4,6 +4,8 @@ title: "Seerr"
 description: "Envoy access, mesh authorization and paired SQLite and settings recovery."
 tags: [media, seerr, restore]
 sources:
+  - id: openwiki-source-e1875510f9da66a0aa2597d2
+    resource: repo://clusters/homelab/apps/homepage/access.json
   - id: openwiki-source-3b6af3eaae778163abccf7af
     resource: repo://clusters/homelab/apps/maintainerr/networkpolicy.yaml
   - id: openwiki-source-b0f5f10bed10ce59debb3f73
@@ -24,10 +26,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/seerr/stack.hcl
   - id: openwiki-source-2920a01be3fb4c9b893d1acd
     resource: repo://scripts/pocket-id-clients.py
-generated: { by: "codex", at: "2026-12-28T04:26:44.763Z" }
+generated: { by: "codex", at: "2026-12-28T04:54:57.657Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-28T04:26:44.763Z
+    at: 2026-12-28T04:54:57.657Z
 ---
 
 # Seerr
@@ -47,7 +49,7 @@ target release supports linked accounts and test its migrations.
 
 Register the confidential client with `scripts/pocket-id-clients.py --seerr --approved-user UUID`
 using the [registration procedure](pocket-id.md#client-registration).
-The client restricts access to `media-admins` and `homelab-users`. With the writer stopped, set
+The [shared policy](../../clusters/homelab/apps/homepage/access.json) restricts the client to `media-admins` and `homelab-users`. With the writer stopped, set
 `main.applicationUrl` to `https://seerr.stinkyboi.com` and enable
 `main.oidcLogin` in the retained settings. Configure `oidc.providers` with
 slug `pocket-id`, name `Pocket ID`, issuerUrl `https://id.stinkyboi.com`,

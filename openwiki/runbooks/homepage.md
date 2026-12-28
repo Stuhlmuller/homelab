@@ -3,16 +3,37 @@ type: runbook
 title: "Homepage"
 description: "Homepage in the homelab."
 tags: [homelab, operations]
+verified:
+  - by: openwiki/0.7.0
+    at: 2026-12-28T04:54:57.657Z
+sources:
+  - id: openwiki-source-36968472a326337231cf4dee
+    resource: repo://clusters/homelab/apps/homepage/catalog.cjs
+  - id: openwiki-source-08e59d799094912597124a47
+    resource: repo://clusters/homelab/apps/homepage/gateway.cjs
+  - id: openwiki-source-ca4271752d0cae359d7ce8c7
+    resource: repo://clusters/homelab/apps/homepage/templates/deployment.yaml
+generated: { by: "codex", at: "2026-12-28T04:54:57.657Z" }
 ---
 
 # Homepage
 
 Homepage serves the homelab dashboard at `https://compass.stinkyboi.com`.
-The Argo CD Application, Kubernetes Service and private Traefik route retain
-the `compass` identity so Tailscale clients can keep their bookmarks. The
-workload is stateless.
+The private Istio route and Service keep the Compass hostname. The gateway
+listens on port 3000 and proxies only approved routes to Homepage on loopback
+port 3001. It verifies Pocket ID sign-in with the generated Compass credential.
+A restart invalidates its five-minute sessions. Sign out at `/logout`.
 
-Homepage lists opt-in Kubernetes Ingresses using its projected service account.
+Compare the initial page, `/api/services` and status dots with the
+[role policy](../../clusters/homelab/apps/homepage/access.json).
+Admin sees every discovered service. Other groups combine allowed origins.
+A missing group must never produce a catalog. Test anonymous rejection,
+a hidden status request and fresh sessions for each role after image changes.
+Run `node --test clusters/homelab/apps/homepage/catalog.test.cjs` before rollout.
+If the page format changes, hold the update and restore the last working
+filtered image. Keep the unfiltered backend on loopback.
+
+Homepage lists opt-in Kubernetes Ingresses and HTTPRoutes using its projected service account.
 Add `gethomepage.dev/enabled: "true"` to a Kubernetes Ingress you want to
 discover. Use Homepage annotations for its display name, group and icon. Only
 grant annotation write access to people trusted to configure Homepage widgets.
@@ -38,7 +59,7 @@ allows Traefik and the Istio ingress gateway on HBONE TCP 15008, plus
 ambient kubelet probes on TCP 3000. Istio requires strict mTLS and permits
 only the two gateway principals on the inner TCP port 3000. Egress allows
 CoreDNS on UDP and TCP 53 and the Kubernetes API on TCP 6443 after Service
-translation. Check the API identity on the control plane and workers.
+translation. The Homepage service account also reaches the Pocket ID gateway over HBONE. Check the API identity on the control plane and workers.
 During Cilium audit, check the verdicts separately from Istio denials.
 
 After sync, verify that the Ready Homepage Pod mounts the new ConfigMap and the

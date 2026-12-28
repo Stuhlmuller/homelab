@@ -6,6 +6,10 @@ tags: [identity, gateway, recovery]
 sources:
   - id: openwiki-source-61e31f08eea2d6e9add6c728
     resource: repo://clusters/homelab/apps/calibre-web/kustomization.yaml
+  - id: openwiki-source-e1875510f9da66a0aa2597d2
+    resource: repo://clusters/homelab/apps/homepage/access.json
+  - id: openwiki-source-36968472a326337231cf4dee
+    resource: repo://clusters/homelab/apps/homepage/catalog.cjs
   - id: openwiki-source-f5556484826ba58dc9603a8e
     resource: repo://clusters/homelab/apps/maintainerr/values.yaml
   - id: openwiki-source-a6451704296b17755b79f5a7
@@ -16,10 +20,10 @@ sources:
     resource: repo://clusters/homelab/apps/uptime-kuma/status-pages/httproute.yaml
   - id: openwiki-source-2920a01be3fb4c9b893d1acd
     resource: repo://scripts/pocket-id-clients.py
-generated: { by: "codex", at: "2026-12-28T04:26:44.763Z" }
+generated: { by: "codex", at: "2026-12-28T04:54:57.657Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-28T04:26:44.763Z
+    at: 2026-12-28T04:54:57.657Z
 ---
 
 # Pocket ID enrollment and recovery
@@ -223,8 +227,8 @@ invitation is needed for the Pocket ID login.
 5. To offboard, remove the group membership and revoke the application's
    active sessions. A group change alone does not invalidate issued cookies.
 
-Compass and other dashboards already open on the tailnet keep their
-existing access rules. A dashboard link grants no rights on the target.
+[Compass](homepage.md) accepts all three client groups and filters the
+dashboard by membership. A dashboard link grants no rights on the target.
 
 The [Grafana configuration](../../clusters/homelab/apps/grafana/values.yaml)
 uses PKCE, signed ID tokens and the client-specific group claim. Revert
@@ -336,13 +340,10 @@ receives the generated credential. The issuer restricts it to `homelab-users`.
 
 ### Registration boundaries and linking
 
-The [registration tests](../../scripts/ci/test-pocket-id-clients.py) reject
-Compass and media apps in native client mode. Seerr 3.5.2
-[has no generic OAuth callback](https://github.com/seerr-team/seerr/blob/v3.5.2/server/routes/auth.ts).
-A generated Secret alone cannot implement sign-in. Keep Seerr on its
-existing login until a supported provider is available. After adding the
-owner to an empty group the script reads membership back before creating
-the client.
+The [registration tests](../../scripts/ci/test-pocket-id-clients.py) check
+the Compass callback and all three allowed groups. Register with `--app compass`
+and the approved User member IDs. Keep the original client restricted.
+Follow the [Seerr runbook](seerr.md) for its separate native registration.
 
 For AFFiNE, the issuer currently has SMTP and automatic email verification
 disabled. Independently verify control of the exact address before an
@@ -410,7 +411,7 @@ ownership before restoring that marker on a fresh issuer.
    approved for that person. Admin requires all three memberships.
    Grant `infrastructure-admins` only to trusted operators with full DNS control.
    Grant `media-admins` only to operators of shared media consoles.
-   Verify the complete list of User applications before assigning `homelab-users`.
+   Open signup defaults to `homelab-users`. Only administrators add elevated roles.
 3. Open the canonical app URL in a fresh session. Group changes apply
    at the next authorization. Follow the native linking steps above
    before relying on an existing account. Verify the same user ID and
@@ -516,7 +517,7 @@ and [application](../guides/sso-apps.md) guides for the machine paths.
 | Mastodon 4.7.3 | Local | [OmniAuth OIDC](https://github.com/mastodon/mastodon/blob/v4.7.3/config/initializers/3_omniauth.rb) candidate | social-users proposed | Yes | Retained | Untested | Paused | Preserve handles and federation. Exclude signed ActivityPub and mobile clients. |
 | NOFX a4d5dc78247d | Local and JWT | Retain | trading-admins proposed | Native accounts | Retained | No | Paused | No verified provider for trading sessions. Keep trading stopped. |
 | OpenClaw 2026.9.5 | Token and pairing | [Trusted proxy](https://docs.openclaw.ai/gateway/trusted-proxy-auth) candidate | ai-admins proposed | Verify mapping | Token | Untested | Paused | Verify allowlist, origin, WebSockets and pairing. Preserve CLI access. |
-| Compass 4bc3722255a9 | Open on tailnet | Unchanged | None | Shared | None | N/A | Ready | Preserve dashboard access and independent checks on linked apps. |
+| Compass 4bc3722255a9 | Tailnet | OIDC gateway | All three groups | Filtered | None | N/A | Verify per role | Check direct API access and linked app permissions. |
 | Maintainerr 89dc965ed21a | Open on tailnet | Unchanged | None | Shared | None | N/A | One replica requested | See the [Maintainerr runbook](../guides/maintainerr.md) for access and rollout verification. |
 
 <!-- markdownlint-enable MD013 -->

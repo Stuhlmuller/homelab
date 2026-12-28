@@ -18,13 +18,12 @@ Media Admin alone does not grant access to personal apps.
 Keep Shelfmark administration restricted to Media Admin.
 Pocket ID controls sign-in. Check application privileges separately, including Harbor's existing read-only account.
 
-Plex and Homepage (Compass) are approved User apps pending integration.
-Keep Compass disabled until its sign-in and per-user card filtering work.
+Compass accepts all three groups and filters discovered cards using the [client policy](../homepage/access.json).
 Plex needs a compatible account and library authorization flow.
 Pinchflat, Bazarr and Cleanuparr are reserved for Media Admin when integrated.
 
 ## New clients
 
-Classify each service in `scripts/pocket-id-clients.py`. Supply `--approved-user UUID`
+Classify each service in `clusters/homelab/apps/homepage/access.json`. Supply `--approved-user UUID`
 for each approved non-admin User when registering a User client.
 The helper checks existing assignments and refuses drift. It does not change memberships.

@@ -5,6 +5,7 @@ metadata:
   namespace: automation
   annotations:
     gethomepage.dev/name: AdGuard Home
+    gethomepage.dev/app: adguard
     gethomepage.dev/group: Platform
     gethomepage.dev/icon: adguard-home.png
     gethomepage.dev/description: DNS filtering and resolver settings
