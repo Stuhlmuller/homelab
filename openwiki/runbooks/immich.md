@@ -11,6 +11,7 @@ sources:
     resource: repo://clusters/homelab/apps/immich/backup.yaml
   - id: openwiki-source-91ce531375cec1a4a88187e7
     resource: repo://clusters/homelab/apps/immich/server.yaml
+generated: { by: "codex", at: "2026-12-28T19:19:07.044Z" }
 ---
 
 # Immich

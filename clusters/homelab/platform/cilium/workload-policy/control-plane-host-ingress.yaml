@@ -326,7 +326,6 @@ spec:
                 - seerr-tailnet
                 - shelfmark-tailnet
                 - syncstorage-tailnet
-                - calibre-web-tailnet
                 - sonarr-tailnet
                 - uptime-kuma-tailnet
         - matchLabels:

@@ -48,7 +48,7 @@ class ClientRegistrationTest(unittest.TestCase):
     def test_user_access_is_limited_to_approved_apps(self):
         readers = {app for app, groups in clients["ACCESS"].items() if "homelab-users" in groups}
         self.assertEqual(readers, {
-            "seerr", "shelfmark", "calibre-web", "plex", "immich", "home-assistant",
+            "seerr", "shelfmark", "plex", "immich", "home-assistant",
             "affine", "opengym", "dawarich", "compass",
         })
         for app in clients["MEDIA"] + ("maintainerr", "grafana", "harbor", "argocd"):
@@ -136,19 +136,6 @@ class ClientRegistrationTest(unittest.TestCase):
 
         with self.assertRaisesRegex(ValueError, "membership"):
             clients["register"](api, "deluge", self.expected, "unused", media=True)
-
-    def test_calibre_web_allows_readers(self):
-        register = clients["register_calibre_web"]
-        password = Mock(return_value="generated-placeholder")
-        provision = Mock()
-        with patch.dict(register.__globals__, {"password": password, "provision_client": provision}):
-            register(self.fail, self.expected)
-
-        password.assert_called_once_with("media", "calibre-web.oidc", "client-secret")
-        provision.assert_called_once_with(
-            self.fail, "calibre-web", "generated-placeholder", self.expected,
-            ("media-admins", "homelab-users"), ["https://calibre-web.stinkyboi.com/oauth2/callback"],
-        )
 
     def test_maintainerr_registers_only_the_media_admin_client(self):
         register = clients["register_maintainerr"]

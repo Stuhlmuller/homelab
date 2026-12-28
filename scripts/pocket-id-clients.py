@@ -151,12 +151,6 @@ def register_maintainerr(api, expected):
                      expected, ACCESS["maintainerr"], ["https://maintainerr.stinkyboi.com/oauth2/callback"])
 
 
-def register_calibre_web(api, expected):
-    secret = password("media", "calibre-web.oidc", "client-secret")
-    provision_client(api, "calibre-web", secret, expected, ACCESS["calibre-web"],
-                     ["https://calibre-web.stinkyboi.com/oauth2/callback"])
-
-
 def register_adguard(api, expected):
     provision_client(api, "adguard-admin", password("automation", "adguard-admin.oidc", "client-secret"),
                      expected, ACCESS["adguard-admin"], ["https://adguard.stinkyboi.com/oauth2/callback"])
@@ -215,7 +209,6 @@ def main():
     mode.add_argument("--adguard", action="store_true")
     mode.add_argument("--uptime-kuma", action="store_true")
     mode.add_argument("--maintainerr", action="store_true")
-    mode.add_argument("--calibre-web", action="store_true")
     mode.add_argument("--media-admins", action="store_true")
     mode.add_argument("--app", choices=sorted(NATIVE_CLIENTS), action="append")
     args = parser.parse_args()
@@ -283,9 +276,6 @@ def register_selected(api, args, owner):
         return
     if args.adguard:
         register_adguard(api, expected)
-        return
-    if args.calibre_web:
-        register_calibre_web(api, expected)
         return
     if args.maintainerr:
         register_maintainerr(api, expected)

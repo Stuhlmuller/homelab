@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:02d926a20cfe8b068f250412b29d3312c5874f6ba19f0313984dfefe6d7ecc9c",
+  "pageVersion": "sha256:4cbd961166b5cee01fda2184e94bceecd6c8770c7bff5be28f4e44d2534bd8a2",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
@@ -11,7 +11,7 @@
           "version": "repo-lines-v1:sha256:4c4d243e51041739062c9257a3cf67d03d163a674b44e7064012236feb1f786d:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFiZjQzOGYwODZmNmFhYWNjYWQzZDc3OWQzZjg0Y2U0MjEzNWE5ZjdiMDJkMjEyZGY4ZDZlNWFmZTMyMzEyNTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyYjllMzc3N2Q5MGE1NDkzNjFhNTE4OGZhOWIxYTM3M2NhM2IyNzY1MmFjODg3OTk2NmRkNmVlMWYwMWFmYzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJhZGYzYmIwOTAwZGVkNzk3MmEyNWNmYTdiZThjMjgwMGFkMjcxOWFhYjMzOGEyYWQyMjU2NTk5ZTFiMjFmNTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE5MjVmZWFiOTU4YWE2Y2E2OTY1ODc1ZDc1ZWNlODcyMGQ4YjY2NGU0MWYwOGNlNWJhNTc0NTVjMWY4OWMwNzQifQ"
         },
         {
-          "resource": "repo://clusters/homelab/apps/deluge/values.yaml#L314-L338",
+          "resource": "repo://clusters/homelab/apps/deluge/values.yaml#L320-L344",
           "version": "repo-lines-v1:sha256:a54163668e28c68237e07c3b07ea03163fc91fb5c7a0e75803e49008252687ba:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ1MzgyM2UxMDllZTE3NmJmZTg5ZmM0ZDZlNjc3NWE1ZWU4MDQ5MTFiMTY5Mzk0ZmExZTRlMWVmOTYyYjU4OTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyMzVhNjAyZTA5MThlYjZkZjQ2MGU4NGFkN2UyZDFiMDA1OWM0OTI3YTUxMzU1ZGEyMzZmZmJhZDVhZWYzZDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhjNDU1MjczMzUyMzBlMWExY2UwMjA4ZWEzZDNkYzE5YTMxMWNhODk3YzA3NWY5NGZmMWQ3ZmE0ZTU0N2Y5ZDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgzNzk4MTcyNzA5NzJjMTc2YTFiOWIwYWRlMDllMDYxYjY0OGI0MWFhZWMxOGVkY2MyMDI2NjM0NDk4YjAzNmIifQ"
         },
         {
@@ -57,7 +57,7 @@
       "statement": "The cert-manager Application pins chart v1.20.3 via Harbor.",
       "evidence": [
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/cert-manager/stack.hcl#L31-L41",
+          "resource": "repo://IaC/homelab/us-west-2/apps/cert-manager/stack.hcl#L38-L48",
           "version": "repo-lines-v1:sha256:51dc7e00248fabd129a725267648a2d20bc41ec1ac4bbf71ab17c1c7cf7109e7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwZDZlNGNiNWIyNjQzYWI0NTBiMTVkMGIyYmI0YzI2ZmNkNDNmYzFkNTUxZTBhOWRhNDQ3YmM0NmIwODc4MDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5NzhlMjUwM2I4Y2YzN2EwNmY3ZDZmMGEzYTZiNmZlMzU2OTFmYmNhYjUwYjg3NzVjYWI2ZmFiYzcxYzU5MmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE3Mzc5NTIxNWE0YjRmZWQ0NTMzNWFkN2Q5N2NlMTY5NDI5ZWE4ZWIxNDc1NzBmMTQxZWZlMmNiMGY5ZGU2NGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMwZmRiMjg1ZDZjODM3ZjYzNTEwOWQ5ZDdmMzRjMDJiMGNiM2MwN2NhZTFkY2MwNWM0NWI1Mjg2OGVjOTU4MzcifQ"
         }
       ]
@@ -727,24 +727,6 @@
       ]
     },
     {
-      "id": "claim_c477762800794f489a3fa57fec642e6d",
-      "statement": "Calibre-Web retains its library on an Acer-local volume in the media namespace.",
-      "evidence": [
-        {
-          "resource": "repo://clusters/homelab/apps/calibre-web/deployment.yaml#L128-L130",
-          "version": "repo-lines-v1:sha256:00ca9ec58a02b8ae99e796d9d2f10d2b55aaad5bb29d0bce7474ae2d2896f956:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTA2YmQxNDAxMDkzMjgxMDFkMGU5YzFhOGE5Y2Q1NmY4YmZhOGI3ZjJkNzczZDk5NGZkZmIwYzk0Y2YyYTUwZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjcyNmI4MmUwODIwNGYwZTUxZDE2NmI3ODc5YWJlOTc0ZWEwNThhNDRkOTU4MTk4N2YyNTM4NjAwN2Y0MWJhNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjI2ZGMwZjdiMzIyMDQ0NmFiMWVlN2U5MTZhNjA1MTY0YmQxNjAzOWVkN2M4ODdlOGE0OTc5MDk5YTUxZDY4OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODBlMWExMDEzNTJkYWNmOTAxMDkzNmY5NWM2YWUxMzAwODM1ZjNiYWRmZmMzYTlkMTBlZWU5YzVhNWQxNDllNCJ9"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/calibre-web/deployment.yaml#L94-L96",
-          "version": "repo-lines-v1:sha256:3702c46ebc9c56ba3dd5ecce3d463812eaf6333830da486f89cb91951728393f:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2Q2ZjAzMDgyNTk0MmYxNTYzMjYxMWM5MzYwYzcxZWIwOGI4ZjEzMDcyNjllNGI5ZmMxNmYyNjQ4YTEyZmZmZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTRmNzY1MWJjMTYyNmNkMzJjYTU4NWZiYTE2NmZhZTBkNTlhZDM3OWVkYjAyNzAyMTExMTc4NDIwNzc0YjY2ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmUwMjYzZWJkMzAzZTkwZWY1ZDIwYzYyMzQ5YTZhMjM0ODNjYTAxZTNkMTZhYWM3NzA3NTBlODI0NzBmY2Q3YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjU1MDgxMjAxNTdlNTZmNTcyMTU5MzA3YWRiYzMyNzU3Njc4M2YyOTc1NjBhNTcyNGMzZTk2MWNlYWE4MThjNCJ9"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/calibre-web/storage.yaml#L12-L25",
-          "version": "repo-lines-v1:sha256:60598e4d70a16cc1b5df602c5b79e5bbeccaab0fa6d0747af3e6cda0f9d08aca:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0MzVhYjY5MGEwMjZlNTgyMDRjYTk3MjQ1YjIzMjk2NDIxMDE3MDVhZTU2ZTQ3MmRlYjYyMzQ4MmNmNWFiMzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRhMjc2ZjgyMmZmZGU1OTY1NmY1NTEzMWFjNzc1NGUxYjlkN2UxMjM2Y2I5ZTlmYjIwNmVhZmZiMmQxYjFkZDQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYzN2YwNGFmYzBmMTQ4ODJmNjkxNTg3Mjk5OGRiMTdiMzJhOTFlY2RiNDVmYjdiN2QzZjA1NGRiYTU2MzM4MWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI2YTYyMzBlN2JmMzZjY2JkZWJmZmVlMGM1MzA0NmZmOTZhZWNlNDJmYmNkMTZiNmFiNjI2YTJiZjY1YTc4YjMifQ"
-        }
-      ]
-    },
-    {
       "id": "claim_6700de2fee944c4aab520a7dc559c6a7",
       "statement": "Shelfmark enables automatic Hardcover ebook request fulfillment through Prowlarr and Deluge when all three credentials are configured. Without the Hardcover token it selects Open Library and supports manual fulfillment with the other integrations configured.",
       "evidence": [
@@ -789,6 +771,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-28T06:41:16.114Z"
+    "at": "2026-12-28T19:19:07.044Z"
   }
 }

@@ -6,10 +6,6 @@ tags: [workloads, argocd, inventory]
 sources:
   - id: openwiki-source-f6d90292074ee837d918e89e
     resource: repo://clusters/homelab/apps/argocd-image-updater/values.yaml
-  - id: openwiki-source-23525c6d191bdd15efd3e4cc
-    resource: repo://clusters/homelab/apps/calibre-web/deployment.yaml
-  - id: openwiki-source-b0800feb179bfb93a873c6a3
-    resource: repo://clusters/homelab/apps/calibre-web/storage.yaml
   - id: openwiki-source-c4a0484fbefd67f0d553ab5a
     resource: repo://clusters/homelab/apps/dawarich/route.yaml
   - id: openwiki-source-07d7714a3f126f0d67b53320
@@ -160,10 +156,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/traefik/stack.hcl
   - id: openwiki-source-c930834bd7a98c0fced6f108
     resource: repo://projects/deluge-metrics/daemon-status.py
-generated: { by: "codex", at: "2026-12-28T06:41:16.114Z" }
+generated: { by: "codex", at: "2026-12-28T19:17:22.615Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-28T06:41:16.114Z
+    at: 2026-12-28T19:19:07.044Z
 ---
 
 # Workload Inventory
@@ -370,7 +366,6 @@ The disabled [upgrade inventory](https://github.com/Stuhlmuller/homelab/blob/dd6
 | `maintainerr` | `media` | [Maintainerr](../guides/maintainerr.md) | `IaC/homelab/us-west-2/apps/maintainerr/argocd` | One replica pinned to the node with the SQLite volume. Private Envoy route for Pocket ID media administrators, preservation checks and scheduled SQLite backup. | platform-storage, radarr, sonarr, argocd-image-updater |
 | `pinchflat` | `media` | `clusters/homelab/apps/pinchflat` | `IaC/homelab/us-west-2/apps/pinchflat/argocd` | One writer with local SQLite and QNAP downloads. Stop it during [offline captures](#offline-media-configuration-backups). [Storage and recovery](#pinchflat-storage-and-recovery). | Argo CD Image Updater, cert-manager, external-secrets, Istio, Envoy Gateway, platform DNS, platform storage, Tailscale |
 | `shelfmark` | `media` | `clusters/homelab/apps/shelfmark` | `IaC/homelab/us-west-2/apps/shelfmark/argocd` | EPUB search and delivery. See [Shelfmark operations](../../clusters/homelab/apps/shelfmark/README.md). | Prowlarr, Deluge, external-secrets, Envoy Gateway, platform DNS, platform storage, Tailscale |
-| `calibre-web` | `media` | `clusters/homelab/apps/calibre-web` | `IaC/homelab/us-west-2/apps/calibre-web/argocd` | Calibre and Calibre-Web with read-only Shelfmark EPUB intake and a retained local library. See [Calibre-Web operations](../../clusters/homelab/apps/calibre-web/README.md). | Shelfmark, External Secrets, Envoy Gateway, platform DNS, Tailscale |
 | `bazarr` | `media` | `clusters/homelab/apps/bazarr` | `IaC/homelab/us-west-2/apps/bazarr/argocd` | One replica. Retained local SQLite/config on `zimaboard-0`, NFS backups, shared `/tv` and `/movies` libraries, and the private Traefik route. The PostSync hook keeps prior archives. The daily 04:45 Pacific backup prunes archives older than 14 days. Each uses its own tokenless service account and the shared backup network deny policy. Verify the HTTP ping, PostSync reconciliation, and the next scheduled backup. | platform-storage, radarr, sonarr |
 | `radarr`               | `media`            | `clusters/homelab/apps/radarr`                  | `IaC/homelab/us-west-2/apps/radarr/argocd`               | One replica prefers large workers outside the Renovate slot. It serves Seerr over the internal Kubernetes Service and imports movies. Kuma checks workload and HTTP readiness. Active config is on `radarr-config-qnap`, nightly config archives are on `radarr-config`, and databases are on `media-postgres`. [Config recovery](../guides/storage-nfs.md#radarr-and-sonarr-configuration-recovery). | cert-manager, istio, deluge, media-postgres, prowlarr, platform-storage                                             |
 | `sonarr`               | `media`            | `clusters/homelab/apps/sonarr`                  | `IaC/homelab/us-west-2/apps/sonarr/argocd`               | One replica prefers large workers outside the Renovate slot. It serves Seerr over the internal Kubernetes Service and imports TV. Kuma checks workload and HTTP readiness. Active config is on `sonarr-config-qnap`, nightly config archives are on `sonarr-config`, and databases are on `media-postgres`. [Config recovery](../guides/storage-nfs.md#radarr-and-sonarr-configuration-recovery). | cert-manager, istio, deluge, media-postgres, prowlarr, platform-storage                                             |
