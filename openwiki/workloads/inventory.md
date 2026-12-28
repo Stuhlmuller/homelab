@@ -156,10 +156,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/traefik/stack.hcl
   - id: openwiki-source-c930834bd7a98c0fced6f108
     resource: repo://projects/deluge-metrics/daemon-status.py
-generated: { by: "codex", at: "2026-12-28T19:17:22.615Z" }
+generated: { by: "codex", at: "2026-12-28T19:34:59.039Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-28T19:23:07.357Z
+    at: 2026-12-28T19:34:59.039Z
 ---
 
 # Workload Inventory
@@ -490,7 +490,7 @@ continues using Gluetun until canary verification and a cutover revision.
 `automation` on Acer. The
 [Argo CD registration](../../IaC/homelab/us-west-2/apps/freqtrade/stack.hcl)
 tracks one instance. It uses public Kraken data for BTC/USD, ETH/USD, and
-SOL/USD, with a simulated USD 1,000 wallet, USD 450 stakes and up to two
+SOL/USD, with a simulated USD 1,000 wallet, stakes up to USD 450 and up to two
 simultaneous spot positions. Both the runner and its config select dry-run
 mode and use public market data without exchange keys.
 
@@ -501,14 +501,13 @@ and WebSocket token. Only the dedicated Envoy identity can reach the API Service
 Compass discovers the Freqtrade card under **AI and Automation** from the
 HTTPRoute. Tailnet DNS publishes the canonical hostname to connected clients.
 
-DualMomentum enters above the 200-day moving average with positive 90-day
-momentum. It exits below the average or when 30-day momentum turns negative,
-and uses a 12% stop. With closed Kraken daily candles and a 0.8% fee per side,
-Freqtrade 2026.11 returned +4.56% on nine trades in the 2024 holdout, versus
--7.24% for DailyBreakout. From January 2025 through December 26, 2026 the
-returns were +6.41% and -19.07%, respectively. Freqtrade's lookahead check
-detected no bias in 15 tested signals for DualMomentum.
-The daily simulation does not model all intraday fills or slippage.
+AdaptiveSizing keeps the DualMomentum signals and 12% stop. It enters above
+the 200-day moving average with positive 90-day momentum and exits below
+the average or when 30-day momentum turns negative. It measures volatility
+as the standard deviation of the last 30 daily returns. Above 2% volatility
+it scales the proposed stake by 2% divided by volatility. At 4%, a USD 450
+proposal becomes USD 225. Empty history or a nonfinite estimate skips entry.
+The strategy does not rotate positions by relative strength.
 
 Use `kubectl -n automation logs deploy/freqtrade` to check exchange startup
 and the running heartbeat. The retained `freqtrade-local` claim stores

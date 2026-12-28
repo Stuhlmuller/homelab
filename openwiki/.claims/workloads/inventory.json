@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a64904d886d8e010eb52a7398a0d3017ef3acabd1681c9e36173b640a17f8fb5",
+  "pageVersion": "sha256:b8945280dffa607bc5be04c49f4a61a1641676257e905c8178aadc884da86679",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
@@ -466,11 +466,11 @@
     },
     {
       "id": "claim_969370efcb7a48a9bae8254831ebf707",
-      "statement": "Freqtrade runs as a single-replica Kraken spot paper-trading workload with explicit dry-run mode, a simulated USD 1,000 wallet, USD 450 stakes, and at most two open positions.",
+      "statement": "Freqtrade runs as a single-replica Kraken spot paper-trading workload with explicit dry-run mode, a simulated USD 1,000 wallet, stakes capped at USD 450, and at most two open positions.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/freqtrade/config.json",
-          "version": "repo-file-v1:sha256:7a5b45040b865031fba232ce0ffb168498a13091a562835e71e8883b20d55c3c"
+          "resource": "repo://clusters/homelab/apps/freqtrade/config.json#L2-L15",
+          "version": "repo-lines-v1:sha256:ac92bc1ee1a29835a62084e2cc4660476a469304cee27eca5993d044cae8d650:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk2ODE3MTc0NzI4NzNjMzZlNTRhMzkxODFhZDc5ZDg2MjhhNGM5ZmQyZDIzZmZhYzNhNDdkY2UyMzQxMmNhMmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5YzI0YjJlMTIyMjgwNDcxOGExY2Q3NGE2YTZiZjAxMjI1MjgzNTIwMWY0YzczMWUyOTEzOWI5NmVjNjE4ZDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoxLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE2ZmIwOGZkYTFhY2I5NTdiNjExNmJkMzc4MTFhMWZlNDFhMDE2MTFjMDYzMWVkYmY3ODZkNjg4OWEyN2E1NWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI2N2UwOTY0Y2IxZjk3ZDI2OTczNjZkZGZhMDYyYTIwYzNjODdjMmFiNThhNTMxZjQ0NzZkYjFlYzAzOWY5ODAifQ"
         },
         {
           "resource": "repo://clusters/homelab/apps/freqtrade/deployment.yaml",
@@ -483,8 +483,12 @@
       "statement": "The daily paper-trading strategy enters above the 200-day moving average with positive 90-day momentum, exits below the average or with negative 30-day momentum, and uses a 12% stop.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/freqtrade/strategy.py#L9-L31",
-          "version": "repo-lines-v1:sha256:1179378260c74a893dafa7831f5962f8f181024955003db4e34d59a61b6ca78e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmYjU1N2FhNjA0ZWZmZjI1YTZiYTIwODBiYmM2ZGY2OTJlMDM4NGIzYjJlZWZkOGJmOTA0MzhiODZkMmQ2OGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA3YTRkNTk1Mzk5NDIzNWU2YTFkOTAzNmIwODY2MjcyODA1YjdjNGYzMjEyOTI0NDcwODk5ZGRiZTY5MzI1MjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMzOWZlODgzYzY5OTQzNWE3OWNhODBhYTg0ZjY1ZDM1ODg3NjAxMmE4Y2M2NmRmZTM4MGJjMGIxOTBjZDI1OWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdjOWIwZjU0MjcxMzRiMTliMDQ2MzVjY2JiMTgyNTIwYzg2ZWMxMzMyMzc4ODdmYjYyNjc4ZjgyMzIyMmFkOWIifQ"
+          "resource": "repo://clusters/homelab/apps/freqtrade/strategy.py#L10-L20",
+          "version": "repo-lines-v1:sha256:4d18bfd8762885e5b44b76c120438d9b353555966d1a5afc1484b8579b26d632:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyYWFhMGFlOWMxNzQxZDhmZWEwODY0ZmMzNDI2MTUzNDdkOGYyNTFjODVjNjNlNGQ5MTI0Mjc2ZjRmZTJiZmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1OWQ0NTg3OWM2ZGY4MGQ5YzFlZjI4MTcxYzI4ODFhMzllMDE3ZGUxYTZiZTlkY2E0YjQ1MTI0ZGNlYmNjODEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMzOWZlODgzYzY5OTQzNWE3OWNhODBhYTg0ZjY1ZDM1ODg3NjAxMmE4Y2M2NmRmZTM4MGJjMGIxOTBjZDI1OWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIyMzg5ZmJmYzgzNmMwN2ZjYWMxMmM4MmQ4Njc5OWY0YmZkZTcwOTBjOGQ3MjliMjgwYjFlNmE5YzM4OTc4ODUifQ"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/freqtrade/strategy.py#L48-L59",
+          "version": "repo-lines-v1:sha256:55af7c0d89832ac7957b1b27685895e13a6446b813892bb75456fddfb050d2c5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVmNTVlMjcxMjkwYWViMmIwOTIzYmUwNTEyMGZjY2RjMTQ4OTgzMTU0ZTI3ODRhODg4YjI5MzhlNTRmMjhmOTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRjNGJhNDFkN2MwMTRmZDVmNTkxNTU2MWQ0MzJmY2JjNmVhNTU0MTU3N2NiYjY0YTBlZWQ1OWVhYjJlNzgxYzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIwYTdhNThjNTBiZjllMjJlMjU2NjMxZTVjMGJhN2U2YTA4OTg5ODEzN2QyNjk4NDA2ZGY5ZjFlNzY2YjM5NTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdjOWIwZjU0MjcxMzRiMTliMDQ2MzVjY2JiMTgyNTIwYzg2ZWMxMzMyMzc4ODdmYjYyNjc4ZjgyMzIyMmFkOWIifQ"
         }
       ]
     },
@@ -767,10 +771,24 @@
           "version": "repo-lines-v1:sha256:ab497e64321094969f918f97bd8ca8fad722c8b7c3a1d6d830bc9b1918a88348:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5NDE1ZmYwMjZhMmM3NGQwMzcyMmMyODBmN2I2NjhhMTM1ZDUzMGJlZDhhNTVjN2E2YzM4N2YwNGMyMWY3ZmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJjYTZmM2ZmMmU1YWQ1N2Q4NjliZjRlYjQwNTBlMGU5NTQzYTlmZjEzNGFkNzFiNzZlYWNjOThhZjkwMmUxNjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjllMWE3ZmFhODc5NWQwNWYzMWEwMzg1ZTUyOGNhZDI5MDg5NjdiZDlkOGQxMjA4YjE3ZmU5NGU2NWNhNjk5NjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
+    },
+    {
+      "id": "claim_482b5fbcd828420099a4a32bf4697b03",
+      "statement": "AdaptiveSizing scales stakes by 2% divided by 30-day daily return volatility above 2%, skipping entries for empty history or nonfinite volatility.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/freqtrade/strategy.py#L21-L24",
+          "version": "repo-lines-v1:sha256:77d78fd371e2a233e68bf1df71d2f47cbcbe3f2f0aa7f7dfbc3a5a813c35a44a:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzRlMWZhNGE4MDJiNmVhOTJiNmY1N2JjZjQwYTRlZGJhY2IxMThmYTc0MmJjZjc4ZDU2ODlmMTUxODVkZTUwZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2M5YjBmNTQyNzEzNGIxOWIwNDYzNWNjYmIxODI1MjBjODZlYzEzMzIzNzg4N2ZiNjI2NzhmODIzMjIyYWQ5YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2I2OTdkYmMzNzYyNGYzYWRiNmRmNWU3NzQwZGIyMTM2ZWQyMzdiY2MwNzAxYzg4NmI1OGZhZWI5NTYwMjRjMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmY5NzNmYjlkYjQ5NGQxNjk2ZDMwYmQ5N2ZkMjZkZTMwYTc3NDRmMzNlNTExZTE3MWZlNmVmZTViNDg5NWE5MiJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/freqtrade/strategy.py#L39-L46",
+          "version": "repo-lines-v1:sha256:4307eda8b2327a2aa5ef767bd09b24f1a6d69f48876e36e36fb43644039b5084:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTg1OTNmZjk5OGU0MWI0Zjk1ZjllOTQ0MGFhOThmOTg0NDZmMWEzOGZlYjAwYzk0Mzg3ODg1MTVjZWM0MWQ1NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmNlNTk3NWEwODYxYzk2ZmQwODJmNmE3YTgxMGY1MjljMzFlYmMyMjNkOGRhZWU3MjBiZDhjZmI5ODI4ODRlOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmI5YzhmNTIwMzkzMTYyZmJkYTZiMWY2NjdhMjI1Y2NkYzBiNDZjYjkzZDIyMWJiMDQyMDFhM2UwMDE5ODhmZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjBkOTUxMzBhYzcyMmJkNjJlOTdkMzdhNzQ4MGU1NzM3ZTg4MmYxYmM3ZDRlM2M4MGVmMjIzOGM4YzEyZDE3OSJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-28T19:23:07.357Z"
+    "at": "2026-12-28T19:34:59.039Z"
   }
 }
