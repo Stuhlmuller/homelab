@@ -265,7 +265,8 @@ def dhi_candidate(repository, tag, targets, headers):
     if not candidate or not (recently_cached if candidate == digest else scanned_dhi(repository, candidate)):
         return None
     # Preserve the recovery policy of the original replicated DHI channel.
-    mirror = "mirror/dhi.io/" + repository.removeprefix(DHI_PROXY)
+    name = repository.removeprefix(DHI_PROXY)
+    mirror = HARBOR_DHI_MIRRORS.get(name, "mirror/dhi.io/" + name)
     return require_recovery(mirror, tag, candidate, targets)
 
 
@@ -441,6 +442,12 @@ ARCHIVES = {
     LANGFUSE: ("langfuse", "langfuse-backup"),
     OPENCLAW: ("ai", "openclaw-runtime-backup"),
     "proxy-ghcr/berriai/litellm-database": ("ai", "litellm-postgres-backup"),
+}
+
+HARBOR_DHI_MIRRORS = {
+    repo.removeprefix("homelab/dhi/"): repo
+    for repo in ARCHIVES
+    if repo.startswith("homelab/dhi/")
 }
 
 

@@ -65,11 +65,11 @@
       "completedRunId": "5479be5d-aff7-4a22-bb2e-20fee795115c"
     },
     "/openwiki/guides/argocd-image-updater.md": {
-      "gitHead": "c074e41a4eef281a69599d67f909ce7a0fbdc7ba",
-      "sourceFingerprint": "sha256:d393f5720d2abf43d303cd825132d325047cd7f02aa073bcc42b9ab1d33425d0",
-      "pageVersion": "sha256:79f38a88995df38d32c11c79e6391b19f0a9afb728476a91410cf6170fedbbb3",
+      "pageVersion": "sha256:0608d84b8d2b7d5e3dedd677d56dd499bfe7990f2c918109180043efa7508f2d",
       "completedBy": "unknown",
-      "completedRunId": "7f24abc3-2a8a-403a-9445-57d9f8c0d957"
+      "completedRunId": "eb333131-05b7-4821-9d33-e1b4780573e6",
+      "gitHead": "a08b121d7dba89aab0535a477fc4c63364dbeab9",
+      "sourceFingerprint": "sha256:eddae319c5b4d53ce3e71c7d109c44ab09980b094ce504a75d8ac4d55cd78ef2"
     },
     "/openwiki/guides/arr-playback-policy.md": {
       "gitHead": "a3d39823d95c85cdb216cc685beaf518b396cfc7",
@@ -135,11 +135,11 @@
       "completedRunId": "670cf927-a59e-45fc-a428-7c83111964e5"
     },
     "/openwiki/guides/repo-rules.md": {
+      "gitHead": "e74573507dafa17c3c14b51be36b2dd05cc40fa3",
+      "sourceFingerprint": "sha256:693420d8bfb0c4165781507be6d6c67d7424a07894b2cef61c49e36727a2ebfd",
       "pageVersion": "sha256:cf03a2de85240097337264c70acac7a750bbf0650257cc0cb39ed4d5fe37f48a",
       "completedBy": "unknown",
-      "completedRunId": "b7004834-6071-4f22-a253-d0b33da7ec8d",
-      "gitHead": "e74573507dafa17c3c14b51be36b2dd05cc40fa3",
-      "sourceFingerprint": "sha256:693420d8bfb0c4165781507be6d6c67d7424a07894b2cef61c49e36727a2ebfd"
+      "completedRunId": "b7004834-6071-4f22-a253-d0b33da7ec8d"
     },
     "/openwiki/guides/rollback-argocd-apps.md": {
       "gitHead": "f4a0239f84301384b4d4c666aaae64c68e5d8d97",
@@ -247,11 +247,11 @@
       "completedRunId": "c673c990-53ff-45a8-83f3-82cc417c17be"
     },
     "/openwiki/operations/harbor-oci.md": {
+      "gitHead": "e74573507dafa17c3c14b51be36b2dd05cc40fa3",
+      "sourceFingerprint": "sha256:693420d8bfb0c4165781507be6d6c67d7424a07894b2cef61c49e36727a2ebfd",
       "pageVersion": "sha256:baead785e588011c931649a957a46148ab7fcd8e5efab9690fdeb28305517901",
       "completedBy": "unknown",
-      "completedRunId": "b7004834-6071-4f22-a253-d0b33da7ec8d",
-      "gitHead": "e74573507dafa17c3c14b51be36b2dd05cc40fa3",
-      "sourceFingerprint": "sha256:693420d8bfb0c4165781507be6d6c67d7424a07894b2cef61c49e36727a2ebfd"
+      "completedRunId": "b7004834-6071-4f22-a253-d0b33da7ec8d"
     },
     "/openwiki/operations/monitoring-resource-requests.md": {
       "gitHead": "2eeaf952912e18cb6977bdd30be5e885ddb72eca",
@@ -345,11 +345,11 @@
       "completedRunId": "c673c990-53ff-45a8-83f3-82cc417c17be"
     },
     "/openwiki/runbooks/descheduler.md": {
-      "gitHead": "1014e381dcfc9817a7aa6f1dcc2b7377eded5aef",
-      "sourceFingerprint": "sha256:ab2221686769f8d25ca276ff25186a0c8faa4ce3b5f2f375f6a7552883ef2a25",
-      "pageVersion": "sha256:22af9cddc19512b6551c3b6b0fd21a15b4889732cf2169e7d1b58fc1d2b11043",
-      "completedBy": "codex",
-      "completedRunId": "4833876f-7b0a-4892-b016-b5151b158965"
+      "pageVersion": "sha256:73e233e2ac1773877f7080b1cb6059884f51e1cafefcad0d7d9bc2a246c8ac58",
+      "completedBy": "unknown",
+      "completedRunId": "eb333131-05b7-4821-9d33-e1b4780573e6",
+      "gitHead": "a08b121d7dba89aab0535a477fc4c63364dbeab9",
+      "sourceFingerprint": "sha256:eddae319c5b4d53ce3e71c7d109c44ab09980b094ce504a75d8ac4d55cd78ef2"
     },
     "/openwiki/runbooks/feature-validation/retire-public-app-dns-cutover.md": {
       "gitHead": "8866cd155a0e19d4a4a9a2ad1c8ebb7a282edb35",

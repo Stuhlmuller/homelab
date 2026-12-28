@@ -40,10 +40,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/syncstorage/stack.hcl
   - id: openwiki-source-c0298bf2a9abe434d64356e2
     resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf
-generated: { by: "unknown", at: "2026-12-28T05:20:04.544Z" }
+generated: { by: "unknown", at: "2026-12-28T08:13:17.023Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-28T06:29:57.738Z
+    at: 2026-12-28T08:13:17.023Z
 ---
 
 # Argo CD Image Updater
@@ -67,16 +67,21 @@ For rollback, restore the previous mirror repository at the same digest.
 
 ## Docker Hardened Images
 
-The seven-day promotion queue tracks 15 DHI channels across Harbor (eight),
-monitoring (three), Uptime Kuma (two), CoreDNS and Metrics Server. Keep the
-monitoring targets tag-only because their charts join the registry and
-repository. The eight private Harbor mirrors use the project pull reader.
-They are upstream images outside the local publisher’s signing scope.
-The custom Core build retains its separate signed `stable` registration.
+Count distinct DHI channels by repository and tag across ImageUpdater
+registrations. Shared PostgreSQL channels and the three External Secrets
+components have multiple consumers. Include `proxy-dhi/`, `mirror/dhi.io/`
+and `homelab/dhi/`. A paused registration does not promote a digest.
 
-Keep DHI Core, External Secrets, Dex and standalone Redis mirrored only.
-The first two are candidates and the last two belong to the bootstrap Helm
-release. Renovate excludes all 19 channels.
+Keep monitoring targets tag-only where the chart joins the registry and
+repository. The eight Harbor images use the same PostgreSQL backup check
+on the private mirror and the DHI proxy. Proxy candidates also require
+a successful scan of the Linux amd64 manifest and the seven-day wait.
+Keep the signed Core build on its separate `stable` channel until the
+replacement passes compatibility checks.
+
+The bootstrap Helm release owns Argo CD, Dex and Redis. Its hosted pins
+use the DHI proxy with the [recovery mirrors](../operations/harbor-oci.md#argo-cd-bootstrap-image).
+Keep Renovate off channels owned by Image Updater.
 
 ## Cordium and Agentbox storage controllers
 

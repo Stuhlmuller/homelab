@@ -76,6 +76,27 @@ class PromotionTests(unittest.TestCase):
                 self.assertEqual(json.loads(get("tags/list"))["tags"], ["v1"])
                 self.assertEqual(get("manifests/v1"), body)
 
+    def test_harbor_dhi_proxy_requires_recent_postgres_backup(self):
+        candidate = digest(b"harbor")
+        with (
+            patch.object(p, "fetch", return_value=(200, {}, b'{"tags":["1-debian13","2-debian13"]}')),
+            patch.object(p, "manifest", return_value=(candidate, b"{}")),
+            patch.object(p, "scanned_dhi", return_value=True),
+            patch.object(p, "select_digest", return_value=candidate),
+            patch.object(p, "latest_success") as backup,
+        ):
+            for image in ("nginx", "harbor-portal", "harbor-jobservice", "harbor-registry",
+                          "harbor-registryctl", "harbor-redis", "harbor-trivy-adapter", "harbor-exporter"):
+                with self.subTest(image=image):
+                    tag = "1-debian13" if image == "nginx" else "2-debian13"
+                    repo = "proxy-dhi/" + image
+                    backup.return_value = None
+                    self.assertIsNone(p.dhi_candidate(repo, tag, [], {}))
+                    backup.return_value = 1
+                    self.assertEqual(p.dhi_candidate(repo, tag, [], {}), candidate)
+                    self.assertEqual(backup.call_args.args[0], "harbor-postgres-backup")
+                    self.assertEqual(backup.call_args.kwargs["namespace"], "harbor")
+
     def test_dhi_proxy_only_offers_a_cached_scanned_platform_digest(self):
         repository = "proxy-dhi/uptime-kuma"
         tag = "2-debian13"
