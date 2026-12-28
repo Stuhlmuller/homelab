@@ -3,8 +3,12 @@
 import argparse
 import base64
 import json
+import re
 import subprocess
+from functools import cache
 from pathlib import Path
+from tempfile import NamedTemporaryFile
+from urllib.parse import urlsplit
 from uuid import UUID
 
 SEERR_CALLBACKS = [
@@ -31,10 +35,94 @@ NATIVE_CLIENTS = {
 
 MEDIA = ("radarr", "sonarr", "prowlarr", "deluge")
 POLICY = Path(__file__).resolve().parents[1] / "clusters/homelab/apps/homepage/access.json"
-ACCESS = {app: tuple(groups) for app, groups in json.loads(POLICY.read_text()).items()}
+ACCESS = {}
+if POLICY.exists():
+    ACCESS = {app: tuple(groups) for app, groups in json.loads(POLICY.read_text()).items()}
 
 # Existing clients and groups store this exact ownership marker.
 MARKER = "Managed by homelab scripts/pocket-id-pilot.py"
+
+
+def ingress_hosts():
+    routes = json.loads(subprocess.check_output([
+        "kubectl", "get", "httproutes,ingresses,virtualservices", "-A", "-o", "json"
+    ]))
+    hosts = set()
+    for route in routes["items"]:
+        spec = route["spec"]
+        if route["kind"] == "HTTPRoute":
+            for parent in route.get("status", {}).get("parents", []):
+                if parent["parentRef"].get("sectionName") == "https" and any(
+                    c["type"] == "Accepted" and c["status"] == "True" for c in parent["conditions"]
+                ):
+                    hosts.update(spec.get("hostnames", []))
+        elif route["kind"] == "Ingress":
+            for tls in spec.get("tls", []):
+                hosts.update(tls.get("hosts", []))
+        elif "istio-system/tailnet-gateway" in spec.get("gateways", []) and spec.get("http"):
+            hosts.update(spec["hosts"])
+    return {host for host in hosts if re.fullmatch(r"[a-z0-9-]+\.stinkyboi\.com", host)} - {"id.stinkyboi.com"}
+
+
+def download(url):
+    result = subprocess.run([
+        "curl", "-q", "-fs", "--max-time", "10", "--max-filesize", "2097152", url
+    ], capture_output=True)
+    return b"" if result.returncode else result.stdout
+
+
+@cache
+def icon_catalog():
+    data = download("https://cdn.jsdelivr.net/gh/selfhst/icons@main/index.json")
+    return {item["Reference"] for item in json.loads(data or b"[]") if item["PNG"] == "Yes"}
+
+
+def upload_icon(api, path, name, origin):
+    slug = re.sub("[^a-z0-9]+", "-", name.lower()).strip("-")
+    slug = {"adguard-admin": "adguard-home", "argocd": "argo-cd",
+            "compass": "compass-dashboard"}.get(slug, slug)
+    urls = []
+    if slug in icon_catalog():
+        urls.append(f"https://cdn.jsdelivr.net/gh/selfhst/icons@main/png/{slug}.png")
+    if origin:
+        urls.extend([origin + "/favicon.png", origin + "/apple-touch-icon.png", origin + "/favicon.ico"])
+    for url in urls:
+        data = download(url)
+        if data.startswith(b"\x89PNG\r\n\x1a\n"):
+            with NamedTemporaryFile(suffix=".png") as image:
+                image.write(data)
+                image.flush()
+                api(path + "/logo", "POST", image=image.name)
+            return
+    print(name, "no matching PNG, retaining placeholder")
+
+
+def sync_launcher(api):
+    hosts = ingress_hosts()
+    for client in api("clients")["data"]:
+        if not re.fullmatch(r"[A-Za-z0-9_-]+", client["id"]):
+            print(client["name"], "unsupported client ID")
+            continue
+        path = "clients/" + client["id"]
+        matches = hosts.intersection(urlsplit(url).netloc for url in client["callbackURLs"] or []
+                                     if url.startswith("https://"))
+        origin = "https://" + next(iter(matches)) if len(matches) == 1 else None
+        current = client["launchURL"] or ""
+        retired = re.fullmatch(r"https://[a-z0-9-]+\.stinkyboi\.com", current) and urlsplit(current).netloc not in hosts
+        if not current or retired:
+            if origin:
+                api(path, "PATCH", {"launchURL": origin})
+            else:
+                print(client["name"], "no unique HTTPS ingress")
+        if not client["hasLogo"] and not client["hasDarkLogo"]:
+            upload_icon(api, path, client["name"], origin)
+
+
+def collection(request, path):
+    page = request(path + "?pagination%5Blimit%5D=100")
+    for number in range(2, page["pagination"]["totalPages"] + 1):
+        page["data"].extend(request(f"{path}?pagination%5Blimit%5D=100&pagination%5Bpage%5D={number}")["data"])
+    return page
 
 
 def password(namespace, name, key="password"):
@@ -97,13 +185,13 @@ def provision_client(api, app, secret, expected, names, callbacks):
     }
     if app != "grafana":
         desired["tokenSigningAlg"] = "RS256"
-    if not any(c["id"] == client_id for c in api("clients")["data"]):
+    if client_id not in {c["id"] for c in api("clients")["data"]}:
         created = api("clients", "POST", desired)
         initial = created.get("createdSecret")
         if initial:
             api(path + "/secrets/" + initial["id"], "DELETE")
     client = api(path)
-    if any(client.get(k) != v for k, v in desired.items()):
+    if not desired.items() <= client.items():
         raise ValueError("Unexpected client configuration")
     if not client.get("allowedUserGroups"):
         api(path + "/allowed-user-groups", "PUT", {"userGroupIds": group_ids})
@@ -121,6 +209,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--approved-user", action="append", type=UUID, default=[])
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--sync-launcher", action="store_true")
     mode.add_argument("--seerr", action="store_true")
     mode.add_argument("--adguard", action="store_true")
     mode.add_argument("--uptime-kuma", action="store_true")
@@ -131,9 +220,11 @@ def main():
     args = parser.parse_args()
     key = password("pocket-id", "pilot-bootstrap")
 
-    def api(path, method="GET", payload=None):
+    def request(path, method="GET", payload=None, *, image=None):
         # Use stdin for the key and body. Never follow redirects with the key.
         config = f'header = "X-API-Key: {key}"\n'
+        if image:
+            config += "form = " + json.dumps("file=@" + image + ";type=image/png") + "\n"
         if payload is not None:
             config += "json = " + json.dumps(json.dumps(payload)) + "\n"
         result = subprocess.run([
@@ -144,6 +235,11 @@ def main():
         if code not in ("200", "201", "204"):
             raise ValueError(f"{method} {path.split('/')[0]} failed with HTTP {code}")
         return json.loads(body) if body else None
+
+    def api(path, method="GET", payload=None, *, image=None):
+        if method == "GET" and path in ("clients", "users", "user-groups?limit=100"):
+            return collection(request, path.partition("?")[0])
+        return request(path, method, payload, image=image)
 
     # Bind to the original setup subject even if other admins are added.
     owner = subprocess.check_output([
@@ -157,6 +253,14 @@ def main():
     users = [u for u in api("users")["data"] if u["id"] == owner]
     if len(users) != 1 or not users[0]["isAdmin"] or users[0].get("disabled"):
         raise ValueError("Expected the original enrolled administrator")
+    if not args.sync_launcher:
+        if not ACCESS:
+            raise ValueError("Registration requires the client access policy")
+        register_selected(api, args, owner)
+    sync_launcher(api)
+
+
+def register_selected(api, args, owner):
     expected = {
         "infrastructure-admins": {owner},
         "media-admins": {owner},
