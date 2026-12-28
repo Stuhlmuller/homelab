@@ -25,6 +25,13 @@ inputs = {
       use_proxy_reader = true
       source_paths     = ["clusters/homelab/apps/cert-manager/values-v1.20.3.yaml"]
       helm             = { name = "cainjector.image.repository", tag = "cainjector.image.tag" }
+      }, {
+      alias            = "startupapicheck"
+      image_name       = "harbor.stinkyboi.com/proxy-quay/jetstack/cert-manager-startupapicheck:v1.20.5"
+      source_paths     = ["clusters/homelab/apps/cert-manager/values-v1.20.3.yaml"]
+      use_proxy_reader = true
+      force_update     = true
+      helm             = { tag = "startupapicheck.image.tag" }
     }]
   }
   spec = {

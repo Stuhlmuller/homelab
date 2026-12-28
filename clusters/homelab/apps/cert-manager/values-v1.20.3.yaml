@@ -80,4 +80,4 @@ startupapicheck:
   enabled: true
   image:
     repository: harbor.stinkyboi.com/proxy-quay/jetstack/cert-manager-startupapicheck
-    digest: sha256:b4bae38cb212019236d1ce1ee553c5d4cff18483f1ced186bd59aaa3518f0883
+    tag: v1.20.5@sha256:b4bae38cb212019236d1ce1ee553c5d4cff18483f1ced186bd59aaa3518f0883

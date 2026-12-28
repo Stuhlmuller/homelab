@@ -37,6 +37,13 @@ inputs = {
       source_paths     = ["clusters/homelab/apps/prometheus/values.yaml"]
       use_proxy_reader = true
       helm             = { tag = "prometheusOperator.prometheusConfigReloader.image.tag" }
+      }, {
+      alias            = "webhook-certgen"
+      image_name       = "harbor.stinkyboi.com/proxy-ghcr/jkroepke/kube-webhook-certgen:1.8.2"
+      source_paths     = ["clusters/homelab/apps/prometheus/values.yaml"]
+      use_proxy_reader = true
+      force_update     = true
+      helm             = { tag = "prometheusOperator.admissionWebhooks.patch.image.tag" }
     }]
   }
   spec = {
