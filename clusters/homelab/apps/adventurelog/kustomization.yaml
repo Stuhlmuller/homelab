@@ -18,6 +18,9 @@ resources:
   - countries.yaml
   - server.yaml
   - route.yaml
+configMapGenerator:
+  - name: adventurelog-settings
+    files: [homelab_settings.py]
 replacements:
   - source:
       kind: Deployment

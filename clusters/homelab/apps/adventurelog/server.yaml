@@ -85,6 +85,7 @@ spec:
             requests: {cpu: 150m, memory: 320Mi}
             limits: {cpu: "1", memory: 1Gi}
           volumeMounts: &mounts
+            - {name: settings, mountPath: /etc/adventurelog, readOnly: true}
             - {name: credentials, mountPath: /run/credentials, readOnly: true}
             - {name: tmp, mountPath: /tmp}
             - {name: run, mountPath: /run}
@@ -95,7 +96,17 @@ spec:
         - name: adventurelog
           image: *image
           command: *launch
-          args: [supervisord, -c, /aio/supervisord.conf, -l, /tmp/supervisord.log, -j, /tmp/supervisord.pid]
+          args:
+            - env
+            - PYTHONPATH=/etc/adventurelog
+            - DJANGO_SETTINGS_MODULE=homelab_settings
+            - supervisord
+            - -c
+            - /aio/supervisord.conf
+            - -l
+            - /tmp/supervisord.log
+            - -j
+            - /tmp/supervisord.pid
           workingDir: /code
           securityContext: *restricted
           env: *environment
@@ -111,6 +122,8 @@ spec:
             limits: {cpu: "2", memory: 2Gi}
           volumeMounts: *mounts
       volumes:
+        - name: settings
+          configMap: {name: adventurelog-settings}
         - {name: tmp, emptyDir: {}}
         - {name: run, emptyDir: {}}
         - {name: logs, emptyDir: {}}
