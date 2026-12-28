@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:0608d84b8d2b7d5e3dedd677d56dd499bfe7990f2c918109180043efa7508f2d",
+  "pageVersion": "sha256:67266e95e728ae22e96d1191f6d86b11414e2f036e5bbef83cf2e7facffc899e",
   "claims": [
     {
       "id": "claim_7ca3093989c54392a59aa3da83066a09",
@@ -375,10 +375,40 @@
           "version": "repo-lines-v1:sha256:f3b03def584d0993cb0f35577a278754d1bc36b0630bd400b1dd58987f399c4c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEyZjNhMWZiNzY4Y2ZlYzhhYzQyOWI3YTlkZjIyODA4NWRjMzQ4Mjc1ZjFjOWExYWZjMWE4NzEzNzY1MDg3NjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRjYjljMWE1MDBhYzBjOTU5MTQyNzc1MDY3MTZkNmY5YTU2YjE4M2IwN2UyMmQ4YzljNmFlYjQxYjdlMWY5YzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkzYjhjOWM0YjRjOWI1NjBiYmY4NmQ5Y2UzY2YxZDgwY2EyZGFhYWNlNTJlMTQ5M2JmMzk4YTQzMDFiYWIzNmYifQ"
         }
       ]
+    },
+    {
+      "id": "claim_a586f99a182945449ce09b2a8d0de459",
+      "statement": "AFFiNE has paused Kustomize targets for the GHCR app proxy, DHI pgvector and Docker Hub Redis.",
+      "evidence": [
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/affine/stack.hcl#L10-L28",
+          "version": "repo-lines-v1:sha256:0866f491d5133decd38f30527f9939bfacf398ef82c5a44a7e56c89209dea7dc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVjYjE5NzVkMjY5MjNjMjEwYjllNGRhZTJiM2NjODQ4ZjIyOTUzMTMxYzNjMDA5MTRkNmUzZTA3NjBmOTA5MGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJkMGVlZGY3NGViODU4NjNiNzQ2MzdkYjkwZjMyYjVlOGM4N2M0YzY0OTg2YjA5ZmJiYTgwYjQwMTE3NTk4M2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU2Mjg3YzIxZTgzZjkyYmNhODkxZDI3NTdlNzgwOTkxZjI5YWJkNDdiYWUyODEyOWUzZTgyM2NkODkxZThhNzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFkMjQzMTQ1MDJmYmQwYjNiNjFhNzdiODJkMDFhMWE3YTYxMjkyMzc0NzE1MTMyMjc5NDU2MzQ4OTk1NzQwNDcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e4c5ab5f8bb84b51aad15c89bf30e86c",
+      "statement": "Immich has distinct Kustomize targets for server, PostgreSQL and Valkey.",
+      "evidence": [
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/immich/stack.hcl#L20-L36",
+          "version": "repo-lines-v1:sha256:24a05bc3522b9eb34415f8a3bf8ee0bab5bd87423c0525e2b689abf6202b4122:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlOTYxNTIxNjA5NzRiMjE5NDc0NzdkOGFmYWFkNTcyNDNhN2Q0M2IxMTAwZGU1YjUxMzI2NDk1ZjRjY2UxMTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYzNzY5ZmZlM2NhNWI4NWU0NGQ2MjI4MTczMWNjOGMzNjNkNWNiNzg1OGM5YmYwOWEwNTlkM2RiMGIzMzU5NjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE3ZWQ4NDU0YmRmMzQyMTc3YTFhNDI5ZTZkNzFhZjI2NTVmOGVlMzJmYWMzODM3NTRkODdjNDllNGI0MTIxZjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFkMjQzMTQ1MDJmYmQwYjNiNjFhNzdiODJkMDFhMWE3YTYxMjkyMzc0NzE1MTMyMjc5NDU2MzQ4OTk1NzQwNDcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d04ae4cafe8c494283e4e12b53ee7f6d",
+      "statement": "Uptime Kuma tracks the Harbor DHI proxy on 2-debian13.",
+      "evidence": [
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/uptime-kuma/stack.hcl#L9-L16",
+          "version": "repo-lines-v1:sha256:136f7a0422203d4417aed11ffe43336ef1e88c64a348d046ea441f9ddabda0e1:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWY1Y2QyZTc1ZDdiOTVmYzVhZjAxYjBkYTYyZTE4MzI0ZmM5MmU3NDJkODc2MTQ2N2Y4NTg2NmExMzYwMTU3NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTg3N2Q4OWQyMWNmMjRkMzA5YmUwMGQ3YjBlYzUyOTJjOTJiMzhiMTIwMzkwNzYwNjU3YjMxMDM1MTFjMjBhZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTUwNjc2YTU1OWJhZTIyM2I5M2Y0NDg0YTMxOTdjMjJlYTZmNGQzMzRjODAyZWQxNWUxNTY4ZjM4NDg5ZTFkOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzk3MzFkOWU1YzIwNzdlZTRlMDdjZjAyMmFhOTM3YmZiNmM4NDQ3Nzc2MGJjNDFmNjI1ODU0MjRlZjJkOTA3YyJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-28T08:13:17.023Z"
+    "at": "2026-12-28T09:47:16.736Z"
   }
 }
