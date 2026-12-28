@@ -57,8 +57,8 @@ nginx:
     istio.io/dataplane-mode: ambient
     homelab.stuhlmuller.dev/descheduler: portable
   image:
-    repository: harbor.stinkyboi.com/homelab/dhi/nginx
-    tag: 334e49036ea86284b106208690398f44439885d67980f28833c3ad8f5cff9043@sha256:334e49036ea86284b106208690398f44439885d67980f28833c3ad8f5cff9043
+    repository: harbor.stinkyboi.com/proxy-dhi/nginx
+    tag: 1-debian13@sha256:334e49036ea86284b106208690398f44439885d67980f28833c3ad8f5cff9043
   serviceAccountName: harbor-nginx
   replicas: 2
   podDisruptionBudget:
@@ -87,7 +87,7 @@ portal:
     istio.io/dataplane-mode: ambient
     homelab.stuhlmuller.dev/descheduler: portable
   image:
-    repository: harbor.stinkyboi.com/homelab/dhi/harbor-portal
+    repository: harbor.stinkyboi.com/proxy-dhi/harbor-portal
     tag: 2-debian13@sha256:27b77b74abadaabf6d970834e5b37ca325c6a55b3e6be1fda17ddd73e5db3ced
   serviceAccountName: harbor-portal
   replicas: 2
