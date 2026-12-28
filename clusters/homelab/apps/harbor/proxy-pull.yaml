@@ -120,6 +120,7 @@ metadata:
     argocd.argoproj.io/sync-wave: "-4"
 automountServiceAccountToken: false
 imagePullSecrets:
+  - name: harbor-proxy-dhi-pull
   - name: harbor-pull
 
 ---
@@ -132,6 +133,7 @@ metadata:
     argocd.argoproj.io/sync-wave: "-4"
 automountServiceAccountToken: false
 imagePullSecrets:
+  - name: harbor-proxy-dhi-pull
   - name: harbor-pull
 
 ---
