@@ -36,6 +36,8 @@ kind: ServiceAccount
 metadata:
   namespace: cordium-storage
   name: cordium-local-path-helper
+imagePullSecrets:
+  - name: harbor-proxy-dhi-pull
 automountServiceAccountToken: false
 ---
 apiVersion: networking.k8s.io/v1
