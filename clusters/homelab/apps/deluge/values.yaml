@@ -95,7 +95,7 @@ controllers:
         resources:
           requests:
             cpu: 200m
-            memory: 128Mi
+            memory: 64Mi
           limits:
             cpu: 300m
             memory: 256Mi
@@ -215,7 +215,7 @@ controllers:
         resources:
           requests:
             cpu: 450m
-            memory: 384Mi
+            memory: 320Mi
           limits:
             cpu: 600m
             memory: 768Mi
@@ -274,7 +274,12 @@ controllers:
               periodSeconds: 30
               timeoutSeconds: 30
       browser:
-        command: [python3, -B, /browser/gateway.py]
+        command:
+          - /bin/sh
+          - -ec
+          - |
+            curl -fsS --retry 180 --retry-delay 10 --retry-connrefused --max-time 5 -o /dev/null http://127.0.0.1:8112/
+            exec python3 -B /browser/gateway.py
         securityContext:
           allowPrivilegeEscalation: false
           runAsGroup: 1000
@@ -293,8 +298,9 @@ controllers:
             enabled: true
             custom: true
             spec:
-              tcpSocket:
-                port: 8113
+              exec:
+                command: [curl, -fsS, --max-time, "5", -o, /dev/null, http://127.0.0.1:8113/js/gateway.js]
+              timeoutSeconds: 10
       port-config:
         env:
           DELUGE_INCOMING_PORT: "5983"
@@ -351,8 +357,7 @@ persistence:
           - path: /config
             readOnly: true
         browser:
-          - path: /config/hostlist.conf
-            subPath: hostlist.conf
+          - path: /config
             readOnly: true
   browser:
     enabled: true
