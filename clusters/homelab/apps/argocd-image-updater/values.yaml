@@ -6,7 +6,7 @@ crds:
 
 replicaCount: 1
 podLabels:
-  homelab.rst.io/promotion-revision: immich-recovery-v1
+  homelab.rst.io/promotion-revision: webhook-proxy-v1
   istio.io/dataplane-mode: ambient
 imagePullSecrets:
   - name: harbor-proxy-quay-pull
@@ -16,7 +16,7 @@ image:
   pullPolicy: Always
   tag: v1.5.1@sha256:7f85ddf6089fe61be3b7e05f3d9d3aa9376076a884e83477d6249784e00305f9
 extraArgs:
-  # Harbor imports exact stable tags every ten minutes.
+  # Check registered channels every ten minutes.
   - --interval=10m
   - --registries-conf-path=/promotion/registries.conf
 config:

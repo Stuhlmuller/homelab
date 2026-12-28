@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:3358c7eae5be13e8af377731b398b51fe1183b32155ee0b88deee2139072a201",
+  "pageVersion": "sha256:6887460336678378779ab6e1b574b9151847bad6566b77d2b4ce2f9f7c64fef0",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
@@ -142,7 +142,7 @@
       "evidence": [
         {
           "resource": "repo://IaC/homelab/us-west-2/apps/platform-image-policy/stack.hcl",
-          "version": "repo-file-v1:sha256:8450777503eaef64742eff5dda119bcf473d07fdc92b58b8ba2361dd61fe6a3d"
+          "version": "repo-file-v1:sha256:b43e9fbd9998d0e4865f404ff5fac6f6bf0bc4ec099553c8e36cae873d733ed7"
         },
         {
           "resource": "repo://clusters/homelab/platform/image-policy/binding.yaml",
@@ -765,6 +765,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T19:33:02.934Z"
+    "at": "2026-12-28T04:16:15.206Z"
   }
 }

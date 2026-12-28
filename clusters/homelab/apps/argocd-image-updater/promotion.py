@@ -631,7 +631,13 @@ def media_digest(name, candidate, headers=None):
 # A tag resolves to a single digest for every active consumer, including
 # init containers. Unknown consumers must declare their recovery requirements.
 PYTHON = "proxy-dockerhub/library/python"
-PYTHON_HELPERS = {"adguard", "argocd-image-updater", "devlake", "platform-storage"}
+PYTHON_HELPERS = {
+    "adguard",
+    "argocd-image-updater",
+    "devlake",
+    "platform-image-policy",
+    "platform-storage",
+}
 SHARED = {
     "proxy-ghcr/cloudnative-pg/postgresql": {
         "litellm-postgres",

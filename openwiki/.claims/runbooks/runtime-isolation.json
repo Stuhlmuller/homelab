@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f9e6d7e8ade2f31b64f702cdcd5eb41d7e7094fe650f4f9abf15fbc23dfbb102",
+  "pageVersion": "sha256:76ce4e00db94e79fda8eedcd4b5a3258df80f9c3c5fbb3870ca6602b0f600542",
   "claims": [
     {
       "id": "claim_fd1f1361d5be4385a2e8ab5f8467f033",
@@ -41,12 +41,12 @@
       "statement": "The image rewrite webhook requests two replicas without automatic service account token mounts and fails closed.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/platform/image-policy/image-rewrite.yaml#L175-L186",
+          "resource": "repo://clusters/homelab/platform/image-policy/image-rewrite.yaml#L177-L188",
           "version": "repo-lines-v1:sha256:4ab50e18ae91eefb1d43843b55473e9e2efd9f183138e03b6940e12ba337af65:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRiMGJjMWY5ZGIyYTMyMmUyNzRkMmQ2ZDM2ZTgxZmQxMDM3YjE2OTIxNGU5YTdhMDFkMjdlNzQ4NGMxOGMyODMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4NmU1MzJmZjliNWMxZGNlNjZjZTliN2E3ODYzYmY3YWRlM2Q1NDI2NjA2NGNhZTIyZmMyNGE2OWQxMjJjNjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVmZjdhMWE3ZmYxMjA2NzcxMzY3ZDZlZGRmYTZlNGQ1YTgxYjg4ZTUzOTZlYzRkY2UxOWQ4ZjczZjcyYTM5NzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcxNTQ1NDNmOTViMThkOTczODg4NmE5MDQ2YjY5ZTU5NGNiMGQ0MGVhYmExNGY3MTRiM2ZlODk4MjM1YmM3NTEifQ"
         },
         {
-          "resource": "repo://clusters/homelab/platform/image-policy/image-rewrite.yaml#L69-L106",
-          "version": "repo-lines-v1:sha256:e9b609d41b9d0b1bdb4da17798bcbeaa1fcbc44a0689ad178a24565709281fe1:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyNWQ1OGEyNDk1NDA1NWRiODVmOTk5NDdmNzcwOTkzM2FlMGVjMmY4MTc0ZGFmODU4MTZkZjg3ZTE2NzE4ZmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1NTY1ZTAwOWI5NDhjM2U0Y2RkNDRlNTE0ZDgzYTkzY2I3NjVkNGZmYzQ3YTFlY2MzNTI4YTIxZGJhNmM2YTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ1NGMyZmU0OTg3ZDc0MDk5ZjdjZDRkM2IzNjZmMjUwMzAyMjk2YjY1YWVkOGQ1MjY4ZWNiOTg3MmI3ZDVkMWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ2MWVlODMxYzQyN2ZjNGU3NzQ1MjMyN2RjZWY0YmQ2MmYyZjNmMmMwMTQ0MmZiMDhjNGIzMDU3NjhjNjEwZjQifQ"
+          "resource": "repo://clusters/homelab/platform/image-policy/image-rewrite.yaml#L69-L108",
+          "version": "repo-lines-v1:sha256:4c97336f049b6084e33f7576e507e22f593f22c723ad55e80ef8a7b64d00ea11:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyNWQ1OGEyNDk1NDA1NWRiODVmOTk5NDdmNzcwOTkzM2FlMGVjMmY4MTc0ZGFmODU4MTZkZjg3ZTE2NzE4ZmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1NTY1ZTAwOWI5NDhjM2U0Y2RkNDRlNTE0ZDgzYTkzY2I3NjVkNGZmYzQ3YTFlY2MzNTI4YTIxZGJhNmM2YTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ1NGMyZmU0OTg3ZDc0MDk5ZjdjZDRkM2IzNjZmMjUwMzAyMjk2YjY1YWVkOGQ1MjY4ZWNiOTg3MmI3ZDVkMWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ2MWVlODMxYzQyN2ZjNGU3NzQ1MjMyN2RjZWY0YmQ2MmYyZjNmMmMwMTQ0MmZiMDhjNGIzMDU3NjhjNjEwZjQifQ"
         }
       ]
     },
@@ -63,6 +63,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T07:03:58.984Z"
+    "at": "2026-12-28T04:16:15.206Z"
   }
 }

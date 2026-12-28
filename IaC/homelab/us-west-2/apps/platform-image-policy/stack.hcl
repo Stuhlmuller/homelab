@@ -1,5 +1,5 @@
 locals {
-  image  = "harbor.stinkyboi.com/mirror/library/python"
+  image  = "harbor.stinkyboi.com/proxy-dockerhub/library/python"
   shared = read_terragrunt_config(find_in_parent_folders("stack-defaults.hcl")).locals
 }
 
@@ -9,10 +9,11 @@ inputs = {
   image_update = {
     paused = false
     images = [{
-      alias        = "webhook"
-      image_name   = "${local.image}:alpine"
-      source_paths = ["clusters/homelab/platform/image-policy/image-rewrite.yaml"]
-      kustomize    = { name = "harbor.stinkyboi.com/mirror/docker.io/library/python" }
+      alias            = "webhook"
+      image_name       = "${local.image}:alpine"
+      source_paths     = ["clusters/homelab/platform/image-policy/image-rewrite.yaml"]
+      use_proxy_reader = true
+      kustomize        = { name = local.image }
     }]
   }
   spec = {
