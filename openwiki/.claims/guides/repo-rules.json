@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:cf03a2de85240097337264c70acac7a750bbf0650257cc0cb39ed4d5fe37f48a",
+  "pageVersion": "sha256:5a0e935a9f244ee8e4b8d762d91d1109d254007c22118b8a8c3e39e87bd59d04",
   "claims": [
     {
       "id": "claim_4fc0664b43324f05af2bdc93441f9a1c",
@@ -57,10 +57,20 @@
           "version": "repo-lines-v1:sha256:c28e2ee0892c6f7fda99ea0a1190dae9585fa54471a22c6ce19f99c751e3d764:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzUzNWQ3N2IzMjM3MTU3ZDM2OGM5MDg1MTA4N2VhMGIxYTExMjkyOTIyNzE1NzZiZTNlNmFmMzc0ZjM3M2MxYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdlNTc4OGQ1ZDlkNzNkMjRhODFkYmMwYTVhNzRiZmE4MmM5YzNiM2FmOTllNTJhZjc5NmU5MGI0NjhhOGEzZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDBkZWQxZDRiYzc0NmIwYTIxNmE3ODllNmY0ZjRmMzNkZDk2YWRiZDM2YjQyNDEyM2ZkMmI3ZWE2NGM3NzRiZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTI0YzgzZjM0YmZlNDNlOTY3ZmY4ZWYyNWYyZTk3YzcyZTFkMjFkMDkyN2NhMDFkYjQyOGFmMTc1NTdlZTUxYSJ9"
         }
       ]
+    },
+    {
+      "id": "claim_646eda633bb64c56bd8c6fd171bf3b3d",
+      "statement": "The tokenless harbor-valkey ServiceAccount references the DHI proxy reader and harbor-pull for rollback.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/harbor/proxy-pull.yaml#L69-L79",
+          "version": "repo-lines-v1:sha256:f0a8bc4ae31c78cb22c1c6db207f98b503d53cc707d1b156ae4103a76a445627:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3NmFlMTQyNDI4ZTc1NGI2N2Q3ZDZlM2RmZGJlMWI0NDhmMGJhYzM1NWQ4ZmEyNGVjOTQ3MWUyMWQ5MGI0MzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEwZTNkZmRiYmNhNGUwMzdkZjE1M2ZkZjBlZTk4Zjk4MDEyMDBjNzkwNzY5ZjA5NWI2M2VkNGFiMDViNjZhMDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkZWZlNjUwZmMwN2RmMjc5NjZhYzVjZTM4MWZhMGZkYzQ0ZWM3NTdmZjJiMmFmY2RiMTQxYmJlYTgyZTQzNzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk3OWU0ODM4MzAwYzI0ZjFmYWZhNmE2N2Y3MmQyNTdiZWFjZTY3ODA2YTNmYjExMTE0ZGIyYWIxOGY3MDgyZmMifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-28T08:04:56.128Z"
+    "at": "2026-12-28T09:13:55.425Z"
   }
 }
