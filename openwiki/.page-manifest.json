@@ -16,11 +16,11 @@
       "completedRunId": "e7d2a2e4-280b-46e8-878d-02ce8a4a51f9"
     },
     "/openwiki/architecture/cluster-topology.md": {
-      "gitHead": "1a16575dc6cb379b184c0bc9804519f4bc200831",
-      "sourceFingerprint": "sha256:650c9635fa617869beaf0ba4b7329aca1a843733c76a3a926c724576b88ddd39",
-      "pageVersion": "sha256:b75e8ad78360a6f6e7ebec157737910ef4ce77a210a32ef1b9a850e058dc8478",
-      "completedBy": "codex",
-      "completedRunId": "2a31c1bc-7629-4621-aa30-3dd87458a4a1"
+      "pageVersion": "sha256:cbf2b3cafa54fc8681cce1c933a2ec99898e3582f55a462c2af915c62597d3ac",
+      "completedBy": "unknown",
+      "completedRunId": "f1912712-b386-460a-ac73-7f6cc3ea15fb",
+      "gitHead": "df0daa539baf7d1e197d8c420044ed1f7233c1e9",
+      "sourceFingerprint": "sha256:1a98004347238dd0d4fd477188eb269a5940cd64a624ba2cb7fbab1b476f29eb"
     },
     "/openwiki/architecture/gitops-flow.md": {
       "gitHead": "fefe5552c4d7aa484746c9819ec13895d3fb6df6",
@@ -135,11 +135,11 @@
       "completedRunId": "670cf927-a59e-45fc-a428-7c83111964e5"
     },
     "/openwiki/guides/repo-rules.md": {
-      "pageVersion": "sha256:4d7fbc6f54d3fb99fe805f3be6c5f4a211eb178fff238339f6f70dabe414f3ce",
+      "pageVersion": "sha256:d176bef87e02976d153ae375d4b895ecdb59f7c33f21ac4ef867e03b51d035c4",
       "completedBy": "unknown",
-      "completedRunId": "03137bb7-d2e5-4a52-8771-e5dab41d3609",
-      "gitHead": "88ed3bf9f5460e3027c0e3b904a12a3b62dcebf0",
-      "sourceFingerprint": "sha256:2548a3cfb767879fc17b0a54a0170ee3552dd23da5034969ba3d2ad3c21cb29c"
+      "completedRunId": "f1912712-b386-460a-ac73-7f6cc3ea15fb",
+      "gitHead": "df0daa539baf7d1e197d8c420044ed1f7233c1e9",
+      "sourceFingerprint": "sha256:1a98004347238dd0d4fd477188eb269a5940cd64a624ba2cb7fbab1b476f29eb"
     },
     "/openwiki/guides/rollback-argocd-apps.md": {
       "gitHead": "f4a0239f84301384b4d4c666aaae64c68e5d8d97",
@@ -247,11 +247,11 @@
       "completedRunId": "c673c990-53ff-45a8-83f3-82cc417c17be"
     },
     "/openwiki/operations/harbor-oci.md": {
-      "pageVersion": "sha256:3506e02e3464ea2b5e623aa2fe4a61068a35890026babc200896473cd8d5b371",
+      "pageVersion": "sha256:5ba350074623060ef17f395cda42be3581ad975fdb865c3db387607dbfc02503",
       "completedBy": "unknown",
-      "completedRunId": "03137bb7-d2e5-4a52-8771-e5dab41d3609",
-      "gitHead": "88ed3bf9f5460e3027c0e3b904a12a3b62dcebf0",
-      "sourceFingerprint": "sha256:2548a3cfb767879fc17b0a54a0170ee3552dd23da5034969ba3d2ad3c21cb29c"
+      "completedRunId": "f1912712-b386-460a-ac73-7f6cc3ea15fb",
+      "gitHead": "df0daa539baf7d1e197d8c420044ed1f7233c1e9",
+      "sourceFingerprint": "sha256:1a98004347238dd0d4fd477188eb269a5940cd64a624ba2cb7fbab1b476f29eb"
     },
     "/openwiki/operations/monitoring-resource-requests.md": {
       "gitHead": "2eeaf952912e18cb6977bdd30be5e885ddb72eca",

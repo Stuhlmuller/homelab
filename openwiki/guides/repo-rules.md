@@ -15,7 +15,7 @@ sources:
 generated: { by: "codex", at: "2026-12-26T11:07:41.164Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-28T07:45:01.360Z
+    at: 2026-12-28T07:55:38.362Z
 ---
 
 # Repo CI/CD Rules
@@ -191,8 +191,9 @@ release locally. Revert only the server override through review if needed.
 
 ### Argo CD application controller recovery
 
-`controller.image.repository` selects the Harbor mirror for both StatefulSet
-ordinals. Verify an independent recovery copy and a matching Harbor digest
+Both ordinals use the hosted DHI proxy when the Argo CD pin matches.
+Local recovery and mismatched pins retain the Harbor mirror.
+Verify an independent recovery copy and a matching Harbor digest
 on each eligible node before the change. Check the rendered StatefulSet
 and live `podManagementPolicy`, update strategy and partition. Require
 `OrderedReady`, `RollingUpdate` and partition zero. Preserve the replica

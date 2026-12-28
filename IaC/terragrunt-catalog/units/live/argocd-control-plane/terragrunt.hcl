@@ -252,17 +252,17 @@ inputs = {
         }
       }, local.hosted_proxy)
 
-      controller = {
-        podLabels           = local.ambient_pod_labels
-        replicas            = 2
-        podManagementPolicy = "Parallel"
-        metrics             = local.argocd_metrics
+      controller = merge({
+        podLabels = local.ambient_pod_labels
+        replicas  = 2
+        # Chart 9.5.15 relies on the StatefulSet default OrderedReady.
+        metrics = local.argocd_metrics
         # Reserve a baseline for both shards. Cache use is uneven, so leave memory uncapped.
         resources = { requests = { cpu = "500m", memory = "256Mi" } }
         podAnnotations = {
           "homelab.stuhlmuller.dev/sync-timeout-revision" = "v2"
         }
-      }
+      }, local.hosted_proxy)
 
       repoServer = {
         podLabels = local.ambient_pod_labels

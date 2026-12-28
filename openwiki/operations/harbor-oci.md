@@ -55,7 +55,7 @@ sources:
 generated: { by: "codex", at: "2026-12-27T05:09:33.144Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-28T07:45:01.360Z
+    at: 2026-12-28T07:55:38.362Z
 ---
 
 # Harbor Private OCI Registry
@@ -201,7 +201,8 @@ TLS and Dex redirect separately from the repository comparison. Direct
 Kubernetes and Helm access remain the recovery path during server downtime.
 
 The two [application controller replicas](../guides/repo-rules.md#argo-cd-application-controller-recovery)
-use the recovery mirror. Check the effective StatefulSet rollout order,
+use the DHI proxy on hosted applies with a matching pin. Local recovery
+and mismatched pins use the mirror. Check the StatefulSet rollout order,
 both ordinals and a fresh Git comparison. A healthy UI alone cannot establish
 controller recovery.
 
