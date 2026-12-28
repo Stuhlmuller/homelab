@@ -59,6 +59,10 @@ inputs = {
     "/homelab/harbor/ecr-pull/access-key-id",
     "/homelab/harbor/ecr-pull/secret-access-key",
     "/homelab/litellm/bedrock-credentials",
+    "/homelab/syncstorage/master-password",
+    "/homelab/syncstorage/postgres-admin-password",
+    "/homelab/syncstorage/postgres-app-password",
+    "/homelab/syncstorage/restic-password",
   ]
 
   parameters = merge(values.identity_parameters, {
