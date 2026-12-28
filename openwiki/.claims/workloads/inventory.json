@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:45b342410241eb84d37550ff34f1f626077865822a26d0956908aa658de618f1",
+  "pageVersion": "sha256:eed8b7d05abda369938168647f4a49cc0f3a1edb8d1bad05f25b9c80fea5a063",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
@@ -761,10 +761,20 @@
           "version": "repo-lines-v1:sha256:888bfdb60a500523b288a2f290598ae3f0f6425ea330028f033074bcf5493375:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMzOTQ1M2NkMDcxMWQ5NDhmY2M4NTUwYmZmNzM5NDcyNDUwMmQzYWRiMzJjMTlkNzhiYjg5YTYwYmE1MjQ3NDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3MDc5ODNmMDRhZjUxMWVkZjg4OTNjYTNmMGVlMTdiMGVmMjY3ZjNmOWQ3ZmYxOThiN2ZjYzgyY2I1ZDE3ZDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUxMTllOGUzNDRjN2M1NzQxOWFiM2MzMzZmNjNiMzI2MzQ0YzFkNmQ1NzkxMTM3NDM2MTA4NWJhNmRkMmQzNzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAyM2RmNTExMGM2ZDMwOWIwYWY2OGNhMDIwM2YzMmIxNmY1YzZmOWU3ZDM3ZDMzY2Y4YTU4MjgyNmJkNThhNzcifQ"
         }
       ]
+    },
+    {
+      "id": "claim_d5fbab24c47c430b9fa0c0612a06b830",
+      "statement": "Crossplane uses chart 2.5.0 in standby with zero core and RBAC manager replicas in Helm values.",
+      "evidence": [
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/platform-crossplane/stack.hcl#L13-L27",
+          "version": "repo-lines-v1:sha256:e2df5b84bb8d3a2fe10fe80eb616a884922e6d2acf9448cd173128f8345996f5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5NWI4YzViZjg2Mzc0MzY3MWRlZjNmNjMwZWIyMzJkNTlhN2E2MzRhMDcwZmM0MzZlZWMzN2E4Njc0ZTZjMzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY2NDRiNGUwOTNlODVmNDUzMTMxY2IzN2NkODJjMjMwMGE3YjgxMGFkNWJiMTM0ZWE1YjllOWU4MWUxNTRlNmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJjZTEwNmVlY2Q1ZGM1YTdlYmRmOGMyMmVhODUxMGM1MTYxZWNkZDNmMDI2YWVjNDAyYzlkNDNlODI0MTlmZDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRkODdhZmIyN2MzZGExNWM0MWE3Yzk0NTdiYjUxMjI0OGMyNDRkNWMxYzZlZjAxMGM3YmFiNzE3MjAyNmQyMTMifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-28T05:47:40.445Z"
+    "at": "2026-12-28T06:16:33.512Z"
   }
 }

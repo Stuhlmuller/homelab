@@ -18,11 +18,9 @@ inputs = {
         helm = {
           releaseName = "crossplane"
           # No packages or compositions installed; retain CRDs/RBAC in standby.
-          parameters = [
-            { name = "replicas", value = "0" },
-            { name = "rbacManager.replicas", value = "0" },
-          ]
           valuesObject = {
+            replicas         = 0
+            rbacManager      = { replicas = 0 }
             imagePullSecrets = ["harbor-proxy-ghcr-pull"]
             image = {
               repository = "harbor.stinkyboi.com/proxy-ghcr/crossplane/crossplane"
