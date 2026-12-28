@@ -37,11 +37,11 @@
       "completedRunId": "8529b822-98b7-4909-9cb7-8a68a8ec7f38"
     },
     "/openwiki/architecture/storage-and-state.md": {
-      "gitHead": "cadf3a7670d7288f400eebd5b89015f646bb289f",
-      "sourceFingerprint": "sha256:95f2bf545600327c2d0f5ffccdaa9fc6e74510070f81e931affdc81a1374e98f",
-      "pageVersion": "sha256:584b50afac9a9a22707158651b85169a5018a1bfa8c4d5e63807b9ba74b31126",
+      "pageVersion": "sha256:97d848e2f720a2562d0a49d470267183d9fe39f78e1d74640de4656e83b6c3b3",
       "completedBy": "unknown",
-      "completedRunId": "95f9800a-7b1f-4855-ba76-fe4071561ca2"
+      "completedRunId": "fb65c203-6d6d-4391-bc33-d3140a932fc8",
+      "gitHead": "a347ae894abae088ff149ba924e550c5a1ad38d5",
+      "sourceFingerprint": "sha256:7a73478df76fca2cc27bfead049fbf2b225596eabe847e26f34a09654f0a5943"
     },
     "/openwiki/evidence/openclaw-enterprise-acceptance.md": {
       "gitHead": "23227e92bf864fa8e4744aa0b23f5802de05d498",
@@ -436,11 +436,11 @@
       "completedRunId": "00a7376b-f13c-4697-9c08-dd8e6bfd595a"
     },
     "/openwiki/runbooks/pocket-id.md": {
+      "gitHead": "cb0db2ce1165abc632d5017b042222f406673d20",
+      "sourceFingerprint": "sha256:d18ca456cff2e6c0b66f3281a8c5a39b45d255c3d18e316f37462b26ab50c2d5",
       "pageVersion": "sha256:ba95ba843548ab62090ae1a6e8a14d36dcc9c2588f8427cc65d23e65af7f3f59",
       "completedBy": "codex",
-      "completedRunId": "15ecfbd3-2d45-43bd-8905-7b8dc8aa04fa",
-      "gitHead": "cb0db2ce1165abc632d5017b042222f406673d20",
-      "sourceFingerprint": "sha256:d18ca456cff2e6c0b66f3281a8c5a39b45d255c3d18e316f37462b26ab50c2d5"
+      "completedRunId": "15ecfbd3-2d45-43bd-8905-7b8dc8aa04fa"
     },
     "/openwiki/runbooks/runtime-isolation.md": {
       "gitHead": "f9fbcb1f740936be93d1be837229969c1e62ce42",
@@ -457,11 +457,11 @@
       "completedRunId": "8529b822-98b7-4909-9cb7-8a68a8ec7f38"
     },
     "/openwiki/runbooks/seerr.md": {
+      "gitHead": "cb0db2ce1165abc632d5017b042222f406673d20",
+      "sourceFingerprint": "sha256:d18ca456cff2e6c0b66f3281a8c5a39b45d255c3d18e316f37462b26ab50c2d5",
       "pageVersion": "sha256:47c23e85a9f5a22621011d2f5d97658353c97aeec3dc9aef5f7ef0b40db63089",
       "completedBy": "codex",
-      "completedRunId": "15ecfbd3-2d45-43bd-8905-7b8dc8aa04fa",
-      "gitHead": "cb0db2ce1165abc632d5017b042222f406673d20",
-      "sourceFingerprint": "sha256:d18ca456cff2e6c0b66f3281a8c5a39b45d255c3d18e316f37462b26ab50c2d5"
+      "completedRunId": "15ecfbd3-2d45-43bd-8905-7b8dc8aa04fa"
     },
     "/openwiki/runbooks/tailnet-ingress.md": {
       "gitHead": "9ca3821e1953c327c3134ab58ae9b227030547bf",

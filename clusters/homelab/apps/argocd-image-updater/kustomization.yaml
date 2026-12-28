@@ -17,6 +17,14 @@ replacements:
     targets:
       - select:
           kind: ImageUpdater
+          name: agentbox-local-path-provisioner
+        fieldPaths:
+          - spec.applicationRefs.0.images.[alias=helper].commonUpdateSettings.pullSecret
+        options:
+          delimiter: /
+          index: 1
+      - select:
+          kind: ImageUpdater
           name: image-updater-canary
         fieldPaths:
           - spec.applicationRefs.0.images.0.commonUpdateSettings.pullSecret

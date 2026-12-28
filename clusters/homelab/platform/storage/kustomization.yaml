@@ -21,6 +21,20 @@ resources:
   - nfs-volume-admission.yaml
 replacements:
   - source:
+      kind: ServiceAccount
+      name: cordium-local-path-helper
+      namespace: cordium-storage
+      fieldPath: imagePullSecrets.0.name
+    targets:
+      - select:
+          kind: ImageUpdater
+          name: cordium-local-path-provisioner
+        fieldPaths:
+          - spec.applicationRefs.0.images.[alias=helper].commonUpdateSettings.pullSecret
+        options:
+          delimiter: /
+          index: 1
+  - source:
       kind: Application
       name: nfs-subdir-external-provisioner
       fieldPath: spec.source.helm.valuesObject.imagePullSecrets.0.name
