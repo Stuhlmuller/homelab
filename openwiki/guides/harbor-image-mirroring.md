@@ -24,6 +24,8 @@ sources:
     resource: repo://clusters/homelab/apps/mastodon/redis.yaml
   - id: openwiki-source-b7405e9378d7ba0db53f8842
     resource: repo://clusters/homelab/apps/mastodon/workloads.yaml
+  - id: openwiki-source-5cd0ad53b3666f8525ff1c75
+    resource: repo://clusters/homelab/platform/envoy-gateway/values.yaml
   - id: openwiki-source-849d359e3ab38b880496cf00
     resource: repo://clusters/homelab/platform/image-policy/images.json
   - id: openwiki-source-328cec1e45e1e9c8afb2dc03
@@ -40,10 +42,12 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/harbor-runtime/stack.hcl
   - id: openwiki-source-d77fd51cfea5b4002c088f34
     resource: repo://IaC/homelab/us-west-2/apps/harbor/stack.hcl
+  - id: openwiki-source-9c3fe2e8035c7eb9d09bfd26
+    resource: repo://IaC/homelab/us-west-2/apps/platform-envoy-gateway/stack.hcl
 generated: { by: "codex", at: "2026-12-27T19:18:57.038Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-28T07:01:16.891Z
+    at: 2026-12-28T07:05:31.134Z
 ---
 
 # Kubernetes images in Harbor
@@ -65,6 +69,14 @@ stays Synced across refreshes and the target names and ownership match.
 External Secrets stages the Docker Hub reader for Envoy Gateway in `envoy-gateway-system`.
 Verify its ownership and an authenticated pull in that namespace before
 changing the controller, certificate Job or generated gateway images.
+
+The Envoy Gateway chart sets the reader globally for the controller,
+certificate Job, generated proxies and optional rate limiter. Image Updater
+tracks the Gateway and Envoy images through the Docker Hub proxy. Keep
+manual sync and check the chart and CRD versions together before adoption.
+The platform maintainers review the inactive rate limiter pin against the
+chart default with each chart upgrade. Verify pull events as well as digests
+because the runtime may report a previous mirror name for identical content.
 
 The AgentBox foundation owns the storage reader because only its pilot
 project can deploy it. Sync that reader before updating the provisioner.

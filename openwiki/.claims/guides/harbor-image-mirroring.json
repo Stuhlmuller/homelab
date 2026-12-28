@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:93ceb0c42d99efec7a1485547c26c6c15f8ea8bcb9063701d35344c71705d7ad",
+  "pageVersion": "sha256:d71f763eb002d7b4939d2dacc2fc7d68b10c2bee979aebda56419a0eca036d5e",
   "claims": [
     {
       "id": "claim_81442342ddfc49fa9db2d62dca214bb7",
@@ -189,10 +189,24 @@
           "version": "repo-lines-v1:sha256:df61122c08a1660352d4d3ea84f45954ae55cdfef5ac5426764dddcc04fe34e5:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVjYTlhZjRjMDU1ZTJiZjE5YzY0YWNmMjMyZWQzZDEzODc2NzY2Y2NjOTliNDQzMzc5N2Y3OWNkNjNhYmExZTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmN2RjMjQ4M2I4ZTE4NGFmNGZiZmJhZjc1N2Y4MTM0ZDQ3M2Q5MDE5Y2M0YWExZjMwNmRkYzY2ZWQ2YjE5YzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFkMDZjY2NlMDViNThjNDNjZjA4YTVmYzQ5ZTk5MWQ3NWQ2MzA2ZjQ5NTI5NmZhMzI0NGY2OWNjNzAwODZkOGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkxZTNhYmNkMTY3MGM4OWUyNTljYzVlZTc0YWE1OTkyMGM5MjQ2MWZiYjk2OWQxNTZlOTQxYTFjYmZiYmUxYWMifQ"
         }
       ]
+    },
+    {
+      "id": "claim_39da9487ca264d3887c131b6d501f111",
+      "statement": "Envoy Gateway configures its Docker Hub proxy pull reader globally. Image Updater tracks the controller and proxy images with scoped credentials while the chart pins the inactive rate limiter.",
+      "evidence": [
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/platform-envoy-gateway/stack.hcl#L13-L30",
+          "version": "repo-lines-v1:sha256:d636cbc37f54307f895fa071aa4334ace43b58f812b497f7f743b7d1daeea7c6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwNjRmZmUxM2E2NDg2MGYwMDFiMTZiNTljODc0MDBlYzE1YjliMjU3MGI2Y2JhNGU3NGE4ZThlYWZlNDQ5NTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI4YTczMDJhMDA2ZTA4OWIwZDMyNGM1NmI1MDY3MmYzYTIzNmMwOGQ1NGJiMGNiZDM0OTRjNWU1ZTk4ZjNmMTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUxMjYzNWIwNjNlOWI1NTgxOGUzYzYzMWU5NjMyNmVkZTRkZTBjYWQwYjQ5N2I0YTYwNjJhZDE5NWM4YjI3ZWEifQ"
+        },
+        {
+          "resource": "repo://clusters/homelab/platform/envoy-gateway/values.yaml#L5-L17",
+          "version": "repo-lines-v1:sha256:c7352280c43997bea205ecbba0c32fc45fcd64d1e17da8e944583192e741c745:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0ZTNlZTk0MGFhZmZlMzgxYzg0NmZjZjIyN2IyMjMzMmZjYThiY2M2MjE5N2M3OTg5YjViY2FjOGQ5MWU0MmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIzYjM2YjYzMWIxNGEwNjcyMjg1YzRmYjVmNTcyMDgxYWQzNmRhOWUxOTdlYTc4OTZjZTM3MzU1OTE4ZWZjM2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJlZDMzNWY4MDU4YTc2ODNiN2NmMzZjN2ExY2E0YTdjODg5ZjVmMTQ0OWE2Yjg0MzkzNDc5MmRlYTExYmQ4YTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk4Nzg2MjY5NmVjNTJkYjY4MTljZDZjNzA1NGJmZGJkODI0NTJkYTMyNWE4ZTE0NDUzNmI4NjM0OTYzY2Q2NjQifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-28T07:01:16.891Z"
+    "at": "2026-12-28T07:05:31.134Z"
   }
 }
