@@ -4,16 +4,18 @@ title: "Home Assistant"
 description: "Home Assistant in the homelab."
 tags: [homelab, operations]
 sources:
+  - id: openwiki-source-6fd08ff21f8e27f91bf5840f
+    resource: repo://clusters/homelab/apps/home-assistant/kustomization.yaml
   - id: openwiki-source-67338dfd492481a17f2180d2
     resource: repo://clusters/homelab/apps/home-assistant/lan.yaml
   - id: openwiki-source-3965af3d6681953a71d72f73
     resource: repo://clusters/homelab/apps/home-assistant/values.yaml
   - id: openwiki-source-5c1dea0d739404e5d25de00c
     resource: repo://clusters/homelab/platform/multus/lan-dhcp.yaml
-generated: { by: "codex", at: "2026-12-26T06:54:58.221Z" }
+generated: { by: "codex", at: "2026-12-28T04:26:44.763Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T07:12:41.562Z
+    at: 2026-12-28T04:26:44.763Z
 ---
 
 # Home Assistant
@@ -26,9 +28,9 @@ The backend remains a ClusterIP on TCP 8123.
 ## Pocket ID
 
 Use the [upstream integration](https://github.com/christiaangoossens/hass-oidc-auth/releases/tag/v1.4.0)
-on the retained config volume. The chart mounts the [login settings](../../clusters/homelab/apps/home-assistant/login.yaml)
+on the retained config volume. The chart mounts the [login settings](../../clusters/homelab/apps/home-assistant/kustomization.yaml)
 and generated client secret read-only in the application container.
-The issuer enforces `home-users`. Keep API tokens, Companion sessions,
+The issuer enforces `homelab-users`. Keep API tokens, Companion sessions,
 webhooks and WebSocket authentication native.
 
 1. On a replacement volume, restore the original owner and verify

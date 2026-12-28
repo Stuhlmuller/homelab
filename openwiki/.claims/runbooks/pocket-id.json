@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:7fa9857586254490b1638947a50e30e0a5164133a1fa8b5b55a06fb24bba33f3",
+  "pageVersion": "sha256:b173252223b3b8634612d41fe7076c6626a47e885e260245df4e20262dad4424",
   "claims": [
     {
       "id": "claim_eebb6e260d1b42ba921ae81721b86b1e",
@@ -52,31 +52,27 @@
     },
     {
       "id": "claim_2c661f65ebae4673ab2e2a8e0117abaa",
-      "statement": "Calibre-Web’s Gateway verifies the Pocket ID audience, requires media-admins membership and forwards the subject as x-calibre-subject.",
+      "statement": "Calibre-Web’s Gateway verifies the Pocket ID audience, requires media-admins or homelab-users membership and forwards the subject as x-calibre-subject.",
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/calibre-web/kustomization.yaml#L38-L62",
-          "version": "repo-lines-v1:sha256:4f7f4eae5348096c5d2c1ce9b2015df2f4fa534b3de7755be4e7ac579d9d5b51:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMzMzc3MzE0NjJjMGYxMjcxYTE2NjEyMzZmOTA0NmMzZWIwOTRlNDgyYjc3NjQ2YTYyNjRjNDExNjZjMWM4Y2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwM2Q2N2VlZmY2MDczMGZlMDYyZDEwODA4NzRmMGJhOTVlNGYxYmMyNDhlNGViMGE4ZDA2YWMzZjYyMzRkNmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZiN2JiMmM3MGMxZjkwMjg5MGY3NTlhODZlYzU2YjMzNjM2MDZmN2UwNTY3MGIxY2RiZTE0MmU0MDZmZmI1ZGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY5YzQwZTMwNThjYzNkNjBlMTNhY2I0NmEzYTViZDFmY2YwYWFiZGUyNzIyZWQ3OGUxNzYxZDA3MWE3ODM3ZDIifQ"
+          "version": "repo-lines-v1:sha256:56f8439eca4193770e88124f70557329b580df93419402dc115f4bb5592f39ed:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMzMzc3MzE0NjJjMGYxMjcxYTE2NjEyMzZmOTA0NmMzZWIwOTRlNDgyYjc3NjQ2YTYyNjRjNDExNjZjMWM4Y2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxNDc5NDliYjI5MmJlMjQ4NWYyOGI3Njg1ZjdiMGZkNTdmMThkMmJlNmQ0ZmQ4NzdlNDFhYTk1OTVhMmFhODkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZiN2JiMmM3MGMxZjkwMjg5MGY3NTlhODZlYzU2YjMzNjM2MDZmN2UwNTY3MGIxY2RiZTE0MmU0MDZmZmI1ZGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY5YzQwZTMwNThjYzNkNjBlMTNhY2I0NmEzYTViZDFmY2YwYWFiZGUyNzIyZWQ3OGUxNzYxZDA3MWE3ODM3ZDIifQ"
         }
       ]
     },
     {
       "id": "claim_ea04fb939f764601bb03a2b4edeebf84",
-      "statement": "Calibre-Web registration restricts the client to media-admins and sets the private OAuth callback with PKCE enabled.",
+      "statement": "Calibre-Web registration restricts the client to media-admins or homelab-users and sets the private OAuth callback with PKCE enabled.",
       "evidence": [
         {
-          "resource": "repo://scripts/pocket-id-clients.py#L72-L75",
-          "version": "repo-lines-v1:sha256:569049cfb0ee094347726a8d313ebb83302f720b738eda66da4a912462745eca:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzBjNTUzOWRkYzAwODBkZTQ4YzA0YmY5Y2ExNzMwZGNlNDA1MDE1MGM5NjdlZTEzNjA1YWNhZTBmMDY2Y2ZjMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODcyMDhkMzRjOWE0YjM1NzczMjA0OGFiNGY4ZDUwODVmYmU5YTUyOTUxYmQ0MjlkMzczODJlNjQ5ZDA4MDU3ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2QzNWVhMTY3OWJhMTZhZjc5NjA4Y2UyZTcyN2E1YzI0YTA3NzY2MDQ3Mzc0NTQyMmRjOTY5Nzc4MjFhOTFmOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTdjMTY3MzE3OTJiYzJiOTg1ZTQ3YWIxYTNhYTY5MjRhOTIyMTk0NDFjMmMwOWM2ZmEzNTA0OTA2ZmRmNWFmYiJ9"
-        },
-        {
-          "resource": "repo://scripts/pocket-id-clients.py#L97-L103",
-          "version": "repo-lines-v1:sha256:e16216c3772bd37ad6681e341c5a808b4792e4e011f11f8374f2f7f8861eb669:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWVlNTZhZWI4YjYxNTYyMjM3ZmE4NTYyM2YzZDQ0NGE3NDFmYzc1ODQyN2IzZDU5NGI0YzkyYzFlYWY0MmNiMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGQxZDBlMjIxMmI5MmVlYWQ0M2E3ZjcyZDBiMTk1MWJmYjExYzE4YmM1NjA1ZWU5YTk3NzY5NTMwZDUwMTBlMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzk4N2U1NmQwMGFhNzYzNjVjMGJhYTIzYzE2MzY3YjY4ZDM2OTIyZGM2NzEzOTc1MTg5MzZiOWMxMGM1ZGYxYSJ9"
+          "resource": "repo://scripts/pocket-id-clients.py",
+          "version": "repo-file-v1:sha256:c9d7c3a48388739e8734bca2e2a5b2f54693130645d3e6d0be06b329a0d1e167"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T18:21:14.848Z"
+    "at": "2026-12-28T04:26:44.763Z"
   }
 }

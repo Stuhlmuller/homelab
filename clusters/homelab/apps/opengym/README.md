@@ -9,7 +9,7 @@ Compass discovers the canonical HTTPRoute.
 
 openGym binds passkeys to `gym.stinkyboi.com`. Keep the hostname and HTTPS
 origin stable when upgrading or restoring. The [API](workload.yaml) uses Pocket ID with the
-`gym-users` group enforced by both the issuer and the API. Follow the
+`homelab-users` group enforced by both the issuer and the API. Follow the
 [profile linking procedure](../../../../openwiki/runbooks/pocket-id.md#opengym)
 before using the provider button on the sign-in page.
 New group members can create a standard profile on first sign-in.

@@ -16,10 +16,10 @@ sources:
     resource: repo://clusters/homelab/apps/uptime-kuma/status-pages/httproute.yaml
   - id: openwiki-source-2920a01be3fb4c9b893d1acd
     resource: repo://scripts/pocket-id-clients.py
-generated: { by: "codex", at: "2026-12-26T23:29:10.300Z" }
+generated: { by: "codex", at: "2026-12-28T04:26:44.763Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T18:21:14.848Z
+    at: 2026-12-28T04:26:44.763Z
 ---
 
 # Pocket ID enrollment and recovery
@@ -210,8 +210,7 @@ invitation is needed for the Pocket ID login.
    [Account](https://id.stinkyboi.com/settings/account).
 2. The administrator confirms the person's identity and exact account
    before assigning any access. In [User Groups](https://id.stinkyboi.com/settings/admin/user-groups)
-   add Grafana readers to `monitoring-users` and organization administrators
-   to `monitoring-admins`. Keep the client
+   assign Grafana access only to `infrastructure-admins`. Keep the client
    group restriction enabled. Signup alone grants no Grafana access.
 3. Open [Grafana](https://grafana.stinkyboi.com/login) to start Pocket ID automatically.
    The first authorization provisions the assigned role. Return users
@@ -251,8 +250,7 @@ the managed login on the same ID. A fresh local session returned server
 administrator ID 1 and could list users. Check both after a restore.
 Changing the bootstrap Secret alone does not update an existing database.
 
-Grafana accepts `monitoring-users` as Viewer and `monitoring-admins` as
-organization Admin when assigned to its client. Admin takes precedence.
+Grafana maps `infrastructure-admins` to organization Admin.
 Keep server administration separate. The old Viewer group is no longer
 accepted. For rollback, restore the previous Grafana mapping and verify
 local login before changing the issuer binding.
@@ -279,7 +277,7 @@ Open dashboards retain their existing network access.
 ### Calibre-Web
 
 Register Calibre-Web with `scripts/pocket-id-clients.py --calibre-web`
-during the provisioning window. Its client accepts `media-admins` and
+during the provisioning window. Its client accepts `media-admins` or `homelab-users` and
 uses the private Gateway callback with S256 PKCE. The Gateway verifies
 the client-scoped ID token, enforces the group claim, and sends the subject
 as the Calibre-Web account identity. See [Calibre-Web operations](../../clusters/homelab/apps/calibre-web/README.md).
@@ -292,7 +290,7 @@ was enabled. Restore `autoLaunch: false` in immich.json to undo the redirect.
 For recovery or initial linking, open the
 [local login](https://immich.stinkyboi.com/auth/login?autoLaunch=0).
 
-Grant `photos-users` only to approved users. Sign in to the existing
+Grant `homelab-users` only to approved users. Sign in to the existing
 Immich account with its password, open [User Settings](https://immich.stinkyboi.com/user-settings)
 and link Pocket ID under OAuth. Verify in a private window with the
 Pocket ID button. For a new member, provision their photo account first.
@@ -309,14 +307,14 @@ memory. Restore the prior server and JSON together to roll back.
 The [API](../../clusters/homelab/apps/opengym/workload.yaml) uses
 `homelab-opengym` with the sole callback
 `https://gym.stinkyboi.com/api/oidc/callback`. Only the API container
-receives the generated credential. The issuer restricts it to `gym-users`.
+receives the generated credential. The issuer restricts it to `homelab-users`.
 
 1. The original passkey profile opened after a fresh Pocket ID login.
    Keep both sign-in methods available. For another existing profile,
    sign in with its passkey and link from Settings → Account before
    using the provider button on the login screen. Verify the original
    history. Never match accounts by email.
-2. For a new user, confirm identity and assign `gym-users`. Choose
+2. For a new user, confirm identity and assign `homelab-users`. Choose
    **Sign in with Pocket ID** at [openGym](https://gym.stinkyboi.com/)
    or open the [direct login](https://gym.stinkyboi.com/api/oidc/start).
    The [group rule](https://github.com/DuarteSantos8/openGym/blob/v1.4.7/api/oidc/accounts.js)
@@ -324,7 +322,7 @@ receives the generated credential. The issuer restricts it to `gym-users`.
    groups claim and creates a standard profile. Keep role mapping off
    and first-user administration disabled. Local signup requires an
    invitation. Guest data stays on the device.
-3. To offboard, remove `gym-users` and separately disable the app
+3. To offboard, remove `homelab-users` and separately disable the app
    profile and revoke local credentials, sessions and paired devices.
    Group removal blocks new provider authorization but cannot invalidate
    a local passkey. The original profile is not an administrator.
@@ -367,7 +365,7 @@ for recovery and test project access independently of authentication.
 Use `--uptime-kuma` for the shared monitoring console. The [generated secret](../../clusters/homelab/apps/uptime-kuma/oidc.yaml)
 belongs to the dedicated Envoy gateway. Verify the sole callback
 `https://uptime-kuma.stinkyboi.com/oauth2/callback`, PKCE and the exact
-`monitoring-admins` assignment. Members can change every monitor and
+`infrastructure-admins` assignment. Members can change every monitor and
 notification. Keep local authentication until the gateway protects the
 root and Socket.IO and direct backend access is denied.
 
@@ -408,16 +406,11 @@ ownership before restoring that marker on a fresh issuer.
    enroll a passkey and an independent spare. Never put the link in Git
    or a support ticket. No Entra account is needed for Pocket ID.
 2. In [Groups](https://id.stinkyboi.com/settings/admin/user-groups) add
-   the user to the client group in the table. The previous pilot groups
-   no longer grant access. Grant `media-admins` only
-   to someone trusted to operate the shared media consoles, including Maintainerr.
-   Grant `infrastructure-admins` only to trusted DNS administrators.
-   It grants full AdGuard console and control API access.
-   General membership, including `homelab-users` and `homelab-admins`,
-   is not a wildcard grant. A proposed binding grants nothing yet.
-   Keep `photos-users`, `productivity-users`, `monitoring-users` and
-   `ai-users` separate from administrative roles. Never infer a client
-   role from issuer administration.
+   the account to the [shared roles](../../clusters/homelab/apps/pocket-id/README.md)
+   approved for that person. Admin requires all three memberships.
+   Grant `infrastructure-admins` only to trusted operators with full DNS control.
+   Grant `media-admins` only to operators of shared media consoles.
+   Verify the complete list of User applications before assigning `homelab-users`.
 3. Open the canonical app URL in a fresh session. Group changes apply
    at the next authorization. Follow the native linking steps above
    before relying on an existing account. Verify the same user ID and
@@ -536,13 +529,12 @@ out of browser redirects.
 
 ## Native access groups
 
-Four clients moved from pilot groups after checking every source and
-destination membership against the original enrolled owner. Grafana
-uses both monitoring groups. Immich uses `photos-users`, AFFiNE uses
-`productivity-users` and Langfuse uses `ai-admins`. Assignment to Langfuse
-only permits authentication. Project rights still belong to Langfuse.
-AdGuard has a separate infrastructure client. Home Assistant uses `home-users`. openGym uses `gym-users`. Uptime Kuma uses only `monitoring-admins`. All twelve active clients
-are confidential, group restricted and PKCE enabled. An isolated restore after
+Use the [role matrix](../../clusters/homelab/apps/pocket-id/README.md) for current assignments.
+Langfuse project rights remain local. For User clients, repeat `--approved-user UUID`
+for each non-admin member when registering. Keep all active clients confidential,
+group restricted and PKCE enabled.
+
+Historical evidence follows. An isolated restore after
 Kuma registration verified both original passkeys, all twelve restricted
 clients with group bindings, 22 groups and 22 memberships.
 
@@ -567,7 +559,7 @@ The web process can reach the issuer through the dedicated gateway over
 ambient mTLS. Check discovery and JWKS from the application container.
 Use `--app home-assistant` during client registration. The sole allowed
 callback is `https://home.stinkyboi.com/auth/oidc/callback`. Check that
-`home-users` contains only the verified owner before first linking.
+`homelab-users` contains only verified accounts before linking.
 
 The owner independently confirmed both accounts and the original
 dashboard after sign-in. A second sign-in after disabling username matching opened the same dashboard.

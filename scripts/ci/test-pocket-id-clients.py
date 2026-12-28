@@ -10,11 +10,17 @@ clients = runpy.run_path(str(Path(__file__).resolve().parents[1] / "pocket-id-cl
 
 
 class ClientRegistrationTest(unittest.TestCase):
+    expected = {
+        "infrastructure-admins": {"owner"},
+        "media-admins": {"owner"},
+        "homelab-users": {"owner", "reader"},
+    }
+
     def test_argocd_is_restricted_to_infrastructure_admins(self):
         with patch.dict(clients["register"].__globals__, provision_client=Mock()) as scope:
-            clients["register"](self.fail, "argocd", "owner", "unused")
+            clients["register"](self.fail, "argocd", self.expected, "unused")
             scope["provision_client"].assert_called_once_with(
-                self.fail, "argocd", "unused", "owner", ("infrastructure-admins",),
+                self.fail, "argocd", "unused", self.expected, ("infrastructure-admins",),
                 ["https://argocd.stinkyboi.com/api/dex/callback"],
             )
 
@@ -22,55 +28,26 @@ class ClientRegistrationTest(unittest.TestCase):
         register = clients["register"]
         provision = Mock()
         with patch.dict(register.__globals__, {"provision_client": provision}):
-            register(self.fail, "shelfmark", "owner", "generated-placeholder")
+            register(self.fail, "shelfmark", self.expected, "generated-placeholder")
         provision.assert_called_once_with(
-            self.fail, "shelfmark", "generated-placeholder", "owner",
-            ("media-admins",), ["https://shelfmark.stinkyboi.com/api/auth/oidc/callback"],
+            self.fail, "shelfmark", "generated-placeholder", self.expected,
+            ("media-admins", "homelab-users"), ["https://shelfmark.stinkyboi.com/api/auth/oidc/callback"],
         )
 
     def test_unsupported_clients_never_touch_the_api(self):
         for app in ("compass", "radarr", "sonarr", "prowlarr", "deluge", "seerr"):
             with self.subTest(app=app), self.assertRaisesRegex(ValueError, "Unsupported"):
-                clients["register"](self.fail, app, "owner", "unused")
+                clients["register"](self.fail, app, self.expected, "unused")
 
-    def test_shelfmark_requester_cannot_be_an_admin(self):
-        api = Mock(return_value={"id": "member", "isAdmin": True})
-        with self.assertRaisesRegex(ValueError, "non-admin"):
-            clients["grant_shelfmark_requester"](api, "member")
-        api.assert_called_once_with("users/member")
-
-    def test_shelfmark_requester_does_not_change_other_clients(self):
-        admins = {"id": "admins", "name": "media-admins"}
-        requesters = {"id": "requesters", "name": "shelfmark-requesters"}
-        client = {
-            "id": "homelab-shelfmark",
-            "notes": clients["MARKER"],
-            "callbackURLs": clients["NATIVE_CLIENTS"]["shelfmark"],
-            "isPublic": False,
-            "isGroupRestricted": True,
-            "pkceEnabled": True,
-            "tokenSigningAlg": "RS256",
-            "allowedUserGroups": [admins],
-        }
-        group = {
-            "name": "shelfmark-requesters",
-            "notes": clients["MARKER"],
-            "allowedClients": [],
-            "users": [],
-        }
-        api = Mock(side_effect=[
-            {"id": "member", "isAdmin": False}, client,
-            {"data": [admins, requesters]}, group, None, None,
-            {**client, "allowedUserGroups": [admins, requesters]},
-            {**group, "users": [{"id": "member"}]},
-        ])
-        clients["grant_shelfmark_requester"](api, "member")
-        writes = [call.args for call in api.call_args_list if len(call.args) > 1]
-        self.assertEqual(writes, [
-            ("user-groups/requesters/users", "PUT", {"userIds": ["member"]}),
-            ("clients/homelab-shelfmark/allowed-user-groups", "PUT",
-             {"userGroupIds": ["admins", "requesters"]}),
-        ])
+    def test_user_access_is_limited_to_approved_apps(self):
+        readers = {app for app, groups in clients["ACCESS"].items() if "homelab-users" in groups}
+        self.assertEqual(readers, {
+            "seerr", "shelfmark", "calibre-web", "plex", "immich", "home-assistant",
+            "affine", "opengym", "dawarich", "compass",
+        })
+        for app in clients["MEDIA"] + ("maintainerr", "grafana", "harbor", "argocd"):
+            self.assertNotIn("homelab-users", clients["ACCESS"][app])
+        self.assertNotIn("unknown", clients["ACCESS"])
 
     def test_media_gateways_have_no_direct_browser_routes(self):
         import yaml
@@ -133,7 +110,7 @@ class ClientRegistrationTest(unittest.TestCase):
         ])
         with patch.dict(register.__globals__, {"password": Mock(return_value="generated-placeholder")}):
             with self.assertRaisesRegex(ValueError, "membership"):
-                register(api, "owner")
+                register(api, self.expected)
         self.assertEqual([call.args for call in api.call_args_list], [
             ("user-groups?limit=100",), ("user-groups/g",),
         ])
@@ -142,7 +119,7 @@ class ClientRegistrationTest(unittest.TestCase):
         self.assertEqual(set(clients["MEDIA"]), {"radarr", "sonarr", "prowlarr", "deluge"})
         for app in ("compass", "seerr", "grafana"):
             with self.assertRaisesRegex(ValueError, "Unsupported"):
-                clients["register"](self.fail, app, "owner", "unused", media=True)
+                clients["register"](self.fail, app, self.expected, "unused", media=True)
 
         def api(path):
             if path == "user-groups?limit=100":
@@ -152,19 +129,19 @@ class ClientRegistrationTest(unittest.TestCase):
                     "users": [{"id": "owner"}, {"id": "other"}]}
 
         with self.assertRaisesRegex(ValueError, "membership"):
-            clients["register"](api, "deluge", "owner", "unused", media=True)
+            clients["register"](api, "deluge", self.expected, "unused", media=True)
 
-    def test_calibre_web_registers_only_the_media_admin_client(self):
+    def test_calibre_web_allows_readers(self):
         register = clients["register_calibre_web"]
         password = Mock(return_value="generated-placeholder")
         provision = Mock()
         with patch.dict(register.__globals__, {"password": password, "provision_client": provision}):
-            register(self.fail, "owner")
+            register(self.fail, self.expected)
 
         password.assert_called_once_with("media", "calibre-web.oidc", "client-secret")
         provision.assert_called_once_with(
-            self.fail, "calibre-web", "generated-placeholder", "owner",
-            ("media-admins",), ["https://calibre-web.stinkyboi.com/oauth2/callback"],
+            self.fail, "calibre-web", "generated-placeholder", self.expected,
+            ("media-admins", "homelab-users"), ["https://calibre-web.stinkyboi.com/oauth2/callback"],
         )
 
     def test_maintainerr_registers_only_the_media_admin_client(self):
@@ -172,11 +149,11 @@ class ClientRegistrationTest(unittest.TestCase):
         password = Mock(return_value="generated-placeholder")
         provision = Mock()
         with patch.dict(register.__globals__, {"password": password, "provision_client": provision}):
-            register(self.fail, "owner")
+            register(self.fail, self.expected)
 
         password.assert_called_once_with("media", "maintainerr.oidc", "client-secret")
         provision.assert_called_once_with(
-            self.fail, "maintainerr", "generated-placeholder", "owner",
+            self.fail, "maintainerr", "generated-placeholder", self.expected,
             ("media-admins",), ["https://maintainerr.stinkyboi.com/oauth2/callback"],
         )
 
@@ -185,18 +162,26 @@ class ClientRegistrationTest(unittest.TestCase):
 
         def api(path):
             if path == "user-groups?limit=100":
-                return {"data": [{"id": "g", "name": "photos-users"}]}
+                return {"data": [{"id": "g", "name": "homelab-users"}]}
             self.assertEqual(path, "user-groups/g")
             reads.append(path)
-            return {"notes": clients["MARKER"], "name": "photos-users", "users": []}
+            return {"notes": clients["MARKER"], "name": "homelab-users", "users": []}
 
         with self.assertRaisesRegex(ValueError, "membership"):
-            clients["register"](api, "immich", "owner", "unused")
+            clients["register"](api, "immich", self.expected, "unused")
         self.assertEqual(len(reads), 1)
+
+    def test_user_membership_drift_blocks_registration(self):
+        group = {"name": "homelab-users", "id": "g", "notes": clients["MARKER"],
+                 "users": [{"id": "owner"}, {"id": "stranger"}]}
+        api = Mock(side_effect=[{"data": [group]}, group])
+        with self.assertRaisesRegex(ValueError, "membership"):
+            clients["register"](api, "immich", self.expected, "unused")
+        self.assertEqual(api.call_count, 2)
 
     def test_unexpected_member(self):
         group = {
-            "name": "monitoring-users", "id": "g", "notes": clients["MARKER"],
+            "name": "infrastructure-admins", "id": "g", "notes": clients["MARKER"],
             "users": [{"id": "other"}],
         }
 
@@ -204,7 +189,7 @@ class ClientRegistrationTest(unittest.TestCase):
             return {"user-groups?limit=100": {"data": [group]}, "user-groups/g": group}[path]
 
         with self.assertRaisesRegex(ValueError, "membership"):
-            clients["register"](read_only, "grafana", "owner", "unused")
+            clients["register"](read_only, "grafana", self.expected, "unused")
 
 
 if __name__ == "__main__":

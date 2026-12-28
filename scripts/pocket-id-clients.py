@@ -27,19 +27,15 @@ NATIVE_CLIENTS = {
     ],
 }
 
-NATIVE_GROUPS = {
-    "argocd": ("infrastructure-admins",),
-    "shelfmark": ("media-admins",),
-    "harbor": ("infrastructure-admins",),
-    "opengym": ("gym-users",),
-    "home-assistant": ("home-users",),
-    "grafana": ("monitoring-users", "monitoring-admins"),
-    "immich": ("photos-users",),
-    "affine": ("productivity-users",),
-    "langfuse": ("ai-admins",),
-}
-
 MEDIA = ("radarr", "sonarr", "prowlarr", "deluge")
+ACCESS = {
+    **dict.fromkeys(("argocd", "harbor", "grafana", "langfuse", "adguard-admin", "uptime-kuma"),
+                    ("infrastructure-admins",)),
+    **dict.fromkeys((*MEDIA, "maintainerr", "pinchflat", "bazarr", "cleanuparr"), ("media-admins",)),
+    **dict.fromkeys(("seerr", "shelfmark", "calibre-web", "plex"), ("media-admins", "homelab-users")),
+    **dict.fromkeys(("immich", "home-assistant", "affine", "opengym", "dawarich", "compass"),
+                    ("homelab-users",)),
+}
 
 # Existing clients and groups store this exact ownership marker.
 MARKER = "Managed by homelab scripts/pocket-id-pilot.py"
@@ -55,90 +51,33 @@ def password(namespace, name, key="password"):
     return value
 
 
-def register(api, app, owner, secret, *, media=False):
+def register(api, app, expected, secret, *, media=False):
     if media and app not in MEDIA:
         raise ValueError("Unsupported media client")
     if not media and app not in NATIVE_CLIENTS:
         raise ValueError("Unsupported native client")
-    names = ("media-admins",) if media else NATIVE_GROUPS[app]
+    names = ACCESS[app]
     callbacks = [f"https://{app}.stinkyboi.com/oauth2/callback"] if media else NATIVE_CLIENTS[app]
-    provision_client(api, app, secret, owner, names, callbacks)
+    provision_client(api, app, secret, expected, names, callbacks)
 
 
-def register_maintainerr(api, owner):
+def register_maintainerr(api, expected):
     provision_client(api, "maintainerr", password("media", "maintainerr.oidc", "client-secret"),
-                     owner, ("media-admins",), ["https://maintainerr.stinkyboi.com/oauth2/callback"])
+                     expected, ACCESS["maintainerr"], ["https://maintainerr.stinkyboi.com/oauth2/callback"])
 
 
-def register_calibre_web(api, owner):
+def register_calibre_web(api, expected):
     secret = password("media", "calibre-web.oidc", "client-secret")
-    provision_client(api, "calibre-web", secret, owner, ("media-admins",),
+    provision_client(api, "calibre-web", secret, expected, ACCESS["calibre-web"],
                      ["https://calibre-web.stinkyboi.com/oauth2/callback"])
 
 
-def register_adguard(api, owner):
+def register_adguard(api, expected):
     provision_client(api, "adguard-admin", password("automation", "adguard-admin.oidc", "client-secret"),
-                     owner, ("infrastructure-admins",), ["https://adguard.stinkyboi.com/oauth2/callback"])
+                     expected, ACCESS["adguard-admin"], ["https://adguard.stinkyboi.com/oauth2/callback"])
 
 
-def grant_shelfmark_requester(api, member_id):
-    """Extend the existing Shelfmark client to one non-admin requester."""
-    member = api("users/" + member_id)
-    if member["id"] != member_id or member["isAdmin"] or member.get("disabled"):
-        raise ValueError("Expected an active non-admin requester")
-
-    path = "clients/homelab-shelfmark"
-    client = api(path)
-    allowed = {group["name"]: group["id"] for group in client["allowedUserGroups"]}
-    if (
-        client["id"] != "homelab-shelfmark"
-        or client["notes"] != MARKER
-        or client["callbackURLs"] != NATIVE_CLIENTS["shelfmark"]
-        or client["isPublic"]
-        or not client["isGroupRestricted"]
-        or not client["pkceEnabled"]
-        or client["tokenSigningAlg"] != "RS256"
-        or set(allowed) not in ({"media-admins"}, {"media-admins", "shelfmark-requesters"})
-    ):
-        raise ValueError("Unexpected Shelfmark client configuration")
-
-    groups = api("user-groups?limit=100")["data"]
-    matches = [group["id"] for group in groups if group["name"] == "shelfmark-requesters"]
-    if len(matches) > 1 or (not matches and "shelfmark-requesters" in allowed):
-        raise ValueError("Unexpected Shelfmark requester group")
-    if matches:
-        group_id = matches[0]
-    else:
-        group_id = api("user-groups", "POST", {
-            "name": "shelfmark-requesters",
-            "friendlyName": "Shelfmark requesters",
-            "notes": MARKER,
-        })["id"]
-    group_path = "user-groups/" + group_id
-    group = api(group_path)
-    members = {user["id"] for user in group["users"] or []}
-    linked = {entry["id"] for entry in group["allowedClients"] or []}
-    if (
-        group["name"] != "shelfmark-requesters"
-        or group["notes"] != MARKER
-        or linked - {"homelab-shelfmark"}
-        or allowed.get("shelfmark-requesters", group_id) != group_id
-        or members - {member_id}
-    ):
-        raise ValueError("Unexpected Shelfmark requester group")
-    if not members:
-        api(group_path + "/users", "PUT", {"userIds": [member_id]})
-    expected = {allowed["media-admins"], group_id}
-    if set(allowed.values()) != expected:
-        api(path + "/allowed-user-groups", "PUT", {"userGroupIds": sorted(expected)})
-    if {entry["id"] for entry in api(path)["allowedUserGroups"]} != expected:
-        raise ValueError("Unexpected Shelfmark group assignment")
-    if {user["id"] for user in api(group_path)["users"] or []} != {member_id}:
-        raise ValueError("Unexpected Shelfmark requester membership")
-    print("Shelfmark requester and restricted client verified")
-
-
-def provision_client(api, app, secret, owner, names, callbacks):
+def provision_client(api, app, secret, expected, names, callbacks):
     groups = api("user-groups?limit=100")["data"]
     group_ids = []
     for name in names:
@@ -148,7 +87,8 @@ def provision_client(api, app, secret, owner, names, callbacks):
         group = api("user-groups/" + matches[0])
         if group["name"] != name or group["notes"] != MARKER:
             raise ValueError("Unmanaged group")
-        if {u["id"] for u in group["users"] or []} != {owner}:
+        members = {u["id"] for u in group["users"] or []}
+        if not members or members != expected[name]:
             raise ValueError("Unexpected group membership")
         group_ids.append(matches[0])
 
@@ -183,13 +123,13 @@ def provision_client(api, app, secret, owner, names, callbacks):
 
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--approved-user", action="append", type=UUID, default=[])
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--seerr", action="store_true")
     mode.add_argument("--adguard", action="store_true")
     mode.add_argument("--uptime-kuma", action="store_true")
     mode.add_argument("--maintainerr", action="store_true")
     mode.add_argument("--calibre-web", action="store_true")
-    mode.add_argument("--shelfmark-requester", type=UUID, metavar="USER_ID")
     mode.add_argument("--media-admins", action="store_true")
     mode.add_argument("--app", choices=sorted(NATIVE_CLIENTS), action="append")
     args = parser.parse_args()
@@ -221,33 +161,41 @@ def main():
     users = [u for u in api("users")["data"] if u["id"] == owner]
     if len(users) != 1 or not users[0]["isAdmin"] or users[0].get("disabled"):
         raise ValueError("Expected the original enrolled administrator")
+    expected = {
+        "infrastructure-admins": {owner},
+        "media-admins": {owner},
+        "homelab-users": {owner},
+    }
+    for member in map(str, args.approved_user):
+        user = api("users/" + member)
+        if user["id"] != member or user["isAdmin"] or user.get("disabled"):
+            raise ValueError("Expected an active non-admin user")
+        expected["homelab-users"].add(member)
+
     if args.seerr:
         provision_client(api, "seerr", password("media", "seerr-oidc"),
-                         owner, ("media-users",), SEERR_CALLBACKS)
+                         expected, ACCESS["seerr"], SEERR_CALLBACKS)
         return
     if args.uptime_kuma:
         provision_client(api, "uptime-kuma", password("monitoring", "uptime-kuma.oidc", "client-secret"),
-                         owner, ("monitoring-admins",), ["https://uptime-kuma.stinkyboi.com/oauth2/callback"])
+                         expected, ACCESS["uptime-kuma"], ["https://uptime-kuma.stinkyboi.com/oauth2/callback"])
         return
     if args.adguard:
-        register_adguard(api, owner)
+        register_adguard(api, expected)
         return
     if args.calibre_web:
-        register_calibre_web(api, owner)
-        return
-    if args.shelfmark_requester:
-        grant_shelfmark_requester(api, str(args.shelfmark_requester))
+        register_calibre_web(api, expected)
         return
     if args.maintainerr:
-        register_maintainerr(api, owner)
+        register_maintainerr(api, expected)
         return
     if args.media_admins:
         for app in MEDIA:
-            register(api, app, owner, password("media", app + ".oidc", "client-secret"), media=True)
+            register(api, app, expected, password("media", app + ".oidc", "client-secret"), media=True)
         return
     for app in args.app or ["grafana"]:
         namespace = {"grafana": "monitoring", "shelfmark": "media"}.get(app, app)
-        register(api, app, users[0]["id"], password(namespace, app + "-oidc"))
+        register(api, app, expected, password(namespace, app + "-oidc"))
 
 
 if __name__ == "__main__":
